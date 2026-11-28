@@ -36,6 +36,11 @@ All notable changes to PyPCAPKit are recorded here.
 Releases are listed newest first. :file:`CHANGELOG.md` at the repository root
 carries only the version being released.
 
+* **1.9.1** (2026-11-28) -- A bug-fix release: |cryptography|_ left out of the
+  ``crypto`` and ``all`` extras on PyPy 3.12 and later, where no release of it
+  imports, and two type-checking aliases spelled as Python 3.8 accepts them.
+  :doc:`Full changelog <changelog/1.9.1>`.
+
 * **1.9.0** (2026-11-28) -- Neighbor Discovery decoded in ICMPv6, dissectors for
   802.2 LLC and SNAP and the Spanning Tree Protocol family, SCTP user messages and
   TLS records split across TCP segments reassembled, HIP's HMACs and signatures
@@ -200,6 +205,7 @@ carries only the version being released.
    :hidden:
    :maxdepth: 1
 
+   changelog/1.9.1
    changelog/1.9.0
    changelog/1.8.1
    changelog/1.8.0
