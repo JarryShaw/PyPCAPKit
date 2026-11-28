@@ -36,7 +36,7 @@ All notable changes to PyPCAPKit are recorded here.
 Releases are listed newest first. :file:`CHANGELOG.md` at the repository root
 carries only the version being released.
 
-* **1.9.1** (unreleased) -- A bug-fix release: |cryptography|_ left out of the
+* **1.9.1** (2026-11-28) -- A bug-fix release: |cryptography|_ left out of the
   ``crypto`` and ``all`` extras on PyPy 3.12 and later, where no release of it
   imports, and two type-checking aliases spelled as Python 3.8 accepts them.
   :doc:`Full changelog <changelog/1.9.1>`.

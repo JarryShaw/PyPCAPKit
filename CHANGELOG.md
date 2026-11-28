@@ -1,4 +1,4 @@
-## 1.9.1 -- unreleased
+## 1.9.1 -- 2026-11-28
 
 A bug-fix release: on PyPy 3.12 and later the `crypto` and `all` extras leave out `cryptography`, where no release of it imports, and two aliases defined for type checking alone are spelled as Python 3.8 accepts them. Neither changes how `pcapkit` behaves, and neither is a breaking change.
 

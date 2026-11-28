@@ -1,4 +1,4 @@
-1.9.1 -- unreleased
+1.9.1 -- 2026-11-28
 ===================
 
 A bug-fix release: on PyPy 3.12 and later the ``crypto`` and ``all`` extras leave out
