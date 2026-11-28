@@ -760,7 +760,8 @@ pip<span class="w"> </span>install<span class="w"> </span>pypcapkit<span class="
 pip<span class="w"> </span>install<span class="w"> </span>pypcapkit<span class="o">[</span>PyPCAP<span class="o">]</span>
 <span class="c1"># for pcap-ct only -- pure Python, works on 3.12+; never alongside PyPCAP</span>
 pip<span class="w"> </span>install<span class="w"> </span>pypcapkit<span class="o">[</span>PCAP_CT<span class="o">]</span>
-<span class="c1"># for ESP decryption and HIP signature verification</span>
+<span class="c1"># for ESP decryption and HIP signature verification; on PyPy 3.12+ neither</span>
+<span class="c1"># this nor all installs cryptography, as no release of it imports there</span>
 pip<span class="w"> </span>install<span class="w"> </span>pypcapkit<span class="o">[</span>crypto<span class="o">]</span>
 <span class="c1"># every core addon -- CLI display, ESP decryption, HIP signatures and</span>
 <span class="c1"># NGAP decoding; no engine above is included</span>
