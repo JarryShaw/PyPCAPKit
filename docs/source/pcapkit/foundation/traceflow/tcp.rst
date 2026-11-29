@@ -62,6 +62,7 @@ packets.
 
    .. automethod:: _make_index
    .. automethod:: _make_segment
+   .. automethod:: _supersedes
    .. automethod:: _ended
 
 Terminology
@@ -122,6 +123,8 @@ Terminology
            |                        |--> 'reverse': (list) frame index sent to 'origin'
            |                        |--> 'fin': (set) endpoints seen to have sent a FIN
            |                        |--> 'reset': (bool) whether a RST has been seen
+           |                        |--> 'base_seq': (dict) each direction's base sequence
+           |                        |                       number, keyed by its sender
            |                        |--> 'reassembly': (Optional[TCP]) the flow's own
            |                                            reassembler, or None when
            |                                            analyze is off
@@ -140,9 +143,15 @@ Terminology
        those endpoints to merge into. Only proof that nothing more can arrive
        finalises it -- a new connection's SYN on the same endpoints, or
        :meth:`TCP.finish <pcapkit.foundation.traceflow.tcp.traceflow.TCP.finish>` at the end
-       of the capture -- and the recorded teardown is what tells that SYN from the
-       peer's SYN-ACK. Given a ``timeout``, a flow idle that long is finalised too, by
+       of the capture. Given a ``timeout``, a flow idle that long is finalised too, by
        :meth:`TraceFlow.advance <pcapkit.foundation.traceflow.traceflow.TraceFlow.advance>`.
+
+       That SYN is told as Wireshark tells a new TCP conversation, ruled on
+       :issue:`2962`: its sequence number differs from its direction's ``base_seq``,
+       or the flow has seen a FIN-ACK or a RST, so a retransmitted SYN stays and a capture
+       that starts mid-connection needs no teardown. A header with no flags octet, as
+       PyShark's, sets no ``base_seq``, and there only a bidirectional flow's teardown
+       makes a SYN a new connection's, telling it from the peer's SYN-ACK.
 
        .. mermaid::
 
@@ -153,12 +162,13 @@ Terminology
               state "finalised" as F
               O : each packet recorded in index, and in forward or reverse
               O : a FIN adds its sender to fin, a RST sets reset and finalises nothing
+              O : a direction's first segment, or the peer's ACK before it, sets its base_seq
               T : not stored, derived by _ended() from fin and reset
               T : the closing ACK and its duplicates still recorded
               [*] --> O : first packet on a BUFID,<br/>buffer created, label and origin from it
               O --> T : bidirectional only,<br/>FIN from both endpoints, or a RST
               T --> F : a new connection's SYN on the same BUFID,<br/>TCP.finish() at the end of the capture,<br/>or, given a timeout, that long idle
-              O --> F : TCP.finish() at the end of the capture, either mode,<br/>this direction's FIN, when unidirectional,<br/>or, given a timeout, that long idle
+              O --> F : a SYN off its direction's base_seq, or after a FIN-ACK or a RST,<br/>TCP.finish() at the end of the capture, either mode,<br/>this direction's FIN, when unidirectional,<br/>or, given a timeout, that long idle
               F --> [*] : \_finalise pops the buffer, stores its Index,<br/>then calls each \_\_callback\_fn\_\_
 
        .. seealso:: :class:`pcapkit.foundation.traceflow.tcp.data.Buffer`
