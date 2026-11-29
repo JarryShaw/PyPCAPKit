@@ -68,13 +68,17 @@ class TCP(TraceFlowBase[BufferID, Buffer[_AT], Index, Packet[_AT]], Generic[_AT]
           (:meth:`finish`) -- or, given a ``timeout``, once it has been idle that
           long (:meth:`~pcapkit.foundation.traceflow.traceflow.TraceFlow.advance`).
           What the teardown does is get *recorded*, which is how that SYN is told
-          from the peer's SYN-ACK; see :meth:`_ended`.
+          from a retransmission of the old one; see :meth:`_supersedes`.
 
           Finalising a flow is also when its callbacks run, so they run against
           the whole conversation rather than a truncated one.
+        * **A new connection's SYN needs no teardown** where the header holds
+          the flags: a SYN whose sequence number differs from its direction's
+          base is one, as in a capture that starts mid-connection and sees no
+          teardown.
 
         Pass ``bidirectional=False`` to trace each direction as a flow of its
-        own, finalised on that direction's FIN. That mode ignores RST.
+        own, finalised on that direction's FIN or on a new connection's SYN.
 
     Note:
         With ``analyze=True`` a flow also carries its **application layer**:
@@ -138,6 +142,13 @@ class TCP(TraceFlowBase[BufferID, Buffer[_AT], Index, Packet[_AT]], Generic[_AT]
        ``protocol`` and ``context`` of a :term:`default engine` extraction feeding
        the tracer, as TCP reassembly's are, where it was parsed with none of them
        (:issue:`2946`).
+
+    .. versionchanged:: 1.10.0
+
+       Where the header holds the flags, a SYN opens a new flow where Wireshark
+       opens a new TCP conversation, in either mode: where its sequence number
+       differs from its direction's base, or after a FIN-ACK or a RST
+       (:issue:`2962`).
 
     """
 
@@ -288,7 +299,7 @@ class TCP(TraceFlowBase[BufferID, Buffer[_AT], Index, Packet[_AT]], Generic[_AT]
     ##########################################################################
 
     def _record(self, packet: 'Packet[_AT]') -> 'tuple[BufferID, bool]':
-        """Record a packet in its flow, opening the flow or superseding an ended one.
+        """Record a packet in its flow, opening it or superseding the flow on its endpoints.
 
         Arguments:
             packet: a flow packet (:term:`trace.tcp.packet`)
@@ -310,21 +321,16 @@ class TCP(TraceFlowBase[BufferID, Buffer[_AT], Index, Packet[_AT]], Generic[_AT]
         SYN = packet.syn  # Synchronise Flag (Establishment)
         FIN = packet.fin  # Finish Flag (Termination)
         RST = packet.rst  # Reset Flag (Abrupt Termination)
+        # Acknowledgement Flag, from the header's flags octet (RFC 9293, section
+        # 3.1), or None where the header holds none, as PyShark's is empty (#2962)
+        ACK = bool(packet.header[13] & 0x10) if len(packet.header) > 13 else None
         # the half of the conversation this packet was sent by
         END = (packet.src, packet.srcport)  # type: tuple[_AT, int]
 
-        # A SYN arriving on a flow whose teardown has already been observed is a
-        # *new* connection reusing the endpoints, and the only signal that proves
-        # the previous one can receive nothing further. It is what finalises a
-        # bidirectional flow mid-capture; everything else is finalised by
-        # :meth:`finish` at the end of the capture.
-        #
-        # The state test matters. A SYN alone does not mean "new connection" --
-        # the peer's SYN-ACK carries the flag too, and it belongs to the flow the
-        # client's SYN just opened. Gating on the teardown having been seen tells
-        # the two apart without needing the ACK flag: a SYN-ACK cannot arrive
-        # after both endpoints have finished, or after a reset.
-        if self._bidir and BUFID in self._buffer and SYN and self._ended(self._buffer[BUFID]):
+        # A new connection's SYN on a flow's endpoints proves the flow can
+        # receive nothing further, so it finalises the flow mid-capture and opens
+        # the next; everything else is finalised by :meth:`finish`, or once idle.
+        if BUFID in self._buffer and SYN and self._supersedes(self._buffer[BUFID], packet, ACK):
             logger.debug('TCP flow %s superseded by a new connection on the same endpoints',
                          self._buffer[BUFID].label)
             self._finalise(BUFID)
@@ -342,6 +348,7 @@ class TCP(TraceFlowBase[BufferID, Buffer[_AT], Index, Packet[_AT]], Generic[_AT]
                 reverse=[],
                 fin=set(),
                 reset=False,
+                base_seq={},
                 reassembly=self._make_reassembly(),
             )
 
@@ -349,10 +356,18 @@ class TCP(TraceFlowBase[BufferID, Buffer[_AT], Index, Packet[_AT]], Generic[_AT]
         buffer = self._buffer[BUFID]
         self._append(buffer, packet)
         self._touch(BUFID, packet.timestamp)
-        if FIN:
+        # NOTE: a FIN with ACK clear is dropped unread (RFC 9293, section 3.10.7.4),
+        # and Wireshark counts only a FIN-ACK; with no flags octet, any FIN counts.
+        if FIN and ACK is not False:
             buffer.fin.add(END)
         if RST:
             buffer.__update__(reset=True)
+        if ACK is not None:
+            # each direction's base sequence number, set once as Wireshark's
+            # ``dissect_tcp`` sets it, the peer's from an acknowledgement number
+            buffer.base_seq.setdefault(END, packet.seq if SYN else (packet.seq - 1) & 0xFFFFFFFF)
+            if ACK:
+                buffer.base_seq.setdefault((packet.dst, packet.dstport), (packet.ack - 1) & 0xFFFFFFFF)
         if buffer.reassembly is not None:
             buffer.reassembly(self._make_segment(packet))
 
@@ -477,6 +492,49 @@ class TCP(TraceFlowBase[BufferID, Buffer[_AT], Index, Packet[_AT]], Generic[_AT]
             timestamp=packet.timestamp,          # capture timestamp
         )
 
+    def _supersedes(self, buffer: 'Buffer[_AT]', packet: 'Packet[_AT]', ack: 'Optional[bool]') -> 'bool':
+        """Whether a SYN opens a new connection on an open flow's endpoints.
+
+        Arguments:
+            buffer: the flow's buffer (:term:`trace.tcp.buffer`)
+            packet: a flow packet with SYN set, ACK set or not
+                (:term:`trace.tcp.packet`)
+            ack: the packet's ACK flag, or :data:`None` where its header holds no
+                flags
+
+        Returns:
+            Whether the SYN is a new connection's, so that the flow is finalised
+            and the SYN opens the next one.
+
+        The rule is Wireshark's, from ``dissect_tcp`` in its
+        :file:`epan/dissectors/packet-tcp.c`, ruled on :issue:`2962`. A SYN or a
+        SYN-ACK whose direction has a :attr:`Buffer.base_seq
+        <pcapkit.foundation.traceflow.tcp.data.Buffer.base_seq>` is a new
+        connection's if its sequence number differs from that base, or if the
+        flow has seen a FIN with ACK set or a RST. So:
+
+        * a **retransmitted** SYN repeats its sender's initial sequence number,
+          where a new connection chooses a new one (:rfc:`9293#section-3.4.1`),
+          and stays in the flow until a FIN-ACK or a RST;
+        * in a **simultaneous open** (:rfc:`9293#section-3.5`), each SYN is the
+          first segment in its direction, or repeats the base its peer's SYN-ACK
+          acknowledged, and stays;
+        * a capture that **starts mid-connection** gives each direction a base
+          from its first segment, so a new connection's SYN on its endpoints
+          opens a new flow with no teardown seen.
+
+        Where the header holds no flags, as PyShark's, no base is kept, and a SYN
+        is a new connection's only after a bidirectional flow's teardown
+        (:meth:`_ended`).
+
+        .. versionadded:: 1.10.0
+
+        """
+        if ack is None:
+            return self._bidir and self._ended(buffer)
+        base = buffer.base_seq.get((packet.src, packet.srcport))
+        return base is not None and (packet.seq != base or bool(buffer.fin) or buffer.reset)
+
     @staticmethod
     def _ended(buffer: 'Buffer[_AT]') -> 'bool':
         """Whether a flow's connection has been seen to end.
@@ -491,8 +549,9 @@ class TCP(TraceFlowBase[BufferID, Buffer[_AT], Index, Packet[_AT]], Generic[_AT]
 
         This is not the same as "nothing more will arrive on these endpoints": the
         acknowledgement that completes a four-way close, and any duplicate of it,
-        still follow. It is used to tell a new connection's SYN from the peer's
-        SYN-ACK, which is a question the flag alone cannot answer.
+        still follow. It tells a new connection's SYN from the peer's SYN-ACK
+        without reading ACK, so :meth:`_supersedes` applies it where the header
+        holds no flags.
 
         """
         return buffer.reset or len(buffer.fin) >= 2

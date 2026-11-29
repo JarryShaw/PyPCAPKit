@@ -105,7 +105,10 @@ class Packet(Info, Generic[_AT]):
     #: TCP acknowledgement number, which is what the reassembler keys a payload
     #: buffer on.
     ack: 'int'
-    #: Raw :obj:`bytes` type TCP header.
+    #: Raw :obj:`bytes` type TCP header. The tracer reads the ACK flag from its
+    #: flags octet (:rfc:`9293#section-3.1`). With a header too short to hold
+    #: one, as PyShark's empty one, only a recorded teardown tells a new
+    #: connection's SYN.
     header: 'bytes'
     #: Raw :obj:`bytearray` type TCP payload, i.e. the application-layer octets
     #: this segment carries.
@@ -122,6 +125,11 @@ class Buffer(Info, Generic[_AT]):
     See Also:
         * :attr:`pcapkit.foundation.traceflow.traceflow.TraceFlow.index`
         * :term:`trace.tcp.buffer`
+
+    .. versionchanged:: 1.10.0
+
+       Holds :attr:`base_seq`, which tells a new connection's SYN from a
+       retransmission (:issue:`2962`).
 
     """
 
@@ -148,12 +156,23 @@ class Buffer(Info, Generic[_AT]):
     #: whole connection, and a connection closes only once *both* halves have
     #: finished (:rfc:`9293#section-3.6`), so the set has to be tracked rather
     #: than a single flag: submitting on the first FIN would cut the peer's FIN
-    #: and the final acknowledgement out of the flow.
+    #: and the final acknowledgement out of the flow. Where the header holds the
+    #: flags, a FIN counts only with ACK set, as a receiver reads one
+    #: (:rfc:`9293#section-3.10.7.4`).
     fin: 'set[tuple[_AT, int]]'
     #: Whether a TCP **RST** has been seen on this flow. A reset ends the
     #: connection at once (:rfc:`9293#section-3.5.3`), where a polite close needs
     #: a FIN from each side, so it is tracked as a flag rather than per endpoint.
     reset: 'bool'
+    #: Base sequence number of each direction, keyed by its sender, as
+    #: Wireshark's TCP dissector sets it: the sequence number of the first
+    #: segment it sends if a SYN, and one less if not, or, if the peer sent a
+    #: segment with ACK set before that, the segment's acknowledgement number
+    #: less one. A SYN whose sequence number differs from its direction's opens
+    #: a new flow. Empty where :attr:`Packet.header
+    #: <pcapkit.foundation.traceflow.tcp.data.Packet.header>` holds no flags, as
+    #: PyShark's holds none.
+    base_seq: 'dict[tuple[_AT, int], int]'
     #: The flow's own :class:`~pcapkit.foundation.reassembly.tcp.reassembly.TCP` reassembler,
     #: fed each segment as it is traced, or :data:`None` when the tracer was not
     #: asked to analyse the application layer. One per flow rather than one per
@@ -165,7 +184,7 @@ class Buffer(Info, Generic[_AT]):
     if TYPE_CHECKING:
         # NOTE: one line, however long: ``# pylint: disable`` is line-scoped and
         # ``unused-argument`` is reported against the ``def``.
-        def __init__(self, fpout: 'Dumper', index: 'list[int]', label: 'str', origin: 'tuple[_AT, int]', forward: 'list[int]', reverse: 'list[int]', fin: 'set[tuple[_AT, int]]', reset: 'bool', reassembly: 'Optional[TCP_Reassembly]') -> 'None': ...  # pylint: disable=unused-argument,super-init-not-called,multiple-statements,line-too-long
+        def __init__(self, fpout: 'Dumper', index: 'list[int]', label: 'str', origin: 'tuple[_AT, int]', forward: 'list[int]', reverse: 'list[int]', fin: 'set[tuple[_AT, int]]', reset: 'bool', base_seq: 'dict[tuple[_AT, int], int]', reassembly: 'Optional[TCP_Reassembly]') -> 'None': ...  # pylint: disable=unused-argument,super-init-not-called,multiple-statements,line-too-long
 
 
 @info_final

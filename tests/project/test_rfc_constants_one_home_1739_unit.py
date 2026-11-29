@@ -259,6 +259,8 @@ NOT_A_COPY = {
         'an if_tsoffset option: 4 octets of header and 8 of value',
     ('pcapkit/foundation/engines/scapy.py', 'options[4:12]'):
         'the 8-octet value of an if_tsoffset option',
+    ('pcapkit/foundation/traceflow/tcp/traceflow.py', 'packet.header[13] & 0x10'):
+        'the ACK bit of the TCP flags octet (:rfc:`9293#section-3.1`), not a pcap record header',
     ('pcapkit/protocols/application/dtls/const.py', '_CIPHERTEXT_MIN_LENGTH = 16'):
         "the shortest DTLS 1.3 ciphertext, the record-number sample length "
         '(:rfc:`9147#section-4.2.3`), not a pcap record header',
