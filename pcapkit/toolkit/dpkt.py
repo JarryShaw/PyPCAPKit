@@ -581,9 +581,10 @@ def ipv4_reassembly(packet: 'Packet', timestamp: 'float', *,
     """Make data for IPv4 reassembly.
 
     A packet can be reassembled if it has an IPv4 layer (:class:`dpkt.ip.IP`) whose
-    header was captured whole, and the **DF** (:attr:`dpkt.ip.IP.df`) flag is
-    :data:`False`. The layer is the first that is a fragment, or with none, the network
-    layer if it is IPv4 (see :func:`_fragment`).
+    header was captured whole, and that is a fragment, with **MF** set or a non-zero
+    fragment offset, whatever its **DF** (:attr:`dpkt.ip.IP.df`) flag, as
+    :func:`pcapkit.toolkit.pcap._ipv4_fragment` reads one. The layer is the first that
+    is a fragment (see :func:`_fragment`).
 
     Args:
         packet: DPKT packet.
@@ -628,10 +629,16 @@ def ipv4_reassembly(packet: 'Packet', timestamp: 'float', *,
        ``timestamp`` is a new second positional parameter, so a 1.4.x call
        with ``packet`` alone fails.
 
+    .. versionchanged:: 1.10.0
+
+       A packet is reassembled if its IPv4 layer is a fragment, with **DF** set or
+       clear, rather than whenever **DF** is clear, so a whole datagram is not
+       (:issue:`3216`).
+
     """
     ipv4 = cast('Optional[IP]', _fragment(packet, 4))
     if ipv4 is not None:
-        if ipv4.df:     # dismiss not fragmented packet
+        if not (ipv4.mf or ipv4.offset):    # dismiss whole datagram
             return None
         # internet header length, in octets -- ``IP.hl`` counts 32-bit words and
         # covers any IP options, whereas ``IP.__hdr_len__`` is the fixed 20-octet

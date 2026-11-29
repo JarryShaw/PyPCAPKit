@@ -138,8 +138,8 @@ class DPKTToolkitTests(unittest.TestCase):
             id=123,
         )
         ipv4.df = int(df)
-        ipv4.mf = int(fragmented and not df)
-        ipv4.offset = 2 if fragmented and not df else 0
+        ipv4.mf = int(fragmented)
+        ipv4.offset = 2 if fragmented else 0
         ipv4.data = dpkt.tcp.TCP(
             sport=1234,
             dport=80,
@@ -180,6 +180,12 @@ class DPKTToolkitTests(unittest.TestCase):
                          fragment.ip.pack()[fragment.ip.hl * 4:])
 
         self.assertIsNone(toolkit.ipv4_reassembly(types.SimpleNamespace(), 0.0, count=1))
+        # a fragment is reassembled whatever its DF flag, and a whole datagram never (#3216)
+        df_set = toolkit.ipv4_reassembly(self._make_ipv4_tcp_packet(df=True, fragmented=True), 0.0, count=4)
+        assert df_set is not None
+        self.assertEqual((df_set.fo, df_set.mf, df_set.payload),
+                         (reassembled.fo, reassembled.mf, reassembled.payload))
+        self.assertIsNone(toolkit.ipv4_reassembly(self._make_ipv4_tcp_packet(), 0.0, count=1))
         self.assertIsNone(toolkit.ipv4_reassembly(self._make_ipv4_tcp_packet(df=True), 0.0,
                                                   count=1))
 
@@ -393,7 +399,7 @@ def _make_tcp_segment_with_options(payload: bytes, *, opts: bytes = TCP_TIMESTAM
 
 
 def _make_ipv4_with_options(body: bytes, *, opts: bytes = IPV4_NOP_OPTS):
-    """Build an Ethernet/IPv4 packet whose internet header carries options."""
+    """Build an Ethernet/IPv4 first fragment whose internet header carries options."""
     import dpkt
 
     ipv4 = dpkt.ip.IP(
@@ -401,7 +407,7 @@ def _make_ipv4_with_options(body: bytes, *, opts: bytes = IPV4_NOP_OPTS):
         p=IP_PROTO_EXPERIMENTAL, id=7,
     )
     ipv4.df = 0
-    ipv4.mf = 0
+    ipv4.mf = 1     # a fragment, which IPv4 reassembly reads where it reads no whole datagram
     ipv4.offset = 0
     ipv4.opts = opts
     ipv4._v_hl = (4 << 4) | ((ipv4.__hdr_len__ + len(opts)) // 4)
