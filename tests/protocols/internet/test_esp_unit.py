@@ -164,7 +164,8 @@ class ESPRegistryTests(unittest.TestCase):
             Cipher.ENCR_NULL, Cipher.ENCR_AES_CBC, Cipher.ENCR_AES_CTR, Cipher.ENCR_AES_CCM_8,
             Cipher.ENCR_AES_CCM_12, Cipher.ENCR_AES_CCM_16, Cipher.ENCR_AES_GCM_8,
             Cipher.ENCR_AES_GCM_12, Cipher.ENCR_AES_GCM_16, Cipher.ENCR_NULL_AUTH_AES_GMAC,
-            Cipher.ENCR_CAMELLIA_CBC, Cipher.ENCR_CHACHA20_POLY1305,
+            Cipher.ENCR_CAMELLIA_CBC, Cipher.ENCR_CHACHA20_POLY1305, Cipher.ENCR_AES_CCM_8_IIV,
+            Cipher.ENCR_AES_GCM_16_IIV, Cipher.ENCR_CHACHA20_POLY1305_IIV,
         })
 
         null = CIPHER_SUITES[Cipher.ENCR_NULL]
