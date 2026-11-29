@@ -5,7 +5,8 @@ Each message is built here from octets whose field values RFC 951, RFC 2131 and 
 option RFCs give, is checked against them, and is rebuilt both ways round: parse
 then ``from_data`` (from the data model and from its ``to_dict()`` form), and
 ``make`` then parse. The family base, ``DHCP``, picks BOOTP or DHCPv4 by the DHCP
-Message Type option, which UDP ports 67 and 68 dispatch to.
+Message Type option, which UDP ports 67 and 68 dispatch to. An option a DHCP
+message carries more than once is read concatenated, as RFC 3396 gives (#3200).
 
 This module is unit-tier and reads no capture.
 
@@ -501,6 +502,125 @@ class DHCPv4Tests(DHCPTestCase):
         info = self.assertRoundTrip(built.data).info
         self.assertEqual((info.flags.broadcast, info.chaddr, info.chaddr_padding),
                          (True, '02:00:00:00:00:01', b'x' * 10))
+
+
+class SplitOptionTests(DHCPTestCase):
+    """An option a DHCP message carries more than once is one option, read concatenated (RFC 3396, #3200)."""
+
+    def test_repeated_message_type(self) -> None:
+        from pcapkit.const.dhcp.message_type import MessageType
+        from pcapkit.const.dhcp.option import Option
+        from pcapkit.protocols.application.dhcp.data import MessageType as Data_MessageType
+        from pcapkit.protocols.application.dhcp.data import SplitOption
+
+        parsed = self.assertRoundTrip(header() + COOKIE + b'\x35\x00\x35\x01\x05\xff')
+        self.assertEqual(parsed.message_type, MessageType.DHCPACK)
+        self.assertEqual([option.data for option in parsed.info.options[:2]], [b'', b'\x05'])
+        expected = SplitOption(code=Option.DHCP_Msg_Type, length=1, data=Data_MessageType(type=MessageType.DHCPACK))
+        self.assertEqual(parsed.info.split_options, (expected,))
+        # NOTE: An option carried once is no split option.
+        self.assertEqual(self.assertRoundTrip(DISCOVER).info.split_options, ())
+
+    def test_rfc3397_example(self) -> None:
+        from pcapkit.protocols.application.dhcp.data import DomainName, DomainSearch
+
+        # NOTE: RFC 3397 section 3 splits its search list into three options, and
+        # its pointer, C004, is an offset into their concatenated data.
+        octets = dhcp(opt(119, b'\x03eng\x05appl'), opt(119, b'e\x03com\x00\x09ma'), opt(119, b'rketing\xc0\x04'))
+        info = self.assertRoundTrip(octets).info
+        self.assertEqual([option.length for option in info.options[1:4]], [9, 9, 9])
+        self.assertEqual(info.options[3].data, b'rketing\xc0\x04')
+        (split,) = info.split_options
+        self.assertEqual((split.code, split.length), (119, 27))
+        self.assertEqual(split.data, DomainSearch(names=(
+            DomainName(name='eng.apple.com.', labels=(b'eng', b'apple', b'com'), literal=3, pointer=None),
+            DomainName(name='marketing.apple.com.', labels=(b'marketing', b'apple', b'com'), literal=1, pointer=4),
+        )))
+
+    def test_aggregate_option_buffer(self) -> None:
+        from pcapkit.protocols.application.dhcp.data import Text
+
+        # NOTE: RFC 3396 section 8's Bootfile name, split across the options, file
+        # and sname fields, joins in that order rather than the fields' own.
+        octets = (header(file=b'\x43\x04less\xff', sname=b'\x43\x04/foo\xff') + COOKIE
+                  + b'\x35\x01\x01\x43\x05/disk\x34\x01\x03\xff')
+        info = self.assertRoundTrip(octets).info
+        self.assertEqual(info.file.options[0].data, b'less')
+        self.assertEqual(info.split_options[0].data, Text(text='/diskless/foo'))
+        # NOTE: A field the Option Overload option leaves out is no part of the buffer.
+        octets = (header(file=b'\x43\x04less\xff', sname=b'\x43\x04/foo\xff') + COOKIE
+                  + b'\x35\x01\x01\x43\x05/disk\x34\x01\x01\xff')
+        info = self.assertRoundTrip(octets).info
+        self.assertEqual(info.sname, b'\x43\x04/foo\xff')
+        self.assertEqual(info.split_options[0].data, Text(text='/diskless'))
+
+    def test_the_concatenation_decodes(self) -> None:
+        from pcapkit.protocols.application.dhcp.data import Address, Addresses
+
+        # NOTE: Neither half of a Subnet Mask is four octets; the two together are.
+        info = self.assertRoundTrip(dhcp(opt(1, b'\xff\xff'), opt(1, b'\xff\x00'))).info
+        self.assertEqual(info.split_options[0].data, Address(address=ipaddress.IPv4Address('255.255.255.0')))
+        info = self.assertRoundTrip(dhcp(opt(1, b'\xff\xff'), opt(1, b'\xff\x00\x00'))).info
+        self.assertEqual(info.split_options[0].data, b'\xff\xff\xff\x00\x00')
+        # NOTE: A Router list too long for one option, split at its 255th octet.
+        routers = b''.join(bytes((10, 0, 0, index)) for index in range(66))
+        info = self.assertRoundTrip(dhcp(opt(3, routers[:255]), opt(3, routers[255:]))).info
+        self.assertEqual(info.split_options[0].length, 264)
+        self.assertEqual(info.split_options[0].data, Addresses(addresses=tuple(
+            ipaddress.IPv4Address(f'10.0.0.{index}') for index in range(66))))
+
+    def test_split_option_overload(self) -> None:
+        from pcapkit.protocols.application.dhcp.data import Overload, OverloadedField, Text
+
+        octets = header(file=b'\x43\x03abc\xff') + COOKIE + b'\x35\x01\x01\x34\x00\x34\x01\x01\xff'
+        info = self.assertRoundTrip(octets).info
+        self.assertIsInstance(info.file, OverloadedField)
+        self.assertEqual(info.file.options[0].data, Text(text='abc'))
+        self.assertEqual(info.split_options[0].data, Overload(file=True, sname=False))
+
+    def test_an_instance_running_past_its_field(self) -> None:
+        from pcapkit.const.dhcp.option import Option
+
+        # NOTE: A Router whose second instance a capture cuts is cut short, so it
+        # keeps its octets; the cut of another option leaves the Router whole.
+        router = opt(3, bytes((10, 0, 0, 1)))
+        for octets, split in ((header() + COOKIE + b'\x35\x01\x01' + router + router[:4], ()),
+                              (header() + COOKIE + b'\x35\x01\x01' + router + router + b'\x01\x04', (Option.Router,))):
+            with self.subTest(octets=octets):
+                info = self.assertRoundTrip(octets).info
+                self.assertEqual(info.options[1].data, router[2:])
+                self.assertEqual(tuple(option.code for option in info.split_options), split)
+                self.assertIn('__short_read__', info)
+        # NOTE: An overloaded field is whole, yet an option there may run past it.
+        octets = header(file=router + bytes(120) + router[:2]) + COOKIE + b'\x35\x01\x01\x34\x01\x01' + router + b'\xff'
+        info = self.assertRoundTrip(octets).info
+        self.assertEqual((info.options[2].data, info.split_options), (router[2:], ()))
+
+    def test_make(self) -> None:
+        from pcapkit.protocols.application.dhcp.data import Text
+        from pcapkit.protocols.application.dhcpv4.protocol import DHCPv4
+        from pcapkit.utilities.exceptions import ProtocolError
+
+        options = [{'code': 53, 'data': {'type': 1}}, {'code': 67, 'data': b'/diskle'}, {'code': 67, 'data': b'ss/foo'},
+                   {'code': 255}]
+        built = DHCPv4(xid=0x3D1D, chaddr='00:0b:82:01:fc:42', options=options)
+        self.assertEqual(built.data, dhcp(opt(67, b'/diskle'), opt(67, b'ss/foo')))
+        self.assertEqual(self.assertRoundTrip(built.data).info.split_options[0].data,
+                         Text(text='/diskless/foo'))
+        # NOTE: The instances in the options and file fields are one option, so
+        # neither is made from fields.
+        with self.assertRaisesRegex(ProtocolError, 'no constructor for option'):
+            DHCPv4(options=[{'code': 53, 'data': {'type': 1}}, {'code': 52, 'data': {'file': True}},
+                            {'code': 67, 'data': {'text': 'a'}}, {'code': 255}],
+                   file={'options': [{'code': 67, 'data': {'text': 'b'}}, {'code': 255}]})
+
+    def test_bootp_concatenates_none(self) -> None:
+        # NOTE: RFC 3396 concatenates a received DHCP packet's options (sections 1 and 7),
+        # so BOOTP's repeated vendor extensions keep their octets and it has no split options.
+        octets = header() + COOKIE + opt(3, bytes((10, 0, 0, 1))) + opt(3, bytes((10, 0, 0, 2))) + b'\xff'
+        info = self.assertRoundTrip(octets, 'BOOTP').info
+        self.assertEqual([option.data for option in info.vend[:2]], [bytes((10, 0, 0, 1)), bytes((10, 0, 0, 2))])
+        self.assertNotIn('split_options', info)
 
 
 class OptionTests(DHCPTestCase):

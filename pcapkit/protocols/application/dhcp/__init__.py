@@ -53,6 +53,7 @@ from pcapkit.protocols.application.dhcp.data import \
 from pcapkit.protocols.application.dhcp.data import RelayAgentSubOption as Data_RelayAgentSubOption
 from pcapkit.protocols.application.dhcp.data import Route as Data_Route
 from pcapkit.protocols.application.dhcp.data import Sizes as Data_Sizes
+from pcapkit.protocols.application.dhcp.data import SplitOption as Data_SplitOption
 from pcapkit.protocols.application.dhcp.data import StaticRoutes as Data_StaticRoutes
 from pcapkit.protocols.application.dhcp.data import Text as Data_Text
 from pcapkit.protocols.application.dhcp.data import UserClass as Data_UserClass
