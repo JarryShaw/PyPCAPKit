@@ -192,7 +192,7 @@ class DispatchTests(DHCPTestCase):
         self.assertRoundTrip(octets)
         # NOTE: The file field is read before sname, so an option running past it hides sname's.
         octets = header(file=bytes(126) + b'\x0c\x05', sname=b'\x35\x01\x01\xff') + COOKIE + b'\x34\x01\x03\xff'
-        self.assertIs(type(DHCP(octets)).__name__, 'BOOTP')
+        self.assertEqual(type(DHCP(octets)).__name__, 'BOOTP')
 
     def test_an_overloaded_field_an_option_runs_past(self) -> None:
         from pcapkit.protocols.application.dhcp.data import OverloadedField, Text
