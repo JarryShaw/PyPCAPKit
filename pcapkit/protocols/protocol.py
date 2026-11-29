@@ -730,6 +730,7 @@ class ProtocolBase(Generic[_PT, _ST], metaclass=ProtocolMeta):
         'OSPFV1': ModuleDescriptor('pcapkit.protocols.application.ospfv1.protocol', 'OSPFv1'),
         'OSPFV2': ModuleDescriptor('pcapkit.protocols.application.ospfv2.protocol', 'OSPFv2'),
         'OSPFV3': ModuleDescriptor('pcapkit.protocols.application.ospfv3.protocol', 'OSPFv3'),
+        'POP3': ModuleDescriptor('pcapkit.protocols.application.pop3.protocol', 'POP3'),
         'RARP': ModuleDescriptor('pcapkit.protocols.application.rarp.protocol', 'RARP'),
         'RSTP': ModuleDescriptor('pcapkit.protocols.application.rstp.protocol', 'RSTP'),
         'SMTP': ModuleDescriptor('pcapkit.protocols.application.smtp.protocol', 'SMTP'),

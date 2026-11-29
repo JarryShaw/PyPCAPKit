@@ -43,7 +43,7 @@ parsing a packet from its octets or building one from field values:
        end
 
        subgraph application [Application Layer]
-           Application --> DHCP & DNS & HTTP & FTP & FTP_DATA & NGAP & OSPF & RARP & SMTP & SSL & STP
+           Application --> DHCP & DNS & HTTP & FTP & FTP_DATA & NGAP & OSPF & POP3 & RARP & SMTP & SSL & STP
 
            subgraph dhcp [DHCP Family]
                DHCP --> BOOTP & DHCPv4
@@ -206,6 +206,7 @@ parsing a packet from its octets or building one from field values:
        click OSPFv1 "application/ospfv1.html#pcapkit.protocols.application.ospfv1.protocol.OSPFv1"
        click OSPFv2 "application/ospfv2.html#pcapkit.protocols.application.ospfv2.protocol.OSPFv2"
        click OSPFv3 "application/ospfv3.html#pcapkit.protocols.application.ospfv3.protocol.OSPFv3"
+       click POP3 "application/pop3.html#pcapkit.protocols.application.pop3.protocol.POP3"
        click RARP "application/rarp.html#pcapkit.protocols.application.rarp.protocol.RARP"
        click DRARP "application/drarp.html#pcapkit.protocols.application.drarp.protocol.DRARP"
        click SMTP "application/smtp.html#pcapkit.protocols.application.smtp.protocol.SMTP"

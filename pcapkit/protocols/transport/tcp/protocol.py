@@ -197,6 +197,8 @@ class TCP(Transport[Data_TCP, Schema_TCP],
          - :class:`pcapkit.protocols.application.dns.protocol.DNS`
        * - 80
          - :class:`pcapkit.protocols.application.http.protocol.HTTP`
+       * - 110
+         - :class:`pcapkit.protocols.application.pop3.protocol.POP3`
        * - 443
          - :class:`pcapkit.protocols.application.tls.protocol.TLS`
        * - 587
@@ -406,7 +408,9 @@ class TCP(Transport[Data_TCP, Schema_TCP],
 
        Ports 25 and 587 bind
        :class:`~pcapkit.protocols.application.smtp.protocol.SMTP`
-       (:issue:`2960`).
+       (:issue:`2960`), and port 110
+       :class:`~pcapkit.protocols.application.pop3.protocol.POP3`
+       (:issue:`2964`).
 
     """
 
@@ -430,6 +434,7 @@ class TCP(Transport[Data_TCP, Schema_TCP],
             #   25    smtp       Simple Mail Transfer
             #   53    domain     Domain Name Server
             #   80    http       World Wide Web HTTP
+            #   110   pop3       Post Office Protocol - Version 3
             #   443   https      http protocol over TLS/SSL
             #   587   submission Message Submission
             #   8080  http-alt   HTTP Alternate (see port 80)
@@ -446,6 +451,7 @@ class TCP(Transport[Data_TCP, Schema_TCP],
             25: ModuleDescriptor('pcapkit.protocols.application.smtp.protocol', 'SMTP'),
             53: ModuleDescriptor('pcapkit.protocols.application.dns.protocol', 'DNS'),
             80: ModuleDescriptor('pcapkit.protocols.application.http.protocol', 'HTTP'),
+            110: ModuleDescriptor('pcapkit.protocols.application.pop3.protocol', 'POP3'),
             443: ModuleDescriptor('pcapkit.protocols.application.tls.protocol', 'TLS'),
             587: ModuleDescriptor('pcapkit.protocols.application.smtp.protocol', 'SMTP'),
             8080: ModuleDescriptor('pcapkit.protocols.application.http.protocol', 'HTTP'),

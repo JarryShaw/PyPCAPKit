@@ -133,6 +133,8 @@ The protocol classes :mod:`pcapkit` ships:
 +                                                                  +----------------+-----------------------+--------------------------------------------------------------------+
 |                                                                  | :class:`pcapkit.protocols.application.ospf.protocol.OSPF`                                                   |
 +                                                                  +----------------+-----------------------+--------------------------------------------------------------------+
+|                                                                  | :class:`pcapkit.protocols.application.pop3.protocol.POP3`                                                   |
++                                                                  +----------------+-----------------------+--------------------------------------------------------------------+
 |                                                                  |                | :class:`pcapkit.protocols.application.rarp.protocol.RARP`                                  |
 +                                                                  + RARP Family    +-----------------------+--------------------------------------------------------------------+
 |                                                                  |                | :class:`pcapkit.protocols.application.drarp.protocol.DRARP`                                |

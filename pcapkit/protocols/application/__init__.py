@@ -16,7 +16,7 @@
 
 """
 # TODO: Implements BGP, DHCPv6, IMAP, LDAP, MQTT,
-#       NNTP, NTP, ONC:RPC, POP, RIP, RTP, SIP, SNMP,
+#       NNTP, NTP, ONC:RPC, RIP, RTP, SIP, SNMP,
 #       SSH, TELNET, XMPP.
 #
 # NB: NGAP's decoder, ``pycrate``, is an optional dependency imported only
@@ -44,6 +44,7 @@ if TYPE_CHECKING:
     from pcapkit.protocols.application.ospfv1 import OSPFv1
     from pcapkit.protocols.application.ospfv2 import OSPFv2
     from pcapkit.protocols.application.ospfv3 import OSPFv3
+    from pcapkit.protocols.application.pop3 import POP3
     from pcapkit.protocols.application.rarp import RARP
     from pcapkit.protocols.application.drarp import DRARP
     from pcapkit.protocols.application.smtp import SMTP
@@ -70,6 +71,7 @@ __all__ = [
     'HTTP', 'HTTPv1', 'HTTPv2',
     'NGAP',
     'OSPF', 'OSPFv1', 'OSPFv2', 'OSPFv3',
+    'POP3',
     'RARP', 'DRARP',
     'SMTP',
     'SSL', 'SSLv2', 'SSLv3', 'TLS', 'DTLS',
@@ -92,6 +94,7 @@ __getattr__, __dir__ = lazy_exports(__name__, globals(), {
     'OSPFv1': ('ospfv1', 'OSPFv1'),
     'OSPFv2': ('ospfv2', 'OSPFv2'),
     'OSPFv3': ('ospfv3', 'OSPFv3'),
+    'POP3': ('pop3', 'POP3'),
     'RARP': ('rarp', 'RARP'),
     'DRARP': ('drarp', 'DRARP'),
     'SMTP': ('smtp', 'SMTP'),
