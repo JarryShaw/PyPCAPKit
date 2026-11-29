@@ -578,6 +578,7 @@ UNRELATED = {
                                            'and the 16-bit window and MSS defaults'),
     'pcapkit/protocols/transport/tcp/schema.py': ((6, 16, 28), 'TCP and MPTCP option sizes, and '
                                                  'the MP_ADD_ADDR lengths'),
+    'pcapkit/toolkit/dpkt.py': ((12,), 'the SCTP common header length (RFC 9260 section 3.1)'),
     'pcapkit/toolkit/pyshark.py': ((6, 9, 20, 24, 28), 'Wireshark encapsulation numbers mapped '
                                    'to link types'),
 }
