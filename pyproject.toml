@@ -374,8 +374,9 @@ test = [
     # setup-python's ``pypy3.11`` is, and the image has no libxml2 headers to
     # build one (#1958). The tests that parse skip there, all of them on
     # ``latest`` alone, and the scripts do not fall back to a laxer parser.
-    # Unpinned, like the entries above.
-    "lxml; platform_python_implementation == 'CPython'",
+    # Unpinned but for 6.2.1, which has no CPython 3.15 or 3.14t wheel, so
+    # pip would build its sdist there and fail for want of those headers.
+    "lxml!=6.2.1; platform_python_implementation == 'CPython'",
 ]
 
 # setuptools specific
