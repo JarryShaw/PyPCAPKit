@@ -9,11 +9,8 @@ the keyword at fault and the value passed. A reader instead says
 data -- something a maker has not parsed -- and identifies neither.
 
 Readers are deliberately exempt: ``invalid format`` is the right thing for a
-reader to say, which is why the ``SCTP: [Chunk 0] invalid format`` pin in
-:mod:`tests.protocols.transport.test_transport_edge_roundtrip_unit` -- a parse
-case -- expects exactly that. :class:`ReadersKeepInvalidFormat` below pins that
-division for the one maker/reader pair where the two guards check the same
-thing.
+reader to say. :class:`ReadersKeepInvalidFormat` below pins that division for
+the SCTP DATA chunk, whose maker and reader guard neighbouring lengths.
 
 Every message is pinned whole, and every maker's valid input is exercised in the
 same class, so a guard that starts refusing good input regresses here too.
@@ -431,26 +428,25 @@ class PCAPNGDSBSecretsMessage(MakerMessageTestCase):
 class ReadersKeepInvalidFormat(MakerMessageTestCase):
     """The parse side says ``invalid format``, as #2296 asks.
 
-    ``_read_chunk_data`` and ``_make_chunk_data`` guard the same thing -- a DATA
-    chunk with no user data -- so the pair is where a sweep over the makers is
-    most likely to catch a reader by accident.
+    ``_make_chunk_data`` refuses a DATA chunk built with no user data, and
+    ``_read_chunk_data`` one declaring fewer octets than its fixed fields
+    (#3215), so the pair is where a sweep over the makers is most likely to catch
+    a reader by accident.
 
     """
 
-    #: ``sctp/data-no-user-data`` from
-    #: :mod:`tests.protocols.transport.test_transport_edge_roundtrip_unit`: the
-    #: SCTP common header, then a DATA chunk declaring its own 16 octets and
-    #: carrying no user data -- TSN, stream id, stream sequence and PPID only.
-    NO_USER_DATA = (struct.pack('!HHII', 5000, 5001, 0xdeadbeef, 0)
-                    + struct.pack('!BBH', 0, 0xff, 16)
-                    + b'\x00\x00\x00\x01' + b'\x00\x01\x00\x02' + bytes(4))
+    #: The SCTP common header, then a DATA chunk declaring 15 octets, one short of
+    #: the fixed fields it carries -- TSN, stream id, stream sequence and PPID.
+    SHORT_OF_ITS_FIELDS = (struct.pack('!HHII', 5000, 5001, 0xdeadbeef, 0)
+                           + struct.pack('!BBH', 0, 0xff, 15)
+                           + b'\x00\x00\x00\x01' + b'\x00\x01\x00\x02' + bytes(4))
 
     def test_the_reader_still_reports_an_invalid_format(self) -> None:
         from pcapkit.protocols.transport.sctp.protocol import SCTP
         from pcapkit.utilities.exceptions import ProtocolError
 
         with self.assertRaises(ProtocolError) as context:
-            SCTP(self.NO_USER_DATA, len(self.NO_USER_DATA))
+            SCTP(self.SHORT_OF_ITS_FIELDS, len(self.SHORT_OF_ITS_FIELDS))
         self.assertEqual(str(context.exception), 'SCTP: [Chunk 0] invalid format')
 
 
