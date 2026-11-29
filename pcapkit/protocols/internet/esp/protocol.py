@@ -55,6 +55,20 @@ in :mod:`pcapkit.corekit.context`:
    )
    extraction = pcapkit.extract('esp.pcap', context=ESPContext(sa))
 
+Extended Sequence Numbers
+-------------------------
+
+An SA with ``esn=True`` uses the 64-bit sequence numbers of :rfc:`4303`
+§2.2.1, whose high-order 32 bits are never transmitted yet enter the ICV
+(§3.3.2.1), every combined mode suite's associated data and the implicit IV of
+:rfc:`8750`. :class:`SecurityAssociation` infers them as a receiver does, by
+Appendix A2.2, from the highest sequence number it has authenticated,
+:attr:`SecurityAssociation.seq`, which each authentic packet advances
+(Appendix A2.1). :attr:`esp.esn <pcapkit.protocols.internet.esp.data.ESP.esn>`
+reports the number each packet was processed under, and :meth:`ESP.make` takes
+it as ``esn``. A capture that starts after the SA was established needs
+``seq`` set to the receiver's ``T`` at its start.
+
 Registered Algorithms, and Supported Ones
 -----------------------------------------
 
@@ -83,7 +97,8 @@ anything outside them rather than half-working:
    algorithm: 'ENCR_3DES'; pcapkit implements ENCR_NULL, ENCR_AES_CBC,
    ENCR_AES_CTR, ENCR_AES_CCM_8, ENCR_AES_CCM_12, ENCR_AES_CCM_16,
    ENCR_AES_GCM_8, ENCR_AES_GCM_12, ENCR_AES_GCM_16, ENCR_NULL_AUTH_AES_GMAC,
-   ENCR_CAMELLIA_CBC, ENCR_CHACHA20_POLY1305
+   ENCR_CAMELLIA_CBC, ENCR_CHACHA20_POLY1305, ENCR_AES_CCM_8_IIV,
+   ENCR_AES_GCM_16_IIV, ENCR_CHACHA20_POLY1305_IIV
 
 Every algorithm but ``ENCR_NULL`` and the HMACs requires the optional
 |cryptography|_ dependency (``pip install pypcapkit[crypto]``). :mod:`pcapkit`
@@ -95,34 +110,35 @@ The rows marked ``yes`` are exactly the keys of :data:`CIPHER_SUITES`; a
 enumerated and rejected. :mod:`pcapkit` applies a transform only through a
 |cryptography|_ primitive, so a mode |cryptography|_ lacks is left out.
 
-============================ =================== ============ ===================================================
-Encryption                   :rfc:`8221` status   Implemented  Notes
-============================ =================== ============ ===================================================
-``ENCR_NULL``                MUST                yes          :rfc:`2410`; needs no |cryptography|_
-``ENCR_AES_CBC``             MUST                yes          :rfc:`3602`; 128/192/256-bit keys
-``ENCR_AES_GCM_16``          MUST                yes          :rfc:`4106`; 8-octet explicit IV
-``ENCR_AES_GCM_8``           --                  yes          :rfc:`4106`, 8-octet ICV
-``ENCR_AES_GCM_12``          --                  yes          :rfc:`4106`, 12-octet ICV
-``ENCR_AES_CCM_8``           SHOULD              yes          :rfc:`4309`; 3-octet salt
-``ENCR_AES_CCM_12``          --                  yes          :rfc:`4309`, 12-octet ICV
-``ENCR_AES_CCM_16``          --                  yes          :rfc:`4309`, 16-octet ICV
-``ENCR_CHACHA20_POLY1305``   SHOULD              yes          :rfc:`7634`; 256-bit key
-``ENCR_AES_CTR``             --                  yes          :rfc:`3686`; needs an integrity algorithm
-``ENCR_NULL_AUTH_AES_GMAC``  --                  yes          :rfc:`4543`; authenticates, never encrypts
-``ENCR_CAMELLIA_CBC``        --                  yes          :rfc:`5529`; 128/192/256-bit keys
-``ENCR_CAMELLIA_CTR``        --                  **no**       |cryptography|_ cannot run Camellia in CTR mode
-``ENCR_CAMELLIA_CCM_*``      --                  **no**       |cryptography|_ has CCM for AES alone
-``ENCR_*_IIV``               --                  **no**       :rfc:`8750`; with ESN, :issue:`2963`
-``ENCR_*_MGM_*``             --                  **no**       :rfc:`9227`; no GOST primitive, :issue:`3009`
-``ENCR_3DES``                SHOULD NOT          **no**       registered, deliberately omitted
-DES, Blowfish, 3IDEA         MUST NOT            **no**       registered, deliberately omitted
-============================ =================== ============ ===================================================
+============================== =================== ============ ===================================================
+Encryption                     :rfc:`8221` status   Implemented  Notes
+============================== =================== ============ ===================================================
+``ENCR_NULL``                  MUST                yes          :rfc:`2410`; needs no |cryptography|_
+``ENCR_AES_CBC``               MUST                yes          :rfc:`3602`; 128/192/256-bit keys
+``ENCR_AES_GCM_16``            MUST                yes          :rfc:`4106`; 8-octet explicit IV
+``ENCR_AES_GCM_8``             --                  yes          :rfc:`4106`, 8-octet ICV
+``ENCR_AES_GCM_12``            --                  yes          :rfc:`4106`, 12-octet ICV
+``ENCR_AES_CCM_8``             SHOULD              yes          :rfc:`4309`; 3-octet salt
+``ENCR_AES_CCM_12``            --                  yes          :rfc:`4309`, 12-octet ICV
+``ENCR_AES_CCM_16``            --                  yes          :rfc:`4309`, 16-octet ICV
+``ENCR_CHACHA20_POLY1305``     SHOULD              yes          :rfc:`7634`; 256-bit key
+``ENCR_AES_CTR``               --                  yes          :rfc:`3686`; needs an integrity algorithm
+``ENCR_NULL_AUTH_AES_GMAC``    --                  yes          :rfc:`4543`; authenticates, never encrypts
+``ENCR_CAMELLIA_CBC``          --                  yes          :rfc:`5529`; 128/192/256-bit keys
+``ENCR_AES_GCM_16_IIV``        --                  yes          :rfc:`8750`; IV from the sequence number
+``ENCR_AES_CCM_8_IIV``         --                  yes          :rfc:`8750`; IV from the sequence number
+``ENCR_CHACHA20_POLY1305_IIV`` --                  yes          :rfc:`8750`; IV from the sequence number
+``ENCR_CAMELLIA_CTR``          --                  **no**       |cryptography|_ cannot run Camellia in CTR mode
+``ENCR_CAMELLIA_CCM_*``        --                  **no**       |cryptography|_ has CCM for AES alone
+``ENCR_*_MGM_*``               --                  **no**       :rfc:`9227`; no GOST primitive, :issue:`3009`
+``ENCR_3DES``                  SHOULD NOT          **no**       registered, deliberately omitted
+DES, Blowfish, 3IDEA           MUST NOT            **no**       registered, deliberately omitted
+============================== =================== ============ ===================================================
 
 "DES, Blowfish, 3IDEA" above covers ``ENCR_DES``, ``ENCR_DES_IV64``,
 ``ENCR_DES_IV32``, ``ENCR_BLOWFISH`` and ``ENCR_3IDEA``;
-``ENCR_CAMELLIA_CCM_*`` covers the 8-, 12- and 16-octet ICV suites,
-``ENCR_*_IIV`` the implicit IV suites of :rfc:`8750`, and ``ENCR_*_MGM_*``
-the Kuznyechik and Magma suites of :rfc:`9227`.
+``ENCR_CAMELLIA_CCM_*`` covers the 8-, 12- and 16-octet ICV suites, and
+``ENCR_*_MGM_*`` the Kuznyechik and Magma suites of :rfc:`9227`.
 
 Likewise, the rows marked ``yes`` below are exactly the keys of
 :data:`INTEGRITY_SUITES`:
@@ -158,17 +174,19 @@ are the same member.
 Known Limitations
 -----------------
 
-* **Extended Sequence Numbers (ESN,** :rfc:`4303` **§2.2.1) are not
-  supported.** The high-order 32 bits of an ESN are not transmitted, and a
-  stateless parser cannot recover them; they are required both for the ICV
-  computation and for the AEAD associated data. An ESN protected packet
-  therefore fails the integrity check *cleanly* rather than being decoded.
+* **An ESN is inferred, never re-synchronised.** :rfc:`4303` Appendix A3's
+  retries for a receiver that lost ``2**32`` packets are not made, so an SA whose
+  ``seq`` is too far from a capture's sequence numbers fails their integrity
+  checks *cleanly*.
 * **Traffic Flow Confidentiality (TFC) padding (§2.7) is not detected.**
   TFC padding is indistinguishable from real payload without inspecting the
   inner protocol's own length field, so it is handed to the next layer as
   part of the plaintext.
+* Re-parsing a capture with the same context starts from the shared SA's
+  advanced ``T``, so a second pass can infer other high-order bits and fail authentication.
 * **Anti-replay is not performed.** :mod:`pcapkit` is an analyser, not a
-  receiver; the sequence number is reported, never checked.
+  receiver; the sequence number is reported, never checked, and an SA tracks
+  the window's upper edge only to infer an ESN.
 * The ICV is *verified* but a failure is reported rather than raised, so
   that one bad packet does not abort a capture.
 
@@ -332,6 +350,10 @@ class CipherSuite(Info):
     membership of :data:`CIPHER_SUITES` is what "supported" means -- see
     :ref:`esp-algorithm-support`.
 
+    .. versionchanged:: 1.10.0
+
+       New field ``implicit_iv`` (:issue:`2963`).
+
     """
 
     #: Encryption algorithm the suite describes.
@@ -341,6 +363,9 @@ class CipherSuite(Info):
     is_aead: 'bool'
     #: Length of the explicit IV carried at the head of the payload data.
     iv_length: 'int'
+    #: Whether the IV is the 64-bit sequence number rather than transmitted
+    #: [:rfc:`8750` §4], so that :attr:`iv_length` is 0.
+    implicit_iv: 'bool'
     #: Cipher block size, in octets. :rfc:`4303` §2.4 additionally requires
     #: the ciphertext to be a multiple of 4 octets, which is why
     #: :meth:`ESP.make` aligns to ``max(block_size, 4)`` rather than to this
@@ -455,52 +480,79 @@ class IntegritySuite(Info):
 #: is the whole IANA registry -- defines what an SA may name.
 CIPHER_SUITES = {
     Cipher.ENCR_NULL: CipherSuite(
-        cipher=Cipher.ENCR_NULL, is_aead=False, iv_length=0, block_size=1, icv_length=0,
-        key_sizes=(0,), salt_length=0, requires_cryptography=False,
+        cipher=Cipher.ENCR_NULL, is_aead=False, iv_length=0, implicit_iv=False,
+        block_size=1, icv_length=0, key_sizes=(0,), salt_length=0,
+        requires_cryptography=False,
     ),
     Cipher.ENCR_AES_CBC: CipherSuite(
-        cipher=Cipher.ENCR_AES_CBC, is_aead=False, iv_length=16, block_size=16, icv_length=0,
-        key_sizes=(16, 24, 32), salt_length=0, requires_cryptography=True,
+        cipher=Cipher.ENCR_AES_CBC, is_aead=False, iv_length=16, implicit_iv=False,
+        block_size=16, icv_length=0, key_sizes=(16, 24, 32), salt_length=0,
+        requires_cryptography=True,
     ),
     Cipher.ENCR_AES_CTR: CipherSuite(
-        cipher=Cipher.ENCR_AES_CTR, is_aead=False, iv_length=8, block_size=1, icv_length=0,
-        key_sizes=(16, 24, 32), salt_length=4, requires_cryptography=True,
+        cipher=Cipher.ENCR_AES_CTR, is_aead=False, iv_length=8, implicit_iv=False,
+        block_size=1, icv_length=0, key_sizes=(16, 24, 32), salt_length=4,
+        requires_cryptography=True,
     ),
     Cipher.ENCR_AES_CCM_8: CipherSuite(
-        cipher=Cipher.ENCR_AES_CCM_8, is_aead=True, iv_length=8, block_size=1, icv_length=8,
-        key_sizes=(16, 24, 32), salt_length=3, requires_cryptography=True,
+        cipher=Cipher.ENCR_AES_CCM_8, is_aead=True, iv_length=8, implicit_iv=False,
+        block_size=1, icv_length=8, key_sizes=(16, 24, 32), salt_length=3,
+        requires_cryptography=True,
     ),
     Cipher.ENCR_AES_CCM_12: CipherSuite(
-        cipher=Cipher.ENCR_AES_CCM_12, is_aead=True, iv_length=8, block_size=1, icv_length=12,
-        key_sizes=(16, 24, 32), salt_length=3, requires_cryptography=True,
+        cipher=Cipher.ENCR_AES_CCM_12, is_aead=True, iv_length=8, implicit_iv=False,
+        block_size=1, icv_length=12, key_sizes=(16, 24, 32), salt_length=3,
+        requires_cryptography=True,
     ),
     Cipher.ENCR_AES_CCM_16: CipherSuite(
-        cipher=Cipher.ENCR_AES_CCM_16, is_aead=True, iv_length=8, block_size=1, icv_length=16,
-        key_sizes=(16, 24, 32), salt_length=3, requires_cryptography=True,
+        cipher=Cipher.ENCR_AES_CCM_16, is_aead=True, iv_length=8, implicit_iv=False,
+        block_size=1, icv_length=16, key_sizes=(16, 24, 32), salt_length=3,
+        requires_cryptography=True,
     ),
     Cipher.ENCR_AES_GCM_8: CipherSuite(
-        cipher=Cipher.ENCR_AES_GCM_8, is_aead=True, iv_length=8, block_size=1, icv_length=8,
-        key_sizes=(16, 24, 32), salt_length=4, requires_cryptography=True,
+        cipher=Cipher.ENCR_AES_GCM_8, is_aead=True, iv_length=8, implicit_iv=False,
+        block_size=1, icv_length=8, key_sizes=(16, 24, 32), salt_length=4,
+        requires_cryptography=True,
     ),
     Cipher.ENCR_AES_GCM_12: CipherSuite(
-        cipher=Cipher.ENCR_AES_GCM_12, is_aead=True, iv_length=8, block_size=1, icv_length=12,
-        key_sizes=(16, 24, 32), salt_length=4, requires_cryptography=True,
+        cipher=Cipher.ENCR_AES_GCM_12, is_aead=True, iv_length=8, implicit_iv=False,
+        block_size=1, icv_length=12, key_sizes=(16, 24, 32), salt_length=4,
+        requires_cryptography=True,
     ),
     Cipher.ENCR_AES_GCM_16: CipherSuite(
-        cipher=Cipher.ENCR_AES_GCM_16, is_aead=True, iv_length=8, block_size=1, icv_length=16,
-        key_sizes=(16, 24, 32), salt_length=4, requires_cryptography=True,
+        cipher=Cipher.ENCR_AES_GCM_16, is_aead=True, iv_length=8, implicit_iv=False,
+        block_size=1, icv_length=16, key_sizes=(16, 24, 32), salt_length=4,
+        requires_cryptography=True,
     ),
     Cipher.ENCR_NULL_AUTH_AES_GMAC: CipherSuite(
-        cipher=Cipher.ENCR_NULL_AUTH_AES_GMAC, is_aead=True, iv_length=8, block_size=1,
-        icv_length=16, key_sizes=(16, 24, 32), salt_length=4, requires_cryptography=True,
+        cipher=Cipher.ENCR_NULL_AUTH_AES_GMAC, is_aead=True, iv_length=8, implicit_iv=False,
+        block_size=1, icv_length=16, key_sizes=(16, 24, 32), salt_length=4,
+        requires_cryptography=True,
     ),
     Cipher.ENCR_CAMELLIA_CBC: CipherSuite(
-        cipher=Cipher.ENCR_CAMELLIA_CBC, is_aead=False, iv_length=16, block_size=16,
-        icv_length=0, key_sizes=(16, 24, 32), salt_length=0, requires_cryptography=True,
+        cipher=Cipher.ENCR_CAMELLIA_CBC, is_aead=False, iv_length=16, implicit_iv=False,
+        block_size=16, icv_length=0, key_sizes=(16, 24, 32), salt_length=0,
+        requires_cryptography=True,
     ),
     Cipher.ENCR_CHACHA20_POLY1305: CipherSuite(
-        cipher=Cipher.ENCR_CHACHA20_POLY1305, is_aead=True, iv_length=8, block_size=1,
-        icv_length=16, key_sizes=(32,), salt_length=4, requires_cryptography=True,
+        cipher=Cipher.ENCR_CHACHA20_POLY1305, is_aead=True, iv_length=8, implicit_iv=False,
+        block_size=1, icv_length=16, key_sizes=(32,), salt_length=4,
+        requires_cryptography=True,
+    ),
+    Cipher.ENCR_AES_CCM_8_IIV: CipherSuite(
+        cipher=Cipher.ENCR_AES_CCM_8_IIV, is_aead=True, iv_length=0, implicit_iv=True,
+        block_size=1, icv_length=8, key_sizes=(16, 24, 32), salt_length=3,
+        requires_cryptography=True,
+    ),
+    Cipher.ENCR_AES_GCM_16_IIV: CipherSuite(
+        cipher=Cipher.ENCR_AES_GCM_16_IIV, is_aead=True, iv_length=0, implicit_iv=True,
+        block_size=1, icv_length=16, key_sizes=(16, 24, 32), salt_length=4,
+        requires_cryptography=True,
+    ),
+    Cipher.ENCR_CHACHA20_POLY1305_IIV: CipherSuite(
+        cipher=Cipher.ENCR_CHACHA20_POLY1305_IIV, is_aead=True, iv_length=0, implicit_iv=True,
+        block_size=1, icv_length=16, key_sizes=(32,), salt_length=4,
+        requires_cryptography=True,
     ),
 }  # type: dict[Cipher, CipherSuite]
 
@@ -615,9 +667,22 @@ class SecurityAssociation:
             authenticated the packet, since a verified ICV or AEAD tag is a
             far better signal than the padding is. Some implementations pad
             with zeros; set to :data:`False` for those.
+        esn: Whether the SA uses Extended Sequence Numbers [:rfc:`4303`
+            §2.2.1], whose high-order 32 bits are not transmitted; see
+            :meth:`extend`.
+        seq: Highest sequence number the SA has authenticated, ``T`` of
+            :rfc:`4303` Appendix A2, from which :meth:`extend` infers the
+            high-order bits. 0, the receiver's state when an SA is
+            established [:rfc:`4303` §3.4.3], suits a capture taken from
+            then; a later capture needs the receiver's state at its start.
+        window: Size ``W`` of the anti-replay window, in packets; 64 is
+            :rfc:`4303` §3.4.3's default, and Appendix A2 bounds it at
+            ``2**31``. Only :meth:`extend` uses it.
 
     Raises:
-        ProtocolError: If the algorithms or key lengths are inconsistent, or
+        ProtocolError: If the algorithms or key lengths are inconsistent,
+            ``seq`` does not fit in 32 bits, or in 64 with ``esn``,
+            ``window`` is outside ``1`` to ``2**31``, or
             ``destination`` is a :obj:`bool` -- :obj:`bool` is an
             :class:`int` subclass, and :func:`ipaddress.ip_address` treats
             any :class:`int` below ``2**32`` as IPv4, so without this check
@@ -632,6 +697,17 @@ class SecurityAssociation:
         never copied into the ESP data model, which is the only thing that
         reaches :meth:`Info.to_dict <pcapkit.corekit.infoclass.Info.to_dict>`
         and hence the output dumpers.
+
+    Note:
+        :attr:`seq` is state that every packet the SA authenticates advances,
+        a constructed one included. A context holds its SAs by reference, so
+        two extractions given the same SA share it.
+
+    .. versionchanged:: 1.10.0
+
+       New arguments ``esn``, ``seq`` and ``window``, and the ``seq`` of
+       :meth:`compute_icv`, :meth:`decrypt` and :meth:`encrypt` is the full
+       sequence number, 64 bits with ``esn`` (:issue:`2963`).
 
     """
 
@@ -667,6 +743,11 @@ class SecurityAssociation:
     def authenticated(self) -> 'bool':
         """Whether the SA provides any integrity protection at all."""
         return self.cipher_suite.is_aead or self.integrity is not Integrity.NONE
+
+    @property
+    def seq(self) -> 'int':
+        """Highest sequence number the SA has authenticated, ``T`` of :rfc:`4303` Appendix A2."""
+        return self.__seq__
 
     ##########################################################################
     # Methods.
@@ -720,29 +801,85 @@ class SecurityAssociation:
             return f'{self._missing_cryptography("integrity")} (pip install pypcapkit[crypto])'
         return None
 
+    def extend(self, seq: 'int') -> 'int':
+        """Recover the full sequence number of a packet from its Sequence Number field.
+
+        Under Extended Sequence Numbers, the high-order 32 bits ``Seqh`` are
+        chosen by :rfc:`4303` Appendix A2.2 from :attr:`seq` and
+        :attr:`window`, modulo ``2**32`` as its Appendix A2.3 computes them;
+        without, the field is the whole number.
+
+        Args:
+            seq: Sequence Number field of the packet, ``Seql``.
+
+        Returns:
+            The full sequence number.
+
+        Raises:
+            ProtocolError: If ``seq`` does not fit in 32 bits.
+
+        """
+        if not 0 <= seq <= 0xFFFFFFFF:
+            raise ProtocolError(f'ESP: invalid sequence number: {seq!r} does not fit in 32 bits')
+        if not self.esn:
+            return seq
+
+        high, low = self.__seq__ >> 32, self.__seq__ & 0xFFFFFFFF
+        bottom = (low - self.window + 1) % 0x100000000
+        if low >= self.window - 1:
+            # Case A: the window lies in one subspace, and a packet below it is in the next.
+            high = high if seq >= bottom else high + 1
+        else:
+            # Case B: the window spans the previous subspace and this one.
+            high = high - 1 if seq >= bottom else high
+        return ((high % 0x100000000) << 32) | seq
+
+    def advance(self, seq: 'int') -> 'None':
+        """Record that a packet authenticated, moving :attr:`seq` up to it.
+
+        This is :rfc:`4303` Appendix A2.1's update of ``T``; the bitmap of
+        packets seen within the window is not kept, since anti-replay is not
+        performed.
+
+        Args:
+            seq: Full sequence number of the packet, as :meth:`extend` gives it.
+
+        Raises:
+            ProtocolError: If ``seq`` does not fit in 32 bits, or in 64 with
+                :attr:`esn`.
+
+        """
+        self._split_seq(seq)
+        if seq <= self.__seq__:
+            return
+        self.__seq__ = seq  # type: int
+
     def compute_icv(self, spi: 'int', seq: 'int', body: 'bytes') -> 'bytes':
         """Compute the ICV over the integrity protected part of the packet.
 
         The integrity computation of :rfc:`4303` §2.8 covers the SPI, the
         Sequence Number, the payload data (including any explicit IV) and
         the explicit ESP trailer -- that is, everything transmitted except
-        the ICV itself.
+        the ICV itself -- and, under ESN, the high-order 32 bits of the
+        sequence number after the trailer [:rfc:`4303` §3.3.2.1].
 
         Args:
             spi: Security Parameters Index.
-            seq: Sequence number.
+            seq: Full sequence number, see :meth:`extend`.
             body: Payload data and ESP trailer, as transmitted.
 
         Returns:
             The truncated ICV.
 
         Raises:
-            ProtocolError: If the SA has no separate integrity algorithm, or
-                if |cryptography|_ is needed and unavailable.
+            ProtocolError: If the SA has no separate integrity algorithm,
+                ``seq`` does not fit, or |cryptography|_ is needed and
+                unavailable.
 
         """
         suite = self.integrity_suite
-        message = spi.to_bytes(4, 'big') + seq.to_bytes(4, 'big') + body
+        low, high = self._split_seq(seq)
+        message = spi.to_bytes(4, 'big') + low + body + high
         if suite.mac == 'cmac':
             _, algorithms, _, _, _, cmac, _ = self._cryptography('integrity')
             mac = cmac.CMAC(algorithms.AES(self.__integrity_key__))
@@ -761,7 +898,7 @@ class SecurityAssociation:
 
         Args:
             spi: Security Parameters Index.
-            seq: Sequence number.
+            seq: Full sequence number, see :meth:`extend`.
             body: Payload data as transmitted, i.e. the explicit IV (if the
                 algorithm uses one) followed by the ciphertext, which
                 ``ENCR_NULL_AUTH_AES_GMAC`` leaves in clear.
@@ -773,14 +910,16 @@ class SecurityAssociation:
             trailer (padding, pad length, next header).
 
         Raises:
-            ProtocolError: If the payload is malformed for the algorithm, or
-                if |cryptography|_ is needed and unavailable.
+            ProtocolError: If the payload is malformed for the algorithm,
+                ``seq`` does not fit, or |cryptography|_ is needed and
+                unavailable.
             cryptography.exceptions.InvalidTag: If an AEAD tag fails to
                 verify -- typically a wrong key.
 
         """
         cipher = self.encryption
         suite = self.cipher_suite
+        self._split_seq(seq)
         if cipher is Cipher.ENCR_NULL:
             return body
         crypto = self._cryptography('encryption')
@@ -802,11 +941,7 @@ class SecurityAssociation:
         if not icv:
             raise ProtocolError(f'ESP: missing authentication tag: {cipher.name} requires '
                                 f'one, but the packet carries no ICV')
-        # RFC 4106 s4, RFC 4309 s4, RFC 4543 s3.2 and RFC 7634 s2: the nonce
-        # is the salt followed by the explicit IV; the associated data is the
-        # SPI and the sequence number.
-        nonce = self.__salt__ + iv
-        aad = spi.to_bytes(4, 'big') + seq.to_bytes(4, 'big')
+        nonce, aad = self._aead_inputs(spi, seq, iv)
         if cipher is Cipher.ENCR_NULL_AUTH_AES_GMAC:
             # RFC 4543 Figure 4, as erratum 62 confirms: GMAC authenticates the
             # IV and the cleartext payload as associated data, encrypting nothing.
@@ -822,9 +957,10 @@ class SecurityAssociation:
 
         Args:
             spi: Security Parameters Index.
-            seq: Sequence number.
+            seq: Full sequence number, see :meth:`extend`.
             plaintext: Inner payload followed by the ESP trailer.
-            iv: Explicit IV; a random one is generated when not given.
+            iv: Explicit IV; a random one is generated when not given, and
+                an implicit IV suite takes none.
 
         Returns:
             A 2-tuple of the payload data as it goes on the wire (explicit
@@ -832,12 +968,13 @@ class SecurityAssociation:
             a non-AEAD algorithm.
 
         Raises:
-            ProtocolError: If ``iv`` is of the wrong length, or if
-                |cryptography|_ is needed and unavailable.
+            ProtocolError: If ``iv`` is of the wrong length, ``seq`` does not
+                fit, or |cryptography|_ is needed and unavailable.
 
         """
         cipher = self.encryption
         suite = self.cipher_suite
+        self._split_seq(seq)
         if cipher is Cipher.ENCR_NULL:
             return plaintext, b''
         crypto = self._cryptography('encryption')
@@ -846,6 +983,9 @@ class SecurityAssociation:
         if iv is None:
             iv = os.urandom(iv_length)
         elif len(iv) != iv_length:
+            if suite.implicit_iv:
+                raise ProtocolError(f'ESP: invalid IV: {cipher.name} takes its IV from the '
+                                    f'sequence number (RFC 8750 s4), got {len(iv)!r} octets')
             raise ProtocolError(f'ESP: invalid IV: {cipher.name} needs a {iv_length}-octet IV, '
                                 f'got {len(iv)!r} octets')
 
@@ -853,8 +993,7 @@ class SecurityAssociation:
             encryptor = self._cipher(crypto, iv).encryptor()
             return iv + encryptor.update(plaintext) + encryptor.finalize(), b''
 
-        nonce = self.__salt__ + iv
-        aad = spi.to_bytes(4, 'big') + seq.to_bytes(4, 'big')
+        nonce, aad = self._aead_inputs(spi, seq, iv)
         if cipher is Cipher.ENCR_NULL_AUTH_AES_GMAC:
             _, tag = self._seal(crypto, nonce, aad + iv + plaintext, b'')
             return iv + plaintext, tag
@@ -873,9 +1012,15 @@ class SecurityAssociation:
                  integrity_key: 'bytes' = b'',
                  icv_length: 'Optional[int]' = None,
                  destination: 'Optional[IPv4Address | IPv6Address | str | int | bytes]' = None,
-                 strict: 'bool' = True) -> 'None':
+                 strict: 'bool' = True,
+                 esn: 'bool' = False,
+                 seq: 'int' = 0,
+                 window: 'int' = 64) -> 'None':
         if spi is not None and not 0 <= spi <= 0xFFFFFFFF:
             raise ProtocolError(f'ESP: invalid SPI: {spi!r}')
+        if not 1 <= window <= 0x80000000:
+            raise ProtocolError(f'ESP: invalid window: {window!r} packets is outside 1 to 2**31 '
+                                f'(RFC 4303 Appendix A2)')
 
         if isinstance(destination, bool):
             # NOTE: ``ip_address`` is called directly, not through a field, so the field's ``bool``
@@ -898,6 +1043,13 @@ class SecurityAssociation:
         self.strict = strict
         #: Optional[IPv4Address | IPv6Address]: Outer destination address.
         self.destination = ipaddress.ip_address(destination) if destination is not None else None
+        #: bool: Whether the SA uses Extended Sequence Numbers.
+        self.esn = esn
+        #: int: Size of the anti-replay window, in packets.
+        self.window = window
+
+        self._split_seq(seq)
+        self.__seq__ = seq
 
         if self.cipher_suite.is_aead and self.integrity is not Integrity.NONE:
             raise ProtocolError(
@@ -1021,6 +1173,52 @@ class SecurityAssociation:
             raise ProtocolError(self._missing_cryptography(kind))
         return crypto
 
+    def _split_seq(self, seq: 'int') -> 'tuple[bytes, bytes]':
+        """Split a full sequence number into the octets sent and those kept back.
+
+        Args:
+            seq: Full sequence number.
+
+        Returns:
+            A 2-tuple of the low-order 4 octets, which the Sequence Number
+            field carries, and the high-order 4 octets under ESN, never
+            transmitted [:rfc:`4303` §2.2.1], or ``b''`` without.
+
+        Raises:
+            ProtocolError: If ``seq`` does not fit in 32 bits, or in 64 with
+                :attr:`esn`.
+
+        """
+        bits = 64 if self.esn else 32
+        if not 0 <= seq < 1 << bits:
+            raise ProtocolError(f'ESP: invalid sequence number: {seq!r} does not fit in {bits} '
+                                f'bits')
+        low = (seq & 0xFFFFFFFF).to_bytes(4, 'big')
+        return low, (seq >> 32).to_bytes(4, 'big') if self.esn else b''
+
+    def _aead_inputs(self, spi: 'int', seq: 'int', iv: 'bytes') -> 'tuple[bytes, bytes]':
+        """Build the nonce and the associated data of the SA's AEAD suite.
+
+        The nonce is the salt and the IV [:rfc:`4106` §4, :rfc:`4309` §4,
+        :rfc:`4543` §3.2, :rfc:`7634` §2], which an implicit IV suite takes
+        from the 64-bit sequence number, zero-extended without ESN
+        [:rfc:`8750` §4]. The associated data is the SPI and the sequence
+        number, its high-order 32 bits first under ESN [:rfc:`4106` §5,
+        :rfc:`4309` §5, :rfc:`4543` §3.3, :rfc:`7634` §2.1].
+
+        Args:
+            spi: Security Parameters Index.
+            seq: Full sequence number.
+            iv: Explicit IV, empty for an implicit IV suite.
+
+        Returns:
+            A 2-tuple of the nonce and the associated data.
+
+        """
+        low, high = self._split_seq(seq)
+        iv = seq.to_bytes(8, 'big') if self.cipher_suite.implicit_iv else iv
+        return self.__salt__ + iv, spi.to_bytes(4, 'big') + high + low
+
     def _cipher(self, crypto: 'tuple[Any, ...]', iv: 'bytes') -> 'Any':
         """Build the |cryptography|_ cipher of a suite that is not AEAD.
 
@@ -1057,9 +1255,10 @@ class SecurityAssociation:
         crypto_cipher, algorithms, modes, _, aead, _, _ = crypto
         cipher = self.encryption
         icv_length = self.cipher_suite.icv_length
-        if cipher in (Cipher.ENCR_AES_CCM_8, Cipher.ENCR_AES_CCM_12, Cipher.ENCR_AES_CCM_16):
+        if cipher in (Cipher.ENCR_AES_CCM_8, Cipher.ENCR_AES_CCM_12, Cipher.ENCR_AES_CCM_16,
+                      Cipher.ENCR_AES_CCM_8_IIV):
             sealed = aead.AESCCM(self.__key__, tag_length=icv_length).encrypt(nonce, plaintext, aad)
-        elif cipher is Cipher.ENCR_CHACHA20_POLY1305:
+        elif cipher in (Cipher.ENCR_CHACHA20_POLY1305, Cipher.ENCR_CHACHA20_POLY1305_IIV):
             sealed = aead.ChaCha20Poly1305(self.__key__).encrypt(nonce, plaintext, aad)
         else:
             encryptor = crypto_cipher(algorithms.AES(self.__key__), modes.GCM(nonce)).encryptor()
@@ -1088,10 +1287,11 @@ class SecurityAssociation:
         """
         crypto_cipher, algorithms, modes, _, aead, _, _ = crypto
         cipher = self.encryption
-        if cipher in (Cipher.ENCR_AES_CCM_8, Cipher.ENCR_AES_CCM_12, Cipher.ENCR_AES_CCM_16):
+        if cipher in (Cipher.ENCR_AES_CCM_8, Cipher.ENCR_AES_CCM_12, Cipher.ENCR_AES_CCM_16,
+                      Cipher.ENCR_AES_CCM_8_IIV):
             ccm = aead.AESCCM(self.__key__, tag_length=self.cipher_suite.icv_length)
             return ccm.decrypt(nonce, ciphertext + tag, aad)
-        if cipher is Cipher.ENCR_CHACHA20_POLY1305:
+        if cipher in (Cipher.ENCR_CHACHA20_POLY1305, Cipher.ENCR_CHACHA20_POLY1305_IIV):
             return aead.ChaCha20Poly1305(self.__key__).decrypt(nonce, ciphertext + tag, aad)
         decryptor = crypto_cipher(
             algorithms.AES(self.__key__),
@@ -1338,6 +1538,13 @@ class ESP(IPsec[Data_ESP, Schema_ESP], IPv6_Ext[Data_ESP, Schema_ESP],
             destination still matches when it cannot be confirmed -- see
             :meth:`SecurityAssociation.matches`.
 
+            Under Extended Sequence Numbers, a parsed packet's high-order
+            bits come from :meth:`SecurityAssociation.extend`, and a packet
+            that authenticates moves :attr:`SecurityAssociation.seq` on
+            (:meth:`SecurityAssociation.advance`). A constructed one is
+            processed under the ``esn``, or else the ``seq``, :meth:`make` was
+            given.
+
         """
         schema = self.__header__
 
@@ -1360,6 +1567,12 @@ class ESP(IPsec[Data_ESP, Schema_ESP], IPv6_Ext[Data_ESP, Schema_ESP],
                 version=version, packet=packet, warning=False,
             )
 
+        # NOTE: A constructed packet takes the full number ``make`` was given, which a parsed one
+        # infers (RFC 4303 Appendix A2.2); see ``__post_init__``.
+        full = self._built_seq if self._built_seq is not None and association.esn \
+            else association.extend(seq)
+        esn = full if association.esn else None
+
         # NOTE: The ICV length comes from the association, so splitting first reports a truncated
         # packet as TRUNCATED, not UNSUPPORTED, and an UNSUPPORTED one still carries its ``icv``.
         icv_length = association.icv_length
@@ -1368,7 +1581,7 @@ class ESP(IPsec[Data_ESP, Schema_ESP], IPv6_Ext[Data_ESP, Schema_ESP],
                 spi, seq, total, data, ESPStatus.TRUNCATED,
                 f'{self.alias}: payload too short: {len(data)} octets, shorter than the '
                 f'{icv_length}-octet ICV the security association declares',
-                version=version, packet=packet,
+                esn=esn, version=version, packet=packet,
             )
         body, icv = (data[:len(data) - icv_length], data[len(data) - icv_length:]) \
             if icv_length else (data, b'')
@@ -1377,41 +1590,45 @@ class ESP(IPsec[Data_ESP, Schema_ESP], IPv6_Ext[Data_ESP, Schema_ESP],
         if unavailable is not None:
             return self._make_opaque(
                 spi, seq, total, body, ESPStatus.UNSUPPORTED, unavailable,
-                icv=icv, version=version, packet=packet,
+                icv=icv, esn=esn, version=version, packet=packet,
             )
 
         # Separate integrity algorithm, RFC 4303 s3.4.4.1. A combined mode
         # algorithm verifies its own tag as part of decryption instead.
         if association.integrity is not Integrity.NONE:
-            if not hmac.compare_digest(association.compute_icv(spi, seq, body), icv):
+            if not hmac.compare_digest(association.compute_icv(spi, full, body), icv):
                 return self._make_opaque(
                     spi, seq, total, body, ESPStatus.AUTH_FAILED,
                     f'{self.alias}: integrity check value does not verify for SPI '
-                    f'{spi:#010x} sequence {seq}', icv=icv, version=version, packet=packet,
+                    f'{spi:#010x} sequence {full}', icv=icv, esn=esn, version=version,
+                    packet=packet,
                 )
+            association.advance(full)
 
         crypto = load_cryptography()
         invalid_tag = crypto[3] if crypto is not None else ()  # type: Any
         try:
-            plaintext = association.decrypt(spi, seq, body, icv)
+            plaintext = association.decrypt(spi, full, body, icv)
         except ProtocolError as exc:
             return self._make_opaque(
                 spi, seq, total, body, ESPStatus.DECRYPT_FAILED, str(exc),
-                icv=icv, version=version, packet=packet,
+                icv=icv, esn=esn, version=version, packet=packet,
             )
         except invalid_tag:
             return self._make_opaque(
                 spi, seq, total, body, ESPStatus.AUTH_FAILED,
                 f'{self.alias}: authentication tag does not verify for SPI {spi:#010x} '
-                f'sequence {seq}; the encryption key is most likely wrong',
-                icv=icv, version=version, packet=packet,
+                f'sequence {full}; the encryption key is most likely wrong',
+                icv=icv, esn=esn, version=version, packet=packet,
             )
+        if association.cipher_suite.is_aead:
+            association.advance(full)
 
         trailer = self._read_trailer(plaintext, association, spi)
         if isinstance(trailer, str):
             return self._make_opaque(
                 spi, seq, total, body, ESPStatus.DECRYPT_FAILED, trailer,
-                icv=icv, version=version, packet=packet,
+                icv=icv, esn=esn, version=version, packet=packet,
             )
         inner, padding, pad_len, next_ = trailer
         next_type = Enum_TransType.get(next_)
@@ -1419,6 +1636,7 @@ class ESP(IPsec[Data_ESP, Schema_ESP], IPv6_Ext[Data_ESP, Schema_ESP],
         esp = Data_ESP(
             spi=spi,
             seq=seq,
+            esn=esn,
             length=total,
             payload_data=body,
             icv=icv,
@@ -1435,6 +1653,7 @@ class ESP(IPsec[Data_ESP, Schema_ESP], IPv6_Ext[Data_ESP, Schema_ESP],
     def make(self, *,
              spi: 'int' = 0,
              seq: 'int' = 0,
+             esn: 'Optional[int]' = None,
              next: 'Enum_TransType | int' = Enum_TransType.UDP,  # pylint: disable=redefined-builtin
              encrypt: 'bool' = False,
              iv: 'Optional[bytes]' = None,
@@ -1458,12 +1677,19 @@ class ESP(IPsec[Data_ESP, Schema_ESP], IPv6_Ext[Data_ESP, Schema_ESP],
 
         Args:
             spi: Security Parameters Index.
-            seq: Sequence number.
+            seq: Sequence Number field.
+            esn: Extended Sequence Number the packet is protected and
+                processed under, whose low-order 32 bits are ``seq``
+                [:rfc:`4303` §2.2.1]; :data:`None` takes ``seq`` itself. A
+                Security Association matching ``spi`` must use Extended
+                Sequence Numbers; with none, the verbatim mode writes the same
+                octets, as :meth:`_make_data` needs for a rebuild without keys.
             next: Next header type, written into the ESP trailer. Only used
                 when ``encrypt`` is :data:`True`.
             encrypt: Whether to protect ``payload``, as described above.
-            iv: Explicit IV to use; a random one is generated when omitted.
-                Only used when ``encrypt`` is :data:`True`.
+            iv: Explicit IV to use; a random one is generated when omitted,
+                and an implicit IV suite takes none. Only used when
+                ``encrypt`` is :data:`True`.
             pad_len: Pad length to use; the smallest value that satisfies
                 the alignment requirement is chosen when omitted. Only used
                 when ``encrypt`` is :data:`True`.
@@ -1477,11 +1703,13 @@ class ESP(IPsec[Data_ESP, Schema_ESP], IPv6_Ext[Data_ESP, Schema_ESP],
             Constructed packet data.
 
         Raises:
-            ProtocolError: If ``encrypt`` is :data:`True` and no Security
-                Association is available for ``spi``, ``next`` is a name, a
-                :obj:`bool`, or a member or code that does not fit in one
-                octet, or ``pad_len`` is outside ``0`` to ``255`` or does not
-                satisfy the algorithm's alignment requirement, or if
+            ProtocolError: If ``seq`` does not fit in 32 bits, ``esn`` does not
+                extend it or names a Security Association without Extended
+                Sequence Numbers, or ``encrypt`` is :data:`True` and no
+                Security Association is available for ``spi``, ``next`` is a
+                name, a :obj:`bool`, or a member or code that does not fit in
+                one octet, or ``pad_len`` is outside ``0`` to ``255`` or does
+                not satisfy the algorithm's alignment requirement, or if
                 :meth:`SecurityAssociation.encrypt` rejects ``iv`` or cannot
                 run without |cryptography|_.
 
@@ -1491,7 +1719,29 @@ class ESP(IPsec[Data_ESP, Schema_ESP], IPv6_Ext[Data_ESP, Schema_ESP],
            packed to its octets, where it raised :exc:`TypeError`
            (:issue:`2860`).
 
+        .. versionchanged:: 1.10.0
+
+           New argument ``esn``, and a ``seq`` that does not fit in 32 bits
+           raises :exc:`~pcapkit.utilities.exceptions.ProtocolError` rather
+           than being written modulo ``2**32`` (:issue:`2963`).
+
         """
+        if not 0 <= seq <= 0xFFFFFFFF:
+            raise ProtocolError(f'{self.alias}: invalid sequence number: {seq!r} does not fit in '
+                                f'32 bits')
+        association = None  # type: Optional[SecurityAssociation]
+        if encrypt or esn is not None:
+            context = self._get_context(ESPContext)
+            association = context.match(spi) if context is not None else None
+        if esn is not None:
+            if not 0 <= esn <= 0xFFFFFFFFFFFFFFFF or esn & 0xFFFFFFFF != seq:
+                raise ProtocolError(f'{self.alias}: invalid extended sequence number: {esn!r} '
+                                    f'does not extend sequence number {seq!r}')
+            if association is not None and not association.esn:
+                raise ProtocolError(f'{self.alias}: invalid extended sequence number: the '
+                                    f'security association for SPI {spi:#010x} does not use '
+                                    f'Extended Sequence Numbers')
+
         if not encrypt:
             # the ICV goes after the payload data, so the two have to be
             # concatenated by hand; without one, the payload is handed to the
@@ -1501,8 +1751,6 @@ class ESP(IPsec[Data_ESP, Schema_ESP], IPv6_Ext[Data_ESP, Schema_ESP],
                 return Schema_ESP(spi=spi, seq=seq, payload=self._payload_bytes(payload) + icv)
             return Schema_ESP(spi=spi, seq=seq, payload=payload)
 
-        context = self._get_context(ESPContext)
-        association = context.match(spi) if context is not None else None
         if association is None:
             raise ProtocolError(f'{self.alias}: no security association for SPI {spi:#010x}; '
                                 f'encrypt=True needs one')
@@ -1523,9 +1771,10 @@ class ESP(IPsec[Data_ESP, Schema_ESP], IPv6_Ext[Data_ESP, Schema_ESP],
         # RFC 4303 s2.4: padding bytes are a monotonically increasing
         # sequence starting at 1.
         plaintext = plain + bytes(range(1, pad_len + 1)) + bytes([pad_len, next_value])
-        body, tag = association.encrypt(spi, seq, plaintext, iv)
+        full = seq if esn is None else esn
+        body, tag = association.encrypt(spi, full, plaintext, iv)
         if association.integrity is not Integrity.NONE:
-            tag = association.compute_icv(spi, seq, body)
+            tag = association.compute_icv(spi, full, body)
 
         return Schema_ESP(
             spi=spi,
@@ -1572,6 +1821,12 @@ class ESP(IPsec[Data_ESP, Schema_ESP], IPv6_Ext[Data_ESP, Schema_ESP],
         """
         #: bool: If the protocol is used as an IPv6 extension header.
         self._extf = extension
+        #: Optional[int]: Full sequence number a construction was given, which
+        #: :meth:`read` processes it under; :data:`None` for a parsed packet.
+        self._built_seq = None  # type: Optional[int]
+        if file is None:
+            esn = kwargs.get('esn')
+            self._built_seq = kwargs.get('seq', 0) if esn is None else esn
 
         # call super __post_init__
         super().__post_init__(file, length, version=version, extension=extension, **kwargs)  # type: ignore[arg-type]
@@ -1601,7 +1856,9 @@ class ESP(IPsec[Data_ESP, Schema_ESP], IPv6_Ext[Data_ESP, Schema_ESP],
         """Create key-value pairs from ``data`` for protocol construction.
 
         The payload is reproduced verbatim rather than re-encrypted, so that
-        reconstruction is byte exact and does not need the keys.
+        reconstruction is byte exact and does not need the keys. ``esn`` is
+        given where the packet had an Extended Sequence Number, so that it is
+        processed under the same number again.
 
         Args:
             data: protocol data
@@ -1610,15 +1867,18 @@ class ESP(IPsec[Data_ESP, Schema_ESP], IPv6_Ext[Data_ESP, Schema_ESP],
             Key-value pairs for protocol construction.
 
         """
-        return {
+        values = {
             'spi': data.spi,
             'seq': data.seq,
             'payload': data.payload_data + data.icv,
-        }
+        }  # type: dict[str, Any]
+        if data.esn is not None:
+            values['esn'] = data.esn
+        return values
 
     def _make_opaque(self, spi: 'int', seq: 'int', total: 'int', payload_data: 'bytes',
                      status: 'ESPStatus', error: 'str', *, icv: 'bytes' = b'',
-                     version: 'Literal[4, 6]' = 4,
+                     esn: 'Optional[int]' = None, version: 'Literal[4, 6]' = 4,
                      packet: 'Optional[dict[str, Any]]' = None,
                      warning: 'bool' = True) -> 'Data_ESP':
         """Report an ESP packet whose payload was not decrypted.
@@ -1637,6 +1897,7 @@ class ESP(IPsec[Data_ESP, Schema_ESP], IPv6_Ext[Data_ESP, Schema_ESP],
             status: Why the payload was not decrypted.
             error: Human readable form of ``status``.
             icv: Integrity check value, when its length is known.
+            esn: Extended Sequence Number, when the SA uses them.
             version: IP protocol version.
             packet: Packet information from the enclosing layer.
             warning: Whether to warn; a capture taken without keys is the
@@ -1652,6 +1913,7 @@ class ESP(IPsec[Data_ESP, Schema_ESP], IPv6_Ext[Data_ESP, Schema_ESP],
         esp = Data_ESP(
             spi=spi,
             seq=seq,
+            esn=esn,
             length=total,
             payload_data=payload_data,
             icv=icv,

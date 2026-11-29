@@ -289,8 +289,7 @@ class SuiteTableTests(unittest.TestCase):
         from pcapkit.utilities.exceptions import ProtocolError
 
         for name in ('ENCR_CAMELLIA_CTR', 'ENCR_CAMELLIA_CCM_8', 'ENCR_CAMELLIA_CCM_12',
-                     'ENCR_CAMELLIA_CCM_16', 'ENCR_AES_CCM_8_IIV', 'ENCR_AES_GCM_16_IIV',
-                     'ENCR_CHACHA20_POLY1305_IIV', 'ENCR_KUZNYECHIK_MGM_KTREE',
+                     'ENCR_CAMELLIA_CCM_16', 'ENCR_KUZNYECHIK_MGM_KTREE',
                      'ENCR_MAGMA_MGM_KTREE', 'ENCR_KUZNYECHIK_MGM_MAC_KTREE',
                      'ENCR_MAGMA_MGM_MAC_KTREE'):
             with self.subTest(name=name):
