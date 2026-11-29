@@ -92,7 +92,8 @@ offers says so rather than quietly doing less, unless its row says otherwise:
 |                                                                 | and no flow tracing unless an adapter is registered, and PCAP |
 |                                                                 | savefiles on disk only                                        |
 +-----------------------------------------------------------------+---------------------------------------------------------------+
-| :class:`~pcapkit.foundation.engines.pypcapfile.PyPCAPFile`      | no IPv6 decoder, hence no IPv6 reassembly -- disabled with an |
+| :class:`~pcapkit.foundation.engines.pypcapfile.PyPCAPFile`      | no IPv6 or SCTP decoder, hence no IPv6 or SCTP reassembly --  |
+|                                                                 | each disabled with an                                         |
 |                                                                 | :class:`~pcapkit.utilities.warnings.AttributeWarning`, and    |
 |                                                                 | :func:`~pcapkit.toolkit.pypcapfile.ipv6_reassembly` raises;   |
 |                                                                 | TCP over IPv6 straight over Ethernet is left out of TCP       |
@@ -107,20 +108,26 @@ offers says so rather than quietly doing less, unless its row says otherwise:
 | :class:`~pcapkit.foundation.engines.dpkt.DPKT`                  | TCP or UDP in an IP-in-IP tunnel, or behind an AH or IPv6     |
 |                                                                 | extension header carried in IPv4, is left out of TCP          |
 |                                                                 | reassembly and TCP or UDP flow tracing, and IPv4 carried in   |
-|                                                                 | IPv6, or IPv6 in IPv4, out of IP reassembly, all without a    |
-|                                                                 | warning; a frame `DPKT`_ cannot decode is kept raw, with a    |
-|                                                                 | :class:`~pcapkit.utilities.warnings.DPKTWarning`, and is      |
-|                                                                 | neither reassembled nor traced                                |
+|                                                                 | IPv6, or IPv6 in IPv4, out of IP reassembly, and, as `DPKT`_  |
+|                                                                 | pads DATA chunks alone, an SCTP chunk after any other whose   |
+|                                                                 | Length is no multiple of four out of SCTP reassembly, as is a |
+|                                                                 | packet ending in one, which it decodes no SCTP layer from,    |
+|                                                                 | all without a warning; a frame `DPKT`_ cannot decode is kept  |
+|                                                                 | raw, with a :class:`~pcapkit.utilities.warnings.DPKTWarning`, |
+|                                                                 | and is neither reassembled nor traced                         |
 +-----------------------------------------------------------------+---------------------------------------------------------------+
 | :class:`~pcapkit.foundation.engines.scapy.Scapy`                | reads IPv6 only as far as `Scapy`_ dissects it, without a     |
 |                                                                 | warning: behind a BSD loopback header only at the family      |
 |                                                                 | Scapy binds it to on the host it runs on, and no TCP or       |
-|                                                                 | Fragment header behind an AH, Mobility, HIP or Shim6 header   |
+|                                                                 | Fragment header behind an AH, Mobility, HIP or Shim6 header;  |
+|                                                                 | and SCTP chunks, again without one, only up to a chunk Scapy  |
+|                                                                 | has no class for, and no further than any chunk it reads at a |
+|                                                                 | length other than its Length padded to four octets, such as a |
+|                                                                 | PAD chunk whose Length is no multiple of four                 |
 +-----------------------------------------------------------------+---------------------------------------------------------------+
-| :class:`~pcapkit.foundation.engines.dpkt.DPKT`,                 | no DTLS or SCTP reassembly, since                             |
-| :class:`~pcapkit.foundation.engines.scapy.Scapy` and            | :func:`~pcapkit.toolkit.pcap.dtls_reassembly` and             |
-| :class:`~pcapkit.foundation.engines.pypcapfile.PyPCAPFile`      | :func:`~pcapkit.toolkit.pcap.sctp_reassembly` read            |
-|                                                                 | :mod:`pcapkit`'s own DTLS and SCTP layers -- disabled with an |
+| :class:`~pcapkit.foundation.engines.dpkt.DPKT`,                 | no DTLS reassembly, since                                     |
+| :class:`~pcapkit.foundation.engines.scapy.Scapy` and            | :func:`~pcapkit.toolkit.pcap.dtls_reassembly` reads           |
+| :class:`~pcapkit.foundation.engines.pypcapfile.PyPCAPFile`      | :mod:`pcapkit`'s own DTLS layer -- disabled with an           |
 |                                                                 | :class:`~pcapkit.utilities.warnings.AttributeWarning`         |
 +-----------------------------------------------------------------+---------------------------------------------------------------+
 | :class:`~pcapkit.foundation.engines.dpkt.DPKT`,                 | no PCAP or PCAP-NG output, since each frame reaches the       |

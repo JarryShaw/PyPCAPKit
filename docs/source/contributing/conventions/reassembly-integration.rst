@@ -160,7 +160,9 @@ declare which engines support a reassembler, and registering an adapter on an en
 makes it support one. An enabled reassembler with no entry is
 disabled with an :class:`~pcapkit.utilities.warnings.AttributeWarning`, and an engine
 with no entries at all, as :mod:`pcapkit.foundation.engines.pyshark`, disables
-reassembly (:issue:`2814`). DTLS and SCTP have entries on the default engine alone. TLS has
+reassembly (:issue:`2814`). DTLS has entries on the default engine alone, and SCTP there
+and on DPKT and Scapy, whose adapters read those engines' own SCTP chunks, best effort
+(:issue:`3188`); |pcapfile|_ decodes no SCTP. TLS has
 entries on every engine with a TCP one: TLS reassembly reads TCP reassembly's record of each
 segment, which each engine's ``tls_reassembly`` keeps for a stream on a port TCP binds to TLS
 (:issue:`2938`).

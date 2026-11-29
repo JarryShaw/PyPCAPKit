@@ -28,6 +28,8 @@ Scapy Tools
 
 .. autofunction:: pcapkit.toolkit.scapy.tcp_reassembly
 
+.. autofunction:: pcapkit.toolkit.scapy.sctp_reassembly
+
 .. autofunction:: pcapkit.toolkit.scapy.tls_reassembly
 
 .. autofunction:: pcapkit.toolkit.scapy.tcp_traceflow
@@ -63,7 +65,9 @@ Auxiliary Functions
 
 .. autofunction:: pcapkit.toolkit.scapy._tcp_behind_extension_headers
 
-.. autofunction:: pcapkit.toolkit.scapy._udp_carrier
+.. autofunction:: pcapkit.toolkit.scapy._carrier
+
+.. autofunction:: pcapkit.toolkit.scapy._sctp_chunks
 
 .. autofunction:: pcapkit.toolkit.scapy._linktype
 
@@ -79,6 +83,8 @@ DPKT Tools
 .. autofunction:: pcapkit.toolkit.dpkt.ipv6_reassembly
 
 .. autofunction:: pcapkit.toolkit.dpkt.tcp_reassembly
+
+.. autofunction:: pcapkit.toolkit.dpkt.sctp_reassembly
 
 .. autofunction:: pcapkit.toolkit.dpkt.tls_reassembly
 
@@ -110,6 +116,10 @@ Auxiliary Functions
 .. autofunction:: pcapkit.toolkit.dpkt._capture_time
 
 .. autofunction:: pcapkit.toolkit.dpkt._fragment
+
+.. autofunction:: pcapkit.toolkit.dpkt._sctp_carrier
+
+.. autofunction:: pcapkit.toolkit.dpkt._sctp_fragment
 
 Auxiliary Data
 --------------
