@@ -22,9 +22,14 @@ import unittest
 import warnings
 
 from tests._support import reimport_once_per_class
-from tests.protocols.link.test_loopback_unit import IPV4, IPV6, _pcap
+from tests.protocols.link.test_loopback_unit import IPV4 as IPV4_WHOLE
+from tests.protocols.link.test_loopback_unit import IPV6, _pcap
 
 HAS_DPKT = importlib.util.find_spec('dpkt') is not None
+
+#: The loopback tests' IPv4 datagram with **MF** set, a first fragment, which IPv4
+#: reassembly reads where it reads no whole datagram (#3216).
+IPV4 = IPV4_WHOLE[:6] + bytes([IPV4_WHOLE[6] | 0x20]) + IPV4_WHOLE[7:]
 
 #: ``(link type, records, dpkt class name per record)``.
 CAPTURES = (
@@ -78,8 +83,7 @@ class TestDPKTRawAndLoopback(unittest.TestCase):
                                          record[4:] if loopback else record)
 
     def test_reassembly_inputs_are_the_captured_datagrams(self) -> None:
-        # each frame read as IPv4 is one whole datagram: IPV4's header, then its UDP
-        # header; IPv4 reassembly takes no whole datagram (#2961), so it reports none
+        # each frame read as IPv4 is one first fragment: IPV4's header, then its UDP header
         from pcapkit.toolkit.dpkt import ipv4_reassembly
 
         for (linktype, records, _), frames in zip(CAPTURES, ((1,), (1, 2), (1,))):
@@ -90,7 +94,10 @@ class TestDPKTRawAndLoopback(unittest.TestCase):
                 self.assertEqual([(data.num, bytes(data.header), bytes(data.payload))
                                   for data in inputs if data is not None],
                                  [(frame, IPV4[:20], IPV4[20:]) for frame in frames])
-                self.assertEqual(list(dpkt.reassembly.ipv4), [])
+                # the capture's fragments, each at offset zero, are one unfinished datagram
+                datagram, = dpkt.reassembly.ipv4
+                self.assertEqual((datagram.index, datagram.payload), (frames, (IPV4[20:],)))
+                self.assertFalse(datagram.completed)
 
     def test_get_protocol_by_link_type(self) -> None:
         import dpkt

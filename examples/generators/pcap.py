@@ -31,6 +31,15 @@ specification rather than a suggestion; see the "pinned by" notes.
     Pinned by ``tests/protocols/internet/test_ip_runtime.py`` and
     ``tests/protocols/transport/test_udp_runtime.py``.
 
+``ipv4-frag.pcap`` (7 frames)
+    UDP between two hosts on a 1500-octet MTU link: a whole datagram with DF
+    set, a 3208-octet datagram in three fragments with DF clear, the second
+    delivered last, a whole datagram with DF clear, and a 2008-octet datagram
+    in two fragments that both carry DF. Exercises IPv4 reassembly, which takes
+    fragments only, whatever their DF flag, as Wireshark does (#2961, #3216).
+    Pinned by ``tests/integration/test_reassembly_end_to_end.py`` and
+    ``tests/integration/test_reassembly_engine_parity.py``.
+
 ``ipv6.pcap`` (16 frames)
     Link-local IPv6 between two hosts: neighbour discovery, ICMPv6 echoes,
     and then a 4778-octet UDP datagram fragmented into four pieces
@@ -533,6 +542,60 @@ def _write_ipv4(dest: 'pathlib.Path') -> 'pathlib.Path':
         capture.add(build(index, 0x0000))
 
     return capture.write(dest / 'ipv4.pcap')
+
+
+###############################################################################
+# examples/captures/ipv4-frag.pcap
+###############################################################################
+
+
+def _write_ipv4_frag(dest: 'pathlib.Path') -> 'pathlib.Path':
+    """Write ``ipv4-frag.pcap``.
+
+    Two whole datagrams, and two fragmented to fit a 1500-octet MTU, every
+    fragment but the last of each carrying 1480 octets of data.
+
+    Args:
+        dest: Destination directory.
+
+    Returns:
+        The path written.
+
+    """
+    local = _Endpoint('00:0c:29:5b:8e:12', '192.168.88.20')
+    peer = _Endpoint('00:0c:29:a4:07:3c', '192.168.88.31')
+    capture = _Capture(step=0.000517)
+
+    def datagram(ident: 'int', length: 'int') -> 'bytes':
+        # the UDP datagram the fragments carry, its checksum over the whole of it
+        return bytes(IP(src=local.ip, dst=peer.ip, id=ident)
+                     / UDP(sport=40812, dport=5001)
+                     / Raw(load=_filler(length - 8, b'ipv4-frag/%d' % ident)))[20:]
+
+    def frame(ident: 'int', flags: 'str', offset: 'int', data: 'bytes') -> 'Packet':
+        return (Ether(src=local.mac, dst=peer.mac)
+                / IP(src=local.ip, dst=peer.ip, ttl=64, id=ident, flags=flags,
+                     frag=offset // 8, proto=17)
+                / Raw(load=data))
+
+    # 0: a whole datagram with DF set, an atomic datagram (RFC 6864)
+    capture.add(frame(0x5a00, 'DF', 0, datagram(0x5a00, 128)))
+
+    # 1-3: three fragments with DF clear, the second delivered last
+    whole = datagram(0x5a01, 3208)
+    for offset in (0, 2960, 1480):
+        more = offset + 1480 < len(whole)
+        capture.add(frame(0x5a01, 'MF' if more else '', offset, whole[offset:offset + 1480]))
+
+    # 4: a whole datagram with DF clear
+    capture.add(frame(0x5a02, '', 0, datagram(0x5a02, 128)))
+
+    # 5-6: two fragments that both carry DF
+    whole = datagram(0x5a03, 2008)
+    capture.add(frame(0x5a03, 'DF+MF', 0, whole[:1480]))
+    capture.add(frame(0x5a03, 'DF', 1480, whole[1480:]))
+
+    return capture.write(dest / 'ipv4-frag.pcap')
 
 
 ###############################################################################
@@ -1132,6 +1195,7 @@ def generate(dest: 'pathlib.Path | None' = None) -> 'list[pathlib.Path]':
     return [
         _write_arp(dest),
         _write_ipv4(dest),
+        _write_ipv4_frag(dest),
         _write_ipv6(dest),
         _write_tcp(dest),
         _write_stream(dest),

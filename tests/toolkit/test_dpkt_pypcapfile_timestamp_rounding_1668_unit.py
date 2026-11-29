@@ -84,15 +84,16 @@ def double_rounded(fractions: 'tuple[int, ...]', nanosecond: bool) -> int:
 def records(fractions: 'tuple[int, ...]', seconds: int = 1) -> 'list[tuple[int, int, bytes]]':
     """Two frames at ``seconds`` and each of ``fractions``, each pair its own flow and datagrams.
 
-    The first is Ethernet, IPv4 with DF clear, and a TCP SYN carrying data, so is
-    an IPv4, a TCP and a trace input; the second Ethernet, IPv6 and a first
+    The first is Ethernet, a first IPv4 fragment, and a TCP SYN carrying data, so
+    is an IPv4, a TCP and a trace input; the second Ethernet, IPv6 and a first
     Fragment of a UDP datagram, so an IPv6 input.
 
     """
     out = []  # type: list[tuple[int, int, bytes]]
     for index, fraction in enumerate(fractions):
         segment = wire.tcp(b'payload', seq=1, syn=True, sport=1024 + index)
-        out.append((seconds, fraction, wire.ethernet(wire.ipv4(segment, ident=index, proto=6), 0x0800)))
+        out.append((seconds, fraction,
+                    wire.ethernet(wire.ipv4(segment, ident=index, mf=True, proto=6), 0x0800)))
         out.append((seconds, fraction, wire.ethernet(
             wire.ipv6_fragment(wire.udp(b'u' * 16), ident=index, mf=True), 0x86DD)))
     return out

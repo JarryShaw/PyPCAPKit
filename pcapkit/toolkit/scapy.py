@@ -529,11 +529,12 @@ def ipv4_reassembly(packet: 'Packet', *, count: 'int' = -1) -> 'IP_Packet[IPv4Ad
     A packet can be reassembled if it contains an IPv4 layer
     (:class:`scapy.layers.inet.IP`) whose header -- as many octets as its IHL counts,
     and at least 20 -- lies inside the frame and every IP datagram carrying it (see
-    :func:`_within_datagrams`), and the **DF** (``scapy.layers.inet.IP.flags.DF``)
-    flag is :data:`False`. A zero-length frame has none, though `Scapy`_ hands it back
-    as an IPv4 layer of defaults at the ``RAW`` and ``IPV4`` link types (see
-    :func:`_frame`). In an IP-in-IP tunnel, the layer is the first that is a
-    fragment (see :func:`_fragment`).
+    :func:`_within_datagrams`), and that is a fragment, with **MF** set or a non-zero
+    fragment offset, whatever its **DF** (``scapy.layers.inet.IP.flags.DF``) flag, as
+    :func:`pcapkit.toolkit.pcap._ipv4_fragment` reads one. A zero-length frame has
+    none, since the IPv4 layer of defaults `Scapy`_ hands it back as at the ``RAW``
+    and ``IPV4`` link types (see :func:`_frame`) is no fragment. In an IP-in-IP
+    tunnel, the layer is the first that is a fragment (see :func:`_fragment`).
 
     Args:
         packet: Scapy packet.
@@ -546,11 +547,15 @@ def ipv4_reassembly(packet: 'Packet', *, count: 'int' = -1) -> 'IP_Packet[IPv4Ad
     See Also:
         :class:`pcapkit.foundation.reassembly.ipv4.reassembly.IPv4`
 
+    .. versionchanged:: 1.10.0
+
+       A packet is reassembled if its IPv4 layer is a fragment, with **DF** set or
+       clear, rather than whenever **DF** is clear, so a whole datagram is not
+       (:issue:`3216`).
+
     """
     if (ipv4 := cast('IP | None', _fragment(packet, 'IP'))) is not None:
-        if ipv4.flags.DF:       # dismiss not fragmented packet
-            return None
-        if not _frame(packet):  # a zero-length frame (#1676)
+        if not (ipv4.flags.MF or ipv4.frag):    # dismiss whole datagram
             return None
         # NOTE: keep only the octets inside every enclosing datagram, dropping the
         # trailer Scapy files as padding (#1623); read IHL and Total Length off them (#1676).
