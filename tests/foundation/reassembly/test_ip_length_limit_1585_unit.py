@@ -123,13 +123,15 @@ class TestIPReassemblyLengthLimit(unittest.TestCase):
         # Total Length 0 declares nothing, as Linux's BIG TCP leaves a datagram
         # over 65,535 octets: 65,523 octets of data fit the data buffer
         # but not with the header, so the buffer still grows past the bound.
+        # Only a fragment is reassembled (#2961), so the final one declares 0.
         from pcapkit.foundation.reassembly.data import Completion
         from pcapkit.foundation.reassembly.ipv4.reassembly import IPv4
 
         for strict in (True, False):
             with self.subTest(strict=strict):
                 reasm = IPv4(strict=strict)
-                reasm(self._packet(num=1, fo=0, mf=False, payload=DATA[:65523], ihl=20, tl=0))
+                reasm(self._packet(num=1, fo=0, mf=True, payload=DATA[:8], ihl=20))
+                reasm(self._packet(num=2, fo=8, mf=False, payload=DATA[8:65523], ihl=20, tl=0))
                 datagram, = reasm.datagram
                 self.assertIs(datagram.completed, Completion.COMPLETE)
                 self.assertEqual(datagram.payload, DATA[:65523])

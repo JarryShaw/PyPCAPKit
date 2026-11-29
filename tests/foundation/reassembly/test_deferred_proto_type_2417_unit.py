@@ -235,8 +235,9 @@ class DeclaredProtoTypeTests(unittest.TestCase):
         klass, src, dst, ihl = {4: (IPv4, '192.0.2.1', '198.51.100.2', 20),
                                 6: (IPv6, '2001:db8::1', '2001:db8::2', 40)}[version]
         reasm = klass()
-        reasm(Packet((ip_address(src), ip_address(dst), 42, TransType.UDP),
-                     1, 0, ihl, False, ihl + 5, b'H' * ihl, bytearray(b'hello'), 1000.0))
+        bufid = (ip_address(src), ip_address(dst), 42, TransType.UDP)
+        reasm(Packet(bufid, 1, 0, ihl, True, ihl + 8, b'H' * ihl, bytearray(b'hello, w'), 1000.0))
+        reasm(Packet(bufid, 2, 8, ihl, False, ihl + 4, b'H' * ihl, bytearray(b'orld'), 1000.0))
         datagram, = reasm.datagram
         return held(datagram).proto
 

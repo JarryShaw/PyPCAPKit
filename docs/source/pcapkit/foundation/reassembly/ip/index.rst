@@ -101,8 +101,12 @@ Departures from the procedure above:
   timeout after its first-arriving fragment, on the capture's clock -- 60
   seconds by default, per :rfc:`1122#section-3.3.2` for IPv4 and
   :rfc:`8200#section-4.5` for IPv6.
-* A buffer flushed by an unfragmented datagram reusing its ``BUFID`` is
-  reported as an incomplete datagram rather than discarded.
+* A whole IPv4 datagram, fragment offset zero and **MF** clear, is not
+  submitted and flushes nothing: only a fragment, **MF** set or a non-zero
+  fragment offset, enters reassembly, whatever its **DF** flag, as in Wireshark.
+  The adapters hand over fragments alone, and the reassembler ignores a whole
+  datagram handed over but for advancing the timeout to its timestamp, so its
+  output holds fragmented datagrams only. Ruled by the owner on :issue:`2961`.
 * An IPv6 atomic fragment, one with fragment offset zero and **M** clear,
   flushes nothing: it is reassembled in isolation and the fragments buffered
   under its ``BUFID`` are kept, per :rfc:`6946#section-4` (:issue:`2270`).

@@ -86,15 +86,24 @@ class IP(ReassemblyBase[Packet[_AT], Datagram[_AT], BufferID, Buffer[_AT]], Gene
        overlapping fragment instead of overwriting, and
        :class:`~pcapkit.foundation.reassembly.ipv6.reassembly.IPv6` does (:issue:`2547`).
 
+    .. versionchanged:: 1.10.0
+
+       A datagram with fragment offset zero and **MF** clear is ignored unless
+       :attr:`__isolate_atomic__` is set, rather than flushing the buffer its
+       BUFID names and being reported, so IPv4 reassembly reports fragmented
+       datagrams only, as Wireshark does (:issue:`2961`).
+
     """
     if TYPE_CHECKING:
         protocol: 'Type[IP_Protocol]'
 
     #: bool: Whether a datagram with fragment offset zero and **MF** clear is
-    #: reassembled apart from the buffer its BUFID names, rather than flushing
-    #: that buffer first. IPv4 flushes it (:rfc:`791#section-3.2`); IPv6
-    #: overrides this, since :rfc:`6946#section-4` keeps an atomic fragment's
-    #: buffer intact (:issue:`2270`).
+    #: reassembled in isolation from the buffer its BUFID names, rather than
+    #: ignored. A whole IPv4 datagram is no fragment, so it is ignored, as
+    #: Wireshark ignores it: it flushes no buffer, and only its timestamp
+    #: advances the reassembly timeout (:issue:`2961`). IPv6 overrides this,
+    #: since :rfc:`6946#section-4` processes an atomic fragment in isolation and
+    #: keeps its buffer intact (:issue:`2270`).
     __isolate_atomic__: 'bool' = False
 
     #: bool: Whether a fragment overlapping another of its datagram abandons
@@ -145,22 +154,15 @@ class IP(ReassemblyBase[Packet[_AT], Datagram[_AT], BufferID, Buffer[_AT]], Gene
         # belong to.
         self.expire(TS)
 
-        # a datagram with fragment offset zero and MF clear is reported even
-        # when its BUFID is already buffered, rather than dropped: isolated
-        # from that buffer (IPv6 atomic fragments) or after flushing it first
-        # (IPv4) (#2270)
-        isolated = False
-        if not FO and not MF:
-            if self.__isolate_atomic__:
-                # an IPv6 atomic fragment "MUST" be processed in isolation, and
-                # fragments queued under its BUFID "MUST NOT" be discarded
-                # (:rfc:`6946#section-4`), so the buffer is left alone
-                isolated = True
-            elif BUFID in self._buffer:
-                # :rfc:`791#section-3.2` flushes the buffer and then submits
-                # this datagram, so the flushed one is reported incomplete and
-                # this one goes on to a fresh buffer below
-                self._release(self._buffer.pop(BUFID), bufid=BUFID)
+        # A datagram with fragment offset zero and MF clear is no IPv4 fragment,
+        # and Wireshark defragments only under MF or a non-zero offset, so it is
+        # ignored: it enters no buffer and flushes none, its BUFID's included
+        # (#2961). An IPv6 atomic fragment "MUST" be processed in isolation, and
+        # fragments queued under its BUFID "MUST NOT" be discarded (RFC 6946,
+        # section 4), so it is reassembled apart from that buffer (#2270).
+        isolated = not FO and not MF
+        if isolated and not self.__isolate_atomic__:
+            return
 
         # the header of the fragment at offset zero is the reassembled datagram's
         header = b'' if FO else self._rectify_header(info.header, BUFID[3])
@@ -199,21 +201,20 @@ class IP(ReassemblyBase[Packet[_AT], Datagram[_AT], BufferID, Buffer[_AT]], Gene
         # datagram then runs to the end of the captured frame (#1547).
         # Wireshark ("presumed TSO") substitutes that length for the field
         # before it reassembles anything, and so does this, whatever **MF** and
-        # the offset say: an unfragmented one is then whole rather than ``-IHL``
-        # octets long (#1555). Linux's BIG TCP zeroes the field
-        # precisely because the datagram, header included, outgrows the 65535
-        # octets it can declare -- and such a datagram never completes in a
-        # buffer of that length (:meth:`_is_complete`). So the buffer grows past
-        # it, to hold the datagram rather than clip it, ``RCVBT`` in step with
-        # it; it grows by an octet even when the data alone would fit, since its
-        # growing is what lifts the bound.
+        # the offset say, rather than taking ``-IHL`` octets (#1555). Linux's
+        # BIG TCP zeroes the field precisely because the datagram, header
+        # included, outgrows the 65535 octets it can declare -- and such a
+        # datagram never completes in a buffer of that length
+        # (:meth:`_is_complete`). So the buffer grows past it, to hold the
+        # datagram rather than clip it, ``RCVBT`` in step with it; it grows by an
+        # octet even when the data alone would fit, since its growing is what
+        # lifts the bound.
         #
         # With nothing declared, a snaplen cut cannot be seen in the length. A
         # non-final fragment's cut still shows, as a partial last block, which
-        # is left unmarked below. Any other cut -- an unfragmented frame's, or
-        # a final fragment's -- cannot be told from a whole one, since the
-        # frame's original length is not part of the input, and the datagram
-        # comes out ``COMPLETE`` but short.
+        # is left unmarked below. A final fragment's cut cannot be told from a
+        # whole one, since the frame's original length is not part of the
+        # input, and the datagram comes out ``COMPLETE`` but short.
         if TL == 0:
             length = len(info.payload)
             extent = FO + length
@@ -473,8 +474,8 @@ class IP(ReassemblyBase[Packet[_AT], Datagram[_AT], BufferID, Buffer[_AT]], Gene
                 index=tuple(index),
                 header=header,
                 payload=payload,
-                # NOTE: ``analyze`` reparses the payload of every IPv4 frame with **DF** clear, so
-                # ``Deferred`` postpones it to the first read of ``Datagram.packet``.
+                # NOTE: ``analyze`` is a second full parse of the payload, so ``Deferred``
+                # postpones it to the first read of ``Datagram.packet``.
                 packet=Deferred(partial(_analyze_payload, self.protocol,
                                         packet={'src': bufid[0], 'dst': bufid[1]},
                                         **self._parse_keywords),

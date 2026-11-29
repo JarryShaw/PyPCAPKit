@@ -1,5 +1,5 @@
 # -*- coding: utf-8 -*-
-"""An unfragmented datagram whose BUFID is already buffered is reported.
+"""An unfragmented datagram whose BUFID is already buffered leaves that buffer alone.
 
 GitHub issue #2270. A datagram with fragment offset zero and **MF** clear whose
 BUFID matched a buffered one submitted that buffer and returned, so the datagram
@@ -7,11 +7,11 @@ itself was never reported. IPv6 inherited this, so a colliding atomic fragment
 also flushed the datagram being reassembled, and its final fragment then opened
 a buffer of its own that never completed.
 
-:rfc:`791#section-3.2` flushes the buffer and then submits the datagram, so
-IPv4 reports both, the flushed one incomplete. :rfc:`6946#section-4` says an
-atomic fragment is processed in isolation and the queued fragments are not
-discarded, so IPv6 reports the atomic fragment alone and still completes the
-datagram it interrupted.
+:rfc:`6946#section-4` says an atomic fragment is processed in isolation and the
+queued fragments are not discarded, so IPv6 reports the atomic fragment alone and
+still completes the datagram it interrupted. An unfragmented IPv4 datagram is no
+fragment and is ignored, as Wireshark ignores it (#2961), so it flushes nothing
+and the datagram it interrupted completes too.
 
 Every case builds its fragments in memory and reads no capture. Classes are
 imported inside each test, after :func:`~tests._support.reimport_once_per_class`.
@@ -48,18 +48,17 @@ class TestIPReassemblyUnfragmentedBufidCollision(unittest.TestCase):
             reasm(packet)
         return reasm, [(datagram.index, datagram.completed, datagram.payload) for datagram in reasm.datagram]
 
-    def test_ipv4_flushes_the_buffer_and_reports_the_datagram(self) -> None:
+    def test_ipv4_unfragmented_datagram_leaves_the_buffer_alone(self) -> None:
         from pcapkit.foundation.reassembly.data import Completion
         from pcapkit.foundation.reassembly.ipv4.reassembly import IPv4
 
         packets = [self._packet(v6=False, num=1, fo=0, mf=True, payload=b'A' * 16),
-                   self._packet(v6=False, num=2, fo=0, mf=False, payload=b'B' * 16)]
+                   self._packet(v6=False, num=2, fo=0, mf=False, payload=b'B' * 16),
+                   self._packet(v6=False, num=3, fo=16, mf=False, payload=b'C' * 16)]
         for strict in (True, False):
             with self.subTest(strict=strict):
                 reasm, datagrams = self._reassemble(IPv4, packets, strict)
-                flushed = (b'A' * 16,) if strict else b'A' * 16
-                self.assertEqual(datagrams, [((1,), Completion.PARTIAL, flushed),
-                                             ((2,), Completion.COMPLETE, b'B' * 16)])
+                self.assertEqual(datagrams, [((1, 3), Completion.COMPLETE, b'A' * 16 + b'C' * 16)])
                 self.assertEqual(reasm._buffer, {})
 
     def test_ipv6_atomic_fragment_leaves_the_buffer_alone(self) -> None:

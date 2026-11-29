@@ -3,8 +3,8 @@
 
 The default engine's IPv4 parser rejects a header whose version is not 4, whose
 IHL is below 5 or runs past the captured octets, or whose options it rejects,
-and then dissects nothing past it: no IPv4 reassembly input, and no TCP behind
-it, a tunnel's header included (#1581). It does not check the header checksum,
+and then dissects nothing past it: no IPv4 layer for reassembly to read, and no
+TCP behind it, a tunnel's header included (#1581). It does not check the header checksum,
 so a bad one is still read.
 
 The helpers here build those headers and read a capture of them with any
@@ -99,7 +99,7 @@ def frames() -> 'tuple[list[bytes], list[int], list[int]]':
     Returns:
         The frames; the numbers of those whose every IPv4 header the default
         engine accepts, which it reads TCP from; and the numbers of those whose
-        first IPv4 header it accepts, which are IPv4 reassembly inputs.
+        first IPv4 header it accepts, which its IPv4 reassembly adapter reads.
 
     """
     def in4(inner: bytes, proto: int = 4, **fields: 'Any') -> bytes:
@@ -224,14 +224,28 @@ class DefaultEngineIPv4HeaderCheckTests(unittest.TestCase):
         reimport_once_per_class(self)
 
     def test_nothing_is_read_behind_a_rejected_ipv4_header(self) -> None:
+        from pcapkit.protocols.internet.ipv4.protocol import IPv4
+        from pcapkit.toolkit import pcap as toolkit
+
         built, tcp, ipv4_inputs = frames()
-        base = read(self, 'default', built)
+        fragment, read_by_adapter = toolkit._fragment, []  # pylint: disable=protected-access
+
+        def spy(frame: 'Any', version: 'Any') -> 'Any':
+            layer = fragment(frame, version)
+            if layer is not None and version is IPv4:
+                read_by_adapter.append(frame.info.number)
+            return layer
+
+        with mock.patch.object(toolkit, '_fragment', spy):
+            base = read(self, 'default', built)
         # nothing is read behind a rejected header, outer or inner
         self.assertEqual(sorted(base['tcp']), tcp)
         self.assertEqual(sorted(base['trace']), tcp)
         self.assertEqual(len(base['ids']), len(tcp))
-        # and a rejected first header is no IPv4 input either
-        self.assertEqual(sorted(base['ipv4']), ipv4_inputs)
+        # and a rejected first header is no IPv4 layer the adapter reads; a whole
+        # datagram it reads is no reassembly input either (#2961)
+        self.assertEqual(sorted(read_by_adapter), ipv4_inputs)
+        self.assertEqual(base['ipv4'], {})
 
     def test_only_version_4_with_room_for_its_ihl_is_dissected(self) -> None:
         # For every first octet, with room for 40 octets of options and with
