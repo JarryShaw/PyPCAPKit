@@ -84,7 +84,8 @@ record alone for a type the IANA registry marks DTLS-only, as ``connection_id``
 to build it from keyword arguments. The shared decoders learn the record layer from
 :attr:`SSL._dtls <pcapkit.protocols.application.ssl.protocol.SSL._dtls>`, which
 :class:`~pcapkit.protocols.application.dtls.protocol.DTLS` sets, rather than by
-testing for their member.
+testing for their member. :envvar:`PCAPKIT_WIRESHARK` lifts the DTLS-only gate, as
+Wireshark reads ``connection_id`` in TLS too (:ref:`wireshark-mode`).
 
 .. _protocol-family-dispatch:
 

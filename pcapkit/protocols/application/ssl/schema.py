@@ -25,6 +25,7 @@ from pcapkit.corekit.fields.numbers import EnumField, UInt8Field, UInt16Field, U
 from pcapkit.corekit.fields.strings import BytesField
 from pcapkit.protocols.application.ssl.const import _ECH_CONFIG_VERSION, _ECH_CONFIRMATION_LENGTH
 from pcapkit.protocols.schema import EnumSchema, Schema, schema_final
+from pcapkit.utilities import config
 
 __all__ = [
     'Extension', 'UnknownExtension', 'Empty', 'Opaque8', 'Opaque16',
@@ -77,7 +78,8 @@ def _structure(*messages: 'Enum_HandshakeType | int', schema: 'Type[Schema]', dt
         *messages: Messages carrying ``schema``.
         schema: Structure of the extension in ``messages``.
         dtls_only: Whether only a DTLS record carries a structure, as for a
-            type the IANA registry marks DTLS-only (:rfc:`9146#section-10.1`).
+            type the IANA registry marks DTLS-only (:rfc:`9146#section-10.1`),
+            outside :data:`~pcapkit.utilities.config.WIRESHARK`.
         **others: Structures of the extension in other messages, by
             :class:`~pcapkit.const.tls.handshake_type.HandshakeType` name.
 
@@ -85,7 +87,8 @@ def _structure(*messages: 'Enum_HandshakeType | int', schema: 'Type[Schema]', dt
         A :class:`~pcapkit.corekit.fields.misc.SwitchField` selector. It packs a
         value by its own type; it reads the structure of the message named by
         the ``__msg_type__`` key, and the raw octets in any other message, or
-        for ``dtls_only`` where the ``__dtls__`` key is false.
+        for ``dtls_only`` where the ``__dtls__`` key is false and
+        :data:`~pcapkit.utilities.config.WIRESHARK` is off.
 
     """
     table = {int(message): schema for message in messages}
@@ -98,7 +101,7 @@ def _structure(*messages: 'Enum_HandshakeType | int', schema: 'Type[Schema]', dt
         if isinstance(value, bytes):
             return BytesField(length=len(value))
         layout = table.get(int(pkt.get('__msg_type__', -1)))
-        if layout is None or (dtls_only and not pkt.get('__dtls__')):
+        if layout is None or (dtls_only and not pkt.get('__dtls__') and not config.WIRESHARK):
             return BytesField(length=pkt['__length__'])
         return SchemaField(length=pkt['__length__'], schema=layout, packet={'__data_end__': True})
     return selector

@@ -28,6 +28,7 @@ from pcapkit.protocols.application.pop3.data import Command as Data_Command
 from pcapkit.protocols.application.pop3.data import Response as Data_Response
 from pcapkit.protocols.application.pop3.data import Tail as Data_Tail
 from pcapkit.protocols.application.pop3.schema import POP3 as Schema_POP3
+from pcapkit.utilities import config
 from pcapkit.utilities.compat import StrEnum, auto
 from pcapkit.utilities.exceptions import ProtocolError, UnsupportedCall
 from pcapkit.utilities.lines import block_end, join_lines, split_lines, unstuff
@@ -103,7 +104,10 @@ class POP3(Application[Data_POP3, Schema_POP3],
     Octets that are not whole lines, a status line of more than 512 octets and
     a command line of more than 255 (:rfc:`2449#section-4`) are refused too,
     so on a TCP port each such segment is kept as
-    :class:`~pcapkit.protocols.misc.raw.protocol.Raw`. A line of a response,
+    :class:`~pcapkit.protocols.misc.raw.protocol.Raw`. Under
+    :data:`~pcapkit.utilities.config.WIRESHARK` a line of any length is read,
+    as Wireshark's ``dissect_pop`` in :file:`epan/dissectors/packet-pop.c`
+    reads one (:issue:`3224`). A line of a response,
     or a client's Base64 answer to a challenge, alone in a segment reads as a
     command if it can, since only the session marks either.
 
@@ -310,7 +314,8 @@ class POP3(Application[Data_POP3, Schema_POP3],
 
         """
         first = lines[0]
-        if len(first) + 2 > POP3_STATUS_MAX or (match := POP3_STATUS.match(first)) is None:
+        if (len(first) + 2 > POP3_STATUS_MAX and not config.WIRESHARK) \
+                or (match := POP3_STATUS.match(first)) is None:
             return None
         if len(lines) == 1:
             sent = None  # type: Optional[tuple[bytes, ...]]
@@ -407,7 +412,7 @@ class POP3(Application[Data_POP3, Schema_POP3],
             The command, or :obj:`None` if ``lines`` are no command.
 
         """
-        if len(lines) != 1 or len(lines[0]) + 2 > POP3_COMMAND_MAX \
+        if len(lines) != 1 or (len(lines[0]) + 2 > POP3_COMMAND_MAX and not config.WIRESHARK) \
                 or (match := POP3_COMMAND.match(lines[0])) is None:
             return None
         raw_cmmd = match.group('cmmd')

@@ -34,6 +34,12 @@ zero-fills to merge a segment. It bounds zero-filled memory, as
 :data:`~pcapkit.utilities.config.MAX_ZERO_PAD_LENGTH` does for a field, and ``-1``
 lifts it for the uncapped reassembly point 4 asks for. Ruled on :issue:`2546`.
 
+**Wireshark mode sets point 4 aside, and only where Wireshark departs from the
+RFC.** Under :envvar:`PCAPKIT_WIRESHARK`, each such site follows Wireshark instead,
+as :ref:`wireshark-mode` lists; unset, every one follows its RFC. The owner ruled
+on :issue:`3214` that the one flag covers every site where Wireshark departs from
+an RFC that :mod:`pcapkit` honours, reassembly or not (:issue:`3224`).
+
 **Every callback runs, and the first exception is re-raised**, for reassembly and
 flow-tracing callbacks alike. One raising an :exc:`Exception` does not stop the
 ones after it: the first such error propagates once the last has run, and a later

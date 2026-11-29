@@ -4,8 +4,9 @@ Configuration
 .. module:: pcapkit.utilities.config
 
 :mod:`pcapkit.utilities.config` holds every tunable limit of :mod:`pcapkit`
-(:issue:`1726`), and the checksum `flags`_. Each is read from a ``PCAPKIT_*``
-environment variable once, when the module is imported. For a limit:
+(:issue:`1726`), and the checksum and Wireshark-mode `flags`_. Each is read from
+a ``PCAPKIT_*`` environment variable once, when the module is imported. For a
+limit:
 
 * A value that is not an integer, or is below the variable's minimum, warns with
   a :exc:`~pcapkit.utilities.warnings.ConfigWarning` and falls back to the
@@ -161,8 +162,9 @@ Limits
 Flags
 -----
 
-The checksum flags (:issue:`2471`) take the values :func:`read_flag` accepts,
-and a bad value warns and falls back to the default.
+The checksum flags (:issue:`2471`) and the Wireshark mode (:issue:`3224`) take
+the values :func:`read_flag` accepts, and a bad value warns and falls back to the
+default.
 
 .. versionadded:: 1.6.0
 
@@ -178,6 +180,10 @@ and a bad value warns and falls back to the default.
    * - :envvar:`PCAPKIT_CHECKSUM_COMPUTE`
      - on
      - construction computes a checksum the caller leaves out
+   * - :envvar:`PCAPKIT_WIRESHARK`
+     - off
+     - each site where Wireshark departs from an RFC follows Wireshark
+       (:ref:`wireshark-mode`)
 
 .. envvar:: PCAPKIT_CHECKSUM_VERIFY
 
@@ -187,8 +193,13 @@ and a bad value warns and falls back to the default.
 
    Sets :data:`~pcapkit.utilities.config.CHECKSUM_COMPUTE`.
 
+.. envvar:: PCAPKIT_WIRESHARK
+
+   Sets :data:`~pcapkit.utilities.config.WIRESHARK`.
+
 .. autodata:: pcapkit.utilities.config.CHECKSUM_VERIFY
 .. autodata:: pcapkit.utilities.config.CHECKSUM_COMPUTE
+.. autodata:: pcapkit.utilities.config.WIRESHARK
 
 .. _config-readers:
 

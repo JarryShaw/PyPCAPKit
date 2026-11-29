@@ -18,6 +18,7 @@ from typing import TYPE_CHECKING, Generic, Type, TypeVar, cast
 
 from pcapkit.protocols.misc.raw.protocol import Raw
 from pcapkit.protocols.protocol import ProtocolBase
+from pcapkit.utilities import config
 from pcapkit.utilities.callbacks import run_callbacks
 from pcapkit.utilities.exceptions import FieldValueError, UnsupportedCall
 from pcapkit.utilities.logging import get_logger
@@ -126,7 +127,8 @@ class ReassemblyBase(ReduceAsProtocol2, Generic[_PT, _DT, _IT, _BT], metaclass=R
             *capture's* clock; :data:`None` selects the protocol's own
             :attr:`__timeout__
             <pcapkit.foundation.reassembly.reassembly.Reassembly.__timeout__>`
-            default
+            default, or :data:`math.inf` under
+            :data:`~pcapkit.utilities.config.WIRESHARK`
 
     Note:
         This class is for internal use only. For customisation, please use
@@ -528,7 +530,8 @@ class ReassemblyBase(ReduceAsProtocol2, Generic[_PT, _DT, _IT, _BT], metaclass=R
                 will be discarded after callback)
             timeout: reassembly timeout in seconds, measured on the capture's
                 own clock rather than the host's; :data:`None` selects this
-                protocol's :attr:`__timeout__` default, and
+                protocol's :attr:`__timeout__` default, or :data:`math.inf`
+                under :data:`~pcapkit.utilities.config.WIRESHARK`, and
                 :data:`math.inf` disables expiry entirely
 
         Raises:
@@ -557,7 +560,8 @@ class ReassemblyBase(ReduceAsProtocol2, Generic[_PT, _DT, _IT, _BT], metaclass=R
         self._flag_c = False
 
         if timeout is None:
-            timeout = self.__timeout__
+            # NOTE: Wireshark's reassembly tables abandon no buffer by time (#3224).
+            timeout = math.inf if config.WIRESHARK else self.__timeout__
         elif timeout < 0:
             raise FieldValueError(f'{type(self).__name__}: reassembly timeout must not be '
                                   f'negative, got {timeout!r}')

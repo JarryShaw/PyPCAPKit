@@ -20,6 +20,7 @@ fragmented IPv6 packets back to origin; see :doc:`ip`.
    .. autoattribute:: __protocol_name__
    .. autoattribute:: __protocol_type__
    .. autoattribute:: __timeout__
+   .. autoattribute:: __isolate_atomic__
    .. autoattribute:: __discard_overlap__
 
 Terminology

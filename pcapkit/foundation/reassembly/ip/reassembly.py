@@ -25,6 +25,7 @@ from pcapkit.foundation.reassembly.data import Completion
 from pcapkit.foundation.reassembly.ip.data import (_AT, Buffer, BufferID, Datagram, DatagramID,
                                                    Deferred, Packet)
 from pcapkit.foundation.reassembly.reassembly import ReassemblyBase
+from pcapkit.utilities import config
 from pcapkit.utilities.logging import get_logger
 
 if TYPE_CHECKING:
@@ -91,7 +92,10 @@ class IP(ReassemblyBase[Packet[_AT], Datagram[_AT], BufferID, Buffer[_AT]], Gene
        A datagram with fragment offset zero and **MF** clear is ignored unless
        :attr:`__isolate_atomic__` is set, rather than flushing the buffer its
        BUFID names and being reported, so IPv4 reassembly reports fragmented
-       datagrams only, as Wireshark does (:issue:`2961`).
+       datagrams only, as Wireshark does (:issue:`2961`). Under
+       :data:`~pcapkit.utilities.config.WIRESHARK` it is ignored whatever
+       :attr:`__isolate_atomic__` says, and a ``timeout`` left out is
+       :data:`math.inf` (:issue:`3224`).
 
     """
     if TYPE_CHECKING:
@@ -159,9 +163,10 @@ class IP(ReassemblyBase[Packet[_AT], Datagram[_AT], BufferID, Buffer[_AT]], Gene
         # ignored: it enters no buffer and flushes none, its BUFID's included
         # (#2961). An IPv6 atomic fragment "MUST" be processed in isolation, and
         # fragments queued under its BUFID "MUST NOT" be discarded (RFC 6946,
-        # section 4), so it is reassembled apart from that buffer (#2270).
+        # section 4), so it is reassembled apart from that buffer (#2270), but
+        # in Wireshark mode it is ignored as a whole IPv4 datagram is (#3224).
         isolated = not FO and not MF
-        if isolated and not self.__isolate_atomic__:
+        if isolated and (config.WIRESHARK or not self.__isolate_atomic__):
             return
 
         # the header of the fragment at offset zero is the reassembled datagram's
