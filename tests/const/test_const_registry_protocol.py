@@ -827,6 +827,8 @@ EXCLUDED_FROM_INTENUM_CENSUS = frozenset({
     'pcapkit/const/http/method.py',           # Method
     'pcapkit/const/pcapng/option_type.py',    # OptionType
     'pcapkit/const/pcapng/tls_key_label.py',  # TLSKeyLabel -- see the paragraph above
+    'pcapkit/const/pop3/command.py',          # Command
+    'pcapkit/const/pop3/response_code.py',    # ResponseCode
     'pcapkit/const/reg/apptype/dccp.py',      # DCCP
     'pcapkit/const/reg/apptype/sctp.py',      # SCTP
     'pcapkit/const/reg/apptype/tcp.py',       # TCP

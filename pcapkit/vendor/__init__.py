@@ -126,6 +126,7 @@ else:
     from pcapkit.vendor.ngap import *
     from pcapkit.vendor.ospf import *
     from pcapkit.vendor.ospfv1 import *
+    from pcapkit.vendor.pop3 import *
     from pcapkit.vendor.ppp import *
     from pcapkit.vendor.pppoe import *
     from pcapkit.vendor.radiotap import *
@@ -211,6 +212,8 @@ __all__ = [
     'OSPF_Authentication', 'OSPF_Packet',
     # OSPFv1
     'OSPFv1_Authentication', 'OSPFv1_Packet',
+    # POP3
+    'POP3_Command', 'POP3_ResponseCode',
     # PPP
     'PPP_Protocol',
     # PPPoE

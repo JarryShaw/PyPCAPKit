@@ -79,6 +79,7 @@ __all__ = [
     'HTTP', 'HTTPv1', 'HTTPv2',
     'NGAP',
     'OSPF', 'OSPFv1', 'OSPFv2', 'OSPFv3',
+    'POP3',
     'RARP', 'DRARP',
     'SMTP',
     'SSL', 'SSLv2', 'SSLv3', 'TLS', 'DTLS',

@@ -47,6 +47,7 @@ if TYPE_CHECKING:
     from pcapkit.const.ngap import *
     from pcapkit.const.ospf import *
     from pcapkit.const.ospfv1 import *
+    from pcapkit.const.pop3 import *
     from pcapkit.const.ppp import *
     from pcapkit.const.pppoe import *
     from pcapkit.const.radiotap import *
@@ -127,6 +128,8 @@ __all__ = [
     'OSPF_Authentication', 'OSPF_Packet',
     # OSPFv1
     'OSPFv1_Authentication', 'OSPFv1_Packet',
+    # POP3
+    'POP3_Command', 'POP3_ResponseCode',
     # PPP
     'PPP_Protocol',
     # PPPoE
@@ -165,5 +168,5 @@ __all__ = [
 __getattr__, __dir__ = lazy_exports(__name__, globals(), packages=(
     'reg', 'pcapng', 'arp', 'dccp', 'dhcp', 'dns', 'esp', 'ftp', 'hip', 'http', 'icmp', 'icmpv6',
     'ieee802_11', 'igmp', 'ipv4', 'ipv6', 'ipx', 'l2tp', 'linux', 'llc', 'mh', 'ngap', 'ospf',
-    'ospfv1', 'ppp', 'pppoe', 'radiotap', 'sctp', 'smtp', 'sslv2', 'stp', 'tcp', 'tls', 'vlan',
+    'ospfv1', 'pop3', 'ppp', 'pppoe', 'radiotap', 'sctp', 'smtp', 'sslv2', 'stp', 'tcp', 'tls', 'vlan',
 ))
