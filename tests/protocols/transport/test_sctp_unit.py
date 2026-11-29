@@ -843,9 +843,9 @@ class SCTPUnitTests(unittest.TestCase):
         # the read handler rejecting the length, not the schema running off the
         # end of the buffer.
         cases = {
-            # DATA carries no user data, but RFC 9260 3.3.1 requires at least
-            # one byte, i.e. a length above 16.
-            'data': '00' '03' '0010' '0a0b0c0d' '0001' '0002' '0000003c',
+            # DATA is shorter than its own fixed fields, 16 octets; one of 16,
+            # with no user data, parses (#3215).
+            'data': '00' '03' '000f' '0a0b0c0d' '0001' '0002' '0000003c',
             # INIT is shorter than its own mandatory fixed fields.
             'init': '01' '00' '0010' '11223344' '0001a000' '000a' '000a' '55667788',
             # SACK declares three gap ack blocks but a length that fits two.

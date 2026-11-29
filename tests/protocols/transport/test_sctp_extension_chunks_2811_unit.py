@@ -117,9 +117,9 @@ class SCTPExtensionChunkTests(unittest.TestCase):
         self.assertEqual(chunk.fsn, 5)
         self.assertEqual(chunk.data, b'\x01\x02\x03')
 
-    def test_i_data_without_user_data_is_refused(self) -> None:
-        """RFC 8260 s2.2.2 keeps DATA's rule of at least one octet of user data."""
-        self.assertRefused('40030014' + '0a0b0c0d' + '00010000' + '00000007' + '0000003c',
+    def test_i_data_short_of_its_fixed_fields_is_refused(self) -> None:
+        """A Length below the 20 octets of fixed fields; one of 20, with no user data, parses (#3215)."""
+        self.assertRefused('40030013' + '0a0b0c0d' + '00010000' + '00000007' + '0000003c',
                            'SCTP: [Chunk 64] invalid format')
 
     def test_i_data_maker_writes_the_figure(self) -> None:

@@ -503,6 +503,13 @@ class SCTP(Transport[Data_SCTP, Schema_SCTP],
        chunk or parameter, and the first DATA or I-DATA chunk, rather than the
        first DATA chunk, picks the next layer (:issue:`2811`).
 
+    .. versionchanged:: 1.10.0
+
+       A DATA chunk with no user data, its Length ``16``, or an I-DATA chunk
+       with none, its Length ``20``, is dissected with ``data`` empty and
+       rebuilds as received, where the packet's SCTP layer fell back to
+       :class:`~pcapkit.protocols.misc.raw.protocol.Raw` (:issue:`3215`).
+
     """
 
     ##########################################################################
@@ -1244,15 +1251,18 @@ class SCTP(Transport[Data_SCTP, Schema_SCTP],
             chunks: extracted SCTP chunks
 
         Returns:
-            Parsed chunk data.
+            Parsed chunk data. A chunk with no user data, its ``length`` ``16``,
+            keeps ``data`` empty: :rfc:`9260#section-3.3.1` forbids sending one,
+            but :rfc:`9260#section-6.2` has the receiver answer it with an ABORT
+            chunk carrying a "No User Data" error cause
+            (:rfc:`9260#section-3.3.10.9`).
 
         Raises:
-            ProtocolError: If ``length`` is **NOT** greater than ``16``, since
-                :rfc:`9260#section-3.3.1` requires at least one byte of user
-                data.
+            ProtocolError: If ``length`` is less than ``16``, the length of the
+                chunk's fixed fields.
 
         """
-        if schema.length <= 16:
+        if schema.length < 16:
             raise ProtocolError(f'{self.alias}: [Chunk {schema.type}] invalid format')
 
         return Data_DATAChunk(
@@ -1807,15 +1817,17 @@ class SCTP(Transport[Data_SCTP, Schema_SCTP],
             Parsed chunk data. The field after the message identifier is the
             payload protocol identifier on the first fragment of a user
             message, with the ``B`` bit set, whose fragment sequence number is
-            then ``0``, and the fragment sequence number on any later one.
+            then ``0``, and the fragment sequence number on any later one. A
+            chunk with no user data, its ``length`` ``20``, keeps ``data`` empty,
+            as a DATA chunk does (:meth:`_read_chunk_data`), since
+            :rfc:`8260#section-2.1` defines its Length as DATA's.
 
         Raises:
-            ProtocolError: If ``length`` is **NOT** greater than ``20``, since
-                :rfc:`8260#section-2.2.2` keeps the DATA chunk's requirement of
-                at least one byte of user data.
+            ProtocolError: If ``length`` is less than ``20``, the length of the
+                chunk's fixed fields.
 
         """
-        if schema.length <= 20:
+        if schema.length < 20:
             raise ProtocolError(f'{self.alias}: [Chunk {schema.type}] invalid format')
 
         first = bool(schema.flags['B'])
@@ -2970,10 +2982,14 @@ class SCTP(Transport[Data_SCTP, Schema_SCTP],
             Constructed chunk schema.
 
         Raises:
-            ProtocolError: If ``data`` is empty, since :rfc:`9260#section-3.3.1`
-                requires at least one byte of user data, a field does not fit
-                its width, or ``ppid`` is a name, a :obj:`bool` or a code the
-                field cannot carry.
+            ProtocolError: If ``data`` is empty with no ``chunk`` given, since
+                :rfc:`9260#section-3.3.1` has a sender carry at least one byte
+                of user data, a field does not fit its width, or ``ppid`` is a
+                name, a :obj:`bool` or a code the field cannot carry.
+
+        Note:
+            A parsed ``chunk`` with no user data rebuilds as received
+            (:meth:`_read_chunk_data`).
 
         """
         if chunk is not None:
@@ -2988,7 +3004,8 @@ class SCTP(Transport[Data_SCTP, Schema_SCTP],
             ppid = chunk.ppid
             data = chunk.data
 
-        if not data:
+        # NOTE: a parsed chunk keeps the empty user data it arrived with (RFC 9260 6.2, #3215).
+        if not data and chunk is None:
             raise ProtocolError(f'{self.alias}: [Chunk {code}] invalid data: '
                                 f'must be at least one octet, not {data!r}')
 
@@ -3564,7 +3581,7 @@ class SCTP(Transport[Data_SCTP, Schema_SCTP],
             Constructed chunk schema.
 
         Raises:
-            ProtocolError: If ``data`` is empty, since
+            ProtocolError: If ``data`` is empty with no ``chunk`` given, since
                 :rfc:`8260#section-2.2.2` keeps the DATA chunk's requirement of
                 at least one byte of user data, a field does not fit its width,
                 ``ppid`` is a name, a :obj:`bool` or a code the field cannot
@@ -3575,7 +3592,8 @@ class SCTP(Transport[Data_SCTP, Schema_SCTP],
         Note:
             The reserved field after the stream identifier is written as zero,
             as :rfc:`8260#section-2.1` has the sender do; a parsed chunk's is
-            kept as received.
+            kept as received, and so is a parsed chunk with no user data
+            (:meth:`_read_chunk_i_data`).
 
         """
         field = 0
@@ -3593,7 +3611,8 @@ class SCTP(Transport[Data_SCTP, Schema_SCTP],
             fsn = chunk.fsn
             data = chunk.data
 
-        if not data:
+        # NOTE: a parsed chunk keeps the empty user data it arrived with (RFC 9260 6.2, #3215).
+        if not data and chunk is None:
             raise ProtocolError(f'{self.alias}: [Chunk {code}] invalid data: '
                                 f'must be at least one octet, not {data!r}')
 
