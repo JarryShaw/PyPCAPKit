@@ -31,12 +31,17 @@ from typing import TYPE_CHECKING, cast
 
 from pcapkit.const.reg.linktype import LinkType as Enum_LinkType
 from pcapkit.const.reg.transtype import TransType as Enum_TransType
+from pcapkit.const.sctp.chunk import Chunk as Enum_Chunk
+from pcapkit.const.sctp.payload_protocol_identifier import \
+    PayloadProtocolIdentifier as Enum_PayloadProtocolIdentifier
 from pcapkit.corekit.const.capture import RESOLUTION, RESOLUTION_PLACES
 from pcapkit.corekit.const.ip_header import IPV4_HEADER_LEN, IPV6_HEADER_LEN
 from pcapkit.corekit.const.tcp_header import TCP_DATA_OFFSET_OCTET, TCP_MIN_HEADER_LEN
 from pcapkit.corekit.schema.jumbogram import jumbo_payload_length
+from pcapkit.corekit.schema.padding import pad_length
 from pcapkit.foundation.engines.scapy import Scapy
 from pcapkit.foundation.reassembly.ip.data import Packet as IP_Packet
+from pcapkit.foundation.reassembly.sctp.data import Packet as SCTP_Packet
 from pcapkit.foundation.reassembly.tcp.data import Packet as TCP_Packet
 from pcapkit.foundation.traceflow.data import FrameRecord
 from pcapkit.foundation.traceflow.ip.data import Packet as TF_IP_Packet
@@ -66,16 +71,20 @@ except ModuleNotFoundError:
 
 if TYPE_CHECKING:
     from ipaddress import IPv4Address, IPv6Address
-    from typing import Any
+    from typing import Any, Iterator, Optional, TypeVar
 
     from scapy.layers.inet import IP, TCP, UDP
     from scapy.layers.inet6 import IPv6, IPv6ExtHdrFragment
+    from scapy.layers.sctp import SCTP
     from scapy.packet import Packet
+
+    #: A layer :func:`_carrier` fetches.
+    _TL = TypeVar('_TL', UDP, SCTP)
 
 __all__ = [
     'attach_linktype', 'attach_resolution', 'packet2chain', 'packet2dict', 'packet2frame',
-    'ipv4_reassembly', 'ipv6_reassembly', 'tcp_reassembly', 'tls_reassembly', 'tcp_traceflow',
-    'udp_traceflow', 'ip_traceflow',
+    'ipv4_reassembly', 'ipv6_reassembly', 'tcp_reassembly', 'sctp_reassembly', 'tls_reassembly',
+    'tcp_traceflow', 'udp_traceflow', 'ip_traceflow',
 ]
 
 
@@ -704,6 +713,113 @@ def tcp_reassembly(packet: 'Packet', *, count: 'int' = -1) -> 'TCP_Packet | None
     return None
 
 
+def _sctp_chunks(sctp: 'SCTP') -> 'Iterator[Packet]':
+    """Walk the chunks `Scapy`_ dissects in an SCTP packet.
+
+    Args:
+        sctp: SCTP layer of a Scapy packet.
+
+    Yields:
+        Each chunk layer after ``sctp``, in order. The walk stops at a chunk
+        `Scapy`_ has no class for, which it dissects as raw data, and after any
+        chunk it read at another length than its Length padded to a multiple of
+        four octets (:rfc:`9260#section-3.2`), such as a PAD chunk whose Length is
+        not a multiple of four, since it misplaces the chunks after that one.
+
+    Note:
+        A chunk built by hand, or changed since it was dissected, is dissected
+        again from the octets it builds into, as `Scapy`_ leaves its fields
+        :data:`None` until it is built (:issue:`1676`).
+
+    .. versionadded:: 1.10.0
+
+    """
+    from scapy.packet import NoPayload, Raw
+
+    layer = sctp.payload  # type: Packet
+    while not isinstance(layer, (NoPayload, Raw)):
+        chunk, octets = layer, layer.raw_packet_cache
+        if octets is None:
+            built = bytes(layer)
+            octets = built[:len(built) - len(bytes(layer.payload))]
+            chunk = type(layer)(octets)
+        yield chunk
+        if len(octets) != chunk.len + pad_length(chunk.len, 4):
+            return
+        layer = layer.payload
+
+
+def sctp_reassembly(packet: 'Packet', *, count: 'int' = -1) -> 'Optional[tuple[SCTP_Packet, ...]]':
+    """Make data for SCTP user-message reassembly.
+
+    A packet can be reassembled if it contains an SCTP layer
+    (:class:`scapy.layers.sctp.SCTP`) with an IP layer above it (see
+    :func:`_carrier`), bundling a DATA chunk
+    (:class:`scapy.layers.sctp.SCTPChunkData`) or an I-DATA chunk
+    (:class:`scapy.layers.sctp.SCTPChunkIData`) that is a fragment of a user
+    message, its ``B`` and ``E`` bits not both set (:rfc:`9260#section-6.9`,
+    :rfc:`8260#section-2.2.3`), captured as far as its Length, with user data.
+    The chunks are those :func:`_sctp_chunks` walks.
+
+    Args:
+        packet: Scapy packet.
+        count: Packet index. If not provided, defaults to ``-1``.
+
+    Returns:
+        Data for SCTP reassembly (:term:`reasm.sctp.packet`), one per fragment, in
+        the order the packet bundles them, if the ``packet`` can be reassembled;
+        otherwise :data:`None`. The buffer ID is the SCTP ports and verification
+        tag, and each record also carries the addresses of the IP layer carrying
+        the SCTP one.
+
+    See Also:
+        :class:`pcapkit.foundation.reassembly.sctp.reassembly.SCTP`
+
+    .. versionadded:: 1.10.0
+
+    """
+    from scapy.layers.sctp import SCTP, SCTPChunkData, SCTPChunkIData
+
+    if (found := _carrier(packet, SCTP)) is None:
+        return None
+    ip, sctp = found
+
+    bufid = (sctp.sport, sctp.dport, sctp.tag)
+    packets = []  # type: list[SCTP_Packet]
+    for chunk in _sctp_chunks(sctp):
+        if not isinstance(chunk, (SCTPChunkData, SCTPChunkIData)) or (chunk.beginning and chunk.ending):
+            continue
+        # NOTE: Scapy reads the user data the Length leaves, as far as captured, so the Length its
+        # field computes back from it differs for a cut chunk or one too short for its fields.
+        if not chunk.data or chunk.get_field('len').i2m(chunk, None) != chunk.len:
+            continue
+        if isinstance(chunk, SCTPChunkData):
+            ssn, mid, fsn, ppid = chunk.stream_seq, None, None, chunk.proto_id
+        else:
+            # NOTE: the first fragment carries the PPID, its FSN being 0 (RFC 8260 2.1).
+            ssn, mid = None, chunk.message_id
+            ppid, fsn = (chunk.ppid_fsn, 0) if chunk.beginning else (None, chunk.ppid_fsn)
+        packets.append(SCTP_Packet(
+            bufid=bufid,                                # buffer identifier
+            src=ipaddress.ip_address(ip.src),           # source IP address
+            dst=ipaddress.ip_address(ip.dst),           # destination IP address
+            num=count,                                  # original packet range number
+            chunk=Enum_Chunk.get(chunk.type),           # chunk type
+            tsn=chunk.tsn,                              # transmission sequence number
+            stream_id=chunk.stream_id,                  # stream identifier
+            unordered=bool(chunk.unordered),            # unordered bit
+            beginning=bool(chunk.beginning),            # beginning fragment bit
+            ending=bool(chunk.ending),                  # ending fragment bit
+            ssn=ssn,                                    # stream sequence number, DATA only
+            mid=mid,                                    # message identifier, I-DATA only
+            fsn=fsn,                                    # fragment sequence number, I-DATA only
+            ppid=None if ppid is None else Enum_PayloadProtocolIdentifier.get(ppid),  # payload protocol identifier
+            payload=bytes(chunk.data),                  # raw bytes type user data
+            timestamp=float(packet.time),               # capture timestamp
+        ))
+    return tuple(packets) or None
+
+
 def tls_reassembly(packet: 'Packet', *, count: 'int' = -1) -> 'TCP_Packet | None':
     """Make data for TLS record reassembly.
 
@@ -804,19 +920,21 @@ def tcp_traceflow(packet: 'Packet', *, count: 'int' = -1) -> 'TF_TCP_Packet | No
     return None
 
 
-def _udp_carrier(packet: 'Packet') -> 'tuple[IP | IPv6, UDP] | None':
-    """Fetch the UDP layer of a Scapy packet, and the IP layer that carries it.
+def _carrier(packet: 'Packet', transport: 'type[_TL]') -> 'tuple[IP | IPv6, _TL] | None':
+    """Fetch the UDP or SCTP layer of a Scapy packet, and the IP layer that carries it.
 
     Args:
         packet: Scapy packet.
+        transport: :class:`scapy.layers.inet.UDP` or :class:`scapy.layers.sctp.SCTP`,
+            the layer to fetch.
 
     Returns:
         The nearest :class:`~scapy.layers.inet.IP` or
         :class:`~scapy.layers.inet6.IPv6` layer above the packet's first
-        :class:`~scapy.layers.inet.UDP` layer, and that layer; or :data:`None` if
-        there is no such IP layer, an IPv4 layer above it is a later fragment
-        (:rfc:`791#section-3.2`), or the UDP layer is in the datagram an ICMP
-        error quotes, which `Scapy`_ dissects as its own ``*error`` layers.
+        ``transport`` layer, and that layer; or :data:`None` if there is no such IP
+        layer, an IPv4 layer above it is a later fragment (:rfc:`791#section-3.2`),
+        or the ``transport`` layer is in the datagram an ICMP error quotes, which
+        `Scapy`_ dissects as its own ``*error`` layers.
 
     Note:
         The nearest is the innermost IP layer of an IP-in-IP tunnel, as for
@@ -826,14 +944,15 @@ def _udp_carrier(packet: 'Packet') -> 'tuple[IP | IPv6, UDP] | None':
     .. versionadded:: 1.10.0
 
     """
-    from scapy.layers.inet import IP, UDP, IPerror, UDPerror
+    from scapy.layers.inet import IP, IPerror
     from scapy.layers.inet6 import IPerror6, IPv6
     from scapy.packet import NoPayload
 
     carrier = None  # type: IP | IPv6 | None
     layer = packet  # type: Packet
-    while not isinstance(layer, (NoPayload, IPerror, IPerror6, UDPerror)):
-        if isinstance(layer, UDP):
+    while not isinstance(layer, (NoPayload, IPerror, IPerror6)):
+        # an exact match, so the ``*error`` subclass of a quoted datagram is not one
+        if type(layer) is transport:  # pylint: disable=unidiomatic-typecheck
             return None if carrier is None else (carrier, layer)
         if isinstance(layer, IP):
             if layer.frag:
@@ -849,7 +968,7 @@ def udp_traceflow(packet: 'Packet', *, count: 'int' = -1) -> 'TF_UDP_Packet | No
     """Trace packet flow for UDP.
 
     A packet can be traced if it contains a UDP layer (:class:`scapy.layers.inet.UDP`)
-    with an IP layer above it (see :func:`_udp_carrier`).
+    with an IP layer above it (see :func:`_carrier`).
 
     Args:
         packet: Scapy packet.
@@ -869,7 +988,9 @@ def udp_traceflow(packet: 'Packet', *, count: 'int' = -1) -> 'TF_UDP_Packet | No
     .. versionadded:: 1.10.0
 
     """
-    if (found := _udp_carrier(packet)) is None:
+    from scapy.layers.inet import UDP
+
+    if (found := _carrier(packet, UDP)) is None:
         return None
     ip, udp = found
     return TF_UDP_Packet(

@@ -13,11 +13,17 @@ cannot be used for it.
 import copy
 import decimal
 import ipaddress
+import struct
 from typing import TYPE_CHECKING, cast
 
 from pcapkit.const.reg.transtype import TransType as Enum_TransType
+from pcapkit.const.sctp.chunk import Chunk as Enum_Chunk
+from pcapkit.const.sctp.payload_protocol_identifier import \
+    PayloadProtocolIdentifier as Enum_PayloadProtocolIdentifier
 from pcapkit.corekit.const.capture import RESOLUTION, RESOLUTION_PLACES
+from pcapkit.corekit.schema.padding import pad_length
 from pcapkit.foundation.reassembly.ip.data import Packet as IP_Packet
+from pcapkit.foundation.reassembly.sctp.data import Packet as SCTP_Packet
 from pcapkit.foundation.reassembly.tcp.data import Packet as TCP_Packet
 from pcapkit.foundation.traceflow.data import FrameRecord
 from pcapkit.foundation.traceflow.ip.data import Packet as TF_IP_Packet
@@ -35,6 +41,7 @@ if TYPE_CHECKING:
     from dpkt.dpkt import Packet
     from dpkt.ip import IP
     from dpkt.ip6 import IP6, IP6FragmentHeader
+    from dpkt.sctp import SCTP, Chunk
     from dpkt.tcp import TCP
     from dpkt.udp import UDP
 
@@ -43,8 +50,8 @@ if TYPE_CHECKING:
 __all__ = [
     'RecordTimestamp', 'Timestamp', 'DecimalTimestamp', 'ipv6_hdr_len', 'attach_timestamp', 'packet2timestamp', 'attach_buffer', 'packet2bytes',
     'packet2frame', 'packet2chain', 'packet2dict',
-    'ipv4_reassembly', 'ipv6_reassembly', 'tcp_reassembly', 'tls_reassembly', 'tcp_traceflow',
-    'udp_traceflow', 'ip_traceflow',
+    'ipv4_reassembly', 'ipv6_reassembly', 'tcp_reassembly', 'sctp_reassembly', 'tls_reassembly',
+    'tcp_traceflow', 'udp_traceflow', 'ip_traceflow',
 ]
 
 #: Attribute a frame's capture timestamp is stashed under.
@@ -842,6 +849,166 @@ def tcp_reassembly(packet: 'Packet', timestamp: 'float', *,
         )
         return data
     return None
+
+
+def _sctp_carrier(packet: 'Packet') -> 'Optional[tuple[IP | IP6, SCTP]]':
+    """Fetch the SCTP layer of a DPKT packet, and the IP layer that carries it.
+
+    Args:
+        packet: DPKT packet, i.e. the outermost layer.
+
+    Returns:
+        The first SCTP layer (:class:`dpkt.sctp.SCTP`), from the network layer in,
+        and the IPv4 or IPv6 layer whose payload it is; or :data:`None` if there is
+        none.
+
+    Note:
+        As with :func:`pcapkit.toolkit.pcap._sctp_fragments`, that IP layer is the
+        nearest above the SCTP one, the innermost of an IP-in-IP tunnel. The walk
+        goes on past an IP layer only where its payload protocol is IPv4 or IPv6,
+        as :func:`_fragment`'s does, so an SCTP packet an ICMP error quotes is not
+        walked to, nor one behind an AH or IPv6 extension header carried in IPv4.
+
+    .. versionadded:: 1.10.0
+
+    """
+    import dpkt  # isort:skip
+
+    layer = _network(packet)  # type: Any
+    while isinstance(layer, (dpkt.ip.IP, dpkt.ip6.IP6)):
+        if isinstance(layer.data, dpkt.sctp.SCTP):
+            return layer, layer.data
+        # ``IP6.p`` is the protocol after the extension headers
+        if getattr(layer, 'p', None) not in (Enum_TransType.IPv4, Enum_TransType.IPv6):
+            break
+        layer = layer.data
+    return None
+
+
+def _sctp_fragment(chunk: 'Chunk', *, bufid: 'tuple[int, int, int]', src: 'IPv4Address | IPv6Address',
+                   dst: 'IPv4Address | IPv6Address', num: 'int', timestamp: 'float') -> 'Optional[SCTP_Packet]':
+    """Make data for SCTP user-message reassembly from a DPKT SCTP chunk.
+
+    Args:
+        chunk: DPKT SCTP chunk (:class:`dpkt.sctp.Chunk`).
+        bufid: Buffer ID: the SCTP ports and verification tag.
+        src: Source address of the IP layer carrying the chunk.
+        dst: Destination address of the IP layer carrying the chunk.
+        num: Original packet range number.
+        timestamp: Capture timestamp, in seconds since the Unix epoch.
+
+    Returns:
+        Data for SCTP reassembly (:term:`reasm.sctp.packet`) if ``chunk`` is a DATA
+        chunk (:rfc:`9260#section-3.3.1`) or an I-DATA chunk
+        (:rfc:`8260#section-2.1`) captured as far as its Length, with user data, and
+        is a fragment, its ``B`` and ``E`` bits not both set; otherwise
+        :data:`None`.
+
+    Note:
+        `DPKT`_ decodes a chunk's header alone, so the fields after it are read off
+        its value: a DATA chunk's TSN, Stream Identifier, Stream Sequence Number and
+        Payload Protocol Identifier, or an I-DATA chunk's TSN, Stream Identifier,
+        Reserved, Message Identifier, and the Payload Protocol Identifier on the
+        first fragment, whose FSN is ``0``, or the FSN on any later one.
+
+    .. versionadded:: 1.10.0
+
+    """
+    if chunk.type == Enum_Chunk.Payload_Data:
+        layout = '!IHHI'
+    elif chunk.type == Enum_Chunk.Payload_Data_supporting_Interleaving:
+        layout = '!IHHII'
+    else:
+        return None
+
+    value = bytes(chunk.data)
+    size = struct.calcsize(layout)
+    unordered, beginning, ending = bool(chunk.flags & 0x04), bool(chunk.flags & 0x02), bool(chunk.flags & 0x01)
+    # NOTE: dpkt cuts the value to the Length, so a shorter one ran past the octets captured.
+    if chunk.__hdr_len__ + len(value) != chunk.len or len(value) <= size or (beginning and ending):
+        return None
+
+    if chunk.type == Enum_Chunk.Payload_Data:
+        tsn, stream_id, ssn, ppid = struct.unpack_from(layout, value)  # type: int, int, Optional[int], Optional[int]
+        mid = fsn = None  # type: Optional[int]
+    else:
+        tsn, stream_id, _, mid, field = struct.unpack_from(layout, value)
+        ssn = None
+        ppid, fsn = (field, 0) if beginning else (None, field)
+    return SCTP_Packet(
+        bufid=bufid,                                    # buffer identifier
+        src=src,                                        # source IP address
+        dst=dst,                                        # destination IP address
+        num=num,                                        # original packet range number
+        chunk=Enum_Chunk.get(chunk.type),               # chunk type
+        tsn=tsn,                                        # transmission sequence number
+        stream_id=stream_id,                            # stream identifier
+        unordered=unordered,                            # unordered bit
+        beginning=beginning,                            # beginning fragment bit
+        ending=ending,                                  # ending fragment bit
+        ssn=ssn,                                        # stream sequence number, DATA only
+        mid=mid,                                        # message identifier, I-DATA only
+        fsn=fsn,                                        # fragment sequence number, I-DATA only
+        ppid=None if ppid is None else Enum_PayloadProtocolIdentifier.get(ppid),  # payload protocol identifier
+        payload=value[size:],                           # raw bytes type user data
+        timestamp=timestamp,                            # capture timestamp
+    )
+
+
+def sctp_reassembly(packet: 'Packet', timestamp: 'float', *,
+                    count: 'int' = -1) -> 'Optional[tuple[SCTP_Packet, ...]]':
+    """Make data for SCTP user-message reassembly.
+
+    A packet can be reassembled if an IPv4 or IPv6 layer carries an SCTP layer
+    (:class:`dpkt.sctp.SCTP`, see :func:`_sctp_carrier`) bundling a DATA or I-DATA
+    chunk that is a fragment of a user message (:rfc:`9260#section-6.9`,
+    :rfc:`8260#section-2.2.3`; see :func:`_sctp_fragment`).
+
+    Args:
+        packet: DPKT packet.
+        timestamp: Capture timestamp of the packet, as for :func:`tcp_reassembly`.
+        count: Packet index. If not provided, defaults to ``-1``.
+
+    Returns:
+        Data for SCTP reassembly (:term:`reasm.sctp.packet`), one per fragment, in
+        the order the packet bundles them, if the ``packet`` can be reassembled;
+        otherwise :data:`None`. The buffer ID is the SCTP ports and verification
+        tag, and each record also carries the addresses of the IP layer carrying
+        the SCTP one.
+
+    Note:
+        Every chunk is padded to a multiple of four octets
+        (:rfc:`9260#section-3.2`), but `DPKT`_ reads the padding after a DATA chunk
+        alone. So it misplaces the chunks after any other chunk whose Length is not
+        a multiple of four, an I-DATA chunk among them, and those are not read; and
+        where such a chunk ends the packet, the padding left over makes `DPKT`_
+        decode no SCTP layer at all.
+
+    See Also:
+        :class:`pcapkit.foundation.reassembly.sctp.reassembly.SCTP`
+
+    .. versionadded:: 1.10.0
+
+    """
+    found = _sctp_carrier(packet)
+    if found is None:
+        return None
+    ip, sctp = found
+
+    bufid = (sctp.sport, sctp.dport, sctp.vtag)
+    src, dst = ipaddress.ip_address(ip.src), ipaddress.ip_address(ip.dst)
+    packets = []  # type: list[SCTP_Packet]
+    for chunk in getattr(sctp, 'chunks', ()):
+        record = _sctp_fragment(chunk, bufid=bufid, src=src, dst=dst, num=count,
+                                timestamp=_capture_time(timestamp))
+        if record is not None:
+            packets.append(record)
+        # NOTE: dpkt pads a DATA chunk alone (RFC 9260 3.2), so misplaces what follows another
+        # unaligned one; a chunk built by hand has no ``padding``, as dpkt never walked to it.
+        padding = getattr(chunk, 'padding', None)
+        if padding is not None and len(padding) != pad_length(chunk.len, 4):
+            break
+    return tuple(packets) or None
 
 
 def tls_reassembly(packet: 'Packet', timestamp: 'float', *, count: 'int' = -1) -> 'TCP_Packet | None':
