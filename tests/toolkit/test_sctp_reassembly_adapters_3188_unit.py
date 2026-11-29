@@ -4,8 +4,9 @@
 :func:`pcapkit.toolkit.dpkt.sctp_reassembly` and :func:`pcapkit.toolkit.scapy.sctp_reassembly`
 read each engine's own SCTP chunks, best effort (#1687). Where an engine reads a frame's chunks
 as the default engine does, its records are :func:`pcapkit.toolkit.pcap.sctp_reassembly`'s; where
-its own decoding stops short, the gap is pinned as the engines page records it. From a capture,
-both engines feed SCTP reassembly rather than dropping it.
+its own decoding stops short, the gap is pinned as the engines page records it; the DPKT adapter
+walks again the chunks DPKT misplaces (#3217). From a capture, both engines feed SCTP reassembly
+rather than dropping it.
 
 Every case builds its frames and captures in memory, written to a temporary file for the
 engines that open one by name.
@@ -79,10 +80,15 @@ def ipv4(payload: bytes, *, src: bytes = SRC.packed, dst: bytes = DST.packed, pr
                        protocol, 0, src, dst) + payload
 
 
-def ipv6(payload: bytes) -> bytes:
-    """An IPv6 datagram carrying SCTP."""
-    return struct.pack('!IHBB16s16s', 6 << 28, len(payload), 132, 64, ip_address('2001:db8::1').packed,
-                       ip_address('2001:db8::2').packed) + payload
+def ipv6(payload: bytes, *, nxt: int = 132, length: 'Optional[int]' = None) -> bytes:
+    """An IPv6 datagram carrying SCTP, or the header ``nxt`` names; ``length`` is its Payload Length."""
+    return struct.pack('!IHBB16s16s', 6 << 28, len(payload) if length is None else length, nxt, 64,
+                       ip_address('2001:db8::1').packed, ip_address('2001:db8::2').packed) + payload
+
+
+def fragment6(payload: bytes, *, offset: int = 0) -> bytes:
+    """An IPv6 Fragment header (RFC 8200, section 4.5) carrying SCTP, ``offset`` in 8-octet units, M set."""
+    return struct.pack('!BBHI', 132, 0, (offset << 3) | 1, 0x55) + payload
 
 
 def ether(packet: bytes, ethertype: int = 0x0800) -> bytes:
@@ -111,6 +117,16 @@ def pcapng(frames: 'list[bytes]') -> bytes:
 
 
 _CUT = sctp(data(1, b'abcd', B=True), data(2, b'efghijkl'))
+#: Chunks DPKT misplaces the second of, as it does not skip the unaligned I-DATA chunk's padding.
+_MISPLACED = sctp(idata(5, b'vwxyz', B=True), data(12, b'q', B=True))
+#: An unaligned I-DATA chunk ending the packet, whose padding DPKT reads as a cut chunk header.
+_LAST = sctp(idata(5, b'xyz', B=True))
+#: A DATA chunk, then an unaligned I-DATA chunk, which a frame below cuts inside its padding.
+_PADDED = sctp(data(3, b'q', B=True), idata(5, b'xy', fsn=1, E=True))
+#: A HEARTBEAT chunk whose Length, 5, is no multiple of four (RFC 9260, section 3.2).
+_HEARTBEAT = struct.pack('!BBHB', 4, 0, 5, 1) + bytes(3)
+#: Octets after the IP datagram, which would read as a DATA chunk.
+_TRAILER = data(99, b'zz', B=True)
 
 #: Each frame, and the TSNs of the records each engine's adapter makes of it, :data:`None`
 #: for none; an engine left out makes the default engine's.
@@ -131,25 +147,56 @@ FRAMES = {
     'not SCTP': (ether(ipv4(sctp(data(1, b'abcd', B=True)), protocol=253)), {'PCAP': None}),
     'not IP': (ether(struct.pack('!HHBBH6s4s6s4s', 1, 0x0800, 6, 4, 1, bytes(6), SRC.packed, bytes(6),
                                  DST.packed), 0x0806), {'PCAP': None}),
-    # the gaps: DPKT pads DATA chunks alone, and Scapy stops at a chunk it has no class for
-    # or reads at another length than its Length padded
+    # DPKT pads DATA chunks alone, so misplaces the chunks after another unaligned one, and decodes
+    # no SCTP layer where one ends the packet; the DPKT adapter walks the chunks again (#3217)
+    'unaligned I-DATA, then DATA': (ether(ipv4(_MISPLACED)), {'PCAP': [5, 12]}),
+    'unaligned I-DATA, last': (ether(ipv4(_LAST)), {'PCAP': [5]}),
+    'unaligned last I-DATA fragment, last': (
+        ether(ipv4(sctp(data(10, b'abcd', B=True), idata(5, b'xyz', fsn=2, E=True)))), {'PCAP': [10, 5]}),
+    'Length-5 HEARTBEAT, then DATA': (ether(ipv4(sctp(_HEARTBEAT, data(3, b'q', B=True)))),
+                                      {'PCAP': [3], 'Scapy': None}),
+    'unaligned PAD, then DATA': (ether(ipv4(sctp(chunk(0x84, bytes(5)), data(3, b'q', B=True)))),
+                                 {'PCAP': [3], 'Scapy': None}),
+    'unaligned I-DATA, last, in IPv4 in IPv4': (
+        ether(ipv4(ipv4(_LAST, src=bytes([10, 0, 0, 1]), dst=bytes([10, 0, 0, 2])), protocol=4)), {'PCAP': [5]}),
+    'unaligned I-DATA, last, in a first IPv6 fragment': (ether(ipv6(fragment6(_LAST), nxt=44), 0x86DD),
+                                                          {'PCAP': [5]}),
+    'unaligned I-DATA, last, in a later IPv6 fragment': (ether(ipv6(fragment6(_LAST, offset=185), nxt=44), 0x86DD),
+                                                          {'PCAP': None}),
+    'a capture cut inside the last padding': (ether(ipv4(_PADDED[:-1], total=20 + len(_PADDED))), {'PCAP': [3, 5]}),
+    'an Ethernet trailer': (ether(ipv4(_MISPLACED)) + _TRAILER, {'PCAP': [5, 12]}),
+    'an Ethernet trailer, over IPv6': (ether(ipv6(_MISPLACED), 0x86DD) + _TRAILER, {'PCAP': [5, 12]}),
+    'a zero Total Length': (ether(ipv4(_MISPLACED, total=0)), {'PCAP': [5, 12]}),
+    # NOTE: dpkt runs a zero Payload Length to the end of the frame, as for a jumbogram, and the
+    # adapter reads as far as dpkt does.
+    'a zero Payload Length': (ether(ipv6(_MISPLACED, length=0), 0x86DD),
+                              {'PCAP': None, 'DPKT': [5, 12], 'Scapy': None}),
+    'a Length short of the chunk header': (
+        ether(ipv4(sctp(chunk(0x84, bytes(5)), struct.pack('!BBH', 0, 0, 2), data(3, b'q', B=True)))),
+        {'PCAP': None}),
+    'short of the common header': (ether(ipv4(sctp()[:8])), {'PCAP': None}),
+    # the gaps: DPKT's chunks are walked again only where its lengths place the SCTP layer in the
+    # frame, and Scapy stops at a chunk it has no class for or reads at another length than its
+    # Length padded
     # DPKT and Scapy skip a fragment with no user data, which the default engine keeps
     # as a record (RFC 9260 section 6.9, #3215); #3214 aligns them
     'no user data': (ether(ipv4(sctp(data(1, b'', B=True)))), {'PCAP': [1], 'DPKT': None, 'Scapy': None}),
-    'unaligned I-DATA, then DATA': (ether(ipv4(sctp(idata(5, b'vwxyz', B=True), data(12, b'q', B=True)))),
-                                    {'PCAP': [5, 12], 'DPKT': [5]}),
-    'unaligned I-DATA, last': (ether(ipv4(sctp(idata(5, b'xyz', B=True)))), {'PCAP': [5], 'DPKT': None}),
-    'unaligned PAD, then DATA': (ether(ipv4(sctp(chunk(0x84, bytes(5)), data(3, b'q', B=True)))),
-                                 {'PCAP': [3], 'DPKT': None, 'Scapy': None}),
+    # NOTE: the default engine reads a last chunk's parameters into its padding, so refuses the
+    # packet where the IP length ends inside it, as DPKT and Scapy do not.
+    'a last HEARTBEAT, its padding cut by the IP length': (
+        ether(ipv4(sctp(data(3, b'q', B=True), chunk(4, bytes(5)))[:-1])), {'PCAP': None, 'DPKT': [3], 'Scapy': [3]}),
+    'unaligned I-DATA, then DATA, behind VLAN tags': (
+        b'\xbb' * 6 + b'\xaa' * 6 + bytes.fromhex('8100 0064 88a8 0065 0800') + ipv4(_MISPLACED),
+        {'PCAP': [5, 12], 'DPKT': [5]}),
     'unknown chunk type, then DATA': (ether(ipv4(sctp(chunk(0xBF, b'abcd'), data(3, b'q', B=True)))),
                                       {'PCAP': [3], 'Scapy': None}),
 }
 
 #: Three frames of a DATA message and an I-DATA message, each split over all three and
-#: bundled together, its I-DATA fragments four octets each, so every engine reads them.
+#: bundled together, two I-DATA fragments unaligned: one ending a packet, one before a chunk.
 CAPTURE = [
-    ether(ipv4(sctp(data(10, b'abc', B=True), idata(7, b'wxyz', B=True)))),
-    ether(ipv4(sctp(idata(9, b'!!!!', fsn=2, E=True), data(12, b'ghi', E=True)))),
+    ether(ipv4(sctp(data(10, b'abc', B=True), idata(7, b'wxy', B=True)))),
+    ether(ipv4(sctp(idata(9, b'!!', fsn=2, E=True), data(12, b'ghi', E=True)))),
     ether(ipv4(sctp(data(11, b'def'), idata(8, b'uvst', fsn=1)))),
 ]
 
@@ -200,12 +247,22 @@ class DPKTAdapterTests(AdapterCase):
     def test_each_frame(self) -> None:
         self.check_each_frame()
 
-    def adapt(self, num: int, frame: bytes) -> 'Any':
+    def adapt(self, num: int, frame: bytes, *, buffered: bool = True) -> 'Any':
+        """The adapter's records of ``frame``, its record octets attached as the engine attaches them."""
         import dpkt
 
-        from pcapkit.toolkit.dpkt import sctp_reassembly
+        from pcapkit.toolkit.dpkt import attach_buffer, sctp_reassembly
 
-        return sctp_reassembly(dpkt.ethernet.Ethernet(frame), float(EPOCH + num - 1), count=num)
+        packet = dpkt.ethernet.Ethernet(frame)
+        if buffered:
+            attach_buffer(packet, frame)
+        return sctp_reassembly(packet, float(EPOCH + num - 1), count=num)
+
+    def test_without_the_record_octets_only_an_undecoded_layer_is_walked_again(self) -> None:
+        # NOTE: the chunks then stop at the one after which dpkt misplaced the rest, but dpkt keeps
+        # the octets of an SCTP packet it decodes no layer from.
+        self.assertEqual(tsns(self.adapt(1, ether(ipv4(_MISPLACED)), buffered=False)), [5])
+        self.assertEqual(tsns(self.adapt(1, ether(ipv4(_LAST)), buffered=False)), [5])
 
     def test_the_fields_after_the_chunk_header_are_read_off_its_value(self) -> None:
         from pcapkit.const.sctp.chunk import Chunk
@@ -327,7 +384,7 @@ class ExtractorTests(unittest.TestCase):
             path = self.capture(write(CAPTURE), suffix)
             want, _ = self.messages(path, 'default')
             self.assertEqual([(message[-1], message[2]) for message in want],
-                             [(b'abcdefghi', (1, 2, 3)), (b'wxyzuvst!!!!', (1, 2, 3))])
+                             [(b'abcdefghi', (1, 2, 3)), (b'wxyuvst!!', (1, 2, 3))])
             for engine in engines:
                 with self.subTest(engine=engine, capture=suffix):
                     got, warned = self.messages(path, engine)

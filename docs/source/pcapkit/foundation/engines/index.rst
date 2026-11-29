@@ -108,13 +108,16 @@ offers says so rather than quietly doing less, unless its row says otherwise:
 | :class:`~pcapkit.foundation.engines.dpkt.DPKT`                  | TCP or UDP in an IP-in-IP tunnel, or behind an AH or IPv6     |
 |                                                                 | extension header carried in IPv4, is left out of TCP          |
 |                                                                 | reassembly and TCP or UDP flow tracing, and IPv4 carried in   |
-|                                                                 | IPv6, or IPv6 in IPv4, out of IP reassembly, and, as `DPKT`_  |
-|                                                                 | pads DATA chunks alone, an SCTP chunk after any other whose   |
-|                                                                 | Length is no multiple of four out of SCTP reassembly, as is a |
-|                                                                 | packet ending in one, which it decodes no SCTP layer from,    |
-|                                                                 | all without a warning; a frame `DPKT`_ cannot decode is kept  |
-|                                                                 | raw, with a :class:`~pcapkit.utilities.warnings.DPKTWarning`, |
-|                                                                 | and is neither reassembled nor traced                         |
+|                                                                 | IPv6, or IPv6 in IPv4, out of IP reassembly, and, behind some |
+|                                                                 | stacks of VLAN tags whose layers `DPKT`_'s own lengths        |
+|                                                                 | misplace (:issue:`1646`), the SCTP chunks after a non-DATA    |
+|                                                                 | chunk whose Length is no multiple of four out of SCTP         |
+|                                                                 | reassembly, though it reads the DATA chunks of a packet the   |
+|                                                                 | default engine refuses for a last chunk cut inside its        |
+|                                                                 | padding, all without a warning; a frame `DPKT`_ cannot        |
+|                                                                 | decode is kept raw, with a                                    |
+|                                                                 | :class:`~pcapkit.utilities.warnings.DPKTWarning`, and is      |
+|                                                                 | neither reassembled nor traced                                |
 +-----------------------------------------------------------------+---------------------------------------------------------------+
 | :class:`~pcapkit.foundation.engines.scapy.Scapy`                | reads IPv6 only as far as `Scapy`_ dissects it, without a     |
 |                                                                 | warning: behind a BSD loopback header only at the family      |

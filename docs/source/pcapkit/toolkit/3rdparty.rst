@@ -119,6 +119,8 @@ Auxiliary Functions
 
 .. autofunction:: pcapkit.toolkit.dpkt._sctp_carrier
 
+.. autofunction:: pcapkit.toolkit.dpkt._sctp_chunks
+
 .. autofunction:: pcapkit.toolkit.dpkt._sctp_fragment
 
 Auxiliary Data
