@@ -19,6 +19,7 @@ if TYPE_CHECKING:
     from pcapkit.protocols.application.dhcp.data import Flags as Data_Flags
     from pcapkit.protocols.application.dhcp.data import Option as Data_Option
     from pcapkit.protocols.application.dhcp.data import OverloadedField as Data_OverloadedField
+    from pcapkit.protocols.application.dhcp.data import SplitOption as Data_SplitOption
 
 __all__ = ['DHCPv4']
 
@@ -66,6 +67,10 @@ class DHCPv4(Protocol):
     options: 'tuple[Data_Option, ...]'
     #: Octets after the End option, or from the option the field ends inside.
     padding: 'bytes'
+    #: Options the message carries more than once, each its instances in
+    #: :attr:`options`, :attr:`file` and :attr:`sname` concatenated in that
+    #: order (:rfc:`3396#section-7`), in the order their first instances appear.
+    split_options: 'tuple[Data_SplitOption, ...]'
 
     if TYPE_CHECKING:
         def __init__(self, op: 'Enum_Opcode', htype: 'Enum_Hardware', hlen: 'int', hops: 'int', xid: 'int',  # pylint: disable=unused-argument,super-init-not-called,multiple-statements
@@ -73,4 +78,5 @@ class DHCPv4(Protocol):
                      siaddr: 'IPv4Address', giaddr: 'IPv4Address', chaddr: 'Union[str, bytes]',
                      chaddr_padding: 'bytes', sname: 'Union[bytes, Data_OverloadedField]',
                      file: 'Union[bytes, Data_OverloadedField]', magic_cookie: 'bytes',
-                     options: 'tuple[Data_Option, ...]', padding: 'bytes') -> 'None': ...
+                     options: 'tuple[Data_Option, ...]', padding: 'bytes',
+                     split_options: 'tuple[Data_SplitOption, ...]') -> 'None': ...

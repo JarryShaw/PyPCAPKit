@@ -27,7 +27,7 @@ if TYPE_CHECKING:
         RelayAgentSubOption as Enum_RelayAgentSubOption
 
 __all__ = [
-    'Flags', 'Option', 'OverloadedField', 'DomainName', 'OptionData',
+    'Flags', 'Option', 'OverloadedField', 'SplitOption', 'DomainName', 'OptionData',
     'Address', 'Addresses', 'Number', 'Boolean', 'Text', 'Sizes', 'ArchitectureTypes',
     'AddressMask', 'PolicyFilter', 'Route', 'StaticRoutes', 'NodeType', 'Overload',
     'MessageType', 'ParameterList', 'ClientIdentifier', 'UserClass',
@@ -89,6 +89,30 @@ class OverloadedField(Data):
 
     if TYPE_CHECKING:
         def __init__(self, options: 'tuple[Option, ...]', padding: 'bytes') -> 'None': ...  # pylint: disable=unused-argument,super-init-not-called,multiple-statements
+
+
+@info_final
+class SplitOption(Data):
+    """Data model for an option a DHCP message carries more than once
+    (:rfc:`3396#section-7`).
+
+    Its instances are one option, so :attr:`data` is their data concatenated
+    in the order of the aggregate option buffer (:rfc:`3396#section-5`),
+    decoded once as :attr:`Option.data` is from one instance; each instance
+    keeps its own octets.
+
+    """
+
+    #: Option code.
+    code: 'Enum_Option'
+    #: Octets of the concatenated data, which may exceed 255.
+    length: 'int'
+    #: Data, decoded or as raw octets.
+    data: 'Union[OptionData, bytes]'
+
+    if TYPE_CHECKING:
+        def __init__(self, code: 'Enum_Option', length: 'int',
+                     data: 'Union[OptionData, bytes]') -> 'None': ...  # pylint: disable=unused-argument,super-init-not-called,multiple-statements
 
 
 @info_final

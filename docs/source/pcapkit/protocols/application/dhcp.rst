@@ -159,8 +159,11 @@ picks the member, by :meth:`_classify`.
    .. automethod:: _split_options
    .. automethod:: _overloaded_fields
    .. automethod:: _read_dhcp_header
+   .. automethod:: _read_dhcp_area
    .. automethod:: _read_dhcp_options
    .. automethod:: _count_options
+   .. automethod:: _read_dhcp_split
+   .. automethod:: _read_dhcp_data
    .. automethod:: _make_dhcp_header
    .. automethod:: _make_dhcp_field
    .. automethod:: _make_dhcp_options
@@ -216,6 +219,10 @@ Data Models
    :show-inheritance:
 
 .. autoclass:: pcapkit.protocols.application.dhcp.data.OverloadedField
+   :members:
+   :show-inheritance:
+
+.. autoclass:: pcapkit.protocols.application.dhcp.data.SplitOption
    :members:
    :show-inheritance:
 

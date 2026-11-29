@@ -115,6 +115,7 @@ from pcapkit.protocols.application.dhcp.data import \
 from pcapkit.protocols.application.dhcp.data import RelayAgentSubOption as Data_RelayAgentSubOption
 from pcapkit.protocols.application.dhcp.data import Route as Data_Route
 from pcapkit.protocols.application.dhcp.data import Sizes as Data_Sizes
+from pcapkit.protocols.application.dhcp.data import SplitOption as Data_SplitOption
 from pcapkit.protocols.application.dhcp.data import StaticRoutes as Data_StaticRoutes
 from pcapkit.protocols.application.dhcp.data import Text as Data_Text
 from pcapkit.protocols.application.dhcp.data import UserClass as Data_UserClass
@@ -186,10 +187,12 @@ class DHCP(Application[_PT, _ST], Generic[_PT, _ST]):  # pylint: disable=abstrac
     The options either member decodes are those :attr:`__option__` registers,
     each exactly as its specification defines it; a BOOTP message decodes the
     vendor extensions alone (:data:`~pcapkit.protocols.application.bootp.const.VENDOR_EXTENSIONS`).
-    An option whose data its decoder refuses, and every instance of an option
-    the message carries more than once, which :rfc:`3396#section-7`
-    concatenates before any is read, keep their octets; decoding the
-    concatenation is :issue:`3200`.
+    An option whose data its decoder refuses keeps its octets, as does each
+    instance of an option the message carries more than once. A DHCP message
+    decodes those instances once, concatenated as :rfc:`3396#section-7` gives,
+    in :attr:`DHCPv4.split_options <pcapkit.protocols.application.dhcpv4.data.DHCPv4.split_options>`;
+    :rfc:`3396#section-1` and :rfc:`3396#section-7` concatenate the options of
+    a received DHCP packet, so a BOOTP message concatenates none.
 
     The data each option carries:
 
@@ -1718,21 +1721,23 @@ class DHCP(Application[_PT, _ST], Generic[_PT, _ST]):  # pylint: disable=abstrac
         they are read (:rfc:`2131#section-4.1`).
 
         Args:
-            entries: The options of the options field.
+            entries: The options of the options field, where the Option
+                Overload option is.
 
         Returns:
             The offsets of the ``file`` field, then of the ``sname`` field, in
-            the message, each where the one Option Overload option, of a valid
-            value, says it holds options.
+            the message, each where the Option Overload option, its instances
+            concatenated (:rfc:`3396#section-7`), has a valid value saying it
+            holds options.
 
         """
-        values = [value for code, value in entries if code == Enum_Option.Overload]
-        if len(values) != 1 or values[0] not in (b'\x01', b'\x02', b'\x03'):
+        value = b''.join(cast('bytes', data) for code, data in entries if code == Enum_Option.Overload)
+        if value not in (b'\x01', b'\x02', b'\x03'):
             return ()
         fields = []  # type: list[tuple[int, int]]
-        if values[0][0] & 1:
+        if value[0] & 1:
             fields.append((108, HEADER_LENGTH))
-        if values[0][0] & 2:
+        if value[0] & 2:
             fields.append((44, 108))
         return tuple(fields)
 
@@ -1763,7 +1768,7 @@ class DHCP(Application[_PT, _ST], Generic[_PT, _ST]):  # pylint: disable=abstrac
             'chaddr_padding': schema.chaddr[size:],
         }
 
-    def _read_dhcp_area(self, area: 'bytes') -> 'tuple[tuple[RawOption, ...], bytes]':
+    def _read_dhcp_area(self, area: 'bytes') -> 'tuple[tuple[RawOption, ...], bytes, bool]':
         """Split the options field, after its magic cookie, into its options.
 
         An option the field ends inside is what a capture cut leaves, so it is
@@ -1774,8 +1779,9 @@ class DHCP(Application[_PT, _ST], Generic[_PT, _ST]):  # pylint: disable=abstrac
             area: The options field.
 
         Returns:
-            Its whole options, as :meth:`_split_options` gives them, and the
-            octets after the End option or from the option the field ends inside.
+            Its whole options, as :meth:`_split_options` gives them; the octets
+            after the End option or from the option the field ends inside; and
+            whether the field ends inside one.
 
         """
         entries, end, overrun = self._split_options(area[len(MAGIC_COOKIE):])
@@ -1783,16 +1789,16 @@ class DHCP(Application[_PT, _ST], Generic[_PT, _ST]):  # pylint: disable=abstrac
         if overrun:
             missing = 1 if len(rest) < 2 else 2 + rest[1] - len(rest)
             self.__header__._note_short_read('options', len(area) + missing, area)  # pylint: disable=protected-access
-        return entries, rest
+        return entries, rest, overrun
 
     def _read_dhcp_options(self, entries: 'Iterable[RawOption]', counts: 'collections.Counter[int]',
                            codes: 'Optional[frozenset[int]]' = None) -> 'tuple[Data_Option, ...]':
         """Decode the options of an area.
 
-        Each option's data is read by the parser :attr:`__option__` registers
-        for its code, and kept as raw octets where that parser rejects it, where
-        ``codes`` leaves the code out, or where ``counts`` has the code more
-        than once, as :rfc:`3396#section-7` concatenates such instances.
+        Each option's data is decoded by :meth:`_read_dhcp_data`, and kept as
+        raw octets where ``codes`` leaves the code out, or where ``counts`` has
+        the code more than once, as :rfc:`3396#section-7` concatenates such
+        instances before any is read (:meth:`_read_dhcp_split`).
 
         Args:
             entries: The options, as :meth:`_split_options` gives them.
@@ -1811,16 +1817,7 @@ class DHCP(Application[_PT, _ST], Generic[_PT, _ST]):  # pylint: disable=abstrac
                 continue
             body = data  # type: Union[Data_OptionData, bytes]
             if counts[value] == 1 and (codes is None or value in codes):
-                meth = self._lookup_registry(self.__option__, code)
-                if isinstance(meth, str):
-                    parser = cast('OptionParser', getattr(self, f'_read_opt_{meth}', self._read_opt_unknown))
-                else:
-                    parser = meth[0]
-                try:
-                    with CaughtByCaller(ProtocolError):
-                        body = parser(code, data)
-                except ProtocolError:
-                    body = data
+                body = self._read_dhcp_data(code, data)
             options.append(Data_Option(code=code, length=len(data), data=body))
         return tuple(options)
 
@@ -1836,6 +1833,64 @@ class DHCP(Application[_PT, _ST], Generic[_PT, _ST]):  # pylint: disable=abstrac
 
         """
         return collections.Counter(code for area in areas for code, data in area if data is not None)
+
+    def _read_dhcp_split(self, areas: 'Iterable[Iterable[RawOption]]', counts: 'collections.Counter[int]',
+                         cut: 'Iterable[int]' = ()) -> 'tuple[Data_SplitOption, ...]':
+        """Decode the options a DHCP message carries more than once (:rfc:`3396#section-7`).
+
+        The instances of each are concatenated in the order of ``areas``, the
+        aggregate option buffer (:rfc:`3396#section-5`), and the concatenation
+        is decoded once, by :meth:`_read_dhcp_data`.
+
+        Args:
+            areas: The options of the options field, then of the ``file`` and
+                ``sname`` fields where they hold options, as
+                :meth:`_split_options` gives them.
+            counts: How many times each code occurs in the message, counting
+                ``cut``.
+            cut: Codes of the options that run past their fields, as a capture
+                cut leaves one. Such an option is cut short, so it is left out,
+                as one carried once keeps its octets.
+
+        Returns:
+            The options, in the order their first instances appear.
+
+        """
+        cut = frozenset(cut)
+        joined = {}  # type: dict[int, bytearray]
+        for area in areas:
+            for value, data in area:
+                if data is not None and counts[value] > 1 and value not in cut:
+                    joined.setdefault(value, bytearray()).extend(data)
+        options = []  # type: list[Data_SplitOption]
+        for value, octets in joined.items():
+            code = Enum_Option.get(value)
+            options.append(Data_SplitOption(code=code, length=len(octets),
+                                            data=self._read_dhcp_data(code, bytes(octets))))
+        return tuple(options)
+
+    def _read_dhcp_data(self, code: 'Enum_Option', data: 'bytes') -> 'Union[Data_OptionData, bytes]':
+        """Decode an option's data, by the parser :attr:`__option__` registers
+        for its code.
+
+        Args:
+            code: Option code.
+            data: Option data, or the concatenated data of its instances.
+
+        Returns:
+            The decoded data, or ``data`` itself where the parser refuses it.
+
+        """
+        meth = self._lookup_registry(self.__option__, code)
+        if isinstance(meth, str):
+            parser = cast('OptionParser', getattr(self, f'_read_opt_{meth}', self._read_opt_unknown))
+        else:
+            parser = meth[0]
+        try:
+            with CaughtByCaller(ProtocolError):
+                return parser(code, data)
+        except ProtocolError:
+            return data
 
     def _make_dhcp_header(self, *, op: 'Enum_Opcode | int', htype: 'Enum_Hardware | int', hlen: 'Optional[int]',
                           hops: 'int', xid: 'int', secs: 'int', flags: 'Mapping[str, Any] | int',
@@ -1920,7 +1975,8 @@ class DHCP(Application[_PT, _ST], Generic[_PT, _ST]):  # pylint: disable=abstrac
         return bytes(value).ljust(size, b'\x00')
 
     def _make_dhcp_options(self, options: 'Iterable[Mapping[str, Any]]', padding: 'bytes', *,
-                           codes: 'Optional[frozenset[int]]' = None, size: 'Optional[int]' = None) -> 'bytes':
+                           codes: 'Optional[frozenset[int]]' = None, size: 'Optional[int]' = None,
+                           aggregate: 'Optional[Iterable[Mapping[str, Any]]]' = None) -> 'bytes':
         """Make an option area.
 
         Args:
@@ -1934,21 +1990,26 @@ class DHCP(Application[_PT, _ST], Generic[_PT, _ST]):  # pylint: disable=abstrac
             codes: The codes a mapping may build, or :obj:`None` for all.
             size: Octets the area fills, for an overloaded ``sname`` or
                 ``file``, or :obj:`None` for the options field.
+            aggregate: Every option of the message's aggregate option buffer
+                (:rfc:`3396#section-5`), ``options`` among them, or :obj:`None`
+                for ``options`` alone.
 
         Returns:
             The area's octets.
 
         Raises:
             ProtocolError: If an option is malformed; if its data is a mapping
-                for a code ``codes`` leaves out, or that ``options`` holds more
-                than once; if ``padding`` follows no End option yet is no option
-                the area ends inside, which for ``size`` has to run to its end;
-                or if the area does not fit ``size``.
+                for a code ``codes`` leaves out, or that the aggregate option
+                buffer holds more than once, since :rfc:`3396#section-7` reads
+                such instances concatenated; if ``padding`` follows no End
+                option yet is no option the area ends inside, which for
+                ``size`` has to run to its end; or if the area does not fit
+                ``size``.
 
         """
         options = tuple(options)
         counts = collections.Counter()  # type: collections.Counter[int]
-        for option in options:
+        for option in options if aggregate is None else aggregate:
             if not isinstance(option, collections.abc.Mapping):
                 raise ProtocolError(f'{self.alias}: invalid option: {option!r}')
             counts[int(self._make_index(option.get('code', Enum_Option.Pad), Enum_Option, bits=8,

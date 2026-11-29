@@ -15,6 +15,7 @@ hold options too where the Option Overload option says so
 .. versionadded:: 1.10.0
 
 """
+import collections
 import collections.abc
 from typing import TYPE_CHECKING
 
@@ -36,6 +37,8 @@ if TYPE_CHECKING:
     from typing_extensions import Literal
 
     from pcapkit.const.dhcp.message_type import MessageType as Enum_MessageType
+    from pcapkit.protocols.application.dhcp.data import Option as Data_Option
+    from pcapkit.protocols.application.dhcp.data import SplitOption as Data_SplitOption
     from pcapkit.protocols.protocol import ProtocolBase
     from pcapkit.protocols.schema import Schema
 
@@ -52,7 +55,9 @@ class DHCPv4(DHCP[Data_DHCPv4, Schema_DHCP], schema=Schema_DHCP, data=Data_DHCPv
     :class:`~pcapkit.protocols.application.bootp.protocol.BOOTP` reads it. Its
     options decode as :class:`~pcapkit.protocols.application.dhcp.protocol.DHCP`
     gives, in the ``options`` field, then in the ``file`` and ``sname`` fields
-    the Option Overload option there overloads, in that order.
+    the Option Overload option there overloads, in that order, which is also
+    the order an option carried more than once has its instances concatenated
+    in (:rfc:`3396#section-7`).
 
     .. versionadded:: 1.10.0
 
@@ -70,9 +75,10 @@ class DHCPv4(DHCP[Data_DHCPv4, Schema_DHCP], schema=Schema_DHCP, data=Data_DHCPv
     @property
     def message_type(self) -> 'Optional[Enum_MessageType]':
         """DHCP message type, or :obj:`None` where its option keeps its octets."""
-        areas = [self._info.options]
+        areas = [self._info.options]  # type: list[Iterable[Data_Option | Data_SplitOption]]
         areas.extend(field.options for field in (self._info.file, self._info.sname)
                      if isinstance(field, Data_OverloadedField))
+        areas.append(self._info.split_options)
         for area in areas:
             for option in area:
                 if option.code == Enum_Option.DHCP_Msg_Type and isinstance(option.data, Data_MessageType):
@@ -129,7 +135,9 @@ class DHCPv4(DHCP[Data_DHCPv4, Schema_DHCP], schema=Schema_DHCP, data=Data_DHCPv
 
         An option that runs past its field, as a capture cut leaves one, keeps
         its octets as the field's padding, and the options field records the cut
-        as its header schema would.
+        as its header schema would. An option carried more than once is cut
+        short where one of its instances runs past its field, so it keeps its
+        octets, as one carried once does.
 
         Args:
             length: Length of packet data.
@@ -151,14 +159,18 @@ class DHCPv4(DHCP[Data_DHCPv4, Schema_DHCP], schema=Schema_DHCP, data=Data_DHCPv
             raise ProtocolError(f'{self.alias}: invalid format: no magic cookie opens the options field')
         if self._classify(bytes(44) + schema.sname + schema.file + area) is not DHCPv4:
             raise ProtocolError(f'{self.alias}: invalid format: no DHCP Message Type option')
-        entries, padding = self._read_dhcp_area(area)
+        entries, padding, overrun = self._read_dhcp_area(area)
+        cut = [padding[0]] if overrun else []
 
         overloaded = {}  # type: dict[int, Any]
         for start, _ in self._overloaded_fields(entries):
             field = schema.file if start == 108 else schema.sname
-            inner, end, _ = self._split_options(field)
+            inner, end, overrun = self._split_options(field)
             overloaded[start] = (inner, field[end:])
-        counts = self._count_options(entries, *(inner for inner, _ in overloaded.values()))
+            if overrun:
+                cut.append(field[end])
+        areas = (entries, *(inner for inner, _ in overloaded.values()))
+        counts = self._count_options(*areas) + collections.Counter(cut)
 
         fields = {}  # type: dict[str, Any]
         for name, start, field in (('file', 108, schema.file), ('sname', 44, schema.sname)):
@@ -175,6 +187,7 @@ class DHCPv4(DHCP[Data_DHCPv4, Schema_DHCP], schema=Schema_DHCP, data=Data_DHCPv
             magic_cookie=MAGIC_COOKIE,
             options=self._read_dhcp_options(entries, counts),
             padding=padding,
+            split_options=self._read_dhcp_split(areas, counts, cut),
         )
         rest = (len(self._data) if length is None else length) - self._length
         return self._decode_next_layer(dhcp, -1, max(rest, 0))
@@ -236,15 +249,21 @@ class DHCPv4(DHCP[Data_DHCPv4, Schema_DHCP], schema=Schema_DHCP, data=Data_DHCPv
 
         Raises:
             ProtocolError: If a field does not fit its width; if an option is
-                malformed; if ``sname`` or ``file`` holds options where the
-                Option Overload option does not say so, or text where it does; or
-                if the options carry no DHCP Message Type option.
+                malformed, or given as fields where the options, ``file`` and
+                ``sname`` hold its code more than once (:rfc:`3396#section-7`);
+                if ``sname`` or ``file`` holds options where the Option Overload
+                option does not say so, or text where it does; or if the
+                options carry no DHCP Message Type option.
 
         """
         header = self._make_dhcp_header(op=op, htype=htype, hlen=hlen, hops=hops, xid=xid, secs=secs, flags=flags,
                                         ciaddr=ciaddr, yiaddr=yiaddr, siaddr=siaddr, giaddr=giaddr,
                                         chaddr=chaddr, chaddr_padding=chaddr_padding)
-        area = MAGIC_COOKIE + self._make_dhcp_options(options, padding)
+        held = {name: tuple(value.get('options', ())) for name, value in (('sname', sname), ('file', file))
+                if isinstance(value, collections.abc.Mapping)}
+        options = tuple(options)
+        aggregate = options + tuple(item for items in held.values() for item in items)
+        area = MAGIC_COOKIE + self._make_dhcp_options(options, padding, aggregate=aggregate)
         entries, _, _ = self._split_options(area[len(MAGIC_COOKIE):])
         expected = {start for start, _ in self._overloaded_fields(entries)}
 
@@ -255,7 +274,8 @@ class DHCPv4(DHCP[Data_DHCPv4, Schema_DHCP], schema=Schema_DHCP, data=Data_DHCPv
                 raise ProtocolError(f'{self.alias}: invalid {name}: it holds options exactly where '
                                     'the Option Overload option says so')
             if isinstance(value, collections.abc.Mapping):
-                made[name] = self._make_dhcp_options(value.get('options', ()), value.get('padding', b''), size=size)
+                made[name] = self._make_dhcp_options(held[name], value.get('padding', b''), size=size,
+                                                     aggregate=aggregate)
             else:
                 made[name] = self._make_dhcp_field(value, size=size, name=text)
 

@@ -135,7 +135,7 @@ class BOOTP(DHCP[Data_BOOTP, Schema_DHCP], schema=Schema_DHCP, data=Data_BOOTP):
             if self._classify(bytes(44) + schema.sname + schema.file + area) is not BOOTP:
                 raise ProtocolError(f'{self.alias}: invalid format: the DHCP Message Type option '
                                     'makes it a DHCP message')
-            entries, padding = self._read_dhcp_area(area)
+            entries, padding, _ = self._read_dhcp_area(area)
             cookie = MAGIC_COOKIE
             vend = self._read_dhcp_options(entries, self._count_options(entries), VENDOR_EXTENSIONS)
 
