@@ -78,13 +78,19 @@ class TestDPKTRawAndLoopback(unittest.TestCase):
                                          record[4:] if loopback else record)
 
     def test_reassembly_inputs_are_the_captured_datagrams(self) -> None:
-        # each frame read as IPv4 is one whole datagram: IPV4's header, then its UDP header
+        # each frame read as IPv4 is one whole datagram: IPV4's header, then its UDP
+        # header; IPv4 reassembly takes no whole datagram (#2961), so it reports none
+        from pcapkit.toolkit.dpkt import ipv4_reassembly
+
         for (linktype, records, _), frames in zip(CAPTURES, ((1,), (1, 2), (1,))):
             with self.subTest(linktype=linktype):
                 dpkt = self._extract(linktype, records, 'dpkt')
-                self.assertEqual([(datagram.index, bytes(datagram.header), bytes(datagram.payload))
-                                  for datagram in dpkt.reassembly.ipv4],
-                                 [((frame,), IPV4[:20], IPV4[20:]) for frame in frames])
+                inputs = [ipv4_reassembly(frame, 0.0, count=number)
+                          for number, frame in enumerate(dpkt.frame, start=1)]
+                self.assertEqual([(data.num, bytes(data.header), bytes(data.payload))
+                                  for data in inputs if data is not None],
+                                 [(frame, IPV4[:20], IPV4[20:]) for frame in frames])
+                self.assertEqual(list(dpkt.reassembly.ipv4), [])
 
     def test_get_protocol_by_link_type(self) -> None:
         import dpkt

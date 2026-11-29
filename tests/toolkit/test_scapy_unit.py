@@ -612,7 +612,8 @@ class ScapyFrameGuardTests(unittest.TestCase):
                 extractor = extract(self, [b'', frame], linktype, store=True, reassembly=['ipv4'])
                 self.assertEqual(len(extractor.frame), 2)
                 self.assertIsNone(toolkit.ipv4_reassembly(extractor.frame[0]))
-                self.assertEqual([tuple(datagram.index) for datagram in extractor.reassembly.ipv4], [(2,)])
+                # the second frame is no fragment, so it reassembles to nothing (#2961)
+                self.assertEqual(list(extractor.reassembly.ipv4), [])
 
     def test_a_zero_length_frame_carries_no_octets(self) -> None:
         # #1676: ``bytes()`` of the layer of defaults Scapy hands a zero-length
@@ -653,10 +654,8 @@ class ScapyFrameGuardTests(unittest.TestCase):
         assert data is not None
         self.assertEqual((bytes(data.header), bytes(data.payload)), (bytes(tso[:20]), b'A' * 16))
         self.assertIsNone(toolkit.ipv4_reassembly(cut))
-        datagram, = extractor.reassembly.ipv4
-        # only ``Completion.COMPLETE`` is truthy
-        self.assertTrue(datagram.completed)
-        self.assertEqual(datagram.payload, b'A' * 16)
+        # the whole datagram is no fragment, so it reassembles to nothing (#2961)
+        self.assertEqual(list(extractor.reassembly.ipv4), [])
 
     def test_a_packet_built_by_hand_is_read_as_the_octets_it_builds(self) -> None:
         # #1676: Scapy leaves ``ihl``, ``len`` and ``dataofs`` None on a layer

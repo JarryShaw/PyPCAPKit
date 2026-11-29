@@ -14,7 +14,8 @@ PCAP Tools
 :mod:`pcapkit.toolkit.pcap` contains the adapters for the PCAP format. The TCP
 adapters here and in
 :mod:`pcapkit.toolkit.pcapng` read the segment with
-:func:`~pcapkit.toolkit.pcap.tcp_segment`, the UDP flow tracing ones the datagram
+:func:`~pcapkit.toolkit.pcap.tcp_segment`, the IPv4 reassembly ones the fragment with
+:func:`~pcapkit.toolkit.pcap._ipv4_fragment`, the UDP flow tracing ones the datagram
 with :func:`~pcapkit.toolkit.pcap._carrier`, the DTLS ones the record with
 :func:`~pcapkit.toolkit.pcap._dtls_fragments`, and the SCTP ones the packet with
 :func:`~pcapkit.toolkit.pcap._sctp_fragments`. The TLS adapters of every engine keep
@@ -46,6 +47,8 @@ Auxiliary Functions
 .. autofunction:: pcapkit.toolkit.pcap._carrier
 
 .. autofunction:: pcapkit.toolkit.pcap._fragment
+
+.. autofunction:: pcapkit.toolkit.pcap._ipv4_fragment
 
 .. autofunction:: pcapkit.toolkit.pcap._dtls_fragments
 

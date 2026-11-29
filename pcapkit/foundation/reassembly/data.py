@@ -94,9 +94,8 @@ class Completion(EnumLookup, StrEnum):
     COMPLETE = auto()
 
     #: Fragments were still outstanding when the buffer was flushed -- at the end
-    #: of the capture, or when the session was torn down (a TCP RST, a TCP SYN on
-    #: a 4-tuple already buffered, or an IPv4 datagram whose identifier was
-    #: reused by an unfragmented packet).
+    #: of the capture, or when the session was torn down (a TCP RST, or a TCP SYN
+    #: on a 4-tuple already buffered).
     #: The missing octets may simply not have been captured.
     PARTIAL = auto()
 
@@ -144,21 +143,14 @@ class Deferred(ReduceAsProtocol2, Generic[_KT]):
     :class:`~pcapkit.foundation.reassembly.data.ReassemblyData` rather than in
     any one protocol's data module.
 
-    IP reassembly is the case that made it necessary. IPv4 reassembly submits a
-    datagram for *every* frame whose **DF** flag is clear -- not only the
-    fragmented ones, since an unfragmented frame still reaches
-    :meth:`IP.reassembly <pcapkit.foundation.reassembly.ip.reassembly.IP.reassembly>` and is
-    submitted there as a trivially complete datagram -- so an eager parse would
-    re-parse captures holding no fragments at all: :file:`http.pcap` has 1117
-    IPv4 frames, none of them fragmented, and the eager parse measured 86% of the
-    cost of IP reassembly over it.
-
-    TCP reassembly defers its ``packet`` as well
-    (:meth:`TCP.submit <pcapkit.foundation.reassembly.tcp.reassembly.TCP.submit>`), at a far
-    smaller saving, being FIN/RST-driven rather than per-frame -- 222 submits per
-    :file:`http.pcap` pass against 1117. DTLS reassembly defers its own for
-    parity with IP and TCP rather than for a saving, since a handshake message
-    reaches it only once fragmented (:issue:`2531`).
+    Every reassembler defers it, so a caller that never reads ``packet`` never
+    pays for that parse. TCP reassembly
+    (:meth:`TCP.submit <pcapkit.foundation.reassembly.tcp.reassembly.TCP.submit>`)
+    submits a datagram for each stream a FIN or RST closes, 222 per
+    :file:`http.pcap` pass, and IP reassembly one for each fragmented datagram
+    (:issue:`2961`). DTLS reassembly defers its own for parity with IP and TCP
+    rather than for a saving, since a handshake message reaches it only once
+    fragmented (:issue:`2531`).
 
     Holding the call here defers it to the first read of
     :attr:`Datagram.packet <pcapkit.foundation.reassembly.ip.data.Datagram.packet>`,

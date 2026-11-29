@@ -49,23 +49,13 @@ class TestIPReassemblyTSOTotalLength(unittest.TestCase):
         # reading ``datagram`` submits whatever is still buffered
         return reasm.datagram
 
-    def test_an_unfragmented_tso_datagram_is_whole(self) -> None:
-        from pcapkit.foundation.reassembly.data import Completion
-
+    def test_an_unfragmented_tso_datagram_is_not_reassembled(self) -> None:
+        # it is no fragment, whatever its length, so IPv4 reassembly ignores it (#2961)
         for strict in (True, False):
-            with self.subTest(strict=strict):
-                datagram, = self._reassemble(self._packet(num=1, fo=0, mf=False, payload=DATA, tl=0),
-                                             strict=strict)
-                self.assertIs(datagram.completed, Completion.COMPLETE)
-                self.assertEqual(datagram.index, (1,))
-                self.assertEqual(datagram.header, b'H' * 20)
-                self.assertEqual(datagram.payload, DATA)
-
-                # an empty one is whole too, and empty
-                datagram, = self._reassemble(self._packet(num=1, fo=0, mf=False, payload=b'', tl=0),
-                                             strict=strict)
-                self.assertIs(datagram.completed, Completion.COMPLETE)
-                self.assertEqual(datagram.payload, b'')
+            for payload in (DATA, BIG, b''):
+                with self.subTest(strict=strict, length=len(payload)):
+                    packet = self._packet(num=1, fo=0, mf=False, payload=payload, tl=0)
+                    self.assertEqual(self._reassemble(packet, strict=strict), ())
 
     def test_a_zero_total_length_on_either_fragment_is_its_captured_length(self) -> None:
         # Measured with Wireshark 4.6.9 on these two fragments, the Total Length
@@ -117,13 +107,7 @@ class TestIPReassemblyTSOTotalLength(unittest.TestCase):
 
         for strict in (True, False):
             with self.subTest(strict=strict):
-                datagram, = self._reassemble(self._packet(num=1, fo=0, mf=False, payload=BIG, tl=0),
-                                             strict=strict)
-                self.assertIs(datagram.completed, Completion.COMPLETE)
-                self.assertEqual(len(datagram.payload), len(BIG))
-                self.assertEqual(datagram.payload, BIG)
-
-                # a final fragment carrying it past the end grows the buffer too
+                # a final fragment carrying it past the end grows the buffer
                 datagram, = self._reassemble(
                     self._packet(num=1, fo=0, mf=True, payload=DATA[:56], tl=76),
                     self._packet(num=2, fo=56, mf=False, payload=BIG, tl=0),
