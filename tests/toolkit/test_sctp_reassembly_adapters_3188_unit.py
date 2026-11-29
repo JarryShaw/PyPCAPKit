@@ -127,13 +127,15 @@ FRAMES = {
                                   src=DST.packed, dst=SRC.packed, protocol=1)), {'PCAP': None}),
     'unfragmented': (ether(ipv4(sctp(data(1, b'whole', B=True, E=True)))), {'PCAP': None}),
     'no DATA chunk': (ether(ipv4(sctp(chunk(11)))), {'PCAP': None}),
-    'no user data': (ether(ipv4(sctp(data(1, b'', B=True)))), {'PCAP': None}),
     'a Length short of the fields': (ether(ipv4(sctp(data(1, b'abcd', B=True, length=10)))), {'PCAP': None}),
     'not SCTP': (ether(ipv4(sctp(data(1, b'abcd', B=True)), protocol=253)), {'PCAP': None}),
     'not IP': (ether(struct.pack('!HHBBH6s4s6s4s', 1, 0x0800, 6, 4, 1, bytes(6), SRC.packed, bytes(6),
                                  DST.packed), 0x0806), {'PCAP': None}),
     # the gaps: DPKT pads DATA chunks alone, and Scapy stops at a chunk it has no class for
     # or reads at another length than its Length padded
+    # DPKT and Scapy skip a fragment with no user data, which the default engine keeps
+    # as a record (RFC 9260 section 6.9, #3215); #3214 aligns them
+    'no user data': (ether(ipv4(sctp(data(1, b'', B=True)))), {'PCAP': [1], 'DPKT': None, 'Scapy': None}),
     'unaligned I-DATA, then DATA': (ether(ipv4(sctp(idata(5, b'vwxyz', B=True), data(12, b'q', B=True)))),
                                     {'PCAP': [5, 12], 'DPKT': [5]}),
     'unaligned I-DATA, last': (ether(ipv4(sctp(idata(5, b'xyz', B=True)))), {'PCAP': [5], 'DPKT': None}),
