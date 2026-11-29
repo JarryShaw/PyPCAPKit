@@ -394,6 +394,10 @@ Header Schemas
    :members:
    :show-inheritance:
 
+.. autoclass:: pcapkit.protocols.transport.sctp.schema.NestedOptionField
+   :members:
+   :show-inheritance:
+
 .. autoclass:: pcapkit.protocols.transport.sctp.schema.ChunkListField
    :members:
    :show-inheritance:
@@ -420,6 +424,8 @@ Auxiliary Functions
 .. autofunction:: pcapkit.protocols.transport.sctp.schema.pre_pack_padding
 .. autofunction:: pcapkit.protocols.transport.sctp.schema.bounded
 .. autofunction:: pcapkit.protocols.transport.sctp.schema.nested_length
+.. autofunction:: pcapkit.protocols.transport.sctp.schema.raw_padding_length
+.. autofunction:: pcapkit.protocols.transport.sctp.schema.keep_raw
 .. autofunction:: pcapkit.protocols.transport.sctp.schema.entries_length
 .. autofunction:: pcapkit.protocols.transport.sctp.schema.whole_chunks_length
 

@@ -301,10 +301,17 @@ class SCTPExtensionChunkTests(unittest.TestCase):
             (Parameter.Forward_TSN_supported, {}),
         ]})]), hexdata)
 
-    def test_forward_tsn_supported_of_another_length_is_refused(self) -> None:
-        """RFC 3758 s3.1 fixes the Forward-TSN-Supported parameter's length at 4."""
-        self.assertRefused('0100001c' + '00000000' + '00000000' + '00010001' + '00000000'
-                           + 'c0000008' + 'c0000004', 'SCTP: [Param 49152] invalid format')
+    def test_forward_tsn_supported_of_another_length_keeps_the_parameters_raw(self) -> None:
+        """RFC 3758 s3.1 fixes the Forward-TSN-Supported parameter's length at 4.
+
+        One declaring 8 is malformed, so its INIT chunk keeps the parameter area raw (#3221).
+        """
+        from pcapkit.protocols.transport.sctp.protocol import SCTP
+
+        hexdata = '0100001c' + '00000000' + '00000000' + '00010001' + '00000000' + 'c0000008' + 'c0000004'
+        proto = self.parse(hexdata)
+        self.assertEqual(self.first(proto).parameters, bytes.fromhex('c0000008' + 'c0000004'))
+        self.assertEqual(SCTP.from_data(proto.info).data.hex(), HEADER + hexdata)
 
     ##########################################################################
     # Scapy cross-check.
