@@ -14,13 +14,15 @@ datagram with :func:`~pcapkit.toolkit.pcap._carrier`, the DTLS ones the record w
 :func:`~pcapkit.toolkit.pcap._dtls_fragments`, and the SCTP ones the packet with
 :func:`~pcapkit.toolkit.pcap._sctp_fragments`. The TLS adapters of every engine
 keep the TCP ones' records of a TLS stream with
-:func:`~pcapkit.toolkit.pcap._tls_segment`.
+:func:`~pcapkit.toolkit.pcap._tls_segment`, and the SCTP adapters of every engine
+stop reading a packet's chunks where :func:`~pcapkit.toolkit.pcap._sctp_stops` says.
 
 """
 from typing import TYPE_CHECKING, NamedTuple, cast
 
 from pcapkit.const.ipv6.extension_header import ExtensionHeader as Enum_ExtensionHeader
 from pcapkit.const.reg.transtype import TransType as Enum_TransType
+from pcapkit.const.sctp.chunk import Chunk as Enum_Chunk
 from pcapkit.const.tls.content_type import ContentType as Enum_ContentType
 from pcapkit.corekit.const.tcp_header import TCP_DATA_OFFSET_OCTET, TCP_MIN_HEADER_LEN
 from pcapkit.foundation.reassembly.dtls.data import Packet as DTLS_Packet
@@ -516,6 +518,37 @@ def dtls_reassembly(frame: 'Frame') -> 'Optional[tuple[DTLS_Packet, ...]]':
     return _dtls_fragments(frame, num=frame.info.number, timestamp=float(frame.info.time_epoch))
 
 
+def _sctp_stops(kind: 'int') -> 'bool':
+    """Tell whether an SCTP chunk's type stops the reading of its packet's chunks.
+
+    The SCTP adapters of every engine read no chunk from such a one on.
+
+    Args:
+        kind: Chunk type.
+
+    Returns:
+        Whether ``kind`` is a chunk type the processing endpoint does not
+        recognize whose highest-order two bits are ``00`` or ``01``, which stops
+        the processing of the packet, discarding that chunk and all further
+        chunks (:rfc:`9260#section-3.2`). A type is recognized if
+        :class:`~pcapkit.protocols.transport.sctp.protocol.SCTP` has a parser
+        registered for it, or the registry
+        (:class:`~pcapkit.const.sctp.chunk.Chunk`) assigns it rather than
+        reserving it or leaving it unassigned.
+
+    Note:
+        So an AUTH chunk, which the dissector keeps unparsed, does not stop the
+        chunks it authenticates, which follow it (:rfc:`4895#section-5`).
+
+    .. versionadded:: 1.10.0
+
+    """
+    # NOTE: a type whose highest-order bit is set, 10 or 11, is skipped rather than stopping.
+    if kind & 0x80 or kind in SCTP.__chunk__:
+        return False
+    return Enum_Chunk.get(kind).name.startswith(('Unassigned', 'Reserved'))
+
+
 def _sctp_fragments(frame: 'ProtocolBase', *, num: 'int',
                     timestamp: 'float') -> 'Optional[tuple[SCTP_Packet, ...]]':
     """Make data for SCTP user-message reassembly from a frame's SCTP packet.
@@ -533,9 +566,10 @@ def _sctp_fragments(frame: 'ProtocolBase', *, num: 'int',
         :class:`~pcapkit.protocols.transport.sctp.protocol.SCTP` layer that is a
         fragment, its ``B`` and ``E`` bits not both set
         (:rfc:`9260#section-3.3.1`, :rfc:`8260#section-2.1`), in the order the
-        packet bundles them; :data:`None` if it holds none. The buffer ID is
-        the SCTP ports and verification tag, and each record also carries the
-        addresses of the IP layer nearest above the SCTP one.
+        packet bundles them, up to a chunk whose type stops the processing of
+        the packet (see :func:`_sctp_stops`); :data:`None` if it holds none.
+        The buffer ID is the SCTP ports and verification tag, and each record
+        also carries the addresses of the IP layer nearest above the SCTP one.
 
     .. versionadded:: 1.9.0
 
@@ -558,6 +592,8 @@ def _sctp_fragments(frame: 'ProtocolBase', *, num: 'int',
     )
     packets = []  # type: list[SCTP_Packet]
     for (_, chunk) in sctp_info.chunks.items(multi=True):
+        if _sctp_stops(chunk.type):
+            break
         if not isinstance(chunk, (Data_DATAChunk, Data_IDATAChunk)) or (chunk.flags.B and chunk.flags.E):
             continue
         if isinstance(chunk, Data_DATAChunk):

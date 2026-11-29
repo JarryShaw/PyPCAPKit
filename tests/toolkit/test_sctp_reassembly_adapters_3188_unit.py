@@ -5,7 +5,8 @@
 read each engine's own SCTP chunks, best effort (#1687). Where an engine reads a frame's chunks
 as the default engine does, its records are :func:`pcapkit.toolkit.pcap.sctp_reassembly`'s; where
 its own decoding stops short, the gap is pinned as the engines page records it; the DPKT adapter
-walks again the chunks DPKT misplaces (#3217). From a capture, both engines feed SCTP reassembly
+walks again the chunks DPKT misplaces (#3217). Every engine stops at a chunk type RFC 9260
+section 3.2 stops an endpoint at (#3214). From a capture, both engines feed SCTP reassembly
 rather than dropping it.
 
 Every case builds its frames and captures in memory, written to a temporary file for the
@@ -175,12 +176,24 @@ FRAMES = {
         ether(ipv4(sctp(chunk(0x84, bytes(5)), struct.pack('!BBH', 0, 0, 2), data(3, b'q', B=True)))),
         {'PCAP': None}),
     'short of the common header': (ether(ipv4(sctp()[:8])), {'PCAP': None}),
+    # a fragment is told by its B and E bits, not its length (RFC 9260 section 6.9, #3215)
+    'no user data': (ether(ipv4(sctp(data(1, b'', B=True)))), {'PCAP': [1]}),
+    'no user data, in I-DATA': (ether(ipv4(sctp(idata(5, b'', fsn=1, E=True)))), {'PCAP': [5]}),
+    # an unrecognized type whose top two bits are 00 or 01 stops the packet's processing,
+    # discarding it and every chunk after it (RFC 9260 section 3.2, #3214)
+    'a reserved 00 chunk type, between DATA': (
+        ether(ipv4(sctp(data(1, b'abcd', B=True), chunk(0x3F), data(2, b'efgh')))), {'PCAP': [1]}),
+    'a reserved 01 chunk type, between DATA': (
+        ether(ipv4(sctp(data(1, b'abcd', B=True), chunk(0x7F, b'abcd'), data(2, b'efgh')))), {'PCAP': [1]}),
+    'a reserved 00 chunk type, after unaligned I-DATA': (
+        ether(ipv4(sctp(idata(5, b'vwxyz', B=True), chunk(0x3F), data(12, b'q', B=True)))), {'PCAP': [5]}),
+    'a reserved 00 chunk type, first': (ether(ipv4(sctp(chunk(0x3F), data(3, b'q', B=True)))), {'PCAP': None}),
+    # AUTH is assigned, though not dissected, so the chunks it authenticates are read (RFC 4895 section 5)
+    'AUTH, then DATA': (ether(ipv4(sctp(chunk(15, struct.pack('!HH', 0, 1) + bytes(20)), data(3, b'q', B=True)))),
+                        {'PCAP': [3]}),
     # the gaps: DPKT's chunks are walked again only where its lengths place the SCTP layer in the
     # frame, and Scapy stops at a chunk it has no class for or reads at another length than its
     # Length padded
-    # DPKT and Scapy skip a fragment with no user data, which the default engine keeps
-    # as a record (RFC 9260 section 6.9, #3215); #3214 aligns them
-    'no user data': (ether(ipv4(sctp(data(1, b'', B=True)))), {'PCAP': [1], 'DPKT': None, 'Scapy': None}),
     # NOTE: the default engine reads a last chunk's parameters into its padding, so refuses the
     # packet where the IP length ends inside it, as DPKT and Scapy do not.
     'a last HEARTBEAT, its padding cut by the IP length': (
@@ -190,6 +203,8 @@ FRAMES = {
         {'PCAP': [5, 12], 'DPKT': [5]}),
     'unknown chunk type, then DATA': (ether(ipv4(sctp(chunk(0xBF, b'abcd'), data(3, b'q', B=True)))),
                                       {'PCAP': [3], 'Scapy': None}),
+    'a reserved 11 chunk type, then DATA': (ether(ipv4(sctp(chunk(0xFF, b'abcd'), data(3, b'q', B=True)))),
+                                            {'PCAP': [3], 'Scapy': None}),
 }
 
 #: Three frames of a DATA message and an I-DATA message, each split over all three and
@@ -219,6 +234,32 @@ class AdapterCase(unittest.TestCase):
         """The adapter's records of ``frame``, the ``num``-th of a capture."""
         raise NotImplementedError
 
+    def default(self, frames: 'list[bytes]') -> 'list[Any]':
+        """The default engine's records of each of ``frames``."""
+        from pcapkit import extract
+        from pcapkit.toolkit.pcap import sctp_reassembly
+
+        with warnings.catch_warnings():
+            warnings.simplefilter('ignore')
+            extractor = extract(fin=io.BytesIO(pcap(frames)), store=True)
+        self.addCleanup(close_extractor, extractor)
+        return [sctp_reassembly(parsed) for parsed in extractor.frame]
+
+    def check_types_the_registry_leaves_unrecognized(self) -> None:
+        """A type below 128 the registry leaves unassigned or reserves stops the chunks."""
+        from pcapkit.const.sctp.chunk import Chunk
+
+        # NOTE: derived from the registry, so a vendor refresh assigning one moves no pin.
+        codes = [code for code in range(128) if Chunk.get(code).name.startswith(('Unassigned', 'Reserved'))]
+        members = Chunk._value2member_map_  # pylint: disable=protected-access
+        self.assertTrue([code for code in codes if code not in members])
+        frames = [ether(ipv4(sctp(data(1, b'abcd', B=True), chunk(code, b'abcd'), data(2, b'efgh'))))
+                  for code in codes]
+        for (num, (code, frame, default)) in enumerate(zip(codes, frames, self.default(frames)), 1):
+            with self.subTest(code=code):
+                self.assertEqual(tsns(default), [1])
+                self.assertEqual(self.adapt(num, frame), default)
+
     def check_each_frame(self) -> None:
         """Compare the adapter's records of each of :data:`FRAMES` with its expectations."""
         from pcapkit import extract
@@ -246,6 +287,9 @@ class DPKTAdapterTests(AdapterCase):
 
     def test_each_frame(self) -> None:
         self.check_each_frame()
+
+    def test_types_the_registry_leaves_unrecognized(self) -> None:
+        self.check_types_the_registry_leaves_unrecognized()
 
     def adapt(self, num: int, frame: bytes, *, buffered: bool = True) -> 'Any':
         """The adapter's records of ``frame``, its record octets attached as the engine attaches them."""
@@ -307,17 +351,28 @@ class ScapyAdapterTests(AdapterCase):
     def test_each_frame(self) -> None:
         self.check_each_frame()
 
+    def test_types_the_registry_leaves_unrecognized(self) -> None:
+        self.check_types_the_registry_leaves_unrecognized()
+
     def adapt(self, num: int, frame: bytes) -> 'Any':
+        return self.records(self.dissect(num, frame), num)
+
+    def dissect(self, num: int, frame: bytes) -> 'Any':
+        """Scapy's dissection of ``frame``, the ``num``-th of a capture."""
         # NOTE: importing the layers binds them to Ethernet and IP, as the engine's ``scapy.all`` does.
         import scapy.layers.inet  # pylint: disable=unused-import
         import scapy.layers.inet6  # pylint: disable=unused-import
         import scapy.layers.sctp  # pylint: disable=unused-import
         from scapy.layers.l2 import Ether
 
-        from pcapkit.toolkit.scapy import sctp_reassembly
-
         packet = Ether(frame)
         packet.time = EPOCH + num - 1
+        return packet
+
+    def records(self, packet: 'Any', num: int) -> 'Any':
+        """The adapter's records of the dissected ``packet``."""
+        from pcapkit.toolkit.scapy import sctp_reassembly
+
         return sctp_reassembly(packet, count=num)
 
     def test_a_chunk_built_by_hand_or_changed_is_read_as_built(self) -> None:
@@ -339,6 +394,32 @@ class ScapyAdapterTests(AdapterCase):
         dissected[SCTPChunkData].tsn = 40
         self.assertEqual(tsns(sctp_reassembly(dissected)), [40, 5])
 
+    def test_user_data_dissected_as_none_is_empty(self) -> None:
+        from scapy.layers.sctp import SCTPChunkData, SCTPChunkIData
+
+        # NOTE: Scapy 2.8 dissects a DATA chunk's empty user data as None, and 2.7 as b''; the
+        # field is set to None in place, as either would hold it, keeping the dissected octets.
+        for (kind, octets) in ((SCTPChunkData, data(1, b'', B=True)), (SCTPChunkIData, idata(1, b'', fsn=1, E=True))):
+            with self.subTest(chunk=kind.__name__):
+                packet = self.dissect(1, ether(ipv4(sctp(octets, data(2, b'efgh', E=True)))))
+                packet[kind].fields['data'] = None
+                (empty, later) = self.records(packet, 1)
+                self.assertEqual((empty.tsn, empty.payload, later.tsn, later.payload), (1, b'', 2, b'efgh'))
+
+    def test_a_chunk_built_by_hand_whose_type_stops_ends_the_chunks(self) -> None:
+        import scapy.layers.inet  # pylint: disable=unused-import
+        from scapy.layers.inet import IP
+        from scapy.layers.sctp import SCTP, SCTPChunkCookieAck, SCTPChunkData
+
+        from pcapkit.toolkit.scapy import sctp_reassembly
+
+        # NOTE: dissected, Scapy reads a reserved type as raw data; built, it keeps the class given.
+        packet = (IP(src=str(SRC), dst=str(DST)) / SCTP(sport=SPORT, dport=DPORT, tag=VTAG)
+                  / SCTPChunkData(tsn=4, data=b'abc', beginning=1) / SCTPChunkCookieAck(type=0x3F)
+                  / SCTPChunkData(tsn=5, data=b'x', ending=1))
+        packet.time = 1.5
+        self.assertEqual(tsns(sctp_reassembly(packet)), [4])
+
     def test_an_sctp_layer_with_no_ip_layer_above_it_is_not_read(self) -> None:
         import scapy.layers.sctp  # pylint: disable=unused-import
         from scapy.layers.sctp import SCTP
@@ -346,6 +427,73 @@ class ScapyAdapterTests(AdapterCase):
         from pcapkit.toolkit.scapy import sctp_reassembly
 
         self.assertIsNone(sctp_reassembly(SCTP(sctp(data(1, b'abcd', B=True)))))
+
+
+@unittest.skipUnless(HAS_RUNTIME, 'runtime dependencies not installed')
+class StopTests(unittest.TestCase):
+    """:func:`pcapkit.toolkit.pcap._sctp_stops`, RFC 9260 section 3.2's rule for an unrecognized type."""
+
+    def setUp(self) -> None:
+        reimport_once_per_class(self)
+
+    def test_a_type_whose_highest_order_bit_is_set_is_skipped(self) -> None:
+        from pcapkit.toolkit.pcap import _sctp_stops
+
+        self.assertEqual([code for code in range(128, 256) if _sctp_stops(code)], [])
+
+    def test_a_type_the_dissector_parses_or_the_registry_assigns_is_recognized(self) -> None:
+        from pcapkit.const.sctp.chunk import Chunk
+        from pcapkit.protocols.transport.sctp.protocol import SCTP
+        from pcapkit.toolkit.pcap import _sctp_stops
+
+        self.assertEqual([code for code in SCTP.__chunk__ if _sctp_stops(code)], [])
+        self.assertNotIn(Chunk.Authentication_Chunk, SCTP.__chunk__)
+        self.assertFalse(_sctp_stops(Chunk.Authentication_Chunk))
+
+    def test_a_type_reserved_or_left_unassigned_below_128_stops(self) -> None:
+        from pcapkit.const.sctp.chunk import Chunk
+        from pcapkit.toolkit.pcap import _sctp_stops
+
+        # NOTE: RFC 9260 section 3.2 reserves 63 and 127 for IETF-defined chunk extensions.
+        self.assertTrue(_sctp_stops(63) and _sctp_stops(127))
+        members = Chunk._value2member_map_  # pylint: disable=protected-access
+        missing = [code for code in range(128) if code not in members]
+        self.assertTrue(missing)
+        self.assertEqual([code for code in missing if not _sctp_stops(code)], [])
+
+    def test_the_dissector_still_lists_every_chunk(self) -> None:
+        from pcapkit import extract
+        from pcapkit.protocols.transport.sctp.data import UnknownChunk
+        from pcapkit.protocols.transport.sctp.protocol import SCTP
+        from pcapkit.toolkit.pcap import sctp_reassembly
+
+        frame = ether(ipv4(sctp(data(1, b'abcd', B=True), chunk(0x3F), data(2, b'efgh'))))
+        with warnings.catch_warnings():
+            warnings.simplefilter('ignore')
+            extractor = extract(fin=io.BytesIO(pcap([frame])), store=True)
+        self.addCleanup(close_extractor, extractor)
+        chunks = [value for (_, value) in extractor.frame[0][SCTP].info.chunks.items(multi=True)]
+        self.assertEqual([int(value.type) for value in chunks], [0, 0x3F, 0])
+        self.assertIsInstance(chunks[1], UnknownChunk)
+        self.assertEqual(tsns(sctp_reassembly(extractor.frame[0])), [1])
+
+    def test_a_parser_registered_for_a_reserved_type_makes_it_recognized(self) -> None:
+        from pcapkit import extract
+        from pcapkit.const.sctp.chunk import Chunk
+        from pcapkit.protocols.transport.sctp.protocol import SCTP
+        from pcapkit.toolkit.pcap import _sctp_stops, sctp_reassembly
+
+        code = Chunk.get(63)
+        self.assertNotIn(code, SCTP.__chunk__)
+        SCTP.register_chunk(code, 'donone')
+        self.addCleanup(SCTP.__chunk__.pop, code)
+        self.assertFalse(_sctp_stops(code))
+        frame = ether(ipv4(sctp(data(1, b'abcd', B=True), chunk(63), data(2, b'efgh'))))
+        with warnings.catch_warnings():
+            warnings.simplefilter('ignore')
+            extractor = extract(fin=io.BytesIO(pcap([frame])), store=True)
+        self.addCleanup(close_extractor, extractor)
+        self.assertEqual(tsns(sctp_reassembly(extractor.frame[0])), [1, 2])
 
 
 @unittest.skipUnless(HAS_RUNTIME, 'runtime dependencies not installed')

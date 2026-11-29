@@ -48,7 +48,7 @@ from pcapkit.foundation.traceflow.ip.data import Packet as TF_IP_Packet
 from pcapkit.foundation.traceflow.tcp.data import Packet as TF_TCP_Packet
 from pcapkit.foundation.traceflow.udp.data import Packet as TF_UDP_Packet
 from pcapkit.protocols.misc.pcap.frame.data import FrameInfo as Data_FrameInfo
-from pcapkit.toolkit.pcap import _tls_segment
+from pcapkit.toolkit.pcap import _sctp_stops, _tls_segment
 from pcapkit.toolkit.pypcapfile import (IP_TUNNELS, IPV4_EXTENSION_HEADERS, _default_accepts,
                                         _walk_extension_headers)
 from pcapkit.utilities.compat import ModuleNotFoundError  # pylint: disable=redefined-builtin
@@ -763,8 +763,10 @@ def sctp_reassembly(packet: 'Packet', *, count: 'int' = -1) -> 'Optional[tuple[S
     (:class:`scapy.layers.sctp.SCTPChunkData`) or an I-DATA chunk
     (:class:`scapy.layers.sctp.SCTPChunkIData`) that is a fragment of a user
     message, its ``B`` and ``E`` bits not both set (:rfc:`9260#section-6.9`,
-    :rfc:`8260#section-2.2.3`), captured as far as its Length, with user data.
-    The chunks are those :func:`_sctp_chunks` walks.
+    :rfc:`8260#section-2.2.3`), even with no user data, captured as far as its
+    Length, which leaves room for its fields. The chunks are those
+    :func:`_sctp_chunks` walks, up to one whose type stops the processing of the
+    packet (see :func:`pcapkit.toolkit.pcap._sctp_stops`).
 
     Args:
         packet: Scapy packet.
@@ -792,12 +794,16 @@ def sctp_reassembly(packet: 'Packet', *, count: 'int' = -1) -> 'Optional[tuple[S
     bufid = (sctp.sport, sctp.dport, sctp.tag)
     packets = []  # type: list[SCTP_Packet]
     for chunk in _sctp_chunks(sctp):
+        if _sctp_stops(chunk.type):
+            break
         if not isinstance(chunk, (SCTPChunkData, SCTPChunkIData)) or (chunk.beginning and chunk.ending):
             continue
         # NOTE: Scapy reads the user data the Length leaves, as far as captured, so the Length its
         # field computes back from it differs for a cut chunk or one too short for its fields.
-        if not chunk.data or chunk.get_field('len').i2m(chunk, None) != chunk.len:
+        if chunk.get_field('len').i2m(chunk, None) != chunk.len:
             continue
+        # NOTE: Scapy 2.8 holds a DATA chunk's user data as a packet, and as None where it is empty.
+        payload = b'' if chunk.data is None else bytes(chunk.data)
         if isinstance(chunk, SCTPChunkData):
             ssn, mid, fsn, ppid = chunk.stream_seq, None, None, chunk.proto_id
         else:
@@ -819,7 +825,7 @@ def sctp_reassembly(packet: 'Packet', *, count: 'int' = -1) -> 'Optional[tuple[S
             mid=mid,                                    # message identifier, I-DATA only
             fsn=fsn,                                    # fragment sequence number, I-DATA only
             ppid=None if ppid is None else Enum_PayloadProtocolIdentifier.get(ppid),  # payload protocol identifier
-            payload=bytes(chunk.data),                  # raw bytes type user data
+            payload=payload,                            # raw bytes type user data
             timestamp=float(packet.time),               # capture timestamp
         ))
     return tuple(packets) or None

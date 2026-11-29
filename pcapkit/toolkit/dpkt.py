@@ -30,7 +30,7 @@ from pcapkit.foundation.traceflow.ip.data import Packet as TF_IP_Packet
 from pcapkit.foundation.traceflow.tcp.data import Packet as TF_TCP_Packet
 from pcapkit.foundation.traceflow.udp.data import Packet as TF_UDP_Packet
 from pcapkit.protocols.misc.pcap.frame.data import FrameInfo as Data_FrameInfo
-from pcapkit.toolkit.pcap import _tls_segment
+from pcapkit.toolkit.pcap import _sctp_stops, _tls_segment
 from pcapkit.utilities.exceptions import UnsupportedCall
 
 if TYPE_CHECKING:
@@ -983,9 +983,9 @@ def _sctp_fragment(chunk: 'Chunk', *, bufid: 'tuple[int, int, int]', src: 'IPv4A
     Returns:
         Data for SCTP reassembly (:term:`reasm.sctp.packet`) if ``chunk`` is a DATA
         chunk (:rfc:`9260#section-3.3.1`) or an I-DATA chunk
-        (:rfc:`8260#section-2.1`) captured as far as its Length, with user data, and
-        is a fragment, its ``B`` and ``E`` bits not both set; otherwise
-        :data:`None`.
+        (:rfc:`8260#section-2.1`) captured as far as its Length, which leaves room
+        for its fields, and is a fragment, its ``B`` and ``E`` bits not both set,
+        even with no user data (:rfc:`9260#section-6.9`); otherwise :data:`None`.
 
     Note:
         `DPKT`_ decodes a chunk's header alone, so the fields after it are read off
@@ -1008,7 +1008,7 @@ def _sctp_fragment(chunk: 'Chunk', *, bufid: 'tuple[int, int, int]', src: 'IPv4A
     size = struct.calcsize(layout)
     unordered, beginning, ending = bool(chunk.flags & 0x04), bool(chunk.flags & 0x02), bool(chunk.flags & 0x01)
     # NOTE: dpkt cuts the value to the Length, so a shorter one ran past the octets captured.
-    if chunk.__hdr_len__ + len(value) != chunk.len or len(value) <= size or (beginning and ending):
+    if chunk.__hdr_len__ + len(value) != chunk.len or len(value) < size or (beginning and ending):
         return None
 
     if chunk.type == Enum_Chunk.Payload_Data:
@@ -1045,7 +1045,9 @@ def sctp_reassembly(packet: 'Packet', timestamp: 'float', *,
     A packet can be reassembled if an IPv4 or IPv6 layer carries an SCTP packet
     (see :func:`_sctp_carrier`) bundling a DATA or I-DATA chunk that is a fragment
     of a user message (:rfc:`9260#section-6.9`, :rfc:`8260#section-2.2.3`; see
-    :func:`_sctp_fragment`). The chunks are those :func:`_sctp_chunks` walks.
+    :func:`_sctp_fragment`). The chunks are those :func:`_sctp_chunks` walks, up to
+    one whose type stops the processing of the packet (see
+    :func:`pcapkit.toolkit.pcap._sctp_stops`).
 
     Args:
         packet: DPKT packet.
@@ -1077,6 +1079,8 @@ def sctp_reassembly(packet: 'Packet', timestamp: 'float', *,
     src, dst = ipaddress.ip_address(ip.src), ipaddress.ip_address(ip.dst)
     packets = []  # type: list[SCTP_Packet]
     for chunk in chunks:
+        if _sctp_stops(chunk.type):
+            break
         record = _sctp_fragment(chunk, bufid=bufid, src=src, dst=dst, num=count,
                                 timestamp=_capture_time(timestamp))
         if record is not None:

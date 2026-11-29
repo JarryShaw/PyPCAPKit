@@ -19,7 +19,9 @@ adapters here and in
 with :func:`~pcapkit.toolkit.pcap._carrier`, the DTLS ones the record with
 :func:`~pcapkit.toolkit.pcap._dtls_fragments`, and the SCTP ones the packet with
 :func:`~pcapkit.toolkit.pcap._sctp_fragments`. The TLS adapters of every engine keep
-the TCP ones' records of a TLS stream with :func:`~pcapkit.toolkit.pcap._tls_segment`.
+the TCP ones' records of a TLS stream with :func:`~pcapkit.toolkit.pcap._tls_segment`,
+and the SCTP adapters of every engine stop reading a packet's chunks where
+:func:`~pcapkit.toolkit.pcap._sctp_stops` says.
 
 .. autofunction:: pcapkit.toolkit.pcap.ipv4_reassembly
 
@@ -51,6 +53,8 @@ Auxiliary Functions
 .. autofunction:: pcapkit.toolkit.pcap._ipv4_fragment
 
 .. autofunction:: pcapkit.toolkit.pcap._dtls_fragments
+
+.. autofunction:: pcapkit.toolkit.pcap._sctp_stops
 
 .. autofunction:: pcapkit.toolkit.pcap._sctp_fragments
 
