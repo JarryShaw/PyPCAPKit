@@ -427,6 +427,7 @@ Auxiliary Functions
 .. autofunction:: pcapkit.protocols.transport.sctp.schema.raw_padding_length
 .. autofunction:: pcapkit.protocols.transport.sctp.schema.keep_raw
 .. autofunction:: pcapkit.protocols.transport.sctp.schema.entries_length
+.. autofunction:: pcapkit.protocols.transport.sctp.schema.whole_entries
 .. autofunction:: pcapkit.protocols.transport.sctp.schema.whole_chunks_length
 
 Data Models

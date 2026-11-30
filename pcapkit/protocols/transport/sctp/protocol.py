@@ -537,10 +537,16 @@ class SCTP(Transport[Data_SCTP, Schema_SCTP],
 
     .. versionchanged:: 1.10.0
 
-       A DATA chunk with no user data, its Length ``16``, or an I-DATA chunk
-       with none, its Length ``20``, is dissected with ``data`` empty and
-       rebuilds as received, where the packet's SCTP layer fell back to
-       :class:`~pcapkit.protocols.misc.raw.protocol.Raw` (:issue:`3215`).
+       * A DATA chunk with no user data, its Length ``16``, or an I-DATA chunk
+         with none, its Length ``20``, is dissected with ``data`` empty and
+         rebuilds as received, where the packet's SCTP layer fell back to
+         :class:`~pcapkit.protocols.misc.raw.protocol.Raw` (:issue:`3215`).
+       * A supported address types parameter or a missing mandatory parameter
+         cause whose Length leaves part of a two-octet type keeps its chunk's
+         list raw, and a SACK chunk whose Length leaves part of a duplicate
+         TSN is refused with a
+         :exc:`~pcapkit.utilities.exceptions.ProtocolError`, where each raised
+         a :exc:`~pcapkit.utilities.exceptions.FieldValueError` (:issue:`3225`).
 
     """
 

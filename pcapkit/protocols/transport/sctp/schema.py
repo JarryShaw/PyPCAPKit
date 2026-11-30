@@ -253,6 +253,39 @@ def entries_length(base: 'int', width: 'int') -> 'Callable[[dict[str, Any]], int
     return callback
 
 
+def whole_entries(length: 'Callable[[dict[str, Any]], int]', width: 'int',
+                  kind: 'str') -> 'Callable[[dict[str, Any]], int]':
+    """Refuse a list length that leaves part of a fixed-width entry.
+
+    Args:
+        length: Callback computing the length of a list of ``width``-octet
+            values, as :func:`bounded` clamps it.
+        width: Octets of each entry.
+        kind: What holds the list, as its error names it: ``Param`` for a
+            parameter or ``Chunk`` for a chunk, each named by its ``type``, or
+            ``Cause`` for an error cause, named by its ``code``.
+
+    Returns:
+        A callback returning that length, which raises
+        :exc:`~pcapkit.utilities.exceptions.ProtocolError` where it is no whole
+        number of entries, as :func:`entries_length` does. In a parameter or
+        cause, :class:`NestedOptionField` then keeps its chunk's list raw
+        (:issue:`3225`); in a SACK chunk, it is the refusal its reader gives.
+
+    .. versionadded:: 1.10.0
+
+    """
+    name = 'code' if kind == 'Cause' else 'type'
+
+    def callback(pkt: 'dict[str, Any]') -> 'int':
+        value = length(pkt)
+        if value > 0 and value % width:
+            raise ProtocolError(f'SCTP: [{kind} {pkt[name]}] invalid length: {pkt["length"]}, '
+                                f'not a whole number of {width}-octet entries')
+        return value
+    return callback
+
+
 class PaddedOptionField(OptionField):
     """List of chunks, parameters or error causes, the last of which may be cut
     inside its trailing padding.
@@ -300,9 +333,10 @@ class NestedOptionField(PaddedOptionField):
     begins and ends inside the parameter area, the chunk's ``length`` less
     ``base``, its own ``length`` covering at least its four-octet header and read
     whole with its padding; only the last item's padding may run on into the
-    chunk's (:func:`nested_length`). A list that breaks this, or has an item
-    running past the data, is kept as the area itself, one :obj:`bytes` item, and
-    the chunk's padding is left to its ``padding`` field
+    chunk's (:func:`nested_length`). A list that breaks this, has an item
+    running past the data, or has one holding part of a fixed-width value
+    (:func:`whole_entries`, :issue:`3225`), is kept as the area itself, one
+    :obj:`bytes` item, and the chunk's padding is left to its ``padding`` field
     (:func:`raw_padding_length`): a malformed item keeps its chunk's parameters
     raw rather than failing the packet (:issue:`3221`).
 
@@ -338,7 +372,8 @@ class NestedOptionField(PaddedOptionField):
         area = max((packet.get('length') or 0) - self._base, 0)
         with hold_warnings() as trial:
             try:
-                # NOTE: An item past the data keeps the area raw below, so its error is quiet.
+                # NOTE: An item past the data, or holding part of a value, keeps the area raw
+                # below, so its error is quiet.
                 with CaughtByCaller(ProtocolError):
                     items = super().unpack(data, packet)  # type: Optional[list[Schema]]
             except ProtocolError:
@@ -480,9 +515,10 @@ class MissingMandatoryParameterCause(ErrorCause, code=Enum_CauseCode.Missing_Man
 
     #: Number of missing parameters.
     num: 'int' = UInt32Field()
-    #: Missing parameter types.
+    #: Missing parameter types; see :func:`whole_entries`.
     types: 'list[Enum_Parameter]' = ListField(
-        length=bounded(lambda pkt: min(max(pkt['num'], 0) * 2, max(pkt['length'] - 8, 0))),
+        length=whole_entries(bounded(
+            lambda pkt: min(max(pkt['num'], 0) * 2, max(pkt['length'] - 8, 0))), 2, 'Cause'),
         item_type=EnumField(length=2, namespace=Enum_Parameter),
     )
     #: Padding.
@@ -756,9 +792,10 @@ class HostNameAddressParameter(Parameter, code=Enum_Parameter.Host_Name_Address)
 class SupportedAddressTypesParameter(Parameter, code=Enum_Parameter.Supported_Address_Types):
     """Header schema for SCTP supported address types parameter."""
 
-    #: Supported address types, given as address parameter types.
+    #: Supported address types, given as address parameter types; see
+    #: :func:`whole_entries`.
     types: 'list[Enum_Parameter]' = ListField(
-        length=bounded(lambda pkt: max(pkt['length'] - 4, 0)),
+        length=whole_entries(bounded(lambda pkt: max(pkt['length'] - 4, 0)), 2, 'Param'),
         item_type=EnumField(length=2, namespace=Enum_Parameter),
     )
     #: Padding.
@@ -1024,11 +1061,12 @@ class SACKChunk(Chunk, code=Enum_Chunk.Selective_Acknowledgement):
             lambda pkt: min(max(pkt['num_gap_blocks'], 0) * 4, max(pkt['length'] - 16, 0))),
         item_type=SchemaField(length=4, schema=GapAckBlock),
     )
-    #: Duplicate TSNs.
+    #: Duplicate TSNs; see :func:`whole_entries`.
     dup_tsn: 'list[int]' = ListField(
-        length=bounded(
+        length=whole_entries(bounded(
             lambda pkt: min(max(pkt['num_dup_tsn'], 0) * 4,
                             max(pkt['length'] - 16 - max(pkt['num_gap_blocks'], 0) * 4, 0))),
+            4, 'Chunk'),
         item_type=UInt32Field(),
     )
     #: Padding.
