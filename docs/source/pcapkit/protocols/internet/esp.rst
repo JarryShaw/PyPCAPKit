@@ -158,6 +158,8 @@ SA context is supplied through the protocol-keyed context channel of
    .. automethod:: protocol
    .. automethod:: register
    .. automethod:: match
+   .. automethod:: first_valid
+   .. automethod:: mark_valid
 
    .. rubric:: Data Models
 
@@ -190,6 +192,14 @@ the receiver's ``T`` at its start:
        esn=True,
        seq=0x0000000500000040,   # T: high-order bits 5, low-order 0x40
    )
+
+With :data:`~pcapkit.utilities.config.MIMIC` at ``'wireshark'``, the high-order
+bits are the SA's ``seqh`` instead, Wireshark's "ESN High Bits", moved by at most
+one subspace against the first packet under the same SPI to authenticate
+(:meth:`ESPContext.first_valid
+<pcapkit.protocols.internet.esp.protocol.ESPContext.first_valid>`), as
+``dissect_esp`` in Wireshark's :file:`epan/dissectors/packet-ipsec.c` moves them
+(:issue:`3229`, :ref:`mimic-mode`).
 
 Algorithm Registries
 --------------------

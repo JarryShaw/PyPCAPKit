@@ -249,6 +249,24 @@ switch follows, and how a site refuses under its RFC, are on :ref:`rfc-conforman
    * -
      - ``scapy``
      - as unset
+   * - ESP, :meth:`SecurityAssociation.extend
+       <pcapkit.protocols.internet.esp.protocol.SecurityAssociation.extend>`
+     - unset
+     - under Extended Sequence Numbers, a packet's high-order 32 bits are
+       inferred from the highest sequence number the SA has authenticated
+       (:rfc:`4303#appendix-A.2.2`)
+   * -
+     - ``wireshark``
+     - they are the SA's ``seqh``, moved by at most one subspace against the
+       first packet under the same SPI to authenticate, with a window of
+       ``0x8000``, as ``dissect_esp`` moves an SA's "ESN High Bits"
+       (:file:`dissectors/packet-ipsec.c`)
+   * -
+     - ``dpkt``
+     - as unset
+   * -
+     - ``scapy``
+     - as unset
 
 IPv4 reassembly ignores a whole datagram (:issue:`2961`), and TCP flow tracing
 opens a new flow on a SYN that reuses a flow's endpoints (:issue:`2962`), as
