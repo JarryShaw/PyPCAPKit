@@ -215,23 +215,22 @@ class MHMakeDataMessage(MakerMessageTestCase):
 class MHOptionDataMessages(MakerMessageTestCase):
     """The MH option makers name ``data`` and the width each one needs."""
 
-    def test_authorization_data_multiple_of_eight(self) -> None:
+    def test_authorization_data_too_long_for_its_length(self) -> None:
         from pcapkit.const.mh.option import Option
         from pcapkit.protocols.internet.mh.protocol import MH
         from pcapkit.utilities.exceptions import ProtocolError
 
+        # an authenticator of every length the one-octet Option Length holds
+        # builds, as RFC 6275 section 6.2.7 sizes it by its procedure (#3237)
         mh = self.protocol(MH)
         code = Option.Authorization_Data
-        for data in (b'a', b'abc', b'a' * 9):
-            with self.subTest(data=data):
-                with self.assertRaises(ProtocolError) as context:
-                    mh._make_opt_bad(code, data=data)
-                self.assertEqual(
-                    str(context.exception),
-                    f'MH: [OptNo {code}] invalid data: '
-                    f'must be a multiple of eight octets, not {data!r}')
+        with self.assertRaises(ProtocolError) as context:
+            mh._make_opt_bad(code, data=b'a' * 256)
+        self.assertEqual(str(context.exception), 'MH: invalid Option Length: 256')
 
-        self.assertEqual(mh._make_opt_bad(code, data=b'a' * 8).data, b'a' * 8)
+        for data in (b'', b'a', b'a' * 12, b'a' * 255):
+            with self.subTest(data=len(data)):
+                self.assertEqual(mh._make_opt_bad(code, data=data).data, data)
 
     def test_badf_authenticator_not_empty(self) -> None:
         from pcapkit.const.mh.option import Option
@@ -248,24 +247,21 @@ class MHOptionDataMessages(MakerMessageTestCase):
 
         self.assertEqual(mh._make_opt_badf(code, data=b'\x01').data, b'\x01')
 
-    def test_auth_data_keeps_the_option_aligned(self) -> None:
+    def test_auth_data_too_long_for_its_length(self) -> None:
         from pcapkit.const.mh.option import Option
         from pcapkit.protocols.internet.mh.protocol import MH
         from pcapkit.utilities.exceptions import ProtocolError
 
+        # data of every length the one-octet Option Length, five octets more,
+        # holds builds, as RFC 4285 section 5 sizes it by subtype and SPI (#3237)
         mh = self.protocol(MH)
         code = Option.AUTH_OPTION_TYPE
-        for data in (b'', b'a', b'abc', b'abcd'):
-            with self.subTest(data=data):
-                with self.assertRaises(ProtocolError) as context:
-                    mh._make_opt_auth(code, data=data)
-                self.assertEqual(
-                    str(context.exception),
-                    f'MH: [OptNo {code}] invalid data: '
-                    f'must be two octets more than a multiple of four, not {data!r}')
+        with self.assertRaises(ProtocolError) as context:
+            mh._make_opt_auth(code, data=b'a' * 251)
+        self.assertEqual(str(context.exception), 'MH: invalid Option Length: 256')
 
-        for data in (b'ab', b'abcdef'):
-            with self.subTest(data=data):
+        for data in (b'', b'a', b'ab', b'a' * 12, b'a' * 20, b'a' * 250):
+            with self.subTest(data=len(data)):
                 self.assertEqual(mh._make_opt_auth(code, data=data).data, data)
 
 

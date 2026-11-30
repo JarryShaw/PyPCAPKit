@@ -3368,6 +3368,13 @@ class MH(IPv6_Ext[Data_MH, Schema_MH],
            |                                                               |
            +-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+
 
+        Note:
+            ``Option Length`` is the authenticator's length, which
+            :rfc:`6275#section-6.2.7` leaves to the authorization procedure:
+            12 octets for return routability (:rfc:`6275#section-5.2.6`). The
+            *8n + 2* alignment follows from that length and the option's ending
+            the header (:rfc:`6275#section-6.2`), rather than bounding it.
+
         Args:
             schema: Parsed option schema.
             options: Parsed MH options.
@@ -3375,10 +3382,13 @@ class MH(IPv6_Ext[Data_MH, Schema_MH],
         Returns:
             Constructed option data.
 
-        """
-        if schema.length % 8 != 0:
-            raise ProtocolError(f'{self.alias}: [Opt {schema.type}] invalid format')
+        .. versionchanged:: 1.10.0
 
+           Any ``Option Length`` is read, rather than only a multiple of eight,
+           which refused return routability's 12-octet authenticator
+           (:issue:`3237`).
+
+        """
         data = Data_AuthorizationDataOption(
             type=schema.type,
             length=self._mh_option_length(schema.length),
@@ -3515,6 +3525,16 @@ class MH(IPv6_Ext[Data_MH, Schema_MH],
            |                  Authentication Data ....
            +-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+
 
+        Note:
+            ``Option Length`` counts the subtype, the SPI and the authentication
+            data, whose length :rfc:`4285#section-5` leaves to the subtype and
+            SPI: MN-HA's is the first 96 bits of HMAC_SHA1
+            (:rfc:`4285#section-5.1`), so a Length of 17, and MN-AAA's under
+            ``HMAC_SHA1_SPI`` is HMAC_SHA1's full 20-octet output
+            (:rfc:`4285#section-5.2`, untruncated), so a Length of 25. The
+            *4n + 1* alignment puts the SPI on a four-octet boundary, and bounds
+            no length.
+
         Args:
             schema: Parsed option schema.
             options: Parsed MH options.
@@ -3522,10 +3542,13 @@ class MH(IPv6_Ext[Data_MH, Schema_MH],
         Returns:
             Constructed option data.
 
-        """
-        if (schema.length + 1) % 4 != 0:
-            raise ProtocolError(f'{self.alias}: [Opt {schema.type}] invalid format')
+        .. versionchanged:: 1.10.0
 
+           Any ``Option Length`` that holds the subtype and SPI is read, rather
+           than only one less than a multiple of four, which refused both of
+           :rfc:`4285`'s own (:issue:`3237`).
+
+        """
         data = Data_AuthOption(
             type=schema.type,
             length=self._mh_option_length(schema.length),
@@ -7692,18 +7715,17 @@ class MH(IPv6_Ext[Data_MH, Schema_MH],
             Constructed option schema.
 
         Raises:
-            ProtocolError: If ``data`` is not a multiple of eight octets, the
-                length :meth:`_read_opt_bad` accepts for an :rfc:`6275`
-                authenticator.
-                Also if the option is too long for its one-octet ``Option Length``.
+            ProtocolError: If the option is too long for its one-octet
+                ``Option Length``.
+
+        .. versionchanged:: 1.10.0
+
+           An authenticator of any length is written, rather than only a multiple
+           of eight octets (:issue:`3237`).
 
         """
         if option is not None:
             data = option.data
-
-        if len(data) % 8 != 0:
-            raise ProtocolError(f'{self.alias}: [OptNo {type}] invalid data: '
-                                f'must be a multiple of eight octets, not {data!r}')
 
         return Schema_AuthorizationDataOption(
             type=type,
@@ -7960,13 +7982,15 @@ class MH(IPv6_Ext[Data_MH, Schema_MH],
             Constructed option schema.
 
         Raises:
-            ProtocolError: If ``data`` is not two octets more than a multiple of
-                four, which is the only length leaving an ``Option Length`` of
-                ``5 + len(data)`` that :meth:`_read_opt_auth` accepts; or if
-                ``spi`` does not fit in four octets.
+            ProtocolError: If ``spi`` does not fit in four octets.
                 Also if ``subtype`` is a name, a :obj:`bool` or a code its field
                 cannot carry, or the option is too long for its one-octet
                 ``Option Length``.
+
+        .. versionchanged:: 1.10.0
+
+           Authentication data of any length is written, rather than only two
+           octets more than a multiple of four (:issue:`3237`).
 
         """
         if option is not None:
@@ -7975,10 +7999,6 @@ class MH(IPv6_Ext[Data_MH, Schema_MH],
             data = option.data
         else:
             subtype_val = self._make_index(subtype, Enum_AuthSubtype, bits=8, name='subtype')
-
-        if (len(data) + 6) % 4 != 0:
-            raise ProtocolError(f'{self.alias}: [OptNo {type}] invalid data: must be two octets '
-                                f'more than a multiple of four, not {data!r}')
 
         return Schema_AuthOption(
             type=type,
