@@ -240,7 +240,8 @@ switch follows, and how a site refuses under its RFC, are on :ref:`rfc-conforman
        :mod:`pcapkit.protocols.application.ssl.schema`
      - unset
      - an extension decodes, and builds from keyword arguments, only in the
-       messages its RFC defines it in (:rfc:`9846#section-4.3`, :issue:`2853`)
+       messages its RFC, or the IANA registry's TLS 1.3 column, defines it in
+       (:rfc:`9846#section-4.3`, :issue:`2853`)
    * -
      - ``wireshark``
      - an extension decodes and builds in the messages
@@ -249,7 +250,9 @@ switch follows, and how a site refuses under its RFC, are on :ref:`rfc-conforman
        :class:`~pcapkit.protocols.application.ssl.protocol.SSL`). Where the
        ``case`` reads nothing, a zero-length body decodes as empty, except for
        ``connection_id``, and any other body stays raw, since
-       ``ssl_end_vector`` flags leftover octets.
+       ``ssl_end_vector`` flags leftover octets. A DTLS ``Certificate``'s
+       ``status_request`` reads nothing, as its ``case`` tests ``is_tls13``,
+       which holds for a TLS 1.3 session alone.
    * -
      - ``dpkt``
      - as unset

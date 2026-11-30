@@ -20,6 +20,7 @@ from pcapkit.protocols.application.ssl.protocol import SSL
 from pcapkit.protocols.application.ssl.schema import ALPNExtension as Schema_ALPNExtension
 from pcapkit.protocols.application.ssl.schema import \
     CertificateCompressionAlgorithms as Schema_CertificateCompressionAlgorithms
+from pcapkit.protocols.application.ssl.schema import CertificateStatus as Schema_CertificateStatus
 from pcapkit.protocols.application.ssl.schema import \
     CertificateStatusRequest as Schema_CertificateStatusRequest
 from pcapkit.protocols.application.ssl.schema import \
@@ -30,6 +31,8 @@ from pcapkit.protocols.application.ssl.schema import \
 from pcapkit.protocols.application.ssl.schema import Cookie as Schema_Cookie
 from pcapkit.protocols.application.ssl.schema import CookieExtension as Schema_CookieExtension
 from pcapkit.protocols.application.ssl.schema import EarlyDataExtension as Schema_EarlyDataExtension
+from pcapkit.protocols.application.ssl.schema import \
+    EarlyDataNewSessionTicket as Schema_EarlyDataNewSessionTicket
 from pcapkit.protocols.application.ssl.schema import ECHClientHello as Schema_ECHClientHello
 from pcapkit.protocols.application.ssl.schema import ECHConfig as Schema_ECHConfig
 from pcapkit.protocols.application.ssl.schema import ECHConfigContents as Schema_ECHConfigContents
@@ -112,12 +115,15 @@ from pcapkit.protocols.application.ssl.schema import UnknownExtension as Schema_
 from pcapkit.protocols.application.ssl.data import Alert as Data_Alert
 from pcapkit.protocols.application.ssl.data import \
     CertificateCompressionAlgorithms as Data_CertificateCompressionAlgorithms
+from pcapkit.protocols.application.ssl.data import CertificateStatus as Data_CertificateStatus
 from pcapkit.protocols.application.ssl.data import \
     CertificateStatusRequest as Data_CertificateStatusRequest
 from pcapkit.protocols.application.ssl.data import ChangeCipherSpec as Data_ChangeCipherSpec
 from pcapkit.protocols.application.ssl.data import ClientHello as Data_ClientHello
 from pcapkit.protocols.application.ssl.data import ConnectionId as Data_ConnectionId
 from pcapkit.protocols.application.ssl.data import Cookie as Data_Cookie
+from pcapkit.protocols.application.ssl.data import \
+    EarlyDataNewSessionTicket as Data_EarlyDataNewSessionTicket
 from pcapkit.protocols.application.ssl.data import ECHClientHelloInner as Data_ECHClientHelloInner
 from pcapkit.protocols.application.ssl.data import ECHClientHelloOuter as Data_ECHClientHelloOuter
 from pcapkit.protocols.application.ssl.data import ECHConfig as Data_ECHConfig

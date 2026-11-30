@@ -66,12 +66,15 @@ from pcapkit.protocols.application.ssl.const import (_DTLS_VERSION_MAJOR, _ECH_C
 from pcapkit.protocols.application.ssl.data import Alert as Data_Alert
 from pcapkit.protocols.application.ssl.data import \
     CertificateCompressionAlgorithms as Data_CertificateCompressionAlgorithms
+from pcapkit.protocols.application.ssl.data import CertificateStatus as Data_CertificateStatus
 from pcapkit.protocols.application.ssl.data import \
     CertificateStatusRequest as Data_CertificateStatusRequest
 from pcapkit.protocols.application.ssl.data import ChangeCipherSpec as Data_ChangeCipherSpec
 from pcapkit.protocols.application.ssl.data import ClientHello as Data_ClientHello
 from pcapkit.protocols.application.ssl.data import ConnectionId as Data_ConnectionId
 from pcapkit.protocols.application.ssl.data import Cookie as Data_Cookie
+from pcapkit.protocols.application.ssl.data import \
+    EarlyDataNewSessionTicket as Data_EarlyDataNewSessionTicket
 from pcapkit.protocols.application.ssl.data import ECHClientHelloInner as Data_ECHClientHelloInner
 from pcapkit.protocols.application.ssl.data import ECHClientHelloOuter as Data_ECHClientHelloOuter
 from pcapkit.protocols.application.ssl.data import ECHConfig as Data_ECHConfig
@@ -118,6 +121,7 @@ from pcapkit.protocols.application.ssl.data import \
 from pcapkit.protocols.application.ssl.schema import ALPNExtension as Schema_ALPNExtension
 from pcapkit.protocols.application.ssl.schema import \
     CertificateCompressionAlgorithms as Schema_CertificateCompressionAlgorithms
+from pcapkit.protocols.application.ssl.schema import CertificateStatus as Schema_CertificateStatus
 from pcapkit.protocols.application.ssl.schema import \
     CertificateStatusRequest as Schema_CertificateStatusRequest
 from pcapkit.protocols.application.ssl.schema import \
@@ -128,6 +132,8 @@ from pcapkit.protocols.application.ssl.schema import \
 from pcapkit.protocols.application.ssl.schema import Cookie as Schema_Cookie
 from pcapkit.protocols.application.ssl.schema import CookieExtension as Schema_CookieExtension
 from pcapkit.protocols.application.ssl.schema import EarlyDataExtension as Schema_EarlyDataExtension
+from pcapkit.protocols.application.ssl.schema import \
+    EarlyDataNewSessionTicket as Schema_EarlyDataNewSessionTicket
 from pcapkit.protocols.application.ssl.schema import ECHClientHello as Schema_ECHClientHello
 from pcapkit.protocols.application.ssl.schema import ECHConfig as Schema_ECHConfig
 from pcapkit.protocols.application.ssl.schema import ECHConfigContents as Schema_ECHConfigContents
@@ -891,7 +897,7 @@ class SSL(Application[_PT, _ST], Generic[_PT, _ST]):  # pylint: disable=abstract
         return Data_ServerNameList(server_name_list=tuple(names))
 
     def _read_ext_status_request(self, ext_type: 'Enum_ExtensionType', schema: 'Schema_StatusRequestExtension', *,  # pylint: disable=unused-argument
-                                 msg_type: 'Enum_HandshakeType') -> 'Data_CertificateStatusRequest | Data_Empty | bytes':  # pylint: disable=unused-argument,line-too-long
+                                 msg_type: 'Enum_HandshakeType') -> 'Data_CertificateStatusRequest | Data_CertificateStatus | Data_Empty | bytes':  # pylint: disable=unused-argument,line-too-long
         """Read a ``status_request`` extension.
 
         Structure of ``CertificateStatusRequest`` [:rfc:`6066#section-8`]:
@@ -915,7 +921,19 @@ class SSL(Application[_PT, _ST], Generic[_PT, _ST]):  # pylint: disable=abstract
            opaque ResponderID<1..2^16-1>;
            opaque Extensions<0..2^16-1>;
 
-        A ``ServerHello`` carries the extension empty.
+        A ``ServerHello`` or ``CertificateRequest`` carries the extension empty, and a
+        ``Certificate`` a ``CertificateStatus`` [:rfc:`6066#section-8`, :rfc:`9846#section-4.5.1.1`]:
+
+        .. code-block:: text
+
+           struct {
+               CertificateStatusType status_type;
+               select (status_type) {
+                   case ocsp: OCSPResponse;
+               } response;
+           } CertificateStatus;
+
+           opaque OCSPResponse<1..2^24-1>;
 
         Args:
             ext_type: Extension type.
@@ -923,23 +941,26 @@ class SSL(Application[_PT, _ST], Generic[_PT, _ST]):  # pylint: disable=abstract
             msg_type: Handshake message carrying the extension.
 
         Returns:
-            The decoded request for a ``ClientHello``, an empty structure for a
-            ``ServerHello``, or the octets for a message the structure does not cover.
+            The decoded request for a ``ClientHello``, the decoded status for a
+            ``Certificate``, an empty structure for a ``ServerHello`` or
+            ``CertificateRequest``, or the octets for a message the structure does not cover.
 
         Raises:
             ProtocolError: If the status type is other than ``ocsp``, whose
-                ``request`` has no defined structure.
+                ``request`` or ``response`` has no defined structure.
 
         """
         body = schema.data
         if isinstance(body, bytes):
             return body
-        if not isinstance(body, Schema_CertificateStatusRequest):
+        if not isinstance(body, (Schema_CertificateStatusRequest, Schema_CertificateStatus)):
             return Data_Empty()
         status_type = Enum_CertificateStatusType.get(body.status_type)
         if status_type != Enum_CertificateStatusType.ocsp:
             raise ProtocolError(f'{self.alias}: invalid format: status_request.status_type {int(status_type)} '
                                 'is not ocsp')
+        if isinstance(body, Schema_CertificateStatus):
+            return Data_CertificateStatus(status_type=status_type, response=body.response)
         request = body.request
         return Data_CertificateStatusRequest(status_type=status_type, request=Data_OCSPStatusRequest(
             responder_id_list=tuple(item.data for item in request.responder_id_list),
@@ -1081,7 +1102,8 @@ class SSL(Application[_PT, _ST], Generic[_PT, _ST]):  # pylint: disable=abstract
            } SignedCertificateTimestampList;
 
         A ``ClientHello`` carries the extension empty, and a ``ServerHello``
-        the list (:rfc:`6962#section-3.3.1`).
+        the list (:rfc:`6962#section-3.3.1`); a ``CertificateRequest`` carries it
+        empty, and a ``Certificate`` the list (:rfc:`9846#section-4.5.1.1`).
 
         Args:
             ext_type: Extension type.
@@ -1089,8 +1111,9 @@ class SSL(Application[_PT, _ST], Generic[_PT, _ST]):  # pylint: disable=abstract
             msg_type: Handshake message carrying the extension.
 
         Returns:
-            An empty structure for a ``ClientHello``, the decoded list for a
-            ``ServerHello``, or the octets for a message the structure does not cover.
+            An empty structure for a ``ClientHello`` or ``CertificateRequest``, the
+            decoded list for a ``ServerHello`` or ``Certificate``, or the octets for a
+            message the structure does not cover.
 
         """
         body = schema.data
@@ -1164,10 +1187,10 @@ class SSL(Application[_PT, _ST], Generic[_PT, _ST]):  # pylint: disable=abstract
             msg_type: Handshake message carrying the extension.
 
         Returns:
-            The decoded list in a ``ClientHello``, where the extension is defined;
-            an empty structure where Wireshark reads one, with
-            :envvar:`PCAPKIT_MIMIC` at ``wireshark``; or the octets in any other
-            message.
+            The decoded list in a ``ClientHello`` or ``CertificateRequest``, where
+            the extension is defined; an empty structure where Wireshark reads one,
+            with :envvar:`PCAPKIT_MIMIC` at ``wireshark``; or the octets in any
+            other message.
 
         """
         body = schema.data
@@ -1280,7 +1303,7 @@ class SSL(Application[_PT, _ST], Generic[_PT, _ST]):  # pylint: disable=abstract
         )
 
     def _read_ext_early_data(self, ext_type: 'Enum_ExtensionType', schema: 'Schema_EarlyDataExtension', *,  # pylint: disable=unused-argument
-                             msg_type: 'Enum_HandshakeType') -> 'Data_Empty | bytes':  # pylint: disable=unused-argument
+                             msg_type: 'Enum_HandshakeType') -> 'Data_EarlyDataNewSessionTicket | Data_Empty | bytes':  # pylint: disable=unused-argument,line-too-long
         """Read an ``early_data`` extension.
 
         Structure of ``EarlyDataIndication`` [:rfc:`9846#section-4.3.10`]:
@@ -1303,10 +1326,14 @@ class SSL(Application[_PT, _ST], Generic[_PT, _ST]):  # pylint: disable=abstract
             msg_type: Handshake message carrying the extension.
 
         Returns:
-            An empty structure for a ``ClientHello`` or ``EncryptedExtensions``,
-            or the octets for a message the structure does not cover.
+            An empty structure for a ``ClientHello`` or ``EncryptedExtensions``, the
+            decoded size for a ``NewSessionTicket``, or the octets for a message the
+            structure does not cover.
 
         """
+        body = schema.data
+        if isinstance(body, Schema_EarlyDataNewSessionTicket):
+            return Data_EarlyDataNewSessionTicket(max_early_data_size=body.max_early_data_size)
         return _read_empty(schema)
 
     def _read_ext_supported_versions(self, ext_type: 'Enum_ExtensionType', schema: 'Schema_SupportedVersionsExtension', *,  # pylint: disable=unused-argument,line-too-long
@@ -1662,10 +1689,11 @@ class SSL(Application[_PT, _ST], Generic[_PT, _ST]):  # pylint: disable=abstract
         raise ProtocolError(f'{self.alias}: [Extension {ext_type}] no server_name structure for {msg_type!r}')
 
     def _make_ext_status_request(self, ext_type: 'Enum_ExtensionType',  # pylint: disable=unused-argument
-                                 data: 'Optional[Data_CertificateStatusRequest | Data_Empty]' = None, *,
+                                 data: 'Optional[Data_CertificateStatusRequest | Data_CertificateStatus | Data_Empty]' = None, *,  # pylint: disable=line-too-long
                                  msg_type: 'Enum_HandshakeType',
                                  status_type: 'Enum_CertificateStatusType | int' = Enum_CertificateStatusType.ocsp,
                                  responder_id_list: 'Iterable[bytes]' = (), request_extensions: 'bytes' = b'',
+                                 response: 'Optional[bytes]' = None,
                                  **kwargs: 'Any') -> 'Schema_StatusRequestExtension':
         """Make a ``status_request`` extension.
 
@@ -1675,11 +1703,14 @@ class SSL(Application[_PT, _ST], Generic[_PT, _ST]):  # pylint: disable=abstract
             ext_type: Extension type.
             data: Decoded ``extension_data``.
             msg_type: Handshake message carrying the extension.
-            status_type: Status type for a ``ClientHello``, if ``data`` is not given.
+            status_type: Status type for a ``ClientHello`` or ``Certificate``, if
+                ``data`` is not given.
             responder_id_list: ``ResponderID`` values for a ``ClientHello``, if
                 ``data`` is not given.
             request_extensions: OCSP request ``Extensions`` for a ``ClientHello``,
                 if ``data`` is not given.
+            response: DER-encoded OCSP response for a ``Certificate``, if ``data``
+                is not given.
             **kwargs: Arbitrary keyword arguments.
 
         Returns:
@@ -1687,7 +1718,8 @@ class SSL(Application[_PT, _ST], Generic[_PT, _ST]):  # pylint: disable=abstract
 
         Raises:
             ProtocolError: If neither ``data`` nor ``msg_type`` names a
-                structure, or the status type is not ``ocsp``.
+                structure, the status type is not ``ocsp``, or ``response`` is
+                missing.
 
         """
         if data is None:
@@ -1697,8 +1729,22 @@ class SSL(Application[_PT, _ST], Generic[_PT, _ST]):  # pylint: disable=abstract
                                         name='status_request.status_type')
                 data = Data_CertificateStatusRequest(status_type=code, request=Data_OCSPStatusRequest(
                     responder_id_list=tuple(responder_id_list), request_extensions=request_extensions))
+            elif layout is Schema_CertificateStatus:
+                if response is None:
+                    raise ProtocolError(f'{self.alias}: [Extension {ext_type}] status_request.response missing')
+                code = self._make_index(status_type, Enum_CertificateStatusType, bits=8,
+                                        name='status_request.status_type')
+                data = Data_CertificateStatus(status_type=code, response=response)
             elif layout is Schema_Empty:
                 data = Data_Empty()
+        if isinstance(data, Data_CertificateStatus):
+            code = self._make_index(data.status_type, Enum_CertificateStatusType, bits=8,
+                                    name='status_request.status_type')
+            if code != Enum_CertificateStatusType.ocsp:
+                raise ProtocolError(f'{self.alias}: [Extension {ext_type}] no response structure for '
+                                    f'status type {int(code)}')
+            return Schema_StatusRequestExtension(data=Schema_CertificateStatus(
+                status_type=code, length=len(data.response), response=data.response))
         if isinstance(data, Data_CertificateStatusRequest):
             code = self._make_index(data.status_type, Enum_CertificateStatusType, bits=8,
                                     name='status_request.status_type')
@@ -1844,8 +1890,8 @@ class SSL(Application[_PT, _ST], Generic[_PT, _ST]):  # pylint: disable=abstract
             ext_type: Extension type.
             data: Decoded ``extension_data``.
             msg_type: Handshake message carrying the extension.
-            sct_list: ``SerializedSCT`` octet strings for a ``ServerHello``, if
-                ``data`` is not given.
+            sct_list: ``SerializedSCT`` octet strings for a ``ServerHello`` or
+                ``Certificate``, if ``data`` is not given.
             **kwargs: Arbitrary keyword arguments.
 
         Returns:
@@ -1941,8 +1987,8 @@ class SSL(Application[_PT, _ST], Generic[_PT, _ST]):  # pylint: disable=abstract
 
         Raises:
             ProtocolError: If ``data`` is not given for a message other than a
-                ``ClientHello``, or if an algorithm is not an :class:`int` that fits in two
-                octets.
+                ``ClientHello`` or ``CertificateRequest``, or if an algorithm is not an
+                :class:`int` that fits in two octets.
 
         """
         if data is None:
@@ -2065,26 +2111,42 @@ class SSL(Application[_PT, _ST], Generic[_PT, _ST]):  # pylint: disable=abstract
                 selected_identity=data.selected_identity))
         raise ProtocolError(f'{self.alias}: [Extension {ext_type}] no pre_shared_key structure for {msg_type!r}')
 
-    def _make_ext_early_data(self, ext_type: 'Enum_ExtensionType', data: 'Optional[Data_Empty]' = None, *,  # pylint: disable=unused-argument
-                             msg_type: 'Enum_HandshakeType', **kwargs: 'Any') -> 'Schema_EarlyDataExtension':
+    def _make_ext_early_data(self, ext_type: 'Enum_ExtensionType',  # pylint: disable=unused-argument
+                             data: 'Optional[Data_EarlyDataNewSessionTicket | Data_Empty]' = None, *,
+                             msg_type: 'Enum_HandshakeType', max_early_data_size: 'Optional[int]' = None,
+                             **kwargs: 'Any') -> 'Schema_EarlyDataExtension':
         """Make an ``early_data`` extension.
+
+        ``data`` decides the structure when given, ``msg_type`` otherwise.
 
         Args:
             ext_type: Extension type.
             data: Decoded ``extension_data``.
             msg_type: Handshake message carrying the extension.
+            max_early_data_size: Largest amount of 0-RTT data, in octets, for a
+                ``NewSessionTicket``, if ``data`` is not given.
             **kwargs: Arbitrary keyword arguments.
 
         Returns:
-            Constructed ``extension_data`` schema, which is empty.
+            Constructed ``extension_data`` schema.
 
         Raises:
-            ProtocolError: If ``data`` is a structure other than an empty one,
-                or is not given for a message whose structure is not empty.
+            ProtocolError: If ``data`` is neither structure of ``early_data``, or is
+                not given for a message with no structure, or for a
+                ``NewSessionTicket`` with no ``max_early_data_size``.
 
         """
-        if data is None and _layout(self, Schema_EarlyDataExtension, msg_type) is None:
-            raise ProtocolError(f'{self.alias}: [Extension {ext_type}] no early_data structure for {msg_type!r}')
+        if data is None:
+            layout = _layout(self, Schema_EarlyDataExtension, msg_type)
+            if layout is None:
+                raise ProtocolError(f'{self.alias}: [Extension {ext_type}] no early_data structure for {msg_type!r}')
+            if layout is Schema_EarlyDataNewSessionTicket:
+                if max_early_data_size is None:
+                    raise ProtocolError(f'{self.alias}: [Extension {ext_type}] max_early_data_size missing')
+                data = Data_EarlyDataNewSessionTicket(max_early_data_size=max_early_data_size)
+        if isinstance(data, Data_EarlyDataNewSessionTicket):
+            return Schema_EarlyDataExtension(data=Schema_EarlyDataNewSessionTicket(
+                max_early_data_size=data.max_early_data_size))
         return Schema_EarlyDataExtension(data=_make_empty(self, ext_type, data))
 
     def _make_ext_supported_versions(self, ext_type: 'Enum_ExtensionType',  # pylint: disable=unused-argument

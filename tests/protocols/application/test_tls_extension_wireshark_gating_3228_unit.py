@@ -51,8 +51,8 @@ WIRESHARK = {
     # SSL_HND_HELLO_EXT_SERVER_NAME: ssl_dissect_hnd_hello_ext_server_name under hnd_type == CLIENT_HELLO.
     0: ('Empty', {CH: 'ServerNameList'}),
     # SSL_HND_HELLO_EXT_STATUS_REQUEST: ..._status_request for CLIENT_HELLO, and
-    # tls_dissect_hnd_certificate_status for a TLS 1.3 CERTIFICATE, which pcapkit has no schema for.
-    5: ('Empty', {CH: 'CertificateStatusRequest', CT: None}),
+    # tls_dissect_hnd_certificate_status for a TLS 1.3 CERTIFICATE (#3254).
+    5: ('Empty', {CH: 'CertificateStatusRequest', CT: 'CertificateStatus'}),
     # SSL_HND_HELLO_EXT_SUPPORTED_GROUPS: ..._supported_groups in either branch.
     10: ('NamedGroupList', {}),
     # SSL_HND_HELLO_EXT_EC_POINT_FORMATS: ..._ec_point_formats in either branch.
@@ -77,9 +77,8 @@ WIRESHARK = {
     35: ('SessionTicket', {}),
     # SSL_HND_HELLO_EXT_PRE_SHARED_KEY: ..._pre_shared_key for CLIENT_HELLO and SERVER_HELLO.
     41: ('Empty', {CH: 'OfferedPsks', SH: 'PreSharedKeyServerHello'}),
-    # SSL_HND_HELLO_EXT_EARLY_DATA: ..._early_data, max_early_data_size for NEWSESSION_TICKET,
-    # which pcapkit has no schema for.
-    42: ('Empty', {NST: None}),
+    # SSL_HND_HELLO_EXT_EARLY_DATA: ..._early_data, max_early_data_size for NEWSESSION_TICKET (#3254).
+    42: ('Empty', {NST: 'EarlyDataNewSessionTicket'}),
     # SSL_HND_HELLO_EXT_SUPPORTED_VERSIONS: CLIENT_HELLO, and SERVER_HELLO or HELLO_RETRY_REQUEST.
     43: ('Empty', {CH: 'SupportedVersionsClientHello', SH: 'SupportedVersionsServerHello',
                    HRR: 'SupportedVersionsServerHello'}),
@@ -117,6 +116,7 @@ BODIES = {
     'Empty': b'',
     'ServerNameList': _vec(b'\x00' + _vec(b'example.com')),
     'CertificateStatusRequest': b'\x01' + _vec(b'') + _vec(b''),
+    'CertificateStatus': b'\x01' + _vec(b'\x30\x00', 3),
     'NamedGroupList': _vec(b'\x00\x17'),
     'ECPointFormatList': _vec(b'\x00', 1),
     'SignatureSchemeList': _vec(b'\x04\x03'),
@@ -128,6 +128,7 @@ BODIES = {
     'SessionTicket': b'\xde\xad',
     'OfferedPsks': _vec(_vec(b'id') + b'\x00\x00\x00\x01') + _vec(_vec(bytes(32), 1)),
     'PreSharedKeyServerHello': b'\x00\x00',
+    'EarlyDataNewSessionTicket': b'\x00\x00\x40\x00',
     'SupportedVersionsClientHello': _vec(b'\x03\x04', 1),
     'SupportedVersionsServerHello': b'\x03\x04',
     'Cookie': _vec(b'\x01'),
@@ -152,6 +153,7 @@ def kwargs(name: str) -> 'dict[str, Any]':
         'Empty': {},
         'ServerNameList': {'server_name_list': (D.ServerName(name_type=0, name=b'example.com'),)},
         'CertificateStatusRequest': {},
+        'CertificateStatus': {'response': b'\x30\x00'},
         'NamedGroupList': {'named_group_list': (0x17,)},
         'ECPointFormatList': {'ec_point_format_list': (0,)},
         'SignatureSchemeList': {'supported_signature_algorithms': (0x0403,)},
@@ -164,6 +166,7 @@ def kwargs(name: str) -> 'dict[str, Any]':
         'OfferedPsks': {'identities': (D.PskIdentity(identity=b'id', obfuscated_ticket_age=1),),
                         'binders': (bytes(32),)},
         'PreSharedKeyServerHello': {'selected_identity': 0},
+        'EarlyDataNewSessionTicket': {'max_early_data_size': 0x4000},
         'SupportedVersionsClientHello': {'versions': (0x0304,)},
         'SupportedVersionsServerHello': {'selected_version': 0x0304},
         'Cookie': {'cookie': b'\x01'},

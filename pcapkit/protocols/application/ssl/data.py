@@ -33,9 +33,10 @@ __all__ = [
     'ServerName', 'ServerNameList', 'NamedGroupList', 'SignatureSchemeList', 'ProtocolNameList',
     'SupportedVersionsClientHello', 'SupportedVersionsServerHello', 'KeyShareEntry',
     'KeyShareClientHello', 'KeyShareHelloRetryRequest', 'KeyShareServerHello', 'ConnectionId',
-    'Empty', 'CertificateStatusRequest', 'OCSPStatusRequest', 'ECPointFormatList',
+    'Empty', 'CertificateStatusRequest', 'OCSPStatusRequest', 'CertificateStatus', 'ECPointFormatList',
     'SignedCertificateTimestampList', 'Padding', 'CertificateCompressionAlgorithms', 'RecordSizeLimit',
-    'SessionTicket', 'OfferedPsks', 'PskIdentity', 'PreSharedKeyServerHello', 'Cookie',
+    'SessionTicket', 'OfferedPsks', 'PskIdentity', 'PreSharedKeyServerHello', 'EarlyDataNewSessionTicket',
+    'Cookie',
     'PskKeyExchangeModes', 'ECHClientHelloOuter', 'ECHClientHelloInner', 'ECHHelloRetryRequest',
     'ECHEncryptedExtensions', 'ECHConfig', 'ECHConfigContents', 'HpkeKeyConfig',
     'HpkeSymmetricCipherSuite', 'ECHConfigExtension', 'RenegotiationInfo',
@@ -232,8 +233,9 @@ class Empty(ExtensionData):
     ``extended_main_secret`` (:rfc:`7627#section-5.1`) and ``post_handshake_auth``
     (:rfc:`9846#section-4.3.6`) are always empty, ``early_data`` in a ``ClientHello``
     and ``EncryptedExtensions`` (:rfc:`9846#section-4.3.10`),
-    ``signed_certificate_timestamp`` in a ``ClientHello`` (:rfc:`6962#section-3.3.1`),
-    and ``status_request`` in a ``ServerHello`` (:rfc:`6066#section-8`). With
+    ``signed_certificate_timestamp`` in a ``ClientHello`` (:rfc:`6962#section-3.3.1`)
+    or ``CertificateRequest``, and ``status_request`` in a ``ServerHello``
+    (:rfc:`6066#section-8`) or ``CertificateRequest`` (:rfc:`9846#section-4.5.1.1`). With
     :data:`~pcapkit.utilities.config.MIMIC` at ``'wireshark'``, so is an extension
     in a message where Wireshark reads nothing of it
     (:class:`~pcapkit.protocols.application.ssl.protocol.SSL`).
@@ -284,6 +286,28 @@ class CertificateStatusRequest(ExtensionData):
 
 
 @info_final
+class CertificateStatus(ExtensionData):
+    """Data model for a ``Certificate``'s ``status_request`` extension, a ``CertificateStatus``
+    (:rfc:`6066#section-8`, :rfc:`9846#section-4.5.1.1`).
+
+    Only ``ocsp`` has a ``response`` structure, so a body naming another
+    :attr:`status_type` stays raw octets on read, and building this model with
+    one raises :exc:`~pcapkit.utilities.exceptions.ProtocolError`.
+
+    .. versionadded:: 1.10.0
+
+    """
+
+    #: Status type.
+    status_type: 'Enum_CertificateStatusType'
+    #: DER-encoded OCSP response.
+    response: 'bytes'
+
+    if TYPE_CHECKING:
+        def __init__(self, status_type: 'Enum_CertificateStatusType', response: 'bytes') -> 'None': ...  # pylint: disable=unused-argument,super-init-not-called,multiple-statements,line-too-long
+
+
+@info_final
 class ECPointFormatList(ExtensionData):
     """Data model for the ``ec_point_formats`` extension (:rfc:`8422#section-5.1.2`).
 
@@ -300,8 +324,8 @@ class ECPointFormatList(ExtensionData):
 
 @info_final
 class SignedCertificateTimestampList(ExtensionData):
-    """Data model for a ``ServerHello``'s ``signed_certificate_timestamp`` extension
-    (:rfc:`6962#section-3.3`).
+    """Data model for a ``ServerHello``'s or ``Certificate``'s ``signed_certificate_timestamp``
+    extension (:rfc:`6962#section-3.3`, :rfc:`9846#section-4.5.1.1`).
 
     .. versionadded:: 1.7.0
 
@@ -421,6 +445,21 @@ class PreSharedKeyServerHello(ExtensionData):
 
     if TYPE_CHECKING:
         def __init__(self, selected_identity: 'int') -> 'None': ...  # pylint: disable=unused-argument,super-init-not-called,multiple-statements
+
+
+@info_final
+class EarlyDataNewSessionTicket(ExtensionData):
+    """Data model for a ``NewSessionTicket``'s ``early_data`` extension (:rfc:`9846#section-4.3.10`).
+
+    .. versionadded:: 1.10.0
+
+    """
+
+    #: Largest amount of 0-RTT data, in octets, the client may send under the ticket.
+    max_early_data_size: 'int'
+
+    if TYPE_CHECKING:
+        def __init__(self, max_early_data_size: 'int') -> 'None': ...  # pylint: disable=unused-argument,super-init-not-called,multiple-statements
 
 
 @info_final
