@@ -16,8 +16,9 @@ a function of the same name, which is what its fields use.
 
 """
 
-from typing import TYPE_CHECKING
+from typing import TYPE_CHECKING, cast
 
+from pcapkit.const.ipv6.option import Option as Enum_Option
 from pcapkit.const.ipv6.qs_function import QSFunction as Enum_QSFunction
 from pcapkit.const.ipv6.smf_dpd_mode import SMFDPDMode as Enum_SMFDPDMode
 from pcapkit.const.ipv6.tagger_id import TaggerID as Enum_TaggerID
@@ -32,7 +33,7 @@ from pcapkit.utilities.exceptions import FieldValueError, ProtocolError
 __all__ = [
     'IPv6_Ext', 'rpl_opt_sub_tlv_len', 'mpl_opt_seed_id_len', 'smf_i_dpd_id_len',
     'smf_dpd_data_selector', 'smf_i_dpd_tid_selector', 'quick_start_data_selector',
-    'pad_opt_data_len', 'calipso_pad_len', 'mpl_opt_pad_len'
+    'pad_opt_data_len', 'option_length', 'calipso_pad_len', 'mpl_opt_pad_len'
 ]
 
 if TYPE_CHECKING:
@@ -329,6 +330,27 @@ def pad_opt_data_len(pkt: 'dict[str, Any]') -> 'int':
     if not isinstance(length, int):  # ``NO_VALUE`` (skipped) or :obj:`None` (unset)
         return 0
     return length
+
+
+def option_length(option: 'Schema') -> 'int':
+    """Return the octets an option takes, as its ``Opt Data Len`` declares them.
+
+    Args:
+        option: Option unpacked schema.
+
+    Returns:
+        ``Opt Data Len`` and the two octets of ``Option Type`` and itself, or one
+        octet for a ``Pad1`` option, which has neither length nor data
+        [:rfc:`8200#section-4.2`]; the
+        :class:`~pcapkit.corekit.fields.collections.OptionField` of the option
+        list ends each option there (:issue:`3236`).
+
+    .. versionadded:: 1.10.0
+
+    """
+    if option['type'] == Enum_Option.Pad1:
+        return 1
+    return cast('int', option['len']) + 2
 
 
 def calipso_pad_len(pkt: 'dict[str, Any]', *, prefix: 'str') -> 'int':

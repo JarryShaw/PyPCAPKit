@@ -608,6 +608,7 @@ shared with the PCAP frame header and documented in
 .. autofunction:: pcapkit.protocols.misc.pcapng.schema.nonnegative
 .. autofunction:: pcapkit.protocols.misc.pcapng.schema.held_body
 .. autofunction:: pcapkit.protocols.misc.pcapng.schema.bounded_option
+.. autofunction:: pcapkit.protocols.misc.pcapng.schema.option_length
 .. autofunction:: pcapkit.protocols.misc.pcapng.schema.bounded_area
 .. autofunction:: pcapkit.protocols.misc.pcapng.schema.captured_area
 .. autofunction:: pcapkit.protocols.misc.pcapng.schema.secrets_area

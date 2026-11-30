@@ -391,6 +391,23 @@ def bounded_option(length: 'Callable[[dict[str, Any]], int]') -> 'Callable[[dict
     return callback
 
 
+def option_length(option: 'Schema') -> 'int':
+    """Return the octets an option or a record takes, as its Length declares them.
+
+    Args:
+        option: Option or record unpacked schema.
+
+    Returns:
+        The four octets of its type and Length, and the Length's value padded
+        to 32 bits, as :class:`OptionAreaField` reads it.
+
+    .. versionadded:: 1.10.0
+
+    """
+    length = cast('int', option['length'])
+    return 4 + length + pad_length(length, 4)
+
+
 class OptionAreaField(OptionField):
     """Option list that keeps a malformed option area as the octets captured.
 
@@ -401,6 +418,23 @@ class OptionAreaField(OptionField):
     raising would abort the whole extraction. This field instead returns the
     area as a single :obj:`bytes` item, which packs back verbatim, and reports
     no padding after it (:issue:`1325`).
+
+    Each option or record ends where its Length says, its value padded to 32
+    bits after the four octets of its type and Length (:issue:`3236`). An area
+    holding one whose Length disagrees with its fields is kept the same way, even
+    where the two pad to the same octets:
+    :class:`~pcapkit.protocols.misc.pcapng.protocol.PCAPNG` refuses such an
+    option's Length, which would abort the extraction.
+
+    Args:
+        *args: Arguments of :class:`~pcapkit.corekit.fields.collections.OptionField`.
+        **kwargs: Keyword arguments of
+            :class:`~pcapkit.corekit.fields.collections.OptionField`, its
+            ``option_length`` defaulting to :func:`option_length`.
+
+    .. versionchanged:: 1.10.0
+
+       Ends each option where its Length says (:issue:`3236`).
 
     """
 
@@ -429,6 +463,53 @@ class OptionAreaField(OptionField):
             self._option_padding = 0
             return [raw]
 
+    def __init__(self, *args: 'Any', **kwargs: 'Any') -> 'None':
+        kwargs.setdefault('option_length', option_length)
+        super().__init__(*args, **kwargs)
+
+    def _read_by_length(self, file: 'Any', option: 'Schema', schema: 'Type[Schema]',
+                        packet: 'dict[str, Any]', offset: 'int', length: 'int', where: 'str') -> 'Schema':
+        """Take the octets an option's Length declares, refusing one that disagrees with its fields.
+
+        Args:
+            file: Stream the option was read from, just past its fields.
+            option: Option just unpacked.
+            schema: Schema it was unpacked with.
+            packet: Packet data.
+            offset: Stream position the option begins at.
+            length: Octets of the area left from there.
+            where: The option's code and offset, for a message.
+
+        Returns:
+            ``option``, as :meth:`OptionField._read_by_length
+            <pcapkit.corekit.fields.collections.OptionField._read_by_length>`
+            takes it.
+
+        Raises:
+            ProtocolError: As that method does, :meth:`_accepts_length_mismatch`
+                refusing every option whose Length disagrees with its fields; or
+                where the Length pads to the octets the fields take but not to
+                the value they read, as an ``ns_dnsIP4addr`` option declaring 3
+                does with its four-octet address. :meth:`unpack` then keeps the
+                area.
+
+        .. versionadded:: 1.10.0
+
+        """
+        option = super()._read_by_length(file, option, schema, packet, offset, length, where)
+        if '__short_read__' in option.__dict__ or file.short:
+            return option
+
+        # NOTE: The Length counts the value alone, so one padding out to a fixed value with no
+        # padding field of its own, as 3 does to an IPv4 address, still disagrees with it.
+        value = sum(len(octets) for name, octets in option.__buffer__.items()
+                    if name not in ('type', 'length', 'padding'))
+        if value != option['length']:
+            raise ProtocolError(f'Field {self.name} has an option whose Length disagrees with its fields: '
+                                f'{where} declares {option["length"]} octet(s) of value, where its '
+                                f'fields read {value}')
+        return option
+
     def _accepts_cut(self, option: 'Schema') -> 'bool':  # pylint: disable=unused-argument
         """Whether an option the data ends inside, inside its area, may stand.
 
@@ -439,6 +520,23 @@ class OptionAreaField(OptionField):
             :data:`False`: a block keeps an area the data ends inside as the
             octets captured, as it keeps one an option runs past
             (:issue:`1325`), rather than read its missing octets as zeros.
+
+        """
+        return False
+
+    def _accepts_length_mismatch(self, option: 'Schema') -> 'bool':  # pylint: disable=unused-argument
+        """Whether an option whose Length disagrees with its fields is read on.
+
+        Args:
+            option: Option just unpacked.
+
+        Returns:
+            :data:`False`: a block keeps the area as the octets captured, as it
+            keeps one an option runs past (:issue:`1325`), since
+            :class:`~pcapkit.protocols.misc.pcapng.protocol.PCAPNG` refuses such
+            a Length, which would abort the extraction (:issue:`3236`).
+
+        .. versionadded:: 1.10.0
 
         """
         return False

@@ -54,7 +54,7 @@ __all__ = [
 
 if TYPE_CHECKING:
     from ipaddress import IPv4Address, IPv6Address
-    from typing import IO, Any, Callable, Optional
+    from typing import IO, Any, Callable, Optional, Type
 
     from pcapkit.protocols.protocol import ProtocolBase
 
@@ -1410,6 +1410,35 @@ class ChunkListField(PaddedOptionField):
         self._option_padding += max(area, 0) - whole
         return chunks
 
+    def _read_by_length(self, file: 'Any', option: 'Chunk', schema: 'Type[Chunk]',
+                        packet: 'dict[str, Any]', offset: 'int', length: 'int', where: 'str') -> 'Chunk':
+        """Take the octets a chunk's Length declares, and its padding.
+
+        Args:
+            file: Stream the chunk was read from, just past its fields.
+            option: Chunk just unpacked.
+            schema: Schema it was unpacked with.
+            packet: Packet data.
+            offset: Stream position the chunk begins at.
+            length: Octets of the area left from there.
+            where: The chunk's code and offset, for a message.
+
+        Returns:
+            ``option`` as read where its fields take its Length and its padding
+            alone runs past the octets left, which :func:`whole_chunks_length`
+            ends the area with, as a final chunk cut inside its padding
+            (:issue:`2680`); otherwise as :meth:`OptionField._read_by_length
+            <pcapkit.corekit.fields.collections.OptionField._read_by_length>`
+            takes it (:issue:`3236`).
+
+        .. versionadded:: 1.10.0
+
+        """
+        declared = option.length
+        if declared <= min(length, file.tell() - offset) and length < declared + pad_length(declared, 4):
+            return option
+        return super()._read_by_length(file, option, schema, packet, offset, length, where)
+
 
 @schema_final
 class SCTP(Schema):
@@ -1441,6 +1470,7 @@ class SCTP(Schema):
         base_schema=Chunk,
         type_name='type',
         registry=Chunk.registry,
+        option_length=lambda chunk: chunk.length + pad_length(chunk.length, 4),
     )
     #: Octets captured after the last whole chunk, see :class:`ChunkListField`
     #: and :attr:`IPv4.trailer <pcapkit.protocols.internet.ipv4.schema.IPv4.trailer>`.

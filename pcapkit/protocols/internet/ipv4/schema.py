@@ -722,6 +722,7 @@ class IPv4(Schema):
         type_name='type',
         registry=Option.registry,
         eool=Enum_OptionNumber.EOOL,
+        option_length=lambda option: option.length,
     )
     #: Padding.
     padding: 'bytes' = PaddingField(length=lambda pkt: pkt.get('__option_padding__', 0))

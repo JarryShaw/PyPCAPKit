@@ -9,6 +9,7 @@ from pcapkit.corekit.fields.misc import SchemaField
 from pcapkit.corekit.fields.numbers import NumberField
 from pcapkit.corekit.multidict import OrderedMultiDict
 from pcapkit.utilities.compat import List
+from pcapkit.utilities.conformance import nonconforming
 from pcapkit.utilities.exceptions import FieldValueError, ProtocolError
 
 __all__ = [
@@ -364,9 +365,25 @@ class OptionField(ListField, Generic[_TS]):
         eool: Enumeration of the EOOL (end-of-option-list, or equivalent) option
         callback: Callback function to be called upon
             :meth:`self.__call__ <pcapkit.corekit.fields.field.FieldBase.__call__>`.
+        option_length: Octets an option takes as its Length declares them,
+            given the option unpacked, or a negative value for one declaring
+            none; :data:`None` takes the octets its fields read.
 
     This field is used to represent a list of fields, as in the case of lists of
     options and/or parameters in a protocol.
+
+    Given ``option_length``, each option ends where its Length says, whatever
+    its fields read, so the options after one whose Length disagrees with its
+    fields are read where they begin (:issue:`3236`). Octets the Length declares
+    past the fields are kept as the option's ``__remainder__``, at the
+    ``__remainder_offset__`` they begin at, as :meth:`Schema.to_dict
+    <pcapkit.protocols.schema.Schema.to_dict>` describes, and :meth:`pack`
+    writes them back. A Length ending inside the fields is read as a short read,
+    which :meth:`Schema.unpack <pcapkit.protocols.schema.Schema.unpack>`
+    records, so the option packs back the octets it declares alone. Either way
+    the option breaks its format, which
+    :func:`~pcapkit.utilities.conformance.nonconforming` reports, unless
+    :meth:`_accepts_length_mismatch` refuses such an option outright.
 
     Note:
         :meth:`self.unpack <unpack>` selects an option's schema by reading the
@@ -389,6 +406,10 @@ class OptionField(ListField, Generic[_TS]):
         rejected: such a base schema is unpacked in full. It parses correctly and
         pays the cost of the second parse. Only the shortcut is withheld, so a base schema whose type field
         comes second cannot be silently misread.
+
+    .. versionchanged:: 1.10.0
+
+       Takes ``option_length`` (:issue:`3236`).
 
     """
 
@@ -417,16 +438,27 @@ class OptionField(ListField, Generic[_TS]):
         """Length of option padding data."""
         return self._option_padding
 
+    @property
+    def option_length(self) -> 'Optional[Callable[[_TS], int]]':
+        """Octets an option takes as its Length declares them, if given.
+
+        .. versionadded:: 1.10.0
+
+        """
+        return self._option_length
+
     def __init__(self, length: 'int | Callable[[dict[str, Any]], int]' = lambda _: -1,
                  base_schema: 'Optional[Type[_TS]]' = None,
                  type_name: 'str' = 'type',
                  registry: 'Optional[defaultdict[int | StdlibEnum | AenumEnum, Type[_TS]]]' = None,
                  eool: 'Optional[int | StdlibEnum | AenumEnum]' = None,
-                 callback: 'Callable[[Self, dict[str, Any]], None]' = lambda *_: None) -> 'None':
+                 callback: 'Callable[[Self, dict[str, Any]], None]' = lambda *_: None,
+                 option_length: 'Optional[Callable[[_TS], int]]' = None) -> 'None':
         super().__init__(length, None, callback)
         #self._name = '<option>'
         self._eool = eool
         self._option_padding = 0
+        self._option_length = option_length
 
         if base_schema is None:
             raise FieldValueError('Field <option> has no base schema.')
@@ -453,6 +485,36 @@ class OptionField(ListField, Generic[_TS]):
             and list(fields)[:1] == [type_name]
             and type_field._length_callback is None  # pylint: disable=protected-access
         ) else None
+
+    def pack(self, value: 'Optional[list[_TS]]', packet: 'dict[str, Any]') -> 'bytes':
+        """Pack field value into :obj:`bytes`.
+
+        Args:
+            value: Field value.
+            packet: Packet data.
+
+        Returns:
+            Packed field value.
+
+        Given ``option_length``, an option holding a ``__remainder__``, octets
+        its Length declares past its fields, is written with them after it,
+        while it packs to the ``__remainder_offset__`` they were read at, as a
+        nested schema's remainder is (:issue:`3236`).
+
+        .. versionadded:: 1.10.0
+
+        """
+        if self._option_length is None or not isinstance(value, (list, tuple)):
+            return super().pack(value, packet)
+
+        temp = []  # type: list[bytes]
+        for item in value:
+            octets = super().pack([item], packet)
+            record = getattr(item, '__dict__', {})  # type: dict[str, Any]
+            if record.get('__remainder__') and record.get('__remainder_offset__') == len(octets):
+                octets += record['__remainder__']
+            temp.append(octets)
+        return b''.join(temp)
 
     def unpack(self, buffer: 'bytes | IO[bytes]', packet: 'dict[str, Any]') -> 'list[_TS]':
         """Unpack field value from :obj:`bytes`.
@@ -488,7 +550,12 @@ class OptionField(ListField, Generic[_TS]):
                 :meth:`_accepts_short_read` accepts it. Or if the area runs past
                 the end of the data where ``packet`` gives ``__capture_cut__``
                 as false, the data ending at the length the enclosing layer
-                declares rather than at a cut.
+                declares rather than at a cut. Or, given ``option_length``, as
+                :meth:`_read_by_length` refuses an option's Length.
+
+        Warns:
+            ProtocolWarning: Given ``option_length``, if an option's Length
+                disagrees with its fields, as :meth:`_read_by_length` reports.
 
         .. versionchanged:: 1.5.0
 
@@ -505,6 +572,11 @@ class OptionField(ListField, Generic[_TS]):
            a short read rather than either error being raised
            (:issue:`2694`). See :meth:`_accepts_cut`, and ``__capture_cut__``
            above.
+
+        .. versionchanged:: 1.10.0
+
+           Given ``option_length``, each option ends where its Length says,
+           rather than where its fields end (:issue:`3236`).
 
         """
         length = self._length
@@ -573,6 +645,9 @@ class OptionField(ListField, Generic[_TS]):
 
             # unpack option using option schema
             data = schema.unpack(file, length, packet)  # type: ignore[call-arg,misc,var-annotated]
+            if self._option_length is not None:
+                data = self._read_by_length(tracker, data, schema, packet, offset, length,
+                                            f'{code!r} at offset {offset - start} of {self._length}')
 
             # NOTE: An option the cut lands inside stands if its fields fit the area (``__length__`` >= 0)
             # and it read octets there (#2694); one reaching past the area runs past both (#1325).
@@ -590,6 +665,8 @@ class OptionField(ListField, Generic[_TS]):
 
             # update length
             length -= len(data)
+            if self._option_length is not None:
+                length -= len(data.__dict__.get('__remainder__', b''))
 
             # check for EOOL
             if code == self._eool:
@@ -608,6 +685,91 @@ class OptionField(ListField, Generic[_TS]):
 
         self._option_padding = length
         return temp
+
+    def _read_by_length(self, file: '_ShortReadTracker', option: '_TS', schema: 'Type[_TS]',
+                        packet: 'dict[str, Any]', offset: 'int', length: 'int', where: 'str') -> '_TS':
+        """Take the octets an option's Length declares, rather than those its fields read.
+
+        Args:
+            file: Stream the option was read from, just past its fields.
+            option: Option just unpacked.
+            schema: Schema it was unpacked with.
+            packet: Packet data.
+            offset: Stream position the option begins at.
+            length: Octets of the area left from there.
+            where: The option's code and offset, for a message.
+
+        Returns:
+            ``option``, holding the octets its Length declares past its fields as
+            ``__remainder__``, or read again up to the end its Length declares
+            inside them, as a short read. Where the data ends inside the fields,
+            only a Length ending inside the octets read, past the start of the
+            field the data ends inside, is taken: a Length the cut leaves as zero,
+            or one past the cut, is the cut's, which :meth:`unpack` handles
+            (:issue:`2727`).
+
+        Raises:
+            ProtocolError: If the Length declares no octet, more than the area
+                has left, or an end inside the fields declaring it, since nothing
+                past the option can then be read where it begins. If it disagrees
+                with the fields: where :meth:`_accepts_length_mismatch` refuses
+                the option, or, through
+                :func:`~pcapkit.utilities.conformance.nonconforming`, on a
+                construction.
+
+        Warns:
+            ProtocolWarning: If the Length disagrees with the fields, through
+                :func:`~pcapkit.utilities.conformance.nonconforming`.
+
+        .. versionadded:: 1.10.0
+
+        """
+        measure = cast('Callable[[_TS], int]', self._option_length)
+        declared = measure(option)
+        read = file.tell() - offset
+        record = cast('Optional[tuple[str, int]]', option.__dict__.get('__short_read__'))
+        if declared < 0:
+            return option
+        if record is not None or file.short:
+            # NOTE: The data ends inside the fields, so a Length it leaves as zero, or one past it,
+            # is the cut's (#2727); a Length ending in the octets read reads the option short.
+            if record is None or not read - record[1] <= declared <= read:
+                return option
+        elif declared == read:
+            return option
+        elif not declared:
+            raise ProtocolError(f'Field {self.name} has an option whose Length declares no octet: {where}')
+        elif declared > length:
+            raise ProtocolError(
+                f'Field {self.name} has an option whose Length runs past its area: '
+                f'{where} declares {declared} octet(s), with {length} left'
+            )
+
+        message = (f'Field {self.name} has an option whose Length disagrees with its fields: {where} declares '
+                   f'{declared} octet(s), ' + (f'more than its fields take ({read})' if declared > read
+                                               else 'fewer than its fields take'))
+        if declared > read:
+            if not self._accepts_length_mismatch(option):
+                raise ProtocolError(message)
+            option.__dict__['__remainder__'] = file.read(declared - read)
+            option.__dict__['__remainder_offset__'] = read
+            nonconforming(message)
+            return option
+
+        file.seek(offset, io.SEEK_SET)
+        octets = file.read(declared)
+        file.short = False
+
+        # NOTE: Read as a cut at its Length, which the short read ``Schema.unpack`` records,
+        # never through a clamped length callable (#2680).
+        option = schema.unpack(octets, declared, dict(packet, __data_end__=True))  # type: ignore[call-arg,misc]
+        if measure(option) != declared:
+            raise ProtocolError(f'Field {self.name} has an option whose Length ends inside its own header: '
+                                f'{where} declares {declared} octet(s)')
+        if not self._accepts_length_mismatch(option):
+            raise ProtocolError(message)
+        nonconforming(message)
+        return option
 
     def _accepts_short_read(self, option: '_TS') -> 'bool':  # pylint: disable=unused-argument
         """Whether an option that read past the end of the data may stand.
@@ -641,6 +803,25 @@ class OptionField(ListField, Generic[_TS]):
             records (:issue:`2694`). A list that keeps such an area as the octets
             captured instead may override this, as
             :class:`~pcapkit.protocols.misc.pcapng.schema.OptionAreaField` does.
+
+        """
+        return True
+
+    def _accepts_length_mismatch(self, option: '_TS') -> 'bool':  # pylint: disable=unused-argument
+        """Whether an option whose Length disagrees with its fields is read on.
+
+        Args:
+            option: Option just unpacked, whose Length, given ``option_length``,
+                runs past its fields or ends inside them.
+
+        Returns:
+            :data:`True`, so that :meth:`_read_by_length` keeps the surplus or
+            reads the option short, and reports it (:issue:`3236`). A list that
+            keeps such an area as the octets captured instead may override this,
+            as :class:`~pcapkit.protocols.misc.pcapng.schema.OptionAreaField`
+            does.
+
+        .. versionadded:: 1.10.0
 
         """
         return True
