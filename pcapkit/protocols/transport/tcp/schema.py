@@ -28,7 +28,7 @@ from pcapkit.corekit.fields.numbers import (EnumField, PortEnumField, UInt8Field
                                             UInt32Field, UInt64Field)
 from pcapkit.corekit.fields.strings import BitField, BytesField, PaddingField
 from pcapkit.protocols.schema import EnumSchema, Schema, schema_final
-from pcapkit.utilities.exceptions import FieldError
+from pcapkit.utilities.exceptions import ProtocolError
 from pcapkit.utilities.logging import SPHINX_TYPE_CHECKING
 
 __all__ = [
@@ -229,8 +229,9 @@ def mptcp_data_selector(pkt: 'dict[str, Any]') -> 'Field':
         instance.
 
     Raises:
-        FieldError: If an MP_JOIN option is carried by a segment with
-            neither SYN nor ACK set.
+        ProtocolError: If an MP_JOIN option is carried by a segment with
+            neither SYN nor ACK set, for which :rfc:`8684#section-3.2` defines
+            no layout.
 
     """
     subtype = Enum_MPTCPOption.get(pkt['test']['subtype'])
@@ -245,7 +246,7 @@ def mptcp_data_selector(pkt: 'dict[str, Any]') -> 'Field':
         elif pkt['flags']['syn'] == 0 and pkt['flags']['ack'] == 1:
             schema = MPTCPJoinACK
         else:
-            raise FieldError(f'TCP: [OptNo {Enum_Option.Multipath_TCP}] {Enum_MPTCPOption.MP_JOIN} invalid flags')
+            raise ProtocolError(f'TCP: [OptNo {Enum_Option.Multipath_TCP}] {Enum_MPTCPOption.MP_JOIN} invalid flags')
     return SchemaField(length=pkt['test']['length'], schema=schema)
 
 
@@ -262,7 +263,8 @@ def mptcp_add_address_selector(pkt: 'dict[str, Any]') -> 'Field':
         it is one of the IPv6 lengths.
 
     Raises:
-        FieldError: If the option length is neither.
+        ProtocolError: If the option length is neither, which leaves no
+            address family to read.
 
     Note:
         :rfc:`8684` section 3.4.1 figure 12 has no IP version field: the
@@ -277,7 +279,7 @@ def mptcp_add_address_selector(pkt: 'dict[str, Any]') -> 'Field':
         return IPv4AddressField()
     if pkt['length'] in (20, 22, 28, 30):
         return IPv6AddressField()
-    raise FieldError(f'TCP: [OptNo {Enum_Option.Multipath_TCP}] {Enum_MPTCPOption.ADD_ADDR} invalid length')
+    raise ProtocolError(f'TCP: [OptNo {Enum_Option.Multipath_TCP}] {Enum_MPTCPOption.ADD_ADDR} invalid length')
 
 
 def mptcp_dss_checksum(pkt: 'dict[str, Any]') -> 'bool':

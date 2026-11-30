@@ -505,6 +505,7 @@ from pcapkit.protocols.misc.no_payload.protocol import NoPayload
 from pcapkit.protocols.protocol import ProtocolBase
 from pcapkit.protocols.schema import Schema
 from pcapkit.utilities import config
+from pcapkit.utilities.conformance import nonconforming
 from pcapkit.utilities.datetime import fromtimestamp, totimestamp
 from pcapkit.utilities.exceptions import (BaseError, CaughtByCaller, EnumValueError, ProtocolError,
                                           RegistryError, UnsupportedCall, stacklevel)
@@ -584,9 +585,8 @@ class FastBindingAcknowledgmentStatus(EnumLookup, IntEnum):
         unassigned raises :exc:`~pcapkit.utilities.exceptions.EnumValueError`
         from :meth:`_missing_` instead of minting an ``Unassigned_N`` member,
         because this RFC-inline value set stays immutable (decided on
-        :issue:`877`). Within an IPv6 chain the Mobility Header and everything
-        after it are then :class:`~pcapkit.protocols.misc.raw.protocol.Raw`, as
-        :rfc:`8200#section-4` has a node discard such a packet (:issue:`2477`).
+        :issue:`877`). :class:`MH` reads such a code on as an :class:`int`, as
+        :meth:`MH._read_closed` gives it (:issue:`3238`).
 
         The class defines no ``get`` of its own: ``get``/``get_all`` come from
         :class:`~pcapkit.corekit.enum.EnumLookup`, like every other
@@ -654,9 +654,8 @@ class IPv6AddressPrefixCode(EnumLookup, IntEnum):
         unassigned raises :exc:`~pcapkit.utilities.exceptions.EnumValueError`
         from :meth:`_missing_` instead of minting an ``Unassigned_N`` member,
         because this RFC-inline value set stays immutable (decided on
-        :issue:`877`). Within an IPv6 chain the Mobility Header and everything
-        after it are then :class:`~pcapkit.protocols.misc.raw.protocol.Raw`, as
-        :rfc:`8200#section-4` has a node discard such a packet (:issue:`2477`).
+        :issue:`877`). :class:`MH` reads such a code on as an :class:`int`, as
+        :meth:`MH._read_closed` gives it (:issue:`3238`).
 
         The class defines no ``get`` of its own: ``get``/``get_all`` come from
         :class:`~pcapkit.corekit.enum.EnumLookup`, like every other
@@ -719,9 +718,8 @@ class LocalizedRoutingStatus(EnumLookup, IntEnum):
         unassigned raises :exc:`~pcapkit.utilities.exceptions.EnumValueError`
         from :meth:`_missing_` instead of minting an ``Unassigned_N`` member,
         because this RFC-inline value set stays immutable (decided on
-        :issue:`877`). Within an IPv6 chain the Mobility Header and everything
-        after it are then :class:`~pcapkit.protocols.misc.raw.protocol.Raw`, as
-        :rfc:`8200#section-4` has a node discard such a packet (:issue:`2477`).
+        :issue:`877`). :class:`MH` reads such a code on as an :class:`int`, as
+        :meth:`MH._read_closed` gives it (:issue:`3238`).
 
         The class defines no ``get`` of its own: ``get``/``get_all`` come from
         :class:`~pcapkit.corekit.enum.EnumLookup`, and since it cannot mint, an
@@ -773,9 +771,8 @@ class LMAAddressCode(EnumLookup, IntEnum):
         unassigned raises :exc:`~pcapkit.utilities.exceptions.EnumValueError`
         from :meth:`_missing_` instead of minting an ``Unassigned_N`` member,
         because this RFC-inline value set stays immutable (decided on
-        :issue:`877`). Within an IPv6 chain the Mobility Header and everything
-        after it are then :class:`~pcapkit.protocols.misc.raw.protocol.Raw`, as
-        :rfc:`8200#section-4` has a node discard such a packet (:issue:`2477`).
+        :issue:`877`). :class:`MH` reads such a code on as an :class:`int`, as
+        :meth:`MH._read_closed` gives it (:issue:`3238`).
 
         The class defines no ``get`` of its own: ``get``/``get_all`` come from
         :class:`~pcapkit.corekit.enum.EnumLookup`, and since it cannot mint, an
@@ -1229,6 +1226,15 @@ class MH(IPv6_Ext[Data_MH, Schema_MH],
        through :attr:`__selector__` and :attr:`__multicast__`, rather than kept
        as :obj:`bytes`, and a format octet their RFCs rule out warns
        (:issue:`2937`).
+
+    .. versionchanged:: 1.10.0
+
+       A status of an FBack or LRA message, or a code of an IPv6 Address/Prefix
+       or LMA Address option, that its RFC leaves unassigned is read on as an
+       :class:`int` and warned of, where it raised
+       :exc:`~pcapkit.utilities.exceptions.EnumValueError`; a construction
+       refuses it unless :data:`~pcapkit.utilities.config.MIMIC` is
+       ``'wireshark'`` (:issue:`3238`).
 
     """
 
@@ -2431,6 +2437,14 @@ class MH(IPv6_Ext[Data_MH, Schema_MH],
         Returns:
             Parsed message type data.
 
+        Raises:
+            ProtocolError: On a construction, if the status is no
+                :class:`FastBindingAcknowledgmentStatus`; see :meth:`_read_closed`.
+
+        Warns:
+            ProtocolWarning: On a parse or a rebuild, for such a status; see
+                :meth:`_read_closed`.
+
         """
         data = Data_FastBindingAcknowledgmentMessage(
             next=header.next,
@@ -2438,7 +2452,7 @@ class MH(IPv6_Ext[Data_MH, Schema_MH],
             type=header.type,
             reserved=header.reserved,
             chksum=header.chksum,
-            status=FastBindingAcknowledgmentStatus(schema.status),
+            status=self._read_closed(FastBindingAcknowledgmentStatus, schema, 'status', name='status'),
             key_mngt=bool(schema.flags['K']),
             flags_reserved=schema.flags['reserved'],
             seq=schema.seq,
@@ -2895,6 +2909,14 @@ class MH(IPv6_Ext[Data_MH, Schema_MH],
         Returns:
             Parsed message type data.
 
+        Raises:
+            ProtocolError: On a construction, if the status is no
+                :class:`LocalizedRoutingStatus`; see :meth:`_read_closed`.
+
+        Warns:
+            ProtocolWarning: On a parse or a rebuild, for such a status; see
+                :meth:`_read_closed`.
+
         """
         data = Data_LocalizedRoutingAcknowledgmentMessage(
             next=header.next,
@@ -2905,7 +2927,7 @@ class MH(IPv6_Ext[Data_MH, Schema_MH],
             seq=schema.seq,
             unsolicited=bool(schema.flags['U']),
             flags_reserved=schema.flags['reserved'],
-            status=LocalizedRoutingStatus(schema.status),
+            status=self._read_closed(LocalizedRoutingStatus, schema, 'status', name='status'),
             lifetime=datetime.timedelta(seconds=schema.lifetime),
             options=self._read_mh_options(schema.options),
         )
@@ -4588,6 +4610,15 @@ class MH(IPv6_Ext[Data_MH, Schema_MH],
         Returns:
             Constructed option data.
 
+        Raises:
+            ProtocolError: If the Option Length is not ``18`` or the prefix
+                length exceeds ``128``; or, on a construction, if the code is
+                no :class:`IPv6AddressPrefixCode`, see :meth:`_read_closed`.
+
+        Warns:
+            ProtocolWarning: On a parse or a rebuild, for such a code; see
+                :meth:`_read_closed`.
+
         """
         if schema.length != 18:
             raise ProtocolError(f'{self.alias}: [Opt {schema.type}] invalid format')
@@ -4597,7 +4628,7 @@ class MH(IPv6_Ext[Data_MH, Schema_MH],
         data = Data_IPv6AddressPrefixOption(
             type=schema.type,
             length=self._mh_option_length(schema.length),
-            code=IPv6AddressPrefixCode(schema.code),
+            code=self._read_closed(IPv6AddressPrefixCode, schema, 'code', name=f'[Opt {schema.type}] code'),
             prefix_length=schema.prefix_length,
             address=schema.address,
         )
@@ -4910,6 +4941,15 @@ class MH(IPv6_Ext[Data_MH, Schema_MH],
         Returns:
             Constructed option data.
 
+        Raises:
+            ProtocolError: If the Option Length is neither ``6`` nor ``18``;
+                or, on a construction, if the code is no
+                :class:`LMAAddressCode`, see :meth:`_read_closed`.
+
+        Warns:
+            ProtocolWarning: On a parse or a rebuild, for such a code; see
+                :meth:`_read_closed`.
+
         """
         if schema.length not in (6, 18):
             raise ProtocolError(f'{self.alias}: [Opt {schema.type}] invalid format')
@@ -4917,7 +4957,7 @@ class MH(IPv6_Ext[Data_MH, Schema_MH],
         data = Data_LMAAddressOption(
             type=schema.type,
             length=self._mh_option_length(schema.length),
-            code=LMAAddressCode(schema.code),
+            code=self._read_closed(LMAAddressCode, schema, 'code', name=f'[Opt {schema.type}] code'),
             reserved=schema.reserved,
             address=schema.address,
         )
@@ -6859,6 +6899,14 @@ class MH(IPv6_Ext[Data_MH, Schema_MH],
                 its field, or ``status`` is a name, a :obj:`bool` or a code its
                 field cannot carry.
 
+        Note:
+            A ``status`` :class:`FastBindingAcknowledgmentStatus` holds no
+            member of is not refused here but by :meth:`_read_msg_fback`,
+            so :meth:`~pcapkit.protocols.protocol.Protocol.from_fields` refuses it,
+            unless :data:`~pcapkit.utilities.config.MIMIC` is ``'wireshark'``,
+            while a direct call of this method makes it, and a rebuild of a
+            parse that read one round-trips.
+
         """
         if message is not None:
             status_val = message.status
@@ -7274,6 +7322,14 @@ class MH(IPv6_Ext[Data_MH, Schema_MH],
             ProtocolError: If ``seq``, ``flags_reserved`` or the lifetime does not fit
                 its field, or ``status`` is a name, a :obj:`bool` or a code its
                 field cannot carry.
+
+        Note:
+            A ``status`` :class:`LocalizedRoutingStatus` holds no member of is
+            not refused here but by :meth:`_read_msg_lra`,
+            so :meth:`~pcapkit.protocols.protocol.Protocol.from_fields` refuses it,
+            unless :data:`~pcapkit.utilities.config.MIMIC` is ``'wireshark'``,
+            while a direct call of this method makes it, and a rebuild of a
+            parse that read one round-trips.
 
         """
         if message is not None:
@@ -8909,6 +8965,14 @@ class MH(IPv6_Ext[Data_MH, Schema_MH],
                 or longer than the address, or ``code`` is a name, a
                 :obj:`bool` or a code its field cannot carry.
 
+        Note:
+            A ``code`` :class:`IPv6AddressPrefixCode` holds no member of is not
+            refused here but by :meth:`_read_opt_ipv6_ap`,
+            so :meth:`~pcapkit.protocols.protocol.Protocol.from_fields` refuses it,
+            unless :data:`~pcapkit.utilities.config.MIMIC` is ``'wireshark'``,
+            while a direct call of this method makes it, and a rebuild of a
+            parse that read one round-trips.
+
         """
         if option is not None:
             code_val = option.code
@@ -9256,6 +9320,12 @@ class MH(IPv6_Ext[Data_MH, Schema_MH],
             ``code``, so that the two cannot be emitted disagreeing. A data model
             passed as ``option`` keeps its code as captured, even where it
             disagrees with the family, so that the capture rebuilds byte for byte.
+            Such a code :class:`LMAAddressCode` holds no member of is not
+            refused here but by :meth:`_read_opt_lmaa`, so
+            :meth:`~pcapkit.protocols.protocol.Protocol.from_fields` refuses it,
+            unless :data:`~pcapkit.utilities.config.MIMIC` is ``'wireshark'``,
+            while a direct call of this method makes it, and a rebuild of a
+            parse that read one round-trips.
 
         """
         if option is not None:
@@ -10598,6 +10668,48 @@ class MH(IPv6_Ext[Data_MH, Schema_MH],
 
         """
         return schema_length + 2
+
+    def _read_closed(self, namespace: 'Type[IntEnum]', schema: 'Schema', field: 'str', *,
+                     name: 'str') -> 'IntEnum | int':
+        """Resolve a code read for one of this module's closed enumerations.
+
+        Args:
+            namespace: :class:`FastBindingAcknowledgmentStatus`,
+                :class:`IPv6AddressPrefixCode`, :class:`LocalizedRoutingStatus` or
+                :class:`LMAAddressCode`.
+            schema: The message or option schema the code was read in.
+            field: Its field holding the code.
+            name: What the code is, for the message.
+
+        Returns:
+            The member of ``namespace``, or the code itself where it is none, a
+            code the RFC defining ``namespace`` assigns no meaning.
+            :func:`~pcapkit.utilities.conformance.nonconforming` then warns of it
+            on a parse or a rebuild, and refuses it on a construction, except
+            under :data:`~pcapkit.utilities.config.MIMIC` at ``'wireshark'``,
+            whose ``packet-mip6.c`` reads any such code silently (:issue:`3238`),
+            and except for a zero the data ends before, which is no code read.
+
+        Raises:
+            ProtocolError: On a construction, for a code ``namespace`` holds no
+                member of.
+
+        Warns:
+            ProtocolWarning: On a parse or a rebuild, for such a code.
+
+        .. versionadded:: 1.10.0
+
+        """
+        value = cast('int', getattr(schema, field))
+        member = namespace._value2member_map_.get(value)  # pylint: disable=protected-access
+        if member is not None:
+            return cast('IntEnum', member)
+        cut = schema.__dict__.get('__short_read__')
+        fields = list(schema.__fields__)
+        if cut is None or fields.index(cut[0]) > fields.index(field):
+            nonconforming(f'{self.alias}: {name}: {value} is no {namespace.__name__}',
+                          mimic='accept' if config.MIMIC == 'wireshark' else None)
+        return value
 
     def _read_mh_options(self, options_schema: 'list[Schema_Option]') -> 'Option':
         """Read MH options.

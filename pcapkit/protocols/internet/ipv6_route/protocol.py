@@ -141,6 +141,12 @@ class IPv6_Route(IPv6_Ext[Data_IPv6_Route, Schema_IPv6_Route],
        :meth:`~pcapkit.protocols.protocol.Protocol.resolve_index` first
        (:issue:`2594`).
 
+    .. versionchanged:: 1.10.0
+
+       A Source Route header of an odd ``Hdr Ext Len`` is refused with a
+       :exc:`~pcapkit.utilities.exceptions.ProtocolError`, where it raised a
+       :exc:`~pcapkit.utilities.exceptions.FieldValueError` (:issue:`3238`).
+
     """
 
     ##########################################################################

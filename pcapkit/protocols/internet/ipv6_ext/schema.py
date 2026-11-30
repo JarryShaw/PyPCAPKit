@@ -218,27 +218,33 @@ def smf_dpd_data_selector(pkt: 'dict[str, Any]', *, prefix: 'str',
     return SchemaField(length=pkt['test']['len'] + 2, schema=schema)
 
 
-def smf_i_dpd_tid_selector(pkt: 'dict[str, Any]', *, prefix: 'str') -> 'Field':
+def smf_i_dpd_tid_selector(pkt: 'dict[str, Any]', *, prefix: 'str') -> 'Field':  # pylint: disable=unused-argument
     """Selector function for the ``tid`` field of an SMF I-DPD option.
 
     Args:
         pkt: Packet data.
-        prefix: Name of the extension header, leading the error message.
+        prefix: Name of the extension header, as the other SMF helpers here
+            take it; nothing is raised for it to lead.
 
     Returns:
         The field for the TaggerId, chosen by its type.
 
         * If ``tid_type`` is ``0`` (``NULL``), returns a
           :class:`~pcapkit.corekit.fields.misc.NoValueField` instance.
-        * If ``tid_type`` is ``2`` (``IPv4``), returns an
+        * If ``tid_type`` is ``2`` (``IPv4``) and ``tid_len`` ``3``, returns an
           :class:`~pcapkit.corekit.fields.ipaddress.IPv4AddressField` instance.
-        * If ``tid_type`` is ``3`` (``IPv6``), returns an
+        * If ``tid_type`` is ``3`` (``IPv6``) and ``tid_len`` ``15``, returns an
           :class:`~pcapkit.corekit.fields.ipaddress.IPv6AddressField` instance.
-        * Otherwise, returns a :class:`~pcapkit.corekit.fields.strings.BytesField` instance.
+        * Otherwise, returns a :class:`~pcapkit.corekit.fields.strings.BytesField`
+          instance of ``tid_len + 1`` octets, the length :rfc:`6621#section-6.1.1`
+          gives the TaggerId of every type but ``NULL``.
 
-    Raises:
-        FieldValueError: If ``tid_len`` does not match the length of the
-            ``NULL``, ``IPv4`` or ``IPv6`` TaggerID type.
+    .. versionchanged:: 1.10.0
+
+       An ``IPv4`` or ``IPv6`` TaggerId of another ``tid_len`` is read as its
+       octets, where it raised
+       :exc:`~pcapkit.utilities.exceptions.FieldValueError`; the option's reader
+       warns of it (:issue:`3238`).
 
     """
     tid_type = Enum_TaggerID.get(pkt['info']['type'])
@@ -248,16 +254,10 @@ def smf_i_dpd_tid_selector(pkt: 'dict[str, Any]', *, prefix: 'str') -> 'Field':
     pkt['info']['type'] = tid_type
 
     if tid_type == Enum_TaggerID.NULL:
-        if tid_len != 0:
-            raise FieldValueError(f'{prefix}: invalid TaggerID length: {tid_len}')
         return NoValueField()
-    if tid_type == Enum_TaggerID.IPv4:
-        if tid_len != 3:
-            raise FieldValueError(f'{prefix}: invalid TaggerID length: {tid_len}')
+    if tid_type == Enum_TaggerID.IPv4 and tid_len == 3:
         return IPv4AddressField()
-    if tid_type == Enum_TaggerID.IPv6:
-        if tid_len != 15:
-            raise FieldValueError(f'{prefix}: invalid TaggerID length: {tid_len}')
+    if tid_type == Enum_TaggerID.IPv6 and tid_len == 15:
         return IPv6AddressField()
     return BytesField(length=tid_len + 1)
 

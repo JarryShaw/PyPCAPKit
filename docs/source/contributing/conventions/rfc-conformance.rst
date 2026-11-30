@@ -39,6 +39,11 @@ scope and the warning settled on :issue:`3234`:
 *  **A version field whose other values name another layout counts as structural**
    (:issue:`3234`), since the octets after it cannot be read as this layout.
 
+A reader applies them through :mod:`pcapkit.utilities.conformance`:
+:func:`~pcapkit.utilities.conformance.nonconforming` at a format or value rule, and
+:func:`~pcapkit.utilities.conformance.anomalous` for what `Anomalies Outside the RFC`_
+reports.
+
 Engine Mimicry
 ~~~~~~~~~~~~~~
 

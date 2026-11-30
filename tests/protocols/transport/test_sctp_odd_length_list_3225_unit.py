@@ -239,21 +239,23 @@ class SCTPOddLengthListTests(unittest.TestCase):
                 self.assertIsInstance(ipv4.payload, Raw)
                 self.assertEqual(IPv4.from_data(ipv4.info).data.hex(), raw.hex())
 
-    def test_the_length_callback_on_its_own(self) -> None:
-        from pcapkit.protocols.transport.sctp.schema import whole_entries
+    def test_each_list_names_itself_in_the_refusal(self) -> None:
+        # the shared ``pcapkit.corekit.schema.entries.whole_entries`` refuses the length, and
+        # each list names its parameter or cause as SCTP's other refusals do (#3238)
+        from pcapkit.protocols.transport.sctp.schema import (MissingMandatoryParameterCause,
+                                                             SupportedAddressTypesParameter)
         from pcapkit.utilities.exceptions import ProtocolError
 
-        for kind, packet in (('Param', {'type': 12, 'length': 7}), ('Chunk', {'type': 3, 'length': 19}),
-                             ('Cause', {'code': 2, 'length': 11})):
-            with self.subTest(kind=kind):
-                for value in (0, 2, 4):
-                    self.assertEqual(whole_entries(lambda _, value=value: value, 2, kind)(packet), value)
+        for schema, octets, error in (
+            (SupportedAddressTypesParameter, ODD_TYPES + b'\x00',
+             'SCTP: [Param 12] invalid length: 7, not a whole number of 2-octet entries'),
+            (MissingMandatoryParameterCause, CAUSES['Length 11, two counted'] + b'\x00',
+             'SCTP: [Cause 2] invalid length: 11, not a whole number of 2-octet entries'),
+        ):
+            with self.subTest(schema=schema.__name__):
                 with self.assertRaises(ProtocolError) as context:
-                    whole_entries(lambda _: 3, 2, kind)(packet)
-                code = packet.get('code', packet.get('type'))
-                self.assertEqual(str(context.exception),
-                                 f'SCTP: [{kind} {code}] invalid length: {packet["length"]}, '
-                                 'not a whole number of 2-octet entries')
+                    schema.unpack(octets, len(octets), {})
+                self.assertEqual(str(context.exception), error)
 
     def test_the_schema_on_its_own_refuses_the_length(self) -> None:
         from pcapkit.protocols.transport.sctp.schema import (MissingMandatoryParameterCause,

@@ -1859,7 +1859,7 @@ class HIPUnitTests(unittest.TestCase):
 
         """
         from pcapkit.protocols.internet.hip.protocol import HIP
-        from pcapkit.utilities.exceptions import FieldValueError
+        from pcapkit.utilities.exceptions import ProtocolError
 
         # next(1) len(1)=5 pkt(1) ver(1)=0x01 (the reserved bit that must be 1)
         # checksum(2) control(2) shit(16) rhit(16) -- the fixed 40-octet header,
@@ -1878,7 +1878,7 @@ class HIPUnitTests(unittest.TestCase):
                 param = code.to_bytes(2, 'big') + (0).to_bytes(2, 'big') + bytes(4)
                 raw = fixed + param
 
-                with self.assertRaisesRegex(FieldValueError, 'invalid parameter length'):
+                with self.assertRaisesRegex(ProtocolError, 'invalid parameter length'):
                     HIP(raw, len(raw), extension=True)
 
     def test_hip_reg_info_parameter_rejects_underflowing_length(self) -> None:
@@ -1903,7 +1903,7 @@ class HIPUnitTests(unittest.TestCase):
 
         """
         from pcapkit.protocols.internet.hip.protocol import HIP
-        from pcapkit.utilities.exceptions import FieldValueError
+        from pcapkit.utilities.exceptions import ProtocolError
 
         # next(1) len(1)=5 pkt(1) ver(1)=0x01 (the reserved bit that must be 1)
         # checksum(2) control(2) shit(16) rhit(16) -- the fixed 40-octet header,
@@ -1917,7 +1917,7 @@ class HIPUnitTests(unittest.TestCase):
         param = (930).to_bytes(2, 'big') + (0).to_bytes(2, 'big') + bytes(2) + bytes(2)
         raw = fixed + param
 
-        with self.assertRaisesRegex(FieldValueError, 'invalid parameter length'):
+        with self.assertRaisesRegex(ProtocolError, 'invalid parameter length'):
             HIP(raw, len(raw), extension=True)
 
     def test_hip_nat_traversal_mode_parameter_rejects_underflowing_length(self) -> None:
@@ -1938,7 +1938,7 @@ class HIPUnitTests(unittest.TestCase):
 
         """
         from pcapkit.protocols.internet.hip.protocol import HIP
-        from pcapkit.utilities.exceptions import FieldValueError
+        from pcapkit.utilities.exceptions import ProtocolError
 
         # next(1) len(1)=5 pkt(1) ver(1)=0x01 (the reserved bit that must be 1)
         # checksum(2) control(2) shit(16) rhit(16) -- the fixed 40-octet header,
@@ -1952,7 +1952,7 @@ class HIPUnitTests(unittest.TestCase):
         param = (608).to_bytes(2, 'big') + (0).to_bytes(2, 'big') + bytes(2) + bytes(2)
         raw = fixed + param
 
-        with self.assertRaisesRegex(FieldValueError, 'invalid parameter length'):
+        with self.assertRaisesRegex(ProtocolError, 'invalid parameter length'):
             HIP(raw, len(raw), extension=True)
 
     def test_hip_transport_format_list_parameter_accepts_an_empty_list_at_length_zero(self) -> None:
@@ -2121,7 +2121,7 @@ class HIPUnitTests(unittest.TestCase):
 
         """
         from pcapkit.protocols.internet.hip.protocol import HIP
-        from pcapkit.utilities.exceptions import FieldValueError
+        from pcapkit.utilities.exceptions import ProtocolError
 
         # next(1) len(1)=5 pkt(1) ver(1)=0x01 (the reserved bit that must be 1)
         # checksum(2) control(2) shit(16) rhit(16) -- the fixed 40-octet header,
@@ -2134,7 +2134,7 @@ class HIPUnitTests(unittest.TestCase):
         param = (4095).to_bytes(2, 'big') + (0).to_bytes(2, 'big') + bytes(2) + bytes(2)
         raw = fixed + param
 
-        with self.assertRaisesRegex(FieldValueError, 'invalid parameter length'):
+        with self.assertRaisesRegex(ProtocolError, 'invalid parameter length'):
             HIP(raw, len(raw), extension=True)
 
     def test_hip_transport_mode_parameter_rejects_underflowing_length(self) -> None:
@@ -2155,7 +2155,7 @@ class HIPUnitTests(unittest.TestCase):
 
         """
         from pcapkit.protocols.internet.hip.protocol import HIP
-        from pcapkit.utilities.exceptions import FieldValueError
+        from pcapkit.utilities.exceptions import ProtocolError
 
         # next(1) len(1)=5 pkt(1) ver(1)=0x01 (the reserved bit that must be 1)
         # checksum(2) control(2) shit(16) rhit(16) -- the fixed 40-octet header,
@@ -2168,7 +2168,7 @@ class HIPUnitTests(unittest.TestCase):
         param = (7680).to_bytes(2, 'big') + (0).to_bytes(2, 'big') + bytes(2) + bytes(2)
         raw = fixed + param
 
-        with self.assertRaisesRegex(FieldValueError, 'invalid parameter length'):
+        with self.assertRaisesRegex(ProtocolError, 'invalid parameter length'):
             HIP(raw, len(raw), extension=True)
 
     def test_hip_nat_traversal_mode_parameter_round_trips_through_the_maker(self) -> None:
@@ -2361,14 +2361,14 @@ class HIPUnitTests(unittest.TestCase):
         from pcapkit.const.hip.hi_algorithm import HIAlgorithm
         from pcapkit.const.hip.parameter import Parameter
         from pcapkit.protocols.internet.hip import schema as hip_schema
-        from pcapkit.utilities.exceptions import FieldValueError
+        from pcapkit.utilities.exceptions import ProtocolError
 
         ipv6_field = hip_schema.locator_value_selector({'type': 0, 'len': 4})
         self.assertEqual(type(ipv6_field).__name__, 'IPv6AddressField')
         locator_field = hip_schema.locator_value_selector({'type': 1, 'len': 5})
         self.assertIs(locator_field.schema, hip_schema.LocatorData)
         self.assertEqual(locator_field.length, 20)
-        with self.assertRaises(FieldValueError):
+        with self.assertRaises(ProtocolError):
             hip_schema.locator_value_selector({'type': 2, 'len': 1})
 
         host_field = hip_schema.host_id_hi_selector({
@@ -2391,7 +2391,7 @@ class HIPUnitTests(unittest.TestCase):
         self.assertEqual(hip_schema.registration_type_list_len({'len': 4}), 3)
         # a ``Length`` too small to hold that prefix octet must raise
         # rather than drive the list length negative.
-        with self.assertRaisesRegex(FieldValueError, 'invalid parameter length'):
+        with self.assertRaisesRegex(ProtocolError, 'invalid parameter length'):
             hip_schema.registration_type_list_len({'len': 0})
 
         # #463/#466: ``TRANSPORT_FORMAT_LIST`` has no prefix octet ahead of
@@ -2401,7 +2401,7 @@ class HIPUnitTests(unittest.TestCase):
         # unreachable from real wire bytes (``len`` is unsigned on the wire),
         # but a direct, bypassing construction call could pass a
         # negative ``len``; keep it to the same floor-and-raise discipline.
-        with self.assertRaisesRegex(FieldValueError, 'invalid parameter length'):
+        with self.assertRaisesRegex(ProtocolError, 'invalid parameter length'):
             hip_schema.transport_format_list_len({'len': -1})
 
         missing_packet: dict[str, object] = {}
@@ -3092,10 +3092,10 @@ class HIPUnitTests(unittest.TestCase):
 
         # A negative ``len`` is unreachable from the wire but not from direct
         # construction, where the RFC formula would answer a "total" of 8.
-        from pcapkit.utilities.exceptions import FieldValueError
-        with self.assertRaisesRegex(FieldValueError, 'invalid parameter length'):
+        from pcapkit.utilities.exceptions import ProtocolError
+        with self.assertRaisesRegex(ProtocolError, 'invalid parameter length'):
             hip_schema.parameter_total_len(-1)
-        with self.assertRaisesRegex(FieldValueError, 'invalid parameter length'):
+        with self.assertRaisesRegex(ProtocolError, 'invalid parameter length'):
             hip_schema.parameter_padding_len({'len': -1})
 
     def test_hip_padding_sites_are_the_known_callbacks_and_nothing_else(self) -> None:
@@ -3310,7 +3310,7 @@ class HIPUnitTests(unittest.TestCase):
         from pcapkit.const.hip.parameter import Parameter
         from pcapkit.protocols.internet.hip.protocol import HIP
         from pcapkit.protocols.internet.hip import schema as hip_schema
-        from pcapkit.utilities.exceptions import FieldValueError
+        from pcapkit.utilities.exceptions import ProtocolError
 
         proto = object.__new__(HIP)
 
@@ -3359,9 +3359,9 @@ class HIPUnitTests(unittest.TestCase):
             hip_schema.encrypted_data_len({'len': 24, 'iv': b'\x11' * 16}), 4)
         # a ``Length`` too short for the fields already read must raise rather
         # than drive the data length negative
-        with self.assertRaisesRegex(FieldValueError, 'invalid parameter length'):
+        with self.assertRaisesRegex(ProtocolError, 'invalid parameter length'):
             hip_schema.encrypted_data_len({'len': 3})
-        with self.assertRaisesRegex(FieldValueError, 'invalid parameter length'):
+        with self.assertRaisesRegex(ProtocolError, 'invalid parameter length'):
             hip_schema.encrypted_data_len({'len': 19, 'iv': b'\x11' * 16})
 
     def test_hip_echo_response_unsigned_maker_builds_the_response_schema(self) -> None:

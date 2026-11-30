@@ -406,11 +406,15 @@ class TCP(Transport[Data_TCP, Schema_TCP],
 
     .. versionchanged:: 1.10.0
 
-       Ports 25 and 587 bind
-       :class:`~pcapkit.protocols.application.smtp.protocol.SMTP`
-       (:issue:`2960`), and port 110
-       :class:`~pcapkit.protocols.application.pop3.protocol.POP3`
-       (:issue:`2964`).
+       * Ports 25 and 587 bind
+         :class:`~pcapkit.protocols.application.smtp.protocol.SMTP`
+         (:issue:`2960`), and port 110
+         :class:`~pcapkit.protocols.application.pop3.protocol.POP3`
+         (:issue:`2964`).
+       * An MP_JOIN option in a segment with neither SYN nor ACK, or an
+         ADD_ADDR option whose length gives no address family, is refused with
+         a :exc:`~pcapkit.utilities.exceptions.ProtocolError`, where each raised
+         a :exc:`~pcapkit.utilities.exceptions.FieldError` (:issue:`3238`).
 
     """
 

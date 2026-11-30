@@ -304,6 +304,45 @@ switch follows, and how a site refuses under its RFC, are on :ref:`rfc-conforman
    * -
      - ``scapy``
      - as unset
+   * - Mobility Header, :meth:`MH._read_closed
+       <pcapkit.protocols.internet.mh.protocol.MH._read_closed>`
+     - unset
+     - a status or code its RFC leaves unassigned, of an FBack or LRA message
+       (:rfc:`5568#section-6.2.3`, :rfc:`6705#section-10.2`) or of an IPv6
+       Address/Prefix or LMA Address option (:rfc:`5568#section-6.4.2`,
+       :rfc:`5949#section-6.2.2`), is read on and warned of, and a construction
+       refuses it
+   * -
+     - ``wireshark``
+     - it is read silently and built, as ``dissect_fmip6_fback``,
+       ``dissect_pmip6_lra``, ``dissect_pmip6_opt_mhipv6ap`` and
+       ``dissect_pmip6_opt_lmaa`` read it (:file:`dissectors/packet-mip6.c`)
+   * -
+     - ``dpkt``
+     - as unset
+   * -
+     - ``scapy``
+     - as unset
+   * - HOPOPT and IPv6-Opts, the SMF TaggerID of
+       :meth:`HOPOPT._read_opt_smf_dpd
+       <pcapkit.protocols.internet.hopopt.protocol.HOPOPT._read_opt_smf_dpd>`
+       and :meth:`IPv6_Opts._read_opt_smf_dpd
+       <pcapkit.protocols.internet.ipv6_opts.protocol.IPv6_Opts._read_opt_smf_dpd>`
+     - unset
+     - a ``NULL``, ``IPv4`` or ``IPv6`` TaggerID whose ``TidLen`` is not ``0``,
+       ``3`` or ``15`` (:rfc:`6621#section-6.1.1`) is read as ``TidLen + 1``
+       octets, none for ``NULL``, and warned of, and a construction refuses it
+   * -
+     - ``wireshark``
+     - it is read so silently and built, as ``dissect_opt_smf_dpd`` reads
+       ``TidLen + 1`` octets for any type but ``NULL``
+       (:file:`dissectors/packet-ipv6.c`)
+   * -
+     - ``dpkt``
+     - as unset
+   * -
+     - ``scapy``
+     - as unset
 
 Whatever the value, IPv4 reassembly reports no whole datagram (:issue:`2961`), and
 TCP flow tracing opens a new flow on a SYN that reuses a flow's endpoints, as

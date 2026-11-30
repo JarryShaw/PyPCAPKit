@@ -614,6 +614,7 @@ Auxiliary Functions
 .. autofunction:: pcapkit.protocols.internet.hip.schema.two_octet_prefix_list_len
 .. autofunction:: pcapkit.protocols.internet.hip.schema.transport_format_list_len
 .. autofunction:: pcapkit.protocols.internet.hip.schema.encrypted_data_len
+.. autofunction:: pcapkit.protocols.internet.hip.schema.entries_len
 .. autofunction:: pcapkit.protocols.internet.hip.schema.parameter_total_len
 .. autofunction:: pcapkit.protocols.internet.hip.schema.parameter_padding_len
 .. autofunction:: pcapkit.protocols.internet.hip.schema.locator_set_len_callback

@@ -12,6 +12,7 @@ from pcapkit.corekit.fields.ipaddress import IPv6AddressField
 from pcapkit.corekit.fields.misc import PayloadField, SchemaField, SwitchField
 from pcapkit.corekit.fields.numbers import EnumField, UInt8Field
 from pcapkit.corekit.fields.strings import BitField, BytesField, PaddingField
+from pcapkit.corekit.schema.entries import whole_entries
 from pcapkit.corekit.schema.ext_len import ext_len_to_octets
 from pcapkit.protocols.schema import EnumSchema, Schema, schema_final
 from pcapkit.utilities.logging import SPHINX_TYPE_CHECKING
@@ -157,9 +158,13 @@ class SourceRoute(RoutingType, code=Enum_Routing.Source_Route):
 
     #: Reserved.
     reserved: 'bytes' = PaddingField(length=4)
-    #: Addresses.
+    #: Addresses. ``Hdr Ext Len`` is twice their number (:rfc:`2460#section-4.4`,
+    #: the only text giving the Type 0 layout: :rfc:`8200` obsoletes it, and
+    #: :rfc:`5095` deprecates Type 0), so an odd one leaves part of an address,
+    #: which :func:`~pcapkit.corekit.schema.entries.whole_entries` refuses.
     ip: 'list[IPv6Address]' = ListField(
-        length=lambda pkt: pkt['__length__'],
+        length=whole_entries(lambda pkt: pkt['__length__'], 16,
+                             'IPv6-Route: [TypeNo 0] invalid format: {__length__} octet(s) of addresses'),
         item_type=IPv6AddressField(),
     )
 

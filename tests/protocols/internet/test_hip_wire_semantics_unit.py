@@ -180,7 +180,7 @@ class HIPWireSemanticsTests(unittest.TestCase):
                                                   'type': 1, 'spi': 7}]})
 
         # ``spi=`` alone agrees with the form that restates the type, rather
-        # than raising ``FieldValueError: invalid locator type or length``.
+        # than refusing the locator for its type and length.
         self.assertEqual(derived.hex(), restated.hex())
         # Locator Type 1, Locator Length 5 -- the SPI plus a 128-bit address.
         self.assertEqual(derived[4:7].hex(), '000105')
