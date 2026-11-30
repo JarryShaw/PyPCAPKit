@@ -189,6 +189,23 @@ switch follows, and how a site refuses under its RFC, are on :ref:`rfc-conforman
        ``_SCTPChunkGuessPayload.default_payload_class`` reads it and every
        chunk after it as raw data (:file:`scapy/layers/sctp.py`,
        :data:`~pcapkit.toolkit.pcap._SCAPY_SCTP_CHUNKS`)
+   * - IPv4 reassembly, a whole datagram, :attr:`IP.__isolate_atomic__
+       <pcapkit.foundation.reassembly.ip.reassembly.IP.__isolate_atomic__>`
+     - unset
+     - one with **DF** clear releases the buffer its BUFID names
+       (:rfc:`791#section-3.2`); one with **DF** set is atomic, its
+       Identification ignored (:rfc:`6864#section-4.1`)
+   * -
+     - ``wireshark``
+     - it releases nothing: ``dissect_ip_v4`` calls ``fragment_add_check`` only
+       under **MF** or a non-zero offset (:file:`dissectors/packet-ip.c`)
+   * -
+     - ``dpkt``
+     - as unset
+   * -
+     - ``scapy``
+     - it releases nothing: ``_defrag_ip_pkt`` buffers a datagram only under
+       **MF** or a non-zero offset (:file:`scapy/layers/inet.py`)
    * - IPv6 reassembly, :attr:`IPv6.__isolate_atomic__
        <pcapkit.foundation.reassembly.ipv6.reassembly.IPv6.__isolate_atomic__>`
      - unset
@@ -250,9 +267,9 @@ switch follows, and how a site refuses under its RFC, are on :ref:`rfc-conforman
      - ``scapy``
      - as unset
 
-IPv4 reassembly ignores a whole datagram (:issue:`2961`), and TCP flow tracing
-opens a new flow on a SYN that reuses a flow's endpoints (:issue:`2962`), as
-Wireshark does, whatever the value.
+Whatever the value, IPv4 reassembly reports no whole datagram (:issue:`2961`), and
+TCP flow tracing opens a new flow on a SYN that reuses a flow's endpoints, as
+Wireshark does (:issue:`2962`).
 
 Availability
 ------------

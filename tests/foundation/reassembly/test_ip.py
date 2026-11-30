@@ -86,8 +86,9 @@ class IPReassemblyTests(unittest.TestCase):
         reasm(self._packet(num=1, fo=0, mf=True, payload=b'abcdefgh'))
         reasm(self._packet(num=2, fo=0, mf=False, payload=b'ignored', header=b'fresh'))
 
-        # the unfragmented datagram flushes nothing, so reading the datagrams
-        # reports the pending one incomplete and alone (#2961)
+        # the unfragmented datagram releases the pending one, reported incomplete,
+        # and is not reported itself (#2961, #3231)
+        self.assertEqual(reasm._buffer, {})
         datagram, = reasm.datagram
         self.assertFalse(datagram.completed)
         self.assertEqual(datagram.index, (1,))

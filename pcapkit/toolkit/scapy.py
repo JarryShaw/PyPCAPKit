@@ -530,11 +530,12 @@ def ipv4_reassembly(packet: 'Packet', *, count: 'int' = -1) -> 'IP_Packet[IPv4Ad
     (:class:`scapy.layers.inet.IP`) whose header -- as many octets as its IHL counts,
     and at least 20 -- lies inside the frame and every IP datagram carrying it (see
     :func:`_within_datagrams`), and that is a fragment, with **MF** set or a non-zero
-    fragment offset, whatever its **DF** (``scapy.layers.inet.IP.flags.DF``) flag, as
-    :func:`pcapkit.toolkit.pcap._ipv4_fragment` reads one. A zero-length frame has
-    none, since the IPv4 layer of defaults `Scapy`_ hands it back as at the ``RAW``
-    and ``IPV4`` link types (see :func:`_frame`) is no fragment. In an IP-in-IP
-    tunnel, the layer is the first that is a fragment (see :func:`_fragment`).
+    fragment offset, whatever its **DF** (``scapy.layers.inet.IP.flags.DF``) flag, or a
+    whole datagram with **DF** clear, as :func:`pcapkit.toolkit.pcap._ipv4_datagram`
+    reads one. A zero-length frame has none, though `Scapy`_ hands it back as an IPv4
+    layer of defaults at the ``RAW`` and ``IPV4`` link types (see :func:`_frame`). In
+    an IP-in-IP tunnel, the layer is the first that is a fragment (see
+    :func:`_fragment`).
 
     Args:
         packet: Scapy packet.
@@ -549,13 +550,14 @@ def ipv4_reassembly(packet: 'Packet', *, count: 'int' = -1) -> 'IP_Packet[IPv4Ad
 
     .. versionchanged:: 1.10.0
 
-       A packet is reassembled if its IPv4 layer is a fragment, with **DF** set or
-       clear, rather than whenever **DF** is clear, so a whole datagram is not
-       (:issue:`3216`).
+       A packet whose IPv4 layer is a fragment with **DF** set is reassembled too,
+       rather than dismissed (:issue:`3216`).
 
     """
     if (ipv4 := cast('IP | None', _fragment(packet, 'IP'))) is not None:
-        if not (ipv4.flags.MF or ipv4.frag):    # dismiss whole datagram
+        # NOTE: a whole datagram is dismissed if atomic, DF set (RFC 6864, section 4.1), or
+        # if it is the layer of defaults Scapy makes of a zero-length frame (#1676).
+        if not (ipv4.flags.MF or ipv4.frag) and (ipv4.flags.DF or not _frame(packet)):
             return None
         # NOTE: keep only the octets inside every enclosing datagram, dropping the
         # trailer Scapy files as padding (#1623); read IHL and Total Length off them (#1676).

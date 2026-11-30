@@ -6,7 +6,7 @@ Length 0, as TCP segmentation offload leaves them, a reassembler that takes the
 data length from ``tl - ihl`` made ``extract(fin, reassembly=['ipv4'])``
 report four ``PARTIAL`` datagrams with no payload under every engine. Wireshark
 does not reassemble such a frame at all -- it is one segment -- and IPv4
-reassembly takes fragments only (#2961), so neither capture reports a datagram.
+reassembly reports fragmented datagrams only (#2961), so neither capture reports one.
 
 A two-fragment UDP datagram with the Total Length of one fragment zeroed is
 read the way Wireshark 4.6.9 reads it, as that fragment's captured length.

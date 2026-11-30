@@ -187,7 +187,7 @@ def _ip_cases() -> 'list[Case]':
                                   kind, tuple(frames), streams, strict))
 
         # unfragmented: one packet, offset 0 and MF clear, which IPv4 reassembly
-        # does not take (#2961) and IPv6 reassembles as an atomic fragment
+        # does not report (#2961) and IPv6 reassembles as an atomic fragment
         if kind == 'ipv4':
             label, frame, streams = 'unfragmented', ethernet(ipv4(IP_PAYLOAD, ident=0x0101), 0x0800), ()
         else:

@@ -1,14 +1,13 @@
 # -*- coding: utf-8 -*-
-"""IPv4 reassembly takes fragments only, whatever their DF flag. C.f. #2961.
+"""IPv4 reassembly reports fragmented datagrams only, whatever their DF flag. C.f. #2961.
 
 The IPv4 adapters handed every datagram with DF clear to reassembly, a whole
 one included, and dismissed every one with DF set, a fragment included. So each
-unfragmented frame came out as a one-fragment datagram, and a whole datagram
-reusing a buffered BUFID flushed that buffer (#2270). The owner ruled for
-Wireshark's convention: only a fragment, MF set or a non-zero offset, enters
-reassembly, and DF plays no part. A whole datagram neither appears in the output
-nor flushes a buffer, its BUFID's included; only its timestamp still advances the
-timeout.
+unfragmented frame came out as a one-fragment datagram. The owner ruled for
+Wireshark's convention: a fragment, MF set or a non-zero offset, enters
+reassembly whatever its DF flag, and a whole datagram never appears in the
+output; its timestamp still advances the timeout. What a whole datagram does to
+the buffer its BUFID names is pinned under #3231.
 
 Every case builds its octets here and reads no capture. Classes are imported
 inside each test, after :func:`~tests._support.reimport_once_per_class`.
@@ -62,8 +61,8 @@ class FakeFrame:
         return self.layers[name]
 
 
-class TestIPv4ReassemblyIgnoresWholeDatagrams(unittest.TestCase):
-    """Pin that the IPv4 reassembler ignores a datagram with offset zero and MF clear."""
+class TestIPv4ReassemblyReportsNoWholeDatagram(unittest.TestCase):
+    """Pin that the IPv4 reassembler reports no datagram with offset zero and MF clear."""
 
     def setUp(self) -> None:
         reimport_once_per_class(self)
@@ -91,17 +90,6 @@ class TestIPv4ReassemblyIgnoresWholeDatagrams(unittest.TestCase):
                 self.assertEqual(reasm._buffer, {})  # pylint: disable=protected-access
                 self.assertEqual(reasm.datagram, ())
 
-    def test_a_whole_datagram_flushes_no_buffer(self) -> None:
-        # a whole datagram reusing a buffered BUFID leaves that buffer as it was
-        for strict in (True, False):
-            with self.subTest(strict=strict):
-                reasm = self._reassembler(strict,
-                                          self._packet(num=1, fo=0, mf=True, payload=b'A' * 16),
-                                          self._packet(num=2, fo=0, mf=False, payload=b'B' * 16))
-                buf, = reasm._buffer.values()  # pylint: disable=protected-access
-                self.assertEqual((buf.index, bytes(buf.datagram)), ([1], b'A' * 16))
-                self.assertEqual(reasm._dtgram, [])  # pylint: disable=protected-access
-
     def test_a_whole_datagram_still_advances_the_timeout(self) -> None:
         from pcapkit.foundation.reassembly.data import Completion
         from pcapkit.foundation.reassembly.ipv4.reassembly import IPv4
@@ -119,8 +107,8 @@ class TestIPv4ReassemblyIgnoresWholeDatagrams(unittest.TestCase):
 
 
 @unittest.skipUnless(HAS_RUNTIME, 'runtime dependencies not installed')
-class TestIPv4AdapterHandsOverFragmentsOnly(unittest.TestCase):
-    """Pin which IPv4 layers the PCAP and PCAP-NG adapters hand to reassembly."""
+class TestIPv4AdapterHandsOverFragments(unittest.TestCase):
+    """Pin that the PCAP and PCAP-NG adapters hand a fragment to reassembly whatever its DF flag."""
 
     def setUp(self) -> None:
         reimport_once_per_class(self)
@@ -136,12 +124,6 @@ class TestIPv4AdapterHandsOverFragmentsOnly(unittest.TestCase):
         from pcapkit.toolkit import pcap, pcapng
 
         return {'pcap': pcap.ipv4_reassembly, 'pcapng': pcapng.ipv4_reassembly}
-
-    def test_a_whole_datagram_is_not_handed_over(self) -> None:
-        for name, adapter in self._adapters().items():
-            for df in (False, True):
-                with self.subTest(adapter=name, df=df):
-                    self.assertIsNone(adapter(self._frame('whole', df=df)))
 
     def test_a_fragment_is_handed_over_whatever_its_df_flag(self) -> None:
         for name, adapter in self._adapters().items():
@@ -212,22 +194,19 @@ class TestIPv4ReassemblyOutputHoldsFragmentedDatagramsOnly(unittest.TestCase):
 
         frames = ipv4_frames((1, 'whole', False), (2, 'whole', True),
                              (3, 'first', False), (3, 'last', False),
-                             (4, 'first', True), (4, 'last', True),
-                             (5, 'first', False), (5, 'whole', False), (5, 'last', False))
+                             (4, 'first', True), (4, 'last', True))
         for pcapng in (False, True):
             with self.subTest(pcapng=pcapng):
                 datagrams = reassemble(self, 'default', frames, pcapng=pcapng)
                 self.assertEqual(self._summary(datagrams),
                                  [(3, (3, 4), Completion.COMPLETE, DATAGRAM),
-                                  (4, (5, 6), Completion.COMPLETE, DATAGRAM),
-                                  (5, (7, 9), Completion.COMPLETE, DATAGRAM)])
+                                  (4, (5, 6), Completion.COMPLETE, DATAGRAM)])
 
     def test_no_engine_reports_a_whole_datagram(self) -> None:
         from pcapkit.foundation.reassembly.data import Completion
 
-        # DF clear throughout, since the DPKT and Scapy adapters still dismiss
-        # a fragment with DF set
-        frames = ipv4_frames((1, 'whole', False), (2, 'first', False), (2, 'whole', False),
+        # each whole datagram has an ID of its own, so it releases no buffer (#3231)
+        frames = ipv4_frames((1, 'whole', False), (2, 'first', False), (4, 'whole', False),
                              (2, 'last', False), (3, 'whole', False))
         for engine in ('default', 'dpkt', 'scapy'):
             with self.subTest(engine=engine):

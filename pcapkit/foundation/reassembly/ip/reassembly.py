@@ -89,25 +89,31 @@ class IP(ReassemblyBase[Packet[_AT], Datagram[_AT], BufferID, Buffer[_AT]], Gene
 
     .. versionchanged:: 1.10.0
 
-       A datagram with fragment offset zero and **MF** clear is ignored unless
-       :attr:`__isolate_atomic__` is set, rather than flushing the buffer its
-       BUFID names and being reported, so IPv4 reassembly reports fragmented
-       datagrams only, as Wireshark does (:issue:`2961`). With
-       :data:`~pcapkit.utilities.config.MIMIC` at ``'wireshark'`` it is ignored
-       whatever :attr:`__isolate_atomic__` says, and a ``timeout`` left out is
-       :data:`math.inf` (:issue:`3224`).
+       A datagram with fragment offset zero and **MF** clear is not reported
+       unless :attr:`__isolate_atomic__` is set, so IPv4 reassembly reports
+       fragmented datagrams only (:issue:`2961`). It still releases the buffer
+       its BUFID names, except with :data:`~pcapkit.utilities.config.MIMIC` at
+       ``'wireshark'`` or ``'scapy'`` (:issue:`3231`). With ``'wireshark'`` it
+       is ignored whatever :attr:`__isolate_atomic__` says, and a ``timeout``
+       left out is :data:`math.inf` (:issue:`3224`).
 
     """
     if TYPE_CHECKING:
         protocol: 'Type[IP_Protocol]'
 
     #: bool: Whether a datagram with fragment offset zero and **MF** clear is
-    #: reassembled in isolation from the buffer its BUFID names, rather than
-    #: ignored. A whole IPv4 datagram is no fragment, so it is ignored, as
-    #: Wireshark ignores it: it flushes no buffer, and only its timestamp
-    #: advances the reassembly timeout (:issue:`2961`). IPv6 overrides this,
-    #: since :rfc:`6946#section-4` processes an atomic fragment in isolation and
-    #: keeps its buffer intact (:issue:`2270`).
+    #: reassembled in isolation from the buffer its BUFID names. If not, it is a
+    #: whole IPv4 datagram, which is not reported (:issue:`2961`) but releases
+    #: that buffer, reported incomplete, as :rfc:`791#section-3.2` has it. The
+    #: adapters hand one over only with **DF** clear, since
+    #: :rfc:`6864#section-4.1` has an atomic datagram's ID ignored. With
+    #: :data:`~pcapkit.utilities.config.MIMIC` at ``'wireshark'`` or ``'scapy'``
+    #: it releases nothing, as Wireshark's ``dissect_ip_v4``
+    #: (:file:`epan/dissectors/packet-ip.c`) and Scapy's ``_defrag_ip_pkt``
+    #: (:file:`scapy/layers/inet.py`) defragment only under **MF** or a non-zero
+    #: offset (:issue:`3231`). IPv6 overrides this, since :rfc:`6946#section-4`
+    #: processes an atomic fragment in isolation and keeps its buffer intact
+    #: (:issue:`2270`).
     __isolate_atomic__: 'bool' = False
 
     #: bool: Whether a fragment overlapping another of its datagram abandons
@@ -158,15 +164,22 @@ class IP(ReassemblyBase[Packet[_AT], Datagram[_AT], BufferID, Buffer[_AT]], Gene
         # belong to.
         self.expire(TS)
 
-        # A datagram with fragment offset zero and MF clear is no IPv4 fragment,
-        # and Wireshark defragments only under MF or a non-zero offset, so it is
-        # ignored: it enters no buffer and flushes none, its BUFID's included
-        # (#2961). An IPv6 atomic fragment "MUST" be processed in isolation, and
-        # fragments queued under its BUFID "MUST NOT" be discarded (RFC 6946,
-        # section 4), so it is reassembled apart from that buffer (#2270), but
-        # PCAPKIT_MIMIC=wireshark ignores it as a whole IPv4 datagram (#3224).
+        # A whole IPv4 datagram, fragment offset zero and MF clear, releases the
+        # buffer its BUFID names (RFC 791, section 3.2) and enters none (#2961).
+        # Wireshark and Scapy defragment only under MF or a non-zero offset, so
+        # under their PCAPKIT_MIMIC it releases nothing (#3231).
         isolated = not FO and not MF
-        if isolated and (config.MIMIC == 'wireshark' or not self.__isolate_atomic__):
+        if isolated and not self.__isolate_atomic__:
+            if BUFID in self._buffer and config.MIMIC not in ('wireshark', 'scapy'):
+                logger.debug('%s: releasing buffer %s on frame %d, a whole datagram',
+                             self.name, BUFID, info.num)
+                self._release(self._buffer.pop(BUFID), bufid=BUFID)
+            return
+        # An IPv6 atomic fragment "MUST" be processed in isolation, and fragments
+        # queued under its BUFID "MUST NOT" be discarded (RFC 6946, section 4), so
+        # it is reassembled apart from that buffer (#2270), but
+        # PCAPKIT_MIMIC=wireshark ignores it as a whole IPv4 datagram (#3224).
+        if isolated and config.MIMIC == 'wireshark':
             return
 
         # the header of the fragment at offset zero is the reassembled datagram's

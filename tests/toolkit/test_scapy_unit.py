@@ -207,12 +207,14 @@ class ScapyToolkitTests(unittest.TestCase):
         self.assertEqual(reassembled.fo, 16)
 
         self.assertIsNone(toolkit.ipv4_reassembly(self._make_ether_raw(), count=1))
-        # a fragment is reassembled whatever its DF flag, and a whole datagram never (#3216)
+        # a fragment is reassembled whatever its DF flag (#3216), a whole datagram with DF clear alone (#3231)
         df_set = toolkit.ipv4_reassembly(self._make_ipv4_fragment(df=True), count=3)
         assert df_set is not None
         self.assertEqual((df_set.fo, df_set.mf, df_set.payload),
                          (reassembled.fo, reassembled.mf, reassembled.payload))
-        self.assertIsNone(toolkit.ipv4_reassembly(self._make_ipv4_fragment(whole=True), count=1))
+        whole = toolkit.ipv4_reassembly(self._make_ipv4_fragment(whole=True), count=1)
+        assert whole is not None
+        self.assertEqual((whole.fo, whole.mf, bytes(whole.payload)), (0, False, b'fragment'))
         self.assertIsNone(toolkit.ipv4_reassembly(self._make_ipv4_fragment(df=True, whole=True), count=1))
 
         v6_packet = self._make_ipv6_fragment()
@@ -618,7 +620,7 @@ class ScapyFrameGuardTests(unittest.TestCase):
                 extractor = extract(self, [b'', frame], linktype, store=True, reassembly=['ipv4'])
                 self.assertEqual(len(extractor.frame), 2)
                 self.assertIsNone(toolkit.ipv4_reassembly(extractor.frame[0]))
-                # the second frame is no fragment, so it reassembles to nothing (#2961)
+                # the second frame is a whole datagram, which is not reported (#2961)
                 self.assertEqual(list(extractor.reassembly.ipv4), [])
 
     def test_a_zero_length_frame_carries_no_octets(self) -> None:
@@ -646,7 +648,7 @@ class ScapyFrameGuardTests(unittest.TestCase):
 
         ip = {'src': '192.0.2.1', 'dst': '198.51.100.1', 'proto': 17}
         ipv6 = {'src': '2001:db8::1', 'dst': '2001:db8::2', 'nh': 4}
-        # a first fragment, which IPv4 reassembly reads where it reads no whole datagram (#3216)
+        # a first fragment, which IPv4 reassembly reads whatever its DF flag (#3216)
         tso = bytearray(bytes(IP(**ip, id=3, flags='MF') / Raw(b'A' * 16)))
         tso[2:4] = b'\x00\x00'      # a Total Length of 0, as TCP segmentation offload leaves it
         # an IPv4 header of 24 octets, its options cut short by a Payload Length of 22

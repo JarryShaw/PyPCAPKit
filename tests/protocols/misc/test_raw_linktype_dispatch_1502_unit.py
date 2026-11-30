@@ -64,7 +64,7 @@ class TestRawLinktypeDispatch(unittest.TestCase):
                 extractor = self._extract(build(101, [record for record, _ in RECORDS]), suffix)
                 self.assertEqual([frame.protochain.chain for frame in extractor.frame],
                                  [chain for _, chain in RECORDS])
-                # a whole datagram, which IPv4 reassembly does not take (#2961)
+                # a whole datagram, which IPv4 reassembly does not report (#2961)
                 self.assertEqual(sum('IPv4' in frame for frame in extractor.frame), 1)
                 self.assertEqual(list(extractor.reassembly.ipv4), [])
                 for frame in extractor.frame:

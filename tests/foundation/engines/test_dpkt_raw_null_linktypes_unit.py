@@ -28,7 +28,7 @@ from tests.protocols.link.test_loopback_unit import IPV6, _pcap
 HAS_DPKT = importlib.util.find_spec('dpkt') is not None
 
 #: The loopback tests' IPv4 datagram with **MF** set, a first fragment, which IPv4
-#: reassembly reads where it reads no whole datagram (#3216).
+#: reassembly reads whatever its DF flag (#3216).
 IPV4 = IPV4_WHOLE[:6] + bytes([IPV4_WHOLE[6] | 0x20]) + IPV4_WHOLE[7:]
 
 #: ``(link type, records, dpkt class name per record)``.
