@@ -93,6 +93,8 @@ from pcapkit.protocols.internet.hopopt.schema import UnassignedOption as Schema_
 from pcapkit.protocols.internet.ipv6_ext.protocol import IPv6_Ext
 from pcapkit.protocols.misc.no_payload.protocol import NoPayload
 from pcapkit.protocols.schema import Schema
+from pcapkit.utilities import config
+from pcapkit.utilities.conformance import nonconforming
 from pcapkit.utilities.exceptions import BaseError, CaughtByCaller, ProtocolError, UnsupportedCall
 from pcapkit.utilities.warnings import ProtocolWarning, RegistryWarning, warn
 
@@ -987,7 +989,25 @@ class HOPOPT(IPv6_Ext[Data_HOPOPT, Schema_HOPOPT],
             Parsed option data.
 
         Raises:
-            ProtocolError: If the option is malformed.
+            ProtocolError: If the option is malformed; or, on a construction,
+                if a ``NULL``, ``IPv4`` or ``IPv6`` TaggerID's ``TidLen`` is not
+                the ``0``, ``3`` or ``15`` :rfc:`6621#section-6.1.1` fixes,
+                unless :data:`~pcapkit.utilities.config.MIMIC` is
+                ``'wireshark'``.
+
+        Warns:
+            ProtocolWarning: If, on a parse or a rebuild, such a ``TidLen`` is
+                another; the TaggerID is then its ``TidLen + 1`` octets, as
+                :func:`~pcapkit.utilities.conformance.nonconforming` reads on.
+                Under :data:`~pcapkit.utilities.config.MIMIC` at
+                ``'wireshark'``, whose ``dissect_opt_smf_dpd`` reads them so,
+                nothing is warned of.
+
+        .. versionchanged:: 1.10.0
+
+           Such a ``TidLen`` is refused on a construction alone, where a parse
+           raised :exc:`~pcapkit.utilities.exceptions.FieldValueError` or, for
+           ``NULL``, read it silently (:issue:`3238`).
 
         """
         mode = schema.mode
@@ -1005,6 +1025,14 @@ class HOPOPT(IPv6_Ext[Data_HOPOPT, Schema_HOPOPT],
                 raise ProtocolError(f'{self.alias}: [OptNo {schema.type}] '
                                     f'unknown tagger-id type: {tid_key!r}') from None
             tid_len = schema.info['len']
+            # NOTE: RFC 6621 fixes these types' TidLen, past which the TaggerID is read as octets, as
+            # Wireshark's ``dissect_opt_smf_dpd`` reads it (#3238).
+            if (tid_type == Enum_TaggerID.NULL and tid_len) \
+                    or (tid_type == Enum_TaggerID.IPv4 and tid_len != 3) \
+                    or (tid_type == Enum_TaggerID.IPv6 and tid_len != 15):
+                nonconforming(f'{self.alias}: [OptNo {schema.type}] invalid TaggerID length: '
+                              f'{tid_len} for type {tid_type.name}',
+                              mimic='accept' if config.MIMIC == 'wireshark' else None)
 
             opt = Data_SMFIdentificationBasedDPDOption(
                 type=schema.type,
@@ -1729,9 +1757,23 @@ class HOPOPT(IPv6_Ext[Data_HOPOPT, Schema_HOPOPT],
             ProtocolError: If the DPD mode is a name, or a member or code
                 that does not fit in one bit; if the TaggerID type is a name,
                 a :obj:`bool`, or a member or code that does not fit in three
-                bits; if the Tagger ID does not fit the TaggerID type, the
-                H-DPD Hash Assist Value is empty, or the option data is too
-                long for its one-octet ``Opt Data Len``.
+                bits; if a Tagger ID is given for the ``NULL`` type, or one of
+                another type is not 1 to 16 octets; if the H-DPD Hash Assist
+                Value is empty, or the option data is too long for its
+                one-octet ``Opt Data Len``.
+
+        Note:
+            An ``IPv4`` or ``IPv6`` Tagger ID of another length is not refused
+            here but by :meth:`read`, so
+            :meth:`~pcapkit.protocols.protocol.Protocol.from_fields` refuses it,
+            unless :data:`~pcapkit.utilities.config.MIMIC` is ``'wireshark'``,
+            while a direct call makes it, and a rebuild of a parse that read
+            one round-trips. The ``TidLen`` of a ``NULL`` type is ``opt``'s.
+
+        .. versionchanged:: 1.10.0
+
+           Such a Tagger ID is refused on a construction alone, and a ``NULL``
+           type's ``TidLen`` is kept (:issue:`3238`).
 
         """
         if opt is not None:
@@ -1768,16 +1810,18 @@ class HOPOPT(IPv6_Ext[Data_HOPOPT, Schema_HOPOPT],
 
             if tid_kind == Enum_TaggerID.NULL:
                 tid_ok = tid_len == 0
-            elif tid_kind == Enum_TaggerID.IPv4:
-                tid_ok = tid_len == 4
-            elif tid_kind == Enum_TaggerID.IPv6:
-                tid_ok = tid_len == 16
             else:
-                # TidLen is 4 bits and holds the length minus one.
+                # NOTE: TidLen is 4 bits and holds the length minus one; one an IPv4 or IPv6
+                # TaggerID does not take is refused by ``read`` (#3238).
                 tid_ok = 1 <= tid_len <= 16
             if not tid_ok:
                 raise ProtocolError(f'{self.alias}: [OptNo {code}] invalid TaggerID length {tid_len} '
                                     f'for type {tid_kind}')
+            if tid_len:
+                tid_info = tid_len - 1
+            else:
+                # NOTE: A NULL TaggerID's TidLen rebuilds as parsed (#3238).
+                tid_info = self._make_uint(getattr(opt, 'tid_len', 0), bits=4, name='TidLen')
 
             schema = Schema_SMFIdentificationBasedDPDOption(
                 type=code,
@@ -1785,7 +1829,7 @@ class HOPOPT(IPv6_Ext[Data_HOPOPT, Schema_HOPOPT],
                 info={
                     'mode': 0,
                     'type': tid_kind,
-                    'len': max(tid_len - 1, 0),
+                    'len': tid_info,
                 },
                 tid=tid_bytes if tid_len else None,
                 id=id,

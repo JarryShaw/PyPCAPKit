@@ -308,9 +308,8 @@ class OptionAreaCutTests(unittest.TestCase):
 
     def test_cut_option_that_does_not_rebuild_is_refused_quietly(self) -> None:
         # a Binding Refresh Advice cut after its type reads a length of zero, which
-        # its parser refuses; an IPv6 Address/Prefix cut before its code reads a
-        # code of zero, which its closed enumeration refuses; a Flow Identification
-        # cut where its sub-options start is made with a length that leaves them out
+        # its parser refuses; a Flow Identification cut where its sub-options start
+        # is made with a length that leaves them out
         from pcapkit.protocols.internet.ipv6.protocol import IPv6
         from pcapkit.protocols.internet.mh.protocol import MH
         from pcapkit.protocols.misc.raw.protocol import Raw
@@ -318,8 +317,6 @@ class OptionAreaCutTests(unittest.TestCase):
 
         for raw, error in (
             (BRR_BRA[:9], r'option cut short: MH: \[Opt 2\] invalid format'),
-            (bytes.fromhex('3b03000000000000' '2212'),
-             'option cut short: 0 is not a valid IPv6AddressPrefixCode'),
             (FID[:16], 'option cut short does not rebuild as captured'),
         ):
             with self.subTest(raw=raw.hex()):
@@ -347,6 +344,20 @@ class OptionAreaCutTests(unittest.TestCase):
                                  [Option.Binding_Refresh_Advice] + [Option.PadN] * (cut > 12))
                 self.assertEqual(mh.__header__.data.__dict__['__short_read__'], ('options', cut - 8))
                 self.assertRebuildsQuietly(MH, mh, raw)
+
+    def test_cut_closed_code_stands_unreported(self) -> None:
+        # an IPv6 Address/Prefix cut before its code reads a code of zero the
+        # capture never held, which its closed enumeration lacks: the option is
+        # kept as it rebuilds, and the code is not warned of (#3238)
+        from pcapkit.const.mh.option import Option
+        from pcapkit.protocols.internet.mh.protocol import MH
+
+        raw = bytes.fromhex('3b03000000000000' '2212')
+        mh, messages = self.parse(lambda: MH(raw))
+        self.assertEqual(messages, [])
+        option = mh.info.options[Option.Mobility_Header_IPv6_Address_Prefix]
+        self.assertEqual((type(option.code), option.code), (int, 0))
+        self.assertRebuildsQuietly(MH, mh, raw)
 
 
     def test_list_short_of_an_item_is_refused_quietly(self) -> None:

@@ -1426,12 +1426,11 @@ class MHUnitTests(unittest.TestCase):
             # read-back is where a minting enum would produce ``Unassigned_77``.
             # Per the owner's ruling on GitHub issue #877 (see
             # ``test_mh_rfc5568_local_enums_cover_unregistered_value_sets``),
-            # the closed :class:`FastBindingAcknowledgmentStatus` raises
-            # instead, and it does so on construction itself, before there is
-            # any wire-format bytes object to round-trip at all.
-            from pcapkit.utilities.exceptions import EnumValueError
+            # the closed :class:`FastBindingAcknowledgmentStatus` mints none, and
+            # the read-back of a construction refuses the code (#3238).
+            from pcapkit.utilities.exceptions import ProtocolError
 
-            with self.assertRaises(EnumValueError):
+            with self.assertRaisesRegex(ProtocolError, '77 is no FastBindingAcknowledgmentStatus'):
                 MH.from_fields(next=TransType.UDP, checksum=b'\x12\x34',
                                type=Packet.Fast_Binding_Acknowledgment,
                                data={'status': 77, 'key_mngt': False, 'seq': 1, 'lifetime': 4,
@@ -1444,17 +1443,13 @@ class MHUnitTests(unittest.TestCase):
         Both are therefore enumerated in :mod:`pcapkit.protocols.internet.mh.protocol`
         itself rather than in :mod:`pcapkit.const.mh`. Per the owner's ruling
         on GitHub issue #877, both stay **closed**: a value the RFC leaves
-        unassigned raises rather than being minted an ``Unassigned_N``
-        placeholder member (GitHub issue #880) -- a minting path bypasses
-        ``_missing_``'s own ``0 <= value <= 255`` guard and, for an unknown
-        *name*, aliases a second unknown key onto the first at a shared ``-1``
-        sentinel. So an unassigned code does not grow the class. Over IPv4
-        ``@beholder`` replaces the MH layer and everything above it with
-        :class:`~pcapkit.protocols.misc.raw.protocol.Raw`; over IPv6 the MH header is
-        replaced by ``Raw``, which ends the walk, so the layers above stay
-        unparsed (:issue:`2477`) --
-        see ``test_mh_local_enums_raise_and_do_not_alias`` for that distinction
-        and the other two RFC-inline enums.
+        unassigned is not minted an ``Unassigned_N`` placeholder member (GitHub
+        issue #880) -- a minting path bypasses ``_missing_``'s own
+        ``0 <= value <= 255`` guard and, for an unknown *name*, aliases a second
+        unknown key onto the first at a shared ``-1`` sentinel. So an unassigned
+        code does not grow the class; the MH parse reads it on as an ``int`` and
+        warns (#3238) -- see ``test_mh_local_enums_stay_closed_and_do_not_alias`` for
+        the other two RFC-inline enums.
         """
         from pcapkit.const.mh.option import Option
         from pcapkit.const.mh.packet import Packet
@@ -1536,17 +1531,24 @@ class MHUnitTests(unittest.TestCase):
             ]:
                 self.assertIs(handover_initiate(wire).options[apfx_type].code, member, wire)
 
-        with self.subTest('unassigned values raise instead of minting'):
+        with self.subTest('unassigned values read on as an int instead of minting'):
+            from pcapkit.utilities.warnings import ProtocolWarning
+
+            sizes = len(list(FastBindingAcknowledgmentStatus)), len(list(IPv6AddressPrefixCode))
             # 2..127 is the unassigned half of the "accepted" range, 132..255 of
-            # the "rejected" one; both must raise rather than parse.
+            # the "rejected" one; both read on with a warning (#3238).
             for wire in (2, 77, 127, 132, 255):
-                with self.assertRaises(EnumValueError):
-                    fback(wire)
+                with self.assertWarnsRegex(ProtocolWarning, f': {wire} is no FastBindingAcknowledgmentStatus'):
+                    status = fback(wire).status
+                self.assertEqual((type(status), status), (int, wire))
 
             # RFC 5568 assigns 1 through 4 only, so 0 and 5..255 are unassigned.
             for wire in (0, 5, 200, 255):
-                with self.assertRaises(EnumValueError):
-                    handover_initiate(wire)
+                with self.assertWarnsRegex(ProtocolWarning, f': {wire} is no IPv6AddressPrefixCode'):
+                    code = handover_initiate(wire).options[apfx_type].code
+                self.assertEqual((type(code), code), (int, wire))
+            self.assertEqual((len(list(FastBindingAcknowledgmentStatus)), len(list(IPv6AddressPrefixCode))),
+                             sizes)
 
         with self.subTest('out-of-octet values are rejected'):
             for enum_cls in (FastBindingAcknowledgmentStatus, IPv6AddressPrefixCode):
@@ -1684,7 +1686,7 @@ class MHUnitTests(unittest.TestCase):
                     with self.assertRaises(EnumKeyError):
                         cls.get('bogus')
 
-    def test_mh_local_enums_raise_and_do_not_alias(self) -> None:
+    def test_mh_local_enums_stay_closed_and_do_not_alias(self) -> None:
         """GitHub issue #880: the RFC-inline helper enums stay immutable.
 
         Companion to :meth:`test_mh_rfc5568_local_enums_cover_unregistered_value_sets`,
@@ -1695,8 +1697,9 @@ class MHUnitTests(unittest.TestCase):
         :class:`LMAAddressCode` (:rfc:`5949#section-6.2.2`) -- plus three
         properties the issue measured that are not specific to any one of
         them: the ``get()``-level aliasing defect, the ``_missing_`` range
-        invariant, and the consequence of the raise once it reaches a real
-        capture, over IPv4 and over IPv6.
+        invariant, and what an unassigned code does once it reaches a real
+        capture, over IPv4 and over IPv6: the MH parse reads it on as an
+        ``int`` and warns (#3238).
         """
         import socket
         import struct
@@ -1767,14 +1770,12 @@ class MHUnitTests(unittest.TestCase):
                 self.assertEqual(len(list(enum_cls)), before)
                 self.assertTrue(all(0 <= int(member) <= 255 for member in enum_cls))
 
-        with self.subTest('over IPv4, an unassigned wire byte degrades just that one MH layer'):
-            # All four are read by direct construction from an unvalidated
-            # wire byte under ``_import_next_layer``, which is
-            # ``@beholder``-decorated and re-parses the layer as ``Raw`` on
-            # any exception. Over IPv4, which dispatches to Mobility Header
-            # through the base, non-chain-walking ``_import_next_layer``,
-            # that is the whole story: the raise costs one MH message, not
-            # the packet or the capture.
+        with self.subTest('over IPv4, an unassigned wire byte reads on and warns'):
+            # All four are read from an unvalidated wire byte. A code the RFC
+            # leaves unassigned is kept as an ``int`` with a ``ProtocolWarning``
+            # (#3238), so the MH layer, and the IPv4 frame, rebuild as captured.
+            from pcapkit.utilities.warnings import ProtocolWarning
+
             def wrap_in_ipv4(mh_payload: bytes) -> IPv4:
                 header = struct.pack(
                     '>BBHHHBBH4s4s', 0x45, 0, 20 + len(mh_payload), 0, 0, 64,
@@ -1789,9 +1790,6 @@ class MHUnitTests(unittest.TestCase):
                 data={'status': FastBindingAcknowledgmentStatus.Insufficient_resources,
                       'key_mngt': True, 'seq': 0x1234, 'lifetime': 40, 'options': []})))
             fback_raw[6] = 50  # unassigned FastBindingAcknowledgmentStatus byte
-            ip = wrap_in_ipv4(bytes(fback_raw))
-            self.assertIsInstance(ip.payload, Raw)
-            self.assertEqual(bytes(ip.payload), bytes(fback_raw))
 
             lra_raw = bytearray(bytes(MH.from_fields(
                 next=TransType.UDP, checksum=b'\x12\x34', type=Packet.Localized_Routing_Acknowledgment,
@@ -1799,16 +1797,18 @@ class MHUnitTests(unittest.TestCase):
                       'status': LocalizedRoutingStatus.Localized_Routing_Not_Allowed,
                       'lifetime': 600})))
             lra_raw[9] = 50  # unassigned LocalizedRoutingStatus byte
-            ip = wrap_in_ipv4(bytes(lra_raw))
-            self.assertIsInstance(ip.payload, Raw)
-            self.assertEqual(bytes(ip.payload), bytes(lra_raw))
 
-        with self.subTest('over IPv6, the raise ends the walk at the MH slot (GitHub issue #2477)'):
-            # IPv6 walks Mobility Header as an extension header through its own
-            # ``@beholder``-decorated ``_import_next_layer``, which makes the
-            # slot ``Raw``. ``Raw`` carries no ``next``, so the walk stops
-            # there, as RFC 8200 §4 discards the packet, and IPv6's own header
-            # fields survive.
+            for raw, enum_cls in ((fback_raw, FastBindingAcknowledgmentStatus),
+                                  (lra_raw, LocalizedRoutingStatus)):
+                with self.assertWarnsRegex(ProtocolWarning, f'50 is no {enum_cls.__name__}'):
+                    ip = wrap_in_ipv4(bytes(raw))
+                self.assertIsInstance(ip.payload, MH)
+                self.assertEqual((type(ip.payload.info.status), ip.payload.info.status), (int, 50))
+                self.assertEqual(IPv4.from_data(ip.info).data, ip.data)
+
+        with self.subTest('over IPv6, the walk goes on past the MH slot'):
+            # IPv6 walks Mobility Header as an extension header, and the header
+            # reads on, so it is one and the walk carries on past it.
             def wrap_in_ethernet_ipv6(mh_payload: bytes) -> Ethernet:
                 ipv6_header = struct.pack(
                     '>IHBB', 6 << 28, len(mh_payload), int(TransType.Mobility_Header), 64,
@@ -1819,12 +1819,13 @@ class MHUnitTests(unittest.TestCase):
 
             from pcapkit.protocols.internet.ipv6.protocol import IPv6
 
-            eth = wrap_in_ethernet_ipv6(bytes(fback_raw))
+            with self.assertWarnsRegex(ProtocolWarning, '50 is no FastBindingAcknowledgmentStatus'):
+                eth = wrap_in_ethernet_ipv6(bytes(fback_raw))
             self.assertIsInstance(eth.payload, IPv6)
-            self.assertEqual(str(eth.protochain), 'Ethernet:IPv6:Mobility_Header')
-            self.assertEqual(list(eth.payload.extension_headers.items(multi=True)), [])
-            self.assertIs(type(eth.payload.payload), Raw)
-            self.assertEqual(bytes(eth.payload.payload), bytes(fback_raw))
+            self.assertEqual([type(ext) for _, ext in eth.payload.extension_headers.items(multi=True)],
+                             [MH])
+            self.assertNotIsInstance(eth.payload.payload, (MH, Raw))
+            self.assertEqual(Ethernet.from_data(eth.info).data, eth.data)
 
     def test_mh_message_flags_pack_each_bit_independently(self) -> None:
         """Regression test: a cleared flag must not be emitted as a set bit.

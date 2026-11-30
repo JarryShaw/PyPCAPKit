@@ -1442,9 +1442,15 @@ class HIP(IPv6_Ext[Data_HIP, Schema_HIP], Internet[Data_HIP, Schema_HIP],
 
     .. versionchanged:: 1.10.0
 
-       :meth:`read` also verifies ``RVS_HMAC`` (:rfc:`8004#section-4.2.1`) and
-       ``RELAY_HMAC`` (:rfc:`9028#section-5.8`), with the :class:`HIPRegistration`
-       keys of a :class:`HIPContext` (:issue:`3187`).
+       * :meth:`read` also verifies ``RVS_HMAC`` (:rfc:`8004#section-4.2.1`) and
+         ``RELAY_HMAC`` (:rfc:`9028#section-5.8`), with the
+         :class:`HIPRegistration` keys of a :class:`HIPContext` (:issue:`3187`).
+       * A parameter whose ``Length`` is short of its fixed fields or leaves
+         part of a list entry, or a locator of a type and length
+         :rfc:`8046#section-4` gives no layout, is refused with a
+         :exc:`~pcapkit.utilities.exceptions.ProtocolError`, where each raised
+         a :exc:`~pcapkit.utilities.exceptions.FieldValueError`
+         (:issue:`3238`).
 
     """
 

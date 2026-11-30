@@ -1149,7 +1149,7 @@ class TCPUDPUnitTests(unittest.TestCase):
         from pcapkit.const.tcp.option import Option
         from pcapkit.corekit.fields.numbers import PortEnumField
         from pcapkit.protocols.transport.tcp import schema as tcp_schema
-        from pcapkit.utilities.exceptions import FieldError
+        from pcapkit.utilities.exceptions import ProtocolError
 
         tcp_field = PortEnumField(length=2, namespace=AppType, proto=TransportProtocol.tcp)
         tcp_field.name = 'srcport'
@@ -1187,7 +1187,7 @@ class TCPUDPUnitTests(unittest.TestCase):
             })
             self.assertIs(field.schema, schema_cls)
 
-        with self.assertRaises(FieldError):
+        with self.assertRaises(ProtocolError):
             tcp_schema.mptcp_data_selector({
                 'test': {'subtype': MPTCPOption.MP_JOIN.value, 'length': 12},
                 'flags': {'syn': 0, 'ack': 0},
@@ -1199,7 +1199,7 @@ class TCPUDPUnitTests(unittest.TestCase):
         self.assertEqual(type(tcp_schema.mptcp_add_address_selector({
             'length': 20,
         })).__name__, 'IPv6AddressField')
-        with self.assertRaises(FieldError):
+        with self.assertRaises(ProtocolError):
             tcp_schema.mptcp_add_address_selector({'length': 9})
 
         inner = tcp_schema.MPTCPUnknown(
@@ -1573,7 +1573,7 @@ class TCPUDPUnitTests(unittest.TestCase):
         ``ProtocolError`` when neither is set. On an :obj:`int` it would die on a bare
         :exc:`TypeError` at the flag test instead. That branch is not reachable from
         a caller -- :func:`~pcapkit.protocols.transport.tcp.schema.mptcp_data_selector`
-        rejects a flagless MP_JOIN with a ``FieldError`` before the dispatcher runs --
+        rejects a flagless MP_JOIN with a ``ProtocolError`` before the dispatcher runs --
         so the defect is latent, but latent only by virtue of a guard in a different
         file.
         The instance is parsed through ``TCP(...)`` rather than having ``_flags``

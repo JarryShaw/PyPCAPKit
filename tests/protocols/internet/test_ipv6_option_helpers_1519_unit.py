@@ -46,12 +46,6 @@ ERRORS = (
      'invalid SMF I-DPD option length: 3', 'ProtocolError'),
     ('smf_dpd_data_selector', {'test': {'len': 0, 'mode': 0}},
      'invalid SMF DPD option length: 0', 'ProtocolError'),
-    ('smf_i_dpd_tid_selector', {'info': {'type': 0, 'len': 1}}, 'invalid TaggerID length: 1',
-     'FieldValueError'),
-    ('smf_i_dpd_tid_selector', {'info': {'type': 2, 'len': 4}}, 'invalid TaggerID length: 4',
-     'FieldValueError'),
-    ('smf_i_dpd_tid_selector', {'info': {'type': 3, 'len': 16}}, 'invalid TaggerID length: 16',
-     'FieldValueError'),
     ('calipso_pad_len', {'len': 11, 'cmpt_len': 1}, 'invalid CALIPSO option length: 11', 'ProtocolError'),
     ('mpl_opt_pad_len', {'len': 3, 'flags': {'type': 1}}, 'invalid MPL option length: 3', 'ProtocolError'),
     ('mpl_opt_pad_len', {'len': 1, 'flags': {'type': 0}}, 'invalid MPL option length: 1', 'ProtocolError'),
@@ -143,13 +137,18 @@ class TestIPv6OptionHelpers(unittest.TestCase):
         from pcapkit.corekit.fields.strings import BytesField
 
         shared = self._shared()
+        # a TidLen RFC 6621 does not give an IPv4 or IPv6 TaggerID reads its octets, which
+        # the header's reader warns of (#3238)
         for tid_type, tid_len, kind in ((0, 0, NoValueField), (2, 3, IPv4AddressField),
-                                        (3, 15, IPv6AddressField), (1, 4, BytesField)):
+                                        (3, 15, IPv6AddressField), (1, 4, BytesField),
+                                        (0, 1, NoValueField), (2, 4, BytesField), (3, 3, BytesField)):
             packet = {'info': {'type': tid_type, 'len': tid_len}}
-            with self.subTest(tid_type=tid_type):
-                self.assertIs(type(shared.smf_i_dpd_tid_selector(packet, prefix='X')), kind)
+            with self.subTest(tid_type=tid_type, tid_len=tid_len):
+                field = shared.smf_i_dpd_tid_selector(packet, prefix='X')
+                self.assertIs(type(field), kind)
+                if kind is BytesField:
+                    self.assertEqual(field.length, tid_len + 1)
                 self.assertIs(packet['info']['type'], TaggerID.get(tid_type))
-        self.assertEqual(shared.smf_i_dpd_tid_selector({'info': {'type': 1, 'len': 4}}, prefix='X').length, 5)
 
     def test_shared_selectors_return_the_schemas_they_are_given(self) -> None:
         shared = self._shared()

@@ -1449,20 +1449,19 @@ class IPv6ExtensionUnitTests(unittest.TestCase):
         null_pkt = {'info': {'type': TaggerID.NULL, 'len': 0}}
         self.assertIsInstance(schema.smf_i_dpd_tid_selector(null_pkt), NoValueField)
         self.assertEqual(null_pkt['info']['type'], TaggerID.NULL)
-        with self.assertRaises(FieldValueError):
-            schema.smf_i_dpd_tid_selector({'info': {'type': TaggerID.NULL, 'len': 1}})
+        # a TidLen RFC 6621 does not give the type reads on; the reader warns of it (#3238)
+        self.assertIsInstance(schema.smf_i_dpd_tid_selector({'info': {'type': TaggerID.NULL, 'len': 1}}),
+                              NoValueField)
 
         self.assertIsInstance(schema.smf_i_dpd_tid_selector(
             {'info': {'type': TaggerID.IPv4, 'len': 3}},
         ), IPv4AddressField)
-        with self.assertRaises(FieldValueError):
-            schema.smf_i_dpd_tid_selector({'info': {'type': TaggerID.IPv4, 'len': 4}})
+        self.assertEqual(schema.smf_i_dpd_tid_selector({'info': {'type': TaggerID.IPv4, 'len': 4}}).length, 5)
 
         self.assertIsInstance(schema.smf_i_dpd_tid_selector(
             {'info': {'type': TaggerID.IPv6, 'len': 15}},
         ), IPv6AddressField)
-        with self.assertRaises(FieldValueError):
-            schema.smf_i_dpd_tid_selector({'info': {'type': TaggerID.IPv6, 'len': 16}})
+        self.assertEqual(schema.smf_i_dpd_tid_selector({'info': {'type': TaggerID.IPv6, 'len': 3}}).length, 4)
 
         self.assertIsInstance(schema.smf_i_dpd_tid_selector(
             {'info': {'type': TaggerID.DEFAULT, 'len': 2}},

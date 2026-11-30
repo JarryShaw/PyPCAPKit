@@ -484,8 +484,9 @@ class FastBindingAcknowledgmentMessage(MH):
     #: rather than drawing them from the IANA *Status Codes* registry, so this
     #: field carries the module-local
     #: :class:`~pcapkit.protocols.internet.mh.protocol.FastBindingAcknowledgmentStatus`
-    #: instead of :class:`~pcapkit.const.mh.status_code.StatusCode`.
-    status: 'FastBindingAcknowledgmentStatus'
+    #: instead of :class:`~pcapkit.const.mh.status_code.StatusCode`, or an
+    #: :class:`int` for a value it leaves unassigned (:issue:`3238`).
+    status: 'FastBindingAcknowledgmentStatus | int'
     #: Key management mobility capability flag.
     key_mngt: 'bool'
     #: Reserved bits, i.e. the seven bits after the ``K`` flag.
@@ -500,7 +501,7 @@ class FastBindingAcknowledgmentMessage(MH):
 
     if TYPE_CHECKING:
         def __init__(self, next: 'TransType', length: 'int', type: 'Packet', reserved: 'int', chksum: 'bytes',
-                     status: 'FastBindingAcknowledgmentStatus', key_mngt: 'bool',
+                     status: 'FastBindingAcknowledgmentStatus | int', key_mngt: 'bool',
                      flags_reserved: 'int', seq: 'int',
                      lifetime: 'timedelta',
                      options: 'OrderedMultiDict[Enum_Option, Option]') -> 'None': ...
@@ -700,8 +701,9 @@ class LocalizedRoutingAcknowledgmentMessage(MH):
     #: Status. :rfc:`6705#section-10.2` defines its values inline with no IANA
     #: registry behind them, so this field carries the module-local
     #: :class:`~pcapkit.protocols.internet.mh.protocol.LocalizedRoutingStatus` rather than
-    #: :class:`~pcapkit.const.mh.status_code.StatusCode`.
-    status: 'LocalizedRoutingStatus'
+    #: :class:`~pcapkit.const.mh.status_code.StatusCode`, or an :class:`int` for
+    #: a value it leaves unassigned (:issue:`3238`).
+    status: 'LocalizedRoutingStatus | int'
     #: Lifetime, in seconds.
     lifetime: 'timedelta'
     #: Mobility options.
@@ -709,7 +711,7 @@ class LocalizedRoutingAcknowledgmentMessage(MH):
 
     if TYPE_CHECKING:
         def __init__(self, next: 'TransType', length: 'int', type: 'Packet', reserved: 'int', chksum: 'bytes',
-                     seq: 'int', unsolicited: 'bool', flags_reserved: 'int', status: 'LocalizedRoutingStatus',
+                     seq: 'int', unsolicited: 'bool', flags_reserved: 'int', status: 'LocalizedRoutingStatus | int',
                      lifetime: 'timedelta',
                      options: 'OrderedMultiDict[Enum_Option, Option]') -> 'None': ...
 
@@ -1226,8 +1228,9 @@ class IPv6AddressPrefixOption(Option):
     #: Option code, see :rfc:`5568#section-6.4.2`. The codes are defined inline
     #: by the RFC with no IANA registry behind them, so this field carries the
     #: module-local
-    #: :class:`~pcapkit.protocols.internet.mh.protocol.IPv6AddressPrefixCode`.
-    code: 'IPv6AddressPrefixCode'
+    #: :class:`~pcapkit.protocols.internet.mh.protocol.IPv6AddressPrefixCode`, or
+    #: an :class:`int` for a code it leaves unassigned (:issue:`3238`).
+    code: 'IPv6AddressPrefixCode | int'
     #: Prefix length.
     prefix_length: 'int'
     #: IPv6 address/prefix. Kept separate from :attr:`prefix_length` since option
@@ -1236,7 +1239,7 @@ class IPv6AddressPrefixOption(Option):
     address: 'IPv6Address'
 
     if TYPE_CHECKING:
-        def __init__(self, type: 'Enum_Option', length: 'int', code: 'IPv6AddressPrefixCode',
+        def __init__(self, type: 'Enum_Option', length: 'int', code: 'IPv6AddressPrefixCode | int',
                      prefix_length: 'int', address: 'IPv6Address') -> 'None': ...
 
 
@@ -1625,15 +1628,16 @@ class LMAAddressOption(Option):
 
     #: Option code, see :rfc:`5949#section-6.2.2`. The codes are defined inline
     #: by the RFC with no IANA registry behind them, so this field carries the
-    #: module-local :class:`~pcapkit.protocols.internet.mh.protocol.LMAAddressCode`.
-    code: 'LMAAddressCode'
+    #: module-local :class:`~pcapkit.protocols.internet.mh.protocol.LMAAddressCode`,
+    #: or an :class:`int` for a code it leaves unassigned (:issue:`3238`).
+    code: 'LMAAddressCode | int'
     #: The reserved octet, as captured.
     reserved: 'bytes'
     #: Local mobility anchor address.
     address: 'IPv4Address | IPv6Address | bytes'
 
     if TYPE_CHECKING:
-        def __init__(self, type: 'Enum_Option', length: 'int', code: 'LMAAddressCode',
+        def __init__(self, type: 'Enum_Option', length: 'int', code: 'LMAAddressCode | int',
                      reserved: 'bytes', address: 'IPv4Address | IPv6Address | bytes') -> 'None': ...
 
 

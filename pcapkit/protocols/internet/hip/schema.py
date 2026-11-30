@@ -28,10 +28,11 @@ from pcapkit.corekit.fields.misc import ConditionalField, PayloadField, SchemaFi
 from pcapkit.corekit.fields.numbers import (EnumField, NumberField, UInt8Field, UInt16Field,
                                             UInt32Field, UInt64Field)
 from pcapkit.corekit.fields.strings import BitField, BytesField, PaddingField
+from pcapkit.corekit.schema.entries import whole_entries
 from pcapkit.corekit.schema.padding import pad_length
 from pcapkit.protocols.internet.hip.const import LOCATOR_SET_LEN
 from pcapkit.protocols.schema import EnumSchema, Schema, schema_final
-from pcapkit.utilities.exceptions import FieldValueError
+from pcapkit.utilities.exceptions import ProtocolError
 from pcapkit.utilities.logging import SPHINX_TYPE_CHECKING
 from pcapkit.utilities.warnings import ProtocolWarning, warn
 
@@ -62,7 +63,7 @@ __all__ = [
 
 if TYPE_CHECKING:
     from ipaddress import IPv6Address
-    from typing import Any, Optional
+    from typing import Any, Callable, Optional
 
     from pcapkit.corekit.fields.field import FieldBase as Field
     from pcapkit.protocols.protocol import ProtocolBase
@@ -139,7 +140,8 @@ def locator_value_selector(pkt: 'dict[str, Any]') -> 'Field':
           :class:`~pcapkit.protocols.internet.hip.schema.LocatorData` instance.
 
     Raises:
-        FieldValueError: For any other locator type and length.
+        ProtocolError: For any other locator type and length, which
+            :rfc:`8046#section-4` gives no layout.
 
     """
     if pkt['type'] == 0 and pkt['len'] == 4:
@@ -149,7 +151,7 @@ def locator_value_selector(pkt: 'dict[str, Any]') -> 'Field':
             length=20,
             schema=LocatorData,
         )
-    raise FieldValueError('invalid locator type or length')
+    raise ProtocolError(f'HIP: invalid locator type or length: {pkt["type"]}, {pkt["len"]}')
 
 
 def host_id_hi_selector(pkt: 'dict[str, Any]') -> 'Field':
@@ -198,14 +200,14 @@ def registration_type_list_len(pkt: 'dict[str, Any]') -> 'int':
         Registration type list length.
 
     Raises:
-        FieldValueError: If the parameter's ``Length`` on the wire is too
+        ProtocolError: If the parameter's ``Length`` on the wire is too
             short to hold the prefix octet already read, which would
             otherwise underflow the list length below zero.
 
     """
     length = pkt['len'] - 1
     if length < 0:
-        raise FieldValueError(f'HIP: invalid parameter length: {pkt["len"]}')
+        raise ProtocolError(f'HIP: invalid parameter length: {pkt["len"]}')
     return length
 
 
@@ -223,7 +225,7 @@ def reg_info_list_len(pkt: 'dict[str, Any]') -> 'int':
         Registration type list length.
 
     Raises:
-        FieldValueError: If the parameter's ``Length`` on the wire is too
+        ProtocolError: If the parameter's ``Length`` on the wire is too
             short to hold the ``min_lifetime`` and ``max_lifetime`` octets
             already read, which would otherwise underflow the list length
             below zero.
@@ -231,7 +233,7 @@ def reg_info_list_len(pkt: 'dict[str, Any]') -> 'int':
     """
     length = pkt['len'] - 2
     if length < 0:
-        raise FieldValueError(f'HIP: invalid parameter length: {pkt["len"]}')
+        raise ProtocolError(f'HIP: invalid parameter length: {pkt["len"]}')
     return length
 
 
@@ -255,14 +257,14 @@ def two_octet_prefix_list_len(pkt: 'dict[str, Any]') -> 'int':
         List length.
 
     Raises:
-        FieldValueError: If the parameter's ``Length`` on the wire is too
+        ProtocolError: If the parameter's ``Length`` on the wire is too
             short to hold the two octets already read, which would otherwise
             underflow the list length below zero.
 
     """
     length = pkt['len'] - 2
     if length < 0:
-        raise FieldValueError(f'HIP: invalid parameter length: {pkt["len"]}')
+        raise ProtocolError(f'HIP: invalid parameter length: {pkt["len"]}')
     return length
 
 
@@ -305,7 +307,7 @@ def transport_format_list_len(pkt: 'dict[str, Any]') -> 'int':
         Transport format list length.
 
     Raises:
-        FieldValueError: If the parameter's ``Length`` on the wire is
+        ProtocolError: If the parameter's ``Length`` on the wire is
             negative. This cannot happen from real wire bytes -- ``len`` is
             an unsigned 16-bit field -- but a caller constructing the schema
             directly, bypassing
@@ -316,7 +318,7 @@ def transport_format_list_len(pkt: 'dict[str, Any]') -> 'int':
     """
     length = pkt['len']
     if length < 0:
-        raise FieldValueError(f'HIP: invalid parameter length: {pkt["len"]}')
+        raise ProtocolError(f'HIP: invalid parameter length: {pkt["len"]}')
     return length
 
 
@@ -349,7 +351,7 @@ def encrypted_data_len(pkt: 'dict[str, Any]') -> 'int':
         Encrypted data length.
 
     Raises:
-        FieldValueError: If the parameter's ``Length`` on the wire is too short
+        ProtocolError: If the parameter's ``Length`` on the wire is too short
             to hold the ``reserved`` octets, and the ``iv`` octets where a
             cipher that carries one was resolved -- which would otherwise
             underflow the data length below zero.
@@ -357,8 +359,28 @@ def encrypted_data_len(pkt: 'dict[str, Any]') -> 'int':
     """
     length = pkt['len'] - 4 - (16 if pkt.get('iv') else 0)
     if length < 0:
-        raise FieldValueError(f'HIP: invalid parameter length: {pkt["len"]}')
+        raise ProtocolError(f'HIP: invalid parameter length: {pkt["len"]}')
     return length
+
+
+def entries_len(length: 'Callable[[dict[str, Any]], int]', width: 'int') -> 'Callable[[dict[str, Any]], int]':
+    """Refuse a parameter's list length that leaves part of a fixed-width entry.
+
+    Args:
+        length: Callback computing the length of a parameter's list of
+            ``width``-octet entries.
+        width: Octets of each entry.
+
+    Returns:
+        The :func:`~pcapkit.corekit.schema.entries.whole_entries` callback,
+        whose :exc:`~pcapkit.utilities.exceptions.ProtocolError` names the
+        parameter by its type and ``Length``, as the parameter's reader refuses
+        such a length.
+
+    .. versionadded:: 1.10.0
+
+    """
+    return whole_entries(length, width, 'HIP: [ParamNo {type}] invalid parameter length: {len}')
 
 
 def parameter_total_len(length: 'int') -> 'int':
@@ -404,7 +426,7 @@ def parameter_total_len(length: 'int') -> 'int':
         ``Length``, ``Contents`` and ``Padding``. Always a multiple of eight.
 
     Raises:
-        FieldValueError: If ``length`` is negative. This cannot happen from
+        ProtocolError: If ``length`` is negative. This cannot happen from
             real wire bytes -- ``len`` is an unsigned 16-bit field -- but a
             caller constructing a schema directly could still pass one, and
             the RFC formula is meaningless there: it would answer 8 for
@@ -414,7 +436,7 @@ def parameter_total_len(length: 'int') -> 'int':
 
     """
     if length < 0:
-        raise FieldValueError(f'HIP: invalid parameter length: {length}')
+        raise ProtocolError(f'HIP: invalid parameter length: {length}')
     total = 4 + length
     return total + pad_length(total, 8)
 
@@ -438,7 +460,7 @@ def parameter_padding_len(pkt: 'dict[str, Any]') -> 'int':
         Padding length in octets, between 0 and 7 inclusive.
 
     Raises:
-        FieldValueError: If the parameter's ``Length`` on the wire is
+        ProtocolError: If the parameter's ``Length`` on the wire is
             negative; see :func:`parameter_total_len`.
 
     """
@@ -482,7 +504,7 @@ def locator_set_padding_len(pkt: 'dict[str, Any]') -> 'int':
         Padding length in octets, between 0 and 7 inclusive.
 
     Raises:
-        FieldValueError: If the parameter's ``Length`` on the wire is
+        ProtocolError: If the parameter's ``Length`` on the wire is
             negative; see :func:`parameter_total_len`.
 
     """
@@ -752,7 +774,7 @@ class ACKParameter(Parameter, code=Enum_Parameter.ACK):
 
     #: Update ID.
     update_id: 'list[int]' = ListField(
-        length=lambda pkt: pkt['len'],
+        length=entries_len(lambda pkt: pkt['len'], 4),
         item_type=UInt32Field(),
     )
     #: Padding.
@@ -802,7 +824,7 @@ class HIPTransformParameter(Parameter, code=Enum_Parameter.HIP_TRANSFORM):
 
     #: Suite IDs.
     suites: 'list[Enum_Suite]' = ListField(
-        length=lambda pkt: pkt['len'],
+        length=entries_len(lambda pkt: pkt['len'], 2),
         item_type=EnumField(length=2, namespace=Enum_Suite),
     )
     #: Padding.
@@ -818,7 +840,7 @@ class HIPCipherParameter(Parameter, code=Enum_Parameter.HIP_CIPHER):
 
     #: Cipher IDs.
     ciphers: 'list[Enum_Cipher]' = ListField(
-        length=lambda pkt: pkt['len'],
+        length=entries_len(lambda pkt: pkt['len'], 2),
         item_type=EnumField(length=2, namespace=Enum_Cipher),
     )
     #: Padding.
@@ -858,7 +880,7 @@ class NATTraversalModeParameter(Parameter, code=Enum_Parameter.NAT_TRAVERSAL_MOD
     reserved: 'bytes' = PaddingField(length=2)
     #: NAT traversal modes.
     modes: 'list[Enum_NATTraversal]' = ListField(
-        length=two_octet_prefix_list_len,
+        length=entries_len(two_octet_prefix_list_len, 2),
         item_type=EnumField(length=2, namespace=Enum_NATTraversal),
     )
     #: Padding.
@@ -1225,7 +1247,7 @@ class TransportFormatListParameter(Parameter, code=Enum_Parameter.TRANSPORT_FORM
 
     #: Transport formats.
     formats: 'list[Enum_Parameter]' = ListField(
-        length=transport_format_list_len,
+        length=entries_len(transport_format_list_len, 2),
         item_type=EnumField(length=2, namespace=Enum_Parameter),
     )
     #: Padding.
@@ -1243,7 +1265,7 @@ class ESPTransformParameter(Parameter, code=Enum_Parameter.ESP_TRANSFORM):
     reserved: 'bytes' = PaddingField(length=2)
     #: Suite IDs.
     suites: 'list[Enum_ESPTransformSuite]' = ListField(
-        length=two_octet_prefix_list_len,
+        length=entries_len(two_octet_prefix_list_len, 2),
         item_type=EnumField(length=2, namespace=Enum_ESPTransformSuite),
     )
     #: Padding.
@@ -1272,7 +1294,7 @@ class AckDataParameter(Parameter, code=Enum_Parameter.ACK_DATA):
 
     #: Acked sequence number.
     ack: 'list[int]' = ListField(
-        length=lambda pkt: pkt['len'],
+        length=entries_len(lambda pkt: pkt['len'], 4),
         item_type=UInt32Field(),
     )
     #: Padding.
@@ -1341,7 +1363,7 @@ class RouteDstParameter(Parameter, code=Enum_Parameter.ROUTE_DST):
     reserved: 'bytes' = PaddingField(length=2)
     #: HIT addresses.
     hit: 'list[IPv6Address]' = ListField(
-        length=lambda pkt: pkt['len'] - 4,
+        length=entries_len(lambda pkt: pkt['len'] - 4, 16),
         item_type=IPv6AddressField(),
     )
     #: Padding.
@@ -1359,7 +1381,7 @@ class HIPTransportModeParameter(Parameter, code=Enum_Parameter.HIP_TRANSPORT_MOD
     port: 'int' = UInt16Field()
     #: Mode IDs.
     mode: 'list[Enum_Transport]' = ListField(
-        length=two_octet_prefix_list_len,
+        length=entries_len(two_octet_prefix_list_len, 2),
         item_type=EnumField(length=2, namespace=Enum_Transport),
     )
     #: Padding.
@@ -1514,7 +1536,7 @@ class RouteViaParameter(Parameter, code=Enum_Parameter.ROUTE_VIA):
     reserved: 'bytes' = PaddingField(length=2)
     #: HIT addresses.
     hit: 'list[IPv6Address]' = ListField(
-        length=lambda pkt: pkt['len'] - 4,
+        length=entries_len(lambda pkt: pkt['len'] - 4, 16),
         item_type=IPv6AddressField(),
     )
     #: Padding.
@@ -1556,7 +1578,7 @@ class ViaRVSParameter(Parameter, code=Enum_Parameter.VIA_RVS):
 
     #: Address.
     address: 'list[IPv6Address]' = ListField(
-        length=lambda pkt: pkt['len'],
+        length=entries_len(lambda pkt: pkt['len'], 16),
         item_type=IPv6AddressField(),
     )
     #: Padding.

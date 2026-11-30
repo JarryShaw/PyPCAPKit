@@ -177,16 +177,9 @@ class IPv6ExtUnitTests(unittest.TestCase):
 
     @staticmethod
     def _malformed_mh() -> bytes:
-        from pcapkit.const.mh.packet import Packet
-        from pcapkit.const.reg.transtype import TransType
-        from pcapkit.protocols.internet.mh.protocol import MH, FastBindingAcknowledgmentStatus
-
-        mh_raw = bytearray(bytes(MH.from_fields(
-            next=TransType.UDP, checksum=b'\x12\x34', type=Packet.Fast_Binding_Acknowledgment,
-            data={'status': FastBindingAcknowledgmentStatus.Insufficient_resources,
-                  'key_mngt': True, 'seq': 0x1234, 'lifetime': 40, 'options': []})))
-        mh_raw[6] = 50  # unassigned FastBindingAcknowledgmentStatus byte -- MH.read raises
-        return bytes(mh_raw)
+        # an FBack whose Binding Refresh Advice option has Option Length 0, not 2 -- MH.read
+        # raises; an unassigned FBack status reads on with a warning instead (#3238)
+        return bytes.fromhex('110109001234' '82801234000a' '0200' '0100')
 
     def test_mh_own_parser_failure_is_raw_and_ends_the_walk(self) -> None:
         """GitHub issue #2477: RFC 8200 §4 discards such a packet, so the bad

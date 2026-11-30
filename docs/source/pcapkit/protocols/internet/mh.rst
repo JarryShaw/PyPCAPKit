@@ -282,6 +282,7 @@ Octets      Bits        Name                    Description
    .. automethod:: _make_ext_none
    .. automethod:: _make_ext_multiprefix
    .. automethod:: _make_ext_exp
+   .. automethod:: _read_closed
    .. automethod:: _read_mh_options
    .. automethod:: _read_fid_suboptions
    .. automethod:: _read_ani_suboptions

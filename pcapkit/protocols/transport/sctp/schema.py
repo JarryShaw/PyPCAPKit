@@ -17,6 +17,7 @@ from pcapkit.corekit.fields.ipaddress import IPv4AddressField, IPv6AddressField
 from pcapkit.corekit.fields.misc import ConditionalField, PayloadField, SchemaField
 from pcapkit.corekit.fields.numbers import EnumField, PortEnumField, UInt16Field, UInt32Field
 from pcapkit.corekit.fields.strings import BitField, BytesField, PaddingField
+from pcapkit.corekit.schema.entries import whole_entries
 from pcapkit.corekit.schema.padding import pad_length
 from pcapkit.protocols.schema import EnumSchema, Schema, schema_final
 from pcapkit.utilities.exceptions import CaughtByCaller, ProtocolError
@@ -253,39 +254,6 @@ def entries_length(base: 'int', width: 'int') -> 'Callable[[dict[str, Any]], int
     return callback
 
 
-def whole_entries(length: 'Callable[[dict[str, Any]], int]', width: 'int',
-                  kind: 'str') -> 'Callable[[dict[str, Any]], int]':
-    """Refuse a list length that leaves part of a fixed-width entry.
-
-    Args:
-        length: Callback computing the length of a list of ``width``-octet
-            values, as :func:`bounded` clamps it.
-        width: Octets of each entry.
-        kind: What holds the list, as its error names it: ``Param`` for a
-            parameter or ``Chunk`` for a chunk, each named by its ``type``, or
-            ``Cause`` for an error cause, named by its ``code``.
-
-    Returns:
-        A callback returning that length, which raises
-        :exc:`~pcapkit.utilities.exceptions.ProtocolError` where it is no whole
-        number of entries, as :func:`entries_length` does. In a parameter or
-        cause, :class:`NestedOptionField` then keeps its chunk's list raw
-        (:issue:`3225`); in a SACK chunk, it is the refusal its reader gives.
-
-    .. versionadded:: 1.10.0
-
-    """
-    name = 'code' if kind == 'Cause' else 'type'
-
-    def callback(pkt: 'dict[str, Any]') -> 'int':
-        value = length(pkt)
-        if value > 0 and value % width:
-            raise ProtocolError(f'SCTP: [{kind} {pkt[name]}] invalid length: {pkt["length"]}, '
-                                f'not a whole number of {width}-octet entries')
-        return value
-    return callback
-
-
 class PaddedOptionField(OptionField):
     """List of chunks, parameters or error causes, the last of which may be cut
     inside its trailing padding.
@@ -335,7 +303,8 @@ class NestedOptionField(PaddedOptionField):
     whole with its padding; only the last item's padding may run on into the
     chunk's (:func:`nested_length`). A list that breaks this, has an item
     running past the data, or has one holding part of a fixed-width value
-    (:func:`whole_entries`, :issue:`3225`), is kept as the area itself, one
+    (:func:`~pcapkit.corekit.schema.entries.whole_entries`, :issue:`3225`), is
+    kept as the area itself, one
     :obj:`bytes` item, and the chunk's padding is left to its ``padding`` field
     (:func:`raw_padding_length`): a malformed item keeps its chunk's parameters
     raw rather than failing the packet (:issue:`3221`).
@@ -515,10 +484,11 @@ class MissingMandatoryParameterCause(ErrorCause, code=Enum_CauseCode.Missing_Man
 
     #: Number of missing parameters.
     num: 'int' = UInt32Field()
-    #: Missing parameter types; see :func:`whole_entries`.
+    #: Missing parameter types; see :func:`~pcapkit.corekit.schema.entries.whole_entries`.
     types: 'list[Enum_Parameter]' = ListField(
         length=whole_entries(bounded(
-            lambda pkt: min(max(pkt['num'], 0) * 2, max(pkt['length'] - 8, 0))), 2, 'Cause'),
+            lambda pkt: min(max(pkt['num'], 0) * 2, max(pkt['length'] - 8, 0))), 2,
+            'SCTP: [Cause {code}] invalid length: {length}'),
         item_type=EnumField(length=2, namespace=Enum_Parameter),
     )
     #: Padding.
@@ -793,9 +763,10 @@ class SupportedAddressTypesParameter(Parameter, code=Enum_Parameter.Supported_Ad
     """Header schema for SCTP supported address types parameter."""
 
     #: Supported address types, given as address parameter types; see
-    #: :func:`whole_entries`.
+    #: :func:`~pcapkit.corekit.schema.entries.whole_entries`.
     types: 'list[Enum_Parameter]' = ListField(
-        length=whole_entries(bounded(lambda pkt: max(pkt['length'] - 4, 0)), 2, 'Param'),
+        length=whole_entries(bounded(lambda pkt: max(pkt['length'] - 4, 0)), 2,
+                             'SCTP: [Param {type}] invalid length: {length}'),
         item_type=EnumField(length=2, namespace=Enum_Parameter),
     )
     #: Padding.
@@ -1061,12 +1032,12 @@ class SACKChunk(Chunk, code=Enum_Chunk.Selective_Acknowledgement):
             lambda pkt: min(max(pkt['num_gap_blocks'], 0) * 4, max(pkt['length'] - 16, 0))),
         item_type=SchemaField(length=4, schema=GapAckBlock),
     )
-    #: Duplicate TSNs; see :func:`whole_entries`.
+    #: Duplicate TSNs; see :func:`~pcapkit.corekit.schema.entries.whole_entries`.
     dup_tsn: 'list[int]' = ListField(
         length=whole_entries(bounded(
             lambda pkt: min(max(pkt['num_dup_tsn'], 0) * 4,
                             max(pkt['length'] - 16 - max(pkt['num_gap_blocks'], 0) * 4, 0))),
-            4, 'Chunk'),
+            4, 'SCTP: [Chunk {type}] invalid length: {length}'),
         item_type=UInt32Field(),
     )
     #: Padding.
