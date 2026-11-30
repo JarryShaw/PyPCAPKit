@@ -1647,12 +1647,18 @@ class IPv4UnitTests(unittest.TestCase):
             UnassignedOption,
         )
         from pcapkit.utilities.exceptions import ProtocolError
+        from pcapkit.utilities.warnings import ProtocolWarning
 
         proto = object.__new__(IPv4)
         options = OrderedMultiDict()
 
         def assert_bad(reader, schema) -> None:
             with self.assertRaises(ProtocolError):
+                reader(schema, options=options)
+
+        def assert_warned(reader, schema) -> None:
+            # A pointer below its RFC 791 minimum is read on (#3267).
+            with self.assertWarnsRegex(ProtocolWarning, 'pointer too small'):
                 reader(schema, options=options)
 
         proto._read_fileng = lambda length: b'\xc0\x00\x02\x01'
@@ -1798,27 +1804,29 @@ class IPv4UnitTests(unittest.TestCase):
                                                   data=b''))
         assert_bad(proto._read_opt_lsr, LSROption(type=OptionNumber.LSR, length=6,
                                                   pointer=8, route=[]))
-        assert_bad(proto._read_opt_lsr, LSROption(type=OptionNumber.LSR, length=7,
-                                                  pointer=3, route=[]))
+        assert_warned(proto._read_opt_lsr, LSROption(type=OptionNumber.LSR, length=7,
+                                                     pointer=3, route=[]))
         assert_bad(proto._read_opt_ts, TSOption(type=OptionNumber.TS, length=41,
                                                 pointer=12, flags={'oflw': 0,
                                                                    'flag': TSFlag.Timestamp_Only},
                                                 ts_data=[]))
-        assert_bad(proto._read_opt_ts, TSOption(type=OptionNumber.TS, length=12,
-                                                pointer=4, flags={'oflw': 0,
-                                                                  'flag': TSFlag.Timestamp_Only},
-                                                ts_data=[]))
+        low_ts = TSOption(type=OptionNumber.TS, length=12, pointer=4,
+                          flags={'oflw': 0, 'flag': TSFlag.Timestamp_Only}, ts_data=[])
+        object.__setattr__(low_ts, 'ts_flag', TSFlag.Timestamp_Only)
+        object.__setattr__(low_ts, 'timestamp', ())
+        object.__setattr__(low_ts, 'remaining', ())
+        assert_warned(proto._read_opt_ts, low_ts)
         assert_bad(proto._read_opt_e_sec, ESECOption(type=OptionNumber.E_SEC,
                                                      length=2, format=1, info=b''))
         assert_bad(proto._read_opt_rr, RROption(type=OptionNumber.RR, length=6,
                                                 pointer=8, route=[]))
-        assert_bad(proto._read_opt_rr, RROption(type=OptionNumber.RR, length=7,
-                                                pointer=3, route=[]))
+        assert_warned(proto._read_opt_rr, RROption(type=OptionNumber.RR, length=7,
+                                                   pointer=3, route=[]))
         assert_bad(proto._read_opt_sid, SIDOption(type=OptionNumber.SID, length=3, sid=123))
         assert_bad(proto._read_opt_ssr, SSROption(type=OptionNumber.SSR, length=6,
                                                   pointer=8, route=[]))
-        assert_bad(proto._read_opt_ssr, SSROption(type=OptionNumber.SSR, length=7,
-                                                  pointer=3, route=[]))
+        assert_warned(proto._read_opt_ssr, SSROption(type=OptionNumber.SSR, length=7,
+                                                     pointer=3, route=[]))
         assert_bad(proto._read_opt_mtup, MTUPOption(type=OptionNumber.MTUP, length=3,
                                                     mtu=1500))
         assert_bad(proto._read_opt_mtur, MTUROption(type=OptionNumber.MTUR, length=3,

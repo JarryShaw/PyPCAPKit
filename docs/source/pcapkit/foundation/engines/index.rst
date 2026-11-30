@@ -390,6 +390,28 @@ switch follows, and how a site refuses under its RFC, are on :ref:`rfc-conforman
    * -
      - ``scapy``
      - as unset
+   * - IPv4, an option pointer, :meth:`IPv4._read_opt_rr
+       <pcapkit.protocols.internet.ipv4.protocol.IPv4._read_opt_rr>` and the LSR,
+       SSR and TS readers
+     - unset
+     - a Record Route, Loose or Strict Source Route pointer below 4, or a
+       Timestamp pointer below 5, is warned of on read and on a rebuild, and
+       refused on a fresh build (:rfc:`791#section-3.1`)
+   * -
+     - ``wireshark``
+     - it is read and built: ``dissect_ipopt_record_route`` and
+       ``dissect_ipopt_route`` add expert info and skip the route's addresses,
+       ``dissect_ipopt_timestamp`` labels the pointer, and ``dissect_ip_options``
+       goes on to the next option (:file:`dissectors/packet-ip.c`)
+   * -
+     - ``dpkt``
+     - it is read and built, as ``IP.unpack`` keeps the options as raw octets
+       (:file:`dpkt/ip.py`)
+   * -
+     - ``scapy``
+     - it is read and built, as the pointer of ``IPOption_RR``, which
+       ``IPOption_LSRR`` and ``IPOption_SSRR`` extend, and of
+       ``IPOption_Timestamp`` is a plain ``ByteField`` (:file:`scapy/layers/inet.py`)
 
 Whatever the value, IPv4 reassembly reports no whole datagram (:issue:`2961`), and
 TCP flow tracing opens a new flow on a SYN that reuses a flow's endpoints, as
