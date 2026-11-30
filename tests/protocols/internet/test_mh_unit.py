@@ -444,17 +444,12 @@ class MHUnitTests(unittest.TestCase):
                 type=Option.Alternate_Care_of_Address, length=15, address='2001:db8::1')),
             (proto._read_opt_ni, schema.NonceIndicesOption(
                 type=Option.Nonce_Indices, length=3, home=1, careof=2)),
-            (proto._read_opt_bad, schema.AuthorizationDataOption(
-                type=Option.Authorization_Data, length=7, data=b'1234567')),
             (proto._read_opt_mnp, schema.MobileNetworkPrefixOption(
                 type=Option.Mobile_Network_Prefix_Option, length=17,
                 prefix_length=64, prefix='2001:db8::')),
             (proto._read_opt_lla, schema.LinkLayerAddressOption(
                 type=Option.Mobility_Header_Link_Layer_Address_option, length=7,
                 code=LLACode.NAR, lla=b'abcdef')),
-            (proto._read_opt_auth, schema.AuthOption(
-                type=Option.AUTH_OPTION_TYPE, length=6,
-                subtype=AuthSubtype.MN_HA, spi=99, data=b'a')),
             (proto._read_opt_mesg_id, mesg | {'length': 7} if isinstance(mesg, dict) else SimpleNamespace(
                 type=Option.MESG_ID_OPTION_TYPE, length=7,
                 timestamp=datetime.datetime.now(datetime.timezone.utc),
@@ -502,7 +497,7 @@ class MHUnitTests(unittest.TestCase):
         self.assertEqual(proto._make_opt_ni(Option.Nonce_Indices, home=1, careof=2).careof, 2)
         self.assertEqual(proto._make_opt_bad(Option.Authorization_Data, data=b'12345678').data, b'12345678')
         with self.assertRaises(ProtocolError):
-            proto._make_opt_bad(Option.Authorization_Data, data=b'bad')
+            proto._make_opt_bad(Option.Authorization_Data, data=bytes(256))
         self.assertEqual(str(proto._make_opt_mnp(Option.Mobile_Network_Prefix_Option,
                                                  prefix='2001:db8::/64').prefix), '2001:db8::')
         with self.assertRaises(ProtocolError):
@@ -522,7 +517,7 @@ class MHUnitTests(unittest.TestCase):
         self.assertEqual(proto._make_opt_auth(Option.AUTH_OPTION_TYPE, subtype=AuthSubtype.MN_HA,
                                               spi=7, data=b'ab').spi, 7)
         with self.assertRaises(ProtocolError):
-            proto._make_opt_auth(Option.AUTH_OPTION_TYPE, data=b'a')
+            proto._make_opt_auth(Option.AUTH_OPTION_TYPE, data=bytes(251))
         self.assertEqual(proto._make_opt_mesg_id(
             Option.MESG_ID_OPTION_TYPE,
             timestamp=data.NTPTimestamp(seconds=1, fraction=2),

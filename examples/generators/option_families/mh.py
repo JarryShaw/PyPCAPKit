@@ -74,12 +74,12 @@ def _mh_option_overrides() -> 'dict[Any, dict[str, Any]]':
         # ``{}`` gives a valid zero-length PadN [RFC 6275 section 6.2.3]; a
         # non-zero length exercises the padding octets as well.
         Enum_Option.PadN: {'length': 4},
-        # The authenticator has to be a multiple of 8 octets.
-        Enum_Option.Authorization_Data: {'data': b'\xa5' * 8},
+        # Return routability's 96-bit authenticator [RFC 6275 section 6.2.7].
+        Enum_Option.Authorization_Data: {'data': b'\xa5' * 12},
         Enum_Option.Mobility_Header_Link_Layer_Address_option: {
             'address': b'\x00\x11\x22\x33\x44\x55'},
-        # ``(len + 6) % 4`` has to be 0.
-        Enum_Option.AUTH_OPTION_TYPE: {'data': b'\xa5\xa5'},
+        # MN-HA's 96-bit authentication data [RFC 4285 section 5.1].
+        Enum_Option.AUTH_OPTION_TYPE: {'data': b'\xa5' * 12},
         # Without this ``_make_opt_mesg_id`` reads the clock, and the capture
         # would differ on every regeneration.
         Enum_Option.MESG_ID_OPTION_TYPE: {'interval': generator.FIXED_TIME},
