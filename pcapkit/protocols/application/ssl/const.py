@@ -7,6 +7,7 @@
 
 from pcapkit.const.tls.content_type import ContentType as Enum_ContentType
 from pcapkit.const.tls.extension_type import ExtensionType as Enum_ExtensionType
+from pcapkit.const.tls.handshake_type import HandshakeType as Enum_HandshakeType
 
 __all__ = ['TLS13_VERSION', 'DTLS13_VERSION']
 
@@ -65,3 +66,11 @@ _ECH_CONFIRMATION_LENGTH = 8
 #: The ``ECHConfig`` version whose ``contents`` :rfc:`9849#section-4` defines, which
 #: is the ``encrypted_client_hello`` code point.
 _ECH_CONFIG_VERSION = int(Enum_ExtensionType.encrypted_client_hello)
+
+#: The handshake messages whose extension list Wireshark's ``ssl_dissect_hnd_extension``
+#: reads (:file:`epan/dissectors/packet-tls-utils.c`), as its callers pass ``hnd_type``.
+_WIRESHARK_MESSAGES = (
+    Enum_HandshakeType.client_hello, Enum_HandshakeType.server_hello, Enum_HandshakeType.hello_retry_request,
+    Enum_HandshakeType.new_session_ticket, Enum_HandshakeType.encrypted_extensions,
+    Enum_HandshakeType.certificate, Enum_HandshakeType.certificate_request,
+)

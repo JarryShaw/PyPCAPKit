@@ -233,7 +233,10 @@ class Empty(ExtensionData):
     (:rfc:`9846#section-4.3.6`) are always empty, ``early_data`` in a ``ClientHello``
     and ``EncryptedExtensions`` (:rfc:`9846#section-4.3.10`),
     ``signed_certificate_timestamp`` in a ``ClientHello`` (:rfc:`6962#section-3.3.1`),
-    and ``status_request`` in a ``ServerHello`` (:rfc:`6066#section-8`).
+    and ``status_request`` in a ``ServerHello`` (:rfc:`6066#section-8`). With
+    :data:`~pcapkit.utilities.config.MIMIC` at ``'wireshark'``, so is an extension
+    in a message where Wireshark reads nothing of it
+    (:class:`~pcapkit.protocols.application.ssl.protocol.SSL`).
 
     .. versionadded:: 1.7.0
 

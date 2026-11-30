@@ -219,6 +219,26 @@ switch follows, and how a site refuses under its RFC, are on :ref:`rfc-conforman
    * -
      - ``scapy``
      - as unset
+   * - TLS and DTLS extensions, by handshake message,
+       :mod:`pcapkit.protocols.application.ssl.schema`
+     - unset
+     - an extension decodes, and builds from keyword arguments, only in the
+       messages its RFC defines it in (:rfc:`9846#section-4.3`, :issue:`2853`)
+   * -
+     - ``wireshark``
+     - an extension decodes and builds in the messages
+       ``ssl_dissect_hnd_extension`` reads extensions in, as its ``case``
+       there reads it (:file:`dissectors/packet-tls-utils.c`,
+       :class:`~pcapkit.protocols.application.ssl.protocol.SSL`). Where the
+       ``case`` reads nothing, a zero-length body decodes as empty, except for
+       ``connection_id``, and any other body stays raw, since
+       ``ssl_end_vector`` flags leftover octets.
+   * -
+     - ``dpkt``
+     - as unset
+   * -
+     - ``scapy``
+     - as unset
    * - TLS, :meth:`SSL._read_ext_connection_id
        <pcapkit.protocols.application.ssl.protocol.SSL._read_ext_connection_id>`
      - unset
