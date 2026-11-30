@@ -58,7 +58,7 @@ from pcapkit.protocols.schema import Schema
 from pcapkit.utilities import config
 from pcapkit.utilities.chardet import detect
 from pcapkit.utilities.compat import cached_property
-from pcapkit.utilities.contextvars import beholding, frame_depth, rebuilding
+from pcapkit.utilities.contextvars import beholding, constructing, frame_depth, rebuilding
 from pcapkit.utilities.exceptions import (BaseError, CaughtByCaller, FormatError, ProtocolError,
                                           ProtocolNotFound, ProtocolNotImplemented, RegistryError,
                                           StructError, UnexpectedKeyword, UnsupportedCall,
@@ -1600,7 +1600,11 @@ class ProtocolBase(Generic[_PT, _ST], metaclass=ProtocolMeta):
         self._initialise(context=context)
         if 'file' in fields or 'length' in fields:
             self.__named_fields__ = _named_fields(fields)
-        self.__post_init__(**fields)
+        token = constructing.set('fields')
+        try:
+            self.__post_init__(**fields)
+        finally:
+            constructing.reset(token)
         self._info.__update__(packet=self.packet.payload)
         return self
 
@@ -1672,6 +1676,7 @@ class ProtocolBase(Generic[_PT, _ST], metaclass=ProtocolMeta):
         # the width its parse read it at, so the rebuild holds what its parse did (#2717, #2761).
         self.__short_read__ = cast('Optional[tuple[str, int]]', data.get('__short_read__'))
         width = None if self.__short_read__ is None else data.get('__short_width__')
+        token = constructing.set('data')
         try:
             self._initialise(context=context)
             if 'file' in keywords or 'length' in keywords:
@@ -1679,6 +1684,7 @@ class ProtocolBase(Generic[_PT, _ST], metaclass=ProtocolMeta):
             self.__post_init__(None, width, **keywords)  # type: ignore[call-overload]
             self._info.__update__(packet=self.packet.payload)
         finally:
+            constructing.reset(token)
             del self.__short_read__
 
         return self
@@ -1830,20 +1836,26 @@ class ProtocolBase(Generic[_PT, _ST], metaclass=ProtocolMeta):
         self._data = _data
         #: io.BytesIO: Source packet stream.
         self._file = io.BytesIO(self._data)
-        if not rebuilding.get():
-            #: pcapkit.protocols.data.Data: Parsed packet data.
-            self._info = self.unpack(length, **kwargs)
-            return
-
-        # NOTE: The enclosing layer parses these octets again and reports what
-        # they carry; as in ``_parse_next_layer``, a raise keeps them (#2711).
-        with hold_warnings() as held:
-            try:
+        # NOTE: A layer parsed inside a construction reads as a parse (#3235).
+        token = constructing.set(None) if file is not None and constructing.get() is not None else None
+        try:
+            if not rebuilding.get():
+                #: pcapkit.protocols.data.Data: Parsed packet data.
                 self._info = self.unpack(length, **kwargs)
-            except Exception:
-                held.discard = beholding.get()
-                raise
-            held.discard = True
+                return
+
+            # NOTE: The enclosing layer parses these octets again and reports what
+            # they carry; as in ``_parse_next_layer``, a raise keeps them (#2711).
+            with hold_warnings() as held:
+                try:
+                    self._info = self.unpack(length, **kwargs)
+                except Exception:
+                    held.discard = beholding.get()
+                    raise
+                held.discard = True
+        finally:
+            if token is not None:
+                constructing.reset(token)
 
     def __init_subclass__(cls, /, schema: 'Optional[Type[_ST]]' = None,
                           data: 'Optional[Type[_PT]]' = None,
@@ -2276,7 +2288,11 @@ class ProtocolBase(Generic[_PT, _ST], metaclass=ProtocolMeta):
         self._initialise(context=context)
         if 'file' in fields or 'length' in fields:
             self.__named_fields__ = _named_fields(fields)
-        self.__post_init__(**fields)
+        token = constructing.set('fields')
+        try:
+            self.__post_init__(**fields)
+        finally:
+            constructing.reset(token)
         self._info.__update__(packet=self.packet.payload)
 
     def _initialise(self, layer: 'Optional[str]' = None,
