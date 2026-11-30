@@ -191,13 +191,12 @@ FRAMES = {
     # AUTH is assigned, though not dissected, so the chunks it authenticates are read (RFC 4895 section 5)
     'AUTH, then DATA': (ether(ipv4(sctp(chunk(15, struct.pack('!HH', 0, 1) + bytes(20)), data(3, b'q', B=True)))),
                         {'PCAP': [3]}),
+    # the default engine keeps a last chunk's malformed parameters raw, its padding cut (#3221)
+    'a last HEARTBEAT, its padding cut by the IP length': (
+        ether(ipv4(sctp(data(3, b'q', B=True), chunk(4, bytes(5)))[:-1])), {'PCAP': [3]}),
     # the gaps: DPKT's chunks are walked again only where its lengths place the SCTP layer in the
     # frame, and Scapy stops at a chunk it has no class for or reads at another length than its
     # Length padded
-    # NOTE: the default engine reads a last chunk's parameters into its padding, so refuses the
-    # packet where the IP length ends inside it, as DPKT and Scapy do not.
-    'a last HEARTBEAT, its padding cut by the IP length': (
-        ether(ipv4(sctp(data(3, b'q', B=True), chunk(4, bytes(5)))[:-1])), {'PCAP': None, 'DPKT': [3], 'Scapy': [3]}),
     'unaligned I-DATA, then DATA, behind VLAN tags': (
         b'\xbb' * 6 + b'\xaa' * 6 + bytes.fromhex('8100 0064 88a8 0065 0800') + ipv4(_MISPLACED),
         {'PCAP': [5, 12], 'DPKT': [5]}),

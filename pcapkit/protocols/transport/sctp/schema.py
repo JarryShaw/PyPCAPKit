@@ -3,7 +3,7 @@
 """header schema for stream control transmission protocol"""
 
 import io
-from typing import TYPE_CHECKING
+from typing import TYPE_CHECKING, cast
 
 from pcapkit.const.reg.apptype import AppType as Enum_AppType
 from pcapkit.const.reg.apptype import TransportProtocol as Enum_TransportProtocol
@@ -19,8 +19,9 @@ from pcapkit.corekit.fields.numbers import EnumField, PortEnumField, UInt16Field
 from pcapkit.corekit.fields.strings import BitField, BytesField, PaddingField
 from pcapkit.corekit.schema.padding import pad_length
 from pcapkit.protocols.schema import EnumSchema, Schema, schema_final
-from pcapkit.utilities.exceptions import ProtocolError
+from pcapkit.utilities.exceptions import CaughtByCaller, ProtocolError
 from pcapkit.utilities.logging import SPHINX_TYPE_CHECKING
+from pcapkit.utilities.warnings import hold_warnings
 
 __all__ = [
     'SCTP',
@@ -191,29 +192,29 @@ def nested_length(base: 'int') -> 'Callable[[dict[str, Any]], int]':
         chunk's own trailing padding.
 
     The chunks that carry a nested list -- INIT, INIT ACK, HEARTBEAT,
-    HEARTBEAT ACK, ABORT and ERROR -- deliberately have no separate
-    :class:`~pcapkit.corekit.fields.strings.PaddingField`, and fold the chunk's
-    trailing padding into the nested list's own span instead, which parsing and
-    construction each need for a reason of their own:
+    HEARTBEAT ACK, ABORT and ERROR -- fold the chunk's trailing padding into the
+    nested list's own span, which parsing and construction each need for a
+    reason of their own:
 
     * On parsing, a sender is allowed by :rfc:`9260#section-3.2` to leave the
       final parameter's padding out of the chunk length, so the padding has to
       be consumed whether or not the length accounts for it. Folding it into the
-      list's span does that, and leaves it visible as the field's
-      ``__option_padding__``. The last chunk of a packet may omit that padding
-      altogether, so the chunks wrap this callback in :func:`bounded`: the span
-      then ends with the data, and the final parameter or cause reads only the
-      padding that is there (:issue:`1479`), recording the cut
-      (:issue:`2680`).
-    * On construction, a separate padding field could not compute its own size:
-      :meth:`Schema.pack <pcapkit.protocols.schema.Schema.pack>` passes
+      list's span does that, while :class:`NestedOptionField` keeps every item
+      within the chunk's ``length`` itself. The last chunk of a packet may omit
+      that padding altogether, so the chunks wrap this callback in
+      :func:`bounded`: the span then ends with the data, and the final parameter
+      or cause reads only the padding that is there (:issue:`1479`), recording
+      the cut (:issue:`2680`).
+    * On construction, a padding field after the list could not compute its own
+      size: :meth:`Schema.pack <pcapkit.protocols.schema.Schema.pack>` passes
       one shared ``packet`` mapping down into the nested schemas, and each
       nested parameter overwrites ``packet['length']`` with *its* length, so a
       trailing field would size itself from the last parameter rather than from
       the chunk. Folding avoids the question: every nested parameter packs its
       own padding, the last one's included, so the list already ends on a
       four-byte boundary whether or not the chunk length counts that final
-      padding.
+      padding. Only a list kept raw, which holds no nested schema, has its
+      chunk's padding as a field of its own (:func:`raw_padding_length`).
 
     """
     def callback(pkt: 'dict[str, Any]') -> 'int':
@@ -283,6 +284,150 @@ class PaddedOptionField(OptionField):
         """
         record = option.__dict__.get('__short_read__')
         return record is not None and record[0] == 'padding'
+
+
+class NestedOptionField(PaddedOptionField):
+    """Parameter or error cause list of a chunk, read within the chunk's ``length``.
+
+    Args:
+        *args: Arguments of :class:`PaddedOptionField`.
+        base: Size of the chunk's fixed-length fields, including the four-octet
+            chunk header.
+        **kwargs: Keyword arguments of :class:`PaddedOptionField`.
+
+    A chunk's parameters lie within its Chunk Length (:rfc:`9260#section-3.2.1`),
+    which leaves out the chunk's padding (:rfc:`9260#section-3.2`). So each item
+    begins and ends inside the parameter area, the chunk's ``length`` less
+    ``base``, its own ``length`` covering at least its four-octet header and read
+    whole with its padding; only the last item's padding may run on into the
+    chunk's (:func:`nested_length`). A list that breaks this, or has an item
+    running past the data, is kept as the area itself, one :obj:`bytes` item, and
+    the chunk's padding is left to its ``padding`` field
+    (:func:`raw_padding_length`): a malformed item keeps its chunk's parameters
+    raw rather than failing the packet (:issue:`3221`).
+
+    .. versionadded:: 1.10.0
+
+    """
+
+    @property
+    def base(self) -> 'int':
+        """Size of the chunk's fixed-length fields, including its header."""
+        return self._base
+
+    def unpack(self, buffer: 'bytes | IO[bytes]',
+               packet: 'dict[str, Any]') -> 'list[Parameter | ErrorCause | bytes]':
+        """Unpack field value from :obj:`bytes`.
+
+        Args:
+            buffer: Field buffer.
+            packet: Packet data.
+
+        Returns:
+            Unpacked items, or the parameter area as one :obj:`bytes` item where
+            they do not lie within it.
+
+        """
+        if isinstance(buffer, bytes):
+            data = buffer
+        else:
+            start = buffer.tell()
+            data = buffer.read(max(self._length, 0))
+            buffer.seek(start, io.SEEK_SET)
+
+        area = max((packet.get('length') or 0) - self._base, 0)
+        with hold_warnings() as trial:
+            try:
+                # NOTE: An item past the data keeps the area raw below, so its error is quiet.
+                with CaughtByCaller(ProtocolError):
+                    items = super().unpack(data, packet)  # type: Optional[list[Schema]]
+            except ProtocolError:
+                items = None
+            # NOTE: A list kept raw drops the warnings of its trial parse, as #1580 drops a layer's.
+            trial.discard = items is None or not self._within(items, area, len(data))
+        if not trial.discard:
+            return cast('list[Parameter | ErrorCause | bytes]', items)
+
+        self._option_padding = max(self._length - area, 0)
+        return [data[:area]]
+
+    def __init__(self, *args: 'Any', base: 'int', **kwargs: 'Any') -> 'None':
+        super().__init__(*args, **kwargs)
+        self._base = base
+
+    @staticmethod
+    def _within(items: 'list[Schema]', area: 'int', present: 'int') -> 'bool':
+        """Whether ``items`` lie within the parameter area.
+
+        Args:
+            items: Items unpacked from the list's octets.
+            area: Octets of the parameter area.
+            present: Octets of the list present.
+
+        Returns:
+            Whether each item begins and ends inside ``area``, its ``length`` at
+            least four, and takes that ``length`` padded to four octets, or what
+            is left of the octets present.
+
+        """
+        offset = 0
+        for item in items:
+            length = cast('int', item.__dict__['length'])
+            taken = sum(map(len, item.__buffer__.values()))
+            if length < 4 or offset + length > area or taken != min(length + pad_length(length, 4),
+                                                                      present - offset):
+                return False
+            offset += taken
+        return True
+
+
+def raw_padding_length(name: 'str') -> 'Callable[[dict[str, Any]], int]':
+    """Build the length callback of the ``padding`` field after a chunk's nested list.
+
+    Args:
+        name: Name of the chunk's parameter or error cause list.
+
+    Returns:
+        A callback returning :func:`padding_length` where that list holds no
+        nested schema, as one :class:`NestedOptionField` keeps raw does, and zero
+        where it does, since its last item then carries the chunk's padding.
+
+    .. versionadded:: 1.10.0
+
+    """
+    def callback(pkt: 'dict[str, Any]') -> 'int':
+        if any(isinstance(item, Schema) for item in pkt.get(name) or ()):
+            return 0
+        return padding_length(pkt)
+    return callback
+
+
+def keep_raw(chunk: 'Schema', name: 'str') -> 'bytes':
+    """Keep a chunk's parsed parameter or error cause list raw.
+
+    Args:
+        chunk: Parsed chunk schema.
+        name: Name of its :class:`NestedOptionField`.
+
+    Returns:
+        The octets of the parameter area, for a list whose items lie within the
+        area but whose reader refuses one (:issue:`3221`). ``chunk`` is left
+        holding them as its list and the octets after them as its ``padding``,
+        a cut recorded there, as for a list :class:`NestedOptionField` keeps raw.
+
+    .. versionadded:: 1.10.0
+
+    """
+    field = cast('NestedOptionField', chunk.__fields__[name])
+    octets = b''.join(map(bytes, chunk.__dict__[name]))
+    area = max(cast('int', chunk.__dict__['length']) - field.base, 0)
+    padding = octets[area:]
+
+    chunk.__dict__[name] = [octets[:area]]
+    chunk.__dict__['padding'] = padding
+    if len(padding) < padding_length(chunk.__dict__):
+        chunk.__dict__['__short_read__'] = ('padding', len(padding))
+    return octets[:area]
 
 
 class ErrorCause(EnumSchema[Enum_CauseCode]):
@@ -808,13 +953,17 @@ class INITChunk(Chunk, code=Enum_Chunk.Initiation):
     #: Initial transmission sequence number.
     init_tsn: 'int' = UInt32Field()
     #: Optional and variable-length parameters, including the chunk's own
-    #: trailing padding; see :func:`nested_length`.
-    parameters: 'list[Parameter]' = PaddedOptionField(
+    #: trailing padding, or the parameter area kept raw; see
+    #: :class:`NestedOptionField`.
+    parameters: 'list[Parameter | bytes]' = NestedOptionField(
         length=bounded(nested_length(20)),
+        base=20,
         base_schema=Parameter,
         type_name='type',
         registry=Parameter.registry,
     )
+    #: Padding, where :attr:`parameters` is kept raw; see :func:`raw_padding_length`.
+    padding: 'bytes' = PaddingField(length=raw_padding_length('parameters'))
 
     if TYPE_CHECKING:
         def __init__(self, type: 'Enum_Chunk', flags: 'bytes', length: 'int', init_tag: 'int',
@@ -838,13 +987,17 @@ class INITACKChunk(Chunk, code=Enum_Chunk.Initiation_Acknowledgement):
     #: Initial transmission sequence number.
     init_tsn: 'int' = UInt32Field()
     #: Optional and variable-length parameters, including the chunk's own
-    #: trailing padding; see :func:`nested_length`.
-    parameters: 'list[Parameter]' = PaddedOptionField(
+    #: trailing padding, or the parameter area kept raw; see
+    #: :class:`NestedOptionField`.
+    parameters: 'list[Parameter | bytes]' = NestedOptionField(
         length=bounded(nested_length(20)),
+        base=20,
         base_schema=Parameter,
         type_name='type',
         registry=Parameter.registry,
     )
+    #: Padding, where :attr:`parameters` is kept raw; see :func:`raw_padding_length`.
+    padding: 'bytes' = PaddingField(length=raw_padding_length('parameters'))
 
     if TYPE_CHECKING:
         def __init__(self, type: 'Enum_Chunk', flags: 'bytes', length: 'int', init_tag: 'int',
@@ -893,13 +1046,16 @@ class HeartbeatChunk(Chunk, code=Enum_Chunk.Heartbeat_Request):
     """Header schema for SCTP HEARTBEAT chunks."""
 
     #: Heartbeat information parameters, including the chunk's own trailing
-    #: padding; see :func:`nested_length`.
-    parameters: 'list[Parameter]' = PaddedOptionField(
+    #: padding, or the parameter area kept raw; see :class:`NestedOptionField`.
+    parameters: 'list[Parameter | bytes]' = NestedOptionField(
         length=bounded(nested_length(4)),
+        base=4,
         base_schema=Parameter,
         type_name='type',
         registry=Parameter.registry,
     )
+    #: Padding, where :attr:`parameters` is kept raw; see :func:`raw_padding_length`.
+    padding: 'bytes' = PaddingField(length=raw_padding_length('parameters'))
 
     if TYPE_CHECKING:
         def __init__(self, type: 'Enum_Chunk', flags: 'bytes', length: 'int',
@@ -911,13 +1067,16 @@ class HeartbeatACKChunk(Chunk, code=Enum_Chunk.Heartbeat_Acknowledgement):
     """Header schema for SCTP HEARTBEAT ACK chunks."""
 
     #: Heartbeat information parameters, including the chunk's own trailing
-    #: padding; see :func:`nested_length`.
-    parameters: 'list[Parameter]' = PaddedOptionField(
+    #: padding, or the parameter area kept raw; see :class:`NestedOptionField`.
+    parameters: 'list[Parameter | bytes]' = NestedOptionField(
         length=bounded(nested_length(4)),
+        base=4,
         base_schema=Parameter,
         type_name='type',
         registry=Parameter.registry,
     )
+    #: Padding, where :attr:`parameters` is kept raw; see :func:`raw_padding_length`.
+    padding: 'bytes' = PaddingField(length=raw_padding_length('parameters'))
 
     if TYPE_CHECKING:
         def __init__(self, type: 'Enum_Chunk', flags: 'bytes', length: 'int',
@@ -933,14 +1092,17 @@ class AbortChunk(Chunk, code=Enum_Chunk.Abort):
         'reserved': (0, 7),
         'T': (7, 1),
     })
-    #: Zero or more error causes, including the chunk's own trailing padding;
-    #: see :func:`nested_length`.
-    error: 'list[ErrorCause]' = PaddedOptionField(
+    #: Zero or more error causes, including the chunk's own trailing padding,
+    #: or the cause area kept raw; see :class:`NestedOptionField`.
+    error: 'list[ErrorCause | bytes]' = NestedOptionField(
         length=bounded(nested_length(4)),
+        base=4,
         base_schema=ErrorCause,
         type_name='code',
         registry=ErrorCause.registry,
     )
+    #: Padding, where :attr:`error` is kept raw; see :func:`raw_padding_length`.
+    padding: 'bytes' = PaddingField(length=raw_padding_length('error'))
 
     if TYPE_CHECKING:
         def __init__(self, type: 'Enum_Chunk', flags: 'TBitFlags', length: 'int',
@@ -976,14 +1138,17 @@ class ShutdownACKChunk(Chunk, code=Enum_Chunk.Shutdown_Acknowledgement):
 class ErrorChunk(Chunk, code=Enum_Chunk.Operation_Error):
     """Header schema for SCTP ERROR chunks."""
 
-    #: One or more error causes, including the chunk's own trailing padding;
-    #: see :func:`nested_length`.
-    error: 'list[ErrorCause]' = PaddedOptionField(
+    #: One or more error causes, including the chunk's own trailing padding,
+    #: or the cause area kept raw; see :class:`NestedOptionField`.
+    error: 'list[ErrorCause | bytes]' = NestedOptionField(
         length=bounded(nested_length(4)),
+        base=4,
         base_schema=ErrorCause,
         type_name='code',
         registry=ErrorCause.registry,
     )
+    #: Padding, where :attr:`error` is kept raw; see :func:`raw_padding_length`.
+    padding: 'bytes' = PaddingField(length=raw_padding_length('error'))
 
     if TYPE_CHECKING:
         def __init__(self, type: 'Enum_Chunk', flags: 'bytes', length: 'int',

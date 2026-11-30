@@ -770,13 +770,16 @@ class SCTPUnitTests(unittest.TestCase):
                 self.assertEqual(getattr(cause, attr), expect)
 
     def test_missing_mandatory_parameter_count_must_match_the_length(self) -> None:
-        from pcapkit.utilities.exceptions import ProtocolError
+        from pcapkit.const.sctp.chunk import Chunk
 
         header = bytes.fromhex('26ab960c1122334400000000')
-        # Declares two missing parameters but carries only one.
-        with self.assertRaises(ProtocolError):
-            self._packet(header + bytes.fromhex(
-                '09' '00' '000e' '0002000a' '00000002' '0007' '0000'))
+        # Declares two missing parameters but carries only one, so the ERROR chunk
+        # keeps its cause area raw (#3221).
+        raw = header + bytes.fromhex('09' '00' '000e' '0002000a' '00000002' '0007' '0000')
+        packet = self._packet(raw)
+        self.assertEqual(packet.info.chunks[Chunk.Operation_Error].error,
+                         bytes.fromhex('0002000a' '00000002' '0007'))
+        self.assertEqual(type(packet).from_data(packet.info).data, raw)
 
     ##########################################################################
     # Unknown chunk types.

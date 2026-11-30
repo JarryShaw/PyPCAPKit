@@ -112,9 +112,7 @@ offers says so rather than quietly doing less, unless its row says otherwise:
 |                                                                 | stacks of VLAN tags whose layers `DPKT`_'s own lengths        |
 |                                                                 | misplace (:issue:`1646`), the SCTP chunks after a non-DATA    |
 |                                                                 | chunk whose Length is no multiple of four out of SCTP         |
-|                                                                 | reassembly, though it reads the DATA chunks of a packet the   |
-|                                                                 | default engine refuses for a last chunk cut inside its        |
-|                                                                 | padding, all without a warning; a frame `DPKT`_ cannot        |
+|                                                                 | reassembly, all without a warning; a frame `DPKT`_ cannot     |
 |                                                                 | decode is kept raw, with a                                    |
 |                                                                 | :class:`~pcapkit.utilities.warnings.DPKTWarning`, and is      |
 |                                                                 | neither reassembled nor traced                                |

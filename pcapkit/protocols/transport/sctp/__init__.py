@@ -56,6 +56,7 @@ from pcapkit.protocols.transport.sctp.schema import \
     IPv6AddressParameter as Schema_IPv6AddressParameter
 from pcapkit.protocols.transport.sctp.schema import \
     MissingMandatoryParameterCause as Schema_MissingMandatoryParameterCause
+from pcapkit.protocols.transport.sctp.schema import NestedOptionField as Schema_NestedOptionField
 from pcapkit.protocols.transport.sctp.schema import NoUserDataCause as Schema_NoUserDataCause
 from pcapkit.protocols.transport.sctp.schema import OutOfResourceCause as Schema_OutOfResourceCause
 from pcapkit.protocols.transport.sctp.schema import PaddedOptionField as Schema_PaddedOptionField

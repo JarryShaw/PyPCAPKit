@@ -35,7 +35,6 @@ from pcapkit.const.sctp.payload_protocol_identifier import \
     PayloadProtocolIdentifier as Enum_PayloadProtocolIdentifier
 from pcapkit.corekit.module import ModuleDescriptor
 from pcapkit.corekit.multidict import OrderedMultiDict
-from pcapkit.corekit.schema.padding import pad_length
 from pcapkit.protocols.protocol import ProtocolBase
 from pcapkit.protocols.schema import Schema
 from pcapkit.protocols.transport.sctp.const import CRC32C_TABLE
@@ -177,8 +176,9 @@ from pcapkit.protocols.transport.sctp.schema import \
     UnresolvableAddressCause as Schema_UnresolvableAddressCause
 from pcapkit.protocols.transport.sctp.schema import \
     UserInitiatedAbortCause as Schema_UserInitiatedAbortCause
+from pcapkit.protocols.transport.sctp.schema import keep_raw
 from pcapkit.protocols.transport.transport import Transport
-from pcapkit.utilities.exceptions import ProtocolError
+from pcapkit.utilities.exceptions import CaughtByCaller, ProtocolError
 from pcapkit.utilities.warnings import RegistryWarning, warn
 
 if TYPE_CHECKING:
@@ -208,6 +208,7 @@ if TYPE_CHECKING:
     Data_T = TypeVar('Data_T', bound=Data)
     Schema_T = TypeVar('Schema_T', bound=Schema)
     List_T = TypeVar('List_T', bound=list)
+    Items_T = TypeVar('Items_T', bound=OrderedMultiDict)
 
     ChunkParser = Callable[[Schema_Chunk, NamedArg(Chunks, 'chunks')], Data_Chunk]
     ChunkConstructor = Callable[[Enum_Chunk, DefaultArg(Optional[Data_Chunk]),
@@ -248,18 +249,19 @@ def _keep_padding(schema: 'Schema', data: 'Data_T') -> 'Data_T':
 
 
 def _padding_width(schema: 'Schema') -> 'int':
-    """Number of padding octets a fresh build writes after ``schema``.
+    """Number of padding octets a fresh build writes in ``schema``'s ``padding``.
 
     Args:
-        schema: Chunk, parameter or error cause schema.
+        schema: Chunk, parameter or error cause schema with a ``padding`` field.
 
     Returns:
-        The octets that round its ``length`` up to a multiple of four
-        (:rfc:`9260#section-3.2`).
+        The octets that field takes for ``schema``'s values: those that round its
+        ``length`` up to a multiple of four (:rfc:`9260#section-3.2`), or none in
+        a chunk whose last parameter or cause carries them, see
+        :func:`~pcapkit.protocols.transport.sctp.schema.raw_padding_length`.
 
     """
-    length = schema.__dict__.get('length')
-    return pad_length(length, 4) if isinstance(length, int) else 0
+    return schema.__fields__['padding'](dict(schema.__dict__)).length
 
 
 def _restore_padding(data: 'Optional[Data]', schema: 'Schema_T') -> 'Schema_T':
@@ -322,6 +324,36 @@ def _drop_padding_record(schema: 'Schema | bytes') -> 'None':
         if isinstance(nested, list):
             for item in nested:
                 _drop_padding_record(item)
+
+
+def _read_nested(schema: 'Schema', name: 'str',
+                 reader: 'Callable[[list[Any]], Items_T]') -> 'Items_T | bytes':
+    """Read a chunk's parameter or error cause list, or keep it raw.
+
+    Args:
+        schema: Parsed chunk schema.
+        name: Name of its list field, ``parameters`` or ``error``.
+        reader: Reader of the list's parsed items.
+
+    Returns:
+        What ``reader`` reads of the items, or the octets of the parameter area
+        where the list is kept raw: where
+        :class:`~pcapkit.protocols.transport.sctp.schema.NestedOptionField` kept
+        it so, or where ``reader`` refuses an item with a
+        :exc:`~pcapkit.utilities.exceptions.ProtocolError`, which
+        :func:`~pcapkit.protocols.transport.sctp.schema.keep_raw` then keeps it
+        as (:issue:`3221`).
+
+    """
+    items = cast('list[Any]', getattr(schema, name))
+    if not all(isinstance(item, Schema) for item in items):
+        return b''.join(items)
+    try:
+        # NOTE: A refused item keeps the list raw below, so its error is quiet.
+        with CaughtByCaller(ProtocolError):
+            return reader(items)
+    except ProtocolError:
+        return keep_raw(schema, name)
 
 
 class SCTP(Transport[Data_SCTP, Schema_SCTP],
@@ -1312,7 +1344,9 @@ class SCTP(Transport[Data_SCTP, Schema_SCTP],
             chunks: extracted SCTP chunks
 
         Returns:
-            Parsed chunk data.
+            Parsed chunk data, its parameters kept as the octets of the parameter
+            area where one is malformed, see
+            :class:`~pcapkit.protocols.transport.sctp.schema.NestedOptionField`.
 
         Raises:
             ProtocolError: If ``length`` is **NOT** at least ``20``.
@@ -1330,7 +1364,7 @@ class SCTP(Transport[Data_SCTP, Schema_SCTP],
             outbound_streams=schema.outbound_streams,
             inbound_streams=schema.inbound_streams,
             init_tsn=schema.init_tsn,
-            parameters=self._read_sctp_parameters(schema.parameters),
+            parameters=_read_nested(schema, 'parameters', self._read_sctp_parameters),
         )
 
     def _read_chunk_init_ack(self, schema: 'Schema_INITACKChunk', *, chunks: 'Chunks') -> 'Data_INITACKChunk':  # pylint: disable=unused-argument
@@ -1363,7 +1397,9 @@ class SCTP(Transport[Data_SCTP, Schema_SCTP],
             chunks: extracted SCTP chunks
 
         Returns:
-            Parsed chunk data.
+            Parsed chunk data, its parameters kept as the octets of the parameter
+            area where one is malformed, see
+            :class:`~pcapkit.protocols.transport.sctp.schema.NestedOptionField`.
 
         Raises:
             ProtocolError: If ``length`` is **NOT** at least ``20``.
@@ -1381,7 +1417,7 @@ class SCTP(Transport[Data_SCTP, Schema_SCTP],
             outbound_streams=schema.outbound_streams,
             inbound_streams=schema.inbound_streams,
             init_tsn=schema.init_tsn,
-            parameters=self._read_sctp_parameters(schema.parameters),
+            parameters=_read_nested(schema, 'parameters', self._read_sctp_parameters),
         )
 
     def _read_chunk_sack(self, schema: 'Schema_SACKChunk', *, chunks: 'Chunks') -> 'Data_SACKChunk':  # pylint: disable=unused-argument
@@ -1465,7 +1501,9 @@ class SCTP(Transport[Data_SCTP, Schema_SCTP],
             chunks: extracted SCTP chunks
 
         Returns:
-            Parsed chunk data.
+            Parsed chunk data, its parameters kept as the octets of the parameter
+            area where one is malformed, see
+            :class:`~pcapkit.protocols.transport.sctp.schema.NestedOptionField`.
 
         Raises:
             ProtocolError: If ``length`` is **NOT** at least ``4``.
@@ -1483,7 +1521,7 @@ class SCTP(Transport[Data_SCTP, Schema_SCTP],
             type=schema.type,
             length=schema.length,
             flags=schema.flags,
-            parameters=self._read_sctp_parameters(schema.parameters),
+            parameters=_read_nested(schema, 'parameters', self._read_sctp_parameters),
         )
 
     def _read_chunk_heartbeat_ack(self, schema: 'Schema_HeartbeatACKChunk', *, chunks: 'Chunks') -> 'Data_HeartbeatACKChunk':  # pylint: disable=unused-argument
@@ -1508,7 +1546,9 @@ class SCTP(Transport[Data_SCTP, Schema_SCTP],
             chunks: extracted SCTP chunks
 
         Returns:
-            Parsed chunk data.
+            Parsed chunk data, its parameters kept as the octets of the parameter
+            area where one is malformed, see
+            :class:`~pcapkit.protocols.transport.sctp.schema.NestedOptionField`.
 
         Raises:
             ProtocolError: If ``length`` is **NOT** at least ``4``.
@@ -1521,7 +1561,7 @@ class SCTP(Transport[Data_SCTP, Schema_SCTP],
             type=schema.type,
             length=schema.length,
             flags=schema.flags,
-            parameters=self._read_sctp_parameters(schema.parameters),
+            parameters=_read_nested(schema, 'parameters', self._read_sctp_parameters),
         )
 
     def _read_chunk_abort(self, schema: 'Schema_AbortChunk', *, chunks: 'Chunks') -> 'Data_AbortChunk':  # pylint: disable=unused-argument
@@ -1546,7 +1586,9 @@ class SCTP(Transport[Data_SCTP, Schema_SCTP],
             chunks: extracted SCTP chunks
 
         Returns:
-            Parsed chunk data.
+            Parsed chunk data, its causes kept as the octets of the cause
+            area where one is malformed, see
+            :class:`~pcapkit.protocols.transport.sctp.schema.NestedOptionField`.
 
         Raises:
             ProtocolError: If ``length`` is **NOT** at least ``4``.
@@ -1562,7 +1604,7 @@ class SCTP(Transport[Data_SCTP, Schema_SCTP],
                 reserved=schema.flags['reserved'],
                 T=bool(schema.flags['T']),
             ),
-            error=self._read_sctp_causes(schema.error),
+            error=_read_nested(schema, 'error', self._read_sctp_causes),
         )
 
     def _read_chunk_shutdown(self, schema: 'Schema_ShutdownChunk', *, chunks: 'Chunks') -> 'Data_ShutdownChunk':  # pylint: disable=unused-argument
@@ -1656,7 +1698,9 @@ class SCTP(Transport[Data_SCTP, Schema_SCTP],
             chunks: extracted SCTP chunks
 
         Returns:
-            Parsed chunk data.
+            Parsed chunk data, its causes kept as the octets of the cause
+            area where one is malformed, see
+            :class:`~pcapkit.protocols.transport.sctp.schema.NestedOptionField`.
 
         Raises:
             ProtocolError: If ``length`` is **NOT** at least ``4``.
@@ -1669,7 +1713,7 @@ class SCTP(Transport[Data_SCTP, Schema_SCTP],
             type=schema.type,
             length=schema.length,
             flags=schema.flags,
-            error=self._read_sctp_causes(schema.error),
+            error=_read_nested(schema, 'error', self._read_sctp_causes),
         )
 
     def _read_chunk_cookie_echo(self, schema: 'Schema_CookieEchoChunk', *, chunks: 'Chunks') -> 'Data_CookieEchoChunk':  # pylint: disable=unused-argument
@@ -3034,7 +3078,7 @@ class SCTP(Transport[Data_SCTP, Schema_SCTP],
                          outbound_streams: 'int' = 1,
                          inbound_streams: 'int' = 1,
                          init_tsn: 'int' = 0,
-                         parameters: 'Optional[list[Schema_Parameter | tuple[Enum_Parameter | int, dict[str, Any]] | bytes] | Parameters]' = None,  # pylint: disable=line-too-long
+                         parameters: 'Optional[list[Schema_Parameter | tuple[Enum_Parameter | int, dict[str, Any]] | bytes] | Parameters | bytes]' = None,  # pylint: disable=line-too-long
                          **kwargs: 'Any') -> 'Schema_INITChunk':
         """Make SCTP INIT chunk.
 
@@ -3047,7 +3091,8 @@ class SCTP(Transport[Data_SCTP, Schema_SCTP],
             outbound_streams: number of outbound streams
             inbound_streams: number of inbound streams
             init_tsn: initial transmission sequence number
-            parameters: optional and variable-length parameters
+            parameters: optional and variable-length parameters, or the
+                octets of a parameter area kept raw
             **kwargs: arbitrary keyword arguments
 
         Returns:
@@ -3099,7 +3144,7 @@ class SCTP(Transport[Data_SCTP, Schema_SCTP],
                              outbound_streams: 'int' = 1,
                              inbound_streams: 'int' = 1,
                              init_tsn: 'int' = 0,
-                             parameters: 'Optional[list[Schema_Parameter | tuple[Enum_Parameter | int, dict[str, Any]] | bytes] | Parameters]' = None,  # pylint: disable=line-too-long
+                             parameters: 'Optional[list[Schema_Parameter | tuple[Enum_Parameter | int, dict[str, Any]] | bytes] | Parameters | bytes]' = None,  # pylint: disable=line-too-long
                              **kwargs: 'Any') -> 'Schema_INITACKChunk':
         """Make SCTP INIT ACK chunk.
 
@@ -3112,7 +3157,8 @@ class SCTP(Transport[Data_SCTP, Schema_SCTP],
             outbound_streams: number of outbound streams
             inbound_streams: number of inbound streams
             init_tsn: initial transmission sequence number
-            parameters: optional and variable-length parameters
+            parameters: optional and variable-length parameters, or the
+                octets of a parameter area kept raw
             **kwargs: arbitrary keyword arguments
 
         Returns:
@@ -3224,7 +3270,7 @@ class SCTP(Transport[Data_SCTP, Schema_SCTP],
 
     def _make_chunk_heartbeat(self, code: 'Enum_Chunk', chunk: 'Optional[Data_HeartbeatChunk]' = None, *,
                               flags: 'bytes' = b'\x00',
-                              parameters: 'Optional[list[Schema_Parameter | tuple[Enum_Parameter | int, dict[str, Any]] | bytes] | Parameters]' = None,  # pylint: disable=line-too-long
+                              parameters: 'Optional[list[Schema_Parameter | tuple[Enum_Parameter | int, dict[str, Any]] | bytes] | Parameters | bytes]' = None,  # pylint: disable=line-too-long
                               **kwargs: 'Any') -> 'Schema_HeartbeatChunk':
         """Make SCTP HEARTBEAT chunk.
 
@@ -3232,7 +3278,8 @@ class SCTP(Transport[Data_SCTP, Schema_SCTP],
             code: chunk type
             chunk: chunk data
             flags: raw chunk flags, as a single byte
-            parameters: heartbeat information parameters
+            parameters: heartbeat information parameters, or the octets
+                of a parameter area kept raw
             **kwargs: arbitrary keyword arguments
 
         Returns:
@@ -3264,7 +3311,7 @@ class SCTP(Transport[Data_SCTP, Schema_SCTP],
 
     def _make_chunk_heartbeat_ack(self, code: 'Enum_Chunk', chunk: 'Optional[Data_HeartbeatACKChunk]' = None, *,
                                   flags: 'bytes' = b'\x00',
-                                  parameters: 'Optional[list[Schema_Parameter | tuple[Enum_Parameter | int, dict[str, Any]] | bytes] | Parameters]' = None,  # pylint: disable=line-too-long
+                                  parameters: 'Optional[list[Schema_Parameter | tuple[Enum_Parameter | int, dict[str, Any]] | bytes] | Parameters | bytes]' = None,  # pylint: disable=line-too-long
                                   **kwargs: 'Any') -> 'Schema_HeartbeatACKChunk':
         """Make SCTP HEARTBEAT ACK chunk.
 
@@ -3272,7 +3319,8 @@ class SCTP(Transport[Data_SCTP, Schema_SCTP],
             code: chunk type
             chunk: chunk data
             flags: raw chunk flags, as a single byte
-            parameters: heartbeat information parameters
+            parameters: heartbeat information parameters, or the octets
+                of a parameter area kept raw
             **kwargs: arbitrary keyword arguments
 
         Returns:
@@ -3305,7 +3353,7 @@ class SCTP(Transport[Data_SCTP, Schema_SCTP],
     def _make_chunk_abort(self, code: 'Enum_Chunk', chunk: 'Optional[Data_AbortChunk]' = None, *,
                           reserved: 'int' = 0,
                           T: 'bool' = False,
-                          error: 'Optional[list[Schema_ErrorCause | tuple[Enum_CauseCode | int, dict[str, Any]] | bytes] | Causes]' = None,  # pylint: disable=line-too-long
+                          error: 'Optional[list[Schema_ErrorCause | tuple[Enum_CauseCode | int, dict[str, Any]] | bytes] | Causes | bytes]' = None,  # pylint: disable=line-too-long
                           **kwargs: 'Any') -> 'Schema_AbortChunk':
         """Make SCTP ABORT chunk.
 
@@ -3314,7 +3362,8 @@ class SCTP(Transport[Data_SCTP, Schema_SCTP],
             chunk: chunk data
             reserved: reserved flag bits
             T: whether the verification tag has been reflected
-            error: zero or more error causes
+            error: zero or more error causes, or the octets of a cause area
+                kept raw
             **kwargs: arbitrary keyword arguments
 
         Returns:
@@ -3411,7 +3460,7 @@ class SCTP(Transport[Data_SCTP, Schema_SCTP],
 
     def _make_chunk_error(self, code: 'Enum_Chunk', chunk: 'Optional[Data_ErrorChunk]' = None, *,
                           flags: 'bytes' = b'\x00',
-                          error: 'Optional[list[Schema_ErrorCause | tuple[Enum_CauseCode | int, dict[str, Any]] | bytes] | Causes]' = None,  # pylint: disable=line-too-long
+                          error: 'Optional[list[Schema_ErrorCause | tuple[Enum_CauseCode | int, dict[str, Any]] | bytes] | Causes | bytes]' = None,  # pylint: disable=line-too-long
                           **kwargs: 'Any') -> 'Schema_ErrorChunk':
         """Make SCTP ERROR chunk.
 
@@ -3419,7 +3468,8 @@ class SCTP(Transport[Data_SCTP, Schema_SCTP],
             code: chunk type
             chunk: chunk data
             flags: raw chunk flags, as a single byte
-            error: one or more error causes
+            error: one or more error causes, or the octets of a cause area
+                kept raw
             **kwargs: arbitrary keyword arguments
 
         Returns:
@@ -4519,11 +4569,12 @@ class SCTP(Transport[Data_SCTP, Schema_SCTP],
             parameters.add(code, _keep_padding(schema, meth(schema, parameters=parameters)))
         return parameters
 
-    def _make_sctp_parameters(self, parameters: 'list[Schema_Parameter | tuple[Enum_Parameter | int, dict[str, Any]] | bytes] | Parameters') -> 'list[Schema_Parameter | bytes]':  # pylint: disable=line-too-long
+    def _make_sctp_parameters(self, parameters: 'list[Schema_Parameter | tuple[Enum_Parameter | int, dict[str, Any]] | bytes] | Parameters | bytes') -> 'list[Schema_Parameter | bytes]':  # pylint: disable=line-too-long
         """Make chunk parameters for SCTP.
 
         Args:
-            parameters: SCTP chunk parameters.
+            parameters: SCTP chunk parameters, or the octets of a parameter area
+                kept raw, which the chunk's ``padding`` follows (:issue:`3221`).
 
         Returns:
             Constructed parameter schemas.
@@ -4535,6 +4586,9 @@ class SCTP(Transport[Data_SCTP, Schema_SCTP],
                 given as raw octets is empty (:issue:`2723`).
 
         """
+        if isinstance(parameters, bytes):
+            return [parameters] if parameters else []
+
         parameters_list = []  # type: list[Schema_Parameter | bytes]
 
         if isinstance(parameters, list):
@@ -4601,11 +4655,12 @@ class SCTP(Transport[Data_SCTP, Schema_SCTP],
             causes.add(code, _keep_padding(schema, meth(schema, causes=causes)))
         return causes
 
-    def _make_sctp_causes(self, causes: 'list[Schema_ErrorCause | tuple[Enum_CauseCode | int, dict[str, Any]] | bytes] | Causes') -> 'list[Schema_ErrorCause | bytes]':  # pylint: disable=line-too-long
+    def _make_sctp_causes(self, causes: 'list[Schema_ErrorCause | tuple[Enum_CauseCode | int, dict[str, Any]] | bytes] | Causes | bytes') -> 'list[Schema_ErrorCause | bytes]':  # pylint: disable=line-too-long
         """Make error causes for SCTP.
 
         Args:
-            causes: SCTP error causes.
+            causes: SCTP error causes, or the octets of a cause area kept raw,
+                which the chunk's ``padding`` follows (:issue:`3221`).
 
         Returns:
             Constructed error cause schemas.
@@ -4617,6 +4672,9 @@ class SCTP(Transport[Data_SCTP, Schema_SCTP],
                 cause given as raw octets is empty (:issue:`2723`).
 
         """
+        if isinstance(causes, bytes):
+            return [causes] if causes else []
+
         causes_list = []  # type: list[Schema_ErrorCause | bytes]
 
         if isinstance(causes, list):
