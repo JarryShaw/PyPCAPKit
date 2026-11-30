@@ -29,7 +29,7 @@ import warnings
 from typing import TYPE_CHECKING
 from unittest import mock
 
-from tests._support import reimport_once_per_class
+from tests._support import reimport_once_per_class, scale_timeout
 from tests.foundation import _roundtrip as wire
 
 if TYPE_CHECKING:
@@ -641,7 +641,7 @@ def run(code: str, **values: str) -> 'subprocess.CompletedProcess[str]':
     env.update({f'PCAPKIT_{name}': value for name, value in values.items()})
     env['PYTHONPATH'] = os.pathsep.join(filter(None, [str(PACKAGE.parent), env.get('PYTHONPATH')]))
     return subprocess.run([sys.executable, '-c', code], cwd=PACKAGE.parent, env=env,  # nosec: B603
-                          capture_output=True, text=True, timeout=120, check=False)
+                          capture_output=True, text=True, timeout=scale_timeout(120), check=False)
 
 
 class ImportTimeTests(unittest.TestCase):
