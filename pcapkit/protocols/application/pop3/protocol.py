@@ -104,12 +104,12 @@ class POP3(Application[Data_POP3, Schema_POP3],
     Octets that are not whole lines, a status line of more than 512 octets and
     a command line of more than 255 (:rfc:`2449#section-4`) are refused too,
     so on a TCP port each such segment is kept as
-    :class:`~pcapkit.protocols.misc.raw.protocol.Raw`. Under
-    :data:`~pcapkit.utilities.config.WIRESHARK` a line of any length is read,
-    as Wireshark's ``dissect_pop`` in :file:`epan/dissectors/packet-pop.c`
-    reads one (:issue:`3224`). A line of a response,
-    or a client's Base64 answer to a challenge, alone in a segment reads as a
-    command if it can, since only the session marks either.
+    :class:`~pcapkit.protocols.misc.raw.protocol.Raw`. With
+    :data:`~pcapkit.utilities.config.MIMIC` at ``'wireshark'``, a line of any
+    length is read, as Wireshark's ``dissect_pop`` in
+    :file:`epan/dissectors/packet-pop.c` reads one (:issue:`3224`). A line of a
+    response, or a client's Base64 answer to a challenge, alone in a segment
+    reads as a command if it can, since only the session marks either.
 
     Text is ASCII (:rfc:`1939#section-3`) or, after the ``UTF8`` and ``LANG``
     commands, UTF-8 (:rfc:`6856#section-2`), so it is decoded as UTF-8 and
@@ -314,7 +314,7 @@ class POP3(Application[Data_POP3, Schema_POP3],
 
         """
         first = lines[0]
-        if (len(first) + 2 > POP3_STATUS_MAX and not config.WIRESHARK) \
+        if (len(first) + 2 > POP3_STATUS_MAX and config.MIMIC != 'wireshark') \
                 or (match := POP3_STATUS.match(first)) is None:
             return None
         if len(lines) == 1:
@@ -412,7 +412,7 @@ class POP3(Application[Data_POP3, Schema_POP3],
             The command, or :obj:`None` if ``lines`` are no command.
 
         """
-        if len(lines) != 1 or (len(lines[0]) + 2 > POP3_COMMAND_MAX and not config.WIRESHARK) \
+        if len(lines) != 1 or (len(lines[0]) + 2 > POP3_COMMAND_MAX and config.MIMIC != 'wireshark') \
                 or (match := POP3_COMMAND.match(lines[0])) is None:
             return None
         raw_cmmd = match.group('cmmd')

@@ -51,6 +51,10 @@ TABLE_CELL = re.compile(r'(?m)^[ \t]*``\w+``(?:[ \t]+\[[^\]]+\]_)?[ \t]{2,}\S')
 #: Literals that name engines or requirements without saying so in the words
 #: :data:`ENGINE_LIST` matches, by path.
 EXEMPT = {
+    # the engines PCAPKIT_MIMIC names (#3230), here and on the engines and config pages
+    'docs/source/contributing/conventions/rfc-conformance.rst': (
+        r'``wireshark``, ``dpkt`` or ``scapy``',
+    ),
     'docs/source/contributing/pep.rst': (
         r'``pyshark``, ``pypcap`` and\s+``pcap_ct`` disable',
     ),
@@ -60,6 +64,13 @@ EXEMPT = {
     'docs/source/index.rst': (
         r'core addons only: ``emoji``, ``cryptography``',
         r'``dpkt``, ``scapy``, ``pyshark``, ``requests``',
+    ),
+    'docs/source/pcapkit/foundation/engines/index.rst': (
+        r'``wireshark``,\s+``dpkt`` or ``scapy``',
+        r'(?m)^ +- ``dpkt``$',
+    ),
+    'docs/source/pcapkit/utilities/config.rst': (
+        r'``wireshark``, ``dpkt``, ``scapy``',
     ),
 }
 

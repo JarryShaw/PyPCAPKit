@@ -56,6 +56,8 @@ Auxiliary Functions
 
 .. autofunction:: pcapkit.toolkit.pcap._sctp_stops
 
+.. autodata:: pcapkit.toolkit.pcap._SCAPY_SCTP_CHUNKS
+
 .. autofunction:: pcapkit.toolkit.pcap._sctp_fragments
 
 .. autofunction:: pcapkit.toolkit.pcap._tls_segment

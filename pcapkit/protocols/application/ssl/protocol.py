@@ -589,8 +589,8 @@ class SSL(Application[_PT, _ST], Generic[_PT, _ST]):  # pylint: disable=abstract
 
     These extensions decode, each only in the handshake messages its RFC
     defines it in, and ``connection_id`` only in a DTLS record
-    (:rfc:`9146#section-10.2`), or in a TLS one as well under
-    :data:`~pcapkit.utilities.config.WIRESHARK`:
+    (:rfc:`9146#section-10.2`), or in a TLS one as well with
+    :data:`~pcapkit.utilities.config.MIMIC` at ``'wireshark'``:
 
     .. list-table::
        :header-rows: 1
@@ -680,8 +680,9 @@ class SSL(Application[_PT, _ST], Generic[_PT, _ST]):  # pylint: disable=abstract
 
     .. versionchanged:: 1.10.0
 
-       ``connection_id`` decodes and builds in a TLS record under
-       :data:`~pcapkit.utilities.config.WIRESHARK` (:issue:`3224`).
+       ``connection_id`` decodes and builds in a TLS record with
+       :data:`~pcapkit.utilities.config.MIMIC` at ``'wireshark'``
+       (:issue:`3224`).
 
     """
 
@@ -1439,9 +1440,10 @@ class SSL(Application[_PT, _ST], Generic[_PT, _ST]):  # pylint: disable=abstract
 
         The extension is DTLS-only, in a ``ClientHello`` or ``ServerHello``
         (:rfc:`9146#section-3`, :rfc:`9146#section-10.2`), and DTLS 1.3 keeps it
-        in those two messages (:rfc:`9147#section-9.1`). Under
-        :data:`~pcapkit.utilities.config.WIRESHARK` a TLS record decodes it
-        too, as Wireshark's ``ssl_dissect_hnd_hello_ext_connection_id`` in
+        in those two messages (:rfc:`9147#section-9.1`). With
+        :data:`~pcapkit.utilities.config.MIMIC` at ``'wireshark'``, a TLS
+        record decodes it too, as Wireshark's
+        ``ssl_dissect_hnd_hello_ext_connection_id`` in
         :file:`epan/dissectors/packet-tls-utils.c` does (:issue:`3224`).
 
         Args:
@@ -1452,8 +1454,8 @@ class SSL(Application[_PT, _ST], Generic[_PT, _ST]):  # pylint: disable=abstract
         Returns:
             The decoded connection ID in a DTLS ``ClientHello`` or
             ``ServerHello``, where the extension is defined; or the octets in
-            any other message, and in a TLS record outside
-            :data:`~pcapkit.utilities.config.WIRESHARK`.
+            any other message, and in a TLS record unless
+            :data:`~pcapkit.utilities.config.MIMIC` is ``'wireshark'``.
 
         """
         body = schema.data
@@ -2221,12 +2223,12 @@ class SSL(Application[_PT, _ST], Generic[_PT, _ST]):  # pylint: disable=abstract
             Constructed ``extension_data`` schema.
 
         Raises:
-            ProtocolError: If ``data`` is not given for a TLS record outside
-                :data:`~pcapkit.utilities.config.WIRESHARK`, or for a message
-                other than a ``ClientHello`` or ``ServerHello``.
+            ProtocolError: If ``data`` is not given for a TLS record, unless
+                :data:`~pcapkit.utilities.config.MIMIC` is ``'wireshark'``, or
+                for a message other than a ``ClientHello`` or ``ServerHello``.
 
         """
-        if data is None and not self._dtls and not pcapkit_config.WIRESHARK:
+        if data is None and not self._dtls and pcapkit_config.MIMIC != 'wireshark':
             raise ProtocolError(f'{self.alias}: [Extension {ext_type}] no connection_id structure outside DTLS')
         if data is None and msg_type not in (Enum_HandshakeType.client_hello, Enum_HandshakeType.server_hello):
             raise ProtocolError(f'{self.alias}: [Extension {ext_type}] no connection_id structure '

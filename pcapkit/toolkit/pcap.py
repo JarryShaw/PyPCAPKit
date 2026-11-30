@@ -519,6 +519,20 @@ def dtls_reassembly(frame: 'Frame') -> 'Optional[tuple[DTLS_Packet, ...]]':
     return _dtls_fragments(frame, num=frame.info.number, timestamp=float(frame.info.time_epoch))
 
 
+#: Chunk types `Scapy`_ 2.8.0 dissects with a class of their own, the keys of
+#: ``sctpchunktypescls`` in :file:`scapy/layers/sctp.py` whose class it defines;
+#: ``_SCTPChunkGuessPayload.default_payload_class`` there reads any other type,
+#: and every chunk after it, as raw data (:issue:`3230`). Scapy 2.6.0, the
+#: ``Scapy`` extra's floor, has the same. ``test_the_installed_scapy_agrees``
+#: in :file:`tests/utilities/test_mimic_3230_unit.py` skips, naming the
+#: difference, once the installed Scapy dissects another set, which is when this
+#: one and its version move.
+_SCAPY_SCTP_CHUNKS = frozenset({
+    0x00, 0x01, 0x02, 0x03, 0x04, 0x05, 0x06, 0x07, 0x08, 0x09, 0x0A, 0x0B,
+    0x0E, 0x0F, 0x40, 0x80, 0x82, 0x84, 0xC0, 0xC1, 0xC2,
+})
+
+
 def _sctp_stops(kind: 'int') -> 'bool':
     """Tell whether an SCTP chunk's type stops the reading of its packet's chunks.
 
@@ -528,18 +542,24 @@ def _sctp_stops(kind: 'int') -> 'bool':
         kind: Chunk type.
 
     Returns:
-        Whether ``kind`` is a chunk type the processing endpoint does not
-        recognize whose highest-order two bits are ``00`` or ``01``, which stops
-        the processing of the packet, discarding that chunk and all further
-        chunks (:rfc:`9260#section-3.2`). A type is recognized if
-        :class:`~pcapkit.protocols.transport.sctp.protocol.SCTP` has a parser
-        registered for it, or the registry
-        (:class:`~pcapkit.const.sctp.chunk.Chunk`) assigns it rather than
-        reserving it or leaving it unassigned. Never under
-        :data:`~pcapkit.utilities.config.WIRESHARK`, as Wireshark's
-        ``dissect_sctp_chunks`` in :file:`epan/dissectors/packet-sctp.c` reads
-        every chunk, an unrecognized one with ``dissect_unknown_chunk``
-        (:issue:`3224`).
+        Whether ``kind`` stops the processing of the packet, discarding that
+        chunk and all further chunks, by
+        :data:`~pcapkit.utilities.config.MIMIC`:
+
+        * unset, if ``kind`` is a chunk type the processing endpoint does not
+          recognize whose highest-order two bits are ``00`` or ``01``
+          (:rfc:`9260#section-3.2`). A type is recognized if
+          :class:`~pcapkit.protocols.transport.sctp.protocol.SCTP` has a
+          parser registered for it, or the registry
+          (:class:`~pcapkit.const.sctp.chunk.Chunk`) assigns it rather than
+          reserving it or leaving it unassigned;
+        * never at ``'wireshark'``, as Wireshark's ``dissect_sctp_chunks`` in
+          :file:`epan/dissectors/packet-sctp.c` reads every chunk, an
+          unrecognized one with ``dissect_unknown_chunk`` (:issue:`3224`), nor
+          at ``'dpkt'``, as ``SCTP.unpack`` in `DPKT`_'s :file:`dpkt/sctp.py`
+          does;
+        * at ``'scapy'``, if ``kind`` is not in :data:`_SCAPY_SCTP_CHUNKS`
+          (:issue:`3230`).
 
     Note:
         So an AUTH chunk, which the dissector keeps unparsed, does not stop the
@@ -548,8 +568,13 @@ def _sctp_stops(kind: 'int') -> 'bool':
     .. versionadded:: 1.10.0
 
     """
+    mimic = config.MIMIC
+    if mimic in ('wireshark', 'dpkt'):
+        return False
+    if mimic == 'scapy':
+        return kind not in _SCAPY_SCTP_CHUNKS
     # NOTE: a type whose highest-order bit is set, 10 or 11, is skipped rather than stopping.
-    if config.WIRESHARK or kind & 0x80 or kind in SCTP.__chunk__:
+    if kind & 0x80 or kind in SCTP.__chunk__:
         return False
     return Enum_Chunk.get(kind).name.startswith(('Unassigned', 'Reserved'))
 

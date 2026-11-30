@@ -100,8 +100,8 @@ Departures from the procedure above:
 * The timer is not set from ``TLB`` and ``TTL``. A buffer is abandoned a fixed
   timeout after its first-arriving fragment, on the capture's clock -- 60
   seconds by default, per :rfc:`1122#section-3.3.2` for IPv4 and
-  :rfc:`8200#section-4.5` for IPv6, and never by default under
-  :envvar:`PCAPKIT_WIRESHARK` (:ref:`wireshark-mode`).
+  :rfc:`8200#section-4.5` for IPv6, and never by default with
+  :envvar:`PCAPKIT_MIMIC` at ``wireshark`` (:ref:`mimic-mode`).
 * A whole IPv4 datagram, fragment offset zero and **MF** clear, is not
   submitted and flushes nothing: only a fragment, **MF** set or a non-zero
   fragment offset, enters reassembly, whatever its **DF** flag, as in Wireshark.
@@ -111,8 +111,8 @@ Departures from the procedure above:
 * An IPv6 atomic fragment, one with fragment offset zero and **M** clear,
   flushes nothing: it is reassembled in isolation and the fragments buffered
   under its ``BUFID`` are kept, per :rfc:`6946#section-4` (:issue:`2270`).
-  Under :envvar:`PCAPKIT_WIRESHARK` it is ignored instead, as a whole IPv4
-  datagram is (:ref:`wireshark-mode`).
+  With :envvar:`PCAPKIT_MIMIC` at ``wireshark`` it is ignored instead, as a
+  whole IPv4 datagram is (:ref:`mimic-mode`).
 * An IPv6 fragment that overlaps another, other than an exact duplicate,
   abandons its datagram rather than overwriting the octets it overlaps, per
   :rfc:`8200#section-4.5`; the datagram is reported as

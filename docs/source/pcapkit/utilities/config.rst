@@ -4,9 +4,9 @@ Configuration
 .. module:: pcapkit.utilities.config
 
 :mod:`pcapkit.utilities.config` holds every tunable limit of :mod:`pcapkit`
-(:issue:`1726`), and the checksum and Wireshark-mode `flags`_. Each is read from
-a ``PCAPKIT_*`` environment variable once, when the module is imported. For a
-limit:
+(:issue:`1726`), the checksum `flags`_ and the engine `choices`_. Each is read
+from a ``PCAPKIT_*`` environment variable once, when the module is imported. For
+a limit:
 
 * A value that is not an integer, or is below the variable's minimum, warns with
   a :exc:`~pcapkit.utilities.warnings.ConfigWarning` and falls back to the
@@ -162,9 +162,8 @@ Limits
 Flags
 -----
 
-The checksum flags (:issue:`2471`) and the Wireshark mode (:issue:`3224`) take
-the values :func:`read_flag` accepts, and a bad value warns and falls back to the
-default.
+The checksum flags (:issue:`2471`) take the values :func:`read_flag` accepts,
+and a bad value warns and falls back to the default.
 
 .. versionadded:: 1.6.0
 
@@ -180,10 +179,6 @@ default.
    * - :envvar:`PCAPKIT_CHECKSUM_COMPUTE`
      - on
      - construction computes a checksum the caller leaves out
-   * - :envvar:`PCAPKIT_WIRESHARK`
-     - off
-     - each site where Wireshark departs from an RFC follows Wireshark
-       (:ref:`wireshark-mode`)
 
 .. envvar:: PCAPKIT_CHECKSUM_VERIFY
 
@@ -193,13 +188,35 @@ default.
 
    Sets :data:`~pcapkit.utilities.config.CHECKSUM_COMPUTE`.
 
-.. envvar:: PCAPKIT_WIRESHARK
-
-   Sets :data:`~pcapkit.utilities.config.WIRESHARK`.
-
 .. autodata:: pcapkit.utilities.config.CHECKSUM_VERIFY
 .. autodata:: pcapkit.utilities.config.CHECKSUM_COMPUTE
-.. autodata:: pcapkit.utilities.config.WIRESHARK
+
+Choices
+-------
+
+A choice is unset unless it names one of the values its row accepts, read as
+:func:`read_choice` reads it, and an unknown value warns and leaves it unset.
+
+.. versionadded:: 1.10.0
+
+.. list-table::
+   :header-rows: 1
+
+   * - Variable
+     - Default
+     - Accepted
+     - Effect
+   * - :envvar:`PCAPKIT_MIMIC`
+     - unset
+     - ``wireshark``, ``dpkt``, ``scapy``
+     - each site where that engine departs from an RFC follows the engine's
+       behaviour, on read and on build (:ref:`mimic-mode`)
+
+.. envvar:: PCAPKIT_MIMIC
+
+   Sets :data:`~pcapkit.utilities.config.MIMIC`.
+
+.. autodata:: pcapkit.utilities.config.MIMIC
 
 .. _config-readers:
 
@@ -211,3 +228,4 @@ a bad value is reported the same way.
 
 .. autofunction:: pcapkit.utilities.config.read_limit
 .. autofunction:: pcapkit.utilities.config.read_flag
+.. autofunction:: pcapkit.utilities.config.read_choice
