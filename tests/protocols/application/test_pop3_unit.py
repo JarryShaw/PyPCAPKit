@@ -50,6 +50,16 @@ class POP3TestCase(unittest.TestCase):
         with self.subTest(fields=fields), self.assertRaises(ProtocolError):
             POP3.from_fields(**fields)
 
+    def assertReadsOn(self, raw: 'bytes') -> 'Any':  # pylint: disable=invalid-name
+        """Check ``raw`` breaks a format or value rule, so reads on with a warning (#3269)."""
+        from pcapkit.protocols.application.pop3.protocol import POP3
+        from pcapkit.utilities.warnings import ProtocolWarning
+
+        with self.subTest(raw=raw[:16]), self.assertWarns(ProtocolWarning):
+            pop3 = POP3(raw)
+        self.assertEqual(pop3.data, raw)
+        return pop3
+
 
 class POP3ResponseTests(POP3TestCase):
     """A status line, alone or opening a multi-line response (RFC 1939, section 3)."""
@@ -111,28 +121,25 @@ class POP3ResponseTests(POP3TestCase):
                 self.assertIsNone(self.assertRoundTrip(raw).info.code)
 
     def test_utf8_text(self) -> None:
-        """RFC 6856, section 3.2: text after LANG is UTF-8; other octets are refused."""
+        """RFC 6856, section 3.2: text after LANG is UTF-8; other octets warn, and a CR or LF is refused."""
         from pcapkit.protocols.application.pop3.protocol import POP3
         from pcapkit.utilities.exceptions import ProtocolError
 
         # RFC 6856, section 3.3's example, with a word beyond ASCII added
         self.assertEqual(self.assertRoundTrip('+OK es Idioma cambiado a español\r\n'.encode()).info.text,
                          'es Idioma cambiado a español')
-        for raw in (b'+OK \xe9t\xe9\r\n', b'-ERR a\rb\r\n', b'-ERR a\nb\r\n'):
+        self.assertEqual(self.assertReadsOn(b'+OK \xe9t\xe9\r\n').info.text, b'\xe9t\xe9')
+        for raw in (b'-ERR a\rb\r\n', b'-ERR a\nb\r\n'):
             with self.subTest(raw=raw), self.assertRaises(ProtocolError):
                 POP3(raw)
 
     def test_status_line_length(self) -> None:
         """RFC 2449, section 4: 512 octets, CRLF included."""
-        from pcapkit.protocols.application.pop3.protocol import POP3
-        from pcapkit.utilities.exceptions import ProtocolError
-
         longest = b'+OK ' + b'x' * 506 + b'\r\n'
         self.assertEqual(len(longest), 512)
         self.assertRoundTrip(longest)
         self.assertRoundTrip(longest[:-2] + b'\r\n.\r\n')
-        with self.assertRaises(ProtocolError):
-            POP3(b'+OK ' + b'x' * 507 + b'\r\n')
+        self.assertReadsOn(b'+OK ' + b'x' * 507 + b'\r\n')
 
     def test_make(self) -> None:
         from pcapkit.protocols.application.pop3.protocol import Status
@@ -172,9 +179,14 @@ class POP3ChallengeTests(POP3TestCase):
         from pcapkit.protocols.application.pop3.protocol import POP3
         from pcapkit.utilities.exceptions import ProtocolError
 
-        for raw in (b'+\r\n', b'+ abc\r\n', b'+ YQ=\r\n', b'+  YQ==\r\n', b'+ YQ==\r\n+ YQ==\r\n'):
+        for raw in (b'+\r\n', b'+ YQ==\r\n+ YQ==\r\n'):
             with self.subTest(raw=raw), self.assertRaises(ProtocolError):
                 POP3(raw)
+
+    def test_not_base64(self) -> None:
+        """RFC 5034, section 4: a challenge after ``+`` and a single SP that is not Base64 warns."""
+        for raw, challenge in ((b'+ abc\r\n', 'abc'), (b'+ YQ=\r\n', 'YQ='), (b'+  YQ==\r\n', ' YQ==')):
+            self.assertEqual(self.assertReadsOn(raw).info.challenge, challenge)
 
     def test_make(self) -> None:
         self.assertMakes(b'+ \r\n', challenge='')
@@ -217,27 +229,20 @@ class POP3CommandTests(POP3TestCase):
 
     def test_utf8_parameters(self) -> None:
         """RFC 6856, section 2.2: USER, PASS and APOP alone take UTF-8."""
-        from pcapkit.protocols.application.pop3.protocol import POP3
-        from pcapkit.utilities.exceptions import ProtocolError
-
         for raw, args in (('USER josé\r\n'.encode(), ('josé',)), ('PASS clé\r\n'.encode(), ('clé',)),
                           ('APOP josé 0123\r\n'.encode(), ('josé', '0123'))):
             with self.subTest(raw=raw):
                 self.assertEqual(self.assertRoundTrip(raw).info.args, args)
+        # A parameter not in its encoding warns and keeps its octets (#3269).
         for raw in ('LIST é\r\n'.encode(), b'USER \xe9\r\n', b'Xtnd \xc3\xa9\r\n'):
-            with self.subTest(raw=raw), self.assertRaises(ProtocolError):
-                POP3(raw)
+            self.assertEqual(self.assertReadsOn(raw).info.args, (raw[5:-2],))
 
     def test_command_length(self) -> None:
         """RFC 2449, section 4: 255 octets, CRLF included."""
-        from pcapkit.protocols.application.pop3.protocol import POP3
-        from pcapkit.utilities.exceptions import ProtocolError
-
         longest = b'USER ' + b'x' * 248 + b'\r\n'
         self.assertEqual(len(longest), 255)
         self.assertRoundTrip(longest)
-        with self.assertRaises(ProtocolError):
-            POP3(b'USER ' + b'x' * 249 + b'\r\n')
+        self.assertReadsOn(b'USER ' + b'x' * 249 + b'\r\n')
 
     def test_refused(self) -> None:
         from pcapkit.protocols.application.pop3.protocol import POP3
@@ -297,7 +302,7 @@ class POP3RefusalTests(POP3TestCase):
         from pcapkit.utilities.exceptions import ProtocolError
 
         for raw in (b'STAT', b'\r\n', b'Hello there\r\nHow are you\r\n', b'a\r\n.\r\nSTAT\r\n',
-                    b'+OK\r\na\r\n.\r\n.\r\n', b'+OK ' + b'x' * 507 + b'\r\n', *PIPELINED):
+                    b'+OK\r\na\r\n.\r\n.\r\n', *PIPELINED):
             with self.subTest(raw=raw), self.assertRaises(ProtocolError):
                 POP3(raw)
 

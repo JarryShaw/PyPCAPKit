@@ -41,14 +41,15 @@ class Command(POP3):
     type: 'Literal[POP3_Type.COMMAND]'
     #: Command keyword.
     cmmd: 'Enum_Command'
-    #: Parameters, in order.
-    args: 'tuple[str, ...]'
+    #: Parameters, in order, each :class:`bytes` where it is not in its
+    #: encoding.
+    args: 'tuple[str | bytes, ...]'
     #: Keyword as received, in its original case; :attr:`cmmd` is the
     #: case-insensitive lookup of it.
     raw_cmmd: 'bytes'
 
     if TYPE_CHECKING:
-        def __init__(self, type: 'Literal[POP3_Type.COMMAND]', cmmd: 'Enum_Command', args: 'tuple[str, ...]', raw_cmmd: 'bytes') -> 'None': ...  # pylint: disable=unused-argument,super-init-not-called,multiple-statements,line-too-long,redefined-builtin
+        def __init__(self, type: 'Literal[POP3_Type.COMMAND]', cmmd: 'Enum_Command', args: 'tuple[str | bytes, ...]', raw_cmmd: 'bytes') -> 'None': ...  # pylint: disable=unused-argument,super-init-not-called,multiple-statements,line-too-long,redefined-builtin
 
 
 @info_final
@@ -61,8 +62,8 @@ class Response(POP3):
     #: Status indicator.
     status: 'POP3_Status'
     #: Text after the status indicator and SP, :obj:`None` where the line ends
-    #: with the status indicator.
-    text: 'Optional[str]'
+    #: with the status indicator, and :class:`bytes` where it is not UTF-8.
+    text: 'Optional[str | bytes]'
     #: Response code :attr:`text` opens with (:rfc:`2449#section-8`), if any.
     code: 'Optional[ResponseCode]'
     #: Lines after the first, as sent, byte-stuffed, without their CRLF or the
@@ -72,7 +73,7 @@ class Response(POP3):
     body: 'Optional[tuple[bytes, ...]]'
 
     if TYPE_CHECKING:
-        def __init__(self, type: 'Literal[POP3_Type.RESPONSE]', status: 'POP3_Status', text: 'Optional[str]', code: 'Optional[ResponseCode]', lines: 'Optional[tuple[bytes, ...]]', body: 'Optional[tuple[bytes, ...]]') -> 'None': ...  # pylint: disable=unused-argument,super-init-not-called,multiple-statements,line-too-long,redefined-builtin
+        def __init__(self, type: 'Literal[POP3_Type.RESPONSE]', status: 'POP3_Status', text: 'Optional[str | bytes]', code: 'Optional[ResponseCode]', lines: 'Optional[tuple[bytes, ...]]', body: 'Optional[tuple[bytes, ...]]') -> 'None': ...  # pylint: disable=unused-argument,super-init-not-called,multiple-statements,line-too-long,redefined-builtin
 
 
 @info_final
@@ -82,11 +83,12 @@ class Challenge(POP3):
 
     #: Type.
     type: 'Literal[POP3_Type.CHALLENGE]'
-    #: Challenge in Base64, as sent; empty for an empty challenge.
-    challenge: 'str'
+    #: Challenge in Base64, as sent; empty for an empty challenge, and
+    #: :class:`bytes` where it is not ASCII.
+    challenge: 'str | bytes'
 
     if TYPE_CHECKING:
-        def __init__(self, type: 'Literal[POP3_Type.CHALLENGE]', challenge: 'str') -> 'None': ...  # pylint: disable=unused-argument,super-init-not-called,multiple-statements,line-too-long,redefined-builtin
+        def __init__(self, type: 'Literal[POP3_Type.CHALLENGE]', challenge: 'str | bytes') -> 'None': ...  # pylint: disable=unused-argument,super-init-not-called,multiple-statements,line-too-long,redefined-builtin
 
 
 @info_final

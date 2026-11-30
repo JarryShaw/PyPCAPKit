@@ -102,3 +102,6 @@ Constants
 
 .. autodata:: pcapkit.protocols.application.pop3.const.POP3_CHALLENGE
    :no-value:
+
+.. autodata:: pcapkit.protocols.application.pop3.const.POP3_BASE64
+   :no-value:
