@@ -5,10 +5,10 @@
 .. module:: pcapkit.utilities.config
 
 :mod:`pcapkit.utilities.config` holds every tunable limit of :mod:`pcapkit`
-(:issue:`1726`), its checksum flags (:issue:`2471`) and its Wireshark mode
-(:issue:`3224`). Each is read from a ``PCAPKIT_*`` environment variable once,
+(:issue:`1726`), its checksum flags (:issue:`2471`) and the engine it mimics
+(:issue:`3230`). Each is read from a ``PCAPKIT_*`` environment variable once,
 when this module is imported, and validated there; a flag as :func:`read_flag`
-describes, and a limit as follows:
+describes, a choice as :func:`read_choice` does, and a limit as follows:
 
 * A value that is not an integer, or is below the variable's minimum, is
   reported with a :exc:`~pcapkit.utilities.warnings.ConfigWarning`, and the
@@ -27,10 +27,10 @@ Every reader looks the value up here at call time, as ``config.<NAME>``, so
 patching one name in this module reaches every engine and every protocol that
 reads it.
 
-:func:`read_limit` and :func:`read_flag` read and validate the variables, and
-are public so that a module keeping variables of its own validates them the same
-way: :mod:`pcapkit.vendor.default` reads the crawlers' variables with them, and
-documents those variables itself.
+:func:`read_limit`, :func:`read_flag` and :func:`read_choice` read and validate
+the variables, and are public so that a module keeping variables of its own
+validates them the same way: :mod:`pcapkit.vendor.default` reads the crawlers'
+variables with them, and documents those variables itself.
 
 Besides the standard library, this module imports
 :mod:`pcapkit.utilities.warnings` and nothing else from :mod:`pcapkit`, which is
@@ -43,12 +43,14 @@ what lets :mod:`pcapkit.utilities.logging` load before it. The flags that
 
 """
 import os
-from typing import TYPE_CHECKING
+from typing import TYPE_CHECKING, cast
 
 from pcapkit.utilities.warnings import ConfigWarning, _importer_stacklevel, warn
 
 if TYPE_CHECKING:
-    from typing import Optional
+    from typing import Collection, Optional
+
+    from typing_extensions import Literal
 
 __all__ = [
     # limits
@@ -56,9 +58,11 @@ __all__ = [
     'TCP_GAP_LIMIT', 'FALLBACK_LIMIT', 'TRACE_OPEN_FILE_LIMIT', 'DETECT_CACHE_SIZE', 'READ_CHUNK',
     'MAX_ZERO_PAD_LENGTH', 'MAX_ZERO_PAD_SHORTFALL', 'ZERO_PAD_BUDGET_RATIO',
     # flags
-    'CHECKSUM_VERIFY', 'CHECKSUM_COMPUTE', 'WIRESHARK',
+    'CHECKSUM_VERIFY', 'CHECKSUM_COMPUTE',
+    # choices
+    'MIMIC',
     # readers
-    'read_limit', 'read_flag',
+    'read_limit', 'read_flag', 'read_choice',
 ]
 
 #: Strings a boolean variable may take, case-insensitively.
@@ -145,6 +149,45 @@ def read_flag(name: 'str', default: 'bool' = False) -> 'bool':
         warn(f'{variable}={text!r} is not one of {", ".join(_BOOLEAN_STATES)}; '
              f'using the default, {default}', ConfigWarning, stacklevel=_importer_stacklevel())
         return default
+
+
+def read_choice(name: 'str', choices: 'Collection[str]', *,
+                unset: 'Optional[str]' = None) -> 'Optional[str]':
+    """Read the environment variable ``PCAPKIT_<name>``, one of ``choices`` or unset.
+
+    The value is read as :func:`read_flag` reads one, with surrounding
+    whitespace stripped and case-insensitively. A value not in ``choices`` is
+    reported with a :exc:`~pcapkit.utilities.warnings.ConfigWarning` naming the
+    variable, the value and ``choices``, and the variable is treated as unset.
+
+    Args:
+        name: Variable name, without the ``PCAPKIT_`` prefix.
+        choices: Values accepted, in lowercase.
+        unset: What the variable unset means, which the warning names.
+
+    Returns:
+        The value of the variable in lowercase, or :data:`None` if it is unset
+        or invalid.
+
+    Raises:
+        ValueError: If a value of ``choices`` is not in lowercase.
+
+    .. versionadded:: 1.10.0
+
+    """
+    variable = f'PCAPKIT_{name}'
+    if any(choice != choice.casefold() for choice in choices):
+        raise ValueError(f'{variable}: choices must be in lowercase, got {", ".join(choices)}')
+    text = os.environ.get(variable)
+    if text is None:
+        return None
+    value = text.strip().casefold()
+    if value in choices:
+        return value
+    meaning = '' if unset is None else f' ({unset})'
+    warn(f'{variable}={text!r} is not one of {", ".join(choices)}; treating it as unset{meaning}',
+         ConfigWarning, stacklevel=_importer_stacklevel())
+    return None
 
 
 ###############################################################################
@@ -464,11 +507,17 @@ CHECKSUM_VERIFY = read_flag('CHECKSUM_VERIFY', False)
 #: .. versionadded:: 1.6.0
 CHECKSUM_COMPUTE = read_flag('CHECKSUM_COMPUTE', True)
 
-#: bool: Whether each site where Wireshark departs from an RFC that
-#: :mod:`pcapkit` honours follows Wireshark instead, :envvar:`PCAPKIT_WIRESHARK`.
+###############################################################################
+# Choices
+###############################################################################
+
+#: Optional[str]: The engine, ``'wireshark'``, ``'dpkt'`` or ``'scapy'``, whose
+#: behaviour each site where it departs from an RFC that :mod:`pcapkit` honours
+#: follows instead, on read and on build, :envvar:`PCAPKIT_MIMIC`.
 #:
-#: Off by default, so each site follows its RFC (:issue:`3224`);
-#: :ref:`wireshark-mode` lists the sites.
+#: :data:`None` by default, so each site follows its RFC (:issue:`3230`);
+#: :ref:`mimic-mode` lists the sites. Ruled a full mimic on :issue:`3234`.
 #:
 #: .. versionadded:: 1.10.0
-WIRESHARK = read_flag('WIRESHARK', False)
+MIMIC = cast("Optional[Literal['wireshark', 'dpkt', 'scapy']]",
+             read_choice('MIMIC', ('wireshark', 'dpkt', 'scapy'), unset='every site follows its RFC'))

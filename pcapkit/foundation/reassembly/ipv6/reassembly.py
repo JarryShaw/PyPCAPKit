@@ -132,9 +132,10 @@ class IPv6(IP):
     #: :meth:`~pcapkit.foundation.reassembly.reassembly.Reassembly.expire`,
     #: which reports the condition in its log record instead.
     #:
-    #: Under :data:`~pcapkit.utilities.config.WIRESHARK` a ``timeout`` left out
-    #: is :data:`math.inf` instead: Wireshark's ``fragment_add_check`` in
-    #: :file:`epan/reassemble.c` abandons no buffer by time (:issue:`3224`).
+    #: With :data:`~pcapkit.utilities.config.MIMIC` at ``'wireshark'``, a
+    #: ``timeout`` left out is :data:`math.inf` instead: Wireshark's
+    #: ``fragment_add_check`` in :file:`epan/reassemble.c` abandons no buffer by
+    #: time (:issue:`3224`).
     __timeout__ = 60.0
 
     #: bool: An atomic fragment, one with fragment offset zero and **M**
@@ -143,10 +144,11 @@ class IPv6(IP):
     #: isolation and that the fragments queued under that BUFID "MUST NOT" be
     #: discarded (:issue:`2270`).
     #:
-    #: Under :data:`~pcapkit.utilities.config.WIRESHARK` an atomic fragment is
-    #: ignored instead, as a whole IPv4 datagram is: Wireshark's
-    #: ``dissect_fraghdr`` in :file:`epan/dissectors/packet-ipv6.c` reassembles
-    #: a fragment only under a non-zero offset or **M** (:issue:`3224`).
+    #: With :data:`~pcapkit.utilities.config.MIMIC` at ``'wireshark'``, an
+    #: atomic fragment is ignored instead, as a whole IPv4 datagram is:
+    #: Wireshark's ``dissect_fraghdr`` in :file:`epan/dissectors/packet-ipv6.c`
+    #: reassembles a fragment only under a non-zero offset or **M**
+    #: (:issue:`3224`).
     __isolate_atomic__ = True
 
     #: bool: A fragment that overlaps another of its datagram abandons that

@@ -79,7 +79,7 @@ def _structure(*messages: 'Enum_HandshakeType | int', schema: 'Type[Schema]', dt
         schema: Structure of the extension in ``messages``.
         dtls_only: Whether only a DTLS record carries a structure, as for a
             type the IANA registry marks DTLS-only (:rfc:`9146#section-10.1`),
-            outside :data:`~pcapkit.utilities.config.WIRESHARK`.
+            unless :data:`~pcapkit.utilities.config.MIMIC` is ``'wireshark'``.
         **others: Structures of the extension in other messages, by
             :class:`~pcapkit.const.tls.handshake_type.HandshakeType` name.
 
@@ -88,7 +88,7 @@ def _structure(*messages: 'Enum_HandshakeType | int', schema: 'Type[Schema]', dt
         value by its own type; it reads the structure of the message named by
         the ``__msg_type__`` key, and the raw octets in any other message, or
         for ``dtls_only`` where the ``__dtls__`` key is false and
-        :data:`~pcapkit.utilities.config.WIRESHARK` is off.
+        :data:`~pcapkit.utilities.config.MIMIC` is not ``'wireshark'``.
 
     """
     table = {int(message): schema for message in messages}
@@ -101,7 +101,7 @@ def _structure(*messages: 'Enum_HandshakeType | int', schema: 'Type[Schema]', dt
         if isinstance(value, bytes):
             return BytesField(length=len(value))
         layout = table.get(int(pkt.get('__msg_type__', -1)))
-        if layout is None or (dtls_only and not pkt.get('__dtls__') and not config.WIRESHARK):
+        if layout is None or (dtls_only and not pkt.get('__dtls__') and config.MIMIC != 'wireshark'):
             return BytesField(length=pkt['__length__'])
         return SchemaField(length=pkt['__length__'], schema=layout, packet={'__data_end__': True})
     return selector
