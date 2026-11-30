@@ -73,7 +73,11 @@ With :data:`~pcapkit.utilities.config.MIMIC` at ``'wireshark'``, the high-order
 bits are the SA's ``seqh`` instead, Wireshark's "ESN High Bits", moved by at most
 one subspace against the first packet under the same SPI to authenticate
 (:meth:`ESPContext.first_valid`), as ``dissect_esp`` in Wireshark's
-:file:`epan/dissectors/packet-ipsec.c` moves them (:issue:`3229`).
+:file:`epan/dissectors/packet-ipsec.c` moves them (:issue:`3229`). The implicit
+IV of ``ENCR_AES_GCM_16_IIV`` and ``ENCR_CHACHA20_POLY1305_IIV`` then leaves them
+out, zero-extending the low-order 32 bits as ``dissect_esp`` builds the nonce,
+on read and on build (:issue:`3253`). ``ENCR_AES_CCM_8_IIV`` keeps :rfc:`8750`'s,
+since Wireshark has no AES-CCM transform.
 
 Registered Algorithms, and Supported Ones
 -----------------------------------------
@@ -937,6 +941,10 @@ class SecurityAssociation:
     def decrypt(self, spi: 'int', seq: 'int', body: 'bytes', icv: 'bytes') -> 'bytes':
         """Decrypt the payload data of an ESP packet.
 
+        An implicit IV suite's nonce is built from ``seq`` as :rfc:`8750` §4
+        builds it, unless :data:`~pcapkit.utilities.config.MIMIC` names an
+        engine that builds it otherwise (:issue:`3253`, :ref:`mimic-mode`).
+
         Args:
             spi: Security Parameters Index.
             seq: Full sequence number, see :meth:`extend`.
@@ -1256,6 +1264,14 @@ class SecurityAssociation:
         number, its high-order 32 bits first under ESN [:rfc:`4106` §5,
         :rfc:`4309` §5, :rfc:`4543` §3.3, :rfc:`7634` §2.1].
 
+        With :data:`~pcapkit.utilities.config.MIMIC` at ``'wireshark'``, the
+        implicit IV of ``ENCR_AES_GCM_16_IIV`` and
+        ``ENCR_CHACHA20_POLY1305_IIV`` is the low-order 32 bits alone,
+        zero-extended under ESN too, as ``dissect_esp`` in Wireshark's
+        :file:`epan/dissectors/packet-ipsec.c` builds their nonce
+        (:issue:`3253`). ``ENCR_AES_CCM_8_IIV`` keeps :rfc:`8750`'s, since
+        Wireshark has no AES-CCM transform.
+
         Args:
             spi: Security Parameters Index.
             seq: Full sequence number.
@@ -1266,7 +1282,12 @@ class SecurityAssociation:
 
         """
         low, high = self._split_seq(seq)
-        iv = seq.to_bytes(8, 'big') if self.cipher_suite.implicit_iv else iv
+        if self.cipher_suite.implicit_iv:
+            # NOTE: ``dissect_esp`` zeroes nonce octets 4 to 7 and writes the Sequence Number
+            # field after them, whatever the SA's ``sn_upper`` (#3253).
+            wireshark = config.MIMIC == 'wireshark' and self.encryption in (
+                Cipher.ENCR_AES_GCM_16_IIV, Cipher.ENCR_CHACHA20_POLY1305_IIV)
+            iv = bytes(4) + low if wireshark else seq.to_bytes(8, 'big')
         return self.__salt__ + iv, spi.to_bytes(4, 'big') + high + low
 
     def _cipher(self, crypto: 'tuple[Any, ...]', iv: 'bytes') -> 'Any':
