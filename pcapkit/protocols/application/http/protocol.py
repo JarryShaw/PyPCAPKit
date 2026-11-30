@@ -42,10 +42,12 @@ from pcapkit.protocols.application.http.const import (_HTTP2_FRAME_RULES, _HTTP2
                                                       _RE_VERSION)
 from pcapkit.protocols.misc.no_payload.protocol import NoPayload
 from pcapkit.protocols.protocol import _PT, _ST, _nothing_to_parse
+from pcapkit.utilities import config
+from pcapkit.utilities.conformance import nonconforming
 from pcapkit.utilities.exceptions import ProtocolError
 
 if TYPE_CHECKING:
-    from typing import IO, Any, Iterable, Mapping, Optional, Type
+    from typing import IO, Any, Callable, Iterable, Mapping, Optional, Type
 
     from typing_extensions import Literal, Self
 
@@ -56,6 +58,9 @@ if TYPE_CHECKING:
     from pcapkit.protocols.application.httpv2.data import HTTPv2 as Data_HTTPv2
     from pcapkit.protocols.application.httpv2.protocol import HTTPv2
     from pcapkit.protocols.protocol import ProtocolBase
+
+    # What an engine does at a rule: reads the value silently or refuses it.
+    Mimic = Literal['accept', 'refuse']
 
 __all__ = ['HTTP', 'test_start_line']
 
@@ -213,6 +218,13 @@ class HTTP(Application[_PT, _ST], Generic[_PT, _ST]):
     #: so the valid names depend on an argument. The versioned classes are
     #: checked when constructed directly.
     __keywords__ = None
+
+    #: What each engine :data:`~pcapkit.utilities.config.MIMIC` names does at a rule a
+    #: member reads past, by rule and then by engine, for :meth:`_conform`:
+    #: ``'accept'`` reads and builds the value silently, ``'refuse'`` refuses it, and
+    #: a callable answers either, or :data:`None`, for the octets it is given. An
+    #: engine left out follows the RFC (:ref:`mimic-mode`, :issue:`3273`).
+    _mimic = {}  # type: dict[str, dict[str, Mimic | Callable[..., Optional[Mimic]]]]
 
     ##########################################################################
     # Properties.
@@ -806,3 +818,28 @@ class HTTP(Application[_PT, _ST], Generic[_PT, _ST]):
         if _test_http2_frame(data):
             return HTTPv2
         return Raw
+
+    @classmethod
+    def _conform(cls, rule: 'str', message: 'str', *args: 'Any') -> 'None':
+        """Report a value that breaks ``rule``, as the engine mimicked does there.
+
+        Args:
+            rule: Key of :attr:`_mimic`.
+            message: What is wrong, led by the protocol's alias.
+            *args: The octets a callable in :attr:`_mimic` decides on.
+
+        Raises:
+            ProtocolError: As :func:`~pcapkit.utilities.conformance.nonconforming`
+                refuses the value.
+
+        Warns:
+            ProtocolWarning: As :func:`~pcapkit.utilities.conformance.nonconforming`
+                reports it.
+
+        .. versionadded:: 1.10.0
+
+        """
+        mimic = cls._mimic[rule].get(cast('str', config.MIMIC))
+        if callable(mimic):
+            mimic = mimic(*args)
+        nonconforming(message, mimic=mimic)

@@ -48,6 +48,11 @@ structure of an HTTP/1.* message is:
    :no-members:
    :show-inheritance:
 
+   .. rubric:: Defaults
+
+   .. autoattribute:: _mimic
+      :no-value:
+
    .. rubric:: Properties
 
    .. autoproperty:: alias
@@ -64,6 +69,7 @@ structure of an HTTP/1.* message is:
    .. automethod:: _make_data
    .. automethod:: _read_http_header
    .. automethod:: _read_http_body
+   .. automethod:: _check_field_line
 
 Auxiliary Data
 --------------

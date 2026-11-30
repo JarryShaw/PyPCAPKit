@@ -69,6 +69,8 @@ exceptions:
 
    .. autoattribute:: __frame__
       :no-value:
+   .. autoattribute:: _mimic
+      :no-value:
 
    .. rubric:: Properties
 
@@ -109,6 +111,11 @@ exceptions:
    .. automethod:: _make_http_goaway
    .. automethod:: _make_http_window_update
    .. automethod:: _make_http_continuation
+   .. automethod:: _make_http_sized
+   .. automethod:: _make_http_padded
+   .. automethod:: _check_size
+   .. automethod:: _check_padding
+   .. automethod:: _check_dependency
 
 Header Schemas
 --------------

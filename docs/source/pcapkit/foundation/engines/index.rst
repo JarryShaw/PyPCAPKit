@@ -578,6 +578,161 @@ switch follows, and how a site refuses under its RFC, are on :ref:`rfc-conforman
    * -
      - ``scapy``
      - as unset, as ``RawPcapNgReader`` reads no NRB (:file:`scapy/utils.py`)
+   * - HTTP/2, a frame's stream, :meth:`HTTPv2.read
+       <pcapkit.protocols.application.httpv2.protocol.HTTPv2.read>`
+     - unset
+     - a ``SETTINGS``, ``PING`` or ``GOAWAY`` frame on a stream other than 0, a
+       ``DATA``, ``HEADERS``, ``PRIORITY``, ``RST_STREAM``, ``PUSH_PROMISE`` or
+       ``CONTINUATION`` frame on stream 0 (:rfc:`9113#section-6`), a
+       ``PUSH_PROMISE`` frame promising stream 0 or an odd one
+       (:rfc:`9113#section-5.1.1`), or a stream depending on itself
+       (:rfc:`7540#section-5.3.1`) is read on and warned of, and a
+       construction refuses it
+   * -
+     - ``wireshark``
+     - it is read silently and built, as ``dissect_http2_pdu`` and the frame
+       dissectors read it (:file:`dissectors/packet-http2.c`)
+   * -
+     - ``dpkt``
+     - it is read silently and built, as ``Frame.unpack`` and the frame classes
+       read it (:file:`dpkt/http2.py`)
+   * -
+     - ``scapy``
+     - it is read silently and built, as ``H2Frame`` and the frame classes read
+       it (:file:`scapy/contrib/http2.py`)
+   * - HTTP/2, a ``SETTINGS`` or ``WINDOW_UPDATE`` value, :meth:`HTTPv2._read_http_settings
+       <pcapkit.protocols.application.httpv2.protocol.HTTPv2._read_http_settings>` and
+       :meth:`HTTPv2._read_http_window_update
+       <pcapkit.protocols.application.httpv2.protocol.HTTPv2._read_http_window_update>`
+     - unset
+     - an ``ACK`` carrying settings (:rfc:`9113#section-6.5`), a
+       ``SETTINGS_ENABLE_PUSH`` other than 0 or 1, a
+       ``SETTINGS_INITIAL_WINDOW_SIZE`` past 2\ :sup:`31` - 1, a
+       ``SETTINGS_MAX_FRAME_SIZE`` outside 2\ :sup:`14` to 2\ :sup:`24` - 1
+       (:rfc:`9113#section-6.5.2`), or an increment of 0
+       (:rfc:`9113#section-6.9`) is read on and warned of, and a construction
+       refuses it
+   * -
+     - ``wireshark``
+     - it is read silently and built, as ``dissect_http2_settings`` and
+       ``dissect_http2_window_update`` read it (:file:`dissectors/packet-http2.c`)
+   * -
+     - ``dpkt``
+     - it is read silently and built, as ``SettingsFrame.unpack`` and
+       ``WindowUpdateFrame.unpack`` read it (:file:`dpkt/http2.py`)
+   * -
+     - ``scapy``
+     - it is read silently and built, as ``H2SettingsFrame`` and
+       ``H2WindowUpdateFrame`` read it (:file:`scapy/contrib/http2.py`)
+   * - HTTP/2, a frame's Length, :meth:`HTTPv2._check_size
+       <pcapkit.protocols.application.httpv2.protocol.HTTPv2._check_size>` and
+       :meth:`HTTPv2._read_http_settings
+       <pcapkit.protocols.application.httpv2.protocol.HTTPv2._read_http_settings>`
+     - unset
+     - a ``PRIORITY``, ``RST_STREAM``, ``PING`` or ``WINDOW_UPDATE`` frame whose
+       Length is not 5, 4, 8 or 4, or a ``SETTINGS`` frame whose Length is no
+       multiple of 6 (:rfc:`9113#section-6.3` to :rfc:`9113#section-6.9`), is
+       read at its fields, a surplus kept as ``__remainder__`` and a shortfall
+       read short, and warned of; a construction refuses it
+   * -
+     - ``wireshark``
+     - a longer ``PRIORITY``, ``RST_STREAM``, ``PING`` or ``WINDOW_UPDATE``
+       frame is read silently and built, as its dissector leaves the surplus
+       unread; any other is refused, as ``proto_tree_add_item`` runs past the
+       frame (:file:`dissectors/packet-http2.c`)
+   * -
+     - ``dpkt``
+     - it is refused, as the frame class's ``unpack`` raises
+       (:file:`dpkt/http2.py`)
+   * -
+     - ``scapy``
+     - a longer ``PRIORITY`` or ``RST_STREAM`` frame is read silently and built,
+       the surplus a ``Raw`` payload of ``H2PriorityFrame`` or
+       ``H2ResetFrame``; any other is refused, as ``H2SettingsFrame``,
+       ``H2PingFrame`` and ``H2WindowUpdateFrame`` assert their length and a
+       shorter frame's fields run past it (:file:`scapy/contrib/http2.py`)
+   * - HTTP/2, a frame's padding, :meth:`HTTPv2._check_padding
+       <pcapkit.protocols.application.httpv2.protocol.HTTPv2._check_padding>`
+     - unset
+     - a ``DATA``, ``HEADERS`` or ``PUSH_PROMISE`` frame whose Pad Length runs
+       past the octets after its fields (:rfc:`9113#section-6.1`,
+       :rfc:`9113#section-6.2`, :rfc:`9113#section-6.6`) has those octets read
+       as padding, and is warned of; a construction refuses it
+   * -
+     - ``wireshark``
+     - it is refused, as ``dissect_http2_headers`` and
+       ``dissect_http2_push_promise`` throw ``ReportedBoundsError`` and
+       ``dissect_http2_data`` adds padding past the frame
+       (:file:`dissectors/packet-http2.c`)
+   * -
+     - ``dpkt``
+     - it is refused, as ``PaddedFrame.unpack`` raises (:file:`dpkt/http2.py`)
+   * -
+     - ``scapy``
+     - it is refused, as ``H2PaddedDataFrame.get_data_len`` and the padded
+       frames' ``get_hdrs_len`` assert (:file:`scapy/contrib/http2.py`)
+   * - HTTP/1, a line that is no field line, :meth:`HTTPv1._check_field_line
+       <pcapkit.protocols.application.httpv1.protocol.HTTPv1._check_field_line>`
+     - unset
+     - a whitespace-led line after the start line (:rfc:`9112#section-2.2`), or
+       a line with no colon (:rfc:`9112#section-5`), is left out of the header
+       fields, kept in ``raw_header`` and warned of; a construction refuses it
+   * -
+     - ``wireshark``
+     - as unset for a whitespace-led line with a colon, whose name
+       ``process_header`` reports as ``ei_http_bad_header_name``; any other is
+       read silently and built, as ``dissect_http_message`` ends the field
+       section there (:file:`dissectors/packet-http.c`)
+   * -
+     - ``dpkt``
+     - it is refused where ``parse_headers``, which reads it to each LF and
+       strips each part, finds a part with other than one word before its first
+       colon ahead of any empty part, at which it ends the field section;
+       otherwise it is read silently and built (:file:`dpkt/http.py`)
+   * -
+     - ``scapy``
+     - it is read silently and built, as ``_parse_headers`` reads a
+       whitespace-led line as a field and skips one with no colon
+       (:file:`scapy/layers/http.py`)
+   * - HTTP/1, a field name or value, :meth:`HTTPv1._check_field_line
+       <pcapkit.protocols.application.httpv1.protocol.HTTPv1._check_field_line>`
+     - unset
+     - a field name that is no token, as with whitespace before the colon
+       (:rfc:`9110#section-5.1`, :rfc:`9112#section-5.1`), or a CR, LF or NUL
+       in a field value (:rfc:`9110#section-5.5`), is read on and warned of,
+       and a construction refuses it
+   * -
+     - ``wireshark``
+     - as unset, as ``process_header`` reports a name as
+       ``ei_http_bad_header_name`` and ``detect_trailing_stray_characters`` a NUL
+       as ``ei_string_trailing_characters``, but for a name ``is_token_char``
+       takes, as one with a ``\``, and for a CR or LF before any NUL in a value,
+       at which ``tvb_find_line_end`` ends the line: these are read silently and
+       built (:file:`dissectors/packet-http.c`, :file:`proto.c`, :file:`tvbuff.c`)
+   * -
+     - ``dpkt``
+     - as for a line that is no field line, above
+   * -
+     - ``scapy``
+     - it is read silently and built, as ``_parse_headers`` reads it
+       (:file:`scapy/layers/http.py`)
+   * - HTTP/1, a status code, :meth:`HTTPv1._read_http_header
+       <pcapkit.protocols.application.httpv1.protocol.HTTPv1._read_http_header>`
+     - unset
+     - one outside 100 to 599 (:rfc:`9110#section-15`) is read on and warned
+       of, and a construction refuses it
+   * -
+     - ``wireshark``
+     - it is read silently and built, as ``basic_response_dissector`` reads any
+       three digits (:file:`dissectors/packet-http.c`)
+   * -
+     - ``dpkt``
+     - it is read silently and built, as ``Response.unpack`` reads any digits
+       (:file:`dpkt/http.py`)
+   * -
+     - ``scapy``
+     - it is read silently and built, as ``HTTPResponse.do_dissect`` reads it
+       (:file:`scapy/layers/http.py`)
 
 Whatever the value, IPv4 reassembly reports no whole datagram (:issue:`2961`), and
 TCP flow tracing opens a new flow on a SYN that reuses a flow's endpoints, as

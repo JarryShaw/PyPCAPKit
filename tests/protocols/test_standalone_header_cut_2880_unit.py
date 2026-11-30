@@ -41,10 +41,12 @@ if TYPE_CHECKING:
 __tier__ = 'LATEST'
 
 #: ``make()`` keywords for a class whose defaults build nothing it reads back: a Query
-#: with a Max Resp Time of zero is IGMPv1's (RFC 3376, section 7.1), and a DHCP message
-#: carries its Message Type (RFC 2131, section 3).
+#: with a Max Resp Time of zero is IGMPv1's (RFC 3376, section 7.1), a DHCP message
+#: carries its Message Type (RFC 2131, section 3), and an HTTP/2 ``DATA`` frame, the
+#: default type, goes on a stream other than 0 (RFC 9113, section 6.1; #3273).
 MAKE = {
     'DHCPV4': {'options': ({'code': 53, 'data': {'type': 1}},)},
+    'HTTPV2': {'sid': 1},
     'IGMPV2': {'max_resp_time': 100},
 }
 

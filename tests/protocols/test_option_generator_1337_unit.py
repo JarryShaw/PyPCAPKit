@@ -39,8 +39,8 @@ HTTPV2_FRAMES = (
     ('DATA, undefined flag 0x80', '000003008000000001616263'),
     # PING defines ACK (0x01) only.
     ('PING, undefined flag 0x40', '0000080640000000000000000000000000'),
-    # WINDOW_UPDATE defines no flags at all.
-    ('WINDOW_UPDATE, flag 0x02', '00000408020000000100000000'),
+    # WINDOW_UPDATE defines no flags at all; its increment is non-zero (RFC 9113 Section 6.9).
+    ('WINDOW_UPDATE, flag 0x02', '00000408020000000100000001'),
     # The reserved bit is the top bit of the stream identifier.
     ('DATA, reserved bit set', '000003000080000001616263'),
 )
