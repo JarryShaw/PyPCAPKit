@@ -767,8 +767,19 @@ class SecurityAssociation:
 
     @property
     def authenticated(self) -> 'bool':
-        """Whether the SA provides any integrity protection at all."""
-        return self.cipher_suite.is_aead or self.integrity is not Integrity.NONE
+        """Whether the SA provides any integrity protection at all.
+
+        With :data:`~pcapkit.utilities.config.MIMIC` at ``'wireshark'``, an
+        ``ENCR_AES_GCM_16_IIV`` SA provides none, as ``dissect_esp`` in
+        Wireshark's :file:`epan/dissectors/packet-ipsec.c` checks no tag of
+        that suite under ``NULL`` authentication (:issue:`3262`).
+
+        """
+        if self.integrity is not Integrity.NONE:
+            return True
+        # NOTE: An AEAD suite's integrity is always ``NONE``, Wireshark's ``NULL`` (#3262).
+        return self.cipher_suite.is_aead and not (
+            config.MIMIC == 'wireshark' and self.encryption is Cipher.ENCR_AES_GCM_16_IIV)
 
     @property
     def seq(self) -> 'int':
@@ -956,8 +967,11 @@ class SecurityAssociation:
         """Decrypt the payload data of an ESP packet.
 
         An implicit IV suite's nonce is built from ``seq`` as :rfc:`8750` §4
-        builds it, unless :data:`~pcapkit.utilities.config.MIMIC` names an
-        engine that builds it otherwise (:issue:`3253`, :ref:`mimic-mode`).
+        builds it, and an AEAD suite's tag is verified over its associated
+        data, unless :data:`~pcapkit.utilities.config.MIMIC` names an engine
+        that does otherwise (:issue:`3253`, :issue:`3262`, :ref:`mimic-mode`):
+        with ``'wireshark'``, ``ENCR_AES_GCM_16_IIV`` reads neither its
+        associated data nor its tag, as :attr:`authenticated` says.
 
         Args:
             spi: Security Parameters Index.
@@ -1005,6 +1019,13 @@ class SecurityAssociation:
             raise ProtocolError(f'ESP: missing authentication tag: {cipher.name} requires '
                                 f'one, but the packet carries no ICV')
         nonce, aad = self._aead_inputs(spi, seq, iv)
+        if not self.authenticated:
+            # NOTE: ``dissect_esp`` runs GCM with no associated data and reads no tag (#3262): the
+            # keystream alone, AES-CTR from the nonce and a block counter of 2 (SP 800-38D s7).
+            crypto_cipher, algorithms, modes, _, _, _, _ = crypto
+            counter = nonce + (2).to_bytes(4, 'big')
+            decryptor = crypto_cipher(algorithms.AES(self.__key__), modes.CTR(counter)).decryptor()
+            return decryptor.update(ciphertext) + decryptor.finalize()
         if cipher is Cipher.ENCR_NULL_AUTH_AES_GMAC:
             # RFC 4543 Figure 4, as erratum 62 confirms: GMAC authenticates the
             # IV and the cleartext payload as associated data, encrypting nothing.
@@ -1752,7 +1773,8 @@ class ESP(IPsec[Data_ESP, Schema_ESP], IPv6_Ext[Data_ESP, Schema_ESP],
                 f'sequence {full}; the encryption key is most likely wrong',
                 icv=icv, esn=esn, version=version, packet=packet,
             )
-        if association.cipher_suite.is_aead:
+        # NOTE: A tag left unchecked, under the Wireshark mimic, authenticates nothing (#3262).
+        if association.cipher_suite.is_aead and association.authenticated:
             association.advance(full)
             if association.esn:
                 context.mark_valid(spi, seq)

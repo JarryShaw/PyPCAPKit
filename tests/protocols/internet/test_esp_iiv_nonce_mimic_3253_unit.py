@@ -193,6 +193,9 @@ class NonceTests(unittest.TestCase):
                         if layout == opens:
                             self.assertIs(info.status, ESPStatus.DECRYPTED)
                             self.assertEqual(info.plaintext, INNER_TCP)
+                        elif value == 'wireshark' and name == 'ENCR_AES_GCM_16_IIV':
+                            # #3262: no tag is checked, so the trailer refuses the keystream
+                            self.assertIs(info.status, ESPStatus.DECRYPT_FAILED)
                         else:
                             self.assertIs(info.status, ESPStatus.AUTH_FAILED)
 

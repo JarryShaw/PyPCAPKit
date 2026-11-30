@@ -432,6 +432,15 @@ SA, not from |cryptography|_, and every status but ``DECRYPTED`` is made by
 a combined mode's tag, calls
 :meth:`~pcapkit.protocols.internet.esp.protocol.SecurityAssociation.advance`.
 
+With :data:`~pcapkit.utilities.config.MIMIC` at ``'wireshark'``, an
+``ENCR_AES_GCM_16_IIV`` payload decrypts with no associated data and its tag
+unchecked, as ``dissect_esp`` in Wireshark's
+:file:`epan/dissectors/packet-ipsec.c` decrypts it under ``NULL`` authentication
+(:issue:`3262`, :ref:`mimic-mode`). Nothing then authenticates the packet, so it
+advances nothing and its padding is held to ``strict``, while
+:meth:`ESP.make <pcapkit.protocols.internet.esp.protocol.ESP.make>` still writes
+the tag.
+
 .. autoclass:: pcapkit.protocols.internet.esp.protocol.ESPStatus
    :members:
    :show-inheritance:
