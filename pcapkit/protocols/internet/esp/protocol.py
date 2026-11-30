@@ -69,6 +69,12 @@ reports the number each packet was processed under, and :meth:`ESP.make` takes
 it as ``esn``. A capture that starts after the SA was established needs
 ``seq`` set to the receiver's ``T`` at its start.
 
+With :data:`~pcapkit.utilities.config.MIMIC` at ``'wireshark'``, the high-order
+bits are the SA's ``seqh`` instead, Wireshark's "ESN High Bits", moved by at most
+one subspace against the first packet under the same SPI to authenticate
+(:meth:`ESPContext.first_valid`), as ``dissect_esp`` in Wireshark's
+:file:`epan/dissectors/packet-ipsec.c` moves them (:issue:`3229`).
+
 Registered Algorithms, and Supported Ones
 -----------------------------------------
 
@@ -213,6 +219,7 @@ from pcapkit.protocols.internet.esp.schema import ESP as Schema_ESP
 from pcapkit.protocols.internet.ipsec.protocol import IPsec
 from pcapkit.protocols.internet.ipv6_ext.protocol import IPv6_Ext
 from pcapkit.protocols.schema import Schema
+from pcapkit.utilities import config
 from pcapkit.utilities.exceptions import ProtocolError, ProtocolUnbound, UnsupportedCall
 from pcapkit.utilities.warnings import ProtocolWarning, warn
 
@@ -678,10 +685,17 @@ class SecurityAssociation:
         window: Size ``W`` of the anti-replay window, in packets; 64 is
             :rfc:`4303` §3.4.3's default, and Appendix A2 bounds it at
             ``2**31``. Only :meth:`extend` uses it.
+        seqh: High-order 32 bits of the SA's sequence numbers, which
+            :meth:`extend` takes, rather than inferring them, with
+            :data:`~pcapkit.utilities.config.MIMIC` at ``'wireshark'``: the
+            "ESN High Bits" (``sn_upper``) of an SA record in Wireshark's
+            :file:`epan/dissectors/packet-ipsec.c`. 0 is Wireshark's default,
+            and is the only value without ``esn``.
 
     Raises:
         ProtocolError: If the algorithms or key lengths are inconsistent,
             ``seq`` does not fit in 32 bits, or in 64 with ``esn``,
+            ``seqh`` does not fit in 32 bits, or is not 0 without ``esn``,
             ``window`` is outside ``1`` to ``2**31``, or
             ``destination`` is a :obj:`bool` -- :obj:`bool` is an
             :class:`int` subclass, and :func:`ipaddress.ip_address` treats
@@ -707,7 +721,8 @@ class SecurityAssociation:
 
        New arguments ``esn``, ``seq`` and ``window``, and the ``seq`` of
        :meth:`compute_icv`, :meth:`decrypt` and :meth:`encrypt` is the full
-       sequence number, 64 bits with ``esn`` (:issue:`2963`).
+       sequence number, 64 bits with ``esn`` (:issue:`2963`). New argument
+       ``seqh`` (:issue:`3229`).
 
     """
 
@@ -801,7 +816,7 @@ class SecurityAssociation:
             return f'{self._missing_cryptography("integrity")} (pip install pypcapkit[crypto])'
         return None
 
-    def extend(self, seq: 'int') -> 'int':
+    def extend(self, seq: 'int', *, first: 'int' = 0) -> 'int':
         """Recover the full sequence number of a packet from its Sequence Number field.
 
         Under Extended Sequence Numbers, the high-order 32 bits ``Seqh`` are
@@ -809,20 +824,46 @@ class SecurityAssociation:
         :attr:`window`, modulo ``2**32`` as its Appendix A2.3 computes them;
         without, the field is the whole number.
 
+        With :data:`~pcapkit.utilities.config.MIMIC` at ``'wireshark'``, they
+        are :attr:`seqh`, moved by at most one subspace as ``dissect_esp`` in
+        Wireshark's :file:`epan/dissectors/packet-ipsec.c` moves its SA's
+        "ESN High Bits" (:issue:`3229`), modulo ``2**32``: one up when
+        ``first`` is at least ``0x8000`` and ``seq`` is below
+        ``first - 0x8000``, one down when ``first`` is below ``0x8000`` and
+        ``seq`` is at least ``first - 0x8000`` modulo ``2**32``, and not at all
+        when ``first`` is 0.
+
         Args:
             seq: Sequence Number field of the packet, ``Seql``.
+            first: Sequence Number field of the first packet under the
+                packet's SPI to authenticate, as
+                :meth:`ESPContext.first_valid` keeps it, or 0 before one has.
+                Read only with :data:`~pcapkit.utilities.config.MIMIC` at
+                ``'wireshark'``.
 
         Returns:
             The full sequence number.
 
         Raises:
-            ProtocolError: If ``seq`` does not fit in 32 bits.
+            ProtocolError: If ``seq`` or ``first`` does not fit in 32 bits.
 
         """
         if not 0 <= seq <= 0xFFFFFFFF:
             raise ProtocolError(f'ESP: invalid sequence number: {seq!r} does not fit in 32 bits')
+        if not 0 <= first <= 0xFFFFFFFF:
+            raise ProtocolError(f'ESP: invalid first valid sequence number: {first!r} does not '
+                                f'fit in 32 bits')
         if not self.esn:
             return seq
+
+        if config.MIMIC == 'wireshark':
+            # NOTE: Wireshark's window of 0x8000 is fixed, whatever ``window`` is.
+            high = self.seqh
+            if first >= 0x8000:
+                high = high + 1 if seq < first - 0x8000 else high
+            elif first:
+                high = high - 1 if seq >= first - 0x8000 + 0x100000000 else high
+            return ((high % 0x100000000) << 32) | seq
 
         high, low = self.__seq__ >> 32, self.__seq__ & 0xFFFFFFFF
         bottom = (low - self.window + 1) % 0x100000000
@@ -1015,12 +1056,19 @@ class SecurityAssociation:
                  strict: 'bool' = True,
                  esn: 'bool' = False,
                  seq: 'int' = 0,
-                 window: 'int' = 64) -> 'None':
+                 window: 'int' = 64,
+                 seqh: 'int' = 0) -> 'None':
         if spi is not None and not 0 <= spi <= 0xFFFFFFFF:
             raise ProtocolError(f'ESP: invalid SPI: {spi!r}')
         if not 1 <= window <= 0x80000000:
             raise ProtocolError(f'ESP: invalid window: {window!r} packets is outside 1 to 2**31 '
                                 f'(RFC 4303 Appendix A2)')
+        if not 0 <= seqh <= 0xFFFFFFFF:
+            raise ProtocolError(f'ESP: invalid high-order sequence number: {seqh!r} does not fit '
+                                f'in 32 bits')
+        if seqh and not esn:
+            raise ProtocolError(f'ESP: invalid high-order sequence number: {seqh!r} needs '
+                                f'Extended Sequence Numbers')
 
         if isinstance(destination, bool):
             # NOTE: ``ip_address`` is called directly, not through a field, so the field's ``bool``
@@ -1047,6 +1095,8 @@ class SecurityAssociation:
         self.esn = esn
         #: int: Size of the anti-replay window, in packets.
         self.window = window
+        #: int: High-order 32 bits of the sequence numbers, Wireshark's "ESN High Bits".
+        self.seqh = seqh
 
         self._split_seq(seq)
         self.__seq__ = seq
@@ -1363,12 +1413,52 @@ class ESPContext(ProtocolContext):
                 best, best_score = association, score
         return best
 
+    def first_valid(self, spi: 'int') -> 'int':
+        """Sequence Number field of the first packet under ``spi`` to authenticate.
+
+        This is the ``firstValidSN`` that ``dissect_esp`` in Wireshark's
+        :file:`epan/dissectors/packet-ipsec.c` keeps per SPI, whichever SA
+        matched, and moves an SA's "ESN High Bits" against;
+        :meth:`SecurityAssociation.extend` takes it as ``first``
+        (:issue:`3229`). It is kept by :meth:`mark_valid`.
+
+        Args:
+            spi: SPI read from the packet.
+
+        Returns:
+            The field, or 0 before a packet under ``spi`` has authenticated.
+
+        .. versionadded:: 1.10.0
+
+        """
+        return self.__first__.get(spi, 0)
+
+    def mark_valid(self, spi: 'int', seq: 'int') -> 'None':
+        """Record that a packet authenticated under Extended Sequence Numbers.
+
+        With :data:`~pcapkit.utilities.config.MIMIC` at ``'wireshark'``, the
+        first such packet under ``spi`` gives :meth:`first_valid`; a field of
+        0 leaves it unset, as Wireshark takes 0 for none. Otherwise nothing is
+        kept.
+
+        Args:
+            spi: SPI read from the packet.
+            seq: Sequence Number field of the packet.
+
+        .. versionadded:: 1.10.0
+
+        """
+        if config.MIMIC == 'wireshark' and not self.__first__.get(spi):
+            self.__first__[spi] = seq
+
     ##########################################################################
     # Data models.
     ##########################################################################
 
     def __init__(self, *associations: 'SecurityAssociation') -> 'None':
         self.__associations__ = []  # type: list[SecurityAssociation]
+        #: dict[int, int]: :meth:`first_valid` of each SPI it was kept for.
+        self.__first__ = {}  # type: dict[int, int]
         for association in associations:
             self.register(association)
 
@@ -1541,9 +1631,9 @@ class ESP(IPsec[Data_ESP, Schema_ESP], IPv6_Ext[Data_ESP, Schema_ESP],
             Under Extended Sequence Numbers, a parsed packet's high-order
             bits come from :meth:`SecurityAssociation.extend`, and a packet
             that authenticates moves :attr:`SecurityAssociation.seq` on
-            (:meth:`SecurityAssociation.advance`). A constructed one is
-            processed under the ``esn``, or else the ``seq``, :meth:`make` was
-            given.
+            (:meth:`SecurityAssociation.advance`) and is offered to
+            :meth:`ESPContext.mark_valid`. A constructed one is processed
+            under the ``esn``, or else the ``seq``, :meth:`make` was given.
 
         """
         schema = self.__header__
@@ -1560,7 +1650,7 @@ class ESP(IPsec[Data_ESP, Schema_ESP], IPv6_Ext[Data_ESP, Schema_ESP],
         context = self._get_context(ESPContext)
         association = context.match(spi, packet.get('dst')) if context is not None else None
 
-        if association is None:
+        if context is None or association is None:
             return self._make_opaque(
                 spi, seq, total, data, ESPStatus.NO_SA,
                 f'{self.alias}: no security association for SPI {spi:#010x}',
@@ -1568,9 +1658,9 @@ class ESP(IPsec[Data_ESP, Schema_ESP], IPv6_Ext[Data_ESP, Schema_ESP],
             )
 
         # NOTE: A constructed packet takes the full number ``make`` was given, which a parsed one
-        # infers (RFC 4303 Appendix A2.2); see ``__post_init__``.
+        # infers (RFC 4303 Appendix A2.2, or as Wireshark does, #3229); see ``__post_init__``.
         full = self._built_seq if self._built_seq is not None and association.esn \
-            else association.extend(seq)
+            else association.extend(seq, first=context.first_valid(spi))
         esn = full if association.esn else None
 
         # NOTE: The ICV length comes from the association, so splitting first reports a truncated
@@ -1604,6 +1694,8 @@ class ESP(IPsec[Data_ESP, Schema_ESP], IPv6_Ext[Data_ESP, Schema_ESP],
                     packet=packet,
                 )
             association.advance(full)
+            if association.esn:
+                context.mark_valid(spi, seq)
 
         crypto = load_cryptography()
         invalid_tag = crypto[3] if crypto is not None else ()  # type: Any
@@ -1623,6 +1715,8 @@ class ESP(IPsec[Data_ESP, Schema_ESP], IPv6_Ext[Data_ESP, Schema_ESP],
             )
         if association.cipher_suite.is_aead:
             association.advance(full)
+            if association.esn:
+                context.mark_valid(spi, seq)
 
         trailer = self._read_trailer(plaintext, association, spi)
         if isinstance(trailer, str):
