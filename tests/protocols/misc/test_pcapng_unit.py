@@ -19,9 +19,13 @@ import time
 import types
 import unittest
 import warnings
+from typing import TYPE_CHECKING
 from unittest import mock
 
 from tests._support import ROOT, reimport_once_per_class, sample_path, scale_timeout, skip_if_stand_in
+
+if TYPE_CHECKING:
+    from typing import Any
 
 #: Test tier (#1958): the representative smoke slice for its package's main parse and
 #: build paths.
@@ -38,6 +42,17 @@ class DummyData(dict):
         for value in values:
             self.update(value)
         self.update(kwargs)
+
+
+def constructed(call: 'Any') -> 'Any':
+    """Run ``call`` as a construction does, where a repeated once-only option is refused (#3266)."""
+    from pcapkit.utilities.contextvars import constructing
+
+    token = constructing.set('fields')
+    try:
+        return call()
+    finally:
+        constructing.reset(token)
 
 
 def pad32(value: bytes) -> bytes:
@@ -202,7 +217,7 @@ class PCAPNGUnitTests(unittest.TestCase):
                 method = (pcapng._make_option_ns_dnsipv4 if type_ is OptionType.ns_dnsIP4addr
                           else pcapng._make_option_ns_dnsipv6)
                 with self.assertRaises(ProtocolError) as ctx:
-                    method(type_, ip=ip)
+                    constructed(lambda: method(type_, ip=ip))
                 self.assertIn(f'[{option}] option must be only one', str(ctx.exception))
 
     def test_pcapng_guard_messages_name_their_own_option(self) -> None:
@@ -232,7 +247,8 @@ class PCAPNGUnitTests(unittest.TestCase):
         with self.subTest(guard='if_rxspeed duplicate'):
             self.assertIn('[if_rxspeed] option must be only one',
                           message(BlockType.Interface_Description_Block,
-                                  collections.Counter({OptionType.if_rxspeed: 1}), make_rxspeed))
+                                  collections.Counter({OptionType.if_rxspeed: 1}),
+                                  lambda: constructed(make_rxspeed)))
         with self.subTest(guard='epb_queue length'):
             schema = EPB_QueueOption(type=OptionType.epb_queue, length=4, queue_id=5)
             object.__setattr__(schema, 'length', 3)
@@ -697,8 +713,9 @@ class PCAPNGUnitTests(unittest.TestCase):
         with self.assertRaises(ProtocolError):
             invalid.read(_read=False)
         invalid.__header__.block.length = 14
+        # NOTE: Off a multiple of 4, the length is refused on a construction alone (#3266).
         with self.assertRaises(ProtocolError):
-            invalid.read(_read=False)
+            constructed(lambda: invalid.read(_read=False))
 
         shb_reader = object.__new__(PCAPNG)
         shb_reader.__header__ = Schema_PCAPNG(
@@ -871,7 +888,9 @@ class PCAPNGUnitTests(unittest.TestCase):
 
         pcapng._opt = collections.Counter({OptionType.if_name: 1})
         with self.assertRaises(ProtocolError):
-            pcapng._make_option_if_name(OptionType.if_name, name='eth1')
+            constructed(lambda: pcapng._make_option_if_name(OptionType.if_name, name='eth1'))
+        # a direct call reads nothing back, so it makes the repeat (#3266)
+        self.assertEqual(pcapng._make_option_if_name(OptionType.if_name, name='eth1').name, 'eth1')
 
         pcapng._opt = collections.Counter()
         with self.assertRaises(ProtocolError):
@@ -931,9 +950,10 @@ class PCAPNGUnitTests(unittest.TestCase):
 
         def assert_protocol_error(method: str, schema: object, block_type: BlockType,
                                   opt: collections.Counter | None = None) -> None:
+            # NOTE: A repeated once-only option is refused on a construction alone (#3266).
             reset(block_type, opt)
             with self.assertRaises(ProtocolError):
-                getattr(pcapng, method)(schema, options=OrderedMultiDict())
+                constructed(lambda: getattr(pcapng, method)(schema, options=OrderedMultiDict()))
 
         def with_length(schema: object, length: int) -> object:
             clone = copy.copy(schema)
@@ -1842,7 +1862,7 @@ class PCAPNGUnitTests(unittest.TestCase):
         ).value, b'ok')
         pcapng._opt = collections.Counter({OptionType.epb_queue: 1})
         with self.assertRaises(ProtocolError):
-            pcapng._make_option_epb_queue(OptionType.epb_queue, queue_id=9)
+            constructed(lambda: pcapng._make_option_epb_queue(OptionType.epb_queue, queue_id=9))
 
         reset(BlockType.Name_Resolution_Block)
         self.assertEqual(pcapng._make_option_ns_dnsname(OptionType.ns_dnsname,
@@ -2261,7 +2281,7 @@ class PCAPNGUnitTests(unittest.TestCase):
             pcapng._type = block
             pcapng._opt = collections.Counter({code: 1})
             with self.assertRaises(ProtocolError):
-                getattr(pcapng, method)(code, **kwargs)
+                constructed(lambda: getattr(pcapng, method)(code, **kwargs))
             pcapng._opt = collections.Counter()
 
         pcapng._type = BlockType.Interface_Description_Block

@@ -96,7 +96,8 @@ class TestPCAPNGFlagsUndefined(PCAPNGTestCase):
         for kwargs, word in (({'checksum_not_ready': True}, '00020000'),
                              ({'checksum_valid': True}, '00040000'),
                              ({'tcp_segmentation_offloaded': True}, '00080000'),
-                             ({'reserved': 1}, '00100000')):
+                             # NOTE: Bit 16, an error bit ``reserved`` keeps; bits 12-15 are refused (#3266).
+                             ({'reserved': 0x10}, '00000100')):
             with self.subTest(**kwargs):
                 block = PCAPNG.from_fields(num=2, sct=1, ctx=self._context(), type=BlockType.Enhanced_Packet_Block,
                                            block={'packet_data': b'abcd', 'timestamp': 0,
