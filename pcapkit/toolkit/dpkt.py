@@ -347,6 +347,38 @@ def _ipv6_ext_hdrs(ipv6: 'IP6') -> 'list[Any]':
     return list(getattr(ipv6, 'extension_hdrs', {}).values())
 
 
+def _fragment_header(ipv6: 'IP6') -> 'Optional[IP6FragmentHeader]':
+    """Fetch the IPv6 Fragment header of a DPKT IPv6 packet, if any.
+
+    Args:
+        ipv6: DPKT IPv6 packet.
+
+    Returns:
+        The first IPv6 Fragment header (:class:`dpkt.ip6.IP6FragmentHeader`) among
+        its extension headers, in the order they were parsed (see
+        :func:`_ipv6_ext_hdrs`); where `DPKT`_ recorded no order, the one
+        ``dpkt.ip6.IP6.extension_hdrs`` keeps; or :data:`None` if there is none.
+
+    Note:
+        The first is the packet's own (:rfc:`8200#section-4.5`). Behind it, in a
+        later fragment, `DPKT`_ may decode more extension headers from the
+        fragment's data (see :func:`_later_fragment`), and
+        ``dpkt.ip6.IP6.extension_hdrs`` keeps the last Fragment header among
+        them rather than the first (:issue:`3232`).
+
+    .. versionadded:: 1.10.0
+
+    """
+    import dpkt  # isort:skip
+
+    if not getattr(ipv6, 'all_extension_headers', None):
+        # NOTE: dpkt keeps each extension header under its protocol number, so 44 is a
+        # Fragment header; the dict's value type cannot say so.
+        return cast('Optional[IP6FragmentHeader]', getattr(ipv6, 'extension_hdrs', {}).get(44))
+    return next((ext_hdr for ext_hdr in ipv6.all_extension_headers
+                 if isinstance(ext_hdr, dpkt.ip6.IP6FragmentHeader)), None)
+
+
 def _wire_hdr_len(packet: 'Packet', payload: 'Packet') -> 'int':
     """Calculate the octets a layer occupies before its payload begins.
 
@@ -451,6 +483,41 @@ def _network(packet: 'Packet') -> 'Optional[IP | IP6]':
     return getattr(packet, 'ip6', None)
 
 
+def _later_fragment(ip: 'IP | IP6') -> 'bool':
+    """Tell whether a DPKT IP layer is a later fragment.
+
+    Args:
+        ip: DPKT IPv4 or IPv6 layer.
+
+    Returns:
+        Whether the layer's fragment offset is non-zero: an IPv4 layer's own, or
+        that of any IPv6 Fragment header (:class:`dpkt.ip6.IP6FragmentHeader`)
+        among an IPv6 layer's extension headers, wherever in the chain it sits
+        (see :func:`_ipv6_ext_hdrs`). A later fragment's data is a slice of the
+        datagram's payload, with no extension or upper-layer header in it
+        (:rfc:`791#section-3.2`, :rfc:`8200#section-4.5`), so nothing is read
+        from what `DPKT`_ decodes there.
+
+    Note:
+        `DPKT`_ leaves a later IPv6 fragment's data undecoded only where the
+        Fragment header is the first extension header. Behind any other one, it
+        decodes the data by the Fragment header's Next Header: an upper layer, or
+        more extension headers, which may include another Fragment header
+        (:issue:`3232`). Every Fragment header in the chain is read, not only the
+        packet's own (see :func:`_fragment_header`), so a non-zero offset in any
+        of them makes a later fragment.
+
+    .. versionadded:: 1.10.0
+
+    """
+    import dpkt  # isort:skip
+
+    if isinstance(ip, dpkt.ip6.IP6):
+        return any(isinstance(ext_hdr, dpkt.ip6.IP6FragmentHeader) and ext_hdr.frag_off != 0
+                   for ext_hdr in _ipv6_ext_hdrs(ip))
+    return isinstance(ip, dpkt.ip.IP) and ip.offset != 0
+
+
 def ipv6_hdr_len(ipv6: 'IP6') -> 'int':
     """Calculate length of headers before IPv6 Fragment header.
 
@@ -459,7 +526,8 @@ def ipv6_hdr_len(ipv6: 'IP6') -> 'int':
 
     Returns:
         Length of headers before IPv6 Fragment header
-        :class:`dpkt.ip6.IP6FragmentHeader` (:rfc:`2460#section-4.5`).
+        :class:`dpkt.ip6.IP6FragmentHeader` (:rfc:`2460#section-4.5`), the first
+        in the chain (see :func:`_fragment_header`).
 
     As specified in :rfc:`2460#section-4.1`, such a header may be a Hop-by-Hop Options
     header :class:`dpkt.ip6.IP6HopOptsHeader` (:rfc:`2460#section-4.3`), a Destination
@@ -471,7 +539,7 @@ def ipv6_hdr_len(ipv6: 'IP6') -> 'int':
     out one that sits *after* the Fragment header rather than before it.
 
     """
-    frag = ipv6.extension_hdrs.get(44)
+    frag = _fragment_header(ipv6)
     hdr_len = ipv6.__hdr_len__
     for ext_hdr in _ipv6_ext_hdrs(ipv6):
         if ext_hdr is frag:
@@ -544,17 +612,19 @@ def _fragment(packet: 'Packet', version: 'int') -> 'Optional[IP | IP6]':
     Returns:
         The first layer of that version, from the network layer in, that is a
         fragment -- for IPv4, one with **MF** set or a non-zero fragment
-        offset, for IPv6, one with an IPv6 Fragment header; with none, the
-        network layer if it is of that version; otherwise :data:`None`.
+        offset, for IPv6, one with an IPv6 Fragment header (see
+        :func:`_fragment_header`); with none, the network layer if it is of that
+        version; otherwise :data:`None`.
 
     Note:
         As with :func:`pcapkit.toolkit.pcap._fragment`, either datagram of an
         IP-in-IP tunnel may be the fragmented one, and each is reassembled on
         its own header (:issue:`2307`). An IPv6 layer is the one with extension
         headers. The walk goes on past an IP layer only where its payload
-        protocol is IPv4 or IPv6, i.e. a tunnel, so a datagram an ICMP error
-        quotes, which `DPKT`_ decodes as an IP layer below the ICMP one, is not
-        walked to.
+        protocol is IPv4 or IPv6, i.e. a tunnel, and it is no later fragment (see
+        :func:`_later_fragment`), so a datagram an ICMP error quotes, which
+        `DPKT`_ decodes as an IP layer below the ICMP one, is not walked to, nor
+        one `DPKT`_ decodes from a later IPv6 fragment's data (:issue:`3232`).
 
     """
     import dpkt  # isort:skip
@@ -563,12 +633,12 @@ def _fragment(packet: 'Packet', version: 'int') -> 'Optional[IP | IP6]':
     layer = network  # type: Any
     while isinstance(layer, (dpkt.ip.IP, dpkt.ip6.IP6)):
         if isinstance(layer, dpkt.ip6.IP6):
-            if version == 6 and layer.extension_hdrs.get(44) is not None:
+            if version == 6 and _fragment_header(layer) is not None:
                 return layer
         elif version == 4 and (layer.mf or layer.offset):
             return layer
         # ``IP6.p`` is the protocol after the extension headers
-        if getattr(layer, 'p', None) not in (Enum_TransType.IPv4, Enum_TransType.IPv6):
+        if getattr(layer, 'p', None) not in (Enum_TransType.IPv4, Enum_TransType.IPv6) or _later_fragment(layer):
             break
         layer = layer.data
     if network is None or hasattr(network, 'extension_hdrs') is not (version == 6):
@@ -684,7 +754,8 @@ def ipv6_reassembly(packet: 'Packet', timestamp: 'float', *,
     A packet can be reassembled if it has an IPv6 layer (:class:`dpkt.ip6.IP6`) with an
     IPv6 Fragment header (:rfc:`2460#section-4.5`, i.e.,
     :class:`dpkt.ip6.IP6FragmentHeader`). The layer is the first that has one (see
-    :func:`_fragment`).
+    :func:`_fragment`), and it is reassembled on the first Fragment header in its
+    chain (see :func:`_fragment_header`).
 
     Args:
         packet: DPKT packet.
@@ -719,9 +790,7 @@ def ipv6_reassembly(packet: 'Packet', timestamp: 'float', *,
     """
     ipv6 = cast('Optional[IP6]', _fragment(packet, 6))
     if ipv6 is not None:
-        # dpkt keeps each extension header under its protocol number, so 44 is a
-        # Fragment header; the dict's value type cannot say so
-        ipv6_frag = cast('Optional[IP6FragmentHeader]', ipv6.extension_hdrs.get(44))
+        ipv6_frag = _fragment_header(ipv6)
         if ipv6_frag is None:       # dismiss not fragmented packet
             return None
         hdr_len = ipv6_hdr_len(ipv6)
@@ -787,9 +856,9 @@ def tcp_reassembly(packet: 'Packet', timestamp: 'float', *,
     """Make data for TCP reassembly.
 
     A packet can be reassembled if its network layer carries a TCP layer
-    (:class:`dpkt.tcp.TCP`), behind any IPv6 extension headers |dpkt|_ decodes. TCP
-    in an IP-in-IP tunnel, or behind an AH or IPv6 extension header carried in IPv4, is
-    not read.
+    (:class:`dpkt.tcp.TCP`), behind any IPv6 extension headers |dpkt|_ decodes, and is
+    no later fragment (see :func:`_later_fragment`). TCP in an IP-in-IP tunnel, or
+    behind an AH or IPv6 extension header carried in IPv4, is not read.
 
     Args:
         packet: DPKT packet.
@@ -823,7 +892,7 @@ def tcp_reassembly(packet: 'Packet', timestamp: 'float', *,
 
     """
     ip = _network(packet)
-    if ip is None:
+    if ip is None or _later_fragment(ip):
         return None
 
     tcp = getattr(ip, 'tcp', None)  # type: Optional[TCP]
@@ -868,7 +937,8 @@ def _sctp_carrier(packet: 'Packet') -> 'Optional[tuple[IP | IP6, SCTP | bytes]]'
         The first SCTP layer (:class:`dpkt.sctp.SCTP`), from the network layer in,
         or the octets `DPKT`_ kept of an SCTP packet it decoded no layer from, and
         the IPv4 or IPv6 layer whose payload it is; or :data:`None` if there is
-        none.
+        none, or an IP layer on the way is a later fragment (see
+        :func:`_later_fragment`), which holds no SCTP packet.
 
     Note:
         As with :func:`pcapkit.toolkit.pcap._sctp_fragments`, that IP layer is the
@@ -884,16 +954,15 @@ def _sctp_carrier(packet: 'Packet') -> 'Optional[tuple[IP | IP6, SCTP | bytes]]'
 
     layer = _network(packet)  # type: Any
     while isinstance(layer, (dpkt.ip.IP, dpkt.ip6.IP6)):
+        if _later_fragment(layer):
+            return None
         if isinstance(layer.data, dpkt.sctp.SCTP):
             return layer, layer.data
         # ``IP6.p`` is the protocol after the extension headers
         protocol = getattr(layer, 'p', None)
+        # NOTE: dpkt keeps the octets of an SCTP packet it cannot decode.
         if protocol == Enum_TransType.SCTP and isinstance(layer.data, bytes):
-            # NOTE: dpkt keeps the octets of an SCTP packet it cannot decode, and of a later
-            # fragment, which holds no SCTP packet; 44 is an IPv6 Fragment header.
-            offset = (getattr(layer.extension_hdrs.get(44), 'frag_off', 0)
-                      if isinstance(layer, dpkt.ip6.IP6) else layer.offset)
-            return None if offset else (layer, layer.data)
+            return layer, layer.data
         if protocol not in (Enum_TransType.IPv4, Enum_TransType.IPv6):
             break
         layer = layer.data
@@ -1119,9 +1188,9 @@ def tcp_traceflow(packet: 'Packet', timestamp: 'float', *,
     """Trace packet flow for TCP.
 
     A packet can be traced if its network layer carries a TCP layer
-    (:class:`dpkt.tcp.TCP`), behind any IPv6 extension headers |dpkt|_ decodes. TCP
-    in an IP-in-IP tunnel, or behind an AH or IPv6 extension header carried in IPv4, is
-    not read.
+    (:class:`dpkt.tcp.TCP`), behind any IPv6 extension headers |dpkt|_ decodes, and is
+    no later fragment (see :func:`_later_fragment`). TCP in an IP-in-IP tunnel, or
+    behind an AH or IPv6 extension header carried in IPv4, is not read.
 
     Args:
         packet: DPKT packet.
@@ -1153,7 +1222,7 @@ def tcp_traceflow(packet: 'Packet', timestamp: 'float', *,
 
     """
     ip = _network(packet)
-    if ip is None:
+    if ip is None or _later_fragment(ip):
         return None
 
     tcp = getattr(ip, 'tcp', None)  # type: Optional[TCP]
@@ -1189,9 +1258,10 @@ def udp_traceflow(packet: 'Packet', timestamp: 'float', *,
     """Trace packet flow for UDP.
 
     A packet can be traced if its network layer carries a UDP layer
-    (:class:`dpkt.udp.UDP`), behind any IPv6 extension headers |dpkt|_ decodes. UDP
-    in an IP-in-IP tunnel, or behind an AH or IPv6 extension header carried in IPv4, is
-    not read, as for :func:`tcp_traceflow`.
+    (:class:`dpkt.udp.UDP`), behind any IPv6 extension headers |dpkt|_ decodes, and is
+    no later fragment (see :func:`_later_fragment`). UDP in an IP-in-IP tunnel, or
+    behind an AH or IPv6 extension header carried in IPv4, is not read, as for
+    :func:`tcp_traceflow`.
 
     Args:
         packet: DPKT packet.
@@ -1211,7 +1281,7 @@ def udp_traceflow(packet: 'Packet', timestamp: 'float', *,
 
     """
     ip = _network(packet)
-    if ip is None:
+    if ip is None or _later_fragment(ip):
         return None
 
     udp = getattr(ip, 'udp', None)  # type: Optional[UDP]
