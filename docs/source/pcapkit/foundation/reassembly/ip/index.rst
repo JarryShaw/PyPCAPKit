@@ -101,7 +101,7 @@ Departures from the procedure above:
   timeout after its first-arriving fragment, on the capture's clock -- 60
   seconds by default, per :rfc:`1122#section-3.3.2` for IPv4 and
   :rfc:`8200#section-4.5` for IPv6, and never by default with
-  :envvar:`PCAPKIT_MIMIC` at ``wireshark`` (:ref:`mimic-mode`).
+  :envvar:`PCAPKIT_MIMIC` at ``wireshark`` or ``scapy`` (:ref:`mimic-mode`).
 * A whole IPv4 datagram, fragment offset zero and **MF** clear, is not
   submitted, so the output holds fragmented datagrams only; ruled by the owner
   on :issue:`2961`. It still flushes the buffer its ``BUFID`` names, unless
@@ -113,7 +113,8 @@ Departures from the procedure above:
   flushes nothing: it is reassembled in isolation and the fragments buffered
   under its ``BUFID`` are kept, per :rfc:`6946#section-4` (:issue:`2270`).
   With :envvar:`PCAPKIT_MIMIC` at ``wireshark`` it is ignored instead, as a
-  whole IPv4 datagram is (:ref:`mimic-mode`).
+  whole IPv4 datagram is, and at ``scapy`` it joins the buffer its ``BUFID``
+  names, as any other fragment does (:ref:`mimic-mode`).
 * An IPv6 fragment that overlaps another, other than an exact duplicate,
   abandons its datagram rather than overwriting the octets it overlaps, per
   :rfc:`8200#section-4.5`; the datagram is reported as

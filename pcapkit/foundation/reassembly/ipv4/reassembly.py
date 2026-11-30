@@ -78,8 +78,9 @@ class IPv4(IP):
     #: timestamp-driven eviction path serves both, which is the whole reason the
     #: buffer models carry a timestamp.
     #:
-    #: With :data:`~pcapkit.utilities.config.MIMIC` at ``'wireshark'``, a
-    #: ``timeout`` left out is :data:`math.inf` instead: Wireshark's
-    #: ``fragment_add_check`` in :file:`epan/reassemble.c` abandons no buffer by
-    #: time (:issue:`3224`).
+    #: With :data:`~pcapkit.utilities.config.MIMIC` at ``'wireshark'`` or
+    #: ``'scapy'``, a ``timeout`` left out is :data:`math.inf` instead:
+    #: Wireshark's ``fragment_add_check`` in :file:`epan/reassemble.c` abandons
+    #: no buffer by time (:issue:`3224`), and Scapy's ``_defrag_ip_pkt`` in
+    #: :file:`scapy/layers/inet.py` reads no clock (:issue:`3257`).
     __timeout__ = 60.0

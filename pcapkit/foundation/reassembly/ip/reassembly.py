@@ -94,8 +94,10 @@ class IP(ReassemblyBase[Packet[_AT], Datagram[_AT], BufferID, Buffer[_AT]], Gene
        fragmented datagrams only (:issue:`2961`). It still releases the buffer
        its BUFID names, except with :data:`~pcapkit.utilities.config.MIMIC` at
        ``'wireshark'`` or ``'scapy'`` (:issue:`3231`). With ``'wireshark'`` it
-       is ignored whatever :attr:`__isolate_atomic__` says, and a ``timeout``
-       left out is :data:`math.inf` (:issue:`3224`).
+       is ignored whatever :attr:`__isolate_atomic__` says (:issue:`3224`), and
+       with ``'scapy'`` it joins that buffer where :attr:`__isolate_atomic__` is
+       set (:issue:`3257`). Under either, a ``timeout`` left out is
+       :data:`math.inf`.
 
     """
     if TYPE_CHECKING:
@@ -178,9 +180,13 @@ class IP(ReassemblyBase[Packet[_AT], Datagram[_AT], BufferID, Buffer[_AT]], Gene
         # An IPv6 atomic fragment "MUST" be processed in isolation, and fragments
         # queued under its BUFID "MUST NOT" be discarded (RFC 6946, section 4), so
         # it is reassembled apart from that buffer (#2270), but
-        # PCAPKIT_MIMIC=wireshark ignores it as a whole IPv4 datagram (#3224).
+        # PCAPKIT_MIMIC=wireshark ignores it as a whole IPv4 datagram (#3224), and
+        # PCAPKIT_MIMIC=scapy has it join that buffer, as Scapy's ``defragment6``
+        # groups fragments by Identification and never reads M (#3257).
         if isolated and config.MIMIC == 'wireshark':
             return
+        joined = isolated and config.MIMIC == 'scapy'
+        isolated = isolated and not joined
 
         # the header of the fragment at offset zero is the reassembled datagram's
         header = b'' if FO else self._rectify_header(info.header, BUFID[3])
@@ -281,6 +287,15 @@ class IP(ReassemblyBase[Packet[_AT], Datagram[_AT], BufferID, Buffer[_AT]], Gene
                              'octets %d-%d', self.name, BUFID, info.num, other[0], other[1] - 1)
                 self._release(self._buffer.pop(BUFID), bufid=BUFID, overlap=True)
                 return
+            # A joined atomic fragment ends the datagram before a fragment merged
+            # past it, so the two cannot both belong to it either: abandoned as for
+            # an overlap, rather than completed without those octets (#3257).
+            if joined and buf.extent and buf.extent[-1][1] > span[1]:
+                logger.debug('%s: abandoning buffer %s on frame %d, an atomic fragment ending '
+                             'before octets %d-%d', self.name, BUFID, info.num, buf.extent[0][0],
+                             buf.extent[-1][1] - 1)
+                self._release(self._buffer.pop(BUFID), bufid=BUFID, overlap=True)
+                return
             if span[1] > span[0]:
                 bisect.insort(buf.extent, span)
 
@@ -355,6 +370,7 @@ class IP(ReassemblyBase[Packet[_AT], Datagram[_AT], BufferID, Buffer[_AT]], Gene
                 :attr:`Completion.PARTIAL <pcapkit.foundation.reassembly.data.Completion.PARTIAL>`
             overlap: whether this buffer is being submitted because an
                 overlapping fragment abandoned it (:attr:`__discard_overlap__`),
+                or a joined atomic fragment ending before a merged one did,
                 reported as :attr:`Completion.OVERLAP
                 <pcapkit.foundation.reassembly.data.Completion.OVERLAP>`
                 and never as complete

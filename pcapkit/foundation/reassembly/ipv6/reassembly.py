@@ -132,10 +132,11 @@ class IPv6(IP):
     #: :meth:`~pcapkit.foundation.reassembly.reassembly.Reassembly.expire`,
     #: which reports the condition in its log record instead.
     #:
-    #: With :data:`~pcapkit.utilities.config.MIMIC` at ``'wireshark'``, a
-    #: ``timeout`` left out is :data:`math.inf` instead: Wireshark's
-    #: ``fragment_add_check`` in :file:`epan/reassemble.c` abandons no buffer by
-    #: time (:issue:`3224`).
+    #: With :data:`~pcapkit.utilities.config.MIMIC` at ``'wireshark'`` or
+    #: ``'scapy'``, a ``timeout`` left out is :data:`math.inf` instead:
+    #: Wireshark's ``fragment_add_check`` in :file:`epan/reassemble.c` abandons
+    #: no buffer by time (:issue:`3224`), and Scapy's ``defragment6`` in
+    #: :file:`scapy/layers/inet6.py` reads no clock (:issue:`3257`).
     __timeout__ = 60.0
 
     #: bool: An atomic fragment, one with fragment offset zero and **M**
@@ -148,7 +149,14 @@ class IPv6(IP):
     #: atomic fragment is ignored instead, as a whole IPv4 datagram is:
     #: Wireshark's ``dissect_fraghdr`` in :file:`epan/dissectors/packet-ipv6.c`
     #: reassembles a fragment only under a non-zero offset or **M**
-    #: (:issue:`3224`).
+    #: (:issue:`3224`). At ``'scapy'``, it joins the buffer its BUFID names, as
+    #: any other fragment does: Scapy's ``defragment6`` in
+    #: :file:`scapy/layers/inet6.py` groups fragments by Identification and
+    #: never reads **M** (:issue:`3257`). The mimic stops at the join: the
+    #: fragment still ends the datagram, so one ending it before a fragment
+    #: already merged abandons it as
+    #: :attr:`Completion.OVERLAP <pcapkit.foundation.reassembly.data.Completion.OVERLAP>`,
+    #: where ``defragment6`` would concatenate their octets.
     __isolate_atomic__ = True
 
     #: bool: A fragment that overlaps another of its datagram abandons that

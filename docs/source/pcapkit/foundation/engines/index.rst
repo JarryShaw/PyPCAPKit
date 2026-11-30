@@ -201,7 +201,8 @@ switch follows, and how a site refuses under its RFC, are on :ref:`rfc-conforman
        under **MF** or a non-zero offset (:file:`dissectors/packet-ip.c`)
    * -
      - ``dpkt``
-     - as unset
+     - as unset, since DPKT reassembles nothing: ``IP.unpack`` reads each
+       fragment on its own (:file:`dpkt/ip.py`)
    * -
      - ``scapy``
      - it releases nothing: ``_defrag_ip_pkt`` buffers a datagram only under
@@ -218,10 +219,17 @@ switch follows, and how a site refuses under its RFC, are on :ref:`rfc-conforman
        or **M** (:file:`dissectors/packet-ipv6.c`)
    * -
      - ``dpkt``
-     - as unset
+     - as unset, since DPKT reassembles nothing: ``IP6.unpack`` reads each
+       fragment on its own (:file:`dpkt/ip6.py`)
    * -
      - ``scapy``
-     - as unset
+     - an atomic fragment joins the buffer its BUFID names, as any other
+       fragment does: ``defragment6`` groups fragments by Identification and
+       never reads **M** (:file:`scapy/layers/inet6.py`). The mimic stops at
+       the join: one ending the datagram before a fragment already merged
+       abandons it as
+       :attr:`~pcapkit.foundation.reassembly.data.Completion.OVERLAP`, where
+       ``defragment6`` concatenates their octets
    * - IPv4 and IPv6 reassembly, a ``timeout`` left out
      - unset
      - a buffer is abandoned 60 seconds after its first-arriving fragment
@@ -232,10 +240,13 @@ switch follows, and how a site refuses under its RFC, are on :ref:`rfc-conforman
        (:file:`reassemble.c`)
    * -
      - ``dpkt``
-     - as unset
+     - as unset, since DPKT holds no buffer to abandon (:file:`dpkt/ip.py`,
+       :file:`dpkt/ip6.py`)
    * -
      - ``scapy``
-     - as unset
+     - no buffer is abandoned by time, as ``_defrag_ip_pkt`` and
+       ``defragment6`` read no clock (:file:`scapy/layers/inet.py`,
+       :file:`scapy/layers/inet6.py`)
    * - TLS and DTLS extensions, by handshake message,
        :mod:`pcapkit.protocols.application.ssl.schema`
      - unset
@@ -255,10 +266,13 @@ switch follows, and how a site refuses under its RFC, are on :ref:`rfc-conforman
        which holds for a TLS 1.3 session alone.
    * -
      - ``dpkt``
-     - as unset
+     - as unset: ``parse_extensions`` keeps every extension as its type and
+       octets (:file:`dpkt/ssl.py`)
    * -
      - ``scapy``
-     - as unset
+     - as unset, not yet mimicked (:issue:`3264`): ``_ExtensionsField.m2i``
+       picks most extensions' class by type alone, whatever the message
+       (:file:`scapy/layers/tls/extensions.py`)
    * - TLS, :meth:`SSL._read_ext_connection_id
        <pcapkit.protocols.application.ssl.protocol.SSL._read_ext_connection_id>`
      - unset
@@ -271,10 +285,13 @@ switch follows, and how a site refuses under its RFC, are on :ref:`rfc-conforman
        (:file:`dissectors/packet-tls-utils.c`)
    * -
      - ``dpkt``
-     - as unset
+     - as unset: ``parse_extensions`` keeps every extension as its type and
+       octets (:file:`dpkt/ssl.py`)
    * -
      - ``scapy``
-     - as unset
+     - as unset: ``_ExtensionsField.m2i`` reads it as ``TLS_Ext_Unknown``,
+       since ``_tls_ext_cls`` has no class for its type
+       (:file:`scapy/layers/tls/extensions.py`)
    * - POP3, :class:`~pcapkit.protocols.application.pop3.protocol.POP3`
      - unset
      - a status line of more than 512 octets, or a command line of more than
@@ -285,10 +302,13 @@ switch follows, and how a site refuses under its RFC, are on :ref:`rfc-conforman
        (:file:`dissectors/packet-pop.c`)
    * -
      - ``dpkt``
-     - as unset
+     - as unset, since DPKT has no POP3 dissector: ``TCP.unpack`` keeps a
+       segment's payload as octets (:file:`dpkt/tcp.py`)
    * -
      - ``scapy``
-     - as unset
+     - as unset, since Scapy has no POP3 layer: ``Packet.guess_payload_class``
+       finds no binding for its port and reads the payload as ``Raw``
+       (:file:`scapy/packet.py`)
    * - ESP, :meth:`SecurityAssociation.extend
        <pcapkit.protocols.internet.esp.protocol.SecurityAssociation.extend>`
      - unset
@@ -303,10 +323,13 @@ switch follows, and how a site refuses under its RFC, are on :ref:`rfc-conforman
        (:file:`dissectors/packet-ipsec.c`)
    * -
      - ``dpkt``
-     - as unset
+     - as unset, since DPKT keeps no SA: ``ESP`` holds the SPI and the
+       Sequence Number alone (:file:`dpkt/esp.py`)
    * -
      - ``scapy``
-     - as unset
+     - as unset, not yet mimicked (:issue:`3265`):
+       ``SecurityAssociation._decrypt_esp`` takes the SA's ``esn`` as the
+       high-order bits, unadjusted (:file:`scapy/layers/ipsec.py`)
    * - Mobility Header, :meth:`MH._read_closed
        <pcapkit.protocols.internet.mh.protocol.MH._read_closed>`
      - unset
