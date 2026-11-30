@@ -128,7 +128,8 @@ class ReassemblyBase(ReduceAsProtocol2, Generic[_PT, _DT, _IT, _BT], metaclass=R
             :attr:`__timeout__
             <pcapkit.foundation.reassembly.reassembly.Reassembly.__timeout__>`
             default, or :data:`math.inf` with
-            :data:`~pcapkit.utilities.config.MIMIC` at ``'wireshark'``
+            :data:`~pcapkit.utilities.config.MIMIC` at ``'wireshark'`` or
+            ``'scapy'``
 
     Note:
         This class is for internal use only. For customisation, please use
@@ -532,7 +533,7 @@ class ReassemblyBase(ReduceAsProtocol2, Generic[_PT, _DT, _IT, _BT], metaclass=R
                 own clock rather than the host's; :data:`None` selects this
                 protocol's :attr:`__timeout__` default, or :data:`math.inf`
                 with :data:`~pcapkit.utilities.config.MIMIC` at
-                ``'wireshark'``, and
+                ``'wireshark'`` or ``'scapy'``, and
                 :data:`math.inf` disables expiry entirely
 
         Raises:
@@ -561,8 +562,9 @@ class ReassemblyBase(ReduceAsProtocol2, Generic[_PT, _DT, _IT, _BT], metaclass=R
         self._flag_c = False
 
         if timeout is None:
-            # NOTE: Wireshark's reassembly tables abandon no buffer by time (#3224).
-            timeout = math.inf if config.MIMIC == 'wireshark' else self.__timeout__
+            # NOTE: Wireshark's reassembly tables (#3224) and Scapy's defragmenters
+            # (#3257) abandon no buffer by time.
+            timeout = math.inf if config.MIMIC in ('wireshark', 'scapy') else self.__timeout__
         elif timeout < 0:
             raise FieldValueError(f'{type(self).__name__}: reassembly timeout must not be '
                                   f'negative, got {timeout!r}')

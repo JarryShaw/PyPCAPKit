@@ -8,11 +8,14 @@ the variable unset, and the engine it names otherwise:
   (RFC 9260, section 3.2); ``wireshark`` and ``dpkt`` read every chunk, as Wireshark's
   ``dissect_sctp_chunks`` and dpkt's ``SCTP.unpack`` do (#3214), and ``scapy`` stops at
   any type Scapy has no class for, as ``scapy/layers/sctp.py`` does;
-* IPv6 reassembly reassembles an atomic fragment in isolation (RFC 6946, section 4), and
-  ``wireshark`` ignores it as Wireshark's ``dissect_fraghdr`` does;
+* IPv6 reassembly reassembles an atomic fragment in isolation (RFC 6946, section 4);
+  ``wireshark`` ignores it as Wireshark's ``dissect_fraghdr`` does, and ``scapy`` has it
+  join the buffer its BUFID names, as Scapy's ``defragment6`` does, abandoning it as an
+  overlap where it ends the datagram before a fragment already merged (#3257);
 * IPv4 and IPv6 reassembly abandon a buffer 60 seconds after its first fragment
-  (RFC 1122, section 3.3.2; RFC 8200, section 4.5), and under ``wireshark`` never, as
-  Wireshark's ``fragment_add_check``, unless the caller gives a timeout;
+  (RFC 1122, section 3.3.2; RFC 8200, section 4.5), and under ``wireshark`` and
+  ``scapy`` never, as Wireshark's ``fragment_add_check`` and Scapy's ``_defrag_ip_pkt``
+  and ``defragment6`` abandon none (#3257), unless the caller gives a timeout;
 * TLS keeps a ``connection_id`` extension's octets, a DTLS-only type (RFC 9146,
   section 10.2), and ``wireshark`` decodes it as Wireshark's
   ``ssl_dissect_hnd_hello_ext_connection_id`` does;
@@ -20,8 +23,9 @@ the variable unset, and the engine it names otherwise:
   refuses them on a construction (RFC 2449, section 4; #3269), and ``wireshark`` reads and
   builds them silently, as Wireshark's ``dissect_pop`` does.
 
-``dpkt`` and ``scapy`` leave every site here but SCTP's on its RFC, and so does an
-unknown value, which warns. A whole IPv4 datagram's site is pinned under #3231.
+``dpkt`` leaves every site here but SCTP's on its RFC, ``scapy`` every site but SCTP's
+and IP reassembly's, and an unknown value every site, with a warning. A whole IPv4
+datagram's site is pinned under #3231, and #3257's sites through an extraction too.
 Every case builds its octets in memory and reads no capture. The value is patched
 where the readers look it up, as ``config.MIMIC``.
 
@@ -264,17 +268,36 @@ class IPReassemblyTests(unittest.TestCase):
     def setUp(self) -> None:
         reimport_once_per_class(self)
 
-    def test_only_wireshark_ignores_an_atomic_fragment(self) -> None:
+    def test_wireshark_ignores_an_atomic_fragment(self) -> None:
         from pcapkit.foundation.reassembly.data import Completion
 
         fragmented = [((1, 3), Completion.COMPLETE)]
-        for value in VALUES:
+        for value in (None, 'wireshark', 'dpkt'):
             with self.subTest(mimic=value), mimic(value):
                 # NOTE: RFC 6946 section 4 reports the atomic fragment alone.
                 isolated = [((2,), Completion.COMPLETE)] if value != 'wireshark' else []
                 self.assertEqual(atomic(self, True), isolated + fragmented)
 
-    def test_only_wireshark_lifts_the_timeout(self) -> None:
+    def test_scapy_joins_an_atomic_fragment_to_its_buffer(self) -> None:
+        from pcapkit.foundation.reassembly.data import Completion
+
+        # NOTE: frame 2 overlaps no octet of frame 1, but ends the datagram before it.
+        packets = [fragment(v6=True, num=1, fo=16, mf=False, payload=b'C' * 16, timestamp=1.0),
+                   fragment(v6=True, num=2, fo=0, mf=False, payload=b'B' * 16, timestamp=2.0)]
+        for value in VALUES:
+            for strict in (True, False):
+                with self.subTest(mimic=value, strict=strict), mimic(value):
+                    reasm, _ = reassemble(True, packets, strict=strict)
+                    held = list(reasm._buffer)  # pylint: disable=protected-access
+                    if value != 'scapy':
+                        self.assertEqual(held, [packets[0].bufid])
+                        continue
+                    # joined, the buffer is abandoned with frame 1's octets, not completed without them
+                    datagram, = reasm.datagram
+                    self.assertEqual((held, datagram.index, datagram.completed), ([], (1, 2), Completion.OVERLAP))
+                    self.assertEqual(datagram.payload, (b'C' * 16,) if strict else bytes(16) + b'C' * 16)
+
+    def test_wireshark_and_scapy_lift_the_timeout(self) -> None:
         from pcapkit.foundation.reassembly.data import Completion
 
         expired = (60.0, [((2,), Completion.PARTIAL), ((1,), Completion.TIMEOUT)])
@@ -282,7 +305,7 @@ class IPReassemblyTests(unittest.TestCase):
             for v6 in (False, True):
                 with self.subTest(mimic=value, v6=v6), mimic(value):
                     lifted = (math.inf, [((1, 2), Completion.COMPLETE)])
-                    self.assertEqual(expiry(v6), lifted if value == 'wireshark' else expired)
+                    self.assertEqual(expiry(v6), lifted if value in ('wireshark', 'scapy') else expired)
                     self.assertEqual(expiry(v6, timeout=60.0), expired)
 
 

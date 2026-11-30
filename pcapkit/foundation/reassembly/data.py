@@ -111,9 +111,11 @@ class Completion(EnumLookup, StrEnum):
 
     #: Reassembly was **abandoned** because a fragment overlapped another of the
     #: same datagram without being an exact duplicate of it, which
-    #: :rfc:`8200#section-4.5` discards an IPv6 datagram for. The overlapping
-    #: fragment's octets are not in the payload; ``conflict`` still lists where
-    #: they disagreed with the octets kept.
+    #: :rfc:`8200#section-4.5` discards an IPv6 datagram for, or, with
+    #: :data:`~pcapkit.utilities.config.MIMIC` at ``'scapy'``, because an atomic
+    #: fragment joining the datagram ended it before a fragment already merged
+    #: (:issue:`3257`). The abandoning fragment's octets are not in the payload;
+    #: ``conflict`` still lists where they disagreed with the octets kept.
     #:
     #: .. versionadded:: 1.6.0
     OVERLAP = auto()
