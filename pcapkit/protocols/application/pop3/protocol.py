@@ -19,7 +19,7 @@ from pcapkit.const.pop3.response_code import ResponseCode as Enum_ResponseCode
 from pcapkit.corekit.enum import EnumLookup
 from pcapkit.corekit.module import ModuleDescriptor
 from pcapkit.protocols.application.application import Application
-from pcapkit.protocols.application.pop3.const import (POP3_CHALLENGE, POP3_COMMAND,
+from pcapkit.protocols.application.pop3.const import (POP3_BASE64, POP3_CHALLENGE, POP3_COMMAND,
                                                       POP3_COMMAND_MAX, POP3_RESP_CODE, POP3_STATUS,
                                                       POP3_STATUS_MAX, POP3_UTF8_COMMANDS)
 from pcapkit.protocols.application.pop3.data import POP3 as Data_POP3
@@ -30,6 +30,7 @@ from pcapkit.protocols.application.pop3.data import Tail as Data_Tail
 from pcapkit.protocols.application.pop3.schema import POP3 as Schema_POP3
 from pcapkit.utilities import config
 from pcapkit.utilities.compat import StrEnum, auto
+from pcapkit.utilities.conformance import nonconforming
 from pcapkit.utilities.exceptions import ProtocolError, UnsupportedCall
 from pcapkit.utilities.lines import block_end, join_lines, split_lines, unstuff
 
@@ -101,28 +102,37 @@ class POP3(Application[Data_POP3, Schema_POP3],
     from the segment ending it, so the segments between, and one holding a
     status line and more lines but not that end, are refused: such a segment
     may as well hold several pipelined responses (:rfc:`2449#section-6.6`).
-    Octets that are not whole lines, a status line of more than 512 octets and
-    a command line of more than 255 (:rfc:`2449#section-4`) are refused too,
-    so on a TCP port each such segment is kept as
-    :class:`~pcapkit.protocols.misc.raw.protocol.Raw`. With
-    :data:`~pcapkit.utilities.config.MIMIC` at ``'wireshark'``, a line of any
-    length is read, as Wireshark's ``dissect_pop`` in
-    :file:`epan/dissectors/packet-pop.c` reads one (:issue:`3224`). A line of a
-    response, or a client's Base64 answer to a challenge, alone in a segment
-    reads as a command if it can, since only the session marks either.
+    Octets that are not whole lines are refused too, so on a TCP port each
+    such segment is kept as :class:`~pcapkit.protocols.misc.raw.protocol.Raw`.
+    A line of a response, or a client's Base64 answer to a challenge, alone in
+    a segment reads as a command if it can, since only the session marks
+    either.
 
     Text is ASCII (:rfc:`1939#section-3`) or, after the ``UTF8`` and ``LANG``
-    commands, UTF-8 (:rfc:`6856#section-2`), so it is decoded as UTF-8 and
-    octets that are not are refused. A parameter is ASCII, but for those of
-    ``USER``, ``PASS`` and ``APOP``, which may be UTF-8 too
-    (:rfc:`6856#section-2.2`). A response code a response's text opens with is
-    read into :attr:`Response.code
+    commands, UTF-8 (:rfc:`6856#section-2`), so it is decoded as UTF-8. A
+    parameter is ASCII, but for those of ``USER``, ``PASS`` and ``APOP``, which
+    may be UTF-8 too (:rfc:`6856#section-2.2`). A response code a response's
+    text opens with is read into :attr:`Response.code
     <pcapkit.protocols.application.pop3.data.Response.code>`
     (:rfc:`2449#section-8`), and any other text is free text, as :rfc:`1939`
     has it: the ``text`` grammar of :rfc:`2449#section-3` admits no SP, so it
     would refuse that RFC's own examples. The greeting's timestamp
     (:rfc:`1939#section-7`) stays in its text, since only the session marks a
     greeting.
+
+    A line that breaks one of these format and value rules warns on a parse
+    and is refused on a construction, as :ref:`rfc-conformance` has it
+    (:issue:`3234`):
+
+    * a status line of more than 512 octets, or a command line of more than
+      255, CRLF included (:rfc:`2449#section-4`);
+    * text that is not UTF-8, or a parameter that is not in its encoding,
+      which is then kept as :class:`bytes`;
+    * a challenge that is not Base64 (:rfc:`5034#section-4`).
+
+    With :data:`~pcapkit.utilities.config.MIMIC` at ``'wireshark'``, each is
+    read and built silently, as Wireshark's ``dissect_pop`` in
+    :file:`epan/dissectors/packet-pop.c` checks none of them.
 
     """
 
@@ -161,7 +171,14 @@ class POP3(Application[Data_POP3, Schema_POP3],
 
         Raises:
             ProtocolError: If the packet is no response, server challenge,
-                command or end of a multi-line response.
+                command or end of a multi-line response; or, on a
+                construction, if it breaks a format or value rule the class
+                lists.
+
+        Warns:
+            ProtocolWarning: If, on a parse or a rebuild, it breaks such a
+                rule, once per rule, unless
+                :data:`~pcapkit.utilities.config.MIMIC` is ``'wireshark'``.
 
         """
         if length is None:
@@ -229,6 +246,8 @@ class POP3(Application[Data_POP3, Schema_POP3],
             ProtocolError: If not exactly one of ``status``, ``challenge``,
                 ``cmmd`` and ``lines`` alone is given, or with another's
                 keywords, or if the octets made would not read back as made.
+                On a construction, :meth:`read` then refuses those breaking a
+                format or value rule.
 
         """
         if status is not None and challenge is None and cmmd is None and args is None and raw_cmmd is None:
@@ -303,19 +322,22 @@ class POP3(Application[Data_POP3, Schema_POP3],
             'lines': getattr(data, 'lines', None),
         }
 
-    def _read_response(self, lines: 'tuple[bytes, ...]') -> 'Optional[Data_Response]':
+    def _read_response(self, lines: 'tuple[bytes, ...]', *, report: 'bool' = True) -> 'Optional[Data_Response]':
         """Read ``lines`` as a single-line or a whole multi-line response.
 
         Args:
             lines: Lines of the segment, CRLF excluded.
+            report: Whether to report a format or value rule the status line
+                breaks, through
+                :func:`~pcapkit.utilities.conformance.nonconforming`; a check
+                of what :meth:`make` wrote leaves it to the parse after.
 
         Returns:
             The response, or :obj:`None` if ``lines`` are no response.
 
         """
         first = lines[0]
-        if (len(first) + 2 > POP3_STATUS_MAX and config.MIMIC != 'wireshark') \
-                or (match := POP3_STATUS.match(first)) is None:
+        if (match := POP3_STATUS.match(first)) is None:
             return None
         if len(lines) == 1:
             sent = None  # type: Optional[tuple[bytes, ...]]
@@ -325,11 +347,13 @@ class POP3(Application[Data_POP3, Schema_POP3],
             return None
 
         raw = match.group('text')
-        try:
-            text = None if raw is None else raw.decode('utf-8')  # type: Optional[str]
-        except UnicodeDecodeError:
-            return None
-        code = None if text is None else POP3_RESP_CODE.match(text)
+        text = None if raw is None else self._decode_text(raw, 'utf-8')
+        if report and len(first) + 2 > POP3_STATUS_MAX:
+            nonconforming(f'POP3: invalid status line length: {len(first) + 2}', mimic=self._mimic())
+        if report and isinstance(text, bytes):
+            nonconforming('POP3: invalid status text: not UTF-8', mimic=self._mimic())
+        # NOTE: A response code is ASCII, so Latin-1 matches it in text that is not UTF-8 too.
+        code = None if raw is None else POP3_RESP_CODE.match(raw.decode('latin-1'))
         return Data_Response(
             type=Type.RESPONSE,
             status=Status(match.group('status').decode('ascii')),
@@ -363,15 +387,17 @@ class POP3(Application[Data_POP3, Schema_POP3],
             first += b' ' + self._make_text(text)
 
         made = (first,) if lines is None else (first, *self._make_body(lines), b'.')
-        if self._read_response(made) is None:
+        if self._read_response(made, report=False) is None:
             raise ProtocolError(f'POP3: invalid response: {made!r}')
         return join_lines(made)
 
-    def _read_challenge(self, lines: 'tuple[bytes, ...]') -> 'Optional[Data_Challenge]':
+    def _read_challenge(self, lines: 'tuple[bytes, ...]', *, report: 'bool' = True) -> 'Optional[Data_Challenge]':
         """Read ``lines`` as a server challenge.
 
         Args:
             lines: Lines of the segment, CRLF excluded.
+            report: Whether to report a challenge that is not Base64, as for
+                :meth:`_read_response`.
 
         Returns:
             The challenge, or :obj:`None` if ``lines`` are no challenge.
@@ -379,9 +405,12 @@ class POP3(Application[Data_POP3, Schema_POP3],
         """
         if len(lines) != 1 or (match := POP3_CHALLENGE.match(lines[0])) is None:
             return None
+        challenge = match.group('challenge')
+        if report and POP3_BASE64.match(challenge) is None:
+            nonconforming('POP3: invalid challenge: not Base64', mimic=self._mimic())
         return Data_Challenge(
             type=Type.CHALLENGE,
-            challenge=match.group('challenge').decode('ascii'),
+            challenge=self._decode_text(challenge, 'ascii'),
         )
 
     def _make_challenge(self, challenge: 'str | bytes | bytearray') -> 'bytes':
@@ -398,30 +427,32 @@ class POP3(Application[Data_POP3, Schema_POP3],
 
         """
         made = (b'+ ' + self._make_text(challenge),)
-        if self._read_challenge(made) is None:
+        if self._read_challenge(made, report=False) is None:
             raise ProtocolError(f'POP3: invalid challenge: {made[0]!r}')
         return join_lines(made)
 
-    def _read_command(self, lines: 'tuple[bytes, ...]') -> 'Optional[Data_Command]':
+    def _read_command(self, lines: 'tuple[bytes, ...]', *, report: 'bool' = True) -> 'Optional[Data_Command]':
         """Read ``lines`` as a command, one line of a keyword and its parameters.
 
         Args:
             lines: Lines of the segment, CRLF excluded.
+            report: Whether to report a format or value rule the command line
+                breaks, as for :meth:`_read_response`.
 
         Returns:
             The command, or :obj:`None` if ``lines`` are no command.
 
         """
-        if len(lines) != 1 or (len(lines[0]) + 2 > POP3_COMMAND_MAX and config.MIMIC != 'wireshark') \
-                or (match := POP3_COMMAND.match(lines[0])) is None:
+        if len(lines) != 1 or (match := POP3_COMMAND.match(lines[0])) is None:
             return None
         raw_cmmd = match.group('cmmd')
         cmmd = Enum_Command(raw_cmmd.decode('ascii'))
         encoding = 'utf-8' if cmmd in POP3_UTF8_COMMANDS else 'ascii'
-        try:
-            args = tuple(arg.decode(encoding) for arg in match.group('args').split(b' ')[1:])
-        except UnicodeDecodeError:
-            return None
+        args = tuple(self._decode_text(arg, encoding) for arg in match.group('args').split(b' ')[1:])
+        if report and len(lines[0]) + 2 > POP3_COMMAND_MAX:
+            nonconforming(f'POP3: invalid command line length: {len(lines[0]) + 2}', mimic=self._mimic())
+        if report and any(isinstance(arg, bytes) for arg in args):
+            nonconforming(f'POP3: invalid parameter: not {encoding.upper()}', mimic=self._mimic())
         return Data_Command(
             type=Type.COMMAND,
             cmmd=cmmd,
@@ -467,9 +498,9 @@ class POP3(Application[Data_POP3, Schema_POP3],
         params = tuple(self._make_text(item) for item in items)
 
         made = (keyword + b''.join(b' ' + param for param in params),)
-        info = self._read_command(made)
-        if info is None or info.raw_cmmd != keyword or self._read_response(made) is not None \
-                or tuple(arg.encode('utf-8') for arg in info.args) != params:
+        info = self._read_command(made, report=False)
+        if info is None or info.raw_cmmd != keyword or self._read_response(made, report=False) is not None \
+                or tuple(arg if isinstance(arg, bytes) else arg.encode('utf-8') for arg in info.args) != params:
             raise ProtocolError(f'POP3: invalid command line: {made[0]!r}')
         return join_lines(made)
 
@@ -507,9 +538,26 @@ class POP3(Application[Data_POP3, Schema_POP3],
 
         """
         made = (*self._make_body(lines), b'.')
-        if self._read_response(made) is not None:
+        if self._read_response(made, report=False) is not None:
             raise ProtocolError(f'POP3: invalid lines: {made!r} read as a response')
         return join_lines(made)
+
+    @staticmethod
+    def _decode_text(text: 'bytes', encoding: 'str') -> 'str | bytes':
+        """Decode a line's text, keeping octets ``encoding`` cannot decode as :class:`bytes`.
+
+        Args:
+            text: Octets of the text.
+            encoding: Its encoding, ``'ascii'`` or ``'utf-8'``.
+
+        Returns:
+            The text decoded, or ``text`` itself if it is not in ``encoding``.
+
+        """
+        try:
+            return text.decode(encoding)
+        except UnicodeDecodeError:
+            return text
 
     @staticmethod
     def _make_text(text: 'str | bytes | bytearray') -> 'bytes':
@@ -559,3 +607,15 @@ class POP3(Application[Data_POP3, Schema_POP3],
                 or block_end(sent) is not None:
             raise ProtocolError(f'POP3: invalid lines: {sent!r}')
         return sent
+
+    @staticmethod
+    def _mimic() -> 'Optional[Literal["accept"]]':
+        """What the engine :data:`~pcapkit.utilities.config.MIMIC` names does with a line breaking a rule.
+
+        Returns:
+            ``'accept'`` under ``'wireshark'``, as ``dissect_pop`` in
+            :file:`epan/dissectors/packet-pop.c` checks none of the rules;
+            :obj:`None` otherwise, since neither DPKT nor Scapy dissects POP3.
+
+        """
+        return 'accept' if config.MIMIC == 'wireshark' else None

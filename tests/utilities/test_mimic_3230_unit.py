@@ -16,8 +16,9 @@ the variable unset, and the engine it names otherwise:
 * TLS keeps a ``connection_id`` extension's octets, a DTLS-only type (RFC 9146,
   section 10.2), and ``wireshark`` decodes it as Wireshark's
   ``ssl_dissect_hnd_hello_ext_connection_id`` does;
-* POP3 refuses a status line over 512 octets and a command line over 255 (RFC 2449,
-  section 4), and ``wireshark`` reads them as Wireshark's ``dissect_pop`` does.
+* POP3 warns of a status line over 512 octets and a command line over 255 on a parse and
+  refuses them on a construction (RFC 2449, section 4; #3269), and ``wireshark`` reads and
+  builds them silently, as Wireshark's ``dissect_pop`` does.
 
 ``dpkt`` and ``scapy`` leave every site here but SCTP's on its RFC, and so does an
 unknown value, which warns. A whole IPv4 datagram's site is pinned under #3231.
@@ -367,14 +368,15 @@ LONG_STATUS = b'+OK ' + b'x' * 507 + b'\r\n'
 LONG_COMMAND = b'USER ' + b'x' * 249 + b'\r\n'
 
 
-def check_the_lines_are_refused(case: 'unittest.TestCase') -> None:
-    """POP3 refuses to read or build :data:`LONG_STATUS` and :data:`LONG_COMMAND`."""
+def check_the_lines_follow_the_rfc(case: 'unittest.TestCase') -> None:
+    """POP3 warns as it reads :data:`LONG_STATUS` and :data:`LONG_COMMAND`, and refuses to build them."""
     from pcapkit.protocols.application.pop3.protocol import POP3
     from pcapkit.utilities.exceptions import ProtocolError
+    from pcapkit.utilities.warnings import ProtocolWarning
 
     for raw in (LONG_STATUS, LONG_COMMAND):
-        with case.subTest(raw=raw[:8]), case.assertRaises(ProtocolError):
-            POP3(raw)
+        with case.subTest(raw=raw[:8]), case.assertWarns(ProtocolWarning):
+            case.assertEqual(POP3(raw).data, raw)
     with case.assertRaises(ProtocolError):
         POP3.from_fields(status='+OK', text='x' * 507)
     with case.assertRaises(ProtocolError):
@@ -387,16 +389,18 @@ class POP3LineLengthTests(unittest.TestCase):
     def setUp(self) -> None:
         reimport_once_per_class(self)
 
-    def test_unset_dpkt_and_scapy_refuse_the_lines(self) -> None:
+    def test_unset_dpkt_and_scapy_warn_and_refuse_to_build(self) -> None:
         self.assertEqual((len(LONG_STATUS), len(LONG_COMMAND)), (513, 256))
         for value in (None, 'dpkt', 'scapy'):
             with self.subTest(mimic=value), mimic(value):
-                check_the_lines_are_refused(self)
+                check_the_lines_follow_the_rfc(self)
 
     def test_wireshark_reads_and_builds_them(self) -> None:
         from pcapkit.protocols.application.pop3.protocol import POP3, Status, Type
+        from pcapkit.utilities.warnings import ProtocolWarning
 
-        with mimic('wireshark'):
+        with mimic('wireshark'), warnings.catch_warnings():
+            warnings.simplefilter('error', ProtocolWarning)
             status = POP3(LONG_STATUS)
             self.assertEqual((status.info.type, status.info.status, status.info.text),
                              (Type.RESPONSE, Status.OK, 'x' * 507))
@@ -438,7 +442,7 @@ class UnknownValueTests(unittest.TestCase):
             self.assertEqual(expiry(True)[0], 60.0)
             self.assertEqual(len(atomic(self, True)), 2)
             check_the_octets_are_kept(self)
-            check_the_lines_are_refused(self)
+            check_the_lines_follow_the_rfc(self)
         finally:
             with mock.patch.dict(os.environ, env, clear=True), warnings.catch_warnings():
                 warnings.simplefilter('ignore')

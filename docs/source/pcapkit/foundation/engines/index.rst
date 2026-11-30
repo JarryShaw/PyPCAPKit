@@ -274,12 +274,15 @@ switch follows, and how a site refuses under its RFC, are on :ref:`rfc-conforman
      - as unset
    * - POP3, :class:`~pcapkit.protocols.application.pop3.protocol.POP3`
      - unset
-     - a status line of more than 512 octets, or a command line of more than
-       255, is refused (:rfc:`2449#section-4`)
+     - a status line of more than 512 octets or a command line of more than
+       255 (:rfc:`2449#section-4`), text or a parameter not in its encoding
+       (:rfc:`1939#section-3`, :rfc:`6856#section-2`), and a challenge that is
+       not Base64 (:rfc:`5034#section-4`) warn on a parse and are refused on a
+       construction
    * -
      - ``wireshark``
-     - a line of any length is read, as ``dissect_pop`` reads one
-       (:file:`dissectors/packet-pop.c`)
+     - each is read and built silently, as ``dissect_pop`` checks none of
+       them (:file:`dissectors/packet-pop.c`)
    * -
      - ``dpkt``
      - as unset

@@ -11,7 +11,7 @@ from pcapkit.const.pop3.command import Command
 __all__ = [
     'POP3_COMMAND', 'POP3_COMMAND_MAX', 'POP3_UTF8_COMMANDS',
     'POP3_STATUS', 'POP3_STATUS_MAX', 'POP3_RESP_CODE',
-    'POP3_CHALLENGE',
+    'POP3_CHALLENGE', 'POP3_BASE64',
 ]
 
 #: A POP3 command line, CRLF excluded. A keyword of three or four printable
@@ -36,7 +36,10 @@ POP3_STATUS_MAX = 512
 #: :rfc:`2449#section-3` has them.
 POP3_RESP_CODE = re.compile(r'\[(?P<code>[\x21-\x2e\x30-\x5c\x5e-\x7f]+(?:/[\x21-\x2e\x30-\x5c\x5e-\x7f]+)*)\]')
 
-#: A server challenge, CRLF excluded. ``+``, SP and the challenge in Base64,
-#: which is empty for an empty challenge (:rfc:`5034#section-4`), as the
-#: ``continue-req`` grammar of :rfc:`5034#section-5` has it.
-POP3_CHALLENGE = re.compile(rb'\+ (?P<challenge>(?:[A-Za-z0-9+/]{4})*(?:[A-Za-z0-9+/]{2}==|[A-Za-z0-9+/]{3}=)?)\Z')
+#: A server challenge, CRLF excluded. ``+``, SP and the challenge
+#: (:rfc:`5034#section-4`), which the reader checks against :data:`POP3_BASE64`.
+POP3_CHALLENGE = re.compile(rb'\+ (?P<challenge>[^\r\n]*)\Z')
+#: A challenge in Base64, which is empty for an empty challenge
+#: (:rfc:`5034#section-4`), as the ``base64`` grammar of :rfc:`5034#section-5`
+#: has it.
+POP3_BASE64 = re.compile(rb'(?:[A-Za-z0-9+/]{4})*(?:[A-Za-z0-9+/]{2}==|[A-Za-z0-9+/]{3}=)?\Z')
