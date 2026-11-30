@@ -37,7 +37,7 @@ import textwrap
 import unittest
 from typing import TYPE_CHECKING
 
-from tests._support import bash_argv
+from tests._support import bash_argv, scale_timeout
 from tests._workflows import WORKFLOWS, job, load, steps
 
 try:
@@ -115,7 +115,8 @@ def github_outputs() -> 'dict[str, str]':
     with tempfile.TemporaryDirectory(prefix='pcapkit-2125-') as tmp:
         path = pathlib.Path(tmp) / 'github-output'
         subprocess.run([sys.executable, str(VERSIONS_SCRIPT), '--github-output'], cwd=ROOT,  # nosec: B603
-                       env=dict(os.environ, GITHUB_OUTPUT=str(path)), capture_output=True, check=True, timeout=60)
+                       env=dict(os.environ, GITHUB_OUTPUT=str(path)), capture_output=True, check=True,
+                       timeout=scale_timeout(60))
         lines = path.read_text(encoding='utf-8').splitlines()
     values = {}  # type: dict[str, str]
     while lines:
@@ -349,7 +350,7 @@ class _Scratch(unittest.TestCase):
         environ = dict(os.environ, GITHUB_OUTPUT=str(self.output), GITHUB_STEP_SUMMARY=str(self.summary),
                        RUNNER_OS='Linux', RUNNER_ARCH='X64', ImageOS='ubuntu26', ImageVersion='20261020.1', **env)
         return subprocess.run([*SHELL, str(step(job_id, name)['run'])], env=environ,  # nosec: B603
-                              cwd=self.tmp, capture_output=True, text=True, check=False, timeout=60)
+                              cwd=self.tmp, capture_output=True, text=True, check=False, timeout=scale_timeout(60))
 
     def outputs(self) -> 'dict[str, str]':
         return dict(line.split('=', 1) for line in self.output.read_text(encoding='utf-8').splitlines())
@@ -465,7 +466,7 @@ class TestNativeScript(_Scratch):
         command = [SHELL[0], str(self.script), '--out', str(self.tmp / 'out'), '--work', str(self.tmp / 'work'),
                    *args]
         return subprocess.run(command, cwd=self.tmp,  # nosec: B603
-                              capture_output=True, text=True, check=False, timeout=60,
+                              capture_output=True, text=True, check=False, timeout=scale_timeout(60),
                               env=dict(os.environ, PATH=os.defpath, RUNNER_TOOL_CACHE=''))
 
     def test_it_refuses_bad_arguments(self) -> None:

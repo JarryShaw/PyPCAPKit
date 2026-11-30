@@ -19,6 +19,7 @@ import sys
 import unittest
 
 from tests import _tiers
+from tests._support import scale_timeout
 
 #: Test tier (#1958): checks the workflows' tier selections.
 __tier__ = 'LATEST'
@@ -35,7 +36,7 @@ class TestTheIgnoresAreTheLatestTier(unittest.TestCase):
     def collect(self, *extra: 'str') -> 'set[str]':
         result = subprocess.run([sys.executable, '-m', 'pytest', '--collect-only', '-q', '-p', 'no:cacheprovider',
                                  PROBE, *extra], cwd=ROOT, capture_output=True, text=True,  # nosec B603
-                                check=False, timeout=300)
+                                check=False, timeout=scale_timeout(300))
         self.assertEqual(result.returncode, 0, result.stdout[-2000:] + result.stderr[-2000:])
         return {line.split('::', 1)[0] for line in result.stdout.splitlines() if '::' in line}
 

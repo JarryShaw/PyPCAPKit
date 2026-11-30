@@ -32,6 +32,7 @@ import unittest
 from typing import TYPE_CHECKING
 from unittest import mock
 
+from tests._support import scale_timeout
 from tests._workflows import job, steps
 from tests.project.test_requires_python_floor_2051 import FLOOR
 from util import release_conda
@@ -200,7 +201,8 @@ class _Stand(unittest.TestCase):
         assert words[0] in ('python', 'python3') and 'util/' in words[1], run
         script = UTIL / words[1].rsplit('/', 1)[1]
         return self.state(subprocess.run([sys.executable, str(script), *words[2:]], cwd=self.work,  # nosec: B603
-                                         env=env, capture_output=True, text=True, check=False, timeout=120))
+                                         env=env, capture_output=True, text=True, check=False,
+                                         timeout=scale_timeout(120)))
 
     def leg_env(self, case: 'tuple[object, ...]') -> 'dict[str, str]':
         label, body, extra = case[1:4]

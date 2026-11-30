@@ -51,6 +51,7 @@ import unittest.mock
 
 from tests import _dependency_gates, _tiers, conftest as _conftest
 from tests._steps import job_section
+from tests._support import scale_timeout
 
 #: Test tier (#1958): tests/conftest.py runs this guard at collection on every leg,
 #: with that leg's own ast module.
@@ -774,7 +775,7 @@ class CommittedCaptureTests(unittest.TestCase):
             completed = subprocess.run(
                 ('git', 'ls-files', '-z', '--', relative_root),
                 cwd=str(_tiers.ROOT), stdout=subprocess.PIPE, stderr=subprocess.DEVNULL,
-                timeout=30, check=False,
+                timeout=scale_timeout(30), check=False,
             )
         except (OSError, subprocess.SubprocessError) as exc:
             self.skipTest(f'git ls-files could not be run independently: {exc}')

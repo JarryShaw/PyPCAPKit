@@ -1503,7 +1503,7 @@ class RetryReapedTsharkTests(unittest.TestCase):
     def test_cpython_reporting_a_lost_exit_status_is_recognised(self) -> None:
         """The record CPython itself logs is the one matched, under a real reaper."""
         child = subprocess.run([sys.executable, '-c', LOST_STATUS_CHILD, str(ROOT)],
-                               capture_output=True, text=True, timeout=120, check=False)
+                               capture_output=True, text=True, timeout=scale_timeout(120), check=False)
         self.assertEqual(child.returncode, 0, child.stderr)
         result, _, raised = child.stdout.strip().partition(' ')
         self.assertEqual(result, '0', child.stdout)

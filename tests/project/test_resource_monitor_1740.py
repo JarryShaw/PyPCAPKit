@@ -32,7 +32,7 @@ import time
 import unittest
 from typing import TYPE_CHECKING
 
-from tests._support import bash_argv
+from tests._support import bash_argv, scale_timeout
 from tests.project.test_python_matrix_tiers_1633 import job, legs, workflow, workflow_commands
 from tests.project.test_python_versions_1660 import ROOT, prose
 
@@ -130,7 +130,7 @@ def sh(script: 'str', env: 'dict[str, str]', shell: 'tuple[str, ...]',
         file.write(script)
     try:
         return subprocess.run([*shell, file.name], env=env, capture_output=True, text=True,  # nosec B603
-                              check=False, timeout=60, pass_fds=pass_fds)
+                              check=False, timeout=scale_timeout(60), pass_fds=pass_fds)
     finally:
         os.unlink(file.name)
 

@@ -33,6 +33,7 @@ import unittest
 from typing import TYPE_CHECKING
 from unittest import mock
 
+from tests._support import scale_timeout
 from tests._workflows import WORKFLOWS, load
 from tests.project.test_requires_python_floor_2051 import FLOOR
 from util import _actions, release_conda, release_tiers
@@ -305,7 +306,8 @@ class TestScriptsImportIt(unittest.TestCase):
                 env.update(GITHUB_OUTPUT=str(output), GITHUB_STEP_SUMMARY=str(pathlib.Path(tmp) / 'summary'),
                            **extra)
                 result = subprocess.run([sys.executable, '-X', 'importtime', f'util/{name}.py', *args],  # nosec: B603
-                                        cwd=ROOT, env=env, capture_output=True, text=True, check=False, timeout=60)
+                                        cwd=ROOT, env=env, capture_output=True, text=True, check=False,
+                                        timeout=scale_timeout(60))
                 self.assertEqual(result.returncode, 0, result.stderr[-2000:])
                 modules = IMPORT_TIME.findall(result.stderr)
                 self.assertIn('_actions', modules)
