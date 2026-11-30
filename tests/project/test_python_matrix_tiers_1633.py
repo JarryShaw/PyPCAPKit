@@ -51,7 +51,7 @@ import tempfile
 import unittest
 from typing import TYPE_CHECKING
 
-from tests._support import bash_argv
+from tests._support import bash_argv, scale_timeout
 from tests.project.test_python_versions_1660 import legs as expand
 from tests.project.test_python_versions_1660 import matrix, resolve, setups, workflow
 from tests.project.test_python_versions_1660 import script as versions_script
@@ -244,7 +244,7 @@ def leg_label(leg: 'dict[str, Any]') -> 'str':
 def bash(script: 'str', env: 'dict[str, str]') -> 'subprocess.CompletedProcess[str]':
     """``script`` under ``bash -e``, GitHub's default shell, with ``env`` added."""
     return subprocess.run(bash_argv('-e', '-c', script), env=dict(os.environ, **env),
-                          capture_output=True, text=True, check=False, timeout=60)
+                          capture_output=True, text=True, check=False, timeout=scale_timeout(60))
 
 
 def release_status() -> 'dict[str, Any]':
@@ -409,7 +409,7 @@ class TestNoKTLOLegCanFailTheRelease(unittest.TestCase):
         result = subprocess.run(command, env=dict(os.environ, PATH=f'{bin_dir}{os.pathsep}{os.environ["PATH"]}',
                                                   REPLY=str(reply), GITHUB_OUTPUT=str(output),
                                                   PCAPKIT_VERSION='1.5.0', PCAPKIT_PYPI_WHEELS=wheels),
-                                capture_output=True, text=True, check=False, timeout=60)
+                                capture_output=True, text=True, check=False, timeout=scale_timeout(60))
         self.assertEqual(result.returncode, 0, result.stderr)
         return dict(line.split('=', 1) for line in output.read_text(encoding='utf-8').split())['PCAPKIT_PYPI_COMPLETE']
 
@@ -455,7 +455,7 @@ class TestNoKTLOLegCanFailTheRelease(unittest.TestCase):
                 'PCAPKIT_CONDA_TAG_EXISTS': 'false', 'PCAPKIT_PYPI_COMPLETE': 'false',
                 'PCAPKIT_CONDA_COMPLETE': 'false', 'PCAPKIT_DEV_RELEASE': 'false'}
         clean, failed = (subprocess.run(command, env=dict(os.environ, **env), capture_output=True, text=True,
-                                        check=False, timeout=60)
+                                        check=False, timeout=scale_timeout(60))
                          for env in (base, dict(base, PCAPKIT_PYPI_KTLO_310='failure',
                                                 PCAPKIT_PYPI_KTLO_PYPY310='failure')))
         self.assertEqual((clean.returncode, failed.returncode), (0, 0), failed.stderr)
@@ -652,7 +652,7 @@ class TestAKTLOLegFailsFast(unittest.TestCase):
         return subprocess.run(bash_argv(*flags, '-c', step['run']),
                               env=dict(os.environ, PATH=f'{bin_dir}{os.pathsep}{os.environ["PATH"]}',
                                        RUNNER_TEMP=str(self.tmp), **env),
-                              cwd=ROOT, capture_output=True, text=True, check=False, timeout=60)
+                              cwd=ROOT, capture_output=True, text=True, check=False, timeout=scale_timeout(60))
 
     def test_no_leg_runs_below_requires_python(self) -> None:
         """#2051: pip refuses an interpreter below 3.8, so a leg there could only prove that."""

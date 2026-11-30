@@ -43,7 +43,7 @@ import unittest
 import unittest.mock
 from typing import TYPE_CHECKING
 
-from tests._support import bash_argv
+from tests._support import bash_argv, scale_timeout
 from tests._workflows import WORKFLOWS, load, pinned
 from tests.project.test_discussion_report_2030 import (CATEGORY, MARKER,
                                                        _FakeGitHub)
@@ -209,7 +209,7 @@ def run_step(name: 'str', cwd: 'pathlib.Path', env: 'dict[str, str]',
     script = cwd.parent / 'step.sh'
     script.write_text(named(name, workflow)['run'], encoding='utf-8')
     return subprocess.run(bash_argv('-eo', 'pipefail', str(script), executable=str(BASH)),  # nosec: B603
-                          cwd=cwd, env=env, capture_output=True, text=True, check=False, timeout=120)
+                          cwd=cwd, env=env, capture_output=True, text=True, check=False, timeout=scale_timeout(120))
 
 
 def checkout(work: 'pathlib.Path') -> None:
@@ -444,7 +444,7 @@ class TestTheJobSummaries(unittest.TestCase):
                 result = subprocess.run(bash_argv('-eo', 'pipefail', '-c', save['run'], executable=str(BASH)),
                                         env={'RUNNER_TEMP': tmp, 'JOB_NAME': 'Python 3.8 (KTLO)',
                                              'PATH': os.environ.get('PATH', '')},
-                                        capture_output=True, text=True, check=False, timeout=60)
+                                        capture_output=True, text=True, check=False, timeout=scale_timeout(60))
                 self.assertEqual(result.returncode, 0, result.stderr)
                 with self.subTest(summary=bool(text)):
                     self.assertEqual((temp / 'job-summary.name').exists(), bool(text))
@@ -968,7 +968,7 @@ class TestTheHelperCopies(unittest.TestCase):
         env.update(GITHUB_STEP_SUMMARY=str(self.page), JOB_SUMMARY_COPY=str(self.copy),
                    LEG='Python 3.8 (KTLO, non-blocking)', STEPS=json.dumps({'tests': {'outcome': 'failure'}}))
         result = subprocess.run([sys.executable, 'util/leg_summary.py', 'ktlo'], cwd=ROOT, env=env,  # nosec: B603
-                                capture_output=True, text=True, check=False, timeout=60)
+                                capture_output=True, text=True, check=False, timeout=scale_timeout(60))
         self.assertEqual(result.returncode, 0, result.stderr)
         line = '- Python 3.8 (KTLO, non-blocking): step `tests` failed; non-blocking, so this job still succeeds.\n'
         self.assertEqual(self.page.read_text(encoding='utf-8'), line)

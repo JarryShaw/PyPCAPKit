@@ -50,7 +50,7 @@ import unittest
 import unittest.mock
 from typing import TYPE_CHECKING, NamedTuple
 
-from tests._support import bash_argv
+from tests._support import bash_argv, scale_timeout
 from tests.project.test_python_matrix_tiers_1633 import (EXPERIMENTAL_GUARD, EXPERIMENTAL_JOB, KTLO_GUARD,
                                                          KTLO_LEGS, LEG_KTLO, TITLE_KTLO, annotation_level,
                                                          is_experimental, is_ktlo, is_nonblocking, job,
@@ -401,7 +401,7 @@ def bash(script: 'str', env: 'dict[str, str]', cwd: 'pathlib.Path') -> 'subproce
     """``script`` as ``shell: bash`` runs it."""
     return subprocess.run(bash_argv('-eo', 'pipefail', '-c', script),
                           env=dict(os.environ, **env), cwd=cwd, capture_output=True, text=True,
-                          check=False, timeout=60)
+                          check=False, timeout=scale_timeout(60))
 
 
 class TestNoKTLOFailureTurnsAJobRed(unittest.TestCase):
@@ -617,7 +617,7 @@ class TestAKTLOFailureIsAWarning(unittest.TestCase):
             env['ANNOTATION_LEVEL'] = level
         return subprocess.run(bash_argv(str(self.tmp / 'engine-cell.sh'), py),
                               env=dict({k: v for k, v in os.environ.items() if k != 'ANNOTATION_LEVEL'}, **env),
-                              cwd=self.tmp, capture_output=True, text=True, check=False, timeout=60)
+                              cwd=self.tmp, capture_output=True, text=True, check=False, timeout=scale_timeout(60))
 
     def test_the_engine_ktlo_cell_warns(self) -> None:
         """A KTLO cell's step, and the cell script it runs, write no error; a supported cell's does."""

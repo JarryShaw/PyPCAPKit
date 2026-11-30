@@ -74,6 +74,7 @@ import subprocess
 import sys
 import unittest
 
+from tests._support import scale_timeout
 from tests._tiers import ROOT
 
 #: Test tier (#1958): checks that modules purge and reimport cleanly, which is the
@@ -168,7 +169,7 @@ def run_pytest(selection: 'list[str]') -> 'subprocess.CompletedProcess[str]':
     return subprocess.run(
         [sys.executable, '-m', 'pytest', '-p', 'no:cacheprovider', '-q', '-rfE', *selection],
         cwd=str(ROOT), env=child_environ(), capture_output=True, text=True,
-        timeout=600, check=False,
+        timeout=scale_timeout(600), check=False,
     )
 
 
@@ -207,7 +208,7 @@ def run_unittest(modules: 'list[str]') -> 'subprocess.CompletedProcess[str]':
     return subprocess.run(
         [sys.executable, '-m', 'unittest', *modules],
         cwd=str(ROOT), env=child_environ(), capture_output=True, text=True,
-        timeout=600, check=False,
+        timeout=scale_timeout(600), check=False,
     )
 
 

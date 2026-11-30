@@ -21,7 +21,7 @@ import unittest
 import warnings
 from unittest import mock
 
-from tests._support import ROOT, reimport_once_per_class, sample_path, skip_if_stand_in
+from tests._support import ROOT, reimport_once_per_class, sample_path, scale_timeout, skip_if_stand_in
 
 #: Test tier (#1958): the representative smoke slice for its package's main parse and
 #: build paths.
@@ -4752,7 +4752,7 @@ class PCAPNGNegativeLengthTests(unittest.TestCase):
                         open(errors, 'w', encoding='utf-8') as stderr:
                     completed = subprocess.run(  # nosec: B603
                         (sys.executable, script, str(ROOT)),
-                        stdout=stdout, stderr=stderr, env=env, check=False, timeout=300,
+                        stdout=stdout, stderr=stderr, env=env, check=False, timeout=scale_timeout(300),
                     )
                 # the exit code read back from a file rather than taken from a
                 # pipeline, where a wrapper's own status can be reported instead

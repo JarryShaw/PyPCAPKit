@@ -46,7 +46,7 @@ from unittest import mock
 
 from packaging.version import Version
 
-from tests._support import load_source
+from tests._support import load_source, scale_timeout
 
 #: Test tier (#1958): drives util/bump_version.py, which runs on one interpreter.
 __tier__ = 'LATEST'
@@ -731,7 +731,7 @@ class BumpRunTests(CitationTreeMixin, unittest.TestCase):
         result = subprocess.run(
             [sys.executable, str(ROOT / 'util' / 'bump_version.py'), '--init', str(self.init),
              '--citation', str(self.citation), '--github-output'],
-            cwd=self.tmp_path, env=env, capture_output=True, text=True, check=False, timeout=60)
+            cwd=self.tmp_path, env=env, capture_output=True, text=True, check=False, timeout=scale_timeout(60))
 
         self.assertEqual(result.returncode, 0, result.stderr)
         self.assertEqual(self.output.read_text(encoding='utf-8'), 'version=1.6.1.post1\n')

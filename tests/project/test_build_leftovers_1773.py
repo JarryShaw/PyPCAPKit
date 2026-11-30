@@ -21,6 +21,8 @@ import sys
 import textwrap
 import unittest
 
+from tests._support import scale_timeout
+
 #: Test tier (#1958): reads the Makefile and MANIFEST.in, and asks setuptools what
 #: the manifest template selects.
 __tier__ = 'LATEST'
@@ -56,7 +58,7 @@ class MakefileTests(unittest.TestCase):
     @unittest.skipUnless(shutil.which('make'), 'make is not installed')
     def test_make_profile_resolves(self) -> None:
         result = subprocess.run(['make', '-n', 'profile'], cwd=ROOT,  # nosec
-                                capture_output=True, text=True, timeout=60)
+                                capture_output=True, text=True, timeout=scale_timeout(60))
         self.assertEqual(result.returncode, 0, result.stderr)
         self.assertIn('test_profile.py', result.stdout)
 
@@ -109,7 +111,7 @@ class ManifestTests(unittest.TestCase):
         ''')
         result = subprocess.run([sys.executable, '-c', driver], cwd=ROOT,  # nosec
                                 input=json.dumps({'files': files, 'lines': directives}),
-                                capture_output=True, text=True, check=True, timeout=120)
+                                capture_output=True, text=True, check=True, timeout=scale_timeout(120))
         selected, *without = json.loads(result.stdout)
         for line, rest in zip(directives, without):
             action, *words = line.split()
@@ -154,7 +156,7 @@ class ManifestTests(unittest.TestCase):
         ''')
         result = subprocess.run([sys.executable, '-c', driver], cwd=ROOT,  # nosec
                                 input=json.dumps(files), capture_output=True, text=True,
-                                check=True, timeout=120)
+                                check=True, timeout=scale_timeout(120))
         shipped = set(json.loads(result.stdout))
         self.assertEqual([name for name in markdown if name not in shipped], [])
 

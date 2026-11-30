@@ -29,6 +29,7 @@ import sys
 import tempfile
 import unittest
 
+from tests._support import scale_timeout
 from tests._tiers import TIER_ALL, latest_tier_paths, module_tier
 from tests.project.test_python_matrix_tiers_1633 import legs
 from tests.project.test_python_versions_1660 import ROOT, prose
@@ -65,7 +66,7 @@ def rest_ignores(shards: 'str') -> 'list[str]':
     """
     code = 'import sys; from util import pytest_shards; print(*pytest_shards.runs(sys.argv[1].split(), [])[-1][1])'
     result = subprocess.run([sys.executable, '-c', code, shards], cwd=ROOT, capture_output=True,  # nosec: B603
-                            text=True, check=True, timeout=60)
+                            text=True, check=True, timeout=scale_timeout(60))
     return result.stdout.split()
 
 
@@ -215,7 +216,7 @@ def collected(command: 'list[str]', timeout: 'float' = 600) -> 'subprocess.Compl
     with subprocess.Popen(command, cwd=ROOT, stdout=subprocess.PIPE, stderr=subprocess.PIPE,  # nosec: B603
                           text=True, start_new_session=True) as process:
         try:
-            stdout, stderr = process.communicate(timeout=timeout)
+            stdout, stderr = process.communicate(timeout=scale_timeout(timeout))
         except subprocess.TimeoutExpired:
             if hasattr(os, 'killpg'):
                 try:
@@ -302,7 +303,7 @@ class TestTheScript(unittest.TestCase):
 
     def run_script(self, *args: 'str') -> 'subprocess.CompletedProcess[str]':
         return subprocess.run([sys.executable, str(SCRIPT), *args], capture_output=True, text=True,  # nosec: B603
-                              check=False, timeout=60)
+                              check=False, timeout=scale_timeout(60))
 
     def test_a_part_runs_its_shards_and_the_last_the_rest(self) -> None:
         """#2899: ``|`` cuts the runs into parts, each run as it is with no part, so the parts are the runs."""

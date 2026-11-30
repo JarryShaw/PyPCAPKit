@@ -50,7 +50,7 @@ import unittest
 from typing import TYPE_CHECKING
 
 from tests import _tiers
-from tests._support import bash_argv
+from tests._support import bash_argv, scale_timeout
 from tests.project.test_graalpy_shards_1963 import rest_ignores
 from tests.project.test_python_matrix_tiers_1633 import REQUIRED, is_experimental, job, legs, workflow
 from tests.project.test_python_versions_1660 import ROOT, live_outputs, prose, workflows
@@ -167,7 +167,7 @@ def run_step_each(leg: 'dict[str, Any]', where: 'tuple[str, str]' = JOB,
         env.pop('PYTHONSAFEPATH', None)  # the runner sets none, and it would hide tests/ from `-c`
         # From the root, as the runner runs it: the steps import tests/_tiers.py.
         result = subprocess.run(bash_argv('-e', '-c', script or step(where)['run']), env=env,  # nosec B603 B607
-                                cwd=ROOT, capture_output=True, text=True, check=False, timeout=120)
+                                cwd=ROOT, capture_output=True, text=True, check=False, timeout=scale_timeout(120))
         if result.returncode:
             raise AssertionError(f'the step failed on {leg}: {result.stdout[-2000:]}{result.stderr[-2000:]}')
         runs, run = [], []  # type: list[list[str]], list[str]
@@ -260,7 +260,7 @@ class TestTheStubRunsNoRealInterpreterForTheCap(unittest.TestCase):
                        REAL_LOG=str(real), PATH=temp + os.pathsep + os.environ.get('PATH', ''))
             command = ['-m', 'coverage', 'run', '--rcfile=.github/coverage.toml', '-m', 'pytest', '-q']
             result = subprocess.run(['python', 'util/cap_file_size.py', 'python', *command], env=env,  # nosec B603 B607
-                                    capture_output=True, text=True, check=False, timeout=60)
+                                    capture_output=True, text=True, check=False, timeout=scale_timeout(60))
             self.assertEqual(result.returncode, 0, result.stderr)
             self.assertFalse(real.exists(), 'the real interpreter ran the capped coverage command')
             self.assertEqual(record.read_text(encoding='utf-8').splitlines(), [*command, END])

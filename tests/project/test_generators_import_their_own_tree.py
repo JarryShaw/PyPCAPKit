@@ -35,6 +35,8 @@ import tempfile
 import unittest
 from unittest import mock
 
+from tests._support import scale_timeout
+
 #: Test tier (#1958): checks that each generator imports its own tree; make_samples.py
 #: runs the generators on every integration leg.
 __tier__ = 'LATEST'
@@ -58,7 +60,7 @@ print(pcapkit.__file__)
 
 def _git(*args: 'str') -> 'subprocess.CompletedProcess[str]':
     return subprocess.run(['git', '-C', str(ROOT), *args], capture_output=True,
-                          text=True, check=False, timeout=120)
+                          text=True, check=False, timeout=scale_timeout(120))
 
 
 def _generators() -> 'list[pathlib.Path]':
@@ -115,7 +117,7 @@ class OwnTreeImportTests(unittest.TestCase):
                         [sys.executable, str(self.scratch / 'probe.py'),
                          str(self.tree / 'examples' / 'generators' / path.name)],
                         cwd=cwd, env=env, capture_output=True, text=True,
-                        check=False, timeout=300)
+                        check=False, timeout=scale_timeout(300))
                     self.assertEqual(result.returncode, 0, result.stderr)
                     resolved = pathlib.Path(result.stdout.strip().splitlines()[-1]).resolve()
                     self.assertEqual(resolved.parent, expected,
