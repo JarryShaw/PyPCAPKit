@@ -23,7 +23,8 @@ from pcapkit.const.tls.hpke_kdf_id import HpkeKdfId as Enum_HpkeKdfId
 from pcapkit.const.tls.hpke_kem_id import HpkeKemId as Enum_HpkeKemId
 from pcapkit.corekit.fields.collections import ListField
 from pcapkit.corekit.fields.misc import ConditionalField, SchemaField, SwitchField
-from pcapkit.corekit.fields.numbers import EnumField, UInt8Field, UInt16Field, UInt32Field
+from pcapkit.corekit.fields.numbers import (EnumField, NumberField, UInt8Field, UInt16Field,
+                                            UInt32Field)
 from pcapkit.corekit.fields.strings import BytesField
 from pcapkit.protocols.application.ssl.const import (_ECH_CONFIG_VERSION, _ECH_CONFIRMATION_LENGTH,
                                                      _WIRESHARK_MESSAGES)
@@ -33,7 +34,7 @@ from pcapkit.utilities import config
 __all__ = [
     'Extension', 'UnknownExtension', 'Empty', 'Opaque8', 'Opaque16',
     'ServerName', 'ServerNameList', 'ServerNameExtension',
-    'OCSPStatusRequest', 'CertificateStatusRequest', 'StatusRequestExtension',
+    'OCSPStatusRequest', 'CertificateStatusRequest', 'CertificateStatus', 'StatusRequestExtension',
     'NamedGroupList', 'SupportedGroupsExtension', 'ECPointFormatList', 'ECPointFormatsExtension',
     'SignatureSchemeList', 'SignatureAlgorithmsExtension', 'ProtocolNameList', 'ALPNExtension',
     'SignedCertificateTimestampList', 'SignedCertificateTimestampExtension',
@@ -42,7 +43,7 @@ __all__ = [
     'RecordSizeLimit', 'RecordSizeLimitExtension',
     'SessionTicket', 'SessionTicketExtension',
     'PskIdentity', 'OfferedPsks', 'PreSharedKeyServerHello', 'PreSharedKeyExtension',
-    'EarlyDataExtension',
+    'EarlyDataNewSessionTicket', 'EarlyDataExtension',
     'SupportedVersionsClientHello', 'SupportedVersionsServerHello', 'SupportedVersionsExtension',
     'Cookie', 'CookieExtension', 'PskKeyExchangeModes', 'PskKeyExchangeModesExtension',
     'PostHandshakeAuthExtension',
@@ -105,7 +106,10 @@ class _Structures:
             type the IANA registry marks DTLS-only (:rfc:`9146#section-10.1`).
         wireshark: Structures by message code with
             :data:`~pcapkit.utilities.config.MIMIC` at ``'wireshark'``, from
-            :func:`_wireshark`, in either record layer.
+            :func:`_wireshark`, in a TLS record, and in a DTLS one unless
+            ``wireshark_dtls`` is given.
+        wireshark_dtls: Structures in a DTLS record, from :func:`_wireshark`,
+            where its ``case`` tells the record layers apart.
 
     """
 
@@ -121,16 +125,19 @@ class _Structures:
 
         """
         if config.MIMIC == 'wireshark':
-            return self.wireshark.get(int(msg_type))
+            table = self.wireshark if not dtls or self.wireshark_dtls is None else self.wireshark_dtls
+            return table.get(int(msg_type))
         if self.dtls_only and not dtls:
             return None
         return self.rfc.get(int(msg_type))
 
     def __init__(self, rfc: 'dict[int, Type[Schema]]', *, dtls_only: 'bool',
-                 wireshark: 'dict[int, Optional[Type[Schema]]]') -> 'None':
+                 wireshark: 'dict[int, Optional[Type[Schema]]]',
+                 wireshark_dtls: 'Optional[dict[int, Optional[Type[Schema]]]]') -> 'None':
         self.rfc = rfc
         self.dtls_only = dtls_only
         self.wireshark = wireshark
+        self.wireshark_dtls = wireshark_dtls
 
     def __call__(self, pkt: 'dict[str, Any]') -> 'FieldBase':
         """Select the field of an ``extension_data``.
@@ -156,7 +163,9 @@ class _Structures:
 
 
 def _structure(*messages: 'Enum_HandshakeType | int', schema: 'Type[Schema]', dtls_only: 'bool' = False,
-               wireshark: 'dict[int, Optional[Type[Schema]]]', **others: 'Type[Schema]') -> '_Structures':
+               wireshark: 'dict[int, Optional[Type[Schema]]]',
+               wireshark_dtls: 'Optional[dict[int, Optional[Type[Schema]]]]' = None,
+               **others: 'Type[Schema]') -> '_Structures':
     """Select the structure of an ``extension_data`` by its handshake message.
 
     Args:
@@ -166,6 +175,7 @@ def _structure(*messages: 'Enum_HandshakeType | int', schema: 'Type[Schema]', dt
             type the IANA registry marks DTLS-only (:rfc:`9146#section-10.1`).
         wireshark: Structures with :data:`~pcapkit.utilities.config.MIMIC` at
             ``'wireshark'``, from :func:`_wireshark`.
+        wireshark_dtls: Those structures in a DTLS record, where they differ.
         **others: Structures of the extension in other messages, by
             :class:`~pcapkit.const.tls.handshake_type.HandshakeType` name.
 
@@ -176,7 +186,7 @@ def _structure(*messages: 'Enum_HandshakeType | int', schema: 'Type[Schema]', dt
     """
     table = {int(message): schema for message in messages}
     table.update({int(getattr(Enum_HandshakeType, name)): value for name, value in others.items()})
-    return _Structures(table, dtls_only=dtls_only, wireshark=wireshark)
+    return _Structures(table, dtls_only=dtls_only, wireshark=wireshark, wireshark_dtls=wireshark_dtls)
 
 
 class Extension(EnumSchema[Enum_ExtensionType]):
@@ -312,21 +322,41 @@ class CertificateStatusRequest(Schema):
 
 
 @schema_final
+class CertificateStatus(Schema):
+    """Header schema for a ``CertificateStatus`` (:rfc:`6066#section-8`), the body of a
+    ``Certificate``'s ``status_request`` (:rfc:`9846#section-4.5.1.1`)."""
+
+    #: ``CertificateStatusType``.
+    status_type: 'int' = UInt8Field()
+    #: Length of :attr:`response`, for ``ocsp``, the one type it is defined for.
+    length: 'int' = ConditionalField(NumberField(length=3, signed=False), lambda pkt: pkt['status_type'] == 1)
+    #: DER-encoded ``OCSPResponse``, for ``ocsp``.
+    response: 'bytes' = ConditionalField(BytesField(length=lambda pkt: pkt['length']),
+                                         lambda pkt: pkt['status_type'] == 1)
+
+    if TYPE_CHECKING:
+        def __init__(self, status_type: 'int', length: 'Optional[int]', response: 'Optional[bytes]') -> 'None': ...
+
+
+@schema_final
 class StatusRequestExtension(Extension, code=Enum_ExtensionType.status_request):
     """Header schema for ``status_request``."""
 
     #: Structures by handshake message.
     __structure__ = _structure(
         Enum_HandshakeType.client_hello, schema=CertificateStatusRequest, server_hello=Empty,
-        wireshark=_wireshark(Empty, client_hello=CertificateStatusRequest, certificate=None))
-    #: A ``CertificateStatusRequest`` in a ``ClientHello``, empty in a ``ServerHello``; with
-    #: :envvar:`PCAPKIT_MIMIC` at ``wireshark``, the request in a ``ClientHello``, the octets in a
-    #: ``Certificate``, whose ``CertificateStatus`` this module has no schema for, and empty in each other
-    #: message Wireshark reads extensions in, as its ``SSL_HND_HELLO_EXT_STATUS_REQUEST`` case does.
-    data: 'CertificateStatusRequest | Empty | bytes' = SwitchField(selector=__structure__)
+        certificate_request=Empty, certificate=CertificateStatus,
+        wireshark=_wireshark(Empty, client_hello=CertificateStatusRequest, certificate=CertificateStatus),
+        wireshark_dtls=_wireshark(Empty, client_hello=CertificateStatusRequest))
+    #: A ``CertificateStatusRequest`` in a ``ClientHello``, empty in a ``ServerHello`` or
+    #: ``CertificateRequest``, a ``CertificateStatus`` in a ``Certificate``; with :envvar:`PCAPKIT_MIMIC` at
+    #: ``wireshark``, the request in a ``ClientHello``, the status in a TLS ``Certificate`` and empty in each
+    #: other message Wireshark reads extensions in, as its ``SSL_HND_HELLO_EXT_STATUS_REQUEST`` case does: it
+    #: reads the status under ``is_tls13``, which a DTLS 1.3 session fails.
+    data: 'CertificateStatusRequest | CertificateStatus | Empty | bytes' = SwitchField(selector=__structure__)
 
     if TYPE_CHECKING:
-        def __init__(self, data: 'CertificateStatusRequest | Empty | bytes') -> 'None': ...
+        def __init__(self, data: 'CertificateStatusRequest | CertificateStatus | Empty | bytes') -> 'None': ...
 
 
 @schema_final
@@ -469,14 +499,15 @@ class SignedCertificateTimestampExtension(Extension, code=Enum_ExtensionType.sig
 
     #: Structures by handshake message.
     __structure__ = _structure(
-        Enum_HandshakeType.client_hello, schema=Empty, server_hello=SignedCertificateTimestampList,
+        Enum_HandshakeType.client_hello, Enum_HandshakeType.certificate_request, schema=Empty,
+        server_hello=SignedCertificateTimestampList, certificate=SignedCertificateTimestampList,
         wireshark=_wireshark(Empty, server_hello=SignedCertificateTimestampList,
                              encrypted_extensions=SignedCertificateTimestampList,
                              certificate=SignedCertificateTimestampList))
-    #: Empty in a ``ClientHello``, a ``SignedCertificateTimestampList`` in a ``ServerHello``; with
-    #: :envvar:`PCAPKIT_MIMIC` at ``wireshark``, the list in a ``ServerHello``, ``EncryptedExtensions`` or
-    #: ``Certificate`` and empty in each other message Wireshark reads extensions in, as its
-    #: ``SSL_HND_HELLO_EXT_SIGNED_CERTIFICATE_TIMESTAMP`` case does.
+    #: Empty in a ``ClientHello`` or ``CertificateRequest``, a ``SignedCertificateTimestampList`` in a
+    #: ``ServerHello`` or ``Certificate``; with :envvar:`PCAPKIT_MIMIC` at ``wireshark``, the list in a
+    #: ``ServerHello``, ``EncryptedExtensions`` or ``Certificate`` and empty in each other message Wireshark
+    #: reads extensions in, as its ``SSL_HND_HELLO_EXT_SIGNED_CERTIFICATE_TIMESTAMP`` case does.
     data: 'SignedCertificateTimestampList | Empty | bytes' = SwitchField(selector=__structure__)
 
     if TYPE_CHECKING:
@@ -543,11 +574,12 @@ class CompressCertificateExtension(Extension, code=Enum_ExtensionType.compress_c
 
     #: Structures by handshake message.
     __structure__ = _structure(
-        Enum_HandshakeType.client_hello, schema=CertificateCompressionAlgorithms,
+        Enum_HandshakeType.client_hello, Enum_HandshakeType.certificate_request,
+        schema=CertificateCompressionAlgorithms,
         wireshark=_wireshark(Empty, client_hello=CertificateCompressionAlgorithms,
                              certificate_request=CertificateCompressionAlgorithms))
-    #: A ``CertificateCompressionAlgorithms`` in a ``ClientHello``; with :envvar:`PCAPKIT_MIMIC` at
-    #: ``wireshark``, the list in a ``ClientHello`` or ``CertificateRequest`` and empty in each other message
+    #: A ``CertificateCompressionAlgorithms`` in a ``ClientHello`` or ``CertificateRequest``; with
+    #: :envvar:`PCAPKIT_MIMIC` at ``wireshark``, the list there too and empty in each other message
     #: Wireshark reads extensions in, as its ``SSL_HND_HELLO_EXT_COMPRESS_CERTIFICATE`` case does.
     data: 'CertificateCompressionAlgorithms | Empty | bytes' = SwitchField(selector=__structure__)
 
@@ -673,20 +705,33 @@ class PreSharedKeyExtension(Extension, code=Enum_ExtensionType.pre_shared_key):
 
 
 @schema_final
+class EarlyDataNewSessionTicket(Schema):
+    """Header schema for a ``NewSessionTicket``'s ``early_data`` (:rfc:`9846#section-4.3.10`)."""
+
+    #: Largest amount of 0-RTT data, in octets, the client may send under the ticket.
+    max_early_data_size: 'int' = UInt32Field()
+
+    if TYPE_CHECKING:
+        def __init__(self, max_early_data_size: 'int') -> 'None': ...
+
+
+@schema_final
 class EarlyDataExtension(Extension, code=Enum_ExtensionType.early_data):
     """Header schema for ``early_data``, an ``EarlyDataIndication`` (:rfc:`9846#section-4.3.10`)."""
 
     #: Structures by handshake message.
     __structure__ = _structure(
         Enum_HandshakeType.client_hello, Enum_HandshakeType.encrypted_extensions, schema=Empty,
-        wireshark=_wireshark(Empty, new_session_ticket=None))
-    #: Empty in a ``ClientHello`` or ``EncryptedExtensions``; with :envvar:`PCAPKIT_MIMIC` at ``wireshark``, the
-    #: octets in a ``NewSessionTicket``, whose ``max_early_data_size`` this module has no schema for, and empty
-    #: in each other message Wireshark reads extensions in, as its ``SSL_HND_HELLO_EXT_EARLY_DATA`` case does.
-    data: 'Empty | bytes' = SwitchField(selector=__structure__)
+        new_session_ticket=EarlyDataNewSessionTicket,
+        wireshark=_wireshark(Empty, new_session_ticket=EarlyDataNewSessionTicket))
+    #: Empty in a ``ClientHello`` or ``EncryptedExtensions``, the ``max_early_data_size`` in a
+    #: ``NewSessionTicket``; with :envvar:`PCAPKIT_MIMIC` at ``wireshark``, the size in a ``NewSessionTicket``
+    #: and empty in each other message Wireshark reads extensions in, as its ``SSL_HND_HELLO_EXT_EARLY_DATA``
+    #: case does.
+    data: 'EarlyDataNewSessionTicket | Empty | bytes' = SwitchField(selector=__structure__)
 
     if TYPE_CHECKING:
-        def __init__(self, data: 'Empty | bytes') -> 'None': ...
+        def __init__(self, data: 'EarlyDataNewSessionTicket | Empty | bytes') -> 'None': ...
 
 
 @schema_final

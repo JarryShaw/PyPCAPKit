@@ -175,6 +175,10 @@ Header Schemas
    :members:
    :show-inheritance:
 
+.. autoclass:: pcapkit.protocols.application.ssl.schema.CertificateStatus
+   :members:
+   :show-inheritance:
+
 .. autoclass:: pcapkit.protocols.application.ssl.schema.StatusRequestExtension
    :members:
    :show-inheritance:
@@ -268,6 +272,10 @@ Header Schemas
    :show-inheritance:
 
 .. autoclass:: pcapkit.protocols.application.ssl.schema.PreSharedKeyExtension
+   :members:
+   :show-inheritance:
+
+.. autoclass:: pcapkit.protocols.application.ssl.schema.EarlyDataNewSessionTicket
    :members:
    :show-inheritance:
 
@@ -464,6 +472,10 @@ Data Models
    :members:
    :show-inheritance:
 
+.. autoclass:: pcapkit.protocols.application.ssl.data.CertificateStatus
+   :members:
+   :show-inheritance:
+
 .. autoclass:: pcapkit.protocols.application.ssl.data.ECPointFormatList
    :members:
    :show-inheritance:
@@ -497,6 +509,10 @@ Data Models
    :show-inheritance:
 
 .. autoclass:: pcapkit.protocols.application.ssl.data.PreSharedKeyServerHello
+   :members:
+   :show-inheritance:
+
+.. autoclass:: pcapkit.protocols.application.ssl.data.EarlyDataNewSessionTicket
    :members:
    :show-inheritance:
 
