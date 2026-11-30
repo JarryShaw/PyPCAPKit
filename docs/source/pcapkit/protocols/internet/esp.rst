@@ -199,7 +199,11 @@ one subspace against the first packet under the same SPI to authenticate
 (:meth:`ESPContext.first_valid
 <pcapkit.protocols.internet.esp.protocol.ESPContext.first_valid>`), as
 ``dissect_esp`` in Wireshark's :file:`epan/dissectors/packet-ipsec.c` moves them
-(:issue:`3229`, :ref:`mimic-mode`).
+(:issue:`3229`, :ref:`mimic-mode`). The implicit IV of ``ENCR_AES_GCM_16_IIV`` and
+``ENCR_CHACHA20_POLY1305_IIV`` then leaves them out, zero-extending the low-order
+32 bits as ``dissect_esp`` builds the nonce, on read and on build (:issue:`3253`).
+``ENCR_AES_CCM_8_IIV`` keeps :rfc:`8750`'s, since Wireshark has no AES-CCM
+transform.
 
 Algorithm Registries
 --------------------

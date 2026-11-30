@@ -346,6 +346,24 @@ switch follows, and how a site refuses under its RFC, are on :ref:`rfc-conforman
    * -
      - ``scapy``
      - as unset
+   * - ESP, an implicit IV, :meth:`SecurityAssociation.decrypt
+       <pcapkit.protocols.internet.esp.protocol.SecurityAssociation.decrypt>`
+       and :meth:`~pcapkit.protocols.internet.esp.protocol.SecurityAssociation.encrypt`
+     - unset
+     - under Extended Sequence Numbers, it is the full 64-bit sequence number
+       (:rfc:`8750#section-4`)
+   * -
+     - ``wireshark``
+     - for ``ENCR_AES_GCM_16_IIV`` and ``ENCR_CHACHA20_POLY1305_IIV``, it is the
+       low-order 32 bits, zero-extended, as ``dissect_esp`` builds their nonce
+       (:file:`dissectors/packet-ipsec.c`); ``ENCR_AES_CCM_8_IIV`` is as unset,
+       since Wireshark has no AES-CCM transform
+   * -
+     - ``dpkt``
+     - as unset
+   * -
+     - ``scapy``
+     - as unset
 
 Whatever the value, IPv4 reassembly reports no whole datagram (:issue:`2961`), and
 TCP flow tracing opens a new flow on a SYN that reuses a flow's endpoints, as
