@@ -23,7 +23,7 @@ from pcapkit.protocols.internet.ipv6.protocol import IPv6
 from pcapkit.protocols.misc.pcap.frame.data import Frame as Data_Frame
 from pcapkit.protocols.misc.pcap.frame.data import FrameInfo as Data_FrameInfo
 from pcapkit.protocols.transport.udp.protocol import UDP
-from pcapkit.toolkit.pcap import (_carrier, _dtls_fragments, _fragment, _ipv4_fragment,
+from pcapkit.toolkit.pcap import (_carrier, _dtls_fragments, _fragment, _ipv4_datagram,
                                   _sctp_fragments, _tls_segment, tcp_segment)
 
 if TYPE_CHECKING:
@@ -49,9 +49,9 @@ def ipv4_reassembly(frame: 'PCAPNG') -> 'IP_Packet[IPv4Address] | None':
 
     A frame can be reassembled if it contains an IPv4 layer
     (:class:`~pcapkit.protocols.internet.ipv4.protocol.IPv4`) that is a fragment,
-    whatever its **DF** flag (see :func:`pcapkit.toolkit.pcap._ipv4_fragment`). In an
-    IP-in-IP tunnel, the layer is the first that is a fragment (see
-    :func:`pcapkit.toolkit.pcap._fragment`).
+    whatever its **DF** flag, or a whole datagram with **DF** clear (see
+    :func:`pcapkit.toolkit.pcap._ipv4_datagram`). In an IP-in-IP tunnel, the layer
+    is the first that is a fragment (see :func:`pcapkit.toolkit.pcap._fragment`).
 
     Args:
         frame: PCAP-NG frame.
@@ -65,12 +65,11 @@ def ipv4_reassembly(frame: 'PCAPNG') -> 'IP_Packet[IPv4Address] | None':
 
     .. versionchanged:: 1.10.0
 
-       A frame is reassembled if its IPv4 layer is a fragment, with **DF** set or
-       clear, rather than whenever **DF** is clear, so a whole datagram is not
-       (:issue:`2961`).
+       A frame whose IPv4 layer is a fragment with **DF** set is reassembled too,
+       rather than dismissed (:issue:`2961`).
 
     """
-    if (ipv4 := _ipv4_fragment(frame)) is not None:
+    if (ipv4 := _ipv4_datagram(frame)) is not None:
         ipv4_info = ipv4.info
         frame_info = cast('Packet', frame.info)
         data = IP_Packet(

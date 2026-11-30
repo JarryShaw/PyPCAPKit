@@ -185,7 +185,7 @@ class TestLoopback(unittest.TestCase):
                 extractor = self._extract(build(linktype, [record for record, _ in records]), suffix)
                 self.assertEqual([frame.protochain.chain for frame in extractor.frame],
                                  [chain for _, chain in records])
-                # each is a whole datagram, which IPv4 reassembly does not take (#2961)
+                # each is a whole datagram, which IPv4 reassembly does not report (#2961)
                 self.assertEqual(sum('IPv4' in frame for frame in extractor.frame), ipv4)
                 self.assertEqual(list(extractor.reassembly.ipv4), [])
                 for frame in extractor.frame:

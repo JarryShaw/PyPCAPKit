@@ -729,8 +729,8 @@ def ipv4_reassembly(packet: 'Packet', *, count: 'int' = -1) -> 'IP_Packet[IPv4Ad
     A packet can be reassembled if it contains an IPv4 layer
     (``pcapfile.protocols.network.ip.IP``) whose header was captured whole (see
     :func:`_network`), and that is a fragment, with **MF** set or a non-zero
-    fragment offset, whatever its **DF** flag, as
-    :func:`pcapkit.toolkit.pcap._ipv4_fragment` reads one.
+    fragment offset, whatever its **DF** flag, or a whole datagram with **DF**
+    clear, as :func:`pcapkit.toolkit.pcap._ipv4_datagram` reads one.
 
     Args:
         packet: PyPCAPFile packet.
@@ -749,15 +749,14 @@ def ipv4_reassembly(packet: 'Packet', *, count: 'int' = -1) -> 'IP_Packet[IPv4Ad
 
     .. versionchanged:: 1.10.0
 
-       A packet is reassembled if its IPv4 layer is a fragment, with **DF** set or
-       clear, rather than whenever **DF** is clear, so a whole datagram is not
-       (:issue:`3216`).
+       A packet whose IPv4 layer is a fragment with **DF** set is reassembled too,
+       rather than dismissed (:issue:`3216`).
 
     """
     ipv4 = _network(packet)
     if ipv4 is None:
         return None
-    if not (ipv4.flags & IPV4_FLAG_MF or ipv4.off):    # dismiss whole datagram
+    if ipv4.flags & IPV4_FLAG_DF and not (ipv4.flags & IPV4_FLAG_MF or ipv4.off):    # dismiss atomic datagram
         return None
 
     header = ipv4_header(ipv4)

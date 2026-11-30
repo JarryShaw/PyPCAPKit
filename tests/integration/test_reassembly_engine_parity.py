@@ -17,8 +17,9 @@ The PCAP-NG adapter has no fragmented sample capture of its own, so the frames o
 checked over the same datagram.
 
 The IPv4 adapters are held to one another over ``ipv4-frag.pcap``, whose
-fragments carry DF and do not: each hands over fragments alone, whatever their DF
-flag (#3216), so every engine reassembles the same datagrams.
+fragments carry DF and do not: each hands over every fragment, whatever its DF
+flag (#3216), and the whole datagram with DF clear (#3231), so every engine
+reassembles the same datagrams.
 
 """
 from __future__ import annotations
@@ -55,9 +56,13 @@ FRAGMENTS = ((0, 1448), (1448, 1448), (2896, 1448), (4344, 434))
 
 #: The fragments of ``ipv4-frag.pcap``, as ``(frame, fragment offset, data length,
 #: MF)``: frames 2 to 4 with DF clear, and 6 and 7 with DF set. Frames 1 and 5 are
-#: whole datagrams, which IPv4 reassembly does not read.
+#: whole datagrams.
 IPV4_FRAGMENTS = ((2, 0, 1480, True), (3, 2960, 248, False), (4, 1480, 1480, True),
                   (6, 0, 1480, True), (7, 1480, 528, False))
+#: Frame 5, the whole datagram with DF clear, as :data:`IPV4_FRAGMENTS` holds a
+#: fragment. IPv4 reassembly reads it, as it releases the buffer its BUFID names
+#: (#3231); frame 1, with DF set, is atomic, and is not read.
+IPV4_WHOLE = (5, 0, 128, False)
 #: Length of the IPv4 header of every frame of ``ipv4-frag.pcap``, which has no options.
 IPV4_HDR_LEN = 20
 
@@ -393,14 +398,14 @@ class IPv4AdapterParityTests(EndToEndTestCase):
                 + (['scapy'] if HAS_SCAPY else [])
                 + (['pypcapfile'] if HAS_PYPCAPFILE else []))
 
-    def test_every_adapter_hands_over_the_fragments_alone(self) -> None:
-        """Whatever their DF flag, and no whole datagram (#3216)."""
+    def test_every_adapter_hands_over_the_same_datagrams(self) -> None:
+        """Each fragment whatever its DF flag (#3216), and the whole datagram with DF clear (#3231)."""
         frames = pcap_frames(sample_path('ipv4-frag.pcap'))
 
         for name, packets in self.adapter_packets().items():
             with self.subTest(adapter=name):
                 self.assertEqual([(data.num, data.fo, len(data.payload), data.mf) for data in packets],
-                                 list(IPV4_FRAGMENTS))
+                                 sorted(IPV4_FRAGMENTS + (IPV4_WHOLE,)))
                 for data in packets:
                     wire = frames[data.num - 1][14:]
                     self.assertEqual((data.ihl, data.tl), (IPV4_HDR_LEN, IPV4_HDR_LEN + len(data.payload)))

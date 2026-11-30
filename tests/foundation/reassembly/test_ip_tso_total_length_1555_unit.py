@@ -50,7 +50,7 @@ class TestIPReassemblyTSOTotalLength(unittest.TestCase):
         return reasm.datagram
 
     def test_an_unfragmented_tso_datagram_is_not_reassembled(self) -> None:
-        # it is no fragment, whatever its length, so IPv4 reassembly ignores it (#2961)
+        # it is no fragment, whatever its length, so IPv4 reassembly does not report it (#2961)
         for strict in (True, False):
             for payload in (DATA, BIG, b''):
                 with self.subTest(strict=strict, length=len(payload)):

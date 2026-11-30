@@ -36,7 +36,8 @@ specification rather than a suggestion; see the "pinned by" notes.
     set, a 3208-octet datagram in three fragments with DF clear, the second
     delivered last, a whole datagram with DF clear, and a 2008-octet datagram
     in two fragments that both carry DF. Exercises IPv4 reassembly, which takes
-    fragments only, whatever their DF flag, as Wireshark does (#2961, #3216).
+    every fragment, whatever its DF flag (#2961, #3216), and a whole datagram
+    with DF clear alone (#3231).
     Pinned by ``tests/integration/test_reassembly_end_to_end.py`` and
     ``tests/integration/test_reassembly_engine_parity.py``.
 

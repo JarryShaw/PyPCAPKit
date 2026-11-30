@@ -19,9 +19,10 @@ the variable unset, and the engine it names otherwise:
 * POP3 refuses a status line over 512 octets and a command line over 255 (RFC 2449,
   section 4), and ``wireshark`` reads them as Wireshark's ``dissect_pop`` does.
 
-``dpkt`` and ``scapy`` leave every site but SCTP's on its RFC, and so does an unknown
-value, which warns. Every case builds its octets in memory and reads no capture. The
-value is patched where the readers look it up, as ``config.MIMIC``.
+``dpkt`` and ``scapy`` leave every site here but SCTP's on its RFC, and so does an
+unknown value, which warns. A whole IPv4 datagram's site is pinned under #3231.
+Every case builds its octets in memory and reads no capture. The value is patched
+where the readers look it up, as ``config.MIMIC``.
 
 """
 from __future__ import annotations
@@ -267,11 +268,10 @@ class IPReassemblyTests(unittest.TestCase):
 
         fragmented = [((1, 3), Completion.COMPLETE)]
         for value in VALUES:
-            for v6 in (False, True):
-                with self.subTest(mimic=value, v6=v6), mimic(value):
-                    # NOTE: RFC 6946 section 4 reports the atomic fragment alone; a whole IPv4 datagram is none.
-                    isolated = [((2,), Completion.COMPLETE)] if v6 and value != 'wireshark' else []
-                    self.assertEqual(atomic(self, v6), isolated + fragmented)
+            with self.subTest(mimic=value), mimic(value):
+                # NOTE: RFC 6946 section 4 reports the atomic fragment alone.
+                isolated = [((2,), Completion.COMPLETE)] if value != 'wireshark' else []
+                self.assertEqual(atomic(self, True), isolated + fragmented)
 
     def test_only_wireshark_lifts_the_timeout(self) -> None:
         from pcapkit.foundation.reassembly.data import Completion

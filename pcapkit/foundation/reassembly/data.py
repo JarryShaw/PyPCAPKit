@@ -94,8 +94,9 @@ class Completion(EnumLookup, StrEnum):
     COMPLETE = auto()
 
     #: Fragments were still outstanding when the buffer was flushed -- at the end
-    #: of the capture, or when the session was torn down (a TCP RST, or a TCP SYN
-    #: on a 4-tuple already buffered).
+    #: of the capture, or when the session was torn down (a TCP RST, a TCP SYN on
+    #: a 4-tuple already buffered, or a whole IPv4 datagram with **DF** clear
+    #: reusing a buffered BUFID).
     #: The missing octets may simply not have been captured.
     PARTIAL = auto()
 

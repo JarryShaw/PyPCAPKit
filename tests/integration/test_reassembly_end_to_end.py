@@ -191,8 +191,8 @@ class IPv4ReassemblyTests(EndToEndTestCase):
     """IPv4 datagram reassembly over :file:`ipv4.pcap`.
 
     The fixture is a multicast stream captured on the sending host, so none of
-    its four datagrams is fragmented, and IPv4 reassembly, which takes fragments
-    only, submits none of them (#2961). :class:`IPv4FragmentReassemblyTests`
+    its four datagrams is fragmented, and IPv4 reassembly, which reports fragmented
+    datagrams only, submits none of them (#2961). :class:`IPv4FragmentReassemblyTests`
     below reassembles fragments, over :file:`ipv4-frag.pcap`.
 
     """

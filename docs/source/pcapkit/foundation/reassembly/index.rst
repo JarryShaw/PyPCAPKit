@@ -86,7 +86,7 @@ What submits a buffer, and how its holes at that point pick the
        subgraph trig ["What submits a buffer"]
            direction TB
            T1["IP: every octet received<br/>TCP, TLS: a FIN and every octet below it"]
-           T2["a session torn down: a TCP RST,<br/>a TCP SYN on a buffered 4-tuple"]
+           T2["a session torn down: a TCP RST,<br/>a TCP SYN on a buffered 4-tuple,<br/>a whole IPv4 datagram, DF clear,<br/>reusing the BUFID"]
            T3["a TCP segment farther than TCP\_GAP\_LIMIT<br/>from its buffer: the stream splits"]
            T4["a DTLS fragment whose length or type disagrees<br/>with the message held under its message\_seq"]
            T5["an IPv6 fragment overlapping another,<br/>not an exact duplicate: overlap=True"]

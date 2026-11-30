@@ -59,7 +59,7 @@ IPV4_TCP = (bytes.fromhex('4500002c00010000400600000a0000010a000002')
 def first_fragment(datagram: 'bytes') -> 'bytes':
     """``datagram``, a whole IPv4 one, with **MF** set, its checksum left as it is.
 
-    IPv4 reassembly reads a fragment and no whole datagram (#3216).
+    IPv4 reassembly reads it as a first fragment, whatever its DF flag (#3216).
 
     """
     return datagram[:6] + bytes([datagram[6] | 0x20]) + datagram[7:]
@@ -204,9 +204,8 @@ class DPKTReassemblyRawBytesTests(unittest.TestCase):
         from pcapkit.toolkit import dpkt as toolkit
 
         frames = self._frames()
-        # a whole datagram is no IPv4 reassembly input (#3216)
-        self.assertEqual([toolkit.ipv4_reassembly(frame, 0.0) for frame in frames[:2]], [None, None])
-        for frame, (label, _, wire) in zip(frames[4:], FRAMES[4:]):
+        # a whole datagram with DF clear is an IPv4 reassembly input, as a fragment is (#3231)
+        for frame, (label, _, wire) in [*zip(frames[:2], FRAMES[:2]), *zip(frames[4:], FRAMES[4:])]:
             with self.subTest(frame=label):
                 data = toolkit.ipv4_reassembly(frame, 0.0)
                 self.assertEqual(bytes(data.header), wire[:20])

@@ -258,8 +258,8 @@ def _fragment(frame: 'ProtocolBase', version: 'type[IPv4 | IPv6]') -> 'Optional[
     return outermost
 
 
-def _ipv4_fragment(frame: 'ProtocolBase') -> 'Optional[IPv4]':
-    """Fetch the IPv4 fragment of a frame that IPv4 reassembly reads.
+def _ipv4_datagram(frame: 'ProtocolBase') -> 'Optional[IPv4]':
+    """Fetch the IPv4 datagram of a frame that IPv4 reassembly reads.
 
     The IPv4 adapters of this module and of :mod:`pcapkit.toolkit.pcapng` read
     the layer with this, so both hand over the same frames.
@@ -270,14 +270,18 @@ def _ipv4_fragment(frame: 'ProtocolBase') -> 'Optional[IPv4]':
     Returns:
         The IPv4 layer :func:`_fragment` picks, if that layer is a fragment, with
         **MF** set or a non-zero fragment offset, whatever its **DF** flag, as
-        Wireshark defragments one (:issue:`2961`); otherwise :data:`None`.
+        Wireshark defragments one (:issue:`2961`), or a whole datagram with
+        **DF** clear, which releases the buffer its BUFID names
+        (:rfc:`791#section-3.2`); otherwise :data:`None`. A whole datagram with
+        **DF** set is atomic, and :rfc:`6864#section-4.1` has its Identification
+        ignored (:issue:`3231`).
 
     .. versionadded:: 1.10.0
 
     """
     ipv4 = cast('Optional[IPv4]', _fragment(frame, IPv4))
-    if ipv4 is None or not (ipv4.info.flags.mf or ipv4.info.offset):  # dismiss whole datagram
-        return None
+    if ipv4 is None or (ipv4.info.flags.df and not (ipv4.info.flags.mf or ipv4.info.offset)):
+        return None     # dismiss atomic datagram
     return ipv4
 
 
@@ -287,9 +291,10 @@ def ipv4_reassembly(frame: 'Frame') -> 'IP_Packet[IPv4Address] | None':
     A frame can be reassembled if it contains an IPv4 layer
     (:class:`~pcapkit.protocols.internet.ipv4.protocol.IPv4`) that is a fragment,
     whatever its **DF**
-    (:attr:`IPv4.flags.df <pcapkit.protocols.internet.ipv4.data.Flags.df>`) flag
-    (see :func:`_ipv4_fragment`). In an IP-in-IP tunnel, the layer is the first
-    that is a fragment (see :func:`_fragment`).
+    (:attr:`IPv4.flags.df <pcapkit.protocols.internet.ipv4.data.Flags.df>`) flag,
+    or a whole datagram with **DF** clear (see :func:`_ipv4_datagram`). In an
+    IP-in-IP tunnel, the layer is the first that is a fragment (see
+    :func:`_fragment`).
 
     Args:
         frame: PCAP frame.
@@ -303,12 +308,11 @@ def ipv4_reassembly(frame: 'Frame') -> 'IP_Packet[IPv4Address] | None':
 
     .. versionchanged:: 1.10.0
 
-       A frame is reassembled if its IPv4 layer is a fragment, with **DF** set or
-       clear, rather than whenever **DF** is clear, so a whole datagram is not
-       (:issue:`2961`).
+       A frame whose IPv4 layer is a fragment with **DF** set is reassembled too,
+       rather than dismissed (:issue:`2961`).
 
     """
-    if (ipv4 := _ipv4_fragment(frame)) is not None:
+    if (ipv4 := _ipv4_datagram(frame)) is not None:
         ipv4_info = ipv4.info
         data = IP_Packet(
             bufid=(
