@@ -718,7 +718,8 @@ class DNSSLOption(NDOption):
     lifetime: 'int'
     #: Domain names, in presentation form (:rfc:`1035#section-5.1`).
     domain_names: 'tuple[str, ...]'
-    #: Octets past the last name, as captured; zeros for a conformant sender.
+    #: Octets past the last name, as captured; zeros for a conformant sender,
+    #: or from the first name holding a compression pointer on (:issue:`3268`).
     padding: 'bytes'
 
     if TYPE_CHECKING:
