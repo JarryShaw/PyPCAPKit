@@ -88,7 +88,8 @@ class TestIPv6OptionHelpers(unittest.TestCase):
         shared = self._shared()
         # the module is the IPv6_Ext header schema as well (#2534)
         helpers = [name for name in shared.__all__ if name != 'IPv6_Ext']
-        self.assertEqual(sorted(helpers), sorted([*BOUND, 'quick_start_data_selector', *UNBOUND]))
+        # ``option_length`` is read by IPv6-Opts' option list alone (#3236).
+        self.assertEqual(sorted(helpers), sorted([*BOUND, 'quick_start_data_selector', *UNBOUND, 'option_length']))
 
     def test_shared_helpers_report_the_prefix_they_are_given(self) -> None:
         from pcapkit.utilities import exceptions

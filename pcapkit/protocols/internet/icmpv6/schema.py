@@ -891,6 +891,7 @@ def nd_options() -> 'NDOptionField':
         type_name='type',
         registry=NDOption.registry,
         eool=None,
+        option_length=lambda option: option.length * 8,
     )
 
 

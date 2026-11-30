@@ -38,12 +38,6 @@ def _attr(path: 'str') -> 'Any':
 #: One raw item per protocol that the schema parses and ``read`` rejects:
 #: (protocol class, construction keywords, the reader's own message).
 READ_REJECTED = {
-    'IPv4 short': ('pcapkit.protocols.internet.ipv4.protocol.IPv4',
-                   {'options': [b'\x0c'], 'protocol': 253},
-                   r'IPv4: \[OptNo 12\] invalid format'),
-    'TCP': ('pcapkit.protocols.transport.tcp.protocol.TCP',
-            {'options': [b'\x03']},
-            r'TCP: \[OptNo 3\] invalid format'),
     'HOPOPT': ('pcapkit.protocols.internet.hopopt.protocol.HOPOPT',
                {'extension': True, 'options': [b'\x23']},
                r'HOPOPT: \[OptNo 35\] invalid format'),
@@ -52,10 +46,18 @@ READ_REJECTED = {
            r'MH: \[Opt 43\] invalid format'),
 }
 
-#: Raw items whose fields run past the octets given. The schema refuses those
-#: itself (#1325) before ``read`` sees them, and the error is wrapped the same
-#: way: (protocol class, construction keywords, the schema's own message).
+#: Raw items whose fields run past the octets given (#1325), or whose Length ends
+#: inside their own header (#3236). The schema refuses those itself before
+#: ``read`` sees them, and the error is wrapped the same way: (protocol class,
+#: construction keywords, the schema's own message).
 SCHEMA_REJECTED = {
+    # a lone kind octet, whose Length the header's padding gives as 1
+    'IPv4 short': ('pcapkit.protocols.internet.ipv4.protocol.IPv4',
+                   {'options': [b'\x0c'], 'protocol': 253},
+                   r'Length ends inside its own header'),
+    'TCP': ('pcapkit.protocols.transport.tcp.protocol.TCP',
+            {'options': [b'\x03']},
+            r'Length ends inside its own header'),
     # the lone ``0x02`` takes the next item's kind octet as its length, 148,
     # which runs past the 8-octet option area
     'IPv4 overrun': ('pcapkit.protocols.internet.ipv4.protocol.IPv4',

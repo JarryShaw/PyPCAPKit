@@ -18,6 +18,7 @@ Auxiliary Functions
 .. autofunction:: pcapkit.protocols.internet.ipv6_ext.schema.rpl_opt_sub_tlv_len
 .. autofunction:: pcapkit.protocols.internet.ipv6_ext.schema.mpl_opt_seed_id_len
 .. autofunction:: pcapkit.protocols.internet.ipv6_ext.schema.pad_opt_data_len
+.. autofunction:: pcapkit.protocols.internet.ipv6_ext.schema.option_length
 .. autofunction:: pcapkit.protocols.internet.ipv6_ext.schema.calipso_pad_len
 .. autofunction:: pcapkit.protocols.internet.ipv6_ext.schema.mpl_opt_pad_len
 

@@ -32,23 +32,41 @@ def _pb_with_option(option: 'bytes') -> 'bytes':
 
 
 class TestPCAPNGFlagsLengthMessage(PCAPNGTestCase):
-    """Pin the length the flags-option errors report."""
+    """Pin the length the flags-option errors report.
+
+    A block keeps an area holding such an option as captured (#3236), so its reader is
+    handed the option alone, as unpacked from its octets.
+
+    """
+
+    #: A flags option, of length 4, declaring 8.
+    OPTION = H('0200 0800 0000000000000000')
 
     def test_epb_flags_reports_expected_4(self) -> None:
+        from pcapkit.corekit.multidict import OrderedMultiDict
+        from pcapkit.protocols.misc.pcapng.schema import EPB_FlagsOption
         from pcapkit.utilities.exceptions import ProtocolError
+        from pcapkit.utilities.warnings import ProtocolWarning
 
-        octets = _epb_with_options(H('0200 0800 0000000000000000'))
+        block = self._parse(_epb_with_options(b''))
+        option = EPB_FlagsOption.unpack(self.OPTION, len(self.OPTION), {'byteorder': 'little'})
+        with self.assertWarnsRegex(ProtocolWarning, r'Length disagrees .*epb_flags: 2> .*kept as captured$'):
+            self.assertEqual(self._parse(_epb_with_options(self.OPTION)).info.options_raw, self.OPTION + bytes(4))
         with self.assertRaisesRegex(ProtocolError, r'\[epb_flags\] invalid length \(expected 4, got 8\)'):
-            self._parse(octets)
+            block._read_option_epb_flags(option, options=OrderedMultiDict())  # pylint: disable=protected-access
 
     def test_pack_flags_reports_expected_4(self) -> None:
+        from pcapkit.corekit.multidict import OrderedMultiDict
+        from pcapkit.protocols.misc.pcapng.schema import PACK_FlagsOption
         from pcapkit.utilities.exceptions import ProtocolError
 
-        octets = _pb_with_option(H('0200 0800 0000000000000000'))
+        option = PACK_FlagsOption.unpack(self.OPTION, len(self.OPTION), {'byteorder': 'little'})
         with warnings.catch_warnings():
             warnings.simplefilter('ignore')  # the Packet Block is obsolete
-            with self.assertRaisesRegex(ProtocolError, r'\[pack_flags\] invalid length \(expected 4, got 8\)'):
-                self._parse(octets)
+            block = self._parse(_pb_with_option(b''))
+            self.assertEqual(self._parse(_pb_with_option(self.OPTION)).info.options_raw, self.OPTION + bytes(4))
+        with self.assertRaisesRegex(ProtocolError, r'\[pack_flags\] invalid length \(expected 4, got 8\)'):
+            block._read_option_pack_flags(option, options=OrderedMultiDict())  # pylint: disable=protected-access
 
 
 class TestPCAPNGIPv6MakeDefaults(PCAPNGTestCase):
