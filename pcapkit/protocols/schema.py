@@ -28,6 +28,7 @@ from pcapkit.corekit.infoclass import FinalisedState
 from pcapkit.corekit.sentinels import NO_VALUE
 from pcapkit.utilities.compat import Mapping, final
 from pcapkit.utilities.exceptions import NoDefaultValue, ProtocolUnbound, SchemaError, stacklevel
+from pcapkit.utilities.importlib import import_lock
 from pcapkit.utilities.pickle import ReduceAsProtocol2
 from pcapkit.utilities.warnings import RegistryWarning, SchemaWarning, UnknownFieldWarning, warn
 
@@ -838,6 +839,11 @@ class Schema(ReduceAsProtocol2, Mapping[str, _VT], Generic[_VT], metaclass=Schem
             ``__init__``, and a ``@final`` class under a ``BASE`` ancestor is
             refused like any other.
 
+            A class is finalised once, under
+            :data:`~pcapkit.utilities.importlib.import_lock`, as in :meth:`Info.__new__
+            <pcapkit.corekit.infoclass.Info.__new__>`; a finalised class takes no
+            lock (:issue:`3243`).
+
         Args:
             *args: Arbitrary positional arguments.
             **kwargs: Arbitrary keyword arguments.
@@ -856,7 +862,11 @@ class Schema(ReduceAsProtocol2, Mapping[str, _VT], Generic[_VT], metaclass=Schem
             if cls.__dict__.get('__final__'):
                 raise SchemaError(f'{cls.__name__}: marked final but never finalised, so it has no generated '
                                   '__init__; apply schema_final, which applies final itself, not final alone')
-            cls = schema_final(cls, _finalised=False)
+            # NOTE: Locked and re-read, as in ``Info.__new__``: a racing first construction writes
+            # the namespaces this one walks (#3243).
+            with import_lock:
+                if cls.__dict__.get('__finalised__', FinalisedState.NONE) == FinalisedState.NONE:
+                    cls = schema_final(cls, _finalised=False)
         self = super().__new__(cls)
 
         # NOTE: Set on ``self``, so they are not class variables shared by all instances.
