@@ -5,9 +5,10 @@
 .. module:: pcapkit.utilities.config
 
 :mod:`pcapkit.utilities.config` holds every tunable limit of :mod:`pcapkit`
-(:issue:`1726`), and its checksum flags (:issue:`2471`). Each is read from a
-``PCAPKIT_*`` environment variable once, when this module is imported, and
-validated there; a flag as :func:`read_flag` describes, and a limit as follows:
+(:issue:`1726`), its checksum flags (:issue:`2471`) and its Wireshark mode
+(:issue:`3224`). Each is read from a ``PCAPKIT_*`` environment variable once,
+when this module is imported, and validated there; a flag as :func:`read_flag`
+describes, and a limit as follows:
 
 * A value that is not an integer, or is below the variable's minimum, is
   reported with a :exc:`~pcapkit.utilities.warnings.ConfigWarning`, and the
@@ -55,7 +56,7 @@ __all__ = [
     'TCP_GAP_LIMIT', 'FALLBACK_LIMIT', 'TRACE_OPEN_FILE_LIMIT', 'DETECT_CACHE_SIZE', 'READ_CHUNK',
     'MAX_ZERO_PAD_LENGTH', 'MAX_ZERO_PAD_SHORTFALL', 'ZERO_PAD_BUDGET_RATIO',
     # flags
-    'CHECKSUM_VERIFY', 'CHECKSUM_COMPUTE',
+    'CHECKSUM_VERIFY', 'CHECKSUM_COMPUTE', 'WIRESHARK',
     # readers
     'read_limit', 'read_flag',
 ]
@@ -462,3 +463,12 @@ CHECKSUM_VERIFY = read_flag('CHECKSUM_VERIFY', False)
 #:
 #: .. versionadded:: 1.6.0
 CHECKSUM_COMPUTE = read_flag('CHECKSUM_COMPUTE', True)
+
+#: bool: Whether each site where Wireshark departs from an RFC that
+#: :mod:`pcapkit` honours follows Wireshark instead, :envvar:`PCAPKIT_WIRESHARK`.
+#:
+#: Off by default, so each site follows its RFC (:issue:`3224`);
+#: :ref:`wireshark-mode` lists the sites.
+#:
+#: .. versionadded:: 1.10.0
+WIRESHARK = read_flag('WIRESHARK', False)

@@ -77,4 +77,8 @@ class IPv4(IP):
     #: with the 60 seconds :rfc:`8200#section-4.5` mandates for IPv6 -- so one
     #: timestamp-driven eviction path serves both, which is the whole reason the
     #: buffer models carry a timestamp.
+    #:
+    #: Under :data:`~pcapkit.utilities.config.WIRESHARK` a ``timeout`` left out
+    #: is :data:`math.inf` instead: Wireshark's ``fragment_add_check`` in
+    #: :file:`epan/reassemble.c` abandons no buffer by time (:issue:`3224`).
     __timeout__ = 60.0

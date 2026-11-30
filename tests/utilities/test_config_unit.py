@@ -83,10 +83,11 @@ DECLARED = (
 )
 
 #: Every flag :mod:`pcapkit.utilities.config` declares, as ``(name, default)``
-#: (#2471: verification off by default, computation on).
+#: (#2471: verification off by default, computation on; #3224: Wireshark mode off).
 FLAGS = (
     ('CHECKSUM_VERIFY', False),
     ('CHECKSUM_COMPUTE', True),
+    ('WIRESHARK', False),
 )
 
 

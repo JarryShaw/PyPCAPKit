@@ -47,6 +47,7 @@ from pcapkit.protocols.transport.sctp.data import IDATAChunk as Data_IDATAChunk
 from pcapkit.protocols.transport.sctp.protocol import SCTP
 from pcapkit.protocols.transport.tcp.protocol import TCP
 from pcapkit.protocols.transport.udp.protocol import UDP
+from pcapkit.utilities import config
 
 if TYPE_CHECKING:
     from ipaddress import IPv4Address, IPv6Address
@@ -534,7 +535,11 @@ def _sctp_stops(kind: 'int') -> 'bool':
         :class:`~pcapkit.protocols.transport.sctp.protocol.SCTP` has a parser
         registered for it, or the registry
         (:class:`~pcapkit.const.sctp.chunk.Chunk`) assigns it rather than
-        reserving it or leaving it unassigned.
+        reserving it or leaving it unassigned. Never under
+        :data:`~pcapkit.utilities.config.WIRESHARK`, as Wireshark's
+        ``dissect_sctp_chunks`` in :file:`epan/dissectors/packet-sctp.c` reads
+        every chunk, an unrecognized one with ``dissect_unknown_chunk``
+        (:issue:`3224`).
 
     Note:
         So an AUTH chunk, which the dissector keeps unparsed, does not stop the
@@ -544,7 +549,7 @@ def _sctp_stops(kind: 'int') -> 'bool':
 
     """
     # NOTE: a type whose highest-order bit is set, 10 or 11, is skipped rather than stopping.
-    if kind & 0x80 or kind in SCTP.__chunk__:
+    if config.WIRESHARK or kind & 0x80 or kind in SCTP.__chunk__:
         return False
     return Enum_Chunk.get(kind).name.startswith(('Unassigned', 'Reserved'))
 

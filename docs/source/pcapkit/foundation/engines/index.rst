@@ -143,6 +143,63 @@ offers says so rather than quietly doing less, unless its row says otherwise:
 |                                                                 | :exc:`~pcapkit.utilities.exceptions.FormatError`              |
 +-----------------------------------------------------------------+---------------------------------------------------------------+
 
+.. _wireshark-mode:
+
+Wireshark Mode
+--------------
+
+Where Wireshark departs from an RFC that :mod:`pcapkit` honours, :mod:`pcapkit`
+follows the RFC unless :envvar:`PCAPKIT_WIRESHARK` is set
+(:data:`~pcapkit.utilities.config.WIRESHARK`). Set, each site below follows
+Wireshark instead, on every engine that reaches it: a reassembly site on every
+engine feeding that reassembly, a dissector site wherever :mod:`pcapkit`'s own
+dissector parses. The owner ruled on :issue:`3214` that the flag covers every
+such site (:issue:`3224`). The Wireshark functions named are those of its
+:file:`epan/` tree.
+
+.. list-table::
+   :header-rows: 1
+   :widths: 24 38 38
+
+   * - Site
+     - Unset, as the RFC has it
+     - Set, as Wireshark has it
+   * - SCTP reassembly, :func:`~pcapkit.toolkit.pcap._sctp_stops`
+     - an unrecognized chunk type whose highest-order two bits are ``00`` or
+       ``01`` stops the reading of the packet's chunks
+       (:rfc:`9260#section-3.2`)
+     - every chunk is read, as ``dissect_sctp_chunks`` reads them, an
+       unrecognized one through ``dissect_unknown_chunk``
+       (:file:`dissectors/packet-sctp.c`)
+   * - IPv6 reassembly, :attr:`IPv6.__isolate_atomic__
+       <pcapkit.foundation.reassembly.ipv6.reassembly.IPv6.__isolate_atomic__>`
+     - an atomic fragment is reassembled in isolation, and the buffer its
+       BUFID names is kept (:rfc:`6946#section-4`)
+     - an atomic fragment is ignored, as a whole IPv4 datagram is:
+       ``dissect_fraghdr`` reassembles a fragment only under a non-zero offset
+       or **M** (:file:`dissectors/packet-ipv6.c`)
+   * - IPv4 and IPv6 reassembly, a ``timeout`` left out
+     - a buffer is abandoned 60 seconds after its first-arriving fragment
+       (:rfc:`1122#section-3.3.2`, :rfc:`8200#section-4.5`)
+     - no buffer is abandoned by time, as ``fragment_add_check`` abandons none
+       (:file:`reassemble.c`)
+   * - TLS, :meth:`SSL._read_ext_connection_id
+       <pcapkit.protocols.application.ssl.protocol.SSL._read_ext_connection_id>`
+     - ``connection_id`` decodes in a DTLS ``ClientHello`` or ``ServerHello``
+       alone (:rfc:`9146#section-10.2`)
+     - it decodes in a TLS one too, as
+       ``ssl_dissect_hnd_hello_ext_connection_id`` does
+       (:file:`dissectors/packet-tls-utils.c`)
+   * - POP3, :class:`~pcapkit.protocols.application.pop3.protocol.POP3`
+     - a status line of more than 512 octets, or a command line of more than
+       255, is refused (:rfc:`2449#section-4`)
+     - a line of any length is read, as ``dissect_pop`` reads one
+       (:file:`dissectors/packet-pop.c`)
+
+IPv4 reassembly ignores a whole datagram (:issue:`2961`), and TCP flow tracing
+opens a new flow on a SYN that reuses a flow's endpoints (:issue:`2962`), as
+Wireshark does whether the flag is set or not.
+
 Availability
 ------------
 
