@@ -458,8 +458,8 @@ class MHMakerTests(_Case):
     }
 
     #: Options by maker suffix: ``{suffix: (option, base arguments, {argument: (maximum, name)})}``.
-    #: A prefix length's maximum is the address width where the maker checks it
-    #: past the field width, and the field width where it does not (#2684).
+    #: A prefix length's maximum is the address width where a construction refuses
+    #: one past it, and the field width where it does not (#2684, #3271).
     OPTIONS = {
         'pad': ('PadN', {}, {'length': (0xFF, 'Option Length')}),
         'bra': ('Binding_Refresh_Advice', {}, {'interval': (0xFFFF, 'refresh interval')}),
@@ -478,7 +478,7 @@ class MHMakerTests(_Case):
         'timestamp': ('Timestamp_Option', {}, {'seconds': ((1 << 48) - 1, 'timestamp seconds'),
                                                'fraction': (0xFFFF, 'timestamp fraction')}),
         'restart': ('Restart_Counter', {}, {'counter': (0xFFFFFFFF, 'restart counter')}),
-        'ipv4_hoa': ('IPv4_Home_Address', {}, {'prefix_length': (32, 'prefix length'),
+        'ipv4_hoa': ('IPv4_Home_Address', {}, {'prefix_length': (0x3F, 'prefix length'),
                                                'reserved': (0x1FF, 'reserved bits')}),
         'ipv4_ack': ('IPv4_Address_Acknowledgement', {}, {'prefix_length': (0x3F, 'prefix length'),
                                                           'reserved': (0x3, 'reserved bits')}),
@@ -524,9 +524,9 @@ class MHMakerTests(_Case):
         'mag_mp': ('MAG_Multipath_Binding', {}, {'label': (0xFF, 'interface label'),
                                                  'bid': (0xFF, 'binding identifier'),
                                                  'reserved': ((1 << 22) - 1, 'reserved bits')}),
-        'anchored': ('Anchored_Prefix', {}, {'prefix_length': (128, 'prefix length')}),
-        'local_prefix': ('Local_Prefix', {}, {'prefix_length': (128, 'prefix length')}),
-        'prev_maar': ('Previous_MAAR', {}, {'prefix_length': (128, 'prefix length')}),
+        'anchored': ('Anchored_Prefix', {}, {'prefix_length': (0xFF, 'prefix length')}),
+        'local_prefix': ('Local_Prefix', {}, {'prefix_length': (0xFF, 'prefix length')}),
+        'prev_maar': ('Previous_MAAR', {}, {'prefix_length': (0xFF, 'prefix length')}),
     }
 
     #: Sub-options and list entries, which no maker signature declares:

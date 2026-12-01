@@ -307,6 +307,7 @@ class MHUnitTests(unittest.TestCase):
         from pcapkit.protocols.internet.mh.protocol import MH
         from pcapkit.protocols.internet.mh import schema
         from pcapkit.utilities.exceptions import ProtocolError
+        from pcapkit.utilities.warnings import ProtocolWarning
 
         proto = object.__new__(MH)
         options = OrderedMultiDict()
@@ -397,11 +398,13 @@ class MHUnitTests(unittest.TestCase):
             options=options,
         )
         self.assertEqual(cga.parameters[0].collision_count, 1)
+        # RFC 3972 section 3 rules out a count past 2, which a parse reads on (#3271)
         cga_param.collision_count = 3
-        with self.assertRaises(ProtocolError):
-            proto._read_opt_cga_param(SimpleNamespace(type=Option.CGA_Parameters,
-                                                      length=1, parameters=[cga_param]),
-                                      options=options)
+        with self.assertWarnsRegex(ProtocolWarning, r'^MH: \[Opt 12\] Collision Count: 3 is not 0, 1 or 2$'):
+            cga = proto._read_opt_cga_param(SimpleNamespace(type=Option.CGA_Parameters,
+                                                            length=1, parameters=[cga_param]),
+                                            options=options)
+        self.assertEqual(cga.parameters[0].collision_count, 3)
 
         self.assertEqual(proto._read_opt_signature(
             schema.SignatureOption(type=Option.Signature, length=3, signature=b'sig'),
@@ -447,9 +450,6 @@ class MHUnitTests(unittest.TestCase):
             (proto._read_opt_mnp, schema.MobileNetworkPrefixOption(
                 type=Option.Mobile_Network_Prefix_Option, length=17,
                 prefix_length=64, prefix='2001:db8::')),
-            (proto._read_opt_lla, schema.LinkLayerAddressOption(
-                type=Option.Mobility_Header_Link_Layer_Address_option, length=7,
-                code=LLACode.NAR, lla=b'abcdef')),
             (proto._read_opt_mesg_id, mesg | {'length': 7} if isinstance(mesg, dict) else SimpleNamespace(
                 type=Option.MESG_ID_OPTION_TYPE, length=7,
                 timestamp=datetime.datetime.now(datetime.timezone.utc),
@@ -464,6 +464,13 @@ class MHUnitTests(unittest.TestCase):
         for reader, bad_schema in invalid_cases:
             with self.assertRaises(ProtocolError):
                 reader(bad_schema, options=options)
+
+        # RFC 5568 section 6.4.4 gives MH-LLA the MN's code alone, which a parse reads on (#3271)
+        with self.assertWarnsRegex(ProtocolWarning, r'^MH: \[Opt 7\] Option-Code: 3 is not 2 \(MN\)$'):
+            lla = proto._read_opt_lla(schema.LinkLayerAddressOption(
+                type=Option.Mobility_Header_Link_Layer_Address_option, length=7,
+                code=LLACode.NAR, lla=b'abcdef'), options=options)
+        self.assertIs(lla.code, LLACode.NAR)
 
     def test_mh_option_constructors_cover_known_options_and_dispatch(self) -> None:
         from pcapkit.const.mh.auth_subtype import AuthSubtype
@@ -1120,6 +1127,7 @@ class MHUnitTests(unittest.TestCase):
         from pcapkit.protocols.internet.mh.protocol import MH, IPv6AddressPrefixCode
         from pcapkit.protocols.internet.mh import schema
         from pcapkit.utilities.exceptions import ProtocolError
+        from pcapkit.utilities.warnings import ProtocolWarning
 
         proto = object.__new__(MH)
         options = OrderedMultiDict()
@@ -1166,13 +1174,16 @@ class MHUnitTests(unittest.TestCase):
             (proto._read_opt_ipv6_ap, schema.IPv6AddressPrefixOption(
                 type=Option.Mobility_Header_IPv6_Address_Prefix,
                 length=17, code=2, prefix_length=64, address='2001:db8:2::')),
-            # "The value ranges from 0 to 128", RFC 5568, section 6.4.2
-            (proto._read_opt_ipv6_ap, schema.IPv6AddressPrefixOption(
-                type=Option.Mobility_Header_IPv6_Address_Prefix,
-                length=18, code=2, prefix_length=129, address='2001:db8:2::')),
         ]:
             with self.assertRaises(ProtocolError):
                 reader(bad_schema, options=options)
+
+        # "The value ranges from 0 to 128", RFC 5568, section 6.4.2: a parse reads on (#3271)
+        with self.assertWarnsRegex(ProtocolWarning, r'^MH: \[Opt 34\] Prefix Length: 129 exceeds 128$'):
+            self.assertEqual(proto._read_opt_ipv6_ap(schema.IPv6AddressPrefixOption(
+                type=Option.Mobility_Header_IPv6_Address_Prefix,
+                length=18, code=2, prefix_length=129, address='2001:db8:2::'),
+                options=options).prefix_length, 129)
 
         self.assertEqual(proto._make_opt_exp(Option.Experimental_Mobility_Option,
                                              data=b'\x01\x02').length, 2)
@@ -1212,9 +1223,12 @@ class MHUnitTests(unittest.TestCase):
                                          length=20, code=3, prefix_length=64,
                                          address=ip_address('2001:db8:3::')),
         ).code, 3)
+        # a direct call makes it, and the reader refuses it on a construction (#3271)
+        self.assertEqual(proto._make_opt_ipv6_ap(Option.Mobility_Header_IPv6_Address_Prefix,
+                                                 prefix_length=129).prefix_length, 129)
         with self.assertRaises(ProtocolError):
             proto._make_opt_ipv6_ap(Option.Mobility_Header_IPv6_Address_Prefix,
-                                    prefix_length=129)
+                                    prefix_length=256)
 
     def test_mh_fmipv6_wire_format_matches_rfc(self) -> None:
         """Parse hand-written byte strings laid out straight from the RFC figures."""
@@ -3451,28 +3465,30 @@ class MHUnitTests(unittest.TestCase):
     def test_mh_redirect_option_rejects_contradictory_flags(self) -> None:
         """:rfc:`6463#section-4.2` allows exactly one of the ``K`` and ``N`` flags.
 
-        Both set, or both clear, leaves the option's own length undetermined, so it
-        cannot be read either way -- and the flags and the length are two encodings
-        of the same fact, which a parser has to see agree.
+        Both set, or both clear, is read by the flags and warned of (#3271), but the
+        flags and the length are two encodings of the same fact, which a parser has
+        to see agree.
         """
         from pcapkit.const.mh.option import Option
         from pcapkit.protocols.internet.mh.protocol import MH
         from pcapkit.protocols.internet.mh.schema import RedirectOption
         from pcapkit.utilities.exceptions import ProtocolError
+        from pcapkit.utilities.warnings import ProtocolWarning
 
         proto = object.__new__(MH)
 
-        with self.assertRaises(ProtocolError):
-            proto._make_opt_redirect(Option.Redirect_Mobility_Option)  # type: ignore[arg-type]
-        with self.assertRaises(ProtocolError):
-            proto._make_opt_redirect(  # type: ignore[arg-type]
-                Option.Redirect_Mobility_Option, ipv6='2001:db8::1', ipv4='198.51.100.7')
+        # a direct call writes the length the addresses given take
+        neither = proto._make_opt_redirect(Option.Redirect_Mobility_Option)  # type: ignore[arg-type]
+        both = proto._make_opt_redirect(  # type: ignore[arg-type]
+            Option.Redirect_Mobility_Option, ipv6='2001:db8::1', ipv4='198.51.100.7')
+        self.assertEqual((neither.length, both.length), (2, 22))
 
-        # a hand-built option with both flags clear is rejected on the way in
+        # a hand-built option with both flags clear warns, and its length of 6 is refused
         bogus = RedirectOption(type=Option.Redirect_Mobility_Option, length=6,
                                flags={'K': 0, 'N': 0}, ipv6=None, ipv4=None)
-        with self.assertRaises(ProtocolError):
-            proto._read_opt_redirect(bogus, options=None)  # type: ignore[arg-type]
+        with self.assertWarnsRegex(ProtocolWarning, 'K and N flags: both clear$'):
+            with self.assertRaisesRegex(ProtocolError, 'invalid format'):
+                proto._read_opt_redirect(bogus, options=None)  # type: ignore[arg-type]
 
     def test_mh_nested_suboptions_build_from_raw_kwargs(self) -> None:
         """A nested sub-option built from keyword arguments must keep every field.

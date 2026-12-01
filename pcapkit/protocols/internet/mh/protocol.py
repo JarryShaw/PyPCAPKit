@@ -505,7 +505,7 @@ from pcapkit.protocols.misc.no_payload.protocol import NoPayload
 from pcapkit.protocols.protocol import ProtocolBase
 from pcapkit.protocols.schema import Schema
 from pcapkit.utilities import config
-from pcapkit.utilities.conformance import nonconforming
+from pcapkit.utilities.conformance import anomalous, nonconforming
 from pcapkit.utilities.datetime import fromtimestamp, totimestamp
 from pcapkit.utilities.exceptions import (BaseError, CaughtByCaller, EnumValueError, ProtocolError,
                                           RegistryError, UnsupportedCall, stacklevel)
@@ -1229,12 +1229,23 @@ class MH(IPv6_Ext[Data_MH, Schema_MH],
 
     .. versionchanged:: 1.10.0
 
-       A status of an FBack or LRA message, or a code of an IPv6 Address/Prefix
-       or LMA Address option, that its RFC leaves unassigned is read on as an
-       :class:`int` and warned of, where it raised
-       :exc:`~pcapkit.utilities.exceptions.EnumValueError`; a construction
-       refuses it unless :data:`~pcapkit.utilities.config.MIMIC` is
-       ``'wireshark'`` (:issue:`3238`).
+       * A status of an FBack or LRA message, or a code of an IPv6
+         Address/Prefix or LMA Address option, that its RFC leaves unassigned is
+         read on as an :class:`int` and warned of, where it raised
+         :exc:`~pcapkit.utilities.exceptions.EnumValueError`; a construction
+         refuses it unless :data:`~pcapkit.utilities.config.MIMIC` is
+         ``'wireshark'`` (:issue:`3238`).
+       * An option value its RFC refuses -- a CGA Collision Count past ``2``, an
+         MH-LLA Option-Code other than the MN's, an IPv4 Home Address prefix
+         length of ``0``, an IPv6 Address/Prefix one past ``128``, a Redirect
+         whose ``K`` and ``N`` flags agree, a MAG Multipath Binding with ``B``
+         and ``O`` both set -- is read on and warned of, where it was refused,
+         and a construction refuses it unless the engine
+         :data:`~pcapkit.utilities.config.MIMIC` names reads it. A prefix length
+         past an IPv4 Home Address's ``32``, or past ``128`` in an Anchored
+         Prefix, Local Prefix or Previous MAAR option, which their RFCs are
+         silent on, warns on a parse and on a construction alike. The MH-LLA
+         maker takes ``code`` (:issue:`3271`).
 
     """
 
@@ -3485,9 +3496,18 @@ class MH(IPv6_Ext[Data_MH, Schema_MH],
         Returns:
             Constructed option data.
 
+        Raises:
+            ProtocolError: On a construction, if the Option-Code is not ``2``,
+                the MN's, which alone :rfc:`5568#section-6.4.4` gives this
+                option; see :meth:`_report_rule`.
+
+        Warns:
+            ProtocolWarning: On a parse or a rebuild, for such a code.
+
         """
         if schema.code != Enum_LLACode.MN:
-            raise ProtocolError(f'{self.alias}: [Opt {schema.type}] invalid format')
+            self._report_rule(schema, 'code', f'[Opt {schema.type}] Option-Code: {int(schema.code)} is not 2 (MN)',
+                              accepted=('wireshark', 'scapy'))
 
         data = Data_LinkLayerAddressOption(
             type=schema.type,
@@ -3675,10 +3695,19 @@ class MH(IPv6_Ext[Data_MH, Schema_MH],
         Returns:
             Constructed option data.
 
+        Raises:
+            ProtocolError: On a construction, if a Collision Count is not ``0``,
+                ``1`` or ``2`` (:rfc:`3972#section-3`); see :meth:`_report_rule`.
+
+        Warns:
+            ProtocolWarning: On a parse or a rebuild, once for each such count.
+
         """
         for param in schema.parameters:
             if param.collision_count not in (0, 1, 2):
-                raise ProtocolError(f'{self.alias}: [Opt {schema.type}] invalid format')
+                self._report_rule(param, 'collision_count',
+                                  f'[Opt {schema.type}] Collision Count: {param.collision_count} is not 0, 1 or 2',
+                                  accepted=('wireshark', 'scapy'))
 
         data = Data_CGAParametersOption(
             type=schema.type,
@@ -4379,13 +4408,27 @@ class MH(IPv6_Ext[Data_MH, Schema_MH],
         Returns:
             Constructed option data.
 
+        Raises:
+            ProtocolError: If the Option Length is not ``6``; or, on a
+                construction, if the prefix length is ``0``; see
+                :meth:`_report_rule`.
+
+        Warns:
+            ProtocolWarning: On a parse or a rebuild, for a prefix length of
+                ``0``; and for one past ``32``, which the RFC is silent on, on a
+                construction too.
+
         """
         if schema.length != 6:
             raise ProtocolError(f'{self.alias}: [Opt {schema.type}] invalid format')
 
         prefix_length = schema.flags['prefix_length']
-        if prefix_length == 0 or prefix_length > 32:
-            raise ProtocolError(f'{self.alias}: [Opt {schema.type}] invalid format')
+        if prefix_length == 0:
+            self._report_rule(schema, 'flags', f'[Opt {schema.type}] Prefix-len: 0 is invalid',
+                              accepted=('wireshark',))
+        elif prefix_length > 32:
+            self._report_rule(schema, 'flags', f'[Opt {schema.type}] Prefix-len: {prefix_length} exceeds 32',
+                              refused=False, accepted=('wireshark',))
 
         data = Data_IPv4HomeAddressOption(
             type=schema.type,
@@ -4611,19 +4654,23 @@ class MH(IPv6_Ext[Data_MH, Schema_MH],
             Constructed option data.
 
         Raises:
-            ProtocolError: If the Option Length is not ``18`` or the prefix
-                length exceeds ``128``; or, on a construction, if the code is
-                no :class:`IPv6AddressPrefixCode`, see :meth:`_read_closed`.
+            ProtocolError: If the Option Length is not ``18``; or, on a
+                construction, if the code is no :class:`IPv6AddressPrefixCode`,
+                see :meth:`_read_closed`, or the prefix length exceeds ``128``,
+                which :rfc:`5568#section-6.4.2` rules out, see
+                :meth:`_report_rule`.
 
         Warns:
-            ProtocolWarning: On a parse or a rebuild, for such a code; see
-                :meth:`_read_closed`.
+            ProtocolWarning: On a parse or a rebuild, for such a code or prefix
+                length.
 
         """
         if schema.length != 18:
             raise ProtocolError(f'{self.alias}: [Opt {schema.type}] invalid format')
         if schema.prefix_length > 128:
-            raise ProtocolError(f'{self.alias}: [Opt {schema.type}] invalid format')
+            self._report_rule(schema, 'prefix_length',
+                              f'[Opt {schema.type}] Prefix Length: {schema.prefix_length} exceeds 128',
+                              accepted=('wireshark',))
 
         data = Data_IPv6AddressPrefixOption(
             type=schema.type,
@@ -5185,10 +5232,11 @@ class MH(IPv6_Ext[Data_MH, Schema_MH],
 
         Note:
             :rfc:`6463#section-4.2` forbids ``K`` and ``N`` from being both set and
-            both clear, so exactly one address is present and the option length is
-            18 or 6 accordingly. The two encodings of the same fact are checked
-            against each other here, since a disagreement means the option cannot
-            be read either way.
+            both clear, and gives the option length 18 or 6 for the one set. Each
+            flag says whether its address is present, so the option is read by
+            them, both addresses or neither where they agree, and the length is
+            checked against the addresses they give, since a disagreement means
+            the option cannot be read either way.
 
         Args:
             schema: Parsed option schema.
@@ -5197,13 +5245,23 @@ class MH(IPv6_Ext[Data_MH, Schema_MH],
         Returns:
             Constructed option data.
 
+        Raises:
+            ProtocolError: If the option length is not what the flags give; or,
+                on a construction, if ``K`` and ``N`` agree; see
+                :meth:`_report_rule`.
+
+        Warns:
+            ProtocolWarning: On a parse or a rebuild, if ``K`` and ``N`` agree.
+
         """
         ipv6_flag = bool(schema.flags['K'])
         ipv4_flag = bool(schema.flags['N'])
 
         if ipv6_flag == ipv4_flag:
-            raise ProtocolError(f'{self.alias}: [Opt {schema.type}] invalid format')
-        if schema.length != (18 if ipv6_flag else 6):
+            self._report_rule(schema, 'flags',
+                              f'[Opt {schema.type}] K and N flags: both {"set" if ipv6_flag else "clear"}',
+                              accepted=('wireshark',))
+        if schema.length != 2 + 16 * ipv6_flag + 4 * ipv4_flag:
             raise ProtocolError(f'{self.alias}: [Opt {schema.type}] invalid format')
 
         data = Data_RedirectOption(
@@ -5935,6 +5993,15 @@ class MH(IPv6_Ext[Data_MH, Schema_MH],
         Returns:
             Constructed option data.
 
+        Raises:
+            ProtocolError: If the Option Length is not ``6``; or, on a
+                construction, if ``B`` and ``O`` are both set; see
+                :meth:`_report_rule`.
+
+        Warns:
+            ProtocolWarning: On a parse or a rebuild, if ``B`` and ``O`` are
+                both set.
+
         """
         if schema.length != 6:
             raise ProtocolError(f'{self.alias}: [Opt {schema.type}] invalid format')
@@ -5942,7 +6009,7 @@ class MH(IPv6_Ext[Data_MH, Schema_MH],
         bulk = bool(schema.flags['B'])
         overwrite = bool(schema.flags['O'])
         if bulk and overwrite:
-            raise ProtocolError(f'{self.alias}: [Opt {schema.type}] invalid format')
+            self._report_rule(schema, 'flags', f'[Opt {schema.type}] B and O flags: both set')
 
         data = Data_MAGMultipathBindingOption(
             type=schema.type,
@@ -6027,11 +6094,20 @@ class MH(IPv6_Ext[Data_MH, Schema_MH],
         Returns:
             Constructed option data.
 
+        Raises:
+            ProtocolError: If the Option Length is not ``18``.
+
+        Warns:
+            ProtocolWarning: For a prefix length past ``128``, which
+                :rfc:`8885` is silent on; see :meth:`_report_rule`.
+
         """
         if schema.length != 18:
             raise ProtocolError(f'{self.alias}: [Opt {schema.type}] invalid format')
         if schema.prefix_length > 128:
-            raise ProtocolError(f'{self.alias}: [Opt {schema.type}] invalid format')
+            self._report_rule(schema, 'prefix_length',
+                              f'[Opt {schema.type}] Prefix Length: {schema.prefix_length} exceeds 128',
+                              refused=False)
 
         data = Data_AnchoredPrefixOption(
             type=schema.type,
@@ -6071,11 +6147,20 @@ class MH(IPv6_Ext[Data_MH, Schema_MH],
         Returns:
             Constructed option data.
 
+        Raises:
+            ProtocolError: If the Option Length is not ``18``.
+
+        Warns:
+            ProtocolWarning: For a prefix length past ``128``, which
+                :rfc:`8885` is silent on; see :meth:`_report_rule`.
+
         """
         if schema.length != 18:
             raise ProtocolError(f'{self.alias}: [Opt {schema.type}] invalid format')
         if schema.prefix_length > 128:
-            raise ProtocolError(f'{self.alias}: [Opt {schema.type}] invalid format')
+            self._report_rule(schema, 'prefix_length',
+                              f'[Opt {schema.type}] Prefix Length: {schema.prefix_length} exceeds 128',
+                              refused=False)
 
         data = Data_LocalPrefixOption(
             type=schema.type,
@@ -6128,11 +6213,20 @@ class MH(IPv6_Ext[Data_MH, Schema_MH],
         Returns:
             Constructed option data.
 
+        Raises:
+            ProtocolError: If the Option Length is not ``34``.
+
+        Warns:
+            ProtocolWarning: For a prefix length past ``128``, which
+                :rfc:`8885` is silent on; see :meth:`_report_rule`.
+
         """
         if schema.length != 34:
             raise ProtocolError(f'{self.alias}: [Opt {schema.type}] invalid format')
         if schema.prefix_length > 128:
-            raise ProtocolError(f'{self.alias}: [Opt {schema.type}] invalid format')
+            self._report_rule(schema, 'prefix_length',
+                              f'[Opt {schema.type}] Prefix Length: {schema.prefix_length} exceeds 128',
+                              refused=False)
 
         data = Data_PreviousMAAROption(
             type=schema.type,
@@ -7855,6 +7949,7 @@ class MH(IPv6_Ext[Data_MH, Schema_MH],
         )
 
     def _make_opt_lla(self, type: 'Enum_Option', option: 'Optional[Data_LinkLayerAddressOption]' = None, *,
+                      code: 'Enum_LLACode | int' = Enum_LLACode.MN,
                       address: 'bytes' = b'',
                       **kwargs: 'Any') -> 'Schema_LinkLayerAddressOption':
         """Make MH link-layer address option.
@@ -7862,6 +7957,8 @@ class MH(IPv6_Ext[Data_MH, Schema_MH],
         Args:
             type: Option type.
             option: Option data model.
+            code: Option-Code; ``2``, the MN's, is the only one
+                :rfc:`5568#section-6.4.4` gives this option.
             address: Link-layer address.
             **kwargs: Arbitrary keyword arguments.
 
@@ -7870,16 +7967,27 @@ class MH(IPv6_Ext[Data_MH, Schema_MH],
 
         Raises:
             ProtocolError: If the option is too long for its one-octet
-                ``Option Length``.
+                ``Option Length``, or ``code`` is a name, a :obj:`bool` or a
+                code its field cannot carry.
+
+        Note:
+            Any other code is refused by :meth:`_read_opt_lla`, so
+            :meth:`~pcapkit.protocols.protocol.Protocol.from_fields` refuses it
+            unless :data:`~pcapkit.utilities.config.MIMIC` is ``'wireshark'`` or
+            ``'scapy'``, while a rebuild of a parse that read one round-trips.
 
         """
         if option is not None:
+            code_val = option.code
             address = option.lla
+            self._make_uint(code_val, bits=8, name='code')
+        else:
+            code_val = self._make_index(code, Enum_LLACode, bits=8, name='code')
 
         return Schema_LinkLayerAddressOption(
             type=type,
             length=self._make_uint(len(address) + 1, bits=8, name='Option Length'),
-            code=Enum_LLACode.MN,  # type: ignore[arg-type]
+            code=code_val,
             lla=address,
         )
 
@@ -8754,9 +8862,15 @@ class MH(IPv6_Ext[Data_MH, Schema_MH],
             Constructed option schema.
 
         Raises:
-            ProtocolError: If ``prefix_length`` is zero, negative, a
-                :obj:`bool`, or longer than the address, or ``reserved``
-                does not fit its field.
+            ProtocolError: If ``prefix_length`` or ``reserved`` does not fit its
+                field.
+
+        Note:
+            A ``prefix_length`` of ``0`` is refused by :meth:`_read_opt_ipv4_hoa`,
+            so :meth:`~pcapkit.protocols.protocol.Protocol.from_fields` refuses it
+            unless :data:`~pcapkit.utilities.config.MIMIC` is ``'wireshark'``,
+            and one past ``32`` is warned of, while a rebuild of a parse that read
+            one round-trips.
 
         """
         if option is not None:
@@ -8765,15 +8879,11 @@ class MH(IPv6_Ext[Data_MH, Schema_MH],
             request_prefix = option.request_prefix
             reserved = option.reserved
 
-        prefix_length = self._make_uint(prefix_length, bits=6, name='prefix length')
-        if prefix_length == 0 or prefix_length > 32:
-            raise ProtocolError(f'{self.alias}: [OptNo {type}] invalid prefix length: {prefix_length}')
-
         return Schema_IPv4HomeAddressOption(
             type=type,
             length=6,
             flags={
-                'prefix_length': prefix_length,
+                'prefix_length': self._make_uint(prefix_length, bits=6, name='prefix length'),
                 'P': int(request_prefix),
                 'reserved': self._make_uint(reserved, bits=9, name='reserved bits'),
             },
@@ -8961,14 +9071,15 @@ class MH(IPv6_Ext[Data_MH, Schema_MH],
             Constructed option schema.
 
         Raises:
-            ProtocolError: If ``prefix_length`` is negative, a :obj:`bool`,
-                or longer than the address, or ``code`` is a name, a
-                :obj:`bool` or a code its field cannot carry.
+            ProtocolError: If ``prefix_length`` does not fit its field, or
+                ``code`` is a name, a :obj:`bool` or a code its field cannot
+                carry.
 
         Note:
-            A ``code`` :class:`IPv6AddressPrefixCode` holds no member of is not
-            refused here but by :meth:`_read_opt_ipv6_ap`,
-            so :meth:`~pcapkit.protocols.protocol.Protocol.from_fields` refuses it,
+            A ``code`` :class:`IPv6AddressPrefixCode` holds no member of, or a
+            ``prefix_length`` past ``128``, is not refused here but by
+            :meth:`_read_opt_ipv6_ap`, so
+            :meth:`~pcapkit.protocols.protocol.Protocol.from_fields` refuses it,
             unless :data:`~pcapkit.utilities.config.MIMIC` is ``'wireshark'``,
             while a direct call of this method makes it, and a rebuild of a
             parse that read one round-trips.
@@ -8981,15 +9092,11 @@ class MH(IPv6_Ext[Data_MH, Schema_MH],
         else:
             code_val = self._make_index(code, IPv6AddressPrefixCode, bits=8, name='code')
 
-        prefix_length = self._make_uint(prefix_length, bits=8, name='prefix length')
-        if prefix_length > 128:
-            raise ProtocolError(f'{self.alias}: [OptNo {type}] invalid prefix length: {prefix_length}')
-
         return Schema_IPv6AddressPrefixOption(
             type=type,
             length=18,
             code=code_val,
-            prefix_length=prefix_length,
+            prefix_length=self._make_uint(prefix_length, bits=8, name='prefix length'),
             address=address,
         )
 
@@ -9573,9 +9680,15 @@ class MH(IPv6_Ext[Data_MH, Schema_MH],
             Constructed option schema.
 
         Raises:
-            ProtocolError: If neither or both addresses are given.
-                :rfc:`6463#section-4.2` requires exactly one. Also if
-                ``reserved`` does not fit its field.
+            ProtocolError: If ``reserved`` does not fit its field.
+
+        Note:
+            Each address given sets its flag. :rfc:`6463#section-4.2` requires
+            exactly one, and both or neither is refused by
+            :meth:`_read_opt_redirect`, so
+            :meth:`~pcapkit.protocols.protocol.Protocol.from_fields` refuses it
+            unless :data:`~pcapkit.utilities.config.MIMIC` is ``'wireshark'``,
+            while a rebuild of a parse that read one round-trips.
 
         """
         if option is not None:
@@ -9583,13 +9696,9 @@ class MH(IPv6_Ext[Data_MH, Schema_MH],
             ipv4 = option.ipv4
             reserved = option.reserved
 
-        if (ipv6 is None) == (ipv4 is None):
-            raise ProtocolError(f'{self.alias}: [OptNo {type}] exactly one of the IPv6 and '
-                                'IPv4 addresses must be given')
-
         return Schema_RedirectOption(
             type=type,
-            length=18 if ipv6 is not None else 6,
+            length=2 + 16 * (ipv6 is not None) + 4 * (ipv4 is not None),
             flags={
                 'K': int(ipv6 is not None),
                 'N': int(ipv4 is not None),
@@ -10259,11 +10368,15 @@ class MH(IPv6_Ext[Data_MH, Schema_MH],
             Constructed option schema.
 
         Raises:
-            ProtocolError: If both flags are set, which
-                :rfc:`8278#section-4.1` forbids, or if ``label``, ``bid`` or
-                ``reserved`` does not fit its field.
-                Also if ``att`` is a name, a :obj:`bool` or a code its field
-                cannot carry.
+            ProtocolError: If ``label``, ``bid`` or ``reserved`` does not fit its
+                field. Also if ``att`` is a name, a :obj:`bool` or a code its
+                field cannot carry.
+
+        Note:
+            Both flags set, which :rfc:`8278#section-4.1` forbids, is refused by
+            :meth:`_read_opt_mag_mp`, so
+            :meth:`~pcapkit.protocols.protocol.Protocol.from_fields` refuses it,
+            while a rebuild of a parse that read it round-trips.
 
         """
         if option is not None:
@@ -10276,10 +10389,6 @@ class MH(IPv6_Ext[Data_MH, Schema_MH],
             self._make_uint(att_val, bits=8, name='access technology type')
         else:
             att_val = self._make_index(att, Enum_AccessType, bits=8, name='access technology type')
-
-        if bulk and overwrite:
-            raise ProtocolError(f'{self.alias}: [OptNo {type}] the bulk re-registration and '
-                                'registration overwrite flags are mutually exclusive')
 
         return Schema_MAGMultipathBindingOption(
             type=type,
@@ -10355,8 +10464,13 @@ class MH(IPv6_Ext[Data_MH, Schema_MH],
             Constructed option schema.
 
         Raises:
-            ProtocolError: If ``prefix_length`` is negative, a :obj:`bool`,
-                or longer than the address. Also if ``reserved`` is not one octet.
+            ProtocolError: If ``prefix_length`` does not fit its field, or
+                ``reserved`` is not one octet.
+
+        Note:
+            A ``prefix_length`` past ``128``, which :rfc:`8885` is silent on, is
+            built, and :meth:`~pcapkit.protocols.protocol.Protocol.from_fields`
+            warns of it.
 
         """
         if option is not None:
@@ -10365,8 +10479,6 @@ class MH(IPv6_Ext[Data_MH, Schema_MH],
             prefix = option.prefix
 
         prefix_length = self._make_uint(prefix_length, bits=8, name='prefix length')
-        if prefix_length > 128:
-            raise ProtocolError(f'{self.alias}: [OptNo {type}] invalid prefix length: {prefix_length}')
 
         return Schema_AnchoredPrefixOption(
             type=type,
@@ -10395,8 +10507,13 @@ class MH(IPv6_Ext[Data_MH, Schema_MH],
             Constructed option schema.
 
         Raises:
-            ProtocolError: If ``prefix_length`` is negative, a :obj:`bool`,
-                or longer than the address. Also if ``reserved`` is not one octet.
+            ProtocolError: If ``prefix_length`` does not fit its field, or
+                ``reserved`` is not one octet.
+
+        Note:
+            A ``prefix_length`` past ``128``, which :rfc:`8885` is silent on, is
+            built, and :meth:`~pcapkit.protocols.protocol.Protocol.from_fields`
+            warns of it.
 
         """
         if option is not None:
@@ -10405,8 +10522,6 @@ class MH(IPv6_Ext[Data_MH, Schema_MH],
             prefix = option.prefix
 
         prefix_length = self._make_uint(prefix_length, bits=8, name='prefix length')
-        if prefix_length > 128:
-            raise ProtocolError(f'{self.alias}: [OptNo {type}] invalid prefix length: {prefix_length}')
 
         return Schema_LocalPrefixOption(
             type=type,
@@ -10437,8 +10552,13 @@ class MH(IPv6_Ext[Data_MH, Schema_MH],
             Constructed option schema.
 
         Raises:
-            ProtocolError: If ``prefix_length`` is negative, a :obj:`bool`,
-                or longer than the address. Also if ``reserved`` is not one octet.
+            ProtocolError: If ``prefix_length`` does not fit its field, or
+                ``reserved`` is not one octet.
+
+        Note:
+            A ``prefix_length`` past ``128``, which :rfc:`8885` is silent on, is
+            built, and :meth:`~pcapkit.protocols.protocol.Protocol.from_fields`
+            warns of it.
 
         """
         if option is not None:
@@ -10448,8 +10568,6 @@ class MH(IPv6_Ext[Data_MH, Schema_MH],
             prefix = option.prefix
 
         prefix_length = self._make_uint(prefix_length, bits=8, name='prefix length')
-        if prefix_length > 128:
-            raise ProtocolError(f'{self.alias}: [OptNo {type}] invalid prefix length: {prefix_length}')
 
         return Schema_PreviousMAAROption(
             type=type,
@@ -10688,7 +10806,8 @@ class MH(IPv6_Ext[Data_MH, Schema_MH],
             on a parse or a rebuild, and refuses it on a construction, except
             under :data:`~pcapkit.utilities.config.MIMIC` at ``'wireshark'``,
             whose ``packet-mip6.c`` reads any such code silently (:issue:`3238`),
-            and except for a zero the data ends before, which is no code read.
+            and except for a zero the data ends before, which is no code read;
+            see :meth:`_report_rule`.
 
         Raises:
             ProtocolError: On a construction, for a code ``namespace`` holds no
@@ -10704,12 +10823,48 @@ class MH(IPv6_Ext[Data_MH, Schema_MH],
         member = namespace._value2member_map_.get(value)  # pylint: disable=protected-access
         if member is not None:
             return cast('IntEnum', member)
-        cut = schema.__dict__.get('__short_read__')
-        fields = list(schema.__fields__)
-        if cut is None or fields.index(cut[0]) > fields.index(field):
-            nonconforming(f'{self.alias}: {name}: {value} is no {namespace.__name__}',
-                          mimic='accept' if config.MIMIC == 'wireshark' else None)
+        self._report_rule(schema, field, f'{name}: {value} is no {namespace.__name__}',
+                          accepted=('wireshark',))
         return value
+
+    def _report_rule(self, schema: 'Schema', field: 'str', message: 'str', *,
+                     refused: 'bool' = True, accepted: 'tuple[str, ...]' = ()) -> 'None':
+        """Report a value read in ``field`` that its RFC refuses, or is silent on but odd.
+
+        A value the data ends before or inside, which the short read leaves as
+        zero, is no value read, and is not reported (:issue:`2727`).
+
+        Args:
+            schema: The message, option or entry schema the value was read in.
+            field: Its field holding the value.
+            message: What is wrong, after the protocol's alias.
+            refused: Whether the RFC refuses the value, reported through
+                :func:`~pcapkit.utilities.conformance.nonconforming`, rather than
+                being silent on it, through
+                :func:`~pcapkit.utilities.conformance.anomalous`
+                (:issue:`3234`).
+            accepted: The :data:`~pcapkit.utilities.config.MIMIC` values whose
+                engine reads and builds the value silently.
+
+        Raises:
+            ProtocolError: On a construction, for a value the RFC refuses,
+                unless :data:`~pcapkit.utilities.config.MIMIC` is in
+                ``accepted``.
+
+        Warns:
+            ProtocolWarning: Otherwise, unless
+                :data:`~pcapkit.utilities.config.MIMIC` is in ``accepted``.
+
+        .. versionadded:: 1.10.0
+
+        """
+        cut = schema.__dict__.get('__short_read__')
+        if cut is not None:
+            fields = list(schema.__fields__)
+            if fields.index(cut[0]) <= fields.index(field):
+                return
+        report = nonconforming if refused else anomalous
+        report(f'{self.alias}: {message}', mimic='accept' if config.MIMIC in accepted else None)
 
     def _read_mh_options(self, options_schema: 'list[Schema_Option]') -> 'Option':
         """Read MH options.
