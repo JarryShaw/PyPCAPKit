@@ -1286,9 +1286,10 @@ was measured on that job.
 The **experimental** tier is free-threaded CPython and GraalPy, spelt as
 setup-python reads them (``3.14t``, ``graalpy-25.4``). Each runs a leg of
 ``experimental``, the matrix job of :file:`.github/workflows/experimental.yml`
-("Experimental Tests"), named ``Python <version> (experimental)``, and nothing
-else: no ``integration``, ``Compat`` or wheel leg, so never a required
-context. They run in a workflow of their own, rather than as legs of ``test``, by
+("Experimental Tests"), named ``Python <version> (experimental)``, GraalPy's as a job
+per part, ``Python <version> (part 1) (experimental)`` and so on (:issue:`3320`,
+below), and nothing else: no ``integration``, ``Compat`` or wheel leg, so never a
+required context. They run in a workflow of their own, rather than as legs of ``test``, by
 the owner's ruling on :issue:`1732` that nothing waits on them. **That
 workflow reports separately and holds up nothing**: a job cannot ``needs:`` one in
 another workflow, nothing calls it, and no ``workflow_run`` names it but CI
@@ -1356,8 +1357,8 @@ though the leg's check run still reads ``failure``. A job past its
 ``timeout-minutes`` is cancelled, and that page does not say whether the job-level
 guard covers a cancellation. So setup-python, the install, the watcher's setup-python
 and ``requests`` (:issue:`1938`,
-below) and the tests have caps of their own, of 5, 10, 1, 1 and 280 minutes, under
-the job's 300, which leaves 3 for the rest: a step at its cap
+below) and the tests have caps of their own, of 5, 10, 1, 1 and 150 minutes, under
+the job's 170, which leaves 3 for the rest: a step at its cap
 fails rather than cancels, and the guard holds (actions/runner's
 ``StepsRunner.RunStepAsync``). The runner's ``has timed out`` error
 stays, changing no conclusion, as ``Process completed with exit code N.`` does.
@@ -1367,8 +1368,8 @@ job, and none on a step. Promoting one whose leg stays green is a hand edit, whi
 :file:`util/python_versions.py` refuses until the build has a wheel and a
 ``Compat`` leg.
 
-The tests' 280 minutes are sized for GraalPy, the slowest of the legs that share
-them: its leg reached 26% of the unit tier in 25 minutes (job 115915976024), where
+The tests' 150 minutes are sized for a part of GraalPy's leg, the slowest of the legs
+that share them: its leg reached 26% of the unit tier in 25 minutes (job 115915976024), where
 3.14t's ran the whole tier in 5.8 (run 38581834697). The experimental legs run the
 ``ALL`` test tier alone, as every leg but ``latest`` does (see `Test Tiers`_ below):
 ``List the LATEST tier`` asks ``latest_tier_paths()`` on the runner's own ``python3``,
@@ -1386,13 +1387,25 @@ times as fast (see below). With that run at 589-750 s on the slower runner, and
 that. The tier outgrew it (:issue:`3303`). Over a week of GraalPy legs that ran to
 their end, jobs 138188486962 to 142489341260, the slowest ``Run unit tests`` took
 10501 s, in job 141604136308, on ``07f7bc8ff``, and the slowest of each day grew
-about 320 s a day (a linear fit). With :issue:`3297`'s three extra runs at 47-93 s
-each, that leg comes to about 10640-10780 s (estimate), and job 142475150711, on
-:pr:`3301`'s ``4cba6592d``, took 10400 s with them. So the ``timeout`` is 270
-minutes, about 1.5 times that, which leaves that leg at about 66% of it, and the
-step's cap 10 minutes more. The job's 300 minutes stay under the 6 hours a hosted
-runner's job may run, past which it "is terminated and fails" (`Actions limits
-<https://docs.github.com/en/actions/reference/limits>`__).
+about 320 s a day (a linear fit), so the leg is split into parts at a ``|`` among
+its ``SHARDS`` (:issue:`3320`), each a job of its own, as a PyPy leg of ``test`` is:
+the ``|`` follows ``tests/protocols/application/test_[o-s]*``, each ``part`` runs its
+own runs through :file:`util/pytest_shards.py`'s ``--part``, and the last part's end
+with the rest, as the run order below draws. Each run is the one the leg made whole,
+so the parts together run exactly its tests. In the legs that ran to their end from
+job 140618765905 to 142489341260, on :issue:`3146`'s shards, part 1's runs took
+5335 s at most, in job 141973529065, on ``235142b0f``, and part 2's 5245 s, in job
+141637651418, on ``b0beb238b``; with
+:issue:`3297`'s split, job 142475150711, on :pr:`3301`'s ``4cba6592d``, ran them in
+5194 and 5205 s. With the start-up of that split's extra runs, 47-93 s each, part 1
+comes to about 5480-5610 s (estimate). So the ``timeout`` is 140 minutes, about 1.5
+times that, which leaves each part at about 62-67% of it, and the step's cap 10 minutes
+more.
+The job's 170 minutes stay under the 6 hours a hosted runner's job may run, past which
+it "is terminated and fails" (`Actions limits
+<https://docs.github.com/en/actions/reference/limits>`__). Each part uploads
+``junit-experimental-<version>-part-<part>`` and
+``resource-monitor-<version>-part-<part>``.
 
 GraalPy's leg still loses its runner 18-30 minutes into its tests, with ``The runner
 has received a shutdown signal`` (:issue:`1740`),
@@ -1484,18 +1497,26 @@ warnings:
   ``test_t*``, rather than around the slowest files: a glob around those leaves the
   directory's run every module added after it, which is how that run doubled, while
   ranges over the names spread new modules over several runs. In run order, each
-  taking what the runs above it leave:
+  taking what the runs above it leave, in the job of its part (:issue:`3320`):
 
   .. mermaid::
 
      flowchart TD
-         SUB["tests/protocols' subdirectories, application/test_[o-s]* among them"]
-         SUB --> A["tests/protocols/test_[a-o]*"]
-         A --> PM["tests/protocols/test_protocol_[a-m]*"]
-         PM --> PO["tests/protocols/test_p*"]
-         PO --> Q["tests/protocols/test_q*"]
-         Q --> T["tests/protocols/test_t*"]
-         T --> D["tests/protocols: schema/ and the names no range takes"]
+         subgraph P1 ["part 1's job"]
+             E["the shards of tests/const, tests/corekit,<br/>tests/foundation and tests/protocols/internet"]
+             E --> OS["tests/protocols/application/test_[o-s]*"]
+         end
+         OS -->|"the part break in SHARDS"| TLS
+         subgraph P2 ["part 2's job"]
+             TLS["tests/protocols/application/test_tls* and the rest of its directory,<br/>then the shards of tests/protocols/link, misc and transport"]
+             TLS --> A["tests/protocols/test_[a-o]*"]
+             A --> PM["tests/protocols/test_protocol_[a-m]*"]
+             PM --> PO["tests/protocols/test_p*"]
+             PO --> Q["tests/protocols/test_q*"]
+             Q --> T["tests/protocols/test_t*"]
+             T --> D["tests/protocols: schema/ and the names no range takes"]
+             D --> TK["tests/toolkit, then the rest"]
+         end
 
   ``tests/protocols/internet`` outgrew its heap as well (:issue:`3297`). Jobs
   142272777640 and 142275891770, on ``91f006378`` and :pr:`3282`'s ``993518fe3``,
@@ -1524,12 +1545,12 @@ warnings:
          IC --> MH["tests/protocols/internet/test_mh_[a-m]*"]
          MH --> R["tests/protocols/internet: the names no glob takes"]
 
-  The runs share the step's ``timeout``, scope and
-  watcher, so the caps hold over the whole tier; on ``timeout``'s SIGINT the run in
+  A part's runs share its step's ``timeout``, scope and
+  watcher, so the caps hold over the whole part; on ``timeout``'s SIGINT the run in
   progress writes its JUnit file and no later one starts. Each shard's run writes a
   JUnit file of its own beside ``junit.xml``, such as ``junit-tests-protocols.xml``,
   and ``Upload test timings`` takes them all. 3.14t's leg runs pytest once.
-* ``timeout --signal=INT --kill-after=3m 270m`` ends pytest under the step's 280-minute
+* ``timeout --signal=INT --kill-after=3m 140m`` ends pytest under the step's 150-minute
   cap, so it still writes the junit XML, and exits 124; ``prlimit --fsize=2147483648``
   caps any file at 2 GiB. The ``timeout`` is GNU's, ``gnutimeout`` where it exists
   (:issue:`2020`): on Ubuntu 26.04 ``timeout`` is uutils', whose ``--kill-after`` sends SIGKILL
@@ -1549,21 +1570,21 @@ probe's error, the seconds the tests took, the OOM kills while they ran
 (``/proc/vmstat``), the lines in their output that report a raised ``MemoryError`` (#1962),
 not those that mention one, such as a docstring a traceback prints, and xdist's ``node
 down`` lines. From it and the monitor's last sample, ``Containment summary`` warns
-``No memory cap``, ``tests lost a process to the OOM killer``, ``tests timed out at 270
+``No memory cap``, ``tests lost a process to the OOM killer``, ``tests timed out at 140
 minutes``, ``tests raised MemoryError`` or ``tests lost an xdist worker``, each a
 warning of its own. Its closing line gives the exit status, but where the watcher
 stopped the run and wrote ``stopped=true`` it reads ``tests were stopped as
 superseded``, not ``tests exited 0``, and adds no warning, since the ``Superseded``
 notice already says why (`#2077
 <https://github.com/JarryShaw/PyPCAPKit/issues/2077>`__). A timeout is exit 124, or 137 with no OOM kill
-after 270 minutes: ``--kill-after``'s SIGKILL to a teardown SIGINT did not end, where an
+after 140 minutes: ``--kill-after``'s SIGKILL to a teardown SIGINT did not end, where an
 OOM kill of pytest exits 137 too. ``Experimental summary``, the job's last step but the job summary's and the
 KTLO summary's script, still warns of every failed step, ``tests`` included. The 2 GiB,
 ``-n 3`` and 12G are estimates for a 16 GB, 4-CPU runner until a run shows them. At 3
 workers rather than 4, GraalPy's tests were to take about 117-151 minutes (an inference
 from the 88-113 above, not measured), and job 125752017215's came to about 119-122 in
-the shards above (estimate). A leg that still ends on the 270-minute timeout does so as
-a warning that blocks nothing.
+the shards above (estimate). A part that still ends on the 140-minute timeout does so
+as a warning that blocks nothing.
 
 **The Windows leg.** :file:`experimental.yml`'s ``windows`` job runs the ``ALL`` tier
 on ``windows-latest`` under ``latest``, the newest supported CPython, as

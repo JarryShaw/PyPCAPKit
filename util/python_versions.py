@@ -37,7 +37,8 @@ actions/runner-images' READMEs at 2c421200c.
 ``experimental``
     Each experimental version as a leg carrying ``experimental: true``, for
     experimental.yml's ``experimental`` job, a workflow of its own so that nothing
-    waits on it (#1732).
+    waits on it (#1732); each GraalPy version as a leg per
+    :data:`GRAALPY_PARTS` entry, carrying it as ``part`` (#3320).
     No other output holds an experimental version.
 ``pypcap-parity``
     The supported versions below 3.12.
@@ -103,6 +104,9 @@ TESTED = ('cpython', 'pypy')
 #: The parts a PyPy leg of ``test`` and ``test-ktlo`` runs as, a job each (#2899):
 #: util/pytest_shards.py's ``--part``, of the ``SHARDS`` its ``Run unit tests`` names.
 PYPY_PARTS = (1, 2)
+#: The parts a GraalPy leg of experimental.yml's ``experimental`` runs as, a job
+#: each, as :data:`PYPY_PARTS` are (#3320).
+GRAALPY_PARTS = (1, 2)
 TIERS = ('supported', 'ktlo', 'pre-release', 'experimental')
 #: The images a version may name as its ``runner``.
 RUNNER = re.compile(r'ubuntu-\d{2}\.04')
@@ -280,20 +284,21 @@ def experimental_legs(data: 'dict[str, Any]') -> 'list[dict[str, Any]]':
     return found
 
 
-def in_parts(matrix: 'dict[str, Any]') -> 'dict[str, Any]':
-    """``matrix`` with each PyPy leg as a leg per part of :data:`PYPY_PARTS` (#2899).
+def in_parts(matrix: 'dict[str, Any]', impl: 'str' = 'pypy',
+             parts: 'tuple[int, ...]' = PYPY_PARTS) -> 'dict[str, Any]':
+    """``matrix`` with each leg of ``impl`` as a leg per entry of ``parts``: PyPy's (#2899), GraalPy's (#3320).
 
     Each part is an ``include`` entry of its own, its version off the axis:
     GitHub merges an entry into the axis's legs alone, so a second part of a
     version the axis held would overwrite the first rather than add a leg.
 
     """
-    pypy = [version for version in matrix['python-version'] if version.startswith('pypy')]
-    marks = {entry['python-version']: entry for entry in matrix['include'] if entry['python-version'] in pypy}
-    include = [entry for entry in matrix['include'] if entry['python-version'] not in pypy]
+    split = [version for version in matrix['python-version'] if SPELLING[impl].fullmatch(version)]
+    marks = {entry['python-version']: entry for entry in matrix['include'] if entry['python-version'] in split}
+    include = [entry for entry in matrix['include'] if entry['python-version'] not in split]
     include += [dict(marks.get(version, {'python-version': version}), part=part)
-                for version in pypy for part in PYPY_PARTS]
-    return {'python-version': [version for version in matrix['python-version'] if version not in pypy],
+                for version in split for part in parts]
+    return {'python-version': [version for version in matrix['python-version'] if version not in split],
             'include': include}
 
 
@@ -317,16 +322,18 @@ def supported_only(matrix: 'dict[str, Any]') -> 'dict[str, Any]':
 
 
 def experimental_matrix(data: 'dict[str, Any]') -> 'dict[str, Any]':
-    """experimental.yml's ``experimental``: the experimental legs alone, out of ``test`` (#1732).
+    """experimental.yml's ``experimental``: the experimental legs alone, out of ``test`` (#1732), GraalPy's in parts.
 
     ``Required checks passed`` and ``unittest-ordering`` wait on every leg of
     ``test``, and every ``workflow_run`` consumer of "Unit Tests" on its run, so a
     leg in that workflow that runs for two hours holds up every pull request.
     The shape of every other matrix here, a ``python-version`` axis that
-    ``include`` marks, which keys each leg by its version.
+    ``include`` marks, which keys each leg by its version. #3320: GraalPy's tier,
+    run as one job, needs most of the 6 hours a hosted runner's job may run, so
+    its leg is a job per :data:`GRAALPY_PARTS` entry, as a PyPy leg of ``test`` is.
 
     """
-    return legs_matrix(experimental_legs(data))
+    return in_parts(legs_matrix(experimental_legs(data)), 'graalpy', GRAALPY_PARTS)
 
 
 def parity_matrix(data: 'dict[str, Any]') -> 'dict[str, Any]':
