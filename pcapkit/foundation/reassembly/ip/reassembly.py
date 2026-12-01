@@ -26,6 +26,7 @@ from pcapkit.foundation.reassembly.ip.data import (_AT, Buffer, BufferID, Datagr
                                                    Deferred, Packet)
 from pcapkit.foundation.reassembly.reassembly import ReassemblyBase
 from pcapkit.utilities import config
+from pcapkit.utilities.conformance import anomalous
 from pcapkit.utilities.logging import get_logger
 
 if TYPE_CHECKING:
@@ -99,6 +100,15 @@ class IP(ReassemblyBase[Packet[_AT], Datagram[_AT], BufferID, Buffer[_AT]], Gene
        set (:issue:`3257`). Under either, a ``timeout`` left out is
        :data:`math.inf`.
 
+       A fragment after which the datagram would end before octets received
+       for it abandons the datagram where :attr:`__discard_overlap__` is set,
+       and otherwise has those octets reported through
+       :func:`~pcapkit.utilities.conformance.anomalous` (:issue:`3275`). With
+       ``'wireshark'``, no datagram is abandoned, the first fragment with
+       **MF** clear fixes the total data length, and an octet several
+       fragments hold comes from the one with the lowest offset, the earliest
+       of equal ones (:issue:`3227`).
+
     """
     if TYPE_CHECKING:
         protocol: 'Type[IP_Protocol]'
@@ -123,7 +133,12 @@ class IP(ReassemblyBase[Packet[_AT], Datagram[_AT], BufferID, Buffer[_AT]], Gene
     #: :attr:`Completion.OVERLAP <pcapkit.foundation.reassembly.data.Completion.OVERLAP>`,
     #: rather than overwriting the octets it overlaps. IPv4 overwrites them
     #: (:rfc:`791#section-3.2`); IPv6 overrides this, since
-    #: :rfc:`8200#section-4.5` discards the datagram (:issue:`2547`).
+    #: :rfc:`8200#section-4.5` discards the datagram (:issue:`2547`). So does a
+    #: fragment after which the datagram would end before octets received for
+    #: it, which otherwise only has them reported (:issue:`3275`). With
+    #: :data:`~pcapkit.utilities.config.MIMIC` at ``'wireshark'``, neither
+    #: abandons, as Wireshark's ``fragment_add_work``
+    #: (:file:`epan/reassemble.c`) abandons no datagram (:issue:`3227`).
     #:
     #: .. versionadded:: 1.6.0
     __discard_overlap__: 'bool' = False
@@ -271,13 +286,22 @@ class IP(ReassemblyBase[Packet[_AT], Datagram[_AT], BufferID, Buffer[_AT]], Gene
         if conflicts:
             buf.conflict.extend(conflicts)
 
+        # The total data length once this fragment is merged. Each fragment with
+        # MF clear sets it (RFC 791, section 3.2), but PCAPKIT_MIMIC=wireshark
+        # keeps the first one's, as ``fragment_add_work`` sets ``datalen`` once
+        # and flags a later tail ``FD_MULTIPLETAILS`` (#3227).
+        wireshark = config.MIMIC == 'wireshark'
+        tdl = buf.TDL
+        if not MF and (tdl < 0 or not wireshark):
+            tdl = FO + length
+
         # :rfc:`8200#section-4.5` abandons a datagram, and discards every
         # fragment received for it, once one fragment overlaps another; it lets
         # an implementation drop an exact duplicate instead, which this does.
         # The span is the length the fragment declares, not the octets it
         # holds. A fresh buffer has no extent to overlap, so the ``pop`` below
-        # never reaches an isolated one.
-        if self.__discard_overlap__:
+        # never reaches an isolated one. ``fragment_add_work`` abandons none.
+        if self.__discard_overlap__ and not wireshark:
             span = (FO, FO + max(length, 0), MF)
             other = self._find_overlap(buf.extent, span[0], span[1])
             if other is not None:
@@ -287,34 +311,60 @@ class IP(ReassemblyBase[Packet[_AT], Datagram[_AT], BufferID, Buffer[_AT]], Gene
                              'octets %d-%d', self.name, BUFID, info.num, other[0], other[1] - 1)
                 self._release(self._buffer.pop(BUFID), bufid=BUFID, overlap=True)
                 return
-            # A joined atomic fragment ends the datagram before a fragment merged
-            # past it, so the two cannot both belong to it either: abandoned as for
-            # an overlap, rather than completed without those octets (#3257).
-            if joined and buf.extent and buf.extent[-1][1] > span[1]:
-                logger.debug('%s: abandoning buffer %s on frame %d, an atomic fragment ending '
-                             'before octets %d-%d', self.name, BUFID, info.num, buf.extent[0][0],
-                             buf.extent[-1][1] - 1)
+            # A fragment that would end the datagram before octets received for
+            # it does not fit either, so it abandons the datagram too, rather
+            # than complete it without them (#3275), as an atomic fragment
+            # joined under PCAPKIT_MIMIC=scapy can (#3257).
+            dropped = self._find_dropped(buf.extent, span, tdl, moved=tdl != buf.TDL)
+            if dropped is not None:
+                logger.debug('%s: abandoning buffer %s on frame %d, which ends it at octet %d, '
+                             'before octets %d-%d', self.name, BUFID, info.num, tdl, *dropped)
                 self._release(self._buffer.pop(BUFID), bufid=BUFID, overlap=True)
                 return
             if span[1] > span[0]:
                 bisect.insort(buf.extent, span)
+            lead = start
+        else:
+            # Received octets past the total data length are dropped, as RFC 791
+            # has it and as ``fragment_add_work`` does, flagging their fragment
+            # ``FD_TOOLONGFRAGMENT``. RFC 791 is silent on them, so they are
+            # reported (#3275). The span is the octets the fragment holds.
+            span = (FO, stop, MF)
+            dropped = self._find_dropped(buf.extent, span, tdl, moved=tdl != buf.TDL)
+            if dropped is not None:
+                anomalous(f'{self.name}: datagram {BUFID[2]} from {BUFID[0]} to {BUFID[1]} ends at '
+                          f'octet {tdl}, dropping octets {dropped[0]}-{dropped[1]} received for it '
+                          f'(frame {info.num})')
+            # ``fragment_add_work`` copies the fragments in order of offset, the
+            # earliest-arrived first among equal ones, each only past the octets
+            # copied before it: an arriving fragment leaves alone what one at or
+            # below its offset holds, and overwrites the rest (#3227).
+            lead = start
+            for (first, end, _) in buf.extent if wireshark else ():
+                if first > FO:
+                    break
+                lead = min(max(lead, end), stop)
+            if held:
+                bisect.insort(buf.extent, span)
 
-        # put header into header buffer, once the fragment is known to be kept
-        if not FO and not fresh:
+        # put header into header buffer, once the fragment is known to be kept,
+        # and under PCAPKIT_MIMIC=wireshark only if no offset-zero one came first
+        if not FO and not fresh and not (wireshark and buf.header):
             buf.__update__(header=header)
 
         # :rfc:`791` is explicit that an overlapping fragment's data "will use
         # the more recently arrived copy in the data buffer" -- the opposite of
         # TCP's first-write-wins (:rfc:`9293#section-3.10`) -- so the arriving
-        # payload always overwrites here; ``conflicts`` above is what records
-        # that it *disagreed* with what it overwrote, which is the part RFC 791
-        # leaves unrecorded.
-        buf.datagram[start:stop] = payload
+        # payload always overwrites here, unless PCAPKIT_MIMIC=wireshark keeps
+        # the octets before ``lead``; ``conflicts`` above is what records that
+        # it *disagreed* with what it overwrote, which RFC 791 leaves unrecorded.
+        buf.datagram[lead:stop] = payload[lead - start:]
 
         # Set RCVBT bits (in 8 octets) for the blocks this fragment actually
-        # filled. Only the final fragment, held in full, marks a partial last
-        # block: the octets after its end are past the datagram's. Every other
-        # partial last block is left clear, as a hole --
+        # filled. Only the final fragment, held in full and ending where the
+        # datagram does, marks a partial last block: the octets after its end
+        # are past the datagram's. Every other partial last block is left
+        # clear, as a hole --
         #
         # * a truncated fragment's, since the octets after the cut are missing.
         #   That includes one clipped at the data buffer's largest length, whose
@@ -328,7 +378,7 @@ class IP(ReassemblyBase[Packet[_AT], Datagram[_AT], BufferID, Buffer[_AT]], Gene
         #   Length 0, and on IPv6, whose adapters derive it from the captured
         #   payload (#1567).
         start = FO // 8
-        if held == length and not MF:
+        if held == length and not MF and FO + held == tdl:
             stop = (FO + held + 7) // 8
         else:
             stop = (FO + held) // 8
@@ -341,8 +391,7 @@ class IP(ReassemblyBase[Packet[_AT], Datagram[_AT], BufferID, Buffer[_AT]], Gene
 
         # get total data length (header excludes); it stays ``-1`` until the
         # fragment with MF clear has arrived, and ``0`` is a valid length
-        if not MF:
-            buf.__update__(TDL=length + FO)
+        buf.__update__(TDL=tdl)
 
         # an isolated datagram has no buffer to wait in, so it is submitted
         # whether or not it is complete
@@ -370,8 +419,8 @@ class IP(ReassemblyBase[Packet[_AT], Datagram[_AT], BufferID, Buffer[_AT]], Gene
                 :attr:`Completion.PARTIAL <pcapkit.foundation.reassembly.data.Completion.PARTIAL>`
             overlap: whether this buffer is being submitted because an
                 overlapping fragment abandoned it (:attr:`__discard_overlap__`),
-                or a joined atomic fragment ending before a merged one did,
-                reported as :attr:`Completion.OVERLAP
+                or a fragment that would end it before octets received for it
+                did, reported as :attr:`Completion.OVERLAP
                 <pcapkit.foundation.reassembly.data.Completion.OVERLAP>`
                 and never as complete
             store: whether ``buf`` has left
@@ -699,3 +748,34 @@ class IP(ReassemblyBase[Packet[_AT], Datagram[_AT], BufferID, Buffer[_AT]], Gene
         if after < len(extent) and extent[after][0] < stop:
             return extent[after]
         return None
+
+    @staticmethod
+    def _find_dropped(extent: 'list[tuple[int, int, bool]]', span: 'tuple[int, int, bool]', tdl: 'int', *,
+                      moved: 'bool') -> 'Optional[tuple[int, int]]':
+        """Find the received octets an arriving fragment leaves past its datagram's end.
+
+        Arguments:
+            extent: this buffer's
+                :attr:`~pcapkit.foundation.reassembly.ip.data.Buffer.extent`,
+                as every earlier fragment left it.
+            span: the arriving fragment's extent, in the same form.
+            tdl: the total data length once the arriving fragment is merged,
+                ``-1`` while still unknown.
+            moved: whether the arriving fragment set or changed ``tdl``, so that
+                octets merged earlier may now lie past it.
+
+        Returns:
+            The first and last of those octets, inclusive, or :data:`None` if
+            there are none. They are an earlier fragment's past a ``tdl`` the
+            arriving one moved, and the arriving one's own past ``tdl``
+            (:issue:`3275`).
+
+        """
+        if tdl < 0:
+            return None
+        past = [(max(first, tdl), stop) for (first, stop, _) in extent if stop > tdl] if moved else []
+        if span[1] > tdl:
+            past.append((max(span[0], tdl), span[1]))
+        if not past:
+            return None
+        return min(first for (first, _) in past), max(stop for (_, stop) in past) - 1

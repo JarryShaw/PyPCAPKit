@@ -109,12 +109,13 @@ class Completion(EnumLookup, StrEnum):
     #: discarded, so no further fragment will ever be added to this datagram.
     TIMEOUT = auto()
 
-    #: Reassembly was **abandoned** because a fragment overlapped another of the
-    #: same datagram without being an exact duplicate of it, which
-    #: :rfc:`8200#section-4.5` discards an IPv6 datagram for, or, with
-    #: :data:`~pcapkit.utilities.config.MIMIC` at ``'scapy'``, because an atomic
-    #: fragment joining the datagram ended it before a fragment already merged
-    #: (:issue:`3257`). The abandoning fragment's octets are not in the payload;
+    #: Reassembly was **abandoned** because a fragment did not fit the others of
+    #: its IPv6 datagram, which :rfc:`8200#section-4.5` discards it for: it
+    #: overlapped one without being an exact duplicate of it, or it would have
+    #: ended the datagram before octets received for it (:issue:`3275`), as an
+    #: atomic fragment joining it can with :data:`~pcapkit.utilities.config.MIMIC`
+    #: at ``'scapy'`` (:issue:`3257`). ``'wireshark'`` abandons none
+    #: (:issue:`3227`). The abandoning fragment's octets are not in the payload;
     #: ``conflict`` still lists where they disagreed with the octets kept.
     #:
     #: .. versionadded:: 1.6.0
