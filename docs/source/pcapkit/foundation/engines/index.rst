@@ -840,6 +840,27 @@ switch follows, and how a site refuses under its RFC, are on :ref:`rfc-conforman
        :exc:`EOFError` ending the read as the end of the file, which
        :mod:`pcapkit` does not follow, as it would end the read early with only
        a warning (:file:`scapy/utils.py`)
+   * - PCAP-NG, a Section Header Block's Minor Version other than 0,
+       :meth:`PCAPNG._check_minor_version
+       <pcapkit.protocols.misc.pcapng.protocol.PCAPNG._check_minor_version>`
+     - unset
+     - 2 is read silently, as a reader treats it as 0, and another is warned of
+       and read on; a fresh construction refuses either, as a writer writes 0
+       alone (draft-ietf-opsawg-pcapng-06 section 4.1)
+   * -
+     - ``wireshark``
+     - 2 is read silently and built; another is refused, as
+       ``pcapng_read_section_header_block`` returns ``WTAP_ERR_UNSUPPORTED``
+       for a version other than 1.0 and 1.2 (:file:`wiretap/pcapng.c`)
+   * -
+     - ``dpkt``
+     - it is read silently and built, as ``Reader.__init__`` checks the Major
+       Version alone and ``Reader.__iter__`` skips a later section's header
+       (:file:`dpkt/pcapng.py`)
+   * -
+     - ``scapy``
+     - it is read silently and built, as ``RawPcapNgReader._read_block_shb``
+       skips the field (:file:`scapy/utils.py`)
    * - HTTP/2, a frame's stream, :meth:`HTTPv2.read
        <pcapkit.protocols.application.httpv2.protocol.HTTPv2.read>`
      - unset

@@ -45,6 +45,12 @@ would read a later section of the other byte order as wrong data, and following
 Scapy would end the read early with only a warning. Ruled in review of :pr:`3298`
 (:issue:`3283`).
 
+A writer writes no Minor Version but 0, and a reader treats 2 as 0 (section 4.1),
+so a parse reads 2 silently and warns of any other, and a fresh construction refuses
+any but 0. The draft defines no other minor version, so its section reads as version
+1.0. When :mod:`pcapkit` mimics Wireshark, a section whose Minor Version is neither
+0 nor 2 is refused, as Wireshark refuses it, and 2 is built (:issue:`3302`).
+
 .. versionchanged:: 1.5.0
 
    A block rebuilds as it was parsed, byte for byte: its lengths, padding,
@@ -130,6 +136,7 @@ Scapy would end the read early with only a warning. Ruled in review of :pr:`3298
    .. automethod:: _make_block_short
    .. automethod:: _read_block_short_header
    .. automethod:: _check_major_version
+   .. automethod:: _check_minor_version
    .. automethod:: _read_block_unknown
    .. automethod:: _read_block_idb
    .. automethod:: _read_block_packet

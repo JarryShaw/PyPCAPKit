@@ -1416,7 +1416,8 @@ class PCAPNG(ProtocolBase[Data_PCAPNG, Schema_PCAPNG],
         Raises:
             ProtocolError: If the Block Total Length is below the 12 octets of
                 any block; if a Section Header Block's Major Version is not 1
-                (see :meth:`_check_major_version`); or, on a construction, if
+                (see :meth:`_check_major_version`), or its Minor Version is one
+                :meth:`_check_minor_version` refuses; or, on a construction, if
                 the length is not a multiple of 4, as draft-ietf-opsawg-pcapng-06
                 section 3.1 requires, through
                 :func:`~pcapkit.utilities.conformance.nonconforming`.
@@ -1425,13 +1426,16 @@ class PCAPNG(ProtocolBase[Data_PCAPNG, Schema_PCAPNG],
             ProtocolWarning: If, on a parse or a rebuild, the Block Total Length
                 is not a multiple of 4. The block is read as long as it says,
                 and kept as ``__unaligned_raw__``, which a rebuild parses again;
-                :ref:`mimic-mode` lists how far each engine reads it.
+                :ref:`mimic-mode` lists how far each engine reads it. Also if a
+                Section Header Block's Minor Version is one
+                :meth:`_check_minor_version` warns of.
 
         .. versionchanged:: 1.10.0
 
            A Block Total Length off a multiple of 4 is refused on a construction
            alone, and warned of on a parse (:issue:`3266`). A Section Header
-           Block whose Major Version is not 1 is refused (:issue:`3283`).
+           Block whose Major Version is not 1 is refused (:issue:`3283`), and
+           one whose Minor Version is not 0 is checked (:issue:`3302`).
 
         """
         schema = self.__header__
@@ -1529,10 +1533,14 @@ class PCAPNG(ProtocolBase[Data_PCAPNG, Schema_PCAPNG],
             #: io.BytesIO: Source packet stream.
             self._file = io.BytesIO(self._data)
 
-        # NOTE: The Major Version, octets 12 and 13, is checked where the block holds it ahead of its
-        # trailing length and a parse read it; past either it reads as zero (#3283).
-        if isinstance(block, Data_SectionHeaderBlock) and declared - 4 >= 14 and (not _read or len(self._data) >= 14):
-            self._check_major_version(block.version.major)
+        # NOTE: The Major and Minor Versions, octets 12 to 15, are each checked where the block holds it ahead
+        # of its trailing length and a parse read it; past either it reads as zero (#3283, #3302).
+        if isinstance(block, Data_SectionHeaderBlock):
+            held = declared - 4 if not _read else min(declared - 4, len(self._data))
+            if held >= 14:
+                self._check_major_version(block.version.major)
+            if held >= 16:
+                self._check_minor_version(block.version.minor)
         return block
 
     def make(self, *,
@@ -1987,6 +1995,38 @@ class PCAPNG(ProtocolBase[Data_PCAPNG, Schema_PCAPNG],
         """
         if not isinstance(major, int) or isinstance(major, bool) or major != 1:
             raise ProtocolError(f'PCAP-NG: [SHB] unsupported major version: {major!r}')
+
+    def _check_minor_version(self, minor: 'int') -> 'None':
+        """Report a Section Header Block whose Minor Version is not 0.
+
+        Args:
+            minor: The block's Minor Version.
+
+        Raises:
+            ProtocolError: On a construction, if ``minor`` is not 0 and the
+                engine :mod:`pcapkit` mimics does not read it, through
+                :func:`~pcapkit.utilities.conformance.nonconforming`; and,
+                mimicking Wireshark, on a parse too, if it is neither 0 nor 2.
+
+        Warns:
+            ProtocolWarning: On a rebuild, and on a parse it does not refuse, if
+                ``minor`` is neither 0 nor 2, unless :mod:`pcapkit` mimics dpkt
+                or Scapy.
+
+        A writer MUST NOT write a Minor Version other than 0, and a reader MUST
+        treat 2 as 0 (draft-ietf-opsawg-pcapng-06 section 4.1), so 2 is read
+        silently, and built only where the engine mimicked reads it. The draft
+        defines no other minor version, so the section reads as version 1.0
+        and is read on rather than refused. :ref:`mimic-mode` lists what each
+        engine does with it.
+
+        .. versionadded:: 1.10.0
+
+        """
+        if not minor or (minor == 2 and constructing.get() != 'fields'):
+            return
+        nonconforming(f'PCAP-NG: [SHB] minor version {minor} is not 0',
+                      mimic=_mimicked(wireshark='accept' if minor == 2 else 'refuse', dpkt='accept', scapy='accept'))
 
     def _read_block_unknown(self, schema: 'Schema_UnknownBlock', *,
                             header: 'Schema_PCAPNG') -> 'Data_UnknownBlock':
