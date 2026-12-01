@@ -61,9 +61,9 @@ from pcapkit.corekit.protochain import ProtoChain
 from pcapkit.protocols.application.application import Application
 from pcapkit.protocols.application.ssl.const import (_DTLS_VERSION_MAJOR, _ECH_CONFIRMATION_LENGTH,
                                                      _ECH_INNER, _ECH_OUTER, _HOST_NAME,
-                                                     _HRR_RANDOM, _RECORD_MAX_LENGTH,
-                                                     _RECORD_SIZE_LIMIT_MIN, _SCAPY_CURVES,
-                                                     _SESSION_ID_MAX_LENGTH,
+                                                     _HRR_RANDOM, _OCSP_REQUEST_TYPES,
+                                                     _RECORD_MAX_LENGTH, _RECORD_SIZE_LIMIT_MIN,
+                                                     _SCAPY_CURVES, _SESSION_ID_MAX_LENGTH,
                                                      _TLS13_RECORD_MAX_LENGTH, _TLS_VERSION_MAJOR,
                                                      _WIRE_CONTENT_TYPES)
 from pcapkit.protocols.application.ssl.data import Alert as Data_Alert
@@ -72,6 +72,10 @@ from pcapkit.protocols.application.ssl.data import \
 from pcapkit.protocols.application.ssl.data import CertificateStatus as Data_CertificateStatus
 from pcapkit.protocols.application.ssl.data import \
     CertificateStatusRequest as Data_CertificateStatusRequest
+from pcapkit.protocols.application.ssl.data import \
+    CertificateStatusRequestItemV2 as Data_CertificateStatusRequestItemV2
+from pcapkit.protocols.application.ssl.data import \
+    CertificateStatusRequestListV2 as Data_CertificateStatusRequestListV2
 from pcapkit.protocols.application.ssl.data import ChangeCipherSpec as Data_ChangeCipherSpec
 from pcapkit.protocols.application.ssl.data import ClientHello as Data_ClientHello
 from pcapkit.protocols.application.ssl.data import ConnectionId as Data_ConnectionId
@@ -128,6 +132,10 @@ from pcapkit.protocols.application.ssl.schema import \
 from pcapkit.protocols.application.ssl.schema import CertificateStatus as Schema_CertificateStatus
 from pcapkit.protocols.application.ssl.schema import \
     CertificateStatusRequest as Schema_CertificateStatusRequest
+from pcapkit.protocols.application.ssl.schema import \
+    CertificateStatusRequestItemV2 as Schema_CertificateStatusRequestItemV2
+from pcapkit.protocols.application.ssl.schema import \
+    CertificateStatusRequestListV2 as Schema_CertificateStatusRequestListV2
 from pcapkit.protocols.application.ssl.schema import \
     CompressCertificateExtension as Schema_CompressCertificateExtension
 from pcapkit.protocols.application.ssl.schema import ConnectionId as Schema_ConnectionId
@@ -208,6 +216,8 @@ from pcapkit.protocols.application.ssl.schema import \
     SignedCertificateTimestampList as Schema_SignedCertificateTimestampList
 from pcapkit.protocols.application.ssl.schema import \
     StatusRequestExtension as Schema_StatusRequestExtension
+from pcapkit.protocols.application.ssl.schema import \
+    StatusRequestV2Extension as Schema_StatusRequestV2Extension
 from pcapkit.protocols.application.ssl.schema import \
     SupportedGroupsExtension as Schema_SupportedGroupsExtension
 from pcapkit.protocols.application.ssl.schema import \
@@ -348,6 +358,41 @@ def _make_opaque(schema: 'Type[Schema_Opaque8] | Type[Schema_Opaque16] | Type[Sc
 
     """
     return schema(length=len(octets), data=octets)
+
+
+def _read_ocsp_status_request(request: 'Schema_OCSPStatusRequest | Schema_CertificateStatusRequestItemV2') -> 'Data_OCSPStatusRequest':  # pylint: disable=line-too-long
+    """Read one ``OCSPStatusRequest`` (:rfc:`6066#section-8`).
+
+    Args:
+        request: Parsed request schema, or an item of ``ocsp`` or ``ocsp_multi``
+            carrying its fields.
+
+    Returns:
+        The request.
+
+    """
+    return Data_OCSPStatusRequest(responder_id_list=tuple(item.data for item in request.responder_id_list),
+                                  request_extensions=request.request_extensions)
+
+
+def _make_ocsp_status_request(proto: 'SSL', request: 'Data_OCSPStatusRequest') -> 'dict[str, Any]':
+    """Make the fields of one ``OCSPStatusRequest`` -- the inverse of :func:`_read_ocsp_status_request`.
+
+    Args:
+        proto: Protocol making the request.
+        request: The request.
+
+    Returns:
+        The fields of its schema, as keyword arguments.
+
+    Raises:
+        StructError: If a value does not fit in its field.
+
+    """
+    ids = [_make_opaque(Schema_Opaque16, item) for item in request.responder_id_list]
+    extensions = request.request_extensions
+    return {'responder_id_list_length': _items_length(proto, ids), 'responder_id_list': ids,
+            'request_extensions_length': len(extensions), 'request_extensions': extensions}
 
 
 def _read_key_share_entry(entry: 'Schema_KeyShareEntry') -> 'Data_KeyShareEntry':
@@ -643,6 +688,7 @@ _RULED_TYPES = {
     Data_ECPointFormatList: Enum_ExtensionType.ec_point_formats,
     Data_SignatureSchemeList: Enum_ExtensionType.signature_algorithms,
     Data_ProtocolNameList: Enum_ExtensionType.application_layer_protocol_negotiation,
+    Data_CertificateStatusRequestListV2: Enum_ExtensionType.status_request_v2,
     Data_SignedCertificateTimestampList: Enum_ExtensionType.signed_certificate_timestamp,
     Data_Padding: Enum_ExtensionType.padding,
     Data_CertificateCompressionAlgorithms: Enum_ExtensionType.compress_certificate,
@@ -709,6 +755,9 @@ def _extension_rules(ext_type: 'Enum_ExtensionType', data: 'Any') -> 'Iterator[t
             yield 'invalid ProtocolName: empty', ()
         if sum(1 + len(name) for name in data.protocol_name_list) < 2:
             yield 'invalid protocol_name_list: shorter than 2 octets', ()
+    elif isinstance(data, Data_CertificateStatusRequestListV2):  # RFC 6961, section 2.2
+        if not data.certificate_status_req_list:
+            yield 'invalid certificate_status_req_list: empty', ()
     elif isinstance(data, Data_SignedCertificateTimestampList):  # RFC 6962, section 3.3
         if not data.sct_list:
             yield 'invalid sct_list: empty', ()
@@ -791,6 +840,9 @@ class SSL(Application[_PT, _ST], Generic[_PT, _ST]):  # pylint: disable=abstract
        * - :attr:`~pcapkit.const.tls.extension_type.ExtensionType.application_layer_protocol_negotiation`
          - :meth:`~pcapkit.protocols.application.ssl.protocol.SSL._read_ext_alpn`
          - :meth:`~pcapkit.protocols.application.ssl.protocol.SSL._make_ext_alpn`
+       * - :attr:`~pcapkit.const.tls.extension_type.ExtensionType.status_request_v2`
+         - :meth:`~pcapkit.protocols.application.ssl.protocol.SSL._read_ext_status_request_v2`
+         - :meth:`~pcapkit.protocols.application.ssl.protocol.SSL._make_ext_status_request_v2`
        * - :attr:`~pcapkit.const.tls.extension_type.ExtensionType.signed_certificate_timestamp`
          - :meth:`~pcapkit.protocols.application.ssl.protocol.SSL._read_ext_signed_certificate_timestamp`
          - :meth:`~pcapkit.protocols.application.ssl.protocol.SSL._make_ext_signed_certificate_timestamp`
@@ -849,7 +901,8 @@ class SSL(Application[_PT, _ST], Generic[_PT, _ST]):  # pylint: disable=abstract
     (:ref:`mimic-mode`). Where its ``case`` reads nothing in a message, the
     extension is empty there, as ``ssl_end_vector`` flags any octet left, but
     for ``connection_id``, whose ``case`` reads past an empty body; a structure
-    this module has no schema for keeps its octets.
+    this module has no schema for keeps its octets. ``status_request_v2``
+    decodes under this value alone, as :rfc:`9846#section-4.5.1.1` deprecates it.
 
     With :data:`~pcapkit.utilities.config.MIMIC` at ``'scapy'``, each type
     decodes and builds in a TLS record as the class Scapy's
@@ -888,7 +941,8 @@ class SSL(Application[_PT, _ST], Generic[_PT, _ST]):  # pylint: disable=abstract
        ``connection_id`` decodes and builds in a TLS record (:issue:`3224`),
        each extension in the messages Wireshark reads it in
        (:issue:`3228`), and ``status_request`` of ``ocsp_multi`` as
-       Wireshark reads it (:issue:`3274`). With it at ``'scapy'``, each
+       Wireshark reads it (:issue:`3274`), as does ``status_request_v2``
+       (:issue:`3309`). With it at ``'scapy'``, each
        extension decodes in the messages Scapy reads it in (:issue:`3264`).
        An extension breaking a vector bound or value rule warns on a parse and
        is refused on a construction (:issue:`3272`).
@@ -922,6 +976,7 @@ class SSL(Application[_PT, _ST], Generic[_PT, _ST]):  # pylint: disable=abstract
             Enum_ExtensionType.ec_point_formats: 'ec_point_formats',               # [RFC 8422]
             Enum_ExtensionType.signature_algorithms: 'signature_algorithms',       # [RFC 9846]
             Enum_ExtensionType.application_layer_protocol_negotiation: 'alpn',     # [RFC 7301]
+            Enum_ExtensionType.status_request_v2: 'status_request_v2',             # [RFC 6961]
             Enum_ExtensionType.signed_certificate_timestamp: 'signed_certificate_timestamp',  # [RFC 6962]
             Enum_ExtensionType.padding: 'padding',                                 # [RFC 7685]
             Enum_ExtensionType.extended_main_secret: 'extended_main_secret',       # [RFC 7627]
@@ -1163,11 +1218,7 @@ class SSL(Application[_PT, _ST], Generic[_PT, _ST]):  # pylint: disable=abstract
                 ocsp_response_list=tuple(item.data for item in body.response_list.ocsp_response_list)))
         if isinstance(body, (Schema_CertificateStatus, Schema_WiresharkCertificateStatus)):
             return Data_CertificateStatus(status_type=status_type, response=body.response)
-        request = body.request
-        return Data_CertificateStatusRequest(status_type=status_type, request=Data_OCSPStatusRequest(
-            responder_id_list=tuple(item.data for item in request.responder_id_list),
-            request_extensions=request.request_extensions,
-        ))
+        return Data_CertificateStatusRequest(status_type=status_type, request=_read_ocsp_status_request(body.request))
 
     def _read_ext_supported_groups(self, ext_type: 'Enum_ExtensionType', schema: 'Schema_SupportedGroupsExtension', *,  # pylint: disable=unused-argument,line-too-long
                                    msg_type: 'Enum_HandshakeType') -> 'Data_NamedGroupList | bytes':  # pylint: disable=unused-argument
@@ -1288,6 +1339,61 @@ class SSL(Application[_PT, _ST], Generic[_PT, _ST]):  # pylint: disable=abstract
         if isinstance(body, bytes):
             return body
         return Data_ProtocolNameList(protocol_name_list=tuple(item.data for item in body.protocol_name_list))
+
+    def _read_ext_status_request_v2(self, ext_type: 'Enum_ExtensionType', schema: 'Schema_StatusRequestV2Extension', *,  # pylint: disable=unused-argument,line-too-long
+                                    msg_type: 'Enum_HandshakeType') -> 'Data_CertificateStatusRequestListV2 | Data_Empty | bytes':  # pylint: disable=unused-argument,line-too-long
+        """Read a ``status_request_v2`` extension.
+
+        Structure of ``CertificateStatusRequestListV2`` [:rfc:`6961#section-2.2`]:
+
+        .. code-block:: text
+
+           struct {
+               CertificateStatusType status_type;
+               uint16 request_length; /* Length of request field in bytes */
+               select (status_type) {
+                   case ocsp: OCSPStatusRequest;
+                   case ocsp_multi: OCSPStatusRequest;
+               } request;
+           } CertificateStatusRequestItemV2;
+
+           enum { ocsp(1), ocsp_multi(2), (255) } CertificateStatusType;
+
+           struct {
+               CertificateStatusRequestItemV2
+                                certificate_status_req_list<1..2^16-1>;
+           } CertificateStatusRequestListV2;
+
+        It decodes only with :envvar:`PCAPKIT_MIMIC` at ``wireshark``, as
+        :rfc:`9846#section-4.5.1.1` deprecates it: in a ``ClientHello`` as Wireshark's
+        ``ssl_dissect_hnd_hello_ext_status_request_v2`` reads it, each item as
+        ``ssl_dissect_hnd_hello_ext_status_request`` reads it with ``has_length``, an
+        ``OCSPStatusRequest`` for ``ocsp`` and ``ocsp_multi`` whatever
+        ``request_length`` says, and nothing for another type; empty in each other
+        message Wireshark reads extensions in.
+
+        Args:
+            ext_type: Extension type.
+            schema: Parsed ``extension_data`` schema.
+            msg_type: Handshake message carrying the extension.
+
+        Returns:
+            The decoded list for a ``ClientHello``, an empty structure for another
+            message Wireshark reads extensions in, or the octets otherwise.
+
+        """
+        body = schema.data
+        if isinstance(body, bytes):
+            return body
+        if not isinstance(body, Schema_CertificateStatusRequestListV2):
+            return Data_Empty()
+        items = []  # type: list[Data_CertificateStatusRequestItemV2]
+        for item in body.certificate_status_req_list:
+            status_type = Enum_CertificateStatusType.get(item.status_type)
+            request = _read_ocsp_status_request(item) if status_type in _OCSP_REQUEST_TYPES else None
+            items.append(Data_CertificateStatusRequestItemV2(status_type=status_type,
+                                                             request_length=item.request_length, request=request))
+        return Data_CertificateStatusRequestListV2(certificate_status_req_list=tuple(items))
 
     def _read_ext_signed_certificate_timestamp(self, ext_type: 'Enum_ExtensionType', schema: 'Schema_SignedCertificateTimestampExtension', *,  # pylint: disable=unused-argument,line-too-long
                                                msg_type: 'Enum_HandshakeType') -> 'Data_SignedCertificateTimestampList | Data_Empty | bytes':  # pylint: disable=unused-argument,line-too-long
@@ -1980,13 +2086,8 @@ class SSL(Application[_PT, _ST], Generic[_PT, _ST]):  # pylint: disable=abstract
                 raise ProtocolError(f'{self.alias}: [Extension {ext_type}] no request structure for '
                                     f'status type {int(code)}')
             structure = Schema_WiresharkCertificateStatusRequest if multi else Schema_CertificateStatusRequest
-            ids = [_make_opaque(Schema_Opaque16, item) for item in data.request.responder_id_list]
-            extensions = data.request.request_extensions
             return Schema_StatusRequestExtension(data=structure(
-                status_type=code, request=Schema_OCSPStatusRequest(
-                    responder_id_list_length=_items_length(self, ids), responder_id_list=ids,
-                    request_extensions_length=len(extensions), request_extensions=extensions,
-                )))
+                status_type=code, request=Schema_OCSPStatusRequest(**_make_ocsp_status_request(self, data.request))))
         if isinstance(data, Data_Empty):
             return Schema_StatusRequestExtension(data=Schema_Empty())
         raise ProtocolError(f'{self.alias}: [Extension {ext_type}] no status_request structure for {msg_type!r}')
@@ -2106,6 +2207,58 @@ class SSL(Application[_PT, _ST], Generic[_PT, _ST]):  # pylint: disable=abstract
                  for name in (data.protocol_name_list if data is not None else protocol_name_list)]
         return Schema_ALPNExtension(data=Schema_ProtocolNameList(length=_items_length(self, names),
                                                                  protocol_name_list=names))
+
+    def _make_ext_status_request_v2(self, ext_type: 'Enum_ExtensionType',  # pylint: disable=unused-argument
+                                    data: 'Optional[Data_CertificateStatusRequestListV2 | Data_Empty]' = None, *,
+                                    msg_type: 'Enum_HandshakeType',
+                                    certificate_status_req_list: 'Iterable[Data_CertificateStatusRequestItemV2]' = (),
+                                    **kwargs: 'Any') -> 'Schema_StatusRequestV2Extension':
+        """Make a ``status_request_v2`` extension.
+
+        It builds only in a message whose structure reads it, as with
+        :envvar:`PCAPKIT_MIMIC` at ``wireshark``, or in a rebuild of parsed data,
+        which is never refused (:issue:`3234`). Each item's ``request_length`` is
+        written as given, since Wireshark does not check it.
+
+        Args:
+            ext_type: Extension type.
+            data: Decoded ``extension_data``.
+            msg_type: Handshake message carrying the extension.
+            certificate_status_req_list: Request items for a ``ClientHello``, if
+                ``data`` is not given.
+            **kwargs: Arbitrary keyword arguments.
+
+        Returns:
+            Constructed ``extension_data`` schema.
+
+        Raises:
+            ProtocolError: If the structure does not build in ``msg_type``, or an
+                item carries a request its status type does not, or lacks one it does.
+
+        """
+        layout = _layout(self, Schema_StatusRequestV2Extension, msg_type)
+        if data is None and layout is Schema_CertificateStatusRequestListV2:
+            data = Data_CertificateStatusRequestListV2(certificate_status_req_list=tuple(certificate_status_req_list))
+        elif data is None and layout is Schema_Empty:
+            data = Data_Empty()
+        rebuild = constructing.get() == 'data'
+        if isinstance(data, Data_CertificateStatusRequestListV2) and (
+                rebuild or layout is Schema_CertificateStatusRequestListV2):
+            items = []  # type: list[Schema_CertificateStatusRequestItemV2]
+            for item in data.certificate_status_req_list:
+                code = self._make_index(item.status_type, Enum_CertificateStatusType, bits=8,
+                                        name='status_request_v2.status_type')
+                if (code in _OCSP_REQUEST_TYPES) != (item.request is not None):
+                    raise ProtocolError(f'{self.alias}: [Extension {ext_type}] status type {int(code)} '
+                                        f'{"takes a" if code in _OCSP_REQUEST_TYPES else "has no"} request')
+                fields = {} if item.request is None else _make_ocsp_status_request(self, item.request)
+                items.append(Schema_CertificateStatusRequestItemV2(
+                    status_type=code, request_length=item.request_length, **fields))
+            return Schema_StatusRequestV2Extension(data=Schema_CertificateStatusRequestListV2(
+                length=_items_length(self, items), certificate_status_req_list=items))
+        if isinstance(data, Data_Empty) and (rebuild or layout is Schema_Empty):
+            return Schema_StatusRequestV2Extension(data=Schema_Empty())
+        raise ProtocolError(f'{self.alias}: [Extension {ext_type}] no status_request_v2 structure for {msg_type!r}')
 
     def _make_ext_signed_certificate_timestamp(self, ext_type: 'Enum_ExtensionType',  # pylint: disable=unused-argument
                                                data: 'Optional[Data_SignedCertificateTimestampList | Data_Empty]' = None, *,  # pylint: disable=line-too-long
@@ -3567,6 +3720,8 @@ class SSL(Application[_PT, _ST], Generic[_PT, _ST]):  # pylint: disable=abstract
         Those of a decoded ``extension_data`` are :func:`_extension_rules`'s. A
         ``ClientHello``'s ``supported_versions`` of an odd number of octets
         (:rfc:`9846#section-4.3.1`) is kept as its octets, and reported too.
+        Wireshark's ``ssl_add_vector`` flags each rule of ``status_request_v2``,
+        which only it decodes, and reads on, which is as unset (:issue:`3316`).
 
         Args:
             ext_type: Extension type.
@@ -3574,15 +3729,17 @@ class SSL(Application[_PT, _ST], Generic[_PT, _ST]):  # pylint: disable=abstract
             msg_type: Handshake message carrying the extension.
 
         """
+        flagged_by = ('wireshark',) if ext_type == Enum_ExtensionType.status_request_v2 else ()
         for message, refused_by in _extension_rules(ext_type, data):
-            self._conform(f'[Extension {ext_type}] {message}', refused_by=refused_by)
+            self._conform(f'[Extension {ext_type}] {message}', refused_by=refused_by, flagged_by=flagged_by)
         if (isinstance(data, bytes) and ext_type == Enum_ExtensionType.supported_versions
                 and Schema_SupportedVersionsExtension.__structure__.layout(
                     msg_type, dtls=self._dtls) is Schema_SupportedVersionsClientHello
                 and data and data[0] + 1 == len(data) and data[0] % 2):
             self._conform(f'[Extension {ext_type}] invalid versions: an odd number of octets', refused_by=('scapy',))
 
-    def _conform(self, message: 'str', *, refused_by: 'tuple[str, ...]' = ()) -> 'None':
+    def _conform(self, message: 'str', *, refused_by: 'tuple[str, ...]' = (),
+                 flagged_by: 'tuple[str, ...]' = ()) -> 'None':
         """Report a format or value rule the record breaks, through
         :func:`~pcapkit.utilities.conformance.nonconforming` (:ref:`rfc-conformance`).
 
@@ -3594,6 +3751,8 @@ class SSL(Application[_PT, _ST], Generic[_PT, _ST]):  # pylint: disable=abstract
             refused_by: The engines, of ``'dpkt'`` and ``'scapy'``, that refuse
                 the value, where :data:`~pcapkit.utilities.config.MIMIC` names
                 one; see :meth:`_mimic`.
+            flagged_by: The engines that read the value on but flag it; see
+                :meth:`_mimic`.
 
         Raises:
             ProtocolError: As :func:`~pcapkit.utilities.conformance.nonconforming` does.
@@ -3603,19 +3762,24 @@ class SSL(Application[_PT, _ST], Generic[_PT, _ST]):  # pylint: disable=abstract
 
         """
         if not self._peeking:
-            nonconforming(f'{self.alias}: {message}', mimic=self._mimic(refused_by))
+            nonconforming(f'{self.alias}: {message}', mimic=self._mimic(refused_by, flagged_by))
 
-    def _mimic(self, refused_by: 'tuple[str, ...]') -> 'Optional[Literal["accept", "refuse"]]':
+    def _mimic(self, refused_by: 'tuple[str, ...]',
+               flagged_by: 'tuple[str, ...]' = ()) -> 'Optional[Literal["accept", "refuse"]]':
         """What the engine :data:`~pcapkit.utilities.config.MIMIC` names does with a value
         :meth:`_conform` reports.
 
         Args:
             refused_by: The engines, of ``'dpkt'`` and ``'scapy'``, that refuse it.
+            flagged_by: The engines that read it on but flag it, as Wireshark's
+                warning-level expert info does.
 
         Returns:
-            ``'accept'`` under ``'wireshark'``, whose dissectors in
-            :file:`epan/dissectors/packet-tls.c`, :file:`epan/dissectors/packet-dtls.c`
-            and :file:`epan/dissectors/packet-tls-utils.c` read each such value on,
+            :obj:`None` under an engine ``flagged_by`` names, as unset
+            (:issue:`3316`); otherwise ``'accept'`` under ``'wireshark'``, whose
+            dissectors in :file:`epan/dissectors/packet-tls.c`,
+            :file:`epan/dissectors/packet-dtls.c` and
+            :file:`epan/dissectors/packet-tls-utils.c` read each such value on,
             at most adding expert info; for a TLS record, ``'refuse'`` under
             ``'dpkt'`` or ``'scapy'`` where ``refused_by`` names it, and
             ``'accept'`` otherwise; :obj:`None` otherwise, since neither DPKT nor
@@ -3623,6 +3787,8 @@ class SSL(Application[_PT, _ST], Generic[_PT, _ST]):  # pylint: disable=abstract
 
         """
         engine = config.MIMIC
+        if engine in flagged_by:
+            return None
         if engine == 'wireshark':
             return 'accept'
         if engine in ('dpkt', 'scapy') and not self._dtls:

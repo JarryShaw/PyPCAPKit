@@ -62,6 +62,8 @@ WIRESHARK = {
     13: ('SignatureSchemeList', {}),
     # SSL_HND_HELLO_EXT_ALPN: ssl_dissect_hnd_hello_ext_alpn, hnd_type only naming the session's protocol.
     16: ('ProtocolNameList', {}),
+    # SSL_HND_HELLO_EXT_STATUS_REQUEST_V2: ..._status_request_v2 for CLIENT_HELLO (#3309).
+    17: ('Empty', {CH: 'CertificateStatusRequestListV2'}),
     # SSL_HND_HELLO_EXT_SIGNED_CERTIFICATE_TIMESTAMP: tls_dissect_sct_list for SERVER_HELLO,
     # ENCRYPTED_EXTENSIONS and CERTIFICATE.
     18: ('Empty', {SH: 'SignedCertificateTimestampList', EE: 'SignedCertificateTimestampList',
@@ -120,6 +122,7 @@ BODIES = {
     'CertificateStatus': b'\x01' + _vec(b'\x30\x00', 3),
     'WiresharkCertificateStatusRequest': b'\x02' + _vec(b'') + _vec(b''),
     'WiresharkCertificateStatus': b'\x02' + _vec(_vec(b'\x30\x00', 3), 3),
+    'CertificateStatusRequestListV2': _vec(b'\x02' + _vec(_vec(b'') + _vec(b''))),
     'NamedGroupList': _vec(b'\x00\x17'),
     'ECPointFormatList': _vec(b'\x00', 1),
     'SignatureSchemeList': _vec(b'\x04\x03'),
@@ -159,6 +162,9 @@ def kwargs(name: str) -> 'dict[str, Any]':
         'CertificateStatus': {'response': b'\x30\x00'},
         'WiresharkCertificateStatusRequest': {'status_type': 2},
         'WiresharkCertificateStatus': {'status_type': 2, 'ocsp_response_list': (b'\x30\x00',)},
+        'CertificateStatusRequestListV2': {'certificate_status_req_list': (D.CertificateStatusRequestItemV2(
+            status_type=2, request_length=4,
+            request=D.OCSPStatusRequest(responder_id_list=(), request_extensions=b'')),)},
         'NamedGroupList': {'named_group_list': (0x17,)},
         'ECPointFormatList': {'ec_point_format_list': (0,)},
         'SignatureSchemeList': {'supported_signature_algorithms': (0x0403,)},
@@ -394,8 +400,10 @@ class ReadMakeAgreementTests(unittest.TestCase):
                 with self.subTest(dtls=dtls, mimic=value, code=code, message=msg_type), mimic(value):
                     layout = structures.layout(msg_type, dtls=dtls)
                     if layout is None:
-                        # NOTE: a body the type has a structure for somewhere, kept raw here.
-                        body = BODIES[structures.layout(CH, dtls=True).__name__]
+                        # NOTE: a body the type has a structure for somewhere, kept raw here;
+                        # Wireshark's ClientHello one for a type no RFC structure reads.
+                        somewhere = structures.layout(CH, dtls=True)
+                        body = BODIES[somewhere.__name__ if somewhere is not None else expected(code, CH)]
                         ext, = proto._read_tls_extensions(_ext(code, body), msg_type=msg_type)  # pylint: disable=protected-access
                         self.assertEqual(ext.data, body)
                         with self.assertRaises(ProtocolError):

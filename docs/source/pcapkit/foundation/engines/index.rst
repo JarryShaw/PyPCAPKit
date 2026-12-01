@@ -446,6 +446,34 @@ switch follows, and how a site refuses under its RFC, are on :ref:`rfc-conforman
      - as unset: ``TLS_Ext_CSR`` reads its body as ``Raw``, since
        ``_StatusReqField.m2i`` has a class for ``ocsp`` alone
        (:file:`scapy/layers/tls/extensions.py`)
+   * - TLS and DTLS, ``status_request_v2``,
+       :meth:`SSL._read_ext_status_request_v2
+       <pcapkit.protocols.application.ssl.protocol.SSL._read_ext_status_request_v2>`
+     - unset
+     - its body stays raw, and a construction refuses it, as
+       :rfc:`9846#section-4.5.1.1` deprecates it
+   * -
+     - ``wireshark``
+     - it decodes and builds as a ``CertificateStatusRequestListV2`` in a
+       ``ClientHello``, as ``ssl_dissect_hnd_hello_ext_status_request_v2`` reads
+       it, each item as ``ssl_dissect_hnd_hello_ext_status_request`` reads it with
+       ``has_length``: an ``OCSPStatusRequest`` for ``ocsp`` and ``ocsp_multi``
+       whatever ``request_length`` says, and nothing for another type
+       (:file:`dissectors/packet-tls-utils.c`). An empty list warns on a parse
+       and is refused on a construction, as ``ssl_add_vector`` reads on but flags
+       it with warning-level expert info, ``malformed_vector_length``
+       (:issue:`3316`). A body whose items overrun the list, or with octets
+       after it, stays raw, as ``ssl_add_vector`` and ``ssl_end_vector`` flag
+       them
+   * -
+     - ``dpkt``
+     - as unset: ``parse_extensions`` keeps every extension as its type and
+       octets (:file:`dpkt/ssl.py`)
+   * -
+     - ``scapy``
+     - as unset: ``_ExtensionsField.m2i`` reads it as ``TLS_Ext_Unknown``,
+       since ``_tls_ext_cls`` has no class for its type
+       (:file:`scapy/layers/tls/extensions.py`)
    * - TLS and DTLS records, :meth:`SSL._check_tls_record
        <pcapkit.protocols.application.ssl.protocol.SSL._check_tls_record>` and
        :meth:`SSL._read_tls_content
@@ -549,7 +577,8 @@ switch follows, and how a site refuses under its RFC, are on :ref:`rfc-conforman
      - ``wireshark``
      - each is read and built, as the dissector ``ssl_dissect_hnd_extension``
        calls for its type reads it, ``ssl_add_vector`` adding expert info at
-       most (:file:`dissectors/packet-tls-utils.c`)
+       most (:file:`dissectors/packet-tls-utils.c`), but an empty
+       ``status_request_v2`` list, as its row above has it
    * -
      - ``dpkt``
      - a TLS extension's is read and built, as ``parse_extensions`` keeps each

@@ -28,7 +28,8 @@ from pcapkit.corekit.fields.numbers import (EnumField, NumberField, UInt8Field, 
                                             UInt32Field)
 from pcapkit.corekit.fields.strings import BytesField
 from pcapkit.protocols.application.ssl.const import (_ECH_CONFIG_VERSION, _ECH_CONFIRMATION_LENGTH,
-                                                     _SCAPY_MESSAGES, _WIRESHARK_MESSAGES)
+                                                     _OCSP_REQUEST_TYPES, _SCAPY_MESSAGES,
+                                                     _WIRESHARK_MESSAGES)
 from pcapkit.protocols.schema import EnumSchema, Schema, schema_final
 from pcapkit.utilities import config
 
@@ -39,6 +40,7 @@ __all__ = [
     'OCSPResponseList', 'WiresharkCertificateStatus', 'StatusRequestExtension',
     'NamedGroupList', 'SupportedGroupsExtension', 'ECPointFormatList', 'ECPointFormatsExtension',
     'SignatureSchemeList', 'SignatureAlgorithmsExtension', 'ProtocolNameList', 'ALPNExtension',
+    'CertificateStatusRequestItemV2', 'CertificateStatusRequestListV2', 'StatusRequestV2Extension',
     'SignedCertificateTimestampList', 'SignedCertificateTimestampExtension',
     'Padding', 'PaddingExtension', 'ExtendedMainSecretExtension',
     'CertificateCompressionAlgorithms', 'CompressCertificateExtension',
@@ -615,6 +617,73 @@ class ALPNExtension(Extension, code=Enum_ExtensionType.application_layer_protoco
 
     if TYPE_CHECKING:
         def __init__(self, data: 'ProtocolNameList | bytes') -> 'None': ...
+
+
+@schema_final
+class CertificateStatusRequestItemV2(Schema):
+    """Header schema for a ``CertificateStatusRequestItemV2`` (:rfc:`6961#section-2.2`) as
+    Wireshark's ``ssl_dissect_hnd_hello_ext_status_request`` reads it with ``has_length``: for
+    ``ocsp`` and ``ocsp_multi``, the fields of an :class:`OCSPStatusRequest`, each vector read by
+    its own length whatever :attr:`request_length` says, and nothing for another type."""
+
+    #: ``CertificateStatusType``.
+    status_type: 'int' = UInt8Field()
+    #: Length of the request, as declared.
+    request_length: 'int' = UInt16Field()
+    #: Length of :attr:`responder_id_list`, for ``ocsp`` and ``ocsp_multi``.
+    responder_id_list_length: 'int' = ConditionalField(
+        UInt16Field(), lambda pkt: pkt['status_type'] in _OCSP_REQUEST_TYPES)
+    #: ``ResponderID`` values, for ``ocsp`` and ``ocsp_multi``.
+    responder_id_list: 'list[Opaque16]' = ConditionalField(
+        ListField(length=lambda pkt: pkt['responder_id_list_length'], item_type=_item(Opaque16)),
+        lambda pkt: pkt['status_type'] in _OCSP_REQUEST_TYPES,
+    )
+    #: Length of :attr:`request_extensions`, for ``ocsp`` and ``ocsp_multi``.
+    request_extensions_length: 'int' = ConditionalField(
+        UInt16Field(), lambda pkt: pkt['status_type'] in _OCSP_REQUEST_TYPES)
+    #: DER-encoded OCSP request ``Extensions``, for ``ocsp`` and ``ocsp_multi``.
+    request_extensions: 'bytes' = ConditionalField(
+        BytesField(length=lambda pkt: pkt['request_extensions_length']),
+        lambda pkt: pkt['status_type'] in _OCSP_REQUEST_TYPES,
+    )
+
+    if TYPE_CHECKING:
+        def __init__(self, status_type: 'int', request_length: 'int', responder_id_list_length: 'Optional[int]' = None,
+                     responder_id_list: 'Optional[list[Opaque16]]' = None,
+                     request_extensions_length: 'Optional[int]' = None,
+                     request_extensions: 'Optional[bytes]' = None) -> 'None': ...
+
+
+@schema_final
+class CertificateStatusRequestListV2(Schema):
+    """Header schema for a ``CertificateStatusRequestListV2`` (:rfc:`6961#section-2.2`)."""
+
+    #: Length of :attr:`certificate_status_req_list`.
+    length: 'int' = UInt16Field()
+    #: The request items.
+    certificate_status_req_list: 'list[CertificateStatusRequestItemV2]' = ListField(
+        length=lambda pkt: pkt['length'], item_type=_item(CertificateStatusRequestItemV2))
+
+    if TYPE_CHECKING:
+        def __init__(self, length: 'int',
+                     certificate_status_req_list: 'list[CertificateStatusRequestItemV2]') -> 'None': ...
+
+
+@schema_final
+class StatusRequestV2Extension(Extension, code=Enum_ExtensionType.status_request_v2):
+    """Header schema for ``status_request_v2``."""
+
+    #: Structures by handshake message, none unset, as :rfc:`9846#section-4.5.1.1` deprecates it.
+    __structure__ = _structure(
+        schema=CertificateStatusRequestListV2,
+        wireshark=_wireshark(Empty, client_hello=CertificateStatusRequestListV2), scapy=_scapy(None))
+    #: The octets; with :envvar:`PCAPKIT_MIMIC` at ``wireshark``, a ``CertificateStatusRequestListV2`` in a
+    #: ``ClientHello`` and empty in each other message Wireshark reads extensions in, as its
+    #: ``SSL_HND_HELLO_EXT_STATUS_REQUEST_V2`` case does in either record layer.
+    data: 'CertificateStatusRequestListV2 | Empty | bytes' = SwitchField(selector=__structure__)
+
+    if TYPE_CHECKING:
+        def __init__(self, data: 'CertificateStatusRequestListV2 | Empty | bytes') -> 'None': ...
 
 
 @schema_final

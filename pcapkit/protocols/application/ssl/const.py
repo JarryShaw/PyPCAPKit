@@ -5,6 +5,8 @@
 
 """
 
+from pcapkit.const.tls.certificate_status_type import \
+    CertificateStatusType as Enum_CertificateStatusType
 from pcapkit.const.tls.content_type import ContentType as Enum_ContentType
 from pcapkit.const.tls.extension_type import ExtensionType as Enum_ExtensionType
 from pcapkit.const.tls.handshake_type import HandshakeType as Enum_HandshakeType
@@ -67,6 +69,10 @@ _HRR_RANDOM = bytes.fromhex('cf21ad74e59a6111be1d8c021e65b891c2a211167abb8c5e079
 #: The ``host_name`` ``NameType`` of ``server_name``, the only one defined
 #: (:rfc:`6066#section-3`).
 _HOST_NAME = 0
+
+#: The ``CertificateStatusType`` values whose ``request`` is an ``OCSPStatusRequest`` in a
+#: ``CertificateStatusRequestItemV2`` (:rfc:`6961#section-2.2`): ``ocsp`` and ``ocsp_multi``.
+_OCSP_REQUEST_TYPES = frozenset({Enum_CertificateStatusType.ocsp, Enum_CertificateStatusType.ocsp_multi_RESERVED})
 
 #: The ``outer`` and ``inner`` ``ECHClientHelloType`` of ``encrypted_client_hello``
 #: (:rfc:`9849#section-5`).
