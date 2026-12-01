@@ -507,6 +507,31 @@ switch follows, and how a site refuses under its RFC, are on :ref:`rfc-conforman
      - it is read and built, as the pointer of ``IPOption_RR``, which
        ``IPOption_LSRR`` and ``IPOption_SSRR`` extend, and of
        ``IPOption_Timestamp`` is a plain ``ByteField`` (:file:`scapy/layers/inet.py`)
+   * - IPv4, an option pointer off its boundary, :meth:`IPv4._read_opt_rr
+       <pcapkit.protocols.internet.ipv4.protocol.IPv4._read_opt_rr>` and the LSR,
+       SSR and TS readers
+     - unset
+     - a Record Route, Loose or Strict Source Route pointer that misses an
+       address boundary, or a Timestamp pointer that misses an entry boundary
+       -- a 32-bit slot's, or an address and timestamp pair's under flags 1 and
+       3 -- is read on and warned of, on a construction too, since
+       :rfc:`791#section-3.1` is silent on it
+   * -
+     - ``wireshark``
+     - a route pointer is warned of as unset, which
+       ``dissect_ipopt_record_route`` and ``dissect_ipopt_route`` flag
+       ``ei_ip_opt_ptr_middle_address``; a Timestamp pointer is read and built
+       silently, as ``dissect_ipopt_timestamp`` only labels the pointer, with
+       no expert info (:file:`dissectors/packet-ip.c`)
+   * -
+     - ``dpkt``
+     - it is read and built silently, as ``IP.unpack`` keeps the options as
+       raw octets (:file:`dpkt/ip.py`)
+   * -
+     - ``scapy``
+     - it is read and built silently, as the pointer of ``IPOption_RR``, which
+       ``IPOption_LSRR`` and ``IPOption_SSRR`` extend, and of
+       ``IPOption_Timestamp`` is a plain ``ByteField`` (:file:`scapy/layers/inet.py`)
    * - ICMPv6, :meth:`ICMPv6._read_opt_dnssl
        <pcapkit.protocols.internet.icmpv6.protocol.ICMPv6._read_opt_dnssl>`
      - unset
