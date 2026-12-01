@@ -17,3 +17,7 @@ PREF64_PREFIX_LENGTH = {
     4: 40,
     5: 32,
 }
+
+#: Compression pointers Wireshark follows in one name before ``expand_dns_name``
+#: (:file:`epan/dissectors/packet-dns.c`) takes them as looping: ``MAX_DNAME_LEN``.
+_WIRESHARK_POINTER_LIMIT = 255

@@ -70,6 +70,7 @@ from pcapkit.protocols.internet.icmpv6.schema import UnknownOption as Schema_Unk
 from pcapkit.protocols.internet.icmpv6.data import \
     AdvertisementIntervalOption as Data_AdvertisementIntervalOption
 from pcapkit.protocols.internet.icmpv6.data import CaptivePortalOption as Data_CaptivePortalOption
+from pcapkit.protocols.internet.icmpv6.data import CompressedName as Data_CompressedName
 from pcapkit.protocols.internet.icmpv6.data import \
     DestinationUnreachable as Data_DestinationUnreachable
 from pcapkit.protocols.internet.icmpv6.data import DNSSLOption as Data_DNSSLOption

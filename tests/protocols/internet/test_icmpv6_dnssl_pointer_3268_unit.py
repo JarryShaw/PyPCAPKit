@@ -13,9 +13,9 @@ lays them out and forbids the compressed form of its section 4.1.4. As ruled on 
 * a construction from fields, or a call of the class with none, is refused;
 * under ``PCAPKIT_MIMIC``, ``wireshark`` and ``scapy`` read such a name on silently,
   ``get_dns_name`` in Wireshark's ``epan/dissectors/packet-icmpv6.c`` following the
-  pointer and ``DomainNameListField.m2i`` in ``scapy/layers/inet6.py`` taking its first
-  octet as a label length, so a construction builds it; ``dpkt`` reads no ND option, so
-  it is as unset;
+  pointer, as #3281 does, and ``DomainNameListField.m2i`` in ``scapy/layers/inet6.py``
+  taking its first octet as a label length, so a construction builds it; ``dpkt`` reads
+  no ND option, so it is as unset;
 * a name past the pointer is padding, unread, while a structural failure before or at
   it still refuses, quietly behind IPv6 (#2588).
 
@@ -198,6 +198,12 @@ class TestDNSSLPointer(unittest.TestCase):
             with self.subTest(call=label), self.assertRaisesRegex(ProtocolError, f'^{re.escape(MESSAGE)}$'):
                 build()
 
+    def followed(self) -> 'tuple[Any, ...]':
+        """:data:`PACKET`'s names under ``wireshark`` (#3281): :data:`COMPRESSED` points to itself, a loop."""
+        from pcapkit.protocols.internet.icmpv6.data import CompressedName
+
+        return ('example.com.', CompressedName(name=None, labels=(b'foo',), pointer=0), 'net.')
+
     def test_each_mimic_value(self) -> None:
         from pcapkit.utilities.exceptions import ProtocolError
 
@@ -208,12 +214,17 @@ class TestDNSSLPointer(unittest.TestCase):
             with self.subTest(mimic=value), self.mimic(value):
                 with reported() as messages:
                     icmpv6 = self.parse(PACKET)
-                self.assertEqual((icmpv6.info, messages), (parsed.info, expected))
+                if value == 'wireshark':
+                    option = icmpv6.info.options[31]
+                    self.assertEqual((option.domain_names, option.padding, messages),
+                                     (self.followed(), bytes(8), expected))
+                else:
+                    self.assertEqual((icmpv6.info, messages), (parsed.info, expected))
                 self.assertRebuilds(icmpv6, expected)
                 if value in SILENT:
                     with reported() as messages:
                         made = self.build(COMPRESSED + REST)
-                    self.assertEqual((made.data.hex(), made.info, messages), (PACKET.hex(), parsed.info, []))
+                    self.assertEqual((made.data.hex(), made.info, messages), (PACKET.hex(), icmpv6.info, []))
                     self.assertRebuilds(made, [])
                 else:
                     with self.assertRaisesRegex(ProtocolError, f'^{re.escape(MESSAGE)}$'):
@@ -244,7 +255,9 @@ class TestDNSSLPointer(unittest.TestCase):
                     (record,) = extraction.frame
                     option = record.info.ethernet.ipv6.icmpv6.options[31]
                     self.assertEqual(str(record.protochain), 'Ethernet:IPv6:ICMPv6')
-                    self.assertEqual((option.domain_names, option.padding), (('example.com.',), COMPRESSED + REST))
+                    self.assertEqual((option.domain_names, option.padding),
+                                     (self.followed(), bytes(8)) if value == 'wireshark' else
+                                     (('example.com.',), COMPRESSED + REST))
                     self.assertEqual([item for item in messages if 'ICMPv6' in item],
                                      [] if value in SILENT else WARNED)
                 finally:

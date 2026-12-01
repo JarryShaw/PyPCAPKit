@@ -515,10 +515,15 @@ switch follows, and how a site refuses under its RFC, are on :ref:`rfc-conforman
        and refused on construction (:rfc:`8106#section-5.2`)
    * -
      - ``wireshark``
-     - it ends the list silently, and is built. ``get_dns_name`` reads it on,
-       following the pointer from the name's own first octet, an offset no RFC
-       defines, so :mod:`pcapkit` does not follow it
-       (:file:`dissectors/packet-icmpv6.c`)
+     - it is read silently as a
+       :class:`~pcapkit.protocols.internet.icmpv6.data.CompressedName`, and
+       built, and the list goes on. ``get_dns_name`` follows the pointer from
+       the name's own first octet, an offset no RFC defines; where
+       ``expand_dns_name`` takes the pointers as looping, the name is
+       :obj:`None`. A target past the option is refused: Wireshark refuses one
+       past the ICMPv6 message as malformed, and reads one in a later option,
+       which :mod:`pcapkit` does not (:file:`dissectors/packet-icmpv6.c`,
+       :file:`dissectors/packet-dns.c`)
    * -
      - ``dpkt``
      - as unset: ``ICMP6`` reads no Neighbor Discovery option

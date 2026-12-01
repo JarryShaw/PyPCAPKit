@@ -34,6 +34,8 @@ __all__ = [
     'RedirectedHeaderOption', 'MTUOption', 'AdvertisementIntervalOption',
     'HomeAgentInformationOption', 'NonceOption', 'RouteInformationOption', 'RDNSSOption',
     'RAFlagsExtensionOption', 'DNSSLOption', 'CaptivePortalOption', 'PREF64Option',
+
+    'CompressedName',
 ]
 
 
@@ -705,10 +707,38 @@ class RAFlagsExtensionOption(NDOption):
 
 
 @info_final
+class CompressedName(Data):
+    """Data model for a DNS Search List name ending at a compression pointer, as Wireshark reads it.
+
+    :rfc:`8106#section-5.2` forbids the pointer. Under
+    :data:`~pcapkit.utilities.config.MIMIC` ``'wireshark'``, ``get_dns_name``
+    counts it from the name's own first octet and follows it (:issue:`3281`).
+
+    .. versionadded:: 1.10.0
+
+    """
+
+    #: Name in presentation form (:rfc:`1035#section-5.1`), the pointer
+    #: followed; :obj:`None` where Wireshark takes its pointers as looping.
+    name: 'Optional[str]'
+    #: Labels written in full before the pointer.
+    labels: 'tuple[bytes, ...]'
+    #: The pointer's offset, counted from the name's first octet.
+    pointer: 'int'
+
+    if TYPE_CHECKING:
+        def __init__(self, name: 'Optional[str]', labels: 'tuple[bytes, ...]', pointer: 'int') -> 'None': ...  # pylint: disable=unused-argument,multiple-statements,super-init-not-called,line-too-long
+
+
+@info_final
 class DNSSLOption(NDOption):
     """Data model for a DNS Search List option (:rfc:`8106#section-5.2`).
 
     .. versionadded:: 1.9.0
+
+    .. versionchanged:: 1.10.0
+
+       :attr:`domain_names` may hold a :class:`CompressedName` (:issue:`3281`).
 
     """
 
@@ -716,15 +746,18 @@ class DNSSLOption(NDOption):
     reserved: 'bytes'
     #: Lifetime, in seconds; all ones for infinity.
     lifetime: 'int'
-    #: Domain names, in presentation form (:rfc:`1035#section-5.1`).
-    domain_names: 'tuple[str, ...]'
+    #: Domain names, in presentation form (:rfc:`1035#section-5.1`); under
+    #: :data:`~pcapkit.utilities.config.MIMIC` ``'wireshark'``, one ending at a
+    #: compression pointer as a :class:`CompressedName`.
+    domain_names: 'tuple[str | CompressedName, ...]'
     #: Octets past the last name, as captured; zeros for a conformant sender,
-    #: or from the first name holding a compression pointer on (:issue:`3268`).
+    #: or from the first name holding a compression pointer on (:issue:`3268`),
+    #: which ``'wireshark'`` reads as a name instead.
     padding: 'bytes'
 
     if TYPE_CHECKING:
         def __init__(self, type: 'Enum_NDOption', length: 'int', reserved: 'bytes', lifetime: 'int',  # pylint: disable=unused-argument,multiple-statements,super-init-not-called,redefined-builtin,line-too-long
-                     domain_names: 'tuple[str, ...]', padding: 'bytes') -> 'None': ...
+                     domain_names: 'tuple[str | CompressedName, ...]', padding: 'bytes') -> 'None': ...
 
 
 @info_final

@@ -24,7 +24,7 @@ Octets      Bits        Name                    Description
 .. versionadded:: 1.6.0
 
 """
-import collections
+import collections.abc
 import ipaddress
 from typing import TYPE_CHECKING, cast
 
@@ -40,10 +40,11 @@ from pcapkit.corekit.schema.domain_name import make_name, name_to_text, read_nam
 from pcapkit.corekit.schema.ipaddress import parse_ip_address
 from pcapkit.corekit.schema.short_read import hoist_short_read
 from pcapkit.protocols.internet.icmp.protocol import ICMP
-from pcapkit.protocols.internet.icmpv6.const import PREF64_PREFIX_LENGTH
+from pcapkit.protocols.internet.icmpv6.const import _WIRESHARK_POINTER_LIMIT, PREF64_PREFIX_LENGTH
 from pcapkit.protocols.internet.icmpv6.data import \
     AdvertisementIntervalOption as Data_AdvertisementIntervalOption
 from pcapkit.protocols.internet.icmpv6.data import CaptivePortalOption as Data_CaptivePortalOption
+from pcapkit.protocols.internet.icmpv6.data import CompressedName as Data_CompressedName
 from pcapkit.protocols.internet.icmpv6.data import \
     DestinationUnreachable as Data_DestinationUnreachable
 from pcapkit.protocols.internet.icmpv6.data import DNSSLOption as Data_DNSSLOption
@@ -1669,7 +1670,11 @@ class ICMPv6(ICMP[Data_ICMPv6, Schema_ICMPv6],
         :rfc:`8106#section-5.2` ends the field with. A name holding a
         compression pointer, which that section forbids, ends the list
         instead, and the padding runs from its first octet, the pointer not
-        followed (:issue:`3268`).
+        followed (:issue:`3268`). Under :data:`~pcapkit.utilities.config.MIMIC`
+        ``'wireshark'``, such a name is read as a
+        :class:`~pcapkit.protocols.internet.icmpv6.data.CompressedName`, its
+        pointer followed as :meth:`_read_dnssl_pointer` does, and the list goes
+        on (:issue:`3281`).
 
         Args:
             schema: parsed option schema
@@ -1684,7 +1689,8 @@ class ICMPv6(ICMP[Data_ICMPv6, Schema_ICMPv6],
                 field, or holds a label type other than a plain label or a
                 pointer; or, on a construction, if a name holds a pointer,
                 unless :data:`~pcapkit.utilities.config.MIMIC` is
-                ``'wireshark'`` or ``'scapy'``.
+                ``'wireshark'`` or ``'scapy'``; or, under ``'wireshark'``, if
+                :meth:`_read_dnssl_pointer` refuses a pointer's target.
 
         Warns:
             ProtocolWarning: If, on a parse or a rebuild, a name holds a
@@ -1694,24 +1700,29 @@ class ICMPv6(ICMP[Data_ICMPv6, Schema_ICMPv6],
         .. versionchanged:: 1.10.0
 
            A name holding a compression pointer ends the list and is warned of
-           on a parse, and refused on a construction (:issue:`3268`).
+           on a parse, and refused on a construction (:issue:`3268`); under
+           ``'wireshark'`` it is followed instead (:issue:`3281`).
 
         """
         if schema.length < 2:
             raise ProtocolError(f'{self.alias}: [OptNo {schema.type}] invalid DNSSL option length: '
                                 f'{schema.length}')
         field = schema.names
-        names = []  # type: list[str]
+        names = []  # type: list[str | Data_CompressedName]
         pos = 0
         while pos < len(field) and field[pos]:
             labels, _, pointer, end = read_name(field, pos, follow=False, alias=self.alias)
-            if pointer is not None:
-                # NOTE: Wireshark's get_dns_name and Scapy's DomainNameListField read it silently.
+            if pointer is None:
+                names.append(name_to_text(labels))
+            elif config.MIMIC == 'wireshark':
+                names.append(Data_CompressedName(name=self._read_dnssl_pointer(field, pos, labels, pointer, end),
+                                                 labels=labels, pointer=pointer))
+            else:
+                # NOTE: Scapy's DomainNameListField reads it silently.
                 nonconforming(f'{self.alias}: [OptNo {schema.type}] invalid DNSSL domain name: '
                               'compression pointer',
-                              mimic='accept' if config.MIMIC in ('wireshark', 'scapy') else None)
+                              mimic='accept' if config.MIMIC == 'scapy' else None)
                 break
-            names.append(name_to_text(labels))
             pos = end
         return Data_DNSSLOption(
             type=schema.type,
@@ -2819,7 +2830,7 @@ class ICMPv6(ICMP[Data_ICMPv6, Schema_ICMPv6],
     def _make_opt_dnssl(self, type: 'Enum_NDOption', option: 'Optional[Data_DNSSLOption]' = None, *,  # pylint: disable=redefined-builtin,unused-argument
                         reserved: 'bytes' = b'\x00\x00',
                         lifetime: 'int' = 0,
-                        domain_names: 'Iterable[str]' = (),
+                        domain_names: 'Iterable[str | Data_CompressedName | dict[str, Any]]' = (),
                         padding: 'Optional[bytes]' = None,
                         **kwargs: 'Any') -> 'Schema_DNSSLOption':
         """Make ND DNS Search List option.
@@ -2830,7 +2841,10 @@ class ICMPv6(ICMP[Data_ICMPv6, Schema_ICMPv6],
             reserved: the two reserved octets.
             lifetime: lifetime, in seconds.
             domain_names: domain names, in presentation form
-                (:rfc:`1035#section-5.1`), each written uncompressed.
+                (:rfc:`1035#section-5.1`), each written uncompressed; or a
+                :class:`~pcapkit.protocols.internet.icmpv6.data.CompressedName`,
+                or a :obj:`dict` of its ``labels`` and ``pointer``, written as
+                those labels, then the pointer.
             padding: octets past the last name; the zeros that end the option
                 on an 8-octet boundary (:rfc:`8106#section-5.2`) when not given.
                 Octets from a name holding a compression pointer on, as
@@ -2850,7 +2864,10 @@ class ICMPv6(ICMP[Data_ICMPv6, Schema_ICMPv6],
 
         .. versionchanged:: 1.10.0
 
-           ``padding`` may open with a name holding a pointer (:issue:`3268`).
+           ``padding`` may open with a name holding a pointer (:issue:`3268`),
+           and ``domain_names`` may hold a
+           :class:`~pcapkit.protocols.internet.icmpv6.data.CompressedName`
+           (:issue:`3281`).
 
         """
         if option is not None:
@@ -2858,10 +2875,11 @@ class ICMPv6(ICMP[Data_ICMPv6, Schema_ICMPv6],
             lifetime = option.lifetime
             domain_names = option.domain_names
             padding = option.padding
-        labels = [text_to_labels(name, alias=self.alias) for name in domain_names]
-        if not all(labels):
+        items = [(tuple(name.get('labels', ())), name.get('pointer')) if isinstance(name, collections.abc.Mapping)
+                 else (text_to_labels(name, alias=self.alias), None) for name in domain_names]
+        if not all(labels or pointer is not None for labels, pointer in items):
             raise ProtocolError(f'{self.alias}: [OptNo {type}] invalid domain_names: the root reads as padding')
-        names = b''.join(make_name(item, alias=self.alias) for item in labels)
+        names = b''.join(make_name(labels, pointer=pointer, alias=self.alias) for labels, pointer in items)
         if padding is None:
             padding = bytes(-(8 + len(names)) % 8)
         elif not isinstance(padding, (bytes, bytearray)) or padding[:1] not in (b'', b'\x00') \
@@ -3183,6 +3201,48 @@ class ICMPv6(ICMP[Data_ICMPv6, Schema_ICMPv6],
             raise ProtocolError(f'{self.alias}: [OptNo {type}] invalid option size: {octets} octets '
                                 'is no whole number of 8-octet units up to 255')
         return octets // 8
+
+    def _read_dnssl_pointer(self, field: 'bytes', pos: 'int', labels: 'tuple[bytes, ...]', pointer: 'int',
+                            end: 'int') -> 'Optional[str]':
+        """Follow the compression pointer ending a DNS Search List name, as Wireshark does.
+
+        :meth:`_read_opt_dnssl` calls this under
+        :data:`~pcapkit.utilities.config.MIMIC` ``'wireshark'``. Wireshark's
+        ``get_dns_name`` counts each pointer of the name from the name's own
+        first octet, an offset no RFC defines. ``expand_dns_name`` takes the
+        pointers as looping at one whose target lies 4 octets past its own
+        first octet, or at the 256th (:file:`epan/dissectors/packet-dns.c`).
+
+        Args:
+            field: the option's names
+            pos: offset of the name in ``field``
+            labels: labels written in full before the pointer
+            pointer: the pointer's offset
+            end: offset just past the pointer
+
+        Returns:
+            The name in presentation form (:rfc:`1035#section-5.1`), or
+            :obj:`None` where the pointers loop.
+
+        Raises:
+            ProtocolError: If the octets a pointer leads to run past the option,
+                which Wireshark refuses as malformed past the ICMPv6 message, or
+                hold a label type other than a plain label or a pointer.
+
+        .. versionadded:: 1.10.0
+
+        """
+        found = list(labels)
+        count = 1
+        while True:
+            target = pos + pointer
+            if target == end + 2 or count > _WIRESHARK_POINTER_LIMIT:
+                return None
+            more, _, value, end = read_name(field, target, follow=False, alias=self.alias)
+            found.extend(more)
+            if value is None:
+                return name_to_text(found)
+            pointer, count = value, count + 1
 
     def _verify_pseudo_checksum(self, pseudo: 'Optional[IP_Pseudo]') -> 'None':
         """Verify the checksum over the pseudo-header of the enclosing IP layer.
