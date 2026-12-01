@@ -5,8 +5,8 @@ The Major Version names the layout of the section that follows, and the current 
 (draft-ietf-opsawg-pcapng-06 section 4.1), so #3234 rules another one structural: the
 block is refused on a parse and on a construction alike, and under every ``PCAPKIT_MIMIC``
 value, since Wireshark refuses it too, and dpkt and Scapy in the first section. The
-refusal ends the extraction. The Minor Version is no discriminator and is not checked;
-nor is a Major Version that the block or the file leaves out, which reads as zero.
+refusal ends the extraction. The Minor Version is no discriminator, and is checked apart
+(#3302); a Major Version that the block or the file leaves out reads as zero, unchecked.
 
 Each case writes a PCAP-NG file and extracts it with :func:`pcapkit.extract`, or builds
 a block. Every octet string is built here. :mod:`pcapkit` is imported inside each test,
@@ -155,12 +155,14 @@ class PCAPNGMajorVersionTests(unittest.TestCase):
                 with self.assertRaisesRegex(ProtocolError, r'\[SHB\] unsupported major version: 2'):
                     pcapkit.extract(fin=Pipe(octets), store=True)
 
-    def test_major_version_1_reads_any_minor_version(self) -> None:
+    def test_major_version_1_reads_whatever_its_minor_version(self) -> None:
         from pcapkit.protocols.misc.pcapng.protocol import PCAPNG
         from pcapkit.utilities import config
 
         for minor in (0, 1, 2, 0xFFFF):
             for mimic in MIMICS:
+                if mimic == 'wireshark' and minor not in (0, 2):
+                    continue  # Wireshark refuses the Minor Version (#3302).
                 with self.subTest(minor=minor, mimic=mimic):
                     extractor, _ = self.extract(section('<', 1, minor), mimic)
                     header = extractor.engine._ctx_list[0].section  # pylint: disable=protected-access
@@ -245,8 +247,8 @@ class PCAPNGMajorVersionTests(unittest.TestCase):
         for mimic in MIMICS:
             with self.subTest(mimic=mimic), mock.patch.object(config, 'MIMIC', mimic), reported():
                 built = PCAPNG.from_fields(num=0, sct=1, ctx=None, type=BlockType.Section_Header_Block,
-                                           block={'major_version': 1, 'minor_version': 2, 'byteorder': 'little'})
-                self.assertEqual(built.data.hex(), shb('<', 1, 2).hex())
+                                           block={'major_version': 1, 'minor_version': 0, 'byteorder': 'little'})
+                self.assertEqual(built.data.hex(), shb('<', 1, 0).hex())
                 parsed = PCAPNG(built.data, len(built.data), num=0, sct=1, ctx=None)
                 self.assertEqual(parsed.info.version, built.info.version)
 

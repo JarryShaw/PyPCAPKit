@@ -352,6 +352,8 @@ NOT_A_COPY = {
     ('pcapkit/protocols/misc/pcapng/protocol.py', 'def _make_mac_addr(size=6)'):
         "the base MAC maker's 6-octet default, which the override repeats, not the IPv6 Next "
         'Header offset',
+    ('pcapkit/protocols/misc/pcapng/protocol.py', 'held >= 16'):
+        "the octets through a Section Header Block's Minor Version, not a Simple Packet Block",
     ('pcapkit/protocols/misc/pcapng/protocol.py', 'schema.addr_high << 16'):
         'a bit width: the high half of a 32-bit address',
     ('pcapkit/protocols/misc/pcapng/protocol.py', 'schema.length != 16'):
