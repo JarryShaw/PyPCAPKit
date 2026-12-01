@@ -216,7 +216,7 @@ class IPv6ExtUnitTests(unittest.TestCase):
         router_alert = bytes([udp, 0, 0x05, 10]) + bytes(4)  # 10 octets in a 6-octet area
         malformed = {
             EH.HOPOPT: router_alert,
-            EH.IPv6_Route: bytes([udp, 0, 3, 0]) + bytes(4),  # Routing Type 3
+            EH.IPv6_Route: bytes([udp, 0, 3, 0, 0, 0xF0, 0, 0]),  # Routing Type 3, a Pad past the header
             EH.IPv6_Opts: router_alert,
             EH.Mobility_Header: self._malformed_mh(),
             EH.HIP: bytes([udp]) + bytes(7),  # Header Length 0

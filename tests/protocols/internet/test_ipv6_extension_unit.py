@@ -299,6 +299,7 @@ class IPv6ExtensionUnitTests(unittest.TestCase):
         from pcapkit.protocols.internet.ipv6_route.protocol import IPv6_Route
         from pcapkit.protocols.internet.ipv6_route import schema as route_schema
         from pcapkit.utilities.exceptions import ProtocolError
+        from pcapkit.utilities.warnings import ProtocolWarning
 
         proto = object.__new__(IPv6_Route)
         route_type = Routing.get(250)
@@ -324,7 +325,8 @@ class IPv6ExtensionUnitTests(unittest.TestCase):
                                              type=Routing.Type_2_Routing_Header, seg_left=1)
         type2 = proto._read_data_type_2(route_schema.Type2(ip='2001:db8::2'), header=type2_header)
         self.assertEqual(str(type2.ip), '2001:db8::2')
-        with self.assertRaises(ProtocolError):
+        # NOTE: Another Hdr Ext Len is read on and warned of (#3270).
+        with self.assertWarns(ProtocolWarning):
             proto._read_data_type_2(route_schema.Type2(ip='2001:db8::2'), header=header)
 
         rpl_schema = route_schema.RPL(cmpr={'cmpr_i': 0, 'cmpr_e': 0},
@@ -334,7 +336,7 @@ class IPv6ExtensionUnitTests(unittest.TestCase):
                                            type=Routing.RPL_Source_Route_Header, seg_left=1)
         rpl = proto._read_data_type_rpl(rpl_schema, header=rpl_header)
         self.assertEqual(str(rpl.ip[0]), '2001:db8::3')
-        with self.assertRaises(ProtocolError):
+        with self.assertWarns(ProtocolWarning):
             proto._read_data_type_rpl(rpl_schema, header=header)
 
         self.assertEqual(proto._make_data_type_none(route_type, data=b'ab').data, b'ab\x00\x00')
@@ -476,6 +478,7 @@ class IPv6ExtensionUnitTests(unittest.TestCase):
         from pcapkit.protocols.internet.ipv6_route.protocol import IPv6_Route
         from pcapkit.protocols.internet.ipv6_route import schema as route_schema
         from pcapkit.utilities.exceptions import ProtocolError
+        from pcapkit.utilities.warnings import ProtocolWarning
 
         proto = object.__new__(IPv6_Route)
         route_type = Routing.get(250)
@@ -486,20 +489,22 @@ class IPv6ExtensionUnitTests(unittest.TestCase):
             proto._read_data_type_src(route_schema.SourceRoute(ip=[]), header=header)
         self.assertEqual(str(src_ctx.exception), expected)
 
-        with self.assertRaises(ProtocolError) as type2_ctx:
+        # NOTE: The Type 2 and RPL rules are read on and warned of (#3270).
+        with self.assertWarns(ProtocolWarning) as type2_ctx:
             proto._read_data_type_2(route_schema.Type2(ip='2001:db8::2'), header=header)
-        self.assertEqual(str(type2_ctx.exception), expected)
+        self.assertEqual(str(type2_ctx.warning), f'{expected}: Hdr Ext Len 1, not 2')
 
         rpl_schema = route_schema.RPL(cmpr={'cmpr_i': 0, 'cmpr_e': 0},
                                       pad={'pad_len': 0, 'reserved': 0}, addresses=[])
-        with self.assertRaises(ProtocolError) as rpl_ctx:
+        object.__setattr__(rpl_schema, 'ip', ())
+        with self.assertWarns(ProtocolWarning) as rpl_ctx:
             proto._read_data_type_rpl(rpl_schema, header=header)
-        self.assertEqual(str(rpl_ctx.exception), expected)
+        self.assertEqual(str(rpl_ctx.warning), f'{expected}: Hdr Ext Len 1 gives no whole number of addresses')
 
         # The three messages must keep carrying the substrings PR #440's
         # round-trip table (tests/protocols/test_option_roundtrip_unit.py)
         # matches on: the alias, the bracket, and "invalid format".
-        for message in (str(src_ctx.exception), str(type2_ctx.exception), str(rpl_ctx.exception)):
+        for message in (str(src_ctx.exception), str(type2_ctx.warning), str(rpl_ctx.warning)):
             self.assertIn('IPv6-Route', message)
             self.assertIn('[TypeNo', message)
             self.assertIn('invalid format', message)
@@ -1682,8 +1687,8 @@ class IPv6ExtensionUnitTests(unittest.TestCase):
 
             n = (((Hdr Ext Len * 8) - Pad - (16 - CmprE)) / (16 - CmprI)) + 1
 
-        so the invariant is that this division closes: non-negative, and
-        whole.
+        so the guard checks that this division closes, non-negative and whole,
+        and warns where it does not (#3270).
 
         Every case here is a **hand-built wire form**, parsed through the
         public constructor. That matters for the reason #489 gives: a
@@ -1694,7 +1699,7 @@ class IPv6ExtensionUnitTests(unittest.TestCase):
         """
         from pcapkit.const.ipv6.routing import Routing
         from pcapkit.protocols.internet.ipv6_route.protocol import IPv6_Route
-        from pcapkit.utilities.exceptions import ProtocolError
+        from pcapkit.utilities.warnings import ProtocolWarning
 
         first = ip_address('2001:db8::1')
         second = ip_address('2001:db8::2')
@@ -1733,16 +1738,20 @@ class IPv6ExtensionUnitTests(unittest.TestCase):
         self.assertEqual(list(info.ip), [first.packed[4:], second.packed[4:],
                                          ip_address('2001:db8::3').packed[4:]])
 
-        # And a header whose arithmetic does not close is still rejected, with
-        # the in-library exception and the message the round-trip table matches
-        # on: Pad of 0 leaves 40 - 12 == 28 octets, which is not a whole number
-        # of 12-octet elements.
+        # And a header whose arithmetic does not close is read on and warned of
+        # (#3270), with the message the round-trip table matches on: Pad of 0
+        # leaves 40 - 12 == 28 octets, which is not a whole number of 12-octet
+        # elements, so the four octets past Addresses[n] stay raw after it.
         malformed = (bytes([0x11, 0x05, 0x03, 0x03]) + bytes([0x44, 0x00, 0x00, 0x00])
                      + suffixes + bytes(4))
-        with self.assertRaises(ProtocolError) as ctx:
-            IPv6_Route(io.BytesIO(malformed), len(malformed), extension=True)
-        self.assertEqual(str(ctx.exception),
-                         f'IPv6-Route: [TypeNo {Routing.RPL_Source_Route_Header}] invalid format')
+        with self.assertWarns(ProtocolWarning) as ctx:
+            info = IPv6_Route(io.BytesIO(malformed), len(malformed), extension=True).info
+        self.assertEqual(str(ctx.warning),
+                         f'IPv6-Route: [TypeNo {Routing.RPL_Source_Route_Header}] invalid format: '
+                         'Hdr Ext Len 5 gives no whole number of addresses')
+        self.assertEqual(list(info.ip), [suffixes[:12], suffixes[12:24], suffixes[24:36], bytes(4)])
+        with self.assertWarns(ProtocolWarning):
+            self.assertEqual(IPv6_Route.from_data(info).data, malformed)
 
         # CmprI is 4 bits, so the divisor ``16 - CmprI`` bottoms out at 1 and
         # can never be zero. With a whole-octet ``cmpr_i`` (#564) a hostile

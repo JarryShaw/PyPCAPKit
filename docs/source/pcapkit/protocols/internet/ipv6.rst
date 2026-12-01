@@ -119,6 +119,8 @@ Auxiliary Functions
 
 .. autofunction:: pcapkit.protocols.internet.ipv6.schema.jumbogram_error
 
+.. autofunction:: pcapkit.protocols.internet.ipv6.schema.jumbogram_errors
+
 Data Models
 -----------
 

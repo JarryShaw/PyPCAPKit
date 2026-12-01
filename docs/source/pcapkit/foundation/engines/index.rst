@@ -896,6 +896,67 @@ switch follows, and how a site refuses under its RFC, are on :ref:`rfc-conforman
      - ``scapy``
      - as unset, since Scapy has no implicit IV transform: each AEAD entry of
        ``CRYPT_ALGOS`` reads an explicit IV (:file:`scapy/layers/ipsec.py`)
+   * - IPv6, a jumbogram, :meth:`IPv6.read
+       <pcapkit.protocols.internet.ipv6.protocol.IPv6.read>`
+     - unset
+     - each error :rfc:`2675#section-3` has a receiver detect -- a Payload
+       Length of 0 beside a Hop-by-Hop Options header and no Jumbo Payload
+       option, the option beside a non-zero Payload Length or a Fragment
+       header, and a Jumbo Payload Length below 65,536 -- warns on a parse and
+       is refused on a construction
+   * -
+     - ``wireshark``
+     - as unset, as ``dissect_ipv6`` and ``dissect_opt_jumbo`` flag each with
+       expert info; but ``dissect_fraghdr`` flags a Fragment header only beside
+       a jumbogram it sizes, so beside another error one is read silently
+       (:file:`dissectors/packet-ipv6.c`)
+   * -
+     - ``dpkt``
+     - each is read and built silently, as ``IP6.unpack`` checks none of them
+       (:file:`dpkt/ip6.py`)
+   * -
+     - ``scapy``
+     - each is read and built silently, as ``IPv6.extract_padding`` checks
+       none of them (:file:`scapy/layers/inet6.py`)
+   * - IPv6-Route, a Type 2 header, :meth:`IPv6_Route._read_data_type_2
+       <pcapkit.protocols.internet.ipv6_route.protocol.IPv6_Route._read_data_type_2>`
+     - unset
+     - a ``Hdr Ext Len`` other than ``2`` (:rfc:`6275#section-6.4.1`) warns on
+       a parse and is refused on a construction, and the header is read by it
+   * -
+     - ``wireshark``
+     - one above ``2`` is as unset, and one below refused, as
+       ``dissect_routing6_mipv6`` flags it with expert info and reads the home
+       address past a shorter header (:file:`dissectors/packet-ipv6.c`)
+   * -
+     - ``dpkt``
+     - it is read and built silently, as ``IP6RoutingHeader.unpack`` checks no
+       ``Hdr Ext Len`` (:file:`dpkt/ip6.py`)
+   * -
+     - ``scapy``
+     - an odd one is refused, and an even one read and built silently, as
+       ``IPv6ExtHdrRouting`` reads ``8 * Hdr Ext Len`` octets as whole
+       addresses (:file:`scapy/layers/inet6.py`)
+   * - IPv6-Route, an RPL header, :meth:`IPv6_Route._read_data_type_rpl
+       <pcapkit.protocols.internet.ipv6_route.protocol.IPv6_Route._read_data_type_rpl>`
+     - unset
+     - a ``Hdr Ext Len``, ``Pad``, ``CmprI`` and ``CmprE`` giving no whole
+       number of addresses, at least one (:rfc:`6554#section-4.2`), warn on a
+       parse and on a construction, as the RFC refuses none
+   * -
+     - ``wireshark``
+     - they are read and built silently, as ``dissect_routing6_rpl`` truncates
+       the count, and reads no address under a ``Hdr Ext Len`` of ``0``;
+       otherwise a count the truncation leaves below ``0`` is as unset, and one
+       of ``1`` whose ``Addresses[n]`` overruns the header is refused
+       (:file:`dissectors/packet-ipv6.c`)
+   * -
+     - ``dpkt``
+     - they are read and built silently, as ``IP6RoutingHeader.unpack`` checks
+       no ``Hdr Ext Len`` (:file:`dpkt/ip6.py`)
+   * -
+     - ``scapy``
+     - as for a Type 2 header
 
 Whatever the value, IPv4 reassembly reports no whole datagram (:issue:`2961`), and
 TCP flow tracing opens a new flow on a SYN that reuses a flow's endpoints, as
