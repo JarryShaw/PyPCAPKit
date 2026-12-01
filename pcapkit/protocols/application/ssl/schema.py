@@ -32,9 +32,10 @@ from pcapkit.protocols.schema import EnumSchema, Schema, schema_final
 from pcapkit.utilities import config
 
 __all__ = [
-    'Extension', 'UnknownExtension', 'Empty', 'Opaque8', 'Opaque16',
+    'Extension', 'UnknownExtension', 'Empty', 'Opaque8', 'Opaque16', 'Opaque24',
     'ServerName', 'ServerNameList', 'ServerNameExtension',
-    'OCSPStatusRequest', 'CertificateStatusRequest', 'CertificateStatus', 'StatusRequestExtension',
+    'OCSPStatusRequest', 'CertificateStatusRequest', 'WiresharkCertificateStatusRequest', 'CertificateStatus',
+    'OCSPResponseList', 'WiresharkCertificateStatus', 'StatusRequestExtension',
     'NamedGroupList', 'SupportedGroupsExtension', 'ECPointFormatList', 'ECPointFormatsExtension',
     'SignatureSchemeList', 'SignatureAlgorithmsExtension', 'ProtocolNameList', 'ALPNExtension',
     'SignedCertificateTimestampList', 'SignedCertificateTimestampExtension',
@@ -242,6 +243,19 @@ class Opaque16(Schema):
 
 
 @schema_final
+class Opaque24(Schema):
+    """Header schema for an ``opaque <..2^24-1>`` vector item."""
+
+    #: Length of :attr:`data`.
+    length: 'int' = NumberField(length=3, signed=False)
+    #: The octets.
+    data: 'bytes' = BytesField(length=lambda pkt: pkt['length'])
+
+    if TYPE_CHECKING:
+        def __init__(self, length: 'int', data: 'bytes') -> 'None': ...
+
+
+@schema_final
 class ServerName(Schema):
     """Header schema for a ``ServerName`` (:rfc:`6066#section-3`)."""
 
@@ -322,6 +336,25 @@ class CertificateStatusRequest(Schema):
 
 
 @schema_final
+class WiresharkCertificateStatusRequest(Schema):
+    """Header schema for a ``CertificateStatusRequest`` as Wireshark's
+    ``ssl_dissect_hnd_hello_ext_status_request`` reads it: ``ocsp_multi`` carries an
+    ``OCSPStatusRequest`` too, as in a ``CertificateStatusRequestItemV2``
+    (:rfc:`6961#section-2.2`) with no ``request_length``."""
+
+    #: ``CertificateStatusType``.
+    status_type: 'int' = UInt8Field()
+    #: The request, for ``ocsp`` and ``ocsp_multi``.
+    request: 'OCSPStatusRequest' = ConditionalField(
+        SchemaField(length=lambda pkt: pkt['__length__'], schema=OCSPStatusRequest, packet={'__data_end__': True}),
+        lambda pkt: pkt['status_type'] in (1, 2),
+    )
+
+    if TYPE_CHECKING:
+        def __init__(self, status_type: 'int', request: 'Optional[OCSPStatusRequest]') -> 'None': ...
+
+
+@schema_final
 class CertificateStatus(Schema):
     """Header schema for a ``CertificateStatus`` (:rfc:`6066#section-8`), the body of a
     ``Certificate``'s ``status_request`` (:rfc:`9846#section-4.5.1.1`)."""
@@ -339,6 +372,43 @@ class CertificateStatus(Schema):
 
 
 @schema_final
+class OCSPResponseList(Schema):
+    """Header schema for an ``OCSPResponseList`` (:rfc:`6961#section-2.2`)."""
+
+    #: Length of :attr:`ocsp_response_list`.
+    length: 'int' = NumberField(length=3, signed=False)
+    #: DER-encoded ``OCSPResponse`` values.
+    ocsp_response_list: 'list[Opaque24]' = ListField(length=lambda pkt: pkt['length'], item_type=_item(Opaque24))
+
+    if TYPE_CHECKING:
+        def __init__(self, length: 'int', ocsp_response_list: 'list[Opaque24]') -> 'None': ...
+
+
+@schema_final
+class WiresharkCertificateStatus(Schema):
+    """Header schema for a ``CertificateStatus`` as :rfc:`6961#section-2.2` updates it, whose
+    ``ocsp_multi`` carries an :class:`OCSPResponseList`, as Wireshark's
+    ``tls_dissect_hnd_certificate_status`` reads it."""
+
+    #: ``CertificateStatusType``.
+    status_type: 'int' = UInt8Field()
+    #: Length of :attr:`response`, for ``ocsp``.
+    length: 'int' = ConditionalField(NumberField(length=3, signed=False), lambda pkt: pkt['status_type'] == 1)
+    #: DER-encoded ``OCSPResponse``, for ``ocsp``.
+    response: 'bytes' = ConditionalField(BytesField(length=lambda pkt: pkt['length']),
+                                         lambda pkt: pkt['status_type'] == 1)
+    #: The responses, for ``ocsp_multi``.
+    response_list: 'OCSPResponseList' = ConditionalField(
+        SchemaField(length=lambda pkt: pkt['__length__'], schema=OCSPResponseList, packet={'__data_end__': True}),
+        lambda pkt: pkt['status_type'] == 2,
+    )
+
+    if TYPE_CHECKING:
+        def __init__(self, status_type: 'int', length: 'Optional[int]' = None, response: 'Optional[bytes]' = None,
+                     response_list: 'Optional[OCSPResponseList]' = None) -> 'None': ...
+
+
+@schema_final
 class StatusRequestExtension(Extension, code=Enum_ExtensionType.status_request):
     """Header schema for ``status_request``."""
 
@@ -346,17 +416,19 @@ class StatusRequestExtension(Extension, code=Enum_ExtensionType.status_request):
     __structure__ = _structure(
         Enum_HandshakeType.client_hello, schema=CertificateStatusRequest, server_hello=Empty,
         certificate_request=Empty, certificate=CertificateStatus,
-        wireshark=_wireshark(Empty, client_hello=CertificateStatusRequest, certificate=CertificateStatus),
-        wireshark_dtls=_wireshark(Empty, client_hello=CertificateStatusRequest))
+        wireshark=_wireshark(Empty, client_hello=WiresharkCertificateStatusRequest,
+                             certificate=WiresharkCertificateStatus),
+        wireshark_dtls=_wireshark(Empty, client_hello=WiresharkCertificateStatusRequest))
     #: A ``CertificateStatusRequest`` in a ``ClientHello``, empty in a ``ServerHello`` or
     #: ``CertificateRequest``, a ``CertificateStatus`` in a ``Certificate``; with :envvar:`PCAPKIT_MIMIC` at
-    #: ``wireshark``, the request in a ``ClientHello``, the status in a TLS ``Certificate`` and empty in each
-    #: other message Wireshark reads extensions in, as its ``SSL_HND_HELLO_EXT_STATUS_REQUEST`` case does: it
-    #: reads the status under ``is_tls13``, which a DTLS 1.3 session fails.
-    data: 'CertificateStatusRequest | CertificateStatus | Empty | bytes' = SwitchField(selector=__structure__)
+    #: ``wireshark``, the request in a ``ClientHello``, the status in a TLS ``Certificate``, each taking
+    #: ``ocsp_multi`` too, and empty in each other message Wireshark reads extensions in, as its
+    #: ``SSL_HND_HELLO_EXT_STATUS_REQUEST`` case does: it reads the status under ``is_tls13``, which a
+    #: DTLS 1.3 session fails.
+    data: 'CertificateStatusRequest | WiresharkCertificateStatusRequest | CertificateStatus | WiresharkCertificateStatus | Empty | bytes' = SwitchField(selector=__structure__)  # pylint: disable=line-too-long
 
     if TYPE_CHECKING:
-        def __init__(self, data: 'CertificateStatusRequest | CertificateStatus | Empty | bytes') -> 'None': ...
+        def __init__(self, data: 'CertificateStatusRequest | WiresharkCertificateStatusRequest | CertificateStatus | WiresharkCertificateStatus | Empty | bytes') -> 'None': ...  # pylint: disable=line-too-long
 
 
 @schema_final

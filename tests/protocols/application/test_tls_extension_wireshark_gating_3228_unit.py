@@ -51,8 +51,8 @@ WIRESHARK = {
     # SSL_HND_HELLO_EXT_SERVER_NAME: ssl_dissect_hnd_hello_ext_server_name under hnd_type == CLIENT_HELLO.
     0: ('Empty', {CH: 'ServerNameList'}),
     # SSL_HND_HELLO_EXT_STATUS_REQUEST: ..._status_request for CLIENT_HELLO, and
-    # tls_dissect_hnd_certificate_status for a TLS 1.3 CERTIFICATE (#3254).
-    5: ('Empty', {CH: 'CertificateStatusRequest', CT: 'CertificateStatus'}),
+    # tls_dissect_hnd_certificate_status for a TLS 1.3 CERTIFICATE (#3254), each reading ocsp_multi too (#3274).
+    5: ('Empty', {CH: 'WiresharkCertificateStatusRequest', CT: 'WiresharkCertificateStatus'}),
     # SSL_HND_HELLO_EXT_SUPPORTED_GROUPS: ..._supported_groups in either branch.
     10: ('NamedGroupList', {}),
     # SSL_HND_HELLO_EXT_EC_POINT_FORMATS: ..._ec_point_formats in either branch.
@@ -117,6 +117,8 @@ BODIES = {
     'ServerNameList': _vec(b'\x00' + _vec(b'example.com')),
     'CertificateStatusRequest': b'\x01' + _vec(b'') + _vec(b''),
     'CertificateStatus': b'\x01' + _vec(b'\x30\x00', 3),
+    'WiresharkCertificateStatusRequest': b'\x02' + _vec(b'') + _vec(b''),
+    'WiresharkCertificateStatus': b'\x02' + _vec(_vec(b'\x30\x00', 3), 3),
     'NamedGroupList': _vec(b'\x00\x17'),
     'ECPointFormatList': _vec(b'\x00', 1),
     'SignatureSchemeList': _vec(b'\x04\x03'),
@@ -154,6 +156,8 @@ def kwargs(name: str) -> 'dict[str, Any]':
         'ServerNameList': {'server_name_list': (D.ServerName(name_type=0, name=b'example.com'),)},
         'CertificateStatusRequest': {},
         'CertificateStatus': {'response': b'\x30\x00'},
+        'WiresharkCertificateStatusRequest': {'status_type': 2},
+        'WiresharkCertificateStatus': {'status_type': 2, 'ocsp_response_list': (b'\x30\x00',)},
         'NamedGroupList': {'named_group_list': (0x17,)},
         'ECPointFormatList': {'ec_point_format_list': (0,)},
         'SignatureSchemeList': {'supported_signature_algorithms': (0x0403,)},
