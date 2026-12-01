@@ -175,16 +175,15 @@ class RfcCellTests(unittest.TestCase):
                     self.assertEqual(made.hex(), _ext(code, body).hex())
                     self.assertEqual(logs.messages, [])
 
-    def test_dpkt_reads_as_unset(self) -> None:
-        """``scapy`` reads these cells as Scapy does, which
-        ``test_tls_extension_scapy_gating_3264_unit.py`` checks (#3264)."""
+    def test_dpkt_and_scapy_read_as_unset(self) -> None:
         proto = _proto(dtls=False)
         for name, code, msg_type, body, model, kwargs in cells():
-            with self.subTest(cell=name), mimic('dpkt'):
-                ext, = proto._read_tls_extensions(_ext(code, body), msg_type=msg_type)  # pylint: disable=protected-access
-                self.assertEqual(ext.data, model)
-                made = proto._make_tls_extensions([(code, kwargs)], msg_type=msg_type)  # pylint: disable=protected-access
-                self.assertEqual(made.hex(), _ext(code, body).hex())
+            for value in ('dpkt', 'scapy'):
+                with self.subTest(cell=name, mimic=value), mimic(value):
+                    ext, = proto._read_tls_extensions(_ext(code, body), msg_type=msg_type)  # pylint: disable=protected-access
+                    self.assertEqual(ext.data, model)
+                    made = proto._make_tls_extensions([(code, kwargs)], msg_type=msg_type)  # pylint: disable=protected-access
+                    self.assertEqual(made.hex(), _ext(code, body).hex())
 
 
 class WiresharkDtlsTests(unittest.TestCase):

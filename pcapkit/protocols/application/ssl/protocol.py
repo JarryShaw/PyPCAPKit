@@ -765,7 +765,7 @@ class SSL(Application[_PT, _ST], Generic[_PT, _ST]):  # pylint: disable=abstract
     These extensions decode, each only in the handshake messages its RFC
     defines it in, and ``connection_id`` only in a DTLS record
     (:rfc:`9146#section-10.2`), unless :data:`~pcapkit.utilities.config.MIMIC`
-    is ``'wireshark'`` or ``'scapy'`` (below):
+    is ``'wireshark'`` (below):
 
     .. list-table::
        :header-rows: 1
@@ -849,20 +849,9 @@ class SSL(Application[_PT, _ST], Generic[_PT, _ST]):  # pylint: disable=abstract
     (:ref:`mimic-mode`). Where its ``case`` reads nothing in a message, the
     extension is empty there, as ``ssl_end_vector`` flags any octet left, but
     for ``connection_id``, whose ``case`` reads past an empty body; a structure
-    this module has no schema for keeps its octets.
-
-    With :data:`~pcapkit.utilities.config.MIMIC` at ``'scapy'``, each type
-    decodes and builds in a TLS record as the class Scapy's
-    ``_ExtensionsField.m2i`` (:file:`scapy/layers/tls/extensions.py`) picks for
-    it reads it, in the messages whose Scapy class reads an extension list: by
-    type alone, but for ``key_share``, ``pre_shared_key``,
-    ``supported_versions`` and ``early_data``, which it picks by ``msgtype``. A
-    type it has no class for keeps its octets, and a DTLS record keeps the RFCs'
-    messages, as Scapy dissects no DTLS (:ref:`mimic-mode`).
-
-    Each schema's ``data`` in :mod:`pcapkit.protocols.application.ssl.schema`
-    names its messages, and the parsers and constructors here document their
-    RFCs'.
+    this module has no schema for keeps its octets. Each schema's
+    ``data`` in :mod:`pcapkit.protocols.application.ssl.schema` names its
+    messages, and the parsers and constructors here document their RFCs'.
 
     GREASE values (:rfc:`8701`) are ``Reserved`` extension types with no
     decoder, so their bodies stay raw octets.
@@ -888,10 +877,9 @@ class SSL(Application[_PT, _ST], Generic[_PT, _ST]):  # pylint: disable=abstract
        ``connection_id`` decodes and builds in a TLS record (:issue:`3224`),
        each extension in the messages Wireshark reads it in
        (:issue:`3228`), and ``status_request`` of ``ocsp_multi`` as
-       Wireshark reads it (:issue:`3274`). With it at ``'scapy'``, each
-       extension decodes in the messages Scapy reads it in (:issue:`3264`).
-       An extension breaking a vector bound or value rule warns on a parse and
-       is refused on a construction (:issue:`3272`).
+       Wireshark reads it (:issue:`3274`). An extension breaking a vector
+       bound or value rule warns on a parse and is refused on a construction
+       (:issue:`3272`).
 
     """
 
@@ -1858,9 +1846,7 @@ class SSL(Application[_PT, _ST], Generic[_PT, _ST]):  # pylint: disable=abstract
                               **kwargs: 'Any') -> 'Schema_ServerNameExtension':
         """Make a ``server_name`` extension.
 
-        ``data`` decides the structure when given, ``msg_type`` otherwise. With
-        :envvar:`PCAPKIT_MIMIC` at ``scapy``, no server names build it empty, as
-        Scapy's ``ServerLenField`` writes no list length for none.
+        ``data`` decides the structure when given, ``msg_type`` otherwise.
 
         Args:
             ext_type: Extension type.
@@ -1879,11 +1865,9 @@ class SSL(Application[_PT, _ST], Generic[_PT, _ST]):  # pylint: disable=abstract
         """
         if data is None:
             layout = _layout(self, Schema_ServerNameExtension, msg_type)
-            listed = tuple(server_name_list)
-            if layout is Schema_ServerNameList and (
-                    listed or not Schema_ServerNameExtension.__structure__.empty(dtls=self._dtls)):
-                data = Data_ServerNameList(server_name_list=listed)
-            elif layout in (Schema_ServerNameList, Schema_Empty):
+            if layout is Schema_ServerNameList:
+                data = Data_ServerNameList(server_name_list=tuple(server_name_list))
+            elif layout is Schema_Empty:
                 data = Data_Empty()
         if isinstance(data, Data_ServerNameList):
             names = [Schema_ServerName(name_type=name.name_type, length=len(name.name), name=name.name)
