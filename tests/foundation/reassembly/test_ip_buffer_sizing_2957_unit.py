@@ -128,11 +128,13 @@ class TestIPReassemblyBufferSizing(unittest.TestCase):
                     self.assertEqual(datagram.payload,
                                      (DATA[:8],) if strict else DATA[:8] + bytes(100))
 
-    def test_a_received_block_reaching_past_the_buffer_reads_zeros_up_to_the_total_length(self) -> None:
+    def test_the_octets_past_the_buffer_read_as_a_hole_up_to_the_total_length(self) -> None:
         # The 3-octet final fragment at 16 marks its block 16-23, and a later
         # final fragment at 8 declares 16 octets but carries 8, so the total
-        # data length is 24 while the buffer ends at octet 19. IPv4 only: IPv6
-        # abandons the datagram on the second fragment's overlap (#2547).
+        # data length is 24 while the buffer ends at octet 19. That moves the
+        # end, so block 16-23 is a hole again and octets 19-23 never arrive
+        # (#3287). IPv4 only: IPv6 abandons the datagram on the second
+        # fragment's overlap (#2547).
         from pcapkit.foundation.reassembly.data import Completion
         from pcapkit.foundation.reassembly.ipv4.reassembly import IPv4
 
@@ -144,12 +146,12 @@ class TestIPReassemblyBufferSizing(unittest.TestCase):
                 reasm(self._packet(num=2, fo=8, mf=False, payload=DATA[8:16], tl=36))
                 datagram, = reasm.datagram
                 self.assertIs(datagram.completed, Completion.PARTIAL)
-                self.assertEqual(datagram.payload, (tail,) if strict else bytes(8) + tail)
+                self.assertEqual(datagram.payload, (DATA[8:16],) if strict else bytes(8) + tail)
 
                 reasm(self._packet(num=3, fo=0, mf=True, payload=DATA[:8]))
                 datagram, = reasm.datagram
-                self.assertIs(datagram.completed, Completion.COMPLETE)
-                self.assertEqual(datagram.payload, DATA[:8] + tail)
+                self.assertIs(datagram.completed, Completion.PARTIAL)
+                self.assertEqual(datagram.payload, (DATA[:16],) if strict else DATA[:8] + tail)
 
 
 if __name__ == '__main__':
