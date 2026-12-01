@@ -5,8 +5,9 @@ Unset, an IPv4 fragment overwrites the octets it overlaps (RFC 791, section 3.2)
 an IPv6 one abandons its datagram as OVERLAP (RFC 8200, section 4.5). A fragment after
 which the datagram would end before octets received for it abandons an IPv6 datagram
 too, as fragments that do not fit, while an IPv4 one keeps RFC 791's total data length
-and warns of the octets past it (#3275). ``dpkt``, which reassembles nothing, and
-``scapy`` keep those rules.
+and warns of the octets past it (#3275). ``dpkt``, which reassembles nothing, keeps
+those rules. ``scapy`` follows Scapy's ``_defrag_ip_pkt`` for IPv4, keeping RFC 8200's
+for an IPv6 overlap, as ``defragment6`` warns of one (#3306, #3316).
 
 Under ``PCAPKIT_MIMIC=wireshark`` both versions resolve as ``fragment_add_work`` in
 Wireshark's ``epan/reassemble.c`` does (#3227): no datagram is abandoned, the first
@@ -139,13 +140,20 @@ class TestADatagramsEnd(unittest.TestCase):
                     # NOTE: the first tail fixes the end at 48, so frame 2 drops nothing.
                     self.assertEqual((summary(reasm), warned), (waiting, []))
                     continue
+                if value == 'scapy':
+                    # ``_defrag_ip_pkt`` finds a gap below each tail, so each drops its buffer
+                    self.assertEqual((summary(reasm), warned),
+                                     ([((3,), Completion.PARTIAL, (DATA[:8],)), ((1,), Completion.OVERLAP, ()),
+                                       ((2,), Completion.OVERLAP, ())], []))
+                    continue
                 # RFC 791's result stays, and frame 1's octets are reported as it leaves them out
                 self.assertEqual(summary(reasm), [((1, 2, 3), Completion.COMPLETE, DATA[:16])])
                 self.assertEqual(warned, ['IPv4: datagram 7 from 192.0.2.1 to 192.0.2.2 ends at octet 16, '
                                           'dropping octets 32-47 received for it (frame 2)'])
             with self.subTest(v6=True, mimic=value), mimic(value):
                 reasm, warned = feed(True, PROBE)
-                if value == 'wireshark':
+                # NOTE: under ``scapy`` the end stays at the furthest octet, 48, so the hole waits.
+                if value in ('wireshark', 'scapy'):
                     self.assertEqual((summary(reasm), warned), (waiting, []))
                     continue
                 # abandoned on frame 2, whose octets are not kept; frame 3 opens a buffer of its own
@@ -163,6 +171,13 @@ class TestADatagramsEnd(unittest.TestCase):
             for v6 in (False, True):
                 with self.subTest(v6=v6, mimic=value), mimic(value):
                     reasm, warned = feed(v6, fragments)
+                    if value == 'scapy':
+                        # the IPv4 tail has a gap below it; an IPv6 datagram ends at octet 24
+                        self.assertEqual(warned, [])
+                        self.assertEqual(summary(reasm), [((1, 2, 3), Completion.COMPLETE, DATA[:24])] if v6 else
+                                         [((2, 3), Completion.PARTIAL, (DATA[:8], DATA[16:24])),
+                                          ((1,), Completion.OVERLAP, ())])
+                        continue
                     if v6 and value != 'wireshark':
                         self.assertEqual(summary(reasm), [((3,), Completion.PARTIAL, (DATA[:8],)),
                                                           ((1, 2), Completion.OVERLAP, (DATA[8:16],))])
@@ -181,6 +196,12 @@ class TestADatagramsEnd(unittest.TestCase):
             for v6 in (False, True):
                 with self.subTest(v6=v6, mimic=value), mimic(value):
                     reasm, warned = feed(v6, fragments)
+                    if value == 'scapy' and not v6:
+                        # ``_defrag_ip_pkt`` finds a gap below each tail, so each drops its buffer
+                        self.assertEqual((summary(reasm), warned),
+                                         ([((3,), Completion.PARTIAL, (DATA[:8],)), ((1,), Completion.OVERLAP, ()),
+                                           ((2,), Completion.OVERLAP, ())], []))
+                        continue
                     if value != 'wireshark':
                         self.assertEqual((summary(reasm), warned),
                                          ([((1, 2, 3), Completion.COMPLETE, DATA[:24])], []))
@@ -235,6 +256,13 @@ class TestOverlappingFragments(unittest.TestCase):
                         reasm, warned = feed(v6, fragments)
                         self.assertEqual(warned, [])
                         datagrams = reasm.datagram
+                        if value == 'scapy' and not v6:
+                            # ``_defrag_ip_pkt`` drops the buffer at frame 3, which is not merged
+                            datagram, = datagrams
+                            self.assertEqual((datagram.index, datagram.completed, datagram.payload),
+                                             ((1, 2, 3), Completion.OVERLAP, (latest[:-len(z)],)))
+                            self.assertEqual(datagram.conflict, conflict)
+                            continue
                         if v6 and value != 'wireshark':
                             # RFC 8200 abandons the datagram on frame 2, which overlaps frame 1
                             self.assertEqual([(d.index, d.completed) for d in datagrams],
@@ -300,14 +328,19 @@ class TestEveryEngineReachesTheSites(unittest.TestCase):
                         got = reassemble(self, engine, frames(v6, copies), v6=v6, pcapng=pcapng)
                         if value == 'wireshark':
                             self.assertEqual(got, [((1, 2, 3), Completion.COMPLETE, b'A' * 8 + b'ZZZZ')])
+                        elif value == 'scapy' and not v6:
+                            self.assertEqual(got, [((1, 2, 3), Completion.OVERLAP, (b'B' * 8,))])
                         elif v6:
                             self.assertEqual(got, [((3,), Completion.PARTIAL, (b'ZZZZ',)),
                                                    ((1, 2), Completion.OVERLAP, (b'A' * 8,))])
                         else:
                             self.assertEqual(got, [((1, 2, 3), Completion.COMPLETE, b'B' * 8 + b'ZZZZ')])
                         got = reassemble(self, engine, frames(v6, PROBE), v6=v6, pcapng=pcapng)
-                        if value == 'wireshark':
+                        if value == 'wireshark' or value == 'scapy' and v6:
                             self.assertEqual(got, [((1, 2, 3), Completion.PARTIAL, (DATA[:16], DATA[32:48]))])
+                        elif value == 'scapy':
+                            self.assertEqual(got, [((3,), Completion.PARTIAL, (DATA[:8],)),
+                                                   ((1,), Completion.OVERLAP, ()), ((2,), Completion.OVERLAP, ())])
                         elif v6:
                             self.assertEqual(got, [((3,), Completion.PARTIAL, (DATA[:8],)),
                                                    ((1, 2), Completion.OVERLAP, (DATA[32:48],))])

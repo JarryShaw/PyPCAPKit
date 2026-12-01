@@ -204,6 +204,7 @@ Terminology
            |                         |--> 'extent' : (list) merged fragments, sorted and disjoint
            |                         |                |--> (tuple) (start, stop, mf), stop exclusive
            |                         |                |--> ...
+           |                         |--> 'fragment' : (list) always empty: IPv6 lines up no fragments
            |--> (tuple) BUFID ...
 
        .. note::

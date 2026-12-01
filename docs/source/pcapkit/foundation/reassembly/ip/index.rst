@@ -133,6 +133,15 @@ Departures from the procedure above:
   earliest of equal ones, and a fragment the capture cut short, holding fewer
   octets than its header declares, stays out of reassembly, as Wireshark's do
   (:issue:`3227`, :issue:`3288`, :ref:`mimic-mode`).
+* With :envvar:`PCAPKIT_MIMIC` at ``scapy``, an IPv4 datagram completes only
+  at a fragment with **MF** clear, as Scapy's ``_defrag_ip_pkt`` does, and is
+  abandoned there as
+  :attr:`~pcapkit.foundation.reassembly.data.Completion.OVERLAP` unless its
+  fragments, in order of offset, each start where the lengths declared before
+  them end; it then holds the octets each fragment holds, joined. An IPv6
+  datagram ends at the furthest octet received once a fragment with **M**
+  clear has come, as ``defragment6`` never reads **M** (:issue:`3306`,
+  :ref:`mimic-mode`).
 * ``TDL`` starts at ``-1`` rather than ``0``, so that a datagram carrying no
   data can complete (:issue:`1359`).
 * Only the final fragment's partial last ``RCVBT`` block is set. A non-final

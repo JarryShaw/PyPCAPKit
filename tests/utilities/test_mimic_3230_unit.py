@@ -286,7 +286,7 @@ class IPReassemblyTests(unittest.TestCase):
     def test_scapy_joins_an_atomic_fragment_to_its_buffer(self) -> None:
         from pcapkit.foundation.reassembly.data import Completion
 
-        # NOTE: frame 2 overlaps no octet of frame 1, but ends the datagram before it.
+        # NOTE: frame 2 overlaps no octet of frame 1, and its M clear would end the datagram before it.
         packets = [fragment(v6=True, num=1, fo=16, mf=False, payload=b'C' * 16, timestamp=1.0),
                    fragment(v6=True, num=2, fo=0, mf=False, payload=b'B' * 16, timestamp=2.0)]
         for value in VALUES:
@@ -297,10 +297,10 @@ class IPReassemblyTests(unittest.TestCase):
                     if value != 'scapy':
                         self.assertEqual(held, [packets[0].bufid])
                         continue
-                    # joined, the buffer is abandoned with frame 1's octets, not completed without them
+                    # joined, it ends the datagram no sooner than frame 1, so the two complete it (#3306)
                     datagram, = reasm.datagram
-                    self.assertEqual((held, datagram.index, datagram.completed), ([], (1, 2), Completion.OVERLAP))
-                    self.assertEqual(datagram.payload, (b'C' * 16,) if strict else bytes(16) + b'C' * 16)
+                    self.assertEqual((held, datagram.index, datagram.completed), ([], (1, 2), Completion.COMPLETE))
+                    self.assertEqual(datagram.payload, b'B' * 16 + b'C' * 16)
 
     def test_wireshark_and_scapy_lift_the_timeout(self) -> None:
         from pcapkit.foundation.reassembly.data import Completion
@@ -311,6 +311,11 @@ class IPReassemblyTests(unittest.TestCase):
                 with self.subTest(mimic=value, v6=v6), mimic(value):
                     lifted = (math.inf, [((1, 2), Completion.COMPLETE)])
                     self.assertEqual(expiry(v6), lifted if value in ('wireshark', 'scapy') else expired)
+                    if value == 'scapy' and not v6:
+                        # NOTE: ``_defrag_ip_pkt`` drops frame 2's buffer, a gap below its tail (#3306).
+                        self.assertEqual(expiry(v6, timeout=60.0),
+                                         (60.0, [((1,), Completion.TIMEOUT), ((2,), Completion.OVERLAP)]))
+                        continue
                     self.assertEqual(expiry(v6, timeout=60.0), expired)
 
 

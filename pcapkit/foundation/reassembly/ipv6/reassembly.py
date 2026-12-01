@@ -114,7 +114,9 @@ class IPv6(IP):
        :data:`~pcapkit.utilities.config.MIMIC` at ``'wireshark'``, no fragment
        abandons its datagram (:issue:`3227`), and one the capture cut short,
        holding fewer octets than its Payload Length declares, stays out of
-       reassembly (:issue:`3288`).
+       reassembly (:issue:`3288`). With ``'scapy'``, a datagram ends at the
+       furthest octet received once a fragment with **M** clear has come
+       (:issue:`3306`).
 
     """
 
@@ -165,11 +167,9 @@ class IPv6(IP):
     #: (:issue:`3224`). At ``'scapy'``, it joins the buffer its BUFID names, as
     #: any other fragment does: Scapy's ``defragment6`` in
     #: :file:`scapy/layers/inet6.py` groups fragments by Identification and
-    #: never reads **M** (:issue:`3257`). The mimic stops at the join: the
-    #: fragment still ends the datagram, so one ending it before a fragment
-    #: already merged abandons it as
-    #: :attr:`Completion.OVERLAP <pcapkit.foundation.reassembly.data.Completion.OVERLAP>`,
-    #: where ``defragment6`` would concatenate their octets.
+    #: never reads **M** (:issue:`3257`). Joined, it ends the datagram no
+    #: sooner than the furthest octet received, as :attr:`__discard_overlap__`
+    #: has it (:issue:`3306`).
     __isolate_atomic__ = True
 
     #: bool: A fragment that overlaps another of its datagram abandons that
@@ -191,6 +191,14 @@ class IPv6(IP):
     #: abandons, as ``fragment_add_work`` in :file:`epan/reassemble.c` abandons
     #: no datagram; the octets past its end are reported instead, as for IPv4
     #: (:issue:`3227`).
+    #:
+    #: At ``'scapy'``, an overlap still abandons: Scapy's ``defragment6`` in
+    #: :file:`scapy/layers/inet6.py` concatenates it after a warning, and
+    #: :issue:`3316` reads such a flag as unset. ``defragment6`` never reads
+    #: **M**, so a datagram ends at the furthest octet received once a
+    #: fragment with **M** clear has come, and none abandons it by ending it
+    #: early; a hole it pads with ``X`` after the same warning, so the datagram
+    #: waits for it (:issue:`3306`).
     __discard_overlap__ = True
 
     ##########################################################################
