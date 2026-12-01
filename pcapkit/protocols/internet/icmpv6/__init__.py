@@ -98,6 +98,7 @@ from pcapkit.protocols.internet.icmpv6.data import \
     PrefixInformationOption as Data_PrefixInformationOption
 from pcapkit.protocols.internet.icmpv6.data import \
     RAFlagsExtensionOption as Data_RAFlagsExtensionOption
+from pcapkit.protocols.internet.icmpv6.data import RawName as Data_RawName
 from pcapkit.protocols.internet.icmpv6.data import RDNSSOption as Data_RDNSSOption
 from pcapkit.protocols.internet.icmpv6.data import Redirect as Data_Redirect
 from pcapkit.protocols.internet.icmpv6.data import \
