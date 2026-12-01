@@ -302,6 +302,31 @@ switch follows, and how a site refuses under its RFC, are on :ref:`rfc-conforman
        and ``_defrag_ip_pkt`` defragments an IPv4 one only from fragments
        running from offset zero with no gap or overlap
        (:file:`scapy/layers/inet.py`)
+   * - IPv4 and IPv6 reassembly, a fragment with **MF** clear ending past an
+       earlier one, :meth:`IP.reassembly
+       <pcapkit.foundation.reassembly.ip.reassembly.IP.reassembly>`
+     - unset
+     - it ends the datagram (:rfc:`791#section-3.2`), and the earlier one's
+       partial last block is a hole again unless a fragment held it whole, so
+       the datagram waits for the rest of that block, or times out
+       (:rfc:`8200#section-4.5`)
+   * -
+     - ``wireshark``
+     - the earlier one keeps the end, and the octets past it are warned of:
+       ``fragment_add_work`` sets ``datalen`` once, flags the later one
+       ``FD_MULTIPLETAILS``, and copies nothing past ``datalen``
+       (:file:`reassemble.c`)
+   * -
+     - ``dpkt``
+     - as unset, since DPKT reassembles nothing (:file:`dpkt/ip.py`,
+       :file:`dpkt/ip6.py`)
+   * -
+     - ``scapy``
+     - as unset, where Scapy differs: ``_defrag_ip_pkt`` drops an IPv4 buffer
+       at a fragment with **MF** clear unless its fragments run from offset
+       zero with no gap or overlap (:file:`scapy/layers/inet.py`), and
+       ``defragment6`` fills an IPv6 hole with ``X`` octets
+       (:file:`scapy/layers/inet6.py`)
    * - TLS and DTLS extensions, by handshake message,
        :mod:`pcapkit.protocols.application.ssl.schema`
      - unset

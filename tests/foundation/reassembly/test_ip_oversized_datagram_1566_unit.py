@@ -54,10 +54,10 @@ class TestIPReassemblyOversizedDatagram(unittest.TestCase):
         return IPv4, IPv6
 
     def test_a_final_fragment_declaring_more_than_the_buffer_does_not_complete(self) -> None:
-        # The 7-octet final fragment marks the last block, so every block
-        # reads received once the long one declares a total data length past
-        # the buffer: 65579 is the issue's, and 65536 the shortest -- which a
-        # check of ``(TDL + 7) // 8`` against ``len(RCVBT)`` lets through.
+        # The 7-octet final fragment marks the last block, and the long one
+        # declares a total data length past the buffer: 65579 is the issue's,
+        # and 65536 the shortest. Moving the end reopens the last block, which
+        # the clipped long one cannot fill, so the runs stop before it (#3287).
         from pcapkit.foundation.reassembly.data import Completion
         from pcapkit.foundation.reassembly.ipv4.reassembly import IPv4
 
@@ -72,7 +72,7 @@ class TestIPReassemblyOversizedDatagram(unittest.TestCase):
                     self.assertIs(datagram.completed, Completion.PARTIAL)
                     self.assertEqual(datagram.index, (1, 2, 3))
                     self.assertEqual(datagram.payload,
-                                     (DATA[:BUFFER],) if strict else DATA[:BUFFER])
+                                     (DATA[:LAST],) if strict else DATA[:BUFFER])
                     self.assertEqual(datagram.conflict, ())
 
     def test_the_issues_repro_is_partial(self) -> None:

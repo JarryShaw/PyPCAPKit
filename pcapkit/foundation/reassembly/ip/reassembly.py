@@ -50,13 +50,14 @@ class IP(ReassemblyBase[Packet[_AT], Datagram[_AT], BufferID, Buffer[_AT]], Gene
             reassembled as the tuple of its received runs, empty if none was;
             otherwise as one contiguous payload, its holes zero-filled -- or,
             while the total length is unknown, only the prefix up to the first
-            hole. Receipt is tracked in 8-octet blocks, and only the final
-            fragment's partial last block counts as received -- a non-final
-            fragment's, or a snaplen-truncated or buffer-clipped fragment's,
-            does not: it is left out of the runs and ends the prefix, but once
-            the total length is known the contiguous payload keeps its real
-            octets, with only the rest of the hole zero-filled. A datagram
-            longer than its length field can declare is never complete
+            hole. Receipt is tracked in 8-octet blocks, and only the partial
+            last block of the fragment ending the datagram counts as received --
+            a non-final fragment's, a final fragment's once a later one moves
+            the end, or a snaplen-truncated or buffer-clipped fragment's, does
+            not: it is left out of the runs and ends the prefix, but once the
+            total length is known the contiguous payload keeps its real octets,
+            with only the rest of the hole zero-filled. A datagram longer than
+            its length field can declare is never complete
         store: if store reassembled datagram in memory, i.e.,
             :attr:`self._dtgram <pcapkit.foundation.reassembly.reassembly.Reassembly._dtgram>`
             (if not, datagram will be discarded after callback)
@@ -108,6 +109,11 @@ class IP(ReassemblyBase[Packet[_AT], Datagram[_AT], BufferID, Buffer[_AT]], Gene
        **MF** clear fixes the total data length, and an octet several
        fragments hold comes from the one with the lowest offset, the earliest
        of equal ones (:issue:`3227`).
+
+       A fragment with **MF** clear that moves the datagram's end leaves the
+       partial last block of the one that ended it a hole, unless a fragment
+       held that block whole, so the datagram waits for the rest of that block
+       (:issue:`3287`).
 
     """
     if TYPE_CHECKING:
@@ -359,6 +365,17 @@ class IP(ReassemblyBase[Packet[_AT], Datagram[_AT], BufferID, Buffer[_AT]], Gene
         # the octets before ``lead``; ``conflicts`` above is what records that
         # it *disagreed* with what it overwrote, which RFC 791 leaves unrecorded.
         buf.datagram[lead:stop] = payload[lead - start:]
+
+        # A partial last block counts as received only while its fragment ends the
+        # datagram, so once a fragment with MF clear moves the end, the block the
+        # old end fell in is a hole again, unless a fragment held it whole (#3287).
+        # Each move clears the one such block, so no other can be stale.
+        if 0 <= buf.TDL != tdl and buf.TDL % 8:
+            block = buf.TDL // 8
+            base = buf.TDL - buf.TDL % 8
+            if block < len(buf.RCVBT) and not any(first <= base and end >= base + 8
+                                                  for (first, end, _) in buf.extent):
+                buf.RCVBT[block] = 0
 
         # Set RCVBT bits (in 8 octets) for the blocks this fragment actually
         # filled. Only the final fragment, held in full and ending where the

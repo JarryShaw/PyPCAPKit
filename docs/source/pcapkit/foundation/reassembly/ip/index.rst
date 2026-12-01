@@ -137,7 +137,9 @@ Departures from the procedure above:
 * Only the final fragment's partial last ``RCVBT`` block is set. A non-final
   fragment carries a multiple of 8 octets, so one ending mid-block was cut or
   is malformed, and setting its last block would complete the datagram with
-  octets nobody sent (:issue:`1567`).
+  octets nobody sent (:issue:`1567`). For the same reason, a later fragment
+  with **MF** clear that moves ``TDL`` clears the block an earlier one set,
+  unless a fragment filled it whole (:issue:`3287`).
 * Reassembly resources are not allocated whole: the data buffer and ``RCVBT``
   grow with the fragments a buffer holds (:issue:`2957`).
 * A datagram longer than the data buffer's largest length, 65,535 octets, is
