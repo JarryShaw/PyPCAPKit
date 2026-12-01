@@ -146,7 +146,11 @@ class Datagram(DeferredPacket, Info, Generic[_AT]):
     #: abandons the datagram on the overlapping fragment, without writing it
     #: (:rfc:`8200#section-4.5`), so there a conflict comes only with
     #: :attr:`Completion.OVERLAP
-    #: <pcapkit.foundation.reassembly.data.Completion.OVERLAP>`.
+    #: <pcapkit.foundation.reassembly.data.Completion.OVERLAP>`. With
+    #: :data:`~pcapkit.utilities.config.MIMIC` at ``'wireshark'``, neither
+    #: version abandons, and :attr:`payload` holds, over a contested range, the
+    #: octets of the fragment with the lowest offset, the earliest of equal
+    #: ones, as Wireshark's ``fragment_add_work`` copies them (:issue:`3227`).
     #:
     #: :attr:`Buffer.RCVBT <pcapkit.foundation.reassembly.ip.data.Buffer.RCVBT>`
     #: only records receipt in 8-octet blocks, coarser than the octet
@@ -178,6 +182,7 @@ class Buffer(Info, Generic[_AT]):
 
        :attr:`datagram` and :attr:`RCVBT` grow with the fragments the buffer
        holds, rather than being allocated at their largest (:issue:`2957`).
+       :attr:`extent` is kept for IPv4 too (:issue:`3227`).
 
     """
 
@@ -210,10 +215,11 @@ class Buffer(Info, Generic[_AT]):
     conflict: 'list[tuple[int, int]]'
     #: Extent of each fragment merged into this buffer, as ``(start, stop,
     #: mf)``: its first octet, one past its last, and its **MF** (**M**) flag,
-    #: sorted by ``start``. Kept only where an overlapping fragment abandons
-    #: the datagram, i.e. for IPv6, whose merged fragments therefore never
-    #: overlap; empty for IPv4. See
-    #: :attr:`IP.__discard_overlap__ <pcapkit.foundation.reassembly.ip.reassembly.IP.__discard_overlap__>`.
+    #: sorted by ``start``, an empty one left out. Where an overlapping
+    #: fragment abandons the datagram, as for IPv6 (:attr:`IP.__discard_overlap__
+    #: <pcapkit.foundation.reassembly.ip.reassembly.IP.__discard_overlap__>`),
+    #: ``stop`` ends the length the fragment declares, and the extents never
+    #: overlap; otherwise it ends the octets the fragment holds.
     #:
     #: .. versionadded:: 1.6.0
     extent: 'list[tuple[int, int, bool]]'

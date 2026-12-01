@@ -120,6 +120,18 @@ Departures from the procedure above:
   :rfc:`8200#section-4.5`; the datagram is reported as
   :attr:`~pcapkit.foundation.reassembly.data.Completion.OVERLAP`
   (:issue:`2547`).
+* So does an IPv6 fragment after which the datagram would end before octets
+  received for it -- one with **M** clear ending before them, or one with
+  **M** set reaching past where such a fragment ended it -- as fragments that
+  do not fit (:rfc:`8200#section-4.5`). An IPv4 datagram keeps the ``TDL`` the
+  procedure above sets, and the octets past it are reported through
+  :func:`~pcapkit.utilities.conformance.anomalous`, since :rfc:`791` is silent
+  on them (:issue:`3275`).
+* With :envvar:`PCAPKIT_MIMIC` at ``wireshark``, no fragment abandons its
+  datagram, the first fragment with **MF** clear fixes ``TDL``, and an octet
+  several fragments hold comes from the one with the lowest offset, the
+  earliest of equal ones, as Wireshark's do (:issue:`3227`,
+  :ref:`mimic-mode`).
 * ``TDL`` starts at ``-1`` rather than ``0``, so that a datagram carrying no
   data can complete (:issue:`1359`).
 * Only the final fragment's partial last ``RCVBT`` block is set. A non-final

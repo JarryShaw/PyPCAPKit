@@ -103,6 +103,14 @@ class IPv6(IP):
        :rfc:`8200#section-4.5`; 1.5.x overwrote the octets it overlapped, as
        :rfc:`791` has IPv4 do (:issue:`2547`).
 
+    .. versionchanged:: 1.10.0
+
+       A fragment after which the datagram would end before octets received
+       for it abandons the datagram as ``OVERLAP``, where 1.9.x completed it
+       without them (:issue:`3275`). With
+       :data:`~pcapkit.utilities.config.MIMIC` at ``'wireshark'``, no fragment
+       abandons its datagram (:issue:`3227`).
+
     """
 
     ##########################################################################
@@ -169,6 +177,15 @@ class IPv6(IP):
     #: :attr:`Datagram.index <pcapkit.foundation.reassembly.ip.data.Datagram.index>`.
     #: A later fragment of an abandoned datagram opens a new buffer, as one
     #: does after a datagram completes (:issue:`2547`).
+    #:
+    #: A fragment after which the datagram would end before octets received
+    #: for it does not fit either, so it abandons the datagram too: one with
+    #: **M** clear ending before them, or one with **M** set reaching past where
+    #: such a fragment ended it (:issue:`3275`). With
+    #: :data:`~pcapkit.utilities.config.MIMIC` at ``'wireshark'``, none
+    #: abandons, as ``fragment_add_work`` in :file:`epan/reassemble.c` abandons
+    #: no datagram; the octets past its end are reported instead, as for IPv4
+    #: (:issue:`3227`).
     __discard_overlap__ = True
 
     ##########################################################################

@@ -247,6 +247,61 @@ switch follows, and how a site refuses under its RFC, are on :ref:`rfc-conforman
      - no buffer is abandoned by time, as ``_defrag_ip_pkt`` and
        ``defragment6`` read no clock (:file:`scapy/layers/inet.py`,
        :file:`scapy/layers/inet6.py`)
+   * - IPv4 and IPv6 reassembly, overlapping fragments,
+       :attr:`IP.__discard_overlap__
+       <pcapkit.foundation.reassembly.ip.reassembly.IP.__discard_overlap__>`
+     - unset
+     - an IPv4 fragment overwrites the octets it overlaps
+       (:rfc:`791#section-3.2`); an IPv6 one, other than an exact duplicate,
+       abandons its datagram as
+       :attr:`~pcapkit.foundation.reassembly.data.Completion.OVERLAP`
+       (:rfc:`8200#section-4.5`)
+   * -
+     - ``wireshark``
+     - no datagram is abandoned, and an octet several fragments hold comes
+       from the one with the lowest offset, the earliest of equal ones:
+       ``fragment_add_work`` copies the fragments in order of offset, each only
+       past the octets copied before it, flagging an overlap ``FD_OVERLAP`` or
+       ``FD_OVERLAPCONFLICT`` (:file:`reassemble.c`)
+   * -
+     - ``dpkt``
+     - as unset, since DPKT reassembles nothing: ``IP.unpack`` and
+       ``IP6.unpack`` read each fragment on its own (:file:`dpkt/ip.py`,
+       :file:`dpkt/ip6.py`)
+   * -
+     - ``scapy``
+     - as unset, where Scapy differs: ``_defrag_ip_pkt`` drops an IPv4 buffer
+       whose fragments overlap, as ``_defrag_iter_and_check_offsets`` raises
+       ``BadFragments`` (:file:`scapy/layers/inet.py`), and ``defragment6``
+       discards nothing, concatenating every fragment of an IPv6 datagram,
+       overlaps included (:file:`scapy/layers/inet6.py`)
+   * - IPv4 and IPv6 reassembly, a fragment after which the datagram would end
+       before octets received for it, :meth:`IP.reassembly
+       <pcapkit.foundation.reassembly.ip.reassembly.IP.reassembly>`
+     - unset
+     - an IPv6 datagram is abandoned as
+       :attr:`~pcapkit.foundation.reassembly.data.Completion.OVERLAP`, its
+       fragments not fitting (:rfc:`8200#section-4.5`); an IPv4 one takes its
+       latest fragment with **MF** clear as its end (:rfc:`791#section-3.2`),
+       and the octets past it are warned of
+   * -
+     - ``wireshark``
+     - for IPv4 and IPv6, the first fragment with **MF** clear fixes the end,
+       and the octets past it are warned of: ``fragment_add_work`` sets
+       ``datalen`` once, flags a later such fragment ``FD_MULTIPLETAILS``, and
+       copies nothing past ``datalen``, flagging it ``FD_TOOLONGFRAGMENT``
+       (:file:`reassemble.c`)
+   * -
+     - ``dpkt``
+     - as unset, since DPKT reassembles nothing (:file:`dpkt/ip.py`,
+       :file:`dpkt/ip6.py`)
+   * -
+     - ``scapy``
+     - as unset, where Scapy differs: ``defragment6`` ignores **M** everywhere,
+       so no fragment ends an IPv6 datagram (:file:`scapy/layers/inet6.py`),
+       and ``_defrag_ip_pkt`` defragments an IPv4 one only from fragments
+       running from offset zero with no gap or overlap
+       (:file:`scapy/layers/inet.py`)
    * - TLS and DTLS extensions, by handshake message,
        :mod:`pcapkit.protocols.application.ssl.schema`
      - unset
