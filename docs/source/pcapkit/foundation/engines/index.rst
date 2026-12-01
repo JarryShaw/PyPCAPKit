@@ -159,7 +159,7 @@ owner ruled on :issue:`3214` that one switch covers every site where Wireshark
 departs from such an RFC (:issue:`3224`), on :issue:`3230` that one variable
 names the engine, so two engines never claim one site, and on :issue:`3234` that
 it mimics that engine in full. Wireshark's files are named within its
-:file:`epan/` tree, `DPKT`_'s and `Scapy`_'s within their packages. The rules the
+:file:`epan/` or :file:`wiretap/` tree, `DPKT`_'s and `Scapy`_'s within their packages. The rules the
 switch follows, and how a site refuses under its RFC, are on :ref:`rfc-conformance`.
 
 .. list-table::
@@ -488,6 +488,96 @@ switch follows, and how a site refuses under its RFC, are on :ref:`rfc-conforman
      - it ends the list silently, and is built. ``DomainNameListField.m2i``
        reads it on, the pointer's first octet as a label length
        (:file:`scapy/layers/inet6.py`)
+   * - PCAP-NG, a repeated once-only option, :meth:`PCAPNG._check_option_once
+       <pcapkit.protocols.misc.pcapng.protocol.PCAPNG._check_option_once>`
+     - unset
+     - it is warned of and kept, and refused on a fresh construction
+       (draft-ietf-opsawg-pcapng-06 section 3.5)
+   * -
+     - ``wireshark``
+     - it is read silently, as ``pcapng_process_uint32_option`` and its
+       siblings ignore the failure to add it again (:file:`wiretap/pcapng.c`)
+   * -
+     - ``dpkt``
+     - it is read silently, as ``_PcapngBlock._do_unpack_options`` appends
+       every option (:file:`dpkt/pcapng.py`)
+   * -
+     - ``scapy``
+     - it is read silently, as ``RawPcapNgReader._read_options`` keeps the
+       last (:file:`scapy/utils.py`)
+   * - PCAP-NG, a Block Total Length off a multiple of 4,
+       :meth:`PCAPNG.read <pcapkit.protocols.misc.pcapng.protocol.PCAPNG.read>`
+     - unset
+     - it is warned of, the block read as long as it says, and refused on a
+       fresh construction (draft-ietf-opsawg-pcapng-06 section 3.1)
+   * -
+     - ``wireshark``
+     - it is read silently, rounded up to a multiple of 4, as
+       ``pcapng_read_block`` rounds it with ``WS_ROUNDUP_4``
+       (:file:`wiretap/pcapng.c`)
+   * -
+     - ``dpkt``
+     - it is read silently as long as it says, as ``Reader.__iter__`` reads
+       the block (:file:`dpkt/pcapng.py`)
+   * -
+     - ``scapy``
+     - it is warned of, the block read past its padding to the next multiple
+       of 4, as ``RawPcapNgReader._read_block_tail`` skips it, and refused on
+       a fresh construction (:file:`scapy/utils.py`)
+   * - PCAP-NG, alignment padding that is not all zeros,
+       :meth:`PCAPNG._read_padding
+       <pcapkit.protocols.misc.pcapng.protocol.PCAPNG._read_padding>`
+     - unset
+     - it is warned of and kept, and refused on a fresh construction
+       (draft-ietf-opsawg-pcapng-06 section 3.6.2)
+   * -
+     - ``wireshark``
+     - it is read silently, as ``pcapng_process_options`` and
+       ``pcapng_read_packet_block`` step over it (:file:`wiretap/pcapng.c`)
+   * -
+     - ``dpkt``
+     - it is read silently, as ``EnhancedPacketBlock.unpack`` and
+       ``PcapngOption.__len__`` step over it (:file:`dpkt/pcapng.py`)
+   * -
+     - ``scapy``
+     - it is read silently, as ``RawPcapNgReader._read_options`` and
+       ``_read_block_epb`` step over it (:file:`scapy/utils.py`)
+   * - PCAP-NG, reserved ``epb_flags`` or ``pack_flags`` bits 12 to 15 set,
+       :meth:`PCAPNG._check_flags_reserved
+       <pcapkit.protocols.misc.pcapng.protocol.PCAPNG._check_flags_reserved>`
+     - unset
+     - they are warned of and kept, and refused on a fresh construction
+       (draft-ietf-opsawg-pcapng-06 section 4.3.1)
+   * -
+     - ``wireshark``
+     - they are read silently, as ``pcapng_process_packet_block_option``
+       keeps the word whole (:file:`wiretap/pcapng.c`)
+   * -
+     - ``dpkt``
+     - they are read silently, as ``PcapngOption.unpack`` decodes no
+       flags word (:file:`dpkt/pcapng.py`)
+   * -
+     - ``scapy``
+     - they are read silently, as ``RawPcapNgReader._read_block_epb`` reads
+       the direction bits alone (:file:`scapy/utils.py`)
+   * - PCAP-NG, NRB name resolution data holding no name or not ending in a
+       zero terminator, :meth:`PCAPNG._check_record_names
+       <pcapkit.protocols.misc.pcapng.protocol.PCAPNG._check_record_names>`
+     - unset
+     - either is warned of and read on, and refused on a fresh construction
+       (draft-ietf-opsawg-pcapng-06 section 4.5)
+   * -
+     - ``wireshark``
+     - data holding no name is read silently, as
+       ``pcapng_read_name_resolution_block`` reads it; an unterminated name is
+       refused, as ``name_resolution_block_find_name_end`` returns
+       ``WTAP_ERR_BAD_FILE`` (:file:`wiretap/pcapng.c`)
+   * -
+     - ``dpkt``
+     - as unset, as ``Reader.__iter__`` reads no NRB (:file:`dpkt/pcapng.py`)
+   * -
+     - ``scapy``
+     - as unset, as ``RawPcapNgReader`` reads no NRB (:file:`scapy/utils.py`)
 
 Whatever the value, IPv4 reassembly reports no whole datagram (:issue:`2961`), and
 TCP flow tracing opens a new flow on a SYN that reuses a flow's endpoints, as

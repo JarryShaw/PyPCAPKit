@@ -24,6 +24,16 @@ which implements an extractor for PCAP-NG file format [*]_, and the
 :class:`~pcapkit.protocols.misc.pcapng.protocol.PacketReception` and
 :class:`~pcapkit.protocols.misc.pcapng.protocol.WireGuardKeyLabel` enumerations.
 
+A value that breaks a format rule of `draft-ietf-opsawg-pcapng-06
+<https://www.ietf.org/archive/id/draft-ietf-opsawg-pcapng-06.html>`__ is warned of
+and read on, and refused on a fresh construction, as :ref:`rfc-conformance` has it
+(:issue:`3266`): a once-only option repeated in a block (section 3.5), a Block
+Total Length off a multiple of 4 (section 3.1), alignment padding that is not all
+zeros (section 3.6.2), ``epb_flags`` or ``pack_flags`` reserved bits 12 to 15 set
+(section 4.3.1), and NRB name resolution data holding no name or not ending in a
+zero terminator (section 4.5). A rebuild keeps such a value. :ref:`mimic-mode`
+lists what each engine does with them.
+
 .. versionchanged:: 1.5.0
 
    A block rebuilds as it was parsed, byte for byte: its lengths, padding,
@@ -225,8 +235,14 @@ which implements an extractor for PCAP-NG file format [*]_, and the
    .. automethod:: _make_secrets_zigbee_aps
    .. automethod:: _make_secrets_zigbee_nwk
    .. automethod:: _check_block_floor
+   .. automethod:: _read_block_unaligned
+   .. automethod:: _check_flags_reserved
+   .. automethod:: _check_record_names
+   .. automethod:: _check_option_once
    .. automethod:: _get_payload
    .. automethod:: _get_timezone
+   .. automethod:: _read_padding
+   .. automethod:: _make_padding
    .. automethod:: _make_mac_addr
    .. automethod:: _decode_next_layer
    .. automethod:: _dispatch_linktype

@@ -1944,24 +1944,25 @@ def _split_names(resol: 'str') -> 'list[str]':
 
     Returns:
         The names, one per terminator, so an empty name is kept as ``''`` and
-        joining them back yields the data exactly (:issue:`1383`). They are
-        split from the *octets* the data was decoded from, so that a name that
-        is not valid UTF-8 comes back as a
+        joining them back yields the data exactly (:issue:`1383`). Data with no
+        final terminator ends in a name of its own, or holds none if it is
+        empty, which :meth:`PCAPNG._check_record_names
+        <pcapkit.protocols.misc.pcapng.protocol.PCAPNG._check_record_names>`
+        reports (:issue:`3266`). The names are split from the *octets* the data
+        was decoded from, so that a name that is not valid UTF-8 comes back as a
         :class:`~pcapkit.corekit.fields.strings.DecodedString` carrying its own
         octets; splitting the decoded text would return plain strings and lose
         them.
 
-    Raises:
-        ProtocolError: If the data is empty or does not end in a zero
-            terminator. The record area is then kept as the octets captured
-            (see :class:`OptionAreaField`).
+    .. versionchanged:: 1.10.0
+
+       Data that is empty or not zero-terminated is split too, rather than
+       refused (:issue:`3266`).
 
     """
     raw = resol.raw if isinstance(resol, DecodedString) else resol.encode('utf-8')
-    if not raw.endswith(b'\x00'):
-        raise ProtocolError(f'PCAP-NG: [NRB] name resolution data is not zero-terminated: {raw!r}')
     names = []  # type: list[str]
-    for octets in raw[:-1].split(b'\x00'):
+    for octets in (raw[:-1] if raw.endswith(b'\x00') else raw).split(b'\x00') if raw else ():
         text = octets.decode('utf-8', 'replace')
         names.append(text if text.encode('utf-8') == octets else DecodedString(text, octets))
     return names
