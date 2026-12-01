@@ -36,10 +36,12 @@ from pcapkit.const.ipv6.smf_dpd_mode import SMFDPDMode as Enum_SMFDPDMode
 from pcapkit.const.ipv6.tagger_id import TaggerID as Enum_TaggerID
 from pcapkit.const.reg.transtype import TransType as Enum_TransType
 from pcapkit.corekit.multidict import OrderedMultiDict
+from pcapkit.corekit.schema.declared_length import declared_octets, keep_declared, replay_declared
 from pcapkit.corekit.schema.ext_len import ext_len_to_octets, octets_to_ext_len
 from pcapkit.corekit.schema.padding import pad_length
 from pcapkit.corekit.sentinels import NO_VALUE
 from pcapkit.protocols.internet.ipv6_ext.protocol import IPv6_Ext
+from pcapkit.protocols.internet.ipv6_ext.schema import option_length
 from pcapkit.protocols.internet.ipv6_opts.data import CALIPSOOption as Data_CALIPSOOption
 from pcapkit.protocols.internet.ipv6_opts.data import DFFFlags as Data_DFFFlags
 from pcapkit.protocols.internet.ipv6_opts.data import HomeAddressOption as Data_HomeAddressOption
@@ -581,6 +583,14 @@ class IPv6_Opts(IPv6_Ext[Data_IPv6_Opts, Schema_IPv6_Opts],
            option it cuts as its parser reads the zeros it lacks, rather than
            being refused (:issue:`2694`).
 
+        .. versionchanged:: 1.10.0
+
+           An option whose ``Opt Data Len`` disagrees with its fields, which the
+           option list warns of, is read from its fields, and its data keeps
+           the octets that length declares for the rebuild to write, through
+           :func:`~pcapkit.corekit.schema.declared_length.keep_declared`
+           (:issue:`3258`).
+
         """
         counter = 0                   # length of read options
         options = OrderedMultiDict()  # type: Option
@@ -600,7 +610,8 @@ class IPv6_Opts(IPv6_Ext[Data_IPv6_Opts, Schema_IPv6_Opts],
 
             # NOTE: A capture-cut option reads its missing octets as zeros; it stands if its parser
             # takes them and its maker writes the captured ones back (#2694), or is refused (#1325).
-            if '__short_read__' in schema.__dict__:
+            declared = declared_octets(schema, option_length)
+            if '__short_read__' in schema.__dict__ and declared is None:
                 try:
                     with CaughtByCaller(BaseError):
                         data = meth(schema, options=options)
@@ -614,8 +625,8 @@ class IPv6_Opts(IPv6_Ext[Data_IPv6_Opts, Schema_IPv6_Opts],
                 data = meth(schema, options=options)
 
             # record option data
-            options.add(dscp, data)
-            counter += len(schema)
+            options.add(dscp, keep_declared(data, declared))
+            counter += len(schema) if declared is None else len(declared)
 
         # check threshold, which a header the capture cut short falls short of (#2694)
         if counter != length and '__short_read__' not in self.__header__.__dict__:
@@ -716,6 +727,13 @@ class IPv6_Opts(IPv6_Ext[Data_IPv6_Opts, Schema_IPv6_Opts],
                             getattr(self, meth_name, self._make_opt_none))
             else:
                 meth = name[1]
+
+            # one whose length disagreed with its fields is the octets that length declared (#3258)
+            declared = replay_declared(option)
+            if declared is not None:
+                options_list.append(declared)
+                total_length += len(declared)
+                continue
 
             opt = meth(code, option)
             opt_len = len(opt.pack())
@@ -842,13 +860,7 @@ class IPv6_Opts(IPv6_Ext[Data_IPv6_Opts, Schema_IPv6_Opts],
         Returns:
             Parsed option data.
 
-        Raises:
-            ProtocolError: If ``schema.len`` is **NOT** ``1``.
-
         """
-        if schema.len != 1:
-            raise ProtocolError(f'{self.alias}: [OptNo {schema.type}] invalid format')
-
         opt = Data_TunnelEncapsulationLimitOption(
             type=schema.type,
             action=Enum_OptionAction.get(schema.type >> 6),
@@ -876,13 +888,7 @@ class IPv6_Opts(IPv6_Ext[Data_IPv6_Opts, Schema_IPv6_Opts],
         Returns:
             Parsed option data.
 
-        Raises:
-            ProtocolError: If ``schema.len`` is **NOT** ``2``.
-
         """
-        if schema.len != 2:
-            raise ProtocolError(f'{self.alias}: [OptNo {schema.type}] invalid format')
-
         opt = Data_RouterAlertOption(
             type=schema.type,
             action=Enum_OptionAction.get(schema.type >> 6),
@@ -1077,13 +1083,7 @@ class IPv6_Opts(IPv6_Ext[Data_IPv6_Opts, Schema_IPv6_Opts],
         Returns:
             Parsed option data.
 
-        Raises:
-            ProtocolError: If ``schema.len`` is **NOT** ``10``.
-
         """
-        if schema.len != 10:
-            raise ProtocolError(f'{self.alias}: [OptNo {schema.type}] invalid format')
-
         opt = Data_PDMOption(
             type=schema.type,
             action=Enum_OptionAction.get(schema.type >> 6),
@@ -1125,13 +1125,7 @@ class IPv6_Opts(IPv6_Ext[Data_IPv6_Opts, Schema_IPv6_Opts],
         Returns:
             Parsed option data.
 
-        Raises:
-            ProtocolError: If ``schema.len`` is less than ``4``.
-
         """
-        if schema.len < 4:
-            raise ProtocolError(f'{self.alias}: [OptNo {schema.type}] invalid format')
-
         opt = Data_RPLOption(
             type=schema.type,
             action=Enum_OptionAction.get(schema.type >> 6),
@@ -1204,8 +1198,6 @@ class IPv6_Opts(IPv6_Ext[Data_IPv6_Opts, Schema_IPv6_Opts],
         """
         if isinstance(schema, Schema_UnassignedOption):
             return self._read_opt_none(schema, options=options)  # type: ignore[return-value]
-        if schema.len != 6:
-            raise ProtocolError(f'{self.alias}: [OptNo {schema.type}] invalid format')
 
         func = Enum_QSFunction.get(schema.flags['func'])
         if func == Enum_QSFunction.Quick_Start_Request:
@@ -1395,13 +1387,7 @@ class IPv6_Opts(IPv6_Ext[Data_IPv6_Opts, Schema_IPv6_Opts],
         Returns:
             Parsed option data.
 
-        Raises:
-            ProtocolError: If ``schema.len`` is **NOT** ``4``.
-
         """
-        if schema.len != 4:
-            raise ProtocolError(f'{self.alias}: [OptNo {schema.type}] invalid format')
-
         opt = Data_JumboPayloadOption(
             type=schema.type,
             action=Enum_OptionAction.get(schema.type >> 6),
@@ -1439,13 +1425,7 @@ class IPv6_Opts(IPv6_Ext[Data_IPv6_Opts, Schema_IPv6_Opts],
         Returns:
             Parsed option data.
 
-        Raises:
-            ProtocolError: If ``schema.len`` is **NOT** ``16``.
-
         """
-        if schema.len != 16:
-            raise ProtocolError(f'{self.alias}: [OptNo {schema.type}] invalid format')
-
         opt = Data_HomeAddressOption(
             type=schema.type,
             action=Enum_OptionAction.get(schema.type >> 6),
@@ -1480,13 +1460,7 @@ class IPv6_Opts(IPv6_Ext[Data_IPv6_Opts, Schema_IPv6_Opts],
         Returns:
             Parsed option data.
 
-        Raises:
-            ProtocolError: If ``schema.len`` is **NOT** ``3``.
-
         """
-        if schema.len != 3:
-            raise ProtocolError(f'{self.alias}: [OptNo {schema.type}] invalid format')
-
         opt = Data_IPDFFOption(
             type=schema.type,
             action=Enum_OptionAction.get(schema.type >> 6),

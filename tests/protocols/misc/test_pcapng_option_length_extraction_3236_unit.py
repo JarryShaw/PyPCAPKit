@@ -1,18 +1,22 @@
 # -*- coding: utf-8 -*-
-"""GitHub issue #3236: a PCAP-NG option whose Length disagrees with its fields extracts.
+"""GitHub issues #3236 and #3258: a PCAP-NG option whose Length disagrees with its fields extracts.
 
 :class:`~pcapkit.corekit.fields.collections.OptionField` ends each option where its
-Length says. :class:`~pcapkit.protocols.misc.pcapng.protocol.PCAPNG` still refuses a
-fixed-size option whose Length is not that size, and as the file layer it has no
-parent to keep a refused block raw, so the refusal would end the extraction. So
-:class:`~pcapkit.protocols.misc.pcapng.schema.OptionAreaField` keeps an area holding
-such an option as captured, as it keeps any malformed area (#1325), whether the
-Length runs past the fields, ends inside them, or pads to them but not to the value
-they read.
+Length says (#3236). :class:`~pcapkit.protocols.misc.pcapng.protocol.PCAPNG` no longer
+refuses a fixed-size option whose Length is not that size, so
+:class:`~pcapkit.protocols.misc.pcapng.schema.OptionAreaField` reads such an option on
+and reports it, whether the Length runs past the fields, ends inside them, or pads to
+them but not to the value they read (#3258). Each case:
 
-Each case writes a PCAP-NG file and extracts it with :func:`pcapkit.extract`, then
-rebuilds the block from its data. Every octet string is built here.
-:mod:`pcapkit` is imported inside each test, after
+* writes a PCAP-NG file, the option at every Length and followed by items whose octets
+  may complete its fields, and extracts it with :func:`pcapkit.extract`, which warns once
+  that the Length disagrees, keeps no area as captured and reads each item after it where
+  it begins;
+* rebuilds the block from its data and from its :obj:`dict`, octet for octet, through
+  the ``__declared__`` octets the option keeps;
+* reads the block as a construction would, which refuses the Length.
+
+Every octet string is built here. :mod:`pcapkit` is imported inside each test, after
 :func:`~tests._support.reimport_once_per_class`.
 
 """
@@ -32,7 +36,7 @@ from tests.protocols._rebuild import reported
 if TYPE_CHECKING:
     from typing import Any
 
-#: Test tier (#1958): a sweep over every PCAP-NG option whose reader checks its Length.
+#: Test tier (#1958): a sweep over every PCAP-NG option whose layout fixes its Length.
 __tier__ = 'LATEST'
 
 #: The block type of each block :func:`capture` puts an area in, by name: the NRB holds
@@ -42,9 +46,9 @@ BLOCKS = {'shb': 0x0A0D0D0A, 'idb': 1, 'pb': 2, 'nrb': 4, 'records': 4, 'isb': 5
 #: Every block holding an option area, which the generic options may sit in.
 OPTION_BLOCKS = ('shb', 'idb', 'pb', 'nrb', 'isb', 'epb', 'dsb')
 
-#: Every PCAP-NG option or record whose reader refuses a Length other than its size, or
-#: below its minimum: the blocks holding it, its codes, its size, and whether the size is
-#: a minimum, past which a Length is no disagreement.
+#: Every PCAP-NG option or record whose layout fixes its Length, or a minimum of it: the
+#: blocks holding it, its codes, its size, and whether the size is a minimum, past which a
+#: Length is no disagreement (draft-ietf-opsawg-pcapng-06 sections 3.5 and 4).
 FIXED_LENGTHS = {
     'opt_endofopt': (OPTION_BLOCKS, (0,), 0, False),
     'opt_custom': (OPTION_BLOCKS, (2988, 2989, 19372, 19373), 4, True),
@@ -76,6 +80,18 @@ FIXED_LENGTHS = {
     'isb_usrdeliv': (('isb',), (8,), 8, False),
     'pack_flags': (('pb',), (2,), 4, False),
     'nrb_record_end': (('records',), (0,), 0, False),
+    'nrb_record_ipv4': (('records',), (1,), 4, True),
+    'nrb_record_ipv6': (('records',), (2,), 16, True),
+}
+
+#: What a parse of an option whose Length disagrees with its fields warns.
+WARNED = 'has an option whose Length disagrees with its fields: '
+
+#: The code and octets of a well-formed item to follow the one swept, for each area: an
+#: ``opt_comment`` of four octets, and a record of an unassigned type.
+TRAILERS = {
+    'options': (1, struct.pack('<HH', 1, 4) + b'note'),
+    'records': (0x7FFF, struct.pack('<HH', 0x7FFF, 4) + b'data'),
 }
 
 #: A TLS key log line, for a Decryption Secrets Block to hold.
@@ -122,12 +138,11 @@ class PCAPNGOptionLengthExtractionTests(unittest.TestCase):
     def setUp(self) -> None:
         reimport_once_per_class(self)
 
-    def extract(self, kind: str, area: bytes) -> 'tuple[Any, bytes, list[str]]':
-        """Extract the file :func:`capture` builds: the block of ``kind``, its rebuild, and what was reported."""
+    def extract(self, kind: str, area: bytes) -> 'tuple[Any, Any, list[str]]':
+        """Extract the file :func:`capture` builds: the block of ``kind``, its context, and what was reported."""
         import pcapkit
-        from pcapkit.protocols.misc.pcapng.protocol import PCAPNG
 
-        with tempfile.TemporaryDirectory(prefix='pcapkit-3236-') as tmp:
+        with tempfile.TemporaryDirectory(prefix='pcapkit-3258-') as tmp:
             path = os.path.join(tmp, 'options.pcapng')
             with open(path, 'wb') as file:
                 file.write(b''.join(capture(kind, area).values()))
@@ -140,54 +155,87 @@ class PCAPNGOptionLengthExtractionTests(unittest.TestCase):
             'isb': lambda: context.statistics[0], 'dsb': lambda: context.secrets[0],
             'epb': lambda: extractor.frame[0].info, 'pb': lambda: extractor.frame[0].info,
         }[kind]()
-        with reported():
-            rebuilt = PCAPNG.from_data(found, num=1, sct=1, ctx=context).data
-        return found, rebuilt, messages
+        return found, context, messages
 
-    def assertKept(self, kind: str, area: bytes) -> 'list[str]':  # pylint: disable=invalid-name
-        """The file extracts, and its ``kind`` block keeps ``area`` as captured and rebuilds so.
+    def assertReadOn(self, kind: str, area: bytes) -> 'Any':  # pylint: disable=invalid-name
+        """The file extracts, its ``kind`` block reads the first item of ``area`` on, and rebuilds so.
 
         Returns:
-            What the extraction reported.
+            The data of that first item.
 
         """
-        found, rebuilt, messages = self.extract(kind, area)
+        from pcapkit.protocols.misc.pcapng.protocol import PCAPNG
+        from pcapkit.protocols.misc.pcapng.schema import PCAPNG as Schema_PCAPNG
+        from pcapkit.utilities.contextvars import constructing
+        from pcapkit.utilities.exceptions import ProtocolError
+
+        found, context, messages = self.extract(kind, area)
         field = 'records' if kind == 'records' else 'options'
-        self.assertEqual(getattr(found, f'{field}_raw').hex(), area.hex())
-        kept = f'; option area of {len(area)} octet(s) kept as captured'
-        self.assertTrue(any(message.endswith(kept) for message in messages), messages)
-        self.assertEqual(rebuilt.hex(), capture(kind, area)[kind].hex())
-        return messages
+        self.assertIsNone(getattr(found, f'{field}_raw', None))
+        self.assertFalse(any('option area of' in message for message in messages), messages)
+        warned = [message for message in messages if message.startswith('warned: ') and WARNED in message]
+        self.assertEqual(len(warned), 1, messages)
+        self.assertTrue(warned[0].startswith(f'warned: Field {field} '), warned)
+
+        octets = capture(kind, area)[kind]
+        for data in (found, found.to_dict()):
+            with reported():
+                self.assertEqual(PCAPNG.from_data(data, num=1, sct=1, ctx=context).data.hex(), octets.hex())
+
+        token = constructing.set('fields')
+        try:
+            with self.assertRaisesRegex(ProtocolError, WARNED):
+                Schema_PCAPNG.unpack(octets, len(octets), {'byteorder': 'little'})
+        finally:
+            constructing.reset(token)
+        return next(iter(getattr(found, field).values()))
 
     def test_if_tsresol_declaring_4(self) -> None:
-        # Of length 1: the Length leaves a surplus after its fields, a Length its reader refuses.
-        self.assertKept('idb', item(9, 4) + bytes(4))
+        # Of length 1: the Length leaves a surplus after its fields, kept as the option declared it.
+        option = self.assertReadOn('idb', item(9, 4) + bytes(4))
+        self.assertEqual((option.length, option['__declared__']), (4, item(9, 4)))
 
     def test_if_speed_declaring_4(self) -> None:
-        # Of length 8: its fields run past the Length into the end of the options.
-        self.assertKept('idb', item(8, 4) + bytes(4))
+        # Of length 8: the Length ends inside its fields, which read short.
+        option = self.assertReadOn('idb', item(8, 4) + bytes(4))
+        self.assertEqual((option.length, option['__declared__']), (4, item(8, 4)))
 
-    def test_every_fixed_length_too_long_and_too_short(self) -> None:
-        # A size of 0 has no Length too short, and a minimum none too long. The area's warning
-        # is the one the option's Length gives, as the option itself reports none.
+    def test_ns_dnsip4addr_declaring_3(self) -> None:
+        # Of length 4 and no padding: both take 8 octets, so only the value disagrees.
+        option = self.assertReadOn('nrb', item(3, 3) + bytes(4))
+        self.assertEqual((str(option.ip), option['__declared__']), ('1.2.3.0', item(3, 3)))
+
+    def test_every_fixed_length_at_every_length(self) -> None:
+        # Every Length up to one past the size, a minimum's below it alone, followed by up to
+        # three items whose octets may complete the fields it leaves out: each is read where
+        # it begins, never into the option before it.
         for name, (kinds, codes, size, minimum) in FIXED_LENGTHS.items():
-            lengths = ([] if minimum else [size + 1]) + ([size - 1] if size else [])
+            lengths = [length for length in range(size if minimum else size + 2) if length != size]
             for kind in kinds:
-                field = 'records' if kind == 'records' else 'options'
+                after, trailer = TRAILERS['records' if kind == 'records' else 'options']
                 for code in codes:
                     for length in lengths:
-                        with self.subTest(option=name, block=kind, code=code, length=length):
-                            messages = self.assertKept(kind, item(code, length) + bytes(4))
-                            warned = [message for message in messages if message.startswith('warned: ')
-                                      and 'has an option whose Length disagrees with its fields' in message]
-                            self.assertEqual(len(warned), 1, messages)
-                            self.assertTrue(warned[0].startswith(f'warned: PCAP-NG: Field {field} '), warned)
+                        for count in range(4):
+                            with self.subTest(option=name, block=kind, code=code, length=length, after=count):
+                                area = item(code, length) + trailer * count + bytes(4)
+                                option = self.assertReadOn(kind, area)
+                                self.assertEqual(option['__declared__'], item(code, length))
+                                if code or not count:  # a code of 0 ends the list, the rest padding
+                                    found = self.extract(kind, area)[0]
+                                    listed = found.records if kind == 'records' else found.options
+                                    self.assertEqual([int(key) for key, _ in listed.items(multi=True)][1:1 + count],
+                                                     [after] * count)
 
-    def test_the_table_names_every_reader_check(self) -> None:
+    def test_a_record_short_of_its_address_checks_no_names(self) -> None:
+        # ``nrb_record_ipv4`` declaring 3: the Length ends inside the address, so no name follows it.
+        found, _, messages = self.extract('records', item(1, 3) + bytes(4))
+        self.assertEqual(next(iter(found.records.values()))['__declared__'], item(1, 3))
+        self.assertFalse(any('name resolution data' in message for message in messages), messages)
+
+    def test_no_reader_checks_a_length(self) -> None:
         from pcapkit.protocols.misc.pcapng.protocol import PCAPNG
 
-        checks = re.findall(r'\[(\w+)\] invalid length \(expected', inspect.getsource(PCAPNG))
-        self.assertEqual(sorted(checks), sorted(FIXED_LENGTHS))
+        self.assertEqual(re.findall(r'\[(\w+)\] invalid length \(expected', inspect.getsource(PCAPNG)), [])
 
     def test_the_blocks_are_every_block_holding_an_area(self) -> None:
         from pcapkit.protocols.misc.pcapng.schema import BlockType, OptionAreaField
@@ -198,12 +246,25 @@ class PCAPNGOptionLengthExtractionTests(unittest.TestCase):
         self.assertEqual({BLOCKS[kind] for kind in OPTION_BLOCKS}, held)
 
     def test_a_well_formed_area_parses(self) -> None:
+        from pcapkit.protocols.misc.pcapng.protocol import PCAPNG
+
         area = item(9, 1) + bytes(4)
-        found, rebuilt, messages = self.extract('idb', area)
+        found, context, messages = self.extract('idb', area)
         self.assertIsNone(getattr(found, 'options_raw', None))
-        self.assertFalse(any('kept as captured' in message for message in messages), messages)
+        self.assertFalse(any(WARNED in message for message in messages), messages)
         self.assertEqual([option.resolution for option in found.options.values() if option.length == 1], [10])
+        self.assertNotIn('__declared__', next(iter(found.options.values())))
+        with reported():
+            rebuilt = PCAPNG.from_data(found, num=1, sct=1, ctx=context).data
         self.assertEqual(rebuilt.hex(), capture('idb', area)['idb'].hex())
+
+    def test_a_structural_length_keeps_the_area(self) -> None:
+        # ``if_speed`` declaring 16, more than the area holds: nothing past it can be read.
+        area = item(8, 16)[:8] + bytes(4)
+        found, _, messages = self.extract('idb', area)
+        self.assertEqual(found.options_raw.hex(), area.hex())
+        self.assertTrue(any(message.endswith(f'; option area of {len(area)} octet(s) kept as captured')
+                            for message in messages), messages)
 
 
 if __name__ == '__main__':

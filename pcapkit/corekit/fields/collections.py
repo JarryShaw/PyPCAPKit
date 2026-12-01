@@ -68,6 +68,34 @@ class _ShortReadTracker:
         return self._file.tell()
 
 
+class _FieldReads:
+    """Option proxy recording the fields a measure reads.
+
+    Args:
+        option: Option unpacked schema.
+
+    :meth:`OptionField._read_by_length` hands it to ``option_length``, to tell
+    whether the Length that measure reads lies wholly before the field the
+    data ends inside (:issue:`3258`).
+
+    """
+
+    __slots__ = ('_option', 'names')
+
+    def __init__(self, option: 'Any') -> 'None':
+        self._option = option
+        #: set[str]: Names of the fields read, by item or by attribute.
+        self.names = set()  # type: set[str]
+
+    def __getitem__(self, name: 'str') -> 'Any':
+        self.names.add(name)
+        return self._option[name]
+
+    def __getattr__(self, name: 'str') -> 'Any':
+        self.names.add(name)
+        return getattr(self._option, name)
+
+
 class ListField(FieldBase[List[_TL]], Generic[_TL]):
     """Field list for protocol fields.
 
@@ -374,7 +402,8 @@ class OptionField(ListField, Generic[_TS]):
 
     Given ``option_length``, each option ends where its Length says, whatever
     its fields read, so the options after one whose Length disagrees with its
-    fields are read where they begin (:issue:`3236`). Octets the Length declares
+    fields are read where they begin (:issue:`3236`), none of their octets taken
+    into the fields it leaves out (:issue:`3258`). Octets the Length declares
     past the fields are kept as the option's ``__remainder__``, at the
     ``__remainder_offset__`` they begin at, as :meth:`Schema.to_dict
     <pcapkit.protocols.schema.Schema.to_dict>` describes, and :meth:`pack`
@@ -576,7 +605,8 @@ class OptionField(ListField, Generic[_TS]):
         .. versionchanged:: 1.10.0
 
            Given ``option_length``, each option ends where its Length says,
-           rather than where its fields end (:issue:`3236`).
+           rather than where its fields end (:issue:`3236`), and is read within
+           it, the data ending inside its fields or not (:issue:`3258`).
 
         """
         length = self._length
@@ -701,12 +731,13 @@ class OptionField(ListField, Generic[_TS]):
 
         Returns:
             ``option``, holding the octets its Length declares past its fields as
-            ``__remainder__``, or read again up to the end its Length declares
-            inside them, as a short read. Where the data ends inside the fields,
-            only a Length ending inside the octets read, past the start of the
-            field the data ends inside, is taken: a Length the cut leaves as zero,
-            or one past the cut, is the cut's, which :meth:`unpack` handles
-            (:issue:`2727`).
+            ``__remainder__``, or read again within the octets its Length declares
+            inside them, as a short read, so that none is taken from the item
+            after it. Where the data ends inside the fields, a Length read whole
+            and ending inside the octets read is taken; one the data ends inside
+            or before, which reads as the zeros it leaves, or one past the end, is
+            the cut's, which :meth:`unpack` handles (:issue:`2727`,
+            :issue:`3258`).
 
         Raises:
             ProtocolError: If the Length declares no octet, more than the area
@@ -725,21 +756,22 @@ class OptionField(ListField, Generic[_TS]):
 
         """
         measure = cast('Callable[[_TS], int]', self._option_length)
-        declared = measure(option)
+        reads = _FieldReads(option)
+        declared = measure(cast('_TS', reads))
         read = file.tell() - offset
         record = cast('Optional[tuple[str, int]]', option.__dict__.get('__short_read__'))
         if declared < 0:
             return option
         if record is not None or file.short:
-            # NOTE: The data ends inside the fields, so a Length it leaves as zero, or one past it,
-            # is the cut's (#2727); a Length ending in the octets read reads the option short.
-            if record is None or not read - record[1] <= declared <= read:
+            # NOTE: The data ends inside the fields: a Length it leaves as zeros, or one past it, is the
+            # cut's (#2727); one read whole reads the option within it, not into the next item (#3258).
+            if record is None or declared > read or not self._read_before(option, reads.names, record[0]):
                 return option
         elif declared == read:
             return option
-        elif not declared:
+        if not declared:
             raise ProtocolError(f'Field {self.name} has an option whose Length declares no octet: {where}')
-        elif declared > length:
+        if declared > length:
             raise ProtocolError(
                 f'Field {self.name} has an option whose Length runs past its area: '
                 f'{where} declares {declared} octet(s), with {length} left'
@@ -770,6 +802,29 @@ class OptionField(ListField, Generic[_TS]):
             raise ProtocolError(message)
         nonconforming(message)
         return option
+
+    @staticmethod
+    def _read_before(option: '_TS', names: 'set[str]', cut: 'str') -> 'bool':
+        """Whether the fields a Length is read off all come before the one the data ends inside.
+
+        Args:
+            option: Option just unpacked, a short read.
+            names: Fields ``option_length`` read off ``option``.
+            cut: Field the data ends inside, as the short read records it.
+
+        Returns:
+            Whether each of ``names`` is a field of ``option`` declared before
+            ``cut``, so that the Length was read whole rather than as zeros
+            (:issue:`3258`).
+
+        .. versionadded:: 1.10.0
+
+        """
+        fields = list(option.__fields__)
+        if cut not in fields:
+            return False
+        before = fields[:fields.index(cut)]
+        return all(name in before for name in names)
 
     def _accepts_short_read(self, option: '_TS') -> 'bool':  # pylint: disable=unused-argument
         """Whether an option that read past the end of the data may stand.

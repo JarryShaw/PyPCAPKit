@@ -25,6 +25,7 @@ from pcapkit.const.reg.transtype import TransType as Enum_TransType
 from pcapkit.const.sctp.chunk import Chunk as Enum_Chunk
 from pcapkit.const.tls.content_type import ContentType as Enum_ContentType
 from pcapkit.corekit.const.tcp_header import TCP_DATA_OFFSET_OCTET, TCP_MIN_HEADER_LEN
+from pcapkit.corekit.schema.declared_length import replay_declared
 from pcapkit.foundation.reassembly.dtls.data import Packet as DTLS_Packet
 from pcapkit.foundation.reassembly.ip.data import Packet as IP_Packet
 from pcapkit.foundation.reassembly.sctp.data import Packet as SCTP_Packet
@@ -604,6 +605,9 @@ def _sctp_fragments(frame: 'ProtocolBase', *, num: 'int',
         the packet (see :func:`_sctp_stops`); :data:`None` if it holds none.
         The buffer ID is the SCTP ports and verification tag, and each record
         also carries the addresses of the IP layer nearest above the SCTP one.
+        A chunk whose Length ends inside its fixed fields, which its parse reads
+        on, makes no record, as the fields past that Length hold no values
+        (:issue:`3258`).
 
     .. versionadded:: 1.9.0
 
@@ -629,6 +633,9 @@ def _sctp_fragments(frame: 'ProtocolBase', *, num: 'int',
         if _sctp_stops(chunk.type):
             break
         if not isinstance(chunk, (Data_DATAChunk, Data_IDATAChunk)) or (chunk.flags.B and chunk.flags.E):
+            continue
+        # NOTE: Its user data sized by its Length, such a chunk disagrees with it only inside its fixed fields.
+        if replay_declared(chunk) is not None:
             continue
         if isinstance(chunk, Data_DATAChunk):
             ssn, mid, fsn = chunk.stream_seq, None, None  # type: Optional[int], Optional[int], Optional[int]

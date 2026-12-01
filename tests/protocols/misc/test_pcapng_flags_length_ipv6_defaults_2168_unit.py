@@ -1,8 +1,9 @@
 # -*- coding: utf-8 -*-
 """GitHub issue #2168: flags-option length messages and IPv6 NRB maker defaults.
 
-* The ``epb_flags`` and ``pack_flags`` length checks reject anything but 4
-  octets, yet their error said "expected 8".
+* The ``epb_flags`` and ``pack_flags`` length checks rejected anything but 4
+  octets, yet their error said "expected 8". The option area now reports such
+  a Length and reads the option on, so no reader checks it (#3258).
 * ``_make_option_ns_dnsipv6`` and ``_make_record_ipv6`` defaulted to IPv4
   addresses, so making either with no address raised
   :exc:`~pcapkit.utilities.exceptions.FieldValueError`. They default to
@@ -32,41 +33,32 @@ def _pb_with_option(option: 'bytes') -> 'bytes':
 
 
 class TestPCAPNGFlagsLengthMessage(PCAPNGTestCase):
-    """Pin the length the flags-option errors report.
-
-    A block keeps an area holding such an option as captured (#3236), so its reader is
-    handed the option alone, as unpacked from its octets.
-
-    """
+    """Pin a flags option declaring a Length other than its 4 octets, which the area reads on."""
 
     #: A flags option, of length 4, declaring 8.
     OPTION = H('0200 0800 0000000000000000')
 
-    def test_epb_flags_reports_expected_4(self) -> None:
-        from pcapkit.corekit.multidict import OrderedMultiDict
-        from pcapkit.protocols.misc.pcapng.schema import EPB_FlagsOption
-        from pcapkit.utilities.exceptions import ProtocolError
+    def test_epb_flags_declaring_8_reads_on(self) -> None:
+        from pcapkit.const.pcapng.option_type import OptionType
         from pcapkit.utilities.warnings import ProtocolWarning
 
-        block = self._parse(_epb_with_options(b''))
-        option = EPB_FlagsOption.unpack(self.OPTION, len(self.OPTION), {'byteorder': 'little'})
-        with self.assertWarnsRegex(ProtocolWarning, r'Length disagrees .*epb_flags: 2> .*kept as captured$'):
-            self.assertEqual(self._parse(_epb_with_options(self.OPTION)).info.options_raw, self.OPTION + bytes(4))
-        with self.assertRaisesRegex(ProtocolError, r'\[epb_flags\] invalid length \(expected 4, got 8\)'):
-            block._read_option_epb_flags(option, options=OrderedMultiDict())  # pylint: disable=protected-access
+        raw = _epb_with_options(self.OPTION)
+        with self.assertWarnsRegex(ProtocolWarning, r'Length disagrees .*epb_flags: 2> .*fields take \(8\)$'):
+            option = self._parse(raw).info.options[OptionType.epb_flags]
+        self.assertEqual((option.length, option['__declared__']), (8, self.OPTION))
+        with warnings.catch_warnings():
+            warnings.simplefilter('ignore')
+            self.assertRebuilds(raw)
 
-    def test_pack_flags_reports_expected_4(self) -> None:
-        from pcapkit.corekit.multidict import OrderedMultiDict
-        from pcapkit.protocols.misc.pcapng.schema import PACK_FlagsOption
-        from pcapkit.utilities.exceptions import ProtocolError
+    def test_pack_flags_declaring_8_reads_on(self) -> None:
+        from pcapkit.const.pcapng.option_type import OptionType
 
-        option = PACK_FlagsOption.unpack(self.OPTION, len(self.OPTION), {'byteorder': 'little'})
+        raw = _pb_with_option(self.OPTION)
         with warnings.catch_warnings():
             warnings.simplefilter('ignore')  # the Packet Block is obsolete
-            block = self._parse(_pb_with_option(b''))
-            self.assertEqual(self._parse(_pb_with_option(self.OPTION)).info.options_raw, self.OPTION + bytes(4))
-        with self.assertRaisesRegex(ProtocolError, r'\[pack_flags\] invalid length \(expected 4, got 8\)'):
-            block._read_option_pack_flags(option, options=OrderedMultiDict())  # pylint: disable=protected-access
+            option = self._parse(raw).info.options[OptionType.pack_flags]
+            self.assertEqual((option.length, option['__declared__']), (8, self.OPTION))
+            self.assertRebuilds(raw)
 
 
 class TestPCAPNGIPv6MakeDefaults(PCAPNGTestCase):

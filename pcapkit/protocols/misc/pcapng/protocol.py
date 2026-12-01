@@ -71,6 +71,7 @@ from pcapkit.corekit.io import advance
 from pcapkit.corekit.module import ModuleDescriptor
 from pcapkit.corekit.multidict import OrderedMultiDict
 from pcapkit.corekit.schema.byteorder import packet_byteorder
+from pcapkit.corekit.schema.declared_length import keep_declared, replay_declared
 from pcapkit.corekit.schema.padding import pad_length
 from pcapkit.corekit.sentinels import NO_VALUE, NoValueType
 from pcapkit.corekit.version import VersionInfo
@@ -208,7 +209,7 @@ from pcapkit.protocols.misc.pcapng.schema import UnknownSecrets as Schema_Unknow
 from pcapkit.protocols.misc.pcapng.schema import WireGuardKeyLog as Schema_WireGuardKeyLog
 from pcapkit.protocols.misc.pcapng.schema import ZigBeeAPSKey as Schema_ZigBeeAPSKey
 from pcapkit.protocols.misc.pcapng.schema import ZigBeeNWKKey as Schema_ZigBeeNWKKey
-from pcapkit.protocols.misc.pcapng.schema import zigbee_key_held
+from pcapkit.protocols.misc.pcapng.schema import declared_option, zigbee_key_held
 from pcapkit.protocols.protocol import ProtocolBase
 from pcapkit.protocols.schema import Schema
 from pcapkit.utilities import config
@@ -2668,8 +2669,6 @@ class PCAPNG(ProtocolBase[Data_PCAPNG, Schema_PCAPNG],
         if self._opt[schema.type] > 0:
             raise ProtocolError(f'PCAP-NG: [opt_endofopt] option must be only one, '
                                 f'not {self._opt[schema.type] + 1}')
-        if schema.length != 0:
-            raise ProtocolError(f'PCAP-NG: [opt_endofopt] invalid length (expected 0, got {schema.length})')
 
         option = Data_EndOfOption(
             type=schema.type,
@@ -2722,14 +2721,7 @@ class PCAPNG(ProtocolBase[Data_PCAPNG, Schema_PCAPNG],
         Returns:
             Parsed option data.
 
-        Raises:
-            ProtocolError: If the option is shorter than its 4-octet private
-                enterprise number, which Option Length includes.
-
         """
-        if schema.length < 4:
-            raise ProtocolError(f'PCAP-NG: [opt_custom] invalid length (expected at least 4, got {schema.length})')
-
         option = Data_CustomOption(
             type=schema.type,
             length=schema.length,
@@ -2801,8 +2793,6 @@ class PCAPNG(ProtocolBase[Data_PCAPNG, Schema_PCAPNG],
         if self._type != Enum_BlockType.Interface_Description_Block:
             raise ProtocolError(f'PCAP-NG: [if_IPv4addr] option must be in Interface Description Block, '
                                 f'not {_block_type_name(self._type)}')
-        if schema.length != 8:
-            raise ProtocolError(f'PCAP-NG: [if_IPv4addr] invalid length (expected 8, got {schema.length})')
 
         option = Data_IF_IPv4AddrOption(
             type=schema.type,
@@ -2826,8 +2816,6 @@ class PCAPNG(ProtocolBase[Data_PCAPNG, Schema_PCAPNG],
         if self._type != Enum_BlockType.Interface_Description_Block:
             raise ProtocolError(f'PCAP-NG: [if_IPv6addr] option must be in Interface Description Block, '
                                 f'not {_block_type_name(self._type)}')
-        if schema.length != 17:
-            raise ProtocolError(f'PCAP-NG: [if_IPv6addr] invalid length (expected 17, got {schema.length})')
 
         option = Data_IF_IPv6AddrOption(
             type=schema.type,
@@ -2852,8 +2840,6 @@ class PCAPNG(ProtocolBase[Data_PCAPNG, Schema_PCAPNG],
             raise ProtocolError(f'PCAP-NG: [if_MACaddr] option must be in Interface Description Block, '
                                 f'not {_block_type_name(self._type)}')
         self._check_option_once(schema.type, 'if_MACaddr')
-        if schema.length != 6:
-            raise ProtocolError(f'PCAP-NG: [if_MACaddr] invalid length (expected 6, got {schema.length})')
 
         option = Data_IF_MACAddrOption(
             type=schema.type,
@@ -2878,8 +2864,6 @@ class PCAPNG(ProtocolBase[Data_PCAPNG, Schema_PCAPNG],
             raise ProtocolError(f'PCAP-NG: [if_EUIaddr] option must be in Interface Description Block, '
                                 f'not {_block_type_name(self._type)}')
         self._check_option_once(schema.type, 'if_EUIaddr')
-        if schema.length != 8:
-            raise ProtocolError(f'PCAP-NG: [if_EUIaddr] invalid length (expected 8, got {schema.length})')
 
         option = Data_IF_EUIAddrOption(
             type=schema.type,
@@ -2904,8 +2888,6 @@ class PCAPNG(ProtocolBase[Data_PCAPNG, Schema_PCAPNG],
             raise ProtocolError(f'PCAP-NG: [if_speed] option must be in Interface Description Block, '
                                 f'not {_block_type_name(self._type)}')
         self._check_option_once(schema.type, 'if_speed')
-        if schema.length != 8:
-            raise ProtocolError(f'PCAP-NG: [if_speed] invalid length (expected 8, got {schema.length})')
 
         option = Data_IF_SpeedOption(
             type=schema.type,
@@ -2930,8 +2912,6 @@ class PCAPNG(ProtocolBase[Data_PCAPNG, Schema_PCAPNG],
             raise ProtocolError(f'PCAP-NG: [if_tsresol] option must be in Interface Description Block, '
                                 f'not {_block_type_name(self._type)}')
         self._check_option_once(schema.type, 'if_tsresol')
-        if schema.length != 1:
-            raise ProtocolError(f'PCAP-NG: [if_tsresol] invalid length (expected 1, got {schema.length})')
 
         option = Data_IF_TSResolOption(
             type=schema.type,
@@ -2956,8 +2936,6 @@ class PCAPNG(ProtocolBase[Data_PCAPNG, Schema_PCAPNG],
             raise ProtocolError(f'PCAP-NG: [if_tzone] option must be in Interface Description Block, '
                                 f'not {_block_type_name(self._type)}')
         self._check_option_once(schema.type, 'if_tzone')
-        if schema.length != 4:
-            raise ProtocolError(f'PCAP-NG: [if_tzone] invalid length (expected 4, got {schema.length})')
 
         offset = datetime.timedelta(seconds=schema.tzone)
         try:
@@ -2992,8 +2970,6 @@ class PCAPNG(ProtocolBase[Data_PCAPNG, Schema_PCAPNG],
             raise ProtocolError(f'PCAP-NG: [if_filter] option must be in Interface Description Block, '
                                 f'not {_block_type_name(self._type)}')
         self._check_option_once(schema.type, 'if_filter')
-        if schema.length < 1:
-            raise ProtocolError(f'PCAP-NG: [if_filter] invalid length (expected 1+, got {schema.length})')
 
         option = Data_IF_FilterOption(
             type=schema.type,
@@ -3043,8 +3019,6 @@ class PCAPNG(ProtocolBase[Data_PCAPNG, Schema_PCAPNG],
             raise ProtocolError(f'PCAP-NG: [if_fcslen] option must be in Interface Description Block, '
                                 f'not {_block_type_name(self._type)}')
         self._check_option_once(schema.type, 'if_fcslen')
-        if schema.length != 1:
-            raise ProtocolError(f'PCAP-NG: [if_fcslen] invalid length (expected 1, got {schema.length})')
 
         option = Data_IF_FCSLenOption(
             type=schema.type,
@@ -3069,8 +3043,6 @@ class PCAPNG(ProtocolBase[Data_PCAPNG, Schema_PCAPNG],
             raise ProtocolError(f'PCAP-NG: [if_tsoffset] option must be in Interface Description Block, '
                                 f'not {_block_type_name(self._type)}')
         self._check_option_once(schema.type, 'if_tsoffset')
-        if schema.length != 8:
-            raise ProtocolError(f'PCAP-NG: [if_tsoffset] invalid length (expected 8, got {schema.length})')
 
         option = Data_IF_TSOffsetOption(
             type=schema.type,
@@ -3119,8 +3091,6 @@ class PCAPNG(ProtocolBase[Data_PCAPNG, Schema_PCAPNG],
             raise ProtocolError(f'PCAP-NG: [if_txspeed] option must be in Interface Description Block, '
                                 f'not {_block_type_name(self._type)}')
         self._check_option_once(schema.type, 'if_txspeed')
-        if schema.length != 8:
-            raise ProtocolError(f'PCAP-NG: [if_txspeed] invalid length (expected 8, got {schema.length})')
 
         option = Data_IF_TxSpeedOption(
             type=schema.type,
@@ -3145,8 +3115,6 @@ class PCAPNG(ProtocolBase[Data_PCAPNG, Schema_PCAPNG],
             raise ProtocolError(f'PCAP-NG: [if_rxspeed] option must be in Interface Description Block, '
                                 f'not {_block_type_name(self._type)}')
         self._check_option_once(schema.type, 'if_rxspeed')
-        if schema.length != 8:
-            raise ProtocolError(f'PCAP-NG: [if_rxspeed] invalid length (expected 8, got {schema.length})')
 
         option = Data_IF_RxSpeedOption(
             type=schema.type,
@@ -3179,8 +3147,6 @@ class PCAPNG(ProtocolBase[Data_PCAPNG, Schema_PCAPNG],
             raise ProtocolError(f'PCAP-NG: [epb_flags] option must be in Enhanced Packet Block, '
                                 f'not {_block_type_name(self._type)}')
         self._check_option_once(schema.type, 'epb_flags')
-        if schema.length != 4:
-            raise ProtocolError(f'PCAP-NG: [epb_flags] invalid length (expected 4, got {schema.length})')
         self._check_flags_reserved(schema.flags['reserved'], 'epb_flags')
 
         option = Data_EPB_FlagsOption(
@@ -3244,8 +3210,6 @@ class PCAPNG(ProtocolBase[Data_PCAPNG, Schema_PCAPNG],
             raise ProtocolError(f'PCAP-NG: [epb_dropcount] option must be in Enhanced Packet Block, '
                                 f'not {_block_type_name(self._type)}')
         self._check_option_once(schema.type, 'epb_dropcount')
-        if schema.length != 8:
-            raise ProtocolError(f'PCAP-NG: [epb_dropcount] invalid length (expected 8, got {schema.length})')
 
         option = Data_EPB_DropCountOption(
             type=schema.type,
@@ -3270,8 +3234,6 @@ class PCAPNG(ProtocolBase[Data_PCAPNG, Schema_PCAPNG],
             raise ProtocolError(f'PCAP-NG: [epb_packetid] option must be in Enhanced Packet Block, '
                                 f'not {_block_type_name(self._type)}')
         self._check_option_once(schema.type, 'epb_packetid')
-        if schema.length != 8:
-            raise ProtocolError(f'PCAP-NG: [epb_packetid] invalid length (expected 8, got {schema.length})')
 
         option = Data_EPB_PacketIDOption(
             type=schema.type,
@@ -3296,8 +3258,6 @@ class PCAPNG(ProtocolBase[Data_PCAPNG, Schema_PCAPNG],
             raise ProtocolError(f'PCAP-NG: [epb_queue] option must be in Enhanced Packet Block, '
                                 f'not {_block_type_name(self._type)}')
         self._check_option_once(schema.type, 'epb_queue')
-        if schema.length != 4:
-            raise ProtocolError(f'PCAP-NG: [epb_queue] invalid length (expected 4, got {schema.length})')
 
         option = Data_EPB_QueueOption(
             type=schema.type,
@@ -3321,8 +3281,6 @@ class PCAPNG(ProtocolBase[Data_PCAPNG, Schema_PCAPNG],
         if self._type != Enum_BlockType.Enhanced_Packet_Block:
             raise ProtocolError(f'PCAP-NG: [epb_verdict] option must be in Enhanced Packet Block, '
                                 f'not {_block_type_name(self._type)}')
-        if schema.length < 1:
-            raise ProtocolError(f'PCAP-NG: [epb_verdict] invalid length (expected 1+, got {schema.length})')
 
         option = Data_EPB_VerdictOption(
             type=schema.type,
@@ -3372,8 +3330,6 @@ class PCAPNG(ProtocolBase[Data_PCAPNG, Schema_PCAPNG],
             raise ProtocolError(f'PCAP-NG: [ns_dnsIP4addr] option must be in Name Resolution Block, '
                                 f'not {_block_type_name(self._type)}')
         self._check_option_once(schema.type, 'ns_dnsIP4addr')
-        if schema.length != 4:
-            raise ProtocolError(f'PCAP-NG: [ns_dnsIP4addr] invalid length (expected 4, got {schema.length})')
 
         option = Data_NS_DNSIP4AddrOption(
             type=schema.type,
@@ -3398,8 +3354,6 @@ class PCAPNG(ProtocolBase[Data_PCAPNG, Schema_PCAPNG],
             raise ProtocolError(f'PCAP-NG: [ns_dnsIP6addr] option must be in Name Resolution Block, '
                                 f'not {_block_type_name(self._type)}')
         self._check_option_once(schema.type, 'ns_dnsIP6addr')
-        if schema.length != 16:
-            raise ProtocolError(f'PCAP-NG: [ns_dnsIP6addr] invalid length (expected 16, got {schema.length})')
 
         option = Data_NS_DNSIP6AddrOption(
             type=schema.type,
@@ -3424,8 +3378,6 @@ class PCAPNG(ProtocolBase[Data_PCAPNG, Schema_PCAPNG],
             raise ProtocolError(f'PCAP-NG: [isb_starttime] option must be in Interface Statistics Block, '
                                 f'not {_block_type_name(self._type)}')
         self._check_option_once(schema.type, 'isb_starttime')
-        if schema.length != 8:
-            raise ProtocolError(f'PCAP-NG: [isb_starttime] invalid length (expected 8, got {schema.length})')
 
         timestamp, timestamp_epoch = self._read_timestamp(schema.timestamp_high, schema.timestamp_low,
                                                           interface_id=self._isb_interface_id)
@@ -3454,8 +3406,6 @@ class PCAPNG(ProtocolBase[Data_PCAPNG, Schema_PCAPNG],
             raise ProtocolError(f'PCAP-NG: [isb_endtime] option must be in Interface Statistics Block, '
                                 f'not {_block_type_name(self._type)}')
         self._check_option_once(schema.type, 'isb_endtime')
-        if schema.length != 8:
-            raise ProtocolError(f'PCAP-NG: [isb_endtime] invalid length (expected 8, got {schema.length})')
 
         timestamp, timestamp_epoch = self._read_timestamp(schema.timestamp_high, schema.timestamp_low,
                                                           interface_id=self._isb_interface_id)
@@ -3484,8 +3434,6 @@ class PCAPNG(ProtocolBase[Data_PCAPNG, Schema_PCAPNG],
             raise ProtocolError(f'PCAP-NG: [isb_ifrecv] option must be in Interface Statistics Block, '
                                 f'not {_block_type_name(self._type)}')
         self._check_option_once(schema.type, 'isb_ifrecv')
-        if schema.length != 8:
-            raise ProtocolError(f'PCAP-NG: [isb_ifrecv] invalid length (expected 8, got {schema.length})')
 
         option = Data_ISB_IFRecvOption(
             type=schema.type,
@@ -3510,8 +3458,6 @@ class PCAPNG(ProtocolBase[Data_PCAPNG, Schema_PCAPNG],
             raise ProtocolError(f'PCAP-NG: [isb_ifdrop] option must be in Interface Statistics Block, '
                                 f'not {_block_type_name(self._type)}')
         self._check_option_once(schema.type, 'isb_ifdrop')
-        if schema.length != 8:
-            raise ProtocolError(f'PCAP-NG: [isb_ifdrop] invalid length (expected 8, got {schema.length})')
 
         option = Data_ISB_IFDropOption(
             type=schema.type,
@@ -3536,8 +3482,6 @@ class PCAPNG(ProtocolBase[Data_PCAPNG, Schema_PCAPNG],
             raise ProtocolError(f'PCAP-NG: [isb_filteraccept] option must be in Interface Statistics Block, '
                                 f'not {_block_type_name(self._type)}')
         self._check_option_once(schema.type, 'isb_filteraccept')
-        if schema.length != 8:
-            raise ProtocolError(f'PCAP-NG: [isb_filteraccept] invalid length (expected 8, got {schema.length})')
 
         option = Data_ISB_FilterAcceptOption(
             type=schema.type,
@@ -3562,8 +3506,6 @@ class PCAPNG(ProtocolBase[Data_PCAPNG, Schema_PCAPNG],
             raise ProtocolError(f'PCAP-NG: [isb_osdrop] option must be in Interface Statistics Block, '
                                 f'not {_block_type_name(self._type)}')
         self._check_option_once(schema.type, 'isb_osdrop')
-        if schema.length != 8:
-            raise ProtocolError(f'PCAP-NG: [isb_osdrop] invalid length (expected 8, got {schema.length})')
 
         option = Data_ISB_OSDropOption(
             type=schema.type,
@@ -3588,8 +3530,6 @@ class PCAPNG(ProtocolBase[Data_PCAPNG, Schema_PCAPNG],
             raise ProtocolError(f'PCAP-NG: [isb_usrdeliv] option must be in Interface Statistics Block, '
                                 f'not {_block_type_name(self._type)}')
         self._check_option_once(schema.type, 'isb_usrdeliv')
-        if schema.length != 8:
-            raise ProtocolError(f'PCAP-NG: [isb_usrdeliv] invalid length (expected 8, got {schema.length})')
 
         option = Data_ISB_UsrDelivOption(
             type=schema.type,
@@ -3622,8 +3562,6 @@ class PCAPNG(ProtocolBase[Data_PCAPNG, Schema_PCAPNG],
             raise ProtocolError(f'PCAP-NG: [pack_flags] option must be in Packet Block, '
                                 f'not {_block_type_name(self._type)}')
         self._check_option_once(schema.type, 'pack_flags')
-        if schema.length != 4:
-            raise ProtocolError(f'PCAP-NG: [pack_flags] invalid length (expected 4, got {schema.length})')
         self._check_flags_reserved(schema.flags['reserved'], 'pack_flags')
 
         option = Data_PACK_FlagsOption(
@@ -3702,9 +3640,6 @@ class PCAPNG(ProtocolBase[Data_PCAPNG, Schema_PCAPNG],
             Parsed name resolution record data.
 
         """
-        if schema.length != 0:
-            raise ProtocolError(f'PCAP-NG: [nrb_record_end] invalid length (expected 0, got {schema.length})')
-
         record = Data_EndRecord(
             type=schema.type,
             length=schema.length,
@@ -6434,11 +6369,15 @@ class PCAPNG(ProtocolBase[Data_PCAPNG, Schema_PCAPNG],
 
         The address is followed by one or more zero-terminated names
         (draft-ietf-opsawg-pcapng-06 section 4.5). :ref:`mimic-mode` lists what
-        each engine does with data that breaks it.
+        each engine does with data that breaks it. A record whose Length ends
+        inside its address, which the record area reports, holds no data to
+        check (:issue:`3258`).
 
         .. versionadded:: 1.10.0
 
         """
+        if '__short_read__' in schema.__dict__:
+            return
         resol = schema.resol
         if (resol.raw if isinstance(resol, DecodedString) else resol.encode('utf-8')).endswith(b'\x00'):
             return
@@ -7008,6 +6947,14 @@ class PCAPNG(ProtocolBase[Data_PCAPNG, Schema_PCAPNG],
         Returns:
             Parsed PCAP-NG options data.
 
+        .. versionchanged:: 1.10.0
+
+           An option whose Length disagrees with its fields, which the option
+           area warns of, is read from its fields rather than refused, and its
+           data keeps the octets that Length declares for the rebuild to write,
+           through :func:`~pcapkit.corekit.schema.declared_length.keep_declared`
+           (:issue:`3258`).
+
         """
         options = OrderedMultiDict()  # type: Option
 
@@ -7026,11 +6973,14 @@ class PCAPNG(ProtocolBase[Data_PCAPNG, Schema_PCAPNG],
             else:
                 meth = name[0]
             data = meth(schema, options=options)
-            # NOTE: The padding to 32 bits, if it is not all zeros (#1437).
-            self._read_padding(schema, data, where=f'Option {int(type)}')
+            # NOTE: The padding to 32 bits, if it is not all zeros (#1437); an option whose Length
+            # disagrees with its fields keeps its octets whole instead, its padding among them (#3258).
+            declared = declared_option(schema)
+            if declared is None:
+                self._read_padding(schema, data, where=f'Option {int(type)}')
 
             # record option data
-            options.add(type, data)
+            options.add(type, keep_declared(data, declared))
             self._opt[type] += 1
 
             # break when ``opt_endofopt`` is reached
@@ -7047,6 +6997,11 @@ class PCAPNG(ProtocolBase[Data_PCAPNG, Schema_PCAPNG],
 
         Returns:
             Parsed PCAP-NG name resolution records data.
+
+        .. versionchanged:: 1.10.0
+
+           A record whose Length disagrees with its fields is read as an option
+           is, by :meth:`_read_pcapng_options` (:issue:`3258`).
 
         """
         records = OrderedMultiDict()  # type: Record
@@ -7066,11 +7021,13 @@ class PCAPNG(ProtocolBase[Data_PCAPNG, Schema_PCAPNG],
             else:
                 meth = name[0]
             data = meth(schema, records=records)
-            # NOTE: The padding to 32 bits, if it is not all zeros (#1437).
-            self._read_padding(schema, data, where=f'Record {int(type)}')
+            # NOTE: The padding to 32 bits, if it is not all zeros (#1437), as for an option.
+            declared = declared_option(schema)
+            if declared is None:
+                self._read_padding(schema, data, where=f'Record {int(type)}')
 
             # record name resolution record data
-            records.add(type, data)
+            records.add(type, keep_declared(data, declared))
 
             # break when ``nrb_record_end`` is reached
             if type == Enum_RecordType.nrb_record_end:
@@ -7159,11 +7116,19 @@ class PCAPNG(ProtocolBase[Data_PCAPNG, Schema_PCAPNG],
             return options_list, total_length
 
         options_list = []
+        end = None  # type: Optional[bytes]
         for key, option in options.items(multi=True):
             code = key if isinstance(key, Enum_OptionType) else Enum_OptionType.get(
                 self._make_uint(key, bits=16, name='option code', alias='PCAP-NG'), namespace=namespace)
+            # NOTE: One whose Length disagreed with its fields is the octets that Length declared (#3258).
+            declared = replay_declared(option)
             if code == Enum_OptionType.opt_endofopt:  # moved to the end, written once
-                has_endofopt = True
+                has_endofopt, end = True, declared
+                continue
+            if declared is not None:
+                options_list.append(declared)
+                total_length += len(declared)
+                self._opt[code] += 1
                 continue
 
             name = self._lookup_registry(self.__option__, _option_key(code))
@@ -7182,9 +7147,9 @@ class PCAPNG(ProtocolBase[Data_PCAPNG, Schema_PCAPNG],
             self._opt[code] += 1
 
         if has_endofopt:
-            opt_endofopt = self._make_option_endofopt(Enum_OptionType.opt_endofopt)
-            total_length += len(opt_endofopt.pack())
-            options_list.append(opt_endofopt)
+            closing = end if end is not None else self._make_option_endofopt(Enum_OptionType.opt_endofopt)
+            total_length += len(closing) if isinstance(closing, bytes) else len(closing.pack())
+            options_list.append(closing)
         return options_list, total_length
 
     def _make_nrb_records(self, records: 'Record | list[Schema_NameResolutionRecord | tuple[Enum_RecordType | int, dict[str, Any]] | bytes] | bytes') -> 'tuple[list[Schema_NameResolutionRecord | bytes], int]':  # pylint: disable=line-too-long
@@ -7260,10 +7225,17 @@ class PCAPNG(ProtocolBase[Data_PCAPNG, Schema_PCAPNG],
             return records_list, total_length
 
         records_list = []
+        end = None  # type: Optional[bytes]
         for key, record in records.items(multi=True):
             code = self._make_index(key, Enum_RecordType, bits=16, name='record type', alias='PCAP-NG')
+            # NOTE: One whose Length disagreed with its fields is the octets that Length declared (#3258).
+            declared = replay_declared(record)
             if code == Enum_RecordType.nrb_record_end:  # moved to the end, written once
-                has_record_end = True
+                has_record_end, end = True, declared
+                continue
+            if declared is not None:
+                records_list.append(declared)
+                total_length += len(declared)
                 continue
 
             name = self._lookup_registry(self.__record__, code)
@@ -7281,7 +7253,7 @@ class PCAPNG(ProtocolBase[Data_PCAPNG, Schema_PCAPNG],
             total_length += data_len
 
         if has_record_end:
-            nrb_record_end = self._make_record_end(Enum_RecordType.nrb_record_end)  # type: ignore[arg-type]
-            total_length += len(nrb_record_end.pack())
-            records_list.append(nrb_record_end)
+            closing = end if end is not None else self._make_record_end(Enum_RecordType.nrb_record_end)  # type: ignore[arg-type]  # pylint: disable=line-too-long
+            total_length += len(closing) if isinstance(closing, bytes) else len(closing.pack())
+            records_list.append(closing)
         return records_list, total_length

@@ -36,6 +36,7 @@ from pcapkit.const.reg.transtype import TransType as Enum_TransType
 from pcapkit.corekit.module import ModuleDescriptor
 from pcapkit.corekit.multidict import OrderedMultiDict
 from pcapkit.corekit.protochain import ProtoChain
+from pcapkit.corekit.schema.declared_length import declared_octets, keep_declared, replay_declared
 from pcapkit.corekit.schema.domain_name import make_name, name_to_text, read_name, text_to_labels
 from pcapkit.corekit.schema.ipaddress import parse_ip_address
 from pcapkit.corekit.schema.short_read import hoist_short_read
@@ -130,6 +131,7 @@ from pcapkit.protocols.internet.icmpv6.schema import RouterSolicitation as Schem
 from pcapkit.protocols.internet.icmpv6.schema import TimeExceeded as Schema_TimeExceeded
 from pcapkit.protocols.internet.icmpv6.schema import Unknown as Schema_Unknown
 from pcapkit.protocols.internet.icmpv6.schema import UnknownOption as Schema_UnknownOption
+from pcapkit.protocols.internet.icmpv6.schema import nd_option_octets
 from pcapkit.protocols.misc.no_payload.protocol import NoPayload
 from pcapkit.protocols.schema import Schema
 from pcapkit.utilities import config
@@ -1598,11 +1600,12 @@ class ICMPv6(ICMP[Data_ICMPv6, Schema_ICMPv6],
             Parsed option data.
 
         Raises:
-            ProtocolError: If the Length is below 3 or even, the minimum and the
-                parity the receiver checks (:rfc:`8106#section-5.3.1`).
+            ProtocolError: If the Length is 1, which holds no address, below the
+                minimum the receiver checks (:rfc:`8106#section-5.3.1`); an even
+                Length is the option list's to report (:issue:`3258`).
 
         """
-        if schema.length < 3 or not schema.length % 2:
+        if schema.length == 1:
             raise ProtocolError(f'{self.alias}: [OptNo {schema.type}] invalid RDNSS option length: '
                                 f'{schema.length}')
         # NOTE: Addresses the capture cut off read as zeros, as the octets of any other field do.
@@ -3083,12 +3086,17 @@ class ICMPv6(ICMP[Data_ICMPv6, Schema_ICMPv6],
             Parsed options, by type, in the order read.
 
         Raises:
-            ProtocolError: If an option read by a ``_read_opt_*`` method has
-                fields that do not take exactly the octets its Length declares,
-                a Length of zero among them (:rfc:`4861#section-4.6`); a parser
-                registered as a callable is not checked. Or if the capture cut
-                an option short and its parser refuses the zeros it lacks, or
-                its maker does not write the octets captured back.
+            ProtocolError: If the capture cut an option short and its parser
+                refuses the zeros it lacks, or its maker does not write the
+                octets captured back.
+
+        .. versionchanged:: 1.10.0
+
+           An option whose Length disagrees with its fields, which the option
+           list warns of, is read from its fields rather than refused, and its
+           data keeps the octets that Length declares for the rebuild to write,
+           through :func:`~pcapkit.corekit.schema.declared_length.keep_declared`
+           (:issue:`3258`).
 
         """
         options = OrderedMultiDict()  # type: NDOptions
@@ -3104,9 +3112,10 @@ class ICMPv6(ICMP[Data_ICMPv6, Schema_ICMPv6],
             # NOTE: A cut-short option reads its missing octets as zeros; it stands if its parser
             # takes them and its maker writes the captured ones back, as MH's does (#2694).
             record = schema.__dict__.get('__short_read__')
+            declared = declared_octets(schema, nd_option_octets)
             if record is not None and record[0] == 'length':
                 data = Data_UnknownOption(type=code, length=0, data=b'')  # type: Data_NDOption
-            elif record is not None:
+            elif record is not None and declared is None:
                 try:
                     with CaughtByCaller(BaseError):
                         data = meth(schema, options=options)
@@ -3118,9 +3127,7 @@ class ICMPv6(ICMP[Data_ICMPv6, Schema_ICMPv6],
                                         'rebuild as captured')
             else:
                 data = meth(schema, options=options)
-                if isinstance(name, str) and (not schema.length or len(schema) != data.length):
-                    raise ProtocolError(f'{self.alias}: [OptNo {code}] invalid option length: {schema.length}')
-            options.add(code, data)
+            options.add(code, keep_declared(data, declared))
         return options
 
     def _make_nd_options(self, options: 'Optional[NDOptionsLike]') -> 'list[Schema_NDOption | bytes]':
@@ -3160,6 +3167,13 @@ class ICMPv6(ICMP[Data_ICMPv6, Schema_ICMPv6],
         options_list = []
         for key, option in options.items(multi=True):
             code = self._make_index(key, Enum_NDOption, bits=8, name='option type')
+
+            # NOTE: One whose Length disagreed with its fields is the octets that Length declared (#3258).
+            declared = replay_declared(option)
+            if declared is not None:
+                options_list.append(declared)
+                continue
+
             # NOTE: One the capture cut before its Length reads undecoded, whatever its type.
             cut = isinstance(option, Data_UnknownOption) and not option.length
             maker = cast('OptionConstructor', self._make_opt_none) if cut else self._nd_option_maker(code)

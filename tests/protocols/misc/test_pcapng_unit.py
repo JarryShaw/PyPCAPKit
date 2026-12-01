@@ -249,11 +249,11 @@ class PCAPNGUnitTests(unittest.TestCase):
                           message(BlockType.Interface_Description_Block,
                                   collections.Counter({OptionType.if_rxspeed: 1}),
                                   lambda: constructed(make_rxspeed)))
-        with self.subTest(guard='epb_queue length'):
+        # NOTE: The length guard is gone, as the option area reports a Length (#3258); the scope one names it.
+        with self.subTest(guard='epb_queue scope'):
             schema = EPB_QueueOption(type=OptionType.epb_queue, length=4, queue_id=5)
-            object.__setattr__(schema, 'length', 3)
-            self.assertIn('[epb_queue] invalid length (expected 4, got 3)',
-                          message(BlockType.Enhanced_Packet_Block, collections.Counter(),
+            self.assertIn('[epb_queue] option must be in Enhanced Packet Block',
+                          message(BlockType.Interface_Description_Block, collections.Counter(),
                                   lambda: pcapng._read_option_epb_queue(
                                       schema, options=OrderedMultiDict())))
 
@@ -960,6 +960,12 @@ class PCAPNGUnitTests(unittest.TestCase):
             object.__setattr__(clone, 'length', length)
             return clone
 
+        def assert_read_on(method: str, schema: object, block_type: BlockType) -> None:
+            # NOTE: A Length its layout fixes is the option area's to report, so the reader reads it (#3258).
+            reset(block_type)
+            self.assertEqual(getattr(pcapng, method)(schema, options=OrderedMultiDict()).length,
+                             schema.length)  # type: ignore[attr-defined]
+
         flags = {
             'direction': PacketDirection.INBOUND.value,
             'reception': PacketReception.UNICAST.value,
@@ -1008,9 +1014,8 @@ class PCAPNGUnitTests(unittest.TestCase):
                               EndOfOption(type=OptionType.opt_endofopt, length=0),
                               BlockType.Section_Header_Block,
                               collections.Counter({OptionType.opt_endofopt: 1}))
-        assert_protocol_error('_read_option_endofopt',
-                              EndOfOption(type=OptionType.opt_endofopt, length=1),
-                              BlockType.Section_Header_Block)
+        assert_read_on('_read_option_endofopt', EndOfOption(type=OptionType.opt_endofopt, length=1),
+                       BlockType.Section_Header_Block)
 
         reset(BlockType.Interface_Description_Block)
         self.assertEqual(pcapng._read_option_if_name(
@@ -1089,14 +1094,13 @@ class PCAPNGUnitTests(unittest.TestCase):
                               IF_NameOption(type=OptionType.if_name, length=4, name='eth1'),
                               BlockType.Interface_Description_Block,
                               collections.Counter({OptionType.if_name: 1}))
-        assert_protocol_error('_read_option_if_ipv4',
-                              IF_IPv4AddrOption(type=OptionType.if_IPv4addr, length=7,
-                                                interface=ip_interface('192.0.2.1/24')),
-                              BlockType.Interface_Description_Block)
-        assert_protocol_error('_read_option_if_filter',
-                              IF_FilterOption(type=OptionType.if_filter, length=0,
-                                              code=FilterType(0), filter=b''),
-                              BlockType.Interface_Description_Block)
+        assert_read_on('_read_option_if_ipv4',
+                       IF_IPv4AddrOption(type=OptionType.if_IPv4addr, length=7,
+                                         interface=ip_interface('192.0.2.1/24')),
+                       BlockType.Interface_Description_Block)
+        assert_read_on('_read_option_if_filter',
+                       IF_FilterOption(type=OptionType.if_filter, length=0, code=FilterType(0), filter=b''),
+                       BlockType.Interface_Description_Block)
         interface_error_cases = [
             ('_read_option_if_description',
              IF_DescriptionOption(type=OptionType.if_description, length=4, description='desc'),
@@ -1120,10 +1124,7 @@ class PCAPNGUnitTests(unittest.TestCase):
             ('_read_option_if_speed',
              IF_SpeedOption(type=OptionType.if_speed, length=8, speed=1000),
              True, True),
-            ('_read_option_if_tsresol',
-             IF_TSResolOption(type=OptionType.if_tsresol, length=1,
-                              tsresol={'flag': 0, 'resolution': 6}),
-             True, True),
+            ('_read_option_if_tsresol', tsresol, True, True),
             ('_read_option_if_tzone',
              IF_TZoneOption(type=OptionType.if_tzone, length=4, tzone=0),
              True, True),
@@ -1150,14 +1151,14 @@ class PCAPNGUnitTests(unittest.TestCase):
              IF_RxSpeedOption(type=OptionType.if_rxspeed, length=8, rx_speed=20),
              True, True),
         ]
-        for method, schema, has_duplicate_guard, has_length_guard in interface_error_cases:
+        for method, schema, has_duplicate_guard, has_fixed_length in interface_error_cases:
             assert_protocol_error(method, schema, BlockType.Section_Header_Block)
             if has_duplicate_guard:
                 assert_protocol_error(method, schema, BlockType.Interface_Description_Block,
                                       collections.Counter({schema.type: 1}))
-            if has_length_guard:
-                bad_schema = with_length(schema, max(schema.length - 1, 0))
-                assert_protocol_error(method, bad_schema, BlockType.Interface_Description_Block)
+            if has_fixed_length:
+                assert_read_on(method, with_length(schema, max(schema.length - 1, 0)),
+                               BlockType.Interface_Description_Block)
 
         reset(BlockType.Enhanced_Packet_Block)
         self.assertEqual(pcapng._read_option_epb_flags(
@@ -1189,13 +1190,13 @@ class PCAPNGUnitTests(unittest.TestCase):
         assert_protocol_error('_read_option_epb_flags',
                               EPB_FlagsOption(type=OptionType.epb_flags, length=4, flags=flags),
                               BlockType.Packet_Block)
-        assert_protocol_error('_read_option_epb_flags',
-                              EPB_FlagsOption(type=OptionType.epb_flags, length=5, flags=flags),
-                              BlockType.Enhanced_Packet_Block)
-        assert_protocol_error('_read_option_epb_verdict',
-                              EPB_VerdictOption(type=OptionType.epb_verdict, length=0,
-                                                verdict=VerdictType.Hardware, value=b''),
-                              BlockType.Enhanced_Packet_Block)
+        assert_read_on('_read_option_epb_flags',
+                       EPB_FlagsOption(type=OptionType.epb_flags, length=5, flags=flags),
+                       BlockType.Enhanced_Packet_Block)
+        assert_read_on('_read_option_epb_verdict',
+                       EPB_VerdictOption(type=OptionType.epb_verdict, length=0,
+                                         verdict=VerdictType.Hardware, value=b''),
+                       BlockType.Enhanced_Packet_Block)
         epb_error_cases = [
             ('_read_option_epb_flags',
              EPB_FlagsOption(type=OptionType.epb_flags, length=4, flags=flags),
@@ -1218,14 +1219,14 @@ class PCAPNGUnitTests(unittest.TestCase):
                                verdict=VerdictType.Hardware, value=b'yes'),
              False, False),
         ]
-        for method, schema, has_duplicate_guard, has_length_guard in epb_error_cases:
+        for method, schema, has_duplicate_guard, has_fixed_length in epb_error_cases:
             assert_protocol_error(method, schema, BlockType.Packet_Block)
             if has_duplicate_guard:
                 assert_protocol_error(method, schema, BlockType.Enhanced_Packet_Block,
                                       collections.Counter({schema.type: 1}))
-            if has_length_guard:
-                assert_protocol_error(method, with_length(schema, max(schema.length - 1, 0)),
-                                      BlockType.Enhanced_Packet_Block)
+            if has_fixed_length:
+                assert_read_on(method, with_length(schema, max(schema.length - 1, 0)),
+                               BlockType.Enhanced_Packet_Block)
 
         reset(BlockType.Name_Resolution_Block)
         self.assertEqual(pcapng._read_option_ns_dnsname(
@@ -1240,10 +1241,9 @@ class PCAPNGUnitTests(unittest.TestCase):
             NS_DNSIP6AddrOption(type=OptionType.ns_dnsIP6addr, length=16, ip=ip_address('2001:4860::8888')),
             options=options,
         ).ip, ip_address('2001:4860::8888'))
-        assert_protocol_error('_read_option_ns_dnsipv4',
-                              NS_DNSIP4AddrOption(type=OptionType.ns_dnsIP4addr, length=5,
-                                                  ip=ip_address('8.8.8.8')),
-                              BlockType.Name_Resolution_Block)
+        assert_read_on('_read_option_ns_dnsipv4',
+                       NS_DNSIP4AddrOption(type=OptionType.ns_dnsIP4addr, length=5, ip=ip_address('8.8.8.8')),
+                       BlockType.Name_Resolution_Block)
         nrb_error_cases = [
             ('_read_option_ns_dnsname',
              NS_DNSNameOption(type=OptionType.ns_dnsname, length=3, name='dns'),
@@ -1256,14 +1256,14 @@ class PCAPNGUnitTests(unittest.TestCase):
                                  ip=ip_address('2001:4860::8888')),
              True, True),
         ]
-        for method, schema, has_duplicate_guard, has_length_guard in nrb_error_cases:
+        for method, schema, has_duplicate_guard, has_fixed_length in nrb_error_cases:
             assert_protocol_error(method, schema, BlockType.Enhanced_Packet_Block)
             if has_duplicate_guard:
                 assert_protocol_error(method, schema, BlockType.Name_Resolution_Block,
                                       collections.Counter({schema.type: 1}))
-            if has_length_guard:
-                assert_protocol_error(method, with_length(schema, max(schema.length - 1, 0)),
-                                      BlockType.Name_Resolution_Block)
+            if has_fixed_length:
+                assert_read_on(method, with_length(schema, max(schema.length - 1, 0)),
+                               BlockType.Name_Resolution_Block)
 
         reset(BlockType.Interface_Statistics_Block)
         pcapng._isb_interface_id = 0
@@ -1298,9 +1298,9 @@ class PCAPNGUnitTests(unittest.TestCase):
                               ISB_StartTimeOption(type=OptionType.isb_starttime, length=8,
                                                   timestamp_high=1, timestamp_low=2),
                               BlockType.Enhanced_Packet_Block)
-        assert_protocol_error('_read_option_isb_ifrecv',
-                              ISB_IFRecvOption(type=OptionType.isb_ifrecv, length=7, packets=10),
-                              BlockType.Interface_Statistics_Block)
+        assert_read_on('_read_option_isb_ifrecv',
+                       ISB_IFRecvOption(type=OptionType.isb_ifrecv, length=7, packets=10),
+                       BlockType.Interface_Statistics_Block)
         isb_error_cases = [
             ('_read_option_isb_starttime',
              ISB_StartTimeOption(type=OptionType.isb_starttime, length=8,
@@ -1323,8 +1323,7 @@ class PCAPNGUnitTests(unittest.TestCase):
             assert_protocol_error(method, schema, BlockType.Enhanced_Packet_Block)
             assert_protocol_error(method, schema, BlockType.Interface_Statistics_Block,
                                   collections.Counter({schema.type: 1}))
-            assert_protocol_error(method, with_length(schema, 7),
-                                  BlockType.Interface_Statistics_Block)
+            assert_read_on(method, with_length(schema, 7), BlockType.Interface_Statistics_Block)
 
         reset(BlockType.Packet_Block)
         self.assertEqual(pcapng._read_option_pack_flags(
@@ -1339,9 +1338,9 @@ class PCAPNGUnitTests(unittest.TestCase):
         assert_protocol_error('_read_option_pack_flags',
                               PACK_FlagsOption(type=OptionType.pack_flags, length=4, flags=flags),
                               BlockType.Enhanced_Packet_Block)
-        assert_protocol_error('_read_option_pack_flags',
-                              PACK_FlagsOption(type=OptionType.pack_flags, length=5, flags=flags),
-                              BlockType.Packet_Block)
+        assert_read_on('_read_option_pack_flags',
+                       PACK_FlagsOption(type=OptionType.pack_flags, length=5, flags=flags),
+                       BlockType.Packet_Block)
         assert_protocol_error('_read_option_pack_flags',
                               PACK_FlagsOption(type=OptionType.pack_flags, length=4, flags=flags),
                               BlockType.Packet_Block,
@@ -1372,9 +1371,9 @@ class PCAPNGUnitTests(unittest.TestCase):
                                     records=records).length,
             0,
         )
-        with self.assertRaises(ProtocolError):
-            pcapng._read_record_end(EndRecord(type=RecordType.nrb_record_end, length=1),
-                                    records=records)
+        # A Length its layout fixes is the record area's to report, so the reader reads it (#3258).
+        self.assertEqual(pcapng._read_record_end(EndRecord(type=RecordType.nrb_record_end, length=1),
+                                                 records=records).length, 1)
 
         ipv4 = IPv4Record(type=RecordType.nrb_record_ipv4, length=17,
                           ip=ip_address('192.0.2.1'), resol='one\x00two\x00')

@@ -124,7 +124,6 @@ class TestIPv6OptionsRoundTrip(unittest.TestCase):
 
     def test_ip_dff_data_length_is_three(self) -> None:
         from pcapkit.const.ipv6.option import Option
-        from pcapkit.utilities.exceptions import ProtocolError
 
         for cls in self._protocols():
             with self.subTest(protocol=cls.__name__):
@@ -134,12 +133,8 @@ class TestIPv6OptionsRoundTrip(unittest.TestCase):
                 short = bytes.fromhex('3b00' 'ee02' '4f1234' '00')
                 with warnings.catch_warnings():
                     warnings.simplefilter('ignore')
-                    if cls.__name__ != 'HOPOPT':
-                        with self.assertRaises(ProtocolError):
-                            self._parse(cls, short)
-                        continue
-                    # NOTE: HOPOPT's option list reads the short Length as a short read and
-                    # warns, and its reader reads on (#3259); IPv6-Opts' still refuses it.
+                    # NOTE: The option list reads the short Length as a short read and warns,
+                    # and the reader reads on (#3259, #3258).
                     parsed = self._parse(cls, short)
                     self.assertEqual(cls.from_data(parsed.info).data, short)
 

@@ -118,6 +118,25 @@ if SPHINX_TYPE_CHECKING:  # pragma: no cover
         reserved: int
 
 
+def option_length(option: 'Option') -> 'int':
+    """Return the octets an IPv4 option takes, as its Length declares them.
+
+    Args:
+        option: Option unpacked schema.
+
+    Returns:
+        Its ``length``, which counts its type and itself
+        [:rfc:`791#section-3.1`], and is ``1`` for an End of Option List or a
+        No Operation option; the :class:`~pcapkit.corekit.fields.collections.OptionField`
+        of :attr:`IPv4.options` ends each option there (:issue:`3236`,
+        :issue:`3258`).
+
+    .. versionadded:: 1.10.0
+
+    """
+    return cast('int', option.length)
+
+
 def quick_start_option_length(schema: 'Type[QSOption]') -> 'int':
     """On-the-wire length, in octets, of a resolved Quick-Start (``QS``) suboption.
 
@@ -722,7 +741,7 @@ class IPv4(Schema):
         type_name='type',
         registry=Option.registry,
         eool=Enum_OptionNumber.EOOL,
-        option_length=lambda option: option.length,
+        option_length=option_length,
     )
     #: Padding.
     padding: 'bytes' = PaddingField(length=lambda pkt: pkt.get('__option_padding__', 0))

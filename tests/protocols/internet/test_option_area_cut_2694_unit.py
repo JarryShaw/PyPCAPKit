@@ -270,28 +270,28 @@ class OptionAreaCutTests(unittest.TestCase):
                             cls.from_fields(next=59, options=[], len=value)
 
     def test_options_header_cut_option_that_does_not_rebuild_is_refused_quietly(self) -> None:
-        # a Router Alert cut after its type reads a length of zero, which IPv6-Opts'
-        # parser refuses and HOPOPT's reads, as the option list reports a Length
-        # (#3259); a Line Identification cut before its line ID length is made with
-        # a length that leaves the line ID out
+        # a Router Alert cut after its type reads a length of zero, which the parser
+        # reads, as the option list reports a Length (#3259, #3258); a Line
+        # Identification cut before its line ID length is made with a length that
+        # leaves the line ID out
         from pcapkit.protocols.internet.hopopt.protocol import HOPOPT
         from pcapkit.protocols.internet.ipv6.protocol import IPv6
         from pcapkit.protocols.internet.ipv6_opts.protocol import IPv6_Opts
         from pcapkit.protocols.misc.raw.protocol import Raw
         from pcapkit.utilities.exceptions import ProtocolError
 
-        hopopt, messages = self.parse(lambda: HOPOPT(bytes([59, 1, 5])))
-        self.assertEqual(refusals(messages), [])
-        self.assertEqual(hopopt.__header__.options[0].__dict__['__short_read__'], ('len', 0))
-        self.assertRebuildsQuietly(HOPOPT, hopopt, bytes([59, 1, 5]))
+        for cls in (HOPOPT, IPv6_Opts):
+            with self.subTest(header=cls.__name__):
+                layer, messages = self.parse(lambda: cls(bytes([59, 1, 5])))  # pylint: disable=cell-var-from-loop
+                self.assertEqual(refusals(messages), [])
+                self.assertEqual(layer.__header__.options[0].__dict__['__short_read__'], ('len', 0))
+                self.assertRebuildsQuietly(cls, layer, bytes([59, 1, 5]))
         for cls, code in ((HOPOPT, 0), (IPv6_Opts, 60)):
             cases = [
                 # an MPL option cut after its type, whose parser refuses the length of zero
                 (bytes([59, 1, 0x6D]), r'option cut short: .*\[OptNo 109\] invalid format'),
                 (LINE_ID[:4], 'option cut short does not rebuild as captured'),
             ]
-            if cls is IPv6_Opts:
-                cases.append((bytes([59, 1, 5]), r'option cut short: .*\[OptNo 5\] invalid format'))
             for raw, error in cases:
                 with self.subTest(header=cls.__name__, raw=raw.hex()):
                     with reported(), self.assertRaisesRegex(ProtocolError, error):
