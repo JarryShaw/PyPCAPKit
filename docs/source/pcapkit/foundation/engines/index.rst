@@ -1056,6 +1056,27 @@ switch follows, and how a site refuses under its RFC, are on :ref:`rfc-conforman
      - an odd one is refused, and an even one read and built silently, as
        ``IPv6ExtHdrRouting`` reads ``8 * Hdr Ext Len`` octets as whole
        addresses (:file:`scapy/layers/inet6.py`)
+   * - IPv6-Route, a Type 2 header's ``Segments Left``,
+       :meth:`IPv6_Route._read_data_type_2
+       <pcapkit.protocols.internet.ipv6_route.protocol.IPv6_Route._read_data_type_2>`
+     - unset
+     - one other than ``1`` (:rfc:`6275#section-6.4.1`) warns on a parse and is
+       refused on a construction
+   * -
+     - ``wireshark``
+     - as unset, as ``dissect_routing6_mipv6`` reads on but flags it with
+       warning-level expert info, ``ei_ipv6_routing_invalid_segleft``, so it is
+       warned of on a parse and refused on a construction
+       (:file:`dissectors/packet-ipv6.c`, :issue:`3316`)
+   * -
+     - ``dpkt``
+     - it is read and built silently, as ``IP6RoutingHeader`` reads
+       ``segs_left`` as a plain octet and checks it nowhere (:file:`dpkt/ip6.py`)
+   * -
+     - ``scapy``
+     - it is read and built silently, as ``IPv6ExtHdrRouting`` reads
+       ``segleft`` as a plain ``ByteField`` and checks it nowhere
+       (:file:`scapy/layers/inet6.py`)
    * - IPv6-Route, an RPL header, :meth:`IPv6_Route._read_data_type_rpl
        <pcapkit.protocols.internet.ipv6_route.protocol.IPv6_Route._read_data_type_rpl>`
      - unset
@@ -1075,7 +1096,7 @@ switch follows, and how a site refuses under its RFC, are on :ref:`rfc-conforman
        no ``Hdr Ext Len`` (:file:`dpkt/ip6.py`)
    * -
      - ``scapy``
-     - as for a Type 2 header
+     - as for a Type 2 header's ``Hdr Ext Len``
 
 Whatever the value, IPv4 reassembly reports no whole datagram (:issue:`2961`), and
 TCP flow tracing opens a new flow on a SYN that reuses a flow's endpoints, as
