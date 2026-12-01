@@ -34,6 +34,17 @@ zeros (section 3.6.2), ``epb_flags`` or ``pack_flags`` reserved bits 12 to 15 se
 zero terminator (section 4.5). A rebuild keeps such a value. :ref:`mimic-mode`
 lists what each engine does with them.
 
+A Section Header Block whose Major Version is not 1 names a layout of its section
+that :mod:`pcapkit` does not know (section 4.1), so it is refused on a parse and on
+a construction, under every :envvar:`PCAPKIT_MIMIC` value. A later section is
+refused too when :mod:`pcapkit` mimics dpkt or Scapy, though dpkt skips its header
+and reads on in the first section's byte order, and Scapy only warns and ends the
+read. The version is a structural discriminator, so its failure stays a
+:exc:`~pcapkit.utilities.exceptions.ProtocolError` (:issue:`3234`): following dpkt
+would read a later section of the other byte order as wrong data, and following
+Scapy would end the read early with only a warning. Ruled in review of :pr:`3298`
+(:issue:`3283`).
+
 .. versionchanged:: 1.5.0
 
    A block rebuilds as it was parsed, byte for byte: its lengths, padding,
@@ -118,6 +129,7 @@ lists what each engine does with them.
    .. automethod:: _read_block_short
    .. automethod:: _make_block_short
    .. automethod:: _read_block_short_header
+   .. automethod:: _check_major_version
    .. automethod:: _read_block_unknown
    .. automethod:: _read_block_idb
    .. automethod:: _read_block_packet

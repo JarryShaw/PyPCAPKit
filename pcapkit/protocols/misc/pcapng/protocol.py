@@ -1415,8 +1415,10 @@ class PCAPNG(ProtocolBase[Data_PCAPNG, Schema_PCAPNG],
 
         Raises:
             ProtocolError: If the Block Total Length is below the 12 octets of
-                any block; or, on a construction, if it is not a multiple of 4,
-                as draft-ietf-opsawg-pcapng-06 section 3.1 requires, through
+                any block; if a Section Header Block's Major Version is not 1
+                (see :meth:`_check_major_version`); or, on a construction, if
+                the length is not a multiple of 4, as draft-ietf-opsawg-pcapng-06
+                section 3.1 requires, through
                 :func:`~pcapkit.utilities.conformance.nonconforming`.
 
         Warns:
@@ -1428,7 +1430,8 @@ class PCAPNG(ProtocolBase[Data_PCAPNG, Schema_PCAPNG],
         .. versionchanged:: 1.10.0
 
            A Block Total Length off a multiple of 4 is refused on a construction
-           alone, and warned of on a parse (:issue:`3266`).
+           alone, and warned of on a parse (:issue:`3266`). A Section Header
+           Block whose Major Version is not 1 is refused (:issue:`3283`).
 
         """
         schema = self.__header__
@@ -1526,6 +1529,10 @@ class PCAPNG(ProtocolBase[Data_PCAPNG, Schema_PCAPNG],
             #: io.BytesIO: Source packet stream.
             self._file = io.BytesIO(self._data)
 
+        # NOTE: The Major Version, octets 12 and 13, is checked where the block holds it ahead of its
+        # trailing length and a parse read it; past either it reads as zero (#3283).
+        if isinstance(block, Data_SectionHeaderBlock) and declared - 4 >= 14 and (not _read or len(self._data) >= 14):
+            self._check_major_version(block.version.major)
         return block
 
     def make(self, *,
@@ -1957,6 +1964,29 @@ class PCAPNG(ProtocolBase[Data_PCAPNG, Schema_PCAPNG],
             length=header.block.length,
             body=body,
         )
+
+    def _check_major_version(self, major: 'int') -> 'None':
+        """Refuse a Section Header Block whose Major Version is not 1.
+
+        Args:
+            major: The block's Major Version.
+
+        Raises:
+            ProtocolError: If ``major`` is not the :obj:`int` 1, on a parse, a
+                rebuild and a construction alike, whatever
+                :data:`~pcapkit.utilities.config.MIMIC` names.
+
+        The current version of the format is 1, and another names a layout of
+        the section this reader does not know (draft-ietf-opsawg-pcapng-06
+        section 4.1), so the refusal is structural (:issue:`3234`). Wireshark
+        refuses it too, and dpkt and Scapy in the first section; a later one
+        is refused under their values all the same, as :ref:`mimic-mode` lists.
+
+        .. versionadded:: 1.10.0
+
+        """
+        if not isinstance(major, int) or isinstance(major, bool) or major != 1:
+            raise ProtocolError(f'PCAP-NG: [SHB] unsupported major version: {major!r}')
 
     def _read_block_unknown(self, schema: 'Schema_UnknownBlock', *,
                             header: 'Schema_PCAPNG') -> 'Data_UnknownBlock':
@@ -4466,9 +4496,10 @@ class PCAPNG(ProtocolBase[Data_PCAPNG, Schema_PCAPNG],
             Constructed block schema.
 
         Raises:
-            ProtocolError: If ``section_length`` is not an :obj:`int` (a
-                :obj:`bool` included), or is outside ``-2 ** 63`` to
-                ``2 ** 64 - 1``.
+            ProtocolError: If the Major Version is not 1 (see
+                :meth:`_check_major_version`); or if ``section_length`` is not
+                an :obj:`int` (a :obj:`bool` included), or is outside
+                ``-2 ** 63`` to ``2 ** 64 - 1``.
 
         .. versionchanged:: 1.6.0
 
@@ -4480,6 +4511,10 @@ class PCAPNG(ProtocolBase[Data_PCAPNG, Schema_PCAPNG],
            written masked or failing to pack; ``-1`` and
            ``0xFFFFFFFFFFFFFFFF`` still write the same octets
            (:issue:`2614`).
+
+        .. versionchanged:: 1.10.0
+
+           A Major Version other than 1 is refused (:issue:`3283`).
 
         """
         if block is not None:
@@ -4498,6 +4533,7 @@ class PCAPNG(ProtocolBase[Data_PCAPNG, Schema_PCAPNG],
                 major_version = version[0]
             if minor_version is None:
                 minor_version = version[1]
+        self._check_major_version(major_version)
         # NOTE: the specification spells "not specified" both -1 and 0xFFFFFFFFFFFFFFFF, so the
         # signed field also takes its unsigned spelling, packing both alike; wider is refused (#2617).
         self._make_sint(section_length, bits=64, name='[SHB] section_length', alias='PCAP-NG', allow_unsigned=True)
