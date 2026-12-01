@@ -781,9 +781,18 @@ a read-only token (``actions: read``, ``contents: read``). It took 16.6 minutes,
 908 seconds of it on the job reads, which the API answers at up to 2.4 s each and
 which are made one at a time. So they are read last, in an order every prefix of
 which spans each sample, and stop at ``--budget-minutes`` (30): the report is then
-written on the runs read, with a note saying so. The step's cap (35 minutes) and the
-job's (40) sit above that budget, and the summary and upload steps run on
-``always()``, so a report written before a cap stopped the job is still published.
+written on the runs read, with a note saying so. A read that fails with a 5xx or a
+broken connection is retried after 5 s, 20 s, 1 min and 2 min, each retry counting
+against ``--max-calls`` and none waiting past the budget (:issue:`3329`). A run whose
+jobs still cannot be read is left out of its sample, and named in a note and a
+warning annotation, and a summary with no threshold fired says it covers only what
+was read. The report still fails with 2 on a run listing still unread, on a 4xx
+reading a run's jobs (not retried, a rate limit's 403 among them), and on a sample
+left too thin: a workflow none of whose sampled runs was read, or more than a
+quarter (``LEFT_OUT_SHARE``) of all the runs sampled left out. The step's
+cap (35 minutes) and the job's (40) sit above that budget, and the summary and upload
+steps run on ``always()``, so a report written before a cap stopped the job is still
+published.
 Progress goes to the log as the script runs. A job is measured by its own outcome: one
 cancelled at 95% of its cap or later timed out and counts, even in a run that reads
 ``cancelled`` for that reason; one cancelled earlier was superseded and does not. A

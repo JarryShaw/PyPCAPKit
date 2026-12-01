@@ -32,6 +32,9 @@ this tier has no network and no token:
   test step, and H3's baseline taken only from a report of the same window (#2915).
 * :class:`TestUnfinishedRuns` -- runs listed without the ``status`` filter, which
   lags behind runs already completed (#2906), and those still in flight dropped.
+* :class:`TestTransientReads` -- a 5xx or a broken connection retried for minutes,
+  though not past the budget, and a run whose jobs stay unread left out and named
+  rather than ending the report (#3329).
 * :class:`TestTimingArtifacts` and :class:`TestReviewWorkflow` -- what the script
   relies on in :file:`unit-tests.yml` (artifact names, the coverage leg, upload
   steps that cannot fail a required leg) and the review workflow's own triggers and
@@ -374,7 +377,7 @@ class TestClient(unittest.TestCase):
         waits = []  # type: list[float]
         client = ci_timing.Client('t', transport=flaky, sleep=waits.append)
         self.assertEqual(client.get('/x'), {'ok': 1})
-        self.assertEqual((client.calls, waits), (3, list(ci_timing.RETRY_WAITS)))
+        self.assertEqual((client.calls, waits), (3, list(ci_timing.RETRY_WAITS[:2])))
         missing = ci_timing.Client('t', transport=FakeAPI(), sleep=waits.append)
         with self.assertRaises(requests.HTTPError):
             missing.get('/nowhere')
@@ -722,7 +725,8 @@ class TestEndToEnd(unittest.TestCase):
         self.assertIn('| pull_request | 2 | 1 | 1 |', self.summary)
         self.assertIn('unit-tests.yml 4 of 4 (2026-10-05T14:20Z to 2026-10-09T22:57Z)', self.summary)
         self.assertEqual(self.report['window']['read']['unit-tests.yml'],
-                         {'listed': 4, 'read': 4, 'first': '2026-10-05T14:20:30Z', 'last': '2026-10-09T22:57:57Z'})
+                         {'listed': 4, 'read': 4, 'left_out': 0, 'first': '2026-10-05T14:20:30Z',
+                          'last': '2026-10-09T22:57:57Z'})
         self.assertTrue(any('No baseline' in note for note in self.report['notes']))
         self.assertIn(self.summary.strip(), self.stdout)
         self.assertEqual(problems(self.summary), [])
@@ -1164,6 +1168,174 @@ class TestExitStatus(unittest.TestCase):
         missing = [note for note in report['notes'] if 'caps are unknown' in note]
         self.assertEqual(len(missing), 2, report['notes'])
         self.assertTrue(all(note.startswith('unit-tests.yml is not at ') for note in missing), missing)
+
+
+#: The fixture's Unit Tests runs, in the order :meth:`TestTransientReads.left_out` fails them.
+RUNS_BY_FAILURE = (PR_RUN, PUSH_RUN, CANCELLED_RUN, TIMEOUT_RUN)
+
+
+class _Failing(FakeAPI):
+    """:class:`FakeAPI` failing every request whose URL holds one of ``parts``.
+
+    Args:
+        parts: Matched against each request's URL.
+        status: The error status each such request fails with.
+
+    """
+
+    def __init__(self, *parts: 'str', status: 'int' = 502) -> 'None':
+        super().__init__()
+        self.parts, self.status = parts, status
+
+    def __call__(self, url: 'str', accept: 'str') -> 'tuple[bytes, dict[str, str]]':
+        if any(part in url for part in self.parts):
+            self.requests.append((url, accept))
+            raise http_error(url, self.status)
+        return super().__call__(url, accept)
+
+
+class TestTransientReads(unittest.TestCase):
+    """#3329: a 502 that outlasts a few retries costs one run, not the whole report."""
+
+    #: No real waits, for a test that runs ``main``.
+    NO_WAITS = (0,) * len(ci_timing.RETRY_WAITS)
+
+    def test_an_outage_of_minutes_is_read_through(self) -> 'None':
+        """Each retry is a call of its own, and the rate limit is still read off the reply."""
+        clock = [0.0]
+
+        def transport(url: 'str', accept: 'str') -> 'tuple[bytes, dict[str, str]]':
+            if clock[0] < 180:
+                raise http_error(url, 502)
+            return b'{"ok": 1}', {'x-ratelimit-remaining': '7'}
+
+        def sleep(seconds: 'float') -> 'None':
+            clock[0] += seconds
+
+        client = ci_timing.Client('t', transport=transport, sleep=sleep)
+        self.assertEqual(client.get('/x'), {'ok': 1})
+        attempts = 1 + next(n for n in range(len(ci_timing.RETRY_WAITS) + 1)
+                            if sum(ci_timing.RETRY_WAITS[:n]) >= 180)
+        self.assertEqual((client.calls, client.rate_remaining), (attempts, 7))
+
+    def test_every_retry_counts_against_max_calls(self) -> 'None':
+        client = ci_timing.Client('t', transport=_Failing('/x'), max_calls=3, sleep=lambda _: None)
+        with self.assertRaises(ci_timing.BudgetExceeded):
+            client.get('/x')
+        self.assertEqual(client.calls, 3)
+
+    def test_no_retry_waits_past_the_budget(self) -> 'None':
+        """The last wait would end past ``budget``, so the run is left out, and the budget then stops the read."""
+        clock, sleeps = [0.0], []  # type: list[float], list[float]
+
+        def sleep(seconds: 'float') -> 'None':
+            sleeps.append(seconds)
+            clock[0] += seconds
+
+        api = _Failing(f'/runs/{PR_RUN}/attempts/1/jobs')
+        budget = sum(ci_timing.RETRY_WAITS[:-1])
+        data = ci_timing.collect(ci_timing.Client('t', transport=api, sleep=sleep), REPO, now=NOW, days=7,
+                                 junit_runs=0, budget=budget, clock=lambda: clock[0])
+        self.assertEqual(sleeps, list(ci_timing.RETRY_WAITS[:-1]))
+        self.assertEqual(job_reads(api).count(PR_RUN), len(ci_timing.RETRY_WAITS))
+        self.assertEqual([(item['workflow'], item['id']) for item in data['left_out']], [('unit-tests.yml', PR_RUN)])
+        # The runs read before it are counted as read; it is not.
+        before = len(set(job_reads(api)[:job_reads(api).index(PR_RUN)]))
+        self.assertTrue(data['stopped'].startswith(f'Jobs were read for {before} of the 4 runs sampled: '),
+                        data['stopped'])
+        self.assertNotIn(PR_RUN, [run['id'] for run in data['workflows']['unit-tests.yml']['runs']])
+
+    def left_out(self, count: 'int') -> 'tuple[_Failing, tuple[int, str, dict, str]]':
+        """``main`` with the first ``count`` of the fixture's four runs left out."""
+        api = _Failing(*(f'/runs/{run_id}/attempts/1/jobs' for run_id in RUNS_BY_FAILURE[:count]))
+        with mock.patch.object(ci_timing, 'RETRY_WAITS', self.NO_WAITS):
+            return api, run_main('--junit-runs', '0', api=api)
+
+    def test_only_a_server_or_network_failure_is_transient(self) -> 'None':
+        errors = requests.exceptions
+        for failure, retried in ((http_error('u', 502), True), (errors.ConnectionError('reset'), True),
+                                 (errors.SSLError('eof'), True), (errors.ReadTimeout('slow'), True),
+                                 (errors.ChunkedEncodingError('cut mid-read'), True),
+                                 (http_error('u', 403), False), (requests.HTTPError('no response'), False),
+                                 (PermissionError('denied'), False)):
+            with self.subTest(failure=repr(failure)):
+                self.assertIs(ci_timing.transient(failure), retried)
+
+    def test_a_quarter_left_out_is_named_and_the_report_stands(self) -> 'None':
+        count = int(ci_timing.LEFT_OUT_SHARE * len(RUNS_BY_FAILURE))
+        self.assertEqual(count, ci_timing.LEFT_OUT_SHARE * len(RUNS_BY_FAILURE))  # the boundary itself
+        api, (status, stdout, report, summary) = self.left_out(count)
+        self.assertNotIn(status, (ci_timing.EXIT_API, ci_timing.EXIT_CRASH), stdout)
+        self.assertEqual(job_reads(api).count(PR_RUN), len(self.NO_WAITS) + 1)
+        read = report['window']['read']['unit-tests.yml']
+        self.assertEqual((read['listed'], read['read'], read['left_out']), (4, 4 - count, count))
+        notes = [note for note in report['notes'] if note.startswith(f'Jobs could not be read for {count} run(s)')]
+        self.assertEqual(len(notes), 1, report['notes'])
+        self.assertIn(f'unit-tests.yml run {PR_RUN} (502 Error for url: ', notes[0])
+        self.assertIn(notes[0], summary)
+        self.assertIn(f'::warning title=CI timing left runs out::{notes[0]}\n', stdout)
+        self.assertEqual(report['findings'], [])
+        self.assertIn('\nNo threshold fired on what was read; the notes below say what was not.\n', summary)
+        self.assertNotIn('\nNo threshold fired.\n', summary)
+
+    def test_past_a_quarter_left_out_the_report_fails(self) -> 'None':
+        count = int(ci_timing.LEFT_OUT_SHARE * len(RUNS_BY_FAILURE)) + 1
+        api, (status, stdout, report, _) = self.left_out(count)
+        self.assertEqual((status, report), (ci_timing.EXIT_API, {}))
+        first = next(run for run in job_reads(api) if run in RUNS_BY_FAILURE[:count])
+        self.assertIn('::error title=CI timing could not read the API::Too little of the sample was read: '
+                      f'{count} of the 4 runs sampled were left out, more than the '
+                      f'{ci_timing.LEFT_OUT_SHARE:.0%} LEFT_OUT_SHARE allows; '
+                      f'the first left out was unit-tests.yml run {first} (502 Error for url: ', stdout)
+        self.assertNotIn('none of the', stdout)
+
+    def test_every_run_left_out_the_report_fails(self) -> 'None':
+        _, (status, stdout, report, _) = self.left_out(len(RUNS_BY_FAILURE))
+        self.assertEqual((status, report), (ci_timing.EXIT_API, {}))
+        self.assertIn('::error title=CI timing could not read the API::Too little of the sample was read: '
+                      'none of the 4 unit-tests.yml runs sampled had its jobs read; 4 of the 4 runs sampled '
+                      'were left out', stdout)
+        self.assertIn('No threshold was evaluated.', stdout)
+
+    def test_a_workflow_with_none_read_fails_whatever_the_cause(self) -> 'None':
+        """Here no run is left out: the budget is spent before the first job read."""
+        status, stdout, report, _ = run_main('--budget-minutes', '0', '--junit-runs', '0', api=FakeAPI())
+        self.assertEqual((status, report), (ci_timing.EXIT_API, {}))
+        self.assertIn('::error title=CI timing could not read the API::Too little of the sample was read: '
+                      'none of the 4 unit-tests.yml runs sampled had its jobs read; Jobs were read for 0 of '
+                      'the 4 runs sampled: the 0-minute budget (--budget-minutes) ran out', stdout)
+        self.assertNotIn('the first left out', stdout)
+
+    def test_a_budget_stop_qualifies_no_threshold_fired(self) -> 'None':
+        api = _Clocked(10)
+        status, _, report, summary = run_main('--budget-minutes', '25', '--junit-runs', '0', api=api,
+                                              clock=api.clock)
+        self.assertNotIn(status, (ci_timing.EXIT_API, ci_timing.EXIT_CRASH))
+        self.assertEqual((report['window']['stopped'], report['findings']), (True, []))
+        self.assertIn('\nNo threshold fired on what was read; the notes below say what was not.\n', summary)
+
+    def test_what_else_stays_unread_still_fails_the_report(self) -> 'None':
+        """A run listing past its retries, or a refusal such as a rate limit's 403, which is not retried."""
+        listing, jobs = '/actions/workflows/unit-tests.yml/runs', f'/runs/{PR_RUN}/attempts/1/jobs'
+        for part, status, calls in ((listing, 502, len(self.NO_WAITS) + 1), (jobs, 403, 1)):
+            with self.subTest(part=part, status=status):
+                api = _Failing(part, status=status)
+                with mock.patch.object(ci_timing, 'RETRY_WAITS', self.NO_WAITS):
+                    code, stdout, report, _ = run_main('--junit-runs', '0', api=api)
+                self.assertEqual((code, report), (ci_timing.EXIT_API, {}))
+                self.assertIn(f'::error title=CI timing could not read the API::{status} Error for url: ', stdout)
+                self.assertEqual(sum(part in url for url, _ in api.requests), calls)
+
+    def test_the_rule_is_documented(self) -> 'None':
+        page = ' '.join(DOC.read_text(encoding='utf-8').split())
+        waits = [f'{wait // 60} min' if wait % 60 == 0 else f'{wait} s' for wait in ci_timing.RETRY_WAITS]
+        self.assertIn(f'is retried after {", ".join(waits[:-1])} and {waits[-1]}', page)
+        self.assertIn('none waiting past the budget', page)
+        self.assertIn('is left out of its sample, and named in a note and a warning annotation', page)
+        self.assertIn("on a 4xx reading a run's jobs", page)
+        self.assertEqual(ci_timing.LEFT_OUT_SHARE, 0.25)
+        self.assertIn('a workflow none of whose sampled runs was read, or more than a quarter '
+                      '(``LEFT_OUT_SHARE``) of all the runs sampled left out', page)
 
 
 class TestRunningJobs(unittest.TestCase):
