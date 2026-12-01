@@ -165,6 +165,7 @@ switch follows, and how a site refuses under its RFC, are on :ref:`rfc-conforman
 .. list-table::
    :header-rows: 1
    :widths: 26 14 60
+   :merge-leading:
 
    * - Site
      - Value

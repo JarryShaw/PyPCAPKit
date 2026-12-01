@@ -407,6 +407,14 @@ Format and Mechanics
    table too, or the docs build fails until it is added. Ruled on :issue:`3168`;
    :file:`tests/project/test_docs_ieee_role_3168_unit.py` fails on a role the table
    lacks and on a dated citation left as text.
+*  **A** ``list-table`` **that leaves a body row's leading cells empty, to continue
+   the cells above, takes** ``:merge-leading:``, a flag :file:`docs/source/conf.py`
+   adds: each such cell, up to the row's first with content, joins the cell above it,
+   which then spans the rows. The rows keep the ``list-table`` syntax, as on the
+   *Mimic Mode* table of :doc:`/pcapkit/foundation/engines/index` (:issue:`3321`).
+   :file:`tests/project/test_docs_merged_cells_3321_unit.py` fails on such a table
+   without the flag, on a group left unmerged, and on a table without the flag that
+   changes.
 *  **Prose names the real defining module, not a re-export**, a strand of the
    consistency sweep on :doc:`the roadmap </contributing/pep>`. Every sentinel is
    defined in :mod:`pcapkit.corekit.sentinels`, and :ref:`sentinel-convention`'s table

@@ -520,6 +520,7 @@ Throttles and Guards
 .. list-table::
    :header-rows: 1
    :widths: 22 30 48
+   :merge-leading:
 
    * - Guard
      - Threshold
