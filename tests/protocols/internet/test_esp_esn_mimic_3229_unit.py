@@ -5,10 +5,10 @@
 Class                       Pins
 =========================== ================================================================
 ``HighBitsTests``           ``SecurityAssociation.extend``: RFC 4303 Appendix A2.2 unset and
-                            under ``dpkt`` and ``scapy``; under ``wireshark``, ``seqh`` moved
-                            by at most one subspace against ``first`` with a ``0x8000``
-                            window, as ``dissect_esp`` in Wireshark's
-                            ``epan/dissectors/packet-ipsec.c`` moves ``sn_upper``
+                            under ``dpkt``; under ``wireshark``, ``seqh`` moved by at most one
+                            subspace against ``first`` with a ``0x8000`` window, as
+                            ``dissect_esp`` in Wireshark's ``epan/dissectors/packet-ipsec.c``
+                            moves ``sn_upper``
 ``FirstValidTests``         ``ESPContext.first_valid``: Wireshark's ``firstValidSN``, kept per
                             SPI under ``wireshark`` alone, a field of 0 taken for none
 ``CaptureTests``            parsed and built packets under HMAC-SHA2-256-128, the ICV
@@ -64,7 +64,10 @@ HAS_CRYPTO = _cryptography_imports()
 SUBSPACE = 1 << 32
 
 #: The values that leave the site on RFC 4303 Appendix A2.2.
-RFC_VALUES = (None, 'dpkt', 'scapy')
+RFC_VALUES = (None, 'dpkt')
+
+#: The values that keep no ``first``.
+UNMARKED_VALUES = RFC_VALUES + ('scapy',)
 
 #: The SPI every packet below carries.
 SPI = 0x3229
@@ -136,7 +139,7 @@ class HighBitsTests(unittest.TestCase):
     def setUp(self) -> None:
         reimport_once_per_class(self)
 
-    def test_unset_dpkt_and_scapy_infer_by_appendix_a2_2(self) -> None:
+    def test_unset_and_dpkt_infer_by_appendix_a2_2(self) -> None:
         """``seqh`` and ``first`` are not read: ``T`` decides, here by case A."""
         sa = association(seq=(9 << 32) | 1000, seqh=5)
         for value in RFC_VALUES:
@@ -222,7 +225,7 @@ class FirstValidTests(unittest.TestCase):
     def test_unset_dpkt_and_scapy_keep_nothing(self) -> None:
         from pcapkit.protocols.internet.esp.protocol import ESPContext
 
-        for value in RFC_VALUES:
+        for value in UNMARKED_VALUES:
             with self.subTest(value=value), mimic(value):
                 context = ESPContext()
                 context.mark_valid(SPI, 9)

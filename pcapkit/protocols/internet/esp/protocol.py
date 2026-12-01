@@ -79,6 +79,11 @@ out, zero-extending the low-order 32 bits as ``dissect_esp`` builds the nonce,
 on read and on build (:issue:`3253`). ``ENCR_AES_CCM_8_IIV`` keeps :rfc:`8750`'s,
 since Wireshark has no AES-CCM transform.
 
+With :data:`~pcapkit.utilities.config.MIMIC` at ``'scapy'``, the high-order bits
+are the SA's ``seqh`` as is, on read and for a construction given no ``esn``, as
+``SecurityAssociation._decrypt_esp`` and ``_encrypt_esp`` in Scapy's
+:file:`scapy/layers/ipsec.py` take their SA's ``esn`` (:issue:`3265`).
+
 Registered Algorithms, and Supported Ones
 -----------------------------------------
 
@@ -691,10 +696,12 @@ class SecurityAssociation:
             ``2**31``. Only :meth:`extend` uses it.
         seqh: High-order 32 bits of the SA's sequence numbers, which
             :meth:`extend` takes, rather than inferring them, with
-            :data:`~pcapkit.utilities.config.MIMIC` at ``'wireshark'``: the
-            "ESN High Bits" (``sn_upper``) of an SA record in Wireshark's
-            :file:`epan/dissectors/packet-ipsec.c`. 0 is Wireshark's default,
-            and is the only value without ``esn``.
+            :data:`~pcapkit.utilities.config.MIMIC` at ``'wireshark'`` or
+            ``'scapy'``: the "ESN High Bits" (``sn_upper``) of an SA record in
+            Wireshark's :file:`epan/dissectors/packet-ipsec.c`, and the
+            ``esn`` of a ``SecurityAssociation`` in Scapy's
+            :file:`scapy/layers/ipsec.py`. 0 is the default of both, and is the
+            only value without ``esn``.
 
     Raises:
         ProtocolError: If the algorithms or key lengths are inconsistent,
@@ -837,6 +844,11 @@ class SecurityAssociation:
         ``seq`` is at least ``first - 0x8000`` modulo ``2**32``, and not at all
         when ``first`` is 0.
 
+        With :data:`~pcapkit.utilities.config.MIMIC` at ``'scapy'``, they are
+        :attr:`seqh` as is, as ``SecurityAssociation._decrypt_esp`` in Scapy's
+        :file:`scapy/layers/ipsec.py` takes its SA's ``esn`` for every packet
+        (:issue:`3265`).
+
         Args:
             seq: Sequence Number field of the packet, ``Seql``.
             first: Sequence Number field of the first packet under the
@@ -868,6 +880,8 @@ class SecurityAssociation:
             elif first:
                 high = high - 1 if seq >= first - 0x8000 + 0x100000000 else high
             return ((high % 0x100000000) << 32) | seq
+        if config.MIMIC == 'scapy':
+            return (self.seqh << 32) | seq
 
         high, low = self.__seq__ >> 32, self.__seq__ & 0xFFFFFFFF
         bottom = (low - self.window + 1) % 0x100000000
@@ -1103,7 +1117,8 @@ class SecurityAssociation:
         self.esn = esn
         #: int: Size of the anti-replay window, in packets.
         self.window = window
-        #: int: High-order 32 bits of the sequence numbers, Wireshark's "ESN High Bits".
+        #: int: High-order 32 bits of the sequence numbers, Wireshark's "ESN High Bits"
+        #: and Scapy's ``esn``.
         self.seqh = seqh
 
         self._split_seq(seq)
@@ -1654,7 +1669,10 @@ class ESP(IPsec[Data_ESP, Schema_ESP], IPv6_Ext[Data_ESP, Schema_ESP],
             that authenticates moves :attr:`SecurityAssociation.seq` on
             (:meth:`SecurityAssociation.advance`) and is offered to
             :meth:`ESPContext.mark_valid`. A constructed one is processed
-            under the ``esn``, or else the ``seq``, :meth:`make` was given.
+            under the ``esn``, or else the ``seq``, :meth:`make` was given,
+            the ``seq`` extended as a parsed packet's with
+            :data:`~pcapkit.utilities.config.MIMIC` at ``'scapy'``
+            (:issue:`3265`).
 
         """
         schema = self.__header__
@@ -1679,7 +1697,7 @@ class ESP(IPsec[Data_ESP, Schema_ESP], IPv6_Ext[Data_ESP, Schema_ESP],
             )
 
         # NOTE: A constructed packet takes the full number ``make`` was given, which a parsed one
-        # infers (RFC 4303 Appendix A2.2, or as Wireshark does, #3229); see ``__post_init__``.
+        # extends (RFC 4303 Appendix A2.2, or as Wireshark or Scapy does); see ``__post_init__``.
         full = self._built_seq if self._built_seq is not None and association.esn \
             else association.extend(seq, first=context.first_valid(spi))
         esn = full if association.esn else None
@@ -1795,10 +1813,14 @@ class ESP(IPsec[Data_ESP, Schema_ESP], IPv6_Ext[Data_ESP, Schema_ESP],
             seq: Sequence Number field.
             esn: Extended Sequence Number the packet is protected and
                 processed under, whose low-order 32 bits are ``seq``
-                [:rfc:`4303` §2.2.1]; :data:`None` takes ``seq`` itself. A
-                Security Association matching ``spi`` must use Extended
-                Sequence Numbers; with none, the verbatim mode writes the same
-                octets, as :meth:`_make_data` needs for a rebuild without keys.
+                [:rfc:`4303` §2.2.1]; :data:`None` takes ``seq`` itself, or
+                with :data:`~pcapkit.utilities.config.MIMIC` at ``'scapy'``
+                ``seq`` under the SA's ``seqh``, as Scapy's
+                ``SecurityAssociation._encrypt_esp`` takes its SA's ``esn``
+                (:issue:`3265`). A Security Association matching ``spi`` must
+                use Extended Sequence Numbers; with none, the verbatim mode
+                writes the same octets, as :meth:`_make_data` needs for a
+                rebuild without keys.
             next: Next header type, written into the ESP trailer. Only used
                 when ``encrypt`` is :data:`True`.
             encrypt: Whether to protect ``payload``, as described above.
@@ -1886,7 +1908,10 @@ class ESP(IPsec[Data_ESP, Schema_ESP], IPv6_Ext[Data_ESP, Schema_ESP],
         # RFC 4303 s2.4: padding bytes are a monotonically increasing
         # sequence starting at 1.
         plaintext = plain + bytes(range(1, pad_len + 1)) + bytes([pad_len, next_value])
-        full = seq if esn is None else esn
+        if esn is not None:
+            full = esn
+        else:
+            full = association.extend(seq) if config.MIMIC == 'scapy' else seq
         body, tag = association.encrypt(spi, full, plaintext, iv)
         if association.integrity is not Integrity.NONE:
             tag = association.compute_icv(spi, full, body)
@@ -1937,11 +1962,17 @@ class ESP(IPsec[Data_ESP, Schema_ESP], IPv6_Ext[Data_ESP, Schema_ESP],
         #: bool: If the protocol is used as an IPv6 extension header.
         self._extf = extension
         #: Optional[int]: Full sequence number a construction was given, which
-        #: :meth:`read` processes it under; :data:`None` for a parsed packet.
+        #: :meth:`read` processes it under; :data:`None` for a parsed packet,
+        #: and with :data:`~pcapkit.utilities.config.MIMIC` at ``'scapy'`` for
+        #: a construction given no ``esn``, which :meth:`read` extends as a
+        #: parsed packet's (:issue:`3265`).
         self._built_seq = None  # type: Optional[int]
         if file is None:
             esn = kwargs.get('esn')
-            self._built_seq = kwargs.get('seq', 0) if esn is None else esn
+            if esn is not None:
+                self._built_seq = esn
+            elif config.MIMIC != 'scapy':
+                self._built_seq = kwargs.get('seq', 0)
 
         # call super __post_init__
         super().__post_init__(file, length, version=version, extension=extension, **kwargs)  # type: ignore[arg-type]

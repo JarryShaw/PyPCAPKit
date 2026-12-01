@@ -385,9 +385,10 @@ switch follows, and how a site refuses under its RFC, are on :ref:`rfc-conforman
        Sequence Number alone (:file:`dpkt/esp.py`)
    * -
      - ``scapy``
-     - as unset, not yet mimicked (:issue:`3265`):
-       ``SecurityAssociation._decrypt_esp`` takes the SA's ``esn`` as the
-       high-order bits, unadjusted (:file:`scapy/layers/ipsec.py`)
+     - they are the SA's ``seqh`` as is, and :meth:`ESP.make
+       <pcapkit.protocols.internet.esp.protocol.ESP.make>` takes them for an
+       ``esn`` left out, as ``SecurityAssociation._decrypt_esp`` and
+       ``_encrypt_esp`` take the SA's ``esn`` (:file:`scapy/layers/ipsec.py`)
    * - Mobility Header, :meth:`MH._read_closed
        <pcapkit.protocols.internet.mh.protocol.MH._read_closed>`
      - unset

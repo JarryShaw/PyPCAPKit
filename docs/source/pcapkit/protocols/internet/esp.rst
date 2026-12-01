@@ -205,6 +205,12 @@ one subspace against the first packet under the same SPI to authenticate
 ``ENCR_AES_CCM_8_IIV`` keeps :rfc:`8750`'s, since Wireshark has no AES-CCM
 transform.
 
+With :data:`~pcapkit.utilities.config.MIMIC` at ``'scapy'``, the high-order bits
+are the SA's ``seqh`` as is, on read and for a construction given no ``esn``, as
+``SecurityAssociation._decrypt_esp`` and ``_encrypt_esp`` in Scapy's
+:file:`scapy/layers/ipsec.py` take their SA's ``esn`` (:issue:`3265`,
+:ref:`mimic-mode`).
+
 Algorithm Registries
 --------------------
 
