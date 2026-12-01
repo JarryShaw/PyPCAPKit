@@ -86,6 +86,7 @@ from pcapkit.corekit.context import ProtocolContext
 from pcapkit.corekit.enum import EnumLookup
 from pcapkit.corekit.module import ModuleDescriptor
 from pcapkit.corekit.multidict import OrderedMultiDict
+from pcapkit.corekit.schema.declared_length import declared_octets, keep_declared, replay_declared
 from pcapkit.corekit.schema.ext_len import ext_len_to_octets, octets_to_ext_len
 from pcapkit.corekit.schema.ipaddress import parse_ip_address
 from pcapkit.corekit.schema.padding import pad_length
@@ -238,7 +239,7 @@ from pcapkit.protocols.internet.hip.schema import \
     TransportFormatListParameter as Schema_TransportFormatListParameter
 from pcapkit.protocols.internet.hip.schema import UnassignedParameter as Schema_UnassignedParameter
 from pcapkit.protocols.internet.hip.schema import ViaRVSParameter as Schema_ViaRVSParameter
-from pcapkit.protocols.internet.hip.schema import parameter_total_len
+from pcapkit.protocols.internet.hip.schema import parameter_length, parameter_total_len
 from pcapkit.protocols.internet.internet import Internet
 from pcapkit.protocols.internet.ipv6_ext.protocol import IPv6_Ext
 from pcapkit.protocols.misc.no_payload.protocol import NoPayload
@@ -1943,6 +1944,15 @@ class HIP(IPv6_Ext[Data_HIP, Schema_HIP], Internet[Data_HIP, Schema_HIP],
         Raises:
             ProtocolError: if packet length threshold check failed
 
+        .. versionchanged:: 1.10.0
+
+           A parameter whose ``Length`` disagrees with its fields, which the
+           parameter list warns of and ends where that length says, is read
+           from its fields rather than refused, and its data keeps the octets
+           the length declares for the rebuild to write, through
+           :func:`~pcapkit.corekit.schema.declared_length.keep_declared`
+           (:issue:`3259`).
+
         """
         counter = 0                   # length of read parameters
         options = OrderedMultiDict()  # type: Parameter
@@ -1966,8 +1976,9 @@ class HIP(IPv6_Ext[Data_HIP, Schema_HIP], Internet[Data_HIP, Schema_HIP],
                 data.__update__([('padding', padding)])
 
             # record parameter data
-            options.add(dscp, data)
-            counter += len(schema)
+            declared = declared_octets(schema, parameter_length)
+            options.add(dscp, keep_declared(data, declared))
+            counter += len(schema) if declared is None else len(declared)
 
         # check threshold
         if counter != length:
@@ -2053,11 +2064,11 @@ class HIP(IPv6_Ext[Data_HIP, Schema_HIP], Internet[Data_HIP, Schema_HIP],
             else:
                 meth = name[1]
 
-            data = self._make_hip_param_data(meth, code, param, version=version)
-            data_packed = data.pack()
-
-            parameters_list.append(data)
-            total_length += len(data_packed)
+            # NOTE: One whose length disagreed with its fields is the octets that length declared (#3259).
+            declared = replay_declared(param)
+            made = self._make_hip_param_data(meth, code, param, version=version) if declared is None else declared
+            parameters_list.append(made)
+            total_length += len(made) if isinstance(made, bytes) else len(made.pack())
         return parameters_list, total_length
 
     def _verify_hip_param(self, hip: 'Data_HIP', parameters: 'Parameter',
@@ -2165,14 +2176,7 @@ class HIP(IPv6_Ext[Data_HIP, Schema_HIP], Internet[Data_HIP, Schema_HIP],
 
         Returns:
             Parsed parameter data.
-
-        Raises:
-            ProtocolError: If ``schema.len`` is **NOT** ``12``.
-
         """
-        if schema.len != 12:
-            raise ProtocolError(f'HIPv{version}: [ParamNo {schema.type}] invalid format')
-
         esp_info = Data_ESPInfoParameter(
             type=schema.type,
             critical=bool(schema.type & 0b1),
@@ -2212,12 +2216,10 @@ class HIP(IPv6_Ext[Data_HIP, Schema_HIP], Internet[Data_HIP, Schema_HIP],
             Parsed parameter data.
 
         Raises:
-            ProtocolError: If ``schema.len`` is **NOT** ``12``, or the parameter
-                is the HIPv1-only code ``128`` in a packet of another version.
+            ProtocolError: If the parameter is the HIPv1-only code ``128`` in a
+                packet of another version.
 
         """
-        if schema.len != 12:
-            raise ProtocolError(f'HIPv{version}: [ParamNo {schema.type}] invalid format')
         if schema.type == 128 and version != 1:
             raise ProtocolError(f'HIPv{version}: [ParamNo {schema.type}] invalid parameter')
 
@@ -2364,15 +2366,7 @@ class HIP(IPv6_Ext[Data_HIP, Schema_HIP], Internet[Data_HIP, Schema_HIP],
 
         Returns:
             Parsed parameter data.
-
-        Raises:
-            ProtocolError: If ``version`` is ``1`` and ``schema.len`` is **NOT**
-                ``12``.
-
         """
-        if version == 1 and schema.len != 12:
-            raise ProtocolError(f'HIPv{version}: [ParamNo {schema.type}] invalid format')
-
         _numk = schema.index
         _time = schema.lifetime
         _opak = schema.opaque
@@ -2424,17 +2418,7 @@ class HIP(IPv6_Ext[Data_HIP, Schema_HIP], Internet[Data_HIP, Schema_HIP],
 
         Returns:
             Parsed parameter data.
-
-        Raises:
-            ProtocolError: If ``version`` is ``1`` and ``schema.len`` is **NOT**
-                ``20``, or if ``schema.len - 4`` is odd.
-
         """
-        if version == 1 and schema.len != 20:
-            raise ProtocolError(f'HIPv{version}: [ParamNo {schema.type}] invalid format')
-        if (schema.len - 4) % 2 != 0:
-            raise ProtocolError(f'HIPv{version}: [ParamNo {schema.type}] invalid format')
-
         _numk = schema.index
         # :rfc:`7401#section-5.2.5` names this octet ``Reserved``, "zero when sent,
         # ignored when received", and only ``PUZZLE`` (:rfc:`7401#section-5.2.4`)
@@ -2492,14 +2476,7 @@ class HIP(IPv6_Ext[Data_HIP, Schema_HIP], Internet[Data_HIP, Schema_HIP],
 
         Returns:
             Parsed parameter data.
-
-        Raises:
-            ProtocolError: If ``schema.len`` is **NOT** ``4``.
-
         """
-        if schema.len != 4:
-            raise ProtocolError(f'HIPv{version}: [ParamNo {schema.type}] invalid format')
-
         _upid = schema.update_id
 
         seq = Data_SEQParameter(
@@ -2535,14 +2512,7 @@ class HIP(IPv6_Ext[Data_HIP, Schema_HIP], Internet[Data_HIP, Schema_HIP],
 
         Returns:
             Parsed parameter data.
-
-        Raises:
-            ProtocolError: If ``schema.len`` is **not** a multiple of ``4``.
-
         """
-        if schema.len % 4 != 0:
-            raise ProtocolError(f'HIPv{version}: [ParamNo {schema.type}] invalid format')
-
         ack = Data_ACKParameter(
             type=schema.type,
             critical=bool(schema.type & 0b1),
@@ -2659,13 +2629,11 @@ class HIP(IPv6_Ext[Data_HIP, Schema_HIP], Internet[Data_HIP, Schema_HIP],
 
         Raises:
             ProtocolError: If the parameter is used in a version other than
-                HIPv1, or ``schema.len`` is **not** a multiple of ``2``.
+                HIPv1.
 
         """
         if version != 1:
             raise ProtocolError(f'HIPv{version}: [ParamNo {schema.type}] invalid parameter')
-        if schema.len % 2 != 0:
-            raise ProtocolError(f'HIPv{version}: [ParamNo {schema.type}] invalid format')
 
         hip_transform = Data_HIPTransformParameter(
             type=schema.type,
@@ -2702,14 +2670,11 @@ class HIP(IPv6_Ext[Data_HIP, Schema_HIP], Internet[Data_HIP, Schema_HIP],
             Parsed parameter data.
 
         Raises:
-            ProtocolError: If the parameter is used in HIPv1, or ``schema.len`` is
-                **not** a multiple of ``2``.
+            ProtocolError: If the parameter is used in HIPv1.
 
         """
         if version == 1:
             raise ProtocolError(f'HIPv{version}: [ParamNo {schema.type}] invalid parameter')
-        if schema.len % 2 != 0:
-            raise ProtocolError(f'HIPv{version}: [ParamNo {schema.type}] invalid format')
 
         # NOTE: A recipient accepts the first six Cipher IDs and drops the rest
         # [:rfc:`7401#section-5.2.8`].
@@ -2753,14 +2718,7 @@ class HIP(IPv6_Ext[Data_HIP, Schema_HIP], Internet[Data_HIP, Schema_HIP],
 
         Returns:
             Parsed parameter data.
-
-        Raises:
-            ProtocolError: If ``schema.len`` is **not** a multiple of ``2``.
-
         """
-        if schema.len % 2 != 0:
-            raise ProtocolError(f'HIPv{version}: [ParamNo {schema.type}] invalid format')
-
         nat_traversal_mode = Data_NATTraversalModeParameter(
             type=schema.type,
             critical=bool(schema.type & 0b1),
@@ -2793,14 +2751,7 @@ class HIP(IPv6_Ext[Data_HIP, Schema_HIP], Internet[Data_HIP, Schema_HIP],
 
         Returns:
             Parsed parameter data.
-
-        Raises:
-            ProtocolError: If ``schema.len`` is **NOT** ``4``.
-
         """
-        if schema.len != 4:
-            raise ProtocolError(f'HIPv{version}: [ParamNo {schema.type}] invalid format')
-
         transaction_pacing = Data_TransactionPacingParameter(
             type=schema.type,
             critical=bool(schema.type & 0b1),
@@ -3263,14 +3214,7 @@ class HIP(IPv6_Ext[Data_HIP, Schema_HIP], Internet[Data_HIP, Schema_HIP],
 
         Returns:
             Parsed parameter data.
-
-        Raises:
-            ProtocolError: If ``schema.len`` is **NOT** ``20``.
-
         """
-        if schema.len != 20:
-            raise ProtocolError(f'HIPv{version}: [ParamNo {schema.type}] invalid format')
-
         reg_from = Data_RegFromParameter(
             type=schema.type,
             critical=bool(schema.type & 0b1),
@@ -3342,14 +3286,11 @@ class HIP(IPv6_Ext[Data_HIP, Schema_HIP], Internet[Data_HIP, Schema_HIP],
             Parsed parameter data.
 
         Raises:
-            ProtocolError: If the parameter is used in HIPv1, or ``schema.len`` is
-                **not** a multiple of ``2``.
+            ProtocolError: If the parameter is used in HIPv1.
 
         """
         if version == 1:
             raise ProtocolError(f'HIPv{version}: [ParamNo {schema.type}] invalid parameter')
-        if schema.len % 2 != 0:
-            raise ProtocolError(f'HIPv{version}: [ParamNo {schema.type}] invalid format')
 
         transport_format_list = Data_TransportFormatListParameter(
             type=schema.type,
@@ -3386,14 +3327,7 @@ class HIP(IPv6_Ext[Data_HIP, Schema_HIP], Internet[Data_HIP, Schema_HIP],
 
         Returns:
             Parsed parameter data.
-
-        Raises:
-            ProtocolError: If ``schema.len`` is **not** a multiple of ``2``.
-
         """
-        if schema.len % 2 != 0:
-            raise ProtocolError(f'HIPv{version}: [ParamNo {schema.type}] invalid format')
-
         esp_transform = Data_ESPTransformParameter(
             type=schema.type,
             critical=bool(schema.type & 0b1),
@@ -3426,14 +3360,7 @@ class HIP(IPv6_Ext[Data_HIP, Schema_HIP], Internet[Data_HIP, Schema_HIP],
 
         Returns:
             Parsed parameter data.
-
-        Raises:
-            ProtocolError: If ``schema.len`` is **NOT** ``4``.
-
         """
-        if schema.len != 4:
-            raise ProtocolError(f'HIPv{version}: [ParamNo {schema.type}] invalid format')
-
         seq_data = Data_SeqDataParameter(
             type=schema.type,
             critical=bool(schema.type & 0b1),
@@ -3466,14 +3393,7 @@ class HIP(IPv6_Ext[Data_HIP, Schema_HIP], Internet[Data_HIP, Schema_HIP],
 
         Returns:
             Parsed parameter data.
-
-        Raises:
-            ProtocolError: If ``schema.len`` is **not** a multiple of ``4``.
-
         """
-        if schema.len % 4 != 0:
-            raise ProtocolError(f'HIPv{version}: [ParamNo {schema.type}] invalid format')
-
         ack_data = Data_AckDataParameter(
             type=schema.type,
             critical=bool(schema.type & 0b1),
@@ -3639,13 +3559,7 @@ class HIP(IPv6_Ext[Data_HIP, Schema_HIP], Internet[Data_HIP, Schema_HIP],
         Returns:
             Parsed parameter data.
 
-        Raises:
-            ProtocolError: If the parameter is malformed.
-
         """
-        if (schema.len - 4) % 16 != 0:
-            raise ProtocolError(f'HIPv{version}: [ParamNo {schema.type}] invalid format')
-
         route_dst = Data_RouteDstParameter(
             type=schema.type,
             critical=bool(schema.type & 0b1),
@@ -3687,14 +3601,7 @@ class HIP(IPv6_Ext[Data_HIP, Schema_HIP], Internet[Data_HIP, Schema_HIP],
 
         Returns:
             Parsed parameter data.
-
-        Raises:
-            ProtocolError: If ``schema.len`` is **not** a multiple of ``2``.
-
         """
-        if schema.len % 2 != 0:
-            raise ProtocolError(f'HIPv{version}: [ParamNo {schema.type}] invalid format')
-
         hip_transport_mode = Data_HIPTransportModeParameter(
             type=schema.type,
             critical=bool(schema.type & 0b1),
@@ -3944,14 +3851,7 @@ class HIP(IPv6_Ext[Data_HIP, Schema_HIP], Internet[Data_HIP, Schema_HIP],
 
         Returns:
             Parsed parameter data.
-
-        Raises:
-            ProtocolError: If ``schema.len`` is **NOT** ``20``.
-
         """
-        if schema.len != 20:
-            raise ProtocolError(f'HIPv{version}: [ParamNo {schema.type}] invalid format')
-
         address = ipaddress.ip_address(schema.address)
         schema.address = address  # type: ignore[assignment]
 
@@ -3994,14 +3894,7 @@ class HIP(IPv6_Ext[Data_HIP, Schema_HIP], Internet[Data_HIP, Schema_HIP],
 
         Returns:
             Parsed parameter data.
-
-        Raises:
-            ProtocolError: If ``schema.len`` is **NOT** ``20``.
-
         """
-        if schema.len != 20:
-            raise ProtocolError(f'HIPv{version}: [ParamNo {schema.type}] invalid format')
-
         address = ipaddress.ip_address(schema.address)
         schema.address = address  # type: ignore[assignment]
 
@@ -4039,14 +3932,7 @@ class HIP(IPv6_Ext[Data_HIP, Schema_HIP], Internet[Data_HIP, Schema_HIP],
 
         Returns:
             Parsed parameter data.
-
-        Raises:
-            ProtocolError: If ``schema.len`` is **NOT** ``4``.
-
         """
-        if schema.len != 4:
-            raise ProtocolError(f'HIPv{version}: [ParamNo {schema.type}] invalid format')
-
         overlay_ttl = Data_OverlayTTLParameter(
             type=schema.type,
             critical=bool(schema.type & 0b1),
@@ -4095,13 +3981,7 @@ class HIP(IPv6_Ext[Data_HIP, Schema_HIP], Internet[Data_HIP, Schema_HIP],
         Returns:
             Parsed parameter data.
 
-        Raises:
-            ProtocolError: If the parameter is malformed.
-
         """
-        if (schema.len - 4) % 16 != 0:
-            raise ProtocolError(f'HIPv{version}: [ParamNo {schema.type}] invalid format')
-
         route_via = Data_RouteViaParameter(
             type=schema.type,
             critical=bool(schema.type & 0b1),
@@ -4142,14 +4022,7 @@ class HIP(IPv6_Ext[Data_HIP, Schema_HIP], Internet[Data_HIP, Schema_HIP],
 
         Returns:
             Parsed parameter data.
-
-        Raises:
-            ProtocolError: If ``schema.len`` is **NOT** ``16``.
-
         """
-        if schema.len != 16:
-            raise ProtocolError(f'HIPv{version}: [ParamNo {schema.type}] invalid format')
-
         from_ = Data_FromParameter(
             type=schema.type,
             critical=bool(schema.type & 0b1),
@@ -4227,14 +4100,7 @@ class HIP(IPv6_Ext[Data_HIP, Schema_HIP], Internet[Data_HIP, Schema_HIP],
 
         Returns:
             Parsed parameter data.
-
-        Raises:
-            ProtocolError: If ``schema.len`` is **not** a multiple of ``16``.
-
         """
-        if schema.len % 16 != 0:
-            raise ProtocolError(f'HIPv{version}: [ParamNo {schema.type}] invalid format')
-
         via_rvs = Data_ViaRVSParameter(
             type=schema.type,
             critical=bool(schema.type & 0b1),

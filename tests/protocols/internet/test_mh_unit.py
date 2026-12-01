@@ -440,7 +440,9 @@ class MHUnitTests(unittest.TestCase):
             extensions=ext,
         ).flag)
 
-        invalid_cases = [
+        # NOTE: The option list reports an Option Length its fields disagree with, so a
+        # reader reads such an option (#3259).
+        length_cases = [
             (proto._read_opt_bra, schema.BindingRefreshAdviceOption(
                 type=Option.Binding_Refresh_Advice, length=1, interval=7)),
             (proto._read_opt_aca, schema.AlternateCareofAddressOption(
@@ -461,9 +463,8 @@ class MHUnitTests(unittest.TestCase):
             (proto._read_opt_ct, schema.CareofTestOption(
                 type=Option.Care_of_Test, length=7, token=b'12345678')),
         ]
-        for reader, bad_schema in invalid_cases:
-            with self.assertRaises(ProtocolError):
-                reader(bad_schema, options=options)
+        for reader, bad_schema in length_cases:
+            reader(bad_schema, options=options)
 
         # RFC 5568 section 6.4.4 gives MH-LLA the MN's code alone, which a parse reads on (#3271)
         with self.assertWarnsRegex(ProtocolWarning, r'^MH: \[Opt 7\] Option-Code: 3 is not 2 \(MN\)$'):
@@ -1165,18 +1166,18 @@ class MHUnitTests(unittest.TestCase):
         self.assertEqual(str(apfx.address), '2001:db8:2::')
         self.assertEqual(apfx.length, 20)
 
-        for reader, bad_schema in [
-            # an authenticator of zero bytes cannot authenticate anything
-            (proto._read_opt_badf, schema.BADFOption(
+        # an authenticator of zero bytes cannot authenticate anything
+        with self.assertRaises(ProtocolError):
+            proto._read_opt_badf(schema.BADFOption(
                 type=Option.Binding_Authorization_Data_for_FMIPv6,
-                length=0, spi=1, data=b'')),
-            # the address/prefix option is a fixed 18 bytes of option data
-            (proto._read_opt_ipv6_ap, schema.IPv6AddressPrefixOption(
-                type=Option.Mobility_Header_IPv6_Address_Prefix,
-                length=17, code=2, prefix_length=64, address='2001:db8:2::')),
-        ]:
-            with self.assertRaises(ProtocolError):
-                reader(bad_schema, options=options)
+                length=0, spi=1, data=b''), options=options)
+
+        # the address/prefix option is a fixed 18 bytes of option data, a Length the
+        # option list reports, so the reader reads one of 17 (#3259)
+        self.assertEqual(proto._read_opt_ipv6_ap(schema.IPv6AddressPrefixOption(
+            type=Option.Mobility_Header_IPv6_Address_Prefix,
+            length=17, code=2, prefix_length=64, address='2001:db8:2::'),
+            options=options).prefix_length, 64)
 
         # "The value ranges from 0 to 128", RFC 5568, section 6.4.2: a parse reads on (#3271)
         with self.assertWarnsRegex(ProtocolWarning, r'^MH: \[Opt 34\] Prefix Length: 129 exceeds 128$'):
@@ -3465,14 +3466,15 @@ class MHUnitTests(unittest.TestCase):
     def test_mh_redirect_option_rejects_contradictory_flags(self) -> None:
         """:rfc:`6463#section-4.2` allows exactly one of the ``K`` and ``N`` flags.
 
-        Both set, or both clear, is read by the flags and warned of (#3271), but the
-        flags and the length are two encodings of the same fact, which a parser has
-        to see agree.
+        Both set, or both clear, is read by the flags and warned of (#3271), and a
+        length the addresses they give disagree with is the option list's to report
+        (#3259), so a parse warns once of each.
         """
+        import warnings
+
         from pcapkit.const.mh.option import Option
         from pcapkit.protocols.internet.mh.protocol import MH
         from pcapkit.protocols.internet.mh.schema import RedirectOption
-        from pcapkit.utilities.exceptions import ProtocolError
         from pcapkit.utilities.warnings import ProtocolWarning
 
         proto = object.__new__(MH)
@@ -3483,12 +3485,21 @@ class MHUnitTests(unittest.TestCase):
             Option.Redirect_Mobility_Option, ipv6='2001:db8::1', ipv4='198.51.100.7')
         self.assertEqual((neither.length, both.length), (2, 22))
 
-        # a hand-built option with both flags clear warns, and its length of 6 is refused
+        # a hand-built option with both flags clear warns, its length of 6 left to the list
         bogus = RedirectOption(type=Option.Redirect_Mobility_Option, length=6,
-                               flags={'K': 0, 'N': 0}, ipv6=None, ipv4=None)
+                               flags={'K': 0, 'N': 0, 'reserved': 0}, ipv6=None, ipv4=None)
         with self.assertWarnsRegex(ProtocolWarning, 'K and N flags: both clear$'):
-            with self.assertRaisesRegex(ProtocolError, 'invalid format'):
-                proto._read_opt_redirect(bogus, options=None)  # type: ignore[arg-type]
+            self.assertEqual(proto._read_opt_redirect(bogus, options=None).length, 8)  # type: ignore[arg-type]
+
+        # parsed, the same option of 8 octets in a Binding Refresh Request warns of both
+        raw = bytes.fromhex('3b01000000000000' '2f06000000000000')
+        with warnings.catch_warnings(record=True) as caught:
+            warnings.simplefilter('always')
+            mh = MH(raw, len(raw))
+            self.assertEqual(MH.from_data(mh.info).data, raw)
+        reported = [str(item.message) for item in caught if issubclass(item.category, ProtocolWarning)]
+        self.assertEqual([sum('Length disagrees with its fields' in message for message in reported),
+                          sum(message.endswith('K and N flags: both clear') for message in reported)], [2, 2])
 
     def test_mh_nested_suboptions_build_from_raw_kwargs(self) -> None:
         """A nested sub-option built from keyword arguments must keep every field.

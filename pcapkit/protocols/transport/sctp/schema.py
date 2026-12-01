@@ -20,6 +20,7 @@ from pcapkit.corekit.fields.strings import BitField, BytesField, PaddingField
 from pcapkit.corekit.schema.entries import whole_entries
 from pcapkit.corekit.schema.padding import pad_length
 from pcapkit.protocols.schema import EnumSchema, Schema, schema_final
+from pcapkit.utilities.contextvars import constructing
 from pcapkit.utilities.exceptions import CaughtByCaller, ProtocolError
 from pcapkit.utilities.logging import SPHINX_TYPE_CHECKING
 from pcapkit.utilities.warnings import hold_warnings
@@ -147,6 +148,25 @@ def pre_pack_padding(schema: 'Schema', packet: 'dict[str, Any]') -> 'None':
 
     """
     packet['__padding__'] = schema.__dict__.get('__padding__')
+
+
+def padded_length(item: 'Schema') -> 'int':
+    """Return the octets a chunk, parameter or error cause takes, as its Length declares them.
+
+    Args:
+        item: Chunk, parameter or error cause unpacked schema.
+
+    Returns:
+        Its ``length``, which counts its header but not its padding, padded to
+        four octets [:rfc:`9260#section-3.2`]; the
+        :class:`~pcapkit.corekit.fields.collections.OptionField` of the list
+        ends each item there (:issue:`3236`, :issue:`3259`).
+
+    .. versionadded:: 1.10.0
+
+    """
+    length = cast('int', item['length'])
+    return length + pad_length(length, 4)
 
 
 def bounded(length: 'Callable[[dict[str, Any]], int]') -> 'Callable[[dict[str, Any]], int]':
@@ -286,6 +306,35 @@ class PaddedOptionField(OptionField):
         record = option.__dict__.get('__short_read__')
         return record is not None and record[0] == 'padding'
 
+    def _read_by_length(self, file: 'Any', option: 'Schema', schema: 'Type[Schema]',
+                        packet: 'dict[str, Any]', offset: 'int', length: 'int', where: 'str') -> 'Schema':
+        """Take the octets an item's Length declares, and its padding.
+
+        Args:
+            file: Stream the item was read from, just past its fields.
+            option: Item just unpacked.
+            schema: Schema it was unpacked with.
+            packet: Packet data.
+            offset: Stream position the item begins at.
+            length: Octets of the area left from there.
+            where: The item's code and offset, for a message.
+
+        Returns:
+            ``option`` as read where its fields take its Length and its padding
+            alone runs past the octets left, as a last chunk, parameter or cause
+            cut inside its padding (:issue:`2680`); otherwise as
+            :meth:`OptionField._read_by_length
+            <pcapkit.corekit.fields.collections.OptionField._read_by_length>`
+            takes it (:issue:`3236`).
+
+        .. versionadded:: 1.10.0
+
+        """
+        declared = cast('int', option['length'])
+        if declared <= min(length, file.tell() - offset) and length < declared + pad_length(declared, 4):
+            return option
+        return super()._read_by_length(file, option, schema, packet, offset, length, where)
+
 
 class NestedOptionField(PaddedOptionField):
     """Parameter or error cause list of a chunk, read within the chunk's ``length``.
@@ -307,7 +356,9 @@ class NestedOptionField(PaddedOptionField):
     kept as the area itself, one
     :obj:`bytes` item, and the chunk's padding is left to its ``padding`` field
     (:func:`raw_padding_length`): a malformed item keeps its chunk's parameters
-    raw rather than failing the packet (:issue:`3221`).
+    raw rather than failing the packet (:issue:`3221`). An item whose Length
+    disagrees with its fields is read on, as the list reads it, and refused on a
+    construction rather than kept raw (:issue:`3259`).
 
     .. versionadded:: 1.10.0
 
@@ -330,6 +381,11 @@ class NestedOptionField(PaddedOptionField):
             Unpacked items, or the parameter area as one :obj:`bytes` item where
             they do not lie within it.
 
+        Raises:
+            ProtocolError: On a construction, for an item whose Length disagrees
+                with its fields, through
+                :func:`~pcapkit.utilities.conformance.nonconforming`.
+
         """
         if isinstance(buffer, bytes):
             data = buffer
@@ -339,6 +395,7 @@ class NestedOptionField(PaddedOptionField):
             buffer.seek(start, io.SEEK_SET)
 
         area = max((packet.get('length') or 0) - self._base, 0)
+        self._mismatched = False
         with hold_warnings() as trial:
             try:
                 # NOTE: An item past the data, or holding part of a value, keeps the area raw
@@ -346,6 +403,9 @@ class NestedOptionField(PaddedOptionField):
                 with CaughtByCaller(ProtocolError):
                     items = super().unpack(data, packet)  # type: Optional[list[Schema]]
             except ProtocolError:
+                # NOTE: A construction is refused an item its Length disagrees with (#3259).
+                if self._mismatched and constructing.get() == 'fields':
+                    raise
                 items = None
             # NOTE: A list kept raw drops the warnings of its trial parse, as #1580 drops a layer's.
             trial.discard = items is None or not self._within(items, area, len(data))
@@ -358,6 +418,28 @@ class NestedOptionField(PaddedOptionField):
     def __init__(self, *args: 'Any', base: 'int', **kwargs: 'Any') -> 'None':
         super().__init__(*args, **kwargs)
         self._base = base
+        self._mismatched = False
+
+    def _accepts_length_mismatch(self, option: 'Schema') -> 'bool':  # pylint: disable=unused-argument
+        """Whether an item whose Length disagrees with its fields is read on.
+
+        Args:
+            option: Item just unpacked.
+
+        Returns:
+            :data:`True`, as for any list, noting the item so that
+            :meth:`unpack` raises the refusal a construction meets rather than
+            keep the area raw (:issue:`3259`); :data:`False` for one whose
+            ``length`` is below its four-octet header, which delimits nothing
+            (:rfc:`9260#section-3.2`), so the area is kept raw.
+
+        .. versionadded:: 1.10.0
+
+        """
+        if cast('int', option['length']) < 4:
+            return False
+        self._mismatched = True
+        return True
 
     @staticmethod
     def _within(items: 'list[Schema]', area: 'int', present: 'int') -> 'bool':
@@ -371,13 +453,14 @@ class NestedOptionField(PaddedOptionField):
         Returns:
             Whether each item begins and ends inside ``area``, its ``length`` at
             least four, and takes that ``length`` padded to four octets, or what
-            is left of the octets present.
+            is left of the octets present, the surplus past its fields included
+            (:issue:`3259`).
 
         """
         offset = 0
         for item in items:
             length = cast('int', item.__dict__['length'])
-            taken = sum(map(len, item.__buffer__.values()))
+            taken = sum(map(len, item.__buffer__.values())) + len(item.__dict__.get('__remainder__', b''))
             if length < 4 or offset + length > area or taken != min(length + pad_length(length, 4),
                                                                       present - offset):
                 return False
@@ -423,7 +506,7 @@ def keep_raw(chunk: 'Schema', name: 'str') -> 'bytes':
 
     """
     field = cast('NestedOptionField', chunk.__fields__[name])
-    octets = b''.join(map(bytes, chunk.__dict__[name]))
+    octets = b''.join(bytes(item) + item.__dict__.get('__remainder__', b'') for item in chunk.__dict__[name])
     area = max(cast('int', chunk.__dict__['length']) - field.base, 0)
     padding = octets[area:]
 
@@ -969,6 +1052,7 @@ class INITChunk(Chunk, code=Enum_Chunk.Initiation):
         base_schema=Parameter,
         type_name='type',
         registry=Parameter.registry,
+        option_length=padded_length,
     )
     #: Padding, where :attr:`parameters` is kept raw; see :func:`raw_padding_length`.
     padding: 'bytes' = PaddingField(length=raw_padding_length('parameters'))
@@ -1003,6 +1087,7 @@ class INITACKChunk(Chunk, code=Enum_Chunk.Initiation_Acknowledgement):
         base_schema=Parameter,
         type_name='type',
         registry=Parameter.registry,
+        option_length=padded_length,
     )
     #: Padding, where :attr:`parameters` is kept raw; see :func:`raw_padding_length`.
     padding: 'bytes' = PaddingField(length=raw_padding_length('parameters'))
@@ -1062,6 +1147,7 @@ class HeartbeatChunk(Chunk, code=Enum_Chunk.Heartbeat_Request):
         base_schema=Parameter,
         type_name='type',
         registry=Parameter.registry,
+        option_length=padded_length,
     )
     #: Padding, where :attr:`parameters` is kept raw; see :func:`raw_padding_length`.
     padding: 'bytes' = PaddingField(length=raw_padding_length('parameters'))
@@ -1083,6 +1169,7 @@ class HeartbeatACKChunk(Chunk, code=Enum_Chunk.Heartbeat_Acknowledgement):
         base_schema=Parameter,
         type_name='type',
         registry=Parameter.registry,
+        option_length=padded_length,
     )
     #: Padding, where :attr:`parameters` is kept raw; see :func:`raw_padding_length`.
     padding: 'bytes' = PaddingField(length=raw_padding_length('parameters'))
@@ -1109,6 +1196,7 @@ class AbortChunk(Chunk, code=Enum_Chunk.Abort):
         base_schema=ErrorCause,
         type_name='code',
         registry=ErrorCause.registry,
+        option_length=padded_length,
     )
     #: Padding, where :attr:`error` is kept raw; see :func:`raw_padding_length`.
     padding: 'bytes' = PaddingField(length=raw_padding_length('error'))
@@ -1155,6 +1243,7 @@ class ErrorChunk(Chunk, code=Enum_Chunk.Operation_Error):
         base_schema=ErrorCause,
         type_name='code',
         registry=ErrorCause.registry,
+        option_length=padded_length,
     )
     #: Padding, where :attr:`error` is kept raw; see :func:`raw_padding_length`.
     padding: 'bytes' = PaddingField(length=raw_padding_length('error'))
@@ -1381,35 +1470,6 @@ class ChunkListField(PaddedOptionField):
         self._option_padding += max(area, 0) - whole
         return chunks
 
-    def _read_by_length(self, file: 'Any', option: 'Chunk', schema: 'Type[Chunk]',
-                        packet: 'dict[str, Any]', offset: 'int', length: 'int', where: 'str') -> 'Chunk':
-        """Take the octets a chunk's Length declares, and its padding.
-
-        Args:
-            file: Stream the chunk was read from, just past its fields.
-            option: Chunk just unpacked.
-            schema: Schema it was unpacked with.
-            packet: Packet data.
-            offset: Stream position the chunk begins at.
-            length: Octets of the area left from there.
-            where: The chunk's code and offset, for a message.
-
-        Returns:
-            ``option`` as read where its fields take its Length and its padding
-            alone runs past the octets left, which :func:`whole_chunks_length`
-            ends the area with, as a final chunk cut inside its padding
-            (:issue:`2680`); otherwise as :meth:`OptionField._read_by_length
-            <pcapkit.corekit.fields.collections.OptionField._read_by_length>`
-            takes it (:issue:`3236`).
-
-        .. versionadded:: 1.10.0
-
-        """
-        declared = option.length
-        if declared <= min(length, file.tell() - offset) and length < declared + pad_length(declared, 4):
-            return option
-        return super()._read_by_length(file, option, schema, packet, offset, length, where)
-
 
 @schema_final
 class SCTP(Schema):
@@ -1441,7 +1501,7 @@ class SCTP(Schema):
         base_schema=Chunk,
         type_name='type',
         registry=Chunk.registry,
-        option_length=lambda chunk: chunk.length + pad_length(chunk.length, 4),
+        option_length=padded_length,
     )
     #: Octets captured after the last whole chunk, see :class:`ChunkListField`
     #: and :attr:`IPv4.trailer <pcapkit.protocols.internet.ipv4.schema.IPv4.trailer>`.

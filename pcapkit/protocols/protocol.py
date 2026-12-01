@@ -109,7 +109,9 @@ def _passes_raw(value: 'Any', nested: 'bool' = False) -> 'bool':
         top-level :obj:`bytes` keyword (e.g. a payload) does not count. A data
         model is looked into as a :obj:`dict` is, since a maker builds from its
         fields as given, and a multi-mapping through every value of each key
-        (:issue:`2725`).
+        (:issue:`2725`). The ``__declared__`` octets of an option's data count
+        wherever they sit, as its maker writes them as a raw item
+        (:issue:`3259`).
 
     """
     if isinstance(value, bytes):
@@ -117,9 +119,11 @@ def _passes_raw(value: 'Any', nested: 'bool' = False) -> 'bool':
     if isinstance(value, Schema):  # a ready-made item, which ``make()`` may pack into raw octets
         return True
     if isinstance(value, (Info, MultiDict)):
-        return any(_passes_raw(item, nested) for key, item in value.items(multi=True) if key != '__packet__')
+        return any(_passes_raw(item, nested or key == '__declared__')
+                   for key, item in value.items(multi=True) if key != '__packet__')
     if isinstance(value, dict):
-        return any(_passes_raw(item, nested) for key, item in value.items() if key != '__packet__')
+        return any(_passes_raw(item, nested or key == '__declared__')
+                   for key, item in value.items() if key != '__packet__')
     if isinstance(value, (list, tuple)):
         return any(_passes_raw(item, True) for item in value)
     return False

@@ -301,17 +301,23 @@ class SCTPExtensionChunkTests(unittest.TestCase):
             (Parameter.Forward_TSN_supported, {}),
         ]})]), hexdata)
 
-    def test_forward_tsn_supported_of_another_length_keeps_the_parameters_raw(self) -> None:
+    def test_forward_tsn_supported_of_another_length_is_read_by_it(self) -> None:
         """RFC 3758 s3.1 fixes the Forward-TSN-Supported parameter's length at 4.
 
-        One declaring 8 is malformed, so its INIT chunk keeps the parameter area raw (#3221).
+        One declaring 8 is read on by that length, which warns, and the four octets after
+        its header are its surplus, kept for the rebuild (#3259).
         """
+        from pcapkit.const.sctp.parameter import Parameter
         from pcapkit.protocols.transport.sctp.protocol import SCTP
 
         hexdata = '0100001c' + '00000000' + '00000000' + '00010001' + '00000000' + 'c0000008' + 'c0000004'
-        proto = self.parse(hexdata)
-        self.assertEqual(self.first(proto).parameters, bytes.fromhex('c0000008' + 'c0000004'))
-        self.assertEqual(SCTP.from_data(proto.info).data.hex(), HEADER + hexdata)
+        with self.assertWarnsRegex(Warning, 'has an option whose Length disagrees with its fields'):
+            proto = SCTP(bytes.fromhex(HEADER + hexdata), len(bytes.fromhex(HEADER + hexdata)))
+        parameters = [item for _, item in self.first(proto).parameters.items(multi=True)]
+        self.assertEqual([item.type for item in parameters], [Parameter.Forward_TSN_supported])
+        self.assertEqual(parameters[0]['__declared__'], bytes.fromhex('c0000008' + 'c0000004'))
+        with self.assertWarns(Warning):
+            self.assertEqual(SCTP.from_data(proto.info).data.hex(), HEADER + hexdata)
 
     ##########################################################################
     # Scapy cross-check.
