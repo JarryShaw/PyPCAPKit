@@ -912,9 +912,17 @@ class ProtocolBase(Generic[_PT, _ST], metaclass=ProtocolMeta):
             because :meth:`Protocol.__init__` injects it into every parsed
             ``_info``, which the dumpers write out.
 
+            A protocol with no header, whose :attr:`length` raises
+            :exc:`~pcapkit.utilities.exceptions.UnsupportedCall` as
+            :class:`~pcapkit.protocols.application.pop3.protocol.POP3`'s does,
+            takes the whole buffer as its payload, and that error from
+            :attr:`length` logs nothing (:issue:`3278`).
+
         """
         try:
-            return self._read_packet(header=self.length)
+            with CaughtByCaller(UnsupportedCall):
+                header = self.length
+            return self._read_packet(header=header)
         except UnsupportedCall:
             return Data_Packet(
                 header=b'',
