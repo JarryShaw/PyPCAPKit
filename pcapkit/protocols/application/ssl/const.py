@@ -84,3 +84,13 @@ _WIRESHARK_MESSAGES = (
     Enum_HandshakeType.new_session_ticket, Enum_HandshakeType.encrypted_extensions,
     Enum_HandshakeType.certificate, Enum_HandshakeType.certificate_request,
 )
+#: The handshake messages whose Scapy class reads an extension list through
+#: ``_ExtensionsField`` (:file:`scapy/layers/tls/handshake.py`): ``TLSClientHello``,
+#: ``TLSServerHello``, ``TLS13HelloRetryRequest``, ``TLS13NewSessionTicket``,
+#: ``TLSEncryptedExtensions``, ``TLS13Certificate`` by certificate entry, and
+#: ``TLS13CertificateRequest``.
+_SCAPY_MESSAGES = (
+    Enum_HandshakeType.client_hello, Enum_HandshakeType.server_hello, Enum_HandshakeType.hello_retry_request,
+    Enum_HandshakeType.new_session_ticket, Enum_HandshakeType.encrypted_extensions,
+    Enum_HandshakeType.certificate, Enum_HandshakeType.certificate_request,
+)

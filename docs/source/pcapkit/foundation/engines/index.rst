@@ -381,9 +381,29 @@ switch follows, and how a site refuses under its RFC, are on :ref:`rfc-conforman
        octets (:file:`dpkt/ssl.py`)
    * -
      - ``scapy``
-     - as unset, not yet mimicked (:issue:`3264`): ``_ExtensionsField.m2i``
-       picks most extensions' class by type alone, whatever the message
-       (:file:`scapy/layers/tls/extensions.py`)
+     - in a TLS record, an extension decodes and builds in each message whose
+       Scapy class reads an extension list, as the class
+       ``_ExtensionsField.m2i`` picks reads it: by type alone, ``server_name``
+       and ``status_request`` empty for no octets, as their ``MayEnd`` length
+       reads them, ``status_request`` a request even in a ``Certificate``, and
+       raw where ``_tls_ext_cls`` has no class, as for
+       ``signed_certificate_timestamp``, ``compress_certificate`` and
+       ``encrypted_client_hello`` (:file:`scapy/layers/tls/extensions.py`).
+       ``key_share``, ``pre_shared_key``, ``supported_versions`` and
+       ``early_data`` follow its ``msgtype`` tables
+       (:file:`scapy/layers/tls/extensions.py`,
+       :file:`scapy/layers/tls/keyexchange_tls13.py`), reading a
+       ``HelloRetryRequest`` as the ``TLS13HelloRetryRequest`` Scapy dissects
+       after a ``ClientHello`` offering TLS 1.3, whose ``msgtype`` is a
+       ``ServerHello``'s (:file:`scapy/layers/tls/handshake.py`), and stay raw
+       elsewhere. Where that lookup reads a ``random_bytes`` or ``msgtype`` the
+       message or certificate entry lacks, as for ``key_share`` in an
+       ``EncryptedExtensions``, Scapy keeps that as ``Raw``, which :mod:`pcapkit`
+       does not follow, as the failure is the lookup's rather than the octets'.
+       Where another type's structure is not empty, an empty body stays raw,
+       though its Scapy class reads one with no field, as that reading holds no
+       value of the structure. A DTLS record's as unset, as Scapy dissects no
+       DTLS.
    * - TLS, :meth:`SSL._read_ext_connection_id
        <pcapkit.protocols.application.ssl.protocol.SSL._read_ext_connection_id>`
      - unset
