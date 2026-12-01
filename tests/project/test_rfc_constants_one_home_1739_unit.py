@@ -259,6 +259,9 @@ NOT_A_COPY = {
         'an if_tsoffset option: 4 octets of header and 8 of value',
     ('pcapkit/foundation/engines/scapy.py', 'options[4:12]'):
         'the 8-octet value of an if_tsoffset option',
+    ('pcapkit/foundation/reassembly/ipv6/reassembly.py', 'info.header[4:6]'):
+        "the fixed IPv6 header's Payload Length field, octets 4 to 6 (:rfc:`8200#section-3`), "
+        'not the Next Header offset',
     ('pcapkit/foundation/traceflow/tcp/traceflow.py', 'packet.header[13] & 0x10'):
         'the ACK bit of the TCP flags octet (:rfc:`9293#section-3.1`), not a pcap record header',
     ('pcapkit/protocols/application/dtls/const.py', '_CIPHERTEXT_MIN_LENGTH = 16'):

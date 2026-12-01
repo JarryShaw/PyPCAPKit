@@ -230,8 +230,13 @@ def fragment(*, v6: bool, num: int, fo: int, mf: bool, payload: bytes, timestamp
         src, dst, ihl = ip_address('2001:db8::1'), ip_address('2001:db8::2'), 40
     else:
         src, dst, ihl = ip_address('192.0.2.1'), ip_address('192.0.2.2'), 20
+    header = b'H' * ihl
+    if v6:
+        # NOTE: the Payload Length declares the Fragment header and the payload whole,
+        # as PCAPKIT_MIMIC=wireshark reads it to see a cut (#3288).
+        header = header[:4] + (8 + len(payload)).to_bytes(2, 'big') + header[6:]
     return Packet((src, dst, 9, TransType.UDP), num, fo, ihl, mf, ihl + len(payload),
-                  b'H' * ihl, bytearray(payload), timestamp)
+                  header, bytearray(payload), timestamp)
 
 
 def reassemble(v6: bool, packets: 'list[Any]', **kwargs: 'Any') -> 'tuple[Any, list[Any]]':
