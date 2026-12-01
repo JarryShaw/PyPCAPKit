@@ -1024,6 +1024,10 @@ Auxiliary Functions
 .. autofunction:: pcapkit.protocols.internet.mh.schema.br_code_selector
 .. autofunction:: pcapkit.protocols.internet.mh.schema.cga_public_key_length
 .. autofunction:: pcapkit.protocols.internet.mh.schema.item_list_length
+.. autofunction:: pcapkit.protocols.internet.mh.schema.option_length
+.. autofunction:: pcapkit.protocols.internet.mh.schema.fid_suboption_length
+.. autofunction:: pcapkit.protocols.internet.mh.schema.suboption_length
+.. autofunction:: pcapkit.protocols.internet.mh.schema.extension_length
 .. autofunction:: pcapkit.protocols.internet.mh.schema.dmnp_prefix_selector
 .. autofunction:: pcapkit.protocols.internet.mh.schema.fb_code_selector
 .. autofunction:: pcapkit.protocols.internet.mh.schema.lma_address_selector

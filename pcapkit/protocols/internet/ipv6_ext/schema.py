@@ -96,8 +96,8 @@ def rpl_opt_sub_tlv_len(pkt: 'dict[str, Any]') -> 'int':
 
     Returns:
         RPL option sub-TLV length, i.e. ``Opt Data Len`` less the four octets
-        of the fixed fields. An ``Opt Data Len`` below ``4`` gives ``0``, and
-        the reader then rejects the option.
+        of the fixed fields. An ``Opt Data Len`` below ``4`` gives ``0``, the
+        fixed fields then running past it.
 
     """
     return max(pkt['len'] - 4, 0)

@@ -35,6 +35,7 @@ from pcapkit.const.sctp.payload_protocol_identifier import \
     PayloadProtocolIdentifier as Enum_PayloadProtocolIdentifier
 from pcapkit.corekit.module import ModuleDescriptor
 from pcapkit.corekit.multidict import OrderedMultiDict
+from pcapkit.corekit.schema.declared_length import declared_octets, keep_declared, replay_declared
 from pcapkit.protocols.protocol import ProtocolBase
 from pcapkit.protocols.schema import Schema
 from pcapkit.protocols.transport.sctp.const import CRC32C_TABLE
@@ -176,7 +177,7 @@ from pcapkit.protocols.transport.sctp.schema import \
     UnresolvableAddressCause as Schema_UnresolvableAddressCause
 from pcapkit.protocols.transport.sctp.schema import \
     UserInitiatedAbortCause as Schema_UserInitiatedAbortCause
-from pcapkit.protocols.transport.sctp.schema import keep_raw
+from pcapkit.protocols.transport.sctp.schema import keep_raw, padded_length
 from pcapkit.protocols.transport.transport import Transport
 from pcapkit.utilities.exceptions import CaughtByCaller, ProtocolError
 from pcapkit.utilities.warnings import RegistryWarning, warn
@@ -262,6 +263,28 @@ def _padding_width(schema: 'Schema') -> 'int':
 
     """
     return schema.__fields__['padding'](dict(schema.__dict__)).length
+
+
+def _keep_read(schema: 'Schema', data: 'Data_T') -> 'Data_T':
+    """Keep what a parameter's or cause's rebuild needs of how it was read.
+
+    Args:
+        schema: Parsed parameter or cause schema.
+        data: Data model read from ``schema``.
+
+    Returns:
+        ``data``, holding the octets its Length declares where they disagree
+        with its fields, through
+        :func:`~pcapkit.corekit.schema.declared_length.keep_declared`, or its
+        padding as :func:`_keep_padding` keeps it.
+
+    .. versionadded:: 1.10.0
+
+    """
+    declared = declared_octets(schema, padded_length)
+    if declared is None:
+        return _keep_padding(schema, data)
+    return keep_declared(data, declared)
 
 
 def _restore_padding(data: 'Optional[Data]', schema: 'Schema_T') -> 'Schema_T':
@@ -2128,14 +2151,7 @@ class SCTP(Transport[Data_SCTP, Schema_SCTP],
 
         Returns:
             Parsed parameter data.
-
-        Raises:
-            ProtocolError: If ``length`` is **NOT** ``8``.
-
         """
-        if schema.length != 8:
-            raise ProtocolError(f'{self.alias}: [Param {schema.type}] invalid format')
-
         return Data_IPv4AddressParameter(
             type=schema.type,
             length=schema.length,
@@ -2166,14 +2182,7 @@ class SCTP(Transport[Data_SCTP, Schema_SCTP],
 
         Returns:
             Parsed parameter data.
-
-        Raises:
-            ProtocolError: If ``length`` is **NOT** ``20``.
-
         """
-        if schema.length != 20:
-            raise ProtocolError(f'{self.alias}: [Param {schema.type}] invalid format')
-
         return Data_IPv6AddressParameter(
             type=schema.type,
             length=schema.length,
@@ -2279,14 +2288,7 @@ class SCTP(Transport[Data_SCTP, Schema_SCTP],
 
         Returns:
             Parsed parameter data.
-
-        Raises:
-            ProtocolError: If ``length`` is **NOT** ``8``.
-
         """
-        if schema.length != 8:
-            raise ProtocolError(f'{self.alias}: [Param {schema.type}] invalid format')
-
         return Data_CookiePreservativeParameter(
             type=schema.type,
             length=schema.length,
@@ -2474,14 +2476,7 @@ class SCTP(Transport[Data_SCTP, Schema_SCTP],
 
         Returns:
             Parsed parameter data.
-
-        Raises:
-            ProtocolError: If ``length`` is **NOT** ``4``.
-
         """
-        if schema.length != 4:
-            raise ProtocolError(f'{self.alias}: [Param {schema.type}] invalid format')
-
         return Data_ForwardTSNSupportedParameter(
             type=schema.type,
             length=schema.length,
@@ -2529,14 +2524,7 @@ class SCTP(Transport[Data_SCTP, Schema_SCTP],
 
         Returns:
             Parsed error cause data.
-
-        Raises:
-            ProtocolError: If ``length`` is **NOT** ``8``.
-
         """
-        if schema.length != 8:
-            raise ProtocolError(f'{self.alias}: [Cause {schema.code}] invalid format')
-
         return Data_InvalidStreamIdentifierCause(
             code=schema.code,
             length=schema.length,
@@ -2604,14 +2592,7 @@ class SCTP(Transport[Data_SCTP, Schema_SCTP],
 
         Returns:
             Parsed error cause data.
-
-        Raises:
-            ProtocolError: If ``length`` is **NOT** ``8``.
-
         """
-        if schema.length != 8:
-            raise ProtocolError(f'{self.alias}: [Cause {schema.code}] invalid format')
-
         return Data_StaleCookieCause(
             code=schema.code,
             length=schema.length,
@@ -2637,14 +2618,7 @@ class SCTP(Transport[Data_SCTP, Schema_SCTP],
 
         Returns:
             Parsed error cause data.
-
-        Raises:
-            ProtocolError: If ``length`` is **NOT** ``4``.
-
         """
-        if schema.length != 4:
-            raise ProtocolError(f'{self.alias}: [Cause {schema.code}] invalid format')
-
         return Data_OutOfResourceCause(
             code=schema.code,
             length=schema.length,
@@ -2741,14 +2715,7 @@ class SCTP(Transport[Data_SCTP, Schema_SCTP],
 
         Returns:
             Parsed error cause data.
-
-        Raises:
-            ProtocolError: If ``length`` is **NOT** ``4``.
-
         """
-        if schema.length != 4:
-            raise ProtocolError(f'{self.alias}: [Cause {schema.code}] invalid format')
-
         return Data_InvalidMandatoryParameterCause(
             code=schema.code,
             length=schema.length,
@@ -2811,14 +2778,7 @@ class SCTP(Transport[Data_SCTP, Schema_SCTP],
 
         Returns:
             Parsed error cause data.
-
-        Raises:
-            ProtocolError: If ``length`` is **NOT** ``8``.
-
         """
-        if schema.length != 8:
-            raise ProtocolError(f'{self.alias}: [Cause {schema.code}] invalid format')
-
         return Data_NoUserDataCause(
             code=schema.code,
             length=schema.length,
@@ -2844,14 +2804,7 @@ class SCTP(Transport[Data_SCTP, Schema_SCTP],
 
         Returns:
             Parsed error cause data.
-
-        Raises:
-            ProtocolError: If ``length`` is **NOT** ``4``.
-
         """
-        if schema.length != 4:
-            raise ProtocolError(f'{self.alias}: [Cause {schema.code}] invalid format')
-
         return Data_CookieReceivedWhileShuttingDownCause(
             code=schema.code,
             length=schema.length,
@@ -4559,6 +4512,13 @@ class SCTP(Transport[Data_SCTP, Schema_SCTP],
         Returns:
             Extracted SCTP chunk parameters.
 
+        .. versionchanged:: 1.10.0
+
+           An item whose Length disagrees with its fields, which the list warns
+           of and ends where that Length says, is read from its fields rather
+           than refused, and its data keeps the octets the Length declares for
+           the rebuild to write, through :func:`_keep_read` (:issue:`3259`).
+
         """
         parameters = OrderedMultiDict()  # type: Parameters
 
@@ -4572,7 +4532,7 @@ class SCTP(Transport[Data_SCTP, Schema_SCTP],
                             getattr(self, meth_name, self._read_param_donone))
             else:
                 meth = name[0]
-            parameters.add(code, _keep_padding(schema, meth(schema, parameters=parameters)))
+            parameters.add(code, _keep_read(schema, meth(schema, parameters=parameters)))
         return parameters
 
     def _make_sctp_parameters(self, parameters: 'list[Schema_Parameter | tuple[Enum_Parameter | int, dict[str, Any]] | bytes] | Parameters | bytes') -> 'list[Schema_Parameter | bytes]':  # pylint: disable=line-too-long
@@ -4609,9 +4569,10 @@ class SCTP(Transport[Data_SCTP, Schema_SCTP],
                     parameters_list.append(self._make_sctp_parameter(code, None, **args))
             return _last_item_only(parameters_list)
 
+        # NOTE: One whose Length disagreed with its fields is the octets that Length declared (#3259).
         for key, parameter in parameters.items(multi=True):
             code = self._make_index(key, Enum_Parameter, bits=16, name='parameter type')
-            parameters_list.append(self._make_sctp_parameter(code, parameter))
+            parameters_list.append(replay_declared(parameter) or self._make_sctp_parameter(code, parameter))
         return _last_item_only(parameters_list)
 
     def _make_sctp_parameter(self, code: 'Enum_Parameter', parameter: 'Optional[Data_Parameter]' = None,
@@ -4645,6 +4606,13 @@ class SCTP(Transport[Data_SCTP, Schema_SCTP],
         Returns:
             Extracted SCTP error causes.
 
+        .. versionchanged:: 1.10.0
+
+           An item whose Length disagrees with its fields, which the list warns
+           of and ends where that Length says, is read from its fields rather
+           than refused, and its data keeps the octets the Length declares for
+           the rebuild to write, through :func:`_keep_read` (:issue:`3259`).
+
         """
         causes = OrderedMultiDict()  # type: Causes
 
@@ -4658,7 +4626,7 @@ class SCTP(Transport[Data_SCTP, Schema_SCTP],
                             getattr(self, meth_name, self._read_cause_donone))
             else:
                 meth = name[0]
-            causes.add(code, _keep_padding(schema, meth(schema, causes=causes)))
+            causes.add(code, _keep_read(schema, meth(schema, causes=causes)))
         return causes
 
     def _make_sctp_causes(self, causes: 'list[Schema_ErrorCause | tuple[Enum_CauseCode | int, dict[str, Any]] | bytes] | Causes | bytes') -> 'list[Schema_ErrorCause | bytes]':  # pylint: disable=line-too-long
@@ -4695,9 +4663,10 @@ class SCTP(Transport[Data_SCTP, Schema_SCTP],
                     causes_list.append(self._make_sctp_cause(code, None, **args))
             return _last_item_only(causes_list)
 
+        # NOTE: One whose Length disagreed with its fields is the octets that Length declared (#3259).
         for key, cause in causes.items(multi=True):
             code = self._make_index(key, Enum_CauseCode, bits=16, name='cause code')
-            causes_list.append(self._make_sctp_cause(code, cause))
+            causes_list.append(replay_declared(cause) or self._make_sctp_cause(code, cause))
         return _last_item_only(causes_list)
 
     def _make_sctp_cause(self, code: 'Enum_CauseCode', cause: 'Optional[Data_ErrorCause]' = None,
@@ -4741,13 +4710,18 @@ class SCTP(Transport[Data_SCTP, Schema_SCTP],
                 rebuilt, if any
 
         Returns:
-            Chunk length.
+            Chunk length. A raw last item is counted whole, unless the parsed
+            chunk declared up to three octets fewer: the octets a parameter's
+            Length declared end with its padding, which that length may leave
+            out (:issue:`3259`).
 
         """
         sizes = [len(item) if isinstance(item, bytes) else len(item.pack()) for item in items]
         padded = base + sum(sizes)
-        if not items or isinstance(items[-1], bytes) or declared == padded:
+        if not items or declared == padded:
             return padded
+        if isinstance(items[-1], bytes):
+            return declared if declared is not None and padded - 3 <= declared < padded else padded
         return padded - max(sizes[-1] - items[-1].length, 0)
 
     def _make_param_types(self, types: 'Optional[list[Enum_Parameter | int]]') -> 'list[Enum_Parameter]':

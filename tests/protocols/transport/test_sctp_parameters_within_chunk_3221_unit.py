@@ -55,10 +55,12 @@ MALFORMED = {
     'a Length below the item header': (b'\x3f\xff\x00\x02', b'\x3f\xff\x00\x02'),
     'a Length into the chunk padding': (b'\x3f\xff\x00\x07z', b'\x3f\xff\x00\x07z'),
     'a Length past the chunk': (b'\x3f\xff\x00\x0cabcd', b'\x3f\xff\x00\x0cabcd'),
-    # an IPv4 Address parameter (section 3.3.2.1.1) and a Stale Cookie cause (section
-    # 3.3.10.3) each declaring 12 octets, of which the schema reads 8
-    'a Length the schema reads otherwise': (b'\x00\x05\x00\x0c' + bytes(8), b'\x00\x03\x00\x0c' + bytes(8)),
 }
+
+#: An IPv4 Address parameter (section 3.3.2.1.1) and a Stale Cookie cause (section
+#: 3.3.10.3) each declaring 12 octets, of which the schema reads 8: read by the Length,
+#: the surplus kept (#3259), rather than kept raw.
+SURPLUS = (b'\x00\x05\x00\x0c' + bytes(8), b'\x00\x03\x00\x0c' + bytes(8))
 
 
 def chunk(kind: int, value: bytes) -> bytes:
@@ -180,6 +182,21 @@ class SCTPParametersWithinChunkTests(unittest.TestCase):
                                 self.assertEqual(len(parsed), 2)
                                 self.assertEqual(proto.ppid, 60)
                             self.assert_rebuilds(proto, raw)
+
+    def test_a_length_the_schema_reads_otherwise_is_read_by_it(self) -> None:
+        from pcapkit.protocols.transport.sctp.protocol import SCTP
+
+        for name, (code, field, fixed) in NESTED.items():
+            area = SURPLUS[0 if field == 'parameters' else 1]
+            raw = COMMON + chunk(code, fixed + area)
+            with self.subTest(chunk=name):
+                with self.assertWarnsRegex(Warning, 'has an option whose Length disagrees with its fields'):
+                    proto = SCTP(raw, len(raw))
+                item, = chunks(proto)[0][field].values()
+                self.assertEqual(item['__declared__'], area)
+                with warnings.catch_warnings():
+                    warnings.simplefilter('ignore')
+                    self.assert_rebuilds(proto, raw)
 
     def test_an_init_kept_raw_keeps_its_fixed_fields(self) -> None:
         for name in ('INIT', 'INIT ACK'):

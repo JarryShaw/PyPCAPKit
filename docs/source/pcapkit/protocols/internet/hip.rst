@@ -617,6 +617,7 @@ Auxiliary Functions
 .. autofunction:: pcapkit.protocols.internet.hip.schema.entries_len
 .. autofunction:: pcapkit.protocols.internet.hip.schema.parameter_total_len
 .. autofunction:: pcapkit.protocols.internet.hip.schema.parameter_padding_len
+.. autofunction:: pcapkit.protocols.internet.hip.schema.parameter_length
 .. autofunction:: pcapkit.protocols.internet.hip.schema.locator_set_len_callback
 .. autofunction:: pcapkit.protocols.internet.hip.schema.locator_set_padding_len
 

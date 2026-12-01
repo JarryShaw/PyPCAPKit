@@ -177,9 +177,9 @@ class IPv6ExtUnitTests(unittest.TestCase):
 
     @staticmethod
     def _malformed_mh() -> bytes:
-        # an FBack whose Binding Refresh Advice option has Option Length 0, not 2 -- MH.read
-        # raises; an unassigned FBack status reads on with a warning instead (#3238)
-        return bytes.fromhex('110109001234' '82801234000a' '0200' '0100')
+        # an FBack whose Binding Refresh Advice option declares more octets than the header
+        # holds -- MH.read raises; one declaring 0, not 2, reads on with a warning (#3259)
+        return bytes.fromhex('110109001234' '82801234000a' '0208' '0100')
 
     def test_mh_own_parser_failure_is_raw_and_ends_the_walk(self) -> None:
         """GitHub issue #2477: RFC 8200 §4 discards such a packet, so the bad
@@ -258,7 +258,8 @@ class IPv6ExtUnitTests(unittest.TestCase):
         udp = int(TransType.UDP)
         for form, hopopt, error in (
             ('malformed', bytes([udp, 0, 0x05, 10]) + bytes(4) + _udp_bytes(b'ok'),
-             'HOPOPT: [OptNo 5] invalid format'),
+             'Field options has an option whose Length runs past its area: <Option.Router_Alert: 5> '
+             'at offset 0 of 6 declares 12 octet(s), with 6 left'),
         ):
             raw = _ipv6_bytes(int(EH.HOPOPT), hopopt)
             with self.subTest(form=form):

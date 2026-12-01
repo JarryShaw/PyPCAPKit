@@ -62,10 +62,17 @@ class TestRPLOption(unittest.TestCase):
     def test_malformed_rpl_option_raises_protocol_error(self) -> None:
         from pcapkit.utilities.exceptions import ProtocolError
 
-        # Opt Data Len 0, where the RPL option needs 4.
+        # Opt Data Len 0, where the RPL option needs 4: HOPOPT's option list reads it short
+        # and warns, so its reader reads on (#3259); IPv6-Opts' reader still refuses it.
         octets = bytes.fromhex('3b00230001020000')
         for name, cls in _classes().items():
             with self.subTest(proto=name):
+                if name == 'HOPOPT':
+                    with self.assertWarnsRegex(Warning, 'Length disagrees with its fields'):
+                        parsed = cls(octets, len(octets), extension=True)
+                    with self.assertWarns(Warning):
+                        self.assertEqual(cls.from_data(parsed.info).data, octets)
+                    continue
                 with self.assertRaises(ProtocolError):
                     cls(octets, len(octets), extension=True)
 

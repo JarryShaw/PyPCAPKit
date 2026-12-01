@@ -2,7 +2,7 @@
 # mypy: disable-error-code=assignment
 """header schema for Host Identity Protocol"""
 
-from typing import TYPE_CHECKING
+from typing import TYPE_CHECKING, cast
 
 from pcapkit.const.hip.certificate import Certificate as Enum_Certificate
 from pcapkit.const.hip.cipher import Cipher as Enum_Cipher
@@ -466,6 +466,25 @@ def parameter_padding_len(pkt: 'dict[str, Any]') -> 'int':
     """
     length = pkt['len']
     return parameter_total_len(length) - 4 - length
+
+
+def parameter_length(param: 'Schema') -> 'int':
+    """Return the octets a HIP parameter takes, as its ``Length`` declares them.
+
+    Args:
+        param: Parameter unpacked schema.
+
+    Returns:
+        :func:`parameter_total_len` of its ``Length``: the four octets of
+        ``Type`` and ``Length``, the contents and the padding to a multiple of
+        eight [:rfc:`7401#section-5.2.1`]. The
+        :class:`~pcapkit.corekit.fields.collections.OptionField` of the
+        parameter list ends each parameter there (:issue:`3259`).
+
+    .. versionadded:: 1.10.0
+
+    """
+    return parameter_total_len(cast('int', param['len']))
 
 
 def locator_set_len_callback(field: 'ListField',  # pylint: disable=unused-argument
@@ -1223,6 +1242,8 @@ class RegFromParameter(Parameter, code=Enum_Parameter.REG_FROM):
     reserved: 'bytes' = PaddingField(length=1)
     #: Address.
     address: 'IPv6Address' = IPv6AddressField()
+    #: Padding.
+    padding: 'bytes' = PaddingField(length=parameter_padding_len)
 
     if TYPE_CHECKING:
         def __init__(self, type: 'Enum_Parameter', len: 'int', reserved: 'bytes', port: 'int', protocol: 'Enum_TransType', address: 'IPv6Address | bytes | int | str') -> 'None': ...
@@ -1485,6 +1506,8 @@ class RelayFromParameter(Parameter, code=Enum_Parameter.RELAY_FROM):
     reserved: 'bytes' = PaddingField(length=1)
     #: Address.
     address: 'IPv6Address' = IPv6AddressField()
+    #: Padding.
+    padding: 'bytes' = PaddingField(length=parameter_padding_len)
 
     if TYPE_CHECKING:
         def __init__(self, type: 'Enum_Parameter', len: 'int', reserved: 'bytes', port: 'int', protocol: 'Enum_TransType', address: 'str | bytes | int | IPv6Address') -> 'None': ...
@@ -1502,6 +1525,8 @@ class RelayToParameter(Parameter, code=Enum_Parameter.RELAY_TO):
     reserved: 'bytes' = PaddingField(length=1)
     #: Address.
     address: 'IPv6Address' = IPv6AddressField()
+    #: Padding.
+    padding: 'bytes' = PaddingField(length=parameter_padding_len)
 
     if TYPE_CHECKING:
         def __init__(self, type: 'Enum_Parameter', len: 'int', reserved: 'bytes', port: 'int', protocol: 'Enum_TransType', address: 'str | bytes | int | IPv6Address') -> 'None': ...
@@ -1646,6 +1671,7 @@ class HIP(Schema):
         base_schema=Parameter,
         type_name='type',
         registry=Parameter.registry,
+        option_length=parameter_length,
     )
     #: Payload.
     payload: 'bytes' = PayloadField()

@@ -422,6 +422,7 @@ Auxiliary Functions
 
 .. autofunction:: pcapkit.protocols.transport.sctp.schema.padding_length
 .. autofunction:: pcapkit.protocols.transport.sctp.schema.pre_pack_padding
+.. autofunction:: pcapkit.protocols.transport.sctp.schema.padded_length
 .. autofunction:: pcapkit.protocols.transport.sctp.schema.bounded
 .. autofunction:: pcapkit.protocols.transport.sctp.schema.nested_length
 .. autofunction:: pcapkit.protocols.transport.sctp.schema.raw_padding_length
