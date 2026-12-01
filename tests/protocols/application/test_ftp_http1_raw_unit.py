@@ -182,11 +182,14 @@ class HTTP1RawTests(unittest.TestCase):
         from pcapkit.utilities.exceptions import ProtocolError
 
         http = object.__new__(HTTPv1)
-        for raw in (b'X: a\r', b'X: a\n', b'\nX: a', b'X: a\r\n \nInjected: b'):
+        # NOTE: Only SP and HTAB are stripped (#3273), so a raw line reads back with its CR
+        # or LF, and one given values without it is no match: the values are written.
+        for raw, field in ((b'X: a\r', ('X', 'a')), (b'X: a\n', ('X', 'a')), (b'\nX: a', ('X', 'a')),
+                           (b'X: a\r\n \nInjected: b', ('X', 'a Injected: b'))):
             with self.subTest(raw_header=raw):
-                headers = OrderedMultiDict([http._read_field_line(raw)])
-                with self.assertRaises(ProtocolError):
-                    http.make(status=200, message='OK', headers=headers, raw_header=(raw,))
+                headers = OrderedMultiDict([field])
+                self.assertEqual(http.make(status=200, message='OK', headers=headers, raw_header=(raw,)).data,
+                                 b'HTTP/1.1 200 OK\r\n%s: %s\r\n\r\n' % (field[0].encode(), field[1].encode()))
         for raw in (b'HTTP/1.1 200\r OK', b'HTTP/1.1 200\nOK', b'HTTP/1.1\r\n 200 OK'):
             with self.subTest(raw_line=raw):
                 with self.assertRaises(ProtocolError):
