@@ -327,6 +327,37 @@ switch follows, and how a site refuses under its RFC, are on :ref:`rfc-conforman
        zero with no gap or overlap (:file:`scapy/layers/inet.py`), and
        ``defragment6`` fills an IPv6 hole with ``X`` octets
        (:file:`scapy/layers/inet6.py`)
+   * - IPv4 and IPv6 reassembly, a fragment the capture cut short,
+       :meth:`IP.reassembly
+       <pcapkit.foundation.reassembly.ip.reassembly.IP.reassembly>`
+     - unset
+     - the octets the capture holds are merged, and the rest of the length
+       its header declares is a hole (:rfc:`791#section-3.2`,
+       :rfc:`8200#section-4.5`). Where that length is taken from the octets
+       captured instead, under an IPv4 Total Length of 0 and on IPv6, whose
+       adapters derive it so, a final fragment cut short ends the datagram at
+       the cut (:issue:`1555`, :issue:`1567`)
+   * -
+     - ``wireshark``
+     - it stays out of reassembly: ``dissect_ip_v4`` and
+       ``ipv6_reassemble_do`` call ``fragment_add_check`` only when
+       ``tvb_bytes_exist`` holds for the length its header declares, the
+       Payload Length's for IPv6 (:file:`dissectors/packet-ip.c`,
+       :file:`dissectors/packet-ipv6.c`). Under an IPv4 Total Length of 0,
+       ``dissect_ip_v4`` measures it against the frame's original length
+       instead, which :mod:`pcapkit` does not follow, as that length is not
+       part of the reassembly input
+   * -
+     - ``dpkt``
+     - as unset, since DPKT reassembles nothing (:file:`dpkt/ip.py`,
+       :file:`dpkt/ip6.py`)
+   * -
+     - ``scapy``
+     - as unset, where Scapy differs: ``_defrag_ip_pkt`` lines IPv4 fragments
+       up by the lengths their headers declare but joins the octets each holds,
+       so those after a cut close over it (:file:`scapy/layers/inet.py`), and
+       ``defragment6`` fills the cut before the next IPv6 fragment with ``X``
+       octets (:file:`scapy/layers/inet6.py`)
    * - TLS and DTLS extensions, by handshake message,
        :mod:`pcapkit.protocols.application.ssl.schema`
      - unset

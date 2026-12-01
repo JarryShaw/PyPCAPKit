@@ -128,10 +128,11 @@ Departures from the procedure above:
   :func:`~pcapkit.utilities.conformance.anomalous`, since :rfc:`791` is silent
   on them (:issue:`3275`).
 * With :envvar:`PCAPKIT_MIMIC` at ``wireshark``, no fragment abandons its
-  datagram, the first fragment with **MF** clear fixes ``TDL``, and an octet
+  datagram, the first fragment with **MF** clear fixes ``TDL``, an octet
   several fragments hold comes from the one with the lowest offset, the
-  earliest of equal ones, as Wireshark's do (:issue:`3227`,
-  :ref:`mimic-mode`).
+  earliest of equal ones, and a fragment the capture cut short, holding fewer
+  octets than its header declares, stays out of reassembly, as Wireshark's do
+  (:issue:`3227`, :issue:`3288`, :ref:`mimic-mode`).
 * ``TDL`` starts at ``-1`` rather than ``0``, so that a datagram carrying no
   data can complete (:issue:`1359`).
 * Only the final fragment's partial last ``RCVBT`` block is set. A non-final

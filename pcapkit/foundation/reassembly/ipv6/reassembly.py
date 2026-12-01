@@ -19,7 +19,10 @@ from pcapkit.foundation.reassembly.ip.reassembly import IP
 from pcapkit.protocols.internet.ipv6.protocol import IPv6 as IPv6_Protocol
 
 if TYPE_CHECKING:
+    from ipaddress import IPv6Address
+
     from pcapkit.const.reg.transtype import TransType
+    from pcapkit.foundation.reassembly.ip.data import Packet
 
 __all__ = ['IPv6']
 
@@ -109,7 +112,9 @@ class IPv6(IP):
        for it abandons the datagram as ``OVERLAP``, where 1.9.x completed it
        without them (:issue:`3275`). With
        :data:`~pcapkit.utilities.config.MIMIC` at ``'wireshark'``, no fragment
-       abandons its datagram (:issue:`3227`).
+       abandons its datagram (:issue:`3227`), and one the capture cut short,
+       holding fewer octets than its Payload Length declares, stays out of
+       reassembly (:issue:`3288`).
 
     """
 
@@ -241,3 +246,28 @@ class IPv6(IP):
 
         """
         return max(length - IPV6_HEADER_LEN, 0)
+
+    def _cut_short(self, info: 'Packet[IPv6Address]') -> 'bool':
+        """Tell whether the capture holds fewer of a fragment's octets than its header declares.
+
+        The adapters derive ``tl`` from the octets captured, so the fragment's
+        length is read from the Payload Length in ``header``: every octet after
+        the fixed header (:rfc:`8200#section-3`), less the unfragmentable part's
+        extension headers and the 8-octet Fragment header
+        (:rfc:`8200#section-4.5`). A Payload Length of 0 declares nothing, so
+        no cut shows there.
+
+        Args:
+            info: :term:`info` record of the fragment.
+
+        Returns:
+            Whether the capture cut the fragment short, which
+            :data:`~pcapkit.utilities.config.MIMIC` at ``'wireshark'`` leaves
+            out of reassembly, as Wireshark's ``ipv6_reassemble_do`` does
+            (:issue:`3288`).
+
+        """
+        if len(info.header) < IPV6_HEADER_LEN:
+            return False
+        declared = int.from_bytes(info.header[4:6], 'big') - self._header_overhead(info.ihl) - 8
+        return len(info.payload) < declared

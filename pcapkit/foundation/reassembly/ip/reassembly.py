@@ -115,6 +115,10 @@ class IP(ReassemblyBase[Packet[_AT], Datagram[_AT], BufferID, Buffer[_AT]], Gene
        held that block whole, so the datagram waits for the rest of that block
        (:issue:`3287`).
 
+       With ``'wireshark'``, a fragment the capture cut short, holding fewer
+       octets than its header declares, stays out of reassembly
+       (:issue:`3288`).
+
     """
     if TYPE_CHECKING:
         protocol: 'Type[IP_Protocol]'
@@ -205,6 +209,13 @@ class IP(ReassemblyBase[Packet[_AT], Datagram[_AT], BufferID, Buffer[_AT]], Gene
         # PCAPKIT_MIMIC=scapy has it join that buffer, as Scapy's ``defragment6``
         # groups fragments by Identification and never reads M (#3257).
         if isolated and config.MIMIC == 'wireshark':
+            return
+        # ``dissect_ip_v4`` and ``ipv6_reassemble_do`` reassemble a fragment only if
+        # the capture holds every octet its header declares, so PCAPKIT_MIMIC=wireshark
+        # leaves one the capture cut short out of reassembly (#3288).
+        if config.MIMIC == 'wireshark' and self._cut_short(info):
+            logger.debug('%s: leaving frame %d out, a fragment of buffer %s the capture cut short',
+                         self.name, info.num, BUFID)
             return
         joined = isolated and config.MIMIC == 'scapy'
         isolated = isolated and not joined
@@ -625,6 +636,27 @@ class IP(ReassemblyBase[Packet[_AT], Datagram[_AT], BufferID, Buffer[_AT]], Gene
 
         """
         return length
+
+    def _cut_short(self, info: 'Packet[_AT]') -> 'bool':
+        """Tell whether the capture holds fewer of a fragment's octets than its header declares.
+
+        The base implementation measures the payload against the Total Length
+        less the header, which is what IPv4 wants (:rfc:`791#section-3.1`). A
+        Total Length of 0 declares nothing (:issue:`1555`), so no cut shows
+        there. IPv6 overrides this, because its adapters derive ``tl`` from the
+        octets captured, leaving the Payload Length to declare the fragment's.
+
+        Args:
+            info: :term:`info` record of the fragment.
+
+        Returns:
+            Whether the capture cut the fragment short, which
+            :data:`~pcapkit.utilities.config.MIMIC` at ``'wireshark'`` leaves
+            out of reassembly, as Wireshark's ``dissect_ip_v4`` and
+            ``ipv6_reassemble_do`` do (:issue:`3288`).
+
+        """
+        return len(info.payload) < info.tl - info.ihl
 
     def _is_complete(self, buf: 'Buffer[_AT]') -> 'bool':
         """Tell whether a buffer holds its whole datagram.

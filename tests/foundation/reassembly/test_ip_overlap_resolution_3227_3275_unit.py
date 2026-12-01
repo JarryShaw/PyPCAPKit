@@ -42,8 +42,19 @@ DATA = bytes(range(1, 65))
 PROBE = [(32, False, DATA[32:48]), (8, False, DATA[8:16]), (0, True, DATA[:8])]
 
 
+def declare(header: bytes, length: int) -> bytes:
+    """An IPv6 ``header`` whose Payload Length declares ``length`` octets of fragment data.
+
+    It counts the unfragmentable part's extension headers, the 8-octet Fragment header
+    and the data (RFC 8200, sections 3 and 4.5), as ``PCAPKIT_MIMIC=wireshark`` reads it
+    to see a fragment the capture cut short (#3288).
+
+    """
+    return header[:4] + (len(header) - 40 + 8 + length).to_bytes(2, 'big') + header[6:]
+
+
 def packet(*, v6: bool, num: int, fo: int, mf: bool, payload: bytes, header: bytes = b'') -> 'Any':
-    """A fragment of the one BUFID every case shares."""
+    """A fragment of the one BUFID every case shares, whole unless an IPv6 ``header`` declares more."""
     from pcapkit.const.reg.transtype import TransType
     from pcapkit.foundation.reassembly.ip.data import Packet
 
@@ -51,7 +62,7 @@ def packet(*, v6: bool, num: int, fo: int, mf: bool, payload: bytes, header: byt
         src, dst, ihl = ip_address('2001:db8::1'), ip_address('2001:db8::2'), 40
     else:
         src, dst, ihl = ip_address('192.0.2.1'), ip_address('192.0.2.2'), 20
-    header = header or b'H' * ihl
+    header = header or (declare(b'H' * ihl, len(payload)) if v6 else b'H' * ihl)
     return Packet((src, dst, 7, TransType.UDP), num, fo, len(header), mf,
                   len(header) + len(payload), header, bytearray(payload), 1000.0)
 
@@ -236,7 +247,7 @@ class TestOverlappingFragments(unittest.TestCase):
 
     def test_the_first_offset_zero_header_stays_under_wireshark(self) -> None:
         for v6 in (False, True):
-            kept, other = (b'K' * 40, b'D' * 40) if v6 else (b'K' * 20, b'D' * 20)
+            kept, other = (declare(b'K' * 40, 8), declare(b'D' * 40, 8)) if v6 else (b'K' * 20, b'D' * 20)
             for value in (None, 'wireshark'):
                 if v6 and value is None:
                     continue
