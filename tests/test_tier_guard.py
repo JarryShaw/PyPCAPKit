@@ -2478,11 +2478,12 @@ class DependencyGateFalsifiabilityTests(unittest.TestCase):
         self.assertEqual(gap.missing, ('cryptography',))
         # #2324 dropped this test's `len(gap.gates)` pin and kept the set equality as the
         # structural claim, so a module that legitimately gains a crypto gate is added
-        # here rather than the assertion being loosened. Past the first and #3253's, each
-        # needs `cryptography` for some cases only: #2411's for one AEAD-tag case, #2939's
-        # for its signature class, #2958's for its known answers and round trips, #2963's
-        # for its AEAD and implicit IV cases, #3229's for its AES-GCM cases, and #3265's
-        # for its AES-GCM and Scapy cases. #3253's seals every case under an AEAD suite.
+        # here rather than the assertion being loosened. Past the first and the last two,
+        # each needs `cryptography` for some cases only: #2411's for one AEAD-tag case,
+        # #2939's for its signature class, #2958's for its known answers and round trips,
+        # #2963's for its AEAD and implicit IV cases, #3229's for its AES-GCM cases, and
+        # #3265's for its AES-GCM and Scapy cases. #3253's and #3262's seal every case
+        # under an AEAD suite, so need it throughout.
         self.assertEqual({gate.module for gate in gap.gates},
                          {'tests/protocols/internet/test_esp_unit.py',
                           'tests/protocols/internet/test_esp_message_prefix_2411_unit.py',
@@ -2490,8 +2491,9 @@ class DependencyGateFalsifiabilityTests(unittest.TestCase):
                           'tests/protocols/internet/test_esp_transforms_2958_unit.py',
                           'tests/protocols/internet/test_esp_esn_2963_unit.py',
                           'tests/protocols/internet/test_esp_esn_mimic_3229_unit.py',
+                          'tests/protocols/internet/test_esp_esn_mimic_3265_unit.py',
                           'tests/protocols/internet/test_esp_iiv_nonce_mimic_3253_unit.py',
-                          'tests/protocols/internet/test_esp_esn_mimic_3265_unit.py'})
+                          'tests/protocols/internet/test_esp_gcm_iiv_tag_mimic_3262_unit.py'})
 
         message = _dependency_gates.describe_gap(gap)
         self.assertIn("the 'test' job", message)

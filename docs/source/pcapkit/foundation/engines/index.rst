@@ -773,6 +773,26 @@ switch follows, and how a site refuses under its RFC, are on :ref:`rfc-conforman
      - ``scapy``
      - it is read silently and built, as ``HTTPResponse.do_dissect`` reads it
        (:file:`scapy/layers/http.py`)
+   * - ESP, the ``ENCR_AES_GCM_16_IIV`` tag, :meth:`SecurityAssociation.decrypt
+       <pcapkit.protocols.internet.esp.protocol.SecurityAssociation.decrypt>`
+     - unset
+     - it is verified, over the SPI and the sequence number as associated data
+       (:rfc:`8750#section-4`, :rfc:`4106#section-5`)
+   * -
+     - ``wireshark``
+     - the payload decrypts with no associated data and its tag unchecked, so
+       the packet authenticates nothing, as ``dissect_esp`` leaves this
+       suite's ``icv_type`` unchecked under ``NULL`` authentication
+       (:file:`dissectors/packet-ipsec.c`); a construction still writes the
+       tag
+   * -
+     - ``dpkt``
+     - as unset, since DPKT keeps no SA: ``ESP`` holds the SPI and the
+       Sequence Number alone (:file:`dpkt/esp.py`)
+   * -
+     - ``scapy``
+     - as unset, since Scapy has no implicit IV transform: each AEAD entry of
+       ``CRYPT_ALGOS`` reads an explicit IV (:file:`scapy/layers/ipsec.py`)
 
 Whatever the value, IPv4 reassembly reports no whole datagram (:issue:`2961`), and
 TCP flow tracing opens a new flow on a SYN that reuses a flow's endpoints, as
