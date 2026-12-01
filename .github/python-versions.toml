@@ -30,8 +30,9 @@ latest = "3.15"
 
 # Experimental (#1660): free-threaded CPython (a `t` version, above) and
 # GraalPy, by its release line, spelt as setup-python reads them. Each runs as
-# one non-blocking leg of experimental.yml, named `(experimental)`, a workflow
-# of its own that nothing waits on (#1732), and in no other matrix:
+# one non-blocking leg of experimental.yml, GraalPy's as a job per part
+# (#3320), named `(experimental)`, a workflow of its own that nothing waits on
+# (#1732), and in no other matrix:
 # no wheel or required context. The weekly job has no source for
 # either, so it keeps these lines as written, after the other versions of their
 # table. Promoting one once its leg is green is a hand edit, which

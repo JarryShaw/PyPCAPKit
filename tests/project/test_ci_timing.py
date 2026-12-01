@@ -284,11 +284,13 @@ class TestWorkflowText(unittest.TestCase):
         self.assertIsNone(ci_timing.step_cap(test, ci_timing.TESTS_STEP))
         self.assertNotIn('experimental', [spec['id'] for spec in specs])
         own = ci_timing.parse_workflow((WORKFLOWS / 'experimental.yml').read_text(encoding='utf-8'))
-        for name in ('Python graalpy-25.4 (experimental)', 'Python 3.14t (experimental)'):
+        # #3320: GraalPy's leg is a job per part.
+        for name in ('Python graalpy-25.4 (part 1) (experimental)', 'Python graalpy-25.4 (part 2) (experimental)',
+                     'Python 3.14t (experimental)'):
             with self.subTest(job=name):
                 experimental = ci_timing.match_job(own, name)
                 self.assertEqual((experimental['id'], experimental['timeout'],
-                                  ci_timing.step_cap(experimental, ci_timing.TESTS_STEP)), ('experimental', 210, 190))
+                                  ci_timing.step_cap(experimental, ci_timing.TESTS_STEP)), ('experimental', 170, 150))
 
     def test_every_step_of_interest_names_a_real_step(self) -> 'None':
         """#2230: each alternative of :data:`STEPS_OF_INTEREST` matches a step some workflow has.
@@ -1299,7 +1301,7 @@ class TestNonBlockingLegs(unittest.TestCase):
     """#1732: a cap finding on a leg nothing waits on is a warning, not HARD."""
 
     #: (workflow, job name, its cap in the real workflow file).
-    EXPERIMENTAL = ('experimental.yml', 'Python graalpy-25.4 (experimental)', 210)
+    EXPERIMENTAL = ('experimental.yml', 'Python graalpy-25.4 (part 1) (experimental)', 170)
     KTLO = ('unit-tests.yml', 'Python 3.10 (KTLO)', 45)
     BLOCKING = ('unit-tests.yml', 'Python 3.14', 45)
 

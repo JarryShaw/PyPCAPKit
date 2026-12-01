@@ -9,8 +9,10 @@ name: Experimental Tests
 # `needs:` one in another workflow.
 #
 # Its check names, `Python <version> (experimental)`, follow unit-tests.yml's
-# `Python <version>` form, and `windows`'s is `Python <latest> on Windows
-# (experimental)` (#2060); no required context of ruleset 23497679 names one.
+# `Python <version>` form, a GraalPy part's `Python <version> (part <K>)
+# (experimental)` as a PyPy part's does there (#3320), and `windows`'s is
+# `Python <latest> on Windows (experimental)` (#2060); no required context of
+# ruleset 23497679 names one.
 #
 # The same events and `changes` job as unit-tests.yml, so a docs-only pull
 # request skips the legs here as it skips `test` there, and a test-only one as
@@ -155,11 +157,14 @@ jobs:
   # tests/project/test_ktlo_legs_stay_green_1672.py pins the caps and the
   # minutes they leave the rest.
   #
-  # The tests' cap is sized for GraalPy (#1732, #2739), whose leg may still end on
-  # the 180-minute `timeout` in `Run unit tests`, which `Containment summary`
-  # reports as a warning that blocks nothing.
+  # The tests' cap is sized for a part of GraalPy's leg (#1732, #2739, #3303,
+  # #3320), which may still end on the 140-minute `timeout` in `Run unit
+  # tests`, which `Containment summary` reports as a warning that blocks
+  # nothing. The job's cap stays under the 6 hours a hosted runner's job may
+  # run, past which it "is terminated and fails" (docs.github.com, Actions
+  # limits).
   experimental:
-    name: Python ${{ matrix.python-version }} (experimental)
+    name: Python ${{ matrix.python-version }}${{ matrix.part && ' (part ' || '' }}${{ matrix.part }}${{ matrix.part && ')' || '' }} (experimental)
     # #1938: `!cancelled()` so a failed `current` skips nothing, and then the
     # two results stand in for the implicit `success()` it replaces: a failed
     # `changes` or `python-versions` still skips the legs.
@@ -169,7 +174,7 @@ jobs:
       && needs.changes.outputs.test-only != 'true' }}
     needs: [current, changes, python-versions]
     runs-on: ${{ matrix.os || 'ubuntu-latest' }}
-    timeout-minutes: 210
+    timeout-minutes: 170
     continue-on-error: true
     # #1938: `Run unit tests` reads the pull request, as `current` does.
     permissions:
@@ -180,6 +185,9 @@ jobs:
       ANNOTATION_LEVEL: warning
     strategy:
       fail-fast: false
+      # #3320: a GraalPy leg is a job per `part`, util/python_versions.py's
+      # in_parts(), each running its part of the leg's pytest runs; see
+      # `Run unit tests`.
       matrix: ${{ fromJSON(needs.python-versions.outputs.experimental) }}
 
     steps:
@@ -341,8 +349,15 @@ jobs:
       #   jobs. The script runs inside the timeout, scope and watcher below, so
       #   they hold over the whole tier; on the timeout's SIGINT no later run
       #   starts. Each shard's run writes a JUnit file of its own beside junit.xml.
-      # - `timeout` sends SIGINT at 180 minutes, under the step's cap, so pytest
+      # - #3320: a `|` among GraalPy's shards, after
+      #   tests/protocols/application/test_[o-s]*, ends a part, and each `part`
+      #   of the leg, a job of its own, runs its own through
+      #   util/pytest_shards.py's `--part`. Of the legs that ran to their end
+      #   from job 140618765905 to 142489341260, the slowest took 5335 s before
+      #   the cut and 5245 s after.
+      # - `timeout` sends SIGINT at 140 minutes, under the step's cap, so pytest
       #   still writes the JUnit XML, and exits 124; SIGKILL 3 minutes on.
+      #   #3320: about 1.5 times the slowest part measured.
       #   #2020: GNU's `timeout`, which Ubuntu 26.04 installs as `gnutimeout`:
       #   its `timeout` is uutils' (0.10.0), whose `--kill-after` sends SIGKILL with the
       #   SIGINT, to its child alone, which leaves xdist's workers running.
@@ -387,19 +402,21 @@ jobs:
         id: tests
         if: ${{ steps.install.outcome == 'success' }}
         continue-on-error: true
-        timeout-minutes: 190
+        timeout-minutes: 150
         env:
           GRAAL_PYTHON_VM_ARGS: ${{ startsWith(matrix.python-version, 'graalpy') && '--vm.Xmx2g --vm.XX:+ExitOnOutOfMemoryError' || '' }}
           # #2571: 3.14t, which installs psutil, takes `logical` as unit-tests.yml `test` does.
           WORKERS: ${{ startsWith(matrix.python-version, 'graalpy') && '3' || 'logical' }}
+          PART: ${{ matrix.part }}
           # #1963: folded, so each line break reads as the space between two shards.
           SHARDS: >-
             ${{ startsWith(matrix.python-version, 'graalpy') && 'tests/const
             tests/corekit/test_fields_n* tests/corekit/test_[a-h]* tests/corekit/test_i* tests/corekit
             tests/foundation/reassembly tests/foundation/test_* tests/foundation
             tests/protocols/internet/test_ipv4* tests/protocols/internet/test_ipv6* tests/protocols/internet/test_igmp*
-            tests/protocols/internet tests/protocols/application/test_[o-s]* tests/protocols/application/test_tls*
-            tests/protocols/application tests/protocols/link tests/protocols/misc/test_pcapng* tests/protocols/misc
+            tests/protocols/internet tests/protocols/application/test_[o-s]* |
+            tests/protocols/application/test_tls* tests/protocols/application tests/protocols/link
+            tests/protocols/misc/test_pcapng* tests/protocols/misc
             tests/protocols/transport/test_tcp* tests/protocols/transport
             tests/protocols/test_[a-o]* tests/protocols/test_protocol_[a-m]* tests/protocols/test_p*
             tests/protocols/test_q* tests/protocols/test_t* tests/protocols tests/toolkit' || '' }}
@@ -423,11 +440,11 @@ jobs:
           set -- python -m pytest "$@"
           # #1963: GraalPy's tier in runs that each start fresh workers, under the one cap below.
           if [ -n "$SHARDS" ]; then
-            set -- /usr/bin/python3 util/pytest_shards.py "$SHARDS" -- "$@"
+            set -- /usr/bin/python3 util/pytest_shards.py --part "$PART" "$SHARDS" -- "$@"
           fi
           # #2020: GNU's `timeout` on any image, `gnutimeout` where it exists.
           gnu_timeout=$(command -v gnutimeout || command -v timeout)
-          set -- prlimit --fsize=2147483648 "$gnu_timeout" --signal=INT --kill-after=3m 180m "$@"
+          set -- prlimit --fsize=2147483648 "$gnu_timeout" --signal=INT --kill-after=3m 140m "$@"
           scoped() {
             unit=$1
             shift
@@ -503,24 +520,25 @@ jobs:
         continue-on-error: true
         uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         with:
-          name: resource-monitor-${{ matrix.python-version }}
+          name: resource-monitor-${{ matrix.python-version }}${{ matrix.part && '-part-' || '' }}${{ matrix.part }}
           path: ${{ runner.temp }}/resource-monitor.log
           if-no-files-found: ignore
           retention-days: 14
 
       # As `test`'s, under a name of its own: ci-timing.yml reads `test`'s
       # `junit-unit-*` files alone, and this one is the record of GraalPy's
-      # runtime. The glob takes each shard's JUnit file too (#1963). #2073: a
-      # run the watcher stopped as superseded has pytest killed before it
-      # writes junit.xml, and its `Superseded` notice already says why, so the
-      # watcher's `stopped=true` turns the missing-file warning off; a run that
-      # ran to its end and wrote no file still warns.
+      # runtime, a part's ending in its `part` (#3320). The glob takes each
+      # shard's JUnit file too (#1963). #2073: a run the watcher stopped as
+      # superseded has pytest killed before it writes junit.xml, and its
+      # `Superseded` notice already says why, so the watcher's `stopped=true`
+      # turns the missing-file warning off; a run that ran to its end and wrote
+      # no file still warns.
       - name: Upload test timings
         if: ${{ !cancelled() && steps.install.outcome == 'success' }}
         continue-on-error: true
         uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         with:
-          name: junit-experimental-${{ matrix.python-version }}
+          name: junit-experimental-${{ matrix.python-version }}${{ matrix.part && '-part-' || '' }}${{ matrix.part }}
           path: ${{ runner.temp }}/junit*.xml
           if-no-files-found: ${{ steps.tests.outputs.stopped == 'true' && 'ignore' || 'warn' }}
           retention-days: 14
@@ -530,7 +548,7 @@ jobs:
       # summary's (tests/project/test_ktlo_legs_stay_green_1672.py). Each cause
       # gets a warning of its own: no 12G scope, an OOM kill, a MemoryError, a
       # worker xdist replaced (#1753), and a timeout -- exit 124, or 137 with
-      # no OOM kill after 180 minutes, `--kill-after` ending a teardown SIGINT
+      # no OOM kill after 140 minutes, `--kill-after` ending a teardown SIGINT
       # did not; an OOM kill of pytest itself also exits 137. Nothing here
       # fails. #2077: a run the watcher stopped as superseded exits 0, so the
       # watcher's `stopped=true` makes the closing line say the tests were
@@ -568,9 +586,9 @@ jobs:
             warn "tests lost a process to the OOM killer" "${oom} OOM kill(s) while the tests ran, scope ${scope}, exit ${code}, ${elapsed} s; ${last}."
           fi
           if [ "$code" = 124 ]; then
-            warn "tests timed out at 180 minutes" "timeout sent SIGINT (exit 124), scope ${scope}, ${elapsed} s; ${last}."
-          elif [ "$code" = 137 ] && [ "$oom" -eq 0 ] 2>/dev/null && [ "$elapsed" -ge 10800 ] 2>/dev/null; then
-            warn "tests timed out at 180 minutes" "SIGINT did not end them, so timeout sent SIGKILL 3 minutes on (exit 137, no OOM kill), scope ${scope}, ${elapsed} s; ${last}."
+            warn "tests timed out at 140 minutes" "timeout sent SIGINT (exit 124), scope ${scope}, ${elapsed} s; ${last}."
+          elif [ "$code" = 137 ] && [ "$oom" -eq 0 ] 2>/dev/null && [ "$elapsed" -ge 8400 ] 2>/dev/null; then
+            warn "tests timed out at 140 minutes" "SIGINT did not end them, so timeout sent SIGKILL 3 minutes on (exit 137, no OOM kill), scope ${scope}, ${elapsed} s; ${last}."
           fi
           if [ "$errors" -gt 0 ] 2>/dev/null; then
             warn "tests raised MemoryError" "${errors} MemoryError line(s) in the pytest output, exit ${code}, scope ${scope}; ${last}."
@@ -608,7 +626,7 @@ jobs:
         continue-on-error: true
         shell: bash
         env:
-          JOB_NAME: Python ${{ matrix.python-version }} (experimental)
+          JOB_NAME: Python ${{ matrix.python-version }}${{ matrix.part && ' (part ' || '' }}${{ matrix.part }}${{ matrix.part && ')' || '' }} (experimental)
         run: if [ -s "$RUNNER_TEMP/job-summary.md" ]; then printf '%s\n' "$JOB_NAME" > "$RUNNER_TEMP/job-summary.name"; fi
 
       - name: Upload the job summary

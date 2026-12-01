@@ -53,7 +53,7 @@ from tests import _tiers
 from tests._support import bash_argv
 from tests.project.test_graalpy_shards_1963 import rest_ignores
 from tests.project.test_python_matrix_tiers_1633 import REQUIRED, is_experimental, job, legs, workflow
-from tests.project.test_python_versions_1660 import ROOT, live_outputs, prose, workflows
+from tests.project.test_python_versions_1660 import EXPERIMENTAL_TEMPLATE, ROOT, live_outputs, prose, render, workflows
 from tests.project.test_release_gates import NULL, evaluate_expression
 
 if TYPE_CHECKING:
@@ -77,11 +77,11 @@ CONSUMERS = ('coverage-comment.yml', 'deploy-pages.yml', 'cron-vendor.yml', 'cro
 #: The workflows that wait on "Experimental Tests" completing, to post its report alone (#2030).
 REPORTERS = ('ci-reports.yml',)
 #: Each job's ``timeout-minutes``, and its capped steps', by ``id``: ``test``'s are
-#: main's, ``experimental``'s are sized for GraalPy (#2739: about 1.5 times its leg in job
-#: 125752017215, whose last run is estimated).
+#: main's, ``experimental``'s are sized for a part of GraalPy's leg (#3320: about 1.5 times
+#: its slowest part, in job 141973529065).
 #: The watcher's interpreter and its requests are capped too (#1938).
 CAPS = {JOB: (45, {}), LATEST_TIER: (45, {}),
-        EXPERIMENTAL: (210, {'python': 5, 'install': 10, 'watcher-python': 1, 'watcher': 1, 'tests': 190})}
+        EXPERIMENTAL: (170, {'python': 5, 'install': 10, 'watcher-python': 1, 'watcher': 1, 'tests': 150})}
 #: A pytest-xdist worker count on a command line: ``-n X``, ``-nX``, ``--numprocesses X`` or
 #: ``--numprocesses=X``, with or without ``--dist`` after it.
 WORKERS_FLAG = re.compile(r'(?<![\w-])(?:--numprocesses(?:=|\s+)|-n\s*)(?P<value>[^\s;|&]+)')
@@ -267,11 +267,15 @@ class TestTheStubRunsNoRealInterpreterForTheCap(unittest.TestCase):
 
 
 def rest_unsharded(leg: 'dict[str, Any]', where: 'tuple[str, str]', argv: 'list[str]') -> 'list[str]':
-    """``argv`` less what util/pytest_shards.py's last run adds on a sharded leg (#1963), which it must end with."""
+    """``argv`` less what util/pytest_shards.py's last run adds on a sharded leg (#1963), which it must end with.
+
+    #3320: a GraalPy leg's part ends with its own last run, before the last part a shard's.
+
+    """
     shards = step_env(leg, where).get('SHARDS', '')
     if not shards:
         return argv
-    rest = rest_ignores(shards)
+    rest = rest_ignores(shards, leg.get('part'), f'--junitxml={RUNNER_TEMP}/junit.xml')
     if not rest or argv[-len(rest):] != rest:
         raise AssertionError(f'the last run on {leg} does not end with the ignores of {shards!r}: {argv[-60:]}')
     return argv[:-len(rest)]
@@ -572,9 +576,11 @@ class TestTheExperimentalLegsAreAWorkflowOfTheirOwn(unittest.TestCase):
     def test_the_workflow_holds_every_experimental_leg_and_unit_tests_none(self) -> None:
         found = legs(*EXPERIMENTAL)
         self.assertEqual(self.own['name'], 'Experimental Tests')
-        self.assertEqual([leg['python-version'] for leg in found], ['3.14t', 'graalpy-25.4'])
+        # #3320: GraalPy's leg is a job per part.
+        self.assertEqual([(leg['python-version'], leg.get('part')) for leg in found],
+                         [('3.14t', None), ('graalpy-25.4', 1), ('graalpy-25.4', 2)])
         self.assertTrue(all(map(is_experimental, found)))
-        self.assertEqual(self.own['jobs']['experimental']['name'], 'Python ${{ matrix.python-version }} (experimental)')
+        self.assertEqual(self.own['jobs']['experimental']['name'], EXPERIMENTAL_TEMPLATE)
         self.assertNotIn('experimental', self.unit['jobs'])
         self.assertNotIn('experimental', self.unit['jobs']['python-versions']['outputs'])
         for job_id, spec in self.unit['jobs'].items():
@@ -693,15 +699,15 @@ class TestTheExperimentalLegsAreAWorkflowOfTheirOwn(unittest.TestCase):
         from util import ci_timing  # pylint: disable=import-outside-toplevel
         self.assertIn('experimental.yml', ci_timing.OTHER_WORKFLOWS)
         specs = ci_timing.parse_workflow((ROOT / '.github' / 'workflows' / 'experimental.yml').read_text(encoding='utf-8'))
-        for version in ('3.14t', 'graalpy-25.4'):
-            with self.subTest(python=version):
-                spec = ci_timing.match_job(specs, f'Python {version} (experimental)')
+        for name in ('Python 3.14t', 'Python graalpy-25.4 (part 1)', 'Python graalpy-25.4 (part 2)'):
+            with self.subTest(job=name):
+                spec = ci_timing.match_job(specs, f'{name} (experimental)')
                 self.assertEqual((spec['id'], spec['timeout'], ci_timing.step_cap(spec, ci_timing.TESTS_STEP)),
-                                 ('experimental', 210, 190))
+                                 ('experimental', 170, 150))
 
     def test_no_required_context_names_a_leg(self) -> None:
-        names = {f'Python {leg["python-version"]} (experimental)' for leg in legs(*EXPERIMENTAL)}
-        self.assertEqual(len(names), 2)
+        names = {render(EXPERIMENTAL_TEMPLATE, leg) for leg in legs(*EXPERIMENTAL)}
+        self.assertEqual(len(names), len(legs(*EXPERIMENTAL)))
         self.assertFalse(names & REQUIRED)
 
 

@@ -27,7 +27,7 @@ import unittest
 from typing import TYPE_CHECKING
 
 from tests.project._watcher import NEWER, OURS, Runner, quickened, tmpdir
-from tests.project.test_resource_monitor_1740 import BASH, DEFAULT, TESTS, sh, step
+from tests.project.test_resource_monitor_1740 import BASH, CHECK_NAME, DEFAULT, TESTS, sh, step
 from tests.project.test_superseded_runs_1938 import SLEEPER, FakeApi, Files, main_at
 from util import superseded
 
@@ -61,7 +61,8 @@ class TestTheSteps(unittest.TestCase):
 
     def save(self) -> 'None':
         save = step(SAVE)
-        self.assertEqual(save['env']['JOB_NAME'], 'Python ${{ matrix.python-version }} (experimental)')
+        # #3320: the check's own name, a GraalPy part's included.
+        self.assertEqual(save['env']['JOB_NAME'], CHECK_NAME)
         result = sh(save['run'], dict(self.env, JOB_NAME=JOB_NAME), BASH)
         self.assertEqual(result.returncode, 0, result.stderr)
 
