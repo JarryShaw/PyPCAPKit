@@ -155,6 +155,11 @@ class IPv6_Route(IPv6_Ext[Data_IPv6_Route, Schema_IPv6_Route],
          refuses the first, and warns of the second, which its RFC does not
          refuse; :envvar:`PCAPKIT_MIMIC` follows each engine, as
          :ref:`mimic-mode` lists (:issue:`3270`).
+       * A Type 2 header whose ``Segments Left`` is not ``1``
+         (:rfc:`6275#section-6.4.1`) is warned of on a parse and refused on a
+         construction, where it was read and built silently, as it still is
+         under :envvar:`PCAPKIT_MIMIC` set to ``'dpkt'`` or ``'scapy'``
+         (:issue:`3308`).
 
     """
 
@@ -667,23 +672,25 @@ class IPv6_Route(IPv6_Ext[Data_IPv6_Route, Schema_IPv6_Route],
             Parsed route data.
 
         Raises:
-            ProtocolError: On a construction, if ``Hdr Ext Len`` is not ``2``
-                (:rfc:`6275#section-6.4.1`), unless
-                :data:`~pcapkit.utilities.config.MIMIC` names an engine that
-                accepts it; on a parse too, under one that refuses it, as
+            ProtocolError: On a construction, if ``Hdr Ext Len`` is not ``2``,
+                or ``Segments Left`` not ``1`` (:rfc:`6275#section-6.4.1`),
+                unless :data:`~pcapkit.utilities.config.MIMIC` names an engine
+                that accepts it; on a parse too, under one that refuses it, as
                 :ref:`mimic-mode` lists.
 
         Warns:
             ProtocolWarning: If, on a parse or a rebuild, ``Hdr Ext Len`` is not
-                ``2``, unless :data:`~pcapkit.utilities.config.MIMIC` names an
-                engine that accepts or refuses it. The header is then read by
-                its ``Hdr Ext Len``: a home address it cuts is a short read, and
+                ``2``, or a ``Segments Left`` the capture holds not ``1``, unless
+                :data:`~pcapkit.utilities.config.MIMIC` names an engine that
+                accepts or refuses it. The header is then read by its
+                ``Hdr Ext Len``: a home address it cuts is a short read, and
                 the octets it declares past one are ``padding``.
 
         .. versionchanged:: 1.10.0
 
            Such a ``Hdr Ext Len`` is read on and warned of, where it was
-           refused (:issue:`3270`).
+           refused (:issue:`3270`), and such a ``Segments Left`` warned of,
+           where it was read silently (:issue:`3308`).
 
         """
         # A Type 2 Routing header is fixed at 24 octets (4 fixed + 4 reserved
@@ -696,6 +703,13 @@ class IPv6_Route(IPv6_Ext[Data_IPv6_Route, Schema_IPv6_Route],
             nonconforming(f'{self.alias}: [TypeNo {header.type}] invalid format: '
                           f'Hdr Ext Len {header.length}, not 2',
                           mimic=self._mimic(header.length, 'refuse' if header.length < 2 else None))
+        # NOTE: Wireshark's ``dissect_routing6_mipv6`` flags it and reads on, so it is as unset (#3316);
+        # one the capture cut reads as 0, and is not checked (#3308).
+        record = header.__dict__.get('__short_read__')
+        if header.seg_left != 1 and (record is None or record[0] != 'seg_left'):
+            nonconforming(f'{self.alias}: [TypeNo {header.type}] invalid format: '
+                          f'Segments Left {header.seg_left}, not 1',
+                          mimic='accept' if config.MIMIC in ('dpkt', 'scapy') else None)
 
         ipv6_route = Data_Type2(
             next=header.next,
