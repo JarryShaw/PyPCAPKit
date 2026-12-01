@@ -98,7 +98,7 @@ def _mh_option_overrides() -> 'dict[Any, dict[str, Any]]':
         # "Both the 'K' and 'N' flags cannot be set or unset simultaneously"
         # [RFC 6463 section 4.2], so exactly one address is present and the
         # option is 18 octets long for IPv6 or 6 for IPv4. With neither given
-        # the option's own length is undetermined.
+        # both flags are clear, which a construction refuses.
         Enum_Option.Redirect_Mobility_Option: {
             'ipv6': ipaddress.IPv6Address('2001:db8::1')},
         # The option "MUST contain at least one ANI sub-option"

@@ -1824,10 +1824,10 @@ class RedirectOption(Option, code=Enum_Option.Redirect_Mobility_Option):
     """Header schema for MH Redirect mobility options.
 
     Note:
-        Exactly one of the ``K`` and ``N`` flags is set -- :rfc:`6463#section-4.2`
-        forbids both being set and both being clear -- so exactly one of
-        :attr:`ipv6` and :attr:`ipv4` is present, and the option length is
-        correspondingly 18 or 6.
+        Each of the ``K`` and ``N`` flags says whether its address is present.
+        :rfc:`6463#section-4.2` forbids both being set and both being clear, so
+        a conforming option carries exactly one of :attr:`ipv6` and
+        :attr:`ipv4`, and its length is correspondingly 18 or 6.
 
     """
 

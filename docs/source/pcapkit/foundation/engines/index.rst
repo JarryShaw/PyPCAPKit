@@ -407,6 +407,45 @@ switch follows, and how a site refuses under its RFC, are on :ref:`rfc-conforman
    * -
      - ``scapy``
      - as unset
+   * - Mobility Header, option values other than the codes above, through
+       :meth:`MH._report_rule
+       <pcapkit.protocols.internet.mh.protocol.MH._report_rule>`
+     - unset
+     - a CGA Parameters Collision Count other than ``0``, ``1`` or ``2``
+       (:rfc:`3972#section-3`), an MH-LLA Option-Code other than ``2``
+       (:rfc:`5568#section-6.4.4`), an IPv4 Home Address prefix length of ``0``
+       (:rfc:`5555#section-3.1.1`), an IPv6 Address/Prefix one past ``128``
+       (:rfc:`5568#section-6.4.2`), a Redirect whose ``K`` and ``N`` flags
+       agree (:rfc:`6463#section-4.2`) and a MAG Multipath Binding with ``B``
+       and ``O`` both set (:rfc:`8278#section-4.1`) are read on and warned of,
+       and a construction refuses them. An IPv4 Home Address prefix length past
+       ``32``, and an Anchored Prefix, Local Prefix or Previous MAAR one past
+       ``128`` (:rfc:`8885#section-4.3`, :rfc:`8885#section-4.4`,
+       :rfc:`8885#section-4.5`), which their RFCs are silent on, warn on a parse
+       and on a construction alike
+   * -
+     - ``wireshark``
+     - the CGA Parameters, MH-LLA, IPv4 Home Address, IPv6 Address/Prefix and
+       Redirect values are read silently and built, as
+       ``dissect_mip6_opt_cgar`` reads the parameters as octets and
+       ``dissect_fmip6_opt_lla``, ``dissect_pmip6_opt_ipv4ha``,
+       ``dissect_pmip6_opt_mhipv6ap`` and ``dissect_pmip6_opt_redir`` check
+       none of them (:file:`dissectors/packet-mip6.c`). The others are as
+       unset, since ``proto_reg_handoff_mip6`` registers no ``mip6.option``
+       dissector for their types, which ``dissect_mipv6_options`` marks as not
+       dissected
+   * -
+     - ``dpkt``
+     - as unset, since DPKT reads no Mobility Header: ``IP6.unpack`` reads the
+       extension headers ``EXT_HDRS`` lists, which leave it out
+       (:file:`dpkt/ip6.py`)
+   * -
+     - ``scapy``
+     - the CGA Parameters and MH-LLA values are read silently and built, as
+       ``MIP6OptCGAParams`` reads the parameters as octets and
+       ``MIP6OptLLAddr`` any ``ocode``. The others are as unset, since
+       ``moboptcls`` has no class for their types, which ``MIP6OptUnknown``
+       keeps as octets (:file:`scapy/layers/inet6.py`)
    * - HOPOPT and IPv6-Opts, the SMF TaggerID of
        :meth:`HOPOPT._read_opt_smf_dpd
        <pcapkit.protocols.internet.hopopt.protocol.HOPOPT._read_opt_smf_dpd>`

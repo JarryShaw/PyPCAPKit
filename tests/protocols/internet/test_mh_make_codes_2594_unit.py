@@ -103,6 +103,8 @@ ROWS = (
      'pcapkit.const.mh.fb_ack_status:FlowBindingACKStatus', 'Binding',
      8, 'status', {'fb_type': 2}),
     # Options, each after the 8-octet Binding Refresh Request.
+    ('_make_opt_lla.code', 'option', 'Mobility_Header_Link_Layer_Address_option', 'code',
+     'pcapkit.const.mh.lla_code:LLACode', 'MN', 8, 'code', {'address': b'\x00\x11'}),
     ('_make_opt_mn_id.subtype', 'option', 'MN_ID_OPTION_TYPE', 'subtype',
      'pcapkit.const.mh.mn_id_subtype:MNIDSubtype', 'IPv6_Address', 8, 'MN-ID subtype', {}),
     ('_make_opt_auth.subtype', 'option', 'AUTH_OPTION_TYPE', 'subtype',
@@ -199,6 +201,8 @@ WIDEST_EXEMPT = {
     '_make_msg_fback.status', '_make_msg_lra.status', '_make_opt_ipv6_ap.code',
     # RFC 5949 section 6.2.2 ties each code to one address family (#2280).
     '_make_opt_lmaa.code',
+    # RFC 5568 section 6.4.4 gives MH-LLA the MN's code alone (#3271).
+    '_make_opt_lla.code',
 }
 
 #: Other arguments a row's widest code needs: an unassigned MN-ID subtype
