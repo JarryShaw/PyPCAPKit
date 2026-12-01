@@ -395,6 +395,125 @@ switch follows, and how a site refuses under its RFC, are on :ref:`rfc-conforman
      - as unset: ``TLS_Ext_CSR`` reads its body as ``Raw``, since
        ``_StatusReqField.m2i`` has a class for ``ocsp`` alone
        (:file:`scapy/layers/tls/extensions.py`)
+   * - TLS and DTLS records, :meth:`SSL._check_tls_record
+       <pcapkit.protocols.application.ssl.protocol.SSL._check_tls_record>` and
+       :meth:`SSL._read_tls_content
+       <pcapkit.protocols.application.ssl.protocol.SSL._read_tls_content>`
+     - unset
+     - a length past ``2 ** 14 + 2048`` (:rfc:`5246#section-6.2.3`), or past
+       ``2 ** 14 + 256`` in a record read as TLS 1.3 or DTLS 1.3
+       (:rfc:`9846#section-5.2`), a ``handshake``, ``alert`` or
+       ``change_cipher_spec`` record of no octets (:rfc:`5246#section-6.2.1`),
+       and a ``change_cipher_spec`` other than 1 (:rfc:`5246#section-7.1`) warn
+       on a parse and are refused on a construction. A header sniffed for a
+       record, by :meth:`TLS.record_header
+       <pcapkit.protocols.application.tls.protocol.TLS.record_header>` or after
+       another record, opens none past ``2 ** 14 + 2048``.
+   * -
+     - ``wireshark``
+     - each is read and built: ``dissect_ssl3_record`` and
+       ``dissect_dtls_record`` (:file:`dissectors/packet-tls.c`,
+       :file:`dissectors/packet-dtls.c`) call ``ssl_check_record_length``, which
+       adds expert info for the length and an empty record, and
+       ``ssl_dissect_change_cipher_spec`` reads any value
+       (:file:`dissectors/packet-tls-utils.c`)
+   * -
+     - ``dpkt``
+     - a TLS record's is read and built, as ``TLSRecord.unpack`` checks none
+       (:file:`dpkt/ssl.py`); a DTLS record's as unset, as DPKT dissects no DTLS
+   * -
+     - ``scapy``
+     - a TLS record's is read and built, as ``TLS`` reads any length and
+       ``TLSChangeCipherSpec`` any value (:file:`scapy/layers/tls/record.py`);
+       a DTLS record's as unset, as Scapy dissects no DTLS
+   * - DTLS unified-header and ``tls12_cid`` records, :meth:`DTLS.read
+       <pcapkit.protocols.application.dtls.protocol.DTLS.read>`
+     - unset
+     - a unified header's ciphertext under 16 octets
+       (:rfc:`9147#section-4.2.3`) or over ``2 ** 14 + 256``
+       (:rfc:`9147#section-4`), or a ``tls12_cid`` record past
+       ``2 ** 14 + 2048`` (:rfc:`9146#section-4`), warns on a parse and is
+       refused on a construction; a header after another record opens none
+       past them
+   * -
+     - ``wireshark``
+     - it is read and built: ``dissect_dtls13_record`` reads a unified header's
+       ciphertext of any length, ``dtls13_setup_keys`` declining to decrypt a
+       short one, and ``dissect_dtls_record`` adds expert info for a
+       ``tls12_cid`` record's through ``ssl_check_record_length``
+       (:file:`dissectors/packet-dtls.c`)
+   * -
+     - ``dpkt``
+     - as unset, since DPKT has no DTLS dissector: ``UDP`` keeps a datagram's
+       payload as octets (:file:`dpkt/udp.py`)
+   * -
+     - ``scapy``
+     - as unset, since Scapy has no DTLS layer: ``Packet.guess_payload_class``
+       finds no binding for its port and reads the payload as ``Raw``
+       (:file:`scapy/packet.py`)
+   * - TLS and DTLS hellos, :meth:`SSL._read_tls_client_hello
+       <pcapkit.protocols.application.ssl.protocol.SSL._read_tls_client_hello>`
+       and :meth:`SSL._read_tls_server_hello
+       <pcapkit.protocols.application.ssl.protocol.SSL._read_tls_server_hello>`
+     - unset
+     - a ``legacy_session_id`` over 32 octets, an empty or odd
+       ``cipher_suites``, empty ``legacy_compression_methods``
+       (:rfc:`9846#section-4.2.2`), and the ``extensions`` of a ``ClientHello``
+       offering TLS 1.3 or DTLS 1.3 under 7 or 8 octets
+       (:rfc:`9147#section-5.3`) warn on a parse and are refused on a
+       construction; an odd ``cipher_suites`` is kept as its octets
+   * -
+     - ``wireshark``
+     - each is read and built: ``ssl_dissect_hnd_hello_common`` reads a
+       session ID of any length, ``ssl_dissect_hnd_cli_hello`` reads each
+       vector through ``ssl_add_vector``, which adds expert info, and the whole
+       suites of an odd one, ``ssl_end_vector`` flagging the octet left, and
+       ``ssl_dissect_hnd_extension`` bounds no list
+       (:file:`dissectors/packet-tls-utils.c`)
+   * -
+     - ``dpkt``
+     - a TLS hello's is read and built, as ``TLSClientHello.unpack`` and
+       ``TLSServerHello.unpack`` check none, but an odd ``cipher_suites`` is
+       refused, as its ``struct.unpack`` raises (:file:`dpkt/ssl.py`); a DTLS
+       hello's as unset
+   * -
+     - ``scapy``
+     - a TLS hello's is read and built, as ``TLSClientHello`` and
+       ``TLSServerHello`` check none (:file:`scapy/layers/tls/handshake.py`),
+       but an odd ``cipher_suites`` is refused, as ``_TLSMsgListField.m2i``
+       keeps a hello that fails to dissect as ``Raw``
+       (:file:`scapy/layers/tls/record.py`); a DTLS hello's as unset
+   * - TLS and DTLS extensions, their content, :meth:`SSL._check_extension
+       <pcapkit.protocols.application.ssl.protocol.SSL._check_extension>`
+     - unset
+     - a vector under its RFC's bound, as an empty ``supported_groups`` list,
+       ``HostName``, ``ProtocolName`` or ``key_exchange``, a
+       ``server_name_list`` naming two host names (:rfc:`6066#section-3`),
+       padding other than zeros (:rfc:`7685#section-3`), a
+       ``record_size_limit`` below 64 (:rfc:`8449#section-4`), and a
+       ``ClientHello``'s ``supported_versions`` of an odd number of octets,
+       kept as its octets (:rfc:`9846#section-4.3.1`), warn on a parse and are
+       refused on a construction
+   * -
+     - ``wireshark``
+     - each is read and built, as the dissector ``ssl_dissect_hnd_extension``
+       calls for its type reads it, ``ssl_add_vector`` adding expert info at
+       most (:file:`dissectors/packet-tls-utils.c`)
+   * -
+     - ``dpkt``
+     - a TLS extension's is read and built, as ``parse_extensions`` keeps each
+       ``extension_data`` raw (:file:`dpkt/ssl.py`); a DTLS one's as unset
+   * -
+     - ``scapy``
+     - a TLS extension's is read and built, as its class checks none
+       (:file:`scapy/layers/tls/extensions.py`), but an odd
+       ``supported_versions`` and an empty ``key_exchange`` of a curve
+       ``_tls_named_curves`` lists are refused, as ``_TLSMsgListField.m2i`` keeps
+       a hello that ``TLS_Ext_SupportedVersion_CH`` or
+       ``KeyShareEntry.post_dissection`` fails as ``Raw``
+       (:file:`scapy/layers/tls/record.py`,
+       :file:`scapy/layers/tls/keyexchange_tls13.py`,
+       :file:`scapy/layers/tls/crypto/groups.py`); a DTLS one's as unset
    * - POP3, :class:`~pcapkit.protocols.application.pop3.protocol.POP3`
      - unset
      - a status line of more than 512 octets or a command line of more than

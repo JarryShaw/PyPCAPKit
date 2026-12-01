@@ -704,8 +704,13 @@ class ClientHello(Data):
     #: TLS, whose ``ClientHello`` carries no cookie field at all -- distinct
     #: from DTLS's *empty* cookie, which is ``b''``.
     cookie: 'Optional[bytes]'
-    #: Cipher suites offered.
-    cipher_suites: 'tuple[int, ...]'
+    #: Cipher suites offered; the octets as sent where their vector holds an odd
+    #: number of octets, which no 2-octet ``CipherSuite`` tiles (:rfc:`9846#section-4.2.2`).
+    #:
+    #: .. versionchanged:: 1.10.0
+    #:
+    #:    The octets of an odd vector, which was refused (:issue:`3272`).
+    cipher_suites: 'tuple[int, ...] | bytes'
     #: Compression methods offered.
     compression_methods: 'tuple[int, ...]'
     #: Extensions, or :data:`None` when the message carries no extensions
@@ -714,7 +719,7 @@ class ClientHello(Data):
     extensions: 'Optional[tuple[Extension, ...]]'
 
     if TYPE_CHECKING:
-        def __init__(self, version: 'int', random: 'bytes', session_id: 'bytes', cookie: 'Optional[bytes]', cipher_suites: 'tuple[int, ...]', compression_methods: 'tuple[int, ...]', extensions: 'Optional[tuple[Extension, ...]]') -> 'None': ...  # pylint: disable=unused-argument,super-init-not-called,multiple-statements,line-too-long
+        def __init__(self, version: 'int', random: 'bytes', session_id: 'bytes', cookie: 'Optional[bytes]', cipher_suites: 'tuple[int, ...] | bytes', compression_methods: 'tuple[int, ...]', extensions: 'Optional[tuple[Extension, ...]]') -> 'None': ...  # pylint: disable=unused-argument,super-init-not-called,multiple-statements,line-too-long
 
 
 @info_final
@@ -797,7 +802,7 @@ class Alert(Data):
 class ChangeCipherSpec(Data):
     """Data model for a TLS/DTLS ``ChangeCipherSpec`` record."""
 
-    #: ``change_cipher_spec`` message (always ``1`` on the wire).
+    #: ``change_cipher_spec`` message, ``1`` (:rfc:`5246#section-7.1`).
     msg: 'int'
 
     if TYPE_CHECKING:

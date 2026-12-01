@@ -70,12 +70,19 @@ the last (:rfc:`9147#section-4`). The exceptions:
 * Octets that open no whole record stay raw, with no error: an unsupported
   content type, a legacy version outside ``0xFExx``, a header cut short, a
   length past the end of the datagram or past the RFCs' bound (``2 ** 14 +
-  2048``, or ``2 ** 14 + 256`` for a unified header), or a connection ID whose
-  length is not known, which leaves the record's end unknown.
+  2048``, or 16 to ``2 ** 14 + 256`` for a unified header), or a connection ID
+  whose length is not known, which leaves the record's end unknown.
 * A parse told to stop at DTLS (``protocol='DTLS'`` or ``layer='Application'``)
   keeps the rest of the datagram raw.
 * Each record is a layer, so :data:`~pcapkit.utilities.config.FRAME_LAYER_LIMIT`
   bounds how many are dissected.
+
+A record read as DTLS that breaks a format or value rule warns and is read on,
+and a construction refuses it, as for
+:class:`~pcapkit.protocols.application.tls.protocol.TLS` (:issue:`3234`): those
+rules, with ``2 ** 14 + 256`` in a DTLS 1.3 record, and a unified header's
+ciphertext of under 16 or over ``2 ** 14 + 256`` octets (:rfc:`9147#section-4`,
+:rfc:`9147#section-4.2.3`).
 
 Known Limitations
 -----------------
@@ -103,6 +110,13 @@ ones on the wire.
 
 .. versionadded:: 1.6.0
 
+.. versionchanged:: 1.10.0
+
+   A record read as DTLS that breaks a format or value rule warns and is read
+   on, and a construction refuses it; one past its length bound, or a unified
+   header's ciphertext under 16 octets, was refused, and the others were read
+   silently (:issue:`3272`).
+
 """
 from typing import TYPE_CHECKING, cast
 
@@ -115,7 +129,7 @@ from pcapkit.protocols.application.dtls.const import (_CID_MAX_LENGTH, _CID_OFFS
                                                       _CIPHERTEXT_MIN_LENGTH,
                                                       _DTLS13_LEGACY_VERSIONS, _DTLSV1_0_VERSION,
                                                       _DTLSV1_2_VERSION, _LEGACY_HEADER_LENGTH,
-                                                      _UNIFIED_MAX_LENGTH, _UNIFIED_PREFIX)
+                                                      _UNIFIED_PREFIX)
 from pcapkit.protocols.application.dtls.data import DTLS as Data_DTLS
 from pcapkit.protocols.application.dtls.data import DTLSCIDCiphertext as Data_DTLSCIDCiphertext
 from pcapkit.protocols.application.dtls.data import DTLSCiphertext as Data_DTLSCiphertext
@@ -124,7 +138,8 @@ from pcapkit.protocols.application.dtls.schema import DTLS as Schema_DTLS
 from pcapkit.protocols.application.dtls.schema import DTLSCIDCiphertext as Schema_DTLSCIDCiphertext
 from pcapkit.protocols.application.dtls.schema import DTLSCiphertext as Schema_DTLSCiphertext
 from pcapkit.protocols.application.ssl.const import (_DTLS_VERSION_MAJOR, _RECORD_MAX_LENGTH,
-                                                     _WIRE_CONTENT_TYPES, DTLS13_VERSION)
+                                                     _TLS13_RECORD_MAX_LENGTH, _WIRE_CONTENT_TYPES,
+                                                     DTLS13_VERSION)
 from pcapkit.protocols.application.ssl.data import ConnectionId as Data_ConnectionId
 from pcapkit.protocols.application.ssl.protocol import SSL
 from pcapkit.utilities.exceptions import CaughtByCaller, ProtocolError
@@ -245,10 +260,12 @@ def _opens_whole_record(data: 'bytes', context: 'Optional[DTLSContext]') -> 'boo
     of at most ``2 ** 14 + 2048`` octets that ends inside ``data``. A
     ``tls12_cid`` header needs DTLS 1.2's version, a connection ID ``context``
     knows the length of, and the same of its fragment. A unified header needs
-    the same of its connection ID, if it carries one, and a fragment of at most
+    the same of its connection ID, if it carries one, and a fragment of 16 to
     ``2 ** 14 + 256`` octets that ends inside ``data``; without a length it runs
     to the end of ``data``, as the last record of a datagram does
-    (:rfc:`9147#section-4`).
+    (:rfc:`9147#section-4`, :rfc:`9147#section-4.2.3`). Each bound refuses here,
+    where octets are sniffed for a record, and a record :meth:`DTLS.read` reads
+    warns of it instead (:issue:`3272`).
 
     Args:
         data: Octets after a record.
@@ -269,8 +286,8 @@ def _opens_whole_record(data: 'bytes', context: 'Optional[DTLSContext]') -> 'boo
         if len(data) < header:
             return False
         if not flags['length_present']:
-            return len(data) - header <= _UNIFIED_MAX_LENGTH
-        limit = _UNIFIED_MAX_LENGTH
+            return _CIPHERTEXT_MIN_LENGTH <= len(data) - header <= _TLS13_RECORD_MAX_LENGTH
+        minimum, limit = _CIPHERTEXT_MIN_LENGTH, _TLS13_RECORD_MAX_LENGTH
     elif data[0] == Enum_ContentType.tls12_cid:
         cid_length = _record_cid_length(data, context)
         if cid_length is None or int.from_bytes(data[1:3], 'big') != _DTLSV1_2_VERSION:
@@ -278,15 +295,15 @@ def _opens_whole_record(data: 'bytes', context: 'Optional[DTLSContext]') -> 'boo
         header = _LEGACY_HEADER_LENGTH + cid_length
         if len(data) < header:
             return False
-        limit = _RECORD_MAX_LENGTH
+        minimum, limit = 0, _RECORD_MAX_LENGTH
     else:
         header = _LEGACY_HEADER_LENGTH
         if len(data) < header or data[0] not in _WIRE_CONTENT_TYPES or data[1] != _DTLS_VERSION_MAJOR:
             return False
-        limit = _RECORD_MAX_LENGTH
+        minimum, limit = 0, _RECORD_MAX_LENGTH
     # Every header ends with its 16-bit length.
     length = int.from_bytes(data[header - 2:header], 'big')
-    return length <= limit and header + length <= len(data)
+    return minimum <= length <= limit and header + length <= len(data)
 
 
 class DTLSContext(ProtocolContext):
@@ -435,6 +452,8 @@ class DTLS(SSL[Data_DTLS, Schema_DTLS], schema=Schema_DTLS, data=Data_DTLS):
     _alias = 'DTLS'  # type: Literal["DTLS", "DTLS 1.0", "DTLS 1.2", "DTLS 1.3"]
     #: The records are DTLS's, so a DTLS-only extension decodes (:rfc:`9146#section-10.2`).
     _dtls = True
+    #: The ``supported_versions`` value of DTLS 1.3.
+    _version13 = DTLS13_VERSION
 
     ##########################################################################
     # Properties.
@@ -558,10 +577,12 @@ class DTLS(SSL[Data_DTLS, Schema_DTLS], schema=Schema_DTLS, data=Data_DTLS):
                 record, or given for a legacy-format one of another type; if a
                 legacy-format record's ``content_type`` is a name, a
                 :obj:`bool`, or a member or code the 8-bit content type field
-                cannot carry; if an extension of ``content`` given as a
-                ``(type, kwargs)`` pair has such a type for its 16-bit field; or
-                if the fragment is longer than the RFCs allow, ``2 ** 14 + 2048``
-                octets, or ``2 ** 14 + 256`` for a unified header.
+                cannot carry; or if an extension of ``content`` given as a
+                ``(type, kwargs)`` pair has such a type for its 16-bit field. On a
+                construction, :meth:`read` then refuses a record breaking a format
+                or value rule, as a fragment longer than the RFCs allow,
+                ``2 ** 14 + 2048`` octets, or ``2 ** 14 + 256`` for a unified
+                header, which must also carry 16 or more.
             StructError: If another record-header field, or a field of
                 ``content``, does not fit its width.
             FieldValueError: If a unified-header record's ``epoch`` does not
@@ -577,9 +598,6 @@ class DTLS(SSL[Data_DTLS, Schema_DTLS], schema=Schema_DTLS, data=Data_DTLS):
             self._make_pack(sequence_number, size=2 if sequence_long else 1)
             if length_present:
                 self._make_pack(len(content), size=2)
-            if len(content) > _UNIFIED_MAX_LENGTH:
-                raise ProtocolError(f'{self.alias}: invalid ciphertext length {len(content)}: exceeds '
-                                    f'{_UNIFIED_MAX_LENGTH} (record_overflow)')
             return Schema_DTLSCiphertext(
                 flags={
                     'fixed': _UNIFIED_PREFIX,
@@ -603,9 +621,6 @@ class DTLS(SSL[Data_DTLS, Schema_DTLS], schema=Schema_DTLS, data=Data_DTLS):
         for value, size in ((version, 2), (epoch, 2), (len(fragment), 2)):
             self._make_pack(value, size=size)
         self._make_pack(sequence_number, size=6)
-        if len(fragment) > _RECORD_MAX_LENGTH:
-            raise ProtocolError(f'{self.alias}: invalid record length {len(fragment)}: exceeds '
-                                f'{_RECORD_MAX_LENGTH} (record_overflow)')
         if content_type_ == Enum_ContentType.tls12_cid:
             if cid is None or not _is_cid(cid):
                 raise ProtocolError(f'{self.alias}: invalid connection ID: {cid!r} '
@@ -872,7 +887,15 @@ class DTLS(SSL[Data_DTLS, Schema_DTLS], schema=Schema_DTLS, data=Data_DTLS):
                 record -- an unrecognised content type, a legacy version
                 outside DTLS's range, or a declared ``length`` that runs past
                 the end of the buffer -- or if the record fragment is
-                malformed for its content type.
+                malformed for its content type. On a construction, also if it
+                breaks a format or value rule, as below.
+
+        Warns:
+            ProtocolWarning: If, on a parse or a rebuild, the record breaks a
+                format or value rule, once per rule, as
+                :meth:`TLS.read <pcapkit.protocols.application.tls.protocol.TLS.read>`
+                lists, or as :meth:`_read_dtls_ciphertext` and
+                :meth:`_read_dtls_cid_ciphertext` do.
 
         """
         if isinstance(self.__header__, Schema_DTLSCiphertext):
@@ -886,7 +909,8 @@ class DTLS(SSL[Data_DTLS, Schema_DTLS], schema=Schema_DTLS, data=Data_DTLS):
 
         # NOTE: DTLS 1.3 is checked first, at 0xFEFF too: an initial ClientHello may carry
         # {254, 255} (RFC 9147, section 4). Unknown versions keep the generic alias.
-        if schema.version in _DTLS13_LEGACY_VERSIONS and self._tls_negotiates(schema, DTLS13_VERSION, dtls=True):
+        tls13 = schema.version in _DTLS13_LEGACY_VERSIONS and self._tls_negotiates(schema, DTLS13_VERSION, dtls=True)
+        if tls13:
             self._alias = 'DTLS 1.3'
         elif schema.version == _DTLSV1_0_VERSION:
             self._alias = 'DTLS 1.0'
@@ -895,6 +919,7 @@ class DTLS(SSL[Data_DTLS, Schema_DTLS], schema=Schema_DTLS, data=Data_DTLS):
         else:
             self._alias = 'DTLS'
 
+        self._check_tls_record(schema, tls13=tls13)
         content = self._read_tls_content(schema.content_type, schema.fragment,
                                          dtls=True, epoch=schema.epoch)
         self._learn_connection_ids(content)
@@ -956,11 +981,16 @@ class DTLS(SSL[Data_DTLS, Schema_DTLS], schema=Schema_DTLS, data=Data_DTLS):
             Parsed packet data.
 
         Raises:
-            ProtocolError: If ``C`` is set but no connection ID is carried; if
-                the header or its declared length runs past the buffer; or if
-                the ciphertext is shorter than the record-number sample
+            ProtocolError: If ``C`` is set but no connection ID is carried, or if
+                the header or its declared length runs past the buffer. On a
+                construction, also if the ciphertext breaks a bound below.
+
+        Warns:
+            ProtocolWarning: If, on a parse or a rebuild, the ciphertext is
+                shorter than the record-number sample, 16 octets
                 (:rfc:`9147#section-4.2.3`), or longer than a TLS 1.3 record's
-                ``2 ** 14 + 256`` (:rfc:`9147#section-4`, :rfc:`9846#section-5.2`).
+                ``2 ** 14 + 256`` (:rfc:`9147#section-4`, :rfc:`9846#section-5.2`),
+                through :meth:`~pcapkit.protocols.application.ssl.protocol.SSL._conform`.
 
         """
         self._alias = 'DTLS 1.3'
@@ -974,13 +1004,13 @@ class DTLS(SSL[Data_DTLS, Schema_DTLS], schema=Schema_DTLS, data=Data_DTLS):
         if needed > available:
             raise ProtocolError(f'{self.alias}: invalid format: record of {needed} octets '
                                 'runs past the end of the buffer')
-        # Receivers MUST reject shorter records as if they failed deprotection.
-        if len(schema.fragment or b'') < _CIPHERTEXT_MIN_LENGTH:
-            raise ProtocolError(f'{self.alias}: invalid format: ciphertext is shorter than the '
-                                'record-number sample (RFC 9147 section 4.2.3)')
-        if len(schema.fragment or b'') > _UNIFIED_MAX_LENGTH:
-            raise ProtocolError(f'{self.alias}: invalid format: ciphertext of {len(schema.fragment)} '
-                                f'octets exceeds {_UNIFIED_MAX_LENGTH} (record_overflow)')
+        fragment = schema.fragment or b''
+        if len(fragment) < _CIPHERTEXT_MIN_LENGTH:
+            self._conform(f'invalid ciphertext of {len(fragment)} octets: shorter than the '
+                          'record-number sample (RFC 9147 section 4.2.3)')
+        if len(fragment) > _TLS13_RECORD_MAX_LENGTH:
+            self._conform(f'invalid ciphertext of {len(fragment)} octets: exceeds '
+                          f'{_TLS13_RECORD_MAX_LENGTH} (record_overflow)')
 
         dtls = Data_DTLSCiphertext(
             epoch=flags['epoch'],
@@ -1021,8 +1051,14 @@ class DTLS(SSL[Data_DTLS, Schema_DTLS], schema=Schema_DTLS, data=Data_DTLS):
             ProtocolError: If the legacy version is not DTLS 1.2's, the only
                 one ``tls12_cid`` applies to (:rfc:`9146#section-10.3`); if the
                 connection ID is empty; or if the record's length runs past the
-                end of the buffer, or past the ``2 ** 14 + 2048`` of DTLS 1.2
-                (:rfc:`9146#section-4`, :rfc:`5246#section-6.2.3`).
+                end of the buffer. On a construction, also if it runs past the
+                bound below.
+
+        Warns:
+            ProtocolWarning: If, on a parse or a rebuild, the record's length
+                runs past the ``2 ** 14 + 2048`` of DTLS 1.2 (:rfc:`9146#section-4`,
+                :rfc:`5246#section-6.2.3`), through
+                :meth:`~pcapkit.protocols.application.ssl.protocol.SSL._conform`.
 
         """
         schema = cast('Schema_DTLSCIDCiphertext', self.__header__)
@@ -1034,12 +1070,11 @@ class DTLS(SSL[Data_DTLS, Schema_DTLS], schema=Schema_DTLS, data=Data_DTLS):
         self._alias = 'DTLS 1.2'
         if not _is_cid(schema.cid):
             raise ProtocolError(f'{self.alias}: invalid format: a tls12_cid record carries no connection ID')
-        if schema.length > _RECORD_MAX_LENGTH:
-            raise ProtocolError(f'{self.alias}: invalid format: record length {schema.length} exceeds '
-                                f'{_RECORD_MAX_LENGTH} (record_overflow)')
         if self.length + schema.length > available:
             raise ProtocolError(f'{self.alias}: invalid format: record length {schema.length} runs past '
                                 'the end of the buffer')
+        if schema.length > _RECORD_MAX_LENGTH:
+            self._conform(f'invalid record length {schema.length}: exceeds {_RECORD_MAX_LENGTH} (record_overflow)')
 
         dtls = Data_DTLSCIDCiphertext(
             content_type=schema.content_type,

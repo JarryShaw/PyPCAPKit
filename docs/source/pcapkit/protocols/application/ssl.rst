@@ -55,6 +55,8 @@ accepting bytes that cannot be a genuine record.
       :no-value:
 
    .. autoattribute:: _dtls
+   .. autoattribute:: _version13
+   .. autoattribute:: _peeking
 
    .. rubric:: Methods
 
@@ -127,6 +129,11 @@ accepting bytes that cannot be a genuine record.
    .. automethod:: _make_tls_extensions
    .. automethod:: _make_ext_values
    .. automethod:: _make_ext_value
+   .. automethod:: _check_tls_record
+   .. automethod:: _check_session_id
+   .. automethod:: _check_extension
+   .. automethod:: _conform
+   .. automethod:: _mimic
 
 Header Schemas
 --------------

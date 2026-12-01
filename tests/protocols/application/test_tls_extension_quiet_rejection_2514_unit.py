@@ -83,7 +83,8 @@ class QuietRejectionTests(unittest.TestCase):
         for name, extension in {
                 'alpn list length mismatch': _ext(16, b'\x00\x09\x02h2'),
                 'supported_groups odd length': _ext(10, _vec(b'\x00\x1d\x00')),
-                'supported_versions odd length': _ext(43, _vec(b'\x03\x04\x03', 1)),
+                # NOTE: an odd supported_versions warns of the rule it breaks (#3272).
+                'signature_algorithms odd length': _ext(13, _vec(b'\x04\x03\x08')),
         }.items():
             with self.subTest(case=name):
                 ext, = self._parse_quietly(_client_hello(extension))

@@ -114,12 +114,20 @@ exceptions:
 * Octets that open no whole record stay raw, with no error: an unsupported
   content type, a legacy version outside ``0xFExx``, a header cut short, a
   length past the end of the datagram or past the RFCs' bound (``2 ** 14 +
-  2048``, or ``2 ** 14 + 256`` for a unified header), or a connection ID whose
-  length is not known, which leaves the record's end unknown.
+  2048``, or 16 to ``2 ** 14 + 256`` for a unified header), or a connection ID
+  whose length is not known, which leaves the record's end unknown.
 * A parse told to stop at DTLS (``protocol='DTLS'`` or ``layer='Application'``)
   keeps the rest of the datagram raw.
 * Each record is a layer, so :data:`~pcapkit.utilities.config.FRAME_LAYER_LIMIT`
   bounds how many are dissected.
+
+A record read as DTLS that breaks a format or value rule warns and is read on,
+and a construction refuses it, as for
+:class:`~pcapkit.protocols.application.tls.protocol.TLS` (:issue:`3234`): those
+rules, with ``2 ** 14 + 256`` in a DTLS 1.3 record, and a unified header's
+ciphertext of under 16 or over ``2 ** 14 + 256`` octets (:rfc:`9147#section-4`,
+:rfc:`9147#section-4.2.3`). :ref:`mimic-mode` has what each
+:envvar:`PCAPKIT_MIMIC` value does instead.
 
 Known Limitations
 -----------------
@@ -146,6 +154,13 @@ its sequence number is header-protected, so the values it reports are the
 ones on the wire.
 
 .. versionadded:: 1.6.0
+
+.. versionchanged:: 1.10.0
+
+   A record read as DTLS that breaks a format or value rule warns and is read
+   on, and a construction refuses it; one past its length bound, or a unified
+   header's ciphertext under 16 octets, was refused, and the others were read
+   silently (:issue:`3272`).
 
 .. raw:: html
 

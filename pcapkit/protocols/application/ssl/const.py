@@ -20,11 +20,21 @@ _DTLS_VERSION_MAJOR = 0xFE
 
 #: The longest fragment a legacy record header may declare, that of a TLSCiphertext
 #: of SSLv3 to TLS 1.2 (:rfc:`6101#section-5.2.3`, :rfc:`5246#section-6.2.3`), which
-#: DTLS 1.0 and 1.2 keep (:rfc:`4347#section-4`, :rfc:`6347#section-4`). TLS 1.3's
-#: ``2 ** 14 + 256`` (:rfc:`9846#section-5.2`) and every plaintext's ``2 ** 14`` are
-#: within it, and the header does not tell the versions apart. A peer that
-#: receives a longer record sends ``record_overflow``.
+#: DTLS 1.0 and 1.2 keep (:rfc:`4347#section-4`, :rfc:`6347#section-4`). Every other
+#: bound is within it, so a header sniffed for a record opens none past it. A peer
+#: that receives a longer record sends ``record_overflow``.
 _RECORD_MAX_LENGTH = 2 ** 14 + 2048
+#: The longest fragment of a TLS 1.3 record (:rfc:`9846#section-5.2`), which DTLS 1.3
+#: keeps for its legacy-format and unified-header records (:rfc:`9147#section-4`).
+_TLS13_RECORD_MAX_LENGTH = 2 ** 14 + 256
+#: The longest ``legacy_session_id`` (:rfc:`9846#section-4.2.2`, :rfc:`5246#section-7.4.1.2`).
+_SESSION_ID_MAX_LENGTH = 32
+#: The smallest ``record_size_limit`` (:rfc:`8449#section-4`).
+_RECORD_SIZE_LIMIT_MIN = 64
+#: The ``NamedGroup`` codes whose ``key_exchange`` Scapy imports as a curve point,
+#: ``_tls_named_curves`` in :file:`scapy/layers/tls/crypto/groups.py`, so that an empty
+#: one fails ``KeyShareEntry.post_dissection`` and Scapy keeps its hello as ``Raw``.
+_SCAPY_CURVES = frozenset((*range(1, 31), 0xFF01, 0xFF02))
 
 #: The content types a genuine record may carry. An allowlist rather than
 #: every :class:`~pcapkit.const.tls.content_type.ContentType` member: 0 is
