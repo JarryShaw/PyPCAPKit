@@ -57,7 +57,7 @@ PARTS = 4
 #: The lines that build the command the step's caps run, in order.
 PYTEST = 'set -- python -m pytest "$@"\n'
 SHARDED = 'set -- /usr/bin/python3 util/pytest_shards.py "$SHARDS" -- "$@"\n'
-CAPPED = 'set -- prlimit --fsize=2147483648 "$gnu_timeout" --signal=INT --kill-after=3m 180m "$@"\n'
+CAPPED = 'set -- prlimit --fsize=2147483648 "$gnu_timeout" --signal=INT --kill-after=3m 270m "$@"\n'
 
 
 def rest_ignores(shards: 'str') -> 'list[str]':
@@ -201,7 +201,7 @@ class TestTheStepRuns(unittest.TestCase):
         # pytest ends on SIGINT, which timeout sends to its whole process group, with exit 2.
         # The stub's sleep, run in the background, ignores SIGINT, so the trap ends it rather
         # than leave it holding the step's output open for the rest of its 30 seconds (#3148).
-        script = step(TESTS)['run'].replace('--kill-after=3m 180m', '--kill-after=5s 1s')
+        script = step(TESTS)['run'].replace('--kill-after=3m 270m', '--kill-after=5s 1s')
         self.assertNotEqual(script, step(TESTS)['run'])
         result = self.run_step("trap 'echo interrupted; kill $!; exit 2' INT\nsleep 30 &\nwait $!\nexit 0\n", script)
         self.assertEqual(result.returncode, 124, result.stderr)

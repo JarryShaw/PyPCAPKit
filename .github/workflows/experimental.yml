@@ -155,9 +155,11 @@ jobs:
   # tests/project/test_ktlo_legs_stay_green_1672.py pins the caps and the
   # minutes they leave the rest.
   #
-  # The tests' cap is sized for GraalPy (#1732, #2739), whose leg may still end on
-  # the 180-minute `timeout` in `Run unit tests`, which `Containment summary`
-  # reports as a warning that blocks nothing.
+  # The tests' cap is sized for GraalPy (#1732, #2739, #3303), whose leg may
+  # still end on the 270-minute `timeout` in `Run unit tests`, which
+  # `Containment summary` reports as a warning that blocks nothing. The job's
+  # cap stays under the 6 hours a hosted runner's job may run, past which it
+  # "is terminated and fails" (docs.github.com, Actions limits).
   experimental:
     name: Python ${{ matrix.python-version }} (experimental)
     # #1938: `!cancelled()` so a failed `current` skips nothing, and then the
@@ -169,7 +171,7 @@ jobs:
       && needs.changes.outputs.test-only != 'true' }}
     needs: [current, changes, python-versions]
     runs-on: ${{ matrix.os || 'ubuntu-latest' }}
-    timeout-minutes: 210
+    timeout-minutes: 300
     continue-on-error: true
     # #1938: `Run unit tests` reads the pull request, as `current` does.
     permissions:
@@ -341,8 +343,9 @@ jobs:
       #   of their jobs. The script runs inside the timeout, scope and watcher
       #   below, so they hold over the whole tier; on the timeout's SIGINT no later
       #   run starts. Each shard's run writes a JUnit file of its own beside junit.xml.
-      # - `timeout` sends SIGINT at 180 minutes, under the step's cap, so pytest
+      # - `timeout` sends SIGINT at 270 minutes, under the step's cap, so pytest
       #   still writes the JUnit XML, and exits 124; SIGKILL 3 minutes on.
+      #   #3303: about 1.5 times the slowest leg measured, with #3297's split added.
       #   #2020: GNU's `timeout`, which Ubuntu 26.04 installs as `gnutimeout`:
       #   its `timeout` is uutils' (0.10.0), whose `--kill-after` sends SIGKILL with the
       #   SIGINT, to its child alone, which leaves xdist's workers running.
@@ -387,7 +390,7 @@ jobs:
         id: tests
         if: ${{ steps.install.outcome == 'success' }}
         continue-on-error: true
-        timeout-minutes: 190
+        timeout-minutes: 280
         env:
           GRAAL_PYTHON_VM_ARGS: ${{ startsWith(matrix.python-version, 'graalpy') && '--vm.Xmx2g --vm.XX:+ExitOnOutOfMemoryError' || '' }}
           # #2571: 3.14t, which installs psutil, takes `logical` as unit-tests.yml `test` does.
@@ -428,7 +431,7 @@ jobs:
           fi
           # #2020: GNU's `timeout` on any image, `gnutimeout` where it exists.
           gnu_timeout=$(command -v gnutimeout || command -v timeout)
-          set -- prlimit --fsize=2147483648 "$gnu_timeout" --signal=INT --kill-after=3m 180m "$@"
+          set -- prlimit --fsize=2147483648 "$gnu_timeout" --signal=INT --kill-after=3m 270m "$@"
           scoped() {
             unit=$1
             shift
@@ -531,7 +534,7 @@ jobs:
       # summary's (tests/project/test_ktlo_legs_stay_green_1672.py). Each cause
       # gets a warning of its own: no 12G scope, an OOM kill, a MemoryError, a
       # worker xdist replaced (#1753), and a timeout -- exit 124, or 137 with
-      # no OOM kill after 180 minutes, `--kill-after` ending a teardown SIGINT
+      # no OOM kill after 270 minutes, `--kill-after` ending a teardown SIGINT
       # did not; an OOM kill of pytest itself also exits 137. Nothing here
       # fails. #2077: a run the watcher stopped as superseded exits 0, so the
       # watcher's `stopped=true` makes the closing line say the tests were
@@ -569,9 +572,9 @@ jobs:
             warn "tests lost a process to the OOM killer" "${oom} OOM kill(s) while the tests ran, scope ${scope}, exit ${code}, ${elapsed} s; ${last}."
           fi
           if [ "$code" = 124 ]; then
-            warn "tests timed out at 180 minutes" "timeout sent SIGINT (exit 124), scope ${scope}, ${elapsed} s; ${last}."
-          elif [ "$code" = 137 ] && [ "$oom" -eq 0 ] 2>/dev/null && [ "$elapsed" -ge 10800 ] 2>/dev/null; then
-            warn "tests timed out at 180 minutes" "SIGINT did not end them, so timeout sent SIGKILL 3 minutes on (exit 137, no OOM kill), scope ${scope}, ${elapsed} s; ${last}."
+            warn "tests timed out at 270 minutes" "timeout sent SIGINT (exit 124), scope ${scope}, ${elapsed} s; ${last}."
+          elif [ "$code" = 137 ] && [ "$oom" -eq 0 ] 2>/dev/null && [ "$elapsed" -ge 16200 ] 2>/dev/null; then
+            warn "tests timed out at 270 minutes" "SIGINT did not end them, so timeout sent SIGKILL 3 minutes on (exit 137, no OOM kill), scope ${scope}, ${elapsed} s; ${last}."
           fi
           if [ "$errors" -gt 0 ] 2>/dev/null; then
             warn "tests raised MemoryError" "${errors} MemoryError line(s) in the pytest output, exit ${code}, scope ${scope}; ${last}."
