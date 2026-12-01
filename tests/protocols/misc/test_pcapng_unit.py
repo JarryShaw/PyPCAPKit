@@ -2259,7 +2259,10 @@ class PCAPNGUnitTests(unittest.TestCase):
         self.assertEqual(no_ctx_unpacker.packet.header, b'0123456789ab')
         self.assertEqual(no_ctx_unpacker.packet.payload, b'')
 
-        self.assertEqual(pcapng._make_block_shb(major_version=2, section_length=-1).minor, 0)
+        # A Major Version other than 1 names another layout, so it is refused (#3283).
+        with self.assertRaisesRegex(ProtocolError, r'\[SHB\] unsupported major version: 2'):
+            pcapng._make_block_shb(major_version=2, section_length=-1)
+        self.assertEqual(pcapng._make_block_shb(major_version=1, section_length=-1).minor, 0)
         self.assertEqual(pcapng._make_block_shb(major_version=1, minor_version=5,
                                                 section_length=-1).minor, 5)
         pcapng._ctx = None

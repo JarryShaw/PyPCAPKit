@@ -641,6 +641,31 @@ switch follows, and how a site refuses under its RFC, are on :ref:`rfc-conforman
    * -
      - ``scapy``
      - as unset, as ``RawPcapNgReader`` reads no NRB (:file:`scapy/utils.py`)
+   * - PCAP-NG, a Section Header Block's Major Version other than 1,
+       :meth:`PCAPNG._check_major_version
+       <pcapkit.protocols.misc.pcapng.protocol.PCAPNG._check_major_version>`
+     - unset
+     - it is refused on a parse and on a construction, as it names a layout of
+       the section that is not known (draft-ietf-opsawg-pcapng-06 section 4.1)
+   * -
+     - ``wireshark``
+     - it is refused, as ``pcapng_read_section_header_block`` returns
+       ``WTAP_ERR_UNSUPPORTED`` (:file:`wiretap/pcapng.c`)
+   * -
+     - ``dpkt``
+     - it is refused, as ``Reader.__init__`` raises :exc:`ValueError` for the
+       first section's; ``Reader.__iter__`` skips a later section's header and
+       reads on in the first section's byte order, which :mod:`pcapkit` does not
+       follow, as it would read that section as wrong data
+       (:file:`dpkt/pcapng.py`)
+   * -
+     - ``scapy``
+     - it is refused. In the first section ``RawPcapNgReader._read_block_shb``
+       warns and raises :exc:`EOFError`, which ``RawPcapNgReader.__init__``
+       turns into ``Scapy_Exception``; in a later one it only warns, the
+       :exc:`EOFError` ending the read as the end of the file, which
+       :mod:`pcapkit` does not follow, as it would end the read early with only
+       a warning (:file:`scapy/utils.py`)
    * - HTTP/2, a frame's stream, :meth:`HTTPv2.read
        <pcapkit.protocols.application.httpv2.protocol.HTTPv2.read>`
      - unset
