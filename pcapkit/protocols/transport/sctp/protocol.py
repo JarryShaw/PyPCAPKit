@@ -266,10 +266,10 @@ def _padding_width(schema: 'Schema') -> 'int':
 
 
 def _keep_read(schema: 'Schema', data: 'Data_T') -> 'Data_T':
-    """Keep what a parameter's or cause's rebuild needs of how it was read.
+    """Keep what a chunk's, parameter's or cause's rebuild needs of how it was read.
 
     Args:
-        schema: Parsed parameter or cause schema.
+        schema: Parsed chunk, parameter or cause schema.
         data: Data model read from ``schema``.
 
     Returns:
@@ -1163,6 +1163,13 @@ class SCTP(Transport[Data_SCTP, Schema_SCTP],
                 chunk. Parsed, its octets would fall to the trailer rather than
                 to the chunk list, so it is rejected (:issue:`1468`).
 
+        .. versionchanged:: 1.10.0
+
+           A chunk whose Length disagrees with its fields, which the chunk list
+           warns of, is read from its fields rather than refused, and its data
+           keeps the octets the Length declares for the rebuild to write, through
+           :func:`_keep_read` (:issue:`3258`).
+
         """
         chunks = OrderedMultiDict()  # type: Chunks
 
@@ -1180,7 +1187,7 @@ class SCTP(Transport[Data_SCTP, Schema_SCTP],
                             getattr(self, meth_name, self._read_chunk_donone))
             else:
                 meth = name[0]
-            chunks.add(code, _keep_padding(schema, meth(schema, chunks=chunks)))
+            chunks.add(code, _keep_read(schema, meth(schema, chunks=chunks)))
         return chunks
 
     def _make_sctp_chunks(self, chunks: 'list[Schema_Chunk | tuple[Enum_Chunk | int, dict[str, Any]] | bytes] | Chunks') -> 'list[Schema_Chunk | bytes]':  # pylint: disable=line-too-long
@@ -1218,9 +1225,10 @@ class SCTP(Transport[Data_SCTP, Schema_SCTP],
                     chunks_list.append(self._make_sctp_chunk(code, None, **args))
             return _last_item_only(chunks_list)
 
+        # NOTE: One whose Length disagreed with its fields is the octets that Length declared (#3258).
         for key, chunk in chunks.items(multi=True):
             code = self._make_index(key, Enum_Chunk, bits=8, name='chunk type')
-            chunks_list.append(self._make_sctp_chunk(code, chunk))
+            chunks_list.append(replay_declared(chunk) or self._make_sctp_chunk(code, chunk))
         return _last_item_only(chunks_list)
 
     def _decode_next_layer(self, dict_: 'Data_SCTP', proto: 'Optional[int]' = None,  # type: ignore[override]
@@ -1318,14 +1326,7 @@ class SCTP(Transport[Data_SCTP, Schema_SCTP],
             chunk carrying a "No User Data" error cause
             (:rfc:`9260#section-3.3.10.9`).
 
-        Raises:
-            ProtocolError: If ``length`` is less than ``16``, the length of the
-                chunk's fixed fields.
-
         """
-        if schema.length < 16:
-            raise ProtocolError(f'{self.alias}: [Chunk {schema.type}] invalid format')
-
         return Data_DATAChunk(
             type=schema.type,
             length=schema.length,
@@ -1377,13 +1378,7 @@ class SCTP(Transport[Data_SCTP, Schema_SCTP],
             area where one is malformed, see
             :class:`~pcapkit.protocols.transport.sctp.schema.NestedOptionField`.
 
-        Raises:
-            ProtocolError: If ``length`` is **NOT** at least ``20``.
-
         """
-        if schema.length < 20:
-            raise ProtocolError(f'{self.alias}: [Chunk {schema.type}] invalid format')
-
         return Data_INITChunk(
             type=schema.type,
             length=schema.length,
@@ -1430,13 +1425,7 @@ class SCTP(Transport[Data_SCTP, Schema_SCTP],
             area where one is malformed, see
             :class:`~pcapkit.protocols.transport.sctp.schema.NestedOptionField`.
 
-        Raises:
-            ProtocolError: If ``length`` is **NOT** at least ``20``.
-
         """
-        if schema.length < 20:
-            raise ProtocolError(f'{self.alias}: [Chunk {schema.type}] invalid format')
-
         return Data_INITACKChunk(
             type=schema.type,
             length=schema.length,
@@ -1484,11 +1473,13 @@ class SCTP(Transport[Data_SCTP, Schema_SCTP],
             Parsed chunk data.
 
         Raises:
-            ProtocolError: If ``length`` does **NOT** match the declared number
-                of gap ack blocks and duplicate TSNs.
+            ProtocolError: If ``length`` holds the fixed fields but falls short
+                of the declared number of gap ack blocks and duplicate TSNs; one
+                past them, or short of the fixed fields, is the chunk list's to
+                report (:issue:`3258`).
 
         """
-        if schema.length != 16 + schema.num_gap_blocks * 4 + schema.num_dup_tsn * 4:
+        if 16 <= schema.length < 16 + schema.num_gap_blocks * 4 + schema.num_dup_tsn * 4:
             raise ProtocolError(f'{self.alias}: [Chunk {schema.type}] invalid format')
 
         return Data_SACKChunk(
@@ -1658,13 +1649,7 @@ class SCTP(Transport[Data_SCTP, Schema_SCTP],
         Returns:
             Parsed chunk data.
 
-        Raises:
-            ProtocolError: If ``length`` is **NOT** ``8``.
-
         """
-        if schema.length != 8:
-            raise ProtocolError(f'{self.alias}: [Chunk {schema.type}] invalid format')
-
         return Data_ShutdownChunk(
             type=schema.type,
             length=schema.length,
@@ -1692,13 +1677,7 @@ class SCTP(Transport[Data_SCTP, Schema_SCTP],
         Returns:
             Parsed chunk data.
 
-        Raises:
-            ProtocolError: If ``length`` is **NOT** ``4``.
-
         """
-        if schema.length != 4:
-            raise ProtocolError(f'{self.alias}: [Chunk {schema.type}] invalid format')
-
         return Data_ShutdownACKChunk(
             type=schema.type,
             length=schema.length,
@@ -1808,13 +1787,7 @@ class SCTP(Transport[Data_SCTP, Schema_SCTP],
         Returns:
             Parsed chunk data.
 
-        Raises:
-            ProtocolError: If ``length`` is **NOT** ``4``.
-
         """
-        if schema.length != 4:
-            raise ProtocolError(f'{self.alias}: [Chunk {schema.type}] invalid format')
-
         return Data_CookieACKChunk(
             type=schema.type,
             length=schema.length,
@@ -1841,13 +1814,7 @@ class SCTP(Transport[Data_SCTP, Schema_SCTP],
         Returns:
             Parsed chunk data.
 
-        Raises:
-            ProtocolError: If ``length`` is **NOT** ``4``.
-
         """
-        if schema.length != 4:
-            raise ProtocolError(f'{self.alias}: [Chunk {schema.type}] invalid format')
-
         return Data_ShutdownCompleteChunk(
             type=schema.type,
             length=schema.length,
@@ -1895,14 +1862,7 @@ class SCTP(Transport[Data_SCTP, Schema_SCTP],
             as a DATA chunk does (:meth:`_read_chunk_data`), since
             :rfc:`8260#section-2.1` defines its Length as DATA's.
 
-        Raises:
-            ProtocolError: If ``length`` is less than ``20``, the length of the
-                chunk's fixed fields.
-
         """
-        if schema.length < 20:
-            raise ProtocolError(f'{self.alias}: [Chunk {schema.type}] invalid format')
-
         first = bool(schema.flags['B'])
         return Data_IDATAChunk(
             type=schema.type,
@@ -1995,14 +1955,7 @@ class SCTP(Transport[Data_SCTP, Schema_SCTP],
         Returns:
             Parsed chunk data.
 
-        Raises:
-            ProtocolError: If ``length`` is **NOT** ``8`` plus a multiple of
-                ``4``, the size of a stream entry.
-
         """
-        if schema.length < 8:
-            raise ProtocolError(f'{self.alias}: [Chunk {schema.type}] invalid format')
-
         return Data_ForwardTSNChunk(
             type=schema.type,
             length=schema.length,
@@ -2050,14 +2003,7 @@ class SCTP(Transport[Data_SCTP, Schema_SCTP],
         Returns:
             Parsed chunk data.
 
-        Raises:
-            ProtocolError: If ``length`` is **NOT** ``8`` plus a multiple of
-                ``8``, the size of a stream entry.
-
         """
-        if schema.length < 8:
-            raise ProtocolError(f'{self.alias}: [Chunk {schema.type}] invalid format')
-
         return Data_IForwardTSNChunk(
             type=schema.type,
             length=schema.length,

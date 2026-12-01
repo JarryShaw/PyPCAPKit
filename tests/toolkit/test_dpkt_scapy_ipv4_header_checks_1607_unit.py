@@ -37,24 +37,26 @@ if TYPE_CHECKING:
 RUNTIME_DEPS = ('tbtrim', 'aenum', 'chardet', 'dictdumper')
 HAS_RUNTIME = all(importlib.util.find_spec(name) is not None for name in RUNTIME_DEPS)
 
-#: IPv4 options the default engine rejects, each one word: a Timestamp of length
-#: 2, a Record Route of length 1, one whose length runs past the header, and a
-#: Router Alert of length 2.
+#: IPv4 options the default engine rejects, each one word: a Record Route of
+#: length 1, one whose length runs past the header, and one of no whole address.
 BAD_OPTIONS = {
-    'timestamp length 2': b'\x44\x02\x00\x00',
     'record route length 1': b'\x07\x01\x00\x00',
     'record route past the header': b'\x07\x08\x00\x00',
-    'router alert length 2': b'\x94\x02\x00\x00',
+    'record route of no whole address': b'\x07\x04\x04\x00',
 }
 
 #: IPv4 options it accepts: a Router Alert, four No Operations, an End of Option
-#: List followed by octets it leaves as padding, and a Loose Source Route with
-#: pointer 0, which it warns of and reads on past (#3267).
+#: List followed by octets it leaves as padding, a Loose Source Route with
+#: pointer 0, which it warns of and reads on past (#3267), and a Timestamp and a
+#: Router Alert of length 2, whose option list warns of their Length and reads
+#: them on (#3258).
 GOOD_OPTIONS = {
     'router alert': b'\x94\x04\x00\x00',
     'no operations': b'\x01' * 4,
     'end of option list': b'\x00\xff\xff\xff',
     'lsr pointer 0': b'\x83\x03\x00\x00',
+    'timestamp length 2': b'\x44\x02\x00\x00',
+    'router alert length 2': b'\x94\x02\x00\x00',
 }
 
 
@@ -133,14 +135,14 @@ def frames() -> 'tuple[list[bytes], list[int], list[int]]':
         (False, False, lambda seg: ethernet(ipv4(seg, ihl=4))),
         (False, False, lambda seg: ethernet(ipv4(seg, ihl=15))),
         # behind a VLAN tag
-        (False, False, lambda seg: ethernet(ipv4(seg, options=BAD_OPTIONS['timestamp length 2']),
+        (False, False, lambda seg: ethernet(ipv4(seg, options=BAD_OPTIONS['record route length 1']),
                                             tagged=True)),
         (False, False, lambda seg: ethernet(ipv4(seg, version=5), tagged=True)),
         (True, True, lambda seg: ethernet(ipv4(seg, options=GOOD_OPTIONS['router alert']), tagged=True)),
     ]
     for accepted, fields in (
         (False, {'version': 5}),
-        (False, {'options': BAD_OPTIONS['timestamp length 2']}),
+        (False, {'options': BAD_OPTIONS['record route length 1']}),
         (True, {'options': GOOD_OPTIONS['lsr pointer 0']}),
         (False, {'ihl': 4}),
         (True, {'options': GOOD_OPTIONS['router alert']}),

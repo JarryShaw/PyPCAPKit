@@ -73,9 +73,11 @@ SCHEMA_REJECTED = {
     'IPv4 overrun': ('pcapkit.protocols.internet.ipv4.protocol.IPv4',
                      {'options': [b'\x02', b'\x94\x04\x00\x00'], 'protocol': 253},
                      r'runs past the end of the data'),
+    # a lone Quick-Start option type, whose Opt Data Len the header's padding gives as 1:
+    # read within it, rather than past the area (#3258)
     'IPv6_Opts': ('pcapkit.protocols.internet.ipv6_opts.protocol.IPv6_Opts',
                   {'extension': True, 'options': [b'\x26']},
-                  r'runs past the end of the data'),
+                  r'Length disagrees with its fields'),
     'SCTP': ('pcapkit.protocols.transport.sctp.protocol.SCTP',
              {'chunks': [b'\x01']},
              r'runs past the end of the data'),

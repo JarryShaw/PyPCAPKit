@@ -424,18 +424,17 @@ class PCAPNGDSBSecretsMessage(MakerMessageTestCase):
 class ReadersKeepInvalidFormat(MakerMessageTestCase):
     """The parse side says ``invalid format``, as #2296 asks.
 
-    ``_make_chunk_data`` refuses a DATA chunk built with no user data, and
-    ``_read_chunk_data`` one declaring fewer octets than its fixed fields
-    (#3215), so the pair is where a sweep over the makers is most likely to catch
-    a reader by accident.
+    ``_read_chunk_sack`` refuses a SACK chunk whose Length falls short of the gap
+    ack blocks it counts, which the chunk list reads within that Length and so
+    does not report (#3258). A DATA chunk short of its fixed fields, which its
+    reader refused too, is the chunk list's to report.
 
     """
 
-    #: The SCTP common header, then a DATA chunk declaring 15 octets, one short of
-    #: the fixed fields it carries -- TSN, stream id, stream sequence and PPID.
+    #: The SCTP common header, then a SACK chunk declaring 16 octets, its fixed
+    #: fields alone, while counting one gap ack block.
     SHORT_OF_ITS_FIELDS = (struct.pack('!HHII', 5000, 5001, 0xdeadbeef, 0)
-                           + struct.pack('!BBH', 0, 0xff, 15)
-                           + b'\x00\x00\x00\x01' + b'\x00\x01\x00\x02' + bytes(4))
+                           + struct.pack('!BBHIIHH', 3, 0, 16, 1, 2, 1, 0))
 
     def test_the_reader_still_reports_an_invalid_format(self) -> None:
         from pcapkit.protocols.transport.sctp.protocol import SCTP
@@ -443,7 +442,7 @@ class ReadersKeepInvalidFormat(MakerMessageTestCase):
 
         with self.assertRaises(ProtocolError) as context:
             SCTP(self.SHORT_OF_ITS_FIELDS, len(self.SHORT_OF_ITS_FIELDS))
-        self.assertEqual(str(context.exception), 'SCTP: [Chunk 0] invalid format')
+        self.assertEqual(str(context.exception), 'SCTP: [Chunk 3] invalid format')
 
 
 if __name__ == '__main__':

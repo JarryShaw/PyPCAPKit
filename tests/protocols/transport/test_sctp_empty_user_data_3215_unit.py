@@ -119,18 +119,21 @@ class EmptyUserDataDissectionTests(unittest.TestCase):
                 self.assertEqual(proto.ppid, 60)
                 self.assertIsInstance(proto.payload, NoPayload)
 
-    def test_a_length_short_of_the_fixed_fields_is_refused(self) -> None:
+    def test_a_length_short_of_the_fixed_fields_is_reported(self) -> None:
         from pcapkit.protocols.transport.sctp.protocol import SCTP
-        from pcapkit.utilities.exceptions import ProtocolError
 
-        # NOTE: each Length and its padding span the fixed fields, so the read handler
-        # refuses it; a shorter one runs the chunk list past its end first.
+        # NOTE: each Length and its padding span the fixed fields, which the chunk list reads
+        # short and reports (#3258); a shorter one runs the chunk list past its end first.
         for (kind, length, fields) in ((0, 13, 16), (0, 15, 16), (64, 17, 20), (64, 19, 20)):
             raw = COMMON + struct.pack('!BBH', kind, 3, length) + bytes(fields - 4)
             with self.subTest(kind=kind, length=length):
-                with self.assertRaises(ProtocolError) as context:
-                    SCTP(raw, len(raw))
-                self.assertEqual(str(context.exception), f'SCTP: [Chunk {kind}] invalid format')
+                with warnings.catch_warnings(record=True) as caught:
+                    warnings.simplefilter('always')
+                    proto = SCTP(raw, len(raw))
+                    self.assertEqual(SCTP.from_data(proto.info).data.hex(), raw.hex())
+                warned = [str(item.message) for item in caught if 'Length disagrees' in str(item.message)]
+                self.assertEqual(len(warned), 2, warned)  # the parse's and the rebuild's
+                self.assertTrue(warned[0].startswith('Field chunks has an option whose Length'), warned)
 
 
 class EmptyUserDataRoundTripTests(unittest.TestCase):

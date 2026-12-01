@@ -1799,50 +1799,45 @@ class IPv4UnitTests(unittest.TestCase):
 
         assert_bad(proto._read_opt_unassigned, UnassignedOption(type=OptionNumber.get(31),
                                                                length=1, data=b''))
-        assert_bad(proto._read_opt_sec, SECOption(type=OptionNumber.SEC, length=2,
-                                                  level=ClassificationLevel.Unclassified,
-                                                  data=b''))
         assert_bad(proto._read_opt_lsr, LSROption(type=OptionNumber.LSR, length=6,
                                                   pointer=8, route=[]))
         assert_warned(proto._read_opt_lsr, LSROption(type=OptionNumber.LSR, length=7,
                                                      pointer=3, route=[]))
-        assert_bad(proto._read_opt_ts, TSOption(type=OptionNumber.TS, length=41,
-                                                pointer=12, flags={'oflw': 0,
-                                                                   'flag': TSFlag.Timestamp_Only},
-                                                ts_data=[]))
         low_ts = TSOption(type=OptionNumber.TS, length=12, pointer=4,
                           flags={'oflw': 0, 'flag': TSFlag.Timestamp_Only}, ts_data=[])
         object.__setattr__(low_ts, 'ts_flag', TSFlag.Timestamp_Only)
         object.__setattr__(low_ts, 'timestamp', ())
         object.__setattr__(low_ts, 'remaining', ())
         assert_warned(proto._read_opt_ts, low_ts)
-        assert_bad(proto._read_opt_e_sec, ESECOption(type=OptionNumber.E_SEC,
-                                                     length=2, format=1, info=b''))
         assert_bad(proto._read_opt_rr, RROption(type=OptionNumber.RR, length=6,
                                                 pointer=8, route=[]))
         assert_warned(proto._read_opt_rr, RROption(type=OptionNumber.RR, length=7,
                                                    pointer=3, route=[]))
-        assert_bad(proto._read_opt_sid, SIDOption(type=OptionNumber.SID, length=3, sid=123))
         assert_bad(proto._read_opt_ssr, SSROption(type=OptionNumber.SSR, length=6,
                                                   pointer=8, route=[]))
         assert_warned(proto._read_opt_ssr, SSROption(type=OptionNumber.SSR, length=7,
                                                      pointer=3, route=[]))
-        assert_bad(proto._read_opt_mtup, MTUPOption(type=OptionNumber.MTUP, length=3,
-                                                    mtu=1500))
-        assert_bad(proto._read_opt_mtur, MTUROption(type=OptionNumber.MTUR, length=3,
-                                                    mtu=1500))
-        assert_bad(proto._read_opt_tr, TROption(type=OptionNumber.TR, length=11,
-                                                id=1, out=2, ret=3,
-                                                origin=ip_address('192.0.2.9')))
-        assert_bad(proto._read_opt_rtralt, RTRALTOption(type=OptionNumber.RTRALT,
-                                                        length=3, alert=0))
-        assert_bad(proto._read_opt_qs, QuickStartRequestOption(
-            type=OptionNumber.QS,
-            length=7,
-            flags={'func': QSFunction.Quick_Start_Request, 'rate': 1},
-            ttl=7,
-            nonce={'nonce': 3},
-        ))
+        # A Length these fix is the option list's to report, which reads the option on (#3258).
+        for reader, schema in (
+            (proto._read_opt_sec, SECOption(type=OptionNumber.SEC, length=2,
+                                            level=ClassificationLevel.Unclassified, data=b'')),
+            (proto._read_opt_e_sec, ESECOption(type=OptionNumber.E_SEC, length=2, format=1, info=b'')),
+            (proto._read_opt_sid, SIDOption(type=OptionNumber.SID, length=3, sid=123)),
+            (proto._read_opt_mtup, MTUPOption(type=OptionNumber.MTUP, length=3, mtu=1500)),
+            (proto._read_opt_mtur, MTUROption(type=OptionNumber.MTUR, length=3, mtu=1500)),
+            (proto._read_opt_tr, TROption(type=OptionNumber.TR, length=11, id=1, out=2, ret=3,
+                                          origin=ip_address('192.0.2.9'))),
+            (proto._read_opt_rtralt, RTRALTOption(type=OptionNumber.RTRALT, length=3, alert=0)),
+            (proto._read_opt_qs, QuickStartRequestOption(
+                type=OptionNumber.QS,
+                length=7,
+                flags={'func': QSFunction.Quick_Start_Request, 'rate': 1},
+                ttl=7,
+                nonce={'nonce': 3, 'reserved': 0},
+            )),
+        ):
+            with self.subTest(reader=reader.__name__):
+                self.assertEqual(reader(schema, options=options).length, schema.length)
         qs_unknown = QuickStartRequestOption(
             type=OptionNumber.QS,
             length=8,

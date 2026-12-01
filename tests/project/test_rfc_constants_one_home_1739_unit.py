@@ -359,10 +359,6 @@ NOT_A_COPY = {
         "the octets through a Section Header Block's Minor Version, not a Simple Packet Block",
     ('pcapkit/protocols/misc/pcapng/protocol.py', 'schema.addr_high << 16'):
         'a bit width: the high half of a 32-bit address',
-    ('pcapkit/protocols/misc/pcapng/protocol.py', 'schema.length != 16'):
-        'an IPv6 address option is 16 octets, not a Simple Packet Block',
-    ('pcapkit/protocols/misc/pcapng/protocol.py', 'schema.length != 6'):
-        'a MAC address option is 6 octets',
     ('pcapkit/protocols/misc/pcapng/protocol.py', 'short_address >> 16'):
         'a bit width: the high half of a 32-bit address',
     ('pcapkit/protocols/misc/pcapng/protocol.py', 'timestamp_high << 32'):
@@ -411,14 +407,10 @@ NOT_A_COPY = {
         'an MP_JOIN SYN option is 12 octets',
     ('pcapkit/protocols/transport/tcp/protocol.py', 'bytes(20)'):
         'an MP_JOIN SYN/ACK HMAC default of 20 octets',
-    ('pcapkit/protocols/transport/tcp/protocol.py', 'schema.length != 12'):
-        'an MPTCP option length, not the Data Offset octet',
     ('pcapkit/protocols/transport/tcp/protocol.py', 'schema.length > 12'):
         'an MP_CAPABLE option length, not the Data Offset octet',
     ('pcapkit/protocols/transport/tcp/protocol.py', 'schema.length > 20'):
         'a field offset within the MP_CAPABLE option, not the minimum header length',
-    ('pcapkit/protocols/transport/tcp/protocol.py', 'schema.length not in (4, 12, 20, 22, 24)'):
-        'the MP_CAPABLE option lengths, :rfc:`8684#section-3.1`',
     ('pcapkit/protocols/transport/tcp/protocol.py', 'schema.length not in (8, 10, 16, 18, 20, 22, 28, 30)'):
         'the MP_ADD_ADDR option lengths, :rfc:`8684#section-3.4.1`',
     ('pcapkit/protocols/transport/tcp/protocol.py',
@@ -527,8 +519,7 @@ UNRELATED = {
                                            "IGMPv1/v2; unrelated to AH_HEADER_LEN, "
                                            "TCP_DATA_OFFSET_OCTET or GENERIC_BLOCK_MINIMUM, "
                                            "which happen to share the value"),
-    'pcapkit/protocols/internet/ipv4/protocol.py': ((9, 12, 40), 'IPv4 option counts and sizes; '
-                                           '40 is the option area maximum, not an IPv6 header'),
+    'pcapkit/protocols/internet/ipv4/protocol.py': ((9, 12), 'IPv4 option counts and sizes'),
     'pcapkit/protocols/internet/ipv4/schema.py': ((6, 16), 'the ECN and option-function '
                                                 'bit-field offsets'),
     'pcapkit/protocols/internet/ipv6/protocol.py': ((16,), 'a hex base and an IPv6 address size'),

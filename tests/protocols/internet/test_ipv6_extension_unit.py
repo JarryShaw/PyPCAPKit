@@ -1162,12 +1162,9 @@ class IPv6ExtensionUnitTests(unittest.TestCase):
                 reader(option_schema, options=options)
 
         def assert_length(reader, option_schema) -> None:
-            # NOTE: HOPOPT's option list reports a Length its fields disagree with, so its
-            # reader reads such an option (#3259); IPv6-Opts' reader still refuses it.
-            if protocol_cls.__name__ == 'HOPOPT':
-                reader(option_schema, options=options)
-            else:
-                assert_bad(reader, option_schema)
+            # NOTE: The option list reports a Length its fields disagree with, so the reader
+            # reads such an option (#3259, #3258).
+            reader(option_schema, options=options)
 
         self.assertEqual(proto._read_opt_type(Option.IP_DFF), (3, True))
 

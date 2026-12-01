@@ -86,6 +86,16 @@ class SCTPExtensionChunkTests(unittest.TestCase):
         self.assertEqual(str(context.exception), message)
         self.assertEqual([line for line in logs.output if 'FieldValueError' in line], [])
 
+    def assertReported(self, hexdata: str) -> None:  # pylint: disable=invalid-name
+        """Parsing ``hexdata`` warns that a chunk's Length disagrees with its fields, and the
+        packet rebuilds byte for byte (#3258)."""
+        from pcapkit.protocols.transport.sctp.protocol import SCTP
+
+        with self.assertWarnsRegex(Warning, 'Field chunks has an option whose Length disagrees with its fields'):
+            proto = self.parse(hexdata)
+        with self.assertWarns(Warning):
+            self.assertEqual(SCTP.from_data(proto.info).data.hex(), HEADER + hexdata)
+
     ##########################################################################
     # I-DATA.
     ##########################################################################
@@ -117,10 +127,9 @@ class SCTPExtensionChunkTests(unittest.TestCase):
         self.assertEqual(chunk.fsn, 5)
         self.assertEqual(chunk.data, b'\x01\x02\x03')
 
-    def test_i_data_short_of_its_fixed_fields_is_refused(self) -> None:
+    def test_i_data_short_of_its_fixed_fields_is_reported(self) -> None:
         """A Length below the 20 octets of fixed fields; one of 20, with no user data, parses (#3215)."""
-        self.assertRefused('40030013' + '0a0b0c0d' + '00010000' + '00000007' + '0000003c',
-                           'SCTP: [Chunk 64] invalid format')
+        self.assertReported('40030013' + '0a0b0c0d' + '00010000' + '00000007' + '0000003c')
 
     def test_i_data_maker_writes_the_figure(self) -> None:
         from pcapkit.const.sctp.chunk import Chunk
@@ -270,11 +279,11 @@ class SCTPExtensionChunkTests(unittest.TestCase):
                 with self.assertRaises(ProtocolError):
                     getattr(sctp, reader)(schema, **kwargs)
 
-    def test_a_length_short_of_the_fixed_fields_is_refused(self) -> None:
+    def test_a_length_short_of_the_fixed_fields_is_reported(self) -> None:
         """Both TSN chunks need the eight octets of their header and new cumulative TSN."""
         for name, hexdata in {'FORWARD TSN': 'c0000004', 'I-FORWARD-TSN': 'c2000004'}.items():
             with self.subTest(chunk=name):
-                self.assertRefused(hexdata + '0b000004', f'SCTP: [Chunk {int(hexdata[:2], 16)}] invalid format')
+                self.assertReported(hexdata + '0b000004')
 
     ##########################################################################
     # Parameters.

@@ -8,10 +8,11 @@
 :class:`~pcapkit.corekit.fields.collections.OptionField` read by a Length
 disagreeing with its fields through to the option's data, so that a protocol
 rebuilt from that data writes the octets the Length declared (:issue:`3259`). The
-option lists of HOPOPT, the Mobility Header, HIP and SCTP's chunks read their
-options so. It is one of the :mod:`pcapkit.corekit.schema` helpers shared across
-the schema layer, not part of the header schema framework in
-:mod:`pcapkit.protocols.schema`; see :ref:`utilities-or-corekit`.
+option lists of TCP, IPv4, HOPOPT, IPv6-Opts, the Mobility Header, HIP, ICMPv6
+Neighbor Discovery, SCTP and PCAP-NG read their options so (:issue:`3258`). It is
+one of the :mod:`pcapkit.corekit.schema` helpers shared across the schema layer,
+not part of the header schema framework in :mod:`pcapkit.protocols.schema`; see
+:ref:`utilities-or-corekit`.
 
 .. versionadded:: 1.10.0
 

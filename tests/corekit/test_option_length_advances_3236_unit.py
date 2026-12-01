@@ -13,11 +13,12 @@ begin. As ruled on #3234 and #3236:
 * either way the option breaks its format: through
   :func:`pcapkit.utilities.conformance.nonconforming`, a parse and a rebuild warn,
   once per option, and a construction is refused;
-* a PCAP-NG block keeps an area holding such an option as captured instead, as it
-  keeps any malformed area (#1325), since its reader refuses the Length and a
-  refused block would end the extraction;
+* the readers no longer refuse such a Length (#3258), so the layer stands, and a
+  PCAP-NG block reads such an option on too, even where its Length pads to its
+  fields but not to their value;
 * a Length declaring no octet, more than the area has left, or an end inside the
-  option's own header is structural, and refused as ``ProtocolError``.
+  option's own header is structural, and refused as ``ProtocolError``, as is any
+  disagreement in a list whose ``_accepts_length_mismatch`` refuses one.
 
 Each wired list has a case, with the RFC's fixed Length beside it. Every octet
 string is built here. The sweep extracting every PCAP-NG option whose reader
@@ -172,6 +173,46 @@ class TCPOptionLengthTests(OptionLengthTestCase):
         self.assertEqual(([type(item).__name__ for item in options], messages),
                          (['MaximumSegmentSize'] + ['NoOperation'] * 3 + ['EndOfOptionList'], []))
 
+    def test_a_list_refusing_a_mismatch_raises(self) -> None:
+        from pcapkit.const.tcp.option import Option as Enum_Option
+        from pcapkit.corekit.fields.collections import OptionField
+        from pcapkit.protocols.transport.tcp.schema import Option, option_length
+        from pcapkit.utilities.exceptions import ProtocolError
+
+        class Refusing(OptionField):
+            """A list whose ``_accepts_length_mismatch`` refuses every disagreeing option."""
+
+            def _accepts_length_mismatch(self, option: 'Any') -> bool:
+                return False
+
+        field = Refusing(length=8, base_schema=Option, type_name='kind', registry=Option.registry,
+                         eool=Enum_Option.End_of_Option_List, option_length=option_length)
+        field.name = 'options'
+        for raw, detail in ((MSS_OVER, r'declares 5 octet\(s\), more than its fields take \(4\)'),
+                            (MSS_UNDER, r'declares 3 octet\(s\), fewer than its fields take')):
+            with self.subTest(raw=raw.hex()):
+                with reported() as messages, self.assertRaisesRegex(ProtocolError, f'^{WARNED}.*{detail}$'):
+                    field.unpack(raw, {})
+                self.assertFalse([message for message in messages if message.startswith('warned: ')], messages)
+
+    def test_a_length_is_read_whole_only_before_the_cut(self) -> None:
+        from pcapkit.corekit.fields.collections import OptionField
+        from pcapkit.protocols.transport.tcp.schema import TCP
+
+        with reported():
+            option = TCP.unpack(tcp(MSS_OVER)).options[0]
+        # The fields a Length is read off, the field the data ends inside, and whether the
+        # Length was read whole, so that the option is read within it (#3258).
+        cases = (
+            ({'length'}, 'mss', True),
+            ({'length'}, 'length', False),
+            ({'length', 'mss'}, 'mss', False),
+            ({'length'}, 'padding', False),
+        )
+        for names, cut, whole in cases:
+            with self.subTest(names=sorted(names), cut=cut):
+                self.assertIs(OptionField._read_before(option, names, cut), whole)  # pylint: disable=protected-access
+
     def test_a_construction_is_refused_and_a_rebuild_warns(self) -> None:
         from pcapkit.protocols.transport.tcp.schema import TCP
         from pcapkit.utilities.exceptions import ProtocolError
@@ -207,14 +248,17 @@ class TCPOptionLengthTests(OptionLengthTestCase):
                 self.assertEqual(type(parsed.options[0]).__name__, 'MaximumSegmentSize')
                 self.assertIsNotNone(parsed.options[0].__dict__.get('__short_read__'))
 
-    def test_behind_ipv4_the_refused_layer_is_quiet(self) -> None:
+    def test_behind_ipv4_the_layer_stands(self) -> None:
         from pcapkit.protocols.internet.ipv4.protocol import IPv4
 
         with reported() as messages:
             layer = IPv4(ipv4(b'', tcp(MSS_OVER), proto=6))
-        # TCP's reader refuses an MSS Length other than 4, so the layer stays raw (#2588).
-        self.assertEqual((type(layer.payload).__name__, messages), ('Raw', []))
-        self.assertEqual(layer.payload.data, tcp(MSS_OVER))
+        # TCP's reader no longer refuses an MSS Length other than 4 (#3258), so the layer
+        # stands where it stayed raw (#2588), and the option list warns once.
+        detail = '<Option.Maximum_Segment_Size: 2> at offset 0 of 8 declares 5 octet(s), more than its fields take (4)'
+        self.assertEqual((type(layer.payload).__name__, messages),
+                         ('TCP', [f'logged: {WARNED}{detail}', f'warned: {WARNED}{detail}']))
+        self.assertEqual(layer.payload.info.options[2]['__declared__'], MSS_OVER[:5])
 
     def test_the_surplus_follows_the_option(self) -> None:
         from pcapkit.protocols.transport.tcp.schema import TCP, MaximumSegmentSize
@@ -264,10 +308,9 @@ class IPv6OptsOptionLengthTests(OptionLengthTestCase):
 class PCAPNGOptionLengthTests(OptionLengthTestCase):
     """PCAP-NG options: a Length of value octets, padded to 32 bits after the type and Length.
 
-    :class:`~pcapkit.protocols.misc.pcapng.protocol.PCAPNG` refuses a fixed-size option
-    whose Length is not that size, and a refused block ends the extraction. So an area
-    holding an option whose Length disagrees with its fields is kept as captured, as one
-    an option runs past is (#1325), however the Length disagrees.
+    An area holding an option whose Length disagrees with its fields is read on, as the
+    other lists read theirs, however the Length disagrees (#3258); one an option runs
+    past is still kept as captured (#1325).
 
     """
 
@@ -280,36 +323,41 @@ class PCAPNGOptionLengthTests(OptionLengthTestCase):
     #: ``ns_dnsIP4addr``, of length 4 and no padding, declaring 3: both take 8 octets.
     PADDED = bytes.fromhex('03000300 01020304 00000000')
 
-    def assertKept(self, raw: bytes, area: bytes, detail: str) -> None:  # pylint: disable=invalid-name
-        """``raw`` keeps ``area`` as captured, reporting ``detail`` of its option."""
+    def assertReadOn(self, raw: bytes, detail: str) -> 'list[Any]':  # pylint: disable=invalid-name
+        """``raw`` reads its options on, reporting ``detail`` of the first, and returns their items."""
         from pcapkit.protocols.misc.pcapng.schema import PCAPNG
 
-        self.assertEqual(self.unpack(PCAPNG, raw, self.PACKET).block.options, [area])
+        options = self.unpack(PCAPNG, raw, self.PACKET).block.options
         with reported() as messages:
             PCAPNG.unpack(raw, len(raw), dict(self.PACKET))
-        self.assertEqual(messages[-1], f'warned: PCAP-NG: {WARNED}{detail}; option area of {len(area)} '
-                                       'octet(s) kept as captured')
+        self.assertEqual(messages, [f'logged: {WARNED}{detail}', f'warned: {WARNED}{detail}'])
+        return self.items(options)
 
-    def test_a_length_past_the_fields_keeps_the_area(self) -> None:
-        self.assertKept(idb(self.OVER), self.OVER, '<OptionType.if_tsresol: 9> at offset 0 of 12 declares '
-                                                   '8 octet(s), more than its fields take (7)')
+    def test_a_length_past_the_fields_reads_on(self) -> None:
+        items = self.assertReadOn(idb(self.OVER), '<OptionType.if_tsresol: 9> at offset 0 of 12 declares '
+                                                  '8 octet(s), more than its fields take (7)')
+        self.assertEqual(items, [('IF_TSResolOption', b'\x00', None), ('EndOfOption', None, None)])
 
-    def test_a_length_inside_the_fields_keeps_the_area(self) -> None:
-        self.assertKept(idb(self.UNDER), self.UNDER, '<OptionType.if_MACaddr: 6> at offset 0 of 12 declares '
-                                                     '8 octet(s), fewer than its fields take')
+    def test_a_length_inside_the_fields_reads_on(self) -> None:
+        items = self.assertReadOn(idb(self.UNDER), '<OptionType.if_MACaddr: 6> at offset 0 of 12 declares '
+                                                   '8 octet(s), fewer than its fields take')
+        self.assertEqual(items, [('IF_MACAddrOption', None, ('interface', 4)), ('EndOfOption', None, None)])
 
-    def test_a_length_padding_to_the_fields_keeps_the_area(self) -> None:
-        self.assertKept(nrb(self.PADDED), self.PADDED, '<OptionType.ns_dnsIP4addr: 3> at offset 0 of 12 '
-                                                       'declares 3 octet(s) of value, where its fields read 4')
+    def test_a_length_padding_to_the_fields_reads_on(self) -> None:
+        items = self.assertReadOn(nrb(self.PADDED), '<OptionType.ns_dnsIP4addr: 3> at offset 0 of 12 '
+                                                    'declares 3 octet(s) of value, where its fields read 4')
+        self.assertEqual(items, [('NS_DNSIP4AddrOption', None, None), ('EndOfOption', None, None)])
 
-    def test_a_construction_and_a_rebuild_keep_the_area(self) -> None:
+    def test_a_construction_is_refused_and_a_rebuild_reads_on(self) -> None:
         from pcapkit.protocols.misc.pcapng.schema import PCAPNG
+        from pcapkit.utilities.exceptions import ProtocolError
 
-        for raw, area in ((idb(self.OVER), self.OVER), (idb(self.UNDER), self.UNDER),
-                          (nrb(self.PADDED), self.PADDED)):
-            for how in ('fields', 'data'):
-                with self.subTest(area=area.hex(), built=how), self.built(how):
-                    self.assertEqual(self.unpack(PCAPNG, raw, self.PACKET).block.options, [area])
+        for raw in (idb(self.OVER), idb(self.UNDER), nrb(self.PADDED)):
+            with self.subTest(raw=raw.hex()):
+                with self.built('fields'), self.assertRaisesRegex(ProtocolError, f'^{WARNED}'):
+                    PCAPNG.unpack(raw, len(raw), dict(self.PACKET))
+                with self.built('data'):
+                    self.assertNotIsInstance(self.unpack(PCAPNG, raw, self.PACKET).block.options[0], bytes)
 
     def test_the_padded_length(self) -> None:
         from pcapkit.protocols.misc.pcapng.schema import option_length
