@@ -229,6 +229,7 @@ Auxiliary Functions
 ~~~~~~~~~~~~~~~~~~~
 
 .. autofunction:: pcapkit.protocols.internet.ipv4.schema.option_length
+.. autofunction:: pcapkit.protocols.internet.ipv4.schema.option_length_mimic
 
 .. autofunction:: pcapkit.protocols.internet.ipv4.schema.quick_start_option_length
 

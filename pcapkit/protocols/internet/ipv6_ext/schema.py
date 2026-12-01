@@ -39,6 +39,9 @@ __all__ = [
 if TYPE_CHECKING:
     from typing import Any, Optional, Type
 
+    from typing_extensions import Literal
+
+    from pcapkit.corekit.fields.collections import LengthMismatch
     from pcapkit.corekit.fields.field import FieldBase as Field
     from pcapkit.protocols.protocol import ProtocolBase
     from pcapkit.protocols.schema import EnumMeta
@@ -351,6 +354,41 @@ def option_length(option: 'Schema') -> 'int':
     if option['type'] == Enum_Option.Pad1:
         return 1
     return cast('int', option['len']) + 2
+
+
+def option_length_mimic(engine: 'str', option: 'Schema', mismatch: 'LengthMismatch',
+                        ) -> 'Optional[Literal["accept", "fields", "refuse"]]':
+    """Return what an engine does with an option whose ``Opt Data Len`` disagrees with its fields.
+
+    Args:
+        engine: The engine :data:`~pcapkit.utilities.config.MIMIC` names.
+        option: Option unpacked schema, by its fields.
+        mismatch: How its Length disagrees with them.
+
+    Returns:
+        How :meth:`OptionField._mimic_length
+        <pcapkit.corekit.fields.collections.OptionField._mimic_length>` frames
+        and reports an option of HOPOPT or IPv6-Opts, as :ref:`mimic-mode`
+        lists for each engine: Wireshark flags it, refusing one whose fields it
+        reads past the data, and Scapy frames an option it has a class for by
+        its fields (:issue:`3296`). This follows ``dissect_opts`` as of
+        Wireshark commit ``db604f140fd1``, which goes on at a short option's
+        Length; Wireshark 4.6.10 instead goes on where its fields end.
+
+    .. versionadded:: 1.10.0
+
+    """
+    if engine == 'wireshark':
+        # NOTE: ``dissect_opt_lio`` clamps the Line ID to the Length silently, past an Opt Data Len of 0.
+        if option['type'] == Enum_Option.Line_Identification_Option and mismatch.fields > mismatch.declared > 2:
+            return 'accept'
+        return 'refuse' if mismatch.past else None
+    # NOTE: Fields running past the list leave Scapy the rest of ``_OptionsField`` as ``Raw``.
+    if engine == 'scapy' and mismatch.fields <= mismatch.left and option['type'] in (
+            Enum_Option.Router_Alert, Enum_Option.RPL_Option_0x63, Enum_Option.Jumbo_Payload,
+            Enum_Option.Home_Address):
+        return 'fields'
+    return 'accept'
 
 
 def calipso_pad_len(pkt: 'dict[str, Any]', *, prefix: 'str') -> 'int':

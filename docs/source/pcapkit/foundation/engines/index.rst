@@ -1241,6 +1241,264 @@ switch follows, and how a site refuses under its RFC, are on :ref:`rfc-conforman
        payload of protocol 33 as ``Raw``, through
        ``Packet.default_payload_class`` and ``ipv6nhcls``
        (:file:`scapy/packet.py`, :file:`scapy/layers/inet6.py`)
+   * - TCP, an option's Length,
+       :func:`~pcapkit.protocols.transport.tcp.schema.option_length_mimic`
+     - unset
+     - one that disagrees with the fields its RFC fixes ends at its Length, its
+       surplus kept or itself read short, and is warned of on a parse and
+       refused on a construction (:rfc:`9293#section-3.2`)
+   * -
+     - ``wireshark``
+     - as unset, as ``tcp_option_len_check`` flags it (:issue:`3316`); a
+       Partial Order or Alternate Checksum Request option is read and built
+       silently, as ``tcp.option`` registers no dissector for it; a Multipath
+       TCP option is read and built silently, but a short DSS, MP_FAIL or
+       MP_FASTCLOSE, or another subtype whose Length ends before its subtype's
+       octet, or MP_CAPABLE's before its flags, is refused, as
+       ``dissect_tcpopt_mptcp`` reads those within the Length
+       (:file:`dissectors/packet-tcp.c`)
+   * -
+     - ``dpkt``
+     - it is read and built silently, as ``TCP.unpack`` keeps the options as
+       raw octets (:file:`dpkt/tcp.py`)
+   * -
+     - ``scapy``
+     - it is read and built silently, as ``TCPOptionsField.m2i`` steps over
+       each option by its Length and keeps a value of another size as octets
+       (:file:`scapy/layers/inet.py`)
+   * - IPv4, an option's Length,
+       :func:`~pcapkit.protocols.internet.ipv4.schema.option_length_mimic`
+     - unset
+     - as for TCP (:rfc:`791#section-3.1`)
+   * -
+     - ``wireshark``
+     - a long one is as unset, as ``ip_fixed_option_header`` flags it; a short
+       one is refused, as its dissector reads its fields past the Length
+       ``dissect_ip_options`` hands it (:file:`dissectors/packet-ip.c`)
+   * -
+     - ``dpkt``
+     - it is read and built silently, as ``IP.unpack`` keeps the options as
+       raw octets (:file:`dpkt/ip.py`)
+   * -
+     - ``scapy``
+     - a Stream ID, MTU Probe, MTU Reply, Traceroute, Address Extension or
+       Router Alert option, whose class ``IPOption.dispatch_hook`` picks by
+       the option number, ``option & 0x1f``, is read and built silently by its
+       fields, the next option where they end, as ``IPOption.extract_padding``
+       hands the rest on; another, or one whose fields run past the options,
+       of which Scapy keeps the rest as ``Raw``, by its Length, silently.
+       Scapy reads a Security option as RFC 791's, a Timestamp option as one
+       entry, and a route of Length 2 through a negative length, which
+       :mod:`pcapkit` does not follow, as its fields there are RFC 1108's or
+       sized by the Length (:file:`scapy/layers/inet.py`)
+   * - HOPOPT and IPv6-Opts, an option's ``Opt Data Len``,
+       :func:`~pcapkit.protocols.internet.ipv6_ext.schema.option_length_mimic`
+     - unset
+     - as for TCP (:rfc:`8200#section-4.2`)
+   * -
+     - ``wireshark``
+     - as unset, as ``dissect_opts`` flags the octets a long one leaves and
+       goes on at a short one's Length, which ``ei_ipv6_opt_invalid_len``
+       flags, reading its fields past the header into what follows it
+       (:issue:`3316`); one whose fields run past the end of the data is
+       refused, as reading them throws, and a Line Identification option
+       with data is read and built silently, as ``dissect_opt_lio`` clamps
+       its Line ID to the Length. This follows ``dissect_opts`` as of
+       Wireshark commit ``db604f140fd1``; Wireshark 4.6.10 instead goes on
+       where a short option's fields end (:file:`dissectors/packet-ipv6.c`)
+   * -
+     - ``dpkt``
+     - it is read and built silently, as ``IP6OptsHeader.unpack`` steps over
+       each option by its Length (:file:`dpkt/ip6.py`)
+   * -
+     - ``scapy``
+     - a Router Alert, RPL (``0x63``), Jumbo Payload or Home Address option
+       is read and built silently by its fields, the next option where they
+       end, as its class's ``extract_padding`` hands the rest on; another, or
+       one whose fields run past the options, of which ``_OptionsField`` keeps
+       the rest as ``Raw``, by its Length, silently, as ``HBHOptUnknown``
+       reads it (:file:`scapy/layers/inet6.py`)
+   * - ICMPv6, a Neighbor Discovery option's Length,
+       :func:`~pcapkit.protocols.internet.icmpv6.schema.nd_option_length_mimic`
+     - unset
+     - as for TCP (:rfc:`4861#section-4.6`)
+   * -
+     - ``wireshark``
+     - a long one is as unset, as ``dissect_icmpv6_nd_opt`` flags the octets
+       it leaves, but for an RDNSS option, whose addresses it reads to the
+       Length; a short one is read and built silently, its fields read past
+       it, and refused where they run past the data
+       (:file:`dissectors/packet-icmpv6.c`)
+   * -
+     - ``dpkt``
+     - as unset: ``ICMP6`` reads no Neighbor Discovery option
+       (:file:`dpkt/icmp6.py`)
+   * -
+     - ``scapy``
+     - a Prefix Information, MTU, Advertisement Interval, Home Agent
+       Information or PREF64 option is read and built silently by its fields,
+       the octets after them read as the next option, as its class's
+       ``guess_payload_class`` hands them on; another, or one whose fields run
+       past the message, by its Length, silently. An option after it of
+       Length 0, which Scapy reads as ``ICMPv6NDOptUnknown``, :mod:`pcapkit`
+       refuses, as :rfc:`4861#section-4.6` has a node discard such a message
+       (:file:`scapy/layers/inet6.py`)
+   * - SCTP, a chunk's Length,
+       :func:`~pcapkit.protocols.transport.sctp.schema.chunk_length_mimic`
+     - unset
+     - as for TCP, the Length padded to 4 octets (:rfc:`9260#section-3.2`)
+   * -
+     - ``wireshark``
+     - it is read and built silently, as ``dissect_sctp_chunk`` flags none;
+       a SACK or SHUTDOWN whose fields run past its padded Length is refused,
+       as ``dissect_sack_chunk`` reads the blocks its counts give and
+       ``dissect_shutdown_chunk`` its TSN (:file:`dissectors/packet-sctp.c`)
+   * -
+     - ``dpkt``
+     - it is read and built silently, as ``SCTP.unpack`` steps over each
+       chunk by its Length and keeps its value raw. DPKT pads only a DATA
+       chunk's Length, which :mod:`pcapkit` does not follow, as it would
+       misread a padded chunk of another type (:file:`dpkt/sctp.py`)
+   * -
+     - ``scapy``
+     - it is read and built silently by its Length. Scapy hands on what
+       follows a class of fixed or counted fields and sizes another's value
+       by its Length, which :mod:`pcapkit` follows only as far as the Length,
+       as its chunks size their padding by it (:file:`scapy/layers/sctp.py`)
+   * - SCTP, a parameter's or error cause's Length,
+       :func:`~pcapkit.protocols.transport.sctp.schema.parameter_length_mimic`,
+       :func:`~pcapkit.protocols.transport.sctp.schema.heartbeat_parameter_length_mimic`
+       and :func:`~pcapkit.protocols.transport.sctp.schema.cause_length_mimic`
+     - unset
+     - as for a chunk (:rfc:`9260#section-3.2.1`)
+   * -
+     - ``wireshark``
+     - it is read and built silently, as ``dissect_parameters`` and
+       ``dissect_error_causes`` hand each one on padded to 4 octets, the last
+       what is left of its chunk's Length; one whose fields run past those is
+       refused, as reading them throws, its list kept as octets as for any
+       refused item (:issue:`3221`). A last parameter whose Length leaves
+       padding inside its chunk's Length is as unset, as
+       ``dissect_parameter`` flags it with
+       ``ei_sctp_parameter_padding``; so is a HEARTBEAT's first parameter its
+       chunk's value outlasts, as ``dissect_heartbeat_chunk`` hands it the
+       value as its last parameter, refusing one whose fields run past the
+       value, and those after it, which Wireshark reads none of.
+       ``dissect_error_cause`` flags no cause (:file:`dissectors/packet-sctp.c`)
+   * -
+     - ``dpkt``
+     - as unset: ``SCTP.unpack`` keeps a chunk's value raw (:file:`dpkt/sctp.py`)
+   * -
+     - ``scapy``
+     - an IPv4 Address, IPv6 Address, Cookie Preservative or Forward-TSN
+       Supported parameter is read and built silently by its fields, with no
+       padding, whatever its Length, the next where they end, as
+       ``_SCTPChunkParam.extract_padding`` hands the rest on; another, or one
+       whose fields, padded as its Length gives, run past the list, of which
+       ``ChunkParamField`` keeps the rest as ``Raw``, by its Length, silently.
+       One whose fields alone reach into its chunk's padding keeps the list as
+       octets, as Scapy keeps those its chunk's Length leaves as ``Raw``. A
+       list the next item of which then fails to frame is kept as octets,
+       where Scapy keeps the rest as ``Raw``, which :mod:`pcapkit` does not
+       follow, as it keeps a list holding an item it cannot read whole
+       (:issue:`3221`); so is one holding another parameter whose Length is
+       below its four-octet header, its value sized by a negative length,
+       which :mod:`pcapkit` does not follow, as that value takes in the items
+       after it. An error cause is as unset, as ``SCTPChunkError`` and
+       ``SCTPChunkAbort`` keep the causes as octets
+       (:file:`scapy/layers/sctp.py`)
+   * - PCAP-NG, an option's or NRB record's Length,
+       :func:`~pcapkit.protocols.misc.pcapng.schema.area_length_mimic`
+     - unset
+     - as for TCP, the Length padded to 4 octets, in every block's area
+       (draft-ietf-opsawg-pcapng-06 section 3.5)
+   * -
+     - ``wireshark``
+     - it is read and built silently, as ``pcapng_process_options`` steps over
+       each option by its padded Length and ``pcapng_process_uint8_option``
+       and its siblings skip a value of another size. A custom option short
+       of its PEN, an empty ``if_filter``, a packet block's ``flags``,
+       ``hash``, ``dropcount``, ``packetid``, ``queue`` or ``verdict`` option
+       of another size, and an NRB IPv4 or IPv6 record short of its address,
+       are refused, the area kept as captured; Wireshark's
+       ``WTAP_ERR_BAD_FILE`` ends the read, which :mod:`pcapkit` does not
+       follow, as it would lose every block after. An NRB end record ends the
+       records, the options read after its header, as
+       ``pcapng_read_name_resolution_block`` reads them
+       (:file:`wiretap/pcapng.c`)
+   * -
+     - ``dpkt``
+     - one of an SHB, IDB, EPB or PB is read and built silently, as
+       ``PcapngOption.unpack`` reads it by its Length, but an ``if_tsresol`` or
+       ``if_tsoffset`` of another size is refused, as ``Reader.__init__``
+       unpacks it. DPKT unpacks the first IDB's alone, which :mod:`pcapkit`
+       does not follow, as a block's options know no place in the file;
+       another block's are as unset, as ``Reader.__iter__`` skips its block
+       (:file:`dpkt/pcapng.py`)
+   * -
+     - ``scapy``
+     - one of an SHB, IDB or EPB is read and built silently, as
+       ``RawPcapNgReader._read_options`` reads it by its padded Length, but an
+       ``opt_endofopt`` or ``if_tsresol`` of another size is as unset, as Scapy
+       warns of it, and an ``epb_flags`` one is refused, as
+       ``_read_block_epb`` raises :exc:`EOFError`, but for one of Length 0,
+       which it skips as empty; another block's is as unset, as Scapy reads
+       none of its options (:file:`scapy/utils.py`)
+   * - Mobility Header, an option's ``Option Length``,
+       :func:`~pcapkit.protocols.internet.mh.schema.option_length_mimic`, and an
+       ANI sub-option's,
+       :func:`~pcapkit.protocols.internet.mh.schema.ani_suboption_length_mimic`
+     - unset
+     - as for TCP, in every option and sub-option list
+       (:rfc:`6275#section-6.2.1`)
+   * -
+     - ``wireshark``
+     - a long one is as unset, as ``mip6_fixed_option_header`` flags it, but an
+       MN-ID, GRE Key or Redirect option is read and built silently; a short
+       one is refused, as its dissector reads past the Length
+       ``dissect_mipv6_options`` hands it, but an MN-ID option is read and
+       built silently, and a Care-of Test or Delegated Mobile Network Prefix
+       option is as unset. A type no ``mip6.option`` dissector is registered
+       for is as unset, and so is every sub-option list but ANI's, whose
+       Network-Identifier and Geo-Location sub-options are read and built
+       silently by their fields, the next one where they end, as
+       ``dissect_pmip6_opt_acc_net_id`` reads them
+       (:file:`dissectors/packet-mip6.c`)
+   * -
+     - ``dpkt``
+     - as unset, since DPKT reads no Mobility Header (:file:`dpkt/ip6.py`)
+   * -
+     - ``scapy``
+     - an option ``moboptcls`` maps to a class of fixed fields, Binding
+       Refresh Advice to Care-of Test Init, is read and built silently by
+       them, the next one where they end, as ``_MIP6OptAlign.extract_padding``
+       hands the rest on; another, or one whose fields run past the options,
+       by its Length, silently. The sub-option lists, which Scapy reads none
+       of, are as unset (:file:`scapy/layers/inet6.py`)
+   * - HIP, a parameter's ``Length``,
+       :func:`~pcapkit.protocols.internet.hip.schema.parameter_length_mimic`
+     - unset
+     - as for TCP (:rfc:`7401#section-5.2.1`)
+   * -
+     - ``wireshark``
+     - it is read and built silently, as ``dissect_hip_common`` steps over
+       each parameter by its Length and ``dissect_hip_tlv`` checks the Length
+       of none the list reports. Its ``ei_hip_tlv_host_id_hdr_alg`` flags a
+       HOST_ID's algorithm, whatever its Length, and
+       ``ei_hip_tlv_sig_len`` a version 2 HIP_SIGNATURE shorter than its
+       algorithm, which :mod:`pcapkit` refuses under every value, as its
+       signature's length runs negative. A short one whose fields run past
+       the packet throws, which :mod:`pcapkit` does not follow, as its fields
+       sized by the Length do not tell where Wireshark's end
+       (:file:`dissectors/packet-hip.c`)
+   * -
+     - ``dpkt``
+     - as unset, since DPKT reads no HIP: ``IP6.unpack`` reads the extension
+       headers ``EXT_HDRS`` lists, which leave it out (:file:`dpkt/ip6.py`)
+   * -
+     - ``scapy``
+     - as unset, since Scapy has no HIP layer: ``IPv6`` hands its payload on
+       as ``Raw`` (:file:`scapy/layers/inet6.py`)
 
 Whatever the value, IPv4 reassembly reports no whole datagram (:issue:`2961`), and
 TCP flow tracing opens a new flow on a SYN that reuses a flow's endpoints, as

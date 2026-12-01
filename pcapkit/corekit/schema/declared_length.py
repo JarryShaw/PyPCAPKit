@@ -41,9 +41,12 @@ def declared_octets(option: 'Schema', measure: 'Callable[[Any], int]') -> 'Optio
     Returns:
         The option's octets and the surplus kept as its ``__remainder__``, or
         the octets of the short read its Length ended inside its fields, which
-        ``measure`` then gives as all the octets read. :data:`None` for an option
-        whose fields take its Length, and for one a capture cut, which the
-        protocol's reader handles as a cut (:issue:`2694`).
+        ``measure`` then gives as all the octets read; or the octets its fields
+        read, where an engine framing it by its fields left its Length
+        disagreeing with them, as the field marks it with ``__fields_framed__``
+        (:issue:`3296`). :data:`None` for an option whose fields take its
+        Length, and for one a capture cut, which the protocol's reader handles as
+        a cut (:issue:`2694`).
 
     """
     record = option.__dict__
@@ -51,6 +54,8 @@ def declared_octets(option: 'Schema', measure: 'Callable[[Any], int]') -> 'Optio
         return bytes(option) + cast('bytes', record['__remainder__'])
     if '__short_read__' in record and measure(option) == sum(map(len, option.__buffer__.values())):
         return bytes(option)
+    if record.get('__fields_framed__'):
+        return b''.join(option.__buffer__.values())
     return None
 
 

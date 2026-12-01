@@ -391,6 +391,7 @@ Auxiliary Functions
 ~~~~~~~~~~~~~~~~~~~
 
 .. autofunction:: pcapkit.protocols.transport.tcp.schema.option_length
+.. autofunction:: pcapkit.protocols.transport.tcp.schema.option_length_mimic
 .. autofunction:: pcapkit.protocols.transport.tcp.schema.mptcp_data_selector
 .. autofunction:: pcapkit.protocols.transport.tcp.schema.mptcp_add_address_selector
 .. autofunction:: pcapkit.protocols.transport.tcp.schema.mptcp_dss_checksum
