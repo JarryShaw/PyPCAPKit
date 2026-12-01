@@ -270,6 +270,15 @@ NOT_A_COPY = {
     ('pcapkit/protocols/application/dtls/schema.py', "{'epoch': (6, 2)}"):
         "the EE bits of a DTLS 1.3 unified header, at bit 6 of its first octet "
         '(:rfc:`9147#section-4.1`), not the IPv6 Next Header offset',
+    ('pcapkit/protocols/application/ssl/const.py', '_SESSION_ID_MAX_LENGTH = 32'):
+        'the longest TLS/DTLS legacy_session_id (:rfc:`9846#section-4.2.2`), not an Interface '
+        'Description Block minimum',
+    ('pcapkit/protocols/application/ssl/protocol.py', '6 + len(item.identity)'):
+        "a PskIdentity's identity length and obfuscated_ticket_age octets "
+        '(:rfc:`9846#section-4.3.11`), not the IPv6 Next Header offset',
+    ('pcapkit/protocols/application/ssl/protocol.py', 'len(binder) < 32'):
+        'the shortest PskBinderEntry (:rfc:`9846#section-4.3.11`), not an Interface Description '
+        'Block minimum',
     ('pcapkit/protocols/application/ssl/protocol.py', 'self._read_octets(size=32)'):
         "a TLS/DTLS ClientHello/ServerHello Random is 32 octets (:rfc:`9846#section-4.2.2`), "
         'not an Interface Description Block minimum',
