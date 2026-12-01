@@ -132,6 +132,7 @@ from pcapkit.protocols.internet.icmpv6.schema import UnknownOption as Schema_Unk
 from pcapkit.protocols.misc.no_payload.protocol import NoPayload
 from pcapkit.protocols.schema import Schema
 from pcapkit.utilities import config
+from pcapkit.utilities.conformance import nonconforming
 from pcapkit.utilities.exceptions import BaseError, CaughtByCaller, ProtocolError
 from pcapkit.utilities.warnings import RegistryWarning, warn
 
@@ -1665,7 +1666,10 @@ class ICMPv6(ICMP[Data_ICMPv6, Schema_ICMPv6],
 
         The names are read uncompressed, as :rfc:`1035#section-3.1` lays them
         out, up to the first zero octet that starts none: the zero padding
-        :rfc:`8106#section-5.2` ends the field with.
+        :rfc:`8106#section-5.2` ends the field with. A name holding a
+        compression pointer, which that section forbids, ends the list
+        instead, and the padding runs from its first octet, the pointer not
+        followed (:issue:`3268`).
 
         Args:
             schema: parsed option schema
@@ -1677,7 +1681,20 @@ class ICMPv6(ICMP[Data_ICMPv6, Schema_ICMPv6],
         Raises:
             ProtocolError: If the Length is below 2, the minimum the receiver
                 checks (:rfc:`8106#section-5.3.1`), or a name runs past the
-                field, or holds a label type other than a plain label.
+                field, or holds a label type other than a plain label or a
+                pointer; or, on a construction, if a name holds a pointer,
+                unless :data:`~pcapkit.utilities.config.MIMIC` is
+                ``'wireshark'`` or ``'scapy'``.
+
+        Warns:
+            ProtocolWarning: If, on a parse or a rebuild, a name holds a
+                pointer, unless :data:`~pcapkit.utilities.config.MIMIC` is
+                ``'wireshark'`` or ``'scapy'``, which read it on silently.
+
+        .. versionchanged:: 1.10.0
+
+           A name holding a compression pointer ends the list and is warned of
+           on a parse, and refused on a construction (:issue:`3268`).
 
         """
         if schema.length < 2:
@@ -1687,8 +1704,15 @@ class ICMPv6(ICMP[Data_ICMPv6, Schema_ICMPv6],
         names = []  # type: list[str]
         pos = 0
         while pos < len(field) and field[pos]:
-            labels, _, _, pos = read_name(field, pos, compression=False, alias=self.alias)
+            labels, _, pointer, end = read_name(field, pos, follow=False, alias=self.alias)
+            if pointer is not None:
+                # NOTE: Wireshark's get_dns_name and Scapy's DomainNameListField read it silently.
+                nonconforming(f'{self.alias}: [OptNo {schema.type}] invalid DNSSL domain name: '
+                              'compression pointer',
+                              mimic='accept' if config.MIMIC in ('wireshark', 'scapy') else None)
+                break
             names.append(name_to_text(labels))
+            pos = end
         return Data_DNSSLOption(
             type=schema.type,
             length=schema.length * 8,
@@ -2809,6 +2833,8 @@ class ICMPv6(ICMP[Data_ICMPv6, Schema_ICMPv6],
                 (:rfc:`1035#section-5.1`), each written uncompressed.
             padding: octets past the last name; the zeros that end the option
                 on an 8-octet boundary (:rfc:`8106#section-5.2`) when not given.
+                Octets from a name holding a compression pointer on, as
+                :meth:`_read_opt_dnssl` reads them, are written as given.
             **kwargs: arbitrary keyword arguments.
 
         Returns:
@@ -2818,9 +2844,13 @@ class ICMPv6(ICMP[Data_ICMPv6, Schema_ICMPv6],
             ProtocolError: If ``reserved`` is not two octets, ``lifetime`` does
                 not fit 32 bits, a name is refused or is the root, whose zero
                 octet would read as the padding, ``padding`` starts with a
-                nonzero octet, which would read as a name, or the option is no
-                whole number of 8-octet units from 2 (:rfc:`8106#section-5.2`)
-                up to 255.
+                nonzero octet that opens no name holding a pointer, so would
+                read as a name or be refused, or the option is no whole number
+                of 8-octet units from 2 (:rfc:`8106#section-5.2`) up to 255.
+
+        .. versionchanged:: 1.10.0
+
+           ``padding`` may open with a name holding a pointer (:issue:`3268`).
 
         """
         if option is not None:
@@ -2834,7 +2864,8 @@ class ICMPv6(ICMP[Data_ICMPv6, Schema_ICMPv6],
         names = b''.join(make_name(item, alias=self.alias) for item in labels)
         if padding is None:
             padding = bytes(-(8 + len(names)) % 8)
-        elif not isinstance(padding, (bytes, bytearray)) or padding[:1] not in (b'', b'\x00'):
+        elif not isinstance(padding, (bytes, bytearray)) or padding[:1] not in (b'', b'\x00') \
+                and read_name(padding, 0, follow=False, alias=self.alias)[2] is None:
             raise ProtocolError(f'{self.alias}: invalid padding: {padding!r}')
         length = self._make_nd_length(8 + len(names) + len(padding), type=type)
         if length < 2:

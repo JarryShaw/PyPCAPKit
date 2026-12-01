@@ -467,6 +467,27 @@ switch follows, and how a site refuses under its RFC, are on :ref:`rfc-conforman
      - it is read and built, as the pointer of ``IPOption_RR``, which
        ``IPOption_LSRR`` and ``IPOption_SSRR`` extend, and of
        ``IPOption_Timestamp`` is a plain ``ByteField`` (:file:`scapy/layers/inet.py`)
+   * - ICMPv6, :meth:`ICMPv6._read_opt_dnssl
+       <pcapkit.protocols.internet.icmpv6.protocol.ICMPv6._read_opt_dnssl>`
+     - unset
+     - a DNS Search List name holding a compression pointer ends the list, the
+       field kept from its first octet as padding; it is warned of on a parse
+       and refused on construction (:rfc:`8106#section-5.2`)
+   * -
+     - ``wireshark``
+     - it ends the list silently, and is built. ``get_dns_name`` reads it on,
+       following the pointer from the name's own first octet, an offset no RFC
+       defines, so :mod:`pcapkit` does not follow it
+       (:file:`dissectors/packet-icmpv6.c`)
+   * -
+     - ``dpkt``
+     - as unset: ``ICMP6`` reads no Neighbor Discovery option
+       (:file:`dpkt/icmp6.py`)
+   * -
+     - ``scapy``
+     - it ends the list silently, and is built. ``DomainNameListField.m2i``
+       reads it on, the pointer's first octet as a label length
+       (:file:`scapy/layers/inet6.py`)
 
 Whatever the value, IPv4 reassembly reports no whole datagram (:issue:`2961`), and
 TCP flow tracing opens a new flow on a SYN that reuses a flow's endpoints, as

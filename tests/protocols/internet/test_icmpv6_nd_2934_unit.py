@@ -276,7 +276,8 @@ class NDParseTests(unittest.TestCase):
                 ('long MTU', bytes.fromhex('0502') + bytes(14)),
                 ('even RDNSS', bytes.fromhex('1904') + bytes(30)),
                 ('long Route Information', bytes.fromhex('1804') + bytes(30)),
-                ('compressed DNSSL name', bytes.fromhex('1f02' '0000' '00000000' 'c00c') + bytes(6)),
+                # A whole pointer warns and reads on (#3268); one cut by the option does not.
+                ('DNSSL pointer past the option', bytes.fromhex('1f02' '0000' '00000000' '06') + b'abcdef\xc0'),
                 ('DNSSL name past the option', bytes.fromhex('1f02' '0000' '00000000' '09') + bytes(7)),
         ):
             packet = RS[:8] + option
