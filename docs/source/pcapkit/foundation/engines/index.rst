@@ -1175,6 +1175,35 @@ switch follows, and how a site refuses under its RFC, are on :ref:`rfc-conforman
    * -
      - ``scapy``
      - as for a Type 2 header's ``Hdr Ext Len``
+   * - DCCP, an option's Length, :meth:`DCCP._check_option_length
+       <pcapkit.protocols.transport.dccp.protocol.DCCP._check_option_length>`
+     - unset
+     - an NDP Count Length outside ``3`` to ``8`` (:rfc:`4340#section-7.7`), a
+       Timestamp or Data Checksum Length other than ``6``
+       (:rfc:`4340#section-13.1`, :rfc:`4340#section-9.3`), a Timestamp Echo
+       Length other than ``6``, ``8`` or ``10`` (:rfc:`4340#section-13.3`) and
+       an Elapsed Time Length other than ``4`` or ``6``
+       (:rfc:`4340#section-13.2`) warn on a parse and are refused on a
+       construction, and the option is read by its Length
+   * -
+     - ``wireshark``
+     - as unset, as ``dissect_options`` flags each with expert info and reads
+       on; but an NDP Count of Length ``2`` is refused, as on a protocol tree
+       its zero-octet ``FT_UINT64`` makes ``get_uint64_value`` throw
+       ``ReportedBoundsError`` (:file:`dissectors/packet-dccp.c`,
+       :file:`proto.c`)
+   * -
+     - ``dpkt``
+     - as unset, since DPKT reads no DCCP: ``IP.unpack`` and ``IP6.unpack``
+       keep the payload of protocol 33 as octets, as ``__load_protos`` finds
+       no module for its ``IP_PROTO_SEP`` (:file:`dpkt/ip.py`,
+       :file:`dpkt/ip6.py`)
+   * -
+     - ``scapy``
+     - as unset, since Scapy has no DCCP layer: ``IP`` and ``IPv6`` keep the
+       payload of protocol 33 as ``Raw``, through
+       ``Packet.default_payload_class`` and ``ipv6nhcls``
+       (:file:`scapy/packet.py`, :file:`scapy/layers/inet6.py`)
 
 Whatever the value, IPv4 reassembly reports no whole datagram (:issue:`2961`), and
 TCP flow tracing opens a new flow on a SYN that reuses a flow's endpoints, as

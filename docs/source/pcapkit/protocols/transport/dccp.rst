@@ -96,6 +96,7 @@ header 12 octets long. The fields of the packet type, then the options, follow.
    .. automethod:: _make_opt_elapsed_time
    .. automethod:: _make_opt_data_checksum
    .. automethod:: _verify_pseudo_checksum
+   .. automethod:: _check_option_length
 
 Header Schemas
 --------------
@@ -265,6 +266,9 @@ Constants
 .. autodata:: pcapkit.protocols.transport.dccp.const.DCCP_MAX_HEADER_LEN
 
 .. autodata:: pcapkit.protocols.transport.dccp.const.DCCP_SINGLE_OCTET_OPTION_MAX
+
+.. autodata:: pcapkit.protocols.transport.dccp.const.OPTION_LENGTHS
+   :no-value:
 
 .. autodata:: pcapkit.protocols.transport.dccp.const.ACK_TYPES
    :no-value:

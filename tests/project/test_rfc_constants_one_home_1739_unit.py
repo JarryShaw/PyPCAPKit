@@ -579,7 +579,9 @@ UNRELATED = {
     'pcapkit/protocols/misc/pcapng/const.py': ((9,), 'an epb_flags bit offset'),
     'pcapkit/protocols/misc/pcapng/protocol.py': ((65535,), 'a 16-bit mask'),
     'pcapkit/protocols/misc/pcapng/schema.py': ((65535,), 'a 16-bit field default'),
-    'pcapkit/protocols/transport/dccp/protocol.py': ((6, 65535), 'DCCP option lengths, the 2-bit shift of '
+    'pcapkit/protocols/transport/dccp/const.py': ((6,), 'the DCCP option Lengths RFC 4340 fixes '
+                                                  '(#3318)'),
+    'pcapkit/protocols/transport/dccp/protocol.py':((6, 65535), 'DCCP option lengths, the 2-bit shift of '
                                             'an Ack Vector state, and the largest 2-octet '
                                             'Elapsed Time'),
     'pcapkit/protocols/transport/dccp/schema.py': ((6,), 'a 48-bit DCCP sequence or '

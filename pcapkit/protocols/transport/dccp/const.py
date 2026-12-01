@@ -5,10 +5,12 @@
 
 """
 
+from pcapkit.const.dccp.option import Option as Enum_Option
 from pcapkit.const.dccp.packet_type import PacketType as Enum_PacketType
 
 __all__ = [
     'DCCP_MIN_HEADER_LEN', 'DCCP_MAX_HEADER_LEN', 'DCCP_SINGLE_OCTET_OPTION_MAX',
+    'OPTION_LENGTHS',
     'ACK_TYPES', 'SERVICE_TYPES', 'RESET_TYPE',
 ]
 
@@ -23,6 +25,22 @@ DCCP_MAX_HEADER_LEN = 1020
 #: Option types up to this one are single octets, without a length,
 #: :rfc:`4340#section-5.8`.
 DCCP_SINGLE_OCTET_OPTION_MAX = 31
+
+#: The Lengths :rfc:`4340` allows the option types whose Length it fixes, by
+#: type, as its option table (:rfc:`4340#section-5.8`) and their sections give
+#: them: NDP Count (:rfc:`4340#section-7.7`), Timestamp
+#: (:rfc:`4340#section-13.1`), Timestamp Echo (:rfc:`4340#section-13.3`),
+#: Elapsed Time (:rfc:`4340#section-13.2`) and Data Checksum
+#: (:rfc:`4340#section-9.3`).
+#:
+#: .. versionadded:: 1.10.0
+OPTION_LENGTHS = {
+    Enum_Option.NDP_Count: (3, 4, 5, 6, 7, 8),
+    Enum_Option.Timestamp: (6,),
+    Enum_Option.Timestamp_Echo: (6, 8, 10),
+    Enum_Option.Elapsed_Time: (4, 6),
+    Enum_Option.Data_Checksum: (6,),
+}
 
 #: Packet types carrying an Acknowledgement Number Subheader -- every one
 #: :rfc:`4340#section-5` defines but DCCP-Request and DCCP-Data. DCCP-Listen
