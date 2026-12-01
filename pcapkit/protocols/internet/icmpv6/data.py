@@ -719,7 +719,10 @@ class CompressedName(Data):
     """
 
     #: Name in presentation form (:rfc:`1035#section-5.1`), the pointer
-    #: followed; :obj:`None` where Wireshark takes its pointers as looping.
+    #: followed, as
+    #: :meth:`~pcapkit.protocols.internet.icmpv6.protocol.ICMPv6._read_dnssl_pointer`
+    #: reads it; :obj:`None` where Wireshark takes its pointers as looping, or
+    #: the name as too long.
     name: 'Optional[str]'
     #: Labels written in full before the pointer.
     labels: 'tuple[bytes, ...]'

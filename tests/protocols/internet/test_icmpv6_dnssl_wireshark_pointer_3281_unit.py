@@ -11,9 +11,8 @@ the pointer. Under ``wireshark``:
   the pointer, named as followed, and the list goes on; where ``expand_dns_name`` takes its
   pointers as looping, at a target 4 octets past a pointer's first or at the 256th pointer,
   the name is None;
-* a target past the option is refused, as Wireshark throws one past the ICMPv6 message as
-  malformed, quietly behind IPv6 (#2588); one in a later option, which Wireshark reads, is
-  refused too, the target being read inside the option alone;
+* a target past the ICMPv6 message is refused, as Wireshark throws it as malformed, quietly
+  behind IPv6 (#2588); one in a later option is read, as Wireshark reads it (#3304);
 * a rebuild from the data model or its dict is byte-exact, and a construction builds a
   ``CompressedName``, which unset and ``dpkt`` refuse, as #3268 has it.
 
@@ -110,8 +109,8 @@ def expand_dns_name(tvb: bytes, offset: int, dns_data_offset: int) -> 'tuple[Opt
 def get_dns_name(tvb: bytes, offset: int, dns_data_offset: int) -> 'tuple[Optional[list[bytes]], int, bool]':
     """``get_dns_name``: :func:`expand_dns_name`, and its ``MIN_DNAME_LEN`` checks."""
     labels, length, pointer = expand_dns_name(tvb, offset, dns_data_offset)
-    if labels == [] and length <= 2:  # <Root>
-        return labels, length, pointer
+    if labels is not None and (labels == [] or labels[0][:1] == b'\x00') and length <= 2:  # <Root>, #3304
+        return [], length, pointer
     if length < 2 or (length > 2 and labels == []):
         raise Malformed(offset)
     return labels, length, pointer
@@ -302,9 +301,9 @@ class TestDNSSLWiresharkPointer(unittest.TestCase):
                 ('past the option', b'\x03foo\xc0\x3f'),
                 ('a label running past it', b'\xc0\x02' b'\x09'),
                 ('a pointer running past it', b'\xc0\x07' + bytes(5) + b'\xc0'),
-                # 0x80 throws in Wireshark too; an extended label refuses, as in the name itself.
+                # 0x80 throws in Wireshark too; an extended label but 0x41 refuses (#3304).
                 ('a reserved label type', b'\xc0\x02' b'\x80\x00'),
-                ('an extended label', b'\xc0\x02' b'\x41\x08\xff\x00'),
+                ('an extended label', b'\xc0\x03' b'\x00' b'\x42\x00'),
         ):
             packet = RA + dnssl(names)
             with self.subTest(case=label):
@@ -317,13 +316,17 @@ class TestDNSSLWiresharkPointer(unittest.TestCase):
                 self.assertEqual((option.padding, messages),
                                  (dnssl(names)[8:], [f'logged: {MESSAGE}', f'warned: {MESSAGE}']))
 
-    def test_a_target_in_a_later_option_is_refused(self) -> None:
-        # Wireshark reads the MTU option after the DNSSL one: its Length 1 as a label length.
+    def test_a_target_in_a_later_option_is_read(self) -> None:
+        # Wireshark reads the MTU option after the DNSSL one: its Length 1 as a label length (#3304).
         names = b'\x03foo\xc0\x09' + bytes(2)
         mtu = bytes.fromhex('0501' '0000' '000005dc')
         packet = RA + dnssl(names) + mtu
         self.assertEqual(wireshark_dnssl(packet, len(RA)), [([b'foo', b'\x00'], True)])
-        self.assertRefused(packet)
+        with self.mimic('wireshark'), reported() as messages:
+            layer = self.parse(packet)
+        self.assertEqual((layer.info.options[31].domain_names, messages),
+                         ((self.compressed('foo.\\000.', (b'foo',), 9),), []))
+        self.assertRebuilds(layer)
 
     def test_a_construction(self) -> None:
         from pcapkit.utilities.exceptions import ProtocolError
