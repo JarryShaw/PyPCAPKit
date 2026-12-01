@@ -761,11 +761,17 @@ switch follows, and how a site refuses under its RFC, are on :ref:`rfc-conforman
      - it is read silently as a
        :class:`~pcapkit.protocols.internet.icmpv6.data.CompressedName`, and
        built, and the list goes on. ``get_dns_name`` follows the pointer from
-       the name's own first octet, an offset no RFC defines; where
-       ``expand_dns_name`` takes the pointers as looping, the name is
-       :obj:`None`. A target past the option is refused: Wireshark refuses one
-       past the ICMPv6 message as malformed, and reads one in a later option,
-       which :mod:`pcapkit` does not (:file:`dissectors/packet-icmpv6.c`,
+       the name's own first octet, an offset no RFC defines, into the rest of
+       the ICMPv6 message, a later option included, and refuses a target past
+       it as malformed. The name is :obj:`None` where ``expand_dns_name``
+       takes the pointers as looping or the name as too long for
+       ``MAX_DNAME_LEN``, and the root where it is the pointer alone and leads
+       to the root label or to a label opening with a zero octet, as
+       ``get_dns_name`` keys ``<Root>`` on that octet. A ``0x41`` bitstring
+       label at a target is read, named ``\[x<hex>/<count>]`` as Wireshark
+       writes it; another extended label there is refused, since Wireshark
+       reads the next name from the octet after that label's first, an offset
+       no list of names rebuilds (:file:`dissectors/packet-icmpv6.c`,
        :file:`dissectors/packet-dns.c`)
    * -
      - ``dpkt``
