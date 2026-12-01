@@ -1488,6 +1488,33 @@ warnings:
          Q --> T["tests/protocols/test_t*"]
          T --> D["tests/protocols: schema/ and the names no range takes"]
 
+  ``tests/protocols/internet`` outgrew its heap as well (:issue:`3297`). Jobs
+  142272777640 and 142275891770, on ``91f006378`` and :pr:`3282`'s ``993518fe3``,
+  each lost a worker in that run, 1056 and 873 s into it, with no OOM kill and no
+  ``MemoryError``; the run's largest worker was 14-17 minutes old and last sampled at
+  2.47-2.48 GiB RSS. Its JUnit seconds came to 2.7-2.9 times ``tests/const``'s there,
+  against 2.5 in job 142306087154, on :pr:`3285`'s ``f0b90c39c``, which lost none. So
+  its own files are cut by name range too, after ``test_ipv4*``, ``test_ipv6*`` and
+  ``test_igmp*``, at ``test_[a-h]*``, ``test_icmp*`` and ``test_mh_[a-m]*``, by job
+  142272777640's JUnit seconds: 748.1, 781.0 and 461.5, and 912.9 for the directory's
+  remainder, against ``tests/const``'s 1081.7, and under ``tests/const``'s in the other
+  two jobs too. By the estimate above, with 47-93 s in place of the 50, as the three
+  jobs' shards of no more JUnit seconds than ``tests/const`` took, no new run takes
+  more than 6.6 minutes in any of them. The leg took 10139 s of the ``timeout``'s
+  10800 in job 142272777640, and, with the split's three extra runs at 47-93 s each,
+  comes to about 10280-10420 s there (estimate, rounded to 10 s). In run order:
+
+  .. mermaid::
+
+     flowchart TD
+         V4["tests/protocols/internet/test_ipv4*"]
+         V4 --> V6["tests/protocols/internet/test_ipv6*"]
+         V6 --> IG["tests/protocols/internet/test_igmp*"]
+         IG --> AH["tests/protocols/internet/test_[a-h]*"]
+         AH --> IC["tests/protocols/internet/test_icmp*"]
+         IC --> MH["tests/protocols/internet/test_mh_[a-m]*"]
+         MH --> R["tests/protocols/internet: the names no glob takes"]
+
   The runs share the step's ``timeout``, scope and
   watcher, so the caps hold over the whole tier; on ``timeout``'s SIGINT the run in
   progress writes its JUnit file and no later one starts. Each shard's run writes a
