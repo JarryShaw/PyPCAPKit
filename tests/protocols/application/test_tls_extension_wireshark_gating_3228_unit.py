@@ -11,9 +11,10 @@ octet left as trailing, so the extension is empty there. ``connection_id``'s
 ``ssl_dissect_hnd_hello_ext_connection_id`` reads the length octet before it looks at the
 message, past the end of an empty body, and #3224 keeps its octets outside the hellos.
 
-Unset, and with ``dpkt`` or ``scapy``, #2853's RFC gating stays, which
+Unset, and with ``dpkt``, #2853's RFC gating stays, which
 ``test_tls_extension_message_gating_2853_unit.py`` and ``test_tls_hello_extensions_2810_unit.py``
-pin; :class:`OtherValueTests` checks the switch leaves it alone.
+pin; :class:`OtherValueTests` checks the switch leaves it alone. ``scapy``'s gating is
+``test_tls_extension_scapy_gating_3264_unit.py``'s.
 
 """
 from __future__ import annotations
@@ -408,12 +409,12 @@ class ReadMakeAgreementTests(unittest.TestCase):
 
 
 class OtherValueTests(unittest.TestCase):
-    """Unset, ``dpkt`` and ``scapy`` read and build each type alike, under its RFC (#2853)."""
+    """Unset and ``dpkt`` read and build each type alike, under its RFC (#2853)."""
 
     def setUp(self) -> None:
         reimport_once_per_class(self)
 
-    def test_only_wireshark_moves_the_messages(self) -> None:
+    def test_dpkt_leaves_the_messages_and_wireshark_moves_them(self) -> None:
         from pcapkit.utilities.exceptions import ProtocolError
 
         proto = _proto()
@@ -422,7 +423,7 @@ class OtherValueTests(unittest.TestCase):
             name = expected(code, msg_type)
             wire = _ext(code, BODIES[name] if name is not None else b'\x00')
             outcomes = []
-            for value in (None, 'dpkt', 'scapy', 'wireshark'):
+            for value in (None, 'dpkt', 'wireshark'):
                 with mimic(value):
                     ext, = proto._read_tls_extensions(wire, msg_type=msg_type)  # pylint: disable=protected-access
                     try:
@@ -432,8 +433,7 @@ class OtherValueTests(unittest.TestCase):
                 outcomes.append((type(ext.data).__name__, built))
             with self.subTest(code=code, message=msg_type):
                 self.assertEqual(outcomes[0], outcomes[1])
-                self.assertEqual(outcomes[0], outcomes[2])
-            moved += outcomes[0] != outcomes[3]
+            moved += outcomes[0] != outcomes[2]
         self.assertTrue(moved)
 
 
