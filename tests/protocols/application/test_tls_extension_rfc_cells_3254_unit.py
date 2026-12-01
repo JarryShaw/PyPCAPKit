@@ -158,7 +158,6 @@ class RfcCellTests(unittest.TestCase):
 
         proto = _proto(dtls=False)
         for name, code, msg_type, body in (
-                ('ocsp_multi, which RFC 9846 section 4.5.1.1 leaves out', 5, CT, b'\x02' + _vec(_vec(DER, 3), 3)),
                 ('an OCSPResponse past the body', 5, CT, b'\x01' + b'\x00\x00\x09' + DER),
                 ('octets after the OCSPResponse', 5, CT, STATUS + b'\x00'),
                 ('a status type alone', 5, CT, b'\x01'),

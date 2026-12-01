@@ -60,10 +60,12 @@ from pcapkit.protocols.application.ssl.schema import \
 from pcapkit.protocols.application.ssl.schema import \
     KeyShareServerHello as Schema_KeyShareServerHello
 from pcapkit.protocols.application.ssl.schema import NamedGroupList as Schema_NamedGroupList
+from pcapkit.protocols.application.ssl.schema import OCSPResponseList as Schema_OCSPResponseList
 from pcapkit.protocols.application.ssl.schema import OCSPStatusRequest as Schema_OCSPStatusRequest
 from pcapkit.protocols.application.ssl.schema import OfferedPsks as Schema_OfferedPsks
 from pcapkit.protocols.application.ssl.schema import Opaque8 as Schema_Opaque8
 from pcapkit.protocols.application.ssl.schema import Opaque16 as Schema_Opaque16
+from pcapkit.protocols.application.ssl.schema import Opaque24 as Schema_Opaque24
 from pcapkit.protocols.application.ssl.schema import Padding as Schema_Padding
 from pcapkit.protocols.application.ssl.schema import PaddingExtension as Schema_PaddingExtension
 from pcapkit.protocols.application.ssl.schema import \
@@ -110,6 +112,10 @@ from pcapkit.protocols.application.ssl.schema import \
 from pcapkit.protocols.application.ssl.schema import \
     SupportedVersionsServerHello as Schema_SupportedVersionsServerHello
 from pcapkit.protocols.application.ssl.schema import UnknownExtension as Schema_UnknownExtension
+from pcapkit.protocols.application.ssl.schema import \
+    WiresharkCertificateStatus as Schema_WiresharkCertificateStatus
+from pcapkit.protocols.application.ssl.schema import \
+    WiresharkCertificateStatusRequest as Schema_WiresharkCertificateStatusRequest
 
 # Data Models
 from pcapkit.protocols.application.ssl.data import Alert as Data_Alert
@@ -147,6 +153,7 @@ from pcapkit.protocols.application.ssl.data import \
     KeyShareHelloRetryRequest as Data_KeyShareHelloRetryRequest
 from pcapkit.protocols.application.ssl.data import KeyShareServerHello as Data_KeyShareServerHello
 from pcapkit.protocols.application.ssl.data import NamedGroupList as Data_NamedGroupList
+from pcapkit.protocols.application.ssl.data import OCSPResponseList as Data_OCSPResponseList
 from pcapkit.protocols.application.ssl.data import OCSPStatusRequest as Data_OCSPStatusRequest
 from pcapkit.protocols.application.ssl.data import OfferedPsks as Data_OfferedPsks
 from pcapkit.protocols.application.ssl.data import Padding as Data_Padding

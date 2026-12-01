@@ -33,7 +33,8 @@ __all__ = [
     'ServerName', 'ServerNameList', 'NamedGroupList', 'SignatureSchemeList', 'ProtocolNameList',
     'SupportedVersionsClientHello', 'SupportedVersionsServerHello', 'KeyShareEntry',
     'KeyShareClientHello', 'KeyShareHelloRetryRequest', 'KeyShareServerHello', 'ConnectionId',
-    'Empty', 'CertificateStatusRequest', 'OCSPStatusRequest', 'CertificateStatus', 'ECPointFormatList',
+    'Empty', 'CertificateStatusRequest', 'OCSPStatusRequest', 'CertificateStatus', 'OCSPResponseList',
+    'ECPointFormatList',
     'SignedCertificateTimestampList', 'Padding', 'CertificateCompressionAlgorithms', 'RecordSizeLimit',
     'SessionTicket', 'OfferedPsks', 'PskIdentity', 'PreSharedKeyServerHello', 'EarlyDataNewSessionTicket',
     'Cookie',
@@ -270,7 +271,9 @@ class CertificateStatusRequest(ExtensionData):
     """Data model for a ``ClientHello``'s ``status_request`` extension (:rfc:`6066#section-8`).
 
     Only ``ocsp`` has a ``request`` structure, so a body naming another
-    :attr:`status_type` stays raw octets.
+    :attr:`status_type` stays raw octets. With
+    :data:`~pcapkit.utilities.config.MIMIC` at ``'wireshark'``, ``ocsp_multi``
+    has the same one, as Wireshark reads it.
 
     .. versionadded:: 1.7.0
 
@@ -292,7 +295,9 @@ class CertificateStatus(ExtensionData):
 
     Only ``ocsp`` has a ``response`` structure, so a body naming another
     :attr:`status_type` stays raw octets on read, and building this model with
-    one raises :exc:`~pcapkit.utilities.exceptions.ProtocolError`.
+    one raises :exc:`~pcapkit.utilities.exceptions.ProtocolError`. With
+    :data:`~pcapkit.utilities.config.MIMIC` at ``'wireshark'``, ``ocsp_multi``'s
+    is an :class:`OCSPResponseList` (:rfc:`6961#section-2.2`), as Wireshark reads it.
 
     .. versionadded:: 1.10.0
 
@@ -300,11 +305,27 @@ class CertificateStatus(ExtensionData):
 
     #: Status type.
     status_type: 'Enum_CertificateStatusType'
-    #: DER-encoded OCSP response.
-    response: 'bytes'
+    #: DER-encoded OCSP response for ``ocsp``, or the responses for ``ocsp_multi``.
+    response: 'bytes | OCSPResponseList'
 
     if TYPE_CHECKING:
-        def __init__(self, status_type: 'Enum_CertificateStatusType', response: 'bytes') -> 'None': ...  # pylint: disable=unused-argument,super-init-not-called,multiple-statements,line-too-long
+        def __init__(self, status_type: 'Enum_CertificateStatusType', response: 'bytes | OCSPResponseList') -> 'None': ...  # pylint: disable=unused-argument,super-init-not-called,multiple-statements,line-too-long
+
+
+@info_final
+class OCSPResponseList(Data):
+    """Data model for the ``OCSPResponseList`` of an ``ocsp_multi`` ``CertificateStatus``
+    (:rfc:`6961#section-2.2`).
+
+    .. versionadded:: 1.10.0
+
+    """
+
+    #: DER-encoded ``OCSPResponse`` values; an empty one for a certificate with no response.
+    ocsp_response_list: 'tuple[bytes, ...]'
+
+    if TYPE_CHECKING:
+        def __init__(self, ocsp_response_list: 'tuple[bytes, ...]') -> 'None': ...  # pylint: disable=unused-argument,super-init-not-called,multiple-statements
 
 
 @info_final

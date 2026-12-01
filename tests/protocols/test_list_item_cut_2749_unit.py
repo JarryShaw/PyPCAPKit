@@ -52,6 +52,7 @@ LISTS = {
     'application.ssl:ECHConfigContents.extensions': 'application.ssl:ECHConfigExtension',
     'application.ssl:ECHEncryptedExtensions.retry_configs': 'application.ssl:ECHConfig',
     'application.ssl:KeyShareClientHello.client_shares': 'application.ssl:KeyShareEntry',
+    'application.ssl:OCSPResponseList.ocsp_response_list': 'application.ssl:Opaque24',
     'application.ssl:OCSPStatusRequest.responder_id_list': 'application.ssl:Opaque16',
     'application.ssl:OfferedPsks.binders': 'application.ssl:Opaque8',
     'application.ssl:OfferedPsks.identities': 'application.ssl:PskIdentity',

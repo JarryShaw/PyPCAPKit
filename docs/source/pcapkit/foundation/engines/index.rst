@@ -292,6 +292,29 @@ switch follows, and how a site refuses under its RFC, are on :ref:`rfc-conforman
      - as unset: ``_ExtensionsField.m2i`` reads it as ``TLS_Ext_Unknown``,
        since ``_tls_ext_cls`` has no class for its type
        (:file:`scapy/layers/tls/extensions.py`)
+   * - TLS and DTLS, ``status_request`` of ``ocsp_multi``,
+       :meth:`SSL._read_ext_status_request
+       <pcapkit.protocols.application.ssl.protocol.SSL._read_ext_status_request>`
+     - unset
+     - its body stays raw, and a construction refuses it: ``status_request``
+       defines ``ocsp`` alone (:rfc:`6066#section-8`), and value 2 is reserved
+       (:rfc:`9846#section-11`)
+   * -
+     - ``wireshark``
+     - it decodes and builds as an ``OCSPStatusRequest`` in a ``ClientHello``,
+       as ``ssl_dissect_hnd_hello_ext_status_request`` reads it, and as an
+       ``OCSPResponseList`` (:rfc:`6961#section-2.2`) in a TLS ``Certificate``,
+       as ``tls_dissect_hnd_certificate_status`` reads it
+       (:file:`dissectors/packet-tls-utils.c`)
+   * -
+     - ``dpkt``
+     - as unset: ``parse_extensions`` keeps every extension as its type and
+       octets (:file:`dpkt/ssl.py`)
+   * -
+     - ``scapy``
+     - as unset: ``TLS_Ext_CSR`` reads its body as ``Raw``, since
+       ``_StatusReqField.m2i`` has a class for ``ocsp`` alone
+       (:file:`scapy/layers/tls/extensions.py`)
    * - POP3, :class:`~pcapkit.protocols.application.pop3.protocol.POP3`
      - unset
      - a status line of more than 512 octets or a command line of more than
