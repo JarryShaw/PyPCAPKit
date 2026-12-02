@@ -225,7 +225,8 @@ class Buffer(Info, Generic[_AT]):
     extent: 'list[tuple[int, int, bool]]'
     #: Each fragment merged into this buffer, in arrival order, as ``(offset,
     #: length, octets)``: its first octet, the data length its header declares,
-    #: and the octets of it the capture holds. Kept only where
+    #: and the octets of it the capture holds, or every octet after its header
+    #: where that length is below zero (:issue:`3353`). Kept only where
     #: :data:`~pcapkit.utilities.config.MIMIC` is ``'scapy'`` and an
     #: overlapping fragment does not abandon the datagram, as for IPv4: Scapy's
     #: ``_defrag_ip_pkt`` lines the fragments up by ``length`` and joins their
