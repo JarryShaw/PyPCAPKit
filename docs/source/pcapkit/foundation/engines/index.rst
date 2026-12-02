@@ -831,6 +831,28 @@ switch follows, and how a site refuses under its RFC, are on :ref:`rfc-conforman
      - it ends the list silently, and is built. ``DomainNameListField.m2i``
        reads it on, the pointer's first octet as a label length
        (:file:`scapy/layers/inet6.py`)
+   * - ICMPv6, a DNS Search List name over 255 octets, :meth:`ICMPv6._read_opt_dnssl
+       <pcapkit.protocols.internet.icmpv6.protocol.ICMPv6._read_opt_dnssl>`
+     - unset
+     - it is read on and warned of, and refused on construction
+       (:rfc:`8106#section-5.2`, :rfc:`1035#section-2.3.4`)
+   * -
+     - ``wireshark``
+     - it is read silently as a
+       :class:`~pcapkit.protocols.internet.icmpv6.data.RawName` of its octets
+       whose name is :obj:`None`, as a name ending at a pointer has when too
+       long, and built, and the list goes on. ``expand_dns_name`` stops
+       writing a name's text once it fills ``MAX_DNAME_LEN`` and names it
+       ``<Name too long>``, with no expert info: for plain labels, a name over
+       255 octets (:file:`dissectors/packet-dns.c`)
+   * -
+     - ``dpkt``
+     - as unset: ``ICMP6`` reads no Neighbor Discovery option
+       (:file:`dpkt/icmp6.py`)
+   * -
+     - ``scapy``
+     - it is read and built silently, as ``DomainNameListField.m2i`` and
+       ``i2m`` check no length (:file:`scapy/layers/inet6.py`)
    * - PCAP-NG, a repeated once-only option, :meth:`PCAPNG._check_option_once
        <pcapkit.protocols.misc.pcapng.protocol.PCAPNG._check_option_once>`
      - unset

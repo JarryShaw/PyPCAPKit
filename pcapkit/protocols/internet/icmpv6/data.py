@@ -740,7 +740,9 @@ class RawName(Data):
     Under :data:`~pcapkit.utilities.config.MIMIC` ``'wireshark'``, a name whose
     own labels hold a bitstring label (:rfc:`2673#section-3.1`), or run past
     the option into the rest of the ICMPv6 message, neither of which
-    :rfc:`8106#section-5.2` allows, is read as one (:issue:`3326`).
+    :rfc:`8106#section-5.2` allows, is read as one (:issue:`3326`), and so is
+    a name of plain labels over the 255 octets of :rfc:`1035#section-2.3.4`,
+    with no :attr:`name` (:issue:`3327`).
 
     .. versionadded:: 1.10.0
 
@@ -768,7 +770,7 @@ class DNSSLOption(NDOption):
     .. versionchanged:: 1.10.0
 
        :attr:`domain_names` may hold a :class:`CompressedName` (:issue:`3281`)
-       or a :class:`RawName` (:issue:`3326`).
+       or a :class:`RawName` (:issue:`3326`, :issue:`3327`).
 
     """
 
@@ -779,8 +781,8 @@ class DNSSLOption(NDOption):
     #: Domain names, in presentation form (:rfc:`1035#section-5.1`); under
     #: :data:`~pcapkit.utilities.config.MIMIC` ``'wireshark'``, one ending at a
     #: compression pointer as a :class:`CompressedName`, and one whose own
-    #: labels hold a bitstring label or run past the option as a
-    #: :class:`RawName`.
+    #: labels hold a bitstring label, run past the option or are over 255
+    #: octets as a :class:`RawName`.
     domain_names: 'tuple[str | CompressedName | RawName, ...]'
     #: Octets past the last name, as captured; zeros for a conformant sender,
     #: or from the first name holding a compression pointer on (:issue:`3268`),

@@ -41,7 +41,8 @@ from pcapkit.corekit.schema.domain_name import make_name, name_to_text, read_nam
 from pcapkit.corekit.schema.ipaddress import parse_ip_address
 from pcapkit.corekit.schema.short_read import hoist_short_read
 from pcapkit.protocols.internet.icmp.protocol import ICMP
-from pcapkit.protocols.internet.icmpv6.const import _WIRESHARK_MAX_DNAME_LEN, PREF64_PREFIX_LENGTH
+from pcapkit.protocols.internet.icmpv6.const import (_WIRESHARK_MAX_DNAME_LEN, DNSSL_NAME_LIMIT,
+                                                     PREF64_PREFIX_LENGTH)
 from pcapkit.protocols.internet.icmpv6.data import \
     AdvertisementIntervalOption as Data_AdvertisementIntervalOption
 from pcapkit.protocols.internet.icmpv6.data import CaptivePortalOption as Data_CaptivePortalOption
@@ -1674,14 +1675,17 @@ class ICMPv6(ICMP[Data_ICMPv6, Schema_ICMPv6],
         :rfc:`8106#section-5.2` ends the field with. A name holding a
         compression pointer, which that section forbids, ends the list
         instead, and the padding runs from its first octet, the pointer not
-        followed (:issue:`3268`). Under :data:`~pcapkit.utilities.config.MIMIC`
-        ``'wireshark'``, each name is read as :meth:`_read_dnssl_name` reads it:
-        one ending at a pointer as a
+        followed (:issue:`3268`). A name over the 255 octets of
+        :rfc:`1035#section-2.3.4` is read on (:issue:`3327`). Under
+        :data:`~pcapkit.utilities.config.MIMIC` ``'wireshark'``, each name is
+        read as :meth:`_read_dnssl_name` reads it: one ending at a pointer as a
         :class:`~pcapkit.protocols.internet.icmpv6.data.CompressedName`, the
         pointer followed, and the list goes on (:issue:`3281`); one whose own
         labels hold a bitstring label, or run past the option, as a
         :class:`~pcapkit.protocols.internet.icmpv6.data.RawName`, the list
-        ending at one running past (:issue:`3326`).
+        ending at one running past (:issue:`3326`); and one over 255 octets as
+        a :class:`~pcapkit.protocols.internet.icmpv6.data.RawName` with no
+        name, as Wireshark names it too long (:issue:`3327`).
 
         Args:
             schema: parsed option schema
@@ -1697,13 +1701,15 @@ class ICMPv6(ICMP[Data_ICMPv6, Schema_ICMPv6],
                 pointer, unless :data:`~pcapkit.utilities.config.MIMIC` is
                 ``'wireshark'``, under which :meth:`_read_dnssl_name` refuses
                 a name instead; or, on a construction, if a name holds a
-                pointer, unless :data:`~pcapkit.utilities.config.MIMIC` is
-                ``'wireshark'`` or ``'scapy'``.
+                pointer or is over 255 octets, unless
+                :data:`~pcapkit.utilities.config.MIMIC` is ``'wireshark'`` or
+                ``'scapy'``.
 
         Warns:
             ProtocolWarning: If, on a parse or a rebuild, a name holds a
-                pointer, unless :data:`~pcapkit.utilities.config.MIMIC` is
-                ``'wireshark'`` or ``'scapy'``, which read it on silently.
+                pointer or is over 255 octets, unless
+                :data:`~pcapkit.utilities.config.MIMIC` is ``'wireshark'`` or
+                ``'scapy'``, which read it on silently.
 
         .. versionchanged:: 1.10.0
 
@@ -1711,7 +1717,8 @@ class ICMPv6(ICMP[Data_ICMPv6, Schema_ICMPv6],
            on a parse, and refused on a construction (:issue:`3268`); under
            ``'wireshark'`` it is followed instead (:issue:`3281`), and a name
            whose own labels hold a bitstring label or run past the option is
-           read (:issue:`3326`).
+           read (:issue:`3326`). A name over 255 octets is warned of on a
+           parse, and refused on a construction (:issue:`3327`).
 
         """
         if schema.length < 2:
@@ -1732,6 +1739,11 @@ class ICMPv6(ICMP[Data_ICMPv6, Schema_ICMPv6],
                               'compression pointer',
                               mimic='accept' if config.MIMIC == 'scapy' else None)
                 break
+            if end - pos > DNSSL_NAME_LIMIT:
+                # NOTE: Scapy's DomainNameListField reads and builds it silently.
+                nonconforming(f'{self.alias}: [OptNo {schema.type}] invalid DNSSL domain name: '
+                              f'{end - pos} octets, over {DNSSL_NAME_LIMIT}',
+                              mimic='accept' if config.MIMIC == 'scapy' else None)
             names.append(name_to_text(labels))
             pos = end
         return Data_DNSSLOption(
@@ -2872,12 +2884,13 @@ class ICMPv6(ICMP[Data_ICMPv6, Schema_ICMPv6],
                 not fit 32 bits, a name is refused or is the root, whose zero
                 octet would read as the padding, a
                 :class:`~pcapkit.protocols.internet.icmpv6.data.RawName`'s
-                ``data`` is neither one name holding a bitstring label nor,
-                last and with no ``padding`` after it, labels running past
-                their end, ``padding`` starts with a nonzero octet that opens
-                no name holding a pointer, so would read as a name or be
-                refused, or the option is no whole number of 8-octet units
-                from 2 (:rfc:`8106#section-5.2`) up to 255.
+                ``data`` is neither one name holding a bitstring label or over
+                255 octets (:rfc:`1035#section-2.3.4`) nor, last and with no
+                ``padding`` after it, labels running past their end,
+                ``padding`` starts with a nonzero octet that opens no name
+                holding a pointer, so would read as a name or be refused, or
+                the option is no whole number of 8-octet units from 2
+                (:rfc:`8106#section-5.2`) up to 255.
 
         .. versionchanged:: 1.10.0
 
@@ -2886,7 +2899,7 @@ class ICMPv6(ICMP[Data_ICMPv6, Schema_ICMPv6],
            :class:`~pcapkit.protocols.internet.icmpv6.data.CompressedName`
            (:issue:`3281`) or a
            :class:`~pcapkit.protocols.internet.icmpv6.data.RawName`
-           (:issue:`3326`).
+           (:issue:`3326`), one over 255 octets included (:issue:`3327`).
 
         """
         if option is not None:
@@ -2910,9 +2923,10 @@ class ICMPv6(ICMP[Data_ICMPv6, Schema_ICMPv6],
                         raise ProtocolError(f'{self.alias}: [OptNo {type}] invalid domain_names: {data!r} runs '
                                             'past the option, so must end it')
                     padding = b''
-                elif cur + (2 if data[cur] else 1) < len(data) or all(isinstance(item, bytes) for item in found):
+                elif cur + (2 if data[cur] else 1) < len(data) or all(isinstance(item, bytes) for item in found) \
+                        and (data[cur] or len(data) <= DNSSL_NAME_LIMIT):
                     raise ProtocolError(f'{self.alias}: [OptNo {type}] invalid domain_names: {data!r} is not one '
-                                        'name holding a bitstring label')
+                                        f'name holding a bitstring label or over {DNSSL_NAME_LIMIT} octets')
                 names += bytes(data)
                 continue
             if isinstance(name, collections.abc.Mapping):
@@ -3282,10 +3296,12 @@ class ICMPv6(ICMP[Data_ICMPv6, Schema_ICMPv6],
             The name, and the offset just past it in the option's names, past
             their end where it runs past the option. The name is in
             presentation form (:rfc:`1035#section-5.1`) where its own labels
-            are plain labels ending at the root label in the option; a
+            are plain labels ending at the root label in the option, and it is
+            not too long; a
             :class:`~pcapkit.protocols.internet.icmpv6.data.CompressedName`
             where they end at a pointer there; and a
-            :class:`~pcapkit.protocols.internet.icmpv6.data.RawName` otherwise.
+            :class:`~pcapkit.protocols.internet.icmpv6.data.RawName` otherwise
+            (:issue:`3327`).
             Either one's ``name`` writes a bitstring label as
             :meth:`_read_dnssl_labels` does. It is the root where the name is
             a pointer alone and the text it leads to is empty or opens with a
@@ -3342,13 +3358,14 @@ class ICMPv6(ICMP[Data_ICMPv6, Schema_ICMPv6],
             end, own = cur + 1, len(found)
         labels = found[:own]
         plain = end - base <= len(schema.names) and all(isinstance(item, bytes) for item in labels)
-        if plain and first is None:
-            return name_to_text(cast('list[bytes]', labels)), end - base
-
         # NOTE: expand_dns_name counts a plain label with the dot before it, or the NUL it
         # reserves for the first, and a bitstring label bare.
-        if looped or sum(len(item) + 1 if isinstance(item, bytes) else len(item)
-                         for item in found) >= _WIRESHARK_MAX_DNAME_LEN:
+        too_long = sum(len(item) + 1 if isinstance(item, bytes) else len(item)
+                       for item in found) >= _WIRESHARK_MAX_DNAME_LEN
+        if plain and first is None and not too_long:
+            return name_to_text(cast('list[bytes]', labels)), end - base
+
+        if looped or too_long:
             name = None  # type: Optional[str]
         elif end - start <= 2 and (not found or found[0][:1] == b'\x00'):
             name = '.'
@@ -3356,9 +3373,8 @@ class ICMPv6(ICMP[Data_ICMPv6, Schema_ICMPv6],
             raise ProtocolError(f'{self.alias}: invalid format: domain name holds no plain label')
         else:
             name = '.'.join(item if isinstance(item, str) else name_to_text((item,))[:-1] for item in found) + '.'
-        if plain:
-            return Data_CompressedName(name=name, labels=tuple(cast('list[bytes]', labels)),
-                                       pointer=cast('int', first)), end - base
+        if plain and first is not None:
+            return Data_CompressedName(name=name, labels=tuple(cast('list[bytes]', labels)), pointer=first), end - base
         return Data_RawName(name=name, data=schema.names[pos:end - base]), end - base
 
     def _read_dnssl_labels(self, data: 'bytes', cur: 'int') -> 'tuple[list[bytes | str], int]':
