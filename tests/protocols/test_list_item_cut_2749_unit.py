@@ -48,6 +48,8 @@ __tier__ = 'LATEST'
 LISTS = {
     'application.httpv2:SettingsFrame.settings': 'application.httpv2:SettingPair',
     'application.mstp:MSTP.msti': 'application.mstp:MSTIMessage',
+    'application.ssl:CertificateStatusRequestListV2.certificate_status_req_list':
+        'application.ssl:CertificateStatusRequestItemV2',
     'application.ssl:ECHConfigContents.cipher_suites': 'application.ssl:HpkeSymmetricCipherSuite',
     'application.ssl:ECHConfigContents.extensions': 'application.ssl:ECHConfigExtension',
     'application.ssl:ECHEncryptedExtensions.retry_configs': 'application.ssl:ECHConfig',

@@ -72,6 +72,7 @@ accepting bytes that cannot be a genuine record.
    .. automethod:: _read_ext_ec_point_formats
    .. automethod:: _read_ext_signature_algorithms
    .. automethod:: _read_ext_alpn
+   .. automethod:: _read_ext_status_request_v2
    .. automethod:: _read_ext_signed_certificate_timestamp
    .. automethod:: _read_ext_padding
    .. automethod:: _read_ext_extended_main_secret
@@ -95,6 +96,7 @@ accepting bytes that cannot be a genuine record.
    .. automethod:: _make_ext_ec_point_formats
    .. automethod:: _make_ext_signature_algorithms
    .. automethod:: _make_ext_alpn
+   .. automethod:: _make_ext_status_request_v2
    .. automethod:: _make_ext_signed_certificate_timestamp
    .. automethod:: _make_ext_padding
    .. automethod:: _make_ext_extended_main_secret
@@ -235,6 +237,18 @@ Header Schemas
    :show-inheritance:
 
 .. autoclass:: pcapkit.protocols.application.ssl.schema.ALPNExtension
+   :members:
+   :show-inheritance:
+
+.. autoclass:: pcapkit.protocols.application.ssl.schema.CertificateStatusRequestItemV2
+   :members:
+   :show-inheritance:
+
+.. autoclass:: pcapkit.protocols.application.ssl.schema.CertificateStatusRequestListV2
+   :members:
+   :show-inheritance:
+
+.. autoclass:: pcapkit.protocols.application.ssl.schema.StatusRequestV2Extension
    :members:
    :show-inheritance:
 
@@ -500,6 +514,14 @@ Data Models
    :show-inheritance:
 
 .. autoclass:: pcapkit.protocols.application.ssl.data.OCSPResponseList
+   :members:
+   :show-inheritance:
+
+.. autoclass:: pcapkit.protocols.application.ssl.data.CertificateStatusRequestItemV2
+   :members:
+   :show-inheritance:
+
+.. autoclass:: pcapkit.protocols.application.ssl.data.CertificateStatusRequestListV2
    :members:
    :show-inheritance:
 

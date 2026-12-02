@@ -55,6 +55,7 @@ SCAPY = {
     11: ('TLS_Ext_SupportedPointFormat', {}),
     13: ('TLS_Ext_SignatureAlgorithms', {}),
     16: ('TLS_Ext_ALPN', {}),
+    17: (None, {}),  # status_request_v2: no class
     18: (None, {}),  # signed_certificate_timestamp: no class
     21: ('TLS_Ext_Padding', {}),
     23: ('TLS_Ext_ExtendedMasterSecret', {}),
@@ -145,6 +146,7 @@ BODIES = {
 }
 #: A body the RFC reads, for each type Scapy has no class for.
 RAW = {
+    17: _vec(b'\x02' + _vec(_vec(b'') + _vec(b''))),  # CertificateStatusRequestListV2
     18: _vec(_vec(b'\xab')),  # SignedCertificateTimestampList
     27: _vec(b'\x00\x01', 1),  # CertificateCompressionAlgorithms
     54: _vec(b'\x01\x02', 1),  # ConnectionId

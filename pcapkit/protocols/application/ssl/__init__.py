@@ -24,6 +24,10 @@ from pcapkit.protocols.application.ssl.schema import CertificateStatus as Schema
 from pcapkit.protocols.application.ssl.schema import \
     CertificateStatusRequest as Schema_CertificateStatusRequest
 from pcapkit.protocols.application.ssl.schema import \
+    CertificateStatusRequestItemV2 as Schema_CertificateStatusRequestItemV2
+from pcapkit.protocols.application.ssl.schema import \
+    CertificateStatusRequestListV2 as Schema_CertificateStatusRequestListV2
+from pcapkit.protocols.application.ssl.schema import \
     CompressCertificateExtension as Schema_CompressCertificateExtension
 from pcapkit.protocols.application.ssl.schema import ConnectionId as Schema_ConnectionId
 from pcapkit.protocols.application.ssl.schema import \
@@ -104,6 +108,8 @@ from pcapkit.protocols.application.ssl.schema import \
 from pcapkit.protocols.application.ssl.schema import \
     StatusRequestExtension as Schema_StatusRequestExtension
 from pcapkit.protocols.application.ssl.schema import \
+    StatusRequestV2Extension as Schema_StatusRequestV2Extension
+from pcapkit.protocols.application.ssl.schema import \
     SupportedGroupsExtension as Schema_SupportedGroupsExtension
 from pcapkit.protocols.application.ssl.schema import \
     SupportedVersionsClientHello as Schema_SupportedVersionsClientHello
@@ -124,6 +130,10 @@ from pcapkit.protocols.application.ssl.data import \
 from pcapkit.protocols.application.ssl.data import CertificateStatus as Data_CertificateStatus
 from pcapkit.protocols.application.ssl.data import \
     CertificateStatusRequest as Data_CertificateStatusRequest
+from pcapkit.protocols.application.ssl.data import \
+    CertificateStatusRequestItemV2 as Data_CertificateStatusRequestItemV2
+from pcapkit.protocols.application.ssl.data import \
+    CertificateStatusRequestListV2 as Data_CertificateStatusRequestListV2
 from pcapkit.protocols.application.ssl.data import ChangeCipherSpec as Data_ChangeCipherSpec
 from pcapkit.protocols.application.ssl.data import ClientHello as Data_ClientHello
 from pcapkit.protocols.application.ssl.data import ConnectionId as Data_ConnectionId

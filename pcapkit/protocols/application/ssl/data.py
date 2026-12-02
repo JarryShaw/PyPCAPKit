@@ -34,7 +34,7 @@ __all__ = [
     'SupportedVersionsClientHello', 'SupportedVersionsServerHello', 'KeyShareEntry',
     'KeyShareClientHello', 'KeyShareHelloRetryRequest', 'KeyShareServerHello', 'ConnectionId',
     'Empty', 'CertificateStatusRequest', 'OCSPStatusRequest', 'CertificateStatus', 'OCSPResponseList',
-    'ECPointFormatList',
+    'CertificateStatusRequestItemV2', 'CertificateStatusRequestListV2', 'ECPointFormatList',
     'SignedCertificateTimestampList', 'Padding', 'CertificateCompressionAlgorithms', 'RecordSizeLimit',
     'SessionTicket', 'OfferedPsks', 'PskIdentity', 'PreSharedKeyServerHello', 'EarlyDataNewSessionTicket',
     'Cookie',
@@ -326,6 +326,46 @@ class OCSPResponseList(Data):
 
     if TYPE_CHECKING:
         def __init__(self, ocsp_response_list: 'tuple[bytes, ...]') -> 'None': ...  # pylint: disable=unused-argument,super-init-not-called,multiple-statements
+
+
+@info_final
+class CertificateStatusRequestItemV2(Data):
+    """Data model for one ``CertificateStatusRequestItemV2`` of a ``status_request_v2``
+    extension (:rfc:`6961#section-2.2`), as Wireshark reads it.
+
+    .. versionadded:: 1.10.0
+
+    """
+
+    #: Status type.
+    status_type: 'Enum_CertificateStatusType'
+    #: The ``request_length`` declared, which Wireshark reads but does not check.
+    request_length: 'int'
+    #: The OCSP request for ``ocsp`` and ``ocsp_multi``; :data:`None` for another
+    #: type, whose request Wireshark reads nothing of.
+    request: 'Optional[OCSPStatusRequest]'
+
+    if TYPE_CHECKING:
+        def __init__(self, status_type: 'Enum_CertificateStatusType', request_length: 'int', request: 'Optional[OCSPStatusRequest]') -> 'None': ...  # pylint: disable=unused-argument,super-init-not-called,multiple-statements,line-too-long
+
+
+@info_final
+class CertificateStatusRequestListV2(ExtensionData):
+    """Data model for a ``ClientHello``'s ``status_request_v2`` extension (:rfc:`6961#section-2.2`).
+
+    It decodes only with :data:`~pcapkit.utilities.config.MIMIC` at
+    ``'wireshark'``, as Wireshark reads it, since :rfc:`9846#section-4.5.1.1`
+    deprecates it.
+
+    .. versionadded:: 1.10.0
+
+    """
+
+    #: The request items, in order.
+    certificate_status_req_list: 'tuple[CertificateStatusRequestItemV2, ...]'
+
+    if TYPE_CHECKING:
+        def __init__(self, certificate_status_req_list: 'tuple[CertificateStatusRequestItemV2, ...]') -> 'None': ...  # pylint: disable=unused-argument,super-init-not-called,multiple-statements,line-too-long
 
 
 @info_final
