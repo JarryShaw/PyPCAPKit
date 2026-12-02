@@ -12,7 +12,7 @@
 """
 
 import collections
-from typing import TYPE_CHECKING
+from typing import TYPE_CHECKING, cast
 
 from pcapkit.const.reg.apptype import AppType as Enum_AppType
 from pcapkit.const.reg.apptype import TransportProtocol as Enum_TransportProtocol
@@ -28,7 +28,7 @@ from pcapkit.corekit.fields.numbers import (EnumField, PortEnumField, UInt8Field
                                             UInt32Field, UInt64Field)
 from pcapkit.corekit.fields.strings import BitField, BytesField, PaddingField
 from pcapkit.protocols.schema import EnumSchema, Schema, schema_final
-from pcapkit.utilities.exceptions import FieldError
+from pcapkit.utilities.exceptions import ProtocolError
 from pcapkit.utilities.logging import SPHINX_TYPE_CHECKING
 
 __all__ = [
@@ -53,6 +53,9 @@ if TYPE_CHECKING:
     from ipaddress import IPv4Address, IPv6Address
     from typing import Any, DefaultDict, Optional, Type
 
+    from typing_extensions import Literal
+
+    from pcapkit.corekit.fields.collections import LengthMismatch
     from pcapkit.corekit.fields.field import FieldBase as Field
     from pcapkit.protocols.protocol import ProtocolBase
 
@@ -217,6 +220,60 @@ if SPHINX_TYPE_CHECKING:  # pragma: no cover
         backup: int
 
 
+def option_length(option: 'Schema') -> 'int':
+    """Return the octets a TCP option takes, as its Length declares them.
+
+    Args:
+        option: Option unpacked schema, a Multipath TCP subtype's included.
+
+    Returns:
+        Its ``length``, which counts its kind and itself
+        [:rfc:`9293#section-3.1`], and is ``1`` for an End of Option List or a
+        No-Operation option; the :class:`~pcapkit.corekit.fields.collections.OptionField`
+        of :attr:`TCP.options` ends each option there (:issue:`3236`,
+        :issue:`3258`).
+
+    .. versionadded:: 1.10.0
+
+    """
+    return cast('int', option.length)
+
+
+def option_length_mimic(engine: 'str', option: 'Schema', mismatch: 'LengthMismatch',
+                        ) -> 'Optional[Literal["accept", "fields", "refuse"]]':
+    """Return what an engine does with a TCP option whose Length disagrees with its fields.
+
+    Args:
+        engine: The engine :data:`~pcapkit.utilities.config.MIMIC` names.
+        option: Option unpacked schema, by its fields.
+        mismatch: How its Length disagrees with them.
+
+    Returns:
+        How :meth:`OptionField._mimic_length
+        <pcapkit.corekit.fields.collections.OptionField._mimic_length>` frames
+        and reports it, as :ref:`mimic-mode-tcp` lists for each engine: Wireshark
+        flags it, but reads a kind it has no dissector for silently, and a
+        Multipath TCP subtype by its own lengths (:issue:`3296`).
+
+    .. versionadded:: 1.10.0
+
+    """
+    if engine != 'wireshark':
+        return 'accept'
+    if option['kind'] in (Enum_Option.Partial_Order_Connection_Permitted, Enum_Option.Partial_Order_Service_Profile,
+                          Enum_Option.TCP_Alternate_Checksum_Request):
+        return 'accept'
+    if option['kind'] != Enum_Option.Multipath_TCP:
+        return None
+
+    # NOTE: The list reports no subtype's surplus, which the reader refuses; ``dissect_tcpopt_mptcp``
+    # reads a short one's fields within the Length, all of these, the others' up to their variable ones.
+    subtype = option['test']['subtype']
+    if subtype in (Enum_MPTCPOption.DSS, Enum_MPTCPOption.MP_FAIL, Enum_MPTCPOption.MP_FASTCLOSE):
+        return 'refuse'
+    return 'refuse' if mismatch.declared < (4 if subtype == Enum_MPTCPOption.MP_CAPABLE else 3) else 'accept'
+
+
 def mptcp_data_selector(pkt: 'dict[str, Any]') -> 'Field':
     """Selector function for :attr:`_MPTCP.data` field.
 
@@ -229,8 +286,9 @@ def mptcp_data_selector(pkt: 'dict[str, Any]') -> 'Field':
         instance.
 
     Raises:
-        FieldError: If an MP_JOIN option is carried by a segment with
-            neither SYN nor ACK set.
+        ProtocolError: If an MP_JOIN option is carried by a segment with
+            neither SYN nor ACK set, for which :rfc:`8684#section-3.2` defines
+            no layout.
 
     """
     subtype = Enum_MPTCPOption.get(pkt['test']['subtype'])
@@ -245,7 +303,7 @@ def mptcp_data_selector(pkt: 'dict[str, Any]') -> 'Field':
         elif pkt['flags']['syn'] == 0 and pkt['flags']['ack'] == 1:
             schema = MPTCPJoinACK
         else:
-            raise FieldError(f'TCP: [OptNo {Enum_Option.Multipath_TCP}] {Enum_MPTCPOption.MP_JOIN} invalid flags')
+            raise ProtocolError(f'TCP: [OptNo {Enum_Option.Multipath_TCP}] {Enum_MPTCPOption.MP_JOIN} invalid flags')
     return SchemaField(length=pkt['test']['length'], schema=schema)
 
 
@@ -262,7 +320,8 @@ def mptcp_add_address_selector(pkt: 'dict[str, Any]') -> 'Field':
         it is one of the IPv6 lengths.
 
     Raises:
-        FieldError: If the option length is neither.
+        ProtocolError: If the option length is neither, which leaves no
+            address family to read.
 
     Note:
         :rfc:`8684` section 3.4.1 figure 12 has no IP version field: the
@@ -277,7 +336,7 @@ def mptcp_add_address_selector(pkt: 'dict[str, Any]') -> 'Field':
         return IPv4AddressField()
     if pkt['length'] in (20, 22, 28, 30):
         return IPv6AddressField()
-    raise FieldError(f'TCP: [OptNo {Enum_Option.Multipath_TCP}] {Enum_MPTCPOption.ADD_ADDR} invalid length')
+    raise ProtocolError(f'TCP: [OptNo {Enum_Option.Multipath_TCP}] {Enum_MPTCPOption.ADD_ADDR} invalid length')
 
 
 def mptcp_dss_checksum(pkt: 'dict[str, Any]') -> 'bool':
@@ -1059,10 +1118,10 @@ class MPTCPFastclose(MPTCP, code=Enum_MPTCPOption.MP_FASTCLOSE):
 class FastOpenCookie(Option, code=Enum_Option.TCP_Fast_Open_Cookie):
     """Header schema for TCP Fast Open option."""
 
-    #: Cookie.
+    #: Cookie, ``Length - 2`` octets past a Length of 2 (:rfc:`7413#section-4.1.1`).
     cookie: 'bytes' = ConditionalField(
         BytesField(length=lambda pkt: pkt['length'] - 2),
-        lambda pkt: pkt['length'] >= 6,
+        lambda pkt: pkt['length'] > 2,
     )
 
     if TYPE_CHECKING:
@@ -1113,6 +1172,8 @@ class TCP(Schema):
         type_name='kind',
         registry=Option.registry,
         eool=Enum_Option.End_of_Option_List,
+        option_length=option_length,
+        length_mimic=option_length_mimic,
     )
     #: Padding.
     padding: 'bytes' = PaddingField(length=lambda pkt: pkt.get('__option_padding__', 0))  # key generated by OptionField

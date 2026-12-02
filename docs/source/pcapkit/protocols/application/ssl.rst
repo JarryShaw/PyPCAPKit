@@ -55,6 +55,8 @@ accepting bytes that cannot be a genuine record.
       :no-value:
 
    .. autoattribute:: _dtls
+   .. autoattribute:: _version13
+   .. autoattribute:: _peeking
 
    .. rubric:: Methods
 
@@ -70,6 +72,7 @@ accepting bytes that cannot be a genuine record.
    .. automethod:: _read_ext_ec_point_formats
    .. automethod:: _read_ext_signature_algorithms
    .. automethod:: _read_ext_alpn
+   .. automethod:: _read_ext_status_request_v2
    .. automethod:: _read_ext_signed_certificate_timestamp
    .. automethod:: _read_ext_padding
    .. automethod:: _read_ext_extended_main_secret
@@ -93,6 +96,7 @@ accepting bytes that cannot be a genuine record.
    .. automethod:: _make_ext_ec_point_formats
    .. automethod:: _make_ext_signature_algorithms
    .. automethod:: _make_ext_alpn
+   .. automethod:: _make_ext_status_request_v2
    .. automethod:: _make_ext_signed_certificate_timestamp
    .. automethod:: _make_ext_padding
    .. automethod:: _make_ext_extended_main_secret
@@ -127,6 +131,317 @@ accepting bytes that cannot be a genuine record.
    .. automethod:: _make_tls_extensions
    .. automethod:: _make_ext_values
    .. automethod:: _make_ext_value
+   .. automethod:: _check_tls_record
+   .. automethod:: _check_session_id
+   .. automethod:: _check_extension
+   .. automethod:: _conform
+   .. automethod:: _mimic
+
+.. _mimic-mode-ssl:
+
+Mimic Mode
+----------
+
+Under :envvar:`PCAPKIT_MIMIC`, each site below follows the engine it names,
+by the rules on :ref:`Engine Support <mimic-mode>`.
+
+.. list-table::
+   :header-rows: 1
+   :widths: 26 14 60
+   :merge-leading:
+
+   * - Site
+     - Value
+     - Behaviour
+   * - TLS and DTLS extensions, by handshake message,
+       :mod:`pcapkit.protocols.application.ssl.schema`
+     - unset
+     - an extension decodes, and builds from keyword arguments, only in the
+       messages its RFC, or the IANA registry's TLS 1.3 column, defines it in
+       (:rfc:`9846#section-4.3`, :issue:`2853`)
+   * -
+     - ``wireshark``
+     - an extension decodes and builds in the messages
+       ``ssl_dissect_hnd_extension`` reads extensions in, as its ``case``
+       there reads it (:file:`dissectors/packet-tls-utils.c`,
+       :class:`~pcapkit.protocols.application.ssl.protocol.SSL`). Where the
+       ``case`` reads nothing, a zero-length body decodes as empty, except for
+       ``connection_id``, and any other body stays raw, since
+       ``ssl_end_vector`` flags leftover octets. A DTLS ``Certificate``'s
+       ``status_request`` reads nothing, as its ``case`` tests ``is_tls13``,
+       which holds for a TLS 1.3 session alone.
+   * -
+     - ``dpkt``
+     - as unset: ``parse_extensions`` keeps every extension as its type and
+       octets (:file:`dpkt/ssl.py`)
+   * -
+     - ``scapy``
+     - in a TLS record, an extension decodes and builds in each message whose
+       Scapy class reads an extension list, as the class
+       ``_ExtensionsField.m2i`` picks reads it: by type alone, ``server_name``
+       and ``status_request`` empty for no octets, as their ``MayEnd`` length
+       reads them, ``status_request`` a request even in a ``Certificate``, and
+       raw where ``_tls_ext_cls`` has no class, as for
+       ``signed_certificate_timestamp``, ``compress_certificate`` and
+       ``encrypted_client_hello`` (:file:`scapy/layers/tls/extensions.py`).
+       ``key_share``, ``pre_shared_key``, ``supported_versions`` and
+       ``early_data`` follow its ``msgtype`` tables
+       (:file:`scapy/layers/tls/extensions.py`,
+       :file:`scapy/layers/tls/keyexchange_tls13.py`), reading a
+       ``HelloRetryRequest`` as the ``TLS13HelloRetryRequest`` Scapy dissects
+       after a ``ClientHello`` offering TLS 1.3, whose ``msgtype`` is a
+       ``ServerHello``'s (:file:`scapy/layers/tls/handshake.py`), and stay raw
+       elsewhere. Where that lookup reads a ``random_bytes`` or ``msgtype`` the
+       message or certificate entry lacks, as for ``key_share`` in an
+       ``EncryptedExtensions``, Scapy keeps that as ``Raw``, which :mod:`pcapkit`
+       does not follow, as the failure is the lookup's rather than the octets'.
+       Where another type's structure is not empty, an empty body stays raw,
+       though its Scapy class reads one with no field, as that reading holds no
+       value of the structure. A DTLS record's as unset, as Scapy dissects no
+       DTLS.
+   * - TLS, :meth:`SSL._read_ext_connection_id
+       <pcapkit.protocols.application.ssl.protocol.SSL._read_ext_connection_id>`
+     - unset
+     - ``connection_id`` decodes in a DTLS ``ClientHello`` or ``ServerHello``
+       alone (:rfc:`9146#section-10.2`)
+   * -
+     - ``wireshark``
+     - it decodes in a TLS one too, as
+       ``ssl_dissect_hnd_hello_ext_connection_id`` does
+       (:file:`dissectors/packet-tls-utils.c`)
+   * -
+     - ``dpkt``
+     - as unset: ``parse_extensions`` keeps every extension as its type and
+       octets (:file:`dpkt/ssl.py`)
+   * -
+     - ``scapy``
+     - as unset: ``_ExtensionsField.m2i`` reads it as ``TLS_Ext_Unknown``,
+       since ``_tls_ext_cls`` has no class for its type
+       (:file:`scapy/layers/tls/extensions.py`)
+   * - TLS and DTLS, ``status_request`` of ``ocsp_multi``,
+       :meth:`SSL._read_ext_status_request
+       <pcapkit.protocols.application.ssl.protocol.SSL._read_ext_status_request>`
+     - unset
+     - its body stays raw, and a construction refuses it: ``status_request``
+       defines ``ocsp`` alone (:rfc:`6066#section-8`), and value 2 is reserved
+       (:rfc:`9846#section-11`)
+   * -
+     - ``wireshark``
+     - it decodes and builds as an ``OCSPStatusRequest`` in a ``ClientHello``,
+       as ``ssl_dissect_hnd_hello_ext_status_request`` reads it, and as an
+       ``OCSPResponseList`` (:rfc:`6961#section-2.2`) in a TLS ``Certificate``,
+       as ``tls_dissect_hnd_certificate_status`` reads it
+       (:file:`dissectors/packet-tls-utils.c`). An empty ``ocsp_response_list``
+       warns on a parse and is refused on a construction, as ``ssl_add_vector``
+       reads on but flags it (:issue:`3316`); an empty ``OCSPResponse`` in it
+       is as unset too, so read and built silently, as
+       :rfc:`6961#section-2.2` allows it, though ``tls_dissect_ocsp_response``
+       flags it
+   * -
+     - ``dpkt``
+     - as unset: ``parse_extensions`` keeps every extension as its type and
+       octets (:file:`dpkt/ssl.py`)
+   * -
+     - ``scapy``
+     - as unset: ``TLS_Ext_CSR`` reads its body as ``Raw``, since
+       ``_StatusReqField.m2i`` has a class for ``ocsp`` alone
+       (:file:`scapy/layers/tls/extensions.py`)
+   * - TLS and DTLS, ``status_request_v2``,
+       :meth:`SSL._read_ext_status_request_v2
+       <pcapkit.protocols.application.ssl.protocol.SSL._read_ext_status_request_v2>`
+     - unset
+     - its body stays raw, and a construction refuses it, as
+       :rfc:`9846#section-4.5.1.1` deprecates it
+   * -
+     - ``wireshark``
+     - it decodes and builds as a ``CertificateStatusRequestListV2`` in a
+       ``ClientHello``, as ``ssl_dissect_hnd_hello_ext_status_request_v2`` reads
+       it, each item as ``ssl_dissect_hnd_hello_ext_status_request`` reads it with
+       ``has_length``: an ``OCSPStatusRequest`` for ``ocsp`` and ``ocsp_multi``
+       whatever ``request_length`` says, and nothing for another type
+       (:file:`dissectors/packet-tls-utils.c`). An empty list warns on a parse
+       and is refused on a construction, as ``ssl_add_vector`` reads on but flags
+       it with warning-level expert info, ``malformed_vector_length``
+       (:issue:`3316`). A body whose items overrun the list, or with octets
+       after it, stays raw, as ``ssl_add_vector`` and ``ssl_end_vector`` flag
+       them
+   * -
+     - ``dpkt``
+     - as unset: ``parse_extensions`` keeps every extension as its type and
+       octets (:file:`dpkt/ssl.py`)
+   * -
+     - ``scapy``
+     - as unset: ``_ExtensionsField.m2i`` reads it as ``TLS_Ext_Unknown``,
+       since ``_tls_ext_cls`` has no class for its type
+       (:file:`scapy/layers/tls/extensions.py`)
+   * - TLS and DTLS, a ``responder_id_list`` of ``status_request`` or
+       ``status_request_v2``, :meth:`SSL._read_ext_status_request
+       <pcapkit.protocols.application.ssl.protocol.SSL._read_ext_status_request>`
+       and :meth:`SSL._read_ext_status_request_v2
+       <pcapkit.protocols.application.ssl.protocol.SSL._read_ext_status_request_v2>`
+     - unset
+     - a ``status_request`` whose list is not ``ResponderID`` items
+       (:rfc:`6066#section-8`) keeps its body raw, and a construction refuses
+       the list given as its octets; ``status_request_v2`` stays raw whole, as
+       :rfc:`9846#section-4.5.1.1` deprecates it
+   * -
+     - ``wireshark``
+     - the list is read by its length, and kept as its octets where they are
+       not ``ResponderID`` items, the ``request_extensions`` after it decoding,
+       in a ``status_request`` and in each ``status_request_v2`` item, as
+       ``ssl_dissect_hnd_hello_ext_status_request`` reads its length and skips
+       that many octets (:file:`dissectors/packet-tls-utils.c`). It is read and
+       built silently, as the ``hs_ext_cert_status_undecoded`` note that
+       function adds marks every non-empty list, and so flags none
+       (:issue:`3336`)
+   * -
+     - ``dpkt``
+     - as unset: ``parse_extensions`` keeps every extension as its type and
+       octets (:file:`dpkt/ssl.py`)
+   * -
+     - ``scapy``
+     - as unset. ``OCSPStatusRequest`` reads a ``status_request``'s list
+       through a ``PacketListField`` of ``ResponderID``, keeping an item the
+       list ends inside as far as it goes and octets too few for an item's
+       length as ``Raw``, and reads on (:file:`scapy/layers/tls/extensions.py`),
+       which :mod:`pcapkit` does not yet follow there (:issue:`3351`).
+       ``_tls_ext_cls`` has no class for ``status_request_v2``
+   * - TLS and DTLS records, :meth:`SSL._check_tls_record
+       <pcapkit.protocols.application.ssl.protocol.SSL._check_tls_record>` and
+       :meth:`SSL._read_tls_content
+       <pcapkit.protocols.application.ssl.protocol.SSL._read_tls_content>`
+     - unset
+     - a length past ``2 ** 14 + 2048`` (:rfc:`5246#section-6.2.3`), or past
+       ``2 ** 14 + 256`` in a record read as TLS 1.3 or DTLS 1.3
+       (:rfc:`9846#section-5.2`), a ``handshake``, ``alert`` or
+       ``change_cipher_spec`` record of no octets (:rfc:`5246#section-6.2.1`),
+       and a ``change_cipher_spec`` other than 1 (:rfc:`5246#section-7.1`) warn
+       on a parse and are refused on a construction. A header sniffed for a
+       record, by :meth:`TLS.record_header
+       <pcapkit.protocols.application.tls.protocol.TLS.record_header>` or after
+       another record, opens none past ``2 ** 14 + 2048``.
+   * -
+     - ``wireshark``
+     - a length past ``2 ** 14 + 2048``, and an empty ``handshake``, ``alert``
+       or ``change_cipher_spec`` record that octets follow, are as unset, as
+       ``dissect_ssl3_record`` and ``dissect_dtls_record``
+       (:file:`dissectors/packet-tls.c`, :file:`dissectors/packet-dtls.c`) call
+       ``ssl_check_record_length``, which flags each with
+       ``record_length_invalid`` (:issue:`3316`); such an empty record ending
+       the octets read is refused, as both read the octet after its header. A
+       record read as TLS 1.3 or DTLS 1.3 past ``2 ** 14 + 256``, but not
+       ``2 ** 14 + 2048``, is read and built silently, as
+       ``ssl_check_record_length`` bounds a TLS record by ``2 ** 14 + 256`` only
+       once an earlier hello has made the session TLS 1.3, and a DTLS one never.
+       It bounds such a session's later records so too, which :mod:`pcapkit`
+       does not follow, as it reads each record on its own.
+       ``ssl_dissect_change_cipher_spec`` reads any value silently
+       (:file:`dissectors/packet-tls-utils.c`)
+   * -
+     - ``dpkt``
+     - a TLS record's is read and built, as ``TLSRecord.unpack`` checks none
+       (:file:`dpkt/ssl.py`); a DTLS record's as unset, as DPKT dissects no DTLS
+   * -
+     - ``scapy``
+     - a TLS record's is read and built, as ``TLS`` reads any length and
+       ``TLSChangeCipherSpec`` any value (:file:`scapy/layers/tls/record.py`);
+       a DTLS record's as unset, as Scapy dissects no DTLS
+   * - TLS and DTLS hellos, :meth:`SSL._read_tls_client_hello
+       <pcapkit.protocols.application.ssl.protocol.SSL._read_tls_client_hello>`
+       and :meth:`SSL._read_tls_server_hello
+       <pcapkit.protocols.application.ssl.protocol.SSL._read_tls_server_hello>`
+     - unset
+     - a ``legacy_session_id`` over 32 octets, an empty or odd
+       ``cipher_suites``, empty ``legacy_compression_methods``
+       (:rfc:`9846#section-4.2.2`), a ``cookie`` over 32 octets in a
+       ``ClientHello`` whose ``client_version``, not its record's version, is
+       DTLS 1.0's (:rfc:`4347#section-4.2.1`), and the ``extensions`` of a
+       ``ClientHello`` offering TLS 1.3 or DTLS 1.3 under 7 or 8 octets
+       (:rfc:`9147#section-5.3`) warn on a parse and are refused on a
+       construction; an odd ``cipher_suites`` is kept as its octets. A DTLS 1.2
+       or 1.3 ``cookie`` is read and built silently up to 255 octets
+       (:rfc:`6347#section-4.2.1`, :rfc:`9147#section-5.3`)
+   * -
+     - ``wireshark``
+     - an empty or odd ``cipher_suites``, empty
+       ``legacy_compression_methods`` and a DTLS 1.0 ``cookie`` over 32 octets
+       are as unset, as ``ssl_dissect_hnd_cli_hello`` reads each vector through
+       ``ssl_add_vector``, which flags one outside its bound, and the whole
+       suites of an odd one, ``ssl_end_vector`` flagging the octet left
+       (:issue:`3316`). It bounds the ``cookie`` by 32 octets whatever the
+       version, so a DTLS 1.2 or 1.3 one over 32, which its RFC allows, warns
+       on a parse and a construction but is built (:issue:`3354`). The others
+       are read and built silently, as ``ssl_dissect_hnd_hello_common`` reads a
+       session ID of any length and ``ssl_dissect_hnd_extension`` bounds no list
+       (:file:`dissectors/packet-tls-utils.c`)
+   * -
+     - ``dpkt``
+     - a TLS hello's is read and built, as ``TLSClientHello.unpack`` and
+       ``TLSServerHello.unpack`` check none, but an odd ``cipher_suites`` is
+       refused, as its ``struct.unpack`` raises (:file:`dpkt/ssl.py`); a DTLS
+       hello's, its ``cookie`` included, as unset, as DPKT dissects no DTLS:
+       ``UDP`` keeps a datagram's payload as octets (:file:`dpkt/udp.py`)
+   * -
+     - ``scapy``
+     - a TLS hello's is read and built, as ``TLSClientHello`` and
+       ``TLSServerHello`` check none (:file:`scapy/layers/tls/handshake.py`),
+       but an odd ``cipher_suites`` is refused, as ``_TLSMsgListField.m2i``
+       keeps a hello that fails to dissect as ``Raw``
+       (:file:`scapy/layers/tls/record.py`); a DTLS hello's, its ``cookie``
+       included, as unset, as Scapy dissects no DTLS:
+       ``Packet.guess_payload_class`` finds no binding for its port and reads
+       the payload as ``Raw`` (:file:`scapy/packet.py`)
+   * - TLS and DTLS extensions, their content, :meth:`SSL._check_extension
+       <pcapkit.protocols.application.ssl.protocol.SSL._check_extension>`
+     - unset
+     - a vector under its RFC's bound, as an empty ``supported_groups`` list,
+       ``HostName``, ``ProtocolName`` or ``key_exchange``, a
+       ``server_name_list`` naming two host names (:rfc:`6066#section-3`),
+       padding other than zeros (:rfc:`7685#section-3`), a
+       ``record_size_limit`` below 64 (:rfc:`8449#section-4`), a
+       ``ClientHello``'s ``supported_versions`` of an odd number of octets
+       (:rfc:`9846#section-4.3.1`), and an ``encrypted_client_hello`` config's
+       ``cipher_suites`` under 4 octets or of no whole number of 4-octet suites
+       (:rfc:`9849#section-4`), the last two kept as the extension's octets
+       where their items do not tile, warn on a parse and are refused on a
+       construction
+   * -
+     - ``wireshark``
+     - a vector under its RFC's bound is as unset where the dissector
+       ``ssl_dissect_hnd_extension`` calls for its type reads it through
+       ``ssl_add_vector``, which flags it, and so are an odd
+       ``supported_versions`` and ``cipher_suites`` of no whole number of
+       suites, whose octets left ``ssl_end_vector`` flags (:issue:`3316`). But
+       an empty first ``ProtocolName`` ending a ``ClientHello`` is refused, as
+       ``ssl_dissect_hnd_hello_ext_alpn`` reads its first octet for the JA4
+       fingerprint, past the hello. The others are read and built silently: an
+       empty ``ec_point_format_list``, ``HpkePublicKey``, ``public_name`` or
+       ``encrypted_client_hello`` payload, each of which
+       ``ssl_dissect_hnd_hello_ext_ec_point_formats`` or
+       ``ssl_dissect_hnd_hello_ext_ech`` reads by its length alone; an empty
+       ``ResponderID``, as ``ssl_dissect_hnd_hello_ext_status_request`` leaves
+       the ``responder_id_list`` undecoded, noting a non-empty one with
+       ``hs_ext_cert_status_undecoded`` whatever it holds; and two host names,
+       padding other than zeros and a ``record_size_limit`` below 64, which
+       their dissectors check none of. ``tls_dissect_sct`` reads the fields of
+       an empty ``SerializedSCT`` from the octets after it, refusing where they
+       run out, which :mod:`pcapkit` does not follow, as those octets are not
+       the SCT's (:file:`dissectors/packet-tls-utils.c`)
+   * -
+     - ``dpkt``
+     - a TLS extension's is read and built, as ``parse_extensions`` keeps each
+       ``extension_data`` raw (:file:`dpkt/ssl.py`); a DTLS one's as unset
+   * -
+     - ``scapy``
+     - a TLS extension's is read and built, as its class checks none
+       (:file:`scapy/layers/tls/extensions.py`), but an odd
+       ``supported_versions`` and an empty ``key_exchange`` of a curve
+       ``_tls_named_curves`` lists are refused, as ``_TLSMsgListField.m2i`` keeps
+       a hello that ``TLS_Ext_SupportedVersion_CH`` or
+       ``KeyShareEntry.post_dissection`` fails as ``Raw``
+       (:file:`scapy/layers/tls/record.py`,
+       :file:`scapy/layers/tls/keyexchange_tls13.py`,
+       :file:`scapy/layers/tls/crypto/groups.py`); a DTLS one's as unset
 
 Header Schemas
 --------------
@@ -155,6 +470,10 @@ Header Schemas
    :members:
    :show-inheritance:
 
+.. autoclass:: pcapkit.protocols.application.ssl.schema.Opaque24
+   :members:
+   :show-inheritance:
+
 .. autoclass:: pcapkit.protocols.application.ssl.schema.ServerName
    :members:
    :show-inheritance:
@@ -171,7 +490,27 @@ Header Schemas
    :members:
    :show-inheritance:
 
+.. autoclass:: pcapkit.protocols.application.ssl.schema.WiresharkOCSPStatusRequest
+   :members:
+   :show-inheritance:
+
 .. autoclass:: pcapkit.protocols.application.ssl.schema.CertificateStatusRequest
+   :members:
+   :show-inheritance:
+
+.. autoclass:: pcapkit.protocols.application.ssl.schema.WiresharkCertificateStatusRequest
+   :members:
+   :show-inheritance:
+
+.. autoclass:: pcapkit.protocols.application.ssl.schema.CertificateStatus
+   :members:
+   :show-inheritance:
+
+.. autoclass:: pcapkit.protocols.application.ssl.schema.OCSPResponseList
+   :members:
+   :show-inheritance:
+
+.. autoclass:: pcapkit.protocols.application.ssl.schema.WiresharkCertificateStatus
    :members:
    :show-inheritance:
 
@@ -208,6 +547,18 @@ Header Schemas
    :show-inheritance:
 
 .. autoclass:: pcapkit.protocols.application.ssl.schema.ALPNExtension
+   :members:
+   :show-inheritance:
+
+.. autoclass:: pcapkit.protocols.application.ssl.schema.CertificateStatusRequestItemV2
+   :members:
+   :show-inheritance:
+
+.. autoclass:: pcapkit.protocols.application.ssl.schema.CertificateStatusRequestListV2
+   :members:
+   :show-inheritance:
+
+.. autoclass:: pcapkit.protocols.application.ssl.schema.StatusRequestV2Extension
    :members:
    :show-inheritance:
 
@@ -268,6 +619,10 @@ Header Schemas
    :show-inheritance:
 
 .. autoclass:: pcapkit.protocols.application.ssl.schema.PreSharedKeyExtension
+   :members:
+   :show-inheritance:
+
+.. autoclass:: pcapkit.protocols.application.ssl.schema.EarlyDataNewSessionTicket
    :members:
    :show-inheritance:
 
@@ -464,6 +819,22 @@ Data Models
    :members:
    :show-inheritance:
 
+.. autoclass:: pcapkit.protocols.application.ssl.data.CertificateStatus
+   :members:
+   :show-inheritance:
+
+.. autoclass:: pcapkit.protocols.application.ssl.data.OCSPResponseList
+   :members:
+   :show-inheritance:
+
+.. autoclass:: pcapkit.protocols.application.ssl.data.CertificateStatusRequestItemV2
+   :members:
+   :show-inheritance:
+
+.. autoclass:: pcapkit.protocols.application.ssl.data.CertificateStatusRequestListV2
+   :members:
+   :show-inheritance:
+
 .. autoclass:: pcapkit.protocols.application.ssl.data.ECPointFormatList
    :members:
    :show-inheritance:
@@ -497,6 +868,10 @@ Data Models
    :show-inheritance:
 
 .. autoclass:: pcapkit.protocols.application.ssl.data.PreSharedKeyServerHello
+   :members:
+   :show-inheritance:
+
+.. autoclass:: pcapkit.protocols.application.ssl.data.EarlyDataNewSessionTicket
    :members:
    :show-inheritance:
 

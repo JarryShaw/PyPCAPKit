@@ -67,9 +67,9 @@ if TYPE_CHECKING:
 class PCAPNG(Protocol):
     """Data model for PCAP-NG file blocks."""
 
-    # NOTE: ``to_dict`` carries the dunder ``__truncated_raw__`` only when named here
-    # (#2003); the rebuild reads it and the dumps write it.
-    __included__ = ['__truncated_raw__']
+    # NOTE: ``to_dict`` carries the dunders below only when named here (#2003);
+    # the rebuild reads them and the dumps write them.
+    __included__ = ['__truncated_raw__', '__unaligned_raw__']
 
     #: Block type.
     type: 'Enum_BlockType'
@@ -81,6 +81,10 @@ class PCAPNG(Protocol):
         #: present only then. A rebuild parses them again rather than writing
         #: the block at its declared length (:issue:`1470`).
         __truncated_raw__: 'bytes'
+        #: The block's octets as read, when its Block Total Length is not a
+        #: multiple of 4; present only then. A rebuild parses them again, as no
+        #: block maker writes such a length (:issue:`3266`).
+        __unaligned_raw__: 'bytes'
 
 
 @info_final
@@ -604,6 +608,10 @@ class IPv4Record(NameResolutionRecord):
     records: 'tuple[str, ...]'
 
     if TYPE_CHECKING:
+        #: Whether the name resolution data lacks a final zero terminator, which
+        #: every name MUST end in, as when it holds none; present only then (:issue:`3266`).
+        unterminated: 'bool'
+
         def __init__(self, type: 'Enum_RecordType', length: 'int', ip: 'IPv4Address',
                      records: 'tuple[str, ...]') -> 'None': ...
 
@@ -618,6 +626,10 @@ class IPv6Record(NameResolutionRecord):
     records: 'tuple[str, ...]'
 
     if TYPE_CHECKING:
+        #: Whether the name resolution data lacks a final zero terminator, which
+        #: every name MUST end in, as when it holds none; present only then (:issue:`3266`).
+        unterminated: 'bool'
+
         def __init__(self, type: 'Enum_RecordType', length: 'int', ip: 'IPv6Address',
                      records: 'tuple[str, ...]') -> 'None': ...
 

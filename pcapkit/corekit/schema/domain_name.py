@@ -30,7 +30,7 @@ if TYPE_CHECKING:
     from typing import Optional, Sequence
 
 
-def read_name(data: 'bytes', pos: 'int', *, compression: 'bool' = True,
+def read_name(data: 'bytes', pos: 'int', *, compression: 'bool' = True, follow: 'bool' = True,
               alias: 'str' = 'DNS') -> 'tuple[tuple[bytes, ...], int, Optional[int], int]':
     """Read the domain name at ``pos`` in ``data``.
 
@@ -39,6 +39,8 @@ def read_name(data: 'bytes', pos: 'int', *, compression: 'bool' = True,
             DNS message for DNS.
         pos: Offset of the name in ``data``.
         compression: Whether a compression pointer may end the name.
+        follow: Whether that pointer is followed; if not, the name ends at
+            it, its labels those before it.
         alias: Prefix of the error message.
 
     Returns:
@@ -52,6 +54,10 @@ def read_name(data: 'bytes', pos: 'int', *, compression: 'bool' = True,
             label type other than a plain label or, where ``compression``
             allows one, a pointer (:rfc:`6891#section-5`), or its pointers
             loop.
+
+    .. versionchanged:: 1.10.0
+
+       Takes ``follow`` (:issue:`3268`).
 
     """
     labels = []  # type: list[bytes]
@@ -72,6 +78,8 @@ def read_name(data: 'bytes', pos: 'int', *, compression: 'bool' = True,
             target = ((octet & 0x3F) << 8) | data[cur + 1]
             if end is None:
                 literal, pointer, end = len(labels), target, cur + 2
+                if not follow:
+                    return tuple(labels), literal, pointer, end
             if target in seen:
                 raise ProtocolError(f'{alias}: invalid format: compression pointer loop at offset {target}')
             seen.add(target)

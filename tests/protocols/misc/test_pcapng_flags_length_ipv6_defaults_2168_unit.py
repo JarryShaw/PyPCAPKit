@@ -1,8 +1,9 @@
 # -*- coding: utf-8 -*-
 """GitHub issue #2168: flags-option length messages and IPv6 NRB maker defaults.
 
-* The ``epb_flags`` and ``pack_flags`` length checks reject anything but 4
-  octets, yet their error said "expected 8".
+* The ``epb_flags`` and ``pack_flags`` length checks rejected anything but 4
+  octets, yet their error said "expected 8". The option area now reports such
+  a Length and reads the option on, so no reader checks it (#3258).
 * ``_make_option_ns_dnsipv6`` and ``_make_record_ipv6`` defaulted to IPv4
   addresses, so making either with no address raised
   :exc:`~pcapkit.utilities.exceptions.FieldValueError`. They default to
@@ -32,23 +33,32 @@ def _pb_with_option(option: 'bytes') -> 'bytes':
 
 
 class TestPCAPNGFlagsLengthMessage(PCAPNGTestCase):
-    """Pin the length the flags-option errors report."""
+    """Pin a flags option declaring a Length other than its 4 octets, which the area reads on."""
 
-    def test_epb_flags_reports_expected_4(self) -> None:
-        from pcapkit.utilities.exceptions import ProtocolError
+    #: A flags option, of length 4, declaring 8.
+    OPTION = H('0200 0800 0000000000000000')
 
-        octets = _epb_with_options(H('0200 0800 0000000000000000'))
-        with self.assertRaisesRegex(ProtocolError, r'\[epb_flags\] invalid length \(expected 4, got 8\)'):
-            self._parse(octets)
+    def test_epb_flags_declaring_8_reads_on(self) -> None:
+        from pcapkit.const.pcapng.option_type import OptionType
+        from pcapkit.utilities.warnings import ProtocolWarning
 
-    def test_pack_flags_reports_expected_4(self) -> None:
-        from pcapkit.utilities.exceptions import ProtocolError
+        raw = _epb_with_options(self.OPTION)
+        with self.assertWarnsRegex(ProtocolWarning, r'Length disagrees .*epb_flags: 2> .*fields take \(8\)$'):
+            option = self._parse(raw).info.options[OptionType.epb_flags]
+        self.assertEqual((option.length, option['__declared__']), (8, self.OPTION))
+        with warnings.catch_warnings():
+            warnings.simplefilter('ignore')
+            self.assertRebuilds(raw)
 
-        octets = _pb_with_option(H('0200 0800 0000000000000000'))
+    def test_pack_flags_declaring_8_reads_on(self) -> None:
+        from pcapkit.const.pcapng.option_type import OptionType
+
+        raw = _pb_with_option(self.OPTION)
         with warnings.catch_warnings():
             warnings.simplefilter('ignore')  # the Packet Block is obsolete
-            with self.assertRaisesRegex(ProtocolError, r'\[pack_flags\] invalid length \(expected 4, got 8\)'):
-                self._parse(octets)
+            option = self._parse(raw).info.options[OptionType.pack_flags]
+            self.assertEqual((option.length, option['__declared__']), (8, self.OPTION))
+            self.assertRebuilds(raw)
 
 
 class TestPCAPNGIPv6MakeDefaults(PCAPNGTestCase):

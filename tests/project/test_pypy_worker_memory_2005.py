@@ -30,7 +30,7 @@ import tempfile
 import unittest
 
 from tests import _tiers
-from tests._support import bash_argv
+from tests._support import bash_argv, scale_timeout
 from tests.project.test_python_matrix_tiers_1633 import job, legs
 from tests.project.test_python_versions_1660 import ROOT, prose
 from tests.project.test_sweeps_on_latest_only_1732 import (JOB, PART_BREAK, RUNNER_TEMP, leg_shards, run_step_each,
@@ -125,7 +125,7 @@ class TestTheRunsCoverTheTier(unittest.TestCase):
                            PATH=temp + os.pathsep + os.environ.get('PATH', ''))
                 env.pop('PYTHONSAFEPATH', None)
                 result = subprocess.run(bash_argv('-e', '-c', step()['run']), env=env, cwd=ROOT,  # nosec B603 B607
-                                        capture_output=True, text=True, check=False, timeout=120)
+                                        capture_output=True, text=True, check=False, timeout=scale_timeout(120))
                 self.assertEqual(result.returncode, 1, result.stdout + result.stderr)
                 self.assertEqual(runs.read_text(encoding='utf-8').count('run'), len(mine) + rest)
 

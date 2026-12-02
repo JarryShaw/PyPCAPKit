@@ -37,10 +37,14 @@ if TYPE_CHECKING:
 __tier__ = 'LATEST'
 
 #: ``make()`` keywords for a class whose defaults build nothing it reads back: a Query
-#: with a Max Resp Time of zero is IGMPv1's (RFC 3376, section 7.1), and HTTP builds
-#: through the member its ``version`` names.
+#: with a Max Resp Time of zero is IGMPv1's (RFC 3376, section 7.1), HTTP builds
+#: through the member its ``version`` names, an HTTP/2 ``DATA`` frame, the default
+#: type, goes on a stream other than 0 (RFC 9113, section 6.1; #3273), and a DHCP
+#: message carries its Message Type.
 MAKE = {
-    'pcapkit.protocols.application.http.protocol.HTTP': {'version': 2},
+    'pcapkit.protocols.application.dhcpv4.protocol.DHCPv4': {'options': ({'code': 53, 'data': {'type': 1}},)},
+    'pcapkit.protocols.application.http.protocol.HTTP': {'version': 2, 'sid': 1},
+    'pcapkit.protocols.application.httpv2.protocol.HTTPv2': {'sid': 1},
     'pcapkit.protocols.internet.igmpv2.protocol.IGMPv2': {'max_resp_time': 100},
 }
 
@@ -53,6 +57,11 @@ OCTETS = {
     'pcapkit.protocols.application.ngap.protocol.NGAP': (
         bytes.fromhex('00150036000004001b00080002f839100001020052400d0500706361706b69742d676e62')
         + bytes.fromhex('0066000d00000000010002f839000000080015400140'),),
+    # a response, a command and the end of a multi-line response
+    'pcapkit.protocols.application.pop3.protocol.POP3': (b'+OK 1 2\r\n', b'TOP 1 0\r\n', b'x\r\n.\r\n'),
+    # a command, a reply and mail data
+    'pcapkit.protocols.application.smtp.protocol.SMTP': (b'EHLO a.example\r\n', b'250-a\r\n250 b\r\n',
+                                                          b'x\r\n.\r\n'),
     # Hop-by-Hop and Destination Options: Router Alert, then a PadN of eight
     'pcapkit.protocols.internet.hopopt.protocol.HOPOPT': (bytes([17, 1, 5, 2, 0, 0, 1, 8]) + bytes(8),),
     'pcapkit.protocols.internet.ipv6_opts.protocol.IPv6_Opts': (bytes([17, 1, 5, 2, 0, 0, 1, 8]) + bytes(8),),

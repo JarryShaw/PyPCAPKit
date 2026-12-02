@@ -29,6 +29,7 @@ from pcapkit.corekit.fields.strings import BitField, BytesField, PaddingField
 from pcapkit.corekit.multidict import OrderedMultiDict
 from pcapkit.corekit.schema.ipaddress import parse_ip_address
 from pcapkit.protocols.schema import EnumSchema, Schema, schema_final
+from pcapkit.utilities import config
 from pcapkit.utilities.exceptions import EnumValueError, FieldValueError
 from pcapkit.utilities.logging import SPHINX_TYPE_CHECKING
 from pcapkit.utilities.warnings import ProtocolWarning, warn
@@ -50,6 +51,9 @@ if TYPE_CHECKING:
     from ipaddress import IPv4Address
     from typing import Any, DefaultDict, Optional, Type
 
+    from typing_extensions import Literal
+
+    from pcapkit.corekit.fields.collections import LengthMismatch
     from pcapkit.corekit.fields.field import FieldBase as Field
     from pcapkit.protocols.protocol import ProtocolBase
 
@@ -116,6 +120,56 @@ if SPHINX_TYPE_CHECKING:  # pragma: no cover
         nonce: int
         #: Reserved bits.
         reserved: int
+
+
+def option_length(option: 'Option') -> 'int':
+    """Return the octets an IPv4 option takes, as its Length declares them.
+
+    Args:
+        option: Option unpacked schema.
+
+    Returns:
+        Its ``length``, which counts its type and itself
+        [:rfc:`791#section-3.1`], and is ``1`` for an End of Option List or a
+        No Operation option; the :class:`~pcapkit.corekit.fields.collections.OptionField`
+        of :attr:`IPv4.options` ends each option there (:issue:`3236`,
+        :issue:`3258`).
+
+    .. versionadded:: 1.10.0
+
+    """
+    return cast('int', option.length)
+
+
+def option_length_mimic(engine: 'str', option: 'Option', mismatch: 'LengthMismatch',
+                        ) -> 'Optional[Literal["accept", "fields", "refuse"]]':
+    """Return what an engine does with an IPv4 option whose Length disagrees with its fields.
+
+    Args:
+        engine: The engine :data:`~pcapkit.utilities.config.MIMIC` names.
+        option: Option unpacked schema, by its fields.
+        mismatch: How its Length disagrees with them.
+
+    Returns:
+        How :meth:`OptionField._mimic_length
+        <pcapkit.corekit.fields.collections.OptionField._mimic_length>` frames
+        and reports it, as :ref:`IPv4's Mimic Mode table <mimic-mode-ipv4>` lists
+        for each engine: Wireshark flags a long one and refuses a short one, and
+        Scapy frames an option whose fields its classes fix as pcapkit's do by
+        them (:issue:`3296`).
+
+    .. versionadded:: 1.10.0
+
+    """
+    if engine == 'wireshark':
+        return 'refuse' if mismatch.fields > mismatch.declared else None
+    # NOTE: ``IPOption.dispatch_hook`` picks these classes of fixed fields by the option number;
+    # fields running past the list leave Scapy the rest as ``Raw``.
+    if engine == 'scapy' and mismatch.fields <= mismatch.left and option.type in (
+            Enum_OptionNumber.SID, Enum_OptionNumber.MTUP, Enum_OptionNumber.MTUR,
+            Enum_OptionNumber.TR, Enum_OptionNumber.ADDEXT, Enum_OptionNumber.RTRALT):
+        return 'fields'
+    return 'accept'
 
 
 def quick_start_option_length(schema: 'Type[QSOption]') -> 'int':
@@ -679,6 +733,12 @@ class IPv4(Schema):
        New field :attr:`trailer`, which keeps the octets captured past the
        Total Length rather than dropping them (:issue:`1209`).
 
+    .. versionchanged:: 1.10.0
+
+       Where :data:`~pcapkit.utilities.config.MIMIC` is ``'scapy'``, a Total
+       Length other than 0 below the header length leaves the rest of the data
+       to :attr:`payload` rather than :attr:`trailer` (:issue:`3361`).
+
     """
 
     #: Version and header length.
@@ -722,17 +782,22 @@ class IPv4(Schema):
         type_name='type',
         registry=Option.registry,
         eool=Enum_OptionNumber.EOOL,
+        option_length=option_length,
+        length_mimic=option_length_mimic,
     )
     #: Padding.
     padding: 'bytes' = PaddingField(length=lambda pkt: pkt.get('__option_padding__', 0))
     #: Payload. A Total Length of 0, as TCP segmentation offload leaves it in a
     #: capture taken on the sending host, takes the rest of the data and leaves
     #: no trailer; any other Total Length shorter than the header leaves the
-    #: payload empty and the rest to the trailer (:issue:`1547`). The rest is
-    #: sized as what is left of the length given, so a frame the capture cut
-    #: records its cut on it (:issue:`2711`).
+    #: payload empty and the rest to the trailer (:issue:`1547`), unless
+    #: :data:`~pcapkit.utilities.config.MIMIC` is ``'scapy'``, where it takes the
+    #: rest as 0 does, as Scapy's ``IP.extract_padding`` keeps no padding then
+    #: (:issue:`3361`). The rest is sized as what is left of the length given, so
+    #: a frame the capture cut records its cut on it (:issue:`2711`).
     payload: 'bytes' = PayloadField(length=lambda pkt: (
-        pkt['__length__'] if pkt['length'] == 0 else max(pkt['length'] - pkt['vihl']['ihl'] * 4, 0)))
+        pkt['__length__'] if pkt['length'] == 0 or (config.MIMIC == 'scapy' and pkt['length'] < pkt['vihl']['ihl'] * 4)
+        else max(pkt['length'] - pkt['vihl']['ihl'] * 4, 0)))
     #: Octets captured past the Total Length, such as Ethernet minimum-frame
     #: padding. A :class:`~pcapkit.corekit.fields.misc.PayloadField` with no
     #: length takes whatever the payload leaves on unpack and writes its value

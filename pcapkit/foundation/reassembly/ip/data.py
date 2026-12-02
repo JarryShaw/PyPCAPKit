@@ -146,7 +146,11 @@ class Datagram(DeferredPacket, Info, Generic[_AT]):
     #: abandons the datagram on the overlapping fragment, without writing it
     #: (:rfc:`8200#section-4.5`), so there a conflict comes only with
     #: :attr:`Completion.OVERLAP
-    #: <pcapkit.foundation.reassembly.data.Completion.OVERLAP>`.
+    #: <pcapkit.foundation.reassembly.data.Completion.OVERLAP>`. With
+    #: :data:`~pcapkit.utilities.config.MIMIC` at ``'wireshark'``, neither
+    #: version abandons, and :attr:`payload` holds, over a contested range, the
+    #: octets of the fragment with the lowest offset, the earliest of equal
+    #: ones, as Wireshark's ``fragment_add_work`` copies them (:issue:`3227`).
     #:
     #: :attr:`Buffer.RCVBT <pcapkit.foundation.reassembly.ip.data.Buffer.RCVBT>`
     #: only records receipt in 8-octet blocks, coarser than the octet
@@ -172,17 +176,29 @@ class Datagram(DeferredPacket, Info, Generic[_AT]):
 @info_final
 class Buffer(Info, Generic[_AT]):
     """Data model for :term:`IPv4 <reasm.ipv4.buffer>` and/or
-    :term:`IPv6 <reasm.ipv6.buffer>` reassembly buffer entry."""
+    :term:`IPv6 <reasm.ipv6.buffer>` reassembly buffer entry.
+
+    .. versionchanged:: 1.10.0
+
+       :attr:`datagram` and :attr:`RCVBT` grow with the fragments the buffer
+       holds, rather than being allocated at their largest (:issue:`2957`).
+       :attr:`extent` is kept for IPv4 too (:issue:`3227`).
+
+    """
 
     #: Total data length.
     TDL: 'int'
-    #: Fragment received bit table.
+    #: Fragment received bit table, one entry per 8-octet block. It grows with
+    #: :attr:`datagram`, and a block past its end is not received.
     RCVBT: 'bytearray'
     #: Numbers of the packets merged into this buffer.
     index: 'list[int]'
     #: Header buffer.
     header: 'bytes'
-    #: Data buffer, holes set to ``b'\x00'``.
+    #: Data buffer, holes set to ``b'\x00'``. It grows to hold each fragment,
+    #: and the octets past its end are a hole too. It is longer than
+    #: :data:`~pcapkit.corekit.const.ip_header.IP_MAX_LENGTH` only once a
+    #: fragment with Total Length 0 has grown it past (:issue:`1555`).
     datagram: 'bytearray'
     #: Capture timestamp of the **first-arriving** fragment of this datagram, in
     #: seconds since the Unix epoch. This is the origin of the reassembly timer:
@@ -199,13 +215,25 @@ class Buffer(Info, Generic[_AT]):
     conflict: 'list[tuple[int, int]]'
     #: Extent of each fragment merged into this buffer, as ``(start, stop,
     #: mf)``: its first octet, one past its last, and its **MF** (**M**) flag,
-    #: sorted by ``start``. Kept only where an overlapping fragment abandons
-    #: the datagram, i.e. for IPv6, whose merged fragments therefore never
-    #: overlap; empty for IPv4. See
-    #: :attr:`IP.__discard_overlap__ <pcapkit.foundation.reassembly.ip.reassembly.IP.__discard_overlap__>`.
+    #: sorted by ``start``, an empty one left out. Where an overlapping
+    #: fragment abandons the datagram, as for IPv6 (:attr:`IP.__discard_overlap__
+    #: <pcapkit.foundation.reassembly.ip.reassembly.IP.__discard_overlap__>`),
+    #: ``stop`` ends the length the fragment declares, and the extents never
+    #: overlap; otherwise it ends the octets the fragment holds.
     #:
     #: .. versionadded:: 1.6.0
     extent: 'list[tuple[int, int, bool]]'
+    #: Each fragment merged into this buffer, in arrival order, as ``(offset,
+    #: length, octets)``: its first octet, the data length its header declares,
+    #: and the octets of it the capture holds, or every octet after its header
+    #: where that length is below zero (:issue:`3353`). Kept only where
+    #: :data:`~pcapkit.utilities.config.MIMIC` is ``'scapy'`` and an
+    #: overlapping fragment does not abandon the datagram, as for IPv4: Scapy's
+    #: ``_defrag_ip_pkt`` lines the fragments up by ``length`` and joins their
+    #: ``octets`` (:issue:`3306`).
+    #:
+    #: .. versionadded:: 1.10.0
+    fragment: 'list[tuple[int, int, bytes]]'
 
     if TYPE_CHECKING:
-        def __init__(self, TDL: 'int', RCVBT: 'bytearray', index: 'list[int]', header: 'bytes', datagram: 'bytearray', timestamp: 'float', conflict: 'list[tuple[int, int]]', extent: 'list[tuple[int, int, bool]]') -> 'None': ...  # pylint: disable=unused-argument,super-init-not-called,multiple-statements,line-too-long,redefined-builtin
+        def __init__(self, TDL: 'int', RCVBT: 'bytearray', index: 'list[int]', header: 'bytes', datagram: 'bytearray', timestamp: 'float', conflict: 'list[tuple[int, int]]', extent: 'list[tuple[int, int, bool]]', fragment: 'list[tuple[int, int, bytes]]') -> 'None': ...  # pylint: disable=unused-argument,super-init-not-called,multiple-statements,line-too-long,redefined-builtin

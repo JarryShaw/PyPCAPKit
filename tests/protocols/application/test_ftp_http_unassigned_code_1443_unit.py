@@ -19,6 +19,7 @@ imported inside each test, after
 """
 
 import unittest
+import warnings
 
 from tests._support import reimport_once_per_class
 
@@ -119,11 +120,18 @@ class TestHTTPStatusCodeEveryValue(unittest.TestCase):
 
     def test_make_keeps_the_leading_zero(self) -> None:
         from pcapkit.protocols.application.httpv1.protocol import HTTPv1
+        from pcapkit.utilities.exceptions import ProtocolError
 
-        proto = HTTPv1.from_fields(status=99, message='X', http_version='1.1')
-        self.assertEqual(proto.data, b'HTTP/1.1 099 X\r\n\r\n')
-        reparsed = HTTPv1(proto.data, len(proto.data))
+        made = object.__new__(HTTPv1).make(status=99, message='X', http_version='1.1')
+        self.assertEqual(made.data, b'HTTP/1.1 099 X\r\n\r\n')
+        with warnings.catch_warnings():
+            warnings.simplefilter('ignore')
+            reparsed = HTTPv1(made.data, len(made.data))
         self.assertEqual(int(reparsed.info.receipt.status), 99)
+
+        # Outside 100 to 599 (RFC 9110 Section 15), a construction refuses it (#3273).
+        with self.assertRaisesRegex(ProtocolError, r'^HTTP: invalid status code: 099$'):
+            HTTPv1.from_fields(status=99, message='X', http_version='1.1')
 
 
 if __name__ == '__main__':

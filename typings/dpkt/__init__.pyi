@@ -16,6 +16,8 @@ from . import ip6 as ip6
 from . import loopback as loopback
 from . import pcap as pcap
 from . import pcapng as pcapng
+from . import sctp as sctp
 from . import tcp as tcp
+from . import udp as udp
 
 __version__: str

@@ -62,7 +62,7 @@ class SCTP(ReassemblyBase[Packet[_AT], Datagram[_AT], BufferID, Buffer], Generic
         addresses of its lowest fragment held. A fragment retransmitted after
         its message completed is reported as a message of its own. The
         :class:`~pcapkit.foundation.extraction.Extractor` feeds it through
-        :func:`pcapkit.toolkit.pcap.sctp_reassembly`, and
+        :func:`pcapkit.toolkit.pcap.sctp_reassembly` and its siblings, and
         :func:`~pcapkit.foundation.analysis.sctp.sctp_message` parses what it
         reassembles. A message's
         :attr:`~pcapkit.foundation.reassembly.sctp.data.Datagram.packet` holds the

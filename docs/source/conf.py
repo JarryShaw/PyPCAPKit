@@ -20,6 +20,8 @@ import typing
 from typing import TYPE_CHECKING
 
 from docutils import nodes
+from docutils.parsers.rst import directives
+from docutils.parsers.rst.directives.tables import ListTable
 from sphinx import addnodes
 from sphinx.errors import ConfigError, NoUri, SphinxError
 from sphinx.ext.autodoc.preserve_defaults import DefaultValue, update_default_value
@@ -1329,6 +1331,68 @@ class DropTableWrapperIds(SphinxPostTransform):
             container['ids'] = [id_ for id_ in container['ids'] if id_ not in inner]
 
 
+class MergingListTable(ListTable):
+    """``list-table``, whose ``:merge-leading:`` flag merges an empty cell into the one above.
+
+    In a body row, the empty cells from the first column up to its first cell with
+    content each join the cell above them, which spans one row more (``morerows``),
+    and are removed. The header rows, the first body row and a row with no cell of
+    content keep every cell. The rows keep the ``list-table`` syntax, so a table
+    opts in by the flag alone (:issue:`3321`).
+
+    The flag refuses ``:stub-columns:``, as the HTML writer finds a stub by the
+    position of a cell in its row, which a removed cell shifts.
+
+    """
+
+    option_spec = {**ListTable.option_spec, 'merge-leading': directives.flag}
+
+    def run(self) -> 'List[nodes.Node]':
+        """Build the table, and merge its cells under ``:merge-leading:``.
+
+        Returns:
+            What ``list-table`` returns, the table merged.
+
+        Raises:
+            docutils.parsers.rst.DirectiveError: If the flag is given with
+                ``:stub-columns:``.
+
+        """
+        if 'merge-leading' in self.options and self.options.get('stub-columns'):
+            raise self.error(f'"{self.name}" cannot take both :merge-leading: and :stub-columns:')
+        result = super().run()
+        if 'merge-leading' in self.options:
+            for table in result:
+                if isinstance(table, nodes.table):
+                    self.merge_leading(table)
+        return result
+
+    @staticmethod
+    def merge_leading(table: 'nodes.table') -> None:
+        """Merge each body row's empty leading cells into the cells above them.
+
+        Args:
+            table: The table ``list-table`` built.
+
+        """
+        # NB: the table's own body alone, not one nested in a cell.
+        bodies = [tbody for tgroup in table.children if isinstance(tgroup, nodes.tgroup)
+                  for tbody in tgroup.children if isinstance(tbody, nodes.tbody)]
+        for tbody in bodies:
+            above = []  # type: List[nodes.Element]
+            for row in tbody.children:
+                entries = list(row.children)
+                run = 0
+                while run < len(above) and not entries[run].children:
+                    run += 1
+                if run == len(entries):
+                    run = 0
+                for entry, anchor in zip(entries[:run], above):
+                    anchor['morerows'] = anchor.get('morerows', 0) + 1
+                    row.remove(entry)
+                above[run:] = entries[run:]
+
+
 def link_pcap_module(app: 'Sphinx', doctree: 'document', docname: str) -> None:
     """Point each ``|pcap|_`` at the note labelled :data:`PCAP_MODULE_LABEL`.
 
@@ -1578,6 +1642,7 @@ def setup(app: 'Sphinx') -> None:
     app.connect('autodoc-before-process-signature', sign_wrapped_function, priority=700)
     app.connect('viewcode-follow-imported', follow_builtins_alias)
     app.add_post_transform(DropTableWrapperIds)
+    app.add_directive('list-table', MergingListTable, override=True)
     app.connect('doctree-resolved', link_pcap_module)
     app.connect('doctree-read', resolve_builtins_exactly)
     app.connect('doctree-read', qualify_type_parameters)

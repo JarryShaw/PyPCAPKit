@@ -19,7 +19,9 @@ from typing import TYPE_CHECKING
 if TYPE_CHECKING:
     from typing import Optional
 
-__all__ = ['beholding', 'frame_depth', 'frame_length', 'rebuilding']
+    from typing_extensions import Literal
+
+__all__ = ['beholding', 'constructing', 'frame_depth', 'frame_length', 'rebuilding']
 
 #: contextvars.ContextVar[bool]: Whether a layer that raises is discarded by its
 #: caller, as :func:`~pcapkit.corekit.decorators.beholder` replaces it and
@@ -28,6 +30,19 @@ __all__ = ['beholding', 'frame_depth', 'frame_length', 'rebuilding']
 #: <pcapkit.protocols.protocol.Protocol._parse_next_layer>` drops its warnings
 #: with it (:issue:`2308`).
 beholding = contextvars.ContextVar('pcapkit.utilities.contextvars.beholding', default=False)
+
+#: contextvars.ContextVar[str | None]: How the layer being read was built, for
+#: :func:`~pcapkit.utilities.conformance.nonconforming` (:issue:`3235`):
+#: ``'fields'`` by :meth:`Protocol.from_fields
+#: <pcapkit.protocols.protocol.Protocol.from_fields>` or a call of its class given
+#: no file, ``'data'`` by :meth:`Protocol.from_data
+#: <pcapkit.protocols.protocol.Protocol.from_data>`, and :data:`None` for a parse,
+#: which :meth:`Protocol.__post_init__
+#: <pcapkit.protocols.protocol.Protocol.__post_init__>` sets for a layer parsed
+#: inside either.
+constructing = contextvars.ContextVar(
+    'pcapkit.utilities.contextvars.constructing', default=None,
+)  # type: contextvars.ContextVar[Optional[Literal['fields', 'data']]]
 
 #: contextvars.ContextVar[int]: How many layers of the frame being dissected
 #: come before the next one :meth:`Protocol._parse_next_layer

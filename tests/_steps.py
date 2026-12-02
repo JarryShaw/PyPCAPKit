@@ -24,7 +24,7 @@ import tempfile
 import textwrap
 
 from tests import _tiers
-from tests._support import bash_argv
+from tests._support import bash_argv, scale_timeout
 
 __all__ = ['WORKFLOW', 'EXPERIMENTAL_WORKFLOW', 'BASH', 'PYTHON_STUB', 'job_section', 'step_run_block',
            'run_script', 'stubbed_argv', 'leg_argv', 'leg_ignores', 'leg_selects', 'project_pins_run']
@@ -119,7 +119,7 @@ def stubbed_argv(script: 'str', env: 'dict[str, str]') -> 'list[str]':
                     PATH=temp + os.pathsep + os.environ.get('PATH', ''))
         full.pop('PYTHONSAFEPATH', None)  # the runner sets none, and it would hide tests/ from `-c`
         result = subprocess.run(bash_argv('-e', '-c', script, executable=BASH), env=full, cwd=str(_tiers.ROOT),
-                                capture_output=True, text=True, check=False, timeout=120)
+                                capture_output=True, text=True, check=False, timeout=scale_timeout(120))
         if result.returncode:
             raise AssertionError(f'the step failed: {result.stdout[-1000:]}{result.stderr[-1000:]}')
         return record.read_text(encoding='utf-8').splitlines()

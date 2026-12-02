@@ -5,8 +5,11 @@
 
 """
 
+from pcapkit.const.tls.certificate_status_type import \
+    CertificateStatusType as Enum_CertificateStatusType
 from pcapkit.const.tls.content_type import ContentType as Enum_ContentType
 from pcapkit.const.tls.extension_type import ExtensionType as Enum_ExtensionType
+from pcapkit.const.tls.handshake_type import HandshakeType as Enum_HandshakeType
 
 __all__ = ['TLS13_VERSION', 'DTLS13_VERSION']
 
@@ -19,11 +22,30 @@ _DTLS_VERSION_MAJOR = 0xFE
 
 #: The longest fragment a legacy record header may declare, that of a TLSCiphertext
 #: of SSLv3 to TLS 1.2 (:rfc:`6101#section-5.2.3`, :rfc:`5246#section-6.2.3`), which
-#: DTLS 1.0 and 1.2 keep (:rfc:`4347#section-4`, :rfc:`6347#section-4`). TLS 1.3's
-#: ``2 ** 14 + 256`` (:rfc:`9846#section-5.2`) and every plaintext's ``2 ** 14`` are
-#: within it, and the header does not tell the versions apart. A peer that
-#: receives a longer record sends ``record_overflow``.
+#: DTLS 1.0 and 1.2 keep (:rfc:`4347#section-4`, :rfc:`6347#section-4`). Every other
+#: bound is within it, so a header sniffed for a record opens none past it. A peer
+#: that receives a longer record sends ``record_overflow``.
 _RECORD_MAX_LENGTH = 2 ** 14 + 2048
+#: The longest fragment of a TLS 1.3 record (:rfc:`9846#section-5.2`), which DTLS 1.3
+#: keeps for its legacy-format and unified-header records (:rfc:`9147#section-4`).
+_TLS13_RECORD_MAX_LENGTH = 2 ** 14 + 256
+#: The longest ``legacy_session_id`` (:rfc:`9846#section-4.2.2`, :rfc:`5246#section-7.4.1.2`).
+_SESSION_ID_MAX_LENGTH = 32
+#: DTLS 1.0's version, ``{254, 255}`` (:rfc:`4347#section-4.1`), which its records and a
+#: ``ClientHello``'s ``client_version`` carry.
+_DTLSV1_0_VERSION = 0xFEFF
+#: The longest ``cookie`` of a DTLS 1.0 ``ClientHello`` (:rfc:`4347#section-4.2.1`). DTLS 1.2
+#: and 1.3 widen it to 255 octets (:rfc:`6347#section-4.2.1`, :rfc:`9147#section-5.3`).
+_DTLS10_COOKIE_MAX_LENGTH = 32
+#: The smallest ``record_size_limit`` (:rfc:`8449#section-4`).
+_RECORD_SIZE_LIMIT_MIN = 64
+#: The ``NamedGroup`` codes whose ``key_exchange`` Scapy imports as a curve point,
+#: ``_tls_named_curves`` in :file:`scapy/layers/tls/crypto/groups.py`, so that an empty
+#: one fails ``KeyShareEntry.post_dissection`` and Scapy keeps its hello as ``Raw``.
+_SCAPY_CURVES = frozenset((*range(1, 31), 0xFF01, 0xFF02))
+#: Wireshark alone, as a rule's ``refused_by`` or ``flagged_by`` names it for
+#: :meth:`SSL._mimic <pcapkit.protocols.application.ssl.protocol.SSL._mimic>`.
+_WIRESHARK = ('wireshark',)
 
 #: The content types a genuine record may carry. An allowlist rather than
 #: every :class:`~pcapkit.const.tls.content_type.ContentType` member: 0 is
@@ -57,6 +79,10 @@ _HRR_RANDOM = bytes.fromhex('cf21ad74e59a6111be1d8c021e65b891c2a211167abb8c5e079
 #: (:rfc:`6066#section-3`).
 _HOST_NAME = 0
 
+#: The ``CertificateStatusType`` values whose ``request`` is an ``OCSPStatusRequest`` in a
+#: ``CertificateStatusRequestItemV2`` (:rfc:`6961#section-2.2`): ``ocsp`` and ``ocsp_multi``.
+_OCSP_REQUEST_TYPES = frozenset({Enum_CertificateStatusType.ocsp, Enum_CertificateStatusType.ocsp_multi_RESERVED})
+
 #: The ``outer`` and ``inner`` ``ECHClientHelloType`` of ``encrypted_client_hello``
 #: (:rfc:`9849#section-5`).
 _ECH_OUTER, _ECH_INNER = 0, 1
@@ -65,3 +91,21 @@ _ECH_CONFIRMATION_LENGTH = 8
 #: The ``ECHConfig`` version whose ``contents`` :rfc:`9849#section-4` defines, which
 #: is the ``encrypted_client_hello`` code point.
 _ECH_CONFIG_VERSION = int(Enum_ExtensionType.encrypted_client_hello)
+
+#: The handshake messages whose extension list Wireshark's ``ssl_dissect_hnd_extension``
+#: reads (:file:`epan/dissectors/packet-tls-utils.c`), as its callers pass ``hnd_type``.
+_WIRESHARK_MESSAGES = (
+    Enum_HandshakeType.client_hello, Enum_HandshakeType.server_hello, Enum_HandshakeType.hello_retry_request,
+    Enum_HandshakeType.new_session_ticket, Enum_HandshakeType.encrypted_extensions,
+    Enum_HandshakeType.certificate, Enum_HandshakeType.certificate_request,
+)
+#: The handshake messages whose Scapy class reads an extension list through
+#: ``_ExtensionsField`` (:file:`scapy/layers/tls/handshake.py`): ``TLSClientHello``,
+#: ``TLSServerHello``, ``TLS13HelloRetryRequest``, ``TLS13NewSessionTicket``,
+#: ``TLSEncryptedExtensions``, ``TLS13Certificate`` by certificate entry, and
+#: ``TLS13CertificateRequest``.
+_SCAPY_MESSAGES = (
+    Enum_HandshakeType.client_hello, Enum_HandshakeType.server_hello, Enum_HandshakeType.hello_retry_request,
+    Enum_HandshakeType.new_session_ticket, Enum_HandshakeType.encrypted_extensions,
+    Enum_HandshakeType.certificate, Enum_HandshakeType.certificate_request,
+)

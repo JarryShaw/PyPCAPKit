@@ -95,8 +95,8 @@ class Completion(EnumLookup, StrEnum):
 
     #: Fragments were still outstanding when the buffer was flushed -- at the end
     #: of the capture, or when the session was torn down (a TCP RST, a TCP SYN on
-    #: a 4-tuple already buffered, or an IPv4 datagram whose identifier was
-    #: reused by an unfragmented packet).
+    #: a 4-tuple already buffered, or a whole IPv4 datagram with **DF** clear
+    #: reusing a buffered BUFID).
     #: The missing octets may simply not have been captured.
     PARTIAL = auto()
 
@@ -109,11 +109,17 @@ class Completion(EnumLookup, StrEnum):
     #: discarded, so no further fragment will ever be added to this datagram.
     TIMEOUT = auto()
 
-    #: Reassembly was **abandoned** because a fragment overlapped another of the
-    #: same datagram without being an exact duplicate of it, which
-    #: :rfc:`8200#section-4.5` discards an IPv6 datagram for. The overlapping
-    #: fragment's octets are not in the payload; ``conflict`` still lists where
-    #: they disagreed with the octets kept.
+    #: Reassembly was **abandoned** because a fragment did not fit the others of
+    #: its IPv6 datagram, which :rfc:`8200#section-4.5` discards it for: it
+    #: overlapped one without being an exact duplicate of it, or it would have
+    #: ended the datagram before octets received for it (:issue:`3275`).
+    #: ``'wireshark'`` (:data:`~pcapkit.utilities.config.MIMIC`) abandons none
+    #: (:issue:`3227`). ``'scapy'`` abandons an IPv6 datagram on an overlap, as
+    #: unset does (:issue:`3316`), but not on one ending early; it abandons an
+    #: IPv4 datagram at a fragment with **MF** clear when its fragments do not
+    #: line up, as Scapy's ``_defrag_ip_pkt`` drops the buffer there
+    #: (:issue:`3306`). The abandoning fragment's octets are not in the payload;
+    #: ``conflict`` still lists where they disagreed with the octets kept.
     #:
     #: .. versionadded:: 1.6.0
     OVERLAP = auto()
@@ -144,21 +150,14 @@ class Deferred(ReduceAsProtocol2, Generic[_KT]):
     :class:`~pcapkit.foundation.reassembly.data.ReassemblyData` rather than in
     any one protocol's data module.
 
-    IP reassembly is the case that made it necessary. IPv4 reassembly submits a
-    datagram for *every* frame whose **DF** flag is clear -- not only the
-    fragmented ones, since an unfragmented frame still reaches
-    :meth:`IP.reassembly <pcapkit.foundation.reassembly.ip.reassembly.IP.reassembly>` and is
-    submitted there as a trivially complete datagram -- so an eager parse would
-    re-parse captures holding no fragments at all: :file:`http.pcap` has 1117
-    IPv4 frames, none of them fragmented, and the eager parse measured 86% of the
-    cost of IP reassembly over it.
-
-    TCP reassembly defers its ``packet`` as well
-    (:meth:`TCP.submit <pcapkit.foundation.reassembly.tcp.reassembly.TCP.submit>`), at a far
-    smaller saving, being FIN/RST-driven rather than per-frame -- 222 submits per
-    :file:`http.pcap` pass against 1117. DTLS reassembly defers its own for
-    parity with IP and TCP rather than for a saving, since a handshake message
-    reaches it only once fragmented (:issue:`2531`).
+    Every reassembler defers it, so a caller that never reads ``packet`` never
+    pays for that parse. TCP reassembly
+    (:meth:`TCP.submit <pcapkit.foundation.reassembly.tcp.reassembly.TCP.submit>`)
+    submits a datagram for each stream a FIN or RST closes, 222 per
+    :file:`http.pcap` pass, and IP reassembly one for each fragmented datagram
+    (:issue:`2961`). DTLS reassembly defers its own for parity with IP and TCP
+    rather than for a saving, since a handshake message reaches it only once
+    fragmented (:issue:`2531`).
 
     Holding the call here defers it to the first read of
     :attr:`Datagram.packet <pcapkit.foundation.reassembly.ip.data.Datagram.packet>`,

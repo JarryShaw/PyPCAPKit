@@ -528,11 +528,12 @@ class INITChunk(Chunk):
     inbound_streams: 'int'
     #: Initial transmission sequence number.
     init_tsn: 'int'
-    #: Optional and variable-length parameters.
-    parameters: 'OrderedMultiInfo[ParameterType, Parameter]'
+    #: Optional and variable-length parameters, or the octets of the parameter
+    #: area where one is malformed (:issue:`3221`).
+    parameters: 'OrderedMultiInfo[ParameterType, Parameter] | bytes'
 
     if TYPE_CHECKING:
-        def __init__(self, type: 'ChunkType', length: 'int', flags: 'bytes', init_tag: 'int', a_rwnd: 'int', outbound_streams: 'int', inbound_streams: 'int', init_tsn: 'int', parameters: 'OrderedMultiDict[ParameterType, Parameter]') -> 'None': ...  # pylint: disable=unused-argument,super-init-not-called,multiple-statements,line-too-long,redefined-builtin
+        def __init__(self, type: 'ChunkType', length: 'int', flags: 'bytes', init_tag: 'int', a_rwnd: 'int', outbound_streams: 'int', inbound_streams: 'int', init_tsn: 'int', parameters: 'OrderedMultiDict[ParameterType, Parameter] | bytes') -> 'None': ...  # pylint: disable=unused-argument,super-init-not-called,multiple-statements,line-too-long,redefined-builtin
 
 
 @info_final
@@ -551,11 +552,12 @@ class INITACKChunk(Chunk):
     inbound_streams: 'int'
     #: Initial transmission sequence number.
     init_tsn: 'int'
-    #: Optional and variable-length parameters.
-    parameters: 'OrderedMultiInfo[ParameterType, Parameter]'
+    #: Optional and variable-length parameters, or the octets of the parameter
+    #: area where one is malformed (:issue:`3221`).
+    parameters: 'OrderedMultiInfo[ParameterType, Parameter] | bytes'
 
     if TYPE_CHECKING:
-        def __init__(self, type: 'ChunkType', length: 'int', flags: 'bytes', init_tag: 'int', a_rwnd: 'int', outbound_streams: 'int', inbound_streams: 'int', init_tsn: 'int', parameters: 'OrderedMultiDict[ParameterType, Parameter]') -> 'None': ...  # pylint: disable=unused-argument,super-init-not-called,multiple-statements,line-too-long,redefined-builtin
+        def __init__(self, type: 'ChunkType', length: 'int', flags: 'bytes', init_tag: 'int', a_rwnd: 'int', outbound_streams: 'int', inbound_streams: 'int', init_tsn: 'int', parameters: 'OrderedMultiDict[ParameterType, Parameter] | bytes') -> 'None': ...  # pylint: disable=unused-argument,super-init-not-called,multiple-statements,line-too-long,redefined-builtin
 
 
 @info_final
@@ -587,11 +589,12 @@ class HeartbeatChunk(Chunk):
 
     #: Raw chunk flags, kept as received.
     flags: 'bytes'
-    #: Heartbeat information parameters.
-    parameters: 'OrderedMultiInfo[ParameterType, Parameter]'
+    #: Heartbeat information parameters, or the octets of the parameter area
+    #: where one is malformed (:issue:`3221`).
+    parameters: 'OrderedMultiInfo[ParameterType, Parameter] | bytes'
 
     if TYPE_CHECKING:
-        def __init__(self, type: 'ChunkType', length: 'int', flags: 'bytes', parameters: 'OrderedMultiDict[ParameterType, Parameter]') -> 'None': ...  # pylint: disable=unused-argument,super-init-not-called,multiple-statements,line-too-long,redefined-builtin
+        def __init__(self, type: 'ChunkType', length: 'int', flags: 'bytes', parameters: 'OrderedMultiDict[ParameterType, Parameter] | bytes') -> 'None': ...  # pylint: disable=unused-argument,super-init-not-called,multiple-statements,line-too-long,redefined-builtin
 
 
 @info_final
@@ -600,11 +603,12 @@ class HeartbeatACKChunk(Chunk):
 
     #: Raw chunk flags, kept as received.
     flags: 'bytes'
-    #: Heartbeat information parameters.
-    parameters: 'OrderedMultiInfo[ParameterType, Parameter]'
+    #: Heartbeat information parameters, or the octets of the parameter area
+    #: where one is malformed (:issue:`3221`).
+    parameters: 'OrderedMultiInfo[ParameterType, Parameter] | bytes'
 
     if TYPE_CHECKING:
-        def __init__(self, type: 'ChunkType', length: 'int', flags: 'bytes', parameters: 'OrderedMultiDict[ParameterType, Parameter]') -> 'None': ...  # pylint: disable=unused-argument,super-init-not-called,multiple-statements,line-too-long,redefined-builtin
+        def __init__(self, type: 'ChunkType', length: 'int', flags: 'bytes', parameters: 'OrderedMultiDict[ParameterType, Parameter] | bytes') -> 'None': ...  # pylint: disable=unused-argument,super-init-not-called,multiple-statements,line-too-long,redefined-builtin
 
 
 @info_final
@@ -613,11 +617,12 @@ class AbortChunk(Chunk):
 
     #: Chunk flags.
     flags: 'TBitFlags'
-    #: Zero or more error causes.
-    error: 'OrderedMultiInfo[CauseCode, ErrorCause]'
+    #: Zero or more error causes, or the octets of the cause area where one is
+    #: malformed (:issue:`3221`).
+    error: 'OrderedMultiInfo[CauseCode, ErrorCause] | bytes'
 
     if TYPE_CHECKING:
-        def __init__(self, type: 'ChunkType', length: 'int', flags: 'TBitFlags', error: 'OrderedMultiDict[CauseCode, ErrorCause]') -> 'None': ...  # pylint: disable=unused-argument,super-init-not-called,multiple-statements,line-too-long,redefined-builtin
+        def __init__(self, type: 'ChunkType', length: 'int', flags: 'TBitFlags', error: 'OrderedMultiDict[CauseCode, ErrorCause] | bytes') -> 'None': ...  # pylint: disable=unused-argument,super-init-not-called,multiple-statements,line-too-long,redefined-builtin
 
 
 @info_final
@@ -650,11 +655,12 @@ class ErrorChunk(Chunk):
 
     #: Raw chunk flags, kept as received.
     flags: 'bytes'
-    #: One or more error causes.
-    error: 'OrderedMultiInfo[CauseCode, ErrorCause]'
+    #: One or more error causes, or the octets of the cause area where one is
+    #: malformed (:issue:`3221`).
+    error: 'OrderedMultiInfo[CauseCode, ErrorCause] | bytes'
 
     if TYPE_CHECKING:
-        def __init__(self, type: 'ChunkType', length: 'int', flags: 'bytes', error: 'OrderedMultiDict[CauseCode, ErrorCause]') -> 'None': ...  # pylint: disable=unused-argument,super-init-not-called,multiple-statements,line-too-long,redefined-builtin
+        def __init__(self, type: 'ChunkType', length: 'int', flags: 'bytes', error: 'OrderedMultiDict[CauseCode, ErrorCause] | bytes') -> 'None': ...  # pylint: disable=unused-argument,super-init-not-called,multiple-statements,line-too-long,redefined-builtin
 
 
 @info_final

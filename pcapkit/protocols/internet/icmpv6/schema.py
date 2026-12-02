@@ -37,8 +37,9 @@ if TYPE_CHECKING:
     from ipaddress import IPv6Address
     from typing import Any, Optional
 
-    from typing_extensions import TypedDict
+    from typing_extensions import Literal, TypedDict
 
+    from pcapkit.corekit.fields.collections import LengthMismatch
     from pcapkit.corekit.fields.field import FieldBase as Field
 
     class MLDv2QueryFlags(TypedDict):
@@ -230,15 +231,65 @@ def nd_option_length(pkt: 'dict[str, Any]', offset: 'int') -> 'int':
         offset: Octets of the option ahead of the field sized.
 
     Returns:
-        ``Length * 8 - offset``, or ``0`` for a Length too small to reach past
-        ``offset``, an option
-        :meth:`~pcapkit.protocols.internet.icmpv6.protocol.ICMPv6._read_nd_options`
-        refuses.
+        ``Length * 8 - offset``, or ``0`` for a Length of zero, which the
+        option list refuses (:rfc:`4861#section-4.6`).
 
     .. versionadded:: 1.9.0
 
     """
     return max(pkt['length'] * 8 - offset, 0)
+
+
+def nd_option_octets(option: 'NDOption') -> 'int':
+    """Return the octets an ND option takes, as its Length declares them.
+
+    Args:
+        option: Option unpacked schema.
+
+    Returns:
+        Its ``length``, in units of 8 octets (:rfc:`4861#section-4.6`); the
+        :class:`~pcapkit.corekit.fields.collections.OptionField` of
+        :func:`nd_options` ends each option there (:issue:`3236`,
+        :issue:`3258`).
+
+    .. versionadded:: 1.10.0
+
+    """
+    return cast('int', option.length) * 8
+
+
+def nd_option_length_mimic(engine: 'str', option: 'NDOption', mismatch: 'LengthMismatch',
+                           ) -> 'Optional[Literal["accept", "fields", "refuse"]]':
+    """Return what an engine does with an ND option whose Length disagrees with its fields.
+
+    Args:
+        engine: The engine :data:`~pcapkit.utilities.config.MIMIC` names.
+        option: Option unpacked schema, by its fields.
+        mismatch: How its Length disagrees with them.
+
+    Returns:
+        How :meth:`OptionField._mimic_length
+        <pcapkit.corekit.fields.collections.OptionField._mimic_length>` frames
+        and reports it, as :ref:`ICMPv6's Mimic Mode table <mimic-mode-icmpv6>`
+        lists for each engine: Wireshark flags octets a long one leaves, and
+        Scapy frames an option its classes fix the fields of by them
+        (:issue:`3296`).
+
+    .. versionadded:: 1.10.0
+
+    """
+    if engine == 'wireshark':
+        if mismatch.past:
+            return 'refuse'
+        if mismatch.fields > mismatch.declared or option.type == Enum_NDOption.Recursive_DNS_Server_Option:
+            return 'accept'
+        return None
+    if engine == 'scapy':
+        return 'fields' if mismatch.fields <= mismatch.left and option.type in (
+            Enum_NDOption.Prefix_Information, Enum_NDOption.MTU, Enum_NDOption.Advertisement_Interval_Option,
+            Enum_NDOption.Home_Agent_Information_Option, Enum_NDOption.PREF64_option,
+        ) else 'accept'
+    return None
 
 
 def rdnss_address_length(pkt: 'dict[str, Any]') -> 'int':
@@ -249,7 +300,9 @@ def rdnss_address_length(pkt: 'dict[str, Any]') -> 'int':
 
     Returns:
         16 octets for each of the ``(Length - 1) / 2`` addresses
-        (:rfc:`8106#section-5.1`). A Length below 3 or even is one
+        (:rfc:`8106#section-5.1`). An even Length leaves the octets of half an
+        address, which the option list reports (:issue:`3258`), and a Length of
+        1 is one
         :meth:`~pcapkit.protocols.internet.icmpv6.protocol.ICMPv6._read_opt_rdnss`
         refuses (:rfc:`8106#section-5.3.1`).
 
@@ -891,6 +944,8 @@ def nd_options() -> 'NDOptionField':
         type_name='type',
         registry=NDOption.registry,
         eool=None,
+        option_length=nd_option_octets,
+        length_mimic=nd_option_length_mimic,
     )
 
 

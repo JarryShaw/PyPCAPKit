@@ -5,8 +5,9 @@ GitHub issue #2669. The DSS schema is handed the octets its ``Length``
 declares, and the flags say which fields it holds. A length short of them read
 the rest as zeros, and one past them left octets no field took; either way the
 rebuild wrote the length the flags give, so the segment came back different.
-DSS refuses a length :rfc:`8684` does not give it, as every other registered
-Multipath TCP subtype does.
+DSS refuses a length past the one :rfc:`8684` gives it, as every other registered
+Multipath TCP subtype does. One short of it is the option list's to report, which
+reads it on and rebuilds the octets it declared (#3258).
 
 Every flag combination is tried at every length, against :rfc:`8684` section 3.3
 figure 9, and complete DSS options are changed in one octet at a time; each
@@ -71,10 +72,20 @@ class TestTCPMPTCPDSSLength(unittest.TestCase):
                 option = bytes([0x1e, length, 0x20, flags]) + b'\x01' * (max(length, rfc + 2) - 4)
                 raw = _tcp(option)
                 with self.subTest(flags=f'{flags:#04x}', length=length):
-                    try:
-                        tcp = TCP(raw, len(raw))
-                    except BaseError:
-                        self.assertNotIn(length, lengths)
+                    with warnings.catch_warnings(record=True) as caught:
+                        warnings.simplefilter('always')
+                        try:
+                            tcp = TCP(raw, len(raw))
+                        except BaseError:
+                            # past the flags' length; or below 4, the subtype and flags then read as options
+                            self.assertTrue(length < 4 or length > rfc and length not in lengths)
+                            continue
+                    # short of the flags' length, which the option list reports (#3258)
+                    self.assertEqual(any('Length disagrees with its fields' in str(item.message) for item in caught),
+                                     length < rfc)
+                    self.assertEqual(TCP.from_data(tcp.info).data, raw)
+                    self.assertEqual(TCP.from_data(tcp.info.to_dict()).data, raw)
+                    if length < rfc:
                         continue
                     self.assertIn(length, lengths)
                     dss = tcp.info.options[Enum_Option.Multipath_TCP]

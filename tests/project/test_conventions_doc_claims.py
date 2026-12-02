@@ -119,6 +119,7 @@ ANCHORS = (
     'reassembly-integration',
     'const-vendor-pairing',
     'public-signatures',
+    'rfc-conformance',
 )
 
 #: Each anchor's own file, one-to-one -- there is no shared page to slice between

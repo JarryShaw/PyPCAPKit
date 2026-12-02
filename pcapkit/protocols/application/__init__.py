@@ -15,8 +15,8 @@
    this package (:issue:`2730`).
 
 """
-# TODO: Implements BGP, DHCP, DHCPv6, IMAP, LDAP, MQTT,
-#       NNTP, NTP, ONC:RPC, POP, RIP, RTP, SIP, SMTP, SNMP,
+# TODO: Implements BGP, DHCPv6, IMAP, LDAP, MQTT,
+#       NNTP, NTP, ONC:RPC, RIP, RTP, SIP, SNMP,
 #       SSH, TELNET, XMPP.
 #
 # NB: NGAP's decoder, ``pycrate``, is an optional dependency imported only
@@ -33,6 +33,8 @@ if TYPE_CHECKING:
     from pcapkit.protocols.application.application import Application
 
     # Application Layer Protocols
+    from pcapkit.protocols.application.bootp import BOOTP
+    from pcapkit.protocols.application.dhcpv4 import DHCPv4
     from pcapkit.protocols.application.dns import DNS
     from pcapkit.protocols.application.ftp import FTP
     from pcapkit.protocols.application.ftp_data import FTP_DATA
@@ -42,8 +44,10 @@ if TYPE_CHECKING:
     from pcapkit.protocols.application.ospfv1 import OSPFv1
     from pcapkit.protocols.application.ospfv2 import OSPFv2
     from pcapkit.protocols.application.ospfv3 import OSPFv3
+    from pcapkit.protocols.application.pop3 import POP3
     from pcapkit.protocols.application.rarp import RARP
     from pcapkit.protocols.application.drarp import DRARP
+    from pcapkit.protocols.application.smtp import SMTP
     from pcapkit.protocols.application.sslv2 import SSLv2
     from pcapkit.protocols.application.tls import TLS
     from pcapkit.protocols.application.sslv3 import SSLv3
@@ -53,6 +57,7 @@ if TYPE_CHECKING:
     from pcapkit.protocols.application.mstp import MSTP
 
     # Base Classes
+    from pcapkit.protocols.application.dhcp import DHCP
     from pcapkit.protocols.application.http import HTTP
     from pcapkit.protocols.application.ospf import OSPF
     from pcapkit.protocols.application.ssl import SSL
@@ -60,18 +65,24 @@ if TYPE_CHECKING:
 
 __all__ = [
     'APPTYPE',
+    'DHCP', 'BOOTP', 'DHCPv4',
     'DNS',
     'FTP', 'FTP_DATA',
     'HTTP', 'HTTPv1', 'HTTPv2',
     'NGAP',
     'OSPF', 'OSPFv1', 'OSPFv2', 'OSPFv3',
+    'POP3',
     'RARP', 'DRARP',
+    'SMTP',
     'SSL', 'SSLv2', 'SSLv3', 'TLS', 'DTLS',
     'STP', 'STPv0', 'RSTP', 'MSTP',
 ]
 
 __getattr__, __dir__ = lazy_exports(__name__, globals(), {
     'Application': ('application', 'Application'),
+    'DHCP': ('dhcp', 'DHCP'),
+    'BOOTP': ('bootp', 'BOOTP'),
+    'DHCPv4': ('dhcpv4', 'DHCPv4'),
     'DNS': ('dns', 'DNS'),
     'FTP': ('ftp', 'FTP'),
     'FTP_DATA': ('ftp_data', 'FTP_DATA'),
@@ -83,8 +94,10 @@ __getattr__, __dir__ = lazy_exports(__name__, globals(), {
     'OSPFv1': ('ospfv1', 'OSPFv1'),
     'OSPFv2': ('ospfv2', 'OSPFv2'),
     'OSPFv3': ('ospfv3', 'OSPFv3'),
+    'POP3': ('pop3', 'POP3'),
     'RARP': ('rarp', 'RARP'),
     'DRARP': ('drarp', 'DRARP'),
+    'SMTP': ('smtp', 'SMTP'),
     'SSL': ('ssl', 'SSL'),
     'SSLv2': ('sslv2', 'SSLv2'),
     'SSLv3': ('sslv3', 'SSLv3'),

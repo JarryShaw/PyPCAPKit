@@ -62,6 +62,132 @@ Octets      Bits        Name                    Description
    .. automethod:: _make_data_type_2
    .. automethod:: _make_data_type_rpl
 
+.. _mimic-mode-ipv6-route:
+
+Mimic Mode
+----------
+
+Under :envvar:`PCAPKIT_MIMIC`, each site below follows the engine it names,
+by the rules on :ref:`Engine Support <mimic-mode>`.
+
+.. list-table::
+   :header-rows: 1
+   :widths: 26 14 60
+   :merge-leading:
+
+   * - Site
+     - Value
+     - Behaviour
+   * - IPv6-Route, a Source Route header's ``Segments Left``,
+       :meth:`IPv6_Route._read_data_type_src
+       <pcapkit.protocols.internet.ipv6_route.protocol.IPv6_Route._read_data_type_src>`
+     - unset
+     - one greater than ``n``, ``Hdr Ext Len`` over ``2``
+       (:rfc:`2460#section-4.4`), warns on a parse and is refused on a
+       construction
+   * -
+     - ``wireshark``
+     - as unset, as ``dissect_routing6_rt0`` reads on but flags it with
+       warning-level expert info, ``ei_ipv6_routing_invalid_segleft``
+       (:file:`dissectors/packet-ipv6.c`, :issue:`3316`)
+   * -
+     - ``dpkt``
+     - it is read and built silently, as ``IP6RoutingHeader`` reads
+       ``segs_left`` as a plain octet and checks it nowhere (:file:`dpkt/ip6.py`)
+   * -
+     - ``scapy``
+     - it is read and built silently, as ``IPv6ExtHdrRouting`` reads
+       ``segleft`` as a plain ``ByteField`` and checks it nowhere
+       (:file:`scapy/layers/inet6.py`)
+   * - IPv6-Route, a Type 2 header, :meth:`IPv6_Route._read_data_type_2
+       <pcapkit.protocols.internet.ipv6_route.protocol.IPv6_Route._read_data_type_2>`
+     - unset
+     - a ``Hdr Ext Len`` other than ``2`` (:rfc:`6275#section-6.4.1`) warns on
+       a parse and is refused on a construction, and the header is read by it
+   * -
+     - ``wireshark``
+     - one above ``2`` is as unset, and one below refused, as
+       ``dissect_routing6_mipv6`` flags it with expert info and reads the home
+       address past a shorter header (:file:`dissectors/packet-ipv6.c`)
+   * -
+     - ``dpkt``
+     - it is read and built silently, as ``IP6RoutingHeader.unpack`` checks no
+       ``Hdr Ext Len`` (:file:`dpkt/ip6.py`)
+   * -
+     - ``scapy``
+     - an odd one is refused, and an even one read and built silently, as
+       ``IPv6ExtHdrRouting`` reads ``8 * Hdr Ext Len`` octets as whole
+       addresses (:file:`scapy/layers/inet6.py`)
+   * - IPv6-Route, a Type 2 header's ``Segments Left``,
+       :meth:`IPv6_Route._read_data_type_2
+       <pcapkit.protocols.internet.ipv6_route.protocol.IPv6_Route._read_data_type_2>`
+     - unset
+     - one other than ``1`` (:rfc:`6275#section-6.4.1`) warns on a parse and is
+       refused on a construction
+   * -
+     - ``wireshark``
+     - as unset, as ``dissect_routing6_mipv6`` reads on but flags it with
+       warning-level expert info, ``ei_ipv6_routing_invalid_segleft``, so it is
+       warned of on a parse and refused on a construction
+       (:file:`dissectors/packet-ipv6.c`, :issue:`3316`)
+   * -
+     - ``dpkt``
+     - it is read and built silently, as ``IP6RoutingHeader`` reads
+       ``segs_left`` as a plain octet and checks it nowhere (:file:`dpkt/ip6.py`)
+   * -
+     - ``scapy``
+     - it is read and built silently, as ``IPv6ExtHdrRouting`` reads
+       ``segleft`` as a plain ``ByteField`` and checks it nowhere
+       (:file:`scapy/layers/inet6.py`)
+   * - IPv6-Route, an RPL header, :meth:`IPv6_Route._read_data_type_rpl
+       <pcapkit.protocols.internet.ipv6_route.protocol.IPv6_Route._read_data_type_rpl>`
+     - unset
+     - a ``Hdr Ext Len``, ``Pad``, ``CmprI`` and ``CmprE`` giving no whole
+       number of addresses, at least one (:rfc:`6554#section-4.2`), warn on a
+       parse and on a construction, as the RFC refuses none; a ``Pad`` other
+       than ``0`` where ``CmprI`` and ``CmprE`` are both ``0``
+       (:rfc:`6554#section-3`) warns on a parse and is refused on a
+       construction
+   * -
+     - ``wireshark``
+     - they are read and built silently, as ``dissect_routing6_rpl`` truncates
+       the count, and reads no address under a ``Hdr Ext Len`` of ``0``;
+       otherwise a count the truncation leaves below ``0`` is as unset, and one
+       of ``1`` whose ``Addresses[n]`` overruns the header is refused. Such a
+       ``Pad`` is as unset, as ``dissect_routing6_rpl`` flags it
+       ``ei_ipv6_routing_rpl_cmpri_cmpre_pad`` (:file:`dissectors/packet-ipv6.c`,
+       :issue:`3316`)
+   * -
+     - ``dpkt``
+     - they are read and built silently, as ``IP6RoutingHeader.unpack`` checks
+       no ``Hdr Ext Len`` and reads the ``CmprI``, ``CmprE`` and ``Pad`` word
+       as reserved bits (:file:`dpkt/ip6.py`)
+   * -
+     - ``scapy``
+     - as for a Type 2 header's ``Hdr Ext Len``
+   * - IPv6-Route, an RPL header's ``Segments Left``,
+       :meth:`IPv6_Route._read_data_type_rpl
+       <pcapkit.protocols.internet.ipv6_route.protocol.IPv6_Route._read_data_type_rpl>`
+     - unset
+     - one greater than ``n`` (:rfc:`6554#section-4.2`) warns on a parse and is
+       refused on a construction, after the address count is checked; an
+       ``n`` that is not whole is exceeded where its floor is, and one whose
+       ``CmprI``, ``CmprE`` or ``Pad`` the capture cut is not checked
+   * -
+     - ``wireshark``
+     - as unset where ``dissect_routing6_rpl`` flags it with warning-level
+       expert info, ``ei_ipv6_routing_invalid_segleft``: against the count it
+       truncates toward zero, ``0`` under a ``Hdr Ext Len`` of ``0``, but not
+       against one below ``0``, which it flags as
+       ``ei_ipv6_routing_rpl_addr_count_ge0`` instead; elsewhere it is read and
+       built silently (:file:`dissectors/packet-ipv6.c`, :issue:`3316`)
+   * -
+     - ``dpkt``
+     - as for a Source Route header
+   * -
+     - ``scapy``
+     - as for a Type 2 header's ``Hdr Ext Len``
+
 Header Schemas
 --------------
 

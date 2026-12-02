@@ -4,8 +4,9 @@ Configuration
 .. module:: pcapkit.utilities.config
 
 :mod:`pcapkit.utilities.config` holds every tunable limit of :mod:`pcapkit`
-(:issue:`1726`), and the checksum `flags`_. Each is read from a ``PCAPKIT_*``
-environment variable once, when the module is imported. For a limit:
+(:issue:`1726`), the checksum `flags`_ and the engine `choices`_. Each is read
+from a ``PCAPKIT_*`` environment variable once, when the module is imported. For
+a limit:
 
 * A value that is not an integer, or is below the variable's minimum, warns with
   a :exc:`~pcapkit.utilities.warnings.ConfigWarning` and falls back to the
@@ -190,6 +191,33 @@ and a bad value warns and falls back to the default.
 .. autodata:: pcapkit.utilities.config.CHECKSUM_VERIFY
 .. autodata:: pcapkit.utilities.config.CHECKSUM_COMPUTE
 
+Choices
+-------
+
+A choice is unset unless it names one of the values its row accepts, read as
+:func:`read_choice` reads it, and an unknown value warns and leaves it unset.
+
+.. versionadded:: 1.10.0
+
+.. list-table::
+   :header-rows: 1
+
+   * - Variable
+     - Default
+     - Accepted
+     - Effect
+   * - :envvar:`PCAPKIT_MIMIC`
+     - unset
+     - ``wireshark``, ``dpkt``, ``scapy``
+     - each site where that engine departs from an RFC follows the engine's
+       behaviour, on read and on build (:ref:`mimic-mode`)
+
+.. envvar:: PCAPKIT_MIMIC
+
+   Sets :data:`~pcapkit.utilities.config.MIMIC`.
+
+.. autodata:: pcapkit.utilities.config.MIMIC
+
 .. _config-readers:
 
 Readers
@@ -200,3 +228,4 @@ a bad value is reported the same way.
 
 .. autofunction:: pcapkit.utilities.config.read_limit
 .. autofunction:: pcapkit.utilities.config.read_flag
+.. autofunction:: pcapkit.utilities.config.read_choice

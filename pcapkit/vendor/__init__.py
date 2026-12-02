@@ -106,6 +106,7 @@ else:
     # per protocol
     from pcapkit.vendor.arp import *
     from pcapkit.vendor.dccp import *
+    from pcapkit.vendor.dhcp import *
     from pcapkit.vendor.dns import *
     from pcapkit.vendor.esp import *
     from pcapkit.vendor.ftp import *
@@ -125,10 +126,12 @@ else:
     from pcapkit.vendor.ngap import *
     from pcapkit.vendor.ospf import *
     from pcapkit.vendor.ospfv1 import *
+    from pcapkit.vendor.pop3 import *
     from pcapkit.vendor.ppp import *
     from pcapkit.vendor.pppoe import *
     from pcapkit.vendor.radiotap import *
     from pcapkit.vendor.sctp import *
+    from pcapkit.vendor.smtp import *
     from pcapkit.vendor.sslv2 import *
     from pcapkit.vendor.stp import *
     from pcapkit.vendor.tcp import *
@@ -148,6 +151,8 @@ __all__ = [
     # DCCP
     'DCCP_PacketType', 'DCCP_ResetCode', 'DCCP_Option', 'DCCP_Feature',
     'DCCP_AckVectorState', 'DCCP_DropCode',
+    # DHCP
+    'DHCP_Opcode', 'DHCP_Option', 'DHCP_MessageType', 'DHCP_RelayAgentSubOption',
     # DNS
     'DNS_RRClass', 'DNS_RRType', 'DNS_Opcode', 'DNS_RCode', 'DNS_Option',
     # ESP
@@ -207,6 +212,8 @@ __all__ = [
     'OSPF_Authentication', 'OSPF_Packet',
     # OSPFv1
     'OSPFv1_Authentication', 'OSPFv1_Packet',
+    # POP3
+    'POP3_Command', 'POP3_ResponseCode',
     # PPP
     'PPP_Protocol',
     # PPPoE
@@ -221,6 +228,8 @@ __all__ = [
     # SCTP
     'SCTP_Chunk', 'SCTP_Parameter', 'SCTP_CauseCode',
     'SCTP_PayloadProtocolIdentifier',
+    # SMTP
+    'SMTP_Command', 'SMTP_ReplyCode',
     # SSLv2
     'SSLv2_HandshakeType', 'SSLv2_Version',
     # STP

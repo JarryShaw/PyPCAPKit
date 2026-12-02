@@ -53,7 +53,7 @@ from pcapkit.corekit.schema.domain_name import make_name, name_to_text, read_nam
 from pcapkit.corekit.schema.ipaddress import parse_ip_address
 from pcapkit.corekit.sentinels import NO_VALUE, NoValueType
 from pcapkit.protocols.application.application import Application
-from pcapkit.protocols.application.dns.const import HEADER_LENGTH
+from pcapkit.protocols.application.dns.const import HEADER_LENGTH, NAME_LIMIT
 from pcapkit.protocols.application.dns.data import AAAA as Data_AAAA
 from pcapkit.protocols.application.dns.data import CAA as Data_CAA
 from pcapkit.protocols.application.dns.data import CNAME as Data_CNAME
@@ -77,12 +77,15 @@ from pcapkit.protocols.application.dns.data import ResourceRecord as Data_Resour
 from pcapkit.protocols.application.dns.data import TCPKeepalive as Data_TCPKeepalive
 from pcapkit.protocols.application.dns.schema import DNS as Schema_DNS
 from pcapkit.protocols.application.dns.schema import compress_name, record_name
+from pcapkit.utilities import config
+from pcapkit.utilities.conformance import nonconforming
 from pcapkit.utilities.exceptions import CaughtByCaller, ProtocolError
 from pcapkit.utilities.warnings import RegistryWarning, warn
 
 if TYPE_CHECKING:
     from ipaddress import IPv4Address, IPv6Address
-    from typing import IO, Any, Callable, DefaultDict, Iterable, Mapping, Optional, Type, Union
+    from typing import (IO, Any, Callable, DefaultDict, Iterable, Mapping, Optional, Sequence, Type,
+                        Union)
 
     from mypy_extensions import NamedArg
     from typing_extensions import Literal
@@ -212,6 +215,20 @@ def _frames_message(octets: 'bytes') -> 'bool':
     rest = octets[2 + length:]
     nested = int.from_bytes(rest[:2], 'big')
     return _opens_whole_message(rest) and _sections_end(rest[2:2 + nested]) == nested
+
+
+def _name_length(labels: 'Sequence[bytes]') -> 'int':
+    """Octets of a domain name as :rfc:`1035#section-3.1` writes it, uncompressed.
+
+    Args:
+        labels: Every label of the name, the root's left out.
+
+    Returns:
+        Each label's octets and its length octet, and the root label's zero
+        octet: the length :rfc:`1035#section-2.3.4` caps.
+
+    """
+    return sum(len(label) + 1 for label in labels) + 1
 
 
 class DNS(Application[Data_DNS, Schema_DNS], schema=Schema_DNS, data=Data_DNS):
@@ -383,7 +400,18 @@ class DNS(Application[Data_DNS, Schema_DNS], schema=Schema_DNS, data=Data_DNS):
         Raises:
             ProtocolError: If the TCP length field counts fewer octets than
                 the header, or a section entry runs past the message or holds
-                a malformed domain name.
+                a malformed domain name; or if a domain name is over 255
+                octets, as :meth:`_check_dns_name` refuses it.
+
+        Warns:
+            ProtocolWarning: If, on a parse or a rebuild, a domain name is
+                over 255 octets (:rfc:`1035#section-2.3.4`), once per name, as
+                :meth:`_check_dns_name` reports it.
+
+        .. versionchanged:: 1.10.0
+
+           A domain name over 255 octets is warned of on a parse, and refused
+           on a construction (:issue:`3343`).
 
         """
         schema = self.__header__
@@ -780,8 +808,13 @@ class DNS(Application[Data_DNS, Schema_DNS], schema=Schema_DNS, data=Data_DNS):
         Returns:
             The entry, and the offset just past it.
 
+        .. versionchanged:: 1.10.0
+
+           Checks the name's length (:meth:`_check_dns_name`, :issue:`3343`).
+
         """
         name, pos = self._read_dns_name(message, pos)
+        self._check_dns_name(name)
         return Data_Question.from_dict({
             'name': name,
             'type': Enum_RRType.get(self._read_uint(message, pos, size=2, what='question type')),
@@ -836,7 +869,9 @@ class DNS(Application[Data_DNS, Schema_DNS], schema=Schema_DNS, data=Data_DNS):
         The RDATA is read by the parser :attr:`__rdata__` registers for its
         type. Its length delimits it, so RDATA its parser rejects with a
         :exc:`~pcapkit.utilities.exceptions.ProtocolError` is kept as raw
-        octets, quietly, as a TLS extension body is.
+        octets, quietly, as a TLS extension body is. The length of the owner
+        name, then of each name the RDATA decodes to, is checked by
+        :meth:`_check_dns_name`.
 
         Args:
             message: The message, from its header on.
@@ -845,8 +880,13 @@ class DNS(Application[Data_DNS, Schema_DNS], schema=Schema_DNS, data=Data_DNS):
         Returns:
             The record, and the offset just past it.
 
+        .. versionchanged:: 1.10.0
+
+           Checks the names' length (:issue:`3343`).
+
         """
         name, pos = self._read_dns_name(message, pos)
+        self._check_dns_name(name)
         rr_type = Enum_RRType.get(self._read_uint(message, pos, size=2, what='record type'))
         rr_class = self._read_uint(message, pos + 2, size=2, what='record class')
         ttl = self._read_uint(message, pos + 4, size=4, what='record TTL')
@@ -868,6 +908,11 @@ class DNS(Application[Data_DNS, Schema_DNS], schema=Schema_DNS, data=Data_DNS):
                 value = parser(rr_type, rdata, message=message, offset=start)  # type: Data_RData | bytes
         except ProtocolError:
             value = rdata
+        # NOTE: Outside the block above, so that a construction this refuses is not kept raw.
+        if isinstance(value, collections.abc.Mapping):
+            for field in value.values():
+                if isinstance(field, Data_Name):
+                    self._check_dns_name(field)
         return Data_ResourceRecord.from_dict({
             'name': name,
             'type': rr_type,
@@ -1535,6 +1580,12 @@ class DNS(Application[Data_DNS, Schema_DNS], schema=Schema_DNS, data=Data_DNS):
                        limit: 'Optional[int]' = None) -> 'tuple[Data_Name, int]':
         """Read a domain name, following its compression pointers.
 
+        Its length is not checked here, but by :meth:`_check_dns_name`. Under
+        :data:`~pcapkit.utilities.config.MIMIC` ``'wireshark'``, a name over
+        the 255 octets of :rfc:`1035#section-2.3.4` has no
+        :attr:`~pcapkit.protocols.application.dns.data.Name.name`, as
+        Wireshark names it ``<Name too long>``.
+
         Args:
             message: The message, from its header on.
             pos: Offset of the name in ``message``.
@@ -1547,11 +1598,22 @@ class DNS(Application[Data_DNS, Schema_DNS], schema=Schema_DNS, data=Data_DNS):
             ProtocolError: As :func:`~pcapkit.corekit.schema.domain_name.read_name`
                 raises it, or if the name ends past ``limit``.
 
+        .. versionchanged:: 1.10.0
+
+           Under ``'wireshark'``, a name over 255 octets has no text
+           (:issue:`3343`).
+
         """
         labels, literal, pointer, end = read_name(message, pos, alias=self.alias)
         if limit is not None and end > limit:
             raise ProtocolError(f'{self.alias}: invalid format: domain name runs past the record data')
-        return Data_Name(name=name_to_text(labels), labels=labels, literal=literal, pointer=pointer), end
+        # NOTE: expand_dns_name names a name too long once its text and NUL fill MAX_DNAME_LEN:
+        # over 255 octets, the labels its pointers lead to counted.
+        if config.MIMIC == 'wireshark' and _name_length(labels) > NAME_LIMIT:
+            text = None  # type: Optional[str]
+        else:
+            text = name_to_text(labels)
+        return Data_Name(name=text, labels=labels, literal=literal, pointer=pointer), end
 
     def _read_rdata_name(self, data: 'bytes', message: 'bytes', offset: 'int', *,
                          skip: 'int' = 0) -> 'Data_Name':
@@ -1614,6 +1676,42 @@ class DNS(Application[Data_DNS, Schema_DNS], schema=Schema_DNS, data=Data_DNS):
             else:
                 literal, pointer = compress_name(labels, table, offset)
         return make_name(labels, literal=literal, pointer=pointer, alias=self.alias)
+
+    def _check_dns_name(self, name: 'Data_Name') -> 'None':
+        """Check a domain name against the 255 octets of :rfc:`1035#section-2.3.4`.
+
+        The length counts every label of the name, those its compression
+        pointers lead to included, as :func:`_name_length` measures it. Under
+        :data:`~pcapkit.utilities.config.MIMIC` ``'wireshark'`` and
+        ``'scapy'``, a longer name is read and built silently; under
+        ``'dpkt'``, one of 256 octets is, and a longer one is refused.
+
+        Args:
+            name: The name, as :meth:`_read_dns_name` reads it.
+
+        Raises:
+            ProtocolError: If, on a construction, the name is over 255
+                octets, unless :data:`~pcapkit.utilities.config.MIMIC` reads
+                it silently; or, on a parse under ``'dpkt'``, over 256.
+
+        Warns:
+            ProtocolWarning: If, on a rebuild or a parse that does not refuse
+                it, the name is over 255 octets, unless
+                :data:`~pcapkit.utilities.config.MIMIC` reads it silently.
+
+        .. versionadded:: 1.10.0
+
+        """
+        size = _name_length(name.labels)
+        if size <= NAME_LIMIT:
+            return
+        if config.MIMIC == 'dpkt':
+            # NOTE: unpack_name refuses a name once its labels and their length octets pass 255,
+            # the root's zero octet uncounted.
+            mimic = 'accept' if size == NAME_LIMIT + 1 else 'refuse'  # type: Optional[Literal["accept", "refuse"]]
+        else:
+            mimic = 'accept' if config.MIMIC in ('wireshark', 'scapy') else None
+        nonconforming(f'{self.alias}: invalid domain name: {size} octets, over {NAME_LIMIT}', mimic=mimic)
 
     def _read_dns_opt(self, name: 'Data_Name', udp_payload_size: 'int', ttl: 'int',
                       rdata: 'bytes') -> 'Data_OPT':

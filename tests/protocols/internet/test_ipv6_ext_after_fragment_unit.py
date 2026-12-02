@@ -9,8 +9,8 @@ follows to the upper-layer dispatch. That dispatch neither passes
 becomes a plain :class:`~pcapkit.protocols.misc.raw.protocol.Raw` leaf, so the TCP
 behind it is never dissected, though it is without the Fragment header. A
 header whose dedicated parser raises, such as a zero-filled HIP header or a
-Routing header of type 3, is :class:`~pcapkit.protocols.misc.raw.protocol.Raw` either
-way (#2477).
+Routing header of type 3 whose Pad runs past it, is
+:class:`~pcapkit.protocols.misc.raw.protocol.Raw` either way (#2477).
 
 :rfc:`8200#section-4.5` puts every header through the upper-layer one in the
 first fragment, at offset zero, so the walk goes on past its Fragment header.
@@ -40,7 +40,7 @@ TCP = bytes.fromhex('9c40000900000001000000005000ffff0000000078')
 HEADERS = {
     'Shim6': (140, bytes.fromhex('0600000112345678')),
     'HIP (zero-filled)': (139, bytes.fromhex('0600000000000000')),
-    'Routing type 3': (43, bytes.fromhex('0600030000000000')),
+    'Routing type 3': (43, bytes.fromhex('06000300' '00f00000')),
 }
 
 #: The two frames of the issue, as IPv6 datagrams: a Shim6 header behind a

@@ -781,9 +781,18 @@ a read-only token (``actions: read``, ``contents: read``). It took 16.6 minutes,
 908 seconds of it on the job reads, which the API answers at up to 2.4 s each and
 which are made one at a time. So they are read last, in an order every prefix of
 which spans each sample, and stop at ``--budget-minutes`` (30): the report is then
-written on the runs read, with a note saying so. The step's cap (35 minutes) and the
-job's (40) sit above that budget, and the summary and upload steps run on
-``always()``, so a report written before a cap stopped the job is still published.
+written on the runs read, with a note saying so. A read that fails with a 5xx or a
+broken connection is retried after 5 s, 20 s, 1 min and 2 min, each retry counting
+against ``--max-calls`` and none waiting past the budget (:issue:`3329`). A run whose
+jobs still cannot be read is left out of its sample, and named in a note and a
+warning annotation, and a summary with no threshold fired says it covers only what
+was read. The report still fails with 2 on a run listing still unread, on a 4xx
+reading a run's jobs (not retried, a rate limit's 403 among them), and on a sample
+left too thin: a workflow none of whose sampled runs was read, or more than a
+quarter (``LEFT_OUT_SHARE``) of all the runs sampled left out. The step's
+cap (35 minutes) and the job's (40) sit above that budget, and the summary and upload
+steps run on ``always()``, so a report written before a cap stopped the job is still
+published.
 Progress goes to the log as the script runs. A job is measured by its own outcome: one
 cancelled at 95% of its cap or later timed out and counts, even in a run that reads
 ``cancelled`` for that reason; one cancelled earlier was superseded and does not. A
@@ -993,35 +1002,38 @@ one runs everything:
      - Docs-only
      - Test-only
    * - ``unit-tests.yml``: ``test``, ``integration``
-     - skipped
-     - the ``latest`` leg alone, the coverage leg included
+     - ❌ skipped
+     - ✅ the ``latest`` leg alone, the coverage leg included
    * - ``unit-tests.yml``: ``test-latest-tier``, ``coverage``
-     - skipped
-     - runs
+     - ❌ skipped
+     - ✅
    * - ``unit-tests.yml``: ``test-ktlo``, ``integration-ktlo``, ``engine-tests``,
        ``pypcap-parity``, ``pypcap-parity-ktlo``
-     - skipped
-     - skipped
+     - ❌ skipped
+     - ❌ skipped
    * - ``unit-tests.yml``: ``project-tests``
-     - :file:`tests/project` under plain unittest, a part per cell, each followed by the
-       root-level modules every ``unittest-ordering`` cell runs and part 1 by all of
-       them, and the docs readers
-     - the project pins, a half per cell
+     - ✅ [#project-docs-only]_
+     - ✅ the project pins, a half per cell
    * - ``experimental.yml``: ``experimental``, ``windows``
-     - skipped
-     - skipped
+     - ❌ skipped
+     - ❌ skipped
    * - ``python-compatibility.yml``: ``compatibility``
-     - the supported legs, checking nothing
-     - the supported legs, checking nothing
+     - ✅ [#compat-legs]_
+     - ✅ [#compat-legs]_
    * - ``codeql-analysis.yml``
-     - not run
-     - not run
+     - ❌ not run
+     - ❌ not run
    * - ``deploy-pages.yml`` (the docs build)
-     - runs
-     - not run, unless a docs file changed too
+     - ✅
+     - ❌ not run, unless a docs file changed too
    * - ``lint.yml``
-     - runs
-     - runs
+     - ✅
+     - ✅
+
+.. [#project-docs-only] :file:`tests/project` under plain unittest, a part per cell,
+   each followed by the root-level modules every ``unittest-ordering`` cell runs and
+   part 1 by all of them, and the docs readers.
+.. [#compat-legs] The supported legs, checking nothing.
 
 Each job skips by its own ``if:``, so its check reads ``skipped``, never ``cancelled``,
 which GitHub counts against the commit. ``test`` and ``integration`` pick their matrix
@@ -1404,9 +1416,12 @@ with the rest, as the run order below draws. Each run is the one the leg made wh
 so the parts together run exactly its tests. In the legs that ran to their end from
 job 140618765905 to 142489341260, on :issue:`3146`'s shards, part 1's runs took
 5335 s at most, in job 141973529065, on ``235142b0f``, and part 2's 5245 s, in job
-141637651418, on ``b0beb238b``. So the ``timeout`` is 140 minutes, about 1.5 times
-part 1's, which leaves each part at about 62-64% of it, and the step's cap 10 minutes
-more.
+141637651418, on ``b0beb238b``; with
+:issue:`3297`'s split, job 142475150711, on :pr:`3301`'s ``4cba6592d``, ran them in
+5194 and 5205 s. With the start-up of that split's extra runs, 47-93 s each, part 1
+comes to about 5480-5610 s, and with :issue:`3366`'s two, 56-115 s each, part 2 to
+about 5360-5480 s (estimate). So the ``timeout`` is 140 minutes, about 1.5 times part
+1's, which leaves each part at about 64-67% of it, and the step's cap 10 minutes more.
 The job's 170 minutes stay under the 6 hours a hosted runner's job may run, past which
 it "is terminated and fails" (`Actions limits
 <https://docs.github.com/en/actions/reference/limits>`__). Each part uploads
@@ -1515,7 +1530,7 @@ warnings:
          OS -->|"the part break in SHARDS"| TLS
          subgraph P2 ["part 2's job"]
              TLS["tests/protocols/application/test_tls* and the rest of its directory,<br/>then the shards of tests/protocols/link, misc and transport"]
-             TLS --> A["tests/protocols/test_[a-o]*"]
+             TLS --> A["tests/protocols/test_[a-o]*, in the runs drawn below"]
              A --> PM["tests/protocols/test_protocol_[a-m]*"]
              PM --> PO["tests/protocols/test_p*"]
              PO --> Q["tests/protocols/test_q*"]
@@ -1523,6 +1538,57 @@ warnings:
              T --> D["tests/protocols: schema/ and the names no range takes"]
              D --> TK["tests/toolkit, then the rest"]
          end
+
+  ``tests/protocols/internet`` outgrew its heap as well (:issue:`3297`). Jobs
+  142272777640 and 142275891770, on ``91f006378`` and :pr:`3282`'s ``993518fe3``,
+  each lost a worker in that run, 1056 and 873 s into it, with no OOM kill and no
+  ``MemoryError``; the run's largest worker was 14-17 minutes old and last sampled at
+  2.47-2.48 GiB RSS. Its JUnit seconds came to 2.7-2.9 times ``tests/const``'s there,
+  against 2.5 in job 142306087154, on :pr:`3285`'s ``f0b90c39c``, which lost none. So
+  its own files are cut by name range too, after ``test_ipv4*``, ``test_ipv6*`` and
+  ``test_igmp*``, at ``test_[a-h]*``, ``test_icmp*`` and ``test_mh_[a-m]*``, by job
+  142272777640's JUnit seconds: 748.1, 781.0 and 461.5, and 912.9 for the directory's
+  remainder, against ``tests/const``'s 1081.7, and under ``tests/const``'s in the other
+  two jobs too. By the estimate above, with 47-93 s in place of the 50, as the three
+  jobs' shards of no more JUnit seconds than ``tests/const`` took, no new run takes
+  more than 6.6 minutes in any of them. The leg took 10139 s of a 10800 s
+  ``timeout`` in job 142272777640, and, with the split's three extra runs at 47-93 s each,
+  comes to about 10280-10420 s there (estimate, rounded to 10 s). In run order:
+
+  .. mermaid::
+
+     flowchart TD
+         V4["tests/protocols/internet/test_ipv4*"]
+         V4 --> V6["tests/protocols/internet/test_ipv6*"]
+         V6 --> IG["tests/protocols/internet/test_igmp*"]
+         IG --> AH["tests/protocols/internet/test_[a-h]*"]
+         AH --> IC["tests/protocols/internet/test_icmp*"]
+         IC --> MH["tests/protocols/internet/test_mh_[a-m]*"]
+         MH --> R["tests/protocols/internet: the names no glob takes"]
+
+  ``tests/protocols/test_[a-o]*`` outgrew its heap in turn (:issue:`3366`). Jobs
+  143240521273 and 143369489347, on :pr:`3344`'s ``bae15de7d`` and :pr:`3360`'s
+  ``81ba64022``, each lost a worker in that run, 880 and 786 s into it, with no OOM
+  kill and no ``MemoryError``; the worker was 12-14 minutes old and last sampled at
+  2.59 and 2.41 GiB RSS. Its JUnit seconds came to 2.6 and 2.5 times ``tests/const``'s
+  there, against 2.1 in job 143234135786, on ``3b7ff1eb0``, which lost none. So it is
+  cut by name range at ``test_[a-n]*``, ``test_option_length_[a-m]*`` and the other
+  ``test_o*``, by those two jobs' JUnit seconds: 660.6, 756.1 and 859.9 in the first,
+  673.2, 639.5 and 835.2 in the second, against ``tests/const``'s 879.9 and 857.0. All
+  but 10 s of the last is ``test_option_length_remaining_lists_3259_unit.py``, the
+  module the lost workers ran, which no glob can cut. By the estimate above, with
+  56-115 s in place of the 50, as the two jobs' shards of no more JUnit seconds than
+  ``tests/const`` took, no new run takes more than 6.7 minutes in either. Part 2 took
+  4793 and 4780 s of the 140-minute ``timeout`` there, and, with the split's two extra
+  runs at 56-115 s each, comes to about 4890-5020 s (estimate, rounded to 10 s). In
+  run order:
+
+  .. mermaid::
+
+     flowchart TD
+         AN["tests/protocols/test_[a-n]*"]
+         AN --> OL["tests/protocols/test_option_length_[a-m]*"]
+         OL --> O["tests/protocols/test_o*: the names test_option_length_[a-m]* leaves"]
 
   A part's runs share its step's ``timeout``, scope and
   watcher, so the caps hold over the whole part; on ``timeout``'s SIGINT the run in
@@ -1827,27 +1893,27 @@ to a script. Each script's docstring says what it does; each has tests under
        ``cron-conda.yml``'s ``conda-test``, as ``leg_summary.py ktlo``;
        ``Experimental summary`` in ``experimental.yml``'s ``experimental`` and
        ``windows``, as ``leg_summary.py experimental``.
-     - No.
+     - ❌
    * - :file:`util/classify_changes.py`
      - ``Classify the diff`` in the ``changes`` job of ``unit-tests.yml``, of
        ``experimental.yml`` and of ``python-compatibility.yml``.
-     - No.
+     - ❌
    * - :file:`util/coverage_report.py`
      - ``Check coverage data`` in ``unit-tests.yml``'s ``test`` and
        ``test-latest-tier``, on each coverage leg, as ``coverage_report.py check``,
        and ``Report coverage`` in its ``coverage``, as ``coverage_report.py combine``.
-     - No.
+     - ❌
    * - :file:`util/pytest_shards.py`
      - ``Run unit tests`` in ``experimental.yml``'s ``experimental``, on GraalPy's leg
        (`#1963 <https://github.com/JarryShaw/PyPCAPKit/issues/1963>`__), and in
        ``unit-tests.yml``'s ``test`` and ``test-ktlo``, on PyPy's legs (`#2005
        <https://github.com/JarryShaw/PyPCAPKit/issues/2005>`__).
-     - No.
+     - ❌
    * - :file:`util/regenerate_samples.py`
      - ``Regenerate sample captures`` in ``unit-tests.yml``'s ``integration`` and
        ``pypcap-parity`` (and so their KTLO twins), at the job's ``ANNOTATION_LEVEL``,
        and ``gate``, at ``error``.
-     - No: ``make samples`` runs the generator itself.
+     - ❌ ``make samples`` runs the generator itself
    * - :file:`util/pip_install.py`
      - The install step of ``unit-tests.yml``'s ``test``, ``integration`` and
        ``pypcap-parity`` (and so their KTLO twins), ``experimental.yml``'s
@@ -1855,19 +1921,19 @@ to a script. Each script's docstring says what it does; each has tests under
        ``compatibility``, at the
        job's ``ANNOTATION_LEVEL``, and of ``unittest-ordering``, ``project-tests`` and
        ``gate``, at ``error``.
-     - No: install with ``pip install -e '.[test,DPKT,crypto,NGAP]'``.
+     - ❌ install with ``pip install -e '.[test,DPKT,crypto,NGAP]'``
    * - :file:`util/discussion_report.py`
      - ``Post the report to Discussions`` in the ``discussion`` job of
        ``ci-timing.yml``, ``cron-vendor.yml``, ``cron-conda.yml``,
        ``cron-python-versions.yml``, ``lint.yml``, ``deploy-pages.yml``,
        ``codeql-analysis.yml``, ``coverage-comment.yml``, ``ci-reports.yml`` and
        ``benchmark.yml`` (see `CI Reports`_).
-     - No.
+     - ❌
    * - :file:`util/check_suite_report.py`
      - ``Write the run report`` in the ``discussion`` job of
        ``coverage-comment.yml``, for Unit Tests, and of ``ci-reports.yml``, for
        Experimental Tests and Python Compatibility (see `CI Reports`_).
-     - No.
+     - ❌
    * - :file:`util/apt_packages.py`
      - The apt steps of ``unit-tests.yml``'s ``engine-tests`` and ``pypcap-parity``
        (and so its KTLO twin): the plan, install and collect steps, as
@@ -1877,55 +1943,55 @@ to a script. Each script's docstring says what it does; each has tests under
        engine's cached .deb files`` and ``Seed apt's archive with the cached .deb
        files``) and the AppArmor step (:issue:`2019`)
        stay inline.
-     - No.
+     - ❌
    * - :file:`util/_actions.py`
      - No step: it is imported by the scripts that share its annotations, step
        outputs, job summary lines and logged runs (:issue:`2047`), and its
        environment read as bytes where Windows has no ``os.environb``
        (:issue:`2120`).
-     - No: imported only.
+     - ❌ imported only
    * - :file:`util/codeql_report.py`
      - ``Write the report`` in ``codeql-analysis.yml``'s ``discussion`` (see `CI
        Reports`_).
-     - No.
+     - ❌
    * - :file:`util/release_tags.py`
      - ``Check the release tags name this run's commit`` in ``create-release.yml``'s
        ``github``, ``pypi``, ``conda-build`` and ``conda``, as ``release_tags.py
        check``, and ``Check which commit the version's tag names`` in its ``version_check``, as
        ``release_tags.py owner`` (:issue:`1634`,
        :issue:`1748`).
-     - No.
+     - ❌
    * - :file:`util/release_upload.py`
      - ``Upload package to GitHub Release`` in ``create-release.yml``'s ``pypi`` and
        ``conda`` (:issue:`1640`).
-     - No.
+     - ❌
    * - :file:`util/release_status.py`
      - ``Report why this run did or did not release anything`` in
        ``create-release.yml``'s ``release_status``, on the image's ``python3``
        after a checkout of :file:`util/` alone (:issue:`888`).
-     - No.
+     - ❌
    * - :file:`util/release_tiers.py`
      - ``Read the released Python versions`` in ``create-release.yml``'s
        ``version_check``, on setup-python's ``python3`` (:issue:`1660`).
-     - No.
+     - ❌
    * - :file:`util/release_published.py`
      - ``Check PyPI publish completeness`` and ``Check Anaconda publish
        completeness`` in ``create-release.yml``'s ``version_check``, as
        ``release_published.py pypi`` and ``anaconda``, on setup-python's
        ``python3`` (:issue:`888`).
-     - No.
+     - ❌
    * - :file:`util/release_conda.py`
      - ``Check whether this leg is already on Anaconda`` in ``create-release.yml``'s
        ``conda``, as ``release_conda.py leg``; ``Find the conda package`` in that
        job and in ``cron-conda.yml``'s ``conda-dist``, as ``release_conda.py
        downloaded``; ``Build conda packages`` in both workflows' ``conda-build``,
        as ``release_conda.py build`` (:issue:`1822`, :issue:`3133`).
-     - No.
+     - ❌
    * - :file:`util/release_reset_build.py`
      - ``Reset Build Number`` in ``create-release.yml``'s ``tag``, on the image's
        ``python3`` (:issue:`1634`).
        ``Create Tag`` before it stays inline.
-     - No.
+     - ❌
 
 The summaries run on the image's ``/usr/bin/python3`` rather than the leg's
 interpreter, which may have failed to set up or be too broken to run anything, so

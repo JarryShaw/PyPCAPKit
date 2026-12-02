@@ -105,7 +105,7 @@ class TCPMPTCPErrorMessageUnitTests(unittest.TestCase):
         Reached by calling the dispatcher directly on a *parsed* flagless segment.
         The public read path cannot get here --
         :func:`~pcapkit.protocols.transport.tcp.schema.mptcp_data_selector`
-        rejects a flagless MP_JOIN with a ``FieldError`` before the dispatcher
+        rejects a flagless MP_JOIN with a ``ProtocolError`` before the dispatcher
         runs -- so the branch is latent, but latent only by virtue of a guard in
         a different file, and the string is still what a caller reaching it sees.
         The segment is parsed rather than having ``_flags`` written onto a bare

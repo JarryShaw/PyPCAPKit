@@ -131,10 +131,31 @@ class IPv6(Schema):
 
 def jumbogram_error(length: 'int', next: 'int', data: 'bytes',  # pylint: disable=redefined-builtin
                     fragment: 'Optional[Callable[[], bool]]' = None) -> 'Optional[str]':
-    """Name the error :rfc:`2675#section-3` has a receiver detect in an IPv6 packet, if any.
+    """Name the first error :rfc:`2675#section-3` has a receiver detect in an IPv6 packet, if any.
+
+    Args:
+        length: Payload Length of the IPv6 header.
+        next: Next Header of the IPv6 header.
+        data: Octets following the IPv6 header, as captured.
+        fragment: As for :func:`jumbogram_errors`.
+
+    Returns:
+        The first of :func:`jumbogram_errors`, or :data:`None` if the packet
+        makes none of them.
+
+    """
+    errors = jumbogram_errors(length, next, data, fragment)
+    return errors[0] if errors else None
+
+
+def jumbogram_errors(length: 'int', next: 'int', data: 'bytes',  # pylint: disable=redefined-builtin
+                     fragment: 'Optional[Callable[[], bool]]' = None) -> 'tuple[str, ...]':
+    """Name each error :rfc:`2675#section-3` has a receiver detect in an IPv6 packet.
 
     The four errors that section lists for a node that understands the Jumbo
-    Payload option, each a packet the default engine rejects (:issue:`1687`):
+    Payload option, in its order, each a format or value rule
+    :class:`~pcapkit.protocols.internet.ipv6.protocol.IPv6` reads on past
+    (:issue:`3270`):
 
     * a Payload Length of zero, a Next Header of Hop-by-Hop Options, and no
       Jumbo Payload option;
@@ -152,20 +173,24 @@ def jumbogram_error(length: 'int', next: 'int', data: 'bytes',  # pylint: disabl
         fragment: Tells whether the extension header chain, as the default
             engine walks it, has a Fragment header; called only for a packet
             carrying the option, so a caller walks the chain only for those.
+            :data:`None` leaves the last error out.
 
     Returns:
-        The error, or :data:`None` if the packet makes none of them.
+        The errors the packet makes, if any.
+
+    .. versionadded:: 1.10.0
 
     """
     jumbo = jumbo_payload_length(next, data)
     if jumbo is None:
         if not length and next == Enum_TransType.HOPOPT:
-            return 'Payload Length 0 and a Hop-by-Hop Options header with no Jumbo Payload option'
-        return None
+            return ('Payload Length 0 and a Hop-by-Hop Options header with no Jumbo Payload option',)
+        return ()
+    errors = []  # type: list[str]
     if length:
-        return f'Jumbo Payload option with a non-zero Payload Length {length}'
+        errors.append(f'Jumbo Payload option with a non-zero Payload Length {length}')
     if jumbo <= IP_MAX_LENGTH:
-        return f'Jumbo Payload Length {jumbo}, not greater than {IP_MAX_LENGTH:,}'
+        errors.append(f'Jumbo Payload Length {jumbo}, not greater than {IP_MAX_LENGTH:,}')
     if fragment is not None and fragment():
-        return 'Jumbo Payload option with a Fragment header'
-    return None
+        errors.append('Jumbo Payload option with a Fragment header')
+    return tuple(errors)

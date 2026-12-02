@@ -41,7 +41,7 @@ class PCAPToolkitTests(unittest.TestCase):
     def setUp(self) -> None:
         reimport_once_per_class(self)
 
-    def _make_ipv4(self, *, df: bool = False):
+    def _make_ipv4(self, *, df: bool = False, whole: bool = False):
         from pcapkit.const.reg.transtype import TransType
 
         return types.SimpleNamespace(
@@ -50,9 +50,9 @@ class PCAPToolkitTests(unittest.TestCase):
                 dst=ip_address('198.51.100.1'),
                 id=123,
                 protocol=TransType.TCP,
-                offset=2,
+                offset=0 if whole else 2,
                 hdr_len=20,
-                flags=flags(df=df, mf=not df),
+                flags=flags(df=df, mf=not whole),
                 len=28,
             ),
             packet=types.SimpleNamespace(header=b'I' * 20, payload=b'ipv4data'),
@@ -102,12 +102,12 @@ class PCAPToolkitTests(unittest.TestCase):
         )
 
     def _make_pcap_frame(self, *, include_tcp: bool = True,
-                         ipv4_df: bool = False, seq: int = 10,
+                         ipv4_df: bool = False, ipv4_whole: bool = False, seq: int = 10,
                          payload: bytes = b'tcpdata', number: int = 9,
                          syn: bool = True, fin: bool = False,
                          rst: bool = True) -> FakeFrame:
         layers = {
-            'IPv4': self._make_ipv4(df=ipv4_df),
+            'IPv4': self._make_ipv4(df=ipv4_df, whole=ipv4_whole),
         }
         layers['IP'] = layers['IPv4']
         if include_tcp:
@@ -116,12 +116,12 @@ class PCAPToolkitTests(unittest.TestCase):
         return FakeFrame(layers, types.SimpleNamespace(number=number, time_epoch='50.25'))
 
     def _make_pcapng_frame(self, *, include_tcp: bool = True,
-                           ipv4_df: bool = False, seq: int = 10,
+                           ipv4_df: bool = False, ipv4_whole: bool = False, seq: int = 10,
                            payload: bytes = b'tcpdata'):
         from pcapkit.const.reg.linktype import LinkType
 
         layers = {
-            'IPv4': self._make_ipv4(df=ipv4_df),
+            'IPv4': self._make_ipv4(df=ipv4_df, whole=ipv4_whole),
         }
         layers['IP'] = layers['IPv4']
         if include_tcp:
@@ -152,7 +152,12 @@ class PCAPToolkitTests(unittest.TestCase):
         self.assertEqual(bytes(ipv4.payload), b'ipv4data')
 
         self.assertIsNone(toolkit.ipv4_reassembly(FakeFrame({}, types.SimpleNamespace(number=1))))
-        self.assertIsNone(toolkit.ipv4_reassembly(self._make_pcap_frame(ipv4_df=True)))
+        # a fragment is reassembled whatever its DF flag (#2961), a whole datagram with DF clear alone (#3231)
+        self.assertEqual(toolkit.ipv4_reassembly(self._make_pcap_frame(ipv4_df=True)), ipv4)
+        whole = toolkit.ipv4_reassembly(self._make_pcap_frame(ipv4_whole=True))
+        assert whole is not None
+        self.assertEqual((whole.fo, whole.mf, bytes(whole.payload)), (0, False, b'ipv4data'))
+        self.assertIsNone(toolkit.ipv4_reassembly(self._make_pcap_frame(ipv4_df=True, ipv4_whole=True)))
 
         v6_frame = FakeFrame({'IPv6': self._make_ipv6()},
                              types.SimpleNamespace(number=10, time_epoch='51.0'))
@@ -220,7 +225,12 @@ class PCAPToolkitTests(unittest.TestCase):
         self.assertEqual(ipv4.bufid[0], ip_address('192.0.2.1'))
         self.assertEqual(bytes(ipv4.payload), b'ipv4data')
         self.assertIsNone(toolkit.ipv4_reassembly(FakeFrame({}, frame.info)))
-        self.assertIsNone(toolkit.ipv4_reassembly(self._make_pcapng_frame(ipv4_df=True)))
+        # a fragment is reassembled whatever its DF flag (#2961), a whole datagram with DF clear alone (#3231)
+        self.assertEqual(toolkit.ipv4_reassembly(self._make_pcapng_frame(ipv4_df=True)), ipv4)
+        whole = toolkit.ipv4_reassembly(self._make_pcapng_frame(ipv4_whole=True))
+        assert whole is not None
+        self.assertEqual((whole.fo, whole.mf, bytes(whole.payload)), (0, False, b'ipv4data'))
+        self.assertIsNone(toolkit.ipv4_reassembly(self._make_pcapng_frame(ipv4_df=True, ipv4_whole=True)))
 
         v6_frame = FakeFrame({'IPv6': self._make_ipv6()}, frame.info, linktype=frame.linktype)
         v6 = toolkit.ipv6_reassembly(v6_frame)

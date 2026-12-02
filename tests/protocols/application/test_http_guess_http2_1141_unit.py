@@ -140,11 +140,13 @@ class HTTPGuessHTTP2Tests(unittest.TestCase):
         self.assertEqual(seen, set(range(10)))
 
     def test_seeded_fuzz_false_positive_rate_drops(self) -> None:
-        """Far fewer random buffers are labelled HTTP/2, and each is a stream-bound ``DATA``.
+        """Far fewer random buffers are labelled HTTP/2, and each is a stream-bound ``DATA``
+        or a frame of fixed size whose Length is another.
 
         What is left is a ``DATA`` frame on a non-zero stream with defined flags,
         which is a legal frame and so cannot be refused without refusing real
-        traffic.
+        traffic, and a frame whose Length its type rules out, which is read on
+        with a warning (#3273).
 
         """
         from pcapkit.utilities.exceptions import ProtocolError
@@ -159,8 +161,12 @@ class HTTPGuessHTTP2Tests(unittest.TestCase):
                 labels.append(data)
 
         self.assertLess(len(labels), UNCHECKED_GUESS_HTTP2_LABELS // 4)
+        sizes = {0x2: 5, 0x3: 4, 0x6: 8, 0x8: 4}  # PRIORITY, RST_STREAM, PING, WINDOW_UPDATE
         for data in labels:
             with self.subTest(frame=data[:9].hex()):
+                if data[3] in sizes:
+                    self.assertNotEqual(int.from_bytes(data[:3], 'big'), sizes[data[3]])
+                    continue
                 self.assertEqual(data[3], 0x0)
                 self.assertTrue(any(data[5:9]))
                 self.assertEqual(data[4] & ~0x09, 0)

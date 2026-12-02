@@ -19,7 +19,10 @@ from pcapkit.foundation.reassembly.ip.reassembly import IP
 from pcapkit.protocols.internet.ipv6.protocol import IPv6 as IPv6_Protocol
 
 if TYPE_CHECKING:
+    from ipaddress import IPv6Address
+
     from pcapkit.const.reg.transtype import TransType
+    from pcapkit.foundation.reassembly.ip.data import Packet
 
 __all__ = ['IPv6']
 
@@ -103,6 +106,18 @@ class IPv6(IP):
        :rfc:`8200#section-4.5`; 1.5.x overwrote the octets it overlapped, as
        :rfc:`791` has IPv4 do (:issue:`2547`).
 
+    .. versionchanged:: 1.10.0
+
+       A fragment after which the datagram would end before octets received
+       for it abandons the datagram as ``OVERLAP``, where 1.9.x completed it
+       without them (:issue:`3275`). With
+       :data:`~pcapkit.utilities.config.MIMIC` at ``'wireshark'``, no fragment
+       abandons its datagram (:issue:`3227`), and one the capture cut short,
+       holding fewer octets than its Payload Length declares, stays out of
+       reassembly (:issue:`3288`). With ``'scapy'``, a datagram ends at the
+       furthest octet received once a fragment with **M** clear has come
+       (:issue:`3306`).
+
     """
 
     ##########################################################################
@@ -131,6 +146,12 @@ class IPv6(IP):
     #: "should" send and that an offline parser cannot -- see
     #: :meth:`~pcapkit.foundation.reassembly.reassembly.Reassembly.expire`,
     #: which reports the condition in its log record instead.
+    #:
+    #: With :data:`~pcapkit.utilities.config.MIMIC` at ``'wireshark'`` or
+    #: ``'scapy'``, a ``timeout`` left out is :data:`math.inf` instead:
+    #: Wireshark's ``fragment_add_check`` in :file:`epan/reassemble.c` abandons
+    #: no buffer by time (:issue:`3224`), and Scapy's ``defragment6`` in
+    #: :file:`scapy/layers/inet6.py` reads no clock (:issue:`3257`).
     __timeout__ = 60.0
 
     #: bool: An atomic fragment, one with fragment offset zero and **M**
@@ -138,6 +159,17 @@ class IPv6(IP):
     #: untouched: :rfc:`6946#section-4` says it "MUST" be processed in
     #: isolation and that the fragments queued under that BUFID "MUST NOT" be
     #: discarded (:issue:`2270`).
+    #:
+    #: With :data:`~pcapkit.utilities.config.MIMIC` at ``'wireshark'``, an
+    #: atomic fragment is ignored instead, as a whole IPv4 datagram is:
+    #: Wireshark's ``dissect_fraghdr`` in :file:`epan/dissectors/packet-ipv6.c`
+    #: reassembles a fragment only under a non-zero offset or **M**
+    #: (:issue:`3224`). At ``'scapy'``, it joins the buffer its BUFID names, as
+    #: any other fragment does: Scapy's ``defragment6`` in
+    #: :file:`scapy/layers/inet6.py` groups fragments by Identification and
+    #: never reads **M** (:issue:`3257`). Joined, it ends the datagram no
+    #: sooner than the furthest octet received, as :attr:`__discard_overlap__`
+    #: has it (:issue:`3306`).
     __isolate_atomic__ = True
 
     #: bool: A fragment that overlaps another of its datagram abandons that
@@ -150,6 +182,23 @@ class IPv6(IP):
     #: :attr:`Datagram.index <pcapkit.foundation.reassembly.ip.data.Datagram.index>`.
     #: A later fragment of an abandoned datagram opens a new buffer, as one
     #: does after a datagram completes (:issue:`2547`).
+    #:
+    #: A fragment after which the datagram would end before octets received
+    #: for it does not fit either, so it abandons the datagram too: one with
+    #: **M** clear ending before them, or one with **M** set reaching past where
+    #: such a fragment ended it (:issue:`3275`). With
+    #: :data:`~pcapkit.utilities.config.MIMIC` at ``'wireshark'``, none
+    #: abandons, as ``fragment_add_work`` in :file:`epan/reassemble.c` abandons
+    #: no datagram; the octets past its end are reported instead, as for IPv4
+    #: (:issue:`3227`).
+    #:
+    #: At ``'scapy'``, an overlap still abandons: Scapy's ``defragment6`` in
+    #: :file:`scapy/layers/inet6.py` concatenates it after a warning, and
+    #: :issue:`3316` reads such a flag as unset. ``defragment6`` never reads
+    #: **M**, so a datagram ends at the furthest octet received once a
+    #: fragment with **M** clear has come, and none abandons it by ending it
+    #: early; a hole it pads with ``X`` after the same warning, so the datagram
+    #: waits for it (:issue:`3306`).
     __discard_overlap__ = True
 
     ##########################################################################
@@ -205,3 +254,28 @@ class IPv6(IP):
 
         """
         return max(length - IPV6_HEADER_LEN, 0)
+
+    def _cut_short(self, info: 'Packet[IPv6Address]') -> 'bool':
+        """Tell whether the capture holds fewer of a fragment's octets than its header declares.
+
+        The adapters derive ``tl`` from the octets captured, so the fragment's
+        length is read from the Payload Length in ``header``: every octet after
+        the fixed header (:rfc:`8200#section-3`), less the unfragmentable part's
+        extension headers and the 8-octet Fragment header
+        (:rfc:`8200#section-4.5`). A Payload Length of 0 declares nothing, so
+        no cut shows there.
+
+        Args:
+            info: :term:`info` record of the fragment.
+
+        Returns:
+            Whether the capture cut the fragment short, which
+            :data:`~pcapkit.utilities.config.MIMIC` at ``'wireshark'`` leaves
+            out of reassembly, as Wireshark's ``ipv6_reassemble_do`` does
+            (:issue:`3288`).
+
+        """
+        if len(info.header) < IPV6_HEADER_LEN:
+            return False
+        declared = int.from_bytes(info.header[4:6], 'big') - self._header_overhead(info.ihl) - 8
+        return len(info.payload) < declared

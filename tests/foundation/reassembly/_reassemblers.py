@@ -14,15 +14,16 @@ classes' own import, after :func:`~tests._support.reimport_once_per_class`.
 """
 from __future__ import annotations
 
-#: The engines feeding each shipped reassembler, by engine class name: DTLS and
-#: SCTP by the default engines alone, TLS by every engine with a TCP adapter, as
+#: The engines feeding each shipped reassembler, by engine class name: DTLS by the
+#: default engines alone, SCTP by those and the two whose libraries decode SCTP
+#: (#3188), TLS by every engine with a TCP adapter, as
 #: ``docs/source/contributing/conventions/reassembly-integration.rst`` states.
 ENGINES = {
     'ipv4': ('PCAP', 'PCAPNG', 'DPKT', 'Scapy', 'PyPCAPFile'),
     'ipv6': ('PCAP', 'PCAPNG', 'DPKT', 'Scapy'),
     'tcp': ('PCAP', 'PCAPNG', 'DPKT', 'Scapy', 'PyPCAPFile'),
     'dtls': ('PCAP', 'PCAPNG'),
-    'sctp': ('PCAP', 'PCAPNG'),
+    'sctp': ('PCAP', 'PCAPNG', 'DPKT', 'Scapy'),
     'tls': ('PCAP', 'PCAPNG', 'DPKT', 'Scapy', 'PyPCAPFile'),
 }
 

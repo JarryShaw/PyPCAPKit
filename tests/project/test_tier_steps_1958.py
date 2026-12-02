@@ -26,6 +26,7 @@ import unittest
 from tests import _tiers
 from tests._steps import (BASH, EXPERIMENTAL_WORKFLOW, PYTHON_STUB, WORKFLOW, job_section, leg_ignores,
                           leg_selects, project_pins_run, run_script, step_run_block)
+from tests._support import scale_timeout
 
 #: Test tier (#1958): runs the workflow steps, whose selection is the same on every
 #: interpreter, once per push (#3148).
@@ -223,7 +224,7 @@ class PythonStubTests(unittest.TestCase):
                        REAL_LOG=str(real), PATH=temp + os.pathsep + os.environ.get('PATH', ''))
             command = ['-m', 'pytest', '-q', '-n', 'auto']
             result = subprocess.run(['python', 'util/cap_file_size.py', 'python', *command], env=env,
-                                    capture_output=True, text=True, check=False, timeout=60)
+                                    capture_output=True, text=True, check=False, timeout=scale_timeout(60))
             self.assertEqual(result.returncode, 0, result.stderr)
             self.assertFalse(real.exists(), 'the real interpreter ran the capped command')
             self.assertEqual(record.read_text(encoding='utf-8').splitlines(), command)
@@ -245,7 +246,7 @@ class PythonStubTests(unittest.TestCase):
 
             def ask(code: 'str') -> 'subprocess.CompletedProcess[str]':
                 return subprocess.run(['python', '-c', code], env=env, capture_output=True, text=True,
-                                      check=False, timeout=60)
+                                      check=False, timeout=scale_timeout(60))
 
             self.assertEqual([ask(code).stdout for code in ('a', 'a', 'b')], ['answer a\n', 'answer a\n', 'answer b\n'])
             for _ in range(2):

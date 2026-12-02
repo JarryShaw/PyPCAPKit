@@ -176,6 +176,146 @@ Octets      Bits        Name                    Description
    .. automethod:: _make_sctp_cause
    .. automethod:: _make_param_types
 
+.. _mimic-mode-sctp:
+
+Mimic Mode
+----------
+
+Under :envvar:`PCAPKIT_MIMIC`, each site below follows the engine it names,
+by the rules on :ref:`Engine Support <mimic-mode>`.
+
+.. list-table::
+   :header-rows: 1
+   :widths: 26 14 60
+   :merge-leading:
+
+   * - Site
+     - Value
+     - Behaviour
+   * - SCTP, a chunk's Length,
+       :func:`~pcapkit.protocols.transport.sctp.schema.chunk_length_mimic`
+     - unset
+     - as for :ref:`TCP <mimic-mode-tcp>`, the Length padded to 4 octets (:rfc:`9260#section-3.2`)
+   * -
+     - ``wireshark``
+     - it is read and built silently, as ``dissect_sctp_chunk`` flags none;
+       a SACK or SHUTDOWN whose fields run past its padded Length is refused,
+       as ``dissect_sack_chunk`` reads the blocks its counts give and
+       ``dissect_shutdown_chunk`` its TSN (:file:`dissectors/packet-sctp.c`)
+   * -
+     - ``dpkt``
+     - it is read and built silently, as ``SCTP.unpack`` steps over each
+       chunk by its Length and keeps its value raw. DPKT pads only a DATA
+       chunk's Length, which :mod:`pcapkit` does not follow, as it would
+       misread a padded chunk of another type (:file:`dpkt/sctp.py`)
+   * -
+     - ``scapy``
+     - it is read and built silently by its Length. Scapy hands on what
+       follows a class of fixed or counted fields and sizes another's value
+       by its Length, which :mod:`pcapkit` follows only as far as the Length,
+       as its chunks size their padding by it (:file:`scapy/layers/sctp.py`)
+   * - SCTP, a parameter's or error cause's Length,
+       :func:`~pcapkit.protocols.transport.sctp.schema.parameter_length_mimic`,
+       :func:`~pcapkit.protocols.transport.sctp.schema.heartbeat_parameter_length_mimic`
+       and :func:`~pcapkit.protocols.transport.sctp.schema.cause_length_mimic`
+     - unset
+     - as for a chunk (:rfc:`9260#section-3.2.1`)
+   * -
+     - ``wireshark``
+     - it is read and built silently, as ``dissect_parameters`` and
+       ``dissect_error_causes`` hand each one on padded to 4 octets, the last
+       what is left of its chunk's Length; one whose fields run past those is
+       refused, as reading them throws, its list kept as octets as for any
+       refused item (:issue:`3221`). A last parameter whose Length leaves
+       padding inside its chunk's Length is as unset, as
+       ``dissect_parameter`` flags it with
+       ``ei_sctp_parameter_padding``; so is a HEARTBEAT's first parameter its
+       chunk's value outlasts, as ``dissect_heartbeat_chunk`` hands it the
+       value as its last parameter, refusing one whose fields run past the
+       value, and those after it, which Wireshark reads none of.
+       ``dissect_error_cause`` flags no cause (:file:`dissectors/packet-sctp.c`)
+   * -
+     - ``dpkt``
+     - as unset: ``SCTP.unpack`` keeps a chunk's value raw (:file:`dpkt/sctp.py`)
+   * -
+     - ``scapy``
+     - an IPv4 Address, IPv6 Address, Cookie Preservative or Forward-TSN
+       Supported parameter is read and built silently by its fields, with no
+       padding, whatever its Length, the next where they end, as
+       ``_SCTPChunkParam.extract_padding`` hands the rest on; another, or one
+       whose fields, padded as its Length gives, run past the list, of which
+       ``ChunkParamField`` keeps the rest as ``Raw``, by its Length, silently.
+       One whose fields alone reach into its chunk's padding keeps the list as
+       octets, as Scapy keeps those its chunk's Length leaves as ``Raw``. A
+       list the next item of which then fails to frame is kept as octets,
+       where Scapy keeps the rest as ``Raw``, which :mod:`pcapkit` does not
+       follow, as it keeps a list holding an item it cannot read whole
+       (:issue:`3221`); so is one holding another parameter whose Length is
+       below its four-octet header, its value sized by a negative length,
+       which :mod:`pcapkit` does not follow, as that value takes in the items
+       after it. An error cause is as unset, as ``SCTPChunkError`` and
+       ``SCTPChunkAbort`` keep the causes as octets
+       (:file:`scapy/layers/sctp.py`)
+   * - SCTP, a last chunk, parameter or error cause cut inside its padding,
+       its Length disagreeing with fields read whole,
+       :class:`~pcapkit.protocols.transport.sctp.schema.PaddedOptionField`
+     - unset
+     - as with its padding present, the octets captured kept for its rebuild
+       (:rfc:`9260#section-3.2`)
+   * -
+     - ``wireshark``
+     - as with its padding present, whatever of it is kept:
+       ``dissect_parameters`` and ``dissect_error_causes`` hand an item no
+       more than its chunk's Length, and ``dissect_sctp_chunk`` reads a
+       chunk's value within its Length, then what is kept of its padding; a
+       capture cut ends the read there as a capture limit, not a flag
+       (:file:`dissectors/packet-sctp.c`)
+   * -
+     - ``dpkt``
+     - as with its padding present: DPKT reads no item, so a parameter or
+       cause is as unset, and a chunk is read silently. So is it in DPKT with
+       none of its padding kept, as ``Chunk.unpack`` takes its Length and
+       keeps its value raw; with some or all kept, ``SCTP.unpack`` reads the
+       next chunk where that Length ends, padding a DATA chunk's alone, and
+       raises ``NeedData`` on the padding octets. :mod:`pcapkit` does not
+       follow that, as for a padded chunk above, since it would misread a
+       padded chunk of another type (:file:`dpkt/sctp.py`)
+   * -
+     - ``scapy``
+     - as with its padding present, silently whatever of it is kept:
+       ``ChunkParamField`` reads a chunk's parameters within its Length, and
+       ``_SCTPChunkGuessPayload`` hands on what follows a chunk's fields, its
+       padding kept included, as ``Padding`` below 4 octets, else as the
+       chunk its first octet names, or ``Raw``. :mod:`pcapkit` follows that
+       only as far as the Length, as its chunks size their padding by it
+       (:file:`scapy/layers/sctp.py`)
+   * - SCTP, a parameter's or error cause's Length ending inside fields the
+       data ends inside before its padding does,
+       :class:`~pcapkit.protocols.transport.sctp.schema.NestedOptionField`
+     - unset
+     - warned of, as with its padding present, since the Length alone breaks
+       :rfc:`9260#section-3.2.1`; the list is kept as octets, as its fields
+       cannot be read
+   * -
+     - ``wireshark``
+     - refused, its list kept as octets as for any refused item
+       (:issue:`3221`), as ``dissect_init_chunk``, ``dissect_heartbeat_chunk``,
+       ``dissect_abort_chunk`` and ``dissect_error_chunk`` hand the list no
+       more than the chunk's Length, past which reading the fields throws
+       (:file:`dissectors/packet-sctp.c`)
+   * -
+     - ``dpkt``
+     - as unset, as DPKT reads no item: ``Chunk.unpack`` keeps a chunk's value
+       raw. With some of the chunk's padding kept, ``SCTP.unpack`` raises
+       ``NeedData`` on it, which :mod:`pcapkit` does not follow, since it
+       would misread a padded chunk of another type (:file:`dpkt/sctp.py`)
+   * -
+     - ``scapy``
+     - a parameter is kept as octets silently, as ``ChunkParamField`` keeps
+       one its class cannot read as ``Raw``. An error cause is as unset, as
+       ``SCTPChunkError`` and ``SCTPChunkAbort`` keep the causes as octets
+       (:file:`scapy/layers/sctp.py`)
+
 Header Schemas
 --------------
 
@@ -394,6 +534,10 @@ Header Schemas
    :members:
    :show-inheritance:
 
+.. autoclass:: pcapkit.protocols.transport.sctp.schema.NestedOptionField
+   :members:
+   :show-inheritance:
+
 .. autoclass:: pcapkit.protocols.transport.sctp.schema.ChunkListField
    :members:
    :show-inheritance:
@@ -418,8 +562,16 @@ Auxiliary Functions
 
 .. autofunction:: pcapkit.protocols.transport.sctp.schema.padding_length
 .. autofunction:: pcapkit.protocols.transport.sctp.schema.pre_pack_padding
+.. autofunction:: pcapkit.protocols.transport.sctp.schema.padded_length
+.. autofunction:: pcapkit.protocols.transport.sctp.schema.chunk_length_mimic
+.. autofunction:: pcapkit.protocols.transport.sctp.schema.parameter_length_mimic
+.. autofunction:: pcapkit.protocols.transport.sctp.schema.heartbeat_parameter_length_mimic
+.. autofunction:: pcapkit.protocols.transport.sctp.schema.cause_length_mimic
 .. autofunction:: pcapkit.protocols.transport.sctp.schema.bounded
 .. autofunction:: pcapkit.protocols.transport.sctp.schema.nested_length
+.. autofunction:: pcapkit.protocols.transport.sctp.schema.raw_padding_length
+.. autofunction:: pcapkit.protocols.transport.sctp.schema.keep_raw
+.. autofunction:: pcapkit.protocols.transport.sctp.schema.reported_octets
 .. autofunction:: pcapkit.protocols.transport.sctp.schema.entries_length
 .. autofunction:: pcapkit.protocols.transport.sctp.schema.whole_chunks_length
 

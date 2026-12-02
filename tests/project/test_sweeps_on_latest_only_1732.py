@@ -50,7 +50,7 @@ import unittest
 from typing import TYPE_CHECKING
 
 from tests import _tiers
-from tests._support import bash_argv
+from tests._support import bash_argv, scale_timeout
 from tests.project.test_graalpy_shards_1963 import rest_ignores
 from tests.project.test_python_matrix_tiers_1633 import REQUIRED, is_experimental, job, legs, workflow
 from tests.project.test_python_versions_1660 import EXPERIMENTAL_TEMPLATE, ROOT, live_outputs, prose, render, workflows
@@ -78,7 +78,7 @@ CONSUMERS = ('coverage-comment.yml', 'deploy-pages.yml', 'cron-vendor.yml', 'cro
 REPORTERS = ('ci-reports.yml',)
 #: Each job's ``timeout-minutes``, and its capped steps', by ``id``: ``test``'s are
 #: main's, ``experimental``'s are sized for a part of GraalPy's leg (#3320: about 1.5 times
-#: its slowest part, in job 141973529065).
+#: its slowest part, in job 141973529065, with #3297's extra runs estimated).
 #: The watcher's interpreter and its requests are capped too (#1938).
 CAPS = {JOB: (45, {}), LATEST_TIER: (45, {}),
         EXPERIMENTAL: (170, {'python': 5, 'install': 10, 'watcher-python': 1, 'watcher': 1, 'tests': 150})}
@@ -167,7 +167,7 @@ def run_step_each(leg: 'dict[str, Any]', where: 'tuple[str, str]' = JOB,
         env.pop('PYTHONSAFEPATH', None)  # the runner sets none, and it would hide tests/ from `-c`
         # From the root, as the runner runs it: the steps import tests/_tiers.py.
         result = subprocess.run(bash_argv('-e', '-c', script or step(where)['run']), env=env,  # nosec B603 B607
-                                cwd=ROOT, capture_output=True, text=True, check=False, timeout=120)
+                                cwd=ROOT, capture_output=True, text=True, check=False, timeout=scale_timeout(120))
         if result.returncode:
             raise AssertionError(f'the step failed on {leg}: {result.stdout[-2000:]}{result.stderr[-2000:]}')
         runs, run = [], []  # type: list[list[str]], list[str]
@@ -260,7 +260,7 @@ class TestTheStubRunsNoRealInterpreterForTheCap(unittest.TestCase):
                        REAL_LOG=str(real), PATH=temp + os.pathsep + os.environ.get('PATH', ''))
             command = ['-m', 'coverage', 'run', '--rcfile=.github/coverage.toml', '-m', 'pytest', '-q']
             result = subprocess.run(['python', 'util/cap_file_size.py', 'python', *command], env=env,  # nosec B603 B607
-                                    capture_output=True, text=True, check=False, timeout=60)
+                                    capture_output=True, text=True, check=False, timeout=scale_timeout(60))
             self.assertEqual(result.returncode, 0, result.stderr)
             self.assertFalse(real.exists(), 'the real interpreter ran the capped coverage command')
             self.assertEqual(record.read_text(encoding='utf-8').splitlines(), [*command, END])

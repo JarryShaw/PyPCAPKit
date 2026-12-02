@@ -38,7 +38,7 @@ import tempfile
 import unittest
 from typing import TYPE_CHECKING
 
-from tests._support import bash_argv
+from tests._support import bash_argv, scale_timeout
 from tests._workflows import WORKFLOWS, load, pinned, versions
 from tests.project.test_release_gates import evaluate_condition, evaluate_expression
 from tests.project.test_secret_environments_1968 import environment
@@ -321,7 +321,7 @@ class TestTheKeyCheck(unittest.TestCase):
                     result = subprocess.run(bash_argv('-e', str(root / 'step.sh'),  # nosec: B603
                                                       executable=str(BASH)),
                                             cwd=root, env=env, capture_output=True, text=True, check=False,
-                                            timeout=60)
+                                            timeout=scale_timeout(60))
                     self.assertEqual(result.returncode, 0, result.stderr)
                     self.assertEqual(output.read_text(encoding='utf-8'), f'set={value}\n')
                     if warned:

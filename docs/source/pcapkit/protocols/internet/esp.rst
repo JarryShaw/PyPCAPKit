@@ -118,11 +118,14 @@ SA context is supplied through the protocol-keyed context channel of
    .. autoproperty:: integrity_key
    .. autoproperty:: icv_length
    .. autoproperty:: authenticated
+   .. autoproperty:: seq
 
    .. rubric:: Methods
 
    .. automethod:: matches
    .. automethod:: unavailable
+   .. automethod:: extend
+   .. automethod:: advance
    .. automethod:: compute_icv
    .. automethod:: decrypt
    .. automethod:: encrypt
@@ -134,6 +137,13 @@ SA context is supplied through the protocol-keyed context channel of
    .. rubric:: Utilities
 
    .. automethod:: _split_key
+   .. automethod:: _missing_cryptography
+   .. automethod:: _cryptography
+   .. automethod:: _split_seq
+   .. automethod:: _aead_inputs
+   .. automethod:: _cipher
+   .. automethod:: _seal
+   .. automethod:: _open
 
 .. autoclass:: pcapkit.protocols.internet.esp.protocol.ESPContext
    :no-members:
@@ -148,10 +158,58 @@ SA context is supplied through the protocol-keyed context channel of
    .. automethod:: protocol
    .. automethod:: register
    .. automethod:: match
+   .. automethod:: first_valid
+   .. automethod:: mark_valid
 
    .. rubric:: Data Models
 
    .. automethod:: __repr__
+
+Extended Sequence Numbers
+-------------------------
+
+An SA with ``esn=True`` uses the 64-bit sequence numbers of :rfc:`4303` §2.2.1,
+whose high-order 32 bits are never transmitted yet enter the ICV (§3.3.2.1), every
+combined mode suite's associated data and the implicit IV of :rfc:`8750`.
+:class:`~pcapkit.protocols.internet.esp.protocol.SecurityAssociation` infers them
+as a receiver does, by Appendix A2.2, from the highest sequence number it has
+authenticated,
+:attr:`~pcapkit.protocols.internet.esp.protocol.SecurityAssociation.seq`, which
+each authentic packet advances (Appendix A2.1).
+:attr:`esp.esn <pcapkit.protocols.internet.esp.data.ESP.esn>` reports the number
+each packet was processed under, and
+:meth:`ESP.make <pcapkit.protocols.internet.esp.protocol.ESP.make>` takes it as
+``esn``. A capture that starts after the SA was established needs ``seq`` set to
+the receiver's ``T`` at its start:
+
+.. code-block:: python
+
+   sa = SecurityAssociation(
+       spi=0x4321,
+       encryption=Cipher.AES_GCM_16,
+       encryption_key=bytes.fromhex('4c80cdefbb5d10da906ac73c3613a634'   # key
+                                    '2e443b68'),                         # salt
+       esn=True,
+       seq=0x0000000500000040,   # T: high-order bits 5, low-order 0x40
+   )
+
+With :data:`~pcapkit.utilities.config.MIMIC` at ``'wireshark'``, the high-order
+bits are the SA's ``seqh`` instead, Wireshark's "ESN High Bits", moved by at most
+one subspace against the first packet under the same SPI to authenticate
+(:meth:`ESPContext.first_valid
+<pcapkit.protocols.internet.esp.protocol.ESPContext.first_valid>`), as
+``dissect_esp`` in Wireshark's :file:`epan/dissectors/packet-ipsec.c` moves them
+(:issue:`3229`, :ref:`mimic-mode-esp`). The implicit IV of ``ENCR_AES_GCM_16_IIV`` and
+``ENCR_CHACHA20_POLY1305_IIV`` then leaves them out, zero-extending the low-order
+32 bits as ``dissect_esp`` builds the nonce, on read and on build (:issue:`3253`).
+``ENCR_AES_CCM_8_IIV`` keeps :rfc:`8750`'s, since Wireshark has no AES-CCM
+transform.
+
+With :data:`~pcapkit.utilities.config.MIMIC` at ``'scapy'``, the high-order bits
+are the SA's ``seqh`` as is, on read and for a construction given no ``esn``, as
+``SecurityAssociation._decrypt_esp`` and ``_encrypt_esp`` in Scapy's
+:file:`scapy/layers/ipsec.py` take their SA's ``esn`` (:issue:`3265`,
+:ref:`mimic-mode-esp`).
 
 Algorithm Registries
 --------------------
@@ -195,52 +253,72 @@ refuse anything outside them rather than half-working:
      ...
    pcapkit.utilities.exceptions.ProtocolError: ESP: unsupported encryption
    algorithm: 'ENCR_3DES'; pcapkit implements ENCR_NULL, ENCR_AES_CBC,
-   ENCR_AES_GCM_8, ENCR_AES_GCM_12, ENCR_AES_GCM_16
+   ENCR_AES_CTR, ENCR_AES_CCM_8, ENCR_AES_CCM_12, ENCR_AES_CCM_16,
+   ENCR_AES_GCM_8, ENCR_AES_GCM_12, ENCR_AES_GCM_16, ENCR_NULL_AUTH_AES_GMAC,
+   ENCR_CAMELLIA_CBC, ENCR_CHACHA20_POLY1305, ENCR_AES_CCM_8_IIV,
+   ENCR_AES_GCM_16_IIV, ENCR_CHACHA20_POLY1305_IIV
 
-An AES suite needs the optional |cryptography|_ dependency
-(``pip install pypcapkit[crypto]``). :mod:`pcapkit` works without it; an SA
-naming such a suite then warns and leaves its payloads opaque.
+A suite marked ``requires_cryptography`` below needs the optional
+|cryptography|_ dependency (``pip install pypcapkit[crypto]``). :mod:`pcapkit` works
+without it; an SA naming such a suite then warns and leaves its payloads opaque.
 
-The supported set is anchored on :rfc:`8221`'s *mandatory to implement*
-algorithms. The tables below are the authority on what an SA may name: the rows
-marked ``yes`` are exactly the keys of
-:data:`~pcapkit.protocols.internet.esp.protocol.CIPHER_SUITES`, and everything else
-the registry lists is enumerated and rejected.
+The tables below are the authority on what an SA may name: the rows marked ✅ are
+exactly the keys of
+:data:`~pcapkit.protocols.internet.esp.protocol.CIPHER_SUITES`, a ❌ row's note
+says why, and everything else the registry lists is enumerated and rejected.
+:mod:`pcapkit` applies a transform only through a |cryptography|_ primitive, so a
+mode |cryptography|_ lacks is left out.
 
-============================ =================== ============ ==================================
-Encryption                   :rfc:`8221` status   Implemented  Notes
-============================ =================== ============ ==================================
-``ENCR_NULL``                MUST                yes          :rfc:`2410`; needs no |cryptography|_
-``ENCR_AES_CBC``             MUST                yes          :rfc:`3602`; 128/192/256-bit keys
-``ENCR_AES_GCM_16``          MUST                yes          :rfc:`4106`; 8-octet explicit IV
-``ENCR_AES_GCM_8``           --                  yes          :rfc:`4106`, 8-octet ICV
-``ENCR_AES_GCM_12``          --                  yes          :rfc:`4106`, 12-octet ICV
-``ENCR_AES_CCM_8``           SHOULD              **no**       registered, not implemented
-``ENCR_CHACHA20_POLY1305``   SHOULD              **no**       registered, not implemented
-``ENCR_3DES``                SHOULD NOT          **no**       registered, deliberately omitted
-DES, Blowfish, 3IDEA         MUST NOT            **no**       registered, deliberately omitted
-============================ =================== ============ ==================================
+============================== =================== ============ ===================================================
+Encryption                     :rfc:`8221` status   Implemented  Notes
+============================== =================== ============ ===================================================
+``ENCR_NULL``                  MUST                ✅           :rfc:`2410`; needs no |cryptography|_
+``ENCR_AES_CBC``               MUST                ✅           :rfc:`3602`; 128/192/256-bit keys
+``ENCR_AES_GCM_16``            MUST                ✅           :rfc:`4106`; 8-octet explicit IV
+``ENCR_AES_GCM_8``             --                  ✅           :rfc:`4106`, 8-octet ICV
+``ENCR_AES_GCM_12``            --                  ✅           :rfc:`4106`, 12-octet ICV
+``ENCR_AES_CCM_8``             SHOULD              ✅           :rfc:`4309`; 3-octet salt
+``ENCR_AES_CCM_12``            --                  ✅           :rfc:`4309`, 12-octet ICV
+``ENCR_AES_CCM_16``            --                  ✅           :rfc:`4309`, 16-octet ICV
+``ENCR_CHACHA20_POLY1305``     SHOULD              ✅           :rfc:`7634`; 256-bit key
+``ENCR_AES_CTR``               --                  ✅           :rfc:`3686`; needs an integrity algorithm
+``ENCR_NULL_AUTH_AES_GMAC``    --                  ✅           :rfc:`4543`; authenticates, never encrypts
+``ENCR_CAMELLIA_CBC``          --                  ✅           :rfc:`5529`; 128/192/256-bit keys
+``ENCR_AES_GCM_16_IIV``        --                  ✅           :rfc:`8750`; IV from the sequence number
+``ENCR_AES_CCM_8_IIV``         --                  ✅           :rfc:`8750`; IV from the sequence number
+``ENCR_CHACHA20_POLY1305_IIV`` --                  ✅           :rfc:`8750`; IV from the sequence number
+``ENCR_CAMELLIA_CTR``          --                  ❌           |cryptography|_ cannot run Camellia in CTR mode
+``ENCR_CAMELLIA_CCM_*``        --                  ❌           |cryptography|_ has CCM for AES alone
+``ENCR_*_MGM_*``               --                  ❌           :rfc:`9227`; no GOST primitive, :issue:`3009`
+``ENCR_3DES``                  SHOULD NOT          ❌           registered, deliberately omitted
+DES, Blowfish, 3IDEA           MUST NOT            ❌           registered, deliberately omitted
+============================== =================== ============ ===================================================
 
 "DES, Blowfish, 3IDEA" above covers ``ENCR_DES``, ``ENCR_DES_IV64``,
-``ENCR_DES_IV32``, ``ENCR_BLOWFISH`` and ``ENCR_3IDEA``.
+``ENCR_DES_IV32``, ``ENCR_BLOWFISH`` and ``ENCR_3IDEA``;
+``ENCR_CAMELLIA_CCM_*`` covers the 8-, 12- and 16-octet ICV suites, and
+``ENCR_*_MGM_*`` the Kuznyechik and Magma suites of :rfc:`9227`.
 
-Likewise, the rows marked ``yes`` below are exactly the keys of
+Likewise, the rows marked ✅ below are exactly the keys of
 :data:`~pcapkit.protocols.internet.esp.protocol.INTEGRITY_SUITES`:
 
-============================ =================== ============ ==================================
+============================ =================== ============ ===================================================
 Integrity                    :rfc:`8221` status   Implemented  Notes
-============================ =================== ============ ==================================
-``NONE``                     MUST (AEAD only)    yes          for AEAD suites
-``AUTH_HMAC_SHA2_256_128``   MUST                yes          :rfc:`4868`
-``AUTH_HMAC_SHA2_512_256``   SHOULD              yes          :rfc:`4868`
-``AUTH_HMAC_SHA2_384_192``   --                  yes          :rfc:`4868`
-``AUTH_HMAC_SHA1_96``        MUST-               yes          :rfc:`2404`; still widely captured
-``AUTH_AES_XCBC_96``         SHOULD / MAY        **no**       registered, not implemented
-``AUTH_AES_*_GMAC``          MAY                 **no**       registered, not implemented
-MD5, DES-MAC, KPDK-MD5       MUST NOT            **no**       registered, deliberately omitted
-============================ =================== ============ ==================================
+============================ =================== ============ ===================================================
+``NONE``                     MUST (AEAD only)    ✅           for AEAD suites
+``AUTH_HMAC_SHA2_256_128``   MUST                ✅           :rfc:`4868`
+``AUTH_HMAC_SHA2_512_256``   SHOULD              ✅           :rfc:`4868`
+``AUTH_HMAC_SHA2_384_192``   --                  ✅           :rfc:`4868`
+``AUTH_HMAC_SHA1_96``        MUST-               ✅           :rfc:`2404`; still widely captured
+``AUTH_AES_CMAC_96``         --                  ✅           :rfc:`4494`; 128-bit key
+``AUTH_AES_XCBC_96``         SHOULD / MAY        ❌           :rfc:`3566`; |cryptography|_ has no AES-XCBC-MAC
+``AUTH_AES_*_GMAC``          MAY                 ❌           AH only (:rfc:`4543` §5.3)
+MD5, DES-MAC, KPDK-MD5       MUST NOT            ❌           registered, deliberately omitted
+============================ =================== ============ ===================================================
 
-"MD5, DES-MAC, KPDK-MD5" above covers ``AUTH_HMAC_MD5_96``,
+``AUTH_AES_*_GMAC`` above covers the 128-, 192- and 256-bit key transforms,
+which :rfc:`4543` §5.3 keeps to AH; ESP's GMAC is the combined mode
+``ENCR_NULL_AUTH_AES_GMAC``. "MD5, DES-MAC, KPDK-MD5" covers ``AUTH_HMAC_MD5_96``,
 ``AUTH_HMAC_MD5_128``, ``AUTH_DES_MAC`` and ``AUTH_KPDK_MD5``.
 
 The implemented suites' parameters, as
@@ -248,25 +326,36 @@ The implemented suites' parameters, as
 :data:`~pcapkit.protocols.internet.esp.protocol.INTEGRITY_SUITES` record them, with
 lengths and sizes in octets:
 
-========================== =========== ============== ============== ============== ============== =============== =========================
-Encryption                 ``is_aead`` ``iv_length``  ``block_size`` ``icv_length`` ``key_sizes``  ``salt_length`` ``requires_cryptography``
-========================== =========== ============== ============== ============== ============== =============== =========================
-``ENCR_NULL``              no          0              1              0              0              0               no
-``ENCR_AES_CBC``           no          16             16             0              16, 24, 32     0               yes
-``ENCR_AES_GCM_8``         yes         8              1              8              16, 24, 32     4               yes
-``ENCR_AES_GCM_12``        yes         8              1              12             16, 24, 32     4               yes
-``ENCR_AES_GCM_16``        yes         8              1              16             16, 24, 32     4               yes
-========================== =========== ============== ============== ============== ============== =============== =========================
+============================== =========== ============= =============== ============== ============== ============= =============== =========================
+Encryption                     ``is_aead`` ``iv_length`` ``implicit_iv`` ``block_size`` ``icv_length`` ``key_sizes`` ``salt_length`` ``requires_cryptography``
+============================== =========== ============= =============== ============== ============== ============= =============== =========================
+``ENCR_NULL``                  no          0             no              1              0              0             0               no
+``ENCR_AES_CBC``               no          16            no              16             0              16, 24, 32    0               yes
+``ENCR_AES_CTR``               no          8             no              1              0              16, 24, 32    4               yes
+``ENCR_AES_CCM_8``             yes         8             no              1              8              16, 24, 32    3               yes
+``ENCR_AES_CCM_12``            yes         8             no              1              12             16, 24, 32    3               yes
+``ENCR_AES_CCM_16``            yes         8             no              1              16             16, 24, 32    3               yes
+``ENCR_AES_GCM_8``             yes         8             no              1              8              16, 24, 32    4               yes
+``ENCR_AES_GCM_12``            yes         8             no              1              12             16, 24, 32    4               yes
+``ENCR_AES_GCM_16``            yes         8             no              1              16             16, 24, 32    4               yes
+``ENCR_NULL_AUTH_AES_GMAC``    yes         8             no              1              16             16, 24, 32    4               yes
+``ENCR_CAMELLIA_CBC``          no          16            no              16             0              16, 24, 32    0               yes
+``ENCR_CHACHA20_POLY1305``     yes         8             no              1              16             32            4               yes
+``ENCR_AES_CCM_8_IIV``         yes         0             yes             1              8              16, 24, 32    3               yes
+``ENCR_AES_GCM_16_IIV``        yes         0             yes             1              16             16, 24, 32    4               yes
+``ENCR_CHACHA20_POLY1305_IIV`` yes         0             yes             1              16             32            4               yes
+============================== =========== ============= =============== ============== ============== ============= =============== =========================
 
-========================== ============== ============== ==============
-Integrity                  ``digest``     ``icv_length`` ``key_size``
-========================== ============== ============== ==============
-``NONE``                   :data:`None`   0              0
-``AUTH_HMAC_SHA1_96``      ``sha1``       12             20
-``AUTH_HMAC_SHA2_256_128`` ``sha256``     16             32
-``AUTH_HMAC_SHA2_384_192`` ``sha384``     24             48
-``AUTH_HMAC_SHA2_512_256`` ``sha512``     32             64
-========================== ============== ============== ==============
+========================== ============ ============ ============== ============ =========================
+Integrity                  ``mac``      ``digest``   ``icv_length`` ``key_size`` ``requires_cryptography``
+========================== ============ ============ ============== ============ =========================
+``NONE``                   :data:`None` :data:`None` 0              0            no
+``AUTH_HMAC_SHA1_96``      ``hmac``     ``sha1``     12             20           no
+``AUTH_AES_CMAC_96``       ``cmac``     :data:`None` 12             16           yes
+``AUTH_HMAC_SHA2_256_128`` ``hmac``     ``sha256``   16             32           no
+``AUTH_HMAC_SHA2_384_192`` ``hmac``     ``sha384``   24             48           no
+``AUTH_HMAC_SHA2_512_256`` ``hmac``     ``sha512``   32             64           no
+========================== ============ ============ ============== ============ =========================
 
 .. autoclass:: pcapkit.protocols.internet.esp.protocol.CipherSuite
    :members:
@@ -287,16 +376,18 @@ Integrity                  ``digest``     ``icv_length`` ``key_size``
 Known Limitations
 -----------------
 
-* **Extended Sequence Numbers (ESN,** :rfc:`4303` **§2.2.1) are not
-  supported.** An ESN's high-order 32 bits are not transmitted, so a stateless
-  parser cannot recover them for the ICV or the AEAD associated data; an
-  ESN-protected packet fails the integrity check *cleanly* rather than being
-  decoded.
+* **An ESN is inferred, never re-synchronised.** :rfc:`4303` Appendix A3's
+  retries for a receiver that lost ``2**32`` packets are not made, so an SA whose
+  ``seq`` is too far from a capture's sequence numbers fails their integrity
+  checks *cleanly*.
 * **Traffic Flow Confidentiality (TFC) padding (§2.7) is not detected.** It
   cannot be told from real payload without the inner protocol's own length
   field, so the next layer gets it as plaintext.
+* Re-parsing a capture with the same context starts from the shared SA's advanced
+  ``T``, so a second pass can infer other high-order bits and fail authentication.
 * **Anti-replay is not performed.** :mod:`pcapkit` is an analyser, not a
-  receiver; the sequence number is reported, never checked.
+  receiver; the sequence number is reported, never checked, and an SA tracks the
+  window's upper edge only to infer an ESN.
 * An ICV failure is reported rather than raised, so one bad packet does not
   abort a capture.
 
@@ -312,7 +403,8 @@ status is set:
        R["ESP.read: SPI, sequence number,<br/>the rest as payload"] --> M
        M{"an ESPContext SA matching<br/>the SPI and outer destination?"}
        M -->|no| NOSA["NO\_SA: kept opaque, no warning"]
-       M -->|yes| T{"payload shorter than the SA's ICV?"}
+       M -->|yes| X["the full sequence number: make's seq if constructed,<br/>else association.extend"]
+       X --> T{"payload shorter than the SA's ICV?"}
        T -->|yes| TR["TRUNCATED"]
        T -->|no| SPLIT["split off the ICV"]
        SPLIT --> U{"association.unavailable() gives a reason?<br/>e.g. cryptography not installed"}
@@ -329,13 +421,25 @@ status is set:
 
        click R "esp.html#pcapkit.protocols.internet.esp.protocol.ESP.read"
        click M "esp.html#pcapkit.protocols.internet.esp.protocol.ESPContext.match"
+       click X "esp.html#pcapkit.protocols.internet.esp.protocol.SecurityAssociation.extend"
        click U "esp.html#pcapkit.protocols.internet.esp.protocol.SecurityAssociation.unavailable"
        click D "esp.html#pcapkit.protocols.internet.esp.protocol.SecurityAssociation.decrypt"
        click TRL "esp.html#pcapkit.protocols.internet.esp.protocol.ESP._read_trailer"
 
 ``TRUNCATED`` is checked before ``UNSUPPORTED`` since the ICV length comes from the
 SA, not from |cryptography|_, and every status but ``DECRYPTED`` is made by
-:meth:`~pcapkit.protocols.internet.esp.protocol.ESP._make_opaque`.
+:meth:`~pcapkit.protocols.internet.esp.protocol.ESP._make_opaque`. A verified ICV, or
+a combined mode's tag, calls
+:meth:`~pcapkit.protocols.internet.esp.protocol.SecurityAssociation.advance`.
+
+With :data:`~pcapkit.utilities.config.MIMIC` at ``'wireshark'``, an
+``ENCR_AES_GCM_16_IIV`` payload decrypts with no associated data and its tag
+unchecked, as ``dissect_esp`` in Wireshark's
+:file:`epan/dissectors/packet-ipsec.c` decrypts it under ``NULL`` authentication
+(:issue:`3262`, :ref:`mimic-mode-esp`). Nothing then authenticates the packet, so it
+advances nothing and its padding is held to ``strict``, while
+:meth:`ESP.make <pcapkit.protocols.internet.esp.protocol.ESP.make>` still writes
+the tag.
 
 .. autoclass:: pcapkit.protocols.internet.esp.protocol.ESPStatus
    :members:
@@ -347,6 +451,83 @@ SA, not from |cryptography|_, and every status but ``DECRYPTED`` is made by
    :no-value:
 
 .. autofunction:: pcapkit.protocols.internet.esp.protocol._resolve
+
+.. _mimic-mode-esp:
+
+Mimic Mode
+----------
+
+Under :envvar:`PCAPKIT_MIMIC`, each site below follows the engine it names,
+by the rules on :ref:`Engine Support <mimic-mode>`.
+
+.. list-table::
+   :header-rows: 1
+   :widths: 26 14 60
+   :merge-leading:
+
+   * - Site
+     - Value
+     - Behaviour
+   * - ESP, :meth:`SecurityAssociation.extend
+       <pcapkit.protocols.internet.esp.protocol.SecurityAssociation.extend>`
+     - unset
+     - under Extended Sequence Numbers, a packet's high-order 32 bits are
+       inferred from the highest sequence number the SA has authenticated
+       (:rfc:`4303#appendix-A.2.2`)
+   * -
+     - ``wireshark``
+     - they are the SA's ``seqh``, moved by at most one subspace against the
+       first packet under the same SPI to authenticate, with a window of
+       ``0x8000``, as ``dissect_esp`` moves an SA's "ESN High Bits"
+       (:file:`dissectors/packet-ipsec.c`)
+   * -
+     - ``dpkt``
+     - as unset, since DPKT keeps no SA: ``ESP`` holds the SPI and the
+       Sequence Number alone (:file:`dpkt/esp.py`)
+   * -
+     - ``scapy``
+     - they are the SA's ``seqh`` as is, and :meth:`ESP.make
+       <pcapkit.protocols.internet.esp.protocol.ESP.make>` takes them for an
+       ``esn`` left out, as ``SecurityAssociation._decrypt_esp`` and
+       ``_encrypt_esp`` take the SA's ``esn`` (:file:`scapy/layers/ipsec.py`)
+   * - ESP, an implicit IV, :meth:`SecurityAssociation.decrypt
+       <pcapkit.protocols.internet.esp.protocol.SecurityAssociation.decrypt>`
+       and :meth:`~pcapkit.protocols.internet.esp.protocol.SecurityAssociation.encrypt`
+     - unset
+     - under Extended Sequence Numbers, it is the full 64-bit sequence number
+       (:rfc:`8750#section-4`)
+   * -
+     - ``wireshark``
+     - for ``ENCR_AES_GCM_16_IIV`` and ``ENCR_CHACHA20_POLY1305_IIV``, it is the
+       low-order 32 bits, zero-extended, as ``dissect_esp`` builds their nonce
+       (:file:`dissectors/packet-ipsec.c`); ``ENCR_AES_CCM_8_IIV`` is as unset,
+       since Wireshark has no AES-CCM transform
+   * -
+     - ``dpkt``
+     - as unset
+   * -
+     - ``scapy``
+     - as unset
+   * - ESP, the ``ENCR_AES_GCM_16_IIV`` tag, :meth:`SecurityAssociation.decrypt
+       <pcapkit.protocols.internet.esp.protocol.SecurityAssociation.decrypt>`
+     - unset
+     - it is verified, over the SPI and the sequence number as associated data
+       (:rfc:`8750#section-4`, :rfc:`4106#section-5`)
+   * -
+     - ``wireshark``
+     - the payload decrypts with no associated data and its tag unchecked, so
+       the packet authenticates nothing, as ``dissect_esp`` leaves this
+       suite's ``icv_type`` unchecked under ``NULL`` authentication
+       (:file:`dissectors/packet-ipsec.c`); a construction still writes the
+       tag
+   * -
+     - ``dpkt``
+     - as unset, since DPKT keeps no SA: ``ESP`` holds the SPI and the
+       Sequence Number alone (:file:`dpkt/esp.py`)
+   * -
+     - ``scapy``
+     - as unset, since Scapy has no implicit IV transform: each AEAD entry of
+       ``CRYPT_ALGOS`` reads an explicit IV (:file:`scapy/layers/ipsec.py`)
 
 Header Schemas
 --------------
