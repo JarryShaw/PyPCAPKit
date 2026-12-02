@@ -134,6 +134,7 @@ How a parse reads a message:
    .. automethod:: _read_dns_name
    .. automethod:: _read_rdata_name
    .. automethod:: _make_dns_name
+   .. automethod:: _check_dns_name
    .. automethod:: _read_dns_opt
    .. automethod:: _make_dns_opt
    .. automethod:: _read_dns_options
@@ -147,6 +148,48 @@ Auxiliary Functions
 .. autofunction:: pcapkit.protocols.application.dns.protocol._opens_whole_message
 .. autofunction:: pcapkit.protocols.application.dns.protocol._sections_end
 .. autofunction:: pcapkit.protocols.application.dns.protocol._frames_message
+.. autofunction:: pcapkit.protocols.application.dns.protocol._name_length
+
+.. _mimic-mode-dns:
+
+Mimic Mode
+----------
+
+Under :envvar:`PCAPKIT_MIMIC`, each site below follows the engine it names,
+by the rules on :ref:`Engine Support <mimic-mode>`.
+
+.. list-table::
+   :header-rows: 1
+   :widths: 26 14 60
+   :merge-leading:
+
+   * - Site
+     - Value
+     - Behaviour
+   * - DNS, a domain name over 255 octets, :meth:`DNS._check_dns_name
+       <pcapkit.protocols.application.dns.protocol.DNS._check_dns_name>`
+     - unset
+     - it is read on and warned of, and refused on construction, the labels
+       its compression pointers lead to counted (:rfc:`1035#section-2.3.4`,
+       :rfc:`1035#section-4.1.4`)
+   * -
+     - ``wireshark``
+     - it is read and built silently, its
+       :attr:`~pcapkit.protocols.application.dns.data.Name.name` :obj:`None`.
+       ``expand_dns_name`` follows each pointer and stops writing a name's
+       text once it fills ``MAX_DNAME_LEN``, naming it ``<Name too long>``,
+       with no expert info: for plain labels, a name over 255 octets
+       (:file:`dissectors/packet-dns.c`)
+   * -
+     - ``dpkt``
+     - one of 256 octets is read and built silently, and a longer one is
+       refused, as ``unpack_name`` follows each pointer and raises once the
+       labels and their length octets pass 255, the root's octet uncounted
+       (:file:`dpkt/dns.py`)
+   * -
+     - ``scapy``
+     - it is read and built silently, as ``dns_get_str`` and ``dns_encode``
+       check no length (:file:`scapy/layers/dns.py`)
 
 Header Schemas
 --------------
@@ -297,3 +340,4 @@ Constants
    :data:`pcapkit.corekit.const.domain_name.POINTER_LIMIT` (:issue:`2934`).
 
 .. autodata:: pcapkit.protocols.application.dns.const.HEADER_LENGTH
+.. autodata:: pcapkit.protocols.application.dns.const.NAME_LIMIT
