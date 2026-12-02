@@ -36,8 +36,9 @@ from pcapkit.utilities import config
 __all__ = [
     'Extension', 'UnknownExtension', 'Empty', 'Opaque8', 'Opaque16', 'Opaque24',
     'ServerName', 'ServerNameList', 'ServerNameExtension',
-    'OCSPStatusRequest', 'CertificateStatusRequest', 'WiresharkCertificateStatusRequest', 'CertificateStatus',
-    'OCSPResponseList', 'WiresharkCertificateStatus', 'StatusRequestExtension',
+    'OCSPStatusRequest', 'WiresharkOCSPStatusRequest', 'CertificateStatusRequest',
+    'WiresharkCertificateStatusRequest', 'CertificateStatus', 'OCSPResponseList', 'WiresharkCertificateStatus',
+    'StatusRequestExtension',
     'NamedGroupList', 'SupportedGroupsExtension', 'ECPointFormatList', 'ECPointFormatsExtension',
     'SignatureSchemeList', 'SignatureAlgorithmsExtension', 'ProtocolNameList', 'ALPNExtension',
     'CertificateStatusRequestItemV2', 'CertificateStatusRequestListV2', 'StatusRequestV2Extension',
@@ -381,6 +382,26 @@ class OCSPStatusRequest(Schema):
 
 
 @schema_final
+class WiresharkOCSPStatusRequest(Schema):
+    """Header schema for an ``OCSPStatusRequest`` (:rfc:`6066#section-8`) as Wireshark's
+    ``ssl_dissect_hnd_hello_ext_status_request`` reads it: :attr:`responder_id_list` by its
+    length alone, whatever its octets hold."""
+
+    #: Length of :attr:`responder_id_list`.
+    responder_id_list_length: 'int' = UInt16Field()
+    #: The octets of the ``ResponderID`` values.
+    responder_id_list: 'bytes' = BytesField(length=lambda pkt: pkt['responder_id_list_length'])
+    #: Length of :attr:`request_extensions`.
+    request_extensions_length: 'int' = UInt16Field()
+    #: DER-encoded OCSP request ``Extensions``.
+    request_extensions: 'bytes' = BytesField(length=lambda pkt: pkt['request_extensions_length'])
+
+    if TYPE_CHECKING:
+        def __init__(self, responder_id_list_length: 'int', responder_id_list: 'bytes',
+                     request_extensions_length: 'int', request_extensions: 'bytes') -> 'None': ...
+
+
+@schema_final
 class CertificateStatusRequest(Schema):
     """Header schema for a ``CertificateStatusRequest`` (:rfc:`6066#section-8`)."""
 
@@ -401,18 +422,20 @@ class WiresharkCertificateStatusRequest(Schema):
     """Header schema for a ``CertificateStatusRequest`` as Wireshark's
     ``ssl_dissect_hnd_hello_ext_status_request`` reads it: ``ocsp_multi`` carries an
     ``OCSPStatusRequest`` too, as in a ``CertificateStatusRequestItemV2``
-    (:rfc:`6961#section-2.2`) with no ``request_length``."""
+    (:rfc:`6961#section-2.2`) with no ``request_length``, each a
+    :class:`WiresharkOCSPStatusRequest`."""
 
     #: ``CertificateStatusType``.
     status_type: 'int' = UInt8Field()
     #: The request, for ``ocsp`` and ``ocsp_multi``.
-    request: 'OCSPStatusRequest' = ConditionalField(
-        SchemaField(length=lambda pkt: pkt['__length__'], schema=OCSPStatusRequest, packet={'__data_end__': True}),
+    request: 'WiresharkOCSPStatusRequest' = ConditionalField(
+        SchemaField(length=lambda pkt: pkt['__length__'], schema=WiresharkOCSPStatusRequest,
+                    packet={'__data_end__': True}),
         lambda pkt: pkt['status_type'] in (1, 2),
     )
 
     if TYPE_CHECKING:
-        def __init__(self, status_type: 'int', request: 'Optional[OCSPStatusRequest]') -> 'None': ...
+        def __init__(self, status_type: 'int', request: 'Optional[WiresharkOCSPStatusRequest]') -> 'None': ...
 
 
 @schema_final
@@ -623,8 +646,8 @@ class ALPNExtension(Extension, code=Enum_ExtensionType.application_layer_protoco
 class CertificateStatusRequestItemV2(Schema):
     """Header schema for a ``CertificateStatusRequestItemV2`` (:rfc:`6961#section-2.2`) as
     Wireshark's ``ssl_dissect_hnd_hello_ext_status_request`` reads it with ``has_length``: for
-    ``ocsp`` and ``ocsp_multi``, the fields of an :class:`OCSPStatusRequest`, each vector read by
-    its own length whatever :attr:`request_length` says, and nothing for another type."""
+    ``ocsp`` and ``ocsp_multi``, the fields of a :class:`WiresharkOCSPStatusRequest`, each vector
+    read by its own length whatever :attr:`request_length` says, and nothing for another type."""
 
     #: ``CertificateStatusType``.
     status_type: 'int' = UInt8Field()
@@ -633,9 +656,9 @@ class CertificateStatusRequestItemV2(Schema):
     #: Length of :attr:`responder_id_list`, for ``ocsp`` and ``ocsp_multi``.
     responder_id_list_length: 'int' = ConditionalField(
         UInt16Field(), lambda pkt: pkt['status_type'] in _OCSP_REQUEST_TYPES)
-    #: ``ResponderID`` values, for ``ocsp`` and ``ocsp_multi``.
-    responder_id_list: 'list[Opaque16]' = ConditionalField(
-        ListField(length=lambda pkt: pkt['responder_id_list_length'], item_type=_item(Opaque16)),
+    #: The octets of the ``ResponderID`` values, for ``ocsp`` and ``ocsp_multi``.
+    responder_id_list: 'bytes' = ConditionalField(
+        BytesField(length=lambda pkt: pkt['responder_id_list_length']),
         lambda pkt: pkt['status_type'] in _OCSP_REQUEST_TYPES,
     )
     #: Length of :attr:`request_extensions`, for ``ocsp`` and ``ocsp_multi``.
@@ -649,7 +672,7 @@ class CertificateStatusRequestItemV2(Schema):
 
     if TYPE_CHECKING:
         def __init__(self, status_type: 'int', request_length: 'int', responder_id_list_length: 'Optional[int]' = None,
-                     responder_id_list: 'Optional[list[Opaque16]]' = None,
+                     responder_id_list: 'Optional[bytes]' = None,
                      request_extensions_length: 'Optional[int]' = None,
                      request_extensions: 'Optional[bytes]' = None) -> 'None': ...
 

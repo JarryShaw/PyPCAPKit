@@ -232,6 +232,8 @@ from pcapkit.protocols.application.ssl.schema import \
     WiresharkCertificateStatus as Schema_WiresharkCertificateStatus
 from pcapkit.protocols.application.ssl.schema import \
     WiresharkCertificateStatusRequest as Schema_WiresharkCertificateStatusRequest
+from pcapkit.protocols.application.ssl.schema import \
+    WiresharkOCSPStatusRequest as Schema_WiresharkOCSPStatusRequest
 from pcapkit.protocols.misc.no_payload.protocol import NoPayload
 from pcapkit.protocols.protocol import _PT, _ST
 from pcapkit.protocols.schema import Schema
@@ -361,8 +363,35 @@ def _make_opaque(schema: 'Type[Schema_Opaque8] | Type[Schema_Opaque16] | Type[Sc
     return schema(length=len(octets), data=octets)
 
 
-def _read_ocsp_status_request(request: 'Schema_OCSPStatusRequest | Schema_CertificateStatusRequestItemV2') -> 'Data_OCSPStatusRequest':  # pylint: disable=line-too-long
+def _read_responder_ids(octets: 'bytes') -> 'tuple[bytes, ...] | bytes':
+    """The ``ResponderID`` values of a ``responder_id_list`` read as its octets (:rfc:`6066#section-8`).
+
+    Args:
+        octets: The list's octets.
+
+    Returns:
+        The values, where ``octets`` are ``ResponderID`` vectors end to end, each
+        a 2-octet length and that many octets, or ``octets`` otherwise.
+
+    """
+    ids = []  # type: list[bytes]
+    pos = 0
+    while pos < len(octets):
+        start = pos + 2
+        end = start + int.from_bytes(octets[pos:start], 'big')
+        if start > len(octets) or end > len(octets):
+            return octets
+        ids.append(octets[start:end])
+        pos = end
+    return tuple(ids)
+
+
+def _read_ocsp_status_request(request: 'Schema_OCSPStatusRequest | Schema_WiresharkOCSPStatusRequest | Schema_CertificateStatusRequestItemV2') -> 'Data_OCSPStatusRequest':  # pylint: disable=line-too-long
     """Read one ``OCSPStatusRequest`` (:rfc:`6066#section-8`).
+
+    A ``responder_id_list`` read as its octets, as Wireshark reads it, decodes as
+    the ``ResponderID`` values they hold, and stays as the octets where they are
+    not ``ResponderID`` items (:func:`_read_responder_ids`).
 
     Args:
         request: Parsed request schema, or an item of ``ocsp`` or ``ocsp_multi``
@@ -372,16 +401,40 @@ def _read_ocsp_status_request(request: 'Schema_OCSPStatusRequest | Schema_Certif
         The request.
 
     """
-    return Data_OCSPStatusRequest(responder_id_list=tuple(item.data for item in request.responder_id_list),
-                                  request_extensions=request.request_extensions)
+    responders = request.responder_id_list
+    if isinstance(responders, bytes):
+        ids = _read_responder_ids(responders)
+    else:
+        ids = tuple(item.data for item in responders)
+    return Data_OCSPStatusRequest(responder_id_list=ids, request_extensions=request.request_extensions)
 
 
-def _make_ocsp_status_request(proto: 'SSL', request: 'Data_OCSPStatusRequest') -> 'dict[str, Any]':
+def _responder_octets(request: 'Data_OCSPStatusRequest') -> 'bool':
+    """Whether ``request``'s ``responder_id_list`` is octets that only Wireshark's structure holds.
+
+    Empty octets are the empty list, which every structure holds, as
+    :func:`_read_responder_ids` reads them.
+
+    Args:
+        request: The request.
+
+    Returns:
+        Whether the list is octets, and not empty.
+
+    """
+    responders = request.responder_id_list
+    return isinstance(responders, bytes) and bool(responders)
+
+
+def _make_ocsp_status_request(proto: 'SSL', request: 'Data_OCSPStatusRequest', *, octets: 'bool') -> 'dict[str, Any]':
     """Make the fields of one ``OCSPStatusRequest`` -- the inverse of :func:`_read_ocsp_status_request`.
 
     Args:
         proto: Protocol making the request.
-        request: The request.
+        request: The request, which takes ``octets`` where :func:`_responder_octets` holds of it.
+        octets: Whether the schema holds the ``responder_id_list`` as its octets, as
+            :class:`~pcapkit.protocols.application.ssl.schema.WiresharkOCSPStatusRequest`
+            does, rather than as items.
 
     Returns:
         The fields of its schema, as keyword arguments.
@@ -390,9 +443,16 @@ def _make_ocsp_status_request(proto: 'SSL', request: 'Data_OCSPStatusRequest') -
         StructError: If a value does not fit in its field.
 
     """
-    ids = [_make_opaque(Schema_Opaque16, item) for item in request.responder_id_list]
+    responders = request.responder_id_list
+    if _responder_octets(request):
+        ids = cast('bytes', responders)  # type: bytes | list[Schema_Opaque16]
+        length = len(responders)
+    else:
+        items = [_make_opaque(Schema_Opaque16, item) for item in (() if isinstance(responders, bytes) else responders)]
+        length = _items_length(proto, items)
+        ids = b''.join(map(bytes, items)) if octets else items
     extensions = request.request_extensions
-    return {'responder_id_list_length': _items_length(proto, ids), 'responder_id_list': ids,
+    return {'responder_id_list_length': length, 'responder_id_list': ids,
             'request_extensions_length': len(extensions), 'request_extensions': extensions}
 
 
@@ -471,8 +531,10 @@ def _layout(proto: 'SSL', schema: 'Type[Schema_Extension]', msg_type: 'Enum_Hand
     return schema.__structure__.layout(msg_type, dtls=proto._dtls)  # pylint: disable=protected-access
 
 
-def _takes_ocsp_multi(proto: 'SSL', schema: 'Type[Schema]', msg_type: 'Enum_HandshakeType') -> 'bool':
-    """Whether a ``status_request`` of ``ocsp_multi`` builds as ``schema`` in ``msg_type``.
+def _takes_wireshark(proto: 'SSL', schema: 'Type[Schema]', msg_type: 'Enum_HandshakeType') -> 'bool':
+    """Whether a ``status_request`` that only Wireshark's structure holds, of
+    ``ocsp_multi`` or with a ``responder_id_list`` of octets, builds as ``schema``
+    in ``msg_type``.
 
     It does where ``schema`` is the structure ``msg_type`` reads, as with
     :data:`~pcapkit.utilities.config.MIMIC` at ``'wireshark'``, and in a rebuild
@@ -752,7 +814,9 @@ def _extension_rules(ext_type: 'Enum_ExtensionType', data: 'Any', *,
         if sum(name.name_type == _HOST_NAME for name in names) > 1:
             yield 'invalid server_name_list: more than one host_name', (), ()
     elif isinstance(data, Data_CertificateStatusRequest):  # RFC 6066, section 8
-        if any(not responder for responder in getattr(data.request, 'responder_id_list', ())):
+        responders = getattr(data.request, 'responder_id_list', ())
+        # NOTE: a list kept as its octets holds no ResponderID to check (#3336).
+        if not isinstance(responders, bytes) and any(not responder for responder in responders):
             yield 'invalid ResponderID: empty', (), ()
     elif isinstance(data, Data_CertificateStatus):  # RFC 6066, section 8; RFC 6961, section 2.2
         if isinstance(data.response, bytes) and not data.response:
@@ -980,8 +1044,10 @@ class SSL(Application[_PT, _ST], Generic[_PT, _ST]):  # pylint: disable=abstract
        each extension in the messages Wireshark reads it in
        (:issue:`3228`), and ``status_request`` of ``ocsp_multi`` as
        Wireshark reads it (:issue:`3274`), as does ``status_request_v2``
-       (:issue:`3309`). With it at ``'scapy'``, each
-       extension decodes in the messages Scapy reads it in (:issue:`3264`).
+       (:issue:`3309`), each keeping a ``responder_id_list`` that is not
+       ``ResponderID`` items as its octets (:issue:`3336`). With it at
+       ``'scapy'``, each extension decodes in the messages Scapy reads it in
+       (:issue:`3264`).
        An extension breaking a vector bound or value rule warns on a parse and
        is refused on a construction (:issue:`3272`), and so does one under
        ``'wireshark'`` that Wireshark reads on but flags (:issue:`3316`).
@@ -1224,6 +1290,11 @@ class SSL(Application[_PT, _ST], Generic[_PT, _ST]):  # pylint: disable=abstract
                OCSPResponse ocsp_response_list<1..2^24-1>;
            } OCSPResponseList;
 
+        Under that value, a ``ClientHello``'s ``responder_id_list`` is read by its
+        length, as ``ssl_dissect_hnd_hello_ext_status_request`` skips it, and kept
+        as its octets where they are not ``ResponderID`` items, with the
+        ``request_extensions`` after it decoded.
+
         Args:
             ext_type: Extension type.
             schema: Parsed ``extension_data`` schema.
@@ -1408,8 +1479,9 @@ class SSL(Application[_PT, _ST], Generic[_PT, _ST]):  # pylint: disable=abstract
         ``ssl_dissect_hnd_hello_ext_status_request_v2`` reads it, each item as
         ``ssl_dissect_hnd_hello_ext_status_request`` reads it with ``has_length``, an
         ``OCSPStatusRequest`` for ``ocsp`` and ``ocsp_multi`` whatever
-        ``request_length`` says, and nothing for another type; empty in each other
-        message Wireshark reads extensions in.
+        ``request_length`` says, its ``responder_id_list`` as for
+        :meth:`_read_ext_status_request`, and nothing for another type; empty in
+        each other message Wireshark reads extensions in.
 
         Args:
             ext_type: Extension type.
@@ -2043,15 +2115,16 @@ class SSL(Application[_PT, _ST], Generic[_PT, _ST]):  # pylint: disable=abstract
                                  data: 'Optional[Data_CertificateStatusRequest | Data_CertificateStatus | Data_Empty]' = None, *,  # pylint: disable=line-too-long
                                  msg_type: 'Enum_HandshakeType',
                                  status_type: 'Enum_CertificateStatusType | int' = Enum_CertificateStatusType.ocsp,
-                                 responder_id_list: 'Iterable[bytes]' = (), request_extensions: 'bytes' = b'',
+                                 responder_id_list: 'Iterable[bytes] | bytes' = (), request_extensions: 'bytes' = b'',
                                  response: 'Optional[bytes]' = None,
                                  ocsp_response_list: 'Optional[Iterable[bytes]]' = None,
                                  **kwargs: 'Any') -> 'Schema_StatusRequestExtension':
         """Make a ``status_request`` extension.
 
         ``data`` decides the structure when given, ``msg_type`` otherwise.
-        ``ocsp_multi`` builds only in a message whose structure reads it, as with
-        :envvar:`PCAPKIT_MIMIC` at ``wireshark``, or in a rebuild of parsed data.
+        ``ocsp_multi``, and a ``responder_id_list`` given as its octets, build only
+        in a message whose structure reads them, as with :envvar:`PCAPKIT_MIMIC` at
+        ``wireshark``, or in a rebuild of parsed data.
 
         Args:
             ext_type: Extension type.
@@ -2059,8 +2132,8 @@ class SSL(Application[_PT, _ST], Generic[_PT, _ST]):  # pylint: disable=abstract
             msg_type: Handshake message carrying the extension.
             status_type: Status type for a ``ClientHello`` or ``Certificate``, if
                 ``data`` is not given.
-            responder_id_list: ``ResponderID`` values for a ``ClientHello``, if
-                ``data`` is not given.
+            responder_id_list: ``ResponderID`` values for a ``ClientHello``, or the
+                list's octets, written as they are, if ``data`` is not given.
             request_extensions: OCSP request ``Extensions`` for a ``ClientHello``,
                 if ``data`` is not given.
             response: DER-encoded OCSP response for a ``Certificate`` of ``ocsp``,
@@ -2075,8 +2148,8 @@ class SSL(Application[_PT, _ST], Generic[_PT, _ST]):  # pylint: disable=abstract
         Raises:
             ProtocolError: If neither ``data`` nor ``msg_type`` names a
                 structure, the status type is neither ``ocsp`` nor ``ocsp_multi``
-                where it builds, or ``response`` or ``ocsp_response_list`` is
-                missing.
+                where it builds, the ``responder_id_list`` is octets where they do
+                not build, or ``response`` or ``ocsp_response_list`` is missing.
 
         """
         if data is None:
@@ -2084,8 +2157,13 @@ class SSL(Application[_PT, _ST], Generic[_PT, _ST]):  # pylint: disable=abstract
             if layout in (Schema_CertificateStatusRequest, Schema_WiresharkCertificateStatusRequest):
                 code = self._make_index(status_type, Enum_CertificateStatusType, bits=8,
                                         name='status_request.status_type')
+                if isinstance(responder_id_list, bytes):
+                    # NOTE: empty octets are the empty list, which every structure builds (#3336).
+                    ids = responder_id_list or ()  # type: tuple[bytes, ...] | bytes
+                else:
+                    ids = tuple(responder_id_list)
                 data = Data_CertificateStatusRequest(status_type=code, request=Data_OCSPStatusRequest(
-                    responder_id_list=tuple(responder_id_list), request_extensions=request_extensions))
+                    responder_id_list=ids, request_extensions=request_extensions))
             elif layout in (Schema_CertificateStatus, Schema_WiresharkCertificateStatus):
                 code = self._make_index(status_type, Enum_CertificateStatusType, bits=8,
                                         name='status_request.status_type')
@@ -2109,7 +2187,7 @@ class SSL(Application[_PT, _ST], Generic[_PT, _ST]):  # pylint: disable=abstract
                     status_type=code, length=len(data.response), response=data.response))
             if (code == Enum_CertificateStatusType.ocsp_multi_RESERVED
                     and isinstance(data.response, Data_OCSPResponseList)
-                    and _takes_ocsp_multi(self, Schema_WiresharkCertificateStatus, msg_type)):
+                    and _takes_wireshark(self, Schema_WiresharkCertificateStatus, msg_type)):
                 items = [_make_opaque(Schema_Opaque24, item) for item in data.response.ocsp_response_list]
                 return Schema_StatusRequestExtension(data=Schema_WiresharkCertificateStatus(
                     status_type=code, response_list=Schema_OCSPResponseList(
@@ -2119,14 +2197,21 @@ class SSL(Application[_PT, _ST], Generic[_PT, _ST]):  # pylint: disable=abstract
         if isinstance(data, Data_CertificateStatusRequest):
             code = self._make_index(data.status_type, Enum_CertificateStatusType, bits=8,
                                     name='status_request.status_type')
-            multi = (code == Enum_CertificateStatusType.ocsp_multi_RESERVED
-                     and _takes_ocsp_multi(self, Schema_WiresharkCertificateStatusRequest, msg_type))
+            wireshark = _takes_wireshark(self, Schema_WiresharkCertificateStatusRequest, msg_type)
+            multi = code == Enum_CertificateStatusType.ocsp_multi_RESERVED and wireshark
             if code != Enum_CertificateStatusType.ocsp and not multi:
                 raise ProtocolError(f'{self.alias}: [Extension {ext_type}] no request structure for '
                                     f'status type {int(code)}')
-            structure = Schema_WiresharkCertificateStatusRequest if multi else Schema_CertificateStatusRequest
-            return Schema_StatusRequestExtension(data=structure(
-                status_type=code, request=Schema_OCSPStatusRequest(**_make_ocsp_status_request(self, data.request))))
+            octets = _responder_octets(data.request)
+            if octets and not wireshark:
+                raise ProtocolError(f'{self.alias}: [Extension {ext_type}] no ResponderID structure for '
+                                    'the octets of status_request.responder_id_list')
+            fields = _make_ocsp_status_request(self, data.request, octets=multi or octets)
+            if multi or octets:
+                return Schema_StatusRequestExtension(data=Schema_WiresharkCertificateStatusRequest(
+                    status_type=code, request=Schema_WiresharkOCSPStatusRequest(**fields)))
+            return Schema_StatusRequestExtension(data=Schema_CertificateStatusRequest(
+                status_type=code, request=Schema_OCSPStatusRequest(**fields)))
         if isinstance(data, Data_Empty):
             return Schema_StatusRequestExtension(data=Schema_Empty())
         raise ProtocolError(f'{self.alias}: [Extension {ext_type}] no status_request structure for {msg_type!r}')
@@ -2290,7 +2375,7 @@ class SSL(Application[_PT, _ST], Generic[_PT, _ST]):  # pylint: disable=abstract
                 if (code in _OCSP_REQUEST_TYPES) != (item.request is not None):
                     raise ProtocolError(f'{self.alias}: [Extension {ext_type}] status type {int(code)} '
                                         f'{"takes a" if code in _OCSP_REQUEST_TYPES else "has no"} request')
-                fields = {} if item.request is None else _make_ocsp_status_request(self, item.request)
+                fields = {} if item.request is None else _make_ocsp_status_request(self, item.request, octets=True)
                 items.append(Schema_CertificateStatusRequestItemV2(
                     status_type=code, request_length=item.request_length, **fields))
             return Schema_StatusRequestV2Extension(data=Schema_CertificateStatusRequestListV2(

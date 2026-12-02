@@ -258,12 +258,19 @@ class OCSPStatusRequest(Data):
     """
 
     #: DER-encoded ``ResponderID`` values; empty when the server knows the responders.
-    responder_id_list: 'tuple[bytes, ...]'
+    #: With :data:`~pcapkit.utilities.config.MIMIC` at ``'wireshark'``, the list's
+    #: octets where they are not ``ResponderID`` items, as Wireshark skips the list
+    #: by its length.
+    #:
+    #: .. versionchanged:: 1.10.0
+    #:
+    #:    The octets of a list that is not ``ResponderID`` items (:issue:`3336`).
+    responder_id_list: 'tuple[bytes, ...] | bytes'
     #: DER-encoded OCSP request ``Extensions``; empty for none.
     request_extensions: 'bytes'
 
     if TYPE_CHECKING:
-        def __init__(self, responder_id_list: 'tuple[bytes, ...]', request_extensions: 'bytes') -> 'None': ...  # pylint: disable=unused-argument,super-init-not-called,multiple-statements,line-too-long
+        def __init__(self, responder_id_list: 'tuple[bytes, ...] | bytes', request_extensions: 'bytes') -> 'None': ...  # pylint: disable=unused-argument,super-init-not-called,multiple-statements,line-too-long
 
 
 @info_final
