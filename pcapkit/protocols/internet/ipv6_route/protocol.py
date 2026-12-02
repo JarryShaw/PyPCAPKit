@@ -24,7 +24,6 @@ Octets      Bits        Name                    Description
 """
 import collections
 import math
-import os.path as os_path
 from typing import TYPE_CHECKING, cast, overload
 
 from pcapkit.const.ipv6.routing import Routing as Enum_Routing
@@ -68,6 +67,24 @@ if TYPE_CHECKING:
                                 NamedArg(Optional[IPv6Address], 'dst'), KwArg(Any)], Schema_RoutingType]
 
 __all__ = ['IPv6_Route']
+
+
+def _common_prefix(octets: 'list[bytes]') -> 'bytes':
+    """The leading octets every item of ``octets`` shares.
+
+    Args:
+        octets: Packed addresses, at least one.
+
+    Returns:
+        The longest shared prefix, as :func:`os.path.commonprefix` gives it,
+        which Python 3.15 deprecates (:issue:`3385`).
+
+    """
+    first, last = min(octets), max(octets)
+    for index, (head, tail) in enumerate(zip(first, last)):
+        if head != tail:
+            return first[:index]
+    return first
 
 
 class IPv6_Route(IPv6_Ext[Data_IPv6_Route, Schema_IPv6_Route],
@@ -1068,7 +1085,7 @@ class IPv6_Route(IPv6_Ext[Data_IPv6_Route, Schema_IPv6_Route],
                         test_list.append(item)
                     else:
                         test_list.append(cast('IPv6Address', parse_ip_address(item, descr, version=6)).packed)
-                prefix_i = os_path.commonprefix(test_list)
+                prefix_i = _common_prefix(test_list)
 
                 # NOTE: ``CmprI``/``CmprE`` are 4-bit (:rfc:`6554#section-3`), so a whole
                 # 16-octet prefix is elided as 15; with no ``Addresses[1..n-1]``, ``CmprI`` is 0.
@@ -1079,7 +1096,7 @@ class IPv6_Route(IPv6_Ext[Data_IPv6_Route, Schema_IPv6_Route],
                     test_list.append(ip[-1])
                 else:
                     test_list.append(cast('IPv6Address', parse_ip_address(ip[-1], descr, version=6)).packed)
-                prefix_e = os_path.commonprefix(test_list)
+                prefix_e = _common_prefix(test_list)
                 cmpr_e = min(len(prefix_e), 15)
 
                 # NOTE: An aligned vector gets no padding, as :rfc:`6554#section-3`
