@@ -284,6 +284,12 @@ class IPv4(IP[Data_IPv4, Schema_IPv4],
          silent on, is warned of on a parse, a rebuild and a construction;
          under :data:`~pcapkit.utilities.config.MIMIC`, only a route pointer,
          and under ``'wireshark'`` alone (:issue:`3280`).
+       * A Total Length below the header length, which :rfc:`791#section-3.1`
+         is silent on, is warned of on a parse, a rebuild and a construction:
+         one of 0 unless :data:`~pcapkit.utilities.config.MIMIC` is set, and
+         another unless it is ``'dpkt'`` or ``'scapy'``. Under ``'scapy'`` the
+         rest of the data after such another is the payload, as after 0, rather
+         than the trailer (:issue:`3361`).
 
     """
 
@@ -391,6 +397,16 @@ class IPv4(IP[Data_IPv4, Schema_IPv4],
                 cuts back to it, unless the data ends inside an option
                 (:issue:`2880`).
 
+        Warns:
+            ProtocolWarning: If the Total Length is below the header length, which
+                :rfc:`791#section-3.1` is silent on, through
+                :func:`~pcapkit.utilities.conformance.anomalous`: a Total Length of
+                0, read as TCP segmentation offload leaves it, the rest of the data
+                its payload, unless :data:`~pcapkit.utilities.config.MIMIC` is set;
+                another unless it is ``'dpkt'`` or ``'scapy'``, the rest of the data
+                then its trailer. Under ``'scapy'`` the rest of the data after such
+                another is its payload, as after 0 (:issue:`3361`).
+
         """
         if length is None:
             length = len(self)
@@ -457,6 +473,19 @@ class IPv4(IP[Data_IPv4, Schema_IPv4],
                                                     offload=(b'\x00\x00',))),
             ])
 
+        # RFC 791 (section 3.1) is silent on a Total Length below the header length, so it
+        # is read on, as below, and reported (#3361). Wireshark, by default, DPKT and
+        # Scapy read 0 as TSO's silently; Wireshark flags another ``ei_ip_bogus_ip_length``,
+        # which DPKT and Scapy read silently. One the cut left as zero is the short read's.
+        if ipv4.len < ipv4.hdr_len and not cut_on_its_own(schema, 'length'):
+            if ipv4.len:
+                anomalous(f'{self.alias}: Total Length {ipv4.len} is below its header length {ipv4.hdr_len}, '
+                          'so the rest of the data is its trailer',
+                          mimic='accept' if config.MIMIC in ('dpkt', 'scapy') else None)
+            else:
+                anomalous(f"{self.alias}: Total Length 0 is read as TCP segmentation offload's, "
+                          'so the rest of the data is its payload', mimic='accept' if config.MIMIC else None)
+
         # NOTE: Octets captured past the Total Length belong to this layer, as its own length
         # leaves them out of the payload, and the rebuild keeps them as captured (#1209).
         if schema.trailer:
@@ -472,24 +501,22 @@ class IPv4(IP[Data_IPv4, Schema_IPv4],
             'dst': ipv4.dst,
         })
 
+        # NOTE: A zero Total Length is TSO's, so the rest of the frame is payload; one under the header is
+        # a "Bogus IP length", the rest trailer, or payload under Scapy (#3361). Both are written back (#1547).
+        rest = not ipv4.len or (ipv4.len < ipv4.hdr_len and config.MIMIC == 'scapy')
         # NOTE: A capture ending at or inside the header has no payload; a zero length
         # makes it a ``NoPayload`` rather than a default-filled header (#1167).
         if len(self) > ipv4.hdr_len:
-            # NOTE: A zero Total Length is TSO's, so the rest of the frame is payload; one under the
-            # header is a "Bogus IP length", so the rest is trailer. Both are written back (#1547).
-            if ipv4.len == 0:
-                _plen = len(self) - ipv4.hdr_len
-            else:
-                _plen = max(ipv4.len - ipv4.hdr_len, 0)
+            _plen = len(self) - ipv4.hdr_len if rest else max(ipv4.len - ipv4.hdr_len, 0)
         else:
             _plen = 0
 
         # NOTE: A later fragment has no upper-layer header (:rfc:`791#section-3.2`), so its octets
         # stay Raw and ``'UDP' in frame`` does not hold (#1553); reassembly takes them as captured.
         proto = None if ipv4.offset else ipv4.protocol
-        # NOTE: A Total Length of 0 declares none, so the frame's lengths are the
-        # only record of a cut and the payload keeps them (#2689).
-        declared = bool(ipv4.len)
+        # NOTE: A Total Length the payload reads past, 0 or one under Scapy, declares none, so the
+        # frame's lengths are the only record of a cut and the payload keeps them (#2689, #3361).
+        declared = not rest
         if config.CHECKSUM_VERIFY:
             # NOTE: An upper layer checksummed alone, as ICMP is, is not verified
             # in a fragment; see pcapkit.corekit.checksum.internet (#2470).
