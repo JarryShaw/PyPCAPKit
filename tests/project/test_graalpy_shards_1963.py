@@ -20,6 +20,7 @@ alone.
 from __future__ import annotations
 
 import concurrent.futures
+import json
 import os
 import pathlib
 import shutil
@@ -28,6 +29,7 @@ import subprocess  # nosec: B404
 import sys
 import tempfile
 import unittest
+from typing import TYPE_CHECKING
 
 from tests._tiers import TIER_ALL, latest_tier_paths, module_tier
 from tests.project.test_python_matrix_tiers_1633 import legs
@@ -35,14 +37,18 @@ from tests.project.test_python_versions_1660 import ROOT, prose
 from tests.project.test_resource_monitor_1740 import DEFAULT, EXPERIMENTAL, HEAP, TESTS, by_impl, sh, step
 from util import pytest_shards
 
+if TYPE_CHECKING:
+    from typing import Optional
+
 #: GraalPy's shards, in the order they run; the rest of the tier runs last. #2713 split the
 #: shards that lost workers in job 125639681253 by their JUnit seconds there, #2739
-#: split the two that ran 11-14 minutes in job 125752017215 by its, and #3146 split
-#: ``tests/protocols`` and ``tests/protocols/application`` by job 140372705752's.
+#: split the two that ran 11-14 minutes in job 125752017215 by its, #3146 split
+#: ``tests/protocols`` and ``tests/protocols/application`` by job 140372705752's, and
+#: #3320's ``|`` cuts the runs into the leg's parts.
 SHARDS = ('tests/const tests/corekit/test_fields_n* tests/corekit/test_[a-h]* tests/corekit/test_i* tests/corekit '
           'tests/foundation/reassembly tests/foundation/test_* tests/foundation '
           'tests/protocols/internet/test_ipv4* tests/protocols/internet/test_ipv6* tests/protocols/internet/test_igmp* '
-          'tests/protocols/internet tests/protocols/application/test_[o-s]* tests/protocols/application/test_tls* '
+          'tests/protocols/internet tests/protocols/application/test_[o-s]* | tests/protocols/application/test_tls* '
           'tests/protocols/application tests/protocols/link tests/protocols/misc/test_pcapng* tests/protocols/misc '
           'tests/protocols/transport/test_tcp* tests/protocols/transport '
           'tests/protocols/test_[a-o]* tests/protocols/test_protocol_[a-m]* tests/protocols/test_p* '
@@ -52,21 +58,31 @@ SCRIPT = ROOT / 'util' / 'pytest_shards.py'
 PARTS = 4
 #: The lines that build the command the step's caps run, in order.
 PYTEST = 'set -- python -m pytest "$@"\n'
-SHARDED = 'set -- /usr/bin/python3 util/pytest_shards.py "$SHARDS" -- "$@"\n'
-CAPPED = 'set -- prlimit --fsize=2147483648 "$gnu_timeout" --signal=INT --kill-after=3m 180m "$@"\n'
+SHARDED = 'set -- /usr/bin/python3 util/pytest_shards.py --part "$PART" "$SHARDS" -- "$@"\n'
+CAPPED = 'set -- prlimit --fsize=2147483648 "$gnu_timeout" --signal=INT --kill-after=3m 140m "$@"\n'
 
 
-def rest_ignores(shards: 'str') -> 'list[str]':
+def shard_list() -> 'list[str]':
+    """:data:`SHARDS`' shards in run order, without the ``|`` that ends a part (#3320)."""
+    return [shard for shard in SHARDS.split() if shard != pytest_shards.PART_BREAK]
+
+
+def rest_ignores(shards: 'str', part: 'Optional[int]' = None, junit: 'Optional[str]' = None) -> 'list[str]':
     """What util/pytest_shards.py's last run, the rest, adds to the command for ``shards``.
 
+    #3320: with ``part``, what that part's last run adds, which before the last part
+    is a shard's run, with its own JUnit file where the command has ``junit``.
     Asked of the script from the root, as the tests step runs it, since a glob shard
     resolves against the working directory.
 
     """
-    code = 'import sys; from util import pytest_shards; print(*pytest_shards.runs(sys.argv[1].split(), [])[-1][1])'
-    result = subprocess.run([sys.executable, '-c', code, shards], cwd=ROOT, capture_output=True,  # nosec: B603
-                            text=True, check=True, timeout=60)
-    return result.stdout.split()
+    code = ('import json, sys; from util import pytest_shards; command = json.loads(sys.argv[3]); '
+            'print(json.dumps(pytest_shards.runs(sys.argv[1].split(), command, json.loads(sys.argv[2]))[-1][1]'
+            '[len(command):]))')
+    result = subprocess.run([sys.executable, '-c', code, shards, json.dumps(part), json.dumps([junit] if junit else [])],
+                            cwd=ROOT, capture_output=True, text=True, check=True,  # nosec: B603
+                            timeout=60)
+    return json.loads(result.stdout)
 
 
 class TestTheStep(unittest.TestCase):
@@ -84,7 +100,7 @@ class TestTheStep(unittest.TestCase):
         self.assertEqual(by_impl(env['WORKERS'], 'graalpy-25.4'), '3')
 
     def test_each_shard_holds_tests_of_the_tier(self) -> None:
-        for shard in SHARDS.split():
+        for shard in shard_list():
             with self.subTest(shard=shard):
                 self.assertTrue(shard.startswith('tests/') and not shard.startswith('tests/integration'), shard)
                 # A directory, or a glob of one directory's entries, as util/pytest_shards.py takes them.
@@ -93,7 +109,7 @@ class TestTheStep(unittest.TestCase):
                 modules = [module for path in found
                            for module in ([path] if path.is_file() else path.rglob('test_*.py'))]
                 self.assertTrue(any(module_tier(module) == TIER_ALL for module in modules), shard)
-        self.assertEqual(len(set(SHARDS.split())), len(SHARDS.split()))
+        self.assertEqual(len(set(shard_list())), len(shard_list()))
 
     def test_the_shards_run_under_the_one_timeout_scope_and_watcher(self) -> None:
         script = step(TESTS)['run']
@@ -136,7 +152,7 @@ class TestTheStepRuns(unittest.TestCase):
         self.vmstat.write_text('oom_kill 0\n', encoding='utf-8')
         self.calls = self.tmp / 'calls'
         self.env = dict(os.environ, RUNNER_TEMP=str(self.temp), GITHUB_WORKSPACE=str(ROOT), WORKERS='3',
-                        GRAAL_PYTHON_VM_ARGS=HEAP, SHARDS='tests/a tests/b/c',
+                        GRAAL_PYTHON_VM_ARGS=HEAP, SHARDS='tests/a tests/b/c', PART='1',
                         PATH=str(self.bindir) + os.pathsep + os.environ.get('PATH', ''))
         self.stub('sudo', 'exit 1\n')
 
@@ -191,11 +207,36 @@ class TestTheStepRuns(unittest.TestCase):
         self.assertEqual([arg for arg in run if arg.startswith('--junitxml')], [f'--junitxml={self.temp}/junit.xml'])
         self.assertNotIn('pytest_shards', result.stdout)
 
+    def test_each_part_runs_its_own_runs_alone(self) -> None:
+        """#3320: a GraalPy part's job runs its part's runs, the last part's with the rest."""
+        self.env['SHARDS'] = 'tests/a | tests/b/c'
+        self.env['PART'] = '1'
+        result = self.run_step('exit 0\n')
+        self.assertEqual(result.returncode, 0, result.stderr)
+        (first,) = self.runs()
+        self.assertEqual(first[-2:], [f'--junitxml={self.temp}/junit-tests-a.xml', 'tests/a'])
+        self.calls.unlink()
+        self.env['PART'] = '2'
+        result = self.run_step('exit 0\n')
+        self.assertEqual(result.returncode, 0, result.stderr)
+        second, rest = self.runs()
+        self.assertEqual(second[-3:], [f'--junitxml={self.temp}/junit-tests-b-c.xml', '--ignore=tests/a', 'tests/b/c'])
+        self.assertEqual(rest[-2:], ['--ignore=tests/a', '--ignore=tests/b/c'])
+        self.assertIn('pytest_shards: run 2 of 2, the rest', result.stdout)
+
+    def test_shards_without_a_part_run_nothing(self) -> None:
+        """A leg that lost its ``part`` fails as a usage error rather than run every part in one job."""
+        self.env['PART'] = ''
+        result = self.run_step('exit 0\n')
+        self.assertEqual(result.returncode, pytest_shards.USAGE, result.stderr)
+        self.assertFalse(self.calls.exists())
+        self.assertEqual(self.status()['exit'], str(pytest_shards.USAGE))
+
     def test_the_timeout_ends_the_run_in_progress_and_starts_no_other(self) -> None:
         # pytest ends on SIGINT, which timeout sends to its whole process group, with exit 2.
         # The stub's sleep, run in the background, ignores SIGINT, so the trap ends it rather
         # than leave it holding the step's output open for the rest of its 30 seconds (#3148).
-        script = step(TESTS)['run'].replace('--kill-after=3m 180m', '--kill-after=5s 1s')
+        script = step(TESTS)['run'].replace('--kill-after=3m 140m', '--kill-after=5s 1s')
         self.assertNotEqual(script, step(TESTS)['run'])
         result = self.run_step("trap 'echo interrupted; kill $!; exit 2' INT\nsleep 30 &\nwait $!\nexit 0\n", script)
         self.assertEqual(result.returncode, 124, result.stderr)
@@ -237,7 +278,7 @@ class TestTheShardsPartitionTheTier(unittest.TestCase):
                    *(f'--ignore={module}' for module in latest_tier_paths())]
         # #3148: each run pays pytest's start-up, so the script's parts (#2899) cut the runs
         # and run beside the whole; TestTheScript pins that the parts are the unsplit runs.
-        shards = SHARDS.split()
+        shards = shard_list()
         size = -(-len(shards) // PARTS)
         groups = [shards[start:start + size] for start in range(0, len(shards), size)]
         spec = ' | '.join(' '.join(group) for group in groups)

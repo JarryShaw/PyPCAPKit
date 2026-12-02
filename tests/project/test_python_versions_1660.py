@@ -369,8 +369,9 @@ def renamed(name: 'str', leg: 'dict[str, Any]') -> 'str':
     return f'{head} (part {leg["part"]}){ktlo}'
 
 
-#: The experimental legs' job name (#1732), which ``test``'s was on those legs from #1660.
-EXPERIMENTAL_TEMPLATE = 'Python ${{ matrix.python-version }} (experimental)'
+#: The experimental legs' job name (#1732), which ``test``'s was on those legs from #1660,
+#: and #3320's part, which a GraalPy leg names as #2899's PyPy legs do.
+EXPERIMENTAL_TEMPLATE = 'Python ${{ matrix.python-version }}' + PART_NAME + ' (experimental)'
 
 
 def render(template: 'str', leg: 'dict[str, Any]') -> 'str':
@@ -1123,9 +1124,13 @@ class TestTheProseFollowsTheFile(unittest.TestCase):
 #: ``graalpy-24.0``), the version being a GraalPy release line, matched as a semver
 #: range against oracle/graalpython's release tags (src/install-graalpy.ts's ``findRelease``).
 SETUP_PYTHON = {'cpython': re.compile(r'3\.\d+t'), 'graalpy': re.compile(r'graalpy-\d+\.\d+')}
-#: :data:`TIERS_AT_MAIN` with one experimental build of each, listed last as the file lists them.
+#: #3320: the parts a GraalPy leg runs as, a job each.
+GRAALPY_PARTS = (1, 2)
+#: :data:`TIERS_AT_MAIN` with one experimental build of each, listed last as the file lists them,
+#: GraalPy's in :data:`GRAALPY_PARTS`.
 EXPERIMENTAL_LEGS = [{'python-version': '3.14t', 'experimental': True},
-                     {'python-version': 'graalpy-25.4', 'experimental': True}]
+                     *({'python-version': 'graalpy-25.4', 'experimental': True, 'part': part}
+                       for part in GRAALPY_PARTS)]
 TIERS_WITH_EXPERIMENTAL = dict(TIERS_AT_MAIN, versions=dict(
     TIERS_AT_MAIN['versions'],
     cpython=dict(TIERS_AT_MAIN['versions']['cpython'], **{'3.14t': {'tier': 'experimental'}}),
@@ -1135,6 +1140,12 @@ TIERS_WITH_EXPERIMENTAL = dict(TIERS_AT_MAIN, versions=dict(
 def experimental(data: 'dict[str, Any]') -> 'list[str]':
     """Every experimental version in ``data``, CPython's then GraalPy's."""
     return [version for impl in ('cpython', 'pypy', 'graalpy') for version in script().tier(data, impl, 'experimental')]
+
+
+def experimental_legs(found: 'list[str]') -> 'list[dict[str, Any]]':
+    """The experimental job's legs of the versions ``found``, a GraalPy one in :data:`GRAALPY_PARTS` (#3320)."""
+    return [dict({'python-version': version, 'experimental': True}, **({} if part is None else {'part': part}))
+            for version in found for part in (GRAALPY_PARTS if version.startswith('graalpy') else (None,))]
 
 
 class TestTheExperimentalTier(unittest.TestCase):
@@ -1197,8 +1208,9 @@ class TestTheExperimentalTier(unittest.TestCase):
         self.assertEqual({name: value for name, value in values.items() if name != 'experimental'},
                          {name: value for name, value in base.items() if name != 'experimental'})
         self.assertEqual(json.loads(base['experimental']), {'python-version': [], 'include': []})
+        # #3320: GraalPy's parts are ``include`` entries off the axis, as in_parts() writes PyPy's.
         self.assertEqual(json.loads(values['experimental']),
-                         {'python-version': ['3.14t', 'graalpy-25.4'], 'include': EXPERIMENTAL_LEGS})
+                         {'python-version': ['3.14t'], 'include': EXPERIMENTAL_LEGS})
         self.assertEqual(legs(json.loads(values['experimental'])), EXPERIMENTAL_LEGS)
 
     def test_on_main_no_job_but_experimental_runs_an_experimental_version(self) -> None:
@@ -1213,8 +1225,7 @@ class TestTheExperimentalTier(unittest.TestCase):
                 if not any(isinstance(text, str) and READ.fullmatch(text.strip()) for text in texts):
                     continue
                 read.append((name, job_id))
-                expected = [{'python-version': version, 'experimental': True} for version in found] \
-                    if (name, job_id) == ('experimental.yml', 'experimental') else []
+                expected = experimental_legs(found) if (name, job_id) == ('experimental.yml', 'experimental') else []
                 with self.subTest(workflow=name, job=job_id):
                     self.assertEqual([leg for leg in legs(matrix(name, job_id)) if leg['python-version'] in found],
                                      expected)
@@ -1225,7 +1236,7 @@ class TestTheExperimentalTier(unittest.TestCase):
                 self.assertFalse(set(re.findall(r'[\w.-]+', values[output])) & set(found))
 
     def test_each_leg_is_named_experimental_and_never_required(self) -> None:
-        """#1732: the names ``test`` gave these legs, so no check name changes."""
+        """#1732: the names ``test`` gave these legs; #3320: a GraalPy part's names its part."""
         found = experimental(script().load())
         self.assertEqual(workflow('experimental.yml')['jobs']['experimental']['name'], EXPERIMENTAL_TEMPLATE)
         names = [render(workflow(name)['jobs'][job_id]['name'], leg)
@@ -1233,7 +1244,8 @@ class TestTheExperimentalTier(unittest.TestCase):
                  for leg in legs(matrix(name, job_id))]
         self.assertEqual(len(names), len(set(names)), names)
         self.assertEqual([name for name in names if name.endswith(' (experimental)')],
-                         [f'Python {version} (experimental)' for version in found])
+                         [render(EXPERIMENTAL_TEMPLATE, leg) for leg in experimental_legs(found)])
+        self.assertIn('Python graalpy-25.4 (part 2) (experimental)', names)
         supported = script().tier(script().load(), 'cpython', 'supported')
         required = {'Required checks passed'} | {f'Compat Python {version}' for version in supported}
         self.assertFalse(required & set(names))
