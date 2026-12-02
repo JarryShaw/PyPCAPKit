@@ -1025,6 +1025,8 @@ Auxiliary Functions
 .. autofunction:: pcapkit.protocols.internet.mh.schema.cga_public_key_length
 .. autofunction:: pcapkit.protocols.internet.mh.schema.item_list_length
 .. autofunction:: pcapkit.protocols.internet.mh.schema.option_length
+.. autofunction:: pcapkit.protocols.internet.mh.schema.option_length_mimic
+.. autofunction:: pcapkit.protocols.internet.mh.schema.ani_suboption_length_mimic
 .. autofunction:: pcapkit.protocols.internet.mh.schema.fid_suboption_length
 .. autofunction:: pcapkit.protocols.internet.mh.schema.suboption_length
 .. autofunction:: pcapkit.protocols.internet.mh.schema.extension_length

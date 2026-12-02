@@ -31,7 +31,7 @@ from pcapkit.const.pcapng.secrets_type import SecretsType as Enum_SecretsType
 from pcapkit.const.pcapng.verdict_type import VerdictType as Enum_VerdictType
 from pcapkit.const.reg.linktype import LinkType as Enum_LinkType
 from pcapkit.corekit.const.capture import BLOCK_MINIMUM, BYTE_ORDER_MAGIC, GENERIC_BLOCK_MINIMUM
-from pcapkit.corekit.fields.collections import OptionField
+from pcapkit.corekit.fields.collections import LengthMismatch, OptionField
 from pcapkit.corekit.fields.ipaddress import (IPv4AddressField, IPv4InterfaceField,
                                               IPv6AddressField, IPv6InterfaceField)
 from pcapkit.corekit.fields.misc import (ConditionalField, ForwardMatchField, PayloadField,
@@ -450,6 +450,61 @@ def declared_option(option: 'Schema') -> 'Optional[bytes]':
     return declared
 
 
+def area_length_mimic(block: 'Literal["shb", "idb", "epb", "pb", "records", "nrb", "isb", "dsb"]'
+                      ) -> 'Callable[[str, Schema, LengthMismatch], Optional[Literal["accept", "fields", "refuse"]]]':
+    """Return what an engine does with an option or a record of a block whose Length disagrees with its fields.
+
+    Args:
+        block: The block's area: its options, or the records of an NRB.
+
+    Returns:
+        The ``length_mimic`` of the :class:`OptionAreaField` of that area, as
+        :ref:`mimic-mode` lists for each engine. Each reads the area by its
+        padded Lengths, so a Length one reads its options of reads silently but
+        where it refuses its value's size, as Wireshark refuses a packet block
+        option or a custom option and an NRB record short of its address, and
+        where Scapy warns of it (:issue:`3296`).
+
+    .. versionadded:: 1.10.0
+
+    """
+    def mimic(engine: 'str', option: 'Schema',
+              mismatch: 'LengthMismatch',  # pylint: disable=unused-argument
+              ) -> 'Optional[Literal["accept", "fields", "refuse"]]':
+        # NOTE: Codes compare by value whatever their block's namespace, so each is checked in its block.
+        code = option['type']
+        if engine == 'wireshark':
+            if block == 'records':
+                # NOTE: ``pcapng_read_name_resolution_block`` reads the options right after an end
+                # record's header, whatever its Length.
+                return 'fields' if code == Enum_RecordType.nrb_record_end else 'refuse'
+            if code in (Enum_OptionType.opt_custom_2988, Enum_OptionType.opt_custom_2989,
+                        Enum_OptionType.opt_custom_19372, Enum_OptionType.opt_custom_19373):
+                return 'refuse'
+            if block == 'idb' and code == Enum_OptionType.if_filter:
+                return 'refuse'
+            if block == 'epb' and code in (Enum_OptionType.epb_flags, Enum_OptionType.epb_hash,
+                                           Enum_OptionType.epb_dropcount, Enum_OptionType.epb_packetid,
+                                           Enum_OptionType.epb_queue, Enum_OptionType.epb_verdict):
+                return 'refuse'
+            if block == 'pb' and code in (Enum_OptionType.pack_flags, Enum_OptionType.pack_hash):
+                return 'refuse'
+            return 'accept'
+        if engine == 'dpkt':
+            if block not in ('shb', 'idb', 'epb', 'pb'):
+                return None
+            if block == 'idb' and code in (Enum_OptionType.if_tsresol, Enum_OptionType.if_tsoffset):
+                return 'refuse'
+            return 'accept'
+        if block not in ('shb', 'idb', 'epb') or code == Enum_OptionType.opt_endofopt:
+            return None
+        if block == 'idb' and code == Enum_OptionType.if_tsresol:
+            return None
+        # NOTE: ``_read_block_epb`` skips an empty ``epb_flags``, as its value is falsy.
+        return 'refuse' if block == 'epb' and code == Enum_OptionType.epb_flags and option['length'] else 'accept'
+    return mimic
+
+
 class OptionAreaField(OptionField):
     """Option list that keeps a malformed option area as the octets captured.
 
@@ -542,7 +597,9 @@ class OptionAreaField(OptionField):
                 Length pads to the octets the fields take but not to the value
                 they read, as an ``ns_dnsIP4addr`` option declaring 3 does with its
                 four-octet address, through
-                :func:`~pcapkit.utilities.conformance.nonconforming`.
+                :func:`~pcapkit.utilities.conformance.nonconforming`, which the
+                engine :envvar:`PCAPKIT_MIMIC` names may accept or refuse, as
+                ``length_mimic`` tells (:issue:`3296`).
 
         Warns:
             ProtocolWarning: As that method does; or, on a parse or a rebuild,
@@ -552,7 +609,8 @@ class OptionAreaField(OptionField):
 
         """
         option = super()._read_by_length(file, option, schema, packet, offset, length, where)
-        if '__short_read__' in option.__dict__ or '__remainder__' in option.__dict__ or file.short:
+        record = option.__dict__
+        if '__short_read__' in record or '__remainder__' in record or '__fields_framed__' in record or file.short:
             return option
 
         # NOTE: The Length counts the value alone, so one padding out to a fixed value with no
@@ -560,9 +618,11 @@ class OptionAreaField(OptionField):
         value = value_length(option)
         if value != option['length']:
             self._mismatched = True
+            mimic = self._mimic_length(option, LengthMismatch(4 + option['length'], 4 + value, False,
+                                                              self._length - length, length))
             nonconforming(f'Field {self.name} has an option whose Length disagrees with its fields: '
                           f'{where} declares {option["length"]} octet(s) of value, where its '
-                          f'fields read {value}')
+                          f'fields read {value}', mimic='accept' if mimic == 'fields' else mimic)
         return option
 
     def _accepts_cut(self, option: 'Schema') -> 'bool':  # pylint: disable=unused-argument
@@ -1409,6 +1469,7 @@ class SectionHeaderBlock(BlockType, code=Enum_BlockType.Section_Header_Block):
         type_name='type',
         registry=Option.registry['opt'],
         eool=Enum_OptionType.opt_endofopt,
+        length_mimic=area_length_mimic('shb'),
     )
     #: Padding, sized from the ``__option_padding__`` key that OptionField generates.
     padding: 'bytes' = PaddingField(
@@ -1751,6 +1812,7 @@ class InterfaceDescriptionBlock(BlockType, code=Enum_BlockType.Interface_Descrip
         type_name='type',
         registry=Option.registry['if'],
         eool=Enum_OptionType.opt_endofopt,
+        length_mimic=area_length_mimic('idb'),
     )
     #: Padding, sized from the ``__option_padding__`` key that OptionField generates.
     padding: 'bytes' = PaddingField(
@@ -1906,6 +1968,7 @@ class EnhancedPacketBlock(BlockType, code=Enum_BlockType.Enhanced_Packet_Block):
         type_name='type',
         registry=Option.registry['epb'],
         eool=Enum_OptionType.opt_endofopt,
+        length_mimic=area_length_mimic('epb'),
     )
     #: Padding, sized from the ``__option_padding__`` key that OptionField generates.
     padding_opts: 'bytes' = PaddingField(
@@ -2174,6 +2237,7 @@ class NameResolutionBlock(BlockType, code=Enum_BlockType.Name_Resolution_Block):
         type_name='type',
         registry=NameResolutionRecord.registry,
         eool=Enum_RecordType.nrb_record_end,
+        length_mimic=area_length_mimic('records'),
     )
     #: Options.
     options: 'list[Option]' = OptionAreaField(
@@ -2182,6 +2246,7 @@ class NameResolutionBlock(BlockType, code=Enum_BlockType.Name_Resolution_Block):
         type_name='type',
         registry=Option.registry['ns'],
         eool=Enum_OptionType.opt_endofopt,
+        length_mimic=area_length_mimic('nrb'),
     )
     #: Padding, sized from the ``__option_padding__`` key that OptionField generates.
     padding: 'bytes' = PaddingField(
@@ -2334,6 +2399,7 @@ class InterfaceStatisticsBlock(BlockType, code=Enum_BlockType.Interface_Statisti
         type_name='type',
         registry=Option.registry['isb'],
         eool=Enum_OptionType.opt_endofopt,
+        length_mimic=area_length_mimic('isb'),
     )
     #: Padding, sized from the ``__option_padding__`` key that OptionField generates.
     padding: 'bytes' = PaddingField(
@@ -2747,6 +2813,7 @@ class DecryptionSecretsBlock(BlockType, code=Enum_BlockType.Decryption_Secrets_B
         type_name='type',
         registry=Option.registry['dsb'],
         eool=Enum_OptionType.opt_endofopt,
+        length_mimic=area_length_mimic('dsb'),
     )
     #: Padding, sized from the ``__option_padding__`` key that OptionField generates.
     padding_opts: 'bytes' = PaddingField(
@@ -2893,6 +2960,7 @@ class PacketBlock(BlockType, code=Enum_BlockType.Packet_Block):
         type_name='type',
         registry=Option.registry['pack'],
         eool=Enum_OptionType.opt_endofopt,
+        length_mimic=area_length_mimic('pb'),
     )
     #: Padding, sized from the ``__option_padding__`` key that OptionField generates.
     padding_opts: 'bytes' = PaddingField(

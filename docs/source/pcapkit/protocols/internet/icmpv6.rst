@@ -271,6 +271,7 @@ Auxiliary Functions
 .. autofunction:: pcapkit.protocols.internet.icmpv6.schema.mldv2_record_count
 .. autofunction:: pcapkit.protocols.internet.icmpv6.schema.nd_option_length
 .. autofunction:: pcapkit.protocols.internet.icmpv6.schema.nd_option_octets
+.. autofunction:: pcapkit.protocols.internet.icmpv6.schema.nd_option_length_mimic
 .. autofunction:: pcapkit.protocols.internet.icmpv6.schema.rdnss_address_length
 .. autofunction:: pcapkit.protocols.internet.icmpv6.schema.nd_options
 

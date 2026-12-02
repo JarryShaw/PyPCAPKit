@@ -104,7 +104,7 @@ def schema_final(cls: '_ST', *, _finalised: 'bool' = True) -> '_ST':
 
     temp = [*_BOOKKEEPING, '__builtin__', '__fields__',
             '__payload__', '__finalised__', '__remainder__', '__remainder_offset__',
-            '__short_read__']
+            '__short_read__', '__fields_framed__']
     temp.extend(cls.__additional__)
     for obj in cls.mro():
         temp.extend(el for el in dir(obj) if el not in cls.__fields__)

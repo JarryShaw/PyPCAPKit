@@ -37,8 +37,9 @@ if TYPE_CHECKING:
     from ipaddress import IPv6Address
     from typing import Any, Optional
 
-    from typing_extensions import TypedDict
+    from typing_extensions import Literal, TypedDict
 
+    from pcapkit.corekit.fields.collections import LengthMismatch
     from pcapkit.corekit.fields.field import FieldBase as Field
 
     class MLDv2QueryFlags(TypedDict):
@@ -255,6 +256,39 @@ def nd_option_octets(option: 'NDOption') -> 'int':
 
     """
     return cast('int', option.length) * 8
+
+
+def nd_option_length_mimic(engine: 'str', option: 'NDOption', mismatch: 'LengthMismatch',
+                           ) -> 'Optional[Literal["accept", "fields", "refuse"]]':
+    """Return what an engine does with an ND option whose Length disagrees with its fields.
+
+    Args:
+        engine: The engine :data:`~pcapkit.utilities.config.MIMIC` names.
+        option: Option unpacked schema, by its fields.
+        mismatch: How its Length disagrees with them.
+
+    Returns:
+        How :meth:`OptionField._mimic_length
+        <pcapkit.corekit.fields.collections.OptionField._mimic_length>` frames
+        and reports it, as :ref:`mimic-mode` lists for each engine: Wireshark
+        flags octets a long one leaves, and Scapy frames an option its classes
+        fix the fields of by them (:issue:`3296`).
+
+    .. versionadded:: 1.10.0
+
+    """
+    if engine == 'wireshark':
+        if mismatch.past:
+            return 'refuse'
+        if mismatch.fields > mismatch.declared or option.type == Enum_NDOption.Recursive_DNS_Server_Option:
+            return 'accept'
+        return None
+    if engine == 'scapy':
+        return 'fields' if mismatch.fields <= mismatch.left and option.type in (
+            Enum_NDOption.Prefix_Information, Enum_NDOption.MTU, Enum_NDOption.Advertisement_Interval_Option,
+            Enum_NDOption.Home_Agent_Information_Option, Enum_NDOption.PREF64_option,
+        ) else 'accept'
+    return None
 
 
 def rdnss_address_length(pkt: 'dict[str, Any]') -> 'int':
@@ -910,6 +944,7 @@ def nd_options() -> 'NDOptionField':
         registry=NDOption.registry,
         eool=None,
         option_length=nd_option_octets,
+        length_mimic=nd_option_length_mimic,
     )
 
 

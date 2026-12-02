@@ -438,7 +438,8 @@ class IPv4(IP[Data_IPv4, Schema_IPv4],
             options = self._read_ipv4_options(_optl)
             if overrun and ends_inside_option(options, len(self) - IPV4_HEADER_LEN):
                 raise ProtocolError(error)
-            _used = sum(opt.length for _, opt in options.items(multi=True))
+            # NOTE: An option an engine framed by its fields took them, which ``__declared__`` holds (#3296).
+            _used = sum(len(replay_declared(opt) or b'') or opt.length for _, opt in options.items(multi=True))
             ipv4.__update__([
                 ('options', options),
                 # octets after the End of Option List, as captured
@@ -859,9 +860,10 @@ class IPv4(IP[Data_IPv4, Schema_IPv4],
                 raise ProtocolError(f'{self.alias}: [OptNo {kind}] option cut before its length')
             data = meth(schema, options=options)
 
-            # record option data
-            counter += data.length
-            options.add(kind, keep_declared(data, declared_octets(schema, option_length)))
+            # record option data, by the octets it took where an engine framed it by its fields (#3296)
+            declared = declared_octets(schema, option_length)
+            counter += data.length if declared is None else len(declared)
+            options.add(kind, keep_declared(data, declared))
 
             # break when End of Option List (EOOL) triggered
             if kind == Enum_OptionNumber.EOOL:

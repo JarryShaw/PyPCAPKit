@@ -134,6 +134,9 @@ if TYPE_CHECKING:
     from ipaddress import IPv4Address, IPv6Address
     from typing import Any, Callable, Optional
 
+    from typing_extensions import Literal
+
+    from pcapkit.corekit.fields.collections import LengthMismatch
     from pcapkit.corekit.fields.field import FieldBase as Field
     from pcapkit.protocols.protocol import ProtocolBase
 
@@ -708,6 +711,77 @@ def option_length(option: 'Schema') -> 'int':
     if code in (Enum_Option.Multicast_Mobility_Option, Enum_Option.Multicast_Acknowledgement_Option):
         return length * 4 + 4
     return length + 2
+
+
+def option_length_mimic(engine: 'str', option: 'Schema', mismatch: 'LengthMismatch',
+                        ) -> 'Optional[Literal["accept", "fields", "refuse"]]':
+    """Return what an engine does with a mobility option whose ``Option Length`` disagrees with its fields.
+
+    Args:
+        engine: The engine :data:`~pcapkit.utilities.config.MIMIC` names.
+        option: Option unpacked schema, by its fields.
+        mismatch: How its ``Option Length`` disagrees with them.
+
+    Returns:
+        How :meth:`OptionField._mimic_length
+        <pcapkit.corekit.fields.collections.OptionField._mimic_length>` frames
+        and reports it, as :ref:`mimic-mode` lists for each engine: Wireshark
+        flags a long one and refuses a short one, but for a few types, and
+        Scapy frames an option its classes fix the fields of by them
+        (:issue:`3296`).
+
+    .. versionadded:: 1.10.0
+
+    """
+    code = option['type']
+    if engine == 'wireshark':
+        # NOTE: ``proto_reg_handoff_mip6`` registers a ``mip6.option`` dissector for these types; the
+        # others are marked as not dissected, as unset.
+        if not (Enum_Option.PadN <= code <= Enum_Option.Local_Mobility_Anchor_Address_Option
+                or Enum_Option.Redirect_Capability_Mobility_Option <= code <= Enum_Option.Access_Network_Identifier
+                or code == Enum_Option.Delegated_Mobile_Network_Prefix):
+            return None
+        if mismatch.declared > mismatch.fields:
+            return 'accept' if code in (Enum_Option.MN_ID_OPTION_TYPE, Enum_Option.GRE_Key_Option,
+                                        Enum_Option.Redirect_Mobility_Option) else None
+        if code == Enum_Option.MN_ID_OPTION_TYPE:
+            return 'accept'
+        return None if code in (Enum_Option.Care_of_Test, Enum_Option.Delegated_Mobile_Network_Prefix) else 'refuse'
+    # NOTE: ``moboptcls`` maps these types to classes of fixed fields, the others to ones sized by
+    # ``olen`` or to ``MIP6OptUnknown``.
+    if engine == 'scapy':
+        return 'fields' if mismatch.fields <= mismatch.left and code in (
+            Enum_Option.Binding_Refresh_Advice, Enum_Option.Alternate_Care_of_Address, Enum_Option.Nonce_Indices,
+            Enum_Option.Authorization_Data, Enum_Option.Mobile_Network_Prefix_Option,
+            Enum_Option.Mobility_Header_Link_Layer_Address_option, Enum_Option.MESG_ID_OPTION_TYPE,
+            Enum_Option.CGA_Parameters_Request, Enum_Option.Care_of_Test_Init,
+        ) else 'accept'
+    return None
+
+
+def ani_suboption_length_mimic(engine: 'str', suboption: 'Schema',
+                               mismatch: 'LengthMismatch',  # pylint: disable=unused-argument
+                               ) -> 'Optional[Literal["accept", "fields", "refuse"]]':
+    """Return what an engine does with an ANI sub-option whose length disagrees with its fields.
+
+    Args:
+        engine: The engine :data:`~pcapkit.utilities.config.MIMIC` names.
+        suboption: Sub-option unpacked schema, by its fields.
+        mismatch: How its length disagrees with them.
+
+    Returns:
+        ``'fields'`` for a Network-Identifier or Geo-Location sub-option under
+        Wireshark, as ``dissect_pmip6_opt_acc_net_id`` reads them by their
+        fields, otherwise :data:`None`, as unset, as :ref:`mimic-mode` lists
+        (:issue:`3296`).
+
+    .. versionadded:: 1.10.0
+
+    """
+    if engine == 'wireshark' and suboption['type'] in (Enum_ANISuboption.Network_Identifier,
+                                                       Enum_ANISuboption.Geo_Location):
+        return 'fields'
+    return None
 
 
 def fid_suboption_length(suboption: 'Schema') -> 'int':
@@ -2171,6 +2245,7 @@ class AccessNetworkIdentifierOption(Option, code=Enum_Option.Access_Network_Iden
         registry=ANISuboption.registry,
         eool=None,
         option_length=suboption_length,
+        length_mimic=ani_suboption_length_mimic,
     )
 
     if TYPE_CHECKING:
@@ -2788,6 +2863,7 @@ class BindingRefreshRequestMessage(Packet, code=Enum_Packet.Binding_Refresh_Requ
         registry=Option.registry,
         eool=None,
         option_length=option_length,
+        length_mimic=option_length_mimic,
     )
 
     if TYPE_CHECKING:
@@ -2810,6 +2886,7 @@ class HomeTestInitMessage(Packet, code=Enum_Packet.Home_Test_Init):
         registry=Option.registry,
         eool=None,
         option_length=option_length,
+        length_mimic=option_length_mimic,
     )
 
     if TYPE_CHECKING:
@@ -2832,6 +2909,7 @@ class CareofTestInitMessage(Packet, code=Enum_Packet.Care_of_Test_Init):
         registry=Option.registry,
         eool=None,
         option_length=option_length,
+        length_mimic=option_length_mimic,
     )
 
     if TYPE_CHECKING:
@@ -2856,6 +2934,7 @@ class HomeTestMessage(Packet, code=Enum_Packet.Home_Test):
         registry=Option.registry,
         eool=None,
         option_length=option_length,
+        length_mimic=option_length_mimic,
     )
 
     if TYPE_CHECKING:
@@ -2881,6 +2960,7 @@ class CareofTestMessage(Packet, code=Enum_Packet.Care_of_Test):
         registry=Option.registry,
         eool=None,
         option_length=option_length,
+        length_mimic=option_length_mimic,
     )
 
     if TYPE_CHECKING:
@@ -2922,6 +3002,7 @@ class BindingUpdateMessage(Packet, code=Enum_Packet.Binding_Update):
         registry=Option.registry,
         eool=None,
         option_length=option_length,
+        length_mimic=option_length_mimic,
     )
 
     if TYPE_CHECKING:
@@ -2958,6 +3039,7 @@ class BindingAcknowledgementMessage(Packet, code=Enum_Packet.Binding_Acknowledge
         registry=Option.registry,
         eool=None,
         option_length=option_length,
+        length_mimic=option_length_mimic,
     )
 
     if TYPE_CHECKING:
@@ -2983,6 +3065,7 @@ class BindingErrorMessage(Packet, code=Enum_Packet.Binding_Error):
         registry=Option.registry,
         eool=None,
         option_length=option_length,
+        length_mimic=option_length_mimic,
     )
 
     if TYPE_CHECKING:
@@ -3014,6 +3097,7 @@ class FastBindingUpdateMessage(Packet, code=Enum_Packet.Fast_Binding_Update):
         registry=Option.registry,
         eool=None,
         option_length=option_length,
+        length_mimic=option_length_mimic,
     )
 
     if TYPE_CHECKING:
@@ -3058,6 +3142,7 @@ class FastBindingAcknowledgmentMessage(Packet, code=Enum_Packet.Fast_Binding_Ack
         registry=Option.registry,
         eool=None,
         option_length=option_length,
+        length_mimic=option_length_mimic,
     )
 
     if TYPE_CHECKING:
@@ -3079,6 +3164,7 @@ class FastNeighborAdvertisementMessage(Packet, code=Enum_Packet.Fast_Neighbor_Ad
         registry=Option.registry,
         eool=None,
         option_length=option_length,
+        length_mimic=option_length_mimic,
     )
 
     if TYPE_CHECKING:
@@ -3120,6 +3206,7 @@ class HandoverInitiateMessage(Packet, code=Enum_Packet.Handover_Initiate_Message
         registry=Option.registry,
         eool=None,
         option_length=option_length,
+        length_mimic=option_length_mimic,
     )
 
     if TYPE_CHECKING:
@@ -3150,6 +3237,7 @@ class HandoverAcknowledgeMessage(Packet, code=Enum_Packet.Handover_Acknowledge_M
         registry=Option.registry,
         eool=None,
         option_length=option_length,
+        length_mimic=option_length_mimic,
     )
 
     if TYPE_CHECKING:
@@ -3177,6 +3265,7 @@ class HeartbeatMessage(Packet, code=Enum_Packet.Heartbeat_Message):
         registry=Option.registry,
         eool=None,
         option_length=option_length,
+        length_mimic=option_length_mimic,
     )
 
     if TYPE_CHECKING:
@@ -3205,6 +3294,7 @@ class HomeAgentSwitchMessage(Packet, code=Enum_Packet.Home_Agent_Switch_Message)
         registry=Option.registry,
         eool=None,
         option_length=option_length,
+        length_mimic=option_length_mimic,
     )
 
     if TYPE_CHECKING:
@@ -3248,6 +3338,7 @@ class BindingRevocationMessage(Packet, code=Enum_Packet.Binding_Revocation_Messa
         registry=Option.registry,
         eool=None,
         option_length=option_length,
+        length_mimic=option_length_mimic,
     )
 
     if TYPE_CHECKING:
@@ -3277,6 +3368,7 @@ class LocalizedRoutingInitiationMessage(Packet, code=Enum_Packet.Localized_Routi
         registry=Option.registry,
         eool=None,
         option_length=option_length,
+        length_mimic=option_length_mimic,
     )
 
     if TYPE_CHECKING:
@@ -3321,6 +3413,7 @@ class LocalizedRoutingAcknowledgmentMessage(
         registry=Option.registry,
         eool=None,
         option_length=option_length,
+        length_mimic=option_length_mimic,
     )
 
     if TYPE_CHECKING:
@@ -3352,6 +3445,7 @@ class UpdateNotificationMessage(Packet, code=Enum_Packet.Update_Notification):
         registry=Option.registry,
         eool=None,
         option_length=option_length,
+        length_mimic=option_length_mimic,
     )
 
     if TYPE_CHECKING:
@@ -3380,6 +3474,7 @@ class UpdateNotificationAcknowledgementMessage(
         registry=Option.registry,
         eool=None,
         option_length=option_length,
+        length_mimic=option_length_mimic,
     )
 
     if TYPE_CHECKING:
@@ -3424,6 +3519,7 @@ class FlowBindingMessage(Packet, code=Enum_Packet.Flow_Binding_Message):
         registry=Option.registry,
         eool=None,
         option_length=option_length,
+        length_mimic=option_length_mimic,
     )
 
     if TYPE_CHECKING:
@@ -3455,6 +3551,7 @@ class SubscriptionQueryMessage(Packet, code=Enum_Packet.Subscription_Query):
         registry=Option.registry,
         eool=None,
         option_length=option_length,
+        length_mimic=option_length_mimic,
     )
 
     if TYPE_CHECKING:
@@ -3480,6 +3577,7 @@ class SubscriptionResponseMessage(Packet, code=Enum_Packet.Subscription_Response
         registry=Option.registry,
         eool=None,
         option_length=option_length,
+        length_mimic=option_length_mimic,
     )
 
     if TYPE_CHECKING:

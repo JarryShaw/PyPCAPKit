@@ -50,6 +50,9 @@ if TYPE_CHECKING:
     from ipaddress import IPv4Address
     from typing import Any, DefaultDict, Optional, Type
 
+    from typing_extensions import Literal
+
+    from pcapkit.corekit.fields.collections import LengthMismatch
     from pcapkit.corekit.fields.field import FieldBase as Field
     from pcapkit.protocols.protocol import ProtocolBase
 
@@ -135,6 +138,36 @@ def option_length(option: 'Option') -> 'int':
 
     """
     return cast('int', option.length)
+
+
+def option_length_mimic(engine: 'str', option: 'Option', mismatch: 'LengthMismatch',
+                        ) -> 'Optional[Literal["accept", "fields", "refuse"]]':
+    """Return what an engine does with an IPv4 option whose Length disagrees with its fields.
+
+    Args:
+        engine: The engine :data:`~pcapkit.utilities.config.MIMIC` names.
+        option: Option unpacked schema, by its fields.
+        mismatch: How its Length disagrees with them.
+
+    Returns:
+        How :meth:`OptionField._mimic_length
+        <pcapkit.corekit.fields.collections.OptionField._mimic_length>` frames
+        and reports it, as :ref:`mimic-mode` lists for each engine: Wireshark
+        flags a long one and refuses a short one, and Scapy frames an option
+        whose fields its classes fix as pcapkit's do by them (:issue:`3296`).
+
+    .. versionadded:: 1.10.0
+
+    """
+    if engine == 'wireshark':
+        return 'refuse' if mismatch.fields > mismatch.declared else None
+    # NOTE: ``IPOption.dispatch_hook`` picks these classes of fixed fields by the option number;
+    # fields running past the list leave Scapy the rest as ``Raw``.
+    if engine == 'scapy' and mismatch.fields <= mismatch.left and option.type in (
+            Enum_OptionNumber.SID, Enum_OptionNumber.MTUP, Enum_OptionNumber.MTUR,
+            Enum_OptionNumber.TR, Enum_OptionNumber.ADDEXT, Enum_OptionNumber.RTRALT):
+        return 'fields'
+    return 'accept'
 
 
 def quick_start_option_length(schema: 'Type[QSOption]') -> 'int':
@@ -742,6 +775,7 @@ class IPv4(Schema):
         registry=Option.registry,
         eool=Enum_OptionNumber.EOOL,
         option_length=option_length,
+        length_mimic=option_length_mimic,
     )
     #: Padding.
     padding: 'bytes' = PaddingField(length=lambda pkt: pkt.get('__option_padding__', 0))

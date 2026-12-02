@@ -65,6 +65,9 @@ if TYPE_CHECKING:
     from ipaddress import IPv6Address
     from typing import Any, Callable, Optional
 
+    from typing_extensions import Literal
+
+    from pcapkit.corekit.fields.collections import LengthMismatch
     from pcapkit.corekit.fields.field import FieldBase as Field
     from pcapkit.protocols.protocol import ProtocolBase
 
@@ -485,6 +488,28 @@ def parameter_length(param: 'Schema') -> 'int':
 
     """
     return parameter_total_len(cast('int', param['len']))
+
+
+def parameter_length_mimic(engine: 'str', param: 'Schema',  # pylint: disable=unused-argument
+                           mismatch: 'LengthMismatch',  # pylint: disable=unused-argument
+                           ) -> 'Optional[Literal["accept", "fields", "refuse"]]':
+    """Return what an engine does with a HIP parameter whose ``Length`` disagrees with its fields.
+
+    Args:
+        engine: The engine :data:`~pcapkit.utilities.config.MIMIC` names.
+        param: Parameter unpacked schema, by its fields.
+        mismatch: How its Length disagrees with them.
+
+    Returns:
+        ``'accept'`` under Wireshark, as ``dissect_hip_common`` steps over each
+        parameter by its ``Length`` and ``dissect_hip_tlv`` checks the ``Length``
+        of no parameter the list reports; otherwise :data:`None`, as unset, as
+        :ref:`mimic-mode` lists (:issue:`3296`).
+
+    .. versionadded:: 1.10.0
+
+    """
+    return 'accept' if engine == 'wireshark' else None
 
 
 def locator_set_len_callback(field: 'ListField',  # pylint: disable=unused-argument
@@ -1672,6 +1697,7 @@ class HIP(Schema):
         type_name='type',
         registry=Parameter.registry,
         option_length=parameter_length,
+        length_mimic=parameter_length_mimic,
     )
     #: Payload.
     payload: 'bytes' = PayloadField()
