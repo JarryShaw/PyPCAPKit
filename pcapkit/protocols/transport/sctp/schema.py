@@ -183,13 +183,23 @@ def _field_octets(item: 'Schema') -> 'Optional[int]':
     Returns:
         Those octets, which its ``length`` counts where it agrees with them
         (:rfc:`9260#section-3.2`); :data:`None` where the data ends inside one
-        of those fields rather than in the ``padding`` (:issue:`3341`).
+        of those fields rather than in the ``padding`` (:issue:`3341`). A
+        :class:`NestedOptionField` counts up to the end of the chunk's
+        ``length``, as the rest of its span is the chunk's padding
+        (:func:`nested_length`, :issue:`3350`).
 
     """
     record = item.__dict__.get('__short_read__')
     if record is not None and record[0] != 'padding':
         return None
-    return sum(len(octets) for name, octets in item.__buffer__.items() if name != 'padding')
+    octets = 0
+    for name, buffer in item.__buffer__.items():
+        field = item.__fields__[name]
+        if isinstance(field, NestedOptionField):
+            octets += min(len(buffer), max(cast('int', item['length']) - field.base, 0))
+        elif name != 'padding':
+            octets += len(buffer)
+    return octets
 
 
 def _overruns(item: 'Schema', mismatch: 'LengthMismatch', bound: 'int') -> 'bool':
@@ -220,7 +230,7 @@ def chunk_length_mimic(engine: 'str', chunk: 'Schema', mismatch: 'LengthMismatch
     Returns:
         How :meth:`OptionField._mimic_length
         <pcapkit.corekit.fields.collections.OptionField._mimic_length>` frames
-        and reports it, as :ref:`mimic-mode` lists for each engine: each reads
+        and reports it, as :ref:`mimic-mode-sctp` lists for each engine: each reads
         it silently, but Wireshark refuses a SACK or SHUTDOWN whose fields it
         reads past its Length (:issue:`3296`).
 
@@ -253,7 +263,7 @@ def parameter_length_mimic(engine: 'str', param: 'Schema', mismatch: 'LengthMism
     Returns:
         How :meth:`OptionField._mimic_length
         <pcapkit.corekit.fields.collections.OptionField._mimic_length>` frames
-        and reports it, as :ref:`mimic-mode` lists for each engine: Wireshark
+        and reports it, as :ref:`mimic-mode-sctp` lists for each engine: Wireshark
         reads it silently, but flags the padding of the last and refuses one
         whose fields it reads past what it hands the parameter, Scapy frames one
         its classes fix the fields of by them, and DPKT reads no parameter
@@ -339,7 +349,7 @@ def cause_length_mimic(engine: 'str', cause: 'Schema', mismatch: 'LengthMismatch
     Returns:
         How :meth:`OptionField._mimic_length
         <pcapkit.corekit.fields.collections.OptionField._mimic_length>` frames
-        and reports it, as :ref:`mimic-mode` lists for each engine: Wireshark
+        and reports it, as :ref:`mimic-mode-sctp` lists for each engine: Wireshark
         reads it silently but refuses one its fields overrun, as
         ``dissect_error_cause`` flags none; neither DPKT nor Scapy reads a cause
         (:issue:`3296`).
@@ -471,7 +481,8 @@ class PaddedOptionField(OptionField):
     :class:`ChunkListField` hands on only chunks whose ``length`` octets are
     all present, so an item short of its padding alone is cut rather than
     overrun. It records that as a short read of its ``padding``, and is kept
-    (:issue:`2680`).
+    (:issue:`2680`); one whose fields disagree with its Length is reported and
+    rebuilt as with its padding present (:issue:`3341`, :issue:`3350`).
 
     """
 
@@ -506,20 +517,128 @@ class PaddedOptionField(OptionField):
         Returns:
             ``option`` as read where its fields take its Length and its padding
             alone runs past the octets left, as a last chunk, parameter or cause
-            cut inside its padding (:issue:`2680`); otherwise as
+            cut inside its padding (:issue:`2680`); as :meth:`_read_cut` takes
+            it where its fields, read whole, disagree with that Length
+            (:issue:`3341`, :issue:`3350`); otherwise as
             :meth:`OptionField._read_by_length
             <pcapkit.corekit.fields.collections.OptionField._read_by_length>`
             takes it (:issue:`3236`), read with no padding where an engine
             frames it by its fields (:issue:`3296`).
 
+        Raises:
+            ProtocolError: As :meth:`_read_cut` and :meth:`OptionField._read_by_length
+                <pcapkit.corekit.fields.collections.OptionField._read_by_length>`
+                refuse a Length disagreeing with the fields.
+
+        Warns:
+            ProtocolWarning: As :meth:`_read_cut` and :meth:`OptionField._read_by_length
+                <pcapkit.corekit.fields.collections.OptionField._read_by_length>`
+                report a Length disagreeing with the fields.
+
         .. versionadded:: 1.10.0
 
         """
         declared = cast('int', option['length'])
-        if declared <= min(length, file.tell() - offset) and length < declared + pad_length(declared, 4):
-            return option
+        if declared <= length < declared + pad_length(declared, 4):
+            # NOTE: Within its container's Length, only a cut ends the list inside the item's padding, so one
+            # whose fields disagree with its Length is reported as with the padding present (#3341, #3350).
+            if _field_octets(option) not in (None, declared) and self._inside(self._length - length + declared):
+                return self._read_cut(file, option, schema, packet, offset, length, where)
+            if declared <= file.tell() - offset:
+                return option
         option = super()._read_by_length(file, option, schema, packet, offset, length, where)
         return self._unpadded(file, option, schema, packet, offset, length)
+
+    def _inside(self, end: 'int') -> 'bool':
+        """Whether an item ending ``end`` octets into the list lies within its container's Length.
+
+        Args:
+            end: Octets of the list up to where the item's Length ends.
+
+        Returns:
+            Whether ``end`` is inside the list, which, for the chunks of a packet,
+            is what the data holds of them (:class:`ChunkListField`).
+
+        .. versionadded:: 1.10.0
+
+        """
+        return end <= self._length
+
+    def _read_cut(self, file: 'Any', option: 'Schema', schema: 'Type[Schema]',
+                  packet: 'dict[str, Any]', offset: 'int', length: 'int', where: 'str') -> 'Schema':
+        """Take what the data holds of an item cut inside its padding, whose fields disagree with its Length.
+
+        Args:
+            file: Stream the item was read from, just past its fields.
+            option: Item just unpacked, its fields read whole.
+            schema: Schema it was unpacked with.
+            packet: Packet data.
+            offset: Stream position the item begins at.
+            length: Octets of the list left from there, which end inside the
+                padding its Length gives it.
+
+        Returns:
+            ``option``, holding the octets left past its fields as its
+            ``__remainder__``, so that its data keeps the octets read for a
+            rebuild; or read with no padding where an engine frames it by its
+            fields. It is framed and reported as it is with its padding present,
+            the mismatch measured as :meth:`OptionField._read_by_length
+            <pcapkit.corekit.fields.collections.OptionField._read_by_length>`
+            measures it (:issue:`3341`), a last chunk as a parameter or cause
+            (:issue:`3350`).
+
+        Raises:
+            ProtocolError: Through
+                :func:`~pcapkit.utilities.conformance.nonconforming`, on a
+                construction or where :meth:`_mimic_length` refuses the item.
+
+        Warns:
+            ProtocolWarning: Through
+                :func:`~pcapkit.utilities.conformance.nonconforming`, unless
+                :meth:`_mimic_length` accepts it.
+
+        .. versionadded:: 1.10.0
+
+        """
+        declared = cast('int', option['length'])
+        padded = declared + pad_length(declared, 4)
+        read = file.tell() - offset
+        past = '__short_read__' in option.__dict__ or file.short
+        fields = max(read, length - cast('int', packet.get('__length__', length))) if past else read
+        mismatch = LengthMismatch(padded, fields, past and fields > read + self._data_after,
+                                  self._length - length, length)
+        mimic = self._mimic_length(option, mismatch)
+        if mimic == 'fields':
+            option.__dict__['__fields_framed__'] = True
+            return self._unpadded(file, option, schema, packet, offset, length)
+
+        # NOTE: Fields read whole take in the header, so the item is read on (#3259); the call
+        # notes it, as ``NestedOptionField`` does for a construction to refuse.
+        self._accepts_length_mismatch(option)
+        option.__dict__['__remainder__'] = file.read(length - read)
+        option.__dict__['__remainder_offset__'] = read
+        nonconforming(self._disagrees(where, padded, fields), mimic=mimic)
+        return option
+
+    def _disagrees(self, where: 'str', declared: 'int', fields: 'int') -> 'str':
+        """Word the report of an item whose Length disagrees with its fields.
+
+        Args:
+            where: The item's code and offset.
+            declared: Octets its Length declares, padded to four.
+            fields: Octets its fields take, read or not.
+
+        Returns:
+            The message :meth:`OptionField._read_by_length
+            <pcapkit.corekit.fields.collections.OptionField._read_by_length>`
+            gives it where its padding is present (:issue:`3350`).
+
+        .. versionadded:: 1.10.0
+
+        """
+        return (f'Field {self.name} has an option whose Length disagrees with its fields: {where} declares '
+                f'{declared} octet(s), ' + (f'more than its fields take ({fields})' if declared > fields
+                                            else 'fewer than its fields take'))
 
     @staticmethod
     def _unpadded(file: 'Any', option: 'Schema', schema: 'Type[Schema]',
@@ -573,7 +692,8 @@ class NestedOptionField(PaddedOptionField):
     raw rather than failing the packet (:issue:`3221`). An item whose Length
     disagrees with its fields is read on, as the list reads it, and refused on a
     construction rather than kept raw (:issue:`3259`), the capture cutting its
-    padding or not (:issue:`3341`).
+    padding or not (:issue:`3341`); one whose Length ends inside fields the data
+    ends inside keeps the list raw, and is reported all the same (:issue:`3350`).
 
     .. versionadded:: 1.10.0
 
@@ -601,6 +721,14 @@ class NestedOptionField(PaddedOptionField):
                 with its fields, through
                 :func:`~pcapkit.utilities.conformance.nonconforming`.
 
+        Warns:
+            ProtocolWarning: For an item whose Length ends inside fields the data
+                ends inside, as :meth:`_read_by_length` measures it, once the
+                list is kept raw, through
+                :func:`~pcapkit.utilities.conformance.nonconforming`, unless
+                :meth:`_mimic_length` accepts or, but on a construction, refuses
+                it (:issue:`3350`).
+
         """
         if isinstance(buffer, bytes):
             data = buffer
@@ -611,6 +739,7 @@ class NestedOptionField(PaddedOptionField):
 
         area = self._area = max((packet.get('length') or 0) - self._base, 0)
         self._mismatched = False
+        self._overrun = None  # type: Optional[tuple[str, LengthMimic]]
         with hold_warnings() as trial:
             try:
                 # NOTE: An item past the data, or holding part of a value, keeps the area raw
@@ -628,6 +757,15 @@ class NestedOptionField(PaddedOptionField):
             return cast('list[Parameter | ErrorCause | bytes]', items)
 
         self._option_padding = max(self._length - area, 0)
+        overrun = cast('Optional[tuple[str, LengthMimic]]', self._overrun)
+        if overrun is None:
+            return [data[:area]]
+
+        # NOTE: An engine refusing the item keeps the list raw quietly, as its trial does, but on a construction.
+        message, mimic = overrun
+        if mimic is None or (mimic == 'refuse' and constructing.get() == 'fields'):
+            nonconforming(message, mimic=mimic)
+            return [_ReportedArea(data[:area])]
         return [data[:area]]
 
     def __init__(self, *args: 'Any', base: 'int', **kwargs: 'Any') -> 'None':
@@ -635,6 +773,7 @@ class NestedOptionField(PaddedOptionField):
         self._base = base
         self._area = 0
         self._mismatched = False
+        self._overrun = None
 
     def _read_by_length(self, file: 'Any', option: 'Schema', schema: 'Type[Schema]',
                         packet: 'dict[str, Any]', offset: 'int', length: 'int', where: 'str') -> 'Schema':
@@ -651,50 +790,57 @@ class NestedOptionField(PaddedOptionField):
 
         Returns:
             As :meth:`PaddedOptionField._read_by_length` returns, but that an item
-            within the chunk's ``length``, whose fields, read whole, disagree with
-            its Length, and whose padding the data ends inside, takes the octets
-            left, those past its fields kept as its ``__remainder__``. It is
-            framed and reported as it is with its padding present, so its data
-            keeps the octets read for a rebuild (:issue:`3341`).
+            whose Length, within the chunk's ``length`` and covering its header,
+            ends inside fields the data ends inside, before the end of the
+            padding that Length gives it, is the cut's, which keeps the list
+            raw. The Length alone breaks :rfc:`9260#section-3.2.1`, so the
+            mismatch is measured as :meth:`OptionField._read_by_length
+            <pcapkit.corekit.fields.collections.OptionField._read_by_length>`
+            measures it with the padding present, and :meth:`unpack` reports it
+            once the list is kept raw (:issue:`3350`).
 
         Raises:
-            ProtocolError: As :meth:`OptionField._read_by_length
-                <pcapkit.corekit.fields.collections.OptionField._read_by_length>`
-                refuses a Length disagreeing with the fields.
+            ProtocolError: As :meth:`PaddedOptionField._read_by_length` refuses a
+                Length disagreeing with the fields.
 
         Warns:
-            ProtocolWarning: As :meth:`OptionField._read_by_length
-                <pcapkit.corekit.fields.collections.OptionField._read_by_length>`
-                reports a Length disagreeing with the fields.
+            ProtocolWarning: As :meth:`PaddedOptionField._read_by_length` reports
+                a Length disagreeing with the fields.
 
         .. versionadded:: 1.10.0
 
         """
+        record = option.__dict__.get('__short_read__')
         declared = cast('int', option['length'])
         padded = declared + pad_length(declared, 4)
         start = self._length - length
-        taken = _field_octets(option)
-        if taken in (None, declared) or not declared <= length < padded or start + declared > self._area:
+        read = file.tell() - offset
+        if record is None or record[0] == 'padding' or declared < 4 or start + declared > self._area \
+                or read >= padded:
             return super()._read_by_length(file, option, schema, packet, offset, length, where)
 
-        # NOTE: Within the chunk's ``length``, only a cut ends the list inside the item's padding: the item is
-        # framed and reported as with the padding present, the mismatch measured as ``OptionField`` does (#3341).
-        read = file.tell() - offset
-        past = '__short_read__' in option.__dict__ or file.short
-        fields = max(read, length - cast('int', packet.get('__length__', length))) if past else read
-        mismatch = LengthMismatch(padded, fields, past and fields > read + self._data_after, start, length)
-        mimic = self._mimic_length(option, mismatch)
-        if mimic == 'fields':
-            option.__dict__['__fields_framed__'] = True
-            return self._unpadded(file, option, schema, packet, offset, length)
-
-        # NOTE: Fields read whole cover its header, so it is read on, and refused on a construction (#3259).
-        self._mismatched = True
-        option.__dict__['__remainder__'] = file.read(length - read)
-        option.__dict__['__remainder_offset__'] = read
-        nonconforming(f'Field {self.name} has an option whose Length disagrees with its fields: {where} '
-                      f'declares {padded} octet(s), more than its fields take ({fields})', mimic=mimic)
+        # NOTE: The data holds the area, so it ends inside fields running past the Length, before the
+        # padding ends; with the padding there, ``OptionField`` reads the item within its Length (#3350).
+        fields = max(read, length - cast('int', packet.get('__length__', length)))
+        mismatch = LengthMismatch(padded, fields, fields > read + self._data_after, start, length)
+        self._overrun = (self._disagrees(where, padded, fields), self._mimic_length(option, mismatch))
         return option
+
+    def _inside(self, end: 'int') -> 'bool':
+        """Whether an item ending ``end`` octets into the list lies within the chunk's ``length``.
+
+        Args:
+            end: Octets of the list up to where the item's Length ends.
+
+        Returns:
+            Whether ``end`` is inside the parameter area, the chunk's ``length``
+            less :attr:`base`, which leaves the chunk's padding out
+            (:rfc:`9260#section-3.2`).
+
+        .. versionadded:: 1.10.0
+
+        """
+        return end <= self._area
 
     def _mimic_length(self, option: 'Schema', mismatch: 'LengthMismatch') -> 'LengthMimic':
         """Ask ``length_mimic`` of an item, counting the octets left within the chunk's ``length``.
@@ -836,6 +982,35 @@ def keep_raw(chunk: 'Schema', name: 'str') -> 'bytes':
     if len(padding) < padding_length(chunk.__dict__):
         chunk.__dict__['__short_read__'] = ('padding', len(padding))
     return octets[:area]
+
+
+class _ReportedArea(bytes):
+    """Parameter area :class:`NestedOptionField` kept raw, having reported an
+    item whose Length ends inside fields the data ends inside (:issue:`3350`)."""
+
+
+def reported_octets(chunk: 'Schema') -> 'Optional[bytes]':
+    """Return the octets of a chunk whose list was kept raw around an item it reported.
+
+    Args:
+        chunk: Parsed chunk, parameter or error cause schema.
+
+    Returns:
+        The octets ``chunk`` read, where :class:`NestedOptionField` kept its
+        list raw having reported an item whose Length ends inside fields the
+        data ends inside; :data:`None` otherwise. Its data keeps them as its
+        ``__declared__``, which its rebuild writes and reads again, so that it
+        reports the item as its parse did (:issue:`3350`).
+
+    .. versionadded:: 1.10.0
+
+    """
+    for name, field in chunk.__fields__.items():
+        items = chunk.__dict__.get(name)
+        if isinstance(field, NestedOptionField) and isinstance(items, list) \
+                and any(isinstance(item, _ReportedArea) for item in items):
+            return bytes(chunk)
+    return None
 
 
 class ErrorCause(EnumSchema[Enum_CauseCode]):

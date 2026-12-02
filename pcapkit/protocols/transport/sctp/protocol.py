@@ -177,7 +177,7 @@ from pcapkit.protocols.transport.sctp.schema import \
     UnresolvableAddressCause as Schema_UnresolvableAddressCause
 from pcapkit.protocols.transport.sctp.schema import \
     UserInitiatedAbortCause as Schema_UserInitiatedAbortCause
-from pcapkit.protocols.transport.sctp.schema import keep_raw, padded_length
+from pcapkit.protocols.transport.sctp.schema import keep_raw, padded_length, reported_octets
 from pcapkit.protocols.transport.transport import Transport
 from pcapkit.utilities.exceptions import CaughtByCaller, ProtocolError
 from pcapkit.utilities.warnings import RegistryWarning, warn
@@ -279,14 +279,17 @@ def _keep_read(schema: 'Schema', data: 'Data_T') -> 'Data_T':
         ``data``, holding the octets its Length declares where they disagree
         with its fields, through
         :func:`~pcapkit.corekit.schema.declared_length.keep_declared`, or its
-        padding as :func:`_keep_padding` keeps it.
+        padding as :func:`_keep_padding` keeps it, with the octets
+        :func:`~pcapkit.protocols.transport.sctp.schema.reported_octets` gives
+        a chunk whose list was kept raw around an item it reported
+        (:issue:`3350`).
 
     .. versionadded:: 1.10.0
 
     """
     declared = declared_octets(schema, padded_length)
     if declared is None:
-        return _keep_padding(schema, data)
+        return keep_declared(_keep_padding(schema, data), reported_octets(schema))
     return keep_declared(data, declared)
 
 
