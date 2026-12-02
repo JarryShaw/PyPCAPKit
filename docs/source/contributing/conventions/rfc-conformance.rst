@@ -61,12 +61,15 @@ not (:issue:`3214`).
 *  **Where that engine reads a value on but flags it, the value is as unset**,
    ruled by the owner on :issue:`3316`, since the engine only tolerates it: one
    its RFC refuses warns on a parse and reads on, rebuilds byte-exactly, and is
-   refused on a fresh construction. Wireshark's expert info flags a value at any
-   severity, ``PI_NOTE`` included, and where the engine reads on and throws only
-   once its reading runs past the octets it has, the value is refused there alone
-   and is as unset elsewhere, both settled in review of :pr:`3333`
-   (:issue:`3296`). A warning Scapy logs flags a value too. A note added whatever
-   the value holds, as Wireshark's that it leaves a field undecoded, flags none.
+   refused on a fresh construction. One its RFC allows but the engine flags
+   instead warns on a parse, a rebuild and a construction, and is built, ruled by
+   the owner in review of :pr:`3359` (:issue:`3354`). Wireshark's expert info
+   flags a value at any severity, ``PI_NOTE`` included, and where the engine reads
+   on and throws only once its reading runs past the octets it has, the value is
+   refused there alone and is as unset elsewhere, both settled in review of
+   :pr:`3333` (:issue:`3296`). A warning Scapy logs flags a value too. A note
+   added whatever the value holds, as Wireshark's that it leaves a field
+   undecoded, flags none.
 *  **A fresh construction builds a value the RFC refuses only when a value is set
    and its engine accepts that value**; otherwise construction refuses
    (:issue:`3234`).

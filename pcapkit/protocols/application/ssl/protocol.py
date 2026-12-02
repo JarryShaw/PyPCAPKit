@@ -59,7 +59,8 @@ from pcapkit.corekit.fields.numbers import NumberField
 from pcapkit.corekit.fields.strings import BytesField
 from pcapkit.corekit.protochain import ProtoChain
 from pcapkit.protocols.application.application import Application
-from pcapkit.protocols.application.ssl.const import (_DTLS_VERSION_MAJOR, _ECH_CONFIG_VERSION,
+from pcapkit.protocols.application.ssl.const import (_DTLS10_COOKIE_MAX_LENGTH, _DTLS_VERSION_MAJOR,
+                                                     _DTLSV1_0_VERSION, _ECH_CONFIG_VERSION,
                                                      _ECH_CONFIRMATION_LENGTH, _ECH_INNER,
                                                      _ECH_OUTER, _HOST_NAME, _HRR_RANDOM,
                                                      _OCSP_REQUEST_TYPES, _RECORD_MAX_LENGTH,
@@ -236,7 +237,7 @@ from pcapkit.protocols.misc.no_payload.protocol import NoPayload
 from pcapkit.protocols.protocol import _PT, _ST
 from pcapkit.protocols.schema import Schema
 from pcapkit.utilities import config
-from pcapkit.utilities.conformance import nonconforming
+from pcapkit.utilities.conformance import anomalous, nonconforming
 from pcapkit.utilities.contextvars import constructing
 from pcapkit.utilities.exceptions import CaughtByCaller, FieldValueError, ProtocolError
 from pcapkit.utilities.warnings import RegistryWarning, warn
@@ -3252,7 +3253,8 @@ class SSL(Application[_PT, _ST], Generic[_PT, _ST]):  # pylint: disable=abstract
            } ClientHello;
 
         DTLS inserts a ``cookie`` after ``legacy_session_id``
-        [:rfc:`6347#section-4.2.1`, :rfc:`9147#section-5.3`]:
+        [:rfc:`6347#section-4.2.1`, :rfc:`9147#section-5.3`], which DTLS 1.0
+        bounds as ``opaque cookie<0..32>`` [:rfc:`4347#section-4.2.1`]:
 
         .. code-block:: text
 
@@ -3266,10 +3268,15 @@ class SSL(Application[_PT, _ST], Generic[_PT, _ST]):  # pylint: disable=abstract
                Extension extensions<8..2^16-1>;
            } ClientHello;
 
-        A ``legacy_session_id`` past 32 octets, an empty or odd ``cipher_suites``,
-        empty ``legacy_compression_methods``, and, in a hello offering TLS 1.3 or
-        DTLS 1.3, ``extensions`` under 7 or 8 octets, are reported by
-        :meth:`_conform`; an odd ``cipher_suites`` is kept as its octets.
+        A ``legacy_session_id`` past 32 octets, a ``cookie`` past 32 octets in a
+        hello whose ``client_version`` is DTLS 1.0's, an empty or odd
+        ``cipher_suites``, empty ``legacy_compression_methods``, and, in a hello
+        offering TLS 1.3 or DTLS 1.3, ``extensions`` under 7 or 8 octets, are
+        reported by :meth:`_conform`; an odd ``cipher_suites`` is kept as its
+        octets. With :data:`~pcapkit.utilities.config.MIMIC` at ``'wireshark'``,
+        a ``cookie`` past 32 octets is reported whatever the version, as
+        ``ssl_dissect_hnd_cli_hello`` bounds it so, but a later version's, which
+        its RFC allows, is not refused on a construction (:issue:`3354`).
 
         Args:
             body: Message body.
@@ -3292,6 +3299,12 @@ class SSL(Application[_PT, _ST], Generic[_PT, _ST]):  # pylint: disable=abstract
         cookie = None  # type: Optional[bytes]
         if dtls:
             cookie, pos = self._read_vector(body, pos, size=1, what='client_hello.cookie')
+            # NOTE: client_version picks the bound, as a later version's first ClientHello may carry
+            # DTLS 1.0's record version (RFC 9147, section 4); Wireshark bounds every version (#3354).
+            if len(cookie) > _DTLS10_COOKIE_MAX_LENGTH and (version == _DTLSV1_0_VERSION
+                                                            or config.MIMIC == 'wireshark'):
+                self._conform(f'invalid client_hello.cookie: longer than {_DTLS10_COOKIE_MAX_LENGTH} octets',
+                              flagged_by=_WIRESHARK, permitted=version != _DTLSV1_0_VERSION)
 
         what = 'client_hello.cipher_suites'
         cipher_suites_raw, pos = self._read_vector(body, pos, size=2, what=what)
@@ -3802,7 +3815,7 @@ class SSL(Application[_PT, _ST], Generic[_PT, _ST]):  # pylint: disable=abstract
                           refused_by=('scapy',), flagged_by=_WIRESHARK)
 
     def _conform(self, message: 'str', *, refused_by: 'tuple[str, ...]' = (),
-                 flagged_by: 'tuple[str, ...]' = ()) -> 'None':
+                 flagged_by: 'tuple[str, ...]' = (), permitted: 'bool' = False) -> 'None':
         """Report a format or value rule the record breaks, through
         :func:`~pcapkit.utilities.conformance.nonconforming` (:ref:`rfc-conformance`).
 
@@ -3815,6 +3828,11 @@ class SSL(Application[_PT, _ST], Generic[_PT, _ST]):  # pylint: disable=abstract
                 :data:`~pcapkit.utilities.config.MIMIC` names one; see :meth:`_mimic`.
             flagged_by: The engines that read the value on but flag it; see
                 :meth:`_mimic`.
+            permitted: Whether the RFC allows the value, and only the engine
+                :data:`~pcapkit.utilities.config.MIMIC` names breaks a rule of
+                its own; it is then reported through
+                :func:`~pcapkit.utilities.conformance.anomalous`, so that a
+                construction warns of it rather than refusing it (:issue:`3354`).
 
         Raises:
             ProtocolError: As :func:`~pcapkit.utilities.conformance.nonconforming` does.
@@ -3824,7 +3842,8 @@ class SSL(Application[_PT, _ST], Generic[_PT, _ST]):  # pylint: disable=abstract
 
         """
         if not self._peeking:
-            nonconforming(f'{self.alias}: {message}', mimic=self._mimic(refused_by, flagged_by))
+            report = anomalous if permitted else nonconforming
+            report(f'{self.alias}: {message}', mimic=self._mimic(refused_by, flagged_by))
 
     def _mimic(self, refused_by: 'tuple[str, ...]',
                flagged_by: 'tuple[str, ...]' = ()) -> 'Optional[Literal["accept", "refuse"]]':

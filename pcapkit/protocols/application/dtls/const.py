@@ -5,14 +5,14 @@
 
 """
 
+from pcapkit.protocols.application.ssl.const import _DTLSV1_0_VERSION
+
 __all__ = []  # type: list[str]
 
 #: Length of a legacy record header -- content type, legacy version, epoch,
 #: sequence number and length (:rfc:`9147#section-4`).
 _LEGACY_HEADER_LENGTH = 13
 
-#: Legacy record version DTLS 1.0 carries (:rfc:`4347#section-4.1`).
-_DTLSV1_0_VERSION = 0xFEFF
 #: Legacy record version DTLS 1.2 carries, and the value DTLS 1.3 freezes its
 #: own legacy-format records at (:rfc:`9147#section-4`).
 _DTLSV1_2_VERSION = 0xFEFD

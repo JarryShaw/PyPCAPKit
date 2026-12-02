@@ -273,6 +273,9 @@ NOT_A_COPY = {
     ('pcapkit/protocols/application/dtls/schema.py', "{'epoch': (6, 2)}"):
         "the EE bits of a DTLS 1.3 unified header, at bit 6 of its first octet "
         '(:rfc:`9147#section-4.1`), not the IPv6 Next Header offset',
+    ('pcapkit/protocols/application/ssl/const.py', '_DTLS10_COOKIE_MAX_LENGTH = 32'):
+        'the longest DTLS 1.0 ClientHello cookie (:rfc:`4347#section-4.2.1`), not an Enhanced '
+        'Packet Block minimum',
     ('pcapkit/protocols/application/ssl/const.py', '_SESSION_ID_MAX_LENGTH = 32'):
         'the longest TLS/DTLS legacy_session_id (:rfc:`9846#section-4.2.2`), not an Interface '
         'Description Block minimum',
