@@ -165,6 +165,12 @@ class IPv6_Route(IPv6_Ext[Data_IPv6_Route, Schema_IPv6_Route],
          refused on a construction, where it was read and built silently, as
          :envvar:`PCAPKIT_MIMIC` set to ``'dpkt'`` or ``'scapy'`` still reads
          its word (:issue:`3316`).
+       * A Source Route or RPL header whose ``Segments Left`` exceeds ``n``,
+         its address count (:rfc:`2460#section-4.4`,
+         :rfc:`6554#section-4.2`), is warned of on a parse and refused on a
+         construction, where it was read and built silently;
+         :envvar:`PCAPKIT_MIMIC` follows each engine, as
+         :ref:`mimic-mode-ipv6-route` lists (:issue:`3352`).
 
     """
 
@@ -627,7 +633,21 @@ class IPv6_Route(IPv6_Ext[Data_IPv6_Route, Schema_IPv6_Route],
             Parsed route data.
 
         Raises:
-            ProtocolError: If ``Hdr Ext Len`` is odd.
+            ProtocolError: If ``Hdr Ext Len`` is odd; on a construction, if
+                ``Segments Left`` exceeds ``n``, ``Hdr Ext Len`` over ``2``
+                (:rfc:`2460#section-4.4`), unless
+                :data:`~pcapkit.utilities.config.MIMIC` names an engine that
+                accepts it, as :ref:`mimic-mode-ipv6-route` lists.
+
+        Warns:
+            ProtocolWarning: If, on a parse or a rebuild, ``Segments Left``
+                exceeds ``n``, unless :data:`~pcapkit.utilities.config.MIMIC`
+                names an engine that accepts it.
+
+        .. versionchanged:: 1.10.0
+
+           Such a ``Segments Left`` is warned of, where it was read silently
+           (:issue:`3352`).
 
         """
         # ``header.length`` is ``Hdr Ext Len``, in 8-octet units (:rfc:`8200
@@ -637,6 +657,14 @@ class IPv6_Route(IPv6_Ext[Data_IPv6_Route, Schema_IPv6_Route],
         # rejects most well-formed headers.
         if header.length % 2 != 0:
             raise ProtocolError(f'{self.alias}: [TypeNo {header.type}] invalid format')
+
+        # NOTE: ``n`` is from Hdr Ext Len, as a cut capture holds fewer; Wireshark's
+        # ``dissect_routing6_rt0`` flags such a Segments Left and reads on, so it is as unset (#3352).
+        count = header.length // 2
+        if header.seg_left > count:
+            nonconforming(f'{self.alias}: [TypeNo {header.type}] invalid format: '
+                          f'Segments Left {header.seg_left}, more than {count} address(es)',
+                          mimic=self._mimic(header.length, None))
 
         ipv6_route = Data_SourceRoute(
             next=header.next,
@@ -775,14 +803,20 @@ class IPv6_Route(IPv6_Ext[Data_IPv6_Route, Schema_IPv6_Route],
                 not 0 where ``CmprI`` and ``CmprE`` are both 0
                 (:rfc:`6554#section-3`), which a construction refuses, unless
                 :data:`~pcapkit.utilities.config.MIMIC` names an engine that
-                accepts or refuses it.
+                accepts or refuses it. Or, on a parse or a rebuild, if
+                ``Segments Left`` exceeds ``n`` (:rfc:`6554#section-4.2`),
+                whole or not, which a construction refuses, unless
+                :data:`~pcapkit.utilities.config.MIMIC` names an engine that
+                accepts or refuses it; not if the capture cut ``CmprI``,
+                ``CmprE`` or ``Pad``.
 
         .. versionchanged:: 1.10.0
 
            Such a header is read on and warned of, where it was refused, but
            for a ``Pad`` running past ``Hdr Ext Len`` (:issue:`3270`). A
            ``Pad`` other than 0 with ``CmprI`` and ``CmprE`` both 0 warns on a
-           parse and is refused on a construction (:issue:`3316`).
+           parse and is refused on a construction (:issue:`3316`), as does a
+           ``Segments Left`` exceeding ``n`` (:issue:`3352`).
 
         """
         # NOTE: The check is that :rfc:`6554#section-4.2`'s count ``n`` divides out non-negative
@@ -816,6 +850,21 @@ class IPv6_Route(IPv6_Ext[Data_IPv6_Route, Schema_IPv6_Route],
             anomalous(f'{self.alias}: [TypeNo {header.type}] invalid format: '
                       f'Hdr Ext Len {header.length} gives no whole number of addresses',
                       mimic=self._mimic(header.length, wireshark))
+
+        # NOTE: RFC 6554 s4.2 compares a non-zero Segments Left with ``n``, whole or not, and an integer
+        # exceeds a fraction where it exceeds its floor (#3352).
+        count = max(remainder // (16 - cmpr_i) + 1, 0)
+        # An ``n`` is unknown where the capture cut CmprI, CmprE or Pad, the first two octets of the data.
+        record = header.__dict__.get('__short_read__')
+        if header.seg_left > count and (record is None or record[0] != 'data' or record[1] >= 2):
+            # NOTE: Wireshark's ``dissect_routing6_rpl`` flags it against the count it truncates toward
+            # zero, 0 under a Hdr Ext Len of 0, and not against a count below 0.
+            truncated = (abs(remainder) // (16 - cmpr_i) * (1 if remainder >= 0 else -1) + 1
+                         if header.length else 0)
+            flagged = 0 <= truncated < header.seg_left
+            nonconforming(f'{self.alias}: [TypeNo {header.type}] invalid format: '
+                          f'Segments Left {header.seg_left}, more than {count} address(es)',
+                          mimic=self._mimic(header.length, None if flagged else 'accept'))
 
         ipv6_route = Data_RPL(
             next=header.next,

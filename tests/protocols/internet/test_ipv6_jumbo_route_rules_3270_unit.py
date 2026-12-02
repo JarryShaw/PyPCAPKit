@@ -66,7 +66,8 @@ def type2(hdr_ext_len: int) -> bytes:
 
 def rpl(hdr_ext_len: int, cmpr_i: int, cmpr_e: int, pad: int) -> bytes:
     """An RPL Source Route header, next header TCP, its octets after the first word counting up."""
-    return (bytes([6, hdr_ext_len, 3, 1, (cmpr_i << 4) | cmpr_e, pad << 4, 0, 0])
+    # Segments Left 0 keeps a count below 1 clear of RFC 6554 section 4.2's Segments Left rule (#3352).
+    return (bytes([6, hdr_ext_len, 3, 0, (cmpr_i << 4) | cmpr_e, pad << 4, 0, 0])
             + bytes(range(1, 8 * hdr_ext_len + 1)))
 
 
@@ -391,7 +392,7 @@ class RPLAddressCountTests(unittest.TestCase):
         for label, route in RPLS.items():
             with self.subTest(case=label), warnings.catch_warnings(record=True) as caught:
                 warnings.simplefilter('always')
-                made = IPv6_Route.from_fields(next=6, type=3, seg_left=1, data=route[4:], payload=TCP)
+                made = IPv6_Route.from_fields(next=6, type=3, seg_left=0, data=route[4:], payload=TCP)
                 self.assertEqual(made.data.hex(), (route + TCP).hex())
                 self.assertEqual(len(caught), 1)
 
