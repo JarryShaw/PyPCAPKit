@@ -397,7 +397,8 @@ def nested_length(base: 'int') -> 'Callable[[dict[str, Any]], int]':
       the chunk. Folding avoids the question: every nested parameter packs its
       own padding, the last one's included, so the list already ends on a
       four-byte boundary whether or not the chunk length counts that final
-      padding. Only a list kept raw, which holds no nested schema, has its
+      padding. Only a list holding no nested schema, as one kept raw or one
+      rebuilt from the octets its items' Lengths declared does, has its
       chunk's padding as a field of its own (:func:`raw_padding_length`).
 
     """
@@ -667,24 +668,34 @@ class NestedOptionField(PaddedOptionField):
         return True
 
 
-def raw_padding_length(name: 'str') -> 'Callable[[dict[str, Any]], int]':
+def raw_padding_length(name: 'str', *, base: 'int') -> 'Callable[[dict[str, Any]], int]':
     """Build the length callback of the ``padding`` field after a chunk's nested list.
 
     Args:
         name: Name of the chunk's parameter or error cause list.
+        base: Size of the chunk's fixed-length fields, including the four-octet
+            chunk header.
 
     Returns:
-        A callback returning :func:`padding_length` where that list holds no
-        nested schema, as one :class:`NestedOptionField` keeps raw does, and zero
-        where it does, since its last item then carries the chunk's padding.
+        A callback returning zero where that list holds a nested schema, since
+        its last item then carries the chunk's padding. Otherwise, as for one
+        :class:`NestedOptionField` keeps raw, it returns :func:`padding_length`,
+        less the octets the list holds past the chunk's ``length``: a list
+        rebuilt from the octets each item's Length declared (:issue:`3259`) ends
+        with its last item's padding, which that ``length`` leaves out
+        (:rfc:`9260#section-3.2`), so the chunk takes no more (:issue:`3334`).
 
     .. versionadded:: 1.10.0
 
     """
     def callback(pkt: 'dict[str, Any]') -> 'int':
-        if any(isinstance(item, Schema) for item in pkt.get(name) or ()):
+        items = pkt.get(name) or ()
+        if isinstance(items, (bytes, bytearray)):
+            items = (items,)
+        if any(isinstance(item, Schema) for item in items):
             return 0
-        return padding_length(pkt)
+        surplus = sum(map(len, items)) - max((pkt.get('length') or 0) - base, 0)
+        return max(padding_length(pkt) - max(surplus, 0), 0)
     return callback
 
 
@@ -1254,8 +1265,8 @@ class INITChunk(Chunk, code=Enum_Chunk.Initiation):
         option_length=padded_length,
         length_mimic=parameter_length_mimic,
     )
-    #: Padding, where :attr:`parameters` is kept raw; see :func:`raw_padding_length`.
-    padding: 'bytes' = PaddingField(length=raw_padding_length('parameters'))
+    #: Padding, where :attr:`parameters` holds octets alone; see :func:`raw_padding_length`.
+    padding: 'bytes' = PaddingField(length=raw_padding_length('parameters', base=20))
 
     if TYPE_CHECKING:
         def __init__(self, type: 'Enum_Chunk', flags: 'bytes', length: 'int', init_tag: 'int',
@@ -1290,8 +1301,8 @@ class INITACKChunk(Chunk, code=Enum_Chunk.Initiation_Acknowledgement):
         option_length=padded_length,
         length_mimic=parameter_length_mimic,
     )
-    #: Padding, where :attr:`parameters` is kept raw; see :func:`raw_padding_length`.
-    padding: 'bytes' = PaddingField(length=raw_padding_length('parameters'))
+    #: Padding, where :attr:`parameters` holds octets alone; see :func:`raw_padding_length`.
+    padding: 'bytes' = PaddingField(length=raw_padding_length('parameters', base=20))
 
     if TYPE_CHECKING:
         def __init__(self, type: 'Enum_Chunk', flags: 'bytes', length: 'int', init_tag: 'int',
@@ -1351,8 +1362,8 @@ class HeartbeatChunk(Chunk, code=Enum_Chunk.Heartbeat_Request):
         option_length=padded_length,
         length_mimic=heartbeat_parameter_length_mimic,
     )
-    #: Padding, where :attr:`parameters` is kept raw; see :func:`raw_padding_length`.
-    padding: 'bytes' = PaddingField(length=raw_padding_length('parameters'))
+    #: Padding, where :attr:`parameters` holds octets alone; see :func:`raw_padding_length`.
+    padding: 'bytes' = PaddingField(length=raw_padding_length('parameters', base=4))
 
     if TYPE_CHECKING:
         def __init__(self, type: 'Enum_Chunk', flags: 'bytes', length: 'int',
@@ -1374,8 +1385,8 @@ class HeartbeatACKChunk(Chunk, code=Enum_Chunk.Heartbeat_Acknowledgement):
         option_length=padded_length,
         length_mimic=heartbeat_parameter_length_mimic,
     )
-    #: Padding, where :attr:`parameters` is kept raw; see :func:`raw_padding_length`.
-    padding: 'bytes' = PaddingField(length=raw_padding_length('parameters'))
+    #: Padding, where :attr:`parameters` holds octets alone; see :func:`raw_padding_length`.
+    padding: 'bytes' = PaddingField(length=raw_padding_length('parameters', base=4))
 
     if TYPE_CHECKING:
         def __init__(self, type: 'Enum_Chunk', flags: 'bytes', length: 'int',
@@ -1402,8 +1413,8 @@ class AbortChunk(Chunk, code=Enum_Chunk.Abort):
         option_length=padded_length,
         length_mimic=cause_length_mimic,
     )
-    #: Padding, where :attr:`error` is kept raw; see :func:`raw_padding_length`.
-    padding: 'bytes' = PaddingField(length=raw_padding_length('error'))
+    #: Padding, where :attr:`error` holds octets alone; see :func:`raw_padding_length`.
+    padding: 'bytes' = PaddingField(length=raw_padding_length('error', base=4))
 
     if TYPE_CHECKING:
         def __init__(self, type: 'Enum_Chunk', flags: 'TBitFlags', length: 'int',
@@ -1450,8 +1461,8 @@ class ErrorChunk(Chunk, code=Enum_Chunk.Operation_Error):
         option_length=padded_length,
         length_mimic=cause_length_mimic,
     )
-    #: Padding, where :attr:`error` is kept raw; see :func:`raw_padding_length`.
-    padding: 'bytes' = PaddingField(length=raw_padding_length('error'))
+    #: Padding, where :attr:`error` holds octets alone; see :func:`raw_padding_length`.
+    padding: 'bytes' = PaddingField(length=raw_padding_length('error', base=4))
 
     if TYPE_CHECKING:
         def __init__(self, type: 'Enum_Chunk', flags: 'bytes', length: 'int',
