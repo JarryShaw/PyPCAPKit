@@ -259,10 +259,13 @@ def _padding_width(schema: 'Schema') -> 'int':
         The octets that field takes for ``schema``'s values: those that round its
         ``length`` up to a multiple of four (:rfc:`9260#section-3.2`), or none in
         a chunk whose last parameter or cause carries them, see
-        :func:`~pcapkit.protocols.transport.sctp.schema.raw_padding_length`.
+        :func:`~pcapkit.protocols.transport.sctp.schema.raw_padding_length`. The
+        ``__padding__`` width :func:`_restore_padding` records on a rebuilt
+        schema is left out, as a fresh build has none, so a rebuild's data keeps
+        the padding its parse kept (:issue:`3341`).
 
     """
-    return schema.__fields__['padding'](dict(schema.__dict__)).length
+    return schema.__fields__['padding'](dict(schema.__dict__, __padding__=None)).length
 
 
 def _keep_read(schema: 'Schema', data: 'Data_T') -> 'Data_T':

@@ -12,14 +12,16 @@ from pcapkit.const.sctp.chunk import Chunk as Enum_Chunk
 from pcapkit.const.sctp.parameter import Parameter as Enum_Parameter
 from pcapkit.const.sctp.payload_protocol_identifier import \
     PayloadProtocolIdentifier as Enum_PayloadProtocolIdentifier
-from pcapkit.corekit.fields.collections import ListField, OptionField
+from pcapkit.corekit.fields.collections import LengthMismatch, ListField, OptionField
 from pcapkit.corekit.fields.ipaddress import IPv4AddressField, IPv6AddressField
 from pcapkit.corekit.fields.misc import ConditionalField, PayloadField, SchemaField
 from pcapkit.corekit.fields.numbers import EnumField, PortEnumField, UInt16Field, UInt32Field
 from pcapkit.corekit.fields.strings import BitField, BytesField, PaddingField
+from pcapkit.corekit.schema.declared_length import declared_octets
 from pcapkit.corekit.schema.entries import whole_entries
 from pcapkit.corekit.schema.padding import pad_length
 from pcapkit.protocols.schema import EnumSchema, Schema, schema_final
+from pcapkit.utilities.conformance import nonconforming
 from pcapkit.utilities.contextvars import constructing
 from pcapkit.utilities.exceptions import CaughtByCaller, ProtocolError
 from pcapkit.utilities.logging import SPHINX_TYPE_CHECKING
@@ -60,7 +62,7 @@ if TYPE_CHECKING:
 
     from typing_extensions import Literal
 
-    from pcapkit.corekit.fields.collections import LengthMimic, LengthMismatch
+    from pcapkit.corekit.fields.collections import LengthMimic
     from pcapkit.protocols.protocol import ProtocolBase
 
 if SPHINX_TYPE_CHECKING:  # pragma: no cover
@@ -170,6 +172,24 @@ def padded_length(item: 'Schema') -> 'int':
     """
     length = cast('int', item['length'])
     return length + pad_length(length, 4)
+
+
+def _field_octets(item: 'Schema') -> 'Optional[int]':
+    """Return the octets an item's fields take before its padding, where they were read whole.
+
+    Args:
+        item: Chunk, parameter or error cause unpacked schema, by its fields.
+
+    Returns:
+        Those octets, which its ``length`` counts where it agrees with them
+        (:rfc:`9260#section-3.2`); :data:`None` where the data ends inside one
+        of those fields rather than in the ``padding`` (:issue:`3341`).
+
+    """
+    record = item.__dict__.get('__short_read__')
+    if record is not None and record[0] != 'padding':
+        return None
+    return sum(len(octets) for name, octets in item.__buffer__.items() if name != 'padding')
 
 
 def _overruns(item: 'Schema', mismatch: 'LengthMismatch', bound: 'int') -> 'bool':
@@ -499,9 +519,30 @@ class PaddedOptionField(OptionField):
         if declared <= min(length, file.tell() - offset) and length < declared + pad_length(declared, 4):
             return option
         option = super()._read_by_length(file, option, schema, packet, offset, length, where)
+        return self._unpadded(file, option, schema, packet, offset, length)
 
-        # NOTE: An engine framing an item by its fields reads no padding after them, which the
-        # schema sizes by the Length, so the item is read again with none (#3296).
+    @staticmethod
+    def _unpadded(file: 'Any', option: 'Schema', schema: 'Type[Schema]',
+                  packet: 'dict[str, Any]', offset: 'int', length: 'int') -> 'Schema':
+        """Read an item an engine frames by its fields again, with no padding.
+
+        Args:
+            file: Stream the item was read from.
+            option: Item just unpacked.
+            schema: Schema it was unpacked with.
+            packet: Packet data.
+            offset: Stream position the item begins at.
+            length: Octets of the area left from there.
+
+        Returns:
+            ``option``, read again with no padding where it is marked
+            ``__fields_framed__`` and holds some, since the engine reads none
+            after its fields, which the schema sizes by its Length
+            (:issue:`3296`).
+
+        .. versionadded:: 1.10.0
+
+        """
         if option.__dict__.get('__fields_framed__') and option.__buffer__.get('padding'):
             file.seek(offset, io.SEEK_SET)
             option = schema.unpack(file, length, dict(packet, __padding__=0))  # type: ignore[call-arg,misc]
@@ -531,7 +572,8 @@ class NestedOptionField(PaddedOptionField):
     (:func:`raw_padding_length`): a malformed item keeps its chunk's parameters
     raw rather than failing the packet (:issue:`3221`). An item whose Length
     disagrees with its fields is read on, as the list reads it, and refused on a
-    construction rather than kept raw (:issue:`3259`).
+    construction rather than kept raw (:issue:`3259`), the capture cutting its
+    padding or not (:issue:`3341`).
 
     .. versionadded:: 1.10.0
 
@@ -593,6 +635,66 @@ class NestedOptionField(PaddedOptionField):
         self._base = base
         self._area = 0
         self._mismatched = False
+
+    def _read_by_length(self, file: 'Any', option: 'Schema', schema: 'Type[Schema]',
+                        packet: 'dict[str, Any]', offset: 'int', length: 'int', where: 'str') -> 'Schema':
+        """Take the octets an item's Length declares, and what the data holds of its padding.
+
+        Args:
+            file: Stream the item was read from, just past its fields.
+            option: Item just unpacked.
+            schema: Schema it was unpacked with.
+            packet: Packet data.
+            offset: Stream position the item begins at.
+            length: Octets of the area left from there.
+            where: The item's code and offset, for a message.
+
+        Returns:
+            As :meth:`PaddedOptionField._read_by_length` returns, but that an item
+            within the chunk's ``length``, whose fields, read whole, disagree with
+            its Length, and whose padding the data ends inside, takes the octets
+            left, those past its fields kept as its ``__remainder__``. It is
+            framed and reported as it is with its padding present, so its data
+            keeps the octets read for a rebuild (:issue:`3341`).
+
+        Raises:
+            ProtocolError: As :meth:`OptionField._read_by_length
+                <pcapkit.corekit.fields.collections.OptionField._read_by_length>`
+                refuses a Length disagreeing with the fields.
+
+        Warns:
+            ProtocolWarning: As :meth:`OptionField._read_by_length
+                <pcapkit.corekit.fields.collections.OptionField._read_by_length>`
+                reports a Length disagreeing with the fields.
+
+        .. versionadded:: 1.10.0
+
+        """
+        declared = cast('int', option['length'])
+        padded = declared + pad_length(declared, 4)
+        start = self._length - length
+        taken = _field_octets(option)
+        if taken in (None, declared) or not declared <= length < padded or start + declared > self._area:
+            return super()._read_by_length(file, option, schema, packet, offset, length, where)
+
+        # NOTE: Within the chunk's ``length``, only a cut ends the list inside the item's padding: the item is
+        # framed and reported as with the padding present, the mismatch measured as ``OptionField`` does (#3341).
+        read = file.tell() - offset
+        past = '__short_read__' in option.__dict__ or file.short
+        fields = max(read, length - cast('int', packet.get('__length__', length))) if past else read
+        mismatch = LengthMismatch(padded, fields, past and fields > read + self._data_after, start, length)
+        mimic = self._mimic_length(option, mismatch)
+        if mimic == 'fields':
+            option.__dict__['__fields_framed__'] = True
+            return self._unpadded(file, option, schema, packet, offset, length)
+
+        # NOTE: Fields read whole cover its header, so it is read on, and refused on a construction (#3259).
+        self._mismatched = True
+        option.__dict__['__remainder__'] = file.read(length - read)
+        option.__dict__['__remainder_offset__'] = read
+        nonconforming(f'Field {self.name} has an option whose Length disagrees with its fields: {where} '
+                      f'declares {padded} octet(s), more than its fields take ({fields})', mimic=mimic)
+        return option
 
     def _mimic_length(self, option: 'Schema', mismatch: 'LengthMismatch') -> 'LengthMimic':
         """Ask ``length_mimic`` of an item, counting the octets left within the chunk's ``length``.
@@ -677,13 +779,17 @@ def raw_padding_length(name: 'str', *, base: 'int') -> 'Callable[[dict[str, Any]
             chunk header.
 
     Returns:
-        A callback returning zero where that list holds a nested schema, since
-        its last item then carries the chunk's padding. Otherwise, as for one
-        :class:`NestedOptionField` keeps raw, it returns :func:`padding_length`,
-        less the octets the list holds past the chunk's ``length``: a list
-        rebuilt from the octets each item's Length declared (:issue:`3259`) ends
-        with its last item's padding, which that ``length`` leaves out
-        (:rfc:`9260#section-3.2`), so the chunk takes no more (:issue:`3334`).
+        A callback returning zero where that list holds a nested schema a
+        rebuild writes as one, since its last item then carries the chunk's
+        padding. Otherwise, as for one :class:`NestedOptionField` keeps raw, it
+        returns :func:`padding_length`, less the octets the list holds past the
+        chunk's ``length``: a list rebuilt from the octets each item's Length
+        declared (:issue:`3259`) ends with its last item's padding, which that
+        ``length`` leaves out (:rfc:`9260#section-3.2`), so the chunk takes no
+        more (:issue:`3334`). A parsed item counts as the octets
+        :func:`~pcapkit.corekit.schema.declared_length.declared_octets` gives
+        it, as its rebuild writes them, so a list a capture cut inside its
+        last item's padding leaves the chunk's padding cut too (:issue:`3341`).
 
     .. versionadded:: 1.10.0
 
@@ -692,9 +798,14 @@ def raw_padding_length(name: 'str', *, base: 'int') -> 'Callable[[dict[str, Any]
         items = pkt.get(name) or ()
         if isinstance(items, (bytes, bytearray)):
             items = (items,)
-        if any(isinstance(item, Schema) for item in items):
-            return 0
-        surplus = sum(map(len, items)) - max((pkt.get('length') or 0) - base, 0)
+        octets = 0
+        for item in items:
+            if isinstance(item, Schema):
+                item = declared_octets(item, padded_length)
+                if item is None:
+                    return 0
+            octets += len(item)
+        surplus = octets - max((pkt.get('length') or 0) - base, 0)
         return max(padding_length(pkt) - max(surplus, 0), 0)
     return callback
 
