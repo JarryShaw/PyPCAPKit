@@ -1683,9 +1683,13 @@ class ICMPv6(ICMP[Data_ICMPv6, Schema_ICMPv6],
         pointer followed, and the list goes on (:issue:`3281`); one whose own
         labels hold a bitstring label, or run past the option, as a
         :class:`~pcapkit.protocols.internet.icmpv6.data.RawName`, the list
-        ending at one running past (:issue:`3326`); and one over 255 octets as
+        ending at one running past (:issue:`3326`); one over 255 octets as
         a :class:`~pcapkit.protocols.internet.icmpv6.data.RawName` with no
-        name, as Wireshark names it too long (:issue:`3327`).
+        name, as Wireshark names it too long (:issue:`3327`); and one whose own
+        labels hold another extended label as a
+        :class:`~pcapkit.protocols.internet.icmpv6.data.RawName` with no name,
+        through that label's first octet, as Wireshark names it
+        ``<Unknown extended label>`` (:issue:`3330`).
 
         Args:
             schema: parsed option schema
@@ -1717,8 +1721,9 @@ class ICMPv6(ICMP[Data_ICMPv6, Schema_ICMPv6],
            on a parse, and refused on a construction (:issue:`3268`); under
            ``'wireshark'`` it is followed instead (:issue:`3281`), and a name
            whose own labels hold a bitstring label or run past the option is
-           read (:issue:`3326`). A name over 255 octets is warned of on a
-           parse, and refused on a construction (:issue:`3327`).
+           read (:issue:`3326`), as is one whose own labels hold another
+           extended label (:issue:`3330`). A name over 255 octets is warned of
+           on a parse, and refused on a construction (:issue:`3327`).
 
         """
         if schema.length < 2:
@@ -2884,9 +2889,10 @@ class ICMPv6(ICMP[Data_ICMPv6, Schema_ICMPv6],
                 not fit 32 bits, a name is refused or is the root, whose zero
                 octet would read as the padding, a
                 :class:`~pcapkit.protocols.internet.icmpv6.data.RawName`'s
-                ``data`` is neither one name holding a bitstring label or over
-                255 octets (:rfc:`1035#section-2.3.4`) nor, last and with no
-                ``padding`` after it, labels running past their end,
+                ``data`` is neither one name holding an extended label
+                (:rfc:`6891#section-5`) or over 255 octets
+                (:rfc:`1035#section-2.3.4`) nor, last and with no ``padding``
+                after it, labels running past their end,
                 ``padding`` starts with a nonzero octet that opens no name
                 holding a pointer, so would read as a name or be refused, or
                 the option is no whole number of 8-octet units from 2
@@ -2899,7 +2905,8 @@ class ICMPv6(ICMP[Data_ICMPv6, Schema_ICMPv6],
            :class:`~pcapkit.protocols.internet.icmpv6.data.CompressedName`
            (:issue:`3281`) or a
            :class:`~pcapkit.protocols.internet.icmpv6.data.RawName`
-           (:issue:`3326`), one over 255 octets included (:issue:`3327`).
+           (:issue:`3326`), one over 255 octets (:issue:`3327`) or ending at
+           another extended label's first octet (:issue:`3330`) included.
 
         """
         if option is not None:
@@ -2916,17 +2923,20 @@ class ICMPv6(ICMP[Data_ICMPv6, Schema_ICMPv6],
                     raise ProtocolError(f'{self.alias}: [OptNo {type}] invalid domain_names: {data!r} reads as '
                                         'padding')
                 found, cur = self._read_dnssl_labels(bytes(data), 0)
-                if cur >= len(data) or data[cur] and cur + 1 >= len(data):
+                # A pointer ends the name past its two octets, and a zero or another extended label past one.
+                size = 2 if cur < len(data) and data[cur] & 0xC0 == 0xC0 else 1
+                if cur + size > len(data):
                     # NOTE: The name reads on past the option, so it ends the list, and padding would
                     # read as its labels.
                     if index < len(given) - 1 or padding:
                         raise ProtocolError(f'{self.alias}: [OptNo {type}] invalid domain_names: {data!r} runs '
                                             'past the option, so must end it')
                     padding = b''
-                elif cur + (2 if data[cur] else 1) < len(data) or all(isinstance(item, bytes) for item in found) \
+                elif cur + size < len(data) or data[cur] & 0xC0 != 0x40 \
+                        and all(isinstance(item, bytes) for item in found) \
                         and (data[cur] or len(data) <= DNSSL_NAME_LIMIT):
                     raise ProtocolError(f'{self.alias}: [OptNo {type}] invalid domain_names: {data!r} is not one '
-                                        f'name holding a bitstring label or over {DNSSL_NAME_LIMIT} octets')
+                                        f'name holding an extended label or over {DNSSL_NAME_LIMIT} octets')
                 names += bytes(data)
                 continue
             if isinstance(name, collections.abc.Mapping):
@@ -3281,9 +3291,12 @@ class ICMPv6(ICMP[Data_ICMPv6, Schema_ICMPv6],
         ``expand_dns_name`` takes the pointers as looping at one whose target
         lies 4 octets past its own first octet, or at the 256th. It names the
         name too long once its text fills ``MAX_DNAME_LEN`` octets: a name of
-        plain labels past the 255 octets of :rfc:`1035#section-2.3.4`.
-        ``get_dns_name`` refuses a name longer than a pointer alone whose text
-        holds no plain label, as its ``name_len`` counts no bitstring label
+        plain labels past the 255 octets of :rfc:`1035#section-2.3.4`. It
+        ends a name whose own labels hold another extended label past that
+        label's first octet, as ``<Unknown extended label>``
+        (:issue:`3330`). ``get_dns_name`` refuses a name longer than a pointer
+        alone whose text holds no plain label, as its ``name_len`` counts no
+        bitstring label, and a name of one octet but the root label
         (:file:`epan/dissectors/packet-dns.c`).
 
         Args:
@@ -3306,13 +3319,15 @@ class ICMPv6(ICMP[Data_ICMPv6, Schema_ICMPv6],
             :meth:`_read_dnssl_labels` does. It is the root where the name is
             a pointer alone and the text it leads to is empty or opens with a
             zero octet, which ``get_dns_name`` names ``<Root>``; :obj:`None`
-            where the pointers loop or the name is too long.
+            where the pointers loop, the name is too long or its own labels
+            hold another extended label.
 
         Raises:
             ProtocolError: If the name runs past the ICMPv6 message, which
                 Wireshark refuses as malformed, holds a label type
-                :meth:`_read_dnssl_labels` refuses, or holds no plain label and
-                is no pointer alone.
+                :meth:`_read_dnssl_labels` refuses, opens with another extended
+                label or holds one at a pointer's target, or holds no plain
+                label and is no pointer alone.
 
         .. versionadded:: 1.10.0
 
@@ -3344,6 +3359,15 @@ class ICMPv6(ICMP[Data_ICMPv6, Schema_ICMPv6],
                 raise ProtocolError(f'{self.alias}: invalid format: domain name runs past the end of the buffer')
             if not data[cur]:
                 break
+            if data[cur] & 0xC0 == 0x40:
+                # Another extended label: expand_dns_name names the name <Unknown extended label>
+                # and ends it past the label's first octet, where the next name starts (#3330).
+                # get_dns_name refuses that octet alone, shorter than MIN_DNAME_LEN. At a target,
+                # the next name would start past the target's first octet, an offset no list of
+                # names rebuilds.
+                if end is not None or cur == start:
+                    raise ProtocolError(f'{self.alias}: invalid format: unsupported label type 0b01')
+                return Data_RawName(name=None, data=schema.names[pos:cur + 1 - base]), cur + 1 - base
             if cur + 1 >= len(data):
                 raise ProtocolError(f'{self.alias}: invalid format: compression pointer runs past the end of '
                                     'the buffer')
@@ -3378,11 +3402,12 @@ class ICMPv6(ICMP[Data_ICMPv6, Schema_ICMPv6],
         return Data_RawName(name=name, data=schema.names[pos:end - base]), end - base
 
     def _read_dnssl_labels(self, data: 'bytes', cur: 'int') -> 'tuple[list[bytes | str], int]':
-        """Read the labels at ``cur`` in ``data``, up to a zero octet or a pointer, as Wireshark reads them.
+        """Read the labels at ``cur`` in ``data``, up to the octet ending them, as Wireshark reads them.
 
         ``expand_dns_name`` reads a ``0x41`` bitstring label
         (:rfc:`2673#section-3.1`) as a count octet, then ``(count - 1) / 8 + 1``
-        octets, one for a count of zero by C's division
+        octets, one for a count of zero by C's division, and knows no length
+        for another extended label (:rfc:`6891#section-5`)
         (:file:`epan/dissectors/packet-dns.c`).
 
         Args:
@@ -3393,12 +3418,13 @@ class ICMPv6(ICMP[Data_ICMPv6, Schema_ICMPv6],
             The labels, a plain label as its octets and a bitstring label as
             Wireshark writes it: ``\\[x``, its octets in hex, ``/``, its count
             and ``]`` (:rfc:`2673#section-3.2`). Then the offset of the zero
-            octet or pointer after them, or, where they run past the end of
-            ``data``, an offset at or past that end, the last label cut there.
+            octet, pointer or other extended label after them, or, where they
+            run past the end of ``data``, an offset at or past that end, the
+            last label cut there.
 
         Raises:
-            ProtocolError: If a label type is other than a plain label, a
-                bitstring label or a pointer.
+            ProtocolError: If a label type is ``0b10``, which Wireshark
+                refuses as malformed.
 
         .. versionadded:: 1.10.0
 
@@ -3406,7 +3432,7 @@ class ICMPv6(ICMP[Data_ICMPv6, Schema_ICMPv6],
         found = []  # type: list[bytes | str]
         while cur < len(data):
             octet = data[cur]
-            if not octet or octet & 0xC0 == 0xC0:
+            if not octet or octet & 0x40 and octet != 0x41:
                 break
             if octet == 0x41:
                 bits = data[cur + 1] if cur + 1 < len(data) else 0

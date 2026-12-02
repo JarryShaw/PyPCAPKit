@@ -12,8 +12,8 @@ name's own labels as it reads a pointer's target. Under ``wireshark``:
 * labels running past the option read on into the options after it, and the name is a
   ``RawName`` of its octets in the option, which ends the list; one running past the
   message is refused;
-* another extended label among them stays refused, though Wireshark names the name
-  ``<Unknown extended label>``, as the engines page says;
+* another extended label among them ends the name past its first octet, as #3330's
+  module tests;
 * a rebuild is byte-exact, and a construction builds a ``RawName`` only under
   ``wireshark``.
 
@@ -61,15 +61,32 @@ BODY = {'cur_hop_limit': 64, 'm_flag': True, 'o_flag': True, 'router_lifetime': 
         'reachable_time': 30000, 'retrans_timer': 1000}
 
 
+def extended_among_own(tvb: bytes, offset: int) -> bool:
+    """Whether the name at ``offset`` holds an extended label but ``0x41`` among its own labels, before any pointer."""
+    while offset < len(tvb) and tvb[offset] and tvb[offset] & 0xC0 in (0x00, 0x40):
+        if tvb[offset] & 0xC0 == 0x00:
+            offset += 1 + tvb[offset]
+        elif tvb[offset] == 0x41:
+            bit_count = tvb[offset + 1] if offset + 1 < len(tvb) else 0
+            offset += 2 + int((bit_count - 1) / 8) + 1  # C's division truncates toward zero
+        else:
+            return True
+    return False
+
+
 def names_of(packet: bytes) -> 'list[tuple[Optional[bytes | str], int]]':
     """What :func:`wireshark_dnssl` reads from ``packet``'s DNSSL option, each name's octets cut at the option's end.
 
-    A name is its text, :data:`ROOT`, or None where Wireshark shows it looping or too long.
+    A name is its text, :data:`ROOT`, or None where Wireshark shows it looping, too long,
+    or holding another extended label among its own labels (#3330); :data:`UNKNOWN` where
+    it holds one at a target.
 
     """
     end, start, names = len(RA) + packet[len(RA) + 1] * 8, len(RA) + 8, []
     for name, used, _ in wireshark_dnssl(packet, len(RA)):
-        names.append((None if name in (LOOP, LONG) else name, min(used, end - start)))
+        if name in (LOOP, LONG) or name == UNKNOWN and extended_among_own(packet, start):
+            name = None
+        names.append((name, min(used, end - start)))
         start += used
     return names
 
@@ -238,20 +255,6 @@ class TestDNSSLWiresharkOwnLabels(unittest.TestCase):
                     wireshark_dnssl(packet, len(RA))
                 self.assertRefused(packet)
 
-    def test_another_extended_label_among_its_own_labels_is_refused(self) -> None:
-        for value in (0x40, 0x42, 0x7F):
-            names = b'\x03foo' + bytes([value]) + b'\x03bar\x00'
-            with self.subTest(label=f'{value:#04x}'):
-                # Wireshark ends the name at that label's first octet, then reads bar after it.
-                self.assertEqual([item[:2] for item in wireshark_dnssl(RA + dnssl(names), len(RA))],
-                                 [(UNKNOWN, 5), (b'bar', 5)])
-                self.assertRefused(RA + dnssl(names))
-        for names in (b'\x42\x03bar\x00', b'\x01a\x80\x00'):
-            with self.subTest(names=names.hex()):
-                with self.assertRaises(Malformed):
-                    wireshark_dnssl(RA + dnssl(names), len(RA))
-                self.assertRefused(RA + dnssl(names))
-
     def test_a_construction(self) -> None:
         from pcapkit.utilities.exceptions import ProtocolError
 
@@ -278,12 +281,11 @@ class TestDNSSLWiresharkOwnLabels(unittest.TestCase):
 
         with self.mimic('wireshark'), reported():
             for given, later, kwargs, error in (
-                    ([{'data': b'\x03foo\x00'}], (), {}, 'is not one name holding a bitstring label'),
-                    ([{'data': b'\x03foo' + pointer(5)}], (), {}, 'is not one name holding a bitstring label'),
-                    ([{'data': name + b'\x03net\x00'}], (), {}, 'is not one name holding a bitstring label'),
+                    ([{'data': b'\x03foo\x00'}], (), {}, 'is not one name holding an extended label'),
+                    ([{'data': b'\x03foo' + pointer(5)}], (), {}, 'is not one name holding an extended label'),
+                    ([{'data': name + b'\x03net\x00'}], (), {}, 'is not one name holding an extended label'),
                     ([{'data': b''}], (), {}, 'reads as padding'),
                     ([{'data': b'\x00\x01a'}], (), {}, 'reads as padding'),
-                    ([{'data': b'\x01a\x42\x00'}], (), {}, 'unsupported label type 0b01'),
                     ([{'data': overrun}, 'net'], (MTU,), {}, 'runs past the option, so must end it'),
                     ([{'data': overrun}], (MTU,), {'padding': bytes(8)}, 'runs past the option, so must end it'),
                     ([{'data': overrun[:-1]}], (MTU,), {}, 'no whole number of 8-octet units'),
