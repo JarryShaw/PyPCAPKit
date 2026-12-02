@@ -52,8 +52,8 @@ from pcapkit.corekit.schema.short_read import cut_on_its_own, fill_short_options
 from pcapkit.protocols.schema import Schema
 from pcapkit.protocols.transport.dccp.const import (ACK_TYPES, DCCP_MAX_HEADER_LEN,
                                                     DCCP_MIN_HEADER_LEN,
-                                                    DCCP_SINGLE_OCTET_OPTION_MAX, RESET_TYPE,
-                                                    SERVICE_TYPES)
+                                                    DCCP_SINGLE_OCTET_OPTION_MAX, OPTION_LENGTHS,
+                                                    RESET_TYPE, SERVICE_TYPES)
 from pcapkit.protocols.transport.dccp.data import DCCP as Data_DCCP
 from pcapkit.protocols.transport.dccp.data import AckVector as Data_AckVector
 from pcapkit.protocols.transport.dccp.data import AckVectorRun as Data_AckVectorRun
@@ -89,6 +89,7 @@ from pcapkit.protocols.transport.dccp.schema import UnassignedOption as Schema_U
 from pcapkit.protocols.transport.dccp.schema import header_length
 from pcapkit.protocols.transport.transport import Transport
 from pcapkit.utilities import config
+from pcapkit.utilities.conformance import nonconforming
 from pcapkit.utilities.exceptions import ProtocolError
 from pcapkit.utilities.warnings import RegistryWarning, warn
 
@@ -581,10 +582,23 @@ class DCCP(Transport[Data_DCCP, Schema_DCCP],
         Returns:
             Extracted DCCP options.
 
+        Raises:
+            ProtocolError: As :meth:`_check_option_length` does.
+
+        Warns:
+            ProtocolWarning: As :meth:`_check_option_length` does.
+
+        .. versionchanged:: 1.10.0
+
+           An option whose Length :rfc:`4340` does not allow its type is warned
+           of, and refused on a construction, whichever parser
+           :attr:`__option__` names for it (:issue:`3318`).
+
         """
         options = OrderedMultiDict()  # type: Option
         for schema in self.__header__.options:
             code = schema.type
+            self._check_option_length(schema)
             name = self._lookup_registry(self.__option__, code)
 
             if isinstance(name, str):
@@ -1238,8 +1252,7 @@ class DCCP(Transport[Data_DCCP, Schema_DCCP],
 
         Args:
             code: option type
-            opt: option data, whose length is kept, even past the 8 octets
-                :rfc:`4340#section-7.7` allows
+            opt: option data, whose length is kept
             count: count of consecutive non-data packets, written in as few
                 octets as hold it
             **kwargs: arbitrary keyword arguments
@@ -1250,6 +1263,12 @@ class DCCP(Transport[Data_DCCP, Schema_DCCP],
         Raises:
             ProtocolError: If ``count`` is not an unsigned integer that fits six
                 octets.
+
+        Note:
+            A Length :rfc:`4340#section-7.7` does not allow is not refused here
+            but by :meth:`_check_option_length`, so
+            :meth:`~pcapkit.protocols.protocol.Protocol.from_fields` refuses it
+            and a rebuild of a parse that read one round-trips.
 
         """
         if opt is not None:
@@ -1356,7 +1375,7 @@ class DCCP(Transport[Data_DCCP, Schema_DCCP],
 
         Args:
             code: option type
-            opt: option data
+            opt: option data, whose length is kept
             timestamp: timestamp, in units of 10 microseconds
             **kwargs: arbitrary keyword arguments
 
@@ -1365,6 +1384,12 @@ class DCCP(Transport[Data_DCCP, Schema_DCCP],
 
         Raises:
             ProtocolError: If ``timestamp`` does not fit four octets.
+
+        Note:
+            A Length other than ``6`` (:rfc:`4340#section-13.1`) is not refused
+            here but by :meth:`_check_option_length`, so
+            :meth:`~pcapkit.protocols.protocol.Protocol.from_fields` refuses it
+            and a rebuild of a parse that read one round-trips.
 
         """
         if opt is not None:
@@ -1386,7 +1411,7 @@ class DCCP(Transport[Data_DCCP, Schema_DCCP],
 
         Args:
             code: option type
-            opt: option data
+            opt: option data, whose length is kept
             timestamp: timestamp echoed
             elapsed: elapsed time, in hundredths of milliseconds, in two
                 octets if it fits and four otherwise; none if :data:`None`
@@ -1398,6 +1423,13 @@ class DCCP(Transport[Data_DCCP, Schema_DCCP],
         Raises:
             ProtocolError: If ``timestamp`` or ``elapsed`` does not fit four
                 octets.
+
+        Note:
+            A Length other than ``6``, ``8`` or ``10``
+            (:rfc:`4340#section-13.3`) is not refused here but by
+            :meth:`_check_option_length`, so
+            :meth:`~pcapkit.protocols.protocol.Protocol.from_fields` refuses it
+            and a rebuild of a parse that read one round-trips.
 
         """
         if opt is not None:
@@ -1424,7 +1456,7 @@ class DCCP(Transport[Data_DCCP, Schema_DCCP],
 
         Args:
             code: option type
-            opt: option data
+            opt: option data, whose length is kept
             elapsed: elapsed time, in hundredths of milliseconds, in two
                 octets if it fits and four otherwise
             **kwargs: arbitrary keyword arguments
@@ -1434,6 +1466,12 @@ class DCCP(Transport[Data_DCCP, Schema_DCCP],
 
         Raises:
             ProtocolError: If ``elapsed`` does not fit four octets.
+
+        Note:
+            A Length other than ``4`` or ``6`` (:rfc:`4340#section-13.2`) is not
+            refused here but by :meth:`_check_option_length`, so
+            :meth:`~pcapkit.protocols.protocol.Protocol.from_fields` refuses it
+            and a rebuild of a parse that read one round-trips.
 
         """
         if opt is not None:
@@ -1461,6 +1499,13 @@ class DCCP(Transport[Data_DCCP, Schema_DCCP],
 
         Returns:
             Constructed option schema.
+
+        Note:
+            A ``checksum`` other than four octets, a Length other than ``6``
+            (:rfc:`4340#section-9.3`), is not refused here but by
+            :meth:`_check_option_length`, so
+            :meth:`~pcapkit.protocols.protocol.Protocol.from_fields` refuses it
+            and a rebuild of a parse that read one round-trips.
 
         """
         if opt is not None:
@@ -1539,3 +1584,45 @@ class DCCP(Transport[Data_DCCP, Schema_DCCP],
         if length > 0xFF:
             raise ProtocolError(f'{self.alias}: [Opt {code}] option length {length} exceeds 255')
         return length
+
+    def _check_option_length(self, schema: 'Schema_Option') -> 'None':
+        """Report an option whose Length :rfc:`4340` does not allow its type.
+
+        The option is read by its Length all the same, each field taking the
+        octets that Length gives it (:issue:`3318`).
+
+        Args:
+            schema: parsed option schema; one of a type that
+                :data:`~pcapkit.protocols.transport.dccp.const.OPTION_LENGTHS`
+                lacks passes
+
+        Raises:
+            ProtocolError: On a construction, if the Length is none that
+                :data:`~pcapkit.protocols.transport.dccp.const.OPTION_LENGTHS`
+                gives the type; on a parse too, for an NDP Count of Length ``2``
+                under :data:`~pcapkit.utilities.config.MIMIC` ``'wireshark'``,
+                as :ref:`mimic-mode` lists.
+
+        Warns:
+            ProtocolWarning: If, on a parse or a rebuild, the Length is none
+                that :data:`~pcapkit.protocols.transport.dccp.const.OPTION_LENGTHS`
+                gives the type.
+
+        .. versionadded:: 1.10.0
+
+        """
+        lengths = OPTION_LENGTHS.get(schema.type)
+        if lengths is None or schema.length in lengths:
+            return
+        *head, last = lengths
+        if len(head) > 1 and last - head[0] == len(head):
+            allowed = f'{head[0]} to {last}'
+        elif head:
+            allowed = f'{", ".join(map(str, head))} or {last}'
+        else:
+            allowed = str(last)
+        # NOTE: Wireshark's ``dissect_options`` flags the others and reads on, but on a protocol tree
+        # an NDP Count of no octet throws ``ReportedBoundsError`` from ``get_uint64_value``.
+        refused = config.MIMIC == 'wireshark' and schema.type == Enum_Option.NDP_Count and schema.length == 2
+        nonconforming(f'{self.alias}: [Opt {schema.type}] invalid length: {schema.length}, not {allowed}',
+                      mimic='refuse' if refused else None)
