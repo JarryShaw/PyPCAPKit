@@ -37,6 +37,9 @@ _RECORD_SIZE_LIMIT_MIN = 64
 #: ``_tls_named_curves`` in :file:`scapy/layers/tls/crypto/groups.py`, so that an empty
 #: one fails ``KeyShareEntry.post_dissection`` and Scapy keeps its hello as ``Raw``.
 _SCAPY_CURVES = frozenset((*range(1, 31), 0xFF01, 0xFF02))
+#: Wireshark alone, as a rule's ``refused_by`` or ``flagged_by`` names it for
+#: :meth:`SSL._mimic <pcapkit.protocols.application.ssl.protocol.SSL._mimic>`.
+_WIRESHARK = ('wireshark',)
 
 #: The content types a genuine record may carry. An allowlist rather than
 #: every :class:`~pcapkit.const.tls.content_type.ContentType` member: 0 is

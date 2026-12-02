@@ -548,7 +548,8 @@ class TLS(SSL[Data_TLS, Schema_TLS], schema=Schema_TLS, data=Data_TLS):
         else:
             self._alias = 'TLS'
 
-        self._check_tls_record(schema, tls13=tls13)
+        self._check_tls_record(schema, tls13=tls13,
+                               trailing=available > self.length + schema.length)
         content = self._read_tls_content(schema.content_type, schema.fragment, dtls=False)
         tls = Data_TLS(
             content_type=schema.content_type,

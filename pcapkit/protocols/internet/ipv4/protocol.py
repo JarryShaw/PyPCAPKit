@@ -276,7 +276,9 @@ class IPv4(IP[Data_IPv4, Schema_IPv4],
        * A Record Route, Loose or Strict Source Route pointer below 4, or a
          Timestamp pointer below 5 (:rfc:`791#section-3.1`), is warned of on a
          parse, rather than refused, and refused on a construction alone; under
-         :data:`~pcapkit.utilities.config.MIMIC`, neither (:issue:`3267`).
+         :data:`~pcapkit.utilities.config.MIMIC`, neither (:issue:`3267`), but
+         for a route pointer under ``'wireshark'``, which flags it
+         (:issue:`3316`).
        * A route pointer that misses an address boundary, or a Timestamp
          pointer that misses an entry boundary, which :rfc:`791#section-3.1` is
          silent on, is warned of on a parse, a rebuild and a construction;
@@ -1109,14 +1111,15 @@ class IPv4(IP[Data_IPv4, Schema_IPv4],
             ProtocolError: If the route is no whole number of addresses; or, on a
                 construction, if the pointer is below 4, the smallest legal value
                 (:rfc:`791#section-3.1`), unless
-                :data:`~pcapkit.utilities.config.MIMIC` is set, as each engine it
-                names reads one. A ``length`` ending before the pointer is the
-                option list's to report (:issue:`3258`).
+                :data:`~pcapkit.utilities.config.MIMIC` is ``'dpkt'`` or ``'scapy'``,
+                which read one silently. A ``length`` ending before the pointer is
+                the option list's to report (:issue:`3258`).
 
         Warns:
             ProtocolWarning: If, on a parse or a rebuild, the pointer is below 4,
-                unless :data:`~pcapkit.utilities.config.MIMIC` is set; the slots
-                are then read as for a pointer of 4, as
+                unless :data:`~pcapkit.utilities.config.MIMIC` is ``'dpkt'`` or
+                ``'scapy'``, which read one silently where Wireshark flags it
+                (:issue:`3316`); the slots are then read as for a pointer of 4, as
                 :func:`~pcapkit.utilities.conformance.nonconforming` reads on. Or,
                 on a construction too, if it misses an address boundary, which
                 :rfc:`791#section-3.1` is silent on, unless
@@ -1127,11 +1130,11 @@ class IPv4(IP[Data_IPv4, Schema_IPv4],
         """
         if schema.length >= 3 and (schema.length - 3) % 4 != 0:
             raise ProtocolError(f'{self.alias}: [OptNo {schema.type}] invalid format')
-        # NOTE: Wireshark, DPKT and Scapy all read such a pointer on (#3267); one the cut left as
-        # zero is the short read's, as is one past a Length the option list reports (#3258).
+        # NOTE: DPKT and Scapy read such a pointer on silently, and Wireshark flags it (#3267, #3316); one
+        # the cut left as zero is the short read's, as is one past a Length the option list reports (#3258).
         if schema.pointer < 4 and schema.length >= 3 and not cut_on_its_own(schema, 'pointer'):
             nonconforming(f'{self.alias}: [OptNo {schema.type}] invalid format: pointer too small: {schema.pointer}',
-                          mimic='accept' if config.MIMIC else None)
+                          mimic='accept' if config.MIMIC in ('dpkt', 'scapy') else None)
         elif schema.pointer >= 4 and (schema.pointer - 4) % 4:
             # RFC 791 is silent on a pointer inside an address. Wireshark flags it as
             # ei_ip_opt_ptr_middle_address, and DPKT and Scapy read it silently (#3280).
@@ -1320,8 +1323,9 @@ class IPv4(IP[Data_IPv4, Schema_IPv4],
             ProtocolError: On a construction, if the pointer is below 5, the
                 smallest legal value (:rfc:`791#section-3.1`), unless
                 :data:`~pcapkit.utilities.config.MIMIC` is set, as each engine it
-                names reads one. A ``length`` below 4 is the option list's to
-                report (:issue:`3258`).
+                names reads one silently, Wireshark labelling it with no expert
+                info. A ``length`` below 4 is the option list's to report
+                (:issue:`3258`).
 
         Warns:
             ProtocolWarning: If, on a parse or a rebuild, the pointer is below 5,
@@ -1336,8 +1340,8 @@ class IPv4(IP[Data_IPv4, Schema_IPv4],
                 :func:`~pcapkit.utilities.conformance.anomalous`.
 
         """
-        # NOTE: Wireshark, DPKT and Scapy all read such a pointer on (#3267); one the cut left as
-        # zero is the short read's, as is one past a Length the option list reports (#3258).
+        # NOTE: Wireshark, DPKT and Scapy all read such a pointer on silently (#3267, #3316); one the cut
+        # left as zero is the short read's, as is one past a Length the option list reports (#3258).
         if schema.pointer < 5 and schema.length >= 3 and not cut_on_its_own(schema, 'pointer'):
             nonconforming(f'{self.alias}: [OptNo {schema.type}] invalid format: pointer too small: {schema.pointer}',
                           mimic='accept' if config.MIMIC else None)
@@ -1481,14 +1485,15 @@ class IPv4(IP[Data_IPv4, Schema_IPv4],
             ProtocolError: If the route is no whole number of addresses; or, on a
                 construction, if the pointer is below 4, the smallest legal value
                 (:rfc:`791#section-3.1`), unless
-                :data:`~pcapkit.utilities.config.MIMIC` is set, as each engine it
-                names reads one. A ``length`` ending before the pointer is the
-                option list's to report (:issue:`3258`).
+                :data:`~pcapkit.utilities.config.MIMIC` is ``'dpkt'`` or ``'scapy'``,
+                which read one silently. A ``length`` ending before the pointer is
+                the option list's to report (:issue:`3258`).
 
         Warns:
             ProtocolWarning: If, on a parse or a rebuild, the pointer is below 4,
-                unless :data:`~pcapkit.utilities.config.MIMIC` is set; the slots
-                are then read as for a pointer of 4, as
+                unless :data:`~pcapkit.utilities.config.MIMIC` is ``'dpkt'`` or
+                ``'scapy'``, which read one silently where Wireshark flags it
+                (:issue:`3316`); the slots are then read as for a pointer of 4, as
                 :func:`~pcapkit.utilities.conformance.nonconforming` reads on. Or,
                 on a construction too, if it misses an address boundary, which
                 :rfc:`791#section-3.1` is silent on, unless
@@ -1499,11 +1504,11 @@ class IPv4(IP[Data_IPv4, Schema_IPv4],
         """
         if schema.length >= 3 and (schema.length - 3) % 4 != 0:
             raise ProtocolError(f'{self.alias}: [OptNo {schema.type}] invalid format')
-        # NOTE: Wireshark, DPKT and Scapy all read such a pointer on (#3267); one the cut left as
-        # zero is the short read's, as is one past a Length the option list reports (#3258).
+        # NOTE: DPKT and Scapy read such a pointer on silently, and Wireshark flags it (#3267, #3316); one
+        # the cut left as zero is the short read's, as is one past a Length the option list reports (#3258).
         if schema.pointer < 4 and schema.length >= 3 and not cut_on_its_own(schema, 'pointer'):
             nonconforming(f'{self.alias}: [OptNo {schema.type}] invalid format: pointer too small: {schema.pointer}',
-                          mimic='accept' if config.MIMIC else None)
+                          mimic='accept' if config.MIMIC in ('dpkt', 'scapy') else None)
         elif schema.pointer >= 4 and (schema.pointer - 4) % 4:
             # RFC 791 is silent on a pointer inside an address. Wireshark flags it as
             # ei_ip_opt_ptr_middle_address, and DPKT and Scapy read it silently (#3280).
@@ -1603,14 +1608,15 @@ class IPv4(IP[Data_IPv4, Schema_IPv4],
             ProtocolError: If the route is no whole number of addresses; or, on a
                 construction, if the pointer is below 4, the smallest legal value
                 (:rfc:`791#section-3.1`), unless
-                :data:`~pcapkit.utilities.config.MIMIC` is set, as each engine it
-                names reads one. A ``length`` ending before the pointer is the
-                option list's to report (:issue:`3258`).
+                :data:`~pcapkit.utilities.config.MIMIC` is ``'dpkt'`` or ``'scapy'``,
+                which read one silently. A ``length`` ending before the pointer is
+                the option list's to report (:issue:`3258`).
 
         Warns:
             ProtocolWarning: If, on a parse or a rebuild, the pointer is below 4,
-                unless :data:`~pcapkit.utilities.config.MIMIC` is set; the slots
-                are then read as for a pointer of 4, as
+                unless :data:`~pcapkit.utilities.config.MIMIC` is ``'dpkt'`` or
+                ``'scapy'``, which read one silently where Wireshark flags it
+                (:issue:`3316`); the slots are then read as for a pointer of 4, as
                 :func:`~pcapkit.utilities.conformance.nonconforming` reads on. Or,
                 on a construction too, if it misses an address boundary, which
                 :rfc:`791#section-3.1` is silent on, unless
@@ -1621,11 +1627,11 @@ class IPv4(IP[Data_IPv4, Schema_IPv4],
         """
         if schema.length >= 3 and (schema.length - 3) % 4 != 0:
             raise ProtocolError(f'{self.alias}: [OptNo {schema.type}] invalid format')
-        # NOTE: Wireshark, DPKT and Scapy all read such a pointer on (#3267); one the cut left as
-        # zero is the short read's, as is one past a Length the option list reports (#3258).
+        # NOTE: DPKT and Scapy read such a pointer on silently, and Wireshark flags it (#3267, #3316); one
+        # the cut left as zero is the short read's, as is one past a Length the option list reports (#3258).
         if schema.pointer < 4 and schema.length >= 3 and not cut_on_its_own(schema, 'pointer'):
             nonconforming(f'{self.alias}: [OptNo {schema.type}] invalid format: pointer too small: {schema.pointer}',
-                          mimic='accept' if config.MIMIC else None)
+                          mimic='accept' if config.MIMIC in ('dpkt', 'scapy') else None)
         elif schema.pointer >= 4 and (schema.pointer - 4) % 4:
             # RFC 791 is silent on a pointer inside an address. Wireshark flags it as
             # ei_ip_opt_ptr_middle_address, and DPKT and Scapy read it silently (#3280).

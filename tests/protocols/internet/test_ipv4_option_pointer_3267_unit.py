@@ -12,7 +12,10 @@ option. As ruled on #3234, through :func:`pcapkit.utilities.conformance.nonconfo
 * a construction from fields is refused, the option given as octets, as a schema or in
   the container a parse hands back;
 * under ``PCAPKIT_MIMIC``, whose every engine reads such a pointer on, nothing is
-  reported and a construction builds;
+  reported and a construction builds, but for a route pointer under ``wireshark``, which
+  ``dissect_ipopt_record_route`` and ``dissect_ipopt_route`` flag as
+  ``ei_ip_opt_ptr_before_address``, so it is as unset (#3316); ``dissect_ipopt_timestamp``
+  only labels a Timestamp pointer;
 * parsed on its own, a pointer the cut left as zero is the short read's (#2880).
 
 Each frame is extracted with :func:`pcapkit.extract` from a PCAP savefile built here.
@@ -59,6 +62,11 @@ OPTIONS = {
 def message(code: int, pointer: int) -> str:
     """What the parse of option ``code`` reports of ``pointer``."""
     return f'IPv4: [OptNo {code}] invalid format: pointer too small: {pointer}'
+
+
+def as_unset(value: 'Optional[str]', code: int) -> bool:
+    """Whether option ``code``'s pointer is reported under ``value``: unset, or a route's under Wireshark."""
+    return value is None or (value == 'wireshark' and code != 68)
 
 
 def datagram(options: bytes) -> bytes:
@@ -128,7 +136,7 @@ class TestIPv4OptionPointer(unittest.TestCase):
             for value in VALUES:
                 with self.subTest(option=label, mimic=value), mimic(value):
                     ipv4, messages = self.extract(octets)
-                    self.assertEqual(messages, [] if value else [message(code, pointer)])
+                    self.assertEqual(messages, [message(code, pointer)] if as_unset(value, code) else [])
                     self.assertEqual(type(ipv4.payload).__name__, 'UDP')
                     self.assertEqual(ipv4.payload.info.dstport, 9)
 
@@ -158,7 +166,8 @@ class TestIPv4OptionPointer(unittest.TestCase):
                             with reported() as messages:
                                 rebuilt = IPv4.from_data(data)
                             self.assertEqual((rebuilt.data.hex(), rebuilt.info, messages),
-                                             (ipv4.data.hex(), ipv4.info, [] if value else [message(code, pointer)]))
+                                             (ipv4.data.hex(), ipv4.info,
+                                              [message(code, pointer)] if as_unset(value, code) else []))
 
     def test_a_construction_is_refused(self) -> None:
         from pcapkit.utilities.exceptions import ProtocolError
@@ -171,15 +180,18 @@ class TestIPv4OptionPointer(unittest.TestCase):
                 'schema': [ipv4.__header__.options[0]],
                 'container': ipv4.info.options,
             }
-            for form, options in given.items():
-                with self.subTest(option=label, given=form), \
-                        self.assertRaisesRegex(ProtocolError, re.escape(message(code, pointer)) + '$'):
-                    self.construct(options)
+            for value in VALUES[:2]:
+                if not as_unset(value, code):
+                    continue
+                for form, options in given.items():
+                    with self.subTest(option=label, mimic=value, given=form), mimic(value), \
+                            self.assertRaisesRegex(ProtocolError, re.escape(message(code, pointer)) + '$'):
+                        self.construct(options)
 
     def test_under_a_mimic_value_a_construction_builds(self) -> None:
         from pcapkit.protocols.internet.ipv4.protocol import IPv4
 
-        for label, (octets, _, _, _, _) in OPTIONS.items():
+        for label, (octets, code, _, _, _) in OPTIONS.items():
             with reported():
                 ipv4, _ = self.extract(octets)
             given = {
@@ -188,6 +200,8 @@ class TestIPv4OptionPointer(unittest.TestCase):
                 'container': ipv4.info.options,
             }
             for value in VALUES[1:]:
+                if as_unset(value, code):
+                    continue
                 for form, options in given.items():
                     with self.subTest(option=label, mimic=value, given=form), mimic(value):
                         with reported() as messages:

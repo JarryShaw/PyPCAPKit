@@ -444,7 +444,12 @@ switch follows, and how a site refuses under its RFC, are on :ref:`rfc-conforman
        as ``ssl_dissect_hnd_hello_ext_status_request`` reads it, and as an
        ``OCSPResponseList`` (:rfc:`6961#section-2.2`) in a TLS ``Certificate``,
        as ``tls_dissect_hnd_certificate_status`` reads it
-       (:file:`dissectors/packet-tls-utils.c`)
+       (:file:`dissectors/packet-tls-utils.c`). An empty ``ocsp_response_list``
+       warns on a parse and is refused on a construction, as ``ssl_add_vector``
+       reads on but flags it (:issue:`3316`); an empty ``OCSPResponse`` in it
+       is as unset too, so read and built silently, as
+       :rfc:`6961#section-2.2` allows it, though ``tls_dissect_ocsp_response``
+       flags it
    * -
      - ``dpkt``
      - as unset: ``parse_extensions`` keeps every extension as its type and
@@ -498,11 +503,20 @@ switch follows, and how a site refuses under its RFC, are on :ref:`rfc-conforman
        another record, opens none past ``2 ** 14 + 2048``.
    * -
      - ``wireshark``
-     - each is read and built: ``dissect_ssl3_record`` and
-       ``dissect_dtls_record`` (:file:`dissectors/packet-tls.c`,
-       :file:`dissectors/packet-dtls.c`) call ``ssl_check_record_length``, which
-       adds expert info for the length and an empty record, and
-       ``ssl_dissect_change_cipher_spec`` reads any value
+     - a length past ``2 ** 14 + 2048``, and an empty ``handshake``, ``alert``
+       or ``change_cipher_spec`` record that octets follow, are as unset, as
+       ``dissect_ssl3_record`` and ``dissect_dtls_record``
+       (:file:`dissectors/packet-tls.c`, :file:`dissectors/packet-dtls.c`) call
+       ``ssl_check_record_length``, which flags each with
+       ``record_length_invalid`` (:issue:`3316`); such an empty record ending
+       the octets read is refused, as both read the octet after its header. A
+       record read as TLS 1.3 or DTLS 1.3 past ``2 ** 14 + 256``, but not
+       ``2 ** 14 + 2048``, is read and built silently, as
+       ``ssl_check_record_length`` bounds a TLS record by ``2 ** 14 + 256`` only
+       once an earlier hello has made the session TLS 1.3, and a DTLS one never.
+       It bounds such a session's later records so too, which :mod:`pcapkit`
+       does not follow, as it reads each record on its own.
+       ``ssl_dissect_change_cipher_spec`` reads any value silently
        (:file:`dissectors/packet-tls-utils.c`)
    * -
      - ``dpkt``
@@ -524,11 +538,12 @@ switch follows, and how a site refuses under its RFC, are on :ref:`rfc-conforman
        past them
    * -
      - ``wireshark``
-     - it is read and built: ``dissect_dtls13_record`` reads a unified header's
-       ciphertext of any length, ``dtls13_setup_keys`` declining to decrypt a
-       short one, and ``dissect_dtls_record`` adds expert info for a
-       ``tls12_cid`` record's through ``ssl_check_record_length``
-       (:file:`dissectors/packet-dtls.c`)
+     - a unified header's is read and built silently, as
+       ``dissect_dtls13_record`` reads its ciphertext of any length,
+       ``dtls13_setup_keys`` declining to decrypt a short one; a ``tls12_cid``
+       record's is as unset, as ``dissect_dtls_record`` flags it through
+       ``ssl_check_record_length`` (:file:`dissectors/packet-dtls.c`,
+       :issue:`3316`)
    * -
      - ``dpkt``
      - as unset, since DPKT has no DTLS dissector: ``UDP`` keeps a datagram's
@@ -551,10 +566,13 @@ switch follows, and how a site refuses under its RFC, are on :ref:`rfc-conforman
        construction; an odd ``cipher_suites`` is kept as its octets
    * -
      - ``wireshark``
-     - each is read and built: ``ssl_dissect_hnd_hello_common`` reads a
-       session ID of any length, ``ssl_dissect_hnd_cli_hello`` reads each
-       vector through ``ssl_add_vector``, which adds expert info, and the whole
-       suites of an odd one, ``ssl_end_vector`` flagging the octet left, and
+     - an empty or odd ``cipher_suites`` and empty
+       ``legacy_compression_methods`` are as unset, as
+       ``ssl_dissect_hnd_cli_hello`` reads each vector through
+       ``ssl_add_vector``, which flags one under its bound, and the whole suites
+       of an odd one, ``ssl_end_vector`` flagging the octet left
+       (:issue:`3316`). The others are read and built silently, as
+       ``ssl_dissect_hnd_hello_common`` reads a session ID of any length and
        ``ssl_dissect_hnd_extension`` bounds no list
        (:file:`dissectors/packet-tls-utils.c`)
    * -
@@ -577,16 +595,35 @@ switch follows, and how a site refuses under its RFC, are on :ref:`rfc-conforman
        ``HostName``, ``ProtocolName`` or ``key_exchange``, a
        ``server_name_list`` naming two host names (:rfc:`6066#section-3`),
        padding other than zeros (:rfc:`7685#section-3`), a
-       ``record_size_limit`` below 64 (:rfc:`8449#section-4`), and a
-       ``ClientHello``'s ``supported_versions`` of an odd number of octets,
-       kept as its octets (:rfc:`9846#section-4.3.1`), warn on a parse and are
-       refused on a construction
+       ``record_size_limit`` below 64 (:rfc:`8449#section-4`), a
+       ``ClientHello``'s ``supported_versions`` of an odd number of octets
+       (:rfc:`9846#section-4.3.1`), and an ``encrypted_client_hello`` config's
+       ``cipher_suites`` under 4 octets or of no whole number of 4-octet suites
+       (:rfc:`9849#section-4`), the last two kept as the extension's octets
+       where their items do not tile, warn on a parse and are refused on a
+       construction
    * -
      - ``wireshark``
-     - each is read and built, as the dissector ``ssl_dissect_hnd_extension``
-       calls for its type reads it, ``ssl_add_vector`` adding expert info at
-       most (:file:`dissectors/packet-tls-utils.c`), but an empty
-       ``status_request_v2`` list, as its row above has it
+     - a vector under its RFC's bound is as unset where the dissector
+       ``ssl_dissect_hnd_extension`` calls for its type reads it through
+       ``ssl_add_vector``, which flags it, and so are an odd
+       ``supported_versions`` and ``cipher_suites`` of no whole number of
+       suites, whose octets left ``ssl_end_vector`` flags (:issue:`3316`). But
+       an empty first ``ProtocolName`` ending a ``ClientHello`` is refused, as
+       ``ssl_dissect_hnd_hello_ext_alpn`` reads its first octet for the JA4
+       fingerprint, past the hello. The others are read and built silently: an
+       empty ``ec_point_format_list``, ``HpkePublicKey``, ``public_name`` or
+       ``encrypted_client_hello`` payload, each of which
+       ``ssl_dissect_hnd_hello_ext_ec_point_formats`` or
+       ``ssl_dissect_hnd_hello_ext_ech`` reads by its length alone; an empty
+       ``ResponderID``, as ``ssl_dissect_hnd_hello_ext_status_request`` leaves
+       the ``responder_id_list`` undecoded, noting a non-empty one with
+       ``hs_ext_cert_status_undecoded`` whatever it holds; and two host names,
+       padding other than zeros and a ``record_size_limit`` below 64, which
+       their dissectors check none of. ``tls_dissect_sct`` reads the fields of
+       an empty ``SerializedSCT`` from the octets after it, refusing where they
+       run out, which :mod:`pcapkit` does not follow, as those octets are not
+       the SCT's (:file:`dissectors/packet-tls-utils.c`)
    * -
      - ``dpkt``
      - a TLS extension's is read and built, as ``parse_extensions`` keeps each
@@ -749,10 +786,12 @@ switch follows, and how a site refuses under its RFC, are on :ref:`rfc-conforman
        refused on a fresh build (:rfc:`791#section-3.1`)
    * -
      - ``wireshark``
-     - it is read and built: ``dissect_ipopt_record_route`` and
-       ``dissect_ipopt_route`` add expert info and skip the route's addresses,
-       ``dissect_ipopt_timestamp`` labels the pointer, and ``dissect_ip_options``
-       goes on to the next option (:file:`dissectors/packet-ip.c`)
+     - a route pointer is as unset, as ``dissect_ipopt_record_route`` and
+       ``dissect_ipopt_route`` flag it ``ei_ip_opt_ptr_before_address`` and skip
+       the route's addresses (:issue:`3316`); a Timestamp pointer is read and
+       built silently, as ``dissect_ipopt_timestamp`` only labels it, with no
+       expert info. ``dissect_ip_options`` goes on to the next option either way
+       (:file:`dissectors/packet-ip.c`)
    * -
      - ``dpkt``
      - it is read and built, as ``IP.unpack`` keeps the options as raw octets
@@ -1231,18 +1270,24 @@ switch follows, and how a site refuses under its RFC, are on :ref:`rfc-conforman
      - unset
      - a ``Hdr Ext Len``, ``Pad``, ``CmprI`` and ``CmprE`` giving no whole
        number of addresses, at least one (:rfc:`6554#section-4.2`), warn on a
-       parse and on a construction, as the RFC refuses none
+       parse and on a construction, as the RFC refuses none; a ``Pad`` other
+       than ``0`` where ``CmprI`` and ``CmprE`` are both ``0``
+       (:rfc:`6554#section-3`) warns on a parse and is refused on a
+       construction
    * -
      - ``wireshark``
      - they are read and built silently, as ``dissect_routing6_rpl`` truncates
        the count, and reads no address under a ``Hdr Ext Len`` of ``0``;
        otherwise a count the truncation leaves below ``0`` is as unset, and one
-       of ``1`` whose ``Addresses[n]`` overruns the header is refused
-       (:file:`dissectors/packet-ipv6.c`)
+       of ``1`` whose ``Addresses[n]`` overruns the header is refused. Such a
+       ``Pad`` is as unset, as ``dissect_routing6_rpl`` flags it
+       ``ei_ipv6_routing_rpl_cmpri_cmpre_pad`` (:file:`dissectors/packet-ipv6.c`,
+       :issue:`3316`)
    * -
      - ``dpkt``
      - they are read and built silently, as ``IP6RoutingHeader.unpack`` checks
-       no ``Hdr Ext Len`` (:file:`dpkt/ip6.py`)
+       no ``Hdr Ext Len`` and reads the ``CmprI``, ``CmprE`` and ``Pad`` word
+       as reserved bits (:file:`dpkt/ip6.py`)
    * -
      - ``scapy``
      - as for a Type 2 header's ``Hdr Ext Len``

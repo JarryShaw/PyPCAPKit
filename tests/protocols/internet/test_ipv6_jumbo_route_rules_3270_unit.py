@@ -96,7 +96,8 @@ RPLS = {
     'Hdr Ext Len 1, CmprI 0, CmprE 0: Addresses[n] cut': rpl(1, 0, 0, 0),
     'Hdr Ext Len 0': rpl(0, 0, 0, 0),
     'Hdr Ext Len 1, CmprI 15: a count below zero': rpl(1, 15, 0, 0),
-    'Hdr Ext Len 2, Pad 4: Addresses[n] into the Pad': rpl(2, 0, 0, 4),
+    # CmprE 1 keeps Pad 4 clear of RFC 6554 section 3's Pad rule for CmprI = CmprE = 0 (#3316).
+    'Hdr Ext Len 2, CmprE 1, Pad 4: Addresses[n] into the Pad': rpl(2, 0, 1, 4),
 }
 
 

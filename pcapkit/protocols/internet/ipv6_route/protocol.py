@@ -160,6 +160,11 @@ class IPv6_Route(IPv6_Ext[Data_IPv6_Route, Schema_IPv6_Route],
          construction, where it was read and built silently, as it still is
          under :envvar:`PCAPKIT_MIMIC` set to ``'dpkt'`` or ``'scapy'``
          (:issue:`3308`).
+       * An RPL header whose ``Pad`` is not 0 where ``CmprI`` and ``CmprE``
+         are both 0 (:rfc:`6554#section-3`) is warned of on a parse and
+         refused on a construction, where it was read and built silently, as
+         :envvar:`PCAPKIT_MIMIC` set to ``'dpkt'`` or ``'scapy'`` still reads
+         its word (:issue:`3316`).
 
     """
 
@@ -766,12 +771,18 @@ class IPv6_Route(IPv6_Ext[Data_IPv6_Route, Schema_IPv6_Route],
                 :data:`~pcapkit.utilities.config.MIMIC` names an engine that
                 accepts or refuses it. The RFC refuses none, so a construction
                 warns too. Octets past ``Addresses[n]`` are then the last item
-                of ``ip``, as read.
+                of ``ip``, as read. Or, on a parse or a rebuild, if ``Pad`` is
+                not 0 where ``CmprI`` and ``CmprE`` are both 0
+                (:rfc:`6554#section-3`), which a construction refuses, unless
+                :data:`~pcapkit.utilities.config.MIMIC` names an engine that
+                accepts or refuses it.
 
         .. versionchanged:: 1.10.0
 
            Such a header is read on and warned of, where it was refused, but
-           for a ``Pad`` running past ``Hdr Ext Len`` (:issue:`3270`).
+           for a ``Pad`` running past ``Hdr Ext Len`` (:issue:`3270`). A
+           ``Pad`` other than 0 with ``CmprI`` and ``CmprE`` both 0 warns on a
+           parse and is refused on a construction (:issue:`3316`).
 
         """
         # NOTE: The check is that :rfc:`6554#section-4.2`'s count ``n`` divides out non-negative
@@ -784,6 +795,13 @@ class IPv6_Route(IPv6_Ext[Data_IPv6_Route, Schema_IPv6_Route],
         if pad_len > header.length * 8:
             raise ProtocolError(f'{self.alias}: [TypeNo {header.type}] invalid format: '
                                 f'Pad {pad_len} runs past Hdr Ext Len {header.length}')
+
+        # NOTE: Wireshark flags such a Pad as ei_ipv6_routing_rpl_cmpri_cmpre_pad; DPKT and Scapy
+        # read the word it is in as reserved bits (#3316).
+        if not cmpr_i and not cmpr_e and pad_len:
+            nonconforming(f'{self.alias}: [TypeNo {header.type}] invalid format: '
+                          f'Pad {pad_len} with CmprI and CmprE both 0',
+                          mimic=self._mimic(header.length, None))
 
         remainder = header.length * 8 - pad_len - (16 - cmpr_e)
         if remainder < 0 or remainder % (16 - cmpr_i) != 0:
@@ -1057,7 +1075,7 @@ class IPv6_Route(IPv6_Ext[Data_IPv6_Route, Schema_IPv6_Route],
         Returns:
             ``wireshark`` under ``'wireshark'``; ``'accept'`` under ``'dpkt'``,
             whose ``IP6RoutingHeader.unpack`` in :file:`dpkt/ip6.py` checks
-            neither rule; under ``'scapy'``, ``'refuse'`` for an odd
+            none of these rules; under ``'scapy'``, ``'refuse'`` for an odd
             ``Hdr Ext Len``, as ``IPv6ExtHdrRouting`` in
             :file:`scapy/layers/inet6.py` reads ``8 * Hdr Ext Len`` octets as
             whole addresses, and ``'accept'`` otherwise; :obj:`None` unset.

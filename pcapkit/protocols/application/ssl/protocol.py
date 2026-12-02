@@ -59,13 +59,14 @@ from pcapkit.corekit.fields.numbers import NumberField
 from pcapkit.corekit.fields.strings import BytesField
 from pcapkit.corekit.protochain import ProtoChain
 from pcapkit.protocols.application.application import Application
-from pcapkit.protocols.application.ssl.const import (_DTLS_VERSION_MAJOR, _ECH_CONFIRMATION_LENGTH,
-                                                     _ECH_INNER, _ECH_OUTER, _HOST_NAME,
-                                                     _HRR_RANDOM, _OCSP_REQUEST_TYPES,
-                                                     _RECORD_MAX_LENGTH, _RECORD_SIZE_LIMIT_MIN,
-                                                     _SCAPY_CURVES, _SESSION_ID_MAX_LENGTH,
+from pcapkit.protocols.application.ssl.const import (_DTLS_VERSION_MAJOR, _ECH_CONFIG_VERSION,
+                                                     _ECH_CONFIRMATION_LENGTH, _ECH_INNER,
+                                                     _ECH_OUTER, _HOST_NAME, _HRR_RANDOM,
+                                                     _OCSP_REQUEST_TYPES, _RECORD_MAX_LENGTH,
+                                                     _RECORD_SIZE_LIMIT_MIN, _SCAPY_CURVES,
+                                                     _SESSION_ID_MAX_LENGTH,
                                                      _TLS13_RECORD_MAX_LENGTH, _TLS_VERSION_MAJOR,
-                                                     _WIRE_CONTENT_TYPES)
+                                                     _WIRE_CONTENT_TYPES, _WIRESHARK)
 from pcapkit.protocols.application.ssl.data import Alert as Data_Alert
 from pcapkit.protocols.application.ssl.data import \
     CertificateCompressionAlgorithms as Data_CertificateCompressionAlgorithms
@@ -704,21 +705,23 @@ _RULED_TYPES = {
 }  # type: dict[Type[Any], Enum_ExtensionType | int]
 
 #: The ``extension_data`` vectors whose RFC bound only an empty one breaks, as
-#: ``(data model, field)``: :rfc:`9846#section-4.3.7`, :rfc:`8422#section-5.1.2`,
-#: :rfc:`9846#section-4.3.3`, :rfc:`8879#section-3`, :rfc:`9846#section-4.3.1`,
-#: :rfc:`9846#section-4.3.2` and :rfc:`9846#section-4.3.9`.
+#: ``(data model, field, flagged_by)``: :rfc:`9846#section-4.3.7`,
+#: :rfc:`8422#section-5.1.2`, :rfc:`9846#section-4.3.3`, :rfc:`8879#section-3`,
+#: :rfc:`9846#section-4.3.1`, :rfc:`9846#section-4.3.2` and :rfc:`9846#section-4.3.9`.
+#: ``flagged_by`` is as :func:`_extension_rules` yields it.
 _NONEMPTY = (
-    (Data_NamedGroupList, 'named_group_list'),
-    (Data_ECPointFormatList, 'ec_point_format_list'),
-    (Data_SignatureSchemeList, 'supported_signature_algorithms'),
-    (Data_CertificateCompressionAlgorithms, 'algorithms'),
-    (Data_SupportedVersionsClientHello, 'versions'),
-    (Data_Cookie, 'cookie'),
-    (Data_PskKeyExchangeModes, 'ke_modes'),
-)  # type: tuple[tuple[Type[Any], str], ...]
+    (Data_NamedGroupList, 'named_group_list', _WIRESHARK),
+    (Data_ECPointFormatList, 'ec_point_format_list', ()),
+    (Data_SignatureSchemeList, 'supported_signature_algorithms', _WIRESHARK),
+    (Data_CertificateCompressionAlgorithms, 'algorithms', _WIRESHARK),
+    (Data_SupportedVersionsClientHello, 'versions', _WIRESHARK),
+    (Data_Cookie, 'cookie', _WIRESHARK),
+    (Data_PskKeyExchangeModes, 'ke_modes', _WIRESHARK),
+)  # type: tuple[tuple[Type[Any], str, tuple[str, ...]], ...]
 
 
-def _extension_rules(ext_type: 'Enum_ExtensionType', data: 'Any') -> 'Iterator[tuple[str, tuple[str, ...]]]':
+def _extension_rules(ext_type: 'Enum_ExtensionType', data: 'Any', *,
+                     ends_hello: 'bool' = False) -> 'Iterator[tuple[str, tuple[str, ...], tuple[str, ...]]]':
     """The vector bounds and value rules a decoded ``extension_data`` breaks.
 
     Each is a bound its RFC gives a vector, or a value rule, that the decoder
@@ -728,10 +731,14 @@ def _extension_rules(ext_type: 'Enum_ExtensionType', data: 'Any') -> 'Iterator[t
         ext_type: Extension type.
         data: A decoded ``extension_data``. One that is not the shipped decoding
             of ``ext_type``, as :data:`_RULED_TYPES` has it, breaks none.
+        ends_hello: Whether the extension ends a ``ClientHello``, past which
+            Wireshark's JA4 fingerprint reads an empty first ``ProtocolName``.
 
     Yields:
-        What is wrong, once per offending field, and the engines of
-        :meth:`SSL._mimic` that refuse it.
+        What is wrong, once per offending field; the engines of
+        :meth:`SSL._mimic` that refuse it; and those that read it on but flag
+        it, as Wireshark's dissector for the type does where it reads the
+        vector through ``ssl_add_vector`` with the RFC's bound (:issue:`3316`).
 
     """
     if _RULED_TYPES.get(type(data)) != ext_type:
@@ -739,67 +746,98 @@ def _extension_rules(ext_type: 'Enum_ExtensionType', data: 'Any') -> 'Iterator[t
     if isinstance(data, Data_ServerNameList):  # RFC 6066, section 3
         names = data.server_name_list
         if not names:
-            yield 'invalid server_name_list: empty', ()
+            yield 'invalid server_name_list: empty', (), _WIRESHARK
         if any(not name.name for name in names):
-            yield 'invalid HostName: empty', ()
+            yield 'invalid HostName: empty', (), _WIRESHARK
         if sum(name.name_type == _HOST_NAME for name in names) > 1:
-            yield 'invalid server_name_list: more than one host_name', ()
+            yield 'invalid server_name_list: more than one host_name', (), ()
     elif isinstance(data, Data_CertificateStatusRequest):  # RFC 6066, section 8
         if any(not responder for responder in getattr(data.request, 'responder_id_list', ())):
-            yield 'invalid ResponderID: empty', ()
-    elif isinstance(data, Data_CertificateStatus):  # RFC 6066, section 8
+            yield 'invalid ResponderID: empty', (), ()
+    elif isinstance(data, Data_CertificateStatus):  # RFC 6066, section 8; RFC 6961, section 2.2
         if isinstance(data.response, bytes) and not data.response:
-            yield 'invalid OCSPResponse: empty', ()
+            yield 'invalid OCSPResponse: empty', (), _WIRESHARK
+        elif isinstance(data.response, Data_OCSPResponseList) and not data.response.ocsp_response_list:
+            yield 'invalid ocsp_response_list: empty', (), _WIRESHARK
     elif isinstance(data, Data_ProtocolNameList):  # RFC 7301, section 3.1
         if any(not name for name in data.protocol_name_list):
-            yield 'invalid ProtocolName: empty', ()
+            # NOTE: ssl_dissect_hnd_hello_ext_alpn reads the first name's first octet for JA4, so an
+            # empty one ending a ClientHello is read past its end, which throws (#3316).
+            alone = ends_hello and tuple(data.protocol_name_list) == (b'',)
+            yield 'invalid ProtocolName: empty', _WIRESHARK if alone else (), _WIRESHARK
         if sum(1 + len(name) for name in data.protocol_name_list) < 2:
-            yield 'invalid protocol_name_list: shorter than 2 octets', ()
+            yield 'invalid protocol_name_list: shorter than 2 octets', (), _WIRESHARK
     elif isinstance(data, Data_CertificateStatusRequestListV2):  # RFC 6961, section 2.2
         if not data.certificate_status_req_list:
-            yield 'invalid certificate_status_req_list: empty', ()
+            yield 'invalid certificate_status_req_list: empty', (), _WIRESHARK
     elif isinstance(data, Data_SignedCertificateTimestampList):  # RFC 6962, section 3.3
         if not data.sct_list:
-            yield 'invalid sct_list: empty', ()
+            yield 'invalid sct_list: empty', (), _WIRESHARK
         if any(not sct for sct in data.sct_list):
-            yield 'invalid SerializedSCT: empty', ()
+            yield 'invalid SerializedSCT: empty', (), _WIRESHARK
     elif isinstance(data, Data_Padding):  # RFC 7685, section 3
         if data.padding.strip(b'\x00'):
-            yield 'invalid padding: not all zeros', ()
+            yield 'invalid padding: not all zeros', (), ()
     elif isinstance(data, Data_RecordSizeLimit):  # RFC 8449, section 4
         if data.record_size_limit < _RECORD_SIZE_LIMIT_MIN:
-            yield f'invalid record_size_limit: {data.record_size_limit}, below {_RECORD_SIZE_LIMIT_MIN}', ()
+            yield f'invalid record_size_limit: {data.record_size_limit}, below {_RECORD_SIZE_LIMIT_MIN}', (), ()
     elif isinstance(data, Data_OfferedPsks):  # RFC 9846, section 4.3.11
         if sum(6 + len(item.identity) for item in data.identities) < 7:
-            yield 'invalid identities: shorter than 7 octets', ()
+            yield 'invalid identities: shorter than 7 octets', (), _WIRESHARK
         if any(not item.identity for item in data.identities):
-            yield 'invalid identity: empty', ()
+            yield 'invalid identity: empty', (), _WIRESHARK
         if any(len(binder) < 32 for binder in data.binders):
-            yield 'invalid PskBinderEntry: shorter than 32 octets', ()
+            yield 'invalid PskBinderEntry: shorter than 32 octets', (), _WIRESHARK
         if sum(1 + len(binder) for binder in data.binders) < 33:
-            yield 'invalid binders: shorter than 33 octets', ()
+            yield 'invalid binders: shorter than 33 octets', (), _WIRESHARK
     elif isinstance(data, (Data_KeyShareClientHello, Data_KeyShareServerHello)):  # RFC 9846, section 4.3.8
         shares = data.client_shares if isinstance(data, Data_KeyShareClientHello) else (data.server_share,)
         empty = {int(share.group) for share in shares if not share.key_exchange}
         if empty:
-            yield 'invalid key_exchange: empty', ('scapy',) if empty & _SCAPY_CURVES else ()
+            yield 'invalid key_exchange: empty', ('scapy',) if empty & _SCAPY_CURVES else (), _WIRESHARK
     elif isinstance(data, Data_ECHClientHelloOuter):  # RFC 9849, section 5
         if not data.payload:
-            yield 'invalid payload: empty', ()
+            yield 'invalid payload: empty', (), ()
     elif isinstance(data, Data_ECHEncryptedExtensions):  # RFC 9849, section 4
         if not data.retry_configs:
-            yield 'invalid ECHConfigList: empty', ()
+            yield 'invalid ECHConfigList: empty', (), _WIRESHARK
         contents = [item.contents for item in data.retry_configs if not isinstance(item.contents, bytes)]
         if any(not item.key_config.public_key for item in contents):
-            yield 'invalid HpkePublicKey: empty', ()
+            yield 'invalid HpkePublicKey: empty', (), ()
         if any(not item.key_config.cipher_suites for item in contents):
-            yield 'invalid cipher_suites: empty', ()
+            yield 'invalid cipher_suites: shorter than 4 octets', (), _WIRESHARK
         if any(not item.public_name for item in contents):
-            yield 'invalid public_name: empty', ()
+            yield 'invalid public_name: empty', (), ()
     else:
-        for (klass, field) in _NONEMPTY:
+        for (klass, field, flagged_by) in _NONEMPTY:
             if isinstance(data, klass) and not getattr(data, field):
-                yield f'invalid {field}: empty', ()
+                yield f'invalid {field}: empty', (), flagged_by
+
+
+def _ech_cipher_suites_lengths(data: 'bytes') -> 'Iterator[int]':
+    """The ``cipher_suites`` length of each version ``0xFE0D`` config in a raw ``ECHConfigList``.
+
+    The list is walked as far as its framing holds (:rfc:`9849#section-4`), for
+    a body :meth:`SSL._read_tls_extensions` kept raw.
+
+    Args:
+        data: An ``ECHEncryptedExtensions`` body.
+
+    Yields:
+        The length of each config's ``cipher_suites``, where its octets hold it.
+
+    """
+    end = min(len(data), 2 + int.from_bytes(data[:2], 'big'))
+    pos = 2
+    while pos + 4 <= end:
+        version = int.from_bytes(data[pos:pos + 2], 'big')
+        length = int.from_bytes(data[pos + 2:pos + 4], 'big')
+        contents = data[pos + 4:min(end, pos + 4 + length)]
+        pos += 4 + length
+        # config_id, kem_id and the public key's length, then the key, then the suites' length
+        key_end = 5 + int.from_bytes(contents[3:5], 'big')
+        if version == _ECH_CONFIG_VERSION and len(contents) >= key_end + 2:
+            yield int.from_bytes(contents[key_end:key_end + 2], 'big')
 
 
 class SSL(Application[_PT, _ST], Generic[_PT, _ST]):  # pylint: disable=abstract-method
@@ -945,7 +983,8 @@ class SSL(Application[_PT, _ST], Generic[_PT, _ST]):  # pylint: disable=abstract
        (:issue:`3309`). With it at ``'scapy'``, each
        extension decodes in the messages Scapy reads it in (:issue:`3264`).
        An extension breaking a vector bound or value rule warns on a parse and
-       is refused on a construction (:issue:`3272`).
+       is refused on a construction (:issue:`3272`), and so does one under
+       ``'wireshark'`` that Wireshark reads on but flags (:issue:`3316`).
 
     """
 
@@ -3257,18 +3296,19 @@ class SSL(Application[_PT, _ST], Generic[_PT, _ST]):  # pylint: disable=abstract
         what = 'client_hello.cipher_suites'
         cipher_suites_raw, pos = self._read_vector(body, pos, size=2, what=what)
         if not cipher_suites_raw:
-            self._conform(f'invalid {what}: empty')
+            self._conform(f'invalid {what}: empty', flagged_by=_WIRESHARK)
         # NOTE: A ``CipherSuite`` is 2 octets (RFC 9846, section 4.2.2), so an odd vector is
         # kept as its octets, which rebuild it exactly.
         if len(cipher_suites_raw) % 2:
-            self._conform(f'invalid {what}: an odd number of octets', refused_by=('dpkt', 'scapy'))
+            self._conform(f'invalid {what}: an odd number of octets', refused_by=('dpkt', 'scapy'),
+                          flagged_by=_WIRESHARK)
             cipher_suites = cipher_suites_raw  # type: tuple[int, ...] | bytes
         else:
             cipher_suites = self._read_uints(cipher_suites_raw, size=2, what=what)
 
         compression_methods_raw, pos = self._read_vector(body, pos, size=1, what='client_hello.compression_methods')
         if not compression_methods_raw:
-            self._conform('invalid client_hello.compression_methods: empty')
+            self._conform('invalid client_hello.compression_methods: empty', flagged_by=_WIRESHARK)
         compression_methods = tuple(compression_methods_raw)
 
         extensions = None  # type: Optional[tuple[Data_Extension, ...]]
@@ -3433,7 +3473,7 @@ class SSL(Application[_PT, _ST], Generic[_PT, _ST]):  # pylint: disable=abstract
             except ProtocolError:
                 ext_body = ext_data
             # NOTE: Outside the block above, so that a construction this refuses is not kept raw.
-            self._check_extension(ext_type, ext_body, msg_type=msg_type)
+            self._check_extension(ext_type, ext_body, msg_type=msg_type, last=pos == total)
             extensions.append(Data_Extension(type=ext_type, data=ext_body))
         return tuple(extensions)
 
@@ -3679,7 +3719,7 @@ class SSL(Application[_PT, _ST], Generic[_PT, _ST]):  # pylint: disable=abstract
         self._make_pack(integer, size=size)
         return integer
 
-    def _check_tls_record(self, schema: 'Any', *, tls13: 'bool') -> 'None':
+    def _check_tls_record(self, schema: 'Any', *, tls13: 'bool', trailing: 'bool') -> 'None':
         """Report the format rules a legacy-format record header breaks, through :meth:`_conform`.
 
         * A ``length`` past ``2 ** 14 + 2048`` (:rfc:`5246#section-6.2.3`), or past
@@ -3688,18 +3728,28 @@ class SSL(Application[_PT, _ST], Generic[_PT, _ST]):  # pylint: disable=abstract
         * A ``handshake``, ``alert`` or ``change_cipher_spec`` record of no octets
           (:rfc:`5246#section-6.2.1`, :rfc:`9846#section-5.1`).
 
+        Under ``'wireshark'``, a length past ``2 ** 14 + 2048`` and an empty
+        record are as unset, as ``ssl_check_record_length`` flags each
+        (:issue:`3316`), bounding a record by ``2 ** 14 + 256`` only once an
+        earlier hello has made its session TLS 1.3; an empty record ending the
+        octets read is refused, as ``dissect_ssl3_record`` and
+        ``dissect_dtls_record`` read the octet after its header.
+
         Args:
             schema: The just-parsed record header.
             tls13: Whether :meth:`read` identified the record as TLS 1.3 or DTLS 1.3.
+            trailing: Whether octets follow the record.
 
         """
         limit = _TLS13_RECORD_MAX_LENGTH if tls13 else _RECORD_MAX_LENGTH
         if schema.length > limit:
-            self._conform(f'invalid record length {schema.length}: exceeds {limit} (record_overflow)')
+            self._conform(f'invalid record length {schema.length}: exceeds {limit} (record_overflow)',
+                          flagged_by=_WIRESHARK if schema.length > _RECORD_MAX_LENGTH else ())
         content_type = Enum_ContentType.get(int(schema.content_type))
         if not schema.length and content_type in (Enum_ContentType.handshake, Enum_ContentType.alert,
                                                   Enum_ContentType.change_cipher_spec):
-            self._conform(f'invalid {content_type.name} record: empty')
+            self._conform(f'invalid {content_type.name} record: empty',
+                          refused_by=() if trailing else _WIRESHARK, flagged_by=_WIRESHARK)
 
     def _check_session_id(self, message: 'str', session_id: 'bytes') -> 'None':
         """Report a ``legacy_session_id`` past its 32 octets (:rfc:`9846#section-4.2.2`,
@@ -3714,29 +3764,42 @@ class SSL(Application[_PT, _ST], Generic[_PT, _ST]):  # pylint: disable=abstract
             self._conform(f'invalid {message}.session_id: longer than {_SESSION_ID_MAX_LENGTH} octets')
 
     def _check_extension(self, ext_type: 'Enum_ExtensionType', data: 'Any', *,
-                         msg_type: 'Enum_HandshakeType') -> 'None':
+                         msg_type: 'Enum_HandshakeType', last: 'bool' = False) -> 'None':
         """Report the vector bounds and value rules an extension breaks, through :meth:`_conform`.
 
         Those of a decoded ``extension_data`` are :func:`_extension_rules`'s. A
         ``ClientHello``'s ``supported_versions`` of an odd number of octets
-        (:rfc:`9846#section-4.3.1`) is kept as its octets, and reported too.
-        Wireshark's ``ssl_add_vector`` flags each rule of ``status_request_v2``,
-        which only it decodes, and reads on, which is as unset (:issue:`3316`).
+        (:rfc:`9846#section-4.3.1`), and an ``encrypted_client_hello`` config's
+        ``cipher_suites`` of no whole number of 4-octet suites
+        (:rfc:`9849#section-4`), are kept as the extension's octets, and
+        reported too; Wireshark's ``ssl_add_vector`` and ``ssl_end_vector`` flag
+        each (:issue:`3316`).
 
         Args:
             ext_type: Extension type.
             data: The decoded ``extension_data``, or its octets.
             msg_type: Handshake message carrying the extension.
+            last: Whether the extension ends its list.
 
         """
-        flagged_by = ('wireshark',) if ext_type == Enum_ExtensionType.status_request_v2 else ()
-        for message, refused_by in _extension_rules(ext_type, data):
+        ends_hello = last and msg_type == Enum_HandshakeType.client_hello
+        for message, refused_by, flagged_by in _extension_rules(ext_type, data, ends_hello=ends_hello):
             self._conform(f'[Extension {ext_type}] {message}', refused_by=refused_by, flagged_by=flagged_by)
+        if (isinstance(data, bytes) and ext_type == Enum_ExtensionType.encrypted_client_hello
+                and msg_type == Enum_HandshakeType.encrypted_extensions):
+            for size in _ech_cipher_suites_lengths(data):
+                if size < 4:
+                    self._conform(f'[Extension {ext_type}] invalid cipher_suites: shorter than 4 octets',
+                                  flagged_by=_WIRESHARK)
+                elif size % 4:
+                    self._conform(f'[Extension {ext_type}] invalid cipher_suites: {size} octets, '
+                                  'not a whole number of suites', flagged_by=_WIRESHARK)
         if (isinstance(data, bytes) and ext_type == Enum_ExtensionType.supported_versions
                 and Schema_SupportedVersionsExtension.__structure__.layout(
                     msg_type, dtls=self._dtls) is Schema_SupportedVersionsClientHello
                 and data and data[0] + 1 == len(data) and data[0] % 2):
-            self._conform(f'[Extension {ext_type}] invalid versions: an odd number of octets', refused_by=('scapy',))
+            self._conform(f'[Extension {ext_type}] invalid versions: an odd number of octets',
+                          refused_by=('scapy',), flagged_by=_WIRESHARK)
 
     def _conform(self, message: 'str', *, refused_by: 'tuple[str, ...]' = (),
                  flagged_by: 'tuple[str, ...]' = ()) -> 'None':
@@ -3748,9 +3811,8 @@ class SSL(Application[_PT, _ST], Generic[_PT, _ST]):  # pylint: disable=abstract
 
         Args:
             message: What is wrong, after the alias.
-            refused_by: The engines, of ``'dpkt'`` and ``'scapy'``, that refuse
-                the value, where :data:`~pcapkit.utilities.config.MIMIC` names
-                one; see :meth:`_mimic`.
+            refused_by: The engines that refuse the value, where
+                :data:`~pcapkit.utilities.config.MIMIC` names one; see :meth:`_mimic`.
             flagged_by: The engines that read the value on but flag it; see
                 :meth:`_mimic`.
 
@@ -3770,27 +3832,26 @@ class SSL(Application[_PT, _ST], Generic[_PT, _ST]):  # pylint: disable=abstract
         :meth:`_conform` reports.
 
         Args:
-            refused_by: The engines, of ``'dpkt'`` and ``'scapy'``, that refuse it.
+            refused_by: The engines that refuse it.
             flagged_by: The engines that read it on but flag it, as Wireshark's
-                warning-level expert info does.
+                expert info does at any severity.
 
         Returns:
-            :obj:`None` under an engine ``flagged_by`` names, as unset
-            (:issue:`3316`); otherwise ``'accept'`` under ``'wireshark'``, whose
-            dissectors in :file:`epan/dissectors/packet-tls.c`,
+            :obj:`None` under ``'dpkt'`` or ``'scapy'`` for a DTLS record, since
+            neither dissects DTLS. Otherwise ``'refuse'`` under an engine
+            ``refused_by`` names; :obj:`None` under one ``flagged_by`` names, as
+            unset (:issue:`3316`); ``'accept'`` under another, whose dissectors
+            read the value on silently, Wireshark's in
+            :file:`epan/dissectors/packet-tls.c`,
             :file:`epan/dissectors/packet-dtls.c` and
-            :file:`epan/dissectors/packet-tls-utils.c` read each such value on,
-            at most adding expert info; for a TLS record, ``'refuse'`` under
-            ``'dpkt'`` or ``'scapy'`` where ``refused_by`` names it, and
-            ``'accept'`` otherwise; :obj:`None` otherwise, since neither DPKT nor
-            Scapy dissects DTLS.
+            :file:`epan/dissectors/packet-tls-utils.c`; and :obj:`None` unset.
 
         """
         engine = config.MIMIC
+        if engine in ('dpkt', 'scapy') and self._dtls:
+            return None
+        if engine in refused_by:
+            return 'refuse'
         if engine in flagged_by:
             return None
-        if engine == 'wireshark':
-            return 'accept'
-        if engine in ('dpkt', 'scapy') and not self._dtls:
-            return 'refuse' if engine in refused_by else 'accept'
-        return None
+        return 'accept' if engine else None
