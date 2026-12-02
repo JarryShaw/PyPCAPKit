@@ -205,13 +205,14 @@ class CutPaddingTests(unittest.TestCase):
 
     def test_a_length_inside_the_fields_keeps_the_list_raw(self) -> None:
         # An IPv4 Address of Length 6 reads its address from its padding; with that cut,
-        # the data ends inside the address, so the list is kept raw (#3221), quietly.
+        # the data ends inside the address, so the list is kept raw (#3221), and its
+        # Length, below the parameter's 8, is warned of all the same (#3350).
         item = bytes.fromhex('000500066162')
         for name in ('INIT', 'HEARTBEAT'):
             for kept in range(2):
                 with self.subTest(chunk=name, kept=kept):
                     layer, warned = self.rebuilds(sctp(nested(name, item, kept)))
-                    self.assertEqual(warned, [])
+                    self.assertEqual([WARNED in message for message in warned], [True])
                     self.assertEqual((self.last(layer).parameters, self.last(layer).padding), (item, bytes(kept)))
 
 
