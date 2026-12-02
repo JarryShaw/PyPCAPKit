@@ -1461,8 +1461,8 @@ measured on the issue:</p>
 <td><p><code class="docutils literal notranslate"><span class="pre">protocols</span> <span class="pre">(rest)</span></code>: 319 s</p></td>
 </tr>
 <tr class="row-even"><td><p><code class="docutils literal notranslate"><span class="pre">H3</span></code></p></td>
-<td><p><code class="docutils literal notranslate"><span class="pre">W9</span></code>’s p90 is at or over 30 min and 25% or more above the baseline’s (needs a
-baseline of the same <code class="docutils literal notranslate"><span class="pre">days</span></code>)</p></td>
+<td><p><code class="docutils literal notranslate"><span class="pre">W9</span></code>’s p90 is at or over 30 min and 25% or more above the baseline’s, and so is
+its p90 without the window’s worst day (needs a baseline of the same <code class="docutils literal notranslate"><span class="pre">days</span></code>)</p></td>
 <td><p>–</p></td>
 </tr>
 <tr class="row-odd"><td><p><code class="docutils literal notranslate"><span class="pre">H4</span></code></p></td>
@@ -1519,6 +1519,14 @@ starting value, to be tuned against the weekly reports. <code class="docutils li
 fire while the pool stays saturated, and the JUnit timings are what show whether
 <code class="docutils literal notranslate"><span class="pre">W7</span></code>’s 10-second test line needs raising. What to do when one fires is on
 <a class="reference internal" href="conventions/process.html"><span class="doc">Running the Repository</span></a>.</p>
+<p><code class="docutils literal notranslate"><span class="pre">H3</span></code>’s rise must also hold without the window’s worst day (<a class="extlink-issue reference external" href="https://github.com/JarryShaw/PyPCAPKit/issues/3370">#3370</a>), since a
+burst of queued jobs fills one day: on the issue’s window the p90 was 142.4 min
+against 87.7, but 94.4 without its worst day, so that week is <code class="docutils literal notranslate"><span class="pre">W9</span></code>. That figure
+is the lowest p90 left once any one of the window’s days, counted back from its end
+as the listing is, is removed, and it is compared with the baseline’s own, or with
+its p90 where it carries none. A one-day window has no other day, so its rise is
+never <code class="docutils literal notranslate"><span class="pre">H3</span></code>. It is not taken net of queue time, which would hide a saturation that
+lasts.</p>
 <p><code class="docutils literal notranslate"><span class="pre">H1</span></code>, <code class="docutils literal notranslate"><span class="pre">H2</span></code> and <code class="docutils literal notranslate"><span class="pre">H4</span></code> on a non-blocking job are warnings, not HARD, so they do
 not fail the run (<a class="extlink-issue reference external" href="https://github.com/JarryShaw/PyPCAPKit/issues/1732">#1732</a>): on every job of <code class="file docutils literal notranslate"><span class="pre">experimental.yml</span></code>, which no
 required context names, and on every <a class="reference internal" href="#ktlo-tier"><span class="std std-ref">KTLO</span></a> leg, a job whose name ends in <code class="docutils literal notranslate"><span class="pre">(KTLO)</span></code>
@@ -1921,9 +1929,10 @@ was measured on that job.</p>
 <p>The <strong>experimental</strong> tier is free-threaded CPython and GraalPy, spelt as
 setup-python reads them (<code class="docutils literal notranslate"><span class="pre">3.14t</span></code>, <code class="docutils literal notranslate"><span class="pre">graalpy-25.4</span></code>). Each runs a leg of
 <code class="docutils literal notranslate"><span class="pre">experimental</span></code>, the matrix job of <code class="file docutils literal notranslate"><span class="pre">.github/workflows/experimental.yml</span></code>
-(“Experimental Tests”), named <code class="docutils literal notranslate"><span class="pre">Python</span> <span class="pre">&lt;version&gt;</span> <span class="pre">(experimental)</span></code>, and nothing
-else: no <code class="docutils literal notranslate"><span class="pre">integration</span></code>, <code class="docutils literal notranslate"><span class="pre">Compat</span></code> or wheel leg, so never a required
-context. They run in a workflow of their own, rather than as legs of <code class="docutils literal notranslate"><span class="pre">test</span></code>, by
+(“Experimental Tests”), named <code class="docutils literal notranslate"><span class="pre">Python</span> <span class="pre">&lt;version&gt;</span> <span class="pre">(experimental)</span></code>, GraalPy’s as a job
+per part, <code class="docutils literal notranslate"><span class="pre">Python</span> <span class="pre">&lt;version&gt;</span> <span class="pre">(part</span> <span class="pre">1)</span> <span class="pre">(experimental)</span></code> and so on (<a class="extlink-issue reference external" href="https://github.com/JarryShaw/PyPCAPKit/issues/3320">#3320</a>,
+below), and nothing else: no <code class="docutils literal notranslate"><span class="pre">integration</span></code>, <code class="docutils literal notranslate"><span class="pre">Compat</span></code> or wheel leg, so never a
+required context. They run in a workflow of their own, rather than as legs of <code class="docutils literal notranslate"><span class="pre">test</span></code>, by
 the owner’s ruling on <a class="extlink-issue reference external" href="https://github.com/JarryShaw/PyPCAPKit/issues/1732">#1732</a> that nothing waits on them. <strong>That
 workflow reports separately and holds up nothing</strong>: a job cannot <code class="docutils literal notranslate"><span class="pre">needs:</span></code> one in
 another workflow, nothing calls it, and no <code class="docutils literal notranslate"><span class="pre">workflow_run</span></code> names it but CI
@@ -1986,8 +1995,8 @@ though the leg’s check run still reads <code class="docutils literal notransla
 <code class="docutils literal notranslate"><span class="pre">timeout-minutes</span></code> is cancelled, and that page does not say whether the job-level
 guard covers a cancellation. So setup-python, the install, the watcher’s setup-python
 and <code class="docutils literal notranslate"><span class="pre">requests</span></code> (<a class="extlink-issue reference external" href="https://github.com/JarryShaw/PyPCAPKit/issues/1938">#1938</a>,
-below) and the tests have caps of their own, of 5, 10, 1, 1 and 190 minutes, under
-the job’s 210, which leaves 3 for the rest: a step at its cap
+below) and the tests have caps of their own, of 5, 10, 1, 1 and 150 minutes, under
+the job’s 170, which leaves 3 for the rest: a step at its cap
 fails rather than cancels, and the guard holds (actions/runner’s
 <code class="docutils literal notranslate"><span class="pre">StepsRunner.RunStepAsync</span></code>). The runner’s <code class="docutils literal notranslate"><span class="pre">has</span> <span class="pre">timed</span> <span class="pre">out</span></code> error
 stays, changing no conclusion, as <code class="docutils literal notranslate"><span class="pre">Process</span> <span class="pre">completed</span> <span class="pre">with</span> <span class="pre">exit</span> <span class="pre">code</span> <span class="pre">N.</span></code> does.
@@ -1996,8 +2005,8 @@ leg of runs 38569321543-38569522442. <code class="docutils literal notranslate">
 job, and none on a step. Promoting one whose leg stays green is a hand edit, which
 <code class="file docutils literal notranslate"><span class="pre">util/python_versions.py</span></code> refuses until the build has a wheel and a
 <code class="docutils literal notranslate"><span class="pre">Compat</span></code> leg.</p>
-<p>The tests’ 190 minutes are sized for GraalPy, the slowest of the legs that share
-them: its leg reached 26% of the unit tier in 25 minutes (job 115915976024), where
+<p>The tests’ 150 minutes are sized for a part of GraalPy’s leg, the slowest of the legs
+that share them: its leg reached 26% of the unit tier in 25 minutes (job 115915976024), where
 3.14t’s ran the whole tier in 5.8 (run 38581834697). The experimental legs run the
 <code class="docutils literal notranslate"><span class="pre">ALL</span></code> test tier alone, as every leg but <code class="docutils literal notranslate"><span class="pre">latest</span></code> does (see <a class="reference internal" href="#test-tiers">Test Tiers</a> below):
 <code class="docutils literal notranslate"><span class="pre">List</span> <span class="pre">the</span> <span class="pre">LATEST</span> <span class="pre">tier</span></code> asks <code class="docutils literal notranslate"><span class="pre">latest_tier_paths()</span></code> on the runner’s own <code class="docutils literal notranslate"><span class="pre">python3</span></code>,
@@ -2011,8 +2020,25 @@ shards below took 6386 s, and the <code class="docutils literal notranslate"><sp
 run over the rest, which had taken 404 s in job 125639681253, on a runner 1.46-1.86
 times as fast (see below). With that run at 589-750 s on the slower runner, and
 70-100 s of start-up for each of the two runs the later split adds, the leg comes to
-7110-7340 s there (estimate). So the <code class="docutils literal notranslate"><span class="pre">timeout</span></code> is 180 minutes, about 1.5 times that,
-and the step’s cap 10 minutes more (<a class="extlink-issue reference external" href="https://github.com/JarryShaw/PyPCAPKit/issues/2739">#2739</a>).</p>
+7110-7340 s there (estimate), so <a class="extlink-issue reference external" href="https://github.com/JarryShaw/PyPCAPKit/issues/2739">#2739</a> set the <code class="docutils literal notranslate"><span class="pre">timeout</span></code> at about 1.5 times
+that. The tier outgrew it (<a class="extlink-issue reference external" href="https://github.com/JarryShaw/PyPCAPKit/issues/3303">#3303</a>). Over a week of GraalPy legs that ran to
+their end, jobs 138188486962 to 142489341260, the slowest <code class="docutils literal notranslate"><span class="pre">Run</span> <span class="pre">unit</span> <span class="pre">tests</span></code> took
+10501 s, in job 141604136308, on <code class="docutils literal notranslate"><span class="pre">07f7bc8ff</span></code>, and the slowest of each day grew
+about 320 s a day (a linear fit), so the leg is split into parts at a <code class="docutils literal notranslate"><span class="pre">|</span></code> among
+its <code class="docutils literal notranslate"><span class="pre">SHARDS</span></code> (<a class="extlink-issue reference external" href="https://github.com/JarryShaw/PyPCAPKit/issues/3320">#3320</a>), each a job of its own, as a PyPy leg of <code class="docutils literal notranslate"><span class="pre">test</span></code> is:
+the <code class="docutils literal notranslate"><span class="pre">|</span></code> follows <code class="docutils literal notranslate"><span class="pre">tests/protocols/application/test_[o-s]*</span></code>, each <code class="docutils literal notranslate"><span class="pre">part</span></code> runs its
+own runs through <code class="file docutils literal notranslate"><span class="pre">util/pytest_shards.py</span></code>’s <code class="docutils literal notranslate"><span class="pre">--part</span></code>, and the last part’s end
+with the rest, as the run order below draws. Each run is the one the leg made whole,
+so the parts together run exactly its tests. In the legs that ran to their end from
+job 140618765905 to 142489341260, on <a class="extlink-issue reference external" href="https://github.com/JarryShaw/PyPCAPKit/issues/3146">#3146</a>’s shards, part 1’s runs took
+5335 s at most, in job 141973529065, on <code class="docutils literal notranslate"><span class="pre">235142b0f</span></code>, and part 2’s 5245 s, in job
+141637651418, on <code class="docutils literal notranslate"><span class="pre">b0beb238b</span></code>. So the <code class="docutils literal notranslate"><span class="pre">timeout</span></code> is 140 minutes, about 1.5 times
+part 1’s, which leaves each part at about 62-64% of it, and the step’s cap 10 minutes
+more.
+The job’s 170 minutes stay under the 6 hours a hosted runner’s job may run, past which
+it “is terminated and fails” (<a class="reference external" href="https://docs.github.com/en/actions/reference/limits">Actions limits</a>). Each part uploads
+<code class="docutils literal notranslate"><span class="pre">junit-experimental-&lt;version&gt;-part-&lt;part&gt;</span></code> and
+<code class="docutils literal notranslate"><span class="pre">resource-monitor-&lt;version&gt;-part-&lt;part&gt;</span></code>.</p>
 <p>GraalPy’s leg still loses its runner 18-30 minutes into its tests, with <code class="docutils literal notranslate"><span class="pre">The</span> <span class="pre">runner</span>
 <span class="pre">has</span> <span class="pre">received</span> <span class="pre">a</span> <span class="pre">shutdown</span> <span class="pre">signal</span></code> (<a class="extlink-issue reference external" href="https://github.com/JarryShaw/PyPCAPKit/issues/1740">#1740</a>),
 so each experimental leg samples its runner while the tests run. <code class="docutils literal notranslate"><span class="pre">Start</span> <span class="pre">the</span> <span class="pre">resource</span>
@@ -2093,29 +2119,37 @@ that no new run takes more than <code class="docutils literal notranslate"><span
 above, with 46-110 s in place of the 50, as the three jobs’ shards that lost no
 worker took, the rest aside, no new run takes more than 6.8 minutes in any of them,
 against the 9.8 at which <a class="extlink-issue reference external" href="https://github.com/JarryShaw/PyPCAPKit/issues/2713">#2713</a>’s first worker went down. The leg took
-8772 s of the <code class="docutils literal notranslate"><span class="pre">timeout</span></code>’s 10800 in job 140372705752, and comes to 8950-9220 s
+8772 s of a 10800 s <code class="docutils literal notranslate"><span class="pre">timeout</span></code> in job 140372705752, and comes to 8950-9220 s
 there (estimate). <code class="docutils literal notranslate"><span class="pre">tests/protocols</span></code>’ own files are cut by name range,
 <code class="docutils literal notranslate"><span class="pre">test_[a-o]*</span></code>, <code class="docutils literal notranslate"><span class="pre">test_protocol_[a-m]*</span></code>, the other <code class="docutils literal notranslate"><span class="pre">test_p*</span></code>, <code class="docutils literal notranslate"><span class="pre">test_q*</span></code> and
 <code class="docutils literal notranslate"><span class="pre">test_t*</span></code>, rather than around the slowest files: a glob around those leaves the
 directory’s run every module added after it, which is how that run doubled, while
 ranges over the names spread new modules over several runs. In run order, each
-taking what the runs above it leave:</p>
+taking what the runs above it leave, in the job of its part (<a class="extlink-issue reference external" href="https://github.com/JarryShaw/PyPCAPKit/issues/3320">#3320</a>):</p>
 <pre  class="mermaid">
         flowchart TD
-    SUB[&quot;tests/protocols' subdirectories, application/test_[o-s]* among them&quot;]
-    SUB --&gt; A[&quot;tests/protocols/test_[a-o]*&quot;]
-    A --&gt; PM[&quot;tests/protocols/test_protocol_[a-m]*&quot;]
-    PM --&gt; PO[&quot;tests/protocols/test_p*&quot;]
-    PO --&gt; Q[&quot;tests/protocols/test_q*&quot;]
-    Q --&gt; T[&quot;tests/protocols/test_t*&quot;]
-    T --&gt; D[&quot;tests/protocols: schema/ and the names no range takes&quot;]
-    </pre><p>The runs share the step’s <code class="docutils literal notranslate"><span class="pre">timeout</span></code>, scope and
-watcher, so the caps hold over the whole tier; on <code class="docutils literal notranslate"><span class="pre">timeout</span></code>’s SIGINT the run in
+    subgraph P1 [&quot;part 1's job&quot;]
+        E[&quot;the shards of tests/const, tests/corekit,&lt;br/&gt;tests/foundation and tests/protocols/internet&quot;]
+        E --&gt; OS[&quot;tests/protocols/application/test_[o-s]*&quot;]
+    end
+    OS --&gt;|&quot;the part break in SHARDS&quot;| TLS
+    subgraph P2 [&quot;part 2's job&quot;]
+        TLS[&quot;tests/protocols/application/test_tls* and the rest of its directory,&lt;br/&gt;then the shards of tests/protocols/link, misc and transport&quot;]
+        TLS --&gt; A[&quot;tests/protocols/test_[a-o]*&quot;]
+        A --&gt; PM[&quot;tests/protocols/test_protocol_[a-m]*&quot;]
+        PM --&gt; PO[&quot;tests/protocols/test_p*&quot;]
+        PO --&gt; Q[&quot;tests/protocols/test_q*&quot;]
+        Q --&gt; T[&quot;tests/protocols/test_t*&quot;]
+        T --&gt; D[&quot;tests/protocols: schema/ and the names no range takes&quot;]
+        D --&gt; TK[&quot;tests/toolkit, then the rest&quot;]
+    end
+    </pre><p>A part’s runs share its step’s <code class="docutils literal notranslate"><span class="pre">timeout</span></code>, scope and
+watcher, so the caps hold over the whole part; on <code class="docutils literal notranslate"><span class="pre">timeout</span></code>’s SIGINT the run in
 progress writes its JUnit file and no later one starts. Each shard’s run writes a
 JUnit file of its own beside <code class="docutils literal notranslate"><span class="pre">junit.xml</span></code>, such as <code class="docutils literal notranslate"><span class="pre">junit-tests-protocols.xml</span></code>,
 and <code class="docutils literal notranslate"><span class="pre">Upload</span> <span class="pre">test</span> <span class="pre">timings</span></code> takes them all. 3.14t’s leg runs pytest once.</p>
 </li>
-<li><p><code class="docutils literal notranslate"><span class="pre">timeout</span> <span class="pre">--signal=INT</span> <span class="pre">--kill-after=3m</span> <span class="pre">180m</span></code> ends pytest under the step’s 190-minute
+<li><p><code class="docutils literal notranslate"><span class="pre">timeout</span> <span class="pre">--signal=INT</span> <span class="pre">--kill-after=3m</span> <span class="pre">140m</span></code> ends pytest under the step’s 150-minute
 cap, so it still writes the junit XML, and exits 124; <code class="docutils literal notranslate"><span class="pre">prlimit</span> <span class="pre">--fsize=2147483648</span></code>
 caps any file at 2 GiB. The <code class="docutils literal notranslate"><span class="pre">timeout</span></code> is GNU’s, <code class="docutils literal notranslate"><span class="pre">gnutimeout</span></code> where it exists
 (<a class="extlink-issue reference external" href="https://github.com/JarryShaw/PyPCAPKit/issues/2020">#2020</a>): on Ubuntu 26.04 <code class="docutils literal notranslate"><span class="pre">timeout</span></code> is uutils’, whose <code class="docutils literal notranslate"><span class="pre">--kill-after</span></code> sends SIGKILL
@@ -2135,20 +2169,20 @@ probe’s error, the seconds the tests took, the OOM kills while they ran
 (<code class="docutils literal notranslate"><span class="pre">/proc/vmstat</span></code>), the lines in their output that report a raised <code class="docutils literal notranslate"><span class="pre">MemoryError</span></code> (#1962),
 not those that mention one, such as a docstring a traceback prints, and xdist’s <code class="docutils literal notranslate"><span class="pre">node</span>
 <span class="pre">down</span></code> lines. From it and the monitor’s last sample, <code class="docutils literal notranslate"><span class="pre">Containment</span> <span class="pre">summary</span></code> warns
-<code class="docutils literal notranslate"><span class="pre">No</span> <span class="pre">memory</span> <span class="pre">cap</span></code>, <code class="docutils literal notranslate"><span class="pre">tests</span> <span class="pre">lost</span> <span class="pre">a</span> <span class="pre">process</span> <span class="pre">to</span> <span class="pre">the</span> <span class="pre">OOM</span> <span class="pre">killer</span></code>, <code class="docutils literal notranslate"><span class="pre">tests</span> <span class="pre">timed</span> <span class="pre">out</span> <span class="pre">at</span> <span class="pre">180</span>
+<code class="docutils literal notranslate"><span class="pre">No</span> <span class="pre">memory</span> <span class="pre">cap</span></code>, <code class="docutils literal notranslate"><span class="pre">tests</span> <span class="pre">lost</span> <span class="pre">a</span> <span class="pre">process</span> <span class="pre">to</span> <span class="pre">the</span> <span class="pre">OOM</span> <span class="pre">killer</span></code>, <code class="docutils literal notranslate"><span class="pre">tests</span> <span class="pre">timed</span> <span class="pre">out</span> <span class="pre">at</span> <span class="pre">140</span>
 <span class="pre">minutes</span></code>, <code class="docutils literal notranslate"><span class="pre">tests</span> <span class="pre">raised</span> <span class="pre">MemoryError</span></code> or <code class="docutils literal notranslate"><span class="pre">tests</span> <span class="pre">lost</span> <span class="pre">an</span> <span class="pre">xdist</span> <span class="pre">worker</span></code>, each a
 warning of its own. Its closing line gives the exit status, but where the watcher
 stopped the run and wrote <code class="docutils literal notranslate"><span class="pre">stopped=true</span></code> it reads <code class="docutils literal notranslate"><span class="pre">tests</span> <span class="pre">were</span> <span class="pre">stopped</span> <span class="pre">as</span>
 <span class="pre">superseded</span></code>, not <code class="docutils literal notranslate"><span class="pre">tests</span> <span class="pre">exited</span> <span class="pre">0</span></code>, and adds no warning, since the <code class="docutils literal notranslate"><span class="pre">Superseded</span></code>
 notice already says why (<a class="reference external" href="https://github.com/JarryShaw/PyPCAPKit/issues/2077">#2077</a>). A timeout is exit 124, or 137 with no OOM kill
-after 180 minutes: <code class="docutils literal notranslate"><span class="pre">--kill-after</span></code>’s SIGKILL to a teardown SIGINT did not end, where an
+after 140 minutes: <code class="docutils literal notranslate"><span class="pre">--kill-after</span></code>’s SIGKILL to a teardown SIGINT did not end, where an
 OOM kill of pytest exits 137 too. <code class="docutils literal notranslate"><span class="pre">Experimental</span> <span class="pre">summary</span></code>, the job’s last step but the job summary’s and the
 KTLO summary’s script, still warns of every failed step, <code class="docutils literal notranslate"><span class="pre">tests</span></code> included. The 2 GiB,
 <code class="docutils literal notranslate"><span class="pre">-n</span> <span class="pre">3</span></code> and 12G are estimates for a 16 GB, 4-CPU runner until a run shows them. At 3
 workers rather than 4, GraalPy’s tests were to take about 117-151 minutes (an inference
 from the 88-113 above, not measured), and job 125752017215’s came to about 119-122 in
-the shards above (estimate). A leg that still ends on the 180-minute timeout does so as
-a warning that blocks nothing.</p>
+the shards above (estimate). A part that still ends on the 140-minute timeout does so
+as a warning that blocks nothing.</p>
 <p><strong>The Windows leg.</strong> <code class="file docutils literal notranslate"><span class="pre">experimental.yml</span></code>’s <code class="docutils literal notranslate"><span class="pre">windows</span></code> job runs the <code class="docutils literal notranslate"><span class="pre">ALL</span></code> tier
 on <code class="docutils literal notranslate"><span class="pre">windows-latest</span></code> under <code class="docutils literal notranslate"><span class="pre">latest</span></code>, the newest supported CPython, as
 <code class="docutils literal notranslate"><span class="pre">Python</span> <span class="pre">&lt;latest&gt;</span> <span class="pre">on</span> <span class="pre">Windows</span> <span class="pre">(experimental)</span></code> (<a class="extlink-issue reference external" href="https://github.com/JarryShaw/PyPCAPKit/issues/2060">#2060</a>),
