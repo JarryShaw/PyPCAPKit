@@ -296,7 +296,12 @@ class TestOverlappingFragments(unittest.TestCase):
                     mf = True
                 size = 8 * rng.randint(1, 3) if mf else rng.randint(0, 24)
                 fragments.append((offset, mf, bytes(rng.randrange(1, 256) for _ in range(size))))
-            expected = wireshark_model(fragments)
+            # NOTE: ``fragment_add_work`` never sees an empty fragment, which
+            # ``dissect_ip_v4`` and ``dissect_fraghdr`` leave out (#3356).
+            kept = [(num, each) for num, each in enumerate(fragments, 1) if each[2]]
+            expected = wireshark_model([each for _, each in kept])
+            if expected is not None:
+                expected = (tuple(num for num, _ in kept[:len(expected[0])]), expected[1])
             for v6 in (False, True):
                 with self.subTest(trial=trial, v6=v6), mimic('wireshark'):
                     reasm, _ = feed(v6, fragments)

@@ -114,7 +114,8 @@ class IPv6(IP):
        :data:`~pcapkit.utilities.config.MIMIC` at ``'wireshark'``, no fragment
        abandons its datagram (:issue:`3227`), and one the capture cut short,
        holding fewer octets than its Payload Length declares, stays out of
-       reassembly (:issue:`3288`). With ``'scapy'``, a datagram ends at the
+       reassembly (:issue:`3288`), as does one whose Payload Length declares no
+       data (:issue:`3356`). With ``'scapy'``, a datagram ends at the
        furthest octet received once a fragment with **M** clear has come
        (:issue:`3306`).
 
@@ -279,3 +280,28 @@ class IPv6(IP):
             return False
         declared = int.from_bytes(info.header[4:6], 'big') - self._header_overhead(info.ihl) - 8
         return len(info.payload) < declared
+
+    def _carries_no_data(self, info: 'Packet[IPv6Address]') -> 'bool':
+        """Tell whether a fragment carries no octet of data.
+
+        As for :meth:`_cut_short`, the length is read from the Payload Length
+        in ``header``, so one that counts no octet past the unfragmentable
+        part's extension headers and the 8-octet Fragment header
+        (:rfc:`8200#section-4.5`) declares no data. That includes a Payload
+        Length of 0, which Wireshark takes as it stands, presuming no TSO for
+        IPv6 by default, so it reads no octet past the fixed header. A header
+        too short to read leaves the octets captured as the data.
+
+        Args:
+            info: :term:`info` record of the fragment.
+
+        Returns:
+            Whether the fragment carries no data, which
+            :data:`~pcapkit.utilities.config.MIMIC` at ``'wireshark'`` leaves
+            out of reassembly, as Wireshark's ``dissect_fraghdr`` reassembles
+            one only while ``frag_plen`` is above 0 (:issue:`3356`).
+
+        """
+        if len(info.header) < IPV6_HEADER_LEN:
+            return not info.payload
+        return int.from_bytes(info.header[4:6], 'big') <= self._header_overhead(info.ihl) + 8

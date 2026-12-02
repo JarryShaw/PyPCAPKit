@@ -117,7 +117,7 @@ class IP(ReassemblyBase[Packet[_AT], Datagram[_AT], BufferID, Buffer[_AT]], Gene
 
        With ``'wireshark'``, a fragment the capture cut short, holding fewer
        octets than its header declares, stays out of reassembly
-       (:issue:`3288`).
+       (:issue:`3288`), and so does one that carries no data (:issue:`3356`).
 
        A fragment whose Total Length is not 0 but less than its header length
        declares no data, so it stays out of reassembly, reported through
@@ -239,6 +239,14 @@ class IP(ReassemblyBase[Packet[_AT], Datagram[_AT], BufferID, Buffer[_AT]], Gene
         # leaves one the capture cut short out of reassembly (#3288).
         if config.MIMIC == 'wireshark' and self._cut_short(info):
             logger.debug('%s: leaving frame %d out, a fragment of buffer %s the capture cut short',
+                         self.name, info.num, BUFID)
+            return
+        # ``dissect_ip_v4`` reassembles an IPv4 fragment only if ``ip_len > hlen``, and
+        # ``dissect_fraghdr`` an IPv6 one only if ``frag_plen > 0``, so PCAPKIT_MIMIC=wireshark
+        # leaves one that carries no data out too, rather than let an empty tail end its
+        # datagram (#3356).
+        if config.MIMIC == 'wireshark' and self._carries_no_data(info):
+            logger.debug('%s: leaving frame %d out, a fragment of buffer %s that carries no data',
                          self.name, info.num, BUFID)
             return
         # A Total Length counts the header and the data (RFC 791, section 3.1), so one
@@ -728,6 +736,30 @@ class IP(ReassemblyBase[Packet[_AT], Datagram[_AT], BufferID, Buffer[_AT]], Gene
 
         """
         return len(info.payload) < info.tl - info.ihl
+
+    def _carries_no_data(self, info: 'Packet[_AT]') -> 'bool':
+        """Tell whether a fragment carries no octet of data.
+
+        The base implementation finds a Total Length equal to the header length,
+        which is what IPv4 wants (:rfc:`791#section-3.1`). A Total Length of 0
+        declares nothing (:issue:`1555`), so there the data is the octets
+        captured. One below the header length is :meth:`_below_header`'s, as
+        ``dissect_ip_v4`` returns at it before this check. IPv6 overrides this,
+        as for :meth:`_cut_short`.
+
+        Args:
+            info: :term:`info` record of the fragment.
+
+        Returns:
+            Whether the fragment carries no data, which
+            :data:`~pcapkit.utilities.config.MIMIC` at ``'wireshark'`` leaves
+            out of reassembly, as Wireshark's ``dissect_ip_v4`` and
+            ``dissect_fraghdr`` do (:issue:`3356`).
+
+        """
+        if info.tl:
+            return info.tl == info.ihl
+        return not info.payload
 
     def _below_header(self, info: 'Packet[_AT]') -> 'bool':
         """Tell whether a fragment's Total Length is less than its header length.
