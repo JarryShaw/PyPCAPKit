@@ -96,6 +96,8 @@ MOVED = (
     (TCPHEADER_HOME, 'TCP_MIN_HEADER_LEN', 'pcapkit.protocols.transport.tcp.schema', True),
     (TCPHEADER_HOME, 'TCP_DATA_OFFSET_OCTET', 'pcapkit.protocols.transport.tcp.schema', False),
     (DOMAIN_NAME_HOME, 'POINTER_LIMIT', 'pcapkit.protocols.application.dns.const', False),
+    # #3349: the name cap, which DHCP's Domain Search option reads as well as DNS.
+    (DOMAIN_NAME_HOME, 'NAME_LIMIT', 'pcapkit.protocols.application.dns.const', False),
 )
 
 #: Each moved helper, as :data:`MOVED` gives a constant (#2897).

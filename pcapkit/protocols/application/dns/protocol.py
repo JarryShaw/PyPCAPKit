@@ -47,13 +47,15 @@ from pcapkit.const.dns.option import Option as Enum_Option
 from pcapkit.const.dns.rcode import RCode as Enum_RCode
 from pcapkit.const.dns.rr_class import RRClass as Enum_RRClass
 from pcapkit.const.dns.rr_type import RRType as Enum_RRType
+from pcapkit.corekit.const.domain_name import NAME_LIMIT
 from pcapkit.corekit.decorators import beholder
 from pcapkit.corekit.module import ModuleDescriptor
-from pcapkit.corekit.schema.domain_name import make_name, name_to_text, read_name, text_to_labels
+from pcapkit.corekit.schema.domain_name import (make_name, name_length, name_to_text, read_name,
+                                                text_to_labels)
 from pcapkit.corekit.schema.ipaddress import parse_ip_address
 from pcapkit.corekit.sentinels import NO_VALUE, NoValueType
 from pcapkit.protocols.application.application import Application
-from pcapkit.protocols.application.dns.const import HEADER_LENGTH, NAME_LIMIT
+from pcapkit.protocols.application.dns.const import HEADER_LENGTH
 from pcapkit.protocols.application.dns.data import AAAA as Data_AAAA
 from pcapkit.protocols.application.dns.data import CAA as Data_CAA
 from pcapkit.protocols.application.dns.data import CNAME as Data_CNAME
@@ -84,8 +86,7 @@ from pcapkit.utilities.warnings import RegistryWarning, warn
 
 if TYPE_CHECKING:
     from ipaddress import IPv4Address, IPv6Address
-    from typing import (IO, Any, Callable, DefaultDict, Iterable, Mapping, Optional, Sequence, Type,
-                        Union)
+    from typing import IO, Any, Callable, DefaultDict, Iterable, Mapping, Optional, Type, Union
 
     from mypy_extensions import NamedArg
     from typing_extensions import Literal
@@ -215,20 +216,6 @@ def _frames_message(octets: 'bytes') -> 'bool':
     rest = octets[2 + length:]
     nested = int.from_bytes(rest[:2], 'big')
     return _opens_whole_message(rest) and _sections_end(rest[2:2 + nested]) == nested
-
-
-def _name_length(labels: 'Sequence[bytes]') -> 'int':
-    """Octets of a domain name as :rfc:`1035#section-3.1` writes it, uncompressed.
-
-    Args:
-        labels: Every label of the name, the root's left out.
-
-    Returns:
-        Each label's octets and its length octet, and the root label's zero
-        octet: the length :rfc:`1035#section-2.3.4` caps.
-
-    """
-    return sum(len(label) + 1 for label in labels) + 1
 
 
 class DNS(Application[Data_DNS, Schema_DNS], schema=Schema_DNS, data=Data_DNS):
@@ -1609,7 +1596,7 @@ class DNS(Application[Data_DNS, Schema_DNS], schema=Schema_DNS, data=Data_DNS):
             raise ProtocolError(f'{self.alias}: invalid format: domain name runs past the record data')
         # NOTE: expand_dns_name names a name too long once its text and NUL fill MAX_DNAME_LEN:
         # over 255 octets, the labels its pointers lead to counted.
-        if config.MIMIC == 'wireshark' and _name_length(labels) > NAME_LIMIT:
+        if config.MIMIC == 'wireshark' and name_length(labels) > NAME_LIMIT:
             text = None  # type: Optional[str]
         else:
             text = name_to_text(labels)
@@ -1681,7 +1668,8 @@ class DNS(Application[Data_DNS, Schema_DNS], schema=Schema_DNS, data=Data_DNS):
         """Check a domain name against the 255 octets of :rfc:`1035#section-2.3.4`.
 
         The length counts every label of the name, those its compression
-        pointers lead to included, as :func:`_name_length` measures it. Under
+        pointers lead to included, as
+        :func:`~pcapkit.corekit.schema.domain_name.name_length` measures it. Under
         :data:`~pcapkit.utilities.config.MIMIC` ``'wireshark'`` and
         ``'scapy'``, a longer name is read and built silently; under
         ``'dpkt'``, one of 256 octets is, and a longer one is refused.
@@ -1702,7 +1690,7 @@ class DNS(Application[Data_DNS, Schema_DNS], schema=Schema_DNS, data=Data_DNS):
         .. versionadded:: 1.10.0
 
         """
-        size = _name_length(name.labels)
+        size = name_length(name.labels)
         if size <= NAME_LIMIT:
             return
         if config.MIMIC == 'dpkt':

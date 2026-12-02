@@ -10,11 +10,7 @@
 
 """
 
-__all__ = ['HEADER_LENGTH', 'NAME_LIMIT']
+__all__ = ['HEADER_LENGTH']
 
 #: Length of the fixed header, before the sections (:rfc:`1035#section-4.1.1`).
 HEADER_LENGTH = 12
-
-#: Longest domain name, in octets, its label octets and label length octets
-#: counted, the root's included (:rfc:`1035#section-2.3.4`, :rfc:`1035#section-3.1`).
-NAME_LIMIT = 255

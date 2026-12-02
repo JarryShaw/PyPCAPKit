@@ -183,6 +183,50 @@ picks the member, by :meth:`_classify`.
    .. automethod:: _make_dhcp_vectors
    .. automethod:: _make_fqdn_name
    .. automethod:: _make_dhcp_vendors
+   .. automethod:: _check_dhcp_name
+
+.. _mimic-mode-dhcp:
+
+Mimic Mode
+----------
+
+Under :envvar:`PCAPKIT_MIMIC`, each site below follows the engine it names,
+by the rules on :ref:`Engine Support <mimic-mode>`.
+
+.. list-table::
+   :header-rows: 1
+   :widths: 26 14 60
+   :merge-leading:
+
+   * - Site
+     - Value
+     - Behaviour
+   * - DHCP, a Domain Search name over 255 octets, :meth:`DHCP._check_dhcp_name
+       <pcapkit.protocols.application.dhcp.protocol.DHCP._check_dhcp_name>`
+     - unset
+     - it is read on and warned of, and refused on construction, the labels
+       its compression pointers lead to counted, in the option's data, its
+       instances concatenated (:rfc:`1035#section-2.3.4`,
+       :rfc:`3397#section-2`, :rfc:`3396#section-7`)
+   * -
+     - ``wireshark``
+     - it is read and built silently, its
+       :attr:`~pcapkit.protocols.application.dhcp.data.DomainName.name`
+       :obj:`None`. ``dissect_dhcpopt_dhcp_domain_search`` reads each name,
+       the instances concatenated, with ``get_dns_name``, whose
+       ``expand_dns_name`` names it ``<Name too long>``, with no expert info;
+       the chat on each instance but the last, that the last holds the data,
+       is added whatever it holds (:file:`dissectors/packet-dhcp.c`,
+       :file:`dissectors/packet-dns.c`)
+   * -
+     - ``dpkt``
+     - it is read and built silently, as ``DHCP.unpack`` keeps each option's
+       octets, its instances apart, and decodes none (:file:`dpkt/dhcp.py`)
+   * -
+     - ``scapy``
+     - it is read and built silently, as ``DHCPOptionsField.m2i`` keeps
+       option 119's octets undecoded, its instances apart
+       (:file:`scapy/layers/dhcp.py`)
 
 Header Schemas
 --------------
