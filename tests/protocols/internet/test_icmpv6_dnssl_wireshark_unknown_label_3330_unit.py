@@ -13,8 +13,8 @@ than the ``0x41`` bitstring label to its ``default:`` branch: it names the name
   list goes on; one past the option ends the list;
 * that octet alone is refused, as ``get_dns_name`` throws on a ``len`` below
   ``MIN_DNAME_LEN``; such a label at a pointer's target stays refused;
-* a rebuild is byte-exact, and a construction builds such a ``RawName`` only under
-  ``wireshark``.
+* a rebuild is byte-exact, and a construction builds such a ``RawName``, which unset
+  and ``dpkt`` refuse; ``scapy`` reads these names as #3331's module tests.
 
 tshark 4.6.10 reads each case as the port of ``expand_dns_name`` in #3304's module does.
 Every octet string is built here.
@@ -35,7 +35,7 @@ from tests.protocols.internet.test_icmpv6_dnssl_wireshark_name_3304_unit import 
                                                                                   dnssl, ipv6, label, pointer,
                                                                                   unknown, wireshark_dnssl,
                                                                                   wireshark_text)
-from tests.protocols.internet.test_icmpv6_dnssl_wireshark_own_labels_3326_unit import (BODY, OTHERS,
+from tests.protocols.internet.test_icmpv6_dnssl_wireshark_own_labels_3326_unit import (BODY, STRICT,
                                                                                        extended_among_own, names_of)
 
 if TYPE_CHECKING:
@@ -129,12 +129,12 @@ class TestDNSSLWiresharkUnknownLabel(unittest.TestCase):
             self.assertEqual((type(layer), messages), (Raw, []))
 
     def assertReads(self, packet: bytes, *expected: 'Any') -> 'Any':  # pylint: disable=invalid-name
-        """``packet``'s names read as ``expected``, as :func:`names_of` reads them, rebuilt; refused but by ``wireshark``."""
+        """``packet``'s names read as ``expected``, as :func:`names_of` reads them, rebuilt; refused under :data:`STRICT`."""
         layer, option = self.read(packet)
         self.assertEqual(option.domain_names, expected)
         self.assertEqual([self.observed(name) for name in option.domain_names], names_of(packet))
         self.assertRebuilds(layer)
-        for value in OTHERS:
+        for value in STRICT:
             with self.subTest(mimic=value):
                 self.assertRefused(packet, value)
         return layer
@@ -229,7 +229,7 @@ class TestDNSSLWiresharkUnknownLabel(unittest.TestCase):
                 self.assertEqual((made.data.hex(), messages), (packet.hex(), []))
                 self.assertEqual(made.info, self.read(packet)[0].info)
                 self.assertRebuilds(made)
-                for value in OTHERS:
+                for value in STRICT:
                     with self.subTest(mimic=value), self.mimic(value), reported():
                         with self.assertRaisesRegex(ProtocolError, 'ICMPv6: invalid format: '):
                             self.build(given, *later)

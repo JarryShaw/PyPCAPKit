@@ -1689,7 +1689,12 @@ class ICMPv6(ICMP[Data_ICMPv6, Schema_ICMPv6],
         labels hold another extended label as a
         :class:`~pcapkit.protocols.internet.icmpv6.data.RawName` with no name,
         through that label's first octet, as Wireshark names it
-        ``<Unknown extended label>`` (:issue:`3330`).
+        ``<Unknown extended label>`` (:issue:`3330`). Under ``'scapy'``, a
+        name whose own labels hold a label type other than a plain label or a
+        pointer, or run past the field, is read as :meth:`_read_dnssl_m2i`
+        reads it, a
+        :class:`~pcapkit.protocols.internet.icmpv6.data.RawName`, the list
+        ending at one running past (:issue:`3331`).
 
         Args:
             schema: parsed option schema
@@ -1704,8 +1709,8 @@ class ICMPv6(ICMP[Data_ICMPv6, Schema_ICMPv6],
                 field, or holds a label type other than a plain label or a
                 pointer, unless :data:`~pcapkit.utilities.config.MIMIC` is
                 ``'wireshark'``, under which :meth:`_read_dnssl_name` refuses
-                a name instead; or, on a construction, if a name holds a
-                pointer or is over 255 octets, unless
+                a name instead, or ``'scapy'``; or, on a construction, if a
+                name holds a pointer or is over 255 octets, unless
                 :data:`~pcapkit.utilities.config.MIMIC` is ``'wireshark'`` or
                 ``'scapy'``.
 
@@ -1722,8 +1727,11 @@ class ICMPv6(ICMP[Data_ICMPv6, Schema_ICMPv6],
            ``'wireshark'`` it is followed instead (:issue:`3281`), and a name
            whose own labels hold a bitstring label or run past the option is
            read (:issue:`3326`), as is one whose own labels hold another
-           extended label (:issue:`3330`). A name over 255 octets is warned of
-           on a parse, and refused on a construction (:issue:`3327`).
+           extended label (:issue:`3330`); under ``'scapy'``, one whose own
+           labels hold a label type other than a plain label or a pointer, or
+           run past the option, is read (:issue:`3331`). A name over 255
+           octets is warned of on a parse, and refused on a construction
+           (:issue:`3327`).
 
         """
         if schema.length < 2:
@@ -1737,7 +1745,16 @@ class ICMPv6(ICMP[Data_ICMPv6, Schema_ICMPv6],
                 name, pos = self._read_dnssl_name(schema, pos, options=options)
                 names.append(name)
                 continue
-            labels, _, pointer, end = read_name(field, pos, follow=False, alias=self.alias)
+            if config.MIMIC != 'scapy':
+                labels, _, pointer, end = read_name(field, pos, follow=False, alias=self.alias)
+            else:
+                try:
+                    with CaughtByCaller(ProtocolError):
+                        labels, _, pointer, end = read_name(field, pos, follow=False, alias=self.alias)
+                except ProtocolError:
+                    name, pos = self._read_dnssl_m2i(field, pos)
+                    names.append(name)
+                    continue
             if pointer is not None:
                 # NOTE: Scapy's DomainNameListField reads it silently.
                 nonconforming(f'{self.alias}: [OptNo {schema.type}] invalid DNSSL domain name: '
@@ -2892,11 +2909,16 @@ class ICMPv6(ICMP[Data_ICMPv6, Schema_ICMPv6],
                 ``data`` is neither one name holding an extended label
                 (:rfc:`6891#section-5`) or over 255 octets
                 (:rfc:`1035#section-2.3.4`) nor, last and with no ``padding``
-                after it, labels running past their end,
-                ``padding`` starts with a nonzero octet that opens no name
-                holding a pointer, so would read as a name or be refused, or
-                the option is no whole number of 8-octet units from 2
-                (:rfc:`8106#section-5.2`) up to 255.
+                after it, labels running past their end, or, under
+                :data:`~pcapkit.utilities.config.MIMIC` ``'scapy'``, neither
+                one name nor, last and with no ``padding`` after it, labels
+                running past their end, as :meth:`_read_dnssl_m2i` reads
+                them, or a name that
+                :func:`~pcapkit.corekit.schema.domain_name.read_name` reads
+                where it is written, ``padding`` starts with a nonzero octet
+                that opens no name holding a pointer, so would read as a name
+                or be refused, or the option is no whole number of 8-octet
+                units from 2 (:rfc:`8106#section-5.2`) up to 255.
 
         .. versionchanged:: 1.10.0
 
@@ -2905,8 +2927,9 @@ class ICMPv6(ICMP[Data_ICMPv6, Schema_ICMPv6],
            :class:`~pcapkit.protocols.internet.icmpv6.data.CompressedName`
            (:issue:`3281`) or a
            :class:`~pcapkit.protocols.internet.icmpv6.data.RawName`
-           (:issue:`3326`), one over 255 octets (:issue:`3327`) or ending at
-           another extended label's first octet (:issue:`3330`) included.
+           (:issue:`3326`), one over 255 octets (:issue:`3327`), ending at
+           another extended label's first octet (:issue:`3330`) or read as
+           Scapy reads it (:issue:`3331`) included.
 
         """
         if option is not None:
@@ -2916,12 +2939,27 @@ class ICMPv6(ICMP[Data_ICMPv6, Schema_ICMPv6],
             padding = option.padding
         given = list(domain_names)
         names = b''
+        refused = []  # type: list[tuple[int, bytes]]
         for index, name in enumerate(given):
             if isinstance(name, collections.abc.Mapping) and 'data' in name:
                 data = name['data']
                 if not isinstance(data, (bytes, bytearray)) or not data[:1].strip(b'\x00'):
                     raise ProtocolError(f'{self.alias}: [OptNo {type}] invalid domain_names: {data!r} reads as '
                                         'padding')
+                if config.MIMIC == 'scapy':
+                    end = self._read_dnssl_m2i(bytes(data), 0)[1]
+                    if end < len(data):
+                        raise ProtocolError(f'{self.alias}: [OptNo {type}] invalid domain_names: {data!r} is not one '
+                                            'name whose own labels the RFC refuses')
+                    if end > len(data):
+                        if index < len(given) - 1 or padding:
+                            raise ProtocolError(f'{self.alias}: [OptNo {type}] invalid domain_names: {data!r} runs '
+                                                'past the option, so must end it')
+                        padding = b''
+                    # NOTE: read_name is held to the whole field once padded, as a parse sees it.
+                    refused.append((len(names), bytes(data)))
+                    names += bytes(data)
+                    continue
                 found, cur = self._read_dnssl_labels(bytes(data), 0)
                 # A pointer ends the name past its two octets, and a zero or another extended label past one.
                 size = 2 if cur < len(data) and data[cur] & 0xC0 == 0xC0 else 1
@@ -2951,6 +2989,14 @@ class ICMPv6(ICMP[Data_ICMPv6, Schema_ICMPv6],
         elif not isinstance(padding, (bytes, bytearray)) or padding[:1] not in (b'', b'\x00') \
                 and read_name(padding, 0, follow=False, alias=self.alias)[2] is None:
             raise ProtocolError(f'{self.alias}: invalid padding: {padding!r}')
+        for start, data in refused:
+            try:
+                with CaughtByCaller(ProtocolError):
+                    read_name(names + bytes(padding), start, follow=False, alias=self.alias)
+            except ProtocolError:
+                continue
+            raise ProtocolError(f'{self.alias}: [OptNo {type}] invalid domain_names: {data!r} is not one name whose '
+                                'own labels the RFC refuses')
         length = self._make_nd_length(8 + len(names) + len(padding), type=type)
         if length < 2:
             raise ProtocolError(f'{self.alias}: [OptNo {type}] invalid DNSSL option length: {length}')
@@ -3445,6 +3491,52 @@ class ICMPv6(ICMP[Data_ICMPv6, Schema_ICMPv6],
                 found.append(data[cur + 1:cur + 1 + size])
             cur += 1 + size
         return found, cur
+
+    def _read_dnssl_m2i(self, field: 'bytes', pos: 'int') -> 'tuple[Data_RawName, int]':
+        """Read a DNS Search List name as Scapy reads it.
+
+        :meth:`_read_opt_dnssl` calls this under
+        :data:`~pcapkit.utilities.config.MIMIC` ``'scapy'`` for a name whose
+        own labels :func:`~pcapkit.corekit.schema.domain_name.read_name`
+        refuses (:issue:`3331`). ``DomainNameListField.m2i`` decodes the
+        option's names as UTF-8, an octet that is not as a backslash escape of
+        four characters, and reads each label as the code point of its first
+        character, then that many characters, cut at the names' end, up to a
+        zero character (:file:`scapy/layers/inet6.py`,
+        :file:`scapy/compat.py`).
+
+        Args:
+            field: the option's names
+            pos: offset of the name in ``field``, the first octet or the one
+                after a zero octet
+
+        Returns:
+            The name, as a
+            :class:`~pcapkit.protocols.internet.icmpv6.data.RawName` whose
+            ``name`` is the labels Scapy reads, each as UTF-8, in presentation
+            form (:rfc:`1035#section-5.1`). Then the offset just past the zero
+            octet ending it, or, where its labels run past the end of
+            ``field``, an offset past that end.
+
+        .. versionadded:: 1.10.0
+
+        """
+        text = field[pos:].decode('utf-8', 'backslashreplace')
+        labels, cur = [], 0  # type: list[str], int
+        while cur < len(text) and text[cur] != '\x00':
+            size = ord(text[cur])
+            labels.append(text[cur + 1:cur + 1 + size])
+            cur += 1 + size
+        if cur < len(text):
+            # A zero character decodes from a zero octet alone, so the zero ending the name is
+            # the one after those its labels hold.
+            end = pos
+            for _ in range(text.count('\x00', 0, cur) + 1):
+                end = field.index(0, end) + 1
+        else:
+            end = len(field) + 1
+        name = name_to_text([item.encode('utf-8') for item in labels])
+        return Data_RawName(name=name, data=field[pos:end]), end
 
     def _verify_pseudo_checksum(self, pseudo: 'Optional[IP_Pseudo]') -> 'None':
         """Verify the checksum over the pseudo-header of the enclosing IP layer.
