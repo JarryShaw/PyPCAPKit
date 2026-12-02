@@ -832,8 +832,8 @@ measured on the issue:
      - a step with a cap of its own reaches 50% of it at p90 (the ordering cells' 20)
      - ``protocols (rest)``: 319 s
    * - ``H3``
-     - ``W9``'s p90 is at or over 30 min and 25% or more above the baseline's (needs a
-       baseline of the same ``days``)
+     - ``W9``'s p90 is at or over 30 min and 25% or more above the baseline's, and so is
+       its p90 without the window's worst day (needs a baseline of the same ``days``)
      - --
    * - ``H4``
      - a job's or capped step's linear fit reaches its cap within 14 days
@@ -877,6 +877,15 @@ starting value, to be tuned against the weekly reports. ``W9`` is therefore expe
 fire while the pool stays saturated, and the JUnit timings are what show whether
 ``W7``'s 10-second test line needs raising. What to do when one fires is on
 :doc:`conventions/process`.
+
+``H3``'s rise must also hold without the window's worst day (:issue:`3370`), since a
+burst of queued jobs fills one day: on the issue's window the p90 was 142.4 min
+against 87.7, but 94.4 without its worst day, so that week is ``W9``. That figure
+is the lowest p90 left once any one of the window's days, counted back from its end
+as the listing is, is removed, and it is compared with the baseline's own, or with
+its p90 where it carries none. A one-day window has no other day, so its rise is
+never ``H3``. It is not taken net of queue time, which would hide a saturation that
+lasts.
 
 ``H1``, ``H2`` and ``H4`` on a non-blocking job are warnings, not HARD, so they do
 not fail the run (:issue:`1732`): on every job of :file:`experimental.yml`, which no
