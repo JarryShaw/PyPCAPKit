@@ -1230,16 +1230,24 @@ switch follows, and how a site refuses under its RFC, are on :ref:`rfc-conforman
      - an NDP Count Length outside ``3`` to ``8`` (:rfc:`4340#section-7.7`), a
        Timestamp or Data Checksum Length other than ``6``
        (:rfc:`4340#section-13.1`, :rfc:`4340#section-9.3`), a Timestamp Echo
-       Length other than ``6``, ``8`` or ``10`` (:rfc:`4340#section-13.3`) and
-       an Elapsed Time Length other than ``4`` or ``6``
-       (:rfc:`4340#section-13.2`) warn on a parse and are refused on a
-       construction, and the option is read by its Length
+       Length other than ``6``, ``8`` or ``10`` (:rfc:`4340#section-13.3`), an
+       Elapsed Time Length other than ``4`` or ``6`` (:rfc:`4340#section-13.2`)
+       and a CCID 3 Loss Event Rate or Receive Rate Length other than ``6``
+       (:rfc:`4342#section-8.5`, :rfc:`4342#section-8.3`) warn on a parse and
+       are refused on a construction, and the option is read by its Length.
+       Those two are checked whatever CCID was negotiated, which a packet
+       cannot tell, as Wireshark's ``dissect_options`` does: though
+       :rfc:`4340#section-10.3` lets another CCID give them another meaning, a
+       construction of either at a Length other than ``6`` is refused under any
+       CCID. A Loss Intervals Length is not checked, as
+       :rfc:`4342#section-8.6` leaves it variable
    * -
      - ``wireshark``
-     - as unset, as ``dissect_options`` flags each with expert info and reads
-       on; but an NDP Count of Length ``2`` is refused, as on a protocol tree
-       its zero-octet ``FT_UINT64`` makes ``get_uint64_value`` throw
-       ``ReportedBoundsError`` (:file:`dissectors/packet-dccp.c`,
+     - as unset, as ``dissect_options`` flags each with
+       ``ei_dccp_option_len_bad`` and reads on, and checks no Loss Intervals
+       Length either; but an NDP Count of Length ``2`` is refused, as on a
+       protocol tree its zero-octet ``FT_UINT64`` makes ``get_uint64_value``
+       throw ``ReportedBoundsError`` (:file:`dissectors/packet-dccp.c`,
        :file:`proto.c`)
    * -
      - ``dpkt``
