@@ -140,7 +140,7 @@ class IPv6(IP[Data_IPv6, Schema_IPv6],
        A packet making an error :rfc:`2675#section-3` has a receiver detect is
        read on and warned of, once per error, where it was refused, and a
        construction still refuses it; :envvar:`PCAPKIT_MIMIC` follows each
-       engine, as :ref:`mimic-mode` lists (:issue:`3270`). Beside a Jumbo
+       engine, as :ref:`mimic-mode-ipv6` lists (:issue:`3270`). Beside a Jumbo
        Payload option, a non-zero Payload Length sizes the payload.
 
     """

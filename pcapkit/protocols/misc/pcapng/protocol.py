@@ -1427,7 +1427,7 @@ class PCAPNG(ProtocolBase[Data_PCAPNG, Schema_PCAPNG],
             ProtocolWarning: If, on a parse or a rebuild, the Block Total Length
                 is not a multiple of 4. The block is read as long as it says,
                 and kept as ``__unaligned_raw__``, which a rebuild parses again;
-                :ref:`mimic-mode` lists how far each engine reads it. Also if a
+                :ref:`mimic-mode-pcapng` lists how far each engine reads it. Also if a
                 Section Header Block's Minor Version is one
                 :meth:`_check_minor_version` warns of.
 
@@ -1989,7 +1989,7 @@ class PCAPNG(ProtocolBase[Data_PCAPNG, Schema_PCAPNG],
         the section this reader does not know (draft-ietf-opsawg-pcapng-06
         section 4.1), so the refusal is structural (:issue:`3234`). Wireshark
         refuses it too, and dpkt and Scapy in the first section; a later one
-        is refused under their values all the same, as :ref:`mimic-mode` lists.
+        is refused under their values all the same, as :ref:`mimic-mode-pcapng` lists.
 
         .. versionadded:: 1.10.0
 
@@ -2018,7 +2018,7 @@ class PCAPNG(ProtocolBase[Data_PCAPNG, Schema_PCAPNG],
         treat 2 as 0 (draft-ietf-opsawg-pcapng-06 section 4.1), so 2 is read
         silently, and built only where the engine mimicked reads it. The draft
         defines no other minor version, so the section reads as version 1.0
-        and is read on rather than refused. :ref:`mimic-mode` lists what each
+        and is read on rather than refused. :ref:`mimic-mode-pcapng` lists what each
         engine does with it.
 
         .. versionadded:: 1.10.0
@@ -6340,7 +6340,7 @@ class PCAPNG(ProtocolBase[Data_PCAPNG, Schema_PCAPNG],
         The bits MUST be zero (draft-ietf-opsawg-pcapng-06 section 4.3.1), and
         ``pack_flags`` is the same word (appendix A); they are the low four bits of
         ``reserved``. Wireshark, dpkt and Scapy read them silently, as
-        :ref:`mimic-mode` lists.
+        :ref:`mimic-mode-pcapng` lists.
 
         .. versionadded:: 1.10.0
 
@@ -6368,7 +6368,7 @@ class PCAPNG(ProtocolBase[Data_PCAPNG, Schema_PCAPNG],
                 or does not end in a zero terminator.
 
         The address is followed by one or more zero-terminated names
-        (draft-ietf-opsawg-pcapng-06 section 4.5). :ref:`mimic-mode` lists what
+        (draft-ietf-opsawg-pcapng-06 section 4.5). :ref:`mimic-mode-pcapng` lists what
         each engine does with data that breaks it. A record whose Length ends
         inside its address, which the record area reports, holds no data to
         check (:issue:`3258`).
@@ -6409,7 +6409,7 @@ class PCAPNG(ProtocolBase[Data_PCAPNG, Schema_PCAPNG],
 
         Such an option may appear at most once in a block
         (draft-ietf-opsawg-pcapng-06 section 3.5). Wireshark, dpkt and Scapy read a
-        repeat silently, as :ref:`mimic-mode` lists.
+        repeat silently, as :ref:`mimic-mode-pcapng` lists.
 
         .. versionadded:: 1.10.0
 
@@ -6671,7 +6671,7 @@ class PCAPNG(ProtocolBase[Data_PCAPNG, Schema_PCAPNG],
 
         Warns:
             ProtocolWarning: On a parse or a rebuild, if it is not all zeros.
-                Wireshark, dpkt and Scapy skip it silently, as :ref:`mimic-mode`
+                Wireshark, dpkt and Scapy skip it silently, as :ref:`mimic-mode-pcapng`
                 lists.
 
         The octets are kept as ``key`` only when there is something a rebuild

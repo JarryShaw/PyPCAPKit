@@ -154,7 +154,7 @@ class IPv6_Route(IPv6_Ext[Data_IPv6_Route, Schema_IPv6_Route],
          read on by it and warned of, where they were refused. A construction
          refuses the first, and warns of the second, which its RFC does not
          refuse; :envvar:`PCAPKIT_MIMIC` follows each engine, as
-         :ref:`mimic-mode` lists (:issue:`3270`).
+         :ref:`mimic-mode-ipv6-route` lists (:issue:`3270`).
        * A Type 2 header whose ``Segments Left`` is not ``1``
          (:rfc:`6275#section-6.4.1`) is warned of on a parse and refused on a
          construction, where it was read and built silently, as it still is
@@ -681,7 +681,7 @@ class IPv6_Route(IPv6_Ext[Data_IPv6_Route, Schema_IPv6_Route],
                 or ``Segments Left`` not ``1`` (:rfc:`6275#section-6.4.1`),
                 unless :data:`~pcapkit.utilities.config.MIMIC` names an engine
                 that accepts it; on a parse too, under one that refuses it, as
-                :ref:`mimic-mode` lists.
+                :ref:`mimic-mode-ipv6-route` lists.
 
         Warns:
             ProtocolWarning: If, on a parse or a rebuild, ``Hdr Ext Len`` is not
@@ -761,7 +761,7 @@ class IPv6_Route(IPv6_Ext[Data_IPv6_Route, Schema_IPv6_Route],
         Raises:
             ProtocolError: If ``Pad`` runs past ``Hdr Ext Len``; or if
                 :data:`~pcapkit.utilities.config.MIMIC` names an engine that
-                refuses what the warning below reports, as :ref:`mimic-mode`
+                refuses what the warning below reports, as :ref:`mimic-mode-ipv6-route`
                 lists.
 
         Warns:

@@ -368,7 +368,7 @@ def option_length_mimic(engine: 'str', option: 'Schema', mismatch: 'LengthMismat
     Returns:
         How :meth:`OptionField._mimic_length
         <pcapkit.corekit.fields.collections.OptionField._mimic_length>` frames
-        and reports an option of HOPOPT or IPv6-Opts, as :ref:`mimic-mode`
+        and reports an option of HOPOPT or IPv6-Opts, as :ref:`mimic-mode-ipv6-option`
         lists for each engine: Wireshark flags it, refusing one whose fields it
         reads past the data, and Scapy frames an option it has a class for by
         its fields (:issue:`3296`). This follows ``dissect_opts`` as of

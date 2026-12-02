@@ -55,9 +55,9 @@ not (:issue:`3214`).
 
 *  **Unset, every site follows its RFC**, refusing as `Refusals`_ has it.
 *  **A value is a full mimic of its engine, on read and on build**, at each site
-   :ref:`mimic-mode` lists (:issue:`3234`). Where that engine reads silently,
-   :mod:`pcapkit` reads on without a warning; where it refuses, :mod:`pcapkit`
-   refuses.
+   on the pages :ref:`mimic-mode` indexes (:issue:`3234`). Where that engine
+   reads silently, :mod:`pcapkit` reads on without a warning; where it refuses,
+   :mod:`pcapkit` refuses.
 *  **Where that engine reads a value on but flags it, the value is as unset**,
    ruled by the owner on :issue:`3316`, since the engine only tolerates it: one
    its RFC refuses warns on a parse and reads on, rebuilds byte-exactly, and is
@@ -70,8 +70,13 @@ not (:issue:`3214`).
 *  **A fresh construction builds a value the RFC refuses only when a value is set
    and its engine accepts that value**; otherwise construction refuses
    (:issue:`3234`).
-*  **A new site gets its rows in** :ref:`mimic-mode`'s **table**, one per value, in
-   the change that adds the site.
+*  **A new site gets its rows in the Mimic Mode table of the page that owns it**,
+   one per value, in the change that adds the site. A page's first site adds the
+   section, under a ``mimic-mode-`` label naming the page, as ``mimic-mode-tcp``,
+   and the label's entry in the :ref:`mimic-mode` index (:issue:`3337`).
+   :file:`tests/project/test_docs_mimic_mode_pages_3337_unit.py` fails on a row
+   left on the central page, a section the index misses, and a site short of a
+   value.
 
 Anomalies Outside the RFC
 ~~~~~~~~~~~~~~~~~~~~~~~~~

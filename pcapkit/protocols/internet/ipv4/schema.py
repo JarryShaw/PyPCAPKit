@@ -152,9 +152,10 @@ def option_length_mimic(engine: 'str', option: 'Option', mismatch: 'LengthMismat
     Returns:
         How :meth:`OptionField._mimic_length
         <pcapkit.corekit.fields.collections.OptionField._mimic_length>` frames
-        and reports it, as :ref:`mimic-mode` lists for each engine: Wireshark
-        flags a long one and refuses a short one, and Scapy frames an option
-        whose fields its classes fix as pcapkit's do by them (:issue:`3296`).
+        and reports it, as :ref:`IPv4's Mimic Mode table <mimic-mode-ipv4>` lists
+        for each engine: Wireshark flags a long one and refuses a short one, and
+        Scapy frames an option whose fields its classes fix as pcapkit's do by
+        them (:issue:`3296`).
 
     .. versionadded:: 1.10.0
 

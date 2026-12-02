@@ -1609,7 +1609,7 @@ class DCCP(Transport[Data_DCCP, Schema_DCCP],
                 :data:`~pcapkit.protocols.transport.dccp.const.OPTION_LENGTHS`
                 gives the type; on a parse too, for an NDP Count of Length ``2``
                 under :data:`~pcapkit.utilities.config.MIMIC` ``'wireshark'``,
-                as :ref:`mimic-mode` lists.
+                as :ref:`DCCP's Mimic Mode table <mimic-mode-dccp>` lists.
 
         Warns:
             ProtocolWarning: If, on a parse or a rebuild, the Length is none

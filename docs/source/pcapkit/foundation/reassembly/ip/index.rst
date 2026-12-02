@@ -101,20 +101,21 @@ Departures from the procedure above:
   timeout after its first-arriving fragment, on the capture's clock -- 60
   seconds by default, per :rfc:`1122#section-3.3.2` for IPv4 and
   :rfc:`8200#section-4.5` for IPv6, and never by default with
-  :envvar:`PCAPKIT_MIMIC` at ``wireshark`` or ``scapy`` (:ref:`mimic-mode`).
+  :envvar:`PCAPKIT_MIMIC` at ``wireshark`` or ``scapy``
+  (:ref:`mimic-mode-reassembly-ip`).
 * A whole IPv4 datagram, fragment offset zero and **MF** clear, is not
   submitted, so the output holds fragmented datagrams only; ruled by the owner
   on :issue:`2961`. It still flushes the buffer its ``BUFID`` names, unless
   :envvar:`PCAPKIT_MIMIC` is ``wireshark`` or ``scapy`` (:issue:`3231`,
-  :ref:`mimic-mode`). The adapters hand one over only with **DF** clear, since
-  :rfc:`6864#section-4.1` has an atomic datagram's ID ignored, and a fragment
-  whatever its **DF** flag.
+  :ref:`mimic-mode-reassembly-ip`). The adapters hand one over only with **DF**
+  clear, since :rfc:`6864#section-4.1` has an atomic datagram's ID ignored, and
+  a fragment whatever its **DF** flag.
 * An IPv6 atomic fragment, one with fragment offset zero and **M** clear,
   flushes nothing: it is reassembled in isolation and the fragments buffered
   under its ``BUFID`` are kept, per :rfc:`6946#section-4` (:issue:`2270`).
   With :envvar:`PCAPKIT_MIMIC` at ``wireshark`` it is ignored instead, as a
   whole IPv4 datagram is, and at ``scapy`` it joins the buffer its ``BUFID``
-  names, as any other fragment does (:ref:`mimic-mode`).
+  names, as any other fragment does (:ref:`mimic-mode-reassembly-ip`).
 * An IPv6 fragment that overlaps another, other than an exact duplicate,
   abandons its datagram rather than overwriting the octets it overlaps, per
   :rfc:`8200#section-4.5`; the datagram is reported as
@@ -132,7 +133,7 @@ Departures from the procedure above:
   several fragments hold comes from the one with the lowest offset, the
   earliest of equal ones, and a fragment the capture cut short, holding fewer
   octets than its header declares, stays out of reassembly, as Wireshark's do
-  (:issue:`3227`, :issue:`3288`, :ref:`mimic-mode`).
+  (:issue:`3227`, :issue:`3288`, :ref:`mimic-mode-reassembly-ip`).
 * With :envvar:`PCAPKIT_MIMIC` at ``scapy``, an IPv4 datagram completes only
   at a fragment with **MF** clear, as Scapy's ``_defrag_ip_pkt`` does, and is
   abandoned there as
@@ -141,7 +142,7 @@ Departures from the procedure above:
   them end; it then holds the octets each fragment holds, joined. An IPv6
   datagram ends at the furthest octet received once a fragment with **M**
   clear has come, as ``defragment6`` never reads **M** (:issue:`3306`,
-  :ref:`mimic-mode`).
+  :ref:`mimic-mode-reassembly-ip`).
 * ``TDL`` starts at ``-1`` rather than ``0``, so that a datagram carrying no
   data can complete (:issue:`1359`).
 * Only the final fragment's partial last ``RCVBT`` block is set. A non-final
@@ -161,3 +162,196 @@ Departures from the procedure above:
   segmentation offload and BIG TCP leave one, declares no length
   (:issue:`1555`), so a datagram it carries past that bound grows the data
   buffer instead, and only the buffer bounds it.
+
+.. _mimic-mode-reassembly-ip:
+
+Mimic Mode
+==========
+
+Under :envvar:`PCAPKIT_MIMIC`, each site below follows the engine it names,
+by the rules on :ref:`Engine Support <mimic-mode>`.
+
+.. list-table::
+   :header-rows: 1
+   :widths: 26 14 60
+   :merge-leading:
+
+   * - Site
+     - Value
+     - Behaviour
+   * - IPv4 reassembly, a whole datagram, :attr:`IP.__isolate_atomic__
+       <pcapkit.foundation.reassembly.ip.reassembly.IP.__isolate_atomic__>`
+     - unset
+     - one with **DF** clear releases the buffer its BUFID names
+       (:rfc:`791#section-3.2`); one with **DF** set is atomic, its
+       Identification ignored (:rfc:`6864#section-4.1`)
+   * -
+     - ``wireshark``
+     - it releases nothing: ``dissect_ip_v4`` calls ``fragment_add_check`` only
+       under **MF** or a non-zero offset (:file:`dissectors/packet-ip.c`)
+   * -
+     - ``dpkt``
+     - as unset, since DPKT reassembles nothing: ``IP.unpack`` reads each
+       fragment on its own (:file:`dpkt/ip.py`)
+   * -
+     - ``scapy``
+     - it releases nothing: ``_defrag_ip_pkt`` buffers a datagram only under
+       **MF** or a non-zero offset (:file:`scapy/layers/inet.py`)
+   * - IPv6 reassembly, :attr:`IPv6.__isolate_atomic__
+       <pcapkit.foundation.reassembly.ipv6.reassembly.IPv6.__isolate_atomic__>`
+     - unset
+     - an atomic fragment is reassembled in isolation, and the buffer its
+       BUFID names is kept (:rfc:`6946#section-4`)
+   * -
+     - ``wireshark``
+     - an atomic fragment is ignored, as a whole IPv4 datagram is:
+       ``dissect_fraghdr`` reassembles a fragment only under a non-zero offset
+       or **M** (:file:`dissectors/packet-ipv6.c`)
+   * -
+     - ``dpkt``
+     - as unset, since DPKT reassembles nothing: ``IP6.unpack`` reads each
+       fragment on its own (:file:`dpkt/ip6.py`)
+   * -
+     - ``scapy``
+     - an atomic fragment joins the buffer its BUFID names, as any other
+       fragment does: ``defragment6`` groups fragments by Identification and
+       never reads **M** (:file:`scapy/layers/inet6.py`), so it ends the
+       datagram no sooner than the furthest octet received
+   * - IPv4 and IPv6 reassembly, a ``timeout`` left out
+     - unset
+     - a buffer is abandoned 60 seconds after its first-arriving fragment
+       (:rfc:`1122#section-3.3.2`, :rfc:`8200#section-4.5`)
+   * -
+     - ``wireshark``
+     - no buffer is abandoned by time, as ``fragment_add_check`` abandons none
+       (:file:`reassemble.c`)
+   * -
+     - ``dpkt``
+     - as unset, since DPKT holds no buffer to abandon (:file:`dpkt/ip.py`,
+       :file:`dpkt/ip6.py`)
+   * -
+     - ``scapy``
+     - no buffer is abandoned by time, as ``_defrag_ip_pkt`` and
+       ``defragment6`` read no clock (:file:`scapy/layers/inet.py`,
+       :file:`scapy/layers/inet6.py`)
+   * - IPv4 and IPv6 reassembly, overlapping fragments,
+       :attr:`IP.__discard_overlap__
+       <pcapkit.foundation.reassembly.ip.reassembly.IP.__discard_overlap__>`
+     - unset
+     - an IPv4 fragment overwrites the octets it overlaps
+       (:rfc:`791#section-3.2`); an IPv6 one, other than an exact duplicate,
+       abandons its datagram as
+       :attr:`~pcapkit.foundation.reassembly.data.Completion.OVERLAP`
+       (:rfc:`8200#section-4.5`)
+   * -
+     - ``wireshark``
+     - no datagram is abandoned, and an octet several fragments hold comes
+       from the one with the lowest offset, the earliest of equal ones:
+       ``fragment_add_work`` copies the fragments in order of offset, each only
+       past the octets copied before it, flagging an overlap ``FD_OVERLAP`` or
+       ``FD_OVERLAPCONFLICT`` (:file:`reassemble.c`)
+   * -
+     - ``dpkt``
+     - as unset, since DPKT reassembles nothing: ``IP.unpack`` and
+       ``IP6.unpack`` read each fragment on its own (:file:`dpkt/ip.py`,
+       :file:`dpkt/ip6.py`)
+   * -
+     - ``scapy``
+     - an IPv4 datagram is abandoned as
+       :attr:`~pcapkit.foundation.reassembly.data.Completion.OVERLAP` at its
+       fragment with **MF** clear: ``_defrag_ip_pkt`` drops the buffer there, as
+       ``_defrag_iter_and_check_offsets`` raises ``BadFragments`` on the overlap
+       (:file:`scapy/layers/inet.py`). An IPv6 one as unset: ``defragment6``
+       concatenates every fragment, overlaps included, but warns of each
+       (:file:`scapy/layers/inet6.py`), a flag read as unset (:issue:`3316`)
+   * - IPv4 and IPv6 reassembly, a fragment after which the datagram would end
+       before octets received for it, :meth:`IP.reassembly
+       <pcapkit.foundation.reassembly.ip.reassembly.IP.reassembly>`
+     - unset
+     - an IPv6 datagram is abandoned as
+       :attr:`~pcapkit.foundation.reassembly.data.Completion.OVERLAP`, its
+       fragments not fitting (:rfc:`8200#section-4.5`); an IPv4 one takes its
+       latest fragment with **MF** clear as its end (:rfc:`791#section-3.2`),
+       and the octets past it are warned of
+   * -
+     - ``wireshark``
+     - for IPv4 and IPv6, the first fragment with **MF** clear fixes the end,
+       and the octets past it are warned of: ``fragment_add_work`` sets
+       ``datalen`` once, flags a later such fragment ``FD_MULTIPLETAILS``, and
+       copies nothing past ``datalen``, flagging it ``FD_TOOLONGFRAGMENT``
+       (:file:`reassemble.c`)
+   * -
+     - ``dpkt``
+     - as unset, since DPKT reassembles nothing (:file:`dpkt/ip.py`,
+       :file:`dpkt/ip6.py`)
+   * -
+     - ``scapy``
+     - none ends before octets received for it. At a fragment with **MF**
+       clear, ``_defrag_ip_pkt`` joins every fragment of an IPv4 datagram, those
+       past it included, if they run from offset zero with no gap or overlap,
+       and drops the buffer otherwise (:file:`scapy/layers/inet.py`).
+       ``defragment6`` never reads **M**, so an IPv6 datagram ends at the
+       furthest octet received once a fragment with **M** clear has come,
+       taking the fragments in order of offset (:file:`scapy/layers/inet6.py`).
+       Scapy 2.7.0's ``defragment6`` keeps them in arrival order instead, its
+       sort never moving one, which :mod:`pcapkit` does not follow, as that
+       reads fragments arriving out of order as overlaps and holes
+   * - IPv4 and IPv6 reassembly, a fragment with **MF** clear ending past an
+       earlier one, :meth:`IP.reassembly
+       <pcapkit.foundation.reassembly.ip.reassembly.IP.reassembly>`
+     - unset
+     - it ends the datagram (:rfc:`791#section-3.2`), and the earlier one's
+       partial last block is a hole again unless a fragment held it whole, so
+       the datagram waits for the rest of that block, or times out
+       (:rfc:`8200#section-4.5`)
+   * -
+     - ``wireshark``
+     - the earlier one keeps the end, and the octets past it are warned of:
+       ``fragment_add_work`` sets ``datalen`` once, flags the later one
+       ``FD_MULTIPLETAILS``, and copies nothing past ``datalen``
+       (:file:`reassemble.c`)
+   * -
+     - ``dpkt``
+     - as unset, since DPKT reassembles nothing (:file:`dpkt/ip.py`,
+       :file:`dpkt/ip6.py`)
+   * -
+     - ``scapy``
+     - no IPv4 datagram meets a second such fragment: ``_defrag_ip_pkt``
+       completes the buffer at the first, or drops it if its fragments leave a
+       gap or an overlap (:file:`scapy/layers/inet.py`), so the second opens a
+       buffer of its own. An IPv6 one as unset: ``defragment6`` fills the hole
+       with ``X`` octets after a warning (:file:`scapy/layers/inet6.py`), a flag
+       read as unset (:issue:`3316`)
+   * - IPv4 and IPv6 reassembly, a fragment the capture cut short,
+       :meth:`IP.reassembly
+       <pcapkit.foundation.reassembly.ip.reassembly.IP.reassembly>`
+     - unset
+     - the octets the capture holds are merged, and the rest of the length
+       its header declares is a hole (:rfc:`791#section-3.2`,
+       :rfc:`8200#section-4.5`). Where that length is taken from the octets
+       captured instead, under an IPv4 Total Length of 0 and on IPv6, whose
+       adapters derive it so, a final fragment cut short ends the datagram at
+       the cut (:issue:`1555`, :issue:`1567`)
+   * -
+     - ``wireshark``
+     - it stays out of reassembly: ``dissect_ip_v4`` and
+       ``ipv6_reassemble_do`` call ``fragment_add_check`` only when
+       ``tvb_bytes_exist`` holds for the length its header declares, the
+       Payload Length's for IPv6 (:file:`dissectors/packet-ip.c`,
+       :file:`dissectors/packet-ipv6.c`). Under an IPv4 Total Length of 0,
+       ``dissect_ip_v4`` measures it against the frame's original length
+       instead, which :mod:`pcapkit` does not follow, as that length is not
+       part of the reassembly input
+   * -
+     - ``dpkt``
+     - as unset, since DPKT reassembles nothing (:file:`dpkt/ip.py`,
+       :file:`dpkt/ip6.py`)
+   * -
+     - ``scapy``
+     - an IPv4 fragment is lined up by the length its header declares, and
+       its octets joined, so those after a cut close over it: ``_defrag_ip_pkt``
+       checks each offset against the lengths declared before it and joins the
+       octets each fragment holds (:file:`scapy/layers/inet.py`). An IPv6 one
+       as unset: ``defragment6`` fills the cut before the next fragment with
+       ``X`` octets after a warning (:file:`scapy/layers/inet6.py`), a flag
+       read as unset (:issue:`3316`)

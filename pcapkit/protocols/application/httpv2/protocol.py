@@ -287,7 +287,7 @@ class HTTPv2(HTTPBase[Data_HTTP, Schema_HTTP],
     #: What each engine does where a frame breaks a rule of :rfc:`9113` this class
     #: reads past, as :attr:`HTTP._mimic
     #: <pcapkit.protocols.application.http.protocol.HTTP._mimic>` describes and
-    #: :ref:`mimic-mode` lists (:issue:`3273`).
+    #: :ref:`mimic-mode-httpv2` lists (:issue:`3273`).
     _mimic = {
         # A frame on a stream its type is not sent on (RFC 9113, section 6).
         'stream': {'wireshark': 'accept', 'dpkt': 'accept', 'scapy': 'accept'},

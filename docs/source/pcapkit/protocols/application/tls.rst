@@ -96,7 +96,8 @@ a ``length`` past ``2 ** 14 + 2048`` (:rfc:`5246#section-6.2.3`), or past
 of a hello or of its extensions past its bound. Where octets are sniffed for a
 record, as by :meth:`~pcapkit.protocols.application.tls.protocol.TLS.record_header`
 and for a further record below, a header past ``2 ** 14 + 2048`` opens none.
-:ref:`mimic-mode` has what each :envvar:`PCAPKIT_MIMIC` value does instead.
+:ref:`SSL's Mimic Mode <mimic-mode-ssl>` has what each :envvar:`PCAPKIT_MIMIC`
+value does instead.
 
 Records in One Segment
 ----------------------

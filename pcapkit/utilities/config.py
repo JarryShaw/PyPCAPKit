@@ -516,7 +516,8 @@ CHECKSUM_COMPUTE = read_flag('CHECKSUM_COMPUTE', True)
 #: follows instead, on read and on build, :envvar:`PCAPKIT_MIMIC`.
 #:
 #: :data:`None` by default, so each site follows its RFC (:issue:`3230`);
-#: :ref:`mimic-mode` lists the sites. Ruled a full mimic on :issue:`3234`.
+#: :ref:`mimic-mode` indexes the pages that list the sites. Ruled a full mimic
+#: on :issue:`3234`.
 #:
 #: .. versionadded:: 1.10.0
 MIMIC = cast("Optional[Literal['wireshark', 'dpkt', 'scapy']]",

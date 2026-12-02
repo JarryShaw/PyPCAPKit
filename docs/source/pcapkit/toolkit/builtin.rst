@@ -66,6 +66,43 @@ Auxiliary Functions
    :members:
    :show-inheritance:
 
+.. _mimic-mode-toolkit-pcap:
+
+Mimic Mode
+----------
+
+Under :envvar:`PCAPKIT_MIMIC`, each site below follows the engine it names,
+by the rules on :ref:`Engine Support <mimic-mode>`.
+
+.. list-table::
+   :header-rows: 1
+   :widths: 26 14 60
+   :merge-leading:
+
+   * - Site
+     - Value
+     - Behaviour
+   * - SCTP reassembly, :func:`~pcapkit.toolkit.pcap._sctp_stops`
+     - unset
+     - an unrecognized chunk type whose highest-order two bits are ``00`` or
+       ``01`` stops the reading of the packet's chunks
+       (:rfc:`9260#section-3.2`)
+   * -
+     - ``wireshark``
+     - every chunk is read, as ``dissect_sctp_chunks`` reads them, an
+       unrecognized one through ``dissect_unknown_chunk``
+       (:file:`dissectors/packet-sctp.c`)
+   * -
+     - ``dpkt``
+     - every chunk is read, as ``SCTP.unpack`` reads them
+       (:file:`dpkt/sctp.py`)
+   * -
+     - ``scapy``
+     - a chunk type Scapy has no class for stops the reading, as
+       ``_SCTPChunkGuessPayload.default_payload_class`` reads it and every
+       chunk after it as raw data (:file:`scapy/layers/sctp.py`,
+       :data:`~pcapkit.toolkit.pcap._SCAPY_SCTP_CHUNKS`)
+
 PCAP-NG Tools
 =============
 

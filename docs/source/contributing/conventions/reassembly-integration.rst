@@ -36,7 +36,8 @@ lifts it for the uncapped reassembly point 4 asks for. Ruled on :issue:`2546`.
 
 **Mimic mode sets point 4 aside, and only where the engine it names departs from
 the RFC.** With :envvar:`PCAPKIT_MIMIC` naming an engine, each such site follows
-that engine instead, as :ref:`mimic-mode` lists; unset, every one follows its RFC.
+that engine instead, as the pages :ref:`mimic-mode` indexes list; unset, every
+one follows its RFC.
 The owner ruled on :issue:`3214` that one switch covers every site where Wireshark
 departs from an RFC that :mod:`pcapkit` honours, reassembly or not
 (:issue:`3224`), and on :issue:`3230` that one variable names the engine, which

@@ -5,7 +5,7 @@
 The adapters below are best effort (:issue:`1687`): protocol rules belong in the
 default engine only, so they need not match the :doc:`builtin` adapters one to
 one, and the same capture can reassemble or trace differently from one engine to
-the next. :doc:`../foundation/engines/index` tabulates the gaps.
+the next. :ref:`engine-gaps` tabulates the gaps.
 
 Each reassembly or flow tracing adapter returns the data its
 :mod:`pcapkit.foundation` counterpart consumes, or :data:`None` for a frame it

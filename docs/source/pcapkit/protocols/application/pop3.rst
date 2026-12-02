@@ -34,6 +34,43 @@ through :mod:`pcapkit.utilities.lines`, which FTP and SMTP share.
 
    .. automethod:: _make_data
 
+.. _mimic-mode-pop3:
+
+Mimic Mode
+----------
+
+Under :envvar:`PCAPKIT_MIMIC`, each site below follows the engine it names,
+by the rules on :ref:`Engine Support <mimic-mode>`.
+
+.. list-table::
+   :header-rows: 1
+   :widths: 26 14 60
+   :merge-leading:
+
+   * - Site
+     - Value
+     - Behaviour
+   * - POP3, :class:`~pcapkit.protocols.application.pop3.protocol.POP3`
+     - unset
+     - a status line of more than 512 octets or a command line of more than
+       255 (:rfc:`2449#section-4`), text or a parameter not in its encoding
+       (:rfc:`1939#section-3`, :rfc:`6856#section-2`), and a challenge that is
+       not Base64 (:rfc:`5034#section-4`) warn on a parse and are refused on a
+       construction
+   * -
+     - ``wireshark``
+     - each is read and built silently, as ``dissect_pop`` checks none of
+       them (:file:`dissectors/packet-pop.c`)
+   * -
+     - ``dpkt``
+     - as unset, since DPKT has no POP3 dissector: ``TCP.unpack`` keeps a
+       segment's payload as octets (:file:`dpkt/tcp.py`)
+   * -
+     - ``scapy``
+     - as unset, since Scapy has no POP3 layer: ``Packet.guess_payload_class``
+       finds no binding for its port and reads the payload as ``Raw``
+       (:file:`scapy/packet.py`)
+
 Auxiliary Data
 --------------
 

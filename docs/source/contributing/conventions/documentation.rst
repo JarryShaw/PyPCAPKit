@@ -410,11 +410,19 @@ Format and Mechanics
 *  **A** ``list-table`` **that leaves a body row's leading cells empty, to continue
    the cells above, takes** ``:merge-leading:``, a flag :file:`docs/source/conf.py`
    adds: each such cell, up to the row's first with content, joins the cell above it,
-   which then spans the rows. The rows keep the ``list-table`` syntax, as on the
-   *Mimic Mode* table of :doc:`/pcapkit/foundation/engines/index` (:issue:`3321`).
+   which then spans the rows. The rows keep the ``list-table`` syntax, as in
+   :ref:`TCP's Mimic Mode table <mimic-mode-tcp>` and the :ref:`engine-gaps`
+   table (:issue:`3321`).
    :file:`tests/project/test_docs_merged_cells_3321_unit.py` fails on such a table
    without the flag, on a group left unmerged, and on a table without the flag that
    changes.
+*  **A table that says whether something is supported marks it ✅ or ❌**, so it
+   reads at a glance. A condition follows the mark in its cell, as ``✅ 3.13 or
+   older``, and becomes a numbered footnote under the table only when several
+   cells share it or it runs past a line. A simple or grid table measures each
+   mark as two columns wide, so its cells align as displayed, not by character.
+   A cell holding a value rather than support, such as an ``is_aead`` of ``no``,
+   keeps its text. Ruled on :issue:`3337`.
 *  **Prose names the real defining module, not a re-export**, a strand of the
    consistency sweep on :doc:`the roadmap </contributing/pep>`. Every sentinel is
    defined in :mod:`pcapkit.corekit.sentinels`, and :ref:`sentinel-convention`'s table

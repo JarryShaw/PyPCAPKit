@@ -504,7 +504,7 @@ def parameter_length_mimic(engine: 'str', param: 'Schema',  # pylint: disable=un
         ``'accept'`` under Wireshark, as ``dissect_hip_common`` steps over each
         parameter by its ``Length`` and ``dissect_hip_tlv`` checks the ``Length``
         of no parameter the list reports; otherwise :data:`None`, as unset, as
-        :ref:`mimic-mode` lists (:issue:`3296`).
+        :ref:`mimic-mode-hip` lists (:issue:`3296`).
 
     .. versionadded:: 1.10.0
 
