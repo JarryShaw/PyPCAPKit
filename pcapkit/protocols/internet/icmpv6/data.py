@@ -35,7 +35,7 @@ __all__ = [
     'HomeAgentInformationOption', 'NonceOption', 'RouteInformationOption', 'RDNSSOption',
     'RAFlagsExtensionOption', 'DNSSLOption', 'CaptivePortalOption', 'PREF64Option',
 
-    'CompressedName',
+    'CompressedName', 'RawName',
 ]
 
 
@@ -720,7 +720,7 @@ class CompressedName(Data):
 
     #: Name in presentation form (:rfc:`1035#section-5.1`), the pointer
     #: followed, as
-    #: :meth:`~pcapkit.protocols.internet.icmpv6.protocol.ICMPv6._read_dnssl_pointer`
+    #: :meth:`~pcapkit.protocols.internet.icmpv6.protocol.ICMPv6._read_dnssl_name`
     #: reads it; :obj:`None` where Wireshark takes its pointers as looping, or
     #: the name as too long.
     name: 'Optional[str]'
@@ -734,6 +734,32 @@ class CompressedName(Data):
 
 
 @info_final
+class RawName(Data):
+    """Data model for a DNS Search List name kept as its octets, as Wireshark reads it.
+
+    Under :data:`~pcapkit.utilities.config.MIMIC` ``'wireshark'``, a name whose
+    own labels hold a bitstring label (:rfc:`2673#section-3.1`), or run past
+    the option into the rest of the ICMPv6 message, neither of which
+    :rfc:`8106#section-5.2` allows, is read as one (:issue:`3326`).
+
+    .. versionadded:: 1.10.0
+
+    """
+
+    #: Name in presentation form (:rfc:`1035#section-5.1`), as
+    #: :meth:`~pcapkit.protocols.internet.icmpv6.protocol.ICMPv6._read_dnssl_name`
+    #: reads it; :obj:`None` where Wireshark takes its pointers as looping, or
+    #: the name as too long.
+    name: 'Optional[str]'
+    #: The name's octets in the option, as captured, up to the option's end
+    #: where the name runs past it.
+    data: 'bytes'
+
+    if TYPE_CHECKING:
+        def __init__(self, name: 'Optional[str]', data: 'bytes') -> 'None': ...  # pylint: disable=unused-argument,multiple-statements,super-init-not-called,line-too-long
+
+
+@info_final
 class DNSSLOption(NDOption):
     """Data model for a DNS Search List option (:rfc:`8106#section-5.2`).
 
@@ -741,7 +767,8 @@ class DNSSLOption(NDOption):
 
     .. versionchanged:: 1.10.0
 
-       :attr:`domain_names` may hold a :class:`CompressedName` (:issue:`3281`).
+       :attr:`domain_names` may hold a :class:`CompressedName` (:issue:`3281`)
+       or a :class:`RawName` (:issue:`3326`).
 
     """
 
@@ -751,8 +778,10 @@ class DNSSLOption(NDOption):
     lifetime: 'int'
     #: Domain names, in presentation form (:rfc:`1035#section-5.1`); under
     #: :data:`~pcapkit.utilities.config.MIMIC` ``'wireshark'``, one ending at a
-    #: compression pointer as a :class:`CompressedName`.
-    domain_names: 'tuple[str | CompressedName, ...]'
+    #: compression pointer as a :class:`CompressedName`, and one whose own
+    #: labels hold a bitstring label or run past the option as a
+    #: :class:`RawName`.
+    domain_names: 'tuple[str | CompressedName | RawName, ...]'
     #: Octets past the last name, as captured; zeros for a conformant sender,
     #: or from the first name holding a compression pointer on (:issue:`3268`),
     #: which ``'wireshark'`` reads as a name instead.
@@ -760,7 +789,7 @@ class DNSSLOption(NDOption):
 
     if TYPE_CHECKING:
         def __init__(self, type: 'Enum_NDOption', length: 'int', reserved: 'bytes', lifetime: 'int',  # pylint: disable=unused-argument,multiple-statements,super-init-not-called,redefined-builtin,line-too-long
-                     domain_names: 'tuple[str | CompressedName, ...]', padding: 'bytes') -> 'None': ...
+                     domain_names: 'tuple[str | CompressedName | RawName, ...]', padding: 'bytes') -> 'None': ...
 
 
 @info_final

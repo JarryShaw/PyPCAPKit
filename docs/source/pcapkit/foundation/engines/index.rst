@@ -797,18 +797,30 @@ switch follows, and how a site refuses under its RFC, are on :ref:`rfc-conforman
      - ``wireshark``
      - it is read silently as a
        :class:`~pcapkit.protocols.internet.icmpv6.data.CompressedName`, and
-       built, and the list goes on. ``get_dns_name`` follows the pointer from
-       the name's own first octet, an offset no RFC defines, into the rest of
-       the ICMPv6 message, a later option included, and refuses a target past
-       it as malformed. The name is :obj:`None` where ``expand_dns_name``
+       built, and the list goes on. A name whose own labels hold a ``0x41``
+       bitstring label or run past the option, which unset refuses
+       (:rfc:`8106#section-5.2`, :rfc:`1035#section-3.1`), is read silently as
+       a :class:`~pcapkit.protocols.internet.icmpv6.data.RawName` of its octets
+       in the option, and built; one running past ends the list, as the loop of
+       ``dissect_icmpv6_nd_opt`` ends past the option's end, and the options
+       after it are read as well. ``get_dns_name`` reads a name from its own
+       first octet into the rest of the ICMPv6 message, counts its pointers
+       from that octet, an offset no RFC defines, and refuses as malformed a
+       read past the message, or a name longer than a pointer alone whose text
+       holds no plain label. The name is :obj:`None` where ``expand_dns_name``
        takes the pointers as looping or the name as too long for
        ``MAX_DNAME_LEN``, and the root where it is the pointer alone and leads
        to the root label or to a label opening with a zero octet, as
-       ``get_dns_name`` keys ``<Root>`` on that octet. A ``0x41`` bitstring
-       label at a target is read, named ``\[x<hex>/<count>]`` as Wireshark
-       writes it; another extended label there is refused, since Wireshark
-       reads the next name from the octet after that label's first, an offset
-       no list of names rebuilds (:file:`dissectors/packet-icmpv6.c`,
+       ``get_dns_name`` keys ``<Root>`` on that octet. A bitstring label is
+       named ``\[x<hex>/<count>]`` as ``expand_dns_name`` writes it
+       (:rfc:`2673#section-3.2`), not as Wireshark shows the name, which
+       ``format_text`` cuts at ``name_len``, a count leaving bitstring labels
+       out: ``a\[xab/8]`` shows as ``a``, naming fewer octets than were read.
+       Another extended label is refused, as Wireshark knows no length for it:
+       at a target, it reads the next name from the octet after that label's
+       first, an offset no list of names rebuilds; in the name itself, it names
+       the name ``<Unknown extended label>`` and reads the next one from inside
+       that label (:file:`dissectors/packet-icmpv6.c`,
        :file:`dissectors/packet-dns.c`)
    * -
      - ``dpkt``

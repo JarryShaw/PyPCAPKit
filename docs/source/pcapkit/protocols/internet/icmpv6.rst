@@ -115,7 +115,8 @@ Octets      Bits        Name                    Description
    .. automethod:: _make_nd_options
    .. automethod:: _nd_option_maker
    .. automethod:: _make_nd_length
-   .. automethod:: _read_dnssl_pointer
+   .. automethod:: _read_dnssl_name
+   .. automethod:: _read_dnssl_labels
    .. automethod:: _verify_pseudo_checksum
 
 Header Schemas
@@ -425,6 +426,10 @@ Neighbor Discovery Models
    :show-inheritance:
 
 .. autoclass:: pcapkit.protocols.internet.icmpv6.data.CompressedName
+   :members:
+   :show-inheritance:
+
+.. autoclass:: pcapkit.protocols.internet.icmpv6.data.RawName
    :members:
    :show-inheritance:
 

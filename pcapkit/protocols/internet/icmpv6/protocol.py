@@ -73,6 +73,7 @@ from pcapkit.protocols.internet.icmpv6.data import \
     PrefixInformationOption as Data_PrefixInformationOption
 from pcapkit.protocols.internet.icmpv6.data import \
     RAFlagsExtensionOption as Data_RAFlagsExtensionOption
+from pcapkit.protocols.internet.icmpv6.data import RawName as Data_RawName
 from pcapkit.protocols.internet.icmpv6.data import RDNSSOption as Data_RDNSSOption
 from pcapkit.protocols.internet.icmpv6.data import Redirect as Data_Redirect
 from pcapkit.protocols.internet.icmpv6.data import \
@@ -1674,10 +1675,13 @@ class ICMPv6(ICMP[Data_ICMPv6, Schema_ICMPv6],
         compression pointer, which that section forbids, ends the list
         instead, and the padding runs from its first octet, the pointer not
         followed (:issue:`3268`). Under :data:`~pcapkit.utilities.config.MIMIC`
-        ``'wireshark'``, such a name is read as a
-        :class:`~pcapkit.protocols.internet.icmpv6.data.CompressedName`, its
-        pointer followed as :meth:`_read_dnssl_pointer` does, and the list goes
-        on (:issue:`3281`).
+        ``'wireshark'``, each name is read as :meth:`_read_dnssl_name` reads it:
+        one ending at a pointer as a
+        :class:`~pcapkit.protocols.internet.icmpv6.data.CompressedName`, the
+        pointer followed, and the list goes on (:issue:`3281`); one whose own
+        labels hold a bitstring label, or run past the option, as a
+        :class:`~pcapkit.protocols.internet.icmpv6.data.RawName`, the list
+        ending at one running past (:issue:`3326`).
 
         Args:
             schema: parsed option schema
@@ -1688,12 +1692,13 @@ class ICMPv6(ICMP[Data_ICMPv6, Schema_ICMPv6],
 
         Raises:
             ProtocolError: If the Length is below 2, the minimum the receiver
-                checks (:rfc:`8106#section-5.3.1`), or a name runs past the
+                checks (:rfc:`8106#section-5.3.1`); or a name runs past the
                 field, or holds a label type other than a plain label or a
-                pointer; or, on a construction, if a name holds a pointer,
-                unless :data:`~pcapkit.utilities.config.MIMIC` is
-                ``'wireshark'`` or ``'scapy'``; or, under ``'wireshark'``, if
-                :meth:`_read_dnssl_pointer` refuses a pointer's target.
+                pointer, unless :data:`~pcapkit.utilities.config.MIMIC` is
+                ``'wireshark'``, under which :meth:`_read_dnssl_name` refuses
+                a name instead; or, on a construction, if a name holds a
+                pointer, unless :data:`~pcapkit.utilities.config.MIMIC` is
+                ``'wireshark'`` or ``'scapy'``.
 
         Warns:
             ProtocolWarning: If, on a parse or a rebuild, a name holds a
@@ -1704,28 +1709,30 @@ class ICMPv6(ICMP[Data_ICMPv6, Schema_ICMPv6],
 
            A name holding a compression pointer ends the list and is warned of
            on a parse, and refused on a construction (:issue:`3268`); under
-           ``'wireshark'`` it is followed instead (:issue:`3281`).
+           ``'wireshark'`` it is followed instead (:issue:`3281`), and a name
+           whose own labels hold a bitstring label or run past the option is
+           read (:issue:`3326`).
 
         """
         if schema.length < 2:
             raise ProtocolError(f'{self.alias}: [OptNo {schema.type}] invalid DNSSL option length: '
                                 f'{schema.length}')
         field = schema.names
-        names = []  # type: list[str | Data_CompressedName]
+        names = []  # type: list[str | Data_CompressedName | Data_RawName]
         pos = 0
         while pos < len(field) and field[pos]:
+            if config.MIMIC == 'wireshark':
+                name, pos = self._read_dnssl_name(schema, pos, options=options)
+                names.append(name)
+                continue
             labels, _, pointer, end = read_name(field, pos, follow=False, alias=self.alias)
-            if pointer is None:
-                names.append(name_to_text(labels))
-            elif config.MIMIC == 'wireshark':
-                name = self._read_dnssl_pointer(schema, pos, labels, pointer, end, options=options)
-                names.append(Data_CompressedName(name=name, labels=labels, pointer=pointer))
-            else:
+            if pointer is not None:
                 # NOTE: Scapy's DomainNameListField reads it silently.
                 nonconforming(f'{self.alias}: [OptNo {schema.type}] invalid DNSSL domain name: '
                               'compression pointer',
                               mimic='accept' if config.MIMIC == 'scapy' else None)
                 break
+            names.append(name_to_text(labels))
             pos = end
         return Data_DNSSLOption(
             type=schema.type,
@@ -2833,7 +2840,7 @@ class ICMPv6(ICMP[Data_ICMPv6, Schema_ICMPv6],
     def _make_opt_dnssl(self, type: 'Enum_NDOption', option: 'Optional[Data_DNSSLOption]' = None, *,  # pylint: disable=redefined-builtin,unused-argument
                         reserved: 'bytes' = b'\x00\x00',
                         lifetime: 'int' = 0,
-                        domain_names: 'Iterable[str | Data_CompressedName | dict[str, Any]]' = (),
+                        domain_names: 'Iterable[str | Data_CompressedName | Data_RawName | dict[str, Any]]' = (),
                         padding: 'Optional[bytes]' = None,
                         **kwargs: 'Any') -> 'Schema_DNSSLOption':
         """Make ND DNS Search List option.
@@ -2847,9 +2854,12 @@ class ICMPv6(ICMP[Data_ICMPv6, Schema_ICMPv6],
                 (:rfc:`1035#section-5.1`), each written uncompressed; or a
                 :class:`~pcapkit.protocols.internet.icmpv6.data.CompressedName`,
                 or a :obj:`dict` of its ``labels`` and ``pointer``, written as
-                those labels, then the pointer.
+                those labels, then the pointer; or a
+                :class:`~pcapkit.protocols.internet.icmpv6.data.RawName`, or a
+                :obj:`dict` of its ``data``, written as those octets.
             padding: octets past the last name; the zeros that end the option
-                on an 8-octet boundary (:rfc:`8106#section-5.2`) when not given.
+                on an 8-octet boundary (:rfc:`8106#section-5.2`) when not given,
+                and none after a name running past the option.
                 Octets from a name holding a compression pointer on, as
                 :meth:`_read_opt_dnssl` reads them, are written as given.
             **kwargs: arbitrary keyword arguments.
@@ -2860,17 +2870,23 @@ class ICMPv6(ICMP[Data_ICMPv6, Schema_ICMPv6],
         Raises:
             ProtocolError: If ``reserved`` is not two octets, ``lifetime`` does
                 not fit 32 bits, a name is refused or is the root, whose zero
-                octet would read as the padding, ``padding`` starts with a
-                nonzero octet that opens no name holding a pointer, so would
-                read as a name or be refused, or the option is no whole number
-                of 8-octet units from 2 (:rfc:`8106#section-5.2`) up to 255.
+                octet would read as the padding, a
+                :class:`~pcapkit.protocols.internet.icmpv6.data.RawName`'s
+                ``data`` is neither one name holding a bitstring label nor,
+                last and with no ``padding`` after it, labels running past
+                their end, ``padding`` starts with a nonzero octet that opens
+                no name holding a pointer, so would read as a name or be
+                refused, or the option is no whole number of 8-octet units
+                from 2 (:rfc:`8106#section-5.2`) up to 255.
 
         .. versionchanged:: 1.10.0
 
            ``padding`` may open with a name holding a pointer (:issue:`3268`),
            and ``domain_names`` may hold a
            :class:`~pcapkit.protocols.internet.icmpv6.data.CompressedName`
-           (:issue:`3281`).
+           (:issue:`3281`) or a
+           :class:`~pcapkit.protocols.internet.icmpv6.data.RawName`
+           (:issue:`3326`).
 
         """
         if option is not None:
@@ -2878,11 +2894,34 @@ class ICMPv6(ICMP[Data_ICMPv6, Schema_ICMPv6],
             lifetime = option.lifetime
             domain_names = option.domain_names
             padding = option.padding
-        items = [(tuple(name.get('labels', ())), name.get('pointer')) if isinstance(name, collections.abc.Mapping)
-                 else (text_to_labels(name, alias=self.alias), None) for name in domain_names]
-        if not all(labels or pointer is not None for labels, pointer in items):
-            raise ProtocolError(f'{self.alias}: [OptNo {type}] invalid domain_names: the root reads as padding')
-        names = b''.join(make_name(labels, pointer=pointer, alias=self.alias) for labels, pointer in items)
+        given = list(domain_names)
+        names = b''
+        for index, name in enumerate(given):
+            if isinstance(name, collections.abc.Mapping) and 'data' in name:
+                data = name['data']
+                if not isinstance(data, (bytes, bytearray)) or not data[:1].strip(b'\x00'):
+                    raise ProtocolError(f'{self.alias}: [OptNo {type}] invalid domain_names: {data!r} reads as '
+                                        'padding')
+                found, cur = self._read_dnssl_labels(bytes(data), 0)
+                if cur >= len(data) or data[cur] and cur + 1 >= len(data):
+                    # NOTE: The name reads on past the option, so it ends the list, and padding would
+                    # read as its labels.
+                    if index < len(given) - 1 or padding:
+                        raise ProtocolError(f'{self.alias}: [OptNo {type}] invalid domain_names: {data!r} runs '
+                                            'past the option, so must end it')
+                    padding = b''
+                elif cur + (2 if data[cur] else 1) < len(data) or all(isinstance(item, bytes) for item in found):
+                    raise ProtocolError(f'{self.alias}: [OptNo {type}] invalid domain_names: {data!r} is not one '
+                                        'name holding a bitstring label')
+                names += bytes(data)
+                continue
+            if isinstance(name, collections.abc.Mapping):
+                labels, pointer = tuple(name.get('labels', ())), name.get('pointer')
+            else:
+                labels, pointer = text_to_labels(name, alias=self.alias), None
+            if not labels and pointer is None:
+                raise ProtocolError(f'{self.alias}: [OptNo {type}] invalid domain_names: the root reads as padding')
+            names += make_name(labels, pointer=pointer, alias=self.alias)
         if padding is None:
             padding = bytes(-(8 + len(names)) % 8)
         elif not isinstance(padding, (bytes, bytearray)) or padding[:1] not in (b'', b'\x00') \
@@ -3216,44 +3255,48 @@ class ICMPv6(ICMP[Data_ICMPv6, Schema_ICMPv6],
                                 'is no whole number of 8-octet units up to 255')
         return octets // 8
 
-    def _read_dnssl_pointer(self, schema: 'Schema_DNSSLOption', pos: 'int', labels: 'tuple[bytes, ...]',
-                            pointer: 'int', end: 'int', *, options: 'NDOptions') -> 'Optional[str]':
-        """Follow the compression pointer ending a DNS Search List name, as Wireshark does.
+    def _read_dnssl_name(self, schema: 'Schema_DNSSLOption', pos: 'int', *,
+                         options: 'NDOptions') -> 'tuple[str | Data_CompressedName | Data_RawName, int]':
+        """Read a DNS Search List name as Wireshark reads it.
 
         :meth:`_read_opt_dnssl` calls this under
         :data:`~pcapkit.utilities.config.MIMIC` ``'wireshark'``. Wireshark's
-        ``get_dns_name`` counts each pointer of the name from the name's own
-        first octet, an offset no RFC defines, into the rest of the ICMPv6
-        message, the options after this one included. ``expand_dns_name``
-        takes the pointers as looping at one whose target lies 4 octets past
-        its own first octet, or at the 256th. At a target it reads a ``0x41``
-        bitstring label (:rfc:`2673#section-3.1`) as a count octet, then
-        ``(count - 1) / 8 + 1`` octets, one for a count of zero by C's
-        division. It names the name too long once its text fills
-        ``MAX_DNAME_LEN`` octets: a name of plain labels past the 255 octets
-        of :rfc:`1035#section-2.3.4` (:file:`epan/dissectors/packet-dns.c`).
+        ``get_dns_name`` reads the name from its first octet on, into the rest
+        of the ICMPv6 message, the options after this one included, and counts
+        each pointer from that octet, an offset no RFC defines.
+        ``expand_dns_name`` takes the pointers as looping at one whose target
+        lies 4 octets past its own first octet, or at the 256th. It names the
+        name too long once its text fills ``MAX_DNAME_LEN`` octets: a name of
+        plain labels past the 255 octets of :rfc:`1035#section-2.3.4`.
+        ``get_dns_name`` refuses a name longer than a pointer alone whose text
+        holds no plain label, as its ``name_len`` counts no bitstring label
+        (:file:`epan/dissectors/packet-dns.c`).
 
         Args:
             schema: parsed option schema
             pos: offset of the name in the option's names
-            labels: labels written in full before the pointer
-            pointer: the pointer's offset
-            end: offset just past the pointer
             options: options parsed so far, which key the option list's
                 octets, serialized once per read of the list
 
         Returns:
-            The name in presentation form (:rfc:`1035#section-5.1`), a bitstring
-            label as Wireshark writes it: ``\\[x``, its octets in hex, ``/``, its
-            count and ``]``. The root where the name is the pointer alone and
-            the text it leads to is empty or opens with a zero octet, which
-            ``get_dns_name`` names ``<Root>``; :obj:`None` where the pointers
-            loop or the name is too long.
+            The name, and the offset just past it in the option's names, past
+            their end where it runs past the option. The name is in
+            presentation form (:rfc:`1035#section-5.1`) where its own labels
+            are plain labels ending at the root label in the option; a
+            :class:`~pcapkit.protocols.internet.icmpv6.data.CompressedName`
+            where they end at a pointer there; and a
+            :class:`~pcapkit.protocols.internet.icmpv6.data.RawName` otherwise.
+            Either one's ``name`` writes a bitstring label as
+            :meth:`_read_dnssl_labels` does. It is the root where the name is
+            a pointer alone and the text it leads to is empty or opens with a
+            zero octet, which ``get_dns_name`` names ``<Root>``; :obj:`None`
+            where the pointers loop or the name is too long.
 
         Raises:
-            ProtocolError: If the octets a pointer leads to run past the ICMPv6
-                message, which Wireshark refuses as malformed, or hold a label
-                type other than a plain label, a bitstring label or a pointer.
+            ProtocolError: If the name runs past the ICMPv6 message, which
+                Wireshark refuses as malformed, holds a label type
+                :meth:`_read_dnssl_labels` refuses, or holds no plain label and
+                is no pointer alone.
 
         .. versionadded:: 1.10.0
 
@@ -3273,47 +3316,93 @@ class ICMPv6(ICMP[Data_ICMPv6, Schema_ICMPv6],
             data, base = cache[2], cache[3][id(schema)] - len(schema.names)
         else:
             data, base = schema.names, 0
-        pos, end = base + pos, base + end
 
-        found = list(labels)  # type: list[bytes | str]
-        pointers = 1
+        start = cur = base + pos
+        found = []  # type: list[bytes | str]
+        end, first = None, None  # type: Optional[int], Optional[int]
+        own, pointers, looped = 0, 0, False
         while True:
-            cur = pos + pointer
-            if cur == end + 2 or pointers > _WIRESHARK_MAX_DNAME_LEN:
-                return None
-            while True:
-                if cur >= len(data):
-                    raise ProtocolError(f'{self.alias}: invalid format: domain name runs past the end of the buffer')
-                octet = data[cur]
-                if not octet or octet & 0xC0 == 0xC0:
-                    break
-                if octet == 0x41:
-                    bits = data[cur + 1] if cur + 1 < len(data) else 0
-                    size = 1 + ((bits + 7) // 8 or 1)
-                    item = f'\\[x{data[cur + 2:cur + 1 + size].hex()}/{bits}]'  # type: bytes | str
-                elif octet & 0xC0:
-                    raise ProtocolError(f'{self.alias}: invalid format: unsupported label type {octet >> 6:#04b}')
-                else:
-                    size, item = octet, data[cur + 1:cur + 1 + octet]
-                if cur + 1 + size > len(data):
-                    raise ProtocolError(f'{self.alias}: invalid format: domain name label runs past the end of '
-                                        'the buffer')
-                found.append(item)
-                cur += 1 + size
-            if not octet:
+            more, cur = self._read_dnssl_labels(data, cur)
+            found.extend(more)
+            if cur >= len(data):
+                raise ProtocolError(f'{self.alias}: invalid format: domain name runs past the end of the buffer')
+            if not data[cur]:
                 break
             if cur + 1 >= len(data):
                 raise ProtocolError(f'{self.alias}: invalid format: compression pointer runs past the end of '
                                     'the buffer')
-            pointer, end, pointers = ((octet & 0x3F) << 8) | data[cur + 1], cur + 2, pointers + 1
+            pointer, pointers = ((data[cur] & 0x3F) << 8) | data[cur + 1], pointers + 1
+            if end is None:
+                end, first, own = cur + 2, pointer, len(found)
+            if start + pointer == cur + 4 or pointers > _WIRESHARK_MAX_DNAME_LEN:
+                looped = True
+                break
+            cur = start + pointer
+        if end is None:
+            end, own = cur + 1, len(found)
+        labels = found[:own]
+        plain = end - base <= len(schema.names) and all(isinstance(item, bytes) for item in labels)
+        if plain and first is None:
+            return name_to_text(cast('list[bytes]', labels)), end - base
 
         # NOTE: expand_dns_name counts a plain label with the dot before it, or the NUL it
         # reserves for the first, and a bitstring label bare.
-        if sum(len(item) + 1 if isinstance(item, bytes) else len(item) for item in found) >= _WIRESHARK_MAX_DNAME_LEN:
-            return None
-        if not labels and (not found or found[0][:1] == b'\x00'):
-            return '.'
-        return '.'.join(item if isinstance(item, str) else name_to_text((item,))[:-1] for item in found) + '.'
+        if looped or sum(len(item) + 1 if isinstance(item, bytes) else len(item)
+                         for item in found) >= _WIRESHARK_MAX_DNAME_LEN:
+            name = None  # type: Optional[str]
+        elif end - start <= 2 and (not found or found[0][:1] == b'\x00'):
+            name = '.'
+        elif end - start > 2 and not any(isinstance(item, bytes) for item in found):
+            raise ProtocolError(f'{self.alias}: invalid format: domain name holds no plain label')
+        else:
+            name = '.'.join(item if isinstance(item, str) else name_to_text((item,))[:-1] for item in found) + '.'
+        if plain:
+            return Data_CompressedName(name=name, labels=tuple(cast('list[bytes]', labels)),
+                                       pointer=cast('int', first)), end - base
+        return Data_RawName(name=name, data=schema.names[pos:end - base]), end - base
+
+    def _read_dnssl_labels(self, data: 'bytes', cur: 'int') -> 'tuple[list[bytes | str], int]':
+        """Read the labels at ``cur`` in ``data``, up to a zero octet or a pointer, as Wireshark reads them.
+
+        ``expand_dns_name`` reads a ``0x41`` bitstring label
+        (:rfc:`2673#section-3.1`) as a count octet, then ``(count - 1) / 8 + 1``
+        octets, one for a count of zero by C's division
+        (:file:`epan/dissectors/packet-dns.c`).
+
+        Args:
+            data: octets the labels are read from
+            cur: offset of the first label
+
+        Returns:
+            The labels, a plain label as its octets and a bitstring label as
+            Wireshark writes it: ``\\[x``, its octets in hex, ``/``, its count
+            and ``]`` (:rfc:`2673#section-3.2`). Then the offset of the zero
+            octet or pointer after them, or, where they run past the end of
+            ``data``, an offset at or past that end, the last label cut there.
+
+        Raises:
+            ProtocolError: If a label type is other than a plain label, a
+                bitstring label or a pointer.
+
+        .. versionadded:: 1.10.0
+
+        """
+        found = []  # type: list[bytes | str]
+        while cur < len(data):
+            octet = data[cur]
+            if not octet or octet & 0xC0 == 0xC0:
+                break
+            if octet == 0x41:
+                bits = data[cur + 1] if cur + 1 < len(data) else 0
+                size = 1 + ((bits + 7) // 8 or 1)
+                found.append(f'\\[x{data[cur + 2:cur + 1 + size].hex()}/{bits}]')
+            elif octet & 0xC0:
+                raise ProtocolError(f'{self.alias}: invalid format: unsupported label type {octet >> 6:#04b}')
+            else:
+                size = octet
+                found.append(data[cur + 1:cur + 1 + size])
+            cur += 1 + size
+        return found, cur
 
     def _verify_pseudo_checksum(self, pseudo: 'Optional[IP_Pseudo]') -> 'None':
         """Verify the checksum over the pseudo-header of the enclosing IP layer.
