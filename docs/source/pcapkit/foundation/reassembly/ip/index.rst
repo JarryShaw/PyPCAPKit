@@ -128,6 +128,14 @@ Departures from the procedure above:
   procedure above sets, and the octets past it are reported through
   :func:`~pcapkit.utilities.conformance.anomalous`, since :rfc:`791` is silent
   on them (:issue:`3275`).
+* An IPv4 fragment whose Total Length is not 0 but less than ``IHL*4`` declares
+  no data, as Total Length counts the header and the data
+  (:rfc:`791#section-3.1`), so it stays out of reassembly rather than set
+  ``TDL`` before its own offset, and is reported through
+  :func:`~pcapkit.utilities.conformance.anomalous`, since :rfc:`791` is silent
+  on it. With :envvar:`PCAPKIT_MIMIC` at ``scapy`` it is lined up by that
+  length and holds every octet after its header, as ``_defrag_ip_pkt`` takes
+  them (:issue:`3353`, :ref:`mimic-mode-reassembly-ip`).
 * With :envvar:`PCAPKIT_MIMIC` at ``wireshark``, no fragment abandons its
   datagram, the first fragment with **MF** clear fixes ``TDL``, an octet
   several fragments hold comes from the one with the lowest offset, the
@@ -355,3 +363,26 @@ by the rules on :ref:`Engine Support <mimic-mode>`.
        as unset: ``defragment6`` fills the cut before the next fragment with
        ``X`` octets after a warning (:file:`scapy/layers/inet6.py`), a flag
        read as unset (:issue:`3316`)
+   * - IPv4 reassembly, a fragment whose Total Length is not 0 but less than
+       its header length, :meth:`IP.reassembly
+       <pcapkit.foundation.reassembly.ip.reassembly.IP.reassembly>`
+     - unset
+     - it stays out of reassembly, and is warned of, as it declares no data:
+       Total Length counts the header and the data (:rfc:`791#section-3.1`)
+   * -
+     - ``wireshark``
+     - it stays out of reassembly, and is warned of: ``dissect_ip_v4`` flags
+       it ``ei_ip_bogus_ip_length`` and returns before ``fragment_add_check``
+       (:file:`dissectors/packet-ip.c`)
+   * -
+     - ``dpkt``
+     - as unset, since DPKT reassembles nothing: ``IP.unpack`` reads its data
+       as empty (:file:`dpkt/ip.py`)
+   * -
+     - ``scapy``
+     - it is lined up by that length less its header length, below zero, and
+       holds every octet after its header: ``_defrag_ip_pkt`` takes
+       ``ip.len - (ip.ihl << 2)`` as its length, and ``IP.extract_padding``
+       keeps no octet after the header as padding when that is below zero
+       (:file:`scapy/layers/inet.py`). The DPKT engine's adapter ends such a
+       fragment at its header (:issue:`1616`), so there it holds none

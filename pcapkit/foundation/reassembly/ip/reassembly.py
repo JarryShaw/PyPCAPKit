@@ -119,6 +119,12 @@ class IP(ReassemblyBase[Packet[_AT], Datagram[_AT], BufferID, Buffer[_AT]], Gene
        octets than its header declares, stays out of reassembly
        (:issue:`3288`).
 
+       A fragment whose Total Length is not 0 but less than its header length
+       declares no data, so it stays out of reassembly, reported through
+       :func:`~pcapkit.utilities.conformance.anomalous`, rather than set the
+       total data length. With ``'scapy'``, it is lined up by that length and
+       holds every octet after its header (:issue:`3353`).
+
        With ``'scapy'``, where :attr:`__discard_overlap__` is unset, as for
        IPv4, a datagram completes only at a fragment with **MF** clear, and is
        abandoned there unless its fragments, in order of offset, each start
@@ -234,6 +240,16 @@ class IP(ReassemblyBase[Packet[_AT], Datagram[_AT], BufferID, Buffer[_AT]], Gene
         if config.MIMIC == 'wireshark' and self._cut_short(info):
             logger.debug('%s: leaving frame %d out, a fragment of buffer %s the capture cut short',
                          self.name, info.num, BUFID)
+            return
+        # A Total Length counts the header and the data (RFC 791, section 3.1), so one
+        # below the header's declares no data, and its fragment stays out rather than
+        # set the datagram's end before its own offset (#3353). ``dissect_ip_v4`` flags
+        # it "Bogus IP length" and returns before ``fragment_add_check``; Scapy's
+        # ``_defrag_ip_pkt`` lines it up by that length.
+        below = self._below_header(info)
+        if below and config.MIMIC != 'scapy':
+            anomalous(f'{self.name}: datagram {BUFID[2]} from {BUFID[0]} to {BUFID[1]} leaves out a fragment '
+                      f'whose Total Length {TL} is below its header length {IHL} (frame {info.num})')
             return
         joined = isolated and config.MIMIC == 'scapy'
         isolated = isolated and not joined
@@ -381,8 +397,10 @@ class IP(ReassemblyBase[Packet[_AT], Datagram[_AT], BufferID, Buffer[_AT]], Gene
                 # ``_defrag_ip_pkt`` keeps every fragment, and at one with MF clear
                 # lines them up by offset and declared length, dropping the buffer
                 # on a gap or an overlap and otherwise joining the octets each holds,
-                # those past this fragment included, with no warning (#3306).
-                buf.fragment.append((FO, length, bytes(payload)))
+                # those past this fragment included, with no warning (#3306). Under a
+                # Total Length below the header's, ``IP.extract_padding`` takes every
+                # octet after the header as the payload (#3353).
+                buf.fragment.append((FO, length, bytes(info.payload if below else payload)))
                 chained = None if MF else self._line_up(buf.fragment)
                 if not MF and chained is None:
                     logger.debug('%s: abandoning buffer %s on frame %d, whose fragments leave '
@@ -710,6 +728,26 @@ class IP(ReassemblyBase[Packet[_AT], Datagram[_AT], BufferID, Buffer[_AT]], Gene
 
         """
         return len(info.payload) < info.tl - info.ihl
+
+    def _below_header(self, info: 'Packet[_AT]') -> 'bool':
+        """Tell whether a fragment's Total Length is less than its header length.
+
+        Such a length declares no data, as IPv4's Total Length counts the header
+        and the data (:rfc:`791#section-3.1`). A Total Length of 0 declares
+        nothing instead (:issue:`1555`), so it does not count. IPv6's adapters
+        derive ``tl`` from the octets captured, so it never holds there.
+
+        Args:
+            info: :term:`info` record of the fragment.
+
+        Returns:
+            Whether the fragment's Total Length is not 0 but less than its
+            header length, which leaves it out of reassembly unless
+            :data:`~pcapkit.utilities.config.MIMIC` is ``'scapy'``, as
+            Wireshark's ``dissect_ip_v4`` leaves it out (:issue:`3353`).
+
+        """
+        return 0 < info.tl < info.ihl
 
     def _is_complete(self, buf: 'Buffer[_AT]') -> 'bool':
         """Tell whether a buffer holds its whole datagram.
