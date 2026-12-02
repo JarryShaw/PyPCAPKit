@@ -115,6 +115,34 @@ by the rules on :ref:`Engine Support <mimic-mode>`.
    * - Site
      - Value
      - Behaviour
+   * - IPv4, a Total Length below the header length, :meth:`IPv4.read
+       <pcapkit.protocols.internet.ipv4.protocol.IPv4.read>`
+     - unset
+     - it is read on and warned of, on a construction too, since
+       :rfc:`791#section-3.1` is silent on it: one of 0 as TCP segmentation
+       offload leaves it, the rest of the data its payload, and another with
+       the rest of the data its trailer (:issue:`1547`)
+   * -
+     - ``wireshark``
+     - one of 0 is read and built silently, as ``dissect_ip_v4`` takes it as
+       TSO's while its ``tso_support`` preference is on, as by default; another
+       is as unset, as ``dissect_ip_v4`` flags it ``ei_ip_bogus_ip_length`` and
+       dissects no further, its payload left empty as unset leaves it. The
+       fields after the Total Length, which it leaves undecoded, are read, as
+       they lie inside the header the IHL declares
+       (:file:`dissectors/packet-ip.c`)
+   * -
+     - ``dpkt``
+     - it is read and built silently, as ``IP.unpack`` takes the octets from
+       the header to the Total Length as the data, none for one below the
+       header length, and the rest of the data for 0, "very likely due to TCP
+       segmentation offload" (:file:`dpkt/ip.py`)
+   * -
+     - ``scapy``
+     - it is read and built silently, the rest of the data the payload for
+       one other than 0 too, as ``IP.extract_padding`` keeps no padding where
+       the Total Length less the header length is below zero
+       (:file:`scapy/layers/inet.py`)
    * - IPv4, an option pointer, :meth:`IPv4._read_opt_rr
        <pcapkit.protocols.internet.ipv4.protocol.IPv4._read_opt_rr>` and the LSR,
        SSR and TS readers

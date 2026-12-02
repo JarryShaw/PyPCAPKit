@@ -29,6 +29,7 @@ from pcapkit.corekit.fields.strings import BitField, BytesField, PaddingField
 from pcapkit.corekit.multidict import OrderedMultiDict
 from pcapkit.corekit.schema.ipaddress import parse_ip_address
 from pcapkit.protocols.schema import EnumSchema, Schema, schema_final
+from pcapkit.utilities import config
 from pcapkit.utilities.exceptions import EnumValueError, FieldValueError
 from pcapkit.utilities.logging import SPHINX_TYPE_CHECKING
 from pcapkit.utilities.warnings import ProtocolWarning, warn
@@ -732,6 +733,12 @@ class IPv4(Schema):
        New field :attr:`trailer`, which keeps the octets captured past the
        Total Length rather than dropping them (:issue:`1209`).
 
+    .. versionchanged:: 1.10.0
+
+       Where :data:`~pcapkit.utilities.config.MIMIC` is ``'scapy'``, a Total
+       Length other than 0 below the header length leaves the rest of the data
+       to :attr:`payload` rather than :attr:`trailer` (:issue:`3361`).
+
     """
 
     #: Version and header length.
@@ -783,11 +790,14 @@ class IPv4(Schema):
     #: Payload. A Total Length of 0, as TCP segmentation offload leaves it in a
     #: capture taken on the sending host, takes the rest of the data and leaves
     #: no trailer; any other Total Length shorter than the header leaves the
-    #: payload empty and the rest to the trailer (:issue:`1547`). The rest is
-    #: sized as what is left of the length given, so a frame the capture cut
-    #: records its cut on it (:issue:`2711`).
+    #: payload empty and the rest to the trailer (:issue:`1547`), unless
+    #: :data:`~pcapkit.utilities.config.MIMIC` is ``'scapy'``, where it takes the
+    #: rest as 0 does, as Scapy's ``IP.extract_padding`` keeps no padding then
+    #: (:issue:`3361`). The rest is sized as what is left of the length given, so
+    #: a frame the capture cut records its cut on it (:issue:`2711`).
     payload: 'bytes' = PayloadField(length=lambda pkt: (
-        pkt['__length__'] if pkt['length'] == 0 else max(pkt['length'] - pkt['vihl']['ihl'] * 4, 0)))
+        pkt['__length__'] if pkt['length'] == 0 or (config.MIMIC == 'scapy' and pkt['length'] < pkt['vihl']['ihl'] * 4)
+        else max(pkt['length'] - pkt['vihl']['ihl'] * 4, 0)))
     #: Octets captured past the Total Length, such as Ethernet minimum-frame
     #: padding. A :class:`~pcapkit.corekit.fields.misc.PayloadField` with no
     #: length takes whatever the payload leaves on unpack and writes its value
