@@ -448,6 +448,7 @@ Constants
 .. module:: pcapkit.protocols.internet.icmpv6.const
 
 .. autodata:: pcapkit.protocols.internet.icmpv6.const.PREF64_PREFIX_LENGTH
+.. autodata:: pcapkit.protocols.internet.icmpv6.const.DNSSL_NAME_LIMIT
 
 .. rubric:: Footnotes
 
