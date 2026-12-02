@@ -122,6 +122,8 @@ from pcapkit.protocols.application.ssl.schema import \
     WiresharkCertificateStatus as Schema_WiresharkCertificateStatus
 from pcapkit.protocols.application.ssl.schema import \
     WiresharkCertificateStatusRequest as Schema_WiresharkCertificateStatusRequest
+from pcapkit.protocols.application.ssl.schema import \
+    WiresharkOCSPStatusRequest as Schema_WiresharkOCSPStatusRequest
 
 # Data Models
 from pcapkit.protocols.application.ssl.data import Alert as Data_Alert

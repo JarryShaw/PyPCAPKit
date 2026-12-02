@@ -274,6 +274,38 @@ by the rules on :ref:`Engine Support <mimic-mode>`.
      - as unset: ``_ExtensionsField.m2i`` reads it as ``TLS_Ext_Unknown``,
        since ``_tls_ext_cls`` has no class for its type
        (:file:`scapy/layers/tls/extensions.py`)
+   * - TLS and DTLS, a ``responder_id_list`` of ``status_request`` or
+       ``status_request_v2``, :meth:`SSL._read_ext_status_request
+       <pcapkit.protocols.application.ssl.protocol.SSL._read_ext_status_request>`
+       and :meth:`SSL._read_ext_status_request_v2
+       <pcapkit.protocols.application.ssl.protocol.SSL._read_ext_status_request_v2>`
+     - unset
+     - a ``status_request`` whose list is not ``ResponderID`` items
+       (:rfc:`6066#section-8`) keeps its body raw, and a construction refuses
+       the list given as its octets; ``status_request_v2`` stays raw whole, as
+       :rfc:`9846#section-4.5.1.1` deprecates it
+   * -
+     - ``wireshark``
+     - the list is read by its length, and kept as its octets where they are
+       not ``ResponderID`` items, the ``request_extensions`` after it decoding,
+       in a ``status_request`` and in each ``status_request_v2`` item, as
+       ``ssl_dissect_hnd_hello_ext_status_request`` reads its length and skips
+       that many octets (:file:`dissectors/packet-tls-utils.c`). It is read and
+       built silently, as the ``hs_ext_cert_status_undecoded`` note that
+       function adds marks every non-empty list, and so flags none
+       (:issue:`3336`)
+   * -
+     - ``dpkt``
+     - as unset: ``parse_extensions`` keeps every extension as its type and
+       octets (:file:`dpkt/ssl.py`)
+   * -
+     - ``scapy``
+     - as unset. ``OCSPStatusRequest`` reads a ``status_request``'s list
+       through a ``PacketListField`` of ``ResponderID``, keeping an item the
+       list ends inside as far as it goes and octets too few for an item's
+       length as ``Raw``, and reads on (:file:`scapy/layers/tls/extensions.py`),
+       which :mod:`pcapkit` does not yet follow there (:issue:`3351`).
+       ``_tls_ext_cls`` has no class for ``status_request_v2``
    * - TLS and DTLS records, :meth:`SSL._check_tls_record
        <pcapkit.protocols.application.ssl.protocol.SSL._check_tls_record>` and
        :meth:`SSL._read_tls_content
@@ -445,6 +477,10 @@ Header Schemas
    :show-inheritance:
 
 .. autoclass:: pcapkit.protocols.application.ssl.schema.OCSPStatusRequest
+   :members:
+   :show-inheritance:
+
+.. autoclass:: pcapkit.protocols.application.ssl.schema.WiresharkOCSPStatusRequest
    :members:
    :show-inheritance:
 

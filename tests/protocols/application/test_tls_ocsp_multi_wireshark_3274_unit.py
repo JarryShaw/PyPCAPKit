@@ -188,7 +188,7 @@ class WiresharkReadTests(unittest.TestCase):
                 ('a response past its list', CT, b'\x02' + _vec(b'\x00\x00\x05' + DER, 3)),
                 ('octets after the list', CT, STATUS + b'\x00'),
                 ('octets after the request', CH, REQUEST + b'\x00'),
-                ('a responder past its list', CH, b'\x02' + _vec(b'\x00\x09' + RESPONDER) + _vec(b'')),
+                ('a responder list past the request', CH, b'\x02' + b'\x00\x0b' + RESPONDER + _vec(b'')),
                 ('a request in a ServerHello', SH, REQUEST),
         ):
             with self.subTest(case=name), mimic('wireshark'), capture(logger) as logs:
