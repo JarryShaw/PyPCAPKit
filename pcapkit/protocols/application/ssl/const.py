@@ -31,6 +31,12 @@ _RECORD_MAX_LENGTH = 2 ** 14 + 2048
 _TLS13_RECORD_MAX_LENGTH = 2 ** 14 + 256
 #: The longest ``legacy_session_id`` (:rfc:`9846#section-4.2.2`, :rfc:`5246#section-7.4.1.2`).
 _SESSION_ID_MAX_LENGTH = 32
+#: DTLS 1.0's version, ``{254, 255}`` (:rfc:`4347#section-4.1`), which its records and a
+#: ``ClientHello``'s ``client_version`` carry.
+_DTLSV1_0_VERSION = 0xFEFF
+#: The longest ``cookie`` of a DTLS 1.0 ``ClientHello`` (:rfc:`4347#section-4.2.1`). DTLS 1.2
+#: and 1.3 widen it to 255 octets (:rfc:`6347#section-4.2.1`, :rfc:`9147#section-5.3`).
+_DTLS10_COOKIE_MAX_LENGTH = 32
 #: The smallest ``record_size_limit`` (:rfc:`8449#section-4`).
 _RECORD_SIZE_LIMIT_MIN = 64
 #: The ``NamedGroup`` codes whose ``key_exchange`` Scapy imports as a curve point,

@@ -353,34 +353,44 @@ by the rules on :ref:`Engine Support <mimic-mode>`.
      - unset
      - a ``legacy_session_id`` over 32 octets, an empty or odd
        ``cipher_suites``, empty ``legacy_compression_methods``
-       (:rfc:`9846#section-4.2.2`), and the ``extensions`` of a ``ClientHello``
-       offering TLS 1.3 or DTLS 1.3 under 7 or 8 octets
+       (:rfc:`9846#section-4.2.2`), a ``cookie`` over 32 octets in a
+       ``ClientHello`` whose ``client_version``, not its record's version, is
+       DTLS 1.0's (:rfc:`4347#section-4.2.1`), and the ``extensions`` of a
+       ``ClientHello`` offering TLS 1.3 or DTLS 1.3 under 7 or 8 octets
        (:rfc:`9147#section-5.3`) warn on a parse and are refused on a
-       construction; an odd ``cipher_suites`` is kept as its octets
+       construction; an odd ``cipher_suites`` is kept as its octets. A DTLS 1.2
+       or 1.3 ``cookie`` is read and built silently up to 255 octets
+       (:rfc:`6347#section-4.2.1`, :rfc:`9147#section-5.3`)
    * -
      - ``wireshark``
-     - an empty or odd ``cipher_suites`` and empty
-       ``legacy_compression_methods`` are as unset, as
-       ``ssl_dissect_hnd_cli_hello`` reads each vector through
-       ``ssl_add_vector``, which flags one under its bound, and the whole suites
-       of an odd one, ``ssl_end_vector`` flagging the octet left
-       (:issue:`3316`). The others are read and built silently, as
-       ``ssl_dissect_hnd_hello_common`` reads a session ID of any length and
-       ``ssl_dissect_hnd_extension`` bounds no list
+     - an empty or odd ``cipher_suites``, empty
+       ``legacy_compression_methods`` and a DTLS 1.0 ``cookie`` over 32 octets
+       are as unset, as ``ssl_dissect_hnd_cli_hello`` reads each vector through
+       ``ssl_add_vector``, which flags one outside its bound, and the whole
+       suites of an odd one, ``ssl_end_vector`` flagging the octet left
+       (:issue:`3316`). It bounds the ``cookie`` by 32 octets whatever the
+       version, so a DTLS 1.2 or 1.3 one over 32, which its RFC allows, warns
+       on a parse and a construction but is built (:issue:`3354`). The others
+       are read and built silently, as ``ssl_dissect_hnd_hello_common`` reads a
+       session ID of any length and ``ssl_dissect_hnd_extension`` bounds no list
        (:file:`dissectors/packet-tls-utils.c`)
    * -
      - ``dpkt``
      - a TLS hello's is read and built, as ``TLSClientHello.unpack`` and
        ``TLSServerHello.unpack`` check none, but an odd ``cipher_suites`` is
        refused, as its ``struct.unpack`` raises (:file:`dpkt/ssl.py`); a DTLS
-       hello's as unset
+       hello's, its ``cookie`` included, as unset, as DPKT dissects no DTLS:
+       ``UDP`` keeps a datagram's payload as octets (:file:`dpkt/udp.py`)
    * -
      - ``scapy``
      - a TLS hello's is read and built, as ``TLSClientHello`` and
        ``TLSServerHello`` check none (:file:`scapy/layers/tls/handshake.py`),
        but an odd ``cipher_suites`` is refused, as ``_TLSMsgListField.m2i``
        keeps a hello that fails to dissect as ``Raw``
-       (:file:`scapy/layers/tls/record.py`); a DTLS hello's as unset
+       (:file:`scapy/layers/tls/record.py`); a DTLS hello's, its ``cookie``
+       included, as unset, as Scapy dissects no DTLS:
+       ``Packet.guess_payload_class`` finds no binding for its port and reads
+       the payload as ``Raw`` (:file:`scapy/packet.py`)
    * - TLS and DTLS extensions, their content, :meth:`SSL._check_extension
        <pcapkit.protocols.application.ssl.protocol.SSL._check_extension>`
      - unset
