@@ -1410,9 +1410,9 @@ job 140618765905 to 142489341260, on :issue:`3146`'s shards, part 1's runs took
 141637651418, on ``b0beb238b``; with
 :issue:`3297`'s split, job 142475150711, on :pr:`3301`'s ``4cba6592d``, ran them in
 5194 and 5205 s. With the start-up of that split's extra runs, 47-93 s each, part 1
-comes to about 5480-5610 s (estimate). So the ``timeout`` is 140 minutes, about 1.5
-times that, which leaves each part at about 62-67% of it, and the step's cap 10 minutes
-more.
+comes to about 5480-5610 s, and with :issue:`3366`'s two, 56-115 s each, part 2 to
+about 5360-5480 s (estimate). So the ``timeout`` is 140 minutes, about 1.5 times part
+1's, which leaves each part at about 64-67% of it, and the step's cap 10 minutes more.
 The job's 170 minutes stay under the 6 hours a hosted runner's job may run, past which
 it "is terminated and fails" (`Actions limits
 <https://docs.github.com/en/actions/reference/limits>`__). Each part uploads
@@ -1521,7 +1521,7 @@ warnings:
          OS -->|"the part break in SHARDS"| TLS
          subgraph P2 ["part 2's job"]
              TLS["tests/protocols/application/test_tls* and the rest of its directory,<br/>then the shards of tests/protocols/link, misc and transport"]
-             TLS --> A["tests/protocols/test_[a-o]*"]
+             TLS --> A["tests/protocols/test_[a-o]*, in the runs drawn below"]
              A --> PM["tests/protocols/test_protocol_[a-m]*"]
              PM --> PO["tests/protocols/test_p*"]
              PO --> Q["tests/protocols/test_q*"]
@@ -1556,6 +1556,30 @@ warnings:
          AH --> IC["tests/protocols/internet/test_icmp*"]
          IC --> MH["tests/protocols/internet/test_mh_[a-m]*"]
          MH --> R["tests/protocols/internet: the names no glob takes"]
+
+  ``tests/protocols/test_[a-o]*`` outgrew its heap in turn (:issue:`3366`). Jobs
+  143240521273 and 143369489347, on :pr:`3344`'s ``bae15de7d`` and :pr:`3360`'s
+  ``81ba64022``, each lost a worker in that run, 880 and 786 s into it, with no OOM
+  kill and no ``MemoryError``; the worker was 12-14 minutes old and last sampled at
+  2.59 and 2.41 GiB RSS. Its JUnit seconds came to 2.6 and 2.5 times ``tests/const``'s
+  there, against 2.1 in job 143234135786, on ``3b7ff1eb0``, which lost none. So it is
+  cut by name range at ``test_[a-n]*``, ``test_option_length_[a-m]*`` and the other
+  ``test_o*``, by those two jobs' JUnit seconds: 660.6, 756.1 and 859.9 in the first,
+  673.2, 639.5 and 835.2 in the second, against ``tests/const``'s 879.9 and 857.0. All
+  but 10 s of the last is ``test_option_length_remaining_lists_3259_unit.py``, the
+  module the lost workers ran, which no glob can cut. By the estimate above, with
+  56-115 s in place of the 50, as the two jobs' shards of no more JUnit seconds than
+  ``tests/const`` took, no new run takes more than 6.7 minutes in either. Part 2 took
+  4793 and 4780 s of the 140-minute ``timeout`` there, and, with the split's two extra
+  runs at 56-115 s each, comes to about 4890-5020 s (estimate, rounded to 10 s). In
+  run order:
+
+  .. mermaid::
+
+     flowchart TD
+         AN["tests/protocols/test_[a-n]*"]
+         AN --> OL["tests/protocols/test_option_length_[a-m]*"]
+         OL --> O["tests/protocols/test_o*: the names test_option_length_[a-m]* leaves"]
 
   A part's runs share its step's ``timeout``, scope and
   watcher, so the caps hold over the whole part; on ``timeout``'s SIGINT the run in

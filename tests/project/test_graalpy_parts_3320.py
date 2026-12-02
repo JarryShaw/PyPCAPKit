@@ -39,8 +39,9 @@ CUT = 'tests/protocols/application/test_[o-s]*'
 #: their end from job 140618765905 to 142489341260, on #3146's shards: part 1's in job
 #: 141973529065 (``235142b0f``), part 2's in job 141637651418 (``b0beb238b``).
 SLOWEST = {1: 5335, 2: 5245}
-#: #3297's extra runs, all in part 1, each at the most start-up any run of its jobs took.
-SPLIT = {1: 3 * 93, 2: 0}
+#: #3297's extra runs, in part 1, and #3366's, in part 2, each at the most start-up any
+#: run of no more JUnit seconds than ``tests/const`` took in that split's jobs.
+SPLIT = {1: 3 * 93, 2: 2 * 115}
 #: The share of the ``timeout`` the slowest part stays under, as #3303 asked of the leg.
 MARGIN = 0.8
 #: How far the ``timeout`` may sit from 1.5 times the slowest part, #2739's sizing.
