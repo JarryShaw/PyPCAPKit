@@ -171,6 +171,9 @@ class IPv6_Route(IPv6_Ext[Data_IPv6_Route, Schema_IPv6_Route],
          construction, where it was read and built silently;
          :envvar:`PCAPKIT_MIMIC` follows each engine, as
          :ref:`mimic-mode-ipv6-route` lists (:issue:`3352`).
+       * Under :envvar:`PCAPKIT_MIMIC` set to ``'scapy'``, a header of an odd
+         ``Hdr Ext Len`` is refused whatever its routing type's own rules, but
+         for a Segment Routing Header (:issue:`3355`).
 
     """
 
@@ -276,6 +279,15 @@ class IPv6_Route(IPv6_Ext[Data_IPv6_Route, Schema_IPv6_Route],
         Returns:
             Parsed packet data.
 
+        Raises:
+            ProtocolError: On a parse or a construction, if
+                :data:`~pcapkit.utilities.config.MIMIC` is ``'scapy'`` and
+                ``Hdr Ext Len`` is odd, but for a Segment Routing Header, as
+                :ref:`mimic-mode-ipv6-route` lists.
+
+        Warns:
+            ProtocolWarning: On a rebuild of such a header.
+
         """
         if length is None:
             length = len(self)
@@ -289,6 +301,12 @@ class IPv6_Route(IPv6_Ext[Data_IPv6_Route, Schema_IPv6_Route],
         else:
             meth = name[0]
         ipv6_route = meth(schema.data, header=schema)
+
+        # NOTE: Scapy reads every routing type but the SRH as ``IPv6ExtHdrRouting``, whose 16-octet
+        # addresses break on the last 8 of an odd Hdr Ext Len, so IPv6 falls back to Raw (#3355).
+        if config.MIMIC == 'scapy' and schema.length % 2 and schema.type != Enum_Routing.Segment_Routing_Header:
+            anomalous(f'{self.alias}: [TypeNo {schema.type}] invalid format: Hdr Ext Len {schema.length} is odd',
+                      mimic='refuse')
 
         if extension:
             # NOTE: As an IPv6 extension header the upper layer belongs to the enclosing
@@ -664,7 +682,7 @@ class IPv6_Route(IPv6_Ext[Data_IPv6_Route, Schema_IPv6_Route],
         if header.seg_left > count:
             nonconforming(f'{self.alias}: [TypeNo {header.type}] invalid format: '
                           f'Segments Left {header.seg_left}, more than {count} address(es)',
-                          mimic=self._mimic(header.length, None))
+                          mimic=self._mimic(None))
 
         ipv6_route = Data_SourceRoute(
             next=header.next,
@@ -735,7 +753,7 @@ class IPv6_Route(IPv6_Ext[Data_IPv6_Route, Schema_IPv6_Route],
             # a shorter header.
             nonconforming(f'{self.alias}: [TypeNo {header.type}] invalid format: '
                           f'Hdr Ext Len {header.length}, not 2',
-                          mimic=self._mimic(header.length, 'refuse' if header.length < 2 else None))
+                          mimic=self._mimic('refuse' if header.length < 2 else None))
         # NOTE: Wireshark's ``dissect_routing6_mipv6`` flags it and reads on, so it is as unset (#3316);
         # one the capture cut reads as 0, and is not checked (#3308).
         record = header.__dict__.get('__short_read__')
@@ -835,7 +853,7 @@ class IPv6_Route(IPv6_Ext[Data_IPv6_Route, Schema_IPv6_Route],
         if not cmpr_i and not cmpr_e and pad_len:
             nonconforming(f'{self.alias}: [TypeNo {header.type}] invalid format: '
                           f'Pad {pad_len} with CmprI and CmprE both 0',
-                          mimic=self._mimic(header.length, None))
+                          mimic=self._mimic(None))
 
         remainder = header.length * 8 - pad_len - (16 - cmpr_e)
         if remainder < 0 or remainder % (16 - cmpr_i) != 0:
@@ -849,7 +867,7 @@ class IPv6_Route(IPv6_Ext[Data_IPv6_Route, Schema_IPv6_Route],
                 wireshark = 'accept'
             anomalous(f'{self.alias}: [TypeNo {header.type}] invalid format: '
                       f'Hdr Ext Len {header.length} gives no whole number of addresses',
-                      mimic=self._mimic(header.length, wireshark))
+                      mimic=self._mimic(wireshark))
 
         # NOTE: RFC 6554 s4.2 compares a non-zero Segments Left with ``n``, whole or not, and an integer
         # exceeds a fraction where it exceeds its floor (#3352).
@@ -864,7 +882,7 @@ class IPv6_Route(IPv6_Ext[Data_IPv6_Route, Schema_IPv6_Route],
             flagged = 0 <= truncated < header.seg_left
             nonconforming(f'{self.alias}: [TypeNo {header.type}] invalid format: '
                           f'Segments Left {header.seg_left}, more than {count} address(es)',
-                          mimic=self._mimic(header.length, None if flagged else 'accept'))
+                          mimic=self._mimic(None if flagged else 'accept'))
 
         ipv6_route = Data_RPL(
             next=header.next,
@@ -1111,29 +1129,25 @@ class IPv6_Route(IPv6_Ext[Data_IPv6_Route, Schema_IPv6_Route],
         )
 
     @staticmethod
-    def _mimic(hdr_ext_len: 'int', wireshark: 'Optional[Literal["accept", "refuse"]]'
-               ) -> 'Optional[Literal["accept", "refuse"]]':
+    def _mimic(wireshark: 'Optional[Literal["accept", "refuse"]]') -> 'Optional[Literal["accept", "refuse"]]':
         """What the engine :data:`~pcapkit.utilities.config.MIMIC` names does with a header breaking a rule.
 
         Args:
-            hdr_ext_len: ``Hdr Ext Len`` of the header.
             wireshark: What Wireshark's dissector in
                 :file:`epan/dissectors/packet-ipv6.c` does with it, as the
                 reader works out.
 
         Returns:
-            ``wireshark`` under ``'wireshark'``; ``'accept'`` under ``'dpkt'``,
-            whose ``IP6RoutingHeader.unpack`` in :file:`dpkt/ip6.py` checks
-            none of these rules; under ``'scapy'``, ``'refuse'`` for an odd
-            ``Hdr Ext Len``, as ``IPv6ExtHdrRouting`` in
-            :file:`scapy/layers/inet6.py` reads ``8 * Hdr Ext Len`` octets as
-            whole addresses, and ``'accept'`` otherwise; :obj:`None` unset.
+            ``wireshark`` under ``'wireshark'``; ``'accept'`` under ``'dpkt'``
+            and ``'scapy'``, as ``IP6RoutingHeader.unpack`` in
+            :file:`dpkt/ip6.py` and ``IPv6ExtHdrRouting`` in
+            :file:`scapy/layers/inet6.py` check none of these rules;
+            :obj:`None` unset. Scapy's refusal of an odd ``Hdr Ext Len`` is
+            :meth:`read`'s.
 
         """
         if config.MIMIC == 'wireshark':
             return wireshark
-        if config.MIMIC == 'dpkt':
+        if config.MIMIC in ('dpkt', 'scapy'):
             return 'accept'
-        if config.MIMIC == 'scapy':
-            return 'refuse' if hdr_ext_len % 2 else 'accept'
         return None

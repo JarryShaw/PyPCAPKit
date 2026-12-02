@@ -126,7 +126,8 @@ class RPLPadTests(unittest.TestCase):
                 self.assertEqual(IPv6_Route.from_data(proto.info).data.hex(), (route + TCP).hex())
                 self.assertEqual(self.construct(route).data.hex(), (route + TCP).hex())
             self.assertEqual(messages, [])
-        with mimic('scapy'), self.assertRaisesRegex(ProtocolError, re.escape(PAD.format(8))):
+        # its Hdr Ext Len of 3 is odd (#3355)
+        with mimic('scapy'), self.assertRaisesRegex(ProtocolError, 'Hdr Ext Len 3 is odd$'):
             IPv6_Route(WHOLE + TCP)
 
     def test_a_pad_of_0_or_a_compressed_header_is_the_control(self) -> None:

@@ -254,15 +254,15 @@ class SegmentsLeftTests(unittest.TestCase):
         from pcapkit.protocols.internet.ipv6_route.protocol import IPv6_Route
         from pcapkit.utilities.exceptions import ProtocolError
 
-        # n is 1: Scapy reads 8 * Hdr Ext Len octets as whole addresses, as for the RPL rules (#3270)
+        # n is 1: Scapy reads 8 * Hdr Ext Len octets as whole addresses, whatever the RPL rules (#3355)
         route = rpl(2, 1, 8, 8)
         data = route + TCP
-        expected = warning(3, 2, 1)
         for value in (None, 'scapy'):
             with self.subTest(mimic=value), mimic(value):
                 if value is None:
-                    self.assertEqual(read(IPv6_Route, data)[1], [expected])
+                    self.assertEqual(read(IPv6_Route, data)[1], [warning(3, 2, 1)])
                     continue
+                expected = 'IPv6-Route: [TypeNo 3] invalid format: Hdr Ext Len 1 is odd'
                 with self.assertRaisesRegex(ProtocolError, f'^{re.escape(expected)}$'):
                     IPv6_Route(data)
                 with self.assertRaisesRegex(ProtocolError, f'^{re.escape(expected)}$'):
