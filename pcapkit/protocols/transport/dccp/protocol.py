@@ -590,9 +590,10 @@ class DCCP(Transport[Data_DCCP, Schema_DCCP],
 
         .. versionchanged:: 1.10.0
 
-           An option whose Length :rfc:`4340` does not allow its type is warned
-           of, and refused on a construction, whichever parser
-           :attr:`__option__` names for it (:issue:`3318`).
+           An option whose Length its RFC, :rfc:`4340` or :rfc:`4342`, does not
+           allow its type is warned of, and refused on a construction, whichever
+           parser :attr:`__option__` names for it (:issue:`3318`,
+           :issue:`3335`).
 
         """
         options = OrderedMultiDict()  # type: Option
@@ -1068,6 +1069,13 @@ class DCCP(Transport[Data_DCCP, Schema_DCCP],
 
         Raises:
             ProtocolError: If ``data`` is given for a single-octet type.
+
+        Note:
+            A Loss Event Rate or Receive Rate of a Length other than ``6``
+            (:rfc:`4342#section-8`) is not refused here but by
+            :meth:`_check_option_length`, so
+            :meth:`~pcapkit.protocols.protocol.Protocol.from_fields` refuses it
+            and a rebuild of a parse that read one round-trips.
 
         """
         if opt is not None:
@@ -1586,7 +1594,7 @@ class DCCP(Transport[Data_DCCP, Schema_DCCP],
         return length
 
     def _check_option_length(self, schema: 'Schema_Option') -> 'None':
-        """Report an option whose Length :rfc:`4340` does not allow its type.
+        """Report an option whose Length its RFC does not allow its type.
 
         The option is read by its Length all the same, each field taking the
         octets that Length gives it (:issue:`3318`).
