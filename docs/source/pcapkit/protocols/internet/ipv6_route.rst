@@ -78,6 +78,27 @@ by the rules on :ref:`Engine Support <mimic-mode>`.
    * - Site
      - Value
      - Behaviour
+   * - IPv6-Route, a Source Route header's ``Segments Left``,
+       :meth:`IPv6_Route._read_data_type_src
+       <pcapkit.protocols.internet.ipv6_route.protocol.IPv6_Route._read_data_type_src>`
+     - unset
+     - one greater than ``n``, ``Hdr Ext Len`` over ``2``
+       (:rfc:`2460#section-4.4`), warns on a parse and is refused on a
+       construction
+   * -
+     - ``wireshark``
+     - as unset, as ``dissect_routing6_rt0`` reads on but flags it with
+       warning-level expert info, ``ei_ipv6_routing_invalid_segleft``
+       (:file:`dissectors/packet-ipv6.c`, :issue:`3316`)
+   * -
+     - ``dpkt``
+     - it is read and built silently, as ``IP6RoutingHeader`` reads
+       ``segs_left`` as a plain octet and checks it nowhere (:file:`dpkt/ip6.py`)
+   * -
+     - ``scapy``
+     - it is read and built silently, as ``IPv6ExtHdrRouting`` reads
+       ``segleft`` as a plain ``ByteField`` and checks it nowhere
+       (:file:`scapy/layers/inet6.py`)
    * - IPv6-Route, a Type 2 header, :meth:`IPv6_Route._read_data_type_2
        <pcapkit.protocols.internet.ipv6_route.protocol.IPv6_Route._read_data_type_2>`
      - unset
@@ -141,6 +162,28 @@ by the rules on :ref:`Engine Support <mimic-mode>`.
      - they are read and built silently, as ``IP6RoutingHeader.unpack`` checks
        no ``Hdr Ext Len`` and reads the ``CmprI``, ``CmprE`` and ``Pad`` word
        as reserved bits (:file:`dpkt/ip6.py`)
+   * -
+     - ``scapy``
+     - as for a Type 2 header's ``Hdr Ext Len``
+   * - IPv6-Route, an RPL header's ``Segments Left``,
+       :meth:`IPv6_Route._read_data_type_rpl
+       <pcapkit.protocols.internet.ipv6_route.protocol.IPv6_Route._read_data_type_rpl>`
+     - unset
+     - one greater than ``n`` (:rfc:`6554#section-4.2`) warns on a parse and is
+       refused on a construction, after the address count is checked; an
+       ``n`` that is not whole is exceeded where its floor is, and one whose
+       ``CmprI``, ``CmprE`` or ``Pad`` the capture cut is not checked
+   * -
+     - ``wireshark``
+     - as unset where ``dissect_routing6_rpl`` flags it with warning-level
+       expert info, ``ei_ipv6_routing_invalid_segleft``: against the count it
+       truncates toward zero, ``0`` under a ``Hdr Ext Len`` of ``0``, but not
+       against one below ``0``, which it flags as
+       ``ei_ipv6_routing_rpl_addr_count_ge0`` instead; elsewhere it is read and
+       built silently (:file:`dissectors/packet-ipv6.c`, :issue:`3316`)
+   * -
+     - ``dpkt``
+     - as for a Source Route header
    * -
      - ``scapy``
      - as for a Type 2 header's ``Hdr Ext Len``

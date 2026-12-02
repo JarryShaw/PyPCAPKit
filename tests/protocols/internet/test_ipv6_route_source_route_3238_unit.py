@@ -25,8 +25,9 @@ __tier__ = 'LATEST'
 
 
 def source_route(hdr_ext_len: int) -> bytes:
-    """A Source Route header, next header 59 and Segments Left 1, of ``hdr_ext_len``."""
-    return bytes([59, hdr_ext_len, 0, 1]) + bytes(4) + bytes(i % 256 for i in range(hdr_ext_len * 8))
+    """A Source Route header, next header 59 and Segments Left 1 if it holds an address, of ``hdr_ext_len``."""
+    # RFC 2460 section 4.4 has Segments Left be at most the address count (#3352).
+    return bytes([59, hdr_ext_len, 0, min(hdr_ext_len // 2, 1)]) + bytes(4) + bytes(i % 256 for i in range(hdr_ext_len * 8))
 
 
 class SourceRouteRefusalTests(unittest.TestCase):

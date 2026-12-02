@@ -38,7 +38,8 @@ VALUES = (None, 'wireshark', 'dpkt', 'scapy')
 
 def rpl(hdr_ext_len: int, cmpr_i: int, cmpr_e: int, pad: int) -> bytes:
     """An RPL Source Route header, next header TCP, its octets after the first word counting up."""
-    return (bytes([6, hdr_ext_len, 3, 1, (cmpr_i << 4) | cmpr_e, pad << 4, 0, 0])
+    # Segments Left 0 keeps a count below 1 clear of RFC 6554 section 4.2's Segments Left rule (#3352).
+    return (bytes([6, hdr_ext_len, 3, 0, (cmpr_i << 4) | cmpr_e, pad << 4, 0, 0])
             + bytes(range(1, 8 * hdr_ext_len + 1)))
 
 
@@ -82,7 +83,7 @@ class RPLPadTests(unittest.TestCase):
     def construct(route: bytes) -> 'Any':
         from pcapkit.protocols.internet.ipv6_route.protocol import IPv6_Route
 
-        return IPv6_Route.from_fields(next=6, type=3, seg_left=1, data=route[4:], payload=TCP)
+        return IPv6_Route.from_fields(next=6, type=3, seg_left=0, data=route[4:], payload=TCP)
 
     def test_as_unset_it_warns_rebuilds_and_is_refused(self) -> None:
         from pcapkit.protocols.internet.ipv6_route.protocol import IPv6_Route
