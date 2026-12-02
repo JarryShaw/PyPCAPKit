@@ -12,6 +12,70 @@ the header's name as ``prefix``, and a selector takes the header's option
 schemas. Each header module binds them in a function of the same name, which
 is what its fields use.
 
+.. _mimic-mode-ipv6-option:
+
+Mimic Mode
+----------
+
+Under :envvar:`PCAPKIT_MIMIC`, each site below follows the engine it names,
+by the rules on :ref:`Engine Support <mimic-mode>`.
+
+.. list-table::
+   :header-rows: 1
+   :widths: 26 14 60
+   :merge-leading:
+
+   * - Site
+     - Value
+     - Behaviour
+   * - HOPOPT and IPv6-Opts, the SMF TaggerID of
+       :meth:`HOPOPT._read_opt_smf_dpd
+       <pcapkit.protocols.internet.hopopt.protocol.HOPOPT._read_opt_smf_dpd>`
+       and :meth:`IPv6_Opts._read_opt_smf_dpd
+       <pcapkit.protocols.internet.ipv6_opts.protocol.IPv6_Opts._read_opt_smf_dpd>`
+     - unset
+     - a ``NULL``, ``IPv4`` or ``IPv6`` TaggerID whose ``TidLen`` is not ``0``,
+       ``3`` or ``15`` (:rfc:`6621#section-6.1.1`) is read as ``TidLen + 1``
+       octets, none for ``NULL``, and warned of, and a construction refuses it
+   * -
+     - ``wireshark``
+     - it is read so silently and built, as ``dissect_opt_smf_dpd`` reads
+       ``TidLen + 1`` octets for any type but ``NULL``
+       (:file:`dissectors/packet-ipv6.c`)
+   * -
+     - ``dpkt``
+     - as unset
+   * -
+     - ``scapy``
+     - as unset
+   * - HOPOPT and IPv6-Opts, an option's ``Opt Data Len``,
+       :func:`~pcapkit.protocols.internet.ipv6_ext.schema.option_length_mimic`
+     - unset
+     - as for :ref:`TCP <mimic-mode-tcp>` (:rfc:`8200#section-4.2`)
+   * -
+     - ``wireshark``
+     - as unset, as ``dissect_opts`` flags the octets a long one leaves and
+       goes on at a short one's Length, which ``ei_ipv6_opt_invalid_len``
+       flags, reading its fields past the header into what follows it
+       (:issue:`3316`); one whose fields run past the end of the data is
+       refused, as reading them throws, and a Line Identification option
+       with data is read and built silently, as ``dissect_opt_lio`` clamps
+       its Line ID to the Length. This follows ``dissect_opts`` as of
+       Wireshark commit ``db604f140fd1``; Wireshark 4.6.10 instead goes on
+       where a short option's fields end (:file:`dissectors/packet-ipv6.c`)
+   * -
+     - ``dpkt``
+     - it is read and built silently, as ``IP6OptsHeader.unpack`` steps over
+       each option by its Length (:file:`dpkt/ip6.py`)
+   * -
+     - ``scapy``
+     - a Router Alert, RPL (``0x63``), Jumbo Payload or Home Address option
+       is read and built silently by its fields, the next option where they
+       end, as its class's ``extract_padding`` hands the rest on; another, or
+       one whose fields run past the options, of which ``_OptionsField`` keeps
+       the rest as ``Raw``, by its Length, silently, as ``HBHOptUnknown``
+       reads it (:file:`scapy/layers/inet6.py`)
+
 Auxiliary Functions
 -------------------
 

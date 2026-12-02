@@ -251,7 +251,7 @@ def option_length_mimic(engine: 'str', option: 'Schema', mismatch: 'LengthMismat
     Returns:
         How :meth:`OptionField._mimic_length
         <pcapkit.corekit.fields.collections.OptionField._mimic_length>` frames
-        and reports it, as :ref:`mimic-mode` lists for each engine: Wireshark
+        and reports it, as :ref:`mimic-mode-tcp` lists for each engine: Wireshark
         flags it, but reads a kind it has no dissector for silently, and a
         Multipath TCP subtype by its own lengths (:issue:`3296`).
 

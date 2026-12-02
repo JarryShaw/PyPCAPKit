@@ -222,11 +222,11 @@ Verifying a signature needs the optional |cryptography|_ dependency:
 ============== ================================ ============ ====================================
 Algorithm      Hash                             Implemented  Encoding
 ============== ================================ ============ ====================================
-RSA            SHA-256, RSASSA-PSS              yes          :rfc:`3110` key
-DSA            SHA-256                          yes          :rfc:`2536` key and signature
-ECDSA          SHA-384                          yes          NIST P-256 and P-384, :rfc:`6090` key
-ECDSA_LOW      SHA-1                            **no**       SECP160R1, which |cryptography|_ lacks
-EdDSA          none, :rfc:`8032`                yes          EdDSA25519 and EdDSA448, not the
+RSA            SHA-256, RSASSA-PSS              ✅           :rfc:`3110` key
+DSA            SHA-256                          ✅           :rfc:`2536` key and signature
+ECDSA          SHA-384                          ✅           NIST P-256 and P-384, :rfc:`6090` key
+ECDSA_LOW      SHA-1                            ❌           SECP160R1, which |cryptography|_ lacks
+EdDSA          none, :rfc:`8032`                ✅           EdDSA25519 and EdDSA448, not the
                                                              pre-hashed curves
 ============== ================================ ============ ====================================
 
@@ -331,6 +331,47 @@ Only HIP version 2 is verified.
 .. autoclass:: pcapkit.protocols.internet.hip.protocol.HIPAuthStatus
    :members:
    :show-inheritance:
+
+.. _mimic-mode-hip:
+
+Mimic Mode
+----------
+
+Under :envvar:`PCAPKIT_MIMIC`, each site below follows the engine it names,
+by the rules on :ref:`Engine Support <mimic-mode>`.
+
+.. list-table::
+   :header-rows: 1
+   :widths: 26 14 60
+   :merge-leading:
+
+   * - Site
+     - Value
+     - Behaviour
+   * - HIP, a parameter's ``Length``,
+       :func:`~pcapkit.protocols.internet.hip.schema.parameter_length_mimic`
+     - unset
+     - as for :ref:`TCP <mimic-mode-tcp>` (:rfc:`7401#section-5.2.1`)
+   * -
+     - ``wireshark``
+     - it is read and built silently, as ``dissect_hip_common`` steps over
+       each parameter by its Length and ``dissect_hip_tlv`` checks the Length
+       of none the list reports. Its ``ei_hip_tlv_host_id_hdr_alg`` flags a
+       HOST_ID's algorithm, whatever its Length, and
+       ``ei_hip_tlv_sig_len`` a version 2 HIP_SIGNATURE shorter than its
+       algorithm, which :mod:`pcapkit` refuses under every value, as its
+       signature's length runs negative. A short one whose fields run past
+       the packet throws, which :mod:`pcapkit` does not follow, as its fields
+       sized by the Length do not tell where Wireshark's end
+       (:file:`dissectors/packet-hip.c`)
+   * -
+     - ``dpkt``
+     - as unset, since DPKT reads no HIP: ``IP6.unpack`` reads the extension
+       headers ``EXT_HDRS`` lists, which leave it out (:file:`dpkt/ip6.py`)
+   * -
+     - ``scapy``
+     - as unset, since Scapy has no HIP layer: ``IPv6`` hands its payload on
+       as ``Raw`` (:file:`scapy/layers/inet6.py`)
 
 Type Stubs
 ----------

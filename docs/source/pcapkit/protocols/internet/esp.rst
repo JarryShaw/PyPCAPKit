@@ -199,7 +199,7 @@ one subspace against the first packet under the same SPI to authenticate
 (:meth:`ESPContext.first_valid
 <pcapkit.protocols.internet.esp.protocol.ESPContext.first_valid>`), as
 ``dissect_esp`` in Wireshark's :file:`epan/dissectors/packet-ipsec.c` moves them
-(:issue:`3229`, :ref:`mimic-mode`). The implicit IV of ``ENCR_AES_GCM_16_IIV`` and
+(:issue:`3229`, :ref:`mimic-mode-esp`). The implicit IV of ``ENCR_AES_GCM_16_IIV`` and
 ``ENCR_CHACHA20_POLY1305_IIV`` then leaves them out, zero-extending the low-order
 32 bits as ``dissect_esp`` builds the nonce, on read and on build (:issue:`3253`).
 ``ENCR_AES_CCM_8_IIV`` keeps :rfc:`8750`'s, since Wireshark has no AES-CCM
@@ -209,7 +209,7 @@ With :data:`~pcapkit.utilities.config.MIMIC` at ``'scapy'``, the high-order bits
 are the SA's ``seqh`` as is, on read and for a construction given no ``esn``, as
 ``SecurityAssociation._decrypt_esp`` and ``_encrypt_esp`` in Scapy's
 :file:`scapy/layers/ipsec.py` take their SA's ``esn`` (:issue:`3265`,
-:ref:`mimic-mode`).
+:ref:`mimic-mode-esp`).
 
 Algorithm Registries
 --------------------
@@ -262,9 +262,9 @@ A suite marked ``requires_cryptography`` below needs the optional
 |cryptography|_ dependency (``pip install pypcapkit[crypto]``). :mod:`pcapkit` works
 without it; an SA naming such a suite then warns and leaves its payloads opaque.
 
-The tables below are the authority on what an SA may name: the rows marked ``yes``
-are exactly the keys of
-:data:`~pcapkit.protocols.internet.esp.protocol.CIPHER_SUITES`, a ``no`` row's note
+The tables below are the authority on what an SA may name: the rows marked ✅ are
+exactly the keys of
+:data:`~pcapkit.protocols.internet.esp.protocol.CIPHER_SUITES`, a ❌ row's note
 says why, and everything else the registry lists is enumerated and rejected.
 :mod:`pcapkit` applies a transform only through a |cryptography|_ primitive, so a
 mode |cryptography|_ lacks is left out.
@@ -272,26 +272,26 @@ mode |cryptography|_ lacks is left out.
 ============================== =================== ============ ===================================================
 Encryption                     :rfc:`8221` status   Implemented  Notes
 ============================== =================== ============ ===================================================
-``ENCR_NULL``                  MUST                yes          :rfc:`2410`; needs no |cryptography|_
-``ENCR_AES_CBC``               MUST                yes          :rfc:`3602`; 128/192/256-bit keys
-``ENCR_AES_GCM_16``            MUST                yes          :rfc:`4106`; 8-octet explicit IV
-``ENCR_AES_GCM_8``             --                  yes          :rfc:`4106`, 8-octet ICV
-``ENCR_AES_GCM_12``            --                  yes          :rfc:`4106`, 12-octet ICV
-``ENCR_AES_CCM_8``             SHOULD              yes          :rfc:`4309`; 3-octet salt
-``ENCR_AES_CCM_12``            --                  yes          :rfc:`4309`, 12-octet ICV
-``ENCR_AES_CCM_16``            --                  yes          :rfc:`4309`, 16-octet ICV
-``ENCR_CHACHA20_POLY1305``     SHOULD              yes          :rfc:`7634`; 256-bit key
-``ENCR_AES_CTR``               --                  yes          :rfc:`3686`; needs an integrity algorithm
-``ENCR_NULL_AUTH_AES_GMAC``    --                  yes          :rfc:`4543`; authenticates, never encrypts
-``ENCR_CAMELLIA_CBC``          --                  yes          :rfc:`5529`; 128/192/256-bit keys
-``ENCR_AES_GCM_16_IIV``        --                  yes          :rfc:`8750`; IV from the sequence number
-``ENCR_AES_CCM_8_IIV``         --                  yes          :rfc:`8750`; IV from the sequence number
-``ENCR_CHACHA20_POLY1305_IIV`` --                  yes          :rfc:`8750`; IV from the sequence number
-``ENCR_CAMELLIA_CTR``          --                  **no**       |cryptography|_ cannot run Camellia in CTR mode
-``ENCR_CAMELLIA_CCM_*``        --                  **no**       |cryptography|_ has CCM for AES alone
-``ENCR_*_MGM_*``               --                  **no**       :rfc:`9227`; no GOST primitive, :issue:`3009`
-``ENCR_3DES``                  SHOULD NOT          **no**       registered, deliberately omitted
-DES, Blowfish, 3IDEA           MUST NOT            **no**       registered, deliberately omitted
+``ENCR_NULL``                  MUST                ✅           :rfc:`2410`; needs no |cryptography|_
+``ENCR_AES_CBC``               MUST                ✅           :rfc:`3602`; 128/192/256-bit keys
+``ENCR_AES_GCM_16``            MUST                ✅           :rfc:`4106`; 8-octet explicit IV
+``ENCR_AES_GCM_8``             --                  ✅           :rfc:`4106`, 8-octet ICV
+``ENCR_AES_GCM_12``            --                  ✅           :rfc:`4106`, 12-octet ICV
+``ENCR_AES_CCM_8``             SHOULD              ✅           :rfc:`4309`; 3-octet salt
+``ENCR_AES_CCM_12``            --                  ✅           :rfc:`4309`, 12-octet ICV
+``ENCR_AES_CCM_16``            --                  ✅           :rfc:`4309`, 16-octet ICV
+``ENCR_CHACHA20_POLY1305``     SHOULD              ✅           :rfc:`7634`; 256-bit key
+``ENCR_AES_CTR``               --                  ✅           :rfc:`3686`; needs an integrity algorithm
+``ENCR_NULL_AUTH_AES_GMAC``    --                  ✅           :rfc:`4543`; authenticates, never encrypts
+``ENCR_CAMELLIA_CBC``          --                  ✅           :rfc:`5529`; 128/192/256-bit keys
+``ENCR_AES_GCM_16_IIV``        --                  ✅           :rfc:`8750`; IV from the sequence number
+``ENCR_AES_CCM_8_IIV``         --                  ✅           :rfc:`8750`; IV from the sequence number
+``ENCR_CHACHA20_POLY1305_IIV`` --                  ✅           :rfc:`8750`; IV from the sequence number
+``ENCR_CAMELLIA_CTR``          --                  ❌           |cryptography|_ cannot run Camellia in CTR mode
+``ENCR_CAMELLIA_CCM_*``        --                  ❌           |cryptography|_ has CCM for AES alone
+``ENCR_*_MGM_*``               --                  ❌           :rfc:`9227`; no GOST primitive, :issue:`3009`
+``ENCR_3DES``                  SHOULD NOT          ❌           registered, deliberately omitted
+DES, Blowfish, 3IDEA           MUST NOT            ❌           registered, deliberately omitted
 ============================== =================== ============ ===================================================
 
 "DES, Blowfish, 3IDEA" above covers ``ENCR_DES``, ``ENCR_DES_IV64``,
@@ -299,21 +299,21 @@ DES, Blowfish, 3IDEA           MUST NOT            **no**       registered, deli
 ``ENCR_CAMELLIA_CCM_*`` covers the 8-, 12- and 16-octet ICV suites, and
 ``ENCR_*_MGM_*`` the Kuznyechik and Magma suites of :rfc:`9227`.
 
-Likewise, the rows marked ``yes`` below are exactly the keys of
+Likewise, the rows marked ✅ below are exactly the keys of
 :data:`~pcapkit.protocols.internet.esp.protocol.INTEGRITY_SUITES`:
 
 ============================ =================== ============ ===================================================
 Integrity                    :rfc:`8221` status   Implemented  Notes
 ============================ =================== ============ ===================================================
-``NONE``                     MUST (AEAD only)    yes          for AEAD suites
-``AUTH_HMAC_SHA2_256_128``   MUST                yes          :rfc:`4868`
-``AUTH_HMAC_SHA2_512_256``   SHOULD              yes          :rfc:`4868`
-``AUTH_HMAC_SHA2_384_192``   --                  yes          :rfc:`4868`
-``AUTH_HMAC_SHA1_96``        MUST-               yes          :rfc:`2404`; still widely captured
-``AUTH_AES_CMAC_96``         --                  yes          :rfc:`4494`; 128-bit key
-``AUTH_AES_XCBC_96``         SHOULD / MAY        **no**       :rfc:`3566`; |cryptography|_ has no AES-XCBC-MAC
-``AUTH_AES_*_GMAC``          MAY                 **no**       AH only (:rfc:`4543` §5.3)
-MD5, DES-MAC, KPDK-MD5       MUST NOT            **no**       registered, deliberately omitted
+``NONE``                     MUST (AEAD only)    ✅           for AEAD suites
+``AUTH_HMAC_SHA2_256_128``   MUST                ✅           :rfc:`4868`
+``AUTH_HMAC_SHA2_512_256``   SHOULD              ✅           :rfc:`4868`
+``AUTH_HMAC_SHA2_384_192``   --                  ✅           :rfc:`4868`
+``AUTH_HMAC_SHA1_96``        MUST-               ✅           :rfc:`2404`; still widely captured
+``AUTH_AES_CMAC_96``         --                  ✅           :rfc:`4494`; 128-bit key
+``AUTH_AES_XCBC_96``         SHOULD / MAY        ❌           :rfc:`3566`; |cryptography|_ has no AES-XCBC-MAC
+``AUTH_AES_*_GMAC``          MAY                 ❌           AH only (:rfc:`4543` §5.3)
+MD5, DES-MAC, KPDK-MD5       MUST NOT            ❌           registered, deliberately omitted
 ============================ =================== ============ ===================================================
 
 ``AUTH_AES_*_GMAC`` above covers the 128-, 192- and 256-bit key transforms,
@@ -436,7 +436,7 @@ With :data:`~pcapkit.utilities.config.MIMIC` at ``'wireshark'``, an
 ``ENCR_AES_GCM_16_IIV`` payload decrypts with no associated data and its tag
 unchecked, as ``dissect_esp`` in Wireshark's
 :file:`epan/dissectors/packet-ipsec.c` decrypts it under ``NULL`` authentication
-(:issue:`3262`, :ref:`mimic-mode`). Nothing then authenticates the packet, so it
+(:issue:`3262`, :ref:`mimic-mode-esp`). Nothing then authenticates the packet, so it
 advances nothing and its padding is held to ``strict``, while
 :meth:`ESP.make <pcapkit.protocols.internet.esp.protocol.ESP.make>` still writes
 the tag.
@@ -451,6 +451,83 @@ the tag.
    :no-value:
 
 .. autofunction:: pcapkit.protocols.internet.esp.protocol._resolve
+
+.. _mimic-mode-esp:
+
+Mimic Mode
+----------
+
+Under :envvar:`PCAPKIT_MIMIC`, each site below follows the engine it names,
+by the rules on :ref:`Engine Support <mimic-mode>`.
+
+.. list-table::
+   :header-rows: 1
+   :widths: 26 14 60
+   :merge-leading:
+
+   * - Site
+     - Value
+     - Behaviour
+   * - ESP, :meth:`SecurityAssociation.extend
+       <pcapkit.protocols.internet.esp.protocol.SecurityAssociation.extend>`
+     - unset
+     - under Extended Sequence Numbers, a packet's high-order 32 bits are
+       inferred from the highest sequence number the SA has authenticated
+       (:rfc:`4303#appendix-A.2.2`)
+   * -
+     - ``wireshark``
+     - they are the SA's ``seqh``, moved by at most one subspace against the
+       first packet under the same SPI to authenticate, with a window of
+       ``0x8000``, as ``dissect_esp`` moves an SA's "ESN High Bits"
+       (:file:`dissectors/packet-ipsec.c`)
+   * -
+     - ``dpkt``
+     - as unset, since DPKT keeps no SA: ``ESP`` holds the SPI and the
+       Sequence Number alone (:file:`dpkt/esp.py`)
+   * -
+     - ``scapy``
+     - they are the SA's ``seqh`` as is, and :meth:`ESP.make
+       <pcapkit.protocols.internet.esp.protocol.ESP.make>` takes them for an
+       ``esn`` left out, as ``SecurityAssociation._decrypt_esp`` and
+       ``_encrypt_esp`` take the SA's ``esn`` (:file:`scapy/layers/ipsec.py`)
+   * - ESP, an implicit IV, :meth:`SecurityAssociation.decrypt
+       <pcapkit.protocols.internet.esp.protocol.SecurityAssociation.decrypt>`
+       and :meth:`~pcapkit.protocols.internet.esp.protocol.SecurityAssociation.encrypt`
+     - unset
+     - under Extended Sequence Numbers, it is the full 64-bit sequence number
+       (:rfc:`8750#section-4`)
+   * -
+     - ``wireshark``
+     - for ``ENCR_AES_GCM_16_IIV`` and ``ENCR_CHACHA20_POLY1305_IIV``, it is the
+       low-order 32 bits, zero-extended, as ``dissect_esp`` builds their nonce
+       (:file:`dissectors/packet-ipsec.c`); ``ENCR_AES_CCM_8_IIV`` is as unset,
+       since Wireshark has no AES-CCM transform
+   * -
+     - ``dpkt``
+     - as unset
+   * -
+     - ``scapy``
+     - as unset
+   * - ESP, the ``ENCR_AES_GCM_16_IIV`` tag, :meth:`SecurityAssociation.decrypt
+       <pcapkit.protocols.internet.esp.protocol.SecurityAssociation.decrypt>`
+     - unset
+     - it is verified, over the SPI and the sequence number as associated data
+       (:rfc:`8750#section-4`, :rfc:`4106#section-5`)
+   * -
+     - ``wireshark``
+     - the payload decrypts with no associated data and its tag unchecked, so
+       the packet authenticates nothing, as ``dissect_esp`` leaves this
+       suite's ``icv_type`` unchecked under ``NULL`` authentication
+       (:file:`dissectors/packet-ipsec.c`); a construction still writes the
+       tag
+   * -
+     - ``dpkt``
+     - as unset, since DPKT keeps no SA: ``ESP`` holds the SPI and the
+       Sequence Number alone (:file:`dpkt/esp.py`)
+   * -
+     - ``scapy``
+     - as unset, since Scapy has no implicit IV transform: each AEAD entry of
+       ``CRYPT_ALGOS`` reads an explicit IV (:file:`scapy/layers/ipsec.py`)
 
 Header Schemas
 --------------

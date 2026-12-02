@@ -993,35 +993,38 @@ one runs everything:
      - Docs-only
      - Test-only
    * - ``unit-tests.yml``: ``test``, ``integration``
-     - skipped
-     - the ``latest`` leg alone, the coverage leg included
+     - ❌ skipped
+     - ✅ the ``latest`` leg alone, the coverage leg included
    * - ``unit-tests.yml``: ``test-latest-tier``, ``coverage``
-     - skipped
-     - runs
+     - ❌ skipped
+     - ✅
    * - ``unit-tests.yml``: ``test-ktlo``, ``integration-ktlo``, ``engine-tests``,
        ``pypcap-parity``, ``pypcap-parity-ktlo``
-     - skipped
-     - skipped
+     - ❌ skipped
+     - ❌ skipped
    * - ``unit-tests.yml``: ``project-tests``
-     - :file:`tests/project` under plain unittest, a part per cell, each followed by the
-       root-level modules every ``unittest-ordering`` cell runs and part 1 by all of
-       them, and the docs readers
-     - the project pins, a half per cell
+     - ✅ [#project-docs-only]_
+     - ✅ the project pins, a half per cell
    * - ``experimental.yml``: ``experimental``, ``windows``
-     - skipped
-     - skipped
+     - ❌ skipped
+     - ❌ skipped
    * - ``python-compatibility.yml``: ``compatibility``
-     - the supported legs, checking nothing
-     - the supported legs, checking nothing
+     - ✅ [#compat-legs]_
+     - ✅ [#compat-legs]_
    * - ``codeql-analysis.yml``
-     - not run
-     - not run
+     - ❌ not run
+     - ❌ not run
    * - ``deploy-pages.yml`` (the docs build)
-     - runs
-     - not run, unless a docs file changed too
+     - ✅
+     - ❌ not run, unless a docs file changed too
    * - ``lint.yml``
-     - runs
-     - runs
+     - ✅
+     - ✅
+
+.. [#project-docs-only] :file:`tests/project` under plain unittest, a part per cell,
+   each followed by the root-level modules every ``unittest-ordering`` cell runs and
+   part 1 by all of them, and the docs readers.
+.. [#compat-legs] The supported legs, checking nothing.
 
 Each job skips by its own ``if:``, so its check reads ``skipped``, never ``cancelled``,
 which GitHub counts against the commit. ``test`` and ``integration`` pick their matrix
@@ -1857,27 +1860,27 @@ to a script. Each script's docstring says what it does; each has tests under
        ``cron-conda.yml``'s ``conda-test``, as ``leg_summary.py ktlo``;
        ``Experimental summary`` in ``experimental.yml``'s ``experimental`` and
        ``windows``, as ``leg_summary.py experimental``.
-     - No.
+     - ❌
    * - :file:`util/classify_changes.py`
      - ``Classify the diff`` in the ``changes`` job of ``unit-tests.yml``, of
        ``experimental.yml`` and of ``python-compatibility.yml``.
-     - No.
+     - ❌
    * - :file:`util/coverage_report.py`
      - ``Check coverage data`` in ``unit-tests.yml``'s ``test`` and
        ``test-latest-tier``, on each coverage leg, as ``coverage_report.py check``,
        and ``Report coverage`` in its ``coverage``, as ``coverage_report.py combine``.
-     - No.
+     - ❌
    * - :file:`util/pytest_shards.py`
      - ``Run unit tests`` in ``experimental.yml``'s ``experimental``, on GraalPy's leg
        (`#1963 <https://github.com/JarryShaw/PyPCAPKit/issues/1963>`__), and in
        ``unit-tests.yml``'s ``test`` and ``test-ktlo``, on PyPy's legs (`#2005
        <https://github.com/JarryShaw/PyPCAPKit/issues/2005>`__).
-     - No.
+     - ❌
    * - :file:`util/regenerate_samples.py`
      - ``Regenerate sample captures`` in ``unit-tests.yml``'s ``integration`` and
        ``pypcap-parity`` (and so their KTLO twins), at the job's ``ANNOTATION_LEVEL``,
        and ``gate``, at ``error``.
-     - No: ``make samples`` runs the generator itself.
+     - ❌ ``make samples`` runs the generator itself
    * - :file:`util/pip_install.py`
      - The install step of ``unit-tests.yml``'s ``test``, ``integration`` and
        ``pypcap-parity`` (and so their KTLO twins), ``experimental.yml``'s
@@ -1885,19 +1888,19 @@ to a script. Each script's docstring says what it does; each has tests under
        ``compatibility``, at the
        job's ``ANNOTATION_LEVEL``, and of ``unittest-ordering``, ``project-tests`` and
        ``gate``, at ``error``.
-     - No: install with ``pip install -e '.[test,DPKT,crypto,NGAP]'``.
+     - ❌ install with ``pip install -e '.[test,DPKT,crypto,NGAP]'``
    * - :file:`util/discussion_report.py`
      - ``Post the report to Discussions`` in the ``discussion`` job of
        ``ci-timing.yml``, ``cron-vendor.yml``, ``cron-conda.yml``,
        ``cron-python-versions.yml``, ``lint.yml``, ``deploy-pages.yml``,
        ``codeql-analysis.yml``, ``coverage-comment.yml``, ``ci-reports.yml`` and
        ``benchmark.yml`` (see `CI Reports`_).
-     - No.
+     - ❌
    * - :file:`util/check_suite_report.py`
      - ``Write the run report`` in the ``discussion`` job of
        ``coverage-comment.yml``, for Unit Tests, and of ``ci-reports.yml``, for
        Experimental Tests and Python Compatibility (see `CI Reports`_).
-     - No.
+     - ❌
    * - :file:`util/apt_packages.py`
      - The apt steps of ``unit-tests.yml``'s ``engine-tests`` and ``pypcap-parity``
        (and so its KTLO twin): the plan, install and collect steps, as
@@ -1907,55 +1910,55 @@ to a script. Each script's docstring says what it does; each has tests under
        engine's cached .deb files`` and ``Seed apt's archive with the cached .deb
        files``) and the AppArmor step (:issue:`2019`)
        stay inline.
-     - No.
+     - ❌
    * - :file:`util/_actions.py`
      - No step: it is imported by the scripts that share its annotations, step
        outputs, job summary lines and logged runs (:issue:`2047`), and its
        environment read as bytes where Windows has no ``os.environb``
        (:issue:`2120`).
-     - No: imported only.
+     - ❌ imported only
    * - :file:`util/codeql_report.py`
      - ``Write the report`` in ``codeql-analysis.yml``'s ``discussion`` (see `CI
        Reports`_).
-     - No.
+     - ❌
    * - :file:`util/release_tags.py`
      - ``Check the release tags name this run's commit`` in ``create-release.yml``'s
        ``github``, ``pypi``, ``conda-build`` and ``conda``, as ``release_tags.py
        check``, and ``Check which commit the version's tag names`` in its ``version_check``, as
        ``release_tags.py owner`` (:issue:`1634`,
        :issue:`1748`).
-     - No.
+     - ❌
    * - :file:`util/release_upload.py`
      - ``Upload package to GitHub Release`` in ``create-release.yml``'s ``pypi`` and
        ``conda`` (:issue:`1640`).
-     - No.
+     - ❌
    * - :file:`util/release_status.py`
      - ``Report why this run did or did not release anything`` in
        ``create-release.yml``'s ``release_status``, on the image's ``python3``
        after a checkout of :file:`util/` alone (:issue:`888`).
-     - No.
+     - ❌
    * - :file:`util/release_tiers.py`
      - ``Read the released Python versions`` in ``create-release.yml``'s
        ``version_check``, on setup-python's ``python3`` (:issue:`1660`).
-     - No.
+     - ❌
    * - :file:`util/release_published.py`
      - ``Check PyPI publish completeness`` and ``Check Anaconda publish
        completeness`` in ``create-release.yml``'s ``version_check``, as
        ``release_published.py pypi`` and ``anaconda``, on setup-python's
        ``python3`` (:issue:`888`).
-     - No.
+     - ❌
    * - :file:`util/release_conda.py`
      - ``Check whether this leg is already on Anaconda`` in ``create-release.yml``'s
        ``conda``, as ``release_conda.py leg``; ``Find the conda package`` in that
        job and in ``cron-conda.yml``'s ``conda-dist``, as ``release_conda.py
        downloaded``; ``Build conda packages`` in both workflows' ``conda-build``,
        as ``release_conda.py build`` (:issue:`1822`, :issue:`3133`).
-     - No.
+     - ❌
    * - :file:`util/release_reset_build.py`
      - ``Reset Build Number`` in ``create-release.yml``'s ``tag``, on the image's
        ``python3`` (:issue:`1634`).
        ``Create Tag`` before it stays inline.
-     - No.
+     - ❌
 
 The summaries run on the image's ``/usr/bin/python3`` rather than the leg's
 interpreter, which may have failed to set up or be too broken to run anything, so

@@ -541,9 +541,8 @@ The engines and the file formats they read:
    flow tracing, and UDP there out of UDP flow tracing, `PyPCAPFile`_ leaves
    IPv6 out of UDP and IP flow tracing, `DPKT`_ also leaves IPv4 in IPv6, and
    IPv6 in IPv4, out of IP reassembly, and the `Scapy`_ engine reads IPv6 only as
-   far as `Scapy`_ dissects it. See
-   :doc:`pcapkit/foundation/engines/index` for the full table, which names each
-   case.
+   far as `Scapy`_ dissects it. See :ref:`engine-gaps` for the full table, which
+   names each case.
 
 .. note::
 

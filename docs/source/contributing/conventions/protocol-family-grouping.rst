@@ -87,7 +87,8 @@ learn the record layer from
 :class:`~pcapkit.protocols.application.dtls.protocol.DTLS` sets, rather than by
 testing for their member. :envvar:`PCAPKIT_MIMIC` at ``wireshark`` gates each
 extension by message as Wireshark does instead, which lifts the DTLS-only gate, as
-Wireshark reads ``connection_id`` in TLS too (:ref:`mimic-mode`).
+Wireshark reads ``connection_id`` in TLS too (:ref:`SSL's Mimic Mode
+<mimic-mode-ssl>`).
 :ref:`rfc-conformance` holds the rules the gate and the switch follow.
 
 .. _protocol-family-dispatch:

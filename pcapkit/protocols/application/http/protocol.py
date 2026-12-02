@@ -223,7 +223,8 @@ class HTTP(Application[_PT, _ST], Generic[_PT, _ST]):
     #: member reads past, by rule and then by engine, for :meth:`_conform`:
     #: ``'accept'`` reads and builds the value silently, ``'refuse'`` refuses it, and
     #: a callable answers either, or :data:`None`, for the octets it is given. An
-    #: engine left out follows the RFC (:ref:`mimic-mode`, :issue:`3273`).
+    #: engine left out follows the RFC (the :ref:`HTTP/1 <mimic-mode-httpv1>` and
+    #: :ref:`HTTP/2 <mimic-mode-httpv2>` Mimic Mode tables, :issue:`3273`).
     _mimic = {}  # type: dict[str, dict[str, Mimic | Callable[..., Optional[Mimic]]]]
 
     ##########################################################################

@@ -459,7 +459,7 @@ def area_length_mimic(block: 'Literal["shb", "idb", "epb", "pb", "records", "nrb
 
     Returns:
         The ``length_mimic`` of the :class:`OptionAreaField` of that area, as
-        :ref:`mimic-mode` lists for each engine. Each reads the area by its
+        :ref:`mimic-mode-pcapng` lists for each engine. Each reads the area by its
         padded Lengths, so a Length one reads its options of reads silently but
         where it refuses its value's size, as Wireshark refuses a packet block
         option or a custom option and an NRB record short of its address, and

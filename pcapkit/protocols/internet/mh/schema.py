@@ -725,7 +725,7 @@ def option_length_mimic(engine: 'str', option: 'Schema', mismatch: 'LengthMismat
     Returns:
         How :meth:`OptionField._mimic_length
         <pcapkit.corekit.fields.collections.OptionField._mimic_length>` frames
-        and reports it, as :ref:`mimic-mode` lists for each engine: Wireshark
+        and reports it, as :ref:`mimic-mode-mh` lists for each engine: Wireshark
         flags a long one and refuses a short one, but for a few types, and
         Scapy frames an option its classes fix the fields of by them
         (:issue:`3296`).
@@ -772,7 +772,7 @@ def ani_suboption_length_mimic(engine: 'str', suboption: 'Schema',
     Returns:
         ``'fields'`` for a Network-Identifier or Geo-Location sub-option under
         Wireshark, as ``dissect_pmip6_opt_acc_net_id`` reads them by their
-        fields, otherwise :data:`None`, as unset, as :ref:`mimic-mode` lists
+        fields, otherwise :data:`None`, as unset, as :ref:`mimic-mode-mh` lists
         (:issue:`3296`).
 
     .. versionadded:: 1.10.0

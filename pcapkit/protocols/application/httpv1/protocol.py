@@ -189,7 +189,7 @@ class HTTPv1(HTTPBase[Data_HTTP, Schema_HTTP],
     #: What each engine does where a message breaks a rule of :rfc:`9112` or
     #: :rfc:`9110` this class reads past, as :attr:`HTTP._mimic
     #: <pcapkit.protocols.application.http.protocol.HTTP._mimic>` describes and
-    #: :ref:`mimic-mode` lists (:issue:`3273`). Each callable is given the line.
+    #: :ref:`mimic-mode-httpv1` lists (:issue:`3273`). Each callable is given the line.
     _mimic = {
         # Whitespace between the start line and the first field (RFC 9112, section 2.2).
         'leading': {'wireshark': _wireshark_leading, 'dpkt': _dpkt_reads, 'scapy': 'accept'},

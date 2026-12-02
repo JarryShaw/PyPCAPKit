@@ -308,6 +308,112 @@ Octets      Bits        Name                    Description
    .. automethod:: _register_payload
    .. automethod:: _verify_pseudo_checksum
 
+.. _mimic-mode-mh:
+
+Mimic Mode
+----------
+
+Under :envvar:`PCAPKIT_MIMIC`, each site below follows the engine it names,
+by the rules on :ref:`Engine Support <mimic-mode>`.
+
+.. list-table::
+   :header-rows: 1
+   :widths: 26 14 60
+   :merge-leading:
+
+   * - Site
+     - Value
+     - Behaviour
+   * - Mobility Header, :meth:`MH._read_closed
+       <pcapkit.protocols.internet.mh.protocol.MH._read_closed>`
+     - unset
+     - a status or code its RFC leaves unassigned, of an FBack or LRA message
+       (:rfc:`5568#section-6.2.3`, :rfc:`6705#section-10.2`) or of an IPv6
+       Address/Prefix or LMA Address option (:rfc:`5568#section-6.4.2`,
+       :rfc:`5949#section-6.2.2`), is read on and warned of, and a construction
+       refuses it
+   * -
+     - ``wireshark``
+     - it is read silently and built, as ``dissect_fmip6_fback``,
+       ``dissect_pmip6_lra``, ``dissect_pmip6_opt_mhipv6ap`` and
+       ``dissect_pmip6_opt_lmaa`` read it (:file:`dissectors/packet-mip6.c`)
+   * -
+     - ``dpkt``
+     - as unset
+   * -
+     - ``scapy``
+     - as unset
+   * - Mobility Header, option values other than the codes above, through
+       :meth:`MH._report_rule
+       <pcapkit.protocols.internet.mh.protocol.MH._report_rule>`
+     - unset
+     - a CGA Parameters Collision Count other than ``0``, ``1`` or ``2``
+       (:rfc:`3972#section-3`), an MH-LLA Option-Code other than ``2``
+       (:rfc:`5568#section-6.4.4`), an IPv4 Home Address prefix length of ``0``
+       (:rfc:`5555#section-3.1.1`), an IPv6 Address/Prefix one past ``128``
+       (:rfc:`5568#section-6.4.2`), a Redirect whose ``K`` and ``N`` flags
+       agree (:rfc:`6463#section-4.2`) and a MAG Multipath Binding with ``B``
+       and ``O`` both set (:rfc:`8278#section-4.1`) are read on and warned of,
+       and a construction refuses them. An IPv4 Home Address prefix length past
+       ``32``, and an Anchored Prefix, Local Prefix or Previous MAAR one past
+       ``128`` (:rfc:`8885#section-4.3`, :rfc:`8885#section-4.4`,
+       :rfc:`8885#section-4.5`), which their RFCs are silent on, warn on a parse
+       and on a construction alike
+   * -
+     - ``wireshark``
+     - the CGA Parameters, MH-LLA, IPv4 Home Address, IPv6 Address/Prefix and
+       Redirect values are read silently and built, as
+       ``dissect_mip6_opt_cgar`` reads the parameters as octets and
+       ``dissect_fmip6_opt_lla``, ``dissect_pmip6_opt_ipv4ha``,
+       ``dissect_pmip6_opt_mhipv6ap`` and ``dissect_pmip6_opt_redir`` check
+       none of them (:file:`dissectors/packet-mip6.c`). The others are as
+       unset, since ``proto_reg_handoff_mip6`` registers no ``mip6.option``
+       dissector for their types, which ``dissect_mipv6_options`` marks as not
+       dissected
+   * -
+     - ``dpkt``
+     - as unset, since DPKT reads no Mobility Header: ``IP6.unpack`` reads the
+       extension headers ``EXT_HDRS`` lists, which leave it out
+       (:file:`dpkt/ip6.py`)
+   * -
+     - ``scapy``
+     - the CGA Parameters and MH-LLA values are read silently and built, as
+       ``MIP6OptCGAParams`` reads the parameters as octets and
+       ``MIP6OptLLAddr`` any ``ocode``. The others are as unset, since
+       ``moboptcls`` has no class for their types, which ``MIP6OptUnknown``
+       keeps as octets (:file:`scapy/layers/inet6.py`)
+   * - Mobility Header, an option's ``Option Length``,
+       :func:`~pcapkit.protocols.internet.mh.schema.option_length_mimic`, and an
+       ANI sub-option's,
+       :func:`~pcapkit.protocols.internet.mh.schema.ani_suboption_length_mimic`
+     - unset
+     - as for :ref:`TCP <mimic-mode-tcp>`, in every option and sub-option list
+       (:rfc:`6275#section-6.2.1`)
+   * -
+     - ``wireshark``
+     - a long one is as unset, as ``mip6_fixed_option_header`` flags it, but an
+       MN-ID, GRE Key or Redirect option is read and built silently; a short
+       one is refused, as its dissector reads past the Length
+       ``dissect_mipv6_options`` hands it, but an MN-ID option is read and
+       built silently, and a Care-of Test or Delegated Mobile Network Prefix
+       option is as unset. A type no ``mip6.option`` dissector is registered
+       for is as unset, and so is every sub-option list but ANI's, whose
+       Network-Identifier and Geo-Location sub-options are read and built
+       silently by their fields, the next one where they end, as
+       ``dissect_pmip6_opt_acc_net_id`` reads them
+       (:file:`dissectors/packet-mip6.c`)
+   * -
+     - ``dpkt``
+     - as unset, since DPKT reads no Mobility Header (:file:`dpkt/ip6.py`)
+   * -
+     - ``scapy``
+     - an option ``moboptcls`` maps to a class of fixed fields, Binding
+       Refresh Advice to Care-of Test Init, is read and built silently by
+       them, the next one where they end, as ``_MIP6OptAlign.extract_padding``
+       hands the rest on; another, or one whose fields run past the options,
+       by its Length, silently. The sub-option lists, which Scapy reads none
+       of, are as unset (:file:`scapy/layers/inet6.py`)
+
 Auxiliary Data
 --------------
 

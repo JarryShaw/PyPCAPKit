@@ -2,7 +2,7 @@
 """GitHub issue #2958: ESP's support tables name exactly the suites ESP applies.
 
 The module docstring of :mod:`pcapkit.protocols.internet.esp.protocol` and its API
-page each claim that the rows of their support tables marked ``yes`` are exactly the
+page each claim that the rows of their support tables marked ✅ are exactly the
 keys of ``CIPHER_SUITES`` and ``INTEGRITY_SUITES``. This pins both claims against the
 tables in the source, read with :mod:`ast` rather than imported, so a suite added or
 dropped without its row, or a row without its suite, goes red.
@@ -24,6 +24,9 @@ MODULE = ROOT / 'pcapkit' / 'protocols' / 'internet' / 'esp' / 'protocol.py'
 #: The module's API page.
 PAGE = ROOT / 'docs' / 'source' / 'pcapkit' / 'protocols' / 'internet' / 'esp.rst'
 
+#: The mark of a supported row.
+SUPPORTED = '✅'
+
 
 def is_border(line: str) -> bool:
     """Whether ``line`` is a reStructuredText simple table border."""
@@ -37,7 +40,7 @@ def cells(row: str, spans: 'list[tuple[int, int]]') -> 'list[str]':
 
 
 def supported_rows(text: str) -> 'set[str]':
-    """The transforms the support tables in ``text`` mark ``yes``.
+    """The transforms the support tables in ``text`` mark ✅ (#3337).
 
     A support table is a simple table with a column headed ``Implemented``; a row's
     transform is its first column's literal.
@@ -59,7 +62,7 @@ def supported_rows(text: str) -> 'set[str]':
             column = header.index('Implemented')
             for row in lines[index + 3:end]:
                 values = cells(row, spans)
-                if values[column] == 'yes' and values[0].startswith('``'):
+                if values[column] == SUPPORTED and values[0].startswith('``'):
                     rows.add(values[0].strip('`'))
         index = end + 1
     return rows
@@ -77,7 +80,7 @@ def suite_keys(tree: 'ast.Module', name: str) -> 'set[str]':
 
 
 class SupportTableTests(unittest.TestCase):
-    """The ``yes`` rows of both support tables, in both places, are the suites."""
+    """The ✅ rows of both support tables, in both places, are the suites."""
 
     def test_rows_are_the_suites(self) -> None:
         tree = ast.parse(MODULE.read_text(encoding='utf-8'))
@@ -92,10 +95,10 @@ class SupportTableTests(unittest.TestCase):
     def test_the_scan_is_not_blind(self) -> None:
         """A table with no ``Implemented`` column, as the parameter tables are, adds nothing."""
         text = '\n'.join(('=========== =====', 'Encryption  Other', '=========== =====',
-                          '``ENCR_X``  yes', '=========== =====', '',
+                          '``ENCR_X``  ✅', '=========== =====', '',
                           '=========== =========== =====', 'Encryption  Implemented Notes',
-                          '=========== =========== =====', '``ENCR_Y``  yes         a note',
-                          '``ENCR_Z``  **no**      a note that runs past the border',
+                          '=========== =========== =====', '``ENCR_Y``  ✅          a note',
+                          '``ENCR_Z``  ❌          a note that runs past the border',
                           '=========== =========== ====='))
         self.assertEqual(supported_rows(text), {'ENCR_Y'})
 

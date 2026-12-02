@@ -147,6 +147,48 @@ Octets      Bits        Name                    Description
    .. automethod:: _make_join_synack
    .. automethod:: _make_join_ack
 
+.. _mimic-mode-tcp:
+
+Mimic Mode
+----------
+
+Under :envvar:`PCAPKIT_MIMIC`, each site below follows the engine it names,
+by the rules on :ref:`Engine Support <mimic-mode>`.
+
+.. list-table::
+   :header-rows: 1
+   :widths: 26 14 60
+   :merge-leading:
+
+   * - Site
+     - Value
+     - Behaviour
+   * - TCP, an option's Length,
+       :func:`~pcapkit.protocols.transport.tcp.schema.option_length_mimic`
+     - unset
+     - one that disagrees with the fields its RFC fixes ends at its Length, its
+       surplus kept or itself read short, and is warned of on a parse and
+       refused on a construction (:rfc:`9293#section-3.2`)
+   * -
+     - ``wireshark``
+     - as unset, as ``tcp_option_len_check`` flags it (:issue:`3316`); a
+       Partial Order or Alternate Checksum Request option is read and built
+       silently, as ``tcp.option`` registers no dissector for it; a Multipath
+       TCP option is read and built silently, but a short DSS, MP_FAIL or
+       MP_FASTCLOSE, or another subtype whose Length ends before its subtype's
+       octet, or MP_CAPABLE's before its flags, is refused, as
+       ``dissect_tcpopt_mptcp`` reads those within the Length
+       (:file:`dissectors/packet-tcp.c`)
+   * -
+     - ``dpkt``
+     - it is read and built silently, as ``TCP.unpack`` keeps the options as
+       raw octets (:file:`dpkt/tcp.py`)
+   * -
+     - ``scapy``
+     - it is read and built silently, as ``TCPOptionsField.m2i`` steps over
+       each option by its Length and keeps a value of another size as octets
+       (:file:`scapy/layers/inet.py`)
+
 Header Schemas
 --------------
 
