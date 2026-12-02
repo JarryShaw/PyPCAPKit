@@ -15,7 +15,8 @@ as it did, and a fresh construction raises:
   ``legacy_compression_methods``, and a DTLS 1.3 ``ClientHello``'s extensions under 8
   octets (RFC 9846, section 4.2.2; RFC 9147, section 5.3);
 * an extension's vector under its RFC's bound, two host names, padding other than zeros,
-  a ``record_size_limit`` below 64, and an odd ``supported_versions``.
+  a ``record_size_limit`` below 64, an odd ``supported_versions``, and an ECH config's
+  ``cipher_suites`` of no whole number of 4-octet suites (RFC 9849, section 4).
 
 A header sniffed for a record keeps refusing past ``2 ** 14 + 2048``. ``PCAPKIT_MIMIC``
 follows each engine as the Mimic Mode table has it. Every case builds its octets in
@@ -219,7 +220,12 @@ EXTENSIONS = (
     ('encrypted_client_hello empty HpkePublicKey', ext(0xFE0D, vec(ech_config(key=b''), 2)), 8,
      'invalid HpkePublicKey: empty'),
     ('encrypted_client_hello no cipher suite', ext(0xFE0D, vec(ech_config(suites=b''), 2)), 8,
-     'invalid cipher_suites: empty'),
+     'invalid cipher_suites: shorter than 4 octets'),
+    ('encrypted_client_hello cipher_suites of 2 octets', ext(0xFE0D, vec(ech_config(suites=b'\x00\x01'), 2)), 8,
+     'invalid cipher_suites: shorter than 4 octets'),
+    ('encrypted_client_hello cipher_suites of 6 octets',
+     ext(0xFE0D, vec(ech_config(suites=b'\x00\x01\x00\x01\x00\x01'), 2)), 8,
+     'invalid cipher_suites: 6 octets, not a whole number of suites'),
     ('encrypted_client_hello empty public_name', ext(0xFE0D, vec(ech_config(name=b''), 2)), 8,
      'invalid public_name: empty'),
     ('encrypted_client_hello one config', ext(0xFE0D, vec(ech_config(), 2)), 8, None),
@@ -486,6 +492,26 @@ class MimicTests(_Case):
                'scapy': {'odd cipher_suites', 'supported_versions odd', 'key_share empty key_exchange',
                          'ServerHello key_share empty key_exchange'}}
 
+    #: The rules Wireshark refuses: each empty record ends its octets, and ``dissect_ssl3_record``
+    #: and ``dissect_dtls_record`` read the octet after its header (#3316).
+    WIRESHARK_REFUSED = {'empty handshake record', 'empty alert record', 'empty change_cipher_spec record',
+                         'empty DTLS handshake record', 'empty DTLS alert record',
+                         'empty DTLS change_cipher_spec record'}
+    #: The rules Wireshark reads on but flags, as tshark 4.6.10 reports each, so as unset (#3316):
+    #: ``record_length_invalid``, and ``malformed_vector_length`` or ``malformed_trailing_data``.
+    WIRESHARK_FLAGGED = {
+        'TLS record past 2 ** 14 + 2048', 'empty cipher_suites', 'odd cipher_suites', 'empty compression methods',
+        'server_name empty list', 'server_name empty HostName', 'supported_groups empty',
+        'signature_algorithms empty', 'ALPN empty ProtocolName', 'ALPN empty list',
+        'signed_certificate_timestamp empty list', 'signed_certificate_timestamp empty SCT',
+        'compress_certificate empty', 'pre_shared_key no identity', 'pre_shared_key empty identity',
+        'pre_shared_key binder of 31 octets', 'pre_shared_key no binder', 'supported_versions empty',
+        'supported_versions odd', 'cookie empty', 'psk_key_exchange_modes empty', 'key_share empty key_exchange',
+        'key_share empty ffdhe2048 key_exchange', 'ServerHello key_share empty key_exchange',
+        'encrypted_client_hello empty ECHConfigList', 'encrypted_client_hello no cipher suite',
+        'encrypted_client_hello cipher_suites of 2 octets', 'encrypted_client_hello cipher_suites of 6 octets',
+    }
+
     def cases(self) -> 'Iterator[tuple[str, Any, bytes]]':
         for (name, wire, klass, _) in RECORDS + HELLOS:
             yield name, self.klass(klass), wire
@@ -493,12 +519,26 @@ class MimicTests(_Case):
             if pattern is not None:
                 yield name, self.klass('TLS'), extension_record(extension, msg_type)
 
-    def test_wireshark_reads_and_builds_each(self) -> None:
+    def test_the_wireshark_sets_name_real_cases(self) -> None:
+        names = {name for (name, _, _) in self.cases()}
+        self.assertLessEqual(self.WIRESHARK_REFUSED | self.WIRESHARK_FLAGGED, names)
+
+    def test_wireshark_reads_each_as_it_does(self) -> None:
+        from pcapkit.utilities.exceptions import ProtocolError
+
+        patterns = {name: pattern for (name, _, _, pattern) in RECORDS + HELLOS + EXTENSIONS}
         with mimic('wireshark'):
             for (name, klass, wire) in self.cases():
                 with self.subTest(rule=name):
-                    parsed = self.silent(klass, wire)
-                    self.assertEqual(klass.from_fields(**self.fields(parsed.info)).data, wire)
+                    if name in self.WIRESHARK_REFUSED:
+                        with self.assertRaisesRegex(ProtocolError, patterns[name]):
+                            klass(wire, len(wire))
+                    elif name in self.WIRESHARK_FLAGGED:
+                        parsed = self.warns_once(klass, wire, patterns[name])
+                        self.refused(klass, parsed, patterns[name])
+                    else:
+                        parsed = self.silent(klass, wire)
+                        self.assertEqual(klass.from_fields(**self.fields(parsed.info)).data, wire)
 
     def test_dpkt_and_scapy_read_a_tls_record_as_they_do(self) -> None:
         from pcapkit.utilities.exceptions import ProtocolError

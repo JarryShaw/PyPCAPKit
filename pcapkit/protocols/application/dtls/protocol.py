@@ -139,7 +139,7 @@ from pcapkit.protocols.application.dtls.schema import DTLSCIDCiphertext as Schem
 from pcapkit.protocols.application.dtls.schema import DTLSCiphertext as Schema_DTLSCiphertext
 from pcapkit.protocols.application.ssl.const import (_DTLS_VERSION_MAJOR, _RECORD_MAX_LENGTH,
                                                      _TLS13_RECORD_MAX_LENGTH, _WIRE_CONTENT_TYPES,
-                                                     DTLS13_VERSION)
+                                                     _WIRESHARK, DTLS13_VERSION)
 from pcapkit.protocols.application.ssl.data import ConnectionId as Data_ConnectionId
 from pcapkit.protocols.application.ssl.protocol import SSL
 from pcapkit.utilities.exceptions import CaughtByCaller, ProtocolError
@@ -919,7 +919,8 @@ class DTLS(SSL[Data_DTLS, Schema_DTLS], schema=Schema_DTLS, data=Data_DTLS):
         else:
             self._alias = 'DTLS'
 
-        self._check_tls_record(schema, tls13=tls13)
+        self._check_tls_record(schema, tls13=tls13,
+                               trailing=available > self.length + schema.length)
         content = self._read_tls_content(schema.content_type, schema.fragment,
                                          dtls=True, epoch=schema.epoch)
         self._learn_connection_ids(content)
@@ -1074,7 +1075,8 @@ class DTLS(SSL[Data_DTLS, Schema_DTLS], schema=Schema_DTLS, data=Data_DTLS):
             raise ProtocolError(f'{self.alias}: invalid format: record length {schema.length} runs past '
                                 'the end of the buffer')
         if schema.length > _RECORD_MAX_LENGTH:
-            self._conform(f'invalid record length {schema.length}: exceeds {_RECORD_MAX_LENGTH} (record_overflow)')
+            self._conform(f'invalid record length {schema.length}: exceeds {_RECORD_MAX_LENGTH} (record_overflow)',
+                          flagged_by=_WIRESHARK)
 
         dtls = Data_DTLSCIDCiphertext(
             content_type=schema.content_type,
