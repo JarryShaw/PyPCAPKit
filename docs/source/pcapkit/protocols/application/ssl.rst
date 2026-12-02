@@ -275,14 +275,17 @@ by the rules on :ref:`Engine Support <mimic-mode>`.
        since ``_tls_ext_cls`` has no class for its type
        (:file:`scapy/layers/tls/extensions.py`)
    * - TLS and DTLS, a ``responder_id_list`` of ``status_request`` or
-       ``status_request_v2``, :meth:`SSL._read_ext_status_request
+       ``status_request_v2`` and the ``request_extensions`` after it,
+       :meth:`SSL._read_ext_status_request
        <pcapkit.protocols.application.ssl.protocol.SSL._read_ext_status_request>`
        and :meth:`SSL._read_ext_status_request_v2
        <pcapkit.protocols.application.ssl.protocol.SSL._read_ext_status_request_v2>`
      - unset
      - a ``status_request`` whose list is not ``ResponderID`` items
        (:rfc:`6066#section-8`) keeps its body raw, and a construction refuses
-       the list given as its octets; ``status_request_v2`` stays raw whole, as
+       the list given as its octets or a request whose
+       ``request_extensions_length`` disagrees with its octets, as ``scapy``
+       reads one; ``status_request_v2`` stays raw whole, as
        :rfc:`9846#section-4.5.1.1` deprecates it
    * -
      - ``wireshark``
@@ -293,19 +296,31 @@ by the rules on :ref:`Engine Support <mimic-mode>`.
        that many octets (:file:`dissectors/packet-tls-utils.c`). It is read and
        built silently, as the ``hs_ext_cert_status_undecoded`` note that
        function adds marks every non-empty list, and so flags none
-       (:issue:`3336`)
+       (:issue:`3336`). A request whose ``request_extensions_length`` disagrees
+       with its octets is as unset, as Wireshark flags extensions past the body
+       and octets after them
    * -
      - ``dpkt``
      - as unset: ``parse_extensions`` keeps every extension as its type and
        octets (:file:`dpkt/ssl.py`)
    * -
      - ``scapy``
-     - as unset. ``OCSPStatusRequest`` reads a ``status_request``'s list
-       through a ``PacketListField`` of ``ResponderID``, keeping an item the
-       list ends inside as far as it goes and octets too few for an item's
-       length as ``Raw``, and reads on (:file:`scapy/layers/tls/extensions.py`),
-       which :mod:`pcapkit` does not yet follow there (:issue:`3351`).
-       ``_tls_ext_cls`` has no class for ``status_request_v2``
+     - in a TLS record, an ``ocsp`` request decodes and builds as
+       ``TLS_Ext_CSR`` reads it, in each message Scapy reads extensions in,
+       silently, as Scapy logs nothing of it (:issue:`3351`). Its
+       ``PacketListField`` of ``ResponderID`` reads the list by its length,
+       keeping an item the list ends inside as far as it goes and octets too
+       few for an item's length as ``Raw``, so the list is kept as its octets
+       where they are not ``ResponderID`` items. Its ``PacketField`` reads
+       ``reqext`` to the end of the request whatever ``reqextlen`` says, so
+       ``request_extensions`` holds the octets left, and a request whose length
+       disagrees with them keeps its octets for the rebuild
+       (:file:`scapy/layers/tls/extensions.py`). A request too short for its
+       list and ``reqextlen`` stays raw, as ``_StatusReqField`` then reads it as
+       ``Raw``, and so does a body of the status type alone, though Scapy reads
+       it with no request, as that reading holds none. ``_tls_ext_cls`` has no
+       class for ``status_request_v2``, and a DTLS record's is as unset, as
+       Scapy dissects no DTLS
    * - TLS and DTLS records, :meth:`SSL._check_tls_record
        <pcapkit.protocols.application.ssl.protocol.SSL._check_tls_record>` and
        :meth:`SSL._read_tls_content
@@ -494,11 +509,19 @@ Header Schemas
    :members:
    :show-inheritance:
 
+.. autoclass:: pcapkit.protocols.application.ssl.schema.ScapyOCSPStatusRequest
+   :members:
+   :show-inheritance:
+
 .. autoclass:: pcapkit.protocols.application.ssl.schema.CertificateStatusRequest
    :members:
    :show-inheritance:
 
 .. autoclass:: pcapkit.protocols.application.ssl.schema.WiresharkCertificateStatusRequest
+   :members:
+   :show-inheritance:
+
+.. autoclass:: pcapkit.protocols.application.ssl.schema.ScapyCertificateStatusRequest
    :members:
    :show-inheritance:
 

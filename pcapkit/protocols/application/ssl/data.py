@@ -253,20 +253,33 @@ class Empty(ExtensionData):
 class OCSPStatusRequest(Data):
     """Data model for the ``OCSPStatusRequest`` of a ``status_request`` extension (:rfc:`6066#section-8`).
 
+    With :data:`~pcapkit.utilities.config.MIMIC` at ``'scapy'``, one whose
+    ``request_extensions_length`` disagrees with the octets Scapy reads after it
+    keeps its octets as ``__declared__``, which its rebuild writes
+    (:func:`~pcapkit.corekit.schema.declared_length.keep_declared`).
+
     .. versionadded:: 1.7.0
+
+    .. versionchanged:: 1.10.0
+
+       The octets of a request whose ``request_extensions_length`` disagrees
+       with them (:issue:`3351`).
 
     """
 
     #: DER-encoded ``ResponderID`` values; empty when the server knows the responders.
-    #: With :data:`~pcapkit.utilities.config.MIMIC` at ``'wireshark'``, the list's
-    #: octets where they are not ``ResponderID`` items, as Wireshark skips the list
-    #: by its length.
+    #: With :data:`~pcapkit.utilities.config.MIMIC` at ``'wireshark'`` or ``'scapy'``,
+    #: the list's octets where they are not ``ResponderID`` items, as each engine
+    #: reads the list by its length.
     #:
     #: .. versionchanged:: 1.10.0
     #:
-    #:    The octets of a list that is not ``ResponderID`` items (:issue:`3336`).
+    #:    The octets of a list that is not ``ResponderID`` items (:issue:`3336`,
+    #:    :issue:`3351`).
     responder_id_list: 'tuple[bytes, ...] | bytes'
-    #: DER-encoded OCSP request ``Extensions``; empty for none.
+    #: DER-encoded OCSP request ``Extensions``; empty for none. With
+    #: :data:`~pcapkit.utilities.config.MIMIC` at ``'scapy'``, the octets left in the
+    #: request, as Scapy reads them whatever their length says.
     request_extensions: 'bytes'
 
     if TYPE_CHECKING:

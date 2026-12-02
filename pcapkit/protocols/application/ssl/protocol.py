@@ -58,6 +58,7 @@ from pcapkit.corekit.fields.misc import ConditionalField
 from pcapkit.corekit.fields.numbers import NumberField
 from pcapkit.corekit.fields.strings import BytesField
 from pcapkit.corekit.protochain import ProtoChain
+from pcapkit.corekit.schema.declared_length import keep_declared, replay_declared
 from pcapkit.protocols.application.application import Application
 from pcapkit.protocols.application.ssl.const import (_DTLS10_COOKIE_MAX_LENGTH, _DTLS_VERSION_MAJOR,
                                                      _DTLSV1_0_VERSION, _ECH_CONFIG_VERSION,
@@ -201,6 +202,10 @@ from pcapkit.protocols.application.ssl.schema import \
 from pcapkit.protocols.application.ssl.schema import RenegotiationInfo as Schema_RenegotiationInfo
 from pcapkit.protocols.application.ssl.schema import \
     RenegotiationInfoExtension as Schema_RenegotiationInfoExtension
+from pcapkit.protocols.application.ssl.schema import \
+    ScapyCertificateStatusRequest as Schema_ScapyCertificateStatusRequest
+from pcapkit.protocols.application.ssl.schema import \
+    ScapyOCSPStatusRequest as Schema_ScapyOCSPStatusRequest
 from pcapkit.protocols.application.ssl.schema import ServerName as Schema_ServerName
 from pcapkit.protocols.application.ssl.schema import \
     ServerNameExtension as Schema_ServerNameExtension
@@ -387,12 +392,15 @@ def _read_responder_ids(octets: 'bytes') -> 'tuple[bytes, ...] | bytes':
     return tuple(ids)
 
 
-def _read_ocsp_status_request(request: 'Schema_OCSPStatusRequest | Schema_WiresharkOCSPStatusRequest | Schema_CertificateStatusRequestItemV2') -> 'Data_OCSPStatusRequest':  # pylint: disable=line-too-long
+def _read_ocsp_status_request(request: 'Schema_OCSPStatusRequest | Schema_WiresharkOCSPStatusRequest | Schema_ScapyOCSPStatusRequest | Schema_CertificateStatusRequestItemV2') -> 'Data_OCSPStatusRequest':  # pylint: disable=line-too-long
     """Read one ``OCSPStatusRequest`` (:rfc:`6066#section-8`).
 
-    A ``responder_id_list`` read as its octets, as Wireshark reads it, decodes as
-    the ``ResponderID`` values they hold, and stays as the octets where they are
-    not ``ResponderID`` items (:func:`_read_responder_ids`).
+    A ``responder_id_list`` read as its octets, as Wireshark and Scapy read it,
+    decodes as the ``ResponderID`` values they hold, and stays as the octets where
+    they are not ``ResponderID`` items (:func:`_read_responder_ids`). Where the
+    ``request_extensions_length`` Scapy reads disagrees with the octets after it,
+    the request keeps its octets as ``__declared__``
+    (:func:`~pcapkit.corekit.schema.declared_length.keep_declared`).
 
     Args:
         request: Parsed request schema, or an item of ``ocsp`` or ``ocsp_multi``
@@ -407,11 +415,15 @@ def _read_ocsp_status_request(request: 'Schema_OCSPStatusRequest | Schema_Wiresh
         ids = _read_responder_ids(responders)
     else:
         ids = tuple(item.data for item in responders)
-    return Data_OCSPStatusRequest(responder_id_list=ids, request_extensions=request.request_extensions)
+    data = Data_OCSPStatusRequest(responder_id_list=ids, request_extensions=request.request_extensions)
+    if (isinstance(request, Schema_ScapyOCSPStatusRequest)
+            and request.request_extensions_length != len(request.request_extensions)):
+        keep_declared(data, b''.join(request.__buffer__.values()))
+    return data
 
 
 def _responder_octets(request: 'Data_OCSPStatusRequest') -> 'bool':
-    """Whether ``request``'s ``responder_id_list`` is octets that only Wireshark's structure holds.
+    """Whether ``request``'s ``responder_id_list`` is octets that only Wireshark's and Scapy's structures hold.
 
     Empty octets are the empty list, which every structure holds, as
     :func:`_read_responder_ids` reads them.
@@ -435,7 +447,8 @@ def _make_ocsp_status_request(proto: 'SSL', request: 'Data_OCSPStatusRequest', *
         request: The request, which takes ``octets`` where :func:`_responder_octets` holds of it.
         octets: Whether the schema holds the ``responder_id_list`` as its octets, as
             :class:`~pcapkit.protocols.application.ssl.schema.WiresharkOCSPStatusRequest`
-            does, rather than as items.
+            and :class:`~pcapkit.protocols.application.ssl.schema.ScapyOCSPStatusRequest`
+            do, rather than as items.
 
     Returns:
         The fields of its schema, as keyword arguments.
@@ -532,19 +545,21 @@ def _layout(proto: 'SSL', schema: 'Type[Schema_Extension]', msg_type: 'Enum_Hand
     return schema.__structure__.layout(msg_type, dtls=proto._dtls)  # pylint: disable=protected-access
 
 
-def _takes_wireshark(proto: 'SSL', schema: 'Type[Schema]', msg_type: 'Enum_HandshakeType') -> 'bool':
-    """Whether a ``status_request`` that only Wireshark's structure holds, of
-    ``ocsp_multi`` or with a ``responder_id_list`` of octets, builds as ``schema``
-    in ``msg_type``.
+def _takes_structure(proto: 'SSL', schema: 'Type[Schema]', msg_type: 'Enum_HandshakeType') -> 'bool':
+    """Whether a ``status_request`` that only an engine's structure holds builds as
+    ``schema`` in ``msg_type``: one of ``ocsp_multi``, as Wireshark's holds, one
+    with a ``responder_id_list`` of octets, as Wireshark's and Scapy's hold, or one
+    whose ``request_extensions_length`` disagrees with its octets, as Scapy's holds.
 
     It does where ``schema`` is the structure ``msg_type`` reads, as with
-    :data:`~pcapkit.utilities.config.MIMIC` at ``'wireshark'``, and in a rebuild
-    of parsed data, which is never refused (:issue:`3234`).
+    :data:`~pcapkit.utilities.config.MIMIC` at that engine, and in a rebuild of
+    parsed data, which is never refused (:issue:`3234`).
 
     Args:
         proto: Protocol making the extension.
-        schema: :class:`~pcapkit.protocols.application.ssl.schema.WiresharkCertificateStatusRequest`
-            or :class:`~pcapkit.protocols.application.ssl.schema.WiresharkCertificateStatus`.
+        schema: :class:`~pcapkit.protocols.application.ssl.schema.WiresharkCertificateStatusRequest`,
+            :class:`~pcapkit.protocols.application.ssl.schema.WiresharkCertificateStatus`
+            or :class:`~pcapkit.protocols.application.ssl.schema.ScapyCertificateStatusRequest`.
         msg_type: Handshake message carrying the extension.
 
     Returns:
@@ -1001,7 +1016,7 @@ class SSL(Application[_PT, _ST], Generic[_PT, _ST]):  # pylint: disable=abstract
     reads it, in the messages that function reads extensions in: ``ClientHello``,
     ``ServerHello``, ``HelloRetryRequest``, ``NewSessionTicket``,
     ``EncryptedExtensions``, ``Certificate`` and ``CertificateRequest``
-    (:ref:`mimic-mode`). Where its ``case`` reads nothing in a message, the
+    (:ref:`mimic-mode-ssl`). Where its ``case`` reads nothing in a message, the
     extension is empty there, as ``ssl_end_vector`` flags any octet left, but
     for ``connection_id``, whose ``case`` reads past an empty body; a structure
     this module has no schema for keeps its octets. ``status_request_v2``
@@ -1014,7 +1029,7 @@ class SSL(Application[_PT, _ST], Generic[_PT, _ST]):  # pylint: disable=abstract
     type alone, but for ``key_share``, ``pre_shared_key``,
     ``supported_versions`` and ``early_data``, which it picks by ``msgtype``. A
     type it has no class for keeps its octets, and a DTLS record keeps the RFCs'
-    messages, as Scapy dissects no DTLS (:ref:`mimic-mode`).
+    messages, as Scapy dissects no DTLS (:ref:`mimic-mode-ssl`).
 
     Each schema's ``data`` in :mod:`pcapkit.protocols.application.ssl.schema`
     names its messages, and the parsers and constructors here document their
@@ -1048,7 +1063,8 @@ class SSL(Application[_PT, _ST], Generic[_PT, _ST]):  # pylint: disable=abstract
        (:issue:`3309`), each keeping a ``responder_id_list`` that is not
        ``ResponderID`` items as its octets (:issue:`3336`). With it at
        ``'scapy'``, each extension decodes in the messages Scapy reads it in
-       (:issue:`3264`).
+       (:issue:`3264`), and a ``status_request``'s ``OCSPStatusRequest`` as
+       ``TLS_Ext_CSR`` reads it (:issue:`3351`).
        An extension breaking a vector bound or value rule warns on a parse and
        is refused on a construction (:issue:`3272`), and so does one under
        ``'wireshark'`` that Wireshark reads on but flags (:issue:`3316`).
@@ -1296,6 +1312,13 @@ class SSL(Application[_PT, _ST], Generic[_PT, _ST]):  # pylint: disable=abstract
         as its octets where they are not ``ResponderID`` items, with the
         ``request_extensions`` after it decoded.
 
+        With it at ``'scapy'``, an ``ocsp`` request is read as Scapy's
+        ``TLS_Ext_CSR`` reads it, in each message Scapy reads extensions in: the
+        ``responder_id_list`` so too, and the ``request_extensions`` to the end of
+        the request whatever its length says, a length that disagrees kept for the
+        rebuild. A request too short for its list and that length stays raw, as
+        ``_StatusReqField`` then reads it as ``Raw``.
+
         Args:
             ext_type: Extension type.
             schema: Parsed ``extension_data`` schema.
@@ -1316,7 +1339,8 @@ class SSL(Application[_PT, _ST], Generic[_PT, _ST]):  # pylint: disable=abstract
         if isinstance(body, bytes):
             return body
         if not isinstance(body, (Schema_CertificateStatusRequest, Schema_WiresharkCertificateStatusRequest,
-                                 Schema_CertificateStatus, Schema_WiresharkCertificateStatus)):
+                                 Schema_ScapyCertificateStatusRequest, Schema_CertificateStatus,
+                                 Schema_WiresharkCertificateStatus)):
             return Data_Empty()
         multi = isinstance(body, (Schema_WiresharkCertificateStatusRequest, Schema_WiresharkCertificateStatus))
         status_type = Enum_CertificateStatusType.get(body.status_type)
@@ -2122,10 +2146,12 @@ class SSL(Application[_PT, _ST], Generic[_PT, _ST]):  # pylint: disable=abstract
                                  **kwargs: 'Any') -> 'Schema_StatusRequestExtension':
         """Make a ``status_request`` extension.
 
-        ``data`` decides the structure when given, ``msg_type`` otherwise.
-        ``ocsp_multi``, and a ``responder_id_list`` given as its octets, build only
-        in a message whose structure reads them, as with :envvar:`PCAPKIT_MIMIC` at
-        ``wireshark``, or in a rebuild of parsed data.
+        ``data`` decides the structure when given, ``msg_type`` otherwise. Each of
+        these builds only in a message whose structure reads it, or in a rebuild of
+        parsed data: ``ocsp_multi``, as with :envvar:`PCAPKIT_MIMIC` at
+        ``wireshark``; a ``responder_id_list`` given as its octets, as at
+        ``wireshark`` or ``scapy``; and a request keeping the octets Scapy read as
+        ``__declared__``, written as they are, as at ``scapy``.
 
         Args:
             ext_type: Extension type.
@@ -2149,13 +2175,15 @@ class SSL(Application[_PT, _ST], Generic[_PT, _ST]):  # pylint: disable=abstract
         Raises:
             ProtocolError: If neither ``data`` nor ``msg_type`` names a
                 structure, the status type is neither ``ocsp`` nor ``ocsp_multi``
-                where it builds, the ``responder_id_list`` is octets where they do
-                not build, or ``response`` or ``ocsp_response_list`` is missing.
+                where it builds, the ``responder_id_list`` is octets or the
+                request keeps ``__declared__`` octets where they do not build, or
+                ``response`` or ``ocsp_response_list`` is missing.
 
         """
         if data is None:
             layout = _layout(self, Schema_StatusRequestExtension, msg_type)
-            if layout in (Schema_CertificateStatusRequest, Schema_WiresharkCertificateStatusRequest):
+            if layout in (Schema_CertificateStatusRequest, Schema_WiresharkCertificateStatusRequest,
+                          Schema_ScapyCertificateStatusRequest):
                 code = self._make_index(status_type, Enum_CertificateStatusType, bits=8,
                                         name='status_request.status_type')
                 if isinstance(responder_id_list, bytes):
@@ -2188,7 +2216,7 @@ class SSL(Application[_PT, _ST], Generic[_PT, _ST]):  # pylint: disable=abstract
                     status_type=code, length=len(data.response), response=data.response))
             if (code == Enum_CertificateStatusType.ocsp_multi_RESERVED
                     and isinstance(data.response, Data_OCSPResponseList)
-                    and _takes_wireshark(self, Schema_WiresharkCertificateStatus, msg_type)):
+                    and _takes_structure(self, Schema_WiresharkCertificateStatus, msg_type)):
                 items = [_make_opaque(Schema_Opaque24, item) for item in data.response.ocsp_response_list]
                 return Schema_StatusRequestExtension(data=Schema_WiresharkCertificateStatus(
                     status_type=code, response_list=Schema_OCSPResponseList(
@@ -2198,19 +2226,29 @@ class SSL(Application[_PT, _ST], Generic[_PT, _ST]):  # pylint: disable=abstract
         if isinstance(data, Data_CertificateStatusRequest):
             code = self._make_index(data.status_type, Enum_CertificateStatusType, bits=8,
                                     name='status_request.status_type')
-            wireshark = _takes_wireshark(self, Schema_WiresharkCertificateStatusRequest, msg_type)
+            wireshark = _takes_structure(self, Schema_WiresharkCertificateStatusRequest, msg_type)
+            scapy = _takes_structure(self, Schema_ScapyCertificateStatusRequest, msg_type)
             multi = code == Enum_CertificateStatusType.ocsp_multi_RESERVED and wireshark
             if code != Enum_CertificateStatusType.ocsp and not multi:
                 raise ProtocolError(f'{self.alias}: [Extension {ext_type}] no request structure for '
                                     f'status type {int(code)}')
+            declared = replay_declared(data.request)
+            if declared is not None:
+                if not scapy:
+                    raise ProtocolError(f'{self.alias}: [Extension {ext_type}] no request structure for a '
+                                        'status_request.request_extensions_length disagreeing with its octets')
+                return Schema_StatusRequestExtension(data=bytes([int(code)]) + declared)
             octets = _responder_octets(data.request)
-            if octets and not wireshark:
+            if octets and not (wireshark or scapy):
                 raise ProtocolError(f'{self.alias}: [Extension {ext_type}] no ResponderID structure for '
                                     'the octets of status_request.responder_id_list')
             fields = _make_ocsp_status_request(self, data.request, octets=multi or octets)
-            if multi or octets:
+            if multi or (octets and wireshark):
                 return Schema_StatusRequestExtension(data=Schema_WiresharkCertificateStatusRequest(
                     status_type=code, request=Schema_WiresharkOCSPStatusRequest(**fields)))
+            if octets:
+                return Schema_StatusRequestExtension(data=Schema_ScapyCertificateStatusRequest(
+                    status_type=code, request=Schema_ScapyOCSPStatusRequest(**fields)))
             return Schema_StatusRequestExtension(data=Schema_CertificateStatusRequest(
                 status_type=code, request=Schema_OCSPStatusRequest(**fields)))
         if isinstance(data, Data_Empty):

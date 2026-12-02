@@ -9,7 +9,9 @@
 disagreeing with its fields through to the option's data, so that a protocol
 rebuilt from that data writes the octets the Length declared (:issue:`3259`). The
 option lists of TCP, IPv4, HOPOPT, IPv6-Opts, the Mobility Header, HIP, ICMPv6
-Neighbor Discovery, SCTP and PCAP-NG read their options so (:issue:`3258`). It is
+Neighbor Discovery, SCTP and PCAP-NG read their options so (:issue:`3258`), and
+SSL keeps an ``OCSPStatusRequest`` read under ``scapy`` so where its
+``request_extensions_length`` disagrees with its octets (:issue:`3351`). It is
 one of the :mod:`pcapkit.corekit.schema` helpers shared across the schema layer,
 not part of the header schema framework in :mod:`pcapkit.protocols.schema`; see
 :ref:`utilities-or-corekit`.

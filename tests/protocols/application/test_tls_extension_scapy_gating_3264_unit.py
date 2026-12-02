@@ -316,7 +316,9 @@ class ScapyReadTests(unittest.TestCase):
                 self.assertEqual(ext.data, b'')
 
     def test_status_request_is_a_request_in_a_certificate(self) -> None:
-        """``TLS_Ext_CSR`` reads a request in a ``Certificate`` too, so a ``CertificateStatus`` stays raw."""
+        """``TLS_Ext_CSR`` reads a request in a ``Certificate`` too, so a ``CertificateStatus`` reads as
+        one: ``00 00 02`` is an empty ``respid`` and a ``reqextlen`` of 560, ``reqext`` the octet left
+        (#3351)."""
         from pcapkit.const.tls.certificate_status_type import CertificateStatusType
         from pcapkit.protocols.application.ssl.data import CertificateStatus, CertificateStatusRequest
 
@@ -327,7 +329,9 @@ class ScapyReadTests(unittest.TestCase):
             self.assertIsInstance(ext.data, CertificateStatusRequest)
             self.assertIs(ext.data.status_type, CertificateStatusType.ocsp)
             ext, = proto._read_tls_extensions(_ext(5, status), msg_type=CT)  # pylint: disable=protected-access
-            self.assertEqual(ext.data, status)
+            self.assertIsInstance(ext.data, CertificateStatusRequest)
+            self.assertEqual((ext.data.request.responder_id_list, ext.data.request.request_extensions), ((), b'\x00'))
+            self.assertEqual(proto._make_tls_extensions([ext], msg_type=CT).hex(), _ext(5, status).hex())  # pylint: disable=protected-access
         ext, = proto._read_tls_extensions(_ext(5, status), msg_type=CT)  # pylint: disable=protected-access
         self.assertIsInstance(ext.data, CertificateStatus)
 

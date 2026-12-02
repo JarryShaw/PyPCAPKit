@@ -12,8 +12,9 @@ list; #3316 rules a note added whatever the value holds as no flag, so these rea
 silently. A list or ``request_extensions`` past the body, or octets after it, is flagged with
 ``malformed_buffer_too_small`` or ``malformed_trailing_data`` and stays raw.
 
-Unset, and with ``dpkt`` or ``scapy``, a ``status_request`` body holding such a list stays raw, and a
-construction refuses the list given as octets; a rebuild of what ``wireshark`` read passes.
+Unset, and with ``dpkt``, a ``status_request`` body holding such a list stays raw, and a construction
+refuses the list given as octets; a rebuild of what ``wireshark`` read passes. ``scapy`` reads it as
+Scapy does, which ``test_tls_responder_id_list_scapy_3351_unit.py`` checks (#3351).
 
 """
 from __future__ import annotations
@@ -258,8 +259,8 @@ class WiresharkMakeTests(unittest.TestCase):
 
 
 class OtherValueTests(unittest.TestCase):
-    """Unset, ``dpkt`` and ``scapy`` keep a ``status_request`` holding such a list raw and refuse to
-    construct the list as octets, but a rebuild of what ``wireshark`` read passes, quietly."""
+    """Unset and ``dpkt`` keep a ``status_request`` holding such a list raw and refuse to construct the
+    list as octets, but a rebuild of what ``wireshark`` read passes, quietly."""
 
     def setUp(self) -> None:
         reimport_once_per_class(self)
@@ -268,7 +269,7 @@ class OtherValueTests(unittest.TestCase):
         from pcapkit.utilities.logging import logger
 
         proto = _proto(dtls=False)
-        for value in (None, 'dpkt', 'scapy'):
+        for value in (None, 'dpkt'):
             for case, octets, extensions in LISTS:
                 for name, code, status_type, body in bodies(octets, extensions):
                     with self.subTest(mimic=value, list=case, extension=name, status_type=status_type), \
@@ -285,7 +286,7 @@ class OtherValueTests(unittest.TestCase):
 
         _, octets, extensions = LISTS[2]
         proto = _proto(dtls=False)
-        for value in (None, 'dpkt', 'scapy'):
+        for value in (None, 'dpkt'):
             for form, extension in (
                     ('keywords', (5, {'responder_id_list': octets, 'request_extensions': extensions})),
                     ('model', Extension(type=5, data=model(5, 1, octets, extensions))),
@@ -304,7 +305,7 @@ class OtherValueTests(unittest.TestCase):
         wire = _client_hello(_ext(5, _body(5, 1, octets, extensions)))
         with mimic('wireshark'):
             parsed = TLS(wire, len(wire))
-        for value in (None, 'dpkt', 'scapy'):
+        for value in (None, 'dpkt'):
             with self.subTest(mimic=value), mimic(value), warnings.catch_warnings():
                 warnings.simplefilter('error')
                 self.assertEqual(bytes(TLS.from_data(parsed.info)).hex(), wire.hex())
