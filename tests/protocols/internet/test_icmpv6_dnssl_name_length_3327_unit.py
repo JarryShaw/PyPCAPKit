@@ -260,7 +260,7 @@ class TestDNSSLNameLength(unittest.TestCase):
             # A RawName of plain labels reads as one only over the cap, and ending at the root.
             for data in (AT_CAP, NET, label(63) * 4 + pointer(5)):
                 with self.subTest(data=len(data)), reported():
-                    with self.assertRaisesRegex(ProtocolError, 'is not one name holding a bitstring label or '
+                    with self.assertRaisesRegex(ProtocolError, 'is not one name holding an extended label or '
                                                                'over 255 octets'):
                         self.build([{'data': data}])
 

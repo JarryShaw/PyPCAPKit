@@ -164,11 +164,18 @@ by the rules on :ref:`Engine Support <mimic-mode>`.
        (:rfc:`2673#section-3.2`), not as Wireshark shows the name, which
        ``format_text`` cuts at ``name_len``, a count leaving bitstring labels
        out: ``a\[xab/8]`` shows as ``a``, naming fewer octets than were read.
-       Another extended label is refused, as Wireshark knows no length for it:
-       at a target, it reads the next name from the octet after that label's
-       first, an offset no list of names rebuilds; in the name itself, it names
-       the name ``<Unknown extended label>`` and reads the next one from inside
-       that label (:file:`dissectors/packet-icmpv6.c`,
+       Another extended label among a name's own labels, which unset refuses
+       (:rfc:`8106#section-5.2`, :rfc:`6891#section-5`), is read silently as a
+       :class:`~pcapkit.protocols.internet.icmpv6.data.RawName` of the name's
+       octets through that label's first, whose name is :obj:`None` as for
+       Wireshark's other placeholders, and built; the next name is read from
+       the octet after it. ``expand_dns_name`` knows no length for the label,
+       so names the name ``<Unknown extended label>``, with no expert info, and
+       ends it there. A name of that octet alone is refused, as
+       ``get_dns_name`` refuses one shorter than ``MIN_DNAME_LEN``. At a
+       target, another extended label is refused, as Wireshark reads the next
+       name from the octet after that label's first, an offset no list of
+       names rebuilds (:file:`dissectors/packet-icmpv6.c`,
        :file:`dissectors/packet-dns.c`)
    * -
      - ``dpkt``
