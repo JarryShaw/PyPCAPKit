@@ -151,7 +151,13 @@ Terminology
            |                         |                  |--> (tuple) (first, last), absolute and
            |                         |                               inclusive
            |                         |                  |--> ...
-           |                         |--> 'extent' : (list) always empty: IPv4 keeps no extents
+           |                         |--> 'extent' : (list) merged fragments, sorted by start
+           |                         |                |--> (tuple) (start, stop, mf), stop exclusive
+           |                         |                |--> ...
+           |                         |--> 'fragment' : (list) merged fragments in arrival order,
+           |                         |                  under PCAPKIT_MIMIC=scapy only
+           |                         |                  |--> (tuple) (offset, length, octets)
+           |                         |                  |--> ...
            |--> (tuple) BUFID ...
 
        .. note::

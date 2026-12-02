@@ -42,12 +42,13 @@ class ReassemblyDataModelTests(unittest.TestCase):
         self.assertEqual(datagram.conflict, ())
 
         buffer = Buffer(-1, bytearray(b'\x01'), [7], b'ip-header', bytearray(b'payload'), 1000.0, [],
-                        [(8, 15, True)])
+                        [(8, 15, True)], [(8, 7, b'payload')])
         self.assertIsInstance(buffer, Data_Buffer)
         self.assertEqual(buffer.index, [7])
         self.assertEqual(buffer.timestamp, 1000.0)
         self.assertEqual(buffer.conflict, [])
         self.assertEqual(buffer.extent, [(8, 15, True)])
+        self.assertEqual(buffer.fragment, [(8, 7, b'payload')])
 
         storage = ReassemblyData((datagram,), (), (), ())
         self.assertEqual(storage.ipv4, (datagram,))

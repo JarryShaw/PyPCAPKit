@@ -226,11 +226,8 @@ switch follows, and how a site refuses under its RFC, are on :ref:`rfc-conforman
      - ``scapy``
      - an atomic fragment joins the buffer its BUFID names, as any other
        fragment does: ``defragment6`` groups fragments by Identification and
-       never reads **M** (:file:`scapy/layers/inet6.py`). The mimic stops at
-       the join: one ending the datagram before a fragment already merged
-       abandons it as
-       :attr:`~pcapkit.foundation.reassembly.data.Completion.OVERLAP`, where
-       ``defragment6`` concatenates their octets
+       never reads **M** (:file:`scapy/layers/inet6.py`), so it ends the
+       datagram no sooner than the furthest octet received
    * - IPv4 and IPv6 reassembly, a ``timeout`` left out
      - unset
      - a buffer is abandoned 60 seconds after its first-arriving fragment
@@ -271,11 +268,13 @@ switch follows, and how a site refuses under its RFC, are on :ref:`rfc-conforman
        :file:`dpkt/ip6.py`)
    * -
      - ``scapy``
-     - as unset, where Scapy differs: ``_defrag_ip_pkt`` drops an IPv4 buffer
-       whose fragments overlap, as ``_defrag_iter_and_check_offsets`` raises
-       ``BadFragments`` (:file:`scapy/layers/inet.py`), and ``defragment6``
-       discards nothing, concatenating every fragment of an IPv6 datagram,
-       overlaps included (:file:`scapy/layers/inet6.py`)
+     - an IPv4 datagram is abandoned as
+       :attr:`~pcapkit.foundation.reassembly.data.Completion.OVERLAP` at its
+       fragment with **MF** clear: ``_defrag_ip_pkt`` drops the buffer there, as
+       ``_defrag_iter_and_check_offsets`` raises ``BadFragments`` on the overlap
+       (:file:`scapy/layers/inet.py`). An IPv6 one as unset: ``defragment6``
+       concatenates every fragment, overlaps included, but warns of each
+       (:file:`scapy/layers/inet6.py`), a flag read as unset (:issue:`3316`)
    * - IPv4 and IPv6 reassembly, a fragment after which the datagram would end
        before octets received for it, :meth:`IP.reassembly
        <pcapkit.foundation.reassembly.ip.reassembly.IP.reassembly>`
@@ -298,11 +297,16 @@ switch follows, and how a site refuses under its RFC, are on :ref:`rfc-conforman
        :file:`dpkt/ip6.py`)
    * -
      - ``scapy``
-     - as unset, where Scapy differs: ``defragment6`` ignores **M** everywhere,
-       so no fragment ends an IPv6 datagram (:file:`scapy/layers/inet6.py`),
-       and ``_defrag_ip_pkt`` defragments an IPv4 one only from fragments
-       running from offset zero with no gap or overlap
-       (:file:`scapy/layers/inet.py`)
+     - none ends before octets received for it. At a fragment with **MF**
+       clear, ``_defrag_ip_pkt`` joins every fragment of an IPv4 datagram, those
+       past it included, if they run from offset zero with no gap or overlap,
+       and drops the buffer otherwise (:file:`scapy/layers/inet.py`).
+       ``defragment6`` never reads **M**, so an IPv6 datagram ends at the
+       furthest octet received once a fragment with **M** clear has come,
+       taking the fragments in order of offset (:file:`scapy/layers/inet6.py`).
+       Scapy 2.7.0's ``defragment6`` keeps them in arrival order instead, its
+       sort never moving one, which :mod:`pcapkit` does not follow, as that
+       reads fragments arriving out of order as overlaps and holes
    * - IPv4 and IPv6 reassembly, a fragment with **MF** clear ending past an
        earlier one, :meth:`IP.reassembly
        <pcapkit.foundation.reassembly.ip.reassembly.IP.reassembly>`
@@ -323,11 +327,12 @@ switch follows, and how a site refuses under its RFC, are on :ref:`rfc-conforman
        :file:`dpkt/ip6.py`)
    * -
      - ``scapy``
-     - as unset, where Scapy differs: ``_defrag_ip_pkt`` drops an IPv4 buffer
-       at a fragment with **MF** clear unless its fragments run from offset
-       zero with no gap or overlap (:file:`scapy/layers/inet.py`), and
-       ``defragment6`` fills an IPv6 hole with ``X`` octets
-       (:file:`scapy/layers/inet6.py`)
+     - no IPv4 datagram meets a second such fragment: ``_defrag_ip_pkt``
+       completes the buffer at the first, or drops it if its fragments leave a
+       gap or an overlap (:file:`scapy/layers/inet.py`), so the second opens a
+       buffer of its own. An IPv6 one as unset: ``defragment6`` fills the hole
+       with ``X`` octets after a warning (:file:`scapy/layers/inet6.py`), a flag
+       read as unset (:issue:`3316`)
    * - IPv4 and IPv6 reassembly, a fragment the capture cut short,
        :meth:`IP.reassembly
        <pcapkit.foundation.reassembly.ip.reassembly.IP.reassembly>`
@@ -354,11 +359,13 @@ switch follows, and how a site refuses under its RFC, are on :ref:`rfc-conforman
        :file:`dpkt/ip6.py`)
    * -
      - ``scapy``
-     - as unset, where Scapy differs: ``_defrag_ip_pkt`` lines IPv4 fragments
-       up by the lengths their headers declare but joins the octets each holds,
-       so those after a cut close over it (:file:`scapy/layers/inet.py`), and
-       ``defragment6`` fills the cut before the next IPv6 fragment with ``X``
-       octets (:file:`scapy/layers/inet6.py`)
+     - an IPv4 fragment is lined up by the length its header declares, and
+       its octets joined, so those after a cut close over it: ``_defrag_ip_pkt``
+       checks each offset against the lengths declared before it and joins the
+       octets each fragment holds (:file:`scapy/layers/inet.py`). An IPv6 one
+       as unset: ``defragment6`` fills the cut before the next fragment with
+       ``X`` octets after a warning (:file:`scapy/layers/inet6.py`), a flag
+       read as unset (:issue:`3316`)
    * - TLS and DTLS extensions, by handshake message,
        :mod:`pcapkit.protocols.application.ssl.schema`
      - unset

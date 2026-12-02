@@ -5,7 +5,9 @@ Unset, the octets the capture holds are merged, and the rest of the length the
 fragment's header declares is a hole (RFC 791, section 3.2; RFC 8200, section 4.5),
 but a final IPv6 fragment cut short ends its datagram at the cut, as the adapters
 take its length from the octets captured (#1567). ``dpkt``, which reassembles nothing,
-and ``scapy`` keep that.
+keeps that, and so does ``scapy`` for IPv6, as ``defragment6`` warns of the hole a cut
+leaves (#3316). For IPv4, ``scapy`` follows ``_defrag_ip_pkt``, which lines fragments
+up by the lengths declared and joins the octets held, closing over a cut (#3306).
 
 Under ``PCAPKIT_MIMIC=wireshark`` such a fragment stays out of reassembly, as
 ``dissect_ip_v4`` (``epan/dissectors/packet-ip.c``) and ``ipv6_reassemble_do``
@@ -122,6 +124,8 @@ class TestACutFragment(unittest.TestCase):
                     got = summary(feed(v6, FIRST_CUT))
                     if value == 'wireshark':
                         self.assertEqual(got, [((2,), Completion.PARTIAL, (DATA[16:24],))])
+                    elif value == 'scapy' and not v6:
+                        self.assertEqual(got, [((1, 2), Completion.COMPLETE, DATA[:10] + DATA[16:24])])
                     else:
                         # the octets it holds are merged, its partial last block a hole
                         self.assertEqual(got, [((1, 2), Completion.PARTIAL, (DATA[:8], DATA[16:24]))])
@@ -136,9 +140,10 @@ class TestACutFragment(unittest.TestCase):
                     if value == 'wireshark':
                         # left out, so nothing has fixed the end
                         self.assertEqual(got, [((1,), Completion.PARTIAL, (DATA[:16],))])
-                    elif v6:
+                    elif v6 or value == 'scapy':
                         # NOTE: an IPv6 fragment's length comes from the octets captured, so the
-                        # cut ends the datagram, as the Mimic Mode row says (#1567).
+                        # cut ends the datagram, as the Mimic Mode row says (#1567); under
+                        # ``scapy``, ``_defrag_ip_pkt`` joins an IPv4 one's octets held.
                         self.assertEqual(got, [((1, 2), Completion.COMPLETE, DATA[:20])])
                     else:
                         self.assertEqual(got, [((1, 2), Completion.PARTIAL, (DATA[:16],))])
@@ -152,6 +157,10 @@ class TestACutFragment(unittest.TestCase):
                     got = summary(feed(v6, WHOLE_COPY))
                     if value == 'wireshark':
                         self.assertEqual(got, [((2, 3), Completion.COMPLETE, DATA[:24])])
+                    elif value == 'scapy' and not v6:
+                        # completed at frame 2, so the copy opens a buffer of its own
+                        self.assertEqual(got, [((3,), Completion.PARTIAL, (DATA[:16],)),
+                                               ((1, 2), Completion.COMPLETE, DATA[:10] + DATA[16:24])])
                     elif v6:
                         # the copy is longer than the cut fragment, so no exact duplicate of it
                         self.assertEqual(got, [((1, 2, 3), Completion.OVERLAP, (DATA[:8], DATA[16:24]))])
@@ -279,11 +288,16 @@ class TestEveryEngineReachesTheSite(unittest.TestCase):
                         got = self.reassemble(engine, records[:2], v6=v6, pcapng=pcapng)
                         if value == 'wireshark':
                             self.assertEqual(got, [((2,), Completion.PARTIAL, (DATA[16:24],))])
+                        elif value == 'scapy' and not v6:
+                            self.assertEqual(got, [((1, 2), Completion.COMPLETE, DATA[:10] + DATA[16:24])])
                         else:
                             self.assertEqual(got, [((1, 2), Completion.PARTIAL, (DATA[:8], DATA[16:24]))])
                         got = self.reassemble(engine, records, v6=v6, pcapng=pcapng)
                         if value == 'wireshark':
                             self.assertEqual(got, [((2, 3), Completion.COMPLETE, DATA[:24])])
+                        elif value == 'scapy' and not v6:
+                            self.assertEqual(got, [((3,), Completion.PARTIAL, (DATA[:16],)),
+                                                   ((1, 2), Completion.COMPLETE, DATA[:10] + DATA[16:24])])
                         elif v6:
                             self.assertEqual(got, [((1, 2, 3), Completion.OVERLAP, (DATA[:8], DATA[16:24]))])
                         else:

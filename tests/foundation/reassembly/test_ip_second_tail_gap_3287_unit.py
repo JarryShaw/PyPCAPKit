@@ -11,7 +11,9 @@ fragment that held the block whole keeps it received.
 Under ``PCAPKIT_MIMIC=wireshark`` the first fragment with MF clear fixes the end, as
 ``fragment_add_work`` in Wireshark's ``epan/reassemble.c`` sets ``datalen`` once and
 flags a later tail ``FD_MULTIPLETAILS`` (#3227), so no end moves. ``dpkt``, which
-reassembles nothing, and ``scapy`` keep the RFC rules.
+reassembles nothing, keeps the RFC rules, and so does ``scapy`` for IPv6, as
+``defragment6`` warns of the hole (#3316). For IPv4, ``scapy`` follows ``_defrag_ip_pkt``,
+which drops the buffer at a tail with a gap below it, so no second tail joins it (#3306).
 
 """
 from __future__ import annotations
@@ -76,6 +78,11 @@ class TestALaterTailReopensTheBlock(unittest.TestCase):
                         self.assertEqual(len(warned), 1)
                         self.assertIn(TOO_LONG, warned[0])
                         continue
+                    if value == 'scapy' and not v6:
+                        self.assertEqual((summary(reasm), warned),
+                                         ([((3,), Completion.PARTIAL, (DATA[:8],)), ((1,), Completion.OVERLAP, ()),
+                                           ((2,), Completion.OVERLAP, ())], []))
+                        continue
                     # octets 12-15 never arrived, so frame 1's partial block is left out of the runs
                     self.assertEqual((summary(reasm), warned),
                                      ([((1, 2, 3), Completion.PARTIAL, (DATA[:8], DATA[16:24]))], []))
@@ -116,6 +123,10 @@ class TestALaterTailReopensTheBlock(unittest.TestCase):
                 with self.subTest(v6=v6, mimic=value), mimic(value):
                     reasm, warned = feed(v6, fragments)
                     self.assertEqual(warned, [])
+                    if value == 'scapy' and not v6:
+                        # both tails dropped their buffers, so frames 3 and 4 wait for one
+                        self.assertEqual(summary(reasm)[0], ((3, 4), Completion.PARTIAL, (DATA[:16],)))
+                        continue
                     if v6:
                         # RFC 8200 abandons the datagram on the overlap instead
                         self.assertEqual([(d.index, d.completed) for d in reasm.datagram],
@@ -207,6 +218,10 @@ class TestEveryEngineReachesTheSite(unittest.TestCase):
                         got = reassemble(self, engine, frames, v6=v6, pcapng=pcapng)
                         if value == 'wireshark':
                             self.assertEqual(got, [((1, 2, 3), Completion.COMPLETE, DATA[:12])])
+                        elif value == 'scapy' and not v6:
+                            # each tail drops its buffer, as ``_defrag_ip_pkt`` finds a gap below it
+                            self.assertEqual(got, [((3,), Completion.PARTIAL, (DATA[:8],)),
+                                                   ((1,), Completion.OVERLAP, ()), ((2,), Completion.OVERLAP, ())])
                         else:
                             self.assertEqual(got, [((1, 2, 3), Completion.PARTIAL, (DATA[:8], DATA[16:24]))])
 

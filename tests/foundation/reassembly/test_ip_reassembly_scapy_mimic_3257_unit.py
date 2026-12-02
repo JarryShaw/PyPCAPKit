@@ -5,9 +5,9 @@ Scapy abandons no fragment buffer by time: ``_defrag_ip_pkt``
 (``scapy/layers/inet.py``), which ``IPSession`` (``scapy/sessions.py``) runs, and
 ``defragment6`` (``scapy/layers/inet6.py``) read no clock. ``defragment6`` groups
 fragments by Identification and never reads M, so an IPv6 atomic fragment joins the
-buffer its BUFID names, where RFC 6946 section 4 has it reassembled in isolation. The
-mimic stops at the join: one ending the datagram before a fragment already merged
-abandons it as OVERLAP, rather than completing it without that fragment's octets.
+buffer its BUFID names, where RFC 6946 section 4 has it reassembled in isolation.
+Joined, it ends the datagram no sooner than the furthest octet received, so one
+merged past it completes the datagram with it (#3306).
 
 Unset, and under ``dpkt``, which reassembles nothing, a buffer is abandoned 60 seconds
 after its first-arriving fragment (RFC 1122, section 3.3.2; RFC 8200, section 4.5),
@@ -129,9 +129,8 @@ class TestAnAtomicFragmentJoinsItsBuffer(unittest.TestCase):
                    'another id': [waiting, ((2,), Completion.COMPLETE, DATAGRAM[:CUT])],
                    'alone': [((1,), Completion.COMPLETE, DATAGRAM)]},
             'wireshark': {'pending': [waiting], 'another id': [waiting], 'alone': []},
-            # NOTE: joined, it ends the datagram before frame 1's octets, so the buffer is
-            # abandoned with them rather than completed without them.
-            'scapy': {'pending': [((1, 2), Completion.OVERLAP, (DATAGRAM[CUT:],))],
+            # NOTE: joined, it ends the datagram no sooner than frame 1, so the two complete it.
+            'scapy': {'pending': [((1, 2), Completion.COMPLETE, DATAGRAM)],
                       'another id': [waiting, ((2,), Completion.COMPLETE, DATAGRAM[:CUT])],
                       'alone': [((1,), Completion.COMPLETE, DATAGRAM)]},
         }
@@ -155,9 +154,9 @@ class TestAnAtomicFragmentJoinsItsBuffer(unittest.TestCase):
                 continue
             with self.subTest(engine=engine, pcapng=pcapng), mimic('scapy'):
                 (index, completed, payload), = reassemble(self, engine, frames, v6=True, pcapng=pcapng)
-                # NOTE: frame 1's 16 octets lie past the atomic fragment's end, and are kept.
-                self.assertEqual((index, completed), ((1, 2), Completion.OVERLAP))
-                self.assertEqual([len(run) for run in payload], [len(DATAGRAM) - CUT])
+                # NOTE: frame 1's 16 octets lie past the atomic fragment's, and are kept.
+                self.assertEqual((index, completed), ((1, 2), Completion.COMPLETE))
+                self.assertEqual(len(payload), len(DATAGRAM))
 
 
 if __name__ == '__main__':

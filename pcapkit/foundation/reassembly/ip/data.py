@@ -223,6 +223,16 @@ class Buffer(Info, Generic[_AT]):
     #:
     #: .. versionadded:: 1.6.0
     extent: 'list[tuple[int, int, bool]]'
+    #: Each fragment merged into this buffer, in arrival order, as ``(offset,
+    #: length, octets)``: its first octet, the data length its header declares,
+    #: and the octets of it the capture holds. Kept only where
+    #: :data:`~pcapkit.utilities.config.MIMIC` is ``'scapy'`` and an
+    #: overlapping fragment does not abandon the datagram, as for IPv4: Scapy's
+    #: ``_defrag_ip_pkt`` lines the fragments up by ``length`` and joins their
+    #: ``octets`` (:issue:`3306`).
+    #:
+    #: .. versionadded:: 1.10.0
+    fragment: 'list[tuple[int, int, bytes]]'
 
     if TYPE_CHECKING:
-        def __init__(self, TDL: 'int', RCVBT: 'bytearray', index: 'list[int]', header: 'bytes', datagram: 'bytearray', timestamp: 'float', conflict: 'list[tuple[int, int]]', extent: 'list[tuple[int, int, bool]]') -> 'None': ...  # pylint: disable=unused-argument,super-init-not-called,multiple-statements,line-too-long,redefined-builtin
+        def __init__(self, TDL: 'int', RCVBT: 'bytearray', index: 'list[int]', header: 'bytes', datagram: 'bytearray', timestamp: 'float', conflict: 'list[tuple[int, int]]', extent: 'list[tuple[int, int, bool]]', fragment: 'list[tuple[int, int, bytes]]') -> 'None': ...  # pylint: disable=unused-argument,super-init-not-called,multiple-statements,line-too-long,redefined-builtin

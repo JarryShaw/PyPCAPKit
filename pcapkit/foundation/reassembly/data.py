@@ -112,10 +112,13 @@ class Completion(EnumLookup, StrEnum):
     #: Reassembly was **abandoned** because a fragment did not fit the others of
     #: its IPv6 datagram, which :rfc:`8200#section-4.5` discards it for: it
     #: overlapped one without being an exact duplicate of it, or it would have
-    #: ended the datagram before octets received for it (:issue:`3275`), as an
-    #: atomic fragment joining it can with :data:`~pcapkit.utilities.config.MIMIC`
-    #: at ``'scapy'`` (:issue:`3257`). ``'wireshark'`` abandons none
-    #: (:issue:`3227`). The abandoning fragment's octets are not in the payload;
+    #: ended the datagram before octets received for it (:issue:`3275`).
+    #: ``'wireshark'`` (:data:`~pcapkit.utilities.config.MIMIC`) abandons none
+    #: (:issue:`3227`). ``'scapy'`` abandons an IPv6 datagram on an overlap, as
+    #: unset does (:issue:`3316`), but not on one ending early; it abandons an
+    #: IPv4 datagram at a fragment with **MF** clear when its fragments do not
+    #: line up, as Scapy's ``_defrag_ip_pkt`` drops the buffer there
+    #: (:issue:`3306`). The abandoning fragment's octets are not in the payload;
     #: ``conflict`` still lists where they disagreed with the octets kept.
     #:
     #: .. versionadded:: 1.6.0

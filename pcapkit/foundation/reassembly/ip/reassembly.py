@@ -119,6 +119,14 @@ class IP(ReassemblyBase[Packet[_AT], Datagram[_AT], BufferID, Buffer[_AT]], Gene
        octets than its header declares, stays out of reassembly
        (:issue:`3288`).
 
+       With ``'scapy'``, where :attr:`__discard_overlap__` is unset, as for
+       IPv4, a datagram completes only at a fragment with **MF** clear, and is
+       abandoned there unless its fragments, in order of offset, each start
+       where the lengths declared before them end; it then holds the octets
+       each fragment holds, joined, those past that fragment included. Where
+       it is set, as for IPv6, a datagram ends at the furthest octet received
+       once a fragment with **M** clear has come (:issue:`3306`).
+
     """
     if TYPE_CHECKING:
         protocol: 'Type[IP_Protocol]'
@@ -149,6 +157,16 @@ class IP(ReassemblyBase[Packet[_AT], Datagram[_AT], BufferID, Buffer[_AT]], Gene
     #: :data:`~pcapkit.utilities.config.MIMIC` at ``'wireshark'``, neither
     #: abandons, as Wireshark's ``fragment_add_work``
     #: (:file:`epan/reassemble.c`) abandons no datagram (:issue:`3227`).
+    #:
+    #: With ``'scapy'``, unset follows Scapy's ``_defrag_ip_pkt``
+    #: (:file:`scapy/layers/inet.py`): at a fragment with **MF** clear, a gap
+    #: or an overlap among the datagram's fragments abandons it as
+    #: :attr:`Completion.OVERLAP <pcapkit.foundation.reassembly.data.Completion.OVERLAP>`,
+    #: as ``_defrag_iter_and_check_offsets`` raises ``BadFragments`` there. Set,
+    #: an overlap still abandons, since ``defragment6``
+    #: (:file:`scapy/layers/inet6.py`) concatenates it after a warning, a flag
+    #: :issue:`3316` reads as unset; and a datagram ends at the furthest octet
+    #: received, as ``defragment6`` never reads **M** (:issue:`3306`).
     #:
     #: .. versionadded:: 1.6.0
     __discard_overlap__: 'bool' = False
@@ -237,6 +255,7 @@ class IP(ReassemblyBase[Packet[_AT], Datagram[_AT], BufferID, Buffer[_AT]], Gene
                 timestamp=TS,             # first-arriving fragment's clock reading
                 conflict=[],              # conflicting octet ranges
                 extent=[],                # merged fragments' extents
+                fragment=[],              # merged fragments, under PCAPKIT_MIMIC=scapy
             )
             if not isolated:
                 self._buffer[BUFID] = buf
@@ -308,9 +327,19 @@ class IP(ReassemblyBase[Packet[_AT], Datagram[_AT], BufferID, Buffer[_AT]], Gene
         # keeps the first one's, as ``fragment_add_work`` sets ``datalen`` once
         # and flags a later tail ``FD_MULTIPLETAILS`` (#3227).
         wireshark = config.MIMIC == 'wireshark'
+        scapy = config.MIMIC == 'scapy'
         tdl = buf.TDL
         if not MF and (tdl < 0 or not wireshark):
             tdl = FO + length
+        # ``defragment6`` never reads M, joining every fragment it is given, so
+        # under PCAPKIT_MIMIC=scapy an IPv6 datagram ends at the furthest octet
+        # received once one with M clear has come, and none ends before octets
+        # received for it (#3306). A hole it pads with ``X`` after a warning,
+        # which is as unset (#3316): the datagram waits for it.
+        if scapy and self.__discard_overlap__ and tdl >= 0:
+            tdl = max(tdl, buf.TDL, FO + max(length, 0), buf.extent[-1][1] if buf.extent else 0)
+        # the octets ``_defrag_ip_pkt`` joins, once a fragment with MF clear lines them up
+        chained = None  # type: Optional[bytes]
 
         # :rfc:`8200#section-4.5` abandons a datagram, and discards every
         # fragment received for it, once one fragment overlaps another; it lets
@@ -318,6 +347,7 @@ class IP(ReassemblyBase[Packet[_AT], Datagram[_AT], BufferID, Buffer[_AT]], Gene
         # The span is the length the fragment declares, not the octets it
         # holds. A fresh buffer has no extent to overlap, so the ``pop`` below
         # never reaches an isolated one. ``fragment_add_work`` abandons none.
+        # ``defragment6`` warns of an overlap, so PCAPKIT_MIMIC=scapy keeps this.
         if self.__discard_overlap__ and not wireshark:
             span = (FO, FO + max(length, 0), MF)
             other = self._find_overlap(buf.extent, span[0], span[1])
@@ -330,8 +360,8 @@ class IP(ReassemblyBase[Packet[_AT], Datagram[_AT], BufferID, Buffer[_AT]], Gene
                 return
             # A fragment that would end the datagram before octets received for
             # it does not fit either, so it abandons the datagram too, rather
-            # than complete it without them (#3275), as an atomic fragment
-            # joined under PCAPKIT_MIMIC=scapy can (#3257).
+            # than complete it without them (#3275), unless PCAPKIT_MIMIC=scapy
+            # has kept its end at the furthest octet received above.
             dropped = self._find_dropped(buf.extent, span, tdl, moved=tdl != buf.TDL)
             if dropped is not None:
                 logger.debug('%s: abandoning buffer %s on frame %d, which ends it at octet %d, '
@@ -347,11 +377,24 @@ class IP(ReassemblyBase[Packet[_AT], Datagram[_AT], BufferID, Buffer[_AT]], Gene
             # ``FD_TOOLONGFRAGMENT``. RFC 791 is silent on them, so they are
             # reported (#3275). The span is the octets the fragment holds.
             span = (FO, stop, MF)
-            dropped = self._find_dropped(buf.extent, span, tdl, moved=tdl != buf.TDL)
-            if dropped is not None:
-                anomalous(f'{self.name}: datagram {BUFID[2]} from {BUFID[0]} to {BUFID[1]} ends at '
-                          f'octet {tdl}, dropping octets {dropped[0]}-{dropped[1]} received for it '
-                          f'(frame {info.num})')
+            if scapy:
+                # ``_defrag_ip_pkt`` keeps every fragment, and at one with MF clear
+                # lines them up by offset and declared length, dropping the buffer
+                # on a gap or an overlap and otherwise joining the octets each holds,
+                # those past this fragment included, with no warning (#3306).
+                buf.fragment.append((FO, length, bytes(payload)))
+                chained = None if MF else self._line_up(buf.fragment)
+                if not MF and chained is None:
+                    logger.debug('%s: abandoning buffer %s on frame %d, whose fragments leave '
+                                 'a gap or an overlap', self.name, BUFID, info.num)
+                    self._release(self._buffer.pop(BUFID), bufid=BUFID, overlap=True)
+                    return
+            else:
+                dropped = self._find_dropped(buf.extent, span, tdl, moved=tdl != buf.TDL)
+                if dropped is not None:
+                    anomalous(f'{self.name}: datagram {BUFID[2]} from {BUFID[0]} to {BUFID[1]} ends at '
+                              f'octet {tdl}, dropping octets {dropped[0]}-{dropped[1]} received for it '
+                              f'(frame {info.num})')
             # ``fragment_add_work`` copies the fragments in order of offset, the
             # earliest-arrived first among equal ones, each only past the octets
             # copied before it: an arriving fragment leaves alone what one at or
@@ -425,6 +468,14 @@ class IP(ReassemblyBase[Packet[_AT], Datagram[_AT], BufferID, Buffer[_AT]], Gene
         # whether or not it is complete
         if isolated:
             self._release(buf, bufid=BUFID)
+        # ``_defrag_ip_pkt`` completes a datagram only at a fragment with MF clear,
+        # and with the octets it joined; one longer than its length field can
+        # declare stays incomplete, as unset (#1585, #3306)
+        elif scapy and not self.__discard_overlap__:
+            if chained is not None and len(chained) <= self._data_limit(buf):
+                buf.datagram[:] = chained
+                buf.__update__(TDL=len(chained))
+                self._release(self._buffer.pop(BUFID), bufid=BUFID, checked=True)
         # when datagram is reassembled in whole
         elif self._is_complete(buf):
             self._release(self._buffer.pop(BUFID), bufid=BUFID, checked=True)
@@ -448,7 +499,9 @@ class IP(ReassemblyBase[Packet[_AT], Datagram[_AT], BufferID, Buffer[_AT]], Gene
             overlap: whether this buffer is being submitted because an
                 overlapping fragment abandoned it (:attr:`__discard_overlap__`),
                 or a fragment that would end it before octets received for it
-                did, reported as :attr:`Completion.OVERLAP
+                did, or, with :data:`~pcapkit.utilities.config.MIMIC` at
+                ``'scapy'``, one with **MF** clear found its fragments leaving
+                a gap or an overlap, reported as :attr:`Completion.OVERLAP
                 <pcapkit.foundation.reassembly.data.Completion.OVERLAP>`
                 and never as complete
             store: whether ``buf`` has left
@@ -684,12 +737,25 @@ class IP(ReassemblyBase[Packet[_AT], Datagram[_AT], BufferID, Buffer[_AT]], Gene
 
         """
         TDL = buf.TDL
-        if len(buf.datagram) > IP_MAX_LENGTH:
-            limit = len(buf.datagram)
-        else:
-            limit = IP_MAX_LENGTH - self._header_overhead(len(buf.header))
         blocks = (TDL + 7) // 8
-        return 0 <= TDL <= limit and len(buf.RCVBT) >= blocks and all(buf.RCVBT[:blocks])
+        return 0 <= TDL <= self._data_limit(buf) and len(buf.RCVBT) >= blocks and all(buf.RCVBT[:blocks])
+
+    def _data_limit(self, buf: 'Buffer[_AT]') -> 'int':
+        """Measure the longest data a buffer's datagram may have and be complete.
+
+        Arguments:
+            buf: buffer to measure
+
+        Returns:
+            :data:`~pcapkit.corekit.const.ip_header.IP_MAX_LENGTH` less the
+            header octets :meth:`_header_overhead` counts, or the data buffer's
+            own length once a fragment with Total Length 0 has grown it past
+            that (:issue:`1555`). See :meth:`_is_complete`.
+
+        """
+        if len(buf.datagram) > IP_MAX_LENGTH:
+            return len(buf.datagram)
+        return IP_MAX_LENGTH - self._header_overhead(len(buf.header))
 
     @staticmethod
     def _detect_conflicts(rcvbt: 'bytearray', tdl: 'int', datagram: 'bytearray', payload: 'bytearray',
@@ -828,3 +894,30 @@ class IP(ReassemblyBase[Packet[_AT], Datagram[_AT], BufferID, Buffer[_AT]], Gene
         if not past:
             return None
         return min(first for (first, _) in past), max(stop for (_, stop) in past) - 1
+
+    @staticmethod
+    def _line_up(fragment: 'list[tuple[int, int, bytes]]') -> 'Optional[bytes]':
+        """Join a buffer's fragments as Scapy's ``_defrag_ip_pkt`` does.
+
+        Arguments:
+            fragment: this buffer's
+                :attr:`~pcapkit.foundation.reassembly.ip.data.Buffer.fragment`,
+                the arriving fragment included.
+
+        Returns:
+            The octets the fragments hold, joined in order of offset, the
+            earliest-arrived first among equal ones, or :data:`None` if one
+            does not start where the lengths declared before it end. On such a
+            gap or overlap, ``_defrag_iter_and_check_offsets``
+            (:file:`scapy/layers/inet.py`) raises ``BadFragments``
+            (:issue:`3306`).
+
+        """
+        offset = 0
+        joined = []  # type: list[bytes]
+        for (first, length, octets) in sorted(fragment, key=lambda item: item[0]):
+            if first != offset:
+                return None
+            offset += length
+            joined.append(octets)
+        return b''.join(joined)
