@@ -169,7 +169,8 @@ by the rules on :ref:`Engine Support <mimic-mode>`.
      - unset
      - a ``Hdr Ext Len``, ``Pad``, ``CmprI`` and ``CmprE`` giving no whole
        number of addresses, at least one (:rfc:`6554#section-4.2`), warn on a
-       parse and on a construction, as the RFC refuses none; a ``Pad`` other
+       parse and on a construction, as the RFC refuses none, but not where the
+       capture cut ``CmprI``, ``CmprE`` or ``Pad``; a ``Pad`` other
        than ``0`` where ``CmprI`` and ``CmprE`` are both ``0``
        (:rfc:`6554#section-3`) warns on a parse and is refused on a
        construction
@@ -180,8 +181,9 @@ by the rules on :ref:`Engine Support <mimic-mode>`.
        otherwise a count the truncation leaves below ``0`` is as unset, and one
        of ``1`` whose ``Addresses[n]`` overruns the header is refused. Such a
        ``Pad`` is as unset, as ``dissect_routing6_rpl`` flags it
-       ``ei_ipv6_routing_rpl_cmpri_cmpre_pad`` (:file:`dissectors/packet-ipv6.c`,
-       :issue:`3316`)
+       ``ei_ipv6_routing_rpl_cmpri_cmpre_pad`` (:issue:`3316`), and so is a
+       header whose ``CmprI``, ``CmprE`` or ``Pad`` the capture cut, as it
+       stops at the cut before it counts (:file:`dissectors/packet-ipv6.c`)
    * -
      - ``dpkt``
      - they are read and built silently, as ``IP6RoutingHeader.unpack`` checks

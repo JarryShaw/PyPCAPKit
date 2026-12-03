@@ -842,8 +842,8 @@ class IPv6_Route(IPv6_Ext[Data_IPv6_Route, Schema_IPv6_Route],
                 ``Segments Left`` exceeds ``n`` (:rfc:`6554#section-4.2`),
                 whole or not, which a construction refuses, unless
                 :data:`~pcapkit.utilities.config.MIMIC` names an engine that
-                accepts or refuses it; not if the capture cut ``CmprI``,
-                ``CmprE`` or ``Pad``.
+                accepts or refuses it. Neither rule on ``n`` is checked if the
+                capture cut ``CmprI``, ``CmprE`` or ``Pad``.
 
         .. versionchanged:: 1.10.0
 
@@ -872,8 +872,13 @@ class IPv6_Route(IPv6_Ext[Data_IPv6_Route, Schema_IPv6_Route],
                           f'Pad {pad_len} with CmprI and CmprE both 0',
                           mimic=self._mimic(None))
 
+        # NOTE: ``n`` is unknown where the capture cut CmprI, CmprE or Pad, the first two octets of the
+        # data, so neither rule on it is checked, and the cut is the short read's (#3363).
+        record = header.__dict__.get('__short_read__')
+        counted = record is None or (record[0] == 'data' and record[1] >= 2)
+
         remainder = header.length * 8 - pad_len - (16 - cmpr_e)
-        if remainder < 0 or remainder % (16 - cmpr_i) != 0:
+        if counted and (remainder < 0 or remainder % (16 - cmpr_i) != 0):
             # NOTE: Wireshark's ``dissect_routing6_rpl`` truncates the division, so it flags only an ``n``
             # below 0, and reads past the header where ``Addresses[n]`` alone outgrows it.
             if header.length and remainder <= -2 * (16 - cmpr_i):
@@ -889,9 +894,7 @@ class IPv6_Route(IPv6_Ext[Data_IPv6_Route, Schema_IPv6_Route],
         # NOTE: RFC 6554 s4.2 compares a non-zero Segments Left with ``n``, whole or not, and an integer
         # exceeds a fraction where it exceeds its floor (#3352).
         count = max(remainder // (16 - cmpr_i) + 1, 0)
-        # An ``n`` is unknown where the capture cut CmprI, CmprE or Pad, the first two octets of the data.
-        record = header.__dict__.get('__short_read__')
-        if header.seg_left > count and (record is None or record[0] != 'data' or record[1] >= 2):
+        if counted and header.seg_left > count:
             # NOTE: Wireshark's ``dissect_routing6_rpl`` flags it against the count it truncates toward
             # zero, 0 under a Hdr Ext Len of 0, and not against a count below 0.
             truncated = (abs(remainder) // (16 - cmpr_i) * (1 if remainder >= 0 else -1) + 1
