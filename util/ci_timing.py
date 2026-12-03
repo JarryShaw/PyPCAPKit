@@ -33,6 +33,13 @@ What is read, and the rules for reading it:
   cancelled runs are the superseded ones, counted and costed but not timed.
 * **Pages are followed to exhaustion** through the ``Link`` header, the equivalent
   of ``gh api --paginate``, with no fixed page count.
+* **A transient failure is retried** -- a 5xx, or a connection that fails or times
+  out -- after each wait in :data:`RETRY_WAITS`, though no wait ends past
+  ``--budget-minutes``. A run whose jobs it still keeps unread is left out of the
+  sample, and named in a note and a warning annotation (#3329). Status 2 still ends
+  a run whose run listing stays unread, whose job read is refused, as by a 4xx, or
+  whose sample is left too thin: a workflow with none of its sampled runs read, or
+  more than :data:`LEFT_OUT_SHARE` of every run sampled left out (:func:`unread`).
 * **Each cap is read from the workflow file itself**, at the newest push (or other
   non-PR) run's head sha, rather than written down here. It is also read at the
   oldest such run's sha, and a cap that differs between the two is reported, since a
@@ -242,8 +249,13 @@ DEFAULT_MAX_CALLS = 900
 #: Minutes after which no further run's jobs are read; ci-timing.yml's step and job
 #: caps sit above it, so that the report is written, and uploaded, before either.
 DEFAULT_BUDGET_MINUTES = 30
-#: Transient failures retried, with these waits in seconds.
-RETRY_WAITS = (5, 20)
+#: Seconds waited before each retry of a :func:`transient` failure: minutes, since
+#: a job listing's 502 has outlasted half a minute (#3329).
+RETRY_WAITS = (5, 20, 60, 120)
+#: The share of the runs sampled whose jobs may be left out unread (#3329). Past
+#: it, or with a workflow none of whose sampled runs was read, the report fails as
+#: unread (status 2) rather than pass on what is left.
+LEFT_OUT_SHARE = 0.25
 #: A filtered run listing returns at most this many runs, whatever total_count says.
 LISTING_CAP = 1000
 
@@ -253,6 +265,10 @@ EXIT_HARD, EXIT_API, EXIT_CRASH = 1, 2, 3
 
 class BudgetExceeded(RuntimeError):
     """The run would make more API calls than ``--max-calls`` allows."""
+
+
+class SampleUnread(RuntimeError):
+    """Too little of the sample was read to report on, as :func:`unread` judges (#3329)."""
 
 
 # --------------------------------------------------------------------- arithmetic
@@ -491,6 +507,20 @@ def status_of(error: 'requests.HTTPError') -> 'int':
     return getattr(error.response, 'status_code', None) or 0
 
 
+def transient(error: 'OSError') -> 'bool':
+    """Whether a failed read is worth retrying: a 5xx, or a connection that failed.
+
+    That is requests' ConnectionError, an SSLError among them, its Timeout, or its
+    ChunkedEncodingError, a reset mid-read. Another OSError, an HTTPError under 500
+    or with no response, is not.
+
+    """
+    if isinstance(error, requests.HTTPError):
+        return status_of(error) >= 500
+    return isinstance(error, (requests.ConnectionError, requests.Timeout,
+                              requests.exceptions.ChunkedEncodingError))
+
+
 class Client:
     """The REST API, counting calls against a budget.
 
@@ -510,6 +540,8 @@ class Client:
         self.max_calls = max_calls
         self.sleep = sleep
         self.calls = 0
+        #: Seconds a retry may still wait in; :func:`collect` ties it to its budget.
+        self.time_left = lambda: math.inf  # type: Callable[[], float]
         self.rate_remaining = None  # type: Optional[int]
         #: The connections :meth:`_get` reuses, opened on its first call.
         self.session = None  # type: Optional[requests.Session]
@@ -529,7 +561,13 @@ class Client:
         return response.content, {k.lower(): v for k, v in response.headers.items()}
 
     def fetch(self, url: 'str', accept: 'str' = 'application/vnd.github+json') -> 'tuple[bytes, dict[str, str]]':
-        """One request; ``url`` may be a path under the API root."""
+        """One request; ``url`` may be a path under the API root.
+
+        A :func:`transient` failure is retried after each of :data:`RETRY_WAITS`, every
+        attempt counting against ``max_calls``, and raised once they run out or the
+        next wait is longer than :attr:`time_left` returns.
+
+        """
         if url.startswith('/'):
             url = API + url
         if not url.startswith('https://'):
@@ -540,13 +578,8 @@ class Client:
             self.calls += 1
             try:
                 body, headers = self.transport(url, accept)
-            except requests.HTTPError as error:
-                if wait is None or status_of(error) < 500:
-                    raise
-            # requests' ConnectionError and Timeout, a timeout or reset mid-read
-            # among them, are OSErrors, as its HTTPError is.
-            except OSError:
-                if wait is None:
+            except OSError as error:
+                if wait is None or not transient(error) or wait > self.time_left():
                     raise
             else:
                 remaining = headers.get('x-ratelimit-remaining')
@@ -670,6 +703,40 @@ def read_order(groups: 'Iterable[list[dict[str, Any]]]',
     return queue
 
 
+def _named(item: 'dict[str, Any]') -> 'str':
+    """One run of ``data['left_out']``, by workflow, id and error."""
+    return f'{item["workflow"]} run {item["id"]} ({item["error"]})'
+
+
+def left_out_note(items: 'list[dict[str, Any]]') -> 'str':
+    """The note, and the warning, naming each run whose jobs could not be read (#3329)."""
+    return (f'Jobs could not be read for {len(items)} run(s), which are left out of the sample: '
+            + '; '.join(map(_named, items)) + '.')
+
+
+def unread(data: 'dict[str, Any]', sampled: 'collections.Counter[str]') -> 'None':
+    """Raise :exc:`SampleUnread` where the runs read are too few to report on (#3329).
+
+    That is where a workflow had runs sampled and none of them read, or where more
+    than :data:`LEFT_OUT_SHARE` of every run sampled was left out. ``sampled`` counts
+    each workflow's runs sampled.
+
+    """
+    reasons = [f'none of the {count} {workflow} runs sampled had its jobs read'
+               for workflow, count in sampled.items() if count and not data['workflows'][workflow]['runs']]
+    left = data['left_out']
+    if len(left) > LEFT_OUT_SHARE * sum(sampled.values()):
+        reasons.append(f'{len(left)} of the {sum(sampled.values())} runs sampled were left out, more '
+                       f'than the {LEFT_OUT_SHARE:.0%} LEFT_OUT_SHARE allows')
+    if not reasons:
+        return
+    if left:
+        reasons.append(f'the first left out was {_named(left[0])}')
+    if data['stopped']:
+        reasons.append(data['stopped'].rstrip('.'))
+    raise SampleUnread('Too little of the sample was read: ' + '; '.join(reasons))
+
+
 def collect(client: 'Client', repo: 'str', *, now: 'datetime.datetime', days: 'float',
             runs: 'int' = 150, other_runs: 'int' = 60, junit_runs: 'int' = JUNIT_RUNS,
             concurrency_hours: 'float' = 0, budget: 'float' = math.inf,
@@ -681,7 +748,9 @@ def collect(client: 'Client', repo: 'str', *, now: 'datetime.datetime', days: 'f
     the job listings last, in :func:`read_order`. The job listings are what the time
     goes on (see the module docstring), so they are what ``budget`` cuts short: once
     it is spent, or the client's ``--max-calls`` is, no further run's jobs are read,
-    the runs not read leave the sample, and ``data['stopped']`` says why.
+    the runs not read leave the sample, and ``data['stopped']`` says why. No retry
+    waits past ``budget``, and a run whose jobs a :func:`transient` failure still
+    keeps unread leaves the sample too, listed in ``data['left_out']`` (#3329).
 
     Args:
         client: The API.
@@ -699,6 +768,8 @@ def collect(client: 'Client', repo: 'str', *, now: 'datetime.datetime', days: 'f
 
     """
     started = clock()
+    # No retry waits past the budget, as ci-timing.yml's step cap sits only minutes above it.
+    client.time_left = lambda: budget - (clock() - started)
 
     def say(message: 'str') -> 'None':
         if progress is not None:
@@ -708,7 +779,7 @@ def collect(client: 'Client', repo: 'str', *, now: 'datetime.datetime', days: 'f
     base = f'/repos/{repo}/actions'
     data = {'repo': repo, 'since': iso(since), 'until': iso(now), 'days': days,
             'workflows': {}, 'junit': [], 'concurrency': None, 'notes': [],
-            'stopped': None}  # type: dict[str, Any]
+            'stopped': None, 'left_out': []}  # type: dict[str, Any]
     say(f'Reading {repo}, {iso(since)} to {iso(now)}; no jobs are read after '
         f'{budget / 60:g} min.')
 
@@ -787,6 +858,7 @@ def collect(client: 'Client', repo: 'str', *, now: 'datetime.datetime', days: 'f
 
     # The JUnit pushes lead: ms per test needs their jobs as well as their artifacts.
     queue = read_order(groups, first=pushes)
+    owner = {run['id']: workflow for workflow, info in data['workflows'].items() for run in info['runs']}
     for done, run in enumerate(queue):
         reason = None  # type: Optional[str]
         if clock() - started >= budget:
@@ -796,18 +868,30 @@ def collect(client: 'Client', repo: 'str', *, now: 'datetime.datetime', days: 'f
                 run['jobs'] = list(client.paginate(f'{base}/runs/{run["id"]}/attempts/1/jobs', 'jobs'))
             except BudgetExceeded as error:
                 reason = str(error)
+            # #3329: one run unread past its retries costs that run, not the report.
+            # A refusal, as a rate limit, is no transient and still ends it.
+            except OSError as error:
+                if not transient(error):
+                    raise
+                data['left_out'].append({'workflow': owner[run['id']], 'id': run['id'], 'error': str(error)})
+                say(f'Left out {owner[run["id"]]} run {run["id"]}: {error}')
         if reason:
-            data['stopped'] = (f'Jobs were read for {done} of the {len(queue)} runs sampled: '
+            read = sum('jobs' in item for item in queue[:done])
+            data['stopped'] = (f'Jobs were read for {read} of the {len(queue)} runs sampled: '
                                f'{reason}. The rest are left out of the sample, which still '
                                'spans the window.')
             break
         if (done + 1) % 25 == 0 or done + 1 == len(queue):
-            say(f'Jobs read for {done + 1} of {len(queue)} runs.')
+            say(f'Jobs read for {done + 1 - len(data["left_out"])} of {len(queue)} runs.')
     if data['stopped']:
         say(data['stopped'])
         data['notes'].append(data['stopped'])
+    if data['left_out']:
+        data['notes'].append(left_out_note(data['left_out']))
+    if data['stopped'] or data['left_out']:
         for info in data['workflows'].values():
             info['runs'] = [run for run in info['runs'] if 'jobs' in run]
+    unread(data, collections.Counter(owner.values()))
 
     if concurrency_hours and data['stopped']:
         data['notes'].append('The runner-pool measurement was skipped, the job reads having '
@@ -991,7 +1075,8 @@ def analyse(data: 'dict[str, Any]') -> 'dict[str, Any]':
     origin = parse_time(data['since'])
     assert origin is not None
     report = {'schema': 1, 'repo': data['repo'], 'window': {
-        'since': data['since'], 'until': data['until'], 'days': data['days'], 'read': {}},
+        'since': data['since'], 'until': data['until'], 'days': data['days'], 'read': {},
+        'stopped': bool(data.get('stopped'))},
         'notes': list(data.get('notes', ())), 'runs': {}, 'jobs': [], 'steps': [],
         'critical_path': {}, 'derived': {}, 'tests': {}}  # type: dict[str, Any]
     for workflow, info in data['workflows'].items():
@@ -999,6 +1084,7 @@ def analyse(data: 'dict[str, Any]') -> 'dict[str, Any]':
         report['window']['read'][workflow] = {
             'listed': sum(row['runs'] for row in listed.values()) if listed else len(info['runs']),
             'read': len(info['runs']),
+            'left_out': sum(item['workflow'] == workflow for item in data.get('left_out', ())),
             'first': min((run['created_at'] for run in info['runs']), default=None),
             'last': max((run['created_at'] for run in info['runs']), default=None)}
 
@@ -1454,7 +1540,9 @@ def summary(report: 'dict[str, Any]', findings: 'list[dict[str, str]]') -> 'str'
         for item in findings:
             if item['level'] == level:
                 out.append(f'- **{title} {item["id"]}:** {item["message"]}')
-    if not findings:
+    if not findings and (window.get('stopped') or any(row.get('left_out') for row in read.values())):
+        out.append('No threshold fired on what was read; the notes below say what was not.')
+    elif not findings:
         out.append('No threshold fired.')
     out += ['', '### Unit Tests runs', '',
             '| Event | Listed | Cancelled | Measured | Queue p50 / p90 | To mergeable p50 / p90 '
@@ -1580,7 +1668,7 @@ def main(argv: 'Optional[list[str]]' = None, *, transport: 'Optional[Transport]'
                            concurrency_hours=args.concurrency_hours,
                            budget=args.budget_minutes * 60, clock=clock,
                            progress=lambda line: print(line, file=sys.stderr, flush=True))
-        except (BudgetExceeded, OSError) as error:
+        except (BudgetExceeded, SampleUnread, OSError) as error:
             _actions.annotate('error', f'{error}. No threshold was evaluated.',
                               title='CI timing could not read the API', escape=False)
             return EXIT_API
@@ -1623,6 +1711,8 @@ def _report(args: 'argparse.Namespace', client: 'Client', data: 'dict[str, Any]'
     print(text)
     if data.get('stopped'):
         _actions.annotate('warning', data['stopped'], title='CI timing stopped early', escape=False)
+    if data.get('left_out'):
+        _actions.annotate('warning', left_out_note(data['left_out']), title='CI timing left runs out')
     for item in findings:
         kind = 'error' if item['level'] == 'hard' else 'warning'
         message = item['message'].replace('`', '').replace('%', '%25')
