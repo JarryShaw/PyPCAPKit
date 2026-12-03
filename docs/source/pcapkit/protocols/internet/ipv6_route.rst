@@ -86,22 +86,48 @@ by the rules on :ref:`Engine Support <mimic-mode>`.
    * -
      - ``wireshark``
      - as unset: ``dissect_routing6_rt0`` alone flags one for being odd, with
-       ``ei_ipv6_routing_invalid_length``, and a Source Route header's is
-       refused unset (:file:`dissectors/packet-ipv6.c`)
+       ``ei_ipv6_routing_invalid_length``, which a Source Route header's own
+       rule follows (:file:`dissectors/packet-ipv6.c`)
    * -
      - ``dpkt``
      - as unset, as ``IP6RoutingHeader.unpack`` reads ``Hdr Ext Len // 2``
-       addresses of every routing type. Of a Source Route header it drops the
-       eight octets past them and reads on, which :mod:`pcapkit` does not
-       follow, as that header's data holds whole addresses alone, so a rebuild
-       would lose them (:file:`dpkt/ip6.py`)
+       addresses of every routing type and steps over the header by its
+       ``Hdr Ext Len`` (:file:`dpkt/ip6.py`)
    * -
      - ``scapy``
      - it is refused whatever its routing type's own rules, but for a Segment
-       Routing Header, which ``IPv6ExtHdrSegmentRouting`` reads:
+       Routing Header, which ``IPv6ExtHdrSegmentRouting`` reads, and a Source
+       Route header the capture holds, as its own row has it: Scapy 2.7.0's
        ``IPv6ExtHdrRouting`` reads the others' ``8 * Hdr Ext Len`` octets as
        16-octet addresses, fails on the last eight, and leaves IPv6 a ``Raw``
        payload (:file:`scapy/layers/inet6.py`)
+   * - IPv6-Route, a Source Route header, :meth:`IPv6_Route._read_data_type_src
+       <pcapkit.protocols.internet.ipv6_route.protocol.IPv6_Route._read_data_type_src>`
+     - unset
+     - an odd ``Hdr Ext Len`` (:rfc:`2460#section-4.4`) warns on a parse and is
+       refused on a construction, and the eight octets it declares past the
+       addresses are read as ``padding``, so a rebuild keeps them; it is not
+       checked where the capture cut ``Hdr Ext Len`` or ``Routing Type``
+   * -
+     - ``wireshark``
+     - as unset, as ``dissect_routing6_rt0`` reads on but flags it with
+       error-level expert info, ``ei_ipv6_routing_invalid_length``
+       (:file:`dissectors/packet-ipv6.c`, :issue:`3316`)
+   * -
+     - ``dpkt``
+     - it is read and built silently, as ``IP6RoutingHeader.unpack`` reads
+       ``Hdr Ext Len // 2`` addresses, drops the eight octets past them and
+       reads on. Its rebuild leaves them out, which :mod:`pcapkit` does not
+       follow, as a rebuild gives the octets parsed back (:file:`dpkt/ip6.py`)
+   * -
+     - ``scapy``
+     - it is read and built silently as Scapy 2.8.0 reads it:
+       ``IP6ListField.getfield`` reads ``IPv6ExtHdrRouting``'s
+       ``8 * Hdr Ext Len`` octets as whole addresses and leaves the eight past
+       them to the next layer, which :attr:`IPv6_Route.length
+       <pcapkit.protocols.internet.ipv6_route.protocol.IPv6_Route.length>` is
+       then short of (:file:`scapy/layers/inet6.py`). One the capture cuts
+       short of that is refused, as any odd ``Hdr Ext Len`` is
    * - IPv6-Route, a Source Route header's ``Segments Left``,
        :meth:`IPv6_Route._read_data_type_src
        <pcapkit.protocols.internet.ipv6_route.protocol.IPv6_Route._read_data_type_src>`
@@ -214,11 +240,11 @@ by the rules on :ref:`Engine Support <mimic-mode>`.
        built silently (:file:`dissectors/packet-ipv6.c`, :issue:`3316`)
    * -
      - ``dpkt``
-     - as for a Source Route header
+     - as for a Source Route header's
    * -
      - ``scapy``
-     - as for a Source Route header under an even ``Hdr Ext Len``; an odd one
-       is refused, as any odd ``Hdr Ext Len`` is
+     - as for a Source Route header's under an even ``Hdr Ext Len``; an odd
+       one is refused, as any odd ``Hdr Ext Len`` is
 
 Header Schemas
 --------------
@@ -271,6 +297,7 @@ Auxiliary Functions
 .. autofunction:: pcapkit.protocols.internet.ipv6_route.schema.ipv6_route_data_selector
 .. autofunction:: pcapkit.protocols.internet.ipv6_route.schema.ipv6_route_data_length
 .. autofunction:: pcapkit.protocols.internet.ipv6_route.schema.ipv6_route_header_length
+.. autofunction:: pcapkit.protocols.internet.ipv6_route.schema.ipv6_route_scapy_tail
 
 Data Models
 -----------

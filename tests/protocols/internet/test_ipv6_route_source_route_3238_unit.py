@@ -3,11 +3,12 @@
 (GitHub issue #3238).
 
 RFC 2460 section 4.4 has a Type 0 Routing header's Hdr Ext Len two times its number of
-addresses (RFC 8200 obsoletes it, and RFC 5095 deprecates Type 0), so an odd one leaves part
-of an address: a structural refusal. The address list
+addresses (RFC 8200 obsoletes it, and RFC 5095 deprecates Type 0). The address list
 raised ``FieldValueError`` ahead of its reader's own ``ProtocolError``, and a next-layer
 fallback keeps the first loud (#2588); a ``ProtocolError`` keeps the header raw quietly. A
-real pcapkit bug at the same site stays loud.
+parse reads such a header on (#3380), so the refusal is a construction's, and under
+``PCAPKIT_MIMIC=scapy`` that of a parse cut short of what Scapy 2.8.0 reads as the header.
+A real pcapkit bug at the same site stays loud.
 
 Every case builds its own octets, so this belongs to the unit tier.
 
@@ -36,7 +37,7 @@ class SourceRouteRefusalTests(unittest.TestCase):
     def setUp(self) -> None:
         reimport_once_per_class(self)
 
-    def test_direct_parse_raises_protocol_error(self) -> None:
+    def test_a_construction_raises_protocol_error(self) -> None:
         from pcapkit.protocols.internet.ipv6_route.protocol import IPv6_Route
         from pcapkit.utilities.exceptions import FieldValueError, ProtocolError
 
@@ -45,24 +46,25 @@ class SourceRouteRefusalTests(unittest.TestCase):
             with self.subTest(hdr_ext_len=length):
                 with self.assertLogs('pcapkit', level='CRITICAL'):
                     with self.assertRaises(ProtocolError) as context:
-                        IPv6_Route(raw, len(raw))
+                        IPv6_Route.from_fields(next=59, type=0, seg_left=raw[3], data=raw[4:])
                 self.assertNotIsInstance(context.exception, FieldValueError)
                 self.assertEqual(str(context.exception),
-                                 f'IPv6-Route: [TypeNo 0] invalid format: {length * 8} octet(s) of '
-                                 'addresses, not a whole number of 16-octet entries')
+                                 f'IPv6-Route: [TypeNo 0] invalid format: Hdr Ext Len {length} is odd')
 
     def test_refused_under_ipv6_is_quiet(self) -> None:
         from pcapkit.protocols.internet.ipv6.protocol import IPv6
         from pcapkit.protocols.misc.raw.protocol import Raw
+        from pcapkit.utilities import config
 
+        # cut inside Reserved, which Scapy 2.8.0 cannot read either
         for length in (1, 3, 5, 255):
-            raw = wire.ipv6(source_route(length), nxt=43)
-            with self.subTest(hdr_ext_len=length):
+            raw = wire.ipv6(source_route(length)[:6], nxt=43)
+            with self.subTest(hdr_ext_len=length), mock.patch.object(config, 'MIMIC', 'scapy'):
                 with self.assertNoLogs('pcapkit', level='DEBUG'):
                     ipv6 = IPv6(raw, len(raw))
                     rebuilt = IPv6.from_data(ipv6.info).data
                 self.assertIs(type(ipv6.payload), Raw)
-                self.assertIn('not a whole number of 16-octet entries', ipv6.payload.info.error)
+                self.assertIn(f'Hdr Ext Len {length} is odd', ipv6.payload.info.error)
                 self.assertEqual(rebuilt.hex(), raw.hex())
 
     def test_even_lengths_are_the_control(self) -> None:

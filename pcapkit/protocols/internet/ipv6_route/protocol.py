@@ -44,7 +44,8 @@ from pcapkit.protocols.internet.ipv6_route.schema import SourceRoute as Schema_S
 from pcapkit.protocols.internet.ipv6_route.schema import Type2 as Schema_Type2
 from pcapkit.protocols.internet.ipv6_route.schema import UnknownType as Schema_UnknownType
 from pcapkit.protocols.internet.ipv6_route.schema import (ipv6_route_data_length,
-                                                          ipv6_route_header_length)
+                                                          ipv6_route_header_length,
+                                                          ipv6_route_scapy_tail)
 from pcapkit.protocols.misc.no_payload.protocol import NoPayload
 from pcapkit.protocols.schema import Schema
 from pcapkit.utilities import config
@@ -162,9 +163,12 @@ class IPv6_Route(IPv6_Ext[Data_IPv6_Route, Schema_IPv6_Route],
 
     .. versionchanged:: 1.10.0
 
-       * A Source Route header of an odd ``Hdr Ext Len`` is refused with a
-         :exc:`~pcapkit.utilities.exceptions.ProtocolError`, where it raised a
-         :exc:`~pcapkit.utilities.exceptions.FieldValueError` (:issue:`3238`).
+       * A Source Route header of an odd ``Hdr Ext Len``
+         (:rfc:`2460#section-4.4`) is read on and warned of, where it raised a
+         :exc:`~pcapkit.utilities.exceptions.FieldValueError` (:issue:`3238`),
+         the octets past its addresses kept as ``padding``; a construction
+         refuses it, and :envvar:`PCAPKIT_MIMIC` follows each engine, as
+         :ref:`mimic-mode-ipv6-route` lists (:issue:`3380`).
        * A Type 2 header whose ``Hdr Ext Len`` is not ``2``
          (:rfc:`6275#section-6.4.1`), and an RPL one whose ``Hdr Ext Len``
          gives no whole number of addresses (:rfc:`6554#section-4.2`), are
@@ -190,7 +194,10 @@ class IPv6_Route(IPv6_Ext[Data_IPv6_Route, Schema_IPv6_Route],
          :ref:`mimic-mode-ipv6-route` lists (:issue:`3352`).
        * Under :envvar:`PCAPKIT_MIMIC` set to ``'scapy'``, a header of an odd
          ``Hdr Ext Len`` is refused whatever its routing type's own rules, but
-         for a Segment Routing Header (:issue:`3355`).
+         for a Segment Routing Header (:issue:`3355`) and a Source Route header
+         the capture holds, which is read as Scapy 2.8.0 reads it, its
+         :attr:`length` short of the eight octets past its addresses, which
+         the next layer reads (:issue:`3380`).
 
     """
 
@@ -227,8 +234,19 @@ class IPv6_Route(IPv6_Ext[Data_IPv6_Route, Schema_IPv6_Route],
 
     @property
     def length(self) -> 'int':
-        """Header length of current protocol."""
-        return self._info.length
+        """Header length of current protocol.
+
+        The data model's ``length``, short of the octets
+        :func:`~pcapkit.protocols.internet.ipv6_route.schema.ipv6_route_scapy_tail`
+        leaves the next layer.
+
+        .. versionchanged:: 1.10.0
+
+           Short of those octets under :envvar:`PCAPKIT_MIMIC` set to
+           ``'scapy'`` (:issue:`3380`).
+
+        """
+        return self._info.length - getattr(self, '_tail', 0)
 
     @property
     def payload(self) -> 'ProtocolBase | NoReturn':
@@ -299,8 +317,9 @@ class IPv6_Route(IPv6_Ext[Data_IPv6_Route, Schema_IPv6_Route],
         Raises:
             ProtocolError: On a parse or a construction, if
                 :data:`~pcapkit.utilities.config.MIMIC` is ``'scapy'`` and
-                ``Hdr Ext Len`` is odd, but for a Segment Routing Header, as
-                :ref:`mimic-mode-ipv6-route` lists.
+                ``Hdr Ext Len`` is odd, but for a Segment Routing Header and
+                a Source Route header the capture holds, which Scapy 2.8.0
+                reads, as :ref:`mimic-mode-ipv6-route` lists.
 
         Warns:
             ProtocolWarning: On a rebuild of such a header.
@@ -319,9 +338,16 @@ class IPv6_Route(IPv6_Ext[Data_IPv6_Route, Schema_IPv6_Route],
             meth = name[0]
         ipv6_route = meth(schema.data, header=schema)
 
-        # NOTE: Scapy reads every routing type but the SRH as ``IPv6ExtHdrRouting``, whose 16-octet
+        # NOTE: Scapy 2.8.0 hands the last 8 octets of an odd Source Route header to the next layer, as
+        # the data selector does, unless a construction gave them as padding (#3380).
+        tail = ipv6_route_scapy_tail(schema.length, schema.type)
+        self._tail = 0 if getattr(schema.data, 'padding', b'') else tail
+
+        # NOTE: Scapy 2.7.0 reads every routing type but the SRH as ``IPv6ExtHdrRouting``, whose 16-octet
         # addresses break on the last 8 of an odd Hdr Ext Len, so IPv6 falls back to Raw (#3355).
-        if config.MIMIC == 'scapy' and schema.length % 2 and schema.type != Enum_Routing.Segment_Routing_Header:
+        cut = schema.__dict__.get('__short_read__') is not None
+        if (config.MIMIC == 'scapy' and schema.length % 2 and schema.type != Enum_Routing.Segment_Routing_Header
+                and (not tail or cut)):
             anomalous(f'{self.alias}: [TypeNo {schema.type}] invalid format: Hdr Ext Len {schema.length} is odd',
                       mimic='refuse')
 
@@ -330,7 +356,7 @@ class IPv6_Route(IPv6_Ext[Data_IPv6_Route, Schema_IPv6_Route],
             # IPv6 header, so hold NoPayload here so that membership does not raise (#2487).
             self._next = NoPayload.from_fields()  # pylint: disable=attribute-defined-outside-init
             return ipv6_route
-        return self._decode_next_layer(ipv6_route, schema.next, length - ipv6_route.length)
+        return self._decode_next_layer(ipv6_route, schema.next, length - ipv6_route.length + self._tail)
 
     def make(self, *,
              dst: 'Optional[IPv6Address | str | int| bytes]' = None,
@@ -504,6 +530,9 @@ class IPv6_Route(IPv6_Ext[Data_IPv6_Route, Schema_IPv6_Route],
         """
         #: bool: If the protocol is used as an IPv6 extension header.
         self._extf = extension
+        #: int: Octets the header declares that the next layer reads, as
+        #: :attr:`length` has it.
+        self._tail = 0
 
         # call super __post_init__
         super().__post_init__(file, length, extension=extension, **kwargs)  # type: ignore[arg-type]
@@ -668,30 +697,38 @@ class IPv6_Route(IPv6_Ext[Data_IPv6_Route, Schema_IPv6_Route],
             Parsed route data.
 
         Raises:
-            ProtocolError: If ``Hdr Ext Len`` is odd; on a construction, if
+            ProtocolError: On a construction, if ``Hdr Ext Len`` is odd, or
                 ``Segments Left`` exceeds ``n``, ``Hdr Ext Len`` over ``2``
                 (:rfc:`2460#section-4.4`), unless
                 :data:`~pcapkit.utilities.config.MIMIC` names an engine that
                 accepts it, as :ref:`mimic-mode-ipv6-route` lists.
 
         Warns:
-            ProtocolWarning: If, on a parse or a rebuild, ``Segments Left``
-                exceeds ``n``, unless :data:`~pcapkit.utilities.config.MIMIC`
-                names an engine that accepts it.
+            ProtocolWarning: If, on a parse or a rebuild, ``Hdr Ext Len`` is
+                odd, or ``Segments Left`` exceeds ``n``, unless
+                :data:`~pcapkit.utilities.config.MIMIC` names an engine that
+                accepts it. The eight octets an odd ``Hdr Ext Len`` declares
+                past the addresses are then ``padding``, or the next layer's
+                where :func:`~pcapkit.protocols.internet.ipv6_route.schema.ipv6_route_scapy_tail`
+                leaves them to it. ``Hdr Ext Len`` is not checked where the
+                capture cut it or ``Routing Type``.
 
         .. versionchanged:: 1.10.0
 
            Such a ``Segments Left`` is warned of, where it was read silently
-           (:issue:`3352`).
+           (:issue:`3352`), and such a ``Hdr Ext Len`` read on and warned of,
+           where it was refused (:issue:`3380`).
 
         """
-        # ``header.length`` is ``Hdr Ext Len``, in 8-octet units (:rfc:`8200
-        # #section-4.4`), not octets. Each 16-octet address costs 2 of those
-        # units, so a well-formed Source Route header always carries an even
-        # ``Hdr Ext Len``; a check that assumes it is a total octet count
-        # rejects most well-formed headers.
-        if header.length % 2 != 0:
-            raise ProtocolError(f'{self.alias}: [TypeNo {header.type}] invalid format')
+        # ``header.length`` is Hdr Ext Len, in 8-octet units (RFC 8200 s4.4), not octets: each
+        # 16-octet address costs 2, so an odd one leaves 8 octets past the addresses (#3380).
+        record = header.__dict__.get('__short_read__')
+        if header.length % 2 and (record is None or record[0] not in ('length', 'type')):
+            # NOTE: Wireshark's ``dissect_routing6_rt0`` flags it and reads on, so it is as unset (#3316);
+            # a Routing Type the capture cut reads as 0, so the rule is not checked there.
+            nonconforming(f'{self.alias}: [TypeNo {header.type}] invalid format: '
+                          f'Hdr Ext Len {header.length} is odd',
+                          mimic=self._mimic(None))
 
         # NOTE: ``n`` is from Hdr Ext Len, as a cut capture holds fewer; Wireshark's
         # ``dissect_routing6_rt0`` flags such a Segments Left and reads on, so it is as unset (#3352).
@@ -709,6 +746,10 @@ class IPv6_Route(IPv6_Ext[Data_IPv6_Route, Schema_IPv6_Route],
             reserved=schema.reserved,
             ip=tuple(schema.ip),
         )
+        if schema.padding:
+            ipv6_route.__update__({
+                'padding': schema.padding,
+            })
         return ipv6_route
 
     def _read_data_type_2(self, schema: 'Schema_Type2', *, header: 'Schema_IPv6_Route') -> 'Data_Type2':
@@ -950,6 +991,7 @@ class IPv6_Route(IPv6_Ext[Data_IPv6_Route, Schema_IPv6_Route],
                             dst: 'Optional[IPv6Address]' = None,
                             ip: 'Optional[list[IPv6Address | str | bytes | int]]' = None,
                             reserved: 'bytes' = b'\x00\x00\x00\x00',
+                            padding: 'bytes' = b'',
                             **kwargs: 'Any') -> 'Schema_SourceRoute':
         """Make IPv6-Route Source Route data.
 
@@ -959,25 +1001,51 @@ class IPv6_Route(IPv6_Ext[Data_IPv6_Route, Schema_IPv6_Route],
             dst: destination IPv6 address
             ip: list of IPv6 addresses
             reserved: the four reserved octets
+            padding: octets past the addresses, which
+                :rfc:`2460#section-4.4` fixes at none; empty, or the eight an
+                odd ``Hdr Ext Len`` leaves, written as given
             **kwargs: arbitrary keyword arguments
 
         Returns:
             Constructed route data schema.
 
         Raises:
-            ProtocolError: If ``reserved`` is not four octets.
+            ProtocolError: If ``reserved`` is not four octets, or ``padding`` is
+                not :obj:`bytes`, or is neither empty nor eight octets, under
+                any :data:`~pcapkit.utilities.config.MIMIC`, but for a rebuild
+                of a header whose ``padding`` the capture cut.
+
+        Note:
+            An eight-octet ``padding`` is not refused here but by
+            :meth:`_read_data_type_src`, so
+            :meth:`~pcapkit.protocols.protocol.Protocol.from_fields` refuses
+            the odd ``Hdr Ext Len`` it gives, unless
+            :data:`~pcapkit.utilities.config.MIMIC` accepts it, and a rebuild
+            of a parse that read one round-trips.
+
+        .. versionchanged:: 1.10.0
+
+           Takes ``padding``, empty or eight octets (:issue:`3380`).
 
         """
         if route is not None:
             ip = cast('list[IPv6Address | str | bytes | int]', route.ip)
             reserved = self._fill_short_read(getattr(route, 'reserved', b'\x00\x00\x00\x00'),
                                              size=4, model=route, field='data')
+            padding = getattr(route, 'padding', b'')
         else:
             ip = [] if ip is None else ip
+        if not isinstance(padding, (bytes, bytearray)):
+            raise ProtocolError(f'{self.alias}: invalid padding: must be bytes, not {padding!r}')
+        # NOTE: A parse reads the eight octets an odd Hdr Ext Len leaves, or fewer where the capture cut
+        # them; another length declares a Hdr Ext Len the octets do not fill, or reads back as an address.
+        if len(padding) not in (0, 8) and (route is None or route.get('__short_read__') is None):
+            raise ProtocolError(f'{self.alias}: invalid padding: must be empty or 8 octets, not {len(padding)}')
 
         return Schema_SourceRoute(
             reserved=self._make_octets(reserved, size=4, name='reserved octets'),
             ip=ip,
+            padding=bytes(padding),
         )
 
     def _make_data_type_2(self, type: 'Enum_Routing', route: 'Optional[Data_Type2]' = None, *,

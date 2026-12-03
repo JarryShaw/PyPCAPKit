@@ -12,9 +12,9 @@ from pcapkit.corekit.fields.ipaddress import IPv6AddressField
 from pcapkit.corekit.fields.misc import PayloadField, SchemaField, SwitchField
 from pcapkit.corekit.fields.numbers import EnumField, UInt8Field
 from pcapkit.corekit.fields.strings import BitField, BytesField, PaddingField
-from pcapkit.corekit.schema.entries import whole_entries
 from pcapkit.corekit.schema.ext_len import ext_len_to_octets
 from pcapkit.protocols.schema import EnumSchema, Schema, schema_final
+from pcapkit.utilities import config
 from pcapkit.utilities.logging import SPHINX_TYPE_CHECKING
 
 __all__ = [
@@ -94,6 +94,29 @@ def ipv6_route_header_length(hdr_ext_len: 'int') -> 'int':
     return ext_len_to_octets(hdr_ext_len)
 
 
+def ipv6_route_scapy_tail(hdr_ext_len: 'int', type: 'Enum_Routing | int') -> 'int':
+    """Octets of an IPv6-Route header that Scapy 2.8.0 hands to the next layer.
+
+    ``IP6ListField.getfield`` in Scapy 2.8.0's :file:`scapy/layers/inet6.py`
+    reads ``IPv6ExtHdrRouting``'s ``8 * Hdr Ext Len`` octets as whole 16-octet
+    addresses and leaves a remainder short of one to the payload, so under
+    :data:`~pcapkit.utilities.config.MIMIC` set to ``'scapy'`` an odd
+    ``Hdr Ext Len`` of a Source Route header leaves the next layer its last
+    eight octets (:issue:`3380`).
+
+    Args:
+        hdr_ext_len: raw ``Hdr Ext Len`` field value, as read off the wire.
+        type: Routing type.
+
+    Returns:
+        ``8`` for such a header, ``0`` otherwise.
+
+    """
+    if config.MIMIC == 'scapy' and hdr_ext_len % 2 and type == Enum_Routing.Source_Route:
+        return 8
+    return 0
+
+
 def ipv6_route_data_selector(pkt: 'dict[str, Any]') -> 'Field':
     """Selector function for :attr:`IPv6_Route.data` field.
 
@@ -103,14 +126,17 @@ def ipv6_route_data_selector(pkt: 'dict[str, Any]') -> 'Field':
     Returns:
         A :class:`~pcapkit.corekit.fields.misc.SchemaField` wrapped
         :class:`~pcapkit.protocols.internet.ipv6_route.schema.RoutingType`
-        instance based on :attr:`IPv6_Route.type <pcapkit.protocols.internet.ipv6_route.schema.IPv6_Route.type>`.
+        instance based on :attr:`IPv6_Route.type <pcapkit.protocols.internet.ipv6_route.schema.IPv6_Route.type>`,
+        short of the octets :func:`ipv6_route_scapy_tail` leaves the next
+        layer.
 
     """
     type = cast('Enum_Routing', pkt['type'])
+    length = cast('int', pkt['length'])
     schema = RoutingType.registry[type]
     # NOTE: The data ends with its span, so a Type 2 home address a Hdr Ext Len below 2 cuts is
     # the short read it records, with no overrun warned of (#3270).
-    return SchemaField(length=ipv6_route_data_length(cast('int', pkt['length'])), schema=schema,
+    return SchemaField(length=ipv6_route_data_length(length) - ipv6_route_scapy_tail(length, type), schema=schema,
                        packet={'__data_end__': True})
 
 
@@ -157,22 +183,31 @@ class UnknownType(RoutingType):
 
 @schema_final
 class SourceRoute(RoutingType, code=Enum_Routing.Source_Route):
-    """Header schema for IPv6-Route source route routing data."""
+    """Header schema for IPv6-Route source route routing data.
+
+    .. versionchanged:: 1.10.0
+
+       New field :attr:`padding` (:issue:`3380`).
+
+    """
 
     #: Reserved.
     reserved: 'bytes' = PaddingField(length=4)
     #: Addresses. ``Hdr Ext Len`` is twice their number (:rfc:`2460#section-4.4`,
     #: the only text giving the Type 0 layout: :rfc:`8200` obsoletes it, and
-    #: :rfc:`5095` deprecates Type 0), so an odd one leaves part of an address,
-    #: which :func:`~pcapkit.corekit.schema.entries.whole_entries` refuses.
+    #: :rfc:`5095` deprecates Type 0), so an odd one leaves eight octets past
+    #: them, which are :attr:`padding`.
     ip: 'list[IPv6Address]' = ListField(
-        length=whole_entries(lambda pkt: pkt['__length__'], 16,
-                             'IPv6-Route: [TypeNo 0] invalid format: {__length__} octet(s) of addresses'),
+        length=lambda pkt: pkt['__length__'] // 16 * 16,
         item_type=IPv6AddressField(),
     )
+    #: Octets ``Hdr Ext Len`` declares past the addresses, which
+    #: :rfc:`2460#section-4.4` fixes at none.
+    padding: 'bytes' = PayloadField(default=b'')
 
     if TYPE_CHECKING:
-        def __init__(self, reserved: 'bytes', ip: 'list[IPv6Address | str | int | bytes]') -> 'None': ...
+        def __init__(self, reserved: 'bytes', ip: 'list[IPv6Address | str | int | bytes]',
+                     padding: 'bytes' = b'') -> 'None': ...
 
 
 @schema_final
