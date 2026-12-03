@@ -323,7 +323,8 @@ class Type2HdrExtLenTests(unittest.TestCase):
                 data = type2(hdr_ext_len) + TCP
                 with self.subTest(mimic=value, hdr_ext_len=hdr_ext_len), mimic(value):
                     if value == 'scapy' and hdr_ext_len % 2:
-                        with self.assertRaisesRegex(ProtocolError, 'not 2'):
+                        # as any odd Hdr Ext Len is (#3355)
+                        with self.assertRaisesRegex(ProtocolError, f'Hdr Ext Len {hdr_ext_len} is odd$'):
                             IPv6_Route(data)
                         continue
                     _, parsed, octets, rebuilt = read(IPv6_Route, data)
@@ -413,7 +414,8 @@ class RPLAddressCountTests(unittest.TestCase):
         from pcapkit.protocols.internet.ipv6_route.protocol import IPv6_Route
         from pcapkit.utilities.exceptions import ProtocolError
 
-        # what each engine does by case: silent, a warning, or a refusal
+        # what each engine does by case: silent, a warning, or a refusal; Scapy's is of an odd
+        # Hdr Ext Len (#3355)
         expected = {
             'wireshark': ('silent', 'refused', 'silent', 'warns', 'silent'),
             'dpkt': ('silent',) * 5,
@@ -424,7 +426,8 @@ class RPLAddressCountTests(unittest.TestCase):
                 data = route + TCP
                 with self.subTest(mimic=value, case=label), mimic(value):
                     if outcome == 'refused':
-                        with self.assertRaisesRegex(ProtocolError, 'no whole number of addresses'):
+                        reason = 'is odd' if value == 'scapy' else 'no whole number of addresses'
+                        with self.assertRaisesRegex(ProtocolError, reason):
                             IPv6_Route(data)
                         continue
                     _, parsed, octets, _ = read(IPv6_Route, data)
