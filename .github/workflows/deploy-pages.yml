@@ -103,6 +103,12 @@ jobs:
         with:
           python-version: ${{ steps.python-versions.outputs.latest }}
 
+      # #3404: the Scapy `dev` installs is the release .github/constraints.txt
+      # pins, as unit-tests.yml's step of the same name has it.
+      - name: Pin Scapy for pip
+        shell: bash
+        run: echo "PIP_CONSTRAINT=$GITHUB_WORKSPACE/.github/constraints.txt" >> "$GITHUB_ENV"
+
       # `PCAPKIT_SPHINX` makes the `if SPHINX_TYPE_CHECKING:` TypedDicts visible
       # to autodoc; `PCAPKIT_DEVMODE` logs at DEBUG with untrimmed tracebacks,
       # so an autodoc import failure is legible. Both are read at import time,

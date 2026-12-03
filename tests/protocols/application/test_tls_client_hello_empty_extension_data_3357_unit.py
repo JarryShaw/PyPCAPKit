@@ -13,7 +13,7 @@ Wireshark 4.6.10's ``ssl_dissect_hnd_extension`` (``epan/dissectors/packet-tls-u
 nothing for any of them in a ``ClientHello``, so ``ssl_end_vector`` flags the octets with
 ``malformed_trailing_data`` and reads on: tshark 4.6.10 reports "2 trailing bytes were unprocessed"
 in a TLS and a DTLS hello alike. Under ``PCAPKIT_MIMIC=wireshark`` the body is therefore as unset
-(#3316). dpkt 1.9.8's ``parse_extensions`` keeps each body as its octets, and Scapy 2.7.0 reads
+(#3316). dpkt 1.9.8's ``parse_extensions`` keeps each body as its octets, and Scapy 2.8.0 reads
 ``signed_certificate_timestamp`` as ``TLS_Ext_Unknown`` and the others' octets as a ``Raw`` payload
 after their ``MayEnd`` length, all silently, so a TLS record's is read and built under each; neither
 dissects DTLS, so a DTLS record's is as unset. Every case builds its octets in memory.

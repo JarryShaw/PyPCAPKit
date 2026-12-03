@@ -45,7 +45,7 @@ from ipaddress import ip_address
 from typing import TYPE_CHECKING
 from unittest import mock
 
-from tests._support import close_extractor, reimport_once_per_class
+from tests._support import close_extractor, reimport_once_per_class, skip_unless_pinned
 
 if TYPE_CHECKING:
     from typing import Any, Iterator, Optional
@@ -205,20 +205,18 @@ class SCTPStopTests(unittest.TestCase):
 
     @unittest.skipUnless(HAS_SCAPY, 'scapy not installed')
     def test_the_installed_scapy_agrees(self) -> None:
-        import scapy
+        from scapy import VERSION
         from scapy.config import conf
         from scapy.layers.sctp import SCTP
 
         from pcapkit.toolkit.pcap import _SCAPY_SCTP_CHUNKS
 
-        # NOTE: Scapy is only floored, so a release dissecting another set skips here rather than
-        # failing every pull request, as test_pyshark_encap_map.py's RealSweepTests skips off 4.6.9.
+        # NOTE: held to the release CI pins alone, so a bump of the pin re-checks the set (#3404).
+        skip_unless_pinned(self, 'scapy', VERSION)
         known = {code for code in range(256)
                  if SCTP().default_payload_class(chunk(code)) is not conf.raw_layer}
-        if known != _SCAPY_SCTP_CHUNKS:
-            self.skipTest(f'Scapy {scapy.__version__} dissects SCTP chunk types {sorted(known)}, adding '
-                          f'{sorted(known - _SCAPY_SCTP_CHUNKS)} and dropping {sorted(_SCAPY_SCTP_CHUNKS - known)}; '
-                          'refresh _SCAPY_SCTP_CHUNKS in pcapkit/toolkit/pcap.py and its version (#3230)')
+        self.assertEqual(known, _SCAPY_SCTP_CHUNKS, 'refresh _SCAPY_SCTP_CHUNKS in pcapkit/toolkit/pcap.py '
+                         f'and its version for Scapy {VERSION} (#3230)')
 
 
 def fragment(*, v6: bool, num: int, fo: int, mf: bool, payload: bytes, timestamp: float) -> 'Any':

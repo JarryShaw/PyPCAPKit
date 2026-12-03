@@ -301,10 +301,7 @@ by the rules on :ref:`Engine Support <mimic-mode>`.
        and drops the buffer otherwise (:file:`scapy/layers/inet.py`).
        ``defragment6`` never reads **M**, so an IPv6 datagram ends at the
        furthest octet received once a fragment with **M** clear has come,
-       taking the fragments in order of offset (:file:`scapy/layers/inet6.py`).
-       Scapy 2.7.0's ``defragment6`` keeps them in arrival order instead, its
-       sort never moving one, which :mod:`pcapkit` does not follow, as that
-       reads fragments arriving out of order as overlaps and holes
+       taking the fragments in order of offset (:file:`scapy/layers/inet6.py`)
    * - IPv4 and IPv6 reassembly, a fragment with **MF** clear ending past an
        earlier one, :meth:`IP.reassembly
        <pcapkit.foundation.reassembly.ip.reassembly.IP.reassembly>`

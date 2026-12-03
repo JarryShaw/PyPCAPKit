@@ -1,0 +1,8 @@
+# The releases CI installs, read through PIP_CONSTRAINT by every workflow job that
+# installs Scapy (#3404). A constraint installs nothing by itself, and the extras in
+# pyproject.toml keep their floors (#1572).
+#
+# scapy: the release the `scapy` Mimic Mode rows and their tests follow. Dependabot's
+# `/` job reads this file and proposes each bump, which re-checks every row;
+# tests/project/test_scapy_pin_3404.py fails until the docs name the new release.
+scapy==2.8.*

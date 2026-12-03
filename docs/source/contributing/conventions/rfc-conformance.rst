@@ -73,6 +73,13 @@ not (:issue:`3214`).
 *  **A fresh construction builds a value the RFC refuses only when a value is set
    and its engine accepts that value**; otherwise construction refuses
    (:issue:`3234`).
+*  **The** ``scapy`` **rows follow Scapy 2.8.0**, the release CI installs: every
+   workflow job that installs Scapy reads the ``scapy==2.8.*`` pin in
+   :file:`.github/constraints.txt` through ``PIP_CONSTRAINT`` (:issue:`3404`). A
+   row is checked against that release, and a bump of the pin, which Dependabot
+   proposes, re-checks every row. The ``Scapy`` extra keeps its floor
+   (:issue:`1572`). :file:`tests/project/test_scapy_pin_3404.py` fails on a job
+   installing Scapy without the pin, and on a pin these pages do not name.
 *  **A new site gets its rows in the Mimic Mode table of the page that owns it**,
    one per value, in the change that adds the site. A page's first site adds the
    section, under a ``mimic-mode-`` label naming the page, as ``mimic-mode-tcp``,

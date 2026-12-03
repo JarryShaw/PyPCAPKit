@@ -86,7 +86,7 @@ class TestNoBufferExpiresByTime(unittest.TestCase):
     def test_fragments_past_the_rfc_deadline(self) -> None:
         from pcapkit.foundation.reassembly.data import Completion
 
-        # NOTE: 61 s is just past the RFC's 60, and 1e9 s is the gap #3257 measured on Scapy 2.7.0.
+        # NOTE: 61 s is just past the RFC's 60, and Scapy 2.8.0 reassembles across 1e9 s (#3257).
         for gap in (61, 1_000_000_000):
             for v6 in (False, True):
                 frames = [(START, fragment(v6=v6, offset=0, mf=True, data=DATAGRAM[:CUT])),

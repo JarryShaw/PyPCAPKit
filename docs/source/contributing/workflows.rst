@@ -2371,6 +2371,10 @@ Dependabot opens every dependency bump, weekly, from :file:`.github/dependabot.y
   Dependabot proposes bumps to both, which the owner accepted, so each bump is
   reviewed against the docs build rather than held back. The benchmark's
   :file:`requirements-*.txt` files are watched because nothing else moves them.
+  The ``/`` job reads requirements files one directory down, and so
+  :file:`.github/constraints.txt`, the ``scapy`` pin that every job installing
+  Scapy takes through ``PIP_CONSTRAINT``. Its bump re-checks the ``scapy`` Mimic
+  Mode rows, as :ref:`rfc-conformance` has it (:issue:`3404`).
 * ``github-actions`` over ``/``, per `Action Pins`_ above.
 
 Each entry's ``target-branch`` is ``develop``, so a version update lands with the next
