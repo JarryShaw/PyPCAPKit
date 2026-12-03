@@ -197,7 +197,11 @@ class TestACutFragment(unittest.TestCase):
                 self.assertFalse(reasm._cut_short(first))  # pylint: disable=protected-access
                 reasm(first)
                 reasm(cut(v6=v6, num=2, fo=16, mf=False, payload=DATA[16:24], declared=8))
-                self.assertEqual(summary(reasm), [((1, 2), Completion.COMPLETE, DATA[:24])])
+                if v6:
+                    # NOTE: ``frag_plen`` is then below 0, so the fragment carries no data (#3356).
+                    self.assertEqual(summary(reasm), [((2,), Completion.PARTIAL, (DATA[16:24],))])
+                else:
+                    self.assertEqual(summary(reasm), [((1, 2), Completion.COMPLETE, DATA[:24])])
 
     def test_the_payload_length_counts_the_unfragmentable_part(self) -> None:
         from pcapkit.foundation.reassembly.ipv6.reassembly import IPv6

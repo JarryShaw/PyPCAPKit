@@ -140,8 +140,9 @@ Departures from the procedure above:
   datagram, the first fragment with **MF** clear fixes ``TDL``, an octet
   several fragments hold comes from the one with the lowest offset, the
   earliest of equal ones, and a fragment the capture cut short, holding fewer
-  octets than its header declares, stays out of reassembly, as Wireshark's do
-  (:issue:`3227`, :issue:`3288`, :ref:`mimic-mode-reassembly-ip`).
+  octets than its header declares, or one carrying no data, stays out of
+  reassembly, as Wireshark's do (:issue:`3227`, :issue:`3288`, :issue:`3356`,
+  :ref:`mimic-mode-reassembly-ip`).
 * With :envvar:`PCAPKIT_MIMIC` at ``scapy``, an IPv4 datagram completes only
   at a fragment with **MF** clear, as Scapy's ``_defrag_ip_pkt`` does, and is
   abandoned there as
@@ -363,6 +364,37 @@ by the rules on :ref:`Engine Support <mimic-mode>`.
        as unset: ``defragment6`` fills the cut before the next fragment with
        ``X`` octets after a warning (:file:`scapy/layers/inet6.py`), a flag
        read as unset (:issue:`3316`)
+   * - IPv4 and IPv6 reassembly, a fragment that carries no data,
+       :meth:`IP.reassembly
+       <pcapkit.foundation.reassembly.ip.reassembly.IP.reassembly>`
+     - unset
+     - it joins its datagram, adding no octet, and one with **MF** clear ends
+       the datagram at its offset, as neither :rfc:`791#section-3.2` nor
+       :rfc:`8200#section-4.5` forbids an empty fragment
+   * -
+     - ``wireshark``
+     - it stays out of reassembly, so an empty tail ends no datagram:
+       ``dissect_ip_v4`` calls ``fragment_add_check`` only when ``ip_len``
+       exceeds ``hlen``, and ``dissect_fraghdr`` only when ``frag_plen``, the
+       Payload Length less the headers up to the Fragment header's end, is
+       above 0 (:file:`dissectors/packet-ip.c`,
+       :file:`dissectors/packet-ipv6.c`). An IPv6 Payload Length of 0 carries
+       none: Wireshark presumes no TSO for IPv6 by default, so it reads no
+       octet past the fixed header
+   * -
+     - ``dpkt``
+     - as unset, since DPKT reassembles nothing (:file:`dpkt/ip.py`,
+       :file:`dpkt/ip6.py`)
+   * -
+     - ``scapy``
+     - it joins its datagram, adding no octet: ``_defrag_ip_pkt`` takes
+       ``ip.len - (ip.ihl << 2)``, 0, as its length
+       (:file:`scapy/layers/inet.py`), and ``defragment6`` appends nothing for
+       it (:file:`scapy/layers/inet6.py`). Where the first IPv4 fragment to
+       arrive at offset zero is an empty one, ``_defrag_ip_pkt`` rebuilds the
+       datagram on its payload class, ``NoPayload``, dropping the octets joined,
+       which :mod:`pcapkit` does not follow, as its datagram holds those octets
+       for its own analysis to parse rather than a packet Scapy rebuilds
    * - IPv4 reassembly, a fragment whose Total Length is not 0 but less than
        its header length, :meth:`IP.reassembly
        <pcapkit.foundation.reassembly.ip.reassembly.IP.reassembly>`
