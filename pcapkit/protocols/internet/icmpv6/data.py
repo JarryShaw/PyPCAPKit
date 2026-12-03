@@ -735,7 +735,7 @@ class CompressedName(Data):
 
 @info_final
 class RawName(Data):
-    """Data model for a DNS Search List name kept as its octets, as Wireshark reads it.
+    """Data model for a DNS Search List name kept as its octets, as Wireshark or Scapy reads it.
 
     Under :data:`~pcapkit.utilities.config.MIMIC` ``'wireshark'``, a name whose
     own labels hold a bitstring label (:rfc:`2673#section-3.1`), or run past
@@ -744,7 +744,10 @@ class RawName(Data):
     name of plain labels over the 255 octets of :rfc:`1035#section-2.3.4`
     (:issue:`3327`), and one whose own labels hold another extended label
     (:rfc:`6891#section-5`), up to that label's first octet (:issue:`3330`),
-    both with no :attr:`name`.
+    both with no :attr:`name`. Under ``'scapy'``, a name whose own labels
+    hold a label type other than a plain label or a pointer, or run past the
+    option, is read as one, as ``DomainNameListField.m2i`` reads it
+    (:issue:`3331`).
 
     .. versionadded:: 1.10.0
 
@@ -752,6 +755,8 @@ class RawName(Data):
 
     #: Name in presentation form (:rfc:`1035#section-5.1`), as
     #: :meth:`~pcapkit.protocols.internet.icmpv6.protocol.ICMPv6._read_dnssl_name`
+    #: or, under ``'scapy'``,
+    #: :meth:`~pcapkit.protocols.internet.icmpv6.protocol.ICMPv6._read_dnssl_m2i`
     #: reads it; :obj:`None` where Wireshark takes its pointers as looping,
     #: the name as too long, or its own labels as holding another extended
     #: label.
@@ -773,7 +778,8 @@ class DNSSLOption(NDOption):
     .. versionchanged:: 1.10.0
 
        :attr:`domain_names` may hold a :class:`CompressedName` (:issue:`3281`)
-       or a :class:`RawName` (:issue:`3326`, :issue:`3327`, :issue:`3330`).
+       or a :class:`RawName` (:issue:`3326`, :issue:`3327`, :issue:`3330`,
+       :issue:`3331`).
 
     """
 
@@ -785,7 +791,9 @@ class DNSSLOption(NDOption):
     #: :data:`~pcapkit.utilities.config.MIMIC` ``'wireshark'``, one ending at a
     #: compression pointer as a :class:`CompressedName`, and one whose own
     #: labels hold an extended label, run past the option or are over 255
-    #: octets as a :class:`RawName`.
+    #: octets as a :class:`RawName`; under ``'scapy'``, one whose own labels
+    #: hold a label type other than a plain label or a pointer, or run past
+    #: the option, as a :class:`RawName`.
     domain_names: 'tuple[str | CompressedName | RawName, ...]'
     #: Octets past the last name, as captured; zeros for a conformant sender,
     #: or from the first name holding a compression pointer on (:issue:`3268`),

@@ -117,6 +117,7 @@ Octets      Bits        Name                    Description
    .. automethod:: _make_nd_length
    .. automethod:: _read_dnssl_name
    .. automethod:: _read_dnssl_labels
+   .. automethod:: _read_dnssl_m2i
    .. automethod:: _verify_pseudo_checksum
 
 .. _mimic-mode-icmpv6:
@@ -184,8 +185,23 @@ by the rules on :ref:`Engine Support <mimic-mode>`.
    * -
      - ``scapy``
      - it ends the list silently, and is built. ``DomainNameListField.m2i``
-       reads it on, the pointer's first octet as a label length
-       (:file:`scapy/layers/inet6.py`)
+       reads it on, the pointer's first octet as a label length. A name whose
+       own labels hold a label type other than a plain label or a pointer, or
+       run past the option, a pointer cut there included, which unset refuses
+       (:rfc:`8106#section-5.2`, :rfc:`1035#section-3.1`), is read silently
+       as ``m2i`` reads it, as a
+       :class:`~pcapkit.protocols.internet.icmpv6.data.RawName` of its octets,
+       and built; one running past ends the list. ``m2i`` decodes the names
+       as UTF-8, an octet that is not as a backslash escape of four
+       characters, and reads each label as the code point of its first
+       character, then that many characters, cut at the option's end, up to
+       a zero character; the name is those labels in presentation form, each
+       as UTF-8 (:file:`scapy/layers/inet6.py`, :file:`scapy/compat.py`).
+       Two departures stay open: a name unset reads is read by its octets,
+       where ``m2i`` counts characters past an octet over ``0x7F``
+       (:issue:`3382`), and the list ends at the first zero octet that starts
+       no name, where ``m2i`` reads on past a run of zeros to a later name
+       (:issue:`3383`)
    * - ICMPv6, a DNS Search List name over 255 octets, :meth:`ICMPv6._read_opt_dnssl
        <pcapkit.protocols.internet.icmpv6.protocol.ICMPv6._read_opt_dnssl>`
      - unset

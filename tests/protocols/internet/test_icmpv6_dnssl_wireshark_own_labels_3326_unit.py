@@ -14,8 +14,8 @@ name's own labels as it reads a pointer's target. Under ``wireshark``:
   message is refused;
 * another extended label among them ends the name past its first octet, as #3330's
   module tests;
-* a rebuild is byte-exact, and a construction builds a ``RawName`` only under
-  ``wireshark``.
+* a rebuild is byte-exact, and a construction builds a ``RawName``, which unset and
+  ``dpkt`` refuse; ``scapy`` reads these names as #3331's module tests.
 
 tshark 4.6.10 reads each case as the oracle of #3304's module does, the port of
 ``expand_dns_name`` this module holds the reads to. Every octet string is built here.
@@ -44,8 +44,8 @@ if TYPE_CHECKING:
 #: site, interpreter-independent pure Python.
 __tier__ = 'LATEST'
 
-#: Every ``PCAPKIT_MIMIC`` value but ``wireshark``.
-OTHERS = (None, 'dpkt', 'scapy')
+#: The ``PCAPKIT_MIMIC`` values that refuse each name here; ``scapy`` reads them as #3331's module tests.
+STRICT = (None, 'dpkt')
 
 #: Four 255-bit bitstring labels: 288 characters of text, past ``MAX_DNAME_LEN``.
 BITSTRINGS = (b'\x41\xff' + bytes(range(32))) * 4
@@ -155,12 +155,12 @@ class TestDNSSLWiresharkOwnLabels(unittest.TestCase):
             self.assertEqual((type(layer), messages), (Raw, []))
 
     def assertReads(self, packet: bytes, *expected: 'Any') -> 'Any':  # pylint: disable=invalid-name
-        """``packet``'s names read as ``expected``, as :func:`names_of` reads them, rebuilt; refused but by ``wireshark``."""
+        """``packet``'s names read as ``expected``, as :func:`names_of` reads them, rebuilt; refused under :data:`STRICT`."""
         layer, option = self.read(packet)
         self.assertEqual(option.domain_names, expected)
         self.assertEqual([self.observed(name) for name in option.domain_names], names_of(packet))
         self.assertRebuilds(layer)
-        for value in OTHERS:
+        for value in STRICT:
             with self.subTest(mimic=value):
                 self.assertRefused(packet, value)
         return option
@@ -272,7 +272,7 @@ class TestDNSSLWiresharkOwnLabels(unittest.TestCase):
                 self.assertEqual((made.data.hex(), messages), (packet.hex(), []))
                 self.assertEqual(made.info, self.read(packet)[0].info)
                 self.assertRebuilds(made)
-                for value in OTHERS:
+                for value in STRICT:
                     with self.subTest(mimic=value), self.mimic(value), reported():
                         with self.assertRaisesRegex(ProtocolError, 'ICMPv6: invalid format: '):
                             self.build(given, *later)

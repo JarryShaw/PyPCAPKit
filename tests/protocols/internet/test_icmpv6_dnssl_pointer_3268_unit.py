@@ -17,7 +17,8 @@ lays them out and forbids the compressed form of its section 4.1.4. As ruled on 
   taking its first octet as a label length, so a construction builds it; ``dpkt`` reads
   no ND option, so it is as unset;
 * a name past the pointer is padding, unread, while a structural failure before or at
-  it still refuses, quietly behind IPv6 (#2588).
+  it still refuses, quietly behind IPv6 (#2588), but under ``scapy`` for a name's own
+  labels, which ``m2i`` reads (#3331).
 
 The value is patched where the reader looks it up, as ``config.MIMIC``. Every octet
 string is built here, the capture :func:`pcapkit.extract` reads included.
@@ -284,6 +285,8 @@ class TestDNSSLPointer(unittest.TestCase):
         ):
             packet = RA + option
             for value in VALUES:
+                if value == 'scapy' and label != 'Length 0':
+                    continue  # DomainNameListField.m2i reads such a name, as #3331's module tests
                 with self.subTest(case=label, mimic=value), self.mimic(value):
                     with warnings.catch_warnings():
                         warnings.simplefilter('ignore')
