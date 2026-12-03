@@ -11,7 +11,7 @@ structure, or the raw octets in one its RFC defines no structure for, as in a
 TLS record for a DTLS-only type. With :envvar:`PCAPKIT_MIMIC` at ``wireshark``,
 the message chooses as Wireshark's ``ssl_dissect_hnd_extension`` reads it, and at
 ``scapy``, in a TLS record, as Scapy's ``_ExtensionsField.m2i`` does
-(:ref:`mimic-mode`).
+(:ref:`mimic-mode-ssl`).
 
 """
 
@@ -36,9 +36,9 @@ from pcapkit.utilities import config
 __all__ = [
     'Extension', 'UnknownExtension', 'Empty', 'Opaque8', 'Opaque16', 'Opaque24',
     'ServerName', 'ServerNameList', 'ServerNameExtension',
-    'OCSPStatusRequest', 'WiresharkOCSPStatusRequest', 'CertificateStatusRequest',
-    'WiresharkCertificateStatusRequest', 'CertificateStatus', 'OCSPResponseList', 'WiresharkCertificateStatus',
-    'StatusRequestExtension',
+    'OCSPStatusRequest', 'WiresharkOCSPStatusRequest', 'ScapyOCSPStatusRequest', 'CertificateStatusRequest',
+    'WiresharkCertificateStatusRequest', 'ScapyCertificateStatusRequest', 'CertificateStatus', 'OCSPResponseList',
+    'WiresharkCertificateStatus', 'StatusRequestExtension',
     'NamedGroupList', 'SupportedGroupsExtension', 'ECPointFormatList', 'ECPointFormatsExtension',
     'SignatureSchemeList', 'SignatureAlgorithmsExtension', 'ProtocolNameList', 'ALPNExtension',
     'CertificateStatusRequestItemV2', 'CertificateStatusRequestListV2', 'StatusRequestV2Extension',
@@ -402,6 +402,27 @@ class WiresharkOCSPStatusRequest(Schema):
 
 
 @schema_final
+class ScapyOCSPStatusRequest(Schema):
+    """Header schema for an ``OCSPStatusRequest`` (:rfc:`6066#section-8`) as Scapy's
+    ``OCSPStatusRequest`` reads it: :attr:`responder_id_list` by its length alone, as its
+    ``PacketListField`` of ``ResponderID`` does, and :attr:`request_extensions` to the end of
+    the request whatever :attr:`request_extensions_length` says, as its ``PacketField`` does."""
+
+    #: Length of :attr:`responder_id_list`.
+    responder_id_list_length: 'int' = UInt16Field()
+    #: The octets of the ``ResponderID`` values.
+    responder_id_list: 'bytes' = BytesField(length=lambda pkt: pkt['responder_id_list_length'])
+    #: Length of :attr:`request_extensions`, as declared.
+    request_extensions_length: 'int' = UInt16Field()
+    #: DER-encoded OCSP request ``Extensions``, the octets left in the request.
+    request_extensions: 'bytes' = BytesField(length=lambda pkt: pkt['__length__'])
+
+    if TYPE_CHECKING:
+        def __init__(self, responder_id_list_length: 'int', responder_id_list: 'bytes',
+                     request_extensions_length: 'int', request_extensions: 'bytes') -> 'None': ...
+
+
+@schema_final
 class CertificateStatusRequest(Schema):
     """Header schema for a ``CertificateStatusRequest`` (:rfc:`6066#section-8`)."""
 
@@ -436,6 +457,25 @@ class WiresharkCertificateStatusRequest(Schema):
 
     if TYPE_CHECKING:
         def __init__(self, status_type: 'int', request: 'Optional[WiresharkOCSPStatusRequest]') -> 'None': ...
+
+
+@schema_final
+class ScapyCertificateStatusRequest(Schema):
+    """Header schema for a ``CertificateStatusRequest`` as Scapy's ``TLS_Ext_CSR`` reads it:
+    ``ocsp``, the one type ``_StatusReqField.m2i`` has a class for, carries a
+    :class:`ScapyOCSPStatusRequest`."""
+
+    #: ``CertificateStatusType``.
+    status_type: 'int' = UInt8Field()
+    #: The request, for ``ocsp``.
+    request: 'ScapyOCSPStatusRequest' = ConditionalField(
+        SchemaField(length=lambda pkt: pkt['__length__'], schema=ScapyOCSPStatusRequest,
+                    packet={'__data_end__': True}),
+        lambda pkt: pkt['status_type'] == 1,
+    )
+
+    if TYPE_CHECKING:
+        def __init__(self, status_type: 'int', request: 'Optional[ScapyOCSPStatusRequest]') -> 'None': ...
 
 
 @schema_final
@@ -503,7 +543,7 @@ class StatusRequestExtension(Extension, code=Enum_ExtensionType.status_request):
         wireshark=_wireshark(Empty, client_hello=WiresharkCertificateStatusRequest,
                              certificate=WiresharkCertificateStatus),
         wireshark_dtls=_wireshark(Empty, client_hello=WiresharkCertificateStatusRequest),
-        scapy=_scapy(CertificateStatusRequest), scapy_empty=True)
+        scapy=_scapy(ScapyCertificateStatusRequest), scapy_empty=True)
     #: A ``CertificateStatusRequest`` in a ``ClientHello``, empty in a ``ServerHello`` or
     #: ``CertificateRequest``, a ``CertificateStatus`` in a ``Certificate``; with :envvar:`PCAPKIT_MIMIC` at
     #: ``wireshark``, the request in a ``ClientHello``, the status in a TLS ``Certificate``, each taking
@@ -511,10 +551,10 @@ class StatusRequestExtension(Extension, code=Enum_ExtensionType.status_request):
     #: ``SSL_HND_HELLO_EXT_STATUS_REQUEST`` case does: it reads the status under ``is_tls13``, which a
     #: DTLS 1.3 session fails. At ``scapy``, the request in each message Scapy reads extensions in, a
     #: ``Certificate`` too, empty for no octets, as ``TLS_Ext_CSR`` does.
-    data: 'CertificateStatusRequest | WiresharkCertificateStatusRequest | CertificateStatus | WiresharkCertificateStatus | Empty | bytes' = SwitchField(selector=__structure__)  # pylint: disable=line-too-long
+    data: 'CertificateStatusRequest | WiresharkCertificateStatusRequest | ScapyCertificateStatusRequest | CertificateStatus | WiresharkCertificateStatus | Empty | bytes' = SwitchField(selector=__structure__)  # pylint: disable=line-too-long
 
     if TYPE_CHECKING:
-        def __init__(self, data: 'CertificateStatusRequest | WiresharkCertificateStatusRequest | CertificateStatus | WiresharkCertificateStatus | Empty | bytes') -> 'None': ...  # pylint: disable=line-too-long
+        def __init__(self, data: 'CertificateStatusRequest | WiresharkCertificateStatusRequest | ScapyCertificateStatusRequest | CertificateStatus | WiresharkCertificateStatus | Empty | bytes') -> 'None': ...  # pylint: disable=line-too-long
 
 
 @schema_final

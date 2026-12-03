@@ -25,8 +25,9 @@ class Data(Info):
     :meth:`Protocol.from_data <pcapkit.protocols.protocol.Protocol.from_data>`
     dispatches the payload on the first two alone, cuts a short read back on
     the third, and reads it at the width the fourth records. An option's data
-    holds the fifth where its Length disagrees with its fields, and a rebuild
-    writes those octets (:mod:`pcapkit.corekit.schema.declared_length`).
+    holds the fifth where its Length disagrees with its fields, and another
+    structure's where a length in it does; a rebuild writes those octets
+    (:mod:`pcapkit.corekit.schema.declared_length`).
 
     :meth:`to_dict` carries them, so ``from_data(info.to_dict())`` rebuilds as
     ``from_data(info)`` does; the dumpers and ``repr`` leave them out. A
@@ -55,8 +56,8 @@ class Data(Info):
         #: ``__short_read__``; present only then. ``from_data`` reads the
         #: rebuild at it, so it holds the values its parse read (:issue:`2761`).
         __short_width__: 'int'
-        #: Octets an option's Length declared, where they disagree with its
-        #: fields; present only then. See
+        #: Octets an option's Length, or a length in another structure,
+        #: declared, where they disagree with its fields; present only then. See
         #: :func:`~pcapkit.corekit.schema.declared_length.keep_declared`.
         __declared__: 'bytes'
 

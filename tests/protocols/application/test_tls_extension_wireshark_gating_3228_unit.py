@@ -121,6 +121,7 @@ BODIES = {
     'CertificateStatusRequest': b'\x01' + _vec(b'') + _vec(b''),
     'CertificateStatus': b'\x01' + _vec(b'\x30\x00', 3),
     'WiresharkCertificateStatusRequest': b'\x02' + _vec(b'') + _vec(b''),
+    'ScapyCertificateStatusRequest': b'\x01' + _vec(b'') + _vec(b''),
     'WiresharkCertificateStatus': b'\x02' + _vec(_vec(b'\x30\x00', 3), 3),
     'CertificateStatusRequestListV2': _vec(b'\x02' + _vec(_vec(b'') + _vec(b''))),
     'NamedGroupList': _vec(b'\x00\x17'),
@@ -161,6 +162,7 @@ def kwargs(name: str) -> 'dict[str, Any]':
         'CertificateStatusRequest': {},
         'CertificateStatus': {'response': b'\x30\x00'},
         'WiresharkCertificateStatusRequest': {'status_type': 2},
+        'ScapyCertificateStatusRequest': {},
         'WiresharkCertificateStatus': {'status_type': 2, 'ocsp_response_list': (b'\x30\x00',)},
         'CertificateStatusRequestListV2': {'certificate_status_req_list': (D.CertificateStatusRequestItemV2(
             status_type=2, request_length=4,

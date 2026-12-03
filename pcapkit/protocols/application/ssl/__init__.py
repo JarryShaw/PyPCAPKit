@@ -90,6 +90,10 @@ from pcapkit.protocols.application.ssl.schema import \
 from pcapkit.protocols.application.ssl.schema import RenegotiationInfo as Schema_RenegotiationInfo
 from pcapkit.protocols.application.ssl.schema import \
     RenegotiationInfoExtension as Schema_RenegotiationInfoExtension
+from pcapkit.protocols.application.ssl.schema import \
+    ScapyCertificateStatusRequest as Schema_ScapyCertificateStatusRequest
+from pcapkit.protocols.application.ssl.schema import \
+    ScapyOCSPStatusRequest as Schema_ScapyOCSPStatusRequest
 from pcapkit.protocols.application.ssl.schema import ServerName as Schema_ServerName
 from pcapkit.protocols.application.ssl.schema import \
     ServerNameExtension as Schema_ServerNameExtension
