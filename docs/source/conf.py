@@ -211,6 +211,14 @@ intersphinx_mapping = {
 # Those packages are therefore linked to their project pages instead, through
 # :data:`rst_epilog` below (#1936).
 
+# Bounds the connect and each read of every inventory fetch, in seconds (#3388).
+# Sphinx's default is no timeout, so a host that accepts and never answers stalls
+# the build until the platform kills it. A timed-out inventory is a warning, which
+# the builds do not fail on, and the references into it render unlinked. 30 is
+# Sphinx's own ``linkcheck_timeout`` default; the inventories answer in well under
+# a second.
+intersphinx_timeout = 30
+
 #: The label on the note in :file:`docs/source/pcapkit/foundation/engines/3rdparty.rst` that
 #: says which distribution installs the ``pcap`` module, which ``|pcap|_`` links
 #: to (:issue:`1948`).
