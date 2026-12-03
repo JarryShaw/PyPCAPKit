@@ -189,17 +189,17 @@ by the rules on :ref:`Engine Support <mimic-mode>`.
        and built, as are a name whose own labels hold a label type other than
        a plain label or a pointer, or run past the option, a pointer cut there
        included, which unset refuses (:rfc:`8106#section-5.2`,
-       :rfc:`1035#section-3.1`), and one of plain labels holding an octet over
-       ``0x7F``, which unset reads by its octets (:rfc:`2181#section-11`); one
-       running past ends the list. ``m2i`` decodes the names as UTF-8, an
-       octet that is not as a backslash escape of four characters, and reads
-       each label as the code point of its first character, then that many
-       characters, cut at the option's end, up to a zero character, a
-       pointer's octets read like any others; the name is those labels in
-       presentation form, each as UTF-8 (:file:`scapy/layers/inet6.py`,
-       :file:`scapy/compat.py`). A departure stays open: the list ends at the
-       first zero octet that starts no name, where ``m2i`` reads on past a run
-       of zeros to a later name (:issue:`3383`)
+       :rfc:`1035#section-3.1`), one of plain labels holding an octet over
+       ``0x7F``, which unset reads by its octets (:rfc:`2181#section-11`), and
+       one after a run of zero octets, from the first of them, which unset
+       reads as padding (:rfc:`8106#section-5.2`); one running past ends the
+       list. ``m2i`` decodes the names as UTF-8, an octet that is not as a
+       backslash escape of four characters, and reads each label as the code
+       point of its first character, then that many characters, cut at the
+       option's end, up to a zero character, a pointer's octets read like any
+       others, and skips each zero character that starts no name; the name is
+       those labels in presentation form, each as UTF-8
+       (:file:`scapy/layers/inet6.py`, :file:`scapy/compat.py`)
    * - ICMPv6, a DNS Search List name over 255 octets, :meth:`ICMPv6._read_opt_dnssl
        <pcapkit.protocols.internet.icmpv6.protocol.ICMPv6._read_opt_dnssl>`
      - unset

@@ -292,7 +292,7 @@ class TestDNSSLScapyOwnLabels(unittest.TestCase):
                     ([{'data': b'\x03foo\x00'}], (), {}, "reads as 'foo.'"),
                     ([{'data': LONG + b'\x03net\x00'}], (), {}, 'is not one name as Scapy reads it'),
                     ([{'data': b''}], (), {}, 'reads as padding'),
-                    ([{'data': b'\x00\x01a'}], (), {}, 'reads as padding'),
+                    ([{'data': bytes(2)}], (), {}, 'reads as padding'),
                     ([{'data': OVERRUN}, 'net'], (MTU,), {}, 'runs past the option, so must end it'),
                     ([{'data': OVERRUN}], (MTU,), {'padding': bytes(8)}, 'runs past the option, so must end it'),
                     ([{'data': OVERRUN[:-1]}], (MTU,), {}, 'no whole number of 8-octet units'),
