@@ -375,7 +375,10 @@ by the rules on :ref:`Engine Support <mimic-mode>`.
        (:rfc:`9147#section-5.3`) warn on a parse and are refused on a
        construction; an odd ``cipher_suites`` is kept as its octets. A DTLS 1.2
        or 1.3 ``cookie`` is read and built silently up to 255 octets
-       (:rfc:`6347#section-4.2.1`, :rfc:`9147#section-5.3`)
+       (:rfc:`6347#section-4.2.1`, :rfc:`9147#section-5.3`). A construction
+       holds the ``ClientHello`` a DTLS fragment is made from to these rules and
+       to its extensions', as a whole one is, though a parse reads a fragment's
+       body as its octets (:rfc:`6347#section-4.2.3`, :issue:`3362`)
    * -
      - ``wireshark``
      - an empty or odd ``cipher_suites``, empty
