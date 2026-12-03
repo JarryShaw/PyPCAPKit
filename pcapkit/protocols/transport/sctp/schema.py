@@ -232,7 +232,8 @@ def chunk_length_mimic(engine: 'str', chunk: 'Schema', mismatch: 'LengthMismatch
         <pcapkit.corekit.fields.collections.OptionField._mimic_length>` frames
         and reports it, as :ref:`mimic-mode-sctp` lists for each engine: each reads
         it silently, but Wireshark refuses a SACK or SHUTDOWN whose fields it
-        reads past its Length (:issue:`3296`).
+        reads past its Length (:issue:`3296`), or past the octets left of a last
+        chunk the capture cuts inside its padding (:issue:`3369`).
 
     .. versionadded:: 1.10.0
 
@@ -482,7 +483,9 @@ class PaddedOptionField(OptionField):
     all present, so an item short of its padding alone is cut rather than
     overrun. It records that as a short read of its ``padding``, and is kept
     (:issue:`2680`); one whose fields disagree with its Length is reported and
-    rebuilt as with its padding present (:issue:`3341`, :issue:`3350`).
+    rebuilt as with its padding present (:issue:`3341`, :issue:`3350`), a last
+    chunk whose Length ends inside fields the data ends inside too
+    (:issue:`3369`).
 
     """
 
@@ -519,7 +522,8 @@ class PaddedOptionField(OptionField):
             alone runs past the octets left, as a last chunk, parameter or cause
             cut inside its padding (:issue:`2680`); as :meth:`_read_cut` takes
             it where its fields, read whole, disagree with that Length
-            (:issue:`3341`, :issue:`3350`); otherwise as
+            (:issue:`3341`, :issue:`3350`), or run past it and the data ends
+            inside them (:issue:`3369`); otherwise as
             :meth:`OptionField._read_by_length
             <pcapkit.corekit.fields.collections.OptionField._read_by_length>`
             takes it (:issue:`3236`), read with no padding where an engine
@@ -540,9 +544,9 @@ class PaddedOptionField(OptionField):
         """
         declared = cast('int', option['length'])
         if declared <= length < declared + pad_length(declared, 4):
-            # NOTE: Within its container's Length, only a cut ends the list inside the item's padding, so one
-            # whose fields disagree with its Length is reported as with the padding present (#3341, #3350).
-            if _field_octets(option) not in (None, declared) and self._inside(self._length - length + declared):
+            # NOTE: Within its container's Length, only a cut ends the list inside the item's padding: one whose fields
+            # disagree with its Length reads as with the padding, the data ending in them or not (#3341, #3350, #3369).
+            if _field_octets(option) != declared and self._inside(self._length - length + declared):
                 return self._read_cut(file, option, schema, packet, offset, length, where)
             if declared <= file.tell() - offset:
                 return option
@@ -569,8 +573,10 @@ class PaddedOptionField(OptionField):
         """Take what the data holds of an item cut inside its padding, whose fields disagree with its Length.
 
         Args:
-            file: Stream the item was read from, just past its fields.
-            option: Item just unpacked, its fields read whole.
+            file: Stream the item was read from, just past its fields, or where
+                the data ends inside them.
+            option: Item just unpacked, its fields read whole, or, where they
+                run past its Length, as far as the data holds them.
             schema: Schema it was unpacked with.
             packet: Packet data.
             offset: Stream position the item begins at.
@@ -585,7 +591,8 @@ class PaddedOptionField(OptionField):
             the mismatch measured as :meth:`OptionField._read_by_length
             <pcapkit.corekit.fields.collections.OptionField._read_by_length>`
             measures it (:issue:`3341`), a last chunk as a parameter or cause
-            (:issue:`3350`).
+            (:issue:`3350`), the data ending inside its fields or not
+            (:issue:`3369`).
 
         Raises:
             ProtocolError: Through
@@ -612,12 +619,16 @@ class PaddedOptionField(OptionField):
             option.__dict__['__fields_framed__'] = True
             return self._unpadded(file, option, schema, packet, offset, length)
 
-        # NOTE: Fields read whole take in the header, so the item is read on (#3259); the call
+        # NOTE: The fields read take in the header, so the item is read on (#3259); the call
         # notes it, as ``NestedOptionField`` does for a construction to refuse.
         self._accepts_length_mismatch(option)
         option.__dict__['__remainder__'] = file.read(length - read)
         option.__dict__['__remainder_offset__'] = read
         nonconforming(self._disagrees(where, padded, fields), mimic=mimic)
+
+        # NOTE: Data ending inside fields that run past the Length ends inside the padding that Length
+        # gives, so the cut is the padding's, not a read past the data ``OptionField.unpack`` refuses (#3369).
+        file.short = False
         return option
 
     def _disagrees(self, where: 'str', declared: 'int', fields: 'int') -> 'str':
@@ -1474,6 +1485,26 @@ class Chunk(EnumSchema[Enum_Chunk]):
     #: Chunk length, excluding any trailing padding.
     length: 'int' = UInt16Field()
 
+    @classmethod
+    def pre_unpack(cls, packet: 'dict[str, Any]') -> 'None':
+        """Prepare ``packet`` data for unpacking process.
+
+        Args:
+            packet: Packet data.
+
+        A last chunk the data ends inside the padding of, which
+        :class:`ChunkListField` marks by its octets as ``__padding_cut__``, ends
+        where the data does, so it is read with ``__data_end__``: fields running
+        past it are the cut its short read records, not an overrun that warns
+        (:issue:`3369`).
+
+        .. versionadded:: 1.10.0
+
+        """
+        cut = packet.get('__padding_cut__')
+        if cut is not None and cut == packet.get('__length__'):
+            packet['__data_end__'] = True
+
     def pre_pack(self, packet: 'dict[str, Any]') -> 'None':
         """Prepare ``packet`` data for packing process; see :func:`pre_pack_padding`."""
         pre_pack_padding(self, packet)
@@ -1928,6 +1959,27 @@ def whole_chunks_length(data: 'bytes') -> 'int':
     return end
 
 
+def _padding_cut(data: 'bytes') -> 'Optional[int]':
+    """Return the octets of a run of whole chunks from its last chunk, if the run ends inside that chunk's padding.
+
+    Args:
+        data: Run of whole chunks, as :func:`whole_chunks_length` measures it,
+            each ``length`` at least four.
+
+    Returns:
+        The octets of ``data`` from where its last chunk begins, where they end
+        past that chunk's ``length`` but short of the padding it gives it, which
+        only a cut leaves (:rfc:`9260#section-3.2`); :data:`None` otherwise
+        (:issue:`3369`).
+
+    """
+    last = end = 0
+    while end < len(data):
+        length = int.from_bytes(data[end + 2:end + 4], 'big')
+        last, end = end, end + max(length, 4) + pad_length(length, 4)
+    return len(data) - last if end > len(data) else None
+
+
 class ChunkListField(PaddedOptionField):
     """Chunk list that stops at the last whole chunk.
 
@@ -1941,7 +1993,8 @@ class ChunkListField(PaddedOptionField):
     :class:`~pcapkit.corekit.fields.collections.OptionField`, so an area the data
     ends inside hands back only the octets present (:issue:`2685`). The last
     whole chunk may be cut inside its padding, and is kept as
-    :class:`PaddedOptionField` keeps one (:issue:`2680`).
+    :class:`PaddedOptionField` keeps one (:issue:`2680`), read as ending where
+    the data does (:meth:`Chunk.pre_unpack`, :issue:`3369`).
 
     """
 
@@ -1966,7 +2019,7 @@ class ChunkListField(PaddedOptionField):
         area, whole = self._length, whole_chunks_length(data)
         self._length = whole
         try:
-            chunks = super().unpack(data[:whole], packet)
+            chunks = super().unpack(data[:whole], dict(packet, __padding_cut__=_padding_cut(data[:whole])))
         finally:
             self._length = area
         self._option_padding += max(area, 0) - whole

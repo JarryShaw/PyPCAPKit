@@ -315,6 +315,39 @@ by the rules on :ref:`Engine Support <mimic-mode>`.
        one its class cannot read as ``Raw``. An error cause is as unset, as
        ``SCTPChunkError`` and ``SCTPChunkAbort`` keep the causes as octets
        (:file:`scapy/layers/sctp.py`)
+   * - SCTP, a last chunk's Length ending inside fields the data ends inside
+       before its padding does,
+       :class:`~pcapkit.protocols.transport.sctp.schema.PaddedOptionField`
+     - unset
+     - warned of once and read on, as with its padding present, since the
+       Length alone breaks :rfc:`9260#section-3.2`, the octets captured kept
+       for its rebuild; its fields past the data are the cut's, not an overrun
+       (:meth:`Chunk.pre_unpack
+       <pcapkit.protocols.transport.sctp.schema.Chunk.pre_unpack>`)
+   * -
+     - ``wireshark``
+     - a SACK or SHUTDOWN is refused, as ``dissect_sctp_chunks`` hands a chunk
+       no more than the octets left, and ``dissect_sack_chunk`` and
+       ``dissect_shutdown_chunk`` read its fields past them, which throws;
+       another is read silently, as its dissector checks its Length before
+       reading its fields (:file:`dissectors/packet-sctp.c`)
+   * -
+     - ``dpkt``
+     - read silently, as DPKT reads it with none of its padding kept:
+       ``Chunk.unpack`` takes its Length and keeps its value raw. With some
+       kept, ``SCTP.unpack`` reads the next chunk where that Length ends,
+       padding a DATA chunk's alone, and raises ``NeedData`` on the padding
+       octets, which :mod:`pcapkit` does not follow, as for a padded chunk
+       above, since it would misread a padded chunk of another type
+       (:file:`dpkt/sctp.py`)
+   * -
+     - ``scapy``
+     - read silently. Scapy keeps the chunk as ``Raw`` silently, as its
+       dissector fails on the class's fields past the data, which
+       :mod:`pcapkit` does not follow, as it frames the chunks by their
+       Lengths and keeps as octets only those past the last chunk the data
+       holds (:class:`~pcapkit.protocols.transport.sctp.schema.ChunkListField`,
+       :file:`scapy/layers/sctp.py`, :file:`scapy/packet.py`)
 
 Header Schemas
 --------------
