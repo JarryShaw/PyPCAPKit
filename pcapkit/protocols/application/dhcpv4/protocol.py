@@ -150,13 +150,16 @@ class DHCPv4(DHCP[Data_DHCPv4, Schema_DHCP], schema=Schema_DHCP, data=Data_DHCPv
             ProtocolError: If no magic cookie opens the options field, or the
                 options carry no DHCP Message Type option whole before any option
                 runs past its field; or, on a construction, if a Domain Search
-                name is over 255 octets, as :meth:`DHCP._check_dhcp_name
+                name has a compression pointer to no prior offset or is over
+                255 octets, as :meth:`DHCP._check_dhcp_name
                 <pcapkit.protocols.application.dhcp.protocol.DHCP._check_dhcp_name>`
                 refuses it.
 
         Warns:
             ProtocolWarning: If, on a parse or a rebuild, a Domain Search name
-                is over 255 octets (:rfc:`1035#section-2.3.4`), once per name, as
+                has a compression pointer to no prior offset
+                (:rfc:`1035#section-4.1.4`) or is over 255 octets
+                (:rfc:`1035#section-2.3.4`), once per name for each, as
                 :meth:`DHCP._check_dhcp_name
                 <pcapkit.protocols.application.dhcp.protocol.DHCP._check_dhcp_name>`
                 reports it.

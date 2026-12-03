@@ -50,8 +50,8 @@ from pcapkit.const.dns.rr_type import RRType as Enum_RRType
 from pcapkit.corekit.const.domain_name import NAME_LIMIT
 from pcapkit.corekit.decorators import beholder
 from pcapkit.corekit.module import ModuleDescriptor
-from pcapkit.corekit.schema.domain_name import (make_name, name_length, name_to_text, read_name,
-                                                text_to_labels)
+from pcapkit.corekit.schema.domain_name import (make_name, name_length, read_compressed_name,
+                                                read_name, text_to_labels)
 from pcapkit.corekit.schema.ipaddress import parse_ip_address
 from pcapkit.corekit.sentinels import NO_VALUE, NoValueType
 from pcapkit.protocols.application.application import Application
@@ -387,18 +387,22 @@ class DNS(Application[Data_DNS, Schema_DNS], schema=Schema_DNS, data=Data_DNS):
         Raises:
             ProtocolError: If the TCP length field counts fewer octets than
                 the header, or a section entry runs past the message or holds
-                a malformed domain name; or if a domain name is over 255
-                octets, as :meth:`_check_dns_name` refuses it.
+                a malformed domain name; or if a domain name has a compression
+                pointer to no prior offset or is over 255 octets, as
+                :meth:`_check_dns_name` refuses it.
 
         Warns:
-            ProtocolWarning: If, on a parse or a rebuild, a domain name is
-                over 255 octets (:rfc:`1035#section-2.3.4`), once per name, as
+            ProtocolWarning: If, on a parse or a rebuild, a domain name has a
+                compression pointer to no prior offset
+                (:rfc:`1035#section-4.1.4`) or is over 255 octets
+                (:rfc:`1035#section-2.3.4`), once per name for each, as
                 :meth:`_check_dns_name` reports it.
 
         .. versionchanged:: 1.10.0
 
-           A domain name over 255 octets is warned of on a parse, and refused
-           on a construction (:issue:`3343`).
+           A domain name over 255 octets (:issue:`3343`), or with a pointer to
+           no prior offset (:issue:`3379`), is warned of on a parse, and
+           refused on a construction.
 
         """
         schema = self.__header__
@@ -797,7 +801,8 @@ class DNS(Application[Data_DNS, Schema_DNS], schema=Schema_DNS, data=Data_DNS):
 
         .. versionchanged:: 1.10.0
 
-           Checks the name's length (:meth:`_check_dns_name`, :issue:`3343`).
+           Checks the name's length (:meth:`_check_dns_name`, :issue:`3343`),
+           and its pointers (:issue:`3379`).
 
         """
         name, pos = self._read_dns_name(message, pos)
@@ -856,9 +861,8 @@ class DNS(Application[Data_DNS, Schema_DNS], schema=Schema_DNS, data=Data_DNS):
         The RDATA is read by the parser :attr:`__rdata__` registers for its
         type. Its length delimits it, so RDATA its parser rejects with a
         :exc:`~pcapkit.utilities.exceptions.ProtocolError` is kept as raw
-        octets, quietly, as a TLS extension body is. The length of the owner
-        name, then of each name the RDATA decodes to, is checked by
-        :meth:`_check_dns_name`.
+        octets, quietly, as a TLS extension body is. The owner name, then
+        each name the RDATA decodes to, is checked by :meth:`_check_dns_name`.
 
         Args:
             message: The message, from its header on.
@@ -869,7 +873,8 @@ class DNS(Application[Data_DNS, Schema_DNS], schema=Schema_DNS, data=Data_DNS):
 
         .. versionchanged:: 1.10.0
 
-           Checks the names' length (:issue:`3343`).
+           Checks the names' length (:issue:`3343`), and their pointers
+           (:issue:`3379`).
 
         """
         name, pos = self._read_dns_name(message, pos)
@@ -1567,11 +1572,17 @@ class DNS(Application[Data_DNS, Schema_DNS], schema=Schema_DNS, data=Data_DNS):
                        limit: 'Optional[int]' = None) -> 'tuple[Data_Name, int]':
         """Read a domain name, following its compression pointers.
 
-        Its length is not checked here, but by :meth:`_check_dns_name`. Under
+        It is read by
+        :func:`~pcapkit.corekit.schema.domain_name.read_compressed_name`.
+        Neither its length nor its pointers are checked here, but by
+        :meth:`_check_dns_name`, which reads the first pointer that refers to
+        no prior offset from the name's ``__forward__``. Under
         :data:`~pcapkit.utilities.config.MIMIC` ``'wireshark'``, a name over
         the 255 octets of :rfc:`1035#section-2.3.4` has no
         :attr:`~pcapkit.protocols.application.dns.data.Name.name`, as
-        Wireshark names it ``<Name too long>``.
+        Wireshark names it ``<Name too long>``; nor has one with a pointer to
+        4 octets past its own first octet, which ``expand_dns_name`` takes as
+        looping and follows no further.
 
         Args:
             message: The message, from its header on.
@@ -1588,19 +1599,14 @@ class DNS(Application[Data_DNS, Schema_DNS], schema=Schema_DNS, data=Data_DNS):
         .. versionchanged:: 1.10.0
 
            Under ``'wireshark'``, a name over 255 octets has no text
-           (:issue:`3343`).
+           (:issue:`3343`), nor has one whose pointers it takes as looping
+           (:issue:`3379`).
 
         """
-        labels, literal, pointer, end = read_name(message, pos, alias=self.alias)
+        name, end = read_compressed_name(message, pos, Data_Name, alias=self.alias)
         if limit is not None and end > limit:
             raise ProtocolError(f'{self.alias}: invalid format: domain name runs past the record data')
-        # NOTE: expand_dns_name names a name too long once its text and NUL fill MAX_DNAME_LEN:
-        # over 255 octets, the labels its pointers lead to counted.
-        if config.MIMIC == 'wireshark' and name_length(labels) > NAME_LIMIT:
-            text = None  # type: Optional[str]
-        else:
-            text = name_to_text(labels)
-        return Data_Name(name=text, labels=labels, literal=literal, pointer=pointer), end
+        return name, end
 
     def _read_rdata_name(self, data: 'bytes', message: 'bytes', offset: 'int', *,
                          skip: 'int' = 0) -> 'Data_Name':
@@ -1665,31 +1671,46 @@ class DNS(Application[Data_DNS, Schema_DNS], schema=Schema_DNS, data=Data_DNS):
         return make_name(labels, literal=literal, pointer=pointer, alias=self.alias)
 
     def _check_dns_name(self, name: 'Data_Name') -> 'None':
-        """Check a domain name against the 255 octets of :rfc:`1035#section-2.3.4`.
+        """Check a domain name's pointers and its length.
 
-        The length counts every label of the name, those its compression
+        Each compression pointer refers to a prior offset
+        (:rfc:`1035#section-4.1.4`), as the name's ``__forward__`` tells, and
+        the name is at most the 255 octets of :rfc:`1035#section-2.3.4`. The
+        length counts every label of the name, those its compression
         pointers lead to included, as
         :func:`~pcapkit.corekit.schema.domain_name.name_length` measures it. Under
         :data:`~pcapkit.utilities.config.MIMIC` ``'wireshark'`` and
-        ``'scapy'``, a longer name is read and built silently; under
-        ``'dpkt'``, one of 256 octets is, and a longer one is refused.
+        ``'scapy'``, a name breaking either is read and built silently; under
+        ``'dpkt'``, one of 256 octets is, and a longer one or one with a
+        pointer to no prior offset is refused.
 
         Args:
             name: The name, as :meth:`_read_dns_name` reads it.
 
         Raises:
-            ProtocolError: If, on a construction, the name is over 255
-                octets, unless :data:`~pcapkit.utilities.config.MIMIC` reads
-                it silently; or, on a parse under ``'dpkt'``, over 256.
+            ProtocolError: If, on a construction, the name has a pointer to
+                no prior offset or is over 255 octets, unless
+                :data:`~pcapkit.utilities.config.MIMIC` reads it silently; or,
+                on a parse under ``'dpkt'``, has such a pointer or is over
+                256.
 
         Warns:
             ProtocolWarning: If, on a rebuild or a parse that does not refuse
-                it, the name is over 255 octets, unless
+                it, the name has a pointer to no prior offset or is over 255
+                octets, once for each, unless
                 :data:`~pcapkit.utilities.config.MIMIC` reads it silently.
 
         .. versionadded:: 1.10.0
 
         """
+        forward = name.get('__forward__')  # type: Optional[tuple[int, int]]
+        if forward is not None:
+            # NOTE: unpack_name refuses a pointer at or past the start of the labels it ends;
+            # expand_dns_name and dns_get_str follow it silently.
+            nonconforming(f'{self.alias}: invalid domain name: compression pointer at offset {forward[0]} '
+                          f'refers to offset {forward[1]}, not a prior one',
+                          mimic='refuse' if config.MIMIC == 'dpkt'
+                          else 'accept' if config.MIMIC in ('wireshark', 'scapy') else None)
         size = name_length(name.labels)
         if size <= NAME_LIMIT:
             return

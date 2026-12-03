@@ -14,6 +14,7 @@ Domain Search option (:rfc:`3397#section-2`).
    Moved here from ``pcapkit.protocols.application.dns.schema`` (:issue:`2934`).
 
 .. autofunction:: pcapkit.corekit.schema.domain_name.read_name
+.. autofunction:: pcapkit.corekit.schema.domain_name.read_compressed_name
 .. autofunction:: pcapkit.corekit.schema.domain_name.make_name
 .. autofunction:: pcapkit.corekit.schema.domain_name.name_to_text
 .. autofunction:: pcapkit.corekit.schema.domain_name.text_to_labels
