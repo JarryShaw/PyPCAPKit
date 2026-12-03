@@ -156,7 +156,7 @@ class ShortChunkCutPaddingTests(unittest.TestCase):
                                     self.assertIn(code, (3, 7))
                                     self.assertIn(WARNED, layer)
                                     continue
-                                self.assertEqual(warned, [kind for kind in expected if kind != 'SchemaWarning'])
+                                self.assertEqual(warned, expected)
                                 self.assertEqual(warned, ['ProtocolWarning'] * bool(warned))
                                 if engine in ('dpkt', 'scapy'):
                                     self.assertEqual(warned, [])

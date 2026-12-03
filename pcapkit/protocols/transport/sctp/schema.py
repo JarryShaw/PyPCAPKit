@@ -1492,17 +1492,18 @@ class Chunk(EnumSchema[Enum_Chunk]):
         Args:
             packet: Packet data.
 
-        A last chunk the data ends inside the padding of, which
-        :class:`ChunkListField` marks by its octets as ``__padding_cut__``, ends
-        where the data does, so it is read with ``__data_end__``: fields running
-        past it are the cut its short read records, not an overrun that warns
-        (:issue:`3369`).
+        A chunk :class:`ChunkListField` reads, which it marks as
+        ``__whole_chunks__``, is given the rest of its run of whole chunks, which
+        ends where the data does, so it is read with ``__data_end__``: fields
+        running past it are the cut its short read records, not an overrun that
+        warns. So is a last chunk cut inside its padding (:issue:`3369`), and one
+        whose fields run past its Length, its padding present, which its Length
+        then frames (:issue:`3384`).
 
         .. versionadded:: 1.10.0
 
         """
-        cut = packet.get('__padding_cut__')
-        if cut is not None and cut == packet.get('__length__'):
+        if packet.get('__whole_chunks__'):
             packet['__data_end__'] = True
 
     def pre_pack(self, packet: 'dict[str, Any]') -> 'None':
@@ -1959,27 +1960,6 @@ def whole_chunks_length(data: 'bytes') -> 'int':
     return end
 
 
-def _padding_cut(data: 'bytes') -> 'Optional[int]':
-    """Return the octets of a run of whole chunks from its last chunk, if the run ends inside that chunk's padding.
-
-    Args:
-        data: Run of whole chunks, as :func:`whole_chunks_length` measures it,
-            each ``length`` at least four.
-
-    Returns:
-        The octets of ``data`` from where its last chunk begins, where they end
-        past that chunk's ``length`` but short of the padding it gives it, which
-        only a cut leaves (:rfc:`9260#section-3.2`); :data:`None` otherwise
-        (:issue:`3369`).
-
-    """
-    last = end = 0
-    while end < len(data):
-        length = int.from_bytes(data[end + 2:end + 4], 'big')
-        last, end = end, end + max(length, 4) + pad_length(length, 4)
-    return len(data) - last if end > len(data) else None
-
-
 class ChunkListField(PaddedOptionField):
     """Chunk list that stops at the last whole chunk.
 
@@ -1993,8 +1973,9 @@ class ChunkListField(PaddedOptionField):
     :class:`~pcapkit.corekit.fields.collections.OptionField`, so an area the data
     ends inside hands back only the octets present (:issue:`2685`). The last
     whole chunk may be cut inside its padding, and is kept as
-    :class:`PaddedOptionField` keeps one (:issue:`2680`), read as ending where
-    the data does (:meth:`Chunk.pre_unpack`, :issue:`3369`).
+    :class:`PaddedOptionField` keeps one (:issue:`2680`). Each chunk is read as
+    ending where the data does, as the rest of the run it is given does
+    (:meth:`Chunk.pre_unpack`, :issue:`3369`, :issue:`3384`).
 
     """
 
@@ -2019,7 +2000,7 @@ class ChunkListField(PaddedOptionField):
         area, whole = self._length, whole_chunks_length(data)
         self._length = whole
         try:
-            chunks = super().unpack(data[:whole], dict(packet, __padding_cut__=_padding_cut(data[:whole])))
+            chunks = super().unpack(data[:whole], dict(packet, __whole_chunks__=True))
         finally:
             self._length = area
         self._option_padding += max(area, 0) - whole

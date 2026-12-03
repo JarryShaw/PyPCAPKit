@@ -213,7 +213,10 @@ by the rules on :ref:`Engine Support <mimic-mode>`.
      - it is read and built silently by its Length. Scapy hands on what
        follows a class of fixed or counted fields and sizes another's value
        by its Length, which :mod:`pcapkit` follows only as far as the Length,
-       as its chunks size their padding by it (:file:`scapy/layers/sctp.py`)
+       as its chunks size their padding by it. One whose fields run past the
+       data Scapy keeps as ``Raw``, as its dissector fails on them, which
+       :mod:`pcapkit` does not follow, as it frames the chunks by their
+       Lengths (:file:`scapy/layers/sctp.py`, :file:`scapy/packet.py`)
    * - SCTP, a parameter's or error cause's Length,
        :func:`~pcapkit.protocols.transport.sctp.schema.parameter_length_mimic`,
        :func:`~pcapkit.protocols.transport.sctp.schema.heartbeat_parameter_length_mimic`
