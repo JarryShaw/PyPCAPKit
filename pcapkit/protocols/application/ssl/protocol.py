@@ -591,6 +591,26 @@ def _make_empty(proto: 'SSL', ext_type: 'Enum_ExtensionType', data: 'Optional[Da
     return Schema_Empty()
 
 
+def _defined_empty(ext_type: 'Enum_ExtensionType', msg_type: 'Enum_HandshakeType', *, dtls: 'bool') -> 'bool':
+    """Whether the RFC of ``ext_type`` defines its ``extension_data`` empty in ``msg_type``.
+
+    Args:
+        ext_type: Extension type.
+        msg_type: Handshake message carrying the extension.
+        dtls: Whether the record is DTLS's.
+
+    Returns:
+        Whether the structure the type's schema names for ``msg_type`` with
+        :data:`~pcapkit.utilities.config.MIMIC` unset is
+        :class:`~pcapkit.protocols.application.ssl.schema.Empty`.
+
+    """
+    structures = getattr(Schema_Extension.registry.get(ext_type), '__structure__', None)
+    if structures is None or (structures.dtls_only and not dtls):
+        return False
+    return structures.rfc.get(int(msg_type)) is Schema_Empty
+
+
 def _read_hpke_cipher_suite(suite: 'Schema_HpkeSymmetricCipherSuite') -> 'Data_HpkeSymmetricCipherSuite':
     """Read one ``HpkeSymmetricCipherSuite`` (:rfc:`9849#section-4`).
 
@@ -1067,7 +1087,9 @@ class SSL(Application[_PT, _ST], Generic[_PT, _ST]):  # pylint: disable=abstract
        ``TLS_Ext_CSR`` reads it (:issue:`3351`).
        An extension breaking a vector bound or value rule warns on a parse and
        is refused on a construction (:issue:`3272`), and so does one under
-       ``'wireshark'`` that Wireshark reads on but flags (:issue:`3316`).
+       ``'wireshark'`` that Wireshark reads on but flags (:issue:`3316`), and a
+       ``ClientHello``'s body its RFC defines empty that holds octets
+       (:issue:`3357`).
 
     """
 
@@ -3905,11 +3927,17 @@ class SSL(Application[_PT, _ST], Generic[_PT, _ST]):  # pylint: disable=abstract
 
         Those of a decoded ``extension_data`` are :func:`_extension_rules`'s. A
         ``ClientHello``'s ``supported_versions`` of an odd number of octets
-        (:rfc:`9846#section-4.3.1`), and an ``encrypted_client_hello`` config's
+        (:rfc:`9846#section-4.3.1`), an ``encrypted_client_hello`` config's
         ``cipher_suites`` of no whole number of 4-octet suites
-        (:rfc:`9849#section-4`), are kept as the extension's octets, and
-        reported too; Wireshark's ``ssl_add_vector`` and ``ssl_end_vector`` flag
-        each (:issue:`3316`).
+        (:rfc:`9849#section-4`), and a ``ClientHello``'s ``extension_data`` that
+        holds octets where its RFC defines it empty (:func:`_defined_empty`,
+        :issue:`3357`), are kept as the extension's octets, and reported too;
+        Wireshark's ``ssl_add_vector`` and ``ssl_end_vector`` flag each
+        (:issue:`3316`). That last covers ``signed_certificate_timestamp``, which
+        a client should send empty (:rfc:`6962#section-3.3.1`),
+        ``extended_main_secret`` (:rfc:`7627#section-5.1`), ``early_data``
+        (:rfc:`9846#section-4.3.10`) and ``post_handshake_auth``
+        (:rfc:`9846#section-4.3.6`).
 
         Args:
             ext_type: Extension type.
@@ -3936,6 +3964,11 @@ class SSL(Application[_PT, _ST], Generic[_PT, _ST]):  # pylint: disable=abstract
                 and data and data[0] + 1 == len(data) and data[0] % 2):
             self._conform(f'[Extension {ext_type}] invalid versions: an odd number of octets',
                           refused_by=('scapy',), flagged_by=_WIRESHARK)
+        if (isinstance(data, bytes) and data and msg_type == Enum_HandshakeType.client_hello
+                and _defined_empty(ext_type, msg_type, dtls=self._dtls)):
+            # NOTE: each such type's case in ssl_dissect_hnd_extension reads nothing in a
+            # ClientHello, so ssl_end_vector flags the octets (#3357).
+            self._conform(f'[Extension {ext_type}] invalid extension_data: not empty', flagged_by=_WIRESHARK)
 
     def _conform(self, message: 'str', *, refused_by: 'tuple[str, ...]' = (),
                  flagged_by: 'tuple[str, ...]' = (), permitted: 'bool' = False) -> 'None':

@@ -44,6 +44,9 @@ CH, SH, NST, HRR, EE, CT, CR = 1, 2, 4, 6, 8, 11, 13
 READ = (CH, SH, HRR, NST, EE, CT, CR)
 #: Messages Wireshark reads no extension list in.
 UNREAD = (16, 20, 15)  # client_key_exchange, finished, certificate_verify
+#: The types whose RFC defines a ``ClientHello``'s body empty, so that one holding octets warns
+#: (#3357): RFC 6962 section 3.3.1, RFC 7627 section 5.1, RFC 9846 sections 4.3.10 and 4.3.6.
+CH_EMPTY = (18, 23, 42, 49)
 
 #: The structure each type's ``case`` in ``ssl_dissect_hnd_extension`` reads: ``other`` in
 #: every message of :data:`READ` that ``by`` leaves out, by ``by`` where it names one;
@@ -287,7 +290,8 @@ class WiresharkReadTests(unittest.TestCase):
                     self.assertEqual(made.hex(), _ext(code, body).hex())
 
     def test_an_empty_reading_keeps_any_octet(self) -> None:
-        """``ssl_end_vector`` flags what a ``case`` that reads nothing leaves, so it stays raw."""
+        """``ssl_end_vector`` flags what a ``case`` that reads nothing leaves, so it stays raw, and
+        warns where the RFC defines the body empty too (#3357)."""
         from pcapkit.utilities.logging import logger
         from tests.utilities._harness import capture
 
@@ -299,7 +303,8 @@ class WiresharkReadTests(unittest.TestCase):
                 with self.subTest(code=code, message=msg_type):
                     ext, = proto._read_tls_extensions(_ext(code, b'\x00'), msg_type=msg_type)  # pylint: disable=protected-access
                     self.assertEqual(ext.data, b'\x00')
-        self.assertEqual(logs.messages, [])
+        self.assertEqual(logs.messages, [('WARNING', f'TLS 1.2: [Extension {code}] invalid extension_data: not empty')
+                                         for code in WIRESHARK if code in CH_EMPTY])
 
     def test_a_record_rebuilds_byte_for_byte_whatever_the_value(self) -> None:
         """A layer read with ``wireshark`` rebuilds the same with the switch unset, as the decoded
