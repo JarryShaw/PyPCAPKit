@@ -453,12 +453,13 @@ class TestDNSSLWiresharkName(unittest.TestCase):
         for names, later in ((chain(63, 63, 63, 62), b''), (pointer(3) + b'\x00' b'\x41\x08\xff\x00', b''),
                              (pointer(3) + b'\x00' b'\x03\x00ab\x00', b''),
                              (b'\x03foo' + pointer(10), unknown(b'\x03bar\x00'))):
-            for value in (None, 'dpkt', 'scapy'):
+            # DomainNameListField.m2i reads such a name under scapy, as #3382's module tests.
+            for value in (None, 'dpkt'):
                 with self.subTest(names=names.hex(), mimic=value), self.mimic(value):
                     with reported() as messages:
                         option = self.parse(RA + dnssl(names) + later).info.options[31]
                     self.assertEqual((option.domain_names, option.padding), ((), dnssl(names)[8:]))
-                    self.assertEqual(messages, [] if value == 'scapy' else [f'logged: {message}', f'warned: {message}'])
+                    self.assertEqual(messages, [f'logged: {message}', f'warned: {message}'])
 
     def test_the_oracle(self) -> None:
         """Random names, the zero ending the list, then octets to point to, read as :func:`wireshark_dnssl` does."""

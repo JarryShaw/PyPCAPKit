@@ -287,14 +287,10 @@ class TestDNSSLScapyOwnLabels(unittest.TestCase):
                         with self.assertRaises(ProtocolError):
                             type(made).from_data(made.info)
 
-        refused = 'is not one name whose own labels the RFC refuses'
         with self.mimic('scapy'), reported():
             for given, later, kwargs, error in (
-                    ([{'data': b'\x03foo\x00'}], (), {}, refused),
-                    # Written before a, read_name reads one label of ff 00 01 61, as a parse would.
-                    ([{'data': b'\x04\xff\x00'}, 'a'], (), {}, refused),
-                    ([{'data': b'\x03foo\xc0\x05'}], (), {}, refused),
-                    ([{'data': LONG + b'\x03net\x00'}], (), {}, refused),
+                    ([{'data': b'\x03foo\x00'}], (), {}, "reads as 'foo.'"),
+                    ([{'data': LONG + b'\x03net\x00'}], (), {}, 'is not one name as Scapy reads it'),
                     ([{'data': b''}], (), {}, 'reads as padding'),
                     ([{'data': b'\x00\x01a'}], (), {}, 'reads as padding'),
                     ([{'data': OVERRUN}, 'net'], (MTU,), {}, 'runs past the option, so must end it'),
@@ -318,9 +314,7 @@ class TestDNSSLScapyOwnLabels(unittest.TestCase):
             with self.subTest(packet=packet.hex()):
                 layer, read = self.read(packet)
                 self.assertRebuilds(layer)
-                # read_name reads a name past an octet over 0x7F otherwise, so m2i holds those before.
-                if not any(isinstance(name, str) and max(self.octets(name)) > 0x7F for name in read.domain_names):
-                    self.assertHeld(read, option[8:])
+                self.assertHeld(read, option[8:])
                 with self.mimic(None), reported():
                     try:
                         self.parse(packet)

@@ -14,8 +14,8 @@ lays them out and forbids the compressed form of its section 4.1.4. As ruled on 
 * under ``PCAPKIT_MIMIC``, ``wireshark`` and ``scapy`` read such a name on silently,
   ``get_dns_name`` in Wireshark's ``epan/dissectors/packet-icmpv6.c`` following the
   pointer, as #3281 does, and ``DomainNameListField.m2i`` in ``scapy/layers/inet6.py``
-  taking its first octet as a label length, so a construction builds it; ``dpkt`` reads
-  no ND option, so it is as unset;
+  reading its octets by characters, as #3382 does; a construction builds it as padding
+  under ``wireshark``, and ``dpkt`` reads no ND option, so it is as unset;
 * a name past the pointer is padding, unread, while a structural failure before or at
   it still refuses, quietly behind IPv6 (#2588), but under ``scapy`` for a name's own
   labels, which ``m2i`` reads (#3331).
@@ -205,6 +205,12 @@ class TestDNSSLPointer(unittest.TestCase):
 
         return ('example.com.', CompressedName(name=None, labels=(b'foo',), pointer=0), 'net.')
 
+    def read_on(self) -> 'tuple[Any, ...]':
+        """:data:`PACKET`'s names under ``scapy`` (#3382): the escape ``\\xc0`` opens a 92-character label, cut."""
+        from pcapkit.protocols.internet.icmpv6.data import RawName
+
+        return ('example.com.', RawName(name='foo.xc0\\000\\003net' + '\\000' * 9 + '.', data=COMPRESSED + REST))
+
     def test_each_mimic_value(self) -> None:
         from pcapkit.utilities.exceptions import ProtocolError
 
@@ -215,14 +221,20 @@ class TestDNSSLPointer(unittest.TestCase):
             with self.subTest(mimic=value), self.mimic(value):
                 with reported() as messages:
                     icmpv6 = self.parse(PACKET)
+                option = icmpv6.info.options[31]
                 if value == 'wireshark':
-                    option = icmpv6.info.options[31]
                     self.assertEqual((option.domain_names, option.padding, messages),
                                      (self.followed(), bytes(8), expected))
+                elif value == 'scapy':
+                    self.assertEqual((option.domain_names, option.padding, messages), (self.read_on(), b'', expected))
                 else:
                     self.assertEqual((icmpv6.info, messages), (parsed.info, expected))
                 self.assertRebuilds(icmpv6, expected)
-                if value in SILENT:
+                if value == 'scapy':
+                    # m2i reads padding opening with the name on, so it would read back as a name.
+                    with self.assertRaisesRegex(ProtocolError, 'invalid padding'):
+                        self.build(COMPRESSED + REST)
+                elif value in SILENT:
                     with reported() as messages:
                         made = self.build(COMPRESSED + REST)
                     self.assertEqual((made.data.hex(), made.info, messages), (PACKET.hex(), icmpv6.info, []))
@@ -258,6 +270,7 @@ class TestDNSSLPointer(unittest.TestCase):
                     self.assertEqual(str(record.protochain), 'Ethernet:IPv6:ICMPv6')
                     self.assertEqual((option.domain_names, option.padding),
                                      (self.followed(), bytes(8)) if value == 'wireshark' else
+                                     (self.read_on(), b'') if value == 'scapy' else
                                      (('example.com.',), COMPRESSED + REST))
                     self.assertEqual([item for item in messages if 'ICMPv6' in item],
                                      [] if value in SILENT else WARNED)
