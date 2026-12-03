@@ -43,7 +43,11 @@ parsing a packet from its octets or building one from field values:
        end
 
        subgraph application [Application Layer]
-           Application --> DNS & HTTP & FTP & FTP_DATA & NGAP & OSPF & RARP & SSL & STP
+           Application --> DHCP & DNS & HTTP & FTP & FTP_DATA & NGAP & OSPF & POP3 & RARP & SMTP & SSL & STP
+
+           subgraph dhcp [DHCP Family]
+               DHCP --> BOOTP & DHCPv4
+           end
 
            subgraph http [HTTP Family]
                HTTP --> h1["HTTP/1.*"] & h2["HTTP/2"]
@@ -188,6 +192,9 @@ parsing a packet from its octets or building one from field values:
        click DCCP "transport/dccp.html#pcapkit.protocols.transport.dccp.protocol.DCCP"
 
        click Application "application/application.html#pcapkit.protocols.application.application.Application"
+       click DHCP "application/dhcp.html#pcapkit.protocols.application.dhcp.protocol.DHCP"
+       click BOOTP "application/bootp.html#pcapkit.protocols.application.bootp.protocol.BOOTP"
+       click DHCPv4 "application/dhcpv4.html#pcapkit.protocols.application.dhcpv4.protocol.DHCPv4"
        click DNS "application/dns.html#pcapkit.protocols.application.dns.protocol.DNS"
        click HTTP "application/http.html#pcapkit.protocols.application.http.protocol.HTTP"
        click h1 "application/httpv1.html#pcapkit.protocols.application.httpv1.protocol.HTTPv1"
@@ -199,8 +206,10 @@ parsing a packet from its octets or building one from field values:
        click OSPFv1 "application/ospfv1.html#pcapkit.protocols.application.ospfv1.protocol.OSPFv1"
        click OSPFv2 "application/ospfv2.html#pcapkit.protocols.application.ospfv2.protocol.OSPFv2"
        click OSPFv3 "application/ospfv3.html#pcapkit.protocols.application.ospfv3.protocol.OSPFv3"
+       click POP3 "application/pop3.html#pcapkit.protocols.application.pop3.protocol.POP3"
        click RARP "application/rarp.html#pcapkit.protocols.application.rarp.protocol.RARP"
        click DRARP "application/drarp.html#pcapkit.protocols.application.drarp.protocol.DRARP"
+       click SMTP "application/smtp.html#pcapkit.protocols.application.smtp.protocol.SMTP"
        click SSL "application/ssl.html#pcapkit.protocols.application.ssl.protocol.SSL"
        click SSLv2 "application/sslv2.html#pcapkit.protocols.application.sslv2.protocol.SSLv2"
        click TLS "application/tls.html#pcapkit.protocols.application.tls.protocol.TLS"

@@ -51,6 +51,7 @@ import unittest.mock
 
 from tests import _dependency_gates, _tiers, conftest as _conftest
 from tests._steps import job_section
+from tests._support import scale_timeout
 
 #: Test tier (#1958): tests/conftest.py runs this guard at collection on every leg,
 #: with that leg's own ast module.
@@ -774,7 +775,7 @@ class CommittedCaptureTests(unittest.TestCase):
             completed = subprocess.run(
                 ('git', 'ls-files', '-z', '--', relative_root),
                 cwd=str(_tiers.ROOT), stdout=subprocess.PIPE, stderr=subprocess.DEVNULL,
-                timeout=30, check=False,
+                timeout=scale_timeout(30), check=False,
             )
         except (OSError, subprocess.SubprocessError) as exc:
             self.skipTest(f'git ls-files could not be run independently: {exc}')
@@ -2475,17 +2476,24 @@ class DependencyGateFalsifiabilityTests(unittest.TestCase):
 
         gap = gaps[('HAS_CRYPTO', 'test')]
         self.assertEqual(gap.missing, ('cryptography',))
-        # #2324 dropped this test's `len(gap.gates)` pin and kept the set equality
-        # as the structural claim, so a module that legitimately gains a crypto gate
-        # is added here rather than the assertion being loosened. #2411's module is
-        # the second: one AEAD-tag case needs `cryptography`, the rest reach the same
-        # read paths through an ENCR_NULL SA on hmac and hashlib alone. #2939's module
-        # is the third: its signature class needs `cryptography`, while its HMAC, KEYMAT
-        # and status cases run on hmac and hashlib alone.
+        # #2324 dropped this test's `len(gap.gates)` pin and kept the set equality as the
+        # structural claim, so a module that legitimately gains a crypto gate is added
+        # here rather than the assertion being loosened. Past the first and the last two,
+        # each needs `cryptography` for some cases only: #2411's for one AEAD-tag case,
+        # #2939's for its signature class, #2958's for its known answers and round trips,
+        # #2963's for its AEAD and implicit IV cases, #3229's for its AES-GCM cases, and
+        # #3265's for its AES-GCM and Scapy cases. #3253's and #3262's seal every case
+        # under an AEAD suite, so need it throughout.
         self.assertEqual({gate.module for gate in gap.gates},
                          {'tests/protocols/internet/test_esp_unit.py',
                           'tests/protocols/internet/test_esp_message_prefix_2411_unit.py',
-                          'tests/protocols/internet/test_hip_auth_2939_unit.py'})
+                          'tests/protocols/internet/test_hip_auth_2939_unit.py',
+                          'tests/protocols/internet/test_esp_transforms_2958_unit.py',
+                          'tests/protocols/internet/test_esp_esn_2963_unit.py',
+                          'tests/protocols/internet/test_esp_esn_mimic_3229_unit.py',
+                          'tests/protocols/internet/test_esp_esn_mimic_3265_unit.py',
+                          'tests/protocols/internet/test_esp_iiv_nonce_mimic_3253_unit.py',
+                          'tests/protocols/internet/test_esp_gcm_iiv_tag_mimic_3262_unit.py'})
 
         message = _dependency_gates.describe_gap(gap)
         self.assertIn("the 'test' job", message)

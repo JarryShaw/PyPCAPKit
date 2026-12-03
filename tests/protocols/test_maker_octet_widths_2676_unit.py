@@ -493,7 +493,7 @@ class OtherMakerTests(_Case):
             with self.subTest(type=kind):
                 self.assertWidth('IPv6-Route', 'reserved octets', 4,
                                  lambda value, kind=kind, data=data: IPv6_Route.from_fields(
-                                     next=59, type=kind, data={**data, 'reserved': value}).data,
+                                     next=59, type=kind, seg_left=1, data={**data, 'reserved': value}).data,
                                  lambda octets: IPv6_Route.from_data(
                                      IPv6_Route(octets, len(octets), extension=True).info).data,
                                  offset=4)
@@ -639,7 +639,8 @@ class CapturedOctetTests(_Case):
         self.assertCutRebuilds(IPv6_Frag, IPv6_Frag.from_fields(next=59, reserved_octet=b'\xa1').data, b'\xa1',
                                extension=True)
         for kind, args in ((0, {'ip': ['2001:db8::1']}), (2, {'ip': '2001:db8::1'})):
-            data = IPv6_Route.from_fields(next=59, type=kind, data={**args, 'reserved': b'\xa1\xa2\xa3\xa4'}).data
+            data = IPv6_Route.from_fields(next=59, type=kind, seg_left=1,
+                                          data={**args, 'reserved': b'\xa1\xa2\xa3\xa4'}).data
             with self.subTest(type=kind):
                 self.assertCutRebuilds(IPv6_Route, data, b'\xa1\xa2\xa3\xa4', extension=True)
 
@@ -685,7 +686,7 @@ class CapturedOctetTests(_Case):
         mark = b'\xa1\xa2\xa3\xa4'
         for kind, args in ((0, {'ip': ['2001:db8::1']}), (2, {'ip': '2001:db8::1'})):
             with self.subTest(type=kind):
-                data = IPv6_Route.from_fields(next=59, type=kind, data={**args, 'reserved': mark}).data
+                data = IPv6_Route.from_fields(next=59, type=kind, seg_left=1, data={**args, 'reserved': mark}).data
                 self.assertTrue(self.assertEditRefused(IPv6_Route, data, mark, update('reserved'),
                                                        'IPv6-Route: invalid reserved octets: must be 4 octets',
                                                        extension=True))
@@ -734,7 +735,8 @@ class CapturedOctetTests(_Case):
                     self.assertEqual(str(caught.exception),
                                      f'MH: invalid reserved octets: must be 2 octets, not {value!r}')
         for kind, args in ((0, {'ip': ['2001:db8::1']}), (2, {'ip': '2001:db8::1'})):
-            route = IPv6_Route.from_fields(next=59, type=kind, data={**args, 'reserved': b'\xa1\xa2\xa3\xa4'}).data
+            route = IPv6_Route.from_fields(next=59, type=kind, seg_left=1,
+                                           data={**args, 'reserved': b'\xa1\xa2\xa3\xa4'}).data
             for width in (1, 6):
                 value = b'\xff' * width
                 with self.subTest(protocol='IPv6-Route', type=kind, width=width):

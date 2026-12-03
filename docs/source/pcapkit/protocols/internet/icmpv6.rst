@@ -115,7 +115,140 @@ Octets      Bits        Name                    Description
    .. automethod:: _make_nd_options
    .. automethod:: _nd_option_maker
    .. automethod:: _make_nd_length
+   .. automethod:: _read_dnssl_name
+   .. automethod:: _read_dnssl_labels
+   .. automethod:: _read_dnssl_m2i
    .. automethod:: _verify_pseudo_checksum
+
+.. _mimic-mode-icmpv6:
+
+Mimic Mode
+----------
+
+Under :envvar:`PCAPKIT_MIMIC`, each site below follows the engine it names,
+by the rules on :ref:`Engine Support <mimic-mode>`.
+
+.. list-table::
+   :header-rows: 1
+   :widths: 26 14 60
+   :merge-leading:
+
+   * - Site
+     - Value
+     - Behaviour
+   * - ICMPv6, :meth:`ICMPv6._read_opt_dnssl
+       <pcapkit.protocols.internet.icmpv6.protocol.ICMPv6._read_opt_dnssl>`
+     - unset
+     - a DNS Search List name holding a compression pointer ends the list, the
+       field kept from its first octet as padding; it is warned of on a parse
+       and refused on construction (:rfc:`8106#section-5.2`)
+   * -
+     - ``wireshark``
+     - it is read silently as a
+       :class:`~pcapkit.protocols.internet.icmpv6.data.CompressedName`, and
+       built, and the list goes on. A name whose own labels hold a ``0x41``
+       bitstring label or run past the option, which unset refuses
+       (:rfc:`8106#section-5.2`, :rfc:`1035#section-3.1`), is read silently as
+       a :class:`~pcapkit.protocols.internet.icmpv6.data.RawName` of its octets
+       in the option, and built; one running past ends the list, as the loop of
+       ``dissect_icmpv6_nd_opt`` ends past the option's end, and the options
+       after it are read as well. ``get_dns_name`` reads a name from its own
+       first octet into the rest of the ICMPv6 message, counts its pointers
+       from that octet, an offset no RFC defines, and refuses as malformed a
+       read past the message, or a name longer than a pointer alone whose text
+       holds no plain label. The name is :obj:`None` where ``expand_dns_name``
+       takes the pointers as looping or the name as too long for
+       ``MAX_DNAME_LEN``, and the root where it is the pointer alone and leads
+       to the root label or to a label opening with a zero octet, as
+       ``get_dns_name`` keys ``<Root>`` on that octet. A bitstring label is
+       named ``\[x<hex>/<count>]`` as ``expand_dns_name`` writes it
+       (:rfc:`2673#section-3.2`), not as Wireshark shows the name, which
+       ``format_text`` cuts at ``name_len``, a count leaving bitstring labels
+       out: ``a\[xab/8]`` shows as ``a``, naming fewer octets than were read.
+       Another extended label among a name's own labels, which unset refuses
+       (:rfc:`8106#section-5.2`, :rfc:`6891#section-5`), is read silently as a
+       :class:`~pcapkit.protocols.internet.icmpv6.data.RawName` of the name's
+       octets through that label's first, whose name is :obj:`None` as for
+       Wireshark's other placeholders, and built; the next name is read from
+       the octet after it. ``expand_dns_name`` knows no length for the label,
+       so names the name ``<Unknown extended label>``, with no expert info, and
+       ends it there. A name of that octet alone is refused, as
+       ``get_dns_name`` refuses one shorter than ``MIN_DNAME_LEN``. At a
+       target, another extended label is refused, as Wireshark reads the next
+       name from the octet after that label's first, an offset no list of
+       names rebuilds (:file:`dissectors/packet-icmpv6.c`,
+       :file:`dissectors/packet-dns.c`)
+   * -
+     - ``dpkt``
+     - as unset: ``ICMP6`` reads no Neighbor Discovery option
+       (:file:`dpkt/icmp6.py`)
+   * -
+     - ``scapy``
+     - it ends the list silently, and is built. ``DomainNameListField.m2i``
+       reads it on, the pointer's first octet as a label length. A name whose
+       own labels hold a label type other than a plain label or a pointer, or
+       run past the option, a pointer cut there included, which unset refuses
+       (:rfc:`8106#section-5.2`, :rfc:`1035#section-3.1`), is read silently
+       as ``m2i`` reads it, as a
+       :class:`~pcapkit.protocols.internet.icmpv6.data.RawName` of its octets,
+       and built; one running past ends the list. ``m2i`` decodes the names
+       as UTF-8, an octet that is not as a backslash escape of four
+       characters, and reads each label as the code point of its first
+       character, then that many characters, cut at the option's end, up to
+       a zero character; the name is those labels in presentation form, each
+       as UTF-8 (:file:`scapy/layers/inet6.py`, :file:`scapy/compat.py`).
+       Two departures stay open: a name unset reads is read by its octets,
+       where ``m2i`` counts characters past an octet over ``0x7F``
+       (:issue:`3382`), and the list ends at the first zero octet that starts
+       no name, where ``m2i`` reads on past a run of zeros to a later name
+       (:issue:`3383`)
+   * - ICMPv6, a DNS Search List name over 255 octets, :meth:`ICMPv6._read_opt_dnssl
+       <pcapkit.protocols.internet.icmpv6.protocol.ICMPv6._read_opt_dnssl>`
+     - unset
+     - it is read on and warned of, and refused on construction
+       (:rfc:`8106#section-5.2`, :rfc:`1035#section-2.3.4`)
+   * -
+     - ``wireshark``
+     - it is read silently as a
+       :class:`~pcapkit.protocols.internet.icmpv6.data.RawName` of its octets
+       whose name is :obj:`None`, as a name ending at a pointer has when too
+       long, and built, and the list goes on. ``expand_dns_name`` stops
+       writing a name's text once it fills ``MAX_DNAME_LEN`` and names it
+       ``<Name too long>``, with no expert info: for plain labels, a name over
+       255 octets (:file:`dissectors/packet-dns.c`)
+   * -
+     - ``dpkt``
+     - as unset: ``ICMP6`` reads no Neighbor Discovery option
+       (:file:`dpkt/icmp6.py`)
+   * -
+     - ``scapy``
+     - it is read and built silently, as ``DomainNameListField.m2i`` and
+       ``i2m`` check no length (:file:`scapy/layers/inet6.py`)
+   * - ICMPv6, a Neighbor Discovery option's Length,
+       :func:`~pcapkit.protocols.internet.icmpv6.schema.nd_option_length_mimic`
+     - unset
+     - as for :ref:`TCP <mimic-mode-tcp>` (:rfc:`4861#section-4.6`)
+   * -
+     - ``wireshark``
+     - a long one is as unset, as ``dissect_icmpv6_nd_opt`` flags the octets
+       it leaves, but for an RDNSS option, whose addresses it reads to the
+       Length; a short one is read and built silently, its fields read past
+       it, and refused where they run past the data
+       (:file:`dissectors/packet-icmpv6.c`)
+   * -
+     - ``dpkt``
+     - as unset: ``ICMP6`` reads no Neighbor Discovery option
+       (:file:`dpkt/icmp6.py`)
+   * -
+     - ``scapy``
+     - a Prefix Information, MTU, Advertisement Interval, Home Agent
+       Information or PREF64 option is read and built silently by its fields,
+       the octets after them read as the next option, as its class's
+       ``guess_payload_class`` hands them on; another, or one whose fields run
+       past the message, by its Length, silently. An option after it of
+       Length 0, which Scapy reads as ``ICMPv6NDOptUnknown``, :mod:`pcapkit`
+       refuses, as :rfc:`4861#section-4.6` has a node discard such a message
+       (:file:`scapy/layers/inet6.py`)
 
 Header Schemas
 --------------
@@ -268,6 +401,8 @@ Auxiliary Functions
 .. autofunction:: pcapkit.protocols.internet.icmpv6.schema.mldv2_query_present
 .. autofunction:: pcapkit.protocols.internet.icmpv6.schema.mldv2_record_count
 .. autofunction:: pcapkit.protocols.internet.icmpv6.schema.nd_option_length
+.. autofunction:: pcapkit.protocols.internet.icmpv6.schema.nd_option_octets
+.. autofunction:: pcapkit.protocols.internet.icmpv6.schema.nd_option_length_mimic
 .. autofunction:: pcapkit.protocols.internet.icmpv6.schema.rdnss_address_length
 .. autofunction:: pcapkit.protocols.internet.icmpv6.schema.nd_options
 
@@ -422,6 +557,14 @@ Neighbor Discovery Models
    :members:
    :show-inheritance:
 
+.. autoclass:: pcapkit.protocols.internet.icmpv6.data.CompressedName
+   :members:
+   :show-inheritance:
+
+.. autoclass:: pcapkit.protocols.internet.icmpv6.data.RawName
+   :members:
+   :show-inheritance:
+
 .. autoclass:: pcapkit.protocols.internet.icmpv6.data.CaptivePortalOption
    :members:
    :show-inheritance:
@@ -436,6 +579,7 @@ Constants
 .. module:: pcapkit.protocols.internet.icmpv6.const
 
 .. autodata:: pcapkit.protocols.internet.icmpv6.const.PREF64_PREFIX_LENGTH
+.. autodata:: pcapkit.protocols.internet.icmpv6.const.DNSSL_NAME_LIMIT
 
 .. rubric:: Footnotes
 

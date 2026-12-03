@@ -41,6 +41,8 @@ which tells whether a payload opens with an HTTP/1.* start line.
    :show-inheritance:
 
    .. autoattribute:: _preface_length
+   .. autoattribute:: _mimic
+      :no-value:
 
    .. rubric:: Properties
 
@@ -69,6 +71,7 @@ which tells whether a payload opens with an HTTP/1.* start line.
    .. automethod:: _member_of_version
    .. automethod:: _construction_member
    .. automethod:: _dispatch_version
+   .. automethod:: _conform
 
 .. autofunction:: pcapkit.protocols.application.http.protocol.test_start_line
 

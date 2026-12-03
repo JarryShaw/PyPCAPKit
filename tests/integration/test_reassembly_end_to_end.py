@@ -191,45 +191,73 @@ class IPv4ReassemblyTests(EndToEndTestCase):
     """IPv4 datagram reassembly over :file:`ipv4.pcap`.
 
     The fixture is a multicast stream captured on the sending host, so none of
-    its four datagrams is fragmented; what this covers is the path where an
-    unfragmented datagram is submitted whole. No fixture in the repository
-    carries IPv4 fragments, so the multi-fragment path is not reachable from
-    here -- the IPv6 class below is where fragmentation is exercised.
+    its four datagrams is fragmented, and IPv4 reassembly, which reports fragmented
+    datagrams only, submits none of them (#2961). :class:`IPv4FragmentReassemblyTests`
+    below reassembles fragments, over :file:`ipv4-frag.pcap`.
 
     """
 
-    def test_each_unfragmented_datagram_is_submitted_whole(self) -> None:
+    def test_no_unfragmented_datagram_is_submitted(self) -> None:
         extractor = self.extract(fin=sample_path('ipv4.pcap'), store=True, reassembly=['ipv4'])
-        datagrams = extractor.reassembly.ipv4
 
         self.assertEqual(extractor.length, 4)
-        self.assertEqual(len(datagrams), 4)
+        self.assertEqual(list(extractor.reassembly.ipv4), [])
+        for frame in extractor.frame:
+            info = frame['IPv4'].info
+            self.assertEqual((info.offset, info.flags.mf), (0, False))
 
-        for number, datagram in enumerate(datagrams, start=1):
-            with self.subTest(datagram=number):
+
+@unittest.skipUnless(HAS_RUNTIME, 'runtime dependencies not installed')
+class IPv4FragmentReassemblyTests(EndToEndTestCase):
+    """IPv4 fragment reassembly over :file:`ipv4-frag.pcap`.
+
+    Frames 2 to 4 are one 3208 octet UDP datagram fragmented into 1480/248/1480
+    octets at offsets 0, 2960 and 1480, with DF clear, and frames 6 and 7 one
+    2008 octet UDP datagram fragmented into 1480/528 octets, both with DF set.
+    Frames 1 and 5 are whole datagrams, with DF set and clear. Every engine is
+    held to the same result in
+    :file:`tests/integration/test_reassembly_engine_parity.py`.
+
+    """
+
+    def reassemble(self) -> 'tuple':
+        extractor = self.extract(fin=sample_path('ipv4-frag.pcap'), store=True, reassembly=['ipv4'])
+        self.assertEqual(extractor.length, 7)
+        return extractor.frame, extractor.reassembly.ipv4
+
+    def test_only_fragments_are_submitted_whatever_their_df_flag(self) -> None:
+        frames, datagrams = self.reassemble()
+
+        # a fragment is reassembled whatever its DF flag, as Wireshark does (#2961, #3216)
+        self.assertEqual([datagram.index for datagram in datagrams], [(2, 3, 4), (6, 7)])
+        self.assertEqual([frames[number - 1]['IPv4'].info.flags.df for number in (1, 5, 6, 7)],
+                         [True, False, True, True])
+        self.assertEqual([datagram.id.id for datagram in datagrams], [0x5a01, 0x5a03])
+        for datagram in datagrams:
+            with self.subTest(index=datagram.index):
                 self.assertTrue(datagram.completed)
-                self.assertEqual(datagram.index, (number,))
-                self.assertEqual(str(datagram.id.src), '172.31.127.230')
-                self.assertEqual(str(datagram.id.dst), '239.1.3.3')
-                self.assertEqual(int(datagram.id.proto), 17)
-                # The payload is the IPv4 payload of that very frame: the eight
-                # octet UDP header plus its 1828 octet payload.
-                frame_payload = bytes(extractor.frame[number - 1]['IPv4'].packet.payload)
-                self.assertEqual(bytes(datagram.payload), frame_payload)
-                self.assertEqual(len(datagram.payload), 1836)
+                self.assertEqual((str(datagram.id.src), str(datagram.id.dst), int(datagram.id.proto)),
+                                 ('192.168.88.20', '192.168.88.31', 17))
 
-    def test_datagram_identifications_are_distinct_and_consecutive(self) -> None:
-        extractor = self.extract(fin=sample_path('ipv4.pcap'), store=False, reassembly=['ipv4'])
+    def test_the_fragments_reassemble_in_offset_order(self) -> None:
+        frames, datagrams = self.reassemble()
 
-        self.assertEqual([datagram.id.id for datagram in extractor.reassembly.ipv4],
-                         [31232, 31233, 31234, 31235])
+        for datagram, numbers, length in zip(datagrams, ((2, 4, 3), (6, 7)), (3208, 2008)):
+            with self.subTest(index=datagram.index):
+                fragments = [bytes(frames[number - 1]['IPv4'].packet.payload) for number in numbers]
+                self.assertEqual(len(datagram.payload), length)
+                self.assertEqual(bytes(datagram.payload), b''.join(fragments))
+                # the datagram's header is its first fragment's (RFC 791, section 3.2)
+                self.assertEqual(bytes(datagram.header), bytes(frames[numbers[0] - 1]['IPv4'].packet.header))
 
-    def test_reassembled_datagram_analyses_as_udp(self) -> None:
-        extractor = self.extract(fin=sample_path('ipv4.pcap'), store=False, reassembly=['ipv4'])
-        datagram = extractor.reassembly.ipv4[0]
+    def test_each_datagram_analyses_as_the_udp_datagram_it_carries(self) -> None:
+        _, datagrams = self.reassemble()
 
-        self.assertEqual(type(datagram.packet).__name__, 'UDP')
-        self.assertEqual(len(bytes(datagram.packet.packet.payload)), 1828)
+        for datagram, length in zip(datagrams, (3208, 2008)):
+            with self.subTest(index=datagram.index):
+                udp = datagram.packet.info
+                # the UDP length counts the whole datagram, not its first fragment (RFC 768)
+                self.assertEqual((int(udp.srcport), int(udp.dstport), udp.len), (40812, 5001, length))
 
 
 @unittest.skipUnless(HAS_RUNTIME, 'runtime dependencies not installed')

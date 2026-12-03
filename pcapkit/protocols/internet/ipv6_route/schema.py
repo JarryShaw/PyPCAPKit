@@ -12,6 +12,7 @@ from pcapkit.corekit.fields.ipaddress import IPv6AddressField
 from pcapkit.corekit.fields.misc import PayloadField, SchemaField, SwitchField
 from pcapkit.corekit.fields.numbers import EnumField, UInt8Field
 from pcapkit.corekit.fields.strings import BitField, BytesField, PaddingField
+from pcapkit.corekit.schema.entries import whole_entries
 from pcapkit.corekit.schema.ext_len import ext_len_to_octets
 from pcapkit.protocols.schema import EnumSchema, Schema, schema_final
 from pcapkit.utilities.logging import SPHINX_TYPE_CHECKING
@@ -107,7 +108,10 @@ def ipv6_route_data_selector(pkt: 'dict[str, Any]') -> 'Field':
     """
     type = cast('Enum_Routing', pkt['type'])
     schema = RoutingType.registry[type]
-    return SchemaField(length=ipv6_route_data_length(cast('int', pkt['length'])), schema=schema)
+    # NOTE: The data ends with its span, so a Type 2 home address a Hdr Ext Len below 2 cuts is
+    # the short read it records, with no overrun warned of (#3270).
+    return SchemaField(length=ipv6_route_data_length(cast('int', pkt['length'])), schema=schema,
+                       packet={'__data_end__': True})
 
 
 @schema_final
@@ -157,9 +161,13 @@ class SourceRoute(RoutingType, code=Enum_Routing.Source_Route):
 
     #: Reserved.
     reserved: 'bytes' = PaddingField(length=4)
-    #: Addresses.
+    #: Addresses. ``Hdr Ext Len`` is twice their number (:rfc:`2460#section-4.4`,
+    #: the only text giving the Type 0 layout: :rfc:`8200` obsoletes it, and
+    #: :rfc:`5095` deprecates Type 0), so an odd one leaves part of an address,
+    #: which :func:`~pcapkit.corekit.schema.entries.whole_entries` refuses.
     ip: 'list[IPv6Address]' = ListField(
-        length=lambda pkt: pkt['__length__'],
+        length=whole_entries(lambda pkt: pkt['__length__'], 16,
+                             'IPv6-Route: [TypeNo 0] invalid format: {__length__} octet(s) of addresses'),
         item_type=IPv6AddressField(),
     )
 
@@ -169,15 +177,25 @@ class SourceRoute(RoutingType, code=Enum_Routing.Source_Route):
 
 @schema_final
 class Type2(RoutingType, code=Enum_Routing.Type_2_Routing_Header):
-    """Header schema for IPv6-Route type 2 routing data."""
+    """Header schema for IPv6-Route type 2 routing data.
+
+    .. versionchanged:: 1.10.0
+
+       New field :attr:`padding` (:issue:`3270`).
+
+    """
 
     #: Reserved.
     reserved: 'bytes' = PaddingField(length=4)
     #: Home address.
     ip: 'IPv6Address' = IPv6AddressField()
+    #: Octets ``Hdr Ext Len`` declares past the home address, which
+    #: :rfc:`6275#section-6.4.1` fixes at none.
+    padding: 'bytes' = PayloadField(default=b'')
 
     if TYPE_CHECKING:
-        def __init__(self, reserved: 'bytes', ip: 'IPv6Address | str | int | bytes') -> 'None': ...
+        def __init__(self, reserved: 'bytes', ip: 'IPv6Address | str | int | bytes',
+                     padding: 'bytes' = b'') -> 'None': ...
 
 
 @schema_final
@@ -282,6 +300,11 @@ class RPL(RoutingType, code=Enum_Routing.RPL_Source_Route_Header):
                 addr.append(cast('IPv6Address', ipaddress.ip_address(buf)))
             else:
                 addr.append(buf)
+        else:
+            # NOTE: Octets a count RFC 6554 s4.2 does not divide leaves past ``Addresses[n]``
+            # stay raw after it, so a rebuild writes them back (#3270).
+            if counter < len(buffer):
+                addr.append(buffer[counter:])
 
         self.ip = addr
         return self

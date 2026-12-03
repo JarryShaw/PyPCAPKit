@@ -24,6 +24,33 @@ which implements an extractor for PCAP-NG file format [*]_, and the
 :class:`~pcapkit.protocols.misc.pcapng.protocol.PacketReception` and
 :class:`~pcapkit.protocols.misc.pcapng.protocol.WireGuardKeyLabel` enumerations.
 
+A value that breaks a format rule of `draft-ietf-opsawg-pcapng-06
+<https://www.ietf.org/archive/id/draft-ietf-opsawg-pcapng-06.html>`__ is warned of
+and read on, and refused on a fresh construction, as :ref:`rfc-conformance` has it
+(:issue:`3266`): a once-only option repeated in a block (section 3.5), a Block
+Total Length off a multiple of 4 (section 3.1), alignment padding that is not all
+zeros (section 3.6.2), ``epb_flags`` or ``pack_flags`` reserved bits 12 to 15 set
+(section 4.3.1), and NRB name resolution data holding no name or not ending in a
+zero terminator (section 4.5). A rebuild keeps such a value.
+:ref:`mimic-mode-pcapng` lists what each engine does with them.
+
+A Section Header Block whose Major Version is not 1 names a layout of its section
+that :mod:`pcapkit` does not know (section 4.1), so it is refused on a parse and on
+a construction, under every :envvar:`PCAPKIT_MIMIC` value. A later section is
+refused too when :mod:`pcapkit` mimics dpkt or Scapy, though dpkt skips its header
+and reads on in the first section's byte order, and Scapy only warns and ends the
+read. The version is a structural discriminator, so its failure stays a
+:exc:`~pcapkit.utilities.exceptions.ProtocolError` (:issue:`3234`): following dpkt
+would read a later section of the other byte order as wrong data, and following
+Scapy would end the read early with only a warning. Ruled in review of :pr:`3298`
+(:issue:`3283`).
+
+A writer writes no Minor Version but 0, and a reader treats 2 as 0 (section 4.1),
+so a parse reads 2 silently and warns of any other, and a fresh construction refuses
+any but 0. The draft defines no other minor version, so its section reads as version
+1.0. When :mod:`pcapkit` mimics Wireshark, a section whose Minor Version is neither
+0 nor 2 is refused, as Wireshark refuses it, and 2 is built (:issue:`3302`).
+
 .. versionchanged:: 1.5.0
 
    A block rebuilds as it was parsed, byte for byte: its lengths, padding,
@@ -108,6 +135,8 @@ which implements an extractor for PCAP-NG file format [*]_, and the
    .. automethod:: _read_block_short
    .. automethod:: _make_block_short
    .. automethod:: _read_block_short_header
+   .. automethod:: _check_major_version
+   .. automethod:: _check_minor_version
    .. automethod:: _read_block_unknown
    .. automethod:: _read_block_idb
    .. automethod:: _read_block_packet
@@ -225,8 +254,14 @@ which implements an extractor for PCAP-NG file format [*]_, and the
    .. automethod:: _make_secrets_zigbee_aps
    .. automethod:: _make_secrets_zigbee_nwk
    .. automethod:: _check_block_floor
+   .. automethod:: _read_block_unaligned
+   .. automethod:: _check_flags_reserved
+   .. automethod:: _check_record_names
+   .. automethod:: _check_option_once
    .. automethod:: _get_payload
    .. automethod:: _get_timezone
+   .. automethod:: _read_padding
+   .. automethod:: _make_padding
    .. automethod:: _make_mac_addr
    .. automethod:: _decode_next_layer
    .. automethod:: _dispatch_linktype
@@ -234,6 +269,196 @@ which implements an extractor for PCAP-NG file format [*]_, and the
    .. automethod:: _read_nrb_records
    .. automethod:: _make_pcapng_options
    .. automethod:: _make_nrb_records
+
+.. _mimic-mode-pcapng:
+
+Mimic Mode
+----------
+
+Under :envvar:`PCAPKIT_MIMIC`, each site below follows the engine it names,
+by the rules on :ref:`Engine Support <mimic-mode>`.
+
+.. list-table::
+   :header-rows: 1
+   :widths: 26 14 60
+   :merge-leading:
+
+   * - Site
+     - Value
+     - Behaviour
+   * - PCAP-NG, a repeated once-only option, :meth:`PCAPNG._check_option_once
+       <pcapkit.protocols.misc.pcapng.protocol.PCAPNG._check_option_once>`
+     - unset
+     - it is warned of and kept, and refused on a fresh construction
+       (draft-ietf-opsawg-pcapng-06 section 3.5)
+   * -
+     - ``wireshark``
+     - it is read silently, as ``pcapng_process_uint32_option`` and its
+       siblings ignore the failure to add it again (:file:`wiretap/pcapng.c`)
+   * -
+     - ``dpkt``
+     - it is read silently, as ``_PcapngBlock._do_unpack_options`` appends
+       every option (:file:`dpkt/pcapng.py`)
+   * -
+     - ``scapy``
+     - it is read silently, as ``RawPcapNgReader._read_options`` keeps the
+       last (:file:`scapy/utils.py`)
+   * - PCAP-NG, a Block Total Length off a multiple of 4,
+       :meth:`PCAPNG.read <pcapkit.protocols.misc.pcapng.protocol.PCAPNG.read>`
+     - unset
+     - it is warned of, the block read as long as it says, and refused on a
+       fresh construction (draft-ietf-opsawg-pcapng-06 section 3.1)
+   * -
+     - ``wireshark``
+     - it is read silently, rounded up to a multiple of 4, as
+       ``pcapng_read_block`` rounds it with ``WS_ROUNDUP_4``
+       (:file:`wiretap/pcapng.c`)
+   * -
+     - ``dpkt``
+     - it is read silently as long as it says, as ``Reader.__iter__`` reads
+       the block (:file:`dpkt/pcapng.py`)
+   * -
+     - ``scapy``
+     - it is warned of, the block read past its padding to the next multiple
+       of 4, as ``RawPcapNgReader._read_block_tail`` skips it, and refused on
+       a fresh construction (:file:`scapy/utils.py`)
+   * - PCAP-NG, alignment padding that is not all zeros,
+       :meth:`PCAPNG._read_padding
+       <pcapkit.protocols.misc.pcapng.protocol.PCAPNG._read_padding>`
+     - unset
+     - it is warned of and kept, and refused on a fresh construction
+       (draft-ietf-opsawg-pcapng-06 section 3.6.2)
+   * -
+     - ``wireshark``
+     - it is read silently, as ``pcapng_process_options`` and
+       ``pcapng_read_packet_block`` step over it (:file:`wiretap/pcapng.c`)
+   * -
+     - ``dpkt``
+     - it is read silently, as ``EnhancedPacketBlock.unpack`` and
+       ``PcapngOption.__len__`` step over it (:file:`dpkt/pcapng.py`)
+   * -
+     - ``scapy``
+     - it is read silently, as ``RawPcapNgReader._read_options`` and
+       ``_read_block_epb`` step over it (:file:`scapy/utils.py`)
+   * - PCAP-NG, reserved ``epb_flags`` or ``pack_flags`` bits 12 to 15 set,
+       :meth:`PCAPNG._check_flags_reserved
+       <pcapkit.protocols.misc.pcapng.protocol.PCAPNG._check_flags_reserved>`
+     - unset
+     - they are warned of and kept, and refused on a fresh construction
+       (draft-ietf-opsawg-pcapng-06 section 4.3.1)
+   * -
+     - ``wireshark``
+     - they are read silently, as ``pcapng_process_packet_block_option``
+       keeps the word whole (:file:`wiretap/pcapng.c`)
+   * -
+     - ``dpkt``
+     - they are read silently, as ``PcapngOption.unpack`` decodes no
+       flags word (:file:`dpkt/pcapng.py`)
+   * -
+     - ``scapy``
+     - they are read silently, as ``RawPcapNgReader._read_block_epb`` reads
+       the direction bits alone (:file:`scapy/utils.py`)
+   * - PCAP-NG, NRB name resolution data holding no name or not ending in a
+       zero terminator, :meth:`PCAPNG._check_record_names
+       <pcapkit.protocols.misc.pcapng.protocol.PCAPNG._check_record_names>`
+     - unset
+     - either is warned of and read on, and refused on a fresh construction
+       (draft-ietf-opsawg-pcapng-06 section 4.5)
+   * -
+     - ``wireshark``
+     - data holding no name is read silently, as
+       ``pcapng_read_name_resolution_block`` reads it; an unterminated name is
+       refused, as ``name_resolution_block_find_name_end`` returns
+       ``WTAP_ERR_BAD_FILE`` (:file:`wiretap/pcapng.c`)
+   * -
+     - ``dpkt``
+     - as unset, as ``Reader.__iter__`` reads no NRB (:file:`dpkt/pcapng.py`)
+   * -
+     - ``scapy``
+     - as unset, as ``RawPcapNgReader`` reads no NRB (:file:`scapy/utils.py`)
+   * - PCAP-NG, a Section Header Block's Major Version other than 1,
+       :meth:`PCAPNG._check_major_version
+       <pcapkit.protocols.misc.pcapng.protocol.PCAPNG._check_major_version>`
+     - unset
+     - it is refused on a parse and on a construction, as it names a layout of
+       the section that is not known (draft-ietf-opsawg-pcapng-06 section 4.1)
+   * -
+     - ``wireshark``
+     - it is refused, as ``pcapng_read_section_header_block`` returns
+       ``WTAP_ERR_UNSUPPORTED`` (:file:`wiretap/pcapng.c`)
+   * -
+     - ``dpkt``
+     - it is refused, as ``Reader.__init__`` raises :exc:`ValueError` for the
+       first section's; ``Reader.__iter__`` skips a later section's header and
+       reads on in the first section's byte order, which :mod:`pcapkit` does not
+       follow, as it would read that section as wrong data
+       (:file:`dpkt/pcapng.py`)
+   * -
+     - ``scapy``
+     - it is refused. In the first section ``RawPcapNgReader._read_block_shb``
+       warns and raises :exc:`EOFError`, which ``RawPcapNgReader.__init__``
+       turns into ``Scapy_Exception``; in a later one it only warns, the
+       :exc:`EOFError` ending the read as the end of the file, which
+       :mod:`pcapkit` does not follow, as it would end the read early with only
+       a warning (:file:`scapy/utils.py`)
+   * - PCAP-NG, a Section Header Block's Minor Version other than 0,
+       :meth:`PCAPNG._check_minor_version
+       <pcapkit.protocols.misc.pcapng.protocol.PCAPNG._check_minor_version>`
+     - unset
+     - 2 is read silently, as a reader treats it as 0, and another is warned of
+       and read on; a fresh construction refuses either, as a writer writes 0
+       alone (draft-ietf-opsawg-pcapng-06 section 4.1)
+   * -
+     - ``wireshark``
+     - 2 is read silently and built; another is refused, as
+       ``pcapng_read_section_header_block`` returns ``WTAP_ERR_UNSUPPORTED``
+       for a version other than 1.0 and 1.2 (:file:`wiretap/pcapng.c`)
+   * -
+     - ``dpkt``
+     - it is read silently and built, as ``Reader.__init__`` checks the Major
+       Version alone and ``Reader.__iter__`` skips a later section's header
+       (:file:`dpkt/pcapng.py`)
+   * -
+     - ``scapy``
+     - it is read silently and built, as ``RawPcapNgReader._read_block_shb``
+       skips the field (:file:`scapy/utils.py`)
+   * - PCAP-NG, an option's or NRB record's Length,
+       :func:`~pcapkit.protocols.misc.pcapng.schema.area_length_mimic`
+     - unset
+     - as for :ref:`TCP <mimic-mode-tcp>`, the Length padded to 4 octets, in every block's area
+       (draft-ietf-opsawg-pcapng-06 section 3.5)
+   * -
+     - ``wireshark``
+     - it is read and built silently, as ``pcapng_process_options`` steps over
+       each option by its padded Length and ``pcapng_process_uint8_option``
+       and its siblings skip a value of another size. A custom option short
+       of its PEN, an empty ``if_filter``, a packet block's ``flags``,
+       ``hash``, ``dropcount``, ``packetid``, ``queue`` or ``verdict`` option
+       of another size, and an NRB IPv4 or IPv6 record short of its address,
+       are refused, the area kept as captured; Wireshark's
+       ``WTAP_ERR_BAD_FILE`` ends the read, which :mod:`pcapkit` does not
+       follow, as it would lose every block after. An NRB end record ends the
+       records, the options read after its header, as
+       ``pcapng_read_name_resolution_block`` reads them
+       (:file:`wiretap/pcapng.c`)
+   * -
+     - ``dpkt``
+     - one of an SHB, IDB, EPB or PB is read and built silently, as
+       ``PcapngOption.unpack`` reads it by its Length, but an ``if_tsresol`` or
+       ``if_tsoffset`` of another size is refused, as ``Reader.__init__``
+       unpacks it. DPKT unpacks the first IDB's alone, which :mod:`pcapkit`
+       does not follow, as a block's options know no place in the file;
+       another block's are as unset, as ``Reader.__iter__`` skips its block
+       (:file:`dpkt/pcapng.py`)
+   * -
+     - ``scapy``
+     - one of an SHB, IDB or EPB is read and built silently, as
+       ``RawPcapNgReader._read_options`` reads it by its padded Length, but an
+       ``opt_endofopt`` or ``if_tsresol`` of another size is as unset, as Scapy
+       warns of it, and an ``epb_flags`` one is refused, as
+       ``_read_block_epb`` raises :exc:`EOFError`, but for one of Length 0,
+       which it skips as empty; another block's is as unset, as Scapy reads
+       none of its options (:file:`scapy/utils.py`)
 
 Auxiliary Data
 --------------
@@ -608,6 +833,10 @@ shared with the PCAP frame header and documented in
 .. autofunction:: pcapkit.protocols.misc.pcapng.schema.nonnegative
 .. autofunction:: pcapkit.protocols.misc.pcapng.schema.held_body
 .. autofunction:: pcapkit.protocols.misc.pcapng.schema.bounded_option
+.. autofunction:: pcapkit.protocols.misc.pcapng.schema.option_length
+.. autofunction:: pcapkit.protocols.misc.pcapng.schema.area_length_mimic
+.. autofunction:: pcapkit.protocols.misc.pcapng.schema.value_length
+.. autofunction:: pcapkit.protocols.misc.pcapng.schema.declared_option
 .. autofunction:: pcapkit.protocols.misc.pcapng.schema.bounded_area
 .. autofunction:: pcapkit.protocols.misc.pcapng.schema.captured_area
 .. autofunction:: pcapkit.protocols.misc.pcapng.schema.secrets_area

@@ -124,17 +124,19 @@ class TestIPv6OptionsRoundTrip(unittest.TestCase):
 
     def test_ip_dff_data_length_is_three(self) -> None:
         from pcapkit.const.ipv6.option import Option
-        from pcapkit.utilities.exceptions import ProtocolError
 
         for cls in self._protocols():
             with self.subTest(protocol=cls.__name__):
                 # RFC 6971 Errata ID 3937: the flags octet and the sequence number
                 made = cls.from_fields(next=59, options=[(Option.IP_DFF, {'version': 1, 'dup': True, 'seq': 0x1234})])
                 self.assertEqual(made.data, bytes.fromhex('3b00' 'ee03' '601234' '00'))
+                short = bytes.fromhex('3b00' 'ee02' '4f1234' '00')
                 with warnings.catch_warnings():
                     warnings.simplefilter('ignore')
-                    with self.assertRaises(ProtocolError):
-                        self._parse(cls, bytes.fromhex('3b00' 'ee02' '4f1234' '00'))
+                    # NOTE: The option list reads the short Length as a short read and warns,
+                    # and the reader reads on (#3259, #3258).
+                    parsed = self._parse(cls, short)
+                    self.assertEqual(cls.from_data(parsed.info).data, short)
 
     def test_calipso_make_counts_compartment_length_in_words(self) -> None:
         from pcapkit.const.ipv6.option import Option

@@ -27,6 +27,7 @@ if TYPE_CHECKING:
     # per protocol
     from pcapkit.const.arp import *
     from pcapkit.const.dccp import *
+    from pcapkit.const.dhcp import *
     from pcapkit.const.dns import *
     from pcapkit.const.esp import *
     from pcapkit.const.ftp import *
@@ -46,10 +47,12 @@ if TYPE_CHECKING:
     from pcapkit.const.ngap import *
     from pcapkit.const.ospf import *
     from pcapkit.const.ospfv1 import *
+    from pcapkit.const.pop3 import *
     from pcapkit.const.ppp import *
     from pcapkit.const.pppoe import *
     from pcapkit.const.radiotap import *
     from pcapkit.const.sctp import *
+    from pcapkit.const.smtp import *
     from pcapkit.const.sslv2 import *
     from pcapkit.const.stp import *
     from pcapkit.const.tcp import *
@@ -64,6 +67,8 @@ __all__ = [
     # DCCP
     'DCCP_PacketType', 'DCCP_ResetCode', 'DCCP_Option', 'DCCP_Feature',
     'DCCP_AckVectorState', 'DCCP_DropCode',
+    # DHCP
+    'DHCP_Opcode', 'DHCP_Option', 'DHCP_MessageType', 'DHCP_RelayAgentSubOption',
     # DNS
     'DNS_RRClass', 'DNS_RRType', 'DNS_Opcode', 'DNS_RCode', 'DNS_Option',
     # ESP
@@ -123,6 +128,8 @@ __all__ = [
     'OSPF_Authentication', 'OSPF_Packet',
     # OSPFv1
     'OSPFv1_Authentication', 'OSPFv1_Packet',
+    # POP3
+    'POP3_Command', 'POP3_ResponseCode',
     # PPP
     'PPP_Protocol',
     # PPPoE
@@ -136,6 +143,8 @@ __all__ = [
     'Radiotap_USIGCommonKnown', 'Radiotap_EHTKnown',
     # SCTP
     'SCTP_Chunk', 'SCTP_Parameter', 'SCTP_CauseCode', 'SCTP_PayloadProtocolIdentifier',
+    # SMTP
+    'SMTP_Command', 'SMTP_ReplyCode',
     # SSLv2
     'SSLv2_HandshakeType', 'SSLv2_Version',
     # STP
@@ -157,7 +166,7 @@ __all__ = [
 # NOTE: the subpackages whose ``__all__`` this package re-exports, which the
 # type checkers star-import above.
 __getattr__, __dir__ = lazy_exports(__name__, globals(), packages=(
-    'reg', 'pcapng', 'arp', 'dccp', 'dns', 'esp', 'ftp', 'hip', 'http', 'icmp', 'icmpv6',
+    'reg', 'pcapng', 'arp', 'dccp', 'dhcp', 'dns', 'esp', 'ftp', 'hip', 'http', 'icmp', 'icmpv6',
     'ieee802_11', 'igmp', 'ipv4', 'ipv6', 'ipx', 'l2tp', 'linux', 'llc', 'mh', 'ngap', 'ospf',
-    'ospfv1', 'ppp', 'pppoe', 'radiotap', 'sctp', 'sslv2', 'stp', 'tcp', 'tls', 'vlan',
+    'ospfv1', 'pop3', 'ppp', 'pppoe', 'radiotap', 'sctp', 'smtp', 'sslv2', 'stp', 'tcp', 'tls', 'vlan',
 ))

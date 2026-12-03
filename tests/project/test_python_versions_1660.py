@@ -64,6 +64,7 @@ from typing import TYPE_CHECKING
 from unittest import mock
 
 from tests import _workflows
+from tests._support import scale_timeout
 
 try:
     import tomllib
@@ -538,7 +539,7 @@ class TestTheFileAndTheScript(unittest.TestCase):
         output.unlink()
         result = subprocess.run([sys.executable, str(SCRIPT), '--github-output'],
                                 cwd=ROOT, env={'GITHUB_OUTPUT': str(output), 'PATH': ''},
-                                capture_output=True, text=True, check=False, timeout=60)
+                                capture_output=True, text=True, check=False, timeout=scale_timeout(60))
         self.assertEqual(result.returncode, 0, result.stdout + result.stderr)
         self.assertEqual(self.parse_github_output(output.read_text(encoding='utf-8')), live_outputs())
 
@@ -658,7 +659,7 @@ class TestTheFileAndTheScript(unittest.TestCase):
                    'tests.project.test_ktlo_legs_stay_green_1672', 'tests.project.test_ci_timing',
                    'tests.project.test_unit_tests_queue', 'tests.project.test_workflow_apt_cache']
         result = subprocess.run([sys.executable, '-c', probe, *modules], cwd=ROOT, capture_output=True,
-                                text=True, check=False, timeout=120)
+                                text=True, check=False, timeout=scale_timeout(120))
         self.assertEqual(result.returncode, 0, result.stderr)
         skipped = f'skipped: {NO_TOMLLIB}'
         blocked = 'ModuleNotFoundError: import of tomllib halted; None in sys.modules'
@@ -995,7 +996,7 @@ class TestTheAnacondaCheckCountsTheFile(unittest.TestCase):
                 env=dict(os.environ, PATH=f'{scratch}{os.pathsep}{os.environ["PATH"]}', REPLY=str(reply),
                          GITHUB_OUTPUT=str(output), PCAPKIT_VERSION='1.5.0', PCAPKIT_CONDA_BUILDS=builds,
                          PCAPKIT_TAG_EXISTS='false'),
-                capture_output=True, text=True, check=False, timeout=60)
+                capture_output=True, text=True, check=False, timeout=scale_timeout(60))
             self.assertEqual(result.returncode, 0, result.stderr)
             written = dict(line.split('=', 1) for line in output.read_text(encoding='utf-8').split())
             return written['PCAPKIT_CONDA_COMPLETE']

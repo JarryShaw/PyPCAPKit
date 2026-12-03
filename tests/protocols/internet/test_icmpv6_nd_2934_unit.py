@@ -273,10 +273,9 @@ class NDParseTests(unittest.TestCase):
                 ('zero length', bytes.fromhex('0100') + bytes(6)),
                 ('zero length, unknown type', bytes.fromhex('c800') + bytes(6)),
                 ('short Prefix Information', bytes.fromhex('0303') + bytes(30)),
-                ('long MTU', bytes.fromhex('0502') + bytes(14)),
-                ('even RDNSS', bytes.fromhex('1904') + bytes(30)),
                 ('long Route Information', bytes.fromhex('1804') + bytes(30)),
-                ('compressed DNSSL name', bytes.fromhex('1f02' '0000' '00000000' 'c00c') + bytes(6)),
+                # A whole pointer warns and reads on (#3268); one cut by the option does not.
+                ('DNSSL pointer past the option', bytes.fromhex('1f02' '0000' '00000000' '06') + b'abcdef\xc0'),
                 ('DNSSL name past the option', bytes.fromhex('1f02' '0000' '00000000' '09') + bytes(7)),
         ):
             packet = RS[:8] + option
@@ -285,10 +284,27 @@ class NDParseTests(unittest.TestCase):
                 with self.assertRaises(ProtocolError):
                     ICMPv6(io.BytesIO(packet), len(packet))
 
-    def test_dns_options_below_their_minimum_length_are_refused(self) -> None:
-        """RDNSS takes an odd Length of 3 or more, DNSSL one of 2 or more (RFC 8106 section 5.3.1).
+    def test_options_their_fields_disagree_with_are_read_on(self) -> None:
+        """A Length the option's fields do not fill is the option list's to report (#3258)."""
+        from pcapkit.protocols.internet.icmpv6.protocol import ICMPv6
 
-        On its own the message refuses; behind IPv6 it stays raw, quietly.
+        for name, option in (
+                ('long MTU', bytes.fromhex('0502') + bytes(14)),
+                ('even RDNSS', bytes.fromhex('1904') + bytes(30)),
+                ('RDNSS of Length 2', bytes.fromhex('1902' '0000' '00000e10') + bytes(8)),
+        ):
+            packet = RS[:8] + option
+            with self.subTest(option=name), warnings.catch_warnings(record=True) as caught:
+                warnings.simplefilter('always')
+                layer = ICMPv6(io.BytesIO(packet), len(packet))
+                self.assertTrue(any('Length disagrees' in str(item.message) for item in caught))
+                self.assertEqual(ICMPv6.from_data(layer.info).data, packet)
+
+    def test_dns_options_below_their_minimum_length_are_refused(self) -> None:
+        """RDNSS takes a Length of 3 or more, DNSSL one of 2 or more (RFC 8106 section 5.3.1).
+
+        On its own the message refuses; behind IPv6 it stays raw, quietly. An even RDNSS
+        Length is the option list's to report (#3258).
 
         """
         from pcapkit.protocols.internet.icmpv6.protocol import ICMPv6
@@ -300,8 +316,6 @@ class NDParseTests(unittest.TestCase):
 
         for name, option, error in (
                 ('RDNSS of Length 1', bytes.fromhex('1901' '0000' '00000e10'), 'RDNSS option length: 1'),
-                ('RDNSS of Length 2', bytes.fromhex('1902' '0000' '00000e10') + bytes(8),
-                 'RDNSS option length: 2'),
                 ('DNSSL of Length 1', bytes.fromhex('1f01' '0000' '00000e10'), 'DNSSL option length: 1'),
         ):
             packet = RS[:8] + option
@@ -323,14 +337,20 @@ class NDParseTests(unittest.TestCase):
         from pcapkit.protocols.internet.icmpv6.protocol import ICMPv6
         from pcapkit.utilities.exceptions import ProtocolError
 
-        for name, option in (
-                ('Route Information the reader refuses', bytes.fromhex('1804') + bytes(10)),
-                ('Prefix Information of Length 1', bytes.fromhex('0301') + bytes(10)),
+        # NOTE: A Length past the cut reads the option as cut (#2727); one before it reads the
+        # option within it (#3258), and the zeros past it then declare no octet.
+        for name, option, error in (
+                ('Route Information the reader refuses', bytes.fromhex('1804') + bytes(10),
+                 'option cut short: .* invalid Route Information option length: 4'),
+                ('Prefix Information of Length 1', bytes.fromhex('0301') + bytes(4),
+                 'option cut short does not rebuild as captured'),
+                ('Prefix Information of Length 1, cut past its Length', bytes.fromhex('0301') + bytes(10),
+                 'whose Length declares no octet: .* at offset 8 of 12'),
         ):
             packet = RS[:8] + option
             with self.subTest(option=name), warnings.catch_warnings():
                 warnings.simplefilter('ignore')
-                with self.assertRaises(ProtocolError):
+                with self.assertRaisesRegex(ProtocolError, error):
                     ICMPv6(io.BytesIO(packet), len(packet))
 
     def test_a_malformed_option_behind_ipv6_leaves_the_message_raw(self) -> None:

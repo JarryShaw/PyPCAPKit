@@ -20,7 +20,8 @@ from pcapkit.corekit.fields.numbers import (EnumField, NumberField, UInt8Field, 
 from pcapkit.corekit.fields.strings import BitField, BytesField, PaddingField
 from pcapkit.corekit.sentinels import NO_VALUE
 from pcapkit.protocols.internet.ipv6_ext import schema as ipv6_option
-from pcapkit.protocols.internet.ipv6_ext.schema import pad_opt_data_len, rpl_opt_sub_tlv_len
+from pcapkit.protocols.internet.ipv6_ext.schema import (option_length, option_length_mimic,
+                                                        pad_opt_data_len, rpl_opt_sub_tlv_len)
 from pcapkit.protocols.schema import EnumSchema, Schema, schema_final
 from pcapkit.utilities.logging import SPHINX_TYPE_CHECKING
 
@@ -685,6 +686,8 @@ class IPv6_Opts(Schema):
         base_schema=Option,
         type_name='type',
         registry=Option.registry,
+        option_length=option_length,
+        length_mimic=option_length_mimic,
     )
     #: Payload.
     payload: 'bytes' = PayloadField()

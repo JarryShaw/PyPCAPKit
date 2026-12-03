@@ -70,6 +70,7 @@ from pcapkit.protocols.internet.icmpv6.schema import UnknownOption as Schema_Unk
 from pcapkit.protocols.internet.icmpv6.data import \
     AdvertisementIntervalOption as Data_AdvertisementIntervalOption
 from pcapkit.protocols.internet.icmpv6.data import CaptivePortalOption as Data_CaptivePortalOption
+from pcapkit.protocols.internet.icmpv6.data import CompressedName as Data_CompressedName
 from pcapkit.protocols.internet.icmpv6.data import \
     DestinationUnreachable as Data_DestinationUnreachable
 from pcapkit.protocols.internet.icmpv6.data import DNSSLOption as Data_DNSSLOption
@@ -97,6 +98,7 @@ from pcapkit.protocols.internet.icmpv6.data import \
     PrefixInformationOption as Data_PrefixInformationOption
 from pcapkit.protocols.internet.icmpv6.data import \
     RAFlagsExtensionOption as Data_RAFlagsExtensionOption
+from pcapkit.protocols.internet.icmpv6.data import RawName as Data_RawName
 from pcapkit.protocols.internet.icmpv6.data import RDNSSOption as Data_RDNSSOption
 from pcapkit.protocols.internet.icmpv6.data import Redirect as Data_Redirect
 from pcapkit.protocols.internet.icmpv6.data import \

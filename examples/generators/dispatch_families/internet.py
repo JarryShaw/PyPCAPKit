@@ -76,7 +76,7 @@ def _payload(code: 'int') -> 'bytes':
         from pcapkit.const.ipv6.routing import Routing
         from pcapkit.protocols.internet.ipv6_route.protocol import IPv6_Route
         return bytes(IPv6_Route.from_fields(type=Routing.Type_2_Routing_Header, data={'ip': '2001:db8::2'},
-                                            next=6, seg_left=0, payload=_tcp(9999)))
+                                            next=6, seg_left=1, payload=_tcp(9999)))
     if code == TransType.IPv6_Frag:
         from pcapkit.protocols.internet.ipv6_frag.protocol import IPv6_Frag
         return bytes(IPv6_Frag.from_fields(next=17, id=1, offset=0, mf=False, payload=_udp(9999)))

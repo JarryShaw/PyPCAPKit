@@ -23,6 +23,7 @@ import sys
 import tempfile
 import unittest
 
+from tests._support import scale_timeout
 from tests._workflows import WORKFLOWS, load, loads
 
 try:
@@ -129,7 +130,8 @@ class TestTheScript(unittest.TestCase):
         main = ('import sys; sys.path.insert(0, sys.argv[1]); import cap_file_size; '
                 'cap_file_size.LIMIT = int(sys.argv[2]); cap_file_size.main(sys.argv[3:])')
         return subprocess.run([sys.executable, '-c', main, str(SCRIPT.parent), str(limit), *command],  # nosec: B603
-                              cwd=self.tmp.name, text=True, check=False, timeout=60, **kwargs)  # type: ignore[call-overload]
+                              cwd=self.tmp.name, text=True, check=False,
+                              timeout=scale_timeout(60), **kwargs)  # type: ignore[call-overload]
 
     def test_the_limit_is_two_gib(self) -> None:
         self.assertEqual(cap_file_size.LIMIT, 2 * 1024 ** 3)
@@ -139,7 +141,7 @@ class TestTheScript(unittest.TestCase):
         expected = cap_file_size.LIMIT if hard == resource.RLIM_INFINITY else min(cap_file_size.LIMIT, hard)
         probe = 'import resource; print(*resource.getrlimit(resource.RLIMIT_FSIZE))'
         result = subprocess.run([sys.executable, str(SCRIPT), sys.executable, '-c', probe],  # nosec: B603
-                                capture_output=True, text=True, check=False, timeout=60)
+                                capture_output=True, text=True, check=False, timeout=scale_timeout(60))
         self.assertEqual(result.returncode, 0, result.stderr)
         self.assertEqual(result.stdout.split(), [str(expected)] * 2)
 
@@ -172,7 +174,7 @@ class TestTheScript(unittest.TestCase):
 
     def test_no_command_is_a_usage_error(self) -> None:
         result = subprocess.run([sys.executable, str(SCRIPT)], capture_output=True, text=True,  # nosec: B603
-                                check=False, timeout=60)
+                                check=False, timeout=scale_timeout(60))
         self.assertEqual(result.returncode, cap_file_size.USAGE)
         self.assertIn('usage:', result.stderr)
 

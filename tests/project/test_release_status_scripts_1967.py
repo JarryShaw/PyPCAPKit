@@ -41,7 +41,7 @@ import textwrap
 import unittest
 from typing import TYPE_CHECKING
 
-from tests._support import bash_argv
+from tests._support import bash_argv, scale_timeout
 from tests._workflows import load, steps
 from tests.project.test_release_gates import job_blocks
 from tests.project.test_requires_python_floor_2051 import FLOOR
@@ -480,7 +480,7 @@ class _Stand(unittest.TestCase):
         self.summary.write_text('earlier\n', encoding='utf-8')
         self.reply.write_bytes(reply)
         result = subprocess.run(command, cwd=self.work, env=env, capture_output=True,  # nosec: B603
-                                check=False, timeout=120)
+                                check=False, timeout=scale_timeout(120))
         return (result.returncode, result.stdout.decode('utf-8', 'surrogateescape'),
                 result.stderr.decode('utf-8', 'surrogateescape'),
                 *(path.read_text(encoding='utf-8', errors='surrogateescape') if path.exists() else None

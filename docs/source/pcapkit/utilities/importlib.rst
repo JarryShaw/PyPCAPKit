@@ -11,8 +11,10 @@ pays only for the enumerations it uses. Those first imports, and that of a
 :class:`~pcapkit.corekit.module.ModuleDescriptor`, hold :data:`import_lock`, one
 thread at a time (:issue:`2771`), as does a class's first
 :meth:`Info.from_dict <pcapkit.corekit.infoclass.Info.from_dict>`, which copies
-namespaces they write (:issue:`2870`). This module imports nothing from :mod:`pcapkit`;
-see :ref:`utilities-or-corekit`.
+namespaces they write (:issue:`2870`), and the first construction of an
+:class:`~pcapkit.corekit.infoclass.Info` or :class:`~pcapkit.protocols.schema.Schema`
+class finalised then, which walks them (:issue:`3243`). This module imports nothing
+from :mod:`pcapkit`; see :ref:`utilities-or-corekit`.
 
 .. versionadded:: 1.6.0
 

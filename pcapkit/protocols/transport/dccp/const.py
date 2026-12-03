@@ -5,10 +5,12 @@
 
 """
 
+from pcapkit.const.dccp.option import Option as Enum_Option
 from pcapkit.const.dccp.packet_type import PacketType as Enum_PacketType
 
 __all__ = [
     'DCCP_MIN_HEADER_LEN', 'DCCP_MAX_HEADER_LEN', 'DCCP_SINGLE_OCTET_OPTION_MAX',
+    'OPTION_LENGTHS',
     'ACK_TYPES', 'SERVICE_TYPES', 'RESET_TYPE',
 ]
 
@@ -23,6 +25,24 @@ DCCP_MAX_HEADER_LEN = 1020
 #: Option types up to this one are single octets, without a length,
 #: :rfc:`4340#section-5.8`.
 DCCP_SINGLE_OCTET_OPTION_MAX = 31
+
+#: The Lengths an RFC fixes, by option type. :rfc:`4340#section-5.8` fixes NDP Count, Timestamp,
+#: Timestamp Echo, Elapsed Time and Data Checksum, and :rfc:`4342#section-8` CCID 3's Loss Event
+#: Rate and Receive Rate, keyed by value as :class:`~pcapkit.const.dccp.option.Option` names
+#: neither. Those two are checked whatever CCID was negotiated, which a packet cannot tell, as
+#: Wireshark's ``dissect_options`` does; :rfc:`4340#section-10.3` lets another CCID give them
+#: another meaning, yet a construction of either at a Length other than 6 is refused under any CCID.
+#:
+#: .. versionadded:: 1.10.0
+OPTION_LENGTHS = {
+    Enum_Option.NDP_Count: (3, 4, 5, 6, 7, 8),      # RFC 4340, section 7.7
+    Enum_Option.Timestamp: (6,),                    # RFC 4340, section 13.1
+    Enum_Option.Timestamp_Echo: (6, 8, 10),         # RFC 4340, section 13.3
+    Enum_Option.Elapsed_Time: (4, 6),               # RFC 4340, section 13.2
+    Enum_Option.Data_Checksum: (6,),                # RFC 4340, section 9.3
+    192: (6,),                                      # Loss Event Rate, RFC 4342, section 8.5
+    194: (6,),                                      # Receive Rate, RFC 4342, section 8.3
+}
 
 #: Packet types carrying an Acknowledgement Number Subheader -- every one
 #: :rfc:`4340#section-5` defines but DCCP-Request and DCCP-Data. DCCP-Listen

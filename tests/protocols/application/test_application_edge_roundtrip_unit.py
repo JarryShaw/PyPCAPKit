@@ -89,7 +89,8 @@ MAKE_CASES = (
     MakeCase('ftp/make/unknown-command', FTP, {'cmmd': 'XYZW', 'args': 'a'}),
     MakeCase('ftp/make/reply-599', FTP, {'code': 599, 'args': 'x'}),
     MakeCase('http1/make/unknown-method', HTTP1, {'method': 'BREW', 'uri': '/pot'}),
-    MakeCase('http2/make/default', HTTP2, {}),
+    # A DATA frame, the default type, on stream 0 is refused (RFC 9113 Section 6.1, #3273).
+    MakeCase('http2/make/default', HTTP2, {'sid': 1}),
     MakeCase('http2/make/unassigned-type', HTTP2, {'type': 0xfa, 'sid': 0x7fffffff}),
 )
 

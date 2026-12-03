@@ -80,6 +80,7 @@ import unittest.mock
 from typing import TYPE_CHECKING
 
 from tests import _tiers, conftest as _conftest
+from tests._support import scale_timeout
 
 try:
     import msvcrt
@@ -258,7 +259,7 @@ class XdistSubprocessTests(unittest.TestCase):
             [sys.executable, '-m', 'pytest', '-p', 'no:cacheprovider', '-q',
              *extra_args, selection],
             cwd=str(_tiers.ROOT), env=_child_environ(), capture_output=True,
-            text=True, timeout=120, check=False,
+            text=True, timeout=scale_timeout(120), check=False,
         )
 
     def test_serial_run_reports_the_diagnostic_and_fails(self) -> None:
@@ -368,7 +369,7 @@ class ProbeWorkerCrashTests(unittest.TestCase):
              'tests/protocols', f'--ignore-glob={protocols}/[!t]*',
              f'--ignore-glob={protocols}/t[!e]*', f'--ignore-glob={protocols}/test_[!z]*'],
             cwd=str(_tiers.ROOT), env=environ, capture_output=True, text=True,
-            timeout=300, check=False,
+            timeout=scale_timeout(300), check=False,
         )
         output = completed.stdout + completed.stderr
 
@@ -784,7 +785,7 @@ class ProbeLockNestedRunTests(unittest.TestCase):
                 child = subprocess.run(  # nosec: B603
                     [sys.executable, '-c', _NESTED_READER, str(_conftest._tier_guard_lock_path())],
                     cwd=str(_tiers.ROOT), env=_child_environ(), capture_output=True, text=True,
-                    timeout=120, check=False,
+                    timeout=scale_timeout(120), check=False,
                 )
             except subprocess.TimeoutExpired:
                 self.fail('the nested reader queued behind the writer the outer hold keeps waiting')
@@ -906,12 +907,12 @@ class ProbeWriterMutexTests(unittest.TestCase):
                 # is killed first, then its pipe closed and its exit waited for.
                 self.addCleanup(child.__exit__, None, None, None)
                 self.addCleanup(child.kill)
-                end = time.monotonic() + 120
+                end = time.monotonic() + scale_timeout(120)
                 while not asking.exists() and child.poll() is None:
                     self.assertLess(time.monotonic(), end, 'the second writer never asked for the lock')
                     time.sleep(0.01)
                 time.sleep(self.HOLD)
                 self.assertFalse(inside.exists(), 'a second writer got the lock while the first held it')
-            _, stderr = child.communicate(timeout=120)
+            _, stderr = child.communicate(timeout=scale_timeout(120))
         self.assertEqual(child.returncode, 0, stderr)
         self.assertTrue(inside.exists(), 'the second writer never got the lock once the first let go')

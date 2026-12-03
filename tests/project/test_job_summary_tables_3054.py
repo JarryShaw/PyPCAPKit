@@ -31,7 +31,7 @@ import unittest
 import unittest.mock
 from typing import TYPE_CHECKING
 
-from tests._support import bash_argv
+from tests._support import bash_argv, scale_timeout
 from tests._workflows import job
 
 if TYPE_CHECKING:
@@ -95,7 +95,7 @@ def step(workflow: 'str', job_id: 'str', name: 'str') -> 'dict[str, Any]':
 def bash(script: 'str', env: 'dict[str, str]', cwd: 'pathlib.Path') -> 'subprocess.CompletedProcess[str]':
     """``script`` as ``shell: bash`` runs it."""
     return subprocess.run(bash_argv('-eo', 'pipefail', '-c', script), env=dict(os.environ, **env),  # nosec: B603
-                          cwd=cwd, capture_output=True, text=True, check=False, timeout=60)
+                          cwd=cwd, capture_output=True, text=True, check=False, timeout=scale_timeout(60))
 
 
 class _Scratch(unittest.TestCase):

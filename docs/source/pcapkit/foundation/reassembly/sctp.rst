@@ -82,8 +82,10 @@ Terminology
        type, TSN, stream identifier, ``U``, ``B``
        and ``E`` bits, stream sequence number or message identifier and FSN,
        payload protocol identifier and user data, built by
-       :func:`pcapkit.toolkit.pcap.sctp_reassembly` or
-       :func:`pcapkit.toolkit.pcapng.sctp_reassembly`.
+       :func:`pcapkit.toolkit.pcap.sctp_reassembly`,
+       :func:`pcapkit.toolkit.pcapng.sctp_reassembly`,
+       :func:`pcapkit.toolkit.dpkt.sctp_reassembly` or
+       :func:`pcapkit.toolkit.scapy.sctp_reassembly`.
 
    reasm.sctp.datagram
        Data structure for **reassembled SCTP user message** (element of

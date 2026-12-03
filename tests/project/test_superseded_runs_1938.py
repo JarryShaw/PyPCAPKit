@@ -33,6 +33,7 @@ import unittest
 import urllib.error
 from typing import TYPE_CHECKING
 
+from tests._support import scale_timeout
 from tests.project.test_python_matrix_tiers_1633 import job, workflow, workflow_commands
 from tests.project.test_python_versions_1660 import ROOT, prose
 from tests.project.test_release_gates import STATUS, calls_status_check, evaluate_condition
@@ -366,7 +367,7 @@ class TestCheck(unittest.TestCase):
             env.update(PYTHONPATH=tmp, GITHUB_EVENT_NAME='push', GITHUB_REF='refs/heads/main', GITHUB_SHA=OURS,
                        GITHUB_REPOSITORY=REPO, GITHUB_OUTPUT=str(output), GITHUB_API_URL='http://127.0.0.1:9')
             result = subprocess.run([sys.executable, str(ROOT / 'util' / 'superseded.py'), 'check'],  # nosec B603
-                                    env=env, capture_output=True, text=True, check=False, timeout=60)
+                                    env=env, capture_output=True, text=True, check=False, timeout=scale_timeout(60))
             self.assertEqual(result.returncode, 0, result.stderr)
             self.assertIn('requests is not installed', result.stdout)
             self.assertEqual(output.read_text(encoding='utf-8'), 'current=true\n')

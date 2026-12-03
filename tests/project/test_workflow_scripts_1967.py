@@ -24,6 +24,7 @@ import sys
 import tempfile
 import unittest
 
+from tests._support import scale_timeout
 from tests._workflows import steps
 
 ROOT = pathlib.Path(__file__).resolve().parents[2]
@@ -43,7 +44,8 @@ def run(script: 'str', *args: 'str', env: 'dict[str, str]',
         cwd: 'pathlib.Path') -> 'subprocess.CompletedProcess[str]':
     """``python util/<script> args`` in ``cwd``, with ``env`` on top of this process's."""
     return subprocess.run([sys.executable, str(UTIL / script), *args], cwd=cwd,  # nosec: B603
-                          env=dict(os.environ, **env), capture_output=True, text=True, check=False, timeout=300)
+                          env=dict(os.environ, **env), capture_output=True, text=True, check=False,
+                          timeout=scale_timeout(300))
 
 
 class _Scratch(unittest.TestCase):
@@ -209,10 +211,10 @@ class TestCoverageReport(_Scratch):
         env.update(COVERAGE_DEBUG='pid,process', COVERAGE_DEBUG_FILE=str(self.tmp / 'coverage-processes.log'),
                    PYTHONPATH=str(self.tmp))
         subprocess.run([sys.executable, '-m', 'coverage', 'run', '--rcfile=.github/coverage.toml',  # nosec: B603
-                        'spawn.py'], cwd=self.tmp, env=env, check=True, timeout=120, capture_output=True)
+                        'spawn.py'], cwd=self.tmp, env=env, check=True, timeout=scale_timeout(120), capture_output=True)
         result = subprocess.run([sys.executable, str(UTIL / 'coverage_report.py')], cwd=self.tmp,  # nosec: B603
                                 env=dict(env, **self.env(TESTS_OUTCOME='success')),
-                                capture_output=True, text=True, check=False, timeout=300)
+                                capture_output=True, text=True, check=False, timeout=scale_timeout(300))
         self.assertEqual(result.returncode, 0, result.stdout + result.stderr)
         self.assertIn('1 xdist workers, missing data: []', result.stdout)
         self.assertTrue((self.tmp / 'coverage-html' / 'index.html').is_file())
@@ -245,7 +247,8 @@ class TestCoverageReport(_Scratch):
                 f'subprocess.run([sys.executable, "-c", "import pcapkit; pcapkit.f({argument})"], check=True)\n',
                 encoding='utf-8')
             subprocess.run([sys.executable, '-m', 'coverage', 'run', '--rcfile=.github/coverage.toml',  # nosec: B603
-                            'spawn.py'], cwd=self.tmp, env=env, check=True, timeout=120, capture_output=True)
+                            'spawn.py'], cwd=self.tmp, env=env, check=True,
+                            timeout=scale_timeout(120), capture_output=True)
             checked = run('coverage_report.py', 'check', env=self.env(), cwd=self.tmp)
             self.assertEqual(checked.returncode, 0, checked.stdout + checked.stderr)
             # What `Upload coverage data` takes, as `Download coverage data` lays it out.

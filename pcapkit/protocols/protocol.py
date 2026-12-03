@@ -58,7 +58,7 @@ from pcapkit.protocols.schema import Schema
 from pcapkit.utilities import config
 from pcapkit.utilities.chardet import detect
 from pcapkit.utilities.compat import cached_property
-from pcapkit.utilities.contextvars import beholding, frame_depth, rebuilding
+from pcapkit.utilities.contextvars import beholding, constructing, frame_depth, rebuilding
 from pcapkit.utilities.exceptions import (BaseError, CaughtByCaller, FormatError, ProtocolError,
                                           ProtocolNotFound, ProtocolNotImplemented, RegistryError,
                                           StructError, UnexpectedKeyword, UnsupportedCall,
@@ -109,7 +109,9 @@ def _passes_raw(value: 'Any', nested: 'bool' = False) -> 'bool':
         top-level :obj:`bytes` keyword (e.g. a payload) does not count. A data
         model is looked into as a :obj:`dict` is, since a maker builds from its
         fields as given, and a multi-mapping through every value of each key
-        (:issue:`2725`).
+        (:issue:`2725`). The ``__declared__`` octets of an option's data count
+        wherever they sit, as its maker writes them as a raw item
+        (:issue:`3259`).
 
     """
     if isinstance(value, bytes):
@@ -117,9 +119,11 @@ def _passes_raw(value: 'Any', nested: 'bool' = False) -> 'bool':
     if isinstance(value, Schema):  # a ready-made item, which ``make()`` may pack into raw octets
         return True
     if isinstance(value, (Info, MultiDict)):
-        return any(_passes_raw(item, nested) for key, item in value.items(multi=True) if key != '__packet__')
+        return any(_passes_raw(item, nested or key == '__declared__')
+                   for key, item in value.items(multi=True) if key != '__packet__')
     if isinstance(value, dict):
-        return any(_passes_raw(item, nested) for key, item in value.items() if key != '__packet__')
+        return any(_passes_raw(item, nested or key == '__declared__')
+                   for key, item in value.items() if key != '__packet__')
     if isinstance(value, (list, tuple)):
         return any(_passes_raw(item, True) for item in value)
     return False
@@ -713,6 +717,9 @@ class ProtocolBase(Generic[_PT, _ST], metaclass=ProtocolMeta):
         'TCP': ModuleDescriptor('pcapkit.protocols.transport.tcp.protocol', 'TCP'),
         'UDP': ModuleDescriptor('pcapkit.protocols.transport.udp.protocol', 'UDP'),
         # Application Layer
+        'BOOTP': ModuleDescriptor('pcapkit.protocols.application.bootp.protocol', 'BOOTP'),
+        'DHCP': ModuleDescriptor('pcapkit.protocols.application.dhcp.protocol', 'DHCP'),
+        'DHCPV4': ModuleDescriptor('pcapkit.protocols.application.dhcpv4.protocol', 'DHCPv4'),
         'DNS': ModuleDescriptor('pcapkit.protocols.application.dns.protocol', 'DNS'),
         'DRARP': ModuleDescriptor('pcapkit.protocols.application.drarp.protocol', 'DRARP'),
         'DTLS': ModuleDescriptor('pcapkit.protocols.application.dtls.protocol', 'DTLS'),
@@ -727,8 +734,10 @@ class ProtocolBase(Generic[_PT, _ST], metaclass=ProtocolMeta):
         'OSPFV1': ModuleDescriptor('pcapkit.protocols.application.ospfv1.protocol', 'OSPFv1'),
         'OSPFV2': ModuleDescriptor('pcapkit.protocols.application.ospfv2.protocol', 'OSPFv2'),
         'OSPFV3': ModuleDescriptor('pcapkit.protocols.application.ospfv3.protocol', 'OSPFv3'),
+        'POP3': ModuleDescriptor('pcapkit.protocols.application.pop3.protocol', 'POP3'),
         'RARP': ModuleDescriptor('pcapkit.protocols.application.rarp.protocol', 'RARP'),
         'RSTP': ModuleDescriptor('pcapkit.protocols.application.rstp.protocol', 'RSTP'),
+        'SMTP': ModuleDescriptor('pcapkit.protocols.application.smtp.protocol', 'SMTP'),
         'SSL': ModuleDescriptor('pcapkit.protocols.application.ssl.protocol', 'SSL'),
         'SSLV2': ModuleDescriptor('pcapkit.protocols.application.sslv2.protocol', 'SSLv2'),
         'SSLV3': ModuleDescriptor('pcapkit.protocols.application.sslv3.protocol', 'SSLv3'),
@@ -907,9 +916,17 @@ class ProtocolBase(Generic[_PT, _ST], metaclass=ProtocolMeta):
             because :meth:`Protocol.__init__` injects it into every parsed
             ``_info``, which the dumpers write out.
 
+            A protocol with no header, whose :attr:`length` raises
+            :exc:`~pcapkit.utilities.exceptions.UnsupportedCall` as
+            :class:`~pcapkit.protocols.application.pop3.protocol.POP3`'s does,
+            takes the whole buffer as its payload, and that error from
+            :attr:`length` logs nothing (:issue:`3278`).
+
         """
         try:
-            return self._read_packet(header=self.length)
+            with CaughtByCaller(UnsupportedCall):
+                header = self.length
+            return self._read_packet(header=header)
         except UnsupportedCall:
             return Data_Packet(
                 header=b'',
@@ -1595,7 +1612,11 @@ class ProtocolBase(Generic[_PT, _ST], metaclass=ProtocolMeta):
         self._initialise(context=context)
         if 'file' in fields or 'length' in fields:
             self.__named_fields__ = _named_fields(fields)
-        self.__post_init__(**fields)
+        token = constructing.set('fields')
+        try:
+            self.__post_init__(**fields)
+        finally:
+            constructing.reset(token)
         self._info.__update__(packet=self.packet.payload)
         return self
 
@@ -1667,6 +1688,7 @@ class ProtocolBase(Generic[_PT, _ST], metaclass=ProtocolMeta):
         # the width its parse read it at, so the rebuild holds what its parse did (#2717, #2761).
         self.__short_read__ = cast('Optional[tuple[str, int]]', data.get('__short_read__'))
         width = None if self.__short_read__ is None else data.get('__short_width__')
+        token = constructing.set('data')
         try:
             self._initialise(context=context)
             if 'file' in keywords or 'length' in keywords:
@@ -1674,6 +1696,7 @@ class ProtocolBase(Generic[_PT, _ST], metaclass=ProtocolMeta):
             self.__post_init__(None, width, **keywords)  # type: ignore[call-overload]
             self._info.__update__(packet=self.packet.payload)
         finally:
+            constructing.reset(token)
             del self.__short_read__
 
         return self
@@ -1825,20 +1848,26 @@ class ProtocolBase(Generic[_PT, _ST], metaclass=ProtocolMeta):
         self._data = _data
         #: io.BytesIO: Source packet stream.
         self._file = io.BytesIO(self._data)
-        if not rebuilding.get():
-            #: pcapkit.protocols.data.Data: Parsed packet data.
-            self._info = self.unpack(length, **kwargs)
-            return
-
-        # NOTE: The enclosing layer parses these octets again and reports what
-        # they carry; as in ``_parse_next_layer``, a raise keeps them (#2711).
-        with hold_warnings() as held:
-            try:
+        # NOTE: A layer parsed inside a construction reads as a parse (#3235).
+        token = constructing.set(None) if file is not None and constructing.get() is not None else None
+        try:
+            if not rebuilding.get():
+                #: pcapkit.protocols.data.Data: Parsed packet data.
                 self._info = self.unpack(length, **kwargs)
-            except Exception:
-                held.discard = beholding.get()
-                raise
-            held.discard = True
+                return
+
+            # NOTE: The enclosing layer parses these octets again and reports what
+            # they carry; as in ``_parse_next_layer``, a raise keeps them (#2711).
+            with hold_warnings() as held:
+                try:
+                    self._info = self.unpack(length, **kwargs)
+                except Exception:
+                    held.discard = beholding.get()
+                    raise
+                held.discard = True
+        finally:
+            if token is not None:
+                constructing.reset(token)
 
     def __init_subclass__(cls, /, schema: 'Optional[Type[_ST]]' = None,
                           data: 'Optional[Type[_PT]]' = None,
@@ -2271,7 +2300,11 @@ class ProtocolBase(Generic[_PT, _ST], metaclass=ProtocolMeta):
         self._initialise(context=context)
         if 'file' in fields or 'length' in fields:
             self.__named_fields__ = _named_fields(fields)
-        self.__post_init__(**fields)
+        token = constructing.set('fields')
+        try:
+            self.__post_init__(**fields)
+        finally:
+            constructing.reset(token)
         self._info.__update__(packet=self.packet.payload)
 
     def _initialise(self, layer: 'Optional[str]' = None,

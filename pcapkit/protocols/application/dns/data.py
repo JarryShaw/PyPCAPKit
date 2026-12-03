@@ -31,11 +31,17 @@ class Name(Data):
     that it is rebuilt with the compression it was read with
     (:rfc:`1035#section-4.1.4`).
 
+    .. versionchanged:: 1.10.0
+
+       :attr:`name` may be :obj:`None` (:issue:`3343`).
+
     """
 
     #: Name in presentation form, absolute, e.g. ``www.example.com.``; the
-    #: root is ``.``.
-    name: 'str'
+    #: root is ``.``. :obj:`None` under :data:`~pcapkit.utilities.config.MIMIC`
+    #: ``'wireshark'`` for a name over 255 octets (:rfc:`1035#section-2.3.4`),
+    #: which Wireshark names ``<Name too long>``.
+    name: 'Optional[str]'
     #: Every label of the name, the root's empty label left out.
     labels: 'tuple[bytes, ...]'
     #: How many of :attr:`labels` are written in full where the name is.
@@ -45,7 +51,7 @@ class Name(Data):
     pointer: 'Optional[int]'
 
     if TYPE_CHECKING:
-        def __init__(self, name: 'str', labels: 'tuple[bytes, ...]', literal: 'int',
+        def __init__(self, name: 'Optional[str]', labels: 'tuple[bytes, ...]', literal: 'int',
                      pointer: 'Optional[int]') -> 'None': ...  # pylint: disable=unused-argument,super-init-not-called,multiple-statements
 
 

@@ -508,7 +508,8 @@ class PyPyExclusion(NamedTuple):
 #: the ``modules``.
 PYPY_EXCLUSIONS = {
     'cryptography': PyPyExclusion(
-        since='3.12', modules=(),
+        since='3.12', modules=('tests/protocols/internet/test_esp_esn_2963_unit.py',
+                               'tests/protocols/internet/test_esp_transforms_2958_unit.py'),
         reason=(
             'No release ships a pp312 wheel, and one built from the sdist fails to import, '
             'missing PyPy* C-API symbols (#3201). Lift it once a release imports there.'

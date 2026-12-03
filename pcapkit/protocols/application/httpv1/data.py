@@ -42,7 +42,9 @@ class HTTPv1(Protocol):
     #: HTTP body.
     body: 'Any'
     #: HTTP field lines as received, CRLF excluded and ``obs-fold``
-    #: continuations kept: one per field in :attr:`header`, in order.
+    #: continuations kept: one per field in :attr:`header`, in order, with each
+    #: line of the field section that is no field line, which :attr:`header`
+    #: leaves out, in its place (:issue:`3273`).
     raw_header: 'tuple[bytes, ...]'
 
     if TYPE_CHECKING:

@@ -37,6 +37,8 @@ import typing
 import unittest
 import unittest.mock
 
+from tests._support import scale_timeout
+
 if typing.TYPE_CHECKING:
     import pytest
 
@@ -84,7 +86,7 @@ class CoverageDataGuardTests(unittest.TestCase):
     def run_guard(self, stage: str = 'check') -> 'subprocess.CompletedProcess[str]':
         env = dict(os.environ, GITHUB_STEP_SUMMARY=str(self.summary))
         return subprocess.run([sys.executable, str(SCRIPT), stage], cwd=self.tempdir, env=env,  # nosec: B603
-                              capture_output=True, text=True, check=False, timeout=60)
+                              capture_output=True, text=True, check=False, timeout=scale_timeout(60))
 
     def write(self, log: str, pids: 'list[int]') -> None:
         (self.tempdir / LOG).write_text(log, encoding='utf-8')
@@ -165,7 +167,7 @@ class CoverageDataGuardTests(unittest.TestCase):
         env = {k: v for k, v in os.environ.items() if not k.startswith('COVERAGE')}
         env.update(COVERAGE_DEBUG='pid,process', COVERAGE_DEBUG_FILE=str(self.tempdir / LOG))
         subprocess.run([sys.executable, '-m', 'coverage', 'run', '--rcfile=.github/coverage.toml',  # nosec: B603
-                        'spawn.py'], cwd=self.tempdir, env=env, check=True, timeout=120,
+                        'spawn.py'], cwd=self.tempdir, env=env, check=True, timeout=scale_timeout(120),
                        capture_output=True)
         files = sorted(self.tempdir.glob('.coverage.*'))
         self.assertEqual(len(files), 2, files)

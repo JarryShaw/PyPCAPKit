@@ -166,10 +166,10 @@ class TestMPTCPRoundTrip(unittest.TestCase):
 
     def test_add_addr_rejects_an_unknown_length(self) -> None:
         from pcapkit.protocols.transport.tcp.protocol import TCP
-        from pcapkit.utilities.exceptions import FieldError
+        from pcapkit.utilities.exceptions import ProtocolError
 
         raw = segment(ACK, '1e093001 c0000201 01 010101')
-        with self.assertRaises(FieldError):
+        with self.assertRaisesRegex(ProtocolError, 'invalid length'):
             TCP(raw, len(raw))
 
     def test_mp_capable_keeps_c_and_d_to_g(self) -> None:
