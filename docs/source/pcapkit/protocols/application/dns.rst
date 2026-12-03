@@ -189,6 +189,30 @@ by the rules on :ref:`Engine Support <mimic-mode>`.
      - ``scapy``
      - it is read and built silently, as ``dns_get_str`` and ``dns_encode``
        check no length (:file:`scapy/layers/dns.py`)
+   * - DNS, a domain name with a compression pointer to no prior offset,
+       :meth:`DNS._check_dns_name
+       <pcapkit.protocols.application.dns.protocol.DNS._check_dns_name>`
+     - unset
+     - it is read on and warned of, once per name, and refused on
+       construction, each pointer it follows held to a prior occurrence,
+       those its pointers lead to included (:rfc:`1035#section-4.1.4`)
+   * -
+     - ``wireshark``
+     - it is read and built silently. ``expand_dns_name`` follows such a
+       pointer with no expert info, but takes one to 4 octets past its own
+       first octet as looping, follows it no further and names the name
+       ``<Name contains a pointer that loops>``, so that name's
+       :attr:`~pcapkit.protocols.application.dns.data.Name.name` is
+       :obj:`None` and its labels are those before the pointer
+       (:file:`dissectors/packet-dns.c`)
+   * -
+     - ``dpkt``
+     - it is refused, as ``unpack_name`` raises at a pointer at or past the
+       start of the labels it ends (:file:`dpkt/dns.py`)
+   * -
+     - ``scapy``
+     - it is read and built silently, as ``dns_get_str`` follows any pointer
+       it has not followed yet (:file:`scapy/layers/dns.py`)
 
 Header Schemas
 --------------

@@ -227,6 +227,33 @@ by the rules on :ref:`Engine Support <mimic-mode>`.
      - it is read and built silently, as ``DHCPOptionsField.m2i`` keeps
        option 119's octets undecoded, its instances apart
        (:file:`scapy/layers/dhcp.py`)
+   * - DHCP, a Domain Search name with a compression pointer to no prior
+       offset, :meth:`DHCP._check_dhcp_name
+       <pcapkit.protocols.application.dhcp.protocol.DHCP._check_dhcp_name>`
+     - unset
+     - it is read on and warned of, once per name, and refused on
+       construction, each pointer it follows held to a prior offset in the
+       option's data, its instances concatenated (:rfc:`1035#section-4.1.4`,
+       :rfc:`3397#section-2`, :rfc:`3396#section-7`)
+   * -
+     - ``wireshark``
+     - it is read and built silently. ``dissect_dhcpopt_dhcp_domain_search``
+       reads each name with ``get_dns_name``, whose ``expand_dns_name``
+       follows such a pointer with no expert info, but takes one to 4 octets
+       past its own first octet as looping, follows it no further and names
+       the name ``<Name contains a pointer that loops>``, so that name's
+       :attr:`~pcapkit.protocols.application.dhcp.data.DomainName.name` is
+       :obj:`None` and its labels are those before the pointer
+       (:file:`dissectors/packet-dhcp.c`, :file:`dissectors/packet-dns.c`)
+   * -
+     - ``dpkt``
+     - it is read and built silently, as ``DHCP.unpack`` keeps each option's
+       octets, its instances apart, and decodes none (:file:`dpkt/dhcp.py`)
+   * -
+     - ``scapy``
+     - it is read and built silently, as ``DHCPOptionsField.m2i`` keeps
+       option 119's octets undecoded, its instances apart
+       (:file:`scapy/layers/dhcp.py`)
 
 Header Schemas
 --------------

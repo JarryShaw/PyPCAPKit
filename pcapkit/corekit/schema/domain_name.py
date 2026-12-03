@@ -9,7 +9,8 @@
 :rfc:`1035#section-4.1.4`, renders it in presentation form, and measures it. It
 works on octets and labels alone, for DNS, for ICMPv6's DNS Search List option
 (:rfc:`8106#section-5.2`), which carries its names uncompressed, and for DHCP's
-Domain Search option (:rfc:`3397#section-2`). It is one of the
+Domain Search option (:rfc:`3397#section-2`); :func:`read_compressed_name` reads
+a name into DNS's or DHCP's data model. It is one of the
 :mod:`pcapkit.corekit.schema` helpers shared across the schema layer, not part of
 the header schema framework in :mod:`pcapkit.protocols.schema`; see
 :ref:`utilities-or-corekit`.
@@ -22,16 +23,22 @@ the header schema framework in :mod:`pcapkit.protocols.schema`; see
 
 from typing import TYPE_CHECKING
 
-from pcapkit.corekit.const.domain_name import POINTER_LIMIT
+from pcapkit.corekit.const.domain_name import NAME_LIMIT, POINTER_LIMIT
+from pcapkit.utilities import config
 from pcapkit.utilities.exceptions import ProtocolError
 
-__all__ = ['read_name', 'make_name', 'name_to_text', 'text_to_labels', 'name_length']
+__all__ = ['read_name', 'read_compressed_name', 'make_name', 'name_to_text', 'text_to_labels', 'name_length']
 
 if TYPE_CHECKING:
-    from typing import Optional, Sequence
+    from typing import Callable, Optional, Sequence, Type, TypeVar
+
+    from pcapkit.corekit.infoclass import Info
+
+    _N = TypeVar('_N', bound=Info)
 
 
-def read_name(data: 'bytes', pos: 'int', *, compression: 'bool' = True, follow: 'bool' = True,
+def read_name(data: 'bytes', pos: 'int', *, compression: 'bool' = True,
+              follow: 'bool | Callable[[int, int], bool]' = True,
               alias: 'str' = 'DNS') -> 'tuple[tuple[bytes, ...], int, Optional[int], int]':
     """Read the domain name at ``pos`` in ``data``.
 
@@ -40,8 +47,10 @@ def read_name(data: 'bytes', pos: 'int', *, compression: 'bool' = True, follow: 
             DNS message for DNS.
         pos: Offset of the name in ``data``.
         compression: Whether a compression pointer may end the name.
-        follow: Whether that pointer is followed; if not, the name ends at
-            it, its labels those before it.
+        follow: Whether a pointer is followed; if not, the name ends at it,
+            its labels those before it. A callable is given each pointer's
+            offset and the offset it points to, in turn, before it is
+            followed, and says.
         alias: Prefix of the error message.
 
     Returns:
@@ -58,7 +67,8 @@ def read_name(data: 'bytes', pos: 'int', *, compression: 'bool' = True, follow: 
 
     .. versionchanged:: 1.10.0
 
-       Takes ``follow`` (:issue:`3268`).
+       Takes ``follow`` (:issue:`3268`), which may be a callable
+       (:issue:`3379`).
 
     """
     labels = []  # type: list[bytes]
@@ -79,8 +89,8 @@ def read_name(data: 'bytes', pos: 'int', *, compression: 'bool' = True, follow: 
             target = ((octet & 0x3F) << 8) | data[cur + 1]
             if end is None:
                 literal, pointer, end = len(labels), target, cur + 2
-                if not follow:
-                    return tuple(labels), literal, pointer, end
+            if not (follow(cur, target) if callable(follow) else follow):
+                return tuple(labels), literal, pointer, end  # type: ignore[return-value]
             if target in seen:
                 raise ProtocolError(f'{alias}: invalid format: compression pointer loop at offset {target}')
             seen.add(target)
@@ -97,6 +107,62 @@ def read_name(data: 'bytes', pos: 'int', *, compression: 'bool' = True, follow: 
             raise ProtocolError(f'{alias}: invalid format: domain name label runs past the end of the buffer')
         labels.append(label)
         cur += 1 + octet
+
+
+def read_compressed_name(data: 'bytes', pos: 'int', model: 'Type[_N]', *, alias: 'str' = 'DNS') -> 'tuple[_N, int]':
+    """Read the domain name at ``pos`` in ``data`` where compression may end it, as DNS and DHCP's
+    Domain Search option (:rfc:`3397#section-2`) write it.
+
+    Each compression pointer is followed, as :func:`read_name` follows it.
+    The first that refers to no prior offset, as :rfc:`1035#section-4.1.4`
+    has each refer to a prior occurrence, is recorded for the caller to
+    check. Under :data:`~pcapkit.utilities.config.MIMIC` ``'wireshark'``,
+    ``expand_dns_name`` takes a pointer to 4 octets past its own first octet
+    as looping and follows it no further, and shows no text for that name, nor
+    for one over the 255 octets of :rfc:`1035#section-2.3.4`
+    (:file:`epan/dissectors/packet-dns.c`).
+
+    Args:
+        data: The octets compression pointers are offsets into.
+        pos: Offset of the name in ``data``.
+        model: Data model of the name, built from its ``name``, ``labels``,
+            ``literal`` and ``pointer``, as :func:`read_name` returns them and
+            :func:`name_to_text` renders them, the text :obj:`None` where
+            Wireshark shows none.
+        alias: Prefix of the error message.
+
+    Returns:
+        The name, holding the first pointer that refers to no prior offset as
+        ``__forward__``, its offset and the offset it points to, where there
+        is one; and the offset just past the name at ``pos``.
+
+    Raises:
+        ProtocolError: As :func:`read_name` raises it.
+
+    .. versionadded:: 1.10.0
+
+    """
+    forward = []  # type: list[tuple[int, int]]
+    wireshark = config.MIMIC == 'wireshark'
+
+    def follow(offset: 'int', target: 'int') -> 'bool':
+        if target > offset:
+            forward.append((offset, target))
+        # NOTE: expand_dns_name takes a pointer to 4 octets past its own first octet as
+        # looping, and reads no further.
+        return not wireshark or target != offset + 4
+
+    labels, literal, pointer, end = read_name(data, pos, follow=follow, alias=alias)
+    # NOTE: expand_dns_name names a name too long once its text and NUL fill MAX_DNAME_LEN:
+    # over 255 octets, the labels its pointers lead to counted.
+    if wireshark and (name_length(labels) > NAME_LIMIT or any(target == offset + 4 for offset, target in forward)):
+        text = None  # type: Optional[str]
+    else:
+        text = name_to_text(labels)
+    name = model(name=text, labels=labels, literal=literal, pointer=pointer)
+    if forward:
+        name.__update__([('__forward__', forward[0])])
+    return name, end
 
 
 def make_name(labels: 'Sequence[bytes]', *, literal: 'Optional[int]' = None, pointer: 'Optional[int]' = None,

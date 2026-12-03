@@ -121,16 +121,21 @@ class DomainName(Data):
 
     :attr:`literal` and :attr:`pointer` record how the name was written, so
     that it is rebuilt with the compression it was read with
-    (:rfc:`1035#section-4.1.4`).
+    (:rfc:`1035#section-4.1.4`). The ``__forward__`` key is metadata, which
+    ``repr``, the dumps and :meth:`to_dict` leave out.
 
     """
+
+    __excluded__ = ['__forward__']
 
     #: Name in presentation form, absolute, e.g. ``example.com.``.
     #: :obj:`None` under :data:`~pcapkit.utilities.config.MIMIC` ``'wireshark'``
     #: for a name over 255 octets (:rfc:`1035#section-2.3.4`), which Wireshark
-    #: names ``<Name too long>``.
+    #: names ``<Name too long>``, or one with a pointer to 4 octets past its
+    #: own first octet, which it names ``<Name contains a pointer that loops>``.
     name: 'Optional[str]'
-    #: Every label of the name, the root's empty label left out.
+    #: Every label of the name, the root's empty label left out; under
+    #: ``'wireshark'``, those before a pointer it takes as looping.
     labels: 'tuple[bytes, ...]'
     #: How many of :attr:`labels` are written in full where the name is.
     literal: 'int'
@@ -139,6 +144,12 @@ class DomainName(Data):
     pointer: 'Optional[int]'
 
     if TYPE_CHECKING:
+        #: Offset of the name's first compression pointer that refers to no
+        #: prior offset (:rfc:`1035#section-4.1.4`), and the offset it
+        #: points to; present only then, for :meth:`DHCP._check_dhcp_name
+        #: <pcapkit.protocols.application.dhcp.protocol.DHCP._check_dhcp_name>`.
+        __forward__: 'tuple[int, int]'
+
         def __init__(self, name: 'Optional[str]', labels: 'tuple[bytes, ...]', literal: 'int',
                      pointer: 'Optional[int]') -> 'None': ...  # pylint: disable=unused-argument,super-init-not-called,multiple-statements
 
