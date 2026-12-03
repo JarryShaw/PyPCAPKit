@@ -415,18 +415,26 @@ by the rules on :ref:`Engine Support <mimic-mode>`.
        padding other than zeros (:rfc:`7685#section-3`), a
        ``record_size_limit`` below 64 (:rfc:`8449#section-4`), a
        ``ClientHello``'s ``supported_versions`` of an odd number of octets
-       (:rfc:`9846#section-4.3.1`), and an ``encrypted_client_hello`` config's
+       (:rfc:`9846#section-4.3.1`), an ``encrypted_client_hello`` config's
        ``cipher_suites`` under 4 octets or of no whole number of 4-octet suites
        (:rfc:`9849#section-4`), the last two kept as the extension's octets
-       where their items do not tile, warn on a parse and are refused on a
-       construction
+       where their items do not tile, and a ``ClientHello``'s
+       ``signed_certificate_timestamp``, ``extended_main_secret``,
+       ``early_data`` or ``post_handshake_auth`` holding octets, kept as them,
+       where its RFC defines the body empty (:rfc:`6962#section-3.3.1`, which
+       says a client should, :rfc:`7627#section-5.1`,
+       :rfc:`9846#section-4.3.10`, :rfc:`9846#section-4.3.6`), warn on a parse
+       and are refused on a construction
    * -
      - ``wireshark``
      - a vector under its RFC's bound is as unset where the dissector
        ``ssl_dissect_hnd_extension`` calls for its type reads it through
        ``ssl_add_vector``, which flags it, and so are an odd
        ``supported_versions`` and ``cipher_suites`` of no whole number of
-       suites, whose octets left ``ssl_end_vector`` flags (:issue:`3316`). But
+       suites, whose octets left ``ssl_end_vector`` flags (:issue:`3316`), and
+       a ``ClientHello``'s body its RFC defines empty holding octets, which
+       ``ssl_end_vector`` flags with ``malformed_trailing_data`` as the
+       ``case`` for its type reads none there (:issue:`3357`). But
        an empty first ``ProtocolName`` ending a ``ClientHello`` is refused, as
        ``ssl_dissect_hnd_hello_ext_alpn`` reads its first octet for the JA4
        fingerprint, past the hello. The others are read and built silently: an
@@ -445,18 +453,25 @@ by the rules on :ref:`Engine Support <mimic-mode>`.
    * -
      - ``dpkt``
      - a TLS extension's is read and built, as ``parse_extensions`` keeps each
-       ``extension_data`` raw (:file:`dpkt/ssl.py`); a DTLS one's as unset
+       ``extension_data`` raw, a ``ClientHello``'s body its RFC defines empty
+       holding octets included (:file:`dpkt/ssl.py`); a DTLS one's as unset, as
+       DPKT dissects no DTLS
    * -
      - ``scapy``
      - a TLS extension's is read and built, as its class checks none
-       (:file:`scapy/layers/tls/extensions.py`), but an odd
-       ``supported_versions`` and an empty ``key_exchange`` of a curve
+       (:file:`scapy/layers/tls/extensions.py`): a ``ClientHello``'s body its
+       RFC defines empty holding octets is ``TLS_Ext_Unknown``'s ``val`` for
+       ``signed_certificate_timestamp``, and a ``Raw`` payload after the
+       ``MayEnd`` length of ``TLS_Ext_ExtendedMasterSecret``,
+       ``TLS_Ext_EarlyDataIndication`` and ``TLS_Ext_PostHandshakeAuth``. But
+       an odd ``supported_versions`` and an empty ``key_exchange`` of a curve
        ``_tls_named_curves`` lists are refused, as ``_TLSMsgListField.m2i`` keeps
        a hello that ``TLS_Ext_SupportedVersion_CH`` or
        ``KeyShareEntry.post_dissection`` fails as ``Raw``
        (:file:`scapy/layers/tls/record.py`,
        :file:`scapy/layers/tls/keyexchange_tls13.py`,
-       :file:`scapy/layers/tls/crypto/groups.py`); a DTLS one's as unset
+       :file:`scapy/layers/tls/crypto/groups.py`); a DTLS one's as unset, as
+       Scapy dissects no DTLS
 
 Header Schemas
 --------------
