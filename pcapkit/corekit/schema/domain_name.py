@@ -6,9 +6,10 @@
 
 :mod:`pcapkit.corekit.schema.domain_name` reads and writes the label sequence of
 :rfc:`1035#section-3.1`, with the compression pointers of
-:rfc:`1035#section-4.1.4`, and renders it in presentation form. It works on
-octets and labels alone, for DNS and for ICMPv6's DNS Search List option
-(:rfc:`8106#section-5.2`), which carries its names uncompressed. It is one of the
+:rfc:`1035#section-4.1.4`, renders it in presentation form, and measures it. It
+works on octets and labels alone, for DNS, for ICMPv6's DNS Search List option
+(:rfc:`8106#section-5.2`), which carries its names uncompressed, and for DHCP's
+Domain Search option (:rfc:`3397#section-2`). It is one of the
 :mod:`pcapkit.corekit.schema` helpers shared across the schema layer, not part of
 the header schema framework in :mod:`pcapkit.protocols.schema`; see
 :ref:`utilities-or-corekit`.
@@ -24,7 +25,7 @@ from typing import TYPE_CHECKING
 from pcapkit.corekit.const.domain_name import POINTER_LIMIT
 from pcapkit.utilities.exceptions import ProtocolError
 
-__all__ = ['read_name', 'make_name', 'name_to_text', 'text_to_labels']
+__all__ = ['read_name', 'make_name', 'name_to_text', 'text_to_labels', 'name_length']
 
 if TYPE_CHECKING:
     from typing import Optional, Sequence
@@ -210,3 +211,20 @@ def text_to_labels(text: 'str', *, alias: 'str' = 'DNS') -> 'tuple[bytes, ...]':
     if label:
         labels.append(bytes(label))
     return tuple(labels)
+
+
+def name_length(labels: 'Sequence[bytes]') -> 'int':
+    """Octets of a domain name as :rfc:`1035#section-3.1` writes it, uncompressed.
+
+    Args:
+        labels: Every label of the name, the root's left out.
+
+    Returns:
+        Each label's octets and its length octet, and the root label's zero
+        octet: the length :rfc:`1035#section-2.3.4` caps, which
+        :data:`~pcapkit.corekit.const.domain_name.NAME_LIMIT` gives.
+
+    .. versionadded:: 1.10.0
+
+    """
+    return sum(len(label) + 1 for label in labels) + 1

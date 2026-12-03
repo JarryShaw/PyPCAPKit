@@ -213,7 +213,7 @@ class TestDNSNameLength(unittest.TestCase):
                                  (layer.data.hex(), layer.info, expected))
 
     def test_the_cap_and_the_cases(self) -> None:
-        from pcapkit.protocols.application.dns.const import NAME_LIMIT
+        from pcapkit.corekit.const.domain_name import NAME_LIMIT
 
         self.assertEqual(NAME_LIMIT, 255)
         self.assertEqual((len(AT_CAP), len(PAST_CAP), len(P257), len(FIVE), len(Q203)), (255, 256, 257, 321, 203))

@@ -214,8 +214,8 @@ for each value, unset first:
      - :ref:`DCCP <mimic-mode-dccp>`, :ref:`SCTP <mimic-mode-sctp>`,
        :ref:`TCP <mimic-mode-tcp>`
    * - Application
-     - :ref:`DNS <mimic-mode-dns>`, :ref:`DTLS <mimic-mode-dtls>`,
-       :ref:`HTTP/1 <mimic-mode-httpv1>`,
+     - :ref:`DHCP <mimic-mode-dhcp>`, :ref:`DNS <mimic-mode-dns>`,
+       :ref:`DTLS <mimic-mode-dtls>`, :ref:`HTTP/1 <mimic-mode-httpv1>`,
        :ref:`HTTP/2 <mimic-mode-httpv2>`, :ref:`POP3 <mimic-mode-pop3>`,
        :ref:`SSL (TLS and DTLS) <mimic-mode-ssl>`
    * - Misc

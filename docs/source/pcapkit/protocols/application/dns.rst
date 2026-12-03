@@ -148,7 +148,6 @@ Auxiliary Functions
 .. autofunction:: pcapkit.protocols.application.dns.protocol._opens_whole_message
 .. autofunction:: pcapkit.protocols.application.dns.protocol._sections_end
 .. autofunction:: pcapkit.protocols.application.dns.protocol._frames_message
-.. autofunction:: pcapkit.protocols.application.dns.protocol._name_length
 
 .. _mimic-mode-dns:
 
@@ -340,4 +339,3 @@ Constants
    :data:`pcapkit.corekit.const.domain_name.POINTER_LIMIT` (:issue:`2934`).
 
 .. autodata:: pcapkit.protocols.application.dns.const.HEADER_LENGTH
-.. autodata:: pcapkit.protocols.application.dns.const.NAME_LIMIT

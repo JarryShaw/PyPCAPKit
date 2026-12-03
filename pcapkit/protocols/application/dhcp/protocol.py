@@ -80,8 +80,10 @@ from pcapkit.const.dhcp.message_type import MessageType as Enum_MessageType
 from pcapkit.const.dhcp.opcode import Opcode as Enum_Opcode
 from pcapkit.const.dhcp.option import Option as Enum_Option
 from pcapkit.const.dhcp.relay_agent_suboption import RelayAgentSubOption as Enum_RelayAgentSubOption
+from pcapkit.corekit.const.domain_name import NAME_LIMIT
 from pcapkit.corekit.module import ModuleDescriptor
-from pcapkit.corekit.schema.domain_name import make_name, name_to_text, read_name, text_to_labels
+from pcapkit.corekit.schema.domain_name import (make_name, name_length, name_to_text, read_name,
+                                                text_to_labels)
 from pcapkit.corekit.schema.ipaddress import parse_ip_address
 from pcapkit.corekit.sentinels import NO_VALUE, NoValueType
 from pcapkit.protocols.application.application import Application
@@ -126,6 +128,8 @@ from pcapkit.protocols.application.dhcp.data import VendorOptions as Data_Vendor
 from pcapkit.protocols.application.dhcp.data import VendorSpecific as Data_VendorSpecific
 from pcapkit.protocols.application.dhcp.schema import DHCP as Schema_DHCP
 from pcapkit.protocols.protocol import _PT, _ST, _nothing_to_parse
+from pcapkit.utilities import config
+from pcapkit.utilities.conformance import nonconforming
 from pcapkit.utilities.exceptions import CaughtByCaller, ProtocolError
 from pcapkit.utilities.warnings import RegistryWarning, warn
 
@@ -987,7 +991,12 @@ class DHCP(Application[_PT, _ST], Generic[_PT, _ST]):  # pylint: disable=abstrac
         """Read the Domain Search option (:rfc:`3397#section-2`).
 
         Its names are written as :rfc:`1035#section-3.1` writes them, and a
-        compression pointer is an offset into the option's data.
+        compression pointer is an offset into the option's data. Their length
+        is not checked here, but by :meth:`_check_dhcp_name`. Under
+        :data:`~pcapkit.utilities.config.MIMIC` ``'wireshark'``, a name over
+        the 255 octets of :rfc:`1035#section-2.3.4` has no
+        :attr:`~pcapkit.protocols.application.dhcp.data.DomainName.name`, as
+        Wireshark names it ``<Name too long>``.
 
         Args:
             code: Option code.
@@ -1006,8 +1015,13 @@ class DHCP(Application[_PT, _ST], Generic[_PT, _ST]):  # pylint: disable=abstrac
         pos = 0
         while pos < len(data):
             labels, literal, pointer, pos = read_name(data, pos, alias=self.alias)
-            names.append(Data_DomainName(name=name_to_text(labels), labels=labels,
-                                         literal=literal, pointer=pointer))
+            # NOTE: expand_dns_name names a name too long once its text and NUL fill MAX_DNAME_LEN:
+            # over 255 octets, the labels its pointers lead to counted.
+            if config.MIMIC == 'wireshark' and name_length(labels) > NAME_LIMIT:
+                text = None  # type: Optional[str]
+            else:
+                text = name_to_text(labels)
+            names.append(Data_DomainName(name=text, labels=labels, literal=literal, pointer=pointer))
         return Data_DomainSearch(names=tuple(names))
 
     def _read_opt_classless_route(self, code: 'Enum_Option', data: 'bytes') -> 'Data_ClasslessStaticRoutes':
@@ -1873,12 +1887,24 @@ class DHCP(Application[_PT, _ST], Generic[_PT, _ST]):  # pylint: disable=abstrac
         """Decode an option's data, by the parser :attr:`__option__` registers
         for its code.
 
+        The length of each name a Domain Search option decodes to is checked
+        by :meth:`_check_dhcp_name`.
+
         Args:
             code: Option code.
             data: Option data, or the concatenated data of its instances.
 
         Returns:
             The decoded data, or ``data`` itself where the parser refuses it.
+
+        Raises:
+            ProtocolError: If, on a construction, a Domain Search name is over
+                255 octets, as :meth:`_check_dhcp_name` refuses it.
+
+        Warns:
+            ProtocolWarning: If, on a parse or a rebuild, a Domain Search name
+                is over 255 octets, once per name, as :meth:`_check_dhcp_name`
+                reports it.
 
         """
         meth = self._lookup_registry(self.__option__, code)
@@ -1888,9 +1914,14 @@ class DHCP(Application[_PT, _ST], Generic[_PT, _ST]):  # pylint: disable=abstrac
             parser = meth[0]
         try:
             with CaughtByCaller(ProtocolError):
-                return parser(code, data)
+                value = parser(code, data)
         except ProtocolError:
             return data
+        # NOTE: Outside the block above, so that a construction this refuses is not kept raw.
+        if isinstance(value, Data_DomainSearch):
+            for name in value.names:
+                self._check_dhcp_name(code, name)
+        return value
 
     def _make_dhcp_header(self, *, op: 'Enum_Opcode | int', htype: 'Enum_Hardware | int', hlen: 'Optional[int]',
                           hops: 'int', xid: 'int', secs: 'int', flags: 'Mapping[str, Any] | int',
@@ -2414,3 +2445,37 @@ class DHCP(Application[_PT, _ST], Generic[_PT, _ST]):  # pylint: disable=abstrac
                                                    name=f'[Option {code}] enterprise number'), size=4)
             out += self._make_vector(value, size=1)
         return bytes(out)
+
+    def _check_dhcp_name(self, code: 'Enum_Option', name: 'Data_DomainName') -> 'None':
+        """Check a Domain Search name against the 255 octets of :rfc:`1035#section-2.3.4`.
+
+        :rfc:`3397#section-2` writes the name as :rfc:`1035#section-3.1` does,
+        in the option's data, its instances concatenated
+        (:rfc:`3396#section-7`). The length counts every label of the name,
+        those its compression pointers lead to included, as
+        :func:`~pcapkit.corekit.schema.domain_name.name_length` measures it.
+        Under :data:`~pcapkit.utilities.config.MIMIC` ``'wireshark'``,
+        ``'dpkt'`` and ``'scapy'``, a longer name is read and built silently.
+
+        Args:
+            code: Option code.
+            name: The name, as :meth:`_read_opt_domain_search` reads it.
+
+        Raises:
+            ProtocolError: If, on a construction, the name is over 255
+                octets, unless :data:`~pcapkit.utilities.config.MIMIC` reads
+                it silently.
+
+        Warns:
+            ProtocolWarning: If, on a parse or a rebuild, the name is over 255
+                octets, unless :data:`~pcapkit.utilities.config.MIMIC` reads it
+                silently.
+
+        """
+        size = name_length(name.labels)
+        if size <= NAME_LIMIT:
+            return
+        # NOTE: Wireshark names it <Name too long>, with no expert info, and DPKT and Scapy
+        # keep the option's octets undecoded.
+        nonconforming(f'{self.alias}: [Option {code}] invalid domain name: {size} octets, over {NAME_LIMIT}',
+                      mimic='accept' if config.MIMIC in ('wireshark', 'dpkt', 'scapy') else None)

@@ -126,7 +126,10 @@ class DomainName(Data):
     """
 
     #: Name in presentation form, absolute, e.g. ``example.com.``.
-    name: 'str'
+    #: :obj:`None` under :data:`~pcapkit.utilities.config.MIMIC` ``'wireshark'``
+    #: for a name over 255 octets (:rfc:`1035#section-2.3.4`), which Wireshark
+    #: names ``<Name too long>``.
+    name: 'Optional[str]'
     #: Every label of the name, the root's empty label left out.
     labels: 'tuple[bytes, ...]'
     #: How many of :attr:`labels` are written in full where the name is.
@@ -136,7 +139,7 @@ class DomainName(Data):
     pointer: 'Optional[int]'
 
     if TYPE_CHECKING:
-        def __init__(self, name: 'str', labels: 'tuple[bytes, ...]', literal: 'int',
+        def __init__(self, name: 'Optional[str]', labels: 'tuple[bytes, ...]', literal: 'int',
                      pointer: 'Optional[int]') -> 'None': ...  # pylint: disable=unused-argument,super-init-not-called,multiple-statements
 
 
