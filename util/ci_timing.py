@@ -201,7 +201,10 @@ MERGEABLE_P90 = 30.0
 #: H3: that p90, over the floor, rising this much against the baseline report's.
 #: Absolute, it measures runner-queue load as much as test time, so it pages only on
 #: a regression; the absolute breach alone is W9. Set from W1's 20% median rise,
-#: loosened for a tail statistic, rather than tuned against the weekly reports.
+#: loosened for a tail statistic, rather than tuned against the weekly reports. The
+#: rise must also hold with each window's worst day left out (#3370), so that one
+#: day's burst of queued jobs is W9. [142.4 on 11-25..12-02 against 87.7, 94.4 without
+#: its worst day]
 HARD_MERGEABLE_RISE = 0.25
 #: H4: a linear projection reaching its cap within this many days.
 HARD_PROJECTION_DAYS = 14.0
@@ -301,6 +304,26 @@ def describe(values: 'Iterable[float]') -> 'dict[str, Any]':
     data = list(values)
     return {'n': len(data), 'median': quantile(data, 0.5), 'p90': quantile(data, 0.9),
             'max': max(data) if data else None}
+
+
+def without_worst_day(points: 'Iterable[tuple[int, float]]') -> 'tuple[Optional[float], Optional[int]]':
+    """The lowest p90 of ``(day, value)`` points with any one day's left out, and that day.
+
+    A rise this p90 still shows is spread over more than one day, which a burst of
+    queued jobs is not (#3370). Both are ``None`` when leaving a day out keeps fewer
+    than :data:`MIN_SAMPLES`, as in a one-day window: no other day can show the rise.
+
+    """
+    data = list(points)
+    lowest, worst = None, None  # type: Optional[float], Optional[int]
+    for day in sorted({day for day, _ in data}):
+        rest = [value for other, value in data if other != day]
+        p90 = quantile(rest, 0.9) if len(rest) >= MIN_SAMPLES else None
+        if p90 is None:
+            return None, None
+        if lowest is None or p90 < lowest:
+            lowest, worst = p90, day
+    return lowest, worst
 
 
 def projection(points: 'list[tuple[float, float]]', cap: 'float') -> 'dict[str, Any]':
@@ -1078,7 +1101,9 @@ def analyse(data: 'dict[str, Any]') -> 'dict[str, Any]':
                         f'{spec["timeout"]} min inside the window; its trend spans the change.')
 
     unit = data['workflows'].get(UNIT_TESTS, {})
-    report['runs'], report['superseded'] = _run_level(unit, specs.get(UNIT_TESTS, []))
+    until = parse_time(data['until'])
+    assert until is not None
+    report['runs'], report['superseded'] = _run_level(unit, specs.get(UNIT_TESTS, []), origin, until)
     jobs = collections.defaultdict(list)  # type: dict[tuple[str, str], list[dict[str, Any]]]
     steps = collections.defaultdict(list)  # type: dict[tuple[str, str, str], list[dict[str, Any]]]
     for workflow, info in data['workflows'].items():
@@ -1157,12 +1182,14 @@ def _step_minutes(job: 'Optional[dict[str, Any]]', name: 'str') -> 'Optional[flo
     return None
 
 
-def _run_level(unit: 'dict[str, Any]',
-               specs: 'list[dict[str, Any]]') -> 'tuple[dict[str, Any], dict[str, Any]]':
+def _run_level(unit: 'dict[str, Any]', specs: 'list[dict[str, Any]]', since: 'datetime.datetime',
+               until: 'datetime.datetime') -> 'tuple[dict[str, Any], dict[str, Any]]':
     """Queue, time to mergeable, wall and runner time per event; then the superseded.
 
     The run counts come from the whole listing; the timings from the runs read. The
     superseded runs' runner time is the mean of those read, scaled to all of them.
+    Time to mergeable also carries its p90 with the worst of the window's days left
+    out, a day counted back from ``until`` as the listing is (:func:`without_worst_day`).
 
     """
     rows = {}  # type: dict[str, Any]
@@ -1181,7 +1208,10 @@ def _run_level(unit: 'dict[str, Any]',
             if not ran:
                 continue
             required = [job for job in ran if job['name'] == REQUIRED_JOB]
+            created = parse_time(run['created_at'])
+            assert created is not None
             measured.append({
+                'day': math.ceil((until - created) / datetime.timedelta(days=1)) - 1,
                 'queue': minutes(run['created_at'], min(job['started_at'] for job in ran)),
                 'wall': minutes(run['created_at'], max(job['completed_at'] for job in ran)),
                 'mergeable': minutes(run['created_at'], required[0]['completed_at'])
@@ -1189,6 +1219,10 @@ def _run_level(unit: 'dict[str, Any]',
                 'runner_min': runner, 'jobs': len(ran)})
         rows[event] = {key: describe(row[key] for row in measured if row[key] is not None)
                        for key in ('queue', 'mergeable', 'wall', 'runner_min', 'jobs')}
+        lowest, worst = without_worst_day((row['day'], row['mergeable']) for row in measured
+                                          if row['mergeable'] is not None)
+        start = None if worst is None else iso(max(since, until - datetime.timedelta(days=worst + 1)))
+        rows[event]['mergeable'].update(p90_without_worst_day=lowest, worst_day=start)
         counts = listed.get(event) or {
             'runs': len(sample), 'cancelled': sum(run.get('conclusion') == 'cancelled' for run in sample)}
         rows[event]['runs'] = len(measured)
@@ -1358,6 +1392,8 @@ def evaluate(report: 'dict[str, Any]', baseline: 'Optional[dict[str, Any]]') -> 
     and none fires on a job, or its steps, that :func:`no_longer_run` names. H3's
     baseline is the newest earlier report of the same ``days``
     (:func:`mergeable_by_window`); the other comparisons take ``baseline`` itself.
+    H3's rise must also hold on each side's p90 with its worst day left out
+    (:func:`without_worst_day`), for which a baseline carrying none gives its p90.
 
     """
     found = []  # type: list[dict[str, str]]
@@ -1397,15 +1433,29 @@ def evaluate(report: 'dict[str, Any]', baseline: 'Optional[dict[str, Any]]') -> 
     slow = mergeable.get('n', 0) >= MIN_SAMPLES and mergeable['p90'] >= MERGEABLE_P90
     key = window_key(report)
     before = mergeable_by_window(baseline).get(key) or {}
-    if (slow and before.get('n', 0) >= MIN_SAMPLES and before.get('p90')
-            and mergeable['p90'] >= (1 + HARD_MERGEABLE_RISE) * before['p90']):
+    rose = bool(slow and before.get('n', 0) >= MIN_SAMPLES and before.get('p90')
+                and mergeable['p90'] >= (1 + HARD_MERGEABLE_RISE) * before['p90'])
+    # #3370: one day's burst of queued jobs is no regression, so the rise must hold without it.
+    held, was = mergeable.get('p90_without_worst_day'), before.get('p90_without_worst_day') or before.get('p90')
+    if (rose and held is not None and was is not None
+            and held >= max(MERGEABLE_P90, (1 + HARD_MERGEABLE_RISE) * was)):
         until = f' to {before["until"][:10]}' if before.get('until') else ''
+        whose = 'each window\'s' if before.get('p90_without_worst_day') is not None else 'its'
         fire('H3', f'pull-request time to `{REQUIRED_JOB}` p90 rose from {_fmt(before["p90"])} '
-                   f'(the {key}-day report{until}) to {_fmt(mergeable["p90"])} min, at least '
-                   f'{HARD_MERGEABLE_RISE:.0%} and over {MERGEABLE_P90:.0f}.')
+                   f'(the {key}-day report{until}) to {_fmt(mergeable["p90"])} min, and from {_fmt(was)} '
+                   f'to {_fmt(held)} with {whose} worst day left out: at least '
+                   f'{HARD_MERGEABLE_RISE:.0%} and over {MERGEABLE_P90:.0f} on both.')
     elif slow:
+        burst = ''
+        if rose:
+            day = f' (from {mergeable["worst_day"][:16]}Z)' if mergeable.get('worst_day') else ''
+            burst = (f' It rose from {_fmt(before["p90"])}, but not with its worst day{day} left out: '
+                     f'{_fmt(held)} against {_fmt(was)}.' if held is not None else
+                     f' It rose from {_fmt(before["p90"])}, but too few runs fall outside its worst day '
+                     'to show that the rise held.')
         fire('W9', f'pull-request time to `{REQUIRED_JOB}` p90 is {_fmt(mergeable["p90"])} min, '
-                   f'at or above {MERGEABLE_P90:.0f}; HARD (H3) only as a rise on the baseline.')
+                   f'at or above {MERGEABLE_P90:.0f}; HARD (H3) only as a rise on the baseline that '
+                   f'holds with the worst day left out.{burst}')
     if mergeable.get('n', 0) >= MIN_SAMPLES and mergeable['median'] > WARN_MERGEABLE_MEDIAN:
         fire('W2', f'pull-request time to mergeable median is {_fmt(mergeable["median"])} min, '
                    f'above {WARN_MERGEABLE_MEDIAN:.0f}.')

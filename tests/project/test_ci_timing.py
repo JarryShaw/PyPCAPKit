@@ -30,6 +30,8 @@ this tier has no network and no token:
   summary's tables keep their cells (#3054).
 * :class:`TestLikeForLike` -- a job's trend fitted only on the runs that reached its
   test step, and H3's baseline taken only from a report of the same window (#2915).
+* :class:`TestBurstIsNoRegression` -- H3's rise held to each window's p90 without its
+  worst day, so that one day's burst of queued jobs is W9 (#3370).
 * :class:`TestUnfinishedRuns` -- runs listed without the ``status`` filter, which
   lags behind runs already completed (#2906), and those still in flight dropped.
 * :class:`TestTransientReads` -- a 5xx or a broken connection retried for minutes,
@@ -622,9 +624,11 @@ class TestEndToEnd(unittest.TestCase):
         self.assertNotIn('H3', self.ids())
 
     def test_a_regression_on_the_baseline_is_hard(self) -> 'None':
+        """On two days, so that it holds without either (#3370)."""
         before = {'window': {'days': 7.0}, 'runs': {'pull_request': {'mergeable': {'n': 1, 'p90': 20.0}}}}
         with mock.patch.object(ci_timing, 'MIN_SAMPLES', 1):
-            _, stdout, report, _ = run_main(api=FakeAPI(), baseline=before)
+            _, stdout, report, _ = run_main(api=_DayBefore(), baseline=before)
+        self.assertEqual(report['runs']['pull_request']['mergeable']['n'], 2)
         ids = [item['id'] for item in report['findings']]
         self.assertIn('H3', ids)
         self.assertNotIn('W9', ids)
@@ -771,6 +775,35 @@ class _Relisted(FakeAPI):
             page['jobs'] = self.change(page['jobs'])
             body = json.dumps(page).encode()
         return body, headers
+
+
+def shifted(value: 'Any', delta: 'datetime.timedelta') -> 'Any':
+    """``value`` with every API timestamp in it moved by ``delta``."""
+    if isinstance(value, dict):
+        return {key: shifted(item, delta) for key, item in value.items()}
+    if isinstance(value, list):
+        return [shifted(item, delta) for item in value]
+    if isinstance(value, str) and re.fullmatch(r'\d{4}-\d\d-\d\dT\d\d:\d\d:\d\dZ', value):
+        return (stamp(value) + delta).strftime('%Y-%m-%dT%H:%M:%SZ')
+    return value
+
+
+class _DayBefore(FakeAPI):
+    """Lists :data:`PR_RUN` twice: as recorded, and a day earlier with its jobs, as :attr:`COPY`."""
+
+    COPY = PR_RUN + 1
+    DELTA = datetime.timedelta(days=-1)
+
+    def __call__(self, url: 'str', accept: 'str') -> 'tuple[bytes, dict[str, str]]':
+        parts = urllib.parse.urlsplit(url)
+        if parts.path.endswith('/actions/workflows/unit-tests.yml/runs'):
+            self.requests.append((url, accept))
+            copy = {**shifted(next(run for run in all_runs() if run['id'] == PR_RUN), self.DELTA), 'id': self.COPY}
+            return self.listing(all_runs() + [copy], urllib.parse.parse_qs(parts.query))
+        if parts.path.endswith(f'/runs/{self.COPY}/attempts/1/jobs'):
+            self.requests.append((url, accept))
+            return json.dumps({'jobs': shifted(jobs_of(PR_RUN), self.DELTA)}).encode(), {}
+        return super().__call__(url, accept)
 
 
 def listed(number: 'int', event: 'str', day: 'int', names: 'Iterable[str]',
@@ -1372,7 +1405,8 @@ def quiet() -> 'tuple[dict, dict]':
         'steps': [{'workflow': 'unit-tests.yml', 'job': 'Plain unittest ordering (protocols (rest))',
                    'name': 'Run tests/protocols and the root-level modules under plain unittest',
                    'n': 20, 'p90': 9.9, 'cap': 20, 'days_to_cap': 14.1}],
-        'runs': {'pull_request': {'mergeable': {'n': 20, 'median': 18.0, 'p90': 29.9},
+        'runs': {'pull_request': {'mergeable': {'n': 20, 'median': 18.0, 'p90': 29.9,
+                                                'p90_without_worst_day': 29.9},
                                   'queue': {'n': 20, 'p90': 5.0}},
                  'push': {'mergeable': {'n': 20, 'median': 20.0, 'p90': 40.0},
                           'queue': {'n': 20, 'p90': 15.0}}},
@@ -1384,7 +1418,7 @@ def quiet() -> 'tuple[dict, dict]':
     baseline = {
         'window': {'days': 7.0},
         'jobs': [{'workflow': 'unit-tests.yml', 'name': 'Python 3.14', 'n': 20, 'median': 8.4}],
-        'runs': {'pull_request': {'mergeable': {'n': 20, 'p90': 25.0}}},
+        'runs': {'pull_request': {'mergeable': {'n': 20, 'p90': 25.0, 'p90_without_worst_day': 25.0}}},
         'derived': {'ms_per_test': {'median': 100.0}},
         'tests': {'3.13': {'top_modules': [list(row) for row in modules]}},
         'critical_path': {'pull_request': {'leader': 'Python 3.14'}, 'push': {'leader': 'Python 3.14'}},
@@ -1413,8 +1447,9 @@ class TestThresholds(unittest.TestCase):
         cases = {
             'H1': lambda r, b: job(r).update(p90=22.5),
             'H2': lambda r, b: r['steps'][0].update(p90=10.0),
-            # 30.0 is 1.25 times the baseline's 24.0, and at the floor.
-            'H3': lambda r, b: (merge(r).update(p90=30.0), merge(b).update(p90=24.0)),
+            # 30.0 is 1.25 times the baseline's 24.0, and at the floor, with or without the worst day.
+            'H3': lambda r, b: (merge(r).update(p90=30.0, p90_without_worst_day=30.0),
+                                merge(b).update(p90=24.0, p90_without_worst_day=24.0)),
             'W1': lambda r, b: b['jobs'][0].update(median=8.3),
             'W2': lambda r, b: merge(r).update(median=18.1),
             'W3': lambda r, b: r['derived']['coverage_ratio'].update(median=1.81),
@@ -1654,8 +1689,8 @@ class TestLikeForLike(unittest.TestCase):
     def test_h3_takes_its_baseline_from_a_report_of_its_own_window(self) -> 'None':
         def fired(change: 'Callable[[dict], Any]') -> 'list[str]':
             report, baseline = quiet()
-            report['runs']['pull_request']['mergeable'].update(p90=30.0)
-            baseline['runs']['pull_request']['mergeable'].update(p90=24.0)
+            report['runs']['pull_request']['mergeable'].update(p90=30.0, p90_without_worst_day=30.0)
+            baseline['runs']['pull_request']['mergeable'].update(p90=24.0, p90_without_worst_day=24.0)
             change(baseline)
             return [item['id'] for item in ci_timing.evaluate(report, baseline)]
 
@@ -1696,6 +1731,156 @@ class TestLikeForLike(unittest.TestCase):
         page = ' '.join(DOC.read_text(encoding='utf-8').split())
         self.assertIn('is fitted only on the runs that reached its test step (``TEST_STEPS`` in the script', page)
         self.assertIn('its baseline is the newest earlier report of the same ``days``', page)
+
+
+def pr_run(number: 'int', created: 'datetime.datetime', took: 'float') -> 'dict':
+    """A pull-request run whose ``Required checks passed`` finishes ``took`` minutes after it was created."""
+    at = lambda moment: moment.strftime('%Y-%m-%dT%H:%M:%SZ')  # noqa: E731
+    done = created + datetime.timedelta(minutes=took)
+    begun = done - datetime.timedelta(seconds=5)
+    return {'id': number, 'event': 'pull_request', 'conclusion': 'success', 'head_sha': 'a', 'created_at': at(created),
+            'jobs': [{'name': ci_timing.REQUIRED_JOB, 'conclusion': 'success', 'runner_name': 'GitHub Actions 1',
+                      'run_attempt': 1, 'created_at': at(begun), 'started_at': at(begun), 'completed_at': at(done)}]}
+
+
+def p90(values: 'Iterable[float]') -> 'float':
+    """The 90th percentile, interpolated between ranks, independently of the script's own."""
+    return statistics.quantiles(values, n=10, method='inclusive')[8]
+
+
+class TestBurstIsNoRegression(unittest.TestCase):
+    """#3370: H3's rise must hold without the window's worst day, so one day's burst is W9."""
+
+    UNTIL = datetime.datetime(2026, 10, 10, tzinfo=datetime.timezone.utc)
+    #: Five pull-request runs a day, at these minutes to mergeable.
+    TIMES = (30.0, 35.0, 40.0, 45.0, 50.0)
+
+    def analysed(self, runs: 'list[dict]', days: 'float' = 7) -> 'dict':
+        since = self.UNTIL - datetime.timedelta(days=days)
+        return ci_timing.analyse({
+            'repo': REPO, 'since': ci_timing.iso(since), 'until': ci_timing.iso(self.UNTIL), 'days': days,
+            'junit': [], 'workflows': {'unit-tests.yml': {'runs': runs, 'specs': {
+                'newest': ('a', fixture('workflow-unit-tests.yml').decode())}}}})
+
+    def week(self, took: 'Callable[[int, float], float]') -> 'dict':
+        """A 7-day report of :data:`TIMES` a day, each passed through ``took(day, minutes)``."""
+        return self.analysed([pr_run(100 * day + rank, self.UNTIL - datetime.timedelta(days=day, hours=1 + rank),
+                                     took(day, value))
+                              for day in range(7) for rank, value in enumerate(self.TIMES)])
+
+    def findings(self, report: 'dict', baseline: 'Optional[dict]') -> 'list[dict]':
+        return [item for item in ci_timing.evaluate(report, baseline) if item['id'] in ('H3', 'W9')]
+
+    def test_the_lowest_p90_with_any_one_day_left_out(self) -> 'None':
+        points = [(day, value) for day in range(7) for value in self.TIMES] + [(3, 150.0)] * 5
+        lowest, worst = ci_timing.without_worst_day(points)
+        self.assertEqual(worst, 3)
+        self.assertAlmostEqual(lowest, p90(value for day, value in points if day != 3))
+        self.assertLess(lowest, p90(value for _, value in points))
+        for day in set(range(7)) - {3}:
+            with self.subTest(day=day):
+                self.assertGreater(p90(value for other, value in points if other != day), lowest)
+        # No other day can show a rise: no runs, one day alone, or too few runs outside one.
+        thin = [(1, 40.0)] * (ci_timing.MIN_SAMPLES - 1)
+        for case in ([], [(0, 40.0)] * 20, [(0, 40.0)] * 20 + thin):
+            with self.subTest(runs=len(case)):
+                self.assertEqual(ci_timing.without_worst_day(case), (None, None))
+        self.assertEqual(ci_timing.without_worst_day([(0, 40.0)] * 20 + thin + [(1, 40.0)]), (40.0, 0))
+
+    def test_a_day_is_counted_back_from_the_end_of_the_window(self) -> 'None':
+        """As the listing slices it: a run created a day before the end exactly is the newest day's."""
+        def worst(runs: 'list[dict]', days: 'float' = 7) -> 'tuple[float, str]':
+            merge = self.analysed(runs, days)['runs']['pull_request']['mergeable']
+            return merge['p90_without_worst_day'], merge['worst_day']
+
+        quiet_days = [pr_run(10 * day + n, self.UNTIL - datetime.timedelta(days=day, hours=12), 30.0)
+                      for day in range(7) for n in range(5)]
+        burst = [pr_run(n, self.UNTIL - datetime.timedelta(days=1), 200.0) for n in range(5)]
+        self.assertEqual(worst(burst + quiet_days), (30.0, '2026-10-09T00:00:00Z'))
+        # The oldest day of a window of 6.5 days starts with the window.
+        burst = [pr_run(n, self.UNTIL - datetime.timedelta(days=6, hours=6), 200.0) for n in range(5)]
+        self.assertEqual(worst(burst + quiet_days, 6.5), (30.0, '2026-10-03T12:00:00Z'))
+
+    def test_one_days_burst_warns_and_a_sustained_rise_is_hard(self) -> 'None':
+        before = self.week(lambda day, value: value)
+        burst = self.week(lambda day, value: 150.0 if day == 3 else value)
+        sustained = self.week(lambda day, value: 1.3 * value)
+        merge = lambda report: report['runs']['pull_request']['mergeable']  # noqa: E731
+        # Each raises the window's p90 past the bar; only the sustained rise does so without day 3.
+        bar = (1 + ci_timing.HARD_MERGEABLE_RISE) * merge(before)['p90']
+        self.assertGreaterEqual(min(merge(burst)['p90'], merge(sustained)['p90']), bar)
+        self.assertEqual((merge(burst)['p90_without_worst_day'], merge(burst)['worst_day']),
+                         (merge(before)['p90'], '2026-10-06T00:00:00Z'))
+        found = self.findings(burst, before)
+        self.assertEqual([item['id'] for item in found], ['W9'])
+        self.assertIn('It rose from 50.0, but not with its worst day (from 2026-10-06T00:00Z) left out: '
+                      '50.0 against 50.0.', found[0]['message'])
+        self.assertEqual([item['id'] for item in self.findings(sustained, before)], ['H3'])
+
+    def test_each_side_is_read_without_its_worst_day(self) -> 'None':
+        """The baseline's own figure where it has one, else its p90; the floor applies to both p90s."""
+        def found(now: 'tuple[float, Optional[float]]', was: 'dict') -> 'list[dict]':
+            report, baseline = quiet()
+            report['runs']['pull_request']['mergeable'].update(p90=now[0], p90_without_worst_day=now[1])
+            baseline['runs']['pull_request']['mergeable'] = {'n': 20, **was}
+            return self.findings(report, baseline)
+
+        def fired(now: 'tuple[float, Optional[float]]', was: 'dict') -> 'list[str]':
+            return [item['id'] for item in found(now, was)]
+
+        self.assertEqual(fired((31.25, 30.0), {'p90': 25.0, 'p90_without_worst_day': 24.0}), ['H3'])
+        self.assertIn("and from 24.0 to 30.0 with each window's worst day left out: "
+                      'at least 25% and over 30 on both.',
+                      found((31.25, 30.0), {'p90': 25.0, 'p90_without_worst_day': 24.0})[0]['message'])
+        self.assertEqual(fired((31.25, 29.9), {'p90': 25.0, 'p90_without_worst_day': 24.0}), ['W9'])
+        # A baseline with none, or with none measurable, gives its p90.
+        for was in ({'p90': 25.0}, {'p90': 25.0, 'p90_without_worst_day': None}):
+            with self.subTest(baseline=was):
+                self.assertEqual(fired((31.25, 31.25), was), ['H3'])
+                self.assertIn('and from 25.0 to 31.2 with its worst day left out',
+                              found((31.25, 31.25), was)[0]['message'])
+                self.assertEqual(fired((31.25, 31.2), was), ['W9'])
+        # Risen without the worst day, but under the floor: the slow runs are the burst's.
+        self.assertEqual(fired((40.0, 13.0), {'p90': 10.0, 'p90_without_worst_day': 10.0}), ['W9'])
+        self.assertEqual(fired((40.0, 30.0), {'p90': 10.0, 'p90_without_worst_day': 10.0}), ['H3'])
+        # A window with no other day to show the rise.
+        report, baseline = quiet()
+        report['runs']['pull_request']['mergeable'].update(p90=60.0, p90_without_worst_day=None)
+        found = self.findings(report, baseline)
+        self.assertEqual([item['id'] for item in found], ['W9'])
+        self.assertIn('It rose from 25.0, but too few runs fall outside its worst day to show that the rise held.',
+                      found[0]['message'])
+
+    def test_the_issues_window_warns(self) -> 'None':
+        """CI Timing run 46926489638: a p90 of 142.4 min against 87.7, but 94.4 without its worst day."""
+        report, _ = quiet()
+        report['runs']['pull_request']['mergeable'].update(
+            n=99, median=59.5, p90=142.4, p90_without_worst_day=94.4, worst_day='2026-11-30T16:57:45Z')
+        baseline = {'window': {'days': 7.0}, 'mergeable_by_window': {'7': {
+            'n': 99, 'median': 38.9, 'p90': 87.7, 'max': 127.5, 'until': '2026-11-30T07:29:43Z'}}}
+        found = self.findings(report, baseline)
+        self.assertEqual([item['id'] for item in found], ['W9'])
+        self.assertIn('It rose from 87.7, but not with its worst day (from 2026-11-30T16:57Z) left out: '
+                      '94.4 against 87.7.', found[0]['message'])
+
+    def test_a_rise_on_one_day_alone_only_warns(self) -> 'None':
+        """The fixtures' one measured pull-request run: no other day shows its rise."""
+        before = {'window': {'days': 7.0}, 'runs': {'pull_request': {'mergeable': {'n': 1, 'p90': 20.0}}}}
+        with mock.patch.object(ci_timing, 'MIN_SAMPLES', 1):
+            _, stdout, report, _ = run_main(api=FakeAPI(), baseline=before)
+        merge = report['runs']['pull_request']['mergeable']
+        self.assertEqual((merge['n'], merge['p90_without_worst_day'], merge['worst_day']), (1, None, None))
+        found = {item['id']: item['message'] for item in report['findings']}
+        self.assertNotIn('H3', found)
+        self.assertIn('It rose from 20.0, but too few runs fall outside its worst day', found['W9'])
+        self.assertNotIn('::error title=CI timing H3::', stdout)
+        # Carried forward, so that the next report compares like with like.
+        self.assertEqual(report['mergeable_by_window']['7']['p90_without_worst_day'], None)
+
+    def test_the_rule_is_documented(self) -> 'None':
+        page = ' '.join(DOC.read_text(encoding='utf-8').split())
+        self.assertIn("25% or more above the baseline's, and so is its p90 without the window's worst day", page)
+        self.assertIn("``H3``'s rise must also hold without the window's worst day (:issue:`3370`)", page)
 
 
 def step_blocks(text: 'str', name: 'str') -> 'list[str]':
