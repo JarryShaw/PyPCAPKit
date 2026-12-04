@@ -242,11 +242,45 @@ by the rules on :ref:`Engine Support <mimic-mode>`.
      - a Prefix Information, MTU, Advertisement Interval, Home Agent
        Information or PREF64 option is read and built silently by its fields,
        the octets after them read as the next option, as its class's
-       ``guess_payload_class`` hands them on; another, or one whose fields run
-       past the message, by its Length, silently. An option after it of
-       Length 0, which Scapy reads as ``ICMPv6NDOptUnknown``, :mod:`pcapkit`
-       refuses, as :rfc:`4861#section-4.6` has a node discard such a message
+       ``guess_payload_class`` hands them on, and so is an RDNSS option of an
+       even Length by its whole addresses, as Scapy 2.8.0's
+       ``IP6ListField.getfield`` reads ``ICMPv6NDOptRDNSS``'s
+       ``8 * (Length - 1)`` octets as whole addresses and leaves the eight past
+       them to the next option; another, or one whose fields run past the
+       message, by its Length, silently. An option after it of Length 0, which
+       Scapy reads as ``ICMPv6NDOptUnknown``, :mod:`pcapkit` refuses, as
+       :rfc:`4861#section-4.6` has a node discard such a message, eight zero
+       octets past an RDNSS option's addresses among them
        (:file:`scapy/layers/inet6.py`)
+   * - ICMPv6, an MLDv2 Query's Number of Sources past the message,
+       :func:`~pcapkit.protocols.internet.icmpv6.schema.mldv2_source_length`
+     - unset
+     - it is read as a cut, with a
+       :exc:`~pcapkit.utilities.warnings.SchemaWarning` that the packet length
+       runs negative: the sources the message holds, one it ends inside with
+       its missing octets as zeros, rebuilt as the octets read. A
+       construction writes the count as given (:rfc:`9777#section-5.1.10`)
+   * -
+     - ``wireshark``
+     - it is refused, and so is a fresh construction whose count runs past
+       the sources and data it builds: ``dissect_icmpv6`` reads each counted
+       source with ``proto_tree_add_item`` and throws at the first field the
+       data does not hold, ending the frame "Malformed Packet" where that is a
+       source running past the message. Where the capture ends first, inside
+       the message, Wireshark ends the frame "Packet size limited during
+       capture", and the Query reads as unset
+       (:file:`dissectors/packet-icmpv6.c`)
+   * -
+     - ``dpkt``
+     - as unset: ``ICMP6`` reads no MLD message (:file:`dpkt/icmp6.py`)
+   * -
+     - ``scapy``
+     - it is read and built silently as Scapy 2.8.0 reads it:
+       ``IP6ListField.getfield`` reads ``ICMPv6MLQuery2``'s ``sources`` as the
+       whole addresses the message holds, up to the count, and leaves the
+       octets of one it ends inside to the next layer, here the Query's
+       ``data``. A list the capture cuts short of the message its frame
+       declares is read as unset (:file:`scapy/layers/inet6.py`)
 
 Header Schemas
 --------------
@@ -398,6 +432,7 @@ Auxiliary Functions
 .. autofunction:: pcapkit.protocols.internet.icmpv6.schema.icmpv6_data_selector
 .. autofunction:: pcapkit.protocols.internet.icmpv6.schema.mldv2_query_present
 .. autofunction:: pcapkit.protocols.internet.icmpv6.schema.mldv2_record_count
+.. autofunction:: pcapkit.protocols.internet.icmpv6.schema.mldv2_source_length
 .. autofunction:: pcapkit.protocols.internet.icmpv6.schema.nd_option_length
 .. autofunction:: pcapkit.protocols.internet.icmpv6.schema.nd_option_octets
 .. autofunction:: pcapkit.protocols.internet.icmpv6.schema.nd_option_length_mimic
@@ -578,6 +613,7 @@ Constants
 
 .. autodata:: pcapkit.protocols.internet.icmpv6.const.PREF64_PREFIX_LENGTH
 .. autodata:: pcapkit.protocols.internet.icmpv6.const.DNSSL_NAME_LIMIT
+.. autodata:: pcapkit.protocols.internet.icmpv6.const.MLDV2_QUERY_SOURCES_OFFSET
 
 .. rubric:: Footnotes
 
