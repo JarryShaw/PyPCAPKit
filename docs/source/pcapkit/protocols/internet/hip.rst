@@ -372,6 +372,27 @@ by the rules on :ref:`Engine Support <mimic-mode>`.
      - ``scapy``
      - as unset, since Scapy has no HIP layer: ``IPv6`` hands its payload on
        as ``Raw`` (:file:`scapy/layers/inet6.py`)
+   * - HIP, a HIP_TRANSFORM of more than six Suite IDs,
+       :meth:`HIP._read_param_hip_transform
+       <pcapkit.protocols.internet.hip.protocol.HIP._read_param_hip_transform>`
+     - unset
+     - it warns on a parse and is refused on a construction
+       (:rfc:`5201#section-5.2.7`). ``suite_id`` holds the first six, which a
+       recipient accepts, and ``excess`` the octets of the rest, so a rebuild
+       keeps them
+   * -
+     - ``wireshark``
+     - it is read and built silently, with every Suite ID in ``suite_id``, as
+       ``dissect_hip_tlv`` lists each one a HIP_TRANSFORM's Length holds and
+       counts none (:file:`dissectors/packet-hip.c`)
+   * -
+     - ``dpkt``
+     - as unset, since DPKT reads no HIP, as for a parameter's Length
+       (:file:`dpkt/ip6.py`)
+   * -
+     - ``scapy``
+     - as unset, since Scapy has no HIP layer, as for a parameter's Length
+       (:file:`scapy/layers/inet6.py`)
    * - HIP, a HIP_CIPHER of more than six Cipher IDs,
        :meth:`HIP._read_param_hip_cipher
        <pcapkit.protocols.internet.hip.protocol.HIP._read_param_hip_cipher>`
@@ -379,12 +400,54 @@ by the rules on :ref:`Engine Support <mimic-mode>`.
      - it warns on a parse and is refused on a construction
        (:rfc:`7401#section-5.2.8`). ``cipher_id`` holds the first six, which a
        recipient accepts, and ``excess`` the octets of the rest, so a rebuild
-       keeps them
+       keeps them. An ENCRYPTED takes its cipher from those six
    * -
      - ``wireshark``
      - it is read and built silently, with every Cipher ID in ``cipher_id``, as
        ``dissect_hip_tlv`` lists each one a HIP_CIPHER's Length holds and
-       counts none (:file:`dissectors/packet-hip.c`)
+       counts none. An ENCRYPTED still takes its cipher from the first six, as
+       Wireshark reads no cipher for one (:file:`dissectors/packet-hip.c`)
+   * -
+     - ``dpkt``
+     - as unset, since DPKT reads no HIP, as for a parameter's Length
+       (:file:`dpkt/ip6.py`)
+   * -
+     - ``scapy``
+     - as unset, since Scapy has no HIP layer, as for a parameter's Length
+       (:file:`scapy/layers/inet6.py`)
+   * - HIP, a NAT_TRAVERSAL_MODE of more than six Mode IDs,
+       :meth:`HIP._read_param_nat_traversal_mode
+       <pcapkit.protocols.internet.hip.protocol.HIP._read_param_nat_traversal_mode>`
+     - unset
+     - it warns on a parse and is refused on a construction
+       (:rfc:`5770#section-5.4`). ``mode_id`` holds the first six, which a
+       recipient accepts, and ``excess`` the octets of the rest, so a rebuild
+       keeps them
+   * -
+     - ``wireshark``
+     - it is read and built silently, with every Mode ID in ``mode_id``, as
+       ``dissect_hip_tlv`` lists each one a NAT_TRAVERSAL_MODE's Length holds
+       and counts none (:file:`dissectors/packet-hip.c`)
+   * -
+     - ``dpkt``
+     - as unset, since DPKT reads no HIP, as for a parameter's Length
+       (:file:`dpkt/ip6.py`)
+   * -
+     - ``scapy``
+     - as unset, since Scapy has no HIP layer, as for a parameter's Length
+       (:file:`scapy/layers/inet6.py`)
+   * - HIP, an ESP_TRANSFORM of more than six Suite IDs,
+       :meth:`HIP._read_param_esp_transform
+       <pcapkit.protocols.internet.hip.protocol.HIP._read_param_esp_transform>`
+     - unset
+     - it warns on a parse and is refused on a construction, with every Suite
+       ID in ``suite_id``, as a recipient handles more than six
+       (:rfc:`7402#section-5.1.2`)
+   * -
+     - ``wireshark``
+     - it is read and built silently, as ``dissect_hip_tlv`` lists each Suite
+       ID an ESP_TRANSFORM's Length holds and counts none
+       (:file:`dissectors/packet-hip.c`)
    * -
      - ``dpkt``
      - as unset, since DPKT reads no HIP, as for a parameter's Length
@@ -937,6 +1000,7 @@ Constants
 .. autodata:: pcapkit.protocols.internet.hip.const.ECDSA_CURVE_LEN
 .. autodata:: pcapkit.protocols.internet.hip.const.EDDSA_CURVE_LEN
 .. autodata:: pcapkit.protocols.internet.hip.const.REGISTRATION_HMAC
+.. autodata:: pcapkit.protocols.internet.hip.const.ID_LIST_LIMIT
 
 .. rubric:: Footnotes
 

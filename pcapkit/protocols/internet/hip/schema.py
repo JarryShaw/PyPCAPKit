@@ -30,7 +30,7 @@ from pcapkit.corekit.fields.numbers import (EnumField, NumberField, UInt8Field, 
 from pcapkit.corekit.fields.strings import BitField, BytesField, PaddingField
 from pcapkit.corekit.schema.entries import whole_entries
 from pcapkit.corekit.schema.padding import pad_length
-from pcapkit.protocols.internet.hip.const import LOCATOR_SET_LEN
+from pcapkit.protocols.internet.hip.const import ID_LIST_LIMIT, LOCATOR_SET_LEN
 from pcapkit.protocols.schema import EnumSchema, Schema, schema_final
 from pcapkit.utilities.exceptions import ProtocolError
 from pcapkit.utilities.logging import SPHINX_TYPE_CHECKING
@@ -900,16 +900,22 @@ class HIPCipherParameter(Parameter, code=Enum_Parameter.HIP_CIPHER):
             Revised schema.
 
         Note:
-            The cipher IDs are added to the ``__hip_ciphers__`` key of
-            ``packet``, the one context every parameter of the area is
+            The first six cipher IDs, those a recipient accepts
+            (:rfc:`7401#section-5.2.8`), are added to the ``__hip_ciphers__``
+            key of ``packet``, the one context every parameter of the area is
             unpacked with, for an ``ENCRYPTED`` parameter after this one to
             read its cipher from (see :meth:`EncryptedParameter.pre_unpack`).
             The parameters already parsed reach neither that context nor the
             reader's ``options`` before the whole area is read
             (:issue:`2708`).
 
+        .. versionchanged:: 1.10.0
+
+           Adds only the first six cipher IDs, where it added every one
+           (:issue:`3420`).
+
         """
-        packet['__hip_ciphers__'] = (*packet.get('__hip_ciphers__', ()), *self.ciphers)
+        packet['__hip_ciphers__'] = (*packet.get('__hip_ciphers__', ()), *self.ciphers[:ID_LIST_LIMIT])
         return self
 
     if TYPE_CHECKING:
@@ -980,8 +986,8 @@ class EncryptedParameter(Parameter, code=Enum_Parameter.ENCRYPTED):
             is trusted over the ``HIP_CIPHER`` lookup below.
 
             Otherwise the cipher comes from the cipher IDs that the
-            ``HIP_CIPHER`` parameters before this one in the area carry, in
-            order, under ``__hip_ciphers__`` (see
+            ``HIP_CIPHER`` parameters before this one in the area carry, the
+            first six of each, in order, under ``__hip_ciphers__`` (see
             :meth:`HIPCipherParameter.post_process`): the first ``ENCRYPTED``
             parameter takes the first cipher ID, the next one the next, as
             ``__hip_encrypted__`` counts them (:issue:`2708`).

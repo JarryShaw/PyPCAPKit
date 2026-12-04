@@ -16,7 +16,7 @@ from pcapkit.const.hip.registration import Registration as Enum_Registration
 __all__ = [
     'LOCATOR_SET_LEN',
     'ORCHID_PREFIX', 'HIT_SUITE_HASH', 'HI_ALGORITHM_SUITE', 'CIPHER_KEY_LEN',
-    'ECDSA_CURVE_LEN', 'EDDSA_CURVE_LEN', 'REGISTRATION_HMAC',
+    'ECDSA_CURVE_LEN', 'EDDSA_CURVE_LEN', 'REGISTRATION_HMAC', 'ID_LIST_LIMIT',
 ]
 
 #: Packet-context key under which
@@ -110,3 +110,11 @@ REGISTRATION_HMAC = {
     Enum_Parameter.RVS_HMAC: (Enum_Registration.RENDEZVOUS,),
     Enum_Parameter.RELAY_HMAC: (Enum_Registration.RELAY_UDP_HIP, Enum_Registration.RELAY_UDP_ESP),
 }
+
+#: Most IDs a sender puts in a ``HIP_CIPHER`` (:rfc:`7401#section-5.2.8`), a
+#: ``HIP_TRANSFORM`` (:rfc:`5201#section-5.2.7`), a ``NAT_TRAVERSAL_MODE``
+#: (:rfc:`5770#section-5.4`) or an ``ESP_TRANSFORM`` (:rfc:`7402#section-5.1.2`),
+#: and how many a recipient of each but the last accepts.
+#:
+#: .. versionadded:: 1.10.0
+ID_LIST_LIMIT = 6
