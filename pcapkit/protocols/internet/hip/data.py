@@ -406,12 +406,23 @@ class HIPTransformParameter(Parameter):
 
 @info_final
 class HIPCipherParameter(Parameter):
-    """Data model for HIP ``HIP_CIPHER`` parameter."""
+    """Data model for HIP ``HIP_CIPHER`` parameter.
 
-    #: Cipher IDs.
+    .. versionchanged:: 1.10.0
+
+       New field ``excess`` (:issue:`3413`).
+
+    """
+
+    #: Cipher IDs, the first six a recipient accepts (:rfc:`7401#section-5.2.8`),
+    #: or every one under :data:`~pcapkit.utilities.config.MIMIC` ``'wireshark'``.
     cipher_id: 'tuple[Cipher, ...]'
 
     if TYPE_CHECKING:
+        #: Octets of the Cipher IDs past the sixth, which a recipient drops,
+        #: present only when there are any.
+        excess: 'bytes'
+
         def __init__(self, type: 'Enum_Parameter', critical: 'bool', length: 'int', cipher_id: 'tuple[Cipher, ...]') -> 'None': ...  # pylint: disable=unused-argument,multiple-statements,redefined-builtin,super-init-not-called,line-too-long
 
 

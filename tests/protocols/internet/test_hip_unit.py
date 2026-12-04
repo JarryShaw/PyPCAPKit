@@ -583,14 +583,15 @@ class HIPUnitTests(unittest.TestCase):
                 version=2,
                 options=options,
             )
-        with mock.patch('pcapkit.protocols.internet.hip.protocol.warn') as warn:
+        # the seventh Cipher ID is kept as ``excess``, warned of through ``nonconforming`` (#3413)
+        with mock.patch('pcapkit.utilities.conformance.warn') as warn:
             hip_cipher = proto._read_param_hip_cipher(
                 hip_schema.HIPCipherParameter(type=Parameter.HIP_CIPHER, len=14,
                                               ciphers=[Cipher.NULL_ENCRYPT] * 7),
                 version=2,
                 options=options,
             )
-        self.assertEqual(len(hip_cipher.cipher_id), 6)
+        self.assertEqual((len(hip_cipher.cipher_id), hip_cipher.excess), (6, b'\x00\x01'))
         warn.assert_called_once()
         self.assertEqual(proto._read_param_nat_traversal_mode(
             hip_schema.NATTraversalModeParameter(type=Parameter.NAT_TRAVERSAL_MODE, len=4,
@@ -932,7 +933,7 @@ class HIPUnitTests(unittest.TestCase):
             with self.subTest(reader=reader.__name__):
                 reader(packet, version=version, options=options)
 
-        with mock.patch('pcapkit.protocols.internet.hip.protocol.warn') as warn:
+        with mock.patch('pcapkit.utilities.conformance.warn') as warn:
             self.assertEqual(proto._read_param_hip_cipher(
                 hip_schema.HIPCipherParameter(type=Parameter.HIP_CIPHER, len=2,
                                               ciphers=[Cipher.NULL_ENCRYPT]),
