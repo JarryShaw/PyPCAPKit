@@ -23,6 +23,12 @@ name: Milestone
 #     `env:`, and re-reads the item's state from the API.
 #
 # tests/project/test_milestone_2218.py asserts each of these over this file.
+#
+# GitHub blocks `pull_request_target` in a public repository unless an Actions
+# policy allows it, so this trigger depends on the repository policy scoped to
+# this file and project-status.yml (#3409). Without it, a run on that trigger
+# ends `startup_failure` with no jobs. The policy allows only the events it lists,
+# so a trigger added here must be added to its allowed events too.
 
 on:
   issues:

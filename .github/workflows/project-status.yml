@@ -26,6 +26,12 @@ name: Project Status
 # with PROJECT_TOKEN in scope. Only write access can dispatch, and write access can
 # already change any workflow, so this trusts collaborators rather than forks --
 # the same trust the rest of the repository's secrets rely on.
+#
+# GitHub blocks `pull_request_target` in a public repository unless an Actions
+# policy allows it, so this trigger depends on the repository policy scoped to
+# this file and milestone.yml (#3409). Without it, a run on that trigger ends
+# `startup_failure` with no jobs. The policy allows only the events it lists, so a
+# trigger added here must be added to its allowed events too.
 
 on:
   issues:
