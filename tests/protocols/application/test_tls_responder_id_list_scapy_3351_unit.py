@@ -2,7 +2,7 @@
 """With ``PCAPKIT_MIMIC=scapy``, a ``status_request``'s ``ocsp`` request reads and builds as Scapy's
 ``TLS_Ext_CSR`` reads it (#3351).
 
-Scapy 2.7.0's ``scapy/layers/tls/extensions.py``: ``_StatusReqField.m2i`` reads status type 1 as an
+Scapy 2.8.0's ``scapy/layers/tls/extensions.py``: ``_StatusReqField.m2i`` reads status type 1 as an
 ``OCSPStatusRequest``. Its ``respid`` is a ``PacketListField`` of ``ResponderID`` sized by
 ``respidlen``, which keeps an item the list ends inside as far as it goes, so ``00 05 aa`` is
 ``ResponderID(respidlen=5, respid=b'\\xaa')``, and octets too few for an item's length as ``Raw``, so

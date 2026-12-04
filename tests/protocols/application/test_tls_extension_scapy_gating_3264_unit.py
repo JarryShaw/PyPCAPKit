@@ -2,7 +2,7 @@
 """With ``PCAPKIT_MIMIC=scapy``, a TLS extension decodes and builds in the handshake messages
 Scapy reads it in, as the class Scapy picks for it reads it (#3264).
 
-:data:`SCAPY` is read from Scapy 2.7.0, whose :file:`scapy/layers/tls/extensions.py` is the same
+:data:`SCAPY` is read from Scapy 2.8.0, whose :file:`scapy/layers/tls/extensions.py` is the same
 at master ``9013d7c566da2d2f714eedc4fbacf8133b8f29a6``. Its ``_ExtensionsField.m2i`` picks a class
 by type alone through ``_tls_ext_cls``, ``TLS_Ext_Unknown`` for a type it has none for, in each
 message of :data:`READ`. It redirects ``key_share``, ``pre_shared_key``, ``supported_versions`` and

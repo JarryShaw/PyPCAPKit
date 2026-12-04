@@ -10,12 +10,13 @@ fragment with MF clear included, with no warning. :func:`defrag_ip_pkt_model`
 transcribes it.
 
 For IPv6, ``defragment6`` (``scapy/layers/inet6.py``) never reads M, so a datagram ends
-at the furthest octet received once a fragment with M clear has come. It warns of an
-overlap and of a hole, padding the hole with ``X``, and #3316 reads such a flag as
-unset: an overlap still abandons the datagram, and a hole still waits.
+at the furthest octet received once a fragment with M clear has come, the fragments
+taken in order of offset. It warns of an overlap and of a hole, padding the hole with
+``X``, and #3316 reads such a flag as unset: an overlap still abandons the datagram,
+and a hole still waits.
 
 Where Scapy is installed, its own functions are run on the same fragments, and the
-reassembler is held to them.
+reassembler is held to them, ``defragment6`` on the release CI pins alone (#3404).
 
 """
 from __future__ import annotations
@@ -28,7 +29,7 @@ import warnings
 from typing import TYPE_CHECKING
 from unittest import mock
 
-from tests._support import reimport_once_per_class
+from tests._support import reimport_once_per_class, skip_unless_pinned
 from tests.foundation.reassembly.test_ip_fragment_cut_short_3288_unit import cut
 from tests.foundation.reassembly.test_ip_overlap_resolution_3227_3275_unit import DATA, summary
 from tests.foundation.reassembly.test_ip_reassembly_scapy_mimic_3257_unit import (ENGINES, START,
@@ -276,9 +277,13 @@ class TestScapyItself(unittest.TestCase):
                 self.assertEqual(defrag_ip_pkt_model(fragments), events)
 
     def test_defragment6(self) -> None:
+        from scapy import VERSION
         from scapy.config import conf
         from scapy.layers.inet6 import IPv6, IPv6ExtHdrFragment, defragment6
         from scapy.packet import Raw
+
+        # NOTE: 2.8.0's defragment6 sorts the fragments by offset, where 2.7.0 kept arrival order (#3404).
+        skip_unless_pinned(self, 'scapy', VERSION)
 
         def scapy(numbered: 'list[tuple[int, tuple[int, bool, bytes, int]]]') -> 'tuple[bytes, bool]':
             """``defragment6``'s octets for ``numbered`` fragments, and whether it warned."""
@@ -291,8 +296,12 @@ class TestScapyItself(unittest.TestCase):
                 octets = bytes(defragment6(packets)[IPv6].payload)
             return octets, any('Padding with XXXX' in line for line in logs.output)
 
-        # NOTE: 2.7.0's sort never moves a fragment, keeping arrival order, which pcapkit does not follow.
-        _, arrival = scapy([(1, whole(8, False, DATA[8:16])), (2, whole(0, True, DATA[:8]))])
+        # The tail arriving first: defragment6 and the reassembler both read it in order of offset.
+        fragments = [whole(8, False, DATA[8:16]), whole(0, True, DATA[:8])]
+        reasm, _, _ = feed(True, fragments)
+        self.assertEqual([(datagram.index, datagram.payload) for datagram in reasm.datagram], [((1, 2), DATA[:16])])
+        self.assertEqual(scapy(list(enumerate(fragments, 1))), (DATA[:16], False))
+
         rng = random.Random(33061)
         for trial in range(300):
             fragments = shuffled_cut(rng) if trial % 2 else random_fragments(rng, v6=True)
@@ -307,8 +316,6 @@ class TestScapyItself(unittest.TestCase):
                     # NOTE: RFC 8200 lets an exact duplicate be dropped, which defragment6 warns of.
                     kept = [each for (place, each) in enumerate(numbered)
                             if each[1][:3] not in [other[1][:3] for other in numbered[:place]]]
-                    if arrival and [each[1][0] for each in kept] != sorted(each[1][0] for each in kept):
-                        continue
                     self.assertEqual(scapy(kept), (datagram.payload, False))
 
 

@@ -519,7 +519,7 @@ class EngineMeasuredTests(MimicTestCase):
     """Items whose outcome was measured on the engine itself, each against its source.
 
     Wireshark is tshark 4.6.10, its expert info and whether it ends a frame
-    "Malformed Packet"; Scapy is 2.7.0, the layers it dissects. Each case reads
+    "Malformed Packet"; Scapy is 2.8.0, the layers it dissects. Each case reads
     as the engine did.
 
     """

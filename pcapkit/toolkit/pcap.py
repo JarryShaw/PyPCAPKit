@@ -529,8 +529,8 @@ def dtls_reassembly(frame: 'Frame') -> 'Optional[tuple[DTLS_Packet, ...]]':
 #: ``_SCTPChunkGuessPayload.default_payload_class`` there reads any other type,
 #: and every chunk after it, as raw data (:issue:`3230`). Scapy 2.6.0, the
 #: ``Scapy`` extra's floor, has the same. ``test_the_installed_scapy_agrees``
-#: in :file:`tests/utilities/test_mimic_3230_unit.py` skips, naming the
-#: difference, once the installed Scapy dissects another set, which is when this
+#: in :file:`tests/utilities/test_mimic_3230_unit.py` fails once the release CI
+#: pins dissects another set, so a bump of that pin (:issue:`3404`) is when this
 #: one and its version move.
 _SCAPY_SCTP_CHUNKS = frozenset({
     0x00, 0x01, 0x02, 0x03, 0x04, 0x05, 0x06, 0x07, 0x08, 0x09, 0x0A, 0x0B,
