@@ -423,6 +423,17 @@ scopes, because ``GITHUB_TOKEN`` cannot write a user-owned project; **without th
 secret every run skips with a notice** rather than failing, and Status falls back to
 being set by hand.
 
+**Milestone and Project Status depend on a repository Actions policy**, the one
+allowing ``pull_request_target`` for board and milestone sync (:issue:`3409`). GitHub
+blocks that event in a public repository unless a policy allows it, and without this
+one their ``pull_request_target`` runs end ``startup_failure`` with no jobs. The
+policy is scoped by workflow path to :file:`.github/workflows/project-status.yml` and
+:file:`.github/workflows/milestone.yml`, and its rule allows ``issues``,
+``pull_request_target``, ``schedule`` and ``workflow_dispatch``. That rule is an
+allowlist: a trigger added to either file is blocked until the policy lists it too,
+and widening the scope to every workflow would block ``push`` and ``pull_request``.
+``gh api repos/JarryShaw/PyPCAPKit/actions/policies`` lists the policy.
+
 The board has these views: *All items*; *Board*, the open items in one column per
 Status; *Needs decision* and *Blocked*, each the open items in that state; *Open
 pull requests*; *History*, everything *Done*; and a *Release X.Y* board for each

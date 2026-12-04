@@ -1052,6 +1052,16 @@ open item and everything closed in the last seven days. The workflow writes with
 scopes, because <code class="docutils literal notranslate"><span class="pre">GITHUB_TOKEN</span></code> cannot write a user-owned project; <strong>without the
 secret every run skips with a notice</strong> rather than failing, and Status falls back to
 being set by hand.</p>
+<p><strong>Milestone and Project Status depend on a repository Actions policy</strong>, the one
+allowing <code class="docutils literal notranslate"><span class="pre">pull_request_target</span></code> for board and milestone sync (<a class="extlink-issue reference external" href="https://github.com/JarryShaw/PyPCAPKit/issues/3409">#3409</a>). GitHub
+blocks that event in a public repository unless a policy allows it, and without this
+one their <code class="docutils literal notranslate"><span class="pre">pull_request_target</span></code> runs end <code class="docutils literal notranslate"><span class="pre">startup_failure</span></code> with no jobs. The
+policy is scoped by workflow path to <code class="file docutils literal notranslate"><span class="pre">.github/workflows/project-status.yml</span></code> and
+<code class="file docutils literal notranslate"><span class="pre">.github/workflows/milestone.yml</span></code>, and its rule allows <code class="docutils literal notranslate"><span class="pre">issues</span></code>,
+<code class="docutils literal notranslate"><span class="pre">pull_request_target</span></code>, <code class="docutils literal notranslate"><span class="pre">schedule</span></code> and <code class="docutils literal notranslate"><span class="pre">workflow_dispatch</span></code>. That rule is an
+allowlist: a trigger added to either file is blocked until the policy lists it too,
+and widening the scope to every workflow would block <code class="docutils literal notranslate"><span class="pre">push</span></code> and <code class="docutils literal notranslate"><span class="pre">pull_request</span></code>.
+<code class="docutils literal notranslate"><span class="pre">gh</span> <span class="pre">api</span> <span class="pre">repos/JarryShaw/PyPCAPKit/actions/policies</span></code> lists the policy.</p>
 <p>The board has these views: <em>All items</em>; <em>Board</em>, the open items in one column per
 Status; <em>Needs decision</em> and <em>Blocked</em>, each the open items in that state; <em>Open
 pull requests</em>; <em>History</em>, everything <em>Done</em>; and a <em>Release X.Y</em> board for each
