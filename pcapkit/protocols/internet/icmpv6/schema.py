@@ -14,6 +14,7 @@ from pcapkit.corekit.fields.misc import ConditionalField, PayloadField, SchemaFi
 from pcapkit.corekit.fields.numbers import EnumField, UInt8Field, UInt16Field, UInt32Field
 from pcapkit.corekit.fields.strings import BitField, BytesField, PaddingField
 from pcapkit.protocols.schema import EnumSchema, Schema, schema_final
+from pcapkit.utilities import config
 from pcapkit.utilities.contextvars import frame_depth
 from pcapkit.utilities.exceptions import ProtocolError
 
@@ -220,6 +221,28 @@ def mldv2_record_count(pkt: 'dict[str, Any]') -> 'int':
     return count
 
 
+def mldv2_source_length(pkt: 'dict[str, Any]') -> 'int':
+    """Length of :attr:`MLDv2QueryExtension.sources`.
+
+    Args:
+        pkt: Packet data.
+
+    Returns:
+        16 octets for each of the Number of Sources (:rfc:`9777#section-5.1.10`).
+        Under :data:`~pcapkit.utilities.config.MIMIC` ``'scapy'``, those of the
+        whole addresses among the octets the message has left alone, as Scapy
+        2.8.0's ``IP6ListField.getfield`` reads ``ICMPv6MLQuery2``'s, the rest
+        left to :attr:`MLDv2QueryExtension.data` (:issue:`3407`).
+
+    .. versionadded:: 1.10.0
+
+    """
+    length = cast('int', pkt['num_sources']) * 16
+    if config.MIMIC == 'scapy':
+        return min(length, max(cast('int', pkt['__length__']), 0) // 16 * 16)
+    return length
+
+
 def nd_option_length(pkt: 'dict[str, Any]', offset: 'int') -> 'int':
     """Octets an ND option's Length declares past its first ``offset``.
 
@@ -273,7 +296,8 @@ def nd_option_length_mimic(engine: 'str', option: 'NDOption', mismatch: 'LengthM
         and reports it, as :ref:`ICMPv6's Mimic Mode table <mimic-mode-icmpv6>`
         lists for each engine: Wireshark flags octets a long one leaves, and
         Scapy frames an option its classes fix the fields of by them
-        (:issue:`3296`).
+        (:issue:`3296`), and an RDNSS option of an even Length by its whole
+        addresses (:issue:`3407`).
 
     .. versionadded:: 1.10.0
 
@@ -285,10 +309,13 @@ def nd_option_length_mimic(engine: 'str', option: 'NDOption', mismatch: 'LengthM
             return 'accept'
         return None
     if engine == 'scapy':
-        return 'fields' if mismatch.fields <= mismatch.left and option.type in (
+        fixed = option.type in (
             Enum_NDOption.Prefix_Information, Enum_NDOption.MTU, Enum_NDOption.Advertisement_Interval_Option,
             Enum_NDOption.Home_Agent_Information_Option, Enum_NDOption.PREF64_option,
-        ) else 'accept'
+        )
+        # NOTE: Scapy 2.8.0's IP6ListField reads whole addresses and leaves the rest to the next option (#3407).
+        listed = option.type == Enum_NDOption.Recursive_DNS_Server_Option and mismatch.declared > mismatch.fields
+        return 'fields' if mismatch.fields <= mismatch.left and (fixed or listed) else 'accept'
     return None
 
 
@@ -301,8 +328,10 @@ def rdnss_address_length(pkt: 'dict[str, Any]') -> 'int':
     Returns:
         16 octets for each of the ``(Length - 1) / 2`` addresses
         (:rfc:`8106#section-5.1`). An even Length leaves the octets of half an
-        address, which the option list reports (:issue:`3258`), and a Length of
-        1 is one
+        address, which the option list reports (:issue:`3258`), or reads as
+        the next option under :data:`~pcapkit.utilities.config.MIMIC`
+        ``'scapy'``, as :func:`nd_option_length_mimic` has it
+        (:issue:`3407`), and a Length of 1 is one
         :meth:`~pcapkit.protocols.internet.icmpv6.protocol.ICMPv6._read_opt_rdnss`
         refuses (:rfc:`8106#section-5.3.1`).
 
@@ -434,9 +463,10 @@ class MLDv2QueryExtension(Schema):
     qqic: 'int' = UInt8Field()
     #: Number of source addresses.
     num_sources: 'int' = UInt16Field()
-    #: Source addresses (:rfc:`9777#section-5.1.11`).
+    #: Source addresses (:rfc:`9777#section-5.1.11`), see
+    #: :func:`mldv2_source_length`.
     sources: 'list[IPv6Address]' = ListField(
-        length=lambda pkt: pkt['num_sources'] * 16,
+        length=mldv2_source_length,
         item_type=IPv6AddressField(),
     )
     #: Additional data (:rfc:`9777#section-5.1.12`), empty for a conformant

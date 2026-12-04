@@ -42,6 +42,7 @@ from pcapkit.corekit.schema.ipaddress import parse_ip_address
 from pcapkit.corekit.schema.short_read import hoist_short_read
 from pcapkit.protocols.internet.icmp.protocol import ICMP
 from pcapkit.protocols.internet.icmpv6.const import (_WIRESHARK_MAX_DNAME_LEN, DNSSL_NAME_LIMIT,
+                                                     MLDV2_QUERY_SOURCES_OFFSET,
                                                      PREF64_PREFIX_LENGTH)
 from pcapkit.protocols.internet.icmpv6.data import \
     AdvertisementIntervalOption as Data_AdvertisementIntervalOption
@@ -864,8 +865,23 @@ class ICMPv6(ICMP[Data_ICMPv6, Schema_ICMPv6],
         Returns:
             Parsed message data: MLDv1's or MLDv2's.
 
+        Raises:
+            ProtocolError: Under :data:`~pcapkit.utilities.config.MIMIC`
+                ``'wireshark'``, if the data holds the Number of Sources and
+                the first of the sources counted that it does not hold runs
+                past the message's ``length``, as ``dissect_icmpv6`` throws
+                there; one the capture cuts within the message reads as unset
+                (:issue:`3407`).
+
         """
         ext = schema.ext
+        # NOTE: dissect_icmpv6 throws at the first field the data does not hold: malformed at a source past
+        # the message's end, and cut short anywhere else (#3407).
+        if ext is not None and config.MIMIC == 'wireshark' and len(ext.__buffer__.get('num_sources', b'')) == 2:
+            held = len(ext.__buffer__.get('sources', b'')) // 16
+            if ext.num_sources > held and MLDV2_QUERY_SOURCES_OFFSET + 16 * (held + 1) > length:
+                raise ProtocolError(f'{self.alias}: [TypeNo {header.type}] invalid num_sources: '
+                                    f'{ext.num_sources} source(s) run past the {length} octet(s) of the message')
         if ext is None:
             return Data_MLDv1(
                 type=header.type,
@@ -2051,7 +2067,8 @@ class ICMPv6(ICMP[Data_ICMPv6, Schema_ICMPv6],
             qqi: MLDv2's Querier's Query Interval, in seconds.
             num_sources: MLDv2's number of sources, the length of ``sources``
                 when not given; a count above it is written as given, as on a
-                Query the capture cut inside its sources.
+                Query the capture cut inside its sources, but where refused
+                as below.
             sources: MLDv2's source addresses.
             data: octets past the fields of the version built; fewer than
                 four for MLDv1, since a Query of 28 or more octets is MLDv2's.
@@ -2064,8 +2081,11 @@ class ICMPv6(ICMP[Data_ICMPv6, Schema_ICMPv6],
             ProtocolError: If ``version`` is neither ``1`` nor ``2``; if an
                 MLDv1 Query is given a field only MLDv2 takes, or four or more
                 octets of ``data``; if a field does not fit its width, or
-                ``num_sources`` is below the length of ``sources``; or if
-                ``reserved`` is not two octets.
+                ``num_sources`` is below the length of ``sources``; if
+                ``reserved`` is not two octets; or if, under
+                :data:`~pcapkit.utilities.config.MIMIC` ``'wireshark'`` and
+                without ``message``, the sources ``num_sources`` counts run
+                past those built and ``data`` (:issue:`3407`).
 
         """
         if message is not None:
@@ -2119,6 +2139,10 @@ class ICMPv6(ICMP[Data_ICMPv6, Schema_ICMPv6],
         elif self._make_uint(num_sources, bits=16, name='num_sources') < len(source_list):
             raise ProtocolError(f'{self.alias}: invalid num_sources: {num_sources!r} '
                                 f'for {len(source_list)} source(s)')
+        # NOTE: Wireshark refuses a count past the message, which a rebuild of a cut Query keeps (#3407).
+        elif message is None and config.MIMIC == 'wireshark' and num_sources * 16 > 16 * len(source_list) + len(data):
+            raise ProtocolError(f'{self.alias}: [TypeNo {type}] invalid num_sources: {num_sources!r} '
+                                f'source(s) run past the {16 * len(source_list) + len(data)} octet(s) built')
         return Schema_MLDQuery(
             max_resp_code=self._make_uint(max_resp_code, bits=16, name='max_resp_code'),
             reserved=reserved,

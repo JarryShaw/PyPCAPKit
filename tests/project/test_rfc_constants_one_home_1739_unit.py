@@ -294,6 +294,9 @@ NOT_A_COPY = {
         'record header length',
     ('pcapkit/protocols/internet/icmp/protocol.py', 'version == 6'):
         'ICMPv6, the ICMP of IP version 6 (:rfc:`4443`), not the Next Header offset',
+    ('pcapkit/protocols/internet/icmpv6/const.py', 'MLDV2_QUERY_SOURCES_OFFSET = 28'):
+        "the octets ahead of an MLDv2 Query's Source Addresses (:rfc:`9777#section-5.1`), not a "
+        'PCAP-NG block length',
     ('pcapkit/protocols/internet/igmpv3/protocol.py', 'len(record_list) <= num_group_records <= 65535'):
         "the 16-bit Number of Group Records field's maximum (:rfc:`3376#section-4.2.1`), not an "
         'IP total length',
