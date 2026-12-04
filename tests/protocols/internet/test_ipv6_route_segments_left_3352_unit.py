@@ -13,8 +13,8 @@ Under ``PCAPKIT_MIMIC`` each engine is followed as the Mimic Mode table has it:
 ``wireshark`` is as unset where ``dissect_routing6_rt0`` or ``dissect_routing6_rpl`` in
 ``dissectors/packet-ipv6.c`` flags it with ``ei_ipv6_routing_invalid_segleft`` (#3316),
 against the RPL count it truncates toward zero; ``dpkt`` and ``scapy`` read it as a
-plain octet, but Scapy refuses an odd Hdr Ext Len. Every case builds its own octets, so
-this is the unit tier.
+plain octet, Scapy 2.8.0 an odd Hdr Ext Len's too (#3405). Every case builds its own
+octets, so this is the unit tier.
 
 """
 from __future__ import annotations
@@ -250,23 +250,23 @@ class SegmentsLeftTests(unittest.TestCase):
                     self.assertEqual((octets.hex(), built.data.hex()), (data.hex(), data.hex()))
                     self.assertEqual(proto.info.seg_left, count + 1)
 
-    def test_scapy_refuses_an_odd_hdr_ext_len(self) -> None:
+    def test_scapy_reads_an_odd_hdr_ext_len_silently(self) -> None:
         from pcapkit.protocols.internet.ipv6_route.protocol import IPv6_Route
-        from pcapkit.utilities.exceptions import ProtocolError
 
-        # n is 1: Scapy reads 8 * Hdr Ext Len octets as whole addresses, whatever the RPL rules (#3355)
+        # n is 1: Scapy 2.8.0 reads 8 * Hdr Ext Len octets as whole addresses, whatever the RPL rules,
+        # and leaves the last eight to the next layer (#3405)
         route = rpl(2, 1, 8, 8)
         data = route + TCP
         for value in (None, 'scapy'):
             with self.subTest(mimic=value), mimic(value):
+                proto, parsed, octets, rebuilt = read(IPv6_Route, data)
+                self.assertEqual(octets.hex(), data.hex())
                 if value is None:
-                    self.assertEqual(read(IPv6_Route, data)[1], [warning(3, 2, 1)])
+                    self.assertEqual((parsed, rebuilt), ([warning(3, 2, 1)], [warning(3, 2, 1)]))
                     continue
-                expected = 'IPv6-Route: [TypeNo 3] invalid format: Hdr Ext Len 1 is odd'
-                with self.assertRaisesRegex(ProtocolError, f'^{re.escape(expected)}$'):
-                    IPv6_Route(data)
-                with self.assertRaisesRegex(ProtocolError, f'^{re.escape(expected)}$'):
-                    construct(route)
+                built, made = construct(route)
+                self.assertEqual((parsed, rebuilt, made, built.data.hex()), ([], [], [], data.hex()))
+                self.assertEqual((proto.length, proto.payload.data.hex()), (8, (route[8:] + TCP).hex()))
 
     def test_another_routing_type_is_not_checked(self) -> None:
         from pcapkit.protocols.internet.ipv6_route.protocol import IPv6_Route

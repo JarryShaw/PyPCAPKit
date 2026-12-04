@@ -1,14 +1,14 @@
 # -*- coding: utf-8 -*-
-"""Under ``PCAPKIT_MIMIC=scapy`` an IPv6-Route header of an odd Hdr Ext Len is refused (GitHub issue #3355).
+"""Under ``PCAPKIT_MIMIC=scapy`` a cut IPv6-Route header of an odd Hdr Ext Len is refused (GitHub issue #3355).
 
 Scapy 2.7.0 reads every routing type but the Segment Routing Header through
-``IPv6ExtHdrRouting`` (``scapy/layers/inet6.py``), whose ``IP6ListField`` takes
-``8 * len`` octets as 16-octet addresses: an odd ``len`` raises in ``inet_ntop`` on the
-last eight, and IPv6 keeps a ``Raw`` payload. It was refused only where an RPL or Type
-2 rule broke too, so an RPL header of a whole address count, or one of a type with no
-reader, read silently. A parse and a construction are refused, and a rebuild warns once
-and gives the octets back. Unset, ``wireshark`` and ``dpkt`` follow the routing type's own rules,
-as the Mimic Mode table has it, a Type 0 header's included, which Scapy 2.8.0 reads (#3380). Every case
+``IPv6ExtHdrRouting`` (``scapy/layers/inet6.py``), whose ``IP6ListField`` took
+``8 * len`` octets as 16-octet addresses and raised in ``inet_ntop`` on the last eight
+of an odd ``len``. Scapy 2.8.0 leaves them to the next layer, as a header the capture
+holds is read (#3380, #3405); one the capture cut short of the octets read is still
+refused on parity alone, whatever its routing type's own rules (#3398). A parse is
+refused, and a rebuild warns once and gives the octets back. Unset, ``wireshark`` and
+``dpkt`` follow the routing type's own rules, as the Mimic Mode table has it. Every case
 builds its own octets, so this is the unit tier.
 
 """
@@ -52,8 +52,9 @@ def rpl(hdr_ext_len: int, cmpr_i: int, cmpr_e: int, pad: int = 0, seg_left: int 
             + bytes(range(1, 8 * hdr_ext_len + 1)))
 
 
-#: Headers of an odd Hdr Ext Len breaking no rule of their own but Type 2's, by case.
+#: Headers of an odd Hdr Ext Len breaking no rule of their own but Type 0's and Type 2's, by case.
 ODD = {
+    'Type 0, Hdr Ext Len 3': routing(0, 3),
     'Type 2, Hdr Ext Len 3': type2(3),
     # n is 8 and 3, as RFC 6554 section 4.2 counts it
     'RPL, Hdr Ext Len 1, CmprI 15, CmprE 15': rpl(1, 15, 15),
@@ -74,6 +75,11 @@ EVEN = {
 }
 #: An odd Segment Routing Header, which Scapy reads as ``IPv6ExtHdrSegmentRouting``.
 SRH = routing(4, 3)
+
+
+def cut(route: bytes) -> bytes:
+    """``route`` cut four octets short of those Scapy 2.8.0 reads as the header."""
+    return route[:8 * route[1] - 4]
 
 
 def odd(type_: int, hdr_ext_len: int) -> str:
@@ -125,51 +131,35 @@ def rebuild(data: bytes) -> 'tuple[bytes, list[str]]':
 
 
 class ScapyOddHdrExtLenTests(unittest.TestCase):
-    """Under Scapy, an odd Hdr Ext Len is refused for every routing type but the SRH."""
+    """Under Scapy, an odd Hdr Ext Len the capture cut is refused for every routing type but the SRH."""
 
     def setUp(self) -> None:
         reimport_once_per_class(self)
 
-    def test_a_parse_is_refused(self) -> None:
+    def test_a_cut_parse_is_refused(self) -> None:
         from pcapkit.protocols.internet.ipv6_route.protocol import IPv6_Route
         from pcapkit.utilities.exceptions import ProtocolError
 
         for label, route in ODD.items():
             with self.subTest(case=label), mimic('scapy'):
                 with self.assertRaisesRegex(ProtocolError, f'^{re.escape(odd(route[2], route[1]))}$'):
-                    IPv6_Route(route + TCP)
+                    IPv6_Route(cut(route))
+                # as Scapy 2.8.0 reads the header the capture holds (#3405)
+                self.assertEqual(read(IPv6_Route, route + TCP)[1], [])
 
     def test_under_ipv6_the_layer_is_kept_raw(self) -> None:
         from pcapkit.protocols.internet.ipv6.protocol import IPv6
 
         for label, route in ODD.items():
-            data = wire.ipv6(route + TCP, nxt=43)
+            data = wire.ipv6(route + TCP, nxt=43)[:40 + len(cut(route))]
             with self.subTest(case=label), mimic('scapy'):
                 proto, parsed, octets, _ = read(IPv6, data)
                 self.assertEqual((str(proto.protochain), parsed), ('IPv6:IPv6_Route', []))
                 self.assertEqual(octets.hex(), data.hex())
 
-    def test_a_construction_is_refused(self) -> None:
-        from pcapkit.protocols.internet.ipv6_route.protocol import IPv6_Route
-        from pcapkit.utilities.exceptions import ProtocolError
-
-        for label, route in ODD.items():
-            with self.subTest(case=label, data='octets'), mimic('scapy'):
-                with self.assertRaisesRegex(ProtocolError, f'^{re.escape(odd(route[2], route[1]))}$'):
-                    construct(route)
-        # a compressed RPL header made from one address is 16 octets, Hdr Ext Len 1, built silently unset
-        kwargs = {'next': 6, 'type': 3, 'dst': '2001:db8::1', 'data': {'ip': ['2001:db8::2']}, 'payload': TCP}
-        with warnings.catch_warnings(record=True) as made:
-            warnings.simplefilter('always')
-            self.assertEqual(IPv6_Route.from_fields(**kwargs).info.length, 16)
-        self.assertEqual(made, [])
-        with self.subTest(data='fields'), mimic('scapy'):
-            with self.assertRaisesRegex(ProtocolError, f'^{re.escape(odd(3, 1))}$'):
-                IPv6_Route.from_fields(**kwargs)
-
     def test_a_rebuild_warns_once_and_round_trips(self) -> None:
         for label, route in ODD.items():
-            data = route + TCP
+            data = cut(route)
             with self.subTest(case=label):
                 octets, rebuilt = rebuild(data)
                 self.assertEqual((octets.hex(), rebuilt), (data.hex(), [odd(route[2], route[1])]))
@@ -181,7 +171,7 @@ class ScapyOddHdrExtLenTests(unittest.TestCase):
         # by case: a count not whole, a Pad with CmprI and CmprE both 0, a Segments Left above n,
         # each reported alone, as Scapy checks none of the RPL rules
         for route in (rpl(5, 4, 4), rpl(3, 0, 0, 8), rpl(1, 8, 8, seg_left=2)):
-            data = route + TCP
+            data = cut(route)
             with self.subTest(route=route.hex()):
                 with mimic('scapy'), self.assertRaisesRegex(ProtocolError, f'^{re.escape(odd(3, route[1]))}$'):
                     IPv6_Route(data)
@@ -202,14 +192,13 @@ class ScapyOddHdrExtLenTests(unittest.TestCase):
         def make(type_: 'Any', route: 'Any' = None, **kwargs: 'Any') -> 'Any':
             return Schema_UnknownType(data=route.data)
 
-        route = routing(251, 1)
-        data = route + TCP
+        data = cut(routing(251, 3))
         with mock.patch.dict(IPv6_Route.__dict__['__routing__'], {Routing.get(251): (parse, make)}):
             _, parsed, octets, rebuilt = read(IPv6_Route, data)
             self.assertEqual((parsed, rebuilt, octets.hex()), ([], [], data.hex()))
-            with mimic('scapy'), self.assertRaisesRegex(ProtocolError, f'^{re.escape(odd(251, 1))}$'):
+            with mimic('scapy'), self.assertRaisesRegex(ProtocolError, f'^{re.escape(odd(251, 3))}$'):
                 IPv6_Route(data)
-            self.assertEqual(rebuild(data), (data, [odd(251, 1)]))
+            self.assertEqual(rebuild(data), (data, [odd(251, 3)]))
 
     def test_an_even_one_is_the_control(self) -> None:
         from pcapkit.protocols.internet.ipv6_route.protocol import IPv6_Route
@@ -230,15 +219,17 @@ class ScapyOddHdrExtLenTests(unittest.TestCase):
         with mimic('scapy'):
             proto, parsed, octets, rebuilt = read(IPv6_Route, data)
             built, made = construct(SRH)
-        self.assertEqual((parsed, rebuilt, made), ([], [], []))
-        self.assertEqual((octets.hex(), built.data.hex()), (data.hex(), data.hex()))
+            _, cut_parsed, cut_octets, _ = read(IPv6_Route, cut(SRH))
+        self.assertEqual((parsed, rebuilt, made, cut_parsed), ([], [], [], []))
+        self.assertEqual((octets.hex(), built.data.hex(), cut_octets.hex()), (data.hex(), data.hex(), cut(SRH).hex()))
         self.assertEqual(str(proto.protochain), 'IPv6-Route:TCP')
 
     def test_another_value_follows_the_type_rules(self) -> None:
         from pcapkit.protocols.internet.ipv6_route.protocol import IPv6_Route
 
+        # Type 0 and Type 2 have Hdr Ext Len rules of their own (#3380, #3270)
         for label, route in ODD.items():
-            if route[2] == 2:
+            if route[2] in (0, 2):
                 continue
             data = route + TCP
             for value in (None, 'wireshark', 'dpkt'):
@@ -248,18 +239,6 @@ class ScapyOddHdrExtLenTests(unittest.TestCase):
                     self.assertEqual((parsed, rebuilt, made), ([], [], []))
                     self.assertEqual((octets.hex(), built.data.hex()), (data.hex(), data.hex()))
                     self.assertEqual(str(proto.protochain), 'IPv6-Route:TCP')
-
-    def test_a_source_route_header_is_not_refused(self) -> None:
-        from pcapkit.protocols.internet.ipv6_route.protocol import IPv6_Route
-
-        # Scapy 2.8.0 leaves the eight octets past its addresses to the next layer (#3380)
-        data = routing(0, 3) + TCP
-        with mimic('scapy'):
-            proto, parsed, octets, rebuilt = read(IPv6_Route, data)
-            _, made = construct(routing(0, 3))
-        self.assertEqual((parsed, rebuilt, made, octets.hex()), ([], [], [], data.hex()))
-        self.assertEqual(rebuild(data), (data, []))
-
 
 if __name__ == '__main__':
     unittest.main()

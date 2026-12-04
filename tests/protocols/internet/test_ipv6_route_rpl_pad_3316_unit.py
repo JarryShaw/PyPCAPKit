@@ -8,8 +8,9 @@ and warns as it did, and a fresh construction raises. Wireshark 4.6.10's
 ``ei_ipv6_routing_rpl_cmpri_cmpre_pad`` (``PI_WARN``) and reads on; tshark 4.6.10 reports
 ``When cmprI equals 0 and cmprE equals 0, pad MUST equal 0 but instead was 8``. So under
 ``PCAPKIT_MIMIC=wireshark`` it is as unset. DPKT's ``IP6RoutingHeader`` and Scapy's
-``IPv6ExtHdrRouting`` read the word holding it as reserved bits, silently, but Scapy refuses an
-odd Hdr Ext Len, as the Mimic Mode table has it.
+``IPv6ExtHdrRouting`` read the word holding it as reserved bits, silently, Scapy 2.8.0 leaving
+the last eight octets of an odd Hdr Ext Len to the next layer (#3405), as the Mimic Mode table
+has it.
 
 """
 from __future__ import annotations
@@ -117,18 +118,15 @@ class RPLPadTests(unittest.TestCase):
 
     def test_dpkt_and_scapy_read_the_word_silently(self) -> None:
         from pcapkit.protocols.internet.ipv6_route.protocol import IPv6_Route
-        from pcapkit.utilities.exceptions import ProtocolError
 
-        cases = (('dpkt', WHOLE), ('dpkt', SHORT), ('scapy', SHORT))
-        for (value, route) in cases:
-            with self.subTest(mimic=value, route=route.hex()), mimic(value), reported() as messages:
-                proto = IPv6_Route(route + TCP)
-                self.assertEqual(IPv6_Route.from_data(proto.info).data.hex(), (route + TCP).hex())
-                self.assertEqual(self.construct(route).data.hex(), (route + TCP).hex())
-            self.assertEqual(messages, [])
-        # its Hdr Ext Len of 3 is odd (#3355)
-        with mimic('scapy'), self.assertRaisesRegex(ProtocolError, 'Hdr Ext Len 3 is odd$'):
-            IPv6_Route(WHOLE + TCP)
+        # an odd Hdr Ext Len's Pad octets go to the next layer under Scapy (#3405)
+        for value in ('dpkt', 'scapy'):
+            for route in (WHOLE, SHORT):
+                with self.subTest(mimic=value, route=route.hex()), mimic(value), reported() as messages:
+                    proto = IPv6_Route(route + TCP)
+                    self.assertEqual(IPv6_Route.from_data(proto.info).data.hex(), (route + TCP).hex())
+                    self.assertEqual(self.construct(route).data.hex(), (route + TCP).hex())
+                self.assertEqual(messages, [])
 
     def test_a_pad_of_0_or_a_compressed_header_is_the_control(self) -> None:
         from pcapkit.protocols.internet.ipv6_route.protocol import IPv6_Route
