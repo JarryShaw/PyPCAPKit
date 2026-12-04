@@ -315,7 +315,8 @@ class MLDMakeTests(unittest.TestCase):
         self.assertEqual(packet.hex(), MLDV2_REPORT.hex())
 
     def test_counts_above_the_items_are_written_as_given(self) -> None:
-        packet = self.make(130, version=2, num_sources=3, sources=['2001:db8::1'])
+        # the data holds the two sources past the one given; a count past the message is refused (#3418)
+        packet = self.make(130, version=2, num_sources=3, sources=['2001:db8::1'], data=bytes(32))
         self.assertEqual(packet[26:28], b'\x00\x03')
         packet = self.make(143, num_records=2, records=[{'num_sources': 4}])
         self.assertEqual(packet[6:8] + packet[10:12], b'\x00\x02\x00\x04')
@@ -333,6 +334,7 @@ class MLDMakeTests(unittest.TestCase):
                 (130, {'version': 2, 'flags': 0x10}),
                 (130, {'version': 2, 'qrv': 8}),
                 (130, {'version': 2, 'num_sources': 0, 'sources': ['::1']}),
+                (130, {'version': 2, 'num_sources': 3, 'sources': ['::1']}),  # past the message
                 (130, {'version': 1, 'reserved': b'\x00'}),
                 (130, {'version': 1, 'data': bytes(4)}),         # 28 octets read as MLDv2
                 (130, {'version': 1, 'qrv': 5}),                 # fields MLDv2 alone takes

@@ -866,22 +866,42 @@ class ICMPv6(ICMP[Data_ICMPv6, Schema_ICMPv6],
             Parsed message data: MLDv1's or MLDv2's.
 
         Raises:
-            ProtocolError: Under :data:`~pcapkit.utilities.config.MIMIC`
-                ``'wireshark'``, if the data holds the Number of Sources and
-                the first of the sources counted that it does not hold runs
-                past the message's ``length``, as ``dissect_icmpv6`` throws
-                there; one the capture cuts within the message reads as unset
-                (:issue:`3407`).
+            ProtocolError: If the data holds the Number of Sources and the
+                first of the sources counted that it does not hold runs past
+                the message's ``length`` (:rfc:`9777#section-5.1.10`): under
+                :data:`~pcapkit.utilities.config.MIMIC` ``'wireshark'``, as
+                ``dissect_icmpv6`` throws there (:issue:`3407`), and otherwise
+                on a construction, unless it is ``'scapy'``.
+
+        Warns:
+            ProtocolWarning: If, on a parse or a rebuild, the sources counted
+                run past a message the data holds whole, as above, unless
+                :data:`~pcapkit.utilities.config.MIMIC` is ``'wireshark'`` or
+                ``'scapy'``. A Query the capture cut, or one parsed on its own,
+                whose end of the data is a cut (:issue:`2880`), reads as cut
+                instead, see
+                :func:`~pcapkit.protocols.internet.icmpv6.schema.mldv2_source_length`.
+
+        .. versionchanged:: 1.10.0
+
+           A count past the message is warned of through
+           :func:`~pcapkit.utilities.conformance.nonconforming` and refused on
+           a construction, where it was read as a cut (:issue:`3418`).
 
         """
         ext = schema.ext
-        # NOTE: dissect_icmpv6 throws at the first field the data does not hold: malformed at a source past
-        # the message's end, and cut short anywhere else (#3407).
-        if ext is not None and config.MIMIC == 'wireshark' and len(ext.__buffer__.get('num_sources', b'')) == 2:
+        # NOTE: As dissect_icmpv6 throws at the first field the data does not hold: a source past the
+        # message's end breaks the layout, and anywhere else the capture cut it (#3407, #3418).
+        if ext is not None and len(ext.__buffer__.get('num_sources', b'')) == 2:
             held = len(ext.__buffer__.get('sources', b'')) // 16
             if ext.num_sources > held and MLDV2_QUERY_SOURCES_OFFSET + 16 * (held + 1) > length:
-                raise ProtocolError(f'{self.alias}: [TypeNo {header.type}] invalid num_sources: '
-                                    f'{ext.num_sources} source(s) run past the {length} octet(s) of the message')
+                message = (f'{self.alias}: [TypeNo {header.type}] invalid num_sources: '
+                           f'{ext.num_sources} source(s) run past the {length} octet(s) of the message')
+                if config.MIMIC == 'wireshark':
+                    raise ProtocolError(message)
+                # NOTE: A Query the capture cut, or one on its own, stays a short read (#2880, #3418).
+                if '__short_read__' not in ext.__dict__:
+                    nonconforming(message, mimic='accept' if config.MIMIC == 'scapy' else None)
         if ext is None:
             return Data_MLDv1(
                 type=header.type,
@@ -2066,9 +2086,9 @@ class ICMPv6(ICMP[Data_ICMPv6, Schema_ICMPv6],
                 encoded from ``qqi`` when not given.
             qqi: MLDv2's Querier's Query Interval, in seconds.
             num_sources: MLDv2's number of sources, the length of ``sources``
-                when not given; a count above it is written as given, as on a
-                Query the capture cut inside its sources, but where refused
-                as below.
+                when not given; a count above it is written as given, ``data``
+                holding the sources past those of ``sources``, and refused as
+                below where they run past it.
             sources: MLDv2's source addresses.
             data: octets past the fields of the version built; fewer than
                 four for MLDv1, since a Query of 28 or more octets is MLDv2's.
@@ -2082,10 +2102,16 @@ class ICMPv6(ICMP[Data_ICMPv6, Schema_ICMPv6],
                 MLDv1 Query is given a field only MLDv2 takes, or four or more
                 octets of ``data``; if a field does not fit its width, or
                 ``num_sources`` is below the length of ``sources``; if
-                ``reserved`` is not two octets; or if, under
-                :data:`~pcapkit.utilities.config.MIMIC` ``'wireshark'`` and
-                without ``message``, the sources ``num_sources`` counts run
-                past those built and ``data`` (:issue:`3407`).
+                ``reserved`` is not two octets; or if, without ``message``,
+                the sources ``num_sources`` counts run past those built and
+                ``data`` (:rfc:`9777#section-5.1.10`), unless
+                :data:`~pcapkit.utilities.config.MIMIC` is ``'scapy'``
+                (:issue:`3418`).
+
+        .. versionchanged:: 1.10.0
+
+           A count past the sources and ``data`` built is refused, where it
+           was written as given but under ``'wireshark'`` (:issue:`3418`).
 
         """
         if message is not None:
@@ -2139,8 +2165,9 @@ class ICMPv6(ICMP[Data_ICMPv6, Schema_ICMPv6],
         elif self._make_uint(num_sources, bits=16, name='num_sources') < len(source_list):
             raise ProtocolError(f'{self.alias}: invalid num_sources: {num_sources!r} '
                                 f'for {len(source_list)} source(s)')
-        # NOTE: Wireshark refuses a count past the message, which a rebuild of a cut Query keeps (#3407).
-        elif message is None and config.MIMIC == 'wireshark' and num_sources * 16 > 16 * len(source_list) + len(data):
+        # NOTE: A count past the message breaks its layout, which Scapy builds and a rebuild of a parsed
+        # Query keeps (#3407, #3418).
+        elif message is None and config.MIMIC != 'scapy' and num_sources * 16 > 16 * len(source_list) + len(data):
             raise ProtocolError(f'{self.alias}: [TypeNo {type}] invalid num_sources: {num_sources!r} '
                                 f'source(s) run past the {16 * len(source_list) + len(data)} octet(s) built')
         return Schema_MLDQuery(

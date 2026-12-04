@@ -255,11 +255,11 @@ by the rules on :ref:`Engine Support <mimic-mode>`.
    * - ICMPv6, an MLDv2 Query's Number of Sources past the message,
        :func:`~pcapkit.protocols.internet.icmpv6.schema.mldv2_source_length`
      - unset
-     - it is read as a cut, with a
-       :exc:`~pcapkit.utilities.warnings.SchemaWarning` that the packet length
-       runs negative: the sources the message holds, one it ends inside with
-       its missing octets as zeros, rebuilt as the octets read. A
-       construction writes the count as given (:rfc:`9777#section-5.1.10`)
+     - it is read on and warned of, and refused on a fresh construction: the
+       sources are the whole addresses the message holds, and the octets of one
+       it ends inside the Query's ``data``, rebuilt byte-exactly. A Query the
+       capture cuts inside the message, or one parsed on its own, whose end of
+       the data is a cut, is read as a cut (:rfc:`9777#section-5.1.10`)
    * -
      - ``wireshark``
      - it is refused, and so is a fresh construction whose count runs past

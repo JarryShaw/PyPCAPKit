@@ -229,16 +229,24 @@ def mldv2_source_length(pkt: 'dict[str, Any]') -> 'int':
 
     Returns:
         16 octets for each of the Number of Sources (:rfc:`9777#section-5.1.10`).
-        Under :data:`~pcapkit.utilities.config.MIMIC` ``'scapy'``, those of the
-        whole addresses among the octets the message has left alone, as Scapy
-        2.8.0's ``IP6ListField.getfield`` reads ``ICMPv6MLQuery2``'s, the rest
-        left to :attr:`MLDv2QueryExtension.data` (:issue:`3407`).
+        Inside a frame whose lengths end the message within the data, those of
+        the whole addresses among the octets the message has left alone, the
+        rest left to :attr:`MLDv2QueryExtension.data`: a count past the message
+        is no cut, and
+        :meth:`~pcapkit.protocols.internet.icmpv6.protocol.ICMPv6._read_data_type_mld_query`
+        reports it (:issue:`3418`). A Query the capture cut, or one on its own,
+        where the end of the data is a cut (:issue:`2880`), reads them, as cut.
+        Under :data:`~pcapkit.utilities.config.MIMIC` ``'scapy'``, the whole
+        addresses either way, as Scapy 2.8.0's ``IP6ListField.getfield`` reads
+        ``ICMPv6MLQuery2``'s (:issue:`3407`).
 
     .. versionadded:: 1.10.0
 
     """
     length = cast('int', pkt['num_sources']) * 16
-    if config.MIMIC == 'scapy':
+    # NOTE: The enclosing Query records the cut where the data ends inside the message (#3418).
+    whole = frame_depth.get() > 0 and '__short_read__' not in pkt.get('__packet__', {})
+    if whole or config.MIMIC == 'scapy':
         return min(length, max(cast('int', pkt['__length__']), 0) // 16 * 16)
     return length
 

@@ -17,10 +17,10 @@ Under ``wireshark``, such a Query is refused, as ``dissect_icmpv6``
 (``epan/dissectors/packet-icmpv6.c``) throws at the first field the data does not hold:
 "Malformed Packet" where it is a source past the message, and "Packet size limited during
 capture", read as unset, where the capture ends first, as tshark 5.0.0 ends each.
-A fresh construction of one is refused too. Unset and ``dpkt`` read the list as a cut, and
-unset, ``wireshark`` and ``dpkt`` read the option by its Length. Where Scapy is installed,
-it reads each case as the mimic does, on the release CI pins alone (#3404). Every octet
-string is built here.
+A fresh construction of one is refused too, as under unset and ``dpkt``, which read the
+list on its own as a cut and warn of it inside a frame (#3418); unset, ``wireshark`` and
+``dpkt`` read the option by its Length. Where Scapy is installed, it reads each case as the
+mimic does, on the release CI pins alone (#3404). Every octet string is built here.
 
 """
 from __future__ import annotations
@@ -52,7 +52,7 @@ HAS_SCAPY = importlib.util.find_spec('scapy') is not None
 #: The values that read an even RDNSS Length by the Length.
 OTHERS = (None, 'wireshark', 'dpkt')
 
-#: The values that read a short source list as a cut.
+#: The values that read a short source list on its own as a cut.
 CUT = (None, 'dpkt')
 
 #: A Source Link-Layer Address option (RFC 4861 section 4.6.1), of one unit.
@@ -237,16 +237,15 @@ class MLDv2QueryTests(ReadTestCase):
                     self.assertEqual(info.data.hex(), sources[16 * whole:].hex())
                     self.rebuilds(layer, raw)
 
-    def test_unset_and_dpkt_read_a_cut(self) -> None:
+    def test_unset_and_dpkt_read_one_on_its_own_as_a_cut(self) -> None:
         for count, sources in SHORT:
             raw = query(count, sources)
             for value in CUT:
-                for framed in (False, True):
-                    with self.subTest(count=count, sources=sources.hex(), mimic=value, framed=framed), mimic(value):
-                        layer, _ = self.read(raw, framed=framed)
-                        self.assertIsNotNone(layer.info.get('__short_read__'))
-                        self.assertEqual(len(layer.info.sources), min(count, -(-len(sources) // 16)))
-                        self.assertEqual(layer.info.data, b'')
+                with self.subTest(count=count, sources=sources.hex(), mimic=value), mimic(value):
+                    layer, _ = self.read(raw)
+                    self.assertIsNotNone(layer.info.get('__short_read__'))
+                    self.assertEqual(len(layer.info.sources), min(count, -(-len(sources) // 16)))
+                    self.assertEqual(layer.info.data, b'')
 
     def test_wireshark_refuses_a_count_past_the_message(self) -> None:
         from pcapkit.protocols.internet.icmpv6.protocol import ICMPv6
@@ -319,10 +318,6 @@ class MLDv2QueryTests(ReadTestCase):
             # sixteen octets of data hold the second source dissect_icmpv6 reads
             self.assertEqual(make(num_sources=2, sources=[SOURCE_1], data=SOURCE_2).hex(),
                              query(2, SOURCE_1 + SOURCE_2).hex())
-        for value in CUT:
-            with self.subTest(mimic=value), mimic(value):
-                self.assertEqual(make(num_sources=3, sources=[SOURCE_1, SOURCE_2], data=b'abcd').hex(),
-                                 query(3, SOURCE_1 + SOURCE_2 + b'abcd').hex())
 
     def test_a_whole_list_is_the_control(self) -> None:
         raw = query(2, SOURCE_1 + SOURCE_2) + b'XYZ'

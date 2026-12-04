@@ -266,12 +266,14 @@ class MLDv2Query(ICMPv6):
     #: (:rfc:`9777#section-5.1.9`).
     qqi: 'int'
     #: Number of source addresses, as on the wire (:rfc:`9777#section-5.1.10`);
-    #: more than :attr:`sources` holds where the data ends inside them.
+    #: more than :attr:`sources` holds where the data or the message ends
+    #: inside them.
     num_sources: 'int'
     #: Source addresses (:rfc:`9777#section-5.1.11`).
     sources: 'tuple[IPv6Address, ...]'
     #: Additional data (:rfc:`9777#section-5.1.12`), as captured; empty for a
-    #: conformant sender.
+    #: conformant sender, and the octets of a source the message ends inside
+    #: where :attr:`num_sources` runs past it (:issue:`3418`).
     data: 'bytes'
 
     if TYPE_CHECKING:
