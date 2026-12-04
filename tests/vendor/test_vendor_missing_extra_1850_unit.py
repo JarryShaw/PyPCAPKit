@@ -102,6 +102,25 @@ FREE_THREADED = bool(sysconfig.get_config_var('Py_GIL_DISABLED'))
 LXML_GIL_FILTER = ("ignore:The global interpreter lock (GIL) has been enabled "
                    "to load module 'lxml.:RuntimeWarning")
 
+#: Whether this interpreter is PyPy, so that :func:`child_argv` turns the JIT off.
+PYPY = sys.implementation.name == 'pypy'
+
+#: The PyPy option that turns its JIT off.
+JIT_OFF = ('--jit', 'off')
+
+
+def child_argv(*args: str) -> 'list[str]':
+    """The argv of a child interpreter running ``args``, with the JIT off on PyPy.
+
+    PyPy 7.3.19's JIT once aborted a child of
+    :meth:`MissingExtraTests.test_import_succeeds_and_a_crawler_name_raises` with
+    ``Crash in JIT!``, exiting ``-6`` as it allocated memory for a compiled loop
+    (#3422). Without the JIT nothing is compiled; a retry would run the JIT again.
+    The children here run faster without it too, measured on that release.
+
+    """
+    return [sys.executable, *(JIT_OFF if PYPY else ()), *args]
+
 
 def child_env() -> 'dict[str, str]':
     """The environment of a child interpreter, with nothing that adds to its stderr.
@@ -136,7 +155,7 @@ def run(command: 'Sequence[str]', *args: str,
             file.write(f'import sys\nfor name in {tuple(blocked)!r}:\n    sys.modules[name] = None\n')
         env['PYTHONPATH'] = os.pathsep.join(filter(None, [tempdir, str(PACKAGE.parent),
                                                           os.environ.get('PYTHONPATH')]))
-        return subprocess.run([sys.executable, *command, *args], cwd=PACKAGE.parent,  # nosec: B603
+        return subprocess.run(child_argv(*command, *args), cwd=PACKAGE.parent,  # nosec: B603
                               env=env, capture_output=True, text=True,
                               timeout=scale_timeout(120), check=False)
 
@@ -222,7 +241,7 @@ class ChildEnvTests(unittest.TestCase):
     def warn_in_a_child(self, env: 'dict[str, str]', module: str) -> 'subprocess.CompletedProcess[str]':
         """Emit :attr:`GIL_WARNING` for ``module`` in a child interpreter run under ``env``."""
         code = f'import warnings; warnings.warn({self.GIL_WARNING.format(module)!r}, RuntimeWarning)'
-        return subprocess.run([sys.executable, '-c', code], env=env,  # nosec: B603
+        return subprocess.run(child_argv('-c', code), env=env,  # nosec: B603
                               capture_output=True, text=True,
                               timeout=scale_timeout(120), check=False)
 
@@ -245,6 +264,43 @@ class ChildEnvTests(unittest.TestCase):
         with mock.patch.object(sys.modules[__name__], 'FREE_THREADED', False), \
                 mock.patch.dict(os.environ, PYTHONWARNINGS='default'):
             self.assertNotIn('PYTHONWARNINGS', child_env())
+
+
+class ChildArgvTests(unittest.TestCase):
+    """:func:`child_argv` with :data:`PYPY` patched, and on PyPy itself (#3422)."""
+
+    def test_pypy_starts_a_child_with_the_jit_off(self) -> None:
+        with mock.patch.object(sys.modules[__name__], 'PYPY', True):
+            self.assertEqual(child_argv('-c', 'pass'), [sys.executable, *JIT_OFF, '-c', 'pass'])
+
+    def test_another_interpreter_gets_no_jit_option(self) -> None:
+        # CPython exits 2 on an unknown option such as --jit.
+        with mock.patch.object(sys.modules[__name__], 'PYPY', False):
+            self.assertEqual(child_argv('-c', 'pass'), [sys.executable, '-c', 'pass'])
+
+    def test_run_starts_its_child_through_child_argv(self) -> None:
+        done = subprocess.CompletedProcess([], 0, '', '')
+        with mock.patch.object(sys.modules[__name__], 'PYPY', True), \
+                mock.patch.object(subprocess, 'run', return_value=done) as runner:
+            run(RUN_MODULE, '--help')
+        self.assertEqual(runner.call_args.args[0], [sys.executable, *JIT_OFF, *RUN_MODULE, '--help'])
+
+    @unittest.skipUnless(PYPY, 'PyPy only: its PYPYLOG summary counts the loops the JIT compiled')
+    def test_a_pypy_child_compiles_no_loop(self) -> None:
+        # The child without JIT_OFF is the control, showing the log does count a loop.
+        loop = 'total = 0\nfor i in range(100000):\n    total += i\n'
+        logs = []  # type: list[str]
+        with tempfile.TemporaryDirectory() as tempdir:
+            for argv in ([sys.executable, '-c', loop], child_argv('-c', loop)):
+                log = os.path.join(tempdir, f'{len(logs)}.log')
+                env = dict(child_env(), PYPYLOG=f'jit-summary:{log}')
+                result = subprocess.run(argv, env=env, capture_output=True, text=True,  # nosec: B603
+                                        timeout=scale_timeout(120), check=False)
+                self.assertEqual((result.returncode, result.stderr), (0, ''), result.stderr)
+                with open(log, encoding='utf-8') as file:
+                    logs.append(file.read())
+        self.assertRegex(logs[0], r'Total # of loops:\s+[1-9]')
+        self.assertEqual(logs[1], '')
 
 
 class MainTests(unittest.TestCase):
