@@ -94,7 +94,7 @@ def ipv6_route_header_length(hdr_ext_len: 'int') -> 'int':
     return ext_len_to_octets(hdr_ext_len)
 
 
-def ipv6_route_scapy_tail(hdr_ext_len: 'int', type: 'Enum_Routing | int') -> 'int':
+def ipv6_route_scapy_tail(hdr_ext_len: 'int', type: 'Enum_Routing | int', *, held: 'Optional[int]' = None) -> 'int':
     """Octets of an IPv6-Route header that Scapy 2.8.0 hands to the next layer.
 
     Scapy 2.8.0's :file:`scapy/layers/inet6.py` reads every routing type but a
@@ -103,20 +103,29 @@ def ipv6_route_scapy_tail(hdr_ext_len: 'int', type: 'Enum_Routing | int') -> 'in
     addresses and leaves a remainder short of one to the payload. So under
     :data:`~pcapkit.utilities.config.MIMIC` set to ``'scapy'`` an odd
     ``Hdr Ext Len`` leaves the next layer the header's last eight octets
-    (:issue:`3380`, :issue:`3405`). ``IPv6ExtHdrSegmentRouting`` reads a Segment
-    Routing Header by its own fields.
+    (:issue:`3380`, :issue:`3405`), and where the octets end before them, those
+    past the whole addresses they hold (:issue:`3398`).
+    ``IPv6ExtHdrSegmentRouting`` reads a Segment Routing Header by its own
+    fields.
 
     Args:
         hdr_ext_len: raw ``Hdr Ext Len`` field value, as read off the wire.
         type: Routing type.
+        held: Octets of the header, and of what follows it, that the data
+            holds; :obj:`None` for the whole header.
 
     Returns:
-        ``8`` for such a header, ``0`` otherwise.
+        For such a header, the octets ``Hdr Ext Len`` declares past those Scapy
+        reads, ``8`` where ``held`` reaches the last eight or is short of the
+        eight fixed octets, which Scapy cannot read. ``0`` otherwise.
 
     """
-    if config.MIMIC == 'scapy' and hdr_ext_len % 2 and type != Enum_Routing.Segment_Routing_Header:
+    if config.MIMIC != 'scapy' or not hdr_ext_len % 2 or type == Enum_Routing.Segment_Routing_Header:
+        return 0
+    total = ipv6_route_header_length(hdr_ext_len)
+    if held is None or held < 8:
         return 8
-    return 0
+    return total - 8 - (min(held, total) - 8) // 16 * 16
 
 
 def ipv6_route_data_selector(pkt: 'dict[str, Any]') -> 'Field':
@@ -136,9 +145,13 @@ def ipv6_route_data_selector(pkt: 'dict[str, Any]') -> 'Field':
     type = cast('Enum_Routing', pkt['type'])
     length = cast('int', pkt['length'])
     schema = RoutingType.registry[type]
+    # NOTE: Scapy 2.8.0 reads no cut in an odd header but an SRH, only the whole addresses held, so
+    # its span ends with them where the data does, which leaves the cut to the next layer (#3398).
+    left = cast('Optional[int]', pkt.get('__length__'))
+    tail = ipv6_route_scapy_tail(length, type, held=None if left is None else 4 + left)
     # NOTE: The data ends with its span, so a Type 2 home address a Hdr Ext Len below 2 cuts is
     # the short read it records, with no overrun warned of (#3270).
-    return SchemaField(length=ipv6_route_data_length(length) - ipv6_route_scapy_tail(length, type), schema=schema,
+    return SchemaField(length=ipv6_route_data_length(length) - tail, schema=schema,
                        packet={'__data_end__': True})
 
 
@@ -280,7 +293,10 @@ class RPL(RoutingType, code=Enum_Routing.RPL_Source_Route_Header):
         """
         # NOTE: The data selector's span ends short of the octets Scapy 2.8.0 hands on, so the addresses
         # keep the offsets Hdr Ext Len gives them, and Pad loses its octets first (#3405).
-        packet['__rpl_tail__'] = ipv6_route_scapy_tail(packet['length'], packet['type']) if 'type' in packet else 0
+        span = packet.get('__length__')
+        packet['__rpl_tail__'] = ipv6_route_scapy_tail(
+            packet['length'], packet['type'], held=None if span is None else 4 + span,
+        ) if 'type' in packet else 0
 
         # NOTE: Keep the declared span for post_process to split ``Addresses[1..n]`` by, as
         # ``__length__`` is zero by then; pack calls this before setting it, needing no span.

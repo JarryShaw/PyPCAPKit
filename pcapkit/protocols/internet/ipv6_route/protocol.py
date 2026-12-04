@@ -28,6 +28,7 @@ from typing import TYPE_CHECKING, cast, overload
 
 from pcapkit.const.ipv6.routing import Routing as Enum_Routing
 from pcapkit.const.reg.transtype import TransType as Enum_TransType
+from pcapkit.corekit.schema.declared_length import keep_declared, replay_declared
 from pcapkit.corekit.schema.ext_len import octets_to_ext_len
 from pcapkit.corekit.schema.ipaddress import parse_ip_address
 from pcapkit.corekit.schema.padding import pad_length
@@ -50,6 +51,7 @@ from pcapkit.protocols.misc.no_payload.protocol import NoPayload
 from pcapkit.protocols.schema import Schema
 from pcapkit.utilities import config
 from pcapkit.utilities.conformance import anomalous, nonconforming
+from pcapkit.utilities.contextvars import constructing
 from pcapkit.utilities.exceptions import ProtocolError, UnsupportedCall
 from pcapkit.utilities.warnings import RegistryWarning, warn
 
@@ -194,9 +196,11 @@ class IPv6_Route(IPv6_Ext[Data_IPv6_Route, Schema_IPv6_Route],
          :ref:`mimic-mode-ipv6-route` lists (:issue:`3352`).
        * Under :envvar:`PCAPKIT_MIMIC` set to ``'scapy'``, a header of an odd
          ``Hdr Ext Len`` but a Segment Routing Header is read as Scapy 2.8.0
-         reads it, its :attr:`length` short of its last eight octets, which
-         the next layer reads, and one the capture cut before them is refused
-         (:issue:`3355`, :issue:`3380`, :issue:`3405`).
+         reads it, its :attr:`length` short of its last eight octets, or of
+         those past the whole addresses a capture cutting it holds, which the
+         next layer reads, and one the capture cut before its first eight
+         octets is refused, a Segment Routing Header too (:issue:`3355`,
+         :issue:`3380`, :issue:`3405`, :issue:`3398`).
 
     """
 
@@ -242,7 +246,7 @@ class IPv6_Route(IPv6_Ext[Data_IPv6_Route, Schema_IPv6_Route],
         .. versionchanged:: 1.10.0
 
            Short of those octets under :envvar:`PCAPKIT_MIMIC` set to
-           ``'scapy'`` (:issue:`3380`, :issue:`3405`).
+           ``'scapy'`` (:issue:`3380`, :issue:`3405`, :issue:`3398`).
 
         """
         return self._info.length - getattr(self, '_tail', 0)
@@ -316,9 +320,9 @@ class IPv6_Route(IPv6_Ext[Data_IPv6_Route, Schema_IPv6_Route],
         Raises:
             ProtocolError: On a parse, if
                 :data:`~pcapkit.utilities.config.MIMIC` is ``'scapy'`` and the
-                capture ends past the odd ``Hdr Ext Len`` of a header but a
-                Segment Routing Header and before its last eight octets, as
-                :ref:`mimic-mode-ipv6-route` lists.
+                capture ends past an odd ``Hdr Ext Len`` but before the
+                header's first eight octets, as :ref:`mimic-mode-ipv6-route`
+                lists.
 
         Warns:
             ProtocolWarning: On a rebuild of such a header.
@@ -337,15 +341,27 @@ class IPv6_Route(IPv6_Ext[Data_IPv6_Route, Schema_IPv6_Route],
             meth = name[0]
         ipv6_route = meth(schema.data, header=schema)
 
-        # NOTE: Scapy 2.8.0 hands the last 8 octets of an odd header but an SRH to the next layer, as the
-        # data selector does, unless a construction packed them as this header's (#3380, #3405).
+        # NOTE: Scapy 2.8.0 hands what an odd header but an SRH holds past its whole addresses to the next
+        # layer, as the data selector does, unless a construction packed it as this header's (#3380, #3405, #3398).
+        span = b''
         self._tail = ipv6_route_scapy_tail(schema.length, schema.type)
-        if self._tail and len(schema.__buffer__.get('data', b'')) >= ipv6_route_data_length(schema.length):
-            self._tail = 0
+        if self._tail:
+            span = schema.__buffer__.get('data', b'')
+            self._tail = 0 if len(span) >= ipv6_route_data_length(schema.length) else ipv6_route_scapy_tail(
+                schema.length, schema.type, held=len(self._data))
 
-        # NOTE: One the capture cut is refused on parity alone, as for Scapy 2.7.0 (#3355); #3398 follows
-        # Scapy 2.8.0 there.
-        if self._tail and schema.__dict__.get('__short_read__') is not None:
+        # NOTE: Where a parse's addresses end inside the routing type's fields, which would build more, its
+        # rebuild writes the octets held, which make() marks as such (#3398).
+        cut = config.MIMIC == 'scapy' and schema.__dict__.get('__short_read__') is not None
+        if self._tail > 8 and not cut:
+            declared = schema.data.__dict__.get('__declared__')
+            if declared is None and constructing.get() is None and '__short_read__' in schema.data.__dict__:
+                declared = span
+            keep_declared(ipv6_route, declared)
+
+        # NOTE: Both IPv6ExtHdrRouting and IPv6ExtHdrSegmentRouting fail on the first 8 octets, so an odd
+        # header cut there is refused, a Routing Type cut reading as 0 (#3355, #3398).
+        if cut and schema.length % 2 and (self._tail or len(self._data) < 8):
             anomalous(f'{self.alias}: [TypeNo {schema.type}] invalid format: Hdr Ext Len {schema.length} is odd',
                       mimic='refuse')
 
@@ -418,6 +434,13 @@ class IPv6_Route(IPv6_Ext[Data_IPv6_Route, Schema_IPv6_Route],
             except Exception as exc:
                 raise ProtocolError(f'{self.alias}: [TypeNo {type_val}] routing data '
                                     f'{data_raw.hex()} does not parse as this type') from exc
+        elif isinstance(data, (dict, Data_IPv6_Route)) and replay_declared(data) is not None:
+            # NOTE: The octets read() kept, which the routing type's fields would build more of (#3398).
+            declared = cast('bytes', replay_declared(data))
+            data_val = Schema_RoutingType.registry[type_val].unpack(  # pylint: disable=unsubscriptable-object
+                declared, len(declared), {'__data_end__': True})
+            data_val.__dict__['__declared__'] = declared
+            length = self._make_hdr_ext_len(len(data_val.pack()))
         elif isinstance(data, (dict, Data_IPv6_Route)):
             name = self._lookup_registry(self.__routing__, type_val)
             if isinstance(name, str):

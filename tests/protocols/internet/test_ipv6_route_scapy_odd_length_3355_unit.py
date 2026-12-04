@@ -1,15 +1,16 @@
 # -*- coding: utf-8 -*-
-"""Under ``PCAPKIT_MIMIC=scapy`` a cut IPv6-Route header of an odd Hdr Ext Len is refused (GitHub issue #3355).
+"""Under ``PCAPKIT_MIMIC=scapy`` an IPv6-Route header of an odd Hdr Ext Len cut before its first eight octets is refused (GitHub issue #3355).
 
 Scapy 2.7.0 reads every routing type but the Segment Routing Header through
 ``IPv6ExtHdrRouting`` (``scapy/layers/inet6.py``), whose ``IP6ListField`` took
 ``8 * len`` octets as 16-octet addresses and raised in ``inet_ntop`` on the last eight
 of an odd ``len``. Scapy 2.8.0 leaves them to the next layer, as a header the capture
-holds is read (#3380, #3405); one the capture cut short of the octets read is still
-refused on parity alone, whatever its routing type's own rules (#3398). A parse is
-refused, and a rebuild warns once and gives the octets back. Unset, ``wireshark`` and
-``dpkt`` follow the routing type's own rules, as the Mimic Mode table has it. Every case
-builds its own octets, so this is the unit tier.
+holds is read (#3380, #3405), and so it reads one the capture cuts past its first
+eight octets (#3398). Short of them its fixed fields fail, so that cut is refused
+whatever the routing type's own rules. A parse is refused, and a rebuild warns once and
+gives the octets back. Unset, ``wireshark`` and ``dpkt`` follow the routing type's own
+rules, as the Mimic Mode table has it. Every case builds its own octets, so this is the
+unit tier.
 
 """
 from __future__ import annotations
@@ -78,8 +79,8 @@ SRH = routing(4, 3)
 
 
 def cut(route: bytes) -> bytes:
-    """``route`` cut four octets short of those Scapy 2.8.0 reads as the header."""
-    return route[:8 * route[1] - 4]
+    """``route`` cut two octets short of its first eight, which Scapy 2.8.0 cannot read."""
+    return route[:6]
 
 
 def odd(type_: int, hdr_ext_len: int) -> str:
@@ -131,7 +132,7 @@ def rebuild(data: bytes) -> 'tuple[bytes, list[str]]':
 
 
 class ScapyOddHdrExtLenTests(unittest.TestCase):
-    """Under Scapy, an odd Hdr Ext Len the capture cut is refused for every routing type but the SRH."""
+    """Under Scapy, an odd Hdr Ext Len the capture cut before eight octets is refused for every routing type."""
 
     def setUp(self) -> None:
         reimport_once_per_class(self)
@@ -215,13 +216,14 @@ class ScapyOddHdrExtLenTests(unittest.TestCase):
     def test_a_segment_routing_header_is_not_refused(self) -> None:
         from pcapkit.protocols.internet.ipv6_route.protocol import IPv6_Route
 
-        data = SRH + TCP
+        # but for a cut before its first eight octets, which ``IPv6ExtHdrSegmentRouting`` cannot read (#3398)
+        data, short = SRH + TCP, SRH[:20]
         with mimic('scapy'):
             proto, parsed, octets, rebuilt = read(IPv6_Route, data)
             built, made = construct(SRH)
-            _, cut_parsed, cut_octets, _ = read(IPv6_Route, cut(SRH))
+            _, cut_parsed, cut_octets, _ = read(IPv6_Route, short)
         self.assertEqual((parsed, rebuilt, made, cut_parsed), ([], [], [], []))
-        self.assertEqual((octets.hex(), built.data.hex(), cut_octets.hex()), (data.hex(), data.hex(), cut(SRH).hex()))
+        self.assertEqual((octets.hex(), built.data.hex(), cut_octets.hex()), (data.hex(), data.hex(), short.hex()))
         self.assertEqual(str(proto.protochain), 'IPv6-Route:TCP')
 
     def test_another_value_follows_the_type_rules(self) -> None:
