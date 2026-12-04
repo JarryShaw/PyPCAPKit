@@ -429,13 +429,19 @@ by the rules on :ref:`Engine Support <mimic-mode>`.
        (:rfc:`9846#section-4.3.1`), an ``encrypted_client_hello`` config's
        ``cipher_suites`` under 4 octets or of no whole number of 4-octet suites
        (:rfc:`9849#section-4`), the last two kept as the extension's octets
-       where their items do not tile, and a ``ClientHello``'s
-       ``signed_certificate_timestamp``, ``extended_main_secret``,
-       ``early_data`` or ``post_handshake_auth`` holding octets, kept as them,
-       where its RFC defines the body empty (:rfc:`6962#section-3.3.1`, which
-       says a client should, :rfc:`7627#section-5.1`,
-       :rfc:`9846#section-4.3.10`, :rfc:`9846#section-4.3.6`), warn on a parse
-       and are refused on a construction
+       where their items do not tile, and a body holding octets, kept as them,
+       where its RFC defines it empty in the message carrying it -- a
+       ``ClientHello``'s ``signed_certificate_timestamp``,
+       ``extended_main_secret``, ``early_data`` or ``post_handshake_auth``
+       (:rfc:`6962#section-3.3.1`, which says a client should,
+       :rfc:`7627#section-5.1`, :rfc:`9846#section-4.3.10`,
+       :rfc:`9846#section-4.3.6`), a ``ServerHello``'s ``server_name``,
+       ``status_request`` or ``extended_main_secret`` (:rfc:`6066#section-3`,
+       :rfc:`6066#section-8`), an ``EncryptedExtensions``' ``server_name`` or
+       ``early_data`` (:rfc:`9846#section-4.3`), and a ``CertificateRequest``'s
+       ``status_request`` (:rfc:`9846#section-4.5.1.1`) or
+       ``signed_certificate_timestamp``, a request as a ``ClientHello``'s is --
+       warn on a parse and are refused on a construction
    * -
      - ``wireshark``
      - a vector under its RFC's bound is as unset where the dissector
@@ -443,9 +449,9 @@ by the rules on :ref:`Engine Support <mimic-mode>`.
        ``ssl_add_vector``, which flags it, and so are an odd
        ``supported_versions`` and ``cipher_suites`` of no whole number of
        suites, whose octets left ``ssl_end_vector`` flags (:issue:`3316`), and
-       a ``ClientHello``'s body its RFC defines empty holding octets, which
-       ``ssl_end_vector`` flags with ``malformed_trailing_data`` as the
-       ``case`` for its type reads none there (:issue:`3357`). But
+       a body its RFC defines empty holding octets, which ``ssl_end_vector``
+       flags with ``malformed_trailing_data`` as the ``case`` for its type
+       reads none in that message (:issue:`3357`, :issue:`3395`). But
        an empty first ``ProtocolName`` ending a ``ClientHello`` is refused, as
        ``ssl_dissect_hnd_hello_ext_alpn`` reads its first octet for the JA4
        fingerprint, past the hello. The others are read and built silently: an
@@ -464,21 +470,32 @@ by the rules on :ref:`Engine Support <mimic-mode>`.
    * -
      - ``dpkt``
      - a TLS extension's is read and built, as ``parse_extensions`` keeps each
-       ``extension_data`` raw, a ``ClientHello``'s body its RFC defines empty
-       holding octets included (:file:`dpkt/ssl.py`); a DTLS one's as unset, as
-       DPKT dissects no DTLS
+       ``extension_data`` of a hello raw, a body its RFC defines empty holding
+       octets included, and ``TLSCertificateRequest``, a
+       ``TLSUnknownHandshake``, reads no field of a ``CertificateRequest``
+       (:file:`dpkt/ssl.py`). ``TLSHandshake.unpack`` has no class for an
+       ``EncryptedExtensions``, raising ``SSL3Exception`` whatever it holds,
+       which :mod:`pcapkit` does not follow, as that failure is the message
+       type's rather than the octets'. A DTLS one's as unset, as DPKT dissects
+       no DTLS
    * -
      - ``scapy``
      - a TLS extension's is read and built, as its class checks none
-       (:file:`scapy/layers/tls/extensions.py`): a ``ClientHello``'s body its
-       RFC defines empty holding octets is ``TLS_Ext_Unknown``'s ``val`` for
-       ``signed_certificate_timestamp``, and a ``Raw`` payload after the
-       ``MayEnd`` length of ``TLS_Ext_ExtendedMasterSecret``,
-       ``TLS_Ext_EarlyDataIndication`` and ``TLS_Ext_PostHandshakeAuth``. But
-       an odd ``supported_versions`` and an empty ``key_exchange`` of a curve
-       ``_tls_named_curves`` lists are refused, as ``_TLSMsgListField.m2i`` keeps
-       a hello that ``TLS_Ext_SupportedVersion_CH`` or
-       ``KeyShareEntry.post_dissection`` fails as ``Raw``
+       (:file:`scapy/layers/tls/extensions.py`): a body its RFC defines empty
+       holding octets is ``TLS_Ext_Unknown``'s ``val`` for
+       ``signed_certificate_timestamp``, a ``Raw`` payload after the ``MayEnd``
+       length of ``TLS_Ext_ExtendedMasterSecret``,
+       ``TLS_Ext_EarlyDataIndication`` and ``TLS_Ext_PostHandshakeAuth``, and
+       for ``server_name`` and ``status_request`` what ``TLS_Ext_ServerName``'s
+       list or ``TLS_Ext_CSR``'s request cannot read, kept as a ``Raw`` item by
+       ``PacketListField.getfield`` (:file:`scapy/fields.py`) or, past
+       ``servernameslen``, a ``Raw`` payload. But such a
+       ``server_name`` of one octet, an odd ``supported_versions`` and an empty
+       ``key_exchange`` of a curve ``_tls_named_curves`` lists are refused, as
+       ``_TLSMsgListField.m2i`` keeps a message as ``Raw`` where
+       ``TLS_Ext_ServerName`` reads its two-octet ``servernameslen`` past the
+       body, or ``TLS_Ext_SupportedVersion_CH`` or
+       ``KeyShareEntry.post_dissection`` fails
        (:file:`scapy/layers/tls/record.py`,
        :file:`scapy/layers/tls/keyexchange_tls13.py`,
        :file:`scapy/layers/tls/crypto/groups.py`); a DTLS one's as unset, as
