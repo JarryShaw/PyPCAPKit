@@ -280,7 +280,39 @@ by the rules on :ref:`Engine Support <mimic-mode>`.
        whole addresses the message holds, up to the count, and leaves the
        octets of one it ends inside to the next layer, here the Query's
        ``data``. A list the capture cuts short of the message its frame
-       declares is read as unset (:file:`scapy/layers/inet6.py`)
+       declares is still read as unset, not as Scapy reads it
+       (:issue:`3436`) (:file:`scapy/layers/inet6.py`)
+   * - ICMPv6, an MLDv2 Report record's Number of Sources past the message,
+       :func:`~pcapkit.protocols.internet.icmpv6.schema.mldv2_record_source_length`
+     - unset
+     - it is read as a cut, with a
+       :exc:`~pcapkit.utilities.warnings.SchemaWarning` inside a frame that
+       the packet length runs negative: the sources the message holds, one it
+       ends inside with its missing octets as zeros, rebuilt as the octets
+       read. A construction writes the count as given
+       (:rfc:`9777#section-5.2.8`)
+   * -
+     - ``wireshark``
+     - as unset, as :mod:`pcapkit` does not refuse it yet (:issue:`3433`),
+       though ``dissect_mldrv2`` reads each counted source with
+       ``proto_tree_add_item`` and throws at the first the data does not
+       hold, ending the frame "Malformed Packet" where that source runs past
+       the message, and "Packet size limited during capture" where the
+       capture ends first (:file:`dissectors/packet-icmpv6.c`)
+   * -
+     - ``dpkt``
+     - as unset: ``ICMP6`` reads no MLD message (:file:`dpkt/icmp6.py`)
+   * -
+     - ``scapy``
+     - it is read and built silently as Scapy 2.8.0 reads it:
+       ``IP6ListField.getfield`` reads ``ICMPv6MLDMultAddrRec``'s ``sources``
+       as the whole addresses the message holds and leaves the octets of one
+       it ends inside to the next layer, a ``Raw`` past the record: here the
+       Report's ``data``, after the record's Auxiliary Data, read from them by
+       its Aux Data Len, which :mod:`pcapkit` still counts in 32-bit words
+       where Scapy counts octets (:issue:`3435`). A list the capture cuts
+       short of the message its frame declares is still read as unset, not as
+       Scapy reads it (:issue:`3436`) (:file:`scapy/layers/inet6.py`)
 
 Header Schemas
 --------------
@@ -433,6 +465,8 @@ Auxiliary Functions
 .. autofunction:: pcapkit.protocols.internet.icmpv6.schema.mldv2_query_present
 .. autofunction:: pcapkit.protocols.internet.icmpv6.schema.mldv2_record_count
 .. autofunction:: pcapkit.protocols.internet.icmpv6.schema.mldv2_source_length
+.. autofunction:: pcapkit.protocols.internet.icmpv6.schema.mldv2_record_source_length
+.. autofunction:: pcapkit.protocols.internet.icmpv6.schema.mldv2_aux_data_length
 .. autofunction:: pcapkit.protocols.internet.icmpv6.schema.nd_option_length
 .. autofunction:: pcapkit.protocols.internet.icmpv6.schema.nd_option_octets
 .. autofunction:: pcapkit.protocols.internet.icmpv6.schema.nd_option_length_mimic
