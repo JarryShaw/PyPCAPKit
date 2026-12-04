@@ -298,7 +298,6 @@ class IPv6ExtensionUnitTests(unittest.TestCase):
         from pcapkit.protocols.internet.ipv6_route import data as route_data
         from pcapkit.protocols.internet.ipv6_route.protocol import IPv6_Route
         from pcapkit.protocols.internet.ipv6_route import schema as route_schema
-        from pcapkit.utilities.exceptions import ProtocolError
         from pcapkit.utilities.warnings import ProtocolWarning
 
         proto = object.__new__(IPv6_Route)
@@ -316,7 +315,8 @@ class IPv6ExtensionUnitTests(unittest.TestCase):
             header=src_header,
         )
         self.assertEqual(str(src.ip[0]), '2001:db8::1')
-        with self.assertRaises(ProtocolError):
+        # NOTE: An odd Hdr Ext Len is read on and warned of (#3380).
+        with self.assertWarns(ProtocolWarning):
             proto._read_data_type_src(route_schema.SourceRoute(ip=[]), header=header)
 
         # Hdr Ext Len for a Type 2 header is fixed at 2 (24 total octets), in
@@ -477,7 +477,6 @@ class IPv6ExtensionUnitTests(unittest.TestCase):
         from pcapkit.const.reg.transtype import TransType
         from pcapkit.protocols.internet.ipv6_route.protocol import IPv6_Route
         from pcapkit.protocols.internet.ipv6_route import schema as route_schema
-        from pcapkit.utilities.exceptions import ProtocolError
         from pcapkit.utilities.warnings import ProtocolWarning
 
         proto = object.__new__(IPv6_Route)
@@ -485,11 +484,11 @@ class IPv6ExtensionUnitTests(unittest.TestCase):
         header = types.SimpleNamespace(next=TransType.TCP, length=1, type=route_type, seg_left=0)
         expected = f'{proto.alias}: [TypeNo {route_type}] invalid format'
 
-        with self.assertRaises(ProtocolError) as src_ctx:
+        # NOTE: The Source Route (#3380), Type 2 and RPL rules are read on and warned of (#3270).
+        with self.assertWarns(ProtocolWarning) as src_ctx:
             proto._read_data_type_src(route_schema.SourceRoute(ip=[]), header=header)
-        self.assertEqual(str(src_ctx.exception), expected)
+        self.assertEqual(str(src_ctx.warning), f'{expected}: Hdr Ext Len 1 is odd')
 
-        # NOTE: The Type 2 and RPL rules are read on and warned of (#3270).
         with self.assertWarns(ProtocolWarning) as type2_ctx:
             proto._read_data_type_2(route_schema.Type2(ip='2001:db8::2'), header=header)
         self.assertEqual(str(type2_ctx.warning), f'{expected}: Hdr Ext Len 1, not 2')
@@ -504,7 +503,7 @@ class IPv6ExtensionUnitTests(unittest.TestCase):
         # The three messages must keep carrying the substrings PR #440's
         # round-trip table (tests/protocols/test_option_roundtrip_unit.py)
         # matches on: the alias, the bracket, and "invalid format".
-        for message in (str(src_ctx.exception), str(type2_ctx.warning), str(rpl_ctx.warning)):
+        for message in (str(src_ctx.warning), str(type2_ctx.warning), str(rpl_ctx.warning)):
             self.assertIn('IPv6-Route', message)
             self.assertIn('[TypeNo', message)
             self.assertIn('invalid format', message)

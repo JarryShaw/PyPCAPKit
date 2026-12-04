@@ -5,8 +5,8 @@
 .. module:: pcapkit.corekit.schema.entries
 
 :mod:`pcapkit.corekit.schema.entries` refuses a list length that leaves part of a
-fixed-width entry, for the lists of SCTP's parameters, causes and chunks, of HIP's
-parameters and of IPv6-Route's Source Route alike. It is one of the
+fixed-width entry, for the lists of SCTP's parameters, causes and chunks and of
+HIP's parameters alike. It is one of the
 :mod:`pcapkit.corekit.schema` helpers shared across the schema layer, not part of
 the header schema framework in :mod:`pcapkit.protocols.schema`; see
 :ref:`utilities-or-corekit`.

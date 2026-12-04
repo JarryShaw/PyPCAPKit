@@ -52,6 +52,10 @@ class SourceRoute(IPv6_Route):
 
        New required field ``reserved`` (:issue:`1223`).
 
+    .. versionchanged:: 1.10.0
+
+       New field ``padding`` (:issue:`3380`).
+
     """
 
     #: The four reserved octets, as captured.
@@ -60,6 +64,10 @@ class SourceRoute(IPv6_Route):
     ip: 'tuple[IPv6Address, ...]'
 
     if TYPE_CHECKING:
+        #: Octets ``Hdr Ext Len`` declares past the addresses, present only
+        #: when there are any.
+        padding: 'bytes'
+
         def __init__(self, next: 'TransType', length: 'int', type: 'Routing', seg_left: 'int',
                      reserved: 'bytes', ip: 'tuple[IPv6Address, ...]') -> 'None': ...  # pylint: disable=unused-argument,multiple-statements,super-init-not-called,redefined-builtin,line-too-long
 

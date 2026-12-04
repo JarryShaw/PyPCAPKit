@@ -8,7 +8,7 @@ last eight, and IPv6 keeps a ``Raw`` payload. It was refused only where an RPL o
 2 rule broke too, so an RPL header of a whole address count, or one of a type with no
 reader, read silently. A parse and a construction are refused, and a rebuild warns once
 and gives the octets back. Unset, ``wireshark`` and ``dpkt`` follow the routing type's own rules,
-and a Type 0 header's is refused under each, as the Mimic Mode table has it. Every case
+as the Mimic Mode table has it, a Type 0 header's included, which Scapy 2.8.0 reads (#3380). Every case
 builds its own octets, so this is the unit tier.
 
 """
@@ -249,15 +249,16 @@ class ScapyOddHdrExtLenTests(unittest.TestCase):
                     self.assertEqual((octets.hex(), built.data.hex()), (data.hex(), data.hex()))
                     self.assertEqual(str(proto.protochain), 'IPv6-Route:TCP')
 
-    def test_a_source_route_header_is_refused_under_each_value(self) -> None:
+    def test_a_source_route_header_is_not_refused(self) -> None:
         from pcapkit.protocols.internet.ipv6_route.protocol import IPv6_Route
-        from pcapkit.utilities.exceptions import ProtocolError
 
-        # its addresses are 16 octets each, so an odd one leaves part of one (#3238)
-        for value in (None, 'wireshark', 'dpkt', 'scapy'):
-            with self.subTest(mimic=value), mimic(value):
-                with self.assertRaisesRegex(ProtocolError, 'not a whole number of 16-octet entries'):
-                    IPv6_Route(routing(0, 3) + TCP)
+        # Scapy 2.8.0 leaves the eight octets past its addresses to the next layer (#3380)
+        data = routing(0, 3) + TCP
+        with mimic('scapy'):
+            proto, parsed, octets, rebuilt = read(IPv6_Route, data)
+            _, made = construct(routing(0, 3))
+        self.assertEqual((parsed, rebuilt, made, octets.hex()), ([], [], [], data.hex()))
+        self.assertEqual(rebuild(data), (data, []))
 
 
 if __name__ == '__main__':
