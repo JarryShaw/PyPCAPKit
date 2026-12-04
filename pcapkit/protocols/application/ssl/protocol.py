@@ -63,10 +63,10 @@ from pcapkit.protocols.application.application import Application
 from pcapkit.protocols.application.ssl.const import (_DTLS10_COOKIE_MAX_LENGTH, _DTLS_VERSION_MAJOR,
                                                      _DTLSV1_0_VERSION, _ECH_CONFIG_VERSION,
                                                      _ECH_CONFIRMATION_LENGTH, _ECH_INNER,
-                                                     _ECH_OUTER, _HOST_NAME, _HRR_RANDOM,
-                                                     _OCSP_REQUEST_TYPES, _RECORD_MAX_LENGTH,
-                                                     _RECORD_SIZE_LIMIT_MIN, _SCAPY_CURVES,
-                                                     _SESSION_ID_MAX_LENGTH,
+                                                     _ECH_OUTER, _GREASE_VERSIONS, _HOST_NAME,
+                                                     _HRR_RANDOM, _OCSP_REQUEST_TYPES,
+                                                     _RECORD_MAX_LENGTH, _RECORD_SIZE_LIMIT_MIN,
+                                                     _SCAPY_CURVES, _SESSION_ID_MAX_LENGTH,
                                                      _TLS13_RECORD_MAX_LENGTH, _TLS_VERSION_MAJOR,
                                                      _WIRE_CONTENT_TYPES, _WIRESHARK)
 from pcapkit.protocols.application.ssl.data import Alert as Data_Alert
@@ -300,6 +300,21 @@ def _negotiated_versions(message: 'Any') -> 'tuple[int, ...]':
             return (data.selected_version,)
         return ()
     return ()
+
+
+def _offers_only(message: 'Any', version: 'Optional[int]') -> 'bool':
+    """Whether the ``supported_versions`` extension on ``message`` lists ``version`` and no other.
+
+    Args:
+        message: A decoded handshake message's body, as for ``_negotiated_versions``.
+        version: The ``supported_versions`` value.
+
+    Returns:
+        :data:`True` if every version the extension lists, passing over the GREASE
+        values, which are no version numbers (:rfc:`8701#section-2`), is ``version``.
+
+    """
+    return {item for item in _negotiated_versions(message) if item not in _GREASE_VERSIONS} == {version}
 
 
 def _read_whole(schema: 'Schema', size: 'int') -> 'bool':
@@ -3433,14 +3448,17 @@ class SSL(Application[_PT, _ST], Generic[_PT, _ST]):  # pylint: disable=abstract
            } ClientHello;
 
         A ``legacy_session_id`` past 32 octets, a ``cookie`` past 32 octets in a
-        hello whose ``client_version`` is DTLS 1.0's, an empty or odd
-        ``cipher_suites``, empty ``legacy_compression_methods``, and, in a hello
-        offering TLS 1.3 or DTLS 1.3, ``extensions`` under 7 or 8 octets, are
-        reported by :meth:`_conform`; an odd ``cipher_suites`` is kept as its
-        octets. With :data:`~pcapkit.utilities.config.MIMIC` at ``'wireshark'``,
-        a ``cookie`` past 32 octets is reported whatever the version, as
-        ``ssl_dissect_hnd_cli_hello`` bounds it so, but a later version's, which
-        its RFC allows, is not refused on a construction (:issue:`3354`).
+        hello whose ``client_version`` is DTLS 1.0's, a ``cookie`` that is not
+        empty in a hello whose ``supported_versions`` offers DTLS 1.3 alone, an
+        empty or odd ``cipher_suites``, empty ``legacy_compression_methods``,
+        and, in a hello offering TLS 1.3 or DTLS 1.3, ``extensions`` under 7 or 8
+        octets, are reported by :meth:`_conform`; an odd ``cipher_suites`` is
+        kept as its octets. With :data:`~pcapkit.utilities.config.MIMIC` at
+        ``'wireshark'``, a ``cookie`` past 32 octets is reported whatever the
+        version, as ``ssl_dissect_hnd_cli_hello`` bounds it so, but a later
+        version's, which its RFC allows, is not refused on a construction
+        (:issue:`3354`), and a DTLS 1.3-only hello's of up to 32 octets is read
+        and built silently (:issue:`3365`).
 
         Args:
             body: Message body.
@@ -3463,12 +3481,6 @@ class SSL(Application[_PT, _ST], Generic[_PT, _ST]):  # pylint: disable=abstract
         cookie = None  # type: Optional[bytes]
         if dtls:
             cookie, pos = self._read_vector(body, pos, size=1, what='client_hello.cookie')
-            # NOTE: client_version picks the bound, as a later version's first ClientHello may carry
-            # DTLS 1.0's record version (RFC 9147, section 4); Wireshark bounds every version (#3354).
-            if len(cookie) > _DTLS10_COOKIE_MAX_LENGTH and (version == _DTLSV1_0_VERSION
-                                                            or config.MIMIC == 'wireshark'):
-                self._conform(f'invalid client_hello.cookie: longer than {_DTLS10_COOKIE_MAX_LENGTH} octets',
-                              flagged_by=_WIRESHARK, permitted=version != _DTLSV1_0_VERSION)
 
         what = 'client_hello.cipher_suites'
         cipher_suites_raw, pos = self._read_vector(body, pos, size=2, what=what)
@@ -3503,6 +3515,17 @@ class SSL(Application[_PT, _ST], Generic[_PT, _ST]):  # pylint: disable=abstract
             cipher_suites=cipher_suites, compression_methods=compression_methods,
             extensions=extensions,
         )
+        if cookie and _offers_only(hello, self._version13):
+            # NOTE: Wireshark reads a cookie of up to 32 octets silently, and flags a longer one, in a
+            # hello of any version (#3365).
+            self._conform('invalid client_hello.cookie: not empty in a hello offering DTLS 1.3 alone',
+                          flagged_by=_WIRESHARK if len(cookie) > _DTLS10_COOKIE_MAX_LENGTH else ())
+        elif cookie and len(cookie) > _DTLS10_COOKIE_MAX_LENGTH and (version == _DTLSV1_0_VERSION
+                                                                   or config.MIMIC == 'wireshark'):
+            # NOTE: client_version picks the bound, as a later version's first ClientHello may carry
+            # DTLS 1.0's record version (RFC 9147, section 4); Wireshark bounds every version (#3354).
+            self._conform(f'invalid client_hello.cookie: longer than {_DTLS10_COOKIE_MAX_LENGTH} octets',
+                          flagged_by=_WIRESHARK, permitted=version != _DTLSV1_0_VERSION)
         # NOTE: Only TLS 1.3 and DTLS 1.3 bound the list (RFC 9846, section 4.2.2; RFC 9147, section 5.3).
         minimum = 8 if dtls else 7
         if self._version13 in _negotiated_versions(hello) and len(extensions_raw) < minimum:

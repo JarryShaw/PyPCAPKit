@@ -37,6 +37,10 @@ _DTLSV1_0_VERSION = 0xFEFF
 #: The longest ``cookie`` of a DTLS 1.0 ``ClientHello`` (:rfc:`4347#section-4.2.1`). DTLS 1.2
 #: and 1.3 widen it to 255 octets (:rfc:`6347#section-4.2.1`, :rfc:`9147#section-5.3`).
 _DTLS10_COOKIE_MAX_LENGTH = 32
+#: The GREASE values a ``supported_versions`` list may carry, which are no TLS or DTLS
+#: version numbers (:rfc:`8701#section-2`).
+_GREASE_VERSIONS = frozenset({0x0A0A, 0x1A1A, 0x2A2A, 0x3A3A, 0x4A4A, 0x5A5A, 0x6A6A, 0x7A7A,
+                              0x8A8A, 0x9A9A, 0xAAAA, 0xBABA, 0xCACA, 0xDADA, 0xEAEA, 0xFAFA})
 #: The smallest ``record_size_limit`` (:rfc:`8449#section-4`).
 _RECORD_SIZE_LIMIT_MIN = 64
 #: The ``NamedGroup`` codes whose ``key_exchange`` Scapy imports as a curve point,

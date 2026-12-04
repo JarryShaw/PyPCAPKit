@@ -3,9 +3,9 @@
 
 RFC 4347, section 4.2.1, gives DTLS 1.0's ``ClientHello`` an ``opaque cookie<0..32>``; RFC 6347,
 section 4.2.1, widens DTLS 1.2's to ``opaque cookie<0..2^8-1>``, noting "The limit remains 32 for
-previous versions of DTLS", and RFC 9147, section 5.3, keeps DTLS 1.3's ``legacy_cookie`` so. The
-hello's ``client_version`` picks the bound, since RFC 9147, section 4, lets a later version's
-first ``ClientHello`` carry DTLS 1.0's record version.
+previous versions of DTLS", and RFC 9147, section 5.3, keeps DTLS 1.3's ``legacy_cookie`` so, for a
+client that offers DTLS 1.2 too (#3365). The hello's ``client_version`` picks the bound, since
+RFC 9147, section 4, lets a later version's first ``ClientHello`` carry DTLS 1.0's record version.
 
 Wireshark 4.6.10's ``ssl_dissect_hnd_cli_hello`` (``epan/dissectors/packet-tls-utils.c``) reads
 the cookie through ``ssl_add_vector(..., 0, 32)`` whatever the version, which flags a longer one
@@ -63,14 +63,14 @@ def vec(data: bytes, width: int) -> bytes:
 
 
 def hello(cookie: bytes, *, version: bytes = DTLS10, record: 'Optional[bytes]' = None, dtls13: bool = False) -> bytes:
-    """A DTLS record of epoch 0 carrying one ``ClientHello``, offering DTLS 1.3 alone if ``dtls13``.
+    """A DTLS record of epoch 0 carrying one ``ClientHello``, offering DTLS 1.3 and 1.2 if ``dtls13``.
 
     The record's version is ``record``, or ``version`` if not given.
 
     """
     body = version + bytes(32) + vec(b'', 1) + vec(cookie, 1) + vec(b'\x13\x01', 2) + vec(b'\x00', 1)
     if dtls13:
-        body += vec(b'\x00\x2b' + vec(vec(b'\xfe\xfc', 1), 2) + b'\x00\x17' + vec(b'', 2), 2)
+        body += vec(b'\x00\x2b' + vec(vec(b'\xfe\xfc\xfe\xfd', 1), 2) + b'\x00\x17' + vec(b'', 2), 2)
     message = b'\x01' + len(body).to_bytes(3, 'big') + bytes(5) + len(body).to_bytes(3, 'big') + body
     return b'\x16' + (record or version) + bytes(2) + (1).to_bytes(6, 'big') + vec(message, 2)
 
