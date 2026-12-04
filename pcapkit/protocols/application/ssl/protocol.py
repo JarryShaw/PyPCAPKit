@@ -3315,6 +3315,10 @@ class SSL(Application[_PT, _ST], Generic[_PT, _ST]):  # pylint: disable=abstract
         """Encode handshake messages back into a record fragment -- the
         inverse of :meth:`_read_tls_handshake_messages`.
 
+        A DTLS fragment's body is read as its octets, so a construction reads the
+        ``ClientHello`` one is made from with :meth:`_read_tls_client_hello`,
+        holding it to the rules a whole hello is held to (:issue:`3362`).
+
         Args:
             messages: Handshake messages, as returned by
                 :meth:`_read_tls_handshake_messages`, or already-encoded
@@ -3330,7 +3334,15 @@ class SSL(Application[_PT, _ST], Generic[_PT, _ST]):  # pylint: disable=abstract
         Raises:
             ProtocolError: If a fragmented DTLS message's body does not yield
                 exactly ``fragment_length`` octets, which a fragment carries
-                (:rfc:`6347#section-4.2.3`).
+                (:rfc:`6347#section-4.2.3`), or, on a construction, the
+                ``ClientHello`` a fragment is made from breaks a rule
+                :meth:`_read_tls_client_hello` refuses.
+
+        Warns:
+            ProtocolWarning: On a construction, of a value in that
+                ``ClientHello`` its RFC allows but the engine
+                :data:`~pcapkit.utilities.config.MIMIC` names flags, as
+                :meth:`_read_tls_client_hello` reports it.
 
         """
         out = bytearray()
@@ -3348,6 +3360,7 @@ class SSL(Application[_PT, _ST], Generic[_PT, _ST]):  # pylint: disable=abstract
                 body_bytes = self._make_tls_encrypted_extensions(body)
             else:
                 body_bytes = bytes(body)
+            whole = body_bytes
 
             # NOTE: the message's ``length`` is trusted only for a fragmented DTLS message;
             # otherwise it is recomputed from ``body_bytes``, so a rebuild stays exact.
@@ -3367,6 +3380,12 @@ class SSL(Application[_PT, _ST], Generic[_PT, _ST]):  # pylint: disable=abstract
                                         f'{fragment_length}')
             else:
                 fragment_length = len(body_bytes)
+
+            # NOTE: a fragment's body is read as its octets, so a construction reads the hello
+            # it is made from here, holding it to a whole hello's rules (#3362).
+            if (dtls and isinstance(body, Data_ClientHello) and constructing.get() == 'fields'
+                    and (message.fragment_offset or fragment_length != length)):
+                self._read_tls_client_hello(whole, dtls=True)
 
             out += self._make_pack(int(message.msg_type), size=1) + self._make_pack(length, size=3)
             if dtls:
