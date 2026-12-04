@@ -395,12 +395,23 @@ class DiffieHellmanParameter(Parameter):
 
 @info_final
 class HIPTransformParameter(Parameter):
-    """Data model for HIP ``HIP_TRANSFORM`` parameter."""
+    """Data model for HIP ``HIP_TRANSFORM`` parameter.
 
-    #: Suite IDs.
+    .. versionchanged:: 1.10.0
+
+       New field ``excess`` (:issue:`3420`).
+
+    """
+
+    #: Suite IDs, the first six a recipient accepts (:rfc:`5201#section-5.2.7`),
+    #: or every one under :data:`~pcapkit.utilities.config.MIMIC` ``'wireshark'``.
     suite_id: 'tuple[Suite, ...]'
 
     if TYPE_CHECKING:
+        #: Octets of the Suite IDs past the sixth, which a recipient drops,
+        #: present only when there are any.
+        excess: 'bytes'
+
         def __init__(self, type: 'Enum_Parameter', critical: 'bool', length: 'int', suite_id: 'tuple[Suite, ...]') -> 'None': ...  # pylint: disable=unused-argument,multiple-statements,redefined-builtin,super-init-not-called,line-too-long
 
 
@@ -434,14 +445,23 @@ class NATTraversalModeParameter(Parameter):
 
        New required field ``reserved`` (:issue:`1223`).
 
+    .. versionchanged:: 1.10.0
+
+       New field ``excess`` (:issue:`3420`).
+
     """
 
     #: The two reserved octets, as captured.
     reserved: 'bytes'
-    #: Mode IDs.
+    #: Mode IDs, the first six a recipient accepts (:rfc:`5770#section-5.4`),
+    #: or every one under :data:`~pcapkit.utilities.config.MIMIC` ``'wireshark'``.
     mode_id: 'tuple[NATTraversal, ...]'
 
     if TYPE_CHECKING:
+        #: Octets of the Mode IDs past the sixth, which a recipient drops,
+        #: present only when there are any.
+        excess: 'bytes'
+
         def __init__(self, type: 'Enum_Parameter', critical: 'bool', length: 'int', reserved: 'bytes', mode_id: 'tuple[NATTraversal, ...]') -> 'None': ...  # pylint: disable=unused-argument,multiple-statements,redefined-builtin,super-init-not-called,line-too-long
 
 
@@ -771,7 +791,8 @@ class ESPTransformParameter(Parameter):
 
     #: The two reserved octets, as captured.
     reserved: 'bytes'
-    #: ESP transform.
+    #: Suite IDs, every one, as a recipient handles more than the six a sender
+    #: sends (:rfc:`7402#section-5.1.2`).
     suite_id: 'tuple[ESPTransformSuite, ...]'
 
     if TYPE_CHECKING:

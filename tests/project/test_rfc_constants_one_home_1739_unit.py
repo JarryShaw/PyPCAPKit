@@ -497,8 +497,9 @@ UNRELATED = {
                                          "for (#2886), and AH's length estimate, its 12-octet "
                                          'fixed part plus a minimal ICV, not the fixed part itself'),
     'pcapkit/protocols/internet/esp/protocol.py': ((12, 16, 20, 24, 32), 'ESP ICV and key sizes'),
-    'pcapkit/protocols/internet/hip/const.py': ((16, 32), 'HIP cipher key and ECDSA and EdDSA '
-                                                'key lengths (#2939)'),
+    'pcapkit/protocols/internet/hip/const.py': ((6, 16, 32), 'the six IDs a HIP_CIPHER or a '
+                                                'like list holds (#3420), and HIP cipher key and '
+                                                'ECDSA and EdDSA key lengths (#2939)'),
     'pcapkit/protocols/internet/hip/protocol.py': ((6, 12, 16, 20, 24, 32, 40, 65535),
                                           'HIP parameter fields and sizes; 65535 bounds the '
                                           'two-octet TLV Length a TRANSACTION_ID or OVERLAY_ID '

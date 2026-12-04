@@ -92,8 +92,8 @@ from pcapkit.corekit.schema.ipaddress import parse_ip_address
 from pcapkit.corekit.schema.padding import pad_length
 from pcapkit.corekit.schema.short_read import cut_on_its_own
 from pcapkit.protocols.internet.hip.const import (CIPHER_KEY_LEN, ECDSA_CURVE_LEN, EDDSA_CURVE_LEN,
-                                                  HI_ALGORITHM_SUITE, HIT_SUITE_HASH, ORCHID_PREFIX,
-                                                  REGISTRATION_HMAC)
+                                                  HI_ALGORITHM_SUITE, HIT_SUITE_HASH, ID_LIST_LIMIT,
+                                                  ORCHID_PREFIX, REGISTRATION_HMAC)
 from pcapkit.protocols.internet.hip.data import HIP as Data_HIP
 from pcapkit.protocols.internet.hip.data import AckDataParameter as Data_AckDataParameter
 from pcapkit.protocols.internet.hip.data import ACKParameter as Data_ACKParameter
@@ -2626,22 +2626,46 @@ class HIP(IPv6_Ext[Data_HIP, Schema_HIP], Internet[Data_HIP, Schema_HIP],
             options: parsed HIP parameters
 
         Returns:
-            Parsed parameter data.
+            Parsed parameter data. Its ``suite_id`` holds the first six Suite
+            IDs, those a recipient accepts (:rfc:`5201#section-5.2.7`), and
+            ``excess`` the octets of the rest; under
+            :data:`~pcapkit.utilities.config.MIMIC` ``'wireshark'``,
+            ``suite_id`` holds every one, as :ref:`mimic-mode-hip` lists.
 
         Raises:
             ProtocolError: If the parameter is used in a version other than
-                HIPv1.
+                HIPv1, or, on a construction, it holds more than six Suite IDs,
+                unless :data:`~pcapkit.utilities.config.MIMIC` names an engine
+                that accepts it.
+
+        Warns:
+            ProtocolWarning: If, on a parse or a rebuild, the parameter holds
+                more than six Suite IDs, unless
+                :data:`~pcapkit.utilities.config.MIMIC` names an engine that
+                accepts it.
+
+        .. versionchanged:: 1.10.0
+
+           ``suite_id`` holds the first six Suite IDs and ``excess`` the octets
+           of the rest, where it held every one, and more than six are warned
+           of through :func:`~pcapkit.utilities.conformance.nonconforming` and
+           refused on a construction (:issue:`3420`).
 
         """
         if version != 1:
             raise ProtocolError(f'HIPv{version}: [ParamNo {schema.type}] invalid parameter')
 
+        # A recipient accepts the first six Suite IDs and drops the rest (RFC 5201 s5.2.7),
+        # which ``excess`` keeps for the rebuild (#3420).
+        suites, excess = self._read_id_list(schema.suites, code=schema.type, version=version, name='Suite ID')
         hip_transform = Data_HIPTransformParameter(
             type=schema.type,
             critical=bool(schema.type & 0b1),
             length=parameter_total_len(schema.len),
-            suite_id=tuple(schema.suites),
+            suite_id=suites,
         )
+        if excess:
+            hip_transform.__update__([('excess', excess)])
         return hip_transform
 
     def _read_param_hip_cipher(self, schema: 'Schema_HIPCipherParameter', *, version: 'int',
@@ -2699,25 +2723,15 @@ class HIP(IPv6_Ext[Data_HIP, Schema_HIP], Internet[Data_HIP, Schema_HIP],
 
         # A sender sends at most six Cipher IDs, and a recipient accepts the first six and drops
         # the rest (RFC 7401 s5.2.8), which ``excess`` keeps for the rebuild (#3413).
-        ciphers = schema.ciphers
-        wireshark = config.MIMIC == 'wireshark'
-        if len(ciphers) > 6:
-            # NOTE: Wireshark's ``dissect_hip_tlv`` lists every Cipher ID the Length holds, and counts none.
-            nonconforming(f'HIPv{version}: [ParamNo {schema.type}] invalid format: '
-                          f'{len(ciphers)} Cipher IDs, more than 6',
-                          mimic='accept' if wireshark else None)
-
-        kept = ciphers if wireshark else ciphers[:6]
+        ciphers, excess = self._read_id_list(schema.ciphers, code=schema.type, version=version, name='Cipher ID')
         hip_cipher = Data_HIPCipherParameter(
             type=schema.type,
             critical=bool(schema.type & 0b1),
             length=parameter_total_len(schema.len),
-            cipher_id=tuple(kept),
+            cipher_id=ciphers,
         )
-        if len(kept) < len(ciphers):
-            hip_cipher.__update__([
-                ('excess', b''.join(int(cipher).to_bytes(2, 'big') for cipher in ciphers[6:])),
-            ])
+        if excess:
+            hip_cipher.__update__([('excess', excess)])
         return hip_cipher
 
     def _read_param_nat_traversal_mode(self, schema: 'Schema_NATTraversalModeParameter', *, version: 'int',  # pylint: disable=unused-argument
@@ -2746,15 +2760,43 @@ class HIP(IPv6_Ext[Data_HIP, Schema_HIP], Internet[Data_HIP, Schema_HIP],
             options: parsed HIP parameters
 
         Returns:
-            Parsed parameter data.
+            Parsed parameter data. Its ``mode_id`` holds the first six Mode IDs,
+            those a recipient accepts (:rfc:`5770#section-5.4`), and ``excess``
+            the octets of the rest; under
+            :data:`~pcapkit.utilities.config.MIMIC` ``'wireshark'``,
+            ``mode_id`` holds every one, as :ref:`mimic-mode-hip` lists.
+
+        Raises:
+            ProtocolError: If, on a construction, the parameter holds more than
+                six Mode IDs, unless :data:`~pcapkit.utilities.config.MIMIC`
+                names an engine that accepts it.
+
+        Warns:
+            ProtocolWarning: If, on a parse or a rebuild, the parameter holds
+                more than six Mode IDs, unless
+                :data:`~pcapkit.utilities.config.MIMIC` names an engine that
+                accepts it.
+
+        .. versionchanged:: 1.10.0
+
+           ``mode_id`` holds the first six Mode IDs and ``excess`` the octets of
+           the rest, where it held every one, and more than six are warned of
+           through :func:`~pcapkit.utilities.conformance.nonconforming` and
+           refused on a construction (:issue:`3420`).
+
         """
+        # A recipient accepts the first six Mode IDs and drops the rest (RFC 5770 s5.4),
+        # which ``excess`` keeps for the rebuild (#3420).
+        modes, excess = self._read_id_list(schema.modes, code=schema.type, version=version, name='Mode ID')
         nat_traversal_mode = Data_NATTraversalModeParameter(
             type=schema.type,
             critical=bool(schema.type & 0b1),
             length=parameter_total_len(schema.len),
             reserved=schema.reserved,
-            mode_id=tuple(schema.modes),
+            mode_id=modes,
         )
+        if excess:
+            nat_traversal_mode.__update__([('excess', excess)])
         return nat_traversal_mode
 
     def _read_param_transaction_pacing(self, schema: 'Schema_TransactionPacingParameter', *, version: 'int',  # pylint: disable=unused-argument
@@ -3355,14 +3397,37 @@ class HIP(IPv6_Ext[Data_HIP, Schema_HIP], Internet[Data_HIP, Schema_HIP],
             options: parsed HIP parameters
 
         Returns:
-            Parsed parameter data.
+            Parsed parameter data. Its ``suite_id`` holds every Suite ID, as a
+            recipient handles more than six (:rfc:`7402#section-5.1.2`).
+
+        Raises:
+            ProtocolError: If, on a construction, the parameter holds more than
+                six Suite IDs, unless :data:`~pcapkit.utilities.config.MIMIC`
+                names an engine that accepts it.
+
+        Warns:
+            ProtocolWarning: If, on a parse or a rebuild, the parameter holds
+                more than six Suite IDs, unless
+                :data:`~pcapkit.utilities.config.MIMIC` names an engine that
+                accepts it.
+
+        .. versionchanged:: 1.10.0
+
+           More than six Suite IDs are warned of through
+           :func:`~pcapkit.utilities.conformance.nonconforming` and refused on a
+           construction (:issue:`3420`).
+
         """
+        # A sender sends at most six Suite IDs, and a recipient handles more (RFC 7402 s5.1.2),
+        # so none is dropped (#3420).
+        suites, _ = self._read_id_list(schema.suites, code=schema.type, version=version, name='Suite ID',
+                                       drop=False)
         esp_transform = Data_ESPTransformParameter(
             type=schema.type,
             critical=bool(schema.type & 0b1),
             length=parameter_total_len(schema.len),
             reserved=schema.reserved,
-            suite_id=tuple(schema.suites),
+            suite_id=suites,
         )
         return esp_transform
 
@@ -4730,8 +4795,20 @@ class HIP(IPv6_Ext[Data_HIP, Schema_HIP], Internet[Data_HIP, Schema_HIP],
             HIP parameter schema.
 
         Raises:
-            ProtocolError: The parameter is **NOT** supported outside HIPv1, or
-                an entry of ``suites`` is a name or does not fit its field.
+            ProtocolError: The parameter is **NOT** supported outside HIPv1, an
+                entry of ``suites`` is a name or does not fit its field, or the
+                ``excess`` of ``param`` is not bytes, or not whole Suite IDs
+                past six.
+
+        Note:
+            More than six Suite IDs are not refused here but by
+            :meth:`_read_param_hip_transform`, so that a rebuild of parsed data
+            writes them back.
+
+        .. versionchanged:: 1.10.0
+
+           Writes the ``excess`` of ``param`` back after its ``suite_id``
+           (:issue:`3420`).
 
         """
         # ``HIP_TRANSFORM`` is :rfc:`5201#section-5.2.7` only -- :rfc:`7401`
@@ -4743,7 +4820,10 @@ class HIP(IPv6_Ext[Data_HIP, Schema_HIP], Internet[Data_HIP, Schema_HIP],
             raise ProtocolError(f'HIPv{version}: [ParamNo {code}] invalid parameter')
 
         if param is not None:
-            suite_id = cast('list[Enum_Suite]', param.suite_id)
+            suite_id = cast('list[Enum_Suite]', self._make_id_list(
+                param.suite_id, getattr(param, 'excess', b''), Enum_Suite,
+                code=code, version=version, name='Suite ID',
+            ))
         else:
             suite_id = [self._make_index(suite, Enum_Suite, bits=16, name='suite ID',
                                          alias=f'HIPv{version}')
@@ -4792,18 +4872,9 @@ class HIP(IPv6_Ext[Data_HIP, Schema_HIP], Internet[Data_HIP, Schema_HIP],
             raise ProtocolError(f'HIPv{version}: [ParamNo {code}] invalid parameter')
 
         if param is not None:
-            excess = getattr(param, 'excess', b'')
-            if not isinstance(excess, (bytes, bytearray)):
-                raise ProtocolError(f'HIPv{version}: [ParamNo {code}] invalid excess: '
-                                    f'must be bytes, not {excess!r}')
-            # NOTE: The octets of the Cipher IDs past the sixth, which a parse keeps (#3413).
-            if excess and (len(excess) % 2 or len(param.cipher_id) != 6):
-                raise ProtocolError(f'HIPv{version}: [ParamNo {code}] invalid excess: must be whole Cipher '
-                                    f'IDs past 6, not {len(excess)} octet(s) past {len(param.cipher_id)}')
-            cipher_id = cast('list[Enum_Cipher]', (
-                *param.cipher_id,
-                *(Enum_Cipher(int.from_bytes(excess[index:index + 2], 'big'))
-                  for index in range(0, len(excess), 2)),
+            cipher_id = cast('list[Enum_Cipher]', self._make_id_list(
+                param.cipher_id, getattr(param, 'excess', b''), Enum_Cipher,
+                code=code, version=version, name='Cipher ID',
             ))
         else:
             cipher_id = [self._make_index(cipher, Enum_Cipher, bits=16, name='cipher ID',
@@ -4836,12 +4907,26 @@ class HIP(IPv6_Ext[Data_HIP, Schema_HIP], Internet[Data_HIP, Schema_HIP],
 
         Raises:
             ProtocolError: If an entry of ``modes`` is a name or does not fit
-                its field, or ``reserved`` is not two octets.
+                its field, ``reserved`` is not two octets, or the ``excess`` of
+                ``param`` is not bytes, or not whole Mode IDs past six.
+
+        Note:
+            More than six Mode IDs are not refused here but by
+            :meth:`_read_param_nat_traversal_mode`, so that a rebuild of parsed
+            data writes them back.
+
+        .. versionchanged:: 1.10.0
+
+           Writes the ``excess`` of ``param`` back after its ``mode_id``
+           (:issue:`3420`).
 
         """
         if param is not None:
             reserved = getattr(param, 'reserved', b'\x00\x00')
-            mode_id = cast('list[Enum_NATTraversal]', param.mode_id)
+            mode_id = cast('list[Enum_NATTraversal]', self._make_id_list(
+                param.mode_id, getattr(param, 'excess', b''), Enum_NATTraversal,
+                code=code, version=version, name='Mode ID',
+            ))
         else:
             mode_id = [self._make_index(mode, Enum_NATTraversal, bits=16, name='mode ID',
                                         alias=f'HIPv{version}')
@@ -5574,6 +5659,11 @@ class HIP(IPv6_Ext[Data_HIP, Schema_HIP], Internet[Data_HIP, Schema_HIP],
         Raises:
             ProtocolError: If an entry of ``suites`` is a name or does not fit
                 its field, or ``reserved`` is not two octets.
+
+        Note:
+            More than six Suite IDs are not refused here but by
+            :meth:`_read_param_esp_transform`, so that a rebuild of parsed data
+            writes them back.
 
         """
         if param is not None:
@@ -6690,6 +6780,85 @@ class HIP(IPv6_Ext[Data_HIP, Schema_HIP], Internet[Data_HIP, Schema_HIP],
             raise ProtocolError(f'HIPv{version}: [ParamNo {code}] invalid identifier width: '
                                 f'{id_len} octets cannot hold {identifier!r}')
         return id_len
+
+    @staticmethod
+    def _read_id_list(ids: 'list[Any]', *, code: 'Enum_Parameter', version: 'int', name: 'str',
+                      drop: 'bool' = True) -> 'tuple[tuple[Any, ...], bytes]':
+        """Read the IDs of a list whose sender sends at most six.
+
+        A sender of a ``HIP_CIPHER`` (:rfc:`7401#section-5.2.8`), a
+        ``HIP_TRANSFORM`` (:rfc:`5201#section-5.2.7`), a
+        ``NAT_TRAVERSAL_MODE`` (:rfc:`5770#section-5.4`) or an
+        ``ESP_TRANSFORM`` (:rfc:`7402#section-5.1.2`) sends at most six IDs.
+        A recipient of the first three accepts the first six and drops the
+        rest, and one of an ``ESP_TRANSFORM`` handles them all.
+
+        Args:
+            ids: every ID the parameter's ``Length`` holds
+            code: parameter code
+            version: HIP protocol version
+            name: what one ID is called, as ``'Cipher ID'``
+            drop: whether a recipient drops the IDs past the sixth
+
+        Returns:
+            The IDs kept, the first six where a recipient drops the rest, unless
+            :data:`~pcapkit.utilities.config.MIMIC` is ``'wireshark'``, and the
+            octets of the IDs past them, empty where none is dropped.
+
+        Raises:
+            ProtocolError: If, on a construction, ``ids`` holds more than six,
+                unless :data:`~pcapkit.utilities.config.MIMIC` names an engine
+                that accepts it.
+
+        Warns:
+            ProtocolWarning: If, on a parse or a rebuild, ``ids`` holds more
+                than six, unless :data:`~pcapkit.utilities.config.MIMIC` names
+                an engine that accepts it.
+
+        .. versionadded:: 1.10.0
+
+        """
+        wireshark = config.MIMIC == 'wireshark'
+        if len(ids) > ID_LIST_LIMIT:
+            # NOTE: Wireshark's ``dissect_hip_tlv`` lists every ID a Length holds, and counts none.
+            nonconforming(f'HIPv{version}: [ParamNo {code}] invalid format: {len(ids)} {name}s, '
+                          f'more than {ID_LIST_LIMIT}', mimic='accept' if wireshark else None)
+        if not drop or wireshark:
+            return tuple(ids), b''
+        return (tuple(ids[:ID_LIST_LIMIT]),
+                b''.join(int(item).to_bytes(2, 'big') for item in ids[ID_LIST_LIMIT:]))
+
+    @staticmethod
+    def _make_id_list(ids: 'tuple[Any, ...]', excess: 'Any', namespace: 'Callable[[int], Any]', *,
+                      code: 'Enum_Parameter', version: 'int', name: 'str') -> 'tuple[Any, ...]':
+        """Make the IDs of a list whose sender sends at most six, from parsed data.
+
+        Args:
+            ids: the IDs :meth:`_read_id_list` kept
+            excess: the octets of the IDs past the sixth, which it kept as the
+                parameter's ``excess``
+            namespace: the enumeration of an ID
+            code: parameter code
+            version: HIP protocol version
+            name: what one ID is called, as ``'Cipher ID'``
+
+        Returns:
+            ``ids``, then each ID of ``excess``.
+
+        Raises:
+            ProtocolError: If ``excess`` is not bytes, or not whole IDs past six.
+
+        .. versionadded:: 1.10.0
+
+        """
+        if not isinstance(excess, (bytes, bytearray)):
+            raise ProtocolError(f'HIPv{version}: [ParamNo {code}] invalid excess: '
+                                f'must be bytes, not {excess!r}')
+        if excess and (len(excess) % 2 or len(ids) != ID_LIST_LIMIT):
+            raise ProtocolError(f'HIPv{version}: [ParamNo {code}] invalid excess: must be whole {name}s '
+                                f'past {ID_LIST_LIMIT}, not {len(excess)} octet(s) past {len(ids)}')
+        return (*ids, *(namespace(int.from_bytes(excess[index:index + 2], 'big'))
+                        for index in range(0, len(excess), 2)))
 
     def _verify_hip_mac(self, hip: 'Data_HIP',
                         param: 'Data_HIPMACParameter | Data_HIPMAC2Parameter | Data_RVSHMACParameter | Data_RelayHMACParameter',  # pylint: disable=line-too-long
