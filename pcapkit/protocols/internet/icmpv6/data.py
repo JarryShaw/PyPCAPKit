@@ -746,8 +746,9 @@ class RawName(Data):
     (:rfc:`6891#section-5`), up to that label's first octet (:issue:`3330`),
     both with no :attr:`name`. Under ``'scapy'``, a name whose own labels
     hold a label type other than a plain label or a pointer, or run past the
-    option (:issue:`3331`), and one of plain labels holding an octet over
-    ``0x7F`` or ending at a pointer (:issue:`3382`), are read as one, as
+    option (:issue:`3331`), one of plain labels holding an octet over
+    ``0x7F`` or ending at a pointer (:issue:`3382`), and one after a run of
+    zero octets, those zeros first (:issue:`3383`), are read as one, as
     ``DomainNameListField.m2i`` reads them.
 
     .. versionadded:: 1.10.0
@@ -763,7 +764,8 @@ class RawName(Data):
     #: label.
     name: 'Optional[str]'
     #: The name's octets in the option, as captured, up to the option's end
-    #: where the name runs past it.
+    #: where the name runs past it; under ``'scapy'``, from the first of a run
+    #: of zero octets ahead of it.
     data: 'bytes'
 
     if TYPE_CHECKING:
@@ -780,7 +782,7 @@ class DNSSLOption(NDOption):
 
        :attr:`domain_names` may hold a :class:`CompressedName` (:issue:`3281`)
        or a :class:`RawName` (:issue:`3326`, :issue:`3327`, :issue:`3330`,
-       :issue:`3331`, :issue:`3382`).
+       :issue:`3331`, :issue:`3382`, :issue:`3383`).
 
     """
 
@@ -794,12 +796,14 @@ class DNSSLOption(NDOption):
     #: labels hold an extended label, run past the option or are over 255
     #: octets as a :class:`RawName`; under ``'scapy'``, one whose own labels
     #: hold a label type other than a plain label or a pointer, or run past
-    #: the option, or one of plain labels holding an octet over ``0x7F`` or
-    #: ending at a pointer, as a :class:`RawName`.
+    #: the option, one of plain labels holding an octet over ``0x7F`` or
+    #: ending at a pointer, or one after a run of zero octets, as a
+    #: :class:`RawName`.
     domain_names: 'tuple[str | CompressedName | RawName, ...]'
     #: Octets past the last name, as captured; zeros for a conformant sender,
     #: or from the first name holding a compression pointer on (:issue:`3268`),
-    #: which ``'wireshark'`` and ``'scapy'`` read as a name instead.
+    #: which ``'wireshark'`` and ``'scapy'`` read as a name instead. Under
+    #: ``'scapy'``, only zeros, as it reads a name after them.
     padding: 'bytes'
 
     if TYPE_CHECKING:

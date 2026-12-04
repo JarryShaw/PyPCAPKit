@@ -12,14 +12,15 @@ octet is one, reads otherwise than by its octets: its labels and its end move. U
 * such a name is a ``RawName`` of its octets, named by the labels ``m2i`` reads, each as
   UTF-8, in presentation form, as #3331 reads one whose own labels the RFC refuses; one
   running past ends the list, and another goes on;
-* a name of octets under 0x80 alone stays text, as ``m2i`` reads it by its octets;
+* a name of octets under 0x80 alone stays text, as ``m2i`` reads it by its octets, but
+  after a run of zeros (#3383);
 * the read is silent, a rebuild is byte-exact, and a construction builds such a
   ``RawName``, or a name given as text holding such an octet; padding opening with a name
   holding a pointer is refused, as ``m2i`` reads it as a name.
 
 Unset, ``dpkt`` and ``wireshark`` read such a name by its octets. #3331's port of ``m2i``
 is the oracle the reads are held to, and the installed Scapy, where there is one, reads as
-it does, up to the zero runs #3383 covers. Every octet string is built here.
+it does. Every octet string is built here.
 
 """
 from __future__ import annotations
@@ -131,7 +132,7 @@ class TestDNSSLScapyNameChars(unittest.TestCase):
                 self.assertEqual((rebuilt.data.hex(), rebuilt.info, messages), (layer.data.hex(), layer.info, []))
 
     def assertHeld(self, option: 'Any', field: bytes) -> None:  # pylint: disable=invalid-name
-        """``option``'s names read from ``field`` as :func:`m2i` reads them, but for a zero run (#3383)."""
+        """``option``'s names read from ``field`` as :func:`m2i` reads them."""
         from pcapkit.corekit.schema.domain_name import make_name, text_to_labels
         from pcapkit.protocols.internet.icmpv6.data import RawName
 
@@ -139,15 +140,13 @@ class TestDNSSLScapyNameChars(unittest.TestCase):
         octets = b''.join(make_name(text_to_labels(name)) if isinstance(name, str) else name.data for name in names)
         self.assertEqual(octets + option.padding, field)
         self.assertEqual([name if isinstance(name, str) else name.name for name in names],
-                         [text(labels) for labels in ported[:len(names)]])
+                         [text(labels) for labels in ported])
         for name, labels in zip(names, ported):
             if isinstance(name, RawName):
                 self.assertEqual(m2i(name.data), [labels])
             else:
                 self.assertTrue(make_name(text_to_labels(name)).isascii())
-        if len(ported) > len(names):
-            # m2i reads on past the zeros the list ends at (#3383).
-            self.assertEqual(option.padding[:1], b'\x00')
+        self.assertFalse(option.padding.strip(b'\x00'))
 
     def assertReads(self, names: bytes, *expected: 'Any', padding: bytes = b'') -> None:  # pylint: disable=invalid-name
         """``names`` read under ``scapy`` as ``expected`` and as :func:`m2i` reads them, then rebuilt."""
@@ -282,6 +281,11 @@ class TestDNSSLScapyNameChars(unittest.TestCase):
                     pos += len(make_name(text_to_labels(name)))
                     continue
                 outcomes.add('on' if index < len(read.domain_names) - 1 else 'last')
+                if not name.data[0]:
+                    # A name after a zero run (#3383).
+                    outcomes.add('zero run')
+                    pos += len(name.data)
+                    continue
                 try:
                     with CaughtByCaller(ProtocolError):
                         found = read_name(option[8:], pos, follow=False)
@@ -290,8 +294,6 @@ class TestDNSSLScapyNameChars(unittest.TestCase):
                 else:
                     outcomes.add('high' if found[2] is None else 'pointer')
                 pos += len(name.data)
-            if read.padding[:1] == b'\x00' and read.padding.strip(b'\x00'):
-                outcomes.add('zero run')
             if not read.padding:
                 outcomes.add('past')
         self.assertTrue({'str', 'high', 'pointer', 'on', 'last', 'past', 'zero run'} <= outcomes, outcomes)
@@ -312,9 +314,7 @@ class TestDNSSLScapyNameChars(unittest.TestCase):
                 self.assertEqual(['.'.join(labels) + '.' for labels in m2i(option[8:])], searchlist)
                 read = self.read(RA + option)[1]
                 self.assertEqual([name if isinstance(name, str) else name.name for name in read.domain_names],
-                                 [text(labels) for labels in m2i(option[8:])][:len(read.domain_names)])
-                if len(searchlist) > len(read.domain_names):
-                    self.assertEqual(read.padding[:1], b'\x00')
+                                 [text(labels) for labels in m2i(option[8:])])
 
 
 if __name__ == '__main__':

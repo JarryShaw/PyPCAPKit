@@ -1691,10 +1691,12 @@ class ICMPv6(ICMP[Data_ICMPv6, Schema_ICMPv6],
         through that label's first octet, as Wireshark names it
         ``<Unknown extended label>`` (:issue:`3330`). Under ``'scapy'``, a
         name whose own labels hold a label type other than a plain label or a
-        pointer, or run past the field (:issue:`3331`), and one of plain
-        labels holding an octet over ``0x7F`` or ending at a pointer
-        (:issue:`3382`), are read as :meth:`_read_dnssl_m2i` reads them, each
-        a :class:`~pcapkit.protocols.internet.icmpv6.data.RawName`, the list
+        pointer, or run past the field (:issue:`3331`), one of plain labels
+        holding an octet over ``0x7F`` or ending at a pointer (:issue:`3382`),
+        and one after a run of zero octets, those zeros first, as Scapy reads
+        on past them (:issue:`3383`), are read as :meth:`_read_dnssl_m2i`
+        reads them, each a
+        :class:`~pcapkit.protocols.internet.icmpv6.data.RawName`, the list
         ending at one running past.
 
         Args:
@@ -1730,11 +1732,11 @@ class ICMPv6(ICMP[Data_ICMPv6, Schema_ICMPv6],
            read (:issue:`3326`), as is one whose own labels hold another
            extended label (:issue:`3330`); under ``'scapy'``, one whose own
            labels hold a label type other than a plain label or a pointer, or
-           run past the option, is read (:issue:`3331`), and one of plain
-           labels holding an octet over ``0x7F`` or ending at a pointer is
-           read by characters (:issue:`3382`). A name over 255 octets is
-           warned of on a parse, and refused on a construction
-           (:issue:`3327`).
+           run past the option, is read (:issue:`3331`), one of plain labels
+           holding an octet over ``0x7F`` or ending at a pointer is read by
+           characters (:issue:`3382`), and the list reads on past a run of
+           zero octets (:issue:`3383`). A name over 255 octets is warned of
+           on a parse, and refused on a construction (:issue:`3327`).
 
         """
         if schema.length < 2:
@@ -1743,9 +1745,15 @@ class ICMPv6(ICMP[Data_ICMPv6, Schema_ICMPv6],
         field = schema.names
         names = []  # type: list[str | Data_CompressedName | Data_RawName]
         pos = 0
-        while pos < len(field) and field[pos]:
+        while pos < len(field) and (field[pos] or config.MIMIC == 'scapy' and any(field[pos:])):
             if config.MIMIC == 'wireshark':
                 name, pos = self._read_dnssl_name(schema, pos, options=options)
+                names.append(name)
+                continue
+            if not field[pos]:
+                # NOTE: Under scapy, m2i skips each zero that starts no name, so reads on to the
+                # name after a run of them.
+                name, pos = self._read_dnssl_m2i(field, pos)
                 names.append(name)
                 continue
             if config.MIMIC != 'scapy':
@@ -2904,7 +2912,7 @@ class ICMPv6(ICMP[Data_ICMPv6, Schema_ICMPv6],
                 Octets from a name holding a compression pointer on, as
                 :meth:`_read_opt_dnssl` reads them, are written as given,
                 except under :data:`~pcapkit.utilities.config.MIMIC`
-                ``'scapy'``, which reads such a name.
+                ``'scapy'``, which reads such a name, or one after zeros.
             **kwargs: arbitrary keyword arguments.
 
         Returns:
@@ -2913,35 +2921,38 @@ class ICMPv6(ICMP[Data_ICMPv6, Schema_ICMPv6],
         Raises:
             ProtocolError: If ``reserved`` is not two octets, ``lifetime`` does
                 not fit 32 bits, a name is refused or is the root, whose zero
-                octet would read as the padding, a
+                octet would read as the padding, or, under
+                :data:`~pcapkit.utilities.config.MIMIC` ``'scapy'``, as the
+                next name's first octet, a
                 :class:`~pcapkit.protocols.internet.icmpv6.data.RawName`'s
                 ``data`` is neither one name holding an extended label
                 (:rfc:`6891#section-5`) or over 255 octets
                 (:rfc:`1035#section-2.3.4`) nor, last and with no ``padding``
                 after it, labels running past their end, or, under
-                :data:`~pcapkit.utilities.config.MIMIC` ``'scapy'``, neither
-                one name nor, last and with no ``padding`` after it, labels
-                running past their end, as :meth:`_read_dnssl_m2i` reads
-                them, or a name that
+                ``'scapy'``, neither one name nor, last and with no
+                ``padding`` after it, labels running past their end, as
+                :meth:`_read_dnssl_m2i` reads them, a run of zeros ahead of
+                either allowed, or a name that
                 :func:`~pcapkit.corekit.schema.domain_name.read_name` reads
                 where it is written as plain labels holding no octet over
                 ``0x7F``, ``padding`` starts with a nonzero octet that opens
-                no name holding a pointer, or, under ``'scapy'``, any, so
-                would read as a name or be refused, or the option is no whole
-                number of 8-octet units from 2 (:rfc:`8106#section-5.2`) up to
-                255.
+                no name holding a pointer, or, under ``'scapy'``, holds any
+                nonzero octet, so would read as a name or be refused, or the
+                option is no whole number of 8-octet units from 2
+                (:rfc:`8106#section-5.2`) up to 255.
 
         .. versionchanged:: 1.10.0
 
            ``padding`` may open with a name holding a pointer (:issue:`3268`),
-           except under ``'scapy'`` (:issue:`3382`), and ``domain_names`` may
-           hold a
+           except under ``'scapy'`` (:issue:`3382`), which also refuses a name
+           after zeros there (:issue:`3383`), and ``domain_names`` may hold a
            :class:`~pcapkit.protocols.internet.icmpv6.data.CompressedName`
            (:issue:`3281`) or a
            :class:`~pcapkit.protocols.internet.icmpv6.data.RawName`
            (:issue:`3326`), one over 255 octets (:issue:`3327`), ending at
            another extended label's first octet (:issue:`3330`) or read as
-           Scapy reads it (:issue:`3331`, :issue:`3382`) included.
+           Scapy reads it (:issue:`3331`, :issue:`3382`), a run of zeros
+           ahead of it included (:issue:`3383`).
 
         """
         if option is not None:
@@ -2955,7 +2966,9 @@ class ICMPv6(ICMP[Data_ICMPv6, Schema_ICMPv6],
         for index, name in enumerate(given):
             if isinstance(name, collections.abc.Mapping) and 'data' in name:
                 data = name['data']
-                if not isinstance(data, (bytes, bytearray)) or not data[:1].strip(b'\x00'):
+                # NOTE: Under scapy, m2i reads on past a run of zeros to the name after it.
+                if not isinstance(data, (bytes, bytearray)) \
+                        or not (data if config.MIMIC == 'scapy' else data[:1]).strip(b'\x00'):
                     raise ProtocolError(f'{self.alias}: [OptNo {type}] invalid domain_names: {data!r} reads as '
                                         'padding')
                 if config.MIMIC == 'scapy':
@@ -2968,8 +2981,10 @@ class ICMPv6(ICMP[Data_ICMPv6, Schema_ICMPv6],
                             raise ProtocolError(f'{self.alias}: [OptNo {type}] invalid domain_names: {data!r} runs '
                                                 'past the option, so must end it')
                         padding = b''
-                    # NOTE: read_name is held to the whole field once padded, as a parse sees it.
-                    m2i_names.append((len(names), bytes(data)))
+                    # NOTE: read_name is held to the whole field once padded, as a parse sees it; a
+                    # parse reads a name after a zero run as m2i does, whatever it holds.
+                    if data[0]:
+                        m2i_names.append((len(names), bytes(data)))
                     names += bytes(data)
                     continue
                 found, cur = self._read_dnssl_labels(bytes(data), 0)
@@ -2999,8 +3014,10 @@ class ICMPv6(ICMP[Data_ICMPv6, Schema_ICMPv6],
         if padding is None:
             padding = bytes(-(8 + len(names)) % 8)
         elif not isinstance(padding, (bytes, bytearray)) or padding[:1] not in (b'', b'\x00') \
-                and (read_name(padding, 0, follow=False, alias=self.alias)[2] is None or config.MIMIC == 'scapy'):
-            # NOTE: Under scapy, m2i reads a name holding a pointer on, as any other.
+                and (read_name(padding, 0, follow=False, alias=self.alias)[2] is None or config.MIMIC == 'scapy') \
+                or config.MIMIC == 'scapy' and any(padding):
+            # NOTE: Under scapy, m2i reads a name holding a pointer on, as any other, and one
+            # after zeros.
             raise ProtocolError(f'{self.alias}: invalid padding: {padding!r}')
         field = names + bytes(padding)
         for start, data in m2i_names:
@@ -3513,22 +3530,26 @@ class ICMPv6(ICMP[Data_ICMPv6, Schema_ICMPv6],
         :meth:`_read_opt_dnssl` calls this under
         :data:`~pcapkit.utilities.config.MIMIC` ``'scapy'`` for a name whose
         own labels :func:`~pcapkit.corekit.schema.domain_name.read_name`
-        refuses (:issue:`3331`), and for one it reads as plain labels holding
-        an octet over ``0x7F`` or ending at a pointer (:issue:`3382`).
-        ``DomainNameListField.m2i`` decodes the option's names as UTF-8, an
-        octet that is not as a backslash escape of four characters, and reads
-        each label as the code point of its first character, then that many
-        characters, cut at the names' end, up to a zero character
-        (:file:`scapy/layers/inet6.py`, :file:`scapy/compat.py`).
+        refuses (:issue:`3331`), for one it reads as plain labels holding
+        an octet over ``0x7F`` or ending at a pointer (:issue:`3382`), and for
+        one after a run of zero octets, which ``DomainNameListField.m2i``
+        skips one at a time, each starting no name (:issue:`3383`). ``m2i``
+        decodes the option's names as UTF-8, an octet that is not as a
+        backslash escape of four characters, and reads each label as the code
+        point of its first character, then that many characters, cut at the
+        names' end, up to a zero character (:file:`scapy/layers/inet6.py`,
+        :file:`scapy/compat.py`).
 
         Args:
             field: the option's names
             pos: offset of the name in ``field``, the first octet or the one
-                after a zero octet
+                after a zero octet; or of the first of a run of zero octets
+                ahead of it, with a nonzero octet after them
 
         Returns:
             The name, as a
-            :class:`~pcapkit.protocols.internet.icmpv6.data.RawName` whose
+            :class:`~pcapkit.protocols.internet.icmpv6.data.RawName` of its
+            octets from ``pos``, any zero run ahead of it included, whose
             ``name`` is the labels Scapy reads, each as UTF-8, in presentation
             form (:rfc:`1035#section-5.1`). Then the offset just past the zero
             octet ending it, or, where its labels run past the end of
@@ -3538,7 +3559,7 @@ class ICMPv6(ICMP[Data_ICMPv6, Schema_ICMPv6],
 
         """
         text = field[pos:].decode('utf-8', 'backslashreplace')
-        labels, cur = [], 0  # type: list[str], int
+        labels, cur = [], len(text) - len(text.lstrip('\x00'))  # type: list[str], int
         while cur < len(text) and text[cur] != '\x00':
             size = ord(text[cur])
             labels.append(text[cur + 1:cur + 1 + size])
