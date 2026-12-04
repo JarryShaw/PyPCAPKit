@@ -7,6 +7,7 @@
 import builtins
 import datetime
 import enum
+import faulthandler
 import importlib
 import inspect
 import logging
@@ -18,6 +19,16 @@ import runpy
 import sys
 import typing
 from typing import TYPE_CHECKING
+
+# Read the Docs saves a command's output only when the command exits, so a build it
+# kills at its time limit logs nothing of Sphinx, not even ``Running Sphinx`` (#3388).
+# There, a build still running after ``BUILD_WATCHDOG`` seconds prints every thread's
+# stack and exits, so its log ends where it stalled; armed ahead of the other imports,
+# it covers them too. Measured there: Sphinx ran 305-525 s in 64 builds, and the 5
+# that hung were killed 1,280 s or more after it started.
+BUILD_WATCHDOG = 720
+if os.environ.get('READTHEDOCS'):
+    faulthandler.dump_traceback_later(BUILD_WATCHDOG, exit=True)
 
 from docutils import nodes
 from docutils.parsers.rst import directives
