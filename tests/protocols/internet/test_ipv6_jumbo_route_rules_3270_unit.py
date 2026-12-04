@@ -314,19 +314,14 @@ class Type2HdrExtLenTests(unittest.TestCase):
                     self.assertEqual(len(parsed), 1)
                     self.assertEqual(octets.hex(), (type2(hdr_ext_len) + TCP).hex())
 
-    def test_dpkt_reads_and_builds_and_scapy_refuses_an_odd_one(self) -> None:
+    def test_dpkt_and_scapy_read_and_build_it(self) -> None:
         from pcapkit.protocols.internet.ipv6_route.protocol import IPv6_Route
-        from pcapkit.utilities.exceptions import ProtocolError
 
+        # an odd one leaves its last eight octets to the next layer under Scapy (#3405)
         for value in ('dpkt', 'scapy'):
             for hdr_ext_len in TYPE2:
                 data = type2(hdr_ext_len) + TCP
                 with self.subTest(mimic=value, hdr_ext_len=hdr_ext_len), mimic(value):
-                    if value == 'scapy' and hdr_ext_len % 2:
-                        # as any odd Hdr Ext Len is (#3355)
-                        with self.assertRaisesRegex(ProtocolError, f'Hdr Ext Len {hdr_ext_len} is odd$'):
-                            IPv6_Route(data)
-                        continue
                     _, parsed, octets, rebuilt = read(IPv6_Route, data)
                     self.assertEqual((parsed, rebuilt, octets.hex()), ([], [], data.hex()))
                     made = IPv6_Route.from_fields(next=6, type=2, seg_left=1, data=data[4:8 + 8 * hdr_ext_len],
@@ -414,20 +409,18 @@ class RPLAddressCountTests(unittest.TestCase):
         from pcapkit.protocols.internet.ipv6_route.protocol import IPv6_Route
         from pcapkit.utilities.exceptions import ProtocolError
 
-        # what each engine does by case: silent, a warning, or a refusal; Scapy's is of an odd
-        # Hdr Ext Len (#3355)
+        # what each engine does by case: silent, a warning, or a refusal
         expected = {
             'wireshark': ('silent', 'refused', 'silent', 'warns', 'silent'),
             'dpkt': ('silent',) * 5,
-            'scapy': ('refused', 'refused', 'silent', 'refused', 'silent'),
+            'scapy': ('silent',) * 5,
         }
         for value, outcomes in expected.items():
             for (label, route), outcome in zip(RPLS.items(), outcomes):
                 data = route + TCP
                 with self.subTest(mimic=value, case=label), mimic(value):
                     if outcome == 'refused':
-                        reason = 'is odd' if value == 'scapy' else 'no whole number of addresses'
-                        with self.assertRaisesRegex(ProtocolError, reason):
+                        with self.assertRaisesRegex(ProtocolError, 'no whole number of addresses'):
                             IPv6_Route(data)
                         continue
                     _, parsed, octets, _ = read(IPv6_Route, data)

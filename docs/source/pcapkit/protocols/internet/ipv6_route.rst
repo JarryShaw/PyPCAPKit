@@ -95,12 +95,23 @@ by the rules on :ref:`Engine Support <mimic-mode>`.
        ``Hdr Ext Len`` (:file:`dpkt/ip6.py`)
    * -
      - ``scapy``
-     - it is refused whatever its routing type's own rules, but for a Segment
-       Routing Header, which ``IPv6ExtHdrSegmentRouting`` reads, and a Source
-       Route header the capture holds, as its own row has it: Scapy 2.7.0's
-       ``IPv6ExtHdrRouting`` reads the others' ``8 * Hdr Ext Len`` octets as
-       16-octet addresses, fails on the last eight, and leaves IPv6 a ``Raw``
-       payload (:file:`scapy/layers/inet6.py`)
+     - it is read and built silently as Scapy 2.8.0 reads it, but for a
+       Segment Routing Header: ``IPv6ExtHdrRouting``'s
+       ``IP6ListField.getfield`` reads ``8 * Hdr Ext Len`` octets as whole
+       addresses and leaves the eight past them to the next layer, which
+       :attr:`IPv6_Route.length
+       <pcapkit.protocols.internet.ipv6_route.protocol.IPv6_Route.length>` is
+       then short of. The routing type's reader takes the octets before them,
+       an RPL header losing its ``Pad`` octets first. A capture ending past
+       ``Hdr Ext Len`` but before those last eight octets is refused, a
+       ``Routing Type`` it cuts reading as ``0``, as Scapy 2.7.0 refused any
+       odd header, where 2.8.0 reads the whole addresses the cut leaves
+       (:issue:`3398`); one ending at or among them is read, the next layer
+       taking what it holds of them. A Segment Routing Header is as unset, as
+       ``IPv6ExtHdrSegmentRouting`` reads it by its own fields, which end with
+       its ``Hdr Ext Len`` while ``Last Entry``'s addresses fit in it; past that
+       :mod:`pcapkit` does not follow it, as it has no reader of that type
+       (:file:`scapy/layers/inet6.py`)
    * - IPv6-Route, a Source Route header, :meth:`IPv6_Route._read_data_type_src
        <pcapkit.protocols.internet.ipv6_route.protocol.IPv6_Route._read_data_type_src>`
      - unset
@@ -121,13 +132,10 @@ by the rules on :ref:`Engine Support <mimic-mode>`.
        follow, as a rebuild gives the octets parsed back (:file:`dpkt/ip6.py`)
    * -
      - ``scapy``
-     - it is read and built silently as Scapy 2.8.0 reads it:
-       ``IP6ListField.getfield`` reads ``IPv6ExtHdrRouting``'s
-       ``8 * Hdr Ext Len`` octets as whole addresses and leaves the eight past
-       them to the next layer, which :attr:`IPv6_Route.length
-       <pcapkit.protocols.internet.ipv6_route.protocol.IPv6_Route.length>` is
-       then short of (:file:`scapy/layers/inet6.py`). One the capture cuts
-       short of that is refused, as any odd ``Hdr Ext Len`` is
+     - it is read and built silently, as any odd ``Hdr Ext Len`` is: Scapy
+       2.8.0's ``IPv6ExtHdrRouting`` reads ``Hdr Ext Len // 2`` addresses and
+       leaves the eight octets past them to the next layer
+       (:file:`scapy/layers/inet6.py`)
    * - IPv6-Route, a Source Route header's ``Segments Left``,
        :meth:`IPv6_Route._read_data_type_src
        <pcapkit.protocols.internet.ipv6_route.protocol.IPv6_Route._read_data_type_src>`
@@ -165,10 +173,11 @@ by the rules on :ref:`Engine Support <mimic-mode>`.
        ``Hdr Ext Len`` (:file:`dpkt/ip6.py`)
    * -
      - ``scapy``
-     - an even one is read and built silently, as ``IPv6ExtHdrRouting`` reads
-       its addresses whole and checks no ``Hdr Ext Len``
-       (:file:`scapy/layers/inet6.py`), and an odd one refused, as any odd
-       ``Hdr Ext Len`` is
+     - it is read and built silently, as ``IPv6ExtHdrRouting`` reads its
+       addresses whole and checks no ``Hdr Ext Len``
+       (:file:`scapy/layers/inet6.py`). An odd one leaves its last eight octets
+       to the next layer, as Scapy 2.8.0 reads any odd ``Hdr Ext Len``, so
+       under ``1`` the home address is a short read of no octets
    * - IPv6-Route, a Type 2 header's ``Segments Left``,
        :meth:`IPv6_Route._read_data_type_2
        <pcapkit.protocols.internet.ipv6_route.protocol.IPv6_Route._read_data_type_2>`
@@ -217,11 +226,12 @@ by the rules on :ref:`Engine Support <mimic-mode>`.
        as reserved bits (:file:`dpkt/ip6.py`)
    * -
      - ``scapy``
-     - they are read and built silently under an even ``Hdr Ext Len``, as Scapy
-       has no RPL class and ``IPv6ExtHdrRouting`` reads the ``CmprI``,
-       ``CmprE`` and ``Pad`` word as its ``reserved`` field
-       (:file:`scapy/layers/inet6.py`); an odd one is refused, as any odd
-       ``Hdr Ext Len`` is
+     - they are read and built silently, as Scapy has no RPL class and
+       ``IPv6ExtHdrRouting`` reads the ``CmprI``, ``CmprE`` and ``Pad`` word as
+       its ``reserved`` field (:file:`scapy/layers/inet6.py`). An odd
+       ``Hdr Ext Len`` leaves the header's last eight octets to the next layer,
+       as Scapy 2.8.0 reads any, so ``Pad`` loses its octets first, and the
+       addresses keep the offsets ``Hdr Ext Len`` gives them
    * - IPv6-Route, an RPL header's ``Segments Left``,
        :meth:`IPv6_Route._read_data_type_rpl
        <pcapkit.protocols.internet.ipv6_route.protocol.IPv6_Route._read_data_type_rpl>`
@@ -243,8 +253,7 @@ by the rules on :ref:`Engine Support <mimic-mode>`.
      - as for a Source Route header's
    * -
      - ``scapy``
-     - as for a Source Route header's under an even ``Hdr Ext Len``; an odd
-       one is refused, as any odd ``Hdr Ext Len`` is
+     - as for a Source Route header's
 
 Header Schemas
 --------------
