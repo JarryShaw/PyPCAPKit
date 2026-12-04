@@ -245,6 +245,7 @@ from pcapkit.protocols.internet.ipv6_ext.protocol import IPv6_Ext
 from pcapkit.protocols.misc.no_payload.protocol import NoPayload
 from pcapkit.protocols.schema import Schema
 from pcapkit.utilities import config
+from pcapkit.utilities.conformance import nonconforming
 from pcapkit.utilities.exceptions import ProtocolError, UnsupportedCall
 from pcapkit.utilities.logging import SPHINX_TYPE_CHECKING
 from pcapkit.utilities.warnings import ProtocolWarning, RegistryWarning, warn
@@ -2667,28 +2668,56 @@ class HIP(IPv6_Ext[Data_HIP, Schema_HIP], Internet[Data_HIP, Schema_HIP],
             options: parsed HIP parameters
 
         Returns:
-            Parsed parameter data.
+            Parsed parameter data. Its ``cipher_id`` holds the first six Cipher
+            IDs, those a recipient accepts (:rfc:`7401#section-5.2.8`), and
+            ``excess`` the octets of the rest; under
+            :data:`~pcapkit.utilities.config.MIMIC` ``'wireshark'``,
+            ``cipher_id`` holds every one, as :ref:`mimic-mode-hip` lists.
 
         Raises:
-            ProtocolError: If the parameter is used in HIPv1.
+            ProtocolError: If the parameter is used in HIPv1, or, on a
+                construction, it holds more than six Cipher IDs, unless
+                :data:`~pcapkit.utilities.config.MIMIC` names an engine that
+                accepts it.
+
+        Warns:
+            ProtocolWarning: If, on a parse or a rebuild, the parameter holds
+                more than six Cipher IDs, unless
+                :data:`~pcapkit.utilities.config.MIMIC` names an engine that
+                accepts it.
+
+        .. versionchanged:: 1.10.0
+
+           The Cipher IDs past the sixth are kept as ``excess``, where they were
+           dropped, and more than six are warned of through
+           :func:`~pcapkit.utilities.conformance.nonconforming` and refused on
+           a construction (:issue:`3413`).
 
         """
         if version == 1:
             raise ProtocolError(f'HIPv{version}: [ParamNo {schema.type}] invalid parameter')
 
-        # NOTE: A recipient accepts the first six Cipher IDs and drops the rest
-        # [:rfc:`7401#section-5.2.8`].
+        # A sender sends at most six Cipher IDs, and a recipient accepts the first six and drops
+        # the rest (RFC 7401 s5.2.8), which ``excess`` keeps for the rebuild (#3413).
         ciphers = schema.ciphers
+        wireshark = config.MIMIC == 'wireshark'
         if len(ciphers) > 6:
-            warn(f'HIPv{version}: [ParamNo {schema.type}] invalid format', ProtocolWarning)
-            ciphers = ciphers[:6]
+            # NOTE: Wireshark's ``dissect_hip_tlv`` lists every Cipher ID the Length holds, and counts none.
+            nonconforming(f'HIPv{version}: [ParamNo {schema.type}] invalid format: '
+                          f'{len(ciphers)} Cipher IDs, more than 6',
+                          mimic='accept' if wireshark else None)
 
+        kept = ciphers if wireshark else ciphers[:6]
         hip_cipher = Data_HIPCipherParameter(
             type=schema.type,
             critical=bool(schema.type & 0b1),
             length=parameter_total_len(schema.len),
-            cipher_id=tuple(ciphers),
+            cipher_id=tuple(kept),
         )
+        if len(kept) < len(ciphers):
+            hip_cipher.__update__([
+                ('excess', b''.join(int(cipher).to_bytes(2, 'big') for cipher in ciphers[6:])),
+            ])
         return hip_cipher
 
     def _read_param_nat_traversal_mode(self, schema: 'Schema_NATTraversalModeParameter', *, version: 'int',  # pylint: disable=unused-argument
@@ -4743,15 +4772,39 @@ class HIP(IPv6_Ext[Data_HIP, Schema_HIP], Internet[Data_HIP, Schema_HIP],
             HIP parameter schema.
 
         Raises:
-            ProtocolError: The parameter is **NOT** supported in HIPv1, or an
-                entry of ``ciphers`` is a name or does not fit its field.
+            ProtocolError: The parameter is **NOT** supported in HIPv1, an
+                entry of ``ciphers`` is a name or does not fit its field, or
+                the ``excess`` of ``param`` is not bytes, or not whole Cipher
+                IDs past six.
+
+        Note:
+            More than six Cipher IDs are not refused here but by
+            :meth:`_read_param_hip_cipher`, so that a rebuild of parsed data
+            writes them back.
+
+        .. versionchanged:: 1.10.0
+
+           Writes the ``excess`` of ``param`` back after its ``cipher_id``
+           (:issue:`3413`).
 
         """
         if version == 1:
             raise ProtocolError(f'HIPv{version}: [ParamNo {code}] invalid parameter')
 
         if param is not None:
-            cipher_id = cast('list[Enum_Cipher]', param.cipher_id)
+            excess = getattr(param, 'excess', b'')
+            if not isinstance(excess, (bytes, bytearray)):
+                raise ProtocolError(f'HIPv{version}: [ParamNo {code}] invalid excess: '
+                                    f'must be bytes, not {excess!r}')
+            # NOTE: The octets of the Cipher IDs past the sixth, which a parse keeps (#3413).
+            if excess and (len(excess) % 2 or len(param.cipher_id) != 6):
+                raise ProtocolError(f'HIPv{version}: [ParamNo {code}] invalid excess: must be whole Cipher '
+                                    f'IDs past 6, not {len(excess)} octet(s) past {len(param.cipher_id)}')
+            cipher_id = cast('list[Enum_Cipher]', (
+                *param.cipher_id,
+                *(Enum_Cipher(int.from_bytes(excess[index:index + 2], 'big'))
+                  for index in range(0, len(excess), 2)),
+            ))
         else:
             cipher_id = [self._make_index(cipher, Enum_Cipher, bits=16, name='cipher ID',
                                           alias=f'HIPv{version}')

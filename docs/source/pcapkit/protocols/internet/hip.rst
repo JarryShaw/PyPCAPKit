@@ -372,6 +372,27 @@ by the rules on :ref:`Engine Support <mimic-mode>`.
      - ``scapy``
      - as unset, since Scapy has no HIP layer: ``IPv6`` hands its payload on
        as ``Raw`` (:file:`scapy/layers/inet6.py`)
+   * - HIP, a HIP_CIPHER of more than six Cipher IDs,
+       :meth:`HIP._read_param_hip_cipher
+       <pcapkit.protocols.internet.hip.protocol.HIP._read_param_hip_cipher>`
+     - unset
+     - it warns on a parse and is refused on a construction
+       (:rfc:`7401#section-5.2.8`). ``cipher_id`` holds the first six, which a
+       recipient accepts, and ``excess`` the octets of the rest, so a rebuild
+       keeps them
+   * -
+     - ``wireshark``
+     - it is read and built silently, with every Cipher ID in ``cipher_id``, as
+       ``dissect_hip_tlv`` lists each one a HIP_CIPHER's Length holds and
+       counts none (:file:`dissectors/packet-hip.c`)
+   * -
+     - ``dpkt``
+     - as unset, since DPKT reads no HIP, as for a parameter's Length
+       (:file:`dpkt/ip6.py`)
+   * -
+     - ``scapy``
+     - as unset, since Scapy has no HIP layer, as for a parameter's Length
+       (:file:`scapy/layers/inet6.py`)
 
 Type Stubs
 ----------
