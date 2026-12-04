@@ -52,7 +52,7 @@ from pcapkit.protocols.internet.ipv6.schema import IPv6 as Schema_IPv6
 from pcapkit.protocols.internet.ipv6.schema import jumbogram_errors
 from pcapkit.utilities import config
 from pcapkit.utilities.conformance import nonconforming
-from pcapkit.utilities.contextvars import frame_depth
+from pcapkit.utilities.contextvars import frame_depth, rebuilding
 from pcapkit.utilities.exceptions import ProtocolError
 
 if TYPE_CHECKING:
@@ -137,11 +137,15 @@ class IPv6(IP[Data_IPv6, Schema_IPv6],
 
     .. versionchanged:: 1.10.0
 
-       A packet making an error :rfc:`2675#section-3` has a receiver detect is
-       read on and warned of, once per error, where it was refused, and a
-       construction still refuses it; :envvar:`PCAPKIT_MIMIC` follows each
-       engine, as :ref:`mimic-mode-ipv6` lists (:issue:`3270`). Beside a Jumbo
-       Payload option, a non-zero Payload Length sizes the payload.
+       * A packet making an error :rfc:`2675#section-3` has a receiver detect
+         is read on and warned of, once per error, where it was refused, and a
+         construction still refuses it; :envvar:`PCAPKIT_MIMIC` follows each
+         engine, as :ref:`mimic-mode-ipv6` lists (:issue:`3270`). Beside a
+         Jumbo Payload option, a non-zero Payload Length sizes the payload.
+       * A rebuild from
+         :meth:`~pcapkit.protocols.internet.internet.Internet.from_data` warns
+         of its extension headers once per offending field, as its parse does,
+         where it warned twice (:issue:`3401`).
 
     """
 
@@ -506,10 +510,15 @@ class IPv6(IP[Data_IPv6, Schema_IPv6],
         upper = cls._make_payload(data)
         payload = upper  # type: bytes | ProtocolBase
 
-        # NOTE: The extension headers sit between this header and the upper
-        # layer payload, so they are rebuilt in wire order ahead of it.
+        # NOTE: Rebuilt in wire order ahead of the upper layer, and quietly, as a payload is: this
+        # header's parse walks the same octets and reports what they carry, once (#2711, #3401).
         if chain:
-            payload = b''.join(proto.from_data(info).data for proto, info in chain) + upper.data
+            token = rebuilding.set(True)
+            try:
+                headers = b''.join(proto.from_data(info).data for proto, info in chain)
+            finally:
+                rebuilding.reset(token)
+            payload = headers + upper.data
 
         return {
             'traffic_class': data['class'],
