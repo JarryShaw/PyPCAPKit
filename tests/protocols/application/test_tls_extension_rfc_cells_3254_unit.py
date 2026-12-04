@@ -161,8 +161,6 @@ class RfcCellTests(unittest.TestCase):
                 ('an OCSPResponse past the body', 5, CT, b'\x01' + b'\x00\x00\x09' + DER),
                 ('octets after the OCSPResponse', 5, CT, STATUS + b'\x00'),
                 ('a status type alone', 5, CT, b'\x01'),
-                ('a status_request request in a CertificateRequest', 5, CR, b'\x01' + _vec(b'') + _vec(b'')),
-                ('an SCT list in a CertificateRequest', 18, CR, SCTS),
                 ('an odd algorithm list', 27, CR, b'\x03\x00\x02\x00'),
                 ('a 3-octet max_early_data_size', 42, NST, MAX_EARLY[1:]),
                 ('a 5-octet max_early_data_size', 42, NST, MAX_EARLY + b'\x00'),
@@ -174,6 +172,23 @@ class RfcCellTests(unittest.TestCase):
                     made = proto._make_tls_extensions([ext], msg_type=msg_type)  # pylint: disable=protected-access
                     self.assertEqual(made.hex(), _ext(code, body).hex())
                     self.assertEqual(logs.messages, [])
+
+    def test_a_body_held_where_the_rfc_defines_it_empty_stays_raw_and_warns(self) -> None:
+        """A ``CertificateRequest``'s ``status_request`` and ``signed_certificate_timestamp`` are empty,
+        so octets there warn, under ``wireshark`` too (#3395)."""
+        from pcapkit.utilities.logging import logger
+
+        proto = _proto(dtls=False)
+        for name, code, body in (('a status_request request', 5, b'\x01' + _vec(b'') + _vec(b'')),
+                                 ('an SCT list', 18, SCTS)):
+            for value in (None, 'wireshark'):
+                with self.subTest(case=name, mimic=value), mimic(value), capture(logger) as logs:
+                    ext, = proto._read_tls_extensions(_ext(code, body), msg_type=CR)  # pylint: disable=protected-access
+                    self.assertEqual(ext.data, body)
+                    made = proto._make_tls_extensions([ext], msg_type=CR)  # pylint: disable=protected-access
+                    self.assertEqual(made.hex(), _ext(code, body).hex())
+                    self.assertEqual(logs.messages, [
+                        ('WARNING', f'{proto.alias}: [Extension {code}] invalid extension_data: not empty')])
 
     def test_dpkt_reads_as_unset(self) -> None:
         """``scapy`` reads these cells as Scapy does, which

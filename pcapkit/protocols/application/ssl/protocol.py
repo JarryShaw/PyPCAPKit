@@ -1103,8 +1103,9 @@ class SSL(Application[_PT, _ST], Generic[_PT, _ST]):  # pylint: disable=abstract
        An extension breaking a vector bound or value rule warns on a parse and
        is refused on a construction (:issue:`3272`), and so does one under
        ``'wireshark'`` that Wireshark reads on but flags (:issue:`3316`), and a
-       ``ClientHello``'s body its RFC defines empty that holds octets
-       (:issue:`3357`).
+       body its RFC defines empty in the message carrying it that holds octets,
+       in a ``ClientHello`` (:issue:`3357`) or another message
+       (:issue:`3395`).
 
     """
 
@@ -3971,15 +3972,24 @@ class SSL(Application[_PT, _ST], Generic[_PT, _ST]):  # pylint: disable=abstract
         ``ClientHello``'s ``supported_versions`` of an odd number of octets
         (:rfc:`9846#section-4.3.1`), an ``encrypted_client_hello`` config's
         ``cipher_suites`` of no whole number of 4-octet suites
-        (:rfc:`9849#section-4`), and a ``ClientHello``'s ``extension_data`` that
-        holds octets where its RFC defines it empty (:func:`_defined_empty`,
-        :issue:`3357`), are kept as the extension's octets, and reported too;
-        Wireshark's ``ssl_add_vector`` and ``ssl_end_vector`` flag each
-        (:issue:`3316`). That last covers ``signed_certificate_timestamp``, which
-        a client should send empty (:rfc:`6962#section-3.3.1`),
-        ``extended_main_secret`` (:rfc:`7627#section-5.1`), ``early_data``
-        (:rfc:`9846#section-4.3.10`) and ``post_handshake_auth``
-        (:rfc:`9846#section-4.3.6`).
+        (:rfc:`9849#section-4`), and an ``extension_data`` that holds octets
+        where its RFC defines it empty in the message carrying it
+        (:func:`_defined_empty`, :issue:`3357`, :issue:`3395`), are kept as the
+        extension's octets, and reported too; Wireshark's ``ssl_add_vector`` and
+        ``ssl_end_vector`` flag each (:issue:`3316`). That last covers
+        ``signed_certificate_timestamp`` in a ``ClientHello``, which a client
+        should send empty (:rfc:`6962#section-3.3.1`), or a
+        ``CertificateRequest``, a request as a client's is;
+        ``extended_main_secret`` in either hello (:rfc:`7627#section-5.1`);
+        ``early_data`` in a ``ClientHello`` or ``EncryptedExtensions``
+        (:rfc:`9846#section-4.3.10`); ``post_handshake_auth`` in a
+        ``ClientHello`` (:rfc:`9846#section-4.3.6`); ``server_name`` in a
+        ``ServerHello`` (:rfc:`6066#section-3`) or ``EncryptedExtensions``,
+        where TLS 1.3 sends it (:rfc:`9846#section-4.3`); and ``status_request``
+        in a ``ServerHello`` (:rfc:`6066#section-8`) or ``CertificateRequest``
+        (:rfc:`9846#section-4.5.1.1`). Under ``'scapy'``, such a
+        ``server_name`` of one octet is refused, as ``TLS_Ext_ServerName`` reads
+        two for its list's length.
 
         Args:
             ext_type: Extension type.
@@ -4006,11 +4016,12 @@ class SSL(Application[_PT, _ST], Generic[_PT, _ST]):  # pylint: disable=abstract
                 and data and data[0] + 1 == len(data) and data[0] % 2):
             self._conform(f'[Extension {ext_type}] invalid versions: an odd number of octets',
                           refused_by=('scapy',), flagged_by=_WIRESHARK)
-        if (isinstance(data, bytes) and data and msg_type == Enum_HandshakeType.client_hello
-                and _defined_empty(ext_type, msg_type, dtls=self._dtls)):
-            # NOTE: each such type's case in ssl_dissect_hnd_extension reads nothing in a
-            # ClientHello, so ssl_end_vector flags the octets (#3357).
-            self._conform(f'[Extension {ext_type}] invalid extension_data: not empty', flagged_by=_WIRESHARK)
+        if isinstance(data, bytes) and data and _defined_empty(ext_type, msg_type, dtls=self._dtls):
+            # NOTE: each such type's case in ssl_dissect_hnd_extension reads nothing in that message, so
+            # ssl_end_vector flags the octets; TLS_Ext_ServerName fails on a lone one (#3357, #3395).
+            lone = ext_type == Enum_ExtensionType.server_name and len(data) == 1
+            self._conform(f'[Extension {ext_type}] invalid extension_data: not empty',
+                          refused_by=('scapy',) if lone else (), flagged_by=_WIRESHARK)
 
     def _conform(self, message: 'str', *, refused_by: 'tuple[str, ...]' = (),
                  flagged_by: 'tuple[str, ...]' = (), permitted: 'bool' = False) -> 'None':

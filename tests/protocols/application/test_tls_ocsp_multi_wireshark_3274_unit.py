@@ -189,13 +189,23 @@ class WiresharkReadTests(unittest.TestCase):
                 ('octets after the list', CT, STATUS + b'\x00'),
                 ('octets after the request', CH, REQUEST + b'\x00'),
                 ('a responder list past the request', CH, b'\x02' + b'\x00\x0b' + RESPONDER + _vec(b'')),
-                ('a request in a ServerHello', SH, REQUEST),
         ):
             with self.subTest(case=name), mimic('wireshark'), capture(logger) as logs:
                 ext, = proto._read_tls_extensions(_ext(5, body), msg_type=msg_type)  # pylint: disable=protected-access
                 self.assertEqual(ext.data, body)
                 self.assertEqual(proto._make_tls_extensions([ext], msg_type=msg_type), _ext(5, body))  # pylint: disable=protected-access
                 self.assertEqual(logs.messages, [])
+
+    def test_a_request_in_a_server_hello_stays_raw_and_warns(self) -> None:
+        """A ``ServerHello``'s ``status_request`` is empty, so a request there warns (#3395)."""
+        from pcapkit.utilities.logging import logger
+
+        proto = _proto(dtls=False)
+        with mimic('wireshark'), capture(logger) as logs:
+            ext, = proto._read_tls_extensions(_ext(5, REQUEST), msg_type=SH)  # pylint: disable=protected-access
+            self.assertEqual(ext.data, REQUEST)
+            self.assertEqual(proto._make_tls_extensions([ext], msg_type=SH), _ext(5, REQUEST))  # pylint: disable=protected-access
+        self.assertEqual(logs.messages, [('WARNING', f'{proto.alias}: [Extension 5] invalid extension_data: not empty')])
 
 
 class WiresharkMakeTests(unittest.TestCase):
