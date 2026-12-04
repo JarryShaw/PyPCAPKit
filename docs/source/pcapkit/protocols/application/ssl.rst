@@ -370,25 +370,33 @@ by the rules on :ref:`Engine Support <mimic-mode>`.
        ``cipher_suites``, empty ``legacy_compression_methods``
        (:rfc:`9846#section-4.2.2`), a ``cookie`` over 32 octets in a
        ``ClientHello`` whose ``client_version``, not its record's version, is
-       DTLS 1.0's (:rfc:`4347#section-4.2.1`), and the ``extensions`` of a
-       ``ClientHello`` offering TLS 1.3 or DTLS 1.3 under 7 or 8 octets
+       DTLS 1.0's (:rfc:`4347#section-4.2.1`), a ``cookie`` that is not empty
+       in a ``ClientHello`` whose ``supported_versions`` offers DTLS 1.3 alone,
+       passing over GREASE values (:rfc:`9147#section-5.3`,
+       :rfc:`8701#section-2`), and the ``extensions`` of a ``ClientHello``
+       offering TLS 1.3 or DTLS 1.3 under 7 or 8 octets
        (:rfc:`9147#section-5.3`) warn on a parse and are refused on a
        construction; an odd ``cipher_suites`` is kept as its octets. A DTLS 1.2
-       or 1.3 ``cookie`` is read and built silently up to 255 octets
-       (:rfc:`6347#section-4.2.1`, :rfc:`9147#section-5.3`). A construction
+       ``cookie``, and a DTLS 1.3 one where DTLS 1.2 is offered too, are read
+       and built silently up to 255 octets (:rfc:`6347#section-4.2.1`,
+       :rfc:`9147#section-5.3`, :issue:`3365`). A construction
        holds the ``ClientHello`` a DTLS fragment is made from to these rules and
        to its extensions', as a whole one is, though a parse reads a fragment's
        body as its octets (:rfc:`6347#section-4.2.3`, :issue:`3362`)
    * -
      - ``wireshark``
      - an empty or odd ``cipher_suites``, empty
-       ``legacy_compression_methods`` and a DTLS 1.0 ``cookie`` over 32 octets
-       are as unset, as ``ssl_dissect_hnd_cli_hello`` reads each vector through
+       ``legacy_compression_methods``, a DTLS 1.0 ``cookie`` over 32 octets and
+       a DTLS 1.3-only hello's ``cookie`` over 32 octets are as unset, as
+       ``ssl_dissect_hnd_cli_hello`` reads each vector through
        ``ssl_add_vector``, which flags one outside its bound, and the whole
        suites of an odd one, ``ssl_end_vector`` flagging the octet left
        (:issue:`3316`). It bounds the ``cookie`` by 32 octets whatever the
-       version, so a DTLS 1.2 or 1.3 one over 32, which its RFC allows, warns
-       on a parse and a construction but is built (:issue:`3354`). The others
+       version and checks nothing more, so a DTLS 1.2 one over 32, and a DTLS
+       1.3 one where DTLS 1.2 is offered too, which their RFCs allow, warn on a
+       parse and a construction but are built (:issue:`3354`), and a DTLS
+       1.3-only hello's of up to 32 octets is read and built silently
+       (:issue:`3365`). The others
        are read and built silently, as ``ssl_dissect_hnd_hello_common`` reads a
        session ID of any length and ``ssl_dissect_hnd_extension`` bounds no list
        (:file:`dissectors/packet-tls-utils.c`)
