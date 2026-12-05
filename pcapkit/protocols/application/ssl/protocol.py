@@ -3307,14 +3307,7 @@ class SSL(Application[_PT, _ST], Generic[_PT, _ST]):  # pylint: disable=abstract
             body_bytes = self._read_octets(fragment, pos, size=body_length, what='handshake body')
             pos += body_length
 
-            if not is_fragmented and msg_type == Enum_HandshakeType.client_hello:
-                body = self._read_tls_client_hello(body_bytes, dtls=dtls)  # type: Any
-            elif not is_fragmented and msg_type == Enum_HandshakeType.server_hello:
-                body = self._read_tls_server_hello(body_bytes)
-            elif not is_fragmented and msg_type == Enum_HandshakeType.encrypted_extensions:
-                body = self._read_tls_encrypted_extensions(body_bytes)
-            else:
-                body = body_bytes
+            body = body_bytes if is_fragmented else self._read_tls_handshake_body(msg_type, body_bytes, dtls=dtls)
 
             if dtls:
                 messages.append(Data_DTLSHandshake(
@@ -3332,8 +3325,10 @@ class SSL(Application[_PT, _ST], Generic[_PT, _ST]):  # pylint: disable=abstract
         inverse of :meth:`_read_tls_handshake_messages`.
 
         A DTLS fragment's body is read as its octets, so a construction reads the
-        ``ClientHello`` one is made from with :meth:`_read_tls_client_hello`,
-        holding it to the rules a whole hello is held to (:issue:`3362`).
+        decoded ``ClientHello``, ``ServerHello`` or ``EncryptedExtensions`` one is
+        made from with :meth:`_read_tls_handshake_body`, holding it to the rules a
+        whole message of its ``msg_type`` is held to (:issue:`3362`,
+        :issue:`3403`).
 
         Args:
             messages: Handshake messages, as returned by
@@ -3351,14 +3346,13 @@ class SSL(Application[_PT, _ST], Generic[_PT, _ST]):  # pylint: disable=abstract
             ProtocolError: If a fragmented DTLS message's body does not yield
                 exactly ``fragment_length`` octets, which a fragment carries
                 (:rfc:`6347#section-4.2.3`), or, on a construction, the
-                ``ClientHello`` a fragment is made from breaks a rule
-                :meth:`_read_tls_client_hello` refuses.
+                message a fragment is made from breaks a rule
+                :meth:`_read_tls_handshake_body` refuses.
 
         Warns:
-            ProtocolWarning: On a construction, of a value in that
-                ``ClientHello`` its RFC allows but the engine
-                :data:`~pcapkit.utilities.config.MIMIC` names flags, as
-                :meth:`_read_tls_client_hello` reports it.
+            ProtocolWarning: On a construction, of a value in that message its
+                RFC allows but the engine :data:`~pcapkit.utilities.config.MIMIC`
+                names flags, as :meth:`_read_tls_handshake_body` reports it.
 
         """
         out = bytearray()
@@ -3368,15 +3362,14 @@ class SSL(Application[_PT, _ST], Generic[_PT, _ST]):  # pylint: disable=abstract
                 continue
 
             body = message.body
+            whole = None  # type: Optional[bytes]
             if isinstance(body, Data_ClientHello):
-                body_bytes = self._make_tls_client_hello(body, dtls=dtls)
+                whole = self._make_tls_client_hello(body, dtls=dtls)
             elif isinstance(body, Data_ServerHello):
-                body_bytes = self._make_tls_server_hello(body)
+                whole = self._make_tls_server_hello(body)
             elif isinstance(body, Data_EncryptedExtensions):
-                body_bytes = self._make_tls_encrypted_extensions(body)
-            else:
-                body_bytes = bytes(body)
-            whole = body_bytes
+                whole = self._make_tls_encrypted_extensions(body)
+            body_bytes = bytes(body) if whole is None else whole
 
             # NOTE: the message's ``length`` is trusted only for a fragmented DTLS message;
             # otherwise it is recomputed from ``body_bytes``, so a rebuild stays exact.
@@ -3397,11 +3390,11 @@ class SSL(Application[_PT, _ST], Generic[_PT, _ST]):  # pylint: disable=abstract
             else:
                 fragment_length = len(body_bytes)
 
-            # NOTE: a fragment's body is read as its octets, so a construction reads the hello
-            # it is made from here, holding it to a whole hello's rules (#3362).
-            if (dtls and isinstance(body, Data_ClientHello) and constructing.get() == 'fields'
+            # NOTE: a fragment's body is read as its octets, so a construction reads the decoded
+            # message it is made from here, as a whole one of its msg_type is read (#3362, #3403).
+            if (dtls and whole is not None and constructing.get() == 'fields'
                     and (message.fragment_offset or fragment_length != length)):
-                self._read_tls_client_hello(whole, dtls=True)
+                self._read_tls_handshake_body(message.msg_type, whole, dtls=True)
 
             out += self._make_pack(int(message.msg_type), size=1) + self._make_pack(length, size=3)
             if dtls:
@@ -3410,6 +3403,41 @@ class SSL(Application[_PT, _ST], Generic[_PT, _ST]):  # pylint: disable=abstract
                         + self._make_pack(fragment_length, size=3))
             out += body_bytes
         return bytes(out)
+
+    def _read_tls_handshake_body(self, msg_type: 'Enum_HandshakeType', body: 'bytes', *,
+                                 dtls: 'bool') -> 'Any':
+        """Decode a whole handshake message's body by its ``msg_type``.
+
+        :meth:`_read_tls_handshake_messages` reads an unfragmented message with
+        it, and :meth:`_make_tls_handshake_messages` the decoded message a DTLS
+        fragment is made from, so each is held to the same rules
+        (:issue:`3403`).
+
+        Args:
+            msg_type: Handshake message type.
+            body: The whole message's body.
+            dtls: Whether this is a DTLS message, as for
+                :meth:`_read_tls_client_hello`.
+
+        Returns:
+            The decoded ``ClientHello``, ``ServerHello`` or
+            ``EncryptedExtensions``, or ``body`` for any other type.
+
+        Raises:
+            ProtocolError: If ``body`` is malformed, or breaks a rule its
+                reader refuses.
+
+        Warns:
+            ProtocolWarning: Of a rule its reader reports.
+
+        """
+        if msg_type == Enum_HandshakeType.client_hello:
+            return self._read_tls_client_hello(body, dtls=dtls)
+        if msg_type == Enum_HandshakeType.server_hello:
+            return self._read_tls_server_hello(body)
+        if msg_type == Enum_HandshakeType.encrypted_extensions:
+            return self._read_tls_encrypted_extensions(body)
+        return body
 
     def _read_tls_client_hello(self, body: 'bytes', *, dtls: 'bool') -> 'Data_ClientHello':
         """Decode a ``ClientHello`` handshake message body.

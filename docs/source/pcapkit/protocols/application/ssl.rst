@@ -119,6 +119,7 @@ accepting bytes that cannot be a genuine record.
    .. automethod:: _read_tls_content
    .. automethod:: _read_tls_handshake_messages
    .. automethod:: _make_tls_handshake_messages
+   .. automethod:: _read_tls_handshake_body
    .. automethod:: _read_tls_client_hello
    .. automethod:: _read_tls_server_hello
    .. automethod:: _read_tls_encrypted_extensions
@@ -379,10 +380,7 @@ by the rules on :ref:`Engine Support <mimic-mode>`.
        construction; an odd ``cipher_suites`` is kept as its octets. A DTLS 1.2
        ``cookie``, and a DTLS 1.3 one where DTLS 1.2 is offered too, are read
        and built silently up to 255 octets (:rfc:`6347#section-4.2.1`,
-       :rfc:`9147#section-5.3`, :issue:`3365`). A construction
-       holds the ``ClientHello`` a DTLS fragment is made from to these rules and
-       to its extensions', as a whole one is, though a parse reads a fragment's
-       body as its octets (:rfc:`6347#section-4.2.3`, :issue:`3362`)
+       :rfc:`9147#section-5.3`, :issue:`3365`)
    * -
      - ``wireshark``
      - an empty or odd ``cipher_suites``, empty
@@ -500,6 +498,30 @@ by the rules on :ref:`Engine Support <mimic-mode>`.
        :file:`scapy/layers/tls/keyexchange_tls13.py`,
        :file:`scapy/layers/tls/crypto/groups.py`); a DTLS one's as unset, as
        Scapy dissects no DTLS
+   * - DTLS handshake fragments, :meth:`SSL._make_tls_handshake_messages
+       <pcapkit.protocols.application.ssl.protocol.SSL._make_tls_handshake_messages>`
+     - unset
+     - a construction holds a fragment made from a decoded ``ClientHello``,
+       ``ServerHello`` or ``EncryptedExtensions`` to every rule a whole message
+       of its ``msg_type`` is held to, its extensions' included, though a parse
+       reads a fragment's body as its octets
+       (:rfc:`6347#section-4.2.3`, :rfc:`9147#section-5.5`, :issue:`3362`,
+       :issue:`3403`)
+   * -
+     - ``wireshark``
+     - a parse reads a fragment as its octets and a construction holds one
+       as its whole message is held, as ``dissect_dtls_handshake`` skips a
+       fragment until ``fragment_add`` has reassembled its message, then
+       dissects the whole one (:file:`dissectors/packet-dtls.c`)
+   * -
+     - ``dpkt``
+     - as unset, since DPKT has no DTLS dissector: ``UDP`` keeps a datagram's
+       payload as octets (:file:`dpkt/udp.py`)
+   * -
+     - ``scapy``
+     - as unset, since Scapy has no DTLS layer: ``Packet.guess_payload_class``
+       finds no binding for its port and reads the payload as ``Raw``
+       (:file:`scapy/packet.py`)
 
 Header Schemas
 --------------
