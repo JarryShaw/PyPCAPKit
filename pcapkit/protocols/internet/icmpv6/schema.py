@@ -381,7 +381,9 @@ def nd_option_length_mimic(engine: 'str', option: 'NDOption', mismatch: 'LengthM
         and reports it, as :ref:`ICMPv6's Mimic Mode table <mimic-mode-icmpv6>`
         lists for each engine: Wireshark flags octets a long one leaves, and
         Scapy frames an option its classes fix the fields of by them
-        (:issue:`3296`), and an RDNSS option of an even Length by its whole
+        (:issue:`3296`), a Source or Target Link-Layer Address option's
+        among them, as :func:`link_layer_address_length` reads it
+        (:issue:`3415`), and an RDNSS option of an even Length by its whole
         addresses (:issue:`3407`).
 
     .. versionadded:: 1.10.0
@@ -395,6 +397,7 @@ def nd_option_length_mimic(engine: 'str', option: 'NDOption', mismatch: 'LengthM
         return None
     if engine == 'scapy':
         fixed = option.type in (
+            Enum_NDOption.Source_Link_layer_Address, Enum_NDOption.Target_Link_layer_Address,
             Enum_NDOption.Prefix_Information, Enum_NDOption.MTU, Enum_NDOption.Advertisement_Interval_Option,
             Enum_NDOption.Home_Agent_Information_Option, Enum_NDOption.PREF64_option,
         )
@@ -402,6 +405,29 @@ def nd_option_length_mimic(engine: 'str', option: 'NDOption', mismatch: 'LengthM
         listed = option.type == Enum_NDOption.Recursive_DNS_Server_Option and mismatch.declared > mismatch.fields
         return 'fields' if mismatch.fields <= mismatch.left and (fixed or listed) else 'accept'
     return None
+
+
+def link_layer_address_length(pkt: 'dict[str, Any]') -> 'int':
+    """Length of :attr:`LinkLayerAddressOption.link_layer_address`.
+
+    Args:
+        pkt: Option unpacked so far.
+
+    Returns:
+        The octets its Length declares past the Type and Length, as
+        :func:`nd_option_length` gives them (:rfc:`4861#section-4.6.1`). Under
+        :data:`~pcapkit.utilities.config.MIMIC` ``'scapy'``, six whatever the
+        Length, as Scapy 2.8.0's ``ICMPv6NDOptSrcLLAddr`` and
+        ``ICMPv6NDOptDstLLAddr`` read a ``SourceMACField``, the octets past
+        them read as the next option, as :func:`nd_option_length_mimic` has it
+        (:issue:`3415`).
+
+    .. versionadded:: 1.10.0
+
+    """
+    if config.MIMIC == 'scapy':
+        return 6
+    return nd_option_length(pkt, 2)
 
 
 def rdnss_address_length(pkt: 'dict[str, Any]') -> 'int':
@@ -798,8 +824,9 @@ class LinkLayerAddressOption(NDOption, code=[Enum_NDOption.Source_Link_layer_Add
 
     """
 
-    #: Link-layer address, laid out as the link's own specification gives.
-    link_layer_address: 'bytes' = BytesField(length=lambda pkt: nd_option_length(pkt, 2))
+    #: Link-layer address, laid out as the link's own specification gives, see
+    #: :func:`link_layer_address_length`.
+    link_layer_address: 'bytes' = BytesField(length=link_layer_address_length)
 
     if TYPE_CHECKING:
         def __init__(self, type: 'Enum_NDOption', length: 'int', link_layer_address: 'bytes') -> 'None': ...

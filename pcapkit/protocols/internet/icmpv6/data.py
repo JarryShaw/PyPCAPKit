@@ -520,7 +520,9 @@ class LinkLayerAddressOption(NDOption):
     """
 
     #: Link-layer address, as captured, laid out and padded as the link's own
-    #: specification gives, e.g. six octets on Ethernet (:rfc:`2464#section-6`).
+    #: specification gives, e.g. six octets on Ethernet (:rfc:`2464#section-6`);
+    #: six whatever the Length under :data:`~pcapkit.utilities.config.MIMIC`
+    #: ``'scapy'`` (:issue:`3415`).
     link_layer_address: 'bytes'
 
     if TYPE_CHECKING:
