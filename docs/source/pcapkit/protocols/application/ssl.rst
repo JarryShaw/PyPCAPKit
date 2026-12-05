@@ -497,17 +497,22 @@ by the rules on :ref:`Engine Support <mimic-mode>`.
        for ``server_name`` and ``status_request`` what ``TLS_Ext_ServerName``'s
        list or ``TLS_Ext_CSR``'s request cannot read, kept as a ``Raw`` item by
        ``PacketListField.getfield`` (:file:`scapy/fields.py`) or, past
-       ``servernameslen``, a ``Raw`` payload. But such a
-       ``server_name`` of one octet, an odd ``supported_versions`` and an empty
+       ``servernameslen``, a ``Raw`` payload. But such a ``server_name`` of one
+       octet and a ``ClientHello``'s, which every other value keeps as its
+       octet silently, as no ``ServerNameList`` reads from it
+       (:issue:`3425`), an odd ``supported_versions`` and an empty
        ``key_exchange`` of a curve ``_tls_named_curves`` lists are refused, as
-       ``_TLSMsgListField.m2i`` keeps a message as ``Raw`` where
-       ``TLS_Ext_ServerName`` reads its two-octet ``servernameslen`` past the
-       body, or ``TLS_Ext_SupportedVersion_CH`` or
-       ``KeyShareEntry.post_dissection`` fails
-       (:file:`scapy/layers/tls/record.py`,
+       ``_TLSMsgListField.m2i`` keeps a message and the messages after it in
+       its record as one ``Raw`` where ``TLS_Ext_ServerName`` reads its
+       two-octet ``servernameslen`` past the body, or
+       ``TLS_Ext_SupportedVersion_CH`` or ``KeyShareEntry.post_dissection``
+       fails (:file:`scapy/layers/tls/record.py`,
        :file:`scapy/layers/tls/keyexchange_tls13.py`,
-       :file:`scapy/layers/tls/crypto/groups.py`); a DTLS one's as unset, as
-       Scapy dissects no DTLS
+       :file:`scapy/layers/tls/crypto/groups.py`). Scapy still reads a message
+       before it and a record after it, which :mod:`pcapkit` does not follow,
+       as a record that fails to decode is ``Raw`` with all after it
+       (:mod:`pcapkit.protocols.application.tls.protocol`). A DTLS one's as
+       unset, as Scapy dissects no DTLS
    * - DTLS handshake fragments, :meth:`SSL._make_tls_handshake_messages
        <pcapkit.protocols.application.ssl.protocol.SSL._make_tls_handshake_messages>`
      - unset
