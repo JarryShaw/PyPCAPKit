@@ -198,8 +198,18 @@ by the rules on :ref:`Engine Support <mimic-mode>`.
        does not follow, as the failure is the lookup's rather than the octets'.
        Where another type's structure is not empty, an empty body stays raw,
        though its Scapy class reads one with no field, as that reading holds no
-       value of the structure. A DTLS record's as unset, as Scapy dissects no
-       DTLS.
+       value of the structure. But an empty ``key_share`` in a ``ServerHello``
+       is refused, as ``TLS_Ext_KeyShare_SH`` reads its ``server_share``
+       through a ``PacketLenField`` bounded by its ``len``, which reads none
+       from no octets, and its ``post_dissection`` then fails on the share it
+       lacks, so ``_TLSMsgListField.m2i`` keeps the hello and the messages
+       after it in its record as one ``Raw``
+       (:file:`scapy/layers/tls/keyexchange_tls13.py`, :file:`scapy/fields.py`,
+       :file:`scapy/layers/tls/record.py`, :issue:`3408`). Scapy still reads a
+       message before it and a record after it, which :mod:`pcapkit` does not
+       follow, as a record that fails to decode is ``Raw`` with all after it
+       (:mod:`pcapkit.protocols.application.tls.protocol`). A DTLS record's as
+       unset, as Scapy dissects no DTLS.
    * - TLS, :meth:`SSL._read_ext_connection_id
        <pcapkit.protocols.application.ssl.protocol.SSL._read_ext_connection_id>`
      - unset

@@ -1098,8 +1098,9 @@ class SSL(Application[_PT, _ST], Generic[_PT, _ST]):  # pylint: disable=abstract
        (:issue:`3309`), each keeping a ``responder_id_list`` that is not
        ``ResponderID`` items as its octets (:issue:`3336`). With it at
        ``'scapy'``, each extension decodes in the messages Scapy reads it in
-       (:issue:`3264`), and a ``status_request``'s ``OCSPStatusRequest`` as
-       ``TLS_Ext_CSR`` reads it (:issue:`3351`).
+       (:issue:`3264`), a ``status_request``'s ``OCSPStatusRequest`` as
+       ``TLS_Ext_CSR`` reads it (:issue:`3351`), and an empty ``key_share`` in a
+       ``ServerHello`` is refused, as Scapy 2.8.0 refuses it (:issue:`3408`).
        An extension breaking a vector bound or value rule warns on a parse and
        is refused on a construction (:issue:`3272`), and so does one under
        ``'wireshark'`` that Wireshark reads on but flags (:issue:`3316`), and a
@@ -4017,7 +4018,11 @@ class SSL(Application[_PT, _ST], Generic[_PT, _ST]):  # pylint: disable=abstract
         in a ``ServerHello`` (:rfc:`6066#section-8`) or ``CertificateRequest``
         (:rfc:`9846#section-4.5.1.1`). Under ``'scapy'``, such a
         ``server_name`` of one octet is refused, as ``TLS_Ext_ServerName`` reads
-        two for its list's length.
+        two for its list's length, and so is an empty ``key_share`` in a TLS
+        ``ServerHello``, from which Scapy's ``TLS_Ext_KeyShare_SH`` reads no
+        ``server_share`` and fails (:issue:`3408`); under any other value it is
+        kept as its octets silently, as no ``KeyShareEntry``
+        (:rfc:`9846#section-4.3.8`) reads from it.
 
         Args:
             ext_type: Extension type.
@@ -4050,6 +4055,11 @@ class SSL(Application[_PT, _ST], Generic[_PT, _ST]):  # pylint: disable=abstract
             lone = ext_type == Enum_ExtensionType.server_name and len(data) == 1
             self._conform(f'[Extension {ext_type}] invalid extension_data: not empty',
                           refused_by=('scapy',) if lone else (), flagged_by=_WIRESHARK)
+        if (isinstance(data, bytes) and not data and ext_type == Enum_ExtensionType.key_share
+                and msg_type == Enum_HandshakeType.server_hello and self._mimic(('scapy',)) == 'refuse'):
+            # NOTE: Scapy 2.8.0's PacketLenField reads no server_share from a zero len, so
+            # TLS_Ext_KeyShare_SH.post_dissection fails; other values keep the octets (#3408).
+            self._conform(f'[Extension {ext_type}] invalid server_share: empty', refused_by=('scapy',))
 
     def _conform(self, message: 'str', *, refused_by: 'tuple[str, ...]' = (),
                  flagged_by: 'tuple[str, ...]' = (), permitted: 'bool' = False) -> 'None':
