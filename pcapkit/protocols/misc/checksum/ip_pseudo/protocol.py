@@ -473,7 +473,9 @@ class IP_Pseudo(ProtocolBase[Data_IP_Pseudo, Schema_IP_Pseudo],
         for header in ip.extension_headers.getlist(Enum_ExtensionHeader.IPv6_Route):  # type: ignore[arg-type]
             route = header.info
             seg_left = route.get('seg_left')
-            if seg_left is None or route.get('__short_read__') is not None:
+            # NOTE: ``__declared__`` holds octets that Scapy's span cut inside the routing type's fields, as a
+            # Type 2 home address (#3398); one Hdr Ext Len alone cuts records nothing, which #3429 takes.
+            if seg_left is None or route.get('__short_read__') is not None or route.get('__declared__') is not None:
                 raise ProtocolError(f'{self.alias}: Routing header of {ip.alias} not parsed; give dst')
             if not seg_left:
                 continue

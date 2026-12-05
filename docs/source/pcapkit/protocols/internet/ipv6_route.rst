@@ -97,21 +97,21 @@ by the rules on :ref:`Engine Support <mimic-mode>`.
      - ``scapy``
      - it is read and built silently as Scapy 2.8.0 reads it, but for a
        Segment Routing Header: ``IPv6ExtHdrRouting``'s
-       ``IP6ListField.getfield`` reads ``8 * Hdr Ext Len`` octets as whole
-       addresses and leaves the eight past them to the next layer, which
-       :attr:`IPv6_Route.length
+       ``IP6ListField.getfield`` reads the whole addresses of the
+       ``8 * Hdr Ext Len`` octets held and leaves the rest to the next layer,
+       which :attr:`IPv6_Route.length
        <pcapkit.protocols.internet.ipv6_route.protocol.IPv6_Route.length>` is
-       then short of. The routing type's reader takes the octets before them,
-       an RPL header losing its ``Pad`` octets first. A capture ending past
-       ``Hdr Ext Len`` but before those last eight octets is refused, a
-       ``Routing Type`` it cuts reading as ``0``, as Scapy 2.7.0 refused any
-       odd header, where 2.8.0 reads the whole addresses the cut leaves
-       (:issue:`3398`); one ending at or among them is read, the next layer
-       taking what it holds of them. A Segment Routing Header is as unset, as
-       ``IPv6ExtHdrSegmentRouting`` reads it by its own fields, which end with
-       its ``Hdr Ext Len`` while ``Last Entry``'s addresses fit in it; past that
-       :mod:`pcapkit` does not follow it, as it has no reader of that type
-       (:file:`scapy/layers/inet6.py`)
+       then short of: the last eight octets, or, where the capture ends before
+       them, those past the whole addresses it holds. The routing type's reader
+       takes the octets before them, an RPL header losing its ``Pad`` octets
+       first. A capture ending past ``Hdr Ext Len`` but before the first eight
+       octets is refused whatever the routing type, a ``Routing Type`` it cuts
+       reading as ``0``, as the fixed fields of ``IPv6ExtHdrRouting`` and
+       ``IPv6ExtHdrSegmentRouting`` fail there. Past them a Segment Routing
+       Header is as unset, as ``IPv6ExtHdrSegmentRouting`` reads it by its own
+       fields, which end with its ``Hdr Ext Len`` while ``Last Entry``'s
+       addresses fit in it; past that :mod:`pcapkit` does not follow it, as it
+       has no reader of that type (:file:`scapy/layers/inet6.py`)
    * - IPv6-Route, a Source Route header, :meth:`IPv6_Route._read_data_type_src
        <pcapkit.protocols.internet.ipv6_route.protocol.IPv6_Route._read_data_type_src>`
      - unset
@@ -177,7 +177,8 @@ by the rules on :ref:`Engine Support <mimic-mode>`.
        addresses whole and checks no ``Hdr Ext Len``
        (:file:`scapy/layers/inet6.py`). An odd one leaves its last eight octets
        to the next layer, as Scapy 2.8.0 reads any odd ``Hdr Ext Len``, so
-       under ``1`` the home address is a short read of no octets
+       under ``1``, or a capture ending before the home address does, the home
+       address is a short read of no octets
    * - IPv6-Route, a Type 2 header's ``Segments Left``,
        :meth:`IPv6_Route._read_data_type_2
        <pcapkit.protocols.internet.ipv6_route.protocol.IPv6_Route._read_data_type_2>`
@@ -229,9 +230,10 @@ by the rules on :ref:`Engine Support <mimic-mode>`.
      - they are read and built silently, as Scapy has no RPL class and
        ``IPv6ExtHdrRouting`` reads the ``CmprI``, ``CmprE`` and ``Pad`` word as
        its ``reserved`` field (:file:`scapy/layers/inet6.py`). An odd
-       ``Hdr Ext Len`` leaves the header's last eight octets to the next layer,
-       as Scapy 2.8.0 reads any, so ``Pad`` loses its octets first, and the
-       addresses keep the offsets ``Hdr Ext Len`` gives them
+       ``Hdr Ext Len`` leaves the header's last eight octets, or more where the
+       capture cuts it, to the next layer, as Scapy 2.8.0 reads any, so ``Pad``
+       loses its octets first, and the addresses keep the offsets
+       ``Hdr Ext Len`` gives them
    * - IPv6-Route, an RPL header's ``Segments Left``,
        :meth:`IPv6_Route._read_data_type_rpl
        <pcapkit.protocols.internet.ipv6_route.protocol.IPv6_Route._read_data_type_rpl>`
