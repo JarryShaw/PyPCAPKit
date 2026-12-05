@@ -332,7 +332,10 @@ class MLDv2Report(ICMPv6):
     #: Multicast address records (:rfc:`9777#section-5.2.5`).
     records: 'tuple[MulticastAddressRecord, ...]'
     #: Additional data (:rfc:`9777#section-5.2.12`), as captured; empty for a
-    #: conformant sender.
+    #: conformant sender, and under :data:`~pcapkit.utilities.config.MIMIC`
+    #: ``'scapy'`` the octets of a source the message ends inside where a
+    #: record's :attr:`~MulticastAddressRecord.num_sources` runs past it
+    #: (:issue:`3414`).
     data: 'bytes'
 
     if TYPE_CHECKING:

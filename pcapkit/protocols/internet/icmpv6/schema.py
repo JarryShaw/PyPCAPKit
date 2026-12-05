@@ -251,6 +251,55 @@ def mldv2_source_length(pkt: 'dict[str, Any]') -> 'int':
     return length
 
 
+def mldv2_record_source_length(pkt: 'dict[str, Any]') -> 'int':
+    """Length of :attr:`MulticastAddressRecord.sources`.
+
+    Args:
+        pkt: Packet data.
+
+    Returns:
+        16 octets for each of the Number of Sources (:rfc:`9777#section-5.2.8`).
+        Under :data:`~pcapkit.utilities.config.MIMIC` ``'scapy'``, those of the
+        whole addresses among the octets the message has left, as Scapy 2.8.0's
+        ``IP6ListField.getfield`` reads ``ICMPv6MLDMultAddrRec``'s, the rest
+        left to :attr:`MLDv2Report.data`, see :func:`mldv2_aux_data_length`
+        (:issue:`3414`).
+
+    .. versionadded:: 1.10.0
+
+    """
+    length = cast('int', pkt['num_sources']) * 16
+    if config.MIMIC == 'scapy':
+        return min(length, max(cast('int', pkt['__length__']), 0) // 16 * 16)
+    return length
+
+
+def mldv2_aux_data_length(pkt: 'dict[str, Any]') -> 'int':
+    """Length of :attr:`MulticastAddressRecord.aux_data`.
+
+    Args:
+        pkt: Packet data.
+
+    Returns:
+        4 octets for each 32-bit word of the Aux Data Len
+        (:rfc:`9777#section-5.2.7`). Under
+        :data:`~pcapkit.utilities.config.MIMIC` ``'scapy'``, where
+        :func:`mldv2_record_source_length` read fewer sources than counted,
+        at least the octets the message has left, which
+        :meth:`MLDv2Report.post_process` gives to :attr:`MLDv2Report.data` past
+        the Aux Data Len's, so that no record is read from them (:issue:`3414`).
+
+    .. versionadded:: 1.10.0
+
+    """
+    length = cast('int', pkt['aux_data_len']) * 4
+    # NOTE: On the packing path ``aux_data`` is already in ``pkt``; a list the data ends inside is a cut.
+    if (config.MIMIC == 'scapy' and 'aux_data' not in pkt and '__short_read__' not in pkt
+            and len(pkt['sources']) < cast('int', pkt['num_sources'])):
+        return max(length, cast('int', pkt['__length__']))
+    return length
+
+
 def nd_option_length(pkt: 'dict[str, Any]', offset: 'int') -> 'int':
     """Octets an ND option's Length declares past its first ``offset``.
 
@@ -559,14 +608,16 @@ class MulticastAddressRecord(Schema):
     num_sources: 'int' = UInt16Field()
     #: Multicast address.
     multicast_address: 'IPv6Address' = IPv6AddressField()
-    #: Source addresses (:rfc:`9777#section-5.2.10`).
+    #: Source addresses (:rfc:`9777#section-5.2.10`), see
+    #: :func:`mldv2_record_source_length`.
     sources: 'list[IPv6Address]' = ListField(
-        length=lambda pkt: pkt['num_sources'] * 16,
+        length=mldv2_record_source_length,
         item_type=IPv6AddressField(),
     )
-    #: Auxiliary data (:rfc:`9777#section-5.2.11`).
+    #: Auxiliary data (:rfc:`9777#section-5.2.11`), see
+    #: :func:`mldv2_aux_data_length`.
     aux_data: 'bytes' = BytesField(
-        length=lambda pkt: pkt['aux_data_len'] * 4,
+        length=mldv2_aux_data_length,
         default=b'',
     )
 
@@ -616,13 +667,27 @@ class MLDv2Report(ICMPv6Type, code=Enum_Type.Version_2_Multicast_Listener_Report
         A capture that ends past the records kept ends inside :attr:`data`, so the
         short read :meth:`unpack` recorded on :attr:`records` is moved there.
 
+        Under :data:`~pcapkit.utilities.config.MIMIC` ``'scapy'``, the octets the
+        last record's :attr:`~MulticastAddressRecord.aux_data` read past its Aux
+        Data Len's, see :func:`mldv2_aux_data_length`, are reclaimed as
+        :attr:`data` too (:issue:`3414`).
+
         """
+        consumed = -1
         if len(self.records) > self.num_records:
-            raw = self.__buffer__['records']
             valid = self.records[:self.num_records]
             consumed = len(self.__fields__['records'].pack(valid, {}))
-
             self.records = valid
+        elif self.records and config.MIMIC == 'scapy':
+            # NOTE: Scapy 2.8.0 leaves the octets of a source a record's list ends inside to the next layer (#3414).
+            last = self.records[-1]
+            aux, kept = last.__buffer__.get('aux_data', b''), 4 * last.aux_data_len
+            if len(aux) > kept:
+                last.aux_data = last.__buffer__['aux_data'] = aux[:kept]
+                consumed = len(self.__fields__['records'].pack(self.records, {}))
+
+        if consumed >= 0:
+            raw = self.__buffer__['records']
             self.data = raw[consumed:]
             self.__buffer__['records'] = raw[:consumed]
             self.__buffer__['data'] = raw[consumed:]
