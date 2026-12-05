@@ -485,8 +485,8 @@ class IP_Pseudo(ProtocolBase[Data_IP_Pseudo, Schema_IP_Pseudo],
             final = route.get('ip')
             if isinstance(final, tuple) and final:
                 final = final[-1]
-            # NOTE: A Type 2 home address its Hdr Ext Len cuts is no address either, but its routing data's
-            # short read (#3429).
+            # NOTE: A Type 2 home address or a Source Route's last address its Hdr Ext Len cuts is no address
+            # either, but its routing data's short read; the last whole address is not the last (#3429, #3439).
             if not isinstance(final, ipaddress.IPv6Address) or route.get('__short_read__') is not None:
                 raise ProtocolError(f'{self.alias}: final destination of Routing type '
                                     f'{route.type} not parsed; give dst')

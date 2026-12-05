@@ -157,6 +157,39 @@ by the rules on :ref:`Engine Support <mimic-mode>`.
      - it is read and built silently, as ``IPv6ExtHdrRouting`` reads
        ``segleft`` as a plain ``ByteField`` and checks it nowhere
        (:file:`scapy/layers/inet6.py`)
+   * - IPv6-Route, a Source Route header's last address an odd
+       ``Hdr Ext Len`` cuts, :meth:`IPv6_Route.read
+       <pcapkit.protocols.internet.ipv6_route.protocol.IPv6_Route.read>`
+     - unset
+     - its ``padding`` is the routing data's short read, which the info
+       records, so where segments are left :meth:`IP_Pseudo._destination
+       <pcapkit.protocols.misc.checksum.ip_pseudo.protocol.IP_Pseudo._destination>`
+       takes no final destination from the header (:rfc:`8200#section-8.1`),
+       nor its last whole address, and a checksum behind it has no
+       pseudo-header
+   * -
+     - ``wireshark``
+     - as unset, as the odd ``Hdr Ext Len`` is. ``dissect_routing6_rt0``
+       reads ``Hdr Ext Len / 2`` whole addresses and sets ``pinfo->dst``,
+       which TCP's checksum reads, to the last of them where there is one.
+       :mod:`pcapkit` takes that address only under ``scapy``, which hands the
+       eight octets past it to the next layer, and keeps
+       :rfc:`8200#section-8.1`'s derivation here
+       (:file:`dissectors/packet-ipv6.c`, :file:`dissectors/packet-tcp.c`)
+   * -
+     - ``dpkt``
+     - as unset. ``IP6.__bytes__`` puts the IPv6 Destination Address in the
+       pseudo-header behind any Routing header, a derivation :mod:`pcapkit`
+       follows under no value (:file:`dpkt/ip6.py`)
+   * -
+     - ``scapy``
+     - it is no short read, as ``IPv6ExtHdrRouting`` reads the whole addresses
+       and leaves the eight octets past them to the next layer, so the
+       pseudo-header takes the last of them, as ``in6_pseudoheader`` takes
+       ``addresses[-1]``. Under ``1`` there is none, and the pseudo-header
+       takes no destination where ``in6_pseudoheader`` falls back to the IPv6
+       Destination Address, a derivation :mod:`pcapkit` follows under no value
+       (:file:`scapy/layers/inet6.py`)
    * - IPv6-Route, a Type 2 header, :meth:`IPv6_Route._read_data_type_2
        <pcapkit.protocols.internet.ipv6_route.protocol.IPv6_Route._read_data_type_2>`
      - unset
