@@ -202,7 +202,8 @@ class SourceRoute(RoutingType, code=Enum_Routing.Source_Route):
 
     .. versionchanged:: 1.10.0
 
-       New field :attr:`padding` (:issue:`3380`).
+       New field :attr:`padding` (:issue:`3380`), an address wide where
+       ``Hdr Ext Len`` cuts one (:issue:`3439`).
 
     """
 
@@ -217,8 +218,9 @@ class SourceRoute(RoutingType, code=Enum_Routing.Source_Route):
         item_type=IPv6AddressField(),
     )
     #: Octets ``Hdr Ext Len`` declares past the addresses, which
-    #: :rfc:`2460#section-4.4` fixes at none.
-    padding: 'bytes' = PayloadField(default=b'')
+    #: :rfc:`2460#section-4.4` fixes at none: part of one more address, so the
+    #: field is an address wide and the header cutting it is its short read.
+    padding: 'bytes' = PayloadField(length=lambda pkt: 16 if pkt['__length__'] % 16 else 0, default=b'')
 
     if TYPE_CHECKING:
         def __init__(self, reserved: 'bytes', ip: 'list[IPv6Address | str | int | bytes]',
