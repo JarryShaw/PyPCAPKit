@@ -167,6 +167,8 @@ def _nd_option_overrides() -> 'dict[Any, dict[str, Any]]':
         Enum_NDOption.MTU: {'mtu': 1500},
         Enum_NDOption.Advertisement_Interval_Option: {'interval': 600000},
         Enum_NDOption.Home_Agent_Information_Option: {'preference': 10, 'lifetime': 1800},
+        Enum_NDOption.Source_Address_List: {'addresses': ['2001:db8::1', '2001:db8::2']},
+        Enum_NDOption.Target_Address_List: {'addresses': ['2001:db8::3']},
         Enum_NDOption.Nonce_option: {'nonce': bytes(range(1, 7))},
         Enum_NDOption.Route_Information_Option: {'prefix_length': 48, 'prf': 1, 'lifetime': 3600,
                                                  'prefix': '2001:db8:2::'},

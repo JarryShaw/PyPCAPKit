@@ -44,6 +44,7 @@ from pcapkit.protocols.internet.icmp.protocol import ICMP
 from pcapkit.protocols.internet.icmpv6.const import (_WIRESHARK_MAX_DNAME_LEN, DNSSL_NAME_LIMIT,
                                                      MLDV2_QUERY_SOURCES_OFFSET,
                                                      PREF64_PREFIX_LENGTH)
+from pcapkit.protocols.internet.icmpv6.data import AddressListOption as Data_AddressListOption
 from pcapkit.protocols.internet.icmpv6.data import \
     AdvertisementIntervalOption as Data_AdvertisementIntervalOption
 from pcapkit.protocols.internet.icmpv6.data import CaptivePortalOption as Data_CaptivePortalOption
@@ -87,6 +88,7 @@ from pcapkit.protocols.internet.icmpv6.data import RouterSolicitation as Data_Ro
 from pcapkit.protocols.internet.icmpv6.data import TimeExceeded as Data_TimeExceeded
 from pcapkit.protocols.internet.icmpv6.data import Unknown as Data_Unknown
 from pcapkit.protocols.internet.icmpv6.data import UnknownOption as Data_UnknownOption
+from pcapkit.protocols.internet.icmpv6.schema import AddressListOption as Schema_AddressListOption
 from pcapkit.protocols.internet.icmpv6.schema import \
     AdvertisementIntervalOption as Schema_AdvertisementIntervalOption
 from pcapkit.protocols.internet.icmpv6.schema import \
@@ -259,6 +261,9 @@ class ICMPv6(ICMP[Data_ICMPv6, Schema_ICMPv6],
        * - Home Agent Information
          - :meth:`~pcapkit.protocols.internet.icmpv6.protocol.ICMPv6._read_opt_home_agent_information`
          - :meth:`~pcapkit.protocols.internet.icmpv6.protocol.ICMPv6._make_opt_home_agent_information`
+       * - Source and Target Address List
+         - :meth:`~pcapkit.protocols.internet.icmpv6.protocol.ICMPv6._read_opt_address_list`
+         - :meth:`~pcapkit.protocols.internet.icmpv6.protocol.ICMPv6._make_opt_address_list`
        * - Nonce
          - :meth:`~pcapkit.protocols.internet.icmpv6.protocol.ICMPv6._read_opt_nonce`
          - :meth:`~pcapkit.protocols.internet.icmpv6.protocol.ICMPv6._make_opt_nonce`
@@ -299,6 +304,10 @@ class ICMPv6(ICMP[Data_ICMPv6, Schema_ICMPv6],
     .. versionchanged:: 1.9.0
 
        Decodes Neighbor Discovery (:rfc:`4861`) and its options.
+
+    .. versionchanged:: 1.10.0
+
+       Decodes the Source and Target Address List options (:rfc:`3122`).
 
     """
 
@@ -347,6 +356,8 @@ class ICMPv6(ICMP[Data_ICMPv6, Schema_ICMPv6],
             Enum_NDOption.MTU:                           'mtu',
             Enum_NDOption.Advertisement_Interval_Option: 'advertisement_interval',
             Enum_NDOption.Home_Agent_Information_Option: 'home_agent_information',
+            Enum_NDOption.Source_Address_List:           'address_list',
+            Enum_NDOption.Target_Address_List:           'address_list',
             Enum_NDOption.Nonce_option:                  'nonce',
             Enum_NDOption.Route_Information_Option:      'route_information',
             Enum_NDOption.Recursive_DNS_Server_Option:   'rdnss',
@@ -1585,6 +1596,73 @@ class ICMPv6(ICMP[Data_ICMPv6, Schema_ICMPv6],
             reserved=schema.reserved,
             preference=schema.preference,
             lifetime=schema.lifetime,
+        )
+
+    def _read_opt_address_list(self, schema: 'Schema_AddressListOption', *,
+                               options: 'NDOptions') -> 'Data_AddressListOption':  # pylint: disable=unused-argument
+        """Read ND Source or Target Address List option.
+
+        Structure of Source and Target Address List options [:rfc:`3122#section-3.1`]:
+
+        .. code-block:: text
+
+            0                   1                   2                   3
+            0 1 2 3 4 5 6 7 8 9 0 1 2 3 4 5 6 7 8 9 0 1 2 3 4 5 6 7 8 9 0 1
+           +-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+
+           |     Type      |    Length     |                               |
+           +-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+                               +
+           |                           Reserved                            |
+           +-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+
+           |                                                               |
+           +                                                               +
+           |                                                               |
+           +                         IPv6 Address                          +
+           |                                                               |
+           +                                                               +
+           |                                                               |
+           +-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+
+           ~                                                               ~
+           +-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+
+
+        A Length below 3 holds no address, under the minimum
+        :rfc:`3122#section-3.1` sets, and an even Length the octets of half
+        an address, which the option list reports, as
+        :func:`~pcapkit.protocols.internet.icmpv6.schema.address_list_length`
+        has it.
+
+        Args:
+            schema: parsed option schema
+            options: options parsed so far
+
+        Returns:
+            Parsed option data.
+
+        Raises:
+            ProtocolError: On a construction, if the Length is below 3, unless
+                :data:`~pcapkit.utilities.config.MIMIC` is ``'wireshark'`` or
+                ``'scapy'``, which read it silently.
+
+        Warns:
+            ProtocolWarning: If, on a parse or a rebuild, the Length is below
+                3, unless :data:`~pcapkit.utilities.config.MIMIC` is
+                ``'wireshark'`` or ``'scapy'``.
+
+        .. versionadded:: 1.10.0
+
+        """
+        if schema.length < 3:
+            nonconforming(f'{self.alias}: [OptNo {schema.type}] invalid Address List option length: '
+                          f'{schema.length}, below 3',
+                          mimic='accept' if config.MIMIC in ('wireshark', 'scapy') else None)
+        # NOTE: Addresses the capture cut off read as zeros, as the octets of any other field do; the
+        # whole ones scapy reads of a list the message ends inside are no cut (#3416).
+        cut = '__short_read__' in schema.__dict__
+        missing = (schema.length - 1) // 2 - len(schema.addresses) if cut else 0
+        return Data_AddressListOption(
+            type=schema.type,
+            length=schema.length * 8,
+            reserved=schema.reserved,
+            addresses=(*schema.addresses, *(ipaddress.IPv6Address(0),) * missing),
         )
 
     def _read_opt_nonce(self, schema: 'Schema_NonceOption', *,
@@ -2864,6 +2942,44 @@ class ICMPv6(ICMP[Data_ICMPv6, Schema_ICMPv6],
             reserved=self._make_octets(reserved, size=2, name='reserved'),
             preference=self._make_uint(preference, bits=16, name='preference'),
             lifetime=self._make_uint(lifetime, bits=16, name='lifetime'),
+        )
+
+    def _make_opt_address_list(self, type: 'Enum_NDOption',  # pylint: disable=redefined-builtin,unused-argument
+                               option: 'Optional[Data_AddressListOption]' = None, *,
+                               reserved: 'bytes' = b'\x00\x00\x00\x00\x00\x00',
+                               addresses: 'Iterable[IPv6Address | str | bytes | int]' = ('::',),
+                               **kwargs: 'Any') -> 'Schema_AddressListOption':
+        """Make ND Source or Target Address List option.
+
+        Args:
+            type: option type.
+            option: option data.
+            reserved: the six reserved octets.
+            addresses: IPv6 addresses of the interface, at least one
+                (:rfc:`3122#section-3.1`).
+            **kwargs: arbitrary keyword arguments.
+
+        Returns:
+            Constructed option schema.
+
+        Raises:
+            ProtocolError: If ``reserved`` is not six octets, or there are so
+                many addresses the option is longer than 255 units of 8 octets;
+                or, on a construction, if there is none, as
+                :meth:`_read_opt_address_list` refuses the Length 1 it builds.
+
+        .. versionadded:: 1.10.0
+
+        """
+        if option is not None:
+            reserved = option.reserved
+            addresses = option.addresses
+        address_list = list(addresses)
+        return Schema_AddressListOption(
+            type=type,
+            length=self._make_nd_length(8 + 16 * len(address_list), type=type),
+            reserved=self._make_octets(reserved, size=6, name='reserved'),
+            addresses=address_list,
         )
 
     def _make_opt_nonce(self, type: 'Enum_NDOption', option: 'Optional[Data_NonceOption]' = None, *,  # pylint: disable=redefined-builtin,unused-argument
