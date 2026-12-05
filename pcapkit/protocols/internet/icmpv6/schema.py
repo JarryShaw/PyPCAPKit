@@ -328,6 +328,36 @@ def _message_held(pkt: 'dict[str, Any]') -> 'bool':
     return frame_depth.get() > 0 and '__short_read__' not in pkt.get('__packet__', {})
 
 
+def _wireshark_additional_data(data: 'bytes', count: 'int') -> 'int':
+    """Octets of an MLDv2 Report's Additional Data that Wireshark reads a record past the end of.
+
+    Args:
+        data: Octets of a Report the data holds whole, past the 8 ahead of
+            its records: the records and the Additional Data
+            (:rfc:`9777#section-5.2.12`).
+        count: Number of Records.
+
+    Returns:
+        The octets past the ``count`` records ``dissect_mldrv2`` reads, as it
+        reads records on to the end of the message whatever Number of Records
+        counts, where a field of one past them runs past ``data``, ending the
+        frame "Malformed Packet"; otherwise ``-1`` (:issue:`3434`).
+
+    """
+    offset, length, index, start = 0, len(data), 0, -1
+    while offset < length:
+        if index == count:
+            start = offset
+        # NOTE: The 20 octets ahead of a record's sources (RFC 9777 section 5.2).
+        end = offset + 20
+        if end <= length:
+            end += 16 * int.from_bytes(data[offset + 2:offset + 4], 'big') + 4 * data[offset + 1]
+        if end > length:
+            return length - start if index >= count else -1
+        offset, index = end, index + 1
+    return -1
+
+
 def nd_option_length(pkt: 'dict[str, Any]', offset: 'int') -> 'int':
     """Octets an ND option's Length declares past its first ``offset``.
 
@@ -681,18 +711,74 @@ class MulticastAddressRecord(Schema):
                      sources: 'list[IPv6Address | str | bytes | int]', aux_data: 'bytes') -> 'None': ...
 
 
+class MLDv2RecordField(ListField[Schema]):
+    """The multicast address records of an MLDv2 Report (:rfc:`9777#section-5.2`).
+
+    The list is read with the whole remaining length, and ends at the records
+    :attr:`MLDv2Report.num_records` counts, see :meth:`_reads_on`; the octets
+    past them are the Report's Additional Data (:rfc:`9777#section-5.2.12`),
+    which :meth:`MLDv2Report.post_process` gives to :attr:`MLDv2Report.data`.
+
+    .. versionadded:: 1.10.0
+
+    """
+
+    @property
+    def shortfall(self) -> 'int':
+        """Number of the records counted that the octets last unpacked did not hold.
+
+        None under :data:`~pcapkit.utilities.config.MIMIC` ``'scapy'``, as Scapy
+        2.8.0 reads the records the data holds and the octets past them as
+        ``Raw``, so records counted past the data are no cut (:issue:`3434`).
+
+        """
+        return 0 if config.MIMIC == 'scapy' else super().shortfall
+
+    def _reads_on(self, items: 'list[Schema]', left: 'int',
+                  packet: 'dict[str, Any]') -> 'bool':
+        """Whether the list reads a record past those it has read.
+
+        Args:
+            items: Records read so far.
+            left: Octets of the list left to read, to the message's end.
+            packet: Packet data of the Report.
+
+        Returns:
+            Whether :attr:`MLDv2Report.num_records` counts another record and,
+            inside a frame, whose lengths say where the message ends, the
+            message holds that record's 20 octets ahead of its sources
+            (:rfc:`9777#section-5.2`), so that no record is read from the octets
+            past those counted, or from too few left for one (:issue:`3434`).
+            On its own the end of the data is a cut (:issue:`2880`), so a
+            record it ends inside is read as cut, but under
+            :data:`~pcapkit.utilities.config.MIMIC` ``'scapy'``, as Scapy 2.8.0
+            reads too few octets for one as ``Raw``.
+
+        """
+        # NOTE: Record Type, Aux Data Len, Number of Sources and Multicast Address take 20 octets.
+        held = left >= 20 or not (frame_depth.get() or config.MIMIC == 'scapy')
+        return len(items) < cast('int', packet['num_records']) and held
+
+
 @schema_final
 class MLDv2Report(ICMPv6Type, code=Enum_Type.Version_2_Multicast_Listener_Report):
     """Header schema for an MLDv2 Version 2 Multicast Listener Report message (:rfc:`9777#section-5.2`).
 
     Note:
         :attr:`records` is read with the whole remaining length, since the count
-        cannot size it in octets; :meth:`post_process` keeps the first
-        :attr:`num_records` and gives the rest to :attr:`data`, the message's
-        Additional Data (:rfc:`9777#section-5.2.12`). Where the data ends before
-        the records counted, see :func:`mldv2_record_count`.
+        cannot size it in octets, and ends at the :attr:`num_records` counted,
+        see :class:`MLDv2RecordField`; :meth:`post_process` gives the rest to
+        :attr:`data`, the message's Additional Data (:rfc:`9777#section-5.2.12`).
+        Where the data ends before the records counted, see
+        :func:`mldv2_record_count`.
 
     .. versionadded:: 1.7.0
+
+    .. versionchanged:: 1.10.0
+
+       :attr:`records` ends at the records :attr:`num_records` counts, where it
+       read records from the octets past them, and from too few left for one,
+       inside a frame (:issue:`3434`).
 
     """
 
@@ -701,16 +787,17 @@ class MLDv2Report(ICMPv6Type, code=Enum_Type.Version_2_Multicast_Listener_Report
     #: Number of multicast address records, as on the wire.
     num_records: 'int' = UInt16Field()
     #: Multicast address records.
-    records: 'list[MulticastAddressRecord]' = ListField(
+    records: 'list[MulticastAddressRecord]' = MLDv2RecordField(
         length=lambda pkt: pkt['__length__'],
         item_type=SchemaField(schema=MulticastAddressRecord),
         count=mldv2_record_count,
     )
-    #: Additional data, empty for a conformant sender.
+    #: Additional data (:rfc:`9777#section-5.2.12`), empty for a conformant
+    #: sender.
     data: 'bytes' = PayloadField()
 
     def post_process(self, packet: 'dict[str, Any]') -> 'Schema':  # pylint: disable=unused-argument
-        """Trim :attr:`records` to :attr:`num_records` and reclaim the rest as :attr:`data`.
+        """Reclaim the octets past :attr:`records` as :attr:`data`.
 
         Args:
             packet: Unpacked data.
@@ -718,8 +805,10 @@ class MLDv2Report(ICMPv6Type, code=Enum_Type.Version_2_Multicast_Listener_Report
         Returns:
             Revised schema.
 
-        A capture that ends past the records kept ends inside :attr:`data`, so the
-        short read :meth:`unpack` recorded on :attr:`records` is moved there.
+        On unpacking, :attr:`records` leaves the octets past the records it
+        reads, which are :attr:`data` (:issue:`3434`). A capture that ends past
+        the records kept ends inside :attr:`data`, so the short read
+        :meth:`unpack` recorded on :attr:`records` is moved there.
 
         Where the message ends inside the sources the last record counts, the
         octets its :attr:`~MulticastAddressRecord.aux_data` read, see
@@ -729,19 +818,17 @@ class MLDv2Report(ICMPv6Type, code=Enum_Type.Version_2_Multicast_Listener_Report
         ``'scapy'`` those past its Aux Data Len's (:issue:`3414`).
 
         """
+        records = cast('list[MulticastAddressRecord]', self.records)  # type: ignore[redundant-cast]
+        unpacking = packet.get('__length__', -1) >= 0
         consumed = -1
-        if len(self.records) > self.num_records:
-            valid = self.records[:self.num_records]
-            consumed = len(self.__fields__['records'].pack(valid, {}))
-            self.records = valid
-        elif self.records:
-            last = self.records[-1]
+        if records:
+            last = records[-1]
             aux = last.__buffer__.get('aux_data', b'')
             if config.MIMIC == 'scapy':
                 # NOTE: Scapy 2.8.0 leaves the octets of a source a record's list ends inside to the next
                 # layer (#3414).
                 kept = 4 * last.aux_data_len
-            elif (len(last.sources) < last.num_sources and packet.get('__length__', -1) >= 0
+            elif (len(last.sources) < last.num_sources and unpacking
                   and '__short_read__' not in self.__dict__ and '__short_read__' not in last.__dict__):
                 # NOTE: Unpacking, as ``pack`` seeds ``__length__`` at -1: the sources run past a message
                 # the data holds, which ends before the Auxiliary Data (#3433).
@@ -750,7 +837,11 @@ class MLDv2Report(ICMPv6Type, code=Enum_Type.Version_2_Multicast_Listener_Report
                 kept = len(aux)
             if len(aux) > kept:
                 last.aux_data = last.__buffer__['aux_data'] = aux[:kept]
-                consumed = len(self.__fields__['records'].pack(self.records, {}))
+                consumed = len(self.__fields__['records'].pack(records, {}))
+        if consumed < 0 and unpacking:
+            read = sum(len(octets) for record in records for octets in record.__buffer__.values())
+            if read < len(self.__buffer__['records']):
+                consumed = read
 
         if consumed >= 0:
             raw = self.__buffer__['records']

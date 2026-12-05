@@ -333,10 +333,13 @@ class MLDv2Report(ICMPv6):
     flags: 'int'
     #: Number of multicast address records, as on the wire.
     num_records: 'int'
-    #: Multicast address records (:rfc:`9777#section-5.2.5`).
+    #: Multicast address records (:rfc:`9777#section-5.2.5`), at most
+    #: :attr:`num_records`.
     records: 'tuple[MulticastAddressRecord, ...]'
-    #: Additional data (:rfc:`9777#section-5.2.12`), as captured; empty for a
-    #: conformant sender, and the octets of a source the message ends inside
+    #: Additional data (:rfc:`9777#section-5.2.12`), the octets past the
+    #: records as captured, empty for a conformant sender. Inside a frame they
+    #: hold the octets of a record counted whose first 20 octets the message
+    #: ends inside (:issue:`3434`), and those of a source the message ends inside
     #: where a record's :attr:`~MulticastAddressRecord.num_sources` runs past
     #: it (:issue:`3433`), under :data:`~pcapkit.utilities.config.MIMIC`
     #: ``'scapy'`` past its Auxiliary Data (:issue:`3414`).

@@ -147,7 +147,8 @@ class ListField(FieldBase[List[_TL]], Generic[_TL]):
     records the cut; the items absent are not made up. A schema item it counts
     is read with ``__data_end__`` in its packet, since its octets end where the
     data does, so an item the data ends inside records the cut as its short
-    read rather than warn that its fields run past the length it was given.
+    read rather than warn that its fields run past the length it was given. A
+    subclass may end the list before its octets do, through :meth:`_reads_on`.
 
     .. versionchanged:: 1.6.0
 
@@ -362,6 +363,8 @@ class ListField(FieldBase[List[_TL]], Generic[_TL]):
                 if not is_schema and length % item_type(packet).length:
                     raise FieldValueError(f'Field {self.name} has invalid length.')
                 break
+            if not self._reads_on(temp, length, packet):
+                break
             field = item_type(packet)
 
             if is_schema:
@@ -405,6 +408,28 @@ class ListField(FieldBase[List[_TL]], Generic[_TL]):
         if self._count >= 0:
             self._shortfall = max(self._count - len(temp), 0)
         return temp
+
+    def _reads_on(self, items: 'list[_TL]', left: 'int',  # pylint: disable=unused-argument
+                  packet: 'dict[str, Any]') -> 'bool':  # pylint: disable=unused-argument
+        """Whether :meth:`unpack` reads an item past those it has read.
+
+        Args:
+            items: Items read so far.
+            left: Octets of the field left to read.
+            packet: Packet data.
+
+        Returns:
+            :data:`True`, so that the list reads items to the end of its octets.
+            A list whose octets may run on past its items, as Additional Data
+            follows the records of an MLDv2 Report, may override this, as
+            :class:`~pcapkit.protocols.internet.icmpv6.schema.MLDv2RecordField`
+            does; the octets past the items read are left in the field's
+            buffer, for the schema to reclaim.
+
+        .. versionadded:: 1.10.0
+
+        """
+        return True
 
 
 class OptionField(ListField, Generic[_TS]):
