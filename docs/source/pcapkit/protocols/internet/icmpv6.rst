@@ -75,6 +75,7 @@ Octets      Bits        Name                    Description
    .. automethod:: _read_opt_mtu
    .. automethod:: _read_opt_advertisement_interval
    .. automethod:: _read_opt_home_agent_information
+   .. automethod:: _read_opt_address_list
    .. automethod:: _read_opt_nonce
    .. automethod:: _read_opt_route_information
    .. automethod:: _read_opt_rdnss
@@ -103,6 +104,7 @@ Octets      Bits        Name                    Description
    .. automethod:: _make_opt_mtu
    .. automethod:: _make_opt_advertisement_interval
    .. automethod:: _make_opt_home_agent_information
+   .. automethod:: _make_opt_address_list
    .. automethod:: _make_opt_nonce
    .. automethod:: _make_opt_route_information
    .. automethod:: _make_opt_rdnss
@@ -230,7 +232,11 @@ by the rules on :ref:`Engine Support <mimic-mode>`.
      - ``wireshark``
      - a long one is as unset, as ``dissect_icmpv6_nd_opt`` flags the octets
        it leaves, but for an RDNSS option, whose addresses it reads to the
-       Length; a short one is read and built silently, its fields read past
+       Length, and for a Source or Target Address List option of an even
+       Length, whose last address it reads from the eight octets past the
+       whole ones on into the octets after: that one is read and built
+       silently by its Length, and refused where that address runs past the
+       message. A short one is read and built silently, its fields read past
        it, and refused where they run past the data
        (:file:`dissectors/packet-icmpv6.c`)
    * -
@@ -243,15 +249,17 @@ by the rules on :ref:`Engine Support <mimic-mode>`.
        Advertisement Interval, Home Agent Information or PREF64 option is read
        and built silently by its fields,
        the octets after them read as the next option, as its class's
-       ``guess_payload_class`` hands them on, and so is an RDNSS option of an
-       even Length by its whole addresses, as Scapy 2.8.0's
-       ``IP6ListField.getfield`` reads ``ICMPv6NDOptRDNSS``'s
-       ``8 * (Length - 1)`` octets as whole addresses and leaves the eight past
-       them to the next option; another, or one whose fields run past the
-       message, by its Length, silently. An option after it of Length 0, which
-       Scapy reads as ``ICMPv6NDOptUnknown``, :mod:`pcapkit` refuses, as
+       ``guess_payload_class`` hands them on, and so is an RDNSS, Source
+       Address List or Target Address List option of an even Length by its
+       whole addresses, as Scapy 2.8.0's ``IP6ListField.getfield`` reads the
+       ``8 * (Length - 1)`` octets of ``ICMPv6NDOptRDNSS``,
+       ``ICMPv6NDOptSrcAddrList`` and ``ICMPv6NDOptTgtAddrList`` as whole
+       addresses and leaves the eight past them to the next option; another,
+       or one whose fields run past the message, by its Length, silently. An
+       option after it of Length 0, which Scapy reads as
+       ``ICMPv6NDOptUnknown``, :mod:`pcapkit` refuses, as
        :rfc:`4861#section-4.6` has a node discard such a message, eight zero
-       octets past an RDNSS option's addresses among them
+       octets past an RDNSS or Address List option's addresses among them
        (:file:`scapy/layers/inet6.py`)
    * - ICMPv6, a Source or Target Link-Layer Address option's address,
        :func:`~pcapkit.protocols.internet.icmpv6.schema.link_layer_address_length`
@@ -277,10 +285,68 @@ by the rules on :ref:`Engine Support <mimic-mode>`.
        has it, and rebuilt with the Length read. Eight zero octets among
        them, a longer address's padding, read as an option of Length 0, which
        :mod:`pcapkit` refuses where Scapy reads ``ICMPv6NDOptUnknown``, as
-       :rfc:`4861#section-4.6` has a node discard such a message. A fresh
-       construction of an address other than six octets is refused, where
-       Scapy zero-pads or cuts it to six, since it would not read back as
-       given (:file:`scapy/layers/inet6.py`)
+       :rfc:`4861#section-4.6` has a node discard such a message; that reason
+       does not reach a Link-Layer Address option of Length 0, which Scapy
+       frames by its fields, not its Length. A fresh construction of an
+       address other than six octets is refused, where Scapy zero-pads or cuts
+       it to six, since it would not read back as given
+       (:file:`scapy/layers/inet6.py`)
+   * - ICMPv6, a Source or Target Address List option's Length below 3,
+       :meth:`ICMPv6._read_opt_address_list
+       <pcapkit.protocols.internet.icmpv6.protocol.ICMPv6._read_opt_address_list>`
+     - unset
+     - a Length of 1 or 2, holding no address, is warned of on a parse and a
+       rebuild, and refused on a fresh construction, which an empty list of
+       addresses makes (:rfc:`3122#section-3.1`); one of 0 is refused, as for
+       any option (:rfc:`4861#section-4.6`)
+   * -
+     - ``wireshark``
+     - a Length of 1 or 2 is read and built silently, as
+       ``dissect_icmpv6_nd_opt`` reads the Reserved and the addresses to the
+       Length without flagging either, a Length of 2 as for any even Length;
+       one of 0 is as unset, as it flags "Invalid option length (Zero)" and
+       ends the list (:file:`dissectors/packet-icmpv6.c`)
+   * -
+     - ``dpkt``
+     - as unset: ``ICMP6`` reads no Neighbor Discovery option
+       (:file:`dpkt/icmp6.py`)
+   * -
+     - ``scapy``
+     - a Length of 1 or 2 is read and built silently, as Scapy 2.8.0's
+       ``ICMPv6NDOptSrcAddrList`` and ``ICMPv6NDOptTgtAddrList`` read no
+       address from the ``8 * (Length - 1)`` octets past the Reserved, and
+       write an empty ``addrlist`` at Length 1. One of 0 is refused, as
+       :rfc:`4861#section-4.6` has a node discard such a message, where Scapy
+       reads the addresses of the octets past the Reserved but the message's
+       last eight, the ``-8`` that ``8 * (Length - 1)`` gives
+       (:file:`scapy/layers/inet6.py`)
+   * - ICMPv6, a Source or Target Address List option's addresses past the
+       message,
+       :func:`~pcapkit.protocols.internet.icmpv6.schema.address_list_length`
+     - unset
+     - it is refused, as the Length overruns the message, but in a message
+       parsed on its own, whose end of the data is a cut, a list the data
+       ends inside is read as a cut, the addresses missing as zeros
+       (:rfc:`3122#section-3.1`)
+   * -
+     - ``wireshark``
+     - as unset: ``dissect_icmpv6_nd_opt`` reads each address to the Length
+       and throws at the first the message does not hold, ending the frame
+       "Malformed Packet" (:file:`dissectors/packet-icmpv6.c`)
+   * -
+     - ``dpkt``
+     - as unset: ``ICMP6`` reads no Neighbor Discovery option
+       (:file:`dpkt/icmp6.py`)
+   * -
+     - ``scapy``
+     - it is read and built silently as Scapy 2.8.0 reads it:
+       ``IP6ListField.getfield`` reads ``ICMPv6NDOptSrcAddrList``'s and
+       ``ICMPv6NDOptTgtAddrList``'s ``addrlist`` as the whole addresses the
+       message holds and leaves the octets of one it ends inside to the next
+       option, rebuilt with the Length read. A list the capture cuts short of
+       the message its frame declares is read as unset, not as Scapy reads
+       it, as for an MLDv2 source list (:issue:`3436`)
+       (:file:`scapy/layers/inet6.py`)
    * - ICMPv6, an MLDv2 Query's Number of Sources past the message,
        :func:`~pcapkit.protocols.internet.icmpv6.schema.mldv2_source_length`
      - unset
@@ -460,6 +526,10 @@ Neighbor Discovery Schemas
    :members:
    :show-inheritance:
 
+.. autoclass:: pcapkit.protocols.internet.icmpv6.schema.AddressListOption
+   :members:
+   :show-inheritance:
+
 .. autoclass:: pcapkit.protocols.internet.icmpv6.schema.NonceOption
    :members:
    :show-inheritance:
@@ -505,6 +575,7 @@ Auxiliary Functions
 .. autofunction:: pcapkit.protocols.internet.icmpv6.schema.nd_option_octets
 .. autofunction:: pcapkit.protocols.internet.icmpv6.schema.nd_option_length_mimic
 .. autofunction:: pcapkit.protocols.internet.icmpv6.schema.link_layer_address_length
+.. autofunction:: pcapkit.protocols.internet.icmpv6.schema.address_list_length
 .. autofunction:: pcapkit.protocols.internet.icmpv6.schema.rdnss_address_length
 .. autofunction:: pcapkit.protocols.internet.icmpv6.schema.nd_options
 
@@ -636,6 +707,10 @@ Neighbor Discovery Models
    :show-inheritance:
 
 .. autoclass:: pcapkit.protocols.internet.icmpv6.data.HomeAgentInformationOption
+   :members:
+   :show-inheritance:
+
+.. autoclass:: pcapkit.protocols.internet.icmpv6.data.AddressListOption
    :members:
    :show-inheritance:
 
