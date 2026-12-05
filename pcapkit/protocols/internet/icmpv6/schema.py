@@ -244,9 +244,7 @@ def mldv2_source_length(pkt: 'dict[str, Any]') -> 'int':
 
     """
     length = cast('int', pkt['num_sources']) * 16
-    # NOTE: The enclosing Query records the cut where the data ends inside the message (#3418).
-    whole = frame_depth.get() > 0 and '__short_read__' not in pkt.get('__packet__', {})
-    if whole or config.MIMIC == 'scapy':
+    if _message_held(pkt) or config.MIMIC == 'scapy':
         return min(length, max(cast('int', pkt['__length__']), 0) // 16 * 16)
     return length
 
@@ -259,17 +257,24 @@ def mldv2_record_source_length(pkt: 'dict[str, Any]') -> 'int':
 
     Returns:
         16 octets for each of the Number of Sources (:rfc:`9777#section-5.2.8`).
-        Under :data:`~pcapkit.utilities.config.MIMIC` ``'scapy'``, those of the
-        whole addresses among the octets the message has left, as Scapy 2.8.0's
-        ``IP6ListField.getfield`` reads ``ICMPv6MLDMultAddrRec``'s, the rest
-        left to :attr:`MLDv2Report.data`, see :func:`mldv2_aux_data_length`
-        (:issue:`3414`).
+        Inside a frame whose lengths end the message within the data, past the
+        record's Multicast Address, those of the whole addresses among the
+        octets the message has left, the rest left to :attr:`MLDv2Report.data`,
+        see :func:`mldv2_aux_data_length`: a count past the message is no cut,
+        and
+        :meth:`~pcapkit.protocols.internet.icmpv6.protocol.ICMPv6._read_data_type_mldv2_report`
+        reports it (:issue:`3433`). A Report the capture cut, or one on its
+        own, where the end of the data is a cut (:issue:`2880`), reads them, as
+        cut. Under :data:`~pcapkit.utilities.config.MIMIC` ``'scapy'``, the
+        whole addresses either way, as Scapy 2.8.0's ``IP6ListField.getfield``
+        reads ``ICMPv6MLDMultAddrRec``'s (:issue:`3414`).
 
     .. versionadded:: 1.10.0
 
     """
     length = cast('int', pkt['num_sources']) * 16
-    if config.MIMIC == 'scapy':
+    # NOTE: A record whose fields ahead of the sources overrun the message is no count past it (#3433).
+    if (_message_held(pkt) and '__short_read__' not in pkt) or config.MIMIC == 'scapy':
         return min(length, max(cast('int', pkt['__length__']), 0) // 16 * 16)
     return length
 
@@ -282,22 +287,45 @@ def mldv2_aux_data_length(pkt: 'dict[str, Any]') -> 'int':
 
     Returns:
         4 octets for each 32-bit word of the Aux Data Len
-        (:rfc:`9777#section-5.2.7`). Under
-        :data:`~pcapkit.utilities.config.MIMIC` ``'scapy'``, where
-        :func:`mldv2_record_source_length` read fewer sources than counted,
-        at least the octets the message has left, which
-        :meth:`MLDv2Report.post_process` gives to :attr:`MLDv2Report.data` past
-        the Aux Data Len's, so that no record is read from them (:issue:`3414`).
+        (:rfc:`9777#section-5.2.7`). Where :func:`mldv2_record_source_length`
+        read whole addresses, fewer than counted, the octets the message has
+        left, which :meth:`MLDv2Report.post_process` gives to
+        :attr:`MLDv2Report.data`, so that no record is read from them: all of
+        them, as the message ends before the Auxiliary Data (:issue:`3433`),
+        and under :data:`~pcapkit.utilities.config.MIMIC` ``'scapy'`` at least
+        them, those past the Aux Data Len's (:issue:`3414`). On packing such a
+        record, but under ``'scapy'``, the ``aux_data`` given, up to the Aux
+        Data Len's, with no zeros filled out past it.
 
     .. versionadded:: 1.10.0
 
     """
     length = cast('int', pkt['aux_data_len']) * 4
+    short = len(pkt['sources']) < cast('int', pkt['num_sources'])
     # NOTE: On the packing path ``aux_data`` is already in ``pkt``; a list the data ends inside is a cut.
-    if (config.MIMIC == 'scapy' and 'aux_data' not in pkt and '__short_read__' not in pkt
-            and len(pkt['sources']) < cast('int', pkt['num_sources'])):
+    if 'aux_data' in pkt:
+        # NOTE: The Auxiliary Data of a record its message ends inside is none, not zeros (#3433).
+        return min(length, len(pkt['aux_data'])) if short and config.MIMIC != 'scapy' else length
+    if not short or '__short_read__' in pkt:
+        return length
+    if config.MIMIC == 'scapy':
         return max(length, cast('int', pkt['__length__']))
-    return length
+    return max(cast('int', pkt['__length__']), 0) if _message_held(pkt) else length
+
+
+def _message_held(pkt: 'dict[str, Any]') -> 'bool':
+    """Whether the data holds the whole MLDv2 message a source list is read in.
+
+    Args:
+        pkt: Packet data of the schema holding the list.
+
+    Returns:
+        Whether it is read inside a frame, whose lengths say where the message
+        ends, and the enclosing Query or Report recorded no cut where the data
+        ends inside the message (:issue:`3418`, :issue:`3433`).
+
+    """
+    return frame_depth.get() > 0 and '__short_read__' not in pkt.get('__packet__', {})
 
 
 def nd_option_length(pkt: 'dict[str, Any]', offset: 'int') -> 'int':
@@ -667,10 +695,12 @@ class MLDv2Report(ICMPv6Type, code=Enum_Type.Version_2_Multicast_Listener_Report
         A capture that ends past the records kept ends inside :attr:`data`, so the
         short read :meth:`unpack` recorded on :attr:`records` is moved there.
 
-        Under :data:`~pcapkit.utilities.config.MIMIC` ``'scapy'``, the octets the
-        last record's :attr:`~MulticastAddressRecord.aux_data` read past its Aux
-        Data Len's, see :func:`mldv2_aux_data_length`, are reclaimed as
-        :attr:`data` too (:issue:`3414`).
+        Where the message ends inside the sources the last record counts, the
+        octets its :attr:`~MulticastAddressRecord.aux_data` read, see
+        :func:`mldv2_aux_data_length`, are reclaimed as :attr:`data` too: all of
+        them, as the message holds no Auxiliary Data of that record
+        (:issue:`3433`), and under :data:`~pcapkit.utilities.config.MIMIC`
+        ``'scapy'`` those past its Aux Data Len's (:issue:`3414`).
 
         """
         consumed = -1
@@ -678,10 +708,20 @@ class MLDv2Report(ICMPv6Type, code=Enum_Type.Version_2_Multicast_Listener_Report
             valid = self.records[:self.num_records]
             consumed = len(self.__fields__['records'].pack(valid, {}))
             self.records = valid
-        elif self.records and config.MIMIC == 'scapy':
-            # NOTE: Scapy 2.8.0 leaves the octets of a source a record's list ends inside to the next layer (#3414).
+        elif self.records:
             last = self.records[-1]
-            aux, kept = last.__buffer__.get('aux_data', b''), 4 * last.aux_data_len
+            aux = last.__buffer__.get('aux_data', b'')
+            if config.MIMIC == 'scapy':
+                # NOTE: Scapy 2.8.0 leaves the octets of a source a record's list ends inside to the next
+                # layer (#3414).
+                kept = 4 * last.aux_data_len
+            elif (len(last.sources) < last.num_sources and packet.get('__length__', -1) >= 0
+                  and '__short_read__' not in self.__dict__ and '__short_read__' not in last.__dict__):
+                # NOTE: Unpacking, as ``pack`` seeds ``__length__`` at -1: the sources run past a message
+                # the data holds, which ends before the Auxiliary Data (#3433).
+                kept = 0
+            else:
+                kept = len(aux)
             if len(aux) > kept:
                 last.aux_data = last.__buffer__['aux_data'] = aux[:kept]
                 consumed = len(self.__fields__['records'].pack(self.records, {}))

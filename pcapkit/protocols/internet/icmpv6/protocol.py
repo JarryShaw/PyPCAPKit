@@ -880,7 +880,8 @@ class ICMPv6(ICMP[Data_ICMPv6, Schema_ICMPv6],
                 ``'scapy'``. A Query the capture cut, or one parsed on its own,
                 whose end of the data is a cut (:issue:`2880`), reads as cut
                 instead, see
-                :func:`~pcapkit.protocols.internet.icmpv6.schema.mldv2_source_length`.
+                :func:`~pcapkit.protocols.internet.icmpv6.schema.mldv2_source_length`,
+                and so does its rebuild, which nothing refuses (:issue:`3433`).
 
         .. versionchanged:: 1.10.0
 
@@ -890,9 +891,11 @@ class ICMPv6(ICMP[Data_ICMPv6, Schema_ICMPv6],
 
         """
         ext = schema.ext
+        # NOTE: A payload rebuilt from a cut data model reads the header made from it, as its parse read it (#3433).
+        rebuilt_cut = self.__short_read__ is not None
         # NOTE: As dissect_icmpv6 throws at the first field the data does not hold: a source past the
         # message's end breaks the layout, and anywhere else the capture cut it (#3407, #3418).
-        if ext is not None and len(ext.__buffer__.get('num_sources', b'')) == 2:
+        if ext is not None and not rebuilt_cut and len(ext.__buffer__.get('num_sources', b'')) == 2:
             held = len(ext.__buffer__.get('sources', b'')) // 16
             if ext.num_sources > held and MLDV2_QUERY_SOURCES_OFFSET + 16 * (held + 1) > length:
                 message = (f'{self.alias}: [TypeNo {header.type}] invalid num_sources: '
@@ -1269,7 +1272,58 @@ class ICMPv6(ICMP[Data_ICMPv6, Schema_ICMPv6],
         Returns:
             Parsed message data.
 
+        Raises:
+            ProtocolError: If the data holds a record's fields ahead of its
+                sources, and the first of the sources counted that it does not
+                hold runs past the message's ``length`` (:rfc:`9777#section-5.2.8`):
+                under :data:`~pcapkit.utilities.config.MIMIC` ``'wireshark'``,
+                as ``dissect_mldrv2`` throws there, and otherwise on a
+                construction, unless it is ``'scapy'`` (:issue:`3433`).
+
+        Warns:
+            ProtocolWarning: If, on a parse or a rebuild, a record's sources run
+                past a message the data holds whole, as above, unless
+                :data:`~pcapkit.utilities.config.MIMIC` is ``'wireshark'`` or
+                ``'scapy'``. A Report the capture cut, or one parsed on its own,
+                whose end of the data is a cut (:issue:`2880`), reads as cut
+                instead, see
+                :func:`~pcapkit.protocols.internet.icmpv6.schema.mldv2_record_source_length`,
+                and so does its rebuild, which nothing refuses.
+
+        .. versionchanged:: 1.10.0
+
+           A record's count past the message is warned of through
+           :func:`~pcapkit.utilities.conformance.nonconforming` and refused on
+           a construction, and under ``'wireshark'`` refused, where it was read
+           as a cut (:issue:`3433`).
+
         """
+        cut = schema.__dict__.get('__short_read__')
+        # NOTE: 8 octets precede the records, the ICMPv6 header's included (RFC 9777 section 5.2); a cut
+        # among them ends the data short of the zero fill its record reads (#3433).
+        offset, held_to = 8, length if cut is None or cut[0] != 'records' else min(8 + cut[1], length)
+        # NOTE: A payload rebuilt from a cut data model reads the header made from it, which keeps no record of
+        # the cut but the layer's: its parse read it as cut, so the rebuild does too (#3433).
+        for record in schema.records if self.__short_read__ is None else ():
+            buffer = record.__buffer__
+            start = offset + sum(len(buffer.get(name, b'')) for name in (
+                'record_type', 'aux_data_len', 'num_sources', 'multicast_address'))
+            offset += sum(map(len, buffer.values()))
+            # NOTE: As dissect_mldrv2 throws at the first field the data does not hold: a source past the
+            # message's end breaks the layout, and anywhere else the capture cut it (#3407, #3433).
+            if (len(buffer.get('num_sources', b'')) != 2 or len(buffer.get('multicast_address', b'')) != 16
+                    or start > held_to):
+                continue
+            held = min(len(buffer.get('sources', b'')), held_to - start) // 16
+            if record.num_sources > held and start + 16 * (held + 1) > length:
+                message = (f'{self.alias}: [TypeNo {header.type}] invalid num_sources: '
+                           f'{record.num_sources} source(s) run past the {length} octet(s) of the message')
+                if config.MIMIC == 'wireshark':
+                    raise ProtocolError(message)
+                # NOTE: A Report the capture cut, or one on its own, stays a short read (#2880, #3433).
+                if cut is None and '__short_read__' not in record.__dict__:
+                    nonconforming(message, mimic='accept' if config.MIMIC == 'scapy' else None)
+
         records = tuple(
             Data_MulticastAddressRecord(
                 record_type=record.record_type,
@@ -2478,7 +2532,17 @@ class ICMPv6(ICMP[Data_ICMPv6, Schema_ICMPv6],
         Raises:
             ProtocolError: If ``flags`` does not fit 16 bits, ``num_records`` is
                 not an :obj:`int` from the length of ``records`` to 65535, or a
-                record is refused, see :meth:`_make_address_record`.
+                record is refused, see :meth:`_make_address_record`; or if,
+                without ``message``, the sources a record's ``num_sources``
+                counts run past those built and the octets after them
+                (:rfc:`9777#section-5.2.8`), unless
+                :data:`~pcapkit.utilities.config.MIMIC` is ``'scapy'``
+                (:issue:`3433`).
+
+        .. versionchanged:: 1.10.0
+
+           A record's count past the octets built is refused, where it was
+           written as given (:issue:`3433`).
 
         """
         if message is not None:
@@ -2495,6 +2559,18 @@ class ICMPv6(ICMP[Data_ICMPv6, Schema_ICMPv6],
         elif self._make_uint(num_records, bits=16, name='num_records') < len(record_list):
             raise ProtocolError(f'{self.alias}: invalid num_records: {num_records!r} '
                                 f'for {len(record_list)} record(s)')
+        # NOTE: A count past the message breaks its layout, which Scapy builds and a rebuild of a parsed
+        # Report keeps (#3433).
+        if message is None and config.MIMIC != 'scapy':
+            sizes = [len(record) for record in record_list]
+            rest = sum(sizes) + len(data)
+            for record, size in zip(record_list, sizes):
+                # the octets from the record's first source to the message's end
+                built = rest - size + len(record.__buffer__['sources']) + len(record.__buffer__['aux_data'])
+                if record.num_sources * 16 > built:
+                    raise ProtocolError(f'{self.alias}: [TypeNo {type}] invalid num_sources: '
+                                        f'{record.num_sources!r} source(s) run past the {built} octet(s) built')
+                rest -= size
         return Schema_MLDv2Report(
             flags=self._make_uint(flags, bits=16, name='flags'),
             num_records=num_records,
@@ -3194,7 +3270,7 @@ class ICMPv6(ICMP[Data_ICMPv6, Schema_ICMPv6],
                              num_sources: 'Optional[int]' = None,
                              multicast_address: 'IPv6Address | str | bytes | int' = '::',
                              sources: 'Optional[Iterable[IPv6Address | str | bytes | int]]' = None,
-                             aux_data: 'bytes' = b'',
+                             aux_data: 'Optional[bytes]' = None,
                              **kwargs: 'Any') -> 'Schema_MulticastAddressRecord':  # pylint: disable=unused-argument
         """Make an MLDv2 multicast address record (:rfc:`9777#section-5.2`).
 
@@ -3205,12 +3281,15 @@ class ICMPv6(ICMP[Data_ICMPv6, Schema_ICMPv6],
             aux_data_len: auxiliary data length, in 32-bit words; derived from
                 ``aux_data`` when not given.
             num_sources: number of source addresses, the length of ``sources``
-                when not given; a count above it is written as given, as on a
-                record the capture cut inside its sources.
+                when not given; a count above it is written as given, the octets
+                after them holding the sources past those of ``sources``, and
+                refused where they run past the message, see
+                :meth:`_make_data_type_mldv2_report`.
             multicast_address: multicast address the record pertains to.
             sources: source addresses.
             aux_data: auxiliary data; :rfc:`9777#section-5.2.11` has an MLDv2
-                sender leave it empty.
+                sender leave it empty. When not given, zeros for the words
+                ``aux_data_len`` counts.
             **kwargs: arbitrary keyword arguments.
 
         Returns:
@@ -3239,13 +3318,21 @@ class ICMPv6(ICMP[Data_ICMPv6, Schema_ICMPv6],
             raise ProtocolError(f'{self.alias}: invalid num_sources: {num_sources!r} '
                                 f'for {len(source_list)} source(s)')
         if aux_data_len is None:
+            aux_data = b'' if aux_data is None else aux_data
             if len(aux_data) % 4:
                 raise ProtocolError(f'{self.alias}: invalid aux_data: {len(aux_data)} octets '
                                     'are no whole number of 32-bit words')
             aux_data_len = len(aux_data) // 4
+        # NOTE: Checked in the order the record's fields are built in.
+        record_type = self._make_index(record_type, Enum_RecordType, bits=8, name='record type')
+        aux_data_len = self._make_uint(aux_data_len, bits=8, name='aux_data_len')
+        if aux_data is None:
+            # NOTE: A record whose sources are fewer than counted packs the Auxiliary Data given and no
+            # zeros past it, but under Scapy (#3433), so the zeros not given are given here.
+            aux_data = bytes(4 * aux_data_len) if num_sources > len(source_list) and config.MIMIC != 'scapy' else b''
         return Schema_MulticastAddressRecord(
-            record_type=self._make_index(record_type, Enum_RecordType, bits=8, name='record type'),
-            aux_data_len=self._make_uint(aux_data_len, bits=8, name='aux_data_len'),
+            record_type=record_type,
+            aux_data_len=aux_data_len,
             num_sources=num_sources,
             multicast_address=multicast_address,
             sources=source_list,

@@ -229,6 +229,33 @@ class CountPastTheMessageTests(unittest.TestCase):
                     self.assertEqual((bytes(again).hex(), rebuilt), (part.hex(), []))
                     self.assertEqual(again.info, layer.info)
 
+    def test_a_cut_rebuilds_behind_ipv6_under_every_value(self) -> None:
+        from pcapkit.protocols.internet.icmpv6.protocol import ICMPv6
+        from pcapkit.protocols.internet.ipv6.protocol import IPv6
+
+        # Number of Sources, the sources the message declares, and the octets of them captured: the
+        # two cuts of #3433 first, then cuts inside Number of Sources, at it, and inside the group
+        for count, sources, captured in (
+                (3, SOURCE_1 + SOURCE_2, 24), (2, SOURCE_1, 8), (2, SOURCE_1, -1), (2, SOURCE_1, -4),
+                (2, SOURCE_1, -10), (3, SOURCE_1 + SOURCE_2, 0), (2, SOURCE_1 + SOURCE_2[:8], 20)):
+            message = query(count, sources)
+            frame = mld_ipv6(message, len(message))[:40 + 28 + captured]
+            for value in (*UNSET, 'wireshark', 'scapy'):
+                with self.subTest(count=count, sources=len(sources), captured=captured, mimic=value), mimic(value):
+                    with reported() as parsed:
+                        packet = IPv6(io.BytesIO(frame), len(frame))
+                    # wireshark refuses the last, whose first source not captured runs past the message
+                    self.assertEqual(isinstance(packet.payload, ICMPv6), value != 'wireshark' or captured != 20)
+                    if not isinstance(packet.payload, ICMPv6):
+                        continue
+                    self.assertIsNotNone(packet.payload.info.get('__short_read__'))
+                    # the frame rebuilt reads the payload made from its data model (#3433)
+                    with reported() as rebuilt:
+                        again = IPv6.from_data(packet.info)
+                    self.assertEqual((bytes(again).hex(), set(rebuilt)), (frame.hex(), set(parsed)))
+                    with reported():
+                        self.assertEqual(again.info, packet.info)
+
     @unittest.skipUnless(HAS_DPKT, 'dpkt not installed')
     def test_the_installed_dpkt_reads_no_mld_message(self) -> None:
         from dpkt.icmp6 import ICMP6
