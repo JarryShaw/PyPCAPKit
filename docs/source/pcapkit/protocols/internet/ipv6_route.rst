@@ -200,6 +200,37 @@ by the rules on :ref:`Engine Support <mimic-mode>`.
      - it is read and built silently, as ``IPv6ExtHdrRouting`` reads
        ``segleft`` as a plain ``ByteField`` and checks it nowhere
        (:file:`scapy/layers/inet6.py`)
+   * - IPv6-Route, a Type 2 home address its ``Hdr Ext Len`` cuts,
+       :meth:`IPv6_Route.read
+       <pcapkit.protocols.internet.ipv6_route.protocol.IPv6_Route.read>`
+     - unset
+     - it is the routing data's short read, which the info records, so where
+       segments are left :meth:`IP_Pseudo._destination
+       <pcapkit.protocols.misc.checksum.ip_pseudo.protocol.IP_Pseudo._destination>`
+       takes no final destination from it (:rfc:`8200#section-8.1`) and a
+       checksum behind it has no pseudo-header
+   * -
+     - ``wireshark``
+     - the header is refused, as for a Type 2 header above, so the
+       pseudo-header takes no destination from it either:
+       ``dissect_routing6_mipv6`` throws reading the home address past the
+       octets ``Hdr Ext Len`` gives it, before it sets ``pinfo->dst``, which
+       TCP's checksum reads, to that address (:file:`dissectors/packet-ipv6.c`,
+       :file:`dissectors/packet-tcp.c`)
+   * -
+     - ``dpkt``
+     - as unset. ``IP6.__bytes__`` puts the IPv6 Destination Address in the
+       pseudo-header behind any Routing header, a derivation :mod:`pcapkit`
+       follows under no value, keeping :rfc:`8200#section-8.1`'s, so it does
+       not here either (:file:`dpkt/ip6.py`)
+   * -
+     - ``scapy``
+     - as unset. ``in6_pseudoheader`` falls back to the IPv6 Destination
+       Address where ``addresses`` is empty, as under ``0`` and ``1`` it is,
+       and otherwise takes the last 16 octets it holds, those of compressed RPL
+       addresses included. :mod:`pcapkit` follows that derivation under no
+       value, keeping :rfc:`8200#section-8.1`'s, so it does not here either
+       (:file:`scapy/layers/inet6.py`)
    * - IPv6-Route, an RPL header, :meth:`IPv6_Route._read_data_type_rpl
        <pcapkit.protocols.internet.ipv6_route.protocol.IPv6_Route._read_data_type_rpl>`
      - unset

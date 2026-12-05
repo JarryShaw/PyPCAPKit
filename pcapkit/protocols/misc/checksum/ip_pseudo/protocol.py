@@ -473,9 +473,10 @@ class IP_Pseudo(ProtocolBase[Data_IP_Pseudo, Schema_IP_Pseudo],
         for header in ip.extension_headers.getlist(Enum_ExtensionHeader.IPv6_Route):  # type: ignore[arg-type]
             route = header.info
             seg_left = route.get('seg_left')
-            # NOTE: ``__declared__`` holds octets that Scapy's span cut inside the routing type's fields, as a
-            # Type 2 home address (#3398); one Hdr Ext Len alone cuts records nothing, which #3429 takes.
-            if seg_left is None or route.get('__short_read__') is not None or route.get('__declared__') is not None:
+            # NOTE: Unparsed where the capture cut it, as its schema's short read or, under Scapy, the
+            # ``__declared__`` octets of a span cut inside the routing type's fields record (#3398).
+            cut = '__short_read__' in header.__header__.__dict__ or route.get('__declared__') is not None
+            if seg_left is None or cut:
                 raise ProtocolError(f'{self.alias}: Routing header of {ip.alias} not parsed; give dst')
             if not seg_left:
                 continue
@@ -484,7 +485,9 @@ class IP_Pseudo(ProtocolBase[Data_IP_Pseudo, Schema_IP_Pseudo],
             final = route.get('ip')
             if isinstance(final, tuple) and final:
                 final = final[-1]
-            if not isinstance(final, ipaddress.IPv6Address):
+            # NOTE: A Type 2 home address its Hdr Ext Len cuts is no address either, but its routing data's
+            # short read (#3429).
+            if not isinstance(final, ipaddress.IPv6Address) or route.get('__short_read__') is not None:
                 raise ProtocolError(f'{self.alias}: final destination of Routing type '
                                     f'{route.type} not parsed; give dst')
             dst = final
@@ -577,9 +580,9 @@ class IP_Pseudo(ProtocolBase[Data_IP_Pseudo, Schema_IP_Pseudo],
         for _, header in ip.extension_headers.items(multi=True):
             if code in _TERMINAL_HEADERS or code == Enum_TransType.ESP:
                 break
-            # NOTE: A header the capture cut short is its schema's short read
-            # (#2694), and as unwalked as one not captured at all.
-            if header.info.get('__short_read__') is not None:
+            # NOTE: A header the capture cut short is its schema's short read (#2694), and as unwalked as
+            # one not captured at all; a Routing header's info may hold its routing data's (#3429).
+            if '__short_read__' in header.__header__.__dict__:
                 break
             before += header.length
             code = header.info.next

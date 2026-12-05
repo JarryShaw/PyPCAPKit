@@ -201,6 +201,10 @@ class IPv6_Route(IPv6_Ext[Data_IPv6_Route, Schema_IPv6_Route],
          next layer reads, and one the capture cut before its first eight
          octets is refused, a Segment Routing Header too (:issue:`3355`,
          :issue:`3380`, :issue:`3405`, :issue:`3398`).
+       * A Type 2 home address its ``Hdr Ext Len`` cuts is recorded in the info
+         as the short read it is, so the IP pseudo-header takes no final
+         destination from such a header with segments left, as
+         :ref:`mimic-mode-ipv6-route` lists (:issue:`3429`).
 
     """
 
@@ -350,9 +354,15 @@ class IPv6_Route(IPv6_Ext[Data_IPv6_Route, Schema_IPv6_Route],
             self._tail = 0 if len(span) >= ipv6_route_data_length(schema.length) else ipv6_route_scapy_tail(
                 schema.length, schema.type, held=len(self._data))
 
+        # NOTE: The header's own short read names one of its fields; the one a rebuild is handed may be
+        # its routing data's, which names a field of the routing type (#3429).
+        record = schema.__dict__.get('__short_read__')
+        if record is not None and record[0] not in schema.__fields__:
+            record = None
+
         # NOTE: Where a parse's addresses end inside the routing type's fields, which would build more, its
         # rebuild writes the octets held, which make() marks as such (#3398).
-        cut = config.MIMIC == 'scapy' and schema.__dict__.get('__short_read__') is not None
+        cut = config.MIMIC == 'scapy' and record is not None
         if self._tail > 8 and not cut:
             declared = schema.data.__dict__.get('__declared__')
             if declared is None and constructing.get() is None and '__short_read__' in schema.data.__dict__:
@@ -364,6 +374,12 @@ class IPv6_Route(IPv6_Ext[Data_IPv6_Route, Schema_IPv6_Route],
         if cut and schema.length % 2 and (self._tail or len(self._data) < 8):
             anomalous(f'{self.alias}: [TypeNo {schema.type}] invalid format: Hdr Ext Len {schema.length} is odd',
                       mimic='refuse')
+
+        # NOTE: A Type 2 home address its Hdr Ext Len cuts is not held, so the info records the routing data's
+        # short read and the width read, as for a cut header, unless the header's own or kept octets mark it (#3429).
+        nested = schema.data.__dict__.get('__short_read__') if isinstance(schema.data, Schema_Type2) else None
+        if nested is not None and record is None and ipv6_route.get('__declared__') is None:
+            ipv6_route.__update__({'__short_read__': nested, '__short_width__': length})
 
         if extension:
             # NOTE: As an IPv6 extension header the upper layer belongs to the enclosing
@@ -813,8 +829,9 @@ class IPv6_Route(IPv6_Ext[Data_IPv6_Route, Schema_IPv6_Route],
                 ``2``, or a ``Segments Left`` the capture holds not ``1``, unless
                 :data:`~pcapkit.utilities.config.MIMIC` names an engine that
                 accepts or refuses it. The header is then read by its
-                ``Hdr Ext Len``: a home address it cuts is a short read, and
-                the octets it declares past one are ``padding``.
+                ``Hdr Ext Len``: a home address it cuts is a short read, which
+                :meth:`read` records in the info, and the octets it declares
+                past one are ``padding``.
 
         .. versionchanged:: 1.10.0
 
