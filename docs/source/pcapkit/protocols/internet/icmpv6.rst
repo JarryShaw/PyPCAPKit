@@ -239,8 +239,9 @@ by the rules on :ref:`Engine Support <mimic-mode>`.
        (:file:`dpkt/icmp6.py`)
    * -
      - ``scapy``
-     - a Prefix Information, MTU, Advertisement Interval, Home Agent
-       Information or PREF64 option is read and built silently by its fields,
+     - a Source or Target Link-Layer Address, Prefix Information, MTU,
+       Advertisement Interval, Home Agent Information or PREF64 option is read
+       and built silently by its fields,
        the octets after them read as the next option, as its class's
        ``guess_payload_class`` hands them on, and so is an RDNSS option of an
        even Length by its whole addresses, as Scapy 2.8.0's
@@ -252,6 +253,34 @@ by the rules on :ref:`Engine Support <mimic-mode>`.
        :rfc:`4861#section-4.6` has a node discard such a message, eight zero
        octets past an RDNSS option's addresses among them
        (:file:`scapy/layers/inet6.py`)
+   * - ICMPv6, a Source or Target Link-Layer Address option's address,
+       :func:`~pcapkit.protocols.internet.icmpv6.schema.link_layer_address_length`
+     - unset
+     - it is the octets the Length declares past the Type and Length, laid
+       out as the link's own specification gives (:rfc:`4861#section-4.6.1`)
+   * -
+     - ``wireshark``
+     - as unset: ``dissect_icmpv6_nd_opt`` reads it silently as the
+       ``opt_len - 2`` octets past the Type and Length, and goes on at the
+       Length (:file:`dissectors/packet-icmpv6.c`)
+   * -
+     - ``dpkt``
+     - as unset: ``ICMP6`` reads no Neighbor Discovery option
+       (:file:`dpkt/icmp6.py`)
+   * -
+     - ``scapy``
+     - it is read and built silently as six octets whatever the Length, 0
+       included, as Scapy 2.8.0's ``ICMPv6NDOptSrcLLAddr`` and
+       ``ICMPv6NDOptDstLLAddr`` read a ``SourceMACField``, the octets past
+       them read as the next option, as
+       :func:`~pcapkit.protocols.internet.icmpv6.schema.nd_option_length_mimic`
+       has it, and rebuilt with the Length read. Eight zero octets among
+       them, a longer address's padding, read as an option of Length 0, which
+       :mod:`pcapkit` refuses where Scapy reads ``ICMPv6NDOptUnknown``, as
+       :rfc:`4861#section-4.6` has a node discard such a message. A fresh
+       construction of an address other than six octets is refused, where
+       Scapy zero-pads or cuts it to six, since it would not read back as
+       given (:file:`scapy/layers/inet6.py`)
    * - ICMPv6, an MLDv2 Query's Number of Sources past the message,
        :func:`~pcapkit.protocols.internet.icmpv6.schema.mldv2_source_length`
      - unset
@@ -470,6 +499,7 @@ Auxiliary Functions
 .. autofunction:: pcapkit.protocols.internet.icmpv6.schema.nd_option_length
 .. autofunction:: pcapkit.protocols.internet.icmpv6.schema.nd_option_octets
 .. autofunction:: pcapkit.protocols.internet.icmpv6.schema.nd_option_length_mimic
+.. autofunction:: pcapkit.protocols.internet.icmpv6.schema.link_layer_address_length
 .. autofunction:: pcapkit.protocols.internet.icmpv6.schema.rdnss_address_length
 .. autofunction:: pcapkit.protocols.internet.icmpv6.schema.nd_options
 

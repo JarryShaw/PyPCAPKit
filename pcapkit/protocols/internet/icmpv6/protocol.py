@@ -2552,20 +2552,39 @@ class ICMPv6(ICMP[Data_ICMPv6, Schema_ICMPv6],
             **kwargs: arbitrary keyword arguments.
 
         Returns:
-            Constructed option schema.
+            Constructed option schema. Under
+            :data:`~pcapkit.utilities.config.MIMIC` ``'scapy'``, eight octets,
+            its Length that of ``option``, or 1 without it, as Scapy 2.8.0
+            builds ``ICMPv6NDOptSrcLLAddr`` and ``ICMPv6NDOptDstLLAddr``
+            (:issue:`3415`).
 
         Raises:
             ProtocolError: If ``link_layer_address`` is not :obj:`bytes`, or the
-                option it makes is no whole number of 8-octet units up to 255.
+                option it makes is no whole number of 8-octet units up to 255;
+                or, under :data:`~pcapkit.utilities.config.MIMIC` ``'scapy'``,
+                if ``link_layer_address`` is not six octets, which Scapy would
+                zero-pad or cut to six.
+
+        .. versionchanged:: 1.10.0
+
+           Under ``'scapy'``, the address is six octets whatever the Length
+           (:issue:`3415`).
 
         """
         if option is not None:
             link_layer_address = option.link_layer_address
         if not isinstance(link_layer_address, (bytes, bytearray)):
             raise ProtocolError(f'{self.alias}: invalid link_layer_address: {link_layer_address!r}')
+        octets = 2 + len(link_layer_address)
+        if config.MIMIC == 'scapy':
+            # NOTE: Scapy 2.8.0's ``len`` is a field of its own; a cut option's rebuild keeps the Length read (#3415).
+            if len(link_layer_address) != 6:
+                raise ProtocolError(f'{self.alias}: [OptNo {type}] invalid link_layer_address: '
+                                    f'{len(link_layer_address)} octet(s), where Scapy reads six')
+            octets = 8 if option is None else option.length
         return Schema_LinkLayerAddressOption(
             type=type,
-            length=self._make_nd_length(2 + len(link_layer_address), type=type),
+            length=self._make_nd_length(octets, type=type),
             link_layer_address=bytes(link_layer_address),
         )
 
