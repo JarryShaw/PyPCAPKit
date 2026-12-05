@@ -10,9 +10,10 @@ and the Report's Additional Data the octets past them, as ``mldv2_record_source_
 ``MLDv2Report.post_process`` have it; it reads and builds silently, and rebuilds byte-exactly.
 One the capture cuts short of the message its frame declares reads as unset.
 
-Unset, ``wireshark`` and ``dpkt`` read the list as a cut, the source the message ends inside
-zero-filled. Where Scapy is installed, it reads each case as the mimic does, on the release CI
-pins alone (#3404). Every octet string is built here.
+Unset and ``dpkt`` read the list on its own as a cut, the source the message ends inside
+zero-filled, and warn of it inside a frame, where ``wireshark`` refuses it (#3433). Where Scapy
+is installed, it reads each case as the mimic does, on the release CI pins alone (#3404). Every
+octet string is built here.
 
 """
 from __future__ import annotations
@@ -34,8 +35,11 @@ if TYPE_CHECKING:
 #: pure Python.
 __tier__ = 'LATEST'
 
-#: The values that read a short source list as a cut.
+#: The values other than ``scapy``.
 OTHERS = (None, 'wireshark', 'dpkt')
+
+#: The values that read a short source list on its own as a cut.
+CUT = (None, 'dpkt')
 
 #: A record's Number of Sources, and the octets the message holds past its Multicast Address.
 SHORT = (
@@ -118,20 +122,18 @@ class ReportTests(ReadTestCase):
                 self.assertEqual(layer.info.data.hex(), SOURCE_2[4:8].hex())
                 self.rebuilds(layer, raw)
 
-    def test_the_other_values_read_a_cut(self) -> None:
+    def test_unset_and_dpkt_read_one_on_its_own_as_a_cut(self) -> None:
         for count, sources in SHORT:
             raw = report(record(count, sources))
-            for value in OTHERS:
-                for framed in (False, True):
-                    with self.subTest(count=count, sources=sources.hex(), mimic=value, framed=framed), mimic(value):
-                        layer, messages = self.read(raw, framed=framed)
-                        # inside a frame, the sources run the packet length negative
-                        self.assertEqual(bool(messages), framed and len(sources) < 16 * count)
-                        info = layer.info
-                        self.assertEqual(info.get('__short_read__') is not None, len(sources) < 16 * count)
-                        self.assertEqual(len(info.records[0].sources), min(count, -(-len(sources) // 16)))
-                        self.assertEqual(info.data, b'')
-                        self.rebuilds(layer, raw)
+            for value in CUT:
+                with self.subTest(count=count, sources=sources.hex(), mimic=value), mimic(value):
+                    layer, messages = self.read(raw)
+                    self.assertEqual(messages, [])
+                    info = layer.info
+                    self.assertEqual(info.get('__short_read__') is not None, len(sources) < 16 * count)
+                    self.assertEqual(len(info.records[0].sources), min(count, -(-len(sources) // 16)))
+                    self.assertEqual(info.data, b'')
+                    self.rebuilds(layer, raw)
 
     def test_scapy_keeps_a_capture_cut(self) -> None:
         whole = report(LEADING, record(2, SOURCE_1 + SOURCE_2))

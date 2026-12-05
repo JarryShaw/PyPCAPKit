@@ -285,20 +285,25 @@ by the rules on :ref:`Engine Support <mimic-mode>`.
    * - ICMPv6, an MLDv2 Report record's Number of Sources past the message,
        :func:`~pcapkit.protocols.internet.icmpv6.schema.mldv2_record_source_length`
      - unset
-     - it is read as a cut, with a
-       :exc:`~pcapkit.utilities.warnings.SchemaWarning` inside a frame that
-       the packet length runs negative: the sources the message holds, one it
-       ends inside with its missing octets as zeros, rebuilt as the octets
-       read. A construction writes the count as given
+     - it is read on and warned of, and refused on a fresh construction: the
+       sources are the whole addresses the message holds, the octets of one
+       it ends inside the Report's ``data``, and the record has no Auxiliary
+       Data, rebuilt byte-exactly. A Report the capture cuts inside the
+       message is read as a cut, even where the first source the capture does
+       not hold runs past the message, which ``wireshark`` refuses; so is one
+       parsed on its own, whose end of the data is a cut
        (:rfc:`9777#section-5.2.8`)
    * -
      - ``wireshark``
-     - as unset, as :mod:`pcapkit` does not refuse it yet (:issue:`3433`),
-       though ``dissect_mldrv2`` reads each counted source with
-       ``proto_tree_add_item`` and throws at the first the data does not
-       hold, ending the frame "Malformed Packet" where that source runs past
-       the message, and "Packet size limited during capture" where the
-       capture ends first (:file:`dissectors/packet-icmpv6.c`)
+     - it is refused, and so is a fresh construction whose count runs past
+       the sources and octets it builds: ``dissect_mldrv2`` reads each counted
+       source with ``proto_tree_add_item`` and throws at the first the data
+       does not hold, ending the frame "Malformed Packet" where that source
+       runs past the message, whether or not the capture ends before it, so a
+       Report the capture cuts there is refused too. Where that source ends
+       inside the message but past the end of the capture, Wireshark ends the
+       frame "Packet size limited during capture", and the Report reads as
+       unset (:file:`dissectors/packet-icmpv6.c`)
    * -
      - ``dpkt``
      - as unset: ``ICMP6`` reads no MLD message (:file:`dpkt/icmp6.py`)

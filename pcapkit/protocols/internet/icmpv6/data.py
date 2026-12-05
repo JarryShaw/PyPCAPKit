@@ -296,14 +296,18 @@ class MulticastAddressRecord(Data):
     record_type: 'Enum_RecordType'
     #: Auxiliary data length, in 32-bit words.
     aux_data_len: 'int'
-    #: Number of source addresses, as on the wire.
+    #: Number of source addresses, as on the wire (:rfc:`9777#section-5.2.8`);
+    #: more than :attr:`sources` holds where the data or the message ends
+    #: inside them.
     num_sources: 'int'
     #: Multicast address the record pertains to.
     multicast_address: 'IPv6Address'
     #: Source addresses (:rfc:`9777#section-5.2.10`).
     sources: 'tuple[IPv6Address, ...]'
     #: Auxiliary data (:rfc:`9777#section-5.2.11`), as captured; empty for an
-    #: MLDv2 sender.
+    #: MLDv2 sender, and where the message ends inside :attr:`sources`, but
+    #: under :data:`~pcapkit.utilities.config.MIMIC` ``'scapy'``
+    #: (:issue:`3433`).
     aux_data: 'bytes'
 
     if TYPE_CHECKING:
@@ -332,10 +336,10 @@ class MLDv2Report(ICMPv6):
     #: Multicast address records (:rfc:`9777#section-5.2.5`).
     records: 'tuple[MulticastAddressRecord, ...]'
     #: Additional data (:rfc:`9777#section-5.2.12`), as captured; empty for a
-    #: conformant sender, and under :data:`~pcapkit.utilities.config.MIMIC`
-    #: ``'scapy'`` the octets of a source the message ends inside where a
-    #: record's :attr:`~MulticastAddressRecord.num_sources` runs past it
-    #: (:issue:`3414`).
+    #: conformant sender, and the octets of a source the message ends inside
+    #: where a record's :attr:`~MulticastAddressRecord.num_sources` runs past
+    #: it (:issue:`3433`), under :data:`~pcapkit.utilities.config.MIMIC`
+    #: ``'scapy'`` past its Auxiliary Data (:issue:`3414`).
     data: 'bytes'
 
     if TYPE_CHECKING:
