@@ -134,11 +134,11 @@ from pcapkit.protocols.internet.icmpv6.schema import RouterSolicitation as Schem
 from pcapkit.protocols.internet.icmpv6.schema import TimeExceeded as Schema_TimeExceeded
 from pcapkit.protocols.internet.icmpv6.schema import Unknown as Schema_Unknown
 from pcapkit.protocols.internet.icmpv6.schema import UnknownOption as Schema_UnknownOption
-from pcapkit.protocols.internet.icmpv6.schema import nd_option_octets
+from pcapkit.protocols.internet.icmpv6.schema import _wireshark_additional_data, nd_option_octets
 from pcapkit.protocols.misc.no_payload.protocol import NoPayload
 from pcapkit.protocols.schema import Schema
 from pcapkit.utilities import config
-from pcapkit.utilities.conformance import nonconforming
+from pcapkit.utilities.conformance import anomalous, nonconforming
 from pcapkit.utilities.exceptions import BaseError, CaughtByCaller, ProtocolError
 from pcapkit.utilities.warnings import RegistryWarning, warn
 
@@ -1289,13 +1289,21 @@ class ICMPv6(ICMP[Data_ICMPv6, Schema_ICMPv6],
                 instead, see
                 :func:`~pcapkit.protocols.internet.icmpv6.schema.mldv2_record_source_length`,
                 and so does its rebuild, which nothing refuses.
+            ProtocolWarning: If, under :data:`~pcapkit.utilities.config.MIMIC`
+                ``'wireshark'``, the Additional Data of a Report the data holds
+                whole is no whole number of records, as ``dissect_mldrv2``
+                reads records to the end of the message: on a parse, a rebuild
+                and a construction, which :rfc:`9777#section-5.2.12` allows, so
+                builds (:issue:`3434`).
 
         .. versionchanged:: 1.10.0
 
            A record's count past the message is warned of through
            :func:`~pcapkit.utilities.conformance.nonconforming` and refused on
            a construction, and under ``'wireshark'`` refused, where it was read
-           as a cut (:issue:`3433`).
+           as a cut (:issue:`3433`). Additional Data is warned of under
+           ``'wireshark'`` through :func:`~pcapkit.utilities.conformance.anomalous`
+           (:issue:`3434`).
 
         """
         cut = schema.__dict__.get('__short_read__')
@@ -1323,6 +1331,13 @@ class ICMPv6(ICMP[Data_ICMPv6, Schema_ICMPv6],
                 # NOTE: A Report the capture cut, or one on its own, stays a short read (#2880, #3433).
                 if cut is None and '__short_read__' not in record.__dict__:
                     nonconforming(message, mimic='accept' if config.MIMIC == 'scapy' else None)
+        # NOTE: As dissect_mldrv2 reads records to the message's end, Additional Data that holds no whole
+        # records ends the frame "Malformed Packet"; RFC 9777 section 5.2.12 allows it, so it is built (#3434).
+        if config.MIMIC == 'wireshark' and cut is None and self.__short_read__ is None and schema.data:
+            octets = _wireshark_additional_data(schema.__buffer__['records'] + schema.data, schema.num_records)
+            if octets >= 0:
+                anomalous(f'{self.alias}: [TypeNo {header.type}] additional data: {octets} octet(s) past the '
+                          f'{schema.num_records} record(s) are no whole number of records')
 
         records = tuple(
             Data_MulticastAddressRecord(
