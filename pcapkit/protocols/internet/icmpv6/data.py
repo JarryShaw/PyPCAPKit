@@ -32,8 +32,8 @@ __all__ = [
 
     'NDOption', 'UnknownOption', 'LinkLayerAddressOption', 'PrefixInformationOption',
     'RedirectedHeaderOption', 'MTUOption', 'AdvertisementIntervalOption',
-    'HomeAgentInformationOption', 'NonceOption', 'RouteInformationOption', 'RDNSSOption',
-    'RAFlagsExtensionOption', 'DNSSLOption', 'CaptivePortalOption', 'PREF64Option',
+    'HomeAgentInformationOption', 'AddressListOption', 'NonceOption', 'RouteInformationOption',
+    'RDNSSOption', 'RAFlagsExtensionOption', 'DNSSLOption', 'CaptivePortalOption', 'PREF64Option',
 
     'CompressedName', 'RawName',
 ]
@@ -637,6 +637,25 @@ class HomeAgentInformationOption(NDOption):
     if TYPE_CHECKING:
         def __init__(self, type: 'Enum_NDOption', length: 'int', reserved: 'bytes', preference: 'int',  # pylint: disable=unused-argument,multiple-statements,super-init-not-called,redefined-builtin,line-too-long
                      lifetime: 'int') -> 'None': ...
+
+
+@info_final
+class AddressListOption(NDOption):
+    """Data model for a Source or Target Address List option (:rfc:`3122#section-3.1`).
+
+    .. versionadded:: 1.10.0
+
+    """
+
+    #: Reserved, as captured.
+    reserved: 'bytes'
+    #: IPv6 addresses of the interface the Source or Target Link-Layer Address
+    #: option names.
+    addresses: 'tuple[IPv6Address, ...]'
+
+    if TYPE_CHECKING:
+        def __init__(self, type: 'Enum_NDOption', length: 'int', reserved: 'bytes',  # pylint: disable=unused-argument,multiple-statements,super-init-not-called,redefined-builtin,line-too-long
+                     addresses: 'tuple[IPv6Address, ...]') -> 'None': ...
 
 
 @info_final

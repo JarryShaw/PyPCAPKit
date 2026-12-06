@@ -17,6 +17,7 @@ Its schema and data classes are importable as ``Schema_*`` and ``Data_*``.
 from pcapkit.protocols.internet.icmpv6.protocol import ICMPv6
 
 # Header Schemas
+from pcapkit.protocols.internet.icmpv6.schema import AddressListOption as Schema_AddressListOption
 from pcapkit.protocols.internet.icmpv6.schema import \
     AdvertisementIntervalOption as Schema_AdvertisementIntervalOption
 from pcapkit.protocols.internet.icmpv6.schema import \
@@ -67,6 +68,7 @@ from pcapkit.protocols.internet.icmpv6.schema import Unknown as Schema_Unknown
 from pcapkit.protocols.internet.icmpv6.schema import UnknownOption as Schema_UnknownOption
 
 # Data Models
+from pcapkit.protocols.internet.icmpv6.data import AddressListOption as Data_AddressListOption
 from pcapkit.protocols.internet.icmpv6.data import \
     AdvertisementIntervalOption as Data_AdvertisementIntervalOption
 from pcapkit.protocols.internet.icmpv6.data import CaptivePortalOption as Data_CaptivePortalOption

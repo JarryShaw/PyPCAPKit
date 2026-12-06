@@ -30,8 +30,8 @@ __all__ = [
 
     'NDOption', 'UnknownOption', 'LinkLayerAddressOption', 'PrefixInformationOption',
     'RedirectedHeaderOption', 'MTUOption', 'AdvertisementIntervalOption',
-    'HomeAgentInformationOption', 'NonceOption', 'RouteInformationOption', 'RDNSSOption',
-    'RAFlagsExtensionOption', 'DNSSLOption', 'CaptivePortalOption', 'PREF64Option',
+    'HomeAgentInformationOption', 'AddressListOption', 'NonceOption', 'RouteInformationOption',
+    'RDNSSOption', 'RAFlagsExtensionOption', 'DNSSLOption', 'CaptivePortalOption', 'PREF64Option',
 ]
 
 if TYPE_CHECKING:
@@ -379,19 +379,25 @@ def nd_option_length_mimic(engine: 'str', option: 'NDOption', mismatch: 'LengthM
         How :meth:`OptionField._mimic_length
         <pcapkit.corekit.fields.collections.OptionField._mimic_length>` frames
         and reports it, as :ref:`ICMPv6's Mimic Mode table <mimic-mode-icmpv6>`
-        lists for each engine: Wireshark flags octets a long one leaves, and
-        Scapy frames an option its classes fix the fields of by them
-        (:issue:`3296`), a Source or Target Link-Layer Address option's
-        among them, as :func:`link_layer_address_length` reads it
-        (:issue:`3415`), and an RDNSS option of an even Length by its whole
-        addresses (:issue:`3407`).
+        lists for each engine: Wireshark flags octets a long one leaves, but
+        reads an even Length's Source or Target Address List option on to the
+        end of the address it ends inside, refused past the message
+        (:issue:`3416`), and Scapy frames an option its classes fix the fields
+        of by them (:issue:`3296`), a Source or Target Link-Layer Address
+        option's among them, as :func:`link_layer_address_length` reads it
+        (:issue:`3415`), and an RDNSS option (:issue:`3407`) or an Address
+        List option (:issue:`3416`) of an even Length by its whole addresses.
 
     .. versionadded:: 1.10.0
 
     """
+    address_list = option.type in (Enum_NDOption.Source_Address_List, Enum_NDOption.Target_Address_List)
     if engine == 'wireshark':
         if mismatch.past:
             return 'refuse'
+        if address_list and mismatch.declared > mismatch.fields:
+            # NOTE: dissect_icmpv6_nd_opt reads 16 octets from the last 8 an even Length holds (#3416).
+            return 'refuse' if mismatch.declared + 8 > mismatch.left else 'accept'
         if mismatch.fields > mismatch.declared or option.type == Enum_NDOption.Recursive_DNS_Server_Option:
             return 'accept'
         return None
@@ -402,7 +408,8 @@ def nd_option_length_mimic(engine: 'str', option: 'NDOption', mismatch: 'LengthM
             Enum_NDOption.Home_Agent_Information_Option, Enum_NDOption.PREF64_option,
         )
         # NOTE: Scapy 2.8.0's IP6ListField reads whole addresses and leaves the rest to the next option (#3407).
-        listed = option.type == Enum_NDOption.Recursive_DNS_Server_Option and mismatch.declared > mismatch.fields
+        listed = ((option.type == Enum_NDOption.Recursive_DNS_Server_Option or address_list)
+                  and mismatch.declared > mismatch.fields)
         return 'fields' if mismatch.fields <= mismatch.left and (fixed or listed) else 'accept'
     return None
 
@@ -428,6 +435,31 @@ def link_layer_address_length(pkt: 'dict[str, Any]') -> 'int':
     if config.MIMIC == 'scapy':
         return 6
     return nd_option_length(pkt, 2)
+
+
+def address_list_length(pkt: 'dict[str, Any]') -> 'int':
+    """Length of :attr:`AddressListOption.addresses`.
+
+    Args:
+        pkt: Option unpacked so far.
+
+    Returns:
+        16 octets for each of the ``(Length - 1) / 2`` addresses
+        (:rfc:`3122#section-3.1`). An even Length leaves the octets of half an
+        address, which the option list reports, or reads as the next option
+        under :data:`~pcapkit.utilities.config.MIMIC` ``'scapy'``, as
+        :func:`nd_option_length_mimic` has it. Under ``'scapy'``, at most
+        those of the whole addresses the message holds, as Scapy 2.8.0's
+        ``IP6ListField.getfield`` reads ``ICMPv6NDOptSrcAddrList``'s and
+        ``ICMPv6NDOptTgtAddrList``'s, the rest read as the next option too.
+
+    .. versionadded:: 1.10.0
+
+    """
+    length = max(cast('int', pkt['length']) - 1, 0) // 2 * 16
+    if config.MIMIC == 'scapy':
+        return min(length, max(cast('int', pkt['__length__']), 0) // 16 * 16)
+    return length
 
 
 def rdnss_address_length(pkt: 'dict[str, Any]') -> 'int':
@@ -934,6 +966,27 @@ class HomeAgentInformationOption(NDOption, code=Enum_NDOption.Home_Agent_Informa
     if TYPE_CHECKING:
         def __init__(self, type: 'Enum_NDOption', length: 'int', reserved: 'bytes',  # pylint: disable=unused-argument,super-init-not-called,multiple-statements
                      preference: 'int', lifetime: 'int') -> 'None': ...
+
+
+@schema_final
+class AddressListOption(NDOption, code=[Enum_NDOption.Source_Address_List, Enum_NDOption.Target_Address_List]):
+    """Header schema for Source and Target Address List options (:rfc:`3122#section-3.1`).
+
+    .. versionadded:: 1.10.0
+
+    """
+
+    #: Reserved.
+    reserved: 'bytes' = BytesField(length=6)
+    #: IPv6 addresses of the interface, see :func:`address_list_length`.
+    addresses: 'list[IPv6Address]' = ListField(
+        length=address_list_length,
+        item_type=IPv6AddressField(),
+    )
+
+    if TYPE_CHECKING:
+        def __init__(self, type: 'Enum_NDOption', length: 'int', reserved: 'bytes',  # pylint: disable=unused-argument,super-init-not-called,multiple-statements
+                     addresses: 'list[IPv6Address | str | bytes | int]') -> 'None': ...
 
 
 @schema_final

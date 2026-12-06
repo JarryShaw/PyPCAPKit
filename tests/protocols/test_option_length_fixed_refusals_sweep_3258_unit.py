@@ -60,7 +60,7 @@ FIXED = {
     },
     'icmpv6-nd-option': {
         'Advertisement_Interval_Option', 'Home_Agent_Information_Option', 'MTU', 'PREF64_option',
-        'Prefix_Information', 'Recursive_DNS_Server_Option',
+        'Prefix_Information', 'Recursive_DNS_Server_Option', 'Source_Address_List', 'Target_Address_List',
     },
     'sctp-chunk': {
         'Cookie_Acknowledgement', 'Forward_TSN', 'I_FORWARD_TSN', 'Initiation', 'Initiation_Acknowledgement',
