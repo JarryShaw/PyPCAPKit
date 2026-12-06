@@ -413,6 +413,45 @@ by the rules on :ref:`Engine Support <mimic-mode>`.
        where Scapy counts octets (:issue:`3435`). A list the capture cuts
        short of the message its frame declares is still read as unset, not as
        Scapy reads it (:issue:`3436`) (:file:`scapy/layers/inet6.py`)
+   * - ICMPv6, an MLDv2 Report's Additional Data,
+       :class:`~pcapkit.protocols.internet.icmpv6.schema.MLDv2RecordField`
+     - unset
+     - the octets past the records Number of Records counts are the Report's
+       ``data``, read and built silently whatever their length, and no record
+       is read from them; inside a frame, so are those of a record it counts
+       whose first 20 octets the message ends inside. On its own, where the
+       end of the data is a cut, such a record is read as cut
+       (:rfc:`9777#section-5.2.12`)
+   * -
+     - ``wireshark``
+     - as unset, but warned of on a parse, a rebuild and a construction, and
+       built, where they are no whole number of records, as
+       ``dissect_mldrv2`` reads records to the end of the message, whatever
+       Number of Records counts, and ends the frame "Malformed Packet" at the
+       first field of one past it. Whole records it reads as further records,
+       which :mod:`pcapkit` keeps as ``data``, as Number of Records does not
+       count them. A record counted whose first 20 octets the message ends
+       inside reads as unset, though Wireshark ends the frame "Malformed
+       Packet" (:issue:`3444`). A Report the capture cuts reads as unset,
+       though Wireshark ends it "Malformed Packet" where the field the capture
+       ends inside runs past the message too, as a rebuild of the cut Report
+       holds the octets captured alone (:file:`dissectors/packet-icmpv6.c`)
+   * -
+     - ``dpkt``
+     - as unset: ``ICMP6`` reads no MLD message (:file:`dpkt/icmp6.py`)
+   * -
+     - ``scapy``
+     - as unset, but that on its own too a record counted whose first 20 octets
+       the data ends inside is ``data``, and the records counted past the data
+       no cut, as Scapy reads the octets left as a ``Raw``. Scapy 2.8.0 reads
+       each record with the octets past it as its payload, as
+       ``ICMPv6MLDMultAddrRec.default_payload_class`` has it, so reads on past
+       the records ``records_number`` counts, where it counts any: fewer than
+       20 octets as a ``Raw``, here the Report's ``data``, and 20 or more as a
+       further record, which :mod:`pcapkit` keeps as ``data``, as Number of
+       Records does not count it and a construction of more records than it
+       counts is refused. A ``records_number`` of 0 leaves them all a ``Raw``
+       after the Report (:file:`scapy/layers/inet6.py`)
 
 Header Schemas
 --------------
@@ -468,6 +507,10 @@ Header Schemas
    :show-inheritance:
 
 .. autoclass:: pcapkit.protocols.internet.icmpv6.schema.MulticastAddressRecord
+   :members:
+   :show-inheritance:
+
+.. autoclass:: pcapkit.protocols.internet.icmpv6.schema.MLDv2RecordField
    :members:
    :show-inheritance:
 

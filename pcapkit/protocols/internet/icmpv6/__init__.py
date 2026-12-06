@@ -36,6 +36,7 @@ from pcapkit.protocols.internet.icmpv6.schema import MLDQuery as Schema_MLDQuery
 from pcapkit.protocols.internet.icmpv6.schema import MLDv1 as Schema_MLDv1
 from pcapkit.protocols.internet.icmpv6.schema import \
     MLDv2QueryExtension as Schema_MLDv2QueryExtension
+from pcapkit.protocols.internet.icmpv6.schema import MLDv2RecordField as Schema_MLDv2RecordField
 from pcapkit.protocols.internet.icmpv6.schema import MLDv2Report as Schema_MLDv2Report
 from pcapkit.protocols.internet.icmpv6.schema import MTUOption as Schema_MTUOption
 from pcapkit.protocols.internet.icmpv6.schema import \
