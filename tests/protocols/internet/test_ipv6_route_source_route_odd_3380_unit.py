@@ -300,7 +300,7 @@ class SourceRouteOddHdrExtLenTests(unittest.TestCase):
 
 
 class PseudoHeaderWalkTests(unittest.TestCase):
-    """The IPv6 pseudo-header takes an odd Source Route header's last whole address."""
+    """The IPv6 pseudo-header takes no final destination from an odd Source Route header (#3439)."""
 
     def setUp(self) -> None:
         reimport_once_per_class(self)
@@ -315,19 +315,23 @@ class PseudoHeaderWalkTests(unittest.TestCase):
         self.assertEqual(str(ip.protochain), 'IPv6:IPv6-Route:TCP')
         return IP_Pseudo.from_fields(ip=ip, **kwargs)
 
-    def test_the_final_destination_is_the_last_whole_address(self) -> None:
+    def test_the_last_whole_address_is_no_final_destination(self) -> None:
         from ipaddress import IPv6Address
 
-        # RFC 8200 section 8.1 takes the final destination, and the eight octets past the
-        # addresses hold none
+        from pcapkit.utilities.exceptions import ProtocolError
+
+        # RFC 8200 section 8.1 takes the final destination from the last address, of which the
+        # eight octets past the whole ones are a cut (#3439)
         for value in (None, 'wireshark', 'dpkt'):
             for length in ODD[1:]:
                 route = source_route(length)
                 with self.subTest(mimic=value, hdr_ext_len=length), mimic(value):
-                    pseudo = self.pseudo(route)
-                    self.assertEqual(pseudo.dst, IPv6Address(route[-24:-8]))
-                    # source, final destination, upper-layer length 20, three zeros, Next Header TCP
-                    expected = wire.IPV6_A + route[-24:-8] + bytes([0, 0, 0, 20, 0, 0, 0, 6])
+                    with self.assertRaisesRegex(ProtocolError, r'^IP_Pseudo: final destination of Routing type 0 '
+                                                               r'not parsed; give dst$'):
+                        self.pseudo(route)
+                    pseudo = self.pseudo(route, dst='2001:db8::99')
+                    # source, given destination, upper-layer length 20, three zeros, Next Header TCP
+                    expected = wire.IPV6_A + IPv6Address('2001:db8::99').packed + bytes([0, 0, 0, 20, 0, 0, 0, 6])
                     self.assertEqual(pseudo.data.hex(), expected.hex())
 
     def test_with_no_whole_address_it_is_to_be_given(self) -> None:
