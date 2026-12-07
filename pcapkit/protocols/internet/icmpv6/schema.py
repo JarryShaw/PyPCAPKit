@@ -292,25 +292,34 @@ def mldv2_aux_data_length(pkt: 'dict[str, Any]') -> 'int':
         left, which :meth:`MLDv2Report.post_process` gives to
         :attr:`MLDv2Report.data`, so that no record is read from them: all of
         them, as the message ends before the Auxiliary Data (:issue:`3433`),
-        and under :data:`~pcapkit.utilities.config.MIMIC` ``'scapy'`` at least
-        them, those past the Aux Data Len's (:issue:`3414`). On packing such a
-        record, but under ``'scapy'``, the ``aux_data`` given, up to the Aux
-        Data Len's, with no zeros filled out past it.
+        and under :data:`~pcapkit.utilities.config.MIMIC` ``'scapy'`` those past
+        the Aux Data Len's (:issue:`3414`). On packing such a record, but under
+        ``'scapy'``, the ``aux_data`` given, up to the Aux Data Len's, with no
+        zeros filled out past it.
+
+        Under ``'scapy'``, the octets the Aux Data Len counts, as Scapy 2.8.0's
+        ``StrLenField`` reads ``ICMPv6MLDMultAddrRec``'s ``auxdata``, up to
+        those the message has left, so that one past it is no cut; on packing,
+        the ``aux_data`` given, as Scapy builds it (:issue:`3435`).
 
     .. versionadded:: 1.10.0
 
     """
-    length = cast('int', pkt['aux_data_len']) * 4
+    scapy = config.MIMIC == 'scapy'
+    # NOTE: Scapy 2.8.0 counts the Aux Data Len in octets (#3435).
+    length = cast('int', pkt['aux_data_len']) * (1 if scapy else 4)
     short = len(pkt['sources']) < cast('int', pkt['num_sources'])
     # NOTE: On the packing path ``aux_data`` is already in ``pkt``; a list the data ends inside is a cut.
     if 'aux_data' in pkt:
+        if scapy:
+            return len(pkt['aux_data'])
         # NOTE: The Auxiliary Data of a record its message ends inside is none, not zeros (#3433).
-        return min(length, len(pkt['aux_data'])) if short and config.MIMIC != 'scapy' else length
+        return min(length, len(pkt['aux_data'])) if short else length
+    left = max(cast('int', pkt['__length__']), 0)
     if not short or '__short_read__' in pkt:
-        return length
-    if config.MIMIC == 'scapy':
-        return max(length, cast('int', pkt['__length__']))
-    return max(cast('int', pkt['__length__']), 0) if _message_held(pkt) else length
+        # NOTE: Scapy's ``StrLenField`` reads the octets the message holds, silently (#3435).
+        return min(length, left) if scapy else length
+    return left if scapy or _message_held(pkt) else length
 
 
 def _message_held(pkt: 'dict[str, Any]') -> 'bool':
@@ -718,7 +727,9 @@ class MulticastAddressRecord(Schema):
 
     #: Record type (:rfc:`9777#section-5.2.13`).
     record_type: 'Enum_RecordType' = EnumField(length=1, namespace=Enum_RecordType)
-    #: Auxiliary data length, in 32-bit words.
+    #: Auxiliary data length, in 32-bit words (:rfc:`9777#section-5.2.7`), or
+    #: in octets under :data:`~pcapkit.utilities.config.MIMIC` ``'scapy'``, see
+    #: :func:`mldv2_aux_data_length`.
     aux_data_len: 'int' = UInt8Field(default=0)
     #: Number of source addresses.
     num_sources: 'int' = UInt16Field()
@@ -847,7 +858,8 @@ class MLDv2Report(ICMPv6Type, code=Enum_Type.Version_2_Multicast_Listener_Report
         :func:`mldv2_aux_data_length`, are reclaimed as :attr:`data` too: all of
         them, as the message holds no Auxiliary Data of that record
         (:issue:`3433`), and under :data:`~pcapkit.utilities.config.MIMIC`
-        ``'scapy'`` those past its Aux Data Len's (:issue:`3414`).
+        ``'scapy'`` those past its Aux Data Len's octets (:issue:`3414`,
+        :issue:`3435`).
 
         """
         records = cast('list[MulticastAddressRecord]', self.records)  # type: ignore[redundant-cast]
@@ -856,10 +868,10 @@ class MLDv2Report(ICMPv6Type, code=Enum_Type.Version_2_Multicast_Listener_Report
         if records:
             last = records[-1]
             aux = last.__buffer__.get('aux_data', b'')
-            if config.MIMIC == 'scapy':
+            if config.MIMIC == 'scapy' and unpacking:
                 # NOTE: Scapy 2.8.0 leaves the octets of a source a record's list ends inside to the next
-                # layer (#3414).
-                kept = 4 * last.aux_data_len
+                # layer (#3414), past the Aux Data Len's octets; it builds the Auxiliary Data given (#3435).
+                kept = last.aux_data_len
             elif (len(last.sources) < last.num_sources and unpacking
                   and '__short_read__' not in self.__dict__ and '__short_read__' not in last.__dict__):
                 # NOTE: Unpacking, as ``pack`` seeds ``__length__`` at -1: the sources run past a message

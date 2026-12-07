@@ -26,7 +26,8 @@ from tests.protocols._rebuild import reported
 from tests.protocols.internet.test_icmpv6_mld_2812_unit import SOURCE_1, SOURCE_2
 from tests.protocols.internet.test_icmpv6_mld_2812_unit import ipv6 as mld_ipv6
 from tests.protocols.internet.test_icmpv6_scapy_address_lists_3407_unit import HAS_SCAPY, mimic
-from tests.protocols.internet.test_icmpv6_scapy_report_sources_3414_unit import LEADING, record, report
+from tests.protocols.internet.test_icmpv6_scapy_report_sources_3414_unit import (LEADING, LEADING_OCTETS, leading,
+                                                                                  record, report)
 
 if TYPE_CHECKING:
     from typing import Any, Optional
@@ -54,6 +55,11 @@ HEADS = ((), (record(1, SOURCE_1),), (LEADING, record(1, SOURCE_1)))
 #: Octets left past the records present, too few for the next one counted, in which tshark
 #: 5.0.0 ends each frame "Malformed Packet".
 LEFT = (b'A', b'abc', bytes(19))
+
+
+def ahead(records: 'tuple[bytes, ...]', value: 'Optional[str]') -> 'tuple[bytes, ...]':
+    """``records``, :data:`LEADING` among them as ``value`` counts its Aux Data Len (#3435)."""
+    return tuple(leading(value) if each == LEADING else each for each in records)
 
 
 def additional(octets: int, records: int) -> str:
@@ -111,7 +117,7 @@ class AdditionalDataTests(unittest.TestCase):
         for value in SILENT:
             for heads in HEADS:
                 for tail, _ in TAILS:
-                    raw = report(*heads) + tail
+                    raw = report(*ahead(heads, value)) + tail
                     for framed in (True, False):
                         with self.subTest(mimic=value, records=len(heads), tail=tail.hex(), framed=framed), \
                                 mimic(value):
@@ -143,7 +149,7 @@ class AdditionalDataTests(unittest.TestCase):
                   {'multicast_address': 'ff02::1:3', 'sources': [SOURCE_1]}]
         for value in VALUES:
             for tail, malformed in TAILS:
-                raw = report(LEADING, record(1, SOURCE_1)) + tail
+                raw = report(leading(value), record(1, SOURCE_1)) + tail
                 with self.subTest(mimic=value, tail=tail.hex()), mimic(value), reported() as messages:
                     made = ICMPv6.from_fields(type=143, checksum=b'\xab\xcd',
                                               body={'flags': 0x8000, 'records': fields, 'data': tail})
@@ -156,8 +162,8 @@ class AdditionalDataTests(unittest.TestCase):
         for heads in HEADS[1:]:
             for extra in (1, 2):
                 for left in LEFT:
-                    raw = report(*heads, count=len(heads) + extra) + left
                     for value in VALUES:
+                        raw = report(*ahead(heads, value), count=len(heads) + extra) + left
                         with self.subTest(records=len(heads), extra=extra, left=left.hex(), mimic=value), \
                                 mimic(value):
                             packet, layer, messages = self.read(raw, framed=True)
@@ -174,6 +180,7 @@ class AdditionalDataTests(unittest.TestCase):
                     # on its own the end of the data is a cut, inside the record it ends (#2880), but where
                     # Scapy reads the octets as a Raw
                     for value in (None, 'scapy'):
+                        raw = report(*ahead(heads, value), count=len(heads) + extra) + left
                         with self.subTest(records=len(heads), extra=extra, left=left.hex(), framed=False,
                                           mimic=value), mimic(value):
                             _, layer, messages = self.read(raw, framed=False)
@@ -229,8 +236,7 @@ class TheInstalledScapyTests(unittest.TestCase):
     def test_scapy_reads_past_the_records_counted(self) -> None:
         from pcapkit.protocols.internet.icmpv6.protocol import ICMPv6
 
-        # records free of Auxiliary Data, which Scapy 2.8.0 counts in octets (#3435)
-        heads = ((), (record(1, SOURCE_1),), (record(1, SOURCE_2), record(1, SOURCE_1)))
+        heads = ((), (record(1, SOURCE_1),), (LEADING_OCTETS, record(1, SOURCE_1)))
         cases = [(report(*each) + tail, each, tail) for each in heads for tail, _ in TAILS]
         cases += [(report(*each, count=len(each) + 1) + left, each, left) for each in heads[1:] for left in LEFT]
         for raw, each, tail in cases:

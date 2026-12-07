@@ -3428,8 +3428,10 @@ class ICMPv6(ICMP[Data_ICMPv6, Schema_ICMPv6],
             record: record data, taking precedence over the keyword arguments
                 below.
             record_type: record type (:rfc:`9777#section-5.2.13`).
-            aux_data_len: auxiliary data length, in 32-bit words; derived from
-                ``aux_data`` when not given.
+            aux_data_len: auxiliary data length, in 32-bit words, or in octets
+                under :data:`~pcapkit.utilities.config.MIMIC` ``'scapy'``, as
+                Scapy 2.8.0's ``FieldLenField`` builds it (:issue:`3435`);
+                derived from ``aux_data`` when not given.
             num_sources: number of source addresses, the length of ``sources``
                 when not given; a count above it is written as given, the octets
                 after them holding the sources past those of ``sources``, and
@@ -3439,7 +3441,8 @@ class ICMPv6(ICMP[Data_ICMPv6, Schema_ICMPv6],
             sources: source addresses.
             aux_data: auxiliary data; :rfc:`9777#section-5.2.11` has an MLDv2
                 sender leave it empty. When not given, zeros for the words
-                ``aux_data_len`` counts.
+                ``aux_data_len`` counts, but none under ``'scapy'``, which
+                builds the ``aux_data`` given whatever ``aux_data_len`` counts.
             **kwargs: arbitrary keyword arguments.
 
         Returns:
@@ -3450,7 +3453,12 @@ class ICMPv6(ICMP[Data_ICMPv6, Schema_ICMPv6],
                 member or code outside 0 to 255; if ``aux_data_len`` or
                 ``num_sources`` does not fit its width, or ``num_sources`` is
                 below the length of ``sources``; or if ``aux_data_len`` is not
-                given and ``aux_data`` is no whole number of 32-bit words.
+                given and ``aux_data`` is no whole number of 32-bit words, unless
+                :data:`~pcapkit.utilities.config.MIMIC` is ``'scapy'``.
+
+        .. versionchanged:: 1.10.0
+
+           Under ``'scapy'``, ``aux_data_len`` counts octets (:issue:`3435`).
 
         """
         if record is not None:
@@ -3469,10 +3477,11 @@ class ICMPv6(ICMP[Data_ICMPv6, Schema_ICMPv6],
                                 f'for {len(source_list)} source(s)')
         if aux_data_len is None:
             aux_data = b'' if aux_data is None else aux_data
-            if len(aux_data) % 4:
+            if len(aux_data) % 4 and config.MIMIC != 'scapy':
                 raise ProtocolError(f'{self.alias}: invalid aux_data: {len(aux_data)} octets '
                                     'are no whole number of 32-bit words')
-            aux_data_len = len(aux_data) // 4
+            # NOTE: Scapy 2.8.0 counts the Aux Data Len in octets (#3435).
+            aux_data_len = len(aux_data) if config.MIMIC == 'scapy' else len(aux_data) // 4
         # NOTE: Checked in the order the record's fields are built in.
         record_type = self._make_index(record_type, Enum_RecordType, bits=8, name='record type')
         aux_data_len = self._make_uint(aux_data_len, bits=8, name='aux_data_len')
