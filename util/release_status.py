@@ -27,8 +27,8 @@ In order, the first that applies:
    with its evidence saying done: a notice if all reconciled, a warning if one
    failed or was cancelled, and otherwise the ``::error``.
 
-Before any of them, a notice reports ``pypi``'s KTLO legs where either recorded
-an outcome (#1633), since neither reaches ``needs.pypi.result``.
+Before any of them, a notice reports ``pypi``'s KTLO legs where any recorded
+an outcome (#1633), since none reaches ``needs.pypi.result``.
 
 It prints its annotations unescaped, as a shell step's ``echo`` writes them. A
 variable the step's ``env:`` names that is unset, which Actions never leaves
@@ -189,10 +189,12 @@ def report() -> 'int':
     """Print the run's outcome; the exit status."""
     ktlo_310 = os.environ.get('PCAPKIT_PYPI_KTLO_310', '')
     ktlo_pypy310 = os.environ.get('PCAPKIT_PYPI_KTLO_PYPY310', '')
-    if ktlo_310 or ktlo_pypy310:
+    ktlo_pypy311 = os.environ.get('PCAPKIT_PYPI_KTLO_PYPY311', '')
+    if ktlo_310 or ktlo_pypy310 or ktlo_pypy311:
         say('notice', 'KTLO legs (non-blocking)',
-            f"pypi 3.10={ktlo_310 or 'not run'} pypy3.10={ktlo_pypy310 or 'not run'}. End-of-life Python, built "
-            "and published but never blocking (#1633); neither result changes this run's verdict.")
+            f"pypi 3.10={ktlo_310 or 'not run'} pypy3.10={ktlo_pypy310 or 'not run'} "
+            f"pypy3.11={ktlo_pypy311 or 'not run'}. End-of-life Python, built and published but never blocking "
+            "(#1633); no result changes this run's verdict.")
 
     if var('PCAPKIT_VERSION_CHECK') == 'skipped':
         skipped_version_check()
