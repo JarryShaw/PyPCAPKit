@@ -25,7 +25,7 @@ latest = "3.15"
 
 [versions.pypy]
 "pypy3.10" = { tier = "ktlo" }
-"pypy3.11" = { tier = "supported" }
+"pypy3.11" = { tier = "ktlo" }
 "pypy3.12" = { tier = "supported" }
 
 # Experimental (#1660): free-threaded CPython (a `t` version, above) and

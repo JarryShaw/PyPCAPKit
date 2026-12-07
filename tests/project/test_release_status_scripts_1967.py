@@ -85,8 +85,9 @@ REFERENCE_STATUS = textwrap.dedent(r'''
     # only reported here, as a notice, from its own job output.
     ktlo_310="${PCAPKIT_PYPI_KTLO_310:-}"
     ktlo_pypy310="${PCAPKIT_PYPI_KTLO_PYPY310:-}"
-    if [ -n "${ktlo_310}${ktlo_pypy310}" ]; then
-      echo "::notice title=KTLO legs (non-blocking)::pypi 3.10=${ktlo_310:-not run} pypy3.10=${ktlo_pypy310:-not run}. End-of-life Python, built and published but never blocking (#1633); neither result changes this run's verdict."
+    ktlo_pypy311="${PCAPKIT_PYPI_KTLO_PYPY311:-}"
+    if [ -n "${ktlo_310}${ktlo_pypy310}${ktlo_pypy311}" ]; then
+      echo "::notice title=KTLO legs (non-blocking)::pypi 3.10=${ktlo_310:-not run} pypy3.10=${ktlo_pypy310:-not run} pypy3.11=${ktlo_pypy311:-not run}. End-of-life Python, built and published but never blocking (#1633); no result changes this run's verdict."
     fi
 
     # Case 1: version_check never ran. On `workflow_run`, Vendor Update did
@@ -269,7 +270,7 @@ STATUS_BASE = {
     'PCAPKIT_CONDA_JOB': 'success', 'PCAPKIT_VERSION': '1.5.0', 'PCAPKIT_TAG_EXISTS': 'false',
     'PCAPKIT_CONDA_TAG_EXISTS': 'false', 'PCAPKIT_PYPI_COMPLETE': 'false', 'PCAPKIT_CONDA_COMPLETE': 'false',
     'PCAPKIT_RELEASED_AT': RUN, 'PCAPKIT_RELEASED_ELSEWHERE': 'false', 'PCAPKIT_DEV_RELEASE': 'false',
-    'PCAPKIT_PYPI_KTLO_310': '', 'PCAPKIT_PYPI_KTLO_PYPY310': '',
+    'PCAPKIT_PYPI_KTLO_310': '', 'PCAPKIT_PYPI_KTLO_PYPY310': '', 'PCAPKIT_PYPI_KTLO_PYPY311': '',
     # The Vendor Update's own event. Only a manual one reads differently, a
     # branch the shell form lacks; test_build_only_dispatch.py pins it.
     'PCAPKIT_WORKFLOW_RUN_EVENT': 'push',
@@ -352,11 +353,14 @@ STATUS_CASES = (
     ('a publisher was cancelled', {'PCAPKIT_GITHUB_JOB': 'cancelled', 'PCAPKIT_TAG_JOB': 'skipped'}),
     ('the 888 shape', {**ALL_SKIPPED, 'PCAPKIT_TAG_EXISTS': 'true'}),
     ('a publisher with no result', {'PCAPKIT_CONDA_JOB': ''}),
-    ('both ktlo legs failed', {'PCAPKIT_PYPI_KTLO_310': 'failure', 'PCAPKIT_PYPI_KTLO_PYPY310': 'failure'}),
+    ('every ktlo leg failed', {'PCAPKIT_PYPI_KTLO_310': 'failure', 'PCAPKIT_PYPI_KTLO_PYPY310': 'failure',
+                               'PCAPKIT_PYPI_KTLO_PYPY311': 'failure'}),
     ('one ktlo leg recorded', {**SKIPPED_CHECK, 'PCAPKIT_PYPI_KTLO_PYPY310': 'success',
                                'PCAPKIT_WORKFLOW_RUN_CONCLUSION': 'skipped'}),
-    ('the other ktlo leg recorded', {'PCAPKIT_PYPI_KTLO_310': 'success', **ALL_SKIPPED, 'PCAPKIT_TAG_EXISTS': 'true'}),
-    ('ktlo legs unset', {'PCAPKIT_PYPI_KTLO_310': UNSET, 'PCAPKIT_PYPI_KTLO_PYPY310': UNSET}),
+    ('the 3.10 ktlo leg recorded', {'PCAPKIT_PYPI_KTLO_310': 'success', **ALL_SKIPPED, 'PCAPKIT_TAG_EXISTS': 'true'}),
+    ('the pypy3.11 ktlo leg recorded', {'PCAPKIT_PYPI_KTLO_PYPY311': 'failure', 'PCAPKIT_PYPI_JOB': 'failure'}),
+    ('ktlo legs unset', {'PCAPKIT_PYPI_KTLO_310': UNSET, 'PCAPKIT_PYPI_KTLO_PYPY310': UNSET,
+                         'PCAPKIT_PYPI_KTLO_PYPY311': UNSET}),
     ('the owner outputs unset', {**ALL_SKIPPED, **ALL_DONE, 'PCAPKIT_RELEASED_ELSEWHERE': UNSET,
                                  'PCAPKIT_VENDOR_UPDATED': UNSET}),
     ('awkward values pass through', {'PCAPKIT_VERSION_CHECK': "100% a:b, c\\nd 'e' $f `g`", **ALL_SKIPPED,
@@ -535,6 +539,7 @@ def sampled_status_cases(count: 'int' = 150) -> 'list[tuple[str, dict[str, Optio
         'PCAPKIT_DEV_RELEASE': (flags, [2, 4, 1]),
         'PCAPKIT_PYPI_KTLO_310': (['', 'success', 'failure'], [4, 1, 1]),
         'PCAPKIT_PYPI_KTLO_PYPY310': (['', 'success', 'failure'], [4, 1, 1]),
+        'PCAPKIT_PYPI_KTLO_PYPY311': (['', 'success', 'failure'], [4, 1, 1]),
         'PCAPKIT_VERSION': (['1.5.0', '1.5.0b12'], [1, 1]),
         'PCAPKIT_RELEASED_AT': ([RUN, OTHER, ''], [1, 2, 1]),
     }
