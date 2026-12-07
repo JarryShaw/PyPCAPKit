@@ -236,8 +236,8 @@ class ReportCountPastTheMessageTests(unittest.TestCase):
         short = {'multicast_address': 'ff02::1:3', 'num_sources': 2, 'sources': [SOURCE_1]}
         for value in (*UNSET, 'wireshark', 'scapy'):
             # its Auxiliary Data and the data hold it, and are written as given, the Aux Data Len in
-            # octets under Scapy (#3435)
-            held = report(record(2, SOURCE_1 + b'AUX!' + SOURCE_2[:12], 4 if value == 'scapy' else 1))
+            # octets under Scapy (#3435); the data holds the word it counts too (#3444)
+            held = report(record(2, SOURCE_1 + b'AUX!' + SOURCE_2[:12] + b'tail', 4 if value == 'scapy' else 1))
             with self.subTest(mimic=value), mimic(value), reported() as messages:
                 made = ICMPv6.from_fields(type=143, checksum=b'\xab\xcd',
                                           body={'flags': 0x8000, 'records': [short], 'data': SOURCE_2})
@@ -245,9 +245,9 @@ class ReportCountPastTheMessageTests(unittest.TestCase):
                 layer = ICMPv6(io.BytesIO(bytes(made)), len(raw))
                 self.assertEqual((len(layer.info.records[0].sources), layer.info.data), (2, b''))
                 made = ICMPv6.from_fields(type=143, checksum=b'\xab\xcd', body={
-                    'flags': 0x8000, 'records': [dict(short, aux_data=b'AUX!')], 'data': SOURCE_2[:12]})
+                    'flags': 0x8000, 'records': [dict(short, aux_data=b'AUX!')], 'data': SOURCE_2[:12] + b'tail'})
                 self.assertEqual(bytes(made).hex(), held.hex())
-                self.assertEqual((made.info.records[0].aux_data, made.info.data), (b'AUX!', SOURCE_2[:12]))
+                self.assertEqual((made.info.records[0].aux_data, made.info.data), (b'AUX!', SOURCE_2[:12] + b'tail'))
             self.assertEqual(messages, [])
 
     def test_a_capture_cut_stays_a_short_read(self) -> None:
@@ -346,6 +346,7 @@ class ReportCountPastTheMessageTests(unittest.TestCase):
 
     def test_a_record_built_without_auxiliary_data_has_zeros_for_its_words(self) -> None:
         from pcapkit.protocols.internet.icmpv6.protocol import ICMPv6
+        from pcapkit.utilities.exceptions import ProtocolError
 
         # the data holds the second source counted, past the Auxiliary Data
         short = {'multicast_address': 'ff02::1:3', 'aux_data_len': 1, 'num_sources': 2, 'sources': [SOURCE_1]}
@@ -357,24 +358,33 @@ class ReportCountPastTheMessageTests(unittest.TestCase):
             for given, raw in (({}, none if value == 'scapy' else zeros), ({'aux_data': b'AUX!'}, aux),
                                ({'aux_data': b''}, none)):
                 body = {'flags': 0x8000, 'records': [dict(short, **given)], 'data': SOURCE_2}
+                if raw is none and value != 'scapy':
+                    # the word counted is then past the message, as its Auxiliary Data (#3444)
+                    with self.subTest(mimic=value, given=given), mimic(value), reported(), \
+                            self.assertRaisesRegex(ProtocolError, 'invalid aux_data_len: 1 word'):
+                        ICMPv6.from_fields(type=143, checksum=b'\xab\xcd', body=body)
+                    continue
                 with self.subTest(mimic=value, given=given), mimic(value), reported() as messages:
                     made = ICMPv6.from_fields(type=143, checksum=b'\xab\xcd', body=body)
                     self.assertEqual(bytes(made).hex(), raw.hex())
                     self.assertEqual(bytes(ICMPv6.from_data(made.info)).hex(), raw.hex())
                 self.assertEqual(messages, [])
 
-    def test_wireshark_refuses_a_cut_on_its_own_only_inside_a_source_list(self) -> None:
+    def test_wireshark_refuses_a_cut_on_its_own_inside_a_record(self) -> None:
         from pcapkit.protocols.internet.icmpv6.protocol import ICMPv6
         from pcapkit.utilities.exceptions import ProtocolError
 
-        # on its own the data is the message, so a cut inside a source list leaves a source past it
+        # on its own the data is the message, so a cut inside a record leaves a field past it, which
+        # the warning names, its 20 fixed octets and its Auxiliary Data by their counts (#3444)
         raw = report(LEADING, record(2, SOURCE_1 + SOURCE_2))
-        lists = (range(28, 44), range(68, 100))
+        fields = {'num_records': (range(9, 28), range(49, 68)), 'num_sources': (range(28, 44), range(68, 100)),
+                  'aux_data_len': (range(44, 48),)}
         for cut in range(4, len(raw)):
             part = raw[:cut]
+            field = next((name for name, spans in fields.items() if any(cut in span for span in spans)), None)
             with self.subTest(cut=cut), mimic('wireshark'), reported():
-                if any(cut in octets for octets in lists):
-                    with self.assertRaisesRegex(ProtocolError, 'invalid num_sources'):
+                if field is not None:
+                    with self.assertRaisesRegex(ProtocolError, f'invalid {field}'):
                         ICMPv6(io.BytesIO(part), cut)
                 else:
                     self.assertIsNotNone(ICMPv6(io.BytesIO(part), cut).info.get('__short_read__'))

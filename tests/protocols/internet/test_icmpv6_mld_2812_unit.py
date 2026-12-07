@@ -318,8 +318,9 @@ class MLDMakeTests(unittest.TestCase):
         # the data holds the two sources past the one given; a count past the message is refused (#3418)
         packet = self.make(130, version=2, num_sources=3, sources=['2001:db8::1'], data=bytes(32))
         self.assertEqual(packet[26:28], b'\x00\x03')
-        # the data holds the four sources, as a count past the message is refused (#3433)
-        packet = self.make(143, num_records=2, records=[{'num_sources': 4}], data=bytes(64))
+        # the data holds the four sources and the second record, as a count past the message is
+        # refused (#3433, #3444)
+        packet = self.make(143, num_records=2, records=[{'num_sources': 4}], data=bytes(84))
         self.assertEqual(packet[6:8] + packet[10:12], b'\x00\x02\x00\x04')
 
     def test_refusals(self) -> None:
@@ -351,6 +352,7 @@ class MLDMakeTests(unittest.TestCase):
                 (143, {'records': [{'aux_data_len': 0x100}]}),
                 (143, {'records': [{'num_sources': 0, 'sources': ['::1']}]}),
                 (143, {'records': [{'num_sources': 4}]}),          # past the message
+                (143, {'num_records': 2, 'records': [{}]}),        # past the message
         ):
             with self.subTest(type=type_, body=body), self.assertRaises(ProtocolError):
                 self.make(type_, **body)

@@ -141,11 +141,13 @@ from pcapkit.protocols.internet.icmpv6.schema import RouterSolicitation as Schem
 from pcapkit.protocols.internet.icmpv6.schema import TimeExceeded as Schema_TimeExceeded
 from pcapkit.protocols.internet.icmpv6.schema import Unknown as Schema_Unknown
 from pcapkit.protocols.internet.icmpv6.schema import UnknownOption as Schema_UnknownOption
-from pcapkit.protocols.internet.icmpv6.schema import _wireshark_additional_data, nd_option_octets
+from pcapkit.protocols.internet.icmpv6.schema import (_mldv2_record_overrun,
+                                                      _wireshark_additional_data, nd_option_octets)
 from pcapkit.protocols.misc.no_payload.protocol import NoPayload
 from pcapkit.protocols.schema import Schema
 from pcapkit.utilities import config
 from pcapkit.utilities.conformance import anomalous, nonconforming
+from pcapkit.utilities.contextvars import constructing
 from pcapkit.utilities.exceptions import BaseError, CaughtByCaller, ProtocolError
 from pcapkit.utilities.warnings import RegistryWarning, warn
 
@@ -1371,6 +1373,14 @@ class ICMPv6(ICMP[Data_ICMPv6, Schema_ICMPv6],
                 under :data:`~pcapkit.utilities.config.MIMIC` ``'wireshark'``,
                 as ``dissect_mldrv2`` throws there, and otherwise on a
                 construction, unless it is ``'scapy'`` (:issue:`3433`).
+            ProtocolError: If the first field of a record counted that the data
+                does not hold whole, past the sources, is one of its 20 octets
+                ahead of them (:rfc:`9777#section-5.2`) or its Auxiliary Data
+                (:rfc:`9777#section-5.2.7`), and runs past the message's
+                ``length``: under ``'wireshark'``, as ``dissect_mldrv2`` throws
+                there, but not at a record counted from the message's end on,
+                which it does not read; and otherwise on a construction, unless
+                it is ``'scapy'`` (:issue:`3444`).
 
         Warns:
             ProtocolWarning: If, on a parse or a rebuild, a record's sources run
@@ -1387,6 +1397,16 @@ class ICMPv6(ICMP[Data_ICMPv6, Schema_ICMPv6],
                 reads records to the end of the message: on a parse, a rebuild
                 and a construction, which :rfc:`9777#section-5.2.12` allows, so
                 builds (:issue:`3434`).
+            ProtocolWarning: If, on a parse or a rebuild, a message the data
+                holds whole ends inside a record counted, past its sources, as
+                above, unless :data:`~pcapkit.utilities.config.MIMIC` is
+                ``'wireshark'`` or ``'scapy'``: the warning names Number of
+                Records where the message ends inside the record's 20 octets
+                ahead of its sources, or before them, which are then the
+                Report's ``data``, and Aux Data Len where it ends inside its
+                Auxiliary Data, which holds the octets the message does. A
+                Report the capture cut, or one parsed on its own, reads as cut
+                instead, as for the sources (:issue:`3444`).
 
         .. versionchanged:: 1.10.0
 
@@ -1395,7 +1415,10 @@ class ICMPv6(ICMP[Data_ICMPv6, Schema_ICMPv6],
            a construction, and under ``'wireshark'`` refused, where it was read
            as a cut (:issue:`3433`). Additional Data is warned of under
            ``'wireshark'`` through :func:`~pcapkit.utilities.conformance.anomalous`
-           (:issue:`3434`).
+           (:issue:`3434`). A count of records past the message and Auxiliary
+           Data past it, read silently and as a cut, are warned of through
+           :func:`~pcapkit.utilities.conformance.nonconforming` and refused on
+           a construction and under ``'wireshark'`` (:issue:`3444`).
 
         """
         cut = schema.__dict__.get('__short_read__')
@@ -1423,6 +1446,21 @@ class ICMPv6(ICMP[Data_ICMPv6, Schema_ICMPv6],
                 # NOTE: A Report the capture cut, or one on its own, stays a short read (#2880, #3433).
                 if cut is None and '__short_read__' not in record.__dict__:
                     nonconforming(message, mimic='accept' if config.MIMIC == 'scapy' else None)
+        # NOTE: Past its sources (#3433), a record's 20 fixed octets name Number of Records and its Auxiliary
+        # Data Aux Data Len; dissect_mldrv2 throws at a field past the message, reading none from its end (#3444).
+        if config.MIMIC != 'scapy' and self.__short_read__ is None and length >= 8:
+            body = self._data[8:length]
+            field, start, end = _mldv2_record_overrun(body, schema.num_records)
+            if field in ('num_records', 'aux_data_len'):
+                count = (f'{schema.num_records} record(s)' if field == 'num_records' else
+                         f'{body[start + 1]} word(s) of Auxiliary Data')
+                message = (f'{self.alias}: [TypeNo {header.type}] invalid {field}: {count} run past the '
+                           f'{length} octet(s) of the message')
+                if config.MIMIC == 'wireshark':
+                    if 8 + start < length < 8 + end:
+                        nonconforming(message, mimic='refuse')
+                elif cut is None and not any('__short_read__' in record.__dict__ for record in schema.records):
+                    nonconforming(message)
         # NOTE: As dissect_mldrv2 reads records to the message's end, Additional Data that holds no whole
         # records ends the frame "Malformed Packet"; RFC 9777 section 5.2.12 allows it, so it is built (#3434).
         if config.MIMIC == 'wireshark' and cut is None and self.__short_read__ is None and schema.data:
@@ -2736,7 +2774,9 @@ class ICMPv6(ICMP[Data_ICMPv6, Schema_ICMPv6],
             flags: the 16 flag bits.
             num_records: number of multicast address records, the length of
                 ``records`` when not given; a count above it is written as
-                given, as on a Report the capture cut short.
+                given, as on a Report the capture cut short, the octets after
+                them holding the records past those of ``records``, and refused
+                where they run past the message, see below.
             records: multicast address records, each a
                 :class:`~pcapkit.protocols.internet.icmpv6.data.MulticastAddressRecord`
                 or a :obj:`dict` of the keyword arguments
@@ -2755,12 +2795,18 @@ class ICMPv6(ICMP[Data_ICMPv6, Schema_ICMPv6],
                 counts run past those built and the octets after them
                 (:rfc:`9777#section-5.2.8`), unless
                 :data:`~pcapkit.utilities.config.MIMIC` is ``'scapy'``
-                (:issue:`3433`).
+                (:issue:`3433`); or if, without ``message``, the octets built
+                do not hold the 20 octets ahead of the sources of a record
+                ``num_records`` counts (:rfc:`9777#section-5.2`), unless it is
+                ``'scapy'``, or ``'wireshark'`` and they end where that record
+                starts, or its Auxiliary Data (:rfc:`9777#section-5.2.7`),
+                unless it is ``'scapy'`` (:issue:`3444`).
 
         .. versionchanged:: 1.10.0
 
            A record's count past the octets built is refused, where it was
-           written as given (:issue:`3433`).
+           written as given (:issue:`3433`), and so is a count of records past
+           them (:issue:`3444`).
 
         """
         if message is not None:
@@ -2789,6 +2835,17 @@ class ICMPv6(ICMP[Data_ICMPv6, Schema_ICMPv6],
                     raise ProtocolError(f'{self.alias}: [TypeNo {type}] invalid num_sources: '
                                         f'{record.num_sources!r} source(s) run past the {built} octet(s) built')
                 rest -= size
+            # NOTE: The records counted are walked as a parse reads the octets built; Wireshark builds a count
+            # from their end on, as dissect_mldrv2 reads no record there (#3444).
+            octets = b''.join(map(bytes, record_list)) + data
+            field, start, end = _mldv2_record_overrun(octets, num_records)
+            if field == 'num_records' and not (config.MIMIC == 'wireshark' and start == len(octets)):
+                raise ProtocolError(f'{self.alias}: [TypeNo {type}] invalid num_records: {num_records!r} '
+                                    f'record(s) run past the {len(octets)} octet(s) built')
+            if field == 'aux_data_len':
+                words = octets[start + 1]
+                raise ProtocolError(f'{self.alias}: [TypeNo {type}] invalid aux_data_len: {words!r} word(s) of '
+                                    f'Auxiliary Data run past the {len(octets) - end + 4 * words} octet(s) built')
         return Schema_MLDv2Report(
             flags=self._make_uint(flags, bits=16, name='flags'),
             num_records=num_records,
@@ -3572,6 +3629,10 @@ class ICMPv6(ICMP[Data_ICMPv6, Schema_ICMPv6],
                 sender leave it empty. When not given, zeros for the words
                 ``aux_data_len`` counts, but none under ``'scapy'``, which
                 builds the ``aux_data`` given whatever ``aux_data_len`` counts.
+                A construction fills it out with zeros to those words, where a
+                rebuild writes the octets read, but under ``'scapy'`` and for a
+                record whose sources are fewer than counted, and refuses octets
+                past them, but under ``'scapy'`` (:issue:`3444`).
             **kwargs: arbitrary keyword arguments.
 
         Returns:
@@ -3583,11 +3644,17 @@ class ICMPv6(ICMP[Data_ICMPv6, Schema_ICMPv6],
                 ``num_sources`` does not fit its width, or ``num_sources`` is
                 below the length of ``sources``; or if ``aux_data_len`` is not
                 given and ``aux_data`` is no whole number of 32-bit words, unless
-                :data:`~pcapkit.utilities.config.MIMIC` is ``'scapy'``.
+                :data:`~pcapkit.utilities.config.MIMIC` is ``'scapy'``; or if, on
+                a construction, ``aux_data`` holds octets past the words
+                ``aux_data_len`` counts (:rfc:`9777#section-5.2.7`), unless it is
+                ``'scapy'`` (:issue:`3444`).
 
         .. versionchanged:: 1.10.0
 
            Under ``'scapy'``, ``aux_data_len`` counts octets (:issue:`3435`).
+           Its data model holds the zeros a construction fills ``aux_data`` out
+           with, and a construction refuses octets past them, where it wrote
+           those the Aux Data Len counts (:issue:`3444`).
 
         """
         if record is not None:
@@ -3618,6 +3685,14 @@ class ICMPv6(ICMP[Data_ICMPv6, Schema_ICMPv6],
             # NOTE: A record whose sources are fewer than counted packs the Auxiliary Data given and no
             # zeros past it, but under Scapy (#3433), so the zeros not given are given here.
             aux_data = bytes(4 * aux_data_len) if num_sources > len(source_list) and config.MIMIC != 'scapy' else b''
+        fresh = config.MIMIC != 'scapy' and constructing.get() != 'data'
+        # NOTE: Octets past the words the Aux Data Len counts would build bytes its data model does not read.
+        if fresh and len(aux_data) > 4 * aux_data_len:
+            raise ProtocolError(f'{self.alias}: invalid aux_data: {len(aux_data)} octets for {aux_data_len!r} word(s)')
+        # NOTE: Auxiliary Data a message ended inside rebuilds as read, so a construction alone fills it out
+        # with zeros to its Aux Data Len, and its data model holds them, as IGMPv3's does (#3444).
+        if fresh and num_sources <= len(source_list):
+            aux_data = aux_data.ljust(4 * aux_data_len, b'\x00')
         return Schema_MulticastAddressRecord(
             record_type=record_type,
             aux_data_len=aux_data_len,

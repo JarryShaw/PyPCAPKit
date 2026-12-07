@@ -497,7 +497,9 @@ by the rules on :ref:`Engine Support <mimic-mode>`.
      - unset
      - it counts the 32-bit words of the record's Auxiliary Data, on a parse
        and a construction, which refuses an ``aux_data`` of no whole number of
-       words where ``aux_data_len`` is not given (:rfc:`9777#section-5.2.7`)
+       words where ``aux_data_len`` is not given, and one of octets past the
+       words ``aux_data_len`` counts, which a parse would not read as it
+       (:rfc:`9777#section-5.2.7`, :issue:`3444`)
    * -
      - ``wireshark``
      - as unset: ``dissect_mldrv2`` reads ``aux_data_len * 4`` octets of
@@ -527,9 +529,10 @@ by the rules on :ref:`Engine Support <mimic-mode>`.
      - unset
      - the octets past the records Number of Records counts are the Report's
        ``data``, read and built silently whatever their length, and no record
-       is read from them; inside a frame, so are those of a record it counts
-       whose first 20 octets the message ends inside. On its own, where the
-       end of the data is a cut, such a record is read as cut
+       is read from them; inside a frame, nor from those of a record it counts
+       whose first 20 octets the message ends inside, which are ``data`` too,
+       warned of as a count past the records below. On its own, where the end
+       of the data is a cut, such a record is read as cut
        (:rfc:`9777#section-5.2.12`)
    * -
      - ``wireshark``
@@ -540,8 +543,7 @@ by the rules on :ref:`Engine Support <mimic-mode>`.
        first field of one past it. Whole records it reads as further records,
        which :mod:`pcapkit` keeps as ``data``, as Number of Records does not
        count them. A record counted whose first 20 octets the message ends
-       inside reads as unset, though Wireshark ends the frame "Malformed
-       Packet" (:issue:`3444`). A Report the capture cuts reads as unset,
+       inside is refused, as below. A Report the capture cuts reads as unset,
        though Wireshark ends it "Malformed Packet" where the field the capture
        ends inside runs past the message too, as a rebuild of the cut Report
        holds the octets captured alone (:file:`dissectors/packet-icmpv6.c`)
@@ -561,6 +563,52 @@ by the rules on :ref:`Engine Support <mimic-mode>`.
        Records does not count it and a construction of more records than it
        counts is refused. A ``records_number`` of 0 leaves them all a ``Raw``
        after the Report (:file:`scapy/layers/inet6.py`)
+   * - ICMPv6, an MLDv2 Report's records, or a record's Auxiliary Data, past
+       the message,
+       :meth:`ICMPv6._read_data_type_mldv2_report
+       <pcapkit.protocols.internet.icmpv6.protocol.ICMPv6._read_data_type_mldv2_report>`,
+       :func:`~pcapkit.protocols.internet.icmpv6.schema.mldv2_aux_data_length`
+     - unset
+     - it is read on, warned of once and refused on a fresh construction, as
+       a record's Number of Sources above is: where the message ends inside or
+       before the first 20 octets of a record counted, the octets it holds of
+       them are the Report's ``data``, and a record's Auxiliary Data holds the
+       octets of it the message holds, as :issue:`3458` has an IGMPv3 group
+       record's, all rebuilt byte-exactly. The warning names Number of
+       Records, or the record's Aux Data Len, by the field the message ends
+       inside. A construction fills ``aux_data`` out with zeros to the Aux
+       Data Len's, and refuses octets past them, as above, where a rebuild
+       writes the octets read. A Report the capture cuts inside the message
+       is read as a cut, as a capture cut stays a short read (:issue:`2880`),
+       even where the field the capture ends inside runs past the message,
+       which ``wireshark`` refuses; so is one parsed on its own, whose end of
+       the data is a cut (:rfc:`9777#section-5.2`, :rfc:`9777#section-5.2.7`)
+   * -
+     - ``wireshark``
+     - it is refused, and so is a fresh construction whose records run past
+       the octets it builds, but a count of records from the message's end on
+       is read and built silently. As measured on tshark 5.0.0,
+       ``dissect_mldrv2`` reads records while octets of the message are left,
+       whatever Number of Records counts, and ends the frame "Malformed
+       Packet" where the first of a record's Record Type, Aux Data Len, Number
+       of Sources, Multicast Address and Auxiliary Data that the data does not
+       hold ends past the message, whether or not the capture ends before it,
+       so a Report the capture cuts there is refused too, as is one on its
+       own, whose data is the message. Where that field ends inside the
+       message, the frame ends "Packet size limited during capture", and the
+       Report reads as unset (:file:`dissectors/packet-icmpv6.c`)
+   * -
+     - ``dpkt``
+     - as unset: ``ICMP6`` reads no MLD message (:file:`dpkt/icmp6.py`)
+   * -
+     - ``scapy``
+     - it is read and built silently, as Scapy 2.8.0 reads it: the
+       ``PacketListField`` of ``ICMPv6MLReport2`` reads the records
+       ``records_number`` counts while octets are left, those of one too few
+       to read whole as a ``Raw`` among them or after the record before it,
+       here the Report's ``data``, and builds the count given. Auxiliary Data
+       is counted in octets and read as for the Aux Data Len above
+       (:file:`scapy/layers/inet6.py`)
 
 Header Schemas
 --------------

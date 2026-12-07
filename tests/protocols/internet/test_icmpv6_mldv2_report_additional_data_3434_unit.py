@@ -162,12 +162,13 @@ class AdditionalDataTests(unittest.TestCase):
         for heads in HEADS[1:]:
             for extra in (1, 2):
                 for left in LEFT:
-                    for value in VALUES:
+                    for value in SILENT:
                         raw = report(*ahead(heads, value), count=len(heads) + extra) + left
                         with self.subTest(records=len(heads), extra=extra, left=left.hex(), mimic=value), \
                                 mimic(value):
                             packet, layer, messages = self.read(raw, framed=True)
-                            # the record counted is no Additional Data, which #3444 takes up
+                            # the record counted is no Additional Data: unset and ``dpkt`` warn of its
+                            # count and ``scapy`` reads it silently; ``wireshark`` is the #3444 module's
                             self.assertFalse([message for message in messages
                                               if 'packet length' in message or 'additional data' in message])
                             if value == 'scapy':
