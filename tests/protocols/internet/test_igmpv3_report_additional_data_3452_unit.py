@@ -217,22 +217,23 @@ class AdditionalDataTests(unittest.TestCase):
                     self.assertEqual(bytes(IGMPv3.from_fields(**fields)).hex(), query(*sources).hex())
 
     def test_a_count_past_the_records_present_reads_no_phantom_record(self) -> None:
+        # silently under ``scapy``, as the other values warn of it or refuse it (#3458)
         for heads in HEADS[1:]:
             for extra in (1, 2):
                 for left in LEFT:
                     raw = report(*heads, count=len(heads) + extra, tail=left)
-                    for value in VALUES:
-                        with self.subTest(records=len(heads), extra=extra, left=left.hex(), mimic=value), \
-                                mimic(value):
-                            packet, layer, messages = self.read(raw, framed=True)
-                            self.assertEqual(messages, [])
-                            info = layer.info
-                            self.assertEqual((info.num_group_records, len(info.records)),
-                                             (len(heads) + extra, len(heads)))
-                            self.assertEqual(layer.payload.data.hex(), left.hex())
-                            self.assertIsNone(info.get('__short_read__'))
-                            self.rebuilds(packet, layer, raw)
-                        # on its own the end of the data is a cut, inside the record it ends (#2880)
+                    with self.subTest(records=len(heads), extra=extra, left=left.hex()), mimic('scapy'):
+                        packet, layer, messages = self.read(raw, framed=True)
+                        self.assertEqual(messages, [])
+                        info = layer.info
+                        self.assertEqual((info.num_group_records, len(info.records)),
+                                         (len(heads) + extra, len(heads)))
+                        self.assertEqual(layer.payload.data.hex(), left.hex())
+                        self.assertIsNone(info.get('__short_read__'))
+                        self.rebuilds(packet, layer, raw)
+                    # on its own the end of the data is a cut, inside the record it ends (#2880), which
+                    # ``wireshark``, whose data is the message, refuses (#3458)
+                    for value in (None, 'dpkt', 'scapy'):
                         with self.subTest(records=len(heads), extra=extra, left=left.hex(), mimic=value,
                                           framed=False), mimic(value):
                             _, layer, messages = self.read(raw, framed=False)
@@ -242,7 +243,7 @@ class AdditionalDataTests(unittest.TestCase):
                             self.rebuilds(None, layer, raw)
                 # the control: a record counted whose 8 octets the message holds is read
                 raw = report(*heads, count=len(heads) + extra, tail=record(2, 9))
-                with self.subTest(records=len(heads), extra=extra, held=True):
+                with self.subTest(records=len(heads), extra=extra, held=True), mimic('scapy'):
                     _, layer, _ = self.read(raw, framed=True)
                     self.assertEqual(len(layer.info.records), len(heads) + 1)
                     self.rebuilds(None, layer, raw)

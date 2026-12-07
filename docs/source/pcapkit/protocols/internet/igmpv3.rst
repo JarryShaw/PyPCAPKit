@@ -64,6 +64,7 @@ Octets      Bits        Name                               Description
    .. rubric:: Utilities
 
    .. automethod:: _make_data
+   .. automethod:: _check_group_records
    .. automethod:: _make_group_record
 
 .. _mimic-mode-igmpv3:
@@ -118,11 +119,8 @@ by the rules on :ref:`Engine Support <mimic-mode>`.
      - ``wireshark``
      - as unset, but a fresh construction with them is built, as
        ``dissect_igmp_v3_report`` reads the records Number of Group Records
-       counts and leaves the octets past them undissected and unflagged. A
-       count past the records present reads as unset, though Wireshark ends
-       the frame "Malformed Packet" where a record it counts runs past the
-       message, as the record counted is read as one, its refusal left to
-       :issue:`3458` (:file:`dissectors/packet-igmp.c`)
+       counts and leaves the octets past them undissected and unflagged
+       (:file:`dissectors/packet-igmp.c`)
    * -
      - ``dpkt``
      - as unset: ``IGMP`` reads the 8 octets every IGMP message opens with, and
@@ -137,6 +135,51 @@ by the rules on :ref:`Engine Support <mimic-mode>`.
        takes 8 octets ahead of its sources: inside a frame fewer are no record
        but the Report's payload, and on its own the end of the data is a cut
        (:issue:`2880`), so they are a record cut short
+       (:file:`scapy/layers/igmp.py`)
+   * - IGMPv3, a Report's group records past the message,
+       :meth:`IGMPv3._check_group_records
+       <pcapkit.protocols.internet.igmpv3.protocol.IGMPv3._check_group_records>`
+     - unset
+     - it is read on, warned of once and refused on a fresh construction, as
+       :issue:`3433` has an MLDv2 record: the record the message ends inside
+       holds the whole sources and the Auxiliary Data the message holds, and
+       the octets of a source it ends inside are the Report's payload, as are
+       those of a record whose first 8 octets it ends inside, as for Additional
+       Data above, all rebuilt byte-exactly. The warning names Number of Group
+       Records, or the record's Number of Sources or Aux Data Len, by the field
+       the message ends inside. A Report the capture cuts inside the message
+       is read as a cut, even where the field the capture ends inside runs
+       past the message, which ``wireshark`` refuses; so is one parsed on its
+       own, whose end of the data is a cut (:rfc:`3376#section-4.2.3`,
+       :rfc:`3376#section-4.2.4`)
+   * -
+     - ``wireshark``
+     - it is refused, and so is a fresh construction whose records run past
+       the octets it builds. As measured on tshark 5.0.0,
+       ``dissect_igmp_v3_report`` ends the frame "Malformed Packet" where the
+       first of a counted record's Record Type, Number of Sources, Multicast
+       Address, sources and Auxiliary Data that the data does not hold whole
+       ends past the message, whether or not the capture ends before it, so a
+       Report the capture cuts there is refused too, as is one on its own,
+       whose data is the message. Where that field ends inside the message,
+       the frame ends "Packet size limited during capture", and the Report
+       reads as unset: a 22-octet Report counting a whole record and one more,
+       of which 6 octets follow, is "Malformed Packet" captured to 20 or 21
+       octets, and "Packet size limited during capture" to 8 to 19
+       (:file:`dissectors/packet-igmp.c`)
+   * -
+     - ``dpkt``
+     - as unset: ``IGMP`` reads the 8 octets every IGMP message opens with, and
+       no group record (:file:`dpkt/igmp.py`)
+   * -
+     - ``scapy``
+     - as unset, but read and built silently, as Scapy 2.8.0's ``IGMPv3_MR``
+       reads the records ``numgrp`` counts that the message holds, the one it
+       ends inside with the whole sources it holds, and builds the count given.
+       A record the message ends inside a source of Scapy keeps as a ``Raw``
+       among its records, while :mod:`pcapkit` reads its octets as the
+       Report's payload, as its records hold group records alone. Scapy reads
+       no Auxiliary Data, which stays :issue:`3459`'s
        (:file:`scapy/layers/igmp.py`)
 
 Header Schemas
@@ -181,6 +224,8 @@ Auxiliary Functions
 .. autofunction:: pcapkit.protocols.internet.igmpv3.schema.igmpv3_body_selector
 .. autofunction:: pcapkit.protocols.internet.igmpv3.schema.query_extension_present
 .. autofunction:: pcapkit.protocols.internet.igmpv3.schema.report_record_count
+.. autofunction:: pcapkit.protocols.internet.igmpv3.schema.group_record_source_length
+.. autofunction:: pcapkit.protocols.internet.igmpv3.schema.group_record_aux_data_length
 
 Data Models
 -----------
