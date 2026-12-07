@@ -838,12 +838,14 @@ class TestASlowExperimentalLegTimesOutAStepNotTheJob(unittest.TestCase):
                     self.assertTrue(continue_on_error(step, {'matrix': leg}), label(step))
 
     def test_test_keeps_mains_caps(self) -> None:
-        """#1732: ``test``'s job cap is 45, and none of its steps has one, so the 45 binds.
+        """#1732: ``test``'s job cap is 45; its one step cap, the tests', is less on a KTLO leg alone (#3479).
+
+        :mod:`tests.project.test_ktlo_test_steps_end_first_3479` pins that cap.
 
         """
         spec = job('unit-tests.yml', 'test')
         self.assertEqual(spec['timeout-minutes'], JOB_CAP)
-        self.assertEqual([label(step) for step in spec['steps'] if 'timeout-minutes' in step], [])
+        self.assertEqual([label(step) for step in spec['steps'] if 'timeout-minutes' in step], ['Run unit tests'])
         self.assertGreaterEqual(DOCUMENTED_MAXIMUM, JOB_CAP)
 
     def test_the_workflows_page_states_the_caps(self) -> None:

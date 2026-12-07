@@ -825,7 +825,8 @@ so an artifact-service outage cannot fail a leg. pytest writes one ``<testcase>`
 many subtests it runs -- about 0.6 MB per unit leg (estimate) -- but the suite's
 ``tests=`` count includes subtests, so the review reads each testcase's ``time``. The
 ordering, ``gate``, ``engine-tests`` and ``pypcap-parity`` legs write no file, and nor
-does a leg killed at its cap, since pytest writes it at session end.
+does a leg killed at its cap, since pytest writes it at session end; a
+:ref:`KTLO <ktlo-tier>` leg's ``timeout`` ends that session first (:issue:`3479`).
 
 A HARD threshold fails the run with status 1, and GitHub emails a scheduled
 workflow's failure to whoever last edited its cron line; a WARN is an annotation. A
@@ -920,8 +921,9 @@ required context names, and on every :ref:`KTLO <ktlo-tier>` leg, a job whose na
 (:issue:`1633`). A job whose name ends in ``(experimental)`` counts by its workflow, not
 its name.
 The finding keeps its ``H`` id and says it is non-blocking. A
-KTLO leg past its job's ``timeout-minutes`` is still cancelled, and its check run
-reads red, though since :issue:`1738` nothing gating waits on it, so that warning is worth
+KTLO leg's tests end before its job's ``timeout-minutes``, failing as a warning
+(:issue:`3479`), and a leg past that cap is still cancelled, and its check run
+reads red, though since :issue:`1738` nothing gating waits on it, so that finding is worth
 acting on before the cap.
 
 A job's trend, and so its ``H4``, is fitted only on the runs that reached its test
@@ -1233,10 +1235,24 @@ same way:
   failing when a job fails" (`Workflow syntax
   <https://docs.github.com/en/actions/reference/workflows-and-actions/workflow-syntax#jobsjob_idcontinue-on-error>`__),
   so the Unit Tests run its ``workflow_run`` consumers read stays green.
+* A KTLO leg's tests end before its job's cap, since a job past its
+  ``timeout-minutes`` is cancelled and reads red (:issue:`3479`). GNU's ``timeout``
+  (:issue:`2020`) sends the tests' process group SIGINT, where a step's own cap
+  signals its shell alone, so pytest still writes its JUnit file and the step fails
+  as any other: at 35 minutes in ``Run unit tests``, 20 in ``integration``'s and
+  ``pypcap-parity``'s ``Run full test suite``, and 5 a cell in ``engine-tests``' KTLO
+  cells, then SIGKILL 2 minutes on, 1 for a cell. The step's cap, of 40, 25 or 10
+  minutes, is the backstop, and leaves at least 5 of its job's minutes for the job's
+  other steps, which took at most 2.7 (job 143996526719), or 8.2 of ``engine-tests``' 20
+  (job 143664583319). The tests took at most 25.4 minutes (job 146807974717), but a
+  runner about 4 times slow can pass 35, as job 143996526719's 3.10 tests took 36.7:
+  such a leg ends as a warning with a partial run, not red. A supported leg's cap is
+  its job's.
 
 Errors remain on a failed KTLO step, though none changes a conclusion: the
-runner's ``Process completed with exit code N.`` for a ``run:`` step, and an
-action's own. And :issue:`1634`'s tag check still blocks the ``pypi`` KTLO legs: it fails
+runner's ``Process completed with exit code N.`` for a ``run:`` step, its ``has timed
+out`` for one past its cap, and an action's own.
+And :issue:`1634`'s tag check still blocks the ``pypi`` KTLO legs: it fails
 every leg alike, and masked, the leg would go on to publish.
 
 ``conda-test``, in ``create-release.yml`` and ``cron-conda.yml``
@@ -1402,8 +1418,9 @@ fails rather than cancels, and the guard holds (actions/runner's
 ``StepsRunner.RunStepAsync``). The runner's ``has timed out`` error
 stays, changing no conclusion, as ``Process completed with exit code N.`` does.
 Everything but the install and the tests took under 20 seconds on every uncovered
-leg of runs 38569321543-38569522442. ``test``'s caps are main's: 45 minutes for the
-job, and none on a step. Promoting one whose leg stays green is a hand edit, which
+leg of runs 38569321543-38569522442. ``test``'s cap is 45 minutes for the job, and a
+supported leg's tests step has the job's, a KTLO leg's less (:issue:`3479`, above).
+Promoting one whose leg stays green is a hand edit, which
 :file:`util/python_versions.py` refuses until the build has a wheel and a
 ``Compat`` leg.
 
