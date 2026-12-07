@@ -44,9 +44,20 @@ _GREASE_VERSIONS = frozenset({0x0A0A, 0x1A1A, 0x2A2A, 0x3A3A, 0x4A4A, 0x5A5A, 0x
 #: The smallest ``record_size_limit`` (:rfc:`8449#section-4`).
 _RECORD_SIZE_LIMIT_MIN = 64
 #: The ``NamedGroup`` codes whose ``key_exchange`` Scapy imports as a curve point,
-#: ``_tls_named_curves`` in :file:`scapy/layers/tls/crypto/groups.py`, so that an empty
-#: one fails ``KeyShareEntry.post_dissection`` and Scapy keeps its hello as ``Raw``.
-_SCAPY_CURVES = frozenset((*range(1, 31), 0xFF01, 0xFF02))
+#: ``_tls_named_curves`` in :file:`scapy/layers/tls/crypto/groups.py`, by the name it
+#: gives each, by which ``_tls_named_groups_import`` looks up the curve |cryptography|_
+#: imports the key on.
+_SCAPY_CURVE_NAMES = {
+    1: 'sect163k1', 2: 'sect163r1', 3: 'sect163r2', 4: 'sect193r1', 5: 'sect193r2', 6: 'sect233k1',
+    7: 'sect233r1', 8: 'sect239k1', 9: 'sect283k1', 10: 'sect283r1', 11: 'sect409k1', 12: 'sect409r1',
+    13: 'sect571k1', 14: 'sect571r1', 15: 'secp160k1', 16: 'secp160r1', 17: 'secp160r2', 18: 'secp192k1',
+    19: 'secp192r1', 20: 'secp224k1', 21: 'secp224r1', 22: 'secp256k1', 23: 'secp256r1', 24: 'secp384r1',
+    25: 'secp521r1', 26: 'brainpoolP256r1', 27: 'brainpoolP384r1', 28: 'brainpoolP512r1', 29: 'x25519',
+    30: 'x448', 0xFF01: 'arbitrary_explicit_prime_curves', 0xFF02: 'arbitrary_explicit_char2_curves',
+}
+#: The codes of :data:`_SCAPY_CURVE_NAMES`, so that an empty ``key_exchange`` of one
+#: fails ``KeyShareEntry.post_dissection`` and Scapy keeps its hello as ``Raw``.
+_SCAPY_CURVES = frozenset(_SCAPY_CURVE_NAMES)
 #: Wireshark alone, as a rule's ``refused_by`` or ``flagged_by`` names it for
 #: :meth:`SSL._mimic <pcapkit.protocols.application.ssl.protocol.SSL._mimic>`.
 _WIRESHARK = ('wireshark',)
