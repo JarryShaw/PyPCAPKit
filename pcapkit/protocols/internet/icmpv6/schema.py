@@ -238,13 +238,18 @@ def mldv2_source_length(pkt: 'dict[str, Any]') -> 'int':
         where the end of the data is a cut (:issue:`2880`), reads them, as cut.
         Under :data:`~pcapkit.utilities.config.MIMIC` ``'scapy'``, the whole
         addresses either way, as Scapy 2.8.0's ``IP6ListField.getfield`` reads
-        ``ICMPv6MLQuery2``'s (:issue:`3407`).
+        ``ICMPv6MLQuery2``'s (:issue:`3407`), and of a Query the capture cuts
+        inside the list, the whole addresses captured, the rest left to
+        :attr:`MLDv2QueryExtension.data`, silently, as Scapy reads the octets
+        captured as the whole message (:issue:`3436`).
 
     .. versionadded:: 1.10.0
 
     """
     length = cast('int', pkt['num_sources']) * 16
-    if _message_held(pkt) or config.MIMIC == 'scapy':
+    if config.MIMIC == 'scapy':
+        return min(length, _scapy_octets_left(pkt, 'ext') // 16 * 16)
+    if _message_held(pkt):
         return min(length, max(cast('int', pkt['__length__']), 0) // 16 * 16)
     return length
 
@@ -267,14 +272,19 @@ def mldv2_record_source_length(pkt: 'dict[str, Any]') -> 'int':
         own, where the end of the data is a cut (:issue:`2880`), reads them, as
         cut. Under :data:`~pcapkit.utilities.config.MIMIC` ``'scapy'``, the
         whole addresses either way, as Scapy 2.8.0's ``IP6ListField.getfield``
-        reads ``ICMPv6MLDMultAddrRec``'s (:issue:`3414`).
+        reads ``ICMPv6MLDMultAddrRec``'s (:issue:`3414`), and of a Report the
+        capture cuts inside the list, the whole addresses captured, the rest
+        left as above, silently, as Scapy reads the octets captured as the
+        whole message (:issue:`3436`).
 
     .. versionadded:: 1.10.0
 
     """
     length = cast('int', pkt['num_sources']) * 16
+    if config.MIMIC == 'scapy':
+        return min(length, _scapy_octets_left(pkt, 'records') // 16 * 16)
     # NOTE: A record whose fields ahead of the sources overrun the message is no count past it (#3433).
-    if (_message_held(pkt) and '__short_read__' not in pkt) or config.MIMIC == 'scapy':
+    if _message_held(pkt) and '__short_read__' not in pkt:
         return min(length, max(cast('int', pkt['__length__']), 0) // 16 * 16)
     return length
 
@@ -300,7 +310,10 @@ def mldv2_aux_data_length(pkt: 'dict[str, Any]') -> 'int':
         Under ``'scapy'``, the octets the Aux Data Len counts, as Scapy 2.8.0's
         ``StrLenField`` reads ``ICMPv6MLDMultAddrRec``'s ``auxdata``, up to
         those the message has left, so that one past it is no cut; on packing,
-        the ``aux_data`` given, as Scapy builds it (:issue:`3435`).
+        the ``aux_data`` given, as Scapy builds it (:issue:`3435`). Of a Report
+        the capture cuts inside the record's sources or Auxiliary Data, up to
+        the octets captured, silently, as Scapy reads those as the whole
+        message (:issue:`3436`).
 
     .. versionadded:: 1.10.0
 
@@ -315,7 +328,7 @@ def mldv2_aux_data_length(pkt: 'dict[str, Any]') -> 'int':
             return len(pkt['aux_data'])
         # NOTE: The Auxiliary Data of a record its message ends inside is none, not zeros (#3433).
         return min(length, len(pkt['aux_data'])) if short else length
-    left = max(cast('int', pkt['__length__']), 0)
+    left = _scapy_octets_left(pkt, 'records') if scapy else max(cast('int', pkt['__length__']), 0)
     if not short or '__short_read__' in pkt:
         # NOTE: Scapy's ``StrLenField`` reads the octets the message holds, silently (#3435).
         return min(length, left) if scapy else length
@@ -335,6 +348,34 @@ def _message_held(pkt: 'dict[str, Any]') -> 'bool':
 
     """
     return frame_depth.get() > 0 and '__short_read__' not in pkt.get('__packet__', {})
+
+
+def _scapy_octets_left(pkt: 'dict[str, Any]', name: 'str') -> 'int':
+    """Octets an MLDv2 message has left under :data:`~pcapkit.utilities.config.MIMIC` ``'scapy'``.
+
+    Args:
+        pkt: Packet data of the schema a source list is read in, itself read
+            in the enclosing schema's field ``name``.
+        name: That field: a Query's ``ext`` or a Report's ``records``.
+
+    Returns:
+        The octets the message has left, ``__length__``, at least none. Where
+        the capture cuts ``name`` short of the message its frame declares, past
+        the fields ahead of the list, those of them the data holds, as Scapy
+        2.8.0 reads the octets captured as the whole message: a list or
+        Auxiliary Data the capture cuts reads as one the message ends inside,
+        silently (:issue:`3436`). A cut ahead of the list stays the short
+        read's.
+
+    """
+    left = max(cast('int', pkt['__length__']), 0)
+    outer = cast('dict[str, Any]', pkt.get('__packet__') or {})
+    record = outer.get('__short_read__')  # type: Optional[tuple[str, int]]
+    if record is None or record[0] != name:
+        return left
+    # NOTE: ``name`` is the ``__length__`` octets ``outer`` had left, of which the data holds ``record[1]`` (#3436).
+    held = cast('int', pkt['__length__']) - (cast('int', outer['__length__']) - record[1])
+    return held if held >= 0 else left
 
 
 def _capture_cut(pkt: 'dict[str, Any]') -> 'bool':

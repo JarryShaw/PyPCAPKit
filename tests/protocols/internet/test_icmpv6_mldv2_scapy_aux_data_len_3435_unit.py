@@ -8,9 +8,10 @@ by ``auxdata_len``, a ``FieldLenField`` of ``length_of="auxdata"``: it counts oc
 most those the message holds, and leaves the rest to the next record or a ``Raw``. Under
 ``scapy``, ``mldv2_aux_data_length`` reads it so, silently, the octets past it the next record
 or the Report's ``data`` as ``MLDv2RecordField`` has it, and a construction builds the
-``aux_data`` given and counts it in octets. Every other value counts words. A capture cut
-stays a short read. Where Scapy is installed, it reads and builds each case as the mimic does,
-on the release CI pins alone (#3404). Every octet string is built here.
+``aux_data`` given and counts it in octets. Every other value counts words. Auxiliary Data
+the capture cuts reads the octets captured (#3436). Where Scapy is installed, it reads and
+builds each case as the mimic does, on the release CI pins alone (#3404). Every octet string
+is built here.
 
 """
 from __future__ import annotations
@@ -143,14 +144,15 @@ class AuxDataLenTests(ReadTestCase):
                     self.assertEqual((info.records[-1].aux_data_len, info.records[-1].aux_data), (length, AUX))
                     self.assertEqual(info.data, b'')
 
-    def test_scapy_keeps_a_capture_cut(self) -> None:
+    def test_scapy_reads_a_capture_cut_as_the_octets_captured(self) -> None:
         message = report(record(1, SOURCE_1, 4) + AUX)
         for captured in range(45, len(message)):
             with self.subTest(captured=captured), mimic('scapy'):
                 layer, messages = self.read(message[:captured], framed=True, declared=len(message))
                 self.assertEqual(messages, [])
                 self.assertIsNotNone(layer.info.get('__short_read__'))
-                self.assertEqual(layer.info.records[0].aux_data[:captured - 44], AUX[:captured - 44])
+                # as Scapy 2.8.0 reads them, with no zeros filled out past them (#3436)
+                self.assertEqual(layer.info.records[0].aux_data, AUX[:captured - 44])
                 self.rebuilds(layer, message[:captured])
 
     def test_the_others_count_words(self) -> None:
