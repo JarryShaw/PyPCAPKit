@@ -635,6 +635,7 @@ jobs:
     outputs:
       ktlo_310: ${{ steps.ktlo.outputs.ktlo_310 }}
       ktlo_pypy310: ${{ steps.ktlo.outputs.ktlo_pypy310 }}
+      ktlo_pypy311: ${{ steps.ktlo.outputs.ktlo_pypy311 }}
     strategy:
       ## one leg failing must not cancel its siblings: each leg still has its own
       ## wheel to attach to the GitHub Release, and a cancelled leg never does
@@ -1130,4 +1131,5 @@ jobs:
           PCAPKIT_DEV_RELEASE: ${{ needs.version_check.outputs.PCAPKIT_DEV_RELEASE }}
           PCAPKIT_PYPI_KTLO_310: ${{ needs.pypi.outputs.ktlo_310 }}
           PCAPKIT_PYPI_KTLO_PYPY310: ${{ needs.pypi.outputs.ktlo_pypy310 }}
+          PCAPKIT_PYPI_KTLO_PYPY311: ${{ needs.pypi.outputs.ktlo_pypy311 }}
         run: python3 util/release_status.py

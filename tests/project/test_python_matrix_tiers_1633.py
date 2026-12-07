@@ -457,11 +457,12 @@ class TestNoKTLOLegCanFailTheRelease(unittest.TestCase):
         clean, failed = (subprocess.run(command, env=dict(os.environ, **env), capture_output=True, text=True,
                                         check=False, timeout=60)
                          for env in (base, dict(base, PCAPKIT_PYPI_KTLO_310='failure',
-                                                PCAPKIT_PYPI_KTLO_PYPY310='failure')))
+                                                PCAPKIT_PYPI_KTLO_PYPY310='failure',
+                                                PCAPKIT_PYPI_KTLO_PYPY311='failure')))
         self.assertEqual((clean.returncode, failed.returncode), (0, 0), failed.stderr)
         self.assertIn('::notice title=Release complete::', failed.stdout)
         self.assertRegex(failed.stdout, r'::notice title=KTLO legs \(non-blocking\)::pypi 3\.10=failure '
-                                        r'pypy3\.10=failure')
+                                        r'pypy3\.10=failure pypy3\.11=failure')
         self.assertNotRegex(failed.stdout, r'(?m)^::(warning|error)')
         self.assertNotIn('KTLO', clean.stdout)
 
