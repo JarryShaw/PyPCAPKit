@@ -1777,6 +1777,10 @@ class ICMPv6(ICMP[Data_ICMPv6, Schema_ICMPv6],
            |                                                               |
            +-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+
 
+        A Length of 1 holds no address, below the minimum the receiver checks
+        (:rfc:`8106#section-5.3.1`); an even Length is the option list's to
+        report (:issue:`3258`).
+
         Args:
             schema: parsed option schema
             options: options parsed so far
@@ -1785,16 +1789,24 @@ class ICMPv6(ICMP[Data_ICMPv6, Schema_ICMPv6],
             Parsed option data.
 
         Raises:
-            ProtocolError: If the Length is 1, which holds no address, below the
-                minimum the receiver checks (:rfc:`8106#section-5.3.1`); an even
-                Length is the option list's to report (:issue:`3258`).
+            ProtocolError: On a construction, if the Length is 1, unless
+                :data:`~pcapkit.utilities.config.MIMIC` is ``'wireshark'`` or
+                ``'scapy'``, which read it silently (:issue:`3417`).
+
+        Warns:
+            ProtocolWarning: If, on a parse or a rebuild, the Length is 1,
+                unless :data:`~pcapkit.utilities.config.MIMIC` is
+                ``'wireshark'`` or ``'scapy'``.
 
         """
         if schema.length == 1:
-            raise ProtocolError(f'{self.alias}: [OptNo {schema.type}] invalid RDNSS option length: '
-                                f'{schema.length}')
-        # NOTE: Addresses the capture cut off read as zeros, as the octets of any other field do.
-        missing = (schema.length - 1) // 2 - len(schema.addresses)
+            nonconforming(f'{self.alias}: [OptNo {schema.type}] invalid RDNSS option length: '
+                          f'{schema.length}, below 3',
+                          mimic='accept' if config.MIMIC in ('wireshark', 'scapy') else None)
+        # NOTE: Addresses the capture cut off read as zeros, as the octets of any other field do; the
+        # whole ones scapy reads of a list the message ends inside are no cut (#3417).
+        cut = '__short_read__' in schema.__dict__
+        missing = (schema.length - 1) // 2 - len(schema.addresses) if cut else 0
         return Data_RDNSSOption(
             type=schema.type,
             length=schema.length * 8,
@@ -3112,8 +3124,11 @@ class ICMPv6(ICMP[Data_ICMPv6, Schema_ICMPv6],
 
         Raises:
             ProtocolError: If ``reserved`` is not two octets, ``lifetime`` does
-                not fit 32 bits, or there is no address, or so many the option
-                is longer than 255 units of 8 octets.
+                not fit 32 bits, or there are so many addresses the option is
+                longer than 255 units of 8 octets; or if, without ``option``,
+                there is none, unless :data:`~pcapkit.utilities.config.MIMIC`
+                is ``'wireshark'`` or ``'scapy'``, which build the Length 1
+                :meth:`_read_opt_rdnss` reads (:issue:`3417`).
 
         """
         if option is not None:
@@ -3121,7 +3136,8 @@ class ICMPv6(ICMP[Data_ICMPv6, Schema_ICMPv6],
             lifetime = option.lifetime
             addresses = option.addresses
         address_list = list(addresses)
-        if not address_list:
+        # NOTE: A rebuild writes back the Length 1 a parse warned of (#3417).
+        if option is None and not address_list and config.MIMIC not in ('wireshark', 'scapy'):
             raise ProtocolError(f'{self.alias}: [OptNo {type}] invalid addresses: an RDNSS option '
                                 'carries at least one')
         return Schema_RDNSSOption(

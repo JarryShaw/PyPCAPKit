@@ -283,9 +283,14 @@ class ICMPv6OptionLengthTests(OptionLengthTestCase):
             Enum_NDOption.Recursive_DNS_Server_Option]
         self.assertEqual((option.addresses, option['__declared__']), ((), rdnss))
 
-        # A Length of 1 holds no address, which the receiver checks (Section 5.3.1).
-        self.quiet(lambda: self.read(router_solicitation(rdnss[:8].replace(b'\x19\x02', b'\x19\x01'))),
-                   'invalid RDNSS option length: 1')
+        # A Length of 1 holds no address, under the minimum the receiver checks (Section 5.3.1):
+        # warned of, and read on (#3417).
+        with reported() as messages:
+            option = self.read(router_solicitation(rdnss[:8].replace(b'\x19\x02', b'\x19\x01'))).info.options[
+                Enum_NDOption.Recursive_DNS_Server_Option]
+        self.assertEqual(option.addresses, ())
+        self.assertEqual([item for item in messages if item.startswith('warned: ')],
+                         ['warned: ICMPv6: [OptNo 25] invalid RDNSS option length: 1, below 3'])
 
 
 class SCTPChunkLengthTests(OptionLengthTestCase):

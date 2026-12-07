@@ -231,13 +231,13 @@ by the rules on :ref:`Engine Support <mimic-mode>`.
    * -
      - ``wireshark``
      - a long one is as unset, as ``dissect_icmpv6_nd_opt`` flags the octets
-       it leaves, but for an RDNSS option, whose addresses it reads to the
-       Length, and for a Source or Target Address List option of an even
-       Length, whose last address it reads from the eight octets past the
-       whole ones on into the octets after: that one is read and built
-       silently by its Length, and refused where that address runs past the
-       message. A short one is read and built silently, its fields read past
-       it, and refused where they run past the data
+       it leaves, but for an RDNSS, Source Address List or Target Address
+       List option of an even Length, whose last address it reads from the
+       eight octets past the whole ones on into the octets after: that one is
+       read and built silently by its Length, and refused where fewer than
+       eight octets of the message follow it, that address then running past
+       the message. A short one is read and built silently, its fields read
+       past it, and refused where they run past the data
        (:file:`dissectors/packet-icmpv6.c`)
    * -
      - ``dpkt``
@@ -320,14 +320,39 @@ by the rules on :ref:`Engine Support <mimic-mode>`.
        reads the addresses of the octets past the Reserved but the message's
        last eight, the ``-8`` that ``8 * (Length - 1)`` gives
        (:file:`scapy/layers/inet6.py`)
-   * - ICMPv6, a Source or Target Address List option's addresses past the
-       message,
+   * - ICMPv6, an RDNSS option's Length of 1,
+       :meth:`ICMPv6._read_opt_rdnss
+       <pcapkit.protocols.internet.icmpv6.protocol.ICMPv6._read_opt_rdnss>`
+     - unset
+     - holding no address, under the minimum of 3 below which a host
+       discards the option (:rfc:`8106#section-5.3.1`), it is warned of on a
+       parse and a rebuild and read on, and refused on a fresh construction,
+       which an empty list of addresses makes (:rfc:`8106#section-5.1`)
+   * -
+     - ``wireshark``
+     - it is read and built silently, a fresh construction of no address
+       included, as ``dissect_icmpv6_nd_opt`` reads the Reserved and the
+       Lifetime, and no address, without flagging the Length
+       (:file:`dissectors/packet-icmpv6.c`)
+   * -
+     - ``dpkt``
+     - as unset: ``ICMP6`` reads no Neighbor Discovery option
+       (:file:`dpkt/icmp6.py`)
+   * -
+     - ``scapy``
+     - it is read and built silently, a fresh construction of no address
+       included, as Scapy 2.8.0's ``ICMPv6NDOptRDNSS`` reads an empty ``dns``
+       from the ``8 * (Length - 1)`` octets past the Lifetime, and writes an
+       empty ``dns`` at Length 1 (:file:`scapy/layers/inet6.py`)
+   * - ICMPv6, an RDNSS, Source Address List or Target Address List option's
+       addresses past the message,
+       :func:`~pcapkit.protocols.internet.icmpv6.schema.rdnss_address_length`,
        :func:`~pcapkit.protocols.internet.icmpv6.schema.address_list_length`
      - unset
      - it is refused, as the Length overruns the message, but in a message
        parsed on its own, whose end of the data is a cut, a list the data
        ends inside is read as a cut, the addresses missing as zeros
-       (:rfc:`3122#section-3.1`)
+       (:rfc:`8106#section-5.1`, :rfc:`3122#section-3.1`)
    * -
      - ``wireshark``
      - as unset: ``dissect_icmpv6_nd_opt`` reads each address to the Length
@@ -340,13 +365,13 @@ by the rules on :ref:`Engine Support <mimic-mode>`.
    * -
      - ``scapy``
      - it is read and built silently as Scapy 2.8.0 reads it:
-       ``IP6ListField.getfield`` reads ``ICMPv6NDOptSrcAddrList``'s and
-       ``ICMPv6NDOptTgtAddrList``'s ``addrlist`` as the whole addresses the
-       message holds and leaves the octets of one it ends inside to the next
-       option, rebuilt with the Length read. A list the capture cuts short of
-       the message its frame declares is read as unset, not as Scapy reads
-       it, as for an MLDv2 source list (:issue:`3436`)
-       (:file:`scapy/layers/inet6.py`)
+       ``IP6ListField.getfield`` reads ``ICMPv6NDOptRDNSS``'s ``dns`` and
+       ``ICMPv6NDOptSrcAddrList``'s and ``ICMPv6NDOptTgtAddrList``'s
+       ``addrlist`` as the whole addresses the message holds and leaves the
+       octets of one it ends inside to the next option, rebuilt with the
+       Length read. A list the capture cuts short of the message its frame
+       declares is read as unset, not as Scapy reads it (:issue:`3450`), as
+       for an MLDv2 source list (:issue:`3436`) (:file:`scapy/layers/inet6.py`)
    * - ICMPv6, an MLDv2 Query's Number of Sources past the message,
        :func:`~pcapkit.protocols.internet.icmpv6.schema.mldv2_source_length`
      - unset
