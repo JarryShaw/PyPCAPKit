@@ -63,6 +63,9 @@ def report(*records: bytes, count: 'Optional[int]' = None, tail: bytes = b'') ->
 LEADING = record(4, 3, (2,), b'AUX!')
 HEADS = ((), (record(1, 5, (1,)),), (LEADING, record(1, 5, (1,))))
 
+#: :data:`LEADING` with no Auxiliary Data.
+PLAIN = record(4, 3, (2,))
+
 #: Additional Data: too few octets for a record, a record's 8 octets ahead of its sources,
 #: whole records, and octets whose Number of Sources runs past them.
 TAILS = (b'A', b'ABC', b'ABCD', b'ABCDEFG', bytes(8), bytes(12), bytes(range(0x41, 0x54)), bytes(20),
@@ -85,6 +88,12 @@ def query(*sources: int, tail: bytes = b'') -> bytes:
 def refused(octets: int, past: str = 'the last group record', code: int = 34) -> str:
     """What a fresh construction with ``octets`` of Additional Data is refused with."""
     return f'IGMPv3: [TypeNo {code}] additional data: {octets} octet(s) past {past}'
+
+
+def plain(heads: 'tuple[bytes, ...]', value: 'Optional[str]') -> 'tuple[bytes, ...]':
+    """``heads``, with :data:`PLAIN` for :data:`LEADING` under ``scapy``, which reads Auxiliary Data as
+    the next record (#3459)."""
+    return tuple(PLAIN if value == 'scapy' and each == LEADING else each for each in heads)
 
 
 @contextlib.contextmanager
@@ -141,7 +150,7 @@ class AdditionalDataTests(unittest.TestCase):
         for value in VALUES:
             for heads in HEADS:
                 for tail in TAILS:
-                    raw = report(*heads, tail=tail)
+                    raw = report(*plain(heads, value), tail=tail)
                     for framed in (True, False):
                         with self.subTest(mimic=value, records=len(heads), tail=tail.hex(), framed=framed), \
                                 mimic(value):
@@ -161,11 +170,12 @@ class AdditionalDataTests(unittest.TestCase):
         from pcapkit.protocols.internet.ipv4.protocol import IPv4
         from pcapkit.utilities.exceptions import ProtocolError
 
-        fields = [{'record_type': 4, 'multicast_address': '239.0.0.3', 'sources': ['10.0.0.2'], 'aux_data': b'AUX!'},
-                  {'record_type': 1, 'multicast_address': '239.0.0.5', 'sources': ['10.0.0.1']}]
         for value in VALUES:
+            aux = b'' if value == 'scapy' else b'AUX!'
+            fields = [{'record_type': 4, 'multicast_address': '239.0.0.3', 'sources': ['10.0.0.2'], 'aux_data': aux},
+                      {'record_type': 1, 'multicast_address': '239.0.0.5', 'sources': ['10.0.0.1']}]
             for tail in TAILS:
-                raw = report(*HEADS[2], tail=tail)
+                raw = report(*plain(HEADS[2], value), tail=tail)
                 for cls, extra in ((IGMPv3, {}), (IGMP, {'version': 3})):
                     with self.subTest(mimic=value, tail=tail.hex(), via=cls.__name__), mimic(value):
                         if value in REFUSED:
@@ -180,7 +190,7 @@ class AdditionalDataTests(unittest.TestCase):
                     with reported() as messages:
                         alone = IGMPv3.from_fields(type=0x22, records=fields)
                         made = IPv4.from_fields(protocol=2, src='10.0.0.1', dst='224.0.0.22', payload=raw)
-                    self.assertEqual(bytes(alone).hex(), report(*HEADS[2]).hex())
+                    self.assertEqual(bytes(alone).hex(), report(*plain(HEADS[2], value)).hex())
                     self.assertEqual((made.payload.payload.data, messages), (tail, []))
 
     def test_a_query_reads_them_silently_and_a_construction_is_refused_unset_and_under_dpkt(self) -> None:
@@ -221,7 +231,7 @@ class AdditionalDataTests(unittest.TestCase):
         for heads in HEADS[1:]:
             for extra in (1, 2):
                 for left in LEFT:
-                    raw = report(*heads, count=len(heads) + extra, tail=left)
+                    raw = report(*plain(heads, 'scapy'), count=len(heads) + extra, tail=left)
                     with self.subTest(records=len(heads), extra=extra, left=left.hex()), mimic('scapy'):
                         packet, layer, messages = self.read(raw, framed=True)
                         self.assertEqual(messages, [])
@@ -234,6 +244,7 @@ class AdditionalDataTests(unittest.TestCase):
                     # on its own the end of the data is a cut, inside the record it ends (#2880), which
                     # ``wireshark``, whose data is the message, refuses (#3458)
                     for value in (None, 'dpkt', 'scapy'):
+                        raw = report(*plain(heads, value), count=len(heads) + extra, tail=left)
                         with self.subTest(records=len(heads), extra=extra, left=left.hex(), mimic=value,
                                           framed=False), mimic(value):
                             _, layer, messages = self.read(raw, framed=False)
@@ -242,7 +253,7 @@ class AdditionalDataTests(unittest.TestCase):
                             self.assertIsNotNone(layer.info.get('__short_read__'))
                             self.rebuilds(None, layer, raw)
                 # the control: a record counted whose 8 octets the message holds is read
-                raw = report(*heads, count=len(heads) + extra, tail=record(2, 9))
+                raw = report(*plain(heads, 'scapy'), count=len(heads) + extra, tail=record(2, 9))
                 with self.subTest(records=len(heads), extra=extra, held=True), mimic('scapy'):
                     _, layer, _ = self.read(raw, framed=True)
                     self.assertEqual(len(layer.info.records), len(heads) + 1)

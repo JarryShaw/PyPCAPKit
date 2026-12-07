@@ -602,7 +602,10 @@ class IGMPv3(IGMPBase[Data_IGMPv3, Schema_IGMPv3],
             aux_data: Auxiliary data; :rfc:`3376#section-4.2.10` requires an
                 IGMPv3 sender to leave this empty. A fresh construction fills it
                 out with zeros to the Aux Data Len's, where a rebuild writes the
-                octets read (:issue:`3458`).
+                octets read (:issue:`3458`). Under
+                :data:`~pcapkit.utilities.config.MIMIC` ``'scapy'``, it is written
+                whole and never filled out, as Scapy 2.8.0's ``IGMPv3_MR_Group``
+                has no Auxiliary Data and builds ``auxdlen`` as given (:issue:`3459`).
             **kwargs: Arbitrary keyword arguments.
 
         Returns:
@@ -613,9 +616,9 @@ class IGMPv3(IGMPBase[Data_IGMPv3, Schema_IGMPv3],
                 member or code outside 0 to 255.
 
         """
-        # NOTE: Auxiliary Data a message ended inside rebuilds as read, so a fresh construction alone
-        # fills it out with zeros to its Aux Data Len, and its data model holds them (#3458).
-        fill = constructing.get() == 'fields'
+        # NOTE: Auxiliary Data a message ended inside rebuilds as read, so a fresh construction alone fills it out
+        # with zeros to its Aux Data Len, and its data model holds them (#3458); Scapy 2.8.0 fills none (#3459).
+        fill = constructing.get() == 'fields' and config.MIMIC != 'scapy'
         if record is not None:
             return Schema_GroupRecord(
                 record_type=record.record_type,
