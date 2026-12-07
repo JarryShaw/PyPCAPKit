@@ -825,10 +825,12 @@ which is what CI’s <code class="docutils literal notranslate"><span class="pre
 once, after the first part of <code class="file docutils literal notranslate"><span class="pre">tests/project</span></code>, as the owner ruled on
 <a class="extlink-issue reference external" href="https://github.com/JarryShaw/PyPCAPKit/issues/3148">#3148</a>. Run it on the directory a change touches when the change moves
 imports or module state:</p>
-<div class="highlight-shell notranslate"><div class="highlight"><pre><span></span>python<span class="w"> </span>util/run_unittest_leg.py<span class="w"> </span>protocols/internet
+<div class="highlight-shell notranslate"><div class="highlight"><pre><span></span>python<span class="w"> </span>util/run_unittest_leg.py<span class="w"> </span>protocols/internet<span class="w"> </span>--part<span class="w"> </span><span class="m">1</span>
+python<span class="w"> </span>util/run_unittest_leg.py<span class="w"> </span>protocols/internet<span class="w"> </span>--part<span class="w"> </span><span class="m">2</span>
 python<span class="w"> </span>util/run_unittest_leg.py<span class="w"> </span>protocols<span class="w"> </span>--exclude<span class="w"> </span>protocols/internet<span class="w"> </span>--part<span class="w"> </span><span class="m">1</span>
 python<span class="w"> </span>util/run_unittest_leg.py<span class="w"> </span>protocols<span class="w"> </span>--exclude<span class="w"> </span>protocols/internet<span class="w"> </span>--part<span class="w"> </span><span class="m">2</span>
 python<span class="w"> </span>util/run_unittest_leg.py<span class="w"> </span>protocols<span class="w"> </span>--exclude<span class="w"> </span>protocols/internet<span class="w"> </span>--part<span class="w"> </span><span class="m">3</span>
+python<span class="w"> </span>util/run_unittest_leg.py<span class="w"> </span>protocols<span class="w"> </span>--exclude<span class="w"> </span>protocols/internet<span class="w"> </span>--part<span class="w"> </span><span class="m">4</span>
 python<span class="w"> </span>util/run_unittest_leg.py<span class="w"> </span>project<span class="w"> </span>--part<span class="w"> </span><span class="m">1</span>
 python<span class="w"> </span>util/run_unittest_leg.py<span class="w"> </span>project<span class="w"> </span>--part<span class="w"> </span><span class="m">2</span>
 python<span class="w"> </span>util/run_unittest_leg.py<span class="w"> </span>project<span class="w"> </span>--part<span class="w"> </span><span class="m">3</span>
