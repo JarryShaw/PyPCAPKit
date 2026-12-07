@@ -86,7 +86,9 @@ class ExtensionSchemaTests(unittest.TestCase):
                     with capture(logger) as logs:
                         ext, = TLS(hello, len(hello)).info.content[0].body.extensions
                     self.assertEqual(ext.data, data)
-                    self.assertEqual(logs.messages, [])
+                    # NOTE: the schema's refusal is quiet; an odd list of groups warns of the rule it breaks (#3447).
+                    odd = [('WARNING', 'TLS 1.2: [Extension 10] invalid named_group_list: an odd number of octets')]
+                    self.assertEqual(logs.messages, odd if code == ExtensionType.supported_groups else [])
 
     def test_raw_contents_of_the_defined_version_are_written_as_they_are(self) -> None:
         from pcapkit.const.tls.extension_type import ExtensionType

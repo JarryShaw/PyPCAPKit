@@ -462,11 +462,17 @@ by the rules on :ref:`Engine Support <mimic-mode>`.
        ``server_name_list`` naming two host names (:rfc:`6066#section-3`),
        padding other than zeros (:rfc:`7685#section-3`), a
        ``record_size_limit`` below 64 (:rfc:`8449#section-4`), a
-       ``ClientHello``'s ``supported_versions`` of an odd number of octets
-       (:rfc:`9846#section-4.3.1`), an ``encrypted_client_hello`` config's
-       ``cipher_suites`` under 4 octets or of no whole number of 4-octet suites
-       (:rfc:`9849#section-4`), the last two kept as the extension's octets
-       where their items do not tile, and a body holding octets, kept as them,
+       ``ClientHello``'s ``supported_versions``, a ``supported_groups`` or a
+       ``signature_algorithms`` of an odd number of octets
+       (:rfc:`9846#section-4.3.1`, :rfc:`9846#section-4.3.7`,
+       :rfc:`9846#section-4.3.3`), a body of under two octets where its
+       structure opens with a two-octet length or field, as a ``ClientHello``'s
+       ``server_name`` (:rfc:`6066#section-3`) or a ``ServerHello``'s
+       ``key_share`` (:rfc:`9846#section-4.3.8`, :issue:`3447`), an
+       ``encrypted_client_hello`` config's ``cipher_suites`` under 4 octets or
+       of no whole number of 4-octet suites (:rfc:`9849#section-4`), the last
+       three kept as the extension's octets where their structure does not read
+       them, and a body holding octets, kept as them,
        where its RFC defines it empty in the message carrying it -- a
        ``ClientHello``'s ``signed_certificate_timestamp``,
        ``extended_main_secret``, ``early_data`` or ``post_handshake_auth``
@@ -484,14 +490,31 @@ by the rules on :ref:`Engine Support <mimic-mode>`.
      - a vector under its RFC's bound is as unset where the dissector
        ``ssl_dissect_hnd_extension`` calls for its type reads it through
        ``ssl_add_vector``, which flags it, and so are an odd
-       ``supported_versions`` and ``cipher_suites`` of no whole number of
-       suites, whose octets left ``ssl_end_vector`` flags (:issue:`3316`), and
-       a body its RFC defines empty holding octets, which ``ssl_end_vector``
-       flags with ``malformed_trailing_data`` as the ``case`` for its type
-       reads none in that message (:issue:`3357`, :issue:`3395`). But
-       an empty first ``ProtocolName`` ending a ``ClientHello`` is refused, as
+       ``supported_versions``, ``supported_groups`` or ``signature_algorithms``
+       and ``cipher_suites`` of no whole number of suites, whose octets left
+       ``ssl_end_vector`` flags (:issue:`3316`, :issue:`3447`), a body of under
+       two octets where the structure opens with a two-octet length, which
+       ``ssl_add_vector`` flags, and a body its RFC defines empty holding
+       octets, which ``ssl_end_vector`` flags with ``malformed_trailing_data``
+       as the ``case`` for its type reads none in that message (:issue:`3357`,
+       :issue:`3395`). Such a body where the structure opens with a two-octet
+       field instead, as ``record_size_limit``, a ``ServerHello``'s
+       ``supported_versions``, ``pre_shared_key`` or ``key_share`` or a
+       ``HelloRetryRequest``'s ``supported_versions`` or ``key_share``, is as
+       unset where an extension
+       follows it, whose octets ``proto_tree_add_item`` reads on into, and
+       refused ending its list, as the field is then read past the hello or
+       DTLS message the dissector bounds, which throws (:issue:`3447`).
+       Wireshark reads a TLS ``ServerHello``, ``HelloRetryRequest`` or
+       ``EncryptedExtensions`` in its whole segment instead, reading on into a
+       message or record after it, flagging it, which :mod:`pcapkit` does not
+       follow, as those octets are not the extension's. But an empty first
+       ``ProtocolName`` ending a ``ClientHello`` is refused, as
        ``ssl_dissect_hnd_hello_ext_alpn`` reads its first octet for the JA4
        fingerprint, past the hello. The others are read and built silently: an
+       empty ``server_name`` or ``key_share``, on which
+       ``ssl_dissect_hnd_hello_ext_server_name`` and
+       ``ssl_dissect_hnd_hello_ext_key_share`` return; an
        empty ``ec_point_format_list``, ``HpkePublicKey``, ``public_name`` or
        ``encrypted_client_hello`` payload, each of which
        ``ssl_dissect_hnd_hello_ext_ec_point_formats`` or
@@ -528,16 +551,23 @@ by the rules on :ref:`Engine Support <mimic-mode>`.
        ``PacketListField.getfield`` (:file:`scapy/fields.py`) or, past
        ``servernameslen``, a ``Raw`` payload. But such a ``server_name`` of one
        octet and a ``ClientHello``'s or ``HelloRetryRequest``'s, which every
-       other value keeps as its octet silently, as no ``ServerNameList`` reads
-       from it (:issue:`3425`, :issue:`3442`), an odd ``supported_versions``
-       and an empty ``key_exchange`` of a curve ``_tls_named_curves`` lists
-       are refused, as ``_TLSMsgListField.m2i`` keeps a message and the
-       messages after it in its record as one ``Raw`` where
-       ``TLS_Ext_ServerName`` reads its two-octet ``servernameslen`` past the
-       body, or ``TLS_Ext_SupportedVersion_CH`` or
-       ``KeyShareEntry.post_dissection`` fails (:file:`scapy/layers/tls/record.py`,
+       other value keeps as its octet, as no ``ServerNameList`` reads from it
+       (:issue:`3425`, :issue:`3442`), any other body of one octet where the
+       structure Scapy reads for its type in that message opens with a
+       two-octet length or field, an odd ``supported_versions``,
+       ``supported_groups`` or ``signature_algorithms`` (:issue:`3447`), and
+       an empty ``key_exchange`` of a curve ``_tls_named_curves`` lists are
+       refused, as ``_TLSMsgListField.m2i`` keeps a message and the messages
+       after it in its record as one ``Raw`` where ``Field.getfield`` reads a
+       length, field or list item past the body (:file:`scapy/fields.py`), as
+       ``TLS_Ext_ServerName`` does its two-octet ``servernameslen``, or where
+       ``TLS_Ext_SupportedVersion_CH`` or ``KeyShareEntry.post_dissection``
+       fails (:file:`scapy/layers/tls/record.py`,
        :file:`scapy/layers/tls/keyexchange_tls13.py`,
-       :file:`scapy/layers/tls/crypto/groups.py`). Scapy still reads a message
+       :file:`scapy/layers/tls/crypto/groups.py`). Of no octets, such a body
+       reads silently, as the ``MayEnd`` length of its class ends the reading
+       (:file:`scapy/packet.py`), but for a ``key_share`` or
+       ``pre_shared_key``, whose row is above. Scapy still reads a message
        before it and a record after it, which :mod:`pcapkit` does not follow,
        as a record that fails to decode is ``Raw`` with all after it
        (:mod:`pcapkit.protocols.application.tls.protocol`). A DTLS one's as

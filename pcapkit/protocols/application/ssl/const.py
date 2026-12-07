@@ -61,6 +61,11 @@ _SCAPY_CURVES = frozenset(_SCAPY_CURVE_NAMES)
 #: Wireshark alone, as a rule's ``refused_by`` or ``flagged_by`` names it for
 #: :meth:`SSL._mimic <pcapkit.protocols.application.ssl.protocol.SSL._mimic>`.
 _WIRESHARK = ('wireshark',)
+#: The extension types whose dissector in Wireshark's ``ssl_dissect_hnd_extension``
+#: returns on a body of no octets, reading it silently:
+#: ``ssl_dissect_hnd_hello_ext_server_name`` and ``ssl_dissect_hnd_hello_ext_key_share``
+#: (:file:`epan/dissectors/packet-tls-utils.c`).
+_WIRESHARK_EMPTY_READ = frozenset({Enum_ExtensionType.server_name, Enum_ExtensionType.key_share})
 
 #: The content types a genuine record may carry. An allowlist rather than
 #: every :class:`~pcapkit.const.tls.content_type.ContentType` member: 0 is

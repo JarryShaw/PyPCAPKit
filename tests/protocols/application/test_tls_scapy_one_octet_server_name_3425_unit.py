@@ -5,8 +5,9 @@ GitHub issue #3425, after #3395. Scapy 2.8.0's ``TLS_Ext_ServerName``
 (``scapy/layers/tls/extensions.py``) reads its two-octet ``servernameslen`` past a one-octet
 body, so ``_TLSMsgListField.m2i`` (``scapy/layers/tls/record.py``) keeps the hello and the
 messages after it in its record as one ``Raw``. No ``ServerNameList`` (RFC 6066 section 3) reads
-from one octet, so unset, ``wireshark`` and ``dpkt`` keep it as its octet silently, and so does a
-DTLS record under ``scapy``, as Scapy dissects no DTLS. Under ``scapy``, such a TLS
+from one octet, so unset, ``wireshark`` and ``dpkt`` keep it as its octet: ``dpkt`` silently, and
+the others warning of it on a parse and refusing it on a construction (#3447), as does a DTLS
+record under ``scapy``, as Scapy dissects no DTLS. Under ``scapy``, such a TLS
 ``ClientHello`` is refused there alone (#3296), quietly: a record read on its own raises, and one
 after a TCP header reads as ``Raw`` with all after it. A rebuild of one parsed unset passes,
 warning, and a construction is refused. #3395 has the same octet refused in a ``ServerHello`` or
@@ -37,8 +38,11 @@ __tier__ = 'LATEST'
 
 HAS_SCAPY = importlib.util.find_spec('scapy') is not None
 
-#: The values that keep the octet silently.
+#: The values that keep the octet: ``dpkt`` silently, the others warning of it (#3447).
 OTHERS = (None, 'wireshark', 'dpkt')
+
+#: The warning of the octet, as :meth:`SSL._check_extension` words it (#3447).
+CUT = r'\[Extension 0\] invalid server_name_list: length cut$'
 
 #: The refusal, as :meth:`SSL._check_extension` words it.
 PATTERN = r'\[Extension 0\] invalid server_name_list: one octet$'
@@ -159,8 +163,31 @@ class _Case(unittest.TestCase):
         wire = TCP_HEADER + payload
         with reported() as messages:
             parsed = TCP(wire, len(wire))
-        self.assertEqual(TCP.from_data(parsed.info).data, wire)
+        with warnings.catch_warnings():
+            warnings.simplefilter('ignore')
+            self.assertEqual(TCP.from_data(parsed.info).data, wire)
         return parsed, messages
+
+    def assertCut(self, messages: 'list[str]') -> None:  # pylint: disable=invalid-name
+        """``messages`` report the octet's cut length, and nothing else (#3447)."""
+        self.assertTrue(messages)
+        for message in messages:
+            self.assertRegex(message, CUT)
+
+    def cut(self, proto: 'Any', wire: bytes, body: bytes) -> None:
+        """``wire`` parses as ``proto`` keeping ``body`` and rebuilds, each warning of the cut
+        length, and its construction is refused (#3447)."""
+        from pcapkit.utilities.exceptions import ProtocolError
+
+        with reported() as messages:
+            parsed = proto(wire, len(wire))
+            self.assertEqual(self.server_name(parsed.info), body)
+        self.assertCut(messages)
+        with reported() as messages:
+            self.assertEqual(proto.from_data(parsed.info).data, wire)
+        self.assertCut(messages)
+        with self.assertRaisesRegex(ProtocolError, CUT):
+            proto.from_fields(**self.fields(parsed.info))
 
 
 class ScapyTests(_Case):
@@ -220,7 +247,9 @@ class ScapyTests(_Case):
         content = (Handshake(msg_type=HandshakeType.client_hello, length=0, body=hello),)
         with mimic('scapy'), self.assertRaisesRegex(ProtocolError, PATTERN):
             TLS.from_fields(content_type=22, version=0x0303, content=content)
-        with mimic(None), reported() as messages:
+        with mimic(None), self.assertRaisesRegex(ProtocolError, CUT):
+            TLS.from_fields(content_type=22, version=0x0303, content=content)
+        with mimic('dpkt'), reported() as messages:
             made = TLS.from_fields(content_type=22, version=0x0303, content=content).data
             self.assertEqual(made.hex(), CASES[b'\x01', 'TLS 1.2 hello'][0].hex())
             self.assertEqual(self.server_name(TLS(made, len(made)).info), b'\x01')
@@ -268,36 +297,36 @@ class ScapyTests(_Case):
         for body in ONE:
             wire = dtls_record(body)
             for value in (*OTHERS, 'scapy'):
-                with self.subTest(body=body.hex(), mimic=value), mimic(value), reported() as messages:
-                    parsed = DTLS(wire, len(wire))
-                    self.assertEqual(self.server_name(parsed.info), body)
-                    self.assertEqual(DTLS.from_data(parsed.info).data, wire)
-                    self.assertEqual(DTLS.from_fields(**self.fields(parsed.info)).data, wire)
-                self.assertEqual(messages, [])
+                with self.subTest(body=body.hex(), mimic=value), mimic(value):
+                    self.cut(DTLS, wire, body)
 
 
 class OtherValueTests(_Case):
-    """Unset, ``wireshark`` and ``dpkt`` keep the octet, silently."""
+    """Unset, ``wireshark`` and ``dpkt`` keep the octet: ``dpkt`` silently, the others warning of it."""
 
     def test_each_reads_rebuilds_and_builds_it(self) -> None:
         from pcapkit.protocols.application.tls.protocol import TLS
 
         for (body, name), (wire, _) in CASES.items():
-            for value in OTHERS:
-                with self.subTest(body=body.hex(), case=name, mimic=value), mimic(value), \
-                        reported() as messages:
-                    parsed = TLS(wire, len(wire))
-                    self.assertEqual(self.server_name(parsed.info), body)
-                    self.assertEqual(TLS.from_data(parsed.info).data, wire)
-                    self.assertEqual(TLS.from_fields(**self.fields(parsed.info)).data, wire)
-                self.assertEqual(messages, [])
+            with self.subTest(body=body.hex(), case=name, mimic='dpkt'), mimic('dpkt'), reported() as messages:
+                parsed = TLS(wire, len(wire))
+                self.assertEqual(self.server_name(parsed.info), body)
+                self.assertEqual(TLS.from_data(parsed.info).data, wire)
+                self.assertEqual(TLS.from_fields(**self.fields(parsed.info)).data, wire)
+            self.assertEqual(messages, [])
+            for value in (None, 'wireshark'):
+                with self.subTest(body=body.hex(), case=name, mimic=value), mimic(value):
+                    self.cut(TLS, wire, body)
 
     def test_a_segment_reads_on(self) -> None:
         for (body, name), (wire, _) in CASES.items():
             for value in OTHERS:
                 with self.subTest(body=body.hex(), case=name, mimic=value), mimic(value):
                     parsed, messages = self.segment(wire + LATER)
-                    self.assertEqual(messages, [])
+                    if value == 'dpkt':
+                        self.assertEqual(messages, [])
+                    else:
+                        self.assertCut(messages)
                     chain = str(parsed.protochain).split(':')
                     self.assertEqual((chain[0], chain[2], len(chain)), ('TCP', 'TLS 1.2', 3))
                     self.assertEqual(self.server_name(parsed.payload.info), body)
