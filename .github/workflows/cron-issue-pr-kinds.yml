@@ -14,9 +14,9 @@ on:
 
 permissions: {}
 
-# One run at a time, so two runs cannot race for the branch. A queued run is
-# kept, not cancelled: it regenerates from the tracker and skips what the
-# branch already proposes.
+# One run at a time, so two runs cannot race for the branch. A run in progress
+# is never cancelled; a pending one gives way to the next, which regenerates
+# from the tracker and skips what the branch already proposes.
 concurrency:
   group: issue-pr-kinds
   cancel-in-progress: false

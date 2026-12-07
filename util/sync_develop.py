@@ -19,23 +19,26 @@ runs this script on every push to ``main`` and on dispatch, on the runner's
   A merge that conflicts is aborted, and ``conflict=true`` in ``$GITHUB_OUTPUT``
   hands it to ``--propose``.
 * ``--propose``, in the ``pr`` job with the release App's token, runs on that
-  conflict alone. It checks again, force-updates :data:`MIRROR` to :data:`HEAD`'s
-  head, then updates the title and body of the open pull request from
-  :data:`MIRROR` into :data:`BASE` where there is one, and opens it otherwise, so
-  there is never a second. An open one from :data:`HEAD` itself is closed with a
-  comment naming its replacement.
+  conflict alone. It checks again and force-updates :data:`MIRROR` to
+  :data:`HEAD`'s head, unless :func:`holds` finds :data:`MIRROR` already holding
+  it: a resolution pushed there survives until :data:`HEAD` moves (#3470). It
+  then updates the title and body of the open pull request from :data:`MIRROR`
+  into :data:`BASE` where there is one, and opens it otherwise, so there is never
+  a second. An open one from :data:`HEAD` itself is closed with a comment naming
+  its replacement.
 
 The head is a mirror rather than ``main`` because "Update branch" merges a pull
-request's base into its head: here it writes a copy the next run overwrites,
-never ``main`` (#3075). A pull request opened with ``GITHUB_TOKEN`` starts no
-workflow, so the App's token opens this one, and its checks run. ``--propose``
-merges nothing and writes no ref but :data:`MIRROR`: a person resolves the
-conflict and merges the pull request, with a merge commit, so ``develop`` keeps
-``main``'s history. A read that fails warns under ``--check`` and fails under the
-other modes. Standard library and the :program:`git` and :program:`gh` CLIs only,
-with ``GH_TOKEN`` in the environment for :program:`gh`.
-:file:`util/stable_branch.py` mirrors ``main`` to ``stable`` with :func:`head_sha`
-and :func:`mirror` (#3077).
+request's base into its head: here it writes the mirror, never ``main`` (#3075).
+A pull request opened with ``GITHUB_TOKEN`` starts no workflow, so the App's
+token opens this one, and its checks run. ``--propose`` merges nothing and writes
+no ref but :data:`MIRROR`: a person resolves the conflict and merges the pull
+request, with a merge commit, so ``develop`` keeps ``main``'s history. A read
+that fails warns under ``--check`` and fails under the other modes. Standard
+library and the :program:`git` and :program:`gh` CLIs only, with ``GH_TOKEN`` in
+the environment for :program:`gh`. :file:`util/stable_branch.py` mirrors ``main``
+to ``stable`` with :func:`head_sha` and :func:`mirror` (#3077): :func:`mirror`
+resets a branch whatever it holds, and only :func:`propose` asks :func:`holds`
+first, so ``stable`` stays an exact copy.
 
 """
 
@@ -75,6 +78,8 @@ NOT_FOUND = '(HTTP 404)'
 REMOTE = 'origin'
 #: What ``--merge`` comes to: :data:`BASE` pushed, already level, or a conflict left to ``--propose``.
 MERGED, LEVEL, CONFLICT = 'merged', 'level', 'conflict'
+#: The ``status`` values of ``GET compare/{base}...{head}`` where ``base`` is an ancestor of ``head``, and where not.
+CONTAINS, MOVED = ('ahead', 'identical'), ('behind', 'diverged')
 
 
 class ApiError(RuntimeError):
@@ -147,6 +152,24 @@ def head_sha(repo: 'str') -> 'str':
     return sha
 
 
+def holds(repo: 'str', sha: 'str', branch: 'str' = MIRROR) -> 'Optional[str]':
+    """``branch``'s commit where it holds ``sha``, as a resolution pushed there does; else :data:`None`.
+
+    ``GET /repos/{repo}/compare/{sha}...{commit}`` reads the ancestry, and a status
+    outside :data:`CONTAINS` and :data:`MOVED` is :exc:`ApiError`. A ``branch``
+    that does not exist, or is already at ``sha``, is :data:`None`, for
+    :func:`mirror` to create or leave alone.
+
+    """
+    current = ref_sha(repo, branch)
+    if current is None or current == sha:
+        return None
+    status = api(f'repos/{repo}/compare/{sha}...{current}', '--jq', '.status').strip()
+    if status not in CONTAINS + MOVED:
+        raise ApiError(f'gh api repos/{repo}/compare/{sha[:9]}...{current[:9]} gave status {status!r}')
+    return current if status in CONTAINS else None
+
+
 def mirror(repo: 'str', sha: 'str', branch: 'str' = MIRROR) -> 'None':
     """Point ``branch`` at ``sha``: create it, or force-update it, whatever it holds."""
     current = ref_sha(repo, branch)
@@ -173,8 +196,9 @@ def body(count: 'int', sha: 'str', run_url: 'str') -> 'str':
     description = (f'Merges `{HEAD}` at `{sha[:9]}` into `{BASE}`, which lacks {count} of its commits (#2942). '
                    f'Sync Develop pushes a clean merge itself (#3102), so this one **conflicts**: resolve it here, '
                    f'then **merge with a merge commit, not a squash**, so `{BASE}` keeps `{HEAD}`\'s history and '
-                   f'the next run finds it level. The head, `{MIRROR}`, is a copy of `{HEAD}` that each push there '
-                   f'force-updates; edit `{HEAD}`, not this pull request.\n\n'
+                   f'the next run finds it level. The head, `{MIRROR}`, is a copy of `{HEAD}`: a resolution '
+                   f'pushed to it survives until `{HEAD}` moves, when a run resets it to `{HEAD}`\'s head (#3470). '
+                   f'Anything else goes to `{HEAD}`, not this pull request.\n\n'
                    f'"Update branch" only touches `{MIRROR}`, never `{HEAD}` (#3075). Opened by the Sync Develop '
                    f'workflow' + (f' ({run_url})' if run_url else '') + '.')
     placeholder = re.search(r'(?m)^&emsp; Explanation of your \*pull request\*.*$', text)
@@ -260,13 +284,17 @@ def merge(work_tree: 'str', run_url: 'str') -> 'str':
 
 
 def propose(repo: 'str', run_url: 'str') -> 'int':
-    """Mirror :data:`HEAD`, then open the pull request from :data:`MIRROR` into :data:`BASE`, or update it."""
+    """Mirror :data:`HEAD` unless :func:`holds` keeps :data:`MIRROR`, then open its pull request, or update it."""
     count = behind(repo)
     if not count:
         print(f'{BASE} is level with {HEAD} or does not exist; nothing to propose', flush=True)
         return 0
     sha = head_sha(repo)
-    mirror(repo, sha)
+    kept = holds(repo, sha)
+    if kept is None:
+        mirror(repo, sha)
+    else:
+        print(f'{MIRROR} at {kept[:9]} already holds {HEAD} at {sha[:9]}; left alone until {HEAD} moves', flush=True)
     text = body(count, sha, run_url)
     numbers = open_pull_requests(repo, MIRROR)
     if numbers:
@@ -283,7 +311,7 @@ def propose(repo: 'str', run_url: 'str') -> 'int':
     for stale in open_pull_requests(repo, HEAD):
         api('-X', 'POST', f'repos/{repo}/issues/{stale}/comments', '-f',
             f'body=Replaced by #{number}, opened from `{MIRROR}`, a copy of `{HEAD}` that Sync Develop '
-            f'force-updates, so "Update branch" cannot write to `{HEAD}`.', '--jq', '.id')
+            f'resets when `{HEAD}` moves, so "Update branch" cannot write to `{HEAD}`.', '--jq', '.id')
         api('-X', 'PATCH', f'repos/{repo}/pulls/{stale}', '-f', 'state=closed', '--jq', '.number')
         print(f'closed pull request #{stale}, replaced by #{number}', flush=True)
     return 0
