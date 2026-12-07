@@ -207,7 +207,8 @@ for each value, unset first:
      - :ref:`IP datagrams <mimic-mode-reassembly-ip>`
    * - Internet
      - :ref:`ESP <mimic-mode-esp>`, :ref:`HIP <mimic-mode-hip>`,
-       :ref:`ICMPv6 <mimic-mode-icmpv6>`, :ref:`IPv4 <mimic-mode-ipv4>`,
+       :ref:`ICMPv6 <mimic-mode-icmpv6>`, :ref:`IGMPv3 <mimic-mode-igmpv3>`,
+       :ref:`IPv4 <mimic-mode-ipv4>`,
        :ref:`IPv6 <mimic-mode-ipv6>`,
        :ref:`IPv6 options (HOPOPT and IPv6-Opts) <mimic-mode-ipv6-option>`,
        :ref:`IPv6-Route <mimic-mode-ipv6-route>`, :ref:`MH <mimic-mode-mh>`

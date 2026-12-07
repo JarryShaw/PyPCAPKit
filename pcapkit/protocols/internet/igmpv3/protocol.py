@@ -65,6 +65,7 @@ from pcapkit.protocols.internet.igmpv3.schema import Query as Schema_Query
 from pcapkit.protocols.internet.igmpv3.schema import QueryExtension as Schema_QueryExtension
 from pcapkit.protocols.internet.igmpv3.schema import Report as Schema_Report
 from pcapkit.utilities import config
+from pcapkit.utilities.contextvars import constructing
 from pcapkit.utilities.exceptions import ProtocolError
 
 if TYPE_CHECKING:
@@ -307,7 +308,9 @@ class IGMPv3(IGMPBase[Data_IGMPv3, Schema_IGMPv3],
                 or a :obj:`dict` of the keyword arguments
                 :meth:`_make_group_record` takes; only meaningful for a
                 Report.
-            payload: Payload of current instance.
+            payload: Payload of current instance: the Additional Data of a
+                Query (:rfc:`3376#section-4.1.10`) or a Report
+                (:rfc:`3376#section-4.2.11`).
             **kwargs: Arbitrary keyword arguments.
 
         Returns:
@@ -320,9 +323,20 @@ class IGMPv3(IGMPBase[Data_IGMPv3, Schema_IGMPv3],
                 ``qqi`` a non-negative :obj:`int`; if ``num_group_records`` is
                 not an :obj:`int` from the length of ``records`` to 65535, or
                 ``num_sources`` one from the length of ``sources``; if
-                ``checksum`` or ``reserved_2`` is not two octets; or if a
+                ``checksum`` or ``reserved_2`` is not two octets; if a
                 record's ``record_type`` is refused, see
-                :meth:`_make_group_record`.
+                :meth:`_make_group_record`; or if a fresh construction has a
+                ``payload``, as a sender includes no Additional Data
+                (:rfc:`3376#section-4.1.10`, :rfc:`3376#section-4.2.11`), but
+                under :data:`~pcapkit.utilities.config.MIMIC` ``'wireshark'``
+                and ``'scapy'``, whose engines build it (:issue:`3452`). A
+                rebuild with
+                :meth:`~pcapkit.protocols.protocol.Protocol.from_data` keeps it.
+
+        .. versionchanged:: 1.10.0
+
+           A fresh construction of a Query or a Report with Additional Data is
+           refused (:issue:`3452`).
 
         """
         type_value = self._make_index(type, Enum_Type, bits=8, name='type')
@@ -331,6 +345,9 @@ class IGMPv3(IGMPBase[Data_IGMPv3, Schema_IGMPv3],
             raise ProtocolError(f'{self.alias}: invalid max_resp_time: {max_resp_time!r}')
 
         field = b'\x00\x00' if checksum is None else self._make_octets(checksum, size=2, name='checksum')
+        # NOTE: A sender includes no octets past a Query's sources or a Report's last Group Record, which a receiver
+        # ignores, so a parse and a rebuild keep them (RFC 3376 sections 4.1.10 and 4.2.11, #3452).
+        refused = constructing.get() == 'fields' and config.MIMIC not in ('wireshark', 'scapy')
         if type_value == Enum_Type.IGMPv3_Membership_Report:
             record_list = [] if records is None else [
                 self._make_group_record(record) if not isinstance(record, dict) else
@@ -342,6 +359,9 @@ class IGMPv3(IGMPBase[Data_IGMPv3, Schema_IGMPv3],
                     or not len(record_list) <= num_group_records <= 0xFFFF:
                 raise ProtocolError(f'{self.alias}: invalid num_group_records: {num_group_records!r} '
                                     f'for {len(record_list)} record(s)')
+            if refused and len(payload):
+                raise ProtocolError(f'{self.alias}: [TypeNo {type_value}] additional data: {len(payload)} '
+                                    'octet(s) past the last group record')
             schema = Schema_IGMPv3(
                 type=type_value,
                 body=Schema_Report(
@@ -362,12 +382,16 @@ class IGMPv3(IGMPBase[Data_IGMPv3, Schema_IGMPv3],
             elif self._make_uint(num_sources, bits=16, name='num_sources') < len(source_list):
                 raise ProtocolError(f'{self.alias}: invalid num_sources: {num_sources!r} '
                                     f'for {len(source_list)} source(s)')
+            if refused and len(payload):
+                raise ProtocolError(f'{self.alias}: [TypeNo {type_value}] additional data: {len(payload)} '
+                                    'octet(s) past the source list')
+            # NOTE: On the extension, where a parse reads Additional Data and ``read`` looks for it.
             ext = Schema_QueryExtension(
                 flags={'resv': resv, 's_flag': int(bool(s_flag)), 'qrv': qrv},
                 qqic=qqic,
                 num_sources=num_sources,
                 sources=source_list,
-                payload=b'',
+                payload=payload,
             )
 
             if max_resp_code is None:
@@ -380,7 +404,7 @@ class IGMPv3(IGMPBase[Data_IGMPv3, Schema_IGMPv3],
                     checksum=field,
                     group=group,
                     ext=ext,
-                    payload=payload,
+                    payload=b'',
                 ),
             )
         else:

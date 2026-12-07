@@ -31,6 +31,7 @@ import io
 import ipaddress
 import unittest
 import warnings
+from unittest import mock
 
 from tests._support import reimport_once_per_class
 
@@ -1078,9 +1079,9 @@ class IGMPv3ReportTests(unittest.TestCase):
     def test_additional_data_after_the_last_record_is_kept_as_payload(self) -> None:
         """:rfc:`3376#section-4.2.11` permits octets past the last group
         record ("Additional Data"). :attr:`~pcapkit.protocols.internet.igmpv3.schema.Report.records`
-        reads to the end of the message, since a count field cannot bound it
-        in octets, so those octets are trimmed back out and kept as this
-        message's trailing payload rather than read as a further record.
+        ends at the records Number of Group Records counts, so those octets
+        are kept as this message's trailing payload rather than read as a
+        further record (#3452).
         """
         from pcapkit.protocols.internet.igmpv3.protocol import IGMPv3
         from pcapkit.protocols.misc.raw.protocol import Raw
@@ -1432,14 +1433,20 @@ class IGMPv3RecordCountTests(unittest.TestCase):
     def test_a_count_from_the_records_to_the_field_maximum_is_written(self) -> None:
         from pcapkit.const.igmp.type import Type
         from pcapkit.protocols.internet.igmpv3.protocol import IGMPv3
+        from pcapkit.utilities import config
 
         records = igmpv3_group_record(1, '239.1.1.1') + igmpv3_group_record(2, '239.2.2.2')
         for count, wire in ((None, 2), (2, 2), (3, 3), (0xFFFF, 0xFFFF)):
-            with self.subTest(count=count):
+            # a fresh Report is refused Additional Data unless built as Scapy builds it (#3452)
+            with self.subTest(count=count), mock.patch.object(config, 'MIMIC', 'scapy'):
                 built = IGMPv3.from_fields(type=Type.IGMPv3_Membership_Report, records=self.RECORDS,
                                            num_group_records=count, payload=b'XYZW').data
                 self.assertEqual(built[6:8], wire.to_bytes(2, 'big'))
                 self.assertEqual(built[8:], records + b'XYZW')
+            with self.subTest(count=count, payload=False):
+                built = IGMPv3.from_fields(type=Type.IGMPv3_Membership_Report, records=self.RECORDS,
+                                           num_group_records=count).data
+                self.assertEqual((built[6:8], built[8:]), (wire.to_bytes(2, 'big'), records))
 
 
 class IGMPDispatchTests(unittest.TestCase):

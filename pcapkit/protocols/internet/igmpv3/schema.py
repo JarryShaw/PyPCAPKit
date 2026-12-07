@@ -2,7 +2,7 @@
 # mypy: disable-error-code=assignment
 """header schema for internet group management protocol version 3"""
 
-from typing import TYPE_CHECKING
+from typing import TYPE_CHECKING, cast
 
 from pcapkit.const.igmp.record_type import RecordType as Enum_RecordType
 from pcapkit.const.igmp.type import Type as Enum_Type
@@ -161,8 +161,9 @@ class QueryExtension(Schema):
     #: Additional data (:rfc:`3376#section-4.1.10`) -- octets past the source
     #: list that a received Query may carry and that must be kept (to verify
     #: the checksum) but not otherwise acted on. Empty for a
-    #: standards-conformant Query, since :meth:`IGMPv3.make
-    #: <pcapkit.protocols.internet.igmpv3.protocol.IGMPv3.make>` never writes any.
+    #: standards-conformant Query, which a fresh construction with
+    #: :meth:`IGMPv3.make <pcapkit.protocols.internet.igmpv3.protocol.IGMPv3.make>`
+    #: holds to (:issue:`3452`).
     payload: 'bytes' = PayloadField()
 
     if TYPE_CHECKING:
@@ -262,18 +263,62 @@ class GroupRecord(Schema):
                      aux_data: 'bytes') -> 'None': ...  # pylint: disable=unused-argument,super-init-not-called,multiple-statements
 
 
+class GroupRecordField(ListField[Schema]):
+    """The group records of an IGMPv3 Membership Report (:rfc:`3376#section-4.2`).
+
+    The list is read with the whole remaining length, and ends at the records
+    :attr:`Report.num_group_records` counts, see :meth:`_reads_on`; the octets
+    past them are the Report's Additional Data (:rfc:`3376#section-4.2.11`),
+    which :meth:`Report.post_process` gives to :attr:`Report.payload`.
+
+    .. versionadded:: 1.10.0
+
+    """
+
+    def _reads_on(self, items: 'list[Schema]', left: 'int',
+                  packet: 'dict[str, Any]') -> 'bool':
+        """Whether the list reads a record past those it has read.
+
+        Args:
+            items: Records read so far.
+            left: Octets of the list left to read, to the message's end.
+            packet: Packet data of the Report.
+
+        Returns:
+            Whether :attr:`Report.num_group_records`, where ``packet`` holds
+            it, counts another record and, inside a frame, whose lengths say
+            where the message ends, the message holds that record's 8 octets
+            ahead of its sources (:rfc:`3376#section-4.2`), so that no record
+            is read from the octets past those counted, or from too few left
+            for one (:issue:`3452`). On its own the end of the data is a cut
+            (:issue:`2880`), so a record it ends inside is read as cut.
+
+        """
+        count = cast('Optional[int]', packet.get('num_group_records'))
+        # NOTE: Record Type, Aux Data Len, Number of Sources and Multicast Address take 8 octets.
+        held = left >= 8 or not frame_depth.get()
+        return (count is None or len(items) < count) and held
+
+
 @schema_final
 class Report(Schema):
     """Header schema for an IGMPv3 Membership Report's body (:rfc:`3376#section-4.2`).
 
     Note:
-        :attr:`records` is first read with the whole remaining length, since
-        the declared count cannot size it in octets (cf.
-        :class:`~pcapkit.protocols.internet.hip.schema.LocatorSetParameter`).
-        :meth:`post_process` keeps only the first :attr:`num_group_records`
-        records and gives the rest to :attr:`payload`, which is
-        :rfc:`3376#section-4.2.11`'s "Additional Data". Where the data ends
-        before the records counted, see :func:`report_record_count`.
+        :attr:`records` is read with the whole remaining length, since the
+        declared count cannot size it in octets (cf.
+        :class:`~pcapkit.protocols.internet.hip.schema.LocatorSetParameter`),
+        and ends at the :attr:`num_group_records` counted, see
+        :class:`GroupRecordField`; :meth:`post_process` gives the rest to
+        :attr:`payload`, which is :rfc:`3376#section-4.2.11`'s "Additional
+        Data". Where the data ends before the records counted, see
+        :func:`report_record_count`.
+
+    .. versionchanged:: 1.10.0
+
+       :attr:`records` ends at the records :attr:`num_group_records` counts,
+       where it read records from the octets past them, and from too few left
+       for one inside a frame (:issue:`3452`).
 
     """
 
@@ -285,19 +330,19 @@ class Report(Schema):
     reserved_2: 'bytes' = BytesField(length=2, default=b'\x00\x00')
     #: Number of group records, as received on the wire.
     num_group_records: 'int' = UInt16Field()
-    #: Group records; see :meth:`post_process` for how this is kept to
-    #: exactly :attr:`num_group_records` entries.
-    records: 'list[GroupRecord]' = ListField(
+    #: Group records, at most :attr:`num_group_records`; see
+    #: :class:`GroupRecordField`.
+    records: 'list[GroupRecord]' = GroupRecordField(
         length=lambda pkt: pkt['__length__'],
         item_type=SchemaField(schema=GroupRecord),
         count=report_record_count,
     )
-    #: Payload; empty for a standards-conformant message with
-    #: :attr:`num_group_records` matching the octets actually present.
+    #: Additional data (:rfc:`3376#section-4.2.11`), the octets past the
+    #: records; empty for a conformant sender.
     payload: 'bytes' = PayloadField()
 
     def post_process(self, packet: 'dict[str, Any]') -> 'Schema':  # pylint: disable=unused-argument
-        """Trim :attr:`records` to :attr:`num_group_records` and reclaim the rest as :attr:`payload`.
+        """Reclaim the octets past :attr:`records` as :attr:`payload`.
 
         Args:
             packet: Unpacked data.
@@ -305,19 +350,21 @@ class Report(Schema):
         Returns:
             Revised schema.
 
-        A capture that ends past the records kept ends inside :attr:`payload`, so
-        the short read :meth:`unpack` recorded on :attr:`records` is moved there
+        On unpacking, :attr:`records` leaves the octets past the records it
+        reads, which are :attr:`payload` (:issue:`3452`). A capture that ends
+        past the records kept ends inside :attr:`payload`, so the short read
+        :meth:`unpack` recorded on :attr:`records` is moved there
         (:issue:`2687`).
 
         """
-        if len(self.records) > self.num_group_records:
-            raw = self.__buffer__['records']
-            valid = self.records[:self.num_group_records]
-            consumed = len(self.__fields__['records'].pack(valid, {}))
-
+        # NOTE: Unpacking, as ``pack`` seeds ``__length__`` at -1.
+        if packet.get('__length__', -1) < 0:
+            return self
+        raw = self.__buffer__['records']
+        consumed = sum(len(octets) for record in self.records for octets in record.__buffer__.values())
+        if consumed < len(raw):
             # NOTE: ``get_payload`` reads ``__buffer__``, and ``prepare()`` clears
             # ``__updated__`` after this runs, so the buffer must be set here too.
-            self.records = valid
             self.payload = raw[consumed:]
             self.__buffer__['records'] = raw[:consumed]
             self.__buffer__['payload'] = raw[consumed:]
