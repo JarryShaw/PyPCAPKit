@@ -18,7 +18,8 @@ job stays green while covering less. The assertions are therefore over the
   later included; ``project-tests``' docs-only cells run the same parts (#2916),
   and its code-diff cells halve the pins at :data:`tests._tiers.PROJECT_BOUNDARY`
   (#2798). The rest of ``protocols``, everything but ``protocols/internet``, is cut
-  at its own entry there (#2913), every part leaving out the same subdirectory;
+  at its own entry there (#2913), every part leaving out the same subdirectory, and
+  ``protocols/internet`` at another (#3464);
 * every other matrix cell is a bare direct child of ``tests/`` with no
   ``--exclude`` or boundary, i.e. runs that whole directory;
 * every ``tests/`` subdirectory holding a test module is a leg, except the
@@ -63,6 +64,9 @@ NOT_LEGS = {
 
 #: The legs the matrix shards, each into cells that must partition it.
 SHARDED = ('protocols', 'project')
+#: The legs cut at their :data:`run_unittest_leg.SHARD_BOUNDARIES` names, a ``--part`` per
+#: cell (#2254, #2913, #3464).
+CUT = ('protocols', 'protocols/internet', 'project')
 
 
 def _test_directories() -> 'set[str]':
@@ -162,13 +166,15 @@ class TestShardedProtocolsLeg(unittest.TestCase):
         """#2254, #2913: a ``--part`` per cell, each of the leg's parts once, cut at its
         ascending :data:`SHARD_BOUNDARIES` names, so any module name, one added later
         included, sorts into exactly one cell. The rest of ``protocols`` is cut the same
-        way, every part leaving out ``protocols/internet``."""
+        way, every part leaving out ``protocols/internet``, and #3464 ``protocols/internet``
+        at an entry of its own."""
         text = _job('unittest-ordering')
+        self.assertEqual(sorted(leg.SHARD_BOUNDARIES), sorted(CUT))
         self.assertEqual(sorted(part for flags in re.findall(r'shard:\s*([^\n]*)', text)
                                 for part in _parts(flags)),
-                         sorted(str(part) for top in SHARDED
+                         sorted(str(part) for top in CUT
                                 for part in range(1, len(leg.SHARD_BOUNDARIES[top]) + 2)))
-        for top in SHARDED:
+        for top in CUT:
             with self.subTest(leg=top):
                 edges = leg.SHARD_BOUNDARIES[top]
                 self.assertEqual(list(edges), sorted(set(edges)), f'the {top} names are not ascending')
