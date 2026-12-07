@@ -102,8 +102,9 @@ own, and the last takes the rest, so a new module lands in exactly one part
 different places (#2916). ``--before NAME`` and ``--from NAME`` cut at any other
 name, by hand. A name is compared with each module's path below the leg, so it can
 sit inside a subdirectory as well: ``protocols --exclude protocols/internet``
-with ``--part 1`` to ``--part 3`` cuts the rest of :mod:`tests.protocols` at its
-entry, the same ``--exclude`` on each.
+with a ``--part`` cuts the rest of :mod:`tests.protocols` at its entry, the same
+``--exclude`` on each, and ``protocols/internet`` with one cuts that subdirectory
+at its own (#3464).
 
 What this still does not catch: a defect running the *other* direction (a
 root module polluting a directory module), a root module the syntactic rule
@@ -192,14 +193,15 @@ STALL_DUMP_ENV = 'PCAPKIT_UNITTEST_STALL_DUMP'
 
 #: The paths below each leg at which ``--part`` cuts it, ascending (#2254, #2913):
 #: module names for the flat ``project``, whose ``unittest-ordering`` cells and
-#: ``project-tests``' docs-only cells both cut here (#2916), and for ``protocols``,
-#: whose cells also pass ``--exclude protocols/internet``, a path inside ``misc/`` and
-#: a name among the modules directly in :file:`tests/protocols`. Each is chosen so the
-#: parts take about the same CI time; move one to rebalance, and the workflow's cells,
-#: which ask for a part, follow.
+#: ``project-tests``' docs-only cells both cut here (#2916), and for ``protocols/internet``
+#: (#3464); for ``protocols``, whose cells also pass ``--exclude protocols/internet``, a
+#: path inside ``link/``, the ``schema/`` directory and a name among the modules directly
+#: in :file:`tests/protocols`. Each is chosen so the parts take about the same CI time;
+#: move one to rebalance, and the workflow's cells, which ask for a part, follow.
 SHARD_BOUNDARIES = {
     'project': ('test_m', 'test_release_t'),
-    'protocols': ('misc/test_pcapng_u', 'test_pc'),
+    'protocols': ('link/test_i', 'schema', 'test_p'),
+    'protocols/internet': ('test_ipv4_t',),
 }
 
 #: The leg whose first part also runs, once, the root modules

@@ -18,9 +18,11 @@ What is read, and the rules for reading it:
   query sets no ``status``, a filter that lags behind runs already completed
   (#2906); a run still in flight has no ``conclusion`` yet and is dropped. The run
   counts, and so the superseded share, come from the whole listing.
-* **Jobs are read for an evenly spaced sample** of those runs -- ``--runs`` per event
-  for Unit Tests, ``--other-runs`` per other workflow -- so the sample spans the whole
-  window rather than its newest days. The span read is printed with the report.
+* **Jobs are read for every Unit Tests run that succeeded or failed**, the population
+  H3 compares (#3466), first; then for an evenly spaced sample of the rest --
+  ``--cancelled-runs`` of Unit Tests' cancelled runs per event, ``--other-runs`` per
+  other workflow -- so that each sample spans the whole window rather than its newest
+  days. The span read is printed with the report.
 * **At job level**, from ``attempts/1/jobs``: a re-run attempt is a second copy of
   the same work and is dropped, as is any job with no ``runner_name`` (skipped, or
   never started). A job or step whose ``conclusion`` is empty is still running and is
@@ -50,23 +52,30 @@ What is read, and the rules for reading it:
   jobs say which those are (:func:`no_longer_run`).
 * **Like is compared with like** (#2915): a job's trend is fitted only on the runs
   that reached its test step (:data:`TEST_STEPS`), and H3's baseline is the newest
-  earlier report of the same ``--days`` (:func:`mergeable_by_window`).
+  earlier report of the same ``--days`` (:func:`mergeable_by_window`), which, as this
+  one, must have read every pull-request run that succeeded or failed (#3466).
 * **Test timings** come from the ``junit-unit-*`` artifacts the unit legs upload,
   for the newest :data:`JUNIT_RUNS` successful push runs. Each testcase's own
   ``time`` is used; a suite's ``tests=`` count includes subtests and is not.
 
-A default run made 677 API calls for the week to 2026-10-19, measured for #1930:
-49 listing pages, one per workflow per day and one more per further 100 runs; 601
-job reads, at most ``--runs`` per event plus :data:`JUNIT_RUNS` pushes for Unit
-Tests and ``--other-runs`` per other workflow, one more for a run past 100 jobs; 15
-for artifacts; up to 12 workflow reads. That is inside ``GITHUB_TOKEN``'s 1,000
-per hour, and ``--max-calls`` stops it before it can take more.
+Sampling Unit Tests' runs as well, before #3466, a default run made 677 API calls
+for the week to 2026-10-19, measured for #1930: 49 listing pages, one per workflow
+per day and one more per further 100 runs; 601 job reads, one more for a run past
+100 jobs; 15 for artifacts; up to 12 workflow reads. That is inside
+``GITHUB_TOKEN``'s 1,000 per hour, and ``--max-calls`` stops it before it can take
+more. A cancelled Unit Tests run is read only to cost the superseded ones, so
+``--cancelled-runs`` is 30: for the week to 2026-12-03, 275 runs that succeeded or
+failed and 60 cancelled ones, with 300 of the other workflows', come to 635 job
+reads, about 25 minutes at 2.4 s each (#3466).
 
 **The time goes on the job reads**, which are made one at a time, as GitHub asks
-of an integration: 908 of that run's 993 seconds, and 734 on Unit Tests' runs
-alone, at 2.4 s for each page of about 100 jobs with their steps. The listings, the
+of an integration: 908 of #1930's 993 seconds, and 734 on Unit Tests' runs alone,
+at 2.4 s for each page of about 100 jobs with their steps. The listings, the
 workflow files and the JUnit artifacts are therefore read first, and the job reads
-last, in an order every prefix of which spans each sample (:func:`read_order`).
+last: each other workflow's newest and oldest run, then the Unit Tests runs read in
+full, so that a read cut short thins every sample and leaves H3's population whole
+if it can, then the rest in an order every prefix of which spans each sample
+(:func:`read_order`).
 Once ``--budget-minutes`` is spent, or ``--max-calls``, no further run's jobs are
 read: the report is still written, on the runs read, and says so in a note and an
 annotation. Each step prints a progress line to stderr as it goes, so a run killed
@@ -165,6 +174,9 @@ JUNIT_ARTIFACT = 'junit-unit-{leg}'
 JUNIT_HALF_ARTIFACT = 'junit-unit-{leg}-latest-half-{half}'
 JUNIT_HALVES = (1, 2)
 JUNIT_RUNS = 5
+#: Cancelled Unit Tests runs per event whose jobs are read, evenly spaced. Every run
+#: that succeeded or failed is read besides (#3466); these cost the superseded ones.
+CANCELLED_RUNS = 30
 
 #: Steps reported on their own, by full-match pattern against the step's name.
 STEPS_OF_INTEREST = (
@@ -738,26 +750,28 @@ def unread(data: 'dict[str, Any]', sampled: 'collections.Counter[str]') -> 'None
 
 
 def collect(client: 'Client', repo: 'str', *, now: 'datetime.datetime', days: 'float',
-            runs: 'int' = 150, other_runs: 'int' = 60, junit_runs: 'int' = JUNIT_RUNS,
-            concurrency_hours: 'float' = 0, budget: 'float' = math.inf,
-            clock: 'Callable[[], float]' = time.monotonic,
+            cancelled_runs: 'int' = CANCELLED_RUNS, other_runs: 'int' = 60,
+            junit_runs: 'int' = JUNIT_RUNS, concurrency_hours: 'float' = 0,
+            budget: 'float' = math.inf, clock: 'Callable[[], float]' = time.monotonic,
             progress: 'Optional[Callable[[str], None]]' = None) -> 'dict[str, Any]':
     """Everything the report is computed from, read from the API.
 
     The run listings, the workflow files and the JUnit artifacts are read first, and
-    the job listings last, in :func:`read_order`. The job listings are what the time
-    goes on (see the module docstring), so they are what ``budget`` cuts short: once
-    it is spent, or the client's ``--max-calls`` is, no further run's jobs are read,
-    the runs not read leave the sample, and ``data['stopped']`` says why. No retry
-    waits past ``budget``, and a run whose jobs a :func:`transient` failure still
-    keeps unread leaves the sample too, listed in ``data['left_out']`` (#3329).
+    the job listings last: each other workflow's newest and oldest run, every Unit
+    Tests run that succeeded or failed, then the rest of the samples in
+    :func:`read_order`. The job listings are what the time goes on (see the module
+    docstring), so they are what ``budget`` cuts short: once it is spent, or the
+    client's ``--max-calls`` is, no further run's jobs are read, the runs not read
+    leave the sample, and ``data['stopped']`` says why. No retry waits past
+    ``budget``, and a run whose jobs a :func:`transient` failure still keeps unread
+    leaves the sample too, listed in ``data['left_out']`` (#3329).
 
     Args:
         client: The API.
         repo: ``owner/name``.
         now: The end of the window.
         days: The window's length.
-        runs: Unit Tests runs per event whose jobs are read.
+        cancelled_runs: Cancelled Unit Tests runs per event whose jobs are read.
         other_runs: Runs per other workflow whose jobs are read.
         junit_runs: Successful push runs whose JUnit artifacts are read.
         concurrency_hours: Hours of every workflow's runs to measure the runner pool
@@ -784,6 +798,8 @@ def collect(client: 'Client', repo: 'str', *, now: 'datetime.datetime', days: 'f
         f'{budget / 60:g} min.')
 
     groups = []  # type: list[list[dict[str, Any]]]
+    whole = []  # type: list[list[dict[str, Any]]]
+    seeds = []  # type: list[dict[str, Any]]
     for workflow in (UNIT_TESTS,) + OTHER_WORKFLOWS:
         # Unfiltered by status, which lags (#2906); a run in flight has no conclusion.
         listed = [run for run in list_runs(client, f'{base}/workflows/{workflow}/runs', since, now,
@@ -791,18 +807,23 @@ def collect(client: 'Client', repo: 'str', *, now: 'datetime.datetime', days: 'f
                   if run.get('conclusion') in ('success', 'failure', 'cancelled')]
         if workflow == UNIT_TESTS:
             chosen = []  # type: list[dict[str, Any]]
+            # #3466: a sample's p90 moves with the runs it drew, so H3's population is
+            # read in full, the JUnit pushes among it; a cancelled run only costs the
+            # superseded, so a sample of those does.
             for event in ('pull_request', 'push'):
-                groups.append(spread([run for run in listed if run.get('event') == event], runs))
-                chosen += groups[-1]
-            # The pushes whose JUnit artifacts are read need their jobs read too.
-            chosen += [run for run in listed if run.get('event') == 'push'
-                       and run['conclusion'] == 'success'][:junit_runs]
-            chosen = sorted({run['id']: run for run in chosen}.values(),
-                            key=lambda run: run['created_at'], reverse=True)
+                runs = [run for run in listed if run.get('event') == event]
+                whole.append([run for run in runs if run['conclusion'] != 'cancelled'])
+                groups.append(spread([run for run in runs if run['conclusion'] == 'cancelled'], cancelled_runs))
+                chosen += whole[-1] + groups[-1]
+            chosen.sort(key=lambda run: run['created_at'], reverse=True)
+            full = sum(map(len, whole))
+            say(f'{workflow}: {len(listed)} runs listed; jobs to read for all {full} that '
+                f'succeeded or failed, and {len(chosen) - full} cancelled.')
         else:
             chosen = spread(listed, other_runs)
             groups.append(chosen)
-        say(f'{workflow}: {len(listed)} runs listed, {len(chosen)} sampled.')
+            seeds += prefix_order(chosen)[:2]
+            say(f'{workflow}: {len(listed)} runs listed, {len(chosen)} sampled.')
         counts = collections.Counter((run.get('event'), run['conclusion']) for run in listed)
         data['workflows'][workflow] = {
             'runs': chosen, 'specs': {},
@@ -856,8 +877,10 @@ def collect(client: 'Client', repo: 'str', *, now: 'datetime.datetime', days: 'f
                              f'{len(pushes)} successful push runs, so there '
                              'are no test-level timings.')
 
-    # The JUnit pushes lead: ms per test needs their jobs as well as their artifacts.
-    queue = read_order(groups, first=pushes)
+    # The JUnit pushes lead, as ms per test needs their jobs as well as their artifacts;
+    # then each other workflow's newest and oldest run, so that a cut inside H3's
+    # population, read next, still leaves every workflow read (#3466).
+    queue = read_order(groups, first=pushes + seeds + read_order(whole))
     owner = {run['id']: workflow for workflow, info in data['workflows'].items() for run in info['runs']}
     for done, run in enumerate(queue):
         reason = None  # type: Optional[str]
@@ -1190,6 +1213,8 @@ def _run_level(unit: 'dict[str, Any]', specs: 'list[dict[str, Any]]', since: 'da
     superseded runs' runner time is the mean of those read, scaled to all of them.
     Time to mergeable also carries its p90 with the worst of the window's days left
     out, a day counted back from ``until`` as the listing is (:func:`without_worst_day`).
+    It is timed on the runs that succeeded or failed alone, and ``every_run`` says
+    whether every one of those listed was read, as H3 requires (#3466).
 
     """
     rows = {}  # type: dict[str, Any]
@@ -1214,17 +1239,21 @@ def _run_level(unit: 'dict[str, Any]', specs: 'list[dict[str, Any]]', since: 'da
                 'day': math.ceil((until - created) / datetime.timedelta(days=1)) - 1,
                 'queue': minutes(run['created_at'], min(job['started_at'] for job in ran)),
                 'wall': minutes(run['created_at'], max(job['completed_at'] for job in ran)),
+                # #3466: a cancelled run, timed out or not, is only sampled, so it is
+                # no part of the population H3 compares.
                 'mergeable': minutes(run['created_at'], required[0]['completed_at'])
-                if required and required[0]['conclusion'] == 'success' else None,
+                if required and required[0]['conclusion'] == 'success' and run.get('conclusion') != 'cancelled'
+                else None,
                 'runner_min': runner, 'jobs': len(ran)})
         rows[event] = {key: describe(row[key] for row in measured if row[key] is not None)
                        for key in ('queue', 'mergeable', 'wall', 'runner_min', 'jobs')}
         lowest, worst = without_worst_day((row['day'], row['mergeable']) for row in measured
                                           if row['mergeable'] is not None)
         start = None if worst is None else iso(max(since, until - datetime.timedelta(days=worst + 1)))
-        rows[event]['mergeable'].update(p90_without_worst_day=lowest, worst_day=start)
         counts = listed.get(event) or {
             'runs': len(sample), 'cancelled': sum(run.get('conclusion') == 'cancelled' for run in sample)}
+        whole = sum(run.get('conclusion') != 'cancelled' for run in sample) == counts['runs'] - counts['cancelled']
+        rows[event]['mergeable'].update(p90_without_worst_day=lowest, worst_day=start, every_run=whole)
         rows[event]['runs'] = len(measured)
         rows[event]['listed'] = counts['runs']
         rows[event]['cancelled'] = counts['cancelled']
@@ -1392,8 +1421,10 @@ def evaluate(report: 'dict[str, Any]', baseline: 'Optional[dict[str, Any]]') -> 
     and none fires on a job, or its steps, that :func:`no_longer_run` names. H3's
     baseline is the newest earlier report of the same ``days``
     (:func:`mergeable_by_window`); the other comparisons take ``baseline`` itself.
-    H3's rise must also hold on each side's p90 with its worst day left out
-    (:func:`without_worst_day`), for which a baseline carrying none gives its p90.
+    H3 compares two p90s each read from every run that succeeded or failed
+    (``every_run``), and its rise must also hold on each side's p90 with its worst day
+    left out (:func:`without_worst_day`), for which a baseline carrying none gives its
+    p90.
 
     """
     found = []  # type: list[dict[str, str]]
@@ -1433,7 +1464,9 @@ def evaluate(report: 'dict[str, Any]', baseline: 'Optional[dict[str, Any]]') -> 
     slow = mergeable.get('n', 0) >= MIN_SAMPLES and mergeable['p90'] >= MERGEABLE_P90
     key = window_key(report)
     before = mergeable_by_window(baseline).get(key) or {}
-    rose = bool(slow and before.get('n', 0) >= MIN_SAMPLES and before.get('p90')
+    # #3466: a sample's p90 moves with the runs it drew, so both sides read every run.
+    rose = bool(slow and mergeable.get('every_run') and before.get('every_run')
+                and before.get('n', 0) >= MIN_SAMPLES and before.get('p90')
                 and mergeable['p90'] >= (1 + HARD_MERGEABLE_RISE) * before['p90'])
     # #3370: one day's burst of queued jobs is no regression, so the rise must hold without it.
     held, was = mergeable.get('p90_without_worst_day'), before.get('p90_without_worst_day') or before.get('p90')
@@ -1532,7 +1565,11 @@ def summary(report: 'dict[str, Any]', findings: 'list[dict[str, str]]') -> 'str'
     out = [f'## CI timing, {window["since"][:16]}Z to {window["until"][:16]}Z', '']
     read = window.get('read', {})
     if read:
-        out += ['Jobs read for an evenly spaced sample of each workflow\'s completed runs: '
+        whole = all(row.get('mergeable', {}).get('every_run', True) for row in report['runs'].values())
+        out += [('Jobs read for every Unit Tests run that succeeded or failed' if whole else
+                 'Jobs read for only some of the Unit Tests runs that succeeded or failed, as the '
+                 'notes below say')
+                + ', and for an evenly spaced sample of each workflow\'s other completed runs: '
                 + '; '.join(f'{name} {row["read"]} of {row["listed"]}'
                             + (f' ({row["first"][:16]}Z to {row["last"][:16]}Z)' if row['first'] else '')
                             for name, row in read.items()) + '.', '']
@@ -1633,8 +1670,9 @@ def main(argv: 'Optional[list[str]]' = None, *, transport: 'Optional[Transport]'
     parser.add_argument('--repo', default=os.environ.get('GITHUB_REPOSITORY'),
                         help='owner/name (default: $GITHUB_REPOSITORY)')
     parser.add_argument('--days', type=float, default=7, help='window length (default: 7)')
-    parser.add_argument('--runs', type=int, default=150,
-                        help='Unit Tests runs per event whose jobs are read (default: 150)')
+    parser.add_argument('--cancelled-runs', type=int, default=CANCELLED_RUNS,
+                        help='cancelled Unit Tests runs per event whose jobs are read, besides every '
+                             f'one that succeeded or failed (default: {CANCELLED_RUNS})')
     parser.add_argument('--other-runs', type=int, default=60,
                         help='runs per other workflow whose jobs are read (default: 60)')
     parser.add_argument('--junit-runs', type=int, default=JUNIT_RUNS,
@@ -1663,7 +1701,7 @@ def main(argv: 'Optional[list[str]]' = None, *, transport: 'Optional[Transport]'
     # read as a slow CI: 1 is reserved for a HARD finding.
     try:
         try:
-            data = collect(client, args.repo, now=moment, days=args.days, runs=args.runs,
+            data = collect(client, args.repo, now=moment, days=args.days, cancelled_runs=args.cancelled_runs,
                            other_runs=args.other_runs, junit_runs=args.junit_runs,
                            concurrency_hours=args.concurrency_hours,
                            budget=args.budget_minutes * 60, clock=clock,
@@ -1695,11 +1733,24 @@ def _report(args: 'argparse.Namespace', client: 'Client', data: 'dict[str, Any]'
     if baseline and key not in carried:
         report['notes'].append(f'No earlier {key}-day report to take H3\'s baseline from, so H3 '
                                'was not evaluated.')
+    elif baseline and key and not carried[key].get('every_run'):
+        report['notes'].append(f'The earlier {key}-day report read a sample of the pull-request runs, '
+                               'not every one that succeeded or failed, so H3 was not evaluated.')
+    own = report['runs']['pull_request']['mergeable']
+    # #3466: a report that read only some of H3's population carries on the entry
+    # before it, so the next report is compared with the last whole read.
+    previous = carried.get(key) if key else None
+    if not own['every_run']:
+        until = f'the one to {previous["until"][:10]}' if previous and previous.get('until') else 'the earlier one'
+        report['notes'].append(
+            'Jobs were not read for every pull-request run that succeeded or failed, so H3 was not evaluated, '
+            + (f'and the {key}-day baseline carried forward to the next report is still {until}.' if previous else
+               f'and no earlier {key}-day report is there to carry forward as the next one\'s baseline.'))
     findings = evaluate(report, baseline)
     report['findings'] = findings
     # #2915: carried forward, so a run of another window is not the next one's H3 baseline.
-    report['mergeable_by_window'] = {**carried, key: {
-        'until': report['window']['until'], **report['runs']['pull_request']['mergeable']}}
+    report['mergeable_by_window'] = {**carried, key: previous if previous and not own['every_run'] else {
+        'until': report['window']['until'], **own}}
 
     text = summary(report, findings)
     if args.out:

@@ -771,17 +771,23 @@ measurement. Through the API it lists every completed run in the window of Unit 
 Python Compatibility, Lint, CodeQL, GitHub Pages and Experimental Tests (:issue:`1732`, so
 its long legs stay measured), a day per query because a filtered listing stops
 at 1,000 runs (Pages has completed 1,154 in a week). It then reads the
-jobs of an evenly spaced sample -- 150 push and 150 pull-request runs of Unit Tests,
-60 runs of each other workflow -- and the summary says how many runs each sample
-holds and which span they cover. One week's review made 677 calls
-(:issue:`1930`: 49 listing pages,
+jobs of every Unit Tests run that succeeded or failed, and of an evenly spaced sample
+of the rest -- 30 of its cancelled runs per event, which cost the superseded ones,
+and 60 runs of each other workflow -- and the summary says how many runs it read of
+each workflow and which span they cover. Sampling Unit Tests' runs as well, before
+:issue:`3466`, one week's review made 677 calls (:issue:`1930`: 49 listing pages,
 one per workflow per day and one more per further 100 runs; 601 job reads; 15 for
 the JUnit artifacts; 12 workflow-file reads) of ``GITHUB_TOKEN``'s 1,000 an hour, on
 a read-only token (``actions: read``, ``contents: read``). It took 16.6 minutes,
 908 seconds of it on the job reads, which the API answers at up to 2.4 s each and
-which are made one at a time. So they are read last, in an order every prefix of
-which spans each sample, and stop at ``--budget-minutes`` (30): the report is then
-written on the runs read, with a note saying so. A read that fails with a 5xx or a
+which are made one at a time. So they are read last, and stop at
+``--budget-minutes`` (30): the report is then written on the runs read, with a note
+saying so. For the week to 2026-12-03 this selection comes to 635 job reads
+(:issue:`3466`): 211 pull-request and 64 push runs in full, 60 cancelled ones and the
+other workflows' 300. Each other workflow's newest and oldest runs lead, then the runs
+read in full, so that a read cut short thins every sample and leaves ``H3``'s
+population whole if it can; the rest follow in an order every prefix of which spans
+each sample. A read that fails with a 5xx or a
 broken connection is retried after 5 s, 20 s, 1 min and 2 min, each retry counting
 against ``--max-calls`` and none waiting past the budget (:issue:`3329`). A run whose
 jobs still cannot be read is left out of its sample, and named in a note and a
@@ -842,7 +848,8 @@ measured on the issue:
      - ``protocols (rest)``: 319 s
    * - ``H3``
      - ``W9``'s p90 is at or over 30 min and 25% or more above the baseline's, and so is
-       its p90 without the window's worst day (needs a baseline of the same ``days``)
+       its p90 without the window's worst day (needs a baseline of the same ``days``,
+       both read from every run)
      - --
    * - ``H4``
      - a job's or capped step's linear fit reaches its cap within 14 days
@@ -896,6 +903,17 @@ its p90 where it carries none. A one-day window has no other day, so its rise is
 never ``H3``. It is not taken net of queue time, which would hide a saturation that
 lasts.
 
+``H3`` compares two reports only when each read every pull-request run that
+succeeded or failed (:issue:`3466`), since a sample's p90 moves with the runs it drew:
+the 7-day report to 2026-12-03 read a p90 of 110.9 min from 90 of that window's runs,
+where all 206 whose ``Required checks passed`` succeeded give 154.5. A cancelled run is
+no part of that population, even one whose job timed out, as only a sample of those is
+read. Against a baseline that read a sample, or on a window whose reads stopped short
+or left one of those runs out, ``H3`` is not evaluated, a p90 over its floor is ``W9``,
+and a note says so. Such a window carries the earlier baseline forward rather than its
+own, so the next report is compared with the last whole read, and its summary says
+the read was not whole.
+
 ``H1``, ``H2`` and ``H4`` on a non-blocking job are warnings, not HARD, so they do
 not fail the run (:issue:`1732`): on every job of :file:`experimental.yml`, which no
 required context names, and on every :ref:`KTLO <ktlo-tier>` leg, a job whose name ends in ``(KTLO)``
@@ -915,7 +933,7 @@ their jobs. A job with no test step, such as ``Lint``, is fitted on every run.
 No cap finding fires on a job the workflow no longer runs, such as a leg renamed or
 split inside the window (:issue:`2904`); its rows stay in the tables, marked *(no longer
 run)*, and a note names it. A leg's old name still matches its job's template, so the
-runs decide: for each event but ``pull_request``, the newest run in the sample that ran
+runs decide: for each event but ``pull_request``, the newest run read that ran
 the job and succeeded, failed or timed out must omit the name, and be newer than every
 run listing it, since that run can predate a merge. A light pull request
 (:issue:`2243`) runs a subset of the legs, so none is consulted. A job no such run ran
@@ -1242,17 +1260,16 @@ each leg running the ``ALL`` test tier (:issue:`1958`,
 see `Test Tiers`_). A
 supported PyPy leg blocks through ``Required checks passed``, which needs its job,
 so it adds no context to either ruleset. No ``Compat``, ``engine-tests`` or
-``pypcap-parity`` leg runs PyPy. On PyPy 8.0, which setup-python's ``pypy3.11``
-and ``pypy3.12`` both run, PyPI has no Linux wheel of |cryptography|_ or of
-``lxml``, so the ``test`` extra carries ``lxml`` on CPython only. On ``pypy3.11``
-the install step builds |cryptography|_ with the image's Rust and ``libssl-dev``,
-and it imports. On ``pypy3.10`` the ``crypto`` and ``all``
+``pypcap-parity`` leg runs PyPy. PyPI has no Linux wheel of |cryptography|_ for
+PyPy 8.0.1's ``pypy311_pp80`` ABI or PyPy 8.1.1's ``pypy312_pp81``, so the install
+step builds it with the image's Rust and ``libssl-dev``, and it imports on both
+(:issue:`1958`, :issue:`3461`). On ``pypy3.10`` the ``crypto`` and ``all``
 extras cap |cryptography|_ below 46, as 45.0.7 is the newest release with a Linux
 ``pp310`` wheel and the newest release's sdist does not build there (:issue:`2040`).
-On ``pypy3.12`` they carry no |cryptography|_ at all, as the build there does not
-import (:issue:`3201`).
-``PYPY_EXCLUSIONS`` in :file:`tests/_dependency_gates.py` records both gaps, with the
-``ALL``-tier modules gated on each, whose gated tests skip on those PyPy legs;
+``lxml``'s PyPy wheels are for PyPy 7.3's ``pp73`` ABI only, so on PyPy 8.1.1 pip
+takes its sdist, and the ``test`` extra carries it on CPython only.
+``PYPY_EXCLUSIONS`` in :file:`tests/_dependency_gates.py` records that gap, with the
+``ALL``-tier modules gated on it, whose gated tests skip on the PyPy legs;
 :file:`tests/test_tier_guard.py` fails on a module it lacks.
 
 On PyPy an xdist worker's RSS grows with every test it runs, rather than in a few
@@ -1260,9 +1277,9 @@ heavy modules, so a PyPy leg's ``Run unit tests`` hands its pytest command to
 :file:`util/pytest_shards.py`, as GraalPy's leg does (see below), which runs it once per
 directory its ``SHARDS`` names and once more over the rest, ignoring each
 (:issue:`2005`). The directories are ``tests/protocols/internet``,
-``tests/protocols/application``, ``tests/protocols/misc``, ``tests/protocols`` and
-``tests/corekit``, in that order, so ``tests/protocols`` runs after its own
-subpackages and takes only what they left.
+``tests/protocols/application``, ``tests/protocols/misc``, ``tests/protocols``,
+``tests/foundation`` and ``tests/corekit``, in that order, so ``tests/protocols`` runs
+after its own subpackages and takes only what they left.
 Each run starts its workers afresh. Measured on PyPy 8.0.1 at ``-n 4``, one run
 over the whole ``ALL`` tier took each worker to 5.4-5.9 GB and the workers together
 past 20 GB, beyond the runner's 16 GB; split, the largest run peaked at 2.6 GB a
@@ -1284,17 +1301,21 @@ Run that way, the tier came to 21.5 of a ``pypy3.11`` leg's 22.9 minutes on
 job per ``part``, ``Python pypy3.12 (part 1)`` and so on, the KTLO one's ``(part 1)
 (KTLO)``, and the leg's runs are split between them. A ``|`` among the ``SHARDS``
 ends a part, and :file:`util/pytest_shards.py`'s ``--part`` runs one part's runs
-alone, the last part's with the rest: part 1 the runs under ``tests/protocols``,
-10.7 minutes in that job, and part 2 ``tests/corekit`` and the rest, 10.8. Each run
-is the one the unsplit leg made, ignoring every earlier shard, so the parts together
-run exactly its tests. :file:`util/python_versions.py`'s ``in_parts()`` writes a leg
+alone, the last part's with the rest. With the runs under ``tests/protocols`` as one
+part, its p90 reached 24.3 minutes in CI Timing run 47772131700 (:issue:`3464`), so the
+parts are cut on the runs' CI times to about equal shares: part 1
+``tests/protocols/internet`` and ``tests/protocols/application``; part 2
+``tests/protocols/misc``, the rest of ``tests/protocols`` and ``tests/foundation``, a
+shard for the balance alone; and part 3 ``tests/corekit`` and the rest. Each run is the
+one the unsplit leg made, ignoring every earlier shard, so the parts together run
+exactly its tests. :file:`util/python_versions.py`'s ``in_parts()`` writes a leg
 per entry of its ``PYPY_PARTS``, each an ``include`` entry of its own with its
 version off the ``python-version`` axis: on an axis leg the second part would replace
 the first, as "added matrix values can be overwritten" (`Workflow syntax
 <https://docs.github.com/en/actions/reference/workflows-and-actions/workflow-syntax#jobsjob_idstrategymatrixinclude>`__,
 ``jobs.<job_id>.strategy.matrix.include``). Each part uploads
-``junit-unit-<version>-part-<part>``, part 1 with no ``junit.xml``. No ruleset
-context names a PyPy leg, so the new names change no required check.
+``junit-unit-<version>-part-<part>``, every part but the last with no ``junit.xml``.
+No ruleset context names a PyPy leg, so the new names change no required check.
 
 Nothing below ``requires-python``'s 3.8 is in any matrix (:issue:`2051`):
 pip refuses such an

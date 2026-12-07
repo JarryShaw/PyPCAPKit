@@ -54,10 +54,10 @@ HAS_RUNTIME = all(importlib.util.find_spec(name) is not None for name in RUNTIME
 def _cryptography_imports() -> bool:
     """Whether cryptography is installed and its compiled binding loads.
 
-    PyPy 3.12 (PyPy 8.0.1) exports its C API without the ``PyPy`` prefix PyO3
+    PyPy 8.0.1's ``pypy3.12`` exports its C API without the ``PyPy`` prefix PyO3
     links against, so a cryptography built there fails to import on an undefined
-    ``PyPy*`` symbol, and ``find_spec`` alone would run the known answers against
-    a cryptography pcapkit rightly reports unavailable.
+    ``PyPy*`` symbol (#3201), and ``find_spec`` alone would run the known answers
+    against a cryptography pcapkit rightly reports unavailable.
 
     """
     if importlib.util.find_spec('cryptography') is None:
@@ -416,7 +416,7 @@ class WithoutCryptographyTests(unittest.TestCase):
             self.assertIsNone(esp_module._CRYPTO)  # pylint: disable=protected-access
 
     def test_a_cryptography_that_fails_to_import_degrades(self) -> None:
-        """An installed cryptography whose binding fails to load, as on PyPy 3.12, raises nothing."""
+        """An installed cryptography whose binding fails to load, as on PyPy 8.0.1's pypy3.12, raises nothing."""
         import builtins  # pylint: disable=import-outside-toplevel
 
         from pcapkit.corekit.context import ContextRegistry
@@ -428,7 +428,7 @@ class WithoutCryptographyTests(unittest.TestCase):
         real_import = builtins.__import__
 
         def broken_import(name: str, *args: 'Any', **kwargs: 'Any') -> 'Any':
-            # the import error PyPy 3.12 raises from any cryptography module, cached or not
+            # the import error PyPy 8.0.1's pypy3.12 raises from any cryptography module, cached or not
             if name == 'cryptography' or name.startswith('cryptography.'):
                 raise ImportError('_rust.pypy312-pp80-x86_64-linux-gnu.so: undefined symbol: PyPyLong_Type')
             return real_import(name, *args, **kwargs)

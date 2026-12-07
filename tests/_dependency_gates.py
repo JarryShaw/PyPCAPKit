@@ -227,7 +227,6 @@ MODULE_PROVIDERS = {
     'bs4': ('beautifulsoup4',),
     'html5lib': ('beautifulsoup4[html5lib]', 'html5lib'),
     'requests': ('requests',),
-    # Not on PyPy 3.12 onwards: :data:`PYPY_EXCLUSIONS` (#3201).
     'cryptography': ('cryptography',),
     'dpkt': ('dpkt',),
     'emoji': ('emoji',),
@@ -271,7 +270,7 @@ MODULE_PROVIDERS = {
     # reads JUnit and util/pyshark_encap_map.py reads PDML with it, and neither
     # falls back to a laxer parser. The ``test`` extra carries it with a
     # ``platform_python_implementation == 'CPython'`` marker, because PyPI has
-    # no wheel for GraalPy or PyPy 8.0, so the gate skips on experimental.yml's
+    # no wheel for GraalPy or PyPy 8, so the gate skips on experimental.yml's
     # GraalPy leg and on unit-tests.yml's PyPy legs (#1958). The PyPy half is a
     # :data:`PYPY_EXCLUSIONS` entry; the GraalPy half needs none, as this module
     # does not read experimental.yml.
@@ -502,22 +501,14 @@ class PyPyExclusion(NamedTuple):
 
 #: What PyPy goes without, which :func:`dependency_gate_gaps` credits every leg
 #: with, since it evaluates no marker.
-#: :file:`tests/project/test_pypy312_cryptography_excluded_3201.py` derives the keys
+#: :file:`tests/project/test_pypy312_cryptography_3201.py` derives the keys
 #: and ``since`` from :file:`pyproject.toml`, and
 #: :meth:`~tests.test_tier_guard.DependencyGateCoverageTests.test_each_pypy_exclusion_names_the_modules_dark_on_pypy`
 #: the ``modules``.
 PYPY_EXCLUSIONS = {
-    'cryptography': PyPyExclusion(
-        since='3.12', modules=('tests/protocols/internet/test_esp_esn_2963_unit.py',
-                               'tests/protocols/internet/test_esp_transforms_2958_unit.py'),
-        reason=(
-            'No release ships a pp312 wheel, and one built from the sdist fails to import, '
-            'missing PyPy* C-API symbols (#3201). Lift it once a release imports there.'
-        ),
-    ),
     'lxml': PyPyExclusion(
         since=None, modules=(),
-        reason='PyPI has no PyPy wheel of it, so the test extra carries it on CPython only (#1958).',
+        reason='PyPI has no PyPy 8 wheel of it, so the test extra carries it on CPython only (#1958).',
     ),
 }
 

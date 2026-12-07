@@ -101,11 +101,11 @@ cli = [ "emoji" ]
 #
 # Capped below 46 on PyPy older than 3.11 (#2040): 45.0.7 is the newest release
 # with a manylinux ``pp310`` wheel, and the newest release's sdist build stops at
-# PyO3's minimum, 3.11. Left out on PyPy 3.12 onwards (#3201): no release ships a
-# ``pp312`` wheel, and one built from the sdist fails to import on missing
-# ``PyPy*`` symbols. ``all`` below repeats both lines.
+# PyO3's minimum, 3.11. On PyPy 8.1.1 no wheel matches ``pypy312_pp81``, and
+# 51.0.1's sdist builds with Rust and imports (#3461). ``all`` below repeats both
+# lines.
 crypto = [
-    "cryptography>=3.4; platform_python_implementation != 'PyPy' or python_version == '3.11'",
+    "cryptography>=3.4; platform_python_implementation != 'PyPy' or python_version >= '3.11'",
     "cryptography>=3.4,<46; platform_python_implementation == 'PyPy' and python_version < '3.11'",
 ]
 # for NGAP decoding, c.f. pcapkit.protocols.application.ngap.protocol. Counted among
@@ -243,10 +243,10 @@ vendor = [ "requests[socks]", "beautifulsoup4[html5lib]", "pycrate" ]
 # pypcapkit[PyPCAP]`` or ``pip install pypcapkit[PCAP_CT]``.
 #
 # The two ``cryptography`` lines are the ``crypto`` extra's, with its PyPy cap
-# (#2040) and its PyPy 3.12 exclusion (#3201).
+# (#2040).
 all = [
     "emoji",
-    "cryptography>=3.4; platform_python_implementation != 'PyPy' or python_version == '3.11'",
+    "cryptography>=3.4; platform_python_implementation != 'PyPy' or python_version >= '3.11'",
     "cryptography>=3.4,<46; platform_python_implementation == 'PyPy' and python_version < '3.11'",
     "pycrate",
 ]
@@ -373,10 +373,10 @@ test = [
     "markdown-it-py",
     # The strict XML parser util/ci_timing.py reads JUnit with and
     # util/pyshark_encap_map.py reads PDML with (#1894). CPython only, like
-    # psutil: PyPI has no wheel for GraalPy, nor for PyPy 8.0, which
-    # setup-python's ``pypy3.11`` is, and the image has no libxml2 headers to
-    # build one (#1958). The tests that parse skip there, all of them on
-    # ``latest`` alone, and the scripts do not fall back to a laxer parser.
+    # psutil: PyPI has no wheel for GraalPy, and 6.2.1's PyPy wheels are
+    # ``pypy311_pp73`` only, so on PyPy 8.1.1 pip takes the sdist, which the
+    # image has no libxml2 headers to build (#1958, #3461). The tests that parse
+    # run on ``latest`` alone, and the scripts do not fall back to a laxer parser.
     # Unpinned but for 6.2.1, which has no CPython 3.15 or 3.14t wheel, so
     # pip would build its sdist there and fail for want of those headers.
     "lxml!=6.2.1; platform_python_implementation == 'CPython'",
