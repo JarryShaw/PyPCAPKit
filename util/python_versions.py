@@ -101,9 +101,9 @@ MANDATORY = ('cpython', 'pypy')
 #: their KTLO twins run, in this order: each runs the ``ALL`` test tier, and
 #: ``latest`` the whole suite (#1958).
 TESTED = ('cpython', 'pypy')
-#: The parts a PyPy leg of ``test`` and ``test-ktlo`` runs as, a job each (#2899):
+#: The parts a PyPy leg of ``test`` and ``test-ktlo`` runs as, a job each (#2899, #3464):
 #: util/pytest_shards.py's ``--part``, of the ``SHARDS`` its ``Run unit tests`` names.
-PYPY_PARTS = (1, 2)
+PYPY_PARTS = (1, 2, 3)
 #: The parts a GraalPy leg of experimental.yml's ``experimental`` runs as, a job
 #: each, as :data:`PYPY_PARTS` are (#3320).
 GRAALPY_PARTS = (1, 2)

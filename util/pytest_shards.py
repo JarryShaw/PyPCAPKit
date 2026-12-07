@@ -36,7 +36,7 @@ and the last run keeps the command's.
 
 A ``|`` among ``SHARDS`` ends a part, and ``--part K`` runs part ``K`` alone, the
 runs of its shards, the last part's with the rest (#2899). A PyPy leg of
-unit-tests.yml's ``test`` runs a part per job, so each job takes about half its
+unit-tests.yml's ``test`` runs a part per job, so each job takes a share of its
 leg's time::
 
     python util/pytest_shards.py --part "$PART" "$SHARDS" -- python -m pytest ...

@@ -336,9 +336,9 @@ PYPY_KTLO = [{'python-version': version, 'ktlo': True}
              for version, entry in TIERS_AT_MAIN['versions']['pypy'].items() if entry['tier'] == 'ktlo']
 
 
-#: #2899: the job whose PyPy legs, and its KTLO twin's, are each a leg per part.
+#: #2899: the job whose PyPy legs, and its KTLO twin's, are each a leg per part (#3464).
 PYPY_IN_PARTS = (('unit-tests.yml', 'test'),)
-PYPY_PARTS = (1, 2)
+PYPY_PARTS = (1, 2, 3)
 
 
 def with_pypy(name: 'str', job_id: 'str', expected: 'list[dict[str, Any]]') -> 'list[dict[str, Any]]':

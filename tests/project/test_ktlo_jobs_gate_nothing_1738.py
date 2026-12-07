@@ -48,8 +48,8 @@ PREFIX = {'test': 'Python', 'integration': 'Integration Python', 'pypcap-parity'
 KTLO_OF = {'test': TESTED_KTLO, 'integration': TESTED_KTLO, 'pypcap-parity': tuple(v for v in PARITY if v in KTLO)}
 SUPPORTED_OF = {'test': TESTED_SUPPORTED, 'integration': TESTED_SUPPORTED,
                 'pypcap-parity': tuple(v for v in PARITY if v in SUPPORTED)}
-#: #2899: the jobs whose PyPy legs, and their KTLO twins', are each a leg per part.
-PARTED = {'test': (1, 2)}
+#: #2899: the jobs whose PyPy legs, and their KTLO twins', are each a leg per part (#3464).
+PARTED = {'test': (1, 2, 3)}
 
 
 def jobs() -> 'dict[str, Any]':

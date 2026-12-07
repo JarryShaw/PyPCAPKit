@@ -17,6 +17,10 @@ ahead of it, and it takes the remainder.
 ``part``, and ``|`` cuts ``SHARDS`` into the parts each runs.
 :class:`TestThePartsAreTheRuns` checks they are the unsplit leg's runs, split.
 
+#3464: the ``tests/protocols`` part passed half the cap in turn, so the parts are
+cut to about equal shares of the runs' CI time, ``tests/foundation`` a shard for
+that balance alone.
+
 """
 
 from __future__ import annotations
@@ -43,9 +47,9 @@ __tier__ = 'LATEST'
 KTLO = ('unit-tests.yml', 'test-ktlo')
 #: The directories a PyPy leg runs on their own, in order; #2600 split ``tests/protocols``.
 SHARDS = ['tests/protocols/internet', 'tests/protocols/application', 'tests/protocols/misc', 'tests/protocols',
-          'tests/corekit']
-#: #2899: the shards each part runs, in order; the last part runs the rest too.
-PARTS = [SHARDS[:4], SHARDS[4:]]
+          'tests/foundation', 'tests/corekit']
+#: #2899, #3464: the shards each part runs, in order; the last part runs the rest too.
+PARTS = [SHARDS[:2], SHARDS[2:5], SHARDS[5:]]
 #: The page that says how the legs run.
 DOC = ROOT / 'docs' / 'source' / 'contributing' / 'workflows.rst'
 
@@ -66,7 +70,8 @@ class TestOnlyPyPyShards(unittest.TestCase):
         for leg in every:
             with self.subTest(python=leg['python-version'], part=leg.get('part')):
                 pypy = str(leg['python-version']).startswith('pypy')
-                self.assertEqual(shards(leg), [*PARTS[0], PART_BREAK, *PARTS[1]] if pypy else [])
+                cut = [*PARTS[0], *(shard for part in PARTS[1:] for shard in (PART_BREAK, *part))]
+                self.assertEqual(shards(leg), cut if pypy else [])
 
     def test_the_ktlo_twin_runs_the_same_step(self) -> None:
         self.assertEqual(job(*KTLO)['steps'], job(*JOB)['steps'])
@@ -85,7 +90,7 @@ class TestOnlyPyPyShards(unittest.TestCase):
 class TestTheRunsCoverTheTier(unittest.TestCase):
 
     def test_each_pypy_leg_runs_each_shard_of_its_part_then_the_rest(self) -> None:
-        """#2899: part 1 the shards before the ``|``, part 2 those after it and the rest."""
+        """#2899: each part the shards ``|`` cuts out for it, the last part the rest too."""
         for leg in pypy_legs():
             part = int(str(leg['part']))
             with self.subTest(python=leg['python-version'], part=part):
@@ -158,7 +163,7 @@ class TestThePartsAreTheRuns(unittest.TestCase):
         """A PyPy leg the matrix gives no ``part`` stops at the script's usage error, rather than run every part."""
         leg = dict(pypy_legs()[0])
         leg.pop('part')
-        with self.assertRaisesRegex(AssertionError, r'--part takes a part from 1 to 2'):
+        with self.assertRaisesRegex(AssertionError, rf'--part takes a part from 1 to {len(PARTS)}'):
             run_step_each(leg)
 
 
@@ -186,14 +191,14 @@ class TestTheDocsSayIt(unittest.TestCase):
     def test_the_workflows_page_names_the_shards(self) -> None:
         page = prose(DOC)
         for phrase in ('#2005', '``SHARDS``', '``Run unit tests``', *(f'``{shard}``' for shard in SHARDS),
-                       ':issue:`2899`', '``--part``', '``in_parts()``'):
+                       ':issue:`2899`', ':issue:`3464`', '``--part``', '``in_parts()``'):
             with self.subTest(phrase=phrase):
                 self.assertIn(phrase, page)
 
     def test_the_step_says_why(self) -> None:
         text = prose(ROOT / '.github' / 'workflows' / 'unit-tests.yml')
         for phrase in ('#2005:', 'A smaller `-n` only hands each worker more tests.',
-                       'every run starts its workers afresh', '#2899:'):
+                       'every run starts its workers afresh', '#2899:', '#3464:'):
             with self.subTest(phrase=phrase):
                 self.assertIn(phrase, text)
 
