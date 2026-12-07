@@ -370,8 +370,8 @@ by the rules on :ref:`Engine Support <mimic-mode>`.
        ``addrlist`` as the whole addresses the message holds and leaves the
        octets of one it ends inside to the next option, rebuilt with the
        Length read. A list the capture cuts short of the message its frame
-       declares is read as unset, not as Scapy reads it (:issue:`3450`), as
-       for an MLDv2 source list (:issue:`3436`) (:file:`scapy/layers/inet6.py`)
+       declares is read as unset, not as Scapy reads it (:issue:`3450`)
+       (:file:`scapy/layers/inet6.py`)
    * - ICMPv6, an MLDv2 Query's Number of Sources past the message,
        :func:`~pcapkit.protocols.internet.icmpv6.schema.mldv2_source_length`
      - unset
@@ -400,8 +400,13 @@ by the rules on :ref:`Engine Support <mimic-mode>`.
        whole addresses the message holds, up to the count, and leaves the
        octets of one it ends inside to the next layer, here the Query's
        ``data``. A list the capture cuts short of the message its frame
-       declares is still read as unset, not as Scapy reads it
-       (:issue:`3436`) (:file:`scapy/layers/inet6.py`)
+       declares is read so from the octets captured, rebuilt byte-exactly, as
+       ``IPv6.extract_padding`` gives Scapy those alone as the message
+       (:issue:`3436`). A cut ahead of the list, in the ICMPv6 header or the
+       Query's fixed fields, is still the short read, where Scapy reads what
+       it can and leaves the rest as ``Raw``: every value reads a cut fixed
+       header so, and following Scapy there is :issue:`3471`'s scope
+       (:file:`scapy/layers/inet6.py`)
    * - ICMPv6, an MLDv2 Report record's Number of Sources past the message,
        :func:`~pcapkit.protocols.internet.icmpv6.schema.mldv2_record_source_length`
      - unset
@@ -435,8 +440,13 @@ by the rules on :ref:`Engine Support <mimic-mode>`.
        it ends inside to the next layer, a ``Raw`` past the record: here the
        Report's ``data``, after the record's Auxiliary Data, read from them by
        its Aux Data Len, in octets. A list the capture cuts short of the
-       message its frame declares is still read as unset, not as Scapy reads
-       it (:issue:`3436`) (:file:`scapy/layers/inet6.py`)
+       message its frame declares is read so from the octets captured,
+       rebuilt byte-exactly, as ``IPv6.extract_padding`` gives Scapy those
+       alone as the message (:issue:`3436`). A cut ahead of the list, in the
+       ICMPv6 or Report header or a record's 20 fixed octets, is still the
+       short read, where Scapy reads what it can and leaves the rest as
+       ``Raw``: every value reads a cut fixed header so, and following Scapy
+       there is :issue:`3471`'s scope (:file:`scapy/layers/inet6.py`)
    * - ICMPv6, an MLDv2 Report record's Aux Data Len,
        :func:`~pcapkit.protocols.internet.icmpv6.schema.mldv2_aux_data_length`
      - unset
@@ -462,8 +472,10 @@ by the rules on :ref:`Engine Support <mimic-mode>`.
        ``aux_data_len`` as given, or, where it is not given, derives it from
        the octets of ``aux_data``, refusing more than 255, as Scapy does
        ``auxdata_len``, a ``FieldLenField``. Auxiliary Data the capture cuts
-       short of the message its frame declares is still read as a cut, not as
-       Scapy reads it, as for a source list (:issue:`3436`)
+       short of the message its frame declares is the octets captured, as
+       for a source list the capture cuts above (:issue:`3436`); a cut ahead
+       of it, in the ICMPv6 or Report header or the record's 20 fixed octets,
+       is still the short read, as for a source list above (:issue:`3471`)
        (:file:`scapy/layers/inet6.py`)
    * - ICMPv6, an MLDv2 Report's Additional Data,
        :class:`~pcapkit.protocols.internet.icmpv6.schema.MLDv2RecordField`

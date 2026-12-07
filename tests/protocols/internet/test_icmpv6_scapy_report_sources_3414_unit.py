@@ -8,7 +8,8 @@ next layer, a ``Raw`` past the record (secdev/scapy#5149). Under ``scapy``, a re
 section 5.2) whose Number of Sources runs past the message reads the whole addresses it holds,
 and the Report's Additional Data the octets past them, as ``mldv2_record_source_length`` and
 ``MLDv2Report.post_process`` have it; it reads and builds silently, and rebuilds byte-exactly.
-One the capture cuts short of the message its frame declares reads as unset.
+One the capture cuts inside its source list reads the octets captured so too (#3436), and one
+it cuts ahead of the list reads as unset.
 
 Unset and ``dpkt`` read the list on its own as a cut, the source the message ends inside
 zero-filled, and warn of it inside a frame, where ``wireshark`` refuses it (#3433). Where Scapy
@@ -148,9 +149,10 @@ class ReportTests(ReadTestCase):
                     self.assertEqual(info.data, b'')
                     self.rebuilds(layer, raw)
 
-    def test_scapy_keeps_a_capture_cut(self) -> None:
+    def test_scapy_keeps_a_capture_cut_ahead_of_a_source_list(self) -> None:
+        # one inside a source list reads the octets captured (#3436)
         whole = report(LEADING, record(2, SOURCE_1 + SOURCE_2))
-        for cut in (36, 52, 60, 68, 80, 84, 92, 99):
+        for cut in (12, 20, 52, 60, 67):
             with mimic(None):
                 unset, _ = self.read(whole[:cut], framed=True, declared=len(whole))
             # the same record, its Aux Data Len counting the same octets as Scapy 2.8.0 does (#3435)

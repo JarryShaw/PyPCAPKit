@@ -10,7 +10,7 @@ one to the next layer, where 2.7.0 raised (secdev/scapy#5149). Under ``scapy``:
   next option of Length 0 is refused, as RFC 4861 section 4.6 has the message discarded;
 * an MLDv2 Query (RFC 9777 section 5.1) whose Number of Sources runs past the message
   reads the whole addresses it holds, the octets of one it ends inside as its data, as
-  ``mldv2_source_length`` has it; one the capture cuts stays a cut;
+  ``mldv2_source_length`` has it, as does one the capture cuts inside the list (#3436);
 * each reads and builds silently, and rebuilds byte-exactly.
 
 Under ``wireshark``, such a Query is refused, as ``dissect_icmpv6``
@@ -291,17 +291,17 @@ class MLDv2QueryTests(ReadTestCase):
                         self.assertEqual(layer.info, unset.info)
                         self.rebuilds(layer, part)
 
-    def test_scapy_and_wireshark_keep_a_capture_cut(self) -> None:
+    def test_wireshark_keeps_a_capture_cut(self) -> None:
+        # ``scapy`` reads one as the octets captured (#3436)
         whole = query(2, SOURCE_1 + SOURCE_2)
         for cut in (36, 44, 48, 52):
             with mimic(None):
                 unset, _ = self.read(whole[:cut], framed=True, declared=len(whole))
-            for value in ('scapy', 'wireshark'):
-                with self.subTest(cut=cut, mimic=value), mimic(value):
-                    layer, _ = self.read(whole[:cut], framed=True, declared=len(whole))
-                    self.assertIsNotNone(layer.info.get('__short_read__'))
-                    self.assertEqual(layer.info, unset.info)
-                    self.rebuilds(layer, whole[:cut])
+            with self.subTest(cut=cut), mimic('wireshark'):
+                layer, _ = self.read(whole[:cut], framed=True, declared=len(whole))
+                self.assertIsNotNone(layer.info.get('__short_read__'))
+                self.assertEqual(layer.info, unset.info)
+                self.rebuilds(layer, whole[:cut])
 
     def test_wireshark_refuses_such_a_construction(self) -> None:
         from pcapkit.protocols.internet.icmpv6.protocol import ICMPv6
