@@ -65,12 +65,12 @@ def tls_record(*messages: bytes) -> bytes:
 
 
 def server_hello(*extensions: bytes) -> bytes:
-    """A ``ServerHello`` of TLS_AES_128_GCM_SHA256 (RFC 9846 section 4.1.3) carrying ``extensions``."""
+    """A ``ServerHello`` of TLS_AES_128_GCM_SHA256 (RFC 9846 section 4.2.3) carrying ``extensions``."""
     return handshake(2, b'\x03\x03' + bytes(range(32, 64)) + vec(b'', 1) + b'\x13\x01\x00'
                      + vec(b''.join(extensions)))
 
 
-#: An empty ``key_share``, and the ``supported_versions`` selecting TLS 1.3 (RFC 9846 section 4.2.1).
+#: An empty ``key_share``, and the ``supported_versions`` selecting TLS 1.3 (RFC 9846 section 4.3.1).
 EMPTY = ext(51, b'')
 SELECTED = ext(43, b'\x03\x04')
 #: A whole ``KeyShareServerHello``: an X25519 ``key_exchange`` (RFC 7748 section 6.1).

@@ -47,7 +47,7 @@ HAS_CRYPTOGRAPHY = importlib.util.find_spec('cryptography') is not None
 #: The values that read each hello on silently.
 OTHERS = (None, 'wireshark', 'dpkt')
 
-#: The ``random`` of a ``HelloRetryRequest`` (RFC 9846 section 4.1.3).
+#: The ``random`` of a ``HelloRetryRequest`` (RFC 9846 section 4.2.3).
 HRR_RANDOM = bytes.fromhex('cf21ad74e59a6111be1d8c021e65b891c2a211167abb8c5e079e09e2c8a8339c')
 
 
@@ -72,13 +72,13 @@ def tls_record(*messages: bytes) -> bytes:
 
 
 def client_hello(*extensions: bytes) -> bytes:
-    """A ``ClientHello`` offering TLS_AES_128_GCM_SHA256 (RFC 9846 section 4.1.2) carrying ``extensions``."""
+    """A ``ClientHello`` offering TLS_AES_128_GCM_SHA256 (RFC 9846 section 4.2.2) carrying ``extensions``."""
     return handshake(1, b'\x03\x03' + bytes(range(32)) + vec(b'', 1) + vec(b'\x13\x01') + vec(b'\x00', 1)
                      + vec(b''.join(extensions)))
 
 
 def server_hello(*extensions: bytes, random: bytes = bytes(range(32, 64))) -> bytes:
-    """A ``ServerHello`` of TLS_AES_128_GCM_SHA256 (RFC 9846 section 4.1.3) carrying ``extensions``."""
+    """A ``ServerHello`` of TLS_AES_128_GCM_SHA256 (RFC 9846 section 4.2.3) carrying ``extensions``."""
     return handshake(2, b'\x03\x03' + random + vec(b'', 1) + b'\x13\x01\x00' + vec(b''.join(extensions)))
 
 
@@ -87,7 +87,7 @@ def retry(*extensions: bytes) -> bytes:
     return server_hello(*extensions, random=HRR_RANDOM)
 
 
-#: A ``supported_versions`` offering TLS 1.3, and one selecting it (RFC 9846 section 4.2.1).
+#: A ``supported_versions`` offering TLS 1.3, and one selecting it (RFC 9846 section 4.3.1).
 OFFER = ext(43, vec(b'\x03\x04', 1))
 SELECT = ext(43, b'\x03\x04')
 #: An empty ``EncryptedExtensions``, and a record of it.
