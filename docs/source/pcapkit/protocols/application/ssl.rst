@@ -192,22 +192,53 @@ by the rules on :ref:`Engine Support <mimic-mode>`.
        ``HelloRetryRequest`` as the ``TLS13HelloRetryRequest`` Scapy dissects
        after a ``ClientHello`` offering TLS 1.3, whose ``msgtype`` is a
        ``ServerHello``'s (:file:`scapy/layers/tls/handshake.py`), and stay raw
-       elsewhere. Where that lookup reads a ``random_bytes`` or ``msgtype`` the
+       elsewhere. With no such ``ClientHello`` before it in its session,
+       ``_TLSMsgListField.m2i`` reads a ``HelloRetryRequest`` as a
+       ``TLSServerHello``, whose 28-octet ``random_bytes`` is no
+       ``HelloRetryRequest``'s, so ``_ExtensionsField.m2i`` reads its
+       ``key_share`` as a ``TLS_Ext_KeyShare_SH``, which fails on a lone
+       ``selected_group`` (:file:`scapy/layers/tls/record.py`,
+       :file:`scapy/layers/tls/extensions.py`). :mod:`pcapkit` does not follow
+       that, as it reads each record on its own, keeping no session state, and
+       tells a ``HelloRetryRequest`` by its ``random`` alone (:issue:`3442`).
+       Where that lookup reads a ``random_bytes`` or ``msgtype`` the
        message or certificate entry lacks, as for ``key_share`` in an
        ``EncryptedExtensions``, Scapy keeps that as ``Raw``, which :mod:`pcapkit`
        does not follow, as the failure is the lookup's rather than the octets'.
        Where another type's structure is not empty, an empty body stays raw,
        though its Scapy class reads one with no field, as that reading holds no
-       value of the structure. But an empty ``key_share`` in a ``ServerHello``
-       is refused, as ``TLS_Ext_KeyShare_SH`` reads its ``server_share``
-       through a ``PacketLenField`` bounded by its ``len``, which reads none
-       from no octets, and its ``post_dissection`` then fails on the share it
-       lacks, so ``_TLSMsgListField.m2i`` keeps the hello and the messages
-       after it in its record as one ``Raw``
-       (:file:`scapy/layers/tls/keyexchange_tls13.py`, :file:`scapy/fields.py`,
-       :file:`scapy/layers/tls/record.py`, :issue:`3408`). Scapy still reads a
-       message before it and a record after it, which :mod:`pcapkit` does not
-       follow, as a record that fails to decode is ``Raw`` with all after it
+       value of the structure. But a ``key_share`` or ``pre_shared_key`` of a
+       ``ClientHello``, ``ServerHello`` or ``HelloRetryRequest`` is refused
+       wherever its Scapy class fails on it, as ``_TLSMsgListField.m2i`` then
+       keeps the hello and the messages after it in its record as one ``Raw``
+       (:file:`scapy/layers/tls/record.py`, :issue:`3408`, :issue:`3442`): where
+       it ends before a length or field ``Field.getfield`` reads
+       (:file:`scapy/fields.py`) -- a ``ClientHello``'s ``client_shares`` or
+       ``identities`` length, the ``binders`` length after the octets that
+       ``identities`` length bounds, a ``ServerHello``'s 4-octet
+       ``KeyShareEntry`` header, or a ``selected_group`` or
+       ``selected_identity``; where a ``ServerHello``'s is empty, as
+       ``TLS_Ext_KeyShare_SH`` reads no ``server_share`` through its
+       ``PacketLenField`` and its ``post_dissection`` fails on the share it
+       lacks; where a ``ClientHello``'s ``client_shares`` holds an entry of
+       under 4 octets, whose rest ``PacketListField.getfield`` keeps as a
+       ``Raw`` item that ``TLS_Ext_KeyShare_CH.post_dissection`` fails on; and,
+       where |cryptography|_ is installed, where a ``key_exchange`` of a curve
+       is no key ``_tls_named_groups_import`` imports, as
+       ``KeyShareEntry.post_dissection`` imports each
+       (:file:`scapy/layers/tls/keyexchange_tls13.py`,
+       :file:`scapy/layers/tls/crypto/groups.py`). Without |cryptography|_
+       :mod:`pcapkit` skips that check, a conservative choice, as Scapy then
+       dissects no TLS record at all, failing on the ``HMAC`` it lacks
+       (:file:`scapy/layers/tls/crypto/h_mac.py`). Scapy stops checking a
+       ``ClientHello``'s shares at a group its session already holds, logging
+       it, and reads the record on from the octets after a ``ServerHello``'s
+       ``KeyShareEntry``, which ``KeyShareEntry.extract_padding`` hands back as
+       padding; :mod:`pcapkit` follows neither, as the one is session state and
+       the other takes the extension's octets for messages. Scapy still reads
+       a message before a refused hello and a record after it, which
+       :mod:`pcapkit` does not follow, as a record that fails to decode is
+       ``Raw`` with all after it
        (:mod:`pcapkit.protocols.application.tls.protocol`). A DTLS record's as
        unset, as Scapy dissects no DTLS.
    * - TLS, :meth:`SSL._read_ext_connection_id
@@ -498,15 +529,15 @@ by the rules on :ref:`Engine Support <mimic-mode>`.
        list or ``TLS_Ext_CSR``'s request cannot read, kept as a ``Raw`` item by
        ``PacketListField.getfield`` (:file:`scapy/fields.py`) or, past
        ``servernameslen``, a ``Raw`` payload. But such a ``server_name`` of one
-       octet and a ``ClientHello``'s, which every other value keeps as its
-       octet silently, as no ``ServerNameList`` reads from it
-       (:issue:`3425`), an odd ``supported_versions`` and an empty
-       ``key_exchange`` of a curve ``_tls_named_curves`` lists are refused, as
-       ``_TLSMsgListField.m2i`` keeps a message and the messages after it in
-       its record as one ``Raw`` where ``TLS_Ext_ServerName`` reads its
-       two-octet ``servernameslen`` past the body, or
-       ``TLS_Ext_SupportedVersion_CH`` or ``KeyShareEntry.post_dissection``
-       fails (:file:`scapy/layers/tls/record.py`,
+       octet and a ``ClientHello``'s or ``HelloRetryRequest``'s, which every
+       other value keeps as its octet silently, as no ``ServerNameList`` reads
+       from it (:issue:`3425`, :issue:`3442`), an odd ``supported_versions``
+       and an empty ``key_exchange`` of a curve ``_tls_named_curves`` lists
+       are refused, as ``_TLSMsgListField.m2i`` keeps a message and the
+       messages after it in its record as one ``Raw`` where
+       ``TLS_Ext_ServerName`` reads its two-octet ``servernameslen`` past the
+       body, or ``TLS_Ext_SupportedVersion_CH`` or
+       ``KeyShareEntry.post_dissection`` fails (:file:`scapy/layers/tls/record.py`,
        :file:`scapy/layers/tls/keyexchange_tls13.py`,
        :file:`scapy/layers/tls/crypto/groups.py`). Scapy still reads a message
        before it and a record after it, which :mod:`pcapkit` does not follow,

@@ -39,6 +39,7 @@ written.
 
 """
 import collections
+import types
 from typing import TYPE_CHECKING, Generic, cast
 
 from pcapkit.const.tls.certificate_compression_algorithm import \
@@ -66,7 +67,8 @@ from pcapkit.protocols.application.ssl.const import (_DTLS10_COOKIE_MAX_LENGTH, 
                                                      _ECH_OUTER, _GREASE_VERSIONS, _HOST_NAME,
                                                      _HRR_RANDOM, _OCSP_REQUEST_TYPES,
                                                      _RECORD_MAX_LENGTH, _RECORD_SIZE_LIMIT_MIN,
-                                                     _SCAPY_CURVES, _SESSION_ID_MAX_LENGTH,
+                                                     _SCAPY_CURVE_NAMES, _SCAPY_CURVES,
+                                                     _SESSION_ID_MAX_LENGTH,
                                                      _TLS13_RECORD_MAX_LENGTH, _TLS_VERSION_MAJOR,
                                                      _WIRE_CONTENT_TYPES, _WIRESHARK)
 from pcapkit.protocols.application.ssl.data import Alert as Data_Alert
@@ -955,6 +957,140 @@ def _ech_cipher_suites_lengths(data: 'bytes') -> 'Iterator[int]':
             yield int.from_bytes(contents[key_end:key_end + 2], 'big')
 
 
+#: Cached |cryptography|_ modules, see :func:`_load_cryptography`. It is
+#: :data:`NotImplemented` before the import is attempted and :data:`None` once
+#: it has failed, so a missing dependency is not retried on every key.
+_CRYPTO = NotImplemented  # type: Any
+
+
+def _load_cryptography() -> 'Optional[types.SimpleNamespace]':
+    """Load the optional |cryptography|_ modules Scapy imports a ``key_exchange`` with.
+
+    Returns:
+        The modules, by name, and ``unsupported`` the exception of a curve the
+        backend lacks; or :data:`None` when |cryptography|_ is not installed.
+
+    """
+    global _CRYPTO  # pylint: disable=global-statement
+
+    if _CRYPTO is NotImplemented:
+        try:
+            # pylint: disable=import-outside-toplevel
+            from cryptography.exceptions import UnsupportedAlgorithm
+            from cryptography.hazmat.primitives.asymmetric import ec, x448, x25519
+        except ImportError:
+            _CRYPTO = None
+        else:
+            _CRYPTO = types.SimpleNamespace(ec=ec, x448=x448, x25519=x25519, unsupported=UnsupportedAlgorithm)
+    return _CRYPTO
+
+
+def _scapy_imports(group: 'int', key: 'bytes') -> 'bool':
+    """Whether Scapy 2.8.0's ``_tls_named_groups_import`` imports ``key`` as a public key of ``group``.
+
+    It imports a key of a curve :data:`~pcapkit.protocols.application.ssl.const._SCAPY_CURVE_NAMES`
+    names through |cryptography|_, and of no other group a failure can come from
+    (:file:`scapy/layers/tls/crypto/groups.py`). An X25519 or X448 key passes
+    where the backend lacks the curve, as ``crypto_valid_advanced`` then skips
+    its import. Every key passes where |cryptography|_ is missing, a
+    conservative choice: Scapy then dissects no TLS record at all, failing on
+    the ``HMAC`` it lacks (:file:`scapy/layers/tls/crypto/h_mac.py`), so there
+    is no reading to follow.
+
+    Args:
+        group: ``NamedGroup`` of the key.
+        key: Its ``key_exchange``.
+
+    Returns:
+        Whether the import passes, or is skipped.
+
+    """
+    name = _SCAPY_CURVE_NAMES.get(group)
+    crypto = _load_cryptography()
+    if name is None or crypto is None:
+        return True
+    try:
+        if name == 'x25519':
+            crypto.x25519.X25519PublicKey.from_public_bytes(key)
+        elif name == 'x448':
+            crypto.x448.X448PublicKey.from_public_bytes(key)
+        else:
+            curve = crypto.ec._CURVE_TYPES[name]  # pylint: disable=protected-access
+            crypto.ec.EllipticCurvePublicKey.from_encoded_point(curve() if isinstance(curve, type) else curve, key)
+    except crypto.unsupported:
+        return name in ('x25519', 'x448')
+    except Exception:  # pylint: disable=broad-except
+        return False
+    return True
+
+
+def _scapy_unread(ext_type: 'Enum_ExtensionType', msg_type: 'Enum_HandshakeType', data: 'Any') -> 'Optional[str]':
+    """What Scapy 2.8.0's class for a TLS hello's ``server_name``, ``key_share`` or
+    ``pre_shared_key`` fails on, so that ``_TLSMsgListField.m2i`` keeps the hello
+    as ``Raw`` (:file:`scapy/layers/tls/record.py`).
+
+    ``Field.getfield`` reads a length or field past the body (:file:`scapy/fields.py`);
+    ``TLS_Ext_KeyShare_SH`` reads no ``server_share`` from no octets;
+    ``TLS_Ext_KeyShare_CH`` fails on the ``Raw`` item ``PacketListField.getfield``
+    keeps the rest of ``client_shares`` as, from an entry of under 4 octets or one
+    whose key :func:`_scapy_imports` refuses; and ``KeyShareEntry`` fails on such
+    a key (:file:`scapy/layers/tls/extensions.py`,
+    :file:`scapy/layers/tls/keyexchange_tls13.py`).
+
+    Args:
+        ext_type: Extension type.
+        msg_type: Handshake message carrying the extension.
+        data: The decoded ``extension_data``, or its octets.
+
+    Returns:
+        What is wrong, or :data:`None` where Scapy reads the body.
+
+    """
+    client = msg_type == Enum_HandshakeType.client_hello
+    retry = msg_type == Enum_HandshakeType.hello_retry_request
+    server = msg_type == Enum_HandshakeType.server_hello
+    if isinstance(data, (Data_KeyShareClientHello, Data_KeyShareServerHello)):
+        shares = data.client_shares if isinstance(data, Data_KeyShareClientHello) else (data.server_share,)
+        # NOTE: an empty key of a curve is _extension_rules' to report.
+        if any(share.key_exchange and not _scapy_imports(int(share.group), share.key_exchange) for share in shares):
+            return 'invalid key_exchange: not a public key of its group'
+        return None
+    if not isinstance(data, bytes):
+        return None
+    size = len(data)
+    if ext_type == Enum_ExtensionType.server_name:
+        return 'invalid server_name_list: one octet' if size == 1 and (client or retry) else None
+    if ext_type == Enum_ExtensionType.pre_shared_key:
+        if client and size < 2:
+            return 'invalid identities: length cut'
+        if client and size - 2 - min(int.from_bytes(data[:2], 'big'), size - 2) < 2:
+            return 'invalid binders: length cut'
+        return 'invalid selected_identity: shorter than 2 octets' if (server or retry) and size < 2 else None
+    if ext_type != Enum_ExtensionType.key_share:
+        return None
+    if retry:
+        return 'invalid selected_group: shorter than 2 octets' if size < 2 else None
+    if server and size < 4:
+        return 'invalid server_share: shorter than 4 octets' if size else 'invalid server_share: empty'
+    if server:
+        key = data[4:4 + int.from_bytes(data[2:4], 'big')]
+        return None if _scapy_imports(int.from_bytes(data[:2], 'big'), key) else \
+            'invalid key_exchange: not a public key of its group'
+    if not client:
+        return None
+    if size < 2:
+        return 'invalid client_shares: length cut'
+    rest = data[2:2 + int.from_bytes(data[:2], 'big')]
+    while rest:
+        if len(rest) < 4:
+            return 'invalid KeyShareEntry: shorter than 4 octets'
+        end = 4 + int.from_bytes(rest[2:4], 'big')
+        if not _scapy_imports(int.from_bytes(rest[:2], 'big'), rest[4:end]):
+            return 'invalid key_exchange: not a public key of its group'
+        rest = rest[end:]
+    return None
+
+
 class SSL(Application[_PT, _ST], Generic[_PT, _ST]):  # pylint: disable=abstract-method
     """Umbrella base class for the SSL protocol family: the SSL versions, TLS and DTLS.
 
@@ -1099,9 +1235,11 @@ class SSL(Application[_PT, _ST], Generic[_PT, _ST]):  # pylint: disable=abstract
        ``ResponderID`` items as its octets (:issue:`3336`). With it at
        ``'scapy'``, each extension decodes in the messages Scapy reads it in
        (:issue:`3264`), a ``status_request``'s ``OCSPStatusRequest`` as
-       ``TLS_Ext_CSR`` reads it (:issue:`3351`), and an empty ``key_share`` in a
-       ``ServerHello`` and a ``ClientHello``'s ``server_name`` of one octet are
-       refused, as Scapy 2.8.0 refuses them (:issue:`3408`, :issue:`3425`).
+       ``TLS_Ext_CSR`` reads it (:issue:`3351`), and a hello's ``key_share`` or
+       ``pre_shared_key`` that Scapy 2.8.0's class for it fails on, and a
+       ``ClientHello``'s or ``HelloRetryRequest``'s ``server_name`` of one
+       octet, are refused, as Scapy refuses them (:issue:`3408`,
+       :issue:`3425`, :issue:`3442`).
        An extension breaking a vector bound or value rule warns on a parse and
        is refused on a construction (:issue:`3272`), and so does one under
        ``'wireshark'`` that Wireshark reads on but flags (:issue:`3316`), and a
@@ -4019,12 +4157,16 @@ class SSL(Application[_PT, _ST], Generic[_PT, _ST]):  # pylint: disable=abstract
         in a ``ServerHello`` (:rfc:`6066#section-8`) or ``CertificateRequest``
         (:rfc:`9846#section-4.5.1.1`). Under ``'scapy'``, such a
         ``server_name`` of one octet is refused, as ``TLS_Ext_ServerName`` reads
-        two for its list's length, and so is a TLS ``ClientHello``'s
-        (:issue:`3425`), and an empty ``key_share`` in a TLS ``ServerHello``,
-        from which Scapy's ``TLS_Ext_KeyShare_SH`` reads no ``server_share`` and
-        fails (:issue:`3408`). Under any other value, either is kept as its
-        octets silently, as no ``ServerNameList`` (:rfc:`6066#section-3`) or
-        ``KeyShareEntry`` (:rfc:`9846#section-4.3.8`) reads from it.
+        two for its list's length, and so is each TLS hello body
+        :func:`_scapy_unread` finds Scapy's class for the type fails on: a
+        ``ClientHello``'s or ``HelloRetryRequest``'s ``server_name`` of one
+        octet (:issue:`3425`), and a ``key_share`` or ``pre_shared_key`` in a
+        ``ClientHello``, ``ServerHello`` or ``HelloRetryRequest`` that ends
+        before a length or field Scapy reads, or holds a key it cannot import
+        (:issue:`3408`, :issue:`3442`). Under any other value, each is read
+        silently, kept as its octets where no structure its RFC defines reads
+        from it (:rfc:`6066#section-3`, :rfc:`9846#section-4.3.8`,
+        :rfc:`9846#section-4.3.11`).
 
         Args:
             ext_type: Extension type.
@@ -4057,16 +4199,11 @@ class SSL(Application[_PT, _ST], Generic[_PT, _ST]):  # pylint: disable=abstract
             lone = ext_type == Enum_ExtensionType.server_name and len(data) == 1
             self._conform(f'[Extension {ext_type}] invalid extension_data: not empty',
                           refused_by=('scapy',) if lone else (), flagged_by=_WIRESHARK)
-        if (isinstance(data, bytes) and len(data) == 1 and ext_type == Enum_ExtensionType.server_name
-                and msg_type == Enum_HandshakeType.client_hello and self._mimic(('scapy',)) == 'refuse'):
-            # NOTE: Scapy 2.8.0's TLS_Ext_ServerName reads its two-octet servernameslen past the
-            # octet, so the hello is Raw; other values keep the octets (#3425).
-            self._conform(f'[Extension {ext_type}] invalid server_name_list: one octet', refused_by=('scapy',))
-        if (isinstance(data, bytes) and not data and ext_type == Enum_ExtensionType.key_share
-                and msg_type == Enum_HandshakeType.server_hello and self._mimic(('scapy',)) == 'refuse'):
-            # NOTE: Scapy 2.8.0's PacketLenField reads no server_share from a zero len, so
-            # TLS_Ext_KeyShare_SH.post_dissection fails; other values keep the octets (#3408).
-            self._conform(f'[Extension {ext_type}] invalid server_share: empty', refused_by=('scapy',))
+        unread = _scapy_unread(ext_type, msg_type, data) if self._mimic(('scapy',)) == 'refuse' else None
+        if unread is not None:
+            # NOTE: Scapy 2.8.0's class for the type fails on the body, so the hello is Raw;
+            # other values keep the octets (#3408, #3425, #3442).
+            self._conform(f'[Extension {ext_type}] {unread}', refused_by=('scapy',))
 
     def _conform(self, message: 'str', *, refused_by: 'tuple[str, ...]' = (),
                  flagged_by: 'tuple[str, ...]' = (), permitted: 'bool' = False) -> 'None':
