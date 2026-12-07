@@ -1,15 +1,13 @@
 name: Sync Develop
 
 # #2942: main is the released line and develop carries the next minor, so a fix
-# merged to main reaches develop. `check` compares them with a read-only token;
-# while develop lags, `merge` merges main in with a merge commit and pushes it
-# through the maintenance deploy key, which bypasses develop's ruleset, so no
-# pull request opens (#3102). util/sync_develop.py holds the rule. A conflict is
-# aborted and left to `pr`, for a person: it force-updates sync/main to main's
-# head and opens or updates the pull request from it, so "Update branch" merges
-# develop into that mirror, never into main (#3075). `pr` uses the release
-# App's token, not GITHUB_TOKEN, whose pull requests start no workflow, so its
-# checks run.
+# merged to main reaches develop. While develop lags, `merge` merges main in
+# with a merge commit and pushes it through the maintenance deploy key, which
+# bypasses develop's ruleset (#3102). A conflict goes to `pr`, for a person: it
+# resets sync/main to main's head unless sync/main holds it (#3470), and opens
+# or updates the pull request from it, so "Update branch" never writes main
+# (#3075). Its release App token, unlike GITHUB_TOKEN, starts the pull
+# request's checks. util/sync_develop.py holds the rule.
 on:
   push:
     branches: [main]
@@ -18,7 +16,8 @@ on:
 permissions: {}
 
 # One run at a time, so two pushes cannot both merge or open the pull request. A
-# queued run is kept, not cancelled: it compares the branches afresh.
+# run in progress is never cancelled; a pending one gives way to the next push's,
+# which compares the branches afresh.
 concurrency:
   group: sync-develop
   cancel-in-progress: false

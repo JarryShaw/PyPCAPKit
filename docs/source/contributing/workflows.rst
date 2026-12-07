@@ -2456,21 +2456,28 @@ second refusal, or one while ``develop`` stayed put, fails the job, and the next
 to ``main`` merges again. Its step summary says which path ran.
 
 **Only a merge that conflicts opens a pull request.** ``merge`` aborts it and hands
-it to ``pr``, which force-updates ``sync/main`` to ``main``'s head, then opens the pull
-request from ``sync/main`` into ``develop``, or updates the open one, never a second,
-for a person to resolve. ``pr`` runs in ``release-app`` and does both with the release
-App's token, as the Python Versions and Issue and PR Kinds ``pr`` jobs do, so the pull
-request's checks run. Its token holds contents and pull requests write, and workflows
-write, without which the mirror could not move past a change ``main`` made to a
-workflow.
+it to ``pr``, which force-updates ``sync/main`` to ``main``'s head unless ``sync/main``
+already holds it, then opens the pull request from ``sync/main`` into ``develop``, or
+updates the open one, never a second, for a person to resolve. ``pr`` runs in
+``release-app`` and does both with the release App's token, as the Python Versions and
+Issue and PR Kinds ``pr`` jobs do, so the pull request's checks run. Its token holds
+contents and pull requests write, and workflows write, without which the mirror could
+not move past a change ``main`` made to a workflow.
+
+**A resolution pushed to** ``sync/main`` **survives until** ``main`` **moves**
+(:issue:`3470`). Where the compare API puts ``sync/main`` ``ahead`` of ``main``'s head
+or ``identical`` to it, ``pr`` leaves the mirror alone and still refreshes the pull
+request's title and body. Where ``main`` has moved past ``sync/main``, or the two have
+diverged, ``pr`` resets the mirror to ``main``'s head, and the conflict is resolved
+afresh.
 
 The head is a mirror rather than ``main``, as the owner ruled on :pr:`3075`, which no
 issue holds: "Update branch" merges a pull request's base into its head, so on this
-pull request it writes ``develop`` into ``sync/main``, which the next run overwrites,
-and never into ``main``. A pull request a run finds open from ``main`` itself is
-closed with a comment naming its replacement, since a head cannot be changed. ``pr``
-merges nothing and writes no ref but ``sync/main``, its body asks for a merge commit
-rather than a squash, and a ``develop`` that does not exist yet is a notice.
+pull request it writes ``develop`` into ``sync/main``, and never into ``main``. A pull
+request a run finds open from ``main`` itself is closed with a comment naming its
+replacement, since a head cannot be changed. ``pr`` merges nothing and writes no ref
+but ``sync/main``, its body asks for a merge commit rather than a squash, and a
+``develop`` that does not exist yet is a notice.
 :file:`util/sync_develop.py` holds the rule, and
 :file:`tests/project/test_sync_develop_2942.py` pins it.
 

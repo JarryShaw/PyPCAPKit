@@ -6,10 +6,11 @@ push to ``main`` and on dispatch. ``check`` compares the branches with a read-on
 token; ``merge``, in ``conda-tag``, merges ``main`` into a checkout of ``develop`` and
 pushes it through the maintenance deploy key, with no pull request (#3102). Only a
 merge that conflicts reaches ``pr``, in ``release-app``: it force-updates
-``sync/main`` to ``main``'s head and opens the pull request from it into ``develop``
-with the release App's token, or updates the open one. The head is that mirror
-rather than ``main`` so that "Update branch", which merges the base into the head,
-never writes to ``main`` (#3075).
+``sync/main`` to ``main``'s head, unless ``sync/main`` already holds it, as a
+resolution pushed there does until ``main`` moves (#3470), and opens the pull request
+from it into ``develop`` with the release App's token, or updates the open one. The
+head is that mirror rather than ``main`` so that "Update branch", which merges the
+base into the head, never writes to ``main`` (#3075).
 
 * :class:`TestTheWorkflow` pins the triggers, the permissions, the bounds, the
   credential each job spends and the guards on ``merge`` and ``pr``.
@@ -18,8 +19,9 @@ never writes to ``main`` (#3075).
   ``pr``, a push refused while ``develop`` moved merged afresh once, and the
   refusals that fail the job.
 * :class:`TestTheScript` runs the other modes against a stand-in for :program:`gh`:
-  a missing ``develop``, a level one, one behind, the mirror created, moved or left
-  alone, an open pull request it updates rather than duplicating, one from ``main``
+  a missing ``develop``, a level one, one behind, the mirror created, moved, kept
+  while it holds ``main``'s head or left alone, ``stable`` moved where the mirror is
+  kept, an open pull request it updates rather than duplicating, one from ``main``
   itself it closes, and a failed read or write.
 
 :mod:`tests.project.test_release_app_environment_2648` pins ``pr``'s key check and
@@ -44,7 +46,7 @@ from unittest import mock
 from tests import _workflows
 from tests._support import scale_timeout
 from tests.project.test_release_gates import evaluate_condition
-from util import sync_develop
+from util import stable_branch, sync_develop
 
 if TYPE_CHECKING:
     from typing import Any, Callable, Optional
@@ -52,6 +54,8 @@ if TYPE_CHECKING:
 WORKFLOW = 'sync-develop.yml'
 REPO = 'o/r'
 SHA = 'a' * 40
+#: A resolution pushed to the mirror: a merge of ``develop`` into ``main``'s head.
+RESOLVED = 'b' * 40
 PROPOSE = 'Mirror main to sync/main and open or update its pull request into develop'
 #: The mirror, and the ref path its writes name.
 MIRROR = 'sync/main'
@@ -367,15 +371,19 @@ class TestTheMerge(unittest.TestCase):
 class FakeGh:
     """A stand-in for :func:`util.sync_develop.run`: the repository's state, each call recorded.
 
-    ``mirror`` is the commit ``sync/main`` points at, :data:`None` where it does not
-    exist; ``open_pr`` is the open pull request from it, ``legacy`` one from ``main``.
+    ``mirror`` is the commit ``branch``, ``sync/main`` unless given, points at,
+    :data:`None` where it does not exist, and ``status`` what the compare API says of
+    it against ``main``'s head; ``open_pr`` is the open pull request from it,
+    ``legacy`` one from ``main``.
     """
 
     def __init__(self, develop: 'bool' = True, ahead: 'int' = 3, main: 'str' = SHA,
                  mirror: 'Optional[str]' = None, open_pr: 'Optional[int]' = None,
-                 legacy: 'Optional[int]' = None, fail: 'str' = '') -> None:
+                 legacy: 'Optional[int]' = None, fail: 'str' = '', status: 'str' = 'diverged',
+                 branch: 'str' = MIRROR) -> None:
         self.develop, self.ahead, self.main, self.mirror = develop, ahead, main, mirror
         self.open_pr, self.legacy, self.fail = open_pr, legacy, fail
+        self.status, self.branch, self.ref = status, branch, f'repos/{REPO}/git/refs/heads/{branch}'
         self.calls = []  # type: list[tuple[str, ...]]
 
     def __call__(self, *argv: 'str') -> 'subprocess.CompletedProcess[str]':
@@ -391,9 +399,11 @@ class FakeGh:
             return done(stdout=f'{self.ahead}\n')
         if path == f'repos/{REPO}/git/ref/heads/main':
             return done(stdout=f'{self.main}\n')
-        if path == f'repos/{REPO}/git/ref/heads/{MIRROR}':
+        if path == f'repos/{REPO}/git/ref/heads/{self.branch}':
             return done(stdout=f'{self.mirror}\n') if self.mirror else done(1, stderr='gh: Not Found (HTTP 404)')
-        if (path, method) in ((f'repos/{REPO}/git/refs', 'POST'), (MIRROR_REF, 'PATCH')):
+        if path == f'repos/{REPO}/compare/{self.main}...{self.mirror}':
+            return done(stdout=f'{self.status}\n')
+        if (path, method) in ((f'repos/{REPO}/git/refs', 'POST'), (self.ref, 'PATCH')):
             self.mirror = self.field(argv, 'sha')
             return done(stdout=f'{self.mirror}\n')
         if path == f'repos/{REPO}/pulls?state=open&head=o:{MIRROR}&base=develop':
@@ -419,7 +429,12 @@ class FakeGh:
                 and (not path or path in call)]
 
     def ref_writes(self) -> 'list[tuple[str, ...]]':
-        return self.writes('POST', f'repos/{REPO}/git/refs') + self.writes('PATCH', MIRROR_REF)
+        return self.writes('POST', f'repos/{REPO}/git/refs') + self.writes('PATCH', self.ref)
+
+    def comparisons(self) -> 'list[tuple[str, ...]]':
+        """The reads of the mirror's ancestry, rather than of ``develop``'s."""
+        return [call for call in self.calls
+                if any(arg.startswith(f'repos/{REPO}/compare/') and 'develop' not in arg for arg in call)]
 
     @staticmethod
     def field(call: 'tuple[str, ...]', name: 'str') -> 'str':
@@ -486,21 +501,61 @@ class TestTheScript(unittest.TestCase):
         self.assertIn(f'`main` at `{main[:9]}`', fake.field(opened, 'body'))
         self.assertIn(f'{MIRROR} set to {main[:9]}', stdout)
 
-    def test_a_mirror_anywhere_else_is_force_updated_to_mains_head(self) -> None:
-        """Ahead of, behind or beside ``main``, as after "Update branch" merged ``develop`` into it."""
-        code, _, _, fake = self.run_script('--propose', mirror='b' * 40, open_pr=41)
-        self.assertEqual(code, 0)
-        [moved] = fake.writes('PATCH', MIRROR_REF)
-        self.assertEqual((fake.field(moved, 'sha'), fake.field(moved, 'force')), (SHA, 'true'))
-        self.assertEqual(fake.writes('POST', f'repos/{REPO}/git/refs'), [])
-        [edited] = fake.writes('PATCH', f'repos/{REPO}/pulls/41')
-        self.assertLess(fake.calls.index(moved), fake.calls.index(edited))
-        self.assertEqual(fake.mirror, SHA)
+    def test_a_mirror_main_has_moved_past_or_diverged_from_is_force_updated(self) -> None:
+        """Its ancestry is read first: once ``main`` moves under a resolution, the two diverge."""
+        for status in ('behind', 'diverged'):
+            with self.subTest(status=status):
+                code, _, _, fake = self.run_script('--propose', mirror=RESOLVED, open_pr=41, status=status)
+                self.assertEqual(code, 0)
+                [compared] = fake.comparisons()
+                self.assertEqual(compared[2], f'repos/{REPO}/compare/{SHA}...{RESOLVED}')
+                [moved] = fake.writes('PATCH', MIRROR_REF)
+                self.assertEqual((fake.field(moved, 'sha'), fake.field(moved, 'force')), (SHA, 'true'))
+                self.assertEqual(fake.writes('POST', f'repos/{REPO}/git/refs'), [])
+                [edited] = fake.writes('PATCH', f'repos/{REPO}/pulls/41')
+                self.assertLess(fake.calls.index(compared), fake.calls.index(moved))
+                self.assertLess(fake.calls.index(moved), fake.calls.index(edited))
+                self.assertEqual(fake.mirror, SHA)
+
+    def test_a_mirror_holding_mains_head_is_kept_until_main_moves(self) -> None:
+        """A resolution pushed to it survives a run, which still refreshes the pull request (#3470)."""
+        for status in ('ahead', 'identical'):
+            with self.subTest(status=status):
+                code, _, stdout, fake = self.run_script('--propose', mirror=RESOLVED, open_pr=41, status=status)
+                self.assertEqual(code, 0)
+                self.assertEqual((fake.ref_writes(), fake.mirror), ([], RESOLVED))
+                [edited] = fake.writes('PATCH', f'repos/{REPO}/pulls/41')
+                self.assertEqual(fake.field(edited, 'title'), 'chore: merge main into develop')
+                self.assertIn(f'`main` at `{SHA[:9]}`', fake.field(edited, 'body'))
+                self.assertIn(f'{MIRROR} at {RESOLVED[:9]} already holds main at {SHA[:9]}; left alone until main '
+                              'moves', stdout)
+
+    def test_stable_is_reset_where_the_mirror_is_kept(self) -> None:
+        """:func:`util.sync_develop.propose` holds the guard, so ``stable`` stays an exact copy of ``main``."""
+        _, _, _, kept = self.run_script('--propose', mirror=RESOLVED, status='ahead')
+        self.assertEqual((kept.ref_writes(), kept.mirror), ([], RESOLVED))
+        fake = FakeGh(mirror=RESOLVED, status='ahead', branch='stable')
+        with mock.patch.object(stable_branch.sync_develop, 'run', fake), \
+                mock.patch('sys.stdout', new_callable=io.StringIO):
+            self.assertEqual(stable_branch.main(['--repo', REPO]), 0)
+        [moved] = fake.ref_writes()
+        self.assertIn(f'repos/{REPO}/git/refs/heads/stable', moved)
+        self.assertEqual((fake.field(moved, 'sha'), fake.field(moved, 'force'), fake.mirror), (SHA, 'true', SHA))
+        self.assertEqual(fake.comparisons(), [], 'stable read its ancestry')
+
+    def test_an_unreadable_comparison_moves_nothing(self) -> None:
+        """A failed read, or a status the API does not document, fails rather than reset a resolution."""
+        for state in ({'fail': f'compare/{SHA}'}, {'status': ''}, {'status': 'null'}):
+            with self.subTest(**state):
+                code, _, stdout, fake = self.run_script('--propose', mirror=RESOLVED, open_pr=41, **state)
+                self.assertEqual(code, 1)
+                self.assertIn('::error title=No pull request::', stdout)
+                self.assertEqual((fake.writes('POST'), fake.writes('PATCH'), fake.mirror), ([], [], RESOLVED))
 
     def test_a_mirror_at_mains_head_is_left_alone(self) -> None:
         code, _, stdout, fake = self.run_script('--propose', mirror=SHA, open_pr=41)
         self.assertEqual(code, 0)
-        self.assertEqual(fake.ref_writes(), [])
+        self.assertEqual((fake.ref_writes(), fake.comparisons()), ([], []))
         self.assertIn(f'{MIRROR} is already at {SHA[:9]}', stdout)
 
     def test_a_failed_mirror_write_opens_no_pull_request(self) -> None:
@@ -531,6 +586,7 @@ class TestTheScript(unittest.TestCase):
         self.assertIn('this one **conflicts**: resolve it here, then **merge with a merge commit, not a squash**',
                       body)
         self.assertIn(f'"Update branch" only touches `{MIRROR}`, never `main`', body)
+        self.assertIn(f'`{MIRROR}`, is a copy of `main`: a resolution pushed to it survives until `main` moves', body)
         self.assertIn('- [x] `chore`', body)
         self.assertIn(f'`main` at `{SHA[:9]}`', body)
         self.assertIn('lacks 3 of its commits', body)
@@ -557,7 +613,8 @@ class TestTheScript(unittest.TestCase):
                 code, _, stdout, fake = self.run_script('--propose', legacy=3075, **state)
                 self.assertEqual(code, 0)
                 [comment] = fake.writes('POST', f'repos/{REPO}/issues/3075/comments')
-                self.assertIn(f'Replaced by #{replacement}, opened from `{MIRROR}`', fake.field(comment, 'body'))
+                self.assertIn(f'Replaced by #{replacement}, opened from `{MIRROR}`, a copy of `main` that Sync Develop '
+                              'resets when `main` moves', fake.field(comment, 'body'))
                 [closed] = fake.writes('PATCH', f'repos/{REPO}/pulls/3075')
                 self.assertEqual(fake.field(closed, 'state'), 'closed')
                 [proposed] = (fake.writes('POST', f'repos/{REPO}/pulls') +
