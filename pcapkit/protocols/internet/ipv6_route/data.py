@@ -52,6 +52,10 @@ class SourceRoute(IPv6_Route):
 
        New required field ``reserved`` (:issue:`1223`).
 
+    .. versionchanged:: 1.10.0
+
+       New field ``padding`` (:issue:`3380`).
+
     """
 
     #: The four reserved octets, as captured.
@@ -60,6 +64,10 @@ class SourceRoute(IPv6_Route):
     ip: 'tuple[IPv6Address, ...]'
 
     if TYPE_CHECKING:
+        #: Octets ``Hdr Ext Len`` declares past the addresses, present only
+        #: when there are any.
+        padding: 'bytes'
+
         def __init__(self, next: 'TransType', length: 'int', type: 'Routing', seg_left: 'int',
                      reserved: 'bytes', ip: 'tuple[IPv6Address, ...]') -> 'None': ...  # pylint: disable=unused-argument,multiple-statements,super-init-not-called,redefined-builtin,line-too-long
 
@@ -72,6 +80,10 @@ class Type2(IPv6_Route):
 
        New required field ``reserved`` (:issue:`1223`).
 
+    .. versionchanged:: 1.10.0
+
+       New field ``padding`` (:issue:`3270`).
+
     """
 
     #: The four reserved octets, as captured.
@@ -80,6 +92,10 @@ class Type2(IPv6_Route):
     ip: 'IPv6Address'
 
     if TYPE_CHECKING:
+        #: Octets ``Hdr Ext Len`` declares past the home address, present only
+        #: when there are any.
+        padding: 'bytes'
+
         def __init__(self, next: 'TransType', length: 'int', type: 'Routing', seg_left: 'int',
                      reserved: 'bytes', ip: 'IPv6Address') -> 'None': ...  # pylint: disable=unused-argument,multiple-statements,super-init-not-called,redefined-builtin,line-too-long
 
@@ -103,7 +119,8 @@ class RPL(IPv6_Route):
     pad: 'int'
     #: Reserved bits, carried verbatim so that a rebuild reproduces them.
     reserved: 'int'
-    #: Addresses.
+    #: Addresses, and last, raw, any octets past ``Addresses[n]`` that a count
+    #: :rfc:`6554#section-4.2` does not divide leaves (:issue:`3270`).
     ip: 'tuple[IPv6Address | bytes, ...]'
     #: The ``Pad`` octets after the addresses, as captured.
     padding: 'bytes'

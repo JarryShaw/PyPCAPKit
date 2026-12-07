@@ -445,12 +445,12 @@ class DPKT(EngineBase['DPKTPacket']):
 
     #: Reassembly adapters, each called as ``adapter(packet, timestamp, count=n)``
     #: on the DPKT packet, its capture timestamp and its frame number. There is
-    #: no DTLS or SCTP adapter, as their reassembly reads :mod:`pcapkit`'s own
-    #: DTLS and SCTP layers.
+    #: no DTLS adapter, as DTLS reassembly reads :mod:`pcapkit`'s own DTLS layer.
     __reassembly__ = {
         'ipv4': ModuleDescriptor('pcapkit.toolkit.dpkt', 'ipv4_reassembly'),
         'ipv6': ModuleDescriptor('pcapkit.toolkit.dpkt', 'ipv6_reassembly'),
         'tcp': ModuleDescriptor('pcapkit.toolkit.dpkt', 'tcp_reassembly'),
+        'sctp': ModuleDescriptor('pcapkit.toolkit.dpkt', 'sctp_reassembly'),
         'tls': ModuleDescriptor('pcapkit.toolkit.dpkt', 'tls_reassembly'),
     }  # type: dict[str, ModuleDescriptor[Any] | Callable[..., Any]]
 
@@ -459,6 +459,8 @@ class DPKT(EngineBase['DPKTPacket']):
     #: its capture timestamp, its link type and its frame number.
     __traceflow__ = {
         'tcp': ModuleDescriptor('pcapkit.toolkit.dpkt', 'tcp_traceflow'),
+        'udp': ModuleDescriptor('pcapkit.toolkit.dpkt', 'udp_traceflow'),
+        'ip': ModuleDescriptor('pcapkit.toolkit.dpkt', 'ip_traceflow'),
     }  # type: dict[str, ModuleDescriptor[Any] | Callable[..., Any]]
 
     ##########################################################################
@@ -495,8 +497,8 @@ class DPKT(EngineBase['DPKTPacket']):
                 or if :attr:`self.extractor._exctx <pcapkit.foundation.extraction.Extractor._exctx>`
                 is provided, as the DPKT engine does not parse with :mod:`pcapkit`'s own
                 protocol implementations; or if a reassembler with no adapter in
-                :attr:`__reassembly__` is enabled, as DTLS's and SCTP's are not, for the same
-                reason, or a flow tracer with none in :attr:`__traceflow__`.
+                :attr:`__reassembly__` is enabled, as DTLS's is not, for the same reason,
+                or a flow tracer with none in :attr:`__traceflow__`.
 
         Raises:
             FormatError: If the file format is not supported, i.e., not a PCAP
@@ -605,7 +607,7 @@ class DPKT(EngineBase['DPKTPacket']):
 
         # trace flows
         if ext._flag_t:
-            self._traceflow(packet, timestamp, data_link=linktype, count=ext._frnum)
+            self._traceflow(_capture_time(timestamp), packet, timestamp, data_link=linktype, count=ext._frnum)
 
         # record frames
         if ext._flag_d:

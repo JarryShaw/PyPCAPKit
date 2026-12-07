@@ -44,7 +44,7 @@ import subprocess
 import sys
 import unittest
 
-from tests._support import sample_path
+from tests._support import sample_path, scale_timeout
 
 #: Test tier (#1958): drives Scapy, whose installable releases vary by interpreter; the
 #: integration and pypcap-parity legs install it on every interpreter, and a test leg
@@ -111,7 +111,7 @@ class ScapyLayerRegistryTests(unittest.TestCase):
         """
         completed = subprocess.run(
             [sys.executable, '-c', CHILD, capture],
-            capture_output=True, text=True, timeout=300, check=False,
+            capture_output=True, text=True, timeout=scale_timeout(300), check=False,
         )
         self.assertEqual(
             completed.returncode, 0,

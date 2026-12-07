@@ -29,6 +29,7 @@ import sys
 import unittest
 from typing import TYPE_CHECKING
 
+from tests._support import scale_timeout
 from tests.corekit._roundtrip import skip_without_runtime
 
 if TYPE_CHECKING:
@@ -126,7 +127,7 @@ class PurePythonDecimalTests(unittest.TestCase):
 
     def test_every_protocol_keeps_every_attribute(self) -> None:
         proc = subprocess.run([sys.executable, '-c', SCRIPT, ROOT],  # nosec: B603
-                              cwd=ROOT, capture_output=True, text=True, timeout=120, check=False)
+                              cwd=ROOT, capture_output=True, text=True, timeout=scale_timeout(120), check=False)
         if proc.returncode:
             raise AssertionError(proc.stderr)
         result = json.loads(proc.stdout.splitlines()[-1])

@@ -21,6 +21,9 @@ copy opens a new buffer and surfaces as a second, ``PARTIAL`` datagram, as RFC
 791, Linux, FreeBSD, Suricata, Zeek and Wireshark all do, so those cases expect
 both datagrams.
 
+An unfragmented IPv4 datagram is no fragment, so its case expects no datagram
+(#2961).
+
 RFC 8200 section 4.5 abandons an IPv6 datagram on any overlap but an exact
 duplicate (#2547), so an IPv6 overlap case whose extra piece is not one expects
 the abandoned datagram, ``OVERLAP``, and a ``PARTIAL`` one from the later
@@ -183,15 +186,16 @@ def _ip_cases() -> 'list[Case]':
                 cases.append(Case(f'{kind}/{cut}/overlap/{"strict" if strict else "loose"}',
                                   kind, tuple(frames), streams, strict))
 
-        # unfragmented: one packet, offset 0 and MF clear
+        # unfragmented: one packet, offset 0 and MF clear, which IPv4 reassembly
+        # does not report (#2961) and IPv6 reassembles as an atomic fragment
         if kind == 'ipv4':
-            frame = ethernet(ipv4(IP_PAYLOAD, ident=0x0101), 0x0800)
+            label, frame, streams = 'unfragmented', ethernet(ipv4(IP_PAYLOAD, ident=0x0101), 0x0800), ()
         else:
-            frame = ethernet(ipv6_fragment(IP_PAYLOAD, ident=0x0101), 0x86DD)
-        header = _ip_header(kind, IP_PAYLOAD, len(IP_PAYLOAD), 0x0101)
+            label, frame = 'atomic', ethernet(ipv6_fragment(IP_PAYLOAD, ident=0x0101), 0x86DD)
+            streams = (Stream(IP_PAYLOAD, (1,), _ip_header(kind, IP_PAYLOAD, len(IP_PAYLOAD), 0x0101)),)
         for strict in (True, False):
-            cases.append(Case(f'{kind}/atomic/{"strict" if strict else "loose"}', kind, (frame,),
-                              (Stream(IP_PAYLOAD, (1,), header),), strict))
+            cases.append(Case(f'{kind}/{label}/{"strict" if strict else "loose"}', kind, (frame,),
+                              streams, strict))
 
         # two datagrams in flight, their fragments interleaved
         first = [_ip_frame(kind, IP_PAYLOAD, *piece, 0x2001)

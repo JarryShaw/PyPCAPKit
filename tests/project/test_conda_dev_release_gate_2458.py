@@ -50,7 +50,7 @@ import tempfile
 import unittest
 
 from tests import _workflows
-from tests._support import bash_argv
+from tests._support import bash_argv, scale_timeout
 from tests.project.test_release_gates import (NULL, UnsupportedExpression, conda_context, declared_if,
                                               evaluate_condition, job_blocks, job_runs, resolved_context,
                                               with_condition)
@@ -159,7 +159,7 @@ class TestGetVersionComputesDevRelease(unittest.TestCase):
             assert isinstance(script, str)
             result = subprocess.run(  # nosec: B603
                 bash_argv('-e', '-c', script, executable=str(BASH)),
-                cwd=root, env=env, capture_output=True, text=True, check=False, timeout=60)
+                cwd=root, env=env, capture_output=True, text=True, check=False, timeout=scale_timeout(60))
             self.assertEqual(result.returncode, 0, result.stderr)
             lines = dict(line.split('=', 1) for line in output.read_text(encoding='utf-8').splitlines() if line)
             return lines

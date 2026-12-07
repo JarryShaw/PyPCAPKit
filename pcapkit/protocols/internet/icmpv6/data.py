@@ -32,8 +32,10 @@ __all__ = [
 
     'NDOption', 'UnknownOption', 'LinkLayerAddressOption', 'PrefixInformationOption',
     'RedirectedHeaderOption', 'MTUOption', 'AdvertisementIntervalOption',
-    'HomeAgentInformationOption', 'NonceOption', 'RouteInformationOption', 'RDNSSOption',
-    'RAFlagsExtensionOption', 'DNSSLOption', 'CaptivePortalOption', 'PREF64Option',
+    'HomeAgentInformationOption', 'AddressListOption', 'NonceOption', 'RouteInformationOption',
+    'RDNSSOption', 'RAFlagsExtensionOption', 'DNSSLOption', 'CaptivePortalOption', 'PREF64Option',
+
+    'CompressedName', 'RawName',
 ]
 
 
@@ -264,12 +266,14 @@ class MLDv2Query(ICMPv6):
     #: (:rfc:`9777#section-5.1.9`).
     qqi: 'int'
     #: Number of source addresses, as on the wire (:rfc:`9777#section-5.1.10`);
-    #: more than :attr:`sources` holds where the data ends inside them.
+    #: more than :attr:`sources` holds where the data or the message ends
+    #: inside them.
     num_sources: 'int'
     #: Source addresses (:rfc:`9777#section-5.1.11`).
     sources: 'tuple[IPv6Address, ...]'
     #: Additional data (:rfc:`9777#section-5.1.12`), as captured; empty for a
-    #: conformant sender.
+    #: conformant sender, and the octets of a source the message ends inside
+    #: where :attr:`num_sources` runs past it (:issue:`3418`).
     data: 'bytes'
 
     if TYPE_CHECKING:
@@ -290,16 +294,22 @@ class MulticastAddressRecord(Data):
 
     #: Record type (:rfc:`9777#section-5.2.13`).
     record_type: 'Enum_RecordType'
-    #: Auxiliary data length, in 32-bit words.
+    #: Auxiliary data length, in 32-bit words (:rfc:`9777#section-5.2.7`), or
+    #: in octets under :data:`~pcapkit.utilities.config.MIMIC` ``'scapy'``
+    #: (:issue:`3435`).
     aux_data_len: 'int'
-    #: Number of source addresses, as on the wire.
+    #: Number of source addresses, as on the wire (:rfc:`9777#section-5.2.8`);
+    #: more than :attr:`sources` holds where the data or the message ends
+    #: inside them.
     num_sources: 'int'
     #: Multicast address the record pertains to.
     multicast_address: 'IPv6Address'
     #: Source addresses (:rfc:`9777#section-5.2.10`).
     sources: 'tuple[IPv6Address, ...]'
     #: Auxiliary data (:rfc:`9777#section-5.2.11`), as captured; empty for an
-    #: MLDv2 sender.
+    #: MLDv2 sender, and where the message ends inside :attr:`sources`, but
+    #: under :data:`~pcapkit.utilities.config.MIMIC` ``'scapy'``
+    #: (:issue:`3433`).
     aux_data: 'bytes'
 
     if TYPE_CHECKING:
@@ -325,10 +335,16 @@ class MLDv2Report(ICMPv6):
     flags: 'int'
     #: Number of multicast address records, as on the wire.
     num_records: 'int'
-    #: Multicast address records (:rfc:`9777#section-5.2.5`).
+    #: Multicast address records (:rfc:`9777#section-5.2.5`), at most
+    #: :attr:`num_records`.
     records: 'tuple[MulticastAddressRecord, ...]'
-    #: Additional data (:rfc:`9777#section-5.2.12`), as captured; empty for a
-    #: conformant sender.
+    #: Additional data (:rfc:`9777#section-5.2.12`), the octets past the
+    #: records as captured, empty for a conformant sender. Inside a frame they
+    #: hold the octets of a record counted whose first 20 octets the message
+    #: ends inside (:issue:`3434`), and those of a source the message ends inside
+    #: where a record's :attr:`~MulticastAddressRecord.num_sources` runs past
+    #: it (:issue:`3433`), under :data:`~pcapkit.utilities.config.MIMIC`
+    #: ``'scapy'`` past its Auxiliary Data (:issue:`3414`).
     data: 'bytes'
 
     if TYPE_CHECKING:
@@ -509,7 +525,9 @@ class LinkLayerAddressOption(NDOption):
     """
 
     #: Link-layer address, as captured, laid out and padded as the link's own
-    #: specification gives, e.g. six octets on Ethernet (:rfc:`2464#section-6`).
+    #: specification gives, e.g. six octets on Ethernet (:rfc:`2464#section-6`);
+    #: six whatever the Length under :data:`~pcapkit.utilities.config.MIMIC`
+    #: ``'scapy'`` (:issue:`3415`).
     link_layer_address: 'bytes'
 
     if TYPE_CHECKING:
@@ -627,6 +645,25 @@ class HomeAgentInformationOption(NDOption):
 
 
 @info_final
+class AddressListOption(NDOption):
+    """Data model for a Source or Target Address List option (:rfc:`3122#section-3.1`).
+
+    .. versionadded:: 1.10.0
+
+    """
+
+    #: Reserved, as captured.
+    reserved: 'bytes'
+    #: IPv6 addresses of the interface the Source or Target Link-Layer Address
+    #: option names.
+    addresses: 'tuple[IPv6Address, ...]'
+
+    if TYPE_CHECKING:
+        def __init__(self, type: 'Enum_NDOption', length: 'int', reserved: 'bytes',  # pylint: disable=unused-argument,multiple-statements,super-init-not-called,redefined-builtin,line-too-long
+                     addresses: 'tuple[IPv6Address, ...]') -> 'None': ...
+
+
+@info_final
 class NonceOption(NDOption):
     """Data model for a Nonce option (:rfc:`3971#section-5.3.2`).
 
@@ -705,10 +742,82 @@ class RAFlagsExtensionOption(NDOption):
 
 
 @info_final
+class CompressedName(Data):
+    """Data model for a DNS Search List name ending at a compression pointer, as Wireshark reads it.
+
+    :rfc:`8106#section-5.2` forbids the pointer. Under
+    :data:`~pcapkit.utilities.config.MIMIC` ``'wireshark'``, ``get_dns_name``
+    counts it from the name's own first octet and follows it (:issue:`3281`).
+
+    .. versionadded:: 1.10.0
+
+    """
+
+    #: Name in presentation form (:rfc:`1035#section-5.1`), the pointer
+    #: followed, as
+    #: :meth:`~pcapkit.protocols.internet.icmpv6.protocol.ICMPv6._read_dnssl_name`
+    #: reads it; :obj:`None` where Wireshark takes its pointers as looping, or
+    #: the name as too long.
+    name: 'Optional[str]'
+    #: Labels written in full before the pointer.
+    labels: 'tuple[bytes, ...]'
+    #: The pointer's offset, counted from the name's first octet.
+    pointer: 'int'
+
+    if TYPE_CHECKING:
+        def __init__(self, name: 'Optional[str]', labels: 'tuple[bytes, ...]', pointer: 'int') -> 'None': ...  # pylint: disable=unused-argument,multiple-statements,super-init-not-called,line-too-long
+
+
+@info_final
+class RawName(Data):
+    """Data model for a DNS Search List name kept as its octets, as Wireshark or Scapy reads it.
+
+    Under :data:`~pcapkit.utilities.config.MIMIC` ``'wireshark'``, a name whose
+    own labels hold a bitstring label (:rfc:`2673#section-3.1`), or run past
+    the option into the rest of the ICMPv6 message, neither of which
+    :rfc:`8106#section-5.2` allows, is read as one (:issue:`3326`). So is a
+    name of plain labels over the 255 octets of :rfc:`1035#section-2.3.4`
+    (:issue:`3327`), and one whose own labels hold another extended label
+    (:rfc:`6891#section-5`), up to that label's first octet (:issue:`3330`),
+    both with no :attr:`name`. Under ``'scapy'``, a name whose own labels
+    hold a label type other than a plain label or a pointer, or run past the
+    option (:issue:`3331`), one of plain labels holding an octet over
+    ``0x7F`` or ending at a pointer (:issue:`3382`), and one after a run of
+    zero octets, those zeros first (:issue:`3383`), are read as one, as
+    ``DomainNameListField.m2i`` reads them.
+
+    .. versionadded:: 1.10.0
+
+    """
+
+    #: Name in presentation form (:rfc:`1035#section-5.1`), as
+    #: :meth:`~pcapkit.protocols.internet.icmpv6.protocol.ICMPv6._read_dnssl_name`
+    #: or, under ``'scapy'``,
+    #: :meth:`~pcapkit.protocols.internet.icmpv6.protocol.ICMPv6._read_dnssl_m2i`
+    #: reads it; :obj:`None` where Wireshark takes its pointers as looping,
+    #: the name as too long, or its own labels as holding another extended
+    #: label.
+    name: 'Optional[str]'
+    #: The name's octets in the option, as captured, up to the option's end
+    #: where the name runs past it; under ``'scapy'``, from the first of a run
+    #: of zero octets ahead of it.
+    data: 'bytes'
+
+    if TYPE_CHECKING:
+        def __init__(self, name: 'Optional[str]', data: 'bytes') -> 'None': ...  # pylint: disable=unused-argument,multiple-statements,super-init-not-called,line-too-long
+
+
+@info_final
 class DNSSLOption(NDOption):
     """Data model for a DNS Search List option (:rfc:`8106#section-5.2`).
 
     .. versionadded:: 1.9.0
+
+    .. versionchanged:: 1.10.0
+
+       :attr:`domain_names` may hold a :class:`CompressedName` (:issue:`3281`)
+       or a :class:`RawName` (:issue:`3326`, :issue:`3327`, :issue:`3330`,
+       :issue:`3331`, :issue:`3382`, :issue:`3383`).
 
     """
 
@@ -716,14 +825,25 @@ class DNSSLOption(NDOption):
     reserved: 'bytes'
     #: Lifetime, in seconds; all ones for infinity.
     lifetime: 'int'
-    #: Domain names, in presentation form (:rfc:`1035#section-5.1`).
-    domain_names: 'tuple[str, ...]'
-    #: Octets past the last name, as captured; zeros for a conformant sender.
+    #: Domain names, in presentation form (:rfc:`1035#section-5.1`); under
+    #: :data:`~pcapkit.utilities.config.MIMIC` ``'wireshark'``, one ending at a
+    #: compression pointer as a :class:`CompressedName`, and one whose own
+    #: labels hold an extended label, run past the option or are over 255
+    #: octets as a :class:`RawName`; under ``'scapy'``, one whose own labels
+    #: hold a label type other than a plain label or a pointer, or run past
+    #: the option, one of plain labels holding an octet over ``0x7F`` or
+    #: ending at a pointer, or one after a run of zero octets, as a
+    #: :class:`RawName`.
+    domain_names: 'tuple[str | CompressedName | RawName, ...]'
+    #: Octets past the last name, as captured; zeros for a conformant sender,
+    #: or from the first name holding a compression pointer on (:issue:`3268`),
+    #: which ``'wireshark'`` and ``'scapy'`` read as a name instead. Under
+    #: ``'scapy'``, only zeros, as it reads a name after them.
     padding: 'bytes'
 
     if TYPE_CHECKING:
         def __init__(self, type: 'Enum_NDOption', length: 'int', reserved: 'bytes', lifetime: 'int',  # pylint: disable=unused-argument,multiple-statements,super-init-not-called,redefined-builtin,line-too-long
-                     domain_names: 'tuple[str, ...]', padding: 'bytes') -> 'None': ...
+                     domain_names: 'tuple[str | CompressedName | RawName, ...]', padding: 'bytes') -> 'None': ...
 
 
 @info_final

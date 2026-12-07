@@ -66,6 +66,79 @@ Octets      Bits        Name                               Description
    .. automethod:: _make_data
    .. automethod:: _make_group_record
 
+.. _mimic-mode-igmpv3:
+
+Mimic Mode
+----------
+
+Under :envvar:`PCAPKIT_MIMIC`, each site below follows the engine it names,
+by the rules on :ref:`Engine Support <mimic-mode>`.
+
+.. list-table::
+   :header-rows: 1
+   :widths: 26 14 60
+   :merge-leading:
+
+   * - Site
+     - Value
+     - Behaviour
+   * - IGMPv3, a Query's Additional Data,
+       :class:`~pcapkit.protocols.internet.igmpv3.schema.QueryExtension`
+     - unset
+     - the octets past the source list are the Query's payload, read and
+       rebuilt silently whatever their length. A fresh construction with them
+       is refused, as a sender includes none (:rfc:`3376#section-4.1.10`)
+   * -
+     - ``wireshark``
+     - as unset, but a fresh construction with them is built, as
+       ``dissect_igmp_v3_query`` reads the sources Number of Sources counts and
+       leaves the octets past them undissected and unflagged
+       (:file:`dissectors/packet-igmp.c`)
+   * -
+     - ``dpkt``
+     - as unset: ``IGMP`` reads the 8 octets every IGMP message opens with, and
+       no source-list extension (:file:`dpkt/igmp.py`)
+   * -
+     - ``scapy``
+     - as unset, but a fresh construction with them is built, as Scapy 2.8.0's
+       ``IGMPv3_MQ`` reads the sources ``numsrc`` counts and the octets past
+       them as a ``Raw``, and builds a ``Raw`` past its sources
+       (:file:`scapy/layers/igmp.py`)
+   * - IGMPv3, a Report's Additional Data,
+       :class:`~pcapkit.protocols.internet.igmpv3.schema.GroupRecordField`
+     - unset
+     - the octets past the records Number of Group Records counts are the
+       Report's payload, read and rebuilt silently whatever their length, and
+       no record is read from them; inside a frame, so are those of a record it
+       counts whose first 8 octets the message ends inside. On its own, where
+       the end of the data is a cut, such a record is read as cut. A fresh
+       construction with them is refused, as a sender includes none
+       (:rfc:`3376#section-4.2.11`)
+   * -
+     - ``wireshark``
+     - as unset, but a fresh construction with them is built, as
+       ``dissect_igmp_v3_report`` reads the records Number of Group Records
+       counts and leaves the octets past them undissected and unflagged. A
+       count past the records present reads as unset, though Wireshark ends
+       the frame "Malformed Packet" where a record it counts runs past the
+       message, as the record counted is read as one, its refusal left to
+       :issue:`3458` (:file:`dissectors/packet-igmp.c`)
+   * -
+     - ``dpkt``
+     - as unset: ``IGMP`` reads the 8 octets every IGMP message opens with, and
+       no group record (:file:`dpkt/igmp.py`)
+   * -
+     - ``scapy``
+     - as unset, but a fresh construction with them is built, as Scapy 2.8.0's
+       ``IGMPv3_MR`` reads the records ``numgrp`` counts and the octets past
+       them as a ``Raw``, and builds a ``Raw`` past its records. Where too few
+       octets are left for a record it counts, Scapy keeps them as a ``Raw``
+       among its records, while :mod:`pcapkit` reads them as unset, as a record
+       takes 8 octets ahead of its sources: inside a frame fewer are no record
+       but the Report's payload, and on its own the end of the data is a cut
+       (:issue:`2880`), so they are a record cut short
+       (:file:`scapy/layers/igmp.py`)
+
 Header Schemas
 --------------
 
@@ -88,6 +161,10 @@ Header Schemas
    :show-inheritance:
 
 .. autoclass:: pcapkit.protocols.internet.igmpv3.schema.GroupRecord
+   :members:
+   :show-inheritance:
+
+.. autoclass:: pcapkit.protocols.internet.igmpv3.schema.GroupRecordField
    :members:
    :show-inheritance:
 

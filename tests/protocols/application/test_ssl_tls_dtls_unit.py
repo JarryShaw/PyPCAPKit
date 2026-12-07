@@ -132,19 +132,19 @@ class SSLFamilyUnitTests(unittest.TestCase):
         with self.assertRaises(ProtocolError):
             TLS(wire, len(wire))
 
-    def test_client_hello_with_an_odd_cipher_suites_length_raises(self) -> None:
-        """An odd ``cipher_suites`` length byte count has no RFC-compliant decoding.
+    def test_client_hello_with_an_odd_cipher_suites_length_warns(self) -> None:
+        """An odd ``cipher_suites`` length byte count has no RFC-compliant decoding (#3272).
 
-        Without this check the trailing, incomplete pair decoded as one lone
-        octet rather than failing, and rebuilding padded it back out to 2
-        octets -- a round-trip that silently lost byte-exactness instead of
-        refusing to parse. ``TLS`` parses through its dispatching :meth:`read`,
-        so this also pins that the version sniff, which decodes the same
-        ``ClientHello``, does not swallow the failure.
+        The vector is kept as its octets, so a rebuild is byte-exact rather than
+        padding the lone octet out to a pair, and the parse warns of it once:
+        ``TLS`` parses through its dispatching :meth:`read`, so this also pins
+        that the version sniff, which decodes the same ``ClientHello``, adds no
+        second warning. A construction refuses it.
 
         """
         from pcapkit.protocols.application.tls.protocol import TLS
         from pcapkit.utilities.exceptions import ProtocolError
+        from pcapkit.utilities.warnings import ProtocolWarning
 
         version = b'\x03\x03'
         random = bytes(32)
@@ -155,8 +155,15 @@ class SSLFamilyUnitTests(unittest.TestCase):
         body = version + random + session_id + cipher_suites + compression
         handshake = b'\x01' + len(body).to_bytes(3, 'big') + body
         wire = b'\x16\x03\x03' + len(handshake).to_bytes(2, 'big') + handshake
-        with self.assertRaises(ProtocolError):
-            TLS(wire, len(wire))
+        with self.assertWarnsRegex(ProtocolWarning, 'cipher_suites: an odd number of octets') as caught:
+            parsed = TLS(wire, len(wire))
+        self.assertEqual(len(caught.warnings), 1)
+        hello = parsed.info.content[0].body
+        self.assertEqual(hello.cipher_suites, b'\x13\x01\x00')
+        with self.assertWarns(ProtocolWarning):
+            self.assertEqual(TLS.from_data(parsed.info).data, wire)
+        with self.assertRaisesRegex(ProtocolError, 'cipher_suites: an odd number of octets'):
+            TLS.from_fields(content_type=22, content=parsed.info.content)
 
     def test_client_hello_with_excess_octets_raises(self) -> None:
         from pcapkit.protocols.application.tls.protocol import TLS
@@ -625,7 +632,13 @@ def _tls_client_hello_wire(*, supported_versions: 'bytes | None' = None,
 
 def _dtls_client_hello_wire(*, supported_versions: 'bytes | None' = None,
                             record_version: bytes = b'\xfe\xfd') -> bytes:
-    """A minimal, well-formed DTLS ``ClientHello`` record, unfragmented."""
+    """A minimal, well-formed DTLS ``ClientHello`` record, unfragmented.
+
+    With ``supported_versions``, an empty ``extended_main_secret`` follows it, as a
+    DTLS 1.3 ``ClientHello``'s extensions take 8 octets or more (RFC 9147,
+    section 5.3; #3272).
+
+    """
     version = b'\xfe\xfd'
     random = bytes(32)
     session_id = b'\x00'
@@ -634,7 +647,8 @@ def _dtls_client_hello_wire(*, supported_versions: 'bytes | None' = None,
     compression = b'\x01\x00'
     body = version + random + session_id + cookie + cipher_suites + compression
     if supported_versions is not None:
-        extension = (43).to_bytes(2, 'big') + len(supported_versions).to_bytes(2, 'big') + supported_versions
+        extension = ((43).to_bytes(2, 'big') + len(supported_versions).to_bytes(2, 'big') + supported_versions
+                     + (23).to_bytes(2, 'big') + bytes(2))
         body += len(extension).to_bytes(2, 'big') + extension
     frag_header = (0).to_bytes(2, 'big') + (0).to_bytes(3, 'big') + len(body).to_bytes(3, 'big')
     handshake = b'\x01' + len(body).to_bytes(3, 'big') + frag_header + body
@@ -1189,7 +1203,9 @@ class DatagramRecordTests(unittest.TestCase):
                            ('a header cut short', self.CCS[:12]),
                            ('a length past the datagram', self.CCS[:11] + b'\x00\x05\x01'),
                            ('a unified header with a connection ID', b'\x34\x07\x00\x10' + bytes(16)),
-                           ('a unified header cut short', b'\x2c\x00\x01')):
+                           ('a unified header cut short', b'\x2c\x00\x01'),
+                           # a ciphertext under the record-number sample (#3272)
+                           ('a unified header short of the sample', b'\x25\x07\x00\x0f' + bytes(15))):
             with self.subTest(tail=name):
                 proto, caught = self._udp(self.CCS + self.ALERT + tail)
                 self.assertEqual(str(proto.protochain), 'UDP:DTLS 1.2:DTLS 1.2:Raw')  # type: ignore[attr-defined]
@@ -1203,12 +1219,9 @@ class DatagramRecordTests(unittest.TestCase):
         """``beholder`` keeps the record, and everything after it, as ``Raw`` (ruling A on #2517)."""
         from pcapkit.protocols.transport.udp.protocol import UDP
 
-        too_short = b'\x25\x07\x00\x0f' + bytes(15)  # a ciphertext under the record-number sample
         for name, bad, error in (
                 ('a ClientHello short of its fields', self.MALFORMED_HELLO,
-                 r'^DTLS 1\.2: invalid format: client_hello\.random runs past'),
-                ('a unified-header record short of the sample', too_short,
-                 r'^DTLS 1\.3: invalid format: ciphertext is shorter than the record-number sample')):
+                 r'^DTLS 1\.2: invalid format: client_hello\.random runs past'),):
             with self.subTest(record=name):
                 payload = self.CCS + self.ALERT + bad + self.CCS
                 proto, caught = self._udp(payload)

@@ -129,6 +129,12 @@ class TestTrialParseWarnings(unittest.TestCase):
 
         return [str(item.message) for item in caught if issubclass(item.category, SchemaWarning)]
 
+    def _reported(self, caught: 'list[warnings.WarningMessage]') -> 'list[str]':
+        """Messages of the :class:`SchemaWarning` and :class:`ProtocolWarning` among ``caught``."""
+        from pcapkit.utilities.warnings import ProtocolWarning, SchemaWarning
+
+        return [str(item.message) for item in caught if issubclass(item.category, (SchemaWarning, ProtocolWarning))]
+
     def _extract(self, octets: 'bytes', name: 'str') -> 'tuple[Any, list[warnings.WarningMessage]]':
         """Extract ``octets`` in memory, with the warnings it reports."""
         from pcapkit.foundation.extraction import Extractor
@@ -271,7 +277,9 @@ class TestTrialParseWarnings(unittest.TestCase):
 
         Nothing replaces it when it raises, so even a discarding block cannot
         drop its warnings: they are reported as they are raised. Under
-        ``beholder`` the same cut is held and dropped with the layer (#2516).
+        ``beholder`` the same layer is held and dropped with its warnings (#2516).
+        Its MSS option's Length of 3 warns as it is read on (#3236, #3258), and
+        the SACK option after it runs past the options, which the list refuses.
         """
         from pcapkit.protocols.link.ethernet.protocol import Ethernet
         from pcapkit.protocols.misc.raw.protocol import Raw
@@ -290,7 +298,7 @@ class TestTrialParseWarnings(unittest.TestCase):
                           _short_of_hint(Raw, 0), _short_of_hint(NeedsAnInstance, 10 ** 6)],  # type: ignore[arg-type]
                          [True, False, False, True])
 
-        frame = FRAMES[0][:62]  # TCP cut to 24 octets, past its hint, raises
+        frame = FRAMES[0][:58] + bytes.fromhex('02030505')  # TCP of 24 octets, past its hint, raises
         segment = frame[38:]
         with warnings.catch_warnings(record=True) as caught:
             warnings.simplefilter('always')
@@ -298,14 +306,18 @@ class TestTrialParseWarnings(unittest.TestCase):
                 with hold_warnings() as outer:
                     outer.discard = True
                     ProtocolBase._parse_next_layer(TCP, segment, len(segment))  # pylint: disable=protected-access
-        self.assertEqual(self._schema(caught), ['packet length < 0: -95'])
+        self.assertEqual(self._reported(caught), [
+            'Field options has an option whose Length disagrees with its fields: '
+            '<Option.Maximum_Segment_Size: 2> at offset 0 of 4 declares 3 octet(s), fewer than its fields take',
+            'packet length < 0: -1',
+        ])
 
         with warnings.catch_warnings(record=True) as caught:
             warnings.simplefilter('always')
             parsed = ProtocolBase._parse_next_layer(Ethernet, frame, len(frame))  # pylint: disable=protected-access
         self.assertEqual(str(parsed.protochain), 'Ethernet:IPv4:TCP')
         self.assertIsInstance(parsed.payload.payload, Raw)
-        self.assertEqual(self._schema(caught), [])
+        self.assertEqual(self._reported(caught), [])
 
     def test_error_filter_chains_match_holding_nothing(self) -> None:
         """Under ``error``, every cut of :data:`FRAMES` parses to the chain it has holding nothing.

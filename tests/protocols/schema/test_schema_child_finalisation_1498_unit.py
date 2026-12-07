@@ -24,6 +24,8 @@ import subprocess  # nosec: B404
 import sys
 import unittest
 
+from tests._support import scale_timeout
+
 ROOT = os.path.dirname(os.path.dirname(os.path.dirname(os.path.dirname(os.path.abspath(__file__)))))
 
 #: Parent, child, and the octets each is unpacked from; ``synthetic`` is declared
@@ -70,7 +72,7 @@ def build(model: 'str', order: 'str') -> 'dict':
     """Build ``model``'s parent and child in ``order``, in a fresh interpreter."""
     module, parent, child, pdata, cdata = MODELS[model]
     proc = subprocess.run([sys.executable, '-c', SCRIPT, module, parent, child, pdata, cdata, order],  # nosec: B603
-                          cwd=ROOT, capture_output=True, text=True, timeout=120, check=False)
+                          cwd=ROOT, capture_output=True, text=True, timeout=scale_timeout(120), check=False)
     if proc.returncode:
         raise AssertionError(proc.stderr)
     return json.loads(proc.stdout.splitlines()[-1])

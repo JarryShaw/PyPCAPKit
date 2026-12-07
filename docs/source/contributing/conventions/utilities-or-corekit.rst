@@ -157,7 +157,7 @@ own modules are its protocol, data, schema and const modules. So
 :func:`~pcapkit.corekit.schema.jumbogram.jumbo_payload_length`, which the IPv6
 pseudo-header and the Scapy toolkit read as well as IPv6 itself, is in
 :mod:`pcapkit.corekit.schema.jumbogram`, while
-:func:`~pcapkit.protocols.internet.ipv6.schema.jumbogram_error`, which only IPv6
+:func:`~pcapkit.protocols.internet.ipv6.schema.jumbogram_errors`, which only IPv6
 calls, stays in :mod:`pcapkit.protocols.internet.ipv6.schema`. The IPv6 option
 helpers in :mod:`pcapkit.protocols.internet.ipv6_ext.schema` belong to the HOPOPT
 and IPv6-Opts headers that share them, and stay there too.

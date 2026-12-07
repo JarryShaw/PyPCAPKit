@@ -32,6 +32,7 @@ import unittest
 from typing import TYPE_CHECKING
 
 from tests import _workflows
+from tests._support import scale_timeout
 from tests.project.test_release_conda_scripts_1967 import read_outputs
 from util import release_conda
 
@@ -155,7 +156,7 @@ class NoConvertTests(unittest.TestCase):
                          TMPDIR=temp, GITHUB_OUTPUT=str(output), FAKE_SUBDIR=built,
                          PCAPKIT_VERSION='1.0', PCAPKIT_BUILD='0', PCAPKIT_CONDA_OS=label,
                          PCAPKIT_PYTHON_VERSION='3.15'),
-                capture_output=True, text=True, check=False, timeout=60)
+                capture_output=True, text=True, check=False, timeout=scale_timeout(60))
             written = dict(read_outputs(output.read_text(encoding='utf-8')))
         found = written['packages'].splitlines() if 'packages' in written else []
         return result.returncode, result.stdout + result.stderr, [path.split('/')[-2] for path in found]
@@ -295,7 +296,7 @@ class SmokeArchitectureTests(unittest.TestCase):
             package.write_bytes(bz2.compress(buffer.getvalue()))
             result = subprocess.run(  # nosec: B603
                 [sys.executable, str(ROOT / 'util' / 'conda_vendor.py'), '--smoke', str(package)],
-                capture_output=True, text=True, check=False, timeout=120)
+                capture_output=True, text=True, check=False, timeout=scale_timeout(120))
         return result.returncode, result.stdout + result.stderr
 
     NOARCH = {'subdir': 'noarch', 'noarch': 'python'}

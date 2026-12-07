@@ -22,6 +22,7 @@ from pcapkit.corekit.fields.collections import ListField
 from pcapkit.corekit.fields.misc import ConditionalField, PayloadField, SchemaField, SwitchField
 from pcapkit.corekit.fields.numbers import EnumField, NumberField, UInt8Field, UInt32Field
 from pcapkit.corekit.fields.strings import BitField, BytesField, PaddingField
+from pcapkit.protocols.application.http.const import _HTTP2_FRAME_SIZE
 from pcapkit.protocols.schema import EnumSchema, Schema, schema_final
 from pcapkit.utilities.logging import SPHINX_TYPE_CHECKING
 
@@ -91,12 +92,52 @@ def http_frame_selector(pkt: 'dict[str, Any]') -> 'Field':
         :class:`~pcapkit.protocols.application.httpv2.schema.FrameType`
         instance.
 
+    .. versionchanged:: 1.10.0
+
+       A frame of fixed size whose Length ends inside its fields is read as a
+       cut there, which the frame's short read records (:issue:`3273`).
+
     """
     type = cast('Enum_Frame', pkt['type'])
     schema = FrameType.registry[type]
     # Bounded by the declared Length, leaving the next frame for the payload,
     # and by the buffer, so ``HTTPv2.read`` rejects a Length nothing backs.
-    return SchemaField(length=min(pkt['length'], pkt['__length__']), schema=schema)
+    length = min(pkt['length'], pkt['__length__'])
+    if pkt['length'] < _HTTP2_FRAME_SIZE.get(type, 0):
+        return SchemaField(length=length, schema=schema, packet={'__data_end__': True})
+    return SchemaField(length=length, schema=schema)
+
+
+def _padding_length(pkt: 'dict[str, Any]') -> 'int':
+    """Octets of padding a padded frame holds: its Pad Length, but no more than the
+    octets its Length leaves after the fields before the padding (:issue:`3273`).
+
+    Args:
+        pkt: Packet data, past those fields.
+
+    Returns:
+        The Pad Length, or the octets left where fewer. Packing, or past fields that
+        overran the frame, where ``__length__`` is below zero, the Pad Length.
+
+    """
+    left = cast('int', pkt['__length__'])
+    return pkt['pad_len'] if left < 0 else min(pkt['pad_len'], left)
+
+
+def _settings_length(pkt: 'dict[str, Any]') -> 'int':
+    """Octets of a ``SETTINGS`` frame its whole 6-octet settings take (:issue:`3273`).
+
+    Args:
+        pkt: Packet data.
+
+    Returns:
+        The frame's octets down to a multiple of 6, leaving the rest for
+        :meth:`HTTPv2.read <pcapkit.protocols.application.httpv2.protocol.HTTPv2.read>`
+        to keep. Packing, where ``__length__`` is unknown, ``__length__``.
+
+    """
+    length = cast('int', pkt['__length__'])
+    return length - length % 6 if length > 0 else length
 
 
 @schema_final
@@ -215,11 +256,11 @@ class DataFrame(FrameType, code=Enum_Frame.DATA):
     # unpadded frame reads no data; the guard leaves ``pad_len`` (``NO_VALUE``) unread.
     #: Data.
     data: 'bytes' = BytesField(length=lambda pkt: pkt['__length__'] - (
-        pkt['pad_len'] if pkt['flags']['bit_3'] else 0
+        _padding_length(pkt) if pkt['flags']['bit_3'] else 0
     ))
     #: Padding.
     padding: 'bytes' = ConditionalField(
-        PaddingField(length=lambda pkt: pkt['pad_len']),
+        PaddingField(length=_padding_length),
         lambda pkt: pkt['flags']['bit_3'],  # PADDED
     )
 
@@ -260,11 +301,11 @@ class HeadersFrame(FrameType, code=Enum_Frame.HEADERS):
     # NOTE: Parenthesised as in ``DataFrame.data``.
     #: Header block fragment.
     fragment: 'bytes' = BytesField(length=lambda pkt: pkt['__length__'] - (
-        pkt['pad_len'] if pkt['flags']['bit_3'] else 0
+        _padding_length(pkt) if pkt['flags']['bit_3'] else 0
     ))
     #: Padding.
     padding: 'bytes' = ConditionalField(
-        PaddingField(length=lambda pkt: pkt['pad_len']),
+        PaddingField(length=_padding_length),
         lambda pkt: pkt['flags']['bit_3'],  # PADDED
     )
 
@@ -323,7 +364,7 @@ class SettingsFrame(FrameType, code=Enum_Frame.SETTINGS):
 
     #: Settings.
     settings: 'list[SettingPair]' = ListField(
-        length=lambda pkt: pkt['__length__'],
+        length=_settings_length,
         item_type=SchemaField(length=6, schema=SettingPair),
     )
 
@@ -354,11 +395,11 @@ class PushPromiseFrame(FrameType, code=Enum_Frame.PUSH_PROMISE):
     # NOTE: Parenthesised as in ``DataFrame.data``.
     #: Header block fragment.
     fragment: 'bytes' = BytesField(length=lambda pkt: pkt['__length__'] - (
-        pkt['pad_len'] if pkt['flags']['bit_3'] else 0
+        _padding_length(pkt) if pkt['flags']['bit_3'] else 0
     ))
     #: Padding.
     padding: 'bytes' = ConditionalField(
-        PaddingField(length=lambda pkt: pkt['pad_len']),
+        PaddingField(length=_padding_length),
         lambda pkt: pkt['flags']['bit_3'],  # PADDED
     )
 

@@ -59,6 +59,7 @@ from pcapkit.const.reg.transtype import TransType as Enum_TransType
 from pcapkit.corekit.const.ip_header import IPV4_HEADER_LEN
 from pcapkit.corekit.module import ModuleDescriptor
 from pcapkit.corekit.multidict import OrderedMultiDict
+from pcapkit.corekit.schema.declared_length import declared_octets, keep_declared, replay_declared
 from pcapkit.corekit.schema.ipaddress import parse_ip_address
 from pcapkit.corekit.schema.padding import pad_length
 from pcapkit.corekit.schema.short_read import cut_on_its_own, ends_inside_option, fill_short_options
@@ -106,8 +107,10 @@ from pcapkit.protocols.internet.ipv4.schema import SSROption as Schema_SSROption
 from pcapkit.protocols.internet.ipv4.schema import TROption as Schema_TROption
 from pcapkit.protocols.internet.ipv4.schema import TSOption as Schema_TSOption
 from pcapkit.protocols.internet.ipv4.schema import UnassignedOption as Schema_UnassignedOption
+from pcapkit.protocols.internet.ipv4.schema import option_length
 from pcapkit.protocols.schema import Schema
 from pcapkit.utilities import config
+from pcapkit.utilities.conformance import anomalous, nonconforming
 from pcapkit.utilities.exceptions import ProtocolError
 from pcapkit.utilities.warnings import ProtocolWarning, RegistryWarning, warn
 
@@ -268,6 +271,26 @@ class IPv4(IP[Data_IPv4, Schema_IPv4],
        a name with :meth:`~pcapkit.protocols.protocol.Protocol.resolve_index`
        first (:issue:`2594`).
 
+    .. versionchanged:: 1.10.0
+
+       * A Record Route, Loose or Strict Source Route pointer below 4, or a
+         Timestamp pointer below 5 (:rfc:`791#section-3.1`), is warned of on a
+         parse, rather than refused, and refused on a construction alone; under
+         :data:`~pcapkit.utilities.config.MIMIC`, neither (:issue:`3267`), but
+         for a route pointer under ``'wireshark'``, which flags it
+         (:issue:`3316`).
+       * A route pointer that misses an address boundary, or a Timestamp
+         pointer that misses an entry boundary, which :rfc:`791#section-3.1` is
+         silent on, is warned of on a parse, a rebuild and a construction;
+         under :data:`~pcapkit.utilities.config.MIMIC`, only a route pointer,
+         and under ``'wireshark'`` alone (:issue:`3280`).
+       * A Total Length below the header length, which :rfc:`791#section-3.1`
+         is silent on, is warned of on a parse, a rebuild and a construction:
+         one of 0 unless :data:`~pcapkit.utilities.config.MIMIC` is set, and
+         another unless it is ``'dpkt'`` or ``'scapy'``. Under ``'scapy'`` the
+         rest of the data after such another is the payload, as after 0, rather
+         than the trailer (:issue:`3361`).
+
     """
 
     ##########################################################################
@@ -374,6 +397,16 @@ class IPv4(IP[Data_IPv4, Schema_IPv4],
                 cuts back to it, unless the data ends inside an option
                 (:issue:`2880`).
 
+        Warns:
+            ProtocolWarning: If the Total Length is below the header length, which
+                :rfc:`791#section-3.1` is silent on, through
+                :func:`~pcapkit.utilities.conformance.anomalous`: a Total Length of
+                0, read as TCP segmentation offload leaves it, the rest of the data
+                its payload, unless :data:`~pcapkit.utilities.config.MIMIC` is set;
+                another unless it is ``'dpkt'`` or ``'scapy'``, the rest of the data
+                then its trailer. Under ``'scapy'`` the rest of the data after such
+                another is its payload, as after 0 (:issue:`3361`).
+
         """
         if length is None:
             length = len(self)
@@ -423,7 +456,8 @@ class IPv4(IP[Data_IPv4, Schema_IPv4],
             options = self._read_ipv4_options(_optl)
             if overrun and ends_inside_option(options, len(self) - IPV4_HEADER_LEN):
                 raise ProtocolError(error)
-            _used = sum(opt.length for _, opt in options.items(multi=True))
+            # NOTE: An option an engine framed by its fields took them, which ``__declared__`` holds (#3296).
+            _used = sum(len(replay_declared(opt) or b'') or opt.length for _, opt in options.items(multi=True))
             ipv4.__update__([
                 ('options', options),
                 # octets after the End of Option List, as captured
@@ -438,6 +472,19 @@ class IPv4(IP[Data_IPv4, Schema_IPv4],
                 ('checksum_status', verify_checksum(self.alias, self._data[:ipv4.hdr_len], schema.chksum,
                                                     offload=(b'\x00\x00',))),
             ])
+
+        # RFC 791 (section 3.1) is silent on a Total Length below the header length, so it
+        # is read on, as below, and reported (#3361). Wireshark, by default, DPKT and
+        # Scapy read 0 as TSO's silently; Wireshark flags another ``ei_ip_bogus_ip_length``,
+        # which DPKT and Scapy read silently. One the cut left as zero is the short read's.
+        if ipv4.len < ipv4.hdr_len and not cut_on_its_own(schema, 'length'):
+            if ipv4.len:
+                anomalous(f'{self.alias}: Total Length {ipv4.len} is below its header length {ipv4.hdr_len}, '
+                          'so the rest of the data is its trailer',
+                          mimic='accept' if config.MIMIC in ('dpkt', 'scapy') else None)
+            else:
+                anomalous(f"{self.alias}: Total Length 0 is read as TCP segmentation offload's, "
+                          'so the rest of the data is its payload', mimic='accept' if config.MIMIC else None)
 
         # NOTE: Octets captured past the Total Length belong to this layer, as its own length
         # leaves them out of the payload, and the rebuild keeps them as captured (#1209).
@@ -454,24 +501,22 @@ class IPv4(IP[Data_IPv4, Schema_IPv4],
             'dst': ipv4.dst,
         })
 
+        # NOTE: A zero Total Length is TSO's, so the rest of the frame is payload; one under the header is
+        # a "Bogus IP length", the rest trailer, or payload under Scapy (#3361). Both are written back (#1547).
+        rest = not ipv4.len or (ipv4.len < ipv4.hdr_len and config.MIMIC == 'scapy')
         # NOTE: A capture ending at or inside the header has no payload; a zero length
         # makes it a ``NoPayload`` rather than a default-filled header (#1167).
         if len(self) > ipv4.hdr_len:
-            # NOTE: A zero Total Length is TSO's, so the rest of the frame is payload; one under the
-            # header is a "Bogus IP length", so the rest is trailer. Both are written back (#1547).
-            if ipv4.len == 0:
-                _plen = len(self) - ipv4.hdr_len
-            else:
-                _plen = max(ipv4.len - ipv4.hdr_len, 0)
+            _plen = len(self) - ipv4.hdr_len if rest else max(ipv4.len - ipv4.hdr_len, 0)
         else:
             _plen = 0
 
         # NOTE: A later fragment has no upper-layer header (:rfc:`791#section-3.2`), so its octets
         # stay Raw and ``'UDP' in frame`` does not hold (#1553); reassembly takes them as captured.
         proto = None if ipv4.offset else ipv4.protocol
-        # NOTE: A Total Length of 0 declares none, so the frame's lengths are the
-        # only record of a cut and the payload keeps them (#2689).
-        declared = bool(ipv4.len)
+        # NOTE: A Total Length the payload reads past, 0 or one under Scapy, declares none, so the
+        # frame's lengths are the only record of a cut and the payload keeps them (#2689, #3361).
+        declared = not rest
         if config.CHECKSUM_VERIFY:
             # NOTE: An upper layer checksummed alone, as ICMP is, is not verified
             # in a fragment; see pcapkit.corekit.checksum.internet (#2470).
@@ -812,7 +857,16 @@ class IPv4(IP[Data_IPv4, Schema_IPv4],
             Extracted IPv4 options.
 
         Raises:
-            ProtocolError: If the parsed options total more than ``length`` octets.
+            ProtocolError: If the parsed options total more than ``length`` octets,
+                or the capture cut an option before its Length.
+
+        .. versionchanged:: 1.10.0
+
+           An option whose Length disagrees with its fields, which the option
+           list warns of, is read from its fields, and its data keeps the octets
+           that Length declares for the rebuild to write, through
+           :func:`~pcapkit.corekit.schema.declared_length.keep_declared`
+           (:issue:`3258`).
 
         """
         counter = 0                   # length of read option list
@@ -828,11 +882,17 @@ class IPv4(IP[Data_IPv4, Schema_IPv4],
                             getattr(self, meth_name, self._read_opt_unassigned))
             else:
                 meth = name[0]
+
+            # NOTE: The zero a cut leaves of a Length declares nothing to read the option by.
+            record = schema.__dict__.get('__short_read__')
+            if record is not None and record[0] == 'length':
+                raise ProtocolError(f'{self.alias}: [OptNo {kind}] option cut before its length')
             data = meth(schema, options=options)
 
-            # record option data
-            counter += data.length
-            options.add(kind, data)
+            # record option data, by the octets it took where an engine framed it by its fields (#3296)
+            declared = declared_octets(schema, option_length)
+            counter += data.length if declared is None else len(declared)
+            options.add(kind, keep_declared(data, declared))
 
             # break when End of Option List (EOOL) triggered
             if kind == Enum_OptionNumber.EOOL:
@@ -916,6 +976,14 @@ class IPv4(IP[Data_IPv4, Schema_IPv4],
         else:
             for key, option in options.items(multi=True):
                 code = self._make_index(key, Enum_OptionNumber, bits=8, name='option type')
+
+                # NOTE: One whose Length disagreed with its fields is the octets that Length declared (#3258).
+                declared = replay_declared(option)
+                if declared is not None:
+                    options_list.append(declared)
+                    total_length += len(declared)
+                    continue
+
                 name = self._lookup_registry(self.__option__, code)
                 if isinstance(name, str):
                     meth_name = f'_make_opt_{name}'
@@ -1067,21 +1135,47 @@ class IPv4(IP[Data_IPv4, Schema_IPv4],
             Parsed option data.
 
         Raises:
-            ProtocolError: If option is malformed.
+            ProtocolError: If the route is no whole number of addresses; or, on a
+                construction, if the pointer is below 4, the smallest legal value
+                (:rfc:`791#section-3.1`), unless
+                :data:`~pcapkit.utilities.config.MIMIC` is ``'dpkt'`` or ``'scapy'``,
+                which read one silently. A ``length`` ending before the pointer is
+                the option list's to report (:issue:`3258`).
+
+        Warns:
+            ProtocolWarning: If, on a parse or a rebuild, the pointer is below 4,
+                unless :data:`~pcapkit.utilities.config.MIMIC` is ``'dpkt'`` or
+                ``'scapy'``, which read one silently where Wireshark flags it
+                (:issue:`3316`); the slots are then read as for a pointer of 4, as
+                :func:`~pcapkit.utilities.conformance.nonconforming` reads on. Or,
+                on a construction too, if it misses an address boundary, which
+                :rfc:`791#section-3.1` is silent on, unless
+                :data:`~pcapkit.utilities.config.MIMIC` is ``'dpkt'`` or ``'scapy'``;
+                the slots before the address it points inside are then the route,
+                as :func:`~pcapkit.utilities.conformance.anomalous` reads on.
 
         """
-        if schema.length < 3 or (schema.length - 3) % 4 != 0:
+        if schema.length >= 3 and (schema.length - 3) % 4 != 0:
             raise ProtocolError(f'{self.alias}: [OptNo {schema.type}] invalid format')
-        if schema.pointer < 4:
-            raise ProtocolError(f'{self.alias}: [OptNo {schema.type}] invalid format: pointer too small: {schema.pointer}')
+        # NOTE: DPKT and Scapy read such a pointer on silently, and Wireshark flags it (#3267, #3316); one
+        # the cut left as zero is the short read's, as is one past a Length the option list reports (#3258).
+        if schema.pointer < 4 and schema.length >= 3 and not cut_on_its_own(schema, 'pointer'):
+            nonconforming(f'{self.alias}: [OptNo {schema.type}] invalid format: pointer too small: {schema.pointer}',
+                          mimic='accept' if config.MIMIC in ('dpkt', 'scapy') else None)
+        elif schema.pointer >= 4 and (schema.pointer - 4) % 4:
+            # RFC 791 is silent on a pointer inside an address. Wireshark flags it as
+            # ei_ip_opt_ptr_middle_address, and DPKT and Scapy read it silently (#3280).
+            anomalous(f'{self.alias}: [OptNo {schema.type}] pointer misses an address boundary: {schema.pointer}',
+                      mimic='accept' if config.MIMIC in ('dpkt', 'scapy') else None)
+        recorded = max(schema.pointer - 4, 0) // 4
 
         opt = Data_RROption(
             code=schema.type,
             type=self._read_ipv4_opt_type(schema.type),
             length=schema.length,
             pointer=schema.pointer,
-            route=tuple(schema.route[:(schema.pointer - 4) // 4]),
-            remaining=tuple(schema.route[(schema.pointer - 4) // 4:]),
+            route=tuple(schema.route[:recorded]),
+            remaining=tuple(schema.route[recorded:]),
         )
         return opt
 
@@ -1103,13 +1197,7 @@ class IPv4(IP[Data_IPv4, Schema_IPv4],
         Returns:
             Parsed option data.
 
-        Raises:
-            ProtocolError: If ``length`` is **NOT** ``4``.
-
         """
-        if schema.length != 4:
-            raise ProtocolError(f'{self.alias}: [OptNo {schema.type}] invalid format')
-
         opt = Data_MTUPOption(
             code=schema.type,
             type=self._read_ipv4_opt_type(schema.type),
@@ -1136,13 +1224,7 @@ class IPv4(IP[Data_IPv4, Schema_IPv4],
         Returns:
             Parsed option data.
 
-        Raises:
-            ProtocolError: If ``length`` is **NOT** ``4``.
-
         """
-        if schema.length != 4:
-            raise ProtocolError(f'{self.alias}: [OptNo {schema.type}] invalid format')
-
         opt = Data_MTUROption(
             code=schema.type,
             type=self._read_ipv4_opt_type(schema.type),
@@ -1207,8 +1289,6 @@ class IPv4(IP[Data_IPv4, Schema_IPv4],
         """
         if isinstance(schema, Schema_UnassignedOption):
             return self._read_opt_unassigned(schema, options=options)  # type: ignore[return-value]
-        if schema.length != 8:
-            raise ProtocolError(f'{self.alias}: [OptNo {schema.type}] invalid format')
 
         func = Enum_QSFunction.get(schema.flags['func'])
         if func == Enum_QSFunction.Quick_Start_Request:
@@ -1267,13 +1347,40 @@ class IPv4(IP[Data_IPv4, Schema_IPv4],
             Parsed option data.
 
         Raises:
-            ProtocolError: If the option is malformed.
+            ProtocolError: On a construction, if the pointer is below 5, the
+                smallest legal value (:rfc:`791#section-3.1`), unless
+                :data:`~pcapkit.utilities.config.MIMIC` is set, as each engine it
+                names reads one silently, Wireshark labelling it with no expert
+                info. A ``length`` below 4 is the option list's to report
+                (:issue:`3258`).
+
+        Warns:
+            ProtocolWarning: If, on a parse or a rebuild, the pointer is below 5,
+                unless :data:`~pcapkit.utilities.config.MIMIC` is set; the slots
+                are then read as for a pointer of 5, as
+                :func:`~pcapkit.utilities.conformance.nonconforming` reads on. Or,
+                on a construction too, if it misses an entry boundary, which
+                :rfc:`791#section-3.1` is silent on: a 32-bit slot's, or an
+                address and timestamp pair's under flags 1 and 3, unless
+                :data:`~pcapkit.utilities.config.MIMIC` is set, as each engine
+                it names reads one silently; the option is read on through
+                :func:`~pcapkit.utilities.conformance.anomalous`.
 
         """
-        if schema.length > 40 or schema.length < 4:
-            raise ProtocolError(f'{self.alias}: [OptNo {schema.type}] invalid format')
-        if schema.pointer < 5:
-            raise ProtocolError(f'{self.alias}: [OptNo {schema.type}] invalid format: pointer too small: {schema.pointer}')
+        # NOTE: Wireshark, DPKT and Scapy all read such a pointer on silently (#3267, #3316); one the cut
+        # left as zero is the short read's, as is one past a Length the option list reports (#3258).
+        if schema.pointer < 5 and schema.length >= 3 and not cut_on_its_own(schema, 'pointer'):
+            nonconforming(f'{self.alias}: [OptNo {schema.type}] invalid format: pointer too small: {schema.pointer}',
+                          mimic='accept' if config.MIMIC else None)
+        elif schema.pointer >= 5:
+            # RFC 791 is silent on a pointer inside an entry: a 32-bit slot, or an address
+            # and timestamp pair under flags 1 and 3. Wireshark only labels it, with no
+            # expert info, and DPKT and Scapy read it silently (#3280).
+            paired = (Enum_TSFlag.IP_with_Timestamp, Enum_TSFlag.Prespecified_IP_with_Timestamp)
+            entry = 8 if schema.ts_flag in paired else 4
+            if (schema.pointer - 5) % entry:
+                anomalous(f'{self.alias}: [OptNo {schema.type}] pointer misses an entry boundary: {schema.pointer}',
+                          mimic='accept' if config.MIMIC else None)
 
         opt = Data_TSOption(
             code=schema.type,
@@ -1311,13 +1418,7 @@ class IPv4(IP[Data_IPv4, Schema_IPv4],
         Returns:
             Parsed option data.
 
-        Raises:
-            ProtocolError: If ``length`` is **NOT** ``12``.
-
         """
-        if schema.length != 12:
-            raise ProtocolError(f'{self.alias}: [OptNo {schema.type}] invalid format')
-
         opt = Data_TROption.from_dict({
             'code': schema.type,
             'type': self._read_ipv4_opt_type(schema.type),
@@ -1351,18 +1452,12 @@ class IPv4(IP[Data_IPv4, Schema_IPv4],
         Returns:
             Parsed option data.
 
-        Raises:
-            ProtocolError: If ``length`` is **LESS THAN** ``3``.
-
         Notes:
             Per :rfc:`1108#section-2.4`, the low-order bit of each protection
             authority octet is the field termination indicator: ``0`` on the
             final octet, ``1`` when more octets follow.
 
         """
-        if schema.length < 3:
-            raise ProtocolError(f'{self.alias}: [OptNo {schema.type}] invalid format')
-
         if schema.length > 3:
             flags = []  # type: list[Enum_ProtectionAuthority]
             for base, byte in enumerate(schema.data):
@@ -1414,21 +1509,47 @@ class IPv4(IP[Data_IPv4, Schema_IPv4],
             Parsed option data.
 
         Raises:
-            ProtocolError: If option is malformed.
+            ProtocolError: If the route is no whole number of addresses; or, on a
+                construction, if the pointer is below 4, the smallest legal value
+                (:rfc:`791#section-3.1`), unless
+                :data:`~pcapkit.utilities.config.MIMIC` is ``'dpkt'`` or ``'scapy'``,
+                which read one silently. A ``length`` ending before the pointer is
+                the option list's to report (:issue:`3258`).
+
+        Warns:
+            ProtocolWarning: If, on a parse or a rebuild, the pointer is below 4,
+                unless :data:`~pcapkit.utilities.config.MIMIC` is ``'dpkt'`` or
+                ``'scapy'``, which read one silently where Wireshark flags it
+                (:issue:`3316`); the slots are then read as for a pointer of 4, as
+                :func:`~pcapkit.utilities.conformance.nonconforming` reads on. Or,
+                on a construction too, if it misses an address boundary, which
+                :rfc:`791#section-3.1` is silent on, unless
+                :data:`~pcapkit.utilities.config.MIMIC` is ``'dpkt'`` or ``'scapy'``;
+                the slots before the address it points inside are then the route,
+                as :func:`~pcapkit.utilities.conformance.anomalous` reads on.
 
         """
-        if schema.length < 3 or (schema.length - 3) % 4 != 0:
+        if schema.length >= 3 and (schema.length - 3) % 4 != 0:
             raise ProtocolError(f'{self.alias}: [OptNo {schema.type}] invalid format')
-        if schema.pointer < 4:
-            raise ProtocolError(f'{self.alias}: [OptNo {schema.type}] invalid format: pointer too small: {schema.pointer}')
+        # NOTE: DPKT and Scapy read such a pointer on silently, and Wireshark flags it (#3267, #3316); one
+        # the cut left as zero is the short read's, as is one past a Length the option list reports (#3258).
+        if schema.pointer < 4 and schema.length >= 3 and not cut_on_its_own(schema, 'pointer'):
+            nonconforming(f'{self.alias}: [OptNo {schema.type}] invalid format: pointer too small: {schema.pointer}',
+                          mimic='accept' if config.MIMIC in ('dpkt', 'scapy') else None)
+        elif schema.pointer >= 4 and (schema.pointer - 4) % 4:
+            # RFC 791 is silent on a pointer inside an address. Wireshark flags it as
+            # ei_ip_opt_ptr_middle_address, and DPKT and Scapy read it silently (#3280).
+            anomalous(f'{self.alias}: [OptNo {schema.type}] pointer misses an address boundary: {schema.pointer}',
+                      mimic='accept' if config.MIMIC in ('dpkt', 'scapy') else None)
+        recorded = max(schema.pointer - 4, 0) // 4
 
         opt = Data_LSROption(
             code=schema.type,
             type=self._read_ipv4_opt_type(schema.type),
             length=schema.length,
             pointer=schema.pointer,
-            route=tuple(schema.route[:(schema.pointer - 4) // 4]),
-            remaining=tuple(schema.route[(schema.pointer - 4) // 4:]),
+            route=tuple(schema.route[:recorded]),
+            remaining=tuple(schema.route[recorded:]),
         )
         return opt
 
@@ -1453,13 +1574,7 @@ class IPv4(IP[Data_IPv4, Schema_IPv4],
         Returns:
             Parsed option data.
 
-        Raises:
-            ProtocolError: If ``length`` is **LESS THAN** ``3``.
-
         """
-        if schema.length < 3:
-            raise ProtocolError(f'{self.alias}: [OptNo {schema.type}] invalid format')
-
         opt = Data_ESECOption(
             code=schema.type,
             type=self._read_ipv4_opt_type(schema.type),
@@ -1488,13 +1603,7 @@ class IPv4(IP[Data_IPv4, Schema_IPv4],
         Returns:
             Parsed option data.
 
-        Raises:
-            ProtocolError: If ``length`` is **NOT** ``4``.
-
         """
-        if schema.length != 4:
-            raise ProtocolError(f'{self.alias}: [OptNo {schema.type}] invalid format')
-
         opt = Data_SIDOption(
             code=schema.type,
             type=self._read_ipv4_opt_type(schema.type),
@@ -1523,21 +1632,47 @@ class IPv4(IP[Data_IPv4, Schema_IPv4],
             Parsed option data.
 
         Raises:
-            ProtocolError: If option is malformed.
+            ProtocolError: If the route is no whole number of addresses; or, on a
+                construction, if the pointer is below 4, the smallest legal value
+                (:rfc:`791#section-3.1`), unless
+                :data:`~pcapkit.utilities.config.MIMIC` is ``'dpkt'`` or ``'scapy'``,
+                which read one silently. A ``length`` ending before the pointer is
+                the option list's to report (:issue:`3258`).
+
+        Warns:
+            ProtocolWarning: If, on a parse or a rebuild, the pointer is below 4,
+                unless :data:`~pcapkit.utilities.config.MIMIC` is ``'dpkt'`` or
+                ``'scapy'``, which read one silently where Wireshark flags it
+                (:issue:`3316`); the slots are then read as for a pointer of 4, as
+                :func:`~pcapkit.utilities.conformance.nonconforming` reads on. Or,
+                on a construction too, if it misses an address boundary, which
+                :rfc:`791#section-3.1` is silent on, unless
+                :data:`~pcapkit.utilities.config.MIMIC` is ``'dpkt'`` or ``'scapy'``;
+                the slots before the address it points inside are then the route,
+                as :func:`~pcapkit.utilities.conformance.anomalous` reads on.
 
         """
-        if schema.length < 3 or (schema.length - 3) % 4 != 0:
+        if schema.length >= 3 and (schema.length - 3) % 4 != 0:
             raise ProtocolError(f'{self.alias}: [OptNo {schema.type}] invalid format')
-        if schema.pointer < 4:
-            raise ProtocolError(f'{self.alias}: [OptNo {schema.type}] invalid format: pointer too small: {schema.pointer}')
+        # NOTE: DPKT and Scapy read such a pointer on silently, and Wireshark flags it (#3267, #3316); one
+        # the cut left as zero is the short read's, as is one past a Length the option list reports (#3258).
+        if schema.pointer < 4 and schema.length >= 3 and not cut_on_its_own(schema, 'pointer'):
+            nonconforming(f'{self.alias}: [OptNo {schema.type}] invalid format: pointer too small: {schema.pointer}',
+                          mimic='accept' if config.MIMIC in ('dpkt', 'scapy') else None)
+        elif schema.pointer >= 4 and (schema.pointer - 4) % 4:
+            # RFC 791 is silent on a pointer inside an address. Wireshark flags it as
+            # ei_ip_opt_ptr_middle_address, and DPKT and Scapy read it silently (#3280).
+            anomalous(f'{self.alias}: [OptNo {schema.type}] pointer misses an address boundary: {schema.pointer}',
+                      mimic='accept' if config.MIMIC in ('dpkt', 'scapy') else None)
+        recorded = max(schema.pointer - 4, 0) // 4
 
         opt = Data_SSROption(
             code=schema.type,
             type=self._read_ipv4_opt_type(schema.type),
             length=schema.length,
             pointer=schema.pointer,
-            route=tuple(schema.route[:(schema.pointer - 4) // 4]),
-            remaining=tuple(schema.route[(schema.pointer - 4) // 4:]),
+            route=tuple(schema.route[:recorded]),
+            remaining=tuple(schema.route[recorded:]),
         )
         return opt
 
@@ -1559,13 +1694,7 @@ class IPv4(IP[Data_IPv4, Schema_IPv4],
         Returns:
             Parsed option data.
 
-        Raises:
-            ProtocolError: If ``length`` is **NOT** ``4``.
-
         """
-        if schema.length != 4:
-            raise ProtocolError(f'{self.alias}: [OptNo {schema.type}] invalid format')
-
         opt = Data_RTRALTOption(
             code=schema.type,
             type=self._read_ipv4_opt_type(schema.type),

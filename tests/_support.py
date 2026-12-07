@@ -345,6 +345,38 @@ def skip_if_stand_in(test: 'unittest.TestCase', path: str) -> None:
         test.skipTest(reason)
 
 
+#: The constraints file every CI job installing Scapy reads through
+#: ``PIP_CONSTRAINT`` (#3404), pinning the release the ``scapy`` Mimic Mode rows
+#: follow. It is not in the sdist, which prunes :file:`.github`.
+CONSTRAINTS = ROOT / '.github' / 'constraints.txt'
+
+
+def pinned_series(name: str) -> 'Optional[str]':
+    """The series :data:`CONSTRAINTS` pins ``name`` to, ``'2.8'`` for ``scapy==2.8.*``.
+
+    :data:`None` where the file is missing or pins ``name`` to no series.
+
+    """
+    try:
+        text = CONSTRAINTS.read_text(encoding='utf-8')
+    except FileNotFoundError:
+        return None
+    match = re.search(rf'(?m)^{re.escape(name)}==(?P<series>\d+(?:\.\d+)*)\.\*$', text)
+    return None if match is None else match['series']
+
+
+def skip_unless_pinned(test: 'unittest.TestCase', name: str, version: str) -> None:
+    """Skip ``test`` unless ``version`` of ``name`` is a release of its :func:`pinned_series`.
+
+    For a test held to what that release does, which another release may not.
+
+    """
+    series = pinned_series(name)
+    if series is None or version.split('.')[:series.count('.') + 1] != series.split('.'):
+        test.skipTest(f'{name} {version} is not of the {series}.* series CI pins in '
+                      f'{CONSTRAINTS.relative_to(ROOT)}')
+
+
 def ensure_package(name: str, path: pathlib.Path) -> types.ModuleType:
     """Make ``name`` importable as a package, with a bare stub if it is not.
 

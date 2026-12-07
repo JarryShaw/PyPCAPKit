@@ -31,6 +31,7 @@ import tempfile
 import unittest
 from typing import TYPE_CHECKING
 
+from tests._support import scale_timeout
 from tests._tiers import TIER_ALL, latest_tier_paths, module_tier
 from tests.project.test_python_matrix_tiers_1633 import legs
 from tests.project.test_python_versions_1660 import ROOT, prose
@@ -43,16 +44,21 @@ if TYPE_CHECKING:
 #: GraalPy's shards, in the order they run; the rest of the tier runs last. #2713 split the
 #: shards that lost workers in job 125639681253 by their JUnit seconds there, #2739
 #: split the two that ran 11-14 minutes in job 125752017215 by its, #3146 split
-#: ``tests/protocols`` and ``tests/protocols/application`` by job 140372705752's, and
+#: ``tests/protocols`` and ``tests/protocols/application`` by job 140372705752's,
+#: #3297 split ``tests/protocols/internet`` by job 142272777640's, #3366 split
+#: ``tests/protocols/test_[a-o]*`` by jobs 143240521273's and 143369489347's, and
 #: #3320's ``|`` cuts the runs into the leg's parts.
 SHARDS = ('tests/const tests/corekit/test_fields_n* tests/corekit/test_[a-h]* tests/corekit/test_i* tests/corekit '
           'tests/foundation/reassembly tests/foundation/test_* tests/foundation '
           'tests/protocols/internet/test_ipv4* tests/protocols/internet/test_ipv6* tests/protocols/internet/test_igmp* '
+          'tests/protocols/internet/test_[a-h]* tests/protocols/internet/test_icmp* '
+          'tests/protocols/internet/test_mh_[a-m]* '
           'tests/protocols/internet tests/protocols/application/test_[o-s]* | tests/protocols/application/test_tls* '
           'tests/protocols/application tests/protocols/link tests/protocols/misc/test_pcapng* tests/protocols/misc '
           'tests/protocols/transport/test_tcp* tests/protocols/transport '
-          'tests/protocols/test_[a-o]* tests/protocols/test_protocol_[a-m]* tests/protocols/test_p* '
-          'tests/protocols/test_q* tests/protocols/test_t* tests/protocols tests/toolkit')
+          'tests/protocols/test_[a-n]* tests/protocols/test_option_length_[a-m]* tests/protocols/test_o* '
+          'tests/protocols/test_protocol_[a-m]* tests/protocols/test_p* tests/protocols/test_q* '
+          'tests/protocols/test_t* tests/protocols tests/toolkit')
 SCRIPT = ROOT / 'util' / 'pytest_shards.py'
 #: How many parts :class:`TestTheShardsPartitionTheTier` cuts the shards into, each collected at once.
 PARTS = 4
@@ -81,7 +87,7 @@ def rest_ignores(shards: 'str', part: 'Optional[int]' = None, junit: 'Optional[s
             '[len(command):]))')
     result = subprocess.run([sys.executable, '-c', code, shards, json.dumps(part), json.dumps([junit] if junit else [])],
                             cwd=ROOT, capture_output=True, text=True, check=True,  # nosec: B603
-                            timeout=60)
+                            timeout=scale_timeout(60))
     return json.loads(result.stdout)
 
 
@@ -129,7 +135,11 @@ class TestTheStep(unittest.TestCase):
         page = prose(ROOT / 'docs' / 'source' / 'contributing' / 'workflows.rst')
         for phrase in ('#1963', ':file:`util/pytest_shards.py`', '``SHARDS``', '``junit-tests-protocols.xml``',
                        # #3146: the split that cut tests/protocols' own files by name range.
-                       ':issue:`3146`', '``test_protocol_[a-m]*``'):
+                       ':issue:`3146`', '``test_protocol_[a-m]*``',
+                       # #3297: the split that cut tests/protocols/internet's own files by name range.
+                       ':issue:`3297`', '``test_mh_[a-m]*``',
+                       # #3366: the split that cut tests/protocols/test_[a-o]* by name range.
+                       ':issue:`3366`', '``test_option_length_[a-m]*``'):
             with self.subTest(phrase=phrase):
                 self.assertIn(phrase, page)
 
@@ -256,7 +266,7 @@ def collected(command: 'list[str]', timeout: 'float' = 600) -> 'subprocess.Compl
     with subprocess.Popen(command, cwd=ROOT, stdout=subprocess.PIPE, stderr=subprocess.PIPE,  # nosec: B603
                           text=True, start_new_session=True) as process:
         try:
-            stdout, stderr = process.communicate(timeout=timeout)
+            stdout, stderr = process.communicate(timeout=scale_timeout(timeout))
         except subprocess.TimeoutExpired:
             if hasattr(os, 'killpg'):
                 try:
@@ -343,7 +353,7 @@ class TestTheScript(unittest.TestCase):
 
     def run_script(self, *args: 'str') -> 'subprocess.CompletedProcess[str]':
         return subprocess.run([sys.executable, str(SCRIPT), *args], capture_output=True, text=True,  # nosec: B603
-                              check=False, timeout=60)
+                              check=False, timeout=scale_timeout(60))
 
     def test_a_part_runs_its_shards_and_the_last_the_rest(self) -> None:
         """#2899: ``|`` cuts the runs into parts, each run as it is with no part, so the parts are the runs."""

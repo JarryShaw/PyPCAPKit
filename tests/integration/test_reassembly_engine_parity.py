@@ -1,5 +1,5 @@
 # -*- coding: utf-8 -*-
-"""Each toolkit adapter describes an IPv6 fragment as :rfc:`8200` does.
+"""Each toolkit adapter describes an IP fragment as its RFC does, and as the others do.
 
 Each of :mod:`pcapkit.toolkit.pcap`, :mod:`pcapkit.toolkit.pcapng`,
 :mod:`pcapkit.toolkit.dpkt` and :mod:`pcapkit.toolkit.scapy` builds a
@@ -16,14 +16,21 @@ The PCAP-NG adapter has no fragmented sample capture of its own, so the frames o
 ``ipv6.pcap`` are rewrapped into a PCAP-NG file here, so that every adapter is
 checked over the same datagram.
 
+The IPv4 adapters are held to one another over ``ipv4-frag.pcap``, whose
+fragments carry DF and do not: each hands over every fragment, whatever its DF
+flag (#3216), and the whole datagram with DF clear (#3231), so every engine
+reassembles the same datagrams.
+
 """
 from __future__ import annotations
 
 import struct
+import types
 import unittest
 from typing import TYPE_CHECKING
 
 from tests._support import sample_path
+from tests.foundation.engines.test_new_engine_parity_runtime import HAS_PYPCAPFILE
 from tests.integration._helpers import HAS_DPKT, HAS_RUNTIME, HAS_SCAPY, EndToEndTestCase
 
 if TYPE_CHECKING:
@@ -46,6 +53,18 @@ IPV6_HDR_LEN = 40
 #: The four fragments of ``ipv6.pcap``, as ``(fragment offset, payload length)``.
 #: Frames 13 to 16 are one 4778 octet UDP datagram.
 FRAGMENTS = ((0, 1448), (1448, 1448), (2896, 1448), (4344, 434))
+
+#: The fragments of ``ipv4-frag.pcap``, as ``(frame, fragment offset, data length,
+#: MF)``: frames 2 to 4 with DF clear, and 6 and 7 with DF set. Frames 1 and 5 are
+#: whole datagrams.
+IPV4_FRAGMENTS = ((2, 0, 1480, True), (3, 2960, 248, False), (4, 1480, 1480, True),
+                  (6, 0, 1480, True), (7, 1480, 528, False))
+#: Frame 5, the whole datagram with DF clear, as :data:`IPV4_FRAGMENTS` holds a
+#: fragment. IPv4 reassembly reads it, as it releases the buffer its BUFID names
+#: (#3231); frame 1, with DF set, is atomic, and is not read.
+IPV4_WHOLE = (5, 0, 128, False)
+#: Length of the IPv4 header of every frame of ``ipv4-frag.pcap``, which has no options.
+IPV4_HDR_LEN = 20
 
 #: PCAP-NG block types used below (Section 4 of the PCAP-NG specification).
 BLOCK_SECTION_HEADER = 0x0A0D0D0A
@@ -126,6 +145,27 @@ def write_pcapng(path: 'Any', frames: 'list[bytes]') -> 'str':
     with open(path, 'wb') as file:
         file.write(data)
     return str(path)
+
+
+def pcapfile_packet(frame: 'bytes') -> 'Any':
+    """Decode an Ethernet frame with `pypcapfile`, as its engine does, into a savefile packet.
+
+    Args:
+        frame: Raw Ethernet frame.
+
+    Returns:
+        A stand-in for ``pcapfile.structs.pcap_packet``, timestamped zero, holding
+        the frame as :meth:`PyPCAPFile._decode
+        <pcapkit.foundation.engines.pypcapfile.PyPCAPFile._decode>` decodes it.
+
+    """
+    from pcapfile.protocols.linklayer.ethernet import Ethernet
+
+    from pcapkit.foundation.engines.pypcapfile import PyPCAPFile
+
+    return types.SimpleNamespace(header=[types.SimpleNamespace(ns_resolution=False)], timestamp=0,
+                                 timestamp_us=0, capture_len=len(frame), packet_len=len(frame),
+                                 packet=Ethernet(frame, layers=PyPCAPFile.LAYERS - 1))
 
 
 @unittest.skipUnless(HAS_RUNTIME, 'runtime dependencies not installed')
@@ -294,6 +334,102 @@ class IPv6DatagramHeaderTests(EndToEndTestCase):
                 payload = bytes(datagram.payload)
                 self.assertEqual(len(payload), 4778)
                 self.assertEqual(payload, captured)
+
+
+@unittest.skipUnless(HAS_RUNTIME, 'runtime dependencies not installed')
+class IPv4AdapterParityTests(EndToEndTestCase):
+    """Every available toolkit adapter and engine, over ``ipv4-frag.pcap``."""
+
+    def adapter_packets(self) -> 'dict[str, list]':
+        """Run each available adapter over every frame, as :class:`IPv6AdapterParityTests` does.
+
+        Returns:
+            Adapter name to the :term:`reasm.ipv4.packet` it built for each frame
+            it reads. Adapters whose engine is not installed are absent.
+
+        """
+        from pcapkit.toolkit import pcap as pcap_toolkit
+        from pcapkit.toolkit import pcapng as pcapng_toolkit
+
+        frames = pcap_frames(sample_path('ipv4-frag.pcap'))
+        packets = {}  # type: dict[str, list]
+
+        extractor = self.extract(fin=sample_path('ipv4-frag.pcap'), store=True)
+        packets['pcap'] = [data for frame in extractor.frame
+                           if (data := pcap_toolkit.ipv4_reassembly(frame)) is not None]
+
+        pcapng = write_pcapng(self.tmp_path / 'ipv4-frag.pcapng', frames)
+        extractor = self.extract(fin=pcapng, store=True)
+        packets['pcapng'] = [data for block in extractor.frame
+                             if (data := pcapng_toolkit.ipv4_reassembly(block)) is not None]
+
+        if HAS_DPKT:
+            import dpkt
+
+            from pcapkit.toolkit import dpkt as dpkt_toolkit
+            packets['dpkt'] = [
+                data for number, frame in enumerate(frames, start=1)
+                if (data := dpkt_toolkit.ipv4_reassembly(
+                    dpkt.ethernet.Ethernet(frame), 0.0, count=number)) is not None
+            ]
+
+        if HAS_SCAPY:
+            from scapy.layers.l2 import Ether
+
+            from pcapkit.toolkit import scapy as scapy_toolkit
+            packets['scapy'] = [
+                data for number, frame in enumerate(frames, start=1)
+                if (data := scapy_toolkit.ipv4_reassembly(Ether(frame), count=number)) is not None
+            ]
+
+        if HAS_PYPCAPFILE:
+            from pcapkit.toolkit import pypcapfile as pypcapfile_toolkit
+            packets['pypcapfile'] = [
+                data for number, frame in enumerate(frames, start=1)
+                if (data := pypcapfile_toolkit.ipv4_reassembly(
+                    pcapfile_packet(frame), count=number)) is not None
+            ]
+
+        return packets
+
+    def engines(self) -> 'list[str]':
+        return (['default']
+                + (['dpkt'] if HAS_DPKT else [])
+                + (['scapy'] if HAS_SCAPY else [])
+                + (['pypcapfile'] if HAS_PYPCAPFILE else []))
+
+    def test_every_adapter_hands_over_the_same_datagrams(self) -> None:
+        """Each fragment whatever its DF flag (#3216), and the whole datagram with DF clear (#3231)."""
+        frames = pcap_frames(sample_path('ipv4-frag.pcap'))
+
+        for name, packets in self.adapter_packets().items():
+            with self.subTest(adapter=name):
+                self.assertEqual([(data.num, data.fo, len(data.payload), data.mf) for data in packets],
+                                 sorted(IPV4_FRAGMENTS + (IPV4_WHOLE,)))
+                for data in packets:
+                    wire = frames[data.num - 1][14:]
+                    self.assertEqual((data.ihl, data.tl), (IPV4_HDR_LEN, IPV4_HDR_LEN + len(data.payload)))
+                    self.assertEqual((bytes(data.header), bytes(data.payload)),
+                                     (wire[:IPV4_HDR_LEN], wire[IPV4_HDR_LEN:]))
+
+    def test_every_engine_reassembles_the_same_datagrams(self) -> None:
+        """The DF-set pair too, which DPKT, Scapy and PyPCAPFile dismissed (#3216)."""
+        frames = pcap_frames(sample_path('ipv4-frag.pcap'))
+        expected = []
+        for numbers in ((2, 4, 3), (6, 7)):
+            wires = [frames[number - 1][14:] for number in numbers]
+            expected.append((tuple(sorted(numbers)), True, wires[0][:IPV4_HDR_LEN],
+                             b''.join(wire[IPV4_HDR_LEN:] for wire in wires)))
+
+        pcapng = write_pcapng(self.tmp_path / 'ipv4-frag.pcapng', frames)
+        runs = [(engine, sample_path('ipv4-frag.pcap')) for engine in self.engines()] + [('default', pcapng)]
+        for engine, path in runs:
+            with self.subTest(engine=engine, capture=path):
+                extractor = self.extract(fin=path, store=False, reassembly=['ipv4'], engine=engine)
+                self.assertEqual(extractor._exnam, engine)  # pylint: disable=protected-access
+                self.assertEqual([(datagram.index, bool(datagram.completed), bytes(datagram.header),
+                                   bytes(datagram.payload)) for datagram in extractor.reassembly.ipv4],
+                                 expected)
 
 
 if __name__ == '__main__':

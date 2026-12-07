@@ -93,18 +93,29 @@ class HTTPv2FrameLengthUnitTests(unittest.TestCase):
                 info = HTTPv2(io.BytesIO(raw), len(raw)).info
                 self.assertEqual(bytes(HTTPv2.from_fields(type=info.type, sid=info.sid, frame=info)), raw)
 
-    def test_a_header_inclusive_length_is_rejected(self) -> None:
-        """A fixed-size frame declaring payload + 9 is a size error."""
+    def test_a_header_inclusive_length_is_read_on(self) -> None:
+        """A fixed-size frame declaring payload + 9 is a size error, read on with a warning.
+
+        RFC 9113 fixes the size of each (sections 6.3, 6.4, 6.7 and 6.9), so the
+        frame is read at its fields, the surplus kept for the rebuild, and warned
+        of; a construction refuses it (#3273).
+        """
         from pcapkit.protocols.application.httpv2.protocol import HTTPv2
         from pcapkit.utilities.exceptions import ProtocolError
+        from pcapkit.utilities.warnings import ProtocolWarning
 
         for name in ('PRIORITY', 'RST_STREAM', 'PING', 'WINDOW_UPDATE'):
-            raw, _ = RFC_FRAMES[name]
+            raw, kwargs = RFC_FRAMES[name]
             # Declare payload + 9, and pad the buffer so it still backs that.
             wrong = (len(raw)).to_bytes(3, 'big') + raw[3:] + b'\x00' * 9
+            reason = rf'invalid length: {len(raw)}, not {len(raw) - 9}'
             with self.subTest(frame=name):
-                with self.assertRaises(ProtocolError):
-                    HTTPv2(io.BytesIO(wrong), len(wrong))
+                with self.assertWarnsRegex(ProtocolWarning, reason):
+                    http = HTTPv2(io.BytesIO(wrong), len(wrong))
+                    self.assertEqual(bytes(HTTPv2.from_data(http.info)), wrong)
+                self.assertEqual(http.info.__remainder__, b'\x00' * 9)
+                with self.assertRaisesRegex(ProtocolError, reason):
+                    HTTPv2.from_fields(type=kwargs['type'], sid=kwargs.get('sid', 0), frame=wrong[9:])
 
     def test_declared_payload_must_fit_after_the_header(self) -> None:
         """The buffer has to back the 9-octet header plus the declared payload."""

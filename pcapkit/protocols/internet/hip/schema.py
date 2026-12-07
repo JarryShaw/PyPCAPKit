@@ -2,7 +2,7 @@
 # mypy: disable-error-code=assignment
 """header schema for Host Identity Protocol"""
 
-from typing import TYPE_CHECKING
+from typing import TYPE_CHECKING, cast
 
 from pcapkit.const.hip.certificate import Certificate as Enum_Certificate
 from pcapkit.const.hip.cipher import Cipher as Enum_Cipher
@@ -28,10 +28,11 @@ from pcapkit.corekit.fields.misc import ConditionalField, PayloadField, SchemaFi
 from pcapkit.corekit.fields.numbers import (EnumField, NumberField, UInt8Field, UInt16Field,
                                             UInt32Field, UInt64Field)
 from pcapkit.corekit.fields.strings import BitField, BytesField, PaddingField
+from pcapkit.corekit.schema.entries import whole_entries
 from pcapkit.corekit.schema.padding import pad_length
-from pcapkit.protocols.internet.hip.const import LOCATOR_SET_LEN
+from pcapkit.protocols.internet.hip.const import ID_LIST_LIMIT, LOCATOR_SET_LEN
 from pcapkit.protocols.schema import EnumSchema, Schema, schema_final
-from pcapkit.utilities.exceptions import FieldValueError
+from pcapkit.utilities.exceptions import ProtocolError
 from pcapkit.utilities.logging import SPHINX_TYPE_CHECKING
 from pcapkit.utilities.warnings import ProtocolWarning, warn
 
@@ -62,8 +63,11 @@ __all__ = [
 
 if TYPE_CHECKING:
     from ipaddress import IPv6Address
-    from typing import Any, Optional
+    from typing import Any, Callable, Optional
 
+    from typing_extensions import Literal
+
+    from pcapkit.corekit.fields.collections import LengthMismatch
     from pcapkit.corekit.fields.field import FieldBase as Field
     from pcapkit.protocols.protocol import ProtocolBase
 
@@ -139,7 +143,8 @@ def locator_value_selector(pkt: 'dict[str, Any]') -> 'Field':
           :class:`~pcapkit.protocols.internet.hip.schema.LocatorData` instance.
 
     Raises:
-        FieldValueError: For any other locator type and length.
+        ProtocolError: For any other locator type and length, which
+            :rfc:`8046#section-4` gives no layout.
 
     """
     if pkt['type'] == 0 and pkt['len'] == 4:
@@ -149,7 +154,7 @@ def locator_value_selector(pkt: 'dict[str, Any]') -> 'Field':
             length=20,
             schema=LocatorData,
         )
-    raise FieldValueError('invalid locator type or length')
+    raise ProtocolError(f'HIP: invalid locator type or length: {pkt["type"]}, {pkt["len"]}')
 
 
 def host_id_hi_selector(pkt: 'dict[str, Any]') -> 'Field':
@@ -198,14 +203,14 @@ def registration_type_list_len(pkt: 'dict[str, Any]') -> 'int':
         Registration type list length.
 
     Raises:
-        FieldValueError: If the parameter's ``Length`` on the wire is too
+        ProtocolError: If the parameter's ``Length`` on the wire is too
             short to hold the prefix octet already read, which would
             otherwise underflow the list length below zero.
 
     """
     length = pkt['len'] - 1
     if length < 0:
-        raise FieldValueError(f'HIP: invalid parameter length: {pkt["len"]}')
+        raise ProtocolError(f'HIP: invalid parameter length: {pkt["len"]}')
     return length
 
 
@@ -223,7 +228,7 @@ def reg_info_list_len(pkt: 'dict[str, Any]') -> 'int':
         Registration type list length.
 
     Raises:
-        FieldValueError: If the parameter's ``Length`` on the wire is too
+        ProtocolError: If the parameter's ``Length`` on the wire is too
             short to hold the ``min_lifetime`` and ``max_lifetime`` octets
             already read, which would otherwise underflow the list length
             below zero.
@@ -231,7 +236,7 @@ def reg_info_list_len(pkt: 'dict[str, Any]') -> 'int':
     """
     length = pkt['len'] - 2
     if length < 0:
-        raise FieldValueError(f'HIP: invalid parameter length: {pkt["len"]}')
+        raise ProtocolError(f'HIP: invalid parameter length: {pkt["len"]}')
     return length
 
 
@@ -255,14 +260,14 @@ def two_octet_prefix_list_len(pkt: 'dict[str, Any]') -> 'int':
         List length.
 
     Raises:
-        FieldValueError: If the parameter's ``Length`` on the wire is too
+        ProtocolError: If the parameter's ``Length`` on the wire is too
             short to hold the two octets already read, which would otherwise
             underflow the list length below zero.
 
     """
     length = pkt['len'] - 2
     if length < 0:
-        raise FieldValueError(f'HIP: invalid parameter length: {pkt["len"]}')
+        raise ProtocolError(f'HIP: invalid parameter length: {pkt["len"]}')
     return length
 
 
@@ -305,7 +310,7 @@ def transport_format_list_len(pkt: 'dict[str, Any]') -> 'int':
         Transport format list length.
 
     Raises:
-        FieldValueError: If the parameter's ``Length`` on the wire is
+        ProtocolError: If the parameter's ``Length`` on the wire is
             negative. This cannot happen from real wire bytes -- ``len`` is
             an unsigned 16-bit field -- but a caller constructing the schema
             directly, bypassing
@@ -316,7 +321,7 @@ def transport_format_list_len(pkt: 'dict[str, Any]') -> 'int':
     """
     length = pkt['len']
     if length < 0:
-        raise FieldValueError(f'HIP: invalid parameter length: {pkt["len"]}')
+        raise ProtocolError(f'HIP: invalid parameter length: {pkt["len"]}')
     return length
 
 
@@ -349,7 +354,7 @@ def encrypted_data_len(pkt: 'dict[str, Any]') -> 'int':
         Encrypted data length.
 
     Raises:
-        FieldValueError: If the parameter's ``Length`` on the wire is too short
+        ProtocolError: If the parameter's ``Length`` on the wire is too short
             to hold the ``reserved`` octets, and the ``iv`` octets where a
             cipher that carries one was resolved -- which would otherwise
             underflow the data length below zero.
@@ -357,8 +362,28 @@ def encrypted_data_len(pkt: 'dict[str, Any]') -> 'int':
     """
     length = pkt['len'] - 4 - (16 if pkt.get('iv') else 0)
     if length < 0:
-        raise FieldValueError(f'HIP: invalid parameter length: {pkt["len"]}')
+        raise ProtocolError(f'HIP: invalid parameter length: {pkt["len"]}')
     return length
+
+
+def entries_len(length: 'Callable[[dict[str, Any]], int]', width: 'int') -> 'Callable[[dict[str, Any]], int]':
+    """Refuse a parameter's list length that leaves part of a fixed-width entry.
+
+    Args:
+        length: Callback computing the length of a parameter's list of
+            ``width``-octet entries.
+        width: Octets of each entry.
+
+    Returns:
+        The :func:`~pcapkit.corekit.schema.entries.whole_entries` callback,
+        whose :exc:`~pcapkit.utilities.exceptions.ProtocolError` names the
+        parameter by its type and ``Length``, as the parameter's reader refuses
+        such a length.
+
+    .. versionadded:: 1.10.0
+
+    """
+    return whole_entries(length, width, 'HIP: [ParamNo {type}] invalid parameter length: {len}')
 
 
 def parameter_total_len(length: 'int') -> 'int':
@@ -404,7 +429,7 @@ def parameter_total_len(length: 'int') -> 'int':
         ``Length``, ``Contents`` and ``Padding``. Always a multiple of eight.
 
     Raises:
-        FieldValueError: If ``length`` is negative. This cannot happen from
+        ProtocolError: If ``length`` is negative. This cannot happen from
             real wire bytes -- ``len`` is an unsigned 16-bit field -- but a
             caller constructing a schema directly could still pass one, and
             the RFC formula is meaningless there: it would answer 8 for
@@ -414,7 +439,7 @@ def parameter_total_len(length: 'int') -> 'int':
 
     """
     if length < 0:
-        raise FieldValueError(f'HIP: invalid parameter length: {length}')
+        raise ProtocolError(f'HIP: invalid parameter length: {length}')
     total = 4 + length
     return total + pad_length(total, 8)
 
@@ -438,12 +463,53 @@ def parameter_padding_len(pkt: 'dict[str, Any]') -> 'int':
         Padding length in octets, between 0 and 7 inclusive.
 
     Raises:
-        FieldValueError: If the parameter's ``Length`` on the wire is
+        ProtocolError: If the parameter's ``Length`` on the wire is
             negative; see :func:`parameter_total_len`.
 
     """
     length = pkt['len']
     return parameter_total_len(length) - 4 - length
+
+
+def parameter_length(param: 'Schema') -> 'int':
+    """Return the octets a HIP parameter takes, as its ``Length`` declares them.
+
+    Args:
+        param: Parameter unpacked schema.
+
+    Returns:
+        :func:`parameter_total_len` of its ``Length``: the four octets of
+        ``Type`` and ``Length``, the contents and the padding to a multiple of
+        eight [:rfc:`7401#section-5.2.1`]. The
+        :class:`~pcapkit.corekit.fields.collections.OptionField` of the
+        parameter list ends each parameter there (:issue:`3259`).
+
+    .. versionadded:: 1.10.0
+
+    """
+    return parameter_total_len(cast('int', param['len']))
+
+
+def parameter_length_mimic(engine: 'str', param: 'Schema',  # pylint: disable=unused-argument
+                           mismatch: 'LengthMismatch',  # pylint: disable=unused-argument
+                           ) -> 'Optional[Literal["accept", "fields", "refuse"]]':
+    """Return what an engine does with a HIP parameter whose ``Length`` disagrees with its fields.
+
+    Args:
+        engine: The engine :data:`~pcapkit.utilities.config.MIMIC` names.
+        param: Parameter unpacked schema, by its fields.
+        mismatch: How its Length disagrees with them.
+
+    Returns:
+        ``'accept'`` under Wireshark, as ``dissect_hip_common`` steps over each
+        parameter by its ``Length`` and ``dissect_hip_tlv`` checks the ``Length``
+        of no parameter the list reports; otherwise :data:`None`, as unset, as
+        :ref:`mimic-mode-hip` lists (:issue:`3296`).
+
+    .. versionadded:: 1.10.0
+
+    """
+    return 'accept' if engine == 'wireshark' else None
 
 
 def locator_set_len_callback(field: 'ListField',  # pylint: disable=unused-argument
@@ -482,7 +548,7 @@ def locator_set_padding_len(pkt: 'dict[str, Any]') -> 'int':
         Padding length in octets, between 0 and 7 inclusive.
 
     Raises:
-        FieldValueError: If the parameter's ``Length`` on the wire is
+        ProtocolError: If the parameter's ``Length`` on the wire is
             negative; see :func:`parameter_total_len`.
 
     """
@@ -752,7 +818,7 @@ class ACKParameter(Parameter, code=Enum_Parameter.ACK):
 
     #: Update ID.
     update_id: 'list[int]' = ListField(
-        length=lambda pkt: pkt['len'],
+        length=entries_len(lambda pkt: pkt['len'], 4),
         item_type=UInt32Field(),
     )
     #: Padding.
@@ -802,7 +868,7 @@ class HIPTransformParameter(Parameter, code=Enum_Parameter.HIP_TRANSFORM):
 
     #: Suite IDs.
     suites: 'list[Enum_Suite]' = ListField(
-        length=lambda pkt: pkt['len'],
+        length=entries_len(lambda pkt: pkt['len'], 2),
         item_type=EnumField(length=2, namespace=Enum_Suite),
     )
     #: Padding.
@@ -818,7 +884,7 @@ class HIPCipherParameter(Parameter, code=Enum_Parameter.HIP_CIPHER):
 
     #: Cipher IDs.
     ciphers: 'list[Enum_Cipher]' = ListField(
-        length=lambda pkt: pkt['len'],
+        length=entries_len(lambda pkt: pkt['len'], 2),
         item_type=EnumField(length=2, namespace=Enum_Cipher),
     )
     #: Padding.
@@ -834,16 +900,22 @@ class HIPCipherParameter(Parameter, code=Enum_Parameter.HIP_CIPHER):
             Revised schema.
 
         Note:
-            The cipher IDs are added to the ``__hip_ciphers__`` key of
-            ``packet``, the one context every parameter of the area is
+            The first six cipher IDs, those a recipient accepts
+            (:rfc:`7401#section-5.2.8`), are added to the ``__hip_ciphers__``
+            key of ``packet``, the one context every parameter of the area is
             unpacked with, for an ``ENCRYPTED`` parameter after this one to
             read its cipher from (see :meth:`EncryptedParameter.pre_unpack`).
             The parameters already parsed reach neither that context nor the
             reader's ``options`` before the whole area is read
             (:issue:`2708`).
 
+        .. versionchanged:: 1.10.0
+
+           Adds only the first six cipher IDs, where it added every one
+           (:issue:`3420`).
+
         """
-        packet['__hip_ciphers__'] = (*packet.get('__hip_ciphers__', ()), *self.ciphers)
+        packet['__hip_ciphers__'] = (*packet.get('__hip_ciphers__', ()), *self.ciphers[:ID_LIST_LIMIT])
         return self
 
     if TYPE_CHECKING:
@@ -858,7 +930,7 @@ class NATTraversalModeParameter(Parameter, code=Enum_Parameter.NAT_TRAVERSAL_MOD
     reserved: 'bytes' = PaddingField(length=2)
     #: NAT traversal modes.
     modes: 'list[Enum_NATTraversal]' = ListField(
-        length=two_octet_prefix_list_len,
+        length=entries_len(two_octet_prefix_list_len, 2),
         item_type=EnumField(length=2, namespace=Enum_NATTraversal),
     )
     #: Padding.
@@ -914,8 +986,8 @@ class EncryptedParameter(Parameter, code=Enum_Parameter.ENCRYPTED):
             is trusted over the ``HIP_CIPHER`` lookup below.
 
             Otherwise the cipher comes from the cipher IDs that the
-            ``HIP_CIPHER`` parameters before this one in the area carry, in
-            order, under ``__hip_ciphers__`` (see
+            ``HIP_CIPHER`` parameters before this one in the area carry, the
+            first six of each, in order, under ``__hip_ciphers__`` (see
             :meth:`HIPCipherParameter.post_process`): the first ``ENCRYPTED``
             parameter takes the first cipher ID, the next one the next, as
             ``__hip_encrypted__`` counts them (:issue:`2708`).
@@ -1201,6 +1273,8 @@ class RegFromParameter(Parameter, code=Enum_Parameter.REG_FROM):
     reserved: 'bytes' = PaddingField(length=1)
     #: Address.
     address: 'IPv6Address' = IPv6AddressField()
+    #: Padding.
+    padding: 'bytes' = PaddingField(length=parameter_padding_len)
 
     if TYPE_CHECKING:
         def __init__(self, type: 'Enum_Parameter', len: 'int', reserved: 'bytes', port: 'int', protocol: 'Enum_TransType', address: 'IPv6Address | bytes | int | str') -> 'None': ...
@@ -1225,7 +1299,7 @@ class TransportFormatListParameter(Parameter, code=Enum_Parameter.TRANSPORT_FORM
 
     #: Transport formats.
     formats: 'list[Enum_Parameter]' = ListField(
-        length=transport_format_list_len,
+        length=entries_len(transport_format_list_len, 2),
         item_type=EnumField(length=2, namespace=Enum_Parameter),
     )
     #: Padding.
@@ -1243,7 +1317,7 @@ class ESPTransformParameter(Parameter, code=Enum_Parameter.ESP_TRANSFORM):
     reserved: 'bytes' = PaddingField(length=2)
     #: Suite IDs.
     suites: 'list[Enum_ESPTransformSuite]' = ListField(
-        length=two_octet_prefix_list_len,
+        length=entries_len(two_octet_prefix_list_len, 2),
         item_type=EnumField(length=2, namespace=Enum_ESPTransformSuite),
     )
     #: Padding.
@@ -1272,7 +1346,7 @@ class AckDataParameter(Parameter, code=Enum_Parameter.ACK_DATA):
 
     #: Acked sequence number.
     ack: 'list[int]' = ListField(
-        length=lambda pkt: pkt['len'],
+        length=entries_len(lambda pkt: pkt['len'], 4),
         item_type=UInt32Field(),
     )
     #: Padding.
@@ -1341,7 +1415,7 @@ class RouteDstParameter(Parameter, code=Enum_Parameter.ROUTE_DST):
     reserved: 'bytes' = PaddingField(length=2)
     #: HIT addresses.
     hit: 'list[IPv6Address]' = ListField(
-        length=lambda pkt: pkt['len'] - 4,
+        length=entries_len(lambda pkt: pkt['len'] - 4, 16),
         item_type=IPv6AddressField(),
     )
     #: Padding.
@@ -1359,7 +1433,7 @@ class HIPTransportModeParameter(Parameter, code=Enum_Parameter.HIP_TRANSPORT_MOD
     port: 'int' = UInt16Field()
     #: Mode IDs.
     mode: 'list[Enum_Transport]' = ListField(
-        length=two_octet_prefix_list_len,
+        length=entries_len(two_octet_prefix_list_len, 2),
         item_type=EnumField(length=2, namespace=Enum_Transport),
     )
     #: Padding.
@@ -1463,6 +1537,8 @@ class RelayFromParameter(Parameter, code=Enum_Parameter.RELAY_FROM):
     reserved: 'bytes' = PaddingField(length=1)
     #: Address.
     address: 'IPv6Address' = IPv6AddressField()
+    #: Padding.
+    padding: 'bytes' = PaddingField(length=parameter_padding_len)
 
     if TYPE_CHECKING:
         def __init__(self, type: 'Enum_Parameter', len: 'int', reserved: 'bytes', port: 'int', protocol: 'Enum_TransType', address: 'str | bytes | int | IPv6Address') -> 'None': ...
@@ -1480,6 +1556,8 @@ class RelayToParameter(Parameter, code=Enum_Parameter.RELAY_TO):
     reserved: 'bytes' = PaddingField(length=1)
     #: Address.
     address: 'IPv6Address' = IPv6AddressField()
+    #: Padding.
+    padding: 'bytes' = PaddingField(length=parameter_padding_len)
 
     if TYPE_CHECKING:
         def __init__(self, type: 'Enum_Parameter', len: 'int', reserved: 'bytes', port: 'int', protocol: 'Enum_TransType', address: 'str | bytes | int | IPv6Address') -> 'None': ...
@@ -1514,7 +1592,7 @@ class RouteViaParameter(Parameter, code=Enum_Parameter.ROUTE_VIA):
     reserved: 'bytes' = PaddingField(length=2)
     #: HIT addresses.
     hit: 'list[IPv6Address]' = ListField(
-        length=lambda pkt: pkt['len'] - 4,
+        length=entries_len(lambda pkt: pkt['len'] - 4, 16),
         item_type=IPv6AddressField(),
     )
     #: Padding.
@@ -1556,7 +1634,7 @@ class ViaRVSParameter(Parameter, code=Enum_Parameter.VIA_RVS):
 
     #: Address.
     address: 'list[IPv6Address]' = ListField(
-        length=lambda pkt: pkt['len'],
+        length=entries_len(lambda pkt: pkt['len'], 16),
         item_type=IPv6AddressField(),
     )
     #: Padding.
@@ -1624,6 +1702,8 @@ class HIP(Schema):
         base_schema=Parameter,
         type_name='type',
         registry=Parameter.registry,
+        option_length=parameter_length,
+        length_mimic=parameter_length_mimic,
     )
     #: Payload.
     payload: 'bytes' = PayloadField()

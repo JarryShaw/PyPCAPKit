@@ -86,7 +86,7 @@ exception contract.
 
 On the read path,
 :func:`~pcapkit.protocols.transport.tcp.schema.mptcp_data_selector` raises
-:exc:`~pcapkit.utilities.exceptions.FieldError` for the flagless case before
+:exc:`~pcapkit.utilities.exceptions.ProtocolError` for the flagless case before
 ``_read_mptcp_join`` is reached, and ``read`` seeds ``Enum_Flags(0)`` too (#616).
 
 Relationship to the rest of the suite
@@ -592,7 +592,7 @@ class TCPMPTCPJoinReadPathUnitTests(unittest.TestCase):
         """The read path's own flagless guard fires before the reader.
 
         ``mptcp_data_selector`` cannot choose an MP_JOIN schema with neither flag set, so
-        it raises :exc:`~pcapkit.utilities.exceptions.FieldError` there. That is why
+        it raises :exc:`~pcapkit.utilities.exceptions.ProtocolError` there (#3238). That is why
         ``_read_mptcp_join``'s closing ``ProtocolError`` is unreachable from a caller.
         ``read`` seeds ``Enum_Flags(0)`` all the same (#616), as ``make`` does (#597) --
         a ``TypeError`` averted only by a guard in a different file is averted fragilely
@@ -602,11 +602,11 @@ class TCPMPTCPJoinReadPathUnitTests(unittest.TestCase):
 
         """
         from pcapkit.protocols.transport.tcp.protocol import TCP
-        from pcapkit.utilities.exceptions import FieldError
+        from pcapkit.utilities.exceptions import ProtocolError
 
         raw = build_tcp_segment(MP_JOIN_SYN_OCTETS, syn=False, ack=False)
 
-        with self.assertRaises(FieldError) as caught:
+        with self.assertRaises(ProtocolError) as caught:
             TCP(raw, len(raw)).info  # pylint: disable=expression-not-assigned
 
         self.assertIn('invalid flags', str(caught.exception))

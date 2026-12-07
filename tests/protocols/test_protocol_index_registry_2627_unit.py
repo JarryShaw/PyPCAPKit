@@ -51,6 +51,9 @@ APPTYPES = (APP_TCP, APP_UDP, APP_SCTP)
 #: number)``: tcpdump.org's LINKTYPE value, IEEE's EtherType, IANA's protocol
 #: number, or the IANA port the class is bound at.
 EXPECTED = {
+    'pcapkit.protocols.application.bootp.protocol.BOOTP': (APP_UDP, 67),
+    'pcapkit.protocols.application.dhcp.protocol.DHCP': (APP_UDP, 67),
+    'pcapkit.protocols.application.dhcpv4.protocol.DHCPv4': (APP_UDP, 67),
     'pcapkit.protocols.application.dns.protocol.DNS': (APP_UDP, 53),
     'pcapkit.protocols.application.drarp.protocol.DRARP': (ETHERTYPE, 0x8035),
     'pcapkit.protocols.application.dtls.protocol.DTLS': (APP_UDP, 5684),
@@ -64,7 +67,9 @@ EXPECTED = {
     'pcapkit.protocols.application.ospfv1.protocol.OSPFv1': (TRANSTYPE, 89),
     'pcapkit.protocols.application.ospfv2.protocol.OSPFv2': (TRANSTYPE, 89),
     'pcapkit.protocols.application.ospfv3.protocol.OSPFv3': (TRANSTYPE, 89),
+    'pcapkit.protocols.application.pop3.protocol.POP3': (APP_TCP, 110),
     'pcapkit.protocols.application.rarp.protocol.RARP': (ETHERTYPE, 0x8035),
+    'pcapkit.protocols.application.smtp.protocol.SMTP': (APP_TCP, 25),
     'pcapkit.protocols.application.sslv3.protocol.SSLv3': (APP_TCP, 443),
     'pcapkit.protocols.application.tls.protocol.TLS': (APP_TCP, 443),
     'pcapkit.protocols.internet.ah.protocol.AH': (TRANSTYPE, 51),
@@ -163,6 +168,9 @@ def _index(cls: 'Any') -> 'Any':
 def _instances() -> 'dict[str, Any]':
     """An instance of each AppType-valued class in :data:`EXPECTED`, by its path."""
     from pcapkit.const.http.frame import Frame
+    from pcapkit.protocols.application.bootp.protocol import BOOTP
+    from pcapkit.protocols.application.dhcp.protocol import DHCP
+    from pcapkit.protocols.application.dhcpv4.protocol import DHCPv4
     from pcapkit.protocols.application.dns.protocol import DNS
     from pcapkit.protocols.application.dtls.protocol import DTLS
     from pcapkit.protocols.application.ftp.protocol import FTP
@@ -171,6 +179,8 @@ def _instances() -> 'dict[str, Any]':
     from pcapkit.protocols.application.httpv1.protocol import HTTPv1
     from pcapkit.protocols.application.httpv2.protocol import HTTPv2
     from pcapkit.protocols.application.ngap.protocol import NGAP
+    from pcapkit.protocols.application.pop3.protocol import POP3
+    from pcapkit.protocols.application.smtp.protocol import SMTP
     from pcapkit.protocols.application.sslv3.protocol import SSLv3
     from pcapkit.protocols.application.tls.protocol import TLS
     from pcapkit.protocols.link.l2tpv2.protocol import L2TPv2
@@ -179,7 +189,13 @@ def _instances() -> 'dict[str, Any]':
     tls, sslv3 = b'\x14\x03\x03\x00\x01\x01', b'\x14\x03\x00\x00\x01\x01'
     dtls = b'\x14\xfe\xfd\x00\x00' + (1).to_bytes(6, 'big') + b'\x00\x01\x01'
 
+    # a DHCPDISCOVER carrying its DHCP Message Type option alone
+    discover = DHCPv4.from_fields(options=({'code': 53, 'data': {'type': 1}},))
+
     return {
+        'pcapkit.protocols.application.bootp.protocol.BOOTP': BOOTP.from_fields(),
+        'pcapkit.protocols.application.dhcp.protocol.DHCP': DHCP(discover.data),
+        'pcapkit.protocols.application.dhcpv4.protocol.DHCPv4': discover,
         'pcapkit.protocols.application.dns.protocol.DNS': DNS.from_fields(id=1),
         'pcapkit.protocols.application.dtls.protocol.DTLS': DTLS(dtls),
         'pcapkit.protocols.application.ftp.protocol.FTP': FTP(b'USER anonymous\r\n'),
@@ -191,6 +207,8 @@ def _instances() -> 'dict[str, Any]':
                                                               frame={'data': b'x'}),
         # unparsed, since decoding NGAP needs the optional pycrate
         'pcapkit.protocols.application.ngap.protocol.NGAP': object.__new__(NGAP),
+        'pcapkit.protocols.application.pop3.protocol.POP3': POP3(b'QUIT\r\n'),
+        'pcapkit.protocols.application.smtp.protocol.SMTP': SMTP(b'QUIT\r\n'),
         'pcapkit.protocols.application.sslv3.protocol.SSLv3': SSLv3(sslv3),
         'pcapkit.protocols.application.tls.protocol.TLS': TLS(tls),
         'pcapkit.protocols.link.l2tpv2.protocol.L2TPv2': L2TPv2.from_fields(version=2, tunnel_id=1, session_id=2),

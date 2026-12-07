@@ -78,16 +78,16 @@ class ScapyToolkitTests(unittest.TestCase):
         )
         return Ether(bytes(packet))
 
-    def _make_ipv4_fragment(self, *, df: bool = False):
+    def _make_ipv4_fragment(self, *, df: bool = False, whole: bool = False):
         from scapy.layers.inet import IP
         from scapy.layers.l2 import Ether
         from scapy.packet import Raw
 
-        flags = 'DF' if df else 'MF'
+        flags = (2 if df else 0) | (0 if whole else 1)     # Scapy's DF and MF bits
         packet = (
             Ether(**self._ether_kwargs()) /
             IP(src='192.0.2.1', dst='198.51.100.1', id=123, flags=flags,
-               frag=0 if df else 2) /
+               frag=0 if whole else 2) /
             Raw(b'fragment')
         )
         return Ether(bytes(packet))
@@ -207,7 +207,15 @@ class ScapyToolkitTests(unittest.TestCase):
         self.assertEqual(reassembled.fo, 16)
 
         self.assertIsNone(toolkit.ipv4_reassembly(self._make_ether_raw(), count=1))
-        self.assertIsNone(toolkit.ipv4_reassembly(self._make_ipv4_fragment(df=True), count=1))
+        # a fragment is reassembled whatever its DF flag (#3216), a whole datagram with DF clear alone (#3231)
+        df_set = toolkit.ipv4_reassembly(self._make_ipv4_fragment(df=True), count=3)
+        assert df_set is not None
+        self.assertEqual((df_set.fo, df_set.mf, df_set.payload),
+                         (reassembled.fo, reassembled.mf, reassembled.payload))
+        whole = toolkit.ipv4_reassembly(self._make_ipv4_fragment(whole=True), count=1)
+        assert whole is not None
+        self.assertEqual((whole.fo, whole.mf, bytes(whole.payload)), (0, False, b'fragment'))
+        self.assertIsNone(toolkit.ipv4_reassembly(self._make_ipv4_fragment(df=True, whole=True), count=1))
 
         v6_packet = self._make_ipv6_fragment()
         ipv6_frag = v6_packet[IPv6ExtHdrFragment]
@@ -612,7 +620,8 @@ class ScapyFrameGuardTests(unittest.TestCase):
                 extractor = extract(self, [b'', frame], linktype, store=True, reassembly=['ipv4'])
                 self.assertEqual(len(extractor.frame), 2)
                 self.assertIsNone(toolkit.ipv4_reassembly(extractor.frame[0]))
-                self.assertEqual([tuple(datagram.index) for datagram in extractor.reassembly.ipv4], [(2,)])
+                # the second frame is a whole datagram, which is not reported (#2961)
+                self.assertEqual(list(extractor.reassembly.ipv4), [])
 
     def test_a_zero_length_frame_carries_no_octets(self) -> None:
         # #1676: ``bytes()`` of the layer of defaults Scapy hands a zero-length
@@ -639,7 +648,8 @@ class ScapyFrameGuardTests(unittest.TestCase):
 
         ip = {'src': '192.0.2.1', 'dst': '198.51.100.1', 'proto': 17}
         ipv6 = {'src': '2001:db8::1', 'dst': '2001:db8::2', 'nh': 4}
-        tso = bytearray(bytes(IP(**ip, id=3) / Raw(b'A' * 16)))
+        # a first fragment, which IPv4 reassembly reads whatever its DF flag (#3216)
+        tso = bytearray(bytes(IP(**ip, id=3, flags='MF') / Raw(b'A' * 16)))
         tso[2:4] = b'\x00\x00'      # a Total Length of 0, as TCP segmentation offload leaves it
         # an IPv4 header of 24 octets, its options cut short by a Payload Length of 22
         fixed = bytes(IP(**ip, id=4, flags='MF', len=40))[:20]
@@ -653,10 +663,10 @@ class ScapyFrameGuardTests(unittest.TestCase):
         assert data is not None
         self.assertEqual((bytes(data.header), bytes(data.payload)), (bytes(tso[:20]), b'A' * 16))
         self.assertIsNone(toolkit.ipv4_reassembly(cut))
+        # a lone first fragment, so it is reported unfinished, with the octets it holds
         datagram, = extractor.reassembly.ipv4
-        # only ``Completion.COMPLETE`` is truthy
-        self.assertTrue(datagram.completed)
-        self.assertEqual(datagram.payload, b'A' * 16)
+        self.assertEqual((datagram.index, datagram.payload), ((1,), (b'A' * 16,)))
+        self.assertFalse(datagram.completed)
 
     def test_a_packet_built_by_hand_is_read_as_the_octets_it_builds(self) -> None:
         # #1676: Scapy leaves ``ihl``, ``len`` and ``dataofs`` None on a layer
