@@ -183,6 +183,7 @@ from pcapkit.protocols.application.ssl.data import RenegotiationInfo as Data_Ren
 from pcapkit.protocols.application.ssl.data import ServerHello as Data_ServerHello
 from pcapkit.protocols.application.ssl.data import ServerName as Data_ServerName
 from pcapkit.protocols.application.ssl.data import ServerNameList as Data_ServerNameList
+from pcapkit.protocols.application.ssl.data import ServerShareTail as Data_ServerShareTail
 from pcapkit.protocols.application.ssl.data import SessionTicket as Data_SessionTicket
 from pcapkit.protocols.application.ssl.data import SignatureSchemeList as Data_SignatureSchemeList
 from pcapkit.protocols.application.ssl.data import \

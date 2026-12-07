@@ -232,13 +232,11 @@ by the rules on :ref:`Engine Support <mimic-mode>`.
        dissects no TLS record at all, failing on the ``HMAC`` it lacks
        (:file:`scapy/layers/tls/crypto/h_mac.py`). Scapy stops checking a
        ``ClientHello``'s shares at a group its session already holds, logging
-       it, and reads the record on from the octets after a ``ServerHello``'s
-       ``KeyShareEntry``, which ``KeyShareEntry.extract_padding`` hands back as
-       padding; :mod:`pcapkit` follows neither, as the one is session state and
-       the other takes the extension's octets for messages. Scapy still reads
-       a message before a refused hello and a record after it, which
-       :mod:`pcapkit` does not follow, as a record that fails to decode is
-       ``Raw`` with all after it
+       it, which :mod:`pcapkit` does not follow, as that is session state; the
+       octets after a ``ServerHello``'s ``KeyShareEntry`` have a row of their
+       own, below. Scapy still reads a message before a refused hello and a
+       record after it, which :mod:`pcapkit` does not follow, as a record that
+       fails to decode is ``Raw`` with all after it
        (:mod:`pcapkit.protocols.application.tls.protocol`). A DTLS record's as
        unset, as Scapy dissects no DTLS.
    * - TLS, :meth:`SSL._read_ext_connection_id
@@ -544,6 +542,53 @@ by the rules on :ref:`Engine Support <mimic-mode>`.
        as a record that fails to decode is ``Raw`` with all after it
        (:mod:`pcapkit.protocols.application.tls.protocol`). A DTLS one's as
        unset, as Scapy dissects no DTLS
+   * - TLS handshake messages, :meth:`SSL._read_tls_handshake_messages
+       <pcapkit.protocols.application.ssl.protocol.SSL._read_tls_handshake_messages>`
+       and :meth:`SSL._make_tls_handshake_messages
+       <pcapkit.protocols.application.ssl.protocol.SSL._make_tls_handshake_messages>`
+     - unset
+     - a ``ServerHello``'s ``key_share`` holding octets after its
+       ``KeyShareEntry`` stays raw, silently, as no ``KeyShareServerHello``
+       reads from them (:rfc:`9846#section-4.3.8`)
+   * -
+     - ``wireshark``
+     - as unset, as ``ssl_dissect_hnd_hello_ext_key_share`` reads one
+       ``KeyShareEntry`` and ``ssl_end_vector`` then flags the octets after it
+       with ``malformed_trailing_data`` (:file:`dissectors/packet-tls-utils.c`,
+       :issue:`3316`)
+   * -
+     - ``dpkt``
+     - as unset: ``parse_extensions`` keeps every extension as its type and
+       octets (:file:`dpkt/ssl.py`)
+   * -
+     - ``scapy``
+     - in a TLS record, the hello's first ``key_share`` reads from its
+       ``KeyShareEntry``, and the octets after it follow the hello as a
+       :class:`~pcapkit.protocols.application.ssl.data.ServerShareTail`,
+       silently, as ``KeyShareEntry.extract_padding`` hands them back as the
+       padding of the ``PacketLenField`` that ``TLS_Ext_KeyShare_SH`` reads its
+       ``server_share`` through, and ``_TLSMsgListField.getfield`` reads the
+       record on from that padding
+       (:file:`scapy/layers/tls/keyexchange_tls13.py`, :file:`scapy/fields.py`,
+       :file:`scapy/layers/tls/record.py`, :issue:`3443`). A rebuild and a
+       construction, under any value, write a tail right after a hello whose
+       first ``key_share`` is a ``KeyShareServerHello`` back after that share's
+       entry, inside the hello's ``length``, so both round trips stay exact,
+       and any other tail as octets of their own, outside any message's
+       ``length``; :obj:`bytes` after the hello stay a message of their own.
+       Where a later ``key_share`` holds such octets too,
+       Scapy reads only the first's on, leaving the later one's as its entry's
+       padding, as :mod:`pcapkit` keeps them that ``key_share``'s. But Scapy
+       reads the octets as ``Raw`` only where no handshake class reads them, as
+       for under 4 octets, and otherwise as the messages a class reads, a
+       ``TLSHelloRequest`` for each 4 zero octets; with such octets, though not
+       without, it keeps the record's messages after the hello as the hello's
+       ``Padding``; and it reads a later ``key_share``'s octets on where the
+       first holds none, logging that its share overwrites the first.
+       :mod:`pcapkit` follows none of these: messages read from such octets, or
+       the octets of a later ``key_share``, could not be told from the record's
+       own messages on a rebuild, nor put back, and a message holds no octets
+       past its ``length``. A DTLS record's as unset, as Scapy dissects no DTLS
    * - DTLS handshake fragments, :meth:`SSL._make_tls_handshake_messages
        <pcapkit.protocols.application.ssl.protocol.SSL._make_tls_handshake_messages>`
      - unset
@@ -870,6 +915,10 @@ Data Models
 .. module:: pcapkit.protocols.application.ssl.data
 
 .. autoclass:: pcapkit.protocols.application.ssl.data.Handshake
+   :members:
+   :show-inheritance:
+
+.. autoclass:: pcapkit.protocols.application.ssl.data.ServerShareTail
    :members:
    :show-inheritance:
 

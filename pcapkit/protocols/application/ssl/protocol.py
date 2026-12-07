@@ -123,6 +123,7 @@ from pcapkit.protocols.application.ssl.data import RenegotiationInfo as Data_Ren
 from pcapkit.protocols.application.ssl.data import ServerHello as Data_ServerHello
 from pcapkit.protocols.application.ssl.data import ServerName as Data_ServerName
 from pcapkit.protocols.application.ssl.data import ServerNameList as Data_ServerNameList
+from pcapkit.protocols.application.ssl.data import ServerShareTail as Data_ServerShareTail
 from pcapkit.protocols.application.ssl.data import SessionTicket as Data_SessionTicket
 from pcapkit.protocols.application.ssl.data import SignatureSchemeList as Data_SignatureSchemeList
 from pcapkit.protocols.application.ssl.data import \
@@ -1091,6 +1092,121 @@ def _scapy_unread(ext_type: 'Enum_ExtensionType', msg_type: 'Enum_HandshakeType'
     return None
 
 
+def _read_extension(proto: 'SSL', ext_type: 'Enum_ExtensionType', ext_data: 'bytes', *,
+                    msg_type: 'Enum_HandshakeType') -> 'Data_ExtensionData | bytes':
+    """Read an ``extension_data`` by the schema and the parser registered for its type.
+
+    Args:
+        proto: Protocol reading the extension.
+        ext_type: Extension type.
+        ext_data: ``extension_data`` octets.
+        msg_type: Handshake message carrying the extension.
+
+    Returns:
+        The decoded ``extension_data``, or ``ext_data`` where its schema or parser
+        rejects it (:meth:`SSL._read_tls_extensions`).
+
+    """
+    # pylint: disable=protected-access
+    name = proto._lookup_registry(proto.__extension__, ext_type)
+    if isinstance(name, str):
+        meth = cast('ExtensionParser', getattr(proto, f'_read_ext_{name}', proto._read_ext_unknown))
+    else:
+        meth = name[0]
+    try:
+        # NOTE: a rejected body is kept raw below, so its ProtocolError is
+        # quiet, whoever raised it, as EnumLookup.get's misses are (#1845).
+        with CaughtByCaller(ProtocolError):
+            schema = proto._read_ext_schema(ext_type, ext_data, msg_type=msg_type)
+            return meth(ext_type, schema, msg_type=msg_type)
+    except ProtocolError:
+        return ext_data
+
+
+def _server_share_index(hello: 'Any') -> 'Optional[int]':
+    """The index of the first ``key_share`` of ``hello``, where it is a TLS ``ServerHello``
+    that is no ``HelloRetryRequest``, for :func:`_scapy_split` and :func:`_scapy_rejoin`."""
+    if not isinstance(hello, Data_ServerHello) or _hello_type(hello.random) != Enum_HandshakeType.server_hello:
+        return None
+    return next((index for index, extension in enumerate(hello.extensions or ())
+                 if int(extension.type) == Enum_ExtensionType.key_share), None)
+
+
+def _with_extension(hello: 'Data_ServerHello', index: 'int', data: 'Data_ExtensionData | bytes') -> 'Data_ServerHello':
+    """``hello`` with the ``extension_data`` of its extension at ``index`` replaced by ``data``."""
+    extensions = cast('tuple[Data_Extension, ...]', hello.extensions)
+    extension = Data_Extension(type=extensions[index].type, data=data)
+    return Data_ServerHello(version=hello.version, random=hello.random, session_id=hello.session_id,
+                            cipher_suite=hello.cipher_suite, compression_method=hello.compression_method,
+                            extensions=(*extensions[:index], extension, *extensions[index + 1:]))
+
+
+def _scapy_split(proto: 'SSL', hello: 'Any') -> 'Optional[tuple[Data_ServerHello, bytes]]':
+    """Scapy 2.8.0's reading of a TLS ``ServerHello`` whose first ``key_share`` holds octets
+    after its ``KeyShareEntry``.
+
+    ``TLS_Ext_KeyShare_SH`` reads its ``server_share`` from them all, and
+    ``KeyShareEntry.extract_padding`` hands back those after the entry as padding,
+    which ``_TLSMsgListField.getfield`` reads as the record's next message
+    (:file:`scapy/layers/tls/keyexchange_tls13.py`, :file:`scapy/layers/tls/record.py`).
+    The entry is read, and checked by :meth:`SSL._check_extension`, as a
+    ``key_share`` of it alone.
+
+    Args:
+        proto: Protocol reading the hello.
+        hello: A decoded handshake message body.
+
+    Returns:
+        The hello with that ``key_share`` read from its entry, and the octets
+        after the entry; or :data:`None` where Scapy reads no such octets.
+
+    """
+    index = _server_share_index(hello)
+    data = None if index is None else hello.extensions[index].data
+    if not isinstance(data, bytes) or len(data) < 4:
+        return None
+    end = 4 + int.from_bytes(data[2:4], 'big')
+    if end >= len(data):
+        return None
+    msg_type = cast('Enum_HandshakeType', Enum_HandshakeType.server_hello)
+    ext_type = cast('Enum_ExtensionType', Enum_ExtensionType.key_share)
+    share = _read_extension(proto, ext_type, data[:end], msg_type=msg_type)
+    if not isinstance(share, Data_KeyShareServerHello):
+        return None
+    proto._check_extension(ext_type, share, msg_type=msg_type,  # pylint: disable=protected-access
+                           last=index == len(hello.extensions) - 1)
+    return _with_extension(hello, cast('int', index), share), data[end:]
+
+
+def _scapy_rejoin(proto: 'SSL', messages: 'Iterable[Any]') -> 'list[Any]':
+    """Write each :class:`~pcapkit.protocols.application.ssl.data.ServerShareTail` right after
+    a TLS ``ServerHello`` whose first ``key_share`` is a ``KeyShareServerHello`` back after
+    that share's ``KeyShareEntry``, the inverse of :func:`_scapy_split`.
+
+    Args:
+        proto: Protocol making the messages.
+        messages: TLS handshake messages, or already-encoded :obj:`bytes` per message.
+
+    Returns:
+        ``messages``, each such tail after a ``ServerHello`` whose first ``key_share`` is a
+        ``KeyShareServerHello`` written into that ``key_share``. Any other item is kept.
+
+    """
+    joined = []  # type: list[Any]
+    for message in messages:
+        hello = getattr(joined[-1], 'body', None) if joined and isinstance(message, Data_ServerShareTail) else None
+        index = _server_share_index(hello)
+        if hello is None or index is None or not isinstance(hello.extensions[index].data, Data_KeyShareServerHello):
+            joined.append(message)
+            continue
+        msg_type = cast('Enum_HandshakeType', Enum_HandshakeType.server_hello)
+        entry = proto._make_tls_extensions(hello.extensions[index:index + 1],  # pylint: disable=protected-access
+                                           msg_type=msg_type)[4:]
+        joined[-1] = Data_Handshake(msg_type=joined[-1].msg_type, length=joined[-1].length,
+                                    body=_with_extension(hello, index, entry + message.data))
+    return joined
+
+
 class SSL(Application[_PT, _ST], Generic[_PT, _ST]):  # pylint: disable=abstract-method
     """Umbrella base class for the SSL protocol family: the SSL versions, TLS and DTLS.
 
@@ -1239,7 +1355,10 @@ class SSL(Application[_PT, _ST], Generic[_PT, _ST]):  # pylint: disable=abstract
        ``pre_shared_key`` that Scapy 2.8.0's class for it fails on, and a
        ``ClientHello``'s or ``HelloRetryRequest``'s ``server_name`` of one
        octet, are refused, as Scapy refuses them (:issue:`3408`,
-       :issue:`3425`, :issue:`3442`).
+       :issue:`3425`, :issue:`3442`), and the octets after a ``ServerHello``'s
+       ``KeyShareEntry`` follow the hello in its record as a
+       :class:`~pcapkit.protocols.application.ssl.data.ServerShareTail`
+       (:issue:`3443`).
        An extension breaking a vector bound or value rule warns on a parse and
        is refused on a construction (:issue:`3272`), and so does one under
        ``'wireshark'`` that Wireshark reads on but flags (:issue:`3316`), and a
@@ -3403,7 +3522,11 @@ class SSL(Application[_PT, _ST], Generic[_PT, _ST]):  # pylint: disable=abstract
                 ``msg_type``/``length`` header shared with TLS.
 
         Returns:
-            The decoded handshake messages, in order.
+            The decoded handshake messages, in order. With
+            :data:`~pcapkit.utilities.config.MIMIC` at ``'scapy'``, the octets
+            after a TLS ``ServerHello``'s ``KeyShareEntry`` follow the hello as a
+            :class:`~pcapkit.protocols.application.ssl.data.ServerShareTail`, as
+            Scapy 2.8.0 reads them on (:issue:`3443`).
 
         Raises:
             ProtocolError: If a message's header or body runs past the end of
@@ -3455,8 +3578,13 @@ class SSL(Application[_PT, _ST], Generic[_PT, _ST]):  # pylint: disable=abstract
                     message_seq=message_seq, fragment_offset=fragment_offset,
                     fragment_length=fragment_length, is_fragmented=is_fragmented,
                 ))
-            else:
-                messages.append(Data_Handshake(msg_type=msg_type, length=length, body=body))
+                continue
+            split = _scapy_split(self, body) if self._mimic(('scapy',)) == 'refuse' else None
+            messages.append(Data_Handshake(msg_type=msg_type, length=length, body=body if split is None else split[0]))
+            if split is not None:
+                # NOTE: Scapy 2.8.0 reads the octets after a ServerHello's KeyShareEntry as the
+                # record's next message; the hello's length still counts them (#3443).
+                messages.append(Data_ServerShareTail(data=split[1]))
         return tuple(messages)
 
     def _make_tls_handshake_messages(self, messages: 'tuple[Any, ...]', *,
@@ -3473,8 +3601,13 @@ class SSL(Application[_PT, _ST], Generic[_PT, _ST]):  # pylint: disable=abstract
         Args:
             messages: Handshake messages, as returned by
                 :meth:`_read_tls_handshake_messages`, or already-encoded
-                :obj:`bytes` per message. A fragmented DTLS message's body is
-                its fragment's octets, or the whole message, of which only the
+                :obj:`bytes` per message. A
+                :class:`~pcapkit.protocols.application.ssl.data.ServerShareTail`
+                right after a TLS ``ServerHello`` whose first ``key_share`` is a
+                ``KeyShareServerHello`` is written after that share's
+                ``KeyShareEntry``, inside the hello's ``length``, and anywhere
+                else as octets of their own (:issue:`3443`). A fragmented DTLS message's body is its
+                fragment's octets, or the whole message, of which only the
                 fragment's range is written.
             dtls: Whether to write DTLS's fragment header after each
                 message's ``msg_type``/``length`` header.
@@ -3496,9 +3629,11 @@ class SSL(Application[_PT, _ST], Generic[_PT, _ST]):  # pylint: disable=abstract
 
         """
         out = bytearray()
+        if not dtls:
+            messages = tuple(_scapy_rejoin(self, messages))
         for message in messages:
-            if isinstance(message, bytes):
-                out += message
+            if isinstance(message, (bytes, Data_ServerShareTail)):
+                out += message if isinstance(message, bytes) else message.data
                 continue
 
             body = message.body
@@ -3828,20 +3963,8 @@ class SSL(Application[_PT, _ST], Generic[_PT, _ST]):  # pylint: disable=abstract
             ext_data = self._read_octets(data, pos, size=ext_len, what='extension data')
             pos += ext_len
 
-            name = self._lookup_registry(self.__extension__, ext_type)
-            if isinstance(name, str):
-                meth = cast('ExtensionParser', getattr(self, f'_read_ext_{name}', self._read_ext_unknown))
-            else:
-                meth = name[0]
-            try:
-                # NOTE: a rejected body is kept raw below, so its ProtocolError is
-                # quiet, whoever raised it, as EnumLookup.get's misses are (#1845).
-                with CaughtByCaller(ProtocolError):
-                    schema = self._read_ext_schema(ext_type, ext_data, msg_type=msg_type)
-                    ext_body = meth(ext_type, schema, msg_type=msg_type)  # type: Data_ExtensionData | bytes
-            except ProtocolError:
-                ext_body = ext_data
-            # NOTE: Outside the block above, so that a construction this refuses is not kept raw.
+            ext_body = _read_extension(self, ext_type, ext_data, msg_type=msg_type)
+            # NOTE: Outside _read_extension's block, so that a construction this refuses is not kept raw.
             self._check_extension(ext_type, ext_body, msg_type=msg_type, last=pos == total)
             extensions.append(Data_Extension(type=ext_type, data=ext_body))
         return tuple(extensions)

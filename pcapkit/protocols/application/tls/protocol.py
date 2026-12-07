@@ -251,7 +251,9 @@ class TLS(SSL[Data_TLS, Schema_TLS], schema=Schema_TLS, data=Data_TLS):
                 here) TLS 1.3.
             content: Record content: a :obj:`tuple` of
                 :class:`~pcapkit.protocols.application.ssl.data.Handshake`
-                for ``handshake``, an
+                for ``handshake``, with any
+                :class:`~pcapkit.protocols.application.ssl.data.ServerShareTail`
+                or already-encoded :obj:`bytes` among them, an
                 :class:`~pcapkit.protocols.application.ssl.data.Alert`, a
                 :class:`~pcapkit.protocols.application.ssl.data.ChangeCipherSpec`,
                 or raw :obj:`bytes`, as :meth:`read` would decode it.
