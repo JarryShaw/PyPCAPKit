@@ -1443,7 +1443,9 @@ class IGMPv3RecordCountTests(unittest.TestCase):
                                            num_group_records=count, payload=b'XYZW').data
                 self.assertEqual(built[6:8], wire.to_bytes(2, 'big'))
                 self.assertEqual(built[8:], records + b'XYZW')
-            with self.subTest(count=count, payload=False):
+            # and one past the records built only as Scapy builds it (#3458)
+            with self.subTest(count=count, payload=False), mock.patch.object(config, 'MIMIC',
+                                                                             'scapy' if wire > 2 else None):
                 built = IGMPv3.from_fields(type=Type.IGMPv3_Membership_Report, records=self.RECORDS,
                                            num_group_records=count).data
                 self.assertEqual((built[6:8], built[8:]), (wire.to_bytes(2, 'big'), records))

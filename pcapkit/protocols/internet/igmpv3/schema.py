@@ -13,6 +13,7 @@ from pcapkit.corekit.fields.misc import ConditionalField, PayloadField, SchemaFi
 from pcapkit.corekit.fields.numbers import EnumField, UInt8Field, UInt16Field
 from pcapkit.corekit.fields.strings import BitField, BytesField
 from pcapkit.protocols.schema import Schema, schema_final
+from pcapkit.utilities import config
 from pcapkit.utilities.contextvars import frame_depth
 from pcapkit.utilities.exceptions import ProtocolError
 
@@ -132,6 +133,81 @@ def report_record_count(pkt: 'dict[str, Any]') -> 'int':
     return count
 
 
+def group_record_source_length(pkt: 'dict[str, Any]') -> 'int':
+    """Length of :attr:`GroupRecord.sources`.
+
+    Args:
+        pkt: Packet data.
+
+    Returns:
+        4 octets for each of the Number of Sources (:rfc:`3376#section-4.2.7`).
+        Inside a frame whose lengths end the message within the data, those of
+        the whole addresses among the octets the message has left past the
+        record's Multicast Address: a count past the message is no cut, and
+        :meth:`IGMPv3._check_group_records
+        <pcapkit.protocols.internet.igmpv3.protocol.IGMPv3._check_group_records>`
+        reports it (:issue:`3458`), as for an MLDv2 record's (:issue:`3433`). A
+        Report the capture cut, or one on its own, where the end of the data is
+        a cut (:issue:`2880`), reads them, as cut.
+
+    .. versionadded:: 1.10.0
+
+    """
+    length = cast('int', pkt['num_sources']) * 4
+    # NOTE: On the packing path ``sources`` is already in ``pkt``, and packs as given.
+    if 'sources' not in pkt and _message_held(pkt):
+        return min(length, max(cast('int', pkt['__length__']), 0) // 4 * 4)
+    return length
+
+
+def group_record_aux_data_length(pkt: 'dict[str, Any]') -> 'int':
+    """Length of :attr:`GroupRecord.aux_data`.
+
+    Args:
+        pkt: Packet data.
+
+    Returns:
+        4 octets for each 32-bit word of the Aux Data Len
+        (:rfc:`3376#section-4.2.6`). Inside a frame whose lengths end the
+        message within the data, those of them the message holds: none past a
+        record whose sources run past it, see :func:`group_record_source_length`,
+        the octets of a source it ends inside being :attr:`Report.payload`
+        (:issue:`3458`). On packing, the ``aux_data`` given, up to the Aux Data
+        Len's: a fresh construction has filled it out with zeros, see
+        :meth:`IGMPv3._make_group_record
+        <pcapkit.protocols.internet.igmpv3.protocol.IGMPv3._make_group_record>`,
+        and a rebuild writes the octets read.
+
+    .. versionadded:: 1.10.0
+
+    """
+    length = cast('int', pkt['aux_data_len']) * 4
+    # NOTE: On the packing path ``aux_data`` is already in ``pkt``; Auxiliary Data a message
+    # ended inside rebuilds as read (#3458).
+    if 'aux_data' in pkt:
+        return min(length, len(pkt['aux_data']))
+    if not _message_held(pkt):
+        return length
+    if len(pkt['sources']) < cast('int', pkt['num_sources']):
+        return 0
+    return min(length, max(cast('int', pkt['__length__']), 0))
+
+
+def _message_held(pkt: 'dict[str, Any]') -> 'bool':
+    """Whether the data holds the whole IGMPv3 Report a group record is read in.
+
+    Args:
+        pkt: Packet data of the group record.
+
+    Returns:
+        Whether it is read inside a frame, whose lengths say where the message
+        ends, and the Report recorded no cut where the data ends inside the
+        message (:issue:`3458`).
+
+    """
+    return frame_depth.get() > 0 and '__short_read__' not in pkt.get('__packet__', {})
+
+
 @schema_final
 class QueryExtension(Schema):
     """Header schema for the IGMPv3 Query's source-list extension.
@@ -247,12 +323,12 @@ class GroupRecord(Schema):
     multicast_address: 'IPv4Address' = IPv4AddressField()
     #: Source addresses (:rfc:`3376#section-4.2.9`).
     sources: 'list[IPv4Address]' = ListField(
-        length=lambda pkt: pkt['num_sources'] * 4,
+        length=group_record_source_length,
         item_type=IPv4AddressField(),
     )
     #: Auxiliary data (:rfc:`3376#section-4.2.10`).
     aux_data: 'bytes' = BytesField(
-        length=lambda pkt: pkt['aux_data_len'] * 4,
+        length=group_record_aux_data_length,
         default=b'',
     )
 
@@ -356,11 +432,22 @@ class Report(Schema):
         :meth:`unpack` recorded on :attr:`records` is moved there
         (:issue:`2687`).
 
+        Under :data:`~pcapkit.utilities.config.MIMIC` ``'scapy'``, where the
+        data holds the whole message and it ends inside a source of the last
+        record, that record is reclaimed as :attr:`payload` too, as Scapy
+        2.8.0's ``IGMPv3_MR`` reads it as a ``Raw`` among its records
+        (:issue:`3458`).
+
         """
         # NOTE: Unpacking, as ``pack`` seeds ``__length__`` at -1.
         if packet.get('__length__', -1) < 0:
             return self
         raw = self.__buffer__['records']
+        records = self.records
+        if (config.MIMIC == 'scapy' and records and frame_depth.get() and '__short_read__' not in self.__dict__
+                and len(records[-1].sources) < records[-1].num_sources
+                and sum(len(octets) for record in records for octets in record.__buffer__.values()) < len(raw)):
+            self.records = records[:-1]
         consumed = sum(len(octets) for record in self.records for octets in record.__buffer__.values())
         if consumed < len(raw):
             # NOTE: ``get_payload`` reads ``__buffer__``, and ``prepare()`` clears
