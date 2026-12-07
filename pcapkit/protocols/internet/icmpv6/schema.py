@@ -328,6 +328,20 @@ def _message_held(pkt: 'dict[str, Any]') -> 'bool':
     return frame_depth.get() > 0 and '__short_read__' not in pkt.get('__packet__', {})
 
 
+def _capture_cut(pkt: 'dict[str, Any]') -> 'bool':
+    """Whether the capture cuts short the ICMPv6 message an ND option is read in.
+
+    Args:
+        pkt: Option unpacked so far.
+
+    Returns:
+        Whether the ICMPv6 header recorded a short read of its message body,
+        the data ending before the length its frame declares (:issue:`3417`).
+
+    """
+    return '__short_read__' in (pkt.get('__packet__') or {})
+
+
 def _wireshark_additional_data(data: 'bytes', count: 'int') -> 'int':
     """Octets of an MLDv2 Report's Additional Data that Wireshark reads a record past the end of.
 
@@ -410,25 +424,29 @@ def nd_option_length_mimic(engine: 'str', option: 'NDOption', mismatch: 'LengthM
         <pcapkit.corekit.fields.collections.OptionField._mimic_length>` frames
         and reports it, as :ref:`ICMPv6's Mimic Mode table <mimic-mode-icmpv6>`
         lists for each engine: Wireshark flags octets a long one leaves, but
-        reads an even Length's Source or Target Address List option on to the
-        end of the address it ends inside, refused past the message
-        (:issue:`3416`), and Scapy frames an option its classes fix the fields
-        of by them (:issue:`3296`), a Source or Target Link-Layer Address
-        option's among them, as :func:`link_layer_address_length` reads it
-        (:issue:`3415`), and an RDNSS option (:issue:`3407`) or an Address
-        List option (:issue:`3416`) of an even Length by its whole addresses.
+        reads an even Length's RDNSS (:issue:`3417`) or Source or Target
+        Address List option (:issue:`3416`) on to the end of the address it
+        ends inside, refused past the message, and Scapy frames an option its
+        classes fix the fields of by them (:issue:`3296`), a Source or Target
+        Link-Layer Address option's among them, as
+        :func:`link_layer_address_length` reads it (:issue:`3415`), and an
+        RDNSS option (:issue:`3407`) or an Address List option (:issue:`3416`)
+        of an even Length by its whole addresses.
 
     .. versionadded:: 1.10.0
 
     """
-    address_list = option.type in (Enum_NDOption.Source_Address_List, Enum_NDOption.Target_Address_List)
+    listed = mismatch.declared > mismatch.fields and option.type in (
+        Enum_NDOption.Recursive_DNS_Server_Option, Enum_NDOption.Source_Address_List,
+        Enum_NDOption.Target_Address_List,
+    )
     if engine == 'wireshark':
         if mismatch.past:
             return 'refuse'
-        if address_list and mismatch.declared > mismatch.fields:
-            # NOTE: dissect_icmpv6_nd_opt reads 16 octets from the last 8 an even Length holds (#3416).
+        if listed:
+            # NOTE: dissect_icmpv6_nd_opt reads 16 octets from the last 8 an even Length holds (#3416, #3417).
             return 'refuse' if mismatch.declared + 8 > mismatch.left else 'accept'
-        if mismatch.fields > mismatch.declared or option.type == Enum_NDOption.Recursive_DNS_Server_Option:
+        if mismatch.fields > mismatch.declared:
             return 'accept'
         return None
     if engine == 'scapy':
@@ -438,8 +456,6 @@ def nd_option_length_mimic(engine: 'str', option: 'NDOption', mismatch: 'LengthM
             Enum_NDOption.Home_Agent_Information_Option, Enum_NDOption.PREF64_option,
         )
         # NOTE: Scapy 2.8.0's IP6ListField reads whole addresses and leaves the rest to the next option (#3407).
-        listed = ((option.type == Enum_NDOption.Recursive_DNS_Server_Option or address_list)
-                  and mismatch.declared > mismatch.fields)
         return 'fields' if mismatch.fields <= mismatch.left and (fixed or listed) else 'accept'
     return None
 
@@ -481,13 +497,15 @@ def address_list_length(pkt: 'dict[str, Any]') -> 'int':
         :func:`nd_option_length_mimic` has it. Under ``'scapy'``, at most
         those of the whole addresses the message holds, as Scapy 2.8.0's
         ``IP6ListField.getfield`` reads ``ICMPv6NDOptSrcAddrList``'s and
-        ``ICMPv6NDOptTgtAddrList``'s, the rest read as the next option too.
+        ``ICMPv6NDOptTgtAddrList``'s, the rest read as the next option too,
+        unless the capture cuts the message short, which reads as unset
+        (:issue:`3417`).
 
     .. versionadded:: 1.10.0
 
     """
     length = max(cast('int', pkt['length']) - 1, 0) // 2 * 16
-    if config.MIMIC == 'scapy':
+    if config.MIMIC == 'scapy' and not _capture_cut(pkt):
         return min(length, max(cast('int', pkt['__length__']), 0) // 16 * 16)
     return length
 
@@ -506,12 +524,20 @@ def rdnss_address_length(pkt: 'dict[str, Any]') -> 'int':
         ``'scapy'``, as :func:`nd_option_length_mimic` has it
         (:issue:`3407`), and a Length of 1 is one
         :meth:`~pcapkit.protocols.internet.icmpv6.protocol.ICMPv6._read_opt_rdnss`
-        refuses (:rfc:`8106#section-5.3.1`).
+        warns of (:rfc:`8106#section-5.3.1`) but under ``'wireshark'`` and
+        ``'scapy'``. Under ``'scapy'``, at most those of the whole addresses
+        the message holds, as Scapy 2.8.0's ``IP6ListField.getfield`` reads
+        ``ICMPv6NDOptRDNSS``'s, the rest read as the next option too, unless
+        the capture cuts the message short, which reads as unset
+        (:issue:`3417`).
 
     .. versionadded:: 1.9.0
 
     """
-    return max(pkt['length'] - 1, 0) // 2 * 16
+    length = max(cast('int', pkt['length']) - 1, 0) // 2 * 16
+    if config.MIMIC == 'scapy' and not _capture_cut(pkt):
+        return min(length, max(cast('int', pkt['__length__']), 0) // 16 * 16)
+    return length
 
 
 @schema_final

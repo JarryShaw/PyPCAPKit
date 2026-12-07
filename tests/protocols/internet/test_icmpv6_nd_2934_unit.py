@@ -300,11 +300,11 @@ class NDParseTests(unittest.TestCase):
                 self.assertTrue(any('Length disagrees' in str(item.message) for item in caught))
                 self.assertEqual(ICMPv6.from_data(layer.info).data, packet)
 
-    def test_dns_options_below_their_minimum_length_are_refused(self) -> None:
-        """RDNSS takes a Length of 3 or more, DNSSL one of 2 or more (RFC 8106 section 5.3.1).
+    def test_a_dnssl_option_below_its_minimum_length_is_refused(self) -> None:
+        """DNSSL takes a Length of 2 or more (RFC 8106 section 5.3.1).
 
-        On its own the message refuses; behind IPv6 it stays raw, quietly. An even RDNSS
-        Length is the option list's to report (#3258).
+        On its own the message refuses; behind IPv6 it stays raw, quietly. An RDNSS Length of
+        1 is warned of and read on (#3417), and an even one is the option list's to report (#3258).
 
         """
         from pcapkit.protocols.internet.icmpv6.protocol import ICMPv6
@@ -315,7 +315,6 @@ class NDParseTests(unittest.TestCase):
         from tests.utilities._harness import capture
 
         for name, option, error in (
-                ('RDNSS of Length 1', bytes.fromhex('1901' '0000' '00000e10'), 'RDNSS option length: 1'),
                 ('DNSSL of Length 1', bytes.fromhex('1f01' '0000' '00000e10'), 'DNSSL option length: 1'),
         ):
             packet = RS[:8] + option
