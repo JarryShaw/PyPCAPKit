@@ -32,6 +32,8 @@ this tier has no network and no token:
   test step, and H3's baseline taken only from a report of the same window (#2915).
 * :class:`TestBurstIsNoRegression` -- H3's rise held to each window's p90 without its
   worst day, so that one day's burst of queued jobs is W9 (#3370).
+* :class:`TestEveryRun` -- H3's p90s each read from every pull-request run that
+  succeeded or failed, which are read first, not from a sample of them (#3466).
 * :class:`TestUnfinishedRuns` -- runs listed without the ``status`` filter, which
   lags behind runs already completed (#2906), and those still in flight dropped.
 * :class:`TestTransientReads` -- a 5xx or a broken connection retried for minutes,
@@ -625,7 +627,8 @@ class TestEndToEnd(unittest.TestCase):
 
     def test_a_regression_on_the_baseline_is_hard(self) -> 'None':
         """On two days, so that it holds without either (#3370)."""
-        before = {'window': {'days': 7.0}, 'runs': {'pull_request': {'mergeable': {'n': 1, 'p90': 20.0}}}}
+        before = {'window': {'days': 7.0},
+                  'runs': {'pull_request': {'mergeable': {'n': 1, 'p90': 20.0, 'every_run': True}}}}
         with mock.patch.object(ci_timing, 'MIN_SAMPLES', 1):
             _, stdout, report, _ = run_main(api=_DayBefore(), baseline=before)
         self.assertEqual(report['runs']['pull_request']['mergeable']['n'], 2)
@@ -994,14 +997,14 @@ class TestSampling(unittest.TestCase):
         self.assertEqual(ci_timing.spread([1, 2, 3], 0), [])
 
     def test_a_smaller_sample_keeps_the_listing_counts(self) -> 'None':
+        """No cancelled run read: every run that succeeded or failed still is (#3466)."""
         api = FakeAPI()
-        _, _, report, _ = run_main('--runs', '1', '--junit-runs', '0', api=api)
-        read = {int(m.group(1)) for url, _ in api.requests
-                if (m := re.search(r'/runs/(\d+)/attempts/1/jobs', url))}
-        self.assertEqual(read, {CANCELLED_RUN, PUSH_RUN})
+        _, _, report, _ = run_main('--cancelled-runs', '0', '--junit-runs', '0', api=api)
+        self.assertEqual(set(job_reads(api)), {PR_RUN, PUSH_RUN})
         self.assertEqual(report['window']['read']['unit-tests.yml']['read'], 2)
         self.assertEqual(report['window']['read']['unit-tests.yml']['listed'], 4)
         self.assertEqual((report['superseded']['runs'], report['superseded']['of']), (1, 2))
+        self.assertEqual((report['superseded']['read'], report['superseded']['runner_min']), (0, None))
 
     @unittest.skipUnless(HAS_LXML, NO_LXML)
     def test_a_day_past_the_listing_cap_is_reported(self) -> 'None':
@@ -1120,8 +1123,8 @@ class TestBudget(unittest.TestCase):
             status, stdout, report, summary = run_main(
                 '--budget-minutes', '25', '--concurrency-hours', '1', api=api, clock=api.clock)
         self.assertNotIn(status, (ci_timing.EXIT_API, ci_timing.EXIT_CRASH))
-        # The JUnit push leads, so ms per test keeps its jobs; then each event in turn.
-        self.assertEqual(job_reads(api), [PUSH_RUN, CANCELLED_RUN, PR_RUN])
+        # The JUnit push leads, so ms per test keeps its jobs; then H3's population (#3466).
+        self.assertEqual(job_reads(api), [PUSH_RUN, PR_RUN, CANCELLED_RUN])
         self.assertEqual(report['window']['read']['unit-tests.yml']['read'], 3)
         self.assertEqual(report['window']['read']['unit-tests.yml']['listed'], 4)
         self.assertEqual(report['derived']['test_counts'][0]['run_id'], PUSH_RUN)
@@ -1156,7 +1159,8 @@ class TestBudget(unittest.TestCase):
         lines = stderr.getvalue().splitlines()
         self.assertTrue(lines)
         self.assertTrue(all(line.startswith('[ci-timing ') for line in lines), lines)
-        self.assertTrue(any(line.endswith('unit-tests.yml: 4 runs listed, 4 sampled.') for line in lines), lines)
+        self.assertTrue(any(line.endswith('unit-tests.yml: 4 runs listed; jobs to read for all 2 that succeeded '
+                                          'or failed, and 2 cancelled.') for line in lines), lines)
         self.assertTrue(any('JUnit: run 37998639834, junit-unit-3.13' in line for line in lines), lines)
         self.assertTrue(lines[-1].endswith('Jobs read for 4 of 4 runs.'), lines)
 
@@ -1258,25 +1262,30 @@ class TestTransientReads(unittest.TestCase):
         self.assertEqual(client.calls, 3)
 
     def test_no_retry_waits_past_the_budget(self) -> 'None':
-        """The last wait would end past ``budget``, so the run is left out, and the budget then stops the read."""
+        """The last wait would end past ``budget``, so the run is left out, and the budget then stops the read.
+
+        A cancelled run, as H3's population is read before it (#3466).
+
+        """
         clock, sleeps = [0.0], []  # type: list[float], list[float]
 
         def sleep(seconds: 'float') -> 'None':
             sleeps.append(seconds)
             clock[0] += seconds
 
-        api = _Failing(f'/runs/{PR_RUN}/attempts/1/jobs')
+        api = _Failing(f'/runs/{CANCELLED_RUN}/attempts/1/jobs')
         budget = sum(ci_timing.RETRY_WAITS[:-1])
         data = ci_timing.collect(ci_timing.Client('t', transport=api, sleep=sleep), REPO, now=NOW, days=7,
                                  junit_runs=0, budget=budget, clock=lambda: clock[0])
         self.assertEqual(sleeps, list(ci_timing.RETRY_WAITS[:-1]))
-        self.assertEqual(job_reads(api).count(PR_RUN), len(ci_timing.RETRY_WAITS))
-        self.assertEqual([(item['workflow'], item['id']) for item in data['left_out']], [('unit-tests.yml', PR_RUN)])
+        self.assertEqual(job_reads(api).count(CANCELLED_RUN), len(ci_timing.RETRY_WAITS))
+        self.assertEqual([(item['workflow'], item['id']) for item in data['left_out']],
+                         [('unit-tests.yml', CANCELLED_RUN)])
         # The runs read before it are counted as read; it is not.
-        before = len(set(job_reads(api)[:job_reads(api).index(PR_RUN)]))
+        before = len(set(job_reads(api)[:job_reads(api).index(CANCELLED_RUN)]))
         self.assertTrue(data['stopped'].startswith(f'Jobs were read for {before} of the 4 runs sampled: '),
                         data['stopped'])
-        self.assertNotIn(PR_RUN, [run['id'] for run in data['workflows']['unit-tests.yml']['runs']])
+        self.assertNotIn(CANCELLED_RUN, [run['id'] for run in data['workflows']['unit-tests.yml']['runs']])
 
     def left_out(self, count: 'int') -> 'tuple[_Failing, tuple[int, str, dict, str]]':
         """``main`` with the first ``count`` of the fixture's four runs left out."""
@@ -1406,7 +1415,7 @@ def quiet() -> 'tuple[dict, dict]':
                    'name': 'Run tests/protocols and the root-level modules under plain unittest',
                    'n': 20, 'p90': 9.9, 'cap': 20, 'days_to_cap': 14.1}],
         'runs': {'pull_request': {'mergeable': {'n': 20, 'median': 18.0, 'p90': 29.9,
-                                                'p90_without_worst_day': 29.9},
+                                                'p90_without_worst_day': 29.9, 'every_run': True},
                                   'queue': {'n': 20, 'p90': 5.0}},
                  'push': {'mergeable': {'n': 20, 'median': 20.0, 'p90': 40.0},
                           'queue': {'n': 20, 'p90': 15.0}}},
@@ -1418,7 +1427,8 @@ def quiet() -> 'tuple[dict, dict]':
     baseline = {
         'window': {'days': 7.0},
         'jobs': [{'workflow': 'unit-tests.yml', 'name': 'Python 3.14', 'n': 20, 'median': 8.4}],
-        'runs': {'pull_request': {'mergeable': {'n': 20, 'p90': 25.0, 'p90_without_worst_day': 25.0}}},
+        'runs': {'pull_request': {'mergeable': {'n': 20, 'p90': 25.0, 'p90_without_worst_day': 25.0,
+                                                'every_run': True}}},
         'derived': {'ms_per_test': {'median': 100.0}},
         'tests': {'3.13': {'top_modules': [list(row) for row in modules]}},
         'critical_path': {'pull_request': {'leader': 'Python 3.14'}, 'push': {'leader': 'Python 3.14'}},
@@ -1698,8 +1708,8 @@ class TestLikeForLike(unittest.TestCase):
         # A one-day dispatch's: the same rise, on another window, is no regression.
         self.assertEqual(fired(lambda b: b['window'].update(days=1.0)), ['W9'])
         # It carries the newest weekly report's figures forward, and H3 reads those.
-        weekly = {'n': 20, 'p90': 24.0, 'until': '2026-10-03T00:00:00Z'}
-        carried = {'1': {'n': 20, 'p90': 40.0}, '7': weekly}
+        weekly = {'n': 20, 'p90': 24.0, 'until': '2026-10-03T00:00:00Z', 'every_run': True}
+        carried = {'1': {'n': 20, 'p90': 40.0, 'every_run': True}, '7': weekly}
         self.assertEqual(fired(lambda b: (b['window'].update(days=1.0), b.update(mergeable_by_window=carried))),
                          ['H3'])
         self.assertEqual(fired(lambda b: b.update(mergeable_by_window={'7': {**weekly, 'p90': 25.0}})), ['W9'])
@@ -1822,7 +1832,7 @@ class TestBurstIsNoRegression(unittest.TestCase):
         def found(now: 'tuple[float, Optional[float]]', was: 'dict') -> 'list[dict]':
             report, baseline = quiet()
             report['runs']['pull_request']['mergeable'].update(p90=now[0], p90_without_worst_day=now[1])
-            baseline['runs']['pull_request']['mergeable'] = {'n': 20, **was}
+            baseline['runs']['pull_request']['mergeable'] = {'n': 20, 'every_run': True, **was}
             return self.findings(report, baseline)
 
         def fired(now: 'tuple[float, Optional[float]]', was: 'dict') -> 'list[str]':
@@ -1857,7 +1867,7 @@ class TestBurstIsNoRegression(unittest.TestCase):
         report['runs']['pull_request']['mergeable'].update(
             n=99, median=59.5, p90=142.4, p90_without_worst_day=94.4, worst_day='2026-11-30T16:57:45Z')
         baseline = {'window': {'days': 7.0}, 'mergeable_by_window': {'7': {
-            'n': 99, 'median': 38.9, 'p90': 87.7, 'max': 127.5, 'until': '2026-11-30T07:29:43Z'}}}
+            'n': 99, 'median': 38.9, 'p90': 87.7, 'max': 127.5, 'until': '2026-11-30T07:29:43Z', 'every_run': True}}}
         found = self.findings(report, baseline)
         self.assertEqual([item['id'] for item in found], ['W9'])
         self.assertIn('It rose from 87.7, but not with its worst day (from 2026-11-30T16:57Z) left out: '
@@ -1865,7 +1875,8 @@ class TestBurstIsNoRegression(unittest.TestCase):
 
     def test_a_rise_on_one_day_alone_only_warns(self) -> 'None':
         """The fixtures' one measured pull-request run: no other day shows its rise."""
-        before = {'window': {'days': 7.0}, 'runs': {'pull_request': {'mergeable': {'n': 1, 'p90': 20.0}}}}
+        before = {'window': {'days': 7.0},
+                  'runs': {'pull_request': {'mergeable': {'n': 1, 'p90': 20.0, 'every_run': True}}}}
         with mock.patch.object(ci_timing, 'MIN_SAMPLES', 1):
             _, stdout, report, _ = run_main(api=FakeAPI(), baseline=before)
         merge = report['runs']['pull_request']['mergeable']
@@ -1881,6 +1892,214 @@ class TestBurstIsNoRegression(unittest.TestCase):
         page = ' '.join(DOC.read_text(encoding='utf-8').split())
         self.assertIn("25% or more above the baseline's, and so is its p90 without the window's worst day", page)
         self.assertIn("``H3``'s rise must also hold without the window's worst day (:issue:`3370`)", page)
+
+
+class _Busy(FakeAPI):
+    """A week of Unit Tests runs: each day a push and :attr:`PER_DAY` pull-request runs.
+
+    Every fourth pull-request run is cancelled 5 minutes in; the others succeed, and
+    :attr:`took` holds each one's minutes to mergeable. :attr:`lint` holds another
+    workflow's runs, two a day. Each job read moves :meth:`clock` on ``minutes``.
+
+    """
+
+    PER_DAY = 40
+
+    def __init__(self, minutes: 'float' = 0) -> 'None':
+        super().__init__()
+        self.minutes, self.now = minutes, 0.0
+        self.runs, self.jobs, self.took = [], {}, {}  # type: list[dict], dict[int, list[dict]], dict[int, float]
+        self.lint = []  # type: list[dict]
+        at = lambda moment: moment.strftime('%Y-%m-%dT%H:%M:%SZ')  # noqa: E731
+        for day in range(7):
+            for rank in range(2):
+                created = NOW - datetime.timedelta(days=day, hours=2, minutes=30 * rank)
+                lint = pr_run(900000 + 10 * day + rank, created, 5.0)
+                lint['event'], lint['jobs'][0]['name'] = 'push', 'Lint'
+                self.jobs[lint['id']] = lint.pop('jobs')
+                self.lint.append(lint)
+            for rank in range(self.PER_DAY + 1):
+                number = 1000 * (day + 1) + rank
+                created = NOW - datetime.timedelta(days=day, hours=3, minutes=30 * rank)
+                run = pr_run(number, created, 20.0 + number * 37 % 160)
+                if not rank:
+                    run['event'] = 'push'
+                elif rank % 4:
+                    self.took[number] = 20.0 + number * 37 % 160
+                else:
+                    run['conclusion'] = 'cancelled'
+                    run['jobs'] = [{'name': 'Python 3.14', 'conclusion': 'cancelled', 'run_attempt': 1,
+                                    'runner_name': 'GitHub Actions 2', 'created_at': at(created),
+                                    'started_at': at(created),
+                                    'completed_at': at(created + datetime.timedelta(minutes=5))}]
+                self.jobs[number] = run.pop('jobs')
+                self.runs.append(run)
+
+    def __call__(self, url: 'str', accept: 'str') -> 'tuple[bytes, dict[str, str]]':
+        parts = urllib.parse.urlsplit(url)
+        listing = re.search(r'/actions/workflows/(unit-tests|lint)\.yml/runs$', parts.path)
+        if listing:
+            self.requests.append((url, accept))
+            low, high = urllib.parse.parse_qs(parts.query)['created'][0].split('..')
+            runs = [run for run in (self.runs if listing.group(1) == 'unit-tests' else self.lint)
+                    if low <= run['created_at'] <= high]
+            return json.dumps({'total_count': len(runs), 'workflow_runs': runs}).encode(), {}
+        match = re.search(r'/actions/runs/(\d+)/attempts/1/jobs$', parts.path)
+        if match:
+            self.requests.append((url, accept))
+            self.now += self.minutes * 60
+            return json.dumps({'jobs': self.jobs[int(match.group(1))]}).encode(), {}
+        return super().__call__(url, accept)
+
+    def clock(self) -> 'float':
+        return self.now
+
+
+class TestEveryRun(unittest.TestCase):
+    """#3466: H3 compares p90s each read from every pull-request run that succeeded or failed."""
+
+    #: The notes on a report that read only some of H3's population.
+    SHORT = 'Jobs were not read for every pull-request run that succeeded or failed, so H3 was not evaluated, '
+    CARRIED = SHORT + 'and the 7-day baseline carried forward to the next report is still the one to 2026-10-03.'
+    UNCARRIED = SHORT + "and no earlier 7-day report is there to carry forward as the next one's baseline."
+
+    def test_every_run_that_succeeded_or_failed_is_read_first(self) -> 'None':
+        """After each other sample's newest and oldest run; the rest of the samples follow."""
+        api = _Busy()
+        status, _, report, _ = run_main('--junit-runs', '0', api=api)
+        self.assertNotIn(status, (ci_timing.EXIT_API, ci_timing.EXIT_CRASH))
+        reads = job_reads(api)
+        lint = [run['id'] for run in api.lint]
+        self.assertEqual(reads[:2], [lint[0], lint[-1]])
+        census = {run['id'] for run in api.runs if run['conclusion'] != 'cancelled'}
+        self.assertEqual(set(reads[2:2 + len(census)]), census)
+        cancelled = [run['id'] for run in api.runs if run['conclusion'] == 'cancelled']
+        self.assertEqual(len(cancelled), 70)
+        self.assertEqual(sorted(reads[2 + len(census):]),
+                         sorted(ci_timing.spread(cancelled, ci_timing.CANCELLED_RUNS) + lint[1:-1]))
+        self.assertEqual(len(reads), len(set(reads)))
+        merge = report['runs']['pull_request']['mergeable']
+        self.assertEqual((merge['n'], merge['every_run']), (len(api.took), True))
+        self.assertAlmostEqual(merge['p90'], p90(api.took.values()))
+        self.assertEqual(report['superseded']['read'], ci_timing.CANCELLED_RUNS)
+        self.assertTrue(report['mergeable_by_window']['7']['every_run'])
+
+    def test_h3_compares_two_reads_of_every_run(self) -> 'None':
+        """Either side read from a sample is W9, however far its p90 rose."""
+        for now, was in ((True, True), (False, True), (True, False), (None, True), (True, None)):
+            with self.subTest(report=now, baseline=was):
+                report, baseline = quiet()
+                merge = report['runs']['pull_request']['mergeable']
+                merge.update(p90=60.0, p90_without_worst_day=60.0)
+                for side, value in ((merge, now), (baseline['runs']['pull_request']['mergeable'], was)):
+                    side.pop('every_run')
+                    if value is not None:
+                        side['every_run'] = value
+                fired = [item['id'] for item in ci_timing.evaluate(report, baseline) if item['id'] in ('H3', 'W9')]
+                self.assertEqual(fired, ['H3'] if now and was else ['W9'])
+
+    def test_a_sampled_baseline_is_no_h3_baseline(self) -> 'None':
+        """As every report before #3466 is: the next one says so, and carries its own."""
+        before = {'window': {'days': 7.0}, 'runs': {'pull_request': {'mergeable': {'n': 1, 'p90': 20.0}}}}
+        with mock.patch.object(ci_timing, 'MIN_SAMPLES', 1):
+            _, stdout, report, _ = run_main(api=_DayBefore(), baseline=before)
+        self.assertEqual([item['id'] for item in report['findings'] if item['id'] in ('H3', 'W9')], ['W9'])
+        self.assertNotIn('::error title=CI timing H3::', stdout)
+        self.assertIn('The earlier 7-day report read a sample of the pull-request runs, not every one that '
+                      'succeeded or failed, so H3 was not evaluated.', report['notes'])
+        self.assertTrue(report['mergeable_by_window']['7']['every_run'])
+
+    def left_out(self, baseline: 'Optional[dict]' = None) -> 'tuple[int, str, dict, str]':
+        """``main`` on the fixtures with :data:`PR_RUN`'s jobs left unread."""
+        api = _Failing(f'/runs/{PR_RUN}/attempts/1/jobs')
+        with mock.patch.object(ci_timing, 'RETRY_WAITS', TestTransientReads.NO_WAITS):
+            return run_main('--junit-runs', '0', api=api, baseline=baseline)
+
+    def test_a_run_left_out_is_no_h3_sample(self) -> 'None':
+        report = self.left_out()[2]
+        self.assertIs(report['runs']['pull_request']['mergeable'].get('every_run'), False)
+        self.assertIn(self.UNCARRIED, report['notes'])
+
+    def test_a_cut_inside_the_population_still_writes_a_report(self) -> 'None':
+        """With every sample thinner and H3 not evaluated; a cut past it leaves H3 evaluated."""
+        before = {'window': {'days': 7.0},
+                  'runs': {'pull_request': {'mergeable': {'n': 50, 'p90': 20.0, 'every_run': True}}}}
+        # A minute a read and 100 to spend: under half of the population read, and slow.
+        api = _Busy(minutes=1)
+        status, stdout, report, _ = run_main('--budget-minutes', '100', '--junit-runs', '0', api=api,
+                                             baseline=before, clock=api.clock)
+        self.assertNotIn(status, (ci_timing.EXIT_API, ci_timing.EXIT_CRASH), stdout)
+        read = report['window']['read']
+        self.assertEqual((read['lint.yml']['read'], read['unit-tests.yml']['read']), (2, 98))
+        merge = report['runs']['pull_request']['mergeable']
+        self.assertGreater(merge['p90'], (1 + ci_timing.HARD_MERGEABLE_RISE) * 20.0)
+        self.assertIs(merge.get('every_run'), False)
+        self.assertTrue(any(note.startswith(self.SHORT) for note in report['notes']), report['notes'])
+        self.assertEqual([item['id'] for item in report['findings'] if item['id'] in ('H3', 'W9')], ['W9'])
+        self.assertNotIn('::error title=CI timing H3::', stdout)
+        # Spent just as the last of the population is read: the samples go short, not H3.
+        api = _Busy(minutes=1)
+        whole = 2 + sum(run['conclusion'] != 'cancelled' for run in api.runs)
+        status, stdout, report, _ = run_main('--budget-minutes', str(whole), '--junit-runs', '0', api=api,
+                                             baseline=before, clock=api.clock)
+        self.assertEqual((status, len(job_reads(api))), (ci_timing.EXIT_HARD, whole))
+        self.assertIs(report['runs']['pull_request']['mergeable']['every_run'], True)
+        self.assertIn('::error title=CI timing H3::', stdout)
+
+    def test_a_short_read_carries_the_earlier_baseline_on(self) -> 'None':
+        """So the report after it is compared with the last whole read, not skipped as well."""
+        last = {'n': 50, 'p90': 20.0, 'every_run': True, 'until': '2026-10-03T00:00:00Z'}
+        other = {'n': 9, 'p90': 30.0, 'every_run': True, 'until': '2026-10-05T00:00:00Z'}
+        before = {'window': {'days': 1.0}, 'mergeable_by_window': {'7': last, '1': other}}
+        report = self.left_out(before)[2]
+        self.assertEqual(report['mergeable_by_window'], {'7': last, '1': other})
+        self.assertIn(self.CARRIED, report['notes'])
+        # With no earlier one, its own goes forward, which is no H3 baseline.
+        report = self.left_out()[2]
+        carried = report['mergeable_by_window']['7']
+        self.assertEqual((carried['until'], carried['every_run']), (report['window']['until'], False))
+        self.assertIn(self.UNCARRIED, report['notes'])
+
+    def test_the_summary_says_when_the_read_was_not_whole(self) -> 'None':
+        read = ", and for an evenly spaced sample of each workflow's other completed runs: unit-tests.yml {} of 4"
+        summary = self.left_out()[3]
+        self.assertIn('Jobs read for only some of the Unit Tests runs that succeeded or failed, as the notes '
+                      'below say' + read.format(3), summary)
+        self.assertNotIn('Jobs read for every Unit Tests run', summary)
+        self.assertIn(self.UNCARRIED, summary)
+        summary = run_main('--junit-runs', '0', api=FakeAPI())[3]
+        self.assertIn('Jobs read for every Unit Tests run that succeeded or failed' + read.format(4), summary)
+
+    def test_a_cancelled_run_is_measured_but_no_part_of_the_population(self) -> 'None':
+        """One a job's timeout cancelled is timed, as #1930 has it, but only sampled."""
+        at = lambda moment: moment.strftime('%Y-%m-%dT%H:%M:%SZ')  # noqa: E731
+        created = NOW - datetime.timedelta(hours=3)
+        timed_out = pr_run(2, created, 50.0)
+        timed_out['conclusion'] = 'cancelled'
+        timed_out['jobs'].append({'name': 'Plain unittest ordering (protocols)', 'conclusion': 'cancelled',
+                                  'run_attempt': 1, 'runner_name': 'GitHub Actions 2', 'created_at': at(created),
+                                  'started_at': at(created),
+                                  'completed_at': at(created + datetime.timedelta(minutes=44))})
+        runs = [pr_run(1, NOW - datetime.timedelta(hours=5), 40.0), timed_out]
+        pr = ci_timing.analyse({
+            'repo': REPO, 'since': ci_timing.iso(NOW - datetime.timedelta(days=7)), 'until': ci_timing.iso(NOW),
+            'days': 7, 'junit': [], 'workflows': {'unit-tests.yml': {'runs': runs, 'specs': {
+                'newest': ('a', fixture('workflow-unit-tests.yml').decode())}}}})['runs']['pull_request']
+        self.assertEqual(pr['runs'], 2)
+        self.assertEqual((pr['mergeable']['n'], pr['mergeable']['p90'], pr['mergeable'].get('every_run')),
+                         (1, 40.0, True))
+
+    def test_the_rule_is_documented(self) -> 'None':
+        page = ' '.join(DOC.read_text(encoding='utf-8').split())
+        self.assertIn('``H3`` compares two reports only when each read every pull-request run that '
+                      'succeeded or failed (:issue:`3466`)', page)
+        self.assertIn('jobs of every Unit Tests run that succeeded or failed, and of an evenly spaced '
+                      f'sample of the rest -- {ci_timing.CANCELLED_RUNS} of its cancelled runs per event', page)
+        self.assertIn("so that a read cut short thins every sample and leaves ``H3``'s population whole if it "
+                      'can', page)
+        self.assertIn('Such a window carries the earlier baseline forward rather than its own', page)
+        self.assertIn("Sampling Unit Tests' runs as well, before :issue:`3466`, one week's review made 677 calls "
+                      '(:issue:`1930`', page)
 
 
 def step_blocks(text: 'str', name: 'str') -> 'list[str]':

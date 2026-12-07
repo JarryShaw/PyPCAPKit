@@ -771,17 +771,23 @@ measurement. Through the API it lists every completed run in the window of Unit 
 Python Compatibility, Lint, CodeQL, GitHub Pages and Experimental Tests (:issue:`1732`, so
 its long legs stay measured), a day per query because a filtered listing stops
 at 1,000 runs (Pages has completed 1,154 in a week). It then reads the
-jobs of an evenly spaced sample -- 150 push and 150 pull-request runs of Unit Tests,
-60 runs of each other workflow -- and the summary says how many runs each sample
-holds and which span they cover. One week's review made 677 calls
-(:issue:`1930`: 49 listing pages,
+jobs of every Unit Tests run that succeeded or failed, and of an evenly spaced sample
+of the rest -- 30 of its cancelled runs per event, which cost the superseded ones,
+and 60 runs of each other workflow -- and the summary says how many runs it read of
+each workflow and which span they cover. Sampling Unit Tests' runs as well, before
+:issue:`3466`, one week's review made 677 calls (:issue:`1930`: 49 listing pages,
 one per workflow per day and one more per further 100 runs; 601 job reads; 15 for
 the JUnit artifacts; 12 workflow-file reads) of ``GITHUB_TOKEN``'s 1,000 an hour, on
 a read-only token (``actions: read``, ``contents: read``). It took 16.6 minutes,
 908 seconds of it on the job reads, which the API answers at up to 2.4 s each and
-which are made one at a time. So they are read last, in an order every prefix of
-which spans each sample, and stop at ``--budget-minutes`` (30): the report is then
-written on the runs read, with a note saying so. A read that fails with a 5xx or a
+which are made one at a time. So they are read last, and stop at
+``--budget-minutes`` (30): the report is then written on the runs read, with a note
+saying so. For the week to 2026-12-03 this selection comes to 635 job reads
+(:issue:`3466`): 211 pull-request and 64 push runs in full, 60 cancelled ones and the
+other workflows' 300. Each other workflow's newest and oldest runs lead, then the runs
+read in full, so that a read cut short thins every sample and leaves ``H3``'s
+population whole if it can; the rest follow in an order every prefix of which spans
+each sample. A read that fails with a 5xx or a
 broken connection is retried after 5 s, 20 s, 1 min and 2 min, each retry counting
 against ``--max-calls`` and none waiting past the budget (:issue:`3329`). A run whose
 jobs still cannot be read is left out of its sample, and named in a note and a
@@ -842,7 +848,8 @@ measured on the issue:
      - ``protocols (rest)``: 319 s
    * - ``H3``
      - ``W9``'s p90 is at or over 30 min and 25% or more above the baseline's, and so is
-       its p90 without the window's worst day (needs a baseline of the same ``days``)
+       its p90 without the window's worst day (needs a baseline of the same ``days``,
+       both read from every run)
      - --
    * - ``H4``
      - a job's or capped step's linear fit reaches its cap within 14 days
@@ -896,6 +903,17 @@ its p90 where it carries none. A one-day window has no other day, so its rise is
 never ``H3``. It is not taken net of queue time, which would hide a saturation that
 lasts.
 
+``H3`` compares two reports only when each read every pull-request run that
+succeeded or failed (:issue:`3466`), since a sample's p90 moves with the runs it drew:
+the 7-day report to 2026-12-03 read a p90 of 110.9 min from 90 of that window's runs,
+where all 206 whose ``Required checks passed`` succeeded give 154.5. A cancelled run is
+no part of that population, even one whose job timed out, as only a sample of those is
+read. Against a baseline that read a sample, or on a window whose reads stopped short
+or left one of those runs out, ``H3`` is not evaluated, a p90 over its floor is ``W9``,
+and a note says so. Such a window carries the earlier baseline forward rather than its
+own, so the next report is compared with the last whole read, and its summary says
+the read was not whole.
+
 ``H1``, ``H2`` and ``H4`` on a non-blocking job are warnings, not HARD, so they do
 not fail the run (:issue:`1732`): on every job of :file:`experimental.yml`, which no
 required context names, and on every :ref:`KTLO <ktlo-tier>` leg, a job whose name ends in ``(KTLO)``
@@ -915,7 +933,7 @@ their jobs. A job with no test step, such as ``Lint``, is fitted on every run.
 No cap finding fires on a job the workflow no longer runs, such as a leg renamed or
 split inside the window (:issue:`2904`); its rows stay in the tables, marked *(no longer
 run)*, and a note names it. A leg's old name still matches its job's template, so the
-runs decide: for each event but ``pull_request``, the newest run in the sample that ran
+runs decide: for each event but ``pull_request``, the newest run read that ran
 the job and succeeded, failed or timed out must omit the name, and be newer than every
 run listing it, since that run can predate a merge. A light pull request
 (:issue:`2243`) runs a subset of the legs, so none is consulted. A job no such run ran
