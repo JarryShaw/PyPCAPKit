@@ -434,10 +434,37 @@ by the rules on :ref:`Engine Support <mimic-mode>`.
        as the whole addresses the message holds and leaves the octets of one
        it ends inside to the next layer, a ``Raw`` past the record: here the
        Report's ``data``, after the record's Auxiliary Data, read from them by
-       its Aux Data Len, which :mod:`pcapkit` still counts in 32-bit words
-       where Scapy counts octets (:issue:`3435`). A list the capture cuts
-       short of the message its frame declares is still read as unset, not as
-       Scapy reads it (:issue:`3436`) (:file:`scapy/layers/inet6.py`)
+       its Aux Data Len, in octets. A list the capture cuts short of the
+       message its frame declares is still read as unset, not as Scapy reads
+       it (:issue:`3436`) (:file:`scapy/layers/inet6.py`)
+   * - ICMPv6, an MLDv2 Report record's Aux Data Len,
+       :func:`~pcapkit.protocols.internet.icmpv6.schema.mldv2_aux_data_length`
+     - unset
+     - it counts the 32-bit words of the record's Auxiliary Data, on a parse
+       and a construction, which refuses an ``aux_data`` of no whole number of
+       words where ``aux_data_len`` is not given (:rfc:`9777#section-5.2.7`)
+   * -
+     - ``wireshark``
+     - as unset: ``dissect_mldrv2`` reads ``aux_data_len * 4`` octets of
+       Auxiliary Data (:file:`dissectors/packet-icmpv6.c`)
+   * -
+     - ``dpkt``
+     - as unset: ``ICMP6`` reads no MLD message (:file:`dpkt/icmp6.py`)
+   * -
+     - ``scapy``
+     - it counts octets, read and built silently and rebuilt byte-exactly, as
+       Scapy 2.8.0 has it: ``ICMPv6MLDMultAddrRec`` reads its ``auxdata``, a
+       ``StrLenField``, as the octets ``auxdata_len`` counts, up to those the
+       message holds, so one past the message is no cut. The octets past them
+       are read as the next record, or as the Report's ``data`` where Scapy
+       leaves a ``Raw``, as for Additional Data below. A construction builds
+       the ``aux_data`` given, whatever ``aux_data_len`` counts, and writes
+       ``aux_data_len`` as given, or, where it is not given, derives it from
+       the octets of ``aux_data``, refusing more than 255, as Scapy does
+       ``auxdata_len``, a ``FieldLenField``. Auxiliary Data the capture cuts
+       short of the message its frame declares is still read as a cut, not as
+       Scapy reads it, as for a source list (:issue:`3436`)
+       (:file:`scapy/layers/inet6.py`)
    * - ICMPv6, an MLDv2 Report's Additional Data,
        :class:`~pcapkit.protocols.internet.icmpv6.schema.MLDv2RecordField`
      - unset

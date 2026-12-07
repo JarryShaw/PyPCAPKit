@@ -31,7 +31,8 @@ from tests.protocols._rebuild import reported
 from tests.protocols.internet.test_icmpv6_mld_2812_unit import SOURCE_1, SOURCE_2
 from tests.protocols.internet.test_icmpv6_mld_2812_unit import ipv6 as mld_ipv6
 from tests.protocols.internet.test_icmpv6_mldv2_count_past_message_3418_unit import mimic
-from tests.protocols.internet.test_icmpv6_scapy_report_sources_3414_unit import LEADING, record, report
+from tests.protocols.internet.test_icmpv6_scapy_report_sources_3414_unit import (LEADING, LEADING_OCTETS, record,
+                                                                                  report)
 
 if TYPE_CHECKING:
     from typing import Any, Optional
@@ -223,6 +224,8 @@ class ReportCountPastTheMessageTests(unittest.TestCase):
         with mimic('scapy'), reported() as messages:
             made = ICMPv6.from_fields(type=143, checksum=b'\xab\xcd',
                                       body={'flags': 0x8000, 'records': [LEADING_FIELDS, short], 'data': SOURCE_2[:8]})
+        # as Scapy 2.8.0 counts the Aux Data Len, in octets (#3435)
+        raw = report(LEADING_OCTETS, record(3, SOURCE_1 + SOURCE_2[:8]))
         self.assertEqual((bytes(made).hex(), messages), (raw.hex(), []))
 
     def test_a_count_the_octets_after_it_hold_is_built(self) -> None:
@@ -230,10 +233,11 @@ class ReportCountPastTheMessageTests(unittest.TestCase):
 
         # sixteen octets of data hold the second source the count names
         raw = report(record(2, SOURCE_1 + SOURCE_2))
-        # its Auxiliary Data and the data hold it, and are written as given
-        held = report(record(2, SOURCE_1 + b'AUX!' + SOURCE_2[:12], 1))
         short = {'multicast_address': 'ff02::1:3', 'num_sources': 2, 'sources': [SOURCE_1]}
         for value in (*UNSET, 'wireshark', 'scapy'):
+            # its Auxiliary Data and the data hold it, and are written as given, the Aux Data Len in
+            # octets under Scapy (#3435)
+            held = report(record(2, SOURCE_1 + b'AUX!' + SOURCE_2[:12], 4 if value == 'scapy' else 1))
             with self.subTest(mimic=value), mimic(value), reported() as messages:
                 made = ICMPv6.from_fields(type=143, checksum=b'\xab\xcd',
                                           body={'flags': 0x8000, 'records': [short], 'data': SOURCE_2})
@@ -349,9 +353,9 @@ class ReportCountPastTheMessageTests(unittest.TestCase):
         aux = report(record(2, SOURCE_1 + b'AUX!' + SOURCE_2, 1))
         none = report(record(2, SOURCE_1 + SOURCE_2, 1))
         for value in (*UNSET, 'wireshark', 'scapy'):
-            # an empty ``aux_data`` given is written as given, but where Scapy fills the words out
-            for given, raw in (({}, zeros), ({'aux_data': b'AUX!'}, aux),
-                               ({'aux_data': b''}, zeros if value == 'scapy' else none)):
+            # an ``aux_data`` given is written as given, and Scapy builds none where none is given (#3435)
+            for given, raw in (({}, none if value == 'scapy' else zeros), ({'aux_data': b'AUX!'}, aux),
+                               ({'aux_data': b''}, none)):
                 body = {'flags': 0x8000, 'records': [dict(short, **given)], 'data': SOURCE_2}
                 with self.subTest(mimic=value, given=given), mimic(value), reported() as messages:
                     made = ICMPv6.from_fields(type=143, checksum=b'\xab\xcd', body=body)

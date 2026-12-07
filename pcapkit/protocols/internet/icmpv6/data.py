@@ -294,7 +294,9 @@ class MulticastAddressRecord(Data):
 
     #: Record type (:rfc:`9777#section-5.2.13`).
     record_type: 'Enum_RecordType'
-    #: Auxiliary data length, in 32-bit words.
+    #: Auxiliary data length, in 32-bit words (:rfc:`9777#section-5.2.7`), or
+    #: in octets under :data:`~pcapkit.utilities.config.MIMIC` ``'scapy'``
+    #: (:issue:`3435`).
     aux_data_len: 'int'
     #: Number of source addresses, as on the wire (:rfc:`9777#section-5.2.8`);
     #: more than :attr:`sources` holds where the data or the message ends

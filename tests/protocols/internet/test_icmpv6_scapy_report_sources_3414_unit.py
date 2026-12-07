@@ -29,7 +29,7 @@ from tests.protocols.internet.test_icmpv6_mld_2812_unit import ipv6 as mld_ipv6
 from tests.protocols.internet.test_icmpv6_scapy_address_lists_3407_unit import HAS_SCAPY, ReadTestCase, mimic
 
 if TYPE_CHECKING:
-    from typing import Any
+    from typing import Any, Optional
 
 #: Test tier (#1958): one process variable's switch at one site, interpreter-independent
 #: pure Python.
@@ -56,6 +56,9 @@ SHORT = (
 #: auxiliary data.
 LEADING = bytes.fromhex('04' '01' '0001') + GROUP + SOURCE_2 + b'AUX!'
 
+#: :data:`LEADING` as Scapy 2.8.0 counts its Aux Data Len, in octets (#3435).
+LEADING_OCTETS = bytes.fromhex('04' '04' '0001') + GROUP + SOURCE_2 + b'AUX!'
+
 
 def record(count: int, sources: bytes, aux_len: int = 0) -> bytes:
     """A MODE_IS_INCLUDE record (RFC 9777 section 5.2) of group ff02::1:3, counting ``count``, then ``sources``."""
@@ -66,6 +69,16 @@ def report(*records: bytes, count: 'int | None' = None) -> bytes:
     """An MLDv2 Report (RFC 9777 section 5.2) of Flags 0x8000, its Number of Records ``count``, then ``records``."""
     number = len(records) if count is None else count
     return bytes.fromhex('8f00' 'abcd' '8000') + number.to_bytes(2, 'big') + b''.join(records)
+
+
+def leading(value: 'Optional[str]') -> bytes:
+    """:data:`LEADING`, as ``value`` counts its Aux Data Len."""
+    return LEADING_OCTETS if value == 'scapy' else LEADING
+
+
+def without(info: 'Any', name: str) -> 'dict[str, Any]':
+    """The fields of ``info`` but ``name``."""
+    return {key: value for key, value in info.items() if key != name}
 
 
 def addresses(sources: bytes, count: int) -> 'tuple[ipaddress.IPv6Address, ...]':
@@ -80,22 +93,22 @@ class ReportTests(ReadTestCase):
     def test_scapy_reads_the_whole_addresses_the_message_holds(self) -> None:
         for count, sources in SHORT:
             whole = min(count, len(sources) // 16)
-            for leading in (b'', LEADING):
-                raw = report(*filter(None, (leading, record(count, sources))))
+            for head in (b'', LEADING_OCTETS):
+                raw = report(*filter(None, (head, record(count, sources))))
                 for framed in (False, True):
-                    with self.subTest(count=count, sources=sources.hex(), leading=bool(leading), framed=framed), \
+                    with self.subTest(count=count, sources=sources.hex(), leading=bool(head), framed=framed), \
                             mimic('scapy'):
                         layer, messages = self.read(raw, framed=framed)
                         self.assertEqual(messages, [])
                         info = layer.info
                         self.assertIsNone(info.get('__short_read__'))
-                        self.assertEqual(info.num_records, 1 + bool(leading))
+                        self.assertEqual(info.num_records, 1 + bool(head))
                         short = info.records[-1]
                         # RFC 9777 section 5.2.8: the Number of Sources as on the wire
                         self.assertEqual((short.num_sources, short.aux_data), (count, b''))
                         self.assertEqual(short.sources, addresses(sources, count))
                         self.assertEqual(info.data.hex(), sources[16 * whole:].hex())
-                        if leading:
+                        if head:
                             self.assertEqual((info.records[0].sources, info.records[0].aux_data),
                                              ((ipaddress.IPv6Address(SOURCE_2),), b'AUX!'))
                         self.rebuilds(layer, raw)
@@ -112,14 +125,14 @@ class ReportTests(ReadTestCase):
             self.rebuilds(layer, raw)
 
     def test_scapy_reads_an_auxiliary_data_from_the_octets_left(self) -> None:
-        # RFC 9777 section 5.2.7: Aux Data Len counts 32-bit words
+        # Scapy 2.8.0 counts the Aux Data Len in octets (#3435)
         raw = report(record(2, SOURCE_1 + SOURCE_2[:8], aux_len=1))
         for framed in (False, True):
             with self.subTest(framed=framed), mimic('scapy'):
                 layer, messages = self.read(raw, framed=framed)
                 self.assertEqual(messages, [])
-                self.assertEqual(layer.info.records[0].aux_data.hex(), SOURCE_2[:4].hex())
-                self.assertEqual(layer.info.data.hex(), SOURCE_2[4:8].hex())
+                self.assertEqual(layer.info.records[0].aux_data.hex(), SOURCE_2[:1].hex())
+                self.assertEqual(layer.info.data.hex(), SOURCE_2[1:8].hex())
                 self.rebuilds(layer, raw)
 
     def test_unset_and_dpkt_read_one_on_its_own_as_a_cut(self) -> None:
@@ -140,16 +153,24 @@ class ReportTests(ReadTestCase):
         for cut in (36, 52, 60, 68, 80, 84, 92, 99):
             with mimic(None):
                 unset, _ = self.read(whole[:cut], framed=True, declared=len(whole))
+            # the same record, its Aux Data Len counting the same octets as Scapy 2.8.0 does (#3435)
+            part = report(LEADING_OCTETS, record(2, SOURCE_1 + SOURCE_2))[:cut]
             with self.subTest(cut=cut), mimic('scapy'):
-                layer, _ = self.read(whole[:cut], framed=True, declared=len(whole))
-                self.assertIsNotNone(layer.info.get('__short_read__'))
-                self.assertEqual(layer.info, unset.info)
-                self.rebuilds(layer, whole[:cut])
+                layer, _ = self.read(part, framed=True, declared=len(whole))
+                info = layer.info
+                self.assertIsNotNone(info.get('__short_read__'))
+                self.assertEqual((info.get('__short_read__'), without(info, 'records')),
+                                 (unset.info.get('__short_read__'), without(unset.info, 'records')))
+                self.assertEqual(info.records[1:], unset.info.records[1:])
+                self.assertEqual(without(info.records[0], 'aux_data_len'),
+                                 without(unset.info.records[0], 'aux_data_len'))
+                self.assertEqual((info.records[0].aux_data_len, unset.info.records[0].aux_data_len), (4, 1))
+                self.rebuilds(layer, part)
 
     def test_scapy_makes_then_parses(self) -> None:
         from pcapkit.protocols.internet.icmpv6.protocol import ICMPv6
 
-        raw = report(LEADING, record(3, SOURCE_1 + SOURCE_2 + b'abcd'))
+        raw = report(LEADING_OCTETS, record(3, SOURCE_1 + SOURCE_2 + b'abcd'))
         with mimic('scapy'), reported() as messages:
             made = bytes(object.__new__(ICMPv6).make(type=143, checksum=b'\xab\xcd', body={
                 'flags': 0x8000, 'data': b'abcd', 'records': [
@@ -164,8 +185,8 @@ class ReportTests(ReadTestCase):
         self.assertEqual(messages, [])
 
     def test_a_whole_list_is_the_control(self) -> None:
-        raw = report(LEADING, record(2, SOURCE_1 + SOURCE_2))
         for value in (*OTHERS, 'scapy'):
+            raw = report(leading(value), record(2, SOURCE_1 + SOURCE_2))
             for framed in (False, True):
                 with self.subTest(mimic=value, framed=framed), mimic(value):
                     layer, messages = self.read(raw, framed=framed)
@@ -203,9 +224,9 @@ class TheInstalledScapyTests(ReadTestCase):
         cases = [(count, sources) for count, sources in SHORT]
         cases += [(2, SOURCE_1 + SOURCE_2[:cut]) for cut in range(16)] + [(2, SOURCE_1 + SOURCE_2)]
         for count, sources in cases:
-            for leading in (b'', record(1, SOURCE_2)):
-                raw = report(*filter(None, (leading, record(count, sources))))
-                with self.subTest(count=count, sources=sources.hex(), leading=bool(leading)), mimic('scapy'):
+            for head in (b'', LEADING_OCTETS):
+                raw = report(*filter(None, (head, record(count, sources))))
+                with self.subTest(count=count, sources=sources.hex(), leading=bool(head)), mimic('scapy'):
                     records, data = self.theirs(raw)
                     ours, _ = self.read(raw, framed=True)
                     self.assertEqual(records, [(each.num_sources, [str(source) for source in each.sources])
