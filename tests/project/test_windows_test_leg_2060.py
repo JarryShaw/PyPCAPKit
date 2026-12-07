@@ -41,6 +41,7 @@ from typing import TYPE_CHECKING
 
 from tests import _workflows
 from tests._support import bash_argv
+from tests.project.test_gnu_timeout_2020 import RESOLVE
 from tests.project.test_ktlo_legs_stay_green_1672 import (EXPERIMENTAL_REASON, JOB_SUMMARY_STEPS, KTLO_COMMANDS,
                                                           SUMMARY_COPY, commands, interpolate, label, scenarios)
 from tests.project.test_python_versions_1660 import live_outputs, prose, resolve
@@ -229,9 +230,10 @@ class TestItRunsOnWindows(unittest.TestCase):
                 self.assertEqual(entry.get('shell'), 'bash')
 
     def test_no_step_calls_a_linux_only_tool(self) -> None:
+        """#2020's resolution names ``gnutimeout`` but falls back to Git Bash's ``timeout`` (#3480)."""
         for entry in spec()['steps']:
             with self.subTest(step=label(entry)):
-                self.assertIsNone(LINUX_ONLY.search(str(entry.get('run', ''))))
+                self.assertIsNone(LINUX_ONLY.search(str(entry.get('run', '')).replace(RESOLVE, '')))
 
     def test_the_check_sees_the_linux_legs_tools(self) -> None:
         """So the check above is not vacuous: ``experimental``'s steps use several."""

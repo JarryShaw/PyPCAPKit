@@ -826,7 +826,8 @@ many subtests it runs -- about 0.6 MB per unit leg (estimate) -- but the suite's
 ``tests=`` count includes subtests, so the review reads each testcase's ``time``. The
 ordering, ``gate``, ``engine-tests`` and ``pypcap-parity`` legs write no file, and nor
 does a leg killed at its cap, since pytest writes it at session end; a
-:ref:`KTLO <ktlo-tier>` leg's ``timeout`` ends that session first (:issue:`3479`).
+:ref:`KTLO <ktlo-tier>` leg's ``timeout`` ends that session first (:issue:`3479`), as
+the Windows leg's does where ``Check Git Bash's timeout`` passes (:issue:`3480`).
 
 A HARD threshold fails the run with status 1, and GitHub emails a scheduled
 workflow's failure to whoever last edited its cron line; a WARN is an annotation. A
@@ -1248,6 +1249,17 @@ same way:
   runner about 4 times slow can pass 35, as job 143996526719's 3.10 tests took 36.7:
   such a leg ends as a warning with a partial run, not red. A supported leg's cap is
   its job's.
+* A KTLO leg's setup-python and install end before its job's cap too, as do
+  ``python-compatibility.yml``'s checks (:issue:`3480`). In ``test-ktlo`` their caps
+  are 1 and 3 minutes, which with the tests' 40 leave the job's other steps 1 of its
+  45: they took at most 0.57 and 1.93 (jobs 144428852674 and 143996526719), and the
+  rest 0.37 (job 146783065690).
+  ``python-compatibility.yml``'s ``compatibility`` job is capped at 10 minutes, where
+  GitHub's default is 360, and a KTLO leg's setup-python, install, ``Verify package``
+  and ``Compile the 3.8-floor util scripts`` at 2, 2, 1 and 1, which leave the rest 4.
+  They took at most 0.20, 0.18, 0.05 and 0.02 minutes (jobs 143962616236,
+  143964192637, 146785337665 and 145522297343), and the rest 0.73 of the slowest
+  leg's 1.05 (job 146785337665). A supported leg's caps are its job's.
 
 Errors remain on a failed KTLO step, though none changes a conclusion: the
 runner's ``Process completed with exit code N.`` for a ``run:`` step, its ``has timed
@@ -1419,7 +1431,8 @@ fails rather than cancels, and the guard holds (actions/runner's
 stays, changing no conclusion, as ``Process completed with exit code N.`` does.
 Everything but the install and the tests took under 20 seconds on every uncovered
 leg of runs 38569321543-38569522442. ``test``'s cap is 45 minutes for the job, and a
-supported leg's tests step has the job's, a KTLO leg's less (:issue:`3479`, above).
+supported leg's setup-python, install and tests steps have the job's, a KTLO leg's
+less (:issue:`3479`, :issue:`3480`, above).
 Promoting one whose leg stays green is a hand edit, which
 :file:`util/python_versions.py` refuses until the build has a wheel and a
 ``Compat`` leg.
@@ -1634,11 +1647,27 @@ per line, and each xdist worker parses the same command line. Git Bash hands the
 ``python`` in the runner's ``D:\a\_temp`` form unchanged, as it does ``--junitxml``'s.
 None of the Linux containment above runs there: Windows has no cgroup scope, ``prlimit`` or ``RLIMIT_FSIZE``, so no
 :file:`util/cap_file_size.py`; no ``/proc`` for the resource monitor; and no process
-group for :file:`util/superseded.py`'s watcher, so the step's cap bounds the tests, and
-a run superseded once the leg has started runs it to its end. Python Versions' weekly
-job moves ``latest`` only to a branch setup-python builds for every label a job
-installs it on, but counts no job with ``continue-on-error: true``, so this leg
-never holds ``latest`` back for the blocking jobs.
+group for :file:`util/superseded.py`'s watcher, so a run superseded once the leg has
+started runs it to its end. Git Bash's ``timeout`` ends a hang, sending SIGINT
+at 55 minutes and SIGKILL 2 on, under the step's 60, so pytest still writes its JUnit
+file, where the step's cap would signal its shell alone (:issue:`3479`); the tests
+took at most 12.8 minutes (job 146650744174). Before them, ``Check Git Bash's
+timeout`` checks in seconds that ``timeout`` is GNU's and that its SIGINT reaches
+Python, and where it fails, it warns and the step's cap alone bounds the tests
+(:issue:`3480`):
+
+.. mermaid::
+
+   flowchart TD
+       I["Install package and test dependencies"] --> P["Check Git Bash's timeout"]
+       P -->|"GNU's, and its SIGINT reaches Python"| T["Run unit tests under timeout:<br/>SIGINT at 55 minutes, SIGKILL 2 on"]
+       P -->|"either fails: a warning"| C["Run unit tests with no timeout"]
+       T --> S["the step's 60-minute cap"]
+       C --> S
+
+Python Versions' weekly job moves ``latest`` only to a branch setup-python builds for
+every label a job installs it on, but counts no job with ``continue-on-error: true``,
+so this leg never holds ``latest`` back for the blocking jobs.
 :file:`tests/project/test_windows_test_leg_2060.py` pins the job.
 
 Test Tiers

@@ -77,11 +77,13 @@ CONSUMERS = ('coverage-comment.yml', 'deploy-pages.yml', 'cron-vendor.yml', 'cro
 #: The workflows that wait on "Experimental Tests" completing, to post its report alone (#2030).
 REPORTERS = ('ci-reports.yml',)
 #: Each job's ``timeout-minutes``, and its capped steps', by ``id``: ``test``'s are
-#: main's, with a KTLO leg's tests capped less (#3479), ``experimental``'s are sized for a part of
-#: GraalPy's leg (#3320: about 1.5 times its slowest part, in job 141973529065).
+#: main's, with a KTLO leg's tests (#3479), setup and install (#3480) capped less, ``experimental``'s
+#: are sized for a part of GraalPy's leg (#3320: about 1.5 times its slowest part, in job 141973529065).
 #: The watcher's interpreter and its requests are capped too (#1938).
 KTLO_TESTS_CAP = '${{ matrix.ktlo && 40 || 45 }}'
-CAPS = {JOB: (45, {'tests': KTLO_TESTS_CAP}), LATEST_TIER: (45, {'tests': KTLO_TESTS_CAP}),
+KTLO_STEP_CAPS = {'python': '${{ matrix.ktlo && 1 || 45 }}', 'install': '${{ matrix.ktlo && 3 || 45 }}',
+                  'tests': KTLO_TESTS_CAP}
+CAPS = {JOB: (45, KTLO_STEP_CAPS), LATEST_TIER: (45, KTLO_STEP_CAPS),
         EXPERIMENTAL: (170, {'python': 5, 'install': 10, 'watcher-python': 1, 'watcher': 1, 'tests': 150})}
 #: A pytest-xdist worker count on a command line: ``-n X``, ``-nX``, ``--numprocesses X`` or
 #: ``--numprocesses=X``, with or without ``--dist`` after it.

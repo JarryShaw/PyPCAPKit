@@ -650,7 +650,8 @@ jobs:
   # `experimental`'s Linux containment runs here: no scope or `prlimit`, nor
   # util/cap_file_size.py, which needs `resource`; no resource monitor, which
   # reads /proc; no superseded watcher, which signals a process group. So the
-  # tests' cap is the step's own. Every `run:` is Git Bash's.
+  # tests end on Git Bash's `timeout` or the step's cap (#3480). Every `run:` is
+  # Git Bash's.
   windows:
     name: Python ${{ needs.python-versions.outputs.latest }} on Windows (experimental)
     if: >-
@@ -705,16 +706,44 @@ jobs:
         shell: bash
         run: python -c "import os; print('cpu_count', os.cpu_count())"
 
+      # #3480: `Run unit tests` ends a hang with Git Bash's `timeout`, which #2020's
+      # resolution finds, as a step's cap signals its shell alone (#3479). That
+      # needs GNU's `timeout`, and its SIGINT reaching Python, so pytest still
+      # writes its JUnit file: this checks both, in seconds. Where it fails, the
+      # tests run under the step's cap alone.
+      - name: Check Git Bash's timeout
+        id: timeout
+        if: ${{ steps.install.outcome == 'success' }}
+        continue-on-error: true
+        shell: bash
+        env:
+          PROBE: 'import pathlib, signal, sys, time; signal.signal(signal.SIGINT, lambda *_: (pathlib.Path(sys.argv[1]).touch(), sys.exit(0))); time.sleep(60)'
+        run: |
+          gnu_timeout=$(command -v gnutimeout || command -v timeout)
+          version=$("$gnu_timeout" --version | head -n 1)
+          echo "$version"
+          [[ $version == *'GNU coreutils'* ]]
+          status=0
+          "$gnu_timeout" --signal=INT --kill-after=10s 5s python -c "$PROBE" "$RUNNER_TEMP/sigint" || status=$?
+          echo "timeout exited $status"
+          [ "$status" = 124 ] && [ -f "$RUNNER_TEMP/sigint" ]
+
       # `experimental`'s selection, the `ALL` tier (#1958), asked of
       # tests/_tiers.py on the leg's own CPython, as `test` asks it; the flags
       # are `test`'s. The ignores go in an `@` argument file, since an
       # argument each overflows Windows' command line (#2678).
+      #
+      # #3480: where `Check Git Bash's timeout` passed, `timeout` sends the tests
+      # SIGINT at 55 minutes, SIGKILL 2 on, under the step's 60, as on a KTLO
+      # leg (#3479). The tests took at most 12.8 minutes (job 146650744174).
       - name: Run unit tests
         id: tests
         if: ${{ steps.install.outcome == 'success' }}
         continue-on-error: true
         timeout-minutes: 60
         shell: bash
+        env:
+          TESTS_TIMEOUT: ${{ steps.timeout.outcome == 'success' && '55m' || '' }}
         run: |
           if ! skipped=$(python -c "from tests._tiers import latest_tier_paths; print(' '.join(latest_tier_paths()))"); then
             echo "::${ANNOTATION_LEVEL} title=Could not compute the LATEST tier::tests._tiers.latest_tier_paths() failed -- see the traceback above."
@@ -729,7 +758,12 @@ jobs:
           for module in $skipped; do
             printf '%s\n' "--ignore=$module"
           done > "$args"
-          python -m pytest "$@" "@$args"
+          deadline=()
+          if [ -n "$TESTS_TIMEOUT" ]; then
+            gnu_timeout=$(command -v gnutimeout || command -v timeout)
+            deadline=("$gnu_timeout" --signal=INT --kill-after=2m "$TESTS_TIMEOUT")
+          fi
+          "${deadline[@]}" python -m pytest "$@" "@$args"
 
       - name: Upload test timings
         if: ${{ !cancelled() && steps.install.outcome == 'success' }}
