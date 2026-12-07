@@ -51,8 +51,9 @@ jobs:
     # none (#1930): the script stops reading jobs at --budget-minutes and writes
     # what it has; the step's cap sits far enough above it for an in-flight
     # request to finish its retries; this one leaves room for setup and uploads.
-    # A full sample took 16.6 minutes for #1930, nearly all of it serial job
-    # reads at up to 2.4 s each.
+    # A full sample took 16.6 minutes for #1930, nearly all of it serial job reads
+    # at up to 2.4 s each; reading every finished Unit Tests run, the week to
+    # 2026-12-03 comes to 635 of those (#3466).
     timeout-minutes: 40
 
     steps:
