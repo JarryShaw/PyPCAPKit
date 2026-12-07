@@ -42,6 +42,7 @@ from pcapkit.corekit.schema.ipaddress import parse_ip_address
 from pcapkit.corekit.schema.short_read import hoist_short_read
 from pcapkit.protocols.internet.icmp.protocol import ICMP
 from pcapkit.protocols.internet.icmpv6.const import (_WIRESHARK_MAX_DNAME_LEN, DNSSL_NAME_LIMIT,
+                                                     IND_REQUIRED_OPTIONS,
                                                      MLDV2_QUERY_SOURCES_OFFSET,
                                                      PREF64_PREFIX_LENGTH)
 from pcapkit.protocols.internet.icmpv6.data import AddressListOption as Data_AddressListOption
@@ -56,6 +57,8 @@ from pcapkit.protocols.internet.icmpv6.data import Echo as Data_Echo
 from pcapkit.protocols.internet.icmpv6.data import \
     HomeAgentInformationOption as Data_HomeAgentInformationOption
 from pcapkit.protocols.internet.icmpv6.data import ICMPv6 as Data_ICMPv6
+from pcapkit.protocols.internet.icmpv6.data import \
+    InverseNeighborDiscovery as Data_InverseNeighborDiscovery
 from pcapkit.protocols.internet.icmpv6.data import \
     LinkLayerAddressOption as Data_LinkLayerAddressOption
 from pcapkit.protocols.internet.icmpv6.data import MLDv1 as Data_MLDv1
@@ -101,6 +104,8 @@ from pcapkit.protocols.internet.icmpv6.schema import \
     HomeAgentInformationOption as Schema_HomeAgentInformationOption
 from pcapkit.protocols.internet.icmpv6.schema import ICMPv6 as Schema_ICMPv6
 from pcapkit.protocols.internet.icmpv6.schema import ICMPv6Type as Schema_ICMPv6Type
+from pcapkit.protocols.internet.icmpv6.schema import \
+    InverseNeighborDiscovery as Schema_InverseNeighborDiscovery
 from pcapkit.protocols.internet.icmpv6.schema import \
     LinkLayerAddressOption as Schema_LinkLayerAddressOption
 from pcapkit.protocols.internet.icmpv6.schema import MLDQuery as Schema_MLDQuery
@@ -225,6 +230,9 @@ class ICMPv6(ICMP[Data_ICMPv6, Schema_ICMPv6],
        * - Redirect Message
          - :meth:`~pcapkit.protocols.internet.icmpv6.protocol.ICMPv6._read_data_type_redirect`
          - :meth:`~pcapkit.protocols.internet.icmpv6.protocol.ICMPv6._make_data_type_redirect`
+       * - Inverse Neighbor Discovery Solicitation / Inverse Neighbor Discovery Advertisement
+         - :meth:`~pcapkit.protocols.internet.icmpv6.protocol.ICMPv6._read_data_type_inverse_neighbor_discovery`
+         - :meth:`~pcapkit.protocols.internet.icmpv6.protocol.ICMPv6._make_data_type_inverse_neighbor_discovery`
        * - Version 2 Multicast Listener Report
          - :meth:`~pcapkit.protocols.internet.icmpv6.protocol.ICMPv6._read_data_type_mldv2_report`
          - :meth:`~pcapkit.protocols.internet.icmpv6.protocol.ICMPv6._make_data_type_mldv2_report`
@@ -232,7 +240,8 @@ class ICMPv6(ICMP[Data_ICMPv6, Schema_ICMPv6],
     Any other type is kept as its raw message body, see
     :meth:`_read_data_type_none` and :meth:`_make_data_type_none`.
 
-    The Neighbor Discovery messages (:rfc:`4861#section-4`) end in options,
+    The Neighbor Discovery (:rfc:`4861#section-4`) and Inverse Neighbor
+    Discovery (:rfc:`3122#section-2`) messages end in options,
     whose parsers are registered in the
     :attr:`self.__option__ <pcapkit.protocols.internet.icmpv6.protocol.ICMPv6.__option__>`
     attribute:
@@ -307,7 +316,8 @@ class ICMPv6(ICMP[Data_ICMPv6, Schema_ICMPv6],
 
     .. versionchanged:: 1.10.0
 
-       Decodes the Source and Target Address List options (:rfc:`3122`).
+       Decodes Inverse Neighbor Discovery and its Source and Target Address
+       List options (:rfc:`3122`).
 
     """
 
@@ -337,6 +347,8 @@ class ICMPv6(ICMP[Data_ICMPv6, Schema_ICMPv6],
             Enum_Type.Neighbor_Solicitation:               'neighbor_solicitation',
             Enum_Type.Neighbor_Advertisement:              'neighbor_advertisement',
             Enum_Type.Redirect_Message:                    'redirect',
+            Enum_Type.Inverse_Neighbor_Discovery_Solicitation_Message: 'inverse_neighbor_discovery',
+            Enum_Type.Inverse_Neighbor_Discovery_Advertisement_Message: 'inverse_neighbor_discovery',
             Enum_Type.Version_2_Multicast_Listener_Report: 'mldv2_report',
         },
     )  # type: DefaultDict[Enum_Type | int, str | tuple[TypeParser, TypeConstructor]]
@@ -450,7 +462,7 @@ class ICMPv6(ICMP[Data_ICMPv6, Schema_ICMPv6],
         elif isinstance(body, Schema_MLDv2Report):
             parts = (body, *body.records)
         elif isinstance(body, (Schema_RouterSolicitation, Schema_RouterAdvertisement, Schema_NeighborSolicitation,
-                               Schema_NeighborAdvertisement, Schema_Redirect)):
+                               Schema_NeighborAdvertisement, Schema_Redirect, Schema_InverseNeighborDiscovery)):
             parts = (body, *body.options)
         else:
             parts = (body,)
@@ -1232,6 +1244,75 @@ class ICMPv6(ICMP[Data_ICMPv6, Schema_ICMPv6],
             target_address=schema.target_address,
             destination_address=schema.destination_address,
             options=self._read_nd_options(schema.options),
+        )
+
+    def _read_data_type_inverse_neighbor_discovery(self, schema: 'Schema_InverseNeighborDiscovery', *,
+                                                   header: 'Schema_ICMPv6',
+                                                   length: 'int') -> 'Data_InverseNeighborDiscovery':
+        """Read Inverse Neighbor Discovery Solicitation or Advertisement message.
+
+        Structure of Inverse Neighbor Discovery message [:rfc:`3122#section-2`]:
+
+        .. code-block:: text
+
+            0                   1                   2                   3
+            0 1 2 3 4 5 6 7 8 9 0 1 2 3 4 5 6 7 8 9 0 1 2 3 4 5 6 7 8 9 0 1
+           +-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+
+           |     Type      |     Code      |          Checksum             |
+           +-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+
+           |                            Reserved                           |
+           +-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+
+           |   Options ...
+           +-+-+-+-+-+-+-+-+-+-+-+-
+
+        The Code is zero, and the message carries the options
+        :data:`~pcapkit.protocols.internet.icmpv6.const.IND_REQUIRED_OPTIONS`
+        lists for its type (:rfc:`3122#section-4.3`); any other option is read
+        as on any Neighbor Discovery message. A message the capture cut is not
+        checked for its options, which may lie past the cut.
+
+        Args:
+            schema: parsed message body schema
+            header: parsed ICMPv6 header schema
+            length: total length of the current ICMPv6 message
+
+        Returns:
+            Parsed message data.
+
+        Raises:
+            ProtocolError: On a construction, if the Code is not zero or a
+                required option is missing, unless
+                :data:`~pcapkit.utilities.config.MIMIC` is ``'wireshark'`` or
+                ``'scapy'``, which read it silently.
+
+        Warns:
+            ProtocolWarning: If, on a parse or a rebuild, the Code is not zero
+                or a required option is missing, unless
+                :data:`~pcapkit.utilities.config.MIMIC` is ``'wireshark'`` or
+                ``'scapy'``.
+
+        .. versionadded:: 1.10.0
+
+        """
+        accept = 'accept' if config.MIMIC in ('wireshark', 'scapy') else None  # type: Optional[Literal['accept']]
+        if header.code:
+            nonconforming(f'{self.alias}: [TypeNo {header.type}] invalid code: {header.code}, not 0', mimic=accept)
+        options = self._read_nd_options(schema.options)
+        # NOTE: The options a message the capture cut lacks may lie past the cut, and a payload rebuilt from a cut
+        # data model keeps no record of it but the layer's (#3449).
+        cut = self.__short_read__ is not None or any(
+            '__short_read__' in part.__dict__ for part in (header, schema, *schema.options))
+        for code in () if cut else IND_REQUIRED_OPTIONS.get(header.type, ()):
+            if code not in options:
+                nonconforming(f'{self.alias}: [TypeNo {header.type}] missing required option: '
+                              f'{Enum_NDOption.get(code).name}', mimic=accept)
+        return Data_InverseNeighborDiscovery(
+            type=header.type,
+            code=header.code,
+            checksum=header.checksum,
+            length=length,
+            reserved=schema.reserved,
+            options=options,
         )
 
     def _read_data_type_mldv2_report(self, schema: 'Schema_MLDv2Report', *, header: 'Schema_ICMPv6',
@@ -2605,6 +2686,38 @@ class ICMPv6(ICMP[Data_ICMPv6, Schema_ICMPv6],
             reserved=self._make_octets(reserved, size=4, name='reserved'),
             target_address=target_address,
             destination_address=destination_address,
+            options=self._make_nd_options(options),
+        )
+
+    def _make_data_type_inverse_neighbor_discovery(self, type: 'Enum_Type',  # pylint: disable=redefined-builtin,unused-argument
+                                                   message: 'Optional[Data_InverseNeighborDiscovery]' = None, *,
+                                                   reserved: 'bytes' = b'\x00\x00\x00\x00',
+                                                   options: 'Optional[NDOptionsLike]' = None,
+                                                   **kwargs: 'Any') -> 'Schema_InverseNeighborDiscovery':
+        """Make Inverse Neighbor Discovery Solicitation or Advertisement message.
+
+        Args:
+            type: ICMPv6 type.
+            message: message data.
+            reserved: the four reserved octets.
+            options: options, see :meth:`_make_nd_options`.
+            **kwargs: arbitrary keyword arguments.
+
+        Returns:
+            Constructed message body schema.
+
+        Raises:
+            ProtocolError: If ``reserved`` is not four octets, or an option is
+                refused, see :meth:`_make_nd_options`.
+
+        .. versionadded:: 1.10.0
+
+        """
+        if message is not None:
+            reserved = message.reserved
+            options = message.options
+        return Schema_InverseNeighborDiscovery(
+            reserved=self._make_octets(reserved, size=4, name='reserved'),
             options=self._make_nd_options(options),
         )
 

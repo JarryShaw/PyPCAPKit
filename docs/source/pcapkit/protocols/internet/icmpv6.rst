@@ -67,6 +67,7 @@ Octets      Bits        Name                    Description
    .. automethod:: _read_data_type_neighbor_solicitation
    .. automethod:: _read_data_type_neighbor_advertisement
    .. automethod:: _read_data_type_redirect
+   .. automethod:: _read_data_type_inverse_neighbor_discovery
    .. automethod:: _read_data_type_mldv2_report
    .. automethod:: _read_opt_none
    .. automethod:: _read_opt_link_layer_address
@@ -96,6 +97,7 @@ Octets      Bits        Name                    Description
    .. automethod:: _make_data_type_neighbor_solicitation
    .. automethod:: _make_data_type_neighbor_advertisement
    .. automethod:: _make_data_type_redirect
+   .. automethod:: _make_data_type_inverse_neighbor_discovery
    .. automethod:: _make_data_type_mldv2_report
    .. automethod:: _make_opt_none
    .. automethod:: _make_opt_link_layer_address
@@ -320,6 +322,49 @@ by the rules on :ref:`Engine Support <mimic-mode>`.
        reads the addresses of the octets past the Reserved but the message's
        last eight, the ``-8`` that ``8 * (Length - 1)`` gives
        (:file:`scapy/layers/inet6.py`)
+   * - ICMPv6, an Inverse Neighbor Discovery message's Code other than 0,
+       :meth:`ICMPv6._read_data_type_inverse_neighbor_discovery
+       <pcapkit.protocols.internet.icmpv6.protocol.ICMPv6._read_data_type_inverse_neighbor_discovery>`
+     - unset
+     - it is warned of on a parse and a rebuild, and refused on a
+       construction (:rfc:`3122#section-4.3.1`, :rfc:`3122#section-4.3.2`)
+   * -
+     - ``wireshark``
+     - it is read and built silently, as ``dissect_icmpv6`` reads the Code of
+       a type 141 or 142 message without checking it
+       (:file:`dissectors/packet-icmpv6.c`)
+   * -
+     - ``dpkt``
+     - as unset: ``ICMP6`` reads no Inverse Neighbor Discovery message
+       (:file:`dpkt/icmp6.py`)
+   * -
+     - ``scapy``
+     - it is read and built silently, as Scapy 2.8.0's ``ICMPv6ND_INDSol``
+       and ``ICMPv6ND_INDAdv`` read ``code`` as a ``ByteField``
+       (:file:`scapy/layers/inet6.py`)
+   * - ICMPv6, an Inverse Neighbor Discovery message's required options,
+       :data:`~pcapkit.protocols.internet.icmpv6.const.IND_REQUIRED_OPTIONS`
+     - unset
+     - a Solicitation lacking a Source or Target Link-layer Address option,
+       or an Advertisement lacking either or a Target Address List, is warned
+       of on a parse and a rebuild, and refused on a construction; a message
+       the capture cuts is not checked, as the options may lie past the cut
+       (:rfc:`3122#section-4.3.1`, :rfc:`3122#section-4.3.2`)
+   * -
+     - ``wireshark``
+     - it is read and built silently, as ``dissect_icmpv6_nd_opt`` reads the
+       options a type 141 or 142 message holds without checking for any
+       (:file:`dissectors/packet-icmpv6.c`)
+   * -
+     - ``dpkt``
+     - as unset: ``ICMP6`` reads no Inverse Neighbor Discovery message
+       (:file:`dpkt/icmp6.py`)
+   * -
+     - ``scapy``
+     - it is read and built silently, as Scapy 2.8.0's ``ICMPv6ND_INDSol``
+       and ``ICMPv6ND_INDAdv`` hand the octets past the Reserved to the option
+       class ``_ICMPv6NDGuessPayload.guess_payload_class`` picks by each Type,
+       whichever options they are (:file:`scapy/layers/inet6.py`)
    * - ICMPv6, an RDNSS option's Length of 1,
        :meth:`ICMPv6._read_opt_rdnss
        <pcapkit.protocols.internet.icmpv6.protocol.ICMPv6._read_opt_rdnss>`
@@ -589,6 +634,10 @@ Neighbor Discovery Schemas
    :members:
    :show-inheritance:
 
+.. autoclass:: pcapkit.protocols.internet.icmpv6.schema.InverseNeighborDiscovery
+   :members:
+   :show-inheritance:
+
 .. autoclass:: pcapkit.protocols.internet.icmpv6.schema.NDOption
    :members:
    :show-inheritance:
@@ -773,6 +822,10 @@ Neighbor Discovery Models
    :members:
    :show-inheritance:
 
+.. autoclass:: pcapkit.protocols.internet.icmpv6.data.InverseNeighborDiscovery
+   :members:
+   :show-inheritance:
+
 .. autoclass:: pcapkit.protocols.internet.icmpv6.data.NDOption
    :members:
    :show-inheritance:
@@ -853,6 +906,7 @@ Constants
 .. autodata:: pcapkit.protocols.internet.icmpv6.const.PREF64_PREFIX_LENGTH
 .. autodata:: pcapkit.protocols.internet.icmpv6.const.DNSSL_NAME_LIMIT
 .. autodata:: pcapkit.protocols.internet.icmpv6.const.MLDV2_QUERY_SOURCES_OFFSET
+.. autodata:: pcapkit.protocols.internet.icmpv6.const.IND_REQUIRED_OPTIONS
 
 .. rubric:: Footnotes
 

@@ -26,7 +26,7 @@ __all__ = [
     'Unknown', 'DestinationUnreachable', 'PacketTooBig', 'TimeExceeded',
     'ParameterProblem', 'Echo', 'MLDv1', 'MLDv2Query', 'MLDv2Report',
     'RouterSolicitation', 'RouterAdvertisement', 'NeighborSolicitation', 'NeighborAdvertisement',
-    'Redirect',
+    'Redirect', 'InverseNeighborDiscovery',
 
     'MulticastAddressRecord',
 
@@ -485,6 +485,27 @@ class Redirect(ICMPv6):
         def __init__(self, type: 'Enum_Type', code: 'int', checksum: 'bytes', length: 'int',  # pylint: disable=unused-argument,multiple-statements,super-init-not-called,redefined-builtin,line-too-long
                      reserved: 'bytes', target_address: 'IPv6Address', destination_address: 'IPv6Address',
                      options: 'OrderedMultiDict[Enum_NDOption, NDOption]') -> 'None': ...
+
+
+@info_final
+class InverseNeighborDiscovery(ICMPv6):
+    """Data model for an Inverse Neighbor Discovery message (:rfc:`3122#section-2`).
+
+    A Solicitation (type 141, :rfc:`3122#section-2.1`) or an Advertisement
+    (142, :rfc:`3122#section-2.2`).
+
+    .. versionadded:: 1.10.0
+
+    """
+
+    #: Reserved, as captured.
+    reserved: 'bytes'
+    #: Options (:rfc:`4861#section-4.6`).
+    options: 'OrderedMultiInfo[Enum_NDOption, NDOption]'
+
+    if TYPE_CHECKING:
+        def __init__(self, type: 'Enum_Type', code: 'int', checksum: 'bytes', length: 'int',  # pylint: disable=unused-argument,multiple-statements,super-init-not-called,redefined-builtin,line-too-long
+                     reserved: 'bytes', options: 'OrderedMultiDict[Enum_NDOption, NDOption]') -> 'None': ...
 
 
 class NDOption(Data):

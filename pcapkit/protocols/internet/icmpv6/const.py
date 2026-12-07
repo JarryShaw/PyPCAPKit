@@ -5,7 +5,10 @@
 
 """
 
-__all__ = ['PREF64_PREFIX_LENGTH', 'DNSSL_NAME_LIMIT', 'MLDV2_QUERY_SOURCES_OFFSET']
+from pcapkit.const.icmpv6.nd_option import NDOption as Enum_NDOption
+from pcapkit.const.icmpv6.type import Type as Enum_Type
+
+__all__ = ['PREF64_PREFIX_LENGTH', 'DNSSL_NAME_LIMIT', 'MLDV2_QUERY_SOURCES_OFFSET', 'IND_REQUIRED_OPTIONS']
 
 #: NAT64 prefix length, in bits, by the PREF64 option's Prefix Length Code
 #: (:rfc:`8781#section-4`).
@@ -26,6 +29,20 @@ DNSSL_NAME_LIMIT = 255
 #: Octets of an MLDv2 Query ahead of its Source Addresses, the ICMPv6 header's
 #: included (:rfc:`9777#section-5.1`).
 MLDV2_QUERY_SOURCES_OFFSET = 28
+
+#: Options an Inverse Neighbor Discovery message must carry, by its type
+#: (:rfc:`3122#section-4.3.1`, :rfc:`3122#section-4.3.2`).
+IND_REQUIRED_OPTIONS = {
+    Enum_Type.Inverse_Neighbor_Discovery_Solicitation_Message: (
+        Enum_NDOption.Source_Link_layer_Address,
+        Enum_NDOption.Target_Link_layer_Address,
+    ),
+    Enum_Type.Inverse_Neighbor_Discovery_Advertisement_Message: (
+        Enum_NDOption.Source_Link_layer_Address,
+        Enum_NDOption.Target_Link_layer_Address,
+        Enum_NDOption.Target_Address_List,
+    ),
+}
 
 #: Wireshark's ``MAX_DNAME_LEN``, the octets ``expand_dns_name``
 #: (:file:`epan/dissectors/packet-dns.c`) writes a name into, its NUL included,

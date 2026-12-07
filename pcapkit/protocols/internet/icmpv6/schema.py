@@ -24,7 +24,7 @@ __all__ = [
     'ICMPv6Type', 'Unknown', 'DestinationUnreachable', 'PacketTooBig', 'TimeExceeded',
     'ParameterProblem', 'Echo', 'MLDQuery', 'MLDv1', 'MLDv2Report',
     'RouterSolicitation', 'RouterAdvertisement', 'NeighborSolicitation', 'NeighborAdvertisement',
-    'Redirect',
+    'Redirect', 'InverseNeighborDiscovery',
 
     'MLDv2QueryExtension', 'MulticastAddressRecord',
 
@@ -1418,3 +1418,21 @@ class Redirect(ICMPv6Type, code=Enum_Type.Redirect_Message):
         def __init__(self, reserved: 'bytes', target_address: 'IPv6Address | str | bytes | int',  # pylint: disable=unused-argument,super-init-not-called,multiple-statements
                      destination_address: 'IPv6Address | str | bytes | int',
                      options: 'list[NDOption | bytes]') -> 'None': ...
+
+
+@schema_final
+class InverseNeighborDiscovery(ICMPv6Type, code=[Enum_Type.Inverse_Neighbor_Discovery_Solicitation_Message,
+                                                 Enum_Type.Inverse_Neighbor_Discovery_Advertisement_Message]):
+    """Header schema for Inverse Neighbor Discovery Solicitation and Advertisement messages (:rfc:`3122#section-2`).
+
+    .. versionadded:: 1.10.0
+
+    """
+
+    #: Reserved.
+    reserved: 'bytes' = BytesField(length=4)
+    #: Options.
+    options: 'list[NDOption]' = nd_options()
+
+    if TYPE_CHECKING:
+        def __init__(self, reserved: 'bytes', options: 'list[NDOption | bytes]') -> 'None': ...

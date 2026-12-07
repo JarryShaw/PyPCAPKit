@@ -31,6 +31,8 @@ from pcapkit.protocols.internet.icmpv6.schema import \
 from pcapkit.protocols.internet.icmpv6.schema import ICMPv6 as Schema_ICMPv6
 from pcapkit.protocols.internet.icmpv6.schema import ICMPv6Type as Schema_ICMPv6Type
 from pcapkit.protocols.internet.icmpv6.schema import \
+    InverseNeighborDiscovery as Schema_InverseNeighborDiscovery
+from pcapkit.protocols.internet.icmpv6.schema import \
     LinkLayerAddressOption as Schema_LinkLayerAddressOption
 from pcapkit.protocols.internet.icmpv6.schema import MLDQuery as Schema_MLDQuery
 from pcapkit.protocols.internet.icmpv6.schema import MLDv1 as Schema_MLDv1
@@ -81,6 +83,8 @@ from pcapkit.protocols.internet.icmpv6.data import Echo as Data_Echo
 from pcapkit.protocols.internet.icmpv6.data import \
     HomeAgentInformationOption as Data_HomeAgentInformationOption
 from pcapkit.protocols.internet.icmpv6.data import ICMPv6 as Data_ICMPv6
+from pcapkit.protocols.internet.icmpv6.data import \
+    InverseNeighborDiscovery as Data_InverseNeighborDiscovery
 from pcapkit.protocols.internet.icmpv6.data import \
     LinkLayerAddressOption as Data_LinkLayerAddressOption
 from pcapkit.protocols.internet.icmpv6.data import MLDv1 as Data_MLDv1

@@ -128,6 +128,11 @@ def _icmpv6_overrides() -> 'dict[Any, dict[str, Any]]':
                                            'options': [(2, ND_SLLA[1])]},
         Enum_Type.Redirect_Message: {'target_address': ND_TARGET, 'destination_address': ND_DESTINATION,
                                      'options': [(4, {'data': ICMPV6_QUOTED})]},
+        # Inverse Neighbor Discovery, with the options it requires [RFC 3122 section 4.3].
+        Enum_Type.Inverse_Neighbor_Discovery_Solicitation_Message: {'options': [ND_SLLA, (2, ND_SLLA[1])]},
+        Enum_Type.Inverse_Neighbor_Discovery_Advertisement_Message: {
+            'options': [ND_SLLA, (2, ND_SLLA[1]), (10, {'addresses': [ND_DESTINATION]})],
+        },
     }
 
 
