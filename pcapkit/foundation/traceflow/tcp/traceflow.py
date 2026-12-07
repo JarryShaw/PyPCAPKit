@@ -15,7 +15,6 @@ from pcapkit.foundation.traceflow.data import Deferred
 from pcapkit.foundation.traceflow.tcp.data import _AT, Buffer, BufferID, Index, Packet
 from pcapkit.foundation.traceflow.traceflow import TraceFlowBase
 from pcapkit.protocols.transport.tcp.protocol import TCP as TCP_Protocol
-from pcapkit.utilities.callbacks import run_callbacks
 from pcapkit.utilities.logging import get_logger
 
 __all__ = ['TCP']
@@ -66,14 +65,20 @@ class TCP(TraceFlowBase[BufferID, Buffer[_AT], Index, Packet[_AT]], Generic[_AT]
           of that acknowledgement can follow in turn. A flow is therefore
           finalised only by proof that no more of it can come -- a new
           connection's SYN on the same endpoints, or the end of the capture
-          (:meth:`finish`). What the teardown does is get *recorded*, which is how
-          that SYN is told from the peer's SYN-ACK; see :meth:`_ended`.
+          (:meth:`finish`) -- or, given a ``timeout``, once it has been idle that
+          long (:meth:`~pcapkit.foundation.traceflow.traceflow.TraceFlow.advance`).
+          What the teardown does is get *recorded*, which is how that SYN is told
+          from a retransmission of the old one; see :meth:`_supersedes`.
 
           Finalising a flow is also when its callbacks run, so they run against
           the whole conversation rather than a truncated one.
+        * **A new connection's SYN needs no teardown** where the header holds
+          the flags: a SYN whose sequence number differs from its direction's
+          base is one, as in a capture that starts mid-connection and sees no
+          teardown.
 
         Pass ``bidirectional=False`` to trace each direction as a flow of its
-        own, finalised on that direction's FIN. That mode ignores RST.
+        own, finalised on that direction's FIN or on a new connection's SYN.
 
     Note:
         With ``analyze=True`` a flow also carries its **application layer**:
@@ -138,6 +143,13 @@ class TCP(TraceFlowBase[BufferID, Buffer[_AT], Index, Packet[_AT]], Generic[_AT]
        the tracer, as TCP reassembly's are, where it was parsed with none of them
        (:issue:`2946`).
 
+    .. versionchanged:: 1.10.0
+
+       Where the header holds the flags, a SYN opens a new flow where Wireshark
+       opens a new TCP conversation, in either mode: where its sequence number
+       differs from its direction's base, or after a FIN-ACK or a RST
+       (:issue:`2962`).
+
     """
 
     if TYPE_CHECKING:
@@ -145,9 +157,6 @@ class TCP(TraceFlowBase[BufferID, Buffer[_AT], Index, Packet[_AT]], Generic[_AT]
         #: and cached so that :meth:`_make_segment` does not import per packet. Set
         #: only when ``analyze`` is on, which is the only time it is read.
         _reasm_packet: 'type[Any]'
-        #: Every flow label this tracer has handed out, created with the first
-        #: flow and read by :meth:`_unique_label` to keep labels unique.
-        _labels: 'set[str]'
 
     ##########################################################################
     # Defaults.
@@ -180,40 +189,6 @@ class TCP(TraceFlowBase[BufferID, Buffer[_AT], Index, Packet[_AT]], Generic[_AT]
         if ends:
             self._finalise(bufid)
 
-    def make_bufid(self, packet: 'Packet[_AT]') -> 'BufferID':
-        """Derive the buffer ID a packet belongs to.
-
-        Arguments:
-            packet: a flow packet (:term:`trace.tcp.packet`)
-
-        Returns:
-            Buffer ID, i.e. ``(address, port, address, port)``.
-
-        Tracing bidirectionally means both halves of a conversation have to land
-        on the *same* key, so the two endpoints are ordered canonically -- the
-        lesser ``(address, port)`` pair first -- rather than as (source,
-        destination). Sorting is what makes the key direction-independent: the
-        client's ``A→B`` and the server's ``B→A`` both reduce to
-        ``min(A, B), max(A, B)``.
-
-        The result stays a plain :obj:`tuple` of the same shape, which is
-        deliberate and not merely convenient: it is a :obj:`dict` key, and an
-        :class:`~pcapkit.corekit.infoclass.Info` cannot be one -- inheriting
-        :class:`collections.abc.Mapping` sets ``__hash__`` to :data:`None`.
-
-        Note:
-            Both endpoints of a connection are of the same address family, so the
-            comparison never has to order an :class:`~ipaddress.IPv4Address`
-            against an :class:`~ipaddress.IPv6Address` -- which raises
-            :exc:`TypeError`.
-
-        """
-        near_addr, near_port = packet.src, packet.srcport
-        far_addr, far_port = packet.dst, packet.dstport
-        if self._bidir and (far_addr, far_port) < (near_addr, near_port):
-            return (far_addr, far_port, near_addr, near_port)
-        return (near_addr, near_port, far_addr, far_port)
-
     @overload
     def trace(self, packet: 'Packet[_AT]', *, output: 'Literal[True]' = ...) -> 'Dumper': ...
     @overload
@@ -233,25 +208,13 @@ class TCP(TraceFlowBase[BufferID, Buffer[_AT], Index, Packet[_AT]], Generic[_AT]
             flow label itself.
 
         Notes:
-            The flow label is formatted as following:
+            The flow label is formatted as following, as
+            :meth:`~pcapkit.foundation.traceflow.traceflow.TraceFlow._make_label`
+            builds it from the packet that **opened** the flow:
 
             .. code-block:: python
 
                f'{packet.src}_{packet.srcport}-{packet.dst}_{packet.dstport}-{packet.timestamp}'
-
-            On an IPv6 flow every ``:`` in it is replaced by ``.``, since a
-            Windows file name cannot carry one.
-
-            It is built from the packet that **opened** the flow, not from the
-            canonical buffer ID, so the label names the initiator first. The
-            reverse half of a bidirectional
-            conversation joins that flow rather than minting a label of its own.
-
-            A label is unique within the tracer. When a flow would repeat the
-            label of an earlier one -- the same endpoints opening a new flow at
-            the same capture timestamp -- it is suffixed with ``-1``, ``-2`` and
-            so on, so that each flow keeps its own output file; see
-            :meth:`_unique_label`.
 
         """
         bufid, ends = self._record(packet)
@@ -323,16 +286,7 @@ class TCP(TraceFlowBase[BufferID, Buffer[_AT], Index, Packet[_AT]], Generic[_AT]
         if (cached := self.__cached__.get('submit')) is not None:
             return cached
 
-        ret = []  # type: list[Index]
-        for buf in self._buffer.values():
-            ret.append(Index(fpout=self._output_path(buf.label),
-                             index=tuple(buf.index),
-                             label=buf.label,
-                             forward=tuple(buf.forward),
-                             reverse=tuple(buf.reverse),
-                             packet=None if buf.reassembly is None else Deferred(buf.reassembly),))
-        ret.extend(self._stream)
-        ret_submit = tuple(ret)
+        ret_submit = (*map(self._make_index, self._buffer.values()), *self._stream)
 
         logger.debug('submitted %d TCP flow(s), %d still open',
                      len(ret_submit), len(self._buffer))
@@ -345,7 +299,7 @@ class TCP(TraceFlowBase[BufferID, Buffer[_AT], Index, Packet[_AT]], Generic[_AT]
     ##########################################################################
 
     def _record(self, packet: 'Packet[_AT]') -> 'tuple[BufferID, bool]':
-        """Record a packet in its flow, opening the flow or superseding an ended one.
+        """Record a packet in its flow, opening it or superseding the flow on its endpoints.
 
         Arguments:
             packet: a flow packet (:term:`trace.tcp.packet`)
@@ -358,6 +312,8 @@ class TCP(TraceFlowBase[BufferID, Buffer[_AT], Index, Packet[_AT]], Generic[_AT]
         """
         # clear cache
         self.__cached__['submit'] = None
+        # time out the flows this packet's timestamp leaves idle, its own included
+        self.advance(packet.timestamp)
 
         # Buffer Identifier -- canonical, hence direction-independent, when
         # tracing bidirectionally
@@ -365,37 +321,26 @@ class TCP(TraceFlowBase[BufferID, Buffer[_AT], Index, Packet[_AT]], Generic[_AT]
         SYN = packet.syn  # Synchronise Flag (Establishment)
         FIN = packet.fin  # Finish Flag (Termination)
         RST = packet.rst  # Reset Flag (Abrupt Termination)
+        # Acknowledgement Flag, from the header's flags octet (RFC 9293, section
+        # 3.1), or None where the header holds none, as PyShark's is empty (#2962)
+        ACK = bool(packet.header[13] & 0x10) if len(packet.header) > 13 else None
         # the half of the conversation this packet was sent by
         END = (packet.src, packet.srcport)  # type: tuple[_AT, int]
 
-        # A SYN arriving on a flow whose teardown has already been observed is a
-        # *new* connection reusing the endpoints, and the only signal that proves
-        # the previous one can receive nothing further. It is what finalises a
-        # bidirectional flow mid-capture; everything else is finalised by
-        # :meth:`finish` at the end of the capture.
-        #
-        # The state test matters. A SYN alone does not mean "new connection" --
-        # the peer's SYN-ACK carries the flag too, and it belongs to the flow the
-        # client's SYN just opened. Gating on the teardown having been seen tells
-        # the two apart without needing the ACK flag: a SYN-ACK cannot arrive
-        # after both endpoints have finished, or after a reset.
-        if self._bidir and BUFID in self._buffer and SYN and self._ended(self._buffer[BUFID]):
+        # A new connection's SYN on a flow's endpoints proves the flow can
+        # receive nothing further, so it finalises the flow mid-capture and opens
+        # the next; everything else is finalised by :meth:`finish`, or once idle.
+        if BUFID in self._buffer and SYN and self._supersedes(self._buffer[BUFID], packet, ACK):
             logger.debug('TCP flow %s superseded by a new connection on the same endpoints',
                          self._buffer[BUFID].label)
             self._finalise(BUFID)
 
         # initialise buffer with BUFID
         if BUFID not in self._buffer:
-            label = f'{packet.src}_{packet.srcport}-{packet.dst}_{packet.dstport}-{packet.timestamp}'
-            if packet.src.version != 4:
-                # ``:`` cannot appear in a Windows file name, where it separates
-                # the drive letter, so an IPv6 label cannot carry it
-                label = label.replace(':', '.')
-            label = self._unique_label(label)
+            label = self._make_label(packet)
             logger.debug('new TCP flow %s', label)
             self._buffer[BUFID] = Buffer(
-                fpout=self._foutio(fname=f'{self._fproot}/{label}{self._fdpext or ""}', protocol=packet.protocol,
-                                   byteorder=self._endian, nanosecond=self._nnsecd),
+                fpout=self._make_fpout(label, packet.protocol),
                 index=[],
                 label=label,
                 origin=END,
@@ -403,22 +348,26 @@ class TCP(TraceFlowBase[BufferID, Buffer[_AT], Index, Packet[_AT]], Generic[_AT]
                 reverse=[],
                 fin=set(),
                 reset=False,
+                base_seq={},
                 reassembly=self._make_reassembly(),
             )
 
         # trace frame record
         buffer = self._buffer[BUFID]
-        buffer.index.append(packet.index)
-        # ... and again per direction, so the merged ordering above stays
-        # authoritative while each half remains recoverable on its own
-        if END == buffer.origin:
-            buffer.forward.append(packet.index)
-        else:
-            buffer.reverse.append(packet.index)
-        if FIN:
+        self._append(buffer, packet)
+        self._touch(BUFID, packet.timestamp)
+        # NOTE: a FIN with ACK clear is dropped unread (RFC 9293, section 3.10.7.4),
+        # and Wireshark counts only a FIN-ACK; with no flags octet, any FIN counts.
+        if FIN and ACK is not False:
             buffer.fin.add(END)
         if RST:
             buffer.__update__(reset=True)
+        if ACK is not None:
+            # each direction's base sequence number, set once as Wireshark's
+            # ``dissect_tcp`` sets it, the peer's from an acknowledgement number
+            buffer.base_seq.setdefault(END, packet.seq if SYN else (packet.seq - 1) & 0xFFFFFFFF)
+            if ACK:
+                buffer.base_seq.setdefault((packet.dst, packet.dstport), (packet.ack - 1) & 0xFFFFFFFF)
         if buffer.reassembly is not None:
             buffer.reassembly(self._make_segment(packet))
 
@@ -441,32 +390,29 @@ class TCP(TraceFlowBase[BufferID, Buffer[_AT], Index, Packet[_AT]], Generic[_AT]
         # SYN on the same endpoints, handled above, or the end of the capture.
         return BUFID, not self._bidir and FIN
 
-    def _unique_label(self, label: 'str') -> 'str':
-        """Make a new flow's label unique within this tracer.
+    def _make_index(self, buffer: 'Buffer[_AT]') -> 'Index':
+        """Report a flow's buffer as its index entry.
 
         Arguments:
-            label: the label built from the packet that opens the flow
+            buffer: a flow buffer (:term:`trace.tcp.buffer`)
 
         Returns:
-            ``label`` itself if no earlier flow carries it; otherwise ``label``
-            suffixed with the first of ``-1``, ``-2``, ... that is still unused.
+            The flow's :term:`index <trace.tcp.index>` entry, its reassembler, if
+            any, in a :class:`~pcapkit.foundation.traceflow.data.Deferred`
+            unflushed: reading ``packet`` is what asks it for its datagrams, and
+            their own ``packet`` is parsed later still.
 
-        The label names the flow's output file, which is opened -- and so
-        truncated -- when the flow starts. Two flows with one label would
-        therefore share one file, and the later would erase the earlier: the
-        same endpoints opening a second flow at the same capture timestamp, as a
-        unidirectional flow resumed after its FIN or a new connection reusing a
-        bidirectional flow's endpoints can. A label that does not collide is
-        returned unchanged.
+        .. versionadded:: 1.10.0
 
         """
-        used = self.__dict__.setdefault('_labels', set())  # type: set[str]
-        unique, count = label, 0
-        while unique in used:
-            count += 1
-            unique = f'{label}-{count}'
-        used.add(unique)
-        return unique
+        return Index(
+            fpout=self._output_path(buffer.label),
+            index=tuple(buffer.index),
+            label=buffer.label,
+            forward=tuple(buffer.forward),
+            reverse=tuple(buffer.reverse),
+            packet=None if buffer.reassembly is None else Deferred(buffer.reassembly),
+        )
 
     def _make_reassembly(self) -> 'Optional[TCP_Reassembly]':
         """Build the reassembler a new flow will feed, if analysis was asked for.
@@ -546,24 +492,48 @@ class TCP(TraceFlowBase[BufferID, Buffer[_AT], Index, Packet[_AT]], Generic[_AT]
             timestamp=packet.timestamp,          # capture timestamp
         )
 
-    def _output_path(self, label: 'str') -> 'Optional[str]':
-        """Path of a flow's output file, as an index entry reports it.
+    def _supersedes(self, buffer: 'Buffer[_AT]', packet: 'Packet[_AT]', ack: 'Optional[bool]') -> 'bool':
+        """Whether a SYN opens a new connection on an open flow's endpoints.
 
         Arguments:
-            label: the flow's label
+            buffer: the flow's buffer (:term:`trace.tcp.buffer`)
+            packet: a flow packet with SYN set, ACK set or not
+                (:term:`trace.tcp.packet`)
+            ack: the packet's ACK flag, or :data:`None` where its header holds no
+                flags
 
         Returns:
-            The file :meth:`trace` writes the flow to, or :data:`None` when the
-            output format writes no file at all. An *empty* extension still
-            writes one, named after the label alone.
+            Whether the SYN is a new connection's, so that the flow is finalised
+            and the SYN opens the next one.
 
-        Both :meth:`submit` and :meth:`_finalise` report through this, so an
-        open flow and a finalised one name the same file (:issue:`2237`).
+        The rule is Wireshark's, from ``dissect_tcp`` in its
+        :file:`epan/dissectors/packet-tcp.c`, ruled on :issue:`2962`. A SYN or a
+        SYN-ACK whose direction has a :attr:`Buffer.base_seq
+        <pcapkit.foundation.traceflow.tcp.data.Buffer.base_seq>` is a new
+        connection's if its sequence number differs from that base, or if the
+        flow has seen a FIN with ACK set or a RST. So:
+
+        * a **retransmitted** SYN repeats its sender's initial sequence number,
+          where a new connection chooses a new one (:rfc:`9293#section-3.4.1`),
+          and stays in the flow until a FIN-ACK or a RST;
+        * in a **simultaneous open** (:rfc:`9293#section-3.5`), each SYN is the
+          first segment in its direction, or repeats the base its peer's SYN-ACK
+          acknowledged, and stays;
+        * a capture that **starts mid-connection** gives each direction a base
+          from its first segment, so a new connection's SYN on its endpoints
+          opens a new flow with no teardown seen.
+
+        Where the header holds no flags, as PyShark's, no base is kept, and a SYN
+        is a new connection's only after a bidirectional flow's teardown
+        (:meth:`_ended`).
+
+        .. versionadded:: 1.10.0
 
         """
-        if self._fdpext is None:
-            return None
-        return f'{self._fproot}/{label}{self._fdpext}'
+        if ack is None:
+            return self._bidir and self._ended(buffer)
+        base = buffer.base_seq.get((packet.src, packet.srcport))
+        return base is not None and (packet.seq != base or bool(buffer.fin) or buffer.reset)
 
     @staticmethod
     def _ended(buffer: 'Buffer[_AT]') -> 'bool':
@@ -579,53 +549,9 @@ class TCP(TraceFlowBase[BufferID, Buffer[_AT], Index, Packet[_AT]], Generic[_AT]
 
         This is not the same as "nothing more will arrive on these endpoints": the
         acknowledgement that completes a four-way close, and any duplicate of it,
-        still follow. It is used to tell a new connection's SYN from the peer's
-        SYN-ACK, which is a question the flag alone cannot answer.
+        still follow. It tells a new connection's SYN from the peer's SYN-ACK
+        without reading ACK, so :meth:`_supersedes` applies it where the header
+        holds no flags.
 
         """
         return buffer.reset or len(buffer.fin) >= 2
-
-    def _finalise(self, bufid: 'BufferID') -> 'Index':
-        """Finalise a flow: report it, and stop tracing into it.
-
-        Arguments:
-            bufid: buffer identifier of the flow to finalise
-
-        Returns:
-            The flow's :term:`index <trace.tcp.index>` entry.
-
-        Called once per flow, from where a flow can be proved over -- a new
-        connection superseding it, or :meth:`finish` at the end of the capture --
-        or, tracing unidirectionally, on that direction's FIN. Registering a
-        bidirectional flow here rather than at teardown is what keeps the
-        acknowledgement that completes a close inside the flow it belongs to.
-
-        The flow's file is closed and its entry stored before the callbacks run,
-        so a callback that raises propagates and leaves the flow in the index.
-        One raising an :exc:`Exception` does not stop the callbacks after it: the
-        first such error is re-raised once all have run, and a later one logged,
-        by :func:`~pcapkit.utilities.callbacks.run_callbacks`.
-
-        """
-        buf = self._buffer.pop(bufid)
-        label = buf.label
-        # NOTE: closed before the callbacks run, so they find the file closed.
-        self._release(buf.fpout)
-
-        logger.debug('TCP flow %s finalised after %d frame(s) (%d forward, %d reverse)',
-                     label, len(buf.index), len(buf.forward), len(buf.reverse))
-        index = Index(
-            fpout=self._output_path(label),
-            index=tuple(buf.index),
-            label=label,
-            forward=tuple(buf.forward),
-            reverse=tuple(buf.reverse),
-            # the reassembler goes in unflushed: reading ``packet`` is what asks it
-            # for its datagrams, and their own ``packet`` is parsed later still
-            packet=None if buf.reassembly is None else Deferred(buf.reassembly),
-        )
-        # NOTE: stored before the callbacks run, so one that raises cannot drop the flow
-        # from the index (#2827).
-        self._stream.append(index)
-        run_callbacks(self.__callback_fn__, index, logger=logger, subject=f'TCP flow {label}')
-        return index

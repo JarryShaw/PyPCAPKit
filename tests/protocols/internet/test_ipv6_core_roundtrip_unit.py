@@ -75,10 +75,12 @@ class TestIPv6CoreRoundTrip(unittest.TestCase):
         from pcapkit.protocols.internet.ipv6_route.protocol import IPv6_Route
 
         for type_ in (0, 2, 3, 4, 5):
+            # RFC 6275 s6.4.1 fixes a Type 2 header's Segments Left at 1 (#3308)
+            seg_left = 1 if type_ == 2 else 0
             with self.subTest(type=type_):
-                built = IPv6_Route.from_fields(next=59, type=type_, data=b'\x00' * 20)
+                built = IPv6_Route.from_fields(next=59, type=type_, seg_left=seg_left, data=b'\x00' * 20)
                 octets = built.data
-                self.assertEqual(octets, bytes([59, 2, type_, 0]) + bytes(20))
+                self.assertEqual(octets, bytes([59, 2, type_, seg_left]) + bytes(20))
                 parsed = IPv6_Route(io.BytesIO(octets), len(octets), extension=True)
                 self.assertEqual(IPv6_Route.from_data(parsed.info).data, octets)
 

@@ -33,7 +33,9 @@ class TLS(Protocol):
     #: cleartext* (as decided by
     #: :meth:`SSL._tls_content_is_cleartext
     #: <pcapkit.protocols.application.ssl.protocol.SSL._tls_content_is_cleartext>`);
-    #: any other record is raw :obj:`bytes`.
+    #: any other record is raw :obj:`bytes`. With :data:`~pcapkit.utilities.config.MIMIC` at ``'scapy'``, the
+    #: octets after a ``ServerHello``'s ``KeyShareEntry`` follow it in the tuple as a
+    #: :class:`~pcapkit.protocols.application.ssl.data.ServerShareTail` (:issue:`3443`).
     content: 'Any'
 
     if TYPE_CHECKING:

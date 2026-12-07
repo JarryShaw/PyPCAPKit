@@ -16,8 +16,9 @@ a function of the same name, which is what its fields use.
 
 """
 
-from typing import TYPE_CHECKING
+from typing import TYPE_CHECKING, cast
 
+from pcapkit.const.ipv6.option import Option as Enum_Option
 from pcapkit.const.ipv6.qs_function import QSFunction as Enum_QSFunction
 from pcapkit.const.ipv6.smf_dpd_mode import SMFDPDMode as Enum_SMFDPDMode
 from pcapkit.const.ipv6.tagger_id import TaggerID as Enum_TaggerID
@@ -32,12 +33,15 @@ from pcapkit.utilities.exceptions import FieldValueError, ProtocolError
 __all__ = [
     'IPv6_Ext', 'rpl_opt_sub_tlv_len', 'mpl_opt_seed_id_len', 'smf_i_dpd_id_len',
     'smf_dpd_data_selector', 'smf_i_dpd_tid_selector', 'quick_start_data_selector',
-    'pad_opt_data_len', 'calipso_pad_len', 'mpl_opt_pad_len'
+    'pad_opt_data_len', 'option_length', 'calipso_pad_len', 'mpl_opt_pad_len'
 ]
 
 if TYPE_CHECKING:
     from typing import Any, Optional, Type
 
+    from typing_extensions import Literal
+
+    from pcapkit.corekit.fields.collections import LengthMismatch
     from pcapkit.corekit.fields.field import FieldBase as Field
     from pcapkit.protocols.protocol import ProtocolBase
     from pcapkit.protocols.schema import EnumMeta
@@ -95,8 +99,8 @@ def rpl_opt_sub_tlv_len(pkt: 'dict[str, Any]') -> 'int':
 
     Returns:
         RPL option sub-TLV length, i.e. ``Opt Data Len`` less the four octets
-        of the fixed fields. An ``Opt Data Len`` below ``4`` gives ``0``, and
-        the reader then rejects the option.
+        of the fixed fields. An ``Opt Data Len`` below ``4`` gives ``0``, the
+        fixed fields then running past it.
 
     """
     return max(pkt['len'] - 4, 0)
@@ -218,27 +222,33 @@ def smf_dpd_data_selector(pkt: 'dict[str, Any]', *, prefix: 'str',
     return SchemaField(length=pkt['test']['len'] + 2, schema=schema)
 
 
-def smf_i_dpd_tid_selector(pkt: 'dict[str, Any]', *, prefix: 'str') -> 'Field':
+def smf_i_dpd_tid_selector(pkt: 'dict[str, Any]', *, prefix: 'str') -> 'Field':  # pylint: disable=unused-argument
     """Selector function for the ``tid`` field of an SMF I-DPD option.
 
     Args:
         pkt: Packet data.
-        prefix: Name of the extension header, leading the error message.
+        prefix: Name of the extension header, as the other SMF helpers here
+            take it; nothing is raised for it to lead.
 
     Returns:
         The field for the TaggerId, chosen by its type.
 
         * If ``tid_type`` is ``0`` (``NULL``), returns a
           :class:`~pcapkit.corekit.fields.misc.NoValueField` instance.
-        * If ``tid_type`` is ``2`` (``IPv4``), returns an
+        * If ``tid_type`` is ``2`` (``IPv4``) and ``tid_len`` ``3``, returns an
           :class:`~pcapkit.corekit.fields.ipaddress.IPv4AddressField` instance.
-        * If ``tid_type`` is ``3`` (``IPv6``), returns an
+        * If ``tid_type`` is ``3`` (``IPv6``) and ``tid_len`` ``15``, returns an
           :class:`~pcapkit.corekit.fields.ipaddress.IPv6AddressField` instance.
-        * Otherwise, returns a :class:`~pcapkit.corekit.fields.strings.BytesField` instance.
+        * Otherwise, returns a :class:`~pcapkit.corekit.fields.strings.BytesField`
+          instance of ``tid_len + 1`` octets, the length :rfc:`6621#section-6.1.1`
+          gives the TaggerId of every type but ``NULL``.
 
-    Raises:
-        FieldValueError: If ``tid_len`` does not match the length of the
-            ``NULL``, ``IPv4`` or ``IPv6`` TaggerID type.
+    .. versionchanged:: 1.10.0
+
+       An ``IPv4`` or ``IPv6`` TaggerId of another ``tid_len`` is read as its
+       octets, where it raised
+       :exc:`~pcapkit.utilities.exceptions.FieldValueError`; the option's reader
+       warns of it (:issue:`3238`).
 
     """
     tid_type = Enum_TaggerID.get(pkt['info']['type'])
@@ -248,16 +258,10 @@ def smf_i_dpd_tid_selector(pkt: 'dict[str, Any]', *, prefix: 'str') -> 'Field':
     pkt['info']['type'] = tid_type
 
     if tid_type == Enum_TaggerID.NULL:
-        if tid_len != 0:
-            raise FieldValueError(f'{prefix}: invalid TaggerID length: {tid_len}')
         return NoValueField()
-    if tid_type == Enum_TaggerID.IPv4:
-        if tid_len != 3:
-            raise FieldValueError(f'{prefix}: invalid TaggerID length: {tid_len}')
+    if tid_type == Enum_TaggerID.IPv4 and tid_len == 3:
         return IPv4AddressField()
-    if tid_type == Enum_TaggerID.IPv6:
-        if tid_len != 15:
-            raise FieldValueError(f'{prefix}: invalid TaggerID length: {tid_len}')
+    if tid_type == Enum_TaggerID.IPv6 and tid_len == 15:
         return IPv6AddressField()
     return BytesField(length=tid_len + 1)
 
@@ -329,6 +333,62 @@ def pad_opt_data_len(pkt: 'dict[str, Any]') -> 'int':
     if not isinstance(length, int):  # ``NO_VALUE`` (skipped) or :obj:`None` (unset)
         return 0
     return length
+
+
+def option_length(option: 'Schema') -> 'int':
+    """Return the octets an option takes, as its ``Opt Data Len`` declares them.
+
+    Args:
+        option: Option unpacked schema.
+
+    Returns:
+        ``Opt Data Len`` and the two octets of ``Option Type`` and itself, or one
+        octet for a ``Pad1`` option, which has neither length nor data
+        [:rfc:`8200#section-4.2`]; the
+        :class:`~pcapkit.corekit.fields.collections.OptionField` of the option
+        list ends each option there (:issue:`3236`).
+
+    .. versionadded:: 1.10.0
+
+    """
+    if option['type'] == Enum_Option.Pad1:
+        return 1
+    return cast('int', option['len']) + 2
+
+
+def option_length_mimic(engine: 'str', option: 'Schema', mismatch: 'LengthMismatch',
+                        ) -> 'Optional[Literal["accept", "fields", "refuse"]]':
+    """Return what an engine does with an option whose ``Opt Data Len`` disagrees with its fields.
+
+    Args:
+        engine: The engine :data:`~pcapkit.utilities.config.MIMIC` names.
+        option: Option unpacked schema, by its fields.
+        mismatch: How its Length disagrees with them.
+
+    Returns:
+        How :meth:`OptionField._mimic_length
+        <pcapkit.corekit.fields.collections.OptionField._mimic_length>` frames
+        and reports an option of HOPOPT or IPv6-Opts, as :ref:`mimic-mode-ipv6-option`
+        lists for each engine: Wireshark flags it, refusing one whose fields it
+        reads past the data, and Scapy frames an option it has a class for by
+        its fields (:issue:`3296`). This follows ``dissect_opts`` as of
+        Wireshark commit ``db604f140fd1``, which goes on at a short option's
+        Length; Wireshark 4.6.10 instead goes on where its fields end.
+
+    .. versionadded:: 1.10.0
+
+    """
+    if engine == 'wireshark':
+        # NOTE: ``dissect_opt_lio`` clamps the Line ID to the Length silently, past an Opt Data Len of 0.
+        if option['type'] == Enum_Option.Line_Identification_Option and mismatch.fields > mismatch.declared > 2:
+            return 'accept'
+        return 'refuse' if mismatch.past else None
+    # NOTE: Fields running past the list leave Scapy the rest of ``_OptionsField`` as ``Raw``.
+    if engine == 'scapy' and mismatch.fields <= mismatch.left and option['type'] in (
+            Enum_Option.Router_Alert, Enum_Option.RPL_Option_0x63, Enum_Option.Jumbo_Payload,
+            Enum_Option.Home_Address):
+        return 'fields'
+    return 'accept'
 
 
 def calipso_pad_len(pkt: 'dict[str, Any]', *, prefix: 'str') -> 'int':

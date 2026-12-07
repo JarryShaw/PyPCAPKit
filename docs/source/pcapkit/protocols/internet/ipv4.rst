@@ -99,6 +99,125 @@ Octets      Bits        Name                    Description
    .. automethod:: _make_opt_ssr
    .. automethod:: _make_opt_rtralt
 
+.. _mimic-mode-ipv4:
+
+Mimic Mode
+----------
+
+Under :envvar:`PCAPKIT_MIMIC`, each site below follows the engine it names,
+by the rules on :ref:`Engine Support <mimic-mode>`.
+
+.. list-table::
+   :header-rows: 1
+   :widths: 26 14 60
+   :merge-leading:
+
+   * - Site
+     - Value
+     - Behaviour
+   * - IPv4, a Total Length below the header length, :meth:`IPv4.read
+       <pcapkit.protocols.internet.ipv4.protocol.IPv4.read>`
+     - unset
+     - it is read on and warned of, on a construction too, since
+       :rfc:`791#section-3.1` is silent on it: one of 0 as TCP segmentation
+       offload leaves it, the rest of the data its payload, and another with
+       the rest of the data its trailer (:issue:`1547`)
+   * -
+     - ``wireshark``
+     - one of 0 is read and built silently, as ``dissect_ip_v4`` takes it as
+       TSO's while its ``tso_support`` preference is on, as by default; another
+       is as unset, as ``dissect_ip_v4`` flags it ``ei_ip_bogus_ip_length`` and
+       dissects no further, its payload left empty as unset leaves it. The
+       fields after the Total Length, which it leaves undecoded, are read, as
+       they lie inside the header the IHL declares
+       (:file:`dissectors/packet-ip.c`)
+   * -
+     - ``dpkt``
+     - it is read and built silently, as ``IP.unpack`` takes the octets from
+       the header to the Total Length as the data, none for one below the
+       header length, and the rest of the data for 0, "very likely due to TCP
+       segmentation offload" (:file:`dpkt/ip.py`)
+   * -
+     - ``scapy``
+     - it is read and built silently, the rest of the data the payload for
+       one other than 0 too, as ``IP.extract_padding`` keeps no padding where
+       the Total Length less the header length is below zero
+       (:file:`scapy/layers/inet.py`)
+   * - IPv4, an option pointer, :meth:`IPv4._read_opt_rr
+       <pcapkit.protocols.internet.ipv4.protocol.IPv4._read_opt_rr>` and the LSR,
+       SSR and TS readers
+     - unset
+     - a Record Route, Loose or Strict Source Route pointer below 4, or a
+       Timestamp pointer below 5, is warned of on read and on a rebuild, and
+       refused on a fresh build (:rfc:`791#section-3.1`)
+   * -
+     - ``wireshark``
+     - a route pointer is as unset, as ``dissect_ipopt_record_route`` and
+       ``dissect_ipopt_route`` flag it ``ei_ip_opt_ptr_before_address`` and skip
+       the route's addresses (:issue:`3316`); a Timestamp pointer is read and
+       built silently, as ``dissect_ipopt_timestamp`` only labels it, with no
+       expert info. ``dissect_ip_options`` goes on to the next option either way
+       (:file:`dissectors/packet-ip.c`)
+   * -
+     - ``dpkt``
+     - it is read and built, as ``IP.unpack`` keeps the options as raw octets
+       (:file:`dpkt/ip.py`)
+   * -
+     - ``scapy``
+     - it is read and built, as the pointer of ``IPOption_RR``, which
+       ``IPOption_LSRR`` and ``IPOption_SSRR`` extend, and of
+       ``IPOption_Timestamp`` is a plain ``ByteField`` (:file:`scapy/layers/inet.py`)
+   * - IPv4, an option pointer off its boundary, :meth:`IPv4._read_opt_rr
+       <pcapkit.protocols.internet.ipv4.protocol.IPv4._read_opt_rr>` and the LSR,
+       SSR and TS readers
+     - unset
+     - a Record Route, Loose or Strict Source Route pointer that misses an
+       address boundary, or a Timestamp pointer that misses an entry boundary
+       -- a 32-bit slot's, or an address and timestamp pair's under flags 1 and
+       3 -- is read on and warned of, on a construction too, since
+       :rfc:`791#section-3.1` is silent on it
+   * -
+     - ``wireshark``
+     - a route pointer is warned of as unset, which
+       ``dissect_ipopt_record_route`` and ``dissect_ipopt_route`` flag
+       ``ei_ip_opt_ptr_middle_address``; a Timestamp pointer is read and built
+       silently, as ``dissect_ipopt_timestamp`` only labels the pointer, with
+       no expert info (:file:`dissectors/packet-ip.c`)
+   * -
+     - ``dpkt``
+     - it is read and built silently, as ``IP.unpack`` keeps the options as
+       raw octets (:file:`dpkt/ip.py`)
+   * -
+     - ``scapy``
+     - it is read and built silently, as the pointer of ``IPOption_RR``, which
+       ``IPOption_LSRR`` and ``IPOption_SSRR`` extend, and of
+       ``IPOption_Timestamp`` is a plain ``ByteField`` (:file:`scapy/layers/inet.py`)
+   * - IPv4, an option's Length,
+       :func:`~pcapkit.protocols.internet.ipv4.schema.option_length_mimic`
+     - unset
+     - as for :ref:`TCP <mimic-mode-tcp>` (:rfc:`791#section-3.1`)
+   * -
+     - ``wireshark``
+     - a long one is as unset, as ``ip_fixed_option_header`` flags it; a short
+       one is refused, as its dissector reads its fields past the Length
+       ``dissect_ip_options`` hands it (:file:`dissectors/packet-ip.c`)
+   * -
+     - ``dpkt``
+     - it is read and built silently, as ``IP.unpack`` keeps the options as
+       raw octets (:file:`dpkt/ip.py`)
+   * -
+     - ``scapy``
+     - a Stream ID, MTU Probe, MTU Reply, Traceroute, Address Extension or
+       Router Alert option, whose class ``IPOption.dispatch_hook`` picks by
+       the option number, ``option & 0x1f``, is read and built silently by its
+       fields, the next option where they end, as ``IPOption.extract_padding``
+       hands the rest on; another, or one whose fields run past the options,
+       of which Scapy keeps the rest as ``Raw``, by its Length, silently.
+       Scapy reads a Security option as RFC 791's, a Timestamp option as one
+       entry, and a route of Length 2 through a negative length, which
+       :mod:`pcapkit` does not follow, as its fields there are RFC 1108's or
+       sized by the Length (:file:`scapy/layers/inet.py`)
+
 Header Schemas
 --------------
 
@@ -227,6 +346,9 @@ Type Stubs
 
 Auxiliary Functions
 ~~~~~~~~~~~~~~~~~~~
+
+.. autofunction:: pcapkit.protocols.internet.ipv4.schema.option_length
+.. autofunction:: pcapkit.protocols.internet.ipv4.schema.option_length_mimic
 
 .. autofunction:: pcapkit.protocols.internet.ipv4.schema.quick_start_option_length
 

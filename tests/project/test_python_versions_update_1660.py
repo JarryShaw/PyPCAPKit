@@ -1022,7 +1022,8 @@ class ScratchOrigin(unittest.TestCase):
         self.git(self.seed, 'push', '--quiet', 'origin', 'HEAD:refs/heads/main')
 
     def git(self, cwd: 'pathlib.Path', *argv: 'str') -> 'str':
-        result = subprocess.run(['git', *argv], cwd=cwd, capture_output=True, text=True, check=False, timeout=60)
+        result = subprocess.run(['git', *argv], cwd=cwd, capture_output=True, text=True, check=False,
+                                timeout=scale_timeout(60))
         self.assertEqual(result.returncode, 0, f'git {argv}: {result.stderr}')
         return result.stdout.strip()
 

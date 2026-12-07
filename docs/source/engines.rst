@@ -59,7 +59,7 @@ exception, except for these, which pass without a warning:
   `Scapy`_ dissects it, so IPv6 behind some BSD loopback headers, and TCP and
   IPv6 fragments behind some IPv6 extension headers, go undissected.
 
-:doc:`pcapkit/foundation/engines/index` tabulates them.
+:ref:`engine-gaps` tabulates them.
 
 Every engine also answers a preflight check,
 :meth:`~pcapkit.foundation.engines.engine.EngineBase.unsupported_reason`, which
@@ -94,13 +94,13 @@ extracting a capture on 3.10 through 3.15.
 ================== ======== ======== ======== ======== ======== ========
 Engine              3.10     3.11     3.12     3.13     3.14     3.15
 ================== ======== ======== ======== ======== ======== ========
-``pcapkit``         yes      yes      yes      yes      yes      yes
-``dpkt``            yes      yes      yes      yes      yes      yes
-``scapy``           yes      yes      yes      yes      yes      yes
-``pcap_ct``         yes      yes      yes      yes      yes      yes
-``pypcap``          yes      yes      no       no       no       no
-``pypcapfile``      yes      yes      no       no       no       no
-``pyshark``         yes      yes      yes      yes      no       no
+``pcapkit``         ✅       ✅       ✅       ✅       ✅       ✅
+``dpkt``            ✅       ✅       ✅       ✅       ✅       ✅
+``scapy``           ✅       ✅       ✅       ✅       ✅       ✅
+``pcap_ct``         ✅       ✅       ✅       ✅       ✅       ✅
+``pypcap``          ✅       ✅       ❌       ❌       ❌       ❌
+``pypcapfile``      ✅       ✅       ❌       ❌       ❌       ❌
+``pyshark``         ✅       ✅       ✅       ✅       ❌       ❌
 ================== ======== ======== ======== ======== ======== ========
 
 ``pypcap`` and ``pypcapfile`` stop at 3.11, and ``pyshark`` at 3.13, for the

@@ -14,6 +14,9 @@ a module at any layer may import it; see :ref:`utilities-or-corekit`.
 .. autodata:: pcapkit.utilities.contextvars.beholding
    :no-value:
 
+.. autodata:: pcapkit.utilities.contextvars.constructing
+   :no-value:
+
 .. autodata:: pcapkit.utilities.contextvars.frame_depth
    :no-value:
 

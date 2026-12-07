@@ -4,8 +4,8 @@
 Without the fix, the parse strips every trailing NUL before splitting the name
 resolution data, so ``a\\0\\0`` comes back as one name and rebuilds as ``a\\0``.
 Names are split one per terminator, so an empty name is kept as ``''``. Data
-that is empty or not zero-terminated cannot be expressed as a list of names; it
-is malformed, and the record area is kept as the octets captured (#1325).
+that is empty or not zero-terminated is warned of and read on, kept as
+``unterminated`` (#3266).
 
 :mod:`pcapkit` is imported inside each test, after
 :func:`~tests._support.reimport_once_per_class`.
@@ -46,19 +46,21 @@ class TestPCAPNGNRBEmptyNames(PCAPNGTestCase):
                     self.assertEqual(records[2 if ipv6 else 1].records, names)
                     self.assertRebuilds(octets)
 
-    def test_unterminated_data_is_kept_as_captured(self) -> None:
+    def test_unterminated_data_is_read_on(self) -> None:
         from pcapkit.utilities.warnings import ProtocolWarning
 
         for ipv6 in (False, True):
-            for data in (b'a', b'a\x00b', b''):
+            for data, names in ((b'a', ('a',)), (b'a\x00b', ('a', 'b')), (b'', ())):
                 with self.subTest(data=data, ipv6=ipv6):
                     octets = _nrb(data, ipv6)
                     with warnings.catch_warnings(record=True) as caught:
                         warnings.simplefilter('always')
                         info = self._parse(octets).info
                     self.assertTrue(any(issubclass(item.category, ProtocolWarning) for item in caught))
-                    self.assertEqual(len(info.records), 0)
-                    self.assertEqual(info.records_raw, octets[8:-4])  # the whole record area
+                    record = info.records[2 if ipv6 else 1]
+                    self.assertEqual(record.records, names)
+                    self.assertTrue(record.unterminated)
+                    self.assertNotIn('records_raw', info)
                     with warnings.catch_warnings():
                         warnings.simplefilter('ignore')
                         self.assertRebuilds(octets)

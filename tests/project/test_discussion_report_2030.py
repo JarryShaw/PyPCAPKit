@@ -36,7 +36,7 @@ import textwrap
 import unittest
 from typing import TYPE_CHECKING
 
-from tests._support import bash_argv
+from tests._support import bash_argv, scale_timeout
 from tests._workflows import WORKFLOWS, load, pinned
 from tests.project.test_release_gates import STATUS, job_blocks, job_runs
 
@@ -194,7 +194,7 @@ class _FakeGitHub(unittest.TestCase):
         argv = [sys.executable, str(SCRIPT), '--category', CATEGORY, '--title', title,
                 '--report', str(report or self.report), '--mode', mode, '--status', status, *args]
         return subprocess.run(argv, cwd=self.tmp, env=self.env() if env is None else env,  # nosec: B603
-                              capture_output=True, text=True, check=False, timeout=120)
+                              capture_output=True, text=True, check=False, timeout=scale_timeout(120))
 
     def thread(self, title: 'str' = TITLE) -> 'dict[str, Any]':
         found = [entry for entry in self.state['discussions'] if entry['title'] == title]
@@ -433,7 +433,7 @@ class TestTheFailuresWarn(_FakeGitHub):
                 if self.log_path.exists():
                     self.log_path.unlink()
                 result = subprocess.run([*base, *args], cwd=self.tmp, env=self.env(),  # nosec: B603
-                                        capture_output=True, text=True, check=False, timeout=60)
+                                        capture_output=True, text=True, check=False, timeout=scale_timeout(60))
                 self.assertEqual(result.returncode, 2, result.stdout + result.stderr)
                 self.assertEqual(self.calls(), [])
 
@@ -724,7 +724,8 @@ class TestTheVendorPostStep(unittest.TestCase):
                'REPORT_CATEGORY': CATEGORY, 'MODE': 'scheduled', 'HEAD_RESULT': head, 'VENDOR_RESULT': vendor,
                'VENDOR_STATUS': status}
         result = subprocess.run(bash_argv('-e', str(self.script), executable=str(BASH)),  # nosec: B603
-                                cwd=self.work, env=env, capture_output=True, text=True, check=False, timeout=60)
+                                cwd=self.work, env=env, capture_output=True, text=True, check=False,
+                                timeout=scale_timeout(60))
         self.assertEqual(result.returncode, 0, result.stdout + result.stderr)
         logged = json.loads(self.log.read_text(encoding='utf-8'))
         args = logged['args']
@@ -782,7 +783,7 @@ class TestTheVendorReport(unittest.TestCase):
                     'RUNNER_TEMP': str(self.temp), 'GITHUB_OUTPUT': str(self.output)}
         for args in (('init', '-q', str(self.repo)), ('-C', str(self.repo), 'commit', '-q', '--allow-empty',
                                                       '-m', 'Bumped version to 1.5.0b14')):
-            subprocess.run(['git', *args], env=self.env, check=True, capture_output=True, timeout=60)
+            subprocess.run(['git', *args], env=self.env, check=True, capture_output=True, timeout=scale_timeout(60))
         self.script = self.root / 'step.sh'
         self.script.write_text(vendor_report_step()['run'], encoding='utf-8')
 
@@ -792,7 +793,7 @@ class TestTheVendorReport(unittest.TestCase):
         self.output.write_text('', encoding='utf-8')
         result = subprocess.run(bash_argv('-e', str(self.script), executable=str(BASH)), cwd=self.repo,  # nosec: B603
                                 env=dict(self.env, **env), capture_output=True, text=True, check=False,
-                                timeout=60)
+                                timeout=scale_timeout(60))
         self.assertEqual(result.returncode, 0, result.stdout + result.stderr)
         text = (self.temp / 'vendor-report.md').read_text(encoding='utf-8')
         self.assertEqual(result.stdout, text)

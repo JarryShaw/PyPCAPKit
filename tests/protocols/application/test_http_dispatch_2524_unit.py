@@ -54,9 +54,12 @@ REFUSED = {
     **{f'preface and {count} octet(s)':
        (_PREFACE + b'\x00' * count, 'shorter than the 9-octet frame header')
        for count in range(1, 9)},
-    'preface and an empty PRIORITY frame': (_PREFACE + bytes.fromhex('000000020000000001'),
-                                            r'\[Type 2\] invalid format'),
-    'empty PRIORITY frame': (bytes.fromhex('000000020000000001'), r'\[Type 2\] invalid format'),
+    # NOTE: PUSH_PROMISE, too short for its Promised Stream ID; an empty PRIORITY frame
+    # is read short and warned of (#3273).
+    'preface and an empty PUSH_PROMISE frame': (_PREFACE + bytes.fromhex('000000050000000001'),
+                                                'Field fragment resolved to a negative length'),
+    'empty PUSH_PROMISE frame': (bytes.fromhex('000000050000000001'),
+                                 'Field fragment resolved to a negative length'),
 }
 
 #: Payloads that neither version identifies.

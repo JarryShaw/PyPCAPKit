@@ -43,7 +43,7 @@ import textwrap
 import unittest
 from typing import TYPE_CHECKING
 
-from tests._support import reimport_once_per_class
+from tests._support import reimport_once_per_class, scale_timeout
 
 if TYPE_CHECKING:
     from types import ModuleType
@@ -143,7 +143,7 @@ def run_child(code: 'str', prelude: 'str' = PRELUDE) -> 'dict':
         [str(ROOT), environ['PYTHONPATH']] if environ.get('PYTHONPATH') else [str(ROOT)])
     result = subprocess.run([sys.executable, '-c', prelude + textwrap.dedent(code)],
                             cwd=str(ROOT), env=environ, capture_output=True, text=True,
-                            timeout=300, check=False)
+                            timeout=scale_timeout(300), check=False)
     if result.returncode != 0:
         raise AssertionError(f'child exited {result.returncode}:\n{result.stderr}')
     return json.loads(result.stdout.splitlines()[-1])
@@ -641,7 +641,7 @@ class PinnedSnapshotTests(unittest.TestCase):
         probe = f'{pathlib.Path(__file__).resolve().relative_to(ROOT)}::SharedImportProbe'
         result = subprocess.run([sys.executable, '-m', 'pytest', '-q', '-p', 'no:cacheprovider', probe],
                                 cwd=str(ROOT), env=environ, capture_output=True, text=True,
-                                timeout=300, check=False)
+                                timeout=scale_timeout(300), check=False)
         self.assertEqual(result.returncode, 0, result.stdout + result.stderr)
         self.assertIn('2 passed', result.stdout)
 

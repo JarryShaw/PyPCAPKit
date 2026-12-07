@@ -31,8 +31,12 @@ _ETH = bytes.fromhex('0123456789ab fedcba987654 0800')
 
 
 def _ipv4(ihl: int, proto: int, body: bytes) -> bytes:
-    """An IPv4 header declaring ``ihl``, followed by ``body``."""
-    return (bytes([0x40 | ihl, 0]) + struct.pack('>H', 20 + len(body))
+    """An IPv4 header declaring ``ihl``, followed by ``body``, its Total Length no less than that header.
+
+    A Total Length below the header length declared is warned of (#3361).
+
+    """
+    return (bytes([0x40 | ihl, 0]) + struct.pack('>H', max(20 + len(body), ihl * 4))
             + bytes.fromhex('00010000 40') + bytes([proto]) + bytes(2)
             + bytes.fromhex('0a000001 0a000002') + body)
 

@@ -38,6 +38,8 @@ import types
 import unittest
 from typing import TYPE_CHECKING
 
+from tests._support import scale_timeout
+
 if TYPE_CHECKING:
     from typing import Any
 
@@ -218,7 +220,7 @@ def run_child(code: 'str') -> 'dict[str, Any]':
         [str(ROOT), environ['PYTHONPATH']] if environ.get('PYTHONPATH') else [str(ROOT)])
     result = subprocess.run([sys.executable, '-c', PRELUDE + textwrap.dedent(code)],  # nosec: B603
                             cwd=str(ROOT), env=environ, capture_output=True, text=True,
-                            timeout=300, check=False)
+                            timeout=scale_timeout(300), check=False)
     if result.returncode != 0:
         raise AssertionError(f'child exited {result.returncode}:\n{result.stderr}')
     return json.loads(result.stdout.splitlines()[-1])

@@ -27,6 +27,7 @@ import unittest
 from typing import TYPE_CHECKING
 
 from tests import _workflows
+from tests._support import scale_timeout
 from util import python_versions, release_conda, release_published
 
 try:
@@ -106,7 +107,7 @@ class TheCheckRunsAsTheWorkflowRunsIt(unittest.TestCase):
                 env=dict(os.environ, PATH=f'{scratch}{os.pathsep}{os.environ["PATH"]}', REPLY=str(reply),
                          GITHUB_OUTPUT=str(output), PCAPKIT_VERSION='1.8.2', PCAPKIT_CONDA_BUILDS=builds(),
                          PCAPKIT_TAG_EXISTS='false'),
-                capture_output=True, text=True, check=False, timeout=60)
+                capture_output=True, text=True, check=False, timeout=scale_timeout(60))
             self.assertEqual(result.returncode, 0, result.stderr)
             written = dict(line.split('=', 1) for line in output.read_text(encoding='utf-8').split())
         return written['PCAPKIT_CONDA_COMPLETE'], result.stdout

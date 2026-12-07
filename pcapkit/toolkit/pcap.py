@@ -9,24 +9,30 @@ The reassembly and flow tracing adapters return the data their
 :mod:`pcapkit.foundation` counterpart consumes, or :data:`None` if the frame
 cannot be used for it. The TCP adapters here and in
 :mod:`pcapkit.toolkit.pcapng` read the segment with
-:func:`~pcapkit.toolkit.pcap.tcp_segment`, the DTLS ones the record with
+:func:`~pcapkit.toolkit.pcap.tcp_segment`, the UDP flow tracing ones the
+datagram with :func:`~pcapkit.toolkit.pcap._carrier`, the DTLS ones the record with
 :func:`~pcapkit.toolkit.pcap._dtls_fragments`, and the SCTP ones the packet with
 :func:`~pcapkit.toolkit.pcap._sctp_fragments`. The TLS adapters of every engine
 keep the TCP ones' records of a TLS stream with
-:func:`~pcapkit.toolkit.pcap._tls_segment`.
+:func:`~pcapkit.toolkit.pcap._tls_segment`, and the SCTP adapters of every engine
+stop reading a packet's chunks where :func:`~pcapkit.toolkit.pcap._sctp_stops` says.
 
 """
 from typing import TYPE_CHECKING, NamedTuple, cast
 
 from pcapkit.const.ipv6.extension_header import ExtensionHeader as Enum_ExtensionHeader
 from pcapkit.const.reg.transtype import TransType as Enum_TransType
+from pcapkit.const.sctp.chunk import Chunk as Enum_Chunk
 from pcapkit.const.tls.content_type import ContentType as Enum_ContentType
 from pcapkit.corekit.const.tcp_header import TCP_DATA_OFFSET_OCTET, TCP_MIN_HEADER_LEN
+from pcapkit.corekit.schema.declared_length import replay_declared
 from pcapkit.foundation.reassembly.dtls.data import Packet as DTLS_Packet
 from pcapkit.foundation.reassembly.ip.data import Packet as IP_Packet
 from pcapkit.foundation.reassembly.sctp.data import Packet as SCTP_Packet
 from pcapkit.foundation.reassembly.tcp.data import Packet as TCP_Packet
+from pcapkit.foundation.traceflow.ip.data import Packet as TF_IP_Packet
 from pcapkit.foundation.traceflow.tcp.data import Packet as TF_TCP_Packet
+from pcapkit.foundation.traceflow.udp.data import Packet as TF_UDP_Packet
 from pcapkit.protocols.application.dtls.data import DTLS as Data_DTLS
 from pcapkit.protocols.application.dtls.data import DTLSHandshake as Data_DTLSHandshake
 from pcapkit.protocols.application.dtls.protocol import DTLS
@@ -42,6 +48,7 @@ from pcapkit.protocols.transport.sctp.data import IDATAChunk as Data_IDATAChunk
 from pcapkit.protocols.transport.sctp.protocol import SCTP
 from pcapkit.protocols.transport.tcp.protocol import TCP
 from pcapkit.protocols.transport.udp.protocol import UDP
+from pcapkit.utilities import config
 
 if TYPE_CHECKING:
     from ipaddress import IPv4Address, IPv6Address
@@ -54,7 +61,8 @@ if TYPE_CHECKING:
     from pcapkit.protocols.misc.pcap import Frame
 
 __all__ = ['ipv4_reassembly', 'ipv6_reassembly', 'tcp_reassembly', 'dtls_reassembly',
-           'sctp_reassembly', 'tls_reassembly', 'tcp_traceflow', 'tcp_segment', 'TCPSegment']
+           'sctp_reassembly', 'tls_reassembly', 'tcp_traceflow', 'udp_traceflow', 'ip_traceflow',
+           'tcp_segment', 'TCPSegment']
 
 
 class TCPSegment(NamedTuple):
@@ -86,36 +94,44 @@ class TCPSegment(NamedTuple):
     payload: 'bytes'
 
 
-def _carrier(frame: 'ProtocolBase') -> 'tuple[Optional[IPv4 | IPv6], Optional[TCP]]':
-    """Fetch the TCP layer of a frame and the IP layer that carries it.
+def _carrier(frame: 'ProtocolBase', transport: 'type[TCP | UDP]' = TCP) -> 'tuple[Optional[IPv4 | IPv6], Optional[TCP | UDP]]':  # pylint: disable=line-too-long
+    """Fetch the TCP or UDP layer of a frame and the IP layer that carries it.
 
     Args:
         frame: PCAP frame or PCAP-NG block.
+        transport: :class:`~pcapkit.protocols.transport.tcp.protocol.TCP`, the
+            default, or :class:`~pcapkit.protocols.transport.udp.protocol.UDP`,
+            the layer to fetch.
 
     Returns:
-        The IPv4 or IPv6 layer nearest above the frame's TCP layer, and that TCP
-        layer; with no TCP layer, the last IPv4 or IPv6 layer of the frame and
-        :data:`None`. With no IP layer, neither.
+        The IPv4 or IPv6 layer nearest above the frame's ``transport`` layer, and
+        that layer; with no such layer, the last IPv4 or IPv6 layer of the frame
+        and :data:`None`. With no IP layer, neither.
 
     Note:
         The nearest IP layer is the innermost one of an IP-in-IP tunnel
-        (:rfc:`2003`, :rfc:`2473`, :rfc:`4213`), whose addresses are the TCP
-        endpoints', as in Wireshark's TCP conversations; the outermost, which
+        (:rfc:`2003`, :rfc:`2473`, :rfc:`4213`), whose addresses are the TCP or
+        UDP endpoints', as in Wireshark's conversations; the outermost, which
         ``frame['IP']`` finds, is the tunnel's (:issue:`1581`). It is found by
         walking down from the outermost, so the headers between them do not
         intervene: IPv6 dissects its own extension headers, and an AH or other
         header inside IPv4 is a layer of its own but not an IP layer.
+
+    .. versionchanged:: 1.10.0
+
+       Takes ``transport`` (:issue:`2956`).
 
     """
     if 'IP' not in frame:
         return None, None
     ip = cast('IPv4 | IPv6', frame['IP'])
     layer = ip.payload
-    while isinstance(layer, ProtocolBase) and not isinstance(layer, (NoPayload, TCP)):
+    while isinstance(layer, ProtocolBase) and not isinstance(layer, (NoPayload, transport)):
         if isinstance(layer, Protocol_IP):
             ip = cast('IPv4 | IPv6', layer)
         layer = layer.payload
-    return ip, (cast('TCP', frame['TCP']) if 'TCP' in frame else None)
+    name = transport.__name__
+    return ip, (cast('TCP | UDP', frame[name]) if name in frame else None)
 
 
 def tcp_segment(frame: 'ProtocolBase') -> 'Optional[TCPSegment]':
@@ -150,7 +166,7 @@ def tcp_segment(frame: 'ProtocolBase') -> 'Optional[TCPSegment]':
         segment, as it does without one.
 
     """
-    ip, tcp = _carrier(frame)
+    ip, tcp = cast('tuple[Optional[IPv4 | IPv6], Optional[TCP]]', _carrier(frame))
     if ip is None:
         return None
     if tcp is not None:
@@ -243,14 +259,43 @@ def _fragment(frame: 'ProtocolBase', version: 'type[IPv4 | IPv6]') -> 'Optional[
     return outermost
 
 
+def _ipv4_datagram(frame: 'ProtocolBase') -> 'Optional[IPv4]':
+    """Fetch the IPv4 datagram of a frame that IPv4 reassembly reads.
+
+    The IPv4 adapters of this module and of :mod:`pcapkit.toolkit.pcapng` read
+    the layer with this, so both hand over the same frames.
+
+    Args:
+        frame: PCAP frame or PCAP-NG block.
+
+    Returns:
+        The IPv4 layer :func:`_fragment` picks, if that layer is a fragment, with
+        **MF** set or a non-zero fragment offset, whatever its **DF** flag, as
+        Wireshark defragments one (:issue:`2961`), or a whole datagram with
+        **DF** clear, which releases the buffer its BUFID names
+        (:rfc:`791#section-3.2`); otherwise :data:`None`. A whole datagram with
+        **DF** set is atomic, and :rfc:`6864#section-4.1` has its Identification
+        ignored (:issue:`3231`).
+
+    .. versionadded:: 1.10.0
+
+    """
+    ipv4 = cast('Optional[IPv4]', _fragment(frame, IPv4))
+    if ipv4 is None or (ipv4.info.flags.df and not (ipv4.info.flags.mf or ipv4.info.offset)):
+        return None     # dismiss atomic datagram
+    return ipv4
+
+
 def ipv4_reassembly(frame: 'Frame') -> 'IP_Packet[IPv4Address] | None':
     """Make data for IPv4 reassembly.
 
     A frame can be reassembled if it contains an IPv4 layer
-    (:class:`~pcapkit.protocols.internet.ipv4.protocol.IPv4`) and the **DF**
-    (:attr:`IPv4.flags.df <pcapkit.protocols.internet.ipv4.data.Flags.df>`) flag is
-    :data:`False`. In an IP-in-IP tunnel, the layer is the first that is a fragment
-    (see :func:`_fragment`).
+    (:class:`~pcapkit.protocols.internet.ipv4.protocol.IPv4`) that is a fragment,
+    whatever its **DF**
+    (:attr:`IPv4.flags.df <pcapkit.protocols.internet.ipv4.data.Flags.df>`) flag,
+    or a whole datagram with **DF** clear (see :func:`_ipv4_datagram`). In an
+    IP-in-IP tunnel, the layer is the first that is a fragment (see
+    :func:`_fragment`).
 
     Args:
         frame: PCAP frame.
@@ -262,12 +307,14 @@ def ipv4_reassembly(frame: 'Frame') -> 'IP_Packet[IPv4Address] | None':
     See Also:
         :class:`pcapkit.foundation.reassembly.ipv4.reassembly.IPv4`
 
-    """
-    if (ipv4 := cast('Optional[IPv4]', _fragment(frame, IPv4))) is not None:
-        ipv4_info = ipv4.info
-        if ipv4_info.flags.df:       # dismiss not fragmented frame
-            return None
+    .. versionchanged:: 1.10.0
 
+       A frame whose IPv4 layer is a fragment with **DF** set is reassembled too,
+       rather than dismissed (:issue:`2961`).
+
+    """
+    if (ipv4 := _ipv4_datagram(frame)) is not None:
+        ipv4_info = ipv4.info
         data = IP_Packet(
             bufid=(
                 ipv4_info.src,                       # source IP address
@@ -477,6 +524,66 @@ def dtls_reassembly(frame: 'Frame') -> 'Optional[tuple[DTLS_Packet, ...]]':
     return _dtls_fragments(frame, num=frame.info.number, timestamp=float(frame.info.time_epoch))
 
 
+#: Chunk types `Scapy`_ 2.8.0 dissects with a class of their own, the keys of
+#: ``sctpchunktypescls`` in :file:`scapy/layers/sctp.py` whose class it defines;
+#: ``_SCTPChunkGuessPayload.default_payload_class`` there reads any other type,
+#: and every chunk after it, as raw data (:issue:`3230`). Scapy 2.6.0, the
+#: ``Scapy`` extra's floor, has the same. ``test_the_installed_scapy_agrees``
+#: in :file:`tests/utilities/test_mimic_3230_unit.py` fails once the release CI
+#: pins dissects another set, so a bump of that pin (:issue:`3404`) is when this
+#: one and its version move.
+_SCAPY_SCTP_CHUNKS = frozenset({
+    0x00, 0x01, 0x02, 0x03, 0x04, 0x05, 0x06, 0x07, 0x08, 0x09, 0x0A, 0x0B,
+    0x0E, 0x0F, 0x40, 0x80, 0x82, 0x84, 0xC0, 0xC1, 0xC2,
+})
+
+
+def _sctp_stops(kind: 'int') -> 'bool':
+    """Tell whether an SCTP chunk's type stops the reading of its packet's chunks.
+
+    The SCTP adapters of every engine read no chunk from such a one on.
+
+    Args:
+        kind: Chunk type.
+
+    Returns:
+        Whether ``kind`` stops the processing of the packet, discarding that
+        chunk and all further chunks, by
+        :data:`~pcapkit.utilities.config.MIMIC`:
+
+        * unset, if ``kind`` is a chunk type the processing endpoint does not
+          recognize whose highest-order two bits are ``00`` or ``01``
+          (:rfc:`9260#section-3.2`). A type is recognized if
+          :class:`~pcapkit.protocols.transport.sctp.protocol.SCTP` has a
+          parser registered for it, or the registry
+          (:class:`~pcapkit.const.sctp.chunk.Chunk`) assigns it rather than
+          reserving it or leaving it unassigned;
+        * never at ``'wireshark'``, as Wireshark's ``dissect_sctp_chunks`` in
+          :file:`epan/dissectors/packet-sctp.c` reads every chunk, an
+          unrecognized one with ``dissect_unknown_chunk`` (:issue:`3224`), nor
+          at ``'dpkt'``, as ``SCTP.unpack`` in `DPKT`_'s :file:`dpkt/sctp.py`
+          does;
+        * at ``'scapy'``, if ``kind`` is not in :data:`_SCAPY_SCTP_CHUNKS`
+          (:issue:`3230`).
+
+    Note:
+        So an AUTH chunk, which the dissector keeps unparsed, does not stop the
+        chunks it authenticates, which follow it (:rfc:`4895#section-5`).
+
+    .. versionadded:: 1.10.0
+
+    """
+    mimic = config.MIMIC
+    if mimic in ('wireshark', 'dpkt'):
+        return False
+    if mimic == 'scapy':
+        return kind not in _SCAPY_SCTP_CHUNKS
+    # NOTE: a type whose highest-order bit is set, 10 or 11, is skipped rather than stopping.
+    if kind & 0x80 or kind in SCTP.__chunk__:
+        return False
+    return Enum_Chunk.get(kind).name.startswith(('Unassigned', 'Reserved'))
+
+
 def _sctp_fragments(frame: 'ProtocolBase', *, num: 'int',
                     timestamp: 'float') -> 'Optional[tuple[SCTP_Packet, ...]]':
     """Make data for SCTP user-message reassembly from a frame's SCTP packet.
@@ -494,9 +601,13 @@ def _sctp_fragments(frame: 'ProtocolBase', *, num: 'int',
         :class:`~pcapkit.protocols.transport.sctp.protocol.SCTP` layer that is a
         fragment, its ``B`` and ``E`` bits not both set
         (:rfc:`9260#section-3.3.1`, :rfc:`8260#section-2.1`), in the order the
-        packet bundles them; :data:`None` if it holds none. The buffer ID is
-        the SCTP ports and verification tag, and each record also carries the
-        addresses of the IP layer nearest above the SCTP one.
+        packet bundles them, up to a chunk whose type stops the processing of
+        the packet (see :func:`_sctp_stops`); :data:`None` if it holds none.
+        The buffer ID is the SCTP ports and verification tag, and each record
+        also carries the addresses of the IP layer nearest above the SCTP one.
+        A chunk whose Length ends inside its fixed fields, which its parse reads
+        on, makes no record, as the fields past that Length hold no values
+        (:issue:`3258`).
 
     .. versionadded:: 1.9.0
 
@@ -519,7 +630,12 @@ def _sctp_fragments(frame: 'ProtocolBase', *, num: 'int',
     )
     packets = []  # type: list[SCTP_Packet]
     for (_, chunk) in sctp_info.chunks.items(multi=True):
+        if _sctp_stops(chunk.type):
+            break
         if not isinstance(chunk, (Data_DATAChunk, Data_IDATAChunk)) or (chunk.flags.B and chunk.flags.E):
+            continue
+        # NOTE: Its user data sized by its Length, such a chunk disagrees with it only inside its fixed fields.
+        if replay_declared(chunk) is not None:
             continue
         if isinstance(chunk, Data_DATAChunk):
             ssn, mid, fsn = chunk.stream_seq, None, None  # type: Optional[int], Optional[int], Optional[int]
@@ -659,3 +775,77 @@ def tcp_traceflow(frame: 'Frame', *, data_link: 'LinkType') -> 'TF_TCP_Packet | 
         )
         return data
     return None
+
+
+def udp_traceflow(frame: 'Frame', *, data_link: 'LinkType') -> 'TF_UDP_Packet | None':
+    """Trace packet flow for UDP.
+
+    A frame can be traced if it contains a UDP layer
+    (:class:`~pcapkit.protocols.transport.udp.protocol.UDP`), whose endpoints are
+    those of the IP layer nearest above it (see :func:`_carrier`). A later
+    fragment of an IP datagram carries no UDP header, so is not traced.
+
+    Args:
+        frame: PCAP frame.
+        data_link: Data link layer protocol (from global header).
+
+    Returns:
+        Data for UDP flow tracing (:term:`trace.udp.packet`) if the ``frame`` can be
+        traced; otherwise :data:`None`.
+
+    See Also:
+        :class:`pcapkit.foundation.traceflow.udp.traceflow.UDP`
+
+    .. versionadded:: 1.10.0
+
+    """
+    ip, udp = _carrier(frame, UDP)
+    if ip is None or udp is None:
+        return None
+    ip_info, udp_info = ip.info, udp.info
+    return TF_UDP_Packet(
+        protocol=data_link,                      # data link type from global header
+        index=frame.info.number,                 # frame number
+        frame=frame.info,                        # extracted frame info
+        src=ip_info.src,                         # source IP
+        dst=ip_info.dst,                         # destination IP
+        srcport=udp_info.srcport.port,           # UDP source port
+        dstport=udp_info.dstport.port,           # UDP destination port
+        timestamp=float(frame.info.time_epoch),  # frame timestamp
+        payload=bytes(udp.packet.payload),       # raw bytes type payload
+    )
+
+
+def ip_traceflow(frame: 'Frame', *, data_link: 'LinkType') -> 'TF_IP_Packet | None':
+    """Trace packet flow for IP conversations.
+
+    A frame can be traced if it contains an IPv4 or IPv6 layer
+    (:class:`~pcapkit.protocols.internet.ipv4.protocol.IPv4`,
+    :class:`~pcapkit.protocols.internet.ipv6.protocol.IPv6`), and belongs to the
+    conversation of its outermost one, the tunnel's in an IP-in-IP tunnel.
+
+    Args:
+        frame: PCAP frame.
+        data_link: Data link layer protocol (from global header).
+
+    Returns:
+        Data for IP flow tracing (:term:`trace.ip.packet`) if the ``frame`` can be
+        traced; otherwise :data:`None`.
+
+    See Also:
+        :class:`pcapkit.foundation.traceflow.ip.traceflow.IP`
+
+    .. versionadded:: 1.10.0
+
+    """
+    if 'IP' not in frame:
+        return None
+    ip_info = cast('Data_IPv4 | Data_IPv6', frame['IP'].info)
+    return TF_IP_Packet(
+        protocol=data_link,                      # data link type from global header
+        index=frame.info.number,                 # frame number
+        frame=frame.info,                        # extracted frame info
+        src=ip_info.src,                         # source IP
+        dst=ip_info.dst,                         # destination IP
+        timestamp=float(frame.info.time_epoch),  # frame timestamp
+    )

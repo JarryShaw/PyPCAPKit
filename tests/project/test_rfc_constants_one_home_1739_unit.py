@@ -259,6 +259,11 @@ NOT_A_COPY = {
         'an if_tsoffset option: 4 octets of header and 8 of value',
     ('pcapkit/foundation/engines/scapy.py', 'options[4:12]'):
         'the 8-octet value of an if_tsoffset option',
+    ('pcapkit/foundation/reassembly/ipv6/reassembly.py', 'info.header[4:6]'):
+        "the fixed IPv6 header's Payload Length field, octets 4 to 6 (:rfc:`8200#section-3`), "
+        'not the Next Header offset',
+    ('pcapkit/foundation/traceflow/tcp/traceflow.py', 'packet.header[13] & 0x10'):
+        'the ACK bit of the TCP flags octet (:rfc:`9293#section-3.1`), not a pcap record header',
     ('pcapkit/protocols/application/dtls/const.py', '_CIPHERTEXT_MIN_LENGTH = 16'):
         "the shortest DTLS 1.3 ciphertext, the record-number sample length "
         '(:rfc:`9147#section-4.2.3`), not a pcap record header',
@@ -268,6 +273,18 @@ NOT_A_COPY = {
     ('pcapkit/protocols/application/dtls/schema.py', "{'epoch': (6, 2)}"):
         "the EE bits of a DTLS 1.3 unified header, at bit 6 of its first octet "
         '(:rfc:`9147#section-4.1`), not the IPv6 Next Header offset',
+    ('pcapkit/protocols/application/ssl/const.py', '_DTLS10_COOKIE_MAX_LENGTH = 32'):
+        'the longest DTLS 1.0 ClientHello cookie (:rfc:`4347#section-4.2.1`), not an Enhanced '
+        'Packet Block minimum',
+    ('pcapkit/protocols/application/ssl/const.py', '_SESSION_ID_MAX_LENGTH = 32'):
+        'the longest TLS/DTLS legacy_session_id (:rfc:`9846#section-4.2.2`), not an Interface '
+        'Description Block minimum',
+    ('pcapkit/protocols/application/ssl/protocol.py', '6 + len(item.identity)'):
+        "a PskIdentity's identity length and obfuscated_ticket_age octets "
+        '(:rfc:`9846#section-4.3.11`), not the IPv6 Next Header offset',
+    ('pcapkit/protocols/application/ssl/protocol.py', 'len(binder) < 32'):
+        'the shortest PskBinderEntry (:rfc:`9846#section-4.3.11`), not an Interface Description '
+        'Block minimum',
     ('pcapkit/protocols/application/ssl/protocol.py', 'self._read_octets(size=32)'):
         "a TLS/DTLS ClientHello/ServerHello Random is 32 octets (:rfc:`9846#section-4.2.2`), "
         'not an Interface Description Block minimum',
@@ -277,6 +294,9 @@ NOT_A_COPY = {
         'record header length',
     ('pcapkit/protocols/internet/icmp/protocol.py', 'version == 6'):
         'ICMPv6, the ICMP of IP version 6 (:rfc:`4443`), not the Next Header offset',
+    ('pcapkit/protocols/internet/icmpv6/const.py', 'MLDV2_QUERY_SOURCES_OFFSET = 28'):
+        "the octets ahead of an MLDv2 Query's Source Addresses (:rfc:`9777#section-5.1`), not a "
+        'PCAP-NG block length',
     ('pcapkit/protocols/internet/igmpv3/protocol.py', 'len(record_list) <= num_group_records <= 65535'):
         "the 16-bit Number of Group Records field's maximum (:rfc:`3376#section-4.2.1`), not an "
         'IP total length',
@@ -341,12 +361,10 @@ NOT_A_COPY = {
     ('pcapkit/protocols/misc/pcapng/protocol.py', 'def _make_mac_addr(size=6)'):
         "the base MAC maker's 6-octet default, which the override repeats, not the IPv6 Next "
         'Header offset',
+    ('pcapkit/protocols/misc/pcapng/protocol.py', 'held >= 16'):
+        "the octets through a Section Header Block's Minor Version, not a Simple Packet Block",
     ('pcapkit/protocols/misc/pcapng/protocol.py', 'schema.addr_high << 16'):
         'a bit width: the high half of a 32-bit address',
-    ('pcapkit/protocols/misc/pcapng/protocol.py', 'schema.length != 16'):
-        'an IPv6 address option is 16 octets, not a Simple Packet Block',
-    ('pcapkit/protocols/misc/pcapng/protocol.py', 'schema.length != 6'):
-        'a MAC address option is 6 octets',
     ('pcapkit/protocols/misc/pcapng/protocol.py', 'short_address >> 16'):
         'a bit width: the high half of a 32-bit address',
     ('pcapkit/protocols/misc/pcapng/protocol.py', 'timestamp_high << 32'):
@@ -395,14 +413,10 @@ NOT_A_COPY = {
         'an MP_JOIN SYN option is 12 octets',
     ('pcapkit/protocols/transport/tcp/protocol.py', 'bytes(20)'):
         'an MP_JOIN SYN/ACK HMAC default of 20 octets',
-    ('pcapkit/protocols/transport/tcp/protocol.py', 'schema.length != 12'):
-        'an MPTCP option length, not the Data Offset octet',
     ('pcapkit/protocols/transport/tcp/protocol.py', 'schema.length > 12'):
         'an MP_CAPABLE option length, not the Data Offset octet',
     ('pcapkit/protocols/transport/tcp/protocol.py', 'schema.length > 20'):
         'a field offset within the MP_CAPABLE option, not the minimum header length',
-    ('pcapkit/protocols/transport/tcp/protocol.py', 'schema.length not in (4, 12, 20, 22, 24)'):
-        'the MP_CAPABLE option lengths, :rfc:`8684#section-3.1`',
     ('pcapkit/protocols/transport/tcp/protocol.py', 'schema.length not in (8, 10, 16, 18, 20, 22, 28, 30)'):
         'the MP_ADD_ADDR option lengths, :rfc:`8684#section-3.4.1`',
     ('pcapkit/protocols/transport/tcp/protocol.py',
@@ -438,6 +452,12 @@ NOT_A_COPY = {
 UNRELATED = {
     'pcapkit/foundation/engines/pypcapfile.py': ((12,), 'the Python 3.12 version ceiling of '
                                                  'PyPCAPFile, not a length'),
+    'pcapkit/protocols/application/dhcp/const.py': ((16,), 'the length of the chaddr field '
+                                                   '(RFC 2131 section 2)'),
+    'pcapkit/protocols/application/dhcp/protocol.py': ((6, 16, 32),
+                                                      'a MAC address of six octets, the 16-octet '
+                                                      'Client Machine Identifier and the widest '
+                                                      'classless route prefix'),
     'pcapkit/protocols/application/dns/const.py': ((12,), 'the DNS header length'),
     'pcapkit/protocols/application/dns/protocol.py': ((6, 16, 20, 24, 32, 40),
                                                      'DNS RDATA, EDNS(0) option and OPT TTL field '
@@ -469,6 +489,8 @@ UNRELATED = {
                                                         'appendix A.3.1), not a PCAP record header'),
     'pcapkit/protocols/application/ospfv3/schema.py': ((16,), 'the OSPFv3 header length, not a PCAP '
                                                       'record header'),
+    'pcapkit/protocols/application/ssl/const.py': ((6, 9, 12, 16, 20, 24, 28),
+                                                   'NamedGroup codes of the curves Scapy imports a key on'),
     'pcapkit/protocols/application/stp/protocol.py': ((6, 16, 32), 'the Agreement flag bit, the MSTI '
                                                      'Configuration Message length and the Learning '
                                                      'and Forwarding flag masks of a BPDU (IEEE '
@@ -477,8 +499,9 @@ UNRELATED = {
                                          "for (#2886), and AH's length estimate, its 12-octet "
                                          'fixed part plus a minimal ICV, not the fixed part itself'),
     'pcapkit/protocols/internet/esp/protocol.py': ((12, 16, 20, 24, 32), 'ESP ICV and key sizes'),
-    'pcapkit/protocols/internet/hip/const.py': ((16, 32), 'HIP cipher key and ECDSA and EdDSA '
-                                                'key lengths (#2939)'),
+    'pcapkit/protocols/internet/hip/const.py': ((6, 16, 32), 'the six IDs a HIP_CIPHER or a '
+                                                'like list holds (#3420), and HIP cipher key and '
+                                                'ECDSA and EdDSA key lengths (#2939)'),
     'pcapkit/protocols/internet/hip/protocol.py': ((6, 12, 16, 20, 24, 32, 40, 65535),
                                           'HIP parameter fields and sizes; 65535 bounds the '
                                           'two-octet TLV Length a TRANSACTION_ID or OVERLAY_ID '
@@ -505,8 +528,7 @@ UNRELATED = {
                                            "IGMPv1/v2; unrelated to AH_HEADER_LEN, "
                                            "TCP_DATA_OFFSET_OCTET or GENERIC_BLOCK_MINIMUM, "
                                            "which happen to share the value"),
-    'pcapkit/protocols/internet/ipv4/protocol.py': ((9, 12, 40), 'IPv4 option counts and sizes; '
-                                           '40 is the option area maximum, not an IPv6 header'),
+    'pcapkit/protocols/internet/ipv4/protocol.py': ((9, 12), 'IPv4 option counts and sizes'),
     'pcapkit/protocols/internet/ipv4/schema.py': ((6, 16), 'the ECN and option-function '
                                                 'bit-field offsets'),
     'pcapkit/protocols/internet/ipv6/protocol.py': ((16,), 'a hex base and an IPv6 address size'),
@@ -557,7 +579,9 @@ UNRELATED = {
     'pcapkit/protocols/misc/pcapng/const.py': ((9,), 'an epb_flags bit offset'),
     'pcapkit/protocols/misc/pcapng/protocol.py': ((65535,), 'a 16-bit mask'),
     'pcapkit/protocols/misc/pcapng/schema.py': ((65535,), 'a 16-bit field default'),
-    'pcapkit/protocols/transport/dccp/protocol.py': ((6, 65535), 'DCCP option lengths, the 2-bit shift of '
+    'pcapkit/protocols/transport/dccp/const.py': ((6,), 'the DCCP option Lengths RFC 4340 and RFC '
+                                                  '4342 fix (#3318, #3335)'),
+    'pcapkit/protocols/transport/dccp/protocol.py':((6, 65535), 'DCCP option lengths, the 2-bit shift of '
                                             'an Ack Vector state, and the largest 2-octet '
                                             'Elapsed Time'),
     'pcapkit/protocols/transport/dccp/schema.py': ((6,), 'a 48-bit DCCP sequence or '
@@ -570,6 +594,8 @@ UNRELATED = {
                                            'and the 16-bit window and MSS defaults'),
     'pcapkit/protocols/transport/tcp/schema.py': ((6, 16, 28), 'TCP and MPTCP option sizes, and '
                                                  'the MP_ADD_ADDR lengths'),
+    'pcapkit/toolkit/dpkt.py': ((12,), 'the SCTP common header length (RFC 9260 section 3.1)'),
+    'pcapkit/toolkit/pcap.py': ((6, 9), 'SCTP chunk types Scapy has a class for (#3230)'),
     'pcapkit/toolkit/pyshark.py': ((6, 9, 20, 24, 28), 'Wireshark encapsulation numbers mapped '
                                    'to link types'),
 }

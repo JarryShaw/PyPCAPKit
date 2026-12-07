@@ -391,7 +391,8 @@ class VersionedFamilyTests(unittest.TestCase):
             (LinuxSLL, 2, 'LinuxSLL2', {}),
             (L2TP, 2, 'L2TPv2', {}),
             (HTTP, 1, 'HTTPv1', {'method': 'GET', 'uri': '/'}),
-            (HTTP, 2, 'HTTPv2', {}),
+            # A DATA frame, the default type, on stream 0 is refused (RFC 9113 Section 6.1, #3273).
+            (HTTP, 2, 'HTTPv2', {'sid': 1}),
         )
         for base, version, member, fields in cases:
             with self.subTest(base=base.__name__, version=version):

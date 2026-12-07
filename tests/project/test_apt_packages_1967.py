@@ -32,7 +32,7 @@ import unittest
 from typing import TYPE_CHECKING
 from unittest import mock
 
-from tests._support import bash_argv
+from tests._support import bash_argv, scale_timeout
 from tests._workflows import WORKFLOWS, load, steps
 from tests.project.test_ktlo_legs_stay_green_1672 import KTLO_COMMANDS, commands
 from tests.project.test_unit_tests_queue import IMAGE_PYTHON
@@ -502,7 +502,7 @@ class TestTheSeedSteps(unittest.TestCase):
                     prepare()
                     result = subprocess.run(bash_argv('-e', '-c', script), cwd=ROOT, env=self.env(),  # nosec: B603
                                             stdout=subprocess.PIPE, stderr=subprocess.STDOUT, check=False,
-                                            timeout=120)
+                                            timeout=scale_timeout(120))
                     output = result.stdout.decode('utf-8', 'replace')
                     copied = sorted(path.name for path in self.archives.iterdir())
                     if prepare is restored:

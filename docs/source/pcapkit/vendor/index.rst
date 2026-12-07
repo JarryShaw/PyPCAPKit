@@ -81,12 +81,15 @@ Application Layer
 .. toctree::
    :maxdepth: 2
 
+   dhcp
    dns
    ftp
    http
    ngap
    ospf
    ospfv1
+   pop3
+   smtp
    sslv2
    stp
    tls

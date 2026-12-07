@@ -27,6 +27,8 @@ import sys
 import unittest
 from typing import TYPE_CHECKING
 
+from tests._support import scale_timeout
+
 if TYPE_CHECKING:
     from typing import Iterator
 
@@ -69,7 +71,7 @@ def loaded() -> 'set[str]':
     code = ('import json, sys, pcapkit\n'
             'print(json.dumps([pcapkit.__file__, sorted(sys.modules)]))')
     result = subprocess.run([sys.executable, '-c', code], cwd=str(ROOT), env=environ,  # nosec: B603
-                            capture_output=True, text=True, timeout=300, check=True)
+                            capture_output=True, text=True, timeout=scale_timeout(300), check=True)
     origin, names = json.loads(result.stdout.splitlines()[-1])
     assert origin.startswith(str(ROOT)), origin
     return set(names)

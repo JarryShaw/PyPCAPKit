@@ -49,7 +49,22 @@ class Flags(Data):
 
 
 class HTTPv2(Protocol):
-    """Data model for HTTP/2 protocol."""
+    """Data model for HTTP/2 protocol.
+
+    .. versionchanged:: 1.10.0
+
+       A frame whose Length declares octets past its fields holds them as
+       ``__remainder__``, which :meth:`~pcapkit.corekit.infoclass.Info.to_dict`
+       carries and the rebuild writes back (:issue:`3273`).
+
+    """
+
+    # NOTE: ``to_dict`` carries the dunder ``__remainder__`` only when named here (#2003).
+    __included__ = ['__remainder__']
+
+    if TYPE_CHECKING:
+        #: Octets the frame's Length declares past its fields; present only then.
+        __remainder__: 'bytes'
 
     #: Length of the frame payload, the 9-octet header excluded.
     length: 'int'

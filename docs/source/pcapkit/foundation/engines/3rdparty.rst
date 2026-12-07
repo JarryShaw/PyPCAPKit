@@ -197,10 +197,10 @@ The `PyPCAP`_ engine for :class:`~pcapkit.foundation.extraction.Extractor`.
    ===============  ===============================================================
    Python           ``pip install pypcap``
    ===============  ===============================================================
-   3.10             builds, imports
-   3.11             builds, imports
-   3.12             **fails** -- ``ob_digit``, ``curexc_traceback``
-   3.14             **fails** -- those, plus ``ma_version_tag`` and the
+   3.10             ✅ builds, imports
+   3.11             ✅ builds, imports
+   3.12             ❌ ``ob_digit``, ``curexc_traceback``
+   3.14             ❌ those, plus ``ma_version_tag`` and the
                     ``_PyLong_AsByteArray`` arity
    ===============  ===============================================================
 
@@ -385,10 +385,9 @@ The `pcap-ct`_ engine for :class:`~pcapkit.foundation.extraction.Extractor`.
    ================  ===========================================================
    System libpcap    Result
    ================  ===========================================================
-   1.11.0            correct -- the same frames and the same sub-second
-                     timestamps as
+   1.11.0            ✅ the same frames and the same sub-second timestamps as
                      :class:`~pcapkit.foundation.engines.pcapng.PCAPNG`
-   1.5.3             the same frames, but nonsense sub-second timestamps
+   1.5.3             ❌ the same frames, but nonsense sub-second timestamps
                      (``1102274184.0000002`` and the like), silently and with no
                      error
    ================  ===========================================================

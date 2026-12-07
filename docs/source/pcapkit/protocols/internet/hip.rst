@@ -177,41 +177,56 @@ Octets      Bits        Name                    Description
 Verifying HMACs and Signatures
 ------------------------------
 
-``HIP_MAC``, ``HIP_MAC_2``, ``HIP_SIGNATURE`` and ``HIP_SIGNATURE_2`` are verified
-with keys the caller supplies through the protocol-keyed context channel of
-:mod:`pcapkit.corekit.context` (:rfc:`7401#section-6.4`). Each records the outcome as
-its ``hmac_status`` or ``signature_status``, and nothing else of the parse changes:
+``HIP_MAC``, ``HIP_MAC_2``, ``RVS_HMAC``, ``RELAY_HMAC``, ``HIP_SIGNATURE`` and
+``HIP_SIGNATURE_2`` are verified with keys the caller supplies through the
+protocol-keyed context channel of :mod:`pcapkit.corekit.context`
+(:rfc:`7401#section-6.4`). Each records the outcome as its ``hmac_status`` or
+``signature_status``, and nothing else of the parse changes:
 
 .. code-block:: python
 
    import pcapkit
    from pcapkit.const.hip.parameter import Parameter
+   from pcapkit.const.hip.registration import Registration
    from pcapkit.protocols.internet.hip.protocol import (HIPAssociation, HIPContext,
-                                                        HIPIdentity)
+                                                        HIPIdentity, HIPRegistration)
 
    r1 = ...  # the HIP layer of an R1 packet, parsed without a context
+   rendezvous = HIPAssociation(responder_hit, rvs_hit,  # the Responder's, with its RVS
+                               integrity_gl=bytes.fromhex('...'),
+                               integrity_lg=bytes.fromhex('...'))
    context = HIPContext(
        HIPIdentity(r1.info.shit, r1.info.parameters[Parameter.HOST_ID]),
        HIPAssociation(initiator_hit, responder_hit,
                       integrity_gl=bytes.fromhex('...'), integrity_lg=bytes.fromhex('...')),
+       HIPRegistration(rendezvous, registrar=rvs_hit, reg_type=[Registration.RENDEZVOUS]),
    )
    extraction = pcapkit.extract('hip.pcap', context=context)
 
 An HMAC needs the association's integrity keys, or the Diffie-Hellman session key
 they derive from (:meth:`HIPAssociation.from_keymat
 <pcapkit.protocols.internet.hip.protocol.HIPAssociation.from_keymat>`), and uses only
-the standard library. ``HIP_MAC_2`` also needs the Responder's ``HOST_ID``, and a
-signature its sender's. Verifying a signature needs the optional |cryptography|_
-dependency:
+the standard library. ``RVS_HMAC`` (:rfc:`8004#section-4.2.1`) and ``RELAY_HMAC``
+(:rfc:`9028#section-5.8`) cover what ``HIP_MAC`` does, under the association a host
+holds with its rendezvous server or relay rather than with its peer: its registration
+(:rfc:`8003`), a :class:`HIPRegistration
+<pcapkit.protocols.internet.hip.protocol.HIPRegistration>`. Each side sends under its
+own key, so what the server relays to its client is under the server's. A packet's
+HITs need not name the registration, as when one server serves both hosts or one host
+holds several servers, so each registration it may flow through is tried, and the
+HMAC is valid if any verifies it.
+
+``HIP_MAC_2`` also needs the Responder's ``HOST_ID``, and a signature its sender's.
+Verifying a signature needs the optional |cryptography|_ dependency:
 
 ============== ================================ ============ ====================================
 Algorithm      Hash                             Implemented  Encoding
 ============== ================================ ============ ====================================
-RSA            SHA-256, RSASSA-PSS              yes          :rfc:`3110` key
-DSA            SHA-256                          yes          :rfc:`2536` key and signature
-ECDSA          SHA-384                          yes          NIST P-256 and P-384, :rfc:`6090` key
-ECDSA_LOW      SHA-1                            **no**       SECP160R1, which |cryptography|_ lacks
-EdDSA          none, :rfc:`8032`                yes          EdDSA25519 and EdDSA448, not the
+RSA            SHA-256, RSASSA-PSS              ✅           :rfc:`3110` key
+DSA            SHA-256                          ✅           :rfc:`2536` key and signature
+ECDSA          SHA-384                          ✅           NIST P-256 and P-384, :rfc:`6090` key
+ECDSA_LOW      SHA-1                            ❌           SECP160R1, which |cryptography|_ lacks
+EdDSA          none, :rfc:`8032`                ✅           EdDSA25519 and EdDSA448, not the
                                                              pre-hashed curves
 ============== ================================ ============ ====================================
 
@@ -227,6 +242,7 @@ Only HIP version 2 is verified.
 
    .. autoproperty:: identities
    .. autoproperty:: associations
+   .. autoproperty:: registrations
 
    .. rubric:: Methods
 
@@ -234,6 +250,7 @@ Only HIP version 2 is verified.
    .. automethod:: register
    .. automethod:: match_identity
    .. automethod:: match_association
+   .. automethod:: match_registrations
 
    .. rubric:: Data Models
 
@@ -291,9 +308,154 @@ Only HIP version 2 is verified.
    .. automethod:: _resolve_suite
    .. automethod:: _hkdf
 
+.. autoclass:: pcapkit.protocols.internet.hip.protocol.HIPRegistration
+   :no-members:
+   :show-inheritance:
+
+   .. rubric:: Properties
+
+   .. autoproperty:: association
+   .. autoproperty:: requester
+   .. autoproperty:: registrar
+   .. autoproperty:: reg_type
+
+   .. rubric:: Methods
+
+   .. automethod:: matches
+   .. automethod:: compute_hmac
+
+   .. rubric:: Data Models
+
+   .. automethod:: __repr__
+
 .. autoclass:: pcapkit.protocols.internet.hip.protocol.HIPAuthStatus
    :members:
    :show-inheritance:
+
+.. _mimic-mode-hip:
+
+Mimic Mode
+----------
+
+Under :envvar:`PCAPKIT_MIMIC`, each site below follows the engine it names,
+by the rules on :ref:`Engine Support <mimic-mode>`.
+
+.. list-table::
+   :header-rows: 1
+   :widths: 26 14 60
+   :merge-leading:
+
+   * - Site
+     - Value
+     - Behaviour
+   * - HIP, a parameter's ``Length``,
+       :func:`~pcapkit.protocols.internet.hip.schema.parameter_length_mimic`
+     - unset
+     - as for :ref:`TCP <mimic-mode-tcp>` (:rfc:`7401#section-5.2.1`)
+   * -
+     - ``wireshark``
+     - it is read and built silently, as ``dissect_hip_common`` steps over
+       each parameter by its Length and ``dissect_hip_tlv`` checks the Length
+       of none the list reports. Its ``ei_hip_tlv_host_id_hdr_alg`` flags a
+       HOST_ID's algorithm, whatever its Length, and
+       ``ei_hip_tlv_sig_len`` a version 2 HIP_SIGNATURE shorter than its
+       algorithm, which :mod:`pcapkit` refuses under every value, as its
+       signature's length runs negative. A short one whose fields run past
+       the packet throws, which :mod:`pcapkit` does not follow, as its fields
+       sized by the Length do not tell where Wireshark's end
+       (:file:`dissectors/packet-hip.c`)
+   * -
+     - ``dpkt``
+     - as unset, since DPKT reads no HIP: ``IP6.unpack`` reads the extension
+       headers ``EXT_HDRS`` lists, which leave it out (:file:`dpkt/ip6.py`)
+   * -
+     - ``scapy``
+     - as unset, since Scapy has no HIP layer: ``IPv6`` hands its payload on
+       as ``Raw`` (:file:`scapy/layers/inet6.py`)
+   * - HIP, a HIP_TRANSFORM of more than six Suite IDs,
+       :meth:`HIP._read_param_hip_transform
+       <pcapkit.protocols.internet.hip.protocol.HIP._read_param_hip_transform>`
+     - unset
+     - it warns on a parse and is refused on a construction
+       (:rfc:`5201#section-5.2.7`). ``suite_id`` holds the first six, which a
+       recipient accepts, and ``excess`` the octets of the rest, so a rebuild
+       keeps them
+   * -
+     - ``wireshark``
+     - it is read and built silently, with every Suite ID in ``suite_id``, as
+       ``dissect_hip_tlv`` lists each one a HIP_TRANSFORM's Length holds and
+       counts none (:file:`dissectors/packet-hip.c`)
+   * -
+     - ``dpkt``
+     - as unset, since DPKT reads no HIP, as for a parameter's Length
+       (:file:`dpkt/ip6.py`)
+   * -
+     - ``scapy``
+     - as unset, since Scapy has no HIP layer, as for a parameter's Length
+       (:file:`scapy/layers/inet6.py`)
+   * - HIP, a HIP_CIPHER of more than six Cipher IDs,
+       :meth:`HIP._read_param_hip_cipher
+       <pcapkit.protocols.internet.hip.protocol.HIP._read_param_hip_cipher>`
+     - unset
+     - it warns on a parse and is refused on a construction
+       (:rfc:`7401#section-5.2.8`). ``cipher_id`` holds the first six, which a
+       recipient accepts, and ``excess`` the octets of the rest, so a rebuild
+       keeps them. An ENCRYPTED takes its cipher from those six
+   * -
+     - ``wireshark``
+     - it is read and built silently, with every Cipher ID in ``cipher_id``, as
+       ``dissect_hip_tlv`` lists each one a HIP_CIPHER's Length holds and
+       counts none. An ENCRYPTED still takes its cipher from the first six, as
+       Wireshark reads no cipher for one (:file:`dissectors/packet-hip.c`)
+   * -
+     - ``dpkt``
+     - as unset, since DPKT reads no HIP, as for a parameter's Length
+       (:file:`dpkt/ip6.py`)
+   * -
+     - ``scapy``
+     - as unset, since Scapy has no HIP layer, as for a parameter's Length
+       (:file:`scapy/layers/inet6.py`)
+   * - HIP, a NAT_TRAVERSAL_MODE of more than six Mode IDs,
+       :meth:`HIP._read_param_nat_traversal_mode
+       <pcapkit.protocols.internet.hip.protocol.HIP._read_param_nat_traversal_mode>`
+     - unset
+     - it warns on a parse and is refused on a construction
+       (:rfc:`5770#section-5.4`). ``mode_id`` holds the first six, which a
+       recipient accepts, and ``excess`` the octets of the rest, so a rebuild
+       keeps them
+   * -
+     - ``wireshark``
+     - it is read and built silently, with every Mode ID in ``mode_id``, as
+       ``dissect_hip_tlv`` lists each one a NAT_TRAVERSAL_MODE's Length holds
+       and counts none (:file:`dissectors/packet-hip.c`)
+   * -
+     - ``dpkt``
+     - as unset, since DPKT reads no HIP, as for a parameter's Length
+       (:file:`dpkt/ip6.py`)
+   * -
+     - ``scapy``
+     - as unset, since Scapy has no HIP layer, as for a parameter's Length
+       (:file:`scapy/layers/inet6.py`)
+   * - HIP, an ESP_TRANSFORM of more than six Suite IDs,
+       :meth:`HIP._read_param_esp_transform
+       <pcapkit.protocols.internet.hip.protocol.HIP._read_param_esp_transform>`
+     - unset
+     - it warns on a parse and is refused on a construction, with every Suite
+       ID in ``suite_id``, as a recipient handles more than six
+       (:rfc:`7402#section-5.1.2`)
+   * -
+     - ``wireshark``
+     - it is read and built silently, as ``dissect_hip_tlv`` lists each Suite
+       ID an ESP_TRANSFORM's Length holds and counts none
+       (:file:`dissectors/packet-hip.c`)
+   * -
+     - ``dpkt``
+     - as unset, since DPKT reads no HIP, as for a parameter's Length
+       (:file:`dpkt/ip6.py`)
+   * -
+     - ``scapy``
+     - as unset, since Scapy has no HIP layer, as for a parameter's Length
+       (:file:`scapy/layers/inet6.py`)
 
 Type Stubs
 ----------
@@ -577,8 +739,11 @@ Auxiliary Functions
 .. autofunction:: pcapkit.protocols.internet.hip.schema.two_octet_prefix_list_len
 .. autofunction:: pcapkit.protocols.internet.hip.schema.transport_format_list_len
 .. autofunction:: pcapkit.protocols.internet.hip.schema.encrypted_data_len
+.. autofunction:: pcapkit.protocols.internet.hip.schema.entries_len
 .. autofunction:: pcapkit.protocols.internet.hip.schema.parameter_total_len
 .. autofunction:: pcapkit.protocols.internet.hip.schema.parameter_padding_len
+.. autofunction:: pcapkit.protocols.internet.hip.schema.parameter_length
+.. autofunction:: pcapkit.protocols.internet.hip.schema.parameter_length_mimic
 .. autofunction:: pcapkit.protocols.internet.hip.schema.locator_set_len_callback
 .. autofunction:: pcapkit.protocols.internet.hip.schema.locator_set_padding_len
 
@@ -834,6 +999,8 @@ Constants
 .. autodata:: pcapkit.protocols.internet.hip.const.CIPHER_KEY_LEN
 .. autodata:: pcapkit.protocols.internet.hip.const.ECDSA_CURVE_LEN
 .. autodata:: pcapkit.protocols.internet.hip.const.EDDSA_CURVE_LEN
+.. autodata:: pcapkit.protocols.internet.hip.const.REGISTRATION_HMAC
+.. autodata:: pcapkit.protocols.internet.hip.const.ID_LIST_LIMIT
 
 .. rubric:: Footnotes
 

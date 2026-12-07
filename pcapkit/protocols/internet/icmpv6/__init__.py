@@ -17,6 +17,7 @@ Its schema and data classes are importable as ``Schema_*`` and ``Data_*``.
 from pcapkit.protocols.internet.icmpv6.protocol import ICMPv6
 
 # Header Schemas
+from pcapkit.protocols.internet.icmpv6.schema import AddressListOption as Schema_AddressListOption
 from pcapkit.protocols.internet.icmpv6.schema import \
     AdvertisementIntervalOption as Schema_AdvertisementIntervalOption
 from pcapkit.protocols.internet.icmpv6.schema import \
@@ -30,11 +31,14 @@ from pcapkit.protocols.internet.icmpv6.schema import \
 from pcapkit.protocols.internet.icmpv6.schema import ICMPv6 as Schema_ICMPv6
 from pcapkit.protocols.internet.icmpv6.schema import ICMPv6Type as Schema_ICMPv6Type
 from pcapkit.protocols.internet.icmpv6.schema import \
+    InverseNeighborDiscovery as Schema_InverseNeighborDiscovery
+from pcapkit.protocols.internet.icmpv6.schema import \
     LinkLayerAddressOption as Schema_LinkLayerAddressOption
 from pcapkit.protocols.internet.icmpv6.schema import MLDQuery as Schema_MLDQuery
 from pcapkit.protocols.internet.icmpv6.schema import MLDv1 as Schema_MLDv1
 from pcapkit.protocols.internet.icmpv6.schema import \
     MLDv2QueryExtension as Schema_MLDv2QueryExtension
+from pcapkit.protocols.internet.icmpv6.schema import MLDv2RecordField as Schema_MLDv2RecordField
 from pcapkit.protocols.internet.icmpv6.schema import MLDv2Report as Schema_MLDv2Report
 from pcapkit.protocols.internet.icmpv6.schema import MTUOption as Schema_MTUOption
 from pcapkit.protocols.internet.icmpv6.schema import \
@@ -67,9 +71,11 @@ from pcapkit.protocols.internet.icmpv6.schema import Unknown as Schema_Unknown
 from pcapkit.protocols.internet.icmpv6.schema import UnknownOption as Schema_UnknownOption
 
 # Data Models
+from pcapkit.protocols.internet.icmpv6.data import AddressListOption as Data_AddressListOption
 from pcapkit.protocols.internet.icmpv6.data import \
     AdvertisementIntervalOption as Data_AdvertisementIntervalOption
 from pcapkit.protocols.internet.icmpv6.data import CaptivePortalOption as Data_CaptivePortalOption
+from pcapkit.protocols.internet.icmpv6.data import CompressedName as Data_CompressedName
 from pcapkit.protocols.internet.icmpv6.data import \
     DestinationUnreachable as Data_DestinationUnreachable
 from pcapkit.protocols.internet.icmpv6.data import DNSSLOption as Data_DNSSLOption
@@ -77,6 +83,8 @@ from pcapkit.protocols.internet.icmpv6.data import Echo as Data_Echo
 from pcapkit.protocols.internet.icmpv6.data import \
     HomeAgentInformationOption as Data_HomeAgentInformationOption
 from pcapkit.protocols.internet.icmpv6.data import ICMPv6 as Data_ICMPv6
+from pcapkit.protocols.internet.icmpv6.data import \
+    InverseNeighborDiscovery as Data_InverseNeighborDiscovery
 from pcapkit.protocols.internet.icmpv6.data import \
     LinkLayerAddressOption as Data_LinkLayerAddressOption
 from pcapkit.protocols.internet.icmpv6.data import MLDv1 as Data_MLDv1
@@ -97,6 +105,7 @@ from pcapkit.protocols.internet.icmpv6.data import \
     PrefixInformationOption as Data_PrefixInformationOption
 from pcapkit.protocols.internet.icmpv6.data import \
     RAFlagsExtensionOption as Data_RAFlagsExtensionOption
+from pcapkit.protocols.internet.icmpv6.data import RawName as Data_RawName
 from pcapkit.protocols.internet.icmpv6.data import RDNSSOption as Data_RDNSSOption
 from pcapkit.protocols.internet.icmpv6.data import Redirect as Data_Redirect
 from pcapkit.protocols.internet.icmpv6.data import \

@@ -87,6 +87,18 @@ Decoded Fields
 * Everything else -- the same types once encrypted, ``application_data``
   and every other content type -- as opaque :obj:`bytes`.
 
+A record read as TLS that breaks a format or value rule warns and is read on,
+and a construction refuses it, as :ref:`rfc-conformance` has it (:issue:`3234`):
+a ``length`` past ``2 ** 14 + 2048`` (:rfc:`5246#section-6.2.3`), or past
+``2 ** 14 + 256`` in a TLS 1.3 record (:rfc:`9846#section-5.2`), a
+``handshake``, ``alert`` or ``change_cipher_spec`` record of no octets
+(:rfc:`5246#section-6.2.1`), a ``change_cipher_spec`` other than 1, and a vector
+of a hello or of its extensions past its bound. Where octets are sniffed for a
+record, as by :meth:`~pcapkit.protocols.application.tls.protocol.TLS.record_header`
+and for a further record below, a header past ``2 ** 14 + 2048`` opens none.
+:ref:`SSL's Mimic Mode <mimic-mode-ssl>` has what each :envvar:`PCAPKIT_MIMIC`
+value does instead.
+
 Records in One Segment
 ----------------------
 
@@ -120,6 +132,12 @@ the stream (:class:`~pcapkit.foundation.reassembly.tls.reassembly.TLS`), framing
 first record is decoded.
 
 .. versionadded:: 1.6.0
+
+.. versionchanged:: 1.10.0
+
+   A record read as TLS that breaks a format or value rule warns and is read on,
+   and a construction refuses it; one past ``2 ** 14 + 2048`` was refused, and
+   the others were read silently (:issue:`3272`).
 
 .. raw:: html
 
@@ -173,8 +191,8 @@ Data Model
    :show-inheritance:
 
 See :doc:`ssl` for ``ClientHello``, ``ServerHello``, ``EncryptedExtensions``,
-``Handshake``, ``Extension`` and its decoded bodies, ``Alert`` and
-``ChangeCipherSpec``, shared verbatim with
+``Handshake``, ``Extension`` and its decoded bodies, ``ServerShareTail``,
+``Alert`` and ``ChangeCipherSpec``, shared verbatim with
 :class:`~pcapkit.protocols.application.dtls.protocol.DTLS`.
 
 Constants

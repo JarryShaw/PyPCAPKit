@@ -59,14 +59,15 @@ exceptions:
 
 """
 import collections
-from typing import TYPE_CHECKING, cast
+from typing import TYPE_CHECKING, TypeVar, cast
 
 from pcapkit.const.http.error_code import ErrorCode as Enum_ErrorCode
 from pcapkit.const.http.frame import Frame as Enum_Frame
 from pcapkit.const.http.setting import Setting as Enum_Setting
 from pcapkit.corekit.decorators import beholder
 from pcapkit.corekit.multidict import MultiDict, OrderedMultiDict
-from pcapkit.protocols.application.http.const import _HTTP2_PREFACE
+from pcapkit.protocols.application.http.const import (_HTTP2_FRAME_RULES, _HTTP2_FRAME_SIZE,
+                                                      _HTTP2_PREFACE)
 from pcapkit.protocols.application.http.protocol import HTTP as HTTPBase
 from pcapkit.protocols.application.httpv2.data import ContinuationFrame as Data_ContinuationFrame
 from pcapkit.protocols.application.httpv2.data import \
@@ -129,6 +130,10 @@ if TYPE_CHECKING:
 
 __all__ = ['HTTPv2']
 
+#: A frame payload schema, as a maker hands one to :meth:`HTTPv2._make_http_sized` or
+#: :meth:`HTTPv2._make_http_padded`.
+_FT = TypeVar('_FT', bound='Schema_FrameType')
+
 
 def _opens_whole_frame(data: 'bytes') -> 'bool':
     """Whether ``data`` opens with a whole HTTP/2 frame.
@@ -146,6 +151,35 @@ def _opens_whole_frame(data: 'bytes') -> 'bool':
 
     """
     return len(data) >= 9 and 9 + int.from_bytes(data[:3], 'big') <= len(data)
+
+
+def _flag_bits(flags: 'int') -> 'dict[str, Any]':
+    """The packet data a frame payload schema packs under, whose fields read the flags.
+
+    Args:
+        flags: Flags of the frame.
+
+    Returns:
+        ``flags`` as the frame header's ``flags`` field holds them.
+
+    """
+    return {'flags': {f'bit_{bit}': (int(flags) >> bit) & 1 for bit in range(8)}}
+
+
+def _scapy_long(type: 'Enum_Frame') -> 'Literal["accept", "refuse"]':
+    """What Scapy does with a frame of fixed size longer than its fields.
+
+    Args:
+        type: The frame's type.
+
+    Returns:
+        ``'accept'`` for ``PRIORITY`` and ``RST_STREAM``, whose surplus Scapy reads as
+        a ``Raw`` payload, and ``'refuse'`` for ``PING`` and ``WINDOW_UPDATE``, whose
+        length ``H2PingFrame`` and ``H2WindowUpdateFrame`` assert
+        (:file:`scapy/contrib/http2.py`).
+
+    """
+    return 'accept' if type in (Enum_Frame.PRIORITY, Enum_Frame.RST_STREAM) else 'refuse'
 
 
 class HTTPv2(HTTPBase[Data_HTTP, Schema_HTTP],
@@ -249,6 +283,32 @@ class HTTPv2(HTTPBase[Data_HTTP, Schema_HTTP],
             Enum_Frame.CONTINUATION: 'continuation',    # CONTINUATION
         },
     )  # type: DefaultDict[Enum_Frame | int, str | tuple[FrameParser, FrameConstructor]]
+
+    #: What each engine does where a frame breaks a rule of :rfc:`9113` this class
+    #: reads past, as :attr:`HTTP._mimic
+    #: <pcapkit.protocols.application.http.protocol.HTTP._mimic>` describes and
+    #: :ref:`mimic-mode-httpv2` lists (:issue:`3273`).
+    _mimic = {
+        # A frame on a stream its type is not sent on (RFC 9113, section 6).
+        'stream': {'wireshark': 'accept', 'dpkt': 'accept', 'scapy': 'accept'},
+        # A SETTINGS ACK with settings, or a SETTINGS Length no multiple of 6 (section 6.5).
+        'ack': {'wireshark': 'accept', 'dpkt': 'accept', 'scapy': 'accept'},
+        'settings': {'wireshark': 'refuse', 'dpkt': 'refuse', 'scapy': 'refuse'},
+        # A frame of fixed size shorter or longer than its fields (sections 6.3, 6.4, 6.7, 6.9).
+        'short': {'wireshark': 'refuse', 'dpkt': 'refuse', 'scapy': 'refuse'},
+        'long': {'wireshark': 'accept', 'dpkt': 'refuse', 'scapy': _scapy_long},
+        # A Pad Length past the frame (sections 6.1, 6.2, 6.6).
+        'padding': {'wireshark': 'refuse', 'dpkt': 'refuse', 'scapy': 'refuse'},
+        # A setting out of its range (section 6.5.2), or a WINDOW_UPDATE increment of 0 (section 6.9).
+        'enable_push': {'wireshark': 'accept', 'dpkt': 'accept', 'scapy': 'accept'},
+        'window_size': {'wireshark': 'accept', 'dpkt': 'accept', 'scapy': 'accept'},
+        'frame_size': {'wireshark': 'accept', 'dpkt': 'accept', 'scapy': 'accept'},
+        'increment': {'wireshark': 'accept', 'dpkt': 'accept', 'scapy': 'accept'},
+        # A promised stream no server opens (sections 5.1.1, 6.6).
+        'promised': {'wireshark': 'accept', 'dpkt': 'accept', 'scapy': 'accept'},
+        # A stream depending on itself (RFC 7540, section 5.3.1).
+        'dependency': {'wireshark': 'accept', 'dpkt': 'accept', 'scapy': 'accept'},
+    }  # type: dict[str, dict[str, Any]]
 
     ##########################################################################
     # Properties.
@@ -374,10 +434,24 @@ class HTTPv2(HTTPBase[Data_HTTP, Schema_HTTP],
             **kwargs: Arbitrary keyword arguments.
 
         Returns:
-            Parsed packet data.
+            Parsed packet data, holding as ``__remainder__`` any octets the
+            frame's Length declares past its fields.
 
         Raises:
-            ProtocolError: If the packet is malformed.
+            ProtocolError: If the packet is malformed, or where
+                :func:`~pcapkit.utilities.conformance.nonconforming` refuses a
+                frame that breaks a rule of :rfc:`9113`, as on a construction.
+
+        Warns:
+            ProtocolWarning: If a frame breaks such a rule on a parse or a
+                rebuild: here, a frame on a stream its type is not sent on
+                (:rfc:`9113#section-6`); the frame readers check the rest.
+
+        .. versionchanged:: 1.10.0
+
+           A frame that breaks a format or value rule of :rfc:`9113` is read
+           on and warned of, as is a ``SETTINGS`` or ``PING`` frame on a
+           stream other than 0, which was refused (:issue:`3273`).
 
         """
         if length is None:
@@ -388,8 +462,10 @@ class HTTPv2(HTTPBase[Data_HTTP, Schema_HTTP],
         # ``length`` must cover the 9-octet header and the declared payload as well.
         if length < 9 or schema.length + 9 > length:
             raise ProtocolError(f'HTTP/2: [Type {schema.type}] invalid format')
-        if schema.type in (Enum_Frame.SETTINGS, Enum_Frame.PING) and schema.stream['sid'] != 0:
-            raise ProtocolError(f'HTTP/2: [Type {schema.type}] invalid format')
+        rules = _HTTP2_FRAME_RULES.get(int(schema.type))
+        sid = schema.stream['sid']
+        if rules is not None and rules[1] is not None and bool(sid) is not rules[1]:
+            self._conform('stream', f'HTTP/2: [Type {schema.type}] invalid stream identifier: {sid}')
 
         name = self._lookup_registry(self.__frame__, schema.type)
         if isinstance(name, str):
@@ -399,6 +475,13 @@ class HTTPv2(HTTPBase[Data_HTTP, Schema_HTTP],
         else:
             meth = name[0]
         http = meth(schema.frame, header=schema)
+        if isinstance(schema.frame, Schema):
+            read = sum(map(len, schema.frame.__buffer__.values()))
+            remainder = schema.__buffer__.get('frame', b'')[read:]
+            if remainder:
+                http.__update__({
+                    '__remainder__': remainder,
+                })
         if self._preface_length:
             http.__update__({
                 'preface': _HTTP2_PREFACE,
@@ -702,6 +785,10 @@ class HTTPv2(HTTPBase[Data_HTTP, Schema_HTTP],
         Returns:
             Parsed packet data.
 
+        Warns:
+            ProtocolWarning: As :meth:`_check_padding` reports a Pad Length past
+                the frame, whose padding is then the octets after Pad Length.
+
         """
         flag = Data_DataFrameFlags(
             END_STREAM=bool(header.flags['bit_0']),  # bit 0
@@ -710,6 +797,8 @@ class HTTPv2(HTTPBase[Data_HTTP, Schema_HTTP],
         flag.__update__({
             '__value__': schema.__flags__,
         })
+        if flag.PADDED:
+            self._check_padding(header, schema.pad_len, 1)
 
         data = Data_DataFrame(
             length=header.length,
@@ -756,6 +845,11 @@ class HTTPv2(HTTPBase[Data_HTTP, Schema_HTTP],
         Returns:
             Parsed packet data.
 
+        Warns:
+            ProtocolWarning: As :meth:`_check_padding` reports a Pad Length past
+                the frame, whose padding is then the octets after its fields, or
+                as :meth:`_check_dependency` a stream depending on itself.
+
         """
         flag = Data_HeadersFrameFlags(
             END_STREAM=bool(header.flags['bit_0']),   # bit 0
@@ -766,6 +860,10 @@ class HTTPv2(HTTPBase[Data_HTTP, Schema_HTTP],
         flag.__update__({
             '__value__': schema.__flags__,
         })
+        if flag.PADDED:
+            self._check_padding(header, schema.pad_len, 6 if flag.PRIORITY else 1)
+        if flag.PRIORITY:
+            self._check_dependency(header, schema.stream_dep['sid'])
 
         data = Data_HeadersFrame(
             length=header.length,
@@ -809,12 +907,19 @@ class HTTPv2(HTTPBase[Data_HTTP, Schema_HTTP],
         Returns:
             Parsed packet data.
 
-        Raises:
-            ProtocolError: If the packet is malformed.
+        Warns:
+            ProtocolWarning: As :meth:`_check_size` reports a Length other than 5,
+                or :meth:`_check_dependency` a stream depending on itself.
+
+        .. versionchanged:: 1.10.0
+
+           A Length other than 5 is read on and warned of, where it was refused
+           (:issue:`3273`).
 
         """
-        if header.length != 5:
-            raise ProtocolError(f'HTTP/2: [Type {header.type}] invalid format')
+        self._check_size(header)
+        if header.length >= 4:
+            self._check_dependency(header, schema.stream['sid'])
 
         data = Data_PriorityFrame(
             length=header.length,
@@ -853,12 +958,16 @@ class HTTPv2(HTTPBase[Data_HTTP, Schema_HTTP],
         Returns:
             Parsed packet data.
 
-        Raises:
-            ProtocolError: If the packet is malformed.
+        Warns:
+            ProtocolWarning: As :meth:`_check_size` reports a Length other than 4.
+
+        .. versionchanged:: 1.10.0
+
+           A Length other than 4 is read on and warned of, where it was refused
+           (:issue:`3273`).
 
         """
-        if header.length != 4:
-            raise ProtocolError(f'HTTP/2: [Type {header.type}] invalid format')
+        self._check_size(header)
 
         data = Data_RSTStreamFrame(
             length=header.length,
@@ -898,12 +1007,21 @@ class HTTPv2(HTTPBase[Data_HTTP, Schema_HTTP],
         Returns:
             Parsed packet data.
 
-        Raises:
-            ProtocolError: If the packet is malformed.
+        Warns:
+            ProtocolWarning: If the Length is no multiple of 6, whose surplus is
+                kept as ``__remainder__``, or an ``ACK`` carries settings
+                (:rfc:`9113#section-6.5`), or a setting is out of its range
+                (:rfc:`9113#section-6.5.2`).
+
+        .. versionchanged:: 1.10.0
+
+           Such a frame is read on and warned of, where it was refused, and a
+           setting out of its range is warned of (:issue:`3273`).
 
         """
-        if header.length % 6 != 0 or header.stream['sid'] != 0:
-            raise ProtocolError(f'HTTP/2: [Type {header.type}] invalid format')
+        if header.length % 6:
+            self._conform('settings', f'HTTP/2: [Type {header.type}] invalid length: '
+                                      f'{header.length}, not a multiple of 6')
 
         flag = Data_SettingsFrameFlags(
             ACK=bool(header.flags['bit_0']),  # bit 0
@@ -913,7 +1031,20 @@ class HTTPv2(HTTPBase[Data_HTTP, Schema_HTTP],
         })
 
         if flag.ACK and header.length != 0:
-            raise ProtocolError(f'HTTP/2: [Type {header.type}] invalid format')
+            self._conform('ack', f'HTTP/2: [Type {header.type}] invalid length for an ACK: {header.length}')
+
+        # NOTE: Only the settings the data holds whole; one a capture cut is read as zeros past it.
+        record = schema.__dict__.get('__short_read__')
+        for setting in schema.settings if record is None else schema.settings[:record[1] // 6]:
+            if setting.id == Enum_Setting.ENABLE_PUSH and setting.value not in (0, 1):
+                self._conform('enable_push', f'HTTP/2: [Type {header.type}] invalid '
+                                             f'SETTINGS_ENABLE_PUSH: {setting.value}')
+            elif setting.id == Enum_Setting.INITIAL_WINDOW_SIZE and setting.value > 0x7FFFFFFF:
+                self._conform('window_size', f'HTTP/2: [Type {header.type}] invalid '
+                                             f'SETTINGS_INITIAL_WINDOW_SIZE: {setting.value}')
+            elif setting.id == Enum_Setting.MAX_FRAME_SIZE and not 0x4000 <= setting.value <= 0xFFFFFF:
+                self._conform('frame_size', f'HTTP/2: [Type {header.type}] invalid '
+                                            f'SETTINGS_MAX_FRAME_SIZE: {setting.value}')
 
         # NOTE: Every pair, not a mapping: an identifier may repeat and applies in order
         # (:rfc:`9113#section-6.5.3`); ``Settings`` answers an index with the last value.
@@ -963,6 +1094,12 @@ class HTTPv2(HTTPBase[Data_HTTP, Schema_HTTP],
         Raises:
             ProtocolError: If the packet is malformed.
 
+        Warns:
+            ProtocolWarning: As :meth:`_check_padding` reports a Pad Length past
+                the frame, whose padding is then the octets after its fields, or
+                if the promised stream is 0 or odd, which no server opens
+                (:rfc:`9113#section-5.1.1`, :rfc:`9113#section-6.6`).
+
         """
         if header.length < 4:
             raise ProtocolError(f'HTTP/2: [Type {header.type}] invalid format')
@@ -974,6 +1111,12 @@ class HTTPv2(HTTPBase[Data_HTTP, Schema_HTTP],
         flag.__update__({
             '__value__': schema.__flags__,
         })
+        if flag.PADDED:
+            self._check_padding(header, schema.pad_len, 5)
+        promised = schema.stream['sid']
+        if not promised or promised % 2:
+            self._conform('promised', f'HTTP/2: [Type {header.type}] invalid promised stream identifier: '
+                                      f'{promised}')
 
         data = Data_PushPromiseFrame(
             length=header.length,
@@ -1017,12 +1160,16 @@ class HTTPv2(HTTPBase[Data_HTTP, Schema_HTTP],
         Returns:
             Parsed packet data.
 
-        Raises:
-            ProtocolError: If the packet is malformed.
+        Warns:
+            ProtocolWarning: As :meth:`_check_size` reports a Length other than 8.
+
+        .. versionchanged:: 1.10.0
+
+           A Length other than 8 is read on and warned of, where it was refused
+           (:issue:`3273`).
 
         """
-        if header.length != 8:
-            raise ProtocolError(f'HTTP/2: [Type {header.type}] invalid format')
+        self._check_size(header)
 
         flag = Data_PingFrameFlags(
             ACK=bool(header.flags['bit_0']),  # bit 0
@@ -1109,12 +1256,19 @@ class HTTPv2(HTTPBase[Data_HTTP, Schema_HTTP],
         Returns:
             Parsed packet data.
 
-        Raises:
-            ProtocolError: If the packet is malformed.
+        Warns:
+            ProtocolWarning: As :meth:`_check_size` reports a Length other than 4,
+                or if the increment is 0 (:rfc:`9113#section-6.9`).
+
+        .. versionchanged:: 1.10.0
+
+           A Length other than 4 is read on and warned of, where it was refused
+           (:issue:`3273`).
 
         """
-        if header.length != 4:
-            raise ProtocolError(f'HTTP/2: [Type {header.type}] invalid format')
+        self._check_size(header)
+        if header.length >= 4 and not schema.size['incr']:
+            self._conform('increment', f'HTTP/2: [Type {header.type}] invalid window size increment: 0')
 
         data = Data_WindowUpdateFrame(
             length=header.length,
@@ -1197,7 +1351,7 @@ class HTTPv2(HTTPBase[Data_HTTP, Schema_HTTP],
                         pad_len: 'int' = 0,
                         data: 'bytes' = b'',
                         padding: 'bytes' = b'',
-                        **kwargs: 'Any') -> 'tuple[Schema_DataFrame, Flags]':
+                        **kwargs: 'Any') -> 'tuple[Schema_DataFrame | bytes, Flags]':
         """Make HTTP/2 ``DATA`` frame.
 
         Args:
@@ -1228,11 +1382,11 @@ class HTTPv2(HTTPBase[Data_HTTP, Schema_HTTP],
         if padded or pad_len:
             flags |= Schema_DataFrame.Flags.PADDED
 
-        return Schema_DataFrame(
+        return self._make_http_padded(frame, Schema_DataFrame(
             pad_len=pad_len,
             data=data,
             padding=padding,
-        ), flags
+        ), flags), flags
 
     def _make_http_headers(self, frame: 'Optional[Data_HeadersFrame]' = None, *,
                            end_stream: 'bool' = False,
@@ -1244,7 +1398,7 @@ class HTTPv2(HTTPBase[Data_HTTP, Schema_HTTP],
                            weight: 'int' = 0,
                            fragment: 'bytes' = b'',
                            padding: 'bytes' = b'',
-                           **kwargs: 'Any') -> 'tuple[Schema_HeadersFrame, Flags]':
+                           **kwargs: 'Any') -> 'tuple[Schema_HeadersFrame | bytes, Flags]':
         """Make HTTP/2 ``HEADERS`` frame.
 
         Args:
@@ -1292,7 +1446,7 @@ class HTTPv2(HTTPBase[Data_HTTP, Schema_HTTP],
         if priority:
             flags |= Schema_HeadersFrame.Flags.PRIORITY
 
-        return Schema_HeadersFrame(
+        return self._make_http_padded(frame, Schema_HeadersFrame(
             pad_len=pad_len,
             stream_dep={
                 'exclusive': excl_dep,
@@ -1301,13 +1455,13 @@ class HTTPv2(HTTPBase[Data_HTTP, Schema_HTTP],
             weight=weight - 1 if weight else 0,
             fragment=fragment,
             padding=padding,
-        ), flags
+        ), flags), flags
 
     def _make_http_priority(self, frame: 'Optional[Data_PriorityFrame]' = None, *,
                             sid_dep: 'int' = 0,
                             excl_dep: 'bool' = False,
                             weight: 'int' = 0,
-                            **kwargs: 'Any') -> 'tuple[Schema_PriorityFrame, Flags]':
+                            **kwargs: 'Any') -> 'tuple[Schema_PriorityFrame | bytes, Flags]':
         """Make HTTP/2 ``PRIORITY`` frame.
 
         Args:
@@ -1326,17 +1480,17 @@ class HTTPv2(HTTPBase[Data_HTTP, Schema_HTTP],
             sid_dep = frame.stream_dependency
             weight = frame.weight
 
-        return Schema_PriorityFrame(
+        return self._make_http_sized(frame, Schema_PriorityFrame(
             stream={
                 'exclusive': excl_dep,
                 'sid': sid_dep,
             },
             weight=weight - 1 if weight else 0,
-        ), cast('Flags', 0)
+        ), 0, 5), cast('Flags', 0)
 
     def _make_http_rst_stream(self, frame: 'Optional[Data_RSTStreamFrame]' = None, *,
                               error: 'Enum_ErrorCode | int' = Enum_ErrorCode.NO_ERROR,
-                              **kwargs: 'Any') -> 'tuple[Schema_RSTStreamFrame, Flags]':
+                              **kwargs: 'Any') -> 'tuple[Schema_RSTStreamFrame | bytes, Flags]':
         """Make HTTP/2 ``RST_STREAM`` frame.
 
         Args:
@@ -1364,9 +1518,9 @@ class HTTPv2(HTTPBase[Data_HTTP, Schema_HTTP],
         else:
             error_val = self._make_index(error, Enum_ErrorCode, bits=32, name='error code')
 
-        return Schema_RSTStreamFrame(
+        return self._make_http_sized(frame, Schema_RSTStreamFrame(
             error=error_val,
-        ), cast('Flags', 0)
+        ), 0, 4), cast('Flags', 0)
 
     def _make_http_settings(self, frame: 'Optional[Data_SettingsFrame]' = None, *,
                             ack: 'bool' = False,
@@ -1408,6 +1562,12 @@ class HTTPv2(HTTPBase[Data_HTTP, Schema_HTTP],
            declares, since that parse reads no setting past the data, so its
            rebuild declares that Length too; with its settings edited, the Length
            is computed as for a whole frame (:issue:`2756`).
+
+        .. versionchanged:: 1.10.0
+
+           A ``frame`` holding a ``__remainder__``, the octets of a Length no
+           multiple of 6 past its whole settings, packs it after them
+           (:issue:`3273`).
 
         """
         if frame is not None:
@@ -1459,6 +1619,10 @@ class HTTPv2(HTTPBase[Data_HTTP, Schema_HTTP],
             read = cast('bytes', frame.get('packet', b''))[:record[1]] if record[0] == 'frame' else b''
             if packed == read + bytes(-len(read) % 6) and len(packed) < frame.length:
                 settings_val = packed + bytes(frame.length - len(packed))
+        # NOTE: The octets of a Length no multiple of 6 past its whole settings follow them (#3273).
+        remainder = cast('bytes', getattr(frame, '__remainder__', b''))
+        if remainder and isinstance(settings_val, list):
+            settings_val = b''.join(pair.pack() for pair in settings_val) + remainder
 
         return Schema_SettingsFrame(
             settings=settings_val,
@@ -1469,10 +1633,10 @@ class HTTPv2(HTTPBase[Data_HTTP, Schema_HTTP],
                                 padded: 'bool' = False,
                                 pad_len: 'int' = 0,
                                 promised_reserved: 'int' = 0,
-                                promised_sid: 'int' = 0,
+                                promised_sid: 'int' = 2,
                                 fragment: 'bytes' = b'',
                                 padding: 'bytes' = b'',
-                                **kwargs: 'Any') -> 'tuple[Schema_PushPromiseFrame, Flags]':
+                                **kwargs: 'Any') -> 'tuple[Schema_PushPromiseFrame | bytes, Flags]':
         """Make HTTP/2 ``PUSH_PROMISE`` frame.
 
         Args:
@@ -1481,7 +1645,8 @@ class HTTPv2(HTTPBase[Data_HTTP, Schema_HTTP],
             padded: Padded flag, implied by a non-zero ``pad_len``.
             pad_len: Padding length.
             promised_reserved: Reserved bit of the promised stream identifier.
-            promised_sid: Promised stream identifier.
+            promised_sid: Promised stream identifier, a server's first stream
+                unless given (:rfc:`9113#section-5.1.1`).
             fragment: Header block fragment.
             padding: Padding octets, truncated or zero-filled to ``pad_len``
                 octets.
@@ -1489,6 +1654,11 @@ class HTTPv2(HTTPBase[Data_HTTP, Schema_HTTP],
 
         Returns:
             Constructed frame schema and updated flags.
+
+        .. versionchanged:: 1.10.0
+
+           ``promised_sid`` defaults to 2, where it was 0, which no server
+           promises (:issue:`3273`).
 
         """
         if frame is not None:
@@ -1506,7 +1676,7 @@ class HTTPv2(HTTPBase[Data_HTTP, Schema_HTTP],
         if padded or pad_len:
             flags |= Schema_PushPromiseFrame.Flags.PADDED
 
-        return Schema_PushPromiseFrame(
+        return self._make_http_padded(frame, Schema_PushPromiseFrame(
             pad_len=pad_len,
             stream={
                 'reserved': promised_reserved,
@@ -1514,12 +1684,12 @@ class HTTPv2(HTTPBase[Data_HTTP, Schema_HTTP],
             },
             fragment=fragment,
             padding=padding,
-        ), flags
+        ), flags), flags
 
     def _make_http_ping(self, frame: 'Optional[Data_PingFrame]' = None, *,
                         ack: 'bool' = False,
                         opaque_data: 'bytes' = bytes(8),
-                        **kwargs: 'Any') -> 'tuple[Schema_PingFrame, Flags]':
+                        **kwargs: 'Any') -> 'tuple[Schema_PingFrame | bytes, Flags]':
         """Make HTTP/2 ``PING`` frame.
 
         Args:
@@ -1546,9 +1716,9 @@ class HTTPv2(HTTPBase[Data_HTTP, Schema_HTTP],
         if ack:
             flags |= Schema_PingFrame.Flags.ACK
 
-        return Schema_PingFrame(
+        return self._make_http_sized(frame, Schema_PingFrame(
             data=opaque_data,
-        ), flags
+        ), flags, 8), flags
 
     def _make_http_goaway(self, frame: 'Optional[Data_GoawayFrame]' = None, *,
                           last_reserved: 'int' = 0,
@@ -1601,30 +1771,35 @@ class HTTPv2(HTTPBase[Data_HTTP, Schema_HTTP],
 
     def _make_http_window_update(self, frame: 'Optional[Data_WindowUpdateFrame]' = None, *,
                                  incr_reserved: 'int' = 0,
-                                 incr: 'int' = 0,
-                                 **kwargs: 'Any') -> 'tuple[Schema_WindowUpdateFrame, Flags]':
+                                 incr: 'int' = 1,
+                                 **kwargs: 'Any') -> 'tuple[Schema_WindowUpdateFrame | bytes, Flags]':
         """Make HTTP/2 ``WINDOW_UPDATE`` frame.
 
         Args:
             frame: Frame data model.
             incr_reserved: Reserved bit of the window size increment.
-            incr: Window size increment.
+            incr: Window size increment, at least 1 (:rfc:`9113#section-6.9`).
             **kwargs: Arbitrary keyword arguments.
 
         Returns:
             Constructed frame schema and updated flags.
+
+        .. versionchanged:: 1.10.0
+
+           ``incr`` defaults to 1, where it was 0, which RFC 9113 rules out
+           (:issue:`3273`).
 
         """
         if frame is not None:
             incr_reserved = frame.increment_reserved
             incr = frame.increment
 
-        return Schema_WindowUpdateFrame(
+        return self._make_http_sized(frame, Schema_WindowUpdateFrame(
             size={
                 'reserved': incr_reserved,
                 'incr': incr,
             }
-        ), cast('Flags', 0)
+        ), 0, 4), cast('Flags', 0)
 
     def _make_http_continuation(self, frame: 'Optional[Data_ContinuationFrame]' = None, *,
                                 end_headers: 'bool' = False,
@@ -1653,6 +1828,99 @@ class HTTPv2(HTTPBase[Data_HTTP, Schema_HTTP],
         return Schema_ContinuationFrame(
             fragment=fragment,
         ), flags
+
+    @staticmethod
+    def _make_http_sized(frame: 'Optional[Data_HTTP]', schema: '_FT', flags: 'int',
+                         size: 'int') -> 'bytes | _FT':
+        """The payload of a frame of fixed size, as long as the frame rebuilt declares it.
+
+        Args:
+            frame: Data model of the frame rebuilt, if any.
+            schema: Frame payload made.
+            flags: Flags of the frame.
+            size: Octets the frame type's fields take.
+
+        Returns:
+            ``schema``, or, where ``frame`` declares another Length or holds a
+            ``__remainder__``, its octets and the remainder after them, cut to
+            that Length, as :meth:`_check_size` read them (:issue:`3273`).
+
+        """
+        length = getattr(frame, 'length', None)  # type: Optional[int]
+        remainder = cast('bytes', getattr(frame, '__remainder__', b''))
+        if length is None or (length == size and not remainder):
+            return schema
+        return (schema.pack(_flag_bits(flags)) + remainder)[:length]
+
+    @staticmethod
+    def _make_http_padded(frame: 'Optional[Data_HTTP]', schema: '_FT', flags: 'int') -> 'bytes | _FT':
+        """The payload of a padded frame, with no more padding than the frame rebuilt holds.
+
+        Args:
+            frame: Data model of the frame rebuilt, if any.
+            schema: Frame payload made.
+            flags: Flags of the frame.
+
+        Returns:
+            ``schema``, or, where the Pad Length ``frame`` holds runs past its
+            Length, its octets with the padding ``frame`` holds, as
+            :meth:`_check_padding` read it (:issue:`3273`).
+
+        """
+        length = getattr(frame, 'length', None)  # type: Optional[int]
+        if length is None or not int(flags) & 0x08:  # PADDED
+            return schema
+        missing = getattr(frame, 'pad_len', 0) - len(getattr(frame, 'padding', b''))
+        if missing <= 0:
+            return schema
+        octets = schema.pack(_flag_bits(flags))
+        # NOTE: Within its Length, a padding left out is zeros, as for a frame made from fields.
+        if len(octets) <= length:
+            return schema
+        return octets[:-missing]
+
+    def _check_size(self, header: 'Schema_HTTP') -> 'None':
+        """Report a frame of fixed size whose Length is another (:rfc:`9113#section-6.3`,
+        :rfc:`9113#section-6.4`, :rfc:`9113#section-6.7`, :rfc:`9113#section-6.9`).
+
+        Args:
+            header: Parsed HTTP/2 header schema. The frame is read at its fixed
+                fields, the surplus kept as ``__remainder__`` and a shortfall a
+                short read.
+
+        """
+        size = _HTTP2_FRAME_SIZE[header.type]
+        if header.length != size:
+            self._conform('short' if header.length < size else 'long',
+                          f'HTTP/2: [Type {header.type}] invalid length: {header.length}, not {size}',
+                          header.type)
+
+    def _check_padding(self, header: 'Schema_HTTP', pad_len: 'int', fixed: 'int') -> 'None':
+        """Report a Pad Length past the octets the frame leaves after its fields
+        (:rfc:`9113#section-6.1`, :rfc:`9113#section-6.2`, :rfc:`9113#section-6.6`).
+
+        Args:
+            header: Parsed HTTP/2 header schema.
+            pad_len: The frame's Pad Length.
+            fixed: Octets of the fields before the data or fragment, Pad Length
+                included.
+
+        """
+        if pad_len > header.length - fixed:
+            self._conform('padding', f'HTTP/2: [Type {header.type}] invalid pad length: {pad_len}, '
+                                     f'past the {header.length - fixed} octet(s) left')
+
+    def _check_dependency(self, header: 'Schema_HTTP', dependency: 'int') -> 'None':
+        """Report a stream depending on itself (:rfc:`7540#section-5.3.1`).
+
+        Args:
+            header: Parsed HTTP/2 header schema.
+            dependency: The frame's Stream Dependency.
+
+        """
+        sid = header.stream['sid']
+        if sid and dependency == sid:
+            self._conform('dependency', f'HTTP/2: [Type {header.type}] stream {sid} depends on itself')
 
     @staticmethod
     def _read_http_flags(schema: 'Schema_FrameType') -> 'Data_Flags':

@@ -41,14 +41,14 @@ HTTP/1.* message is:
 
 """
 import re
-from typing import TYPE_CHECKING
+from typing import TYPE_CHECKING, cast
 
 from pcapkit.const.http.method import Method as Enum_Method
 from pcapkit.const.http.status_code import StatusCode as Enum_StatusCode
 from pcapkit.corekit.enum import EnumLookup
 from pcapkit.corekit.multidict import OrderedMultiDict
 from pcapkit.protocols.application.http.const import (_HTTP2_PREFACE_HEADER, _RE_METHOD, _RE_STATUS,
-                                                      _RE_VERSION)
+                                                      _RE_TOKEN, _RE_VERSION, _RE_WIRESHARK_TOKEN)
 from pcapkit.protocols.application.http.protocol import HTTP as HTTPBase
 from pcapkit.protocols.application.httpv1.data import HTTPv1 as Data_HTTP
 from pcapkit.protocols.application.httpv1.data import RequestHeader as Data_RequestHeader
@@ -69,6 +69,75 @@ __all__ = ['HTTPv1']
 
 # NOTE: The start-line patterns and ``_HTTP2_PREFACE_HEADER`` come from
 # ``http.py``, so ``test_start_line`` there and this parser agree.
+
+
+def _wireshark_leading(line: 'bytes') -> 'Optional[Literal["accept"]]':
+    """What Wireshark does with a whitespace-led line after the start line.
+
+    Args:
+        line: The line, CRLF excluded.
+
+    Returns:
+        :data:`None` for one with a colon, whose name ``process_header`` reports as
+        ``ei_http_bad_header_name``, as the RFC has it, and ``'accept'`` for one with
+        none, at which ``dissect_http_message`` ends the field section silently
+        (:file:`dissectors/packet-http.c`).
+
+    """
+    return None if b':' in line.split(b'\r\n', 1)[0] else 'accept'
+
+
+def _wireshark_name(line: 'bytes') -> 'Optional[Literal["accept"]]':
+    """What Wireshark does with a field line whose name is no token.
+
+    Args:
+        line: The field line, CRLF excluded.
+
+    Returns:
+        ``'accept'`` for a name ``valid_header_name`` accepts, and :data:`None` for
+        one it reports as ``ei_http_bad_header_name`` (:file:`dissectors/packet-http.c`).
+
+    """
+    return 'accept' if _RE_WIRESHARK_TOKEN.match(line.split(b':', 1)[0]) else None
+
+
+def _wireshark_value(line: 'bytes') -> 'Optional[Literal["accept"]]':
+    """What Wireshark does with a field line whose value holds a CR, LF or NUL.
+
+    Args:
+        line: The field line, CRLF excluded.
+
+    Returns:
+        :data:`None` for a NUL before any CR or LF, which
+        ``detect_trailing_stray_characters`` reports as
+        ``ei_string_trailing_characters`` in the line ``process_header`` adds, and
+        ``'accept'`` otherwise, as ``tvb_find_line_end`` ends the line silently at a CR
+        or LF (:file:`dissectors/packet-http.c`, :file:`proto.c`, :file:`tvbuff.c`).
+
+    """
+    head = re.split(rb'[\r\n]', line, maxsplit=1)[0]
+    return None if b'\x00' in head.partition(b':')[2] else 'accept'
+
+
+def _dpkt_reads(line: 'bytes') -> 'Literal["accept", "refuse"]':
+    """What dpkt does with a line of the field section.
+
+    Args:
+        line: The line, CRLF excluded.
+
+    Returns:
+        ``'refuse'`` where ``parse_headers``, reading the line to each LF, stripped,
+        meets one whose text before its first colon is not one word, before an empty
+        one ends its field section; ``'accept'`` otherwise (:file:`dpkt/http.py`).
+
+    """
+    for part in line.split(b'\n'):
+        text = part.strip().decode('ascii', 'ignore')
+        if not text:
+            break
+        if len(text.split(':', 1)[0].split()) != 1:
+            return 'refuse'
+    return 'accept'
 
 
 class Type(EnumLookup, StrEnum):
@@ -117,6 +186,24 @@ class HTTPv1(HTTPBase[Data_HTTP, Schema_HTTP],
     #: Type: Type of HTTP receipt.
     _receipt: 'Type'
 
+    #: What each engine does where a message breaks a rule of :rfc:`9112` or
+    #: :rfc:`9110` this class reads past, as :attr:`HTTP._mimic
+    #: <pcapkit.protocols.application.http.protocol.HTTP._mimic>` describes and
+    #: :ref:`mimic-mode-httpv1` lists (:issue:`3273`). Each callable is given the line.
+    _mimic = {
+        # Whitespace between the start line and the first field (RFC 9112, section 2.2).
+        'leading': {'wireshark': _wireshark_leading, 'dpkt': _dpkt_reads, 'scapy': 'accept'},
+        # A field line with no colon (RFC 9112, section 5).
+        'colon': {'wireshark': 'accept', 'dpkt': _dpkt_reads, 'scapy': 'accept'},
+        # A field name that is no token (RFC 9110, section 5.1), as with whitespace
+        # before the colon (RFC 9112, section 5.1).
+        'name': {'wireshark': _wireshark_name, 'dpkt': _dpkt_reads, 'scapy': 'accept'},
+        # A CR, LF or NUL in a field value (RFC 9110, section 5.5).
+        'value': {'wireshark': _wireshark_value, 'dpkt': _dpkt_reads, 'scapy': 'accept'},
+        # A status code outside 100 to 599 (RFC 9110, section 15).
+        'status': {'wireshark': 'accept', 'dpkt': 'accept', 'scapy': 'accept'},
+    }  # type: dict[str, dict[str, Any]]
+
     ##########################################################################
     # Properties.
     ##########################################################################
@@ -156,7 +243,13 @@ class HTTPv1(HTTPBase[Data_HTTP, Schema_HTTP],
             Parsed packet data.
 
         Raises:
-            ProtocolError: If the packet is malformed.
+            ProtocolError: If the packet is malformed, or as
+                :meth:`_read_http_header` refuses a message that breaks a rule
+                of :rfc:`9112` or :rfc:`9110`.
+
+        Warns:
+            ProtocolWarning: As :meth:`_read_http_header` reports such a
+                message.
 
         """
         if length is None:
@@ -225,7 +318,11 @@ class HTTPv1(HTTPBase[Data_HTTP, Schema_HTTP],
                 **UTF-8** if not given.
             raw_line: HTTP start line as received, CRLF excluded.
             raw_header: HTTP field lines as received, CRLF excluded, one per
-                header field and in the order of ``headers``.
+                header field and in the order of ``headers``, with each line
+                of the field section that is no field line in its place, as
+                :meth:`read` keeps it. Such a line is written back there, a
+                whitespace-led one only directly after the start line, where it
+                was read (:issue:`3273`).
             **kwargs: Arbitrary keyword arguments.
 
         Returns:
@@ -261,24 +358,27 @@ class HTTPv1(HTTPBase[Data_HTTP, Schema_HTTP],
 
         # NOTE: Field lines are matched to the header fields by content, in order, not by
         # position, so adding or removing a field leaves the lines around it as received.
-        received_fields = []  # type: list[Optional[tuple[str, str]]]
-        for raw_field in raw_header:
-            try:
-                received_fields.append(self._read_field_line(raw_field))
-            except ProtocolError:
-                received_fields.append(None)
+        received_fields = [self._read_field_line(raw_field) for raw_field in raw_header]
 
-        header_fields = []  # type: list[bytes]
+        # NOTE: A whitespace-led line goes where it was read, after the start line, or it
+        # would fold into the field before it (#3273).
         start = 0
+        while start < len(raw_header) and self._kept_line(raw_header[start], lead=True):
+            start += 1
+        header_fields = [raw + b'\r\n' for raw in raw_header[:start]]
         for key, value in headers.items(multi=True) if headers is not None else ():
             for index in range(start, len(received_fields)):
                 if received_fields[index] == (key, value):
+                    header_fields.extend(raw_header[at] + b'\r\n' for at in range(start, index)
+                                         if received_fields[at] is None and self._kept_line(raw_header[at]))
                     self._check_raw(raw_header[index], key, value, fold=True)
                     header_fields.append(raw_header[index] + b'\r\n')
                     start = index + 1
                     break
             else:
                 header_fields.append(b'%s: %s\r\n' % (key.encode(), value.encode()))
+        header_fields.extend(raw_header[at] + b'\r\n' for at in range(start, len(raw_header))
+                             if received_fields[at] is None and self._kept_line(raw_header[at]))
 
         return Schema_HTTP(
             data=header_line + b''.join(header_fields) + b'\r\n' + body,
@@ -349,10 +449,24 @@ class HTTPv1(HTTPBase[Data_HTTP, Schema_HTTP],
             header: HTTP header data.
 
         Returns:
-            Parsed packet data.
+            Parsed packet data. A line of the field section that is no field
+            line is left out of the header fields, and kept in ``raw_header``.
 
         Raises:
-            ProtocolError: If the packet is malformed.
+            ProtocolError: If the packet is malformed, or where
+                :func:`~pcapkit.utilities.conformance.nonconforming` refuses a
+                message that breaks a rule below, as on a construction.
+
+        Warns:
+            ProtocolWarning: On a parse or a rebuild, for a status code outside
+                100 to 599 (:rfc:`9110#section-15`), and as
+                :meth:`_check_field_line` reports a line.
+
+        .. versionchanged:: 1.10.0
+
+           A whitespace-led line after the start line, or a field line with no
+           colon, is read on, left out of the header fields and warned of,
+           where it was refused (:issue:`3273`).
 
         """
         # NOTE: A header with no CRLF is a bare start line (RFC 9112, section 2.1), so the
@@ -361,10 +475,14 @@ class HTTPv1(HTTPBase[Data_HTTP, Schema_HTTP],
             raise ProtocolError('HTTP: invalid format')
         startline, _, headerfield = header.partition(b'\r\n')
         header_line = self._read_start_line(startline)
+        status = getattr(header_line, 'status', None)
+        if status is not None and not 100 <= int(status) <= 599:
+            self._conform('status', f'HTTP: invalid status code: {int(status):03d}')
 
         header_fields = OrderedMultiDict()  # type: OrderedMultiDict[str, str]
         for raw_field in self._split_field_lines(headerfield):
-            header_fields.add(*self._read_field_line(raw_field))
+            if self._check_field_line(raw_field):
+                header_fields.add(*cast('tuple[str, str]', self._read_field_line(raw_field)))
 
         return header_line, header_fields
 
@@ -390,22 +508,21 @@ class HTTPv1(HTTPBase[Data_HTTP, Schema_HTTP],
             headerfield: The header after its start line and that line's CRLF.
 
         Returns:
-            One field line per header field, as received and CRLF excluded.
+            One field line per header field, as received and CRLF excluded, with
+            each line that is no field line in its place. The whitespace-led
+            lines before the first other one are one such line.
 
-        Raises:
-            ProtocolError: If the first field line is an ``obs-fold``
-                continuation.
+        .. versionchanged:: 1.10.0
+
+           Whitespace-led lines directly after the start line are one line,
+           where they were refused (:issue:`3273`).
 
         """
-        # NOTE: A line led by SP or HTAB continues the one before (``obs-fold``, RFC 9112,
-        # section 5.2); alone it would refuse a valid message or parse as a spurious field.
+        # NOTE: A line led by SP or HTAB continues the one before (``obs-fold``, RFC 9112, section
+        # 5.2); with none, it and those after it are one line to ignore (RFC 9112, section 2.2).
         raw_fields = []  # type: list[bytes]
         for line in headerfield.split(b'\r\n') if headerfield else ():
-            if line.startswith((b' ', b'\t')):
-                # A continuation with nothing to continue -- the first field line
-                # folded -- is malformed rather than unfoldable.
-                if not raw_fields:
-                    raise ProtocolError('HTTP: invalid format')
+            if line.startswith((b' ', b'\t')) and raw_fields:
                 raw_fields[-1] += b'\r\n' + line
                 continue
             raw_fields.append(line)
@@ -552,7 +669,7 @@ class HTTPv1(HTTPBase[Data_HTTP, Schema_HTTP],
             if raw.count(char.encode()) != sum(value.count(char) for value in values):
                 raise ProtocolError('HTTP: raw line carries a CR or LF its values do not')
 
-    def _read_field_line(self, line: 'bytes') -> 'tuple[str, str]':
+    def _read_field_line(self, line: 'bytes') -> 'Optional[tuple[str, str]]':
         """Read one HTTP/1.* field line.
 
         Args:
@@ -560,27 +677,110 @@ class HTTPv1(HTTPBase[Data_HTTP, Schema_HTTP],
                 continuations still in it.
 
         Returns:
-            The field name and the field value, the latter unfolded and without
-            the optional whitespace around it.
+            The field name and the field value, the latter unfolded, both
+            without the SP and HTAB around them; :data:`None` for a line that is
+            no field line, as :meth:`_split_field_line` tells.
 
-        Raises:
-            ProtocolError: If the line is not a field line.
+        .. versionchanged:: 1.10.0
+
+           :data:`None` for a line that is no field line, where it raised
+           :exc:`~pcapkit.utilities.exceptions.ProtocolError`, and only the SP
+           and HTAB of ``OWS`` (:rfc:`9110#section-5.6.3`) are stripped, so a
+           bare CR at the end of a value is kept for the rebuild (:issue:`3273`).
 
         """
+        split = self._split_field_line(line)
+        if split is None:
+            return None
+        name, value = split
+        return self.decode(name.strip(b' \t')), self.decode(value.strip(b' \t'))
+
+    @staticmethod
+    def _kept_line(raw: 'bytes', *, lead: 'bool' = False) -> 'bool':
+        """Whether :meth:`make` writes back a line that is no field line.
+
+        Args:
+            raw: A ``raw_header`` entry that reads back as no field.
+            lead: Whether ``raw`` is to go directly after the start line.
+
+        Returns:
+            Whether ``raw`` is one :meth:`read` could keep there: not empty, led
+            by whitespace where ``lead`` alone, and with every CRLF in it an
+            ``obs-fold``'s.
+
+        """
+        return bool(raw) and raw.startswith((b' ', b'\t')) is lead and not re.search(rb'\r\n(?![ \t])', raw)
+
+    def _check_field_line(self, line: 'bytes') -> 'bool':
+        """Report a line of the field section that breaks a rule of :rfc:`9112` or
+        :rfc:`9110`, and tell whether it is a field line.
+
+        Args:
+            line: The line as received, CRLF excluded and ``obs-fold``
+                continuations kept.
+
+        Returns:
+            Whether the line is a field line, which a whitespace-led line after
+            the start line (:rfc:`9112#section-2.2`) or one with no colon
+            (:rfc:`9112#section-5`) is not.
+
+        Raises:
+            ProtocolError: Where
+                :func:`~pcapkit.utilities.conformance.nonconforming` refuses
+                the line.
+
+        Warns:
+            ProtocolWarning: For such a line, a field name that is no token, as
+                with whitespace before the colon (:rfc:`9112#section-5.1`,
+                :rfc:`9110#section-5.1`), or a CR, LF or NUL in a field value
+                (:rfc:`9110#section-5.5`).
+
+        .. versionadded:: 1.10.0
+
+        """
+        split = self._split_field_line(line)
+        if split is None:
+            if line.startswith((b' ', b'\t')):
+                self._conform('leading', f'HTTP: whitespace before the first field line: {line!r}', line)
+            else:
+                self._conform('colon', f'HTTP: field line with no colon: {line!r}', line)
+            return False
+
+        name, value = split
+        if not _RE_TOKEN.match(name):
+            self._conform('name', f'HTTP: invalid field name: {name!r}', line)
+        if re.search(rb'[\r\n\x00]', value.strip(b' \t')):
+            self._conform('value', f'HTTP: CR, LF or NUL in the value of field {name!r}', line)
+        return True
+
+    @staticmethod
+    def _split_field_line(line: 'bytes') -> 'Optional[tuple[bytes, bytes]]':
+        """Split one HTTP/1.* field line at its colon.
+
+        Args:
+            line: Field line as received, CRLF excluded, with any ``obs-fold``
+                continuations still in it.
+
+        Returns:
+            The field name as received and the field value unfolded; :data:`None`
+            for a line led by whitespace, with a CRLF that is no ``obs-fold``'s,
+            or with no colon, which is no field line.
+
+        .. versionadded:: 1.10.0
+
+        """
+        if line.startswith((b' ', b'\t')):
+            return None
         # NOTE: The whole ``obs-fold = OWS CRLF RWS`` becomes one space (RFC
         # 9112, section 5.2), so the OWS before the CRLF is stripped too.
         field, *continuations = line.split(b'\r\n')
         for continuation in continuations:
             if not continuation.startswith((b' ', b'\t')):
-                raise ProtocolError('HTTP: invalid format')
-            field = field.rstrip() + b' ' + continuation.strip()
+                return None
+            field = field.rstrip(b' \t') + b' ' + continuation.strip(b' \t')
 
-        # NOTE: A field line with no colon is refused, not skipped, so the
-        # fields stay the ones on the wire; ``ProtocolError`` as in ``read``.
-        item = re.split(rb'\s*:\s*', field, maxsplit=1)
-        if len(item) != 2:
-            raise ProtocolError('HTTP: invalid format')
-        return self.decode(item[0].strip()), self.decode(item[1].strip())
+        name, colon, value = field.partition(b':')
+        return (name, value) if colon else None
 
     def _decode_text(self, text: 'bytes') -> 'tuple[str, Optional[str]]':
         """Decode start-line text, recording how to encode it back.

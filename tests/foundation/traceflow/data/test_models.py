@@ -37,13 +37,15 @@ class TraceFlowDataModelTests(unittest.TestCase):
         dumper = object()
         origin = (src, 12345)
         buffer = Buffer(dumper, [1, 2], '2001_db8_1-12345_2001_db8_2-443',
-                        origin, [1], [2], {origin}, False, None)
+                        origin, [1], [2], {origin}, False, {origin: 6}, None)
         self.assertIsInstance(buffer, Data_Buffer)
         self.assertEqual(buffer.fpout, dumper)
         self.assertEqual(buffer.origin, origin)
         self.assertEqual((buffer.forward, buffer.reverse), ([1], [2]))
         self.assertEqual(buffer.fin, {origin})
         self.assertFalse(buffer.reset)
+        # each direction's base sequence number, keyed by its sender (#2962)
+        self.assertEqual(buffer.base_seq, {origin: 6})
         self.assertIsNone(buffer.reassembly)
 
         index = Index('/tmp/flow.json', (1, 2), buffer.label, (1,), (2,), None)

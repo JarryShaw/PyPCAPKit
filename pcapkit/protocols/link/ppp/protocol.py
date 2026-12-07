@@ -38,6 +38,7 @@ from pcapkit.protocols.link.ppp.data import PPP as Data_PPP
 from pcapkit.protocols.link.ppp.data import ControlPacket as Data_ControlPacket
 from pcapkit.protocols.link.ppp.schema import PPP as Schema_PPP
 from pcapkit.protocols.link.ppp.schema import ControlPacket as Schema_ControlPacket
+from pcapkit.utilities.conformance import nonconforming
 from pcapkit.utilities.exceptions import ProtocolError
 from pcapkit.utilities.warnings import RegistryWarning, warn
 
@@ -207,8 +208,23 @@ class PPP(Link[Data_PPP, Schema_PPP],
 
         Raises:
             ProtocolError: If the frame does not open with the Address and
-                Control fields under ``LINKTYPE_PPP_HDLC``, or a control
-                packet's Length is below its fixed fields.
+                Control fields under ``LINKTYPE_PPP_HDLC``; or, on a
+                construction, if a control packet's Length is below its fixed
+                fields, which it counts: LCP discards such a packet
+                (:rfc:`1661#section-5`), as IPCP and IPv6CP do, sharing its
+                format (:rfc:`1332#section-2`, :rfc:`5072#section-3`), and PAP
+                and CHAP count the same fields (:rfc:`1334#section-2.2`,
+                :rfc:`1994#section-4`).
+
+        Warns:
+            ProtocolWarning: If, on a parse or a rebuild, a control packet's
+                Length is below its fixed fields; its data is then empty, as
+                :func:`~pcapkit.utilities.conformance.nonconforming` reads on.
+
+        .. versionchanged:: 1.10.0
+
+           Such a Length is refused on a construction alone, and warned of on a
+           parse (:issue:`3235`).
 
         """
         if length is None:
@@ -224,7 +240,7 @@ class PPP(Link[Data_PPP, Schema_PPP],
         control_packet = None
         if packet is not None:
             if packet.length < 4 and getattr(schema, '__short_read__', None) is None:
-                raise ProtocolError(f'{self.alias}: invalid control packet length: {packet.length}')
+                nonconforming(f'{self.alias}: invalid control packet length: {packet.length}')
             parser, _ = self._lookup_control(schema.protocol)
             control_packet = parser(schema.protocol, packet)
 
@@ -274,6 +290,17 @@ class PPP(Link[Data_PPP, Schema_PPP],
                 ``control_packet`` is missing for a protocol number with a
                 layout, or given for one without; if a field of it does not fit;
                 or if, with ``acfc``, the frame would open with ``0xFF 0x03``.
+
+        Note:
+            A control packet's Length below its fixed fields is not checked
+            here but by :meth:`read`, so :meth:`from_fields` and a call of the
+            class refuse it, while a direct call of this method or of
+            :meth:`pack`, which reads nothing back, makes it.
+
+        .. versionchanged:: 1.10.0
+
+           A direct call makes such a Length rather than refusing it
+           (:issue:`3235`).
 
         """
         protocol_ = self._make_index(protocol, Enum_Protocol, bits=8 if pfc else 16, name='protocol')
@@ -502,8 +529,10 @@ class PPP(Link[Data_PPP, Schema_PPP],
             holds for ``protocol``.
 
         Raises:
-            ProtocolError: If a field does not fit, or ``length`` is short of
-                the fixed fields and the data.
+            ProtocolError: If a field does not fit, or ``length`` would leave
+                some of the data out of the packet read back. A ``length``
+                below the fixed fields with no data is refused by :meth:`read`
+                instead, so a rebuild of a parse that read one round-trips.
 
         """
         data = packet.get('data', b'')
@@ -515,9 +544,9 @@ class PPP(Link[Data_PPP, Schema_PPP],
         length = packet.get('length')
         length = self._make_uint(4 + len(data) if length is None else length, bits=16,
                                  name='control packet length')
-        # NOTE: A shorter Length would read back with the data split off or refused, unless a
-        # rebuild of a cut packet carries it, which ``pack`` cuts back to the octets read (#2761).
-        if length < 4 + len(data) and self.__short_read__ is None:
+        # NOTE: The parse reads at least the fixed fields, so a shorter Length would read back
+        # with the data split off; one below them is ``read``'s to refuse (#3235).
+        if max(length, 4) < 4 + len(data):
             raise ProtocolError(f'{self.alias}: control packet length {length} is short of '
                                 f'{4 + len(data)} octet(s)')
         layout = Schema_ControlPacket.registry[protocol]  # pylint: disable=unsubscriptable-object

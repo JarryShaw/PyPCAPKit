@@ -100,17 +100,21 @@ class NegativeResolvedLengthUnitTests(unittest.TestCase):
                     HTTPv2(io.BytesIO(raw), buflen)
                 self.assertNotIsInstance(ctx.exception, struct.error)
 
-    def test_an_over_padded_data_frame_raises_protocolerror(self) -> None:
-        """``pad_len`` exceeding the payload area, for a ``DATA`` frame."""
+    def test_an_over_padded_data_frame_is_read_on(self) -> None:
+        """``pad_len`` exceeding the payload area, for a ``DATA`` frame: no :exc:`struct.error`.
+
+        RFC 9113 Section 6.1 rules out the Pad Length, which is warned of, and what
+        follows it is read as padding (#3273).
+        """
         from pcapkit.protocols.application.httpv2.protocol import HTTPv2
-        from pcapkit.utilities.exceptions import ProtocolError
+        from pcapkit.utilities.warnings import ProtocolWarning
 
         payload = bytes([20])  # PADDED, pad_len=20, no data and no padding octets follow
         raw = http2_frame_bytes(0x00, 0x08, 1, payload)
 
-        with self.assertRaises(ProtocolError) as ctx:
-            HTTPv2(io.BytesIO(raw), len(raw))
-        self.assertNotIsInstance(ctx.exception, struct.error)
+        with self.assertWarnsRegex(ProtocolWarning, r'invalid pad length: 20'):
+            info = HTTPv2(io.BytesIO(raw), len(raw)).info
+        self.assertEqual((info.pad_len, info.data, info.padding), (20, b'', b''))
 
     def test_a_well_formed_goaway_frame_still_parses_cleanly(self) -> None:
         """Control: a ``GOAWAY`` frame whose buffer matches its declared length.
@@ -124,7 +128,8 @@ class NegativeResolvedLengthUnitTests(unittest.TestCase):
 
         debug = b'ok'
         payload = (5).to_bytes(4, 'big') + (0).to_bytes(4, 'big') + debug
-        raw = http2_frame_bytes(0x07, 0x00, 1, payload)
+        # On stream 0, as RFC 9113 Section 6.8 has a GOAWAY frame (#3273).
+        raw = http2_frame_bytes(0x07, 0x00, 0, payload)
 
         with warnings.catch_warnings(record=True) as caught:
             warnings.simplefilter('always')

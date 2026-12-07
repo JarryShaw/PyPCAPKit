@@ -770,13 +770,16 @@ class SCTPUnitTests(unittest.TestCase):
                 self.assertEqual(getattr(cause, attr), expect)
 
     def test_missing_mandatory_parameter_count_must_match_the_length(self) -> None:
-        from pcapkit.utilities.exceptions import ProtocolError
+        from pcapkit.const.sctp.chunk import Chunk
 
         header = bytes.fromhex('26ab960c1122334400000000')
-        # Declares two missing parameters but carries only one.
-        with self.assertRaises(ProtocolError):
-            self._packet(header + bytes.fromhex(
-                '09' '00' '000e' '0002000a' '00000002' '0007' '0000'))
+        # Declares two missing parameters but carries only one, so the ERROR chunk
+        # keeps its cause area raw (#3221).
+        raw = header + bytes.fromhex('09' '00' '000e' '0002000a' '00000002' '0007' '0000')
+        packet = self._packet(raw)
+        self.assertEqual(packet.info.chunks[Chunk.Operation_Error].error,
+                         bytes.fromhex('0002000a' '00000002' '0007'))
+        self.assertEqual(type(packet).from_data(packet.info).data, raw)
 
     ##########################################################################
     # Unknown chunk types.
@@ -834,7 +837,10 @@ class SCTPUnitTests(unittest.TestCase):
     # Malformed lengths.
     ##########################################################################
 
-    def test_malformed_chunk_lengths_raise(self) -> None:
+    def test_malformed_chunk_lengths(self) -> None:
+        import warnings
+
+        from pcapkit.protocols.transport.sctp.protocol import SCTP
         from pcapkit.utilities.exceptions import ProtocolError
 
         header = bytes.fromhex('26ab960c1122334400000000')
@@ -842,15 +848,24 @@ class SCTPUnitTests(unittest.TestCase):
         # while still spanning exactly the bytes supplied -- so the failure is
         # the read handler rejecting the length, not the schema running off the
         # end of the buffer.
-        cases = {
-            # DATA carries no user data, but RFC 9260 3.3.1 requires at least
-            # one byte, i.e. a length above 16.
-            'data': '00' '03' '0010' '0a0b0c0d' '0001' '0002' '0000003c',
-            # INIT is shorter than its own mandatory fixed fields.
-            'init': '01' '00' '0010' '11223344' '0001a000' '000a' '000a' '55667788',
+        refused = {
             # SACK declares three gap ack blocks but a length that fits two.
             'sack': '03' '00' '0018' '0000000c' '00001234' '0003' '0000'
                     '0002' '0003' '0005' '0005',
+        }
+        for name, body in refused.items():
+            with self.subTest(chunk=name):
+                with self.assertRaises(ProtocolError):
+                    self._packet(header + bytes.fromhex(body))
+
+        # A length the chunk's fields disagree with is the chunk list's to report,
+        # which reads the chunk on, and its rebuild writes the octets read (#3258).
+        reported = {
+            # DATA is shorter than its own fixed fields, 16 octets; one of 16,
+            # with no user data, parses (#3215).
+            'data': '00' '03' '000f' '0a0b0c0d' '0001' '0002' '0000003c',
+            # INIT is shorter than its own mandatory fixed fields.
+            'init': '01' '00' '0010' '11223344' '0001a000' '000a' '000a' '55667788',
             # SHUTDOWN must be exactly 8.
             'shutdown': '07' '00' '0004' '0a0b0c10',
             # SHUTDOWN ACK must be exactly 4. The schema reads only the
@@ -863,10 +878,13 @@ class SCTPUnitTests(unittest.TestCase):
             # SHUTDOWN COMPLETE must be exactly 4.
             'shutdown_complete': '0e' '00' '0008' '0e000004',
         }
-        for name, body in cases.items():
-            with self.subTest(chunk=name):
-                with self.assertRaises(ProtocolError):
-                    self._packet(header + bytes.fromhex(body))
+        for name, body in reported.items():
+            raw = header + bytes.fromhex(body)
+            with self.subTest(chunk=name), warnings.catch_warnings(record=True) as caught:
+                warnings.simplefilter('always')
+                packet = self._packet(raw)
+                self.assertEqual(bytes(SCTP.from_data(packet.info)).hex(), raw.hex())
+                self.assertTrue(any('Length disagrees with its fields' in str(item.message) for item in caught))
 
     def test_data_chunk_constructor_requires_user_data(self) -> None:
         from pcapkit.const.sctp.chunk import Chunk

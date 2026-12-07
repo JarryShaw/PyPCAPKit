@@ -96,6 +96,61 @@ header 12 octets long. The fields of the packet type, then the options, follow.
    .. automethod:: _make_opt_elapsed_time
    .. automethod:: _make_opt_data_checksum
    .. automethod:: _verify_pseudo_checksum
+   .. automethod:: _check_option_length
+
+.. _mimic-mode-dccp:
+
+Mimic Mode
+----------
+
+Under :envvar:`PCAPKIT_MIMIC`, each site below follows the engine it names,
+by the rules on :ref:`Engine Support <mimic-mode>`.
+
+.. list-table::
+   :header-rows: 1
+   :widths: 26 14 60
+   :merge-leading:
+
+   * - Site
+     - Value
+     - Behaviour
+   * - DCCP, an option's Length, :meth:`DCCP._check_option_length
+       <pcapkit.protocols.transport.dccp.protocol.DCCP._check_option_length>`
+     - unset
+     - an NDP Count Length outside ``3`` to ``8`` (:rfc:`4340#section-7.7`), a
+       Timestamp or Data Checksum Length other than ``6``
+       (:rfc:`4340#section-13.1`, :rfc:`4340#section-9.3`), a Timestamp Echo
+       Length other than ``6``, ``8`` or ``10`` (:rfc:`4340#section-13.3`), an
+       Elapsed Time Length other than ``4`` or ``6`` (:rfc:`4340#section-13.2`)
+       and a CCID 3 Loss Event Rate or Receive Rate Length other than ``6``
+       (:rfc:`4342#section-8.5`, :rfc:`4342#section-8.3`) warn on a parse and
+       are refused on a construction, and the option is read by its Length.
+       Those two are checked whatever CCID was negotiated, which a packet
+       cannot tell, as Wireshark's ``dissect_options`` does: though
+       :rfc:`4340#section-10.3` lets another CCID give them another meaning, a
+       construction of either at a Length other than ``6`` is refused under any
+       CCID. A Loss Intervals Length is not checked, as
+       :rfc:`4342#section-8.6` leaves it variable
+   * -
+     - ``wireshark``
+     - as unset, as ``dissect_options`` flags each with
+       ``ei_dccp_option_len_bad`` and reads on, and checks no Loss Intervals
+       Length either; but an NDP Count of Length ``2`` is refused, as on a
+       protocol tree its zero-octet ``FT_UINT64`` makes ``get_uint64_value``
+       throw ``ReportedBoundsError`` (:file:`dissectors/packet-dccp.c`,
+       :file:`proto.c`)
+   * -
+     - ``dpkt``
+     - as unset, since DPKT reads no DCCP: ``IP.unpack`` and ``IP6.unpack``
+       keep the payload of protocol 33 as octets, as ``__load_protos`` finds
+       no module for its ``IP_PROTO_SEP`` (:file:`dpkt/ip.py`,
+       :file:`dpkt/ip6.py`)
+   * -
+     - ``scapy``
+     - as unset, since Scapy has no DCCP layer: ``IP`` and ``IPv6`` keep the
+       payload of protocol 33 as ``Raw``, through
+       ``Packet.default_payload_class`` and ``ipv6nhcls``
+       (:file:`scapy/packet.py`, :file:`scapy/layers/inet6.py`)
 
 Header Schemas
 --------------
@@ -265,6 +320,9 @@ Constants
 .. autodata:: pcapkit.protocols.transport.dccp.const.DCCP_MAX_HEADER_LEN
 
 .. autodata:: pcapkit.protocols.transport.dccp.const.DCCP_SINGLE_OCTET_OPTION_MAX
+
+.. autodata:: pcapkit.protocols.transport.dccp.const.OPTION_LENGTHS
+   :no-value:
 
 .. autodata:: pcapkit.protocols.transport.dccp.const.ACK_TYPES
    :no-value:

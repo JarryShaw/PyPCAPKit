@@ -33,7 +33,7 @@ import textwrap
 import unittest
 from typing import TYPE_CHECKING
 
-from tests._support import bash_argv
+from tests._support import bash_argv, scale_timeout
 from tests._workflows import WORKFLOWS, load, pinned
 from tests.project.test_discussion_report_2030 import (BASH, CATEGORY, FAKE_PYTHON, MARKER, RUN, SCRIPT,
                                                        _FakeGitHub, evaluate)
@@ -67,7 +67,7 @@ def run_step(name: 'str', cwd: 'pathlib.Path', env: 'dict[str, str]') -> 'subpro
     script = cwd.parent / 'step.sh'
     script.write_text(named(name)['run'], encoding='utf-8')
     return subprocess.run(bash_argv('-eo', 'pipefail', str(script), executable=str(BASH)),  # nosec: B603
-                          cwd=cwd, env=env, capture_output=True, text=True, check=False, timeout=120)
+                          cwd=cwd, env=env, capture_output=True, text=True, check=False, timeout=scale_timeout(120))
 
 
 def alert(number: 'int', rule: 'str', level: 'str', security: 'str' = '', path: 'str' = 'pcapkit/a.py',
@@ -239,7 +239,7 @@ class TestTheReport(unittest.TestCase):
         self.output.write_text('', encoding='utf-8')
         done = subprocess.run([sys.executable, str(REPORTER), '--result', result,  # nosec: B603
                                '--report', str(self.report)],
-                              env=env, capture_output=True, text=True, check=False, timeout=60)
+                              env=env, capture_output=True, text=True, check=False, timeout=scale_timeout(60))
         self.assertEqual(done.returncode, 0, done.stdout + done.stderr)
         return done, self.report.read_text(encoding='utf-8'), self.output.read_text(encoding='utf-8')
 

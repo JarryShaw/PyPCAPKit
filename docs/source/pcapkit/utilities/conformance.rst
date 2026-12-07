@@ -1,0 +1,20 @@
+Format and Value Rules
+======================
+
+.. module:: pcapkit.utilities.conformance
+
+:mod:`pcapkit.utilities.conformance` holds what a reader calls where a value it can
+read past is wrong, as ruled on :issue:`3234`: :func:`nonconforming` where the value
+breaks a format or value rule its specification sets -- a length cap, a reserved or
+must-be-zero field, an out-of-range value, a forbidden combination -- and
+:func:`anomalous` where the specification is silent but the value is odd. A
+construction is refused the first and a parse warns of it, while both only warn of the
+second, unless the engine :mod:`pcapkit` is set to mimic accepts or refuses the value.
+A failure that leaves nothing more to decode is neither, and its parse still refuses.
+The protocols share these, and they import :mod:`pcapkit` only from
+:mod:`pcapkit.utilities`, so they live there (:ref:`utilities-or-corekit`).
+
+.. versionadded:: 1.10.0
+
+.. autofunction:: pcapkit.utilities.conformance.nonconforming
+.. autofunction:: pcapkit.utilities.conformance.anomalous

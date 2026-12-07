@@ -8,7 +8,9 @@
 # Distribution` step writes, and the benchmark's image digests, which its
 # Dockerfile takes from examples/benchmark/python-images.txt.
 # The pip entry's `exclude-paths` keeps conda/requirements.txt out: the `/` job
-# otherwise reads requirements files one directory down, conda/ included.
+# otherwise reads requirements files one directory down, conda/ included, and so
+# .github/constraints.txt, the Scapy pin of every CI install (#3404): dependabot-core's
+# SharedFileFetcher#req_files_for_dir reads each directory the root lists.
 # Every entry's `target-branch` is `develop`, which carries the next minor
 # (#2942); `main` is the released line.
 

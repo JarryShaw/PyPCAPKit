@@ -40,6 +40,7 @@ from pcapkit.utilities import exceptions
 from pcapkit.utilities.exceptions import EnumValueError, IntError
 from pcapkit.utilities.logging import DEVMODE
 from pcapkit.utilities.logging import logger as package_logger
+from tests._support import scale_timeout
 from tests.utilities._harness import capture
 
 if TYPE_CHECKING:
@@ -229,7 +230,7 @@ class QuietRaiseTests(_HookGuard):
         ''')
         env = dict(os.environ, PCAPKIT_DEVMODE='0', PYTHONSAFEPATH='1', PYTHONPATH=REPO_ROOT)
         proc = subprocess.run([sys.executable, '-c', code], capture_output=True,  # nosec B603
-                              text=True, env=env, timeout=60, check=False)
+                              text=True, env=env, timeout=scale_timeout(60), check=False)
         lines = proc.stderr.strip().splitlines()
         self.assertEqual(proc.returncode, 1, proc.stderr)
         self.assertNotIn('[CRITICAL]', proc.stderr, 'the miss was logged')

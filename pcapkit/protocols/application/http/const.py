@@ -27,6 +27,8 @@ _HTTP2_PREFACE = b'PRI * HTTP/2.0\r\n\r\nSM\r\n\r\n'
 #: <pcapkit.protocols.application.http.protocol.HTTP._guess_version>` checks a bare
 #: frame against this before its HTTP/2 trial parse; see
 #: :func:`~pcapkit.protocols.application.http.protocol._test_http2_frame`.
+#: :meth:`HTTPv2.read <pcapkit.protocols.application.httpv2.protocol.HTTPv2.read>`
+#: warns of a frame on a stream its type is not sent on (:issue:`3273`).
 _HTTP2_FRAME_RULES = {
     0x0: (0x09, True),    # DATA: END_STREAM, PADDED (Section 6.1)
     0x1: (0x2D, True),    # HEADERS: END_STREAM, END_HEADERS, PADDED, PRIORITY (Section 6.2)
@@ -40,6 +42,17 @@ _HTTP2_FRAME_RULES = {
     0x9: (0x04, True),    # CONTINUATION: END_HEADERS (Section 6.10)
 }  # type: dict[int, tuple[int, Optional[bool]]]
 
+#: Octets the payload of each frame type of fixed size takes, by type:
+#: :meth:`HTTPv2._check_size
+#: <pcapkit.protocols.application.httpv2.protocol.HTTPv2._check_size>` warns of a
+#: frame whose Length is another (:issue:`3273`).
+_HTTP2_FRAME_SIZE = {
+    0x2: 5,  # PRIORITY (Section 6.3)
+    0x3: 4,  # RST_STREAM (Section 6.4)
+    0x6: 8,  # PING (Section 6.7)
+    0x8: 4,  # WINDOW_UPDATE (Section 6.9)
+}  # type: dict[int, int]
+
 # HTTP method token, case-sensitive (RFC 9110, section 9.1). Anchored at the end
 # too, as ``re.match`` anchors only at the start and would take ``G`` of ``Get``.
 _RE_METHOD = re.compile(rb"(?P<method>[A-Z][A-Z-]*)\Z")  # RFC 9110, section 16.1.1, 9.1, 5.6.2
@@ -49,6 +62,12 @@ _RE_VERSION = re.compile(rb"HTTP/(?P<version>\d\.\d)")
 # is: ``HTTPv1`` takes ``int()`` of the raw token, so a prefix match would let
 # ``200x`` through to a bare ``ValueError`` rather than a ``ProtocolError``.
 _RE_STATUS = re.compile(rb'\d{3}\Z')
+
+#: A field name, a ``token`` (:rfc:`9110#section-5.1`, :rfc:`9110#section-5.6.2`).
+_RE_TOKEN = re.compile(rb"[!#$%&'*+\-.^_`|~0-9A-Za-z]+\Z")
+#: A field name Wireshark's ``is_token_char`` accepts, which takes ``\`` but not ``'``
+#: (:file:`dissectors/packet-http.c`).
+_RE_WIRESHARK_TOKEN = re.compile(rb"[!#$%&\\*+\-.^_`|~0-9A-Za-z]+\Z")
 
 # The HTTP/2 preface's header block, ``PRI * HTTP/2.0``, as ``HTTPv1.read`` splits
 # it off at the first CRLFCRLF. The patterns above accept it, so

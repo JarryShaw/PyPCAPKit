@@ -395,23 +395,45 @@ class DiffieHellmanParameter(Parameter):
 
 @info_final
 class HIPTransformParameter(Parameter):
-    """Data model for HIP ``HIP_TRANSFORM`` parameter."""
+    """Data model for HIP ``HIP_TRANSFORM`` parameter.
 
-    #: Suite IDs.
+    .. versionchanged:: 1.10.0
+
+       New field ``excess`` (:issue:`3420`).
+
+    """
+
+    #: Suite IDs, the first six a recipient accepts (:rfc:`5201#section-5.2.7`),
+    #: or every one under :data:`~pcapkit.utilities.config.MIMIC` ``'wireshark'``.
     suite_id: 'tuple[Suite, ...]'
 
     if TYPE_CHECKING:
+        #: Octets of the Suite IDs past the sixth, which a recipient drops,
+        #: present only when there are any.
+        excess: 'bytes'
+
         def __init__(self, type: 'Enum_Parameter', critical: 'bool', length: 'int', suite_id: 'tuple[Suite, ...]') -> 'None': ...  # pylint: disable=unused-argument,multiple-statements,redefined-builtin,super-init-not-called,line-too-long
 
 
 @info_final
 class HIPCipherParameter(Parameter):
-    """Data model for HIP ``HIP_CIPHER`` parameter."""
+    """Data model for HIP ``HIP_CIPHER`` parameter.
 
-    #: Cipher IDs.
+    .. versionchanged:: 1.10.0
+
+       New field ``excess`` (:issue:`3413`).
+
+    """
+
+    #: Cipher IDs, the first six a recipient accepts (:rfc:`7401#section-5.2.8`),
+    #: or every one under :data:`~pcapkit.utilities.config.MIMIC` ``'wireshark'``.
     cipher_id: 'tuple[Cipher, ...]'
 
     if TYPE_CHECKING:
+        #: Octets of the Cipher IDs past the sixth, which a recipient drops,
+        #: present only when there are any.
+        excess: 'bytes'
+
         def __init__(self, type: 'Enum_Parameter', critical: 'bool', length: 'int', cipher_id: 'tuple[Cipher, ...]') -> 'None': ...  # pylint: disable=unused-argument,multiple-statements,redefined-builtin,super-init-not-called,line-too-long
 
 
@@ -423,14 +445,23 @@ class NATTraversalModeParameter(Parameter):
 
        New required field ``reserved`` (:issue:`1223`).
 
+    .. versionchanged:: 1.10.0
+
+       New field ``excess`` (:issue:`3420`).
+
     """
 
     #: The two reserved octets, as captured.
     reserved: 'bytes'
-    #: Mode IDs.
+    #: Mode IDs, the first six a recipient accepts (:rfc:`5770#section-5.4`),
+    #: or every one under :data:`~pcapkit.utilities.config.MIMIC` ``'wireshark'``.
     mode_id: 'tuple[NATTraversal, ...]'
 
     if TYPE_CHECKING:
+        #: Octets of the Mode IDs past the sixth, which a recipient drops,
+        #: present only when there are any.
+        excess: 'bytes'
+
         def __init__(self, type: 'Enum_Parameter', critical: 'bool', length: 'int', reserved: 'bytes', mode_id: 'tuple[NATTraversal, ...]') -> 'None': ...  # pylint: disable=unused-argument,multiple-statements,redefined-builtin,super-init-not-called,line-too-long
 
 
@@ -760,7 +791,8 @@ class ESPTransformParameter(Parameter):
 
     #: The two reserved octets, as captured.
     reserved: 'bytes'
-    #: ESP transform.
+    #: Suite IDs, every one, as a recipient handles more than the six a sender
+    #: sends (:rfc:`7402#section-5.1.2`).
     suite_id: 'tuple[ESPTransformSuite, ...]'
 
     if TYPE_CHECKING:
@@ -1128,12 +1160,22 @@ class FromParameter(Parameter):
 
 @info_final
 class RVSHMACParameter(Parameter):
-    """Data model for HIP ``RVS_HMAC`` parameter."""
+    """Data model for HIP ``RVS_HMAC`` parameter.
+
+    .. versionchanged:: 1.10.0
+
+       New optional field ``hmac_status`` (:issue:`3187`).
+
+    """
 
     #: HMAC value.
     hmac: 'bytes'
 
     if TYPE_CHECKING:
+        #: Outcome of verifying :attr:`hmac`, present only when a
+        #: :class:`~pcapkit.protocols.internet.hip.protocol.HIPContext` was supplied.
+        hmac_status: 'HIPAuthStatus'
+
         def __init__(self, type: 'Enum_Parameter', critical: 'bool', length: 'int', hmac: 'bytes') -> 'None': ...  # pylint: disable=unused-argument,multiple-statements,redefined-builtin,super-init-not-called,line-too-long
 
 
@@ -1150,10 +1192,20 @@ class ViaRVSParameter(Parameter):
 
 @info_final
 class RelayHMACParameter(Parameter):
-    """Data model for HIP ``RELAY_HMAC`` parameter."""
+    """Data model for HIP ``RELAY_HMAC`` parameter.
+
+    .. versionchanged:: 1.10.0
+
+       New optional field ``hmac_status`` (:issue:`3187`).
+
+    """
 
     #: HMAC value.
     hmac: 'bytes'
 
     if TYPE_CHECKING:
+        #: Outcome of verifying :attr:`hmac`, present only when a
+        #: :class:`~pcapkit.protocols.internet.hip.protocol.HIPContext` was supplied.
+        hmac_status: 'HIPAuthStatus'
+
         def __init__(self, type: 'Enum_Parameter', critical: 'bool', length: 'int', hmac: 'bytes') -> 'None': ...  # pylint: disable=unused-argument,multiple-statements,redefined-builtin,super-init-not-called,line-too-long

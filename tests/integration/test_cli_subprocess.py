@@ -20,7 +20,7 @@ import subprocess  # nosec: B404
 import sys
 import unittest
 
-from tests._support import sample_path
+from tests._support import sample_path, scale_timeout
 from tests._tiers import ROOT
 from tests.integration._helpers import HAS_EMOJI, HAS_RUNTIME, EndToEndTestCase
 
@@ -70,7 +70,7 @@ class CommandLineTests(EndToEndTestCase):
         completed = subprocess.run(  # nosec: B603
             [sys.executable, '-m', 'pcapkit', *args],
             cwd=str(self.tmp_path), capture_output=True, text=True,
-            timeout=TIMEOUT, check=False, env=cli_environment(),
+            timeout=scale_timeout(TIMEOUT), check=False, env=cli_environment(),
         )
         if expect is not None:
             self.assertEqual(completed.returncode, expect,
@@ -202,7 +202,7 @@ class ConsoleScriptTests(EndToEndTestCase):
         completed = subprocess.run(  # nosec: B603
             [str(CLI_SCRIPT), sample_path('arp.pcap'), '-o', 'report', '-j', '-a'],
             cwd=str(self.tmp_path), capture_output=True, text=True,
-            timeout=TIMEOUT, check=False, env=cli_environment(),
+            timeout=scale_timeout(TIMEOUT), check=False, env=cli_environment(),
         )
 
         self.assertEqual(completed.returncode, 0, completed.stderr)
