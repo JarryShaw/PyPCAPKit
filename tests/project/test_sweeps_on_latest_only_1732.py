@@ -77,10 +77,11 @@ CONSUMERS = ('coverage-comment.yml', 'deploy-pages.yml', 'cron-vendor.yml', 'cro
 #: The workflows that wait on "Experimental Tests" completing, to post its report alone (#2030).
 REPORTERS = ('ci-reports.yml',)
 #: Each job's ``timeout-minutes``, and its capped steps', by ``id``: ``test``'s are
-#: main's, ``experimental``'s are sized for a part of GraalPy's leg (#3320: about 1.5 times
-#: its slowest part, in job 141973529065).
+#: main's, with a KTLO leg's tests capped less (#3479), ``experimental``'s are sized for a part of
+#: GraalPy's leg (#3320: about 1.5 times its slowest part, in job 141973529065).
 #: The watcher's interpreter and its requests are capped too (#1938).
-CAPS = {JOB: (45, {}), LATEST_TIER: (45, {}),
+KTLO_TESTS_CAP = '${{ matrix.ktlo && 40 || 45 }}'
+CAPS = {JOB: (45, {'tests': KTLO_TESTS_CAP}), LATEST_TIER: (45, {'tests': KTLO_TESTS_CAP}),
         EXPERIMENTAL: (170, {'python': 5, 'install': 10, 'watcher-python': 1, 'watcher': 1, 'tests': 150})}
 #: A pytest-xdist worker count on a command line: ``-n X``, ``-nX``, ``--numprocesses X`` or
 #: ``--numprocesses=X``, with or without ``--dist`` after it.
@@ -649,14 +650,18 @@ class TestTheExperimentalLegsAreAWorkflowOfTheirOwn(unittest.TestCase):
         self.assertEqual(self.unit['jobs']['unittest-ordering']['needs'], ['test'])
 
     def test_the_caps(self) -> None:
-        """``test``'s are main's; ``experimental``'s fit GraalPy, each step's under the job's."""
+        """``test``'s are main's; ``experimental``'s fit GraalPy, each step's under the job's.
+
+        #3479: a cap by leg is :mod:`tests.project.test_ktlo_test_steps_end_first_3479`'s to sum.
+
+        """
         for where, (cap, steps) in CAPS.items():
             spec = job(*where)
             with self.subTest(job=where):
                 self.assertEqual(spec['timeout-minutes'], cap)
                 self.assertEqual({entry.get('id'): entry['timeout-minutes']
                                   for entry in spec['steps'] if 'timeout-minutes' in entry}, steps)
-                self.assertLess(sum(steps.values()), cap)
+                self.assertLess(sum(value for value in steps.values() if isinstance(value, int)), cap)
 
     def test_a_failure_never_turns_the_run_red(self) -> None:
         """Job-level ``continue-on-error`` there and on the KTLO jobs alone: a ``test`` leg's failure must still fail its gate.
