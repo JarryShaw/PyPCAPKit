@@ -191,8 +191,8 @@ Data Model
    :show-inheritance:
 
 See :doc:`ssl` for ``ClientHello``, ``ServerHello``, ``EncryptedExtensions``,
-``Handshake``, ``Extension`` and its decoded bodies, ``Alert`` and
-``ChangeCipherSpec``, shared verbatim with
+``Handshake``, ``Extension`` and its decoded bodies, ``ServerShareTail``,
+``Alert`` and ``ChangeCipherSpec``, shared verbatim with
 :class:`~pcapkit.protocols.application.dtls.protocol.DTLS`.
 
 Constants

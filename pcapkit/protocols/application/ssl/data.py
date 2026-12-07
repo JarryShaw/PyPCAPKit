@@ -41,7 +41,7 @@ __all__ = [
     'PskKeyExchangeModes', 'ECHClientHelloOuter', 'ECHClientHelloInner', 'ECHHelloRetryRequest',
     'ECHEncryptedExtensions', 'ECHConfig', 'ECHConfigContents', 'HpkeKeyConfig',
     'HpkeSymmetricCipherSuite', 'ECHConfigExtension', 'RenegotiationInfo',
-    'Alert', 'ChangeCipherSpec',
+    'ServerShareTail', 'Alert', 'ChangeCipherSpec',
 ]
 
 
@@ -843,6 +843,28 @@ class Handshake(Data):
 
     if TYPE_CHECKING:
         def __init__(self, msg_type: 'Enum_HandshakeType', length: 'int', body: 'Union[ClientHello, ServerHello, EncryptedExtensions, bytes]') -> 'None': ...  # pylint: disable=unused-argument,super-init-not-called,multiple-statements,line-too-long
+
+
+@info_final
+class ServerShareTail(Data):
+    """Data model for the octets after a TLS ``ServerHello``'s ``KeyShareEntry``, which
+    follow the hello in its record's content with :data:`~pcapkit.utilities.config.MIMIC`
+    at ``'scapy'``, as Scapy 2.8.0 reads them as the record's next message (:issue:`3443`).
+
+    Built right after a TLS ``ServerHello`` whose first ``key_share`` is a
+    ``KeyShareServerHello``, the octets are written after that share's ``KeyShareEntry``,
+    inside the hello's ``length``; anywhere else, they are written as octets of their own,
+    outside any message's ``length``.
+
+    .. versionadded:: 1.10.0
+
+    """
+
+    #: The octets, which the hello's ``length`` counts where read.
+    data: 'bytes'
+
+    if TYPE_CHECKING:
+        def __init__(self, data: 'bytes') -> 'None': ...  # pylint: disable=unused-argument,super-init-not-called,multiple-statements
 
 
 @info_final

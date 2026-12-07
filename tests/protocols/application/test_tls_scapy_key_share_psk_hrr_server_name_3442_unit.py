@@ -245,11 +245,9 @@ CONTROLS = {
         ('TLS13HelloRetryRequest', 'TLS_Ext_ServerName'), b''),
 }
 
-#: The departures: a ``ClientHello`` repeating a group before a key Scapy cannot import, which Scapy
-#: stops checking at; and a ``ServerHello``'s octet after its ``KeyShareEntry``, from which Scapy
-#: reads the record on.
+#: The departure: a ``ClientHello`` repeating a group before a key Scapy cannot import, which Scapy
+#: stops checking at. Octets after a ``ServerHello``'s ``KeyShareEntry`` are #3443's.
 REPEATED = tls_record(client(ext(51, vec(X25519 + X25519 + b'\x00\x1d' + vec(bytes(31))))))
-TRAILING = tls_record(server(ext(51, X25519 + b'\x00')))
 
 #: A TCP segment from port 50000 to 443 (RFC 9293 section 3.1), whose payload follows.
 TCP_HEADER = b'\xc3\x50\x01\xbb' + bytes(8) + b'\x50\x18\xff\xff' + bytes(4)
@@ -522,17 +520,13 @@ class ScapyTests(_Case):
             self.assertEqual(messages, [])
 
     @unittest.skipUnless(HAS_CRYPTOGRAPHY, 'cryptography not installed')
-    def test_the_departures(self) -> None:
-        """A repeated group is checked on past, and octets after a ``server_share`` are the extension's."""
+    def test_the_departure(self) -> None:
+        """A repeated group is checked on past."""
         from pcapkit.protocols.application.tls.protocol import TLS
         from pcapkit.utilities.exceptions import ProtocolError
 
         with mimic('scapy'), self.assertRaisesRegex(ProtocolError, r'invalid key_exchange: not a public key'):
             TLS(REPEATED, len(REPEATED))
-        with mimic('scapy'), reported() as messages:
-            parsed = TLS(TRAILING, len(TRAILING))
-            self.assertEqual(self.data(parsed.info, 51), X25519 + b'\x00')
-        self.assertEqual(messages, [])
 
     def test_a_dtls_record_reads_as_unset(self) -> None:
         from pcapkit.protocols.application.dtls.protocol import DTLS
@@ -702,19 +696,14 @@ class TheInstalledScapyTests(unittest.TestCase):
         self.assertEqual(len(hello.random_bytes), 28)
         self.assertEqual(self.handler.records, [])
 
-    def test_the_departures(self) -> None:
-        """Scapy stops checking shares at a repeated group, logging it, and reads a record on from the
-        octets after a ``ServerHello``'s ``KeyShareEntry``."""
-        from scapy.layers.tls.handshake import TLSClientHello, TLSServerHello
+    def test_the_departure(self) -> None:
+        """Scapy stops checking shares at a repeated group, logging it."""
+        from scapy.layers.tls.handshake import TLSClientHello
         from scapy.layers.tls.record import TLS
-        from scapy.packet import Raw
 
         self.assertEqual([type(message) for message in TLS(REPEATED).msg], [TLSClientHello])
         self.assertEqual([record.getMessage().split(' [')[0] for record in self.handler.records],
                          ['TLS: group 29 used twice in the same ClientHello'])
-        messages = TLS(TRAILING).msg
-        self.assertEqual([type(message) for message in messages], [TLSServerHello, Raw])
-        self.assertEqual(messages[1].load, b'\x00')
 
 
 if __name__ == '__main__':
