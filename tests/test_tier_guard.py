@@ -1443,10 +1443,10 @@ class DependencyRequirementTests(unittest.TestCase):
         """Spot checks on the extras the rest of this suite reasons about."""
         declared = _dependency_gates.declared_requirements()
 
-        # A second line caps PyPy below 3.11 (#2040), and neither holds on PyPy 3.12 (#3201).
+        # A second line caps PyPy below 3.11 (#2040).
         self.assertEqual(
             [requirement.text for requirement in declared['crypto']],
-            ["cryptography>=3.4; platform_python_implementation != 'PyPy' or python_version == '3.11'",
+            ["cryptography>=3.4; platform_python_implementation != 'PyPy' or python_version >= '3.11'",
              "cryptography>=3.4,<46; platform_python_implementation == 'PyPy' and python_version < '3.11'"])
         self.assertTrue(_dependency_gates.provided_by(declared['NGAP'], 'pycrate'))
         self.assertTrue(_dependency_gates.provided_by(declared['cli'], 'emoji'))
@@ -2259,7 +2259,7 @@ class DependencyGateCoverageTests(unittest.TestCase):
         """#3201: a gate PyPy's install cannot satisfy is in a ``LATEST`` module, or recorded.
 
         :func:`~tests._dependency_gates.dependency_gate_gaps` credits the ``test``
-        job's ``crypto`` with ``cryptography`` on every leg, PyPy 3.12's included.
+        extra's ``lxml`` to every leg, PyPy's included, as it evaluates no marker.
         No PyPy leg runs a ``LATEST`` module, so a gate there cannot skip on one; a
         gate in an ``ALL``-tier module does, so its entry names the module.
 
@@ -2500,9 +2500,9 @@ class DependencyGateFalsifiabilityTests(unittest.TestCase):
             'the exclusion list would swallow the gap this test relies on'
         )
 
-    def test_moving_a_crypto_gate_to_the_all_tier_is_caught(self) -> None:
-        """#3201: the ESP module in the ``ALL`` tier would skip its crypto tests on PyPy 3.12."""
-        moved = 'tests/protocols/internet/test_esp_unit.py'
+    def test_moving_an_lxml_gate_to_the_all_tier_is_caught(self) -> None:
+        """#3201: the CI Timing module in the ``ALL`` tier would skip its lxml tests on PyPy."""
+        moved = 'tests/project/test_ci_timing.py'
         module_tier = _tiers.module_tier
 
         def tier(path: 'pathlib.Path | str') -> 'str':
@@ -2510,8 +2510,8 @@ class DependencyGateFalsifiabilityTests(unittest.TestCase):
 
         with unittest.mock.patch.object(_tiers, 'module_tier', tier):
             derived = _dependency_gates.pypy_dark_modules()
-        self.assertIn(moved, derived['cryptography'])
-        self.assertNotIn(moved, _dependency_gates.PYPY_EXCLUSIONS['cryptography'].modules)
+        self.assertIn(moved, derived['lxml'])
+        self.assertNotIn(moved, _dependency_gates.PYPY_EXCLUSIONS['lxml'].modules)
 
     def test_dropping_isort_from_the_test_extra_is_caught(self) -> None:
         """#766's own prediction, measured: the gap the install line closes is real.

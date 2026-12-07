@@ -1,8 +1,8 @@
 # -*- coding: utf-8 -*-
-"""#3201: the ``crypto`` and ``all`` extras leave ``cryptography`` out on PyPy 3.12 onwards.
+"""#3201, #3461: which ``cryptography`` the ``crypto`` and ``all`` extras ask for on PyPy.
 
-No release ships a ``pp312`` wheel, and one built from the sdist fails to import
-there, missing ``PyPy*`` C-API symbols. Each extra's requirements are read from
+PyPy 3.10 is capped below 46 (#2040); PyPy 3.11 and 3.12 take the newest release,
+whose sdist builds and imports on PyPy 8.1.1 (#3461). Each extra's requirements are read from
 :file:`pyproject.toml` and evaluated with :mod:`packaging.markers`, in the marker
 environments of #2040's test. The same evaluation derives
 :data:`tests._dependency_gates.PYPY_EXCLUSIONS`, which the dependency-gate guard reads.
@@ -45,7 +45,7 @@ EXPECTED = (
     ('CPython', '3.12', 'included'),
     ('PyPy', '3.10', 'capped'),
     ('PyPy', '3.11', 'included'),
-    ('PyPy', '3.12', 'excluded'),
+    ('PyPy', '3.12', 'included'),
 )
 
 
@@ -69,7 +69,7 @@ class TestCryptographyOnPyPy312(unittest.TestCase):
         self.assertEqual(len(found), 1, [str(requirement) for requirement in found])
         return 'included' if FIRST_WITHOUT_PP310 in found[0].specifier else 'capped'
 
-    def test_pypy312_goes_without_cryptography(self) -> 'None':
+    def test_each_interpreter_gets_its_cryptography(self) -> 'None':
         for extra in ('crypto', 'all'):
             with self.subTest(extra=extra):
                 self.assertEqual(
