@@ -825,7 +825,8 @@ so an artifact-service outage cannot fail a leg. pytest writes one ``<testcase>`
 many subtests it runs -- about 0.6 MB per unit leg (estimate) -- but the suite's
 ``tests=`` count includes subtests, so the review reads each testcase's ``time``. The
 ordering, ``gate``, ``engine-tests`` and ``pypcap-parity`` legs write no file, and nor
-does a leg killed at its cap, since pytest writes it at session end.
+does a leg killed at its cap, since pytest writes it at session end; a
+:ref:`KTLO <ktlo-tier>` leg's ``timeout`` ends that session first (:issue:`3479`).
 
 A HARD threshold fails the run with status 1, and GitHub emails a scheduled
 workflow's failure to whoever last edited its cron line; a WARN is an annotation. A
@@ -920,8 +921,9 @@ required context names, and on every :ref:`KTLO <ktlo-tier>` leg, a job whose na
 (:issue:`1633`). A job whose name ends in ``(experimental)`` counts by its workflow, not
 its name.
 The finding keeps its ``H`` id and says it is non-blocking. A
-KTLO leg past its job's ``timeout-minutes`` is still cancelled, and its check run
-reads red, though since :issue:`1738` nothing gating waits on it, so that warning is worth
+KTLO leg's tests end before its job's ``timeout-minutes``, failing as a warning
+(:issue:`3479`), and a leg past that cap is still cancelled, and its check run
+reads red, though since :issue:`1738` nothing gating waits on it, so that finding is worth
 acting on before the cap.
 
 A job's trend, and so its ``H4``, is fitted only on the runs that reached its test
@@ -1233,10 +1235,24 @@ same way:
   failing when a job fails" (`Workflow syntax
   <https://docs.github.com/en/actions/reference/workflows-and-actions/workflow-syntax#jobsjob_idcontinue-on-error>`__),
   so the Unit Tests run its ``workflow_run`` consumers read stays green.
+* A KTLO leg's tests end before its job's cap, since a job past its
+  ``timeout-minutes`` is cancelled and reads red (:issue:`3479`). GNU's ``timeout``
+  (:issue:`2020`) sends the tests' process group SIGINT, where a step's own cap
+  signals its shell alone, so pytest still writes its JUnit file and the step fails
+  as any other: at 35 minutes in ``Run unit tests``, 20 in ``integration``'s and
+  ``pypcap-parity``'s ``Run full test suite``, and 5 a cell in ``engine-tests``' KTLO
+  cells, then SIGKILL 2 minutes on, 1 for a cell. The step's cap, of 40, 25 or 10
+  minutes, is the backstop, and leaves at least 5 of its job's minutes for the job's
+  other steps, which took at most 2.7 (job 143996526719), or 8.2 of ``engine-tests``' 20
+  (job 143664583319). The tests took at most 25.4 minutes (job 146807974717), but a
+  runner about 4 times slow can pass 35, as job 143996526719's 3.10 tests took 36.7:
+  such a leg ends as a warning with a partial run, not red. A supported leg's cap is
+  its job's.
 
 Errors remain on a failed KTLO step, though none changes a conclusion: the
-runner's ``Process completed with exit code N.`` for a ``run:`` step, and an
-action's own. And :issue:`1634`'s tag check still blocks the ``pypi`` KTLO legs: it fails
+runner's ``Process completed with exit code N.`` for a ``run:`` step, its ``has timed
+out`` for one past its cap, and an action's own.
+And :issue:`1634`'s tag check still blocks the ``pypi`` KTLO legs: it fails
 every leg alike, and masked, the leg would go on to publish.
 
 ``conda-test``, in ``create-release.yml`` and ``cron-conda.yml``
@@ -1402,8 +1418,9 @@ fails rather than cancels, and the guard holds (actions/runner's
 ``StepsRunner.RunStepAsync``). The runner's ``has timed out`` error
 stays, changing no conclusion, as ``Process completed with exit code N.`` does.
 Everything but the install and the tests took under 20 seconds on every uncovered
-leg of runs 38569321543-38569522442. ``test``'s caps are main's: 45 minutes for the
-job, and none on a step. Promoting one whose leg stays green is a hand edit, which
+leg of runs 38569321543-38569522442. ``test``'s cap is 45 minutes for the job, and a
+supported leg's tests step has the job's, a KTLO leg's less (:issue:`3479`, above).
+Promoting one whose leg stays green is a hand edit, which
 :file:`util/python_versions.py` refuses until the build has a wheel and a
 ``Compat`` leg.
 
@@ -2456,21 +2473,28 @@ second refusal, or one while ``develop`` stayed put, fails the job, and the next
 to ``main`` merges again. Its step summary says which path ran.
 
 **Only a merge that conflicts opens a pull request.** ``merge`` aborts it and hands
-it to ``pr``, which force-updates ``sync/main`` to ``main``'s head, then opens the pull
-request from ``sync/main`` into ``develop``, or updates the open one, never a second,
-for a person to resolve. ``pr`` runs in ``release-app`` and does both with the release
-App's token, as the Python Versions and Issue and PR Kinds ``pr`` jobs do, so the pull
-request's checks run. Its token holds contents and pull requests write, and workflows
-write, without which the mirror could not move past a change ``main`` made to a
-workflow.
+it to ``pr``, which force-updates ``sync/main`` to ``main``'s head unless ``sync/main``
+already holds it, then opens the pull request from ``sync/main`` into ``develop``, or
+updates the open one, never a second, for a person to resolve. ``pr`` runs in
+``release-app`` and does both with the release App's token, as the Python Versions and
+Issue and PR Kinds ``pr`` jobs do, so the pull request's checks run. Its token holds
+contents and pull requests write, and workflows write, without which the mirror could
+not move past a change ``main`` made to a workflow.
+
+**A resolution pushed to** ``sync/main`` **survives until** ``main`` **moves**
+(:issue:`3470`). Where the compare API puts ``sync/main`` ``ahead`` of ``main``'s head
+or ``identical`` to it, ``pr`` leaves the mirror alone and still refreshes the pull
+request's title and body. Where ``main`` has moved past ``sync/main``, or the two have
+diverged, ``pr`` resets the mirror to ``main``'s head, and the conflict is resolved
+afresh.
 
 The head is a mirror rather than ``main``, as the owner ruled on :pr:`3075`, which no
 issue holds: "Update branch" merges a pull request's base into its head, so on this
-pull request it writes ``develop`` into ``sync/main``, which the next run overwrites,
-and never into ``main``. A pull request a run finds open from ``main`` itself is
-closed with a comment naming its replacement, since a head cannot be changed. ``pr``
-merges nothing and writes no ref but ``sync/main``, its body asks for a merge commit
-rather than a squash, and a ``develop`` that does not exist yet is a notice.
+pull request it writes ``develop`` into ``sync/main``, and never into ``main``. A pull
+request a run finds open from ``main`` itself is closed with a comment naming its
+replacement, since a head cannot be changed. ``pr`` merges nothing and writes no ref
+but ``sync/main``, its body asks for a merge commit rather than a squash, and a
+``develop`` that does not exist yet is a notice.
 :file:`util/sync_develop.py` holds the rule, and
 :file:`tests/project/test_sync_develop_2942.py` pins it.
 

@@ -1447,7 +1447,8 @@ so an artifact-service outage cannot fail a leg. pytest writes one <code class="
 many subtests it runs – about 0.6 MB per unit leg (estimate) – but the suite’s
 <code class="docutils literal notranslate"><span class="pre">tests=</span></code> count includes subtests, so the review reads each testcase’s <code class="docutils literal notranslate"><span class="pre">time</span></code>. The
 ordering, <code class="docutils literal notranslate"><span class="pre">gate</span></code>, <code class="docutils literal notranslate"><span class="pre">engine-tests</span></code> and <code class="docutils literal notranslate"><span class="pre">pypcap-parity</span></code> legs write no file, and nor
-does a leg killed at its cap, since pytest writes it at session end.</p>
+does a leg killed at its cap, since pytest writes it at session end; a
+<a class="reference internal" href="#ktlo-tier"><span class="std std-ref">KTLO</span></a> leg’s <code class="docutils literal notranslate"><span class="pre">timeout</span></code> ends that session first (<a class="extlink-issue reference external" href="https://github.com/JarryShaw/PyPCAPKit/issues/3479">#3479</a>).</p>
 <p>A HARD threshold fails the run with status 1, and GitHub emails a scheduled
 workflow’s failure to whoever last edited its cron line; a WARN is an annotation. A
 run that cannot read the API ends with 2 and one that crashes with 3, each with an
@@ -1559,8 +1560,9 @@ required context names, and on every <a class="reference internal" href="#ktlo-t
 (<a class="extlink-issue reference external" href="https://github.com/JarryShaw/PyPCAPKit/issues/1633">#1633</a>). A job whose name ends in <code class="docutils literal notranslate"><span class="pre">(experimental)</span></code> counts by its workflow, not
 its name.
 The finding keeps its <code class="docutils literal notranslate"><span class="pre">H</span></code> id and says it is non-blocking. A
-KTLO leg past its job’s <code class="docutils literal notranslate"><span class="pre">timeout-minutes</span></code> is still cancelled, and its check run
-reads red, though since <a class="extlink-issue reference external" href="https://github.com/JarryShaw/PyPCAPKit/issues/1738">#1738</a> nothing gating waits on it, so that warning is worth
+KTLO leg’s tests end before its job’s <code class="docutils literal notranslate"><span class="pre">timeout-minutes</span></code>, failing as a warning
+(<a class="extlink-issue reference external" href="https://github.com/JarryShaw/PyPCAPKit/issues/3479">#3479</a>), and a leg past that cap is still cancelled, and its check run
+reads red, though since <a class="extlink-issue reference external" href="https://github.com/JarryShaw/PyPCAPKit/issues/1738">#1738</a> nothing gating waits on it, so that finding is worth
 acting on before the cap.</p>
 <p>A job’s trend, and so its <code class="docutils literal notranslate"><span class="pre">H4</span></code>, is fitted only on the runs that reached its test
 step (<code class="docutils literal notranslate"><span class="pre">TEST_STEPS</span></code> in the script, <a class="extlink-issue reference external" href="https://github.com/JarryShaw/PyPCAPKit/issues/2915">#2915</a>): a leg that failed installing its
@@ -1873,10 +1875,24 @@ carry it on top of the step-level guards, as a backstop for the failures no step
 contains, as <code class="docutils literal notranslate"><span class="pre">experimental.yml</span></code>’s job does; it “prevents a workflow run from
 failing when a job fails” (<a class="reference external" href="https://docs.github.com/en/actions/reference/workflows-and-actions/workflow-syntax#jobsjob_idcontinue-on-error">Workflow syntax</a>),
 so the Unit Tests run its <code class="docutils literal notranslate"><span class="pre">workflow_run</span></code> consumers read stays green.</p></li>
+<li><p>A KTLO leg’s tests end before its job’s cap, since a job past its
+<code class="docutils literal notranslate"><span class="pre">timeout-minutes</span></code> is cancelled and reads red (<a class="extlink-issue reference external" href="https://github.com/JarryShaw/PyPCAPKit/issues/3479">#3479</a>). GNU’s <code class="docutils literal notranslate"><span class="pre">timeout</span></code>
+(<a class="extlink-issue reference external" href="https://github.com/JarryShaw/PyPCAPKit/issues/2020">#2020</a>) sends the tests’ process group SIGINT, where a step’s own cap
+signals its shell alone, so pytest still writes its JUnit file and the step fails
+as any other: at 35 minutes in <code class="docutils literal notranslate"><span class="pre">Run</span> <span class="pre">unit</span> <span class="pre">tests</span></code>, 20 in <code class="docutils literal notranslate"><span class="pre">integration</span></code>’s and
+<code class="docutils literal notranslate"><span class="pre">pypcap-parity</span></code>’s <code class="docutils literal notranslate"><span class="pre">Run</span> <span class="pre">full</span> <span class="pre">test</span> <span class="pre">suite</span></code>, and 5 a cell in <code class="docutils literal notranslate"><span class="pre">engine-tests</span></code>’ KTLO
+cells, then SIGKILL 2 minutes on, 1 for a cell. The step’s cap, of 40, 25 or 10
+minutes, is the backstop, and leaves at least 5 of its job’s minutes for the job’s
+other steps, which took at most 2.7 (job 143996526719), or 8.2 of <code class="docutils literal notranslate"><span class="pre">engine-tests</span></code>’ 20
+(job 143664583319). The tests took at most 25.4 minutes (job 146807974717), but a
+runner about 4 times slow can pass 35, as job 143996526719’s 3.10 tests took 36.7:
+such a leg ends as a warning with a partial run, not red. A supported leg’s cap is
+its job’s.</p></li>
 </ul>
 <p>Errors remain on a failed KTLO step, though none changes a conclusion: the
-runner’s <code class="docutils literal notranslate"><span class="pre">Process</span> <span class="pre">completed</span> <span class="pre">with</span> <span class="pre">exit</span> <span class="pre">code</span> <span class="pre">N.</span></code> for a <code class="docutils literal notranslate"><span class="pre">run:</span></code> step, and an
-action’s own. And <a class="extlink-issue reference external" href="https://github.com/JarryShaw/PyPCAPKit/issues/1634">#1634</a>’s tag check still blocks the <code class="docutils literal notranslate"><span class="pre">pypi</span></code> KTLO legs: it fails
+runner’s <code class="docutils literal notranslate"><span class="pre">Process</span> <span class="pre">completed</span> <span class="pre">with</span> <span class="pre">exit</span> <span class="pre">code</span> <span class="pre">N.</span></code> for a <code class="docutils literal notranslate"><span class="pre">run:</span></code> step, its <code class="docutils literal notranslate"><span class="pre">has</span> <span class="pre">timed</span>
+<span class="pre">out</span></code> for one past its cap, and an action’s own.
+And <a class="extlink-issue reference external" href="https://github.com/JarryShaw/PyPCAPKit/issues/1634">#1634</a>’s tag check still blocks the <code class="docutils literal notranslate"><span class="pre">pypi</span></code> KTLO legs: it fails
 every leg alike, and masked, the leg would go on to publish.</p>
 <p><code class="docutils literal notranslate"><span class="pre">conda-test</span></code>, in <code class="docutils literal notranslate"><span class="pre">create-release.yml</span></code> and <code class="docutils literal notranslate"><span class="pre">cron-conda.yml</span></code>
 (<a class="extlink-issue reference external" href="https://github.com/JarryShaw/PyPCAPKit/issues/3133">#3133</a>), installs the noarch package <code class="docutils literal notranslate"><span class="pre">conda-build</span></code> built on linux-64,
@@ -2030,8 +2046,9 @@ fails rather than cancels, and the guard holds (actions/runner’s
 <code class="docutils literal notranslate"><span class="pre">StepsRunner.RunStepAsync</span></code>). The runner’s <code class="docutils literal notranslate"><span class="pre">has</span> <span class="pre">timed</span> <span class="pre">out</span></code> error
 stays, changing no conclusion, as <code class="docutils literal notranslate"><span class="pre">Process</span> <span class="pre">completed</span> <span class="pre">with</span> <span class="pre">exit</span> <span class="pre">code</span> <span class="pre">N.</span></code> does.
 Everything but the install and the tests took under 20 seconds on every uncovered
-leg of runs 38569321543-38569522442. <code class="docutils literal notranslate"><span class="pre">test</span></code>’s caps are main’s: 45 minutes for the
-job, and none on a step. Promoting one whose leg stays green is a hand edit, which
+leg of runs 38569321543-38569522442. <code class="docutils literal notranslate"><span class="pre">test</span></code>’s cap is 45 minutes for the job, and a
+supported leg’s tests step has the job’s, a KTLO leg’s less (<a class="extlink-issue reference external" href="https://github.com/JarryShaw/PyPCAPKit/issues/3479">#3479</a>, above).
+Promoting one whose leg stays green is a hand edit, which
 <code class="file docutils literal notranslate"><span class="pre">util/python_versions.py</span></code> refuses until the build has a wheel and a
 <code class="docutils literal notranslate"><span class="pre">Compat</span></code> leg.</p>
 <p>The tests’ 150 minutes are sized for a part of GraalPy’s leg, the slowest of the legs
@@ -3063,20 +3080,26 @@ one. A push refused because <code class="docutils literal notranslate"><span cla
 second refusal, or one while <code class="docutils literal notranslate"><span class="pre">develop</span></code> stayed put, fails the job, and the next push
 to <code class="docutils literal notranslate"><span class="pre">main</span></code> merges again. Its step summary says which path ran.</p>
 <p><strong>Only a merge that conflicts opens a pull request.</strong> <code class="docutils literal notranslate"><span class="pre">merge</span></code> aborts it and hands
-it to <code class="docutils literal notranslate"><span class="pre">pr</span></code>, which force-updates <code class="docutils literal notranslate"><span class="pre">sync/main</span></code> to <code class="docutils literal notranslate"><span class="pre">main</span></code>’s head, then opens the pull
-request from <code class="docutils literal notranslate"><span class="pre">sync/main</span></code> into <code class="docutils literal notranslate"><span class="pre">develop</span></code>, or updates the open one, never a second,
-for a person to resolve. <code class="docutils literal notranslate"><span class="pre">pr</span></code> runs in <code class="docutils literal notranslate"><span class="pre">release-app</span></code> and does both with the release
-App’s token, as the Python Versions and Issue and PR Kinds <code class="docutils literal notranslate"><span class="pre">pr</span></code> jobs do, so the pull
-request’s checks run. Its token holds contents and pull requests write, and workflows
-write, without which the mirror could not move past a change <code class="docutils literal notranslate"><span class="pre">main</span></code> made to a
-workflow.</p>
+it to <code class="docutils literal notranslate"><span class="pre">pr</span></code>, which force-updates <code class="docutils literal notranslate"><span class="pre">sync/main</span></code> to <code class="docutils literal notranslate"><span class="pre">main</span></code>’s head unless <code class="docutils literal notranslate"><span class="pre">sync/main</span></code>
+already holds it, then opens the pull request from <code class="docutils literal notranslate"><span class="pre">sync/main</span></code> into <code class="docutils literal notranslate"><span class="pre">develop</span></code>, or
+updates the open one, never a second, for a person to resolve. <code class="docutils literal notranslate"><span class="pre">pr</span></code> runs in
+<code class="docutils literal notranslate"><span class="pre">release-app</span></code> and does both with the release App’s token, as the Python Versions and
+Issue and PR Kinds <code class="docutils literal notranslate"><span class="pre">pr</span></code> jobs do, so the pull request’s checks run. Its token holds
+contents and pull requests write, and workflows write, without which the mirror could
+not move past a change <code class="docutils literal notranslate"><span class="pre">main</span></code> made to a workflow.</p>
+<p><strong>A resolution pushed to</strong> <code class="docutils literal notranslate"><span class="pre">sync/main</span></code> <strong>survives until</strong> <code class="docutils literal notranslate"><span class="pre">main</span></code> <strong>moves</strong>
+(<a class="extlink-issue reference external" href="https://github.com/JarryShaw/PyPCAPKit/issues/3470">#3470</a>). Where the compare API puts <code class="docutils literal notranslate"><span class="pre">sync/main</span></code> <code class="docutils literal notranslate"><span class="pre">ahead</span></code> of <code class="docutils literal notranslate"><span class="pre">main</span></code>’s head
+or <code class="docutils literal notranslate"><span class="pre">identical</span></code> to it, <code class="docutils literal notranslate"><span class="pre">pr</span></code> leaves the mirror alone and still refreshes the pull
+request’s title and body. Where <code class="docutils literal notranslate"><span class="pre">main</span></code> has moved past <code class="docutils literal notranslate"><span class="pre">sync/main</span></code>, or the two have
+diverged, <code class="docutils literal notranslate"><span class="pre">pr</span></code> resets the mirror to <code class="docutils literal notranslate"><span class="pre">main</span></code>’s head, and the conflict is resolved
+afresh.</p>
 <p>The head is a mirror rather than <code class="docutils literal notranslate"><span class="pre">main</span></code>, as the owner ruled on <a class="extlink-pr reference external" href="https://github.com/JarryShaw/PyPCAPKit/pull/3075">#3075</a>, which no
 issue holds: “Update branch” merges a pull request’s base into its head, so on this
-pull request it writes <code class="docutils literal notranslate"><span class="pre">develop</span></code> into <code class="docutils literal notranslate"><span class="pre">sync/main</span></code>, which the next run overwrites,
-and never into <code class="docutils literal notranslate"><span class="pre">main</span></code>. A pull request a run finds open from <code class="docutils literal notranslate"><span class="pre">main</span></code> itself is
-closed with a comment naming its replacement, since a head cannot be changed. <code class="docutils literal notranslate"><span class="pre">pr</span></code>
-merges nothing and writes no ref but <code class="docutils literal notranslate"><span class="pre">sync/main</span></code>, its body asks for a merge commit
-rather than a squash, and a <code class="docutils literal notranslate"><span class="pre">develop</span></code> that does not exist yet is a notice.
+pull request it writes <code class="docutils literal notranslate"><span class="pre">develop</span></code> into <code class="docutils literal notranslate"><span class="pre">sync/main</span></code>, and never into <code class="docutils literal notranslate"><span class="pre">main</span></code>. A pull
+request a run finds open from <code class="docutils literal notranslate"><span class="pre">main</span></code> itself is closed with a comment naming its
+replacement, since a head cannot be changed. <code class="docutils literal notranslate"><span class="pre">pr</span></code> merges nothing and writes no ref
+but <code class="docutils literal notranslate"><span class="pre">sync/main</span></code>, its body asks for a merge commit rather than a squash, and a
+<code class="docutils literal notranslate"><span class="pre">develop</span></code> that does not exist yet is a notice.
 <code class="file docutils literal notranslate"><span class="pre">util/sync_develop.py</span></code> holds the rule, and
 <code class="file docutils literal notranslate"><span class="pre">tests/project/test_sync_develop_2942.py</span></code> pins it.</p>
 </section>
