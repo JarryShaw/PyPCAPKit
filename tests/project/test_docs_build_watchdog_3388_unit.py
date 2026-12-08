@@ -10,7 +10,8 @@ thread's stack and exits first, so the log ends where the build stalled.
 * :class:`FiresTests` -- :file:`conf.py`'s arming, its bound cut to seconds, run in
   a child whose output is one pipe, as Read the Docs captures it: a stalled child
   exits with every thread's stack after what it printed. The Sphinx test needs
-  Sphinx, and skips without it.
+  Sphinx, and skips without it. Each deadline there is a multiple of one second
+  as ``PCAPKIT_TEST_TIMEOUT_SCALE`` stretches it, so a scale keeps their ratios.
 
 """
 
@@ -26,7 +27,9 @@ import textwrap
 import time
 import unittest
 from typing import TYPE_CHECKING
+from unittest import mock
 
+from tests._support import TIMEOUT_SCALE_ENV, scale_timeout
 from tests.project.test_docs_ambiguous_xrefs_1775_unit import CONF, HAS_SPHINX, SPHINX_SKIP_REASON
 from tests.project.test_docs_intersphinx_timeout_3388_unit import assigned
 
@@ -39,11 +42,27 @@ __tier__ = 'LATEST'
 
 #: What faulthandler prints ahead of the stacks once the bound passes.
 TIMEOUT = 'Timeout ('
-#: The bound the children run with, in seconds, in place of conf.py's.
+#: The bound a script child runs with, in seconds, in place of conf.py's. Like every
+#: deadline below, :func:`scaled` stretches it before a child gets it.
 BOUND = 1
-#: How long a stalled child blocks, far past :data:`BOUND`: without the watchdog it
+#: The bound a Sphinx child runs with. Sphinx loads its built-in extensions between
+#: conf.py's arming and the stall: 0.2 s on an idle core, 3.6 s on a sixteenth of one,
+#: and 5.7 s on a quarter of one compiling every module afresh, measured.
+SPHINX_BOUND = 15 * BOUND
+#: How long a stalled child blocks, far past either bound: without the watchdog it
 #: would exit 0 after this, with no stack.
-STALL = 30
+STALL = 4 * SPHINX_BOUND
+
+
+def scaled(seconds: 'int') -> 'int':
+    """*seconds* times one second as :func:`~tests._support.scale_timeout` stretches it.
+
+    One whole factor, never below one, keeps every ratio here and shrinks no deadline.
+    Scaled one by one, a scale below one would cut :data:`SPHINX_BOUND` under what
+    Sphinx needs, and the sleep past :data:`BOUND` down to the bound itself.
+
+    """
+    return seconds * scale_timeout(1)
 
 
 def module() -> 'Tuple[str, List[ast.stmt]]':
@@ -80,7 +99,7 @@ def bounded_by_name(call: 'ast.Call') -> 'bool':
     return bool(call.args) and isinstance(call.args[0], ast.Name) and call.args[0].id == 'BUILD_WATCHDOG'
 
 
-def child(body: 'str', bound: 'float' = BOUND) -> 'str':
+def child(body: 'str', bound: 'int') -> 'str':
     """A script running :file:`conf.py`'s arming with *bound* as its bound, then *body*."""
     text, _, node = arming()
     if not bounded_by_name(armed_call(node)):
@@ -96,18 +115,19 @@ def run(args: 'List[str]', *, on_read_the_docs: 'bool', cwd: 'str') -> 'Dict[str
         env['READTHEDOCS'] = 'True'
     start = time.monotonic()
     done = subprocess.run(args, cwd=cwd, env=env, stdout=subprocess.PIPE, stderr=subprocess.STDOUT,  # nosec: B603
-                          timeout=STALL * 2, check=False)
+                          timeout=scaled(STALL) * 2, check=False)
     return {'output': done.stdout.decode('utf-8', 'replace'), 'returncode': done.returncode,
             'seconds': time.monotonic() - start}
 
 
-#: A script body that prints, then stalls with a second thread blocked too.
-STALLED = f'''
+def stalled() -> 'str':
+    """A script body that prints, then stalls with a second thread blocked too."""
+    return f'''
 import threading, time
 print('before the stall', flush=True)
 threading.Thread(target=threading.Event().wait, daemon=True).start()
 def stall():
-    time.sleep({STALL})
+    time.sleep({scaled(STALL)})
 stall()
 '''
 
@@ -151,20 +171,32 @@ class FiresTests(unittest.TestCase):
         return path
 
     def test_a_stalled_build_prints_every_stack_and_exits(self) -> None:
-        done = run([sys.executable, self.script(child(STALLED))], on_read_the_docs=True, cwd=self.tmp)
+        done = run([sys.executable, self.script(child(stalled(), scaled(BOUND)))], on_read_the_docs=True,
+                   cwd=self.tmp)
         output = str(done['output'])
         self.assertEqual(done['returncode'], 1, output)
-        self.assertLess(done['seconds'], STALL, output)
+        self.assertLess(done['seconds'], scaled(STALL), output)
         self.assertIn(TIMEOUT, output)
         self.assertLess(output.index('before the stall'), output.index(TIMEOUT), output)
         self.assertIn('in stall', output)
         self.assertGreaterEqual(output.count('most recent call first'), 2, 'not every thread was dumped')
 
     def test_off_read_the_docs_it_is_not_armed(self) -> None:
-        body = 'import time\ntime.sleep(3)\n'
-        done = run([sys.executable, self.script(child(body))], on_read_the_docs=False, cwd=self.tmp)
+        # Past the bound, so an armed watchdog would fire inside the sleep.
+        body = f'import time\ntime.sleep({scaled(3 * BOUND)})\n'
+        done = run([sys.executable, self.script(child(body, scaled(BOUND)))], on_read_the_docs=False,
+                   cwd=self.tmp)
         self.assertEqual(done['returncode'], 0, done['output'])
         self.assertNotIn(TIMEOUT, str(done['output']))
+
+    def test_a_scale_keeps_the_ratios_of_the_deadlines(self) -> None:
+        deadlines = (BOUND, SPHINX_BOUND, STALL)
+        for scale in ('0.25', '1', '2.5'):
+            with self.subTest(scale=scale), mock.patch.dict(os.environ, {TIMEOUT_SCALE_ENV: scale}):
+                factor = scaled(1)
+                self.assertGreaterEqual(factor, 1, 'a scale shrinks a bound under what its child needs')
+                self.assertEqual([scaled(seconds) for seconds in deadlines],
+                                 [factor * seconds for seconds in deadlines])
 
     @unittest.skipUnless(HAS_SPHINX, SPHINX_SKIP_REASON)
     def test_sphinx_output_ahead_of_the_stall_is_kept(self) -> None:
@@ -175,10 +207,10 @@ class FiresTests(unittest.TestCase):
         conf = child(f'''
 import time
 def stall(app):
-    time.sleep({STALL})
+    time.sleep({scaled(STALL)})
 def setup(app):
     app.connect('builder-inited', stall)
-''', bound=BOUND * 3)
+''', scaled(SPHINX_BOUND))
         with open(os.path.join(src, 'conf.py'), 'w', encoding='utf-8') as file:
             file.write(conf)
         done = run([sys.executable, '-m', 'sphinx', '-T', '-b', 'html', '-D', 'html_theme=basic', src,
