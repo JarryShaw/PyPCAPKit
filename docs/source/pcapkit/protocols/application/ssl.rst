@@ -592,10 +592,11 @@ by the rules on :ref:`Engine Support <mimic-mode>`.
        :issue:`3316`)
    * -
      - ``dpkt``
-     - in a TLS record, such a ``key_share`` reads from its entry, as unset,
-       and is read and built silently, as ``parse_extensions`` keeps each
-       ``extension_data`` of a hello raw (:file:`dpkt/ssl.py`); a DTLS
-       record's as unset, as DPKT dissects no DTLS
+     - in a TLS record, pcapkit decodes such a ``key_share``'s entry as unset,
+       and reads and builds it silently, as ``parse_extensions`` keeps each
+       ``extension_data`` of a hello raw, never reading the entry
+       (:file:`dpkt/ssl.py`); a DTLS record's as unset, as DPKT dissects no
+       DTLS
    * -
      - ``scapy``
      - in a TLS record, the hello's first ``key_share`` reads from its

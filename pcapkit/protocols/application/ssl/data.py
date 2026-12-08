@@ -204,13 +204,14 @@ class KeyShareServerHello(ExtensionData):
     """Data model for a ``ServerHello``'s ``key_share`` extension (:rfc:`9846#section-4.3.8`).
 
     One read from an ``extension_data`` holding octets after its ``KeyShareEntry``
-    keeps them all as ``__declared__``, which its rebuild writes
-    (:func:`~pcapkit.corekit.schema.declared_length.keep_declared`).
+    keeps all of that ``extension_data`` as ``__declared__``, which its rebuild
+    writes (:func:`~pcapkit.corekit.schema.declared_length.keep_declared`).
 
     .. versionchanged:: 1.10.0
 
-       The octets of an ``extension_data`` holding octets after its
-       ``KeyShareEntry`` (:issue:`3474`).
+       An ``extension_data`` holding octets after its ``KeyShareEntry``, which
+       was kept as its octets, reads as this model, keeping all of it as
+       ``__declared__`` (:issue:`3474`).
 
     """
 

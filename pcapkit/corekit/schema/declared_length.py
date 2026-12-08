@@ -9,14 +9,15 @@
 disagreeing with its fields through to the option's data, so that a protocol
 rebuilt from that data writes the octets the Length declared (:issue:`3259`). The
 option lists of TCP, IPv4, HOPOPT, IPv6-Opts, the Mobility Header, HIP, ICMPv6
-Neighbor Discovery, SCTP and PCAP-NG read their options so (:issue:`3258`), and
-SSL keeps an ``OCSPStatusRequest`` read under ``scapy`` so where its
-``request_extensions_length`` disagrees with its octets (:issue:`3351`), as
-IPv6-Route keeps the routing data of a cut header read under ``scapy`` where
-its routing type's fields would build more (:issue:`3398`). It is
-one of the :mod:`pcapkit.corekit.schema` helpers shared across the schema layer,
-not part of the header schema framework in :mod:`pcapkit.protocols.schema`; see
-:ref:`utilities-or-corekit`.
+Neighbor Discovery, SCTP and PCAP-NG read their options so (:issue:`3258`). SSL
+keeps so, under every value, a ``ServerHello``'s ``key_share`` holding octets
+after its ``KeyShareEntry`` (:issue:`3474`), and, under ``scapy``, an
+``OCSPStatusRequest`` whose ``request_extensions_length`` disagrees with its
+octets (:issue:`3351`), as IPv6-Route keeps the routing data of a cut header
+read under ``scapy`` where its routing type's fields would build more
+(:issue:`3398`). It is one of the :mod:`pcapkit.corekit.schema` helpers shared
+across the schema layer, not part of the header schema framework in
+:mod:`pcapkit.protocols.schema`; see :ref:`utilities-or-corekit`.
 
 .. versionadded:: 1.10.0
 

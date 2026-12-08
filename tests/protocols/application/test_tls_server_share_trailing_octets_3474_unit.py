@@ -12,9 +12,9 @@ tshark 5.0.0 reads the entry and flags the rest, "2 trailing bytes were unproces
 Warning/Protocol, from ``ssl_end_vector`` in ``epan/dissectors/packet-tls-utils.c``), so
 ``wireshark`` is as unset (#3316). dpkt 1.9.8's ``parse_extensions`` keeps the body raw, so ``dpkt``
 reads and builds a TLS one silently. ``scapy`` reads a TLS one as #3443 has it, silently. A DTLS
-record is as unset under every value, as neither dpkt nor Scapy dissects DTLS. A
-``HelloRetryRequest``'s, an ``EncryptedExtensions``' and one whose entry runs past the body are not
-this rule's. Every octet string is built here.
+record is as unset under every value, as neither dpkt nor Scapy dissects DTLS. The whole body's
+rejected read is quiet, as #2514 has it. A ``HelloRetryRequest``'s, an ``EncryptedExtensions``'
+and one whose entry runs past the body are not this rule's. Every octet string is built here.
 
 """
 from __future__ import annotations
@@ -22,6 +22,8 @@ from __future__ import annotations
 import contextlib
 import importlib.util
 import re
+import sys
+import threading
 import unittest
 import warnings
 from typing import TYPE_CHECKING
@@ -29,6 +31,7 @@ from unittest import mock
 
 from tests._support import reimport_once_per_class
 from tests.protocols._rebuild import reported
+from tests.utilities._harness import capture
 
 if TYPE_CHECKING:
     from typing import Any, Iterator, Optional
@@ -243,7 +246,8 @@ class StrictTests(_Case):
         """A hello built from data models, its types given as members or as codes, with the octets
         in its ``key_share`` or after it as a ``ServerShareTail``, which ``dpkt`` and ``scapy`` build."""
         from pcapkit.const.tls.content_type import ContentType
-        from pcapkit.protocols.application.ssl.data import KeyShareEntry, KeyShareServerHello, ServerShareTail
+        from pcapkit.protocols.application.ssl.data import (KeyShareEntry, KeyShareServerHello,
+                                                            ServerShareTail)
         from pcapkit.protocols.application.tls.protocol import TLS
         from pcapkit.utilities.exceptions import ProtocolError
 
@@ -350,6 +354,51 @@ class OtherValueTests(_Case):
                         self.assertReadsTheEntry(hello, entry, octets)
 
 
+class QuietRejectionTests(_Case):
+    """The whole body's rejected read, before the entry is read, is control flow, as #2514's
+    module has it: it installs no hook, and the parse logs only the warning of the octets."""
+
+    def setUp(self) -> None:
+        super().setUp()
+        # NOTE: Imported before the sentinels go in, since importing pcapkit
+        # outside development mode installs tbtrim's hook itself.
+        import pcapkit  # pylint: disable=import-outside-toplevel,unused-import
+        saved_sys, saved_threading = sys.excepthook, threading.excepthook
+
+        def _restore() -> None:
+            sys.excepthook = saved_sys
+            threading.excepthook = saved_threading
+
+        self.addCleanup(_restore)
+
+        def _sys_sentinel(*args: 'Any') -> None:
+            saved_sys(*args)
+
+        def _threading_sentinel(args: 'Any') -> None:
+            saved_threading(args)
+
+        self.sys_sentinel, self.threading_sentinel = _sys_sentinel, _threading_sentinel
+        sys.excepthook, threading.excepthook = _sys_sentinel, _threading_sentinel
+
+    def test_the_rejected_read_is_quiet(self) -> None:
+        from pcapkit.protocols.application.tls.protocol import TLS
+        from pcapkit.utilities import exceptions
+        from pcapkit.utilities.logging import logger
+
+        for case, entry, octets, wire, before in cases():
+            for value in ('dpkt', *STRICT):
+                with self.subTest(case=case, mimic=value), mimic(value), warned():
+                    with capture(logger) as package, capture(exceptions.logger) as module:
+                        parsed = TLS(wire, len(wire))
+                    self.assertEqual([level for level, _ in package.messages], ['WARNING'] * (value in STRICT))
+                    for _, message in package.messages:
+                        self.assertRegex(message, report(octets))
+                    self.assertEqual(module.messages, [])
+                    self.assertIs(sys.excepthook, self.sys_sentinel)
+                    self.assertIs(threading.excepthook, self.threading_sentinel)
+                    self.assertReadsTheEntry(parsed.info.content[len(before)], entry, octets)
+
+
 class ControlTests(_Case):
     """The rule reports none of these: no octets after the entry, a ``HelloRetryRequest``'s octets
     after its ``selected_group``, an entry running past the body, and an ``EncryptedExtensions``'
@@ -381,6 +430,25 @@ class ControlTests(_Case):
                     self.assertEqual(messages, [])
                 else:
                     self.assertIsInstance(shares[0], bytes)
+
+    def test_a_declared_entry_alone_builds_as_its_fields(self) -> None:
+        """A hand-set ``__declared__`` is written as it is, as TCP's is (#3258), and the record
+        then checked as read: one of the entry alone builds as the share's fields do."""
+        from pcapkit.const.tls.content_type import ContentType
+        from pcapkit.corekit.schema.declared_length import keep_declared
+        from pcapkit.protocols.application.ssl.data import KeyShareEntry, KeyShareServerHello
+        from pcapkit.protocols.application.tls.protocol import TLS
+
+        share = KeyShareServerHello(server_share=KeyShareEntry(group=0x1d, key_exchange=X25519[4:]))
+        declared = keep_declared(KeyShareServerHello(server_share=share.server_share), X25519)
+        wire = tls_record(server_hello(SELECT, ext(51, X25519)))
+        for value in VALUES:
+            with self.subTest(mimic=value), mimic(value), reported() as messages:
+                built = [TLS.from_fields(content_type=ContentType(22), version=0x0303,
+                                         content=(StrictTests.hello_message(data, typed=True),)).data
+                         for data in (share, declared)]
+            self.assertEqual(built, [wire, wire])
+            self.assertEqual(messages, [])
 
 
 @unittest.skipUnless(HAS_DPKT, 'dpkt not installed')

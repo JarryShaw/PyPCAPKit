@@ -1472,8 +1472,8 @@ class SSL(Application[_PT, _ST], Generic[_PT, _ST]):  # pylint: disable=abstract
        structure opens with, or an odd list of groups or signature schemes,
        which ``'scapy'`` refuses where Scapy does (:issue:`3447`). So does a
        ``ServerHello``'s ``key_share`` holding octets after its
-       ``KeyShareEntry``, which reads from the entry, but under ``'dpkt'`` and
-       ``'scapy'``, which read it on (:issue:`3474`).
+       ``KeyShareEntry``, which reads from the entry, but in a TLS record
+       under ``'dpkt'`` and ``'scapy'``, which read it on (:issue:`3474`).
 
     """
 
