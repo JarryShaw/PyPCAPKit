@@ -266,7 +266,7 @@ class MalformedExtensionTests(unittest.TestCase):
             'supported_versions length mismatch': (_client_hello, _ext(43, b'\x04\x03\x04')),
             'supported_versions selected_version too long': (_server_hello, _ext(43, b'\x03\x04\x00')),
             'key_share entry past its list': (_client_hello, _ext(51, _vec(b'\x00\x1d\x00\x20\x01'))),
-            'key_share server_share trailing octets': (_server_hello, _ext(51, b'\x00\x1d\x00\x01\xaa\x00')),
+            # NOTE: a server_share with octets after it reads from its entry and warns (#3474).
             'key_share selected_group too long': (
                 lambda *exts: _server_hello(*exts, random=HRR_RANDOM), _ext(51, b'\x00\x17\x00')),
         }

@@ -578,8 +578,12 @@ by the rules on :ref:`Engine Support <mimic-mode>`.
        <pcapkit.protocols.application.ssl.protocol.SSL._make_tls_handshake_messages>`
      - unset
      - a ``ServerHello``'s ``key_share`` holding octets after its
-       ``KeyShareEntry`` stays raw, silently, as no ``KeyShareServerHello``
-       reads from them (:rfc:`9846#section-4.3.8`)
+       ``KeyShareEntry`` reads from the entry, keeping its octets as
+       ``__declared__``, which a rebuild writes, and warns on a parse and is
+       refused on a construction, given the octets in the ``key_share`` or as a
+       :class:`~pcapkit.protocols.application.ssl.data.ServerShareTail`, as no
+       ``KeyShareServerHello`` reads them (:rfc:`9846#section-4.3.8`,
+       :issue:`3474`)
    * -
      - ``wireshark``
      - as unset, as ``ssl_dissect_hnd_hello_ext_key_share`` reads one
@@ -588,8 +592,11 @@ by the rules on :ref:`Engine Support <mimic-mode>`.
        :issue:`3316`)
    * -
      - ``dpkt``
-     - as unset: ``parse_extensions`` keeps every extension as its type and
-       octets (:file:`dpkt/ssl.py`)
+     - in a TLS record, pcapkit decodes such a ``key_share``'s entry as unset,
+       and reads and builds it silently, as ``parse_extensions`` keeps each
+       ``extension_data`` of a hello raw, never reading the entry
+       (:file:`dpkt/ssl.py`); a DTLS record's as unset, as DPKT dissects no
+       DTLS
    * -
      - ``scapy``
      - in a TLS record, the hello's first ``key_share`` reads from its
@@ -603,8 +610,8 @@ by the rules on :ref:`Engine Support <mimic-mode>`.
        :file:`scapy/layers/tls/record.py`, :issue:`3443`). A rebuild and a
        construction, under any value, write a tail right after a hello whose
        first ``key_share`` is a ``KeyShareServerHello`` back after that share's
-       entry, inside the hello's ``length``, so both round trips stay exact,
-       and any other tail as octets of their own, outside any message's
+       entry, inside the hello's ``length``, so both round trips stay exact
+       here, and any other tail as octets of their own, outside any message's
        ``length``; :obj:`bytes` after the hello stay a message of their own.
        Where a later ``key_share`` holds such octets too,
        Scapy reads only the first's on, leaving the later one's as its entry's
