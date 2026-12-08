@@ -142,8 +142,7 @@ DPKT = [ "dpkt" ]
 # nanosecond interface reads as microseconds, and ``packet2dict`` reports DNS
 # records and field order differently. 2.6.0, the next release, fixes them all.
 Scapy = [ "scapy>=2.6.0" ]
-# lxml only to keep pyshark off 6.2.1; the ``test`` extra's entry says why.
-PyShark = [ "pyshark", "lxml!=6.2.1; platform_python_implementation == 'CPython'" ]
+PyShark = [ "pyshark" ]
 # pypcap ships no wheels, so this compiles a C extension against libpcap and
 # needs both its headers and its shared library present; deliberately kept out
 # of ``all`` for that reason, c.f. the note below.
@@ -266,8 +265,6 @@ all = [
 dev = [
     # scapy: the same floor as the Scapy extra above, #1572
     "dpkt", "scapy>=2.6.0", "pyshark",
-    # lxml only to keep pyshark off 6.2.1; the ``test`` extra's entry says why
-    "lxml!=6.2.1; platform_python_implementation == 'CPython'",
     # same marker and reasoning as the PyPCAPFile extra above: on 3.12+ the
     # package installs cleanly and is then unusable, so
     # the marker keeps the resolver from fetching something that could never
@@ -373,13 +370,12 @@ test = [
     "markdown-it-py",
     # The strict XML parser util/ci_timing.py reads JUnit with and
     # util/pyshark_encap_map.py reads PDML with (#1894). CPython only, like
-    # psutil: PyPI has no wheel for GraalPy, and 6.2.1's PyPy wheels are
+    # psutil: PyPI has no wheel for GraalPy, and lxml's PyPy wheels are
     # ``pypy311_pp73`` only, so on PyPy 8.1.1 pip takes the sdist, which the
     # image has no libxml2 headers to build (#1958, #3461). The tests that parse
     # run on ``latest`` alone, and the scripts do not fall back to a laxer parser.
-    # Unpinned but for 6.2.1, which has no CPython 3.15 or 3.14t wheel, so
-    # pip would build its sdist there and fail for want of those headers.
-    "lxml!=6.2.1; platform_python_implementation == 'CPython'",
+    # Unpinned, like the entries above.
+    "lxml; platform_python_implementation == 'CPython'",
 ]
 
 # setuptools specific
