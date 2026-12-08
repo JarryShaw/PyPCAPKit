@@ -20,6 +20,7 @@ fragmented IPv6 packets back to origin; see :doc:`ip`.
    .. autoattribute:: __protocol_name__
    .. autoattribute:: __protocol_type__
    .. autoattribute:: __timeout__
+   .. autoattribute:: __isolate_atomic__
    .. autoattribute:: __discard_overlap__
 
 Terminology
@@ -203,6 +204,7 @@ Terminology
            |                         |--> 'extent' : (list) merged fragments, sorted and disjoint
            |                         |                |--> (tuple) (start, stop, mf), stop exclusive
            |                         |                |--> ...
+           |                         |--> 'fragment' : (list) always empty: IPv6 lines up no fragments
            |--> (tuple) BUFID ...
 
        .. note::

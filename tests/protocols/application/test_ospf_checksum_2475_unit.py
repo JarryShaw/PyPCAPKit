@@ -7,8 +7,8 @@ and :meth:`OSPFv2.make <pcapkit.protocols.application.ospfv2.protocol.OSPFv2.mak
 is not given under :data:`~pcapkit.utilities.config.CHECKSUM_COMPUTE`. It covers the
 packet but its Authentication field, with no pseudo-header
 (:rfc:`2328#appendix-A.3.1`), and is unused under cryptographic authentication
-(:rfc:`2328#appendix-D.4.3`). The packets were built with ``scapy.contrib.ospf``
-2.7.0, and are cross-checked with the hand-written sum of
+(:rfc:`2328#appendix-D.4.3`). The packets are as ``scapy.contrib.ospf``
+2.8.0 builds them, and are cross-checked with the hand-written sum of
 ``tests/foundation/_roundtrip.py``.
 
 """

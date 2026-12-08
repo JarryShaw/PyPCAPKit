@@ -78,6 +78,7 @@ VENDOR_ROOT = pathlib.Path(__file__).resolve().parents[2] / 'pcapkit' / 'vendor'
 #: :func:`_constant_miss_lines` for which, and
 #: :file:`tests/const/test_const_enum_lookup.py` for their behavioural cover.
 CRAWLERS_WITH_CONSTANT_MISS_LINES = (
+    'pcapkit/vendor/dhcp/opcode.py',
     'pcapkit/vendor/icmp/destination_unreachable_code.py',
     'pcapkit/vendor/icmp/parameter_problem_code.py',
     'pcapkit/vendor/icmp/time_exceeded_code.py',
@@ -125,6 +126,7 @@ CRAWLERS_WITH_CONSTANT_MISS_LINES = (
     'pcapkit/vendor/pcapng/verdict_type.py',
     'pcapkit/vendor/radiotap/field_type.py',
     'pcapkit/vendor/reg/linktype.py',
+    'pcapkit/vendor/smtp/reply_code.py',
     'pcapkit/vendor/sslv2/handshake_type.py',
     'pcapkit/vendor/sslv2/version.py',
     'pcapkit/vendor/stp/bpdu_type.py',

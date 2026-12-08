@@ -39,7 +39,7 @@ import sys
 import textwrap
 import unittest
 
-from tests._support import reimport_once_per_class
+from tests._support import reimport_once_per_class, scale_timeout
 
 #: Test tier (#1958): exercises metaclass, ABC or enum machinery, which differs by
 #: interpreter.
@@ -171,7 +171,7 @@ class PyABCFallbackTests(unittest.TestCase):
                    PYTHONPATH=os.pathsep.join(path))
         proc = subprocess.run([sys.executable, '-S', '-c', CHILD, json.dumps(TYPES)],  # nosec B603
                               cwd=REPO_ROOT, env=env, capture_output=True, text=True,
-                              timeout=120, check=False)
+                              timeout=scale_timeout(120), check=False)
         if proc.returncode != 0:
             raise AssertionError(f'child interpreter failed:\n{proc.stderr}')
         cls.report = json.loads(proc.stdout.strip().splitlines()[-1])

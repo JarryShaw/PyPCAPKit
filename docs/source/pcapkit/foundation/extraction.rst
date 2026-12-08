@@ -15,7 +15,7 @@ the settings :mod:`~pcapkit.foundation.options` holds.
    :class:`pcapkit.foundation.engines.pcap_ct.PCAP_CT` (``engine='pcap_ct'``)
    and :class:`pcapkit.foundation.engines.pypcapfile.PyPCAPFile`
    (``engine='pypcapfile'``), each with gaps against the :term:`default engine`
-   that :doc:`engines/index` tabulates; :ref:`engine-prerequisites` gives what
+   that :ref:`engine-gaps` tabulates; :ref:`engine-prerequisites` gives what
    each needs installed.
 
 An extraction runs in this order; a third-party engine implements its own

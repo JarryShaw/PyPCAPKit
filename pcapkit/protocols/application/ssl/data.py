@@ -33,13 +33,15 @@ __all__ = [
     'ServerName', 'ServerNameList', 'NamedGroupList', 'SignatureSchemeList', 'ProtocolNameList',
     'SupportedVersionsClientHello', 'SupportedVersionsServerHello', 'KeyShareEntry',
     'KeyShareClientHello', 'KeyShareHelloRetryRequest', 'KeyShareServerHello', 'ConnectionId',
-    'Empty', 'CertificateStatusRequest', 'OCSPStatusRequest', 'ECPointFormatList',
+    'Empty', 'CertificateStatusRequest', 'OCSPStatusRequest', 'CertificateStatus', 'OCSPResponseList',
+    'CertificateStatusRequestItemV2', 'CertificateStatusRequestListV2', 'ECPointFormatList',
     'SignedCertificateTimestampList', 'Padding', 'CertificateCompressionAlgorithms', 'RecordSizeLimit',
-    'SessionTicket', 'OfferedPsks', 'PskIdentity', 'PreSharedKeyServerHello', 'Cookie',
+    'SessionTicket', 'OfferedPsks', 'PskIdentity', 'PreSharedKeyServerHello', 'EarlyDataNewSessionTicket',
+    'Cookie',
     'PskKeyExchangeModes', 'ECHClientHelloOuter', 'ECHClientHelloInner', 'ECHHelloRetryRequest',
     'ECHEncryptedExtensions', 'ECHConfig', 'ECHConfigContents', 'HpkeKeyConfig',
     'HpkeSymmetricCipherSuite', 'ECHConfigExtension', 'RenegotiationInfo',
-    'Alert', 'ChangeCipherSpec',
+    'ServerShareTail', 'Alert', 'ChangeCipherSpec',
 ]
 
 
@@ -232,8 +234,12 @@ class Empty(ExtensionData):
     ``extended_main_secret`` (:rfc:`7627#section-5.1`) and ``post_handshake_auth``
     (:rfc:`9846#section-4.3.6`) are always empty, ``early_data`` in a ``ClientHello``
     and ``EncryptedExtensions`` (:rfc:`9846#section-4.3.10`),
-    ``signed_certificate_timestamp`` in a ``ClientHello`` (:rfc:`6962#section-3.3.1`),
-    and ``status_request`` in a ``ServerHello`` (:rfc:`6066#section-8`).
+    ``signed_certificate_timestamp`` in a ``ClientHello`` (:rfc:`6962#section-3.3.1`)
+    or ``CertificateRequest``, and ``status_request`` in a ``ServerHello``
+    (:rfc:`6066#section-8`) or ``CertificateRequest`` (:rfc:`9846#section-4.5.1.1`). With
+    :data:`~pcapkit.utilities.config.MIMIC` at ``'wireshark'``, so is an extension
+    in a message where Wireshark reads nothing of it
+    (:class:`~pcapkit.protocols.application.ssl.protocol.SSL`).
 
     .. versionadded:: 1.7.0
 
@@ -247,17 +253,37 @@ class Empty(ExtensionData):
 class OCSPStatusRequest(Data):
     """Data model for the ``OCSPStatusRequest`` of a ``status_request`` extension (:rfc:`6066#section-8`).
 
+    With :data:`~pcapkit.utilities.config.MIMIC` at ``'scapy'``, one whose
+    ``request_extensions_length`` disagrees with the octets Scapy reads after it
+    keeps its octets as ``__declared__``, which its rebuild writes
+    (:func:`~pcapkit.corekit.schema.declared_length.keep_declared`).
+
     .. versionadded:: 1.7.0
+
+    .. versionchanged:: 1.10.0
+
+       The octets of a request whose ``request_extensions_length`` disagrees
+       with them (:issue:`3351`).
 
     """
 
     #: DER-encoded ``ResponderID`` values; empty when the server knows the responders.
-    responder_id_list: 'tuple[bytes, ...]'
-    #: DER-encoded OCSP request ``Extensions``; empty for none.
+    #: With :data:`~pcapkit.utilities.config.MIMIC` at ``'wireshark'`` or ``'scapy'``,
+    #: the list's octets where they are not ``ResponderID`` items, as each engine
+    #: reads the list by its length.
+    #:
+    #: .. versionchanged:: 1.10.0
+    #:
+    #:    The octets of a list that is not ``ResponderID`` items (:issue:`3336`,
+    #:    :issue:`3351`).
+    responder_id_list: 'tuple[bytes, ...] | bytes'
+    #: DER-encoded OCSP request ``Extensions``; empty for none. With
+    #: :data:`~pcapkit.utilities.config.MIMIC` at ``'scapy'``, the octets left in the
+    #: request, as Scapy reads them whatever their length says.
     request_extensions: 'bytes'
 
     if TYPE_CHECKING:
-        def __init__(self, responder_id_list: 'tuple[bytes, ...]', request_extensions: 'bytes') -> 'None': ...  # pylint: disable=unused-argument,super-init-not-called,multiple-statements,line-too-long
+        def __init__(self, responder_id_list: 'tuple[bytes, ...] | bytes', request_extensions: 'bytes') -> 'None': ...  # pylint: disable=unused-argument,super-init-not-called,multiple-statements,line-too-long
 
 
 @info_final
@@ -265,7 +291,9 @@ class CertificateStatusRequest(ExtensionData):
     """Data model for a ``ClientHello``'s ``status_request`` extension (:rfc:`6066#section-8`).
 
     Only ``ocsp`` has a ``request`` structure, so a body naming another
-    :attr:`status_type` stays raw octets.
+    :attr:`status_type` stays raw octets. With
+    :data:`~pcapkit.utilities.config.MIMIC` at ``'wireshark'``, ``ocsp_multi``
+    has the same one, as Wireshark reads it.
 
     .. versionadded:: 1.7.0
 
@@ -278,6 +306,86 @@ class CertificateStatusRequest(ExtensionData):
 
     if TYPE_CHECKING:
         def __init__(self, status_type: 'Enum_CertificateStatusType', request: 'OCSPStatusRequest') -> 'None': ...  # pylint: disable=unused-argument,super-init-not-called,multiple-statements,line-too-long
+
+
+@info_final
+class CertificateStatus(ExtensionData):
+    """Data model for a ``Certificate``'s ``status_request`` extension, a ``CertificateStatus``
+    (:rfc:`6066#section-8`, :rfc:`9846#section-4.5.1.1`).
+
+    Only ``ocsp`` has a ``response`` structure, so a body naming another
+    :attr:`status_type` stays raw octets on read, and building this model with
+    one raises :exc:`~pcapkit.utilities.exceptions.ProtocolError`. With
+    :data:`~pcapkit.utilities.config.MIMIC` at ``'wireshark'``, ``ocsp_multi``'s
+    is an :class:`OCSPResponseList` (:rfc:`6961#section-2.2`), as Wireshark reads it.
+
+    .. versionadded:: 1.10.0
+
+    """
+
+    #: Status type.
+    status_type: 'Enum_CertificateStatusType'
+    #: DER-encoded OCSP response for ``ocsp``, or the responses for ``ocsp_multi``.
+    response: 'bytes | OCSPResponseList'
+
+    if TYPE_CHECKING:
+        def __init__(self, status_type: 'Enum_CertificateStatusType', response: 'bytes | OCSPResponseList') -> 'None': ...  # pylint: disable=unused-argument,super-init-not-called,multiple-statements,line-too-long
+
+
+@info_final
+class OCSPResponseList(Data):
+    """Data model for the ``OCSPResponseList`` of an ``ocsp_multi`` ``CertificateStatus``
+    (:rfc:`6961#section-2.2`).
+
+    .. versionadded:: 1.10.0
+
+    """
+
+    #: DER-encoded ``OCSPResponse`` values; an empty one for a certificate with no response.
+    ocsp_response_list: 'tuple[bytes, ...]'
+
+    if TYPE_CHECKING:
+        def __init__(self, ocsp_response_list: 'tuple[bytes, ...]') -> 'None': ...  # pylint: disable=unused-argument,super-init-not-called,multiple-statements
+
+
+@info_final
+class CertificateStatusRequestItemV2(Data):
+    """Data model for one ``CertificateStatusRequestItemV2`` of a ``status_request_v2``
+    extension (:rfc:`6961#section-2.2`), as Wireshark reads it.
+
+    .. versionadded:: 1.10.0
+
+    """
+
+    #: Status type.
+    status_type: 'Enum_CertificateStatusType'
+    #: The ``request_length`` declared, which Wireshark reads but does not check.
+    request_length: 'int'
+    #: The OCSP request for ``ocsp`` and ``ocsp_multi``; :data:`None` for another
+    #: type, whose request Wireshark reads nothing of.
+    request: 'Optional[OCSPStatusRequest]'
+
+    if TYPE_CHECKING:
+        def __init__(self, status_type: 'Enum_CertificateStatusType', request_length: 'int', request: 'Optional[OCSPStatusRequest]') -> 'None': ...  # pylint: disable=unused-argument,super-init-not-called,multiple-statements,line-too-long
+
+
+@info_final
+class CertificateStatusRequestListV2(ExtensionData):
+    """Data model for a ``ClientHello``'s ``status_request_v2`` extension (:rfc:`6961#section-2.2`).
+
+    It decodes only with :data:`~pcapkit.utilities.config.MIMIC` at
+    ``'wireshark'``, as Wireshark reads it, since :rfc:`9846#section-4.5.1.1`
+    deprecates it.
+
+    .. versionadded:: 1.10.0
+
+    """
+
+    #: The request items, in order.
+    certificate_status_req_list: 'tuple[CertificateStatusRequestItemV2, ...]'
+
+    if TYPE_CHECKING:
+        def __init__(self, certificate_status_req_list: 'tuple[CertificateStatusRequestItemV2, ...]') -> 'None': ...  # pylint: disable=unused-argument,super-init-not-called,multiple-statements,line-too-long
 
 
 @info_final
@@ -297,8 +405,8 @@ class ECPointFormatList(ExtensionData):
 
 @info_final
 class SignedCertificateTimestampList(ExtensionData):
-    """Data model for a ``ServerHello``'s ``signed_certificate_timestamp`` extension
-    (:rfc:`6962#section-3.3`).
+    """Data model for a ``ServerHello``'s or ``Certificate``'s ``signed_certificate_timestamp``
+    extension (:rfc:`6962#section-3.3`, :rfc:`9846#section-4.5.1.1`).
 
     .. versionadded:: 1.7.0
 
@@ -418,6 +526,21 @@ class PreSharedKeyServerHello(ExtensionData):
 
     if TYPE_CHECKING:
         def __init__(self, selected_identity: 'int') -> 'None': ...  # pylint: disable=unused-argument,super-init-not-called,multiple-statements
+
+
+@info_final
+class EarlyDataNewSessionTicket(ExtensionData):
+    """Data model for a ``NewSessionTicket``'s ``early_data`` extension (:rfc:`9846#section-4.3.10`).
+
+    .. versionadded:: 1.10.0
+
+    """
+
+    #: Largest amount of 0-RTT data, in octets, the client may send under the ticket.
+    max_early_data_size: 'int'
+
+    if TYPE_CHECKING:
+        def __init__(self, max_early_data_size: 'int') -> 'None': ...  # pylint: disable=unused-argument,super-init-not-called,multiple-statements
 
 
 @info_final
@@ -641,8 +764,13 @@ class ClientHello(Data):
     #: TLS, whose ``ClientHello`` carries no cookie field at all -- distinct
     #: from DTLS's *empty* cookie, which is ``b''``.
     cookie: 'Optional[bytes]'
-    #: Cipher suites offered.
-    cipher_suites: 'tuple[int, ...]'
+    #: Cipher suites offered; the octets as sent where their vector holds an odd
+    #: number of octets, which no 2-octet ``CipherSuite`` tiles (:rfc:`9846#section-4.2.2`).
+    #:
+    #: .. versionchanged:: 1.10.0
+    #:
+    #:    The octets of an odd vector, which was refused (:issue:`3272`).
+    cipher_suites: 'tuple[int, ...] | bytes'
     #: Compression methods offered.
     compression_methods: 'tuple[int, ...]'
     #: Extensions, or :data:`None` when the message carries no extensions
@@ -651,7 +779,7 @@ class ClientHello(Data):
     extensions: 'Optional[tuple[Extension, ...]]'
 
     if TYPE_CHECKING:
-        def __init__(self, version: 'int', random: 'bytes', session_id: 'bytes', cookie: 'Optional[bytes]', cipher_suites: 'tuple[int, ...]', compression_methods: 'tuple[int, ...]', extensions: 'Optional[tuple[Extension, ...]]') -> 'None': ...  # pylint: disable=unused-argument,super-init-not-called,multiple-statements,line-too-long
+        def __init__(self, version: 'int', random: 'bytes', session_id: 'bytes', cookie: 'Optional[bytes]', cipher_suites: 'tuple[int, ...] | bytes', compression_methods: 'tuple[int, ...]', extensions: 'Optional[tuple[Extension, ...]]') -> 'None': ...  # pylint: disable=unused-argument,super-init-not-called,multiple-statements,line-too-long
 
 
 @info_final
@@ -718,6 +846,28 @@ class Handshake(Data):
 
 
 @info_final
+class ServerShareTail(Data):
+    """Data model for the octets after a TLS ``ServerHello``'s ``KeyShareEntry``, which
+    follow the hello in its record's content with :data:`~pcapkit.utilities.config.MIMIC`
+    at ``'scapy'``, as Scapy 2.8.0 reads them as the record's next message (:issue:`3443`).
+
+    Built right after a TLS ``ServerHello`` whose first ``key_share`` is a
+    ``KeyShareServerHello``, the octets are written after that share's ``KeyShareEntry``,
+    inside the hello's ``length``; anywhere else, they are written as octets of their own,
+    outside any message's ``length``.
+
+    .. versionadded:: 1.10.0
+
+    """
+
+    #: The octets, which the hello's ``length`` counts where read.
+    data: 'bytes'
+
+    if TYPE_CHECKING:
+        def __init__(self, data: 'bytes') -> 'None': ...  # pylint: disable=unused-argument,super-init-not-called,multiple-statements
+
+
+@info_final
 class Alert(Data):
     """Data model for a TLS/DTLS ``Alert`` record."""
 
@@ -734,7 +884,7 @@ class Alert(Data):
 class ChangeCipherSpec(Data):
     """Data model for a TLS/DTLS ``ChangeCipherSpec`` record."""
 
-    #: ``change_cipher_spec`` message (always ``1`` on the wire).
+    #: ``change_cipher_spec`` message, ``1`` (:rfc:`5246#section-7.1`).
     msg: 'int'
 
     if TYPE_CHECKING:

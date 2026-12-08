@@ -1,13 +1,13 @@
 # -*- coding: utf-8 -*-
 """#3320: GraalPy's leg runs as a job per part, each well inside its ``timeout``.
 
-Run as one job, the leg's ``Run unit tests`` took up to 10501 s of its 180-minute
-``timeout`` (#3303). So :file:`util/python_versions.py` writes a GraalPy leg of
-experimental.yml's ``experimental`` as a leg per ``GRAALPY_PARTS`` entry, as #2899
-did for a PyPy leg of unit-tests.yml's ``test``, a ``|`` among GraalPy's ``SHARDS``
-ends a part of its runs, and each part has a check name and artifacts of its own.
-The ``timeout`` is about 1.5 times the slowest part measured, and the job's cap stays
-under the 6 hours a hosted runner's job may run.
+Run as one job, the leg's ``Run unit tests`` took up to 10501 s (#3303), and its
+caps had room for one more raise under the 6 hours a hosted runner's job may run.
+So :file:`util/python_versions.py` writes a GraalPy leg of experimental.yml's
+``experimental`` as a leg per ``GRAALPY_PARTS`` entry, as #2899 did for a PyPy
+leg of unit-tests.yml's ``test``, a ``|`` among GraalPy's ``SHARDS`` ends a part of
+its runs, and each part has a check name and artifacts of its own. The ``timeout``
+is about 1.5 times the slowest part measured.
 
 """
 
@@ -18,6 +18,7 @@ import unittest
 from typing import TYPE_CHECKING
 
 from tests.project.test_graalpy_shards_1963 import SHARDS, shard_list
+from tests.project.test_graalpy_timeout_margin_3303 import HOSTED_LIMIT, timeout
 from tests.project.test_ktlo_legs_stay_green_1672 import interpolate
 from tests.project.test_python_matrix_tiers_1633 import job, legs
 from tests.project.test_python_versions_1660 import ROOT, live_outputs, prose, script
@@ -38,23 +39,13 @@ CUT = 'tests/protocols/application/test_[o-s]*'
 #: their end from job 140618765905 to 142489341260, on #3146's shards: part 1's in job
 #: 141973529065 (``235142b0f``), part 2's in job 141637651418 (``b0beb238b``).
 SLOWEST = {1: 5335, 2: 5245}
+#: #3297's extra runs, in part 1, and #3366's, in part 2, each at the most start-up any
+#: run of no more JUnit seconds than ``tests/const`` took in that split's jobs.
+SPLIT = {1: 3 * 93, 2: 2 * 115}
 #: The share of the ``timeout`` the slowest part stays under, as #3303 asked of the leg.
 MARGIN = 0.8
 #: How far the ``timeout`` may sit from 1.5 times the slowest part, #2739's sizing.
 SIZING = (1.4, 1.6)
-#: The minutes a job on a GitHub-hosted runner may run (docs.github.com, Actions limits).
-HOSTED_LIMIT = 360
-#: The ``timeout`` the tests step runs pytest under: its ``--kill-after`` and duration.
-TIMEOUT = re.compile(r'"\$gnu_timeout" --signal=INT --kill-after=(\d+)m (\d+)m "\$@"\n')
-
-
-def timeout() -> 'tuple[int, int]':
-    """The tests step's ``timeout``, as ``(duration, kill_after)`` in minutes."""
-    match = TIMEOUT.search(step(TESTS)['run'])
-    if match is None:
-        raise AssertionError('no "$gnu_timeout" --signal=INT --kill-after=Nm Nm line in the tests step')
-    kill_after, duration = map(int, match.groups())
-    return duration, kill_after
 
 
 def graalpy_legs() -> 'list[dict[str, Any]]':
@@ -152,11 +143,11 @@ class TestTheTimeout(unittest.TestCase):
         duration, _ = timeout()
         for part in PARTS:
             with self.subTest(part=part):
-                self.assertLessEqual(SLOWEST[part], MARGIN * duration * 60)
+                self.assertLessEqual(SLOWEST[part] + SPLIT[part], MARGIN * duration * 60)
 
     def test_it_is_about_one_and_a_half_times_the_slowest_part(self) -> None:
         duration, _ = timeout()
-        slowest = max(SLOWEST.values())
+        slowest = max(SLOWEST[part] + SPLIT[part] for part in PARTS)
         low, high = SIZING
         self.assertTrue(low <= duration * 60 / slowest <= high, (duration, slowest))
 

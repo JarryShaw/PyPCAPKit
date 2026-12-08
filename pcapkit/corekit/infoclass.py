@@ -409,6 +409,11 @@ class Info(ReduceAsProtocol2, Mapping[str, VT], Generic[VT], metaclass=InfoMeta)
             ``__builtin__``, ``__excluded__`` and generated ``__init__``, and a
             ``@final`` class under a ``BASE`` ancestor is refused like any other.
 
+            A class is finalised once, under
+            :data:`~pcapkit.utilities.importlib.import_lock`, which every first
+            import and nested-type store also holds, so no thread walks a
+            namespace another writes; a finalised class takes no lock (:issue:`3243`).
+
         Args:
             *args: Arbitrary positional arguments.
             **kwargs: Arbitrary keyword arguments.
@@ -426,7 +431,11 @@ class Info(ReduceAsProtocol2, Mapping[str, VT], Generic[VT], metaclass=InfoMeta)
             if cls.__dict__.get('__final__'):
                 raise InfoError(f'{cls.__name__}: marked final but never finalised, so it has no generated '
                                 '__init__; apply info_final, which applies final itself, not final alone')
-            cls = info_final(cls, _finalised=False)
+            # NOTE: Re-read under the lock, as a racing first construction may have finalised ``cls``
+            # meanwhile; unlocked, each walks the namespaces the other writes (#3243).
+            with import_lock:
+                if cls.__dict__.get('__finalised__', FinalisedState.NONE) == FinalisedState.NONE:
+                    cls = info_final(cls, _finalised=False)
         self = super().__new__(cls)
 
         # NOTE: set on ``self``, so that the bookkeeping (:data:`_BOOKKEEPING`) is no class

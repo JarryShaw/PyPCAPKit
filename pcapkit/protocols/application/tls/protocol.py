@@ -35,6 +35,17 @@ Decoded Fields
 * Everything else -- the same types once encrypted, ``application_data``
   and every other content type -- as opaque :obj:`bytes`.
 
+A record read as TLS that breaks a format or value rule warns and is read on,
+and a construction refuses it, as :ref:`rfc-conformance` has it (:issue:`3234`):
+a ``length`` past ``2 ** 14 + 2048`` (:rfc:`5246#section-6.2.3`), or past
+``2 ** 14 + 256`` in a TLS 1.3 record (:rfc:`9846#section-5.2`), a
+``handshake``, ``alert`` or ``change_cipher_spec`` record of no octets
+(:rfc:`5246#section-6.2.1`), a ``change_cipher_spec`` other than 1, and a vector
+of a hello or of its extensions past its bound
+(:meth:`SSL._conform <pcapkit.protocols.application.ssl.protocol.SSL._conform>`).
+Where octets are sniffed for a record, as by :meth:`TLS.record_header` and for a
+further record below, a header past ``2 ** 14 + 2048`` opens none.
+
 Records in One Segment
 ----------------------
 
@@ -67,6 +78,12 @@ it with :meth:`TLS.record_header`, and
 :meth:`TLS.analyze_record`.
 
 .. versionadded:: 1.6.0
+
+.. versionchanged:: 1.10.0
+
+   A record read as TLS that breaks a format or value rule warns and is read on,
+   and a construction refuses it; one past ``2 ** 14 + 2048`` was refused, and
+   the others were read silently (:issue:`3272`).
 
 """
 from typing import TYPE_CHECKING
@@ -153,6 +170,8 @@ class TLS(SSL[Data_TLS, Schema_TLS], schema=Schema_TLS, data=Data_TLS):
 
     #: Header length of the SSLv2 record :meth:`unpack` adopted; ``None`` for TLS's own.
     _adopted_length = None  # type: Optional[int]
+    #: The ``supported_versions`` value of TLS 1.3.
+    _version13 = TLS13_VERSION
 
     ##########################################################################
     # Properties.
@@ -232,7 +251,9 @@ class TLS(SSL[Data_TLS, Schema_TLS], schema=Schema_TLS, data=Data_TLS):
                 here) TLS 1.3.
             content: Record content: a :obj:`tuple` of
                 :class:`~pcapkit.protocols.application.ssl.data.Handshake`
-                for ``handshake``, an
+                for ``handshake``, with any
+                :class:`~pcapkit.protocols.application.ssl.data.ServerShareTail`
+                or already-encoded :obj:`bytes` among them, an
                 :class:`~pcapkit.protocols.application.ssl.data.Alert`, a
                 :class:`~pcapkit.protocols.application.ssl.data.ChangeCipherSpec`,
                 or raw :obj:`bytes`, as :meth:`read` would decode it.
@@ -250,8 +271,10 @@ class TLS(SSL[Data_TLS, Schema_TLS], schema=Schema_TLS, data=Data_TLS):
             ProtocolError: If ``content_type`` is a name, a :obj:`bool`, or a
                 member or code the 8-bit content type field cannot carry, or
                 an extension of ``content`` given as a ``(type, kwargs)`` pair
-                has such a type for its 16-bit field; or if the fragment is
-                longer than ``2 ** 14 + 2048`` octets, which no version allows
+                has such a type for its 16-bit field. On a construction,
+                :meth:`read` then refuses a record breaking a format or value
+                rule :class:`~pcapkit.protocols.application.ssl.protocol.SSL`
+                reports, as a fragment past ``2 ** 14 + 2048`` octets
                 (:rfc:`5246#section-6.2.3`).
             StructError: If ``version`` or the record length, or a field of
                 ``content``, does not fit its width.
@@ -264,9 +287,6 @@ class TLS(SSL[Data_TLS, Schema_TLS], schema=Schema_TLS, data=Data_TLS):
         # refuse a wider value with the StructError the content makers raise.
         for value, size in ((version, 2), (len(fragment), 2)):
             self._make_pack(value, size=size)
-        if len(fragment) > _RECORD_MAX_LENGTH:
-            raise ProtocolError(f'{self.alias}: invalid record length {len(fragment)}: exceeds '
-                                f'{_RECORD_MAX_LENGTH} (record_overflow)')
         return Schema_TLS(
             content_type=content_type_,
             version=version,
@@ -359,7 +379,8 @@ class TLS(SSL[Data_TLS, Schema_TLS], schema=Schema_TLS, data=Data_TLS):
         TLS 1.3's ``2 ** 14 + 256`` [:rfc:`9846#section-5.2`] is within it, and
         the record header does not tell the two apart.
         :class:`~pcapkit.foundation.reassembly.tls.reassembly.TLS` frames a stream
-        with this.
+        with this. It sniffs octets for a record, so the bound refuses here, where
+        :meth:`read` warns of it (:issue:`3272`).
 
         Args:
             data: Octets from a record boundary on.
@@ -500,7 +521,16 @@ class TLS(SSL[Data_TLS, Schema_TLS], schema=Schema_TLS, data=Data_TLS):
                 record -- an unrecognised content type, a legacy version
                 outside TLS's range, or a declared ``length`` that runs past
                 the end of the buffer -- or if the record fragment is
-                malformed for its content type.
+                malformed for its content type. On a construction, also if it
+                breaks a format or value rule, as below.
+
+        Warns:
+            ProtocolWarning: If, on a parse or a rebuild, the record breaks a
+                format or value rule :class:`~pcapkit.protocols.application.ssl.protocol.SSL`
+                reports through :meth:`~pcapkit.protocols.application.ssl.protocol.SSL._conform`,
+                once per rule: a ``length`` past its bound, a record of no
+                octets, a ``change_cipher_spec`` other than 1, or a vector of a
+                hello or its extensions past its bound.
 
         """
         schema = self.__header__
@@ -510,7 +540,8 @@ class TLS(SSL[Data_TLS, Schema_TLS], schema=Schema_TLS, data=Data_TLS):
         # NOTE: TLS 1.3 is checked first, at 0x0301 too: an initial ClientHello may carry
         # 0x0301 (RFC 9846, section 5.1). Unknown versions keep the generic alias.
         self._name = 'Transport Layer Security'
-        if schema.version in _TLS13_LEGACY_VERSIONS and self._tls_negotiates(schema, TLS13_VERSION, dtls=False):
+        tls13 = schema.version in _TLS13_LEGACY_VERSIONS and self._tls_negotiates(schema, TLS13_VERSION, dtls=False)
+        if tls13:
             self._alias = 'TLS 1.3'
         elif schema.version in _TLS_VERSION_ALIASES:
             self._alias = _TLS_VERSION_ALIASES[schema.version]
@@ -519,6 +550,8 @@ class TLS(SSL[Data_TLS, Schema_TLS], schema=Schema_TLS, data=Data_TLS):
         else:
             self._alias = 'TLS'
 
+        self._check_tls_record(schema, tls13=tls13,
+                               trailing=available > self.length + schema.length)
         content = self._read_tls_content(schema.content_type, schema.fragment, dtls=False)
         tls = Data_TLS(
             content_type=schema.content_type,

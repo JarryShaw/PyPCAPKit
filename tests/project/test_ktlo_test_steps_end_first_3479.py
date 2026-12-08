@@ -27,7 +27,7 @@ import tempfile
 import unittest
 from typing import TYPE_CHECKING
 
-from tests._support import bash_argv
+from tests._support import bash_argv, scale_timeout
 from tests.project.test_ktlo_legs_stay_green_1672 import KTLO_JOBS, continue_on_error, is_engine_ktlo, label
 from tests.project.test_python_matrix_tiers_1633 import is_ktlo, job, legs, workflow_commands
 from tests.project.test_python_versions_1660 import ROOT, live_outputs, prose
@@ -132,7 +132,8 @@ def gnu_timeout() -> 'Optional[str]':
     found = shutil.which('gnutimeout') or shutil.which('timeout')
     if found is None or os.name == 'nt':
         return None
-    version = subprocess.run([found, '--version'], capture_output=True, text=True, check=False, timeout=30)
+    version = subprocess.run([found, '--version'], capture_output=True, text=True, check=False,
+                             timeout=scale_timeout(30))
     return found if 'GNU coreutils' in version.stdout else None
 
 
@@ -239,7 +240,7 @@ class TestAHungStepEndsOnItsTimeout(unittest.TestCase):
             full.pop('PYTHONSAFEPATH', None)  # the runner sets none, and it would hide tests/ from `-c`
             result = subprocess.run(bash_argv(*flags(entry), '-c', entry['run'], executable=str(shutil.which('bash'))),
                                     env=full, cwd=ROOT, capture_output=True, text=True, check=False,  # nosec B603
-                                    timeout=120)
+                                    timeout=scale_timeout(120))
             runs = pathlib.Path(temp, 'runs')
             started = runs.read_text(encoding='utf-8').count('run') if runs.exists() else 0
             return result.returncode, started, sorted(path.name for path in pathlib.Path(temp).glob('junit*.xml'))
@@ -275,7 +276,7 @@ class TestAHungStepEndsOnItsTimeout(unittest.TestCase):
             result = subprocess.run(bash_argv(*flags(entry), '-c', entry['run'].replace(sigint, f' {SHORT} bash '),
                                               executable=str(shutil.which('bash'))),
                                     env=env, cwd=ROOT, capture_output=True, text=True, check=False,  # nosec B603
-                                    timeout=120)
+                                    timeout=scale_timeout(120))
             self.assertEqual(result.returncode, 1, result.stderr)
             self.assertEqual(workflow_commands(result.stdout)[-1],
                              f'::warning title=Scapy failed on Python {python} (KTLO%2C non-blocking)::{python} is '

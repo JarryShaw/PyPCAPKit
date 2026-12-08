@@ -136,6 +136,18 @@ jobs:
           python-version: ${{ matrix.python-version }}
           cache: pip
 
+      # #3404: every later pip run reads .github/constraints.txt, so the Scapy
+      # a job installs is the release the `scapy` Mimic Mode rows follow. Set
+      # here, after setup-python, whose own pip upgrade of a downloaded Python
+      # runs outside the checkout, and absolute, as pip reads it from any
+      # directory. tests/project/test_scapy_pin_3404.py checks every job that
+      # installs Scapy sets it so.
+      - name: Pin Scapy for pip
+        id: scapy-pin
+        continue-on-error: ${{ matrix.ktlo == true }}
+        shell: bash
+        run: echo "PIP_CONSTRAINT=$GITHUB_WORKSPACE/.github/constraints.txt" >> "$GITHUB_ENV"
+
       # DPKT (#729), crypto and NGAP (#738) are here so the unit-tier tests
       # gated on them run instead of skipping. PyPI has no Linux cryptography
       # wheel for PyPy 8.0.1's pypy311_pp80 ABI or PyPy 8.1.1's pypy312_pp81, so
@@ -571,6 +583,13 @@ jobs:
           python-version: ${{ matrix.python-version }}
           cache: pip
 
+      # #3404: see the `test` job's step of the same name.
+      - name: Pin Scapy for pip
+        id: scapy-pin
+        continue-on-error: ${{ matrix.ktlo == true }}
+        shell: bash
+        run: echo "PIP_CONSTRAINT=$GITHUB_WORKSPACE/.github/constraints.txt" >> "$GITHUB_ENV"
+
       # Scapy builds examples/generators/pcap.py's and legacy.py's captures;
       # pcapng.py needs requests (#1894), from the test extra. DPKT (#729) and
       # `cli` (#738) unlock the gated methods under tests/integration, which
@@ -800,6 +819,12 @@ jobs:
       - uses: actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0 # v7.1.0
         with:
           python-version: ${{ needs.python-versions.outputs.engine-supported }}
+
+      # #3404: see the `test` job's step of the same name. The cell script's
+      # installs, in the steps that run its cells, read it too.
+      - name: Pin Scapy for pip
+        shell: bash
+        run: echo "PIP_CONSTRAINT=$GITHUB_WORKSPACE/.github/constraints.txt" >> "$GITHUB_ENV"
 
       # Only the engines that need a system package get one: tshark, which
       # PyShark wraps; libpcap0.8, which PCAP_CT's ctypes loader finds at run
@@ -1159,6 +1184,13 @@ jobs:
         with:
           python-version: ${{ matrix.python-version }}
           cache: pip
+
+      # #3404: see the `test` job's step of the same name.
+      - name: Pin Scapy for pip
+        id: scapy-pin
+        continue-on-error: ${{ matrix.ktlo == true }}
+        shell: bash
+        run: echo "PIP_CONSTRAINT=$GITHUB_WORKSPACE/.github/constraints.txt" >> "$GITHUB_ENV"
 
       # pypcap ships no wheel: it compiles pcap.c against libpcap, so both the
       # headers and the shared library have to be present before pip builds it.
@@ -1639,6 +1671,11 @@ jobs:
           python-version: ${{ steps.python-versions.outputs.latest }}
           cache: pip
 
+      # #3404: see the `test` job's step of the same name.
+      - name: Pin Scapy for pip
+        shell: bash
+        run: echo "PIP_CONSTRAINT=$GITHUB_WORKSPACE/.github/constraints.txt" >> "$GITHUB_ENV"
+
       # The whole suite's set, as `test` installs on `latest` (#1958), so a
       # gated pin runs here as the rest of its tier does there.
       - name: Install package and test dependencies
@@ -1712,6 +1749,11 @@ jobs:
         with:
           python-version: ${{ needs.python-versions.outputs.latest }}
           cache: pip
+
+      # #3404: see the `test` job's step of the same name.
+      - name: Pin Scapy for pip
+        shell: bash
+        run: echo "PIP_CONSTRAINT=$GITHUB_WORKSPACE/.github/constraints.txt" >> "$GITHUB_ENV"
 
       # #1958: the set the `latest` legs install (see `test`'s "Install the
       # whole suite's dependencies on latest" step), since an unfiltered

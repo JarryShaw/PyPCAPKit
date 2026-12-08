@@ -18,6 +18,7 @@ from pcapkit.protocols.internet.igmpv3.protocol import IGMPv3
 
 # Header Schemas
 from pcapkit.protocols.internet.igmpv3.schema import GroupRecord as Schema_GroupRecord
+from pcapkit.protocols.internet.igmpv3.schema import GroupRecordField as Schema_GroupRecordField
 from pcapkit.protocols.internet.igmpv3.schema import IGMPv3 as Schema_IGMPv3
 from pcapkit.protocols.internet.igmpv3.schema import Query as Schema_Query
 from pcapkit.protocols.internet.igmpv3.schema import QueryExtension as Schema_QueryExtension

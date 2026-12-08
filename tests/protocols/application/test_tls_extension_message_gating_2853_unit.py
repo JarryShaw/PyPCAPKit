@@ -125,7 +125,8 @@ class EmptyServerNameTests(unittest.TestCase):
         sni, versions = parsed.info.content[0].body.extensions
         self.assertEqual((sni.type, sni.data), (ExtensionType.server_name, b''))
         self.assertIsInstance(versions.data, SupportedVersionsClientHello)
-        self.assertEqual(logs.messages, [])
+        # NOTE: the schema's refusal is quiet; the body warns of the list length it cuts (#3447).
+        self.assertEqual(logs.messages, [('WARNING', 'TLS 1.3: [Extension 0] invalid server_name_list: length cut')])
         self.assertEqual(bytes(TLS.from_data(parsed.info)).hex(), wire.hex())
 
         # The dispatcher's own block keeps the refusal quiet (#1845).
@@ -150,7 +151,10 @@ class EmptyServerNameTests(unittest.TestCase):
             with self.subTest(message=msg_type.name, data=data.hex()), capture(logger) as logs:
                 ext, = proto._read_tls_extensions(_ext(0, data), msg_type=msg_type)  # pylint: disable=protected-access
                 self.assertEqual(ext.data, data)
-                self.assertEqual(logs.messages, [])
+                # A ServerHello's and an EncryptedExtensions' are empty, so octets there warn (#3395).
+                warned = msg_type in (HandshakeType.server_hello, HandshakeType.encrypted_extensions)
+                self.assertEqual(logs.messages, [
+                    ('WARNING', f'{proto.alias}: [Extension 0] invalid extension_data: not empty')] if warned else [])
         for msg_type in (HandshakeType.hello_retry_request, HandshakeType.certificate_request):
             with self.subTest(make=msg_type.name), self.assertRaises(ProtocolError):
                 proto._make_tls_extensions([(ExtensionType.server_name, {})], msg_type=msg_type)  # pylint: disable=protected-access

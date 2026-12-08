@@ -26,6 +26,7 @@ import sys
 import tempfile
 import unittest
 
+from tests._support import scale_timeout
 from tests._workflows import load, steps
 from tests.project.test_requires_python_floor_2051 import FLOOR
 
@@ -208,7 +209,7 @@ class _Stand(unittest.TestCase):
     def script(self, name: 'str', *args: 'str', env: 'dict[str, str]') -> 'subprocess.CompletedProcess[str]':
         """``python3 util/<name>`` as the step runs it, with this interpreter."""
         return subprocess.run([sys.executable, str(UTIL / name), *args], cwd=self.work,  # nosec: B603
-                              env=env, capture_output=True, text=True, check=False, timeout=120)
+                              env=env, capture_output=True, text=True, check=False, timeout=scale_timeout(120))
 
     def tags_env(self, case_env: 'dict[str, str]', **variables: 'str') -> 'dict[str, str]':
         return dict(self.base, PCAPKIT_RUN_SHA=RUN, **variables, **case_env)

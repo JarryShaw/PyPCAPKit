@@ -187,16 +187,9 @@ class TunnelledIPReassemblyTests(unittest.TestCase):
                         self.skipTest(f'{engine} not installed')
                     error = whole(version, errors[version], OUTER[version], 1 if version == 4 else 58,
                                   ident=OUTER_ID)
-                    datagrams = reassemble(self, engine, version, [frame(error)], pcapng=pcapng)
-                    if version == 6:
-                        # the outer IPv6 packet has no Fragment header
-                        self.assertEqual(datagrams, [])
-                        continue
-                    # the outer IPv4 packet, read whole as for any frame of no fragment
-                    datagram, = datagrams
-                    self.assertEqual((str(datagram.id.src), str(datagram.id.dst), datagram.id.id),
-                                     (*OUTER[4], OUTER_ID))
-                    self.assertEqual(datagram.payload, errors[4])
+                    # the outer packet is no fragment either, with no Fragment header
+                    # in IPv6 and offset zero and MF clear in IPv4 (#2961)
+                    self.assertEqual(reassemble(self, engine, version, [frame(error)], pcapng=pcapng), [])
 
 
 if __name__ == '__main__':

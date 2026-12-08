@@ -8,7 +8,10 @@
 differs by handshake message holds it in :attr:`~ServerNameExtension.data`,
 chosen by the message the extension is read in: the schema of that message's
 structure, or the raw octets in one its RFC defines no structure for, as in a
-TLS record for a DTLS-only type.
+TLS record for a DTLS-only type. With :envvar:`PCAPKIT_MIMIC` at ``wireshark``,
+the message chooses as Wireshark's ``ssl_dissect_hnd_extension`` reads it, and at
+``scapy``, in a TLS record, as Scapy's ``_ExtensionsField.m2i`` does
+(:ref:`mimic-mode-ssl`).
 
 """
 
@@ -21,24 +24,31 @@ from pcapkit.const.tls.hpke_kdf_id import HpkeKdfId as Enum_HpkeKdfId
 from pcapkit.const.tls.hpke_kem_id import HpkeKemId as Enum_HpkeKemId
 from pcapkit.corekit.fields.collections import ListField
 from pcapkit.corekit.fields.misc import ConditionalField, SchemaField, SwitchField
-from pcapkit.corekit.fields.numbers import EnumField, UInt8Field, UInt16Field, UInt32Field
+from pcapkit.corekit.fields.numbers import (EnumField, NumberField, UInt8Field, UInt16Field,
+                                            UInt32Field)
 from pcapkit.corekit.fields.strings import BytesField
-from pcapkit.protocols.application.ssl.const import _ECH_CONFIG_VERSION, _ECH_CONFIRMATION_LENGTH
+from pcapkit.protocols.application.ssl.const import (_ECH_CONFIG_VERSION, _ECH_CONFIRMATION_LENGTH,
+                                                     _OCSP_REQUEST_TYPES, _SCAPY_MESSAGES,
+                                                     _WIRESHARK_MESSAGES)
 from pcapkit.protocols.schema import EnumSchema, Schema, schema_final
+from pcapkit.utilities import config
 
 __all__ = [
-    'Extension', 'UnknownExtension', 'Empty', 'Opaque8', 'Opaque16',
+    'Extension', 'UnknownExtension', 'Empty', 'Opaque8', 'Opaque16', 'Opaque24',
     'ServerName', 'ServerNameList', 'ServerNameExtension',
-    'OCSPStatusRequest', 'CertificateStatusRequest', 'StatusRequestExtension',
+    'OCSPStatusRequest', 'WiresharkOCSPStatusRequest', 'ScapyOCSPStatusRequest', 'CertificateStatusRequest',
+    'WiresharkCertificateStatusRequest', 'ScapyCertificateStatusRequest', 'CertificateStatus', 'OCSPResponseList',
+    'WiresharkCertificateStatus', 'StatusRequestExtension',
     'NamedGroupList', 'SupportedGroupsExtension', 'ECPointFormatList', 'ECPointFormatsExtension',
     'SignatureSchemeList', 'SignatureAlgorithmsExtension', 'ProtocolNameList', 'ALPNExtension',
+    'CertificateStatusRequestItemV2', 'CertificateStatusRequestListV2', 'StatusRequestV2Extension',
     'SignedCertificateTimestampList', 'SignedCertificateTimestampExtension',
     'Padding', 'PaddingExtension', 'ExtendedMainSecretExtension',
     'CertificateCompressionAlgorithms', 'CompressCertificateExtension',
     'RecordSizeLimit', 'RecordSizeLimitExtension',
     'SessionTicket', 'SessionTicketExtension',
     'PskIdentity', 'OfferedPsks', 'PreSharedKeyServerHello', 'PreSharedKeyExtension',
-    'EarlyDataExtension',
+    'EarlyDataNewSessionTicket', 'EarlyDataExtension',
     'SupportedVersionsClientHello', 'SupportedVersionsServerHello', 'SupportedVersionsExtension',
     'Cookie', 'CookieExtension', 'PskKeyExchangeModes', 'PskKeyExchangeModesExtension',
     'PostHandshakeAuthExtension',
@@ -50,7 +60,7 @@ __all__ = [
 ]
 
 if TYPE_CHECKING:
-    from typing import Any, Callable, Optional, Type
+    from typing import Any, ClassVar, Optional, Type
 
     from pcapkit.corekit.fields.field import FieldBase
 
@@ -69,8 +79,150 @@ def _item(schema: 'Type[Schema]') -> 'SchemaField':
     return SchemaField(schema=schema, packet={'__data_end__': True})
 
 
+def _wireshark(other: 'Optional[Type[Schema]]',
+               **messages: 'Optional[Type[Schema]]') -> 'dict[int, Optional[Type[Schema]]]':
+    """The structure of an ``extension_data`` in each of :data:`_WIRESHARK_MESSAGES`,
+    as the ``case`` of ``ssl_dissect_hnd_extension`` for its type reads it.
+
+    Args:
+        other: Structure in the messages ``messages`` leaves out: the type's own
+            where its ``case`` reads it in any message, or :class:`Empty` where
+            it reads nothing, since ``ssl_end_vector`` then flags any octet left.
+        **messages: Structures by
+            :class:`~pcapkit.const.tls.handshake_type.HandshakeType` name;
+            :data:`None` where Wireshark reads one this module has no schema for.
+
+    Returns:
+        The structures, by message code.
+
+    """
+    table = {int(message): other for message in _WIRESHARK_MESSAGES}  # type: dict[int, Optional[Type[Schema]]]
+    table.update({int(getattr(Enum_HandshakeType, name)): value for name, value in messages.items()})
+    return table
+
+
+def _scapy(other: 'Optional[Type[Schema]]',
+           **messages: 'Optional[Type[Schema]]') -> 'dict[int, Optional[Type[Schema]]]':
+    """The structure of an ``extension_data`` in each of :data:`_SCAPY_MESSAGES`, as the
+    class Scapy's ``_ExtensionsField.m2i`` picks for its type reads it.
+
+    Args:
+        other: Structure in the messages ``messages`` leaves out: that of the
+            class ``_tls_ext_cls`` names for the type, or :data:`None` where it
+            names none and Scapy reads ``TLS_Ext_Unknown``.
+        **messages: Structures by
+            :class:`~pcapkit.const.tls.handshake_type.HandshakeType` name, for a
+            type ``m2i`` redirects by ``msgtype``.
+
+    Returns:
+        The structures, by message code.
+
+    """
+    table = {int(message): other for message in _SCAPY_MESSAGES}  # type: dict[int, Optional[Type[Schema]]]
+    table.update({int(getattr(Enum_HandshakeType, name)): value for name, value in messages.items()})
+    return table
+
+
+class _Structures:
+    """The structures of an ``extension_data`` by handshake message, and the
+    :class:`~pcapkit.corekit.fields.misc.SwitchField` selector that reads them.
+
+    Args:
+        rfc: Structures by message code, where the extension's RFC defines one.
+        dtls_only: Whether only a DTLS record carries one of ``rfc``, as for a
+            type the IANA registry marks DTLS-only (:rfc:`9146#section-10.1`).
+        wireshark: Structures by message code with
+            :data:`~pcapkit.utilities.config.MIMIC` at ``'wireshark'``, from
+            :func:`_wireshark`, in a TLS record, and in a DTLS one unless
+            ``wireshark_dtls`` is given.
+        wireshark_dtls: Structures in a DTLS record, from :func:`_wireshark`,
+            where its ``case`` tells the record layers apart.
+        scapy: Structures by message code with
+            :data:`~pcapkit.utilities.config.MIMIC` at ``'scapy'``, from
+            :func:`_scapy`, in a TLS record; a DTLS one keeps ``rfc``, as Scapy
+            dissects no DTLS.
+        scapy_empty: Whether, under ``scapy``, a body of no octets is
+            :class:`Empty` in each message, as the ``MayEnd`` length of the type's
+            Scapy class reads it.
+
+    """
+
+    def layout(self, msg_type: 'Enum_HandshakeType | int', *, dtls: 'bool') -> 'Optional[Type[Schema]]':
+        """The structure of the extension in ``msg_type``.
+
+        Args:
+            msg_type: Handshake message carrying the extension.
+            dtls: Whether the record is DTLS's.
+
+        Returns:
+            The structure, or :data:`None` where the octets are kept.
+
+        """
+        if config.MIMIC == 'wireshark':
+            table = self.wireshark if not dtls or self.wireshark_dtls is None else self.wireshark_dtls
+            return table.get(int(msg_type))
+        if config.MIMIC == 'scapy' and not dtls:
+            return self.scapy.get(int(msg_type))
+        if self.dtls_only and not dtls:
+            return None
+        return self.rfc.get(int(msg_type))
+
+    def empty(self, *, dtls: 'bool') -> 'bool':
+        """Whether a body of no octets is :class:`Empty` in any message :meth:`layout` names a structure in.
+
+        Args:
+            dtls: Whether the record is DTLS's.
+
+        Returns:
+            Whether :data:`~pcapkit.utilities.config.MIMIC` is ``'scapy'``, the
+            record TLS's, and the type's Scapy class reads such a body as empty.
+
+        """
+        return self.scapy_empty and config.MIMIC == 'scapy' and not dtls
+
+    def __init__(self, rfc: 'dict[int, Type[Schema]]', *, dtls_only: 'bool',
+                 wireshark: 'dict[int, Optional[Type[Schema]]]',
+                 wireshark_dtls: 'Optional[dict[int, Optional[Type[Schema]]]]',
+                 scapy: 'dict[int, Optional[Type[Schema]]]', scapy_empty: 'bool') -> 'None':
+        self.rfc = rfc
+        self.dtls_only = dtls_only
+        self.wireshark = wireshark
+        self.wireshark_dtls = wireshark_dtls
+        self.scapy = scapy
+        self.scapy_empty = scapy_empty
+
+    def __call__(self, pkt: 'dict[str, Any]') -> 'FieldBase':
+        """Select the field of an ``extension_data``.
+
+        Args:
+            pkt: Packet data, whose ``__msg_type__`` and ``__dtls__`` keys
+                :meth:`layout` reads.
+
+        Returns:
+            A field packing a value by its own type, or reading the structure
+            :meth:`layout` names, :class:`Empty` for no octets where
+            :meth:`empty` holds, or the raw octets where it names none.
+
+        """
+        value = pkt.get('data')
+        if isinstance(value, Schema):
+            return SchemaField(schema=type(value))
+        if isinstance(value, bytes):
+            return BytesField(length=len(value))
+        dtls = bool(pkt.get('__dtls__'))
+        layout = self.layout(pkt.get('__msg_type__', -1), dtls=dtls)
+        if layout is None:
+            return BytesField(length=pkt['__length__'])
+        if not pkt['__length__'] and self.empty(dtls=dtls):
+            layout = Empty
+        return SchemaField(length=pkt['__length__'], schema=layout, packet={'__data_end__': True})
+
+
 def _structure(*messages: 'Enum_HandshakeType | int', schema: 'Type[Schema]', dtls_only: 'bool' = False,
-               **others: 'Type[Schema]') -> 'Callable[[dict[str, Any]], FieldBase]':
+               wireshark: 'dict[int, Optional[Type[Schema]]]',
+               wireshark_dtls: 'Optional[dict[int, Optional[Type[Schema]]]]' = None,
+               scapy: 'dict[int, Optional[Type[Schema]]]', scapy_empty: 'bool' = False,
+               **others: 'Type[Schema]') -> '_Structures':
     """Select the structure of an ``extension_data`` by its handshake message.
 
     Args:
@@ -78,36 +230,34 @@ def _structure(*messages: 'Enum_HandshakeType | int', schema: 'Type[Schema]', dt
         schema: Structure of the extension in ``messages``.
         dtls_only: Whether only a DTLS record carries a structure, as for a
             type the IANA registry marks DTLS-only (:rfc:`9146#section-10.1`).
+        wireshark: Structures with :data:`~pcapkit.utilities.config.MIMIC` at
+            ``'wireshark'``, from :func:`_wireshark`.
+        wireshark_dtls: Those structures in a DTLS record, where they differ.
+        scapy: Structures with :data:`~pcapkit.utilities.config.MIMIC` at
+            ``'scapy'``, from :func:`_scapy`.
+        scapy_empty: Whether, under ``scapy``, a body of no octets is empty.
         **others: Structures of the extension in other messages, by
             :class:`~pcapkit.const.tls.handshake_type.HandshakeType` name.
 
     Returns:
-        A :class:`~pcapkit.corekit.fields.misc.SwitchField` selector. It packs a
-        value by its own type; it reads the structure of the message named by
-        the ``__msg_type__`` key, and the raw octets in any other message, or
-        for ``dtls_only`` where the ``__dtls__`` key is false.
+        The structures, an extension schema's ``__structure__`` and the selector
+        of its ``data``.
 
     """
     table = {int(message): schema for message in messages}
     table.update({int(getattr(Enum_HandshakeType, name)): value for name, value in others.items()})
-
-    def selector(pkt: 'dict[str, Any]') -> 'FieldBase':
-        value = pkt.get('data')
-        if isinstance(value, Schema):
-            return SchemaField(schema=type(value))
-        if isinstance(value, bytes):
-            return BytesField(length=len(value))
-        layout = table.get(int(pkt.get('__msg_type__', -1)))
-        if layout is None or (dtls_only and not pkt.get('__dtls__')):
-            return BytesField(length=pkt['__length__'])
-        return SchemaField(length=pkt['__length__'], schema=layout, packet={'__data_end__': True})
-    return selector
+    return _Structures(table, dtls_only=dtls_only, wireshark=wireshark, wireshark_dtls=wireshark_dtls,
+                       scapy=scapy, scapy_empty=scapy_empty)
 
 
 class Extension(EnumSchema[Enum_ExtensionType]):
     """Header schema for the ``extension_data`` of a TLS extension."""
 
     __default__ = lambda: UnknownExtension
+
+    if TYPE_CHECKING:
+        #: Structures by handshake message, of a type with any.
+        __structure__: 'ClassVar[_Structures]'
 
 
 @schema_final
@@ -153,6 +303,19 @@ class Opaque16(Schema):
 
 
 @schema_final
+class Opaque24(Schema):
+    """Header schema for an ``opaque <..2^24-1>`` vector item."""
+
+    #: Length of :attr:`data`.
+    length: 'int' = NumberField(length=3, signed=False)
+    #: The octets.
+    data: 'bytes' = BytesField(length=lambda pkt: pkt['length'])
+
+    if TYPE_CHECKING:
+        def __init__(self, length: 'int', data: 'bytes') -> 'None': ...
+
+
+@schema_final
 class ServerName(Schema):
     """Header schema for a ``ServerName`` (:rfc:`6066#section-3`)."""
 
@@ -184,9 +347,16 @@ class ServerNameList(Schema):
 class ServerNameExtension(Extension, code=Enum_ExtensionType.server_name):
     """Header schema for ``server_name`` (:rfc:`6066#section-3`)."""
 
-    #: A ``ServerNameList`` in a ``ClientHello``, empty in a ``ServerHello`` or ``EncryptedExtensions``.
-    data: 'ServerNameList | Empty | bytes' = SwitchField(selector=_structure(
-        Enum_HandshakeType.client_hello, schema=ServerNameList, server_hello=Empty, encrypted_extensions=Empty))
+    #: Structures by handshake message.
+    __structure__ = _structure(
+        Enum_HandshakeType.client_hello, schema=ServerNameList, server_hello=Empty, encrypted_extensions=Empty,
+        wireshark=_wireshark(Empty, client_hello=ServerNameList),
+        scapy=_scapy(ServerNameList), scapy_empty=True)
+    #: A ``ServerNameList`` in a ``ClientHello``, empty in a ``ServerHello`` or ``EncryptedExtensions``; with
+    #: :envvar:`PCAPKIT_MIMIC` at ``wireshark``, the list in a ``ClientHello`` and empty in each other message
+    #: Wireshark reads extensions in, as its ``SSL_HND_HELLO_EXT_SERVER_NAME`` case does; at ``scapy``, the
+    #: list in each message Scapy reads extensions in, empty for no octets, as ``TLS_Ext_ServerName`` does.
+    data: 'ServerNameList | Empty | bytes' = SwitchField(selector=__structure__)
 
     if TYPE_CHECKING:
         def __init__(self, data: 'ServerNameList | Empty | bytes') -> 'None': ...
@@ -212,6 +382,47 @@ class OCSPStatusRequest(Schema):
 
 
 @schema_final
+class WiresharkOCSPStatusRequest(Schema):
+    """Header schema for an ``OCSPStatusRequest`` (:rfc:`6066#section-8`) as Wireshark's
+    ``ssl_dissect_hnd_hello_ext_status_request`` reads it: :attr:`responder_id_list` by its
+    length alone, whatever its octets hold."""
+
+    #: Length of :attr:`responder_id_list`.
+    responder_id_list_length: 'int' = UInt16Field()
+    #: The octets of the ``ResponderID`` values.
+    responder_id_list: 'bytes' = BytesField(length=lambda pkt: pkt['responder_id_list_length'])
+    #: Length of :attr:`request_extensions`.
+    request_extensions_length: 'int' = UInt16Field()
+    #: DER-encoded OCSP request ``Extensions``.
+    request_extensions: 'bytes' = BytesField(length=lambda pkt: pkt['request_extensions_length'])
+
+    if TYPE_CHECKING:
+        def __init__(self, responder_id_list_length: 'int', responder_id_list: 'bytes',
+                     request_extensions_length: 'int', request_extensions: 'bytes') -> 'None': ...
+
+
+@schema_final
+class ScapyOCSPStatusRequest(Schema):
+    """Header schema for an ``OCSPStatusRequest`` (:rfc:`6066#section-8`) as Scapy's
+    ``OCSPStatusRequest`` reads it: :attr:`responder_id_list` by its length alone, as its
+    ``PacketListField`` of ``ResponderID`` does, and :attr:`request_extensions` to the end of
+    the request whatever :attr:`request_extensions_length` says, as its ``PacketField`` does."""
+
+    #: Length of :attr:`responder_id_list`.
+    responder_id_list_length: 'int' = UInt16Field()
+    #: The octets of the ``ResponderID`` values.
+    responder_id_list: 'bytes' = BytesField(length=lambda pkt: pkt['responder_id_list_length'])
+    #: Length of :attr:`request_extensions`, as declared.
+    request_extensions_length: 'int' = UInt16Field()
+    #: DER-encoded OCSP request ``Extensions``, the octets left in the request.
+    request_extensions: 'bytes' = BytesField(length=lambda pkt: pkt['__length__'])
+
+    if TYPE_CHECKING:
+        def __init__(self, responder_id_list_length: 'int', responder_id_list: 'bytes',
+                     request_extensions_length: 'int', request_extensions: 'bytes') -> 'None': ...
+
+
+@schema_final
 class CertificateStatusRequest(Schema):
     """Header schema for a ``CertificateStatusRequest`` (:rfc:`6066#section-8`)."""
 
@@ -228,15 +439,122 @@ class CertificateStatusRequest(Schema):
 
 
 @schema_final
+class WiresharkCertificateStatusRequest(Schema):
+    """Header schema for a ``CertificateStatusRequest`` as Wireshark's
+    ``ssl_dissect_hnd_hello_ext_status_request`` reads it: ``ocsp_multi`` carries an
+    ``OCSPStatusRequest`` too, as in a ``CertificateStatusRequestItemV2``
+    (:rfc:`6961#section-2.2`) with no ``request_length``, each a
+    :class:`WiresharkOCSPStatusRequest`."""
+
+    #: ``CertificateStatusType``.
+    status_type: 'int' = UInt8Field()
+    #: The request, for ``ocsp`` and ``ocsp_multi``.
+    request: 'WiresharkOCSPStatusRequest' = ConditionalField(
+        SchemaField(length=lambda pkt: pkt['__length__'], schema=WiresharkOCSPStatusRequest,
+                    packet={'__data_end__': True}),
+        lambda pkt: pkt['status_type'] in (1, 2),
+    )
+
+    if TYPE_CHECKING:
+        def __init__(self, status_type: 'int', request: 'Optional[WiresharkOCSPStatusRequest]') -> 'None': ...
+
+
+@schema_final
+class ScapyCertificateStatusRequest(Schema):
+    """Header schema for a ``CertificateStatusRequest`` as Scapy's ``TLS_Ext_CSR`` reads it:
+    ``ocsp``, the one type ``_StatusReqField.m2i`` has a class for, carries a
+    :class:`ScapyOCSPStatusRequest`."""
+
+    #: ``CertificateStatusType``.
+    status_type: 'int' = UInt8Field()
+    #: The request, for ``ocsp``.
+    request: 'ScapyOCSPStatusRequest' = ConditionalField(
+        SchemaField(length=lambda pkt: pkt['__length__'], schema=ScapyOCSPStatusRequest,
+                    packet={'__data_end__': True}),
+        lambda pkt: pkt['status_type'] == 1,
+    )
+
+    if TYPE_CHECKING:
+        def __init__(self, status_type: 'int', request: 'Optional[ScapyOCSPStatusRequest]') -> 'None': ...
+
+
+@schema_final
+class CertificateStatus(Schema):
+    """Header schema for a ``CertificateStatus`` (:rfc:`6066#section-8`), the body of a
+    ``Certificate``'s ``status_request`` (:rfc:`9846#section-4.5.1.1`)."""
+
+    #: ``CertificateStatusType``.
+    status_type: 'int' = UInt8Field()
+    #: Length of :attr:`response`, for ``ocsp``, the one type it is defined for.
+    length: 'int' = ConditionalField(NumberField(length=3, signed=False), lambda pkt: pkt['status_type'] == 1)
+    #: DER-encoded ``OCSPResponse``, for ``ocsp``.
+    response: 'bytes' = ConditionalField(BytesField(length=lambda pkt: pkt['length']),
+                                         lambda pkt: pkt['status_type'] == 1)
+
+    if TYPE_CHECKING:
+        def __init__(self, status_type: 'int', length: 'Optional[int]', response: 'Optional[bytes]') -> 'None': ...
+
+
+@schema_final
+class OCSPResponseList(Schema):
+    """Header schema for an ``OCSPResponseList`` (:rfc:`6961#section-2.2`)."""
+
+    #: Length of :attr:`ocsp_response_list`.
+    length: 'int' = NumberField(length=3, signed=False)
+    #: DER-encoded ``OCSPResponse`` values.
+    ocsp_response_list: 'list[Opaque24]' = ListField(length=lambda pkt: pkt['length'], item_type=_item(Opaque24))
+
+    if TYPE_CHECKING:
+        def __init__(self, length: 'int', ocsp_response_list: 'list[Opaque24]') -> 'None': ...
+
+
+@schema_final
+class WiresharkCertificateStatus(Schema):
+    """Header schema for a ``CertificateStatus`` as :rfc:`6961#section-2.2` updates it, whose
+    ``ocsp_multi`` carries an :class:`OCSPResponseList`, as Wireshark's
+    ``tls_dissect_hnd_certificate_status`` reads it."""
+
+    #: ``CertificateStatusType``.
+    status_type: 'int' = UInt8Field()
+    #: Length of :attr:`response`, for ``ocsp``.
+    length: 'int' = ConditionalField(NumberField(length=3, signed=False), lambda pkt: pkt['status_type'] == 1)
+    #: DER-encoded ``OCSPResponse``, for ``ocsp``.
+    response: 'bytes' = ConditionalField(BytesField(length=lambda pkt: pkt['length']),
+                                         lambda pkt: pkt['status_type'] == 1)
+    #: The responses, for ``ocsp_multi``.
+    response_list: 'OCSPResponseList' = ConditionalField(
+        SchemaField(length=lambda pkt: pkt['__length__'], schema=OCSPResponseList, packet={'__data_end__': True}),
+        lambda pkt: pkt['status_type'] == 2,
+    )
+
+    if TYPE_CHECKING:
+        def __init__(self, status_type: 'int', length: 'Optional[int]' = None, response: 'Optional[bytes]' = None,
+                     response_list: 'Optional[OCSPResponseList]' = None) -> 'None': ...
+
+
+@schema_final
 class StatusRequestExtension(Extension, code=Enum_ExtensionType.status_request):
     """Header schema for ``status_request``."""
 
-    #: A ``CertificateStatusRequest`` in a ``ClientHello``, empty in a ``ServerHello``.
-    data: 'CertificateStatusRequest | Empty | bytes' = SwitchField(selector=_structure(
-        Enum_HandshakeType.client_hello, schema=CertificateStatusRequest, server_hello=Empty))
+    #: Structures by handshake message.
+    __structure__ = _structure(
+        Enum_HandshakeType.client_hello, schema=CertificateStatusRequest, server_hello=Empty,
+        certificate_request=Empty, certificate=CertificateStatus,
+        wireshark=_wireshark(Empty, client_hello=WiresharkCertificateStatusRequest,
+                             certificate=WiresharkCertificateStatus),
+        wireshark_dtls=_wireshark(Empty, client_hello=WiresharkCertificateStatusRequest),
+        scapy=_scapy(ScapyCertificateStatusRequest), scapy_empty=True)
+    #: A ``CertificateStatusRequest`` in a ``ClientHello``, empty in a ``ServerHello`` or
+    #: ``CertificateRequest``, a ``CertificateStatus`` in a ``Certificate``; with :envvar:`PCAPKIT_MIMIC` at
+    #: ``wireshark``, the request in a ``ClientHello``, the status in a TLS ``Certificate``, each taking
+    #: ``ocsp_multi`` too, and empty in each other message Wireshark reads extensions in, as its
+    #: ``SSL_HND_HELLO_EXT_STATUS_REQUEST`` case does: it reads the status under ``is_tls13``, which a
+    #: DTLS 1.3 session fails. At ``scapy``, the request in each message Scapy reads extensions in, a
+    #: ``Certificate`` too, empty for no octets, as ``TLS_Ext_CSR`` does.
+    data: 'CertificateStatusRequest | WiresharkCertificateStatusRequest | ScapyCertificateStatusRequest | CertificateStatus | WiresharkCertificateStatus | Empty | bytes' = SwitchField(selector=__structure__)  # pylint: disable=line-too-long
 
     if TYPE_CHECKING:
-        def __init__(self, data: 'CertificateStatusRequest | Empty | bytes') -> 'None': ...
+        def __init__(self, data: 'CertificateStatusRequest | WiresharkCertificateStatusRequest | ScapyCertificateStatusRequest | CertificateStatus | WiresharkCertificateStatus | Empty | bytes') -> 'None': ...  # pylint: disable=line-too-long
 
 
 @schema_final
@@ -256,9 +574,15 @@ class NamedGroupList(Schema):
 class SupportedGroupsExtension(Extension, code=Enum_ExtensionType.supported_groups):
     """Header schema for ``supported_groups``."""
 
-    #: A ``NamedGroupList`` in a ``ClientHello`` or ``EncryptedExtensions``.
-    data: 'NamedGroupList | bytes' = SwitchField(selector=_structure(
-        Enum_HandshakeType.client_hello, Enum_HandshakeType.encrypted_extensions, schema=NamedGroupList))
+    #: Structures by handshake message.
+    __structure__ = _structure(
+        Enum_HandshakeType.client_hello, Enum_HandshakeType.encrypted_extensions, schema=NamedGroupList,
+        wireshark=_wireshark(NamedGroupList), scapy=_scapy(NamedGroupList))
+    #: A ``NamedGroupList`` in a ``ClientHello`` or ``EncryptedExtensions``; with :envvar:`PCAPKIT_MIMIC` at
+    #: ``wireshark``, in each message Wireshark reads extensions in, as its
+    #: ``SSL_HND_HELLO_EXT_SUPPORTED_GROUPS`` case does; at ``scapy``, in each message Scapy reads extensions
+    #: in, as ``TLS_Ext_SupportedGroups`` does.
+    data: 'NamedGroupList | bytes' = SwitchField(selector=__structure__)
 
     if TYPE_CHECKING:
         def __init__(self, data: 'NamedGroupList | bytes') -> 'None': ...
@@ -281,9 +605,15 @@ class ECPointFormatList(Schema):
 class ECPointFormatsExtension(Extension, code=Enum_ExtensionType.ec_point_formats):
     """Header schema for ``ec_point_formats``."""
 
-    #: An ``ECPointFormatList`` in a ``ClientHello`` or ``ServerHello``.
-    data: 'ECPointFormatList | bytes' = SwitchField(selector=_structure(
-        Enum_HandshakeType.client_hello, Enum_HandshakeType.server_hello, schema=ECPointFormatList))
+    #: Structures by handshake message.
+    __structure__ = _structure(
+        Enum_HandshakeType.client_hello, Enum_HandshakeType.server_hello, schema=ECPointFormatList,
+        wireshark=_wireshark(ECPointFormatList), scapy=_scapy(ECPointFormatList))
+    #: An ``ECPointFormatList`` in a ``ClientHello`` or ``ServerHello``; with :envvar:`PCAPKIT_MIMIC` at
+    #: ``wireshark``, in each message Wireshark reads extensions in, as its
+    #: ``SSL_HND_HELLO_EXT_EC_POINT_FORMATS`` case does; at ``scapy``, in each message Scapy reads extensions
+    #: in, as ``TLS_Ext_SupportedPointFormat`` does.
+    data: 'ECPointFormatList | bytes' = SwitchField(selector=__structure__)
 
     if TYPE_CHECKING:
         def __init__(self, data: 'ECPointFormatList | bytes') -> 'None': ...
@@ -307,9 +637,15 @@ class SignatureSchemeList(Schema):
 class SignatureAlgorithmsExtension(Extension, code=Enum_ExtensionType.signature_algorithms):
     """Header schema for ``signature_algorithms``."""
 
-    #: A ``SignatureSchemeList`` in a ``ClientHello`` or ``CertificateRequest``.
-    data: 'SignatureSchemeList | bytes' = SwitchField(selector=_structure(
-        Enum_HandshakeType.client_hello, Enum_HandshakeType.certificate_request, schema=SignatureSchemeList))
+    #: Structures by handshake message.
+    __structure__ = _structure(
+        Enum_HandshakeType.client_hello, Enum_HandshakeType.certificate_request, schema=SignatureSchemeList,
+        wireshark=_wireshark(SignatureSchemeList), scapy=_scapy(SignatureSchemeList))
+    #: A ``SignatureSchemeList`` in a ``ClientHello`` or ``CertificateRequest``; with :envvar:`PCAPKIT_MIMIC` at
+    #: ``wireshark``, in each message Wireshark reads extensions in, as its
+    #: ``SSL_HND_HELLO_EXT_SIGNATURE_ALGORITHMS`` case does; at ``scapy``, in each message Scapy reads
+    #: extensions in, as ``TLS_Ext_SignatureAlgorithms`` does.
+    data: 'SignatureSchemeList | bytes' = SwitchField(selector=__structure__)
 
     if TYPE_CHECKING:
         def __init__(self, data: 'SignatureSchemeList | bytes') -> 'None': ...
@@ -332,13 +668,85 @@ class ProtocolNameList(Schema):
 class ALPNExtension(Extension, code=Enum_ExtensionType.application_layer_protocol_negotiation):
     """Header schema for ``application_layer_protocol_negotiation``."""
 
-    #: A ``ProtocolNameList`` in a ``ClientHello``, ``ServerHello`` or ``EncryptedExtensions``.
-    data: 'ProtocolNameList | bytes' = SwitchField(selector=_structure(
+    #: Structures by handshake message.
+    __structure__ = _structure(
         Enum_HandshakeType.client_hello, Enum_HandshakeType.server_hello, Enum_HandshakeType.encrypted_extensions,
-        schema=ProtocolNameList))
+        schema=ProtocolNameList, wireshark=_wireshark(ProtocolNameList), scapy=_scapy(ProtocolNameList))
+    #: A ``ProtocolNameList`` in a ``ClientHello``, ``ServerHello`` or ``EncryptedExtensions``; with
+    #: :envvar:`PCAPKIT_MIMIC` at ``wireshark``, in each message Wireshark reads extensions in, as its
+    #: ``SSL_HND_HELLO_EXT_ALPN`` case does; at ``scapy``, in each message Scapy reads extensions in, as
+    #: ``TLS_Ext_ALPN`` does.
+    data: 'ProtocolNameList | bytes' = SwitchField(selector=__structure__)
 
     if TYPE_CHECKING:
         def __init__(self, data: 'ProtocolNameList | bytes') -> 'None': ...
+
+
+@schema_final
+class CertificateStatusRequestItemV2(Schema):
+    """Header schema for a ``CertificateStatusRequestItemV2`` (:rfc:`6961#section-2.2`) as
+    Wireshark's ``ssl_dissect_hnd_hello_ext_status_request`` reads it with ``has_length``: for
+    ``ocsp`` and ``ocsp_multi``, the fields of a :class:`WiresharkOCSPStatusRequest`, each vector
+    read by its own length whatever :attr:`request_length` says, and nothing for another type."""
+
+    #: ``CertificateStatusType``.
+    status_type: 'int' = UInt8Field()
+    #: Length of the request, as declared.
+    request_length: 'int' = UInt16Field()
+    #: Length of :attr:`responder_id_list`, for ``ocsp`` and ``ocsp_multi``.
+    responder_id_list_length: 'int' = ConditionalField(
+        UInt16Field(), lambda pkt: pkt['status_type'] in _OCSP_REQUEST_TYPES)
+    #: The octets of the ``ResponderID`` values, for ``ocsp`` and ``ocsp_multi``.
+    responder_id_list: 'bytes' = ConditionalField(
+        BytesField(length=lambda pkt: pkt['responder_id_list_length']),
+        lambda pkt: pkt['status_type'] in _OCSP_REQUEST_TYPES,
+    )
+    #: Length of :attr:`request_extensions`, for ``ocsp`` and ``ocsp_multi``.
+    request_extensions_length: 'int' = ConditionalField(
+        UInt16Field(), lambda pkt: pkt['status_type'] in _OCSP_REQUEST_TYPES)
+    #: DER-encoded OCSP request ``Extensions``, for ``ocsp`` and ``ocsp_multi``.
+    request_extensions: 'bytes' = ConditionalField(
+        BytesField(length=lambda pkt: pkt['request_extensions_length']),
+        lambda pkt: pkt['status_type'] in _OCSP_REQUEST_TYPES,
+    )
+
+    if TYPE_CHECKING:
+        def __init__(self, status_type: 'int', request_length: 'int', responder_id_list_length: 'Optional[int]' = None,
+                     responder_id_list: 'Optional[bytes]' = None,
+                     request_extensions_length: 'Optional[int]' = None,
+                     request_extensions: 'Optional[bytes]' = None) -> 'None': ...
+
+
+@schema_final
+class CertificateStatusRequestListV2(Schema):
+    """Header schema for a ``CertificateStatusRequestListV2`` (:rfc:`6961#section-2.2`)."""
+
+    #: Length of :attr:`certificate_status_req_list`.
+    length: 'int' = UInt16Field()
+    #: The request items.
+    certificate_status_req_list: 'list[CertificateStatusRequestItemV2]' = ListField(
+        length=lambda pkt: pkt['length'], item_type=_item(CertificateStatusRequestItemV2))
+
+    if TYPE_CHECKING:
+        def __init__(self, length: 'int',
+                     certificate_status_req_list: 'list[CertificateStatusRequestItemV2]') -> 'None': ...
+
+
+@schema_final
+class StatusRequestV2Extension(Extension, code=Enum_ExtensionType.status_request_v2):
+    """Header schema for ``status_request_v2``."""
+
+    #: Structures by handshake message, none unset, as :rfc:`9846#section-4.5.1.1` deprecates it.
+    __structure__ = _structure(
+        schema=CertificateStatusRequestListV2,
+        wireshark=_wireshark(Empty, client_hello=CertificateStatusRequestListV2), scapy=_scapy(None))
+    #: The octets; with :envvar:`PCAPKIT_MIMIC` at ``wireshark``, a ``CertificateStatusRequestListV2`` in a
+    #: ``ClientHello`` and empty in each other message Wireshark reads extensions in, as its
+    #: ``SSL_HND_HELLO_EXT_STATUS_REQUEST_V2`` case does in either record layer.
+    data: 'CertificateStatusRequestListV2 | Empty | bytes' = SwitchField(selector=__structure__)
+
+    if TYPE_CHECKING:
+        def __init__(self, data: 'CertificateStatusRequestListV2 | Empty | bytes') -> 'None': ...
 
 
 @schema_final
@@ -358,9 +766,20 @@ class SignedCertificateTimestampList(Schema):
 class SignedCertificateTimestampExtension(Extension, code=Enum_ExtensionType.signed_certificate_timestamp):
     """Header schema for ``signed_certificate_timestamp``."""
 
-    #: Empty in a ``ClientHello``, a ``SignedCertificateTimestampList`` in a ``ServerHello``.
-    data: 'SignedCertificateTimestampList | Empty | bytes' = SwitchField(selector=_structure(
-        Enum_HandshakeType.client_hello, schema=Empty, server_hello=SignedCertificateTimestampList))
+    #: Structures by handshake message.
+    __structure__ = _structure(
+        Enum_HandshakeType.client_hello, Enum_HandshakeType.certificate_request, schema=Empty,
+        server_hello=SignedCertificateTimestampList, certificate=SignedCertificateTimestampList,
+        wireshark=_wireshark(Empty, server_hello=SignedCertificateTimestampList,
+                             encrypted_extensions=SignedCertificateTimestampList,
+                             certificate=SignedCertificateTimestampList),
+        scapy=_scapy(None))
+    #: Empty in a ``ClientHello`` or ``CertificateRequest``, a ``SignedCertificateTimestampList`` in a
+    #: ``ServerHello`` or ``Certificate``; with :envvar:`PCAPKIT_MIMIC` at ``wireshark``, the list in a
+    #: ``ServerHello``, ``EncryptedExtensions`` or ``Certificate`` and empty in each other message Wireshark
+    #: reads extensions in, as its ``SSL_HND_HELLO_EXT_SIGNED_CERTIFICATE_TIMESTAMP`` case does; at ``scapy``,
+    #: the octets in a TLS record, as Scapy has no class for the type.
+    data: 'SignedCertificateTimestampList | Empty | bytes' = SwitchField(selector=__structure__)
 
     if TYPE_CHECKING:
         def __init__(self, data: 'SignedCertificateTimestampList | Empty | bytes') -> 'None': ...
@@ -381,8 +800,13 @@ class Padding(Schema):
 class PaddingExtension(Extension, code=Enum_ExtensionType.padding):
     """Header schema for ``padding``."""
 
-    #: The padding in a ``ClientHello``.
-    data: 'Padding | bytes' = SwitchField(selector=_structure(Enum_HandshakeType.client_hello, schema=Padding))
+    #: Structures by handshake message.
+    __structure__ = _structure(Enum_HandshakeType.client_hello, schema=Padding, wireshark=_wireshark(Padding),
+                               scapy=_scapy(Padding))
+    #: The padding in a ``ClientHello``; with :envvar:`PCAPKIT_MIMIC` at ``wireshark``, in each message
+    #: Wireshark reads extensions in, as its ``SSL_HND_HELLO_EXT_PADDING`` case does; at ``scapy``, in each
+    #: message Scapy reads extensions in, as ``TLS_Ext_Padding`` does.
+    data: 'Padding | bytes' = SwitchField(selector=__structure__)
 
     if TYPE_CHECKING:
         def __init__(self, data: 'Padding | bytes') -> 'None': ...
@@ -392,9 +816,14 @@ class PaddingExtension(Extension, code=Enum_ExtensionType.padding):
 class ExtendedMainSecretExtension(Extension, code=Enum_ExtensionType.extended_main_secret):
     """Header schema for ``extended_main_secret`` (:rfc:`7627#section-5.1`)."""
 
-    #: Empty in a ``ClientHello`` or ``ServerHello``.
-    data: 'Empty | bytes' = SwitchField(selector=_structure(
-        Enum_HandshakeType.client_hello, Enum_HandshakeType.server_hello, schema=Empty))
+    #: Structures by handshake message.
+    __structure__ = _structure(
+        Enum_HandshakeType.client_hello, Enum_HandshakeType.server_hello, schema=Empty,
+        wireshark=_wireshark(Empty), scapy=_scapy(Empty))
+    #: Empty in a ``ClientHello`` or ``ServerHello``; with :envvar:`PCAPKIT_MIMIC` at ``wireshark``, in each
+    #: message Wireshark reads extensions in, as its ``SSL_HND_HELLO_EXT_EXTENDED_MASTER_SECRET`` case does;
+    #: at ``scapy``, in each message Scapy reads extensions in, as ``TLS_Ext_ExtendedMasterSecret`` does.
+    data: 'Empty | bytes' = SwitchField(selector=__structure__)
 
     if TYPE_CHECKING:
         def __init__(self, data: 'Empty | bytes') -> 'None': ...
@@ -417,12 +846,21 @@ class CertificateCompressionAlgorithms(Schema):
 class CompressCertificateExtension(Extension, code=Enum_ExtensionType.compress_certificate):
     """Header schema for ``compress_certificate``."""
 
-    #: A ``CertificateCompressionAlgorithms`` in a ``ClientHello``.
-    data: 'CertificateCompressionAlgorithms | bytes' = SwitchField(selector=_structure(
-        Enum_HandshakeType.client_hello, schema=CertificateCompressionAlgorithms))
+    #: Structures by handshake message.
+    __structure__ = _structure(
+        Enum_HandshakeType.client_hello, Enum_HandshakeType.certificate_request,
+        schema=CertificateCompressionAlgorithms,
+        wireshark=_wireshark(Empty, client_hello=CertificateCompressionAlgorithms,
+                             certificate_request=CertificateCompressionAlgorithms),
+        scapy=_scapy(None))
+    #: A ``CertificateCompressionAlgorithms`` in a ``ClientHello`` or ``CertificateRequest``; with
+    #: :envvar:`PCAPKIT_MIMIC` at ``wireshark``, the list there too and empty in each other message
+    #: Wireshark reads extensions in, as its ``SSL_HND_HELLO_EXT_COMPRESS_CERTIFICATE`` case does; at
+    #: ``scapy``, the octets in a TLS record, as Scapy has no class for the type.
+    data: 'CertificateCompressionAlgorithms | Empty | bytes' = SwitchField(selector=__structure__)
 
     if TYPE_CHECKING:
-        def __init__(self, data: 'CertificateCompressionAlgorithms | bytes') -> 'None': ...
+        def __init__(self, data: 'CertificateCompressionAlgorithms | Empty | bytes') -> 'None': ...
 
 
 @schema_final
@@ -440,10 +878,15 @@ class RecordSizeLimit(Schema):
 class RecordSizeLimitExtension(Extension, code=Enum_ExtensionType.record_size_limit):
     """Header schema for ``record_size_limit``."""
 
-    #: A ``RecordSizeLimit`` in a ``ClientHello``, ``ServerHello`` or ``EncryptedExtensions``.
-    data: 'RecordSizeLimit | bytes' = SwitchField(selector=_structure(
+    #: Structures by handshake message.
+    __structure__ = _structure(
         Enum_HandshakeType.client_hello, Enum_HandshakeType.server_hello, Enum_HandshakeType.encrypted_extensions,
-        schema=RecordSizeLimit))
+        schema=RecordSizeLimit, wireshark=_wireshark(RecordSizeLimit), scapy=_scapy(RecordSizeLimit))
+    #: A ``RecordSizeLimit`` in a ``ClientHello``, ``ServerHello`` or ``EncryptedExtensions``; with
+    #: :envvar:`PCAPKIT_MIMIC` at ``wireshark``, in each message Wireshark reads extensions in, as its
+    #: ``SSL_HND_HELLO_EXT_RECORD_SIZE_LIMIT`` case does; at ``scapy``, in each message Scapy reads extensions
+    #: in, as ``TLS_Ext_RecordSizeLimit`` does.
+    data: 'RecordSizeLimit | bytes' = SwitchField(selector=__structure__)
 
     if TYPE_CHECKING:
         def __init__(self, data: 'RecordSizeLimit | bytes') -> 'None': ...
@@ -464,9 +907,14 @@ class SessionTicket(Schema):
 class SessionTicketExtension(Extension, code=Enum_ExtensionType.session_ticket):
     """Header schema for ``session_ticket``."""
 
-    #: The ticket in a ``ClientHello`` or ``ServerHello``.
-    data: 'SessionTicket | bytes' = SwitchField(selector=_structure(
-        Enum_HandshakeType.client_hello, Enum_HandshakeType.server_hello, schema=SessionTicket))
+    #: Structures by handshake message.
+    __structure__ = _structure(
+        Enum_HandshakeType.client_hello, Enum_HandshakeType.server_hello, schema=SessionTicket,
+        wireshark=_wireshark(SessionTicket), scapy=_scapy(SessionTicket))
+    #: The ticket in a ``ClientHello`` or ``ServerHello``; with :envvar:`PCAPKIT_MIMIC` at ``wireshark``, in
+    #: each message Wireshark reads extensions in, as its ``SSL_HND_HELLO_EXT_SESSION_TICKET_TLS`` case does;
+    #: at ``scapy``, in each message Scapy reads extensions in, as ``TLS_Ext_SessionTicket`` does.
+    data: 'SessionTicket | bytes' = SwitchField(selector=__structure__)
 
     if TYPE_CHECKING:
         def __init__(self, data: 'SessionTicket | bytes') -> 'None': ...
@@ -521,24 +969,52 @@ class PreSharedKeyServerHello(Schema):
 class PreSharedKeyExtension(Extension, code=Enum_ExtensionType.pre_shared_key):
     """Header schema for ``pre_shared_key``, a ``PreSharedKeyExtension``."""
 
-    #: An ``OfferedPsks`` in a ``ClientHello``, the selection in a ``ServerHello``.
-    data: 'OfferedPsks | PreSharedKeyServerHello | bytes' = SwitchField(selector=_structure(
-        Enum_HandshakeType.client_hello, schema=OfferedPsks, server_hello=PreSharedKeyServerHello))
+    #: Structures by handshake message.
+    __structure__ = _structure(
+        Enum_HandshakeType.client_hello, schema=OfferedPsks, server_hello=PreSharedKeyServerHello,
+        wireshark=_wireshark(Empty, client_hello=OfferedPsks, server_hello=PreSharedKeyServerHello),
+        scapy=_scapy(None, client_hello=OfferedPsks, server_hello=PreSharedKeyServerHello,
+                     hello_retry_request=PreSharedKeyServerHello))
+    #: An ``OfferedPsks`` in a ``ClientHello``, the selection in a ``ServerHello``; with :envvar:`PCAPKIT_MIMIC`
+    #: at ``wireshark``, these and empty in each other message Wireshark reads extensions in, as its
+    #: ``SSL_HND_HELLO_EXT_PRE_SHARED_KEY`` case does; at ``scapy``, these, the selection in a
+    #: ``HelloRetryRequest`` too, as ``_tls_ext_presharedkey_cls`` has them by ``msgtype``.
+    data: 'OfferedPsks | PreSharedKeyServerHello | Empty | bytes' = SwitchField(selector=__structure__)
 
     if TYPE_CHECKING:
-        def __init__(self, data: 'OfferedPsks | PreSharedKeyServerHello | bytes') -> 'None': ...
+        def __init__(self, data: 'OfferedPsks | PreSharedKeyServerHello | Empty | bytes') -> 'None': ...
+
+
+@schema_final
+class EarlyDataNewSessionTicket(Schema):
+    """Header schema for a ``NewSessionTicket``'s ``early_data`` (:rfc:`9846#section-4.3.10`)."""
+
+    #: Largest amount of 0-RTT data, in octets, the client may send under the ticket.
+    max_early_data_size: 'int' = UInt32Field()
+
+    if TYPE_CHECKING:
+        def __init__(self, max_early_data_size: 'int') -> 'None': ...
 
 
 @schema_final
 class EarlyDataExtension(Extension, code=Enum_ExtensionType.early_data):
     """Header schema for ``early_data``, an ``EarlyDataIndication`` (:rfc:`9846#section-4.3.10`)."""
 
-    #: Empty in a ``ClientHello`` or ``EncryptedExtensions``.
-    data: 'Empty | bytes' = SwitchField(selector=_structure(
-        Enum_HandshakeType.client_hello, Enum_HandshakeType.encrypted_extensions, schema=Empty))
+    #: Structures by handshake message.
+    __structure__ = _structure(
+        Enum_HandshakeType.client_hello, Enum_HandshakeType.encrypted_extensions, schema=Empty,
+        new_session_ticket=EarlyDataNewSessionTicket,
+        wireshark=_wireshark(Empty, new_session_ticket=EarlyDataNewSessionTicket),
+        scapy=_scapy(None, client_hello=Empty, encrypted_extensions=Empty,
+                     new_session_ticket=EarlyDataNewSessionTicket))
+    #: Empty in a ``ClientHello`` or ``EncryptedExtensions``, the ``max_early_data_size`` in a
+    #: ``NewSessionTicket``; with :envvar:`PCAPKIT_MIMIC` at ``wireshark``, the size in a ``NewSessionTicket``
+    #: and empty in each other message Wireshark reads extensions in, as its ``SSL_HND_HELLO_EXT_EARLY_DATA``
+    #: case does; at ``scapy``, as unset, as ``_tls_ext_early_data_cls`` has them by ``msgtype``.
+    data: 'EarlyDataNewSessionTicket | Empty | bytes' = SwitchField(selector=__structure__)
 
     if TYPE_CHECKING:
-        def __init__(self, data: 'Empty | bytes') -> 'None': ...
+        def __init__(self, data: 'EarlyDataNewSessionTicket | Empty | bytes') -> 'None': ...
 
 
 @schema_final
@@ -569,13 +1045,24 @@ class SupportedVersionsServerHello(Schema):
 class SupportedVersionsExtension(Extension, code=Enum_ExtensionType.supported_versions):
     """Header schema for ``supported_versions``, a ``SupportedVersions``."""
 
-    #: The versions in a ``ClientHello``, the selection in a ``ServerHello`` or ``HelloRetryRequest``.
-    data: 'SupportedVersionsClientHello | SupportedVersionsServerHello | bytes' = SwitchField(selector=_structure(
+    #: Structures by handshake message.
+    __structure__ = _structure(
         Enum_HandshakeType.client_hello, schema=SupportedVersionsClientHello,
-        server_hello=SupportedVersionsServerHello, hello_retry_request=SupportedVersionsServerHello))
+        server_hello=SupportedVersionsServerHello, hello_retry_request=SupportedVersionsServerHello,
+        wireshark=_wireshark(Empty, client_hello=SupportedVersionsClientHello,
+                             server_hello=SupportedVersionsServerHello,
+                             hello_retry_request=SupportedVersionsServerHello),
+        scapy=_scapy(None, client_hello=SupportedVersionsClientHello, server_hello=SupportedVersionsServerHello,
+                     hello_retry_request=SupportedVersionsServerHello))
+    #: The versions in a ``ClientHello``, the selection in a ``ServerHello`` or ``HelloRetryRequest``; with
+    #: :envvar:`PCAPKIT_MIMIC` at ``wireshark``, these and empty in each other message Wireshark reads
+    #: extensions in, as its ``SSL_HND_HELLO_EXT_SUPPORTED_VERSIONS`` case does; at ``scapy``, as unset, as
+    #: ``_tls_ext_supported_version_cls`` has them by ``msgtype``.
+    data: 'SupportedVersionsClientHello | SupportedVersionsServerHello | Empty | bytes' = SwitchField(
+        selector=__structure__)
 
     if TYPE_CHECKING:
-        def __init__(self, data: 'SupportedVersionsClientHello | SupportedVersionsServerHello | bytes') -> 'None': ...
+        def __init__(self, data: 'SupportedVersionsClientHello | SupportedVersionsServerHello | Empty | bytes') -> 'None': ...  # pylint: disable=line-too-long
 
 
 @schema_final
@@ -595,9 +1082,14 @@ class Cookie(Schema):
 class CookieExtension(Extension, code=Enum_ExtensionType.cookie):
     """Header schema for ``cookie``."""
 
-    #: A ``Cookie`` in a ``ClientHello`` or ``HelloRetryRequest``.
-    data: 'Cookie | bytes' = SwitchField(selector=_structure(
-        Enum_HandshakeType.client_hello, Enum_HandshakeType.hello_retry_request, schema=Cookie))
+    #: Structures by handshake message.
+    __structure__ = _structure(
+        Enum_HandshakeType.client_hello, Enum_HandshakeType.hello_retry_request, schema=Cookie,
+        wireshark=_wireshark(Cookie), scapy=_scapy(Cookie))
+    #: A ``Cookie`` in a ``ClientHello`` or ``HelloRetryRequest``; with :envvar:`PCAPKIT_MIMIC` at
+    #: ``wireshark``, in each message Wireshark reads extensions in, as its ``SSL_HND_HELLO_EXT_COOKIE`` case
+    #: does; at ``scapy``, in each message Scapy reads extensions in, as ``TLS_Ext_Cookie`` does.
+    data: 'Cookie | bytes' = SwitchField(selector=__structure__)
 
     if TYPE_CHECKING:
         def __init__(self, data: 'Cookie | bytes') -> 'None': ...
@@ -620,9 +1112,13 @@ class PskKeyExchangeModes(Schema):
 class PskKeyExchangeModesExtension(Extension, code=Enum_ExtensionType.psk_key_exchange_modes):
     """Header schema for ``psk_key_exchange_modes``."""
 
-    #: A ``PskKeyExchangeModes`` in a ``ClientHello``.
-    data: 'PskKeyExchangeModes | bytes' = SwitchField(selector=_structure(
-        Enum_HandshakeType.client_hello, schema=PskKeyExchangeModes))
+    #: Structures by handshake message.
+    __structure__ = _structure(Enum_HandshakeType.client_hello, schema=PskKeyExchangeModes,
+                               wireshark=_wireshark(PskKeyExchangeModes), scapy=_scapy(PskKeyExchangeModes))
+    #: A ``PskKeyExchangeModes`` in a ``ClientHello``; with :envvar:`PCAPKIT_MIMIC` at ``wireshark``, in each
+    #: message Wireshark reads extensions in, as its ``SSL_HND_HELLO_EXT_PSK_KEY_EXCHANGE_MODES`` case does;
+    #: at ``scapy``, in each message Scapy reads extensions in, as ``TLS_Ext_PSKKeyExchangeModes`` does.
+    data: 'PskKeyExchangeModes | bytes' = SwitchField(selector=__structure__)
 
     if TYPE_CHECKING:
         def __init__(self, data: 'PskKeyExchangeModes | bytes') -> 'None': ...
@@ -632,8 +1128,13 @@ class PskKeyExchangeModesExtension(Extension, code=Enum_ExtensionType.psk_key_ex
 class PostHandshakeAuthExtension(Extension, code=Enum_ExtensionType.post_handshake_auth):
     """Header schema for ``post_handshake_auth`` (:rfc:`9846#section-4.3.6`)."""
 
-    #: Empty in a ``ClientHello``.
-    data: 'Empty | bytes' = SwitchField(selector=_structure(Enum_HandshakeType.client_hello, schema=Empty))
+    #: Structures by handshake message.
+    __structure__ = _structure(Enum_HandshakeType.client_hello, schema=Empty, wireshark=_wireshark(Empty),
+                               scapy=_scapy(Empty))
+    #: Empty in a ``ClientHello``; with :envvar:`PCAPKIT_MIMIC` at ``wireshark``, in each message Wireshark
+    #: reads extensions in, as its ``SSL_HND_HELLO_EXT_POST_HANDSHAKE_AUTH`` case does; at ``scapy``, in each
+    #: message Scapy reads extensions in, as ``TLS_Ext_PostHandshakeAuth`` does.
+    data: 'Empty | bytes' = SwitchField(selector=__structure__)
 
     if TYPE_CHECKING:
         def __init__(self, data: 'Empty | bytes') -> 'None': ...
@@ -695,13 +1196,23 @@ class KeyShareServerHello(Schema):
 class KeyShareExtension(Extension, code=Enum_ExtensionType.key_share):
     """Header schema for ``key_share``."""
 
-    #: The structure of a ``ClientHello``, ``HelloRetryRequest`` or ``ServerHello``.
-    data: 'KeyShareClientHello | KeyShareHelloRetryRequest | KeyShareServerHello | bytes' = SwitchField(
-        selector=_structure(Enum_HandshakeType.client_hello, schema=KeyShareClientHello,
-                            hello_retry_request=KeyShareHelloRetryRequest, server_hello=KeyShareServerHello))
+    #: Structures by handshake message.
+    __structure__ = _structure(
+        Enum_HandshakeType.client_hello, schema=KeyShareClientHello,
+        hello_retry_request=KeyShareHelloRetryRequest, server_hello=KeyShareServerHello,
+        wireshark=_wireshark(Empty, client_hello=KeyShareClientHello, hello_retry_request=KeyShareHelloRetryRequest,
+                             server_hello=KeyShareServerHello),
+        scapy=_scapy(None, client_hello=KeyShareClientHello, hello_retry_request=KeyShareHelloRetryRequest,
+                     server_hello=KeyShareServerHello))
+    #: The structure of a ``ClientHello``, ``HelloRetryRequest`` or ``ServerHello``; with
+    #: :envvar:`PCAPKIT_MIMIC` at ``wireshark``, these and empty in each other message Wireshark reads
+    #: extensions in, as its ``SSL_HND_HELLO_EXT_KEY_SHARE`` case does; at ``scapy``, as unset, as
+    #: ``_tls_ext_keyshare_cls`` and ``_tls_ext_keyshare_hrr_cls`` have them by ``msgtype``.
+    data: 'KeyShareClientHello | KeyShareHelloRetryRequest | KeyShareServerHello | Empty | bytes' = SwitchField(
+        selector=__structure__)
 
     if TYPE_CHECKING:
-        def __init__(self, data: 'KeyShareClientHello | KeyShareHelloRetryRequest | KeyShareServerHello | bytes') -> 'None': ...  # pylint: disable=line-too-long
+        def __init__(self, data: 'KeyShareClientHello | KeyShareHelloRetryRequest | KeyShareServerHello | Empty | bytes') -> 'None': ...  # pylint: disable=line-too-long
 
 
 @schema_final
@@ -721,9 +1232,15 @@ class ConnectionId(Schema):
 class ConnectionIdExtension(Extension, code=Enum_ExtensionType.connection_id):
     """Header schema for ``connection_id``."""
 
-    #: A ``ConnectionId`` in a DTLS ``ClientHello`` or ``ServerHello``.
-    data: 'ConnectionId | bytes' = SwitchField(selector=_structure(
-        Enum_HandshakeType.client_hello, Enum_HandshakeType.server_hello, schema=ConnectionId, dtls_only=True))
+    #: Structures by handshake message.
+    __structure__ = _structure(
+        Enum_HandshakeType.client_hello, Enum_HandshakeType.server_hello, schema=ConnectionId, dtls_only=True,
+        wireshark=_wireshark(None, client_hello=ConnectionId, server_hello=ConnectionId), scapy=_scapy(None))
+    #: A ``ConnectionId`` in a DTLS ``ClientHello`` or ``ServerHello``; with :envvar:`PCAPKIT_MIMIC` at
+    #: ``wireshark``, in a TLS one too, as its ``SSL_HND_HELLO_EXT_CONNECTION_ID`` case does. That case reads the
+    #: length octet before it looks at the message, past the end of an empty body, so the octets stay raw in
+    #: the others. At ``scapy``, as unset, as Scapy has no class for the type.
+    data: 'ConnectionId | bytes' = SwitchField(selector=__structure__)
 
     if TYPE_CHECKING:
         def __init__(self, data: 'ConnectionId | bytes') -> 'None': ...
@@ -885,13 +1402,22 @@ class ECHEncryptedExtensions(Schema):
 class ECHExtension(Extension, code=Enum_ExtensionType.encrypted_client_hello):
     """Header schema for ``encrypted_client_hello``."""
 
-    #: An ``ECHClientHello``, ``ECHHelloRetryRequest`` or ``ECHEncryptedExtensions``.
-    data: 'ECHClientHello | ECHHelloRetryRequest | ECHEncryptedExtensions | bytes' = SwitchField(
-        selector=_structure(Enum_HandshakeType.client_hello, schema=ECHClientHello,
-                            hello_retry_request=ECHHelloRetryRequest, encrypted_extensions=ECHEncryptedExtensions))
+    #: Structures by handshake message.
+    __structure__ = _structure(
+        Enum_HandshakeType.client_hello, schema=ECHClientHello,
+        hello_retry_request=ECHHelloRetryRequest, encrypted_extensions=ECHEncryptedExtensions,
+        wireshark=_wireshark(Empty, client_hello=ECHClientHello, hello_retry_request=ECHHelloRetryRequest,
+                             encrypted_extensions=ECHEncryptedExtensions),
+        scapy=_scapy(None))
+    #: An ``ECHClientHello``, ``ECHHelloRetryRequest`` or ``ECHEncryptedExtensions``; with
+    #: :envvar:`PCAPKIT_MIMIC` at ``wireshark``, these and empty in each other message Wireshark reads
+    #: extensions in, as its ``SSL_HND_HELLO_EXT_ENCRYPTED_CLIENT_HELLO`` case does; at ``scapy``, the octets
+    #: in a TLS record, as Scapy has no class for the type.
+    data: 'ECHClientHello | ECHHelloRetryRequest | ECHEncryptedExtensions | Empty | bytes' = SwitchField(
+        selector=__structure__)
 
     if TYPE_CHECKING:
-        def __init__(self, data: 'ECHClientHello | ECHHelloRetryRequest | ECHEncryptedExtensions | bytes') -> 'None': ...  # pylint: disable=line-too-long
+        def __init__(self, data: 'ECHClientHello | ECHHelloRetryRequest | ECHEncryptedExtensions | Empty | bytes') -> 'None': ...  # pylint: disable=line-too-long
 
 
 @schema_final
@@ -911,9 +1437,15 @@ class RenegotiationInfo(Schema):
 class RenegotiationInfoExtension(Extension, code=Enum_ExtensionType.renegotiation_info):
     """Header schema for ``renegotiation_info``."""
 
-    #: A ``RenegotiationInfo`` in a ``ClientHello`` or ``ServerHello``.
-    data: 'RenegotiationInfo | bytes' = SwitchField(selector=_structure(
-        Enum_HandshakeType.client_hello, Enum_HandshakeType.server_hello, schema=RenegotiationInfo))
+    #: Structures by handshake message.
+    __structure__ = _structure(
+        Enum_HandshakeType.client_hello, Enum_HandshakeType.server_hello, schema=RenegotiationInfo,
+        wireshark=_wireshark(RenegotiationInfo), scapy=_scapy(RenegotiationInfo))
+    #: A ``RenegotiationInfo`` in a ``ClientHello`` or ``ServerHello``; with :envvar:`PCAPKIT_MIMIC` at
+    #: ``wireshark``, in each message Wireshark reads extensions in, as its
+    #: ``SSL_HND_HELLO_EXT_RENEGOTIATION_INFO`` case does; at ``scapy``, in each message Scapy reads
+    #: extensions in, as ``TLS_Ext_RenegotiationInfo`` does.
+    data: 'RenegotiationInfo | bytes' = SwitchField(selector=__structure__)
 
     if TYPE_CHECKING:
         def __init__(self, data: 'RenegotiationInfo | bytes') -> 'None': ...

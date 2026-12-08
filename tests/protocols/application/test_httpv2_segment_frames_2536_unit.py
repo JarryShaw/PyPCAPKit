@@ -33,12 +33,13 @@ SETTINGS_ACK = _frame(0x4, 0x1, 0, b'')
 #: A connection-level ``WINDOW_UPDATE`` of 65535.
 WINDOW_UPDATE = _frame(0x8, 0x0, 0, b'\x00\x00\xff\xff')
 
-#: Whole frames a receiver refuses: a three-octet ``RST_STREAM``, which must be
-#: four (RFC 9113, section 6.4), and ``SETTINGS`` on a stream, which must be 0
-#: (section 6.5).
+#: Whole frames too short for their fixed fields, which HTTPv2 refuses: a three-octet
+#: ``PUSH_PROMISE``, short of its Promised Stream ID (RFC 9113, section 6.6), and a
+#: seven-octet ``GOAWAY``, short of its Error Code (section 6.8). A frame breaking a
+#: format or value rule, as a ``SETTINGS`` frame on stream 1, is read on (#3273).
 MALFORMED = {
-    'RST_STREAM of 3 octets': _frame(0x3, 0x0, 1, b'\x00\x00\x08'),
-    'SETTINGS on stream 1': _frame(0x4, 0x0, 1, b''),
+    'PUSH_PROMISE of 3 octets': _frame(0x5, 0x4, 1, b'\x00\x00\x02'),
+    'GOAWAY of 7 octets': _frame(0x7, 0x0, 0, b'\x00\x00\x00\x01\x00\x00\x00'),
 }
 
 #: Frames the segment ends inside.
@@ -116,7 +117,7 @@ class SegmentFrameTests(unittest.TestCase):
                 rest = proto.payload.payload
                 self.assertIs(type(rest), Raw)
                 self.assertEqual(bytes(rest), bad + WINDOW_UPDATE)
-                self.assertRegex(rest.info.error, r'^HTTP/2: \[Type \d\] invalid format$')
+                self.assertRegex(rest.info.error, r'^Field \w+ resolved to a negative length')
                 self.assertEqual(caught, [])
                 self.assertEqual(rebuilt, raw)
 

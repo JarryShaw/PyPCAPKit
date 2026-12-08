@@ -68,6 +68,45 @@ Octets      Bits        Name                    Description
    .. automethod:: _read_ip_hextet
    .. automethod:: _import_next_layer
 
+.. _mimic-mode-ipv6:
+
+Mimic Mode
+----------
+
+Under :envvar:`PCAPKIT_MIMIC`, each site below follows the engine it names,
+by the rules on :ref:`Engine Support <mimic-mode>`.
+
+.. list-table::
+   :header-rows: 1
+   :widths: 26 14 60
+   :merge-leading:
+
+   * - Site
+     - Value
+     - Behaviour
+   * - IPv6, a jumbogram, :meth:`IPv6.read
+       <pcapkit.protocols.internet.ipv6.protocol.IPv6.read>`
+     - unset
+     - each error :rfc:`2675#section-3` has a receiver detect -- a Payload
+       Length of 0 beside a Hop-by-Hop Options header and no Jumbo Payload
+       option, the option beside a non-zero Payload Length or a Fragment
+       header, and a Jumbo Payload Length below 65,536 -- warns on a parse and
+       is refused on a construction
+   * -
+     - ``wireshark``
+     - as unset, as ``dissect_ipv6`` and ``dissect_opt_jumbo`` flag each with
+       expert info; but ``dissect_fraghdr`` flags a Fragment header only beside
+       a jumbogram it sizes, so beside another error one is read silently
+       (:file:`dissectors/packet-ipv6.c`)
+   * -
+     - ``dpkt``
+     - each is read and built silently, as ``IP6.unpack`` checks none of them
+       (:file:`dpkt/ip6.py`)
+   * -
+     - ``scapy``
+     - each is read and built silently, as ``IPv6.extract_padding`` checks
+       none of them (:file:`scapy/layers/inet6.py`)
+
 Header Schemas
 --------------
 
@@ -118,6 +157,8 @@ Auxiliary Functions
 ~~~~~~~~~~~~~~~~~~~
 
 .. autofunction:: pcapkit.protocols.internet.ipv6.schema.jumbogram_error
+
+.. autofunction:: pcapkit.protocols.internet.ipv6.schema.jumbogram_errors
 
 Data Models
 -----------

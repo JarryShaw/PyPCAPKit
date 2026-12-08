@@ -30,6 +30,8 @@ import sys
 import textwrap
 import unittest
 
+from tests._support import scale_timeout
+
 #: Test tier (#1958): a compat shim behind an implementation gate.
 __tier__ = 'ALL'
 
@@ -47,7 +49,8 @@ def run_child(code: 'str') -> 'subprocess.CompletedProcess[str]':
     env = dict(os.environ, PYTHONPATH=os.pathsep.join([REPO_ROOT] + [entry for entry in sys.path if entry]),
                PYTHONSAFEPATH='1', PCAPKIT_DEVMODE='0')
     return subprocess.run([sys.executable, '-c', textwrap.dedent(code)],  # nosec: B603
-                          cwd=REPO_ROOT, env=env, capture_output=True, text=True, timeout=120, check=False)
+                          cwd=REPO_ROOT, env=env, capture_output=True, text=True,
+                          timeout=scale_timeout(120), check=False)
 
 
 class TheAenumPremiseTests(unittest.TestCase):

@@ -43,8 +43,9 @@ import sys
 import textwrap
 import threading
 import unittest
+import unittest.mock
 
-from tests._support import purge_modules
+from tests._support import TIMEOUT_SCALE_ENV, purge_modules, scale_timeout
 from tests.utilities._harness import bootstrap, capture
 
 #: Test tier (#1958): exercises threading, locking or warning and exception hooks, which
@@ -58,6 +59,13 @@ __tier__ = 'ALL'
 #: ``sys.path``, so a bare ``PYTHONPATH``-less invocation would silently import
 #: whatever ``pcapkit`` happens to be installed, not this checkout.
 REPO_ROOT = os.path.dirname(os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
+
+#: Seconds a :func:`run_in_subprocess` child has to finish, before
+#: :data:`~tests._support.TIMEOUT_SCALE_ENV` stretches them. Each child imports
+#: :mod:`pcapkit` afresh, which took GraalPy past 30 seconds on a loaded runner (#3246),
+#: so it gets the start-up allowance :file:`tests/foundation/test_extraction_no_eof.py`
+#: gives the same interpreter: a hang guard, not a budget.
+TIMEOUT = 120
 
 
 def run_in_subprocess(code: 'str', devmode: 'bool' = False) -> 'subprocess.CompletedProcess[str]':
@@ -89,7 +97,7 @@ def run_in_subprocess(code: 'str', devmode: 'bool' = False) -> 'subprocess.Compl
     env['PYTHONSAFEPATH'] = '1'
     env['PYTHONPATH'] = REPO_ROOT
     return subprocess.run([sys.executable, '-c', preamble + textwrap.dedent(code)],
-                          capture_output=True, text=True, env=env, timeout=30)
+                          capture_output=True, text=True, env=env, timeout=scale_timeout(TIMEOUT))
 
 
 class UnrelatedTracebackSurvivesALoudErrorTests(unittest.TestCase):
@@ -919,6 +927,17 @@ class ThreadingDefaultHookInProcessTests(unittest.TestCase):
             self.assert_hook_prints_the_default_output()
         finally:
             self.exc._threading_hook_state.running = False
+
+
+class ChildDeadlineTests(unittest.TestCase):
+    """A child's hang guard is :data:`TIMEOUT`, stretched by the scale a slow runner sets (#3246)."""
+
+    def test_the_scale_stretches_the_childs_deadline(self) -> None:
+        for scale, expected in (('', TIMEOUT), ('2.5', TIMEOUT * 2.5)):
+            with self.subTest(scale=scale), unittest.mock.patch.dict(os.environ, {TIMEOUT_SCALE_ENV: scale}):
+                with unittest.mock.patch.object(subprocess, 'run') as run:
+                    run_in_subprocess('pass')
+                self.assertEqual(run.call_args.kwargs['timeout'], expected)
 
 
 if __name__ == '__main__':

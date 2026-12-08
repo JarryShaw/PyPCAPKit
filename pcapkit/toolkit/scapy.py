@@ -31,17 +31,24 @@ from typing import TYPE_CHECKING, cast
 
 from pcapkit.const.reg.linktype import LinkType as Enum_LinkType
 from pcapkit.const.reg.transtype import TransType as Enum_TransType
+from pcapkit.const.sctp.chunk import Chunk as Enum_Chunk
+from pcapkit.const.sctp.payload_protocol_identifier import \
+    PayloadProtocolIdentifier as Enum_PayloadProtocolIdentifier
 from pcapkit.corekit.const.capture import RESOLUTION, RESOLUTION_PLACES
 from pcapkit.corekit.const.ip_header import IPV4_HEADER_LEN, IPV6_HEADER_LEN
 from pcapkit.corekit.const.tcp_header import TCP_DATA_OFFSET_OCTET, TCP_MIN_HEADER_LEN
 from pcapkit.corekit.schema.jumbogram import jumbo_payload_length
+from pcapkit.corekit.schema.padding import pad_length
 from pcapkit.foundation.engines.scapy import Scapy
 from pcapkit.foundation.reassembly.ip.data import Packet as IP_Packet
+from pcapkit.foundation.reassembly.sctp.data import Packet as SCTP_Packet
 from pcapkit.foundation.reassembly.tcp.data import Packet as TCP_Packet
 from pcapkit.foundation.traceflow.data import FrameRecord
+from pcapkit.foundation.traceflow.ip.data import Packet as TF_IP_Packet
 from pcapkit.foundation.traceflow.tcp.data import Packet as TF_TCP_Packet
+from pcapkit.foundation.traceflow.udp.data import Packet as TF_UDP_Packet
 from pcapkit.protocols.misc.pcap.frame.data import FrameInfo as Data_FrameInfo
-from pcapkit.toolkit.pcap import _tls_segment
+from pcapkit.toolkit.pcap import _sctp_stops, _tls_segment
 from pcapkit.toolkit.pypcapfile import (IP_TUNNELS, IPV4_EXTENSION_HEADERS, _default_accepts,
                                         _walk_extension_headers)
 from pcapkit.utilities.compat import ModuleNotFoundError  # pylint: disable=redefined-builtin
@@ -64,15 +71,20 @@ except ModuleNotFoundError:
 
 if TYPE_CHECKING:
     from ipaddress import IPv4Address, IPv6Address
-    from typing import Any
+    from typing import Any, Iterator, Optional, TypeVar
 
-    from scapy.layers.inet import IP, TCP
+    from scapy.layers.inet import IP, TCP, UDP
     from scapy.layers.inet6 import IPv6, IPv6ExtHdrFragment
+    from scapy.layers.sctp import SCTP
     from scapy.packet import Packet
+
+    #: A layer :func:`_carrier` fetches.
+    _TL = TypeVar('_TL', UDP, SCTP)
 
 __all__ = [
     'attach_linktype', 'attach_resolution', 'packet2chain', 'packet2dict', 'packet2frame',
-    'ipv4_reassembly', 'ipv6_reassembly', 'tcp_reassembly', 'tls_reassembly', 'tcp_traceflow'
+    'ipv4_reassembly', 'ipv6_reassembly', 'tcp_reassembly', 'sctp_reassembly', 'tls_reassembly',
+    'tcp_traceflow', 'udp_traceflow', 'ip_traceflow',
 ]
 
 
@@ -517,11 +529,13 @@ def ipv4_reassembly(packet: 'Packet', *, count: 'int' = -1) -> 'IP_Packet[IPv4Ad
     A packet can be reassembled if it contains an IPv4 layer
     (:class:`scapy.layers.inet.IP`) whose header -- as many octets as its IHL counts,
     and at least 20 -- lies inside the frame and every IP datagram carrying it (see
-    :func:`_within_datagrams`), and the **DF** (``scapy.layers.inet.IP.flags.DF``)
-    flag is :data:`False`. A zero-length frame has none, though `Scapy`_ hands it back
-    as an IPv4 layer of defaults at the ``RAW`` and ``IPV4`` link types (see
-    :func:`_frame`). In an IP-in-IP tunnel, the layer is the first that is a
-    fragment (see :func:`_fragment`).
+    :func:`_within_datagrams`), and that is a fragment, with **MF** set or a non-zero
+    fragment offset, whatever its **DF** (``scapy.layers.inet.IP.flags.DF``) flag, or a
+    whole datagram with **DF** clear, as :func:`pcapkit.toolkit.pcap._ipv4_datagram`
+    reads one. A zero-length frame has none, though `Scapy`_ hands it back as an IPv4
+    layer of defaults at the ``RAW`` and ``IPV4`` link types (see :func:`_frame`). In
+    an IP-in-IP tunnel, the layer is the first that is a fragment (see
+    :func:`_fragment`).
 
     Args:
         packet: Scapy packet.
@@ -534,11 +548,16 @@ def ipv4_reassembly(packet: 'Packet', *, count: 'int' = -1) -> 'IP_Packet[IPv4Ad
     See Also:
         :class:`pcapkit.foundation.reassembly.ipv4.reassembly.IPv4`
 
+    .. versionchanged:: 1.10.0
+
+       A packet whose IPv4 layer is a fragment with **DF** set is reassembled too,
+       rather than dismissed (:issue:`3216`).
+
     """
     if (ipv4 := cast('IP | None', _fragment(packet, 'IP'))) is not None:
-        if ipv4.flags.DF:       # dismiss not fragmented packet
-            return None
-        if not _frame(packet):  # a zero-length frame (#1676)
+        # NOTE: a whole datagram is dismissed if atomic, DF set (RFC 6864, section 4.1), or
+        # if it is the layer of defaults Scapy makes of a zero-length frame (#1676).
+        if not (ipv4.flags.MF or ipv4.frag) and (ipv4.flags.DF or not _frame(packet)):
             return None
         # NOTE: keep only the octets inside every enclosing datagram, dropping the
         # trailer Scapy files as padding (#1623); read IHL and Total Length off them (#1676).
@@ -701,6 +720,119 @@ def tcp_reassembly(packet: 'Packet', *, count: 'int' = -1) -> 'TCP_Packet | None
     return None
 
 
+def _sctp_chunks(sctp: 'SCTP') -> 'Iterator[Packet]':
+    """Walk the chunks `Scapy`_ dissects in an SCTP packet.
+
+    Args:
+        sctp: SCTP layer of a Scapy packet.
+
+    Yields:
+        Each chunk layer after ``sctp``, in order. The walk stops at a chunk
+        `Scapy`_ has no class for, which it dissects as raw data, and after any
+        chunk it read at another length than its Length padded to a multiple of
+        four octets (:rfc:`9260#section-3.2`), such as a PAD chunk whose Length is
+        not a multiple of four, since it misplaces the chunks after that one.
+
+    Note:
+        A chunk built by hand, or changed since it was dissected, is dissected
+        again from the octets it builds into, as `Scapy`_ leaves its fields
+        :data:`None` until it is built (:issue:`1676`).
+
+    .. versionadded:: 1.10.0
+
+    """
+    from scapy.packet import NoPayload, Raw
+
+    layer = sctp.payload  # type: Packet
+    while not isinstance(layer, (NoPayload, Raw)):
+        chunk, octets = layer, layer.raw_packet_cache
+        if octets is None:
+            built = bytes(layer)
+            octets = built[:len(built) - len(bytes(layer.payload))]
+            chunk = type(layer)(octets)
+        yield chunk
+        if len(octets) != chunk.len + pad_length(chunk.len, 4):
+            return
+        layer = layer.payload
+
+
+def sctp_reassembly(packet: 'Packet', *, count: 'int' = -1) -> 'Optional[tuple[SCTP_Packet, ...]]':
+    """Make data for SCTP user-message reassembly.
+
+    A packet can be reassembled if it contains an SCTP layer
+    (:class:`scapy.layers.sctp.SCTP`) with an IP layer above it (see
+    :func:`_carrier`), bundling a DATA chunk
+    (:class:`scapy.layers.sctp.SCTPChunkData`) or an I-DATA chunk
+    (:class:`scapy.layers.sctp.SCTPChunkIData`) that is a fragment of a user
+    message, its ``B`` and ``E`` bits not both set (:rfc:`9260#section-6.9`,
+    :rfc:`8260#section-2.2.3`), even with no user data, captured as far as its
+    Length, which leaves room for its fields. The chunks are those
+    :func:`_sctp_chunks` walks, up to one whose type stops the processing of the
+    packet (see :func:`pcapkit.toolkit.pcap._sctp_stops`).
+
+    Args:
+        packet: Scapy packet.
+        count: Packet index. If not provided, defaults to ``-1``.
+
+    Returns:
+        Data for SCTP reassembly (:term:`reasm.sctp.packet`), one per fragment, in
+        the order the packet bundles them, if the ``packet`` can be reassembled;
+        otherwise :data:`None`. The buffer ID is the SCTP ports and verification
+        tag, and each record also carries the addresses of the IP layer carrying
+        the SCTP one.
+
+    See Also:
+        :class:`pcapkit.foundation.reassembly.sctp.reassembly.SCTP`
+
+    .. versionadded:: 1.10.0
+
+    """
+    from scapy.layers.sctp import SCTP, SCTPChunkData, SCTPChunkIData
+
+    if (found := _carrier(packet, SCTP)) is None:
+        return None
+    ip, sctp = found
+
+    bufid = (sctp.sport, sctp.dport, sctp.tag)
+    packets = []  # type: list[SCTP_Packet]
+    for chunk in _sctp_chunks(sctp):
+        if _sctp_stops(chunk.type):
+            break
+        if not isinstance(chunk, (SCTPChunkData, SCTPChunkIData)) or (chunk.beginning and chunk.ending):
+            continue
+        # NOTE: Scapy reads the user data the Length leaves, as far as captured, so the Length its
+        # field computes back from it differs for a cut chunk or one too short for its fields.
+        if chunk.get_field('len').i2m(chunk, None) != chunk.len:
+            continue
+        # NOTE: Scapy 2.8 holds a DATA chunk's user data as a packet, and as None where it is empty.
+        payload = b'' if chunk.data is None else bytes(chunk.data)
+        if isinstance(chunk, SCTPChunkData):
+            ssn, mid, fsn, ppid = chunk.stream_seq, None, None, chunk.proto_id
+        else:
+            # NOTE: the first fragment carries the PPID, its FSN being 0 (RFC 8260 2.1).
+            ssn, mid = None, chunk.message_id
+            ppid, fsn = (chunk.ppid_fsn, 0) if chunk.beginning else (None, chunk.ppid_fsn)
+        packets.append(SCTP_Packet(
+            bufid=bufid,                                # buffer identifier
+            src=ipaddress.ip_address(ip.src),           # source IP address
+            dst=ipaddress.ip_address(ip.dst),           # destination IP address
+            num=count,                                  # original packet range number
+            chunk=Enum_Chunk.get(chunk.type),           # chunk type
+            tsn=chunk.tsn,                              # transmission sequence number
+            stream_id=chunk.stream_id,                  # stream identifier
+            unordered=bool(chunk.unordered),            # unordered bit
+            beginning=bool(chunk.beginning),            # beginning fragment bit
+            ending=bool(chunk.ending),                  # ending fragment bit
+            ssn=ssn,                                    # stream sequence number, DATA only
+            mid=mid,                                    # message identifier, I-DATA only
+            fsn=fsn,                                    # fragment sequence number, I-DATA only
+            ppid=None if ppid is None else Enum_PayloadProtocolIdentifier.get(ppid),  # payload protocol identifier
+            payload=payload,                            # raw bytes type user data
+            timestamp=float(packet.time),               # capture timestamp
+        ))
+    return tuple(packets) or None
+
+
 def tls_reassembly(packet: 'Packet', *, count: 'int' = -1) -> 'TCP_Packet | None':
     """Make data for TLS record reassembly.
 
@@ -726,6 +858,37 @@ def tls_reassembly(packet: 'Packet', *, count: 'int' = -1) -> 'TCP_Packet | None
     return _tls_segment(tcp_reassembly(packet, count=count))
 
 
+def _linktype(packet: 'Packet') -> 'Enum_LinkType':
+    """Read the data link type of a Scapy packet, for a flow tracing record.
+
+    Args:
+        packet: Scapy packet.
+
+    Returns:
+        The link type :func:`attach_linktype` attached, not one inferred from
+        the first layer, which raw IPv4 shares with no link type (:issue:`1517`);
+        for a packet built by hand, which carries none, the link type its first
+        layer's name looks up.
+
+    Raises:
+        MissingKeyError: If that name is no link type's. It is looked up with no
+            default rather than substituting a DLT (:issue:`775`), since ``NULL``
+            and ``RAW`` are real DLTs; ``'IP'`` misses, but ``'IPV6'`` silently
+            resolves to ``LinkType.IPV6``.
+
+    .. versionadded:: 1.10.0
+
+    """
+    linktype = getattr(packet, LINKTYPE_ATTR, None)
+    if linktype is not None:
+        return Enum_LinkType.get(linktype)
+    name = packet.name.upper()
+    try:
+        return Enum_LinkType.get(name)
+    except KeyError:
+        raise MissingKeyError(name) from None
+
+
 def tcp_traceflow(packet: 'Packet', *, count: 'int' = -1) -> 'TF_TCP_Packet | None':
     """Trace packet flow for TCP.
 
@@ -747,24 +910,8 @@ def tcp_traceflow(packet: 'Packet', *, count: 'int' = -1) -> 'TF_TCP_Packet | No
     if (found := _tcp_carrier(packet)) is not None:
         ip, tcp, header, payload = found
 
-        # NOTE: the link type ``attach_linktype`` attached, not one inferred from
-        # the first layer, which raw IPv4 shares with no link type (#1517).
-        linktype = getattr(packet, LINKTYPE_ATTR, None)
-        if linktype is not None:
-            protocol = Enum_LinkType.get(linktype)
-        else:
-            # A packet built by hand carries none, so its first layer's name is
-            # looked up with no default, raising ``MissingKeyError`` rather than
-            # substituting a DLT (#775), since ``NULL`` and ``RAW`` are real DLTs.
-            # ``'IP'`` misses, but ``'IPV6'`` silently resolves to ``LinkType.IPV6``.
-            name = packet.name.upper()
-            try:
-                protocol = Enum_LinkType.get(name)
-            except KeyError:
-                raise MissingKeyError(name) from None
-
         data = TF_TCP_Packet(  # type: ignore[type-var]
-            protocol=protocol,                                   # data link type
+            protocol=_linktype(packet),                          # data link type
             index=count,                                         # frame number
             frame=packet2frame(packet),                          # extracted packet
             syn=bool(tcp.flags.S),                               # TCP synchronise (SYN) flag
@@ -784,3 +931,133 @@ def tcp_traceflow(packet: 'Packet', *, count: 'int' = -1) -> 'TF_TCP_Packet | No
         )
         return data
     return None
+
+
+def _carrier(packet: 'Packet', transport: 'type[_TL]') -> 'tuple[IP | IPv6, _TL] | None':
+    """Fetch the UDP or SCTP layer of a Scapy packet, and the IP layer that carries it.
+
+    Args:
+        packet: Scapy packet.
+        transport: :class:`scapy.layers.inet.UDP` or :class:`scapy.layers.sctp.SCTP`,
+            the layer to fetch.
+
+    Returns:
+        The nearest :class:`~scapy.layers.inet.IP` or
+        :class:`~scapy.layers.inet6.IPv6` layer above the packet's first
+        ``transport`` layer, and that layer; or :data:`None` if there is no such IP
+        layer, an IPv4 layer above it is a later fragment (:rfc:`791#section-3.2`),
+        or the ``transport`` layer is in the datagram an ICMP error quotes, which
+        `Scapy`_ dissects as its own ``*error`` layers.
+
+    Note:
+        The nearest is the innermost IP layer of an IP-in-IP tunnel, as for
+        :func:`_tcp_carrier`, which, unlike this, also reads a segment behind an
+        AH or IPv6 extension header carried in IPv4.
+
+    .. versionadded:: 1.10.0
+
+    """
+    from scapy.layers.inet import IP, IPerror
+    from scapy.layers.inet6 import IPerror6, IPv6
+    from scapy.packet import NoPayload
+
+    carrier = None  # type: IP | IPv6 | None
+    layer = packet  # type: Packet
+    while not isinstance(layer, (NoPayload, IPerror, IPerror6)):
+        # an exact match, so the ``*error`` subclass of a quoted datagram is not one
+        if type(layer) is transport:  # pylint: disable=unidiomatic-typecheck
+            return None if carrier is None else (carrier, layer)
+        if isinstance(layer, IP):
+            if layer.frag:
+                return None
+            carrier = layer
+        elif isinstance(layer, IPv6):
+            carrier = layer
+        layer = layer.payload
+    return None
+
+
+def udp_traceflow(packet: 'Packet', *, count: 'int' = -1) -> 'TF_UDP_Packet | None':
+    """Trace packet flow for UDP.
+
+    A packet can be traced if it contains a UDP layer (:class:`scapy.layers.inet.UDP`)
+    with an IP layer above it (see :func:`_carrier`).
+
+    Args:
+        packet: Scapy packet.
+        count: Packet index. If not provided, defaults to ``-1``.
+
+    Returns:
+        Data for UDP flow tracing (:term:`trace.udp.packet`) if the ``packet`` can be
+        traced; otherwise :data:`None`.
+
+    Raises:
+        MissingKeyError: If the packet's link type cannot be read (see
+            :func:`_linktype`).
+
+    See Also:
+        :class:`pcapkit.foundation.traceflow.udp.traceflow.UDP`
+
+    .. versionadded:: 1.10.0
+
+    """
+    from scapy.layers.inet import UDP
+
+    if (found := _carrier(packet, UDP)) is None:
+        return None
+    ip, udp = found
+    return TF_UDP_Packet(
+        protocol=_linktype(packet),                          # data link type
+        index=count,                                         # frame number
+        frame=packet2frame(packet),                          # extracted packet
+        src=ipaddress.ip_address(ip.src),                    # source IP
+        dst=ipaddress.ip_address(ip.dst),                    # destination IP
+        srcport=udp.sport,                                   # UDP source port
+        dstport=udp.dport,                                   # UDP destination port
+        timestamp=float(packet.time),                        # capture timestamp
+        payload=_within_datagrams(udp.payload),              # raw bytes type payload
+    )
+
+
+def ip_traceflow(packet: 'Packet', *, count: 'int' = -1) -> 'TF_IP_Packet | None':
+    """Trace packet flow for IP conversations.
+
+    A packet can be traced if it contains an :class:`~scapy.layers.inet.IP` or
+    :class:`~scapy.layers.inet6.IPv6` layer, and belongs to the conversation of
+    its outermost one, the tunnel's in an IP-in-IP tunnel.
+
+    Args:
+        packet: Scapy packet.
+        count: Packet index. If not provided, defaults to ``-1``.
+
+    Returns:
+        Data for IP flow tracing (:term:`trace.ip.packet`) if the ``packet`` can be
+        traced; otherwise :data:`None`.
+
+    Raises:
+        MissingKeyError: If the packet's link type cannot be read (see
+            :func:`_linktype`).
+
+    See Also:
+        :class:`pcapkit.foundation.traceflow.ip.traceflow.IP`
+
+    .. versionadded:: 1.10.0
+
+    """
+    from scapy.layers.inet import IP
+    from scapy.layers.inet6 import IPv6
+    from scapy.packet import NoPayload
+
+    layer = packet  # type: Packet
+    while not isinstance(layer, (NoPayload, IP, IPv6)):
+        layer = layer.payload
+    if isinstance(layer, NoPayload):
+        return None
+    return TF_IP_Packet(
+        protocol=_linktype(packet),                          # data link type
+        index=count,                                         # frame number
+        frame=packet2frame(packet),                          # extracted packet
+        src=ipaddress.ip_address(layer.src),                 # source IP
+        dst=ipaddress.ip_address(layer.dst),                 # destination IP
+        timestamp=float(packet.time),                        # capture timestamp
+    )

@@ -1,6 +1,7 @@
 from __future__ import annotations
 
 import importlib.util
+import re
 import sys
 import unittest
 from types import SimpleNamespace
@@ -692,27 +693,36 @@ class HTTPUnitTests(unittest.TestCase):
 
         Asserted on the message, because the exception *type* is
         ``ProtocolError`` either way: a payload both arms declined comes back
-        ``HTTP: unknown version``, while these come back ``HTTP: invalid format``
-        from the version that was actually identified.
+        ``HTTP: unknown version``, while these come back with the reason the
+        version that was actually identified gives.
+
+        Each line here breaks a rule of RFC 9112 that HTTP/1 reads past, warning
+        (#3273), so its refusal is dpkt's, which ``PCAPKIT_MIMIC=dpkt`` follows.
 
         """
         import io
 
         from pcapkit.protocols.application.http.protocol import HTTP, test_start_line
+        from pcapkit.utilities import config
         from pcapkit.utilities.exceptions import ProtocolError
 
         cases = (
-            ('field line with no colon', b'GET / HTTP/1.1\r\nbadfield\r\n\r\n'),
-            ('first field line folded', b'GET / HTTP/1.1\r\n Host: example.com\r\n\r\n'),
-            ('status line, no colon', b'HTTP/1.1 200 OK\r\nbadfield\r\n\r\n'),
+            ('field line with no colon', b'GET / HTTP/1.1\r\nbad field\r\n\r\n',
+             "HTTP: field line with no colon: b'bad field'"),
+            ('first field line folded', b'GET / HTTP/1.1\r\n Host example.com\r\n\r\n',
+             "HTTP: whitespace before the first field line: b' Host example.com'"),
+            ('status line, no colon', b'HTTP/1.1 200 OK\r\nbad field\r\n\r\n',
+             "HTTP: field line with no colon: b'bad field'"),
         )
 
-        for label, raw in cases:
+        for label, raw, reason in cases:
             with self.subTest(case=label):
                 self.assertTrue(test_start_line(raw))
-                with self.assertRaises(ProtocolError) as ctx:
+                with self.assertWarnsRegex(Warning, f'^{re.escape(reason)}$'):
+                    self.assertEqual(type(HTTP(io.BytesIO(raw), len(raw))).__name__, 'HTTPv1')
+                with mock.patch.object(config, 'MIMIC', 'dpkt'), self.assertRaises(ProtocolError) as ctx:
                     HTTP(io.BytesIO(raw), len(raw))
-                self.assertEqual(str(ctx.exception), 'HTTP: invalid format')
+                self.assertEqual(str(ctx.exception), reason)
 
     def test_start_line_predicate_agrees_with_the_httpv1_parser(self) -> None:
         """``test_start_line`` must accept exactly what ``httpv1.HTTPv1`` accepts.
@@ -885,9 +895,10 @@ class HTTPUnitTests(unittest.TestCase):
         ``_guess_version``'s closing ``raise`` is only reachable when *both*
         arms fail with :class:`~pcapkit.utilities.exceptions.ProtocolError`, so
         it needs a payload that ``httpv2.HTTPv2`` rejects too -- a frame whose
-        declared length contradicts its type. A PING frame carries eight octets
-        of opaque data and so must declare 8 [:rfc:`9113#section-6.7`]; 0 is
-        refused by ``_read_http_ping``.
+        declared length is too short for its fixed fields. A PUSH_PROMISE frame
+        carries a four-octet Promised Stream ID [:rfc:`9113#section-6.6`]; a
+        declared length of 0 leaves no room for it. A PING frame of length 0 is
+        read short and warned of instead (#3273).
 
         A frame is used as the probe rather than short garbage because it
         exercises the intended route: both arms declining with
@@ -904,7 +915,7 @@ class HTTPUnitTests(unittest.TestCase):
         from pcapkit.protocols.application.http.protocol import HTTP
         from pcapkit.utilities.exceptions import ProtocolError
 
-        raw = http2_frame_bytes(0x06, 0x00, 0, b'')  # PING, declared length 0
+        raw = http2_frame_bytes(0x05, 0x00, 1, b'')  # PUSH_PROMISE, declared length 0
 
         with self.assertRaises(ProtocolError) as ctx:
             base_read(raw)
@@ -1153,8 +1164,8 @@ class HTTPUnitTests(unittest.TestCase):
                     HTTP(io.BytesIO(raw), len(raw))
                 self.assertEqual(str(ctx.exception), dispatched)
 
-    def test_httpv1_refuses_a_field_line_with_no_colon(self) -> None:
-        """A colon-less field line must raise ``ProtocolError``, not :exc:`IndexError`.
+    def test_httpv1_reads_past_a_field_line_with_no_colon(self) -> None:
+        """A colon-less field line is read past with a warning, not :exc:`IndexError`.
 
         ``re.split(rb'\\s*:\\s*', field, maxsplit=1)`` returns a *one*-element
         list for a field line with no colon in it, so ``item[1]`` would raise
@@ -1165,29 +1176,37 @@ class HTTPUnitTests(unittest.TestCase):
         :exc:`ValueError` does and leave the HTTP/2 arm dead for this whole
         class of input as well.
 
-        Refused rather than skipped: dropping the line would hand back a message
-        whose header fields are quietly not the ones on the wire, which is worse
-        than declining to parse it.
+        Not quietly skipped: the line is no field, so the header fields leave
+        it out, but the parse warns of it and keeps it in ``raw_header`` for a
+        byte-exact rebuild, as RFC 9112 Sections 2.2 and 5 have a recipient
+        ignore such a line (#3273).
 
         """
         import io
+        import warnings
 
         from pcapkit.protocols.application.httpv1.protocol import HTTPv1
-        from pcapkit.utilities.exceptions import ProtocolError
 
         cases = (
-            ('no colon at all', b'GET / HTTP/1.1\r\nNoColonHere\r\nHost: e\r\n\r\n'),
-            ('no colon, last field', b'GET / HTTP/1.1\r\nHost: e\r\nNoColonHere\r\n\r\n'),
+            ('no colon at all', b'GET / HTTP/1.1\r\nNoColonHere\r\nHost: e\r\n\r\n',
+             "HTTP: field line with no colon: b'NoColonHere'", (b'NoColonHere', b'Host: e')),
+            ('no colon, last field', b'GET / HTTP/1.1\r\nHost: e\r\nNoColonHere\r\n\r\n',
+             "HTTP: field line with no colon: b'NoColonHere'", (b'Host: e', b'NoColonHere')),
             # A continuation line with nothing before it to continue: an
             # ``obs-fold`` is only meaningful after a field line.
-            ('orphan continuation', b'GET / HTTP/1.1\r\n   orphan\r\nHost: e\r\n\r\n'),
+            ('orphan continuation', b'GET / HTTP/1.1\r\n   orphan\r\nHost: e\r\n\r\n',
+             "HTTP: whitespace before the first field line: b'   orphan'", (b'   orphan', b'Host: e')),
         )
 
-        for label, raw in cases:
+        for label, raw, reason, lines in cases:
             with self.subTest(case=label):
-                with self.assertRaises(ProtocolError) as ctx:
-                    HTTPv1(io.BytesIO(raw), len(raw))
-                self.assertEqual(str(ctx.exception), 'HTTP: invalid format')
+                with warnings.catch_warnings(record=True) as caught:
+                    warnings.simplefilter('always')
+                    http = HTTPv1(io.BytesIO(raw), len(raw))
+                    rebuilt = HTTPv1.from_data(http.info)
+                self.assertEqual([str(item.message) for item in caught], [reason, reason])
+                self.assertEqual((dict(http.info.header), http.info.raw_header), ({'Host': 'e'}, lines))
+                self.assertEqual(rebuilt.data, raw)
 
     def test_httpv1_unfolds_an_obs_fold_continuation_line(self) -> None:
         """A folded field line is legal HTTP/1 and must parse to the field it carries.
@@ -1948,34 +1967,45 @@ class HTTPUnitTests(unittest.TestCase):
         self.assertTrue(continuation.flags.to_dict()['END_HEADERS'])
         self.assertEqual(continuation.to_dict()['fragment'], b'cont')
 
-    def test_httpv2_frame_readers_reject_malformed_lengths(self) -> None:
+    def test_httpv2_frame_readers_warn_of_malformed_lengths(self) -> None:
+        """A Length a frame's type rules out warns on a parse and refuses a construction (#3273).
+
+        A PUSH_PROMISE frame too short for its Promised Stream ID is still refused.
+        """
         from pcapkit.const.http.frame import Frame
         from pcapkit.protocols.application.httpv2.protocol import HTTPv2
+        from pcapkit.utilities.contextvars import constructing
         from pcapkit.utilities.exceptions import ProtocolError
+        from pcapkit.utilities.warnings import ProtocolWarning
 
         proto = object.__new__(HTTPv2)
-
-        with self.assertRaises(ProtocolError):
-            proto._read_http_priority(http2_schema(stream={'exclusive': 0, 'sid': 1}, weight=1),
-                                      header=http2_header(1, Frame.PRIORITY))
-        with self.assertRaises(ProtocolError):
-            proto._read_http_rst_stream(http2_schema(error=0),
-                                        header=http2_header(3, Frame.RST_STREAM))
-        with self.assertRaises(ProtocolError):
-            proto._read_http_settings(http2_schema(settings=[], __flags__=0),
-                                      header=http2_header(5, Frame.SETTINGS, sid=0))
-        with self.assertRaises(ProtocolError):
-            proto._read_http_settings(http2_schema(settings=[], __flags__=0x01),
-                                      header=http2_header(6, Frame.SETTINGS, flags=0x01, sid=0))
+        calls = {
+            'PRIORITY': lambda: proto._read_http_priority(http2_schema(stream={'exclusive': 0, 'sid': 1}, weight=1),
+                                                          header=http2_header(1, Frame.PRIORITY)),
+            'RST_STREAM': lambda: proto._read_http_rst_stream(http2_schema(error=0),
+                                                              header=http2_header(3, Frame.RST_STREAM)),
+            'SETTINGS': lambda: proto._read_http_settings(http2_schema(settings=[], __flags__=0),
+                                                          header=http2_header(5, Frame.SETTINGS, sid=0)),
+            'SETTINGS ACK': lambda: proto._read_http_settings(
+                http2_schema(settings=[], __flags__=0x01), header=http2_header(6, Frame.SETTINGS, flags=0x01, sid=0)),
+            'PING': lambda: proto._read_http_ping(http2_schema(data=b'bad', __flags__=0),
+                                                  header=http2_header(7, Frame.PING, sid=0)),
+            'WINDOW_UPDATE': lambda: proto._read_http_window_update(http2_schema(size={'reserved': 0, 'incr': 1}),
+                                                                    header=http2_header(3, Frame.WINDOW_UPDATE)),
+        }
+        for label, call in calls.items():
+            with self.subTest(frame=label):
+                with self.assertWarnsRegex(ProtocolWarning, r'invalid length'):
+                    call()
+                token = constructing.set('fields')
+                try:
+                    with self.assertRaisesRegex(ProtocolError, r'invalid length'):
+                        call()
+                finally:
+                    constructing.reset(token)
         with self.assertRaises(ProtocolError):
             proto._read_http_push_promise(http2_schema(pad_len=0, stream={'sid': 1}, fragment=b''),
                                           header=http2_header(3, Frame.PUSH_PROMISE))
-        with self.assertRaises(ProtocolError):
-            proto._read_http_ping(http2_schema(data=b'bad', __flags__=0),
-                                  header=http2_header(7, Frame.PING, sid=0))
-        with self.assertRaises(ProtocolError):
-            proto._read_http_window_update(http2_schema(size={'incr': 1}),
-                                           header=http2_header(3, Frame.WINDOW_UPDATE))
 
     def test_httpv2_read_validates_common_frame_header_rules(self) -> None:
         from pcapkit.const.http.frame import Frame

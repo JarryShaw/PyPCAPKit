@@ -648,9 +648,10 @@ class IPPseudoWalkTests(unittest.TestCase):
         # Destination Options whose length runs past the payload.
         with self.assertRaisesRegex(ProtocolError, 'Destination Options of IPv6 not parsed; give src'):
             IP_Pseudo.from_fields(ip=self.ipv6(60, bytes([17, 2]) + bytes(22), payload=8))
-        # A Type 0 Routing header with an odd Hdr Ext Len.
+        # An RPL Routing header whose Pad runs past its Hdr Ext Len, which stays refused; an odd
+        # Type 0 one is read on (#3380).
         with self.assertRaisesRegex(ProtocolError, 'Routing header of IPv6 not parsed; give dst'):
-            IP_Pseudo.from_fields(ip=self.ipv6(43, bytes([17, 1, 0, 1, 0, 0, 0, 0]) + bytes(8)))
+            IP_Pseudo.from_fields(ip=self.ipv6(43, bytes([17, 0, 3, 1, 0x00, 0x10, 0, 0])))
 
     def test_a_malformed_header_past_the_first_is_unparsed(self) -> None:
         from pcapkit.protocols.misc.checksum.ip_pseudo.protocol import IP_Pseudo
@@ -660,7 +661,7 @@ class IPPseudoWalkTests(unittest.TestCase):
         # address the pseudo-header takes, so giving the protocol and the length
         # does not do without it (#2513).
         opts = bytes([17, 2]) + bytes(22)
-        route = bytes([17, 1, 0, 1, 0, 0, 0, 0]) + bytes(8)
+        route = bytes([17, 0, 3, 1, 0x00, 0x10, 0, 0])
         cases = (
             ('Destination Options', 'src', self.ipv6(0, bytes([60, 0]) + bytes(6) + opts, payload=16)),
             ('Destination Options', 'src', self.ipv6(60, bytes([60, 0]) + bytes(6) + opts, payload=16)),
@@ -680,7 +681,7 @@ class IPPseudoWalkTests(unittest.TestCase):
         # The malformed headers above, with the address given: what the walk still
         # cannot read is the upper layer's protocol and length (#2513).
         opts = self.ipv6(60, bytes([17, 2]) + bytes(22), payload=8)
-        route = self.ipv6(43, bytes([17, 1, 0, 1, 0, 0, 0, 0]) + bytes(8))
+        route = self.ipv6(43, bytes([17, 0, 3, 1, 0x00, 0x10, 0, 0]))
         for ip, value in ((opts, 'src'), (route, 'dst')):
             with self.subTest(value):
                 with self.assertRaisesRegex(ProtocolError, 'upper layer of IPv6 not parsed; '

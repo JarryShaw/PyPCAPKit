@@ -69,7 +69,7 @@ import urllib.parse
 from typing import Callable
 from unittest import mock
 
-from tests._support import load_module, purge_modules, reimport_once_per_class
+from tests._support import load_module, purge_modules, reimport_once_per_class, scale_timeout
 from tests._tiers import ROOT
 
 #: Test tier (#1958): branches on the running interpreter's version or implementation.
@@ -434,7 +434,7 @@ class CompatTests(unittest.TestCase):
         ''')
         proc = subprocess.run(
             [sys.executable, '-c', code, str(ROOT / 'pcapkit' / 'utilities' / 'compat.py')],
-            capture_output=True, text=True, timeout=60)
+            capture_output=True, text=True, timeout=scale_timeout(60))
         self.assertEqual(proc.returncode, 0, proc.stderr)
         self.assertIn('IS_STARTUP: True', proc.stdout)
         self.assertIn('IS_HOST: False', proc.stdout)

@@ -59,15 +59,16 @@ class TestRPLOption(unittest.TestCase):
                     parsed = cls(octets, len(octets), extension=True)
                     self.assertEqual(cls.from_data(parsed.info).data, octets)
 
-    def test_malformed_rpl_option_raises_protocol_error(self) -> None:
-        from pcapkit.utilities.exceptions import ProtocolError
-
-        # Opt Data Len 0, where the RPL option needs 4.
+    def test_malformed_rpl_option_reads_on(self) -> None:
+        # Opt Data Len 0, where the RPL option needs 4: the option list reads it short and
+        # warns, so the reader reads on (#3259, #3258).
         octets = bytes.fromhex('3b00230001020000')
         for name, cls in _classes().items():
             with self.subTest(proto=name):
-                with self.assertRaises(ProtocolError):
-                    cls(octets, len(octets), extension=True)
+                with self.assertWarnsRegex(Warning, 'Length disagrees with its fields'):
+                    parsed = cls(octets, len(octets), extension=True)
+                with self.assertWarns(Warning):
+                    self.assertEqual(cls.from_data(parsed.info).data, octets)
 
 
 if __name__ == '__main__':

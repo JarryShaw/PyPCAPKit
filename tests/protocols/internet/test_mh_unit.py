@@ -307,6 +307,7 @@ class MHUnitTests(unittest.TestCase):
         from pcapkit.protocols.internet.mh.protocol import MH
         from pcapkit.protocols.internet.mh import schema
         from pcapkit.utilities.exceptions import ProtocolError
+        from pcapkit.utilities.warnings import ProtocolWarning
 
         proto = object.__new__(MH)
         options = OrderedMultiDict()
@@ -397,11 +398,13 @@ class MHUnitTests(unittest.TestCase):
             options=options,
         )
         self.assertEqual(cga.parameters[0].collision_count, 1)
+        # RFC 3972 section 3 rules out a count past 2, which a parse reads on (#3271)
         cga_param.collision_count = 3
-        with self.assertRaises(ProtocolError):
-            proto._read_opt_cga_param(SimpleNamespace(type=Option.CGA_Parameters,
-                                                      length=1, parameters=[cga_param]),
-                                      options=options)
+        with self.assertWarnsRegex(ProtocolWarning, r'^MH: \[Opt 12\] Collision Count: 3 is not 0, 1 or 2$'):
+            cga = proto._read_opt_cga_param(SimpleNamespace(type=Option.CGA_Parameters,
+                                                            length=1, parameters=[cga_param]),
+                                            options=options)
+        self.assertEqual(cga.parameters[0].collision_count, 3)
 
         self.assertEqual(proto._read_opt_signature(
             schema.SignatureOption(type=Option.Signature, length=3, signature=b'sig'),
@@ -437,24 +440,18 @@ class MHUnitTests(unittest.TestCase):
             extensions=ext,
         ).flag)
 
-        invalid_cases = [
+        # NOTE: The option list reports an Option Length its fields disagree with, so a
+        # reader reads such an option (#3259).
+        length_cases = [
             (proto._read_opt_bra, schema.BindingRefreshAdviceOption(
                 type=Option.Binding_Refresh_Advice, length=1, interval=7)),
             (proto._read_opt_aca, schema.AlternateCareofAddressOption(
                 type=Option.Alternate_Care_of_Address, length=15, address='2001:db8::1')),
             (proto._read_opt_ni, schema.NonceIndicesOption(
                 type=Option.Nonce_Indices, length=3, home=1, careof=2)),
-            (proto._read_opt_bad, schema.AuthorizationDataOption(
-                type=Option.Authorization_Data, length=7, data=b'1234567')),
             (proto._read_opt_mnp, schema.MobileNetworkPrefixOption(
                 type=Option.Mobile_Network_Prefix_Option, length=17,
                 prefix_length=64, prefix='2001:db8::')),
-            (proto._read_opt_lla, schema.LinkLayerAddressOption(
-                type=Option.Mobility_Header_Link_Layer_Address_option, length=7,
-                code=LLACode.NAR, lla=b'abcdef')),
-            (proto._read_opt_auth, schema.AuthOption(
-                type=Option.AUTH_OPTION_TYPE, length=6,
-                subtype=AuthSubtype.MN_HA, spi=99, data=b'a')),
             (proto._read_opt_mesg_id, mesg | {'length': 7} if isinstance(mesg, dict) else SimpleNamespace(
                 type=Option.MESG_ID_OPTION_TYPE, length=7,
                 timestamp=datetime.datetime.now(datetime.timezone.utc),
@@ -466,9 +463,15 @@ class MHUnitTests(unittest.TestCase):
             (proto._read_opt_ct, schema.CareofTestOption(
                 type=Option.Care_of_Test, length=7, token=b'12345678')),
         ]
-        for reader, bad_schema in invalid_cases:
-            with self.assertRaises(ProtocolError):
-                reader(bad_schema, options=options)
+        for reader, bad_schema in length_cases:
+            reader(bad_schema, options=options)
+
+        # RFC 5568 section 6.4.4 gives MH-LLA the MN's code alone, which a parse reads on (#3271)
+        with self.assertWarnsRegex(ProtocolWarning, r'^MH: \[Opt 7\] Option-Code: 3 is not 2 \(MN\)$'):
+            lla = proto._read_opt_lla(schema.LinkLayerAddressOption(
+                type=Option.Mobility_Header_Link_Layer_Address_option, length=7,
+                code=LLACode.NAR, lla=b'abcdef'), options=options)
+        self.assertIs(lla.code, LLACode.NAR)
 
     def test_mh_option_constructors_cover_known_options_and_dispatch(self) -> None:
         from pcapkit.const.mh.auth_subtype import AuthSubtype
@@ -502,7 +505,7 @@ class MHUnitTests(unittest.TestCase):
         self.assertEqual(proto._make_opt_ni(Option.Nonce_Indices, home=1, careof=2).careof, 2)
         self.assertEqual(proto._make_opt_bad(Option.Authorization_Data, data=b'12345678').data, b'12345678')
         with self.assertRaises(ProtocolError):
-            proto._make_opt_bad(Option.Authorization_Data, data=b'bad')
+            proto._make_opt_bad(Option.Authorization_Data, data=bytes(256))
         self.assertEqual(str(proto._make_opt_mnp(Option.Mobile_Network_Prefix_Option,
                                                  prefix='2001:db8::/64').prefix), '2001:db8::')
         with self.assertRaises(ProtocolError):
@@ -522,7 +525,7 @@ class MHUnitTests(unittest.TestCase):
         self.assertEqual(proto._make_opt_auth(Option.AUTH_OPTION_TYPE, subtype=AuthSubtype.MN_HA,
                                               spi=7, data=b'ab').spi, 7)
         with self.assertRaises(ProtocolError):
-            proto._make_opt_auth(Option.AUTH_OPTION_TYPE, data=b'a')
+            proto._make_opt_auth(Option.AUTH_OPTION_TYPE, data=bytes(251))
         self.assertEqual(proto._make_opt_mesg_id(
             Option.MESG_ID_OPTION_TYPE,
             timestamp=data.NTPTimestamp(seconds=1, fraction=2),
@@ -1125,6 +1128,7 @@ class MHUnitTests(unittest.TestCase):
         from pcapkit.protocols.internet.mh.protocol import MH, IPv6AddressPrefixCode
         from pcapkit.protocols.internet.mh import schema
         from pcapkit.utilities.exceptions import ProtocolError
+        from pcapkit.utilities.warnings import ProtocolWarning
 
         proto = object.__new__(MH)
         options = OrderedMultiDict()
@@ -1162,22 +1166,25 @@ class MHUnitTests(unittest.TestCase):
         self.assertEqual(str(apfx.address), '2001:db8:2::')
         self.assertEqual(apfx.length, 20)
 
-        for reader, bad_schema in [
-            # an authenticator of zero bytes cannot authenticate anything
-            (proto._read_opt_badf, schema.BADFOption(
+        # an authenticator of zero bytes cannot authenticate anything
+        with self.assertRaises(ProtocolError):
+            proto._read_opt_badf(schema.BADFOption(
                 type=Option.Binding_Authorization_Data_for_FMIPv6,
-                length=0, spi=1, data=b'')),
-            # the address/prefix option is a fixed 18 bytes of option data
-            (proto._read_opt_ipv6_ap, schema.IPv6AddressPrefixOption(
+                length=0, spi=1, data=b''), options=options)
+
+        # the address/prefix option is a fixed 18 bytes of option data, a Length the
+        # option list reports, so the reader reads one of 17 (#3259)
+        self.assertEqual(proto._read_opt_ipv6_ap(schema.IPv6AddressPrefixOption(
+            type=Option.Mobility_Header_IPv6_Address_Prefix,
+            length=17, code=2, prefix_length=64, address='2001:db8:2::'),
+            options=options).prefix_length, 64)
+
+        # "The value ranges from 0 to 128", RFC 5568, section 6.4.2: a parse reads on (#3271)
+        with self.assertWarnsRegex(ProtocolWarning, r'^MH: \[Opt 34\] Prefix Length: 129 exceeds 128$'):
+            self.assertEqual(proto._read_opt_ipv6_ap(schema.IPv6AddressPrefixOption(
                 type=Option.Mobility_Header_IPv6_Address_Prefix,
-                length=17, code=2, prefix_length=64, address='2001:db8:2::')),
-            # "The value ranges from 0 to 128", RFC 5568, section 6.4.2
-            (proto._read_opt_ipv6_ap, schema.IPv6AddressPrefixOption(
-                type=Option.Mobility_Header_IPv6_Address_Prefix,
-                length=18, code=2, prefix_length=129, address='2001:db8:2::')),
-        ]:
-            with self.assertRaises(ProtocolError):
-                reader(bad_schema, options=options)
+                length=18, code=2, prefix_length=129, address='2001:db8:2::'),
+                options=options).prefix_length, 129)
 
         self.assertEqual(proto._make_opt_exp(Option.Experimental_Mobility_Option,
                                              data=b'\x01\x02').length, 2)
@@ -1217,9 +1224,12 @@ class MHUnitTests(unittest.TestCase):
                                          length=20, code=3, prefix_length=64,
                                          address=ip_address('2001:db8:3::')),
         ).code, 3)
+        # a direct call makes it, and the reader refuses it on a construction (#3271)
+        self.assertEqual(proto._make_opt_ipv6_ap(Option.Mobility_Header_IPv6_Address_Prefix,
+                                                 prefix_length=129).prefix_length, 129)
         with self.assertRaises(ProtocolError):
             proto._make_opt_ipv6_ap(Option.Mobility_Header_IPv6_Address_Prefix,
-                                    prefix_length=129)
+                                    prefix_length=256)
 
     def test_mh_fmipv6_wire_format_matches_rfc(self) -> None:
         """Parse hand-written byte strings laid out straight from the RFC figures."""
@@ -1431,12 +1441,11 @@ class MHUnitTests(unittest.TestCase):
             # read-back is where a minting enum would produce ``Unassigned_77``.
             # Per the owner's ruling on GitHub issue #877 (see
             # ``test_mh_rfc5568_local_enums_cover_unregistered_value_sets``),
-            # the closed :class:`FastBindingAcknowledgmentStatus` raises
-            # instead, and it does so on construction itself, before there is
-            # any wire-format bytes object to round-trip at all.
-            from pcapkit.utilities.exceptions import EnumValueError
+            # the closed :class:`FastBindingAcknowledgmentStatus` mints none, and
+            # the read-back of a construction refuses the code (#3238).
+            from pcapkit.utilities.exceptions import ProtocolError
 
-            with self.assertRaises(EnumValueError):
+            with self.assertRaisesRegex(ProtocolError, '77 is no FastBindingAcknowledgmentStatus'):
                 MH.from_fields(next=TransType.UDP, checksum=b'\x12\x34',
                                type=Packet.Fast_Binding_Acknowledgment,
                                data={'status': 77, 'key_mngt': False, 'seq': 1, 'lifetime': 4,
@@ -1449,17 +1458,13 @@ class MHUnitTests(unittest.TestCase):
         Both are therefore enumerated in :mod:`pcapkit.protocols.internet.mh.protocol`
         itself rather than in :mod:`pcapkit.const.mh`. Per the owner's ruling
         on GitHub issue #877, both stay **closed**: a value the RFC leaves
-        unassigned raises rather than being minted an ``Unassigned_N``
-        placeholder member (GitHub issue #880) -- a minting path bypasses
-        ``_missing_``'s own ``0 <= value <= 255`` guard and, for an unknown
-        *name*, aliases a second unknown key onto the first at a shared ``-1``
-        sentinel. So an unassigned code does not grow the class. Over IPv4
-        ``@beholder`` replaces the MH layer and everything above it with
-        :class:`~pcapkit.protocols.misc.raw.protocol.Raw`; over IPv6 the MH header is
-        replaced by ``Raw``, which ends the walk, so the layers above stay
-        unparsed (:issue:`2477`) --
-        see ``test_mh_local_enums_raise_and_do_not_alias`` for that distinction
-        and the other two RFC-inline enums.
+        unassigned is not minted an ``Unassigned_N`` placeholder member (GitHub
+        issue #880) -- a minting path bypasses ``_missing_``'s own
+        ``0 <= value <= 255`` guard and, for an unknown *name*, aliases a second
+        unknown key onto the first at a shared ``-1`` sentinel. So an unassigned
+        code does not grow the class; the MH parse reads it on as an ``int`` and
+        warns (#3238) -- see ``test_mh_local_enums_stay_closed_and_do_not_alias`` for
+        the other two RFC-inline enums.
         """
         from pcapkit.const.mh.option import Option
         from pcapkit.const.mh.packet import Packet
@@ -1541,17 +1546,24 @@ class MHUnitTests(unittest.TestCase):
             ]:
                 self.assertIs(handover_initiate(wire).options[apfx_type].code, member, wire)
 
-        with self.subTest('unassigned values raise instead of minting'):
+        with self.subTest('unassigned values read on as an int instead of minting'):
+            from pcapkit.utilities.warnings import ProtocolWarning
+
+            sizes = len(list(FastBindingAcknowledgmentStatus)), len(list(IPv6AddressPrefixCode))
             # 2..127 is the unassigned half of the "accepted" range, 132..255 of
-            # the "rejected" one; both must raise rather than parse.
+            # the "rejected" one; both read on with a warning (#3238).
             for wire in (2, 77, 127, 132, 255):
-                with self.assertRaises(EnumValueError):
-                    fback(wire)
+                with self.assertWarnsRegex(ProtocolWarning, f': {wire} is no FastBindingAcknowledgmentStatus'):
+                    status = fback(wire).status
+                self.assertEqual((type(status), status), (int, wire))
 
             # RFC 5568 assigns 1 through 4 only, so 0 and 5..255 are unassigned.
             for wire in (0, 5, 200, 255):
-                with self.assertRaises(EnumValueError):
-                    handover_initiate(wire)
+                with self.assertWarnsRegex(ProtocolWarning, f': {wire} is no IPv6AddressPrefixCode'):
+                    code = handover_initiate(wire).options[apfx_type].code
+                self.assertEqual((type(code), code), (int, wire))
+            self.assertEqual((len(list(FastBindingAcknowledgmentStatus)), len(list(IPv6AddressPrefixCode))),
+                             sizes)
 
         with self.subTest('out-of-octet values are rejected'):
             for enum_cls in (FastBindingAcknowledgmentStatus, IPv6AddressPrefixCode):
@@ -1689,7 +1701,7 @@ class MHUnitTests(unittest.TestCase):
                     with self.assertRaises(EnumKeyError):
                         cls.get('bogus')
 
-    def test_mh_local_enums_raise_and_do_not_alias(self) -> None:
+    def test_mh_local_enums_stay_closed_and_do_not_alias(self) -> None:
         """GitHub issue #880: the RFC-inline helper enums stay immutable.
 
         Companion to :meth:`test_mh_rfc5568_local_enums_cover_unregistered_value_sets`,
@@ -1700,8 +1712,9 @@ class MHUnitTests(unittest.TestCase):
         :class:`LMAAddressCode` (:rfc:`5949#section-6.2.2`) -- plus three
         properties the issue measured that are not specific to any one of
         them: the ``get()``-level aliasing defect, the ``_missing_`` range
-        invariant, and the consequence of the raise once it reaches a real
-        capture, over IPv4 and over IPv6.
+        invariant, and what an unassigned code does once it reaches a real
+        capture, over IPv4 and over IPv6: the MH parse reads it on as an
+        ``int`` and warns (#3238).
         """
         import socket
         import struct
@@ -1772,14 +1785,12 @@ class MHUnitTests(unittest.TestCase):
                 self.assertEqual(len(list(enum_cls)), before)
                 self.assertTrue(all(0 <= int(member) <= 255 for member in enum_cls))
 
-        with self.subTest('over IPv4, an unassigned wire byte degrades just that one MH layer'):
-            # All four are read by direct construction from an unvalidated
-            # wire byte under ``_import_next_layer``, which is
-            # ``@beholder``-decorated and re-parses the layer as ``Raw`` on
-            # any exception. Over IPv4, which dispatches to Mobility Header
-            # through the base, non-chain-walking ``_import_next_layer``,
-            # that is the whole story: the raise costs one MH message, not
-            # the packet or the capture.
+        with self.subTest('over IPv4, an unassigned wire byte reads on and warns'):
+            # All four are read from an unvalidated wire byte. A code the RFC
+            # leaves unassigned is kept as an ``int`` with a ``ProtocolWarning``
+            # (#3238), so the MH layer, and the IPv4 frame, rebuild as captured.
+            from pcapkit.utilities.warnings import ProtocolWarning
+
             def wrap_in_ipv4(mh_payload: bytes) -> IPv4:
                 header = struct.pack(
                     '>BBHHHBBH4s4s', 0x45, 0, 20 + len(mh_payload), 0, 0, 64,
@@ -1794,9 +1805,6 @@ class MHUnitTests(unittest.TestCase):
                 data={'status': FastBindingAcknowledgmentStatus.Insufficient_resources,
                       'key_mngt': True, 'seq': 0x1234, 'lifetime': 40, 'options': []})))
             fback_raw[6] = 50  # unassigned FastBindingAcknowledgmentStatus byte
-            ip = wrap_in_ipv4(bytes(fback_raw))
-            self.assertIsInstance(ip.payload, Raw)
-            self.assertEqual(bytes(ip.payload), bytes(fback_raw))
 
             lra_raw = bytearray(bytes(MH.from_fields(
                 next=TransType.UDP, checksum=b'\x12\x34', type=Packet.Localized_Routing_Acknowledgment,
@@ -1804,16 +1812,18 @@ class MHUnitTests(unittest.TestCase):
                       'status': LocalizedRoutingStatus.Localized_Routing_Not_Allowed,
                       'lifetime': 600})))
             lra_raw[9] = 50  # unassigned LocalizedRoutingStatus byte
-            ip = wrap_in_ipv4(bytes(lra_raw))
-            self.assertIsInstance(ip.payload, Raw)
-            self.assertEqual(bytes(ip.payload), bytes(lra_raw))
 
-        with self.subTest('over IPv6, the raise ends the walk at the MH slot (GitHub issue #2477)'):
-            # IPv6 walks Mobility Header as an extension header through its own
-            # ``@beholder``-decorated ``_import_next_layer``, which makes the
-            # slot ``Raw``. ``Raw`` carries no ``next``, so the walk stops
-            # there, as RFC 8200 §4 discards the packet, and IPv6's own header
-            # fields survive.
+            for raw, enum_cls in ((fback_raw, FastBindingAcknowledgmentStatus),
+                                  (lra_raw, LocalizedRoutingStatus)):
+                with self.assertWarnsRegex(ProtocolWarning, f'50 is no {enum_cls.__name__}'):
+                    ip = wrap_in_ipv4(bytes(raw))
+                self.assertIsInstance(ip.payload, MH)
+                self.assertEqual((type(ip.payload.info.status), ip.payload.info.status), (int, 50))
+                self.assertEqual(IPv4.from_data(ip.info).data, ip.data)
+
+        with self.subTest('over IPv6, the walk goes on past the MH slot'):
+            # IPv6 walks Mobility Header as an extension header, and the header
+            # reads on, so it is one and the walk carries on past it.
             def wrap_in_ethernet_ipv6(mh_payload: bytes) -> Ethernet:
                 ipv6_header = struct.pack(
                     '>IHBB', 6 << 28, len(mh_payload), int(TransType.Mobility_Header), 64,
@@ -1824,12 +1834,13 @@ class MHUnitTests(unittest.TestCase):
 
             from pcapkit.protocols.internet.ipv6.protocol import IPv6
 
-            eth = wrap_in_ethernet_ipv6(bytes(fback_raw))
+            with self.assertWarnsRegex(ProtocolWarning, '50 is no FastBindingAcknowledgmentStatus'):
+                eth = wrap_in_ethernet_ipv6(bytes(fback_raw))
             self.assertIsInstance(eth.payload, IPv6)
-            self.assertEqual(str(eth.protochain), 'Ethernet:IPv6:Mobility_Header')
-            self.assertEqual(list(eth.payload.extension_headers.items(multi=True)), [])
-            self.assertIs(type(eth.payload.payload), Raw)
-            self.assertEqual(bytes(eth.payload.payload), bytes(fback_raw))
+            self.assertEqual([type(ext) for _, ext in eth.payload.extension_headers.items(multi=True)],
+                             [MH])
+            self.assertNotIsInstance(eth.payload.payload, (MH, Raw))
+            self.assertEqual(Ethernet.from_data(eth.info).data, eth.data)
 
     def test_mh_message_flags_pack_each_bit_independently(self) -> None:
         """Regression test: a cleared flag must not be emitted as a set bit.
@@ -3455,28 +3466,40 @@ class MHUnitTests(unittest.TestCase):
     def test_mh_redirect_option_rejects_contradictory_flags(self) -> None:
         """:rfc:`6463#section-4.2` allows exactly one of the ``K`` and ``N`` flags.
 
-        Both set, or both clear, leaves the option's own length undetermined, so it
-        cannot be read either way -- and the flags and the length are two encodings
-        of the same fact, which a parser has to see agree.
+        Both set, or both clear, is read by the flags and warned of (#3271), and a
+        length the addresses they give disagree with is the option list's to report
+        (#3259), so a parse warns once of each.
         """
+        import warnings
+
         from pcapkit.const.mh.option import Option
         from pcapkit.protocols.internet.mh.protocol import MH
         from pcapkit.protocols.internet.mh.schema import RedirectOption
-        from pcapkit.utilities.exceptions import ProtocolError
+        from pcapkit.utilities.warnings import ProtocolWarning
 
         proto = object.__new__(MH)
 
-        with self.assertRaises(ProtocolError):
-            proto._make_opt_redirect(Option.Redirect_Mobility_Option)  # type: ignore[arg-type]
-        with self.assertRaises(ProtocolError):
-            proto._make_opt_redirect(  # type: ignore[arg-type]
-                Option.Redirect_Mobility_Option, ipv6='2001:db8::1', ipv4='198.51.100.7')
+        # a direct call writes the length the addresses given take
+        neither = proto._make_opt_redirect(Option.Redirect_Mobility_Option)  # type: ignore[arg-type]
+        both = proto._make_opt_redirect(  # type: ignore[arg-type]
+            Option.Redirect_Mobility_Option, ipv6='2001:db8::1', ipv4='198.51.100.7')
+        self.assertEqual((neither.length, both.length), (2, 22))
 
-        # a hand-built option with both flags clear is rejected on the way in
+        # a hand-built option with both flags clear warns, its length of 6 left to the list
         bogus = RedirectOption(type=Option.Redirect_Mobility_Option, length=6,
-                               flags={'K': 0, 'N': 0}, ipv6=None, ipv4=None)
-        with self.assertRaises(ProtocolError):
-            proto._read_opt_redirect(bogus, options=None)  # type: ignore[arg-type]
+                               flags={'K': 0, 'N': 0, 'reserved': 0}, ipv6=None, ipv4=None)
+        with self.assertWarnsRegex(ProtocolWarning, 'K and N flags: both clear$'):
+            self.assertEqual(proto._read_opt_redirect(bogus, options=None).length, 8)  # type: ignore[arg-type]
+
+        # parsed, the same option of 8 octets in a Binding Refresh Request warns of both
+        raw = bytes.fromhex('3b01000000000000' '2f06000000000000')
+        with warnings.catch_warnings(record=True) as caught:
+            warnings.simplefilter('always')
+            mh = MH(raw, len(raw))
+            self.assertEqual(MH.from_data(mh.info).data, raw)
+        reported = [str(item.message) for item in caught if issubclass(item.category, ProtocolWarning)]
+        self.assertEqual([sum('Length disagrees with its fields' in message for message in reported),
+                          sum(message.endswith('K and N flags: both clear') for message in reported)], [2, 2])
 
     def test_mh_nested_suboptions_build_from_raw_kwargs(self) -> None:
         """A nested sub-option built from keyword arguments must keep every field.

@@ -42,7 +42,7 @@ import unittest
 from typing import TYPE_CHECKING
 from unittest import mock
 
-from tests._support import bash_argv
+from tests._support import bash_argv, scale_timeout
 from tests._workflows import job
 from tests.project.test_python_matrix_tiers_1633 import legs
 from tests.project.test_release_gates import evaluate_condition
@@ -129,7 +129,7 @@ def run_step(cwd: 'pathlib.Path', tmp: 'pathlib.Path') -> 'subprocess.CompletedP
     env = dict(os.environ, PATH=f'{bindir}{os.pathsep}{os.environ["PATH"]}', RUNNER_TEMP=str(tmp),
                ANNOTATION_LEVEL='warning', LEG=LEG)
     return subprocess.run(bash_argv('-eo', 'pipefail', '-c', step()['run']),
-                          cwd=cwd, env=env, capture_output=True, text=True, check=False, timeout=60)
+                          cwd=cwd, env=env, capture_output=True, text=True, check=False, timeout=scale_timeout(60))
 
 
 class TestTheFloorLegCompilesTheFloorScripts(unittest.TestCase):

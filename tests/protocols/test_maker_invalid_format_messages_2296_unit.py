@@ -9,11 +9,8 @@ the keyword at fault and the value passed. A reader instead says
 data -- something a maker has not parsed -- and identifies neither.
 
 Readers are deliberately exempt: ``invalid format`` is the right thing for a
-reader to say, which is why the ``SCTP: [Chunk 0] invalid format`` pin in
-:mod:`tests.protocols.transport.test_transport_edge_roundtrip_unit` -- a parse
-case -- expects exactly that. :class:`ReadersKeepInvalidFormat` below pins that
-division for the one maker/reader pair where the two guards check the same
-thing.
+reader to say. :class:`ReadersKeepInvalidFormat` below pins that division for
+the SCTP DATA chunk, whose maker and reader guard neighbouring lengths.
 
 Every message is pinned whole, and every maker's valid input is exercised in the
 same class, so a guard that starts refusing good input regresses here too.
@@ -218,23 +215,22 @@ class MHMakeDataMessage(MakerMessageTestCase):
 class MHOptionDataMessages(MakerMessageTestCase):
     """The MH option makers name ``data`` and the width each one needs."""
 
-    def test_authorization_data_multiple_of_eight(self) -> None:
+    def test_authorization_data_too_long_for_its_length(self) -> None:
         from pcapkit.const.mh.option import Option
         from pcapkit.protocols.internet.mh.protocol import MH
         from pcapkit.utilities.exceptions import ProtocolError
 
+        # an authenticator of every length the one-octet Option Length holds
+        # builds, as RFC 6275 section 6.2.7 sizes it by its procedure (#3237)
         mh = self.protocol(MH)
         code = Option.Authorization_Data
-        for data in (b'a', b'abc', b'a' * 9):
-            with self.subTest(data=data):
-                with self.assertRaises(ProtocolError) as context:
-                    mh._make_opt_bad(code, data=data)
-                self.assertEqual(
-                    str(context.exception),
-                    f'MH: [OptNo {code}] invalid data: '
-                    f'must be a multiple of eight octets, not {data!r}')
+        with self.assertRaises(ProtocolError) as context:
+            mh._make_opt_bad(code, data=b'a' * 256)
+        self.assertEqual(str(context.exception), 'MH: invalid Option Length: 256')
 
-        self.assertEqual(mh._make_opt_bad(code, data=b'a' * 8).data, b'a' * 8)
+        for data in (b'', b'a', b'a' * 12, b'a' * 255):
+            with self.subTest(data=len(data)):
+                self.assertEqual(mh._make_opt_bad(code, data=data).data, data)
 
     def test_badf_authenticator_not_empty(self) -> None:
         from pcapkit.const.mh.option import Option
@@ -251,24 +247,21 @@ class MHOptionDataMessages(MakerMessageTestCase):
 
         self.assertEqual(mh._make_opt_badf(code, data=b'\x01').data, b'\x01')
 
-    def test_auth_data_keeps_the_option_aligned(self) -> None:
+    def test_auth_data_too_long_for_its_length(self) -> None:
         from pcapkit.const.mh.option import Option
         from pcapkit.protocols.internet.mh.protocol import MH
         from pcapkit.utilities.exceptions import ProtocolError
 
+        # data of every length the one-octet Option Length, five octets more,
+        # holds builds, as RFC 4285 section 5 sizes it by subtype and SPI (#3237)
         mh = self.protocol(MH)
         code = Option.AUTH_OPTION_TYPE
-        for data in (b'', b'a', b'abc', b'abcd'):
-            with self.subTest(data=data):
-                with self.assertRaises(ProtocolError) as context:
-                    mh._make_opt_auth(code, data=data)
-                self.assertEqual(
-                    str(context.exception),
-                    f'MH: [OptNo {code}] invalid data: '
-                    f'must be two octets more than a multiple of four, not {data!r}')
+        with self.assertRaises(ProtocolError) as context:
+            mh._make_opt_auth(code, data=b'a' * 251)
+        self.assertEqual(str(context.exception), 'MH: invalid Option Length: 256')
 
-        for data in (b'ab', b'abcdef'):
-            with self.subTest(data=data):
+        for data in (b'', b'a', b'ab', b'a' * 12, b'a' * 20, b'a' * 250):
+            with self.subTest(data=len(data)):
                 self.assertEqual(mh._make_opt_auth(code, data=data).data, data)
 
 
@@ -431,27 +424,25 @@ class PCAPNGDSBSecretsMessage(MakerMessageTestCase):
 class ReadersKeepInvalidFormat(MakerMessageTestCase):
     """The parse side says ``invalid format``, as #2296 asks.
 
-    ``_read_chunk_data`` and ``_make_chunk_data`` guard the same thing -- a DATA
-    chunk with no user data -- so the pair is where a sweep over the makers is
-    most likely to catch a reader by accident.
+    ``_read_chunk_sack`` refuses a SACK chunk whose Length falls short of the gap
+    ack blocks it counts, which the chunk list reads within that Length and so
+    does not report (#3258). A DATA chunk short of its fixed fields, which its
+    reader refused too, is the chunk list's to report.
 
     """
 
-    #: ``sctp/data-no-user-data`` from
-    #: :mod:`tests.protocols.transport.test_transport_edge_roundtrip_unit`: the
-    #: SCTP common header, then a DATA chunk declaring its own 16 octets and
-    #: carrying no user data -- TSN, stream id, stream sequence and PPID only.
-    NO_USER_DATA = (struct.pack('!HHII', 5000, 5001, 0xdeadbeef, 0)
-                    + struct.pack('!BBH', 0, 0xff, 16)
-                    + b'\x00\x00\x00\x01' + b'\x00\x01\x00\x02' + bytes(4))
+    #: The SCTP common header, then a SACK chunk declaring 16 octets, its fixed
+    #: fields alone, while counting one gap ack block.
+    SHORT_OF_ITS_FIELDS = (struct.pack('!HHII', 5000, 5001, 0xdeadbeef, 0)
+                           + struct.pack('!BBHIIHH', 3, 0, 16, 1, 2, 1, 0))
 
     def test_the_reader_still_reports_an_invalid_format(self) -> None:
         from pcapkit.protocols.transport.sctp.protocol import SCTP
         from pcapkit.utilities.exceptions import ProtocolError
 
         with self.assertRaises(ProtocolError) as context:
-            SCTP(self.NO_USER_DATA, len(self.NO_USER_DATA))
-        self.assertEqual(str(context.exception), 'SCTP: [Chunk 0] invalid format')
+            SCTP(self.SHORT_OF_ITS_FIELDS, len(self.SHORT_OF_ITS_FIELDS))
+        self.assertEqual(str(context.exception), 'SCTP: [Chunk 3] invalid format')
 
 
 if __name__ == '__main__':

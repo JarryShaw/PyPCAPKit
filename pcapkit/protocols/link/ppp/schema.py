@@ -75,7 +75,7 @@ def ppp_control_selector(pkt: 'dict[str, Any]') -> 'Field':
         The layout :class:`ControlPacket` registers for the Protocol field, at
         the control packet's own Length, or at its fixed fields where that
         Length is below them, which :meth:`PPP.read
-        <pcapkit.protocols.link.ppp.protocol.PPP.read>` then refuses.
+        <pcapkit.protocols.link.ppp.protocol.PPP.read>` then warns of.
 
     """
     return SchemaField(length=max(pkt['cp_test']['length'], 4),

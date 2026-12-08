@@ -208,12 +208,6 @@ class TestPPP(unittest.TestCase):
         self.assertEqual(ppp.payload.data, b'\x00\x00')
         self._assert_rebuilds(ppp)
 
-    def test_a_control_length_below_its_fixed_fields_is_refused(self) -> None:
-        from pcapkit.utilities.exceptions import ProtocolError
-
-        with self.assertRaisesRegex(ProtocolError, r'^PPP: invalid control packet length: 3$'):
-            self._parse(b'\xc0\x21' + bytes.fromhex('01010003'))
-
     def test_a_cut_control_packet_rebuilds_as_captured(self) -> None:
         """A capture cut inside the data keeps what it holds, and rebuilds to it (#2761)."""
         data = b'\xff\x03\xc0\x21' + LCP_CONFREQ[:6]
@@ -274,7 +268,9 @@ class TestPPP(unittest.TestCase):
             ({'protocol': 0x0100}, r'odd first octet reads as compressed'),
             ({'protocol': 0xC021}, r'needs a control packet'),
             ({'protocol': 0x21, 'control_packet': {}}, r'carries no control packet'),
-            ({'protocol': 0xC021, 'control_packet': {'length': 3}}, r'is short of 4 octet'),
+            ({'protocol': 0xC021, 'control_packet': {'length': 3}}, r'invalid control packet length: 3'),
+            ({'protocol': 0xC021, 'control_packet': {'length': 3, 'data': b'\x01'}}, r'is short of 5 octet'),
+            ({'protocol': 0xC021, 'control_packet': {'length': 5, 'data': b'\x01\x02'}}, r'is short of 6 octet'),
             ({'protocol': 0xC021, 'control_packet': {'data': 'x'}}, r'invalid control packet data'),
             ({'protocol': 0xFF, 'pfc': True, 'acfc': True, 'payload': b'\x03'}, r'opens with 0xFF 0x03'),
             ({'protocol': 0xC021, 'control_packet': b'\x01\x01\x00\x04'}, r'invalid control packet: must be'),

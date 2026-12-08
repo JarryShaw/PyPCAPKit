@@ -33,12 +33,20 @@ class ESP(Protocol):
         Association -- and the keys it holds -- is deliberately kept out of
         it.
 
+    .. versionchanged:: 1.10.0
+
+       New field ``esn`` (:issue:`2963`).
+
     """
 
     #: Security parameters index.
     spi: 'int'
     #: Sequence number field.
     seq: 'int'
+    #: Extended Sequence Number the packet was processed under, whose
+    #: low-order 32 bits are :attr:`seq` [:rfc:`4303` §2.2.1]; :data:`None`
+    #: unless the matching Security Association uses them.
+    esn: 'Optional[int]'
     #: Total length of the ESP header, payload, trailer and ICV, i.e. every
     #: byte of the packet that ESP owns.
     length: 'int'
@@ -65,7 +73,7 @@ class ESP(Protocol):
     plaintext: 'Optional[bytes]'
 
     if TYPE_CHECKING:
-        def __init__(self, spi: 'int', seq: 'int', length: 'int', payload_data: 'bytes',  # pylint: disable=unused-argument,super-init-not-called,multiple-statements,redefined-builtin,too-many-arguments
-                     icv: 'bytes', status: 'ESPStatus', error: 'Optional[str]',
-                     next: 'Optional[TransType]', pad_len: 'Optional[int]',
+        def __init__(self, spi: 'int', seq: 'int', esn: 'Optional[int]', length: 'int',  # pylint: disable=unused-argument,super-init-not-called,multiple-statements,redefined-builtin,too-many-arguments
+                     payload_data: 'bytes', icv: 'bytes', status: 'ESPStatus',
+                     error: 'Optional[str]', next: 'Optional[TransType]', pad_len: 'Optional[int]',
                      padding: 'Optional[bytes]', plaintext: 'Optional[bytes]') -> 'None': ...

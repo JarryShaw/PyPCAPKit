@@ -55,6 +55,8 @@ def chunk(type_: int, flags: int, value: bytes, pad: 'bytes | None' = None) -> b
 COMMON = struct.pack('!HHII', 5000, 5001, 0xdeadbeef, 0)
 #: DATA chunk TSN, stream, sequence and PPID.
 DATA_HEAD = b'\x00\x00\x00\x01' + b'\x00\x01\x00\x02' + bytes(4)
+#: I-DATA chunk TSN, stream, reserved, MID and PPID.
+IDATA_HEAD = b'\x00\x00\x00\x01' + b'\x00\x01\x00\x00' + b'\x00\x00\x00\x02' + bytes(4)
 #: INIT chunk fixed part.
 INIT_HEAD = b'\x00\x00\x00\x01' + b'\x00\x00\xff\xff' + b'\x00\x01\x00\x01' + b'\x00\x00\x00\x01'
 
@@ -106,6 +108,7 @@ CASES = (
     Case('sctp/heartbeat-empty-info', SCTP, COMMON + chunk(4, 0, struct.pack('!HH', 1, 4))),
     Case('sctp/last-chunk-unpadded', SCTP, COMMON + chunk(0x3f, 0, b'a', pad=b'')),
     Case('sctp/data-no-user-data', SCTP, COMMON + chunk(0, 0xff, DATA_HEAD)),
+    Case('sctp/i-data-no-user-data', SCTP, COMMON + chunk(64, 0xff, IDATA_HEAD)),
 )
 
 MAKE_CASES = (
@@ -120,7 +123,6 @@ MAKE_CASES = (
 
 REJECTED = {
     'tcp/offset-4': Reject('ProtocolError', 'resolved to a negative length'),
-    'sctp/data-no-user-data': Reject('ProtocolError', 'SCTP: [Chunk 0] invalid format'),
 }
 
 KNOWN_FAILURES = ()  # type: tuple[edge.Gap, ...]

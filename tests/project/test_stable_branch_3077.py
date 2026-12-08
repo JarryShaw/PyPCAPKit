@@ -34,6 +34,7 @@ from typing import TYPE_CHECKING
 from unittest import mock
 
 from tests import _workflows
+from tests._support import scale_timeout
 from tests.project.test_release_gates import evaluate_condition
 from util import stable_branch
 
@@ -273,7 +274,8 @@ class TestTheScript(unittest.TestCase):
         """``python3 util/stable_branch.py`` from the root, with util/ first on the path, finds both imports."""
         env = {key: value for key, value in os.environ.items() if not key.startswith(('GITHUB_', 'PYTHON'))}
         result = subprocess.run([sys.executable, 'util/stable_branch.py', '--help'],  # nosec B603
-                                cwd=ROOT, env=env, capture_output=True, text=True, check=False, timeout=60)
+                                cwd=ROOT, env=env, capture_output=True, text=True, check=False,
+                                timeout=scale_timeout(60))
         self.assertEqual(result.returncode, 0, result.stderr)
         self.assertTrue(re.search(r'Force-update stable to main\'s head', result.stdout), result.stdout)
 

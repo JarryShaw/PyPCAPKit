@@ -17,6 +17,10 @@ Option List Fields
    :members:
    :show-inheritance:
 
+.. autoclass:: pcapkit.corekit.fields.collections.LengthMismatch
+   :members:
+   :show-inheritance:
+
 Type Variables
 ~~~~~~~~~~~~~~
 
