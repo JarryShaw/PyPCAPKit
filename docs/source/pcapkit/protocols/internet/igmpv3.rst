@@ -140,15 +140,18 @@ by the rules on :ref:`Engine Support <mimic-mode>`.
        :func:`~pcapkit.protocols.internet.igmpv3.schema.group_record_aux_data_length`
      - unset
      - it is the 32-bit words Aux Data Len counts past the record's sources,
-       read and rebuilt silently, as a receiver ignores them
-       (:rfc:`3376#section-4.2.6`, :rfc:`3376#section-4.2.10`). A fresh
-       construction writes ``aux_data`` filled out with zeros to the Aux Data
-       Len's. Auxiliary Data the message ends inside is as for the group
-       records past the message below
+       read and rebuilt silently, as a receiver ignores them, and a fresh
+       construction with any, or with a non-zero Aux Data Len, is refused, as
+       a sender includes none (:rfc:`3376#section-4.2.6`,
+       :rfc:`3376#section-4.2.10`). Auxiliary Data the message ends inside is
+       as for the group records past the message below
    * -
      - ``wireshark``
-     - as unset: ``dissect_v3_group_record`` reads ``adl*4`` octets of
-       Auxiliary Data, unflagged (:file:`dissectors/packet-igmp.c`)
+     - as unset, but a fresh construction with them is built, as
+       ``dissect_v3_group_record`` reads ``adl*4`` octets of Auxiliary Data,
+       unflagged: ``aux_data`` filled out with zeros to the words
+       ``aux_data_len`` counts, and refused past them, so the octets built are
+       those its data model holds (:file:`dissectors/packet-igmp.c`)
    * -
      - ``dpkt``
      - as unset: ``IGMP`` reads the 8 octets every IGMP message opens with, and

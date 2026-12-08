@@ -173,10 +173,11 @@ def group_record_aux_data_length(pkt: 'dict[str, Any]') -> 'int':
         record whose sources run past it, see :func:`group_record_source_length`,
         the octets of a source it ends inside being :attr:`Report.payload`
         (:issue:`3458`). On packing, the ``aux_data`` given, up to the Aux Data
-        Len's: a fresh construction has filled it out with zeros, see
-        :meth:`IGMPv3._make_group_record
-        <pcapkit.protocols.internet.igmpv3.protocol.IGMPv3._make_group_record>`,
-        and a rebuild writes the octets read.
+        Len's: a fresh construction has none, or under
+        :data:`~pcapkit.utilities.config.MIMIC` ``'wireshark'`` has filled it
+        out with zeros to them, see :meth:`IGMPv3._make_group_record
+        <pcapkit.protocols.internet.igmpv3.protocol.IGMPv3._make_group_record>`
+        (:issue:`3487`), and a rebuild writes the octets read.
 
         Under :data:`~pcapkit.utilities.config.MIMIC` ``'scapy'``, none, as
         Scapy 2.8.0's ``IGMPv3_MR_Group`` has no Auxiliary Data: the octets the

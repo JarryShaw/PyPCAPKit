@@ -171,11 +171,14 @@ class AdditionalDataTests(unittest.TestCase):
         from pcapkit.utilities.exceptions import ProtocolError
 
         for value in VALUES:
-            aux = b'' if value == 'scapy' else b'AUX!'
+            # a fresh construction is refused Auxiliary Data but under ``wireshark`` (#3487), and Scapy 2.8.0 reads
+            # none (#3459)
+            heads = HEADS[2] if value == 'wireshark' else (PLAIN, *HEADS[2][1:])
+            aux = b'AUX!' if value == 'wireshark' else b''
             fields = [{'record_type': 4, 'multicast_address': '239.0.0.3', 'sources': ['10.0.0.2'], 'aux_data': aux},
                       {'record_type': 1, 'multicast_address': '239.0.0.5', 'sources': ['10.0.0.1']}]
             for tail in TAILS:
-                raw = report(*plain(HEADS[2], value), tail=tail)
+                raw = report(*heads, tail=tail)
                 for cls, extra in ((IGMPv3, {}), (IGMP, {'version': 3})):
                     with self.subTest(mimic=value, tail=tail.hex(), via=cls.__name__), mimic(value):
                         if value in REFUSED:
@@ -190,7 +193,7 @@ class AdditionalDataTests(unittest.TestCase):
                     with reported() as messages:
                         alone = IGMPv3.from_fields(type=0x22, records=fields)
                         made = IPv4.from_fields(protocol=2, src='10.0.0.1', dst='224.0.0.22', payload=raw)
-                    self.assertEqual(bytes(alone).hex(), report(*plain(HEADS[2], value)).hex())
+                    self.assertEqual(bytes(alone).hex(), report(*heads).hex())
                     self.assertEqual((made.payload.payload.data, messages), (tail, []))
 
     def test_a_query_reads_them_silently_and_a_construction_is_refused_unset_and_under_dpkt(self) -> None:

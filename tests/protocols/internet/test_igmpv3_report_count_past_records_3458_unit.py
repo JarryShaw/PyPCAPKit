@@ -351,11 +351,15 @@ class ReportCountPastTheRecordsTests(unittest.TestCase):
             raw = message(case)
             fields = {'type': 0x22, 'records': [FIELDS[each] for each in heads], 'num_group_records': count,
                       'payload': tail}
-            # unset, any payload is refused as Additional Data first (#3452)
+            # unset, any payload is refused as Additional Data first (#3452), and LEADING's Auxiliary Data
+            # before it (#3487)
             for value in (*UNSET, 'wireshark') if not tail else ('wireshark',):
+                expected = past(problem, len(raw))
+                if value in UNSET and LEADING in heads:
+                    expected = 'IGMPv3: auxiliary data: 1 word(s) counted and 4 octet(s) given in a group record'
                 with self.subTest(mimic=value, records=len(heads), count=count, tail=tail.hex()), mimic(value), \
                         reported():
-                    with self.assertRaisesRegex(ProtocolError, f'^{re.escape(past(problem, len(raw)))}$'):
+                    with self.assertRaisesRegex(ProtocolError, f'^{re.escape(expected)}$'):
                         IGMPv3.from_fields(**fields)
             with self.subTest(mimic='scapy', records=len(heads), count=count, tail=tail.hex()), mimic('scapy'):
                 with reported() as messages:
@@ -391,9 +395,10 @@ class ReportCountPastTheRecordsTests(unittest.TestCase):
     def test_a_construction_fills_aux_data_out_and_a_rebuild_writes_it_as_read(self) -> None:
         from pcapkit.protocols.internet.igmpv3.protocol import IGMPv3
 
-        # a fresh construction fills Auxiliary Data out with zeros to its Aux Data Len, a conforming
-        # record, given the octets or parsed ones a message ended inside, but under ``scapy``, which
-        # writes those given alone (#3459); its data model holds the zeros, so it rebuilds as made
+        # under ``wireshark`` a fresh construction fills Auxiliary Data out with zeros to its Aux Data Len,
+        # given the octets or parsed ones a message ended inside, and under ``scapy`` writes those given
+        # alone (#3459); its data model holds the zeros, so it rebuilds as made. Unset and under ``dpkt``,
+        # a fresh construction with any is refused (#3487)
         raw = message(PAST[14])
         with mimic(None):
             info = self.read(raw, framed=True)[1].info
@@ -401,7 +406,7 @@ class ReportCountPastTheRecordsTests(unittest.TestCase):
         for given, octets, zeros in (({**fields, 'aux_data_len': 2}, head(9, words=2), 8),
                                      ({**fields, 'aux_data_len': 1, 'aux_data': b'AB'}, head(9, words=1) + b'AB', 2),
                                      (info.records[0], PAST[14][2], 2)):
-            for value in (*UNSET, 'wireshark', 'scapy'):
+            for value in ('wireshark', 'scapy'):
                 built = octets + bytes(0 if value == 'scapy' else zeros)
                 with self.subTest(mimic=value, built=built.hex()), mimic(value):
                     with reported() as messages:
