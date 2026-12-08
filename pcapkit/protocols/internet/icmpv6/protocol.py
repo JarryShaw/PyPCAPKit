@@ -3886,7 +3886,10 @@ class ICMPv6(ICMP[Data_ICMPv6, Schema_ICMPv6],
 
         Each option is read by the method :attr:`__option__` names for its
         type, :meth:`_read_opt_none` where it names none, or where the capture
-        cut the option before its Length.
+        cut the option before its Length. A payload rebuilt from its data
+        holds a cut option as :meth:`_make_opt_none` wrote it back, with a
+        Length of zero and no record of the cut, and reads it the same way
+        (:issue:`3496`).
 
         Args:
             options_schema: parsed option schemas
@@ -3922,7 +3925,10 @@ class ICMPv6(ICMP[Data_ICMPv6, Schema_ICMPv6],
             # takes them and its maker writes the captured ones back, as MH's does (#2694).
             record = schema.__dict__.get('__short_read__')
             declared = declared_octets(schema, nd_option_octets)
-            if record is not None and record[0] == 'length':
+            # NOTE: A rebuild reads the header it made, where ``_make_opt_none`` wrote a cut option back
+            # with a Length of 0 and no record of the cut (#3496).
+            if (record is not None and record[0] == 'length'
+                    or isinstance(schema, Schema_UnknownOption) and not schema.length):
                 data = Data_UnknownOption(type=code, length=0, data=b'')  # type: Data_NDOption
             elif record is not None and declared is None:
                 try:

@@ -13,12 +13,12 @@ import io
 import ipaddress
 import unittest
 import warnings
-from typing import TYPE_CHECKING
+from typing import TYPE_CHECKING, cast
 
 from tests._support import reimport_once_per_class
 
 if TYPE_CHECKING:
-    from typing import Iterable
+    from typing import Any, Iterable, Optional
 
 #: Test tier (#1958): hand-picked parse -> rebuild round trips; the sweep of every
 #: cut is ``LATEST``, as the tier rule has it (#1732, #1958).
@@ -383,19 +383,26 @@ class NDCutMixin:
         """The octets of message ``name`` of :data:`MESSAGES` to keep."""
         return range(4, len(MESSAGES[name])) if self.sweep else PICKED_CUTS[name]
 
-    def assert_rebuilds(self, parsed: 'object', captured: bytes) -> None:
+    def assert_rebuilds(self, parsed: 'object', captured: bytes, protocol: 'Optional[type]' = None) -> None:
+        """``parsed`` rebuilds as ``captured`` through ``protocol``'s ``from_data``, ICMPv6's by default."""
         from pcapkit.protocols.internet.icmpv6.protocol import ICMPv6
 
+        rebuild = cast('Any', ICMPv6 if protocol is None else protocol).from_data
         with warnings.catch_warnings():
             warnings.simplefilter('ignore')
-            rebuilt = ICMPv6.from_data(parsed.info)
-            redict = ICMPv6.from_data(parsed.info.to_dict())
+            rebuilt = rebuild(parsed.info)
+            redict = rebuild(parsed.info.to_dict())
         self.assertEqual(rebuilt.data.hex(), captured.hex())  # type: ignore[attr-defined]
         self.assertEqual(rebuilt.info, parsed.info)  # type: ignore[attr-defined]
         self.assertEqual(redict.data.hex(), captured.hex())  # type: ignore[attr-defined]
 
     def test_cuts_behind_ipv6(self) -> None:
-        """Cut behind an IPv6 header declaring the whole message."""
+        """Cut behind an IPv6 header declaring the whole message, the message and the frame rebuilt.
+
+        The frame rebuilds the message from the header it made, which holds no record of a cut
+        option's (#3496).
+
+        """
         from pcapkit.protocols.internet.icmpv6.protocol import ICMPv6
         from pcapkit.protocols.internet.ipv6.protocol import IPv6
 
@@ -405,10 +412,12 @@ class NDCutMixin:
                 with self.subTest(message=name, cut=cut), warnings.catch_warnings():  # type: ignore[attr-defined]
                     warnings.simplefilter('ignore')
                     frame = ipv6(packet[:cut], len(packet))
-                    layer = IPv6(io.BytesIO(frame), len(frame)).payload
+                    parsed = IPv6(io.BytesIO(frame), len(frame))
+                    layer = parsed.payload
                     self.assertIsInstance(layer, ICMPv6)  # type: ignore[attr-defined]
                     self.assertEqual(type(layer.info).__name__, model)  # type: ignore[attr-defined]
                     self.assert_rebuilds(layer, packet[:cut])
+                    self.assert_rebuilds(parsed, frame, IPv6)
 
     def test_cuts_on_their_own(self) -> None:
         """Cut and parsed with no enclosing length, quietly.
