@@ -271,7 +271,8 @@ class MLDRoundTripTests(unittest.TestCase):
     def test_make_then_parse(self) -> None:
         from pcapkit.protocols.internet.icmpv6.protocol import ICMPv6
 
-        for name, packet in MESSAGES.items():
+        # a fresh construction refuses the Report's Additional Data, which a sender includes none of (#3453)
+        for name, packet in {**MESSAGES, 'mldv2-report': MLDV2_REPORT[:-len(b'tail')]}.items():
             with self.subTest(message=name), warnings.catch_warnings():
                 warnings.simplefilter('ignore')
                 parsed = ICMPv6(io.BytesIO(packet), len(packet))
@@ -307,12 +308,13 @@ class MLDMakeTests(unittest.TestCase):
     def test_mldv2_report_from_fields(self) -> None:
         from pcapkit.const.igmp.record_type import RecordType
 
-        packet = self.make(143, flags=0x8000, data=b'tail', records=[
+        # a sender includes no Additional Data, which a fresh construction refuses (#3453)
+        packet = self.make(143, flags=0x8000, records=[
             {'record_type': RecordType.CHANGE_TO_EXCLUDE_MODE, 'multicast_address': 'ff02::1:3',
              'sources': ['2001:db8::1'], 'aux_data': b'AUX!'},
             {'record_type': 1, 'multicast_address': 'ff02::1:3'},
         ])
-        self.assertEqual(packet.hex(), MLDV2_REPORT.hex())
+        self.assertEqual(packet.hex(), MLDV2_REPORT[:-len(b'tail')].hex())
 
     def test_counts_above_the_items_are_written_as_given(self) -> None:
         # the data holds the two sources past the one given; a count past the message is refused (#3418)

@@ -146,7 +146,7 @@ from pcapkit.protocols.internet.icmpv6.schema import (_mldv2_record_overrun,
 from pcapkit.protocols.misc.no_payload.protocol import NoPayload
 from pcapkit.protocols.schema import Schema
 from pcapkit.utilities import config
-from pcapkit.utilities.conformance import anomalous, nonconforming
+from pcapkit.utilities.conformance import nonconforming
 from pcapkit.utilities.contextvars import constructing
 from pcapkit.utilities.exceptions import BaseError, CaughtByCaller, ProtocolError
 from pcapkit.utilities.warnings import RegistryWarning, warn
@@ -1450,6 +1450,14 @@ class ICMPv6(ICMP[Data_ICMPv6, Schema_ICMPv6],
                 there, but not at a record counted from the message's end on,
                 which it does not read; and otherwise on a construction, unless
                 it is ``'scapy'`` (:issue:`3444`).
+            ProtocolError: If, on a fresh construction, the octets built hold
+                Additional Data, past the records Number of Records counts,
+                which :rfc:`9777#section-5.2.12` has a sender include none of,
+                unless :data:`~pcapkit.utilities.config.MIMIC` is ``'scapy'``,
+                or ``'wireshark'`` and they are a whole number of records,
+                which ``dissect_mldrv2`` reads as further records
+                (:issue:`3453`). A parse and a rebuild keep them, as a receiver
+                ignores them.
 
         Warns:
             ProtocolWarning: If, on a parse or a rebuild, a record's sources run
@@ -1463,9 +1471,9 @@ class ICMPv6(ICMP[Data_ICMPv6, Schema_ICMPv6],
             ProtocolWarning: If, under :data:`~pcapkit.utilities.config.MIMIC`
                 ``'wireshark'``, the Additional Data of a Report the data holds
                 whole is no whole number of records, as ``dissect_mldrv2``
-                reads records to the end of the message: on a parse, a rebuild
-                and a construction, which :rfc:`9777#section-5.2.12` allows, so
-                builds (:issue:`3434`).
+                reads records to the end of the message: on a parse and a
+                rebuild (:issue:`3434`), where a fresh construction is refused,
+                as above (:issue:`3453`).
             ProtocolWarning: If, on a parse or a rebuild, a message the data
                 holds whole ends inside a record counted, past its sources, as
                 above, unless :data:`~pcapkit.utilities.config.MIMIC` is
@@ -1483,11 +1491,14 @@ class ICMPv6(ICMP[Data_ICMPv6, Schema_ICMPv6],
            :func:`~pcapkit.utilities.conformance.nonconforming` and refused on
            a construction, and under ``'wireshark'`` refused, where it was read
            as a cut (:issue:`3433`). Additional Data is warned of under
-           ``'wireshark'`` through :func:`~pcapkit.utilities.conformance.anomalous`
+           ``'wireshark'`` through :func:`~pcapkit.utilities.conformance.nonconforming`
            (:issue:`3434`). A count of records past the message and Auxiliary
            Data past it, read silently and as a cut, are warned of through
            :func:`~pcapkit.utilities.conformance.nonconforming` and refused on
-           a construction and under ``'wireshark'`` (:issue:`3444`).
+           a construction and under ``'wireshark'`` (:issue:`3444`). A fresh
+           construction with Additional Data is refused, but under ``'scapy'``,
+           and under ``'wireshark'`` where it is a whole number of records
+           (:issue:`3453`).
 
         """
         cut = schema.__dict__.get('__short_read__')
@@ -1530,13 +1541,19 @@ class ICMPv6(ICMP[Data_ICMPv6, Schema_ICMPv6],
                         nonconforming(message, mimic='refuse')
                 elif cut is None and not any('__short_read__' in record.__dict__ for record in schema.records):
                     nonconforming(message)
-        # NOTE: As dissect_mldrv2 reads records to the message's end, Additional Data that holds no whole
-        # records ends the frame "Malformed Packet"; RFC 9777 section 5.2.12 allows it, so it is built (#3434).
+            # NOTE: A sender includes no octets past the last record counted, which a receiver ignores (RFC 9777
+            # section 5.2.12), so a parse and a rebuild keep them; ``data`` may hold records counted (#3453).
+            elif (not field and end < len(body) and constructing.get() == 'fields'
+                  and config.MIMIC != 'wireshark'):
+                raise ProtocolError(f'{self.alias}: [TypeNo {header.type}] additional data: {len(body) - end} '
+                                    f'octet(s) past the {schema.num_records} record(s)')
+        # NOTE: As dissect_mldrv2 reads records to the message's end, Additional Data that holds no whole records
+        # ends the frame "Malformed Packet"; a sender includes none, so a construction is refused it (#3434, #3453).
         if config.MIMIC == 'wireshark' and cut is None and self.__short_read__ is None and schema.data:
             octets = _wireshark_additional_data(schema.__buffer__['records'] + schema.data, schema.num_records)
             if octets >= 0:
-                anomalous(f'{self.alias}: [TypeNo {header.type}] additional data: {octets} octet(s) past the '
-                          f'{schema.num_records} record(s) are no whole number of records')
+                nonconforming(f'{self.alias}: [TypeNo {header.type}] additional data: {octets} octet(s) past the '
+                              f'{schema.num_records} record(s) are no whole number of records')
 
         records = tuple(
             Data_MulticastAddressRecord(
@@ -2850,7 +2867,9 @@ class ICMPv6(ICMP[Data_ICMPv6, Schema_ICMPv6],
                 :class:`~pcapkit.protocols.internet.icmpv6.data.MulticastAddressRecord`
                 or a :obj:`dict` of the keyword arguments
                 :meth:`_make_address_record` takes.
-            data: additional data past the last record.
+            data: the octets past ``records``: those of the records
+                ``num_records`` counts past them, and Additional Data past
+                those (:rfc:`9777#section-5.2.12`), refused, see below.
             **kwargs: arbitrary keyword arguments.
 
         Returns:
@@ -2869,13 +2888,18 @@ class ICMPv6(ICMP[Data_ICMPv6, Schema_ICMPv6],
                 ``num_records`` counts (:rfc:`9777#section-5.2`), unless it is
                 ``'scapy'``, or ``'wireshark'`` and they end where that record
                 starts, or its Auxiliary Data (:rfc:`9777#section-5.2.7`),
-                unless it is ``'scapy'`` (:issue:`3444`).
+                unless it is ``'scapy'`` (:issue:`3444`); or if, without
+                ``message``, the octets built hold Additional Data, past the
+                records ``num_records`` counts, which a sender includes none
+                of (:rfc:`9777#section-5.2.12`), unless it is ``'scapy'``, or
+                ``'wireshark'`` and they are a whole number of records, which
+                ``dissect_mldrv2`` reads as further records (:issue:`3453`).
 
         .. versionchanged:: 1.10.0
 
            A record's count past the octets built is refused, where it was
            written as given (:issue:`3433`), and so is a count of records past
-           them (:issue:`3444`).
+           them (:issue:`3444`), and Additional Data (:issue:`3453`).
 
         """
         if message is not None:
@@ -2915,6 +2939,15 @@ class ICMPv6(ICMP[Data_ICMPv6, Schema_ICMPv6],
                 words = octets[start + 1]
                 raise ProtocolError(f'{self.alias}: [TypeNo {type}] invalid aux_data_len: {words!r} word(s) of '
                                     f'Auxiliary Data run past the {len(octets) - end + 4 * words} octet(s) built')
+            # NOTE: Octets past the records counted, which a sender includes none of (RFC 9777 section 5.2.12);
+            # Wireshark reads whole records from them, and ends the frame "Malformed Packet" at any other (#3453).
+            if not field and end < len(octets):
+                extra = (f'{self.alias}: [TypeNo {type}] additional data: {len(octets) - end} octet(s) past the '
+                         f'{num_records} record(s)')
+                if config.MIMIC != 'wireshark':
+                    raise ProtocolError(extra)
+                if _wireshark_additional_data(octets, num_records) >= 0:
+                    raise ProtocolError(f'{extra} are no whole number of records')
         return Schema_MLDv2Report(
             flags=self._make_uint(flags, bits=16, name='flags'),
             num_records=num_records,
