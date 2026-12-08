@@ -14,9 +14,9 @@ GitHub issue #3417, after #3411 and #3446. An RDNSS option (RFC 8106 section 5.1
   reads sixteen octets from the eight past the whole ones, runs past the message, as at
   its end, and reads the rest by the Length;
 * ``scapy`` reads a Length past the message by the whole addresses the message holds, the
-  octets of one it ends inside as the next option, as ``IP6ListField.getfield`` does, but
-  a message the capture cuts as unset, which #3450 tracks, as it does a Source or Target
-  Address List option's (#3416).
+  octets of one it ends inside as the next option, as ``IP6ListField.getfield`` does, and
+  of a message the capture cuts inside the list, those captured (#3450), as it does a
+  Source or Target Address List option's (#3416).
 
 tshark 5.0.0 reads each Wireshark case so, "Malformed Packet" where it refuses. Where Scapy is
 installed, it reads each case as the mimic does, on the release CI pins alone (#3404). Every
@@ -231,11 +231,12 @@ class RDNSSTests(ReadTestCase):
             self.assert_refused_in_a_frame(raw)
 
     def test_a_capture_cut_at_the_header_of_a_length_past_the_message(self) -> None:
-        """A capture cut at or inside the first eight octets of an address list is refused.
+        """A capture cut at or inside the first eight octets of an address list.
 
         Behind IPv6 declaring 30 octets more, an RDNSS, Source Address List or Target Address
-        List option's Length of 5 runs past the message, so every value refuses it quietly;
-        ``scapy`` reads no address the capture lacks.
+        List option's Length of 5 runs past the message, so every value refuses it quietly, but
+        ``scapy``, which reads it as the cut (#3450): of the eight whole, the octets captured, no
+        address; of three, the short read, the addresses the Length declares as zeros.
 
         """
         from pcapkit.protocols.internet.icmpv6.protocol import ICMPv6
@@ -250,16 +251,22 @@ class RDNSSTests(ReadTestCase):
                         with reported() as messages:
                             layer = IPv6(io.BytesIO(frame), len(frame)).payload
                         self.assertEqual(messages, [])
+                        if value == 'scapy':
+                            self.assertEqual((keys(layer), len(first(layer).addresses)), ([kind], 2 * (len(part) < 8)))
+                            self.rebuilds(layer, raw)
+                            continue
                         self.assertNotIsInstance(layer, ICMPv6)
                         self.assertEqual(bytes(layer).hex(), raw.hex())
 
-    def test_scapy_reads_a_capture_cut_as_unset(self) -> None:
-        """An address list cut at every octet, behind IPv6 declaring the whole message or 30 more.
+    def test_scapy_reads_a_capture_cut_outside_the_list_as_unset(self) -> None:
+        """An option of a list cut ahead of the list or past it, behind IPv6 declaring the whole message or 30 more.
 
-        The cuts run on through the MTU option after it. Scapy 2.8.0 reads a cut capture as it
-        reads a short message, which #3450 tracks; until then ``scapy`` reads one as unset does,
-        its addresses those the Length declares, for an RDNSS, Source Address List or Target
-        Address List option alike.
+        The cuts run through the option's first eight octets, and from its end on through the
+        MTU option after it. ``scapy`` reads each as unset does, its addresses those the Length
+        declares, for an RDNSS, Source Address List or Target Address List option alike; a cut
+        inside the list reads as the octets captured (#3450). Where the Length runs past the
+        message the frame declares, which unset refuses quietly, ``scapy`` reads it as the cut, a
+        short read (#3450).
 
         """
         from pcapkit.protocols.internet.icmpv6.protocol import ICMPv6
@@ -268,20 +275,26 @@ class RDNSSTests(ReadTestCase):
         for kind in LISTS:
             for length in (1, 3, 5, 7):
                 whole = RA + listed(kind, length, (length - 1) // 2) + MTU
-                for cut in range(len(RA) + 1, len(whole)):
+                for cut in (*range(len(RA) + 1, len(RA) + 8), *range(len(RA) + 8 * length, len(whole))):
                     part = whole[:cut]
                     for declared in (len(whole), cut + 30):
                         frame = mld_ipv6(part, declared)
-                        layers = {}
+                        layers, messages = {}, {}
                         for value in (None, 'scapy'):
-                            with mimic(value), reported():
+                            with mimic(value), reported() as messages[value]:
                                 layers[value] = IPv6(io.BytesIO(frame), len(frame)).payload
                         with self.subTest(kind=kind, length=length, cut=cut, declared=declared):
-                            self.assertIs(type(layers['scapy']), type(layers[None]))
+                            self.assertEqual(messages['scapy'], [])
+                            self.assertIsInstance(layers['scapy'], ICMPv6)
                             if isinstance(layers[None], ICMPv6):
                                 self.assertEqual(layers['scapy'].info, layers[None].info)
-                                with mimic('scapy'):
-                                    self.rebuilds(layers['scapy'], part)
+                            else:
+                                # the Length runs past the message the frame declares
+                                self.assertGreater(len(RA) + 8 * length, declared)
+                                self.assertIsNotNone(layers['scapy'].info.get('__short_read__'))
+                                self.assertEqual(len(first(layers['scapy']).addresses), (length - 1) // 2)
+                            with mimic('scapy'):
+                                self.rebuilds(layers['scapy'], part)
 
     def test_on_its_own_unset_reads_a_list_the_data_ends_inside_as_a_cut(self) -> None:
         for length, count, rest in PAST[:2]:

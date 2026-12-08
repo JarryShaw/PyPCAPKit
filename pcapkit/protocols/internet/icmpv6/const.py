@@ -8,7 +8,8 @@
 from pcapkit.const.icmpv6.nd_option import NDOption as Enum_NDOption
 from pcapkit.const.icmpv6.type import Type as Enum_Type
 
-__all__ = ['PREF64_PREFIX_LENGTH', 'DNSSL_NAME_LIMIT', 'MLDV2_QUERY_SOURCES_OFFSET', 'IND_REQUIRED_OPTIONS']
+__all__ = ['PREF64_PREFIX_LENGTH', 'DNSSL_NAME_LIMIT', 'MLDV2_QUERY_SOURCES_OFFSET', 'IND_REQUIRED_OPTIONS',
+           'ND_MESSAGE_TYPES']
 
 #: NAT64 prefix length, in bits, by the PREF64 option's Prefix Length Code
 #: (:rfc:`8781#section-4`).
@@ -43,6 +44,17 @@ IND_REQUIRED_OPTIONS = {
         Enum_NDOption.Target_Address_List,
     ),
 }
+
+#: The Neighbor Discovery messages, which close with an option list
+#: (:rfc:`4861#section-4`, :rfc:`3122#section-2`).
+#:
+#: .. versionadded:: 1.10.0
+ND_MESSAGE_TYPES = frozenset({
+    Enum_Type.Router_Solicitation, Enum_Type.Router_Advertisement, Enum_Type.Neighbor_Solicitation,
+    Enum_Type.Neighbor_Advertisement, Enum_Type.Redirect_Message,
+    Enum_Type.Inverse_Neighbor_Discovery_Solicitation_Message,
+    Enum_Type.Inverse_Neighbor_Discovery_Advertisement_Message,
+})
 
 #: Wireshark's ``MAX_DNAME_LEN``, the octets ``expand_dns_name``
 #: (:file:`epan/dissectors/packet-dns.c`) writes a name into, its NUL included,

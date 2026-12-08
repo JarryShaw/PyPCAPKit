@@ -21,7 +21,7 @@ if TYPE_CHECKING:
 
     from typing_extensions import Literal
 
-__all__ = ['beholding', 'constructing', 'frame_depth', 'frame_length', 'rebuilding']
+__all__ = ['beholding', 'constructing', 'frame_depth', 'frame_length', 'rebuilding', 'scapy_reads_captured']
 
 #: contextvars.ContextVar[bool]: Whether a layer that raises is discarded by its
 #: caller, as :func:`~pcapkit.corekit.decorators.beholder` replaces it and
@@ -71,3 +71,14 @@ frame_length = contextvars.ContextVar(
 #: which the payload's own parse then does not (:issue:`2711`); see
 #: :data:`~pcapkit.utilities.config.FRAME_LAYER_LIMIT`.
 rebuilding = contextvars.ContextVar('pcapkit.utilities.contextvars.rebuilding', default=False)
+
+#: contextvars.ContextVar[bool]: Whether, under
+#: :data:`~pcapkit.utilities.config.MIMIC` ``'scapy'``, the Neighbor Discovery
+#: options of an ICMPv6 message the capture cuts read as Scapy 2.8.0 reads the
+#: octets captured: false while :meth:`ICMPv6.unpack
+#: <pcapkit.protocols.internet.icmpv6.protocol.ICMPv6.unpack>` reads the message
+#: again with an RDNSS or Address List option's list to its Length, as unset
+#: reads it, where pcapkit refuses the octets the list leaves (:issue:`3450`).
+#:
+#: .. versionadded:: 1.10.0
+scapy_reads_captured = contextvars.ContextVar('pcapkit.utilities.contextvars.scapy_reads_captured', default=True)

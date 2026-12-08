@@ -262,8 +262,11 @@ by the rules on :ref:`Engine Support <mimic-mode>`.
        option after it of Length 0, which Scapy reads as
        ``ICMPv6NDOptUnknown``, :mod:`pcapkit` refuses, as
        :rfc:`4861#section-4.6` has a node discard such a message, eight zero
-       octets past an RDNSS or Address List option's addresses among them
-       (:file:`scapy/layers/inet6.py`)
+       octets past an RDNSS or Address List option's addresses among them. In
+       a frame the capture cuts, an option whose fields or Length run past
+       the message the frame declares reads as the cut, a short read, as
+       ``IPv6.extract_padding`` gives Scapy the octets captured alone as the
+       message (:issue:`3450`) (:file:`scapy/layers/inet6.py`)
    * - ICMPv6, a Source or Target Link-Layer Address option's address,
        :func:`~pcapkit.protocols.internet.icmpv6.schema.link_layer_address_length`
      - unset
@@ -420,8 +423,34 @@ by the rules on :ref:`Engine Support <mimic-mode>`.
        ``addrlist`` as the whole addresses the message holds and leaves the
        octets of one it ends inside to the next option, rebuilt with the
        Length read. A list the capture cuts short of the message its frame
-       declares is read as unset, not as Scapy reads it (:issue:`3450`)
-       (:file:`scapy/layers/inet6.py`)
+       declares is read so from the octets captured, as
+       ``IPv6.extract_padding`` gives Scapy those alone as the message
+       (:issue:`3450`): the octets past the whole addresses captured read as
+       the next options, the last a cut, and at an even Length a cut past the
+       whole addresses reads the eight octets past them as one more option.
+       A lone octet past them, which Scapy keeps as ``Raw`` since
+       ``guess_payload_class`` names no class for it, reads as an option cut
+       after its Type, as such a cut reads under every value, so the message
+       rebuilds as captured; so do octets that Scapy's class for their Type
+       cannot read and keeps as ``Raw``, read as that option cut short. Where
+       :mod:`pcapkit` refuses those octets, the message is read again with the
+       list read to its Length, as unset reads it, rather than refused. So it
+       is for an option of Length 0, which Scapy reads as
+       ``ICMPv6NDOptUnknown``, as :rfc:`4861#section-4.6` has a node silently
+       discard a message holding one; for an option cut short that does not
+       rebuild as captured, such as a PREF64 option (Type 38) Scapy keeps as
+       ``Raw``, whose maker writes the Length of 2 :rfc:`8781#section-4` fixes
+       rather than the one captured; and for one its reader refuses.
+       A cut in the option's fixed fields is the short read, as under every
+       value: Scapy keeps an RDNSS option so cut as ``Raw``, and reads an
+       Address List option's Reserved octets captured and no address, which
+       :mod:`pcapkit` does not follow, as the data of a cut option holds the
+       addresses its Length declares, the cut ones as zeros, so that a
+       rebuild writes that Length back. Where the list read to its Length is
+       refused too, so is the message: at an even Length, a cut ahead of the
+       last whole address, whose rebuild writes an odd Length, as under every
+       value, or eight octets past the whole addresses that :mod:`pcapkit`
+       refuses as the next option (:file:`scapy/layers/inet6.py`)
    * - ICMPv6, an MLDv2 Query's Number of Sources past the message,
        :func:`~pcapkit.protocols.internet.icmpv6.schema.mldv2_source_length`
      - unset
@@ -979,6 +1008,7 @@ Constants
 .. autodata:: pcapkit.protocols.internet.icmpv6.const.DNSSL_NAME_LIMIT
 .. autodata:: pcapkit.protocols.internet.icmpv6.const.MLDV2_QUERY_SOURCES_OFFSET
 .. autodata:: pcapkit.protocols.internet.icmpv6.const.IND_REQUIRED_OPTIONS
+.. autodata:: pcapkit.protocols.internet.icmpv6.const.ND_MESSAGE_TYPES
 
 .. rubric:: Footnotes
 
