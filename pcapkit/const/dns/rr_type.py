@@ -336,6 +336,12 @@ class RRType(EnumRegistry, IntEnum):
     #: IPN -- BP Node Number [draft-johnson-dns-ipn-cla-07]
     IPN = 264
 
+    #: AIDISCA -- AI Discovery Association [draft-seethiraju-dawn-dan-01]
+    AIDISCA = 265
+
+    #: AIINDEX -- AI Index [draft-seethiraju-dawn-dan-01]
+    AIINDEX = 266
+
     #: TA -- DNSSEC Trust Authorities [Sam Weiler][ Deploying DNSSEC Without a
     #: Signed Root.  Technical Report 1999-19, Information Networking Institute,
     #: Carnegie Mellon University, April 2004.]
@@ -392,7 +398,7 @@ class RRType(EnumRegistry, IntEnum):
         if 129 <= value <= 248:
             #: Unassigned
             return cls._unregistered_member(value, 'Unassigned')
-        if 265 <= value <= 32767:
+        if 267 <= value <= 32767:
             #: Unassigned
             return cls._unregistered_member(value, 'Unassigned')
         if 32770 <= value <= 61439:
