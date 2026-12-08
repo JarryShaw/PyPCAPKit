@@ -125,7 +125,8 @@ class EmptyServerNameTests(unittest.TestCase):
         sni, versions = parsed.info.content[0].body.extensions
         self.assertEqual((sni.type, sni.data), (ExtensionType.server_name, b''))
         self.assertIsInstance(versions.data, SupportedVersionsClientHello)
-        self.assertEqual(logs.messages, [])
+        # NOTE: the schema's refusal is quiet; the body warns of the list length it cuts (#3447).
+        self.assertEqual(logs.messages, [('WARNING', 'TLS 1.3: [Extension 0] invalid server_name_list: length cut')])
         self.assertEqual(bytes(TLS.from_data(parsed.info)).hex(), wire.hex())
 
         # The dispatcher's own block keeps the refusal quiet (#1845).

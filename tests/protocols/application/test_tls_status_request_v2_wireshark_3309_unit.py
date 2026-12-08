@@ -186,8 +186,13 @@ class WiresharkReadTests(unittest.TestCase):
         from pcapkit.utilities.logging import logger
 
         proto = _proto(dtls=False)
+        # NOTE: one octet cuts the list's length, which ssl_add_vector flags (#3447).
+        with mimic('wireshark'), capture(logger) as logs:
+            ext, = proto._read_tls_extensions(_ext(17, b'\x00'), msg_type=CH)  # pylint: disable=protected-access
+        self.assertEqual(ext.data, b'\x00')
+        self.assertEqual(logs.messages, [('WARNING', 'TLS 1.2: [Extension 17] invalid certificate_status_req_list: '
+                                                     'length cut')])
         for name, body in (
-                ('no list length', b'\x00'),
                 ('a list past the body', b'\x00\x09' + _item(1, BARE)),
                 ('a status type alone', _vec(b'\x01')),
                 ('a request past its list', _vec(_item(1, BARE)[:-1])),

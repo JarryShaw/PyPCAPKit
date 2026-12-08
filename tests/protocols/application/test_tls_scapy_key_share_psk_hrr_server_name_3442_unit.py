@@ -16,7 +16,9 @@ octets. And where ``cryptography`` is installed, ``KeyShareEntry.post_dissection
 Under ``scapy``, such a TLS hello is refused there alone (#3296), quietly: a record read on its own
 raises, and one after a TCP header reads as ``Raw`` with all after it. A rebuild of one parsed unset
 passes, warning once, and a construction is refused. Unset, ``wireshark`` and ``dpkt`` read each
-hello on silently, as does a DTLS record under ``scapy``, as Scapy dissects no DTLS. Scapy reads a
+hello on silently, as does a DTLS record under ``scapy``, as Scapy dissects no DTLS, but for a body
+too short for its first field, which #3447 has unset and ``wireshark`` report, and which its own
+module tests under them. Scapy reads a
 ``HelloRetryRequest`` as a ``TLSServerHello`` where no ``ClientHello`` offering TLS 1.3 came first in
 its session; it refuses each case here either way. Where Scapy is installed, it reads each case as
 the mimic does, on the release CI pins alone (#3404). Every octet string is built here.
@@ -44,8 +46,26 @@ __tier__ = 'LATEST'
 HAS_SCAPY = importlib.util.find_spec('scapy') is not None
 HAS_CRYPTOGRAPHY = importlib.util.find_spec('cryptography') is not None
 
-#: The values that read each hello on silently.
+#: The values that read each hello on.
 OTHERS = (None, 'wireshark', 'dpkt')
+
+#: The hellos whose body is too short for its first field, by case, and what ``wireshark`` does
+#: with each, which #3447 has unset warn of and tests in its own module.
+SHORT = {
+    'HelloRetryRequest, 0-octet key_share': 'accept', 'HelloRetryRequest, 1-octet key_share': 'refuse',
+    'ClientHello, 0-octet key_share': 'accept', 'ClientHello, 1-octet key_share': 'warn',
+    'ClientHello, 0-octet pre_shared_key': 'warn', 'ClientHello, 1-octet pre_shared_key': 'warn',
+    'ServerHello, 0-octet pre_shared_key': 'refuse', 'ServerHello, 1-octet pre_shared_key': 'refuse',
+    'TLS 1.2 ClientHello, empty key_share': 'accept', 'ServerHello, 1-octet key_share': 'refuse',
+}
+
+
+def reports(value: 'Optional[str]', hello: str, *, dtls: bool = False) -> bool:
+    """Whether ``value`` reports ``hello`` as too short for its first field (#3447): a DTLS
+    record under ``dpkt`` or ``scapy`` reads as unset."""
+    if hello not in SHORT or (value == 'dpkt' and not dtls):
+        return False
+    return value != 'wireshark' or SHORT[hello] != 'accept'
 
 #: The ``random`` of a ``HelloRetryRequest`` (RFC 9846 section 4.2.3).
 HRR_RANDOM = bytes.fromhex('cf21ad74e59a6111be1d8c021e65b891c2a211167abb8c5e079e09e2c8a8339c')
@@ -427,7 +447,8 @@ class ScapyTests(_Case):
                 with self.subTest(case=name, typed=typed):
                     with mimic('scapy'), self.assertRaisesRegex(ProtocolError, rf'\[Extension {code}\] {refusal}$'):
                         TLS.from_fields(**fields)
-                    with mimic(None), reported() as messages:
+                    # NOTE: unset refuses a body too short for its first field (#3447); dpkt builds each.
+                    with mimic('dpkt'), reported() as messages:
                         built = TLS.from_fields(**fields).data
                         self.assertEqual(self.data(TLS(built, len(built)).info, code), body)
                     self.assertEqual(messages, [])
@@ -534,6 +555,8 @@ class ScapyTests(_Case):
         for hello, (code, *_) in HELLOS.items():
             wire = dtls_record(hello)
             for value in (*OTHERS, 'scapy'):
+                if reports(value, hello, dtls=True):
+                    continue
                 with self.subTest(case=hello, mimic=value), mimic(value), reported() as messages:
                     parsed = DTLS(wire, len(wire))
                     self.assertEqual(DTLS.from_data(parsed.info).data, wire)
@@ -546,7 +569,7 @@ class ScapyTests(_Case):
 
 
 class OtherValueTests(_Case):
-    """Unset, ``wireshark`` and ``dpkt`` read each hello on, silently."""
+    """Unset, ``wireshark`` and ``dpkt`` read each hello on, silently, but those of :data:`SHORT`."""
 
     def check(self, value: 'Optional[str]', hello: str, data: 'Any', body: bytes, model: str) -> None:
         """``data`` is ``body`` as ``value`` reads it: as its octets, or decoded as ``model``.
@@ -566,6 +589,8 @@ class OtherValueTests(_Case):
 
         for (hello, name), code, body, wire, _, _, model in cases(keys=True):
             for value in OTHERS:
+                if reports(value, hello):
+                    continue
                 with self.subTest(case=(hello, name), mimic=value), mimic(value), reported() as messages:
                     parsed = TLS(wire, len(wire))
                     self.check(value, hello, self.data(parsed.info, code), body, model)
@@ -576,6 +601,8 @@ class OtherValueTests(_Case):
     def test_a_segment_reads_on(self) -> None:
         for (hello, name), code, body, wire, _, _, model in cases(keys=True):
             for value in OTHERS:
+                if reports(value, hello):
+                    continue
                 with self.subTest(case=(hello, name), mimic=value), mimic(value):
                     parsed, messages = self.segment(wire + LATER)
                     self.assertEqual(messages, [])

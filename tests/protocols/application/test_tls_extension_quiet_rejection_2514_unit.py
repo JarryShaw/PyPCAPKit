@@ -82,9 +82,10 @@ class QuietRejectionTests(unittest.TestCase):
     def test_a_shipped_decoders_rejection_is_quiet(self) -> None:
         for name, extension in {
                 'alpn list length mismatch': _ext(16, b'\x00\x09\x02h2'),
-                'supported_groups odd length': _ext(10, _vec(b'\x00\x1d\x00')),
-                # NOTE: an odd supported_versions warns of the rule it breaks (#3272).
-                'signature_algorithms odd length': _ext(13, _vec(b'\x04\x03\x08')),
+                # NOTE: an odd supported_versions warns of the rule it breaks (#3272), as an odd
+                # supported_groups or signature_algorithms does (#3447).
+                'supported_groups list past its body': _ext(10, b'\x00\x04\x00\x1d'),
+                'signature_algorithms list past its body': _ext(13, b'\x00\x04\x04\x03'),
         }.items():
             with self.subTest(case=name):
                 ext, = self._parse_quietly(_client_hello(extension))
