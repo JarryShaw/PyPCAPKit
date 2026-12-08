@@ -9,7 +9,7 @@ to the next field, and ``StrLenField`` reads a record's ``auxdata`` as the octet
 Under ``scapy``, a Query (RFC 9777 section 5.1) or a Report record (RFC 9777 section 5.2) the
 capture cuts inside its source list or Auxiliary Data reads so, through
 ``_scapy_octets_left``, the octets past them the Query's or Report's ``data``; it reads
-silently and rebuilds byte-exactly. A cut ahead of the list (#3471), and every other value, keep
+silently and rebuilds byte-exactly, as one ahead of the list does (#3471). Every other value keeps
 the built-in short read. Where Scapy is installed, it reads each case as the mimic does, on the
 release CI pins alone (#3404). Every octet string is built here.
 
@@ -51,9 +51,6 @@ WORDS = report(LEADING, record(2, SOURCE_1 + SOURCE_2))
 
 #: The cuts of :data:`WHOLE` inside a record's sources or Auxiliary Data.
 LISTED = (*range(28, 48), *range(68, 100))
-
-#: The cuts of :data:`WHOLE` inside a record's 20 octets ahead of its sources.
-AHEAD = (*range(9, 28), *range(49, 68))
 
 #: The cuts of :data:`WHOLE` at the end of the first record's 20 octets and at the end of that
 #: record, with its sources and Auxiliary Data as Scapy 2.8.0 reads them.
@@ -119,18 +116,6 @@ class QueryTests(CaptureCutTestCase):
                     self.assertEqual(layer.info, unset.info)
                     self.rebuilds(layer, part)
 
-    def test_a_cut_ahead_of_the_list_keeps_the_short_read(self) -> None:
-        whole = query(2, SOURCE_1 + SOURCE_2)
-        for cut in (6, 20, 24, 25, 27):
-            part = whole[:cut]
-            with mimic(None):
-                unset, _ = self.read(part, framed=True, declared=len(whole))
-            with self.subTest(cut=cut), mimic('scapy'):
-                layer, messages = self.read(part, framed=True, declared=len(whole))
-                self.assertEqual(messages, [])
-                self.assertEqual(layer.info, unset.info)
-                self.rebuilds(layer, part)
-
 
 class ReportTests(CaptureCutTestCase):
     """An MLDv2 Report the capture cuts inside a record's source list or Auxiliary Data."""
@@ -177,25 +162,6 @@ class ReportTests(CaptureCutTestCase):
                 # the octets captured, as Scapy's ``StrLenField`` reads them: ``b'AU'`` cut after ``AU``
                 self.assertEqual((info.records[0].aux_data_len, info.records[0].aux_data), (4, AUX[:captured - 44]))
                 self.assertEqual(info.data, b'')
-
-    def test_a_cut_ahead_of_a_list_keeps_the_short_read(self) -> None:
-        for cut in AHEAD:
-            with mimic(None):
-                unset, _ = self.read(WORDS[:cut], framed=True, declared=len(WORDS))
-            part = WHOLE[:cut]
-            with self.subTest(cut=cut), mimic('scapy'):
-                layer, messages = self.read(part, framed=True, declared=len(WHOLE))
-                self.assertEqual(messages, [])
-                info = layer.info
-                self.assertIsNotNone(info.get('__short_read__'))
-                # the record the capture ends inside is read with its missing octets as zeros, as unset
-                self.assertEqual(len(info.records), len(unset.info.records))
-                self.assertEqual([each.sources for each in info.records],
-                                 [each.sources for each in unset.info.records])
-                self.assertEqual([each.aux_data for each in info.records],
-                                 [each.aux_data for each in unset.info.records])
-                self.assertEqual(info.data, unset.info.data)
-                self.rebuilds(layer, part)
 
     def test_the_others_keep_the_short_read(self) -> None:
         for cut in (33, 44, 46, 76, 92):

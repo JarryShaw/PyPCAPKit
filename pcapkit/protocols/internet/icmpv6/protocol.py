@@ -940,6 +940,10 @@ class ICMPv6(ICMP[Data_ICMPv6, Schema_ICMPv6],
                 :data:`~pcapkit.utilities.config.MIMIC` ``'wireshark'``, as
                 ``dissect_icmpv6`` throws there (:issue:`3407`), and otherwise
                 on a construction, unless it is ``'scapy'``.
+            ProtocolError: If, under :data:`~pcapkit.utilities.config.MIMIC`
+                ``'scapy'``, the data holds fewer than the 24 octets of an MLDv1
+                Query, as Scapy 2.8.0's ``_IPv6GuessPayload`` reads those as
+                ``Raw``, whatever the version (:issue:`3471`).
 
         Warns:
             ProtocolWarning: If, on a parse or a rebuild, the sources counted
@@ -955,12 +959,19 @@ class ICMPv6(ICMP[Data_ICMPv6, Schema_ICMPv6],
 
            A count past the message is warned of through
            :func:`~pcapkit.utilities.conformance.nonconforming` and refused on
-           a construction, where it was read as a cut (:issue:`3418`).
+           a construction, where it was read as a cut (:issue:`3418`). Under
+           ``'scapy'``, a Query of fewer than 24 octets captured is refused, and
+           one of 24 to 27 read as MLDv1's, where they were read as a cut
+           (:issue:`3471`).
 
         """
         ext = schema.ext
         # NOTE: A payload rebuilt from a cut data model reads the header made from it, as its parse read it (#3433).
         rebuilt_cut = self.__short_read__ is not None
+        # NOTE: Scapy 2.8.0's ``_IPv6GuessPayload`` reads a Query of fewer than 24 octets as ``Raw`` (#3471).
+        if config.MIMIC == 'scapy' and not rebuilt_cut and len(self._data) < 24:
+            raise ProtocolError(f'{self.alias}: [TypeNo {header.type}] message cut short: {len(self._data)} '
+                                'octet(s) hold no 24-octet Query')
         # NOTE: As dissect_icmpv6 throws at the first field the data does not hold: a source past the
         # message's end breaks the layout, and anywhere else the capture cut it (#3407, #3418).
         if ext is not None and not rebuilt_cut and len(ext.__buffer__.get('num_sources', b'')) == 2:
@@ -1501,6 +1512,10 @@ class ICMPv6(ICMP[Data_ICMPv6, Schema_ICMPv6],
                 which ``dissect_mldrv2`` reads as further records
                 (:issue:`3453`). A parse and a rebuild keep them, as a receiver
                 ignores them.
+            ProtocolError: If, under :data:`~pcapkit.utilities.config.MIMIC`
+                ``'scapy'``, the data holds fewer than the 8 octets ahead of
+                the records, as Scapy 2.8.0's ``_IPv6GuessPayload`` reads those
+                as ``Raw`` (:issue:`3471`).
 
         Warns:
             ProtocolWarning: If, on a parse or a rebuild, a record's sources run
@@ -1541,10 +1556,17 @@ class ICMPv6(ICMP[Data_ICMPv6, Schema_ICMPv6],
            a construction and under ``'wireshark'`` (:issue:`3444`). A fresh
            construction with Additional Data is refused, but under ``'scapy'``,
            and under ``'wireshark'`` where it is a whole number of records
-           (:issue:`3453`).
+           (:issue:`3453`). Under ``'scapy'``, a Report of fewer than 8 octets
+           captured is refused, and the records end where the capture leaves
+           fewer than 20 octets for one, the rest its ``data``, where they
+           were read as a cut (:issue:`3471`).
 
         """
         cut = schema.__dict__.get('__short_read__')
+        # NOTE: Scapy 2.8.0's ``_IPv6GuessPayload`` reads a Report of fewer than 8 octets as ``Raw`` (#3471).
+        if config.MIMIC == 'scapy' and self.__short_read__ is None and len(self._data) < 8:
+            raise ProtocolError(f'{self.alias}: [TypeNo {header.type}] message cut short: {len(self._data)} '
+                                'octet(s) hold no 8-octet Report header')
         # NOTE: 8 octets precede the records, the ICMPv6 header's included (RFC 9777 section 5.2); a cut
         # among them ends the data short of the zero fill its record reads (#3433).
         offset, held_to = 8, length if cut is None or cut[0] != 'records' else min(8 + cut[1], length)

@@ -244,8 +244,10 @@ class CountPastTheMessageTests(unittest.TestCase):
                 with self.subTest(count=count, sources=len(sources), captured=captured, mimic=value), mimic(value):
                     with reported() as parsed:
                         packet = IPv6(io.BytesIO(frame), len(frame))
-                    # wireshark refuses the last, whose first source not captured runs past the message
-                    self.assertEqual(isinstance(packet.payload, ICMPv6), value != 'wireshark' or captured != 20)
+                    # wireshark refuses the last, whose first source not captured runs past the message, and
+                    # scapy a capture of fewer than 24 octets, as Scapy 2.8.0 reads it as ``Raw`` (#3471)
+                    refused = value == 'wireshark' and captured == 20 or value == 'scapy' and captured < -4
+                    self.assertEqual(isinstance(packet.payload, ICMPv6), not refused)
                     if not isinstance(packet.payload, ICMPv6):
                         continue
                     self.assertIsNotNone(packet.payload.info.get('__short_read__'))

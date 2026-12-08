@@ -175,6 +175,11 @@ def mldv2_query_present(pkt: 'dict[str, Any]') -> 'bool':
     On the packing path ``'ext'`` is already in ``pkt``, and the question is
     whether an :class:`ext <MLDv2QueryExtension>` value was given.
 
+    Under :data:`~pcapkit.utilities.config.MIMIC` ``'scapy'``, the octets
+    captured count instead, as Scapy 2.8.0's ``_IPv6GuessPayload`` reads a
+    Query the capture cuts short of 28 octets as ``ICMPv6MLQuery``, MLDv1's,
+    the octets past its 24 a ``Raw`` (:issue:`3471`).
+
     Args:
         pkt: Packet data.
 
@@ -187,6 +192,9 @@ def mldv2_query_present(pkt: 'dict[str, Any]') -> 'bool':
     """
     if 'ext' in pkt:
         return pkt['ext'] is not None
+    if config.MIMIC == 'scapy':
+        outer = cast('dict[str, Any]', pkt.get('__packet__') or {})
+        return _scapy_octets_held(outer, 'data', cast('int', pkt['__length__'])) >= 4
     return pkt['__length__'] >= 4
 
 
@@ -377,14 +385,34 @@ def _scapy_octets_left(pkt: 'dict[str, Any]', name: 'str') -> 'int':
         the short read's.
 
     """
-    left = max(cast('int', pkt['__length__']), 0)
-    outer = cast('dict[str, Any]', pkt.get('__packet__') or {})
-    record = outer.get('__short_read__')  # type: Optional[tuple[str, int]]
-    if record is None or record[0] != name:
-        return left
-    # NOTE: ``name`` is the ``__length__`` octets ``outer`` had left, of which the data holds ``record[1]`` (#3436).
-    held = cast('int', pkt['__length__']) - (cast('int', outer['__length__']) - record[1])
-    return held if held >= 0 else left
+    return _scapy_octets_held(cast('dict[str, Any]', pkt.get('__packet__') or {}), name,
+                              cast('int', pkt['__length__']))
+
+
+def _scapy_octets_held(packet: 'dict[str, Any]', name: 'str', left: 'int') -> 'int':
+    """Octets of ``left`` that the data holds under :data:`~pcapkit.utilities.config.MIMIC` ``'scapy'``.
+
+    Args:
+        packet: Packet data of the schema whose field ``name`` is being read.
+        name: That field, which reads the ``__length__`` octets ``packet`` had
+            left.
+        left: Octets of ``name`` left to read, to the message's end.
+
+    Returns:
+        ``left``, at least none. Where the capture cuts ``name`` short of the
+        message its frame declares, past the octets of it read so far, those
+        of them the data holds, as Scapy 2.8.0's ``IPv6.extract_padding``
+        gives it the octets captured as the whole message (:issue:`3436`,
+        :issue:`3471`).
+
+    """
+    record = packet.get('__short_read__')  # type: Optional[tuple[str, int]]
+    if record is not None and record[0] == name:
+        # NOTE: ``name`` is the ``__length__`` octets ``packet`` had left, ``record[1]`` of them held (#3436).
+        held = left - (cast('int', packet['__length__']) - record[1])
+        if held >= 0:
+            return held
+    return max(left, 0)
 
 
 def _capture_cut(pkt: 'dict[str, Any]') -> 'bool':
@@ -960,9 +988,13 @@ class MLDv2RecordField(ListField[Schema]):
             reports it (:issue:`3444`). On its own the end of the data is a cut
             (:issue:`2880`), so a record it ends inside is read as cut, but
             under :data:`~pcapkit.utilities.config.MIMIC` ``'scapy'``, as Scapy
-            2.8.0 reads too few octets for one as ``Raw``.
+            2.8.0 reads too few octets for one as ``Raw``: inside a frame, too
+            few of those the capture holds, as it reads those as the whole
+            message (:issue:`3471`).
 
         """
+        if config.MIMIC == 'scapy':
+            left = _scapy_octets_held(packet, 'records', left)
         # NOTE: Record Type, Aux Data Len, Number of Sources and Multicast Address take 20 octets.
         held = left >= 20 or not (frame_depth.get() or config.MIMIC == 'scapy')
         return len(items) < cast('int', packet['num_records']) and held
