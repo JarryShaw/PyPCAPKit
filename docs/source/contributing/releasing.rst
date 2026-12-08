@@ -254,9 +254,12 @@ the default branch, and ``tag`` pulls ``main`` before tagging.
   tagged it, or, for Anaconda files that run's own ``conda-build`` cannot
   build, by Conda Update's ``publish`` dispatch (see `Recovery`_).
 * ``pypi`` and ``conda`` attach their files with ``gh release upload``, in
-  their "Upload package to GitHub Release" steps, not ``action-gh-release``,
-  which calls Update a release before every upload (3.0.4's ``release()`` in
-  ``src/github.ts``, on a release that exists). A file
+  their "Upload package to GitHub Release" steps, not ``action-gh-release``.
+  ``gh release upload`` never calls Update a release. On a release that
+  exists, the action skips that call only when the step changes none of the
+  release's metadata, and otherwise leaves out an unchanged target, which by
+  the REST docs below Update a release checks all the same (3.0.5's
+  ``release()`` and ``updateRelease()`` in ``src/github.ts``). A file
   the release already has is left alone
   (:issue:`1640`): the action
   deletes and re-uploads it, and a rebuild against live PyPI is not
@@ -338,8 +341,9 @@ Create Release's tag check.
 The action would also retarget a draft at ``commit``
 (``Action.updateDraftOrCreateRelease()`` and ``Action.updateRelease()``), which ``omitDraftDuringUpdate`` keeps a
 draft, but Create Release's ``workflow_run`` run finds the draft and resets
-its target to the run's sha (``action-gh-release`` 3.0.4's ``release()`` and
-``findTagFromReleases()``), so skipping a draft is a precaution
+its target to the run's sha (``action-gh-release`` 3.0.5's ``release()``,
+``findTagFromReleases()`` and ``updateRelease()``, which sends a target that
+differs from the release's), so skipping a draft is a precaution
 against retargeting a release Create Release owns.
 Either way the build goes to anaconda.org only, with a ``::notice``. The
 update also sends the release's name, notes and ``prerelease`` and ``draft``
@@ -416,9 +420,9 @@ according to the token spent: with ``GITHUB_TOKEN`` it lists the setup above;
 with the App's, it points at the App's permissions and installation. For a
 final release, first delete any draft ``v<version>`` the refused run left:
 ``action-gh-release`` creates a non-prerelease as a draft and publishes it
-with Update a release in the same step (``createRelease()`` in
-``src/github.ts``), and the next run would reuse that draft and its target
-(``release()`` there). Then re-run
+with Update a release in the same step (``createRelease()`` and
+``finalizeRelease()`` in ``src/github.ts``), and the next run would reuse that
+draft and its target (``release()`` there). Then re-run
 the job; that a re-run reads variables and secrets set since is unmeasured.
 
 Per-Job Evidence, Not a Shared Proxy
