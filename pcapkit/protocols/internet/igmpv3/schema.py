@@ -178,14 +178,23 @@ def group_record_aux_data_length(pkt: 'dict[str, Any]') -> 'int':
         <pcapkit.protocols.internet.igmpv3.protocol.IGMPv3._make_group_record>`,
         and a rebuild writes the octets read.
 
+        Under :data:`~pcapkit.utilities.config.MIMIC` ``'scapy'``, none, as
+        Scapy 2.8.0's ``IGMPv3_MR_Group`` has no Auxiliary Data: the octets the
+        Aux Data Len counts are the next record's, or past the last one
+        :attr:`Report.payload`. On packing, the whole ``aux_data`` given, as
+        Scapy builds a record's payload past its sources (:issue:`3459`).
+
     .. versionadded:: 1.10.0
 
     """
     length = cast('int', pkt['aux_data_len']) * 4
+    scapy = config.MIMIC == 'scapy'
     # NOTE: On the packing path ``aux_data`` is already in ``pkt``; Auxiliary Data a message
     # ended inside rebuilds as read (#3458).
     if 'aux_data' in pkt:
-        return min(length, len(pkt['aux_data']))
+        return len(pkt['aux_data']) if scapy else min(length, len(pkt['aux_data']))
+    if scapy:
+        return 0
     if not _message_held(pkt):
         return length
     if len(pkt['sources']) < cast('int', pkt['num_sources']):

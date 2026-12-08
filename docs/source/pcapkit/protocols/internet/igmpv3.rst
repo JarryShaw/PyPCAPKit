@@ -136,6 +136,35 @@ by the rules on :ref:`Engine Support <mimic-mode>`.
        but the Report's payload, and on its own the end of the data is a cut
        (:issue:`2880`), so they are a record cut short
        (:file:`scapy/layers/igmp.py`)
+   * - IGMPv3, a group record's Auxiliary Data,
+       :func:`~pcapkit.protocols.internet.igmpv3.schema.group_record_aux_data_length`
+     - unset
+     - it is the 32-bit words Aux Data Len counts past the record's sources,
+       read and rebuilt silently, as a receiver ignores them
+       (:rfc:`3376#section-4.2.6`, :rfc:`3376#section-4.2.10`). A fresh
+       construction writes ``aux_data`` filled out with zeros to the Aux Data
+       Len's. Auxiliary Data the message ends inside is as for the group
+       records past the message below
+   * -
+     - ``wireshark``
+     - as unset: ``dissect_v3_group_record`` reads ``adl*4`` octets of
+       Auxiliary Data, unflagged (:file:`dissectors/packet-igmp.c`)
+   * -
+     - ``dpkt``
+     - as unset: ``IGMP`` reads the 8 octets every IGMP message opens with, and
+       no group record (:file:`dpkt/igmp.py`)
+   * -
+     - ``scapy``
+     - it is none, read and built silently and rebuilt byte-exactly, as Scapy
+       2.8.0's ``IGMPv3_MR_Group`` has ``auxdlen`` and no field for the
+       octets it counts. Those the message holds are read as the next record
+       ``numgrp`` counts, or past the last one as the Report's payload, as for
+       Additional Data above: a Report whose first record carries ``AUX!``
+       reads its second with Aux Data Len 85 and Multicast Address
+       ``1.0.0.1``. A construction writes ``aux_data_len`` as given and
+       ``aux_data`` whole, with no zeros filled out, as Scapy builds
+       ``auxdlen`` as given and a record's payload past its sources
+       (:file:`scapy/layers/igmp.py`)
    * - IGMPv3, a Report's group records past the message,
        :meth:`IGMPv3._check_group_records
        <pcapkit.protocols.internet.igmpv3.protocol.IGMPv3._check_group_records>`
@@ -178,9 +207,9 @@ by the rules on :ref:`Engine Support <mimic-mode>`.
        ends inside with the whole sources it holds, and builds the count given.
        A record the message ends inside a source of Scapy keeps as a ``Raw``
        among its records, while :mod:`pcapkit` reads its octets as the
-       Report's payload, as its records hold group records alone. Scapy reads
-       no Auxiliary Data, which stays :issue:`3459`'s
-       (:file:`scapy/layers/igmp.py`)
+       Report's payload, as its records hold group records alone. Auxiliary
+       Data is none, as its rows above have it, so the octets of it the
+       message holds are the Report's payload (:file:`scapy/layers/igmp.py`)
 
 Header Schemas
 --------------

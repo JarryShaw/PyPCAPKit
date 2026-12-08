@@ -142,10 +142,13 @@ def flagged(messages: 'list[str]') -> 'list[str]':
 
 def scapy_reads(case: 'tuple[Any, ...]') -> 'tuple[int, bytes]':
     """The records and payload of ``case`` under ``scapy``: a record the message ends inside a source
-    of is a ``Raw`` to Scapy 2.8.0, the Report's payload to pcapkit."""
+    of is a ``Raw`` to Scapy 2.8.0, the Report's payload to pcapkit, and so are the octets of
+    Auxiliary Data it holds, of which Scapy reads none (#3459)."""
     heads, _, tail, kept, payload, problem = case
     if problem.startswith('num_sources') and payload:
         return len(heads), tail
+    if problem.startswith('aux_data_len'):
+        return kept, tail[8 + 4 * int.from_bytes(tail[2:4], 'big'):]
     return kept, payload
 
 
@@ -222,20 +225,28 @@ class ReportCountPastTheRecordsTests(unittest.TestCase):
                         # a Raw among Scapy 2.8.0's records, so no record here
                         self.assertEqual(last.multicast_address.packed, bytes([239, 0, 0, 5]))
                         continue
+                    # Scapy 2.8.0 reads no Auxiliary Data (#3459)
+                    expected = b'' if value == 'scapy' else aux
                     self.assertEqual((last.num_sources, len(last.sources), last.aux_data_len, last.aux_data),
-                                     (int.from_bytes(tail[2:4], 'big'), held, tail[1], aux))
+                                     (int.from_bytes(tail[2:4], 'big'), held, tail[1], expected))
 
     def test_on_its_own_the_end_of_the_data_is_a_cut(self) -> None:
         from pcapkit.protocols.internet.igmpv3.protocol import IGMPv3
 
         # a count past what an IP payload holds is refused on its own (#2711)
-        for heads, count, tail, *_ in (case for case in PAST if case[1] < 0xFFFF):
+        for case in (case for case in PAST if case[1] < 0xFFFF):
+            heads, count, tail, *_ = case
             raw = report(*heads, count=count, tail=tail)
             for value in (*UNSET, 'scapy'):
                 with self.subTest(mimic=value, records=len(heads), count=count, tail=tail.hex()), mimic(value):
                     _, layer, messages = self.read(raw, framed=False)
                     self.assertIsInstance(layer, IGMPv3)
                     self.assertEqual(flagged(messages), [])
+                    if value == 'scapy' and case[5].startswith('aux_data_len'):
+                        # Scapy 2.8.0 reads no Auxiliary Data, so the data ends inside no field (#3459)
+                        self.assertIsNone(layer.info.get('__short_read__'))
+                        self.assertEqual(layer.payload.data, scapy_reads(case)[1])
+                        continue
                     self.assertIsNotNone(layer.info.get('__short_read__'))
                     # the octets past the records the message holds are a record cut short
                     self.assertEqual(len(layer.info.records), len(heads) + bool(tail))
@@ -381,16 +392,17 @@ class ReportCountPastTheRecordsTests(unittest.TestCase):
         from pcapkit.protocols.internet.igmpv3.protocol import IGMPv3
 
         # a fresh construction fills Auxiliary Data out with zeros to its Aux Data Len, a conforming
-        # record, whatever the value, given the octets or parsed ones a message ended inside; its data
-        # model holds the zeros, so it rebuilds as made
+        # record, given the octets or parsed ones a message ended inside, but under ``scapy``, which
+        # writes those given alone (#3459); its data model holds the zeros, so it rebuilds as made
         raw = message(PAST[14])
         with mimic(None):
             info = self.read(raw, framed=True)[1].info
         fields = {'record_type': 1, 'multicast_address': '239.0.0.9'}
-        for given, built in (({**fields, 'aux_data_len': 2}, head(9, words=2) + bytes(8)),
-                             ({**fields, 'aux_data_len': 1, 'aux_data': b'AB'}, head(9, words=1) + b'AB\x00\x00'),
-                             (info.records[0], PAST[14][2] + bytes(2))):
+        for given, octets, zeros in (({**fields, 'aux_data_len': 2}, head(9, words=2), 8),
+                                     ({**fields, 'aux_data_len': 1, 'aux_data': b'AB'}, head(9, words=1) + b'AB', 2),
+                                     (info.records[0], PAST[14][2], 2)):
             for value in (*UNSET, 'wireshark', 'scapy'):
+                built = octets + bytes(0 if value == 'scapy' else zeros)
                 with self.subTest(mimic=value, built=built.hex()), mimic(value):
                     with reported() as messages:
                         made = IGMPv3.from_fields(type=0x22, records=[given])
@@ -438,11 +450,9 @@ class TheInstalledScapyTests(unittest.TestCase):
         from pcapkit.protocols.internet.igmpv3.protocol import IGMPv3
         from pcapkit.protocols.internet.ipv4.protocol import IPv4
 
-        # Auxiliary Data the message holds aside, of which Scapy 2.8.0 reads none (#3459)
+        # Auxiliary Data too, of which Scapy 2.8.0 reads none, past the message or not (#3459)
         for case in PAST:
             heads, count, tail = case[:3]
-            if any(each[1] for each in heads) or (len(tail) >= 8 and tail[1] and len(tail) > 8 + 4 * tail[3]):
-                continue
             raw = message(case)
             frame = wire.ipv4(raw, proto=2)
             with self.subTest(records=len(heads), count=count, tail=tail.hex()), \
@@ -455,9 +465,11 @@ class TheInstalledScapyTests(unittest.TestCase):
                 ours = layer.info
                 # the group records alike, and a Raw among Scapy's records the Report's payload here
                 records = [item for item in theirs.records if isinstance(item, IGMPv3_MR_Group)]
-                self.assertEqual([(item.numsrc, [str(each) for each in item.srcaddrs]) for item in records],
-                                 [(each.num_sources, [str(address) for address in each.sources])
-                                  for each in ours.records])
+                self.assertEqual([(item.rtype, item.auxdlen, item.numsrc, item.maddr,
+                                   [str(each) for each in item.srcaddrs]) for item in records],
+                                 [(each.record_type, each.aux_data_len, each.num_sources, str(each.multicast_address),
+                                   [str(address) for address in each.sources]) for each in ours.records])
+                self.assertEqual([each.aux_data for each in ours.records], [b''] * len(ours.records))
                 raws = b''.join(item.load for item in theirs.records if isinstance(item, Raw))
                 self.assertEqual(raws + bytes(theirs.payload), layer.payload.data)
                 if not tail:
