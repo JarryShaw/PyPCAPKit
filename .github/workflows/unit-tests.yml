@@ -122,9 +122,16 @@ jobs:
         id: checkout
         continue-on-error: ${{ matrix.ktlo == true }}
 
+      # #3480: on a KTLO leg setup-python and the install are capped too, as
+      # `Run unit tests` is (#3479), so a hang there fails as a warning rather
+      # than running into the job's cap. Their 1 and 3 minutes, with the tests'
+      # 40, leave the job's other steps 1 of its 45; they took at most 0.57 and
+      # 1.93 (jobs 144428852674 and 143996526719), and the rest 0.37 (job
+      # 146783065690). A supported leg's caps are the job's.
       - uses: actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0 # v7.1.0
         id: python
         continue-on-error: ${{ matrix.ktlo == true }}
+        timeout-minutes: ${{ matrix.ktlo && 1 || 45 }}
         with:
           python-version: ${{ matrix.python-version }}
           cache: pip
@@ -160,6 +167,7 @@ jobs:
         id: install
         if: ${{ steps.python.outcome == 'success' }}
         continue-on-error: ${{ matrix.ktlo == true }}
+        timeout-minutes: ${{ matrix.ktlo && 3 || 45 }}
         shell: bash
         env:
           LEG: Python ${{ matrix.python-version }}${{ matrix.ktlo && ' (KTLO, non-blocking)' || '' }}

@@ -53,6 +53,8 @@ MATRIX_SITES = {
     ('pypcap-parity', 'Install package, test and generator dependencies'):
         'test,Scapy,DPKT,cli,PyShark,PyPCAP,PyPCAPFile',
 }
+#: The matrix sites' caps: ``test``'s is less on a KTLO leg alone (#3480).
+MATRIX_CAPS = {'test': '${{ matrix.ktlo && 3 || 45 }}'}
 #: The jobs on ``latest`` alone, which have no KTLO leg; each step sets ``error``.
 LATEST_SITES = {
     ('unittest-ordering', 'Install package and test dependencies'): 'test,DPKT,crypto,NGAP',
@@ -78,7 +80,8 @@ INLINE = ('pip-install.log', 'did not install on', "s/^ERROR: //p")
 #: The covered steps outside ``unit-tests.yml``, as ``(workflow, job)``, each step whole,
 #: and its job's ``ANNOTATION_LEVEL``. The experimental legs are never blocking, so
 #: always ``warning``; Compat's KTLO legs take ``warning`` as ``test``'s do. Compat
-#: installs no extra, and its step keeps the default shell.
+#: installs no extra, its step keeps the default shell, and its cap is less on a KTLO
+#: leg alone (#3480).
 ELSEWHERE = {
     ('experimental.yml', 'experimental'): ({
         'name': 'Install package and test dependencies',
@@ -106,6 +109,7 @@ ELSEWHERE = {
         'id': 'install',
         'if': "${{ steps.python.outcome == 'success' }}",
         'continue-on-error': '${{ matrix.ktlo == true }}',
+        'timeout-minutes': '${{ matrix.ktlo && 2 || 10 }}',
         'env': {'LEG': MATRIX_LEG},
         'run': 'python util/pip_install.py -e .',
     }, MATRIX_LEVEL),
@@ -303,7 +307,7 @@ class TestTheStepsRunTheScript(unittest.TestCase):
                 self.assertEqual(step['continue-on-error'], '${{ matrix.ktlo == true }}')
                 self.assertEqual(step['env'], {'LEG': MATRIX_LEG})
                 self.assertEqual(step.get('shell'), None if job_id == 'pypcap-parity' else 'bash')
-                self.assertNotIn('timeout-minutes', step)
+                self.assertEqual(step.get('timeout-minutes'), MATRIX_CAPS.get(job_id))
                 self.assertEqual(job(WORKFLOW, job_id)['env']['ANNOTATION_LEVEL'], MATRIX_LEVEL)
 
     def test_the_latest_sites_annotate_at_error_on_their_own_version(self) -> None:

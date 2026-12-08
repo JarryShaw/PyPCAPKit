@@ -439,7 +439,8 @@ def _parse_steps(section: 'str') -> 'list[dict[str, Any]]':
     A cap written as an expression differs by leg, and the job's spec does not say
     which leg a name ran, so it reads as none, as an uncapped step's does.
     unit-tests.yml's ``test``, ``integration`` and ``pypcap-parity`` test steps
-    write one (#3479).
+    write one (#3479), as do ``test``'s install and python-compatibility.yml's
+    ``compatibility`` steps (#3480).
 
     """
     found = []  # type: list[dict[str, Any]]

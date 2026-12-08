@@ -87,10 +87,19 @@ jobs:
     # The KTLO legs, required by nothing, are left out of that matrix.
     # `!cancelled()` replaces the implicit `success()`, so a failed `changes`,
     # whose `light` is then empty, runs every leg in full.
+    #
+    # #3480: 10 minutes, where GitHub's default is 360. A job past its cap is
+    # cancelled and reads red, as in unit-tests.yml's `test` (#3479), so a KTLO
+    # leg's setup-python, install and two checks are capped too, at 2, 2, 1 and
+    # 1, leaving the rest 4. They took at most 0.20, 0.18, 0.05 and 0.02 minutes
+    # (jobs 143962616236, 143964192637, 146785337665 and 145522297343), and the
+    # rest 0.73 of the slowest leg's 1.05 (job 146785337665). A supported leg's
+    # caps are the job's.
     name: Compat Python ${{ matrix.python-version }}${{ matrix.ktlo && ' (KTLO)' || '' }}
     needs: [python-versions, changes]
     if: ${{ !cancelled() && needs.python-versions.result == 'success' }}
     runs-on: ${{ matrix.os || 'ubuntu-latest' }}
+    timeout-minutes: 10
     env:
       ANNOTATION_LEVEL: ${{ matrix.ktlo && 'warning' || 'error' }}
     strategy:
@@ -118,6 +127,7 @@ jobs:
         id: python
         if: ${{ needs.changes.outputs.light != 'true' }}
         continue-on-error: ${{ matrix.ktlo == true }}
+        timeout-minutes: ${{ matrix.ktlo && 2 || 10 }}
         with:
           python-version: ${{ matrix.python-version }}
 
@@ -129,6 +139,7 @@ jobs:
         id: install
         if: ${{ steps.python.outcome == 'success' }}
         continue-on-error: ${{ matrix.ktlo == true }}
+        timeout-minutes: ${{ matrix.ktlo && 2 || 10 }}
         env:
           LEG: Python ${{ matrix.python-version }}${{ matrix.ktlo && ' (KTLO, non-blocking)' || '' }}
         run: python util/pip_install.py -e .
@@ -143,6 +154,7 @@ jobs:
         id: verify
         if: ${{ steps.install.outcome == 'success' }}
         continue-on-error: ${{ matrix.ktlo == true }}
+        timeout-minutes: ${{ matrix.ktlo && 1 || 10 }}
         shell: bash
         env:
           LEG: Python ${{ matrix.python-version }}${{ matrix.ktlo && ' (KTLO, non-blocking)' || '' }}
@@ -170,6 +182,7 @@ jobs:
         id: compile-util
         if: ${{ steps.install.outcome == 'success' && matrix.python-version == '3.8' }}
         continue-on-error: ${{ matrix.ktlo == true }}
+        timeout-minutes: ${{ matrix.ktlo && 1 || 10 }}
         shell: bash
         env:
           LEG: Python ${{ matrix.python-version }}${{ matrix.ktlo && ' (KTLO, non-blocking)' || '' }}
