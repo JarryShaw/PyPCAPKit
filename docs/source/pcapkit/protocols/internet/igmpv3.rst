@@ -140,15 +140,20 @@ by the rules on :ref:`Engine Support <mimic-mode>`.
        :func:`~pcapkit.protocols.internet.igmpv3.schema.group_record_aux_data_length`
      - unset
      - it is the 32-bit words Aux Data Len counts past the record's sources,
-       read and rebuilt silently, as a receiver ignores them
-       (:rfc:`3376#section-4.2.6`, :rfc:`3376#section-4.2.10`). A fresh
-       construction writes ``aux_data`` filled out with zeros to the Aux Data
-       Len's. Auxiliary Data the message ends inside is as for the group
-       records past the message below
+       read and rebuilt silently, as a receiver ignores them, and a fresh
+       construction with any, or with a non-zero Aux Data Len, is refused, as
+       a sender includes none (:rfc:`3376#section-4.2.6`,
+       :rfc:`3376#section-4.2.10`). Auxiliary Data the message ends inside is
+       as for the group records past the message below
    * -
      - ``wireshark``
-     - as unset: ``dissect_v3_group_record`` reads ``adl*4`` octets of
-       Auxiliary Data, unflagged (:file:`dissectors/packet-igmp.c`)
+     - as unset, but a fresh construction with them is built, as
+       ``dissect_v3_group_record`` reads ``adl*4`` octets of Auxiliary Data,
+       unflagged: ``aux_data`` filled out with zeros to the words
+       ``aux_data_len`` counts, and refused past them, so the octets built are
+       those its data model holds. An Aux Data Len past 255, given or of
+       ``aux_data``'s whole words, is refused, as its octet holds no more
+       (:file:`dissectors/packet-igmp.c`)
    * -
      - ``dpkt``
      - as unset: ``IGMP`` reads the 8 octets every IGMP message opens with, and
@@ -163,7 +168,9 @@ by the rules on :ref:`Engine Support <mimic-mode>`.
        reads its second with Aux Data Len 85 and Multicast Address
        ``1.0.0.1``. A construction writes ``aux_data_len`` as given and
        ``aux_data`` whole, with no zeros filled out, as Scapy builds
-       ``auxdlen`` as given and a record's payload past its sources
+       ``auxdlen`` as given and a record's payload past its sources, and
+       refuses one past 255, given or of ``aux_data``'s whole words, as Scapy
+       refuses an ``auxdlen`` its ``ByteField`` cannot pack
        (:file:`scapy/layers/igmp.py`)
    * - IGMPv3, a Report's group records past the message,
        :meth:`IGMPv3._check_group_records

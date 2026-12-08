@@ -326,7 +326,8 @@ class IGMPv3(IGMPBase[Data_IGMPv3, Schema_IGMPv3],
                 a :class:`~pcapkit.protocols.internet.igmpv3.data.GroupRecord`
                 or a :obj:`dict` of the keyword arguments
                 :meth:`_make_group_record` takes; only meaningful for a
-                Report. A fresh construction is refused one whose sources the
+                Report. A fresh construction is refused one with Auxiliary
+                Data, see :meth:`_make_group_record`, and one whose sources the
                 octets built do not hold, see :meth:`_check_group_records`.
             payload: Payload of current instance: the Additional Data of a
                 Query (:rfc:`3376#section-4.1.10`) or a Report
@@ -344,7 +345,7 @@ class IGMPv3(IGMPBase[Data_IGMPv3, Schema_IGMPv3],
                 not an :obj:`int` from the length of ``records`` to 65535, or
                 ``num_sources`` one from the length of ``sources``; if
                 ``checksum`` or ``reserved_2`` is not two octets; if a
-                record's ``record_type`` is refused, see
+                record's ``record_type`` or Auxiliary Data is refused, see
                 :meth:`_make_group_record`; or if a fresh construction has a
                 ``payload``, as a sender includes no Additional Data
                 (:rfc:`3376#section-4.1.10`, :rfc:`3376#section-4.2.11`), but
@@ -357,7 +358,8 @@ class IGMPv3(IGMPBase[Data_IGMPv3, Schema_IGMPv3],
 
            A fresh construction of a Query or a Report with Additional Data is
            refused (:issue:`3452`), and so is one of a Report whose group
-           records or their sources run past it (:issue:`3458`).
+           records or their sources run past it (:issue:`3458`), or whose group
+           records hold Auxiliary Data (:issue:`3487`).
 
         """
         type_value = self._make_index(type, Enum_Type, bits=8, name='type')
@@ -593,19 +595,22 @@ class IGMPv3(IGMPBase[Data_IGMPv3, Schema_IGMPv3],
                 <pcapkit.protocols.internet.hip.protocol.HIP._make_param_locator_set>`'s
                 ``param``/keyword split).
             record_type: Record type.
-            aux_data_len: Auxiliary data length, in 32-bit words; derived
-                from ``aux_data`` when not given.
+            aux_data_len: Auxiliary data length, in 32-bit words, an :obj:`int`
+                from 0 to 255 (not a :obj:`bool`); the whole words of
+                ``aux_data`` when not given. A sender sets it to zero
+                (:rfc:`3376#section-4.2.10`).
             num_sources: Number of source addresses; derived from
                 ``sources`` when not given.
             multicast_address: Multicast address.
             sources: Source addresses.
-            aux_data: Auxiliary data; :rfc:`3376#section-4.2.10` requires an
-                IGMPv3 sender to leave this empty. A fresh construction fills it
-                out with zeros to the Aux Data Len's, where a rebuild writes the
-                octets read (:issue:`3458`). Under
-                :data:`~pcapkit.utilities.config.MIMIC` ``'scapy'``, it is written
-                whole and never filled out, as Scapy 2.8.0's ``IGMPv3_MR_Group``
-                has no Auxiliary Data and builds ``auxdlen`` as given (:issue:`3459`).
+            aux_data: Auxiliary data, which a sender includes none of
+                (:rfc:`3376#section-4.2.10`); a rebuild writes the octets read.
+                Under :data:`~pcapkit.utilities.config.MIMIC` ``'wireshark'``, a
+                construction fills it out with zeros to the words
+                ``aux_data_len`` counts, and its data model holds them
+                (:issue:`3458`). Under ``'scapy'``, it is written whole and never
+                filled out, as Scapy 2.8.0's ``IGMPv3_MR_Group`` has no Auxiliary
+                Data and builds ``auxdlen`` as given (:issue:`3459`).
             **kwargs: Arbitrary keyword arguments.
 
         Returns:
@@ -613,29 +618,50 @@ class IGMPv3(IGMPBase[Data_IGMPv3, Schema_IGMPv3],
 
         Raises:
             ProtocolError: If ``record_type`` is a name, a :obj:`bool`, or a
-                member or code outside 0 to 255.
+                member or code outside 0 to 255; if ``aux_data_len``, or the
+                whole words of ``aux_data`` where it is not given, is not an
+                :obj:`int` from 0 to 255, or is a :obj:`bool`, under every
+                :data:`~pcapkit.utilities.config.MIMIC` value, as Scapy 2.8.0
+                refuses an ``auxdlen`` past 255 too; or if a fresh construction
+                has a non-zero ``aux_data_len`` or any ``aux_data``, unless
+                :data:`~pcapkit.utilities.config.MIMIC` is ``'wireshark'``,
+                whose ``dissect_v3_group_record`` reads them unflagged, or
+                ``'scapy'``, and under ``'wireshark'`` if ``aux_data`` runs
+                past the words ``aux_data_len`` counts (:issue:`3487`).
+
+        .. versionchanged:: 1.10.0
+
+           A fresh construction with Auxiliary Data is refused, and one under
+           ``'wireshark'`` with octets past the words ``aux_data_len`` counts,
+           where it built octets its data model did not hold, and so is an Aux
+           Data Len past 255, where its octet wrapped (:issue:`3487`).
 
         """
-        # NOTE: Auxiliary Data a message ended inside rebuilds as read, so a fresh construction alone fills it out
-        # with zeros to its Aux Data Len, and its data model holds them (#3458); Scapy 2.8.0 fills none (#3459).
-        fill = constructing.get() == 'fields' and config.MIMIC != 'scapy'
+        # NOTE: A sender includes no Auxiliary Data and a receiver ignores it, so a parse and a rebuild keep it as read
+        # (RFC 3376 section 4.2.10, #3458, #3487); under Wireshark a construction builds the words counted, as made.
+        fresh = constructing.get() == 'fields' and config.MIMIC != 'scapy'
         if record is not None:
-            return Schema_GroupRecord(
-                record_type=record.record_type,
-                aux_data_len=record.aux_data_len,
-                num_sources=record.num_sources,
-                multicast_address=record.multicast_address,
-                sources=list(record.sources),
-                aux_data=record.aux_data.ljust(4 * record.aux_data_len, b'\x00') if fill else record.aux_data,
-            )
+            record_type, aux_data_len, num_sources = record.record_type, record.aux_data_len, record.num_sources
+            multicast_address, sources, aux_data = record.multicast_address, record.sources, record.aux_data
+        else:
+            record_type = self._make_index(record_type, Enum_RecordType, bits=8, name='record type')
+        # NOTE: Its octet holds no more words, given or of ``aux_data``, which Scapy 2.8.0 refuses too.
+        words = self._make_uint(len(aux_data) // 4 if aux_data_len is None else aux_data_len,
+                                bits=8, name='aux_data_len')
+        if fresh and config.MIMIC != 'wireshark' and (words or aux_data):
+            raise ProtocolError(f'{self.alias}: auxiliary data: {words!r} word(s) counted and {len(aux_data)} '
+                                'octet(s) given in a group record')
+        if fresh:
+            if len(aux_data) > 4 * words:
+                raise ProtocolError(f'{self.alias}: invalid aux_data: {len(aux_data)} octets for {words!r} word(s)')
+            aux_data = aux_data.ljust(4 * words, b'\x00')
 
         source_list = [] if sources is None else list(sources)
-        aux_data_len = len(aux_data) // 4 if aux_data_len is None else aux_data_len
         return Schema_GroupRecord(
-            record_type=self._make_index(record_type, Enum_RecordType, bits=8, name='record type'),
-            aux_data_len=aux_data_len,
+            record_type=record_type,
+            aux_data_len=words,
             num_sources=len(source_list) if num_sources is None else num_sources,
             multicast_address=multicast_address,
             sources=source_list,
-            aux_data=aux_data.ljust(4 * aux_data_len, b'\x00') if fill else aux_data,
+            aux_data=aux_data,
         )
