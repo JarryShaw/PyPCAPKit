@@ -437,8 +437,9 @@ def _parse_steps(section: 'str') -> 'list[dict[str, Any]]':
     """The named steps of one job section, with any step-level cap.
 
     A cap written as an expression differs by leg, and the job's spec does not say
-    which leg a name ran, so it reads as none, as an uncapped step's does. No
-    workflow writes one (#1732).
+    which leg a name ran, so it reads as none, as an uncapped step's does.
+    unit-tests.yml's ``test``, ``integration`` and ``pypcap-parity`` test steps
+    write one (#3479).
 
     """
     found = []  # type: list[dict[str, Any]]

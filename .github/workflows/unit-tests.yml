@@ -198,6 +198,7 @@ jobs:
         id: tests
         if: ${{ steps.install.outcome == 'success' }}
         continue-on-error: ${{ matrix.ktlo == true }}
+        timeout-minutes: ${{ matrix.ktlo && 40 || 45 }}
         # `--dist load` is pinned explicitly, so a change to xdist's default
         # cannot silently change how this suite is distributed. The durations
         # table and JUnit file are #1538's per-test timings.
@@ -238,11 +239,24 @@ jobs:
         # times to about equal shares: tests/protocols/internet and application;
         # misc, the rest of tests/protocols and tests/foundation, a shard for the
         # balance alone; tests/corekit and the rest.
+        #
+        # #3479: a job past its cap is cancelled, which no `continue-on-error`
+        # contains, and a step's cap signals its shell alone, so pytest writes no
+        # JUnit file (actions/runner `ProcessInvoker`, at 34c96b712). So on a KTLO
+        # leg GNU's `timeout` (#2020) sends the tests' process group SIGINT at 35
+        # minutes, SIGKILL 2 on: pytest writes its JUnit file, no later shard
+        # starts, and the step fails with exit 124, which `KTLO summary` warns of.
+        # The 40-minute cap is the backstop, and leaves the leg's other steps 5 of
+        # the job's minutes; they took at most 2.7 (job 143996526719). The tests
+        # took at most 25.4 (job 146807974717), but a runner about 4 times slow
+        # can pass 35, as that 3.10 job's took 36.7: such a leg ends as a warning
+        # with a partial run, not red. A supported leg's cap is the job's.
         env:
           COVERAGE: ${{ matrix.coverage }}
           HALF: ${{ matrix.half }}
           PART: ${{ matrix.part }}
           SHARDS: ${{ startsWith(matrix.python-version, 'pypy') && 'tests/protocols/internet tests/protocols/application | tests/protocols/misc tests/protocols tests/foundation | tests/corekit' || '' }}
+          KTLO_TIMEOUT: ${{ matrix.ktlo && '35m' || '' }}
         run: |
           skipped=
           selected=
@@ -270,15 +284,20 @@ jobs:
           for module in $selected; do
             set -- "$@" "$module"
           done
+          deadline=()
+          if [ -n "$KTLO_TIMEOUT" ]; then
+            gnu_timeout=$(command -v gnutimeout || command -v timeout)
+            deadline=("$gnu_timeout" --signal=INT --kill-after=2m "$KTLO_TIMEOUT")
+          fi
           if [ "$COVERAGE" = "true" ]; then
             # Logs every measured process and its parent, for the check below.
             COVERAGE_DEBUG=pid,process COVERAGE_DEBUG_FILE="$PWD/coverage-processes.log" \
             python util/cap_file_size.py python -m coverage run --rcfile=.github/coverage.toml -m pytest "$@"
           elif [ -n "$SHARDS" ]; then
             # #2005: #1963's script, on the leg's interpreter, under the one cap.
-            python util/cap_file_size.py python util/pytest_shards.py --part "$PART" "$SHARDS" -- python -m pytest "$@"
+            "${deadline[@]}" python util/cap_file_size.py python util/pytest_shards.py --part "$PART" "$SHARDS" -- python -m pytest "$@"
           else
-            python util/cap_file_size.py python -m pytest "$@"
+            "${deadline[@]}" python util/cap_file_size.py python -m pytest "$@"
           fi
 
       # #2751: a coverage leg measures one part of the suite -- `test`'s
@@ -623,13 +642,20 @@ jobs:
       # expansion would, but with no pathname expansion of a node ID.
       #
       # `-n logical` for the reason in `test`'s `Run unit tests` (#2571).
+      #
+      # #3479: on a KTLO leg, as in `Run unit tests`, GNU's `timeout` ends
+      # pytest at 20 minutes, under a 25-minute cap; the leg's tests took at
+      # most 2.2 minutes here (job 143998343604), and its other steps 1.3 (job
+      # 143411569772).
       - name: Run full test suite
         id: suite
         if: ${{ steps.install.outcome == 'success' }}
         continue-on-error: ${{ matrix.ktlo == true }}
+        timeout-minutes: ${{ matrix.ktlo && 25 || 45 }}
         shell: bash
         env:
           LATEST: ${{ matrix.python-version == needs.python-versions.outputs.latest }}
+          KTLO_TIMEOUT: ${{ matrix.ktlo && '20m' || '' }}
         run: |
           cannot_compute() {
             echo "::${ANNOTATION_LEVEL} title=Could not compute the fixture-tier selection::tests._tiers.fixture_tier_paths() failed -- see the traceback above. Refusing to fall back to a bare 'pytest -q', which would silently re-run the entire suite instead of failing loudly."
@@ -647,7 +673,12 @@ jobs:
           fi
           echo "Fixture-dependent selection: $selection"
           read -ra selection <<< "$selection"
-          python util/cap_file_size.py python -m pytest -q -n logical --dist load \
+          deadline=()
+          if [ -n "$KTLO_TIMEOUT" ]; then
+            gnu_timeout=$(command -v gnutimeout || command -v timeout)
+            deadline=("$gnu_timeout" --signal=INT --kill-after=2m "$KTLO_TIMEOUT")
+          fi
+          "${deadline[@]}" python util/cap_file_size.py python -m pytest -q -n logical --dist load \
             --durations=30 --durations-min=1.0 --junitxml="$RUNNER_TEMP/junit.xml" "${selection[@]}"
 
       # See the `test` job's step of the same name.
@@ -1035,9 +1066,16 @@ jobs:
       # #1672: this step is the KTLO cells' report, as `KTLO summary` is a KTLO
       # leg's in the matrix jobs, and an interpreter the setup step above could
       # not install fails here.
+      # #3479: GNU's `timeout`, as in `test`'s `Run unit tests`, ends a hung cell
+      # at 5 minutes, SIGINT then SIGKILL a minute on, so it fails as any cell
+      # does. The step's cap is the backstop, under the job's 30 with the apt
+      # steps' 4 and 10; the cells took at most 0.8 minutes (job 143998343468),
+      # and the job's other steps 8.2, mostly the supported cells (job
+      # 143664583319), of the 20 the cap leaves.
       - name: Run the KTLO cells (non-blocking)
         shell: bash
         continue-on-error: true
+        timeout-minutes: 10
         env:
           PYTHONS: ${{ needs.python-versions.outputs.engine-ktlo }}
           ANNOTATION_LEVEL: warning
@@ -1051,10 +1089,11 @@ jobs:
               echo "| --- | --- | --- | --- |"
             } | tee -a "$RUNNER_TEMP/job-summary.md" >> "$GITHUB_STEP_SUMMARY"
           fi
+          gnu_timeout=$(command -v gnutimeout || command -v timeout)
           failed=()
           for py in $PYTHONS; do
             echo "::group::Python $py ($ENGINE)"
-            if ! bash "$RUNNER_TEMP/engine-cell.sh" "$py"; then
+            if ! "$gnu_timeout" --signal=INT --kill-after=1m 5m bash "$RUNNER_TEMP/engine-cell.sh" "$py"; then
               failed+=("$py")
               echo "| $py | $ENGINE | | FAILED (KTLO, non-blocking) |" | tee -a "$RUNNER_TEMP/job-summary.md" >> "$GITHUB_STEP_SUMMARY"
             fi
@@ -1246,11 +1285,17 @@ jobs:
 
       # See the `integration` job's step of the same name. #1958: no leg here
       # is `latest`, so each runs the `ALL` tier's part of the selection.
+      # #3479: its KTLO caps, under the job's 45 with the apt steps' 4 and 10;
+      # the leg's tests took at most 0.9 minutes (job 144330346403), and its
+      # other steps 2.4 (job 143972165292).
       - name: Run full test suite
         id: suite
         if: ${{ steps.install.outcome == 'success' }}
         continue-on-error: ${{ matrix.ktlo == true }}
+        timeout-minutes: ${{ matrix.ktlo && 25 || 45 }}
         shell: bash
+        env:
+          KTLO_TIMEOUT: ${{ matrix.ktlo && '20m' || '' }}
         run: |
           if ! selection=$(python -c "from tests._tiers import fixture_tier_paths; print(' '.join(fixture_tier_paths('ALL')))"); then
             echo "::${ANNOTATION_LEVEL} title=Could not compute the fixture-tier selection::tests._tiers.fixture_tier_paths() failed -- see the traceback above. Refusing to fall back to a bare 'pytest -q', which would silently re-run the entire suite instead of failing loudly."
@@ -1262,7 +1307,12 @@ jobs:
           fi
           echo "Fixture-dependent selection: $selection"
           read -ra selection <<< "$selection"
-          python util/cap_file_size.py python -m pytest -q -n logical --dist load "${selection[@]}"
+          deadline=()
+          if [ -n "$KTLO_TIMEOUT" ]; then
+            gnu_timeout=$(command -v gnutimeout || command -v timeout)
+            deadline=("$gnu_timeout" --signal=INT --kill-after=2m "$KTLO_TIMEOUT")
+          fi
+          "${deadline[@]}" python util/cap_file_size.py python -m pytest -q -n logical --dist load "${selection[@]}"
 
       # #1672: see the `test` job's step of the same name.
       - name: KTLO summary
