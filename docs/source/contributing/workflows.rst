@@ -826,8 +826,7 @@ many subtests it runs -- about 0.6 MB per unit leg (estimate) -- but the suite's
 ``tests=`` count includes subtests, so the review reads each testcase's ``time``. The
 ordering, ``gate``, ``engine-tests`` and ``pypcap-parity`` legs write no file, and nor
 does a leg killed at its cap, since pytest writes it at session end; a
-:ref:`KTLO <ktlo-tier>` leg's ``timeout`` ends that session first (:issue:`3479`), as
-the Windows leg's does where ``Check Git Bash's timeout`` passes (:issue:`3480`).
+:ref:`KTLO <ktlo-tier>` leg's ``timeout`` ends that session first (:issue:`3479`).
 
 A HARD threshold fails the run with status 1, and GitHub emails a scheduled
 workflow's failure to whoever last edited its cron line; a WARN is an annotation. A
@@ -1647,24 +1646,11 @@ per line, and each xdist worker parses the same command line. Git Bash hands the
 ``python`` in the runner's ``D:\a\_temp`` form unchanged, as it does ``--junitxml``'s.
 None of the Linux containment above runs there: Windows has no cgroup scope, ``prlimit`` or ``RLIMIT_FSIZE``, so no
 :file:`util/cap_file_size.py`; no ``/proc`` for the resource monitor; and no process
-group for :file:`util/superseded.py`'s watcher, so a run superseded once the leg has
-started runs it to its end. Git Bash's ``timeout`` ends a hang, sending SIGINT
-at 55 minutes and SIGKILL 2 on, under the step's 60, so pytest still writes its JUnit
-file, where the step's cap would signal its shell alone (:issue:`3479`); the tests
-took at most 12.8 minutes (job 146650744174). Before them, ``Check Git Bash's
-timeout`` checks in seconds that ``timeout`` is GNU's and that its SIGINT reaches
-Python, and where it fails, it warns and the step's cap alone bounds the tests
-(:issue:`3480`):
-
-.. mermaid::
-
-   flowchart TD
-       I["Install package and test dependencies"] --> P["Check Git Bash's timeout"]
-       P -->|"GNU's, and its SIGINT reaches Python"| T["Run unit tests under timeout:<br/>SIGINT at 55 minutes, SIGKILL 2 on"]
-       P -->|"either fails: a warning"| C["Run unit tests with no timeout"]
-       T --> S["the step's 60-minute cap"]
-       C --> S
-
+group for :file:`util/superseded.py`'s watcher, so the step's cap bounds the tests, and
+a run superseded once the leg has started runs it to its end. Git Bash's ``timeout``
+cannot end them first, as a KTLO leg's does (:issue:`3479`): it is GNU's, but its
+SIGINT does not reach the native Python, and only the SIGKILL after it ends the
+process, so pytest writes no JUnit file either way (job 147014706584, :issue:`3480`).
 Python Versions' weekly job moves ``latest`` only to a branch setup-python builds for
 every label a job installs it on, but counts no job with ``continue-on-error: true``,
 so this leg never holds ``latest`` back for the blocking jobs.
