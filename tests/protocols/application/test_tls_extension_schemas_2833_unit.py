@@ -90,7 +90,7 @@ class ExtensionSchemaTests(unittest.TestCase):
                     # a leading vector (#3490) warn of the rule they break.
                     broken = {
                         ExtensionType.supported_groups: 'invalid named_group_list: an odd number of octets',
-                        ExtensionType.key_share: 'invalid extension_data: 1 octets after client_shares',
+                        ExtensionType.key_share: 'invalid extension_data: 1 octet after client_shares',
                     }
                     self.assertEqual(logs.messages, [('WARNING', f'TLS 1.2: [Extension {int(code)}] {broken[code]}')]
                                      if code in broken else [])

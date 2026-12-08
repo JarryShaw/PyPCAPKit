@@ -291,7 +291,8 @@ class ScapyTests(_Case):
             for value in OTHERS:
                 with self.subTest(case=case, mimic=value), mimic(value), reported() as messages:
                     self.assertEqual(TLS.from_data(info).data, wire)
-                report = f'invalid extension_data: {len(octets)} octets after server_share'
+                unit = 'octets' if len(octets) > 1 else 'octet'
+                report = f'invalid extension_data: {len(octets)} {unit} after server_share'
                 self.assertEqual([message.split(': ')[0] for message in messages if message.endswith(report)],
                                  ['logged', 'warned'] if value in STRICT else [], messages)
                 self.assertEqual(len(messages), 2 * (value in STRICT), messages)

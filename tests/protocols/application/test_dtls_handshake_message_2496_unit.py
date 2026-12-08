@@ -140,6 +140,16 @@ class FragmentBodyTests(unittest.TestCase):
             with self.subTest(case=name), self.assertRaisesRegex(ProtocolError, 'fragment_length'):
                 DTLS.from_fields(content_type=22, content=(self._fragment(body, offset, length),))
 
+    def test_the_refusal_counts_the_body(self) -> None:
+        """The refusal names the body's octets, a single one in the singular."""
+        from pcapkit.protocols.application.dtls.protocol import DTLS
+        from pcapkit.utilities.exceptions import ProtocolError
+
+        for body, count in ((BODY[:1], '1 octet'), (BODY[:3], '3 octets')):
+            pattern = rf'handshake fragment body of {count}, fragment_length 2$'
+            with self.subTest(count=count), self.assertRaisesRegex(ProtocolError, pattern):
+                DTLS.from_fields(content_type=22, content=(self._fragment(body, 0, 2),))
+
     def test_a_parsed_fragment_rebuilds_byte_exact(self) -> None:
         """A fragment's own body is never cut, even one whose range overruns
         its message (offset 5 + 10 > length 10)."""

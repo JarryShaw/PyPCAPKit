@@ -468,11 +468,18 @@ by the rules on :ref:`Engine Support <mimic-mode>`.
        :rfc:`9846#section-4.3.3`), a body of under two octets where its
        structure opens with a two-octet length or field, as a ``ClientHello``'s
        ``server_name`` (:rfc:`6066#section-3`) or a ``ServerHello``'s
-       ``key_share`` (:rfc:`9846#section-4.3.8`, :issue:`3447`), a body whose
-       leading vector's length it cuts or runs past, or which holds octets after
-       a vector ending its structure, as an empty ``ec_point_formats`` or a
-       ``supported_groups`` list longer than its body (:rfc:`9846#section-3.4`,
-       :issue:`3490`), an
+       ``key_share`` (:rfc:`9846#section-4.3.8`, :issue:`3447`), or shorter
+       than the field it opens with, as an empty ``status_request`` in a
+       ``ClientHello`` or ``Certificate`` or ``encrypted_client_hello`` in a
+       ``ClientHello`` (:rfc:`6066#section-8`, :rfc:`9846#section-4.4.2.1`,
+       :rfc:`9849#section-5`) and a ``NewSessionTicket``'s ``early_data`` of
+       under 4 octets (:rfc:`9846#section-4.3.10`, :issue:`3509`), a body
+       whose vectors' lengths, in turn, it cuts or runs past, or which holds
+       octets after a vector ending its structure, as an empty
+       ``ec_point_formats`` or a ``supported_groups`` list longer than its body
+       (:rfc:`9846#section-3.4`, :issue:`3490`) and a ``pre_shared_key``'s
+       ``binders`` after its ``identities`` (:rfc:`9846#section-4.3.11`,
+       :issue:`3509`), an
        ``encrypted_client_hello`` config's ``cipher_suites`` under 4 octets or
        of no whole number of 4-octet suites (:rfc:`9849#section-4`), the last
        four kept as the extension's octets where their structure does not read
@@ -508,12 +515,29 @@ by the rules on :ref:`Engine Support <mimic-mode>`.
        unset where an extension
        follows it, whose octets ``proto_tree_add_item`` reads on into, and
        refused ending its list, as the field is then read past the hello or
-       DTLS message the dissector bounds, which throws (:issue:`3447`). A body
-       whose leading vector's length it cuts or runs past, which
-       ``ssl_add_vector`` flags, or which holds octets after a vector ending its
-       structure, which ``ssl_end_vector`` flags, is as unset too, a
-       ``ServerHello``'s ``supported_groups``, a ``status_request_v2`` and a
-       TLS ``connection_id``, which unset keeps silently, among them; but
+       DTLS message the dissector bounds, which throws (:issue:`3447`). So is
+       an empty ``status_request`` in a ``ClientHello`` or TLS 1.3
+       ``Certificate`` and a ``NewSessionTicket``'s ``early_data`` of under 4
+       octets, which ``ssl_dissect_hnd_hello_ext_status_request``,
+       ``tls_dissect_hnd_certificate_status`` and
+       ``ssl_dissect_hnd_hello_ext_early_data`` read past the body, flagging
+       too much data, or a vector offset past the buffer's end where the octet
+       read is ``ocsp`` or ``ocsp_multi``. An empty ``encrypted_client_hello``
+       is refused where the ``ECHClientHello`` read from it runs past the
+       hello, as ``ssl_dissect_hnd_hello_ext_ech`` reads a ``type`` and an
+       ``outer`` one's ``enc`` and ``payload`` by their lengths alone, as
+       before a ``supported_versions``, and is as unset otherwise, as before a
+       ``renegotiation_info`` (:issue:`3509`). Ending an entry's list before
+       another ``CertificateEntry``, a ``status_request`` is refused, though
+       Wireshark reads on into that entry, flagging it, which :mod:`pcapkit`
+       does not follow, as the list is all the reader is given, and a record
+       keeps a ``Certificate`` undecoded (:issue:`2437`). A body whose vectors'
+       lengths, in turn, it cuts or runs past, which ``ssl_add_vector`` flags,
+       or which holds octets after a vector ending its structure, which
+       ``ssl_end_vector`` flags, is as unset too, a ``ServerHello``'s
+       ``supported_groups``, a ``status_request_v2``, a TLS ``connection_id``,
+       which unset keeps silently, and a ``pre_shared_key``'s ``binders``
+       (:issue:`3509`) among them; but
        ``ssl_dissect_hnd_hello_ext_ec_point_formats`` and
        ``ssl_dissect_hnd_hello_ext_connection_id`` read the length and the
        vector after it unbounded by the body, flagging it as too much data where
@@ -545,9 +569,11 @@ by the rules on :ref:`Engine Support <mimic-mode>`.
      - ``dpkt``
      - a TLS extension's is read and built, as ``parse_extensions`` keeps each
        ``extension_data`` of a hello raw, a body its RFC defines empty holding
-       octets included, and ``TLSCertificateRequest``, a
-       ``TLSUnknownHandshake``, reads no field of a ``CertificateRequest``
-       (:file:`dpkt/ssl.py`). ``TLSHandshake.unpack`` has no class for an
+       octets included, ``TLSCertificateRequest`` and ``TLSNewSessionTicket``,
+       each a ``TLSUnknownHandshake``, read no field of a ``CertificateRequest``
+       or ``NewSessionTicket``, and ``TLSCertificate`` reads a ``Certificate``
+       as certificates alone, with no extensions (:file:`dpkt/ssl.py`).
+       ``TLSHandshake.unpack`` has no class for an
        ``EncryptedExtensions``, raising ``SSL3Exception`` whatever it holds,
        which :mod:`pcapkit` does not follow, as that failure is the message
        type's rather than the octets'. A DTLS one's as unset, as DPKT dissects
@@ -568,7 +594,10 @@ by the rules on :ref:`Engine Support <mimic-mode>`.
        other value keeps as its octet, as no ``ServerNameList`` reads from it
        (:issue:`3425`, :issue:`3442`), any other body of one octet where the
        structure Scapy reads for its type in that message opens with a
-       two-octet length or field, an odd ``supported_versions``,
+       two-octet length or field, a ``NewSessionTicket``'s ``early_data`` of 1
+       to 3 octets, whose 4-octet ``max_early_data_size``
+       ``TLS_Ext_EarlyDataIndicationTicket`` reads past it (:issue:`3509`), an
+       odd ``supported_versions``,
        ``supported_groups`` or ``signature_algorithms`` (:issue:`3447`), one
        whose list length disagrees with the body where Scapy reads an odd
        number of its octets, the fewer of the length and the octets left
@@ -583,11 +612,16 @@ by the rules on :ref:`Engine Support <mimic-mode>`.
        :file:`scapy/layers/tls/keyexchange_tls13.py`,
        :file:`scapy/layers/tls/crypto/groups.py`). Of no octets, such a body
        reads silently, as the ``MayEnd`` length of its class ends the reading
-       (:file:`scapy/packet.py`), but for a ``key_share`` or
+       (:file:`scapy/packet.py`), as ``TLS_Ext_CSR`` does an empty
+       ``status_request`` and ``TLS_Ext_EarlyDataIndicationTicket`` an empty
+       ``early_data``, and ``TLS_Ext_Unknown`` keeps an empty
+       ``encrypted_client_hello`` (:issue:`3509`), but for a ``key_share`` or
        ``pre_shared_key``, whose row is above. So does any other body whose
-       leading vector's length it cuts, runs past or leaves octets after, as
-       ``Field.getfield`` reads what of the vector the body holds and the class
-       keeps the octets after it as its payload (:issue:`3490`). Scapy still
+       vectors' lengths, in turn, it cuts, runs past or leaves octets after, a
+       ``pre_shared_key``'s ``binders`` length it does not cut among them
+       (:issue:`3509`), as ``Field.getfield`` reads what of the vector the body
+       holds and the class keeps the octets after it as its payload
+       (:issue:`3490`). Scapy still
        reads a message before it and a record after it, which :mod:`pcapkit`
        does not follow, as a record that fails to decode is ``Raw`` with all
        after it (:mod:`pcapkit.protocols.application.tls.protocol`). A DTLS
