@@ -13,7 +13,8 @@ Under ``scapy``, the hello's first ``key_share`` reads from its entry, and the o
 ``ServerShareTail`` after the hello in the record's content, silently. A rebuild and a construction
 under any value write such a tail back after the entry, so each round trip is byte-exact, and
 already-encoded ``bytes`` after the hello as a message of their own. Unset, ``wireshark`` and
-``dpkt`` keep the octets as the extension's, as does a DTLS record under ``scapy``. The departures
+``dpkt`` keep the octets in the ``key_share``, as does a DTLS record under ``scapy``, which
+``test_tls_server_share_trailing_octets_3474_unit.py`` covers (#3474). The departures
 the row records: Scapy reads them as messages where a handshake class does, keeps the record's
 messages after the hello as its padding, and splits a later ``key_share``'s too. Where Scapy is
 installed, it reads each case as the row says, on the release CI pins alone (#3404). Every octet
@@ -42,8 +43,9 @@ __tier__ = 'LATEST'
 HAS_SCAPY = importlib.util.find_spec('scapy') is not None
 HAS_CRYPTOGRAPHY = importlib.util.find_spec('cryptography') is not None
 
-#: The values that keep the octets as the extension's.
+#: The values that keep the octets in the ``key_share``, and those of them that warn of them (#3474).
 OTHERS = (None, 'wireshark', 'dpkt')
+STRICT = (None, 'wireshark')
 
 #: The ``random`` of a ``HelloRetryRequest`` (RFC 9846 section 4.2.3).
 HRR_RANDOM = bytes.fromhex('cf21ad74e59a6111be1d8c021e65b891c2a211167abb8c5e079e09e2c8a8339c')
@@ -252,7 +254,8 @@ class ScapyTests(_Case):
             message = Handshake(msg_type=HandshakeType(2) if typed else 2, length=0, body=hello)
             fields = {'content_type': 22, 'version': 0x0303, 'content': (message, self.tail(b'\x00\x00'))}
             wire = tls_record(server_hello(SELECT, ext(51, X25519 + b'\x00\x00')))
-            for value in (*OTHERS, 'scapy'):
+            # NOTE: unset and wireshark refuse the octets on a construction (#3474).
+            for value in ('dpkt', 'scapy'):
                 with self.subTest(typed=typed, mimic=value), mimic(value), reported() as messages:
                     self.assertEqual(TLS.from_fields(**fields).data, wire)
                 self.assertEqual(messages, [])
@@ -278,7 +281,7 @@ class ScapyTests(_Case):
 
     def test_a_tail_rebuilds_under_every_value(self) -> None:
         """A record read under ``scapy`` rebuilds exactly under each value, as the tail says where
-        its octets go, whichever value writes it."""
+        its octets go, whichever value writes it; unset and ``wireshark`` warn of them (#3474)."""
         from pcapkit.protocols.application.tls.protocol import TLS
 
         for case, _, octets, wire, _, _, _ in cases():
@@ -288,12 +291,16 @@ class ScapyTests(_Case):
             for value in OTHERS:
                 with self.subTest(case=case, mimic=value), mimic(value), reported() as messages:
                     self.assertEqual(TLS.from_data(info).data, wire)
-                self.assertEqual(messages, [])
+                report = f'invalid extension_data: {len(octets)} octets after server_share'
+                self.assertEqual([message.split(': ')[0] for message in messages if message.endswith(report)],
+                                 ['logged', 'warned'] if value in STRICT else [], messages)
+                self.assertEqual(len(messages), 2 * (value in STRICT), messages)
 
     def test_the_controls_read_as_unset(self) -> None:
         """No octets after the entry, a ``HelloRetryRequest``, a key past its octets, and the octets
         after a ``key_share`` of another message, or after a later one of the hello."""
         from pcapkit.protocols.application.ssl.data import Handshake
+        from pcapkit.protocols.application.tls.protocol import TLS
 
         controls = {
             'no octets after the entry': server_hello(SELECT, ext(51, X25519)),
@@ -305,14 +312,18 @@ class ScapyTests(_Case):
         for name, message in controls.items():
             wire = tls_record(message)
             with self.subTest(case=name):
-                with mimic(None):
-                    unset = self.assertRoundTrips(wire)
+                # NOTE: unset warns of a later key_share's octets (#3474).
+                with mimic(None), warnings.catch_warnings():
+                    warnings.simplefilter('ignore')
+                    unset = TLS(wire, len(wire)).info
                 with mimic('scapy'):
                     info = self.assertRoundTrips(wire)
                 self.assertTrue(all(isinstance(item, Handshake) for item in info.content))
                 self.assertEqual(info.content, unset.content)
 
     def test_only_the_first_key_share_splits(self) -> None:
+        """The later one reads from its entry, keeping its octets as that ``key_share``'s (#3474)."""
+        from pcapkit.corekit.schema.declared_length import replay_declared
         from pcapkit.protocols.application.ssl.data import KeyShareServerHello
 
         wire = tls_record(server_hello(SELECT, ext(51, X25519 + b'\x01'), ext(51, X25519 + b'\x02')))
@@ -321,7 +332,9 @@ class ScapyTests(_Case):
         hello, octets = info.content
         first, second = self.key_shares(hello)
         self.assertIsInstance(first, KeyShareServerHello)
-        self.assertEqual((second, octets), (X25519 + b'\x02', self.tail(b'\x01')))
+        self.assertIsInstance(second, KeyShareServerHello)
+        self.assertEqual((replay_declared(first), replay_declared(second), octets),
+                         (None, X25519 + b'\x02', self.tail(b'\x01')))
 
     def test_a_tail_with_no_share_before_it_is_written_as_its_octets(self) -> None:
         """Only a ``KeyShareServerHello`` right before it takes a tail back; one after a body kept
@@ -413,35 +426,43 @@ class ScapyTests(_Case):
             TLS(wire, len(wire))
 
     def test_a_dtls_record_reads_as_unset(self) -> None:
+        """With no tail, as #3474's module has each value read it."""
         from pcapkit.protocols.application.dtls.protocol import DTLS
 
         tls = server_hello(SELECT, ext(51, X25519 + b'\x00\x00'))
         fields = b'\xfe\xfd' + tls[6:]
         message = b'\x02' + len(fields).to_bytes(3, 'big') + bytes(5) + len(fields).to_bytes(3, 'big')
         wire = b'\x16\xfe\xfd' + bytes(8) + vec(message + fields)
+        content = {}
         for value in (*OTHERS, 'scapy'):
-            with self.subTest(mimic=value), mimic(value), reported() as messages:
+            with self.subTest(mimic=value), mimic(value), warnings.catch_warnings():
+                warnings.simplefilter('ignore')
                 parsed = DTLS(wire, len(wire))
-                hello, = parsed.info.content
-                self.assertEqual(self.key_shares(hello), [X25519 + b'\x00\x00'])
                 self.assertEqual(DTLS.from_data(parsed.info).data, wire)
-                self.assertEqual(DTLS.from_fields(**self.fields(parsed.info)).data, wire)
-            self.assertEqual(messages, [])
+            content[value] = parsed.info.content
+        self.assertEqual(len(content['scapy']), 1)
+        self.assertEqual(content['scapy'], content[None])
 
 
 class OtherValueTests(_Case):
-    """Unset, ``wireshark`` and ``dpkt`` keep the octets as the extension's, silently."""
+    """Unset, ``wireshark`` and ``dpkt`` keep the octets in the ``key_share``, which reads from its
+    entry; #3474's module has what each reports."""
 
-    def test_each_keeps_the_extensions_octets(self) -> None:
+    def test_each_keeps_the_octets_in_the_key_share(self) -> None:
+        from pcapkit.corekit.schema.declared_length import replay_declared
         from pcapkit.protocols.application.ssl.data import Handshake
+        from pcapkit.protocols.application.tls.protocol import TLS
 
         for case, entry, octets, wire, before, after, _ in cases():
             for value in OTHERS:
-                with self.subTest(case=case, mimic=value), mimic(value):
-                    info = self.assertRoundTrips(wire)
+                with self.subTest(case=case, mimic=value), mimic(value), warnings.catch_warnings():
+                    warnings.simplefilter('ignore')
+                    info = TLS(wire, len(wire)).info
+                    self.assertEqual(TLS.from_data(info).data, wire)
                     self.assertEqual(len(info.content), len(before) + 1 + len(after))
                     self.assertTrue(all(isinstance(message, Handshake) for message in info.content))
-                    self.assertEqual(self.key_shares(info.content[len(before)]), [entry + octets])
+                    share, = self.key_shares(info.content[len(before)])
+                    self.assertEqual(replay_declared(share), entry + octets)
 
 
 class _Collect(logging.Handler):

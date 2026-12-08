@@ -914,6 +914,12 @@ def _extension_rules(ext_type: 'Enum_ExtensionType', data: 'Any', *,
         empty = {int(share.group) for share in shares if not share.key_exchange}
         if empty:
             yield 'invalid key_exchange: empty', ('scapy',) if empty & _SCAPY_CURVES else (), _WIRESHARK
+        declared = replay_declared(data) if isinstance(data, Data_KeyShareServerHello) else None
+        if declared is not None:
+            # NOTE: ssl_end_vector flags the octets after the entry with malformed_trailing_data,
+            # and Scapy reads them on as the record's next message (#3443, #3474).
+            size = len(declared) - 4 - len(shares[0].key_exchange)
+            yield f'invalid extension_data: {size} octets after server_share', (), _WIRESHARK
     elif isinstance(data, Data_ECHClientHelloOuter):  # RFC 9849, section 5
         if not data.payload:
             yield 'invalid payload: empty', (), ()
@@ -1178,7 +1184,8 @@ def _read_extension(proto: 'SSL', ext_type: 'Enum_ExtensionType', ext_data: 'byt
 
     Returns:
         The decoded ``extension_data``, or ``ext_data`` where its schema or parser
-        rejects it (:meth:`SSL._read_tls_extensions`).
+        rejects it (:meth:`SSL._read_tls_extensions`), but for a ``ServerHello``'s
+        ``key_share`` read from its ``KeyShareEntry`` (:func:`_read_server_share`).
 
     """
     # pylint: disable=protected-access
@@ -1194,7 +1201,39 @@ def _read_extension(proto: 'SSL', ext_type: 'Enum_ExtensionType', ext_data: 'byt
             schema = proto._read_ext_schema(ext_type, ext_data, msg_type=msg_type)
             return meth(ext_type, schema, msg_type=msg_type)
     except ProtocolError:
-        return ext_data
+        share = _read_server_share(proto, ext_type, ext_data, msg_type=msg_type)
+        return ext_data if share is None else share
+
+
+def _read_server_share(proto: 'SSL', ext_type: 'Enum_ExtensionType', ext_data: 'bytes', *,
+                       msg_type: 'Enum_HandshakeType') -> 'Optional[Data_KeyShareServerHello]':
+    """A ``ServerHello``'s ``key_share`` holding octets after its ``KeyShareEntry``, read
+    from the entry alone, as no ``KeyShareServerHello`` reads them (:rfc:`9846#section-4.3.8`,
+    :issue:`3474`).
+
+    The share keeps all of ``ext_data`` as ``__declared__``
+    (:func:`~pcapkit.corekit.schema.declared_length.keep_declared`), which a rebuild
+    writes, and :meth:`SSL._check_extension` reports the octets after the entry.
+
+    Args:
+        proto: Protocol reading the extension.
+        ext_type: Extension type.
+        ext_data: ``extension_data`` octets.
+        msg_type: Handshake message carrying the extension.
+
+    Returns:
+        The share; or :data:`None` where ``ext_data`` is no ``ServerHello``'s
+        ``key_share`` with octets after its entry, or the entry reads as no
+        ``KeyShareServerHello``.
+
+    """
+    if ext_type != Enum_ExtensionType.key_share or msg_type != Enum_HandshakeType.server_hello or len(ext_data) < 4:
+        return None
+    end = 4 + int.from_bytes(ext_data[2:4], 'big')
+    if end >= len(ext_data):
+        return None
+    share = _read_extension(proto, ext_type, ext_data[:end], msg_type=msg_type)
+    return keep_declared(share, ext_data) if isinstance(share, Data_KeyShareServerHello) else None
 
 
 def _server_share_index(hello: 'Any') -> 'Optional[int]':
@@ -1215,7 +1254,7 @@ def _with_extension(hello: 'Data_ServerHello', index: 'int', data: 'Data_Extensi
                             extensions=(*extensions[:index], extension, *extensions[index + 1:]))
 
 
-def _scapy_split(proto: 'SSL', hello: 'Any') -> 'Optional[tuple[Data_ServerHello, bytes]]':
+def _scapy_split(hello: 'Any') -> 'Optional[tuple[Data_ServerHello, bytes]]':
     """Scapy 2.8.0's reading of a TLS ``ServerHello`` whose first ``key_share`` holds octets
     after its ``KeyShareEntry``.
 
@@ -1223,33 +1262,24 @@ def _scapy_split(proto: 'SSL', hello: 'Any') -> 'Optional[tuple[Data_ServerHello
     ``KeyShareEntry.extract_padding`` hands back those after the entry as padding,
     which ``_TLSMsgListField.getfield`` reads as the record's next message
     (:file:`scapy/layers/tls/keyexchange_tls13.py`, :file:`scapy/layers/tls/record.py`).
-    The entry is read, and checked by :meth:`SSL._check_extension`, as a
-    ``key_share`` of it alone.
+    The entry is read, and checked by :meth:`SSL._check_extension`, as under any
+    value (:func:`_read_server_share`).
 
     Args:
-        proto: Protocol reading the hello.
         hello: A decoded handshake message body.
 
     Returns:
-        The hello with that ``key_share`` read from its entry, and the octets
+        The hello with that ``key_share`` of its entry alone, and the octets
         after the entry; or :data:`None` where Scapy reads no such octets.
 
     """
     index = _server_share_index(hello)
-    data = None if index is None else hello.extensions[index].data
-    if not isinstance(data, bytes) or len(data) < 4:
+    share = None if index is None else hello.extensions[index].data
+    declared = replay_declared(share)
+    if not isinstance(share, Data_KeyShareServerHello) or declared is None:
         return None
-    end = 4 + int.from_bytes(data[2:4], 'big')
-    if end >= len(data):
-        return None
-    msg_type = cast('Enum_HandshakeType', Enum_HandshakeType.server_hello)
-    ext_type = cast('Enum_ExtensionType', Enum_ExtensionType.key_share)
-    share = _read_extension(proto, ext_type, data[:end], msg_type=msg_type)
-    if not isinstance(share, Data_KeyShareServerHello):
-        return None
-    proto._check_extension(ext_type, share, msg_type=msg_type,  # pylint: disable=protected-access
-                           last=index == len(hello.extensions) - 1)
-    return _with_extension(hello, cast('int', index), share), data[end:]
+    entry = Data_KeyShareServerHello(server_share=share.server_share)
+    return _with_extension(hello, cast('int', index), entry), declared[4 + int.from_bytes(declared[2:4], 'big'):]
 
 
 def _scapy_rejoin(proto: 'SSL', messages: 'Iterable[Any]') -> 'list[Any]':
@@ -1440,7 +1470,10 @@ class SSL(Application[_PT, _ST], Generic[_PT, _ST]):  # pylint: disable=abstract
        in a ``ClientHello`` (:issue:`3357`) or another message
        (:issue:`3395`), and a body too short for the two-octet field its
        structure opens with, or an odd list of groups or signature schemes,
-       which ``'scapy'`` refuses where Scapy does (:issue:`3447`).
+       which ``'scapy'`` refuses where Scapy does (:issue:`3447`). So does a
+       ``ServerHello``'s ``key_share`` holding octets after its
+       ``KeyShareEntry``, which reads from the entry, but under ``'dpkt'`` and
+       ``'scapy'``, which read it on (:issue:`3474`).
 
     """
 
@@ -3204,7 +3237,10 @@ class SSL(Application[_PT, _ST], Generic[_PT, _ST]):  # pylint: disable=abstract
                             **kwargs: 'Any') -> 'Schema_KeyShareExtension':
         """Make a ``key_share`` extension.
 
-        ``data`` decides the structure when given, ``msg_type`` otherwise.
+        ``data`` decides the structure when given, ``msg_type`` otherwise. A
+        ``KeyShareServerHello`` keeping ``__declared__`` octets, as one read with
+        octets after its ``KeyShareEntry`` does, writes them as they are
+        (:issue:`3474`).
 
         Args:
             ext_type: Extension type.
@@ -3245,6 +3281,9 @@ class SSL(Application[_PT, _ST], Generic[_PT, _ST]):  # pylint: disable=abstract
         if isinstance(data, Data_KeyShareHelloRetryRequest):
             return Schema_KeyShareExtension(data=Schema_KeyShareHelloRetryRequest(selected_group=data.selected_group))
         if isinstance(data, Data_KeyShareServerHello):
+            declared = replay_declared(data)
+            if declared is not None:
+                return Schema_KeyShareExtension(data=declared)
             return Schema_KeyShareExtension(data=Schema_KeyShareServerHello(
                 server_share=_make_key_share_entry(data.server_share)))
         raise ProtocolError(f'{self.alias}: [Extension {ext_type}] no key_share structure for {msg_type!r}')
@@ -3655,7 +3694,7 @@ class SSL(Application[_PT, _ST], Generic[_PT, _ST]):  # pylint: disable=abstract
                     fragment_length=fragment_length, is_fragmented=is_fragmented,
                 ))
                 continue
-            split = _scapy_split(self, body) if self._mimic(('scapy',)) == 'refuse' else None
+            split = _scapy_split(body) if self._mimic(('scapy',)) == 'refuse' else None
             messages.append(Data_Handshake(msg_type=msg_type, length=length, body=body if split is None else split[0]))
             if split is not None:
                 # NOTE: Scapy 2.8.0 reads the octets after a ServerHello's KeyShareEntry as the
@@ -4007,7 +4046,9 @@ class SSL(Application[_PT, _ST], Generic[_PT, _ST]):  # pylint: disable=abstract
         :attr:`__extension__` registers. The framing delimits it, so one its
         schema or parser rejects with a
         :exc:`~pcapkit.utilities.exceptions.ProtocolError` is kept as its raw
-        octets rather than failing the message. Both run in a
+        octets rather than failing the message, but for a ``ServerHello``'s
+        ``key_share`` holding octets after its ``KeyShareEntry``, which reads
+        from the entry (:func:`_read_server_share`). Both run in a
         :class:`~pcapkit.utilities.exceptions.CaughtByCaller` block, so that
         error is quiet: nothing is logged and no exception hook installed.
         Each vector bound and value rule an extension breaks is then reported
@@ -4335,7 +4376,10 @@ class SSL(Application[_PT, _ST], Generic[_PT, _ST]):  # pylint: disable=abstract
                          msg_type: 'Enum_HandshakeType', last: 'bool' = False) -> 'None':
         """Report the vector bounds and value rules an extension breaks, through :meth:`_conform`.
 
-        Those of a decoded ``extension_data`` are :func:`_extension_rules`'s. A
+        Those of a decoded ``extension_data`` are :func:`_extension_rules`'s,
+        octets after a ``ServerHello``'s ``KeyShareEntry`` among them
+        (:func:`_read_server_share`, :issue:`3474`), which ``ssl_end_vector``
+        flags and Scapy reads on as the record's next message. A
         ``ClientHello``'s ``supported_versions``, a ``supported_groups`` or a
         ``signature_algorithms`` of an odd number of octets
         (:rfc:`9846#section-4.3.1`, :rfc:`9846#section-4.3.7`,
