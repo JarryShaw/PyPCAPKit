@@ -5,14 +5,16 @@ RFC 9777 section 5.2.12 has a receiver ignore the octets past a Report's last re
 ``MLDv2RecordField`` ends the records at those Number of Records counts, and inside a frame
 before one whose 20 octets ahead of its sources the message ends inside: no record is read
 from either. Unset, ``dpkt`` and ``scapy`` read those octets silently into the Report's
-``data``, whatever their length, and rebuild them byte-exactly. ``wireshark`` warns of them
-through ``anomalous`` on a parse, a rebuild and a construction, and builds them, where
-``dissect_mldrv2`` (``epan/dissectors/packet-icmpv6.c``), reading records to the end of the
-message whatever the count, ends the frame "Malformed Packet", as tshark 5.0.0 ends each
-case :data:`TAILS` marks so. Scapy 2.8.0 reads 20 octets or more past the last record a
-Report counts, where it counts one, as a further record, which pcapkit keeps as ``data``, as
-``TheInstalledScapyTests`` checks. A capture cut stays a short read. Every case builds its
-own octets, so this is the unit tier.
+``data``, whatever their length, and rebuild them byte-exactly, though a fresh construction
+with them is refused unset and under ``dpkt``, as a sender includes none (#3453).
+``wireshark`` warns of them through ``nonconforming`` on a parse and a rebuild, and refuses
+a fresh construction with them (#3453), where ``dissect_mldrv2``
+(``epan/dissectors/packet-icmpv6.c``), reading records to the end of the message whatever
+the count, ends the frame "Malformed Packet", as tshark 5.0.0 ends each case :data:`TAILS`
+marks so; it builds whole records. Scapy 2.8.0 reads 20 octets or more past the last record
+a Report counts, where it counts one, as a further record, which pcapkit keeps as ``data``,
+as ``TheInstalledScapyTests`` checks. A capture cut stays a short read. Every case builds
+its own octets, so this is the unit tier.
 
 """
 from __future__ import annotations
@@ -142,21 +144,23 @@ class AdditionalDataTests(unittest.TestCase):
                         self.assertEqual((len(layer.info.records), layer.info.data), (len(heads), tail))
                         self.rebuilds(packet, layer, raw, expected)
 
-    def test_a_construction_is_warned_of_under_wireshark_alone_and_built(self) -> None:
+    def test_a_construction_is_built_silently_under_wireshark_and_scapy(self) -> None:
         from pcapkit.protocols.internet.icmpv6.protocol import ICMPv6
 
         fields = [{'record_type': 4, 'aux_data': b'AUX!', 'multicast_address': 'ff02::1:3', 'sources': [SOURCE_2]},
                   {'multicast_address': 'ff02::1:3', 'sources': [SOURCE_1]}]
-        for value in VALUES:
+        # unset and ``dpkt`` refuse it, and ``wireshark`` where it ends the frame "Malformed Packet", as
+        # the #3453 module checks
+        for value in ('wireshark', 'scapy'):
             for tail, malformed in TAILS:
+                if value == 'wireshark' and malformed:
+                    continue
                 raw = report(leading(value), record(1, SOURCE_1)) + tail
                 with self.subTest(mimic=value, tail=tail.hex()), mimic(value), reported() as messages:
                     made = ICMPv6.from_fields(type=143, checksum=b'\xab\xcd',
                                               body={'flags': 0x8000, 'records': fields, 'data': tail})
                 self.assertEqual(bytes(made).hex(), raw.hex())
-                self.assertEqual(made.info.data, tail)
-                warned = value == 'wireshark' and malformed
-                self.assertEqual(messages, once(additional(len(tail), 2)) if warned else [])
+                self.assertEqual((made.info.data, messages), (tail, []))
 
     def test_a_count_past_the_records_present_reads_no_phantom_record(self) -> None:
         for heads in HEADS[1:]:
