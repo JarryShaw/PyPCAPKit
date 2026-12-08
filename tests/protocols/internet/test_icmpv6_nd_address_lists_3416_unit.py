@@ -298,7 +298,8 @@ class AddressListTests(ReadTestCase):
 
         On its own, ``scapy`` reads the end of the data as the message's, so the octets of an
         address it ends inside read as the next option, as Scapy reads them; their zeros read
-        as an option of Length 0, which is refused.
+        as an option of Length 0, which is refused. Behind IPv6 it reads a cut so too, but where
+        pcapkit refuses those octets, which it reads with the list to its Length, as unset (#3450).
 
         """
         from pcapkit.protocols.internet.icmpv6.data import AddressListOption, UnknownOption

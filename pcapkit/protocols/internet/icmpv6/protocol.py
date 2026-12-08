@@ -43,7 +43,7 @@ from pcapkit.corekit.schema.short_read import hoist_short_read
 from pcapkit.protocols.internet.icmp.protocol import ICMP
 from pcapkit.protocols.internet.icmpv6.const import (_WIRESHARK_MAX_DNAME_LEN, DNSSL_NAME_LIMIT,
                                                      IND_REQUIRED_OPTIONS,
-                                                     MLDV2_QUERY_SOURCES_OFFSET,
+                                                     MLDV2_QUERY_SOURCES_OFFSET, ND_MESSAGE_TYPES,
                                                      PREF64_PREFIX_LENGTH)
 from pcapkit.protocols.internet.icmpv6.data import AddressListOption as Data_AddressListOption
 from pcapkit.protocols.internet.icmpv6.data import \
@@ -147,9 +147,9 @@ from pcapkit.protocols.misc.no_payload.protocol import NoPayload
 from pcapkit.protocols.schema import Schema
 from pcapkit.utilities import config
 from pcapkit.utilities.conformance import nonconforming
-from pcapkit.utilities.contextvars import constructing
+from pcapkit.utilities.contextvars import constructing, scapy_reads_captured
 from pcapkit.utilities.exceptions import BaseError, CaughtByCaller, ProtocolError
-from pcapkit.utilities.warnings import RegistryWarning, warn
+from pcapkit.utilities.warnings import RegistryWarning, hold_warnings, warn
 
 if TYPE_CHECKING:
     from ipaddress import IPv6Address
@@ -418,6 +418,49 @@ class ICMPv6(ICMP[Data_ICMPv6, Schema_ICMPv6],
 
         """
         return ('ICMPv6',)
+
+    def unpack(self, length: 'Optional[int]' = None, **kwargs: 'Any') -> 'Data_ICMPv6':
+        """Unpack (parse) packet data.
+
+        Args:
+            length: Length of packet data.
+            **kwargs: Arbitrary keyword arguments.
+
+        Returns:
+            Parsed packet data.
+
+        Under :data:`~pcapkit.utilities.config.MIMIC` ``'scapy'``, a Neighbor
+        Discovery message the capture cuts short of ``length`` reads an RDNSS,
+        Source Address List or Target Address List option the cut lands in by
+        the whole addresses captured, the octets past them as the next option,
+        as Scapy 2.8.0 reads the octets captured as the whole message. Where
+        pcapkit refuses those octets, an option of Length 0 among them say,
+        the message is read again with the list to its Length, as unset, the
+        first read's warnings dropped (:issue:`3450`). So is the header that
+        :meth:`from_data` makes, which it reads again from its octets where it
+        holds raw items, so that the rebuild reads as the parse did.
+
+        .. versionadded:: 1.10.0
+
+        """
+        data = self._data
+        if (config.MIMIC != 'scapy' or length is None or len(data) >= length
+                or not data or data[0] not in ND_MESSAGE_TYPES):
+            return super().unpack(length, **kwargs)
+        header = self.__header__
+        with hold_warnings() as trial:
+            try:
+                with CaughtByCaller(ProtocolError):
+                    return super().unpack(length, **dict(kwargs, __packet__=dict(kwargs.get('__packet__') or {})))
+            except ProtocolError:
+                trial.discard = True
+        self.__header__ = header
+        self._file.seek(0)
+        token = scapy_reads_captured.set(False)
+        try:
+            return super().unpack(length, **kwargs)
+        finally:
+            scapy_reads_captured.reset(token)
 
     def read(self, length: 'Optional[int]' = None, *,
              __packet__: 'Optional[dict[str, Any]]' = None, **kwargs: 'Any') -> 'Data_ICMPv6':  # pylint: disable=unused-argument

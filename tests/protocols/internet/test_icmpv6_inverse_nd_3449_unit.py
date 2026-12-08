@@ -237,7 +237,10 @@ class InverseNeighborDiscoveryTests(ReadTestCase):
 
         In a frame, the cut is the capture's, so nothing is checked. On its own, the end of the
         data is the message's: a cut between options leaves a whole message lacking the options
-        past it, which is checked, and one inside the Reserved or an option is a cut.
+        past it, which is checked, and one inside the Reserved or an option is a cut. ``scapy``
+        reads a frame's cut inside an address list as the octets captured on their own, but
+        where pcapkit refuses those octets, which it reads with the list to its Length, as unset
+        (#3450).
 
         """
         from pcapkit.protocols.internet.icmpv6.protocol import ICMPv6
