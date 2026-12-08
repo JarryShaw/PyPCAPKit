@@ -66,6 +66,11 @@ _WIRESHARK = ('wireshark',)
 #: ``ssl_dissect_hnd_hello_ext_server_name`` and ``ssl_dissect_hnd_hello_ext_key_share``
 #: (:file:`epan/dissectors/packet-tls-utils.c`).
 _WIRESHARK_EMPTY_READ = frozenset({Enum_ExtensionType.server_name, Enum_ExtensionType.key_share})
+#: The extension types whose dissector in Wireshark's ``ssl_dissect_hnd_extension``
+#: reads a one-octet length and the vector after it unbounded by the body, on into
+#: the octets after it: ``ssl_dissect_hnd_hello_ext_ec_point_formats`` and
+#: ``ssl_dissect_hnd_hello_ext_connection_id`` (:file:`epan/dissectors/packet-tls-utils.c`).
+_WIRESHARK_UNBOUNDED = frozenset({Enum_ExtensionType.ec_point_formats, Enum_ExtensionType.connection_id})
 
 #: The content types a genuine record may carry. An allowlist rather than
 #: every :class:`~pcapkit.const.tls.content_type.ContentType` member: 0 is

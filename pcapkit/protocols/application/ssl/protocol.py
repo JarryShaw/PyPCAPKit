@@ -71,7 +71,7 @@ from pcapkit.protocols.application.ssl.const import (_DTLS10_COOKIE_MAX_LENGTH, 
                                                      _SESSION_ID_MAX_LENGTH,
                                                      _TLS13_RECORD_MAX_LENGTH, _TLS_VERSION_MAJOR,
                                                      _WIRE_CONTENT_TYPES, _WIRESHARK,
-                                                     _WIRESHARK_EMPTY_READ)
+                                                     _WIRESHARK_EMPTY_READ, _WIRESHARK_UNBOUNDED)
 from pcapkit.protocols.application.ssl.data import Alert as Data_Alert
 from pcapkit.protocols.application.ssl.data import \
     CertificateCompressionAlgorithms as Data_CertificateCompressionAlgorithms
@@ -971,21 +971,53 @@ def _leading_field(layout: 'Type[Schema]') -> 'Optional[tuple[str, int, Optional
     return name, field.length, vector
 
 
+def _leading_vector(layout: 'Type[Schema]') -> 'Optional[tuple[str, int, int, bool]]':
+    """The vector an ``extension_data`` structure's leading fixed fields lead to.
+
+    Args:
+        layout: The structure.
+
+    Returns:
+        The vector's name; the offset of its length; that length's width; and
+        whether the vector ends the structure. :data:`None` where a field of
+        another kind comes first, as a conditional one.
+
+    """
+    fields = list(layout.__fields__.items())
+    offset = 0
+    for index, (name, field) in enumerate(fields):
+        if isinstance(field, SchemaField):
+            inner = _leading_vector(field.schema)
+            if inner is None:
+                return None
+            vector, at, width, ends = inner
+            return vector, offset + at, width, ends and index == len(fields) - 1
+        if not isinstance(field, NumberField):
+            return None
+        if (name == 'length' or name.endswith('_length')) and index + 1 < len(fields):
+            return fields[index + 1][0], offset, field.length, index + 2 == len(fields)
+        offset += field.length
+    return None
+
+
 def _short_rules(ext_type: 'Enum_ExtensionType', msg_type: 'Enum_HandshakeType', data: 'bytes', *,
-                 dtls: 'bool', last: 'bool') -> 'Iterator[tuple[str, tuple[str, ...], tuple[str, ...]]]':
+                 dtls: 'bool', after: 'bytes') -> 'Iterator[tuple[str, tuple[str, ...], tuple[str, ...]]]':
     """The rules an ``extension_data`` kept as its octets breaks by its length alone.
 
     Its structure is the one :data:`~pcapkit.utilities.config.MIMIC` reads it
     by. A body of under two octets is too short for a structure opening with a
     two-octet field, and a list of two-octet items with an odd number of
-    octets holds no whole number of them.
+    octets holds no whole number of them. The vector its leading fixed fields
+    lead to (:func:`_leading_vector`) has its length cut by the body, or that
+    length runs past the body, or leaves octets after a vector ending the
+    structure (:rfc:`9846#section-3.4`, :issue:`3490`).
 
     Args:
         ext_type: Extension type.
         msg_type: Handshake message carrying the extension.
         data: The ``extension_data`` octets.
         dtls: Whether the record is DTLS's.
-        last: Whether the extension ends its list.
+        after: The octets of the extension list after the extension.
 
     Yields:
         What is wrong; the engines of :meth:`SSL._mimic` that refuse it; and
@@ -1004,12 +1036,32 @@ def _short_rules(ext_type: 'Enum_ExtensionType', msg_type: 'Enum_HandshakeType',
         wireshark = () if not data and ext_type in _WIRESHARK_EMPTY_READ else _WIRESHARK
         refused_by = ('scapy',) if data else ()
         if vector is None:
-            yield f'invalid {name}: shorter than 2 octets', refused_by + (wireshark if last else ()), wireshark
+            yield f'invalid {name}: shorter than 2 octets', refused_by + (() if after else wireshark), wireshark
         else:
             yield f'invalid {vector}: length cut', refused_by, wireshark
-    elif (layout in _PAIRED and len(data) > size and (len(data) - size) % 2
-          and int.from_bytes(data[:size], 'big') + size == len(data)):
-        yield f'invalid {vector}: an odd number of octets', ('scapy',), _WIRESHARK
+        return
+    framing = _leading_vector(layout) if layout is not None else None
+    if framing is None:
+        return
+    vector, offset, width, ends = framing
+    # NOTE: Wireshark reads such a type's length and vector on past the body, throwing past its list;
+    # ssl_add_vector and ssl_end_vector flag the others' (#3490).
+    octets = data[offset:] + after
+    past = ext_type in _WIRESHARK_UNBOUNDED and (not octets or 1 + octets[0] > len(octets))
+    wireshark = _WIRESHARK if past else ()
+    if len(data) < offset + width:
+        yield f'invalid {vector}: length cut', wireshark, _WIRESHARK
+        return
+    length = int.from_bytes(data[offset:offset + width], 'big')
+    left = len(data) - offset - width
+    # NOTE: Scapy reads as many of the length's octets as the body holds, failing on half an item (#3490).
+    scapy = ('scapy',) if layout in _PAIRED and min(length, left) % 2 else ()
+    if length > left:
+        yield f'invalid {vector}: length {length} runs past the {left} octets left', scapy + wireshark, _WIRESHARK
+    elif length < left and ends:
+        yield f'invalid extension_data: {left - length} octets after {vector}', scapy, _WIRESHARK
+    elif scapy:
+        yield f'invalid {vector}: an odd number of octets', scapy, _WIRESHARK
 
 
 def _ech_cipher_suites_lengths(data: 'bytes') -> 'Iterator[int]':
@@ -1474,6 +1526,9 @@ class SSL(Application[_PT, _ST], Generic[_PT, _ST]):  # pylint: disable=abstract
        ``ServerHello``'s ``key_share`` holding octets after its
        ``KeyShareEntry``, which reads from the entry, but in a TLS record
        under ``'dpkt'`` and ``'scapy'``, which read it on (:issue:`3474`).
+       So does a body too short for the one-octet length its structure opens
+       with, or whose leading vector's length disagrees with it
+       (:issue:`3490`).
 
     """
 
@@ -4082,7 +4137,7 @@ class SSL(Application[_PT, _ST], Generic[_PT, _ST]):  # pylint: disable=abstract
 
             ext_body = _read_extension(self, ext_type, ext_data, msg_type=msg_type)
             # NOTE: Outside _read_extension's block, so that a construction this refuses is not kept raw.
-            self._check_extension(ext_type, ext_body, msg_type=msg_type, last=pos == total)
+            self._check_extension(ext_type, ext_body, msg_type=msg_type, after=data[pos:])
             extensions.append(Data_Extension(type=ext_type, data=ext_body))
         return tuple(extensions)
 
@@ -4373,7 +4428,7 @@ class SSL(Application[_PT, _ST], Generic[_PT, _ST]):  # pylint: disable=abstract
             self._conform(f'invalid {message}.session_id: longer than {_SESSION_ID_MAX_LENGTH} octets')
 
     def _check_extension(self, ext_type: 'Enum_ExtensionType', data: 'Any', *,
-                         msg_type: 'Enum_HandshakeType', last: 'bool' = False) -> 'None':
+                         msg_type: 'Enum_HandshakeType', after: 'bytes') -> 'None':
         """Report the vector bounds and value rules an extension breaks, through :meth:`_conform`.
 
         Those of a decoded ``extension_data`` are :func:`_extension_rules`'s,
@@ -4384,7 +4439,10 @@ class SSL(Application[_PT, _ST], Generic[_PT, _ST]):  # pylint: disable=abstract
         ``signature_algorithms`` of an odd number of octets
         (:rfc:`9846#section-4.3.1`, :rfc:`9846#section-4.3.7`,
         :rfc:`9846#section-4.3.3`), a body too short for the two-octet field its
-        structure opens with (:func:`_short_rules`, :issue:`3447`), an
+        structure opens with (:func:`_short_rules`, :issue:`3447`), one whose
+        leading fields lead to a vector whose length the body cuts, runs past
+        the body, or leaves octets after where the vector ends the structure
+        (:rfc:`9846#section-3.4`, :issue:`3490`), an
         ``encrypted_client_hello`` config's ``cipher_suites`` of no whole number
         of 4-octet suites (:rfc:`9849#section-4`), and an ``extension_data``
         that holds octets where its RFC defines it empty in the message carrying it
@@ -4415,21 +4473,27 @@ class SSL(Application[_PT, _ST], Generic[_PT, _ST]):  # pylint: disable=abstract
         :rfc:`9846#section-4.3.11`), and reported as a short body where it is
         one. Under ``'scapy'``, another body of one octet too short for its
         structure is refused too, as ``Field.getfield`` reads past it
-        (:file:`scapy/fields.py`), and so is an odd list. Under
-        ``'wireshark'``, a short body is as unset, but for an empty
-        ``server_name`` or ``key_share``, which Wireshark reads silently, and
-        one whose structure opens with a field rather than a vector's length,
-        which is refused where it ends its list, as Wireshark then reads the
-        field past the octets it bounds.
+        (:file:`scapy/fields.py`), and so is an odd list, or a list of
+        two-octet items whose length disagrees with the body where Scapy reads
+        an odd number of octets of it. Under ``'wireshark'``, a short body is
+        as unset, but for an empty ``server_name`` or ``key_share``, which
+        Wireshark reads silently, and one whose structure opens with a field
+        rather than a vector's length, which is refused where it ends its list,
+        as Wireshark then reads the field past the octets it bounds; so is a
+        length that disagrees with the body, but for an ``ec_point_formats`` or
+        ``connection_id`` whose length Wireshark reads on past the extension
+        list (:data:`~pcapkit.protocols.application.ssl.const._WIRESHARK_UNBOUNDED`),
+        which is refused.
 
         Args:
             ext_type: Extension type.
             data: The decoded ``extension_data``, or its octets.
             msg_type: Handshake message carrying the extension.
-            last: Whether the extension ends its list.
+            after: The octets of the extension list after the extension, none
+                where it ends its list.
 
         """
-        ends_hello = last and msg_type == Enum_HandshakeType.client_hello
+        ends_hello = not after and msg_type == Enum_HandshakeType.client_hello
         for message, refused_by, flagged_by in _extension_rules(ext_type, data, ends_hello=ends_hello):
             self._conform(f'[Extension {ext_type}] {message}', refused_by=refused_by, flagged_by=flagged_by)
         if (isinstance(data, bytes) and ext_type == Enum_ExtensionType.encrypted_client_hello
@@ -4455,7 +4519,7 @@ class SSL(Application[_PT, _ST], Generic[_PT, _ST]):  # pylint: disable=abstract
             self._conform(f'[Extension {ext_type}] {unread}', refused_by=('scapy',))
         elif isinstance(data, bytes) and not empty:
             for message, refused_by, flagged_by in _short_rules(ext_type, msg_type, data,
-                                                                dtls=self._dtls, last=last):
+                                                                dtls=self._dtls, after=after):
                 self._conform(f'[Extension {ext_type}] {message}', refused_by=refused_by, flagged_by=flagged_by)
 
     def _conform(self, message: 'str', *, refused_by: 'tuple[str, ...]' = (),

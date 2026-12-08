@@ -17,8 +17,8 @@ Under ``scapy``, such a TLS hello is refused there alone (#3296), quietly: a rec
 raises, and one after a TCP header reads as ``Raw`` with all after it. A rebuild of one parsed unset
 passes, warning once, and a construction is refused. Unset, ``wireshark`` and ``dpkt`` read each
 hello on silently, as does a DTLS record under ``scapy``, as Scapy dissects no DTLS, but for a body
-too short for its first field, which #3447 has unset and ``wireshark`` report, and which its own
-module tests under them. Scapy reads a
+too short for its first field (#3447), or whose leading vector's length disagrees with it (#3490),
+which unset and ``wireshark`` report and their own modules test under them. Scapy reads a
 ``HelloRetryRequest`` as a ``TLSServerHello`` where no ``ClientHello`` offering TLS 1.3 came first in
 its session; it refuses each case here either way. Where Scapy is installed, it reads each case as
 the mimic does, on the release CI pins alone (#3404). Every octet string is built here.
@@ -60,12 +60,22 @@ SHORT = {
 }
 
 
+#: The hellos whose leading vector's length disagrees with the body, which #3490 has unset and
+#: ``wireshark`` warn of and tests in its own module.
+MISMATCHED = frozenset({
+    'ClientHello, client_shares past its octets', 'ClientHello, client_shares short of its entry',
+    'ClientHello, identities past its octets', 'ServerHello, 2-octet key_share', 'ServerHello, 3-octet key_share',
+    'ServerHello, a key past its octets',
+})
+
+
 def reports(value: 'Optional[str]', hello: str, *, dtls: bool = False) -> bool:
-    """Whether ``value`` reports ``hello`` as too short for its first field (#3447): a DTLS
-    record under ``dpkt`` or ``scapy`` reads as unset."""
-    if hello not in SHORT or (value == 'dpkt' and not dtls):
+    """Whether ``value`` reports ``hello`` as too short for its first field (#3447), or its leading
+    vector's length as disagreeing with it (#3490): a DTLS record under ``dpkt`` or ``scapy`` reads
+    as unset."""
+    if (hello not in SHORT and hello not in MISMATCHED) or (value == 'dpkt' and not dtls):
         return False
-    return value != 'wireshark' or SHORT[hello] != 'accept'
+    return value != 'wireshark' or SHORT.get(hello) != 'accept'
 
 #: The ``random`` of a ``HelloRetryRequest`` (RFC 9846 section 4.2.3).
 HRR_RANDOM = bytes.fromhex('cf21ad74e59a6111be1d8c021e65b891c2a211167abb8c5e079e09e2c8a8339c')
@@ -569,7 +579,8 @@ class ScapyTests(_Case):
 
 
 class OtherValueTests(_Case):
-    """Unset, ``wireshark`` and ``dpkt`` read each hello on, silently, but those of :data:`SHORT`."""
+    """Unset, ``wireshark`` and ``dpkt`` read each hello on, silently, but those of :data:`SHORT`
+    and :data:`MISMATCHED`."""
 
     def check(self, value: 'Optional[str]', hello: str, data: 'Any', body: bytes, model: str) -> None:
         """``data`` is ``body`` as ``value`` reads it: as its octets, or decoded as ``model``.

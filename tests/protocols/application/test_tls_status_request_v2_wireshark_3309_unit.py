@@ -182,7 +182,7 @@ class WiresharkReadTests(unittest.TestCase):
                     ext, = proto._read_tls_extensions(_ext(17, LIST), msg_type=msg_type)  # pylint: disable=protected-access
                     self.assertEqual(ext.data, LIST)
 
-    def test_a_body_the_structure_does_not_take_stays_raw_and_quiet(self) -> None:
+    def test_a_body_the_structure_does_not_take_stays_raw(self) -> None:
         from pcapkit.utilities.logging import logger
 
         proto = _proto(dtls=False)
@@ -192,18 +192,22 @@ class WiresharkReadTests(unittest.TestCase):
         self.assertEqual(ext.data, b'\x00')
         self.assertEqual(logs.messages, [('WARNING', 'TLS 1.2: [Extension 17] invalid certificate_status_req_list: '
                                                      'length cut')])
-        for name, body in (
-                ('a list past the body', b'\x00\x09' + _item(1, BARE)),
-                ('a status type alone', _vec(b'\x01')),
-                ('a request past its list', _vec(_item(1, BARE)[:-1])),
-                ('a responder past its list', _vec(_item(1, b'\x00\x09' + RESPONDER + _vec(b'')))),
-                ('octets after the list', LIST + b'\x00'),
+        # NOTE: a list length disagreeing with the body is flagged by ssl_add_vector or ssl_end_vector (#3490).
+        for name, body, flagged in (
+                ('a list past the body', b'\x00\x09' + _item(1, BARE),
+                 'invalid certificate_status_req_list: length 9 runs past the 7 octets left'),
+                ('a status type alone', _vec(b'\x01'), None),
+                ('a request past its list', _vec(_item(1, BARE)[:-1]), None),
+                ('a responder past its list', _vec(_item(1, b'\x00\x09' + RESPONDER + _vec(b''))), None),
+                ('octets after the list', LIST + b'\x00',
+                 'invalid extension_data: 1 octets after certificate_status_req_list'),
         ):
             with self.subTest(case=name), mimic('wireshark'), capture(logger) as logs:
                 ext, = proto._read_tls_extensions(_ext(17, body), msg_type=CH)  # pylint: disable=protected-access
                 self.assertEqual(ext.data, body)
                 self.assertEqual(proto._make_tls_extensions([ext], msg_type=CH), _ext(17, body))  # pylint: disable=protected-access
-                self.assertEqual(logs.messages, [])
+                warned = [] if flagged is None else [('WARNING', f'TLS 1.2: [Extension 17] {flagged}')]
+                self.assertEqual(logs.messages, warned)
 
     def test_an_empty_list_warns_and_is_refused_on_a_construction(self) -> None:
         """``ssl_add_vector`` flags a list under its minimum of 1 and reads on, which is as unset (#3316)."""
