@@ -595,8 +595,9 @@ class IGMPv3(IGMPBase[Data_IGMPv3, Schema_IGMPv3],
                 <pcapkit.protocols.internet.hip.protocol.HIP._make_param_locator_set>`'s
                 ``param``/keyword split).
             record_type: Record type.
-            aux_data_len: Auxiliary data length, in 32-bit words; the whole
-                words of ``aux_data`` when not given. A sender sets it to zero
+            aux_data_len: Auxiliary data length, in 32-bit words, an :obj:`int`
+                from 0 to 255 (not a :obj:`bool`); the whole words of
+                ``aux_data`` when not given. A sender sets it to zero
                 (:rfc:`3376#section-4.2.10`).
             num_sources: Number of source addresses; derived from
                 ``sources`` when not given.
@@ -617,8 +618,12 @@ class IGMPv3(IGMPBase[Data_IGMPv3, Schema_IGMPv3],
 
         Raises:
             ProtocolError: If ``record_type`` is a name, a :obj:`bool`, or a
-                member or code outside 0 to 255; or if a fresh construction has
-                a non-zero ``aux_data_len`` or any ``aux_data``, unless
+                member or code outside 0 to 255; if ``aux_data_len``, or the
+                whole words of ``aux_data`` where it is not given, is not an
+                :obj:`int` from 0 to 255, or is a :obj:`bool`, under every
+                :data:`~pcapkit.utilities.config.MIMIC` value, as Scapy 2.8.0
+                refuses an ``auxdlen`` past 255 too; or if a fresh construction
+                has a non-zero ``aux_data_len`` or any ``aux_data``, unless
                 :data:`~pcapkit.utilities.config.MIMIC` is ``'wireshark'``,
                 whose ``dissect_v3_group_record`` reads them unflagged, or
                 ``'scapy'``, and under ``'wireshark'`` if ``aux_data`` runs
@@ -628,7 +633,8 @@ class IGMPv3(IGMPBase[Data_IGMPv3, Schema_IGMPv3],
 
            A fresh construction with Auxiliary Data is refused, and one under
            ``'wireshark'`` with octets past the words ``aux_data_len`` counts,
-           where it built octets its data model did not hold (:issue:`3487`).
+           where it built octets its data model did not hold, and so is an Aux
+           Data Len past 255, where its octet wrapped (:issue:`3487`).
 
         """
         # NOTE: A sender includes no Auxiliary Data and a receiver ignores it, so a parse and a rebuild keep it as read
@@ -639,7 +645,9 @@ class IGMPv3(IGMPBase[Data_IGMPv3, Schema_IGMPv3],
             multicast_address, sources, aux_data = record.multicast_address, record.sources, record.aux_data
         else:
             record_type = self._make_index(record_type, Enum_RecordType, bits=8, name='record type')
-        words = len(aux_data) // 4 if aux_data_len is None else aux_data_len
+        # NOTE: Its octet holds no more words, given or of ``aux_data``, which Scapy 2.8.0 refuses too.
+        words = self._make_uint(len(aux_data) // 4 if aux_data_len is None else aux_data_len,
+                                bits=8, name='aux_data_len')
         if fresh and config.MIMIC != 'wireshark' and (words or aux_data):
             raise ProtocolError(f'{self.alias}: auxiliary data: {words!r} word(s) counted and {len(aux_data)} '
                                 'octet(s) given in a group record')

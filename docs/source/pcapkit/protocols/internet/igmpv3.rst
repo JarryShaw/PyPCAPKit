@@ -151,7 +151,9 @@ by the rules on :ref:`Engine Support <mimic-mode>`.
        ``dissect_v3_group_record`` reads ``adl*4`` octets of Auxiliary Data,
        unflagged: ``aux_data`` filled out with zeros to the words
        ``aux_data_len`` counts, and refused past them, so the octets built are
-       those its data model holds (:file:`dissectors/packet-igmp.c`)
+       those its data model holds. An Aux Data Len past 255, given or of
+       ``aux_data``'s whole words, is refused, as its octet holds no more
+       (:file:`dissectors/packet-igmp.c`)
    * -
      - ``dpkt``
      - as unset: ``IGMP`` reads the 8 octets every IGMP message opens with, and
@@ -166,7 +168,9 @@ by the rules on :ref:`Engine Support <mimic-mode>`.
        reads its second with Aux Data Len 85 and Multicast Address
        ``1.0.0.1``. A construction writes ``aux_data_len`` as given and
        ``aux_data`` whole, with no zeros filled out, as Scapy builds
-       ``auxdlen`` as given and a record's payload past its sources
+       ``auxdlen`` as given and a record's payload past its sources, and
+       refuses one past 255, given or of ``aux_data``'s whole words, as Scapy
+       refuses an ``auxdlen`` its ``ByteField`` cannot pack
        (:file:`scapy/layers/igmp.py`)
    * - IGMPv3, a Report's group records past the message,
        :meth:`IGMPv3._check_group_records
