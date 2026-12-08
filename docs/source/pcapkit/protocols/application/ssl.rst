@@ -468,10 +468,14 @@ by the rules on :ref:`Engine Support <mimic-mode>`.
        :rfc:`9846#section-4.3.3`), a body of under two octets where its
        structure opens with a two-octet length or field, as a ``ClientHello``'s
        ``server_name`` (:rfc:`6066#section-3`) or a ``ServerHello``'s
-       ``key_share`` (:rfc:`9846#section-4.3.8`, :issue:`3447`), an
+       ``key_share`` (:rfc:`9846#section-4.3.8`, :issue:`3447`), a body whose
+       leading vector's length it cuts or runs past, or which holds octets after
+       a vector ending its structure, as an empty ``ec_point_formats`` or a
+       ``supported_groups`` list longer than its body (:rfc:`9846#section-3.4`,
+       :issue:`3490`), an
        ``encrypted_client_hello`` config's ``cipher_suites`` under 4 octets or
        of no whole number of 4-octet suites (:rfc:`9849#section-4`), the last
-       three kept as the extension's octets where their structure does not read
+       four kept as the extension's octets where their structure does not read
        them, and a body holding octets, kept as them,
        where its RFC defines it empty in the message carrying it -- a
        ``ClientHello``'s ``signed_certificate_timestamp``,
@@ -504,7 +508,17 @@ by the rules on :ref:`Engine Support <mimic-mode>`.
        unset where an extension
        follows it, whose octets ``proto_tree_add_item`` reads on into, and
        refused ending its list, as the field is then read past the hello or
-       DTLS message the dissector bounds, which throws (:issue:`3447`).
+       DTLS message the dissector bounds, which throws (:issue:`3447`). A body
+       whose leading vector's length it cuts or runs past, which
+       ``ssl_add_vector`` flags, or which holds octets after a vector ending its
+       structure, which ``ssl_end_vector`` flags, is as unset too, a
+       ``ServerHello``'s ``supported_groups``, a ``status_request_v2`` and a
+       TLS ``connection_id``, which unset keeps silently, among them; but
+       ``ssl_dissect_hnd_hello_ext_ec_point_formats`` and
+       ``ssl_dissect_hnd_hello_ext_connection_id`` read the length and the
+       vector after it unbounded by the body, flagging it as too much data where
+       the read stays inside the extension list, and throwing where it runs
+       past it, which is refused (:issue:`3490`).
        Wireshark reads a TLS ``ServerHello``, ``HelloRetryRequest`` or
        ``EncryptedExtensions`` in its whole segment instead, reading on into a
        message or record after it, flagging it, which :mod:`pcapkit` does not
@@ -555,7 +569,10 @@ by the rules on :ref:`Engine Support <mimic-mode>`.
        (:issue:`3425`, :issue:`3442`), any other body of one octet where the
        structure Scapy reads for its type in that message opens with a
        two-octet length or field, an odd ``supported_versions``,
-       ``supported_groups`` or ``signature_algorithms`` (:issue:`3447`), and
+       ``supported_groups`` or ``signature_algorithms`` (:issue:`3447`), one
+       whose list length disagrees with the body where Scapy reads an odd
+       number of its octets, the fewer of the length and the octets left
+       (:issue:`3490`), and
        an empty ``key_exchange`` of a curve ``_tls_named_curves`` lists are
        refused, as ``_TLSMsgListField.m2i`` keeps a message and the messages
        after it in its record as one ``Raw`` where ``Field.getfield`` reads a
@@ -567,11 +584,14 @@ by the rules on :ref:`Engine Support <mimic-mode>`.
        :file:`scapy/layers/tls/crypto/groups.py`). Of no octets, such a body
        reads silently, as the ``MayEnd`` length of its class ends the reading
        (:file:`scapy/packet.py`), but for a ``key_share`` or
-       ``pre_shared_key``, whose row is above. Scapy still reads a message
-       before it and a record after it, which :mod:`pcapkit` does not follow,
-       as a record that fails to decode is ``Raw`` with all after it
-       (:mod:`pcapkit.protocols.application.tls.protocol`). A DTLS one's as
-       unset, as Scapy dissects no DTLS
+       ``pre_shared_key``, whose row is above. So does any other body whose
+       leading vector's length it cuts, runs past or leaves octets after, as
+       ``Field.getfield`` reads what of the vector the body holds and the class
+       keeps the octets after it as its payload (:issue:`3490`). Scapy still
+       reads a message before it and a record after it, which :mod:`pcapkit`
+       does not follow, as a record that fails to decode is ``Raw`` with all
+       after it (:mod:`pcapkit.protocols.application.tls.protocol`). A DTLS
+       one's as unset, as Scapy dissects no DTLS
    * - TLS handshake messages, :meth:`SSL._read_tls_handshake_messages
        <pcapkit.protocols.application.ssl.protocol.SSL._read_tls_handshake_messages>`
        and :meth:`SSL._make_tls_handshake_messages
