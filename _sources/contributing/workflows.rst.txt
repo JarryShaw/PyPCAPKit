@@ -1248,6 +1248,17 @@ same way:
   runner about 4 times slow can pass 35, as job 143996526719's 3.10 tests took 36.7:
   such a leg ends as a warning with a partial run, not red. A supported leg's cap is
   its job's.
+* A KTLO leg's setup-python and install end before its job's cap too, as do
+  ``python-compatibility.yml``'s checks (:issue:`3480`). In ``test-ktlo`` their caps
+  are 1 and 3 minutes, which with the tests' 40 leave the job's other steps 1 of its
+  45: they took at most 0.57 and 1.93 (jobs 144428852674 and 143996526719), and the
+  rest 0.37 (job 146783065690).
+  ``python-compatibility.yml``'s ``compatibility`` job is capped at 10 minutes, where
+  GitHub's default is 360, and a KTLO leg's setup-python, install, ``Verify package``
+  and ``Compile the 3.8-floor util scripts`` at 2, 2, 1 and 1, which leave the rest 4.
+  They took at most 0.20, 0.18, 0.05 and 0.02 minutes (jobs 143962616236,
+  143964192637, 146785337665 and 145522297343), and the rest 0.73 of the slowest
+  leg's 1.05 (job 146785337665). A supported leg's caps are its job's.
 
 Errors remain on a failed KTLO step, though none changes a conclusion: the
 runner's ``Process completed with exit code N.`` for a ``run:`` step, its ``has timed
@@ -1419,7 +1430,8 @@ fails rather than cancels, and the guard holds (actions/runner's
 stays, changing no conclusion, as ``Process completed with exit code N.`` does.
 Everything but the install and the tests took under 20 seconds on every uncovered
 leg of runs 38569321543-38569522442. ``test``'s cap is 45 minutes for the job, and a
-supported leg's tests step has the job's, a KTLO leg's less (:issue:`3479`, above).
+supported leg's setup-python, install and tests steps have the job's, a KTLO leg's
+less (:issue:`3479`, :issue:`3480`, above).
 Promoting one whose leg stays green is a hand edit, which
 :file:`util/python_versions.py` refuses until the build has a wheel and a
 ``Compat`` leg.
@@ -1635,10 +1647,13 @@ per line, and each xdist worker parses the same command line. Git Bash hands the
 None of the Linux containment above runs there: Windows has no cgroup scope, ``prlimit`` or ``RLIMIT_FSIZE``, so no
 :file:`util/cap_file_size.py`; no ``/proc`` for the resource monitor; and no process
 group for :file:`util/superseded.py`'s watcher, so the step's cap bounds the tests, and
-a run superseded once the leg has started runs it to its end. Python Versions' weekly
-job moves ``latest`` only to a branch setup-python builds for every label a job
-installs it on, but counts no job with ``continue-on-error: true``, so this leg
-never holds ``latest`` back for the blocking jobs.
+a run superseded once the leg has started runs it to its end. Git Bash's ``timeout``
+cannot end them first, as a KTLO leg's does (:issue:`3479`): it is GNU's, but its
+SIGINT does not reach the native Python, and only the SIGKILL after it ends the
+process (job 147014706584, :issue:`3480`).
+Python Versions' weekly job moves ``latest`` only to a branch setup-python builds for
+every label a job installs it on, but counts no job with ``continue-on-error: true``,
+so this leg never holds ``latest`` back for the blocking jobs.
 :file:`tests/project/test_windows_test_leg_2060.py` pins the job.
 
 Test Tiers
