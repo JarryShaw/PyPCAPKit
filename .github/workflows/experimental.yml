@@ -709,6 +709,9 @@ jobs:
       # tests/_tiers.py on the leg's own CPython, as `test` asks it; the flags
       # are `test`'s. The ignores go in an `@` argument file, since an
       # argument each overflows Windows' command line (#2678).
+      #
+      # #3480: the step's cap alone ends a hang, as a warning. Git Bash's
+      # `timeout` is GNU's, but its SIGINT never reaches the native Python.
       - name: Run unit tests
         id: tests
         if: ${{ steps.install.outcome == 'success' }}
