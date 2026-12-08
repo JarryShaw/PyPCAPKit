@@ -1650,7 +1650,7 @@ group for :file:`util/superseded.py`'s watcher, so the step's cap bounds the tes
 a run superseded once the leg has started runs it to its end. Git Bash's ``timeout``
 cannot end them first, as a KTLO leg's does (:issue:`3479`): it is GNU's, but its
 SIGINT does not reach the native Python, and only the SIGKILL after it ends the
-process, so pytest writes no JUnit file either way (job 147014706584, :issue:`3480`).
+process (job 147014706584, :issue:`3480`).
 Python Versions' weekly job moves ``latest`` only to a branch setup-python builds for
 every label a job installs it on, but counts no job with ``continue-on-error: true``,
 so this leg never holds ``latest`` back for the blocking jobs.
