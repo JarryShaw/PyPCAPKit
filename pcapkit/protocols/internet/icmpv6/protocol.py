@@ -147,7 +147,8 @@ from pcapkit.protocols.misc.no_payload.protocol import NoPayload
 from pcapkit.protocols.schema import Schema
 from pcapkit.utilities import config
 from pcapkit.utilities.conformance import nonconforming
-from pcapkit.utilities.contextvars import constructing, scapy_reads_captured
+from pcapkit.utilities.contextvars import (constructing, frame_depth, scapy_nd_option_reader,
+                                           scapy_reads_captured)
 from pcapkit.utilities.exceptions import BaseError, CaughtByCaller, ProtocolError
 from pcapkit.utilities.warnings import RegistryWarning, hold_warnings, warn
 
@@ -440,22 +441,39 @@ class ICMPv6(ICMP[Data_ICMPv6, Schema_ICMPv6],
         :meth:`from_data` makes, which it reads again from its octets where it
         holds raw items, so that the rebuild reads as the parse did.
 
+        A message its frame holds whole, and the header :meth:`from_data` makes
+        on its own, reads the eight octets past the whole addresses of an
+        RDNSS, Source Address List or Target Address List option of an even
+        Length as the next options, as Scapy reads them, the last running past
+        the message read as cut there. Where pcapkit refuses one of the options
+        so read ahead of the next such list, that list is read to its Length
+        instead, those octets kept in it, as unset reads them but silently: the
+        option list tells so with the reader
+        :data:`~pcapkit.utilities.contextvars.scapy_nd_option_reader` holds
+        (:issue:`3498`).
+
         .. versionadded:: 1.10.0
 
         """
         data = self._data
-        if (config.MIMIC != 'scapy' or length is None or len(data) >= length
+        whole = length is None or len(data) >= length
+        if (config.MIMIC != 'scapy' or whole and not frame_depth.get() and constructing.get() != 'data'
                 or not data or data[0] not in ND_MESSAGE_TYPES):
             return super().unpack(length, **kwargs)
         header = self.__header__
         with hold_warnings() as trial:
+            reader = scapy_nd_option_reader.set((lambda option: self._read_nd_options([option])) if whole else None)
             try:
                 with CaughtByCaller(ProtocolError):
                     return super().unpack(length, **dict(kwargs, __packet__=dict(kwargs.get('__packet__') or {})))
             except ProtocolError:
                 trial.discard = True
+            finally:
+                scapy_nd_option_reader.reset(reader)
         self.__header__ = header
         self._file.seek(0)
+        if whole:
+            return super().unpack(length, **kwargs)
         token = scapy_reads_captured.set(False)
         try:
             return super().unpack(length, **kwargs)
@@ -3889,7 +3907,10 @@ class ICMPv6(ICMP[Data_ICMPv6, Schema_ICMPv6],
         cut the option before its Length. A payload rebuilt from its data
         holds a cut option as :meth:`_make_opt_none` wrote it back, with a
         Length of zero and no record of the cut, and reads it the same way
-        (:issue:`3496`).
+        (:issue:`3496`). An option the end of the message cuts past the whole
+        addresses of an RDNSS or Address List option of an even Length, under
+        :data:`~pcapkit.utilities.config.MIMIC` ``'scapy'``, is read as such a
+        cut (:issue:`3498`).
 
         Args:
             options_schema: parsed option schemas
@@ -3898,9 +3919,9 @@ class ICMPv6(ICMP[Data_ICMPv6, Schema_ICMPv6],
             Parsed options, by type, in the order read.
 
         Raises:
-            ProtocolError: If the capture cut an option short and its parser
-                refuses the zeros it lacks, or its maker does not write the
-                octets captured back.
+            ProtocolError: If the capture or the end of the message cut an
+                option short and its parser refuses the zeros it lacks, or its
+                maker does not write the octets captured back.
 
         .. versionchanged:: 1.10.0
 

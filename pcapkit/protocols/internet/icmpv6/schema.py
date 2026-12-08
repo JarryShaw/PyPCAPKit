@@ -16,8 +16,9 @@ from pcapkit.corekit.fields.numbers import EnumField, UInt8Field, UInt16Field, U
 from pcapkit.corekit.fields.strings import BitField, BytesField, PaddingField
 from pcapkit.protocols.schema import EnumSchema, Schema, schema_final
 from pcapkit.utilities import config
-from pcapkit.utilities.contextvars import frame_depth, scapy_reads_captured
-from pcapkit.utilities.exceptions import ProtocolError
+from pcapkit.utilities.contextvars import frame_depth, scapy_nd_option_reader, scapy_reads_captured
+from pcapkit.utilities.exceptions import CaughtByCaller, ProtocolError
+from pcapkit.utilities.warnings import hold_warnings
 
 __all__ = [
     'ICMPv6',
@@ -37,11 +38,11 @@ __all__ = [
 
 if TYPE_CHECKING:
     from ipaddress import IPv6Address
-    from typing import IO, Any, Optional
+    from typing import IO, Any, Optional, Type
 
     from typing_extensions import Literal, TypedDict
 
-    from pcapkit.corekit.fields.collections import LengthMismatch
+    from pcapkit.corekit.fields.collections import LengthMimic, LengthMismatch
     from pcapkit.corekit.fields.field import FieldBase as Field
 
     class MLDv2QueryFlags(TypedDict):
@@ -1127,10 +1128,12 @@ class NDOption(EnumSchema[Enum_NDOption]):
         capture cut them (:issue:`2880`), so a field past the cut does not
         warn. So is one of a message a frame's capture cuts, under
         :data:`~pcapkit.utilities.config.MIMIC` ``'scapy'``, as Scapy 2.8.0
-        reads the octets captured as the whole message (:issue:`3450`).
+        reads the octets captured as the whole message (:issue:`3450`), and one
+        past the whole addresses of an RDNSS or Address List option of an even
+        Length, as Scapy reads the octets the message holds (:issue:`3498`).
 
         """
-        if not frame_depth.get() or _scapy_capture_cut(packet):
+        if not frame_depth.get() or _scapy_cut_list.get():
             packet['__data_end__'] = True
 
 
@@ -1427,11 +1430,71 @@ class PREF64Option(NDOption, code=Enum_NDOption.PREF64_option):
                      prefix: 'bytes') -> 'None': ...
 
 
+def _scapy_half_address(option: 'NDOption', fields: 'int', left: 'int') -> 'bool':
+    """Whether an ND option leaves the eight octets of half an address past its whole addresses.
+
+    Args:
+        option: Option unpacked, by its fields.
+        fields: Octets its fields read.
+        left: Octets of the option list from where it begins.
+
+    Returns:
+        Whether it is an RDNSS, Source Address List or Target Address List
+        option of an even Length, which counts the eight octets of half an
+        address past its whole ones (:rfc:`8106#section-5.1`,
+        :rfc:`3122#section-3.1`), whose fields read every whole address and
+        whose Length runs no further than the list (:issue:`3498`).
+
+    """
+    return (option.type in (Enum_NDOption.Recursive_DNS_Server_Option, Enum_NDOption.Source_Address_List,
+                            Enum_NDOption.Target_Address_List)
+            and not option.length % 2 and 0 < option.length * 8 == fields + 8 and option.length * 8 <= left)
+
+
 #: contextvars.ContextVar[bool]: Whether the ND option list
-#: :meth:`NDOptionField.unpack` is unpacking reads a message the capture cuts as
-#: Scapy 2.8.0 reads the octets captured, as :func:`_scapy_capture_cut` tells,
-#: so that no list reads another's (:issue:`3450`).
+#: :meth:`NDOptionField.unpack` is unpacking reads an option running past the
+#: end of the data as cut there, as Scapy 2.8.0 reads the octets it is given:
+#: from the start in a message the capture cuts, as :func:`_scapy_capture_cut`
+#: tells (:issue:`3450`), and past the whole addresses of an RDNSS or Address
+#: List option of an even Length in one its frame holds whole (:issue:`3498`),
+#: so that no list reads another's.
 _scapy_cut_list = ContextVar('pcapkit.protocols.internet.icmpv6.schema._scapy_cut_list', default=False)
+
+#: contextvars.ContextVar[dict[int, bool] | None]: For each stream position an
+#: option of the ND option list :meth:`NDOptionField.unpack` is unpacking was
+#: read from as Scapy 2.8.0 reads past the whole addresses of an RDNSS or Address
+#: List option of an even Length, whether pcapkit refuses an option read on from
+#: it ahead of the next such list, so that no position is read so twice;
+#: :data:`None` outside that unpack (:issue:`3498`).
+_scapy_refusals = ContextVar(
+    'pcapkit.protocols.internet.icmpv6.schema._scapy_refusals', default=None,
+)  # type: ContextVar[Optional[dict[int, bool]]]
+
+#: contextvars.ContextVar[list[int] | None]: The stream positions the options
+#: :meth:`NDOptionField._scapy_refused_past` reads begin at, :data:`None`
+#: outside it (:issue:`3498`).
+_scapy_probed = ContextVar(
+    'pcapkit.protocols.internet.icmpv6.schema._scapy_probed', default=None,
+)  # type: ContextVar[Optional[list[int]]]
+
+#: contextvars.ContextVar[bool]: Whether the option
+#: :meth:`NDOptionField._read_by_length` reads is read to its Length
+#: (:issue:`3498`).
+_scapy_to_length = ContextVar('pcapkit.protocols.internet.icmpv6.schema._scapy_to_length', default=False)
+
+
+class _ScapyListAhead(Exception):
+    """Raised to end :meth:`NDOptionField._scapy_refused_past` where what follows is known.
+
+    Args:
+        refused: Whether pcapkit refuses an option read on from there.
+
+    """
+
+    def __init__(self, refused: 'bool') -> 'None':
+        super().__init__(refused)
+        #: Whether pcapkit refuses an option read on from there.
+        self.refused = refused
 
 
 class NDOptionField(OptionField[NDOption]):
@@ -1454,17 +1517,144 @@ class NDOptionField(OptionField[NDOption]):
         Returns:
             Unpacked field value, as :class:`OptionField
             <pcapkit.corekit.fields.collections.OptionField>` unpacks it. Whether
-            it reads a message the capture cuts as Scapy 2.8.0 reads the octets
-            captured holds for this unpack alone, whatever an earlier one read.
+            it reads an option running past the end of the data as cut there,
+            as :func:`_scapy_capture_cut` tells for a message the capture cuts,
+            holds for this unpack alone, whatever an earlier one read.
 
         .. versionadded:: 1.10.0
 
         """
-        token = _scapy_cut_list.set(_scapy_capture_cut(packet))
+        cut = _scapy_cut_list.set(_scapy_capture_cut(packet))
+        refusals = _scapy_refusals.set({})
         try:
             return super().unpack(buffer, packet)
         finally:
-            _scapy_cut_list.reset(token)
+            _scapy_refusals.reset(refusals)
+            _scapy_cut_list.reset(cut)
+
+    def _read_by_length(self, file: 'Any', option: 'NDOption', schema: 'Type[NDOption]',
+                        packet: 'dict[str, Any]', offset: 'int', length: 'int', where: 'str') -> 'NDOption':
+        """Take the octets an option's Length declares, rather than those its fields read.
+
+        Args:
+            file: Stream the option was read from, just past its fields.
+            option: Option just unpacked.
+            schema: Schema it was unpacked with.
+            packet: Packet data.
+            offset: Stream position the option begins at.
+            length: Octets of the area left from there.
+            where: The option's code and offset, for a message.
+
+        Returns:
+            ``option``, as :class:`OptionField
+            <pcapkit.corekit.fields.collections.OptionField>` reads it. While
+            :data:`~pcapkit.utilities.contextvars.scapy_nd_option_reader` holds a
+            reader, an RDNSS or Address List option of an even Length is read by
+            its whole addresses, as Scapy 2.8.0 reads it, the options past it
+            then run past the end of the message read as cut there, unless
+            :meth:`_scapy_refused_past` tells that pcapkit refuses one of them,
+            when it is read to its Length (:issue:`3498`).
+
+        .. versionadded:: 1.10.0
+
+        """
+        reader, refusals = scapy_nd_option_reader.get(), _scapy_refusals.get()
+        if reader is None or refusals is None:
+            return super()._read_by_length(file, option, schema, packet, offset, length, where)
+        fields = sum(map(len, option.__buffer__.values()))
+        half = (_scapy_half_address(option, fields, length) and not file.short
+                and '__short_read__' not in option.__dict__)
+        probed = _scapy_probed.get()
+        if probed is not None:
+            if offset in refusals:
+                raise _ScapyListAhead(refusals[offset])
+            probed.append(offset)
+            if half:
+                raise _ScapyListAhead(False)
+            option = super()._read_by_length(file, option, schema, packet, offset, length, where)
+            reader(option)
+            return option
+        if not half:
+            return super()._read_by_length(file, option, schema, packet, offset, length, where)
+        # NOTE: Each list's options are read on from it once, and a position read so is not read again, so the
+        # reads grow with the octets however the lists' halves chain (#3498).
+        refused = self._scapy_refused_past(file, packet, length - fields, refusals)
+        to_length = _scapy_to_length.set(refused)
+        try:
+            option = super()._read_by_length(file, option, schema, packet, offset, length, where)
+        finally:
+            _scapy_to_length.reset(to_length)
+        if not refused:
+            _scapy_cut_list.set(True)
+        return option
+
+    def _scapy_refused_past(self, file: 'Any', packet: 'dict[str, Any]', length: 'int',
+                            refusals: 'dict[int, bool]') -> 'bool':
+        """Whether pcapkit refuses an option Scapy 2.8.0 reads past an even-Length list's whole addresses.
+
+        Args:
+            file: Stream just past the whole addresses of an RDNSS or Address
+                List option of an even Length.
+            packet: Packet data.
+            length: Octets of the area left from there.
+            refusals: What :data:`_scapy_refusals` records.
+
+        Returns:
+            Whether, reading the options from there as cut at the end of the
+            message, :class:`OptionField
+            <pcapkit.corekit.fields.collections.OptionField>` or the reader
+            :data:`~pcapkit.utilities.contextvars.scapy_nd_option_reader` holds
+            refuses one ahead of the next such list. Each stream position read
+            is recorded in ``refusals``, and a read reaching one ends there, so
+            that the options of a message are read so once each; the
+            stream is left where it was, and the warnings are dropped
+            (:issue:`3498`).
+
+        .. versionadded:: 1.10.0
+
+        """
+        start, short = file.tell(), file.short
+        if start in refusals:
+            return refusals[start]
+        probed = []  # type: list[int]
+        refused = False
+        token, cut = _scapy_probed.set(probed), _scapy_cut_list.set(True)
+        try:
+            with hold_warnings() as held, CaughtByCaller(ProtocolError):
+                held.discard = True
+                area = dict(packet, __length__=length)
+                OptionField.unpack(self(area), file, area)
+        except _ScapyListAhead as ahead:
+            refused = ahead.refused
+        except ProtocolError:
+            refused = True
+        finally:
+            _scapy_cut_list.reset(cut)
+            _scapy_probed.reset(token)
+            file.seek(start)
+            file.short = short
+        refusals.update(dict.fromkeys(probed, refused))
+        return refused
+
+    def _mimic_length(self, option: 'NDOption', mismatch: 'LengthMismatch') -> 'LengthMimic':
+        """What the engine :data:`~pcapkit.utilities.config.MIMIC` names does with an option a Length disagrees with.
+
+        Args:
+            option: Option just unpacked, by its fields.
+            mismatch: How its Length disagrees with them.
+
+        Returns:
+            ``'accept'`` for an RDNSS or Address List option of an even Length
+            that :meth:`_read_by_length` reads to its Length, silently, the
+            eight octets past its whole addresses kept in it (:issue:`3498`);
+            otherwise as :func:`nd_option_length_mimic` has it.
+
+        .. versionadded:: 1.10.0
+
+        """
+        if _scapy_to_length.get():
+            return 'accept'
+        return super()._mimic_length(option, mismatch)
 
     def _accepts_short_read(self, option: 'NDOption') -> 'bool':  # pylint: disable=unused-argument
         """Whether an option that read past the end of the data may stand.
@@ -1480,7 +1670,9 @@ class NDOptionField(OptionField[NDOption]):
             the message ends, so an option past them is refused, but under
             :data:`~pcapkit.utilities.config.MIMIC` ``'scapy'`` where the
             capture cuts the message, as Scapy 2.8.0 reads the octets captured
-            as the whole message (:issue:`3450`).
+            as the whole message (:issue:`3450`), or past the whole addresses
+            of an RDNSS or Address List option of an even Length, as Scapy
+            reads the octets the message holds (:issue:`3498`).
 
         """
         return not frame_depth.get() or _scapy_cut_list.get()

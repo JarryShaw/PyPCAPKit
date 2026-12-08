@@ -239,9 +239,9 @@ by the rules on :ref:`Engine Support <mimic-mode>`.
        eight octets past the whole ones on into the octets after: that one is
        read and built silently by its Length, and refused where fewer than
        eight octets of the message follow it, that address then running past
-       the message. A short one is read and built silently, its fields read
-       past it, and refused where they run past the data
-       (:file:`dissectors/packet-icmpv6.c`)
+       the message, which tshark 5.0.0 ends "Malformed Packet". A short one
+       is read and built silently, its fields read past it, and refused where
+       they run past the data (:file:`dissectors/packet-icmpv6.c`)
    * -
      - ``dpkt``
      - as unset: ``ICMP6`` reads no Neighbor Discovery option
@@ -258,13 +258,41 @@ by the rules on :ref:`Engine Support <mimic-mode>`.
        ``8 * (Length - 1)`` octets of ``ICMPv6NDOptRDNSS``,
        ``ICMPv6NDOptSrcAddrList`` and ``ICMPv6NDOptTgtAddrList`` as whole
        addresses and leaves the eight past them to the next option; another,
-       or one whose fields run past the message, by its Length, silently. An
-       option after it of Length 0, which Scapy reads as
+       or one whose fields run past the message, by its Length, silently. So
+       is an NBMA Shortcut Limit (Type 6), IP Address/Prefix (Type 17), New
+       Router Prefix Information (Type 18), Link-layer Address (Type 19) or
+       MAP option (Type 23), as :mod:`pcapkit` decodes none of them, reading
+       each as an option it does not recognise, which a receiver ignores
+       (:rfc:`4861#section-9`, :rfc:`3122#section-2.1`,
+       :rfc:`3122#section-2.2`) and steps over by the Length
+       :rfc:`4861#section-4.6` defines, where Scapy's class for it reads its
+       fields whatever the Length, 8 octets for Type 6, 9 for Type 19 and 24
+       for the others, and keeps the octets from the option to the end of the
+       message as ``Raw`` where they are fewer: a Type 19 option of Length 1
+       ending the message, and a Type 17, 18 or 23 option of Length 1 or 2
+       beginning fewer than 24 octets before its end. So is an RA Flags
+       Extension option (Type 26), which ``ICMPv6NDOptEFA`` reads as 8 octets
+       whatever the Length, as :rfc:`5175#section-4` has a receiver check its
+       Length to skip the bits it does not recognise. An
+       option of Length 0 past one read by its fields, which Scapy reads as
        ``ICMPv6NDOptUnknown``, :mod:`pcapkit` refuses, as
-       :rfc:`4861#section-4.6` has a node discard such a message, eight zero
-       octets past an RDNSS or Address List option's addresses among them. In
-       a frame the capture cuts, an option whose fields or Length run past
-       the message the frame declares reads as the cut, a short read, as
+       :rfc:`4861#section-4.6` has a node discard such a message. In a frame
+       holding the message whole, the options read from the eight octets past
+       an RDNSS or Address List option's whole addresses may run past the
+       message, read as cut there, as Scapy reads the octets the message
+       holds, and octets Scapy keeps as ``Raw``, since its class for their
+       Type cannot read them, read as that option cut short. Where
+       :mod:`pcapkit` refuses one of those options ahead of the next such
+       list, that list is read to its Length instead, as unset reads it but
+       silently, rather than refused (:issue:`3498`): so it is for an option of
+       Length 0; for one cut short that does not rebuild as captured, such as
+       a PREF64 (Type 38) or Prefix Information option (Type 3), whose makers
+       write the Length :rfc:`8781#section-4` and :rfc:`4861#section-4.6.2`
+       fix; and for one its reader refuses, such as a DNSSL option of Length
+       1, under the minimum of :rfc:`8106#section-5.2`. On its own, where the
+       end of the data is a cut, such a message is refused, as in a frame the
+       capture cuts, where an option whose fields or Length run past the
+       message the frame declares reads as the cut, a short read, as
        ``IPv6.extract_padding`` gives Scapy the octets captured alone as the
        message (:issue:`3450`) (:file:`scapy/layers/inet6.py`)
    * - ICMPv6, a Source or Target Link-Layer Address option's address,
