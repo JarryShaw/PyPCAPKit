@@ -119,6 +119,7 @@ Octets      Bits        Name                    Description
    .. automethod:: _make_nd_options
    .. automethod:: _nd_option_maker
    .. automethod:: _make_nd_length
+   .. automethod:: _check_nd_code
    .. automethod:: _read_dnssl_name
    .. automethod:: _read_dnssl_labels
    .. automethod:: _read_dnssl_m2i
@@ -322,26 +323,30 @@ by the rules on :ref:`Engine Support <mimic-mode>`.
        reads the addresses of the octets past the Reserved but the message's
        last eight, the ``-8`` that ``8 * (Length - 1)`` gives
        (:file:`scapy/layers/inet6.py`)
-   * - ICMPv6, an Inverse Neighbor Discovery message's Code other than 0,
-       :meth:`ICMPv6._read_data_type_inverse_neighbor_discovery
-       <pcapkit.protocols.internet.icmpv6.protocol.ICMPv6._read_data_type_inverse_neighbor_discovery>`
+   * - ICMPv6, a Neighbor Discovery or Inverse Neighbor Discovery message's
+       Code other than 0, :meth:`ICMPv6._check_nd_code
+       <pcapkit.protocols.internet.icmpv6.protocol.ICMPv6._check_nd_code>`
      - unset
      - it is warned of on a parse and a rebuild, and refused on a
-       construction (:rfc:`3122#section-4.3.1`, :rfc:`3122#section-4.3.2`)
+       construction (:rfc:`4861#section-6.1.1`, :rfc:`4861#section-6.1.2`,
+       :rfc:`4861#section-7.1.1`, :rfc:`4861#section-7.1.2`,
+       :rfc:`4861#section-8.1`, :rfc:`3122#section-4.3.1`,
+       :rfc:`3122#section-4.3.2`)
    * -
      - ``wireshark``
      - it is read and built silently, as ``dissect_icmpv6`` reads the Code of
-       a type 141 or 142 message without checking it
+       a type 133 to 137, 141 or 142 message without checking it
        (:file:`dissectors/packet-icmpv6.c`)
    * -
      - ``dpkt``
-     - as unset: ``ICMP6`` reads no Inverse Neighbor Discovery message
-       (:file:`dpkt/icmp6.py`)
+     - as unset: ``ICMP6`` reads no Neighbor Discovery or Inverse Neighbor
+       Discovery message (:file:`dpkt/icmp6.py`)
    * -
      - ``scapy``
-     - it is read and built silently, as Scapy 2.8.0's ``ICMPv6ND_INDSol``
-       and ``ICMPv6ND_INDAdv`` read ``code`` as a ``ByteField``
-       (:file:`scapy/layers/inet6.py`)
+     - it is read and built silently, as Scapy 2.8.0's ``ICMPv6ND_RS``,
+       ``ICMPv6ND_RA``, ``ICMPv6ND_NS``, ``ICMPv6ND_NA``,
+       ``ICMPv6ND_Redirect``, ``ICMPv6ND_INDSol`` and ``ICMPv6ND_INDAdv``
+       read ``code`` as a ``ByteField`` (:file:`scapy/layers/inet6.py`)
    * - ICMPv6, an Inverse Neighbor Discovery message's required options,
        :data:`~pcapkit.protocols.internet.icmpv6.const.IND_REQUIRED_OPTIONS`
      - unset

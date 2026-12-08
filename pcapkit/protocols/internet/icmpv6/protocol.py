@@ -1032,7 +1032,21 @@ class ICMPv6(ICMP[Data_ICMPv6, Schema_ICMPv6],
         Returns:
             Parsed message data.
 
+        Raises:
+            ProtocolError: On a construction, if the Code is not zero, see
+                :meth:`_check_nd_code`.
+
+        Warns:
+            ProtocolWarning: If, on a parse or a rebuild, the Code is not zero,
+                see :meth:`_check_nd_code`.
+
+        .. versionchanged:: 1.10.0
+
+           A Code other than 0 is warned of, and refused on a construction
+           (:issue:`3472`).
+
         """
+        self._check_nd_code(header)
         return Data_RouterSolicitation(
             type=header.type,
             code=header.code,
@@ -1075,7 +1089,21 @@ class ICMPv6(ICMP[Data_ICMPv6, Schema_ICMPv6],
         Returns:
             Parsed message data.
 
+        Raises:
+            ProtocolError: On a construction, if the Code is not zero, see
+                :meth:`_check_nd_code`.
+
+        Warns:
+            ProtocolWarning: If, on a parse or a rebuild, the Code is not zero,
+                see :meth:`_check_nd_code`.
+
+        .. versionchanged:: 1.10.0
+
+           A Code other than 0 is warned of, and refused on a construction
+           (:issue:`3472`).
+
         """
+        self._check_nd_code(header)
         flags = schema.flags
         return Data_RouterAdvertisement(
             type=header.type,
@@ -1131,7 +1159,21 @@ class ICMPv6(ICMP[Data_ICMPv6, Schema_ICMPv6],
         Returns:
             Parsed message data.
 
+        Raises:
+            ProtocolError: On a construction, if the Code is not zero, see
+                :meth:`_check_nd_code`.
+
+        Warns:
+            ProtocolWarning: If, on a parse or a rebuild, the Code is not zero,
+                see :meth:`_check_nd_code`.
+
+        .. versionchanged:: 1.10.0
+
+           A Code other than 0 is warned of, and refused on a construction
+           (:issue:`3472`).
+
         """
+        self._check_nd_code(header)
         return Data_NeighborSolicitation(
             type=header.type,
             code=header.code,
@@ -1177,7 +1219,21 @@ class ICMPv6(ICMP[Data_ICMPv6, Schema_ICMPv6],
         Returns:
             Parsed message data.
 
+        Raises:
+            ProtocolError: On a construction, if the Code is not zero, see
+                :meth:`_check_nd_code`.
+
+        Warns:
+            ProtocolWarning: If, on a parse or a rebuild, the Code is not zero,
+                see :meth:`_check_nd_code`.
+
+        .. versionchanged:: 1.10.0
+
+           A Code other than 0 is warned of, and refused on a construction
+           (:issue:`3472`).
+
         """
+        self._check_nd_code(header)
         flags = schema.flags
         return Data_NeighborAdvertisement(
             type=header.type,
@@ -1234,7 +1290,21 @@ class ICMPv6(ICMP[Data_ICMPv6, Schema_ICMPv6],
         Returns:
             Parsed message data.
 
+        Raises:
+            ProtocolError: On a construction, if the Code is not zero, see
+                :meth:`_check_nd_code`.
+
+        Warns:
+            ProtocolWarning: If, on a parse or a rebuild, the Code is not zero,
+                see :meth:`_check_nd_code`.
+
+        .. versionchanged:: 1.10.0
+
+           A Code other than 0 is warned of, and refused on a construction
+           (:issue:`3472`).
+
         """
+        self._check_nd_code(header)
         return Data_Redirect(
             type=header.type,
             code=header.code,
@@ -1295,8 +1365,7 @@ class ICMPv6(ICMP[Data_ICMPv6, Schema_ICMPv6],
 
         """
         accept = 'accept' if config.MIMIC in ('wireshark', 'scapy') else None  # type: Optional[Literal['accept']]
-        if header.code:
-            nonconforming(f'{self.alias}: [TypeNo {header.type}] invalid code: {header.code}, not 0', mimic=accept)
+        self._check_nd_code(header)
         options = self._read_nd_options(schema.options)
         # NOTE: The options a message the capture cut lacks may lie past the cut, and a payload rebuilt from a cut
         # data model keeps no record of it but the layer's (#3449).
@@ -3782,6 +3851,37 @@ class ICMPv6(ICMP[Data_ICMPv6, Schema_ICMPv6],
             raise ProtocolError(f'{self.alias}: [OptNo {type}] invalid option size: {octets} octets '
                                 'is no whole number of 8-octet units up to 255')
         return octets // 8
+
+    def _check_nd_code(self, header: 'Schema_ICMPv6') -> 'None':
+        """Check that a Neighbor Discovery message's Code is zero.
+
+        A receiver discards a Router Solicitation, Router Advertisement,
+        Neighbor Solicitation, Neighbor Advertisement or Redirect
+        (:rfc:`4861#section-6.1.1`, :rfc:`4861#section-6.1.2`,
+        :rfc:`4861#section-7.1.1`, :rfc:`4861#section-7.1.2`,
+        :rfc:`4861#section-8.1`), or an Inverse Neighbor Discovery message
+        (:rfc:`3122#section-4.3.1`, :rfc:`3122#section-4.3.2`), whose Code is
+        not 0.
+
+        Args:
+            header: parsed ICMPv6 header schema
+
+        Raises:
+            ProtocolError: On a construction, if the Code is not zero, unless
+                :data:`~pcapkit.utilities.config.MIMIC` is ``'wireshark'`` or
+                ``'scapy'``, which read it silently.
+
+        Warns:
+            ProtocolWarning: If, on a parse or a rebuild, the Code is not zero,
+                unless :data:`~pcapkit.utilities.config.MIMIC` is
+                ``'wireshark'`` or ``'scapy'``.
+
+        .. versionadded:: 1.10.0
+
+        """
+        if header.code:
+            nonconforming(f'{self.alias}: [TypeNo {header.type}] invalid code: {header.code}, not 0',
+                          mimic='accept' if config.MIMIC in ('wireshark', 'scapy') else None)
 
     def _read_dnssl_name(self, schema: 'Schema_DNSSLOption', pos: 'int', *,
                          options: 'NDOptions') -> 'tuple[str | Data_CompressedName | Data_RawName, int]':
