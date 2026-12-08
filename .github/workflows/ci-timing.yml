@@ -68,10 +68,9 @@ jobs:
         with:
           python-version: ${{ steps.python-versions.outputs.latest }}
 
-      # lxml parses the JUnit artifacts (#1894). Not 6.2.1, as in the test
-      # extra: this job runs on `latest`, and 6.2.1 has no CPython 3.15 wheel.
+      # lxml parses the JUnit artifacts (#1894).
       - name: Install requests and lxml
-        run: python -m pip install requests 'lxml!=6.2.1'
+        run: python -m pip install requests lxml
 
       # The newest earlier run that uploaded a report, so a week whose run failed
       # on a HARD threshold is still next week's baseline. A first run, or one
