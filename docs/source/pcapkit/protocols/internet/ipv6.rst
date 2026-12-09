@@ -106,6 +106,43 @@ by the rules on :ref:`Engine Support <mimic-mode>`.
      - ``scapy``
      - each is read and built silently, as ``IPv6.extract_padding`` checks
        none of them (:file:`scapy/layers/inet6.py`)
+   * - IPv6, a Payload Length or Jumbo Payload Length shorter than its
+       payload, :meth:`IPv6.make
+       <pcapkit.protocols.internet.ipv6.protocol.IPv6.make>`
+     - unset
+     - a fresh construction whose ``payload_length`` is shorter than its
+       ``payload``, extension headers counted as :rfc:`8200#section-3` counts
+       them, is refused, naming ``trailer`` for the octets past it; a zero one
+       beside a Hop-by-Hop Options header is a jumbogram's, as above, refused
+       alike if its Jumbo Payload Length, which counts that header as
+       :rfc:`2675#section-2` has it, is above 65,535 but shorter. A parse reads
+       those octets as the trailer, and its rebuild is byte-exact
+   * -
+     - ``wireshark``
+     - as unset. ``dissect_ipv6`` ends the packet at its Payload Length, so
+       tshark 5.0.0 reads an Ethernet frame's octets past it as the Ethernet
+       trailer, silently beside a whole upper layer, as ``Trailer: aabb`` past
+       a UDP datagram of Payload Length 8. A Router Solicitation of Payload
+       Length 6 reads as ``Trailer: 0000`` and "Malformed Packet: ICMPv6",
+       since its 8-octet fixed part is cut at 6, as
+       :ref:`mimic-mode-icmpv6` has it. A jumbogram ends at its Jumbo Payload
+       Length, past which the frame reads as a trailer and a frame check
+       sequence, silently (:file:`dissectors/packet-ipv6.c`)
+   * -
+     - ``dpkt``
+     - as unset, where dpkt 1.9.8 builds a ``plen`` as given: the octets past it
+       are no part of the payload :rfc:`8200#section-3` counts, ``IP6.unpack``
+       drops them, and ``trailer`` builds the same frame. It reads a zero one's
+       whole frame as the payload, the Jumbo Payload option unread, so it keeps
+       the octets past a jumbogram's length (:file:`dpkt/ip6.py`)
+   * -
+     - ``scapy``
+     - as unset, where Scapy 2.8.0's ``IPv6.post_build`` writes a ``plen`` as
+       given, for the reason the row above gives: ``IPv6.extract_padding``
+       reads the octets past it as ``Padding``, and ``trailer`` builds the same
+       frame. It reads a Jumbo Payload Length in host byte order, the
+       Hop-by-Hop Options header added, so on a little-endian host it keeps
+       the octets past one as payload (:file:`scapy/layers/inet6.py`)
 
 Header Schemas
 --------------
