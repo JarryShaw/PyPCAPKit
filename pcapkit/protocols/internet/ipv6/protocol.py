@@ -52,7 +52,7 @@ from pcapkit.protocols.internet.ipv6.schema import IPv6 as Schema_IPv6
 from pcapkit.protocols.internet.ipv6.schema import jumbogram_errors
 from pcapkit.utilities import config
 from pcapkit.utilities.conformance import nonconforming
-from pcapkit.utilities.contextvars import frame_depth, rebuilding
+from pcapkit.utilities.contextvars import constructing, frame_depth, rebuilding
 from pcapkit.utilities.exceptions import ProtocolError
 
 if TYPE_CHECKING:
@@ -338,13 +338,19 @@ class IPv6(IP[Data_IPv6, Schema_IPv6],
             hop_limit: Hop limit.
             src: Source IP address.
             dst: Destination IP address.
-            payload_length: Length of the payload, extension headers included;
-                computed from the payload when omitted, and zero (a jumbogram)
-                if that exceeds 65,535 octets or the payload starts with a
-                Hop-by-Hop Options header carrying a Jumbo Payload option.
-            payload: Payload data.
-            trailer: Octets after the packet, outside the Payload Length, such
-                as link-layer padding; written as is.
+            payload_length: Length of the payload, extension headers included
+                (:rfc:`8200#section-3`); computed from the payload when
+                omitted, and zero (a jumbogram) if that exceeds 65,535 octets
+                or the payload starts with a Hop-by-Hop Options header carrying
+                a Jumbo Payload option, whose Jumbo Payload Length then counts
+                the payload, that header included (:rfc:`2675#section-2`).
+            payload: Payload data. A parsed layer counts as all of its octets,
+                its own trailer included, so an IPv6 packet carried in IPv6
+                whose upper layer leaves octets past its Payload Length needs
+                them counted in this ``payload_length`` too.
+            trailer: Octets after the packet, outside the Payload Length or a
+                jumbogram's Jumbo Payload Length, such as link-layer padding,
+                and so any past either; written as is.
             **kwargs: Arbitrary keyword arguments.
 
         Returns:
@@ -353,7 +359,16 @@ class IPv6(IP[Data_IPv6, Schema_IPv6],
         Raises:
             ProtocolError: If ``next`` is a name, a :obj:`bool`, or a member
                 or code that does not fit in one octet, or an extension header
-                chained as a layer is not a multiple of 8 octets long.
+                chained as a layer is not a multiple of 8 octets long; or if,
+                on a construction, ``payload_length`` is shorter than
+                ``payload``, unless it is a zero beside a Hop-by-Hop Options
+                header, which :meth:`read` checks as :rfc:`2675#section-3`
+                has it; or if that zero's Jumbo Payload Length is above 65,535
+                but shorter than ``payload``, one not above it being such an
+                error too. A rebuild from
+                :meth:`~pcapkit.protocols.internet.internet.Internet.from_data`
+                passes, as its parse kept the octets past either as
+                ``trailer``.
 
         .. versionchanged:: 1.5.0
 
@@ -366,6 +381,13 @@ class IPv6(IP[Data_IPv6, Schema_IPv6],
              headers too (:issue:`2824`).
            * Refuses an extension header that is not a multiple of 8 octets
              long (:issue:`2886`).
+
+        .. versionchanged:: 1.10.0
+
+           A construction refuses a ``payload_length`` (:issue:`3525`), or a
+           jumbogram's Jumbo Payload Length (:issue:`3530`), shorter than
+           ``payload`` under every :envvar:`PCAPKIT_MIMIC` value, where it was
+           built silently; the octets past it go in ``trailer``.
 
         """
         next_val = self._make_index(next, Enum_TransType, bits=8, name='next header')
@@ -383,12 +405,26 @@ class IPv6(IP[Data_IPv6, Schema_IPv6],
                                     f'must be a multiple of 8 octets, not {layer.length}')
             code, layer = getattr(layer.info, 'next', None), getattr(layer.__header__, 'payload', None)
 
+        # NOTE: RFC 8200 s3's Payload Length counts the payload, extension headers included, so octets past it
+        # are the trailer (#3525); a zero one beside a Hop-by-Hop Options header is RFC 2675's, which ``read`` checks.
+        if (payload_length is not None and payload_length < len(payload) and constructing.get() == 'fields'
+                and (payload_length or next_val != Enum_TransType.HOPOPT)):
+            raise ProtocolError(f'{self.alias}: Payload Length {payload_length} is shorter than the '
+                                f'{len(payload)}-octet payload; pass the octets past it as trailer')
+
         # NOTE: Written as given, so a truncated capture keeps its declared length (#1155);
         # otherwise computed, or zero for an oversize payload or a jumbogram (#1687).
         if payload_length is None:
             payload_length = len(payload)
             if payload_length > IP_MAX_LENGTH or jumbo_payload_length(next_val, bytes(payload)) is not None:
                 payload_length = 0
+
+        # NOTE: RFC 2675 s2's Jumbo Payload Length counts the same payload, its Hop-by-Hop Options header
+        # included (#3530); one not above 65,535 is an error of its s3, left to ``read`` as above (#3270).
+        jumbo = None if payload_length else jumbo_payload_length(next_val, bytes(payload))
+        if jumbo is not None and IP_MAX_LENGTH < jumbo < len(payload) and constructing.get() == 'fields':
+            raise ProtocolError(f'{self.alias}: Jumbo Payload Length {jumbo} is shorter than the '
+                                f'{len(payload)}-octet payload; pass the octets past it as trailer')
 
         schema = Schema_IPv6(
             hextet={
