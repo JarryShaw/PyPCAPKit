@@ -305,6 +305,7 @@ class AddressListTests(ReadTestCase):
         address it ends inside read as the next option, as Scapy reads them; their zeros read
         as an option of Length 0, which is refused. Behind IPv6 it reads a cut so too, but where
         pcapkit refuses those octets, which it reads with the list to its Length, as unset (#3450).
+        A cut ahead of the options ``scapy`` refuses, keeping it as ``Raw`` behind IPv6 (#3488).
 
         """
         from pcapkit.protocols.internet.icmpv6.data import AddressListOption, UnknownOption
@@ -322,6 +323,12 @@ class AddressListTests(ReadTestCase):
                     warnings.simplefilter('ignore')
                     frame = mld_ipv6(part, len(whole))
                     layers = [IPv6(io.BytesIO(frame), len(frame)).payload]
+                    if value == 'scapy' and cut < len(HEADS['NA']):
+                        # scapy keeps a message short of its options as ``Raw`` (#3488)
+                        self.assertNotIsInstance(layers[0], ICMPv6)
+                        with self.assertRaisesRegex(ProtocolError, 'message cut short'):
+                            ICMPv6(io.BytesIO(part), len(part))
+                        continue
                     try:
                         layers.append(ICMPv6(io.BytesIO(part), len(part)))
                     except ProtocolError as error:

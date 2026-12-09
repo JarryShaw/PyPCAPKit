@@ -157,14 +157,18 @@ class NeighborDiscoveryCodeTests(ReadTestCase):
         """Cut at every octet, behind IPv6 declaring the whole message and on its own.
 
         A Code the data holds is checked, past it or not; a cut before it leaves it as zero, and
-        one inside the header keeps a framed message as ``Raw``, unchecked.
+        one inside the header keeps a framed message as ``Raw``, unchecked. ``scapy`` refuses a
+        cut ahead of the options, keeping it as ``Raw`` behind IPv6 (#3488).
 
         """
         from pcapkit.protocols.internet.icmpv6.protocol import ICMPv6
         from pcapkit.protocols.internet.ipv6.protocol import IPv6
+        from pcapkit.utilities.exceptions import ProtocolError
 
         for kind in KINDS:
             whole = message(kind, 1)
+            # each message closes with one option of 8 octets
+            ahead = len(whole) - 8
             for cut in range(1, len(whole)):
                 part = whole[:cut]
                 for value in VALUES:
@@ -172,6 +176,12 @@ class NeighborDiscoveryCodeTests(ReadTestCase):
                         frame = mld_ipv6(part, len(whole))
                         with reported() as framed:
                             first = IPv6(io.BytesIO(frame), len(frame)).payload
+                        if value == 'scapy' and cut < ahead:
+                            self.assertNotIsInstance(first, ICMPv6)
+                            self.assertEqual(framed, [])
+                            with reported(), self.assertRaisesRegex(ProtocolError, 'message cut short'):
+                                ICMPv6(io.BytesIO(part), len(part))
+                            continue
                         with reported() as alone:
                             second = ICMPv6(io.BytesIO(part), len(part))
                         held = value in STRICT

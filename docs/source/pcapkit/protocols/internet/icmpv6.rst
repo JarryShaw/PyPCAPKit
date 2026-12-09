@@ -41,6 +41,7 @@ Octets      Bits        Name                    Description
    .. rubric:: Methods
 
    .. automethod:: id
+   .. automethod:: unpack
    .. automethod:: read
    .. automethod:: make
    .. automethod:: register_type
@@ -486,6 +487,54 @@ by the rules on :ref:`Engine Support <mimic-mode>`.
        octets :mod:`pcapkit` refuses as the next option; and, where the
        capture cuts the message, a list whose Length runs past the message
        its frame declares, as unset refuses it (:file:`scapy/layers/inet6.py`)
+   * - ICMPv6, a Neighbor Discovery or Inverse Neighbor Discovery message the
+       capture cuts, or its IPv6 Payload Length declares, short of its
+       options,
+       :meth:`ICMPv6.unpack
+       <pcapkit.protocols.internet.icmpv6.protocol.ICMPv6.unpack>`,
+       :data:`~pcapkit.protocols.internet.icmpv6.const.ND_OPTIONS_OFFSET`
+     - unset
+     - it is the built-in short read: the field the capture ends inside is
+       read with its missing octets as zeros, and a rebuild holds the octets
+       captured alone (:issue:`2880`). Behind IPv6, fewer octets than the 4
+       of the ICMPv6 header are kept as
+       :class:`~pcapkit.protocols.misc.raw.protocol.Raw`, as is any payload
+       short of its header, so as to fill no field the capture never held
+       (:issue:`1170`). The options follow the fields
+       :rfc:`4861#section-4.1` to :rfc:`4861#section-4.5`,
+       :rfc:`3122#section-2.1` and :rfc:`3122#section-2.2` lay out. A message
+       its IPv6 Payload Length declares that short, with more octets
+       captured, warns ``packet length < 0`` and is read as ICMPv6 all the
+       same (:issue:`3516`)
+   * -
+     - ``wireshark``
+     - as unset: ``dissect_icmpv6`` throws at the first field the data does
+       not hold, ending the frame "Packet size limited during capture", as
+       tshark 5.0.0 does at every such cut. It reads the Type and Code of a
+       cut inside the ICMPv6 header too, which is kept as ``Raw`` as unset
+       keeps it. tshark 5.0.0 marks a message its IPv6 Payload Length
+       declares that short "Malformed Packet: ICMPv6", where ``wireshark``
+       warns ``packet length < 0`` and reads it as unset does, a departure
+       :issue:`3516` takes up (:file:`dissectors/packet-icmpv6.c`)
+   * -
+     - ``dpkt``
+     - as unset: ``ICMP6`` reads no Neighbor Discovery or Inverse Neighbor
+       Discovery message (:file:`dpkt/icmp6.py`)
+   * -
+     - ``scapy``
+     - it is refused silently, so kept as ``Raw`` behind IPv6, where its frame
+       rebuilds byte-exactly. ``IPv6.extract_padding`` gives Scapy 2.8.0 the
+       octets captured as the whole message, and ``_IPv6GuessPayload`` reads
+       it as ``Raw`` where they are fewer than ``icmp6typesminhdrlen`` gives
+       for its type, the octets ahead of its options; given such a message
+       on its own, ``ICMPv6ND_RS``, ``ICMPv6ND_RA``, ``ICMPv6ND_NS``,
+       ``ICMPv6ND_NA``, ``ICMPv6ND_Redirect``, ``ICMPv6ND_INDSol`` and
+       ``ICMPv6ND_INDAdv`` raise at the first field it does not hold. So is a
+       message its IPv6 Payload Length declares that short refused, as
+       ``extract_padding`` keeps the octets that length counts. The header
+       :meth:`~pcapkit.protocols.protocol.Protocol.from_data` makes from a
+       data model another value read so cut reads as that parse read it
+       (:file:`scapy/layers/inet6.py`)
    * - ICMPv6, an MLDv2 Query's Number of Sources past the message,
        :func:`~pcapkit.protocols.internet.icmpv6.schema.mldv2_source_length`
      - unset
@@ -1075,6 +1124,7 @@ Constants
 .. autodata:: pcapkit.protocols.internet.icmpv6.const.MLDV2_QUERY_SOURCES_OFFSET
 .. autodata:: pcapkit.protocols.internet.icmpv6.const.IND_REQUIRED_OPTIONS
 .. autodata:: pcapkit.protocols.internet.icmpv6.const.ND_MESSAGE_TYPES
+.. autodata:: pcapkit.protocols.internet.icmpv6.const.ND_OPTIONS_OFFSET
 
 .. rubric:: Footnotes
 

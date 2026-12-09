@@ -9,7 +9,7 @@ from pcapkit.const.icmpv6.nd_option import NDOption as Enum_NDOption
 from pcapkit.const.icmpv6.type import Type as Enum_Type
 
 __all__ = ['PREF64_PREFIX_LENGTH', 'DNSSL_NAME_LIMIT', 'MLDV2_QUERY_SOURCES_OFFSET', 'IND_REQUIRED_OPTIONS',
-           'ND_MESSAGE_TYPES']
+           'ND_MESSAGE_TYPES', 'ND_OPTIONS_OFFSET']
 
 #: NAT64 prefix length, in bits, by the PREF64 option's Prefix Length Code
 #: (:rfc:`8781#section-4`).
@@ -55,6 +55,22 @@ ND_MESSAGE_TYPES = frozenset({
     Enum_Type.Inverse_Neighbor_Discovery_Solicitation_Message,
     Enum_Type.Inverse_Neighbor_Discovery_Advertisement_Message,
 })
+
+#: Octets of each Neighbor Discovery message ahead of its options, the ICMPv6
+#: header's included, by its type (:rfc:`4861#section-4.1`,
+#: :rfc:`4861#section-4.2`, :rfc:`4861#section-4.3`, :rfc:`4861#section-4.4`,
+#: :rfc:`4861#section-4.5`, :rfc:`3122#section-2.1`, :rfc:`3122#section-2.2`).
+#:
+#: .. versionadded:: 1.10.0
+ND_OPTIONS_OFFSET = {
+    Enum_Type.Router_Solicitation: 8,
+    Enum_Type.Router_Advertisement: 16,
+    Enum_Type.Neighbor_Solicitation: 24,
+    Enum_Type.Neighbor_Advertisement: 24,
+    Enum_Type.Redirect_Message: 40,
+    Enum_Type.Inverse_Neighbor_Discovery_Solicitation_Message: 8,
+    Enum_Type.Inverse_Neighbor_Discovery_Advertisement_Message: 8,
+}
 
 #: Wireshark's ``MAX_DNAME_LEN``, the octets ``expand_dns_name``
 #: (:file:`epan/dissectors/packet-dns.c`) writes a name into, its NUL included,
