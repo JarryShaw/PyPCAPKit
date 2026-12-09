@@ -28,7 +28,7 @@ Actors and Roles
        OWNER["Owner<br/>rules and merges"]
        GH["GitHub<br/>issues, pull requests, labels"]
        COORD["Coordinator<br/>main thread"]
-       WORKER["Worker<br/>one issue, one worktree"]
+       WORKER["Worker<br/>up to three issues, one worktree"]
        REVIEW["Reviewer<br/>another model, read-only"]
        CI["GitHub Actions"]
        NOTES["Private notes store"]
@@ -65,9 +65,9 @@ Actors and Roles
      - Does the hands-on work itself -- edits, test runs and investigations go to
        agents -- or merges, tags or releases.
    * - Worker
-     - One issue, in its own isolated worktree, ending in one squashed commit pushed
-       to its own branch, its pull request opened, and a report; a direct change
-       stops at the local commit.
+     - One issue, or a same-lane pair (`The Pull Request Lifecycle`_), in its own
+       isolated worktree, ending in one squashed commit pushed to its own branch, its
+       pull request opened, and a report; a direct change stops at the local commit.
      - Pushes anywhere but its own branch, labels, requests reviewers, posts beyond
        its pull request, writes to the notes store, edits the changelog, or spawns
        agents of its own.
@@ -205,9 +205,10 @@ Board Sweep
    leg can read green while its tests fail. Re-read the checks once they complete: a
    verdict given while CI ran says nothing about how it ended.
 #. **Dispatch to fill every gap**: a reviewer for each pull request at
-   ``review: pending`` on its head, a worker for each ``pending`` issue, with the
-   label moved in the same pass, and a fix worker for each ``review: good-to-go`` pull
-   request whose required check went red. Holds: `Throttles and Guards`_.
+   ``review: pending`` on its head, a worker for each ``pending`` issue or same-lane
+   pair, with the label moved in the same pass, and a fix worker for each
+   ``review: good-to-go`` pull request whose required check went red. Holds:
+   `Throttles and Guards`_.
 #. **Run every failed check down to its root cause**, from the job's log and its
    failing step, never reporting a bare red mark. A timeout kill and a lost runner
    both read *the operation was canceled*; compare the job's duration against its cap
@@ -316,7 +317,7 @@ The Pull Request Lifecycle
        W --> K{"Only docs or tests,<br/>no change to code or behaviour?"}
        K -->|no| Q{"Actions queue under 20?"}
        Q -->|no| H["Worker reports held,<br/>and the coordinator says so on the issue"] --> Q
-       Q -->|yes| P["Worker pushes its branch and opens the pull request:<br/>repository template, milestone, one Closes keyword"]
+       Q -->|yes| P["Worker pushes its branch and opens the pull request:<br/>repository template, milestone, a Closes keyword per issue"]
        P --> V{"Coordinator verifies the diff and the tests;<br/>do the new tests fail with pcapkit/ reverted?"}
        K -->|yes| V
        V -->|no| W
@@ -362,9 +363,17 @@ The steps that the graph compresses:
 *  **A green, conflict-free pull request can still break its base branch**: after a
    merge wave, merge it into the current head of its base (usually ``develop``) in a
    scratch tree and run the affected tests before calling it ready.
-*  **Findings on an unmerged pull request go back to its original worker**, which
-   still holds the context, rather than to a new issue; a separate issue is for a
-   pull request already merged or a concern genuinely apart from it.
+*  **A cross-review's follow-up on an unmerged pull request is folded into it** by its
+   original worker, which still holds the context, and is filed as an issue of its
+   own, linked to the pull request. A separate pull request is for a follow-up on one
+   already merged, or a concern genuinely apart from it (:issue:`3491`).
+*  **Two or three queued issues of one lane may be paired in one pull request** --
+   issues editing the same files, which would otherwise be serialised -- in one
+   squashed commit whose subject ends ``(#A, #B)``. A pull request is capped at three
+   issues and about 1,000 changed lines, so its cross-review fits the review budget. A
+   pair of different types takes the larger change's type, and the central changelog
+   files each issue under its own section. A whole lane is not one pull request, since
+   a fix round on any item would re-run CI for all of them (:issue:`3491`).
 *  **A bot-opened pull request is checked against its source.** For an Issue and PR
    Kinds refresh, every number it adds has its kind confirmed on GitHub. A Python
    Versions proposal's new line enters ``supported``, so its legs block and are read
@@ -607,11 +616,12 @@ Briefs
    checkout otherwise wins -- under the soft file-size cap, plus the standing guard
    modules and a scratch revert of :file:`pcapkit/` proving each new test fails;
 *  the rules: one squashed commit on its own branch, its conventional subject ending
-   ``(#N)``; the Actions queue under the new-pull-request threshold before the push,
-   or a stop reported as *held*; then the push and a pull request from
-   :file:`.github/PULL_REQUEST_TEMPLATE.md` by ``gh pr create --body-file``, with the
-   milestone set and exactly one ``Closes #N`` -- or, for a direct change, the local
-   commit alone; a fix round amends that commit and pushes it with
+   ``(#N)``, or ``(#A, #B)`` for a pair; the Actions queue under the new-pull-request
+   threshold before the push, or a stop reported as *held*; then the push and a pull
+   request from :file:`.github/PULL_REQUEST_TEMPLATE.md` by
+   ``gh pr create --body-file``, with the milestone set and a ``Closes #N`` per issue,
+   each with its own keyword -- or, for a direct change, the local commit alone; a fix
+   round amends that commit and pushes it with
    ``--force-with-lease`` under the fix-round threshold; no other push or post, no
    label, reviewer request, notes store or changelog edit; no sub-agents; no kill by
    pattern; labels are set by hand, and one login posts everything;
