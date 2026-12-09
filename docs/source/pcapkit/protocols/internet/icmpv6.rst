@@ -436,9 +436,9 @@ by the rules on :ref:`Engine Support <mimic-mode>`.
        (:rfc:`8106#section-5.1`, :rfc:`3122#section-3.1`)
    * -
      - ``wireshark``
-     - as unset: ``dissect_icmpv6_nd_opt`` reads each address to the Length
-       and throws at the first the message does not hold, ending the frame
-       "Malformed Packet" (:file:`dissectors/packet-icmpv6.c`)
+     - as unset: ``dissect_icmpv6_nd_opt`` reads the fields and each address
+       to the Length and throws at the first the message does not hold,
+       ending the frame "Malformed Packet" (:file:`dissectors/packet-icmpv6.c`)
    * -
      - ``dpkt``
      - as unset: ``ICMP6`` reads no Neighbor Discovery option
@@ -453,17 +453,22 @@ by the rules on :ref:`Engine Support <mimic-mode>`.
        Length read. A list the capture cuts short of the message its frame
        declares is read so from the octets captured, as
        ``IPv6.extract_padding`` gives Scapy those alone as the message
-       (:issue:`3450`): the octets past the whole addresses captured read as
-       the next options, the last a cut, and at an even Length a cut past the
-       whole addresses reads the eight octets past them as one more option.
+       (:issue:`3450`), and so is one running past a message its frame holds
+       whole, read as where the capture cuts it at the message's end, as
+       Scapy reads the octets the message holds whichever ends them, but
+       recorded as a short read only where it ends inside an option, its
+       frame declaring no octet it lacks (:issue:`3499`): the octets past the
+       whole addresses captured read as the next options, the last a cut, and
+       at an even Length a cut past the whole addresses reads the eight octets
+       past them as one more option.
        A lone octet past them, which Scapy keeps as ``Raw`` since
        ``guess_payload_class`` names no class for it, reads as an option cut
        after its Type, as such a cut reads under every value, so the message
        rebuilds as captured; so do octets that Scapy's class for their Type
        cannot read and keeps as ``Raw``, read as that option cut short. Where
        :mod:`pcapkit` refuses those octets, the message is read again with the
-       list read to its Length, as unset reads it, rather than refused. So it
-       is for an option of Length 0, which Scapy reads as
+       list read to its Length, as unset reads a list the capture cuts, rather
+       than refused. So it is for an option of Length 0, which Scapy reads as
        ``ICMPv6NDOptUnknown``, as :rfc:`4861#section-4.6` has a node silently
        discard a message holding one; for an option cut short that does not
        rebuild as captured, such as a PREF64 option (Type 38) Scapy keeps as
@@ -477,8 +482,10 @@ by the rules on :ref:`Engine Support <mimic-mode>`.
        rebuild writes that Length back. Where the list read to its Length is
        refused too, so is the message: at an even Length, a cut ahead of the
        last whole address, whose rebuild writes an odd Length, as under every
-       value, or eight octets past the whole addresses that :mod:`pcapkit`
-       refuses as the next option (:file:`scapy/layers/inet6.py`)
+       value, or a cut inside the eight octets past the whole addresses whose
+       octets :mod:`pcapkit` refuses as the next option; and, where the
+       capture cuts the message, a list whose Length runs past the message
+       its frame declares, as unset refuses it (:file:`scapy/layers/inet6.py`)
    * - ICMPv6, an MLDv2 Query's Number of Sources past the message,
        :func:`~pcapkit.protocols.internet.icmpv6.schema.mldv2_source_length`
      - unset

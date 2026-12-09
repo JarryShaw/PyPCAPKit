@@ -68,8 +68,8 @@ RESOLVER = ipaddress.IPv6Address('2606:4700:4700::1111').packed
 #: The Lengths of a half's option: none, one unit, two, and past the message.
 UNITS = (0, 1, 2, 128)
 
-#: The issue's halves: ``fe80::1``'s, read as the unassigned Type 254 running past the
-#: message, and ``2001:db8::``'s, as the unassigned Type 32 of one unit.
+#: The issue's halves: ``fe80::1``'s, read as Type 254, RFC 4727's second experiment, running
+#: past the message, and ``2001:db8::``'s, as Type 32, Proxy Signature (RFC 6496), of one unit.
 ISSUE = (bytes.fromhex('fe80000000000000'), bytes.fromhex('20010db800000000'))
 
 #: Halves that pcapkit refuses as the next option, and what follows them: zeros and Type 254,

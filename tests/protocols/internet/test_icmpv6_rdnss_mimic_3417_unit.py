@@ -219,6 +219,8 @@ class RDNSSTests(ReadTestCase):
 
         Scapy 2.8.0 reads them as ``ICMPv6NDOptUnknown``, which pcapkit does not follow, as RFC
         4861 section 4.6 has a node silently discard an ND message holding an option of Length 0.
+        Behind IPv6, the list reads to its Length, cut at the message's end, as where the capture
+        cuts it there (#3499).
 
         """
         from pcapkit.protocols.internet.icmpv6.protocol import ICMPv6
@@ -228,7 +230,13 @@ class RDNSSTests(ReadTestCase):
         with mimic('scapy'):
             with reported(), self.assertRaisesRegex(ProtocolError, 'Length declares no octet'):
                 ICMPv6(io.BytesIO(raw), len(raw))
-            self.assert_refused_in_a_frame(raw)
+            layer, messages = self.read(raw, framed=True)
+            cut, _ = self.read(raw, framed=True, declared=len(RA) + 40)
+        self.assertEqual(messages, [])
+        self.assertEqual(keys(layer), [25])
+        self.assertEqual(first(layer), first(cut))
+        self.assertEqual(first(layer).addresses, (ipaddress.IPv6Address(address(0)), ipaddress.IPv6Address(0)))
+        self.rebuilds(layer, raw)
 
     def test_a_capture_cut_at_the_header_of_a_length_past_the_message(self) -> None:
         """A capture cut at or inside the first eight octets of an address list.
