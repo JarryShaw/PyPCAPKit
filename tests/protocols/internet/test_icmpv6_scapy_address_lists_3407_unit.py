@@ -7,7 +7,8 @@ one to the next layer, where 2.7.0 raised (secdev/scapy#5149). Under ``scapy``:
 
 * an RDNSS option (RFC 8106 section 5.1) of an even Length reads its whole addresses, and
   the eight octets past them as the next option, as ``nd_option_length_mimic`` has it; a
-  next option of Length 0 is refused, as RFC 4861 section 4.6 has the message discarded;
+  next option of Length 0 is refused, as RFC 4861 section 4.6 has the message discarded,
+  but in a frame holding the message whole, where the RDNSS option reads to its Length (#3498);
 * an MLDv2 Query (RFC 9777 section 5.1) whose Number of Sources runs past the message
   reads the whole addresses it holds, the octets of one it ends inside as its data, as
   ``mldv2_source_length`` has it, as does one the capture cuts inside the list (#3436);
@@ -188,25 +189,30 @@ class RDNSSTests(ReadTestCase):
                 with self.assertRaisesRegex(ProtocolError, 'Length runs past its area'):
                     self.read(raw)
 
-    def test_scapy_refuses_a_next_option_of_length_0(self) -> None:
-        """Eight zero octets past the addresses read as an option of Length 0, and are refused.
+    def test_scapy_refuses_a_next_option_of_length_0_on_its_own(self) -> None:
+        """Eight zero octets past the addresses read as an option of Length 0, refused on their own.
 
         Scapy 2.8.0 reads them as ``ICMPv6NDOptUnknown``, which pcapkit does not follow, as
         RFC 4861 section 4.6 has a node silently discard an ND message holding an option of
-        Length 0, as after any option Scapy frames by its fields.
+        Length 0, as after any option Scapy frames by its fields. In a frame holding the
+        message whole, the RDNSS option reads to its Length instead, silently (#3498).
 
         """
+        from pcapkit.const.icmpv6.nd_option import NDOption
         from pcapkit.protocols.internet.icmpv6.protocol import ICMPv6
-        from pcapkit.protocols.internet.ipv6.protocol import IPv6
         from pcapkit.utilities.exceptions import ProtocolError
 
-        raw = RA + rdnss(4, addresses(4) + bytes(8))
+        option = rdnss(4, addresses(4) + bytes(8))
+        raw = RA + option
         with mimic('scapy'):
             with reported(), self.assertRaisesRegex(ProtocolError, 'Length declares no octet'):
                 ICMPv6(io.BytesIO(raw), len(raw))
-            frame = mld_ipv6(raw, len(raw))
-            with reported():
-                self.assertNotIsInstance(IPv6(io.BytesIO(frame), len(frame)).payload, ICMPv6)
+            layer, messages = self.read(raw, framed=True)
+            self.assertEqual((messages, self.keys(layer)), ([], [25]))
+            read = layer.info.options[NDOption.Recursive_DNS_Server_Option]
+            self.assertEqual((read.length, len(read.addresses)), (32, 1))
+            self.assertEqual(read['__declared__'].hex(), option.hex())
+            self.rebuilds(layer, raw)
 
     def test_an_odd_length_is_the_control(self) -> None:
         for length in (3, 5):

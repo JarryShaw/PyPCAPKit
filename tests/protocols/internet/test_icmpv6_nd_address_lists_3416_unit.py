@@ -249,21 +249,26 @@ class AddressListTests(ReadTestCase):
                 with self.subTest(length=length, after=after.hex(), mimic=None), mimic(None):
                     self.assertIsInstance(self.read(raw)[0], ICMPv6)
 
-    def test_scapy_refuses_zeros_read_as_an_option_of_length_0(self) -> None:
-        """Zeros past the whole addresses read as an option of Length 0, and are refused.
+    def test_scapy_refuses_zeros_read_as_an_option_of_length_0_on_their_own(self) -> None:
+        """Zeros past the whole addresses read as an option of Length 0, refused on their own.
 
         Scapy 2.8.0 reads them as ``ICMPv6NDOptUnknown``, which pcapkit does not follow, as RFC
         4861 section 4.6 has a node silently discard an ND message holding an option of Length 0.
+        In a frame holding the message whole, the list reads to its Length instead (#3498).
 
         """
         from pcapkit.protocols.internet.icmpv6.protocol import ICMPv6
         from pcapkit.utilities.exceptions import ProtocolError
 
-        raw = RA + option(10, 4, addresses(1) + bytes(8))
+        inner = option(10, 4, addresses(1) + bytes(8))
+        raw = RA + inner
         with mimic('scapy'):
             with reported(), self.assertRaisesRegex(ProtocolError, 'Length declares no octet'):
                 ICMPv6(io.BytesIO(raw), len(raw))
-            self.assert_refused_in_a_frame(raw)
+            layer, messages = self.read(raw, framed=True)
+            self.assertEqual((messages, keys(layer)), ([], [10]))
+            self.assertEqual((first(layer).length, first(layer)['__declared__'].hex()), (32, inner.hex()))
+            self.rebuilds(layer, raw)
 
     def test_a_length_past_the_message(self) -> None:
         # the Length, the addresses the message holds, and the octets past them

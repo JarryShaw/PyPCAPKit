@@ -17,11 +17,12 @@ import contextvars
 from typing import TYPE_CHECKING
 
 if TYPE_CHECKING:
-    from typing import Optional
+    from typing import Any, Callable, Optional
 
     from typing_extensions import Literal
 
-__all__ = ['beholding', 'constructing', 'frame_depth', 'frame_length', 'rebuilding', 'scapy_reads_captured']
+__all__ = ['beholding', 'constructing', 'frame_depth', 'frame_length', 'rebuilding', 'scapy_nd_option_reader',
+           'scapy_reads_captured']
 
 #: contextvars.ContextVar[bool]: Whether a layer that raises is discarded by its
 #: caller, as :func:`~pcapkit.corekit.decorators.beholder` replaces it and
@@ -71,6 +72,21 @@ frame_length = contextvars.ContextVar(
 #: which the payload's own parse then does not (:issue:`2711`); see
 #: :data:`~pcapkit.utilities.config.FRAME_LAYER_LIMIT`.
 rebuilding = contextvars.ContextVar('pcapkit.utilities.contextvars.rebuilding', default=False)
+
+#: contextvars.ContextVar[Callable[[Any], object] | None]: How
+#: :meth:`ICMPv6.unpack <pcapkit.protocols.internet.icmpv6.protocol.ICMPv6.unpack>`
+#: reads a Neighbor Discovery option, raising
+#: :exc:`~pcapkit.utilities.exceptions.ProtocolError` where pcapkit refuses it,
+#: while it reads a message held whole under
+#: :data:`~pcapkit.utilities.config.MIMIC` ``'scapy'``, so that the option list
+#: reads an RDNSS or Address List option of an even Length to its Length where
+#: pcapkit refuses an option Scapy 2.8.0 reads past its whole addresses
+#: (:issue:`3498`); :data:`None` outside such a read.
+#:
+#: .. versionadded:: 1.10.0
+scapy_nd_option_reader = contextvars.ContextVar(
+    'pcapkit.utilities.contextvars.scapy_nd_option_reader', default=None,
+)  # type: contextvars.ContextVar[Optional[Callable[[Any], object]]]
 
 #: contextvars.ContextVar[bool]: Whether, under
 #: :data:`~pcapkit.utilities.config.MIMIC` ``'scapy'``, the Neighbor Discovery

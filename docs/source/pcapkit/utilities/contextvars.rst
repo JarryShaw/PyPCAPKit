@@ -26,5 +26,8 @@ a module at any layer may import it; see :ref:`utilities-or-corekit`.
 .. autodata:: pcapkit.utilities.contextvars.rebuilding
    :no-value:
 
+.. autodata:: pcapkit.utilities.contextvars.scapy_nd_option_reader
+   :no-value:
+
 .. autodata:: pcapkit.utilities.contextvars.scapy_reads_captured
    :no-value:
