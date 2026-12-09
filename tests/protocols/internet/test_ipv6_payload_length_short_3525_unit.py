@@ -82,6 +82,11 @@ def jumbo_message(length: int, size: int) -> str:
             'pass the octets past it as trailer')
 
 
+def framing_message(name: str, length: int, size: int) -> str:
+    """What ``wireshark`` refuses a construction whose ``name`` of ``length`` runs past ``size`` octets with (#3531)."""
+    return f'IPv6: {name} {length} exceeds the framing length of {size} octets'
+
+
 @contextlib.contextmanager
 def mimic(value: 'Optional[str]') -> 'Iterator[None]':
     """Set :data:`pcapkit.utilities.config.MIMIC` to ``value``."""
@@ -162,7 +167,8 @@ class RefusalTests(unittest.TestCase):
 
 
 class BuiltTests(unittest.TestCase):
-    """A ``payload_length`` no shorter than its payload, or a jumbogram's zero, builds as it did."""
+    """A ``payload_length`` no shorter than its payload, or a jumbogram's zero, builds as it did, but for one
+    ``wireshark`` refuses as running past the payload (#3531)."""
 
     def setUp(self) -> None:
         reimport_once_per_class(self)
@@ -179,11 +185,20 @@ class BuiltTests(unittest.TestCase):
                     self.assertEqual(made.data.hex(), ipv6(len(HBH + UDP), 0, HBH + UDP).hex())
                     self.assertEqual(str(made.protochain), 'IPv6:HOPOPT:UDP')
 
-    def test_an_equal_omitted_or_longer_one(self) -> None:
-        # a longer one reads back as a capture cut short of it, as a rebuild of one writes it (#1155)
+    def test_an_equal_or_omitted_one_builds_and_a_longer_one_unless_under_wireshark(self) -> None:
+        # a longer one reads back as a capture cut short of it, as a rebuild of one writes it (#1155),
+        # but under wireshark it runs past the octets built, which tshark flags (#3531)
+        from pcapkit.utilities.exceptions import ProtocolError
+
         for plen in (len(UDP), None, len(UDP) + 4):
             for value in VALUES:
                 with self.subTest(plen=plen, mimic=value):
+                    if value == 'wireshark' and plen == len(UDP) + 4:
+                        with mimic(value), reported() as messages, self.assertRaises(ProtocolError) as caught:
+                            make(payload_length=plen, next=17, payload=UDP)
+                        self.assertEqual(str(caught.exception), framing_message('Payload Length', plen, len(UDP)))
+                        self.assertEqual([item for item in messages if item.startswith('warned:')], [])
+                        continue
                     with mimic(value), reported() as messages:
                         made = make(payload_length=plen, next=17, payload=UDP)
                     self.assertEqual(messages, [])
@@ -192,9 +207,16 @@ class BuiltTests(unittest.TestCase):
     def test_a_zero_beside_a_hop_by_hop_header_is_rfc_2675s(self) -> None:
         from pcapkit.utilities.exceptions import ProtocolError
 
+        # its Jumbo Payload Length runs past the octets built, which wireshark refuses (#3531)
         jumbo = bytes([6, 0, 0xC2, 4]) + (70000).to_bytes(4, 'big') + wire.tcp(b'', seq=1)
         for value in VALUES:
             with self.subTest(mimic=value), mimic(value), reported():
+                if value == 'wireshark':
+                    with self.assertRaises(ProtocolError) as caught:
+                        make(payload_length=0, next=0, payload=jumbo)
+                    self.assertEqual(str(caught.exception),
+                                     framing_message('Jumbo Payload Length', 70000, len(jumbo)))
+                    continue
                 made = make(payload_length=0, next=0, payload=jumbo)
                 self.assertEqual(made.data.hex(), ipv6(0, 0, jumbo).hex())
 
@@ -261,13 +283,23 @@ class JumbogramTests(unittest.TestCase):
                             self.assertEqual(str(caught.exception), jumbo_message(length, size))
                             self.assertEqual([item for item in messages if item.startswith('warned:')], [])
 
-    def test_an_equal_or_longer_one_builds(self) -> None:
-        # a longer one reads back as a capture cut short of it, as with the Payload Length
+    def test_an_equal_one_builds_and_a_longer_one_unless_under_wireshark(self) -> None:
+        # a longer one reads back as a capture cut short of it, as with the Payload Length, and wireshark
+        # refuses it alike (#3531)
+        from pcapkit.utilities.exceptions import ProtocolError
+
         for size in (JUMBO, JUMBO - 10):
             payload = jumbogram(JUMBO, size)
             for plen in (0, None):
                 for value in VALUES:
                     with self.subTest(size=size, plen=plen, mimic=value):
+                        if value == 'wireshark' and size < JUMBO:
+                            with mimic(value), reported() as messages, self.assertRaises(ProtocolError) as caught:
+                                make(payload_length=plen, next=0, payload=payload)
+                            self.assertEqual(str(caught.exception),
+                                             framing_message('Jumbo Payload Length', JUMBO, size))
+                            self.assertEqual([item for item in messages if item.startswith('warned:')], [])
+                            continue
                         with mimic(value), reported() as messages:
                             made = make(payload_length=plen, next=0, payload=payload)
                         self.assertEqual(messages, [])

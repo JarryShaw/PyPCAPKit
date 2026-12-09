@@ -51,8 +51,8 @@ from pcapkit.protocols.internet.ipv6.data import IPv6 as Data_IPv6
 from pcapkit.protocols.internet.ipv6.schema import IPv6 as Schema_IPv6
 from pcapkit.protocols.internet.ipv6.schema import jumbogram_errors
 from pcapkit.utilities import config
-from pcapkit.utilities.conformance import nonconforming
-from pcapkit.utilities.contextvars import constructing, frame_depth, rebuilding
+from pcapkit.utilities.conformance import anomalous, nonconforming
+from pcapkit.utilities.contextvars import constructing, frame_depth, frame_length, rebuilding
 from pcapkit.utilities.exceptions import ProtocolError
 
 if TYPE_CHECKING:
@@ -146,6 +146,12 @@ class IPv6(IP[Data_IPv6, Schema_IPv6],
          :meth:`~pcapkit.protocols.internet.internet.Internet.from_data` warns
          of its extension headers once per offending field, as its parse does,
          where it warned twice (:issue:`3401`).
+       * Under :envvar:`PCAPKIT_MIMIC` ``wireshark``, a Payload Length or
+         Jumbo Payload Length longer than the octets on the wire past the
+         header warns on a parse and a rebuild, and a construction refuses it,
+         where both were silent (:issue:`3531`); a zero Payload Length beside
+         neither a Hop-by-Hop Options header nor No Next Header warns on a
+         parse, a rebuild and a construction, and is built (:issue:`3536`).
 
     """
 
@@ -238,15 +244,24 @@ class IPv6(IP[Data_IPv6, Schema_IPv6],
                 receiver detect (see
                 :func:`~pcapkit.protocols.internet.ipv6.schema.jumbogram_errors`),
                 unless :data:`~pcapkit.utilities.config.MIMIC` is ``'dpkt'`` or
-                ``'scapy'``. Parsed on its own, a version, Payload Length or
-                Next Header the cut left as zero is the short read's
-                (:issue:`2880`).
+                ``'scapy'``; or, on a construction under ``'wireshark'``, if
+                its Payload Length, or a jumbogram's Jumbo Payload Length, is
+                longer than the octets past its header. Parsed on its own, a
+                version, Payload Length or Next Header the cut left as zero is
+                the short read's (:issue:`2880`).
 
         Warns:
             ProtocolWarning: If, on a parse or a rebuild, the packet makes such
                 an error, once per error, unless
                 :data:`~pcapkit.utilities.config.MIMIC` is ``'dpkt'`` or
-                ``'scapy'``.
+                ``'scapy'``; or if, under ``'wireshark'``, that length is longer
+                than the octets on the wire past the header, those a capture
+                cut off the frame counted, as its lengths give them, or those
+                an enclosing IP layer declares (:issue:`3531`). A packet parsed
+                on its own is not checked, its data's end being a cut. Under
+                ``'wireshark'`` too, if its Payload Length is 0 beside neither
+                a Hop-by-Hop Options header nor No Next Header, on a
+                construction as well (:issue:`3536`).
 
         """
         if length is None:
@@ -281,6 +296,25 @@ class IPv6(IP[Data_IPv6, Schema_IPv6],
         # ``Schema_IPv6.post_process`` (#1434); a non-zero one wins over the option, as there.
         jumbo = jumbo_payload_length(schema.next, rest)
         extent = jumbo if jumbo is not None and not schema.length else schema.length
+        sized = not schema.length and jumbo is not None and jumbo > IP_MAX_LENGTH
+
+        # NOTE: Wireshark flags a length past the octets on the wire, a capture cut counted as the frame's or the outer
+        # layer's lengths give it (#3531); a parse on its own ends at a cut (#2880), a construction at the packet's end.
+        record = schema.__dict__.get('__short_read__')
+        if (config.MIMIC == 'wireshark' and (record is None or record[0] == 'payload')
+                and (frame_depth.get() or constructing.get() == 'fields')):
+            lengths = frame_length.get()
+            framing = len(rest) + max(length - len(self), 0, 0 if lengths is None else lengths[1] - lengths[0])
+            name, declared = (('Jumbo Payload Length', cast('int', jumbo)) if sized
+                              else ('Payload Length', schema.length))
+            if declared > framing:
+                nonconforming(f'{self.alias}: {name} {declared} exceeds the framing length of {framing} octets')
+
+        # NOTE: By RFC 8200 s3 a zero Payload Length leaves no payload; RFC 2675 s3 refuses it only as a jumbogram's
+        # missing its option. Wireshark flags one beside a Next Header but 0, as a cut one reads, or 59 (#3536).
+        if (config.MIMIC == 'wireshark' and not schema.length
+                and schema.next not in (Enum_TransType.HOPOPT, Enum_TransType.IPv6_NoNxt)):
+            anomalous(f'{self.alias}: Payload Length 0 leaves no payload for Next Header {int(schema.next)}')
 
         # update packet info
         if __packet__ is None:
@@ -298,7 +332,6 @@ class IPv6(IP[Data_IPv6, Schema_IPv6],
 
         # NOTE: Each error RFC 2675 s3 has a receiver detect (#1687) is read on (#3270); Wireshark's
         # ``dissect_fraghdr`` flags a Fragment header beside a jumbogram it sizes alone.
-        sized = not schema.length and jumbo is not None and jumbo > IP_MAX_LENGTH
         if not cut_on_its_own(schema, 'next'):
             for error in jumbogram_errors(schema.length, schema.next, rest,
                                           None if config.MIMIC == 'wireshark' and not sized else fragment):
@@ -365,8 +398,10 @@ class IPv6(IP[Data_IPv6, Schema_IPv6],
                 header, which :meth:`read` checks as :rfc:`2675#section-3`
                 has it; or if that zero's Jumbo Payload Length is above 65,535
                 but shorter than ``payload``, one not above it being such an
-                error too. A rebuild from
-                :meth:`~pcapkit.protocols.internet.internet.Internet.from_data`
+                error too; or if, under :data:`~pcapkit.utilities.config.MIMIC`
+                ``'wireshark'``, either is longer than ``payload`` and
+                ``trailer`` together, which :meth:`read` checks. A rebuild
+                from :meth:`~pcapkit.protocols.internet.internet.Internet.from_data`
                 passes, as its parse kept the octets past either as
                 ``trailer``.
 
@@ -384,10 +419,12 @@ class IPv6(IP[Data_IPv6, Schema_IPv6],
 
         .. versionchanged:: 1.10.0
 
-           A construction refuses a ``payload_length`` (:issue:`3525`), or a
-           jumbogram's Jumbo Payload Length (:issue:`3530`), shorter than
-           ``payload`` under every :envvar:`PCAPKIT_MIMIC` value, where it was
-           built silently; the octets past it go in ``trailer``.
+           * A construction refuses a ``payload_length`` (:issue:`3525`), or a
+             jumbogram's Jumbo Payload Length (:issue:`3530`), shorter than
+             ``payload`` under every :envvar:`PCAPKIT_MIMIC` value, where it
+             was built silently; the octets past it go in ``trailer``.
+           * Under ``wireshark`` it refuses either longer than ``payload`` and
+             ``trailer`` too (:issue:`3531`).
 
         """
         next_val = self._make_index(next, Enum_TransType, bits=8, name='next header')
