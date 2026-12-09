@@ -342,7 +342,6 @@ class HelloExtensionMalformedTests(unittest.TestCase):
             'encrypted_client_hello outer cut': (_client_hello, _ext(0xFE0D, b'\x00' + suite + b'\x2a\x00\x20')),
             'encrypted_client_hello outer trailing octets': (
                 _client_hello, _ext(0xFE0D, b'\x00' + suite + b'\x2a' + _vec(b'') + _vec(b'x') + b'\x00')),
-            'encrypted_client_hello confirmation too short': (_retry_request, _ext(0xFE0D, bytes(7))),
             'encrypted_client_hello retry_configs length mismatch': (
                 _encrypted_extensions, _ext(0xFE0D, b'\x00\x09' + ECH_CONFIG_OTHER)),
             'encrypted_client_hello config contents trailing octets': (
@@ -366,6 +365,31 @@ class HelloExtensionMalformedTests(unittest.TestCase):
                 ext, last = parsed.info.content[0].body.extensions
                 self.assertEqual(ext.data, extension[4:])
                 self.assertIsInstance(last.data, model)
+                self.assertEqual(bytes(TLS.from_data(parsed.info)).hex(), wire.hex())
+
+    def test_a_confirmation_of_other_than_8_octets_stays_raw_and_warns(self) -> None:
+        """A ``HelloRetryRequest``'s ``encrypted_client_hello`` keeps its octets and rebuilds, warning
+        once of its length (RFC 9849 section 6.1.4, #3518)."""
+        import re
+        import warnings
+
+        from pcapkit.protocols.application.ssl.data import SupportedVersionsServerHello
+        from pcapkit.protocols.application.tls.protocol import TLS
+        from pcapkit.utilities.warnings import ProtocolWarning
+
+        for body, report in ((bytes(7), 'invalid confirmation: shorter than 8 octets'),
+                             (bytes(9), 'invalid extension_data: 1 octet after confirmation')):
+            with self.subTest(size=len(body)):
+                wire = _retry_request(_ext(0xFE0D, body), _ext(43, b'\x03\x04'))
+                with warnings.catch_warnings(record=True) as caught:
+                    warnings.simplefilter('always')
+                    parsed = TLS(wire, len(wire))
+                ext, last = parsed.info.content[0].body.extensions
+                self.assertEqual(ext.data, body)
+                self.assertIsInstance(last.data, SupportedVersionsServerHello)
+                messages = [str(item.message) for item in caught if issubclass(item.category, ProtocolWarning)]
+                self.assertEqual(len(messages), 1, messages)
+                self.assertRegex(messages[0], rf'\[Extension 65037\] {re.escape(report)}$')
                 self.assertEqual(bytes(TLS.from_data(parsed.info)).hex(), wire.hex())
 
     def test_a_structure_the_message_does_not_have_stays_raw(self) -> None:

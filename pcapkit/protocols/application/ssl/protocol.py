@@ -948,7 +948,8 @@ _PAIRED = frozenset({Schema_SupportedVersionsClientHello, Schema_NamedGroupList,
 
 
 def _leading_field(layout: 'Type[Schema]') -> 'Optional[tuple[str, int, Optional[str]]]':
-    """The number field an ``extension_data`` structure opens with.
+    """The number field or fixed-length opaque an ``extension_data`` structure opens with,
+    as ``ECHHelloRetryRequest``'s ``confirmation[8]`` (:rfc:`9849#section-5`, :issue:`3518`).
 
     Args:
         layout: The structure.
@@ -956,7 +957,7 @@ def _leading_field(layout: 'Type[Schema]') -> 'Optional[tuple[str, int, Optional
     Returns:
         The name of the field, or of the structure field holding it; its
         length; and, where it is the length of a vector, the vector's name.
-        :data:`None` where the structure opens with no number field.
+        :data:`None` where the structure opens with neither.
 
     """
     fields = list(layout.__fields__.items())
@@ -966,10 +967,34 @@ def _leading_field(layout: 'Type[Schema]') -> 'Optional[tuple[str, int, Optional
     if isinstance(field, SchemaField):
         inner = _leading_field(field.schema)
         return None if inner is None else (name, inner[1], None)
+    if isinstance(field, BytesField):
+        fixed = field._length_callback is None  # pylint: disable=protected-access
+        return (name, field.length, None) if fixed else None
     if not isinstance(field, NumberField):
         return None
     vector = fields[1][0] if len(fields) > 1 and (name == 'length' or name.endswith('_length')) else None
     return name, field.length, vector
+
+
+def _fixed_width(layout: 'Type[Schema]') -> 'Optional[int]':
+    """The width of an ``extension_data`` structure made only of fixed-width fields, as a
+    ``ServerHello``'s ``supported_versions`` (:rfc:`9846#section-4.3.1`, :issue:`3526`).
+
+    Args:
+        layout: The structure.
+
+    Returns:
+        The sum of its fields' widths, or :data:`None` where one of them is
+        not fixed, as a vector or a conditional field.
+
+    """
+    width = 0
+    for field in layout.__fields__.values():
+        opaque = isinstance(field, BytesField) and field._length_callback is None  # pylint: disable=protected-access
+        if not (opaque or isinstance(field, NumberField)):
+            return None
+        width += field.length
+    return width
 
 
 def _vectors(layout: 'Type[Schema]') -> 'tuple[tuple[str, int, int, bool], ...]':
@@ -1040,7 +1065,17 @@ def _short_rules(ext_type: 'Enum_ExtensionType', msg_type: 'Enum_HandshakeType',
     with is too short for it, as an empty ``status_request`` or
     ``encrypted_client_hello`` in a ``ClientHello`` (:rfc:`6066#section-8`,
     :rfc:`9849#section-5`) or a ``NewSessionTicket``'s ``early_data`` of under
-    4 octets (:rfc:`9846#section-4.3.10`, :issue:`3509`). A list of two-octet
+    4 octets (:rfc:`9846#section-4.3.10`, :issue:`3509`). One longer than a
+    structure of fixed-width fields alone holds octets after it, on which a
+    receiver aborts the handshake with ``decode_error``
+    (:rfc:`9846#section-4.3`, :rfc:`9846#section-6.2`), as after a
+    ``ServerHello``'s ``selected_version`` or ``selected_identity``
+    (:rfc:`9846#section-4.3.1`, :rfc:`9846#section-4.3.11`) or a
+    ``record_size_limit`` (:rfc:`8449#section-4`, :issue:`3526`). So a
+    ``HelloRetryRequest``'s ``encrypted_client_hello`` breaks one of the two
+    unless it holds exactly the 8 octets of its ``confirmation``
+    (:rfc:`9849#section-5`), as a client aborting the handshake on any other
+    length has it (:rfc:`9849#section-6.1.4`, :issue:`3518`). A list of two-octet
     items with an odd number of octets holds no whole number of them. Each
     vector its fixed fields lead to (:func:`_vectors`) in turn has its length
     cut by the body, or that length runs past the body, or leaves octets after
@@ -1067,17 +1102,24 @@ def _short_rules(ext_type: 'Enum_ExtensionType', msg_type: 'Enum_HandshakeType',
         return
     name, size, vector = lead
     if len(data) < size and (vector is None or size == 2):
-        # NOTE: ssl_add_vector flags a cut length; a field read past an extension ending its list, which
-        # Wireshark bounds, throws, as an ECHClientHello read past it does (#3447, #3509).
+        # NOTE: ssl_add_vector flags a cut length; a field read past the extension list, which Wireshark
+        # bounds, throws, as an ECHClientHello read past it does (#3447, #3509, #3518).
         wireshark = () if not data and ext_type in _WIRESHARK_EMPTY_READ else _WIRESHARK
         # NOTE: Scapy's class fails on a body that cuts a field, and its MayEnd length ends an empty one.
         refused_by = ('scapy',) if data else ()
         if vector is None:
-            past = _ech_past(after) if ext_type == Enum_ExtensionType.encrypted_client_hello else not after
+            past = _ech_past(after) if layout is Schema_ECHClientHello else len(data) + len(after) < size
             unit = 'octet' if size == 1 else 'octets'
             yield f'invalid {name}: shorter than {size} {unit}', refused_by + (wireshark if past else ()), wireshark
         else:
             yield f'invalid {vector}: length cut', refused_by, wireshark
+        return
+    width = _fixed_width(layout)
+    if width is not None and len(data) > width:
+        # NOTE: ssl_end_vector flags the octets after a structure of fixed-width fields alone, and Scapy's
+        # class reads them as its payload (#3518, #3526).
+        left, last = len(data) - width, list(layout.__fields__)[-1]
+        yield f'invalid extension_data: {left} {"octet" if left == 1 else "octets"} after {last}', (), _WIRESHARK
         return
     pos = 0
     for vector, gap, width, ends in _vectors(layout):
@@ -4491,7 +4533,11 @@ class SSL(Application[_PT, _ST], Generic[_PT, _ST]):  # pylint: disable=abstract
         structure opens with (:func:`_short_rules`, :issue:`3447`), or for the
         one-octet one of an empty ``status_request`` or
         ``encrypted_client_hello`` or the ``max_early_data_size`` of a
-        ``NewSessionTicket``'s ``early_data`` (:issue:`3509`), one whose fixed
+        ``NewSessionTicket``'s ``early_data`` (:issue:`3509`), a
+        ``HelloRetryRequest``'s ``encrypted_client_hello`` of other than the 8
+        octets of its ``confirmation`` (:rfc:`9849#section-6.1.4`,
+        :issue:`3518`), one holding octets after a structure of fixed-width
+        fields alone (:rfc:`9846#section-4.3`, :issue:`3526`), one whose fixed
         fields lead to a vector whose length the body cuts, runs past the body,
         or leaves octets after where the vector ends the structure, each in
         turn (:rfc:`9846#section-3.4`, :issue:`3490`, :issue:`3509`), an
@@ -4530,10 +4576,11 @@ class SSL(Application[_PT, _ST], Generic[_PT, _ST]):  # pylint: disable=abstract
         an odd number of octets of it. Under ``'wireshark'``, a short body is
         as unset, but for an empty ``server_name`` or ``key_share``, which
         Wireshark reads silently, and one whose structure opens with a field
-        rather than a vector's length, which is refused where it ends its list,
-        as Wireshark then reads the field past the octets it bounds, or, for an
-        ``encrypted_client_hello``, where the ``ECHClientHello`` read from it
-        runs past the hello (:func:`_ech_past`); so is a
+        rather than a vector's length, which is refused where the field read
+        from the body's start runs past the extension list, as Wireshark then
+        reads it past the octets it bounds, or, for an ``encrypted_client_hello``
+        in a ``ClientHello``, where the ``ECHClientHello`` read from it runs past
+        the hello (:func:`_ech_past`); so is a
         length that disagrees with the body, but for an ``ec_point_formats`` or
         ``connection_id`` whose length Wireshark reads on past the extension
         list (:data:`~pcapkit.protocols.application.ssl.const._WIRESHARK_UNBOUNDED`),

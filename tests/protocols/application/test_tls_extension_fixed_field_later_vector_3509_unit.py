@@ -5,7 +5,7 @@ a construction, unset and under ``wireshark``.
 
 GitHub issue #3509, extending #3490. An empty body is too short for the one-octet ``status_type`` a
 ``ClientHello``'s ``CertificateStatusRequest`` opens with (RFC 6066 section 8), and so for the one a
-``Certificate``'s ``CertificateStatus`` opens with (RFC 9846 section 4.4.2.1), and for the ``type``
+``Certificate``'s ``CertificateStatus`` opens with (RFC 9846 section 4.5.1.1), and for the ``type``
 of an ``ECHClientHello`` (RFC 9849 section 5); a ``NewSessionTicket``'s ``early_data`` of under 4
 octets for its ``max_early_data_size`` (RFC 9846 section 4.3.10). The ``binders`` after
 ``OfferedPsks``'s ``identities`` (RFC 9846 section 4.3.11) is a vector whose length the body cuts,
@@ -380,7 +380,7 @@ def _read_cases() -> 'Iterator[tuple[str, int, int, bytes, bytes, str]]':
     for size in range(4):
         yield f'{size}-octet early_data', NST, 42, MAX_EARLY[4 - size:], RENEGOTIATION, \
             'invalid max_early_data_size: shorter than 4 octets'
-    # NOTE: the rule reaches a CertificateEntry's, which RFC 9846 section 4.4.2.1 holds a CertificateStatus.
+    # NOTE: the rule reaches a CertificateEntry's, which RFC 9846 section 4.5.1.1 holds a CertificateStatus.
     yield 'empty status_request', CT, 5, b'', SCT, 'invalid status_type: shorter than 1 octet'
 
 

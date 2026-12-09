@@ -471,9 +471,21 @@ by the rules on :ref:`Engine Support <mimic-mode>`.
        ``key_share`` (:rfc:`9846#section-4.3.8`, :issue:`3447`), or shorter
        than the field it opens with, as an empty ``status_request`` in a
        ``ClientHello`` or ``Certificate`` or ``encrypted_client_hello`` in a
-       ``ClientHello`` (:rfc:`6066#section-8`, :rfc:`9846#section-4.4.2.1`,
+       ``ClientHello`` (:rfc:`6066#section-8`, :rfc:`9846#section-4.5.1.1`,
        :rfc:`9849#section-5`) and a ``NewSessionTicket``'s ``early_data`` of
-       under 4 octets (:rfc:`9846#section-4.3.10`, :issue:`3509`), a body
+       under 4 octets (:rfc:`9846#section-4.3.10`, :issue:`3509`), a
+       ``HelloRetryRequest``'s ``encrypted_client_hello`` of other than the 8
+       octets of its ``confirmation`` (:rfc:`9849#section-5`), which a client
+       aborts the handshake on (:rfc:`9849#section-6.1.4`, :issue:`3518`), a body
+       holding octets after a structure of fixed-width fields alone, as a
+       ``ServerHello``'s ``supported_versions`` or ``pre_shared_key``
+       (:rfc:`9846#section-4.3.1`, :rfc:`9846#section-4.3.11`), a
+       ``HelloRetryRequest``'s ``supported_versions`` or ``key_share``
+       (:rfc:`9846#section-4.3.8`), a ``NewSessionTicket``'s ``early_data``
+       (:rfc:`9846#section-4.3.10`) and a ``record_size_limit``
+       (:rfc:`8449#section-4`), on which a receiver aborts the handshake with
+       ``decode_error`` (:rfc:`9846#section-4.3`, :rfc:`9846#section-6.2`,
+       :issue:`3526`), a body
        whose vectors' lengths, in turn, it cuts or runs past, or which holds
        octets after a vector ending its structure, as an empty
        ``ec_point_formats`` or a ``supported_groups`` list longer than its body
@@ -481,9 +493,10 @@ by the rules on :ref:`Engine Support <mimic-mode>`.
        ``binders`` after its ``identities`` (:rfc:`9846#section-4.3.11`,
        :issue:`3509`), an
        ``encrypted_client_hello`` config's ``cipher_suites`` under 4 octets or
-       of no whole number of 4-octet suites (:rfc:`9849#section-4`), the last
-       four kept as the extension's octets where their structure does not read
-       them, and a body holding octets, kept as them,
+       of no whole number of 4-octet suites (:rfc:`9849#section-4`), each of
+       these from the body of under two octets onward kept as the extension's
+       octets where its structure does not read it, and a body holding octets,
+       kept as them,
        where its RFC defines it empty in the message carrying it -- a
        ``ClientHello``'s ``signed_certificate_timestamp``,
        ``extended_main_secret``, ``early_data`` or ``post_handshake_auth``
@@ -527,7 +540,20 @@ by the rules on :ref:`Engine Support <mimic-mode>`.
        hello, as ``ssl_dissect_hnd_hello_ext_ech`` reads a ``type`` and an
        ``outer`` one's ``enc`` and ``payload`` by their lengths alone, as
        before a ``supported_versions``, and is as unset otherwise, as before a
-       ``renegotiation_info`` (:issue:`3509`). Ending an entry's list before
+       ``renegotiation_info`` (:issue:`3509`). A ``HelloRetryRequest``'s
+       ``encrypted_client_hello`` of under 8 octets is refused where its
+       ``confirmation``, which ``ssl_dissect_hnd_hello_ext_ech`` reads as 8
+       octets whatever the body holds, runs past the hello, as ending its list
+       or of under 2 octets before a ``supported_versions``, and is as unset
+       otherwise, flagged as too much data; one of over 8 is as unset, the
+       octets after the ``confirmation`` flagged by ``ssl_end_vector``
+       (:issue:`3518`). So is any other body holding octets after a structure
+       of fixed-width fields alone, which ``ssl_end_vector`` flags as trailing
+       octets after it, a ``record_size_limit`` in each message
+       ``ssl_dissect_hnd_extension`` reads it in among them, a
+       ``Certificate``'s included, which unset keeps silently as it decodes
+       none there (:issue:`3526`).
+       Ending an entry's list before
        another ``CertificateEntry``, a ``status_request`` is refused, though
        Wireshark reads on into that entry, flagging it, which :mod:`pcapkit`
        does not follow, as the list is all the reader is given, and a record
@@ -573,6 +599,9 @@ by the rules on :ref:`Engine Support <mimic-mode>`.
        each a ``TLSUnknownHandshake``, read no field of a ``CertificateRequest``
        or ``NewSessionTicket``, and ``TLSCertificate`` reads a ``Certificate``
        as certificates alone, with no extensions (:file:`dpkt/ssl.py`).
+       A ``HelloRetryRequest``'s ``encrypted_client_hello`` of other than 8
+       octets (:issue:`3518`) and a body holding octets after a structure of
+       fixed-width fields alone (:issue:`3526`) are read and built too.
        ``TLSHandshake.unpack`` has no class for an
        ``EncryptedExtensions``, raising ``SSL3Exception`` whatever it holds,
        which :mod:`pcapkit` does not follow, as that failure is the message
@@ -621,7 +650,12 @@ by the rules on :ref:`Engine Support <mimic-mode>`.
        ``pre_shared_key``'s ``binders`` length it does not cut among them
        (:issue:`3509`), as ``Field.getfield`` reads what of the vector the body
        holds and the class keeps the octets after it as its payload
-       (:issue:`3490`). Scapy still
+       (:issue:`3490`). A ``HelloRetryRequest``'s ``encrypted_client_hello`` of
+       other than 8 octets reads silently as well, as ``TLS_Ext_Unknown``'s
+       ``val``, Scapy having no class for the type (:issue:`3518`), and so does
+       a body holding octets after a structure of fixed-width fields alone, as
+       its class reads the fields and keeps those octets as its ``Raw``
+       payload (:issue:`3526`). Scapy still
        reads a message before it and a record after it, which :mod:`pcapkit`
        does not follow, as a record that fails to decode is ``Raw`` with all
        after it (:mod:`pcapkit.protocols.application.tls.protocol`). A DTLS

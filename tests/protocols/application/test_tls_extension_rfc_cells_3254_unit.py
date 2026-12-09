@@ -162,8 +162,6 @@ class RfcCellTests(unittest.TestCase):
                 ('octets after the OCSPResponse', 5, CT, STATUS + b'\x00'),
                 ('a status type alone', 5, CT, b'\x01'),
                 ('an odd algorithm list', 27, CR, b'\x03\x00\x02\x00'),
-                # NOTE: one shorter than its max_early_data_size warns of it (#3509).
-                ('a 5-octet max_early_data_size', 42, NST, MAX_EARLY + b'\x00'),
         ):
             for value in (None, 'wireshark'):
                 with self.subTest(case=name, mimic=value), mimic(value), capture(logger) as logs:
@@ -189,6 +187,23 @@ class RfcCellTests(unittest.TestCase):
                     self.assertEqual(made.hex(), _ext(code, body).hex())
                     self.assertEqual(logs.messages, [
                         ('WARNING', f'{proto.alias}: [Extension {code}] invalid extension_data: not empty')])
+
+    def test_a_5_octet_max_early_data_size_stays_raw_and_warns(self) -> None:
+        """An octet after the structure's one field warns, under ``wireshark`` too, as one shorter
+        than it does (#3509, #3526)."""
+        from pcapkit.utilities.logging import logger
+
+        proto = _proto(dtls=False)
+        body = MAX_EARLY + b'\x00'
+        for value in (None, 'wireshark'):
+            with self.subTest(mimic=value), mimic(value), capture(logger) as logs:
+                ext, = proto._read_tls_extensions(_ext(42, body), msg_type=NST)  # pylint: disable=protected-access
+                self.assertEqual(ext.data, body)
+                made = proto._make_tls_extensions([ext], msg_type=NST)  # pylint: disable=protected-access
+                self.assertEqual(made.hex(), _ext(42, body).hex())
+                self.assertEqual(logs.messages, [
+                    ('WARNING', f'{proto.alias}: [Extension 42] invalid extension_data: 1 octet after '
+                                'max_early_data_size')])
 
     def test_dpkt_reads_as_unset(self) -> None:
         """``scapy`` reads these cells as Scapy does, which

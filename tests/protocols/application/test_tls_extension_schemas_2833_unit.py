@@ -87,10 +87,11 @@ class ExtensionSchemaTests(unittest.TestCase):
                         ext, = TLS(hello, len(hello)).info.content[0].body.extensions
                     self.assertEqual(ext.data, data)
                     # NOTE: the schema's refusal is quiet; an odd list of groups (#3447) and octets past
-                    # a leading vector (#3490) warn of the rule they break.
+                    # a leading vector (#3490) or fixed-width fields alone (#3526) warn of the rule they break.
                     broken = {
                         ExtensionType.supported_groups: 'invalid named_group_list: an odd number of octets',
                         ExtensionType.key_share: 'invalid extension_data: 1 octet after client_shares',
+                        ExtensionType.record_size_limit: 'invalid extension_data: 1 octet after record_size_limit',
                     }
                     self.assertEqual(logs.messages, [('WARNING', f'TLS 1.2: [Extension {int(code)}] {broken[code]}')]
                                      if code in broken else [])

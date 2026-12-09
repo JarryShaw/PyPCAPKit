@@ -417,7 +417,8 @@ class LeadingFieldTests(unittest.TestCase):
         reimport_once_per_class(self)
 
     def test_each_structure(self) -> None:
-        """One opening with a field of another width, or with none, is out of the rule's reach."""
+        """A leading field of any width counts, a fixed-length opaque among them (#3518); one opening
+        with none, as with an opaque of no fixed length or a switch, is out of the rule's reach."""
         from pcapkit.protocols.application.ssl import protocol, schema
 
         expected = {
@@ -427,7 +428,9 @@ class LeadingFieldTests(unittest.TestCase):
             schema.KeyShareServerHello: ('server_share', 2, None),
             schema.SupportedVersionsClientHello: ('length', 1, 'versions'),
             schema.EarlyDataNewSessionTicket: ('max_early_data_size', 4, None),
-            schema.ECHHelloRetryRequest: None,
+            schema.ECHHelloRetryRequest: ('confirmation', 8, None),
+            schema.Padding: None,
+            schema.ECHExtension: None,
             schema.Empty: None,
         }
         for layout, lead in expected.items():
