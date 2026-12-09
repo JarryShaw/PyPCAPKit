@@ -251,7 +251,8 @@ by the rules on :ref:`Engine Support <mimic-mode>`.
      - ``scapy``
      - a Source or Target Link-Layer Address, Prefix Information, MTU,
        Advertisement Interval, Home Agent Information or PREF64 option is read
-       and built silently by its fields,
+       and built silently by its fields, whether or not they run past the
+       message (:issue:`3517`),
        the octets after them read as the next option, as its class's
        ``guess_payload_class`` hands them on, and so is an RDNSS, Source
        Address List or Target Address List option of an even Length by its
@@ -259,7 +260,8 @@ by the rules on :ref:`Engine Support <mimic-mode>`.
        ``8 * (Length - 1)`` octets of ``ICMPv6NDOptRDNSS``,
        ``ICMPv6NDOptSrcAddrList`` and ``ICMPv6NDOptTgtAddrList`` as whole
        addresses and leaves the eight past them to the next option; another,
-       or one whose fields run past the message, by its Length, silently. So
+       or such a list whose whole addresses run past the message, by its
+       Length, silently. So
        is an NBMA Shortcut Limit (Type 6), IP Address/Prefix (Type 17), New
        Router Prefix Information (Type 18), Link-layer Address (Type 19) or
        MAP option (Type 23), as :mod:`pcapkit` decodes none of them, reading
@@ -295,7 +297,16 @@ by the rules on :ref:`Engine Support <mimic-mode>`.
        capture cuts, where an option whose fields or Length run past the
        message the frame declares reads as the cut, a short read, as
        ``IPv6.extract_padding`` gives Scapy the octets captured alone as the
-       message (:issue:`3450`) (:file:`scapy/layers/inet6.py`)
+       message (:issue:`3450`). In a frame holding the message whole, such an
+       option other than an RDNSS or Address List one (:issue:`3499`) reads as
+       where the capture cuts the message at its end, a short read where it
+       ends inside the octets the option is read by, as Scapy reads the octets
+       the message holds whichever ends them; octets it keeps as ``Raw``,
+       since its class for their Type cannot read them, read as that option
+       cut short. Where :mod:`pcapkit` refuses that reading, as for an option
+       of Length 0 or one cut short that does not rebuild as captured, such
+       as a Prefix Information option its Length leaves short of its fields,
+       so it refuses this one (:issue:`3517`) (:file:`scapy/layers/inet6.py`)
    * - ICMPv6, a Source or Target Link-Layer Address option's address,
        :func:`~pcapkit.protocols.internet.icmpv6.schema.link_layer_address_length`
      - unset
@@ -503,19 +514,33 @@ by the rules on :ref:`Engine Support <mimic-mode>`.
        (:issue:`1170`). The options follow the fields
        :rfc:`4861#section-4.1` to :rfc:`4861#section-4.5`,
        :rfc:`3122#section-2.1` and :rfc:`3122#section-2.2` lay out. A message
-       its IPv6 Payload Length declares that short, with more octets
-       captured, warns ``packet length < 0`` and is read as ICMPv6 all the
-       same (:issue:`3516`)
+       its IPv6 Payload Length declares that short is read as cut at that
+       length, as a capture cut there is read, and so as ``Raw`` short of the
+       ICMPv6 header; the octets captured past that length are the IPv6
+       trailer, and its frame rebuilds byte-exactly. A receiver discards such a
+       message (:rfc:`4861#section-6.1.1`, :rfc:`4861#section-6.1.2`,
+       :rfc:`4861#section-7.1.1`, :rfc:`4861#section-7.1.2`,
+       :rfc:`4861#section-8.1`, :rfc:`3122#section-4.3.1`,
+       :rfc:`3122#section-4.3.2`), so a fresh construction of one short of
+       its options is refused (:issue:`3516`); the last two require 24 and 48
+       octets of an Inverse Neighbor Discovery Solicitation and Advertisement,
+       their required options counted, where that length is checked here
+       against their 8-octet fixed part
    * -
      - ``wireshark``
      - as unset: ``dissect_icmpv6`` throws at the first field the data does
        not hold, ending the frame "Packet size limited during capture", as
        tshark 5.0.0 does at every such cut. It reads the Type and Code of a
        cut inside the ICMPv6 header too, which is kept as ``Raw`` as unset
-       keeps it. tshark 5.0.0 marks a message its IPv6 Payload Length
-       declares that short "Malformed Packet: ICMPv6", where ``wireshark``
-       warns ``packet length < 0`` and reads it as unset does, a departure
-       :issue:`3516` takes up (:file:`dissectors/packet-icmpv6.c`)
+       keeps it. For a message its IPv6 Payload Length declares that short,
+       tshark 5.0.0 reads each field that length holds, then throws at the
+       next, marking the frame "Malformed Packet: ICMPv6": it is read as
+       unset reads it, warned of on a parse and a rebuild, and refused on a
+       fresh construction, as for a value its engine flags (:issue:`3316`).
+       One that length leaves short of the ICMPv6 header is kept as ``Raw``
+       silently, as unset keeps it, as any IPv6 payload short of its header
+       is (:issue:`1170`): no ICMPv6 header is read to warn of, where tshark
+       reads the fields that length holds (:file:`dissectors/packet-icmpv6.c`)
    * -
      - ``dpkt``
      - as unset: ``ICMP6`` reads no Neighbor Discovery or Inverse Neighbor

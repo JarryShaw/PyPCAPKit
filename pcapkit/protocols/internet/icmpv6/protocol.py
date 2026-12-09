@@ -454,7 +454,9 @@ class ICMPv6(ICMP[Data_ICMPv6, Schema_ICMPv6],
         reads as where the capture cuts the message there: where pcapkit
         refuses the octets past its whole addresses, or the message ends inside
         its fields, it is read to its Length, cut at the message's end
-        (:issue:`3499`).
+        (:issue:`3499`). Any other option whose fields or Length run past the
+        message reads as where the capture cuts the message at its end, so
+        refused where that reading is (:issue:`3517`).
 
         Under ``'scapy'``, a Neighbor Discovery or Inverse Neighbor Discovery
         message whose data ends inside its fixed part, short of the options
@@ -465,10 +467,30 @@ class ICMPv6(ICMP[Data_ICMPv6, Schema_ICMPv6],
         header :meth:`from_data` makes from a cut data model reads as its parse
         read it.
 
+        A Neighbor Discovery or Inverse Neighbor Discovery message its frame
+        declares short of its options is read as cut at that length, as a
+        capture cut there is read (:issue:`2880`), and so refused short of the
+        ICMPv6 header, kept as ``Raw`` behind it (:issue:`1170`). A receiver
+        discards such a message (:rfc:`4861#section-6.1.1`,
+        :rfc:`4861#section-6.1.2`, :rfc:`4861#section-7.1.1`,
+        :rfc:`4861#section-7.1.2`, :rfc:`4861#section-8.1`,
+        :rfc:`3122#section-4.3.1`, :rfc:`3122#section-4.3.2`), so one made
+        short of its options is refused. Under ``'wireshark'``, as tshark
+        5.0.0 marks such a frame "Malformed Packet: ICMPv6", a parse and a
+        rebuild warn of it (:issue:`3316`, :issue:`3516`).
+
         Raises:
             ProtocolError: If, under :data:`~pcapkit.utilities.config.MIMIC`
                 ``'scapy'``, the data ends inside the fixed part of a Neighbor
-                Discovery or Inverse Neighbor Discovery message (:issue:`3488`).
+                Discovery or Inverse Neighbor Discovery message (:issue:`3488`);
+                if the length a frame declares such a message ends inside the
+                ICMPv6 header; or if a construction ends one inside its fixed
+                part (:issue:`3516`).
+
+        Warns:
+            ProtocolWarning: If, under ``'wireshark'``, the length a frame
+                declares a Neighbor Discovery or Inverse Neighbor Discovery
+                message ends inside its fixed part (:issue:`3516`).
 
         .. versionadded:: 1.10.0
 
@@ -479,6 +501,14 @@ class ICMPv6(ICMP[Data_ICMPv6, Schema_ICMPv6],
         if config.MIMIC == 'scapy' and self.__short_read__ is None and len(data) < fixed:
             raise ProtocolError(f'{self.alias}: [TypeNo {data[0]}] message cut short: {len(data)} '
                                 f'octet(s) hold no {fixed}-octet fixed part')
+        # NOTE: An ND message its frame declares short of its fixed part is cut there, as a capture cut there
+        # is (#3516): short of the ICMPv6 header it is kept as ``Raw`` behind the frame (#1170).
+        declared = bool(frame_depth.get()) and length is not None and length < fixed
+        if declared and cast('int', length) < 4:
+            raise ProtocolError(f'{self.alias}: [TypeNo {data[0]}] ICMP length {length} holds no ICMPv6 header')
+        if len(data) < fixed and (constructing.get() == 'fields' or declared and config.MIMIC == 'wireshark'):
+            nonconforming(f'{self.alias}: [TypeNo {data[0]}] ICMP length {length if declared else len(data)} '
+                          f'is short of the {fixed}-octet fixed part')
         whole = length is None or len(data) >= length
         if (config.MIMIC != 'scapy' or whole and not frame_depth.get() and constructing.get() != 'data'
                 or not data or data[0] not in ND_MESSAGE_TYPES):
@@ -598,15 +628,25 @@ class ICMPv6(ICMP[Data_ICMPv6, Schema_ICMPv6],
                 or code that does not fit in one octet; if ``body`` is
                 :obj:`bytes` that do not parse as the message body of
                 ``type``, or is of none of the accepted types; or if
-                ``checksum`` is not two octets.
+                ``checksum`` is not two octets. A Neighbor Discovery or
+                Inverse Neighbor Discovery message it makes short of its
+                options is refused as it is read, see :meth:`unpack`.
+
+        .. versionchanged:: 1.10.0
+
+           A Neighbor Discovery or Inverse Neighbor Discovery message made
+           short of its options is refused (:issue:`3516`).
 
         """
         type_val = self._make_index(type, Enum_Type, bits=8, name='type')
 
         if isinstance(body, bytes):
+            # NOTE: An ND body ends with its octets, so one short of its fixed part reads as cut there,
+            # for ``unpack`` to refuse (#3516).
+            packet = {'__data_end__': True} if type_val in ND_OPTIONS_OFFSET else {}
             try:
                 data_val = Schema_ICMPv6Type.registry[type_val].unpack(  # pylint: disable=unsubscriptable-object
-                    body, len(body), {})  # type: Schema_ICMPv6Type
+                    body, len(body), packet)  # type: Schema_ICMPv6Type
             except Exception as exc:
                 raise ProtocolError(f'{self.alias}: [TypeNo {type_val}] message body '
                                     f'{body.hex()} does not parse as this type') from exc

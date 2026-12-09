@@ -73,12 +73,13 @@ UNITS = (0, 1, 2, 128)
 ISSUE = (bytes.fromhex('fe80000000000000'), bytes.fromhex('20010db800000000'))
 
 #: Halves that pcapkit refuses as the next option, and what follows them: zeros and Type 254,
-#: of Length 0; ``2606:4700:4700::``'s, a PREF64 option of Length 6 cut short; a Prefix
-#: Information option of Length 2 cut short; and a DNSSL option of Length 1.
+#: of Length 0; ``2606:4700:4700::``'s, a PREF64 option of Length 6 cut short; Prefix
+#: Information options cut short, of Length 2, and of Length 1 with an MTU option inside its
+#: fields (#3517); and a DNSSL option of Length 1.
 REFUSED = (
     (bytes(8), b''), (bytes(8), MTU), (bytes.fromhex('fe00000000000000'), MTU),
     (bytes.fromhex('2606470047000000'), b''), (bytes.fromhex('0302000000000000'), b''),
-    (bytes.fromhex('1f01000000000000'), MTU),
+    (bytes.fromhex('0301000000000000'), MTU), (bytes.fromhex('1f01000000000000'), MTU),
 )
 
 #: The Types Scapy 2.8.0 frames by its classes' fixed fields whatever their Length, where the
@@ -256,13 +257,12 @@ class HalfAddressTests(EvenLengthTestCase):
                         self.assert_to_its_length(info, raw)
 
     def test_the_prefix_information_cut_reads_silently(self) -> None:
-        """A Prefix Information option of Length 1, cut at its Length, reads with no warning of its fields."""
-        for tail in (b'', MTU):
-            raw = message(RA, 25, 4, bytes.fromhex('0301000000000000'), tail)
-            with self.subTest(tail=tail.hex()), mimic('scapy'):
-                info = self.whole(raw)
-                self.assertEqual(keys(info), [25, 3, *types(tail)])
-                self.assertEqual(info.options[3].length, 8)
+        """A Prefix Information option of Length 1, cut at its Length by the message, reads with no warning."""
+        raw = message(RA, 25, 4, bytes.fromhex('0301000000000000'))
+        with mimic('scapy'):
+            info = self.whole(raw)
+        self.assertEqual(keys(info), [25, 3])
+        self.assertEqual(info.options[3].length, 8)
 
     def test_on_its_own_and_the_capture_cut_are_refused(self) -> None:
         """Each of :data:`REFUSED` on its own, and in a frame the capture cuts inside the MTU option after it."""
