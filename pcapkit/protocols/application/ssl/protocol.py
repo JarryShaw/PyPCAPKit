@@ -67,11 +67,12 @@ from pcapkit.protocols.application.ssl.const import (_DTLS10_COOKIE_MAX_LENGTH, 
                                                      _ECH_OUTER, _GREASE_VERSIONS, _HOST_NAME,
                                                      _HRR_RANDOM, _OCSP_REQUEST_TYPES,
                                                      _RECORD_MAX_LENGTH, _RECORD_SIZE_LIMIT_MIN,
-                                                     _SCAPY_CURVE_NAMES, _SCAPY_CURVES,
-                                                     _SESSION_ID_MAX_LENGTH,
-                                                     _TLS13_RECORD_MAX_LENGTH, _TLS_VERSION_MAJOR,
-                                                     _WIRE_CONTENT_TYPES, _WIRESHARK,
-                                                     _WIRESHARK_EMPTY_READ, _WIRESHARK_UNBOUNDED)
+                                                     _SCAPY_BY_MESSAGE, _SCAPY_CURVE_NAMES,
+                                                     _SCAPY_CURVES, _SESSION_ID_MAX_LENGTH,
+                                                     _TLS13_MESSAGES, _TLS13_RECORD_MAX_LENGTH,
+                                                     _TLS_VERSION_MAJOR, _WIRE_CONTENT_TYPES,
+                                                     _WIRESHARK, _WIRESHARK_EMPTY_READ,
+                                                     _WIRESHARK_UNBOUNDED)
 from pcapkit.protocols.application.ssl.data import Alert as Data_Alert
 from pcapkit.protocols.application.ssl.data import \
     CertificateCompressionAlgorithms as Data_CertificateCompressionAlgorithms
@@ -291,9 +292,19 @@ def _negotiated_versions(message: 'Any') -> 'tuple[int, ...]':
         nothing, not even the whole pairs before its stray octet.
 
     """
-    extensions = getattr(message, 'extensions', None)
-    if not extensions:
-        return ()
+    return _listed_versions(getattr(message, 'extensions', None) or ())
+
+
+def _listed_versions(extensions: 'Iterable[Data_Extension]') -> 'tuple[int, ...]':
+    """The versions the ``supported_versions`` extension among ``extensions`` lists.
+
+    Args:
+        extensions: A decoded extension list.
+
+    Returns:
+        As :func:`_negotiated_versions` has them.
+
+    """
     for extension in extensions:
         if extension.type != Enum_ExtensionType.supported_versions:
             continue
@@ -4198,7 +4209,8 @@ class SSL(Application[_PT, _ST], Generic[_PT, _ST]):  # pylint: disable=abstract
         :class:`~pcapkit.utilities.exceptions.CaughtByCaller` block, so that
         error is quiet: nothing is logged and no exception hook installed.
         Each vector bound and value rule an extension breaks is then reported
-        by :meth:`_check_extension`.
+        by :meth:`_check_extension`, and each extension a TLS 1.3 message does
+        not carry by :meth:`_check_placement`.
 
         Args:
             data: The extension list, i.e. one or more concatenated
@@ -4216,6 +4228,7 @@ class SSL(Application[_PT, _ST], Generic[_PT, _ST]):  # pylint: disable=abstract
 
         """
         extensions = []  # type: list[Data_Extension]
+        afters = []  # type: list[bytes]
         pos = 0
         total = len(data)
         while pos < total:
@@ -4230,6 +4243,8 @@ class SSL(Application[_PT, _ST], Generic[_PT, _ST]):  # pylint: disable=abstract
             # NOTE: Outside _read_extension's block, so that a construction this refuses is not kept raw.
             self._check_extension(ext_type, ext_body, msg_type=msg_type, after=data[pos:])
             extensions.append(Data_Extension(type=ext_type, data=ext_body))
+            afters.append(data[pos:])
+        self._check_placement(extensions, afters, msg_type=msg_type)
         return tuple(extensions)
 
     def _read_ext_schema(self, ext_type: 'Enum_ExtensionType', data: 'bytes', *,
@@ -4622,6 +4637,63 @@ class SSL(Application[_PT, _ST], Generic[_PT, _ST]):  # pylint: disable=abstract
             for message, refused_by, flagged_by in _short_rules(ext_type, msg_type, data,
                                                                 dtls=self._dtls, after=after):
                 self._conform(f'[Extension {ext_type}] {message}', refused_by=refused_by, flagged_by=flagged_by)
+
+    def _check_placement(self, extensions: 'list[Data_Extension]', afters: 'list[bytes]', *,
+                         msg_type: 'Enum_HandshakeType') -> 'None':
+        """Report each extension a TLS 1.3 or DTLS 1.3 message does not carry, through :meth:`_conform`.
+
+        The table of :rfc:`9846#section-4.3`, the ``TLS 1.3`` column of the IANA
+        registry, lists the messages each type may appear in, and a receiver
+        aborts the handshake with ``illegal_parameter`` on one it recognises in
+        another (:issue:`3528`). Its row is the ``tls13`` of the type's
+        ``__structure__``; one TLS 1.3 does not define, which TLS 1.2 alone
+        carries (:rfc:`5246#section-7.4.1.4`), and a DTLS-only type in a TLS
+        record are left as they are, and so is a message the table does not
+        name, as none carries extensions. A ``HelloRetryRequest``,
+        ``EncryptedExtensions``, ``Certificate``, ``CertificateRequest`` and
+        ``NewSessionTicket`` carry extensions in TLS 1.3 alone, and a
+        ``ClientHello`` or ``ServerHello`` is TLS 1.3's where its
+        ``supported_versions`` lists :attr:`_version13`: as one it offers
+        (:rfc:`9846#section-4.2.2`), or the one it selects
+        (:rfc:`9846#section-4.3.1`). The extension is read as its type reads in
+        that message. Wireshark's ``ssl_dissect_hnd_extension`` checks no message,
+        so under ``'wireshark'`` the rule is accepted, but where the ``case`` for
+        the type reads nothing in that message, whose octets ``ssl_end_vector``
+        flags, and for a ``connection_id``, whose length octet
+        ``ssl_dissect_hnd_hello_ext_connection_id`` reads before it looks at the
+        message, throwing past the list on an empty body ending it. Under
+        ``'scapy'``, a ``key_share``, and a ``Certificate``'s ``pre_shared_key``,
+        ``early_data`` or ``supported_versions``, are refused, as
+        ``_ExtensionsField.m2i`` reads the ``msgtype`` or ``random_bytes`` of the
+        message or entry, which it lacks, failing it.
+
+        Args:
+            extensions: The decoded extension list.
+            afters: The octets of the list after each extension.
+            msg_type: Handshake message carrying the list.
+
+        """
+        if msg_type not in _TLS13_MESSAGES.values():
+            return
+        if msg_type in (Enum_HandshakeType.client_hello, Enum_HandshakeType.server_hello):
+            if self._version13 not in _listed_versions(extensions):
+                return
+        where = f'{Enum_HandshakeType.get(int(msg_type)).name} in {"DTLS" if self._dtls else "TLS"} 1.3'
+        for extension, after in zip(extensions, afters):
+            structures = getattr(Schema_Extension.registry.get(extension.type), '__structure__', None)
+            if (structures is None or structures.tls13 is None or int(msg_type) in structures.tls13
+                    or structures.dtls_only and not self._dtls):
+                continue
+            # NOTE: The structure is the one MIMIC reads the type by, as for _short_rules.
+            layout = structures.layout(msg_type, dtls=self._dtls)
+            unread = layout is None or layout is Schema_Empty
+            octets = extension.data if isinstance(extension.data, bytes) else None
+            flagged_by = _WIRESHARK if unread and octets else ()
+            past = unread and extension.type in _WIRESHARK_UNBOUNDED and octets == b'' and not after
+            entry = msg_type == Enum_HandshakeType.certificate and extension.type in _SCAPY_BY_MESSAGE
+            scapy = ('scapy',) if entry or extension.type == Enum_ExtensionType.key_share else ()
+            self._conform(f'[Extension {extension.type}] invalid placement: not specified for {where}',
+                          refused_by=scapy + (_WIRESHARK if past else ()), flagged_by=flagged_by)
 
     def _conform(self, message: 'str', *, refused_by: 'tuple[str, ...]' = (),
                  flagged_by: 'tuple[str, ...]' = (), permitted: 'bool' = False) -> 'None':

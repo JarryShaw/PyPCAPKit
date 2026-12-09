@@ -29,7 +29,7 @@ from pcapkit.corekit.fields.numbers import (EnumField, NumberField, UInt8Field, 
 from pcapkit.corekit.fields.strings import BytesField
 from pcapkit.protocols.application.ssl.const import (_ECH_CONFIG_VERSION, _ECH_CONFIRMATION_LENGTH,
                                                      _OCSP_REQUEST_TYPES, _SCAPY_MESSAGES,
-                                                     _WIRESHARK_MESSAGES)
+                                                     _TLS13_MESSAGES, _WIRESHARK_MESSAGES)
 from pcapkit.protocols.schema import EnumSchema, Schema, schema_final
 from pcapkit.utilities import config
 
@@ -144,6 +144,9 @@ class _Structures:
         scapy_empty: Whether, under ``scapy``, a body of no octets is
             :class:`Empty` in each message, as the ``MayEnd`` length of the type's
             Scapy class reads it.
+        tls13: Codes of the messages a TLS 1.3 or DTLS 1.3 handshake carries the
+            type in (:rfc:`9846#section-4.3`), or :data:`None` for a type TLS 1.3
+            does not define.
 
     """
 
@@ -183,13 +186,15 @@ class _Structures:
     def __init__(self, rfc: 'dict[int, Type[Schema]]', *, dtls_only: 'bool',
                  wireshark: 'dict[int, Optional[Type[Schema]]]',
                  wireshark_dtls: 'Optional[dict[int, Optional[Type[Schema]]]]',
-                 scapy: 'dict[int, Optional[Type[Schema]]]', scapy_empty: 'bool') -> 'None':
+                 scapy: 'dict[int, Optional[Type[Schema]]]', scapy_empty: 'bool',
+                 tls13: 'Optional[frozenset[int]]') -> 'None':
         self.rfc = rfc
         self.dtls_only = dtls_only
         self.wireshark = wireshark
         self.wireshark_dtls = wireshark_dtls
         self.scapy = scapy
         self.scapy_empty = scapy_empty
+        self.tls13 = tls13
 
     def __call__(self, pkt: 'dict[str, Any]') -> 'FieldBase':
         """Select the field of an ``extension_data``.
@@ -222,7 +227,7 @@ def _structure(*messages: 'Enum_HandshakeType | int', schema: 'Type[Schema]', dt
                wireshark: 'dict[int, Optional[Type[Schema]]]',
                wireshark_dtls: 'Optional[dict[int, Optional[Type[Schema]]]]' = None,
                scapy: 'dict[int, Optional[Type[Schema]]]', scapy_empty: 'bool' = False,
-               **others: 'Type[Schema]') -> '_Structures':
+               tls13: 'Optional[str]' = None, **others: 'Type[Schema]') -> '_Structures':
     """Select the structure of an ``extension_data`` by its handshake message.
 
     Args:
@@ -236,6 +241,10 @@ def _structure(*messages: 'Enum_HandshakeType | int', schema: 'Type[Schema]', dt
         scapy: Structures with :data:`~pcapkit.utilities.config.MIMIC` at
             ``'scapy'``, from :func:`_scapy`.
         scapy_empty: Whether, under ``scapy``, a body of no octets is empty.
+        tls13: The messages the ``TLS 1.3`` column of the IANA registry lists for the
+            type, in the notation of :rfc:`9846#section-4.3`, as ``'CH, EE, CR'``;
+            :data:`None` for one it marks ``-``, which TLS 1.2 alone carries
+            (:rfc:`5246#section-7.4.1.4`).
         **others: Structures of the extension in other messages, by
             :class:`~pcapkit.const.tls.handshake_type.HandshakeType` name.
 
@@ -246,8 +255,9 @@ def _structure(*messages: 'Enum_HandshakeType | int', schema: 'Type[Schema]', dt
     """
     table = {int(message): schema for message in messages}
     table.update({int(getattr(Enum_HandshakeType, name)): value for name, value in others.items()})
+    row = None if tls13 is None else frozenset(int(_TLS13_MESSAGES[name]) for name in tls13.split(', '))
     return _Structures(table, dtls_only=dtls_only, wireshark=wireshark, wireshark_dtls=wireshark_dtls,
-                       scapy=scapy, scapy_empty=scapy_empty)
+                       scapy=scapy, scapy_empty=scapy_empty, tls13=row)
 
 
 class Extension(EnumSchema[Enum_ExtensionType]):
@@ -351,7 +361,7 @@ class ServerNameExtension(Extension, code=Enum_ExtensionType.server_name):
     __structure__ = _structure(
         Enum_HandshakeType.client_hello, schema=ServerNameList, server_hello=Empty, encrypted_extensions=Empty,
         wireshark=_wireshark(Empty, client_hello=ServerNameList),
-        scapy=_scapy(ServerNameList), scapy_empty=True)
+        scapy=_scapy(ServerNameList), scapy_empty=True, tls13='CH, EE, CR')
     #: A ``ServerNameList`` in a ``ClientHello``, empty in a ``ServerHello`` or ``EncryptedExtensions``; with
     #: :envvar:`PCAPKIT_MIMIC` at ``wireshark``, the list in a ``ClientHello`` and empty in each other message
     #: Wireshark reads extensions in, as its ``SSL_HND_HELLO_EXT_SERVER_NAME`` case does; at ``scapy``, the
@@ -543,7 +553,7 @@ class StatusRequestExtension(Extension, code=Enum_ExtensionType.status_request):
         wireshark=_wireshark(Empty, client_hello=WiresharkCertificateStatusRequest,
                              certificate=WiresharkCertificateStatus),
         wireshark_dtls=_wireshark(Empty, client_hello=WiresharkCertificateStatusRequest),
-        scapy=_scapy(ScapyCertificateStatusRequest), scapy_empty=True)
+        scapy=_scapy(ScapyCertificateStatusRequest), scapy_empty=True, tls13='CH, CR, CT')
     #: A ``CertificateStatusRequest`` in a ``ClientHello``, empty in a ``ServerHello`` or
     #: ``CertificateRequest``, a ``CertificateStatus`` in a ``Certificate``; with :envvar:`PCAPKIT_MIMIC` at
     #: ``wireshark``, the request in a ``ClientHello``, the status in a TLS ``Certificate``, each taking
@@ -577,7 +587,7 @@ class SupportedGroupsExtension(Extension, code=Enum_ExtensionType.supported_grou
     #: Structures by handshake message.
     __structure__ = _structure(
         Enum_HandshakeType.client_hello, Enum_HandshakeType.encrypted_extensions, schema=NamedGroupList,
-        wireshark=_wireshark(NamedGroupList), scapy=_scapy(NamedGroupList))
+        wireshark=_wireshark(NamedGroupList), scapy=_scapy(NamedGroupList), tls13='CH, EE')
     #: A ``NamedGroupList`` in a ``ClientHello`` or ``EncryptedExtensions``; with :envvar:`PCAPKIT_MIMIC` at
     #: ``wireshark``, in each message Wireshark reads extensions in, as its
     #: ``SSL_HND_HELLO_EXT_SUPPORTED_GROUPS`` case does; at ``scapy``, in each message Scapy reads extensions
@@ -640,7 +650,7 @@ class SignatureAlgorithmsExtension(Extension, code=Enum_ExtensionType.signature_
     #: Structures by handshake message.
     __structure__ = _structure(
         Enum_HandshakeType.client_hello, Enum_HandshakeType.certificate_request, schema=SignatureSchemeList,
-        wireshark=_wireshark(SignatureSchemeList), scapy=_scapy(SignatureSchemeList))
+        wireshark=_wireshark(SignatureSchemeList), scapy=_scapy(SignatureSchemeList), tls13='CH, CR')
     #: A ``SignatureSchemeList`` in a ``ClientHello`` or ``CertificateRequest``; with :envvar:`PCAPKIT_MIMIC` at
     #: ``wireshark``, in each message Wireshark reads extensions in, as its
     #: ``SSL_HND_HELLO_EXT_SIGNATURE_ALGORITHMS`` case does; at ``scapy``, in each message Scapy reads
@@ -671,7 +681,7 @@ class ALPNExtension(Extension, code=Enum_ExtensionType.application_layer_protoco
     #: Structures by handshake message.
     __structure__ = _structure(
         Enum_HandshakeType.client_hello, Enum_HandshakeType.server_hello, Enum_HandshakeType.encrypted_extensions,
-        schema=ProtocolNameList, wireshark=_wireshark(ProtocolNameList), scapy=_scapy(ProtocolNameList))
+        schema=ProtocolNameList, wireshark=_wireshark(ProtocolNameList), scapy=_scapy(ProtocolNameList), tls13='CH, EE')
     #: A ``ProtocolNameList`` in a ``ClientHello``, ``ServerHello`` or ``EncryptedExtensions``; with
     #: :envvar:`PCAPKIT_MIMIC` at ``wireshark``, in each message Wireshark reads extensions in, as its
     #: ``SSL_HND_HELLO_EXT_ALPN`` case does; at ``scapy``, in each message Scapy reads extensions in, as
@@ -773,7 +783,7 @@ class SignedCertificateTimestampExtension(Extension, code=Enum_ExtensionType.sig
         wireshark=_wireshark(Empty, server_hello=SignedCertificateTimestampList,
                              encrypted_extensions=SignedCertificateTimestampList,
                              certificate=SignedCertificateTimestampList),
-        scapy=_scapy(None))
+        scapy=_scapy(None), tls13='CH, CR, CT')
     #: Empty in a ``ClientHello`` or ``CertificateRequest``, a ``SignedCertificateTimestampList`` in a
     #: ``ServerHello`` or ``Certificate``; with :envvar:`PCAPKIT_MIMIC` at ``wireshark``, the list in a
     #: ``ServerHello``, ``EncryptedExtensions`` or ``Certificate`` and empty in each other message Wireshark
@@ -802,7 +812,7 @@ class PaddingExtension(Extension, code=Enum_ExtensionType.padding):
 
     #: Structures by handshake message.
     __structure__ = _structure(Enum_HandshakeType.client_hello, schema=Padding, wireshark=_wireshark(Padding),
-                               scapy=_scapy(Padding))
+                               scapy=_scapy(Padding), tls13='CH')
     #: The padding in a ``ClientHello``; with :envvar:`PCAPKIT_MIMIC` at ``wireshark``, in each message
     #: Wireshark reads extensions in, as its ``SSL_HND_HELLO_EXT_PADDING`` case does; at ``scapy``, in each
     #: message Scapy reads extensions in, as ``TLS_Ext_Padding`` does.
@@ -852,7 +862,7 @@ class CompressCertificateExtension(Extension, code=Enum_ExtensionType.compress_c
         schema=CertificateCompressionAlgorithms,
         wireshark=_wireshark(Empty, client_hello=CertificateCompressionAlgorithms,
                              certificate_request=CertificateCompressionAlgorithms),
-        scapy=_scapy(None))
+        scapy=_scapy(None), tls13='CH, CR')
     #: A ``CertificateCompressionAlgorithms`` in a ``ClientHello`` or ``CertificateRequest``; with
     #: :envvar:`PCAPKIT_MIMIC` at ``wireshark``, the list there too and empty in each other message
     #: Wireshark reads extensions in, as its ``SSL_HND_HELLO_EXT_COMPRESS_CERTIFICATE`` case does; at
@@ -881,7 +891,7 @@ class RecordSizeLimitExtension(Extension, code=Enum_ExtensionType.record_size_li
     #: Structures by handshake message.
     __structure__ = _structure(
         Enum_HandshakeType.client_hello, Enum_HandshakeType.server_hello, Enum_HandshakeType.encrypted_extensions,
-        schema=RecordSizeLimit, wireshark=_wireshark(RecordSizeLimit), scapy=_scapy(RecordSizeLimit))
+        schema=RecordSizeLimit, wireshark=_wireshark(RecordSizeLimit), scapy=_scapy(RecordSizeLimit), tls13='CH, EE')
     #: A ``RecordSizeLimit`` in a ``ClientHello``, ``ServerHello`` or ``EncryptedExtensions``; with
     #: :envvar:`PCAPKIT_MIMIC` at ``wireshark``, in each message Wireshark reads extensions in, as its
     #: ``SSL_HND_HELLO_EXT_RECORD_SIZE_LIMIT`` case does; at ``scapy``, in each message Scapy reads extensions
@@ -974,7 +984,7 @@ class PreSharedKeyExtension(Extension, code=Enum_ExtensionType.pre_shared_key):
         Enum_HandshakeType.client_hello, schema=OfferedPsks, server_hello=PreSharedKeyServerHello,
         wireshark=_wireshark(Empty, client_hello=OfferedPsks, server_hello=PreSharedKeyServerHello),
         scapy=_scapy(None, client_hello=OfferedPsks, server_hello=PreSharedKeyServerHello,
-                     hello_retry_request=PreSharedKeyServerHello))
+                     hello_retry_request=PreSharedKeyServerHello), tls13='CH, SH')
     #: An ``OfferedPsks`` in a ``ClientHello``, the selection in a ``ServerHello``; with :envvar:`PCAPKIT_MIMIC`
     #: at ``wireshark``, these and empty in each other message Wireshark reads extensions in, as its
     #: ``SSL_HND_HELLO_EXT_PRE_SHARED_KEY`` case does; at ``scapy``, these, the selection in a
@@ -1006,7 +1016,7 @@ class EarlyDataExtension(Extension, code=Enum_ExtensionType.early_data):
         new_session_ticket=EarlyDataNewSessionTicket,
         wireshark=_wireshark(Empty, new_session_ticket=EarlyDataNewSessionTicket),
         scapy=_scapy(None, client_hello=Empty, encrypted_extensions=Empty,
-                     new_session_ticket=EarlyDataNewSessionTicket))
+                     new_session_ticket=EarlyDataNewSessionTicket), tls13='CH, EE, NST')
     #: Empty in a ``ClientHello`` or ``EncryptedExtensions``, the ``max_early_data_size`` in a
     #: ``NewSessionTicket``; with :envvar:`PCAPKIT_MIMIC` at ``wireshark``, the size in a ``NewSessionTicket``
     #: and empty in each other message Wireshark reads extensions in, as its ``SSL_HND_HELLO_EXT_EARLY_DATA``
@@ -1053,7 +1063,7 @@ class SupportedVersionsExtension(Extension, code=Enum_ExtensionType.supported_ve
                              server_hello=SupportedVersionsServerHello,
                              hello_retry_request=SupportedVersionsServerHello),
         scapy=_scapy(None, client_hello=SupportedVersionsClientHello, server_hello=SupportedVersionsServerHello,
-                     hello_retry_request=SupportedVersionsServerHello))
+                     hello_retry_request=SupportedVersionsServerHello), tls13='CH, SH, HRR')
     #: The versions in a ``ClientHello``, the selection in a ``ServerHello`` or ``HelloRetryRequest``; with
     #: :envvar:`PCAPKIT_MIMIC` at ``wireshark``, these and empty in each other message Wireshark reads
     #: extensions in, as its ``SSL_HND_HELLO_EXT_SUPPORTED_VERSIONS`` case does; at ``scapy``, as unset, as
@@ -1085,7 +1095,7 @@ class CookieExtension(Extension, code=Enum_ExtensionType.cookie):
     #: Structures by handshake message.
     __structure__ = _structure(
         Enum_HandshakeType.client_hello, Enum_HandshakeType.hello_retry_request, schema=Cookie,
-        wireshark=_wireshark(Cookie), scapy=_scapy(Cookie))
+        wireshark=_wireshark(Cookie), scapy=_scapy(Cookie), tls13='CH, HRR')
     #: A ``Cookie`` in a ``ClientHello`` or ``HelloRetryRequest``; with :envvar:`PCAPKIT_MIMIC` at
     #: ``wireshark``, in each message Wireshark reads extensions in, as its ``SSL_HND_HELLO_EXT_COOKIE`` case
     #: does; at ``scapy``, in each message Scapy reads extensions in, as ``TLS_Ext_Cookie`` does.
@@ -1114,7 +1124,7 @@ class PskKeyExchangeModesExtension(Extension, code=Enum_ExtensionType.psk_key_ex
 
     #: Structures by handshake message.
     __structure__ = _structure(Enum_HandshakeType.client_hello, schema=PskKeyExchangeModes,
-                               wireshark=_wireshark(PskKeyExchangeModes), scapy=_scapy(PskKeyExchangeModes))
+                               wireshark=_wireshark(PskKeyExchangeModes), scapy=_scapy(PskKeyExchangeModes), tls13='CH')
     #: A ``PskKeyExchangeModes`` in a ``ClientHello``; with :envvar:`PCAPKIT_MIMIC` at ``wireshark``, in each
     #: message Wireshark reads extensions in, as its ``SSL_HND_HELLO_EXT_PSK_KEY_EXCHANGE_MODES`` case does;
     #: at ``scapy``, in each message Scapy reads extensions in, as ``TLS_Ext_PSKKeyExchangeModes`` does.
@@ -1130,7 +1140,7 @@ class PostHandshakeAuthExtension(Extension, code=Enum_ExtensionType.post_handsha
 
     #: Structures by handshake message.
     __structure__ = _structure(Enum_HandshakeType.client_hello, schema=Empty, wireshark=_wireshark(Empty),
-                               scapy=_scapy(Empty))
+                               scapy=_scapy(Empty), tls13='CH')
     #: Empty in a ``ClientHello``; with :envvar:`PCAPKIT_MIMIC` at ``wireshark``, in each message Wireshark
     #: reads extensions in, as its ``SSL_HND_HELLO_EXT_POST_HANDSHAKE_AUTH`` case does; at ``scapy``, in each
     #: message Scapy reads extensions in, as ``TLS_Ext_PostHandshakeAuth`` does.
@@ -1203,7 +1213,7 @@ class KeyShareExtension(Extension, code=Enum_ExtensionType.key_share):
         wireshark=_wireshark(Empty, client_hello=KeyShareClientHello, hello_retry_request=KeyShareHelloRetryRequest,
                              server_hello=KeyShareServerHello),
         scapy=_scapy(None, client_hello=KeyShareClientHello, hello_retry_request=KeyShareHelloRetryRequest,
-                     server_hello=KeyShareServerHello))
+                     server_hello=KeyShareServerHello), tls13='CH, SH, HRR')
     #: The structure of a ``ClientHello``, ``HelloRetryRequest`` or ``ServerHello``; with
     #: :envvar:`PCAPKIT_MIMIC` at ``wireshark``, these and empty in each other message Wireshark reads
     #: extensions in, as its ``SSL_HND_HELLO_EXT_KEY_SHARE`` case does; at ``scapy``, as unset, as
@@ -1235,7 +1245,8 @@ class ConnectionIdExtension(Extension, code=Enum_ExtensionType.connection_id):
     #: Structures by handshake message.
     __structure__ = _structure(
         Enum_HandshakeType.client_hello, Enum_HandshakeType.server_hello, schema=ConnectionId, dtls_only=True,
-        wireshark=_wireshark(None, client_hello=ConnectionId, server_hello=ConnectionId), scapy=_scapy(None))
+        wireshark=_wireshark(None, client_hello=ConnectionId, server_hello=ConnectionId), scapy=_scapy(None),
+        tls13='CH, SH')
     #: A ``ConnectionId`` in a DTLS ``ClientHello`` or ``ServerHello``; with :envvar:`PCAPKIT_MIMIC` at
     #: ``wireshark``, in a TLS one too, as its ``SSL_HND_HELLO_EXT_CONNECTION_ID`` case does. That case reads the
     #: length octet before it looks at the message, past the end of an empty body, so the octets stay raw in
@@ -1408,7 +1419,7 @@ class ECHExtension(Extension, code=Enum_ExtensionType.encrypted_client_hello):
         hello_retry_request=ECHHelloRetryRequest, encrypted_extensions=ECHEncryptedExtensions,
         wireshark=_wireshark(Empty, client_hello=ECHClientHello, hello_retry_request=ECHHelloRetryRequest,
                              encrypted_extensions=ECHEncryptedExtensions),
-        scapy=_scapy(None))
+        scapy=_scapy(None), tls13='CH, HRR, EE')
     #: An ``ECHClientHello``, ``ECHHelloRetryRequest`` or ``ECHEncryptedExtensions``; with
     #: :envvar:`PCAPKIT_MIMIC` at ``wireshark``, these and empty in each other message Wireshark reads
     #: extensions in, as its ``SSL_HND_HELLO_EXT_ENCRYPTED_CLIENT_HELLO`` case does; at ``scapy``, the octets

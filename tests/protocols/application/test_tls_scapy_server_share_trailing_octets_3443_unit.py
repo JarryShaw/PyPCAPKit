@@ -299,9 +299,11 @@ class ScapyTests(_Case):
 
     def test_the_controls_read_as_unset(self) -> None:
         """No octets after the entry, a ``HelloRetryRequest``, a key past its octets, and the octets
-        after a ``key_share`` of another message, or after a later one of the hello."""
+        after a later ``key_share`` of the hello; a ``key_share`` of another message is a placement
+        TLS 1.3 does not list, which is refused (#3528)."""
         from pcapkit.protocols.application.ssl.data import Handshake
         from pcapkit.protocols.application.tls.protocol import TLS
+        from pcapkit.utilities.exceptions import ProtocolError
 
         controls = {
             'no octets after the entry': server_hello(SELECT, ext(51, X25519)),
@@ -313,6 +315,11 @@ class ScapyTests(_Case):
         for name, message in controls.items():
             wire = tls_record(message)
             with self.subTest(case=name):
+                if name == 'an EncryptedExtensions':
+                    placed = r'\[Extension 51\] invalid placement: not specified for encrypted_extensions in TLS 1\.3$'
+                    with mimic('scapy'), self.assertRaisesRegex(ProtocolError, placed):
+                        TLS(wire, len(wire))
+                    continue
                 # NOTE: unset warns of a later key_share's octets (#3474).
                 with mimic(None), warnings.catch_warnings():
                     warnings.simplefilter('ignore')

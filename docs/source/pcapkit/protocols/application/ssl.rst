@@ -135,6 +135,7 @@ accepting bytes that cannot be a genuine record.
    .. automethod:: _check_tls_record
    .. automethod:: _check_session_id
    .. automethod:: _check_extension
+   .. automethod:: _check_placement
    .. automethod:: _conform
    .. automethod:: _mimic
 
@@ -203,8 +204,8 @@ by the rules on :ref:`Engine Support <mimic-mode>`.
        tells a ``HelloRetryRequest`` by its ``random`` alone (:issue:`3442`).
        Where that lookup reads a ``random_bytes`` or ``msgtype`` the
        message or certificate entry lacks, as for ``key_share`` in an
-       ``EncryptedExtensions``, Scapy keeps that as ``Raw``, which :mod:`pcapkit`
-       does not follow, as the failure is the lookup's rather than the octets'.
+       ``EncryptedExtensions``, Scapy keeps that as ``Raw``; each such is a
+       placement TLS 1.3 does not list, whose row is below (:issue:`3528`).
        Where another type's structure is not empty, an empty body stays raw,
        though its Scapy class reads one with no field, as that reading holds no
        value of the structure. But a ``key_share`` or ``pre_shared_key`` of a
@@ -660,6 +661,48 @@ by the rules on :ref:`Engine Support <mimic-mode>`.
        does not follow, as a record that fails to decode is ``Raw`` with all
        after it (:mod:`pcapkit.protocols.application.tls.protocol`). A DTLS
        one's as unset, as Scapy dissects no DTLS
+   * - TLS 1.3 and DTLS 1.3 extensions, their placement,
+       :meth:`SSL._check_placement
+       <pcapkit.protocols.application.ssl.protocol.SSL._check_placement>`
+     - unset
+     - a type the ``TLS 1.3`` column of the IANA registry does not list for
+       its message, as a ``HelloRetryRequest``'s ``pre_shared_key``, warns on a
+       parse and is refused on a construction, its body read as before, as a
+       receiver aborts the handshake with ``illegal_parameter`` on it
+       (:rfc:`9846#section-4.3`, :issue:`3528`). A ``HelloRetryRequest``,
+       ``EncryptedExtensions``, ``Certificate``, ``CertificateRequest`` or
+       ``NewSessionTicket`` is TLS 1.3's, as no earlier version gives it
+       extensions, and a ``ClientHello`` or ``ServerHello`` is where its
+       ``supported_versions`` offers or selects TLS 1.3 or DTLS 1.3
+       (:rfc:`9846#section-4.2.2`, :rfc:`9846#section-4.3.1`,
+       :rfc:`9147#section-5.3`). A type the column marks ``-``, which TLS 1.2
+       alone carries (:rfc:`5246#section-7.4.1.4`), and a DTLS-only
+       ``connection_id`` in a TLS record are left as they are
+   * -
+     - ``wireshark``
+     - read and built silently where the type's ``case`` reads its structure
+       in that message, as ``ssl_dissect_hnd_extension`` checks no placement;
+       as unset where the ``case`` reads nothing and the body holds octets,
+       which ``ssl_end_vector`` flags; and refused for an empty
+       ``connection_id`` ending its list, whose length octet
+       ``ssl_dissect_hnd_hello_ext_connection_id`` reads before it looks at the
+       message, throwing (:file:`dissectors/packet-tls-utils.c`)
+   * -
+     - ``dpkt``
+     - in a TLS record, read and built silently, as ``parse_extensions`` keeps
+       a hello's extensions raw and DPKT reads no other message's
+       (:file:`dpkt/ssl.py`); a DTLS record's as unset, as DPKT dissects no
+       DTLS
+   * -
+     - ``scapy``
+     - in a TLS record, read and built silently, as ``_ExtensionsField.m2i``
+       reads the type's class there, but refused for a ``key_share``, whose
+       lookup reads the ``random_bytes`` only a hello has, and for a
+       ``Certificate``'s ``pre_shared_key``, ``early_data`` or
+       ``supported_versions``, whose lookup reads the ``msgtype`` its entry
+       lacks, as Scapy then keeps the message or the entry as ``Raw``
+       (:file:`scapy/layers/tls/extensions.py`). A DTLS record's as unset, as
+       Scapy dissects no DTLS
    * - TLS handshake messages, :meth:`SSL._read_tls_handshake_messages
        <pcapkit.protocols.application.ssl.protocol.SSL._read_tls_handshake_messages>`
        and :meth:`SSL._make_tls_handshake_messages
