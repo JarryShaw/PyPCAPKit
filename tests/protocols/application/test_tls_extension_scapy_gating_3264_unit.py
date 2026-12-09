@@ -9,7 +9,8 @@ message of :data:`READ`. It redirects ``key_share``, ``pre_shared_key``, ``suppo
 ``early_data`` by ``pkt.msgtype``, through the tables of :file:`scapy/layers/tls/keyexchange_tls13.py`
 and ``extensions.py``; ``key_share`` reads ``pkt.random_bytes`` first, for a
 ``TLS13HelloRetryRequest``, whose ``msgtype`` is 2. A message or ``TLS13Certificate`` entry lacking
-either field fails the lookup, and Scapy keeps it as ``Raw``; pcapkit keeps the extension raw.
+either field fails the lookup, and Scapy keeps it as ``Raw``. Each is a placement TLS 1.3 does not
+list (RFC 9846 section 4.3), which pcapkit refuses (#3528).
 
 ``server_name``'s and ``status_request``'s ``MayEnd`` length reads a body of no octets as empty
 in every message. A DTLS record keeps #2853's RFC gating, as Scapy dissects no DTLS. Each case
@@ -105,6 +106,9 @@ STRUCTURE = {
     'TLS_Ext_KeyShare_HRR': 'KeyShareHelloRetryRequest',
     'TLS_Ext_RenegotiationInfo': 'RenegotiationInfo',
 }
+#: The ``(type, message)`` pairs whose lookup fails: a ``key_share`` outside a hello, and a
+#: ``Certificate``'s ``pre_shared_key``, ``early_data`` or ``supported_versions``.
+LOOKUP_FAILS = {(51, NST), (51, EE), (51, CT), (51, CR), (41, CT), (42, CT), (43, CT)}
 #: The types whose class reads a body of no octets as empty in every message, and pcapkit so.
 EMPTY = (0, 5)
 
@@ -272,12 +276,19 @@ class ScapyReadTests(unittest.TestCase):
         self.assertEqual(sorted(int(code) for code in SSL.__extension__), sorted(SCAPY))
 
     def test_each_structure_decodes_where_scapy_reads_it(self) -> None:
+        """A failed lookup refuses the placement (#3528)."""
+        from pcapkit.utilities.exceptions import ProtocolError
+
         proto = _proto()
         with mimic('scapy'):
             for code, msg_type in itertools.product(SCAPY, READ + UNREAD):
                 name = expected(code, msg_type)
                 wire = _ext(code, body(code, msg_type))
                 with self.subTest(code=code, message=msg_type, structure=name):
+                    if (code, msg_type) in LOOKUP_FAILS:
+                        with self.assertRaisesRegex(ProtocolError, rf'\[Extension {code}\] invalid placement'):
+                            proto._read_tls_extensions(wire, msg_type=msg_type)  # pylint: disable=protected-access
+                        continue
                     ext, = proto._read_tls_extensions(wire, msg_type=msg_type)  # pylint: disable=protected-access
                     if name is None:
                         self.assertEqual(ext.data, body(code, msg_type))
@@ -343,13 +354,14 @@ class ScapyReadTests(unittest.TestCase):
         from pcapkit.protocols.application.tls.protocol import TLS
 
         for msg_type in (CH, SH, HRR, EE):
-            wire = _message(msg_type, *(_ext(code, body(code, msg_type)) for code in SCAPY))
+            codes = [code for code in SCAPY if (code, msg_type) not in LOOKUP_FAILS]
+            wire = _message(msg_type, *(_ext(code, body(code, msg_type)) for code in codes))
             with self.subTest(message=msg_type):
                 with mimic('scapy'):
                     parsed = TLS(wire, len(wire))
                     exts = parsed.info.content[0].body.extensions
                     self.assertEqual([isinstance(ext.data, ExtensionData) for ext in exts],
-                                     [expected(code, msg_type) is not None for code in SCAPY])
+                                     [expected(code, msg_type) is not None for code in codes])
                     self.assertEqual(bytes(TLS.from_data(parsed.info)).hex(), wire.hex())
                     made = object.__new__(TLS).make(content_type=ContentType.handshake, version=0x0303,
                                                     content=parsed.info.content)

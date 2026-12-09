@@ -151,10 +151,14 @@ class EmptyServerNameTests(unittest.TestCase):
             with self.subTest(message=msg_type.name, data=data.hex()), capture(logger) as logs:
                 ext, = proto._read_tls_extensions(_ext(0, data), msg_type=msg_type)  # pylint: disable=protected-access
                 self.assertEqual(ext.data, data)
-                # A ServerHello's and an EncryptedExtensions' are empty, so octets there warn (#3395).
+                # A ServerHello's and an EncryptedExtensions' are empty, so octets there warn (#3395);
+                # TLS 1.3 does not list it in a HelloRetryRequest (#3528).
                 warned = msg_type in (HandshakeType.server_hello, HandshakeType.encrypted_extensions)
+                placed = msg_type == HandshakeType.hello_retry_request
                 self.assertEqual(logs.messages, [
-                    ('WARNING', f'{proto.alias}: [Extension 0] invalid extension_data: not empty')] if warned else [])
+                    ('WARNING', f'{proto.alias}: [Extension 0] invalid extension_data: not empty')] if warned else [
+                    ('WARNING', f'{proto.alias}: [Extension 0] invalid placement: not specified for '
+                                'hello_retry_request in TLS 1.3')] if placed else [])
         for msg_type in (HandshakeType.hello_retry_request, HandshakeType.certificate_request):
             with self.subTest(make=msg_type.name), self.assertRaises(ProtocolError):
                 proto._make_tls_extensions([(ExtensionType.server_name, {})], msg_type=msg_type)  # pylint: disable=protected-access

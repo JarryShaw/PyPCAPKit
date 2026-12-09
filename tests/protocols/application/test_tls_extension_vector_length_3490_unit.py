@@ -34,9 +34,11 @@ extension's payload, but for a list of two-octet items (``_PAIRED``) where it re
 octets, the fewer of the length and the octets left: ``Field.getfield`` (``scapy/fields.py``) then
 reads half an item, so ``_TLSMsgListField.m2i`` (``scapy/layers/tls/record.py``) keeps the hello and
 the messages after it as one ``Raw``, and ``scapy`` refuses it. ``key_share`` and
-``pre_shared_key`` bodies Scapy fails on are #3442's. A DTLS record under ``dpkt`` or ``scapy``
-reads as unset, as neither dissects DTLS. Where Scapy is installed, it reads each case as the mimic
-does, on the release CI pins alone (#3404). Every octet string is built here.
+``pre_shared_key`` bodies Scapy fails on are #3442's. A type TLS 1.3 does not list in its message,
+as a ``ServerHello``'s ``application_layer_protocol_negotiation``, reports that too unset (#3528). A
+DTLS record under ``dpkt`` or ``scapy`` reads as unset, as neither dissects DTLS. Where Scapy is
+installed, it reads each case as the mimic does, on the release CI pins alone (#3404). Every octet
+string is built here.
 
 """
 from __future__ import annotations
@@ -279,6 +281,20 @@ def cases() -> 'Iterator[tuple[tuple[str, bool], int, bytes, bool, bytes, str]]'
             yield (name, last), code, body, last, wire, rf'\[Extension {code}\] {re.escape(report)}$'
 
 
+#: The ``(message, type)`` pairs the ``TLS 1.3`` column of the IANA ExtensionType registry does not
+#: list (RFC 9846 section 4.3), in a ``ServerHello`` its companion makes a TLS 1.3 one, which #3528
+#: reports unset: Wireshark's ``case`` reads each structure, and ``dpkt`` and Scapy read each on.
+UNLISTED = {('ServerHello', 10), ('ServerHello', 16), ('ServerHello', 18)}
+
+
+def placement(value: 'Optional[str]', message: str, code: int) -> 'Optional[str]':
+    """The pattern of the #3528 report of type ``code`` in a TLS ``message`` where ``value``
+    reports it, else :data:`None`."""
+    if value is not None or (message, code) not in UNLISTED:
+        return None
+    return rf'\[Extension {code}\] invalid placement: not specified for server_hello in TLS 1\.3$'
+
+
 #: A TCP segment from port 50000 to 443 (RFC 9293 section 3.1), whose payload follows.
 TCP_HEADER = b'\xc3\x50\x01\xbb' + bytes(8) + b'\x50\x18\xff\xff' + bytes(4)
 
@@ -333,8 +349,10 @@ class _Case(unittest.TestCase):
         found, = (extension.data for extension in message.body.extensions if int(extension.type) == code)
         return found
 
-    def check(self, proto: 'Any', wire: bytes, code: int, body: bytes, pattern: str, act: 'Optional[str]') -> None:
-        """``wire`` reads as ``proto`` keeping ``body``, as :func:`outcome` has it ``act`` on it."""
+    def check(self, proto: 'Any', wire: bytes, code: int, body: bytes, pattern: str, act: 'Optional[str]',
+              placed: 'Optional[str]' = None) -> None:
+        """``wire`` reads as ``proto`` keeping ``body``, as :func:`outcome` has it ``act`` on it, and
+        reports the pattern ``placed`` too where given (#3528)."""
         from pcapkit.utilities.exceptions import ProtocolError
 
         if act == 'refuse':
@@ -354,13 +372,16 @@ class _Case(unittest.TestCase):
         with warned() as messages:
             parsed = proto(wire, len(wire))
         self.assertEqual(self.data(parsed.info, code), body)
-        self.assertEqual(len(messages), act == 'warn', messages)
+        self.assertEqual(len(messages), (act == 'warn') + (placed is not None), messages)
         with warned() as rebuilt:
             self.assertEqual(proto.from_data(parsed.info).data, wire)
         self.assertEqual(rebuilt, messages)
-        if act == 'warn':
-            self.assertRegex(messages[0], pattern)
-            with self.assertRaisesRegex(ProtocolError, pattern):
+        if placed is not None:
+            self.assertRegex(messages[-1], placed)
+        if act == 'warn' or placed is not None:
+            regex = pattern if act == 'warn' else placed
+            self.assertRegex(messages[0], regex)
+            with self.assertRaisesRegex(ProtocolError, regex):
                 proto.from_fields(**self.fields(parsed.info))
         else:
             with reported() as logged:
@@ -380,7 +401,7 @@ class TlsTests(_Case):
                 if act == 'own':
                     continue
                 with self.subTest(case=name, last=last, mimic=value, act=act), mimic(value):
-                    self.check(TLS, wire, code, body, pattern, act)
+                    self.check(TLS, wire, code, body, pattern, act, placement(value, CASES[name][0], code))
 
     def test_a_refused_record_after_a_tcp_header_reads_as_raw_from_it_on(self) -> None:
         from pcapkit.protocols.misc.raw.protocol import Raw
@@ -439,18 +460,29 @@ class TlsTests(_Case):
                 self.assertEqual(messages, [])
 
     def test_a_well_formed_vector_is_the_control(self) -> None:
+        """Of this rule: a placement TLS 1.3 does not list reports that alone (#3528)."""
         from pcapkit.protocols.application.tls.protocol import TLS
+        from pcapkit.utilities.exceptions import ProtocolError
 
         for name, (message, code, body, _, _) in LISTS.items():
             wire = tls_record(carrying(message, ext(code, body), last=True))
             for value in (None, 'wireshark', 'dpkt', 'scapy'):
-                with self.subTest(case=name, mimic=value), mimic(value), reported() as messages:
+                placed = placement(value, message, code)
+                with self.subTest(case=name, mimic=value), mimic(value), warned() as messages:
                     parsed = TLS(wire, len(wire))
                     if value is None:
                         self.assertNotIsInstance(self.data(parsed.info, code), bytes)
                     self.assertEqual(TLS.from_data(parsed.info).data, wire)
-                    self.assertEqual(TLS.from_fields(**self.fields(parsed.info)).data, wire)
-                self.assertEqual(messages, [])
+                    if placed is None:
+                        with reported() as logged:
+                            self.assertEqual(TLS.from_fields(**self.fields(parsed.info)).data, wire)
+                        self.assertEqual(logged, [])
+                    else:
+                        with self.assertRaisesRegex(ProtocolError, placed):
+                            TLS.from_fields(**self.fields(parsed.info))
+                self.assertEqual(len(messages), 2 * (placed is not None), messages)
+                for item in messages:
+                    self.assertRegex(item, placed)
 
 
 class LeadingVectorTests(unittest.TestCase):

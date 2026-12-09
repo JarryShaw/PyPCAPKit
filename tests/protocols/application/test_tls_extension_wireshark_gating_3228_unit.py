@@ -11,6 +11,11 @@ octet left as trailing, so the extension is empty there. ``connection_id``'s
 ``ssl_dissect_hnd_hello_ext_connection_id`` reads the length octet before it looks at the
 message, past the end of an empty body, and #3224 keeps its octets outside the hellos.
 
+A type TLS 1.3 does not list in a message extensions carry only in TLS 1.3 reports that (#3528):
+under ``wireshark`` where its ``case`` reads nothing there, so that any octet is flagged, and under
+``scapy`` for a ``key_share``, and a ``Certificate``'s ``pre_shared_key``, ``early_data`` or
+``supported_versions``, which it refuses.
+
 Unset, and with ``dpkt``, #2853's RFC gating stays, which
 ``test_tls_extension_message_gating_2853_unit.py`` and ``test_tls_hello_extensions_2810_unit.py``
 pin; :class:`OtherValueTests` checks the switch leaves it alone. ``scapy``'s gating is
@@ -200,6 +205,23 @@ def kwargs(name: str) -> 'dict[str, Any]':
     }[name]
 
 
+#: Each message's name, as the #3528 report has it.
+NAMES = {NST: 'new_session_ticket', HRR: 'hello_retry_request', EE: 'encrypted_extensions', CT: 'certificate',
+         CR: 'certificate_request'}
+
+
+def unlisted(code: int, msg_type: int, *, dtls: bool = False) -> bool:
+    """Whether TLS 1.3 does not list type ``code`` in ``msg_type``, by the row of its structure (RFC
+    9846 section 4.3), in a message extensions carry only in TLS 1.3, as a list alone names no
+    ``supported_versions`` for a hello (#3528)."""
+    from pcapkit.protocols.application.ssl.schema import Extension
+
+    structures = Extension.registry[code].__structure__
+    if msg_type not in NAMES or structures.tls13 is None or structures.dtls_only and not dtls:
+        return False
+    return msg_type not in structures.tls13
+
+
 def expected(code: int, msg_type: int) -> 'Optional[str]':
     """The structure :data:`WIRESHARK` names for ``code`` in ``msg_type``."""
     if msg_type not in READ:
@@ -293,7 +315,8 @@ class WiresharkReadTests(unittest.TestCase):
 
     def test_an_empty_reading_keeps_any_octet(self) -> None:
         """``ssl_end_vector`` flags what a ``case`` that reads nothing leaves, so it stays raw, and
-        warns where the RFC defines the body empty in that message too (#3357, #3395)."""
+        warns where the RFC defines the body empty in that message too (#3357, #3395), and where TLS
+        1.3 does not list the type there (#3528)."""
         from pcapkit.utilities.logging import logger
         from tests.utilities._harness import capture
 
@@ -305,9 +328,16 @@ class WiresharkReadTests(unittest.TestCase):
                 with self.subTest(code=code, message=msg_type):
                     ext, = proto._read_tls_extensions(_ext(code, b'\x00'), msg_type=msg_type)  # pylint: disable=protected-access
                     self.assertEqual(ext.data, b'\x00')
-        self.assertEqual(logs.messages, [('WARNING', f'TLS 1.2: [Extension {code}] invalid extension_data: not empty')
-                                         for code, msg_type in itertools.product(WIRESHARK, READ)
-                                         if (code, msg_type) in RFC_EMPTY])
+        want = []
+        for code, msg_type in itertools.product(WIRESHARK, READ):
+            if expected(code, msg_type) != 'Empty':
+                continue
+            if (code, msg_type) in RFC_EMPTY:
+                want.append(('WARNING', f'TLS 1.2: [Extension {code}] invalid extension_data: not empty'))
+            if unlisted(code, msg_type):
+                want.append(('WARNING', f'TLS 1.2: [Extension {code}] invalid placement: not specified for '
+                                        f'{NAMES[msg_type]} in TLS 1.3'))
+        self.assertEqual(logs.messages, want)
 
     def test_a_record_rebuilds_byte_for_byte_whatever_the_value(self) -> None:
         """A layer read with ``wireshark`` rebuilds the same with the switch unset, as the decoded
@@ -414,6 +444,13 @@ class ReadMakeAgreementTests(unittest.TestCase):
                         # Wireshark's ClientHello one for a type no RFC structure reads.
                         somewhere = structures.layout(CH, dtls=True)
                         body = BODIES[somewhere.__name__ if somewhere is not None else expected(code, CH)]
+                        # NOTE: Scapy's lookup fails on the message, which #3528 refuses.
+                        if value == 'scapy' and not dtls and unlisted(code, msg_type) and (
+                                code == 51 or msg_type == CT and code in (41, 42, 43)):
+                            with self.assertRaisesRegex(ProtocolError, rf'\[Extension {code}\] invalid placement'):
+                                proto._read_tls_extensions(  # pylint: disable=protected-access
+                                    _ext(code, body), msg_type=msg_type)
+                            continue
                         ext, = proto._read_tls_extensions(_ext(code, body), msg_type=msg_type)  # pylint: disable=protected-access
                         self.assertEqual(ext.data, body)
                         with self.assertRaises(ProtocolError):

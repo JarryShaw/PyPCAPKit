@@ -15,8 +15,8 @@ structure is read in the message. tshark 5.0.0 reads the field and ``ssl_end_vec
 "1 trailing byte was unprocessed" or "3 trailing bytes were unprocessed", in TLS and DTLS, last in
 its list or not, so ``wireshark`` is as unset (#3316), in every message
 ``ssl_dissect_hnd_extension`` reads the type in: a ``record_size_limit`` in a ``Certificate``,
-``CertificateRequest``, ``HelloRetryRequest`` or ``NewSessionTicket`` too, which unset keeps
-silently. Scapy 2.8.0's class reads the field and keeps the octets after it as its ``Raw`` payload,
+``CertificateRequest``, ``HelloRetryRequest`` or ``NewSessionTicket`` too, where unset reports the
+placement alone (#3528). Scapy 2.8.0's class reads the field and keeps the octets after it as its ``Raw`` payload,
 silently, and ``dpkt`` keeps a hello's bodies raw and reads no other message's extensions, so both
 read and build each silently. A DTLS record under ``dpkt`` or ``scapy`` reads as unset. Where Scapy
 is installed, it reads each case as the mimic does, on the release CI pins alone (#3404).
@@ -65,6 +65,13 @@ LAYOUTS = {
         CH: ALL, SH: ALL, EE: ALL, CT: MIMICKED, CR: MIMICKED, HRR: MIMICKED, NST: MIMICKED}),
     'supported_versions': (43, b'\x03\x04', 'selected_version', {SH: ALL, HRR: ALL}),
 }
+#: The messages the ``TLS 1.3`` column of the IANA ExtensionType registry lists for each type (RFC 9846
+#: section 4.3), each other TLS 1.3 message's placement of which #3528 reports.
+LISTED = {'early_data': {CH, EE, NST}, 'key_share': {CH, SH, HRR}, 'pre_shared_key': {CH, SH},
+          'record_size_limit': {CH, EE}, 'supported_versions': {CH, SH, HRR}}
+#: Each message's name, as the #3528 report has it.
+NAMES = {SH: 'server_hello', NST: 'new_session_ticket', HRR: 'hello_retry_request', CT: 'certificate',
+         CR: 'certificate_request'}
 #: How many octets follow the field.
 EXTRAS = (1, 3)
 VALUES = (None, 'wireshark', 'dpkt', 'scapy')
@@ -106,6 +113,21 @@ def act(value: 'Optional[str]', tables: 'frozenset[str]', *, dtls: bool) -> 'Opt
     if value in ('dpkt', 'scapy') and not dtls:
         return None
     return 'warn' if table(value, dtls=dtls) in tables else None
+
+
+def placement(name: str, msg: int, value: 'Optional[str]', tables: 'frozenset[str]', *, dtls: bool,
+              selected: bool) -> 'Optional[str]':
+    """The pattern of the #3528 report of ``name`` in ``msg`` where ``value`` reports it, else :data:`None`.
+
+    A ``ServerHello`` is a TLS 1.3 one where it is ``selected``. tshark reads the placement silently
+    where its table reads the structure, and Scapy and ``dpkt`` read it so in TLS.
+    """
+    if msg in LISTED[name] or msg == SH and not selected:
+        return None
+    if value == 'wireshark' and 'wireshark' in tables or value in ('dpkt', 'scapy') and not dtls:
+        return None
+    where = f'{NAMES[msg]} in {"DTLS" if dtls else "TLS"} 1.3'
+    return pattern(LAYOUTS[name][0], f'invalid placement: not specified for {where}')
 
 
 def _cases() -> 'Iterator[tuple[tuple[str, int, int], int, bytes, str, frozenset[str]]]':
@@ -216,34 +238,42 @@ class ListReaderTests(unittest.TestCase):
                     make = proto._make_tls_extensions  # pylint: disable=protected-access
                     for value in VALUES:
                         want = act(value, tables, dtls=dtls)
+                        placed = placement(case[0], case[1], value, tables, dtls=dtls, selected=False)
                         with self.subTest(case=case, last=last, dtls=dtls, mimic=value, act=want), mimic(value):
                             with warned() as messages:
                                 found = read(octets, msg_type=case[1])
                             self.assertEqual(found[0].data, body)
                             self.assertEqual(make(found, msg_type=case[1]), octets)
-                            self.assertEqual(len(messages), want == 'warn', messages)
-                            if want is None:
+                            self.assertEqual(len(messages), (want == 'warn') + (placed is not None), messages)
+                            if placed is not None:
+                                self.assertRegex(messages[-1], placed)
+                            if want is None and placed is None:
                                 with warned() as messages, built('fields'):
                                     read(octets, msg_type=case[1])
                                 self.assertEqual(messages, [])
                                 continue
-                            self.assertRegex(messages[0], pattern(code, text))
-                            with built('fields'), self.assertRaisesRegex(ProtocolError, pattern(code, text)):
+                            regex = placed if want is None else pattern(code, text)
+                            self.assertRegex(messages[0], regex)
+                            with built('fields'), self.assertRaisesRegex(ProtocolError, regex):
                                 read(octets, msg_type=case[1])
 
     def test_the_fields_alone_are_the_control(self) -> None:
-        """A body of the structure's width decodes where the table names it, and stays raw elsewhere."""
+        """A body of the structure's width decodes where the table names it, and stays raw elsewhere,
+        reporting a placement TLS 1.3 does not list alone."""
         for name, (code, octets, _, messages) in LAYOUTS.items():
             for msg, tables in messages.items():
                 for dtls in (False, True):
                     proto = _proto(dtls=dtls)
                     for value in VALUES:
+                        placed = placement(name, msg, value, tables, dtls=dtls, selected=False)
                         with self.subTest(name=name, msg=msg, dtls=dtls, mimic=value), mimic(value), \
                                 warned() as reports:
                             found, = proto._read_tls_extensions(  # pylint: disable=protected-access
                                 ext(code, octets), msg_type=msg)
                             self.assertEqual(isinstance(found.data, bytes), table(value, dtls=dtls) not in tables)
-                        self.assertEqual(reports, [])
+                        self.assertEqual(len(reports), placed is not None, reports)
+                        if placed is not None:
+                            self.assertRegex(reports[0], placed)
 
 
 class RecordTests(unittest.TestCase):
@@ -266,24 +296,28 @@ class RecordTests(unittest.TestCase):
                     wire = hello_wire(case[0], case[1], body, last=last, dtls=dtls)
                     for value in VALUES:
                         want = act(value, tables, dtls=dtls)
+                        placed = placement(case[0], case[1], value, tables, dtls=dtls, selected=True)
                         with self.subTest(case=case, last=last, dtls=dtls, mimic=value, act=want), mimic(value):
                             with warned() as messages:
                                 parsed = proto(wire, len(wire))
                             message, = parsed.info.content
                             found = next(item.data for item in message.body.extensions if int(item.type) == code)
                             self.assertEqual(found, body)
-                            self.assertEqual(len(messages), want == 'warn', messages)
+                            self.assertEqual(len(messages), (want == 'warn') + (placed is not None), messages)
+                            if placed is not None:
+                                self.assertRegex(messages[-1], placed)
                             with warned() as rebuilt:
                                 self.assertEqual(proto.from_data(parsed.info).data, wire)
                             self.assertEqual(rebuilt, messages)
                             fields = {key: parsed.info[key] for key in keys if key in parsed.info}
-                            if want is None:
+                            if want is None and placed is None:
                                 with reported() as logged:
                                     self.assertEqual(proto.from_fields(**fields).data, wire)
                                 self.assertEqual(logged, [])
                                 continue
-                            self.assertRegex(messages[0], pattern(code, text))
-                            with self.assertRaisesRegex(ProtocolError, pattern(code, text)):
+                            regex = placed if want is None else pattern(code, text)
+                            self.assertRegex(messages[0], regex)
+                            with self.assertRaisesRegex(ProtocolError, regex):
                                 proto.from_fields(**fields)
 
     def test_a_fresh_construction_takes_an_enum_or_an_int(self) -> None:

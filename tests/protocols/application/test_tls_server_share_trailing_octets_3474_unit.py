@@ -409,6 +409,7 @@ class ControlTests(_Case):
         from pcapkit.corekit.schema.declared_length import replay_declared
         from pcapkit.protocols.application.ssl.data import KeyShareServerHello
         from pcapkit.protocols.application.tls.protocol import TLS
+        from pcapkit.utilities.exceptions import ProtocolError
 
         controls = {
             'no octets after the entry': server_hello(SELECT, ext(51, X25519)),
@@ -420,6 +421,13 @@ class ControlTests(_Case):
         for name, message in controls.items():
             wire = tls_record(message)
             for value in VALUES:
+                if name == 'an EncryptedExtensions' and value == 'scapy':
+                    # NOTE: Scapy fails on the placement, which TLS 1.3 does not list (#3528).
+                    placed = r'\[Extension 51\] invalid placement: not specified for encrypted_extensions in TLS 1\.3$'
+                    with self.subTest(case=name, mimic=value), mimic(value), \
+                            self.assertRaisesRegex(ProtocolError, placed):
+                        TLS(wire, len(wire))
+                    continue
                 with self.subTest(case=name, mimic=value), mimic(value), warned() as messages:
                     parsed = TLS(wire, len(wire))
                     self.assertEqual(TLS.from_data(parsed.info).data, wire)

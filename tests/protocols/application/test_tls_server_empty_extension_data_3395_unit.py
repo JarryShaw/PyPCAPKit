@@ -18,7 +18,9 @@ reads nothing for any of them in that message, so ``ssl_end_vector`` flags the o
 dpkt 1.9.8's ``parse_extensions`` keeps a hello's octets, and Scapy 2.8.0 reads them
 silently but for a lone octet of ``server_name``, where ``TLS_Ext_ServerName`` reads a
 two-octet length past the body and ``_TLSMsgListField.m2i`` keeps the message as ``Raw``;
-neither dissects DTLS, so a DTLS record's is as unset. Every case builds its octets in
+neither dissects DTLS, so a DTLS record's is as unset. A ``server_name`` or ``status_request``
+in a TLS 1.3 ``ServerHello`` reports its placement too (#3528), as unset, and is read on by
+``dpkt`` and Scapy, and by Wireshark where the body is empty. Every case builds its octets in
 memory.
 
 """
@@ -53,6 +55,9 @@ BODIES = (b'\x00\x00', b'\x01', bytes(5))
 AFTER = {SH: b'\x00\x2b\x00\x02\x03\x04', EE: b'\x00\x0a\x00\x04\x00\x02\x00\x1d'}
 #: Its DTLS form, offering DTLS 1.3 in a ``ServerHello``.
 DTLS_AFTER = {SH: b'\x00\x2b\x00\x02\xfe\xfc', EE: AFTER[EE]}
+#: The pairs whose message the ``TLS 1.3`` column of the IANA ExtensionType registry does not list
+#: for the type (RFC 9846 section 4.3), in a ``ServerHello`` :data:`AFTER` makes a TLS 1.3 one.
+UNLISTED = {(0, SH), (5, SH)}
 
 
 def empty_pairs() -> 'set[tuple[int, int]]':
@@ -127,6 +132,14 @@ def pattern(code: int) -> str:
     return rf': \[Extension {code}\] invalid extension_data: not empty$'
 
 
+def placement(code: int, msg_type: int, *, dtls: bool) -> 'Optional[str]':
+    """The pattern of the #3528 report of type ``code`` in ``msg_type``, or :data:`None` where listed."""
+    if (code, msg_type) not in UNLISTED:
+        return None
+    where = f'server_hello in {"DTLS" if dtls else "TLS"}'
+    return rf': \[Extension {code}\] invalid placement: not specified for {where} 1\.3$'
+
+
 class _Case(unittest.TestCase):
     """Shared checks."""
 
@@ -167,18 +180,39 @@ class _Case(unittest.TestCase):
         return parsed, first.data, messages
 
     def warns(self, dtls: bool, code: int, msg_type: int, body: bytes, wire: bytes) -> None:
-        """Parse ``wire`` with one warning, rebuild it exactly with one, and refuse a construction."""
+        """Parse ``wire`` with one warning, and one of its placement where unlisted, rebuild it exactly
+        with as many, and refuse a construction."""
         from pcapkit.utilities.exceptions import ProtocolError
 
+        placed = placement(code, msg_type, dtls=dtls)
         parsed, data, messages = self.parse(dtls, msg_type, wire)
         self.assertEqual(data, body)
-        self.assertEqual(len(messages), 1, messages)
+        self.assertEqual(len(messages), 1 + (placed is not None), messages)
         self.assertRegex(messages[0], pattern(code))
-        with reported() as messages:
+        if placed is not None:
+            self.assertRegex(messages[1], placed)
+        with reported() as again:
             self.assertEqual(self.protocol(dtls).from_data(parsed.info).data, wire)
-        self.assertEqual(len(messages), 1, messages)
+        self.assertEqual(again, messages)
         with self.assertRaisesRegex(ProtocolError, pattern(code)):
             self.protocol(dtls).from_fields(**self.fields(parsed.info))
+
+    def placed(self, dtls: bool, code: int, msg_type: int, wire: bytes) -> 'Any':
+        """Parse ``wire`` reporting its placement alone, rebuild it exactly with that, and refuse a
+        construction; return the body."""
+        from pcapkit.utilities.exceptions import ProtocolError
+
+        placed = placement(code, msg_type, dtls=dtls)
+        assert placed is not None
+        parsed, data, messages = self.parse(dtls, msg_type, wire)
+        self.assertEqual(len(messages), 1, messages)
+        self.assertRegex(messages[0], placed)
+        with reported() as again:
+            self.assertEqual(self.protocol(dtls).from_data(parsed.info).data, wire)
+        self.assertEqual(again, messages)
+        with self.assertRaisesRegex(ProtocolError, placed):
+            self.protocol(dtls).from_fields(**self.fields(parsed.info))
+        return data
 
     def silent(self, dtls: bool, msg_type: int, wire: bytes) -> 'Any':
         """Parse ``wire``, rebuild it and construct it again, all exactly and with no warning; return the body."""
@@ -231,12 +265,16 @@ class UnsetTests(_Case):
                 self.warns(dtls, code, msg_type, body, wire)
 
     def test_an_empty_body_is_silent(self) -> None:
+        """Of this rule: an unlisted placement reports that alone."""
         from pcapkit.protocols.application.ssl.data import Empty
 
         for (dtls, code, msg_type, _, _) in self.cases(False, True):
             with self.subTest(dtls=dtls, code=code, message=msg_type), mimic(None):
                 wire = (dtls_record if dtls else tls_record)(msg_type, ext(code, b''))
-                self.assertEqual(self.silent(dtls, msg_type, wire), Empty())
+                if (code, msg_type) in UNLISTED:
+                    self.assertEqual(self.placed(dtls, code, msg_type, wire), Empty())
+                else:
+                    self.assertEqual(self.silent(dtls, msg_type, wire), Empty())
 
     def test_a_certificate_request(self) -> None:
         from pcapkit.protocols.application.ssl.data import Empty
@@ -255,7 +293,8 @@ class UnsetTests(_Case):
                     self.assertEqual(self.read_request(dtls, code, b''), (Empty(), []))
 
     def test_other_messages_are_not_this_rule(self) -> None:
-        """A ``HelloRetryRequest`` defines no structure for ``server_name``, which keeps its octets silently."""
+        """A ``HelloRetryRequest`` defines no structure for ``server_name``, which keeps its octets,
+        reporting alone that TLS 1.3 does not list it there (#3528)."""
         from pcapkit.protocols.application.ssl.const import _HRR_RANDOM
         from pcapkit.protocols.application.tls.protocol import TLS
 
@@ -264,7 +303,9 @@ class UnsetTests(_Case):
         with mimic(None), reported() as messages:
             parsed = TLS(wire, len(wire))
         self.assertEqual(parsed.info.content[0].body.extensions[0].data, b'\x00\x00')
-        self.assertEqual(messages, [])
+        self.assertEqual(len(messages), 1, messages)
+        self.assertRegex(messages[0], r': \[Extension 0\] invalid placement: not specified for '
+                         r'hello_retry_request in TLS 1\.3$')
 
     def test_a_construction_from_a_model(self) -> None:
         from pcapkit.const.tls.extension_type import ExtensionType

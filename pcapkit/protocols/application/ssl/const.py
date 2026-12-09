@@ -124,6 +124,20 @@ _WIRESHARK_MESSAGES = (
     Enum_HandshakeType.new_session_ticket, Enum_HandshakeType.encrypted_extensions,
     Enum_HandshakeType.certificate, Enum_HandshakeType.certificate_request,
 )
+#: The messages the table of :rfc:`9846#section-4.3` names, by its notation, which the
+#: ``TLS 1.3`` column of the IANA ExtensionType registry lists for each type.
+_TLS13_MESSAGES = {
+    'CH': Enum_HandshakeType.client_hello, 'SH': Enum_HandshakeType.server_hello,
+    'EE': Enum_HandshakeType.encrypted_extensions, 'CT': Enum_HandshakeType.certificate,
+    'CR': Enum_HandshakeType.certificate_request, 'NST': Enum_HandshakeType.new_session_ticket,
+    'HRR': Enum_HandshakeType.hello_retry_request,
+}
+#: The extension types whose class Scapy's ``_ExtensionsField.m2i`` picks by the
+#: ``msgtype`` of the message carrying them, which a ``Certificate``'s entry lacks, and
+#: ``key_share``'s by its ``random_bytes`` too, which only a hello has
+#: (:file:`scapy/layers/tls/extensions.py`).
+_SCAPY_BY_MESSAGE = frozenset({Enum_ExtensionType.key_share, Enum_ExtensionType.pre_shared_key,
+                               Enum_ExtensionType.supported_versions, Enum_ExtensionType.early_data})
 #: The handshake messages whose Scapy class reads an extension list through
 #: ``_ExtensionsField`` (:file:`scapy/layers/tls/handshake.py`): ``TLSClientHello``,
 #: ``TLSServerHello``, ``TLS13HelloRetryRequest``, ``TLS13NewSessionTicket``,

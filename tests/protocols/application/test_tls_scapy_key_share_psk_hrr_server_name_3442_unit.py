@@ -19,10 +19,11 @@ passes, warning once, and a construction is refused. Unset, ``wireshark`` and ``
 hello on silently, as does a DTLS record under ``scapy``, as Scapy dissects no DTLS, but for a body
 too short for its first field (#3447), or whose leading vector's length disagrees with it (#3490),
 or whose ``binders`` length it cuts (#3509), which unset and ``wireshark`` report and their own
-modules test under them. Scapy reads a ``HelloRetryRequest`` as a ``TLSServerHello`` where no
-``ClientHello`` offering TLS 1.3 came first in its session; it refuses each case here either way.
-Where Scapy is installed, it reads each case as the mimic does, on the release CI pins alone
-(#3404). Every octet string is built here.
+modules test under them, or that TLS 1.3 does not list in its message, as a ``HelloRetryRequest``'s
+``pre_shared_key`` or ``server_name``, which unset reports (#3528). Scapy reads a
+``HelloRetryRequest`` as a ``TLSServerHello`` where no ``ClientHello`` offering TLS 1.3 came first in
+its session; it refuses each case here either way. Where Scapy is installed, it reads each case as
+the mimic does, on the release CI pins alone (#3404). Every octet string is built here.
 
 """
 from __future__ import annotations
@@ -69,6 +70,26 @@ MISMATCHED = frozenset({
     'ServerHello, a key past its octets', 'ClientHello, 2-octet pre_shared_key', 'ClientHello, 3-octet pre_shared_key',
     'ClientHello, half a binders length',
 })
+
+
+#: The hellos whose message the ``TLS 1.3`` column of the IANA ExtensionType registry does not list
+#: for the type (RFC 9846 section 4.3), which #3528 reports, by case, and whether ``wireshark``
+#: reads one on, as it does a body of no octets its ``case`` reads as empty.
+UNLISTED = {
+    'HelloRetryRequest, 0-octet pre_shared_key': True, 'HelloRetryRequest, 1-octet pre_shared_key': False,
+    'HelloRetryRequest, server_name 00': False, 'HelloRetryRequest, server_name 01': False,
+    'HelloRetryRequest, server_name ff': False,
+}
+
+
+def placed(value: 'Optional[str]', hello: str, *, dtls: bool = False) -> 'Optional[str]':
+    """The pattern of the #3528 report of ``hello`` where ``value`` reports it, else :data:`None`:
+    ``dpkt`` and Scapy read each on in TLS."""
+    if hello not in UNLISTED or value in ('dpkt', 'scapy') and not dtls or value == 'wireshark' and UNLISTED[hello]:
+        return None
+    code = HELLOS[hello][0]
+    where = f'hello_retry_request in {"DTLS" if dtls else "TLS"}'
+    return rf'\[Extension {code}\] invalid placement: not specified for {where} 1\.3$'
 
 
 def reports(value: 'Optional[str]', hello: str, *, dtls: bool = False) -> bool:
@@ -354,6 +375,22 @@ class _Case(unittest.TestCase):
         data, = (extension.data for extension in hello.extensions if int(extension.type) == code)
         return data
 
+    def placement(self, proto: 'Any', wire: bytes, pattern: str) -> 'Any':
+        """Parse ``wire`` reporting its placement alone (#3528), rebuild it exactly with that, and
+        refuse a construction; return the parsed layer."""
+        from pcapkit.utilities.exceptions import ProtocolError
+
+        with warned() as messages:
+            parsed = proto(wire, len(wire))
+        self.assertEqual(len(messages), 1, messages)
+        self.assertRegex(messages[0], pattern)
+        with warned() as again:
+            self.assertEqual(proto.from_data(parsed.info).data, wire)
+        self.assertEqual(again, messages)
+        with self.assertRaisesRegex(ProtocolError, pattern):
+            proto.from_fields(**self.fields(parsed.info))
+        return parsed
+
     def segment(self, payload: bytes) -> 'tuple[Any, list[str]]':
         """``payload`` after :data:`TCP_HEADER`, parsed and rebuilt exactly, and what the parse reported."""
         from pcapkit.protocols.transport.tcp.protocol import TCP
@@ -527,19 +564,19 @@ class ScapyTests(_Case):
             self.assertFalse(protocol._scapy_imports(0x17, bytes(65)))  # pylint: disable=protected-access
             self.assertTrue(protocol._scapy_imports(0x0100, b''))  # pylint: disable=protected-access
 
-    def test_a_key_share_in_another_message_reads_on(self) -> None:
-        """Scapy fails on the message, not the octets, there, which the row does not follow."""
-        from pcapkit.protocols.application.ssl.data import EncryptedExtensions
+    def test_a_key_share_in_another_message_is_refused(self) -> None:
+        """Scapy fails on the message, not the octets, there, a placement TLS 1.3 does not list,
+        which is refused (#3528)."""
         from pcapkit.protocols.application.tls.protocol import TLS
+        from pcapkit.utilities.exceptions import ProtocolError
 
-        wire = tls_record(handshake(8, vec(ext(51, b'\x00'))))
-        with mimic('scapy'), reported() as messages:
-            parsed = TLS(wire, len(wire))
-            body, = (message.body for message in parsed.info.content)
-            self.assertIsInstance(body, EncryptedExtensions)
-            self.assertEqual([extension.data for extension in body.extensions], [b'\x00'])
-            self.assertEqual(TLS.from_data(parsed.info).data, wire)
-        self.assertEqual(messages, [])
+        refusal = r'\[Extension 51\] invalid placement: not specified for encrypted_extensions in TLS 1\.3$'
+        for body in (b'\x00', X25519):
+            wire = tls_record(handshake(8, vec(ext(51, body))))
+            with self.subTest(body=body.hex()), mimic('scapy'), warned() as messages:
+                with self.assertRaisesRegex(ProtocolError, refusal):
+                    TLS(wire, len(wire))
+            self.assertEqual(messages, [])
 
     def test_the_bodies_scapy_reads_are_the_controls(self) -> None:
         from pcapkit.protocols.application.tls.protocol import TLS
@@ -569,15 +606,20 @@ class ScapyTests(_Case):
             for value in (*OTHERS, 'scapy'):
                 if reports(value, hello, dtls=True):
                     continue
-                with self.subTest(case=hello, mimic=value), mimic(value), reported() as messages:
-                    parsed = DTLS(wire, len(wire))
-                    self.assertEqual(DTLS.from_data(parsed.info).data, wire)
-                    self.assertEqual(DTLS.from_fields(**self.fields(parsed.info)).data, wire)
-                    if value == 'scapy':
-                        with mimic(None):
-                            unset = DTLS(wire, len(wire))
-                        self.assertEqual(self.data(parsed.info, code), self.data(unset.info, code))
-                self.assertEqual(messages, [])
+                pattern = placed(value, hello, dtls=True)
+                with self.subTest(case=hello, mimic=value), mimic(value):
+                    if pattern is not None:
+                        self.placement(DTLS, wire, pattern)
+                        continue
+                    with reported() as messages:
+                        parsed = DTLS(wire, len(wire))
+                        self.assertEqual(DTLS.from_data(parsed.info).data, wire)
+                        self.assertEqual(DTLS.from_fields(**self.fields(parsed.info)).data, wire)
+                        if value == 'scapy':
+                            with mimic(None):
+                                unset = DTLS(wire, len(wire))
+                            self.assertEqual(self.data(parsed.info, code), self.data(unset.info, code))
+                    self.assertEqual(messages, [])
 
 
 class OtherValueTests(_Case):
@@ -598,27 +640,40 @@ class OtherValueTests(_Case):
             self.assertEqual(type(data).__name__, model)
 
     def test_each_reads_rebuilds_and_builds_it(self) -> None:
+        """Those TLS 1.3 does not list in their message report that alone, and are refused on a
+        construction (#3528)."""
         from pcapkit.protocols.application.tls.protocol import TLS
 
         for (hello, name), code, body, wire, _, _, model in cases(keys=True):
             for value in OTHERS:
                 if reports(value, hello):
                     continue
-                with self.subTest(case=(hello, name), mimic=value), mimic(value), reported() as messages:
-                    parsed = TLS(wire, len(wire))
-                    self.check(value, hello, self.data(parsed.info, code), body, model)
-                    self.assertEqual(TLS.from_data(parsed.info).data, wire)
-                    self.assertEqual(TLS.from_fields(**self.fields(parsed.info)).data, wire)
-                self.assertEqual(messages, [])
+                pattern = placed(value, hello)
+                with self.subTest(case=(hello, name), mimic=value), mimic(value):
+                    if pattern is not None:
+                        parsed = self.placement(TLS, wire, pattern)
+                        self.check(value, hello, self.data(parsed.info, code), body, model)
+                        continue
+                    with reported() as messages:
+                        parsed = TLS(wire, len(wire))
+                        self.check(value, hello, self.data(parsed.info, code), body, model)
+                        self.assertEqual(TLS.from_data(parsed.info).data, wire)
+                        self.assertEqual(TLS.from_fields(**self.fields(parsed.info)).data, wire)
+                    self.assertEqual(messages, [])
 
     def test_a_segment_reads_on(self) -> None:
         for (hello, name), code, body, wire, _, _, model in cases(keys=True):
             for value in OTHERS:
                 if reports(value, hello):
                     continue
+                pattern = placed(value, hello)
                 with self.subTest(case=(hello, name), mimic=value), mimic(value):
                     parsed, messages = self.segment(wire + LATER)
-                    self.assertEqual(messages, [])
+                    # NOTE: The placement is logged and warned of, once each.
+                    self.assertEqual([item.split(': ', 1)[0] for item in messages],
+                                     [] if pattern is None else ['logged', 'warned'], messages)
+                    for item in messages:
+                        self.assertRegex(item, pattern)
                     chain = str(parsed.protochain).split(':')
                     self.assertEqual((chain[0], chain[-1], len(chain)), ('TCP', 'TLS 1.2', 3))
                     self.check(value, hello, self.data(parsed.payload.info, code), body, model)
@@ -704,8 +759,8 @@ class TheInstalledScapyTests(unittest.TestCase):
         self.assertEqual(self.handler.records, [])
 
     def test_a_key_share_in_another_message_fails_the_lookup(self) -> None:
-        """The departure the row records: ``_ExtensionsField.m2i`` reads a ``random_bytes`` an
-        ``EncryptedExtensions`` lacks, whatever the octets."""
+        """``_ExtensionsField.m2i`` reads a ``random_bytes`` an ``EncryptedExtensions`` lacks,
+        whatever the octets, which the mimic refuses (#3528)."""
         from scapy.layers.tls.record import TLS
         from scapy.packet import Raw
 
