@@ -653,7 +653,7 @@ flowchart TD
     OWNER[&quot;Owner&lt;br/&gt;rules and merges&quot;]
     GH[&quot;GitHub&lt;br/&gt;issues, pull requests, labels&quot;]
     COORD[&quot;Coordinator&lt;br/&gt;main thread&quot;]
-    WORKER[&quot;Worker&lt;br/&gt;one issue, one worktree&quot;]
+    WORKER[&quot;Worker&lt;br/&gt;up to three issues, one worktree&quot;]
     REVIEW[&quot;Reviewer&lt;br/&gt;another model, read-only&quot;]
     CI[&quot;GitHub Actions&quot;]
     NOTES[&quot;Private notes store&quot;]
@@ -698,9 +698,9 @@ pushes straight to <code class="docutils literal notranslate"><span class="pre">
 agents – or merges, tags or releases.</p></td>
 </tr>
 <tr class="row-even"><td><p>Worker</p></td>
-<td><p>One issue, in its own isolated worktree, ending in one squashed commit pushed
-to its own branch, its pull request opened, and a report; a direct change
-stops at the local commit.</p></td>
+<td><p>One issue, or a same-lane pair (<a class="reference internal" href="#the-pull-request-lifecycle">The Pull Request Lifecycle</a>), in its own
+isolated worktree, ending in one squashed commit pushed to its own branch, its
+pull request opened, and a report; a direct change stops at the local commit.</p></td>
 <td><p>Pushes anywhere but its own branch, labels, requests reviewers, posts beyond
 its pull request, writes to the notes store, edits the changelog, or spawns
 agents of its own.</p></td>
@@ -853,9 +853,10 @@ tally, but its failing test ids are diffed against the base branch’s, because 
 leg can read green while its tests fail. Re-read the checks once they complete: a
 verdict given while CI ran says nothing about how it ended.</p></li>
 <li><p><strong>Dispatch to fill every gap</strong>: a reviewer for each pull request at
-<code class="docutils literal notranslate"><span class="pre">review:</span> <span class="pre">pending</span></code> on its head, a worker for each <code class="docutils literal notranslate"><span class="pre">pending</span></code> issue, with the
-label moved in the same pass, and a fix worker for each <code class="docutils literal notranslate"><span class="pre">review:</span> <span class="pre">good-to-go</span></code> pull
-request whose required check went red. Holds: <a class="reference internal" href="#throttles-and-guards">Throttles and Guards</a>.</p></li>
+<code class="docutils literal notranslate"><span class="pre">review:</span> <span class="pre">pending</span></code> on its head, a worker for each <code class="docutils literal notranslate"><span class="pre">pending</span></code> issue or same-lane
+pair, with the label moved in the same pass, and a fix worker for each
+<code class="docutils literal notranslate"><span class="pre">review:</span> <span class="pre">good-to-go</span></code> pull request whose required check went red. Holds:
+<a class="reference internal" href="#throttles-and-guards">Throttles and Guards</a>.</p></li>
 <li><p><strong>Run every failed check down to its root cause</strong>, from the job’s log and its
 failing step, never reporting a bare red mark. A timeout kill and a lost runner
 both read <em>the operation was canceled</em>; compare the job’s duration against its cap
@@ -956,7 +957,7 @@ reporting the pull request as ready.</p>
     W --&gt; K{&quot;Only docs or tests,&lt;br/&gt;no change to code or behaviour?&quot;}
     K --&gt;|no| Q{&quot;Actions queue under 20?&quot;}
     Q --&gt;|no| H[&quot;Worker reports held,&lt;br/&gt;and the coordinator says so on the issue&quot;] --&gt; Q
-    Q --&gt;|yes| P[&quot;Worker pushes its branch and opens the pull request:&lt;br/&gt;repository template, milestone, one Closes keyword&quot;]
+    Q --&gt;|yes| P[&quot;Worker pushes its branch and opens the pull request:&lt;br/&gt;repository template, milestone, a Closes keyword per issue&quot;]
     P --&gt; V{&quot;Coordinator verifies the diff and the tests;&lt;br/&gt;do the new tests fail with pcapkit/ reverted?&quot;}
     K --&gt;|yes| V
     V --&gt;|no| W
@@ -1001,9 +1002,17 @@ there is.</p></li>
 <li><p><strong>A green, conflict-free pull request can still break its base branch</strong>: after a
 merge wave, merge it into the current head of its base (usually <code class="docutils literal notranslate"><span class="pre">develop</span></code>) in a
 scratch tree and run the affected tests before calling it ready.</p></li>
-<li><p><strong>Findings on an unmerged pull request go back to its original worker</strong>, which
-still holds the context, rather than to a new issue; a separate issue is for a
-pull request already merged or a concern genuinely apart from it.</p></li>
+<li><p><strong>A cross-review’s follow-up on an unmerged pull request is folded into it</strong> by its
+original worker, which still holds the context, and is filed as an issue of its
+own, linked to the pull request. A separate pull request is for a follow-up on one
+already merged, or a concern genuinely apart from it (<a class="extlink-issue reference external" href="https://github.com/JarryShaw/PyPCAPKit/issues/3491">#3491</a>).</p></li>
+<li><p><strong>Two or three queued issues of one lane may be paired in one pull request</strong> –
+issues editing the same files, which would otherwise be serialised – in one
+squashed commit whose subject ends <code class="docutils literal notranslate"><span class="pre">(#A,</span> <span class="pre">#B)</span></code>. A pull request is capped at three
+issues and about 1,000 changed lines, so its cross-review fits the review budget. A
+pair of different types takes the larger change’s type, and the central changelog
+files each issue under its own section. A whole lane is not one pull request, since
+a fix round on any item would re-run CI for all of them (<a class="extlink-issue reference external" href="https://github.com/JarryShaw/PyPCAPKit/issues/3491">#3491</a>).</p></li>
 <li><p><strong>A bot-opened pull request is checked against its source.</strong> For an Issue and PR
 Kinds refresh, every number it adds has its kind confirmed on GitHub. A Python
 Versions proposal’s new line enters <code class="docutils literal notranslate"><span class="pre">supported</span></code>, so its legs block and are read
@@ -1254,11 +1263,12 @@ name, which sibling worktrees move – and a sample regeneration in the fresh tr
 checkout otherwise wins – under the soft file-size cap, plus the standing guard
 modules and a scratch revert of <code class="file docutils literal notranslate"><span class="pre">pcapkit/</span></code> proving each new test fails;</p></li>
 <li><p>the rules: one squashed commit on its own branch, its conventional subject ending
-<code class="docutils literal notranslate"><span class="pre">(#N)</span></code>; the Actions queue under the new-pull-request threshold before the push,
-or a stop reported as <em>held</em>; then the push and a pull request from
-<code class="file docutils literal notranslate"><span class="pre">.github/PULL_REQUEST_TEMPLATE.md</span></code> by <code class="docutils literal notranslate"><span class="pre">gh</span> <span class="pre">pr</span> <span class="pre">create</span> <span class="pre">--body-file</span></code>, with the
-milestone set and exactly one <code class="docutils literal notranslate"><span class="pre">Closes</span> <span class="pre">#N</span></code> – or, for a direct change, the local
-commit alone; a fix round amends that commit and pushes it with
+<code class="docutils literal notranslate"><span class="pre">(#N)</span></code>, or <code class="docutils literal notranslate"><span class="pre">(#A,</span> <span class="pre">#B)</span></code> for a pair; the Actions queue under the new-pull-request
+threshold before the push, or a stop reported as <em>held</em>; then the push and a pull
+request from <code class="file docutils literal notranslate"><span class="pre">.github/PULL_REQUEST_TEMPLATE.md</span></code> by
+<code class="docutils literal notranslate"><span class="pre">gh</span> <span class="pre">pr</span> <span class="pre">create</span> <span class="pre">--body-file</span></code>, with the milestone set and a <code class="docutils literal notranslate"><span class="pre">Closes</span> <span class="pre">#N</span></code> per issue,
+each with its own keyword – or, for a direct change, the local commit alone; a fix
+round amends that commit and pushes it with
 <code class="docutils literal notranslate"><span class="pre">--force-with-lease</span></code> under the fix-round threshold; no other push or post, no
 label, reviewer request, notes store or changelog edit; no sub-agents; no kill by
 pattern; labels are set by hand, and one login posts everything;</p></li>
