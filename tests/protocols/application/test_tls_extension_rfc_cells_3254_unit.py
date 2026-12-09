@@ -162,7 +162,7 @@ class RfcCellTests(unittest.TestCase):
                 ('octets after the OCSPResponse', 5, CT, STATUS + b'\x00'),
                 ('a status type alone', 5, CT, b'\x01'),
                 ('an odd algorithm list', 27, CR, b'\x03\x00\x02\x00'),
-                ('a 3-octet max_early_data_size', 42, NST, MAX_EARLY[1:]),
+                # NOTE: one shorter than its max_early_data_size warns of it (#3509).
                 ('a 5-octet max_early_data_size', 42, NST, MAX_EARLY + b'\x00'),
         ):
             for value in (None, 'wireshark'):
@@ -212,6 +212,7 @@ class WiresharkDtlsTests(unittest.TestCase):
     def test_wireshark_keeps_the_status_raw_and_reads_an_empty_body(self) -> None:
         from pcapkit.protocols.application.ssl.data import CertificateStatus, Empty
         from pcapkit.utilities.exceptions import ProtocolError
+        from pcapkit.utilities.warnings import ProtocolWarning
 
         proto = _proto(dtls=True)
         with mimic('wireshark'):
@@ -227,7 +228,9 @@ class WiresharkDtlsTests(unittest.TestCase):
             self.assertEqual(proto._make_tls_extensions(status, msg_type=CT), _ext(5, STATUS))  # pylint: disable=protected-access
         ext, = proto._read_tls_extensions(_ext(5, STATUS), msg_type=CT)  # pylint: disable=protected-access
         self.assertIsInstance(ext.data, CertificateStatus)
-        ext, = proto._read_tls_extensions(_ext(5, b''), msg_type=CT)  # pylint: disable=protected-access
+        # NOTE: an empty one is too short for its status_type (#3509).
+        with self.assertWarnsRegex(ProtocolWarning, r'\[Extension 5\] invalid status_type: shorter than 1 octet$'):
+            ext, = proto._read_tls_extensions(_ext(5, b''), msg_type=CT)  # pylint: disable=protected-access
         self.assertEqual(ext.data, b'')
         with self.assertRaises(ProtocolError):
             proto._make_tls_extensions([(5, {})], msg_type=CT)  # pylint: disable=protected-access

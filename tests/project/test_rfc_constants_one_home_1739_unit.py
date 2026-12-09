@@ -285,6 +285,9 @@ NOT_A_COPY = {
     ('pcapkit/protocols/application/ssl/protocol.py', 'len(binder) < 32'):
         'the shortest PskBinderEntry (:rfc:`9846#section-4.3.11`), not an Interface Description '
         'Block minimum',
+    ('pcapkit/protocols/application/ssl/protocol.py', 'octets[6:8]'):
+        "an outer ECHClientHello's enc length, after its type, cipher_suite and config_id "
+        '(:rfc:`9849#section-5`), not the IPv6 Next Header offset',
     ('pcapkit/protocols/application/ssl/protocol.py', 'self._read_octets(size=32)'):
         "a TLS/DTLS ClientHello/ServerHello Random is 32 octets (:rfc:`9846#section-4.2.2`), "
         'not an Interface Description Block minimum',

@@ -119,7 +119,8 @@ TCP_HEADER = b'\x01\xbb\xc3\x50' + bytes(8) + b'\x50\x18\xff\xff' + bytes(4)
 
 def report(octets: bytes) -> str:
     """The pattern of the report of ``octets`` after the entry."""
-    return rf'\[Extension 51\] invalid extension_data: {len(octets)} octets after server_share$'
+    unit = 'octets' if len(octets) > 1 else 'octet'
+    return rf'\[Extension 51\] invalid extension_data: {len(octets)} {unit} after server_share$'
 
 
 def cases() -> 'Iterator[tuple[tuple[str, str, str], bytes, bytes, bytes, tuple[bytes, ...]]]':
@@ -415,7 +416,7 @@ class ControlTests(_Case):
             'an entry past the body': server_hello(SELECT, ext(51, b'\x12\x34\x00\x05\x00')),
             'an EncryptedExtensions': handshake(8, vec(ext(51, X25519 + b'\x00'))),
         }
-        rule = re.compile(r'octets after server_share')
+        rule = re.compile(r'octets? after server_share')
         for name, message in controls.items():
             wire = tls_record(message)
             for value in VALUES:

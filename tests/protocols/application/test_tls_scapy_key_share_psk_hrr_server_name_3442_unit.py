@@ -18,10 +18,11 @@ raises, and one after a TCP header reads as ``Raw`` with all after it. A rebuild
 passes, warning once, and a construction is refused. Unset, ``wireshark`` and ``dpkt`` read each
 hello on silently, as does a DTLS record under ``scapy``, as Scapy dissects no DTLS, but for a body
 too short for its first field (#3447), or whose leading vector's length disagrees with it (#3490),
-which unset and ``wireshark`` report and their own modules test under them. Scapy reads a
-``HelloRetryRequest`` as a ``TLSServerHello`` where no ``ClientHello`` offering TLS 1.3 came first in
-its session; it refuses each case here either way. Where Scapy is installed, it reads each case as
-the mimic does, on the release CI pins alone (#3404). Every octet string is built here.
+or whose ``binders`` length it cuts (#3509), which unset and ``wireshark`` report and their own
+modules test under them. Scapy reads a ``HelloRetryRequest`` as a ``TLSServerHello`` where no
+``ClientHello`` offering TLS 1.3 came first in its session; it refuses each case here either way.
+Where Scapy is installed, it reads each case as the mimic does, on the release CI pins alone
+(#3404). Every octet string is built here.
 
 """
 from __future__ import annotations
@@ -60,19 +61,20 @@ SHORT = {
 }
 
 
-#: The hellos whose leading vector's length disagrees with the body, which #3490 has unset and
-#: ``wireshark`` warn of and tests in its own module.
+#: The hellos whose leading vector's length disagrees with the body (#3490), or whose ``binders``
+#: length it cuts (#3509), which unset and ``wireshark`` warn of and their own modules test.
 MISMATCHED = frozenset({
     'ClientHello, client_shares past its octets', 'ClientHello, client_shares short of its entry',
     'ClientHello, identities past its octets', 'ServerHello, 2-octet key_share', 'ServerHello, 3-octet key_share',
-    'ServerHello, a key past its octets',
+    'ServerHello, a key past its octets', 'ClientHello, 2-octet pre_shared_key', 'ClientHello, 3-octet pre_shared_key',
+    'ClientHello, half a binders length',
 })
 
 
 def reports(value: 'Optional[str]', hello: str, *, dtls: bool = False) -> bool:
-    """Whether ``value`` reports ``hello`` as too short for its first field (#3447), or its leading
-    vector's length as disagreeing with it (#3490): a DTLS record under ``dpkt`` or ``scapy`` reads
-    as unset."""
+    """Whether ``value`` reports ``hello`` as too short for its first field (#3447), or a vector's
+    length as disagreeing with it (#3490, #3509): a DTLS record under ``dpkt`` or ``scapy`` reads as
+    unset."""
     if (hello not in SHORT and hello not in MISMATCHED) or (value == 'dpkt' and not dtls):
         return False
     return value != 'wireshark' or SHORT.get(hello) != 'accept'

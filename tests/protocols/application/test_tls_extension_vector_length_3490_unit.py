@@ -165,6 +165,12 @@ LISTS = {
 }
 
 
+def past(vector: str, length: int, left: int) -> str:
+    """The report of ``vector``'s ``length`` running past the ``left`` octets after it."""
+    unit = 'octet' if left == 1 else 'octets'
+    return f'invalid {vector}: length {length} runs past the {left} {unit} left'
+
+
 def _cases() -> 'Iterator[tuple[str, tuple[str, int, bytes, str, str, str, Optional[str]]]]':
     """Each case of :data:`CASES`."""
     for name, (message, code, body, vector, width) in LISTS.items():
@@ -172,10 +178,10 @@ def _cases() -> 'Iterator[tuple[str, tuple[str, int, bytes, str, str, str, Optio
         # NOTE: an ec_point_formats length one past its body reads past the list it ends.
         yield f'{name}, a length past the body', (
             message, code, (size + 1).to_bytes(width, 'big') + body[width:],
-            f'invalid {vector}: length {size + 1} runs past the {size} octets left', 'warn',
+            past(vector, size + 1, size), 'warn',
             'last' if code == 11 else 'warn', None)
         yield f'{name}, an octet after the vector', (
-            message, code, body + b'\x00', f'invalid extension_data: 1 octets after {vector}', 'warn', 'warn', None)
+            message, code, body + b'\x00', f'invalid extension_data: 1 octet after {vector}', 'warn', 'warn', None)
     empty = {
         'ClientHello, empty ec_point_formats': ('ClientHello', 11, 'ec_point_format_list', 'last'),
         'ServerHello, empty ec_point_formats': ('ServerHello', 11, 'ec_point_format_list', 'last'),
@@ -190,55 +196,55 @@ def _cases() -> 'Iterator[tuple[str, tuple[str, int, bytes, str, str, str, Optio
     for name, (message, code, vector, wireshark) in empty.items():
         yield name, (message, code, b'', f'invalid {vector}: length cut', 'dtls' if code == 54 else 'warn',
                      wireshark, None)
-    past, after = 'invalid {}: length {} runs past the {} octets left', 'invalid extension_data: 1 octets after {}'
+    after = 'invalid extension_data: 1 octet after {}'
     yield from {
         'ClientHello, ec_point_formats past its list': (
-            'ClientHello', 11, b'\xff\x00', past.format('ec_point_format_list', 255, 1), 'warn', 'refuse', None),
+            'ClientHello', 11, b'\xff\x00', past('ec_point_format_list', 255, 1), 'warn', 'refuse', None),
         'ClientHello, connection_id past its body': (
-            'ClientHello', 54, b'\x05\x01', past.format('cid', 5, 1), 'dtls', 'last', None),
+            'ClientHello', 54, b'\x05\x01', past('cid', 5, 1), 'dtls', 'last', None),
         'ClientHello, connection_id past its list': (
-            'ClientHello', 54, b'\xff\x01', past.format('cid', 255, 1), 'dtls', 'refuse', None),
+            'ClientHello', 54, b'\xff\x01', past('cid', 255, 1), 'dtls', 'refuse', None),
         'ClientHello, an octet after connection_id': (
             'ClientHello', 54, b'\x01\x01\x00', after.format('cid'), 'dtls', 'warn', None),
         'ServerHello, key_exchange past its body': (
-            'ServerHello', 51, b'\x00\x1d\x00\x21' + bytes(range(32)), past.format('key_exchange', 33, 32), 'warn',
+            'ServerHello', 51, b'\x00\x1d\x00\x21' + bytes(range(32)), past('key_exchange', 33, 32), 'warn',
             'warn', None),
         'ServerHello, 2-octet key_share': (
             'ServerHello', 51, b'\x00\x1d', 'invalid key_exchange: length cut', 'warn', 'warn', 'own'),
         'ServerHello, 3-octet key_share': (
             'ServerHello', 51, b'\x00\x1d\x00', 'invalid key_exchange: length cut', 'warn', 'warn', 'own'),
         'ClientHello, identities past the body': (
-            'ClientHello', 41, b'\x00\xff' + OFFERED[2:], past.format('identities', 255, 43), 'warn', 'warn',
+            'ClientHello', 41, b'\x00\xff' + OFFERED[2:], past('identities', 255, 43), 'warn', 'warn',
             'own'),
         'ClientHello, supported_groups, an odd length past the body': (
-            'ClientHello', 10, b'\x00\x05\x00\x1d\x00', past.format('named_group_list', 5, 3), 'warn', 'warn',
+            'ClientHello', 10, b'\x00\x05\x00\x1d\x00', past('named_group_list', 5, 3), 'warn', 'warn',
             'refuse'),
         'ClientHello, supported_groups, a length past an odd body': (
-            'ClientHello', 10, b'\x00\x04\x00\x1d\x00', past.format('named_group_list', 4, 3), 'warn', 'warn',
+            'ClientHello', 10, b'\x00\x04\x00\x1d\x00', past('named_group_list', 4, 3), 'warn', 'warn',
             'refuse'),
         'ClientHello, supported_groups, an octet after an odd list': (
             'ClientHello', 10, b'\x00\x03\x00\x1d\x00\x00', after.format('named_group_list'), 'warn', 'warn',
             'refuse'),
         'ClientHello, signature_algorithms, an odd length past the body': (
-            'ClientHello', 13, b'\x00\x05\x04\x03\x08', past.format('supported_signature_algorithms', 5, 3), 'warn',
+            'ClientHello', 13, b'\x00\x05\x04\x03\x08', past('supported_signature_algorithms', 5, 3), 'warn',
             'warn', 'refuse'),
         'ClientHello, signature_algorithms, an octet after an odd list': (
             'ClientHello', 13, b'\x00\x03\x04\x03\x08\x00', after.format('supported_signature_algorithms'), 'warn',
             'warn', 'refuse'),
         'ClientHello, supported_versions, an odd length past the body': (
-            'ClientHello', 43, b'\x05\x03\x04\x03', past.format('versions', 5, 3), 'warn', 'warn', 'refuse'),
+            'ClientHello', 43, b'\x05\x03\x04\x03', past('versions', 5, 3), 'warn', 'warn', 'refuse'),
         'ClientHello, supported_versions, an octet after an odd list': (
             'ClientHello', 43, b'\x03\x03\x04\x03\x00', after.format('versions'), 'warn', 'warn', 'refuse'),
         'ServerHello, supported_groups past its body': (
-            'ServerHello', 10, b'\x00\x04\x00\x1d', past.format('named_group_list', 4, 2), None, 'warn', None),
+            'ServerHello', 10, b'\x00\x04\x00\x1d', past('named_group_list', 4, 2), None, 'warn', None),
         'ServerHello, supported_groups, an odd length past the body': (
-            'ServerHello', 10, b'\x00\x05\x00\x1d\x00', past.format('named_group_list', 5, 3), None, 'warn',
+            'ServerHello', 10, b'\x00\x05\x00\x1d\x00', past('named_group_list', 5, 3), None, 'warn',
             'refuse'),
         'ServerHello, an octet after supported_groups': (
             'ServerHello', 10, b'\x00\x02\x00\x1d\x00', after.format('named_group_list'), None, 'warn', None),
         'ClientHello, status_request_v2 past its body': (
             'ClientHello', 17, b'\x00\x09\x01\x00\x04\x00\x00\x00\x00',
-            past.format('certificate_status_req_list', 9, 7), None, 'warn', None),
+            past('certificate_status_req_list', 9, 7), None, 'warn', None),
     }.items()
 
 
@@ -405,7 +411,7 @@ class TlsTests(_Case):
             'ClientHello, supported_groups past its body': (
                 10, b'\x00\x05\x00\x1d\x00\x17', 1, 'invalid named_group_list: length 5 runs past the 4 octets left'),
             'ClientHello, an octet after protocol_name_list': (
-                16, vec(vec(b'h2', 1)) + b'\x00', 1, 'invalid extension_data: 1 octets after protocol_name_list'),
+                16, vec(vec(b'h2', 1)) + b'\x00', 1, 'invalid extension_data: 1 octet after protocol_name_list'),
             'ClientHello, empty ec_point_formats': (11, b'', 1, 'invalid ec_point_format_list: length cut'),
             'ServerHello, 3-octet key_share': (51, b'\x00\x1d\x00', 2, 'invalid key_exchange: length cut'),
         }
@@ -448,7 +454,8 @@ class TlsTests(_Case):
 
 
 class LeadingVectorTests(unittest.TestCase):
-    """The vector each structure's leading fixed fields lead to, whose length the body must hold."""
+    """The vector each structure's leading fixed fields lead to, whose length the body must hold:
+    the first of ``_vectors``, whose later ones are #3509's."""
 
     def setUp(self) -> None:
         reimport_once_per_class(self)
@@ -470,7 +477,8 @@ class LeadingVectorTests(unittest.TestCase):
         }
         for layout, lead in expected.items():
             with self.subTest(layout=layout.__name__):
-                self.assertEqual(protocol._leading_vector(layout), lead)  # pylint: disable=protected-access
+                vectors = protocol._vectors(layout)  # pylint: disable=protected-access
+                self.assertEqual(vectors[0] if vectors else None, lead)
 
     def test_a_nested_structure(self) -> None:
         """A leading structure is read into: one holding no vector puts the rule out of reach, and
@@ -501,8 +509,9 @@ class LeadingVectorTests(unittest.TestCase):
             entry: 'Any' = SchemaField(length=4, schema=schema.KeyShareEntry)
             tail: 'int' = UInt8Field()
 
-        self.assertIsNone(protocol._leading_vector(Opened))  # pylint: disable=protected-access
-        self.assertEqual(protocol._leading_vector(Shared), ('key_exchange', 2, 2, False))  # pylint: disable=protected-access
+        vectors = protocol._vectors  # pylint: disable=protected-access
+        self.assertEqual(vectors(Opened), ())
+        self.assertEqual(vectors(Shared), (('key_exchange', 2, 2, False),))
 
 
 class DtlsTests(_Case):

@@ -200,7 +200,7 @@ class WiresharkReadTests(unittest.TestCase):
                 ('a request past its list', _vec(_item(1, BARE)[:-1]), None),
                 ('a responder past its list', _vec(_item(1, b'\x00\x09' + RESPONDER + _vec(b''))), None),
                 ('octets after the list', LIST + b'\x00',
-                 'invalid extension_data: 1 octets after certificate_status_req_list'),
+                 'invalid extension_data: 1 octet after certificate_status_req_list'),
         ):
             with self.subTest(case=name), mimic('wireshark'), capture(logger) as logs:
                 ext, = proto._read_tls_extensions(_ext(17, body), msg_type=CH)  # pylint: disable=protected-access
