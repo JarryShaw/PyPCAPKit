@@ -450,7 +450,11 @@ class ICMPv6(ICMP[Data_ICMPv6, Schema_ICMPv6],
         instead, those octets kept in it, as unset reads them but silently: the
         option list tells so with the reader
         :data:`~pcapkit.utilities.contextvars.scapy_nd_option_reader` holds
-        (:issue:`3498`).
+        (:issue:`3498`). Such a list of any Length that runs past the message
+        reads as where the capture cuts the message there: where pcapkit
+        refuses the octets past its whole addresses, or the message ends inside
+        its fields, it is read to its Length, cut at the message's end
+        (:issue:`3499`).
 
         .. versionadded:: 1.10.0
 
@@ -3910,7 +3914,9 @@ class ICMPv6(ICMP[Data_ICMPv6, Schema_ICMPv6],
         (:issue:`3496`). An option the end of the message cuts past the whole
         addresses of an RDNSS or Address List option of an even Length, under
         :data:`~pcapkit.utilities.config.MIMIC` ``'scapy'``, is read as such a
-        cut (:issue:`3498`).
+        cut (:issue:`3498`); so is an RDNSS or Address List option whose
+        Length runs past the message, and an option its end cuts past that
+        list's whole addresses (:issue:`3499`).
 
         Args:
             options_schema: parsed option schemas

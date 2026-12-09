@@ -74,8 +74,8 @@ REAL = (
 
 #: Pairs of addresses whose octets a cut leaves past the whole addresses captured read as a
 #: PREF64 option (RFC 8781) of Length 6, which pcapkit cannot rebuild cut short, as an option of
-#: Length 0, which RFC 4861 section 4.6 rules out, as ones of the unassigned Types 254 and 32,
-#: and as MTU and RDNSS options.
+#: Length 0, which RFC 4861 section 4.6 rules out, as ones of Types 254, RFC 4727's second
+#: experiment, and 32, Proxy Signature (RFC 6496), and as MTU and RDNSS options.
 PAIRS = (
     ('2606:4700:4700::1111', '2001:4860:4860::8888'), ('2a00:1450:4001::200e', 'fd00::1'),
     ('fe80::1', 'fe80::2'), ('2001:db8::c801:0:0:1', '2001:db8::c801:0:0:2'), ('501::1', '1902::1'),
@@ -369,8 +369,8 @@ class CutListTests(CaptureCutTestCase):
         The octets ``2606:4700:4700::1111`` leaves read as a PREF64 option (RFC 8781) of Length 6,
         which pcapkit cannot rebuild cut short; those ``2a00:1450:4001::200e`` and
         ``2001:4860:4860::8888`` leave, as an option of Length 0. Each reads with the list to its
-        Length, as unset reads it. Those of ``fe80::1`` read as an option of the unassigned
-        Type 254, whose Length runs past the message, a cut, as Scapy 2.8.0 reads them.
+        Length, as unset reads it. Those of ``fe80::1`` read as an option of Type 254, RFC 4727's
+        second experiment, whose Length runs past the message, a cut, as Scapy 2.8.0 reads them.
 
         """
         expected = {

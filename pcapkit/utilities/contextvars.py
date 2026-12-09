@@ -79,9 +79,10 @@ rebuilding = contextvars.ContextVar('pcapkit.utilities.contextvars.rebuilding', 
 #: :exc:`~pcapkit.utilities.exceptions.ProtocolError` where pcapkit refuses it,
 #: while it reads a message held whole under
 #: :data:`~pcapkit.utilities.config.MIMIC` ``'scapy'``, so that the option list
-#: reads an RDNSS or Address List option of an even Length to its Length where
-#: pcapkit refuses an option Scapy 2.8.0 reads past its whole addresses
-#: (:issue:`3498`); :data:`None` outside such a read.
+#: reads an RDNSS or Address List option of an even Length to its Length
+#: (:issue:`3498`), or one whose Length runs past the message to that Length,
+#: cut at the message's end (:issue:`3499`), where pcapkit refuses an option
+#: Scapy 2.8.0 reads past its whole addresses; :data:`None` outside such a read.
 #:
 #: .. versionadded:: 1.10.0
 scapy_nd_option_reader = contextvars.ContextVar(
