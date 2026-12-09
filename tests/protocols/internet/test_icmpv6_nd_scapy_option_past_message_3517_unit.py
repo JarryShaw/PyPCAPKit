@@ -10,9 +10,10 @@ where the capture cuts the message at its end (#3450): the option its class cann
 option is read by, and refused where that reading is, as for an option of Length 0 (RFC 4861
 section 4.6). So is an option whose Length is short of the fields Scapy reads it by, the message
 ending inside them, at every length the frame declares past the capture (#3521's cross-review).
-The other values refuse it, as tshark 5.0.0 ends it "Malformed Packet". Where Scapy is installed,
-it reads each such frame as ``scapy`` does, on the release CI pins alone (#3404). Every octet
-string but the cross-review's is built here.
+The other values refuse it, as tshark 5.0.0 ends it "Malformed Packet", but for a DNSSL option
+ending inside its padding, which ``wireshark`` reads as cut there (#3524). Where Scapy is
+installed, it reads each such frame as ``scapy`` does, on the release CI pins alone (#3404). Every
+octet string but the cross-review's is built here.
 
 """
 from __future__ import annotations
@@ -76,6 +77,9 @@ REVIEWED = (
 
 #: The extra declared octets a frame's capture cuts the message ahead of.
 EXCESS = (1, 5, 19, 30)
+
+#: Each message ending inside the padding of the DNSSL option of :data:`OPTIONS`, past its name.
+PADDED = {SOLICITATION + OPTIONS[31][:held] for held in (14, 15)}
 
 
 def inside() -> 'Iterator[tuple[bytes, int]]':
@@ -198,6 +202,9 @@ class TheOtherValuesTests(PastTheMessageTestCase):
 
         for raw, _, _ in ends():
             for value in (None, 'wireshark', 'dpkt'):
+                if value == 'wireshark' and raw in PADDED:
+                    # read as cut inside the padding, as tshark reads it (#3524)
+                    continue
                 with self.subTest(raw=raw.hex(), mimic=value):
                     layer = self.held(raw, value)
                     self.assertNotIsInstance(layer, ICMPv6)

@@ -182,8 +182,19 @@ by the rules on :ref:`Engine Support <mimic-mode>`.
        ``get_dns_name`` refuses one shorter than ``MIN_DNAME_LEN``. At a
        target, another extended label is refused, as Wireshark reads the next
        name from the octet after that label's first, an offset no list of
-       names rebuilds (:file:`dissectors/packet-icmpv6.c`,
-       :file:`dissectors/packet-dns.c`)
+       names rebuilds. A message its frame declares ending inside the
+       padding, which unset refuses as the option runs past it, is read as cut
+       there, a short read, silently: tshark 5.0.0 reads it with no expert
+       info, as ``dissect_icmpv6_nd_opt`` adds the padding from its first
+       octet, zero, as an ``FT_NONE`` item, which ``proto_tree_add_item`` cuts
+       at the end of the data. One ending ahead of the padding, inside a name
+       or past the last, is refused, as tshark throws at the octet it lacks,
+       marking the frame "Malformed Packet: ICMPv6" (:issue:`3524`). A cut the
+       capture makes reads as unset, but one inside a name is refused, as the
+       name is read from the octets captured; tshark marks a frame so cut
+       ahead of the padding "Packet size limited during capture"
+       (:file:`dissectors/packet-icmpv6.c`, :file:`dissectors/packet-dns.c`,
+       :file:`proto.c`)
    * -
      - ``dpkt``
      - as unset: ``ICMP6`` reads no Neighbor Discovery option
@@ -790,6 +801,45 @@ by the rules on :ref:`Engine Support <mimic-mode>`.
        than 20 octets, so the records end where the capture leaves fewer for
        one, and those are the Report's ``data``. A message on its own reads so
        too (:file:`scapy/layers/inet6.py`)
+   * - ICMPv6, an MLD message its IPv6 Payload Length declares short of its
+       fixed part,
+       :meth:`ICMPv6.unpack
+       <pcapkit.protocols.internet.icmpv6.protocol.ICMPv6.unpack>`,
+       :data:`~pcapkit.protocols.internet.icmpv6.const.MLD_FIXED_LENGTH`
+     - unset
+     - it is read as cut at that length, as a capture cut there is read, the
+       built-in short read (:issue:`2880`), and so as
+       :class:`~pcapkit.protocols.misc.raw.protocol.Raw` short of the ICMPv6
+       header (:issue:`1170`); the octets captured past that length are the
+       IPv6 trailer, and its frame rebuilds byte-exactly, as the length of a
+       received message is the one its IPv6 Payload Length gives
+       (:rfc:`2710#section-3.7`). The fixed part is the 24 octets of an MLDv1
+       Query, Report or Done (:rfc:`2710#section-3`), whose receiver takes a
+       shorter one for no valid message (:rfc:`2710#section-5`,
+       :rfc:`2710#section-6`), and the 8 ahead of an MLDv2 Report's records
+       (:rfc:`9777#section-5.2`), so a fresh construction of one short of it
+       is refused (:issue:`3523`)
+   * -
+     - ``wireshark``
+     - as unset, warned of on a parse and a rebuild and refused on a fresh
+       construction, as for a value its engine flags (:issue:`3316`):
+       ``dissect_icmpv6`` reads each field that length holds, then throws at
+       the next, and tshark 5.0.0 marks the frame "Malformed Packet: ICMPv6"
+       at every such length. One that length leaves short of the ICMPv6
+       header is kept as ``Raw`` silently, as unset keeps it
+       (:file:`dissectors/packet-icmpv6.c`)
+   * -
+     - ``dpkt``
+     - as unset: ``ICMP6`` reads no MLD message (:file:`dpkt/icmp6.py`)
+   * -
+     - ``scapy``
+     - it is refused silently, so kept as ``Raw`` behind IPv6, where its frame
+       rebuilds byte-exactly, as is one the capture cuts there: Scapy 2.8.0's
+       ``IPv6.extract_padding`` keeps the octets that length counts, or those
+       captured, the rest ``Padding``, and ``_IPv6GuessPayload`` reads them as
+       ``Raw`` where they are fewer than ``icmp6typesminhdrlen`` gives for the
+       type, 24 for an MLDv1 message and 8 for an MLDv2 Report (:issue:`3471`,
+       :issue:`3523`) (:file:`scapy/layers/inet6.py`)
 
 Header Schemas
 --------------
@@ -1145,8 +1195,8 @@ Constants
 .. module:: pcapkit.protocols.internet.icmpv6.const
 
 .. autodata:: pcapkit.protocols.internet.icmpv6.const.PREF64_PREFIX_LENGTH
-.. autodata:: pcapkit.protocols.internet.icmpv6.const.DNSSL_NAME_LIMIT
 .. autodata:: pcapkit.protocols.internet.icmpv6.const.MLDV2_QUERY_SOURCES_OFFSET
+.. autodata:: pcapkit.protocols.internet.icmpv6.const.MLD_FIXED_LENGTH
 .. autodata:: pcapkit.protocols.internet.icmpv6.const.IND_REQUIRED_OPTIONS
 .. autodata:: pcapkit.protocols.internet.icmpv6.const.ND_MESSAGE_TYPES
 .. autodata:: pcapkit.protocols.internet.icmpv6.const.ND_OPTIONS_OFFSET
