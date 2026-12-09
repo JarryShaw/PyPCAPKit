@@ -516,8 +516,10 @@ UNRELATED = {
     'pcapkit/protocols/internet/hopopt/protocol.py': ((6, 16, 32), 'HOPOPT option fields, widths and sizes'),
     'pcapkit/protocols/internet/hopopt/schema.py': ((6, 16), 'HOPOPT option field sizes '
                                                    'and bit-fields'),
-    'pcapkit/protocols/internet/icmpv6/const.py': ((32, 40), 'NAT64 prefix lengths a PREF64 option '
-                                                 'codes (RFC 8781 section 4)'),
+    'pcapkit/protocols/internet/icmpv6/const.py': ((16, 24, 32, 40), 'NAT64 prefix lengths a PREF64 '
+                                                 'option codes (RFC 8781 section 4), and the octets '
+                                                 "ahead of a Neighbor Discovery message's options "
+                                                 '(RFC 4861 sections 4.1 to 4.5)'),
     'pcapkit/protocols/internet/icmpv6/protocol.py': ((6, 12, 16, 24), 'the IP version, an IPv6 address '
                                                     'of 16 octets, the 12 a PREF64 option carries and '
                                                     'the Route Information option sizes'),

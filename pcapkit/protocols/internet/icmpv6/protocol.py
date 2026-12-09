@@ -44,7 +44,7 @@ from pcapkit.protocols.internet.icmp.protocol import ICMP
 from pcapkit.protocols.internet.icmpv6.const import (_WIRESHARK_MAX_DNAME_LEN, DNSSL_NAME_LIMIT,
                                                      IND_REQUIRED_OPTIONS,
                                                      MLDV2_QUERY_SOURCES_OFFSET, ND_MESSAGE_TYPES,
-                                                     PREF64_PREFIX_LENGTH)
+                                                     ND_OPTIONS_OFFSET, PREF64_PREFIX_LENGTH)
 from pcapkit.protocols.internet.icmpv6.data import AddressListOption as Data_AddressListOption
 from pcapkit.protocols.internet.icmpv6.data import \
     AdvertisementIntervalOption as Data_AdvertisementIntervalOption
@@ -456,10 +456,29 @@ class ICMPv6(ICMP[Data_ICMPv6, Schema_ICMPv6],
         its fields, it is read to its Length, cut at the message's end
         (:issue:`3499`).
 
+        Under ``'scapy'``, a Neighbor Discovery or Inverse Neighbor Discovery
+        message whose data ends inside its fixed part, short of the options
+        :data:`~pcapkit.protocols.internet.icmpv6.const.ND_OPTIONS_OFFSET`
+        places, is refused, as Scapy 2.8.0's ``_IPv6GuessPayload`` reads it as
+        ``Raw``, so behind IPv6 it is kept as
+        :class:`~pcapkit.protocols.misc.raw.protocol.Raw` (:issue:`3488`). The
+        header :meth:`from_data` makes from a cut data model reads as its parse
+        read it.
+
+        Raises:
+            ProtocolError: If, under :data:`~pcapkit.utilities.config.MIMIC`
+                ``'scapy'``, the data ends inside the fixed part of a Neighbor
+                Discovery or Inverse Neighbor Discovery message (:issue:`3488`).
+
         .. versionadded:: 1.10.0
 
         """
         data = self._data
+        fixed = ND_OPTIONS_OFFSET.get(data[0], 0) if data else 0
+        # NOTE: Scapy 2.8.0's ``_IPv6GuessPayload`` reads an ND message cut inside its fixed part as ``Raw`` (#3488).
+        if config.MIMIC == 'scapy' and self.__short_read__ is None and len(data) < fixed:
+            raise ProtocolError(f'{self.alias}: [TypeNo {data[0]}] message cut short: {len(data)} '
+                                f'octet(s) hold no {fixed}-octet fixed part')
         whole = length is None or len(data) >= length
         if (config.MIMIC != 'scapy' or whole and not frame_depth.get() and constructing.get() != 'data'
                 or not data or data[0] not in ND_MESSAGE_TYPES):
