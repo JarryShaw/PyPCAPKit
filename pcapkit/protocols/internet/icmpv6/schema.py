@@ -14,7 +14,7 @@ from pcapkit.corekit.fields.ipaddress import IPv6AddressField
 from pcapkit.corekit.fields.misc import ConditionalField, PayloadField, SchemaField, SwitchField
 from pcapkit.corekit.fields.numbers import EnumField, UInt8Field, UInt16Field, UInt32Field
 from pcapkit.corekit.fields.strings import BitField, BytesField, PaddingField
-from pcapkit.protocols.internet.icmpv6.const import ND_OPTIONS_OFFSET
+from pcapkit.protocols.internet.icmpv6.const import MLD_FIXED_LENGTH, ND_OPTIONS_OFFSET
 from pcapkit.protocols.schema import EnumSchema, Schema, schema_final
 from pcapkit.utilities import config
 from pcapkit.utilities.contextvars import frame_depth, scapy_nd_option_reader, scapy_reads_captured
@@ -160,9 +160,9 @@ def icmpv6_data_selector(pkt: 'dict[str, Any]') -> 'Field':
     # NOTE: ``type``, ``code`` and ``checksum`` have already been deducted
     # from ``__length__``, so it is exactly the message body length.
     length = cast('int', pkt['__length__'])
-    fixed = ND_OPTIONS_OFFSET.get(type)
-    # NOTE: On its own a message ends with the octets captured; inside a frame its lengths say where (#2848),
-    # and an ND message they declare short of its fixed part ends there, its fields past it read as cut (#3516).
+    fixed = ND_OPTIONS_OFFSET.get(type, MLD_FIXED_LENGTH.get(type))
+    # NOTE: On its own a message ends with the octets captured; inside a frame its lengths say where (#2848), and
+    # an ND or MLD message they declare short of its fixed part ends there, its fields past it read as cut (#3516).
     cut = not frame_depth.get() or fixed is not None and length < fixed - 4
     packet = {'__data_end__': True} if cut else {}
     return SchemaField(length=length, schema=schema, packet=packet)
@@ -1400,6 +1400,26 @@ class DNSSLOption(NDOption, code=Enum_NDOption.DNS_Search_List_Option):
     #: padding.
     names: 'bytes' = BytesField(length=lambda pkt: nd_option_length(pkt, 8))
 
+    @classmethod
+    def pre_unpack(cls, packet: 'dict[str, Any]') -> 'None':
+        """Prepare ``packet`` data for unpacking process.
+
+        Args:
+            packet: packet data
+
+        As :meth:`NDOption.pre_unpack` does, and under
+        :data:`~pcapkit.utilities.config.MIMIC` ``'wireshark'`` with
+        ``__data_end__`` too, as the message its frame declares may end inside
+        the names and padding, which tshark 5.0.0 reads as cut there, so that
+        :meth:`NDOptionField._accepts_short_read` tells (:issue:`3524`).
+
+        .. versionadded:: 1.10.0
+
+        """
+        super().pre_unpack(packet)
+        if config.MIMIC == 'wireshark':
+            packet['__data_end__'] = True
+
     if TYPE_CHECKING:
         def __init__(self, type: 'Enum_NDOption', length: 'int', reserved: 'bytes',  # pylint: disable=unused-argument,super-init-not-called,multiple-statements
                      lifetime: 'int', names: 'bytes') -> 'None': ...
@@ -1768,7 +1788,7 @@ class NDOptionField(OptionField[NDOption]):
             return 'accept'
         return super()._mimic_length(option, mismatch)
 
-    def _accepts_short_read(self, option: 'NDOption') -> 'bool':  # pylint: disable=unused-argument
+    def _accepts_short_read(self, option: 'NDOption') -> 'bool':
         """Whether an option that read past the end of the data may stand.
 
         Args:
@@ -1786,10 +1806,22 @@ class NDOptionField(OptionField[NDOption]):
             of an RDNSS or Address List option of an even Length, as Scapy
             reads the octets the message holds (:issue:`3498`), or where an
             option runs past a message its frame holds whole (:issue:`3499`,
-            :issue:`3517`).
+            :issue:`3517`). Under ``'wireshark'``, so does a DNS Search List
+            option the message ends inside the names and padding of, its
+            schema recording as ``__message_end__`` the octets of them the
+            message holds, for
+            :meth:`ICMPv6._read_opt_dnssl
+            <pcapkit.protocols.internet.icmpv6.protocol.ICMPv6._read_opt_dnssl>`
+            to refuse it where they end ahead of its padding (:issue:`3524`).
 
         """
-        return not frame_depth.get() or _scapy_cut_list.get()
+        if not frame_depth.get() or _scapy_cut_list.get():
+            return True
+        record = option.__dict__.get('__short_read__')
+        if config.MIMIC != 'wireshark' or not isinstance(option, DNSSLOption) or not record or record[0] != 'names':
+            return False
+        option.__dict__['__message_end__'] = record[1]
+        return True
 
 
 def nd_options() -> 'NDOptionField':

@@ -128,9 +128,9 @@ class TestDNSSLNameLength(unittest.TestCase):
         return None, len(name.data)
 
     def test_the_cap_and_the_cases(self) -> None:
-        from pcapkit.protocols.internet.icmpv6.const import DNSSL_NAME_LIMIT
+        from pcapkit.corekit.const.domain_name import NAME_LIMIT
 
-        self.assertEqual(DNSSL_NAME_LIMIT, 255)
+        self.assertEqual(NAME_LIMIT, 255)
         self.assertEqual((len(AT_CAP), len(PAST_CAP), len(FIVE)), (255, 256, 321))
         self.assertEqual(len(text(FIVE)), 320)
         # tshark 4.6.10: the 255-octet name in full, the longer two as <Name too long>.
