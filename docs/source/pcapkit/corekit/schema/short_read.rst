@@ -7,7 +7,8 @@ Short-Read Replay
 capture through to the protocol's info, by which a protocol rebuilt from that info
 is cut back to the octets its header had (:issue:`1458`), for the layer base classes
 and the PCAP global header alike, and tells a protocol's checks of a header parsed on
-its own where the cut fell (:issue:`2880`). It names the protocol and schema classes
+its own where the cut fell (:issue:`2880`), and those of its own length how many octets
+were on the wire (:issue:`3531`, :issue:`3537`). It names the protocol and schema classes
 for type checking only, since those import it.
 
 .. versionadded:: 1.6.0
@@ -30,6 +31,10 @@ for type checking only, since those import it.
 .. autofunction:: pcapkit.corekit.schema.short_read.hoist_short_read
 
 .. autofunction:: pcapkit.corekit.schema.short_read.cut_on_its_own
+
+.. autofunction:: pcapkit.corekit.schema.short_read.framing_length
+
+.. autofunction:: pcapkit.corekit.schema.short_read.carry_framing
 
 .. autofunction:: pcapkit.corekit.schema.short_read.fill_short_options
 

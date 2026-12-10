@@ -175,7 +175,7 @@ class FrameTests(unittest.TestCase):
 
 
 class NestedTests(unittest.TestCase):
-    """Inside another IP layer, that layer's length bounds the octets on the wire."""
+    """Inside another IP layer, that layer's length and the octets it had on the wire bound the inner one's."""
 
     def setUp(self) -> None:
         reimport_once_per_class(self)
@@ -197,23 +197,22 @@ class NestedTests(unittest.TestCase):
                     self.assertTrue(read.protochain.chain.endswith(':IPv6:UDP'))
 
     def test_an_outer_layer_past_its_octets_bounds_the_inner_one(self) -> None:
-        # tshark 5.0.0 counts the octets each outer layer has, and flags the framing lengths given; pcapkit counts
-        # to an outer layer's declared length, so flags the outermost alone, the departure the row states
+        # tshark 5.0.0 counts the octets each outer layer has, no more than it declares, and flags every IPv6 layer
+        # past them, as (framing length, Payload Length) below; the IPv4 layer's own flag is #3537's
         middle = ipv6(60, 41, ipv6(16, 17, UDP))
         cases = {
-            'IPv6 past the frame, inner fitting': (ipv6(60, 41, ipv6(8, 17, UDP)), 0x86DD, (48,), (48, 60)),
-            'IPv6 past the frame': (ipv6(60, 41, ipv6(16, 17, UDP)), 0x86DD, (48, 8), (48, 60)),
-            'IPv6 past the layer enclosing it': (ipv6(88, 41, middle), 0x86DD, (48, 8), (48, 60)),
-            'IPv6 past the frame, three deep': (ipv6(100, 41, middle), 0x86DD, (88, 48, 8), (88, 100)),
-            # tshark flags the Total Length too, left to #3537
-            'IPv4 past the frame': (ipv4(100, ipv6(16, 17, UDP)), 0x0800, (8,), None),
+            'IPv6 past the frame, inner fitting': (ipv6(60, 41, ipv6(8, 17, UDP)), 0x86DD, ((48, 60),)),
+            'IPv6 past the frame': (ipv6(60, 41, ipv6(16, 17, UDP)), 0x86DD, ((48, 60), (8, 16))),
+            'IPv6 past the layer enclosing it': (ipv6(88, 41, middle), 0x86DD, ((48, 60), (8, 16))),
+            'IPv6 past the frame, three deep': (ipv6(100, 41, middle), 0x86DD, ((88, 100), (48, 60), (8, 16))),
+            'IPv4 past the frame': (ipv4(100, ipv6(16, 17, UDP)), 0x0800, ((8, 16),)),
         }
-        for label, (packet, kind, _, ours) in cases.items():
+        for label, (packet, kind, flags) in cases.items():
             for value in VALUES:
                 with self.subTest(case=label, mimic=value), mimic(value):
                     _, caught = extract(pcap(wire.ethernet(packet, kind), 0))
-                    self.assertEqual([item for item in caught if item.startswith('IPv6:')],
-                                     expected(value, *ours) if ours else [])
+                    self.assertCountEqual([item for item in caught if item.startswith('IPv6:')],
+                                          [message(*flag) for flag in flags] if value == 'wireshark' else [])
 
 
 class OnItsOwnTests(unittest.TestCase):

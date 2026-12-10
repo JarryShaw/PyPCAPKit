@@ -45,14 +45,14 @@ from pcapkit.corekit.module import ModuleDescriptor
 from pcapkit.corekit.multidict import OrderedMultiDict
 from pcapkit.corekit.protochain import ProtoChain
 from pcapkit.corekit.schema.jumbogram import jumbo_payload_length
-from pcapkit.corekit.schema.short_read import cut_on_its_own
+from pcapkit.corekit.schema.short_read import carry_framing, cut_on_its_own, framing_length
 from pcapkit.protocols.internet.ip.protocol import IP
 from pcapkit.protocols.internet.ipv6.data import IPv6 as Data_IPv6
 from pcapkit.protocols.internet.ipv6.schema import IPv6 as Schema_IPv6
 from pcapkit.protocols.internet.ipv6.schema import jumbogram_errors
 from pcapkit.utilities import config
 from pcapkit.utilities.conformance import anomalous, nonconforming
-from pcapkit.utilities.contextvars import constructing, frame_depth, frame_length, rebuilding
+from pcapkit.utilities.contextvars import constructing, frame_depth, rebuilding
 from pcapkit.utilities.exceptions import ProtocolError
 
 if TYPE_CHECKING:
@@ -149,9 +149,11 @@ class IPv6(IP[Data_IPv6, Schema_IPv6],
        * Under :envvar:`PCAPKIT_MIMIC` ``wireshark``, a Payload Length or
          Jumbo Payload Length longer than the octets on the wire past the
          header warns on a parse and a rebuild, and a construction refuses it,
-         where both were silent (:issue:`3531`); a zero Payload Length beside
-         neither a Hop-by-Hop Options header nor No Next Header warns on a
-         parse, a rebuild and a construction, and is built (:issue:`3536`).
+         where both were silent (:issue:`3531`); inside another IP layer, those
+         octets are no more than that layer had (:issue:`3537`). A zero Payload
+         Length beside neither a Hop-by-Hop Options header nor No Next Header
+         warns on a parse, a rebuild and a construction, and is built
+         (:issue:`3536`).
 
     """
 
@@ -257,11 +259,12 @@ class IPv6(IP[Data_IPv6, Schema_IPv6],
                 ``'scapy'``; or if, under ``'wireshark'``, that length is longer
                 than the octets on the wire past the header, those a capture
                 cut off the frame counted, as its lengths give them, or those
-                an enclosing IP layer declares (:issue:`3531`). A packet parsed
-                on its own is not checked, its data's end being a cut. Under
-                ``'wireshark'`` too, if its Payload Length is 0 beside neither
-                a Hop-by-Hop Options header nor No Next Header, on a
-                construction as well (:issue:`3536`).
+                an enclosing IP layer declares, no more than it had on the wire
+                (:issue:`3531`, :issue:`3537`). A packet parsed on its own is
+                not checked, its data's end being a cut. Under ``'wireshark'``
+                too, if its Payload Length is 0 beside neither a Hop-by-Hop
+                Options header nor No Next Header, on a construction as well
+                (:issue:`3536`).
 
         """
         if length is None:
@@ -300,11 +303,8 @@ class IPv6(IP[Data_IPv6, Schema_IPv6],
 
         # NOTE: Wireshark flags a length past the octets on the wire, a capture cut counted as the frame's or the outer
         # layer's lengths give it (#3531); a parse on its own ends at a cut (#2880), a construction at the packet's end.
-        record = schema.__dict__.get('__short_read__')
-        if (config.MIMIC == 'wireshark' and (record is None or record[0] == 'payload')
-                and (frame_depth.get() or constructing.get() == 'fields')):
-            lengths = frame_length.get()
-            framing = len(rest) + max(length - len(self), 0, 0 if lengths is None else lengths[1] - lengths[0])
+        framing = framing_length(self, len(rest), length) if config.MIMIC == 'wireshark' else None
+        if framing is not None:
             name, declared = (('Jumbo Payload Length', cast('int', jumbo)) if sized
                               else ('Payload Length', schema.length))
             if declared > framing:
@@ -324,7 +324,9 @@ class IPv6(IP[Data_IPv6, Schema_IPv6],
             'dst': ipv6.dst,
         })
 
-        ipv6 = self._decode_next_layer(ipv6, schema.next, extent, packet=__packet__)  # pylint: disable=no-member
+        # NOTE: The octets on the wire past this layer's data bound those of an IP layer inside it (#3537).
+        with carry_framing(framing, len(rest)):
+            ipv6 = self._decode_next_layer(ipv6, schema.next, extent, packet=__packet__)  # pylint: disable=no-member
 
         def fragment() -> 'bool':
             """Whether the walk above met a Fragment header."""

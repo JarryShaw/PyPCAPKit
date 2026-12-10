@@ -8,7 +8,8 @@
 capture through to the protocol's info, by which a protocol rebuilt from that info
 is cut back to the octets its header had (:issue:`1458`), for the layer base classes
 and the PCAP global header alike, and tells a protocol's checks of a header parsed on
-its own where the cut fell (:issue:`2880`). It names the protocol and schema classes
+its own where the cut fell (:issue:`2880`), and those of its own length how many octets
+were on the wire (:issue:`3531`, :issue:`3537`). It names the protocol and schema classes
 for type checking only, since those import it. It is one of the :mod:`pcapkit.corekit.schema`
 helpers shared across the schema layer, not part of the header schema framework in
 :mod:`pcapkit.protocols.schema`; see :ref:`utilities-or-corekit`.
@@ -29,22 +30,33 @@ helpers shared across the schema layer, not part of the header schema framework 
 """
 
 import collections.abc
+import contextlib
+import contextvars
 import io
 from typing import TYPE_CHECKING, cast
 
 from pcapkit.corekit.multidict import OrderedMultiDict
-from pcapkit.utilities.contextvars import frame_depth, frame_length
+from pcapkit.utilities.contextvars import constructing, frame_depth, frame_length
 
 if TYPE_CHECKING:
-    from typing import Any, Iterable, Optional, TypeVar
+    from typing import Any, Iterable, Iterator, Optional, TypeVar
 
     from pcapkit.protocols.protocol import ProtocolBase
     from pcapkit.protocols.schema import Schema
 
     _PB = TypeVar('_PB', bound=ProtocolBase)
 
-__all__ = ['keep_short_read', 'replay_short_read', 'hoist_short_read', 'cut_on_its_own', 'fill_short_options',
-           'ends_inside_option']
+__all__ = ['keep_short_read', 'replay_short_read', 'hoist_short_read', 'cut_on_its_own', 'framing_length',
+           'carry_framing', 'fill_short_options', 'ends_inside_option']
+
+#: contextvars.ContextVar[tuple[int, bool] | None]: The octets on the wire past
+#: the data of the IP layer enclosing the one being parsed, and whether that
+#: layer declares its payload's length, as :func:`carry_framing` sets it and
+#: :func:`framing_length` reads it; :data:`None` where no IP layer counted them.
+#: Only this module uses it, so it stays here (:issue:`2616`).
+_framing_cut = contextvars.ContextVar(
+    'pcapkit.corekit.schema.short_read._framing_cut', default=None,
+)  # type: contextvars.ContextVar[Optional[tuple[int, bool]]]
 
 
 def keep_short_read(protocol: 'ProtocolBase', length: 'Optional[int]' = None) -> 'None':
@@ -222,6 +234,83 @@ def cut_on_its_own(header: 'Schema', name: 'Optional[str]' = None, end: 'Optiona
         if key == name:
             return False
     return False
+
+
+def framing_length(protocol: 'ProtocolBase', octets: 'int', length: 'int') -> 'Optional[int]':
+    """Tell a check of a layer's own length how many octets were on the wire for it.
+
+    Args:
+        protocol: Protocol instance, its header just parsed.
+        octets: Octets of its data the length counts.
+        length: Length of data its read was given.
+
+    Returns:
+        ``octets`` and the octets on the wire past its data: ``length`` less its
+        data's own, as the layer before it declares them, or those the capture cut
+        off the frame, as :data:`~pcapkit.utilities.contextvars.frame_length` gives
+        its lengths, whichever is more, but no more than the enclosing IP layer had
+        on the wire past its own, as :func:`carry_framing` carries them, or all of
+        those where that layer declares no length (:issue:`3541`). A construction
+        returns this count too, its data ending with the packet.
+        :data:`None` in two cases: a header the data ends inside, and a layer
+        parsed on its own, whose data's end is a cut (:issue:`2880`).
+
+    Inside a layer that declares its payload's length, the frame's lengths are
+    cleared (:issue:`2653`), so that layer's declared length bounds the octets
+    counted, and so do the octets the enclosing IP layer had on the wire, as
+    Wireshark's framing length is bounded by both (:issue:`3537`).
+    :class:`~pcapkit.protocols.internet.ipv4.protocol.IPv4` and
+    :class:`~pcapkit.protocols.internet.ipv6.protocol.IPv6` check their lengths
+    with it under :data:`~pcapkit.utilities.config.MIMIC` ``'wireshark'``
+    (:issue:`3531`, :issue:`3537`).
+
+    .. versionadded:: 1.10.0
+
+    """
+    header = cast('Schema', protocol.__header__)
+    record = header.__dict__.get('__short_read__')
+    if record is not None and record[0] != header.__payload__:
+        return None
+    if not (frame_depth.get() or constructing.get() == 'fields'):
+        return None
+    lengths = frame_length.get()
+    cut = max(length - len(protocol), 0, 0 if lengths is None else lengths[1] - lengths[0])
+    carried = _framing_cut.get()
+    if carried is not None:
+        cut = min(cut, carried[0]) if carried[1] else max(cut, carried[0])
+    return octets + cut
+
+
+@contextlib.contextmanager
+def carry_framing(framing: 'Optional[int]', octets: 'int', declared: 'bool' = True) -> 'Iterator[None]':
+    """Bound the framing length of the layers an IP layer carries by its own.
+
+    Args:
+        framing: The IP layer's framing length, as :func:`framing_length` gave it,
+            :data:`None` where it gave none.
+        octets: Octets of its data that length counts.
+        declared: Whether the IP layer declares its payload's length.
+
+    Its payload is read with the octets on the wire past its data, ``framing``
+    less ``octets``, as the most :func:`framing_length` counts past the data of an
+    IP layer inside it, through any layer between them. So a declared length
+    past the wire hides no flag of the layer it carries, as Wireshark flags both
+    (:issue:`3537`). A layer declaring none, as behind an IPv4 Total Length of 0,
+    hands those octets on as a cut, as the frame's lengths are handed on
+    (:issue:`2689`, :issue:`3541`). With ``framing`` :data:`None` nothing is
+    carried.
+
+    .. versionadded:: 1.10.0
+
+    """
+    if framing is None:
+        yield
+        return
+    token = _framing_cut.set((framing - octets, declared))
+    try:
+        yield
+    finally:
+        _framing_cut.reset(token)
 
 
 def fill_short_options(data: 'Any', options: 'Any', size: 'int', zero: 'tuple[Any, Any]',

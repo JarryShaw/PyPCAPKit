@@ -63,7 +63,8 @@ from pcapkit.corekit.schema.declared_length import (check_declared, declared_oct
                                                     replay_declared)
 from pcapkit.corekit.schema.ipaddress import parse_ip_address
 from pcapkit.corekit.schema.padding import pad_length
-from pcapkit.corekit.schema.short_read import cut_on_its_own, ends_inside_option, fill_short_options
+from pcapkit.corekit.schema.short_read import (carry_framing, cut_on_its_own, ends_inside_option,
+                                               fill_short_options, framing_length)
 from pcapkit.protocols.internet.ip.protocol import IP
 from pcapkit.protocols.internet.ipv4.data import EOOLOption as Data_EOOLOption
 from pcapkit.protocols.internet.ipv4.data import ESECOption as Data_ESECOption
@@ -291,6 +292,11 @@ class IPv4(IP[Data_IPv4, Schema_IPv4],
          another unless it is ``'dpkt'`` or ``'scapy'``. Under ``'scapy'`` the
          rest of the data after such another is the payload, as after 0, rather
          than the trailer (:issue:`3361`).
+       * Under :envvar:`PCAPKIT_MIMIC` ``wireshark``, a Total Length longer than
+         the octets on the wire warns on a parse and a rebuild, and a
+         construction refuses it, where both were silent; inside another IP
+         layer, those octets are no more than that layer had (:issue:`3537`),
+         and behind one of Total Length 0, all it had (:issue:`3541`).
 
     """
 
@@ -392,11 +398,13 @@ class IPv4(IP[Data_IPv4, Schema_IPv4],
 
         Raises:
             ProtocolError: If the version is not 4, if ``ihl`` declares
-                more header than the data holds, or if an option is malformed.
-                Parsed on its own, a version the cut left as zero and the end of
-                the data inside the header are the short read's, whose rebuild
-                cuts back to it, unless the data ends inside an option
-                (:issue:`2880`).
+                more header than the data holds, or if an option is malformed;
+                or, on a construction under
+                :data:`~pcapkit.utilities.config.MIMIC` ``'wireshark'``, if the
+                Total Length is longer than the packet. Parsed on its own, a
+                version the cut left as zero and the end of the data inside the
+                header are the short read's, whose rebuild cuts back to it,
+                unless the data ends inside an option (:issue:`2880`).
 
         Warns:
             ProtocolWarning: If the Total Length is below the header length, which
@@ -406,7 +414,15 @@ class IPv4(IP[Data_IPv4, Schema_IPv4],
                 its payload, unless :data:`~pcapkit.utilities.config.MIMIC` is set;
                 another unless it is ``'dpkt'`` or ``'scapy'``, the rest of the data
                 then its trailer. Under ``'scapy'`` the rest of the data after such
-                another is its payload, as after 0 (:issue:`3361`).
+                another is its payload, as after 0 (:issue:`3361`). Or if, on a
+                parse or a rebuild under ``'wireshark'``, the Total Length is
+                longer than the octets on the wire, those a capture cut off the
+                frame counted, as its lengths give them, or those an enclosing IP
+                layer declares, no more than it had on the wire (:issue:`3537`), or
+                all it had behind a Total Length of 0 (:issue:`3541`); see
+                :func:`~pcapkit.corekit.schema.short_read.framing_length`. A
+                packet parsed on its own is not checked, its data's end being a
+                cut.
 
         """
         if length is None:
@@ -487,6 +503,12 @@ class IPv4(IP[Data_IPv4, Schema_IPv4],
                 anomalous(f"{self.alias}: Total Length 0 is read as TCP segmentation offload's, "
                           'so the rest of the data is its payload', mimic='accept' if config.MIMIC else None)
 
+        # NOTE: Wireshark flags a Total Length, which counts the header (RFC 791 s3.1), past the octets on the wire,
+        # counted as for IPv6's Payload Length, and bounds those of the layers inside by them (#3531, #3537).
+        framing = framing_length(self, len(self), length) if config.MIMIC == 'wireshark' else None
+        if framing is not None and ipv4.len > framing:
+            nonconforming(f'{self.alias}: Total Length {ipv4.len} exceeds the framing length of {framing} octets')
+
         # NOTE: Octets captured past the Total Length belong to this layer, as its own length
         # leaves them out of the payload, and the rebuild keeps them as captured (#1209).
         if schema.trailer:
@@ -516,15 +538,17 @@ class IPv4(IP[Data_IPv4, Schema_IPv4],
         # stay Raw and ``'UDP' in frame`` does not hold (#1553); reassembly takes them as captured.
         proto = None if ipv4.offset else ipv4.protocol
         # NOTE: A Total Length the payload reads past, 0 or one under Scapy, declares none, so the
-        # frame's lengths are the only record of a cut and the payload keeps them (#2689, #3361).
+        # frame's lengths are the only record of a cut and the payload keeps them (#2689, #3361), as an
+        # IP layer inside counts all the octets on the wire past this one's data, a cut too (#3541).
         declared = not rest
-        if config.CHECKSUM_VERIFY:
-            # NOTE: An upper layer checksummed alone, as ICMP is, is not verified
-            # in a fragment; see pcapkit.corekit.checksum.internet (#2470).
-            from pcapkit.corekit.checksum.internet import fragment_payload  # isort: skip # pylint: disable=import-outside-toplevel
-            with fragment_payload(bool(ipv4.offset or ipv4.flags.mf)):
-                return self._decode_next_layer(ipv4, proto, _plen, packet=__packet__, declared=declared)
-        return self._decode_next_layer(ipv4, proto, _plen, packet=__packet__, declared=declared)
+        with carry_framing(framing, len(self), declared):
+            if config.CHECKSUM_VERIFY:
+                # NOTE: An upper layer checksummed alone, as ICMP is, is not verified
+                # in a fragment; see pcapkit.corekit.checksum.internet (#2470).
+                from pcapkit.corekit.checksum.internet import fragment_payload  # isort: skip # pylint: disable=import-outside-toplevel
+                with fragment_payload(bool(ipv4.offset or ipv4.flags.mf)):
+                    return self._decode_next_layer(ipv4, proto, _plen, packet=__packet__, declared=declared)
+            return self._decode_next_layer(ipv4, proto, _plen, packet=__packet__, declared=declared)
 
     def make(self, *,
              tos_pre: 'Enum_ToSPrecedence | int' = Enum_ToSPrecedence.Routine,
@@ -595,8 +619,13 @@ class IPv4(IP[Data_IPv4, Schema_IPv4],
                 total length does not fit its field; if ``checksum`` is not
                 two octets; if a ToS field, ``protocol`` or the type of an
                 option is a name, a :obj:`bool` for a field wider than one bit,
-                or a member or code its field cannot carry; or if the options
-                make a header too long for its four-bit IHL.
+                or a member or code its field cannot carry; if the options
+                make a header too long for its four-bit IHL; or if, under
+                :data:`~pcapkit.utilities.config.MIMIC` ``'wireshark'``, the
+                total length is longer than the header, ``payload`` and
+                ``trailer`` together, which :meth:`read` checks. A rebuild
+                from :meth:`~pcapkit.protocols.internet.internet.Internet.from_data`
+                warns of it instead, as its parse did.
 
         .. versionchanged:: 1.5.0
 
@@ -608,6 +637,12 @@ class IPv4(IP[Data_IPv4, Schema_IPv4],
 
            Computes the pending checksum of an upper layer behind an
            Authentication Header too (:issue:`2861`).
+
+        .. versionchanged:: 1.10.0
+
+           Under :envvar:`PCAPKIT_MIMIC` ``wireshark``, refuses a
+           ``total_length`` longer than the header, ``payload`` and ``trailer``
+           together (:issue:`3537`).
 
         """
         tos_pre_val = self._make_index(tos_pre, Enum_ToSPrecedence, bits=3, name='precedence')
