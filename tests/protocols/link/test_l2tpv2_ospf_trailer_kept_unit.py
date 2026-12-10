@@ -12,15 +12,13 @@ Each layer owns them as ``trailer``, as IPv4, IPv6 (#1209) and IPX (#1433)
 do, and :meth:`make` writes a ``trailer`` outside the length it declares.
 
 Every case builds its own octets in memory and reads no capture. Classes are
-imported inside each test, after :func:`~tests._support.reimport_once_per_class`,
+imported inside each test,
 c.f. ``tests/protocols/link/test_ethernet_mac_roundtrip_unit.py``.
 
 """
 
 import unittest
 import warnings
-
-from tests._support import reimport_once_per_class
 
 
 def _ospf(length: int) -> bytes:
@@ -61,9 +59,6 @@ OSPF_NO_TRAILER = {
 
 class TestL2TPv2TrailerKept(unittest.TestCase):
     """Pin the octets past an L2TPv2 Length field through ``from_data``."""
-
-    def setUp(self) -> None:
-        reimport_once_per_class(self)
 
     def test_datagram_rebuilds_byte_for_byte(self) -> None:
         from pcapkit.protocols.link.l2tpv2.protocol import L2TPv2
@@ -108,9 +103,6 @@ class TestL2TPv2TrailerKept(unittest.TestCase):
 
 class TestOSPFTrailerKept(unittest.TestCase):
     """Pin the octets past an OSPF Packet Length through ``from_data``."""
-
-    def setUp(self) -> None:
-        reimport_once_per_class(self)
 
     def test_packet_rebuilds_byte_for_byte(self) -> None:
         from pcapkit.protocols.application.ospf.protocol import OSPF

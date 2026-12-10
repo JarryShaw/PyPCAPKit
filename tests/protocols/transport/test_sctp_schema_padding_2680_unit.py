@@ -18,7 +18,6 @@ import struct
 import unittest
 import warnings
 
-from tests._support import reimport_once_per_class
 from tests.foundation import _roundtrip as wire
 
 #: Test tier (#1958): a sweep that cuts each packet at every offset of its padding.
@@ -132,7 +131,6 @@ class SCTPSchemaPaddingCutTests(unittest.TestCase):
     """SCTP packets cut inside the padding of their final chunk, at the schema level."""
 
     def setUp(self) -> None:
-        reimport_once_per_class(self)
         catcher = warnings.catch_warnings()
         catcher.__enter__()
         self.addCleanup(catcher.__exit__, None, None, None)

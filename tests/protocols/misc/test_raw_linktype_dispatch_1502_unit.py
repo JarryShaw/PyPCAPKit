@@ -35,7 +35,9 @@ class TestRawLinktypeDispatch(unittest.TestCase):
     """Pin how both capture formats dispatch a raw-IP frame."""
 
     def setUp(self) -> None:
-        reimport_once_per_class(self)
+        # Reassembly swaps the IPv4 and IPv6 descriptors in Extractor.__reassembly__
+        # for the classes they name, and later classes read those entries.
+        reimport_once_per_class(self, restore=True)
 
     def _extract(self, octets: bytes, suffix: str):  # type: ignore[no-untyped-def]
         import pcapkit

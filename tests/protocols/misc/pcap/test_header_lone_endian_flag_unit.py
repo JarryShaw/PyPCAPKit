@@ -3,8 +3,6 @@ from __future__ import annotations
 import importlib.util
 import unittest
 
-from tests._support import reimport_once_per_class
-
 RUNTIME_DEPS = ('tbtrim', 'aenum', 'chardet', 'dictdumper')
 HAS_RUNTIME = all(importlib.util.find_spec(name) is not None for name in RUNTIME_DEPS)
 
@@ -15,9 +13,6 @@ LITTLE = b'\xd4\xc3\xb2\xa1'
 @unittest.skipUnless(HAS_RUNTIME, 'runtime dependencies not installed')
 class PCAPHeaderLoneEndianFlagUnitTests(unittest.TestCase):
     """A single ``lilendian``/``bigendian`` flag selects the byte order (GH-1144)."""
-
-    def setUp(self) -> None:
-        reimport_once_per_class(self)
 
     def test_lone_flag_overrides_byteorder(self) -> None:
         from pcapkit.protocols.misc.pcap.header.protocol import Header

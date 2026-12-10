@@ -11,8 +11,7 @@ end the whole extraction. The line is kept as captured in the log text and leave
 no trace in the entries, the well-formed entries around it are kept, and the
 block rebuilds octet for octet.
 
-:mod:`pcapkit` is imported inside each test, after
-:func:`~tests._support.reimport_once_per_class`.
+:mod:`pcapkit` is imported inside each test.
 
 """
 

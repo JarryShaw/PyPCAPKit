@@ -19,7 +19,7 @@ import unittest
 import warnings
 from typing import TYPE_CHECKING
 
-from tests._support import HAS_DPKT, HAS_SCAPY, WARNED, mimic, reimport_once_per_class
+from tests._support import HAS_DPKT, HAS_SCAPY, WARNED, mimic
 from tests.protocols.transport.test_sctp_cut_chunk_padding_3350_unit import ENGINES, sctp
 from tests.protocols.transport.test_sctp_short_chunk_cut_padding_3369_unit import SHUTDOWN_ACK, chunk
 
@@ -84,9 +84,6 @@ class PaddedShortChunkMixin(_Case):
     #: Whether to take each Length short of the fields of every type of :data:`FIXED`
     #: rather than the :data:`PICKED` ones.
     sweep = False
-
-    def setUp(self) -> None:
-        reimport_once_per_class(self)
 
     @staticmethod
     def parse(raw: bytes) -> 'Any':

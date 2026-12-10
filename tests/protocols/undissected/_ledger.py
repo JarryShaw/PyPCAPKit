@@ -24,7 +24,7 @@ deletes the module together with the stub.
 
 :mod:`tests.protocols.undissected.test_ledger_unit` holds the modules to the families
 and the stubs of the tree. Nothing here imports :mod:`pcapkit` at module level: each
-test reimports it once per class, and loads the generators after that.
+test imports it, and loads the generators after that.
 
 """
 from __future__ import annotations
@@ -37,7 +37,7 @@ import unittest
 import warnings
 from typing import TYPE_CHECKING, NamedTuple
 
-from tests._support import load_source, reimport_once_per_class, time_limit
+from tests._support import load_source, time_limit
 from tests._tiers import ROOT
 
 if TYPE_CHECKING:
@@ -68,8 +68,8 @@ CITATION = re.compile(r'^(RFC [1-9][0-9]* section [1-9][0-9.]*|draft-[a-z0-9-]+ 
 def generator(test: 'unittest.TestCase', name: 'str') -> 'ModuleType':
     """:file:`examples/generators/{name}.py`, loaded once for ``test``'s class.
 
-    Loaded after :func:`~tests._support.reimport_once_per_class`, so it reaches
-    the class's own :mod:`pcapkit` import.
+    Loaded from the class's first test, so it reaches the :mod:`pcapkit` import
+    the class's tests run on.
 
     """
     cls = type(test)
@@ -118,9 +118,6 @@ class CodesLedger(unittest.TestCase):
     WONTFIX = {}  # type: dict[str, dict[str, str]]
     #: Per family label, why the family has no enumeration to pin.
     UNENUMERATED = {}  # type: dict[str, str]
-
-    def setUp(self) -> None:
-        reimport_once_per_class(self)
 
     # -- hooks -------------------------------------------------------------
 
@@ -317,9 +314,6 @@ class StubLedger(unittest.TestCase):
     STUB = ''
     #: Messages of its protocol, and what each reaches.
     PROBES = ()  # type: tuple[Probe, ...]
-
-    def setUp(self) -> None:
-        reimport_once_per_class(self)
 
     def landed(self) -> 'str':
         """What an item landing the stub's protocol does here."""

@@ -20,7 +20,6 @@ import unittest
 import warnings
 from typing import TYPE_CHECKING
 
-from tests._support import reimport_once_per_class
 from tests.foundation import _roundtrip as wire
 
 if TYPE_CHECKING:
@@ -112,9 +111,6 @@ def chunks(proto: 'Any') -> 'list[Any]':
 
 class SCTPOddLengthListTests(unittest.TestCase):
     """A Length leaving part of a list value is refused with ``ProtocolError``."""
-
-    def setUp(self) -> None:
-        reimport_once_per_class(self)
 
     def assert_rebuilds(self, proto: 'Any', raw: bytes) -> None:
         """``proto`` rebuilds ``raw`` from its header, its data model and that model's dict."""

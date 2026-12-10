@@ -13,16 +13,13 @@ module's own. The messages keep the class name as their prefix, which
 
 Every case builds its own octets in memory and reads no capture.
 
-The classes are imported inside each test, after
-:func:`~tests._support.reimport_once_per_class`.
+The classes are imported inside each test.
 
 """
 
 import importlib
 import unittest
 from unittest import mock
-
-from tests._support import reimport_once_per_class
 
 #: ``(module, class)`` for every ARP-family class.
 CLASSES = (
@@ -35,9 +32,6 @@ CLASSES = (
 
 class TestARPMacHelpers(unittest.TestCase):
     """Pin the Ethernet branch of ARP's hardware address helpers."""
-
-    def setUp(self) -> None:
-        reimport_once_per_class(self)
 
     def test_the_module_keeps_no_address_pattern(self) -> None:
         import pcapkit.protocols.link.arp.protocol as module

@@ -15,8 +15,7 @@ generated comment, and a ZigBee key from its zero-filled fields. Each takes
 Every registered secrets type, and an unregistered one, is swept whole, cut at
 every octet, and past its fixed width where it has one. Each block is rebuilt
 from its data model and from its dict, and both must give the captured octets
-and report the same. :mod:`pcapkit` is imported inside each test, after
-:func:`~tests._support.reimport_once_per_class`.
+and report the same. :mod:`pcapkit` is imported inside each test.
 
 """
 

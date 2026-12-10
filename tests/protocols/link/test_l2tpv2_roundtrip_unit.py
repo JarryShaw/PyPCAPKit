@@ -14,15 +14,12 @@ so a lone value is refused with
 
 Every case builds its own octets in memory and reads no capture.
 
-:class:`L2TPv2` is imported inside each test, after
-:func:`~tests._support.reimport_once_per_class`, not at module load, for the
+:class:`L2TPv2` is imported inside each test, not at module load, for the
 reason :mod:`tests.protocols.link.test_ethernet_mac_roundtrip_unit` gives.
 
 """
 
 import unittest
-
-from tests._support import reimport_once_per_class
 
 #: Test tier (#1958): hand-picked round-trip cases, not a sweep.
 __tier__ = 'ALL'
@@ -36,9 +33,6 @@ RESERVED_MASKS = (0x2000, 0x1000, 0x0400, 0x00f0, 0x34f0)
 
 class TestL2TPv2RoundTrip(unittest.TestCase):
     """Pin the reserved flag bits and the Ns/Nr pairing."""
-
-    def setUp(self) -> None:
-        reimport_once_per_class(self)
 
     def test_issue_1207_reproduction(self) -> None:
         from pcapkit.protocols.link.l2tpv2.protocol import L2TPv2

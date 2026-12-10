@@ -21,15 +21,12 @@ The vectors come from three places:
   ``f34cf40526e1f6326138fedba2a606d1c2f089f3``, each pinned to what tcpdump's
   ``.out`` file prints for it.
 
-Each test imports :mod:`pcapkit` itself, after
-:func:`~tests._support.reimport_once_per_class`.
+Each test imports :mod:`pcapkit` itself.
 
 """
 
 import struct
 import unittest
-
-from tests._support import reimport_once_per_class
 
 #: An 802.11 Ack frame to ``01:01:01:01:01:01``, with a 4-octet FCS.
 ACK = bytes.fromhex('d4000000') + b'\x01' * 6 + b'\x11\x22\x33\x44'
@@ -163,9 +160,6 @@ def _radiotap(present: 'list[int]', fields: bytes = b'', it_len: 'int | None' = 
 
 class TestRadiotapFields(unittest.TestCase):
     """Pin the decoding of the field-data region, and its encoding."""
-
-    def setUp(self) -> None:
-        reimport_once_per_class(self)
 
     def _parse(self, raw: bytes):  # type: ignore[no-untyped-def]
         from pcapkit.protocols.link.radiotap.protocol import Radiotap

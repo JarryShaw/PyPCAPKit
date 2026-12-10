@@ -15,8 +15,7 @@ timestamps render in UTC.
 
 Every block rebuilds byte-exactly from its data model.
 
-:mod:`pcapkit` is imported inside each test, after
-:func:`~tests._support.reimport_once_per_class`.
+:mod:`pcapkit` is imported inside each test.
 
 """
 

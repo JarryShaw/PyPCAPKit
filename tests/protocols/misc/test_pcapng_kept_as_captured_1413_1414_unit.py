@@ -10,8 +10,7 @@
   Block or Packet Block below its 32-octet minimum rebuilding at 32. Both keep
   the octets captured.
 
-:mod:`pcapkit` is imported inside each test, after
-:func:`~tests._support.reimport_once_per_class`.
+:mod:`pcapkit` is imported inside each test.
 
 """
 

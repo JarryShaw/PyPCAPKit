@@ -20,8 +20,7 @@ calls in each schema module must equal the number of bit fields found in it, so
 one constructed where the walk cannot see it -- inside a selector, say -- fails
 here rather than escaping the check.
 
-:mod:`pcapkit` is imported inside each test, after
-:func:`~tests._support.reimport_once_per_class`, not at module load.
+:mod:`pcapkit` is imported inside each test, not at module load.
 
 """
 from __future__ import annotations
@@ -32,8 +31,6 @@ import os
 import pkgutil
 import unittest
 from typing import TYPE_CHECKING
-
-from tests._support import reimport_once_per_class
 
 if TYPE_CHECKING:
     from typing import Any, Iterator
@@ -102,9 +99,6 @@ class TestBitFieldCoverage(unittest.TestCase):
     """Pin that no schema bit field packs an unnamed bit."""
 
     maxDiff = None
-
-    def setUp(self) -> None:
-        reimport_once_per_class(self)
 
     def _discover(self) -> 'dict[str, tuple[Any, bool, str]]':
         """Map ``schema.field`` to each bit field found, whether it sits under a

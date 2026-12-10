@@ -8,8 +8,7 @@ more, or below zero, is truncated the same way. The default is 0, which the
 PCAP-NG specification reads as no limit, and a value the field cannot hold
 raises :exc:`~pcapkit.utilities.exceptions.ProtocolError`.
 
-:mod:`pcapkit` is imported inside each test, after
-:func:`~tests._support.reimport_once_per_class`.
+:mod:`pcapkit` is imported inside each test.
 
 """
 

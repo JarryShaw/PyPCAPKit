@@ -9,7 +9,7 @@ own layout decides. They and
 headers with :func:`sll1` and :func:`sll2`, and their payloads from :data:`CASES`.
 
 Nothing here imports :mod:`pcapkit` at module level: each test resolves its
-classes after :func:`~tests._support.reimport_once_per_class`.
+classes itself.
 
 """
 
@@ -18,8 +18,6 @@ import struct
 import tempfile
 import warnings
 from typing import TYPE_CHECKING
-
-from tests._support import reimport_once_per_class
 
 if TYPE_CHECKING:
     from unittest import TestCase as _Base
@@ -100,11 +98,8 @@ class LinuxSLLMixin(_Base):
 
     @staticmethod
     def version():  # type: ignore[no-untyped-def]
-        """The version's class, from the test's own :mod:`pcapkit` import."""
+        """The version's class, from the :mod:`pcapkit` import the test runs on."""
         raise NotImplementedError
-
-    def setUp(self) -> None:
-        reimport_once_per_class(self)
 
     def _assert_rebuilds(self, layer, **kwargs) -> None:  # type: ignore[no-untyped-def]
         """``layer`` rebuilds byte-exactly from its info, and from ``info.to_dict()``."""

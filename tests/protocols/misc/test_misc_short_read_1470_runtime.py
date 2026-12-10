@@ -17,8 +17,7 @@ needs is end-of-stream; one of twelve or more must parse, and rebuild as the
 octets cut. Every rebuild is checked from both ``info`` and ``info.to_dict()``.
 
 The module reads generated captures, so it belongs to the fixture-dependent tier.
-Classes are imported inside each test, after
-:func:`~tests._support.reimport_once_per_class`.
+Classes are imported inside each test.
 
 """
 
@@ -68,7 +67,9 @@ class TestMiscShortRead(unittest.TestCase):
     """Pin byte-exact rebuilds of PCAP headers and PCAP-NG blocks cut short."""
 
     def setUp(self) -> None:
-        reimport_once_per_class(self)
+        # An option code nobody registered is added to Option.registry as
+        # UnknownOption when parsed, so a later register() of it warns.
+        reimport_once_per_class(self, restore=True)
         catcher = warnings.catch_warnings()
         catcher.__enter__()
         self.addCleanup(catcher.__exit__, None, None, None)
@@ -185,9 +186,6 @@ class TestMiscShortRead(unittest.TestCase):
 
 class TestKeyLogLines(unittest.TestCase):
     """Pin how the TLS and WireGuard key logs treat a line that does not parse."""
-
-    def setUp(self) -> None:
-        reimport_once_per_class(self)
 
     def _unpack(self, schema: 'str', text: 'bytes', length: 'int') -> 'Any':
         import importlib

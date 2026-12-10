@@ -10,7 +10,7 @@ raises :exc:`~pcapkit.utilities.exceptions.StreamEOFError`, which the extractor
 treats as the end of the file, as it does for a truncated PCAP-NG block (#678).
 
 Every case builds its own octets and reads no capture. Classes are imported
-inside each test, after :func:`~tests._support.reimport_once_per_class`.
+inside each test.
 
 """
 
@@ -19,8 +19,6 @@ import os
 import tempfile
 import unittest
 import warnings
-
-from tests._support import reimport_once_per_class
 
 #: Little-endian global header: v2.4, Ethernet.
 GLOBAL = bytes.fromhex('d4c3b2a1' '0200' '0400' '00000000' '00000000' 'ffff0000' '01000000')
@@ -31,9 +29,6 @@ TRAIL = b'\x00\x01\x02'
 
 class TestFrameTrailingBytes(unittest.TestCase):
     """Pin the end-of-file signal for a tail shorter than a record header."""
-
-    def setUp(self) -> None:
-        reimport_once_per_class(self)
 
     def test_short_tail_raises_stream_eof(self) -> None:
         from pcapkit.protocols.misc.pcap.header.protocol import Header

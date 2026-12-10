@@ -34,9 +34,7 @@ That int has no ``.name``, so
 names either.
 
 Every case builds its own octets in memory and reads no capture. Classes are
-imported inside each test, after
-:func:`~tests._support.reimport_once_per_class`, so they match the live
-:mod:`pcapkit` import.
+imported inside each test, so they match the live :mod:`pcapkit` import.
 
 """
 
@@ -45,7 +43,6 @@ import struct
 import unittest
 from typing import TYPE_CHECKING
 
-from tests._support import reimport_once_per_class
 from tests.protocols.misc._pcapng import make_context
 
 if TYPE_CHECKING:
@@ -54,9 +51,6 @@ if TYPE_CHECKING:
 
 class TestPCAPHeaderMessages(unittest.TestCase):
     """#2300: PCAP's magic-number and byte-order guards."""
-
-    def setUp(self) -> None:
-        reimport_once_per_class(self)
 
     def test_magic_number_is_prefixed_and_names_the_octets(self) -> None:
         """The magic-number guard says which module rejected what."""
@@ -101,9 +95,6 @@ class TestPCAPHeaderMessages(unittest.TestCase):
 class TestPCAPNGByteOrderMessages(unittest.TestCase):
     """#2300: PCAP-NG's Byte-Order Magic guards."""
 
-    def setUp(self) -> None:
-        reimport_once_per_class(self)
-
     def test_callback_is_prefixed_and_hyphenates_byte_order(self) -> None:
         """``shb_byteorder_callback`` takes the house prefix."""
         from pcapkit.protocols.misc.pcapng.schema import shb_byteorder_callback
@@ -134,9 +125,6 @@ class TestPCAPNGByteOrderMessages(unittest.TestCase):
 
 class TestPCAPNGOptionGuardMessages(unittest.TestCase):
     """#2301: the option placement and "only one" guards."""
-
-    def setUp(self) -> None:
-        reimport_once_per_class(self)
 
     def test_placement_guard_names_the_block_type(self) -> None:
         """The block type is named, not numbered, and the message has no full stop."""

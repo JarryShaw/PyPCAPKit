@@ -17,7 +17,6 @@ import struct
 import unittest
 import warnings
 
-from tests._support import reimport_once_per_class
 from tests.foundation import _roundtrip as wire
 
 #: Test tier (#1958): a sweep that cuts each packet at every offset.
@@ -89,7 +88,6 @@ class SCTPCutTests(unittest.TestCase):
     """SCTP packets cut at every offset, through an envelope and on their own."""
 
     def setUp(self) -> None:
-        reimport_once_per_class(self)
         catcher = warnings.catch_warnings()
         catcher.__enter__()
         self.addCleanup(catcher.__exit__, None, None, None)

@@ -21,7 +21,9 @@ HAS_RUNTIME = all(importlib.util.find_spec(name) is not None for name in RUNTIME
 @unittest.skipUnless(HAS_RUNTIME, 'runtime dependencies not installed')
 class SchemaUnitTests(unittest.TestCase):
     def setUp(self) -> None:
-        reimport_once_per_class(self)
+        # A protocol class a test defines registers itself in
+        # ProtocolBase.__registry__.
+        reimport_once_per_class(self, restore=True)
 
     def _make_schema_classes(self):
         from pcapkit.corekit.fields.collections import ListField

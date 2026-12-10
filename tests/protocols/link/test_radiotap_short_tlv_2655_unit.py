@@ -14,8 +14,7 @@ it records no cut and decodes to the same values. Every step is quiet, and an it
 whose zeros the padding limits of :mod:`pcapkit.utilities.config` refuse stays
 raw, quietly too.
 
-Each test imports :mod:`pcapkit` itself, after
-:func:`~tests._support.reimport_once_per_class`.
+Each test imports :mod:`pcapkit` itself.
 
 """
 
@@ -27,8 +26,6 @@ import threading
 import unittest
 import warnings
 from typing import TYPE_CHECKING
-
-from tests._support import reimport_once_per_class
 
 if TYPE_CHECKING:
     from typing import Iterator
@@ -99,9 +96,6 @@ def _subfields(data) -> 'dict':  # type: ignore[no-untyped-def]
 
 class TestRadiotapShortTLV(unittest.TestCase):
     """Pin the decoding of a TLV item cut short, and its writing back."""
-
-    def setUp(self) -> None:
-        reimport_once_per_class(self)
 
     def _parse(self, raw: bytes):  # type: ignore[no-untyped-def]
         from pcapkit.protocols.link.radiotap.protocol import Radiotap

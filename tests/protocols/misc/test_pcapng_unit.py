@@ -82,7 +82,9 @@ def block_body(body: bytes) -> bytes:
 @unittest.skipUnless(HAS_RUNTIME, 'runtime dependencies not installed')
 class PCAPNGUnitTests(unittest.TestCase):
     def setUp(self) -> None:
-        reimport_once_per_class(self)
+        # An option code nobody registered is added to Option.registry as
+        # UnknownOption when parsed, so a later register() of it warns.
+        reimport_once_per_class(self, restore=True)
 
     def test_pcapng_index_length_and_make_data(self) -> None:
         from pcapkit.const.pcapng.block_type import BlockType
@@ -3571,7 +3573,9 @@ class PCAPNGOptionAreaBoundTests(unittest.TestCase):
     """
 
     def setUp(self) -> None:
-        reimport_once_per_class(self)
+        # An option code nobody registered is added to Option.registry as
+        # UnknownOption when parsed, so a later register() of it warns.
+        reimport_once_per_class(self, restore=True)
 
     def _unpack_epb(self, options: bytes, packet_data: bytes = bytes(4)):
         """Unpack an EPB whose option area is exactly ``options``."""
@@ -3988,8 +3992,6 @@ class PCAPNGTruncatedFileTests(unittest.TestCase):
     """
 
     def setUp(self) -> None:
-        reimport_once_per_class(self)
-
         with open(sample_path('dhcp.pcapng'), 'rb') as stream:
             self.whole = stream.read()
 
@@ -4174,9 +4176,6 @@ class PCAPNGNegativeLengthTests(unittest.TestCase):
         'packet_data': b'',
         'snaplen': 0,
     }
-
-    def setUp(self) -> None:
-        reimport_once_per_class(self)
 
     def _hostile_packet(self):
         """``HOSTILE``, with zero for any key it does not name."""
@@ -4809,7 +4808,9 @@ class PCAPNGOptionRegistryGuardTests(unittest.TestCase):
     """
 
     def setUp(self) -> None:
-        reimport_once_per_class(self)
+        # Reads which codes Option.registry holds, which a parse of an unregistered
+        # code in an earlier class adds to.
+        reimport_once_per_class(self, restore=True)
 
     def _snapshot(self):
         """Restore every namespace dictionary on teardown."""

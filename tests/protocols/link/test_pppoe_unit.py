@@ -7,8 +7,7 @@ two stages apart by the Code. It is bound at EtherTypes ``0x8863`` and ``0x8864`
 and at LinkType PPP_ETHER in PCAP and PCAP-NG. Every octet string here is built
 by hand, and every layer rebuilds byte-exactly.
 
-Each test imports :mod:`pcapkit` itself, after
-:func:`~tests._support.reimport_once_per_class`.
+Each test imports :mod:`pcapkit` itself.
 
 """
 
@@ -17,8 +16,6 @@ import struct
 import tempfile
 import unittest
 import warnings
-
-from tests._support import reimport_once_per_class
 
 #: Test tier (#1958): per-protocol field tests, interpreter-independent pure Python.
 __tier__ = 'LATEST'
@@ -63,9 +60,6 @@ def _ethernet(etype: int, payload: bytes) -> bytes:
 
 class TestPPPoE(unittest.TestCase):
     """Pin the PPPoE layer: parse against RFC 2516, build, and bind."""
-
-    def setUp(self) -> None:
-        reimport_once_per_class(self)
 
     def _parse(self, data: bytes):  # type: ignore[no-untyped-def]
         from pcapkit.protocols.link.pppoe.protocol import PPPoE

@@ -14,8 +14,6 @@ from __future__ import annotations
 import importlib.util
 import unittest
 
-from tests._support import reimport_once_per_class
-
 #: Test tier (#1958): hand-picked round-trip cases, not a sweep.
 __tier__ = 'ALL'
 
@@ -25,9 +23,6 @@ HAS_RUNTIME = all(importlib.util.find_spec(name) is not None for name in RUNTIME
 
 @unittest.skipUnless(HAS_RUNTIME, 'runtime dependencies not installed')
 class TCPNSFlagRoundTripUnitTests(unittest.TestCase):
-    def setUp(self) -> None:
-        reimport_once_per_class(self)
-
     def test_make_sets_ns_on_the_wire(self) -> None:
         """``make(ns=True)`` sets the low bit of byte 12, next to a data offset of 5."""
         from pcapkit.protocols.transport.tcp.protocol import TCP

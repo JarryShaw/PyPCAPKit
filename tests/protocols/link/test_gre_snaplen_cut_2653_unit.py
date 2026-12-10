@@ -26,7 +26,6 @@ import warnings
 from typing import TYPE_CHECKING
 from unittest import mock
 
-from tests._support import reimport_once_per_class
 from tests.foundation import _roundtrip as wire
 
 if TYPE_CHECKING:
@@ -138,7 +137,6 @@ class GRESnaplenCutTests(unittest.TestCase):
     """A frame's original length tells GRE a short capture from a wrong checksum."""
 
     def setUp(self) -> None:
-        reimport_once_per_class(self)
         import pcapkit
         from pcapkit.corekit.checksum.internet import ChecksumStatus
         from pcapkit.utilities import config

@@ -20,7 +20,6 @@ import importlib
 import unittest
 from typing import TYPE_CHECKING
 
-from tests._support import reimport_once_per_class
 from tests.protocols._make_codes import Case, MakeCodeChecks
 
 if TYPE_CHECKING:
@@ -48,9 +47,6 @@ def _attr(path: 'str') -> 'Any':
 
 class TestIEEE802_11MakeCodes(MakeCodeChecks, unittest.TestCase):
     """``type`` and ``subtype`` refuse what their field cannot carry."""
-
-    def setUp(self) -> None:
-        reimport_once_per_class(self)
 
     def _build(self, **kwargs: 'Any') -> 'bytes':
         return _attr('pcapkit.protocols.link.ieee802_11.protocol.IEEE802_11').from_fields(**kwargs).data

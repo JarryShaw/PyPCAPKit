@@ -20,14 +20,11 @@ over the parsed segment reproduces it:
 * #1220 -- MP_CAPABLE dropped the ``C`` flag and bits ``D`` to ``G``.
 
 Every case builds its own octets in memory and reads no capture. :class:`TCP`
-is imported inside each test, after
-:func:`~tests._support.reimport_once_per_class`, not at module load.
+is imported inside each test, not at module load.
 
 """
 
 import unittest
-
-from tests._support import reimport_once_per_class
 
 #: Test tier (#1958): hand-picked round-trip cases, not a sweep.
 __tier__ = 'ALL'
@@ -85,9 +82,6 @@ def segment(flags: int, option: str) -> bytes:
 
 class TestMPTCPRoundTrip(unittest.TestCase):
     """Pin the wire form of every Multipath TCP subtype the audit flagged."""
-
-    def setUp(self) -> None:
-        reimport_once_per_class(self)
 
     def parse(self, name: str) -> 'tuple[bytes, object]':
         from pcapkit.protocols.transport.tcp.protocol import TCP

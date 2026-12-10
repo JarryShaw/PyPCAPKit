@@ -18,7 +18,7 @@ import importlib.util
 import os
 import unittest
 
-from tests._support import reimport_once_per_class, sample_path
+from tests._support import sample_path
 
 RUNTIME_DEPS = ('tbtrim', 'aenum', 'chardet', 'dictdumper')
 HAS_RUNTIME = all(importlib.util.find_spec(name) is not None for name in RUNTIME_DEPS)
@@ -26,9 +26,6 @@ HAS_RUNTIME = all(importlib.util.find_spec(name) is not None for name in RUNTIME
 
 @unittest.skipUnless(HAS_RUNTIME, 'runtime dependencies not installed')
 class FrameFromDataRuntimeTests(unittest.TestCase):
-    def setUp(self) -> None:
-        reimport_once_per_class(self)
-
     def test_from_data_round_trips_every_frame_byte_for_byte(self) -> None:
         from pcapkit.protocols.misc.pcap.frame.protocol import Frame
         from pcapkit.protocols.misc.pcap.header.protocol import Header

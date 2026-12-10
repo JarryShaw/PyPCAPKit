@@ -11,8 +11,7 @@ of each, built here octet by octet, parse to ``802.11`` and
 ``Radiotap:802.11``, a data frame's LLC/SNAP body included (#2936), and every
 frame and layer rebuilds byte-exactly.
 
-Each test imports :mod:`pcapkit` itself, after
-:func:`~tests._support.reimport_once_per_class`.
+Each test imports :mod:`pcapkit` itself.
 
 """
 
@@ -21,8 +20,6 @@ import struct
 import tempfile
 import unittest
 import warnings
-
-from tests._support import reimport_once_per_class
 
 #: An 802.11 Ack: Frame Control type Control (1), subtype Ack (13), no flags;
 #: Duration/ID 0; Address 1 only (IEEE Std 802.11-2020 §9.3.1.3).
@@ -63,9 +60,6 @@ def _pcapng(linktype: int, records: 'tuple[bytes, ...]') -> bytes:
 
 class TestIEEE802_11LinkTypes(unittest.TestCase):
     """Pin LinkType 105 and 127 in both capture formats."""
-
-    def setUp(self) -> None:
-        reimport_once_per_class(self)
 
     def _extract(self, data: bytes, suffix: str) -> 'list':  # type: ignore[type-arg]
         import pcapkit

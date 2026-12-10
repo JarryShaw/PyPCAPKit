@@ -10,15 +10,12 @@
 :rfc:`3549#section-2.3.2`), and byte-exact round trips. The NETLINK-dispatch
 side of ``LinuxSLL1``/``LinuxSLL2`` is covered in their own test modules.
 
-Each test imports :mod:`pcapkit` itself, after
-:func:`~tests._support.reimport_once_per_class`.
+Each test imports :mod:`pcapkit` itself.
 
 """
 
 import struct
 import unittest
-
-from tests._support import reimport_once_per_class
 
 
 def _nlmsghdr(byteorder: str, nlmsg_type: int = 0, nlmsg_flags: int = 0,
@@ -33,9 +30,6 @@ def _nlmsghdr(byteorder: str, nlmsg_type: int = 0, nlmsg_flags: int = 0,
 
 class TestNetlink(unittest.TestCase):
     """Pin the Netlink layer, alone."""
-
-    def setUp(self) -> None:
-        reimport_once_per_class(self)
 
     def _assert_rebuilds(self, layer, **kwargs) -> None:  # type: ignore[no-untyped-def]
         """``layer`` rebuilds byte-exactly from its info, and from ``info.to_dict()``."""

@@ -18,7 +18,7 @@ limit to :data:`LONG_LIMIT`, so the record need not be gigabytes long, and serve
 it from :class:`_SparseStream`, which holds only the octets that are not zero.
 
 Every case builds its own octets and reads no capture. Classes are imported
-inside each test, after :func:`~tests._support.reimport_once_per_class`.
+inside each test.
 
 """
 
@@ -30,7 +30,7 @@ import unittest
 import unittest.mock
 import warnings
 
-from tests._support import close_extractor, reimport_once_per_class
+from tests._support import close_extractor
 
 #: Test tier (#1958): pins how the readers meet an interpreter's read and seek
 #: limit, which differs between interpreters and builds.
@@ -170,9 +170,6 @@ def _epb_total(total: 'int') -> 'bytes':
 
 class TestDeclaredLengthPastMaxsize(unittest.TestCase):
     """Pin that a length no read can take is kept as captured, as any overrun is."""
-
-    def setUp(self) -> None:
-        reimport_once_per_class(self)
 
     def test_the_simulated_build_refuses_what_a_narrow_build_does(self) -> None:
         """The streams this module reads overflow where a 32-bit build's do."""

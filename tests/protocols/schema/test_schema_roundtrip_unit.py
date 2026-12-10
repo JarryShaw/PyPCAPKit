@@ -15,14 +15,11 @@ the octets the nested schema left unread were lost; GitHub issue #1380: a
 schema rebuilt through ``from_dict`` still zero-filled them.
 
 Every case builds its own octets in memory and reads no capture. Everything
-from :mod:`pcapkit` is imported inside each test, after
-:func:`~tests._support.reimport_once_per_class`, not at module load.
+from :mod:`pcapkit` is imported inside each test, not at module load.
 
 """
 
 import unittest
-
-from tests._support import reimport_once_per_class
 
 #: Test tier (#1958): hand-picked round-trip cases, not a sweep.
 __tier__ = 'ALL'
@@ -54,9 +51,6 @@ def _nested_schemas():  # type: ignore[no-untyped-def]
 
 class TestSchemaRoundTrip(unittest.TestCase):
     """Pin the base schema's packing and mapping behaviour."""
-
-    def setUp(self) -> None:
-        reimport_once_per_class(self)
 
     def test_tcp_rebuild_keeps_option_padding(self) -> None:
         from pcapkit.protocols.transport.tcp.protocol import TCP

@@ -11,8 +11,7 @@ came back as ``88020001000000010002``.
 
 Every case builds its own octets in memory and reads no capture.
 
-:class:`L2TPv2` is imported inside each test, after
-:func:`~tests._support.reimport_once_per_class`, not at module load, for the
+:class:`L2TPv2` is imported inside each test, not at module load, for the
 reason :mod:`tests.protocols.link.test_ethernet_mac_roundtrip_unit` gives.
 
 """
@@ -20,8 +19,6 @@ reason :mod:`tests.protocols.link.test_ethernet_mac_roundtrip_unit` gives.
 import io
 import itertools
 import unittest
-
-from tests._support import reimport_once_per_class
 
 #: Test tier (#1958): hand-picked round-trip cases, not a sweep.
 __tier__ = 'ALL'
@@ -56,9 +53,6 @@ COMBINATIONS = [
 
 class TestL2TPv2LengthRoundTrip(unittest.TestCase):
     """Pin that the Length field survives a ``from_data`` rebuild."""
-
-    def setUp(self) -> None:
-        reimport_once_per_class(self)
 
     def test_issue_reproduction(self) -> None:
         from pcapkit.protocols.link.l2tpv2.protocol import L2TPv2

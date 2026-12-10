@@ -16,8 +16,7 @@ fields, and the Invalid Stream Identifier cause of
 each chunk's Chunk Length counting it.
 
 Every case builds its own octets in memory and reads no capture. :class:`SCTP`
-is imported inside each test, after
-:func:`~tests._support.reimport_once_per_class`.
+is imported inside each test.
 
 """
 # Deferring these is the design: each build runs after the per-class re-import.
@@ -25,8 +24,6 @@ is imported inside each test, after
 from __future__ import annotations
 
 import unittest
-
-from tests._support import reimport_once_per_class
 
 #: An IPv4 Address parameter, of 192.0.2.1.
 PARAMETER = b'\x00\x05\x00\x08\xc0\x00\x02\x01'
@@ -36,9 +33,6 @@ CAUSE = b'\x00\x01\x00\x08\x00\x01\x00\x00'
 
 class TestSCTPEmptyRawItem(unittest.TestCase):
     """Empty raw octets raise ``ProtocolError``; a whole raw item builds."""
-
-    def setUp(self) -> None:
-        reimport_once_per_class(self)
 
     def test_empty_parameter_is_refused(self) -> None:
         from pcapkit.const.sctp.chunk import Chunk

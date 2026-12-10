@@ -131,7 +131,9 @@ class PCAPNGValueRulesTests(unittest.TestCase):
     """Each PCAP-NG rule site, extracted, rebuilt and constructed, unset and under each mimic."""
 
     def setUp(self) -> None:
-        reimport_once_per_class(self)
+        # Dumping swaps the descriptor in Extractor.__output__['pcapng'] for the
+        # class it names, and later classes read that entry.
+        reimport_once_per_class(self, restore=True)
 
     def extract(self, blocks: 'list[bytes]', mimic: 'Optional[str]') -> 'tuple[Any, Any, list[str]]':
         """Extract a file of ``blocks`` under ``mimic``: its section context, its frames and what it reported."""

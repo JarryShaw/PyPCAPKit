@@ -13,8 +13,6 @@ both ports of both schemas, and that the boundary ports still close byte-exact.
 import unittest
 from typing import TYPE_CHECKING
 
-from tests._support import reimport_once_per_class
-
 if TYPE_CHECKING:
     from typing import Any
 
@@ -31,9 +29,6 @@ BOUNDARIES = (0, 65535)
 
 class SchemaPortRangeTests(unittest.TestCase):
     """Out-of-range ports, and the boundary round trip, on the TCP and UDP schemas."""
-
-    def setUp(self) -> None:
-        reimport_once_per_class(self)
 
     @staticmethod
     def _udp(**ports: 'int') -> 'Any':

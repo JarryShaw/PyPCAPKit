@@ -18,15 +18,13 @@ Defects, each of which stopped a block from surviving
 
 Every case builds its own octets in memory and reads no capture.
 
-:mod:`pcapkit` is imported inside each test, after
-:func:`~tests._support.reimport_once_per_class`, not at module load, so that a
+:mod:`pcapkit` is imported inside each test, not at module load, so that a
 module that purged it earlier does not leave these tests holding stale classes.
 
 """
 
 import unittest
 
-from tests._support import reimport_once_per_class
 from tests.protocols.misc._pcapng import make_context
 
 #: Test tier (#1958): hand-picked round-trip cases, not a sweep.
@@ -74,9 +72,6 @@ def _dsb(code: 'int', text: 'str') -> 'bytes':
 
 class TestPCAPNGRoundTrip(unittest.TestCase):
     """Pin that a PCAP-NG block survives being built and rebuilt."""
-
-    def setUp(self) -> None:
-        reimport_once_per_class(self)
 
     def _rebuild(self, octets: 'bytes') -> 'bytes':
         """Parse ``octets`` as one block and rebuild it from its data model."""

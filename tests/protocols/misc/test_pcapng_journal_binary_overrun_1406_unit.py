@@ -8,8 +8,7 @@ owner's ruling (option 1, strict, like #1325) the overrun raises, and the whole
 entry is kept as the octets captured: it parses as no entries, is exposed as
 ``entry_raw``, and the block's ``make`` writes it back verbatim.
 
-:mod:`pcapkit` is imported inside each test, after
-:func:`~tests._support.reimport_once_per_class`.
+:mod:`pcapkit` is imported inside each test.
 
 """
 

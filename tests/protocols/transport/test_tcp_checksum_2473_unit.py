@@ -17,7 +17,7 @@ import unittest
 import warnings
 from unittest import mock
 
-from tests._support import HAS_SCAPY, reimport_once_per_class
+from tests._support import HAS_SCAPY
 from tests.foundation import _roundtrip as wire
 
 #: Test tier (#1958): hand-picked parse -> rebuild and make -> parse round trips.
@@ -56,7 +56,6 @@ class TCPChecksumTests(unittest.TestCase):
     """Verifying and computing the TCP checksum."""
 
     def setUp(self) -> None:
-        reimport_once_per_class(self)
         from pcapkit.const.reg.transtype import TransType
         from pcapkit.corekit.checksum.internet import ChecksumStatus
         from pcapkit.protocols.internet.ipv4.protocol import IPv4

@@ -11,7 +11,7 @@ dissection reads the same for either length, so the argument is read where it
 is passed.
 
 Every case builds its own octets and reads no capture. Classes are imported
-inside each test, after :func:`~tests._support.reimport_once_per_class`.
+inside each test.
 
 """
 
@@ -20,8 +20,6 @@ import struct
 import unittest
 import unittest.mock
 import warnings
-
-from tests._support import reimport_once_per_class
 
 #: Little-endian global header: v2.4, snaplen 65535, Ethernet.
 GLOBAL = bytes.fromhex('d4c3b2a1' '0200' '0400' '00000000' '00000000' 'ffff0000' '01000000')
@@ -40,9 +38,6 @@ def _record(orig_len: 'int') -> 'bytes':
 
 class TestFrameReadCapLen(unittest.TestCase):
     """Pin that the dissector sees the captured octets of a truncated frame."""
-
-    def setUp(self) -> None:
-        reimport_once_per_class(self)
 
     def test_truncated_ipv4_header_is_raw_with_its_error(self) -> None:
         """The cut IPv4 header is kept as ``Raw`` naming the cut, with no warning.

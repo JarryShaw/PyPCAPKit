@@ -19,15 +19,12 @@ that packet data given as :data:`None` resolves to the fallback rather than rais
 
 
 Every case builds its own octets in memory and reads no capture. :mod:`pcapkit`
-is imported inside each test, after
-:func:`~tests._support.reimport_once_per_class`.
+is imported inside each test.
 
 """
 
 import unittest
 from typing import TYPE_CHECKING
-
-from tests._support import reimport_once_per_class
 
 if TYPE_CHECKING:
     from typing import Any, Literal
@@ -52,9 +49,6 @@ NRB_RECORD = bytes([127, 0, 0, 1]) + b'host\x00'
 
 class TestPCAPNGRawOptionByteOrder(unittest.TestCase):
     """Pin that a raw option or record area resolves the block's byte order."""
-
-    def setUp(self) -> None:
-        reimport_once_per_class(self)
 
     def _context(self, order: 'Literal["little", "big"]') -> 'Any':
         """A one-section context of ``order``, with one Ethernet interface."""

@@ -8,8 +8,7 @@ member that keeps the wire value. Bits 9 to 11, which pcapng-06 Table 5 defines
 (checksum not ready, checksum valid, TCP segmentation offloaded), are named
 instead of sitting in ``reserved``.
 
-:mod:`pcapkit` is imported inside each test, after
-:func:`~tests._support.reimport_once_per_class`.
+:mod:`pcapkit` is imported inside each test.
 
 """
 

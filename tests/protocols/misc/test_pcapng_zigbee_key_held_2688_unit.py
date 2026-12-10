@@ -11,8 +11,7 @@ the octets are unpacked as they are, :meth:`Schema.unpack` records the cut, and
 the warning the parse reported for that cut is not reported again.
 
 Each key is cut at every offset, and read past its fixed width as well.
-:mod:`pcapkit` is imported inside each test, after
-:func:`~tests._support.reimport_once_per_class`.
+:mod:`pcapkit` is imported inside each test.
 
 """
 

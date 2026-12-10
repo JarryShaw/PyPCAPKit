@@ -43,7 +43,9 @@ class VerifyUpperTestCase(unittest.TestCase):
     """Imports, exception-hook sentinels and helpers the tests share."""
 
     def setUp(self) -> None:
-        reimport_once_per_class(self)
+        # A loud error under the sentinels saves one as _previous_excepthook in
+        # pcapkit.utilities.exceptions, which pcapkit's hook hands other errors to.
+        reimport_once_per_class(self, restore=True)
         # NOTE: Imported before the sentinels go in, since importing pcapkit
         # outside development mode installs tbtrim's hook itself.
         from pcapkit.const.ipv6.routing import Routing

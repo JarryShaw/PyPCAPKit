@@ -305,7 +305,9 @@ class SchemaMetaReservedClassKwargsTests(unittest.TestCase):
     """
 
     def setUp(self) -> None:
-        reimport_once_per_class(self)
+        # _RenamedOption registers itself for opt_comment in every namespace of
+        # the PCAP-NG Option.registry.
+        reimport_once_per_class(self, restore=True)
 
     def test_each_reserved_keyword_raises_a_named_schema_error(self) -> None:
         """Every reserved keyword raises :exc:`SchemaError`, not a bare TypeError.

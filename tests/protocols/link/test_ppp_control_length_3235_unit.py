@@ -30,7 +30,6 @@ import unittest
 from typing import TYPE_CHECKING
 from unittest import mock
 
-from tests._support import reimport_once_per_class
 from tests.protocols._rebuild import reported
 
 if TYPE_CHECKING:
@@ -56,9 +55,6 @@ def session(ppp: bytes) -> bytes:
 
 class TestPPPControlLength(unittest.TestCase):
     """Parse, rebuild, construct, and a declared mimic, at PPP's control Length."""
-
-    def setUp(self) -> None:
-        reimport_once_per_class(self)
 
     def parse(self, data: bytes, name: str = 'PPP') -> 'Any':
         """``data`` parsed as ``name``, as a frame's link layer hands it on."""

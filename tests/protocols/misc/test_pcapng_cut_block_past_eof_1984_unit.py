@@ -11,8 +11,7 @@ is sized from the octets the file holds, at any declared length, so the
 block is reported as truncated as every other block type is, and extraction
 keeps the frames before it.
 
-:mod:`pcapkit` is imported inside each test, after
-:func:`~tests._support.reimport_once_per_class`.
+:mod:`pcapkit` is imported inside each test.
 
 """
 

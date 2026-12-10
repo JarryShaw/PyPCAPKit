@@ -10,8 +10,7 @@
   ``2001:4860:4860::8888`` and ``::1``, the IPv6 counterparts of the IPv4
   makers' ``8.8.8.8`` and ``127.0.0.1``.
 
-:mod:`pcapkit` is imported inside each test, after
-:func:`~tests._support.reimport_once_per_class`.
+:mod:`pcapkit` is imported inside each test.
 
 """
 

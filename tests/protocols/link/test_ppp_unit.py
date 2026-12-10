@@ -9,8 +9,7 @@ at header level. It is bound at LinkType PPP and PPP_HDLC in PCAP and PCAP-NG, a
 EtherType ``0x880B``, and as the payload of an L2TPv2 data message. Every octet
 string here is built by hand, and every layer rebuilds byte-exactly.
 
-Each test imports :mod:`pcapkit` itself, after
-:func:`~tests._support.reimport_once_per_class`.
+Each test imports :mod:`pcapkit` itself.
 
 """
 
@@ -19,8 +18,6 @@ import struct
 import tempfile
 import unittest
 import warnings
-
-from tests._support import reimport_once_per_class
 
 #: Test tier (#1958): per-protocol field tests, interpreter-independent pure Python.
 __tier__ = 'LATEST'
@@ -97,9 +94,6 @@ def _ipv4(proto: int, payload: bytes) -> bytes:
 
 class TestPPP(unittest.TestCase):
     """Pin the PPP layer: parse against RFC 1661 and 1662, build, and bind."""
-
-    def setUp(self) -> None:
-        reimport_once_per_class(self)
 
     def _parse(self, data: bytes, **state):  # type: ignore[no-untyped-def]
         """``data`` parsed as PPP, ``state`` as a frame's link layer hands it on."""

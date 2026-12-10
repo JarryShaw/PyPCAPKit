@@ -18,15 +18,12 @@ segment has to reproduce it:
   the value still fits in it.
 
 Every case builds its own octets in memory and reads no capture. :class:`TCP`
-is imported inside each test, after
-:func:`~tests._support.reimport_once_per_class`, not at module load.
+is imported inside each test, not at module load.
 
 """
 
 import datetime
 import unittest
-
-from tests._support import reimport_once_per_class
 
 #: Test tier (#1958): hand-picked round-trip cases, not a sweep.
 __tier__ = 'ALL'
@@ -71,9 +68,6 @@ def segment(octet12: 'int | None', option: str, payload: bytes = b'PAY') -> byte
 
 class TestTCPRoundTrip(unittest.TestCase):
     """Pin the wire form of the TCP header fields and options the audit flagged."""
-
-    def setUp(self) -> None:
-        reimport_once_per_class(self)
 
     def parse(self, name: str) -> 'tuple[bytes, object]':
         from pcapkit.protocols.transport.tcp.protocol import TCP

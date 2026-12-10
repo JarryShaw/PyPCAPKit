@@ -17,8 +17,7 @@ to its units.
 
 Every case builds its own blocks in memory and reads no capture.
 
-:mod:`pcapkit` is imported inside each test, after
-:func:`~tests._support.reimport_once_per_class`.
+:mod:`pcapkit` is imported inside each test.
 
 """
 

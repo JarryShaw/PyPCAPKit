@@ -10,14 +10,12 @@ value as the maximum for the link type (``pcapint_adjust_snapshot``), so a zero
 snaplen is no limit, as it is for PCAP-NG.
 
 Every case builds its own octets and reads no capture. Classes are imported
-inside each test, after :func:`~tests._support.reimport_once_per_class`.
+inside each test.
 
 """
 
 import io
 import unittest
-
-from tests._support import reimport_once_per_class
 
 #: Little-endian global header: v2.4, snaplen 0, Ethernet.
 GLOBAL_ZERO = bytes.fromhex('d4c3b2a1' '0200' '0400' '00000000' '00000000' '00000000' '01000000')
@@ -28,9 +26,6 @@ PACKET = b'\xde\xad\xbe\xef'
 
 class TestFrameSnaplenZero(unittest.TestCase):
     """Pin the ``incl_len`` default of :meth:`Frame.make` against the snaplen."""
-
-    def setUp(self) -> None:
-        reimport_once_per_class(self)
 
     def _frame(self, ghdr: bytes) -> 'object':
         from pcapkit.protocols.misc.pcap.frame.protocol import Frame

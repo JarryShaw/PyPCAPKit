@@ -16,7 +16,7 @@ import unittest
 from typing import TYPE_CHECKING
 
 from tests._support import VALUES as ENGINES
-from tests._support import WARNED, mimic, reimport_once_per_class
+from tests._support import WARNED, mimic
 from tests.protocols._rebuild import reported
 
 if TYPE_CHECKING:
@@ -73,9 +73,6 @@ def nested(name: str, items: bytes, kept: 'Optional[int]' = None) -> bytes:
 
 class CutPaddingTests(unittest.TestCase):
     """A last item cut inside its padding rebuilds, from its data, as captured."""
-
-    def setUp(self) -> None:
-        reimport_once_per_class(self)
 
     @staticmethod
     def parse(raw: bytes) -> 'Any':
@@ -202,9 +199,6 @@ class CutPaddingTests(unittest.TestCase):
 
 class RawPaddingLengthTests(unittest.TestCase):
     """:func:`~pcapkit.protocols.transport.sctp.schema.raw_padding_length` on parsed items."""
-
-    def setUp(self) -> None:
-        reimport_once_per_class(self)
 
     def test_a_parsed_item_counts_as_its_declared_octets(self) -> None:
         from pcapkit.protocols.transport.sctp.schema import SCTP, raw_padding_length

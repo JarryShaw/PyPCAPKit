@@ -8,8 +8,7 @@ the entry already stored warns that it is being overwritten. They apply the
 with is accepted back after an override, which undoes it.
 
 Every registry is process-wide, so each case runs under
-:func:`unittest.mock.patch.dict`. Classes are imported inside each test, after
-:func:`~tests._support.reimport_once_per_class`.
+:func:`unittest.mock.patch.dict`. Classes are imported inside each test.
 
 """
 
@@ -17,8 +16,6 @@ import importlib
 import unittest
 import warnings
 from unittest import mock
-
-from tests._support import reimport_once_per_class
 
 #: ``(registrar, registry)`` for each PCAP-NG parser registrar.
 SITES = (
@@ -39,9 +36,6 @@ def _make(*args: object, **kwargs: object) -> None:
 
 class TestPCAPNGRegistrarIdentity(unittest.TestCase):
     """Pin when a PCAP-NG parser registrar warns."""
-
-    def setUp(self) -> None:
-        reimport_once_per_class(self)
 
     def _each_site(self, check):  # type: ignore[no-untyped-def]
         """Run ``check(register, registry, code_of)`` for every site, each in its own ``subTest``.

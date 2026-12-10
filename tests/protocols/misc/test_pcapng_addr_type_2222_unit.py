@@ -11,8 +11,7 @@ the EUI one with ``size=8`` (#2614).
 Each case reaches the maker through the ``if_MACaddr`` or ``if_EUIaddr``
 option of an Interface Description Block.
 
-:mod:`pcapkit` is imported inside each test, after
-:func:`~tests._support.reimport_once_per_class`.
+:mod:`pcapkit` is imported inside each test.
 
 """
 

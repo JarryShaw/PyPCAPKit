@@ -34,7 +34,7 @@ import struct
 import tempfile
 import unittest
 
-from tests._support import close_extractor, reimport_once_per_class
+from tests._support import close_extractor
 
 RUNTIME_DEPS = ('tbtrim', 'aenum', 'chardet', 'dictdumper')
 HAS_RUNTIME = all(importlib.util.find_spec(name) is not None for name in RUNTIME_DEPS)
@@ -95,9 +95,6 @@ def make_pcap(case: 'unittest.TestCase', *frames: bytes) -> str:
 @unittest.skipUnless(HAS_RUNTIME, 'runtime dependencies not installed')
 class L2TPVersionTests(unittest.TestCase):
     """:class:`L2TPv2` parses version 2 and refuses everything else."""
-
-    def setUp(self) -> None:
-        reimport_once_per_class(self)
 
     def parse(self, data: bytes):
         """Parse ``data`` as :class:`L2TPv2` directly, with no dispatch."""

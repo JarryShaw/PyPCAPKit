@@ -14,8 +14,6 @@ from __future__ import annotations
 import importlib.util
 import unittest
 
-from tests._support import reimport_once_per_class
-
 #: Test tier (#1958): hand-picked round-trip cases, not a sweep.
 __tier__ = 'ALL'
 
@@ -52,9 +50,6 @@ def segment(options: 'bytes') -> 'bytes':
 @unittest.skipUnless(HAS_RUNTIME, 'runtime dependencies not installed')
 class TCPOptionsRoundTripUnitTests(unittest.TestCase):
     """TCP option lists survive a parse and ``from_data`` rebuild unchanged."""
-
-    def setUp(self) -> None:
-        reimport_once_per_class(self)
 
     def test_from_data_reproduces_captured_options(self) -> None:
         """A parsed segment rebuilds to its own octets, data offset included."""

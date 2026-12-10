@@ -23,7 +23,7 @@ import unittest
 import warnings
 from typing import TYPE_CHECKING
 
-from tests._support import mimic, reimport_once_per_class
+from tests._support import mimic
 from tests.foundation import _roundtrip as wire
 
 if TYPE_CHECKING:
@@ -103,9 +103,6 @@ def read(data: bytes) -> 'tuple[Any, list[str], list[tuple[bytes, list[str]]]]':
 
 class CCID3OptionLengthTests(unittest.TestCase):
     """A Loss Event Rate or Receive Rate Length other than 6 is warned of, and refused on a construction."""
-
-    def setUp(self) -> None:
-        reimport_once_per_class(self)
 
     def test_the_lookup_reaches_the_ccid_specific_codes(self) -> None:
         # Option names no CCID-specific code, so each is read as an unassigned member keyed by value.
@@ -204,9 +201,6 @@ class CCID3OptionLengthTests(unittest.TestCase):
 
 class CCID3OptionLengthMimicTests(unittest.TestCase):
     """Under ``PCAPKIT_MIMIC``, each engine's row of the Mimic Mode table."""
-
-    def setUp(self) -> None:
-        reimport_once_per_class(self)
 
     def test_every_engine_is_as_unset(self) -> None:
         from pcapkit.protocols.transport.dccp.protocol import DCCP

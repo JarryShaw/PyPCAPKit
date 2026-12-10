@@ -18,7 +18,6 @@ import unittest
 import warnings
 from unittest import mock
 
-from tests._support import reimport_once_per_class
 from tests.foundation import _roundtrip as wire
 
 #: Test tier (#1958): hand-picked parse -> rebuild and make -> parse round trips.
@@ -83,7 +82,6 @@ class DCCPTestCase(unittest.TestCase):
     """Imports shared by the DCCP tests."""
 
     def setUp(self) -> None:
-        reimport_once_per_class(self)
         from pcapkit.const.dccp.ack_vector_state import AckVectorState
         from pcapkit.const.dccp.drop_code import DropCode
         from pcapkit.const.dccp.feature import Feature

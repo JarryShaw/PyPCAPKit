@@ -5,8 +5,6 @@ import io
 import unittest
 import warnings
 
-from tests._support import reimport_once_per_class
-
 RUNTIME_DEPS = ('tbtrim', 'aenum', 'chardet', 'dictdumper')
 HAS_RUNTIME = all(importlib.util.find_spec(name) is not None for name in RUNTIME_DEPS)
 
@@ -21,9 +19,6 @@ MAGIC = {
 @unittest.skipUnless(HAS_RUNTIME, 'runtime dependencies not installed')
 class PCAPHeaderMakeDataMagicUnitTests(unittest.TestCase):
     """``Header._make_data`` keeps the byte order and resolution (GH-1125)."""
-
-    def setUp(self) -> None:
-        reimport_once_per_class(self)
 
     def test_make_data_keys_are_make_keywords(self) -> None:
         from pcapkit.protocols.misc.pcap.header.protocol import Header

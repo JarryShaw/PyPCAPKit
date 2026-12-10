@@ -9,8 +9,7 @@ the keys of the classes it reaches, and the registrars of it and of
 :class:`~pcapkit.protocols.link.frad.protocol.FRAD`'s and
 :class:`~pcapkit.protocols.link.netlink.protocol.Netlink`'s registries.
 
-Each test imports :mod:`pcapkit` itself, after
-:func:`~tests._support.reimport_once_per_class`.
+Each test imports :mod:`pcapkit` itself.
 
 """
 
@@ -18,15 +17,11 @@ import struct
 import unittest
 import warnings
 
-from tests._support import reimport_once_per_class
 from tests.protocols.link._linux_sll import CASES, IPV4, sll1, sll2
 
 
 class LinuxSLLRegistryTests(unittest.TestCase):
     """Pin ``LinuxSLL.__proto__`` and the dispatch it drives."""
-
-    def setUp(self) -> None:
-        reimport_once_per_class(self)
 
     def _versions(self):  # type: ignore[no-untyped-def]
         from pcapkit.protocols.link.linux_sll1.protocol import LinuxSLL1

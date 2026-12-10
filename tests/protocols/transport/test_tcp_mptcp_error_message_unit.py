@@ -36,7 +36,6 @@ from typing import TYPE_CHECKING
 
 import importlib.util
 
-from tests._support import reimport_once_per_class
 from tests.protocols.transport._mptcp import TCP_HEADER
 
 if TYPE_CHECKING:
@@ -96,9 +95,6 @@ def build_mptcp(*, syn: 'bool' = False, ack: 'bool' = False, **option: 'Any') ->
 
 @unittest.skipUnless(HAS_RUNTIME, 'runtime dependencies not installed')
 class TCPMPTCPErrorMessageUnitTests(unittest.TestCase):
-    def setUp(self) -> None:
-        reimport_once_per_class(self)
-
     def test_read_mptcp_join_message(self) -> None:
         """``_read_mptcp_join``'s fall-through, the message #649 was reported against.
 

@@ -8,8 +8,7 @@ The block body is kept as ``block_raw`` and written back at the declared length,
 as #1414 does for EPB/PB. A 12-octet SHB has no Byte-Order Magic and takes the
 byte order in which its Block Total Length reads as 12.
 
-:mod:`pcapkit` is imported inside each test, after
-:func:`~tests._support.reimport_once_per_class`.
+:mod:`pcapkit` is imported inside each test.
 
 """
 
@@ -17,8 +16,6 @@ import struct
 import unittest
 import warnings
 from typing import TYPE_CHECKING
-
-from tests._support import reimport_once_per_class
 
 if TYPE_CHECKING:
     from typing import Any
@@ -47,9 +44,6 @@ def _octets(name: 'str', endian: 'str') -> 'bytes':
 
 class TestPCAPNGShortSHBIDB(unittest.TestCase):
     """Pin that short SHBs and IDBs rebuild at the length they declare."""
-
-    def setUp(self) -> None:
-        reimport_once_per_class(self)
 
     def _kwargs(self, octets: 'bytes', endian: 'str') -> 'dict[str, Any]':
         """Constructor arguments for ``octets``, an SHB or a block in a section."""
