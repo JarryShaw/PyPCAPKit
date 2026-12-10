@@ -32,14 +32,27 @@ cd PyPCAPKit
 pip install -e .
 ```
 
-The extraction engines and plug-ins are optional extras:
+The optional features and the third-party engines install as extras, several at once if needed:
 
 ```shell
-pip install pypcapkit[DPKT]         # or Scapy, PyShark, PyPCAPFile, PyPCAP, PCAP_CT
-pip install pypcapkit[crypto]       # ESP decryption, HIP signature verification
-pip install pypcapkit[cli]          # command line interface
-pip install pypcapkit[all]          # core addons only: cli + crypto + NGAP (pycrate)
+pip install "pypcapkit[DPKT,crypto]"
 ```
+
+| Extra | Installs | For |
+|---|---|---|
+| `cli` | `emoji` | Emoji in the `--verbose` messages of `pcapkit-cli`, which are plain text without it |
+| `crypto` | `cryptography>=3.4`, capped `<46` on PyPy older than 3.11 | Decrypting [ESP](https://jarryshaw.github.io/PyPCAPKit/pcapkit/protocols/internet/esp.html#esp-algorithm-support) payloads, and verifying [HIP](https://jarryshaw.github.io/PyPCAPKit/pcapkit/protocols/internet/hip.html) signatures |
+| `NGAP` | `pycrate` | Decoding and constructing [NGAP](https://jarryshaw.github.io/PyPCAPKit/pcapkit/protocols/application/ngap.html) messages |
+| `all` | The requirements of `cli`, `crypto` and `NGAP` | Those features together, without any engine |
+| `DPKT` | `dpkt` | Extracting with [`engine='dpkt'`](https://jarryshaw.github.io/PyPCAPKit/pcapkit/foundation/engines/3rdparty.html#pcapkit.foundation.engines.dpkt.DPKT) |
+| `Scapy` | `scapy>=2.6.0` | Extracting with [`engine='scapy'`](https://jarryshaw.github.io/PyPCAPKit/pcapkit/foundation/engines/3rdparty.html#pcapkit.foundation.engines.scapy.Scapy) |
+| `PyShark` | `pyshark` | Extracting with [`engine='pyshark'`](https://jarryshaw.github.io/PyPCAPKit/pcapkit/foundation/engines/3rdparty.html#pcapkit.foundation.engines.pyshark.PyShark) |
+| `PyPCAP` | `pypcap`, on Python 3.11 or older | Extracting with [`engine='pypcap'`](https://jarryshaw.github.io/PyPCAPKit/pcapkit/foundation/engines/3rdparty.html#pcapkit.foundation.engines.pypcap.PyPCAP) |
+| `PCAP_CT` | `pcap-ct>=1.3.0b3` and `libpcap>=1.11.0b29`, on Python 3.10 or later | Extracting with [`engine='pcap_ct'`](https://jarryshaw.github.io/PyPCAPKit/pcapkit/foundation/engines/3rdparty.html#pcapkit.foundation.engines.pcap_ct.PCAP_CT) |
+| `PyPCAPFile` | `pypcapfile`, on Python 3.11 or older | Extracting with [`engine='pypcapfile'`](https://jarryshaw.github.io/PyPCAPKit/pcapkit/foundation/engines/3rdparty.html#pcapkit.foundation.engines.pypcapfile.PyPCAPFile) |
+
+`vendor`, `dev`, `docs` and `test` are for working on `pcapkit` itself, and are listed under
+[Extras](https://jarryshaw.github.io/PyPCAPKit/#extras) in the documentation.
 
 Some engines need more than `pip install` -- a `tshark` binary, a C compiler, `libpcap` headers, or
 an older interpreter -- and `pypcap` and `pcap-ct` must not be installed together. The

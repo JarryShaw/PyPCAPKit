@@ -152,29 +152,85 @@ user-local :file:`Pipfile.lock`:
    PIP_CACHE_DIR=$PWD/.pip-cache \
    pipenv install --skip-lock --dev
 
-The optional engines and addons install as extras:
+From conda, one ``noarch`` package serves every platform and Python, with the
+core functionality alone (:issue:`3133`). Its run requirements come from
+conda-forge:
 
 .. code-block:: shell
 
-   # for DPKT only
-   pip install pypcapkit[DPKT]
-   # for Scapy only
-   pip install pypcapkit[Scapy]
-   # for PyShark only
-   pip install pypcapkit[PyShark]
-   # for PyPCAPFile only
-   pip install pypcapkit[PyPCAPFile]
-   # for PyPCAP only -- builds from source, see below
-   pip install pypcapkit[PyPCAP]
-   # for pcap-ct only -- pure Python, works on 3.12+; never alongside PyPCAP
-   pip install pypcapkit[PCAP_CT]
-   # for ESP decryption and HIP signature verification
-   pip install pypcapkit[crypto]
-   # every core addon -- CLI display, ESP decryption, HIP signatures and
-   # NGAP decoding; no engine above is included
-   pip install pypcapkit[all]
-   # or explicitly
-   pip install pypcapkit emoji cryptography pycrate
+   conda install -c jarryshaw -c conda-forge pypcapkit
+
+An optional feature takes its package from ``pip`` in that environment, which
+:mod:`pcapkit` uses ahead of what it vendors. Naming the package installs that
+alone; an extra, such as ``pypcapkit[crypto]``, also installs the vendored
+``dictdumper`` and ``tbtrim`` again from PyPI:
+
+.. code-block:: shell
+
+   # NGAP decoding, ESP decryption, HIP signatures and the CLI display
+   pip install pycrate cryptography emoji
+   # an engine, such as DPKT
+   pip install dpkt
+
+.. _extras:
+
+------
+Extras
+------
+
+The optional features and the third-party engines install as extras, several at
+once if needed:
+
+.. code-block:: shell
+
+   pip install "pypcapkit[DPKT,crypto]"
+
+.. list-table::
+   :header-rows: 1
+   :widths: 14 40 46
+
+   * - Extra
+     - Installs
+     - For
+   * - ``cli``
+     - |emoji|_
+     - emoji in the ``--verbose`` messages of
+       :mod:`pcapkit-cli <pcapkit.__main__>`, which are plain text without it
+   * - ``crypto``
+     - ``cryptography>=3.4``, capped ``<46`` on PyPy older than 3.11
+     - decrypting :ref:`ESP <esp-algorithm-support>` payloads, and verifying
+       :doc:`HIP <pcapkit/protocols/internet/hip>` signatures
+   * - ``NGAP``
+     - |pycrate|_
+     - decoding and constructing :doc:`NGAP <pcapkit/protocols/application/ngap>`
+       messages
+   * - ``all``
+     - the requirements of ``cli``, ``crypto`` and ``NGAP``
+     - those features together, without any engine
+   * - ``DPKT``
+     - |dpkt|_
+     - extracting with
+       :class:`engine='dpkt' <pcapkit.foundation.engines.dpkt.DPKT>`
+   * - ``Scapy``
+     - ``scapy>=2.6.0``
+     - extracting with
+       :class:`engine='scapy' <pcapkit.foundation.engines.scapy.Scapy>`
+   * - ``PyShark``
+     - |pyshark|_
+     - extracting with
+       :class:`engine='pyshark' <pcapkit.foundation.engines.pyshark.PyShark>`
+   * - ``PyPCAP``
+     - |pypcap|_, on Python 3.11 or older
+     - extracting with
+       :class:`engine='pypcap' <pcapkit.foundation.engines.pypcap.PyPCAP>`
+   * - ``PCAP_CT``
+     - ``pcap-ct>=1.3.0b3`` and ``libpcap>=1.11.0b29``, on Python 3.10 or later
+     - extracting with
+       :class:`engine='pcap_ct' <pcapkit.foundation.engines.pcap_ct.PCAP_CT>`
+   * - ``PyPCAPFile``
+     - |pypcapfile|_, on Python 3.11 or older
+     - extracting with
+       :class:`engine='pypcapfile' <pcapkit.foundation.engines.pypcapfile.PyPCAPFile>`
 
 .. important::
 
@@ -206,33 +262,36 @@ Some engines need more than a ``pip install`` -- a :program:`tshark` binary, a C
 compiler and the `libpcap`_ headers, or an older interpreter.
 :ref:`engine-prerequisites` gives each constraint and its reason.
 
-The CLI needs the ``cli`` extra:
+The remaining extras are for working on :mod:`pcapkit` itself:
 
-.. code-block:: shell
+.. list-table::
+   :header-rows: 1
+   :widths: 14 40 46
 
-   pip install pypcapkit[cli]
-   # or explicitly
-   pip install pypcapkit emoji
-
-From conda, one ``noarch`` package serves every platform and Python, with the
-core functionality alone (:issue:`3133`). Its run requirements come from
-conda-forge:
-
-.. code-block:: shell
-
-   conda install -c jarryshaw -c conda-forge pypcapkit
-
-An optional feature takes its package from ``pip`` in that environment, which
-:mod:`pcapkit` uses ahead of what it vendors. Naming the package installs that
-alone; an extra, such as ``pypcapkit[crypto]``, also installs the vendored
-``dictdumper`` and ``tbtrim`` again from PyPI:
-
-.. code-block:: shell
-
-   # NGAP decoding, ESP decryption, HIP signatures and the CLI display
-   pip install pycrate cryptography emoji
-   # an engine, such as DPKT
-   pip install dpkt
+   * - Extra
+     - Installs
+     - For
+   * - ``vendor``
+     - ``requests[socks]``, ``beautifulsoup4[html5lib]`` and |pycrate|_
+     - the :mod:`pcapkit.vendor` crawlers, run as :program:`pcapkit-vendor`,
+       which regenerate :mod:`pcapkit.const`
+   * - ``dev``
+     - |dpkt|_, ``scapy>=2.6.0``, |pyshark|_, |pypcapfile|_ on Python 3.11 or
+       older, ``requests[socks]`` and ``beautifulsoup4[html5lib]``
+     - pylint, mypy and autodoc, which resolve the engine and crawler imports;
+       installed as ``.[all,dev]``
+   * - ``docs``
+     - ``Sphinx>=7.3``, ``furo``, ``sphinx-autodoc-typehints`` pinned to the
+       version in :file:`docs/requirements.txt`, ``sphinxext-opengraph``,
+       ``sphinx-copybutton``, ``sphinxcontrib-mermaid``, ``typing-extensions``
+       and ``mypy-extensions``
+     - building these docs, and the tests that run Sphinx
+   * - ``test``
+     - ``pytest>=8``, ``pytest-xdist>=3.6.1``, ``pytest-timeout``,
+       ``typing-extensions``, |requests|_, ``beautifulsoup4``, ``isort``,
+       ``PyYAML`` and ``markdown-it-py``, with ``psutil`` and ``lxml`` on
+       CPython only
+     - running :doc:`the test suite <contributing/testing>`
 
 Documentation Versions
 ======================
