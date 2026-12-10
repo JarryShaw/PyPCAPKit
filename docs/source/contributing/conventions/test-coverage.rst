@@ -179,6 +179,13 @@ Running the Tests
    the suite's time (:issue:`1065`). Both live in :file:`tests/_support.py`; pass
    ``restore=True`` when the class must leave :data:`sys.modules` as it found it.
 
+   Most classes need no import of their own: they call nothing and run on the shared
+   import. A class needs one when it tests lazy module ``__getattr__`` behaviour or
+   state the import itself installs, or when it grows registries:
+   ``PackageGetattrTests`` in :file:`tests/const/test_const_apptype_lazy_1538_unit.py`
+   calls the helper, because its hooks must load app-type registries the shared
+   import already holds.
+
    A class whose tests each need their own import purges in ``setUp`` instead of
    calling the helper, and says why in a comment there: ``ConstEnumRegisterFallbackTests``
    in :file:`tests/const/test_const_enum_builtin_parity.py` does, because a lookup in

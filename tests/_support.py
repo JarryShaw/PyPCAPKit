@@ -1254,7 +1254,10 @@ _CLASS_IMPORT = '_pcapkit_class_import'
 def reimport_once_per_class(test: 'unittest.TestCase', restore: bool = False) -> None:
     """Give ``test``'s class one fresh :mod:`pcapkit` import, shared by its tests.
 
-    GitHub issue #1065. Call this from ``setUp`` in place of
+    GitHub issue #1065. A class calls this from ``setUp`` only when it needs its
+    own import of :mod:`pcapkit`; a class that needs none calls nothing and runs
+    on the session import under :program:`pytest`, or under plain :mod:`unittest`
+    on whatever import is current. The helper is the per-class form of a per-test
     :func:`purge_modules`, under which every test re-imports the package -- about
     0.67s and 329 modules each, some 85% of the suite's serial time. The first
     test of the class purges, and the class keeps what its tests import; every
@@ -1265,9 +1268,11 @@ def reimport_once_per_class(test: 'unittest.TestCase', restore: bool = False) ->
 
     A purge in ``setUpClass`` would not do this under :program:`pytest`.
     :func:`tests.conftest.restore_module_table` swaps the region back to its
-    session-wide pin before every test, so such a class would run on the shared
-    import that every other class mutates as well -- the cross-class leakage a
-    private import rules out.
+    session-wide pin before every test, so such a class would run on the session
+    import, as a class without this call does. The restore puts back that
+    import's entries in :data:`sys.modules`, not the state of its module objects,
+    which every such class shares -- the cross-class leakage a private import
+    rules out.
 
     Under plain :mod:`unittest`, unless ``restore`` is set, the import is also
     left in place after the class finishes, as a per-test purge leaves the last
