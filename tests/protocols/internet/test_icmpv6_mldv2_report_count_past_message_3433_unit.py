@@ -19,18 +19,16 @@ checks. Every case builds its own octets, so this is the unit tier.
 """
 from __future__ import annotations
 
-import importlib.util
 import io
 import ipaddress
 import re
 import unittest
 from typing import TYPE_CHECKING
 
-from tests._support import reimport_once_per_class
+from tests._support import HAS_DPKT, mimic, reimport_once_per_class
 from tests.protocols._rebuild import reported
 from tests.protocols.internet.test_icmpv6_mld_2812_unit import SOURCE_1, SOURCE_2
 from tests.protocols.internet.test_icmpv6_mld_2812_unit import ipv6 as mld_ipv6
-from tests.protocols.internet.test_icmpv6_mldv2_count_past_message_3418_unit import mimic
 from tests.protocols.internet.test_icmpv6_scapy_report_sources_3414_unit import (LEADING, LEADING_OCTETS, record,
                                                                                   report)
 
@@ -39,9 +37,6 @@ if TYPE_CHECKING:
 
 #: Test tier (#1958): one rule of one protocol, case by case, under a process variable.
 __tier__ = 'LATEST'
-
-#: Whether DPKT is installed, for :meth:`ReportCountPastTheMessageTests.test_the_installed_dpkt_reads_no_mld_message`.
-HAS_DPKT = importlib.util.find_spec('dpkt') is not None
 
 #: The values that follow the RFC here.
 UNSET = (None, 'dpkt')

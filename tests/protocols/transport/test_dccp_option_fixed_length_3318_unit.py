@@ -18,19 +18,17 @@ this is the unit tier.
 """
 from __future__ import annotations
 
-import contextlib
 import re
 import struct
 import unittest
 import warnings
 from typing import TYPE_CHECKING
-from unittest import mock
 
-from tests._support import reimport_once_per_class
+from tests._support import mimic, reimport_once_per_class
 from tests.foundation import _roundtrip as wire
 
 if TYPE_CHECKING:
-    from typing import Any, Iterator, Optional
+    from typing import Any, Iterator
 
 #: Test tier (#1958): a per-protocol table of one rule per case.
 __tier__ = 'LATEST'
@@ -70,15 +68,6 @@ def cases(table: 'dict[int, tuple[int, ...]]') -> 'Iterator[tuple[int, int, byte
     for code, lengths in table.items():
         for length in lengths:
             yield code, length, packet(option(code, length))
-
-
-@contextlib.contextmanager
-def mimic(value: 'Optional[str]') -> 'Iterator[None]':
-    """Set :data:`pcapkit.utilities.config.MIMIC` to ``value``."""
-    from pcapkit.utilities import config
-
-    with mock.patch.object(config, 'MIMIC', value):
-        yield
 
 
 def protocol_warnings(caught: 'list[warnings.WarningMessage]') -> 'list[str]':

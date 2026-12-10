@@ -23,14 +23,14 @@ import struct
 import unittest
 from typing import TYPE_CHECKING
 
-from tests._support import skip_unless_pinned
+from tests._support import HAS_SCAPY, OTHERS, mimic, skip_unless_pinned
 from tests.protocols._rebuild import reported
 from tests.protocols.internet.test_icmpv6_mld_2812_unit import ipv6 as mld_ipv6
 from tests.protocols.internet.test_icmpv6_mldv2_scapy_cut_ahead_3471_unit import CutTestCase
 from tests.protocols.internet.test_icmpv6_nd_code_3472_unit import message as coded
 from tests.protocols.internet.test_icmpv6_nd_scapy_capture_cut_3450_unit import SOLICITATION
 from tests.protocols.internet.test_icmpv6_nd_scapy_even_length_3498_unit import ADVERTISEMENT
-from tests.protocols.internet.test_icmpv6_scapy_address_lists_3407_unit import HAS_SCAPY, SLLA, mimic
+from tests.protocols.internet.test_icmpv6_scapy_address_lists_3407_unit import SLLA
 from tests.protocols.internet.test_icmpv6_scapy_link_layer_address_3415_unit import HEADS
 
 if TYPE_CHECKING:
@@ -39,9 +39,6 @@ if TYPE_CHECKING:
 #: Test tier (#1958): one process variable's switch at one site, and a sweep of every cut,
 #: interpreter-independent pure Python.
 __tier__ = 'LATEST'
-
-#: The values other than ``scapy``.
-OTHERS = (None, 'wireshark', 'dpkt')
 
 #: Each message ahead of its options, by its type: RFC 4861's and RFC 3122's.
 FIXED = {

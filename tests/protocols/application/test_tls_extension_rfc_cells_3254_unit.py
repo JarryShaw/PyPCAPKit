@@ -26,16 +26,16 @@ does.
 """
 from __future__ import annotations
 
-import contextlib
 import unittest
 from typing import TYPE_CHECKING
-from unittest import mock
 
-from tests._support import reimport_once_per_class
+from tests._support import mimic, reimport_once_per_class
+from tests.protocols.application._tls import ext as _ext
+from tests.protocols.application._tls import vec as _vec
 from tests.utilities._harness import capture
 
 if TYPE_CHECKING:
-    from typing import Any, Iterator, Optional
+    from typing import Any, Optional
 
 #: Test tier (#1958): hand-picked round-trip cases, not a sweep.
 __tier__ = 'ALL'
@@ -52,23 +52,6 @@ SCTS = b'\x00\x04' + b'\x00\x02' + b'\xab\xcd'
 ALGORITHMS = b'\x04' + b'\x00\x02\x00\x01'
 #: ``max_early_data_size`` of 16384, a ``uint32``.
 MAX_EARLY = b'\x00\x00\x40\x00'
-
-
-def _ext(code: int, data: bytes) -> bytes:
-    return code.to_bytes(2, 'big') + len(data).to_bytes(2, 'big') + data
-
-
-def _vec(data: bytes, width: int = 2) -> bytes:
-    return len(data).to_bytes(width, 'big') + data
-
-
-@contextlib.contextmanager
-def mimic(value: 'Optional[str]') -> 'Iterator[None]':
-    """Set :data:`pcapkit.utilities.config.MIMIC` to ``value``."""
-    from pcapkit.utilities import config
-
-    with mock.patch.object(config, 'MIMIC', value):
-        yield
 
 
 def _proto(*, dtls: bool) -> 'Any':

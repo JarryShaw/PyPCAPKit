@@ -36,8 +36,9 @@ import warnings
 from typing import TYPE_CHECKING
 from unittest import mock
 
-from tests._support import reimport_once_per_class, skip_unless_pinned
+from tests._support import HAS_SCAPY, OTHERS, mimic, reimport_once_per_class, skip_unless_pinned
 from tests.protocols._rebuild import reported
+from tests.protocols.application._tls import HRR_RANDOM, ext, handshake, vec
 
 if TYPE_CHECKING:
     from typing import Any, Callable, Iterator, Optional
@@ -45,11 +46,7 @@ if TYPE_CHECKING:
 #: Test tier (#1958): one process variable's switch at one site, pure Python.
 __tier__ = 'LATEST'
 
-HAS_SCAPY = importlib.util.find_spec('scapy') is not None
 HAS_CRYPTOGRAPHY = importlib.util.find_spec('cryptography') is not None
-
-#: The values that read each hello on.
-OTHERS = (None, 'wireshark', 'dpkt')
 
 #: The hellos whose body is too short for its first field, by case, and what ``wireshark`` does
 #: with each, which #3447 has unset warn of and tests in its own module.
@@ -99,24 +96,6 @@ def reports(value: 'Optional[str]', hello: str, *, dtls: bool = False) -> bool:
     if (hello not in SHORT and hello not in MISMATCHED) or (value == 'dpkt' and not dtls):
         return False
     return value != 'wireshark' or SHORT.get(hello) != 'accept'
-
-#: The ``random`` of a ``HelloRetryRequest`` (RFC 9846 section 4.2.3).
-HRR_RANDOM = bytes.fromhex('cf21ad74e59a6111be1d8c021e65b891c2a211167abb8c5e079e09e2c8a8339c')
-
-
-def vec(data: bytes, width: int = 2) -> bytes:
-    """A TLS vector of ``data`` with a ``width``-octet length."""
-    return len(data).to_bytes(width, 'big') + data
-
-
-def ext(code: int, body: bytes) -> bytes:
-    """An extension of type ``code``."""
-    return code.to_bytes(2, 'big') + vec(body)
-
-
-def handshake(msg_type: int, body: bytes) -> bytes:
-    """A handshake message of ``msg_type``."""
-    return bytes([msg_type]) + len(body).to_bytes(3, 'big') + body
 
 
 def tls_record(*messages: bytes) -> bytes:
@@ -315,15 +294,6 @@ def dtls_record(hello: str) -> bytes:
         fields = fields[:35] + vec(b'', 1) + fields[35:]
     message = bytes([msg_type]) + len(fields).to_bytes(3, 'big') + bytes(5) + len(fields).to_bytes(3, 'big')
     return b'\x16\xfe\xfd' + bytes(8) + vec(message + fields)
-
-
-@contextlib.contextmanager
-def mimic(value: 'Optional[str]') -> 'Iterator[None]':
-    """Set :data:`pcapkit.utilities.config.MIMIC` to ``value``."""
-    from pcapkit.utilities import config
-
-    with mock.patch.object(config, 'MIMIC', value):
-        yield
 
 
 @contextlib.contextmanager

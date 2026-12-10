@@ -24,7 +24,7 @@ import struct
 import unittest
 from typing import TYPE_CHECKING
 
-from tests._support import reimport_once_per_class
+from tests._support import WARNED, reimport_once_per_class
 from tests.protocols._rebuild import reported
 
 if TYPE_CHECKING:
@@ -32,9 +32,6 @@ if TYPE_CHECKING:
 
 #: Test tier (#1958): hand-picked round trips of each reader changed.
 __tier__ = 'ALL'
-
-#: What a parse of an item whose Length disagrees with its fields warns.
-WARNED = 'has an option whose Length disagrees with its fields: '
 
 
 def tcp(options: bytes, flags: int = 0x02) -> bytes:

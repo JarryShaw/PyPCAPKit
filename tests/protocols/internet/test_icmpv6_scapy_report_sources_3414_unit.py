@@ -23,11 +23,11 @@ import ipaddress
 import unittest
 from typing import TYPE_CHECKING
 
-from tests._support import skip_unless_pinned
+from tests._support import HAS_SCAPY, OTHERS, mimic, skip_unless_pinned
 from tests.protocols._rebuild import reported
 from tests.protocols.internet.test_icmpv6_mld_2812_unit import GROUP, SOURCE_1, SOURCE_2
 from tests.protocols.internet.test_icmpv6_mld_2812_unit import ipv6 as mld_ipv6
-from tests.protocols.internet.test_icmpv6_scapy_address_lists_3407_unit import HAS_SCAPY, ReadTestCase, mimic
+from tests.protocols.internet.test_icmpv6_scapy_address_lists_3407_unit import ReadTestCase
 
 if TYPE_CHECKING:
     from typing import Any, Optional
@@ -35,9 +35,6 @@ if TYPE_CHECKING:
 #: Test tier (#1958): one process variable's switch at one site, interpreter-independent
 #: pure Python.
 __tier__ = 'LATEST'
-
-#: The values other than ``scapy``.
-OTHERS = (None, 'wireshark', 'dpkt')
 
 #: The values that read a short source list on its own as a cut.
 CUT = (None, 'dpkt')

@@ -21,9 +21,10 @@ import contextlib
 import unittest
 import warnings
 from typing import TYPE_CHECKING
-from unittest import mock
 
-from tests._support import reimport_once_per_class
+from tests._support import mimic, reimport_once_per_class
+from tests.protocols.application._tls import HRR_RANDOM as HRR
+from tests.protocols.application._tls import ext, vec
 
 if TYPE_CHECKING:
     from typing import Any, Callable, Iterator, Optional
@@ -37,19 +38,6 @@ CH, SH, EE = 1, 2, 8
 DECODED = {CH, SH, EE}
 #: The record version and a ``ServerHello``'s ``legacy_version``, DTLS 1.2's.
 DTLS12 = b'\xfe\xfd'
-#: A ``HelloRetryRequest``'s ``random``, SHA-256 of ``HelloRetryRequest`` (RFC 9846, section 4.2.3).
-HRR = bytes.fromhex('cf21ad74e59a6111be1d8c021e65b891c2a211167abb8c5e079e09e2c8a8339c')
-#: The mimic values, unset first.
-VALUES = (None, 'wireshark', 'dpkt', 'scapy')
-
-
-@contextlib.contextmanager
-def mimic(value: 'Optional[str]') -> 'Iterator[None]':
-    """Set :data:`pcapkit.utilities.config.MIMIC` to ``value``."""
-    from pcapkit.utilities import config
-
-    with mock.patch.object(config, 'MIMIC', value):
-        yield
 
 
 @contextlib.contextmanager
@@ -62,16 +50,6 @@ def reported() -> 'Iterator[list[str]]':
         warnings.simplefilter('always')
         yield messages
     messages.extend(str(item.message) for item in caught if issubclass(item.category, ProtocolWarning))
-
-
-def vec(data: bytes, width: int) -> bytes:
-    """A TLS vector of ``data`` with a ``width``-octet length."""
-    return len(data).to_bytes(width, 'big') + data
-
-
-def ext(code: int, body: bytes) -> bytes:
-    """An extension of type ``code``."""
-    return code.to_bytes(2, 'big') + vec(body, 2)
 
 
 #: A ``supported_versions`` selecting DTLS 1.3, as a ``ServerHello`` or ``HelloRetryRequest`` carries it.

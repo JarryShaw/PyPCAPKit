@@ -25,29 +25,23 @@ it does. Every octet string is built here.
 """
 from __future__ import annotations
 
-import contextlib
-import importlib.util
 import io
 import random
 import unittest
 from typing import TYPE_CHECKING
-from unittest import mock
 
-from tests._support import reimport_once_per_class
+from tests._support import HAS_SCAPY, mimic, reimport_once_per_class
 from tests.protocols._rebuild import reported
 from tests.protocols.internet.test_icmpv6_dnssl_scapy_own_labels_3331_unit import m2i, random_names, text
 from tests.protocols.internet.test_icmpv6_dnssl_wireshark_name_3304_unit import MTU, RA, dnssl, ipv6, label, pointer
 from tests.protocols.internet.test_icmpv6_dnssl_wireshark_own_labels_3326_unit import BODY
 
 if TYPE_CHECKING:
-    from typing import Any, Iterator, Optional
+    from typing import Any, Optional
 
 #: Test tier (#1958): per-protocol field tests and a process variable's switch at one
 #: site, interpreter-independent pure Python.
 __tier__ = 'LATEST'
-
-#: Whether Scapy is installed, for :meth:`TestDNSSLScapyNameChars.test_the_installed_scapy_agrees`.
-HAS_SCAPY = importlib.util.find_spec('scapy') is not None
 
 #: The values that read such a name by its octets.
 OCTETS = (None, 'dpkt', 'wireshark')
@@ -88,14 +82,6 @@ class TestDNSSLScapyNameChars(unittest.TestCase):
     def setUp(self) -> None:
         reimport_once_per_class(self)
 
-    @contextlib.contextmanager
-    def mimic(self, value: 'Optional[str]') -> 'Iterator[None]':
-        """Set :data:`pcapkit.utilities.config.MIMIC` to ``value``."""
-        from pcapkit.utilities import config
-
-        with mock.patch.object(config, 'MIMIC', value):
-            yield
-
     def parse(self, packet: bytes) -> 'Any':
         """``packet`` parsed on its own."""
         from pcapkit.protocols.internet.icmpv6.protocol import ICMPv6
@@ -117,7 +103,7 @@ class TestDNSSLScapyNameChars(unittest.TestCase):
 
     def read(self, packet: bytes, value: 'Optional[str]' = 'scapy') -> 'tuple[Any, Any]':
         """``packet`` under ``value``: its layer and DNSSL option, reporting nothing."""
-        with self.mimic(value):
+        with mimic(value):
             with reported() as messages:
                 layer = self.parse(packet)
         self.assertEqual(messages, [])
@@ -126,7 +112,7 @@ class TestDNSSLScapyNameChars(unittest.TestCase):
     def assertRebuilds(self, layer: 'Any') -> None:  # pylint: disable=invalid-name
         """``layer`` rebuilt under ``scapy`` from its data model and its dict, silently and byte-exactly."""
         for path, data in (('model', layer.info), ('dict', layer.info.to_dict())):
-            with self.subTest(path=path), self.mimic('scapy'):
+            with self.subTest(path=path), mimic('scapy'):
                 with reported() as messages:
                     rebuilt = type(layer).from_data(data)
                 self.assertEqual((rebuilt.data.hex(), rebuilt.info, messages), (layer.data.hex(), layer.info, []))
@@ -159,7 +145,7 @@ class TestDNSSLScapyNameChars(unittest.TestCase):
         self.assertEqual(layer.info.options[5].mtu, 1500)
         self.assertRebuilds(layer)
         frame = ipv6(packet)
-        with self.mimic('scapy'), reported() as messages:
+        with mimic('scapy'), reported() as messages:
             outer = IPv6(io.BytesIO(frame), len(frame))
         self.assertEqual((outer.payload.info.options[31].domain_names, messages), (expected, []))
         self.assertRebuilds(outer)
@@ -228,13 +214,13 @@ class TestDNSSLScapyNameChars(unittest.TestCase):
                 ([{'data': POINTED_ON[:-5]}, 'net'], RA + dnssl(POINTED_ON)),
         ):
             with self.subTest(given=given):
-                with self.mimic('scapy'), reported() as messages:
+                with mimic('scapy'), reported() as messages:
                     made = self.build(given)
                 self.assertEqual((made.data.hex(), messages), (packet.hex(), []))
                 self.assertEqual(made.info, self.read(packet)[0].info)
                 self.assertRebuilds(made)
                 for value in OCTETS:
-                    with self.subTest(mimic=value), self.mimic(value), reported():
+                    with self.subTest(mimic=value), mimic(value), reported():
                         with self.assertRaises(ProtocolError):
                             self.build(given)
                         with self.assertRaises(ProtocolError):
@@ -242,12 +228,12 @@ class TestDNSSLScapyNameChars(unittest.TestCase):
 
         # A name given as text is written by its octets, which m2i reads by characters.
         for value in ('scapy', *OCTETS):
-            with self.subTest(given='text', mimic=value), self.mimic(value), reported() as messages:
+            with self.subTest(given='text', mimic=value), mimic(value), reported() as messages:
                 made = self.build(['a\\255b'])
             self.assertEqual((made.data.hex(), messages), ((RA + dnssl(ISSUE)).hex(), []))
             self.assertEqual(made.info, self.read(RA + dnssl(ISSUE), value)[0].info)
 
-        with self.mimic('scapy'), reported():
+        with mimic('scapy'), reported():
             for given, kwargs, error in (
                     ([{'data': b'\x04\xff\x00\x01a\x00'}], {}, 'is not one name as Scapy reads it'),
                     (['net'], {'padding': POINTED + bytes(3)}, 'invalid padding'),
@@ -271,7 +257,7 @@ class TestDNSSLScapyNameChars(unittest.TestCase):
                 layer, read = self.read(packet)
                 self.assertRebuilds(layer)
                 self.assertHeld(read, option[8:])
-                with self.mimic(None), reported():
+                with mimic(None), reported():
                     unset = self.parse(packet).info.options[31]
                 self.assertTrue(all(isinstance(name, str) for name in unset.domain_names))
             pos = 0

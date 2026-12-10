@@ -18,17 +18,17 @@ Unset, and with ``dpkt`` or ``scapy``, the body stays raw: RFC 9846 section 4.5.
 """
 from __future__ import annotations
 
-import contextlib
 import unittest
 import warnings
 from typing import TYPE_CHECKING
-from unittest import mock
 
-from tests._support import reimport_once_per_class
+from tests._support import mimic, reimport_once_per_class
+from tests.protocols.application._tls import ext as _ext
+from tests.protocols.application._tls import vec as _vec
 from tests.utilities._harness import capture
 
 if TYPE_CHECKING:
-    from typing import Any, Iterator, Optional
+    from typing import Any, Optional
 
 #: Test tier (#1958): hand-picked round-trip cases, not a sweep.
 __tier__ = 'ALL'
@@ -39,14 +39,6 @@ CH, SH, EE = 1, 2, 8
 RESPONDER = b'\xa2\x06\x04\x04' + b'\x01\x02\x03\x04'
 #: OCSP request ``Extensions``: an empty SEQUENCE, as far as the framing cares.
 EXTENSIONS = b'\x30\x00'
-
-
-def _ext(code: int, data: bytes) -> bytes:
-    return code.to_bytes(2, 'big') + len(data).to_bytes(2, 'big') + data
-
-
-def _vec(data: bytes, width: int = 2) -> bytes:
-    return len(data).to_bytes(width, 'big') + data
 
 
 def _item(status_type: int, request: bytes, request_length: 'Optional[int]' = None) -> bytes:
@@ -60,15 +52,6 @@ REQUEST = _vec(_vec(RESPONDER)) + _vec(EXTENSIONS)
 BARE = _vec(b'') + _vec(b'')
 #: A list of an ``ocsp_multi`` item, an ``ocsp`` one, and one of an unassigned type, 7, with no request.
 LIST = _vec(_item(2, REQUEST) + _item(1, BARE) + _item(7, b''))
-
-
-@contextlib.contextmanager
-def mimic(value: 'Optional[str]') -> 'Iterator[None]':
-    """Set :data:`pcapkit.utilities.config.MIMIC` to ``value``."""
-    from pcapkit.utilities import config
-
-    with mock.patch.object(config, 'MIMIC', value):
-        yield
 
 
 def _proto(*, dtls: bool) -> 'Any':

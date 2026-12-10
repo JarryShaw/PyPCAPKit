@@ -22,14 +22,14 @@ an installed Scapy.
 from __future__ import annotations
 
 import contextlib
-import importlib.util
 import random
 import unittest
 import warnings
 from typing import TYPE_CHECKING
-from unittest import mock
 
-from tests._support import reimport_once_per_class
+from tests._support import HAS_SCAPY, mimic, reimport_once_per_class
+from tests.protocols.application._tls import ext as _ext
+from tests.protocols.application._tls import vec as _vec
 from tests.utilities._harness import capture
 
 if TYPE_CHECKING:
@@ -38,8 +38,6 @@ if TYPE_CHECKING:
 #: Test tier (#1958): hand-picked round-trip cases, not a sweep.
 __tier__ = 'ALL'
 
-HAS_SCAPY = importlib.util.find_spec('scapy') is not None
-
 #: Handshake message codes (RFC 9846 section 4), of messages Scapy reads extensions in (#3264).
 CH, SH, CT = 1, 2, 11
 MESSAGES = (CH, SH, CT)
@@ -47,14 +45,6 @@ MESSAGES = (CH, SH, CT)
 RESPONDER = b'\xa2\x06\x04\x04' + b'\x01\x02\x03\x04'
 #: OCSP request ``Extensions``: an empty SEQUENCE, as far as the framing cares.
 EXTENSIONS = b'\x30\x00'
-
-
-def _vec(data: bytes, width: int = 2) -> bytes:
-    return len(data).to_bytes(width, 'big') + data
-
-
-def _ext(code: int, data: bytes) -> bytes:
-    return code.to_bytes(2, 'big') + _vec(data)
 
 
 #: Lists that are not ``ResponderID`` items, and the ``request_extensions`` after each.
@@ -86,15 +76,6 @@ RAW = (
     ('ocsp_multi', 5, b'\x02' + _vec(b'\x00\x05\xaa') + _vec(b'')),
     ('status_request_v2', 17, _vec(b'\x01' + _vec(_vec(b'\x00\x05\xaa') + _vec(b'')))),
 )
-
-
-@contextlib.contextmanager
-def mimic(value: 'Optional[str]') -> 'Iterator[None]':
-    """Set :data:`pcapkit.utilities.config.MIMIC` to ``value``."""
-    from pcapkit.utilities import config
-
-    with mock.patch.object(config, 'MIMIC', value):
-        yield
 
 
 @contextlib.contextmanager

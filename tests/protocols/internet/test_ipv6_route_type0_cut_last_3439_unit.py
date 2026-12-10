@@ -14,25 +14,20 @@ builds its own octets, so this is the unit tier.
 from __future__ import annotations
 
 import contextlib
-import importlib.util
 import ipaddress
 import unittest
 import warnings
 from typing import TYPE_CHECKING
 from unittest import mock
 
-from tests._support import reimport_once_per_class, skip_unless_pinned
+from tests._support import HAS_DPKT, HAS_SCAPY, mimic, reimport_once_per_class, skip_unless_pinned
 from tests.foundation import _roundtrip as wire
 
 if TYPE_CHECKING:
-    from typing import Any, Iterator, Optional
+    from typing import Any, Iterator
 
 #: Test tier (#1958): one rule of one protocol, case by case.
 __tier__ = 'LATEST'
-
-#: Whether Scapy and dpkt are installed, for the tests checking them themselves.
-HAS_SCAPY = importlib.util.find_spec('scapy') is not None
-HAS_DPKT = importlib.util.find_spec('dpkt') is not None
 
 #: A TCP segment of 20 octets, its checksum zero.
 TCP = wire.tcp(b'', seq=1, ack=1)
@@ -53,15 +48,6 @@ def last_whole(hdr_ext_len: int) -> 'ipaddress.IPv6Address':
     """The last whole address of :func:`type0`."""
     count = hdr_ext_len // 2
     return ipaddress.IPv6Address(ADDRESSES[16 * (count - 1):16 * count])
-
-
-@contextlib.contextmanager
-def mimic(value: 'Optional[str]') -> 'Iterator[None]':
-    """Set :data:`pcapkit.utilities.config.MIMIC` to ``value``."""
-    from pcapkit.utilities import config
-
-    with mock.patch.object(config, 'MIMIC', value):
-        yield
 
 
 @contextlib.contextmanager

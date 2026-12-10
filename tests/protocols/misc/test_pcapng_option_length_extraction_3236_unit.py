@@ -30,7 +30,7 @@ import tempfile
 import unittest
 from typing import TYPE_CHECKING
 
-from tests._support import reimport_once_per_class
+from tests._support import WARNED, reimport_once_per_class
 from tests.protocols._rebuild import reported
 
 if TYPE_CHECKING:
@@ -83,9 +83,6 @@ FIXED_LENGTHS = {
     'nrb_record_ipv4': (('records',), (1,), 4, True),
     'nrb_record_ipv6': (('records',), (2,), 16, True),
 }
-
-#: What a parse of an option whose Length disagrees with its fields warns.
-WARNED = 'has an option whose Length disagrees with its fields: '
 
 #: The code and octets of a well-formed item to follow the one swept, for each area: an
 #: ``opt_comment`` of four octets, and a record of an unassigned type.

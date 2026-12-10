@@ -25,29 +25,22 @@ octet string is built here.
 """
 from __future__ import annotations
 
-import contextlib
-import importlib.util
 import random
 import re
 import struct
 import unittest
 from typing import TYPE_CHECKING
-from unittest import mock
 
-from tests._support import reimport_once_per_class
+from tests._support import HAS_DPKT, HAS_SCAPY, mimic, reimport_once_per_class
 from tests.protocols._rebuild import reported
 from tests.protocols.internet.test_icmpv6_dnssl_wireshark_name_3304_unit import LONG, get_dns_name
 
 if TYPE_CHECKING:
-    from typing import Any, Iterator, Optional
+    from typing import Any, Optional
 
 #: Test tier (#1958): per-protocol field tests and a process variable's switch at one
 #: site, interpreter-independent pure Python.
 __tier__ = 'LATEST'
-
-#: Whether DPKT and Scapy are installed, for the tests holding them to the rows.
-HAS_DPKT = importlib.util.find_spec('dpkt') is not None
-HAS_SCAPY = importlib.util.find_spec('scapy') is not None
 
 #: The magic cookie, 99.130.83.99 (RFC 2132 section 2).
 COOKIE = bytes((99, 130, 83, 99))
@@ -182,14 +175,6 @@ class TestDomainSearchNameLength(unittest.TestCase):
     def setUp(self) -> None:
         reimport_once_per_class(self)
 
-    @contextlib.contextmanager
-    def mimic(self, value: 'Optional[str]') -> 'Iterator[None]':
-        """Set :data:`pcapkit.utilities.config.MIMIC` to ``value``."""
-        from pcapkit.utilities import config
-
-        with mock.patch.object(config, 'MIMIC', value):
-            yield
-
     def parse(self, data: bytes) -> 'Any':
         """``data`` parsed through the family base."""
         from pcapkit.protocols.application.dhcp.protocol import DHCP
@@ -256,7 +241,7 @@ class TestDomainSearchNameLength(unittest.TestCase):
                     # 256 octets where it is, but the pointer stands for the root label alone.
                     ('a compressed name', split(NET + OWNER255, 200)),
             ):
-                with self.subTest(mimic=value, case=case), self.mimic(value):
+                with self.subTest(mimic=value, case=case), mimic(value):
                     with reported() as messages:
                         layer = self.parse(dhcp(*pieces))
                     self.assertEqual((self.names(layer)[-1], messages), (text(AT_CAP), []))
@@ -279,7 +264,7 @@ class TestDomainSearchNameLength(unittest.TestCase):
                 # One instance, no concatenation.
                 ('one option', [NEST], (281,)),
         ):
-            with self.subTest(case=case), self.mimic(None):
+            with self.subTest(case=case), mimic(None):
                 with reported() as messages:
                     layer = self.parse(dhcp(*pieces))
                 self.assertEqual(messages, warned(*sizes))
@@ -295,7 +280,7 @@ class TestDomainSearchNameLength(unittest.TestCase):
 
     def test_bootp_concatenates_and_decodes_none(self) -> None:
         for value in (None, 'wireshark'):
-            with self.subTest(mimic=value), self.mimic(value):
+            with self.subTest(mimic=value), mimic(value):
                 with reported() as messages:
                     layer = self.parse(bootp(*SPLIT321))
                 self.assertEqual((type(layer).__name__, messages), ('BOOTP', []))
@@ -308,7 +293,7 @@ class TestDomainSearchNameLength(unittest.TestCase):
         from pcapkit.utilities.exceptions import ProtocolError
 
         labels, literal, target, _ = read_name(NEST, 0)
-        with self.mimic(None):
+        with mimic(None):
             with reported():
                 parsed = self.parse(dhcp(*SPLIT321))
             for case, size, build in (
@@ -339,7 +324,7 @@ class TestDomainSearchNameLength(unittest.TestCase):
                 ('two names', TWO),
                 ('one option', [NEST]),
         ):
-            with self.subTest(case=case), self.mimic('wireshark'):
+            with self.subTest(case=case), mimic('wireshark'):
                 with reported() as messages:
                     layer = self.parse(dhcp(*pieces))
                 self.assertEqual(messages, [])
@@ -351,7 +336,7 @@ class TestDomainSearchNameLength(unittest.TestCase):
                 self.assertEqual((str(outer.protochain), messages), ('UDP:DHCP', []))
                 self.assertRebuilds(outer, [])
         # The labels and the compression are kept.
-        with self.mimic('wireshark'), reported():
+        with mimic('wireshark'), reported():
             name = self.search(self.parse(dhcp(*COMPRESSED))).names[1]
         self.assertEqual((name.name, name.labels, name.literal, name.pointer),
                          (None, (b'a' * 30,) * 2 + (b'a' * 63,) * 3 + (b'a' * 9,), 2, 0))
@@ -359,7 +344,7 @@ class TestDomainSearchNameLength(unittest.TestCase):
     def test_wireshark_builds_it(self) -> None:
         from pcapkit.protocols.application.dhcpv4.protocol import DHCPv4
 
-        with self.mimic('wireshark'):
+        with mimic('wireshark'):
             for case, pieces in (('split octets', SPLIT321), ('one option', [NEST])):
                 with self.subTest(case=case):
                     with reported() as messages:
@@ -374,7 +359,7 @@ class TestDomainSearchNameLength(unittest.TestCase):
         for value in ('dpkt', 'scapy'):
             for case, pieces in (('321 octets, split', SPLIT321), ('a compressed name', COMPRESSED),
                                  ('two names', TWO), ('one option', [NEST])):
-                with self.subTest(mimic=value, case=case), self.mimic(value):
+                with self.subTest(mimic=value, case=case), mimic(value):
                     with reported() as messages:
                         layer = self.parse(dhcp(*pieces))
                         made = DHCPv4.from_fields(**fields(*pieces))
@@ -384,10 +369,10 @@ class TestDomainSearchNameLength(unittest.TestCase):
 
     def test_a_rebuild_under_a_mimic_is_silent(self) -> None:
         # What a parse read unset rebuilds silently where the engine reads it silently.
-        with self.mimic(None), reported():
+        with mimic(None), reported():
             layer = self.parse(dhcp(*SPLIT321))
         for value in ('dpkt', 'scapy'):
-            with self.subTest(mimic=value), self.mimic(value):
+            with self.subTest(mimic=value), mimic(value):
                 self.assertRebuilds(layer, [])
 
     @unittest.skipUnless(HAS_DPKT, 'dpkt not installed')
@@ -433,12 +418,12 @@ class TestDomainSearchNameLength(unittest.TestCase):
                 cuts.append(cuts[-1] + rng.randint(128, 255))
             pieces = split(data, *cuts)
             with self.subTest(data=data.hex()):
-                with self.mimic('wireshark'), reported() as messages:
+                with mimic('wireshark'), reported() as messages:
                     layer = self.parse(dhcp(*pieces))
                 self.assertEqual(messages, [])
                 self.assertEqual([item if item is None else item.encode()[:-1] for item in self.names(layer)],
                                  wireshark_names(data))
-                with self.mimic(None), reported() as messages:
+                with mimic(None), reported() as messages:
                     self.parse(dhcp(*pieces))
                 self.assertEqual(messages, warned(*over))
         self.assertEqual(seen, {False, True})

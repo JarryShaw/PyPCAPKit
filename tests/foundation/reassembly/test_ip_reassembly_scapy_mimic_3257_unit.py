@@ -24,11 +24,9 @@ import unittest
 import warnings
 from typing import TYPE_CHECKING
 
-from tests._support import close_extractor, reimport_once_per_class
+from tests._support import VALUES, close_extractor, mimic, reimport_once_per_class
 from tests.foundation import _roundtrip as wire
 from tests.foundation.reassembly.test_ipv4_unfragmented_datagrams_2961_unit import HAS_RUNTIME, has
-from tests.foundation.reassembly.test_ipv4_whole_datagram_releases_buffer_3231_unit import (VALUES,
-                                                                                            mimic)
 
 if TYPE_CHECKING:
     from typing import Any

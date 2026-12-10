@@ -22,7 +22,6 @@ The value is patched where the readers look it up, as ``config.MIMIC``.
 """
 from __future__ import annotations
 
-import contextlib
 import hashlib
 import hmac
 import importlib.util
@@ -30,12 +29,11 @@ import struct
 import unittest
 import warnings
 from typing import TYPE_CHECKING
-from unittest import mock
 
-from tests._support import reimport_once_per_class
+from tests._support import HAS_SCAPY, mimic, reimport_once_per_class
 
 if TYPE_CHECKING:
-    from typing import Any, Iterator, Optional
+    from typing import Any, Iterator
 
 #: Test tier (#1958): a process variable's switch at one site; the site's round trips
 #: without it run on every leg from ``test_esp_esn_2963_unit``.
@@ -57,8 +55,6 @@ def _cryptography_imports() -> bool:
 
 
 HAS_CRYPTO = _cryptography_imports()
-HAS_SCAPY = importlib.util.find_spec('scapy') is not None
-
 #: One subspace of sequence numbers, 2**32.
 SUBSPACE = 1 << 32
 
@@ -84,15 +80,6 @@ INNER_TCP = bytes.fromhex('45000028000100004006f97ec0a80101c0a80102'
 #: The plaintext: the datagram, RFC 4303 s2.4's padding to 4 octets, Pad Length 2 and
 #: Next Header 4.
 TRAILER = INNER_TCP + bytes([1, 2, 2, 4])
-
-
-@contextlib.contextmanager
-def mimic(value: 'Optional[str]') -> 'Iterator[None]':
-    """Set :data:`pcapkit.utilities.config.MIMIC` to ``value``."""
-    from pcapkit.utilities import config
-
-    with mock.patch.object(config, 'MIMIC', value):
-        yield
 
 
 def null_hmac_packet(full: int, *, key: bytes = HMAC_KEY) -> bytes:

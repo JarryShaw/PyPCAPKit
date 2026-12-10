@@ -47,7 +47,6 @@ string is built here.
 from __future__ import annotations
 
 import contextlib
-import importlib.util
 import logging
 import re
 import unittest
@@ -55,8 +54,9 @@ import warnings
 from typing import TYPE_CHECKING
 from unittest import mock
 
-from tests._support import reimport_once_per_class, skip_unless_pinned
+from tests._support import HAS_SCAPY, mimic, reimport_once_per_class, skip_unless_pinned
 from tests.protocols._rebuild import reported
+from tests.protocols.application._tls import ext, handshake, vec
 
 if TYPE_CHECKING:
     from typing import Any, Iterator, Optional
@@ -64,25 +64,8 @@ if TYPE_CHECKING:
 #: Test tier (#1958): one process variable's switch at one site, pure Python.
 __tier__ = 'LATEST'
 
-HAS_SCAPY = importlib.util.find_spec('scapy') is not None
-
 #: Handshake message codes of a ``NewSessionTicket`` and a ``Certificate`` (RFC 9846 section 4).
 NST, CT = 4, 11
-
-
-def vec(data: bytes, width: int = 2) -> bytes:
-    """A TLS vector of ``data`` with a ``width``-octet length."""
-    return len(data).to_bytes(width, 'big') + data
-
-
-def ext(code: int, body: bytes) -> bytes:
-    """An extension of type ``code``."""
-    return code.to_bytes(2, 'big') + vec(body)
-
-
-def handshake(msg_type: int, body: bytes) -> bytes:
-    """A handshake message of ``msg_type``."""
-    return bytes([msg_type]) + len(body).to_bytes(3, 'big') + body
 
 
 def tls_record(*messages: bytes) -> bytes:
@@ -180,15 +163,6 @@ def dtls_record(tls: bytes) -> bytes:
     fields = fields[:35] + vec(b'', 1) + fields[35:]
     header = b'\x01' + len(fields).to_bytes(3, 'big') + bytes(5) + len(fields).to_bytes(3, 'big')
     return b'\x16\xfe\xfd' + bytes(8) + vec(header + fields)
-
-
-@contextlib.contextmanager
-def mimic(value: 'Optional[str]') -> 'Iterator[None]':
-    """Set :data:`pcapkit.utilities.config.MIMIC` to ``value``."""
-    from pcapkit.utilities import config
-
-    with mock.patch.object(config, 'MIMIC', value):
-        yield
 
 
 @contextlib.contextmanager

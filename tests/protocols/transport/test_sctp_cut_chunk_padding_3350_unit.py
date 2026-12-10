@@ -12,30 +12,20 @@ raw, and it is reported as with the padding present. Each case runs under each
 """
 from __future__ import annotations
 
-import contextlib
-import importlib.util
 import struct
 import unittest
 from typing import TYPE_CHECKING
-from unittest import mock
 
-from tests._support import reimport_once_per_class
+from tests._support import HAS_DPKT
+from tests._support import VALUES as ENGINES
+from tests._support import WARNED, mimic, reimport_once_per_class
 from tests.protocols._rebuild import reported
 
 if TYPE_CHECKING:
-    from typing import Any, Iterator, Optional
+    from typing import Any, Optional
 
 #: Test tier (#1958): hand-picked chunks and items, under each engine.
 __tier__ = 'ALL'
-
-#: What a parse of an item whose Length disagrees with its fields warns.
-WARNED = 'has an option whose Length disagrees with its fields: '
-
-#: Each value of ``PCAPKIT_MIMIC``, unset first.
-ENGINES = (None, 'wireshark', 'dpkt', 'scapy')
-
-#: Whether DPKT is installed, to read the chunks with it.
-HAS_DPKT = importlib.util.find_spec('dpkt') is not None
 
 #: Chunks of fixed fields (RFC 9260 Sections 3.3.4, 3.3.8, 3.3.9, 3.3.12 and 3.3.13),
 #: by name: type, and the fields after the header.
@@ -106,15 +96,6 @@ def nested(name: str, items: bytes, kept: 'Optional[int]' = None) -> bytes:
     length = 4 + len(fields) + len(items)
     padding = -length % 4
     return struct.pack('!BBH', code, 0, length) + fields + items + bytes(padding if kept is None else kept)
-
-
-@contextlib.contextmanager
-def mimic(value: 'Optional[str]') -> 'Iterator[None]':
-    """Set :data:`pcapkit.utilities.config.MIMIC` to ``value``."""
-    from pcapkit.utilities import config
-
-    with mock.patch.object(config, 'MIMIC', value):
-        yield
 
 
 class CutChunkPaddingTests(unittest.TestCase):

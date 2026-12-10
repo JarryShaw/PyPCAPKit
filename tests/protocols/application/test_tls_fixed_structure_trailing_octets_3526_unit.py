@@ -28,16 +28,15 @@ each hello's as a TLS and a DTLS record too. Every octet string is built here.
 from __future__ import annotations
 
 import contextlib
-import importlib.util
 import logging
 import re
 import unittest
 import warnings
 from typing import TYPE_CHECKING
-from unittest import mock
 
-from tests._support import reimport_once_per_class, skip_unless_pinned
+from tests._support import HAS_SCAPY, VALUES, mimic, reimport_once_per_class, skip_unless_pinned
 from tests.protocols._rebuild import reported
+from tests.protocols.application._tls import HRR_RANDOM, ext, vec
 
 if TYPE_CHECKING:
     from typing import Any, Iterator, Optional
@@ -45,13 +44,9 @@ if TYPE_CHECKING:
 #: Test tier (#1958): one process variable's switch at one site, pure Python.
 __tier__ = 'LATEST'
 
-HAS_SCAPY = importlib.util.find_spec('scapy') is not None
-
 #: Handshake message codes (RFC 9846 section 4), a ``HelloRetryRequest``'s the one pcapkit reads
 #: its extensions by.
 CH, SH, NST, HRR, EE, CT, CR = 1, 2, 4, 6, 8, 11, 13
-#: ``random`` of a ``HelloRetryRequest`` (RFC 9846 section 4.2.3).
-HRR_RANDOM = bytes.fromhex('cf21ad74e59a6111be1d8c021e65b891c2a211167abb8c5e079e09e2c8a8339c')
 #: The tables a structure is read by: unset's (``'rfc'``), ``wireshark``'s and ``scapy``'s.
 ALL = frozenset({'rfc', 'wireshark', 'scapy'})
 MIMICKED = frozenset({'wireshark', 'scapy'})
@@ -74,19 +69,6 @@ NAMES = {SH: 'server_hello', NST: 'new_session_ticket', HRR: 'hello_retry_reques
          CR: 'certificate_request'}
 #: How many octets follow the field.
 EXTRAS = (1, 3)
-VALUES = (None, 'wireshark', 'dpkt', 'scapy')
-
-
-def vec(data: bytes, width: int = 2) -> bytes:
-    """A TLS vector of ``data`` with a ``width``-octet length."""
-    return len(data).to_bytes(width, 'big') + data
-
-
-def ext(code: int, body: bytes) -> bytes:
-    """An extension of type ``code``."""
-    return code.to_bytes(2, 'big') + vec(body)
-
-
 #: An empty GREASE extension (RFC 8701 section 2), after the one under test.
 GREASE = ext(0x0A0A, b'')
 
@@ -175,15 +157,6 @@ def hello_wire(name: str, msg: int, body: bytes, *, last: bool, dtls: bool) -> b
         selected = ext(43, b'\xfe\xfc' if dtls else b'\x03\x04')
         extensions = (selected, ext(code, body)) if last else (ext(code, body), selected)
     return framed(msg, hello(msg, extensions, dtls=dtls), dtls=dtls)
-
-
-@contextlib.contextmanager
-def mimic(value: 'Optional[str]') -> 'Iterator[None]':
-    """Set :data:`pcapkit.utilities.config.MIMIC` to ``value``."""
-    from pcapkit.utilities import config
-
-    with mock.patch.object(config, 'MIMIC', value):
-        yield
 
 
 @contextlib.contextmanager

@@ -18,31 +18,21 @@ is a cut (#2880), and nothing is checked. Every octet string is built here.
 """
 from __future__ import annotations
 
-import contextlib
-import importlib.util
 import io
 import struct
 import unittest
 import warnings
 from typing import TYPE_CHECKING
-from unittest import mock
 
-from tests._support import reimport_once_per_class, skip_unless_pinned
+from tests._support import HAS_DPKT, HAS_SCAPY, VALUES, mimic, reimport_once_per_class, skip_unless_pinned
 from tests.foundation import _roundtrip as wire
 from tests.protocols._rebuild import reported
 
 if TYPE_CHECKING:
-    from typing import Any, Iterator, Optional
+    from typing import Any, Optional
 
 #: Test tier (#1958): one process variable's switch at one site.
 __tier__ = 'LATEST'
-
-#: Whether each engine is installed.
-HAS_DPKT = importlib.util.find_spec('dpkt') is not None
-HAS_SCAPY = importlib.util.find_spec('scapy') is not None
-
-#: Every value.
-VALUES = (None, 'wireshark', 'dpkt', 'scapy')
 
 #: The issue's UDP datagram, and a Hop-by-Hop Options header of one Jumbo Payload option of 70,000.
 UDP = bytes.fromhex('03e807d000080000')
@@ -95,15 +85,6 @@ def pcapng(frame: bytes, cut: int) -> bytes:
     return (block(0x0A0D0D0A, struct.pack('<IHHq', 0x1A2B3C4D, 1, 0, -1))
             + block(1, struct.pack('<HHI', 1, 0, 0xFFFF))
             + block(6, struct.pack('<IIIII', 0, 0, 0, len(frame), len(frame) + cut) + frame))
-
-
-@contextlib.contextmanager
-def mimic(value: 'Optional[str]') -> 'Iterator[None]':
-    """Set :data:`pcapkit.utilities.config.MIMIC` to ``value``."""
-    from pcapkit.utilities import config
-
-    with mock.patch.object(config, 'MIMIC', value):
-        yield
 
 
 def extract(capture: bytes) -> 'tuple[Any, list[str]]':

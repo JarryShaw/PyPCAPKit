@@ -33,6 +33,7 @@ import unittest
 from typing import TYPE_CHECKING
 from unittest import mock
 
+from tests._support import VALUES as MIMICS
 from tests._support import reimport_once_per_class
 from tests.protocols._rebuild import reported
 from tests.protocols.misc._pcapng import make_context
@@ -42,9 +43,6 @@ if TYPE_CHECKING:
 
 #: Test tier (#1958): a process variable's switch over a protocol's rule sites, pure Python.
 __tier__ = 'LATEST'
-
-#: Every ``PCAPKIT_MIMIC`` value, unset first.
-MIMICS = (None, 'wireshark', 'dpkt', 'scapy')
 
 #: A block type no registry holds, so its body is read as octets.
 UNKNOWN = 0x8000_1234

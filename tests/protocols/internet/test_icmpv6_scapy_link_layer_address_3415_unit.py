@@ -23,11 +23,10 @@ import ipaddress
 import unittest
 from typing import TYPE_CHECKING
 
-from tests._support import skip_unless_pinned
+from tests._support import HAS_SCAPY, OTHERS, mimic, skip_unless_pinned
 from tests.protocols._rebuild import reported
 from tests.protocols.internet.test_icmpv6_dnssl_wireshark_name_3304_unit import MTU, RA
-from tests.protocols.internet.test_icmpv6_scapy_address_lists_3407_unit import (HAS_SCAPY, SLLA, UNASSIGNED,
-                                                                                ReadTestCase, mimic)
+from tests.protocols.internet.test_icmpv6_scapy_address_lists_3407_unit import SLLA, UNASSIGNED, ReadTestCase
 
 if TYPE_CHECKING:
     from typing import Any
@@ -35,9 +34,6 @@ if TYPE_CHECKING:
 #: Test tier (#1958): one process variable's switch at one site, interpreter-independent
 #: pure Python.
 __tier__ = 'LATEST'
-
-#: The values that read the address by the Length.
-OTHERS = (None, 'wireshark', 'dpkt')
 
 #: The address each option carries, of six octets.
 MAC = bytes.fromhex('020000000001')

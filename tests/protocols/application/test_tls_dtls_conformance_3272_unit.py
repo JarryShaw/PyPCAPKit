@@ -25,14 +25,13 @@ memory and reads no capture.
 """
 from __future__ import annotations
 
-import contextlib
 import importlib.util
 import unittest
 import warnings
 from typing import TYPE_CHECKING
-from unittest import mock
 
-from tests._support import reimport_once_per_class
+from tests._support import mimic, reimport_once_per_class
+from tests.protocols.application._tls import ext, vec
 
 if TYPE_CHECKING:
     from typing import Any, Iterator, Optional
@@ -45,25 +44,6 @@ __tier__ = 'LATEST'
 LIMIT = 2 ** 14 + 2048
 #: The longest fragment of a TLS 1.3 record.
 LIMIT13 = 2 ** 14 + 256
-
-
-@contextlib.contextmanager
-def mimic(value: 'Optional[str]') -> 'Iterator[None]':
-    """Set :data:`pcapkit.utilities.config.MIMIC` to ``value``."""
-    from pcapkit.utilities import config
-
-    with mock.patch.object(config, 'MIMIC', value):
-        yield
-
-
-def vec(data: bytes, width: int) -> bytes:
-    """A TLS vector of ``data`` with a ``width``-octet length."""
-    return len(data).to_bytes(width, 'big') + data
-
-
-def ext(code: int, body: bytes) -> bytes:
-    """An extension of type ``code``."""
-    return code.to_bytes(2, 'big') + vec(body, 2)
 
 
 #: A ``supported_versions`` listing TLS 1.3 and 1.2, which makes a ``ClientHello`` TLS 1.3's.

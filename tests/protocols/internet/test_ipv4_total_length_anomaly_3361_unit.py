@@ -37,17 +37,14 @@ import warnings
 from typing import TYPE_CHECKING
 from unittest import mock
 
-from tests._support import close_extractor, reimport_once_per_class
+from tests._support import VALUES, close_extractor, mimic, reimport_once_per_class
 from tests.foundation import _roundtrip as wire
 
 if TYPE_CHECKING:
-    from typing import Any, Iterator, Optional
+    from typing import Any, Iterator
 
 #: Test tier (#1958): one protocol's Total Length under a process variable, pure Python.
 __tier__ = 'LATEST'
-
-#: Every value of ``PCAPKIT_MIMIC``, unset first.
-VALUES = (None, 'wireshark', 'dpkt', 'scapy')
 
 #: A Router Alert option, which takes an IHL of 6.
 OPTION = bytes([148, 4, 0, 0])
@@ -93,15 +90,6 @@ def datagram(options: bytes, total: int, *, offset: int = 0, mf: bool = False, p
                        + bytes([192, 0, 2, 1, 192, 0, 2, 2]) + options)
     header[10:12] = wire.checksum(bytes(header)).to_bytes(2, 'big')
     return bytes(header) + payload
-
-
-@contextlib.contextmanager
-def mimic(value: 'Optional[str]') -> 'Iterator[None]':
-    """Set :data:`pcapkit.utilities.config.MIMIC` to ``value``."""
-    from pcapkit.utilities import config
-
-    with mock.patch.object(config, 'MIMIC', value):
-        yield
 
 
 @contextlib.contextmanager

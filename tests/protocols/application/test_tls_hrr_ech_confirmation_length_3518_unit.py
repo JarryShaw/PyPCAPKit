@@ -25,16 +25,15 @@ string is built here.
 from __future__ import annotations
 
 import contextlib
-import importlib.util
 import logging
 import re
 import unittest
 import warnings
 from typing import TYPE_CHECKING
-from unittest import mock
 
-from tests._support import reimport_once_per_class, skip_unless_pinned
+from tests._support import HAS_SCAPY, mimic, reimport_once_per_class, skip_unless_pinned
 from tests.protocols._rebuild import reported
+from tests.protocols.application._tls import HRR_RANDOM, ext, handshake, vec
 
 if TYPE_CHECKING:
     from typing import Any, Iterator, Optional
@@ -42,29 +41,10 @@ if TYPE_CHECKING:
 #: Test tier (#1958): one process variable's switch at one site, pure Python.
 __tier__ = 'LATEST'
 
-HAS_SCAPY = importlib.util.find_spec('scapy') is not None
-
 #: ``encrypted_client_hello`` (RFC 9849 section 11.1).
 ECH = 0xFE0D
-#: ``random`` of a ``HelloRetryRequest`` (RFC 9846 section 4.2.3).
-HRR_RANDOM = bytes.fromhex('cf21ad74e59a6111be1d8c021e65b891c2a211167abb8c5e079e09e2c8a8339c')
 #: Length of an ``ECHHelloRetryRequest``'s ``confirmation`` (RFC 9849 section 5).
 CONFIRMATION = 8
-
-
-def vec(data: bytes, width: int = 2) -> bytes:
-    """A TLS vector of ``data`` with a ``width``-octet length."""
-    return len(data).to_bytes(width, 'big') + data
-
-
-def ext(code: int, body: bytes) -> bytes:
-    """An extension of type ``code``."""
-    return code.to_bytes(2, 'big') + vec(body)
-
-
-def handshake(msg_type: int, body: bytes) -> bytes:
-    """A handshake message of ``msg_type``."""
-    return bytes([msg_type]) + len(body).to_bytes(3, 'big') + body
 
 
 def tls_record(*messages: bytes) -> bytes:
@@ -140,15 +120,6 @@ CASES = list(_cases())
 
 #: A TCP segment from port 443 to 50000 (RFC 9293 section 3.1), whose payload follows.
 TCP_HEADER = b'\x01\xbb\xc3\x50' + bytes(8) + b'\x50\x18\xff\xff' + bytes(4)
-
-
-@contextlib.contextmanager
-def mimic(value: 'Optional[str]') -> 'Iterator[None]':
-    """Set :data:`pcapkit.utilities.config.MIMIC` to ``value``."""
-    from pcapkit.utilities import config
-
-    with mock.patch.object(config, 'MIMIC', value):
-        yield
 
 
 @contextlib.contextmanager

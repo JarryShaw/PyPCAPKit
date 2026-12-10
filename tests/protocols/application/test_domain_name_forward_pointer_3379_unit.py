@@ -25,8 +25,6 @@ tshark 4.6.10 reads the fixed cases as it does. Every octet string is built here
 """
 from __future__ import annotations
 
-import contextlib
-import importlib.util
 import random
 import re
 import struct
@@ -34,22 +32,18 @@ import unittest
 from typing import TYPE_CHECKING
 from unittest import mock
 
-from tests._support import reimport_once_per_class
+from tests._support import HAS_DPKT, HAS_SCAPY, mimic, reimport_once_per_class
 from tests.protocols._rebuild import reported
 from tests.protocols.internet.test_icmpv6_dnssl_wireshark_name_3304_unit import (LONG, LOOP, ROOT,
                                                                                   expand_dns_name,
                                                                                   get_dns_name)
 
 if TYPE_CHECKING:
-    from typing import Any, Iterator, Optional
+    from typing import Any, Optional
 
 #: Test tier (#1958): per-protocol field tests and a process variable's switch at one
 #: site, interpreter-independent pure Python.
 __tier__ = 'LATEST'
-
-#: Whether DPKT and Scapy are installed, for the tests holding them to the rows.
-HAS_DPKT = importlib.util.find_spec('dpkt') is not None
-HAS_SCAPY = importlib.util.find_spec('scapy') is not None
 
 
 def label(text: bytes) -> bytes:
@@ -189,19 +183,11 @@ def search_names(data: bytes) -> 'list[Optional[bytes]]':
     return found
 
 
-class _Mimic(unittest.TestCase):
-    """Setting ``PCAPKIT_MIMIC``, and rebuilding a layer, for the classes below."""
+class _Rebuilds(unittest.TestCase):
+    """Rebuilding a layer, for the classes below."""
 
     def setUp(self) -> None:
         reimport_once_per_class(self)
-
-    @contextlib.contextmanager
-    def mimic(self, value: 'Optional[str]') -> 'Iterator[None]':
-        """Set :data:`pcapkit.utilities.config.MIMIC` to ``value``."""
-        from pcapkit.utilities import config
-
-        with mock.patch.object(config, 'MIMIC', value):
-            yield
 
     def assertRebuilds(self, layer: 'Any', expected: 'list[str]') -> None:  # pylint: disable=invalid-name
         """``layer`` rebuilt from its data model and its dict: its octets and info, reporting ``expected``."""
@@ -270,7 +256,7 @@ class TestReadName(unittest.TestCase):
                                      expected)
 
 
-class TestDNSForwardPointer(_Mimic):
+class TestDNSForwardPointer(_Rebuilds):
     """Parse, rebuild and construction of such a DNS name, under each ``PCAPKIT_MIMIC`` value."""
 
     def parse(self, data: bytes) -> 'Any':
@@ -315,7 +301,7 @@ class TestDNSForwardPointer(_Mimic):
 
     def test_backward_pointers_read_silently(self) -> None:
         for value in (None, 'wireshark', 'dpkt', 'scapy'):
-            with self.subTest(mimic=value), self.mimic(value):
+            with self.subTest(mimic=value), mimic(value):
                 with reported() as messages:
                     layer = self.parse(BACKWARD)
                 self.assertEqual((self.texts(layer), messages), ([b'a', b'a'], []))
@@ -335,7 +321,7 @@ class TestDNSForwardPointer(_Mimic):
                 # Warned of once per name, its first such pointer named.
                 ('two pointers', TWICE, [b'q.r.s'], [(14, 20)]),
         ):
-            with self.subTest(case=case), self.mimic(None):
+            with self.subTest(case=case), mimic(None):
                 with reported() as messages:
                     layer = self.parse(data)
                 self.assertEqual((self.texts(layer), messages), (texts, warned(*pointers)))
@@ -348,13 +334,13 @@ class TestDNSForwardPointer(_Mimic):
                 self.assertEqual((str(outer.protochain), messages), ('UDP:DNS', warned(*pointers)))
                 self.assertRebuilds(outer, warned(*pointers))
         # The name keeps its labels and compression, and records the pointer as metadata.
-        with self.mimic(None), reported():
+        with mimic(None), reported():
             name = self.parse(CNAME).info.answer[0].rdata.cname
         self.assertEqual((name.labels, name.literal, name.pointer, name['__forward__']), ((b'z',), 0, 33, (31, 33)))
         self.assertNotIn('__forward__', repr(name))
         self.assertNotIn('__forward__', name.to_dict())
         # Over TCP, framed, too: the offsets are the message's.
-        with self.mimic(None):
+        with mimic(None):
             with reported() as messages:
                 layer = self.parse(struct.pack('!H', len(FORWARD)) + FORWARD)
             self.assertEqual((layer.info.length, messages), (len(FORWARD), warned((12, 18))))
@@ -365,7 +351,7 @@ class TestDNSForwardPointer(_Mimic):
         from pcapkit.protocols.application.dns.protocol import DNS
         from pcapkit.utilities.exceptions import ProtocolError
 
-        with self.mimic(None):
+        with mimic(None):
             with reported():
                 parsed = self.parse(CNAME)
             ahead = {'labels': (b'a',), 'literal': 0, 'pointer': 18}
@@ -392,7 +378,7 @@ class TestDNSForwardPointer(_Mimic):
         from pcapkit.protocols.transport.udp.protocol import UDP
 
         for data in (FORWARD, LOOPED, LOOPED_LABEL, CNAME, CNAME_LOOPED, CHAIN, TWICE):
-            with self.subTest(data=data.hex()), self.mimic('wireshark'):
+            with self.subTest(data=data.hex()), mimic('wireshark'):
                 with reported() as messages:
                     layer = self.parse(data)
                 self.assertEqual((self.texts(layer), messages), (wireshark_names(data), []))
@@ -401,7 +387,7 @@ class TestDNSForwardPointer(_Mimic):
                     outer = UDP(self.datagram(data))
                 self.assertEqual((str(outer.protochain), messages), ('UDP:DNS', []))
                 self.assertRebuilds(outer, [])
-        with self.mimic('wireshark'), reported():
+        with mimic('wireshark'), reported():
             # The pointer 4 octets past the message is not followed, so the RDATA decodes.
             name = self.parse(CNAME_LOOPED).info.answer[0].rdata.cname
             # The labels are those before the pointer taken as looping.
@@ -409,9 +395,9 @@ class TestDNSForwardPointer(_Mimic):
         self.assertEqual((name.name, name.labels, name.literal, name.pointer), (None, (), 0, 35))
         self.assertEqual((looped.name, looped.labels, looped.literal, looped.pointer), (None, (b'b',), 1, 18))
         # Unset, that pointer runs past the message, and the RDATA is kept raw, quietly.
-        with self.mimic(None), reported() as messages:
+        with mimic(None), reported() as messages:
             self.assertEqual((self.parse(CNAME_LOOPED).info.answer[0].rdata, messages), (pointer(35), []))
-        with self.mimic('wireshark'), reported() as messages:
+        with mimic('wireshark'), reported() as messages:
             made = DNS.from_fields(id=0x3379, rd=True, question=[{'name': LOOPED_NAME}])
         self.assertEqual((made.data.hex(), made.info.question[0].name.name, messages), (LOOPED.hex(), None, []))
 
@@ -420,7 +406,7 @@ class TestDNSForwardPointer(_Mimic):
         from pcapkit.protocols.transport.udp.protocol import UDP
         from pcapkit.utilities.exceptions import CaughtByCaller, ProtocolError
 
-        with self.mimic('dpkt'):
+        with mimic('dpkt'):
             for data, (offset, target) in ((FORWARD, (12, 18)), (LOOPED, (12, 16)), (CNAME, (31, 33)),
                                            (CHAIN, (14, 36)), (TWICE, (14, 20))):
                 with self.subTest(data=data.hex()):
@@ -435,15 +421,15 @@ class TestDNSForwardPointer(_Mimic):
                 DNS.from_fields(question=[{'name': LOOPED_NAME}])
 
         # A rebuild of what a parse read unset is warned of, not refused.
-        with self.mimic(None), reported():
+        with mimic(None), reported():
             layer = self.parse(CNAME)
-        with self.mimic('dpkt'):
+        with mimic('dpkt'):
             self.assertRebuilds(layer, warned((31, 33)))
 
     def test_scapy_reads_and_builds_it_silently(self) -> None:
         from pcapkit.protocols.application.dns.protocol import DNS
 
-        with self.mimic('scapy'):
+        with mimic('scapy'):
             for data in (FORWARD, LOOPED, CNAME, CHAIN, TWICE):
                 with self.subTest(data=data.hex()):
                     with reported() as messages:
@@ -513,13 +499,13 @@ class TestDNSForwardPointer(_Mimic):
                 expected.append(qpointer)
             seen.add(len(expected))
             with self.subTest(data=data.hex()):
-                with self.mimic('wireshark'), reported() as messages:
+                with mimic('wireshark'), reported() as messages:
                     layer = self.parse(data)
                 self.assertEqual((self.texts(layer), messages), (wireshark_names(data), []))
-                with self.mimic(None), reported() as messages:
+                with mimic(None), reported() as messages:
                     self.parse(data)
                 self.assertEqual(messages, warned(*expected))  # type: ignore[arg-type]
-                with self.mimic('dpkt'), CaughtByCaller(ProtocolError), reported():
+                with mimic('dpkt'), CaughtByCaller(ProtocolError), reported():
                     try:
                         self.parse(data)
                     except ProtocolError:
@@ -539,7 +525,7 @@ class TestDNSForwardPointer(_Mimic):
         self.assertEqual(seen, {0, 1, 2})
 
 
-class TestDomainSearchForwardPointer(_Mimic):
+class TestDomainSearchForwardPointer(_Rebuilds):
     """Parse, rebuild and construction of such a DHCP Domain Search name, under each ``PCAPKIT_MIMIC`` value."""
 
     def parse(self, data: bytes) -> 'Any':
@@ -577,7 +563,7 @@ class TestDomainSearchForwardPointer(_Mimic):
 
     def test_backward_pointers_read_silently(self) -> None:
         for value in (None, 'wireshark', 'dpkt', 'scapy'):
-            with self.subTest(mimic=value), self.mimic(value):
+            with self.subTest(mimic=value), mimic(value):
                 with reported() as messages:
                     layer = self.parse(dhcp(SEARCH_BACKWARD))
                 self.assertEqual((self.texts(layer), messages), ([b'a', b'a'], []))
@@ -593,7 +579,7 @@ class TestDomainSearchForwardPointer(_Mimic):
                 ('split', SEARCH_SPLIT, [b'b.a', b'', b'a'], (2, 5)),
         ):
             expected = warned(at, prefix='DHCP: [Option 119]')
-            with self.subTest(case=case), self.mimic(None):
+            with self.subTest(case=case), mimic(None):
                 with reported() as messages:
                     layer = self.parse(dhcp(*pieces))
                 self.assertEqual((self.texts(layer), messages), (texts, expected))
@@ -603,7 +589,7 @@ class TestDomainSearchForwardPointer(_Mimic):
                 self.assertEqual((str(outer.protochain), messages), ('UDP:DHCP', expected))
                 self.assertRebuilds(outer, expected)
         # Unset, a pointer past the data is malformed, and the option kept raw, quietly.
-        with self.mimic(None), reported() as messages:
+        with mimic(None), reported() as messages:
             self.assertEqual((self.search(self.parse(dhcp(SEARCH_LOOPED_PAST))), messages), (SEARCH_LOOPED_PAST, []))
 
     def test_a_construction_is_refused(self) -> None:
@@ -611,7 +597,7 @@ class TestDomainSearchForwardPointer(_Mimic):
         from pcapkit.utilities.exceptions import ProtocolError
 
         text = message(0, 2, prefix='DHCP: [Option 119]')
-        with self.mimic(None):
+        with mimic(None):
             with reported():
                 parsed = self.parse(dhcp(SEARCH_FORWARD))
             for case, build in (
@@ -631,7 +617,7 @@ class TestDomainSearchForwardPointer(_Mimic):
         from pcapkit.protocols.transport.udp.protocol import UDP
 
         for pieces in ([SEARCH_FORWARD], [SEARCH_LOOPED], [SEARCH_LOOPED_PAST], SEARCH_SPLIT):
-            with self.subTest(pieces=[piece.hex() for piece in pieces]), self.mimic('wireshark'):
+            with self.subTest(pieces=[piece.hex() for piece in pieces]), mimic('wireshark'):
                 with reported() as messages:
                     layer = self.parse(dhcp(*pieces))
                 self.assertEqual((self.texts(layer), messages), (search_names(b''.join(pieces)), []))
@@ -644,7 +630,7 @@ class TestDomainSearchForwardPointer(_Mimic):
                     made = DHCPv4.from_fields(**fields(*pieces))
                 self.assertEqual((made.data.hex(), messages), (dhcp(*pieces).hex(), []))
         # The pointer past the data is not followed, and the labels are those before it.
-        with self.mimic('wireshark'), reported():
+        with mimic('wireshark'), reported():
             name = self.search(self.parse(dhcp(SEARCH_LOOPED_PAST))).names[0]
         self.assertEqual((name.name, name.labels, name.literal, name.pointer), (None, (b'b',), 1, 6))
 
@@ -653,7 +639,7 @@ class TestDomainSearchForwardPointer(_Mimic):
 
         for value in ('dpkt', 'scapy'):
             for pieces in ([SEARCH_FORWARD], [SEARCH_LOOPED], SEARCH_SPLIT):
-                with self.subTest(mimic=value, pieces=[piece.hex() for piece in pieces]), self.mimic(value):
+                with self.subTest(mimic=value, pieces=[piece.hex() for piece in pieces]), mimic(value):
                     with reported() as messages:
                         layer = self.parse(dhcp(*pieces))
                         made = DHCPv4.from_fields(**fields(*pieces))

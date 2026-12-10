@@ -17,18 +17,15 @@ the messages are built here; their checksums are the hand-written sum of
 """
 from __future__ import annotations
 
-import importlib.util
 import unittest
 import warnings
 from unittest import mock
 
-from tests._support import reimport_once_per_class
+from tests._support import HAS_SCAPY, reimport_once_per_class
 from tests.foundation import _roundtrip as wire
 
 #: Test tier (#1958): hand-picked parse -> rebuild and make -> parse round trips.
 __tier__ = 'ALL'
-
-HAS_SCAPY = importlib.util.find_spec('scapy') is not None
 
 
 def message(head: bytes, rest: bytes) -> bytes:

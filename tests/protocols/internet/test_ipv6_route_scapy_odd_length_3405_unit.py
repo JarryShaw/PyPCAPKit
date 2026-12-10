@@ -16,23 +16,19 @@ the unit tier.
 from __future__ import annotations
 
 import contextlib
-import importlib.util
 import unittest
 import warnings
 from typing import TYPE_CHECKING
 from unittest import mock
 
-from tests._support import reimport_once_per_class, skip_unless_pinned
+from tests._support import HAS_SCAPY, mimic, reimport_once_per_class, skip_unless_pinned
 from tests.foundation import _roundtrip as wire
 
 if TYPE_CHECKING:
-    from typing import Any, Iterator, Optional
+    from typing import Any, Iterator
 
 #: Test tier (#1958): one rule of one protocol, case by case.
 __tier__ = 'LATEST'
-
-#: Whether Scapy is installed, for the tests checking it itself.
-HAS_SCAPY = importlib.util.find_spec('scapy') is not None
 
 #: A TCP segment of 20 octets.
 TCP = wire.tcp(b'', seq=1, ack=1)
@@ -76,15 +72,6 @@ PADN = bytes([4, 6]) + bytes(6)
 def srh(hdr_ext_len: int, last_entry: int, body: bytes) -> bytes:
     """A Segment Routing Header, next header TCP, Segments Left 0."""
     return bytes([6, hdr_ext_len, 4, 0, last_entry, 0, 0, 0]) + body
-
-
-@contextlib.contextmanager
-def mimic(value: 'Optional[str]') -> 'Iterator[None]':
-    """Set :data:`pcapkit.utilities.config.MIMIC` to ``value``."""
-    from pcapkit.utilities import config
-
-    with mock.patch.object(config, 'MIMIC', value):
-        yield
 
 
 @contextlib.contextmanager

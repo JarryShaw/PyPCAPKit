@@ -22,20 +22,18 @@ string is built here.
 """
 from __future__ import annotations
 
-import contextlib
 import io
 import re
 import unittest
 from typing import TYPE_CHECKING
-from unittest import mock
 
-from tests._support import reimport_once_per_class
+from tests._support import mimic, reimport_once_per_class
 from tests.foundation import _roundtrip as wire
 from tests.protocols._rebuild import reported
 from tests.protocols.application._http2 import http2_frame_bytes as frame
 
 if TYPE_CHECKING:
-    from typing import Any, Iterator, Optional
+    from typing import Any, Optional
 
 #: Test tier (#1958): per-protocol field tests, interpreter-independent pure Python.
 __tier__ = 'LATEST'
@@ -162,14 +160,6 @@ class ConformanceTestCase(unittest.TestCase):
     def setUp(self) -> None:
         reimport_once_per_class(self)
 
-    @contextlib.contextmanager
-    def mimic(self, value: 'Optional[str]') -> 'Iterator[None]':
-        """``PCAPKIT_MIMIC`` at ``value``."""
-        from pcapkit.utilities import config
-
-        with mock.patch.object(config, 'MIMIC', value):
-            yield
-
     def payload(self, octets: bytes) -> bytes:
         """The TCP payload carrying a site's ``octets``."""
         return PREFACE + octets if self.member == 'HTTPv2' else octets
@@ -209,11 +199,11 @@ class ConformanceTestCase(unittest.TestCase):
 
         octets, reason, engines = self.sites[label]
         behaviour = None if value is None else engines[value]
-        with self.mimic(None):
+        with mimic(None):
             parsed, messages = self.extract(octets)
         self.assertEqual((type(parsed).__name__, messages), (self.member, self.expected(None, reason)))
 
-        with self.mimic(value):
+        with mimic(value):
             layer, messages = self.extract(octets)
             if behaviour == 'refuse':
                 self.assertEqual((type(layer).__name__, layer.info.error, messages), ('Raw', reason, []))
@@ -249,7 +239,7 @@ class HTTP2ConformanceTests(ConformanceTestCase):
         self.check_every_site()
 
     def test_a_surplus_is_kept_and_a_shortfall_read_short(self) -> None:
-        with self.mimic(None):
+        with mimic(None):
             priority, _ = self.extract(HTTP2['PRIORITY of 6 octets'][0])
             ping, _ = self.extract(HTTP2['PING of 7 octets'][0])
             settings, _ = self.extract(HTTP2['SETTINGS of 7 octets'][0])
@@ -261,7 +251,7 @@ class HTTP2ConformanceTests(ConformanceTestCase):
         self.assertEqual(settings.info.to_dict()['__remainder__'], b'\x07')
 
     def test_padding_past_the_frame_is_what_follows_the_fields(self) -> None:
-        with self.mimic(None):
+        with mimic(None):
             data, _ = self.extract(HTTP2['DATA padded past its payload'][0])
             headers, _ = self.extract(HTTP2['HEADERS padded past its fields'][0])
         self.assertEqual((data.info.pad_len, data.info.data, data.info.padding), (5, b'', b'abc'))
@@ -272,7 +262,7 @@ class HTTP2ConformanceTests(ConformanceTestCase):
         from pcapkit.protocols.application.httpv2.protocol import HTTPv2
 
         # A data model whose padding is short of a Pad Length its Length holds is zero-filled.
-        with self.mimic(None):
+        with mimic(None):
             data, _ = self.extract(frame(0x0, 0x8, 1, b'\x02abc\x00\x00'))
         info = data.info.__class__.from_dict({**data.info.to_dict(), 'padding': b''})
         self.assertEqual(HTTPv2.from_data(info).data, data.data)
@@ -328,7 +318,7 @@ class HTTP1ConformanceTests(ConformanceTestCase):
         from pcapkit.corekit.multidict import OrderedMultiDict
         from pcapkit.protocols.application.httpv1.protocol import HTTPv1
 
-        with self.mimic(None):
+        with mimic(None):
             leading, _ = self.extract(HTTP1['whitespace-led lines of two words'][0])
             trailing, _ = self.extract(HTTP1['no colon, two words'][0])
         self.assertEqual((dict(leading.info.header), leading.info.raw_header),

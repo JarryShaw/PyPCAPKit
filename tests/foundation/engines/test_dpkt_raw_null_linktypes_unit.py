@@ -15,17 +15,14 @@ Each case writes a capture built here to a temporary directory. Everything from
 
 """
 
-import importlib.util
 import os
 import tempfile
 import unittest
 import warnings
 
-from tests._support import reimport_once_per_class
+from tests._support import HAS_DPKT, reimport_once_per_class
 from tests.protocols.link.test_loopback_unit import IPV4 as IPV4_WHOLE
 from tests.protocols.link.test_loopback_unit import IPV6, _pcap
-
-HAS_DPKT = importlib.util.find_spec('dpkt') is not None
 
 #: The loopback tests' IPv4 datagram with **MF** set, a first fragment, which IPv4
 #: reassembly reads whatever its DF flag (#3216).

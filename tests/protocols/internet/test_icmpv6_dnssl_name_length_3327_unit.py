@@ -20,30 +20,24 @@ octets and label length octets. As ruled on #3234, a length cap is a value rule:
 """
 from __future__ import annotations
 
-import contextlib
-import importlib.util
 import io
 import random
 import re
 import unittest
 from typing import TYPE_CHECKING
-from unittest import mock
 
-from tests._support import reimport_once_per_class
+from tests._support import HAS_SCAPY, mimic, reimport_once_per_class
 from tests.protocols._rebuild import reported
 from tests.protocols.internet.test_icmpv6_dnssl_wireshark_name_3304_unit import (LONG, RA, dnssl, ipv6, label,
                                                                                   pointer, wireshark_dnssl)
 from tests.protocols.internet.test_icmpv6_dnssl_wireshark_own_labels_3326_unit import BODY, names_of
 
 if TYPE_CHECKING:
-    from typing import Any, Iterator, Optional
+    from typing import Any, Optional
 
 #: Test tier (#1958): per-protocol field tests and a process variable's switch at one
 #: site, interpreter-independent pure Python.
 __tier__ = 'LATEST'
-
-#: Whether Scapy is installed, for :meth:`TestDNSSLNameLength.test_the_installed_scapy_agrees`.
-HAS_SCAPY = importlib.util.find_spec('scapy') is not None
 
 #: The values that warn of such a name and refuse to build it.
 STRICT = (None, 'dpkt')
@@ -80,14 +74,6 @@ class TestDNSSLNameLength(unittest.TestCase):
 
     def setUp(self) -> None:
         reimport_once_per_class(self)
-
-    @contextlib.contextmanager
-    def mimic(self, value: 'Optional[str]') -> 'Iterator[None]':
-        """Set :data:`pcapkit.utilities.config.MIMIC` to ``value``."""
-        from pcapkit.utilities import config
-
-        with mock.patch.object(config, 'MIMIC', value):
-            yield
 
     def parse(self, packet: bytes) -> 'Any':
         """``packet`` parsed on its own."""
@@ -141,7 +127,7 @@ class TestDNSSLNameLength(unittest.TestCase):
     def test_a_name_at_the_cap_reads_silently(self) -> None:
         packet = RA + dnssl(AT_CAP + NET)
         for value in (*STRICT, 'wireshark', 'scapy'):
-            with self.subTest(mimic=value), self.mimic(value):
+            with self.subTest(mimic=value), mimic(value):
                 with reported() as messages:
                     layer = self.parse(packet)
                 self.assertEqual((layer.info.options[31].domain_names, messages), ((text(AT_CAP), 'net.'), []))
@@ -163,7 +149,7 @@ class TestDNSSLNameLength(unittest.TestCase):
             packet = RA + dnssl(names)
             expected = tuple(text(item + b'\x00') for item in names.split(b'\x00')[:-1])
             for value in STRICT:
-                with self.subTest(case=case, mimic=value), self.mimic(value):
+                with self.subTest(case=case, mimic=value), mimic(value):
                     with reported() as messages:
                         layer = self.parse(packet)
                     option = layer.info.options[31]
@@ -183,7 +169,7 @@ class TestDNSSLNameLength(unittest.TestCase):
         from pcapkit.utilities.exceptions import ProtocolError
 
         for value in STRICT:
-            with self.mimic(value):
+            with mimic(value):
                 with reported():
                     parsed = self.parse(RA + dnssl(PAST_CAP + NET))
                 for case, build in (
@@ -201,7 +187,7 @@ class TestDNSSLNameLength(unittest.TestCase):
 
     def test_scapy_reads_and_builds_it_silently(self) -> None:
         packet = RA + dnssl(FIVE + NET + PAST_CAP)
-        with self.mimic('scapy'):
+        with mimic('scapy'):
             with reported() as messages:
                 layer = self.parse(packet)
             self.assertEqual((layer.info.options[31].domain_names, messages),
@@ -228,7 +214,7 @@ class TestDNSSLNameLength(unittest.TestCase):
                 ('two names', FIVE + PAST_CAP, (self.raw(None, FIVE), self.raw(None, PAST_CAP))),
         ):
             packet = RA + dnssl(names)
-            with self.subTest(case=case), self.mimic('wireshark'):
+            with self.subTest(case=case), mimic('wireshark'):
                 with reported() as messages:
                     layer = self.parse(packet)
                 option = layer.info.options[31]
@@ -247,7 +233,7 @@ class TestDNSSLNameLength(unittest.TestCase):
 
         packet = RA + dnssl(PAST_CAP + NET)
         expected = (self.raw(None, PAST_CAP), 'net.')
-        with self.mimic('wireshark'):
+        with mimic('wireshark'):
             for given in ([text(PAST_CAP), 'net'], [self.raw(None, PAST_CAP), 'net'],
                           [{'data': PAST_CAP}, 'net'], [self.raw(text(PAST_CAP), PAST_CAP), 'net']):
                 with self.subTest(given=type(given[0]).__name__):
@@ -282,12 +268,12 @@ class TestDNSSLNameLength(unittest.TestCase):
             over = [size for size in sizes if size > 255]
             seen.add(bool(over))
             with self.subTest(packet=packet.hex()):
-                with self.mimic('wireshark'), reported() as messages:
+                with mimic('wireshark'), reported() as messages:
                     layer = self.parse(packet)
                 self.assertEqual(messages, [])
                 self.assertEqual([self.observed(name) for name in layer.info.options[31].domain_names],
                                  names_of(packet))
-                with self.mimic(None), reported() as messages:
+                with mimic(None), reported() as messages:
                     layer = self.parse(packet)
                 self.assertEqual(messages, warned(*over))
                 self.assertEqual(len(layer.info.options[31].domain_names), len(sizes))

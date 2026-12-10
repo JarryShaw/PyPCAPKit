@@ -32,7 +32,7 @@ import warnings
 from typing import TYPE_CHECKING
 from unittest import mock
 
-from tests._support import reimport_once_per_class
+from tests._support import WARNED, reimport_once_per_class
 from tests.protocols import test_option_length_fixed_refusals_sweep_3258_unit as fixed_sweep
 from tests.protocols import test_option_length_remaining_lists_sweep_3259_unit as remaining_sweep
 
@@ -41,9 +41,6 @@ if TYPE_CHECKING:
 
 #: Test tier (#1958): a sweep over every reported item, under every engine.
 __tier__ = 'LATEST'
-
-#: What a parse of an item whose Length disagrees with its fields warns.
-WARNED = 'has an option whose Length disagrees with its fields: '
 
 #: The items of the #3259 lists to follow the one swept, and how many.
 TRAILERS = {

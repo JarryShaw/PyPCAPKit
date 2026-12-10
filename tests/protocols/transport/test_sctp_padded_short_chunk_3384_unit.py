@@ -14,14 +14,13 @@ string is built here.
 """
 from __future__ import annotations
 
-import importlib.util
 import struct
 import unittest
 import warnings
 from typing import TYPE_CHECKING
 
-from tests._support import reimport_once_per_class
-from tests.protocols.transport.test_sctp_cut_chunk_padding_3350_unit import ENGINES, HAS_DPKT, WARNED, mimic, sctp
+from tests._support import HAS_DPKT, HAS_SCAPY, WARNED, mimic, reimport_once_per_class
+from tests.protocols.transport.test_sctp_cut_chunk_padding_3350_unit import ENGINES, sctp
 from tests.protocols.transport.test_sctp_short_chunk_cut_padding_3369_unit import SHUTDOWN_ACK, chunk
 
 if TYPE_CHECKING:
@@ -36,9 +35,6 @@ else:
 #: of every chunk type with fixed fields is ``LATEST``, as the tier rule has it (#1732,
 #: #1958).
 __tier__ = 'ALL'
-
-#: Whether Scapy is installed, to read the chunks with it.
-HAS_SCAPY = importlib.util.find_spec('scapy') is not None
 
 #: The chunk types with fixed fields past the chunk header, by type: the octets of those
 #: fields, the header included. A DATA or SACK has 16, an INIT, INIT ACK or I-DATA 20, a

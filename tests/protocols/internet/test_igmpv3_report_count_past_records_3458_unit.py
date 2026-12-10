@@ -21,25 +21,21 @@ checks Scapy 2.8.0 does. Every case builds its own octets, so this is the unit t
 """
 from __future__ import annotations
 
-import importlib.util
 import io
 import re
 import unittest
 from typing import TYPE_CHECKING
 
-from tests._support import reimport_once_per_class, skip_unless_pinned
+from tests._support import HAS_DPKT, HAS_SCAPY, mimic, reimport_once_per_class, skip_unless_pinned
 from tests.foundation import _roundtrip as wire
 from tests.protocols._rebuild import reported
-from tests.protocols.internet.test_igmpv3_report_additional_data_3452_unit import LEADING, mimic, record, report
+from tests.protocols.internet.test_igmpv3_report_additional_data_3452_unit import LEADING, record, report
 
 if TYPE_CHECKING:
     from typing import Any, Optional
 
 #: Test tier (#1958): one rule of one protocol, case by case, under a process variable.
 __tier__ = 'LATEST'
-
-HAS_SCAPY = importlib.util.find_spec('scapy') is not None
-HAS_DPKT = importlib.util.find_spec('dpkt') is not None
 
 #: The values that follow the RFC here.
 UNSET = (None, 'dpkt')

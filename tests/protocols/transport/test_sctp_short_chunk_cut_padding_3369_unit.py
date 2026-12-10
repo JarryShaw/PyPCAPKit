@@ -14,14 +14,13 @@ here.
 """
 from __future__ import annotations
 
-import importlib.util
 import struct
 import unittest
 import warnings
 from typing import TYPE_CHECKING
 
-from tests._support import reimport_once_per_class
-from tests.protocols.transport.test_sctp_cut_chunk_padding_3350_unit import ENGINES, HAS_DPKT, WARNED, mimic, sctp
+from tests._support import HAS_DPKT, HAS_SCAPY, WARNED, mimic, reimport_once_per_class
+from tests.protocols.transport.test_sctp_cut_chunk_padding_3350_unit import ENGINES, sctp
 
 if TYPE_CHECKING:
     from typing import Any, Callable, Iterable, Optional
@@ -34,9 +33,6 @@ else:
 #: Test tier (#1958): hand-picked chunk types, under each engine; the sweep of every
 #: chunk type is ``LATEST``, as the tier rule has it (#1732, #1958).
 __tier__ = 'ALL'
-
-#: Whether Scapy is installed, to read the chunks with it.
-HAS_SCAPY = importlib.util.find_spec('scapy') is not None
 
 #: Lengths, each leaving padding, that end inside the fixed fields of the chunk types
 #: having any: 8 octets of a SHUTDOWN, FORWARD TSN or I-FORWARD-TSN, 16 of a DATA or

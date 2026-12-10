@@ -17,17 +17,15 @@ Every case builds its own octets, so this is the unit tier.
 """
 from __future__ import annotations
 
-import importlib.util
 import io
 import re
 import unittest
 from typing import TYPE_CHECKING
 
-from tests._support import reimport_once_per_class, skip_unless_pinned
+from tests._support import HAS_SCAPY, mimic, reimport_once_per_class, skip_unless_pinned
 from tests.foundation import _roundtrip as wire
 from tests.protocols._rebuild import reported
-from tests.protocols.internet.test_igmpv3_report_additional_data_3452_unit import (VALUES, mimic, query, record,
-                                                                                   report)
+from tests.protocols.internet.test_igmpv3_report_additional_data_3452_unit import VALUES, query, record, report
 from tests.protocols.internet.test_igmpv3_scapy_aux_data_3459_unit import built
 
 if TYPE_CHECKING:
@@ -35,8 +33,6 @@ if TYPE_CHECKING:
 
 #: Test tier (#1958): one rule of one protocol, case by case, under a process variable.
 __tier__ = 'LATEST'
-
-HAS_SCAPY = importlib.util.find_spec('scapy') is not None
 
 #: The values a fresh construction with Auxiliary Data is refused under.
 REFUSED = (None, 'dpkt')

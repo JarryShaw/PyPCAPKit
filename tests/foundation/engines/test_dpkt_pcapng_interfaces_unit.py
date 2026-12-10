@@ -17,16 +17,13 @@ Blocks, which loses their packets and numbers every later frame one short.
 
 """
 
-import importlib.util
 import os
 import struct
 import tempfile
 import unittest
 import warnings
 
-from tests._support import close_extractor, reimport_once_per_class
-
-HAS_DPKT = importlib.util.find_spec('dpkt') is not None
+from tests._support import HAS_DPKT, close_extractor, reimport_once_per_class
 
 #: Minimal IPv4 header (no payload), protocol 59 -- usable under any IP link type.
 IPV4 = bytes.fromhex('45000014000100004000') + bytes(2) + bytes([10, 0, 0, 1, 10, 0, 0, 2])

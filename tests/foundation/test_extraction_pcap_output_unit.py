@@ -18,10 +18,7 @@ import tempfile
 import unittest
 import warnings
 
-from tests._support import sample_path
-
-HAS_DPKT = importlib.util.find_spec('dpkt') is not None
-HAS_SCAPY = importlib.util.find_spec('scapy') is not None
+from tests._support import HAS_DPKT, HAS_SCAPY, sample_path
 
 
 def _current(module: str, name: str):

@@ -30,19 +30,15 @@ import functools
 import unittest
 import warnings
 from typing import TYPE_CHECKING, NamedTuple
-from unittest import mock
 
-from tests._support import reimport_once_per_class
+from tests._support import VALUES, mimic, reimport_once_per_class
 from tests.foundation import _roundtrip as wire
 
 if TYPE_CHECKING:
-    from typing import Any, Callable, Iterator, Optional
+    from typing import Any, Callable, Iterator
 
 #: Test tier (#1958): a per-protocol field-by-field table.
 __tier__ = 'LATEST'
-
-#: Every value of ``PCAPKIT_MIMIC`` a site distinguishes.
-VALUES = (None, 'wireshark', 'dpkt', 'scapy')
 
 #: An IPv6 address, the RFC 3849 documentation prefix's.
 V6 = '20010db8000000000000000000000001'
@@ -168,15 +164,6 @@ SITES = {
     'Local Prefix, prefix length': prefix_site('Local_Prefix', 66),
     'Previous MAAR, prefix length': prefix_site('Previous_MAAR', 67, maar=True),
 }
-
-
-@contextlib.contextmanager
-def mimic(value: 'Optional[str]') -> 'Iterator[None]':
-    """Set :data:`pcapkit.utilities.config.MIMIC` to ``value``."""
-    from pcapkit.utilities import config
-
-    with mock.patch.object(config, 'MIMIC', value):
-        yield
 
 
 @contextlib.contextmanager

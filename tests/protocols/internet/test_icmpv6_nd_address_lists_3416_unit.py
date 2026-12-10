@@ -30,12 +30,11 @@ import unittest
 import warnings
 from typing import TYPE_CHECKING
 
-from tests._support import skip_unless_pinned
+from tests._support import HAS_SCAPY, VALUES, mimic, skip_unless_pinned
 from tests.protocols._rebuild import reported
 from tests.protocols.internet.test_icmpv6_dnssl_wireshark_name_3304_unit import MTU, RA
 from tests.protocols.internet.test_icmpv6_mld_2812_unit import ipv6 as mld_ipv6
-from tests.protocols.internet.test_icmpv6_scapy_address_lists_3407_unit import (HAS_SCAPY, SLLA, UNASSIGNED,
-                                                                                ReadTestCase, mimic)
+from tests.protocols.internet.test_icmpv6_scapy_address_lists_3407_unit import SLLA, UNASSIGNED, ReadTestCase
 from tests.protocols.internet.test_icmpv6_scapy_link_layer_address_3415_unit import HEADS
 
 if TYPE_CHECKING:
@@ -47,9 +46,6 @@ __tier__ = 'LATEST'
 
 #: Source and Target Address List, the option types (RFC 3122 section 3.1).
 KINDS = (9, 10)
-
-#: Every value of ``PCAPKIT_MIMIC``, unset first.
-VALUES = (None, 'wireshark', 'dpkt', 'scapy')
 
 #: The values that warn of a Length under 3 and refuse its construction.
 STRICT = (None, 'dpkt')

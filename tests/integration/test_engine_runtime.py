@@ -6,7 +6,7 @@ import sys
 import unittest
 from unittest import mock
 
-from tests._support import (close_extractor, reimport_once_per_class, retry_reaped_tshark,
+from tests._support import (HAS_DPKT, HAS_SCAPY, close_extractor, reimport_once_per_class, retry_reaped_tshark,
                             sample_path)
 
 #: Test tier (#1958): drives a third-party engine whose installable releases vary by
@@ -14,8 +14,6 @@ from tests._support import (close_extractor, reimport_once_per_class, retry_reap
 __tier__ = 'ALL'
 
 HAS_RUNTIME = all(importlib.util.find_spec(name) is not None for name in ('tbtrim', 'aenum', 'chardet', 'dictdumper'))
-HAS_DPKT = importlib.util.find_spec('dpkt') is not None
-HAS_SCAPY = importlib.util.find_spec('scapy') is not None
 HAS_PYSHARK = importlib.util.find_spec('pyshark') is not None
 
 

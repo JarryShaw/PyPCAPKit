@@ -27,7 +27,7 @@ import unittest
 import warnings
 from typing import TYPE_CHECKING
 
-from tests._support import close_extractor, reimport_once_per_class
+from tests._support import HAS_DPKT, close_extractor, reimport_once_per_class
 from tests.foundation import _roundtrip as wire
 
 if TYPE_CHECKING:
@@ -35,8 +35,6 @@ if TYPE_CHECKING:
 
 RUNTIME_DEPS = ('tbtrim', 'aenum', 'chardet', 'dictdumper')
 HAS_RUNTIME = all(importlib.util.find_spec(name) is not None for name in RUNTIME_DEPS)
-HAS_DPKT = importlib.util.find_spec('dpkt') is not None
-
 #: The TCP segment of #3232's reproduction: 20 octets of header, sequence number
 #: 100, carrying ``payload!``.
 TCP = struct.pack('!HHIIBBHHH', 1, 2, 100, 0, 5 << 4, 0x18, 1024, 0, 0) + b'payload!'

@@ -16,29 +16,19 @@ builds, Scapy on the release CI pins alone (#3404). Every octet string is built 
 """
 from __future__ import annotations
 
-import contextlib
-import importlib.util
 import sys
 import unittest
 from typing import TYPE_CHECKING
-from unittest import mock
 
-from tests._support import reimport_once_per_class, skip_unless_pinned
+from tests._support import HAS_DPKT, HAS_SCAPY, VALUES, mimic, reimport_once_per_class, skip_unless_pinned
 from tests.foundation import _roundtrip as wire
 from tests.protocols._rebuild import reported
 
 if TYPE_CHECKING:
-    from typing import Any, Iterator, Optional
+    from typing import Any, Optional
 
 #: Test tier (#1958): one process variable's switch at one site.
 __tier__ = 'LATEST'
-
-#: Whether each engine is installed.
-HAS_DPKT = importlib.util.find_spec('dpkt') is not None
-HAS_SCAPY = importlib.util.find_spec('scapy') is not None
-
-#: Every value.
-VALUES = (None, 'wireshark', 'dpkt', 'scapy')
 
 #: The issue's Router Solicitation, a UDP datagram, and a Hop-by-Hop Options header of one PadN.
 SOLICITATION = bytes.fromhex('8500abcd00000000')
@@ -85,15 +75,6 @@ def jumbo_message(length: int, size: int) -> str:
 def framing_message(name: str, length: int, size: int) -> str:
     """What ``wireshark`` refuses a construction whose ``name`` of ``length`` runs past ``size`` octets with (#3531)."""
     return f'IPv6: {name} {length} exceeds the framing length of {size} octets'
-
-
-@contextlib.contextmanager
-def mimic(value: 'Optional[str]') -> 'Iterator[None]':
-    """Set :data:`pcapkit.utilities.config.MIMIC` to ``value``."""
-    from pcapkit.utilities import config
-
-    with mock.patch.object(config, 'MIMIC', value):
-        yield
 
 
 def make(**fields: 'Any') -> 'Any':

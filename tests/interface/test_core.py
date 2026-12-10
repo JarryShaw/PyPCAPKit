@@ -8,7 +8,7 @@ import unittest
 import warnings
 from unittest import mock
 
-from tests._support import isolate_modules, load_module, reimport_once_per_class, sample_path
+from tests._support import HAS_DPKT, HAS_SCAPY, isolate_modules, load_module, reimport_once_per_class, sample_path
 
 #: Test tier (#1958): the representative smoke slice for its package's main parse and
 #: build paths.
@@ -16,10 +16,6 @@ __tier__ = 'ALL'
 
 RUNTIME_DEPS = ('tbtrim', 'aenum', 'chardet', 'dictdumper')
 HAS_RUNTIME = all(importlib.util.find_spec(name) is not None for name in RUNTIME_DEPS)
-#: Whether the optional DPKT / Scapy engines can be selected. Both are extras
-#: (``pypcapkit[DPKT]`` / ``[Scapy]``), absent from a plain ``[test]`` install.
-HAS_DPKT = importlib.util.find_spec('dpkt') is not None
-HAS_SCAPY = importlib.util.find_spec('scapy') is not None
 
 
 class FakeHandle:

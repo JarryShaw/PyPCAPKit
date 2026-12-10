@@ -11,26 +11,19 @@ checks the parse against the RFC's lengths, and its rebuild from data and from
 """
 from __future__ import annotations
 
-import contextlib
 import struct
 import unittest
 from typing import TYPE_CHECKING
-from unittest import mock
 
-from tests._support import reimport_once_per_class
+from tests._support import VALUES as ENGINES
+from tests._support import WARNED, mimic, reimport_once_per_class
 from tests.protocols._rebuild import reported
 
 if TYPE_CHECKING:
-    from typing import Any, Iterator, Optional
+    from typing import Any
 
 #: Test tier (#1958): hand-picked chunks of each nested list, under each engine.
 __tier__ = 'ALL'
-
-#: What a parse of an item whose Length disagrees with its fields warns.
-WARNED = 'has an option whose Length disagrees with its fields: '
-
-#: Each value of ``PCAPKIT_MIMIC``, unset first.
-ENGINES = (None, 'wireshark', 'dpkt', 'scapy')
 
 #: An INIT's or INIT ACK's fields after its header (RFC 9260 Section 3.3.2).
 INIT = struct.pack('!IIHHI', 1, 2, 3, 4, 5)
@@ -56,15 +49,6 @@ def sctp(*chunks: bytes) -> bytes:
 def chunk(kind: int, value: bytes, padding: bytes = bytes(2)) -> bytes:
     """A chunk of type ``kind`` whose Length counts ``value`` and leaves out ``padding``."""
     return struct.pack('!BBH', kind, 0, 4 + len(value)) + value + padding
-
-
-@contextlib.contextmanager
-def mimic(value: 'Optional[str]') -> 'Iterator[None]':
-    """Set :data:`pcapkit.utilities.config.MIMIC` to ``value``."""
-    from pcapkit.utilities import config
-
-    with mock.patch.object(config, 'MIMIC', value):
-        yield
 
 
 #: Chunks whose last item's Length disagrees with its fields, by name: an INIT and an

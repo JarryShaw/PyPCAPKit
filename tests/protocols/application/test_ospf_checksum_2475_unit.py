@@ -14,12 +14,11 @@ packet but its Authentication field, with no pseudo-header
 """
 from __future__ import annotations
 
-import importlib.util
 import unittest
 import warnings
 from unittest import mock
 
-from tests._support import reimport_once_per_class
+from tests._support import HAS_SCAPY, reimport_once_per_class
 from tests.foundation import _roundtrip as wire
 
 #: Test tier (#1958): hand-picked parse -> rebuild and make -> parse round trips.
@@ -35,8 +34,6 @@ BUILT = (
     bytes.fromhex('02010030c000020100000000b69400000000000000000000') + HELLO,
     bytes.fromhex('02010030c000020100000000b69300017365637265742121') + HELLO,
 )
-
-HAS_SCAPY = importlib.util.find_spec('scapy') is not None
 
 
 def expected(packet: bytes) -> bytes:

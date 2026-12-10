@@ -25,29 +25,22 @@ tshark 4.6.10 reads the fixed cases as it does. Every octet string is built here
 """
 from __future__ import annotations
 
-import contextlib
-import importlib.util
 import random
 import re
 import struct
 import unittest
 from typing import TYPE_CHECKING
-from unittest import mock
 
-from tests._support import reimport_once_per_class
+from tests._support import HAS_DPKT, HAS_SCAPY, mimic, reimport_once_per_class
 from tests.protocols._rebuild import reported
 from tests.protocols.internet.test_icmpv6_dnssl_wireshark_name_3304_unit import LONG, expand_dns_name
 
 if TYPE_CHECKING:
-    from typing import Any, Iterator, Optional
+    from typing import Any, Optional
 
 #: Test tier (#1958): per-protocol field tests and a process variable's switch at one
 #: site, interpreter-independent pure Python.
 __tier__ = 'LATEST'
-
-#: Whether DPKT and Scapy are installed, for the tests holding them to the rows.
-HAS_DPKT = importlib.util.find_spec('dpkt') is not None
-HAS_SCAPY = importlib.util.find_spec('scapy') is not None
 
 
 def label(size: int, octet: bytes = b'a') -> bytes:
@@ -175,14 +168,6 @@ class TestDNSNameLength(unittest.TestCase):
     def setUp(self) -> None:
         reimport_once_per_class(self)
 
-    @contextlib.contextmanager
-    def mimic(self, value: 'Optional[str]') -> 'Iterator[None]':
-        """Set :data:`pcapkit.utilities.config.MIMIC` to ``value``."""
-        from pcapkit.utilities import config
-
-        with mock.patch.object(config, 'MIMIC', value):
-            yield
-
     def parse(self, data: bytes, **kwargs: 'Any') -> 'Any':
         """``data`` parsed as a DNS message."""
         from pcapkit.protocols.application.dns.protocol import DNS
@@ -241,7 +226,7 @@ class TestDNSNameLength(unittest.TestCase):
                     # 256 octets where it is, but the pointer stands for the root label alone.
                     ('an owner', answer(NET, record(OWNER255, 1, bytes(4))), None),
             ):
-                with self.subTest(mimic=value, case=case), self.mimic(value):
+                with self.subTest(mimic=value, case=case), mimic(value):
                     with reported() as messages:
                         layer = self.parse(data)
                     self.assertEqual((self.names(layer)[-1], messages), (text(AT_CAP), []))
@@ -263,7 +248,7 @@ class TestDNSNameLength(unittest.TestCase):
                 # Warned of once per name.
                 ('two names', answer(FIVE, record(PAST_CAP, 1, bytes(4))), (321, 256)),
         ):
-            with self.subTest(case=case), self.mimic(None):
+            with self.subTest(case=case), mimic(None):
                 with reported() as messages:
                     layer = self.parse(data)
                 self.assertEqual(messages, warned(*sizes))
@@ -278,7 +263,7 @@ class TestDNSNameLength(unittest.TestCase):
                 self.assertEqual((str(outer.protochain), messages), ('UDP:DNS', warned(*sizes)))
                 self.assertRebuilds(outer, warned(*sizes))
         # Over TCP, framed, too.
-        with self.mimic(None):
+        with mimic(None):
             with reported() as messages:
                 layer = self.parse(struct.pack('!H', len(query(FIVE))) + query(FIVE))
             self.assertEqual((layer.info.length, messages), (len(query(FIVE)), warned(321)))
@@ -289,7 +274,7 @@ class TestDNSNameLength(unittest.TestCase):
         from pcapkit.protocols.application.dns.protocol import DNS
         from pcapkit.utilities.exceptions import ProtocolError
 
-        with self.mimic(None):
+        with mimic(None):
             with reported():
                 parsed = self.parse(answer(FIVE, record(pointer(12), 5, NET)))
             name = parsed.info.question[0].name
@@ -321,7 +306,7 @@ class TestDNSNameLength(unittest.TestCase):
                 ('a compressed owner', COMPRESSED),
                 ('every RDATA name', RDATA_NAMES),
         ):
-            with self.subTest(case=case), self.mimic('wireshark'):
+            with self.subTest(case=case), mimic('wireshark'):
                 with reported() as messages:
                     layer = self.parse(data)
                 self.assertEqual(messages, [])
@@ -333,7 +318,7 @@ class TestDNSNameLength(unittest.TestCase):
                 self.assertEqual((str(outer.protochain), messages), ('UDP:DNS', []))
                 self.assertRebuilds(outer, [])
         # The labels and the compression are kept.
-        with self.mimic('wireshark'), reported():
+        with mimic('wireshark'), reported():
             name = self.parse(COMPRESSED).info.answer[0].name
         self.assertEqual((name.name, name.labels, name.literal, name.pointer),
                          (None, (b'a' * 30,) * 2 + (b'a' * 63,) * 3 + (b'a' * 9,), 2, 12))
@@ -343,7 +328,7 @@ class TestDNSNameLength(unittest.TestCase):
         from pcapkit.protocols.application.dns.protocol import DNS
 
         labels = (b'a' * 63,) * 5
-        with self.mimic('wireshark'):
+        with mimic('wireshark'):
             for given in (text(FIVE), labels, Name(name=None, labels=labels, literal=5, pointer=None),
                           {'name': None, 'labels': labels}):
                 with self.subTest(given=type(given).__name__):
@@ -358,7 +343,7 @@ class TestDNSNameLength(unittest.TestCase):
         from pcapkit.protocols.transport.udp.protocol import UDP
         from pcapkit.utilities.exceptions import CaughtByCaller, ProtocolError
 
-        with self.mimic('dpkt'):
+        with mimic('dpkt'):
             with reported() as messages:
                 layer = self.parse(query(PAST_CAP))
                 made = DNS.from_fields(id=0x3343, rd=True, question=[{'name': text(PAST_CAP)}])
@@ -384,9 +369,9 @@ class TestDNSNameLength(unittest.TestCase):
                 DNS.from_fields(question=[{'name': text(P257)}])
 
         # A rebuild of what a parse read unset is warned of, not refused.
-        with self.mimic(None), reported():
+        with mimic(None), reported():
             layer = self.parse(query(FIVE))
-        with self.mimic('dpkt'):
+        with mimic('dpkt'):
             self.assertRebuilds(layer, warned(321))
 
     @unittest.skipUnless(HAS_DPKT, 'dpkt not installed')
@@ -401,7 +386,7 @@ class TestDNSNameLength(unittest.TestCase):
     def test_scapy_reads_and_builds_it_silently(self) -> None:
         from pcapkit.protocols.application.dns.protocol import DNS
 
-        with self.mimic('scapy'):
+        with mimic('scapy'):
             for data in (query(FIVE), COMPRESSED, RDATA_NAMES):
                 with self.subTest(data=data.hex()):
                     with reported() as messages:
@@ -442,12 +427,12 @@ class TestDNSNameLength(unittest.TestCase):
             over = [size for size in (len(qname), len(owner) + (len(qname) if compressed else 1)) if size > 255]
             seen.add(bool(over))
             with self.subTest(data=data.hex()):
-                with self.mimic('wireshark'), reported() as messages:
+                with mimic('wireshark'), reported() as messages:
                     layer = self.parse(data)
                 self.assertEqual(messages, [])
                 self.assertEqual([item if item is None else item.encode()[:-1] for item in self.names(layer)],
                                  wireshark_names(data))
-                with self.mimic(None), reported() as messages:
+                with mimic(None), reported() as messages:
                     self.parse(data)
                 self.assertEqual(messages, warned(*over))
                 if HAS_DPKT:
@@ -459,7 +444,7 @@ class TestDNSNameLength(unittest.TestCase):
                         expected = 'refused'
                     else:
                         expected = 'read'
-                    with self.mimic('dpkt'), CaughtByCaller(ProtocolError), reported() as messages:
+                    with mimic('dpkt'), CaughtByCaller(ProtocolError), reported() as messages:
                         try:
                             self.parse(data)
                         except ProtocolError:

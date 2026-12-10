@@ -24,11 +24,10 @@ import importlib.util
 import unittest
 from unittest import mock
 
-from tests._support import close_extractor
+from tests._support import HAS_SCAPY, close_extractor
 
 RUNTIME_DEPS = ('tbtrim', 'aenum', 'chardet', 'dictdumper')
 HAS_RUNTIME = all(importlib.util.find_spec(name) is not None for name in RUNTIME_DEPS)
-HAS_SCAPY = importlib.util.find_spec('scapy') is not None
 
 
 @unittest.skipUnless(HAS_RUNTIME, 'runtime dependencies not installed')

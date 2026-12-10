@@ -27,23 +27,19 @@ memory.
 from __future__ import annotations
 
 import contextlib
-import importlib.util
 import logging
 import unittest
 import warnings
 from typing import TYPE_CHECKING
-from unittest import mock
 
-from tests._support import reimport_once_per_class
+from tests._support import HAS_DPKT, HAS_SCAPY, mimic, reimport_once_per_class
+from tests.protocols.application._tls import ext, vec
 
 if TYPE_CHECKING:
     from typing import Any, Iterator, Optional
 
 #: Test tier (#1958): pure-Python handshake checks under a process variable.
 __tier__ = 'LATEST'
-
-HAS_DPKT = importlib.util.find_spec('dpkt') is not None
-HAS_SCAPY = importlib.util.find_spec('scapy') is not None
 
 #: Handshake message codes (RFC 9846 section 4).
 SH, EE, CR = 2, 8, 13
@@ -77,15 +73,6 @@ def empty_pairs() -> 'set[tuple[int, int]]':
 
 
 @contextlib.contextmanager
-def mimic(value: 'Optional[str]') -> 'Iterator[None]':
-    """Set :data:`pcapkit.utilities.config.MIMIC` to ``value``."""
-    from pcapkit.utilities import config
-
-    with mock.patch.object(config, 'MIMIC', value):
-        yield
-
-
-@contextlib.contextmanager
 def reported() -> 'Iterator[list[str]]':
     """Collect the :class:`~pcapkit.utilities.warnings.ProtocolWarning` messages the block issues."""
     from pcapkit.utilities.warnings import ProtocolWarning
@@ -95,16 +82,6 @@ def reported() -> 'Iterator[list[str]]':
         warnings.simplefilter('always')
         yield messages
     messages.extend(str(item.message) for item in caught if issubclass(item.category, ProtocolWarning))
-
-
-def vec(data: bytes, width: int = 2) -> bytes:
-    """A TLS vector of ``data`` with a ``width``-octet length."""
-    return len(data).to_bytes(width, 'big') + data
-
-
-def ext(code: int, body: bytes) -> bytes:
-    """An extension of type ``code``."""
-    return code.to_bytes(2, 'big') + vec(body)
 
 
 def message_body(msg_type: int, extensions: bytes) -> bytes:

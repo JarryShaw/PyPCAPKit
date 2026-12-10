@@ -22,7 +22,6 @@ ICMPv6 message, as the oracle the reads are held to. Every octet string is built
 """
 from __future__ import annotations
 
-import contextlib
 import io
 import os
 import random
@@ -31,20 +30,16 @@ import struct
 import tempfile
 import unittest
 from typing import TYPE_CHECKING
-from unittest import mock
 
-from tests._support import close_extractor, reimport_once_per_class
+from tests._support import VALUES, close_extractor, mimic, reimport_once_per_class
 from tests.protocols._rebuild import reported
 
 if TYPE_CHECKING:
-    from typing import Any, Iterator, Optional
+    from typing import Any, Optional
 
 #: Test tier (#1958): per-protocol field tests and a process variable's switch at one
 #: site, interpreter-independent pure Python.
 __tier__ = 'LATEST'
-
-#: Every ``PCAPKIT_MIMIC`` value, unset first.
-VALUES = (None, 'wireshark', 'dpkt', 'scapy')
 
 #: A Router Advertisement's fixed fields (RFC 4861 section 4.2): type, code, checksum,
 #: Cur Hop Limit 64, M and O set, Router Lifetime 1800, Reachable Time and Retrans Timer.
@@ -152,14 +147,6 @@ class TestDNSSLWiresharkPointer(unittest.TestCase):
     def setUp(self) -> None:
         reimport_once_per_class(self)
 
-    @contextlib.contextmanager
-    def mimic(self, value: 'Optional[str]') -> 'Iterator[None]':
-        """Set :data:`pcapkit.utilities.config.MIMIC` to ``value``."""
-        from pcapkit.utilities import config
-
-        with mock.patch.object(config, 'MIMIC', value):
-            yield
-
     def parse(self, packet: bytes) -> 'Any':
         """``packet`` parsed on its own."""
         from pcapkit.protocols.internet.icmpv6.protocol import ICMPv6
@@ -183,7 +170,7 @@ class TestDNSSLWiresharkPointer(unittest.TestCase):
 
     def read(self, names: bytes) -> 'tuple[Any, Any]':
         """The RA carrying ``names`` under ``wireshark``: its layer and DNSSL option, reporting nothing."""
-        with self.mimic('wireshark'):
+        with mimic('wireshark'):
             with reported() as messages:
                 layer = self.parse(RA + dnssl(names))
         self.assertEqual(messages, [])
@@ -192,7 +179,7 @@ class TestDNSSLWiresharkPointer(unittest.TestCase):
     def assertRebuilds(self, layer: 'Any') -> None:  # pylint: disable=invalid-name
         """``layer`` rebuilt under ``wireshark`` from its data model and its dict, silently and byte-exactly."""
         for path, data in (('model', layer.info), ('dict', layer.info.to_dict())):
-            with self.subTest(path=path), self.mimic('wireshark'):
+            with self.subTest(path=path), mimic('wireshark'):
                 with reported() as messages:
                     rebuilt = type(layer).from_data(data)
                 self.assertEqual((rebuilt.data.hex(), rebuilt.info, messages), (layer.data.hex(), layer.info, []))
@@ -203,7 +190,7 @@ class TestDNSSLWiresharkPointer(unittest.TestCase):
         from pcapkit.protocols.misc.raw.protocol import Raw
         from pcapkit.utilities.exceptions import ProtocolError
 
-        with self.mimic('wireshark'):
+        with mimic('wireshark'):
             with reported(), self.assertRaisesRegex(ProtocolError, '^ICMPv6: invalid format: '):
                 self.parse(packet)
             frame = ipv6(packet)
@@ -278,7 +265,7 @@ class TestDNSSLWiresharkPointer(unittest.TestCase):
                 expected = wireshark_dnssl(packet, len(RA))  # type: Any
             except Malformed:
                 expected = 'malformed'
-            with self.subTest(packet=packet.hex()), self.mimic('wireshark'):
+            with self.subTest(packet=packet.hex()), mimic('wireshark'):
                 try:
                     with reported() as messages:
                         layer = self.parse(packet)
@@ -311,7 +298,7 @@ class TestDNSSLWiresharkPointer(unittest.TestCase):
                 if label != 'an extended label':
                     with self.assertRaises(Malformed):
                         wireshark_dnssl(packet, len(RA))
-                with self.mimic(None), reported() as messages:
+                with mimic(None), reported() as messages:
                     option = self.parse(packet).info.options[31]
                 self.assertEqual((option.padding, messages),
                                  (dnssl(names)[8:], [f'logged: {MESSAGE}', f'warned: {MESSAGE}']))
@@ -322,7 +309,7 @@ class TestDNSSLWiresharkPointer(unittest.TestCase):
         mtu = bytes.fromhex('0501' '0000' '000005dc')
         packet = RA + dnssl(names) + mtu
         self.assertEqual(wireshark_dnssl(packet, len(RA)), [([b'foo', b'\x00'], True)])
-        with self.mimic('wireshark'), reported() as messages:
+        with mimic('wireshark'), reported() as messages:
             layer = self.parse(packet)
         self.assertEqual((layer.info.options[31].domain_names, messages),
                          ((self.compressed('foo.\\000.', (b'foo',), 9),), []))
@@ -331,13 +318,13 @@ class TestDNSSLWiresharkPointer(unittest.TestCase):
     def test_a_construction(self) -> None:
         from pcapkit.utilities.exceptions import ProtocolError
 
-        with self.mimic('wireshark'), reported():
+        with mimic('wireshark'), reported():
             parsed = self.parse(PACKET)
         for given in (self.compressed('foo.bar.', (b'foo',), 6),
                       self.compressed(None, (b'foo',), 6),
                       {'labels': [b'foo'], 'pointer': 6}):
             for value in VALUES:
-                with self.subTest(given=given, mimic=value), self.mimic(value):
+                with self.subTest(given=given, mimic=value), mimic(value):
                     if value in (None, 'dpkt'):
                         with self.assertRaisesRegex(ProtocolError, f'^{re.escape(MESSAGE)}$'):
                             self.build('example.com', given, 'bar')
@@ -349,7 +336,7 @@ class TestDNSSLWiresharkPointer(unittest.TestCase):
                         self.assertEqual(made.info, parsed.info)
                         self.assertRebuilds(made)
 
-        with self.mimic('wireshark'):
+        with mimic('wireshark'):
             for given, error in (
                     ({'labels': [b'foo'], 'pointer': 0x4000}, 'invalid compression pointer'),
                     ({'labels': [b'f' * 64], 'pointer': 6}, 'invalid domain name label'),
@@ -365,7 +352,7 @@ class TestDNSSLWiresharkPointer(unittest.TestCase):
 
         names = ('example.com.', self.compressed('foo.bar.', (b'foo',), 6), 'bar.')
         frame = ipv6(PACKET)
-        with self.mimic('wireshark'):
+        with mimic('wireshark'):
             with reported() as messages:
                 packet = IPv6(io.BytesIO(frame), len(frame))
         self.assertEqual((type(packet.payload).__name__, messages), ('ICMPv6', []))
@@ -380,7 +367,7 @@ class TestDNSSLWiresharkPointer(unittest.TestCase):
             # little endian, v2.4, LINKTYPE_ETHERNET
             file.write(struct.pack('<IHHiIII', 0xa1b2c3d4, 2, 4, 0, 0, 262144, 1))
             file.write(struct.pack('<IIII', 0, 0, len(frame), len(frame)) + frame)
-        with self.mimic('wireshark'):
+        with mimic('wireshark'):
             with reported() as messages:
                 extraction = pcapkit.extract(fin=path)
             try:

@@ -13,14 +13,11 @@ import unittest
 import warnings
 
 from tests._support import reimport_once_per_class
+from tests.protocols.application._tls import ext as _ext
 from tests.utilities._harness import capture
 
 #: Test tier (#1958): hand-picked round-trip cases, not a sweep.
 __tier__ = 'ALL'
-
-
-def _ext(code: int, data: bytes) -> bytes:
-    return code.to_bytes(2, 'big') + len(data).to_bytes(2, 'big') + data
 
 
 def _client_hello(*extensions: bytes) -> bytes:

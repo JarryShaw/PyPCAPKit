@@ -14,23 +14,18 @@ octets, so this is the unit tier.
 """
 from __future__ import annotations
 
-import contextlib
 import re
 import unittest
 import warnings
 from typing import TYPE_CHECKING
-from unittest import mock
 
-from tests._support import reimport_once_per_class
+from tests._support import VALUES, mimic, reimport_once_per_class
 
 if TYPE_CHECKING:
-    from typing import Any, Iterator, Optional
+    from typing import Any
 
 #: Test tier (#1958): one rule of one protocol, case by case.
 __tier__ = 'LATEST'
-
-#: Every ``PCAPKIT_MIMIC`` value, unset first.
-VALUES = (None, 'wireshark', 'dpkt', 'scapy')
 
 
 def rpl(hdr_ext_len: int, cmpr_i: int, cmpr_e: int, pad: int = 0) -> bytes:
@@ -55,15 +50,6 @@ BROKEN = rpl(1, 0, 0)
 def count_warning(hdr_ext_len: int) -> str:
     """What an RPL Hdr Ext Len giving no whole count is warned of (#3270)."""
     return f'IPv6-Route: [TypeNo 3] invalid format: Hdr Ext Len {hdr_ext_len} gives no whole number of addresses'
-
-
-@contextlib.contextmanager
-def mimic(value: 'Optional[str]') -> 'Iterator[None]':
-    """Set :data:`pcapkit.utilities.config.MIMIC` to ``value``."""
-    from pcapkit.utilities import config
-
-    with mock.patch.object(config, 'MIMIC', value):
-        yield
 
 
 def read(data: bytes) -> 'tuple[Any, list[str], bytes, list[str]]':

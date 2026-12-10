@@ -22,7 +22,6 @@ The value is patched where the readers look it up, as ``config.MIMIC``.
 """
 from __future__ import annotations
 
-import contextlib
 import hashlib
 import hmac
 import importlib.util
@@ -32,12 +31,11 @@ import tempfile
 import unittest
 import warnings
 from typing import TYPE_CHECKING
-from unittest import mock
 
-from tests._support import close_extractor, reimport_once_per_class
+from tests._support import close_extractor, mimic, reimport_once_per_class
 
 if TYPE_CHECKING:
-    from typing import Any, Iterator, Optional
+    from typing import Any
 
 #: Test tier (#1958): a process variable's switch at one site, pure Python; the site's
 #: round trips without it run on every leg from ``test_esp_esn_2963_unit``.
@@ -81,15 +79,6 @@ INNER_TCP = bytes.fromhex('45000028000100004006f97ec0a80101c0a80102'
 
 #: Two outer destinations, for two SAs sharing an SPI.
 DST_A, DST_B = bytes([192, 0, 2, 2]), bytes([192, 0, 2, 3])
-
-
-@contextlib.contextmanager
-def mimic(value: 'Optional[str]') -> 'Iterator[None]':
-    """Set :data:`pcapkit.utilities.config.MIMIC` to ``value``."""
-    from pcapkit.utilities import config
-
-    with mock.patch.object(config, 'MIMIC', value):
-        yield
 
 
 def null_hmac_packet(full: int, *, key: bytes = HMAC_KEY) -> bytes:

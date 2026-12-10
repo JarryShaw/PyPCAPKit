@@ -24,6 +24,7 @@ import unittest
 from typing import TYPE_CHECKING
 from unittest import mock
 
+from tests._support import VALUES as MIMICS
 from tests._support import reimport_once_per_class
 from tests.protocols._rebuild import reported
 
@@ -32,9 +33,6 @@ if TYPE_CHECKING:
 
 #: Test tier (#1958): a process variable's switch over a protocol's rule site, pure Python.
 __tier__ = 'LATEST'
-
-#: Every ``PCAPKIT_MIMIC`` value, unset first.
-MIMICS = (None, 'wireshark', 'dpkt', 'scapy')
 
 #: Minor Versions Wireshark refuses, the field's ends among them.
 REFUSED = (1, 3, 0xFFFF)

@@ -24,7 +24,7 @@ import unittest
 import warnings
 from typing import TYPE_CHECKING
 
-from tests._support import load_source, reimport_once_per_class
+from tests._support import WARNED, load_source, reimport_once_per_class
 from tests._tiers import ROOT
 
 if TYPE_CHECKING:
@@ -32,9 +32,6 @@ if TYPE_CHECKING:
 
 #: Test tier (#1958): a sweep over every registered option and chunk, at every Length.
 __tier__ = 'LATEST'
-
-#: What a parse of an item whose Length disagrees with its fields warns.
-WARNED = 'has an option whose Length disagrees with its fields: '
 
 #: The codes some Length of which each list reports, by family.
 FIXED = {

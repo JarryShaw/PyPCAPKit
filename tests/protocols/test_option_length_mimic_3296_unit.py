@@ -18,7 +18,6 @@ source the comment cites, and checks the parse, its rebuild from data and from
 """
 from __future__ import annotations
 
-import contextlib
 import io
 import os
 import struct
@@ -26,9 +25,8 @@ import tempfile
 import types
 import unittest
 from typing import TYPE_CHECKING
-from unittest import mock
 
-from tests._support import reimport_once_per_class
+from tests._support import WARNED, mimic, reimport_once_per_class
 from tests.protocols._rebuild import reported
 from tests.protocols.misc.test_pcapng_option_length_extraction_3236_unit import capture
 from tests.protocols.test_option_length_fixed_refusals_3258_unit import (ipv4, router_solicitation,
@@ -36,22 +34,10 @@ from tests.protocols.test_option_length_fixed_refusals_3258_unit import (ipv4, r
 from tests.protocols.test_option_length_remaining_lists_3259_unit import hopopt, mh_brr, sctp_error
 
 if TYPE_CHECKING:
-    from typing import Any, Callable, Iterator, Optional
+    from typing import Any, Callable, Optional
 
 #: Test tier (#1958): hand-picked items of each list, under each engine.
 __tier__ = 'ALL'
-
-#: What a parse of an item whose Length disagrees with its fields warns.
-WARNED = 'has an option whose Length disagrees with its fields: '
-
-
-@contextlib.contextmanager
-def mimic(value: 'Optional[str]') -> 'Iterator[None]':
-    """Set :data:`pcapkit.utilities.config.MIMIC` to ``value``."""
-    from pcapkit.utilities import config
-
-    with mock.patch.object(config, 'MIMIC', value):
-        yield
 
 
 def ipv6_opts(options: bytes) -> bytes:

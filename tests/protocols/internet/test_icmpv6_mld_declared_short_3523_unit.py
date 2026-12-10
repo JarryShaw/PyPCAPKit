@@ -22,12 +22,11 @@ from __future__ import annotations
 
 import unittest
 
-from tests._support import skip_unless_pinned
+from tests._support import HAS_SCAPY, VALUES, mimic, skip_unless_pinned
 from tests.protocols._rebuild import reported
 from tests.protocols.internet.test_icmpv6_mld_2812_unit import ipv6 as mld_ipv6
 from tests.protocols.internet.test_icmpv6_mldv2_scapy_cut_ahead_3471_unit import CutTestCase
 from tests.protocols.internet.test_icmpv6_nd_declared_short_3516_unit import DeclaredShortTestCase
-from tests.protocols.internet.test_icmpv6_scapy_address_lists_3407_unit import HAS_SCAPY, mimic
 
 #: Test tier (#1958): one process variable's switch at one site, and a sweep of every declared
 #: length, interpreter-independent pure Python.
@@ -35,9 +34,6 @@ __tier__ = 'LATEST'
 
 #: The values that read such a message as cut at the length its frame declares.
 AS_UNSET = (None, 'dpkt')
-
-#: Every value.
-VALUES = (None, 'wireshark', 'dpkt', 'scapy')
 
 #: The group each message names, ff02::1.
 GROUP = bytes.fromhex('ff02' + '00' * 13 + '01')
