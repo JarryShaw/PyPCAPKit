@@ -372,7 +372,8 @@ Fixed
   :issue:`1845`, :pr:`1873`, under :mod:`pcapkit.corekit`). :meth:`.AppType.register`
   and :meth:`.OptionType.register` keep that rejection loud inside a quiet ``get``, as
   :meth:`.EnumRegistry.register` does (:issue:`1916`, :pr:`1927`).
-* :meth:`.Command.get` refuses a key that is not a ``str`` with :exc:`.EnumValueError`,
+* :meth:`~pcapkit.const.ftp.command.Command.get` refuses a key that is not a
+  ``str`` with :exc:`.EnumValueError`,
   as :meth:`.Method.get` does. ``get(b'\x01')`` minted a member keyed by ``bytes``, and
   ``get(-1)`` raised ``AttributeError`` whatever its ``default`` (:issue:`1824`,
   :pr:`1826`).
