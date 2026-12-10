@@ -58,7 +58,10 @@ class Data(Info):
         __short_width__: 'int'
         #: Octets an option's Length, or a length in another structure,
         #: declared, where they disagree with its fields; present only then. See
-        #: :func:`~pcapkit.corekit.schema.declared_length.keep_declared`.
+        #: :func:`~pcapkit.corekit.schema.declared_length.keep_declared`. A
+        #: construction refuses ones that read as other fields, under every
+        #: :envvar:`PCAPKIT_MIMIC` value; see
+        #: :func:`~pcapkit.corekit.schema.declared_length.check_declared`.
         __declared__: 'bytes'
 
 

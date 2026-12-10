@@ -51,7 +51,7 @@ from pcapkit.const.tcp.option import Option as Enum_Option
 from pcapkit.corekit.const.tcp_header import TCP_MIN_HEADER_LEN
 from pcapkit.corekit.module import ModuleDescriptor
 from pcapkit.corekit.multidict import OrderedMultiDict
-from pcapkit.corekit.schema.declared_length import declared_octets, keep_declared, replay_declared
+from pcapkit.corekit.schema.declared_length import check_declared, declared_octets, keep_declared
 from pcapkit.corekit.schema.ipaddress import parse_ip_address
 from pcapkit.corekit.schema.padding import pad_length
 from pcapkit.corekit.schema.short_read import cut_on_its_own, ends_inside_option, fill_short_options
@@ -984,7 +984,10 @@ class TCP(Transport[Data_TCP, Schema_TCP],
                 an option maker rejects its option, e.g. a user timeout too
                 large for 15 bits of minutes, an MPTCP ``subtype`` or an
                 alternate checksum ``algorithm`` given by name, or an MPTCP
-                option whose fields, or the segment's flags, it cannot encode.
+                option whose fields, or the segment's flags, it cannot encode;
+                or, on a construction, if an option's ``__declared__`` octets
+                read as other fields than its own, through
+                :func:`~pcapkit.corekit.schema.declared_length.check_declared`.
             FieldValueError: If an ADD_ADDR ``addr`` is a :obj:`bool` or not a
                 valid IP address.
 
@@ -1034,14 +1037,6 @@ class TCP(Transport[Data_TCP, Schema_TCP],
         else:
             for key, option in options.items(multi=True):
                 code = self._make_index(key, Enum_Option, bits=8, name='option kind')
-
-                # NOTE: One whose Length disagreed with its fields is the octets that Length declared (#3258).
-                declared = replay_declared(option)
-                if declared is not None:
-                    options_list.append(declared)
-                    total_length += len(declared)
-                    continue
-
                 name = self._lookup_registry(self.__option__, code)
                 if isinstance(name, str):
                     meth_name = f'_make_mode_{name}'
@@ -1049,6 +1044,15 @@ class TCP(Transport[Data_TCP, Schema_TCP],
                                 getattr(self, meth_name, self._make_mode_donone))
                 else:
                     meth = name[1]
+
+                # NOTE: One whose Length disagreed with its fields is the octets that Length declared (#3258),
+                # which a construction reads again (#3519).
+                declared = check_declared(option, f'{self.alias}: [OptNo {code}]', self._reread_option,
+                                          lambda read, meth=meth, code=code: meth(code, read).pack())
+                if declared is not None:
+                    options_list.append(declared)
+                    total_length += len(declared)
+                    continue
 
                 data = meth(code, option)
                 data_len = len(data.pack())
@@ -3637,3 +3641,21 @@ class TCP(Transport[Data_TCP, Schema_TCP],
             },
             hmac=self._make_octets(hmac, size=20, name=f'{where} hmac'),
         )
+
+    def _reread_option(self, octets: 'bytes') -> 'Optional[Data_Option]':
+        """Read the octets of one option as a segment of these SYN and ACK flags reads them.
+
+        Args:
+            octets: Octets of the option.
+
+        Returns:
+            The first option they read as, or :data:`None` where they
+            read as none.
+
+        .. versionadded:: 1.10.0
+
+        """
+        flags = {'syn': Enum_Flags.SYN in self._flags, 'ack': Enum_Flags.ACK in self._flags}
+        segment = type(self)(type(self)().pack(options=[octets], **flags))
+        options = segment.info.get('options', OrderedMultiDict())
+        return next((option for _, option in options.items(multi=True)), None)

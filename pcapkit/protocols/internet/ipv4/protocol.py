@@ -59,7 +59,8 @@ from pcapkit.const.reg.transtype import TransType as Enum_TransType
 from pcapkit.corekit.const.ip_header import IPV4_HEADER_LEN
 from pcapkit.corekit.module import ModuleDescriptor
 from pcapkit.corekit.multidict import OrderedMultiDict
-from pcapkit.corekit.schema.declared_length import declared_octets, keep_declared, replay_declared
+from pcapkit.corekit.schema.declared_length import (check_declared, declared_octets, keep_declared,
+                                                    replay_declared)
 from pcapkit.corekit.schema.ipaddress import parse_ip_address
 from pcapkit.corekit.schema.padding import pad_length
 from pcapkit.corekit.schema.short_read import cut_on_its_own, ends_inside_option, fill_short_options
@@ -930,7 +931,10 @@ class IPv4(IP[Data_IPv4, Schema_IPv4],
             ProtocolError: If the type of an option, given in a ``(type,
                 kwargs)`` pair or as the key of a container, is a name, a
                 :obj:`bool` or a code its field cannot carry, or if an option
-                given as raw octets is empty (:issue:`2723`).
+                given as raw octets is empty (:issue:`2723`); or, on a
+                construction, if an option's ``__declared__`` octets read as
+                other fields than its own, through
+                :func:`~pcapkit.corekit.schema.declared_length.check_declared`.
 
         """
         total_length = 0
@@ -976,14 +980,6 @@ class IPv4(IP[Data_IPv4, Schema_IPv4],
         else:
             for key, option in options.items(multi=True):
                 code = self._make_index(key, Enum_OptionNumber, bits=8, name='option type')
-
-                # NOTE: One whose Length disagreed with its fields is the octets that Length declared (#3258).
-                declared = replay_declared(option)
-                if declared is not None:
-                    options_list.append(declared)
-                    total_length += len(declared)
-                    continue
-
                 name = self._lookup_registry(self.__option__, code)
                 if isinstance(name, str):
                     meth_name = f'_make_opt_{name}'
@@ -991,6 +987,15 @@ class IPv4(IP[Data_IPv4, Schema_IPv4],
                                 getattr(self, meth_name, self._make_opt_unassigned))
                 else:
                     meth = name[1]
+
+                # NOTE: One whose Length disagreed with its fields is the octets that Length declared (#3258),
+                # which a construction reads again (#3519).
+                declared = check_declared(option, f'{self.alias}: [OptNo {code}]', self._reread_option,
+                                          lambda read, meth=meth, code=code: meth(code, read).pack())
+                if declared is not None:
+                    options_list.append(declared)
+                    total_length += len(declared)
+                    continue
 
                 data = meth(code, option)
                 data_len = len(data.pack())
@@ -2454,3 +2459,24 @@ class IPv4(IP[Data_IPv4, Schema_IPv4],
             'class': ocls,
             'number': onum,
         })
+
+    def _reread_option(self, octets: 'bytes') -> 'Optional[Data_Option]':
+        """Read the octets of one option as a header holding them alone reads them.
+
+        Args:
+            octets: Octets of the option.
+
+        Returns:
+            The first option they read as, or :data:`None` where they
+            read as none.
+
+        .. versionadded:: 1.10.0
+
+        """
+        # NOTE: Written out, as a fresh option list drops a NOP or an EOOL; the protocol is Reserved.
+        area = octets + bytes(pad_length(len(octets), 4))
+        size = IPV4_HEADER_LEN + len(area)
+        header = type(self)(bytes([0x40 | size // 4, 0]) + size.to_bytes(2, 'big') + bytes(4) + bytes([64, 255])
+                            + bytes(10) + area)
+        options = header.info.get('options', OrderedMultiDict())
+        return next((option for _, option in options.items(multi=True)), None)

@@ -32,6 +32,7 @@ Octets      Bits        Name                    Description
 """
 import collections
 import datetime
+import functools
 import ipaddress
 import math
 from typing import TYPE_CHECKING, cast, overload
@@ -89,7 +90,7 @@ from pcapkit.const.reg.transtype import TransType as Enum_TransType
 from pcapkit.corekit.enum import EnumLookup
 from pcapkit.corekit.module import ModuleDescriptor
 from pcapkit.corekit.multidict import OrderedMultiDict
-from pcapkit.corekit.schema.declared_length import declared_octets, keep_declared, replay_declared
+from pcapkit.corekit.schema.declared_length import check_declared, declared_octets, keep_declared
 from pcapkit.corekit.schema.ext_len import ext_len_to_octets, octets_to_ext_len
 from pcapkit.corekit.schema.ipaddress import parse_ip_address
 from pcapkit.corekit.schema.padding import pad_length
@@ -11391,10 +11392,51 @@ class MH(IPv6_Ext[Data_MH, Schema_MH],
             else:
                 meth = name[1]
 
-            # NOTE: One whose length disagreed with its fields is the octets that length declared (#3259).
-            declared = replay_declared(option)
+            # NOTE: One whose length disagreed with its fields is the octets that length declared (#3259),
+            # which a construction reads again (#3519).
+            declared = check_declared(option, f'{self.alias}: [OptNo {code}]', self._reread_option,
+                                      lambda read, meth=meth, code=code: meth(code, read).pack())
             options_list.append(meth(code, option) if declared is None else declared)
         return options_list
+
+    def _reread_option(self, octets: 'bytes') -> 'Optional[Data_Option]':
+        """Read the octets of one option as a Binding Refresh Request holding them alone reads them.
+
+        Args:
+            octets: Octets of the option.
+
+        Returns:
+            The first option they read as, or :data:`None` where they
+            read as none.
+
+        .. versionadded:: 1.10.0
+
+        """
+        # NOTE: Written out, as no message carries its options alone; the next header is No Next Header.
+        area = octets + b''.join(pad.pack() for pad in self._make_pad_options(8 + len(octets))[0])
+        message = type(self)(bytes([59, octets_to_ext_len(8 + len(area)), 0, 0, 0, 0, 0, 0]) + area, extension=True)
+        options = cast('Data_BindingRefreshRequestMessage', message.info).options
+        return next((option for _, option in options.items(multi=True)), None)
+
+    def _reread_item(self, code: 'Enum_Option | int', field: 'str', octets: 'bytes') -> 'Any':
+        """Read the octets of one item of an option's list as that option holding them alone reads them.
+
+        Args:
+            code: Type of the option holding the list.
+            field: Name of the list in the option's data, and in its maker's keywords.
+            octets: Octets of the item.
+
+        Returns:
+            The first item they read as, or :data:`None` where they
+            read as none.
+
+        .. versionadded:: 1.10.0
+
+        """
+        name = cast('str', self._lookup_registry(self.__option__, code))
+        option = self._reread_option(bytes(getattr(self, f'_make_opt_{name}')(code, **{field: [octets]})))
+        items = cast('OrderedMultiDict[Any, Any]', getattr(option, field, OrderedMultiDict()))
+        return next((item for _, item in items.items(multi=True)), None)
 
     def _make_fid_suboptions(
         self,
@@ -11429,9 +11471,15 @@ class MH(IPv6_Ext[Data_MH, Schema_MH],
                     entries.append(self._make_fid_suboption(code, **args))
             return entries
 
-        return [replay_declared(option) or self._make_fid_suboption(
-                    self._make_index(key, Enum_FlowIDSuboption, bits=8, name='sub-option type'), option)
-                for key, option in suboptions.items(multi=True)]
+        entries = []
+        for key, option in suboptions.items(multi=True):
+            code = self._make_index(key, Enum_FlowIDSuboption, bits=8, name='sub-option type')
+            declared = check_declared(
+                option, f'{self.alias}: [FID SubOpt {code}]',
+                functools.partial(self._reread_item, Enum_Option.Flow_Identification_Mobility_Option, 'suboptions'),
+                lambda read, code=code: self._make_fid_suboption(code, read).pack())
+            entries.append(self._make_fid_suboption(code, option) if declared is None else declared)
+        return entries
 
     def _make_fid_suboption(self, code: 'Enum_FlowIDSuboption',
                             option: 'Optional[Data_FlowIdentificationSuboption]' = None,
@@ -11576,9 +11624,15 @@ class MH(IPv6_Ext[Data_MH, Schema_MH],
                     entries.append(self._make_ani_suboption(code, **args))
             return entries
 
-        return [replay_declared(option) or self._make_ani_suboption(
-                    self._make_index(key, Enum_ANISuboption, bits=8, name='sub-option type'), option)
-                for key, option in suboptions.items(multi=True)]
+        entries = []
+        for key, option in suboptions.items(multi=True):
+            code = self._make_index(key, Enum_ANISuboption, bits=8, name='sub-option type')
+            declared = check_declared(
+                option, f'{self.alias}: [ANI SubOpt {code}]',
+                functools.partial(self._reread_item, Enum_Option.Access_Network_Identifier, 'suboptions'),
+                lambda read, code=code: self._make_ani_suboption(code, read).pack())
+            entries.append(self._make_ani_suboption(code, option) if declared is None else declared)
+        return entries
 
     def _make_ani_suboption(self, code: 'Enum_ANISuboption',
                             option: 'Optional[Data_ANISuboption]' = None,
@@ -11731,9 +11785,15 @@ class MH(IPv6_Ext[Data_MH, Schema_MH],
                     entries.append(self._make_qos_attribute(code, **args))
             return entries
 
-        return [replay_declared(option) or self._make_qos_attribute(
-                    self._make_index(key, Enum_QoSAttribute, bits=8, name='attribute type'), option)
-                for key, option in attributes.items(multi=True)]
+        entries = []
+        for key, option in attributes.items(multi=True):
+            code = self._make_index(key, Enum_QoSAttribute, bits=8, name='attribute type')
+            declared = check_declared(
+                option, f'{self.alias}: [QoS Attr {code}]',
+                functools.partial(self._reread_item, Enum_Option.Quality_of_Service, 'attributes'),
+                lambda read, code=code: self._make_qos_attribute(code, read).pack())
+            entries.append(self._make_qos_attribute(code, option) if declared is None else declared)
+        return entries
 
     def _make_qos_attribute(self, code: 'Enum_QoSAttribute',
                             option: 'Optional[Data_QoSAttribute]' = None,
@@ -11895,10 +11955,15 @@ class MH(IPv6_Ext[Data_MH, Schema_MH],
                     entries.append(self._make_lcmp_suboption(code, **args))
             return entries
 
-        return [replay_declared(option) or self._make_lcmp_suboption(
-                    self._make_index(key, Enum_LMAControlledMAGSuboption, bits=8,
-                                     name='sub-option type'), option)
-                for key, option in suboptions.items(multi=True)]
+        entries = []
+        for key, option in suboptions.items(multi=True):
+            code = self._make_index(key, Enum_LMAControlledMAGSuboption, bits=8, name='sub-option type')
+            declared = check_declared(
+                option, f'{self.alias}: [LCMP SubOpt {code}]',
+                functools.partial(self._reread_item, Enum_Option.LMA_Controlled_MAG_Parameters, 'suboptions'),
+                lambda read, code=code: self._make_lcmp_suboption(code, read).pack())
+            entries.append(self._make_lcmp_suboption(code, option) if declared is None else declared)
+        return entries
 
     @staticmethod
     def _seconds(value: 'int | timedelta', unit: 'int' = 1) -> 'int':
@@ -12042,13 +12107,34 @@ class MH(IPv6_Ext[Data_MH, Schema_MH],
             else:
                 meth = name[1]
 
-            declared = replay_declared(extension)
+            declared = check_declared(extension, f'{self.alias}: [CGA Ext {code}]', self._reread_extension,
+                                      lambda read, meth=meth, code=code: meth(code, read).pack())
             data = meth(code, extension) if declared is None else declared
             data_len = len(data) if isinstance(data, bytes) else len(data.pack())
 
             extensions_list.append(data)
             total_length += data_len
         return extensions_list, total_length
+
+    def _reread_extension(self, octets: 'bytes') -> 'Optional[Data_CGAExtension]':
+        """Read the octets of one CGA extension as a CGA Parameters option holding them alone reads them.
+
+        Args:
+            octets: Octets of the extension.
+
+        Returns:
+            The first extension they read as, or :data:`None` where they
+            read as none.
+
+        .. versionadded:: 1.10.0
+
+        """
+        # NOTE: Written out: a parameter of zeros, its key an empty DER SEQUENCE (RFC 3972 Section 3).
+        option = self._reread_option(bytes(self._make_opt_cga_param(
+            cast('Enum_Option', Enum_Option.CGA_Parameters), parameters=[bytes(25) + b'\x30\x00' + octets])))
+        parameters = getattr(option, 'parameters', ())
+        return next((extension for read in parameters for _, extension in read.extensions.items(multi=True)),
+                    None)
 
     def _read_selector(self, code: 'Enum_TrafficSelector', selector: 'bytes') -> 'ProtocolBase':
         """Read a traffic selector as the class :attr:`__selector__` holds for its format.

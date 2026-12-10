@@ -23,12 +23,13 @@ Octets      Bits        Name                    Description
 
 """
 import collections
+import functools
 import math
 from typing import TYPE_CHECKING, cast, overload
 
 from pcapkit.const.ipv6.routing import Routing as Enum_Routing
 from pcapkit.const.reg.transtype import TransType as Enum_TransType
-from pcapkit.corekit.schema.declared_length import keep_declared, replay_declared
+from pcapkit.corekit.schema.declared_length import check_declared, keep_declared, replay_declared
 from pcapkit.corekit.schema.ext_len import octets_to_ext_len
 from pcapkit.corekit.schema.ipaddress import parse_ip_address
 from pcapkit.corekit.schema.padding import pad_length
@@ -427,7 +428,10 @@ class IPv6_Route(IPv6_Ext[Data_IPv6_Route, Schema_IPv6_Route],
                 ``data`` is :obj:`bytes` that do not parse as the routing data
                 of ``type``, or is of none of the accepted types; or if
                 ``seg_left``, or ``hdr_ext_len`` or the ``Hdr Ext Len``
-                computed from ``data``, does not fit in one octet.
+                computed from ``data``, does not fit in one octet; or, on a
+                construction, if the ``__declared__`` routing data of ``data``
+                reads, in the header they make, as other fields than its own,
+                through :func:`~pcapkit.corekit.schema.declared_length.check_declared`.
 
         .. versionchanged:: 1.5.0
 
@@ -437,7 +441,14 @@ class IPv6_Route(IPv6_Ext[Data_IPv6_Route, Schema_IPv6_Route],
         """
         next_val = self._make_index(next, Enum_TransType, bits=8, name='next header')
         type_val = self._make_index(type, Enum_Routing, bits=8, name='routing type')
+        name = self._lookup_registry(self.__routing__, type_val)
+        if isinstance(name, str):
+            meth = cast('TypeConstructor', getattr(self, f'_make_data_type_{name.lower()}',
+                                                   self._make_data_type_none))
+        else:
+            meth = name[1]
 
+        routed = None  # type: Optional[dict[str, Any] | Data_IPv6_Route]
         if isinstance(data, bytes):
             # ``data`` here *is* the type-specific data (no per-type
             # constructor involved), so pad it to the next octet count
@@ -461,15 +472,8 @@ class IPv6_Route(IPv6_Ext[Data_IPv6_Route, Schema_IPv6_Route],
                 declared, len(declared), {'__data_end__': True})
             data_val.__dict__['__declared__'] = declared
             length = self._make_hdr_ext_len(len(data_val.pack()))
+            routed = data
         elif isinstance(data, (dict, Data_IPv6_Route)):
-            name = self._lookup_registry(self.__routing__, type_val)
-            if isinstance(name, str):
-                name = f'_make_data_type_{name.lower()}'
-                meth = cast('TypeConstructor',
-                            getattr(self, name, self._make_data_type_none))
-            else:
-                meth = name[1]
-
             # NOTE: Not ``ipaddress.ip_address``, which silently takes a ``bool`` as an ``int``:
             # ``dst=True`` would become ``::1``.
             dst_val = cast('IPv6Address', parse_ip_address(
@@ -489,12 +493,21 @@ class IPv6_Route(IPv6_Ext[Data_IPv6_Route, Schema_IPv6_Route],
         # cut header keeps the declared length, not the recorded one (#1457), as IPv6 does.
         if hdr_ext_len is not None:
             length = hdr_ext_len
+        length = self._make_uint(length, bits=8, name='Hdr Ext Len')
+        seg_left = self._make_uint(seg_left, bits=8, name='Segments Left')
+
+        # NOTE: A construction reads the header the kept octets make again, its own fields aside (#3519).
+        if routed is not None:
+            check_declared(routed, f'{self.alias}: [TypeNo {type_val}]', functools.partial(
+                self._reread_route, header=(next_val, length, type_val, seg_left)),
+                lambda read: meth(type_val, read, dst=None).pack(),
+                outside=('next', 'length', 'type', 'seg_left', 'packet'))
 
         return Schema_IPv6_Route(
             next=next_val,
-            length=self._make_uint(length, bits=8, name='Hdr Ext Len'),
+            length=length,
             type=type_val,
-            seg_left=self._make_uint(seg_left, bits=8, name='Segments Left'),
+            seg_left=seg_left,
             data=data_val,
             payload=payload,
         )
@@ -654,6 +667,22 @@ class IPv6_Route(IPv6_Ext[Data_IPv6_Route, Schema_IPv6_Route],
 
         """
         return math.ceil(max(0, data_length - 4) / 8)
+
+    def _reread_route(self, octets: 'bytes', *, header: 'tuple[int, int, int, int]') -> 'Data_IPv6_Route':
+        """Read routing data as the header it closes reads it.
+
+        Args:
+            octets: Octets of the routing data.
+            header: The header's Next Header, Hdr Ext Len, Routing Type and
+                Segments Left, which the octets follow.
+
+        Returns:
+            The header's data.
+
+        .. versionadded:: 1.10.0
+
+        """
+        return type(self)(bytes(header) + octets, extension=True).info
 
     def _read_data_type_none(self, schema: 'Schema_UnknownType', *, header: 'Schema_IPv6_Route') -> 'Data_UnknownType':
         """Read IPv6-Route unknown type data.

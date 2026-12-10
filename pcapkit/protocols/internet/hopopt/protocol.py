@@ -36,7 +36,7 @@ from pcapkit.const.ipv6.smf_dpd_mode import SMFDPDMode as Enum_SMFDPDMode
 from pcapkit.const.ipv6.tagger_id import TaggerID as Enum_TaggerID
 from pcapkit.const.reg.transtype import TransType as Enum_TransType
 from pcapkit.corekit.multidict import OrderedMultiDict
-from pcapkit.corekit.schema.declared_length import declared_octets, keep_declared, replay_declared
+from pcapkit.corekit.schema.declared_length import check_declared, declared_octets, keep_declared
 from pcapkit.corekit.schema.ext_len import ext_len_to_octets, octets_to_ext_len
 from pcapkit.corekit.schema.padding import pad_length
 from pcapkit.corekit.sentinels import NO_VALUE
@@ -654,7 +654,10 @@ class HOPOPT(IPv6_Ext[Data_HOPOPT, Schema_HOPOPT],
             ProtocolError: If the type of an option, given in a ``(type,
                 kwargs)`` pair or as the key of a container, is a name, a
                 :obj:`bool` or a code its field cannot carry, or if an option
-                given as raw octets is empty (:issue:`2723`).
+                given as raw octets is empty (:issue:`2723`); or, on a
+                construction, if an option's ``__declared__`` octets read as
+                other fields than its own, through
+                :func:`~pcapkit.corekit.schema.declared_length.check_declared`.
 
         Note:
             Options given as a :obj:`list` are fresh input: padding options in
@@ -736,8 +739,10 @@ class HOPOPT(IPv6_Ext[Data_HOPOPT, Schema_HOPOPT],
             else:
                 meth = name[1]
 
-            # one whose length disagreed with its fields is the octets that length declared (#3259)
-            declared = replay_declared(option)
+            # one whose length disagreed with its fields is the octets that length declared (#3259),
+            # which a construction reads again (#3519)
+            declared = check_declared(option, f'{self.alias}: [OptNo {code}]', self._reread_option,
+                                      lambda read, meth=meth, code=code: meth(code, read).pack())
             if declared is not None:
                 options_list.append(declared)
                 total_length += len(declared)
@@ -2366,3 +2371,21 @@ class HOPOPT(IPv6_Ext[Data_HOPOPT, Schema_HOPOPT],
         if pad_len == 1:
             return [self._make_opt_pad(Enum_Option.Pad1, length=0)], pad_len  # type: ignore[arg-type]
         return [self._make_opt_pad(Enum_Option.PadN, length=pad_len - 2)], pad_len  # type: ignore[arg-type]
+
+    def _reread_option(self, octets: 'bytes') -> 'Optional[Data_Option]':
+        """Read the octets of one option as a header holding them alone reads them.
+
+        Args:
+            octets: Octets of the option.
+
+        Returns:
+            The first option they read as, or :data:`None` where they
+            read as none.
+
+        .. versionadded:: 1.10.0
+
+        """
+        # NOTE: Written out, as a fresh option list drops a Pad1 or a PadN; the next header is No Next Header.
+        area = octets + b''.join(pad.pack() for pad in self._make_pad_options(len(octets) + 2)[0])
+        header = type(self)(bytes([59, octets_to_ext_len(len(area) + 2)]) + area, extension=True)
+        return next((option for _, option in header.info.options.items(multi=True)), None)

@@ -45,6 +45,7 @@ import collections.abc
 import datetime
 import decimal
 import enum
+import functools
 import io
 import math
 import platform
@@ -71,7 +72,7 @@ from pcapkit.corekit.io import advance
 from pcapkit.corekit.module import ModuleDescriptor
 from pcapkit.corekit.multidict import OrderedMultiDict
 from pcapkit.corekit.schema.byteorder import packet_byteorder
-from pcapkit.corekit.schema.declared_length import keep_declared, replay_declared
+from pcapkit.corekit.schema.declared_length import check_declared, keep_declared
 from pcapkit.corekit.schema.padding import pad_length
 from pcapkit.corekit.sentinels import NO_VALUE, NoValueType
 from pcapkit.corekit.version import VersionInfo
@@ -7051,7 +7052,10 @@ class PCAPNG(ProtocolBase[Data_PCAPNG, Schema_PCAPNG],
             ProtocolError: If an option's code is a name, a :obj:`bool`, or a
                 code the 16-bit option code field cannot carry
                 (:issue:`2594`), or if an option given as raw octets is
-                shorter than that field (:issue:`2723`).
+                shorter than that field (:issue:`2723`); or, on a
+                construction, if an option's ``__declared__`` octets read as
+                other fields than its own, through
+                :func:`~pcapkit.corekit.schema.declared_length.check_declared`.
 
         """
         # an option area kept as captured is written back verbatim
@@ -7120,8 +7124,20 @@ class PCAPNG(ProtocolBase[Data_PCAPNG, Schema_PCAPNG],
         for key, option in options.items(multi=True):
             code = key if isinstance(key, Enum_OptionType) else Enum_OptionType.get(
                 self._make_uint(key, bits=16, name='option code', alias='PCAP-NG'), namespace=namespace)
-            # NOTE: One whose Length disagreed with its fields is the octets that Length declared (#3258).
-            declared = replay_declared(option)
+            name = self._lookup_registry(self.__option__, _option_key(code))
+            if isinstance(name, str):
+                meth_name = f'_make_option_{name}'
+                meth = cast('OptionConstructor',
+                            getattr(self, meth_name, self._make_option_unknown))
+            else:
+                meth = name[1]
+
+            # NOTE: One whose Length disagreed with its fields is the octets that Length declared (#3258),
+            # which a construction reads again (#3519).
+            declared = check_declared(
+                option, f'PCAP-NG: [Option {int(code)}]', functools.partial(self._reread_option, namespace),
+                lambda read, meth=meth, code=code: self._make_padding(meth(code, read), read).pack(
+                    {'byteorder': self._byte}))
             if code == Enum_OptionType.opt_endofopt:  # moved to the end, written once
                 has_endofopt, end = True, declared
                 continue
@@ -7130,14 +7146,6 @@ class PCAPNG(ProtocolBase[Data_PCAPNG, Schema_PCAPNG],
                 total_length += len(declared)
                 self._opt[code] += 1
                 continue
-
-            name = self._lookup_registry(self.__option__, _option_key(code))
-            if isinstance(name, str):
-                meth_name = f'_make_option_{name}'
-                meth = cast('OptionConstructor',
-                            getattr(self, meth_name, self._make_option_unknown))
-            else:
-                meth = name[1]
 
             data = self._make_padding(meth(code, option), option)
             data_len = len(data.pack())
@@ -7165,7 +7173,10 @@ class PCAPNG(ProtocolBase[Data_PCAPNG, Schema_PCAPNG],
             ProtocolError: If a record's type is a name, a :obj:`bool`, or a
                 code the 16-bit record type field cannot carry
                 (:issue:`2594`), or if a record given as raw octets is shorter
-                than that field (:issue:`2723`).
+                than that field (:issue:`2723`); or, on a construction, if a
+                record's ``__declared__`` octets read as other fields than its
+                own, through
+                :func:`~pcapkit.corekit.schema.declared_length.check_declared`.
 
         """
         # a record area kept as captured is written back verbatim
@@ -7228,16 +7239,6 @@ class PCAPNG(ProtocolBase[Data_PCAPNG, Schema_PCAPNG],
         end = None  # type: Optional[bytes]
         for key, record in records.items(multi=True):
             code = self._make_index(key, Enum_RecordType, bits=16, name='record type', alias='PCAP-NG')
-            # NOTE: One whose Length disagreed with its fields is the octets that Length declared (#3258).
-            declared = replay_declared(record)
-            if code == Enum_RecordType.nrb_record_end:  # moved to the end, written once
-                has_record_end, end = True, declared
-                continue
-            if declared is not None:
-                records_list.append(declared)
-                total_length += len(declared)
-                continue
-
             name = self._lookup_registry(self.__record__, code)
             if isinstance(name, str):
                 meth_name = f'_make_record_{name}'
@@ -7245,6 +7246,20 @@ class PCAPNG(ProtocolBase[Data_PCAPNG, Schema_PCAPNG],
                             getattr(self, meth_name, self._make_record_unknown))
             else:
                 meth = name[1]
+
+            # NOTE: One whose Length disagreed with its fields is the octets that Length declared (#3258),
+            # which a construction reads again (#3519).
+            declared = check_declared(
+                record, f'PCAP-NG: [Record {int(code)}]', self._reread_record,
+                lambda read, meth=meth, code=code: self._make_padding(meth(code, read), read).pack(
+                    {'byteorder': self._byte}))
+            if code == Enum_RecordType.nrb_record_end:  # moved to the end, written once
+                has_record_end, end = True, declared
+                continue
+            if declared is not None:
+                records_list.append(declared)
+                total_length += len(declared)
+                continue
 
             data = self._make_padding(meth(code, record), record)
             data_len = len(data.pack())
@@ -7257,3 +7272,77 @@ class PCAPNG(ProtocolBase[Data_PCAPNG, Schema_PCAPNG],
             total_length += len(closing) if isinstance(closing, bytes) else len(closing.pack())
             records_list.append(closing)
         return records_list, total_length
+
+    def _reread_option(self, namespace: 'str', octets: 'bytes') -> 'Optional[Data_Option]':
+        """Read the octets of one option as a block of ``namespace`` holding them alone reads them.
+
+        Args:
+            namespace: Namespace of options, as :meth:`_make_pcapng_options` takes it.
+            octets: Octets of the option.
+
+        Returns:
+            The first option they read as, or :data:`None` where they
+            read as none.
+
+        .. versionadded:: 1.10.0
+
+        """
+        order = '<' if self._byte == 'little' else '>'
+        # NOTE: Each block's fields are zeros, but an SHB's version and an ISB's interface, as its options read.
+        if namespace == 'if':
+            block, body = Enum_BlockType.Interface_Description_Block, struct.pack(f'{order}HHI', 0, 0, 0)
+        elif namespace == 'pack':
+            block, body = Enum_BlockType.Packet_Block, struct.pack(f'{order}HHIIII', 0, 0, 0, 0, 0, 0)
+        elif namespace == 'ns':
+            block, body = Enum_BlockType.Name_Resolution_Block, bytes(4)
+        elif namespace == 'isb':
+            block, body = Enum_BlockType.Interface_Statistics_Block, struct.pack(
+                f'{order}III', self._isb_interface_id, 0, 0)
+        elif namespace == 'epb':
+            block, body = Enum_BlockType.Enhanced_Packet_Block, struct.pack(f'{order}IIIII', 0, 0, 0, 0, 0)
+        elif namespace == 'dsb':
+            block, body = Enum_BlockType.Decryption_Secrets_Block, struct.pack(
+                f'{order}II', Enum_SecretsType.TLS_Key_Log, 0)
+        else:
+            block, body = Enum_BlockType.Section_Header_Block, struct.pack(
+                f'{order}IHHq', BYTE_ORDER_MAGIC, 1, 0, -1)
+        options = self._reread_block(block, body + octets).options
+        return next((option for _, option in options.items(multi=True)), None)
+
+    def _reread_record(self, octets: 'bytes') -> 'Optional[Data_NameResolutionRecord]':
+        """Read the octets of one record as a Name Resolution Block holding them alone reads them.
+
+        Args:
+            octets: Octets of the record.
+
+        Returns:
+            The first record they read as, or :data:`None` where they
+            read as none.
+
+        .. versionadded:: 1.10.0
+
+        """
+        # NOTE: An nrb_record_end after them, as the records end at one.
+        block = Enum_BlockType.Name_Resolution_Block
+        records = self._reread_block(block, octets + bytes(4)).records
+        return next((record for _, record in records.items(multi=True)), None)
+
+    def _reread_block(self, block: 'Enum_BlockType | int', body: 'bytes') -> 'Any':
+        """Read a block of ``block`` around ``body`` as this one's section reads it.
+
+        Args:
+            block: Block type.
+            body: Block body.
+
+        Returns:
+            The block's data.
+
+        .. versionadded:: 1.10.0
+
+        """
+        order = '<' if self._byte == 'little' else '>'
+        size = GENERIC_BLOCK_MINIMUM + len(body)
+        octets = struct.pack(f'{order}II', block, size) + body + struct.pack(f'{order}I', size)
+        # NOTE: The byte order reaches the schema as a next layer's would, where no section context gives it.
+        return type(self)._from_parent(octets, len(octets), {'num': self._fnum, 'sct': self._sect, 'ctx': self._ctx},
+                                       __packet__={'byteorder': self._byte}).info

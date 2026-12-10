@@ -15,24 +15,33 @@ after its ``KeyShareEntry`` (:issue:`3474`), and, under ``scapy``, an
 ``OCSPStatusRequest`` whose ``request_extensions_length`` disagrees with its
 octets (:issue:`3351`), as IPv6-Route keeps the routing data of a cut header
 read under ``scapy`` where its routing type's fields would build more
-(:issue:`3398`). It is one of the :mod:`pcapkit.corekit.schema` helpers shared
-across the schema layer, not part of the header schema framework in
-:mod:`pcapkit.protocols.schema`; see :ref:`utilities-or-corekit`.
+(:issue:`3398`). A maker writes those octets through :func:`check_declared`,
+which refuses, on a construction, octets that read as other fields than the
+data's, under every :envvar:`PCAPKIT_MIMIC` value (:issue:`3519`). It is one of
+the :mod:`pcapkit.corekit.schema` helpers shared across the schema layer, not
+part of the header schema framework in :mod:`pcapkit.protocols.schema`; see
+:ref:`utilities-or-corekit`.
 
 .. versionadded:: 1.10.0
 
 """
+import collections.abc
+import struct
 from typing import TYPE_CHECKING, cast
 
+from pcapkit.utilities.contextvars import constructing
+from pcapkit.utilities.exceptions import BaseError, ProtocolError
+from pcapkit.utilities.warnings import hold_warnings
+
 if TYPE_CHECKING:
-    from typing import Any, Callable, Optional, TypeVar
+    from typing import Any, Callable, Collection, Optional, TypeVar
 
     from pcapkit.protocols.data import Data
     from pcapkit.protocols.schema import Schema
 
     _DT = TypeVar('_DT', bound=Data)
 
-__all__ = ['declared_octets', 'keep_declared', 'replay_declared']
+__all__ = ['declared_octets', 'keep_declared', 'replay_declared', 'check_declared']
 
 
 def declared_octets(option: 'Schema', measure: 'Callable[[Any], int]') -> 'Optional[bytes]':
@@ -100,3 +109,79 @@ def replay_declared(data: 'Any') -> 'Optional[bytes]':
     except (KeyError, TypeError):
         return None
     return octets if isinstance(octets, bytes) else None
+
+
+def check_declared(data: 'Any', where: 'str', reread: 'Callable[[bytes], Any]',
+                   rebuild: 'Callable[..., bytes]', *,
+                   outside: 'Collection[str]' = ()) -> 'Optional[bytes]':
+    """Return the octets an option's data records its Length declared, checked on a construction.
+
+    A rebuild of parsed data writes them as :func:`replay_declared` returns them.
+    On a construction, as :data:`~pcapkit.utilities.contextvars.constructing`
+    tells, they are read again first, as a parse reads them, its warnings
+    dropped, and refused unless they hold one whole option whose fields are
+    ``data``'s, no more and no fewer, under every :envvar:`PCAPKIT_MIMIC` value
+    (:issue:`3519`), since a hand-set ``__declared__`` would otherwise drop
+    those fields silently.
+
+    Args:
+        data: The option's data, or the :obj:`dict` of it, as the maker is given it.
+        where: The protocol's alias and the option's code, as
+            ``'TCP: [OptNo 2]'``, leading a message.
+        reread: Reads octets as the protocol's reader reads such an option,
+            returning its data, or :data:`None` where they read as none.
+        rebuild: Makes the octets of an option's data, as the maker does.
+        outside: Fields the octets do not hold, as the header fields around
+            them or an outcome of the protocol, which are not compared.
+
+    Returns:
+        What :func:`replay_declared` returns for ``data``.
+
+    Raises:
+        ProtocolError: On a construction, if the octets read as no option; as
+            one lacking a field of ``data``, reading one otherwise, or holding
+            one ``data`` lacks, as a non-zero padding; or as one holding other
+            octets than them, as its own ``__declared__`` or ``rebuild`` gives
+            them.
+
+    .. versionadded:: 1.10.0
+
+    """
+    octets = replay_declared(data)
+    if octets is None or constructing.get() != 'fields':
+        return octets
+
+    token = constructing.set(None)
+    try:
+        with hold_warnings() as held:
+            held.discard = True
+            try:
+                read = reread(octets)
+            except (BaseError, struct.error) as error:
+                raise ProtocolError(f'{where} __declared__ {octets.hex()} fails to read: {error}') from error
+
+            # NOTE: A rebuild writes them in place of the fields, so a construction holds them to the fields (#3519).
+            if not isinstance(read, collections.abc.Mapping):
+                raise ProtocolError(f'{where} __declared__ {octets.hex()} reads as no item')
+            for key, value in data.items():
+                if key.startswith('__') and key.endswith('__') or key in outside:
+                    continue
+                if key not in read:
+                    raise ProtocolError(f'{where} __declared__ {octets.hex()} reads no {key}, given {value!r}')
+                if read[key] != value:
+                    raise ProtocolError(f'{where} __declared__ {octets.hex()} reads {key} as {read[key]!r}, '
+                                        f'not the {value!r} given')
+            for key, value in read.items():
+                if key.startswith('__') and key.endswith('__') or key in outside or key in data:
+                    continue
+                raise ProtocolError(f'{where} __declared__ {octets.hex()} reads {key} as {value!r}, none given')
+
+            whole = replay_declared(read)
+            if whole is None:
+                whole = rebuild(read)
+    finally:
+        constructing.reset(token)
+
+    if whole != octets:
+        raise ProtocolError(f'{where} __declared__ {octets.hex()} rebuilds as {whole.hex()}')
+    return octets
