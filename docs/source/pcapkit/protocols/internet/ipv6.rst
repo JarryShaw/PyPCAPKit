@@ -143,6 +143,82 @@ by the rules on :ref:`Engine Support <mimic-mode>`.
        frame. It reads a Jumbo Payload Length in host byte order, the
        Hop-by-Hop Options header added, so on a little-endian host it keeps
        the octets past one as payload (:file:`scapy/layers/inet6.py`)
+   * - IPv6, a Payload Length or Jumbo Payload Length longer than the octets
+       on the wire past the header, :meth:`IPv6.read
+       <pcapkit.protocols.internet.ipv6.protocol.IPv6.read>`
+     - unset
+     - read silently as a capture cut short of it, every octet past the header
+       the payload, and built as given, as a rebuild of such a capture keeps
+       its declared length (:issue:`1155`)
+   * -
+     - ``wireshark``
+     - warns on a parse and a rebuild, and is refused on a fresh construction,
+       as ``dissect_ipv6`` flags a Payload Length, or a Jumbo Payload Length
+       above 65,535 beside a zero one, longer than the octets its frame reports
+       past the header, with ``ipv6.plen_exceeds_framing`` (``PI_WARN``):
+       tshark 5.0.0 reads Payload Length 12 beside an 8-octet UDP datagram as
+       "IPv6 payload length exceeds framing length (8 bytes)". The octets a
+       capture cut off the frame count, as the frame's original length gives
+       them, so that frame reads silently with 4 octets cut and flags 10 bytes
+       with 2. Inside another IP layer, that layer's declared length bounds
+       them, as tshark has it, but so does one running past the octets it
+       has, past the frame or past the layer enclosing it, where tshark counts
+       those octets alone, since only the declared length is handed past that
+       layer (:issue:`2653`). So inside IPv6 of Payload Length 60 over 48
+       octets, or IPv4 of Total Length 100 over 68, which tshark flags too
+       (:issue:`3537`), tshark flags Payload Length 16 over 8 octets and
+       :mod:`pcapkit` does not. A packet parsed on its own
+       is not checked, since its data's end is a cut (:issue:`2880`), nor is a
+       header the capture cuts, which tshark reads as "Packet size limited
+       during capture" (:file:`dissectors/packet-ipv6.c`)
+   * -
+     - ``dpkt``
+     - as unset, as dpkt 1.9.8's ``IP6.unpack`` reads what the frame holds up
+       to the Payload Length silently, all of it past a zero one, and builds a
+       ``plen`` as given (:file:`dpkt/ip6.py`)
+   * -
+     - ``scapy``
+     - as unset, as Scapy 2.8.0's ``IPv6.extract_padding`` reads what the frame
+       holds up to either length silently, and ``IPv6.post_build`` writes a
+       ``plen`` as given (:file:`scapy/layers/inet6.py`)
+   * - IPv6, a Payload Length of 0 beside neither a Hop-by-Hop Options header
+       nor No Next Header, :meth:`IPv6.read
+       <pcapkit.protocols.internet.ipv6.protocol.IPv6.read>`
+     - unset
+     - read and built silently: by :rfc:`8200#section-3` a Payload Length of 0
+       leaves no payload, so the octets past the header are the trailer, and
+       :rfc:`2675#section-3` refuses one only beside a Hop-by-Hop Options
+       header with no Jumbo Payload option, as above
+   * -
+     - ``wireshark``
+     - warns on a parse, a rebuild and a construction, and is built
+       (:issue:`3536`), as ``dissect_ipv6`` flags it with ``ipv6.plen_zero``
+       (``PI_CHAT``), "IPv6 payload length equals 0 (maybe because of "TCP
+       segmentation offload" (TSO))": tshark 5.0.0 flags it beside every Next
+       Header but 0, a jumbogram's zero, with a Jumbo Payload option or
+       without one, and 59. It hands the next header none of the octets, so
+       its dissector, as TCP's, UDP's, ICMPv6's or an extension header's,
+       throws "Malformed Packet (Exception occurred)" as its reading runs past
+       the octets it has, which by :ref:`rfc-conformance` refuses that layer
+       alone. :mod:`pcapkit` reads no layer there, so refuses none, and reads
+       the octets past the header as the trailer, as tshark reads them as the
+       Ethernet trailer. A header the capture cuts inside a frame is not
+       checked, though tshark flags it once it holds the Next Header: octets
+       that run short there are a structural failure, so :mod:`pcapkit` keeps
+       the layer as :class:`~pcapkit.protocols.misc.raw.protocol.Raw` and
+       reads no Payload Length (:file:`dissectors/packet-ipv6.c`)
+   * -
+     - ``dpkt``
+     - as unset, where dpkt 1.9.8's ``IP6.unpack`` cuts its data only
+       ``if self.plen``, so it reads the octets past the header as the
+       payload, as a UDP datagram past Next Header UDP. :mod:`pcapkit` reads
+       none, since :rfc:`8200#section-3` gives the packet no payload, and
+       reading the trailer as one would decode past the packet
+       (:issue:`3532`, :file:`dpkt/ip6.py`)
+   * -
+     - ``scapy``
+     - as unset, as Scapy 2.8.0's ``IPv6.extract_padding`` reads the octets
+       past the header as ``Padding`` silently (:file:`scapy/layers/inet6.py`)
 
 Header Schemas
 --------------
