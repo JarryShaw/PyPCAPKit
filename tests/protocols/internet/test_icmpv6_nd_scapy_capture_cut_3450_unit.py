@@ -417,20 +417,13 @@ class CutListTests(CaptureCutTestCase):
                     self.assertIsNone(to_its_length(part, declared))
                     self.assertEqual(length % 2, 0)
 
-    def test_real_looking_addresses_in_rdnss(self) -> None:
-        self.real_looking(real_cuts(25))
-
+    # The Target twins stand for their RDNSS copies and the Source Address List copy behind another
+    # option, which reach no line or branch the twins miss (#3547). TheInstalledScapyTests reads each kind.
     def test_real_looking_addresses_in_a_source_address_list(self) -> None:
         self.real_looking(real_cuts(9))
 
     def test_real_looking_addresses_in_a_target_address_list(self) -> None:
         self.real_looking(real_cuts(10))
-
-    def test_an_rdnss_option_behind_another_option(self) -> None:
-        self.real_looking(prefixed_cuts(25))
-
-    def test_a_source_address_list_behind_another_option(self) -> None:
-        self.real_looking(prefixed_cuts(9))
 
     def test_a_target_address_list_behind_another_option(self) -> None:
         self.real_looking(prefixed_cuts(10))
