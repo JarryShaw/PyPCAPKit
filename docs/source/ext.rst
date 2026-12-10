@@ -533,16 +533,18 @@ The engines and the file formats they read:
    An engine may support less than :class:`~pcapkit.foundation.extraction.Extractor`
    offers. `PyPCAP`_ and `pcap-ct`_ dissect no protocol, so they support
    reassembly and flow tracing only once an adapter is registered on them;
-   `PyPCAPFile`_ has no IPv6 decoder, so it
-   reassembles IPv4 and TCP but not IPv6. Each engine warns, or raises, for a
-   capability it cannot provide rather than silently producing an empty result.
-   The exceptions pass without a warning: `PyPCAPFile`_ and `DPKT`_ leave TCP
-   behind some tags, tunnels and extension headers out of TCP reassembly and
-   flow tracing, and UDP there out of UDP flow tracing, `PyPCAPFile`_ leaves
-   IPv6 out of UDP and IP flow tracing, `DPKT`_ also leaves IPv4 in IPv6, and
-   IPv6 in IPv4, out of IP reassembly, and the `Scapy`_ engine reads IPv6 only as
-   far as `Scapy`_ dissects it. See :ref:`engine-gaps` for the full table, which
-   names each case.
+   `PyPCAPFile`_ has no IPv6 or SCTP decoder, so it reassembles IPv4, TCP and
+   TLS but not IPv6 or SCTP, and traces TCP, UDP and IP flows. Each engine warns,
+   or raises, for a capability it cannot provide rather than silently producing
+   an empty result. The exceptions pass without a warning: `PyPCAPFile`_ and
+   `DPKT`_ leave TCP behind some tags, tunnels and extension headers out of TCP
+   reassembly and flow tracing, and UDP there out of UDP flow tracing,
+   `PyPCAPFile`_ leaves IPv6 out of UDP and IP flow tracing, and IPv4 behind a
+   VLAN tag out of IPv4 reassembly and IP flow tracing, `DPKT`_ also leaves
+   IPv4 in IPv6, and IPv6 in IPv4, out of IP reassembly, `DPKT`_ and `Scapy`_
+   leave some SCTP chunks out of SCTP reassembly, and the `Scapy`_ engine reads
+   IPv6 only as far as `Scapy`_ dissects it. See :ref:`engine-gaps` for the full
+   table, which names each case.
 
 .. note::
 

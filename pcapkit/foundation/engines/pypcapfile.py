@@ -81,8 +81,9 @@ class PyPCAPFile(EngineBase['PCAPFilePacket']):
     * reads the savefile's records itself, into `PyPCAPFile`_'s own packet
       objects, as `PyPCAPFile`_ 0.12.0 drops some of them -- see
       :meth:`_read_records`,
-    * disables IPv6 reassembly, warning as it does so, while leaving IPv4 and
-      TCP reassembly and TCP flow tracing in place, and
+    * disables IPv6 and SCTP reassembly, warning as it does so, while leaving
+      IPv4, TCP and TLS reassembly and TCP, UDP and IP flow tracing in place,
+      and
     * leaves TCP over IPv6 out of TCP reassembly and flow tracing, with one
       :exc:`~pcapkit.utilities.warnings.AttributeWarning` per capture when the
       IPv6 packet is straight over Ethernet, and TCP behind a VLAN tag, in a

@@ -7,8 +7,8 @@
 :mod:`pcapkit.utilities.lines` reads and writes what the line-based text
 protocols exchange: octets cut into CRLF-terminated lines, a reply that runs
 over several lines, a block of lines ended by a line holding a single period,
-and the text a line carries. It works on octets alone, so FTP, SMTP and any
-other such protocol share it.
+and the text a line carries. It works on octets alone, so FTP, SMTP, POP3 and
+any other such protocol share it.
 
 .. versionadded:: 1.10.0
 
