@@ -1,0 +1,739 @@
+1.10.0 -- unreleased
+====================
+
+1.10.0 adds dissectors for SMTP, POP3, DHCP and BOOTP, traces UDP and IP
+conversations as flows, decrypts and verifies the remaining registered ESP
+transforms, Extended Sequence Numbers included, verifies HIP's registration HMACs,
+decodes Inverse Neighbor Discovery and ND's Address List options, and reassembles
+SCTP under the DPKT and Scapy engines. At an RFC format or value rule a dissector
+can read past, a parse now warns and reads on, a rebuild is byte-exact and a
+construction raises, and the new ``PCAPKIT_MIMIC`` makes each site where
+Wireshark, dpkt or Scapy departs from an RFC follow that engine instead. Its
+breaking changes, each marked **a breaking change to** and ending with how to
+migrate, are to the flow-tracing interface, to which SYN opens a TCP flow, to
+which IPv4 datagrams reassembly takes, to ESP's transform tables and data model,
+and to how SCTP keeps a parameter list it cannot read.
+
+:mod:`pcapkit.const`
+--------------------
+
+Added
+~~~~~
+
+* :class:`~pcapkit.const.dns.rr_type.RRType` names ``AIDISCA`` (265) and
+  ``AIINDEX`` (266), from the ``1.9.1.post1`` registry refresh, so neither
+  resolves to ``Unassigned``.
+
+:mod:`pcapkit.corekit`
+----------------------
+
+Added
+~~~~~
+
+* :mod:`pcapkit.corekit.schema.declared_length`, which keeps the octets an
+  option's Length declares as ``__declared__`` on its data, so that a rebuild
+  writes them back where the option's fields disagree with its Length
+  (:issue:`3259`, :pr:`3295`). Its
+  :func:`~pcapkit.corekit.schema.declared_length.check_declared` refuses a
+  construction whose hand-set ``__declared__`` does not read back as one whole item
+  holding the data's fields, ruled on :issue:`3519` (:pr:`3538`).
+* :func:`~pcapkit.corekit.schema.domain_name.read_compressed_name`, the read of a
+  compressed name that DNS and DHCP share, which follows each pointer through
+  :func:`~pcapkit.corekit.schema.domain_name.read_name`'s new ``follow``
+  (:issue:`3268`, :pr:`3279`), which may be a callable (:issue:`3379`,
+  :pr:`3397`). :func:`~pcapkit.corekit.schema.domain_name.name_length` measures a
+  name as :rfc:`1035#section-3.1` writes it, against the new
+  :data:`~pcapkit.corekit.const.domain_name.NAME_LIMIT`, the 255 octets of
+  :rfc:`1035#section-2.3.4`, which DNS, DHCP and ICMPv6's DNS Search List option
+  all read (:issue:`3343`, :pr:`3346`, :issue:`3520`, :pr:`3534`).
+* :func:`~pcapkit.corekit.schema.entries.whole_entries`, which refuses a list length
+  that leaves part of a fixed-width entry with
+  :exc:`~pcapkit.utilities.exceptions.ProtocolError`, so that the list's owner keeps
+  it raw rather than failing the packet (:issue:`3225`, :pr:`3239`, :issue:`3238`,
+  :pr:`3255`).
+* :func:`~pcapkit.corekit.schema.short_read.framing_length` and
+  :func:`~pcapkit.corekit.schema.short_read.carry_framing`, which count the octets
+  on the wire past an IP header, a cut included, and hand that count to the layers
+  inside it (:issue:`3537`, :pr:`3539`).
+
+Changed
+~~~~~~~
+
+* :class:`~pcapkit.corekit.fields.collections.OptionField` takes
+  ``option_length``, so that an option ends where its Length says rather than where
+  its fields end, and the list warns of a Length that disagrees with its layout
+  through :func:`~pcapkit.utilities.conformance.nonconforming` (:issue:`3236`,
+  :pr:`3256`). A surplus is kept as the data's ``__remainder__``, which the rebuild
+  writes back, a shortfall reads as a short read, and a construction raises; a
+  Length of zero, past the list's area or inside the option's own header stays a
+  :exc:`~pcapkit.utilities.exceptions.ProtocolError`. It also takes
+  ``length_mimic``, through which a list frames such an option as the engine
+  ``PCAPKIT_MIMIC`` names does, as unset, by its Length or by its fields silently,
+  or refused, given a :class:`~pcapkit.corekit.fields.collections.LengthMismatch`
+  record of it (:issue:`3296`, :pr:`3333`). The protocols that read through it are
+  listed under :mod:`pcapkit.protocols`.
+
+Fixed
+~~~~~
+
+* on free-threaded 3.14t, two threads building a class's first instance at once
+  could keep a layer :class:`~pcapkit.protocols.misc.raw.protocol.Raw` for
+  "dictionary changed size during iteration", since that first construction
+  finalises the class while the other thread walks its namespace.
+  :class:`~pcapkit.corekit.infoclass.Info` and
+  :class:`~pcapkit.protocols.schema.Schema` now finalise a class under the import
+  lock, once (:issue:`3243`, :pr:`3245`).
+
+:mod:`pcapkit.foundation`
+-------------------------
+
+Added
+~~~~~
+
+* UDP and IP flow tracing, ``'udp'`` and ``'ip'`` among an extraction's
+  flow-tracing ``protocols``, by
+  :class:`~pcapkit.foundation.traceflow.udp.traceflow.UDP` and
+  :class:`~pcapkit.foundation.traceflow.ip.traceflow.IP`, which
+  :mod:`pcapkit.foundation.traceflow` exports as ``UDP_TraceFlow`` and
+  ``IP_TraceFlow`` (:issue:`2956`, :pr:`3197`). A UDP flow is keyed by its address
+  and port pairs and an IP flow by its address pair, both directions one flow by
+  default; IP traces the outermost header and UDP the innermost. ``trace(IPv4)``
+  and ``trace(IPv6)`` make the IP tracer. With ``analyze=True`` each UDP datagram
+  is parsed by its ports, and IP warns and ignores it. Every tracer, TCP's
+  included, takes ``timeout``, as do
+  :class:`~pcapkit.foundation.options.TraceFlowOptions`,
+  :meth:`Extractor.make_traceflow <pcapkit.foundation.extraction.Extractor.make_traceflow>`
+  and :func:`~pcapkit.interface.core.trace`: a flow idle for longer than that many
+  seconds on the capture's clock is finalised, and :data:`None`, the default,
+  keeps every flow to the end of the capture; a negative, NaN or non-real value is
+  refused. The new tracers run under the PCAP and PCAP-NG engines, and on a
+  best-effort basis under DPKT, which reads no tunnelled UDP, Scapy, PyShark and
+  PyPCAPFile, which reads IPv4 alone.
+
+Changed
+~~~~~~~
+
+* **a breaking change to** the flow-tracing interface those tracers extend
+  (:issue:`2956`, :pr:`3197`). A custom engine's ``_traceflow`` takes the frame's
+  capture timestamp first, as ``_reassemble`` takes it, and advances every tracer
+  on each frame. A :class:`~pcapkit.foundation.traceflow.traceflow.TraceFlow`
+  subclass with its own ``__init__`` must take ``timeout``, which
+  ``make_traceflow`` and ``trace()`` always pass.
+  :class:`~pcapkit.foundation.traceflow.data.TraceFlowData` holds ``udp`` and
+  ``ip`` fields, :data:`None` while off, after ``tcp`` and before any other
+  tracer's. TCP's ``make_bufid``, ``_unique_label``, ``_output_path`` and
+  ``_finalise`` move to the base class, with TCP's keys, labels and logs
+  unchanged. To migrate, call ``self._traceflow(timestamp, frame, ...)`` from a
+  custom engine, give a custom tracer's ``__init__`` a
+  ``timeout: Optional[float] = None`` that it passes on, and read
+  ``TraceFlowData`` by field name rather than by position.
+* **a breaking change to** which SYN opens a new TCP flow: a SYN or SYN-ACK
+  opens one where Wireshark's ``dissect_tcp`` opens a new conversation, ruled on
+  :issue:`2962` (:pr:`3211`), where 1.9.x opened one only on a SYN after a
+  teardown it had seen. That is where its direction has a base sequence number
+  and its own differs, or where the flow has seen a FIN-ACK or an RST. A capture
+  that starts mid-connection so splits on reuse with no teardown seen, while a
+  retransmitted SYN and a simultaneous open (:rfc:`9293#section-3.5`) stay one
+  flow, with ``bidirectional`` on or off. With the flags readable, a FIN counts
+  only with ACK set; a header with no flags octet, as PyShark's, keeps the
+  teardown rule. :class:`~pcapkit.foundation.traceflow.tcp.data.Buffer` gains
+  ``base_seq``, before ``reassembly``. To migrate, expect a connection that reuses
+  a flow's endpoints with a new initial sequence number as a flow of its own, and
+  pass ``base_seq`` to a ``Buffer`` built by hand.
+* **a breaking change to** which IPv4 datagrams reassembly takes, which follows
+  Wireshark's rule, ruled on :issue:`2961` (:pr:`3210`): only a fragment, MF set
+  or a non-zero offset, enters it, whatever its DF flag, under the PCAP, PCAP-NG,
+  DPKT, Scapy and PyPCAPFile engines alike (:issue:`3216`, :pr:`3220`), where
+  1.9.x took a whole DF-clear datagram as a datagram of one fragment and dismissed
+  a DF-set fragment. A whole datagram is not reported. One with DF clear releases
+  the buffer its BUFID names, reported ``PARTIAL`` (:rfc:`791#section-3.2`), and
+  one with DF set is dismissed (:rfc:`6864#section-4.1`) (:issue:`3231`,
+  :pr:`3250`). A direct caller of an engine's ``ipv4_reassembly`` adapter gets
+  :data:`None` for a whole DF-set datagram. To migrate, read a whole datagram from
+  its frame rather than from reassembly's output.
+* each in-flight IP reassembly buffer starts empty and grows to the furthest
+  octet a fragment reaches, where 1.9.x allocated 65,535 octets and 8,192
+  ``RCVBT`` entries up front: a held 1,480-octet first fragment costs about
+  2.5 KiB rather than 73 KiB, with the output unchanged (:issue:`2957`,
+  :pr:`3194`).
+* a fragment after which a datagram would end before octets already received for
+  it abandons an IPv6 datagram as ``OVERLAP`` (:rfc:`8200#section-4.5`), where
+  1.9.x completed it without them, and an IPv4 datagram keeps
+  :rfc:`791#section-3.2`'s length and warns of the octets dropped, ruled on
+  :issue:`3275` (:pr:`3285`).
+* IPv4 and IPv6 reassembly under ``PCAPKIT_MIMIC``. Under ``wireshark``, as
+  Wireshark's ``fragment_add_check`` and ``fragment_add_work`` do: a ``timeout``
+  left out is :data:`math.inf`, and an IPv6 atomic fragment is ignored, as a whole
+  IPv4 datagram is (:issue:`3224`, :pr:`3226`); no datagram is abandoned, the first
+  fragment with MF clear fixes the length, and each octet comes from the fragment
+  with the lowest offset, the earliest of equal ones (:issue:`3227`, :pr:`3285`);
+  a fragment the capture cut short (:issue:`3288`, :pr:`3313`) or that carries no
+  data (:issue:`3356`, :pr:`3378`) stays out; and a whole DF-clear IPv4 datagram
+  releases nothing (:issue:`3231`, :pr:`3250`). Under ``scapy``, as Scapy's
+  ``_defrag_ip_pkt`` and ``defragment6`` do: a ``timeout`` left out is
+  :data:`math.inf`, and an IPv6 atomic fragment joins the buffer its BUFID names
+  (:issue:`3257`, :pr:`3261`); a gap or an overlap abandons an IPv4 datagram as
+  ``OVERLAP`` at its fragment with MF clear, an overlap abandons an IPv6 datagram,
+  and an IPv6 datagram ends at the furthest octet received (:issue:`3306`,
+  :pr:`3325`); and a whole DF-clear IPv4 datagram releases nothing
+  (:issue:`3231`, :pr:`3250`). DPKT reassembles nothing, so ``dpkt`` is as unset.
+
+Fixed
+~~~~~
+
+* a fragment with MF clear that moved a datagram's end left the ``RCVBT`` block
+  the old end fell in marked, so a datagram with a gap there completed with the
+  gap zero-filled. It stays ``PARTIAL`` until those octets arrive or it times out
+  (:rfc:`791#section-3.2`, :rfc:`8200#section-4.5`) (:issue:`3287`, :pr:`3305`).
+* an IPv4 fragment whose Total Length was not 0 but below its header length ended
+  its datagram at its offset plus that length less the header's, shrinking it. It
+  declares no data (:rfc:`791#section-3.1`), so it is left out, with a warning; a
+  Total Length of 0 is still TSO's (:issue:`3353`, :pr:`3358`).
+
+:mod:`pcapkit.protocols`
+------------------------
+
+Added
+~~~~~
+
+* :class:`~pcapkit.protocols.application.smtp.protocol.SMTP` (:rfc:`5321`), on TCP
+  ports 25 and 587 (:rfc:`6409#section-3.1`), and
+  :class:`~pcapkit.protocols.application.pop3.protocol.POP3` (:rfc:`1939`,
+  :rfc:`2449`), on TCP port 110, dissectors for the mail protocols, which read
+  their lines through the new :mod:`pcapkit.utilities.lines`, as FTP now does
+  unchanged (:issue:`2960`, :pr:`3195`, :issue:`2964`, :pr:`3206`). An SMTP segment
+  is a command, a reply, setting ``more`` where it continues in a later segment, or
+  mail data, which is read only from the segment ending with the end-of-mail-data
+  line (:rfc:`5321#section-4.1.1.4`), so earlier DATA segments stay
+  :class:`~pcapkit.protocols.misc.raw.protocol.Raw`; ``lines`` keeps the
+  dot-stuffed octets and ``text`` the unstuffed ones. A POP3 segment is a
+  response, a status line alone or a whole multi-line response, an ``AUTH``
+  challenge (:rfc:`5034#section-4`), a command, or the end of a multi-line
+  response, read as ``status``, ``text`` and ``code``, the response code its text
+  opens with (:rfc:`2449#section-8`); a status line with more lines but no end
+  stays ``Raw``, as it may be pipelined responses. A POP3 status line over 512
+  octets or command line over 255 (:rfc:`2449#section-4`), status text that is not
+  UTF-8, a parameter that is not ASCII, or not UTF-8 for ``USER``, ``PASS`` and
+  ``APOP``, and a challenge that is not Base64 warn on a parse and are refused on a
+  construction, and under ``PCAPKIT_MIMIC=wireshark`` are read and built silently
+  (:issue:`3269`, :pr:`3276`, :issue:`3224`, :pr:`3226`). The commands and the
+  reply and response codes are :mod:`pcapkit.const.smtp` and
+  :mod:`pcapkit.const.pop3`, generated by :mod:`pcapkit.vendor.smtp` and
+  :mod:`pcapkit.vendor.pop3` and exported as ``SMTP_Command``, ``SMTP_ReplyCode``,
+  ``POP3_Command`` and ``POP3_ResponseCode``.
+* :class:`~pcapkit.protocols.application.dhcp.protocol.DHCP`, the abstract base of
+  a versioned family, and its members
+  :class:`~pcapkit.protocols.application.bootp.protocol.BOOTP` (:rfc:`951`,
+  :rfc:`1542`) and :class:`~pcapkit.protocols.application.dhcpv4.protocol.DHCPv4`
+  (:rfc:`2131`), dissectors bound to UDP ports 67 and 68 (:issue:`2959`,
+  :pr:`3199`). A parse gives DHCPv4 where the options carry the DHCP Message Type
+  option whole before any option runs past its field, and BOOTP otherwise. Options
+  decode through
+  :attr:`DHCP.__option__ <pcapkit.protocols.application.dhcp.protocol.DHCP.__option__>`,
+  which
+  :func:`~pcapkit.foundation.registry.protocols.application.register_dhcp_option`
+  extends: those of :rfc:`2132`, and User Class, Client FQDN, Relay Agent
+  Information, PXE, Domain Search, Classless Static Route and Vendor-Identifying,
+  each as its RFC defines it. BOOTP decodes :rfc:`2132`'s sections 3 to 8 alone,
+  and DHCPv4 also the ``sname`` and ``file`` fields the Option Overload option
+  names. An option the capture cut is kept raw as padding, so the message rebuilds
+  as captured. DHCPv4 concatenates a repeated option's instances, from the options
+  field, then ``file``, then ``sname`` (:rfc:`3396#section-5`), into the new
+  ``split_options``, one :class:`~pcapkit.protocols.application.dhcp.data.SplitOption`
+  per code, decoded once, while ``options`` keeps each instance's octets for the
+  rebuild; so a repeated option 53 gives ``message_type``, and a Domain Search
+  pointer resolves into the joined data (:issue:`3200`, :pr:`3209`). ``make()``
+  refuses fields for a code held more than once, whose parts are given as octets.
+  A Domain Search name over 255 octets warns on a parse and is refused on a
+  construction (:issue:`3349`, :pr:`3374`). The op codes, options, message types
+  and relay agent sub-options are :mod:`pcapkit.const.dhcp`, generated by
+  :mod:`pcapkit.vendor.dhcp` and exported as ``DHCP_Opcode``, ``DHCP_Option``,
+  ``DHCP_MessageType`` and ``DHCP_RelayAgentSubOption``.
+* the remaining registered ESP transforms, in
+  :data:`~pcapkit.protocols.internet.esp.protocol.CIPHER_SUITES` and
+  :data:`~pcapkit.protocols.internet.esp.protocol.INTEGRITY_SUITES`
+  (:issue:`2958`, :pr:`3196`): AES-CTR (:rfc:`3686`), AES-CCM with an 8-, 12- or
+  16-octet ICV (:rfc:`4309`), ``ENCR_NULL_AUTH_AES_GMAC`` (:rfc:`4543`),
+  Camellia-CBC (:rfc:`5529`), ChaCha20-Poly1305 (:rfc:`7634`) and AES-CMAC-96
+  (:rfc:`4494`), and the implicit-IV ``ENCR_AES_CCM_8_IIV``,
+  ``ENCR_AES_GCM_16_IIV`` and ``ENCR_CHACHA20_POLY1305_IIV`` (:rfc:`8750`)
+  (:issue:`2963`, :pr:`3208`). AES-CTR without integrity is refused
+  (:rfc:`3686#section-3.3`). Camellia-CTR, Camellia-CCM and AES-XCBC-MAC-96, for
+  which ``cryptography`` has no mode, stay undecrypted, as every payload does
+  without ``cryptography``.
+* ESP Extended Sequence Numbers (:issue:`2963`, :pr:`3208`). A
+  :class:`~pcapkit.protocols.internet.esp.protocol.SecurityAssociation` takes
+  ``esn=True`` with ``seq`` and ``window``, :rfc:`4303`'s Appendix A ``T`` and
+  ``W``;
+  :meth:`~pcapkit.protocols.internet.esp.protocol.SecurityAssociation.extend`
+  infers a packet's high-order bits, and
+  :meth:`~pcapkit.protocols.internet.esp.protocol.SecurityAssociation.advance`
+  moves ``T`` on every authentic packet. The high bits follow the trailer in the
+  ICV and lead an AEAD transform's associated data. The data model's new ``esn``
+  records the number a packet was processed under, and ``make()`` takes it, while
+  ``seq`` stays the 32-bit field. Appendix A3's re-synchronisation is left out; an
+  SA joining a capture late is seeded through ``seq``. Under
+  ``PCAPKIT_MIMIC=wireshark``, as Wireshark's ``dissect_esp`` reads a packet: the
+  high bits are the SA's new ``seqh``, moved by at most one subspace against the
+  first packet under the SPI to authenticate (:issue:`3229`, :pr:`3251`); an
+  implicit-IV GCM or ChaCha20-Poly1305 nonce carries only the low 32 bits
+  (:issue:`3253`, :pr:`3260`); and ``ENCR_AES_GCM_16_IIV`` under NULL
+  authentication decrypts without checking its tag, authenticating nothing
+  (:issue:`3262`, :pr:`3289`). Under ``scapy`` the high word is the SA's ``seqh``
+  unadjusted, which ``make()`` takes for an ``esn`` left out (:issue:`3265`,
+  :pr:`3290`).
+* verification of HIP's ``RVS_HMAC`` (:rfc:`8004`) and ``RELAY_HMAC``
+  (:rfc:`9028`) parameters (:issue:`3187`, :pr:`3193`). A
+  :class:`~pcapkit.protocols.internet.hip.protocol.HIPRegistration`, a requester's
+  registration with its rendezvous server or relay (:rfc:`8003`), is registered in
+  a :class:`~pcapkit.protocols.internet.hip.protocol.HIPContext` beside its
+  identities and associations, and
+  :meth:`HIPContext.match_registrations <pcapkit.protocols.internet.hip.protocol.HIPContext.match_registrations>`
+  returns every one a packet may flow through;
+  :data:`~pcapkit.protocols.internet.hip.const.REGISTRATION_HMAC` maps each
+  parameter to its registration types. Each match is tried, keyed by the sending
+  side, and ``hmac_status`` records ``VALID`` if any verifies, ``INVALID`` if none
+  does and ``NO_KEY`` if none matches; HIP version 1 is ``UNSUPPORTED``. A parse
+  and a rebuild are unchanged.
+* Inverse Neighbor Discovery (:rfc:`3122`) in
+  :class:`~pcapkit.protocols.internet.icmpv6.protocol.ICMPv6`: types 141 and 142
+  decode into
+  :class:`~pcapkit.protocols.internet.icmpv6.data.InverseNeighborDiscovery`, its
+  Reserved octets as captured, then its ND options (:issue:`3449`, :pr:`3475`); and
+  ND options 9 and 10, the Source and Target Address Lists, decode into
+  :class:`~pcapkit.protocols.internet.icmpv6.data.AddressListOption`, six Reserved
+  octets as captured, then ``(Length - 1) / 2`` addresses (:issue:`3416`,
+  :pr:`3446`). Both rebuild byte-exact, from data and from ``make()``, which takes
+  each type as an enum member or an int. An Address List of Length 1 or 2 holds no
+  address: it warns on a parse and is refused on a construction, and reads
+  silently under ``PCAPKIT_MIMIC=wireshark`` and ``scapy``; under ``wireshark`` one
+  of an even Length whose last address runs past the message is refused.
+
+Changed
+~~~~~~~
+
+* **a breaking change to** ESP's transform tables and data model, which the
+  transforms and Extended Sequence Numbers above extend (:issue:`2958`,
+  :pr:`3196`, :issue:`2963`, :pr:`3208`).
+  :func:`~pcapkit.protocols.internet.esp.protocol.load_cryptography` returns seven
+  values, ``(Cipher, algorithms, modes, InvalidTag, aead, cmac, Camellia)``, where
+  it returned four. An
+  :class:`~pcapkit.protocols.internet.esp.protocol.IntegritySuite` takes ``mac=``,
+  ``'hmac'``, ``'cmac'`` or :data:`None`, and ``requires_cryptography=``, so its
+  ``digest`` names a hash for HMAC alone and is :data:`None` for AES-CMAC-96; a
+  :class:`~pcapkit.protocols.internet.esp.protocol.CipherSuite` takes
+  ``implicit_iv=``. The data model, and so ``to_dict()`` and every dump, gains
+  ``esn``. ``make()`` raises :exc:`~pcapkit.utilities.exceptions.ProtocolError` on
+  a ``seq`` that does not fit in 32 bits, where it wrote it modulo ``2 ** 32``, and
+  ``SecurityAssociation``'s ``compute_icv``, ``decrypt`` and ``encrypt`` raise it
+  on a ``seq`` too wide for the SA, where they raised :exc:`OverflowError` or,
+  under ``ENCR_NULL``, ignored it. To migrate, unpack seven values from
+  ``load_cryptography()``, or index it, since positions 0 to 3 are unchanged; pass
+  ``mac=``, ``requires_cryptography=`` and ``implicit_iv=`` to a suite built by
+  hand; test ``mac is None`` rather than ``digest is None`` for an integrity suite
+  with no ICV; and pass ``seq`` modulo ``2 ** 32``.
+* **a breaking change to** how SCTP keeps a chunk's parameters (:issue:`3221`,
+  :pr:`3223`). INIT, INIT ACK, HEARTBEAT, HEARTBEAT ACK, ABORT and ERROR read their
+  parameters or causes within the chunk's Length (:rfc:`9260#section-3.2`), each
+  beginning and ending inside it and read whole with its padding, where 1.9.x read
+  the last one's into the chunk's padding, so a capture that cut the pad made the
+  whole layer ``Raw``. A list not held there, with an item past the data, or whose
+  reader refuses an item, as a Missing Mandatory Parameter count its Length does
+  not hold, is kept as the raw octets of its area, ``parameters`` or ``error`` then
+  :class:`bytes`, with the chunk's padding in a ``padding`` field only a raw list
+  uses; an INIT so kept keeps its fixed fields parsed, and ``make()`` takes the raw
+  octets back. The DATA chunks around such a chunk survive. To migrate, test
+  whether ``parameters`` or ``error`` is :class:`bytes` before reading its items.
+* at an RFC format or value rule a dissector can read past, a parse warns with a
+  :exc:`~pcapkit.utilities.warnings.ProtocolWarning` and reads on, a rebuild is
+  byte-exact and warns as its parse did, and a fresh construction raises
+  :exc:`~pcapkit.utilities.exceptions.ProtocolError`, quiet under a next-layer
+  fallback, where 1.9.x refused the layer, keeping it ``Raw``, or read on silently
+  (:issue:`3234`); a rule the RFC is silent on warns on all three. Structural
+  refusals are unchanged. Under ``PCAPKIT_MIMIC`` each site follows the engine
+  named: silently where it reads on silently, refused where it refuses, and as
+  unset where it reads on but flags the value, ruled on :issue:`3316`
+  (:pr:`3342`); a value its RFC allows but the engine flags warns on a parse, a
+  rebuild and a construction and is built, ruled in review of :pr:`3359`
+  (:issue:`3354`). The rules each protocol applies are listed below.
+* an option, parameter or chunk whose Length disagrees with its layout is read on
+  by its Length, through ``option_length``, where 1.9.x refused the layer: in TCP,
+  IPv4, DCCP, HOPOPT, IPv6-Opts, ICMPv6's ND options and SCTP's chunks
+  (:issue:`3236`, :pr:`3256`), and in the Mobility Header's options, sub-options,
+  attributes and CGA extensions, HIP's parameters and SCTP's parameters and causes
+  (:issue:`3259`, :pr:`3295`). So TCP's MSS option of Length 5 no longer reads its
+  fifth octet as an Echo Reply option. A parse and a rebuild warn, a surplus is
+  kept as ``__remainder__`` or as the item's ``__declared__`` octets, which the
+  rebuild writes back, a shortfall reads short, and a construction raises; PCAP-NG
+  keeps such an option area raw. The readers drop the fixed-Length refusals the
+  list now reports (:issue:`3258`, :pr:`3317`), keeping those it cannot see: a
+  length that selects a layout, an MPTCP subtype's surplus, a SACK short of its
+  counts, a route of no whole address and a TFO Length :rfc:`7413#section-4.1.1`
+  rules out. Under ``PCAPKIT_MIMIC`` each list frames such an item as its engine
+  does (:issue:`3296`, :pr:`3333`): ``dpkt`` reads TCP's, IPv4's, HOPOPT's and
+  IPv6-Opts' silently, ``scapy`` reads its fixed-layout classes by their fields,
+  and ``wireshark`` flags most, which reads as unset, refuses a short IPv4 option
+  and an HOPOPT or IPv6-Opts option past the data, and reads SCTP's chunks
+  silently but refuses an overrunning SACK, SHUTDOWN, parameter or cause.
+* :class:`~pcapkit.protocols.link.ppp.protocol.PPP`: a control packet whose
+  Length is below its fixed fields (:rfc:`1661#section-5`) warns on a parse and
+  reads empty data, and a construction raises, where a parse refused it
+  (:issue:`3235`, :pr:`3242`).
+* :class:`~pcapkit.protocols.internet.ipv4.protocol.IPv4`: an option pointer below
+  :rfc:`791#section-3.1`'s minimum, 4 for Record Route, LSRR and SSRR and 5 for
+  Timestamp, warns on a parse, its slots read as for the minimum, and a
+  construction raises (:issue:`3267`, :pr:`3277`); one that misses an address or
+  entry boundary, which :rfc:`791` is silent on, warns on a parse, a rebuild and a
+  construction (:issue:`3280`, :pr:`3300`); and a Total Length of 0, read as TSO
+  with the rest of the data its payload, or below the header length, read with the
+  rest its trailer, or its payload under ``scapy``, warns and reads on as before
+  (:issue:`3361`, :pr:`3364`). dpkt and Scapy read a low pointer silently, so under
+  either it is built, and Wireshark flags a route pointer below 4, so under
+  ``wireshark`` it is as unset (:issue:`3316`, :pr:`3342`). Under ``wireshark`` a
+  Total Length longer than the octets on the wire, a cut counted, warns and is
+  refused on a construction, as tshark's ``ip.bogus_ip_length`` (:issue:`3537`,
+  :pr:`3539`); an inner IP layer is measured against the lesser of the outer
+  layer's declared length and the octets it had, and behind a Total Length of 0
+  against all of them (:issue:`3541`, :pr:`3539`).
+* :class:`~pcapkit.protocols.internet.ipv6.protocol.IPv6`: :rfc:`2675#section-3`'s
+  jumbogram errors warn on a parse, a non-zero Payload Length sizing the payload,
+  and a construction raises (:issue:`3270`, :pr:`3291`). Under ``wireshark`` a
+  Payload Length, or a Jumbo Payload Length above 65,535 beside a zero one, longer
+  than the octets on the wire past the header warns and is refused on a
+  construction, as tshark's ``ipv6.plen_exceeds_framing`` (:issue:`3531`,
+  :pr:`3535`), and a zero Payload Length beside a TCP, UDP or ICMPv6 Next Header
+  warns on a parse, a rebuild and a construction, and builds, as tshark's
+  ``ipv6.plen_zero`` (:issue:`3536`, :pr:`3535`).
+* :class:`~pcapkit.protocols.internet.ipv6_route.protocol.IPv6_Route`: a Type 2
+  header whose Hdr Ext Len is not 2 (:rfc:`6275#section-6.4.1`), read by its Hdr
+  Ext Len with a surplus as the new ``padding`` (:issue:`3270`, :pr:`3291`), or
+  whose Segments Left is not 1 (:issue:`3308`, :pr:`3314`); an RPL header whose
+  address count is not whole (:rfc:`6554#section-4.2`) (:issue:`3270`,
+  :pr:`3291`), or whose Pad is not 0 where CmprI and CmprE are 0
+  (:rfc:`6554#section-3`) (:issue:`3316`, :pr:`3342`); a Source Route or RPL
+  header whose Segments Left exceeds its address count (:issue:`3352`,
+  :pr:`3360`); and a Source Route header of an odd Hdr Ext Len
+  (:rfc:`2460#section-4.4`), which keeps its trailing eight octets as ``padding``
+  (:issue:`3380`, :pr:`3399`), warn on a parse and are refused on a construction.
+  Under ``scapy``, as Scapy 2.8.0's ``IPv6ExtHdrRouting`` reads it, a header of an
+  odd Hdr Ext Len but an SRH hands the eight octets past its whole addresses to the
+  next layer, and one the capture cuts past its first 8 octets reads the whole
+  addresses held (:issue:`3355`, :pr:`3377`, :issue:`3405`, :pr:`3428`,
+  :issue:`3398`, :pr:`3432`).
+* :class:`~pcapkit.protocols.internet.hopopt.protocol.HOPOPT` and
+  :class:`~pcapkit.protocols.internet.ipv6_opts.protocol.IPv6_Opts`: an SMF DPD
+  option whose TidLen breaks :rfc:`6621#section-6.1.1` reads on as TidLen + 1
+  octets with a warning, a ``NULL`` type's TidLen is checked and rebuilt, and a
+  construction raises, where a parse raised
+  :exc:`~pcapkit.utilities.exceptions.FieldValueError`; Wireshark reads it
+  silently, so under ``wireshark`` it is built (:issue:`3238`, :pr:`3255`).
+* ICMPv6's Neighbor Discovery: a Router or Neighbor Solicitation or Advertisement
+  or a Redirect whose Code is not 0 warns on a parse and is refused on a
+  construction (:issue:`3472`, :pr:`3484`). An RDNSS option of Length 1, which
+  refused the layer, warns and reads on, and under ``wireshark`` and ``scapy`` reads
+  and builds silently; under ``wireshark`` one of an even Length with under 8
+  octets of the message after it is refused, as tshark's ``Malformed``, and under
+  ``scapy`` one past the message reads the whole addresses it holds (:issue:`3417`,
+  :pr:`3455`). Under ``scapy``, as
+  Scapy 2.8.0 reads them: a link-layer address option holds a six-octet address
+  whatever its Length, the octets past it read as the next option (:issue:`3415`,
+  :pr:`3437`); an RDNSS or Address List option of an even Length reads the eight
+  octets past its whole addresses as the next options (:issue:`3407`, :pr:`3411`,
+  :issue:`3498`, :pr:`3513`); one that runs past its message, or that the capture
+  cuts, reads the whole addresses the message holds, whatever its frame declares
+  past the capture (:issue:`3450`, :pr:`3494`, :issue:`3499`, :pr:`3514`,
+  :issue:`3527`, :pr:`3540`), as does any other option that runs past its message
+  (:issue:`3517`, :pr:`3521`); and a message the capture cuts inside its fixed
+  part is kept ``Raw`` (:issue:`3488`, :pr:`3515`).
+* ICMPv6's DNS Search List option: a name holding a compression pointer, which
+  :rfc:`8106#section-5.2` forbids, warns and ends the list there, the rest kept as
+  ``padding``, where it failed the message (:issue:`3268`, :pr:`3279`), and a name
+  over 255 octets warns (:issue:`3327`, :pr:`3340`); a construction refuses both.
+  Under ``wireshark``, as Wireshark's ``get_dns_name`` and ``expand_dns_name``
+  read a name: one ending at a pointer reads silently as the new
+  :class:`~pcapkit.protocols.internet.icmpv6.data.CompressedName`, the pointer
+  followed (:issue:`3281`, :pr:`3299`, :issue:`3304`, :pr:`3312`); a name's own
+  labels, a name over 255 octets and one holding another extended label read as
+  the new :class:`~pcapkit.protocols.internet.icmpv6.data.RawName`, as tshark shows
+  them (:issue:`3326`, :pr:`3328`, :issue:`3327`, :pr:`3340`, :issue:`3330`,
+  :pr:`3345`); and a message ending inside the option's padding reads as tshark
+  5.0.0 reads it (:issue:`3524`, :pr:`3534`). Under ``scapy`` a name over 255
+  octets reads and builds silently (:issue:`3327`, :pr:`3340`), and, as Scapy's
+  ``DomainNameListField.m2i`` reads them, so do a name whose own labels
+  :func:`~pcapkit.corekit.schema.domain_name.read_name` refuses, a name holding an
+  octet over ``0x7F``, read by characters, and the names after a run of zero
+  octets (:issue:`3331`, :pr:`3381`, :issue:`3382`, :pr:`3396`, :issue:`3383`,
+  :pr:`3400`).
+* ICMPv6's MLD: an MLDv2 Query, or a Report record, whose Number of Sources runs
+  past the message reads the whole sources the message holds, the octets of a
+  partial one as ``data``, warns on a parse and is refused on a construction, where
+  it read as cut (:issue:`3418`, :pr:`3426`, :issue:`3433`, :pr:`3441`), as does a
+  Report whose Number of Records or a record's Aux Data runs past the message
+  (:issue:`3444`, :pr:`3485`); under ``wireshark`` those Reports are refused, as
+  Wireshark refuses them. A fresh Report construction holding Additional Data is
+  refused, as :rfc:`9777#section-5.2.12` forbids a sender to include it, ruled on
+  :issue:`3453` (:pr:`3493`). Under ``scapy``, as Scapy 2.8.0 reads them: a Query's
+  or a Report record's short source list (:issue:`3407`, :pr:`3411`,
+  :issue:`3414`, :pr:`3431`), a record's Aux Data Len counted in octets
+  (:issue:`3435`, :pr:`3456`), a source list or Auxiliary Data the capture cuts
+  (:issue:`3436`, :pr:`3473`), and a message the capture cuts ahead of a list
+  (:issue:`3471`, :pr:`3510`).
+* :class:`~pcapkit.protocols.internet.igmpv3.protocol.IGMPv3`: a Report whose
+  Number of Group Records, or a record's sources or Aux Data, runs past the message
+  keeps what the message holds, warns on a parse, and is refused on a construction
+  and under ``wireshark`` (:issue:`3458`, :pr:`3478`). A group record's Auxiliary
+  Data builds as its Aux Data Len says, and a fresh construction holding any is
+  refused, ruled on :issue:`3487` (:pr:`3497`), as is a Query or Report holding
+  Additional Data (:issue:`3452`, :pr:`3457`), since :rfc:`3376` forbids a sender
+  to include either. Under ``scapy`` a group record holds no Auxiliary Data, its
+  octets reading as the next record or the payload (:issue:`3459`, :pr:`3483`).
+* :class:`~pcapkit.protocols.internet.mh.protocol.MH`: a CGA Collision Count
+  outside 0 to 2 (:rfc:`3972#section-3`), an MH-LLA Option-Code other than 2
+  (:rfc:`5568`), an IPv4 Home Address prefix of 0 or past 32 (:rfc:`5555`), an
+  IPv6 Address or Prefix length past 128, a Redirect whose K and N flags are equal
+  (:rfc:`6463`) and a MAG Multipath Binding with B and O both set (:rfc:`8278`)
+  warn on a parse and are refused on a construction, and an Anchored or Local
+  Prefix or Previous MAAR length past 128, which :rfc:`8885` is silent on, warns;
+  the makers no longer refuse them, so a rebuild round-trips, and under
+  ``wireshark`` and ``scapy`` those the engine reads silently are built
+  (:issue:`3271`, :pr:`3286`). A value outside one of its closed enumerations is
+  kept as an :class:`int` with a warning, where it raised (:issue:`3238`,
+  :pr:`3255`).
+* :class:`~pcapkit.protocols.internet.hip.protocol.HIP`: a ``HIP_CIPHER`` parameter
+  with more than six Cipher IDs (:rfc:`7401#section-5.2.8`) keeps them all, where
+  1.9.x kept six and its rebuild dropped the rest, warns on a parse and is refused
+  on a construction (:issue:`3413`, :pr:`3419`), as is a ``HIP_TRANSFORM``,
+  ``NAT_TRAVERSAL_MODE`` or ``ESP_TRANSFORM`` parameter with more than six IDs
+  (:issue:`3420`, :pr:`3427`).
+* :class:`~pcapkit.protocols.transport.dccp.protocol.DCCP`: an option whose Length
+  differs from the one :rfc:`4340` fixes, for NDP Count, Timestamp, Timestamp Echo,
+  Elapsed Time and Data Checksum (:issue:`3318`, :pr:`3319`), or a CCID 3 Loss
+  Event Rate or Receive Rate option of a Length other than 6
+  (:rfc:`4342#section-8`) (:issue:`3335`, :pr:`3338`), warns on a parse, reads by
+  its Length, and is refused on a construction.
+* :class:`~pcapkit.protocols.application.ssl.protocol.SSL`, and so TLS and DTLS: a
+  record past its cap, ``2 ** 14 + 2048`` octets or ``2 ** 14 + 256`` read as
+  1.3, an empty handshake, alert or ChangeCipherSpec record, a ChangeCipherSpec
+  other than 1, a DTLS unified header's ciphertext under 16 octets, a session ID
+  over 32 octets, an empty or odd ``cipher_suites``, an empty compression list, an
+  extension vector under its minimum, two host names, non-zero padding, a
+  ``record_size_limit`` under 64 and an odd ``supported_versions`` warn on a parse
+  and are refused on a construction, where a parse refused some and read the rest
+  silently (:issue:`3272`, :pr:`3294`); reassembly's record sniffing keeps the cap.
+  So does an extension body that holds octets where its RFC's structure is empty,
+  in a ``ClientHello`` (:issue:`3357`, :pr:`3393`) or a ``ServerHello``,
+  ``EncryptedExtensions`` or ``CertificateRequest`` (:issue:`3395`, :pr:`3423`);
+  one too short for its first field (:issue:`3447`, :pr:`3489`), for a one-octet
+  leading length or a fixed field of any width, or whose vector lengths disagree
+  with it (:issue:`3490`, :pr:`3508`, :issue:`3509`, :pr:`3512`); one holding
+  octets after its fixed-width fields, or a ``HelloRetryRequest``'s
+  ``encrypted_client_hello`` of other than 8 octets (:issue:`3518`, :issue:`3526`,
+  :pr:`3522`); a TLS 1.3 extension the IANA registry does not list for its
+  message, as a ``HelloRetryRequest``'s ``pre_shared_key`` (:issue:`3528`,
+  :pr:`3533`); a ``ServerHello``'s ``key_share`` holding octets after its
+  ``KeyShareEntry``, read from the entry (:issue:`3474`, :pr:`3495`); and a DTLS
+  1.0 ``ClientHello`` cookie over 32 octets (:issue:`3354`, :pr:`3359`) or a DTLS
+  1.3-only one's non-empty ``legacy_cookie`` (:issue:`3365`, :pr:`3412`). A DTLS
+  ``ClientHello``, ``ServerHello`` or ``EncryptedExtensions`` built as a fragment
+  from its fields is held to its whole message's construction rules
+  (:issue:`3362`, :pr:`3402`, :issue:`3403`, :pr:`3430`).
+* TLS and DTLS under ``PCAPKIT_MIMIC``. Under ``wireshark``, as Wireshark's
+  ``ssl_dissect_hnd_extension`` reads them: ``connection_id`` decodes and builds in
+  a TLS hello (:issue:`3224`, :pr:`3226`); each extension decodes in the messages
+  Wireshark reads extensions in (:issue:`3228`, :pr:`3252`); a ``status_request``
+  of ``ocsp_multi`` (:issue:`3274`, :pr:`3293`) and a ``ClientHello``'s
+  ``status_request_v2`` (:issue:`3309`, :pr:`3324`) decode, a responder-ID list
+  that is not ``Opaque16`` items kept as its octets (:issue:`3336`, :pr:`3347`);
+  and a value Wireshark flags, as a record past its cap, an odd cipher list or a
+  vector under its bound, is as unset (:issue:`3316`, :pr:`3342`), while a DTLS
+  cookie over 32 octets that DTLS 1.2 or 1.3 allows warns and is built
+  (:issue:`3354`, :pr:`3359`). Under ``scapy``, as Scapy 2.8.0 reads them: each
+  extension decodes by its type in any message Scapy reads extensions in
+  (:issue:`3264`, :pr:`3315`), and an ``ocsp`` ``status_request`` as
+  ``TLS_Ext_CSR`` reads it (:issue:`3351`, :pr:`3375`); the octets after a
+  ``ServerHello``'s ``KeyShareEntry`` follow the hello as the new
+  :class:`~pcapkit.protocols.application.ssl.data.ServerShareTail`
+  (:issue:`3443`, :pr:`3477`); and a ``ServerHello``'s empty ``key_share``
+  (:issue:`3408`, :pr:`3440`), a ``ClientHello``'s one-octet ``server_name``
+  (:issue:`3425`, :pr:`3445`) and a hello's ``key_share``, ``pre_shared_key`` or
+  ``server_name`` that Scapy's class for it fails on (:issue:`3442`, :pr:`3454`)
+  are refused, the rest of the record kept ``Raw``.
+* HTTP: an
+  :class:`~pcapkit.protocols.application.httpv2.protocol.HTTPv2` stream rule
+  (:rfc:`9113#section-6`), a SETTINGS ACK or value rule, a WINDOW_UPDATE increment
+  of 0, an odd or zero promised stream and a self-dependency, and an
+  :class:`~pcapkit.protocols.application.httpv1.protocol.HTTPv1` first line led by
+  whitespace or a line with no colon, kept in ``raw_header`` but not ``header``, a
+  field name that is not a token, a CR, LF or NUL in a value and a status outside
+  100 to 599 warn on a parse and are refused on a construction (:issue:`3273`,
+  :pr:`3284`). A fixed-size HTTP/2 frame keeps a surplus as ``__remainder__`` and
+  reads a shortfall short; the PUSH_PROMISE maker promises stream 2 by default and
+  the WINDOW_UPDATE maker increments by 1. HTTP/1 strips only SP and HTAB as
+  whitespace, so a trailing bare CR round-trips.
+* :class:`~pcapkit.protocols.application.dns.protocol.DNS`: a name over 255
+  octets, measured with the labels its pointers lead to, warns on a parse and is
+  refused on a construction, and under ``wireshark`` its ``name`` is :data:`None`,
+  as Wireshark shows ``<Name too long>`` (:issue:`3343`, :pr:`3346`). A
+  compression pointer that refers to no prior offset (:rfc:`1035#section-4.1.4`)
+  warns and is refused on a construction, in DNS and in a DHCP Domain Search
+  option alike (:issue:`3379`, :pr:`3397`).
+* :class:`~pcapkit.protocols.misc.pcapng.protocol.PCAPNG`: a once-only option
+  repeated, a Block Total Length off a multiple of 4, kept as
+  ``__unaligned_raw__``, and Name Resolution Block data holding no name or an
+  unterminated one warn on a parse and are refused on a construction
+  (:issue:`3266`, :pr:`3282`). A section whose Section Header Block's Major
+  Version is not 1 is refused under every ``PCAPKIT_MIMIC`` value, as every engine
+  refuses it, ending an extraction there (:issue:`3283`, :pr:`3298`); a Minor
+  Version other than 0 or 2 warns, a construction takes 0 alone, and under
+  ``wireshark`` it is refused (:issue:`3302`, :pr:`3310`).
+
+Fixed
+~~~~~
+
+* an input refusal raised as a
+  :exc:`~pcapkit.utilities.exceptions.FieldValueError`,
+  :exc:`~pcapkit.utilities.exceptions.FieldError` or
+  :exc:`~pcapkit.utilities.exceptions.EnumValueError` escaped the next-layer
+  fallback, failing the packet. TCP's flagless MP_JOIN and ADD_ADDR of the wrong
+  length (:rfc:`8684`), HIP's Length callbacks, locator values and fixed-width
+  lists, and IPv6-Route's Source Route address list raise a quiet
+  :exc:`~pcapkit.utilities.exceptions.ProtocolError` at their source
+  (:issue:`3238`, :pr:`3255`).
+* an odd-length SCTP Supported Address Types parameter, or a Missing Mandatory
+  Parameter list leaving part of a value, failed the whole packet. Such a list
+  keeps its chunk's list raw, both round trips byte-exact, and a partial duplicate
+  TSN refuses a SACK quietly, where it raised a loud
+  :exc:`~pcapkit.utilities.exceptions.FieldValueError` (:issue:`3225`,
+  :pr:`3239`).
+* a DATA or I-DATA chunk with no user data made the whole SCTP layer ``Raw``.
+  Only a Length short of the chunk's fixed fields is refused, so such a chunk reads
+  with ``data=b''`` (:rfc:`9260#section-6.2`), and a fragment of one yields a
+  reassembly record; the makers still refuse empty user data given as keywords
+  (:issue:`3215`, :pr:`3218`).
+* SCTP: an item whose Length disagrees with its fields, last in a chunk whose
+  padding lies outside its Length, did not rebuild byte-exact (:issue:`3334`,
+  :pr:`3339`); one the capture cut inside its padding read the mismatch silently
+  and did not round-trip its info (:issue:`3341`, :pr:`3348`), as did a last chunk
+  so cut, which could rebuild short (:issue:`3350`, :pr:`3368`); a last chunk whose
+  Length ends inside its fields, its padding cut, now reads on as with its padding
+  present (:issue:`3369`, :pr:`3376`); and a chunk whose fields run past its
+  Length, its padding present, emitted a
+  :exc:`~pcapkit.utilities.warnings.SchemaWarning` for each field read past it
+  besides its :exc:`~pcapkit.utilities.warnings.ProtocolWarning`, which now warns
+  alone (:issue:`3384`, :pr:`3394`).
+* the Mobility Header refused :rfc:`6275`'s 12-octet Binding Authorization Data
+  option and :rfc:`4285`'s 17- and 25-octet authentication options, reading an
+  option's alignment as its length; each is bounded by its one-octet Option Length
+  alone (:issue:`3237`, :pr:`3241`).
+* TLS extensions that their RFCs define in a ``Certificate``,
+  ``CertificateRequest`` or ``NewSessionTicket`` stayed raw there. Each decodes
+  and builds where its RFC or the IANA registry's TLS 1.3 column lists it:
+  ``status_request`` in a ``Certificate`` as the new
+  :class:`~pcapkit.protocols.application.ssl.data.CertificateStatus`, and empty in
+  a ``CertificateRequest``; ``signed_certificate_timestamp`` in both;
+  ``compress_certificate`` in a ``CertificateRequest``; and ``early_data`` in a
+  ``NewSessionTicket`` as the new
+  :class:`~pcapkit.protocols.application.ssl.data.EarlyDataNewSessionTicket`
+  (:issue:`3254`, :pr:`3263`).
+* extracting a capture logged
+  ``UnsupportedCall: '<X>' object has no attribute 'length'`` at ``CRITICAL`` for
+  every FTP frame, as for the new SMTP and POP3, outside development mode. The
+  fallback that takes such a layer's whole buffer as its payload is quiet
+  (:issue:`3278`, :pr:`3292`).
+* a Neighbor Discovery or MLD message that its IPv6 Payload Length declares
+  shorter than its fixed part warned ``packet length < 0`` and read as ICMPv6; it
+  reads as cut there (:issue:`3516`, :pr:`3521`, :issue:`3523`, :pr:`3534`). An
+  MLDv2 or IGMPv3 Report's Additional Data read as a phantom record; it reads
+  silently into the Report's data or payload (:issue:`3434`, :pr:`3451`,
+  :issue:`3452`, :pr:`3457`).
+* an IPv6 frame whose ND option the capture cut after its Type octet raised on a
+  rebuild (:issue:`3496`, :pr:`3511`), and an IPv6 packet's rebuild warned twice
+  for a Routing Header value rule (:issue:`3401`, :pr:`3410`).
+* ``IPv6.from_fields`` built a Payload Length, or a Jumbo Payload Length, shorter
+  than its payload without a warning. Such a construction is refused under every
+  ``PCAPKIT_MIMIC`` value, the octets past it to be passed as ``trailer``
+  (:issue:`3525`, :issue:`3530`, :pr:`3529`).
+* a Type 2 Routing Header that cut its Home Address, or a Type 0 one that cut its
+  last address, gave the IP pseudo-header a final destination; it carries its
+  short read, and the pseudo-header refuses it (:issue:`3429`, :pr:`3438`,
+  :issue:`3439`, :pr:`3448`). An RPL header the capture cut before CmprI and CmprE
+  is not warned of as a non-whole address count (:issue:`3363`, :pr:`3392`).
+* IPv6-Route's RPL compression called :func:`os.path.commonprefix`, which Python
+  3.15 deprecates; it computes the prefix itself, with the same octets
+  (:issue:`3385`, :pr:`3387`).
+
+:mod:`pcapkit.toolkit`
+----------------------
+
+Added
+~~~~~
+
+* SCTP user-message reassembly under the DPKT and Scapy engines, by
+  :func:`~pcapkit.toolkit.dpkt.sctp_reassembly` and
+  :func:`~pcapkit.toolkit.scapy.sctp_reassembly`, keyed as the PCAP engine's
+  records are, so that both map ``'sctp'`` (:issue:`3188`, :pr:`3212`). A DATA or
+  I-DATA chunk is read only if it is a fragment captured to its Length, one with
+  no user data included. It is best effort: Scapy stops at a chunk it has no class
+  for, and PyPCAPFile, whose ``pypcapfile`` decodes TCP and UDP alone, keeps no
+  SCTP adapter. Where ``dpkt`` 1.9.8, which pads DATA chunks alone, misplaces the
+  chunks after an unaligned one or decodes no SCTP layer, the DPKT adapter walks
+  them again from the SCTP octets with :rfc:`9260#section-3.2`'s padding; behind a
+  VLAN tag stack whose lengths ``dpkt`` misplaces, they stay unread
+  (:issue:`3217`, :pr:`3219`).
+
+Fixed
+~~~~~
+
+* SCTP reassembly kept the chunks after an unrecognised chunk type whose top two
+  bits are ``00`` or ``01``, at which :rfc:`9260#section-3.2` has the endpoint
+  discard the packet. Under every engine it stops there, a type the dissector
+  parses or the IANA registry assigns counting as recognised, so an AUTH chunk does
+  not stop the DATA it authenticates (:issue:`3214`, :pr:`3222`). Under
+  ``PCAPKIT_MIMIC`` ``wireshark`` and ``dpkt`` never stop, and ``scapy`` stops at a
+  type Scapy 2.8.0 has no class for (:issue:`3230`, :pr:`3240`).
+* the DPKT TCP adapters read TCP from a later IPv6 fragment behind another
+  extension header. TCP and TLS reassembly, TCP and UDP flow tracing, SCTP
+  reassembly and IPv4 reassembly's tunnel walk stop at a later fragment wherever
+  its Fragment header sits (:rfc:`8200#section-4.5`), and IPv6 reassembly reads the
+  first Fragment header in the chain (:issue:`3232`, :pr:`3233`).
+
+:mod:`pcapkit.utilities`
+------------------------
+
+Added
+~~~~~
+
+* ``PCAPKIT_MIMIC``, :data:`~pcapkit.utilities.config.MIMIC`, which makes each
+  site where Wireshark, dpkt or Scapy departs from an RFC pcapkit honours follow
+  that engine instead, on a read and on a build (:issue:`3230`, :pr:`3240`). Unset,
+  every site follows its RFC; ``wireshark``, ``dpkt`` or ``scapy`` follows that
+  engine at every site, ruled a full mimic on :issue:`3234`. The new
+  :func:`~pcapkit.utilities.config.read_choice` reads it as
+  :func:`~pcapkit.utilities.config.read_flag` reads a flag, an unknown value
+  warning with a :exc:`~pcapkit.utilities.warnings.ConfigWarning` and leaving it
+  unset. Each protocol's page lists its sites in a Mimic Mode table, which the
+  Engine Support page indexes (:issue:`3337`, :pr:`3344`), and the ``scapy`` rows
+  follow Scapy 2.8.0, which CI pins (:issue:`3404`, :pr:`3406`). The sites are
+  listed under each module above.
+* :mod:`pcapkit.utilities.conformance`, whose
+  :func:`~pcapkit.utilities.conformance.nonconforming`, at a rule the RFC refuses,
+  and :func:`~pcapkit.utilities.conformance.anomalous`, at one it is silent on,
+  read past an RFC rule (:issue:`3235`, :pr:`3242`). A parse warns with a
+  :exc:`~pcapkit.utilities.warnings.ProtocolWarning` and reads on, a rebuild warns
+  as its parse did, and a construction raises
+  :exc:`~pcapkit.utilities.exceptions.ProtocolError`, or under ``anomalous``
+  warns; a caller's ``mimic='accept'`` builds silently, and ``mimic='refuse'``
+  raises on a parse too.
+
+Project infrastructure
+----------------------
+
+Changed
+~~~~~~~
+
+* the ``crypto`` and ``all`` extras install ``cryptography`` on PyPy 3.12 and
+  later again, where 1.9.1 left it out: on PyPy 8.1.1, which setup-python's
+  ``pypy3.12`` now runs, its sdist builds and imports (:issue:`3461`, :pr:`3463`).
+  This shipped in ``1.9.1.post1``.
+* the ``docs`` extra pins ``sphinx-autodoc-typehints`` 3.17.8, where 1.9.x pinned
+  3.17.7 (:pr:`3501`).
