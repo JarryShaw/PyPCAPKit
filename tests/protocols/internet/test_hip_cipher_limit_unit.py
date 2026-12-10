@@ -15,8 +15,6 @@ import struct
 import unittest
 import warnings
 
-from tests._support import reimport_once_per_class
-
 RUNTIME_DEPS = ('tbtrim', 'aenum', 'chardet', 'dictdumper')
 HAS_RUNTIME = all(importlib.util.find_spec(name) is not None for name in RUNTIME_DEPS)
 
@@ -31,9 +29,6 @@ def hip_cipher(count: 'int') -> bytes:
 @unittest.skipUnless(HAS_RUNTIME, 'runtime dependencies not installed')
 class HIPCipherLimitTests(unittest.TestCase):
     """``HIP_CIPHER``'s six-ID limit, against :rfc:`7401#section-5.2.8`."""
-
-    def setUp(self) -> None:
-        reimport_once_per_class(self)
 
     def _parse(self, count: 'int') -> 'tuple[object, list[warnings.WarningMessage], int]':
         """Build a packet carrying ``count`` distinct Cipher IDs and parse it back.

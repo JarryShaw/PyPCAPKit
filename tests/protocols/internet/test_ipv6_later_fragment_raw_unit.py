@@ -14,13 +14,11 @@ that slice starts with no header, so it is a
 one (offset zero, M clear), are dissected on the Fragment header's Next Header.
 
 Every case builds its own octets in memory and reads no capture. Classes are
-imported inside each test, after :func:`~tests._support.reimport_once_per_class`.
+imported inside each test.
 
 """
 
 import unittest
-
-from tests._support import reimport_once_per_class
 
 #: Source and destination addresses.
 ADDRS = (bytes.fromhex('20010db8000000000000000000000001')
@@ -51,9 +49,6 @@ def fragment(code: int, offset: int, more: bool) -> bytes:
 
 class TestIPv6LaterFragmentRaw(unittest.TestCase):
     """Pin a later fragment's data as raw, and a first one's as dissected."""
-
-    def setUp(self) -> None:
-        reimport_once_per_class(self)
 
     def _parse(self, data: bytes) -> 'object':
         from pcapkit.protocols.internet.ipv6.protocol import IPv6

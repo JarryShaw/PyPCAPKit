@@ -20,7 +20,7 @@ import ipaddress
 import unittest
 from typing import TYPE_CHECKING
 
-from tests._support import HAS_SCAPY, OTHERS, mimic, reimport_once_per_class, skip_unless_pinned
+from tests._support import HAS_SCAPY, OTHERS, mimic, skip_unless_pinned
 from tests.protocols._rebuild import reported
 from tests.protocols.internet.test_icmpv6_mld_2812_unit import SOURCE_1, SOURCE_2
 from tests.protocols.internet.test_icmpv6_mld_2812_unit import ipv6 as mld_ipv6
@@ -101,9 +101,6 @@ def ours(info: 'Any') -> 'tuple[Any, ...]':
 
 class CutTestCase(unittest.TestCase):
     """Helpers: read a cut on its own and behind IPv6, and check each rebuild."""
-
-    def setUp(self) -> None:
-        reimport_once_per_class(self)
 
     def framed(self, part: bytes, declared: int) -> 'tuple[Any, list[str]]':
         """``part`` read behind IPv6 declaring ``declared`` octets, and what it reports."""

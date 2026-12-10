@@ -18,7 +18,7 @@ import io
 import unittest
 from typing import TYPE_CHECKING
 
-from tests._support import VALUES, mimic, reimport_once_per_class
+from tests._support import VALUES, mimic
 from tests.protocols._rebuild import reported
 from tests.protocols.internet.test_icmpv6_nd_2934_unit import DESTINATION, TARGET, ipv6
 
@@ -59,9 +59,6 @@ ROOM = 32
 
 class CutTypeRebuildTests(unittest.TestCase):
     """A frame whose ND option the capture cuts after its Type octet rebuilds as captured."""
-
-    def setUp(self) -> None:
-        reimport_once_per_class(self)
 
     def rebuilds(self, frame: bytes) -> 'Any':
         """``frame`` parsed silently, then rebuilt as captured, silently, from its data and from a dict."""

@@ -20,7 +20,7 @@ import unittest
 import warnings
 from typing import TYPE_CHECKING
 
-from tests._support import mimic, reimport_once_per_class
+from tests._support import mimic
 from tests.foundation import _roundtrip as wire
 
 if TYPE_CHECKING:
@@ -67,9 +67,6 @@ def messages(caught: 'list[warnings.WarningMessage]') -> 'list[str]':
 
 class SMFTaggerIDLengthTests(unittest.TestCase):
     """A TidLen RFC 6621 rules out warns on parse and rebuild, and is refused on construction."""
-
-    def setUp(self) -> None:
-        reimport_once_per_class(self)
 
     def test_parse_reads_on_and_warns_once(self) -> None:
         from pcapkit.const.ipv6.option import Option

@@ -21,7 +21,7 @@ import warnings
 from typing import TYPE_CHECKING
 from unittest import mock
 
-from tests._support import HAS_SCAPY, mimic, reimport_once_per_class, skip_unless_pinned
+from tests._support import HAS_SCAPY, mimic, skip_unless_pinned
 from tests.foundation import _roundtrip as wire
 
 if TYPE_CHECKING:
@@ -104,9 +104,6 @@ def construct(route: bytes) -> 'tuple[Any, list[str]]':
 
 class ScapyOddHdrExtLenTests(unittest.TestCase):
     """Under Scapy, an odd Hdr Ext Len leaves the header's last eight octets to the next layer."""
-
-    def setUp(self) -> None:
-        reimport_once_per_class(self)
 
     def test_a_parse_hands_the_last_eight_octets_on(self) -> None:
         from pcapkit.protocols.internet.ipv6_route.protocol import IPv6_Route
@@ -242,7 +239,6 @@ class TheInstalledScapyTests(unittest.TestCase):
     def setUp(self) -> None:
         from scapy import VERSION
 
-        reimport_once_per_class(self)
         skip_unless_pinned(self, 'scapy', VERSION)
 
     def dissect(self, route: bytes) -> 'tuple[Any, Any]':

@@ -23,8 +23,6 @@ import importlib.util
 import unittest
 import warnings
 
-from tests._support import reimport_once_per_class
-
 RUNTIME_DEPS = ('tbtrim', 'aenum', 'chardet', 'dictdumper')
 HAS_RUNTIME = all(importlib.util.find_spec(name) is not None for name in RUNTIME_DEPS)
 
@@ -50,9 +48,6 @@ def _families() -> 'list[tuple]':
 
 @unittest.skipUnless(HAS_RUNTIME, 'runtime dependencies not installed')
 class QuickStartRoundTripTests(unittest.TestCase):
-    def setUp(self) -> None:
-        reimport_once_per_class(self)
-
     def test_quick_start_option_round_trips(self) -> None:
         from pcapkit.const.ipv6.qs_function import QSFunction as Enum_QSFunction
 
@@ -97,9 +92,6 @@ class QuickStartRoundTripTests(unittest.TestCase):
 
 @unittest.skipUnless(HAS_RUNTIME, 'runtime dependencies not installed')
 class QuickStartWireTests(unittest.TestCase):
-    def setUp(self) -> None:
-        reimport_once_per_class(self)
-
     def test_wire_option_decodes_the_full_nonce(self) -> None:
         from pcapkit.const.ipv6.qs_function import QSFunction as Enum_QSFunction
         from pcapkit.protocols.internet.hopopt.protocol import HOPOPT

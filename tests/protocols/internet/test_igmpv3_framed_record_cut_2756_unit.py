@@ -24,7 +24,6 @@ import unittest
 from typing import TYPE_CHECKING
 from unittest import mock
 
-from tests._support import reimport_once_per_class
 from tests.foundation import _roundtrip as wire
 from tests.protocols._rebuild import reported as _reported
 
@@ -67,7 +66,6 @@ class FramedReportCutTests(unittest.TestCase):
     """A Report behind IPv4 and cut inside its records holds the records it begins."""
 
     def setUp(self) -> None:
-        reimport_once_per_class(self)
         from pcapkit.corekit.checksum.internet import ChecksumStatus
         from pcapkit.protocols.internet.igmpv3.protocol import IGMPv3
         from pcapkit.protocols.internet.ipv4.protocol import IPv4

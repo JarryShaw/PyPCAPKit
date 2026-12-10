@@ -25,7 +25,7 @@ import re
 import unittest
 from typing import TYPE_CHECKING
 
-from tests._support import HAS_SCAPY, mimic, reimport_once_per_class, skip_unless_pinned
+from tests._support import HAS_SCAPY, mimic, skip_unless_pinned
 from tests.protocols._rebuild import reported
 from tests.protocols.internet.test_icmpv6_mld_2812_unit import SOURCE_1
 from tests.protocols.internet.test_icmpv6_mld_2812_unit import ipv6 as mld_ipv6
@@ -99,9 +99,6 @@ CUTS = (
 
 class ReportRecordPastTheMessageTests(unittest.TestCase):
     """A record's fixed fields or Auxiliary Data past the message under each value, and the cut it is told from."""
-
-    def setUp(self) -> None:
-        reimport_once_per_class(self)
 
     def read(self, raw: bytes, *, framed: bool, declared: 'Optional[int]' = None) -> 'tuple[Any, Any, list[str]]':
         """``raw`` read as ICMPv6, on its own or behind IPv6 declaring ``declared`` octets, and its reports."""
@@ -387,7 +384,6 @@ class TheInstalledScapyTests(unittest.TestCase):
     def setUp(self) -> None:
         from scapy import VERSION
 
-        reimport_once_per_class(self)
         skip_unless_pinned(self, 'scapy', VERSION)
 
     @staticmethod

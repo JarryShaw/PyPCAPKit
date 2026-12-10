@@ -21,8 +21,6 @@ import pathlib
 import struct
 import unittest
 
-from tests._support import reimport_once_per_class
-
 #: Extension headers carrying one MPL option (type 0x6D), next header 59, one
 #: per seed-id kind. Flags ``M`` set, sequence 7. The 64- and 128-bit seeds are
 #: 5, so only the ``S`` field sets their width.
@@ -71,9 +69,6 @@ def _init_stub_seed(module: 'object') -> 'str':
 
 class TestMPLSeedAnnotation(unittest.TestCase):
     """Pin the ``seed`` annotations and the runtime types they describe."""
-
-    def setUp(self) -> None:
-        reimport_once_per_class(self)
 
     def test_seed_field_annotation_names_ipv6address(self) -> None:
         for name, (module, _) in _schemas().items():

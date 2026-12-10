@@ -38,8 +38,6 @@ import warnings
 from typing import TYPE_CHECKING
 from unittest import mock
 
-from tests._support import reimport_once_per_class
-
 if TYPE_CHECKING:
     from typing import Any
 
@@ -219,9 +217,6 @@ NEW_CIPHERS = (
 class SuiteTableTests(unittest.TestCase):
     """What the suite tables hold, and what they leave out."""
 
-    def setUp(self) -> None:
-        reimport_once_per_class(self)
-
     def test_new_cipher_suites(self) -> None:
         from pcapkit.protocols.internet.esp.protocol import CIPHER_SUITES, Cipher, CipherSuite
 
@@ -350,9 +345,6 @@ class SuiteTableTests(unittest.TestCase):
 class WithoutCryptographyTests(unittest.TestCase):
     """Without cryptography, an SA naming a new transform leaves its payload opaque."""
 
-    def setUp(self) -> None:
-        reimport_once_per_class(self)
-
     def test_new_ciphers_degrade(self) -> None:
         from pcapkit.corekit.context import ContextRegistry
         from pcapkit.protocols.internet.esp import protocol as esp_module
@@ -476,9 +468,6 @@ class WithoutCryptographyTests(unittest.TestCase):
 @unittest.skipUnless(HAS_CRYPTO, 'cryptography not installed, or its binding does not load')
 class KnownAnswerTests(unittest.TestCase):
     """Each new transform against its published vectors."""
-
-    def setUp(self) -> None:
-        reimport_once_per_class(self)
 
     def context(self, *associations: 'Any') -> 'Any':
         from pcapkit.corekit.context import ContextRegistry
@@ -666,9 +655,6 @@ class KnownAnswerTests(unittest.TestCase):
 @unittest.skipUnless(HAS_CRYPTO, 'cryptography not installed, or its binding does not load')
 class RoundTripTests(unittest.TestCase):
     """make -> parse -> rebuild under every new transform, and a wrong key never decodes."""
-
-    def setUp(self) -> None:
-        reimport_once_per_class(self)
 
     def association(self, name: str, keymat: bytes, ikey: bytes = CMAC_KEY) -> 'Any':
         from pcapkit.protocols.internet.esp.protocol import CipherSuite, SecurityAssociation

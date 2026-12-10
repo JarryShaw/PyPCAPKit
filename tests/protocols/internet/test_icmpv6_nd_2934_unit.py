@@ -15,8 +15,6 @@ import unittest
 import warnings
 from typing import TYPE_CHECKING, cast
 
-from tests._support import reimport_once_per_class
-
 if TYPE_CHECKING:
     from typing import Any, Iterable, Optional
 
@@ -106,9 +104,6 @@ def parse(packet: bytes) -> 'object':
 
 class NDParseTests(unittest.TestCase):
     """Each message and option reads as its RFC lays it out."""
-
-    def setUp(self) -> None:
-        reimport_once_per_class(self)
 
     def test_router_solicitation(self) -> None:
         from pcapkit.const.icmpv6.nd_option import NDOption
@@ -376,9 +371,6 @@ class NDCutMixin:
     #: Whether to cut each message at every octet rather than at its picked cuts.
     sweep = False
 
-    def setUp(self) -> None:
-        reimport_once_per_class(self)  # type: ignore[arg-type]
-
     def cuts(self, name: str) -> 'Iterable[int]':
         """The octets of message ``name`` of :data:`MESSAGES` to keep."""
         return range(4, len(MESSAGES[name])) if self.sweep else PICKED_CUTS[name]
@@ -485,9 +477,6 @@ class NDRoundTripTests(NDCutMixin, unittest.TestCase):
 
 class NDMakeTests(unittest.TestCase):
     """Building Neighbor Discovery messages from fields."""
-
-    def setUp(self) -> None:
-        reimport_once_per_class(self)
 
     def make(self, type_: int, **body: 'object') -> bytes:
         from pcapkit.protocols.internet.icmpv6.protocol import ICMPv6
@@ -596,9 +585,6 @@ class NDMakeTests(unittest.TestCase):
 
 class NDRegistryTests(unittest.TestCase):
     """:func:`~pcapkit.foundation.registry.protocols.internet.register_icmpv6_option`."""
-
-    def setUp(self) -> None:
-        reimport_once_per_class(self)
 
     def test_a_registered_pair_reads_and_makes_the_option(self) -> None:
         from pcapkit.const.icmpv6.nd_option import NDOption

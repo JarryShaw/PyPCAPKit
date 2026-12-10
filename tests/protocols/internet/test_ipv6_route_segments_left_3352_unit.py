@@ -24,7 +24,7 @@ import unittest
 import warnings
 from typing import TYPE_CHECKING
 
-from tests._support import mimic, reimport_once_per_class
+from tests._support import mimic
 from tests.foundation import _roundtrip as wire
 
 if TYPE_CHECKING:
@@ -94,9 +94,6 @@ def construct(route: bytes) -> 'tuple[Any, list[str]]':
 
 class SegmentsLeftTests(unittest.TestCase):
     """A Segments Left above n is warned of, and refused on a construction."""
-
-    def setUp(self) -> None:
-        reimport_once_per_class(self)
 
     def test_parse_reads_on_and_warns_once(self) -> None:
         from pcapkit.protocols.internet.ipv6_route.protocol import IPv6_Route

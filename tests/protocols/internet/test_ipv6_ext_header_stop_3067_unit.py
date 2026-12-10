@@ -12,7 +12,7 @@ A ``layer=`` stop needs nothing of its own: every extension header is in IPv6's 
 layer, so a layer stop matching one has stopped IPv6 before the walk.
 
 Every case builds its own octets in memory and reads no capture. Classes are imported
-inside each test, after :func:`~tests._support.reimport_once_per_class`.
+inside each test.
 
 """
 
@@ -100,9 +100,6 @@ CHAIN, RESTS = chain(WALK)
 
 class _Case(unittest.TestCase):
 
-    def setUp(self) -> None:
-        reimport_once_per_class(self)
-
     def parse(self, data: bytes, **stops: 'Any') -> 'Any':
         from pcapkit.protocols.internet.ipv6.protocol import IPv6
 
@@ -129,6 +126,12 @@ class _Case(unittest.TestCase):
 
 class FragmentStopTests(_Case):
     """A frame ends at a stop at its Fragment header, as ``analyze`` does."""
+
+    def setUp(self) -> None:
+        # Extracting swaps Extractor.__reassembly__'s descriptors for the classes, a
+        # registry later classes read, so the class keeps an import of its own;
+        # restore puts the region's import back once the class finishes.
+        reimport_once_per_class(self, restore=True)
 
     def test_a_stop_at_the_fragment_header_keeps_its_upper_layer_raw(self) -> None:
         from pcapkit.const.reg.transtype import TransType

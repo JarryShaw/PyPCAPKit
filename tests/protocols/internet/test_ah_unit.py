@@ -6,8 +6,6 @@ import unittest
 import warnings
 from unittest import mock
 
-from tests._support import reimport_once_per_class
-
 RUNTIME_DEPS = ('tbtrim', 'aenum', 'chardet', 'dictdumper')
 HAS_RUNTIME = all(importlib.util.find_spec(name) is not None for name in RUNTIME_DEPS)
 
@@ -18,9 +16,6 @@ class DummyDict(dict):
 
 @unittest.skipUnless(HAS_RUNTIME, 'runtime dependencies not installed')
 class AHUnitTests(unittest.TestCase):
-    def setUp(self) -> None:
-        reimport_once_per_class(self)
-
     def test_ah_index_length_and_make_data(self) -> None:
         from pcapkit.const.reg.transtype import TransType
         from pcapkit.protocols.internet.ah.protocol import AH
@@ -168,9 +163,6 @@ class AHMembershipTests(unittest.TestCase):
     ``in`` on it does not raise, and is False for a selector that does not match AH.
     Frames are built in memory; no capture is read.
     """
-
-    def setUp(self) -> None:
-        reimport_once_per_class(self)
 
     @staticmethod
     def _ipv6(first: int, body: bytes) -> bytes:

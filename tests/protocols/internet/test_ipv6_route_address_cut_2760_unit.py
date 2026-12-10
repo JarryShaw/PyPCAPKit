@@ -21,7 +21,6 @@ import unittest
 import warnings
 from typing import TYPE_CHECKING
 
-from tests._support import reimport_once_per_class
 from tests.foundation import _roundtrip as wire
 
 if TYPE_CHECKING:
@@ -49,7 +48,6 @@ class AddressListCutTests(unittest.TestCase):
     """A header cut inside its addresses holds the addresses its octets begin, and rebuilds."""
 
     def setUp(self) -> None:
-        reimport_once_per_class(self)
         from pcapkit.protocols.internet.ipv6.protocol import IPv6
         from pcapkit.protocols.internet.ipv6_route.protocol import IPv6_Route
 

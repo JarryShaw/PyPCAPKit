@@ -18,14 +18,12 @@ A later fragment starts with no header at all, and ends the walk. The packet
 split that reassembly takes stays at the Fragment header.
 
 Every case builds its own octets in memory and reads no capture. Classes are
-imported inside each test, after :func:`~tests._support.reimport_once_per_class`.
+imported inside each test.
 
 """
 
 import unittest
 import warnings
-
-from tests._support import reimport_once_per_class
 
 #: Source and destination addresses.
 ADDRS = (bytes.fromhex('20010db8000000000000000000000001')
@@ -65,7 +63,6 @@ class TestIPv6ExtAfterFragment(unittest.TestCase):
     """Pin the walk past a first fragment, and its end at a later one."""
 
     def setUp(self) -> None:
-        reimport_once_per_class(self)
         # the zero-filled HIP header warns as it is parsed and rebuilt
         quiet = warnings.catch_warnings()
         quiet.__enter__()  # pylint: disable=unnecessary-dunder-call

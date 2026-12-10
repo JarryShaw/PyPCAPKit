@@ -20,8 +20,7 @@ below, so a further parameter added with the same shape cannot land without a
 case here.
 
 Every case builds its own packet in memory and reads no capture. :class:`HIP`
-and the enumerations are imported inside each test, after
-:func:`~tests._support.reimport_once_per_class`, for the reason
+and the enumerations are imported inside each test, for the reason
 :mod:`tests.protocols.link.test_ethernet_mac_roundtrip_unit` gives.
 
 """
@@ -33,8 +32,6 @@ import inspect
 import textwrap
 import unittest
 from typing import TYPE_CHECKING
-
-from tests._support import reimport_once_per_class
 
 if TYPE_CHECKING:
     from typing import Any
@@ -130,9 +127,6 @@ def _attr(path: 'str') -> 'Any':
 @unittest.skipUnless(HAS_RUNTIME, 'runtime dependencies not installed')
 class HIPListArgumentStrNameTests(unittest.TestCase):
     """A member name in a list argument is refused; a resolved one builds."""
-
-    def setUp(self) -> None:
-        reimport_once_per_class(self)
 
     @staticmethod
     def _build(code: 'object', value: 'object') -> 'bytes':

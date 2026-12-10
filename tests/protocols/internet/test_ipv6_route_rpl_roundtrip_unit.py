@@ -17,15 +17,13 @@ that is the corekit short-read defect, #1458, so those cases only check that
 the octets read come back first and ``Hdr Ext Len`` is kept.
 
 Every case builds its own octets in memory and reads no capture. Classes are
-imported inside each test, after :func:`~tests._support.reimport_once_per_class`.
+imported inside each test.
 
 """
 
 import ipaddress
 import unittest
 import warnings
-
-from tests._support import reimport_once_per_class
 
 #: Test tier (#1958): a sweep over every cut and every compression of an RPL route.
 __tier__ = 'LATEST'
@@ -64,7 +62,6 @@ class TestIPv6RouteRPLRoundTrip(unittest.TestCase):
     """Pin the rebuild of RPL source route headers, on their own and inside IPv6."""
 
     def setUp(self) -> None:
-        reimport_once_per_class(self)
         warnings.simplefilter('ignore')
         self.addCleanup(warnings.resetwarnings)
 

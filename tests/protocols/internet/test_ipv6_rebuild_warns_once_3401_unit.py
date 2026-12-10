@@ -17,7 +17,6 @@ import unittest
 import warnings
 from typing import TYPE_CHECKING
 
-from tests._support import reimport_once_per_class
 from tests.foundation import _roundtrip as wire
 
 if TYPE_CHECKING:
@@ -113,9 +112,6 @@ def reported() -> 'Iterator[list[tuple[str, str]]]':
 
 class IPv6RebuildWarnsOnceTests(unittest.TestCase):
     """An IPv6 rebuild warns of its extension headers as its parse does, once per field."""
-
-    def setUp(self) -> None:
-        reimport_once_per_class(self)
 
     def parse(self, raw: bytes) -> 'tuple[Any, list[tuple[str, str]]]':
         """``raw`` parsed as IPv6, and what the parse warned of."""

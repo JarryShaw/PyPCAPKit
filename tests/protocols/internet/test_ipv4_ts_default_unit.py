@@ -8,14 +8,12 @@ an empty list: a Timestamp-only option with ``counts`` empty slots. Any other
 value still raises, with the value printed by :func:`repr`.
 
 Every case builds its own octets in memory and reads no capture. Classes are
-imported inside each test, after :func:`~tests._support.reimport_once_per_class`.
+imported inside each test.
 
 """
 
 import io
 import unittest
-
-from tests._support import reimport_once_per_class
 
 #: Test tier (#1958): hand-picked round-trip cases, not a sweep.
 __tier__ = 'ALL'
@@ -26,9 +24,6 @@ DEFAULT_TS = '44180500' + '00000000' * 5
 
 class TestIPv4TimestampDefault(unittest.TestCase):
     """Pin the default TS option through make, parse and rebuild."""
-
-    def setUp(self) -> None:
-        reimport_once_per_class(self)
 
     def make(self, option: 'dict[str, object]') -> 'bytes':
         from pcapkit.const.ipv4.option_number import OptionNumber

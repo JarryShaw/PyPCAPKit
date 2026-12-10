@@ -5,8 +5,6 @@ from types import SimpleNamespace
 import unittest
 from unittest import mock
 
-from tests._support import reimport_once_per_class
-
 #: Test tier (#1958): the representative smoke slice for its package's main parse and
 #: build paths.
 __tier__ = 'ALL'
@@ -21,9 +19,6 @@ class DummyDict(dict):
 
 @unittest.skipUnless(HAS_RUNTIME, 'runtime dependencies not installed')
 class IPv6UnitTests(unittest.TestCase):
-    def setUp(self) -> None:
-        reimport_once_per_class(self)
-
     def test_ipv6_index_length_and_id_are_stable(self) -> None:
         from pcapkit.const.reg.transtype import TransType
         from pcapkit.protocols.internet.ipv6.protocol import IPv6

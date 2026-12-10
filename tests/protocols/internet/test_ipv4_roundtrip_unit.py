@@ -21,15 +21,13 @@ internet-v4 round-trip audit (#1202):
   octet were written back as zero.
 
 Every case builds its own octets in memory and reads no capture. Classes are
-imported inside each test, after :func:`~tests._support.reimport_once_per_class`.
+imported inside each test.
 
 """
 
 import io
 import unittest
 import warnings
-
-from tests._support import reimport_once_per_class
 
 #: Test tier (#1958): hand-picked round-trip cases, not a sweep.
 __tier__ = 'ALL'
@@ -73,9 +71,6 @@ HEADERS = {
 
 class TestIPv4RoundTrip(unittest.TestCase):
     """Pin the IPv4 round trip and the ``make()`` option layout."""
-
-    def setUp(self) -> None:
-        reimport_once_per_class(self)
 
     def parse(self, data: 'bytes') -> 'object':
         from pcapkit.protocols.internet.ipv4.protocol import IPv4

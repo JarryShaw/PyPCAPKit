@@ -2,8 +2,7 @@
 """ICMPv6 (RFC 4443) messages rebuild byte for byte through ``from_data``.
 
 Every case builds its own octets in memory and reads no capture. Classes are
-imported inside each test, after
-:func:`~tests._support.reimport_once_per_class`, not at module load.
+imported inside each test, not at module load.
 
 """
 
@@ -11,8 +10,6 @@ import io
 import struct
 import unittest
 import warnings
-
-from tests._support import reimport_once_per_class
 
 #: Test tier (#1958): hand-picked round-trip cases, not a sweep.
 __tier__ = 'ALL'
@@ -36,9 +33,6 @@ ICMPV6_PACKETS = {
 
 class ICMPv6RoundTripTests(unittest.TestCase):
     """Pin the byte-for-byte rebuild of every ICMPv6 message type covered."""
-
-    def setUp(self) -> None:
-        reimport_once_per_class(self)
 
     def test_from_data_rebuilds_byte_for_byte(self) -> None:
         from pcapkit.protocols.internet.icmpv6.protocol import ICMPv6

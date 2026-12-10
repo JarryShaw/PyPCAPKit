@@ -29,7 +29,6 @@ import unittest
 import warnings
 from typing import TYPE_CHECKING
 
-from tests._support import reimport_once_per_class
 from tests.utilities._harness import capture
 
 if TYPE_CHECKING:
@@ -108,7 +107,6 @@ class MHAuthenticatorLengthsMixin(_Case):
     sweep = False
 
     def setUp(self) -> None:
-        reimport_once_per_class(self)
         catcher = warnings.catch_warnings()
         catcher.__enter__()
         self.addCleanup(catcher.__exit__, None, None, None)

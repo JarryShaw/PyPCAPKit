@@ -21,7 +21,7 @@ import ipaddress
 import unittest
 from typing import TYPE_CHECKING
 
-from tests._support import HAS_SCAPY, mimic, reimport_once_per_class, skip_unless_pinned
+from tests._support import HAS_SCAPY, mimic, skip_unless_pinned
 from tests.foundation import _roundtrip as wire
 from tests.protocols._rebuild import reported
 from tests.protocols.internet.test_igmpv3_report_additional_data_3452_unit import LEADING, record, report
@@ -89,9 +89,6 @@ def built(given: 'dict[str, Any]') -> bytes:
 
 class ReadTestCase(unittest.TestCase):
     """Reading and rebuilding a Report."""
-
-    def setUp(self) -> None:
-        reimport_once_per_class(self)
 
     def read(self, raw: bytes, *, framed: bool = True,
              captured: 'Optional[int]' = None) -> 'tuple[Any, Any, list[str]]':

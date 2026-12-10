@@ -6,7 +6,6 @@ import struct
 import unittest
 import warnings
 
-from tests._support import reimport_once_per_class
 from tests.utilities._harness import capture
 
 RUNTIME_DEPS = ('tbtrim', 'aenum', 'chardet', 'dictdumper')
@@ -38,9 +37,6 @@ class IPv6ExtUnitTests(unittest.TestCase):
     extension header with no dedicated parser, so an unimplemented one costs
     only itself rather than the whole packet.
     """
-
-    def setUp(self) -> None:
-        reimport_once_per_class(self)
 
     # -- direct construction: the per-protocol length rules -----------------
 
@@ -678,9 +674,6 @@ class IPv6ExtSharedBaseContractTests(unittest.TestCase):
         'HOPOPT', 'IPv6_Route', 'IPv6_Frag', 'IPv6_Opts', 'HIP', 'MH', 'AH', 'ESP',
     })
 
-    def setUp(self) -> None:
-        reimport_once_per_class(self)
-
     @staticmethod
     def _subclasses(base: type) -> 'list[type]':
         """Every subclass of ``base``, transitively.
@@ -1085,9 +1078,6 @@ class ExtensionLayerMembershipTests(unittest.TestCase):
     ``NoPayload``, so ``in`` answers for its own name and does not raise. Frames
     are built in memory; no capture is read.
     """
-
-    def setUp(self) -> None:
-        reimport_once_per_class(self)
 
     @staticmethod
     def _ipv6(first: int, body: bytes) -> bytes:

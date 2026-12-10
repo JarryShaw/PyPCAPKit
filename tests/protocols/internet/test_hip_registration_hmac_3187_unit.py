@@ -19,8 +19,6 @@ import struct
 import unittest
 import warnings
 
-from tests._support import reimport_once_per_class
-
 #: The Initiator's, the Responder's and the server's HITs: ORCHIDs whose OGA ID is 1,
 #: RSA,DSA/SHA-256. The Responder is the server's client, and the server HOST_g.
 HIT_I = ipaddress.IPv6Address('2001:21::1')
@@ -90,7 +88,6 @@ class RegistrationTestCase(unittest.TestCase):
     """Imports and helpers every test here shares."""
 
     def setUp(self) -> None:
-        reimport_once_per_class(self)
         from pcapkit.const.hip.parameter import Parameter
         from pcapkit.const.hip.registration import Registration
         from pcapkit.protocols.internet.hip.protocol import (HIP, HIPAssociation, HIPAuthStatus,

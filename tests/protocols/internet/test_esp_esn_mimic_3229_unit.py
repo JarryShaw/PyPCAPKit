@@ -32,7 +32,7 @@ import unittest
 import warnings
 from typing import TYPE_CHECKING
 
-from tests._support import close_extractor, mimic, reimport_once_per_class
+from tests._support import close_extractor, mimic
 
 if TYPE_CHECKING:
     from typing import Any
@@ -125,9 +125,6 @@ def parse(packet: bytes, context: 'Any') -> 'Any':
 class HighBitsTests(unittest.TestCase):
     """Which subspace :meth:`SecurityAssociation.extend` puts a packet in, by value."""
 
-    def setUp(self) -> None:
-        reimport_once_per_class(self)
-
     def test_unset_and_dpkt_infer_by_appendix_a2_2(self) -> None:
         """``seqh`` and ``first`` are not read: ``T`` decides, here by case A."""
         sa = association(seq=(9 << 32) | 1000, seqh=5)
@@ -208,9 +205,6 @@ class HighBitsTests(unittest.TestCase):
 class FirstValidTests(unittest.TestCase):
     """:meth:`ESPContext.first_valid`, which :meth:`ESPContext.mark_valid` keeps."""
 
-    def setUp(self) -> None:
-        reimport_once_per_class(self)
-
     def test_unset_dpkt_and_scapy_keep_nothing(self) -> None:
         from pcapkit.protocols.internet.esp.protocol import ESPContext
 
@@ -246,9 +240,6 @@ class FirstValidTests(unittest.TestCase):
 @unittest.skipUnless(HAS_RUNTIME, 'runtime dependencies not installed')
 class CaptureTests(unittest.TestCase):
     """Packets parsed and built under ``wireshark``, through the ICV they verify by."""
-
-    def setUp(self) -> None:
-        reimport_once_per_class(self)
 
     def context(self, *associations: 'Any') -> 'tuple[Any, Any]':
         from pcapkit.corekit.context import ContextRegistry
@@ -395,9 +386,6 @@ class CaptureTests(unittest.TestCase):
 @unittest.skipUnless(HAS_CRYPTO, 'cryptography not installed, or its binding does not load')
 class CombinedModeTests(unittest.TestCase):
     """AES-GCM's associated data carries the same high-order bits, and its tag marks ``first``."""
-
-    def setUp(self) -> None:
-        reimport_once_per_class(self)
 
     def context(self, sa: 'Any') -> 'tuple[Any, Any]':
         from pcapkit.corekit.context import ContextRegistry

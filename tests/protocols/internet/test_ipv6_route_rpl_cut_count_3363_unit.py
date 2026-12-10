@@ -19,7 +19,7 @@ import unittest
 import warnings
 from typing import TYPE_CHECKING
 
-from tests._support import VALUES, mimic, reimport_once_per_class
+from tests._support import VALUES, mimic
 
 if TYPE_CHECKING:
     from typing import Any
@@ -72,9 +72,6 @@ def record(cut: int) -> 'tuple[str, int]':
 
 class CutCountTests(unittest.TestCase):
     """A count whose CmprI, CmprE or Pad the capture cut is not checked."""
-
-    def setUp(self) -> None:
-        reimport_once_per_class(self)
 
     def test_a_cut_before_pad_reads_as_cut(self) -> None:
         for label, (route, cuts) in WHOLE.items():

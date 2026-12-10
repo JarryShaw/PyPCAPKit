@@ -9,14 +9,12 @@ slots are the ``remaining`` data field and a ``make()`` keyword, the same
 shape #1319 gave LSR, SSR and RR.
 
 Every case builds its own octets in memory and reads no capture. Classes are
-imported inside each test, after :func:`~tests._support.reimport_once_per_class`.
+imported inside each test.
 
 """
 
 import io
 import unittest
-
-from tests._support import reimport_once_per_class
 
 
 def header(options: 'str') -> 'bytes':
@@ -41,9 +39,6 @@ HEADERS = {
 
 class TestIPv4TimestampSlots(unittest.TestCase):
     """Pin the TS slots at or beyond the pointer through parse, rebuild and make."""
-
-    def setUp(self) -> None:
-        reimport_once_per_class(self)
 
     def parse(self, data: 'bytes') -> 'object':
         from pcapkit.protocols.internet.ipv4.protocol import IPv4

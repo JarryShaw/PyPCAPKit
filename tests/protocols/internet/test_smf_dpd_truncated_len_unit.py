@@ -13,8 +13,7 @@ padding octet, as a ``Pad1`` option, so ``len`` was skipped and left as
 :data:`~pcapkit.corekit.sentinels.NO_VALUE`.
 
 Every case builds its own octets in memory and reads no capture. The classes
-are imported inside each test, after
-:func:`~tests._support.reimport_once_per_class`, so that they belong to the
+are imported inside each test, so that they belong to the
 :mod:`pcapkit` import that is live when the test runs.
 
 """
@@ -23,8 +22,6 @@ import importlib
 import io
 import unittest
 import warnings
-
-from tests._support import reimport_once_per_class
 
 #: Next Header ``No Next Header``, ``Hdr Ext Len`` zero, then a ``PadN`` option
 #: carrying two octets, leaving the last two octets of the header for the option
@@ -40,9 +37,6 @@ PROTOCOLS = (
 
 class TestSMFDPDTruncatedLength(unittest.TestCase):
     """Pin the error an option in the last two octets of the header raises."""
-
-    def setUp(self) -> None:
-        reimport_once_per_class(self)
 
     def _protocols(self) -> 'list[type]':
         return [getattr(importlib.import_module(mod), name) for mod, name in PROTOCOLS]

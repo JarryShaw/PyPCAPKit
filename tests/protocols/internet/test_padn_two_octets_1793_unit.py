@@ -9,7 +9,7 @@ for mobility options, say a ``PadN`` should be used rather than multiple
 read -- the rule covers only freshly built padding.
 
 Every case builds its own octets in memory and reads no capture. Classes are
-imported inside each test, after :func:`~tests._support.reimport_once_per_class`.
+imported inside each test.
 
 """
 
@@ -17,8 +17,6 @@ import importlib
 import io
 import unittest
 import warnings
-
-from tests._support import reimport_once_per_class
 
 #: Protocol module, class name and option enum module of each padding builder.
 PROTOCOLS = (
@@ -39,9 +37,6 @@ TWO_PAD1 = {
 
 class TestTwoOctetPadding(unittest.TestCase):
     """Pin the wire form of two octets of HOPOPT, IPv6-Opts and MH padding."""
-
-    def setUp(self) -> None:
-        reimport_once_per_class(self)
 
     def _protocols(self) -> 'list[tuple[type, type]]':
         return [(getattr(importlib.import_module(mod), name),

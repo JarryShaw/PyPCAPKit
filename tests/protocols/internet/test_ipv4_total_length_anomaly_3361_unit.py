@@ -108,7 +108,10 @@ class TestIPv4TotalLengthAnomaly(unittest.TestCase):
     """Extraction, rebuild, construction and a cut, at each Total Length under each value."""
 
     def setUp(self) -> None:
-        reimport_once_per_class(self)
+        # Extracting swaps Extractor.__reassembly__'s descriptors for the classes, a
+        # registry later classes read, so the class keeps an import of its own;
+        # restore puts the region's import back once the class finishes.
+        reimport_once_per_class(self, restore=True)
 
     def extract(self, frames: 'list[bytes]', **kwargs: 'Any') -> 'tuple[Any, list[str]]':
         """Each frame's IPv4 layer, extracted from Ethernet frames carrying ``frames``, and what it reported."""

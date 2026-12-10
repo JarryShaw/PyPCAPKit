@@ -28,7 +28,7 @@ import unittest
 import warnings
 from typing import TYPE_CHECKING
 
-from tests._support import mimic, reimport_once_per_class
+from tests._support import mimic
 
 if TYPE_CHECKING:
     from typing import Any, Optional
@@ -146,9 +146,6 @@ def forgeries(full: int, value: 'Optional[str]', *, esn: bool) -> 'dict[str, byt
 @unittest.skipUnless(HAS_CRYPTO, 'cryptography not installed, or its binding does not load')
 class UncheckedTagTests(unittest.TestCase):
     """Whether a read checks the suite's tag, by value."""
-
-    def setUp(self) -> None:
-        reimport_once_per_class(self)
 
     def test_a_failing_tag_opens_under_wireshark_alone(self) -> None:
         """``dissect_esp`` feeds no associated data and compares no tag; the RFC does both."""
@@ -277,9 +274,6 @@ class UncheckedTagTests(unittest.TestCase):
 @unittest.skipUnless(HAS_CRYPTO, 'cryptography not installed, or its binding does not load')
 class BuildTests(unittest.TestCase):
     """A construction writes the tag under every value, and round trips."""
-
-    def setUp(self) -> None:
-        reimport_once_per_class(self)
 
     def test_a_construction_writes_the_tag(self) -> None:
         """make: the tag RFC 4106 s5 and s6 define, over the nonce the value builds."""

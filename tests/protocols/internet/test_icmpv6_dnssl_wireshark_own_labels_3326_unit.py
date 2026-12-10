@@ -28,7 +28,7 @@ import random
 import unittest
 from typing import TYPE_CHECKING
 
-from tests._support import mimic, reimport_once_per_class
+from tests._support import mimic
 from tests.protocols._rebuild import reported
 from tests.protocols.internet.test_icmpv6_dnssl_wireshark_name_3304_unit import (LONG, LOOP, MTU, RA, ROOT,
                                                                                   UNKNOWN, Malformed, dnssl, ipv6,
@@ -91,9 +91,6 @@ def names_of(packet: bytes) -> 'list[tuple[Optional[bytes | str], int]]':
 
 class TestDNSSLWiresharkOwnLabels(unittest.TestCase):
     """Each read, rebuild and construction of a DNSSL name's own labels under ``wireshark``."""
-
-    def setUp(self) -> None:
-        reimport_once_per_class(self)
 
     def parse(self, packet: bytes) -> 'Any':
         """``packet`` parsed on its own."""

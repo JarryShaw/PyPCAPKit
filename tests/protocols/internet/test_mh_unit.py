@@ -21,7 +21,10 @@ class DummyDict(dict):
 @unittest.skipUnless(HAS_RUNTIME, 'runtime dependencies not installed')
 class MHUnitTests(unittest.TestCase):
     def setUp(self) -> None:
-        reimport_once_per_class(self)
+        # An unassigned CGA Type tag grows CGAType, whose _missing_ extends it, so
+        # the class keeps the members it mints to an import of its own; restore
+        # puts the region's import back once the class finishes.
+        reimport_once_per_class(self, restore=True)
 
     def test_mh_index_length_and_make_data(self) -> None:
         from pcapkit.const.mh.packet import Packet
@@ -3613,9 +3616,6 @@ class MHExtensionMembershipTests(unittest.TestCase):
     ``in`` on it answers for its own name and does not raise. The frame is
     built in memory; no capture is read.
     """
-
-    def setUp(self) -> None:
-        reimport_once_per_class(self)
 
     def test_terminal_mh_membership_does_not_raise(self) -> None:
         import struct  # pylint: disable=import-outside-toplevel

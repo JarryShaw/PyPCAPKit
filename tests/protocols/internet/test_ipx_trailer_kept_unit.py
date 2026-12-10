@@ -14,14 +14,12 @@ leaves them out of the payload, and so the IPX packet rebuilds byte for byte
 on its own as well as inside a frame.
 
 Every case builds its own octets in memory and reads no capture. Classes are
-imported inside each test, after :func:`~tests._support.reimport_once_per_class`,
+imported inside each test,
 c.f. ``tests/protocols/link/test_ethernet_mac_roundtrip_unit.py``.
 
 """
 
 import unittest
-
-from tests._support import reimport_once_per_class
 
 #: Destination and source MAC addresses.
 MACS = bytes.fromhex('001122334455' '66778899aabb')
@@ -49,9 +47,6 @@ NO_TRAILER = {
 
 class TestIPXTrailerKept(unittest.TestCase):
     """Pin the octets past an IPX packet's own length through ``from_data``."""
-
-    def setUp(self) -> None:
-        reimport_once_per_class(self)
 
     def test_frame_rebuilds_byte_for_byte(self) -> None:
         from pcapkit.protocols.link.ethernet.protocol import Ethernet

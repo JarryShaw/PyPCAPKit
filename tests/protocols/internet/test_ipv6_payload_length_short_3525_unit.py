@@ -20,7 +20,7 @@ import sys
 import unittest
 from typing import TYPE_CHECKING
 
-from tests._support import HAS_DPKT, HAS_SCAPY, VALUES, mimic, reimport_once_per_class, skip_unless_pinned
+from tests._support import HAS_DPKT, HAS_SCAPY, VALUES, mimic, skip_unless_pinned
 from tests.foundation import _roundtrip as wire
 from tests.protocols._rebuild import reported
 
@@ -87,9 +87,6 @@ def make(**fields: 'Any') -> 'Any':
 class RefusalTests(unittest.TestCase):
     """A construction whose ``payload_length`` is shorter than its payload is refused under every value."""
 
-    def setUp(self) -> None:
-        reimport_once_per_class(self)
-
     def assertRefused(self, plen: int, nxt: int, payload: 'Any', value: 'Optional[str]') -> None:  # pylint: disable=invalid-name
         """A construction of ``plen`` and ``payload`` is refused under ``value``, warning nothing."""
         from pcapkit.utilities.exceptions import ProtocolError
@@ -150,9 +147,6 @@ class RefusalTests(unittest.TestCase):
 class BuiltTests(unittest.TestCase):
     """A ``payload_length`` no shorter than its payload, or a jumbogram's zero, builds as it did, but for one
     ``wireshark`` refuses as running past the payload (#3531)."""
-
-    def setUp(self) -> None:
-        reimport_once_per_class(self)
 
     def test_one_counting_the_extension_headers(self) -> None:
         from pcapkit.protocols.internet.hopopt.protocol import HOPOPT
@@ -217,9 +211,6 @@ class BuiltTests(unittest.TestCase):
 class RebuildTests(unittest.TestCase):
     """A frame its Payload Length declares short reads the rest as its trailer and rebuilds byte-exactly."""
 
-    def setUp(self) -> None:
-        reimport_once_per_class(self)
-
     def test_each_frame_under_every_value(self) -> None:
         from pcapkit.protocols.internet.ipv6.protocol import IPv6
         from pcapkit.protocols.link.ethernet.protocol import Ethernet
@@ -243,9 +234,6 @@ class RebuildTests(unittest.TestCase):
 
 class JumbogramTests(unittest.TestCase):
     """A jumbogram whose Jumbo Payload Length is shorter than its payload is refused alike (#3530)."""
-
-    def setUp(self) -> None:
-        reimport_once_per_class(self)
 
     def test_a_shorter_one_is_refused(self) -> None:
         # given or computed, the zero Payload Length leaves the length to the option
@@ -334,9 +322,6 @@ class JumbogramTests(unittest.TestCase):
 
 class TheInstalledEnginesTests(unittest.TestCase):
     """Scapy and dpkt build each ``plen`` as given, the frame its ``trailer`` construction builds."""
-
-    def setUp(self) -> None:
-        reimport_once_per_class(self)
 
     def ours(self, plen: int, nxt: int, body: bytes, end: 'Optional[int]' = None) -> bytes:
         """The frame :mod:`pcapkit` builds with the octets past ``end``, else ``plen``, as its trailer."""

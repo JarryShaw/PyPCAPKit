@@ -9,8 +9,7 @@ prefix and schemas. This module pins the shared helpers under
 both prefixes, that each header delegates to them with its own, and that every
 error message keeps its exact text.
 
-The modules are imported inside each test, after
-:func:`~tests._support.reimport_once_per_class`, so that they belong to the
+The modules are imported inside each test, so that they belong to the
 :mod:`pcapkit` import that is live when the test runs.
 
 """
@@ -20,8 +19,6 @@ import copy
 import importlib
 import unittest
 from unittest import mock
-
-from tests._support import reimport_once_per_class
 
 #: Test tier (#1958): exercises pickling and copying, whose protocols differ by
 #: interpreter.
@@ -68,9 +65,6 @@ UNBOUND = ('rpl_opt_sub_tlv_len', 'pad_opt_data_len')
 
 class TestIPv6OptionHelpers(unittest.TestCase):
     """Pin the shared helpers, and the header modules' use of them."""
-
-    def setUp(self) -> None:
-        reimport_once_per_class(self)
 
     def _shared(self) -> 'object':
         return importlib.import_module(SHARED)

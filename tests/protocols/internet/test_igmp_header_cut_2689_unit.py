@@ -20,7 +20,6 @@ import warnings
 from typing import TYPE_CHECKING
 from unittest import mock
 
-from tests._support import reimport_once_per_class
 from tests.foundation import _roundtrip as wire
 
 if TYPE_CHECKING:
@@ -64,7 +63,6 @@ class IGMPHeaderCutTests(unittest.TestCase):
     """An IGMP message the data ends inside holds no checksum to verify."""
 
     def setUp(self) -> None:
-        reimport_once_per_class(self)
         from pcapkit.corekit.checksum.internet import ChecksumStatus
         from pcapkit.protocols.internet.igmpv1.protocol import IGMPv1
         from pcapkit.protocols.internet.igmpv2.protocol import IGMPv2

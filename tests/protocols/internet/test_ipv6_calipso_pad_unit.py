@@ -7,8 +7,7 @@ dropped them, shrank ``Opt Data Len`` and padded the header with a ``PadN``
 instead. They are the ``pad`` data field, written back on rebuild.
 
 Every case builds its own octets in memory and reads no capture. The classes
-are imported inside each test, after
-:func:`~tests._support.reimport_once_per_class`, so that they belong to the
+are imported inside each test, so that they belong to the
 :mod:`pcapkit` import that is live when the test runs.
 
 """
@@ -16,8 +15,6 @@ are imported inside each test, after
 import importlib
 import io
 import unittest
-
-from tests._support import reimport_once_per_class
 
 #: The protocol classes sharing the option code, by module and class name.
 PROTOCOLS = (
@@ -40,9 +37,6 @@ HEADERS = {
 
 class TestCALIPSOPad(unittest.TestCase):
     """Pin the CALIPSO pad through read, make and rebuild."""
-
-    def setUp(self) -> None:
-        reimport_once_per_class(self)
 
     def _protocols(self) -> 'list[type]':
         return [getattr(importlib.import_module(mod), name) for mod, name in PROTOCOLS]

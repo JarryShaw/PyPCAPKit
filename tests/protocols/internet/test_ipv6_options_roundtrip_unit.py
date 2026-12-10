@@ -20,8 +20,7 @@ not reproduce:
 rather than parsed as H-DPD by reading the next option's type octet.
 
 Every case builds its own octets in memory and reads no capture. The classes
-are imported inside each test, after
-:func:`~tests._support.reimport_once_per_class`, so that they belong to the
+are imported inside each test, so that they belong to the
 :mod:`pcapkit` import that is live when the test runs.
 
 """
@@ -30,8 +29,6 @@ import importlib
 import io
 import unittest
 import warnings
-
-from tests._support import reimport_once_per_class
 
 #: Test tier (#1958): hand-picked round-trip cases, not a sweep.
 __tier__ = 'ALL'
@@ -64,9 +61,6 @@ HEADERS = {
 
 class TestIPv6OptionsRoundTrip(unittest.TestCase):
     """Pin the byte-exact rebuild of HOPOPT and IPv6-Opts option areas."""
-
-    def setUp(self) -> None:
-        reimport_once_per_class(self)
 
     def _protocols(self) -> 'list[type]':
         return [getattr(importlib.import_module(mod), name) for mod, name in PROTOCOLS]

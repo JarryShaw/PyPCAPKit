@@ -26,7 +26,7 @@ import re
 import unittest
 from typing import TYPE_CHECKING
 
-from tests._support import HAS_DPKT, HAS_SCAPY, mimic, reimport_once_per_class, skip_unless_pinned
+from tests._support import HAS_DPKT, HAS_SCAPY, mimic, skip_unless_pinned
 from tests.foundation import _roundtrip as wire
 from tests.protocols._rebuild import reported
 from tests.protocols.internet.test_igmpv3_report_additional_data_3452_unit import LEADING, record, report
@@ -150,9 +150,6 @@ def scapy_reads(case: 'tuple[Any, ...]') -> 'tuple[int, bytes]':
 
 class ReportCountPastTheRecordsTests(unittest.TestCase):
     """A Report's records past the message under each value, and the capture cut they are told from."""
-
-    def setUp(self) -> None:
-        reimport_once_per_class(self)
 
     def read(self, raw: bytes, *, framed: bool, captured: 'Optional[int]' = None) -> 'tuple[Any, Any, list[str]]':
         """``raw`` read as IGMP, on its own or behind IPv4, cut to ``captured`` octets, and its reports."""
@@ -440,7 +437,6 @@ class TheInstalledScapyTests(unittest.TestCase):
     def setUp(self) -> None:
         from scapy import VERSION
 
-        reimport_once_per_class(self)
         skip_unless_pinned(self, 'scapy', VERSION)
 
     def test_scapy_reads_and_builds_it_silently(self) -> None:

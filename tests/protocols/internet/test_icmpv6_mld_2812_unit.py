@@ -13,8 +13,6 @@ import ipaddress
 import unittest
 import warnings
 
-from tests._support import reimport_once_per_class
-
 #: Test tier (#1958): hand-picked round-trip cases, not a sweep.
 __tier__ = 'ALL'
 
@@ -59,9 +57,6 @@ def ipv6(payload: bytes, length: int) -> bytes:
 
 class MLDParseTests(unittest.TestCase):
     """Each message reads as :rfc:`2710` and :rfc:`9777` lay it out."""
-
-    def setUp(self) -> None:
-        reimport_once_per_class(self)
 
     def parse(self, packet: bytes) -> 'object':
         from pcapkit.protocols.internet.icmpv6.protocol import ICMPv6
@@ -154,9 +149,6 @@ class MLDParseTests(unittest.TestCase):
 
 class MLDRoundTripTests(unittest.TestCase):
     """Each message rebuilds byte for byte, whole or cut."""
-
-    def setUp(self) -> None:
-        reimport_once_per_class(self)
 
     def assert_rebuilds(self, parsed: 'object', captured: bytes) -> None:
         from pcapkit.protocols.internet.icmpv6.protocol import ICMPv6
@@ -283,9 +275,6 @@ class MLDRoundTripTests(unittest.TestCase):
 class MLDMakeTests(unittest.TestCase):
     """Building MLD messages from fields."""
 
-    def setUp(self) -> None:
-        reimport_once_per_class(self)
-
     def make(self, type_: int, **body: 'object') -> bytes:
         from pcapkit.protocols.internet.icmpv6.protocol import ICMPv6
 
@@ -362,9 +351,6 @@ class MLDMakeTests(unittest.TestCase):
 
 class FloatCodeTests(unittest.TestCase):
     """The 16-bit floating-point code of :rfc:`9777#section-5.1.3`."""
-
-    def setUp(self) -> None:
-        reimport_once_per_class(self)
 
     def test_every_exact_value_round_trips(self) -> None:
         from pcapkit.protocols.internet.icmpv6.protocol import ICMPv6

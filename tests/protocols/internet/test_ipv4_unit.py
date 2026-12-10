@@ -9,8 +9,6 @@ import unittest
 from unittest import mock
 import warnings
 
-from tests._support import reimport_once_per_class
-
 #: Test tier (#1958): the representative smoke slice for its package's main parse and
 #: build paths.
 __tier__ = 'ALL'
@@ -21,9 +19,6 @@ HAS_RUNTIME = all(importlib.util.find_spec(name) is not None for name in RUNTIME
 
 @unittest.skipUnless(HAS_RUNTIME, 'runtime dependencies not installed')
 class IPv4UnitTests(unittest.TestCase):
-    def setUp(self) -> None:
-        reimport_once_per_class(self)
-
     def test_ipv4_index_returns_expected_registry_value(self) -> None:
         from pcapkit.const.reg.transtype import TransType
         from pcapkit.protocols.internet.ipv4.protocol import IPv4

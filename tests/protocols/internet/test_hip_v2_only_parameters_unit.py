@@ -13,8 +13,6 @@ from __future__ import annotations
 import importlib.util
 import unittest
 
-from tests._support import reimport_once_per_class
-
 RUNTIME_DEPS = ('tbtrim', 'aenum', 'chardet', 'dictdumper')
 HAS_RUNTIME = all(importlib.util.find_spec(name) is not None for name in RUNTIME_DEPS)
 
@@ -28,9 +26,6 @@ HIP_BASE = {
 @unittest.skipUnless(HAS_RUNTIME, 'runtime dependencies not installed')
 class HIPv2OnlyParameterTests(unittest.TestCase):
     """The four :rfc:`7401` list parameters, at HIP versions 1 and 2."""
-
-    def setUp(self) -> None:
-        reimport_once_per_class(self)
 
     def _cases(self) -> 'dict[object, dict[str, object]]':
         """Map each HIPv2-only parameter code to the keywords that build it."""

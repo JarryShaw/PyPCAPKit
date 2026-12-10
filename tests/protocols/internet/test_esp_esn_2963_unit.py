@@ -32,7 +32,7 @@ import unittest
 import warnings
 from typing import TYPE_CHECKING
 
-from tests._support import close_extractor, reimport_once_per_class
+from tests._support import close_extractor
 
 if TYPE_CHECKING:
     from typing import Any
@@ -188,9 +188,6 @@ def pcap(case: 'unittest.TestCase', packets: 'list[bytes]') -> str:
 class WindowTests(unittest.TestCase):
     """RFC 4303 Appendix A2: which subspace a packet falls in, and what moves ``T``."""
 
-    def setUp(self) -> None:
-        reimport_once_per_class(self)
-
     def association(self, seq: int = 0, **kwargs: 'Any') -> 'Any':
         from pcapkit.protocols.internet.esp.protocol import SecurityAssociation
 
@@ -286,9 +283,6 @@ class WindowTests(unittest.TestCase):
 @unittest.skipUnless(HAS_RUNTIME, 'runtime dependencies not installed')
 class IntegrityTests(unittest.TestCase):
     """The high-order bits in a separate integrity algorithm's ICV, parsed and built."""
-
-    def setUp(self) -> None:
-        reimport_once_per_class(self)
 
     def context(self, **kwargs: 'Any') -> 'tuple[Any, Any]':
         from pcapkit.corekit.context import ContextRegistry
@@ -463,9 +457,6 @@ class IntegrityTests(unittest.TestCase):
 class KnownAnswerTests(unittest.TestCase):
     """The combined mode suites' associated data, and CMAC's ICV, under ESN."""
 
-    def setUp(self) -> None:
-        reimport_once_per_class(self)
-
     def context(self, *associations: 'Any') -> 'Any':
         from pcapkit.corekit.context import ContextRegistry
         from pcapkit.protocols.internet.esp.protocol import ESPContext
@@ -589,9 +580,6 @@ class KnownAnswerTests(unittest.TestCase):
 @unittest.skipUnless(HAS_RUNTIME, 'runtime dependencies not installed')
 class ImplicitIVTests(unittest.TestCase):
     """RFC 8750: the IV is the sequence number, and is never transmitted."""
-
-    def setUp(self) -> None:
-        reimport_once_per_class(self)
 
     def test_suites(self) -> None:
         """s4: only the IV changes, so every other parameter is the base suite's."""

@@ -18,7 +18,7 @@ import unittest
 import warnings
 from typing import TYPE_CHECKING
 
-from tests._support import HAS_SCAPY, mimic, reimport_once_per_class, skip_unless_pinned
+from tests._support import HAS_SCAPY, mimic, skip_unless_pinned
 from tests.foundation import _roundtrip as wire
 
 if TYPE_CHECKING:
@@ -101,9 +101,6 @@ def cuts(route: bytes) -> 'Iterator[int]':
 
 class ScapyCutHdrExtLenTests(unittest.TestCase):
     """Under Scapy, a cut odd header reads the whole addresses held and hands the rest on."""
-
-    def setUp(self) -> None:
-        reimport_once_per_class(self)
 
     def test_a_cut_reads_the_whole_addresses_held(self) -> None:
         from pcapkit.protocols.internet.ipv6_route.protocol import IPv6_Route
@@ -222,9 +219,6 @@ class ScapyCutHdrExtLenTests(unittest.TestCase):
 class PseudoHeaderTests(unittest.TestCase):
     """A Type 2 home address a cut leaves out gives the IP pseudo-header no final destination."""
 
-    def setUp(self) -> None:
-        reimport_once_per_class(self)
-
     def test_a_cut_home_address_is_to_be_given(self) -> None:
         from ipaddress import IPv6Address
 
@@ -254,7 +248,6 @@ class TheInstalledScapyTests(unittest.TestCase):
     def setUp(self) -> None:
         from scapy import VERSION
 
-        reimport_once_per_class(self)
         skip_unless_pinned(self, 'scapy', VERSION)
 
     def test_under_ipv6(self) -> None:

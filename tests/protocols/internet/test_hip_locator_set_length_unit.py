@@ -45,8 +45,6 @@ import importlib.util
 import unittest
 import warnings
 
-from tests._support import reimport_once_per_class
-
 RUNTIME_DEPS = ('tbtrim', 'aenum', 'chardet', 'dictdumper')
 HAS_RUNTIME = all(importlib.util.find_spec(name) is not None for name in RUNTIME_DEPS)
 
@@ -98,9 +96,6 @@ def rfc_total(length: 'int') -> 'int':
 @unittest.skipUnless(HAS_RUNTIME, 'runtime dependencies not installed')
 class HIPLocatorSetLengthTests(unittest.TestCase):
     """``LOCATOR_SET``'s ``Length`` unit and padding source, over every shape."""
-
-    def setUp(self) -> None:
-        reimport_once_per_class(self)
 
     def _make(self, locators: 'list[dict]') -> 'tuple':
         """Build one ``LOCATOR_SET`` schema and pack it.

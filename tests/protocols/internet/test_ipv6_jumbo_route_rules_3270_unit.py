@@ -24,7 +24,7 @@ import unittest
 import warnings
 from typing import TYPE_CHECKING
 
-from tests._support import mimic, reimport_once_per_class
+from tests._support import mimic
 from tests.foundation import _roundtrip as wire
 
 if TYPE_CHECKING:
@@ -113,9 +113,6 @@ def read(cls: 'Any', data: bytes) -> 'tuple[Any, list[str], bytes, list[str]]':
 
 class JumbogramTests(unittest.TestCase):
     """Each error RFC 2675 section 3 lists is read on and warned of, and refused on a construction."""
-
-    def setUp(self) -> None:
-        reimport_once_per_class(self)
 
     def test_each_error_warns_once_and_round_trips(self) -> None:
         from pcapkit.protocols.internet.ipv6.protocol import IPv6
@@ -233,9 +230,6 @@ class JumbogramTests(unittest.TestCase):
 class Type2HdrExtLenTests(unittest.TestCase):
     """A Type 2 Hdr Ext Len other than 2 is read by it and warned of, and refused on a construction."""
 
-    def setUp(self) -> None:
-        reimport_once_per_class(self)
-
     def test_parse_reads_on_and_warns_once(self) -> None:
         from pcapkit.protocols.internet.ipv6_route.protocol import IPv6_Route
 
@@ -330,9 +324,6 @@ class Type2HdrExtLenTests(unittest.TestCase):
 
 class RPLAddressCountTests(unittest.TestCase):
     """An RPL count RFC 6554 section 4.2 does not divide is read on and warned of, a construction too."""
-
-    def setUp(self) -> None:
-        reimport_once_per_class(self)
 
     def test_parse_reads_on_and_warns_once(self) -> None:
         from pcapkit.protocols.internet.ipv6_route.protocol import IPv6_Route

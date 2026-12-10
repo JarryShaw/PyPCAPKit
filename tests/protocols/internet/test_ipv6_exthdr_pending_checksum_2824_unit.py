@@ -23,7 +23,7 @@ import unittest
 import warnings
 from unittest import mock
 
-from tests._support import HAS_SCAPY, install_hook_sentinels, reimport_once_per_class
+from tests._support import HAS_SCAPY, install_hook_sentinels
 from tests.foundation import _roundtrip as wire
 from tests.utilities._harness import capture
 
@@ -56,7 +56,6 @@ class PendingChecksumTestCase(unittest.TestCase):
     """Imports and helpers the tests share."""
 
     def setUp(self) -> None:
-        reimport_once_per_class(self)
         from pcapkit.const.ipv6.option import Option
         from pcapkit.const.ipv6.routing import Routing
         from pcapkit.const.mh.packet import Packet as MHPacket

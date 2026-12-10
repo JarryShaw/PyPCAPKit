@@ -11,15 +11,13 @@ Ethernet or inside a tunnel the frame stops there, kept raw and rebuilt as
 captured.
 
 Every case builds its own octets in memory and reads no capture. Classes are
-imported inside each test, after :func:`~tests._support.reimport_once_per_class`,
+imported inside each test,
 c.f. ``tests/protocols/link/test_ethernet_mac_roundtrip_unit.py``.
 
 """
 
 import struct
 import unittest
-
-from tests._support import reimport_once_per_class
 
 #: The two IPv6 addresses, ``::1`` and ``::2``.
 ADDRS = bytes(15) + b'\x01' + bytes(15) + b'\x02'
@@ -44,9 +42,6 @@ def ipv4(body: 'bytes', proto: 'int') -> 'bytes':
 
 class TestIPv6Version(unittest.TestCase):
     """Pin that only a Version of 6 is read as IPv6."""
-
-    def setUp(self) -> None:
-        reimport_once_per_class(self)
 
     def test_ipv6_rejects_every_other_version(self) -> None:
         from pcapkit.protocols.internet.ipv6.protocol import IPv6

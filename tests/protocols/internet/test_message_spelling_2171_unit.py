@@ -7,22 +7,16 @@ GitHub issue #2171: :meth:`TSOption.post_process
 <pcapkit.protocols.internet.mh.protocol.MH._make_opt_mnp>` raised on an "invalid movile
 network prefix".
 
-Classes are imported inside each test, after
-:func:`~tests._support.reimport_once_per_class`.
+Classes are imported inside each test.
 
 """
 
 import unittest
 import warnings
 
-from tests._support import reimport_once_per_class
-
 
 class TestMessageSpelling(unittest.TestCase):
     """Pin the spelling of the IPv4 timestamp warning and the MH prefix error."""
-
-    def setUp(self) -> None:
-        reimport_once_per_class(self)
 
     def test_unknown_timestamp_flag_warning(self) -> None:
         from pcapkit.const.ipv4.option_number import OptionNumber

@@ -8,15 +8,12 @@ GitHub issue #1196: the ``__option__`` registries of :class:`HOPOPT` and
 :exc:`AttributeError`.
 
 Every case builds its own octets in memory and reads no capture. The protocol
-classes are imported inside each test, after
-:func:`~tests._support.reimport_once_per_class`, as in
+classes are imported inside each test, as in
 :mod:`tests.protocols.link.test_ethernet_mac_roundtrip_unit`.
 
 """
 
 import unittest
-
-from tests._support import reimport_once_per_class
 
 #: Extension headers carrying one RPL option [:rfc:`6553#section-3`], next
 #: header 59: flags ``O``, ``R`` and ``F`` set, RPLInstanceID 0x2A, SenderRank
@@ -35,9 +32,6 @@ def _classes() -> 'dict[str, type]':
 
 class TestRPLOption(unittest.TestCase):
     """Pin the RPL option for both of its option types."""
-
-    def setUp(self) -> None:
-        reimport_once_per_class(self)
 
     def test_rpl_option_is_read_by_the_rpl_reader(self) -> None:
         for name, cls in _classes().items():

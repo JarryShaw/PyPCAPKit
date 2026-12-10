@@ -31,7 +31,7 @@ import unittest
 from typing import TYPE_CHECKING
 from unittest import mock
 
-from tests._support import mimic, reimport_once_per_class
+from tests._support import mimic
 from tests.protocols._rebuild import reported
 
 if TYPE_CHECKING:
@@ -224,9 +224,6 @@ def chain(*sizes: int) -> bytes:
 
 class TestDNSSLWiresharkName(unittest.TestCase):
     """Each case of ``get_dns_name`` that a ``CompressedName``'s ``name`` follows under ``wireshark``."""
-
-    def setUp(self) -> None:
-        reimport_once_per_class(self)
 
     def parse(self, packet: bytes) -> 'Any':
         """``packet`` parsed on its own."""

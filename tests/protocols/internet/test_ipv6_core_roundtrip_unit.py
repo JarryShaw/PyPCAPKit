@@ -13,15 +13,13 @@
   header's 20 reserved bits were written back as zero.
 
 Every case builds its own octets in memory and reads no capture. Classes are
-imported inside each test, after :func:`~tests._support.reimport_once_per_class`.
+imported inside each test.
 
 """
 
 import io
 import unittest
 import warnings
-
-from tests._support import reimport_once_per_class
 
 #: Test tier (#1958): hand-picked round-trip cases, not a sweep.
 __tier__ = 'ALL'
@@ -35,9 +33,6 @@ def ipv6(nxt: int, payload: bytes) -> bytes:
 
 class TestIPv6CoreRoundTrip(unittest.TestCase):
     """Pin the byte-exact rebuild of the IPv6 core headers."""
-
-    def setUp(self) -> None:
-        reimport_once_per_class(self)
 
     def test_ipv6_ext_rebuilds_body(self) -> None:
         from pcapkit.protocols.internet.ipv6_ext.protocol import IPv6_Ext

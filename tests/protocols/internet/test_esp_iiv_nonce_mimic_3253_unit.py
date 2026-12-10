@@ -27,7 +27,7 @@ import unittest
 import warnings
 from typing import TYPE_CHECKING
 
-from tests._support import mimic, reimport_once_per_class
+from tests._support import mimic
 
 if TYPE_CHECKING:
     from typing import Any, Callable
@@ -160,9 +160,6 @@ def build(name: str, full: int = FULL, *, esn: bool = True) -> 'Any':
 @unittest.skipUnless(HAS_CRYPTO, 'cryptography not installed, or its binding does not load')
 class NonceTests(unittest.TestCase):
     """Which nonce an implicit IV suite seals and opens a packet under, by value."""
-
-    def setUp(self) -> None:
-        reimport_once_per_class(self)
 
     def test_each_value_opens_its_engines_packet(self) -> None:
         """Unset, ``dpkt`` and ``scapy`` open Figure 2's packet; ``wireshark`` opens its own."""

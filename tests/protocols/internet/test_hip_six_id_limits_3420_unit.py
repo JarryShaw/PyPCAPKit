@@ -23,7 +23,7 @@ import unittest
 import warnings
 from typing import TYPE_CHECKING, NamedTuple
 
-from tests._support import HAS_DPKT, HAS_SCAPY, mimic, reimport_once_per_class
+from tests._support import HAS_DPKT, HAS_SCAPY, mimic
 from tests.foundation import _roundtrip as wire
 
 if TYPE_CHECKING:
@@ -125,9 +125,6 @@ def construct(site: Site, given: 'Any') -> 'tuple[Any, list[str]]':
 
 class HIPSixIDLimitTests(unittest.TestCase):
     """Each value's parse, rebuild and construction of more than six IDs, per parameter."""
-
-    def setUp(self) -> None:
-        reimport_once_per_class(self)
 
     def test_a_parse_warns_and_rebuilds_byte_exactly(self) -> None:
         from pcapkit.const.hip.parameter import Parameter
@@ -295,9 +292,6 @@ def cipher(*values: int) -> bytes:
 
 class HIPEncryptedFirstSixTests(unittest.TestCase):
     """An ENCRYPTED takes its cipher from the first six Cipher IDs of a HIP_CIPHER."""
-
-    def setUp(self) -> None:
-        reimport_once_per_class(self)
 
     def _encrypted(self, data: bytes) -> 'tuple[list[Any], list[str]]':
         """Parse and rebuild ``data``, returning its ENCRYPTED parameters and what the parse warned of."""

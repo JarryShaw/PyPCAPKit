@@ -21,7 +21,7 @@ import unittest
 import warnings
 from typing import TYPE_CHECKING
 
-from tests._support import HAS_DPKT, HAS_SCAPY, mimic, reimport_once_per_class
+from tests._support import HAS_DPKT, HAS_SCAPY, mimic
 from tests.foundation import _roundtrip as wire
 
 if TYPE_CHECKING:
@@ -78,9 +78,6 @@ def construct(route: bytes) -> 'tuple[Any, list[str]]':
 
 class SourceRouteOddHdrExtLenTests(unittest.TestCase):
     """Each value's parse, rebuild and construction of an odd Source Route header."""
-
-    def setUp(self) -> None:
-        reimport_once_per_class(self)
 
     def test_a_parse_keeps_the_octets_past_the_addresses(self) -> None:
         from ipaddress import IPv6Address
@@ -286,9 +283,6 @@ class SourceRouteOddHdrExtLenTests(unittest.TestCase):
 
 class PseudoHeaderWalkTests(unittest.TestCase):
     """The IPv6 pseudo-header takes no final destination from an odd Source Route header (#3439)."""
-
-    def setUp(self) -> None:
-        reimport_once_per_class(self)
 
     def pseudo(self, route: bytes, **kwargs: 'Any') -> 'Any':
         """The pseudo-header of an IPv6 packet carrying ``route`` and a TCP segment."""

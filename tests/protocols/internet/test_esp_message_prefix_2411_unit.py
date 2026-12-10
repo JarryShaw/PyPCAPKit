@@ -25,7 +25,7 @@ matches fragments, which pass with or without a prefix. The style follows
 Only :meth:`ReadErrorMessages.test_aead_tag_mismatch_names_the_protocol` needs
 ``cryptography``: an ``ENCR_NULL`` SA reaches the trailer and separate-integrity
 paths on :mod:`hmac` and :mod:`hashlib` alone. :mod:`pcapkit` is imported inside
-each test, after :func:`~tests._support.reimport_once_per_class`.
+each test.
 
 """
 
@@ -38,8 +38,6 @@ import struct
 import unittest
 import warnings
 from typing import TYPE_CHECKING
-
-from tests._support import reimport_once_per_class
 
 if TYPE_CHECKING:
     from typing import Any
@@ -60,10 +58,7 @@ def esp_packet(payload: bytes, *, spi: int = SPI, seq: int = 1) -> bytes:
 
 @unittest.skipUnless(HAS_RUNTIME, 'runtime dependencies not installed')
 class ESPMessageTestCase(unittest.TestCase):
-    """Re-import :mod:`pcapkit` once per class, as the suite's convention asks."""
-
-    def setUp(self) -> None:
-        reimport_once_per_class(self)
+    """The Security Association and the parse the message tests share."""
 
     def sa(self, **kwargs: 'Any') -> 'Any':
         """A Security Association for :data:`SPI`, ``ENCR_NULL`` unless told otherwise.

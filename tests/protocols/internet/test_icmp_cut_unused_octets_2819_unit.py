@@ -18,8 +18,6 @@ import io
 import unittest
 import warnings
 
-from tests._support import reimport_once_per_class
-
 #: Test tier (#1958): hand-picked round-trip cases, not a sweep.
 __tier__ = 'ALL'
 
@@ -72,7 +70,6 @@ class CutUnusedOctetsTests(unittest.TestCase):
     """Each error message cut after its header rebuilds as captured."""
 
     def setUp(self) -> None:
-        reimport_once_per_class(self)
         # a cut message warns that its length runs past the data, which is the point
         catcher = warnings.catch_warnings()
         catcher.__enter__()  # pylint: disable=unnecessary-dunder-call

@@ -16,15 +16,13 @@ also lost the ``protocol`` its ``read`` takes from the ``alias`` keyword. Its
 through the construction check, which every member then accepts and drops.
 
 Every case builds its own octets and reads no capture. Classes are imported
-inside each test, after :func:`~tests._support.reimport_once_per_class`.
+inside each test.
 
 """
 
 import unittest
 import warnings
 from typing import TYPE_CHECKING
-
-from tests._support import reimport_once_per_class
 
 if TYPE_CHECKING:
     from typing import Any
@@ -50,9 +48,6 @@ CODES = {
 
 class TestExtensionModeRebuild(unittest.TestCase):
     """Pin ``from_data(info).info == info`` for a header parsed with ``extension``."""
-
-    def setUp(self) -> None:
-        reimport_once_per_class(self)
 
     @staticmethod
     def _family() -> 'dict[str, Any]':

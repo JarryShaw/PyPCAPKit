@@ -23,8 +23,6 @@ import struct
 import unittest
 import warnings
 
-from tests._support import reimport_once_per_class
-
 #: Test tier (#1958): a sweep over every registered message type.
 __tier__ = 'LATEST'
 
@@ -54,7 +52,6 @@ class TestMHHeaderLengthMutation(unittest.TestCase):
     """Pin byte-exact rebuilds of MH messages changed in one octet or cut short."""
 
     def setUp(self) -> None:
-        reimport_once_per_class(self)
         catcher = warnings.catch_warnings()
         catcher.__enter__()
         self.addCleanup(catcher.__exit__, None, None, None)

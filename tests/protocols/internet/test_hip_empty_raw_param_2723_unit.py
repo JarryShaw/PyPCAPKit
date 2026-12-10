@@ -14,17 +14,14 @@ octets as :rfc:`7401#section-5.2.1` requires, and Header Length counts it in
 8-octet units past the first 8 (:rfc:`7401#section-5.1`).
 
 Every case builds its own octets in memory and reads no capture. :class:`HIP`
-is imported inside each test, after
-:func:`~tests._support.reimport_once_per_class`.
+is imported inside each test.
 
 """
-# Deferring these is the design: each build runs after the per-class re-import.
+# Deferring these is the design: each build runs on the import live at the time.
 # pylint: disable=import-outside-toplevel
 from __future__ import annotations
 
 import unittest
-
-from tests._support import reimport_once_per_class
 
 #: An ECHO_REQUEST_SIGNED parameter, type 897, carrying ``ab`` and no padding.
 ECHO_REQUEST_SIGNED = b'\x03\x81\x00\x02ab'
@@ -32,9 +29,6 @@ ECHO_REQUEST_SIGNED = b'\x03\x81\x00\x02ab'
 
 class TestHIPEmptyRawParam(unittest.TestCase):
     """Empty raw octets raise ``ProtocolError``; a whole raw parameter builds."""
-
-    def setUp(self) -> None:
-        reimport_once_per_class(self)
 
     def test_empty_octets_are_refused(self) -> None:
         from pcapkit.protocols.internet.hip.protocol import HIP

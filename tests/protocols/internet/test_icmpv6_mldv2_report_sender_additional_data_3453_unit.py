@@ -24,7 +24,7 @@ import re
 import unittest
 from typing import TYPE_CHECKING
 
-from tests._support import HAS_SCAPY, mimic, reimport_once_per_class, skip_unless_pinned
+from tests._support import HAS_SCAPY, mimic, skip_unless_pinned
 from tests.protocols._rebuild import reported
 from tests.protocols.internet.test_icmpv6_mld_2812_unit import SOURCE_1, SOURCE_2
 from tests.protocols.internet.test_icmpv6_mld_2812_unit import ipv6 as mld_ipv6
@@ -74,9 +74,6 @@ def refusal(value: 'Optional[str]', tail: bytes, malformed: bool, records: int) 
 
 class SenderTests(unittest.TestCase):
     """A fresh construction with Additional Data, and a parse and a rebuild of one, under each value."""
-
-    def setUp(self) -> None:
-        reimport_once_per_class(self)
 
     def test_a_fresh_construction_is_refused_unless_its_engine_reads_it_unflagged(self) -> None:
         from pcapkit.protocols.internet.icmpv6.protocol import ICMPv6
@@ -191,7 +188,6 @@ class TheInstalledScapyTests(unittest.TestCase):
     def setUp(self) -> None:
         from scapy import VERSION
 
-        reimport_once_per_class(self)
         skip_unless_pinned(self, 'scapy', VERSION)
 
     def test_scapy_builds_a_raw_past_the_records(self) -> None:

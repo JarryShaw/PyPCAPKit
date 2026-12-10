@@ -27,7 +27,7 @@ the check misses is listed by hand:
   from the curve, so a raw-``hi`` case is here too.
 
 Every case builds its octets in memory. :class:`HIP` is imported inside each
-test, after :func:`~tests._support.reimport_once_per_class`, for the reason
+test, for the reason
 :mod:`tests.protocols.link.test_ethernet_mac_roundtrip_unit` gives.
 
 """
@@ -37,8 +37,6 @@ import importlib.util
 import ipaddress
 import re
 import unittest
-
-from tests._support import reimport_once_per_class
 
 RUNTIME_DEPS = ('tbtrim', 'aenum', 'chardet', 'dictdumper')
 HAS_RUNTIME = all(importlib.util.find_spec(name) is not None for name in RUNTIME_DEPS)
@@ -69,9 +67,6 @@ DERIVED = frozenset({'hi_len', 'di_len', 'pub_len', 'flags', 'lifetime'})
 @unittest.skipUnless(HAS_RUNTIME, 'runtime dependencies not installed')
 class HIPParameterDataRebuildTests(unittest.TestCase):
     """Parameters whose constructor keyword differs from their data field."""
-
-    def setUp(self) -> None:
-        reimport_once_per_class(self)
 
     @staticmethod
     def cases() -> 'dict[str, tuple[object, dict[str, object]]]':

@@ -28,8 +28,7 @@ against the wrong definition:
   ``HIPv{version}: [ParamNo {code}]`` every other HIP message uses.
 
 Every case builds its own octets in memory and reads no capture. :class:`HIP`
-is imported inside each test, after
-:func:`~tests._support.reimport_once_per_class`, for the reason
+is imported inside each test, for the reason
 :mod:`tests.protocols.link.test_ethernet_mac_roundtrip_unit` gives.
 
 """
@@ -38,8 +37,6 @@ import datetime
 import importlib.util
 import io
 import unittest
-
-from tests._support import reimport_once_per_class
 
 RUNTIME_DEPS = ('tbtrim', 'aenum', 'chardet', 'dictdumper')
 HAS_RUNTIME = all(importlib.util.find_spec(name) is not None for name in RUNTIME_DEPS)
@@ -60,9 +57,6 @@ PARAM_OFFSET = 40
 @unittest.skipUnless(HAS_RUNTIME, 'runtime dependencies not installed')
 class HIPWireSemanticsTests(unittest.TestCase):
     """One test per defect, each pinning the RFC's own reading of the field."""
-
-    def setUp(self) -> None:
-        reimport_once_per_class(self)
 
     # -- helpers ----------------------------------------------------------
 
