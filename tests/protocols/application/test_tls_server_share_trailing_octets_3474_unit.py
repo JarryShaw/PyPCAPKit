@@ -441,23 +441,28 @@ class ControlTests(_Case):
                     self.assertIsInstance(shares[0], bytes)
 
     def test_a_declared_entry_alone_builds_as_its_fields(self) -> None:
-        """A hand-set ``__declared__`` is written as it is, as TCP's is (#3258), and the record
-        then checked as read: one of the entry alone builds as the share's fields do."""
+        """A hand-set ``__declared__`` is read again on a construction, as TCP's is (#3519): one of
+        the entry alone builds as the share's fields do, and one of another entry is refused."""
         from pcapkit.const.tls.content_type import ContentType
         from pcapkit.corekit.schema.declared_length import keep_declared
         from pcapkit.protocols.application.ssl.data import KeyShareEntry, KeyShareServerHello
         from pcapkit.protocols.application.tls.protocol import TLS
+        from pcapkit.utilities.exceptions import ProtocolError
 
         share = KeyShareServerHello(server_share=KeyShareEntry(group=0x1d, key_exchange=X25519[4:]))
         declared = keep_declared(KeyShareServerHello(server_share=share.server_share), X25519)
+        other = keep_declared(KeyShareServerHello(server_share=share.server_share), b'\x00\x17' + X25519[2:])
         wire = tls_record(server_hello(SELECT, ext(51, X25519)))
         for value in VALUES:
             with self.subTest(mimic=value), mimic(value), reported() as messages:
                 built = [TLS.from_fields(content_type=ContentType(22), version=0x0303,
                                          content=(StrictTests.hello_message(data, typed=True),)).data
                          for data in (share, declared)]
+                with self.assertRaisesRegex(ProtocolError, r'__declared__ 0017\w+ reads server_share as '):
+                    TLS.from_fields(content_type=ContentType(22), version=0x0303,
+                                    content=(StrictTests.hello_message(other, typed=True),))
             self.assertEqual(built, [wire, wire])
-            self.assertEqual(messages, [])
+            self.assertEqual([message for message in messages if message.startswith('warned: ')], [])
 
 
 @unittest.skipUnless(HAS_DPKT, 'dpkt not installed')

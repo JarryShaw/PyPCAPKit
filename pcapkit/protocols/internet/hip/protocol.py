@@ -54,6 +54,7 @@ protocol-keyed context channel of :mod:`pcapkit.corekit.context`, as
 import collections
 import datetime
 import enum
+import functools
 import hashlib
 import ipaddress
 import math
@@ -86,7 +87,7 @@ from pcapkit.corekit.context import ProtocolContext
 from pcapkit.corekit.enum import EnumLookup
 from pcapkit.corekit.module import ModuleDescriptor
 from pcapkit.corekit.multidict import OrderedMultiDict
-from pcapkit.corekit.schema.declared_length import declared_octets, keep_declared, replay_declared
+from pcapkit.corekit.schema.declared_length import check_declared, declared_octets, keep_declared
 from pcapkit.corekit.schema.ext_len import ext_len_to_octets, octets_to_ext_len
 from pcapkit.corekit.schema.ipaddress import parse_ip_address
 from pcapkit.corekit.schema.padding import pad_length
@@ -2008,7 +2009,10 @@ class HIP(IPv6_Ext[Data_HIP, Schema_HIP], Internet[Data_HIP, Schema_HIP],
             ProtocolError: If the code of a ``(code, value)`` pair, or the key
                 of a parameter given as parsed data, is a name, a :obj:`bool` or
                 a code its field cannot carry, or if a parameter given as raw
-                octets is empty (:issue:`2723`).
+                octets is empty (:issue:`2723`); or, on a construction, if a
+                parameter's ``__declared__`` octets read as other fields than
+                its own, through
+                :func:`~pcapkit.corekit.schema.declared_length.check_declared`.
 
         """
         total_length = 0
@@ -2065,8 +2069,12 @@ class HIP(IPv6_Ext[Data_HIP, Schema_HIP], Internet[Data_HIP, Schema_HIP],
             else:
                 meth = name[1]
 
-            # NOTE: One whose length disagreed with its fields is the octets that length declared (#3259).
-            declared = replay_declared(param)
+            # NOTE: One whose length disagreed with its fields is the octets that length declared (#3259),
+            # which a construction reads again, its verification outcomes aside (#3519).
+            declared = check_declared(
+                param, f'HIPv{version}: [ParamNo {code}]', functools.partial(self._reread_param, version=version),
+                lambda read, meth=meth, code=code: self._make_hip_param_data(meth, code, read, version=version).pack(),
+                outside=('hmac_status', 'signature_status'))
             made = self._make_hip_param_data(meth, code, param, version=version) if declared is None else declared
             parameters_list.append(made)
             total_length += len(made) if isinstance(made, bytes) else len(made.pack())
@@ -7001,3 +7009,23 @@ class HIP(IPv6_Ext[Data_HIP, Schema_HIP], Internet[Data_HIP, Schema_HIP],
             status = verify_checksum(self.alias, self._data, self._info.chksum, length=self.length,
                                      prefix=_PSEUDO_HEADER.klass(pseudo, self.length))
         self._info.__update__(checksum_status=status)
+
+    def _reread_param(self, octets: 'bytes', *, version: 'int') -> 'Optional[Data_Parameter]':
+        """Read the octets of one parameter as an I1 packet holding them alone reads them.
+
+        Args:
+            octets: Octets of the parameter.
+            version: HIP protocol version.
+
+        Returns:
+            The first parameter they read as, or :data:`None` where they
+            read as none.
+
+        .. versionadded:: 1.10.0
+
+        """
+        # NOTE: Written out, as a packet is built from its fields; the next header is No Next Header.
+        area = octets + bytes(pad_length(len(octets), 8))
+        packet = type(self)(bytes([59, octets_to_ext_len(40 + len(area)), 1, version << 4 | 1]) + bytes(36) + area,
+                            extension=True)
+        return next((param for _, param in packet.info.parameters.items(multi=True)), None)

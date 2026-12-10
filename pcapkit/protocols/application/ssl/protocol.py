@@ -39,6 +39,7 @@ written.
 
 """
 import collections
+import functools
 import types
 from typing import TYPE_CHECKING, Generic, cast
 
@@ -59,7 +60,7 @@ from pcapkit.corekit.fields.misc import ConditionalField, SchemaField
 from pcapkit.corekit.fields.numbers import NumberField
 from pcapkit.corekit.fields.strings import BytesField
 from pcapkit.corekit.protochain import ProtoChain
-from pcapkit.corekit.schema.declared_length import keep_declared, replay_declared
+from pcapkit.corekit.schema.declared_length import check_declared, keep_declared, replay_declared
 from pcapkit.protocols.application.application import Application
 from pcapkit.protocols.application.ssl.const import (_DTLS10_COOKIE_MAX_LENGTH, _DTLS_VERSION_MAJOR,
                                                      _DTLSV1_0_VERSION, _ECH_CONFIG_VERSION,
@@ -1383,6 +1384,53 @@ def _read_server_share(proto: 'SSL', ext_type: 'Enum_ExtensionType', ext_data: '
         return None
     share = _read_extension(proto, ext_type, ext_data[:end], msg_type=msg_type)
     return keep_declared(share, ext_data) if isinstance(share, Data_KeyShareServerHello) else None
+
+
+def _reread_extension(proto: 'SSL', ext_type: 'Enum_ExtensionType', kind: 'Type[Data_ExtensionData]',
+                      ext_data: 'bytes', *, msg_type: 'Enum_HandshakeType') -> 'Data_ExtensionData':
+    """Read an ``extension_data`` as :func:`_read_extension` does, as the data model ``kind``.
+
+    Args:
+        proto: Protocol reading the extension.
+        ext_type: Extension type.
+        kind: The data model the octets are to read as.
+        ext_data: ``extension_data`` octets.
+        msg_type: Handshake message carrying the extension.
+
+    Returns:
+        The decoded ``extension_data``.
+
+    Raises:
+        ProtocolError: If it reads as other than ``kind``.
+
+    .. versionadded:: 1.10.0
+
+    """
+    data = _read_extension(proto, ext_type, ext_data, msg_type=msg_type)
+    if not isinstance(data, kind):
+        raise ProtocolError(f'{proto.alias}: [Extension {ext_type}] reads as no {kind.__name__}')
+    return data
+
+
+def _reread_status_request(proto: 'SSL', ext_type: 'Enum_ExtensionType', code: 'int', request: 'bytes', *,
+                           msg_type: 'Enum_HandshakeType') -> 'Data_OCSPStatusRequest':
+    """Read the octets of an ``OCSPStatusRequest`` as the ``status_request`` of ``code`` they close reads them.
+
+    Args:
+        proto: Protocol reading the extension.
+        ext_type: Extension type.
+        code: The ``status_type``.
+        request: Octets of the request.
+        msg_type: Handshake message carrying the extension.
+
+    Returns:
+        The request.
+
+    .. versionadded:: 1.10.0
+
+    """
+    return cast('Data_CertificateStatusRequest', _reread_extension(
+        proto, ext_type, Data_CertificateStatusRequest, bytes([code]) + request, msg_type=msg_type)).request
 
 
 def _server_share_index(hello: 'Any') -> 'Optional[int]':
@@ -2739,7 +2787,10 @@ class SSL(Application[_PT, _ST], Generic[_PT, _ST]):  # pylint: disable=abstract
                 structure, the status type is neither ``ocsp`` nor ``ocsp_multi``
                 where it builds, the ``responder_id_list`` is octets or the
                 request keeps ``__declared__`` octets where they do not build, or
-                ``response`` or ``ocsp_response_list`` is missing.
+                ``response`` or ``ocsp_response_list`` is missing; or, on a
+                construction, if those ``__declared__`` octets read as another
+                request than its own, through
+                :func:`~pcapkit.corekit.schema.declared_length.check_declared`.
 
         """
         if data is None:
@@ -2799,6 +2850,12 @@ class SSL(Application[_PT, _ST], Generic[_PT, _ST]):  # pylint: disable=abstract
                 if not scapy:
                     raise ProtocolError(f'{self.alias}: [Extension {ext_type}] no request structure for a '
                                         'status_request.request_extensions_length disagreeing with its octets')
+                # NOTE: A construction reads the request the octets make again (#3519).
+                check_declared(
+                    data.request, f'{self.alias}: [Extension {ext_type}]',
+                    functools.partial(_reread_status_request, self, ext_type, code, msg_type=msg_type),
+                    lambda read, code=code: self._make_ext_status_request(ext_type, Data_CertificateStatusRequest(
+                        status_type=code, request=read), msg_type=msg_type).pack()[1:])
                 return Schema_StatusRequestExtension(data=bytes([int(code)]) + declared)
             octets = _responder_octets(data.request)
             if octets and not (wireshark or scapy):
@@ -3415,7 +3472,10 @@ class SSL(Application[_PT, _ST], Generic[_PT, _ST]):  # pylint: disable=abstract
 
         Raises:
             ProtocolError: If neither ``data`` nor ``msg_type`` names a
-                structure, or the argument it needs is missing.
+                structure, or the argument it needs is missing; or, on a
+                construction, if a ``KeyShareServerHello``'s ``__declared__``
+                octets read as another share than its own, through
+                :func:`~pcapkit.corekit.schema.declared_length.check_declared`.
 
         """
         if data is None:
@@ -3437,7 +3497,11 @@ class SSL(Application[_PT, _ST], Generic[_PT, _ST]):  # pylint: disable=abstract
         if isinstance(data, Data_KeyShareHelloRetryRequest):
             return Schema_KeyShareExtension(data=Schema_KeyShareHelloRetryRequest(selected_group=data.selected_group))
         if isinstance(data, Data_KeyShareServerHello):
-            declared = replay_declared(data)
+            # NOTE: A construction reads the octets a rebuild writes again (#3519).
+            declared = check_declared(
+                data, f'{self.alias}: [Extension {ext_type}]',
+                functools.partial(_reread_extension, self, ext_type, Data_KeyShareServerHello, msg_type=msg_type),
+                lambda read: self._make_ext_key_share(ext_type, read, msg_type=msg_type).pack())
             if declared is not None:
                 return Schema_KeyShareExtension(data=declared)
             return Schema_KeyShareExtension(data=Schema_KeyShareServerHello(

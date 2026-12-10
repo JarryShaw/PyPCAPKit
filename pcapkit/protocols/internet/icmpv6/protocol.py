@@ -37,7 +37,7 @@ from pcapkit.corekit.const.domain_name import NAME_LIMIT
 from pcapkit.corekit.module import ModuleDescriptor
 from pcapkit.corekit.multidict import OrderedMultiDict
 from pcapkit.corekit.protochain import ProtoChain
-from pcapkit.corekit.schema.declared_length import declared_octets, keep_declared, replay_declared
+from pcapkit.corekit.schema.declared_length import check_declared, declared_octets, keep_declared
 from pcapkit.corekit.schema.domain_name import make_name, name_to_text, read_name, text_to_labels
 from pcapkit.corekit.schema.ipaddress import parse_ip_address
 from pcapkit.corekit.schema.short_read import hoist_short_read
@@ -4056,7 +4056,10 @@ class ICMPv6(ICMP[Data_ICMPv6, Schema_ICMPv6],
 
         Raises:
             ProtocolError: If an option's type is a name, a :obj:`bool` or a
-                code that does not fit one octet, or its maker refuses it.
+                code that does not fit one octet, or its maker refuses it; or,
+                on a construction, if an option's ``__declared__`` octets read
+                as other fields than its own, through
+                :func:`~pcapkit.corekit.schema.declared_length.check_declared`.
 
         """
         if options is None:
@@ -4077,8 +4080,10 @@ class ICMPv6(ICMP[Data_ICMPv6, Schema_ICMPv6],
         for key, option in options.items(multi=True):
             code = self._make_index(key, Enum_NDOption, bits=8, name='option type')
 
-            # NOTE: One whose Length disagreed with its fields is the octets that Length declared (#3258).
-            declared = replay_declared(option)
+            # NOTE: One whose Length disagreed with its fields is the octets that Length declared (#3258),
+            # which a construction reads again (#3519).
+            declared = check_declared(option, f'{self.alias}: [OptNo {code}]', self._reread_nd_option,
+                                      lambda read, code=code: self._nd_option_maker(code)(code, read).pack())
             if declared is not None:
                 options_list.append(declared)
                 continue
@@ -4088,6 +4093,24 @@ class ICMPv6(ICMP[Data_ICMPv6, Schema_ICMPv6],
             maker = cast('OptionConstructor', self._make_opt_none) if cut else self._nd_option_maker(code)
             options_list.append(maker(code, option))
         return options_list
+
+    def _reread_nd_option(self, octets: 'bytes') -> 'Optional[Data_NDOption]':
+        """Read the octets of one option as a Router Solicitation holding them alone reads them.
+
+        Args:
+            octets: Octets of the option.
+
+        Returns:
+            The first option they read as, or :data:`None` where they
+            read as none.
+
+        .. versionadded:: 1.10.0
+
+        """
+        # NOTE: Written out: a Router Solicitation, its options after four reserved octets (RFC 4861 Section 4.1).
+        message = type(self)(bytes([Enum_Type.Router_Solicitation]) + bytes(7) + octets)
+        options = cast('Data_RouterSolicitation', message.info).options
+        return next((option for _, option in options.items(multi=True)), None)
 
     def _nd_option_maker(self, code: 'Enum_NDOption') -> 'OptionConstructor':
         """The maker :attr:`__option__` names for an option type.

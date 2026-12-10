@@ -205,7 +205,10 @@ class KeyShareServerHello(ExtensionData):
 
     One read from an ``extension_data`` holding octets after its ``KeyShareEntry``
     keeps all of that ``extension_data`` as ``__declared__``, which its rebuild
-    writes (:func:`~pcapkit.corekit.schema.declared_length.keep_declared`).
+    writes (:func:`~pcapkit.corekit.schema.declared_length.keep_declared`). A
+    construction refuses a ``__declared__`` that reads as another share, under
+    every :envvar:`PCAPKIT_MIMIC` value
+    (:func:`~pcapkit.corekit.schema.declared_length.check_declared`, :issue:`3519`).
 
     .. versionchanged:: 1.10.0
 
@@ -268,7 +271,10 @@ class OCSPStatusRequest(Data):
     With :data:`~pcapkit.utilities.config.MIMIC` at ``'scapy'``, one whose
     ``request_extensions_length`` disagrees with the octets Scapy reads after it
     keeps its octets as ``__declared__``, which its rebuild writes
-    (:func:`~pcapkit.corekit.schema.declared_length.keep_declared`).
+    (:func:`~pcapkit.corekit.schema.declared_length.keep_declared`). A
+    construction refuses a ``__declared__`` that reads as another request, under
+    every :envvar:`PCAPKIT_MIMIC` value
+    (:func:`~pcapkit.corekit.schema.declared_length.check_declared`, :issue:`3519`).
 
     .. versionadded:: 1.7.0
 

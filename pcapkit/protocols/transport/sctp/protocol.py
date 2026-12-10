@@ -23,6 +23,7 @@ Octets      Bits        Name                    Description
 
 """
 import collections
+import functools
 import struct
 from typing import TYPE_CHECKING, cast
 
@@ -35,7 +36,7 @@ from pcapkit.const.sctp.payload_protocol_identifier import \
     PayloadProtocolIdentifier as Enum_PayloadProtocolIdentifier
 from pcapkit.corekit.module import ModuleDescriptor
 from pcapkit.corekit.multidict import OrderedMultiDict
-from pcapkit.corekit.schema.declared_length import declared_octets, keep_declared, replay_declared
+from pcapkit.corekit.schema.declared_length import check_declared, declared_octets, keep_declared
 from pcapkit.protocols.protocol import ProtocolBase
 from pcapkit.protocols.schema import Schema
 from pcapkit.protocols.transport.sctp.const import CRC32C_TABLE
@@ -1205,6 +1206,11 @@ class SCTP(Transport[Data_SCTP, Schema_SCTP],
         Returns:
             Constructed chunk schemas.
 
+        Raises:
+            ProtocolError: On a construction, if a chunk's ``__declared__``
+                octets read as other fields than its own, through
+                :func:`~pcapkit.corekit.schema.declared_length.check_declared`.
+
         Note:
             No alignment fix-up happens here, unlike
             :meth:`TCP._make_tcp_options
@@ -1231,10 +1237,13 @@ class SCTP(Transport[Data_SCTP, Schema_SCTP],
                     chunks_list.append(self._make_sctp_chunk(code, None, **args))
             return _last_item_only(chunks_list)
 
-        # NOTE: One whose Length disagreed with its fields is the octets that Length declared (#3258).
+        # NOTE: One whose Length disagreed with its fields is the octets that Length declared (#3258),
+        # which a construction reads again (#3519).
         for key, chunk in chunks.items(multi=True):
             code = self._make_index(key, Enum_Chunk, bits=8, name='chunk type')
-            chunks_list.append(replay_declared(chunk) or self._make_sctp_chunk(code, chunk))
+            declared = check_declared(chunk, f'{self.alias}: [Chunk {code}]', self._reread_chunk,
+                                      lambda read, code=code: self._make_sctp_chunk(code, read).pack())
+            chunks_list.append(declared or self._make_sctp_chunk(code, chunk))
         return _last_item_only(chunks_list)
 
     def _decode_next_layer(self, dict_: 'Data_SCTP', proto: 'Optional[int]' = None,  # type: ignore[override]
@@ -4501,7 +4510,10 @@ class SCTP(Transport[Data_SCTP, Schema_SCTP],
             ProtocolError: If the type of a parameter, given in a ``(type,
                 kwargs)`` pair or as the key of a container, is a name, a
                 :obj:`bool` or a code its field cannot carry, or if a parameter
-                given as raw octets is empty (:issue:`2723`).
+                given as raw octets is empty (:issue:`2723`); or, on a
+                construction, if a parameter's ``__declared__`` octets read as
+                other fields than its own, through
+                :func:`~pcapkit.corekit.schema.declared_length.check_declared`.
 
         """
         if isinstance(parameters, bytes):
@@ -4521,10 +4533,15 @@ class SCTP(Transport[Data_SCTP, Schema_SCTP],
                     parameters_list.append(self._make_sctp_parameter(code, None, **args))
             return _last_item_only(parameters_list)
 
-        # NOTE: One whose Length disagreed with its fields is the octets that Length declared (#3259).
+        # NOTE: One whose Length disagreed with its fields is the octets that Length declared (#3259),
+        # which a construction reads again, as a HEARTBEAT's reads every type (#3519).
         for key, parameter in parameters.items(multi=True):
             code = self._make_index(key, Enum_Parameter, bits=16, name='parameter type')
-            parameters_list.append(replay_declared(parameter) or self._make_sctp_parameter(code, parameter))
+            declared = check_declared(
+                parameter, f'{self.alias}: [Param {code}]',
+                functools.partial(self._reread_listed, Enum_Chunk.Heartbeat_Request, 'parameters'),
+                lambda read, code=code: self._make_sctp_parameter(code, read).pack())
+            parameters_list.append(declared or self._make_sctp_parameter(code, parameter))
         return _last_item_only(parameters_list)
 
     def _make_sctp_parameter(self, code: 'Enum_Parameter', parameter: 'Optional[Data_Parameter]' = None,
@@ -4595,7 +4612,10 @@ class SCTP(Transport[Data_SCTP, Schema_SCTP],
             ProtocolError: If the code of an error cause, given in a ``(code,
                 kwargs)`` pair or as the key of a container, is a name, a
                 :obj:`bool` or a code its field cannot carry, or if an error
-                cause given as raw octets is empty (:issue:`2723`).
+                cause given as raw octets is empty (:issue:`2723`); or, on a
+                construction, if a cause's ``__declared__`` octets read as other
+                fields than its own, through
+                :func:`~pcapkit.corekit.schema.declared_length.check_declared`.
 
         """
         if isinstance(causes, bytes):
@@ -4615,10 +4635,15 @@ class SCTP(Transport[Data_SCTP, Schema_SCTP],
                     causes_list.append(self._make_sctp_cause(code, None, **args))
             return _last_item_only(causes_list)
 
-        # NOTE: One whose Length disagreed with its fields is the octets that Length declared (#3259).
+        # NOTE: One whose Length disagreed with its fields is the octets that Length declared (#3259),
+        # which a construction reads again (#3519).
         for key, cause in causes.items(multi=True):
             code = self._make_index(key, Enum_CauseCode, bits=16, name='cause code')
-            causes_list.append(replay_declared(cause) or self._make_sctp_cause(code, cause))
+            declared = check_declared(
+                cause, f'{self.alias}: [Cause {code}]',
+                functools.partial(self._reread_listed, Enum_Chunk.Operation_Error, 'error'),
+                lambda read, code=code: self._make_sctp_cause(code, read).pack())
+            causes_list.append(declared or self._make_sctp_cause(code, cause))
         return _last_item_only(causes_list)
 
     def _make_sctp_cause(self, code: 'Enum_CauseCode', cause: 'Optional[Data_ErrorCause]' = None,
@@ -4701,3 +4726,39 @@ class SCTP(Transport[Data_SCTP, Schema_SCTP],
         """
         return [self._make_index(item, Enum_Parameter, bits=16, name='parameter type')
                 for item in types or []]
+
+    def _reread_chunk(self, octets: 'bytes') -> 'Optional[Data_Chunk]':
+        """Read the octets of one chunk as a packet holding them alone reads them.
+
+        Args:
+            octets: Octets of the chunk.
+
+        Returns:
+            The first chunk they read as, or :data:`None` where they
+            read as none.
+
+        .. versionadded:: 1.10.0
+
+        """
+        # NOTE: Written out, with nothing after them, so that a capture's cut stays one; the header is zeros.
+        packet = type(self)(bytes(12) + octets)
+        return next((chunk for _, chunk in packet.info.chunks.items(multi=True)), None)
+
+    def _reread_listed(self, chunk: 'Enum_Chunk | int', name: 'str', octets: 'bytes') -> 'Any':
+        """Read the octets of one parameter or error cause as a chunk holding them alone reads them.
+
+        Args:
+            chunk: Type of the chunk, a HEARTBEAT or an ERROR.
+            name: Name of its list in the chunk's data.
+            octets: Octets of the item.
+
+        Returns:
+            The first item they read as, or :data:`None` where they read as
+            none, or the chunk keeps them raw.
+
+        .. versionadded:: 1.10.0
+
+        """
+        items = getattr(self._reread_chunk(struct.pack('!BBH', chunk, 0, 4 + len(octets)) + octets), name, None)
+        listed = items if isinstance(items, OrderedMultiDict) else OrderedMultiDict()
+        return next((item for _, item in listed.items(multi=True)), None)
