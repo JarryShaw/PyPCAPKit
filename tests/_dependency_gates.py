@@ -38,7 +38,7 @@ import name to the distribution that ships it. That cannot be derived without
 installing the distribution -- ``bs4`` comes from ``beautifulsoup4``,
 ``pycrate_asn1dir`` from ``pycrate``, ``pcapfile`` from ``pypcapfile`` -- so it
 is declared, and
-:meth:`~tests.test_tier_guard.DependencyGateCoverageTests.test_every_gated_flag_is_classified`
+:meth:`~tests.project.test_dependency_gates_745.DependencyGateCoverageTests.test_every_gated_flag_is_classified`
 makes an unmapped module a failure rather than a silent pass. Which *extra*
 carries a distribution is read back out of :file:`pyproject.toml`, so renaming
 an extra or emptying it is caught too.
@@ -336,7 +336,7 @@ class Exclusion(NamedTuple):
 
 #: Gaps that are deliberate. Every entry states the jobs and packages it covers,
 #: and
-#: :meth:`~tests.test_tier_guard.DependencyGateCoverageTests.test_each_exclusion_still_describes_a_gap_that_is_really_there`
+#: :meth:`~tests.project.test_dependency_gates_745.DependencyGateCoverageTests.test_each_exclusion_still_describes_a_gap_that_is_really_there`
 #: fails if the derived gap is wider, narrower, or gone.
 DEPENDENCY_GATE_EXCLUSIONS = {
     'HAS_PYPCAP': Exclusion(
@@ -458,7 +458,7 @@ DEPENDENCY_GATE_EXCLUSIONS = {
             'tests/vendor/, so it never reaches this gate; integration and pypcap-parity '
             'select by fixture tier and never collect that module. That is why none of '
             'them is listed, and '
-            ':meth:`~tests.test_tier_guard.DependencyGateCoverageTests\
+            ':meth:`~tests.project.test_dependency_gates_745.DependencyGateCoverageTests\
 .test_each_exclusion_still_describes_a_gap_that_is_really_there` fails if that '
             'stops being true. If a lint extra is ever declared in pyproject.toml, the '
             'right change is to delete this entry and let the gap close on its own rather '
@@ -503,7 +503,7 @@ class PyPyExclusion(NamedTuple):
 #: with, since it evaluates no marker.
 #: :file:`tests/project/test_pypy312_cryptography_3201.py` derives the keys
 #: and ``since`` from :file:`pyproject.toml`, and
-#: :meth:`~tests.test_tier_guard.DependencyGateCoverageTests.test_each_pypy_exclusion_names_the_modules_dark_on_pypy`
+#: :meth:`~tests.project.test_dependency_gates_745.DependencyGateCoverageTests.test_each_pypy_exclusion_names_the_modules_dark_on_pypy`
 #: the ``modules``.
 PYPY_EXCLUSIONS = {
     'lxml': PyPyExclusion(
@@ -1143,7 +1143,7 @@ def module_gates(path: 'pathlib.Path', relative: 'Optional[str]' = None) -> 'tup
     """The gates of one module, in source order.
 
     Split out from :func:`gated_scopes` so it can be driven against a module
-    written for the purpose, the way :func:`~tests.test_tier_guard.write_module`
+    written for the purpose, the way :func:`~tests._support.write_module`
     drives
     :func:`~tests._tiers.audit_module` -- a decorator written to be wrong cannot
     live in a module :program:`pytest` collects.
@@ -1322,7 +1322,7 @@ def pytest_jobs(workflow: 'Optional[pathlib.Path]' = None) -> 'tuple[Job, ...]':
 
     The ``workflow`` argument exists so the guard can be pointed at a doctored
     copy and shown to fail; see
-    :meth:`~tests.test_tier_guard.DependencyGateFalsifiabilityTests\
+    :meth:`~tests.project.test_dependency_gates_745.DependencyGateFalsifiabilityTests\
 .test_removing_crypto_from_the_test_job_is_caught`.
 
     """

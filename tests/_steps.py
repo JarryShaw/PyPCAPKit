@@ -6,8 +6,9 @@ them at run time, so what can drift is how a step uses the answer. These helpers
 slice a step out of :file:`.github/workflows/unit-tests.yml` and run it from the
 root under ``bash -e``, with :data:`PYTHON_STUB` first on ``PATH``, so a test reads
 the arguments the step builds rather than what its text appears to say.
-:mod:`tests.project.test_tier_steps_1958` runs the steps with them, and
-:mod:`tests.test_tier_guard` slices jobs with :func:`job_section` (#3148).
+:mod:`tests.project.test_tier_steps_1958` runs the steps with them (#3148), and
+:mod:`tests.project.test_dependency_gates_745` slices jobs with :func:`job_section`
+(#3547).
 
 Nothing here imports :mod:`pcapkit`, so a project pin may use it (#1954).
 
@@ -66,10 +67,10 @@ def job_section(text: 'str', name: 'str') -> 'str':
     """The YAML text of job ``name``, from its header to the next top-level job.
 
     A plain slice rather than a real YAML parse: the step runs here and
-    :class:`~tests.test_tier_guard.DependencyGateSelectionTests` both need to know
-    what one job's steps say without tripping over another job that happens to
-    mention the same words, and a two-space-indented ``key:`` line is what marks a
-    job boundary in this file however its body is written.
+    :class:`~tests.project.test_dependency_gates_745.DependencyGateSelectionTests`
+    both need to know what one job's steps say without tripping over another job
+    that happens to mention the same words, and a two-space-indented ``key:`` line
+    is what marks a job boundary in this file however its body is written.
 
     """
     match = re.search(rf'(?m)^  {re.escape(name)}:\n(.*?)(?=^  \w[\w-]*:\n|\Z)', text, re.DOTALL)

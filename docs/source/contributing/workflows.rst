@@ -1297,7 +1297,7 @@ extras cap |cryptography|_ below 46, as 45.0.7 is the newest release with a Linu
 takes its sdist, and the ``test`` extra carries it on CPython only.
 ``PYPY_EXCLUSIONS`` in :file:`tests/_dependency_gates.py` records that gap, with the
 ``ALL``-tier modules gated on it, whose gated tests skip on the PyPy legs;
-:file:`tests/test_tier_guard.py` fails on a module it lacks.
+:file:`tests/project/test_dependency_gates_745.py` fails on a module it lacks.
 
 On PyPy an xdist worker's RSS grows with every test it runs, rather than in a few
 heavy modules, so a PyPy leg's ``Run unit tests`` hands its pytest command to
