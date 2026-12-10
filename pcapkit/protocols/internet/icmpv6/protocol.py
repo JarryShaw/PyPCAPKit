@@ -438,7 +438,10 @@ class ICMPv6(ICMP[Data_ICMPv6, Schema_ICMPv6],
         as Scapy 2.8.0 reads the octets captured as the whole message. Where
         pcapkit refuses those octets, an option of Length 0 among them say,
         the message is read again with the list to its Length, as unset, the
-        first read's warnings dropped (:issue:`3450`). So is the header that
+        first read's warnings dropped (:issue:`3450`), but cut at the capture
+        where that Length runs past the message its frame declares, which
+        unset refuses, so that what the frame declares past the capture
+        decides nothing (:issue:`3527`). So is the header that
         :meth:`from_data` makes, which it reads again from its octets where it
         holds raw items, so that the rebuild reads as the parse did.
 

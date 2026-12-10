@@ -95,7 +95,9 @@ scapy_nd_option_reader = contextvars.ContextVar(
 #: octets captured: false while :meth:`ICMPv6.unpack
 #: <pcapkit.protocols.internet.icmpv6.protocol.ICMPv6.unpack>` reads the message
 #: again with an RDNSS or Address List option's list to its Length, as unset
-#: reads it, where pcapkit refuses the octets the list leaves (:issue:`3450`).
+#: reads it, where pcapkit refuses the octets the list leaves (:issue:`3450`),
+#: but cut at the capture where that Length runs past the message its frame
+#: declares (:issue:`3527`).
 #:
 #: .. versionadded:: 1.10.0
 scapy_reads_captured = contextvars.ContextVar('pcapkit.utilities.contextvars.scapy_reads_captured', default=True)

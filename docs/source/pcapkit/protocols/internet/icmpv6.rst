@@ -506,9 +506,16 @@ by the rules on :ref:`Engine Support <mimic-mode>`.
        refused too, so is the message: at an even Length, a cut ahead of the
        last whole address, whose rebuild writes an odd Length, as under every
        value, or a cut inside the eight octets past the whole addresses whose
-       octets :mod:`pcapkit` refuses as the next option; and, where the
-       capture cuts the message, a list whose Length runs past the message
-       its frame declares, as unset refuses it (:file:`scapy/layers/inet6.py`)
+       octets :mod:`pcapkit` refuses as the next option. Where the capture
+       cuts the message, the list read to its Length is cut at the capture
+       even where that Length runs past the message its frame declares, which
+       unset refuses, so that the frame reads alike whatever it declares past
+       the capture, as Scapy reads it: a Router Solicitation, then a Source
+       Address List option of Length 3 with 10 octets held
+       (``8500abcd0000000009030102030405060708``), reads as
+       ``ICMPv6ND_RS / ICMPv6NDOptSrcAddrList / Raw(2)`` with an IPv6 Payload
+       Length of 18, 19 or 23, and :mod:`pcapkit` reads the list to its
+       Length at each (:issue:`3527`) (:file:`scapy/layers/inet6.py`)
    * - ICMPv6, a Neighbor Discovery or Inverse Neighbor Discovery message the
        capture cuts, or its IPv6 Payload Length declares, short of its
        options,
