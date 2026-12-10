@@ -143,6 +143,46 @@ by the rules on :ref:`Engine Support <mimic-mode>`.
        one other than 0 too, as ``IP.extract_padding`` keeps no padding where
        the Total Length less the header length is below zero
        (:file:`scapy/layers/inet.py`)
+   * - IPv4, a Total Length longer than the octets on the wire, :meth:`IPv4.read
+       <pcapkit.protocols.internet.ipv4.protocol.IPv4.read>`
+     - unset
+     - read silently as a capture cut short of it, every octet past the header
+       the payload, and built as given, as a rebuild of such a capture keeps
+       its declared length (:issue:`1155`)
+   * -
+     - ``wireshark``
+     - warns on a parse and a rebuild, and is refused on a fresh construction
+       (:issue:`3537`), as ``dissect_ip_v4`` flags a Total Length, which counts
+       the header (:rfc:`791#section-3.1`), longer than the octets its frame
+       reports from the header on, with ``ip.bogus_ip_length`` (``PI_ERROR``):
+       tshark 5.0.0 reads Total Length 40 beside a 20-octet header and an
+       8-octet UDP datagram as "IPv4 total length exceeds packet length (28
+       bytes)". The octets a capture cut off the frame count, as the frame's
+       original length gives them, so that frame flags 32 bytes with 4 octets
+       cut and reads silently with 12. Inside another IP layer, they are the
+       octets that layer had, no more than it declares, as tshark counts them
+       and as for :ref:`IPv6 <mimic-mode-ipv6>`, so IPv4 of Total Length 100
+       over 68 octets carrying IPv6 of Payload Length 16 over 8 flags both.
+       Behind a Total Length of 0, which declares none, they are all that layer
+       had, a cut counted, so IPv6 of Payload Length 175 there over 8 octets,
+       20 more cut off the frame, flags 28 bytes (:issue:`3541`). A packet
+       parsed on its own is not checked, since its data's end is a cut
+       (:issue:`2880`), nor is a header that the capture, or an enclosing
+       layer's declared length, leaves under 20 octets, which tshark flags
+       once it holds the Total Length, the latter beside "Malformed Packet":
+       octets that run short there are a structural failure, so :mod:`pcapkit`
+       keeps the layer as :class:`~pcapkit.protocols.misc.raw.protocol.Raw`
+       (:file:`dissectors/packet-ip.c`)
+   * -
+     - ``dpkt``
+     - as unset, as dpkt 1.9.8's ``IP.unpack`` reads what the frame holds up
+       to the Total Length silently, and ``IP.__bytes__`` writes a ``len`` as
+       given beside a ``sum`` given (:file:`dpkt/ip.py`)
+   * -
+     - ``scapy``
+     - as unset, as Scapy 2.8.0's ``IP.extract_padding`` reads what the frame
+       holds up to the Total Length silently, and ``IP.post_build`` writes a
+       ``len`` as given (:file:`scapy/layers/inet.py`)
    * - IPv4, an option pointer, :meth:`IPv4._read_opt_rr
        <pcapkit.protocols.internet.ipv4.protocol.IPv4._read_opt_rr>` and the LSR,
        SSR and TS readers

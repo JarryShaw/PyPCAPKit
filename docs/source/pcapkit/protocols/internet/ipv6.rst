@@ -97,7 +97,11 @@ by the rules on :ref:`Engine Support <mimic-mode>`.
      - as unset, as ``dissect_ipv6`` and ``dissect_opt_jumbo`` flag each with
        expert info; but ``dissect_fraghdr`` flags a Fragment header only beside
        a jumbogram it sizes, so beside another error one is read silently
-       (:file:`dissectors/packet-ipv6.c`)
+       (:file:`dissectors/packet-ipv6.c`). Beside a Jumbo Payload Length below
+       65,536, tshark stops at the Hop-by-Hop Options header as a malformed
+       packet, which :mod:`pcapkit` does not follow, as it reads on past each
+       error (:issue:`3270`), so it flags a layer inside past its octets that
+       tshark never reaches
    * -
      - ``dpkt``
      - each is read and built silently, as ``IP6.unpack`` checks none of them
@@ -160,17 +164,14 @@ by the rules on :ref:`Engine Support <mimic-mode>`.
        "IPv6 payload length exceeds framing length (8 bytes)". The octets a
        capture cut off the frame count, as the frame's original length gives
        them, so that frame reads silently with 4 octets cut and flags 10 bytes
-       with 2. Inside another IP layer, that layer's declared length bounds
-       them, as tshark has it, but so does one running past the octets it
-       has, past the frame or past the layer enclosing it, where tshark counts
-       those octets alone, since only the declared length is handed past that
-       layer (:issue:`2653`). So inside IPv6 of Payload Length 60 over 48
-       octets, or IPv4 of Total Length 100 over 68, which tshark flags too
-       (:issue:`3537`), tshark flags Payload Length 16 over 8 octets and
-       :mod:`pcapkit` does not. A packet parsed on its own
-       is not checked, since its data's end is a cut (:issue:`2880`), nor is a
-       header the capture cuts, which tshark reads as "Packet size limited
-       during capture" (:file:`dissectors/packet-ipv6.c`)
+       with 2. Inside another IP layer, they are the octets that layer had, no
+       more than it declares, as tshark counts them (:issue:`3537`), so inside
+       IPv6 of Payload Length 60 over 48 octets, or IPv4 of Total Length 100
+       over 68 (:ref:`IPv4 <mimic-mode-ipv4>`), that length and Payload Length
+       16 over 8 octets are both flagged. A packet parsed on its own is not
+       checked, since its data's end is a cut (:issue:`2880`), nor is a header
+       the capture cuts, which tshark reads as "Packet size limited during
+       capture" (:file:`dissectors/packet-ipv6.c`)
    * -
      - ``dpkt``
      - as unset, as dpkt 1.9.8's ``IP6.unpack`` reads what the frame holds up
