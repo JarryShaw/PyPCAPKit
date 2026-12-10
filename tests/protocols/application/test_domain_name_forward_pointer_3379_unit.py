@@ -32,7 +32,7 @@ import unittest
 from typing import TYPE_CHECKING
 from unittest import mock
 
-from tests._support import HAS_DPKT, HAS_SCAPY, mimic, reimport_once_per_class
+from tests._support import HAS_DPKT, HAS_SCAPY, mimic
 from tests.protocols._rebuild import reported
 from tests.protocols.internet.test_icmpv6_dnssl_wireshark_name_3304_unit import (LONG, LOOP, ROOT,
                                                                                   expand_dns_name,
@@ -186,9 +186,6 @@ def search_names(data: bytes) -> 'list[Optional[bytes]]':
 class _Rebuilds(unittest.TestCase):
     """Rebuilding a layer, for the classes below."""
 
-    def setUp(self) -> None:
-        reimport_once_per_class(self)
-
     def assertRebuilds(self, layer: 'Any', expected: 'list[str]') -> None:  # pylint: disable=invalid-name
         """``layer`` rebuilt from its data model and its dict: its octets and info, reporting ``expected``."""
         for path, data in (('model', layer.info), ('dict', layer.info.to_dict())):
@@ -201,9 +198,6 @@ class _Rebuilds(unittest.TestCase):
 
 class TestReadName(unittest.TestCase):
     """:func:`~pcapkit.corekit.schema.domain_name.read_name`'s ``follow``."""
-
-    def setUp(self) -> None:
-        reimport_once_per_class(self)
 
     def test_it_follows_a_pointer_past_itself(self) -> None:
         from pcapkit.corekit.schema.domain_name import read_name

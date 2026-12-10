@@ -47,7 +47,7 @@ import unittest
 import warnings
 from typing import TYPE_CHECKING
 
-from tests._support import HAS_SCAPY, mimic, reimport_once_per_class, skip_unless_pinned
+from tests._support import HAS_SCAPY, mimic, skip_unless_pinned
 from tests.protocols._rebuild import reported
 from tests.protocols.application._tls import HRR_RANDOM, ext, handshake, vec
 
@@ -231,9 +231,6 @@ def warned() -> 'Iterator[list[str]]':
 class _Case(unittest.TestCase):
     """Shared checks."""
 
-    def setUp(self) -> None:
-        reimport_once_per_class(self)
-
     @staticmethod
     def fields(info: 'Any') -> 'dict[str, Any]':
         """Construction keywords for a record parsed as ``info``."""
@@ -405,9 +402,6 @@ class TlsTests(_Case):
 
 class LeadingFieldTests(unittest.TestCase):
     """The field each structure opens with, by which a body is too short for it."""
-
-    def setUp(self) -> None:
-        reimport_once_per_class(self)
 
     def test_each_structure(self) -> None:
         """A leading field of any width counts, a fixed-length opaque among them (#3518); one opening

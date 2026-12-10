@@ -28,7 +28,7 @@ import itertools
 import unittest
 from typing import TYPE_CHECKING
 
-from tests._support import mimic, reimport_once_per_class
+from tests._support import mimic
 from tests.protocols.application._tls import HRR_RANDOM
 from tests.protocols.application._tls import ext as _ext
 from tests.protocols.application._tls import handshake as _handshake
@@ -263,9 +263,6 @@ def _message(msg_type: int, *extensions: bytes) -> bytes:
 class WiresharkReadTests(unittest.TestCase):
     """Each type decodes in the messages :data:`WIRESHARK` names, and keeps its octets elsewhere."""
 
-    def setUp(self) -> None:
-        reimport_once_per_class(self)
-
     def test_every_decoded_type_has_a_row(self) -> None:
         from pcapkit.protocols.application.ssl.protocol import SSL
 
@@ -357,9 +354,6 @@ class WiresharkReadTests(unittest.TestCase):
 class WiresharkMakeTests(unittest.TestCase):
     """Keyword arguments build what Wireshark reads, and nothing it does not."""
 
-    def setUp(self) -> None:
-        reimport_once_per_class(self)
-
     def test_keyword_arguments_build_each_structure_wireshark_reads(self) -> None:
         from pcapkit.utilities.exceptions import ProtocolError
 
@@ -401,9 +395,6 @@ class WiresharkMakeTests(unittest.TestCase):
 class ReadMakeAgreementTests(unittest.TestCase):
     """Keyword arguments build exactly the structure a read takes, whatever the value and record layer."""
 
-    def setUp(self) -> None:
-        reimport_once_per_class(self)
-
     def test_each_constructor_gates_as_its_schema_reads(self) -> None:
         from pcapkit.protocols.application.ssl.data import ExtensionData
         from pcapkit.protocols.application.ssl.schema import Extension
@@ -442,9 +433,6 @@ class ReadMakeAgreementTests(unittest.TestCase):
 
 class OtherValueTests(unittest.TestCase):
     """Unset and ``dpkt`` read and build each type alike, under its RFC (#2853)."""
-
-    def setUp(self) -> None:
-        reimport_once_per_class(self)
 
     def test_dpkt_leaves_the_messages_and_wireshark_moves_them(self) -> None:
         from pcapkit.utilities.exceptions import ProtocolError

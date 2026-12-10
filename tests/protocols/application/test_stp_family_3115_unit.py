@@ -70,10 +70,9 @@ def mst(version: int = 3, v1: int = 0, v3: int = 64, msti: bytes = b'', tail: by
 
 
 class _STPTestCase(unittest.TestCase):
-    """A fresh :mod:`pcapkit` per class, and the names each case shares."""
+    """The names each case shares."""
 
     def setUp(self) -> None:
-        reimport_once_per_class(self)
         from pcapkit.const.llc.lsap import LSAP
         from pcapkit.const.stp.bpdu_type import BPDUType
         from pcapkit.const.stp.port_role import PortRole
@@ -303,6 +302,12 @@ RSTP_V3 = struct.pack('!HBB', 0, 3, 2) + bytes(32)
 @unittest.skipUnless(HAS_RUNTIME, 'runtime dependencies not installed')
 class PairingTests(_STPTestCase):
     """LLC hands a PDU on to the family only with DSAP and SSAP both 0x42."""
+
+    def setUp(self) -> None:
+        # Re-registering the shipped LSAP moves it to the end of ``LLC.__paired__``,
+        # so the class takes an import of its own and puts the earlier one back after it.
+        reimport_once_per_class(self, restore=True)
+        super().setUp()
 
     def test_the_ssap_must_be_the_bridge_sap(self) -> None:
         llc = self.Ethernet(frame(RST, ssap=0x40)).payload

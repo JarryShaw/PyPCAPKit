@@ -23,8 +23,6 @@ import unittest
 import warnings
 from typing import TYPE_CHECKING
 
-from tests._support import reimport_once_per_class
-
 if TYPE_CHECKING:
     from typing import Any
 
@@ -100,9 +98,6 @@ def _behind_tcp_443(wire: bytes, **stop: 'Any') -> 'tuple[Any, Any]':
 @unittest.skipUnless(HAS_RUNTIME, 'runtime dependencies not installed')
 class TestSSLv2RoundTrip(unittest.TestCase):
     """Parse-then-rebuild pins for every record shape this package builds."""
-
-    def setUp(self) -> None:
-        reimport_once_per_class(self)
 
     def test_client_hello_two_byte_header_round_trips(self) -> None:
         from pcapkit.const.sslv2.handshake_type import HandshakeType
@@ -758,9 +753,6 @@ class TestSSLv2RoundTrip(unittest.TestCase):
 @unittest.skipUnless(HAS_RUNTIME, 'runtime dependencies not installed')
 class TestSSLv2SegmentRecords(unittest.TestCase):
     """A whole record after the first in a TCP segment is a further SSLv2 layer (#2567)."""
-
-    def setUp(self) -> None:
-        reimport_once_per_class(self)
 
     def test_every_record_is_an_sslv2_layer(self) -> None:
         """Each record's header form and RECORD-LENGTH, per the draft's §4.1."""

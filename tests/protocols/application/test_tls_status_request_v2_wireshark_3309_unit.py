@@ -22,7 +22,7 @@ import unittest
 import warnings
 from typing import TYPE_CHECKING
 
-from tests._support import mimic, reimport_once_per_class
+from tests._support import mimic
 from tests.protocols.application._tls import ext as _ext
 from tests.protocols.application._tls import vec as _vec
 from tests.utilities._harness import capture
@@ -102,9 +102,6 @@ def model() -> 'Any':
 
 class WiresharkReadTests(unittest.TestCase):
     """A ``ClientHello``'s list reads as Wireshark reads it, and round-trips exactly, in either record layer."""
-
-    def setUp(self) -> None:
-        reimport_once_per_class(self)
 
     def test_a_client_hello_decodes_the_list(self) -> None:
         for dtls in (False, True):
@@ -233,9 +230,6 @@ class WiresharkMakeTests(unittest.TestCase):
     """Keyword arguments build a ``ClientHello``'s list, taking a member or an :class:`int`, and what has
     no structure is refused."""
 
-    def setUp(self) -> None:
-        reimport_once_per_class(self)
-
     def test_make_then_parse_is_byte_exact(self) -> None:
         from pcapkit.protocols.application.ssl import data as D
 
@@ -301,9 +295,6 @@ class WiresharkMakeTests(unittest.TestCase):
 class OtherValueTests(unittest.TestCase):
     """Unset, ``dpkt`` and ``scapy`` keep the list raw and refuse to construct it, but a rebuild of what
     ``wireshark`` read passes."""
-
-    def setUp(self) -> None:
-        reimport_once_per_class(self)
 
     def test_it_stays_raw_and_quiet(self) -> None:
         from pcapkit.utilities.logging import logger

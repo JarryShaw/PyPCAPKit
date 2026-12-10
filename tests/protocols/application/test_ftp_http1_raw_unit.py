@@ -18,8 +18,6 @@ from __future__ import annotations
 import importlib.util
 import unittest
 
-from tests._support import reimport_once_per_class
-
 RUNTIME_DEPS = ('tbtrim', 'aenum', 'chardet', 'dictdumper')
 HAS_RUNTIME = all(importlib.util.find_spec(name) is not None for name in RUNTIME_DEPS)
 
@@ -46,9 +44,6 @@ HTTP1_MESSAGES = (
 
 @unittest.skipUnless(HAS_RUNTIME, 'runtime dependencies not installed')
 class FTPRawTests(unittest.TestCase):
-    def setUp(self) -> None:
-        reimport_once_per_class(self)
-
     def test_command_case_rebuilds_byte_exactly(self) -> None:
         from pcapkit.const.ftp.command import Command
         from pcapkit.protocols.application.ftp.protocol import FTP
@@ -134,9 +129,6 @@ class FTPRawTests(unittest.TestCase):
 
 @unittest.skipUnless(HAS_RUNTIME, 'runtime dependencies not installed')
 class HTTP1RawTests(unittest.TestCase):
-    def setUp(self) -> None:
-        reimport_once_per_class(self)
-
     def test_parse_then_rebuild_is_byte_exact(self) -> None:
         from pcapkit.protocols.application.http.protocol import HTTP
         from pcapkit.protocols.application.httpv1.protocol import HTTPv1

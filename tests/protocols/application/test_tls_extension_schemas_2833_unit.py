@@ -12,7 +12,6 @@ from __future__ import annotations
 import unittest
 import warnings
 
-from tests._support import reimport_once_per_class
 from tests.protocols.application._tls import ext as _ext
 from tests.utilities._harness import capture
 
@@ -30,9 +29,6 @@ def _client_hello(*extensions: bytes) -> bytes:
 
 class ExtensionSchemaTests(unittest.TestCase):
     """The schema registry, the dispatcher's refusals, and the ``schema`` registrar argument."""
-
-    def setUp(self) -> None:
-        reimport_once_per_class(self)
 
     def test_every_decoded_type_has_a_concrete_schema(self) -> None:
         from pcapkit.protocols.application.ssl.protocol import SSL
@@ -197,9 +193,6 @@ class ExtensionSchemaTests(unittest.TestCase):
 
 class ExtensionValueTypeTests(unittest.TestCase):
     """A made value of the wrong type is refused with the ``TypeError`` ``main`` raised (#2833)."""
-
-    def setUp(self) -> None:
-        reimport_once_per_class(self)
 
     def _make(self, msg_type: object, extensions: 'list[object]', *, dtls: bool = False) -> bytes:
         from pcapkit.protocols.application.dtls.protocol import DTLS

@@ -12,16 +12,13 @@ the class that parses it and rebuilt from its ``info`` and its ``to_dict()``, an
 those of the TCP or UDP layer carrying it. Each rebuild gives the octets back, and each
 parse is checked against the field values the specification gives the octets.
 
-:mod:`pcapkit` is imported inside each test, after
-:func:`~tests._support.reimport_once_per_class`.
+:mod:`pcapkit` is imported inside each test.
 
 """
 
 import struct
 import unittest
 from typing import TYPE_CHECKING
-
-from tests._support import reimport_once_per_class
 
 if TYPE_CHECKING:
     from typing import Any, Optional
@@ -135,9 +132,6 @@ CASES = (
 
 class TestToDictRebuild(unittest.TestCase):
     """Each record rebuilds from ``to_dict()`` exactly as from its ``info``."""
-
-    def setUp(self) -> None:
-        reimport_once_per_class(self)
 
     @staticmethod
     def _parser(name: 'str') -> 'Any':

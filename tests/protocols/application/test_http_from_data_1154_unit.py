@@ -27,7 +27,7 @@ import importlib.util
 import unittest
 import warnings
 
-from tests._support import reimport_once_per_class, time_limit
+from tests._support import time_limit
 
 RUNTIME_DEPS = ('tbtrim', 'aenum', 'chardet', 'dictdumper')
 HAS_RUNTIME = all(importlib.util.find_spec(name) is not None for name in RUNTIME_DEPS)
@@ -62,9 +62,6 @@ HTTP2_FRAMES = (
 @unittest.skipUnless(HAS_RUNTIME, 'runtime dependencies not installed')
 class HTTPFromDataTests(unittest.TestCase):
     """``from_data`` on the dispatcher and on ``httpv2.HTTPv2`` round-trips."""
-
-    def setUp(self) -> None:
-        reimport_once_per_class(self)
 
     def _round_trip(self, cls: 'type', wire: bytes) -> None:
         with warnings.catch_warnings():

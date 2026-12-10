@@ -7,7 +7,6 @@ import unittest
 from types import SimpleNamespace
 from unittest import mock
 
-from tests._support import reimport_once_per_class
 from tests.protocols.application._http2 import http2_frame_bytes
 
 #: Test tier (#1958): the representative smoke slice for its package's main parse and
@@ -60,9 +59,6 @@ def versioned(stand_in: object) -> SimpleNamespace:
 
 @unittest.skipUnless(HAS_RUNTIME, 'runtime dependencies not installed')
 class HTTPUnitTests(unittest.TestCase):
-    def setUp(self) -> None:
-        reimport_once_per_class(self)
-
     def test_http_read_rejects_unknown_version_selector(self) -> None:
         from pcapkit.protocols.application.http.protocol import HTTP
         from pcapkit.utilities.exceptions import ProtocolError

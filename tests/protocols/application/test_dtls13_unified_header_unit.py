@@ -11,8 +11,6 @@ from __future__ import annotations
 import unittest
 import warnings
 
-from tests._support import reimport_once_per_class
-
 #: First octets for the four flag combinations the tests use, with ``C`` clear
 #: unless named: ``001 0 S L EE``.
 _L_SHORT_SEQ_EPOCH1 = 0x25  # S=0, L=1, EE=01
@@ -38,9 +36,6 @@ def _udp_to_5684(payload: bytes) -> bytes:
 
 
 class UnifiedHeaderParseTests(unittest.TestCase):
-    def setUp(self) -> None:
-        reimport_once_per_class(self)
-
     def test_length_present_with_an_8_bit_sequence_number(self) -> None:
         from pcapkit.protocols.application.dtls.protocol import DTLS
 
@@ -200,9 +195,6 @@ class UnifiedHeaderChainTests(unittest.TestCase):
     #: A legacy-format ``change_cipher_spec`` record, DTLS 1.2.
     CCS = b'\x14\xfe\xfd\x00\x00' + (1).to_bytes(6, 'big') + b'\x00\x01\x01'
 
-    def setUp(self) -> None:
-        reimport_once_per_class(self)
-
     def test_a_record_after_one_with_a_length_is_a_further_layer(self) -> None:
         from pcapkit.protocols.application.dtls.protocol import DTLS
 
@@ -246,9 +238,6 @@ class UnifiedHeaderChainTests(unittest.TestCase):
 
 
 class UnifiedHeaderMakeTests(unittest.TestCase):
-    def setUp(self) -> None:
-        reimport_once_per_class(self)
-
     def test_make_writes_each_flag_combination(self) -> None:
         from pcapkit.protocols.application.dtls.protocol import DTLS
 

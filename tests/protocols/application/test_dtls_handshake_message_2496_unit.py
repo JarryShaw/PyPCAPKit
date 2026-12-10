@@ -15,8 +15,6 @@ from __future__ import annotations
 
 import unittest
 
-from tests._support import reimport_once_per_class
-
 #: Test tier (#1958): hand-picked round-trip cases, not a sweep.
 __tier__ = 'ALL'
 
@@ -51,9 +49,6 @@ HALF = len(BODY) // 2
 
 class ReadHandshakeTests(unittest.TestCase):
     """:meth:`DTLS.read_handshake` reads exactly one message, of any length."""
-
-    def setUp(self) -> None:
-        reimport_once_per_class(self)
 
     def test_a_message_reads_as_it_does_in_a_record(self) -> None:
         from pcapkit.protocols.application.dtls.protocol import DTLS
@@ -100,9 +95,6 @@ class ReadHandshakeTests(unittest.TestCase):
 
 class FragmentBodyTests(unittest.TestCase):
     """A fragment is written with exactly ``fragment_length`` body octets."""
-
-    def setUp(self) -> None:
-        reimport_once_per_class(self)
 
     @staticmethod
     def _fragment(body: 'object', fragment_offset: int, fragment_length: int) -> 'object':

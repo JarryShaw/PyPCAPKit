@@ -12,8 +12,6 @@ none, and ``protocol=``, ``layer=`` and ``FRAME_LAYER_LIMIT`` stop the chain. Se
 import unittest
 import warnings
 
-from tests._support import reimport_once_per_class
-
 #: A TCP header from port 50000 to port 80, where HTTP is bound.
 _TCP_TO_80 = bytes.fromhex('c350005000000001000000015010ffff00000000')
 
@@ -62,9 +60,6 @@ def _layers(proto: 'object') -> 'tuple[list, object]':
 
 class SegmentFrameTests(unittest.TestCase):
     """Later frames in a segment are further ``HTTPv2`` layers, or ``Raw`` (#2536)."""
-
-    def setUp(self) -> None:
-        reimport_once_per_class(self)
 
     def test_two_and_three_frames_are_each_a_layer(self) -> None:
         from pcapkit.protocols.misc.no_payload.protocol import NoPayload

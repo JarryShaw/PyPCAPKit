@@ -17,7 +17,6 @@ import textwrap
 import unittest
 import warnings
 
-from tests._support import reimport_once_per_class
 from tests.protocols.application._tls import HRR_RANDOM
 from tests.protocols.application._tls import ext as _ext
 from tests.protocols.application._tls import handshake as _handshake
@@ -73,9 +72,6 @@ KEY_SHARE = _ext(51, _vec(b'\x00\x1d' + _vec(bytes(range(32)))))
 
 class ExtensionDecodingTests(unittest.TestCase):
     """Each registered extension decodes to its specification's fields."""
-
-    def setUp(self) -> None:
-        reimport_once_per_class(self)
 
     def _extensions(self, wire: bytes) -> 'tuple':
         from pcapkit.protocols.application.tls.protocol import TLS
@@ -198,9 +194,6 @@ class ExtensionDecodingTests(unittest.TestCase):
 class UnknownExtensionTests(unittest.TestCase):
     """An extension with no decoder keeps its octets, under its registry member."""
 
-    def setUp(self) -> None:
-        reimport_once_per_class(self)
-
     def test_unregistered_types_stay_raw(self) -> None:
         from pcapkit.const.tls.extension_type import ExtensionType
         from pcapkit.protocols.application.tls.protocol import TLS
@@ -224,9 +217,6 @@ class UnknownExtensionTests(unittest.TestCase):
 
 class MalformedExtensionTests(unittest.TestCase):
     """A body its decoder cannot read exactly keeps its octets; broken framing still raises."""
-
-    def setUp(self) -> None:
-        reimport_once_per_class(self)
 
     def test_malformed_bodies_stay_raw_and_rebuild(self) -> None:
         """The rest of the list still decodes, here a ``supported_versions`` after it.
@@ -302,9 +292,6 @@ class MalformedExtensionTests(unittest.TestCase):
 
 class ExtensionConstructionTests(unittest.TestCase):
     """``make`` builds an extension from a data model, raw octets or keyword arguments."""
-
-    def setUp(self) -> None:
-        reimport_once_per_class(self)
 
     @staticmethod
     def _hello(extensions: 'tuple', *, random: bytes = bytes(range(32)), server: bool = False) -> bytes:
@@ -502,9 +489,6 @@ class ExtensionConstructionTests(unittest.TestCase):
 
 class ExtensionRegistryTests(unittest.TestCase):
     """``register_tls_extension`` writes ``SSL.__extension__``, which TLS and DTLS read."""
-
-    def setUp(self) -> None:
-        reimport_once_per_class(self)
 
     def test_callable_pair_overrides_and_the_shipped_entry_restores(self) -> None:
         from pcapkit.const.tls.extension_type import ExtensionType

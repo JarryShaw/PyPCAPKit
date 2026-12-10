@@ -19,7 +19,6 @@ import io
 import unittest
 import warnings
 
-from tests._support import reimport_once_per_class
 from tests.foundation import _roundtrip as wire
 
 
@@ -51,9 +50,6 @@ def _expected(present: bytes) -> 'list[tuple[int, int]]':
 
 class SettingsCutTests(unittest.TestCase):
     """A ``SETTINGS`` frame cut at every offset inside its settings (#2659)."""
-
-    def setUp(self) -> None:
-        reimport_once_per_class(self)
 
     def assert_cut(self, http: 'object', keep: int) -> None:
         """``http`` holds the first ``keep`` octets of the settings and rebuilds them."""
@@ -175,9 +171,6 @@ class SettingsCutTests(unittest.TestCase):
 class SettingsListTests(unittest.TestCase):
     """The settings list reads a buffer and a stream alike, ending with the data."""
 
-    def setUp(self) -> None:
-        reimport_once_per_class(self)
-
     def test_reads_bytes_and_a_live_stream_alike(self) -> None:
         from pcapkit.protocols.application.httpv2.schema import SettingsFrame
 
@@ -240,9 +233,6 @@ class EditedFrameTests(unittest.TestCase):
     """A whole frame edited in its info rebuilds with the Length of the frame it
     makes, through ``from_data(info.to_dict())``, as before the ``SETTINGS`` cut
     carried the parsed Length into ``make`` (#2686)."""
-
-    def setUp(self) -> None:
-        reimport_once_per_class(self)
 
     def test_every_frame_type_rebuilds_its_edit(self) -> None:
         from pcapkit.protocols.application.httpv2.protocol import HTTPv2

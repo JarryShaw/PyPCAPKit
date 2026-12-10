@@ -27,7 +27,7 @@ import unittest
 import warnings
 from typing import TYPE_CHECKING
 
-from tests._support import HAS_DPKT, HAS_SCAPY, mimic, reimport_once_per_class
+from tests._support import HAS_DPKT, HAS_SCAPY, mimic
 from tests.protocols.application._tls import ext, vec
 
 if TYPE_CHECKING:
@@ -87,9 +87,6 @@ def dtls_hello(extension: bytes) -> bytes:
 class _Case(unittest.TestCase):
     """Shared checks."""
 
-    def setUp(self) -> None:
-        reimport_once_per_class(self)
-
     @staticmethod
     def protocol(dtls: bool) -> 'Any':
         """:class:`~pcapkit.protocols.application.dtls.protocol.DTLS` or :class:`~pcapkit.protocols.application.tls.protocol.TLS`."""
@@ -148,9 +145,6 @@ class _Case(unittest.TestCase):
 
 class TypeTests(unittest.TestCase):
     """The types whose ``ClientHello`` body the RFC structures leave empty."""
-
-    def setUp(self) -> None:
-        reimport_once_per_class(self)
 
     def test_the_named_types_are_found(self) -> None:
         self.assertLessEqual(NAMED, empty_types())

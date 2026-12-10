@@ -25,7 +25,7 @@ from __future__ import annotations
 import unittest
 from typing import TYPE_CHECKING
 
-from tests._support import mimic, reimport_once_per_class
+from tests._support import mimic
 from tests.protocols.application._tls import ext as _ext
 from tests.protocols.application._tls import vec as _vec
 from tests.utilities._harness import capture
@@ -102,9 +102,6 @@ def cells(*, dtls: bool) -> 'list[tuple[str, int, bytes, Any, dict[str, Any]]]':
 
 class WiresharkReadTests(unittest.TestCase):
     """Each cell reads Wireshark's structure, and round-trips exactly, in either record layer."""
-
-    def setUp(self) -> None:
-        reimport_once_per_class(self)
 
     def test_each_cell_decodes_its_structure(self) -> None:
         for dtls in (False, True):
@@ -195,9 +192,6 @@ class WiresharkMakeTests(unittest.TestCase):
     """Keyword arguments build each cell, taking a member or an :class:`int`, and what has no
     structure is refused."""
 
-    def setUp(self) -> None:
-        reimport_once_per_class(self)
-
     def test_make_then_parse_is_byte_exact(self) -> None:
         from pcapkit.const.tls.certificate_status_type import CertificateStatusType
 
@@ -266,9 +260,6 @@ class WiresharkMakeTests(unittest.TestCase):
 class OtherValueTests(unittest.TestCase):
     """Unset, ``dpkt`` and ``scapy`` keep ``ocsp_multi`` raw and refuse to construct it, but a rebuild
     of what ``wireshark`` read passes."""
-
-    def setUp(self) -> None:
-        reimport_once_per_class(self)
 
     def test_it_stays_raw_and_quiet(self) -> None:
         from pcapkit.utilities.logging import logger

@@ -10,14 +10,11 @@ raised a stdlib :exc:`TypeError` instead of building the frame. A plain
 identifiers.
 
 Every case builds its own octets in memory and reads no capture. Classes are
-imported inside each test, after
-:func:`~tests._support.reimport_once_per_class`.
+imported inside each test.
 
 """
 
 import unittest
-
-from tests._support import reimport_once_per_class
 
 #: ``HEADER_TABLE_SIZE = 2`` as a ``SETTINGS`` frame on stream 0.
 ONE_PAIR = bytes.fromhex('000006040000000000000100000002')
@@ -25,9 +22,6 @@ ONE_PAIR = bytes.fromhex('000006040000000000000100000002')
 
 class TestHTTPv2SettingsPlainDict(unittest.TestCase):
     """Pin ``SETTINGS`` construction from each accepted mapping type."""
-
-    def setUp(self) -> None:
-        reimport_once_per_class(self)
 
     def build(self, settings: 'object') -> 'bytes':
         """Build a ``SETTINGS`` frame from ``settings``."""

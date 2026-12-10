@@ -20,7 +20,7 @@ import struct
 import unittest
 from unittest import mock
 
-from tests._support import HAS_SCAPY, reimport_once_per_class
+from tests._support import HAS_SCAPY
 
 #: Test tier (#1958): hand-picked parse -> rebuild and make -> parse round trips.
 __tier__ = 'ALL'
@@ -65,10 +65,9 @@ OSPFV1 = header24(1, autype=1, auth=b'password', body=b'four')
 
 
 class _OSPFTestCase(unittest.TestCase):
-    """A fresh :mod:`pcapkit` per class, and the helpers each case shares."""
+    """The helpers each case shares."""
 
     def setUp(self) -> None:
-        reimport_once_per_class(self)
         from pcapkit.const.ospf.packet import Packet
         from pcapkit.protocols.application.ospf.protocol import OSPF
         from pcapkit.utilities import config

@@ -25,8 +25,6 @@ import io
 import unittest
 import warnings
 
-from tests._support import reimport_once_per_class
-
 RUNTIME_DEPS = ('tbtrim', 'aenum', 'chardet', 'dictdumper')
 HAS_RUNTIME = all(importlib.util.find_spec(name) is not None for name in RUNTIME_DEPS)
 
@@ -60,9 +58,6 @@ PAYLOADS = {
 @unittest.skipUnless(HAS_RUNTIME, 'runtime dependencies not installed')
 class HTTPMemberNameTests(unittest.TestCase):
     """The class names, the exports, ``info_name`` and the registry key."""
-
-    def setUp(self) -> None:
-        reimport_once_per_class(self)
 
     def test_each_module_holds_the_class_named_after_it(self) -> None:
         for module_name, class_name in MODULES.items():

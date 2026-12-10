@@ -23,7 +23,7 @@ import unittest
 import warnings
 from typing import TYPE_CHECKING
 
-from tests._support import mimic, reimport_once_per_class
+from tests._support import mimic
 from tests.protocols.application._tls import ext as _ext
 from tests.protocols.application._tls import vec as _vec
 from tests.utilities._harness import capture
@@ -109,9 +109,6 @@ def model(code: int, status_type: int, octets: bytes, extensions: bytes) -> 'Any
 class WiresharkReadTests(unittest.TestCase):
     """A list that is not ``ResponderID`` items reads as its octets, the fields after it decode, and
     the extension round-trips exactly, in either record layer."""
-
-    def setUp(self) -> None:
-        reimport_once_per_class(self)
 
     def test_the_list_reads_as_its_octets(self) -> None:
         from pcapkit.utilities.logging import logger
@@ -199,9 +196,6 @@ class WiresharkMakeTests(unittest.TestCase):
     """Keyword arguments build a list given as its octets, with a status type given as a member or an
     :class:`int`."""
 
-    def setUp(self) -> None:
-        reimport_once_per_class(self)
-
     def test_make_then_parse_is_byte_exact(self) -> None:
         from pcapkit.const.tls.certificate_status_type import CertificateStatusType
 
@@ -244,9 +238,6 @@ class WiresharkMakeTests(unittest.TestCase):
 class OtherValueTests(unittest.TestCase):
     """Unset and ``dpkt`` keep a ``status_request`` holding such a list raw and refuse to construct the
     list as octets, but a rebuild of what ``wireshark`` read passes, quietly."""
-
-    def setUp(self) -> None:
-        reimport_once_per_class(self)
 
     def test_it_stays_raw_and_quiet(self) -> None:
         from pcapkit.utilities.logging import logger
@@ -299,9 +290,6 @@ class OtherValueTests(unittest.TestCase):
 class EmptyOctetsTests(unittest.TestCase):
     """Empty octets are the empty list, which builds under every value and reads back as ``()``."""
 
-    def setUp(self) -> None:
-        reimport_once_per_class(self)
-
     def test_empty_octets_build_as_no_responder(self) -> None:
         from pcapkit.protocols.application.ssl import data as D
 
@@ -335,9 +323,6 @@ class EmptyOctetsTests(unittest.TestCase):
 
 class RuleTests(unittest.TestCase):
     """The empty ``ResponderID`` rule reads the items alone, not the octets of a list kept whole."""
-
-    def setUp(self) -> None:
-        reimport_once_per_class(self)
 
     def test_the_octets_hold_no_empty_responder(self) -> None:
         """``00 05 aa`` holds a zero octet, which is no empty ``ResponderID``."""

@@ -32,7 +32,7 @@ import unittest
 import warnings
 from typing import TYPE_CHECKING
 
-from tests._support import HAS_DPKT, HAS_SCAPY, mimic, reimport_once_per_class
+from tests._support import HAS_DPKT, HAS_SCAPY, mimic
 from tests.protocols.application._tls import ext, vec
 
 if TYPE_CHECKING:
@@ -119,9 +119,6 @@ def placement(code: int, msg_type: int, *, dtls: bool) -> 'Optional[str]':
 
 class _Case(unittest.TestCase):
     """Shared checks."""
-
-    def setUp(self) -> None:
-        reimport_once_per_class(self)
 
     @staticmethod
     def protocol(dtls: bool) -> 'Any':
@@ -216,9 +213,6 @@ class _Case(unittest.TestCase):
 
 class PairTests(unittest.TestCase):
     """The pairs whose body the RFC structures leave empty."""
-
-    def setUp(self) -> None:
-        reimport_once_per_class(self)
 
     def test_the_named_pairs_are_found(self) -> None:
         self.assertLessEqual(NAMED, empty_pairs())

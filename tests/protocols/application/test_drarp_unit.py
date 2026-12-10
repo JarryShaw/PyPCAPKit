@@ -12,8 +12,6 @@ import importlib
 import importlib.util
 import unittest
 
-from tests._support import reimport_once_per_class
-
 RUNTIME_DEPS = ('tbtrim', 'aenum', 'chardet', 'dictdumper')
 HAS_RUNTIME = all(importlib.util.find_spec(name) is not None for name in RUNTIME_DEPS)
 
@@ -25,9 +23,6 @@ DRARP_REQUEST = bytes.fromhex('000108000604' '0005' '001122334455' '0a000001'
 @unittest.skipUnless(HAS_RUNTIME, 'runtime dependencies not installed')
 class DRARPModuleTests(unittest.TestCase):
     """``DRARP`` lives in its own module and keeps RARP's behaviour."""
-
-    def setUp(self) -> None:
-        reimport_once_per_class(self)
 
     def test_drarp_is_defined_in_its_own_module(self) -> None:
         from pcapkit.protocols.application.drarp.protocol import DRARP

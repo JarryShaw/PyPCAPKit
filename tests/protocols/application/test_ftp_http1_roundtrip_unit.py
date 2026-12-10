@@ -20,8 +20,6 @@ from __future__ import annotations
 import importlib.util
 import unittest
 
-from tests._support import reimport_once_per_class
-
 #: Test tier (#1958): hand-picked round-trip cases, not a sweep.
 __tier__ = 'ALL'
 
@@ -53,9 +51,6 @@ HTTP1_MESSAGES = (
 
 @unittest.skipUnless(HAS_RUNTIME, 'runtime dependencies not installed')
 class FTPRoundTripTests(unittest.TestCase):
-    def setUp(self) -> None:
-        reimport_once_per_class(self)
-
     def test_parse_then_rebuild_is_byte_exact(self) -> None:
         from pcapkit.protocols.application.ftp.protocol import FTP
 
@@ -122,9 +117,6 @@ class FTPRoundTripTests(unittest.TestCase):
 
 @unittest.skipUnless(HAS_RUNTIME, 'runtime dependencies not installed')
 class HTTP1RoundTripTests(unittest.TestCase):
-    def setUp(self) -> None:
-        reimport_once_per_class(self)
-
     def test_parse_then_rebuild_is_byte_exact(self) -> None:
         from pcapkit.protocols.application.httpv1.protocol import HTTPv1
 

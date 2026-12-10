@@ -31,7 +31,7 @@ import struct
 import unittest
 from typing import TYPE_CHECKING
 
-from tests._support import HAS_DPKT, HAS_SCAPY, mimic, reimport_once_per_class
+from tests._support import HAS_DPKT, HAS_SCAPY, mimic
 from tests.protocols._rebuild import reported
 from tests.protocols.internet.test_icmpv6_dnssl_wireshark_name_3304_unit import LONG, expand_dns_name
 
@@ -164,9 +164,6 @@ def wireshark_names(data: bytes) -> 'list[Optional[bytes | str]]':
 
 class TestDNSNameLength(unittest.TestCase):
     """Parse, rebuild and construction of a DNS name over 255 octets, under each ``PCAPKIT_MIMIC`` value."""
-
-    def setUp(self) -> None:
-        reimport_once_per_class(self)
 
     def parse(self, data: bytes, **kwargs: 'Any') -> 'Any':
         """``data`` parsed as a DNS message."""

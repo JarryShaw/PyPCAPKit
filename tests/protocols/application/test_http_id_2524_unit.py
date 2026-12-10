@@ -22,8 +22,6 @@ import unittest
 import warnings
 from typing import TYPE_CHECKING
 
-from tests._support import reimport_once_per_class
-
 if TYPE_CHECKING:
     from typing import Any
 
@@ -55,9 +53,6 @@ def selects(selector: str, version: str) -> bool:
 @unittest.skipUnless(HAS_RUNTIME, 'runtime dependencies not installed')
 class HTTPIdTests(unittest.TestCase):
     """The ``id()`` tuples, and what they make the selectors reach."""
-
-    def setUp(self) -> None:
-        reimport_once_per_class(self)
 
     @staticmethod
     def classes() -> 'tuple[Any, Any, Any]':

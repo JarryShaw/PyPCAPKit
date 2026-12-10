@@ -19,14 +19,12 @@ the other half of the fix: ``_make_http_settings`` rejected its own
 :rfc:`9113#section-6.5` permits.
 
 Every case builds its own octets in memory and reads no capture. Classes are
-imported inside each test, after :func:`~tests._support.reimport_once_per_class`.
+imported inside each test.
 
 """
 
 import unittest
 from typing import Any
-
-from tests._support import reimport_once_per_class
 
 #: Octets ``HTTPv2(type=<name>, sid=<sid>)`` builds, by frame type name and Stream
 #: Identifier. Every one of them is also what ``frame={}`` builds.
@@ -52,9 +50,6 @@ UNASSIGNED_TYPE = 0xfa
 
 class TestHTTPv2DefaultFrame(unittest.TestCase):
     """Pin what ``make`` builds when ``frame`` is left out."""
-
-    def setUp(self) -> None:
-        reimport_once_per_class(self)
 
     def build(self, type: 'Any', sid: 'int', **kwargs: 'Any') -> 'Any':
         """Build the HTTP/2 frame of ``type`` on stream ``sid``."""
@@ -131,9 +126,6 @@ class TestHTTPv2DefaultFrame(unittest.TestCase):
 
 class TestHTTPv2EmptySettings(unittest.TestCase):
     """Pin the ``SETTINGS`` frame ``_make_http_settings`` builds from ``None``."""
-
-    def setUp(self) -> None:
-        reimport_once_per_class(self)
 
     def test_none_builds_a_parameterless_settings_frame(self) -> None:
         from pcapkit.const.http.frame import Frame

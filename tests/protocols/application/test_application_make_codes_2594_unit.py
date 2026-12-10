@@ -28,7 +28,6 @@ import unittest
 from typing import TYPE_CHECKING, NamedTuple
 from unittest import mock
 
-from tests._support import reimport_once_per_class
 from tests.protocols._make_codes import Case, MakeCodeChecks
 
 if TYPE_CHECKING:
@@ -172,9 +171,6 @@ FIELDS = (
 
 class ApplicationMakeCodeTests(MakeCodeChecks, unittest.TestCase):
     """Each field refuses what it cannot carry, and builds a member and its code alike."""
-
-    def setUp(self) -> None:
-        reimport_once_per_class(self)
 
     def cases(self) -> 'list[Case]':
         return [Case(f'{row.maker} {row.field}', row.bits, _member(row.enum, row.member), row.build,

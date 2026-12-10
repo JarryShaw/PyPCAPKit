@@ -34,7 +34,7 @@ import warnings
 from typing import TYPE_CHECKING
 from unittest import mock
 
-from tests._support import HAS_DPKT, HAS_SCAPY, VALUES, mimic, reimport_once_per_class, skip_unless_pinned
+from tests._support import HAS_DPKT, HAS_SCAPY, VALUES, mimic, skip_unless_pinned
 from tests.protocols.application._tls import HRR_RANDOM, ext, vec
 
 if TYPE_CHECKING:
@@ -194,9 +194,6 @@ def _proto(*, dtls: bool) -> 'Any':
 class _Case(unittest.TestCase):
     """Shared reads."""
 
-    def setUp(self) -> None:
-        reimport_once_per_class(self)
-
     def read(self, code: int, msg_type: int, body: bytes, *, dtls: bool) -> 'tuple[Any, ...]':
         """Read type ``code`` of ``body`` in ``msg_type``, checking it rebuilds exactly with the same
         reports: ``('read', data, reports, refusal)``, the refusal of a construction :data:`None` where
@@ -259,9 +256,6 @@ class _Case(unittest.TestCase):
 
 class RowTests(unittest.TestCase):
     """Each type's ``tls13`` row is the IANA column's."""
-
-    def setUp(self) -> None:
-        reimport_once_per_class(self)
 
     def test_each_row(self) -> None:
         """Each names a ``ClientHello``, so one reports none, whatever it offers."""

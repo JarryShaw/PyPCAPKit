@@ -38,7 +38,10 @@ class QuietRejectionTests(unittest.TestCase):
     """A rejected body keeps its octets, logs nothing and installs no hook."""
 
     def setUp(self) -> None:
-        reimport_once_per_class(self)
+        # A loud error here installs pcapkit's hooks over the sentinels and saves
+        # them in ``pcapkit.utilities.exceptions``' ``_previous_*`` globals, so the
+        # class takes an import of its own and puts the earlier one back after it.
+        reimport_once_per_class(self, restore=True)
         # NOTE: Imported before the sentinels go in, since importing pcapkit
         # outside development mode installs tbtrim's hook itself.
         import pcapkit  # pylint: disable=import-outside-toplevel,unused-import

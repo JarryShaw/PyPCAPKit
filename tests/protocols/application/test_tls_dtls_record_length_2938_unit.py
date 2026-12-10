@@ -16,8 +16,6 @@ from __future__ import annotations
 import unittest
 import warnings
 
-from tests._support import reimport_once_per_class
-
 #: Test tier (#1958): pure-Python header checks, the same on every interpreter.
 __tier__ = 'LATEST'
 
@@ -50,9 +48,6 @@ def _unified(fragment: bytes, *, length: bool = True) -> bytes:
 
 class FirstRecordTests(unittest.TestCase):
     """A record opening the octets parsed is read at its bound, and warned of past it."""
-
-    def setUp(self) -> None:
-        reimport_once_per_class(self)
 
     def check(self, klass: 'type', wire: bytes, **kwargs: 'object') -> 'object':
         """Parse ``wire`` with ``klass``, require one warning naming the bound, and a byte-exact rebuild."""
@@ -112,9 +107,6 @@ class FirstRecordTests(unittest.TestCase):
 class MakeTests(unittest.TestCase):
     """``make`` builds a record at its bound and past it, and a construction refuses one past it."""
 
-    def setUp(self) -> None:
-        reimport_once_per_class(self)
-
     def test_make(self) -> None:
         from pcapkit.protocols.application.dtls.protocol import DTLS, DTLSContext
         from pcapkit.protocols.application.tls.protocol import TLS
@@ -149,9 +141,6 @@ class MakeTests(unittest.TestCase):
 
 class FurtherRecordTests(unittest.TestCase):
     """A record after another past its bound stays raw, and one at it is a further layer."""
-
-    def setUp(self) -> None:
-        reimport_once_per_class(self)
 
     def chain(self, layer: 'object') -> 'list[str]':
         return str(layer.protochain).split(':')  # type: ignore[attr-defined]

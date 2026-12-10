@@ -13,7 +13,6 @@ Every case builds its own octets.
 import unittest
 import warnings
 
-from tests._support import reimport_once_per_class
 from tests.foundation import _roundtrip as wire
 
 #: The HTTP/2 connection preface (RFC 9113, section 3.4).
@@ -61,9 +60,6 @@ def _record(keep: int) -> 'tuple[str, int]':
 
 class PrefaceCutTests(unittest.TestCase):
     """A frame after the preface, cut at every offset (#2665)."""
-
-    def setUp(self) -> None:
-        reimport_once_per_class(self)
 
     def assert_cut(self, http: 'object', wire_: bytes, keep: int) -> None:
         """``http`` holds the preface and the first ``keep`` octets of ``wire_``, and rebuilds them."""

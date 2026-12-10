@@ -2,8 +2,8 @@
 """Shared HTTP/2 wire builders for the modules beside this one. C.f. #3148.
 
 Nothing here imports :mod:`pcapkit`, so importing this module at the top of a
-test module leaves :func:`~tests._support.reimport_once_per_class` the only
-import of the package that test sees.
+test module binds none of the package: its tests see the import current when
+they run.
 
 """
 

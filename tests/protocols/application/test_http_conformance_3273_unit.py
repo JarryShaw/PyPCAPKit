@@ -27,7 +27,7 @@ import re
 import unittest
 from typing import TYPE_CHECKING
 
-from tests._support import mimic, reimport_once_per_class
+from tests._support import mimic
 from tests.foundation import _roundtrip as wire
 from tests.protocols._rebuild import reported
 from tests.protocols.application._http2 import http2_frame_bytes as frame
@@ -156,9 +156,6 @@ class ConformanceTestCase(unittest.TestCase):
     member = 'HTTPv2'
     #: The sites, as :data:`HTTP2` or :data:`HTTP1` lists them.
     sites = {}  # type: dict[str, tuple[bytes, str, dict[str, Optional[str]]]]
-
-    def setUp(self) -> None:
-        reimport_once_per_class(self)
 
     def payload(self, octets: bytes) -> bytes:
         """The TCP payload carrying a site's ``octets``."""

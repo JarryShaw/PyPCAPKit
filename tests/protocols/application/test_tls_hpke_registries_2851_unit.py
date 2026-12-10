@@ -14,7 +14,6 @@ import inspect
 import textwrap
 import unittest
 
-from tests._support import reimport_once_per_class
 from tests.protocols.application._tls import ext as _ext
 from tests.protocols.application._tls import handshake as _handshake
 from tests.protocols.application._tls import vec as _vec
@@ -70,9 +69,6 @@ def _unassigned(cls: type) -> int:
 class HpkeRegistryTests(unittest.TestCase):
     """The registries name RFC 9180 section 7's identifiers."""
 
-    def setUp(self) -> None:
-        reimport_once_per_class(self)
-
     def test_rfc_9180_identifiers(self) -> None:
         from pcapkit.const.tls.hpke_aead_id import HpkeAeadId
         from pcapkit.const.tls.hpke_kdf_id import HpkeKdfId
@@ -117,9 +113,6 @@ class HpkeRegistryTests(unittest.TestCase):
 
 class EchHpkeFieldTests(unittest.TestCase):
     """The ``encrypted_client_hello`` fields parse to members and rebuild byte for byte."""
-
-    def setUp(self) -> None:
-        reimport_once_per_class(self)
 
     def _parse(self, wire: bytes) -> 'object':
         """The ``encrypted_client_hello`` body of ``wire``, once both rebuilds give ``wire`` back."""
@@ -176,9 +169,6 @@ class EchHpkeFieldTests(unittest.TestCase):
 
 class EchHpkeMakeTests(unittest.TestCase):
     """``make`` resolves each identifier through ``_make_index``."""
-
-    def setUp(self) -> None:
-        reimport_once_per_class(self)
 
     @staticmethod
     def _hello(extensions: 'tuple', *, msg_type: str = 'client_hello') -> bytes:
