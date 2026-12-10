@@ -32,8 +32,6 @@ import warnings
 from typing import TYPE_CHECKING
 from unittest import mock
 
-from tests._support import reimport_once_per_class
-
 if TYPE_CHECKING:
     from typing import Any
 
@@ -47,9 +45,6 @@ HAS_RUNTIME = all(importlib.util.find_spec(name) is not None for name in RUNTIME
 @unittest.skipUnless(HAS_RUNTIME, 'runtime dependencies not installed')
 class ProtocolCodeOptInTests(unittest.TestCase):
     """The opt-in gate itself: ``register_protocol_code`` runs iff ``code`` is given."""
-
-    def setUp(self) -> None:
-        reimport_once_per_class(self)
 
     def test_code_omitted_leaves_next_layer_dispatch_unregistered(self) -> None:
         """No ``code=`` -> :func:`register_protocol_code` is never called."""
@@ -150,9 +145,6 @@ class RegisterProtocolCodeInferenceTests(unittest.TestCase):
     Every destination class's ``register`` classmethod is mocked, so none of
     these touch a real, process-wide ``__proto__`` table.
     """
-
-    def setUp(self) -> None:
-        reimport_once_per_class(self)
 
     def test_bare_ethertype_member_infers_link(self) -> None:
         from pcapkit.const.reg.ethertype import EtherType
@@ -355,9 +347,6 @@ class ProtocolCodeEndToEndTests(unittest.TestCase):
     assertion here fails first.
     """
 
-    def setUp(self) -> None:
-        reimport_once_per_class(self)
-
     def test_end_to_end_class_statement_registers_the_real_table(self) -> None:
         from pcapkit.const.reg.transtype import TransType
         from pcapkit.protocols.internet.internet import Internet
@@ -463,9 +452,6 @@ class RegisterProtocolCodeKeyCheckTests(unittest.TestCase):
     :exc:`~pcapkit.utilities.exceptions.RegistryError`, compares each registry
     with its snapshot, and restores the snapshot whatever happened.
     """
-
-    def setUp(self) -> None:
-        reimport_once_per_class(self)
 
     def _assert_rejected_unchanged(self, call: 'Any') -> None:
         from pcapkit.protocols.internet.internet import Internet
@@ -767,9 +753,6 @@ class ProtoDestDeclarationTests(unittest.TestCase):
     they drive, which is the point of them, is pinned by
     :class:`RegisterProtocolCodeInferenceTests` above.
     """
-
-    def setUp(self) -> None:
-        reimport_once_per_class(self)
 
     #: ``enum registry -> the destination class(es) it names``, as dotted paths
     #: so the expectation does not import what it is checking.

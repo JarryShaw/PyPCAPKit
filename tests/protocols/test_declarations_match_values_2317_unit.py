@@ -19,8 +19,7 @@ Each case pins the declaration against the value, rather than the declaration
 alone: a parse shows what is stored, and the declaration is read back from the
 source where it lives only under :data:`~typing.TYPE_CHECKING`.
 
-:mod:`pcapkit` is imported inside each test, after
-:func:`~tests._support.reimport_once_per_class`.
+:mod:`pcapkit` is imported inside each test.
 
 """
 
@@ -29,8 +28,6 @@ import inspect
 import struct
 import unittest
 from typing import TYPE_CHECKING
-
-from tests._support import reimport_once_per_class
 
 if TYPE_CHECKING:
     from typing import Optional
@@ -90,9 +87,6 @@ def stubbed(module: 'object', name: 'str', arg: 'str') -> 'str':
 class CALIPSOBitmapTests(unittest.TestCase):
     """``CALIPSOOption.cmpt_bitmap`` is the tuple of octets that is stored."""
 
-    def setUp(self) -> None:
-        reimport_once_per_class(self)
-
     #: A CALIPSO option with a one-word compartment bitmap.
     OPTION = (bytes([7, 12]) + (0x12345678).to_bytes(4, 'big') + bytes([1, 5])
               + b'\xab\xcd' + bytes([0xde, 0xad, 0xbe, 0xef]))
@@ -123,9 +117,6 @@ class CALIPSOBitmapTests(unittest.TestCase):
 class SMFHashBasedDPDTests(unittest.TestCase):
     """``SMFHashBasedDPDOption.post_process`` declares the schema it returns."""
 
-    def setUp(self) -> None:
-        reimport_once_per_class(self)
-
     #: An ``SMF_DPD`` option in H-DPD mode, i.e. with the mode bit set.
     OPTION = bytes([8, 5]) + bytes([0x80, 0x11, 0x22, 0x33, 0x44])
 
@@ -143,9 +134,6 @@ class SMFHashBasedDPDTests(unittest.TestCase):
 
 class RecordRouteTests(unittest.TestCase):
     """``RROption``/``SSROption`` always hold a ``route``, as ``LSROption`` does."""
-
-    def setUp(self) -> None:
-        reimport_once_per_class(self)
 
     def test_parsed_route_is_a_tuple(self) -> None:
         from pcapkit.const.ipv4.option_number import OptionNumber
@@ -170,9 +158,6 @@ class RecordRouteTests(unittest.TestCase):
 class NoPayloadProtochainTests(unittest.TestCase):
     """``NoPayload`` narrows ``protochain``, as it narrows ``name``."""
 
-    def setUp(self) -> None:
-        reimport_once_per_class(self)
-
     def test_protochain_is_none_and_says_so(self) -> None:
         from pcapkit.protocols.misc.no_payload.protocol import NoPayload
         from pcapkit.protocols.protocol import ProtocolBase
@@ -185,9 +170,6 @@ class NoPayloadProtochainTests(unittest.TestCase):
 class PACKFlagsTests(unittest.TestCase):
     """The ``pack_flags`` constructor stub types the flags its field holds."""
 
-    def setUp(self) -> None:
-        reimport_once_per_class(self)
-
     def test_stub_matches_the_field(self) -> None:
         from pcapkit.protocols.misc.pcapng import schema as pcapng
 
@@ -199,9 +181,6 @@ class PACKFlagsTests(unittest.TestCase):
 
 class ARPHardwareAddressTests(unittest.TestCase):
     """``ARP._make_addr_resolve`` declares the ``bytearray`` its body accepts."""
-
-    def setUp(self) -> None:
-        reimport_once_per_class(self)
 
     #: A well-formed ARP request, as a source of an instance to call.
     PACKET = (bytes([0, 1, 8, 0, 6, 4, 0, 1]) + bytes([1, 2, 3, 4, 5, 6])
@@ -233,9 +212,6 @@ class JournalEntryRawTests(unittest.TestCase):
 
     """
 
-    def setUp(self) -> None:
-        reimport_once_per_class(self)
-
     def test_entry_raw_is_declared(self) -> None:
         from pcapkit.protocols.misc.pcapng import data as pcapng
 
@@ -256,9 +232,6 @@ class JournalEntryRawTests(unittest.TestCase):
 class HIPParameterNameTests(unittest.TestCase):
     """Every HIP parameter schema and data model is listed in its ``__all__``."""
 
-    def setUp(self) -> None:
-        reimport_once_per_class(self)
-
     def test_all_lists_every_parameter(self) -> None:
         from pcapkit.protocols.internet.hip import data as data_hip
         from pcapkit.protocols.internet.hip import schema as schema_hip
@@ -274,9 +247,6 @@ class HIPParameterNameTests(unittest.TestCase):
 
 class HIPReadParameterSignatureTests(unittest.TestCase):
     """Every ``HIP._read_param_*`` takes ``version`` and ``options`` by keyword."""
-
-    def setUp(self) -> None:
-        reimport_once_per_class(self)
 
     def test_version_and_options_are_keyword_only(self) -> None:
         from pcapkit.protocols.internet.hip.protocol import HIP

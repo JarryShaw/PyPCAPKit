@@ -26,7 +26,7 @@ import types
 import unittest
 from typing import TYPE_CHECKING
 
-from tests._support import WARNED, mimic, reimport_once_per_class
+from tests._support import WARNED, mimic
 from tests.protocols._rebuild import reported
 from tests.protocols.misc.test_pcapng_option_length_extraction_3236_unit import capture
 from tests.protocols.test_option_length_fixed_refusals_3258_unit import (ipv4, router_solicitation,
@@ -47,9 +47,6 @@ def ipv6_opts(options: bytes) -> bytes:
 
 class MimicTestCase(unittest.TestCase):
     """Helpers: read an item under an engine, and check the outcome its source gives."""
-
-    def setUp(self) -> None:
-        reimport_once_per_class(self)
 
     def read(self, read: 'Callable[[bytes], Any]', raw: bytes, engine: 'Optional[str]',
              warned: int = 0) -> 'Any':
@@ -643,9 +640,6 @@ class EngineMeasuredTests(MimicTestCase):
 
 class LengthMimicHookTests(unittest.TestCase):
     """:meth:`OptionField._mimic_length` is as unset with no engine named, or no hook given."""
-
-    def setUp(self) -> None:
-        reimport_once_per_class(self)
 
     def test_no_engine_or_no_hook(self) -> None:
         from pcapkit.corekit.fields.collections import LengthMismatch, OptionField

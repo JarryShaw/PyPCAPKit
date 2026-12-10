@@ -18,7 +18,7 @@ import tempfile
 import unittest
 from unittest import mock
 
-from tests._support import reimport_once_per_class, time_limit
+from tests._support import time_limit
 from tests.protocols.test_dispatch_registry_unit import CASE_TIMEOUT, HAS_RUNTIME, _load_generator
 
 #: Test tier (#1958): probes every case of the dispatch generator.
@@ -30,7 +30,6 @@ class DispatchGeneratorTempdirTests(unittest.TestCase):
     """What the generator leaves in the temporary directory."""
 
     def setUp(self) -> None:
-        reimport_once_per_class(self)
         scratch = tempfile.TemporaryDirectory(prefix='pcapkit-2664-')
         self.addCleanup(scratch.cleanup)
         self.scratch = pathlib.Path(scratch.name)

@@ -33,8 +33,6 @@ import pathlib
 import unittest
 import warnings
 
-from tests._support import reimport_once_per_class
-
 ROOT = pathlib.Path(__file__).resolve().parents[2]
 
 #: Fixed-size octet fields a maker writes without ``_make_octets``, and why.
@@ -185,10 +183,7 @@ def _octet_arguments(func: 'object', exclude: 'set[str]') -> 'list[tuple[str, in
 
 
 class _Case(unittest.TestCase):
-    """Fresh :mod:`pcapkit` once per class, and the octet-width checks."""
-
-    def setUp(self) -> None:
-        reimport_once_per_class(self)
+    """The octet-width checks."""
 
     def assertWidth(self, alias: 'str', name: 'str', size: 'int', build: 'object', rebuild: 'object',
                     offset: 'int | None' = None, where: 'str' = '') -> None:

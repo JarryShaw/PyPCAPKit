@@ -31,7 +31,6 @@ import unittest
 from typing import TYPE_CHECKING
 from unittest import mock
 
-from tests._support import reimport_once_per_class
 from tests.foundation import _roundtrip as wire
 from tests.protocols._rebuild import reported as _reported
 
@@ -124,7 +123,6 @@ class CutRecordedOnTheLayerTests(unittest.TestCase):
     """A message the capture cut short records it, and its rebuild reads as cut."""
 
     def setUp(self) -> None:
-        reimport_once_per_class(self)
         import pcapkit
         from pcapkit.corekit.checksum.internet import ChecksumStatus
         from pcapkit.utilities import config

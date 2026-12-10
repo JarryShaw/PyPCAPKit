@@ -8,8 +8,8 @@ collects what the ``pcapkit`` logger reports, and :func:`reported` that and the
 :func:`depth` counts the Python frames a call goes down, for those bounding the
 rebuild's (#1610, #1619). Shared under #3148.
 
-Nothing here imports :mod:`pcapkit`, so each test module keeps its classes'
-own import, after :func:`~tests._support.reimport_once_per_class`.
+Nothing here imports :mod:`pcapkit`, so each test reads the import its class
+runs on.
 
 """
 from __future__ import annotations

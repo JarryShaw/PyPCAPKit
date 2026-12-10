@@ -18,17 +18,13 @@ for every caller (#2617), and the keyword group taken explicitly.
 :class:`TestMakePort` pins the same check on the transport ports.
 
 Every case builds its own packet in memory and reads no capture. Classes are
-imported inside each test, after
-:func:`~tests._support.reimport_once_per_class`, so they belong to the live
-:mod:`pcapkit` import.
+imported inside each test, so they belong to the live :mod:`pcapkit` import.
 
 """
 
 import importlib
 import unittest
 from typing import TYPE_CHECKING
-
-from tests._support import reimport_once_per_class
 
 if TYPE_CHECKING:
     from typing import Any
@@ -107,9 +103,6 @@ CASES = {
 class TestMakeRefusesNames(unittest.TestCase):
     """A member name given to ``make()`` is refused; ``resolve_index`` resolves it."""
 
-    def setUp(self) -> None:
-        reimport_once_per_class(self)
-
     def test_member_name_is_refused(self) -> None:
         exc = _attr('pcapkit.utilities.exceptions.ProtocolError')
         for case, (maker, arg, _, member, extra) in CASES.items():
@@ -158,9 +151,6 @@ class TestMakeRefusesNames(unittest.TestCase):
 
 class TestMakeIndex(unittest.TestCase):
     """``_make_index`` resolves a member or a code, range-checked (#2594, #2617)."""
-
-    def setUp(self) -> None:
-        reimport_once_per_class(self)
 
     def _raw(self) -> 'Any':
         return _attr('pcapkit.protocols.misc.raw.protocol.Raw')(b'')
@@ -239,9 +229,6 @@ class TestMakeIndex(unittest.TestCase):
 class TestMakePort(unittest.TestCase):
     """A port the 16-bit field cannot carry raises ``ProtocolError`` (#2594, #2617)."""
 
-    def setUp(self) -> None:
-        reimport_once_per_class(self)
-
     def test_port_refusals(self) -> None:
         exc = _attr('pcapkit.utilities.exceptions.ProtocolError')
         for path in ('pcapkit.protocols.transport.tcp.protocol.TCP', 'pcapkit.protocols.transport.udp.protocol.UDP'):
@@ -259,9 +246,6 @@ class TestMakePort(unittest.TestCase):
 
 class TestResolveIndex(unittest.TestCase):
     """``resolve_index`` takes the name, default, namespace and reversed group explicitly (#2594)."""
-
-    def setUp(self) -> None:
-        reimport_once_per_class(self)
 
     def test_enumeration_name(self) -> None:
         protocol = _attr('pcapkit.protocols.protocol.Protocol')

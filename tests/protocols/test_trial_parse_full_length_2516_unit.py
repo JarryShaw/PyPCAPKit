@@ -12,8 +12,7 @@ layer, and drops a replaced layer's warnings with it. A kept layer warns from th
 caller's line, after the layers it carries. Outside ``beholder``, a full-length
 layer cannot be replaced and holds nothing.
 
-:mod:`pcapkit` is imported inside each test, after
-:func:`~tests._support.reimport_once_per_class`.
+:mod:`pcapkit` is imported inside each test.
 
 """
 
@@ -22,7 +21,6 @@ import struct
 import unittest
 import warnings
 
-from tests._support import reimport_once_per_class
 from tests.utilities._harness import capture
 
 #: Test tier (#1958): exercises the warning machinery, which free-threaded
@@ -69,9 +67,6 @@ SECURITY = bytes.fromhex('8205ab0000') + bytes(3)
 
 class TestTrialParseFullLength(unittest.TestCase):
     """Pin that a full-length layer replaced by ``beholder`` reports nothing."""
-
-    def setUp(self) -> None:
-        reimport_once_per_class(self)
 
     @staticmethod
     def _parse(klass: 'str', data: 'bytes', action: 'str' = 'always') -> 'tuple[object, list[warnings.WarningMessage]]':

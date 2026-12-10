@@ -26,8 +26,7 @@ The commented-out ``raise`` lines that sit beside a ``warn`` standing in their
 place are audited the same way, over the whole package, since they read as if
 the stricter behaviour were one uncomment away from returning.
 
-:mod:`pcapkit` is imported inside each test, after
-:func:`~tests._support.reimport_once_per_class`.
+:mod:`pcapkit` is imported inside each test.
 
 """
 
@@ -107,9 +106,6 @@ def commented_raises(path: 'pathlib.Path') -> 'list[int]':
 class MagicNumberTests(unittest.TestCase):
     """An unknown magic number raises from the schema, as documented."""
 
-    def setUp(self) -> None:
-        reimport_once_per_class(self)
-
     def test_unknown_magic_number_raises_protocol_error(self) -> None:
         from pcapkit.protocols.misc.pcap.header.protocol import Header
         from pcapkit.utilities.exceptions import ProtocolError
@@ -164,9 +160,6 @@ class QuickStartFunctionTests(unittest.TestCase):
     #: registry assigns, ``Quick_Start_Request`` (``0``) and
     #: ``Report_of_Approved_Rate`` (``8``), and the top of the nibble.
     UNASSIGNED = (1, 2, 7, 9, 15)
-
-    def setUp(self) -> None:
-        reimport_once_per_class(self)
 
     def qs_cases(self, func: 'int') -> 'list[tuple[str, Any, dict[str, Any], Any]]':
         """Each protocol, with a request and a report schema naming ``func``.
@@ -318,6 +311,8 @@ class RegisteredQuickStartFunctionTests(unittest.TestCase):
     FUNC = 3
 
     def setUp(self) -> None:
+        # Registering a layout for an unassigned QS function fills its slot in the schema's
+        # registry, which a shared import would keep.
         reimport_once_per_class(self, restore=True)
 
     def register(self, base: 'Any', code: 'Any') -> 'None':
@@ -380,9 +375,6 @@ class CALIPSOLengthTests(unittest.TestCase):
     refused quietly (#2727).
 
     """
-
-    def setUp(self) -> None:
-        reimport_once_per_class(self)
 
     def test_short_option_raises_from_the_pad_length(self) -> None:
         from pcapkit.protocols.internet.hopopt.protocol import HOPOPT

@@ -294,7 +294,9 @@ class DeclaredTestCase(unittest.TestCase):
     """Helpers: parse an item's layer, keep octets on its data, and construct or rebuild it."""
 
     def setUp(self) -> None:
-        reimport_once_per_class(self)
+        # A CGA Parameters extension of an unassigned type adds a member to CGAType, which a
+        # shared import would keep.
+        reimport_once_per_class(self, restore=True)
 
     def kept(self, item: Item, octets: bytes) -> 'Any':
         """The data of ``item``'s layer, parsed, its item keeping ``octets`` as ``__declared__``."""
@@ -493,9 +495,6 @@ class TLSTests(DeclaredTestCase):
 
 class CheckDeclaredTests(unittest.TestCase):
     """:func:`~pcapkit.corekit.schema.declared_length.check_declared` on its own."""
-
-    def setUp(self) -> None:
-        reimport_once_per_class(self)
 
     @staticmethod
     def unused(read: 'Any') -> bytes:

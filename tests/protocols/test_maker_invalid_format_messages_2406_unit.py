@@ -27,8 +27,7 @@ non-zero length, though only the reader raises; the maker warns and makes a
 Every message is pinned whole, and every maker's valid input is exercised in the
 same class, so a guard that starts refusing good input regresses here too.
 
-:mod:`pcapkit` is imported inside each test, after
-:func:`~tests._support.reimport_once_per_class`.
+:mod:`pcapkit` is imported inside each test.
 
 """
 
@@ -38,17 +37,12 @@ import unittest
 import warnings
 from typing import TYPE_CHECKING
 
-from tests._support import reimport_once_per_class
-
 if TYPE_CHECKING:
     from typing import Any
 
 
 class MakerMessageTestCase(unittest.TestCase):
-    """Re-import :mod:`pcapkit` once per class, as the suite's convention asks."""
-
-    def setUp(self) -> None:
-        reimport_once_per_class(self)
+    """Hands each case an uninitialised protocol instance to call a maker on."""
 
     def protocol(self, cls: 'Any') -> 'Any':
         """An uninitialised protocol instance, for calling a maker directly.

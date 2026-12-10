@@ -21,7 +21,9 @@ HAS_RUNTIME = all(importlib.util.find_spec(name) is not None for name in RUNTIME
 @unittest.skipUnless(HAS_RUNTIME, 'runtime dependencies not installed')
 class ProtocolBaseUnitTests(unittest.TestCase):
     def setUp(self) -> None:
-        reimport_once_per_class(self)
+        # Each DummyProtocol subclasses Protocol, so it adds DUMMYPROTOCOL to
+        # ProtocolBase.__registry__.
+        reimport_once_per_class(self, restore=True)
 
     def _make_protocol_class(self):
         from pcapkit.corekit.infoclass import info_final

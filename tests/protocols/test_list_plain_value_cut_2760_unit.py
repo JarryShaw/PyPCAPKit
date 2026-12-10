@@ -18,8 +18,7 @@ its captured octets with zeros after them, and packs back to the octets read, fr
 schema and from its dict. The octets read are those present: the zeros of the fill the
 items leave unread are taken back.
 
-Each test imports :mod:`pcapkit` itself, after
-:func:`~tests._support.reimport_once_per_class`, and builds its own octets.
+Each test imports :mod:`pcapkit` itself and builds its own octets.
 
 """
 from __future__ import annotations
@@ -28,8 +27,6 @@ import unittest
 import warnings
 from typing import TYPE_CHECKING
 from unittest import mock
-
-from tests._support import reimport_once_per_class
 
 if TYPE_CHECKING:
     from typing import Any, Iterator
@@ -157,9 +154,6 @@ def begun(item: 'Any', data: bytes, width: int) -> 'list[Any]':
 
 class PlainListCutTests(unittest.TestCase):
     """A list of plain values the data ends inside ends with the data."""
-
-    def setUp(self) -> None:
-        reimport_once_per_class(self)
 
     def assert_packs_back(self, parsed: 'Any', data: bytes) -> None:
         """``parsed`` packs back to ``data``, and so does the schema rebuilt from its dict."""

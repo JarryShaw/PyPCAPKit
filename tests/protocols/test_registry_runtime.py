@@ -4,17 +4,12 @@ import importlib.util
 import unittest
 from unittest import mock
 
-from tests._support import reimport_once_per_class
-
 RUNTIME_DEPS = ('tbtrim', 'aenum', 'chardet', 'dictdumper')
 HAS_RUNTIME = all(importlib.util.find_spec(name) is not None for name in RUNTIME_DEPS)
 
 
 @unittest.skipUnless(HAS_RUNTIME, 'runtime dependencies not installed')
 class ProtocolRegistryRuntimeTests(unittest.TestCase):
-    def setUp(self) -> None:
-        reimport_once_per_class(self)
-
     def test_link_register_rejects_non_protocol_types(self) -> None:
         from pcapkit.const.reg.ethertype import EtherType
         from pcapkit.protocols.link.link import Link

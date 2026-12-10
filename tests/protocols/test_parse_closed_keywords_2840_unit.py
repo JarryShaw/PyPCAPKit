@@ -22,7 +22,6 @@ from __future__ import annotations
 
 import unittest
 
-from tests._support import reimport_once_per_class
 from tests.foundation import _roundtrip as wire
 
 #: Test tier (#1958): exercises signature machinery, which differs by interpreter.
@@ -37,9 +36,6 @@ FRAME = wire.ethernet(wire.ipv4(SEGMENT, proto=6), 0x0800)
 
 class UnknownKeywordTests(unittest.TestCase):
     """A parse refuses a keyword its signature does not declare."""
-
-    def setUp(self) -> None:
-        reimport_once_per_class(self)
 
     def test_a_misspelt_stop_is_refused(self) -> None:
         """Where it parsed the whole frame, unread."""
@@ -95,9 +91,6 @@ class UnknownKeywordTests(unittest.TestCase):
 class StopTests(unittest.TestCase):
     """``None`` is the only no stop, and a stop of no known kind is refused."""
 
-    def setUp(self) -> None:
-        reimport_once_per_class(self)
-
     def test_layer_names_one_of_the_four_layers(self) -> None:
         from pcapkit.protocols.link.ethernet.protocol import Ethernet
         from pcapkit.utilities.exceptions import FormatError
@@ -143,9 +136,6 @@ class StopTests(unittest.TestCase):
 
 class MemberVersionTests(unittest.TestCase):
     """A member's ``version`` is its own while parsing, as while constructing (decision 5)."""
-
-    def setUp(self) -> None:
-        reimport_once_per_class(self)
 
     def test_a_member_refuses_another_s_version(self) -> None:
         from pcapkit.protocols.application.httpv1.protocol import HTTPv1
@@ -215,9 +205,6 @@ class MemberVersionTests(unittest.TestCase):
 
 class OverrideTests(unittest.TestCase):
     """A third-party ``__init__`` override with a keyword of its own parses through ``_parse``."""
-
-    def setUp(self) -> None:
-        reimport_once_per_class(self)
 
     def test_parse_hands_on_its_keywords_under_the_channel(self) -> None:
         from pcapkit.protocols.misc.raw.protocol import Raw

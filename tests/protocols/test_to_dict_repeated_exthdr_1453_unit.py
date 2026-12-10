@@ -14,7 +14,7 @@ and differs on PyPy, so the rebuild walks the ``next`` fields instead (#2003).
 The dumpers write every header too.
 
 Every case builds its own octets and reads no capture. Classes are imported
-inside each test, after :func:`~tests._support.reimport_once_per_class`.
+inside each test.
 
 """
 
@@ -27,8 +27,6 @@ import struct
 import tempfile
 import unittest
 import warnings
-
-from tests._support import reimport_once_per_class
 
 #: Test tier (#1958): exercises pickling and copying, whose protocols differ by
 #: interpreter.
@@ -91,7 +89,6 @@ class TestToDictRepeatedExtensionHeader(unittest.TestCase):
     """Pin the dict rebuild of a repeated extension header chain."""
 
     def setUp(self) -> None:
-        reimport_once_per_class(self)
         quiet = warnings.catch_warnings()
         quiet.__enter__()  # pylint: disable=unnecessary-dunder-call
         self.addCleanup(quiet.__exit__, None, None, None)

@@ -15,8 +15,7 @@ test case on the mixins its base's shape takes, and sets the tables they read:
 
 The mixins are plain classes, so only a family module's test case is collected.
 Nothing here imports :mod:`pcapkit` at module level: classes are named as
-``module:Class`` and resolved inside each test, after
-:func:`~tests._support.reimport_once_per_class`, and a table that may hold a
+``module:Class`` and resolved inside each test, and a table that may hold a
 :mod:`pcapkit` object is a method for that reason. Shared under #3148.
 
 """
@@ -27,8 +26,6 @@ import importlib
 import io
 import unittest
 from typing import TYPE_CHECKING
-
-from tests._support import reimport_once_per_class
 
 if TYPE_CHECKING:
     from typing import Any, Optional
@@ -76,9 +73,6 @@ class VersionedBase(_Case):
     #: Whether ``version`` is a field the member's ``make`` writes, as L2TPv2's is,
     #: so that a subclass outside the members is refused it only when parsing.
     VERSION_IS_A_FIELD = False
-
-    def setUp(self) -> None:
-        reimport_once_per_class(self)
 
     def fields(self, version: 'int') -> 'dict[str, Any]':  # pylint: disable=unused-argument
         """Fields a build of the member of ``version`` is given where a check names none."""

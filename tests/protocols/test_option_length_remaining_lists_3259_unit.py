@@ -22,7 +22,7 @@ import struct
 import unittest
 from typing import TYPE_CHECKING
 
-from tests._support import WARNED, reimport_once_per_class
+from tests._support import WARNED
 from tests.protocols._rebuild import reported
 
 if TYPE_CHECKING:
@@ -49,9 +49,6 @@ def sctp_error(causes: bytes) -> bytes:
 
 class OptionLengthTestCase(unittest.TestCase):
     """Helpers: parse a layer, check what it warns, its rebuilds and a construction."""
-
-    def setUp(self) -> None:
-        reimport_once_per_class(self)
 
     def parse(self, parse: 'Callable[[bytes], Any]', raw: bytes) -> 'Any':
         """``raw`` parsed, which warns once that a Length disagrees and rebuilds as ``raw``."""
@@ -295,9 +292,6 @@ class SCTPItemLengthTests(OptionLengthTestCase):
 
 class DeclaredLengthHelperTests(unittest.TestCase):
     """:mod:`pcapkit.corekit.schema.declared_length` on its own."""
-
-    def setUp(self) -> None:
-        reimport_once_per_class(self)
 
     def test_a_cut_is_no_declared_length(self) -> None:
         from pcapkit.corekit.schema.declared_length import declared_octets

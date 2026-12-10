@@ -26,8 +26,7 @@ Beside it, a list sized by a header field shorter than its item, with the data w
 a malformed length rather than a cut, and so is an item past the items a list counts;
 both still warn.
 
-Each test imports :mod:`pcapkit` itself, after
-:func:`~tests._support.reimport_once_per_class`, and builds its own octets.
+Each test imports :mod:`pcapkit` itself and builds its own octets.
 
 """
 from __future__ import annotations
@@ -142,7 +141,9 @@ class ListItemCutTests(unittest.TestCase):
     """Every list of schema items reads an item the data ends inside as a quiet cut."""
 
     def setUp(self) -> None:
-        reimport_once_per_class(self)
+        # A CGA Parameters extension of an unassigned type adds a member to CGAType, which a
+        # shared import would keep.
+        reimport_once_per_class(self, restore=True)
 
     def items(self) -> 'Iterator[tuple[str, Any, bytes, dict[str, Any]]]':
         """Each list, its item field, a minimal item's octets, and the context it reads in."""
@@ -204,7 +205,6 @@ class MalformedLengthTests(unittest.TestCase):
     """A length the items run past with the data still there is no cut, and still warns."""
 
     def setUp(self) -> None:
-        reimport_once_per_class(self)
         from pcapkit.corekit.fields.misc import SchemaField
         from pcapkit.corekit.fields.numbers import UInt8Field, UInt16Field
         from pcapkit.protocols.schema import Schema, schema_final

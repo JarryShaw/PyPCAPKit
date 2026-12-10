@@ -32,8 +32,6 @@ import unittest
 import warnings
 from typing import TYPE_CHECKING
 
-from tests._support import reimport_once_per_class
-
 if TYPE_CHECKING:
     from typing import Any, Iterator
 
@@ -119,9 +117,6 @@ def _negative(caught: 'list[warnings.WarningMessage]') -> 'list[str]':
 
 class StandaloneHeaderCutTests(unittest.TestCase):
     """Every registered protocol reads a cut inside its header on its own as a quiet short read."""
-
-    def setUp(self) -> None:
-        reimport_once_per_class(self)
 
     def headed(self) -> 'Iterator[tuple[str, type, int]]':
         """Every registered concrete class with a length hint: its key, the class and the hint."""
@@ -355,9 +350,6 @@ class AnalyzeEmptyPayloadTests(unittest.TestCase):
     as a TCP header of zeros.
 
     """
-
-    def setUp(self) -> None:
-        reimport_once_per_class(self)
 
     def analysed(self) -> 'Iterator[tuple[str, Any]]':
         """An empty payload analysed for every code IPv4 and IPv6 and every port TCP and UDP dispatch on."""

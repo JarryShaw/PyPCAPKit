@@ -23,7 +23,7 @@ from __future__ import annotations
 import importlib.util
 import unittest
 
-from tests._support import close_extractor, reimport_once_per_class, sample_path
+from tests._support import close_extractor, sample_path
 
 #: Test tier (#1958): hand-picked cases on one truncated fixture, not a sweep.
 __tier__ = 'ALL'
@@ -43,9 +43,6 @@ COMPLETE_SAMPLES = ('ipv4.pcap', 'dhcp.pcapng', 'options-ipv4.pcap')
 @unittest.skipUnless(HAS_RUNTIME, 'runtime dependencies not installed')
 class DeclaredLengthRoundTripTests(unittest.TestCase):
     """A ``from_data`` rebuild reproduces the octets it was parsed from."""
-
-    def setUp(self) -> None:
-        reimport_once_per_class(self)
 
     def _frames(self, sample: str) -> 'list':
         from pcapkit.interface import extract
@@ -123,9 +120,6 @@ class DeclaredLengthRoundTripTests(unittest.TestCase):
 @unittest.skipUnless(HAS_RUNTIME, 'runtime dependencies not installed')
 class DeclaredLengthConstructionTests(unittest.TestCase):
     """Construction reads no capture, and is unchanged by the override."""
-
-    def setUp(self) -> None:
-        reimport_once_per_class(self)
 
     def test_length_is_computed_when_not_given(self) -> None:
         from pcapkit.protocols.internet.ipv4.protocol import IPv4

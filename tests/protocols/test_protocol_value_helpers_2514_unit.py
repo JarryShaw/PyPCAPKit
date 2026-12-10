@@ -41,8 +41,6 @@ import unittest
 from typing import TYPE_CHECKING
 from unittest import mock
 
-from tests._support import reimport_once_per_class
-
 if TYPE_CHECKING:
     from typing import Callable
 
@@ -58,10 +56,9 @@ ALIAS = 'Sample 1.0'
 
 
 class _HelperTestCase(unittest.TestCase):
-    """A fresh :mod:`pcapkit` per class, and a protocol instance to call the helpers on."""
+    """A protocol instance to call the helpers on."""
 
     def setUp(self) -> None:
-        reimport_once_per_class(self)
         from pcapkit.protocols.misc.raw.protocol import Raw
 
         self.proto = Raw(b'')  # type: Raw

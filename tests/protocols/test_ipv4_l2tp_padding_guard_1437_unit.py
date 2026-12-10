@@ -7,14 +7,12 @@ still zero-fill on rebuild. All of them round-trip byte for byte (measured at
 ``16c87f901``); these cases guard that.
 
 Every case builds its own octets in memory and reads no capture. Classes are
-imported inside each test, after :func:`~tests._support.reimport_once_per_class`.
+imported inside each test.
 
 """
 
 import io
 import unittest
-
-from tests._support import reimport_once_per_class
 
 
 def ipv4(options: 'str') -> 'bytes':
@@ -42,9 +40,6 @@ L2TPV2 = {
 
 class TestIPv4L2TPPaddingGuard(unittest.TestCase):
     """Pin the wire form of IPv4 and L2TPv2 padding across rebuilds."""
-
-    def setUp(self) -> None:
-        reimport_once_per_class(self)
 
     def test_ipv4_rebuilds_byte_for_byte(self) -> None:
         from pcapkit.protocols.internet.ipv4.protocol import IPv4

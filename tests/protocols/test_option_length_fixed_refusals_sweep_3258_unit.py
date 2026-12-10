@@ -24,7 +24,7 @@ import unittest
 import warnings
 from typing import TYPE_CHECKING
 
-from tests._support import WARNED, load_source, reimport_once_per_class
+from tests._support import WARNED, load_source
 from tests._tiers import ROOT
 
 if TYPE_CHECKING:
@@ -185,9 +185,6 @@ def _families() -> 'list[Family]':
 
 class OptionLengthSweepTests(unittest.TestCase):
     """Every item of the lists #3258 wires, at every Length, reads as the list ends it."""
-
-    def setUp(self) -> None:
-        reimport_once_per_class(self)
 
     @staticmethod
     def cases() -> 'Iterator[tuple[Family, str, Any, bytes, int, bytes]]':

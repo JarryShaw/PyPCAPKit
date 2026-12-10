@@ -35,7 +35,6 @@ import unittest
 import warnings
 from typing import TYPE_CHECKING
 
-from tests._support import reimport_once_per_class
 from tests.protocols import _edge_roundtrip as edge
 
 if TYPE_CHECKING:
@@ -78,9 +77,6 @@ def _make_cases() -> 'list[edge.MakeCase]':
 @unittest.skipUnless(HAS_RUNTIME, 'runtime dependencies not installed')
 class FromFieldsTests(unittest.TestCase):
     """``from_fields`` builds from fields, and from fields alone."""
-
-    def setUp(self) -> 'None':
-        reimport_once_per_class(self)
 
     def test_the_class_call_builds_as_from_fields_does(self) -> 'None':
         """Each edge ``MakeCase`` builds the same octets through either form (#3081)."""
@@ -171,9 +167,6 @@ class FromFieldsTests(unittest.TestCase):
 @unittest.skipUnless(HAS_RUNTIME, 'runtime dependencies not installed')
 class VersionedBaseTests(unittest.TestCase):
     """``version`` picks a versioned family's member, and is checked on a member."""
-
-    def setUp(self) -> 'None':
-        reimport_once_per_class(self)
 
     def test_the_base_builds_the_member_version_names(self) -> 'None':
         """Each base gives its member, never an instance of itself."""
@@ -283,9 +276,6 @@ class VersionedBaseTests(unittest.TestCase):
 class FromDataTests(unittest.TestCase):
     """``from_data`` rebuilds through the same path, and takes ``context`` by name."""
 
-    def setUp(self) -> 'None':
-        reimport_once_per_class(self)
-
     def test_data_is_positional_and_context_by_name(self) -> 'None':
         """On the base and on every class overriding it."""
         import pcapkit.protocols.application.http.protocol as http
@@ -366,9 +356,6 @@ class FromDataTests(unittest.TestCase):
 @unittest.skipUnless(HAS_RUNTIME, 'runtime dependencies not installed')
 class NoLegacyKeywordTests(unittest.TestCase):
     """The keywords ``Proto(**fields)`` took beyond the fields are gone (#2840)."""
-
-    def setUp(self) -> 'None':
-        reimport_once_per_class(self)
 
     def test_out_of_band_keywords_are_refused(self) -> 'None':
         """The class call refuses them as unknown construction keywords, as ``from_fields`` does (#3081)."""
