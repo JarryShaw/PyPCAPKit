@@ -4,13 +4,11 @@
 :class:`~pcapkit.corekit.fields.collections.ListField` reads items to the end of its
 octets unless ``_reads_on`` says otherwise, and leaves the octets past the items it read
 in the field's buffer, as the records of an MLDv2 Report leave its Additional Data. Each
-test imports :mod:`pcapkit` itself, after :func:`~tests._support.reimport_once_per_class`.
+test imports :mod:`pcapkit` itself.
 
 """
 
 import unittest
-
-from tests._support import reimport_once_per_class
 
 #: Test tier (#1958): hand-picked cases of one field type.
 __tier__ = 'ALL'
@@ -20,7 +18,6 @@ class ReadsOnTests(unittest.TestCase):
     """A list reads to its end by default, and a subclass ends it early."""
 
     def setUp(self) -> None:
-        reimport_once_per_class(self)
         from pcapkit.corekit.fields.collections import ListField
         from pcapkit.corekit.fields.misc import SchemaField
         from pcapkit.corekit.fields.numbers import UInt8Field, UInt16Field

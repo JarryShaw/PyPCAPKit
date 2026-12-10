@@ -274,7 +274,9 @@ class InfoRoundTripTests(KnownFailureTable, unittest.TestCase):
 
     def setUp(self) -> None:
         skip_without_runtime(self)
-        reimport_once_per_class(self)
+        # The census finalises every data model it builds, by design, and
+        # test_docs_class_signature_1860_unit reads an unfinalised one: keep that off the shared import.
+        reimport_once_per_class(self, restore=True)
 
     def _cases(self) -> 'dict[str, tuple[type, str]]':
         from pcapkit.protocols.data import Data
@@ -318,7 +320,6 @@ class InfoMechanicsTests(unittest.TestCase):
 
     def setUp(self) -> None:
         skip_without_runtime(self)
-        reimport_once_per_class(self)
 
     def _classes(self) -> 'tuple[type, type]':
         from typing import Optional

@@ -22,8 +22,6 @@ import importlib.util
 import struct
 import unittest
 
-from tests._support import reimport_once_per_class
-
 #: Test tier (#1958): exercises integer, bytes and struct edge cases, whose limits
 #: differ by interpreter.
 __tier__ = 'ALL'
@@ -53,9 +51,6 @@ def _high_bit_value(width: 'int') -> 'int':
 @unittest.skipUnless(HAS_RUNTIME, 'runtime dependencies not installed')
 class CallableLengthTests(unittest.TestCase):
     """The reported defect, and the widths either side of it."""
-
-    def setUp(self) -> None:
-        reimport_once_per_class(self)
 
     def test_a_callable_resolving_to_eight_packs(self) -> None:
         """``NumberField(length=lambda pkt: 8)`` could not pack at all.
@@ -231,9 +226,6 @@ class CallableLengthTests(unittest.TestCase):
 @unittest.skipUnless(HAS_RUNTIME, 'runtime dependencies not installed')
 class SubclassCallableLengthTests(unittest.TestCase):
     """The same field classes as they are used in the schemas."""
-
-    def setUp(self) -> None:
-        reimport_once_per_class(self)
 
     def test_an_enum_field_with_a_callable_length_packs(self) -> None:
         """:class:`~pcapkit.corekit.fields.numbers.EnumField` leaves ``__template__`` unset.

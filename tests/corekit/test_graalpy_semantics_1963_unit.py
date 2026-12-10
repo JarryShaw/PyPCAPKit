@@ -23,8 +23,6 @@ in ``test_multidict.py`` fail without the fixes.
 import io
 import unittest
 
-from tests._support import reimport_once_per_class
-
 #: Test tier (#1958): pins GraalPy-only semantics, so it must run on every
 #: interpreter leg.
 __tier__ = 'ALL'
@@ -69,9 +67,6 @@ class AliasingBytesIO(io.BytesIO):
 
 class SeekableReaderCopiesItsBufferTests(unittest.TestCase):
     """Octets the reader returned stay as they were when it slides its buffer."""
-
-    def setUp(self) -> None:
-        reimport_once_per_class(self)
 
     def reader(self, data: 'bytes') -> 'object':
         from pcapkit.corekit.io import SeekableReader  # pylint: disable=import-outside-toplevel
@@ -136,9 +131,6 @@ class PairsThroughSetitem(dict):
 
 class MultiDictCopyTests(unittest.TestCase):
     """``MultiDict(MultiDict)`` keeps each key's values as they were."""
-
-    def setUp(self) -> None:
-        reimport_once_per_class(self)
 
     def multidict(self) -> 'type':
         """A :class:`~pcapkit.corekit.multidict.MultiDict` over :class:`PairsThroughSetitem`."""

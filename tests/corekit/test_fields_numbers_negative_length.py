@@ -27,8 +27,6 @@ from __future__ import annotations
 import importlib.util
 import unittest
 
-from tests._support import reimport_once_per_class
-
 RUNTIME_DEPS = ('tbtrim', 'aenum', 'chardet', 'dictdumper')
 HAS_RUNTIME = all(importlib.util.find_spec(name) is not None for name in RUNTIME_DEPS)
 
@@ -38,9 +36,6 @@ class NegativeResolvedLengthTests(unittest.TestCase):
     """The reported defect: a resolved ``length`` below zero, and the two
     boundaries either side of it that must keep working.
     """
-
-    def setUp(self) -> None:
-        reimport_once_per_class(self)
 
     def test_a_literal_negative_length_raises_protocolerror(self) -> None:
         """The narrowest reproduction: ``length=-1`` supplied directly.
@@ -196,9 +191,6 @@ class NegativeBitLengthTests(unittest.TestCase):
     argument. The fix validates the resolved ``length`` unconditionally in
     ``__call__``, so both shapes raise the identical message.
     """
-
-    def setUp(self) -> None:
-        reimport_once_per_class(self)
 
     def test_a_negative_bit_length_raises_protocolerror(self) -> None:
         """The narrowest reproduction: ``bit_length=-1`` supplied directly.

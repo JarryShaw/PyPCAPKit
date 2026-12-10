@@ -18,17 +18,12 @@ unpacking close.
 import unittest
 from typing import TYPE_CHECKING
 
-from tests._support import reimport_once_per_class
-
 if TYPE_CHECKING:
     from typing import Any
 
 
 class PortEnumFieldTests(unittest.TestCase):
     """The shared port field, over each transport it serves."""
-
-    def setUp(self) -> None:
-        reimport_once_per_class(self)
 
     def _field(self, proto: 'Any') -> 'Any':
         from pcapkit.const.reg.apptype import AppType

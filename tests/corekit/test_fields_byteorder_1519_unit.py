@@ -25,8 +25,6 @@ import struct
 import sys
 import unittest
 
-from tests._support import reimport_once_per_class
-
 #: Test tier (#1958): exercises integer, bytes and struct edge cases, whose limits
 #: differ by interpreter.
 __tier__ = 'ALL'
@@ -57,9 +55,6 @@ CASES = (
 
 class TestSchemaByteorder(unittest.TestCase):
     """Pin the shared byte-order helper and its use by both schemas."""
-
-    def setUp(self) -> None:
-        reimport_once_per_class(self)
 
     def _shared(self) -> 'object':
         return importlib.import_module(SHARED)

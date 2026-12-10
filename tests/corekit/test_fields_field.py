@@ -5,7 +5,7 @@ import sys
 import threading
 import unittest
 
-from tests._support import reimport_once_per_class, time_limit
+from tests._support import time_limit
 
 #: Test tier (#1958): exercises integer, bytes and struct edge cases, whose limits
 #: differ by interpreter.
@@ -47,8 +47,6 @@ class FieldBaseUnpackBoundsTests(unittest.TestCase):
     """
 
     def setUp(self) -> None:
-        reimport_once_per_class(self)
-
         from pcapkit.corekit.fields import field as field_module
         from pcapkit.corekit.fields.strings import BytesField
         from pcapkit.utilities.exceptions import FieldValueError
@@ -234,8 +232,6 @@ class FieldBaseCumulativePaddingBudgetTests(unittest.TestCase):
     """
 
     def setUp(self) -> None:
-        reimport_once_per_class(self)
-
         from pcapkit.corekit.fields import field as field_module
         from pcapkit.corekit.fields.strings import BytesField
         from pcapkit.utilities.exceptions import FieldValueError
@@ -642,8 +638,6 @@ class FieldBaseShortReadPaddingSideTests(unittest.TestCase):
     """
 
     def setUp(self) -> None:
-        reimport_once_per_class(self)
-
         from pcapkit.corekit.fields.numbers import (Int32Field, UInt16Field, UInt32Field,
                                                     UInt64Field)
         from pcapkit.corekit.fields.strings import BytesField
@@ -923,8 +917,6 @@ class FieldBaseLengthNegativeResolvedLengthTests(unittest.TestCase):
     """
 
     def setUp(self) -> None:
-        reimport_once_per_class(self)
-
         from pcapkit.corekit.fields.numbers import NumberField
         from pcapkit.corekit.fields.strings import BytesField
         from pcapkit.utilities.exceptions import ProtocolError

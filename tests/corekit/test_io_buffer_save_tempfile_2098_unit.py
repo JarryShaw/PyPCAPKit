@@ -21,7 +21,7 @@ import unittest
 import warnings
 from unittest import mock
 
-from tests._support import bootstrap_core_modules, collect_until, load_module, reimport_once_per_class
+from tests._support import bootstrap_core_modules, collect_until, load_module
 
 #: Test tier (#1958): exercises finalisation and stream semantics.
 __tier__ = 'ALL'
@@ -53,7 +53,6 @@ class TestBufferFile(unittest.TestCase):
     """The default buffer file reads back, and goes away with the reader."""
 
     def setUp(self) -> None:
-        reimport_once_per_class(self)
         bootstrap_core_modules()
         self.io_module = load_module('pcapkit.corekit.io', 'pcapkit/corekit/io.py')
         self.SeekableReader = self.io_module.SeekableReader
@@ -121,9 +120,6 @@ class Unseekable(io.RawIOBase):
 @unittest.skipUnless(HAS_RUNTIME, 'pcapkit runtime dependencies are not installed')
 class TestExtractorBufferFile(unittest.TestCase):
     """``StreamOptions(buffer_save=True)`` over a pipe leaves no temporary file behind."""
-
-    def setUp(self) -> None:
-        reimport_once_per_class(self)
 
     def test_an_extraction_removes_its_buffer_file(self) -> None:
         import pcapkit  # pylint: disable=import-outside-toplevel

@@ -53,9 +53,6 @@ class NestedPacketContextSemanticsTests(unittest.TestCase):
 
     """
 
-    def setUp(self) -> None:
-        reimport_once_per_class(self)
-
     def _make_schema_classes(self):
         """Outer/Inner pair mirroring ``CGAParametersOption``/``CGAParameter``.
 
@@ -242,7 +239,10 @@ class CGAParametersRegressionTests(unittest.TestCase):
     """
 
     def setUp(self) -> None:
-        reimport_once_per_class(self)
+        # The option's modifier is read as a CGAType, which mints a member for an
+        # unassigned value; a private import takes the new member, and restore=True
+        # puts the earlier import back for the classes after this one.
+        reimport_once_per_class(self, restore=True)
 
     def test_cga_parameters_option_parses_end_to_end(self) -> None:
         from pcapkit.const.mh.option import Option as Enum_Option

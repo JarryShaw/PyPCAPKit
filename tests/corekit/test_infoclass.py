@@ -4,8 +4,6 @@ import importlib.util
 import unittest
 from unittest import mock
 
-from tests._support import reimport_once_per_class
-
 #: Test tier (#1958): exercises metaclass, ABC or enum machinery, which differs by
 #: interpreter.
 __tier__ = 'ALL'
@@ -16,8 +14,6 @@ HAS_RUNTIME = all(importlib.util.find_spec(name) is not None for name in RUNTIME
 
 @unittest.skipUnless(HAS_RUNTIME, 'runtime dependencies not installed')
 class InfoClassTests(unittest.TestCase):
-    def setUp(self) -> None:
-        reimport_once_per_class(self)
 
     def test_finalised_annotated_info_generates_init_and_warns_once_final(self) -> None:
         from pcapkit.corekit.infoclass import Info, info_final
@@ -156,9 +152,6 @@ class OwnAnnotationsTests(unittest.TestCase):
         # ``A``'s ``a`` ahead of ``C``'s ``c``, i.e. ``(self, c, a, d)``.
         'Diamond': '(self, a, c, d)',
     }
-
-    def setUp(self) -> None:
-        reimport_once_per_class(self)
 
     @staticmethod
     def _signatures() -> dict[str, str]:

@@ -4,8 +4,6 @@ import collections
 import unittest
 from typing import TYPE_CHECKING
 
-from tests._support import reimport_once_per_class
-
 if TYPE_CHECKING:
     from typing import Any
 
@@ -22,8 +20,6 @@ class OptionFieldTests(unittest.TestCase):
     """
 
     def setUp(self) -> None:
-        reimport_once_per_class(self)
-
         from pcapkit.corekit.fields.collections import OptionField
         from pcapkit.corekit.fields.numbers import UInt16Field
         from pcapkit.corekit.fields.strings import BytesField, PaddingField
@@ -129,8 +125,6 @@ class OptionFieldForeignBaseSchemaTests(unittest.TestCase):
     """
 
     def setUp(self) -> None:
-        reimport_once_per_class(self)
-
         #: Every schema unpacked while parsing an option list, in order. The base
         #: schema appearing here is what distinguishes the full unpack from the
         #: shortcut.
@@ -285,9 +279,6 @@ class OptionFieldPackageDeclarationTests(unittest.TestCase):
 
     """
 
-    def setUp(self) -> None:
-        reimport_once_per_class(self)
-
     def test_no_declaration_in_the_package_falls_back(self) -> None:
         import pcapkit.all  # noqa: F401  (realises every schema declaration)
         from pcapkit.corekit.fields.collections import OptionField
@@ -303,7 +294,7 @@ class OptionFieldPackageDeclarationTests(unittest.TestCase):
         for cls in set(subclasses(Schema)):
             # Only this package's own declarations: a schema a test builds for
             # itself stays among the subclasses for as long as the import lives,
-            # and the whole class shares one import (#1065).
+            # and other test classes share that import.
             if cls.__module__.split('.')[0] != 'pcapkit':
                 continue
             for name, field in getattr(cls, '__fields__', {}).items():
@@ -334,9 +325,6 @@ class ListFieldSchemaItemTests(unittest.TestCase):
     declarations, since those are exactly the shape that hides the bug.
 
     """
-
-    def setUp(self) -> None:
-        reimport_once_per_class(self)
 
     def test_a_length_callback_is_honoured(self) -> None:
         """The per-item field's own resolved length must reach its schema.

@@ -8,15 +8,12 @@ as a short read. A payload field of a declared length the data ends inside recor
 one too. Either way the fields after it find the ``(name, octets read)`` pair in
 their packet as ``__short_read__``, as :issue:`2727` gives them any other field's.
 
-Each test imports :mod:`pcapkit` itself, after
-:func:`~tests._support.reimport_once_per_class`.
+Each test imports :mod:`pcapkit` itself.
 
 """
 
 import unittest
 import warnings
-
-from tests._support import reimport_once_per_class
 
 #: Test tier (#1958): hand-picked cases of one field type.
 __tier__ = 'ALL'
@@ -26,7 +23,6 @@ class ShortReadSeenAfterTests(unittest.TestCase):
     """A list short of its count, or a cut declared payload, is recorded and seen after it."""
 
     def setUp(self) -> None:
-        reimport_once_per_class(self)
         from pcapkit.corekit.fields.collections import ListField
         from pcapkit.corekit.fields.misc import PayloadField, SchemaField
         from pcapkit.corekit.fields.numbers import UInt8Field, UInt16Field

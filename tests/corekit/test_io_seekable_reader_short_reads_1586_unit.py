@@ -22,8 +22,6 @@ import io
 import unittest
 import warnings
 
-from tests._support import reimport_once_per_class
-
 #: Test tier (#1958): exercises stream and buffer semantics, which differ by
 #: interpreter.
 __tier__ = 'ALL'
@@ -61,9 +59,6 @@ class ShortReads(io.RawIOBase):
 
 class TestShortReads(unittest.TestCase):
     """A short answer from the stream is not the end of it."""
-
-    def setUp(self) -> None:
-        reimport_once_per_class(self)
 
     def reader(self, data: 'bytes' = DATA, chunk: 'int' = 3, size: 'int' = 16) -> 'object':
         from pcapkit.corekit.io import SeekableReader  # pylint: disable=import-outside-toplevel

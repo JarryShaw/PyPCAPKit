@@ -34,8 +34,6 @@ import unittest
 from typing import TYPE_CHECKING
 from unittest import mock
 
-from tests._support import reimport_once_per_class
-
 if TYPE_CHECKING:
     from typing import Any
 
@@ -57,8 +55,6 @@ class FieldCallUsesCopyDunderDirectlyTests(unittest.TestCase):
     """
 
     def setUp(self) -> None:
-        reimport_once_per_class(self)
-
         from pcapkit.corekit.fields.field import FieldBase
 
         self.FieldBase = FieldBase

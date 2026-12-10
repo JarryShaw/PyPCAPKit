@@ -62,8 +62,6 @@ import pathlib
 import re
 import unittest
 
-from tests._support import reimport_once_per_class
-
 #: Test tier (#1958): exercises the sentinels' exports and behaviour as well as the
 #: conventions page.
 __tier__ = 'ALL'
@@ -72,7 +70,7 @@ __tier__ = 'ALL'
 # plain-unittest ordering legs leave a freshly re-imported ``pcapkit`` in
 # ``sys.modules``, so a sentinel bound here would be the *old* import's object and
 # every ``assertIs`` against the canonical one would fail. The sentinels are read
-# through :func:`_sentinels` after :func:`~tests._support.reimport_once_per_class`.
+# through :func:`_sentinels` instead.
 
 #: Repository root, for the tests that read a file rather than import it.
 ROOT = pathlib.Path(__file__).resolve().parents[2]
@@ -112,13 +110,6 @@ def _sentinels() -> 'tuple[tuple[str, object, type], ...]':
         ('ABSENT', canonical.ABSENT, canonical.AbsentType),
         ('MISSING', canonical.MISSING, canonical.MissingType),
     )
-
-
-class _ReimportCase(unittest.TestCase):
-    """Base: give each test class one fresh ``pcapkit`` import (GitHub issue #1332)."""
-
-    def setUp(self) -> 'None':
-        reimport_once_per_class(self)
 
 
 def _expected_type_name(instance_name: 'str') -> 'str':
@@ -196,7 +187,7 @@ def _sentinel_table(section: 'str') -> 'dict[str, tuple[str | None, str | None]]
             for instance, type_cell, module_cell in rows}
 
 
-class SentinelExportTests(_ReimportCase):
+class SentinelExportTests(unittest.TestCase):
     """``__all__`` names the object and not the type, in the canonical module only."""
 
     def test_module_exports_neither_the_object_nor_the_type(self) -> 'None':
@@ -298,7 +289,7 @@ class SentinelExportTests(_ReimportCase):
                 self.assertNotIn('MISSING', _star_import(name))
 
 
-class SentinelPopulationTests(_ReimportCase):
+class SentinelPopulationTests(unittest.TestCase):
     """They follow the naming rule, and the docs say so."""
 
     def test_every_sentinel_follows_the_naming_convention(self) -> 'None':
@@ -439,7 +430,7 @@ class SentinelPopulationTests(_ReimportCase):
         self.assertEqual(rows, ['Instance'] + [f'``{name}``' for name, _, _ in _sentinels()])
 
 
-class SentinelBehaviourTests(_ReimportCase):
+class SentinelBehaviourTests(unittest.TestCase):
     """The per-sentinel differences
     :file:`docs/source/contributing/conventions/sentinel-convention.rst`
     documents.
@@ -514,7 +505,7 @@ class SentinelBehaviourTests(_ReimportCase):
         self.assertIn('seed=NO_VALUE', repr(option))
 
 
-class NoValueIsTheDocumentedFieldDefaultTests(_ReimportCase):
+class NoValueIsTheDocumentedFieldDefaultTests(unittest.TestCase):
     """Why the ruling reaches ``NO_VALUE`` at all.
 
     ``NO_VALUE``'s own comment in :mod:`pcapkit.corekit.fields.field` reads *"Default value

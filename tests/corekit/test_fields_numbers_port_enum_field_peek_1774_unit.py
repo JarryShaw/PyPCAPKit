@@ -19,8 +19,6 @@ import pickle
 import unittest
 from typing import TYPE_CHECKING
 
-from tests._support import reimport_once_per_class
-
 if TYPE_CHECKING:
     from typing import Any
 
@@ -34,9 +32,6 @@ PORT = 50000
 
 class PortEnumFieldPeekTests(unittest.TestCase):
     """The peek's reason, over every transport registry."""
-
-    def setUp(self) -> None:
-        reimport_once_per_class(self)
 
     def _protos(self) -> 'tuple[Any, ...]':
         from pcapkit.const.reg.apptype import TransportProtocol

@@ -6,14 +6,11 @@ parameter lists and IPv6-Route's Source Route each ran into
 :mod:`pcapkit.corekit.schema.entries`. Its refusal is a ``ProtocolError``, which a next-layer
 fallback keeps quiet (#2588); each protocol's own tests pin its message and that quiet.
 
-:mod:`pcapkit` is imported inside each test, after
-:func:`~tests._support.reimport_once_per_class`, not at module load.
+:mod:`pcapkit` is imported inside each test, not at module load.
 
 """
 
 import unittest
-
-from tests._support import reimport_once_per_class
 
 #: Test tier (#1958): pure-Python arithmetic on field values, which does not differ by
 #: interpreter.
@@ -22,9 +19,6 @@ __tier__ = 'LATEST'
 
 class WholeEntriesTests(unittest.TestCase):
     """Pin the shared remainder check and its message."""
-
-    def setUp(self) -> None:
-        reimport_once_per_class(self)
 
     def test_a_whole_number_of_entries_passes(self) -> None:
         from pcapkit.corekit.schema.entries import whole_entries
