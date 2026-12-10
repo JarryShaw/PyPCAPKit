@@ -14,12 +14,13 @@ capture cut's short read where the message ends inside an option, but none where
 one, as its frame declares no octet it lacks (#3417). Where pcapkit refuses the octets past the
 whole addresses, or the message ends inside the list's fixed fields, the list is read to its
 Length, cut at the message's end; where that is refused too, at an even Length, so is the frame,
-as is the capture cut. On its own, in a frame the capture cuts, and under every other value,
-such a message reads as before. tshark 5.0.0 reads the issue's frames "Malformed Packet", as
-``wireshark`` refuses them. Where Scapy is installed, it reads each case as the mimic does, on
-the release CI pins alone (#3404), but where pcapkit reads the list to its Length or refuses the
-frame, for the octets Scapy keeps as ``Raw``, read as options cut short, and for the Types Scapy
-frames by their fields, read by their Length (#3498). Every octet string is built here.
+as is the capture cut. On its own and under every other value, such a message reads as before,
+and where the capture cuts it, as held whole, whatever the frame declares past the capture
+(#3527). tshark 5.0.0 reads the issue's frames "Malformed Packet", as ``wireshark`` refuses
+them. Where Scapy is installed, it reads each case as the mimic does, on the release CI pins
+alone (#3404), but where pcapkit reads the list to its Length or refuses the frame, for the
+octets Scapy keeps as ``Raw``, read as options cut short, and for the Types Scapy frames by their
+fields, read by their Length (#3498). Every octet string is built here.
 
 """
 from __future__ import annotations
@@ -336,23 +337,22 @@ class PastTheMessageTests(PastTheMessageTestCase):
                 self.assertEqual((keys(layer.info), first(layer.info).addresses),
                                  (read, tuple(map(ipaddress.IPv6Address, addresses))))
 
-    def test_a_capture_cut_as_before(self) -> None:
-        """A capture cut inside a list whose Length runs past the message its frame declares, as before.
+    def test_a_capture_cut(self) -> None:
+        """A capture cut inside a list whose Length runs past the message its frame declares.
 
-        Where pcapkit refuses the octets past the whole addresses captured, the list read to its
-        Length is refused too, as unset refuses a Length overrunning the message.
+        It reads as the octets captured do held whole. Where pcapkit refuses the octets past the
+        whole addresses captured, the list is read to its Length, cut at the capture, though
+        unset refuses a Length overrunning the message (#3527).
 
         """
-        for held, _, _ in ISSUE:
+        for held, addresses, read in ISSUE:
             for end in (30, 36):
                 raw = ISSUE_RA + ISSUE_RDNSS[:held]
-                declared = len(ISSUE_RA) + end
                 with self.subTest(held=held, end=end), mimic('scapy'):
-                    if held in (10, 18):
-                        self.assert_refused(raw, declared)
-                        continue
-                    layer = self.read(raw, framed=True, declared=declared)[0]
-                    self.assertEqual(keys(layer.info), [25] if held == 2 else [25, 32])
+                    info = self.cut(raw, len(ISSUE_RA) + end)
+                    self.assertEqual(keys(info), read)
+                    self.assertEqual(first(info).addresses, tuple(map(ipaddress.IPv6Address, addresses)))
+                    self.assertEqual(info.options, self.whole(raw).options)
 
 
 class CostTests(PastTheMessageTestCase):
@@ -372,8 +372,8 @@ class CostTests(PastTheMessageTestCase):
 
 
 @unittest.skipUnless(HAS_SCAPY, 'scapy not installed')
-class TheInstalledScapyTests(PastTheMessageTestCase):
-    """Scapy itself reads each message as the mimic does, but for the departures the docstring lists."""
+class ScapyAgreementTestCase(PastTheMessageTestCase):
+    """Helpers: read a message by Scapy itself, and check the mimic reads it alike, on the pinned release alone."""
 
     def setUp(self) -> None:
         from scapy import VERSION
@@ -382,12 +382,16 @@ class TheInstalledScapyTests(PastTheMessageTestCase):
         skip_unless_pinned(self, 'scapy', VERSION)
 
     @staticmethod
-    def theirs(raw: bytes) -> 'list[Any]':
-        """``raw`` read by Scapy behind IPv6 declaring it whole, its layers past the message's fixed part."""
+    def theirs(raw: bytes, declared: 'Optional[int]' = None) -> 'list[Any]':
+        """``raw`` read by Scapy behind IPv6 declaring ``declared`` octets, or it whole.
+
+        Returns its layers past the message's fixed part.
+
+        """
         from scapy.layers.inet6 import IPv6
         from scapy.packet import NoPayload
 
-        frame = mld_ipv6(raw, len(raw))
+        frame = mld_ipv6(raw, len(raw) if declared is None else declared)
         packet = IPv6(frame)
         if bytes(packet) != frame:
             raise AssertionError(f'Scapy does not rebuild {frame.hex()}')
@@ -398,24 +402,20 @@ class TheInstalledScapyTests(PastTheMessageTestCase):
             layer = layer.payload
         return layers
 
-    def test_the_issue_frames(self) -> None:
-        from scapy.layers.inet6 import ICMPv6NDOptRDNSS, ICMPv6NDOptUnknown
-        from scapy.packet import Raw
+    def assert_as_scapy(self, raw: bytes, kind: int, length: int, held: int, ahead: 'list[int]',
+                        declared: 'Optional[int]' = None) -> None:
+        """``raw``, as :func:`ends` yields it, reads as Scapy reads it, but for the departures the docstring lists.
 
-        for (held, _, _), read in zip(ISSUE, ([Raw], [ICMPv6NDOptRDNSS, Raw], [ICMPv6NDOptRDNSS, Raw],
-                                              [ICMPv6NDOptRDNSS, ICMPv6NDOptUnknown])):
-            with self.subTest(held=held):
-                self.assertEqual([type(each) for each in self.theirs(ISSUE_RA + ISSUE_RDNSS[:held])], read)
+        Behind IPv6 declaring ``declared`` octets, or it whole.
 
-    def assert_as_scapy(self, raw: bytes, kind: int, length: int, held: int, ahead: 'list[int]') -> None:
-        """``raw``, as :func:`ends` yields it, reads as Scapy reads it, but for the departures the docstring lists."""
+        """
         from pcapkit.protocols.internet.icmpv6.protocol import ICMPv6
         from pcapkit.protocols.internet.ipv6.protocol import IPv6
         from scapy.packet import Raw
 
-        theirs = self.theirs(raw)
+        theirs = self.theirs(raw, declared)
         read = [None if isinstance(each, Raw) else int(each.type) for each in theirs]
-        frame = mld_ipv6(raw, len(raw))
+        frame = mld_ipv6(raw, len(raw) if declared is None else declared)
         with reported():
             layer = IPv6(io.BytesIO(frame), len(frame)).payload
         if not isinstance(layer, ICMPv6):
@@ -444,6 +444,20 @@ class TheInstalledScapyTests(PastTheMessageTestCase):
             # the octets Scapy keeps as ``Raw``, read as options by their Length, the last cut short
             self.assertIsInstance(theirs[-1], Raw)
             self.assertEqual(ours, [*read[:-1], *types(theirs[-1].load)])
+
+
+@unittest.skipUnless(HAS_SCAPY, 'scapy not installed')
+class TheInstalledScapyTests(ScapyAgreementTestCase):
+    """Scapy itself reads each message as the mimic does, but for the departures the docstring lists."""
+
+    def test_the_issue_frames(self) -> None:
+        from scapy.layers.inet6 import ICMPv6NDOptRDNSS, ICMPv6NDOptUnknown
+        from scapy.packet import Raw
+
+        for (held, _, _), read in zip(ISSUE, ([Raw], [ICMPv6NDOptRDNSS, Raw], [ICMPv6NDOptRDNSS, Raw],
+                                              [ICMPv6NDOptRDNSS, ICMPv6NDOptUnknown])):
+            with self.subTest(held=held):
+                self.assertEqual([type(each) for each in self.theirs(ISSUE_RA + ISSUE_RDNSS[:held])], read)
 
     def test_every_end(self) -> None:
         """Each of :func:`ends` reads as Scapy reads it, but for the departures the docstring lists."""

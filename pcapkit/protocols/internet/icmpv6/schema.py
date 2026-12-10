@@ -1140,11 +1140,16 @@ class NDOption(EnumSchema[Enum_NDOption]):
         Length, as Scapy reads the octets the message holds (:issue:`3498`). So
         is an RDNSS or Address List option of a message held whole, whose
         fields may run past it, read as cut there (:issue:`3499`), and any
-        other option of such a message (:issue:`3517`).
+        other option of such a message (:issue:`3517`). So is an RDNSS or
+        Address List option of a message the capture cuts, read again with its
+        list to its Length, which may run past the message its frame declares
+        (:issue:`3527`).
 
         """
         held = scapy_nd_option_reader.get() is not None and _scapy_refusals.get() is not None
-        if not frame_depth.get() or _scapy_cut_list.get() or held:
+        again = (not scapy_reads_captured.get() and _capture_cut(packet)
+                 and issubclass(cls, (AddressListOption, RDNSSOption)))
+        if not frame_depth.get() or _scapy_cut_list.get() or held or again:
             packet['__data_end__'] = True
 
 
@@ -1625,13 +1630,23 @@ class NDOptionField(OptionField[NDOption]):
             the area that Length declares, as where the capture cuts the message
             at its end (:issue:`3499`). Any other option whose fields or Length
             run past the message is read as cut at its end, as there too
-            (:issue:`3517`).
+            (:issue:`3517`). With no reader, while
+            :data:`~pcapkit.utilities.contextvars.scapy_reads_captured` is
+            false, an RDNSS or Address List option the capture cuts whose
+            Length runs past the message its frame declares is read to that
+            Length by :meth:`_scapy_read_to_length`, cut at the capture, as one
+            whose Length fits the message is (:issue:`3527`).
 
         .. versionadded:: 1.10.0
 
         """
         reader, refusals = scapy_nd_option_reader.get(), _scapy_refusals.get()
         if reader is None or refusals is None:
+            # NOTE: Read again to its Length, a list the capture cuts reads as it does where that Length fits
+            # the message its frame declares, the octets declared past the capture deciding nothing (#3527).
+            if (not scapy_reads_captured.get() and _capture_cut(packet) and _scapy_list_past(option, length)
+                    and (file.short or '__short_read__' in option.__dict__)):
+                return self._scapy_read_to_length(file, schema, packet, offset, length, where)
             return super()._read_by_length(file, option, schema, packet, offset, length, where)
         probed, end = _scapy_probed.get(), _scapy_list_end.get()
         if end is not None:
@@ -1747,7 +1762,8 @@ class NDOptionField(OptionField[NDOption]):
             again from ``offset`` with the addresses its Length declares, the
             end of the message a cut, as unset reads a list the capture cuts,
             silently (:issue:`3450`); the rest of the list reads past the end
-            of the data as cut there (:issue:`3499`).
+            of the data as cut there (:issue:`3499`). In a message the capture
+            cuts, the end of the message is the capture's (:issue:`3527`).
 
         Raises:
             ProtocolError: If the message ends inside the octets its Length
