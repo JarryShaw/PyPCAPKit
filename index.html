@@ -748,27 +748,94 @@ user-local <code class="file docutils literal notranslate"><span class="pre">Pip
 pipenv<span class="w"> </span>install<span class="w"> </span>--skip-lock<span class="w"> </span>--dev
 </pre></div>
 </div>
-<p>The optional engines and addons install as extras:</p>
-<div class="highlight-shell notranslate"><div class="highlight"><pre><span></span><span class="c1"># for DPKT only</span>
-pip<span class="w"> </span>install<span class="w"> </span>pypcapkit<span class="o">[</span>DPKT<span class="o">]</span>
-<span class="c1"># for Scapy only</span>
-pip<span class="w"> </span>install<span class="w"> </span>pypcapkit<span class="o">[</span>Scapy<span class="o">]</span>
-<span class="c1"># for PyShark only</span>
-pip<span class="w"> </span>install<span class="w"> </span>pypcapkit<span class="o">[</span>PyShark<span class="o">]</span>
-<span class="c1"># for PyPCAPFile only</span>
-pip<span class="w"> </span>install<span class="w"> </span>pypcapkit<span class="o">[</span>PyPCAPFile<span class="o">]</span>
-<span class="c1"># for PyPCAP only -- builds from source, see below</span>
-pip<span class="w"> </span>install<span class="w"> </span>pypcapkit<span class="o">[</span>PyPCAP<span class="o">]</span>
-<span class="c1"># for pcap-ct only -- pure Python, works on 3.12+; never alongside PyPCAP</span>
-pip<span class="w"> </span>install<span class="w"> </span>pypcapkit<span class="o">[</span>PCAP_CT<span class="o">]</span>
-<span class="c1"># for ESP decryption and HIP signature verification</span>
-pip<span class="w"> </span>install<span class="w"> </span>pypcapkit<span class="o">[</span>crypto<span class="o">]</span>
-<span class="c1"># every core addon -- CLI display, ESP decryption, HIP signatures and</span>
-<span class="c1"># NGAP decoding; no engine above is included</span>
-pip<span class="w"> </span>install<span class="w"> </span>pypcapkit<span class="o">[</span>all<span class="o">]</span>
-<span class="c1"># or explicitly</span>
-pip<span class="w"> </span>install<span class="w"> </span>pypcapkit<span class="w"> </span>emoji<span class="w"> </span>cryptography<span class="w"> </span>pycrate
+<p>From conda, one <code class="docutils literal notranslate"><span class="pre">noarch</span></code> package serves every platform and Python, with the
+core functionality alone (<a class="extlink-issue reference external" href="https://github.com/JarryShaw/PyPCAPKit/issues/3133">#3133</a>). Its run requirements come from
+conda-forge:</p>
+<div class="highlight-shell notranslate"><div class="highlight"><pre><span></span>conda<span class="w"> </span>install<span class="w"> </span>-c<span class="w"> </span>jarryshaw<span class="w"> </span>-c<span class="w"> </span>conda-forge<span class="w"> </span>pypcapkit
 </pre></div>
+</div>
+<p>An optional feature takes its package from <code class="docutils literal notranslate"><span class="pre">pip</span></code> in that environment, which
+<a class="reference internal" href="pcapkit/index.html#module-pcapkit" title="pcapkit"><code class="xref py py-mod docutils literal notranslate"><span class="pre">pcapkit</span></code></a> uses ahead of what it vendors. Naming the package installs that
+alone; an extra, such as <code class="docutils literal notranslate"><span class="pre">pypcapkit[crypto]</span></code>, also installs the vendored
+<code class="docutils literal notranslate"><span class="pre">dictdumper</span></code> and <code class="docutils literal notranslate"><span class="pre">tbtrim</span></code> again from PyPI:</p>
+<div class="highlight-shell notranslate"><div class="highlight"><pre><span></span><span class="c1"># NGAP decoding, ESP decryption, HIP signatures and the CLI display</span>
+pip<span class="w"> </span>install<span class="w"> </span>pycrate<span class="w"> </span>cryptography<span class="w"> </span>emoji
+<span class="c1"># an engine, such as DPKT</span>
+pip<span class="w"> </span>install<span class="w"> </span>dpkt
+</pre></div>
+</div>
+<section id="extras">
+<span id="id1"></span><h3>Extras<a class="headerlink" href="#extras" title="Link to this heading">¶</a></h3>
+<p>The optional features and the third-party engines install as extras, several at
+once if needed:</p>
+<div class="highlight-shell notranslate"><div class="highlight"><pre><span></span>pip<span class="w"> </span>install<span class="w"> </span><span class="s2">"pypcapkit[DPKT,crypto]"</span>
+</pre></div>
+</div>
+<div class="table-wrapper colwidths-given docutils container">
+<table class="docutils align-default">
+<colgroup>
+<col style="width: 14.0%" />
+<col style="width: 40.0%" />
+<col style="width: 46.0%" />
+</colgroup>
+<thead>
+<tr class="row-odd"><th class="head"><p>Extra</p></th>
+<th class="head"><p>Installs</p></th>
+<th class="head"><p>For</p></th>
+</tr>
+</thead>
+<tbody>
+<tr class="row-even"><td><p><code class="docutils literal notranslate"><span class="pre">cli</span></code></p></td>
+<td><p><a class="reference external" href="https://carpedm20.github.io/emoji/docs/"><code class="docutils literal notranslate"><span class="pre">emoji</span></code></a></p></td>
+<td><p>emoji in the <code class="docutils literal notranslate"><span class="pre">--verbose</span></code> messages of
+<a class="reference internal" href="pcapkit/index.html#module-pcapkit.__main__" title="pcapkit.__main__"><code class="xref py py-mod docutils literal notranslate"><span class="pre">pcapkit-cli</span></code></a>, which are plain text without it</p></td>
+</tr>
+<tr class="row-odd"><td><p><code class="docutils literal notranslate"><span class="pre">crypto</span></code></p></td>
+<td><p><code class="docutils literal notranslate"><span class="pre">cryptography&gt;=3.4</span></code>, capped <code class="docutils literal notranslate"><span class="pre">&lt;46</span></code> on PyPy older than 3.11</p></td>
+<td><p>decrypting <a class="reference internal" href="pcapkit/protocols/internet/esp.html#esp-algorithm-support"><span class="std std-ref">ESP</span></a> payloads, and verifying
+<a class="reference internal" href="pcapkit/protocols/internet/hip.html"><span class="doc">HIP</span></a> signatures</p></td>
+</tr>
+<tr class="row-even"><td><p><code class="docutils literal notranslate"><span class="pre">NGAP</span></code></p></td>
+<td><p><a class="reference external" href="https://github.com/pycrate-org/pycrate"><code class="docutils literal notranslate"><span class="pre">pycrate</span></code></a></p></td>
+<td><p>decoding and constructing <a class="reference internal" href="pcapkit/protocols/application/ngap.html"><span class="doc">NGAP</span></a>
+messages</p></td>
+</tr>
+<tr class="row-odd"><td><p><code class="docutils literal notranslate"><span class="pre">all</span></code></p></td>
+<td><p>the requirements of <code class="docutils literal notranslate"><span class="pre">cli</span></code>, <code class="docutils literal notranslate"><span class="pre">crypto</span></code> and <code class="docutils literal notranslate"><span class="pre">NGAP</span></code></p></td>
+<td><p>those features together, without any engine</p></td>
+</tr>
+<tr class="row-even"><td><p><code class="docutils literal notranslate"><span class="pre">DPKT</span></code></p></td>
+<td><p><a class="reference external" href="https://dpkt.readthedocs.io"><code class="docutils literal notranslate"><span class="pre">dpkt</span></code></a></p></td>
+<td><p>extracting with
+<a class="reference internal" href="pcapkit/foundation/engines/3rdparty.html#pcapkit.foundation.engines.dpkt.DPKT" title="pcapkit.foundation.engines.dpkt.DPKT"><code class="xref py py-class docutils literal notranslate"><span class="pre">engine='dpkt'</span></code></a></p></td>
+</tr>
+<tr class="row-odd"><td><p><code class="docutils literal notranslate"><span class="pre">Scapy</span></code></p></td>
+<td><p><code class="docutils literal notranslate"><span class="pre">scapy&gt;=2.6.0</span></code></p></td>
+<td><p>extracting with
+<a class="reference internal" href="pcapkit/foundation/engines/3rdparty.html#pcapkit.foundation.engines.scapy.Scapy" title="pcapkit.foundation.engines.scapy.Scapy"><code class="xref py py-class docutils literal notranslate"><span class="pre">engine='scapy'</span></code></a></p></td>
+</tr>
+<tr class="row-even"><td><p><code class="docutils literal notranslate"><span class="pre">PyShark</span></code></p></td>
+<td><p><a class="reference external" href="https://kiminewt.github.io/pyshark"><code class="docutils literal notranslate"><span class="pre">pyshark</span></code></a></p></td>
+<td><p>extracting with
+<a class="reference internal" href="pcapkit/foundation/engines/3rdparty.html#pcapkit.foundation.engines.pyshark.PyShark" title="pcapkit.foundation.engines.pyshark.PyShark"><code class="xref py py-class docutils literal notranslate"><span class="pre">engine='pyshark'</span></code></a></p></td>
+</tr>
+<tr class="row-odd"><td><p><code class="docutils literal notranslate"><span class="pre">PyPCAP</span></code></p></td>
+<td><p><a class="reference external" href="https://github.com/pynetwork/pypcap"><code class="docutils literal notranslate"><span class="pre">pypcap</span></code></a>, on Python 3.11 or older</p></td>
+<td><p>extracting with
+<a class="reference internal" href="pcapkit/foundation/engines/3rdparty.html#pcapkit.foundation.engines.pypcap.PyPCAP" title="pcapkit.foundation.engines.pypcap.PyPCAP"><code class="xref py py-class docutils literal notranslate"><span class="pre">engine='pypcap'</span></code></a></p></td>
+</tr>
+<tr class="row-even"><td><p><code class="docutils literal notranslate"><span class="pre">PCAP_CT</span></code></p></td>
+<td><p><code class="docutils literal notranslate"><span class="pre">pcap-ct&gt;=1.3.0b3</span></code> and <code class="docutils literal notranslate"><span class="pre">libpcap&gt;=1.11.0b29</span></code>, on Python 3.10 or later</p></td>
+<td><p>extracting with
+<a class="reference internal" href="pcapkit/foundation/engines/3rdparty.html#pcapkit.foundation.engines.pcap_ct.PCAP_CT" title="pcapkit.foundation.engines.pcap_ct.PCAP_CT"><code class="xref py py-class docutils literal notranslate"><span class="pre">engine='pcap_ct'</span></code></a></p></td>
+</tr>
+<tr class="row-odd"><td><p><code class="docutils literal notranslate"><span class="pre">PyPCAPFile</span></code></p></td>
+<td><p><a class="reference external" href="https://github.com/kisom/pypcapfile"><code class="docutils literal notranslate"><span class="pre">pypcapfile</span></code></a>, on Python 3.11 or older</p></td>
+<td><p>extracting with
+<a class="reference internal" href="pcapkit/foundation/engines/3rdparty.html#pcapkit.foundation.engines.pypcapfile.PyPCAPFile" title="pcapkit.foundation.engines.pypcapfile.PyPCAPFile"><code class="xref py py-class docutils literal notranslate"><span class="pre">engine='pypcapfile'</span></code></a></p></td>
+</tr>
+</tbody>
+</table>
 </div>
 <div class="admonition important">
 <p class="admonition-title">Important</p>
@@ -798,28 +865,50 @@ distributions and the winner, but cannot undo it.</p>
 <p>Some engines need more than a <code class="docutils literal notranslate"><span class="pre">pip</span> <span class="pre">install</span></code> – a <strong class="program">tshark</strong> binary, a C
 compiler and the <a class="reference external" href="https://www.tcpdump.org">libpcap</a> headers, or an older interpreter.
 <a class="reference internal" href="engines.html#engine-prerequisites"><span class="std std-ref">Engine Prerequisites</span></a> gives each constraint and its reason.</p>
-<p>The CLI needs the <code class="docutils literal notranslate"><span class="pre">cli</span></code> extra:</p>
-<div class="highlight-shell notranslate"><div class="highlight"><pre><span></span>pip<span class="w"> </span>install<span class="w"> </span>pypcapkit<span class="o">[</span>cli<span class="o">]</span>
-<span class="c1"># or explicitly</span>
-pip<span class="w"> </span>install<span class="w"> </span>pypcapkit<span class="w"> </span>emoji
-</pre></div>
+<p>The remaining extras are for working on <a class="reference internal" href="pcapkit/index.html#module-pcapkit" title="pcapkit"><code class="xref py py-mod docutils literal notranslate"><span class="pre">pcapkit</span></code></a> itself:</p>
+<div class="table-wrapper colwidths-given docutils container">
+<table class="docutils align-default">
+<colgroup>
+<col style="width: 14.0%" />
+<col style="width: 40.0%" />
+<col style="width: 46.0%" />
+</colgroup>
+<thead>
+<tr class="row-odd"><th class="head"><p>Extra</p></th>
+<th class="head"><p>Installs</p></th>
+<th class="head"><p>For</p></th>
+</tr>
+</thead>
+<tbody>
+<tr class="row-even"><td><p><code class="docutils literal notranslate"><span class="pre">vendor</span></code></p></td>
+<td><p><code class="docutils literal notranslate"><span class="pre">requests[socks]</span></code>, <code class="docutils literal notranslate"><span class="pre">beautifulsoup4[html5lib]</span></code> and <a class="reference external" href="https://github.com/pycrate-org/pycrate"><code class="docutils literal notranslate"><span class="pre">pycrate</span></code></a></p></td>
+<td><p>the <a class="reference internal" href="pcapkit/vendor/index.html#module-pcapkit.vendor" title="pcapkit.vendor"><code class="xref py py-mod docutils literal notranslate"><span class="pre">pcapkit.vendor</span></code></a> crawlers, run as <strong class="program">pcapkit-vendor</strong>,
+which regenerate <a class="reference internal" href="pcapkit/const/index.html#module-pcapkit.const" title="pcapkit.const"><code class="xref py py-mod docutils literal notranslate"><span class="pre">pcapkit.const</span></code></a></p></td>
+</tr>
+<tr class="row-odd"><td><p><code class="docutils literal notranslate"><span class="pre">dev</span></code></p></td>
+<td><p><a class="reference external" href="https://dpkt.readthedocs.io"><code class="docutils literal notranslate"><span class="pre">dpkt</span></code></a>, <code class="docutils literal notranslate"><span class="pre">scapy&gt;=2.6.0</span></code>, <a class="reference external" href="https://kiminewt.github.io/pyshark"><code class="docutils literal notranslate"><span class="pre">pyshark</span></code></a>, <a class="reference external" href="https://github.com/kisom/pypcapfile"><code class="docutils literal notranslate"><span class="pre">pypcapfile</span></code></a> on Python 3.11 or
+older, <code class="docutils literal notranslate"><span class="pre">requests[socks]</span></code> and <code class="docutils literal notranslate"><span class="pre">beautifulsoup4[html5lib]</span></code></p></td>
+<td><p>pylint, mypy and autodoc, which resolve the engine and crawler imports;
+installed as <code class="docutils literal notranslate"><span class="pre">.[all,dev]</span></code></p></td>
+</tr>
+<tr class="row-even"><td><p><code class="docutils literal notranslate"><span class="pre">docs</span></code></p></td>
+<td><p><code class="docutils literal notranslate"><span class="pre">Sphinx&gt;=7.3</span></code>, <code class="docutils literal notranslate"><span class="pre">furo</span></code>, <code class="docutils literal notranslate"><span class="pre">sphinx-autodoc-typehints</span></code> pinned to the
+version in <code class="file docutils literal notranslate"><span class="pre">docs/requirements.txt</span></code>, <code class="docutils literal notranslate"><span class="pre">sphinxext-opengraph</span></code>,
+<code class="docutils literal notranslate"><span class="pre">sphinx-copybutton</span></code>, <code class="docutils literal notranslate"><span class="pre">sphinxcontrib-mermaid</span></code>, <code class="docutils literal notranslate"><span class="pre">typing-extensions</span></code>
+and <code class="docutils literal notranslate"><span class="pre">mypy-extensions</span></code></p></td>
+<td><p>building these docs, and the tests that run Sphinx</p></td>
+</tr>
+<tr class="row-odd"><td><p><code class="docutils literal notranslate"><span class="pre">test</span></code></p></td>
+<td><p><code class="docutils literal notranslate"><span class="pre">pytest&gt;=8</span></code>, <code class="docutils literal notranslate"><span class="pre">pytest-xdist&gt;=3.6.1</span></code>, <code class="docutils literal notranslate"><span class="pre">pytest-timeout</span></code>,
+<code class="docutils literal notranslate"><span class="pre">typing-extensions</span></code>, <a class="reference external" href="https://requests.readthedocs.io"><code class="docutils literal notranslate"><span class="pre">requests</span></code></a>, <code class="docutils literal notranslate"><span class="pre">beautifulsoup4</span></code>, <code class="docutils literal notranslate"><span class="pre">isort</span></code>,
+<code class="docutils literal notranslate"><span class="pre">PyYAML</span></code> and <code class="docutils literal notranslate"><span class="pre">markdown-it-py</span></code>, with <code class="docutils literal notranslate"><span class="pre">psutil</span></code> and <code class="docutils literal notranslate"><span class="pre">lxml</span></code> on
+CPython only</p></td>
+<td><p>running <a class="reference internal" href="contributing/testing.html"><span class="doc">the test suite</span></a></p></td>
+</tr>
+</tbody>
+</table>
 </div>
-<p>From conda, one <code class="docutils literal notranslate"><span class="pre">noarch</span></code> package serves every platform and Python, with the
-core functionality alone (<a class="extlink-issue reference external" href="https://github.com/JarryShaw/PyPCAPKit/issues/3133">#3133</a>). Its run requirements come from
-conda-forge:</p>
-<div class="highlight-shell notranslate"><div class="highlight"><pre><span></span>conda<span class="w"> </span>install<span class="w"> </span>-c<span class="w"> </span>jarryshaw<span class="w"> </span>-c<span class="w"> </span>conda-forge<span class="w"> </span>pypcapkit
-</pre></div>
-</div>
-<p>An optional feature takes its package from <code class="docutils literal notranslate"><span class="pre">pip</span></code> in that environment, which
-<a class="reference internal" href="pcapkit/index.html#module-pcapkit" title="pcapkit"><code class="xref py py-mod docutils literal notranslate"><span class="pre">pcapkit</span></code></a> uses ahead of what it vendors. Naming the package installs that
-alone; an extra, such as <code class="docutils literal notranslate"><span class="pre">pypcapkit[crypto]</span></code>, also installs the vendored
-<code class="docutils literal notranslate"><span class="pre">dictdumper</span></code> and <code class="docutils literal notranslate"><span class="pre">tbtrim</span></code> again from PyPI:</p>
-<div class="highlight-shell notranslate"><div class="highlight"><pre><span></span><span class="c1"># NGAP decoding, ESP decryption, HIP signatures and the CLI display</span>
-pip<span class="w"> </span>install<span class="w"> </span>pycrate<span class="w"> </span>cryptography<span class="w"> </span>emoji
-<span class="c1"># an engine, such as DPKT</span>
-pip<span class="w"> </span>install<span class="w"> </span>dpkt
-</pre></div>
-</div>
+</section>
 </section>
 <section id="documentation-versions">
 <h2>Documentation Versions<a class="headerlink" href="#documentation-versions" title="Link to this heading">¶</a></h2>
@@ -916,7 +1005,10 @@ pip<span class="w"> </span>install<span class="w"> </span>dpkt
 <li><a class="reference internal" href="#engine-comparison">Engine Comparison</a></li>
 </ul>
 </li>
-<li><a class="reference internal" href="#installation">Installation</a></li>
+<li><a class="reference internal" href="#installation">Installation</a><ul>
+<li><a class="reference internal" href="#extras">Extras</a></li>
+</ul>
+</li>
 <li><a class="reference internal" href="#documentation-versions">Documentation Versions</a></li>
 <li><a class="reference internal" href="#indices-and-tables">Indices and Tables</a></li>
 </ul>
