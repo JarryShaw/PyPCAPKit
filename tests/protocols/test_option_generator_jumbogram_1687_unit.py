@@ -29,7 +29,7 @@ import warnings
 from typing import TYPE_CHECKING
 from unittest import mock
 
-from tests._support import load_source, time_limit
+from tests._support import HAS_SCAPY, load_source, time_limit
 from tests._tiers import ROOT
 
 if TYPE_CHECKING:
@@ -41,8 +41,6 @@ __tier__ = 'LATEST'
 
 RUNTIME_DEPS = ('tbtrim', 'aenum', 'chardet', 'dictdumper')
 HAS_RUNTIME = all(importlib.util.find_spec(name) is not None for name in RUNTIME_DEPS)
-HAS_SCAPY = importlib.util.find_spec('scapy') is not None
-
 #: The Jumbo Payload Length the case has to carry: the least a jumbogram may,
 #: one above what the 16-bit Payload Length holds (:rfc:`2675#section-2`).
 JUMBO_LEN = 65536

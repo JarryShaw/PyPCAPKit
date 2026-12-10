@@ -18,13 +18,11 @@ The helper itself is checked last. Every octet string is built here.
 """
 from __future__ import annotations
 
-import contextlib
 import struct
 import unittest
 from typing import TYPE_CHECKING, NamedTuple
-from unittest import mock
 
-from tests._support import reimport_once_per_class
+from tests._support import VALUES, mimic, reimport_once_per_class
 from tests.protocols._rebuild import reported
 
 if TYPE_CHECKING:
@@ -33,23 +31,11 @@ if TYPE_CHECKING:
 #: Test tier (#1958): one process variable's switch and pure-Python round trips, interpreter-independent.
 __tier__ = 'LATEST'
 
-#: Every ``PCAPKIT_MIMIC`` value.
-VALUES = (None, 'wireshark', 'dpkt', 'scapy')
-
 #: What a refused construction says, after the item's alias and code.
 REFUSED = r'__declared__ [0-9a-f]* (reads|rebuilds as|fails to read)'
 
 #: What PCAP-NG warns of a Packet Block, on a parse and a construction alike.
 OBSOLETE = 'PCAP-NG: Packet Block has been obsolete!'
-
-
-@contextlib.contextmanager
-def mimic(value: 'Optional[str]') -> 'Iterator[None]':
-    """Set :data:`pcapkit.utilities.config.MIMIC` to ``value``."""
-    from pcapkit.utilities import config
-
-    with mock.patch.object(config, 'MIMIC', value):
-        yield
 
 
 def warned(messages: 'list[str]') -> 'list[str]':
@@ -447,8 +433,9 @@ class TLSTests(DeclaredTestCase):
         """A ``KeyShareServerHello`` keeping the octets of another entry is refused, as is one keeping
         too few for any; under ``dpkt`` and ``scapy``, which read octets after the entry silently, one
         keeping them builds, as a construction from its octets does (#3474)."""
+        from tests.protocols.application._tls import ext
         from tests.protocols.application.test_tls_server_share_trailing_octets_3474_unit import (
-            P256, SELECT, X25519, ext, server_hello, tls_record)
+            P256, SELECT, X25519, server_hello, tls_record)
 
         from pcapkit.corekit.schema.declared_length import keep_declared
         from pcapkit.protocols.application.ssl.data import KeyShareEntry, KeyShareServerHello
@@ -469,14 +456,14 @@ class TLSTests(DeclaredTestCase):
     def test_a_status_request(self) -> None:
         """Under ``scapy``, an ``OCSPStatusRequest`` keeping octets that read as another request is
         refused, and one keeping its own builds; every other value refuses any it keeps (#3351)."""
+        from tests.protocols.application._tls import ext
         from tests.protocols.application.test_tls_responder_id_list_scapy_3351_unit import (DECLARED,
-                                                                                            _client_hello, _ext,
-                                                                                            model)
+                                                                                            _client_hello, model)
 
         from pcapkit.protocols.application.tls.protocol import TLS
 
         _, request, responders, extensions = DECLARED[0]
-        wire = _client_hello(_ext(5, b'\x01' + request))
+        wire = _client_hello(ext(5, b'\x01' + request))
         with mimic('scapy'):
             content = TLS(wire, len(wire)).info.content
 

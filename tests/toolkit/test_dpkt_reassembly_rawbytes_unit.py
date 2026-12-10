@@ -34,9 +34,8 @@ import tempfile
 import unittest
 import warnings
 
-from tests._support import close_extractor, reimport_once_per_class, sample_path
+from tests._support import HAS_DPKT, close_extractor, reimport_once_per_class, sample_path
 
-HAS_DPKT = importlib.util.find_spec('dpkt') is not None
 RUNTIME_DEPS = ('tbtrim', 'aenum', 'chardet', 'dictdumper')
 HAS_RUNTIME = all(importlib.util.find_spec(name) is not None for name in RUNTIME_DEPS)
 

@@ -20,21 +20,18 @@ import re
 import unittest
 import warnings
 from typing import TYPE_CHECKING
-from unittest import mock
 
-from tests._support import reimport_once_per_class
+from tests._support import VALUES, mimic, reimport_once_per_class
 from tests.foundation import _roundtrip as wire
 
 if TYPE_CHECKING:
-    from typing import Any, Iterator, Optional
+    from typing import Any, Iterator
 
 #: Test tier (#1958): one header's value rule under a process variable, pure Python.
 __tier__ = 'LATEST'
 
 #: A TCP segment of 20 octets.
 TCP = wire.tcp(b'', seq=1, ack=1)
-#: Every value of ``PCAPKIT_MIMIC``, unset first.
-VALUES = (None, 'wireshark', 'dpkt', 'scapy')
 
 
 def rpl(hdr_ext_len: int, cmpr_i: int, cmpr_e: int, pad: int) -> bytes:
@@ -51,15 +48,6 @@ SHORT = rpl(2, 0, 0, 4)
 #: What each rule reports.
 PAD = 'IPv6-Route: [TypeNo 3] invalid format: Pad {} with CmprI and CmprE both 0'
 COUNT = 'IPv6-Route: [TypeNo 3] invalid format: Hdr Ext Len {} gives no whole number of addresses'
-
-
-@contextlib.contextmanager
-def mimic(value: 'Optional[str]') -> 'Iterator[None]':
-    """Set :data:`pcapkit.utilities.config.MIMIC` to ``value``."""
-    from pcapkit.utilities import config
-
-    with mock.patch.object(config, 'MIMIC', value):
-        yield
 
 
 @contextlib.contextmanager

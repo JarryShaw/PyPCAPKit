@@ -21,20 +21,17 @@ Every case builds its own octets, so this belongs to the unit tier.
 """
 from __future__ import annotations
 
-import importlib.util
 import unittest
 from typing import TYPE_CHECKING
 from unittest import mock
 
-from tests._support import reimport_once_per_class
+from tests._support import HAS_SCAPY, reimport_once_per_class
 
 if TYPE_CHECKING:
     from typing import Any
 
 #: Test tier (#1958): a per-protocol field-by-field table.
 __tier__ = 'LATEST'
-
-HAS_SCAPY = importlib.util.find_spec('scapy') is not None
 
 #: SCTP common header with a zero checksum.
 HEADER = '138813891122334400000000'

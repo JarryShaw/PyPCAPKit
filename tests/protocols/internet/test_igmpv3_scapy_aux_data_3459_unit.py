@@ -16,16 +16,15 @@ is built here, so this is the unit tier.
 """
 from __future__ import annotations
 
-import importlib.util
 import io
 import ipaddress
 import unittest
 from typing import TYPE_CHECKING
 
-from tests._support import reimport_once_per_class, skip_unless_pinned
+from tests._support import HAS_SCAPY, mimic, reimport_once_per_class, skip_unless_pinned
 from tests.foundation import _roundtrip as wire
 from tests.protocols._rebuild import reported
-from tests.protocols.internet.test_igmpv3_report_additional_data_3452_unit import LEADING, mimic, record, report
+from tests.protocols.internet.test_igmpv3_report_additional_data_3452_unit import LEADING, record, report
 from tests.protocols.internet.test_igmpv3_report_count_past_records_3458_unit import head, once, words
 
 if TYPE_CHECKING:
@@ -34,8 +33,6 @@ if TYPE_CHECKING:
 #: Test tier (#1958): one process variable's switch at one site, interpreter-independent
 #: pure Python.
 __tier__ = 'LATEST'
-
-HAS_SCAPY = importlib.util.find_spec('scapy') is not None
 
 #: The values other than ``scapy``.
 OTHERS = (None, 'dpkt', 'wireshark')

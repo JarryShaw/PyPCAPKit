@@ -29,7 +29,7 @@ import warnings
 from typing import TYPE_CHECKING
 from unittest import mock
 
-from tests._support import close_extractor, reimport_once_per_class
+from tests._support import HAS_DPKT, close_extractor, reimport_once_per_class
 from tests.foundation import _roundtrip as wire
 from tests.toolkit import test_pypcapfile_unit as pypcapfile_unit
 
@@ -38,8 +38,6 @@ if TYPE_CHECKING:
 
 HAS_RUNTIME = all(importlib.util.find_spec(name) is not None
                   for name in ('tbtrim', 'aenum', 'chardet', 'dictdumper'))
-HAS_DPKT = importlib.util.find_spec('dpkt') is not None
-
 #: Microseconds past ``ts_sec=1`` of the timestamp #1668 measured.
 FRAC_US = 3691
 #: Fractions of the sweep, 415 microsecond and 415 nanosecond counts drawn with

@@ -19,8 +19,8 @@ from __future__ import annotations
 
 import unittest
 
+from tests._support import mimic
 from tests.protocols.internet.test_icmpv6_nd_declared_short_3516_unit import DeclaredShortTestCase
-from tests.protocols.internet.test_icmpv6_scapy_address_lists_3407_unit import mimic
 
 #: Test tier (#1958): one process variable's switch at one site, and a sweep of every declared
 #: end, interpreter-independent pure Python.

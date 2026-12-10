@@ -11,7 +11,7 @@ enumeration with no per-entry handler, in wire order, in one of three tables:
 ``FORMATLESS`` those an experimental or private-use range, or the registry's own
 Reserved or Unassigned entry, leaves without a format, each citing it; ``WONTFIX``
 those an issue closed as not planned, each with its issue; and ``UNDISSECTED`` the
-rest, so #3008 is done once only the other two are left. Each filed code must
+rest, the codes still waiting for a handler. Each filed code must
 round-trip byte for byte through the family's generic reader. The module fails when a
 code gains or loses a handler or the crawler adds one, and names itself as the file to
 change.

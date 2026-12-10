@@ -36,14 +36,14 @@ import unittest
 from typing import TYPE_CHECKING
 from unittest import mock
 
-from tests._support import skip_unless_pinned
+from tests._support import HAS_SCAPY, OTHERS, mimic, skip_unless_pinned
 from tests.protocols._rebuild import reported
 from tests.protocols.internet.test_icmpv6_dnssl_wireshark_name_3304_unit import MTU, RA
 from tests.protocols.internet.test_icmpv6_mld_2812_unit import ipv6 as mld_ipv6
 from tests.protocols.internet.test_icmpv6_mldv2_scapy_capture_cut_3436_unit import CaptureCutTestCase
 from tests.protocols.internet.test_icmpv6_nd_scapy_capture_cut_3450_unit import (LISTS, SOLICITATION, first, keys,
                                                                                  option, types)
-from tests.protocols.internet.test_icmpv6_scapy_address_lists_3407_unit import HAS_SCAPY, SLLA, mimic
+from tests.protocols.internet.test_icmpv6_scapy_address_lists_3407_unit import SLLA
 
 if TYPE_CHECKING:
     from typing import Any, Callable, Iterator, Optional
@@ -51,9 +51,6 @@ if TYPE_CHECKING:
 #: Test tier (#1958): one process variable's switch at two sites, and a sweep of every Type
 #: octet, interpreter-independent pure Python.
 __tier__ = 'LATEST'
-
-#: The values other than ``scapy``.
-OTHERS = (None, 'wireshark', 'dpkt')
 
 #: An Inverse Neighbor Discovery Advertisement (RFC 3122 section 2.2), ahead of its options.
 ADVERTISEMENT = bytes.fromhex('8e00' 'abcd' '00000000')

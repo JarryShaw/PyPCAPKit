@@ -29,14 +29,14 @@ import ipaddress
 import unittest
 from typing import TYPE_CHECKING
 
-from tests._support import skip_unless_pinned
+from tests._support import HAS_SCAPY, OTHERS, mimic, skip_unless_pinned
 from tests.protocols._rebuild import reported
 from tests.protocols.internet.test_icmpv6_dnssl_wireshark_name_3304_unit import MTU, RA
 from tests.protocols.internet.test_icmpv6_mld_2812_unit import ipv6 as mld_ipv6
 from tests.protocols.internet.test_icmpv6_mldv2_scapy_capture_cut_3436_unit import CaptureCutTestCase
-from tests.protocols.internet.test_icmpv6_scapy_address_lists_3407_unit import HAS_SCAPY, UNASSIGNED, ReadTestCase
+from tests.protocols.internet.test_icmpv6_scapy_address_lists_3407_unit import UNASSIGNED, ReadTestCase
 from tests.protocols.internet.test_icmpv6_scapy_address_lists_3407_unit import address as zeroed
-from tests.protocols.internet.test_icmpv6_scapy_address_lists_3407_unit import mimic, rdnss
+from tests.protocols.internet.test_icmpv6_scapy_address_lists_3407_unit import rdnss
 
 if TYPE_CHECKING:
     from typing import Any, Iterable, Iterator
@@ -44,9 +44,6 @@ if TYPE_CHECKING:
 #: Test tier (#1958): one process variable's switch at two sites, and a sweep of every cut,
 #: interpreter-independent pure Python.
 __tier__ = 'LATEST'
-
-#: The values other than ``scapy``.
-OTHERS = (None, 'wireshark', 'dpkt')
 
 #: The options holding a list of addresses: Source and Target Address List (RFC 3122
 #: section 3.1) and RDNSS (RFC 8106 section 5.1).

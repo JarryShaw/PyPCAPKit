@@ -24,16 +24,18 @@ pin; :class:`OtherValueTests` checks the switch leaves it alone. ``scapy``'s gat
 """
 from __future__ import annotations
 
-import contextlib
 import itertools
 import unittest
 from typing import TYPE_CHECKING
-from unittest import mock
 
-from tests._support import reimport_once_per_class
+from tests._support import mimic, reimport_once_per_class
+from tests.protocols.application._tls import HRR_RANDOM
+from tests.protocols.application._tls import ext as _ext
+from tests.protocols.application._tls import handshake as _handshake
+from tests.protocols.application._tls import vec as _vec
 
 if TYPE_CHECKING:
-    from typing import Any, Iterator, Optional
+    from typing import Any, Optional
 
 #: Test tier (#1958): a sweep over the extension types and handshake messages, pure Python.
 __tier__ = 'LATEST'
@@ -111,14 +113,6 @@ WIRESHARK = {
     # SSL_HND_HELLO_EXT_RENEGOTIATION_INFO: ssl_dissect_hnd_hello_ext_reneg_info.
     0xFF01: ('RenegotiationInfo', {}),
 }
-
-
-def _ext(code: int, data: bytes) -> bytes:
-    return code.to_bytes(2, 'big') + len(data).to_bytes(2, 'big') + data
-
-
-def _vec(data: bytes, width: int = 2) -> bytes:
-    return len(data).to_bytes(width, 'big') + data
 
 
 #: A ``key_exchange`` for X25519 (RFC 7748 section 6.1), 32 octets.
@@ -230,15 +224,6 @@ def expected(code: int, msg_type: int) -> 'Optional[str]':
     return by.get(msg_type, other)
 
 
-@contextlib.contextmanager
-def mimic(value: 'Optional[str]') -> 'Iterator[None]':
-    """Set :data:`pcapkit.utilities.config.MIMIC` to ``value``."""
-    from pcapkit.utilities import config
-
-    with mock.patch.object(config, 'MIMIC', value):
-        yield
-
-
 def _proto(*, dtls: bool = False) -> 'Any':
     """A parsed TLS or DTLS layer, whose extension helpers the tests call."""
     from pcapkit.protocols.application.dtls.protocol import DTLS
@@ -260,14 +245,6 @@ def _dtls_server_hello(*extensions: bytes) -> bytes:
 
 def _record(fragment: bytes) -> bytes:
     return b'\x16\x03\x03' + len(fragment).to_bytes(2, 'big') + fragment
-
-
-def _handshake(msg_type: int, body: bytes) -> bytes:
-    return bytes([msg_type]) + len(body).to_bytes(3, 'big') + body
-
-
-#: ``random`` of a ``HelloRetryRequest`` (RFC 9846 section 4.2.3).
-HRR_RANDOM = bytes.fromhex('cf21ad74e59a6111be1d8c021e65b891c2a211167abb8c5e079e09e2c8a8339c')
 
 
 def _message(msg_type: int, *extensions: bytes) -> bytes:

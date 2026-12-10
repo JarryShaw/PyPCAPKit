@@ -378,6 +378,38 @@ def skip_unless_pinned(test: 'unittest.TestCase', name: str, version: str) -> No
                       f'{CONSTRAINTS.relative_to(ROOT)}')
 
 
+#: Whether Scapy is installed. A spec lookup, so importing this module imports no Scapy.
+HAS_SCAPY = importlib.util.find_spec('scapy') is not None
+
+#: Whether dpkt is installed, by a spec lookup as :data:`HAS_SCAPY` is.
+HAS_DPKT = importlib.util.find_spec('dpkt') is not None
+
+#: Every value of ``PCAPKIT_MIMIC``, unset first.
+VALUES = (None, 'wireshark', 'dpkt', 'scapy')
+
+#: Every value of ``PCAPKIT_MIMIC`` but ``scapy``.
+OTHERS = (None, 'wireshark', 'dpkt')
+
+#: What a parse of an item whose Length disagrees with its fields warns.
+WARNED = 'has an option whose Length disagrees with its fields: '
+
+
+@contextlib.contextmanager
+def mimic(value: 'Optional[str]') -> 'Iterator[None]':
+    """Set :data:`pcapkit.utilities.config.MIMIC` to ``value``.
+
+    The patch reaches the :mod:`pcapkit.utilities.config` imported at the call, so
+    after :func:`reimport_once_per_class` it is the class's own import that it sets.
+
+    """
+    from unittest import mock
+
+    from pcapkit.utilities import config
+
+    with mock.patch.object(config, 'MIMIC', value):
+        yield
+
+
 def ensure_package(name: str, path: pathlib.Path) -> types.ModuleType:
     """Make ``name`` importable as a package, with a bare stub if it is not.
 

@@ -21,28 +21,22 @@ installed Scapy, where there is one, reads as it does. Every octet string is bui
 """
 from __future__ import annotations
 
-import contextlib
-import importlib.util
 import io
 import random
 import unittest
 from typing import TYPE_CHECKING
-from unittest import mock
 
-from tests._support import reimport_once_per_class
+from tests._support import HAS_SCAPY, mimic, reimport_once_per_class
 from tests.protocols._rebuild import reported
 from tests.protocols.internet.test_icmpv6_dnssl_wireshark_name_3304_unit import MTU, RA, dnssl, ipv6, label
 from tests.protocols.internet.test_icmpv6_dnssl_wireshark_own_labels_3326_unit import BODY
 
 if TYPE_CHECKING:
-    from typing import Any, Iterator, Optional
+    from typing import Any, Optional
 
 #: Test tier (#1958): per-protocol field tests and a process variable's switch at one
 #: site, interpreter-independent pure Python.
 __tier__ = 'LATEST'
-
-#: Whether Scapy is installed, for :meth:`TestDNSSLScapyOwnLabels.test_the_installed_scapy_agrees`.
-HAS_SCAPY = importlib.util.find_spec('scapy') is not None
 
 #: The values that refuse such a name, as RFC 8106 section 5.2 has it.
 STRICT = (None, 'dpkt')
@@ -115,14 +109,6 @@ class TestDNSSLScapyOwnLabels(unittest.TestCase):
     def setUp(self) -> None:
         reimport_once_per_class(self)
 
-    @contextlib.contextmanager
-    def mimic(self, value: 'Optional[str]') -> 'Iterator[None]':
-        """Set :data:`pcapkit.utilities.config.MIMIC` to ``value``."""
-        from pcapkit.utilities import config
-
-        with mock.patch.object(config, 'MIMIC', value):
-            yield
-
     def parse(self, packet: bytes) -> 'Any':
         """``packet`` parsed on its own."""
         from pcapkit.protocols.internet.icmpv6.protocol import ICMPv6
@@ -144,7 +130,7 @@ class TestDNSSLScapyOwnLabels(unittest.TestCase):
 
     def read(self, packet: bytes) -> 'tuple[Any, Any]':
         """``packet`` under ``scapy``: its layer and DNSSL option, reporting nothing."""
-        with self.mimic('scapy'):
+        with mimic('scapy'):
             with reported() as messages:
                 layer = self.parse(packet)
         self.assertEqual(messages, [])
@@ -159,7 +145,7 @@ class TestDNSSLScapyOwnLabels(unittest.TestCase):
     def assertRebuilds(self, layer: 'Any') -> None:  # pylint: disable=invalid-name
         """``layer`` rebuilt under ``scapy`` from its data model and its dict, silently and byte-exactly."""
         for path, data in (('model', layer.info), ('dict', layer.info.to_dict())):
-            with self.subTest(path=path), self.mimic('scapy'):
+            with self.subTest(path=path), mimic('scapy'):
                 with reported() as messages:
                     rebuilt = type(layer).from_data(data)
                 self.assertEqual((rebuilt.data.hex(), rebuilt.info, messages), (layer.data.hex(), layer.info, []))
@@ -170,7 +156,7 @@ class TestDNSSLScapyOwnLabels(unittest.TestCase):
         from pcapkit.protocols.misc.raw.protocol import Raw
         from pcapkit.utilities.exceptions import ProtocolError
 
-        with self.mimic(value):
+        with mimic(value):
             with reported(), self.assertRaisesRegex(ProtocolError, '^ICMPv6: invalid format: '):
                 self.parse(packet)
             frame = ipv6(packet)
@@ -199,7 +185,7 @@ class TestDNSSLScapyOwnLabels(unittest.TestCase):
         self.assertHeld(option, packet[len(RA) + 8:len(RA) + packet[len(RA) + 1] * 8])
         self.assertRebuilds(layer)
         frame = ipv6(packet)
-        with self.mimic('scapy'), reported() as messages:
+        with mimic('scapy'), reported() as messages:
             outer = IPv6(io.BytesIO(frame), len(frame))
         self.assertEqual((outer.payload.info.options[31].domain_names, messages), (expected, []))
         self.assertRebuilds(outer)
@@ -275,19 +261,19 @@ class TestDNSSLScapyOwnLabels(unittest.TestCase):
                 ([{'data': ESCAPED}, 'net'], (), RA + dnssl(ESCAPED + b'\x03net\x00')),
         ):
             with self.subTest(given=given):
-                with self.mimic('scapy'), reported() as messages:
+                with mimic('scapy'), reported() as messages:
                     made = self.build(given, *later)
                 self.assertEqual((made.data.hex(), messages), (packet.hex(), []))
                 self.assertEqual(made.info, self.read(packet)[0].info)
                 self.assertRebuilds(made)
                 for value in STRICT:
-                    with self.subTest(mimic=value), self.mimic(value), reported():
+                    with self.subTest(mimic=value), mimic(value), reported():
                         with self.assertRaises(ProtocolError):
                             self.build(given, *later)
                         with self.assertRaises(ProtocolError):
                             type(made).from_data(made.info)
 
-        with self.mimic('scapy'), reported():
+        with mimic('scapy'), reported():
             for given, later, kwargs, error in (
                     ([{'data': b'\x03foo\x00'}], (), {}, "reads as 'foo.'"),
                     ([{'data': LONG + b'\x03net\x00'}], (), {}, 'is not one name as Scapy reads it'),
@@ -315,7 +301,7 @@ class TestDNSSLScapyOwnLabels(unittest.TestCase):
                 layer, read = self.read(packet)
                 self.assertRebuilds(layer)
                 self.assertHeld(read, option[8:])
-                with self.mimic(None), reported():
+                with mimic(None), reported():
                     try:
                         self.parse(packet)
                     except ProtocolError:

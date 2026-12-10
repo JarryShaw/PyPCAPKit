@@ -22,16 +22,16 @@ reader and constructor with the message, as ``test_tls_extension_rfc_cells_3254_
 """
 from __future__ import annotations
 
-import contextlib
 import unittest
 from typing import TYPE_CHECKING
-from unittest import mock
 
-from tests._support import reimport_once_per_class
+from tests._support import mimic, reimport_once_per_class
+from tests.protocols.application._tls import ext as _ext
+from tests.protocols.application._tls import vec as _vec
 from tests.utilities._harness import capture
 
 if TYPE_CHECKING:
-    from typing import Any, Iterator, Optional
+    from typing import Any
 
 #: Test tier (#1958): hand-picked round-trip cases, not a sweep.
 __tier__ = 'ALL'
@@ -46,28 +46,11 @@ EXTENSIONS = b'\x30\x00'
 DER, DER2 = b'\x30\x00', b'\x30\x03\x0a\x01\x06'
 
 
-def _ext(code: int, data: bytes) -> bytes:
-    return code.to_bytes(2, 'big') + len(data).to_bytes(2, 'big') + data
-
-
-def _vec(data: bytes, width: int = 2) -> bytes:
-    return len(data).to_bytes(width, 'big') + data
-
-
 #: A ``ClientHello``'s request: ``ocsp_multi``, then an ``OCSPStatusRequest`` as for ``ocsp``.
 REQUEST = b'\x02' + _vec(_vec(RESPONDER)) + _vec(EXTENSIONS)
 #: A ``Certificate``'s status: ``ocsp_multi``, then an ``OCSPResponseList`` of three responses,
 #: the second empty, as RFC 6961 section 2.2 allows for a certificate with none.
 STATUS = b'\x02' + _vec(_vec(DER, 3) + _vec(b'', 3) + _vec(DER2, 3), 3)
-
-
-@contextlib.contextmanager
-def mimic(value: 'Optional[str]') -> 'Iterator[None]':
-    """Set :data:`pcapkit.utilities.config.MIMIC` to ``value``."""
-    from pcapkit.utilities import config
-
-    with mock.patch.object(config, 'MIMIC', value):
-        yield
 
 
 def _proto(*, dtls: bool) -> 'Any':

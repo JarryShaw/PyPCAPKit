@@ -25,13 +25,11 @@ import warnings
 from ipaddress import ip_address
 from typing import TYPE_CHECKING
 
-from tests._support import reimport_once_per_class
+from tests._support import VALUES, mimic, reimport_once_per_class
 from tests.foundation.reassembly.test_ip_reassembly_scapy_mimic_3257_unit import (ENGINES, START,
                                                                                   fragment,
                                                                                   reassemble)
 from tests.foundation.reassembly.test_ipv4_unfragmented_datagrams_2961_unit import HAS_RUNTIME, has
-from tests.foundation.reassembly.test_ipv4_whole_datagram_releases_buffer_3231_unit import (VALUES,
-                                                                                            mimic)
 
 if TYPE_CHECKING:
     from typing import Any, Optional

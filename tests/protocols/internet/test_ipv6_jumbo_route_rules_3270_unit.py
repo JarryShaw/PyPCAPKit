@@ -19,18 +19,16 @@ checked against ``dissectors/packet-ipv6.c``, ``dpkt/ip6.py`` and
 """
 from __future__ import annotations
 
-import contextlib
 import struct
 import unittest
 import warnings
 from typing import TYPE_CHECKING
-from unittest import mock
 
-from tests._support import reimport_once_per_class
+from tests._support import mimic, reimport_once_per_class
 from tests.foundation import _roundtrip as wire
 
 if TYPE_CHECKING:
-    from typing import Any, Iterator, Optional
+    from typing import Any
 
 #: Test tier (#1958): a per-protocol table of one rule per case.
 __tier__ = 'LATEST'
@@ -100,15 +98,6 @@ RPLS = {
     # CmprE 1 keeps Pad 4 clear of RFC 6554 section 3's Pad rule for CmprI = CmprE = 0 (#3316).
     'Hdr Ext Len 2, CmprE 1, Pad 4: Addresses[n] into the Pad': rpl(2, 0, 1, 4),
 }
-
-
-@contextlib.contextmanager
-def mimic(value: 'Optional[str]') -> 'Iterator[None]':
-    """Set :data:`pcapkit.utilities.config.MIMIC` to ``value``."""
-    from pcapkit.utilities import config
-
-    with mock.patch.object(config, 'MIMIC', value):
-        yield
 
 
 def read(cls: 'Any', data: bytes) -> 'tuple[Any, list[str], bytes, list[str]]':

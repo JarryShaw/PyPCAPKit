@@ -26,7 +26,6 @@ string is built here, the capture :func:`pcapkit.extract` reads included.
 """
 from __future__ import annotations
 
-import contextlib
 import io
 import os
 import re
@@ -35,20 +34,16 @@ import tempfile
 import unittest
 import warnings
 from typing import TYPE_CHECKING
-from unittest import mock
 
-from tests._support import close_extractor, reimport_once_per_class
+from tests._support import VALUES, close_extractor, mimic, reimport_once_per_class
 from tests.protocols._rebuild import reported
 
 if TYPE_CHECKING:
-    from typing import Any, Iterator, Optional
+    from typing import Any, Optional
 
 #: Test tier (#1958): per-protocol field tests and a process variable's switch at one
 #: site, interpreter-independent pure Python.
 __tier__ = 'LATEST'
-
-#: Every ``PCAPKIT_MIMIC`` value, unset first.
-VALUES = (None, 'wireshark', 'dpkt', 'scapy')
 
 #: The values whose engine reads such a name on silently.
 SILENT = ('wireshark', 'scapy')
@@ -91,14 +86,6 @@ class TestDNSSLPointer(unittest.TestCase):
 
     def setUp(self) -> None:
         reimport_once_per_class(self)
-
-    @contextlib.contextmanager
-    def mimic(self, value: 'Optional[str]') -> 'Iterator[None]':
-        """Set :data:`pcapkit.utilities.config.MIMIC` to ``value``."""
-        from pcapkit.utilities import config
-
-        with mock.patch.object(config, 'MIMIC', value):
-            yield
 
     def parse(self, packet: bytes) -> 'Any':
         """``packet`` parsed on its own."""
@@ -218,7 +205,7 @@ class TestDNSSLPointer(unittest.TestCase):
             parsed = self.parse(PACKET)
         for value in VALUES:
             expected = [] if value in SILENT else WARNED
-            with self.subTest(mimic=value), self.mimic(value):
+            with self.subTest(mimic=value), mimic(value):
                 with reported() as messages:
                     icmpv6 = self.parse(PACKET)
                 option = icmpv6.info.options[31]
@@ -261,7 +248,7 @@ class TestDNSSLPointer(unittest.TestCase):
             file.write(struct.pack('<IIII', 0, 0, len(frame), len(frame)) + frame)
 
         for value in VALUES:
-            with self.subTest(mimic=value), self.mimic(value):
+            with self.subTest(mimic=value), mimic(value):
                 with reported() as messages:
                     extraction = pcapkit.extract(fin=path)
                 try:
@@ -300,7 +287,7 @@ class TestDNSSLPointer(unittest.TestCase):
             for value in VALUES:
                 if value == 'scapy' and label != 'Length 0':
                     continue  # DomainNameListField.m2i reads such a name, as #3331's module tests
-                with self.subTest(case=label, mimic=value), self.mimic(value):
+                with self.subTest(case=label, mimic=value), mimic(value):
                     with warnings.catch_warnings():
                         warnings.simplefilter('ignore')
                         with self.assertRaises(ProtocolError):

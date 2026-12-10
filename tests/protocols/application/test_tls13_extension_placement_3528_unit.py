@@ -28,23 +28,20 @@ alone (#3404). Every octet string is built here.
 from __future__ import annotations
 
 import contextlib
-import importlib.util
 import logging
 import unittest
 import warnings
 from typing import TYPE_CHECKING
 from unittest import mock
 
-from tests._support import reimport_once_per_class, skip_unless_pinned
+from tests._support import HAS_DPKT, HAS_SCAPY, VALUES, mimic, reimport_once_per_class, skip_unless_pinned
+from tests.protocols.application._tls import HRR_RANDOM, ext, vec
 
 if TYPE_CHECKING:
     from typing import Any, Iterator, Optional
 
 #: Test tier (#1958): one process variable's switch over a sweep of placements, pure Python.
 __tier__ = 'LATEST'
-
-HAS_DPKT = importlib.util.find_spec('dpkt') is not None
-HAS_SCAPY = importlib.util.find_spec('scapy') is not None
 
 #: Handshake message codes (RFC 9846 section 4), a ``HelloRetryRequest``'s the one pcapkit reads its
 #: extensions by.
@@ -54,10 +51,6 @@ NAMES = {SH: 'server_hello', NST: 'new_session_ticket', HRR: 'hello_retry_reques
          CT: 'certificate', CR: 'certificate_request'}
 #: The messages read as a record of their own; pcapkit reads the others' extensions by the list reader.
 RECORDS = (SH, HRR, EE)
-#: The ``random`` of a ``HelloRetryRequest`` (RFC 9846 section 4.2.3).
-HRR_RANDOM = bytes.fromhex('cf21ad74e59a6111be1d8c021e65b891c2a211167abb8c5e079e09e2c8a8339c')
-VALUES = (None, 'wireshark', 'dpkt', 'scapy')
-
 #: The ``TLS 1.3`` column of the IANA ExtensionType registry for each type pcapkit decodes, by code
 #: (RFC 9846 section 4.3), :data:`None` for one it marks ``-``.
 ROWS = {
@@ -79,16 +72,6 @@ BODIES = {
 #: reads a structure in, of those its row leaves out (``epan/dissectors/packet-tls-utils.c``).
 WIRESHARK_READS = {10: set(NAMES), 13: set(NAMES), 16: set(NAMES), 21: set(NAMES), 28: set(NAMES),
                    44: set(NAMES), 45: set(NAMES), 18: {SH, EE}}
-
-
-def vec(data: bytes, width: int = 2) -> bytes:
-    """A TLS vector of ``data`` with a ``width``-octet length."""
-    return len(data).to_bytes(width, 'big') + data
-
-
-def ext(code: int, body: bytes) -> bytes:
-    """An extension of type ``code``."""
-    return code.to_bytes(2, 'big') + vec(body)
 
 
 def record(msg_type: int, body: bytes, *, dtls: bool) -> bytes:
@@ -161,15 +144,6 @@ def placements(*, listed: bool = False) -> 'Iterator[tuple[int, int, bytes, bool
                     continue
                 for octets in sorted({b'', body}):
                     yield code, msg_type, octets, dtls
-
-
-@contextlib.contextmanager
-def mimic(value: 'Optional[str]') -> 'Iterator[None]':
-    """Set :data:`pcapkit.utilities.config.MIMIC` to ``value``."""
-    from pcapkit.utilities import config
-
-    with mock.patch.object(config, 'MIMIC', value):
-        yield
 
 
 @contextlib.contextmanager

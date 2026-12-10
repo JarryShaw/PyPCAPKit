@@ -26,32 +26,23 @@ mimic does, on the release CI pins alone (#3404). Every octet string is built he
 """
 from __future__ import annotations
 
-import contextlib
-import importlib.util
 import io
 import ipaddress
 import unittest
 from typing import TYPE_CHECKING
-from unittest import mock
 
-from tests._support import reimport_once_per_class, skip_unless_pinned
+from tests._support import HAS_SCAPY, OTHERS, mimic, reimport_once_per_class, skip_unless_pinned
 from tests.protocols._rebuild import reported
 from tests.protocols.internet.test_icmpv6_dnssl_wireshark_name_3304_unit import MTU, RA
 from tests.protocols.internet.test_icmpv6_mld_2812_unit import GROUP, SOURCE_1, SOURCE_2
 from tests.protocols.internet.test_icmpv6_mld_2812_unit import ipv6 as mld_ipv6
 
 if TYPE_CHECKING:
-    from typing import Any, Iterator, Optional
+    from typing import Any, Optional
 
 #: Test tier (#1958): one process variable's switch at two sites, interpreter-independent
 #: pure Python.
 __tier__ = 'LATEST'
-
-#: Whether Scapy is installed, for :class:`TheInstalledScapyTests`.
-HAS_SCAPY = importlib.util.find_spec('scapy') is not None
-
-#: The values that read an even RDNSS Length by the Length.
-OTHERS = (None, 'wireshark', 'dpkt')
 
 #: The values that read a short source list on its own as a cut.
 CUT = (None, 'dpkt')
@@ -73,15 +64,6 @@ SHORT = (
     (2, b''),
     (3, SOURCE_1 + SOURCE_2 + b'abcd'),
 )
-
-
-@contextlib.contextmanager
-def mimic(value: 'Optional[str]') -> 'Iterator[None]':
-    """Set :data:`pcapkit.utilities.config.MIMIC` to ``value``."""
-    from pcapkit.utilities import config
-
-    with mock.patch.object(config, 'MIMIC', value):
-        yield
 
 
 def address(index: int) -> bytes:

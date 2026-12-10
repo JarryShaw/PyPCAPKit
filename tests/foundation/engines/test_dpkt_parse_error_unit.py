@@ -12,16 +12,13 @@ from :mod:`pcapkit` is imported inside each test, after
 
 """
 
-import importlib.util
 import os
 import struct
 import tempfile
 import unittest
 import warnings
 
-from tests._support import close_extractor, reimport_once_per_class
-
-HAS_DPKT = importlib.util.find_spec('dpkt') is not None
+from tests._support import HAS_DPKT, close_extractor, reimport_once_per_class
 
 #: IPv6 header with Next Header 44 (Fragment) and a 16-octet payload.
 IPV6 = (bytes.fromhex('60000000') + (16).to_bytes(2, 'big') + bytes([44, 64])

@@ -30,12 +30,12 @@ import ipaddress
 import unittest
 from typing import TYPE_CHECKING
 
-from tests._support import skip_unless_pinned
+from tests._support import HAS_SCAPY, VALUES, mimic, skip_unless_pinned
 from tests.protocols._rebuild import reported
 from tests.protocols.internet.test_icmpv6_dnssl_wireshark_name_3304_unit import MTU, RA
 from tests.protocols.internet.test_icmpv6_mld_2812_unit import ipv6 as mld_ipv6
-from tests.protocols.internet.test_icmpv6_scapy_address_lists_3407_unit import (HAS_SCAPY, SLLA, UNASSIGNED,
-                                                                                ReadTestCase, address, mimic, rdnss)
+from tests.protocols.internet.test_icmpv6_scapy_address_lists_3407_unit import (SLLA, UNASSIGNED, ReadTestCase, address,
+                                                                                rdnss)
 
 if TYPE_CHECKING:
     from typing import Any
@@ -43,9 +43,6 @@ if TYPE_CHECKING:
 #: Test tier (#1958): one option under each value of one process variable,
 #: interpreter-independent pure Python.
 __tier__ = 'LATEST'
-
-#: Every value of ``PCAPKIT_MIMIC``, unset first.
-VALUES = (None, 'wireshark', 'dpkt', 'scapy')
 
 #: The values that warn of a Length of 1 and refuse its construction.
 STRICT = (None, 'dpkt')

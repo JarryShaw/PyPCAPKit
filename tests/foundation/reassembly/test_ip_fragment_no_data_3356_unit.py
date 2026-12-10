@@ -24,10 +24,9 @@ import random
 import unittest
 from typing import TYPE_CHECKING
 
-from tests._support import reimport_once_per_class
+from tests._support import HAS_SCAPY, VALUES, mimic, reimport_once_per_class
 from tests.foundation.reassembly.test_ip_fragment_cut_short_3288_unit import cut
-from tests.foundation.reassembly.test_ip_overlap_gap_scapy_3306_unit import (HAS_SCAPY, feed,
-                                                                             released, whole)
+from tests.foundation.reassembly.test_ip_overlap_gap_scapy_3306_unit import feed, released, whole
 from tests.foundation.reassembly.test_ip_overlap_resolution_3227_3275_unit import (DATA, declare,
                                                                                    packet,
                                                                                    wireshark_model)
@@ -35,8 +34,6 @@ from tests.foundation.reassembly.test_ip_reassembly_scapy_mimic_3257_unit import
                                                                                   fragment,
                                                                                   reassemble)
 from tests.foundation.reassembly.test_ipv4_unfragmented_datagrams_2961_unit import HAS_RUNTIME, has
-from tests.foundation.reassembly.test_ipv4_whole_datagram_releases_buffer_3231_unit import (VALUES,
-                                                                                            mimic)
 
 if TYPE_CHECKING:
     from typing import Any

@@ -32,8 +32,8 @@ import warnings
 from typing import TYPE_CHECKING
 from unittest import mock
 
-from tests._support import (PCAPNG_GENERATOR, close_extractor, reimport_once_per_class, sample_path,
-                            skip_if_stand_in)
+from tests._support import (HAS_DPKT, HAS_SCAPY, PCAPNG_GENERATOR, close_extractor, reimport_once_per_class,
+                            sample_path, skip_if_stand_in)
 
 if TYPE_CHECKING:
     from typing import Any
@@ -44,8 +44,6 @@ __tier__ = 'ALL'
 
 HAS_RUNTIME = all(importlib.util.find_spec(name) is not None
                   for name in ('tbtrim', 'aenum', 'chardet', 'dictdumper'))
-HAS_DPKT = importlib.util.find_spec('dpkt') is not None
-HAS_SCAPY = importlib.util.find_spec('scapy') is not None
 ENGINES = tuple(name for name, present in (('dpkt', HAS_DPKT), ('scapy', HAS_SCAPY)) if present)
 
 #: Captures with at least one TCP flow, one per link layer and container.

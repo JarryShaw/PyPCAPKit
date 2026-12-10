@@ -18,26 +18,20 @@ short read. Section 4.1.10 sets the same rules for the octets past a Query's sou
 """
 from __future__ import annotations
 
-import contextlib
-import importlib.util
 import io
 import re
 import unittest
 from typing import TYPE_CHECKING
-from unittest import mock
 
-from tests._support import reimport_once_per_class, skip_unless_pinned
+from tests._support import HAS_DPKT, HAS_SCAPY, mimic, reimport_once_per_class, skip_unless_pinned
 from tests.foundation import _roundtrip as wire
 from tests.protocols._rebuild import reported
 
 if TYPE_CHECKING:
-    from typing import Any, Iterator, Optional
+    from typing import Any, Optional
 
 #: Test tier (#1958): one rule of one protocol, case by case, under a process variable.
 __tier__ = 'LATEST'
-
-HAS_SCAPY = importlib.util.find_spec('scapy') is not None
-HAS_DPKT = importlib.util.find_spec('dpkt') is not None
 
 #: Every value of ``PCAPKIT_MIMIC``.
 VALUES = (None, 'dpkt', 'wireshark', 'scapy')
@@ -94,15 +88,6 @@ def plain(heads: 'tuple[bytes, ...]', value: 'Optional[str]') -> 'tuple[bytes, .
     """``heads``, with :data:`PLAIN` for :data:`LEADING` under ``scapy``, which reads Auxiliary Data as
     the next record (#3459)."""
     return tuple(PLAIN if value == 'scapy' and each == LEADING else each for each in heads)
-
-
-@contextlib.contextmanager
-def mimic(value: 'Optional[str]') -> 'Iterator[None]':
-    """Set :data:`pcapkit.utilities.config.MIMIC` to ``value``."""
-    from pcapkit.utilities import config
-
-    with mock.patch.object(config, 'MIMIC', value):
-        yield
 
 
 class AdditionalDataTests(unittest.TestCase):

@@ -26,14 +26,14 @@ import ipaddress
 import unittest
 from typing import TYPE_CHECKING
 
+from tests._support import HAS_SCAPY, OTHERS, mimic
 from tests.protocols._rebuild import reported
 from tests.protocols.internet import test_icmpv6_nd_scapy_past_message_3499_unit as past_message
 from tests.protocols.internet.test_icmpv6_dnssl_wireshark_name_3304_unit import RA
 from tests.protocols.internet.test_icmpv6_mld_2812_unit import ipv6 as mld_ipv6
 from tests.protocols.internet.test_icmpv6_nd_scapy_capture_cut_3450_unit import (LISTS, PAIRS, SOLICITATION, first,
                                                                                  keys, option)
-from tests.protocols.internet.test_icmpv6_nd_scapy_even_length_3498_unit import ADVERTISEMENT, OTHERS
-from tests.protocols.internet.test_icmpv6_scapy_address_lists_3407_unit import HAS_SCAPY, mimic
+from tests.protocols.internet.test_icmpv6_nd_scapy_even_length_3498_unit import ADVERTISEMENT
 
 if TYPE_CHECKING:
     from typing import Any, Iterator

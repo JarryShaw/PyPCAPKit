@@ -20,11 +20,11 @@ import ipaddress
 import unittest
 from typing import TYPE_CHECKING
 
-from tests._support import reimport_once_per_class, skip_unless_pinned
+from tests._support import HAS_SCAPY, OTHERS, mimic, reimport_once_per_class, skip_unless_pinned
 from tests.protocols._rebuild import reported
 from tests.protocols.internet.test_icmpv6_mld_2812_unit import SOURCE_1, SOURCE_2
 from tests.protocols.internet.test_icmpv6_mld_2812_unit import ipv6 as mld_ipv6
-from tests.protocols.internet.test_icmpv6_scapy_address_lists_3407_unit import HAS_SCAPY, mimic, query
+from tests.protocols.internet.test_icmpv6_scapy_address_lists_3407_unit import query
 from tests.protocols.internet.test_icmpv6_scapy_report_sources_3414_unit import LEADING, LEADING_OCTETS, record, report
 
 if TYPE_CHECKING:
@@ -33,9 +33,6 @@ if TYPE_CHECKING:
 #: Test tier (#1958): one process variable's switch at four sites, interpreter-independent
 #: pure Python.
 __tier__ = 'LATEST'
-
-#: The values other than ``scapy``.
-OTHERS = (None, 'wireshark', 'dpkt')
 
 #: A Query of two sources (RFC 9777 section 5.1): its sources from octet 28.
 QUERY = query(2, SOURCE_1 + SOURCE_2)

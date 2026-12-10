@@ -33,7 +33,7 @@ if TYPE_CHECKING:
     from pcapkit.foundation.extraction import Extractor
 
 __all__ = [
-    'HAS_RUNTIME', 'HAS_DPKT', 'HAS_SCAPY', 'HAS_EMOJI',
+    'HAS_RUNTIME', 'HAS_EMOJI',
     'EndToEndTestCase',
     'read_json', 'plist_keys', 'section_counts', 'report_stems',
 ]
@@ -42,10 +42,6 @@ __all__ = [
 RUNTIME_DEPS = ('tbtrim', 'aenum', 'chardet', 'dictdumper')
 #: Whether the runtime dependencies are importable.
 HAS_RUNTIME = all(importlib.util.find_spec(name) is not None for name in RUNTIME_DEPS)
-#: Whether the :mod:`dpkt` extraction engine can be selected.
-HAS_DPKT = importlib.util.find_spec('dpkt') is not None
-#: Whether the :mod:`scapy` extraction engine can be selected.
-HAS_SCAPY = importlib.util.find_spec('scapy') is not None
 #: Whether the command line tool's ``cli`` extra is installed.
 HAS_EMOJI = importlib.util.find_spec('emoji') is not None
 

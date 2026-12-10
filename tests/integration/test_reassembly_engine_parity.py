@@ -29,9 +29,9 @@ import types
 import unittest
 from typing import TYPE_CHECKING
 
-from tests._support import sample_path
+from tests._support import HAS_DPKT, HAS_SCAPY, sample_path
 from tests.foundation.engines.test_new_engine_parity_runtime import HAS_PYPCAPFILE
-from tests.integration._helpers import HAS_DPKT, HAS_RUNTIME, HAS_SCAPY, EndToEndTestCase
+from tests.integration._helpers import HAS_RUNTIME, EndToEndTestCase
 
 if TYPE_CHECKING:
     from typing import Any

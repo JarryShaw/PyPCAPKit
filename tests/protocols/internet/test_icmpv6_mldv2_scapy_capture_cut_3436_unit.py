@@ -20,11 +20,11 @@ import io
 import unittest
 from typing import TYPE_CHECKING
 
-from tests._support import skip_unless_pinned
+from tests._support import HAS_SCAPY, OTHERS, mimic, skip_unless_pinned
 from tests.protocols._rebuild import reported
 from tests.protocols.internet.test_icmpv6_mld_2812_unit import SOURCE_1, SOURCE_2
 from tests.protocols.internet.test_icmpv6_mld_2812_unit import ipv6 as mld_ipv6
-from tests.protocols.internet.test_icmpv6_scapy_address_lists_3407_unit import HAS_SCAPY, ReadTestCase, mimic, query
+from tests.protocols.internet.test_icmpv6_scapy_address_lists_3407_unit import ReadTestCase, query
 from tests.protocols.internet.test_icmpv6_scapy_report_sources_3414_unit import (LEADING, LEADING_OCTETS, addresses,
                                                                                  record, report)
 
@@ -34,9 +34,6 @@ if TYPE_CHECKING:
 #: Test tier (#1958): one process variable's switch at three sites, interpreter-independent
 #: pure Python.
 __tier__ = 'LATEST'
-
-#: The values other than ``scapy``.
-OTHERS = (None, 'wireshark', 'dpkt')
 
 #: Queries, as Number of Sources and the octets the message holds past it: a whole list,
 #: one with data past it, and a count past the message.

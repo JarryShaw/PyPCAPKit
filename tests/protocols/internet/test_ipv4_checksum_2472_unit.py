@@ -11,12 +11,11 @@ the tracked :file:`examples/captures/in.pcap` and :file:`examples/captures/dhcp.
 """
 from __future__ import annotations
 
-import importlib.util
 import unittest
 import warnings
 from unittest import mock
 
-from tests._support import reimport_once_per_class
+from tests._support import HAS_SCAPY, reimport_once_per_class
 from tests.foundation import _roundtrip as wire
 
 #: Test tier (#1958): hand-picked parse -> rebuild and make -> parse round trips.
@@ -28,8 +27,6 @@ CAPTURED = (
     bytes.fromhex('45000028c53440002b067a867b81d287c0a80164'),
     bytes.fromhex('4500012ca8360000fa11178b00000000ffffffff'),
 )
-
-HAS_SCAPY = importlib.util.find_spec('scapy') is not None
 
 
 def with_checksum(header: bytes, field: bytes) -> bytes:

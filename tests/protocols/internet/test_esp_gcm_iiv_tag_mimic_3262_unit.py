@@ -22,18 +22,16 @@ the nonce the value builds (#3253). The value is patched where the readers look 
 """
 from __future__ import annotations
 
-import contextlib
 import importlib.util
 import struct
 import unittest
 import warnings
 from typing import TYPE_CHECKING
-from unittest import mock
 
-from tests._support import reimport_once_per_class
+from tests._support import mimic, reimport_once_per_class
 
 if TYPE_CHECKING:
-    from typing import Any, Iterator, Optional
+    from typing import Any, Optional
 
 #: Test tier (#1958): a process variable's switch at one site; the site's round trips
 #: without it run on every leg from ``test_esp_esn_2963_unit``.
@@ -82,15 +80,6 @@ INNER_TCP = bytes.fromhex('45000028000100004006f97ec0a80101c0a80102'
 #: The plaintext: the datagram, RFC 4303 s2.4's padding to 4 octets, Pad Length 2 and
 #: Next Header 4.
 TRAILER = INNER_TCP + bytes([1, 2, 2, 4])
-
-
-@contextlib.contextmanager
-def mimic(value: 'Optional[str]') -> 'Iterator[None]':
-    """Set :data:`pcapkit.utilities.config.MIMIC` to ``value``."""
-    from pcapkit.utilities import config
-
-    with mock.patch.object(config, 'MIMIC', value):
-        yield
 
 
 def nonce(full: int, value: 'Optional[str]') -> bytes:

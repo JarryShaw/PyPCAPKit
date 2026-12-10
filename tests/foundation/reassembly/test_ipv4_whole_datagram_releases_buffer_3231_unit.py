@@ -21,36 +21,23 @@ inside each test, after :func:`~tests._support.reimport_once_per_class`.
 """
 from __future__ import annotations
 
-import contextlib
 import unittest
 from ipaddress import ip_address
 from typing import TYPE_CHECKING
-from unittest import mock
 
-from tests._support import reimport_once_per_class
+from tests._support import VALUES, mimic, reimport_once_per_class
 from tests.foundation import _roundtrip as wire
 from tests.foundation.reassembly.test_ipv4_unfragmented_datagrams_2961_unit import (DATAGRAM, HAS_RUNTIME,
                                                                                    FakeFrame, has, ipv4_frames,
                                                                                    piece, reassemble)
 
 if TYPE_CHECKING:
-    from typing import Any, Iterator, Optional
+    from typing import Any
 
-#: Each value of :data:`pcapkit.utilities.config.MIMIC`, unset first.
-VALUES = (None, 'wireshark', 'dpkt', 'scapy')
 #: The values whose engine releases nothing on a whole datagram.
 KEEPING = ('wireshark', 'scapy')
 #: The Identification every buffered fragment here carries.
 IDENT = 9
-
-
-@contextlib.contextmanager
-def mimic(value: 'Optional[str]') -> 'Iterator[None]':
-    """Set :data:`pcapkit.utilities.config.MIMIC` to ``value``."""
-    from pcapkit.utilities import config
-
-    with mock.patch.object(config, 'MIMIC', value):
-        yield
 
 
 def packet(*, num: int, fo: int, mf: bool, payload: bytes, ident: int = IDENT, proto: 'Any' = None) -> 'Any':

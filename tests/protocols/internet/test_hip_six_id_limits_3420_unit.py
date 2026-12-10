@@ -17,26 +17,20 @@ own octets, so this is the unit tier.
 from __future__ import annotations
 
 import contextlib
-import importlib.util
 import re
 import struct
 import unittest
 import warnings
 from typing import TYPE_CHECKING, NamedTuple
-from unittest import mock
 
-from tests._support import reimport_once_per_class
+from tests._support import HAS_DPKT, HAS_SCAPY, mimic, reimport_once_per_class
 from tests.foundation import _roundtrip as wire
 
 if TYPE_CHECKING:
-    from typing import Any, Iterator, Optional
+    from typing import Any, Iterator
 
 #: Test tier (#1958): one rule of one protocol, case by case.
 __tier__ = 'LATEST'
-
-#: Whether DPKT and Scapy are installed, for the tests checking each engine itself.
-HAS_DPKT = importlib.util.find_spec('dpkt') is not None
-HAS_SCAPY = importlib.util.find_spec('scapy') is not None
 
 #: ID counts past the six each RFC allows, odd and even.
 OVER = (7, 8, 9, 13)
@@ -91,15 +85,6 @@ def hip(params: bytes, version: int = 2) -> bytes:
 def over(site: Site, count: int) -> str:
     """What more than six IDs of ``site`` are warned of or refused."""
     return f'HIPv{site.version}: [ParamNo {site.code}] invalid format: {count} {site.name}s, more than 6'
-
-
-@contextlib.contextmanager
-def mimic(value: 'Optional[str]') -> 'Iterator[None]':
-    """Set :data:`pcapkit.utilities.config.MIMIC` to ``value``."""
-    from pcapkit.utilities import config
-
-    with mock.patch.object(config, 'MIMIC', value):
-        yield
 
 
 @contextlib.contextmanager

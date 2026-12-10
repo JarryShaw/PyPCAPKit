@@ -15,19 +15,17 @@ read it as a plain octet. Every case builds its own octets, so this is the unit 
 """
 from __future__ import annotations
 
-import contextlib
 import ipaddress
 import re
 import unittest
 import warnings
 from typing import TYPE_CHECKING
-from unittest import mock
 
-from tests._support import reimport_once_per_class
+from tests._support import mimic, reimport_once_per_class
 from tests.foundation import _roundtrip as wire
 
 if TYPE_CHECKING:
-    from typing import Any, Iterator, Optional
+    from typing import Any
 
 #: Test tier (#1958): one rule of one protocol, case by case.
 __tier__ = 'LATEST'
@@ -53,15 +51,6 @@ def type2(seg_left: int, hdr_ext_len: int = 2) -> bytes:
 def warning(seg_left: int) -> str:
     """What a Segments Left of ``seg_left`` is warned of."""
     return f'IPv6-Route: [TypeNo 2] invalid format: Segments Left {seg_left}, not 1'
-
-
-@contextlib.contextmanager
-def mimic(value: 'Optional[str]') -> 'Iterator[None]':
-    """Set :data:`pcapkit.utilities.config.MIMIC` to ``value``."""
-    from pcapkit.utilities import config
-
-    with mock.patch.object(config, 'MIMIC', value):
-        yield
 
 
 def read(cls: 'Any', data: bytes) -> 'tuple[Any, list[str], bytes, list[str]]':

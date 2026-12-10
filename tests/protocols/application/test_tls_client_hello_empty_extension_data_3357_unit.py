@@ -22,23 +22,19 @@ dissects DTLS, so a DTLS record's is as unset. Every case builds its octets in m
 from __future__ import annotations
 
 import contextlib
-import importlib.util
 import logging
 import unittest
 import warnings
 from typing import TYPE_CHECKING
-from unittest import mock
 
-from tests._support import reimport_once_per_class
+from tests._support import HAS_DPKT, HAS_SCAPY, mimic, reimport_once_per_class
+from tests.protocols.application._tls import ext, vec
 
 if TYPE_CHECKING:
-    from typing import Any, Iterator, Optional
+    from typing import Any, Iterator
 
 #: Test tier (#1958): pure-Python handshake checks under a process variable.
 __tier__ = 'LATEST'
-
-HAS_DPKT = importlib.util.find_spec('dpkt') is not None
-HAS_SCAPY = importlib.util.find_spec('scapy') is not None
 
 #: The types the issue names, which :func:`empty_types` must find at least.
 NAMED = {18, 23, 42, 49}
@@ -63,15 +59,6 @@ def empty_types() -> 'set[int]':
 
 
 @contextlib.contextmanager
-def mimic(value: 'Optional[str]') -> 'Iterator[None]':
-    """Set :data:`pcapkit.utilities.config.MIMIC` to ``value``."""
-    from pcapkit.utilities import config
-
-    with mock.patch.object(config, 'MIMIC', value):
-        yield
-
-
-@contextlib.contextmanager
 def reported() -> 'Iterator[list[str]]':
     """Collect the :class:`~pcapkit.utilities.warnings.ProtocolWarning` messages the block issues."""
     from pcapkit.utilities.warnings import ProtocolWarning
@@ -81,16 +68,6 @@ def reported() -> 'Iterator[list[str]]':
         warnings.simplefilter('always')
         yield messages
     messages.extend(str(item.message) for item in caught if issubclass(item.category, ProtocolWarning))
-
-
-def vec(data: bytes, width: int = 2) -> bytes:
-    """A TLS vector of ``data`` with a ``width``-octet length."""
-    return len(data).to_bytes(width, 'big') + data
-
-
-def ext(code: int, body: bytes) -> bytes:
-    """An extension of type ``code``."""
-    return code.to_bytes(2, 'big') + vec(body)
 
 
 def tls_hello(extension: bytes) -> bytes:

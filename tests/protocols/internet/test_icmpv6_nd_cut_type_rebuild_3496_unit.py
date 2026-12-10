@@ -18,10 +18,9 @@ import io
 import unittest
 from typing import TYPE_CHECKING
 
-from tests._support import reimport_once_per_class
+from tests._support import VALUES, mimic, reimport_once_per_class
 from tests.protocols._rebuild import reported
 from tests.protocols.internet.test_icmpv6_nd_2934_unit import DESTINATION, TARGET, ipv6
-from tests.protocols.internet.test_icmpv6_scapy_address_lists_3407_unit import mimic
 
 if TYPE_CHECKING:
     from typing import Any
@@ -29,9 +28,6 @@ if TYPE_CHECKING:
 #: Test tier (#1958): a sweep of every Type octet under each value of one process variable,
 #: interpreter-independent pure Python.
 __tier__ = 'LATEST'
-
-#: Every value of ``PCAPKIT_MIMIC``, unset first.
-VALUES = (None, 'wireshark', 'dpkt', 'scapy')
 
 #: The issue's frame: a Router Advertisement, then an MTU option (Type 5) cut after its Type
 #: octet, behind an IPv6 header declaring the whole eight-octet option.

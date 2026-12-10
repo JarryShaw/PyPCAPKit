@@ -20,9 +20,9 @@ import contextlib
 import unittest
 import warnings
 from typing import TYPE_CHECKING
-from unittest import mock
 
-from tests._support import reimport_once_per_class
+from tests._support import mimic, reimport_once_per_class
+from tests.protocols.application._tls import vec
 
 if TYPE_CHECKING:
     from typing import Any, Iterator, Optional
@@ -42,15 +42,6 @@ LONGER = r': invalid client_hello\.cookie: longer than 32 octets$'
 
 
 @contextlib.contextmanager
-def mimic(value: 'Optional[str]') -> 'Iterator[None]':
-    """Set :data:`pcapkit.utilities.config.MIMIC` to ``value``."""
-    from pcapkit.utilities import config
-
-    with mock.patch.object(config, 'MIMIC', value):
-        yield
-
-
-@contextlib.contextmanager
 def reported() -> 'Iterator[list[str]]':
     """Collect the :class:`~pcapkit.utilities.warnings.ProtocolWarning` messages the block issues."""
     from pcapkit.utilities.warnings import ProtocolWarning
@@ -60,11 +51,6 @@ def reported() -> 'Iterator[list[str]]':
         warnings.simplefilter('always')
         yield messages
     messages.extend(str(item.message) for item in caught if issubclass(item.category, ProtocolWarning))
-
-
-def vec(data: bytes, width: int) -> bytes:
-    """A TLS vector of ``data`` with a ``width``-octet length."""
-    return len(data).to_bytes(width, 'big') + data
 
 
 def body(cookie: bytes, versions: 'Optional[bytes]' = DTLS13, *, version: bytes = DTLS12) -> bytes:

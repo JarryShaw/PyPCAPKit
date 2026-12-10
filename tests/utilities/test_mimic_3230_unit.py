@@ -32,7 +32,6 @@ where the readers look it up, as ``config.MIMIC``.
 """
 from __future__ import annotations
 
-import contextlib
 import importlib
 import importlib.util
 import io
@@ -45,20 +44,15 @@ from ipaddress import ip_address
 from typing import TYPE_CHECKING
 from unittest import mock
 
-from tests._support import close_extractor, reimport_once_per_class, skip_unless_pinned
+from tests._support import (HAS_DPKT, HAS_SCAPY, VALUES, close_extractor, mimic, reimport_once_per_class,
+                            skip_unless_pinned)
 
 if TYPE_CHECKING:
-    from typing import Any, Iterator, Optional
+    from typing import Any, Optional
 
 #: Test tier (#1958): a process variable's switches, pure Python on every interpreter;
 #: each site's own module carries its round trips on every leg.
 __tier__ = 'LATEST'
-
-HAS_DPKT = importlib.util.find_spec('dpkt') is not None
-HAS_SCAPY = importlib.util.find_spec('scapy') is not None
-
-#: Each value of the variable, unset first.
-VALUES = (None, 'wireshark', 'dpkt', 'scapy')
 
 #: The chunk types Scapy 2.8.0 dissects with a class of their own, written out rather
 #: than read back, so a changed set fails.
@@ -68,15 +62,6 @@ SCAPY_CHUNKS = frozenset({0, 1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 14, 15, 64, 128,
 #: The direction the SCTP chunks below travel, and its verification tag.
 SRC, DST = ip_address('192.0.2.1'), ip_address('198.51.100.1')
 SPORT, DPORT, VTAG = 2905, 38412, 0x1234ABCD
-
-
-@contextlib.contextmanager
-def mimic(value: 'Optional[str]') -> 'Iterator[None]':
-    """Set :data:`pcapkit.utilities.config.MIMIC` to ``value``."""
-    from pcapkit.utilities import config
-
-    with mock.patch.object(config, 'MIMIC', value):
-        yield
 
 
 def data(tsn: int, payload: bytes, *, B: bool = False, E: bool = False) -> bytes:  # pylint: disable=invalid-name

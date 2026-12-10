@@ -26,6 +26,7 @@ import unittest
 from typing import TYPE_CHECKING
 from unittest import mock
 
+from tests._support import HAS_DPKT, HAS_SCAPY
 from tests.project.test_docs_ambiguous_xrefs_1775_unit import HAS_SPHINX, SPHINX_SKIP_REASON, load_conf
 
 if TYPE_CHECKING:
@@ -35,8 +36,6 @@ if TYPE_CHECKING:
 #: on one interpreter.
 __tier__ = 'LATEST'
 
-HAS_SCAPY = importlib.util.find_spec('scapy') is not None
-HAS_DPKT = importlib.util.find_spec('dpkt') is not None
 HAS_PYSHARK = importlib.util.find_spec('pyshark') is not None
 
 

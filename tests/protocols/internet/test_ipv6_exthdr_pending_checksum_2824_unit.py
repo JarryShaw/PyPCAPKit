@@ -16,7 +16,6 @@ scapy's.
 """
 from __future__ import annotations
 
-import importlib.util
 import ipaddress
 import sys
 import threading
@@ -24,14 +23,12 @@ import unittest
 import warnings
 from unittest import mock
 
-from tests._support import install_hook_sentinels, reimport_once_per_class
+from tests._support import HAS_SCAPY, install_hook_sentinels, reimport_once_per_class
 from tests.foundation import _roundtrip as wire
 from tests.utilities._harness import capture
 
 #: Test tier (#1958): hand-picked parse -> rebuild and make -> parse round trips.
 __tier__ = 'ALL'
-
-HAS_SCAPY = importlib.util.find_spec('scapy') is not None
 
 V6_SRC, V6_DST = ipaddress.ip_address('2001:db8::1'), ipaddress.ip_address('2001:db8::2')
 #: The home address of a Home Address option, which the pseudo-header takes as the source.

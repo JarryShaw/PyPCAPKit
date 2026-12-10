@@ -12,12 +12,11 @@ are the hand-written sum of ``tests/foundation/_roundtrip.py``.
 """
 from __future__ import annotations
 
-import importlib.util
 import unittest
 import warnings
 from unittest import mock
 
-from tests._support import reimport_once_per_class
+from tests._support import HAS_SCAPY, reimport_once_per_class
 from tests.foundation import _roundtrip as wire
 
 #: Test tier (#1958): hand-picked parse -> rebuild and make -> parse round trips.
@@ -35,8 +34,6 @@ CAPTURED = (
     bytes.fromhex('6000000000183afffe800000000000001ccd7c77bac746b7fe8000000000000000a687f9279316ee'
                   '88003f8240000000fe800000000000001ccd7c77bac746b7'),
 )
-
-HAS_SCAPY = importlib.util.find_spec('scapy') is not None
 
 
 def pseudo6(packet: bytes, length: int) -> bytes:

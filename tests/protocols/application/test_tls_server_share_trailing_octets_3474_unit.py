@@ -20,49 +20,26 @@ and one whose entry runs past the body are not this rule's. Every octet string i
 from __future__ import annotations
 
 import contextlib
-import importlib.util
 import re
 import sys
 import threading
 import unittest
 import warnings
 from typing import TYPE_CHECKING
-from unittest import mock
 
-from tests._support import reimport_once_per_class
+from tests._support import HAS_DPKT, VALUES, mimic, reimport_once_per_class
 from tests.protocols._rebuild import reported
+from tests.protocols.application._tls import HRR_RANDOM, ext, handshake, vec
 from tests.utilities._harness import capture
 
 if TYPE_CHECKING:
-    from typing import Any, Iterator, Optional
+    from typing import Any, Iterator
 
 #: Test tier (#1958): one process variable's switch at one site, pure Python.
 __tier__ = 'LATEST'
 
-HAS_DPKT = importlib.util.find_spec('dpkt') is not None
-
 #: The values that warn on a parse and refuse a construction, in a TLS record.
 STRICT = (None, 'wireshark')
-#: Every value.
-VALUES = (None, 'wireshark', 'dpkt', 'scapy')
-
-#: The ``random`` of a ``HelloRetryRequest`` (RFC 9846 section 4.2.3).
-HRR_RANDOM = bytes.fromhex('cf21ad74e59a6111be1d8c021e65b891c2a211167abb8c5e079e09e2c8a8339c')
-
-
-def vec(data: bytes, width: int = 2) -> bytes:
-    """A TLS vector of ``data`` with a ``width``-octet length."""
-    return len(data).to_bytes(width, 'big') + data
-
-
-def ext(code: int, body: bytes) -> bytes:
-    """An extension of type ``code``."""
-    return code.to_bytes(2, 'big') + vec(body)
-
-
-def handshake(msg_type: int, body: bytes) -> bytes:
-    """A handshake message of ``msg_type``."""
-    return bytes([msg_type]) + len(body).to_bytes(3, 'big') + body
 
 
 def tls_record(*messages: bytes) -> bytes:
@@ -136,15 +113,6 @@ def cases() -> 'Iterator[tuple[tuple[str, str, str], bytes, bytes, bytes, tuple[
             }
             for name, (before, after) in records.items():
                 yield (layout, tail, name), entry, octets, tls_record(*before, hello, *after), before
-
-
-@contextlib.contextmanager
-def mimic(value: 'Optional[str]') -> 'Iterator[None]':
-    """Set :data:`pcapkit.utilities.config.MIMIC` to ``value``."""
-    from pcapkit.utilities import config
-
-    with mock.patch.object(config, 'MIMIC', value):
-        yield
 
 
 @contextlib.contextmanager

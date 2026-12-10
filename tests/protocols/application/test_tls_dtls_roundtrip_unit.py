@@ -26,6 +26,7 @@ from __future__ import annotations
 import unittest
 
 from tests._support import reimport_once_per_class
+from tests.protocols.application._tls import handshake as _handshake
 
 #: Test tier (#1958): hand-picked round-trip cases, not a sweep.
 __tier__ = 'ALL'
@@ -33,10 +34,6 @@ __tier__ = 'ALL'
 
 def _tls_record(content_type: int, fragment: bytes, version: bytes = b'\x03\x03') -> bytes:
     return bytes([content_type]) + version + len(fragment).to_bytes(2, 'big') + fragment
-
-
-def _handshake(msg_type: int, body: bytes) -> bytes:
-    return bytes([msg_type]) + len(body).to_bytes(3, 'big') + body
 
 
 def _client_hello_body(cipher_suites: bytes = b'\x13\x01', extensions: 'bytes | None' = b'') -> bytes:

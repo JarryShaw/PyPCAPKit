@@ -20,9 +20,9 @@ import contextlib
 import unittest
 import warnings
 from typing import TYPE_CHECKING
-from unittest import mock
 
-from tests._support import reimport_once_per_class
+from tests._support import mimic, reimport_once_per_class
+from tests.protocols.application._tls import vec
 
 if TYPE_CHECKING:
     from typing import Any, Callable, Iterator, Optional
@@ -34,20 +34,9 @@ __tier__ = 'LATEST'
 DTLS10, DTLS12 = b'\xfe\xff', b'\xfe\xfd'
 #: A ``supported_versions`` offering DTLS 1.3 alone: 7 octets, under the 8 its hello's list needs.
 DTLS13_VERSIONS = b'\x00\x2b\x00\x03\x02\xfe\xfc'
-#: The mimic values, unset first.
-VALUES = (None, 'wireshark', 'dpkt', 'scapy')
 #: The ``(fragment_offset, fragment_length)`` of a first, a middle and a last fragment, the last
 #: taking the rest of the message.
 RANGES = ((0, 20), (10, 10), (20, None))
-
-
-@contextlib.contextmanager
-def mimic(value: 'Optional[str]') -> 'Iterator[None]':
-    """Set :data:`pcapkit.utilities.config.MIMIC` to ``value``."""
-    from pcapkit.utilities import config
-
-    with mock.patch.object(config, 'MIMIC', value):
-        yield
 
 
 @contextlib.contextmanager
@@ -60,11 +49,6 @@ def reported() -> 'Iterator[list[str]]':
         warnings.simplefilter('always')
         yield messages
     messages.extend(str(item.message) for item in caught if issubclass(item.category, ProtocolWarning))
-
-
-def vec(data: bytes, width: int) -> bytes:
-    """A TLS vector of ``data`` with a ``width``-octet length."""
-    return len(data).to_bytes(width, 'big') + data
 
 
 def empty_types() -> 'list[int]':

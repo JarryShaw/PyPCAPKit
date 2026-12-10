@@ -21,7 +21,6 @@ reassembler is held to them, ``defragment6`` on the release CI pins alone (#3404
 """
 from __future__ import annotations
 
-import importlib.util
 import logging
 import random
 import unittest
@@ -29,20 +28,16 @@ import warnings
 from typing import TYPE_CHECKING
 from unittest import mock
 
-from tests._support import reimport_once_per_class, skip_unless_pinned
+from tests._support import HAS_SCAPY, mimic, reimport_once_per_class, skip_unless_pinned
 from tests.foundation.reassembly.test_ip_fragment_cut_short_3288_unit import cut
 from tests.foundation.reassembly.test_ip_overlap_resolution_3227_3275_unit import DATA, summary
 from tests.foundation.reassembly.test_ip_reassembly_scapy_mimic_3257_unit import (ENGINES, START,
                                                                                   fragment,
                                                                                   reassemble)
 from tests.foundation.reassembly.test_ipv4_unfragmented_datagrams_2961_unit import HAS_RUNTIME, has
-from tests.foundation.reassembly.test_ipv4_whole_datagram_releases_buffer_3231_unit import mimic
 
 if TYPE_CHECKING:
     from typing import Any, Optional
-
-#: Whether Scapy is installed, to run its own reassembly beside the reassembler's.
-HAS_SCAPY = importlib.util.find_spec('scapy') is not None
 
 
 def whole(offset: int, mf: bool, data: bytes) -> 'tuple[int, bool, bytes, int]':

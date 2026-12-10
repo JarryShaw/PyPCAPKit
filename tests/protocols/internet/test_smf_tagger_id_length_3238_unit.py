@@ -16,17 +16,15 @@ Every case builds its own octets, so this belongs to the unit tier.
 """
 from __future__ import annotations
 
-import contextlib
 import unittest
 import warnings
 from typing import TYPE_CHECKING
-from unittest import mock
 
-from tests._support import reimport_once_per_class
+from tests._support import mimic, reimport_once_per_class
 from tests.foundation import _roundtrip as wire
 
 if TYPE_CHECKING:
-    from typing import Any, Iterator, Optional
+    from typing import Any
 
 #: Test tier (#1958): a per-protocol field-by-field table.
 __tier__ = 'LATEST'
@@ -65,15 +63,6 @@ def classes() -> 'dict[str, tuple[Any, int]]':
 def messages(caught: 'list[warnings.WarningMessage]') -> 'list[str]':
     """The text of every warning ``caught``."""
     return [str(item.message) for item in caught]
-
-
-@contextlib.contextmanager
-def mimic(value: 'Optional[str]') -> 'Iterator[None]':
-    """Set :data:`pcapkit.utilities.config.MIMIC` to ``value``."""
-    from pcapkit.utilities import config
-
-    with mock.patch.object(config, 'MIMIC', value):
-        yield
 
 
 class SMFTaggerIDLengthTests(unittest.TestCase):

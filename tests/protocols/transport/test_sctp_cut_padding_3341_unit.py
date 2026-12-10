@@ -11,26 +11,19 @@ value. Every octet string is built here.
 """
 from __future__ import annotations
 
-import contextlib
 import struct
 import unittest
 from typing import TYPE_CHECKING
-from unittest import mock
 
-from tests._support import reimport_once_per_class
+from tests._support import VALUES as ENGINES
+from tests._support import WARNED, mimic, reimport_once_per_class
 from tests.protocols._rebuild import reported
 
 if TYPE_CHECKING:
-    from typing import Any, Iterator, Optional
+    from typing import Any, Optional
 
 #: Test tier (#1958): hand-picked chunks of each nested list, under each engine.
 __tier__ = 'ALL'
-
-#: What a parse of an item whose Length disagrees with its fields warns.
-WARNED = 'has an option whose Length disagrees with its fields: '
-
-#: Each value of ``PCAPKIT_MIMIC``, unset first.
-ENGINES = (None, 'wireshark', 'dpkt', 'scapy')
 
 #: An INIT's or INIT ACK's fields after its header (RFC 9260 Section 3.3.2).
 INIT = struct.pack('!IIHHI', 1, 2, 3, 4, 5)
@@ -76,15 +69,6 @@ def nested(name: str, items: bytes, kept: 'Optional[int]' = None) -> bytes:
     length = 4 + len(fixed) + len(items)
     padding = -length % 4
     return struct.pack('!BBH', code, 0, length) + fixed + items + bytes(padding if kept is None else kept)
-
-
-@contextlib.contextmanager
-def mimic(value: 'Optional[str]') -> 'Iterator[None]':
-    """Set :data:`pcapkit.utilities.config.MIMIC` to ``value``."""
-    from pcapkit.utilities import config
-
-    with mock.patch.object(config, 'MIMIC', value):
-        yield
 
 
 class CutPaddingTests(unittest.TestCase):

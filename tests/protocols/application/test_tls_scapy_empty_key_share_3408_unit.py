@@ -21,46 +21,25 @@ mimic does, on the release CI pins alone (#3404). Every octet string is built he
 from __future__ import annotations
 
 import contextlib
-import importlib.util
 import logging
 import unittest
 import warnings
 from typing import TYPE_CHECKING
-from unittest import mock
 
-from tests._support import reimport_once_per_class, skip_unless_pinned
+from tests._support import HAS_SCAPY, OTHERS, mimic, reimport_once_per_class, skip_unless_pinned
 from tests.protocols._rebuild import reported
+from tests.protocols.application._tls import ext, handshake, vec
 
 if TYPE_CHECKING:
-    from typing import Any, Iterator, Optional
+    from typing import Any, Iterator
 
 #: Test tier (#1958): one process variable's switch at one site, pure Python.
 __tier__ = 'LATEST'
-
-HAS_SCAPY = importlib.util.find_spec('scapy') is not None
-
-#: The values that keep the body as its octets.
-OTHERS = (None, 'wireshark', 'dpkt')
 
 #: The refusal, as :meth:`SSL._check_extension` words it.
 PATTERN = r'\[Extension 51\] invalid server_share: empty$'
 #: The warning unset gives of the body, as :meth:`SSL._check_extension` words it (#3447).
 CUT = r'\[Extension 51\] invalid server_share: shorter than 2 octets$'
-
-
-def vec(data: bytes, width: int = 2) -> bytes:
-    """A TLS vector of ``data`` with a ``width``-octet length."""
-    return len(data).to_bytes(width, 'big') + data
-
-
-def ext(code: int, body: bytes) -> bytes:
-    """An extension of type ``code``."""
-    return code.to_bytes(2, 'big') + vec(body)
-
-
-def handshake(msg_type: int, body: bytes) -> bytes:
-    """A handshake message of ``msg_type``."""
-    return bytes([msg_type]) + len(body).to_bytes(3, 'big') + body
 
 
 def tls_record(*messages: bytes) -> bytes:
@@ -101,15 +80,6 @@ def dtls_record() -> bytes:
     body = b'\xfe\xfd' + bytes(range(32, 64)) + vec(b'', 1) + b'\x13\x01\x00' + vec(EMPTY + ext(43, b'\xfe\xfc'))
     message = b'\x02' + len(body).to_bytes(3, 'big') + bytes(5) + len(body).to_bytes(3, 'big') + body
     return b'\x16\xfe\xfd' + bytes(8) + vec(message)
-
-
-@contextlib.contextmanager
-def mimic(value: 'Optional[str]') -> 'Iterator[None]':
-    """Set :data:`pcapkit.utilities.config.MIMIC` to ``value``."""
-    from pcapkit.utilities import config
-
-    with mock.patch.object(config, 'MIMIC', value):
-        yield
 
 
 @contextlib.contextmanager

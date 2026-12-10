@@ -13,24 +13,19 @@ the routing type. Every case builds its own octets, so this is the unit tier.
 from __future__ import annotations
 
 import contextlib
-import importlib.util
 import re
 import unittest
 import warnings
 from typing import TYPE_CHECKING
-from unittest import mock
 
-from tests._support import reimport_once_per_class, skip_unless_pinned
+from tests._support import HAS_SCAPY, mimic, reimport_once_per_class, skip_unless_pinned
 from tests.foundation import _roundtrip as wire
 
 if TYPE_CHECKING:
-    from typing import Any, Iterator, Optional
+    from typing import Any, Iterator
 
 #: Test tier (#1958): one rule of one protocol, case by case.
 __tier__ = 'LATEST'
-
-#: Whether Scapy is installed, for the tests checking it itself.
-HAS_SCAPY = importlib.util.find_spec('scapy') is not None
 
 #: A TCP segment of 20 octets.
 TCP = wire.tcp(b'', seq=1, ack=1)
@@ -78,15 +73,6 @@ def held(cut: int) -> int:
 def odd(type_: int, hdr_ext_len: int) -> str:
     """What an odd Hdr Ext Len is refused or warned of under Scapy."""
     return f'IPv6-Route: [TypeNo {type_}] invalid format: Hdr Ext Len {hdr_ext_len} is odd'
-
-
-@contextlib.contextmanager
-def mimic(value: 'Optional[str]') -> 'Iterator[None]':
-    """Set :data:`pcapkit.utilities.config.MIMIC` to ``value``."""
-    from pcapkit.utilities import config
-
-    with mock.patch.object(config, 'MIMIC', value):
-        yield
 
 
 @contextlib.contextmanager

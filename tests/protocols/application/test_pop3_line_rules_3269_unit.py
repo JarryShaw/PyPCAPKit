@@ -30,7 +30,7 @@ import warnings
 from typing import TYPE_CHECKING, NamedTuple
 from unittest import mock
 
-from tests._support import close_extractor, reimport_once_per_class
+from tests._support import VALUES, close_extractor, mimic, reimport_once_per_class
 
 if TYPE_CHECKING:
     from typing import Any, Callable, Iterator, Optional
@@ -38,8 +38,6 @@ if TYPE_CHECKING:
 #: Test tier (#1958): per-protocol field tests, interpreter-independent pure Python.
 __tier__ = 'LATEST'
 
-#: Each value of ``PCAPKIT_MIMIC``, unset first.
-VALUES = (None, 'wireshark', 'dpkt', 'scapy')
 #: The values whose engine dissects no POP3, so each site follows its RFC.
 STRICT = (None, 'dpkt', 'scapy')
 
@@ -88,15 +86,6 @@ STRUCTURAL = (
     (True, b'USER\tmrose\r\n'),
     (False, b'+OK ' + b'x' * 600),
 )
-
-
-@contextlib.contextmanager
-def mimic(value: 'Optional[str]') -> 'Iterator[None]':
-    """Set ``pcapkit.utilities.config.MIMIC`` to ``value``."""
-    from pcapkit.utilities import config
-
-    with mock.patch.object(config, 'MIMIC', value):
-        yield
 
 
 @contextlib.contextmanager

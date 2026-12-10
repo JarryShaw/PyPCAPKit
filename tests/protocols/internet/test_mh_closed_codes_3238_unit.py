@@ -17,17 +17,16 @@ Every case builds its own octets, so this belongs to the unit tier.
 """
 from __future__ import annotations
 
-import contextlib
 import unittest
 import warnings
 from typing import TYPE_CHECKING
 from unittest import mock
 
-from tests._support import reimport_once_per_class
+from tests._support import mimic, reimport_once_per_class
 from tests.foundation import _roundtrip as wire
 
 if TYPE_CHECKING:
-    from typing import Any, Iterator, Optional
+    from typing import Any
 
 #: Test tier (#1958): a per-protocol field-by-field table.
 __tier__ = 'LATEST'
@@ -54,15 +53,6 @@ CASES = {
     'IPv6AddressPrefixCode': (HI, 2, (0, 5, 255), ('options', 'Mobility_Header_IPv6_Address_Prefix', 'code')),
     'LMAAddressCode': (BU, 2, (3, 50, 255), ('options', 'Local_Mobility_Anchor_Address_Option', 'code')),
 }
-
-
-@contextlib.contextmanager
-def mimic(value: 'Optional[str]') -> 'Iterator[None]':
-    """Set :data:`pcapkit.utilities.config.MIMIC` to ``value``."""
-    from pcapkit.utilities import config
-
-    with mock.patch.object(config, 'MIMIC', value):
-        yield
 
 
 def octets(template: str, code: int) -> bytes:

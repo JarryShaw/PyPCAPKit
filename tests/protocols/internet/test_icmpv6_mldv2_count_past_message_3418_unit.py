@@ -17,28 +17,22 @@ so this is the unit tier.
 """
 from __future__ import annotations
 
-import contextlib
-import importlib.util
 import io
 import ipaddress
 import re
 import unittest
 from typing import TYPE_CHECKING
-from unittest import mock
 
-from tests._support import reimport_once_per_class
+from tests._support import HAS_DPKT, mimic, reimport_once_per_class
 from tests.protocols._rebuild import reported
 from tests.protocols.internet.test_icmpv6_mld_2812_unit import GROUP, SOURCE_1, SOURCE_2
 from tests.protocols.internet.test_icmpv6_mld_2812_unit import ipv6 as mld_ipv6
 
 if TYPE_CHECKING:
-    from typing import Any, Iterator, Optional
+    from typing import Any, Optional
 
 #: Test tier (#1958): one rule of one protocol, case by case, under a process variable.
 __tier__ = 'LATEST'
-
-#: Whether DPKT is installed, for :meth:`CountPastTheMessageTests.test_the_installed_dpkt_reads_no_mld_message`.
-HAS_DPKT = importlib.util.find_spec('dpkt') is not None
 
 #: The values that follow the RFC here.
 UNSET = (None, 'dpkt')
@@ -57,15 +51,6 @@ PAST = (
 #: Fields of an MLDv2 Query built here, as :func:`query` builds them.
 FIELDS = {'version': 2, 'max_resp_code': 0x8123, 'multicast_address': 'ff02::1:3', 's_flag': True,
           'qrv': 2, 'qqic': 125}
-
-
-@contextlib.contextmanager
-def mimic(value: 'Optional[str]') -> 'Iterator[None]':
-    """Set :data:`pcapkit.utilities.config.MIMIC` to ``value``."""
-    from pcapkit.utilities import config
-
-    with mock.patch.object(config, 'MIMIC', value):
-        yield
 
 
 def query(count: int, sources: bytes) -> bytes:
