@@ -6,7 +6,10 @@ One whose fixed fields run past its Length and the padding that Length gives, wi
 that padding present, is framed by its Length and warned of once, unset, as the Length
 disagrees with its fields: reading those fields past the data is not an overrun to
 warn of too. Each case runs under each ``PCAPKIT_MIMIC`` value, and the full list of
-warnings it gives is pinned. Every octet string is built here.
+warnings it gives is pinned. The chunk types and Lengths read and built here are
+hand-picked, and :mod:`tests.protocols.transport.test_sctp_padded_short_chunk_sweep_3384_unit`
+takes each Length short of the fields of every chunk type having any. Every octet
+string is built here.
 
 """
 from __future__ import annotations
@@ -22,9 +25,16 @@ from tests.protocols.transport.test_sctp_cut_chunk_padding_3350_unit import ENGI
 from tests.protocols.transport.test_sctp_short_chunk_cut_padding_3369_unit import SHUTDOWN_ACK, chunk
 
 if TYPE_CHECKING:
-    from typing import Any, Callable
+    from typing import Any, Callable, Iterable
 
-#: Test tier (#1958): every chunk type with fixed fields, under each engine.
+    # NOTE: A test case to the type checker alone, so that the mixin stays plain.
+    _Case = unittest.TestCase
+else:
+    _Case = object
+
+#: Test tier (#1958): hand-picked chunk types and Lengths, under each engine; the sweep
+#: of every chunk type with fixed fields is ``LATEST``, as the tier rule has it (#1732,
+#: #1958).
 __tier__ = 'ALL'
 
 #: Whether Scapy is installed, to read the chunks with it.
@@ -35,6 +45,11 @@ HAS_SCAPY = importlib.util.find_spec('scapy') is not None
 #: SHUTDOWN, FORWARD TSN or I-FORWARD-TSN 8 (RFC 9260 Sections 3.3.1 to 3.3.4 and 3.3.8,
 #: RFC 3758 Section 3.2, RFC 8260 Sections 2.1 and 2.3.1).
 FIXED = {0: 16, 1: 20, 2: 20, 3: 16, 7: 8, 64: 20, 192: 8, 194: 8}
+
+#: Hand-picked chunk types and Lengths: each type of :data:`FIXED` one octet short of
+#: its fields, and a SHUTDOWN of its header alone, which Wireshark refuses where it
+#: reads one of Length 7. Traced to reach every line and branch the sweep does.
+PICKED = ((0, 15), (1, 19), (2, 19), (3, 15), (7, 4), (7, 7), (64, 19), (192, 7), (194, 7))
 
 #: Where the chunk sits in its packet, by name: the octets before it and after it, the
 #: last two octets that hold no chunk header, which the list leaves as a trailer.
@@ -61,8 +76,18 @@ def refused(engine: 'Any', code: int, length: int) -> bool:
     return code == 3 or (code == 7 and length + -length % 4 < 8)
 
 
-class PaddedShortChunkTests(unittest.TestCase):
-    """A chunk whose fixed fields run past its Length, its padding present."""
+class PaddedShortChunkMixin(_Case):
+    """The checks on a chunk whose fixed fields run past its Length, its padding present.
+
+    A plain class, so only the test case each tier's module builds on it is
+    collected: :class:`PaddedShortChunkTests` here, and the ``LATEST`` sweep's,
+    which sets :attr:`sweep`.
+
+    """
+
+    #: Whether to take each Length short of the fields of every type of :data:`FIXED`
+    #: rather than the :data:`PICKED` ones.
+    sweep = False
 
     def setUp(self) -> None:
         reimport_once_per_class(self)
@@ -117,6 +142,59 @@ class PaddedShortChunkTests(unittest.TestCase):
         """The chunks of ``layer``."""
         return [item for _, item in layer.info.chunks.items(multi=True)]
 
+    def cases(self) -> 'Iterable[tuple[int, int]]':
+        """Each chunk type and Length: every one short of the type's :data:`FIXED` fields, or :data:`PICKED`."""
+        if not self.sweep:
+            return PICKED
+        return [(code, length) for code, fixed in FIXED.items() for length in range(4, fixed)]
+
+    def test_a_short_chunk_warns_only_of_its_length(self) -> None:
+        # Each chunk type with fixed fields, at a Length short of them, wherever it sits:
+        # unset, the one report of its Length and nothing else; under an engine, nothing,
+        # whether the chunk is read or refused. Read, it is framed by its padded Length.
+        for code, length in self.cases():
+            own = chunk(code, length)
+            for place, (ahead, after) in PLACES.items():
+                for engine in ENGINES:
+                    with self.subTest(code=code, length=length, place=place, engine=engine), mimic(engine):
+                        layer, warned = self.outcome(sctp(ahead, own, after))
+                        if refused(engine, code, length):
+                            self.assertIsInstance(layer, str)
+                            self.assertIn(WARNED, layer)
+                            self.assertEqual(warned, [])
+                            continue
+                        self.assertNotIsInstance(layer, str)
+                        self.assertEqual(warned, ['ProtocolWarning'] if engine is None else [])
+                        items = self.items(layer)
+                        self.assertEqual(len(items), 1 + bool(ahead) + (after == SHUTDOWN_ACK))
+                        item = items[bool(ahead)]
+                        self.assertEqual((int(item.type), item.length, item['__declared__']),
+                                         (code, length, own))
+
+    def test_a_construction_warns_only_of_its_length(self) -> None:
+        from pcapkit.protocols.transport.sctp.protocol import SCTP
+
+        def build(raw: bytes) -> 'Any':
+            return bytes(SCTP.from_fields(srcport=1, dstport=2, vtag=3, chksum=bytes(4), chunks=[raw]))
+
+        # A raw chunk so made is refused unset, and where Wireshark refuses it, and built
+        # silently otherwise, with no other warning first.
+        for code, length in self.cases():
+            own = chunk(code, length)
+            for engine in ENGINES:
+                with self.subTest(code=code, length=length, engine=engine), mimic(engine):
+                    made, warned = self.caught(lambda: build(own))  # pylint: disable=cell-var-from-loop
+                    self.assertEqual(warned, [])
+                    if engine is None or refused(engine, code, length):
+                        self.assertIsInstance(made, str)
+                        self.assertIn(WARNED, made)
+                        continue
+                    self.assertEqual(made[12:], own)
+
+
+class PaddedShortChunkTests(PaddedShortChunkMixin, unittest.TestCase):
+    """A chunk whose fixed fields run past its Length, its padding present."""
+
     def test_the_issue_cases(self) -> None:
         from pcapkit.const.sctp.chunk import Chunk as Enum_Chunk
 
@@ -138,51 +216,6 @@ class PaddedShortChunkTests(unittest.TestCase):
                     item, = self.items(layer)
                     self.assertEqual((item.type, item.length, item[name]), (kind, 6, 0x01020000))
                     self.assertEqual(item['__declared__'], raw)
-
-    def test_a_short_chunk_warns_only_of_its_length(self) -> None:
-        # Every chunk type with fixed fields, each Length short of them, wherever it sits:
-        # unset, the one report of its Length and nothing else; under an engine, nothing,
-        # whether the chunk is read or refused. Read, it is framed by its padded Length.
-        for code, fixed in FIXED.items():
-            for length in range(4, fixed):
-                own = chunk(code, length)
-                for place, (ahead, after) in PLACES.items():
-                    for engine in ENGINES:
-                        with self.subTest(code=code, length=length, place=place, engine=engine), mimic(engine):
-                            layer, warned = self.outcome(sctp(ahead, own, after))
-                            if refused(engine, code, length):
-                                self.assertIsInstance(layer, str)
-                                self.assertIn(WARNED, layer)
-                                self.assertEqual(warned, [])
-                                continue
-                            self.assertNotIsInstance(layer, str)
-                            self.assertEqual(warned, ['ProtocolWarning'] if engine is None else [])
-                            items = self.items(layer)
-                            self.assertEqual(len(items), 1 + bool(ahead) + (after == SHUTDOWN_ACK))
-                            item = items[bool(ahead)]
-                            self.assertEqual((int(item.type), item.length, item['__declared__']),
-                                             (code, length, own))
-
-    def test_a_construction_warns_only_of_its_length(self) -> None:
-        from pcapkit.protocols.transport.sctp.protocol import SCTP
-
-        def build(raw: bytes) -> 'Any':
-            return bytes(SCTP.from_fields(srcport=1, dstport=2, vtag=3, chksum=bytes(4), chunks=[raw]))
-
-        # A raw chunk so made is refused unset, and where Wireshark refuses it, and built
-        # silently otherwise, with no other warning first.
-        for code, fixed in FIXED.items():
-            for length in range(4, fixed):
-                own = chunk(code, length)
-                for engine in ENGINES:
-                    with self.subTest(code=code, length=length, engine=engine), mimic(engine):
-                        made, warned = self.caught(lambda: build(own))  # pylint: disable=cell-var-from-loop
-                        self.assertEqual(warned, [])
-                        if engine is None or refused(engine, code, length):
-                            self.assertIsInstance(made, str)
-                            self.assertIn(WARNED, made)
-                            continue
-                        self.assertEqual(made[12:], own)
 
     def test_another_short_read_still_warns(self) -> None:
         from pcapkit.protocols.transport.sctp.schema import DATAChunk

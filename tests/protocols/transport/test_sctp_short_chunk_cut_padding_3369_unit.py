@@ -5,7 +5,10 @@ A chunk's Length counts its fields (RFC 9260 Section 3.2), a SHUTDOWN's 8 of the
 (Section 3.3.8). A last chunk whose Length ends inside them, the capture cutting its
 padding, has the data end inside those fields too: it is warned of and read on as with
 the padding present, and rebuilds as captured, rather than refused as running past the
-data. Each case runs under each ``PCAPKIT_MIMIC`` value. Every octet string is built
+data. Each case runs under each ``PCAPKIT_MIMIC`` value. The chunk types and Lengths
+cut here are hand-picked, and
+:mod:`tests.protocols.transport.test_sctp_short_chunk_cut_padding_sweep_3369_unit`
+cuts every chunk type the registry holds at each Length. Every octet string is built
 here.
 
 """
@@ -21,9 +24,15 @@ from tests._support import reimport_once_per_class
 from tests.protocols.transport.test_sctp_cut_chunk_padding_3350_unit import ENGINES, HAS_DPKT, WARNED, mimic, sctp
 
 if TYPE_CHECKING:
-    from typing import Any, Callable, Optional
+    from typing import Any, Callable, Iterable, Optional
 
-#: Test tier (#1958): every chunk type, under each engine.
+    # NOTE: A test case to the type checker alone, so that the mixin stays plain.
+    _Case = unittest.TestCase
+else:
+    _Case = object
+
+#: Test tier (#1958): hand-picked chunk types, under each engine; the sweep of every
+#: chunk type is ``LATEST``, as the tier rule has it (#1732, #1958).
 __tier__ = 'ALL'
 
 #: Whether Scapy is installed, to read the chunks with it.
@@ -34,6 +43,13 @@ HAS_SCAPY = importlib.util.find_spec('scapy') is not None
 #: SACK, 20 of an INIT, INIT ACK or I-DATA (RFC 9260 Sections 3.3.1 to 3.3.4 and 3.3.8,
 #: RFC 3758 Section 3.2, RFC 8260 Sections 2.1 and 2.3.1).
 LENGTHS = (5, 6, 7, 13, 14, 15, 17, 18, 19)
+
+#: Hand-picked chunk types, each at a Length of :data:`LENGTHS`: the #3369 SHUTDOWN at
+#: 6 and a SACK at 13, short of their fixed fields; a DATA and a SACK at 17 and a
+#: FORWARD TSN at 13, past theirs; and each type with none at 5. Traced to reach every
+#: line and branch the sweep does.
+PICKED = ((0, 17), (3, 13), (3, 17), (7, 6), (192, 13), (4, 5), (5, 5), (6, 5), (8, 5), (9, 5), (10, 5),
+          (11, 5), (14, 5), (132, 5))
 
 #: A well-formed SHUTDOWN ACK, to lead a packet.
 SHUTDOWN_ACK = bytes.fromhex('08000004')
@@ -46,8 +62,18 @@ def chunk(code: int, length: int, kept: 'Optional[int]' = None) -> bytes:
             + bytes(padding if kept is None else kept))
 
 
-class ShortChunkCutPaddingTests(unittest.TestCase):
-    """A last chunk whose Length ends inside its fields, cut inside its padding."""
+class ShortChunkCutMixin(_Case):
+    """The checks on a last chunk whose Length ends inside its fields, cut inside its padding.
+
+    A plain class, so only the test case each tier's module builds on it is
+    collected: :class:`ShortChunkCutPaddingTests` here, and the ``LATEST`` sweep's,
+    which sets :attr:`sweep`.
+
+    """
+
+    #: Whether to cut every chunk type at each of :data:`LENGTHS` rather than the
+    #: :data:`PICKED` ones.
+    sweep = False
 
     def setUp(self) -> None:
         reimport_once_per_class(self)
@@ -108,6 +134,52 @@ class ShortChunkCutPaddingTests(unittest.TestCase):
         *_, (_, item) = layer.info.chunks.items(multi=True)
         return {key: value for key, value in item.to_dict().items() if key not in ('__declared__', 'padding')}
 
+    def cases(self) -> 'Iterable[tuple[int, int]]':
+        """Each chunk type and Length to cut: every type at each of :data:`LENGTHS`, or :data:`PICKED`."""
+        if not self.sweep:
+            return PICKED
+        from pcapkit.protocols.transport.sctp.schema import Chunk
+
+        return [(code, length) for code in sorted({int(code) for code in Chunk.registry}) for length in LENGTHS]
+
+    def test_a_short_chunk_reads_as_with_its_padding(self) -> None:
+        # Each chunk type and Length cut: the same chunks, fields and report of its Length
+        # as with its padding present, its octets kept as captured, and no other warning, as
+        # the cut is its padding's. DPKT and Scapy read it silently; Wireshark refuses a SACK
+        # or SHUTDOWN whose fields the cut leaves it short of (packet-sctp.c).
+        for code, length in self.cases():
+            for engine in ENGINES:
+                with mimic(engine):
+                    present, expected = self.outcome(sctp(chunk(code, length)))
+                for kept in range(-length % 4):
+                    for ahead in (b'', SHUTDOWN_ACK):
+                        with self.subTest(code=code, length=length, kept=kept, ahead=bool(ahead),
+                                          engine=engine), mimic(engine):
+                            raw = sctp(ahead, chunk(code, length, kept))
+                            layer, warned = self.outcome(raw)
+                            if isinstance(present, str):
+                                self.assertIsInstance(layer, str)
+                                self.assertEqual(warned, [])
+                                continue
+                            if isinstance(layer, str):
+                                self.assertEqual((engine, warned), ('wireshark', []))
+                                self.assertIn(code, (3, 7))
+                                self.assertIn(WARNED, layer)
+                                continue
+                            self.assertEqual(warned, expected)
+                            self.assertEqual(warned, ['ProtocolWarning'] * bool(warned))
+                            if engine in ('dpkt', 'scapy'):
+                                self.assertEqual(warned, [])
+                            self.assertEqual(self.count(layer), self.count(present) + bool(ahead))
+                            self.assertEqual(self.last(layer), self.last(present))
+                            if warned:
+                                *_, (_, item) = layer.info.chunks.items(multi=True)
+                                self.assertEqual(item['__declared__'], raw[12 + len(ahead):])
+
+
+class ShortChunkCutPaddingTests(ShortChunkCutMixin, unittest.TestCase):
+    """A last chunk whose Length ends inside its fields, cut inside its padding."""
+
     def test_the_issue_cases(self) -> None:
         from pcapkit.const.sctp.chunk import Chunk as Enum_Chunk
 
@@ -127,44 +199,6 @@ class ShortChunkCutPaddingTests(unittest.TestCase):
                     self.assertEqual((item.type, item.length, item.cum_tsn_ack), (Enum_Chunk.Shutdown, 6, 0xabcd0000))
                     self.assertEqual(item['__declared__'], raw[12 + len(ahead):])
                     self.assertEqual(self.last(layer), self.last(present))
-
-    def test_a_short_chunk_reads_as_with_its_padding(self) -> None:
-        from pcapkit.protocols.transport.sctp.schema import Chunk
-
-        # Every chunk type, with each Length: the same chunks, fields and report of its Length
-        # as with its padding present, its octets kept as captured, and no other warning, as
-        # the cut is its padding's. DPKT and Scapy read it silently; Wireshark refuses a SACK
-        # or SHUTDOWN whose fields the cut leaves it short of (packet-sctp.c).
-        codes = sorted({int(code) for code in Chunk.registry})
-        for code in codes:
-            for length in LENGTHS:
-                for engine in ENGINES:
-                    with mimic(engine):
-                        present, expected = self.outcome(sctp(chunk(code, length)))
-                    for kept in range(-length % 4):
-                        for ahead in (b'', SHUTDOWN_ACK):
-                            with self.subTest(code=code, length=length, kept=kept, ahead=bool(ahead),
-                                              engine=engine), mimic(engine):
-                                raw = sctp(ahead, chunk(code, length, kept))
-                                layer, warned = self.outcome(raw)
-                                if isinstance(present, str):
-                                    self.assertIsInstance(layer, str)
-                                    self.assertEqual(warned, [])
-                                    continue
-                                if isinstance(layer, str):
-                                    self.assertEqual((engine, warned), ('wireshark', []))
-                                    self.assertIn(code, (3, 7))
-                                    self.assertIn(WARNED, layer)
-                                    continue
-                                self.assertEqual(warned, expected)
-                                self.assertEqual(warned, ['ProtocolWarning'] * bool(warned))
-                                if engine in ('dpkt', 'scapy'):
-                                    self.assertEqual(warned, [])
-                                self.assertEqual(self.count(layer), self.count(present) + bool(ahead))
-                                self.assertEqual(self.last(layer), self.last(present))
-                                if warned:
-                                    *_, (_, item) = layer.info.chunks.items(multi=True)
-                                    self.assertEqual(item['__declared__'], raw[12 + len(ahead):])
 
     def test_a_short_chunk_is_warned_of_unset(self) -> None:
         # A SHUTDOWN, FORWARD TSN or I-FORWARD-TSN of Length 5, 6 or 7, a DATA or SACK of

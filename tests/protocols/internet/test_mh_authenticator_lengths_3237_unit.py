@@ -18,18 +18,30 @@ Update, with no padding after it, rebuilt from its info and from
 those sections lay out; and cut short by the capture, which reads its missing
 octets as zeros.
 
-Every case builds its own octets in memory and reads no capture.
+The Lengths each option takes here are hand-picked, and
+:mod:`tests.protocols.internet.test_mh_authenticator_lengths_sweep_3237_unit` takes
+every one. Every case builds its own octets in memory and reads no capture.
 
 """
 
 import struct
 import unittest
 import warnings
+from typing import TYPE_CHECKING
 
 from tests._support import reimport_once_per_class
 from tests.utilities._harness import capture
 
-#: Test tier (#1958): hand-picked parse -> rebuild and make -> parse round trips.
+if TYPE_CHECKING:
+    from typing import Iterable
+
+    # NOTE: A test case to the type checker alone, so that the mixin stays plain.
+    _Case = unittest.TestCase
+else:
+    _Case = object
+
+#: Test tier (#1958): hand-picked parse -> rebuild and make -> parse round trips; the
+#: sweep of every Length is ``LATEST``, as the tier rule has it (#1732, #1958).
 __tier__ = 'ALL'
 
 #: A Binding Update's fixed fields [RFC 6275 section 6.1.7]: sequence number 1,
@@ -37,6 +49,10 @@ __tier__ = 'ALL'
 BU_FIELDS = struct.pack('!HHH', 1, 0x8000, 105)
 #: ``HMAC_SHA1_SPI`` [RFC 4285 section 8].
 HMAC_SHA1_SPI = 3
+
+#: Hand-picked Lengths of each option, by name: the least, one a Pad1 leads and one no
+#: padding leads, as the option ends the header, and the most its field holds.
+PICKED = {'Authorization_Data': (0, 1, 2, 255), 'AUTH_OPTION_TYPE': (5, 9, 10, 255)}
 
 
 def _pad(count: int) -> bytes:
@@ -79,8 +95,17 @@ def _ipv6(body: bytes, length: 'int | None' = None) -> bytes:
             + bytes(15) + b'\x01' + bytes(15) + b'\x02' + body)
 
 
-class TestMHAuthenticatorLengths(unittest.TestCase):
-    """Pin options 5 and 9 parsing their RFCs' lengths and rebuilding them byte for byte."""
+class MHAuthenticatorLengthsMixin(_Case):
+    """The checks on options 5 and 9 at their picked Lengths or at every one.
+
+    A plain class, so only the test case each tier's module builds on it is
+    collected: :class:`TestMHAuthenticatorLengths` here, and the ``LATEST``
+    sweep's, which sets :attr:`sweep`.
+
+    """
+
+    #: Whether to take every Length of each option rather than its :data:`PICKED` ones.
+    sweep = False
 
     def setUp(self) -> None:
         reimport_once_per_class(self)
@@ -122,6 +147,31 @@ class TestMHAuthenticatorLengths(unittest.TestCase):
             'seq': 1, 'ack': True, 'lifetime': 420, 'options': pad + list(options),
         }).data
 
+    def lengths(self, name: str, floor: int) -> 'Iterable[int]':
+        """The Lengths of option ``name`` to take: every one from ``floor``, or its :data:`PICKED` ones."""
+        return range(floor, 256) if self.sweep else PICKED[name]
+
+    def test_option_lengths_rebuild(self) -> None:
+        from pcapkit.const.mh.option import Option
+
+        # neither RFC bounds the length past the auth option's subtype and SPI
+        for code, floor, build, kwargs in (
+                (Option.Authorization_Data, 0, _bad, {}),
+                (Option.AUTH_OPTION_TYPE, 5, lambda data: _auth(1, 0x100, data),
+                 {'subtype': 1, 'spi': 0x100}),
+        ):
+            for length in self.lengths(code.name, floor):
+                data = bytes(length - floor)
+                option = build(data)
+                raw = _bu(option)
+                with self.subTest(option=code.name, length=length):
+                    self.assertEqual(self._option(raw, code).data, data)
+                    self.assertEqual(self._make(_lead(option), (code, {**kwargs, 'data': data})), raw)
+
+
+class TestMHAuthenticatorLengths(MHAuthenticatorLengthsMixin, unittest.TestCase):
+    """Pin options 5 and 9 parsing their RFCs' lengths and rebuilding them byte for byte."""
+
     def test_binding_authorization_data_takes_return_routability_length(self) -> None:
         from pcapkit.const.mh.option import Option
 
@@ -157,23 +207,6 @@ class TestMHAuthenticatorLengths(unittest.TestCase):
                                  (length + 2, subtype, spi, data))
                 for value in (subtype, int(subtype)):
                     self.assertEqual(self._make(1, (code, {'subtype': value, 'spi': spi, 'data': data})), raw)
-
-    def test_every_option_length_rebuilds(self) -> None:
-        from pcapkit.const.mh.option import Option
-
-        # neither RFC bounds the length past the auth option's subtype and SPI
-        for code, floor, build, kwargs in (
-                (Option.Authorization_Data, 0, _bad, {}),
-                (Option.AUTH_OPTION_TYPE, 5, lambda data: _auth(1, 0x100, data),
-                 {'subtype': 1, 'spi': 0x100}),
-        ):
-            for length in range(floor, 256):
-                data = bytes(length - floor)
-                option = build(data)
-                raw = _bu(option)
-                with self.subTest(option=code.name, length=length):
-                    self.assertEqual(self._option(raw, code).data, data)
-                    self.assertEqual(self._make(_lead(option), (code, {**kwargs, 'data': data})), raw)
 
     def test_auth_option_without_room_for_its_spi_is_refused(self) -> None:
         from pcapkit.protocols.internet.ipv6.protocol import IPv6
