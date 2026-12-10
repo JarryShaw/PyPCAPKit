@@ -350,7 +350,7 @@ class TraceFlowBase(Generic[_DT, _BT, _IT, _PT], metaclass=TraceFlowMeta):
         Arguments:
             callback: callback function, which will be called
                 when a traced flow is finalised, with the flow's
-                index entry (:term:`trace.tcp.index`) as its only argument
+                index entry, such as :term:`trace.tcp.index`, as its only argument
             index: index to be inserted in the callback list; by
                 default, the callback will be appended to the end
                 of the list
@@ -461,7 +461,7 @@ class TraceFlowBase(Generic[_DT, _BT, _IT, _PT], metaclass=TraceFlowMeta):
         """Dump frame to output files.
 
         Arguments:
-            packet: a flow packet (:term:`trace.tcp.packet`)
+            packet: a flow packet, such as :term:`trace.tcp.packet`
 
         """
 
@@ -475,7 +475,7 @@ class TraceFlowBase(Generic[_DT, _BT, _IT, _PT], metaclass=TraceFlowMeta):
         """Trace packets.
 
         Arguments:
-            packet: a flow packet (:term:`trace.tcp.packet`)
+            packet: a flow packet, such as :term:`trace.tcp.packet`
             output: flag if has formatted dumper
 
         Returns:
@@ -488,10 +488,10 @@ class TraceFlowBase(Generic[_DT, _BT, _IT, _PT], metaclass=TraceFlowMeta):
 
     @abc.abstractmethod
     def submit(self) -> 'tuple[_IT, ...]':
-        """Submit traced TCP flows.
+        """Submit traced flows.
 
         Returns:
-            Traced TCP flow (:term:`trace.tcp.index`).
+            Traced flows, such as :term:`trace.tcp.index`.
 
         """
 
@@ -635,9 +635,9 @@ class TraceFlowBase(Generic[_DT, _BT, _IT, _PT], metaclass=TraceFlowMeta):
         #: str: Output root path.
         self._fproot = fout
 
-        #: dict[_DT, _BT]: Buffer field (:term:`trace.tcp.buffer`).
+        #: dict[_DT, _BT]: Buffer field, such as :term:`trace.tcp.buffer`.
         self._buffer = {}  # type: dict[_DT, _BT]
-        #: list[_IT]: Stream index (:term:`trace.tcp.index`).
+        #: list[_IT]: Stream index, such as :term:`trace.tcp.index`.
         self._stream = []  # type: list[_IT]
 
         #: Literal['little', 'big']: Output file byte order.
@@ -682,7 +682,7 @@ class TraceFlowBase(Generic[_DT, _BT, _IT, _PT], metaclass=TraceFlowMeta):
         """Dump frame to output files.
 
         Arguments:
-            packet: a flow packet (:term:`trace.tcp.packet`)
+            packet: a flow packet, such as :term:`trace.tcp.packet`
 
         An error closes every output file kept open (:meth:`close`), since the
         caller may then stop before :meth:`finish`.

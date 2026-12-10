@@ -119,9 +119,10 @@ nothing:
      - an :class:`~pcapkit.utilities.warnings.AttributeWarning` once per capture
    * -
      -
-     - TCP behind a VLAN tag, in a tunnel or behind an extension header (an IPv6
-       one, or AH in IPv4) is left out of TCP reassembly and flow tracing, and
-       IPv6 out of UDP and IP flow tracing
+     - TCP or UDP behind a VLAN tag, in a tunnel or behind an extension header
+       (an IPv6 one, or AH in IPv4) is left out of TCP reassembly and TCP or UDP
+       flow tracing, IPv4 behind a VLAN tag out of IPv4 reassembly and IP flow
+       tracing, and IPv6 out of UDP and IP flow tracing
      - nothing
    * -
      - :class:`~pcapkit.foundation.engines.dpkt.DPKT`

@@ -41,9 +41,9 @@ _AT = TypeVar('_AT', 'IPv4Address', 'IPv6Address')
 #:
 #: When tracing bidirectionally -- the default -- the two endpoints are ordered
 #: canonically rather than as (source, destination), so that both halves of one
-#: conversation produce the same key; see
-#: :meth:`TCP.make_bufid <pcapkit.foundation.traceflow.tcp.traceflow.TCP.make_bufid>`. The
-#: shape is unchanged either way.
+#: conversation produce the same key; see :meth:`TraceFlow.make_bufid
+#: <pcapkit.foundation.traceflow.traceflow.TraceFlow.make_bufid>`. The shape is
+#: unchanged either way.
 BufferID: 'TypeAlias' = Tuple[_AT, int, _AT, int]
 
 

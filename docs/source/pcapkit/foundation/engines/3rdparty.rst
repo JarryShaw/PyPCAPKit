@@ -447,14 +447,14 @@ The `PyPCAPFile`_ engine for :class:`~pcapkit.foundation.extraction.Extractor`.
 .. important::
 
    `PyPCAPFile`_ is a pure Python savefile reader that decodes Ethernet, IPv4,
-   TCP and UDP and nothing else. IPv6 reassembly is therefore unavailable and is
-   disabled -- with an :class:`~pcapkit.utilities.warnings.AttributeWarning` --
-   when requested; IPv4 and TCP reassembly and TCP flow tracing remain
-   available. PCAP-NG is rejected with a
-   :exc:`~pcapkit.utilities.exceptions.FormatError`. `PyPCAPFile`_ 0.12.0 drops
-   every record of a big-endian savefile, every record from a zero-length one
-   on, and a truncated final record, so the engine reads the records itself,
-   into `PyPCAPFile`_'s own packet objects -- see
+   TCP and UDP and nothing else. IPv6 and SCTP reassembly are therefore
+   unavailable and are disabled -- with an
+   :class:`~pcapkit.utilities.warnings.AttributeWarning` -- when requested; IPv4,
+   TCP and TLS reassembly and TCP, UDP and IP flow tracing remain available.
+   PCAP-NG is rejected with a :exc:`~pcapkit.utilities.exceptions.FormatError`.
+   `PyPCAPFile`_ 0.12.0 drops every record of a big-endian savefile, every
+   record from a zero-length one on, and a truncated final record, so the engine
+   reads the records itself, into `PyPCAPFile`_'s own packet objects -- see
    :meth:`~pcapkit.foundation.engines.pypcapfile.PyPCAPFile._read_records`.
 
 .. autoclass:: pcapkit.foundation.engines.pypcapfile.PyPCAPFile

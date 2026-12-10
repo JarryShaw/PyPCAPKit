@@ -6,8 +6,8 @@ Flow Tracing
 
 .. note::
 
-   This approximates the *Follow TCP Stream* feature of
-   `Wireshark <https://www.wireshark.org/>`__.
+   The TCP and UDP tracers approximate the *Follow TCP Stream* and *Follow UDP
+   Stream* features of `Wireshark <https://www.wireshark.org/>`__.
 
 :mod:`pcapkit.foundation.traceflow` implements flow tracing.
 
