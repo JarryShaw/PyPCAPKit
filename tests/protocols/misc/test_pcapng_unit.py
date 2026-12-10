@@ -4971,11 +4971,9 @@ class PCAPNGOptionRegistryGuardTests(unittest.TestCase):
     def test_the_collision_check_does_not_insert_a_default(self) -> None:
         """Membership is tested with ``.get()``, never by subscripting.
 
-        Only the outer registry is the miss-safe ``_EnumRegistry``; the
-        per-namespace ones are plain :class:`collections.defaultdict`\\ s, so
-        reading ``Option.registry[ns][code]`` to see whether a code is there
-        *inserts* ``UnknownOption`` for it -- the schema-layer form of the
-        protocol-layer #421/#425 defect, which #555 fixed for ``EnumSchema``.
+        Every namespace is a miss-safe ``_EnumRegistry`` (#3560), answering a
+        miss with ``UnknownOption`` without storing it, so a subscript would take
+        that default for an incumbent. Neither inserts a code.
 
         """
         from pcapkit.const.pcapng.option_type import OptionType

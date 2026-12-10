@@ -45,7 +45,7 @@ from pcapkit.corekit.schema.byteorder import byteorder_callback, packet_byteorde
 from pcapkit.corekit.schema.declared_length import declared_octets
 from pcapkit.corekit.schema.padding import pad_length
 from pcapkit.protocols.misc.pcapng.const import _SWAPPED_BYTE_ORDER_MAGIC, PACKET_FLAGS
-from pcapkit.protocols.schema import EnumSchema, Schema, schema_final
+from pcapkit.protocols.schema import EnumSchema, Schema, _EnumRegistry, schema_final
 from pcapkit.utilities.conformance import nonconforming
 from pcapkit.utilities.contextvars import constructing
 from pcapkit.utilities.exceptions import FieldValueError, ProtocolError, stacklevel
@@ -1242,13 +1242,15 @@ class Option(EnumSchema[Enum_OptionType]):
     #: Mapping of PCAP-NG option type numbers to schemas.
     __enum__: 'DefaultDict[str, DefaultDict[Enum_OptionType, Type[Option]]]' = collections.defaultdict(
         lambda: Option.registry['opt'], {
-            'dsb': collections.defaultdict(lambda: UnknownOption),
-            'epb': collections.defaultdict(lambda: UnknownOption),
-            'if': collections.defaultdict(lambda: UnknownOption),
-            'isb': collections.defaultdict(lambda: UnknownOption),
-            'ns': collections.defaultdict(lambda: UnknownOption),
-            'opt': collections.defaultdict(lambda: UnknownOption),
-            'pack': collections.defaultdict(lambda: UnknownOption),
+            # NOTE: Miss-safe, as the outer map ``EnumSchema`` swaps in is, since the option
+            # areas read each by bare index (#3560).
+            'dsb': _EnumRegistry(lambda: UnknownOption),
+            'epb': _EnumRegistry(lambda: UnknownOption),
+            'if': _EnumRegistry(lambda: UnknownOption),
+            'isb': _EnumRegistry(lambda: UnknownOption),
+            'ns': _EnumRegistry(lambda: UnknownOption),
+            'opt': _EnumRegistry(lambda: UnknownOption),
+            'pack': _EnumRegistry(lambda: UnknownOption),
         },
     )
 
@@ -1288,12 +1290,11 @@ class Option(EnumSchema[Enum_OptionType]):
             registering an ``opt``-namespace code into a brand-new namespace is
             exactly what that copy is for.
 
-            Membership is tested with ``.get()``, never by subscripting. The
-            per-namespace registries are :class:`collections.defaultdict`\\ s --
-            only the outer one is the miss-safe
-            :class:`~pcapkit.protocols.schema._EnumRegistry` -- so reading
-            ``Option.registry[key][code]`` to see whether it is there would
-            *insert* :class:`UnknownOption` for a code nobody registered.
+            Membership is tested with ``.get()``, never by subscripting. Each
+            namespace is a :class:`~pcapkit.protocols.schema._EnumRegistry`,
+            which answers a miss with :class:`UnknownOption`, so reading
+            ``Option.registry[key][code]`` would report that default as an
+            incumbent for a code nobody registered.
 
         .. versionchanged:: 1.6.0
 
@@ -1306,7 +1307,8 @@ class Option(EnumSchema[Enum_OptionType]):
 
         fresh = ns != 'opt' and ns not in Option.registry
         if fresh:
-            Option.registry[ns] = Option.registry['opt'].copy()
+            generic = Option.registry['opt']
+            Option.registry[ns] = _EnumRegistry(generic.default_factory, generic)
 
         targets = list(Option.registry) if ns == 'opt' else [ns]
 
