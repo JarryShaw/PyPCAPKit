@@ -15,6 +15,7 @@ import pathlib
 import re
 import signal
 import sys
+import textwrap
 import threading
 import time
 import types
@@ -508,6 +509,25 @@ def load_source(path: pathlib.Path, name: str, *, register: bool = False) -> typ
         sys.modules[name] = module
     spec.loader.exec_module(module)
     return module
+
+
+def write_module(directory: pathlib.Path, name: str, source: str) -> pathlib.Path:
+    """Write ``source`` to ``directory/name`` and return the path.
+
+    The tier guard's audit and the dependency-gate scan read modules off disk by
+    path and do not import them, so a throwaway file in a temporary directory is
+    enough to drive them -- and keeps a deliberately-wrong ``sample_path`` call or
+    gate out of a module :program:`pytest` collects, which would trip the very
+    guard under test.
+
+    The leading newline of the triple-quoted literal is stripped as well as the
+    indentation, so that the line numbers the assertions quote are the ones a
+    reader counts off the literal.
+
+    """
+    path = directory / name
+    path.write_text(textwrap.dedent(source).lstrip('\n'), encoding='utf-8')
+    return path
 
 
 def bootstrap_core_modules(test: 'Optional[unittest.TestCase]' = None) -> dict[str, object]:
