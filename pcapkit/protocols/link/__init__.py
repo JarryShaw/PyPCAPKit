@@ -12,7 +12,7 @@ is imported the first time it is reached rather than with this package, through
 :func:`~pcapkit.utilities.importlib.lazy_exports` (:issue:`2730`).
 
 """
-# TODO: Implement DSL, EAPOL, FDDI, ISDN.
+# TODO: Implement EAPOL, FDDI.
 
 from typing import TYPE_CHECKING
 
