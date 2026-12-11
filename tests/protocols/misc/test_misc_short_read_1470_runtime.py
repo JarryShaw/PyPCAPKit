@@ -27,7 +27,7 @@ import unittest
 import warnings
 from typing import TYPE_CHECKING
 
-from tests._support import reimport_once_per_class, time_limit
+from tests._support import time_limit
 from tests._tiers import SAMPLE_ROOT
 
 if TYPE_CHECKING:
@@ -67,9 +67,6 @@ class TestMiscShortRead(unittest.TestCase):
     """Pin byte-exact rebuilds of PCAP headers and PCAP-NG blocks cut short."""
 
     def setUp(self) -> None:
-        # An option code nobody registered is added to Option.registry as
-        # UnknownOption when parsed, so a later register() of it warns.
-        reimport_once_per_class(self, restore=True)
         catcher = warnings.catch_warnings()
         catcher.__enter__()
         self.addCleanup(catcher.__exit__, None, None, None)

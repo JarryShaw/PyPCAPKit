@@ -57,16 +57,9 @@ class SchemaMetaAbcCacheTests(unittest.TestCase):
     """
 
     def setUp(self) -> None:
-        # A freshly reset :mod:`collections.abc` cache for every test: a stale
-        # positive entry left over from an earlier test would make the very
-        # first assertion below true for the wrong reason.
-        # :func:`reimport_once_per_class` resets it on every call. The classes
-        # are the class's own import, kept across its tests (GitHub issue
-        # #1538): with the #439 defect present every schema class shares
-        # ``Mapping``'s cache, so that reset reaches it too, and the same tests
-        # fail either way. A couple of tests deliberately poison the
-        # shared caches, so ``restore=True`` resets them again on the way out
-        # of the class, and nothing outside it reads what was left behind.
+        # Each test needs the collections.abc caches reset, or a stale entry passes
+        # its first assertion: the first call purges, and each later one puts the
+        # class's import back, and both reset them.
         reimport_once_per_class(self, restore=True)
 
     def test_a_plain_dict_is_not_a_schema_after_mapping_is_asked_first(self) -> None:

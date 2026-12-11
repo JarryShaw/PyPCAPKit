@@ -9,7 +9,7 @@ The whole area is kept as the octets captured: the block's ``options`` (or
 block rebuilds byte for byte, and a capture holding such a block still extracts.
 
 Every case builds its own octets in memory. :mod:`pcapkit` is imported inside
-each test, after :func:`~tests._support.reimport_once_per_class`.
+each test.
 
 """
 
@@ -19,7 +19,6 @@ import tempfile
 import unittest
 import warnings
 
-from tests._support import reimport_once_per_class
 from tests.protocols.misc.test_pcapng_roundtrip2_unit import PCAPNGTestCase
 
 
@@ -73,11 +72,6 @@ CASES = {
 
 class TestPCAPNGOptionAreaKept(PCAPNGTestCase):
     """Pin that a malformed option area is kept, not clamped (#1325)."""
-
-    def setUp(self) -> None:
-        # An option code nobody registered is added to Option.registry as
-        # UnknownOption when parsed, so a later register() of it warns.
-        reimport_once_per_class(self, restore=True)
 
     def test_the_area_is_kept_as_captured(self) -> None:
         for case, (octets, name, area) in CASES.items():

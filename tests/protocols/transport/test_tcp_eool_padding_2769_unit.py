@@ -17,7 +17,7 @@ Every case builds its own octets in memory and reads no capture. The classes are
 imported inside each test.
 
 """
-# Deferring these is the design: each build runs after the per-class re-import.
+# Deferring these is the design: each test builds on the pcapkit import live when it runs.
 # pylint: disable=import-outside-toplevel
 from __future__ import annotations
 

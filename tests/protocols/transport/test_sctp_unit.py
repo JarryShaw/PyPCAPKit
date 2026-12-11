@@ -32,7 +32,7 @@ HAS_RUNTIME = all(importlib.util.find_spec(name) is not None for name in RUNTIME
 
 @unittest.skipUnless(HAS_RUNTIME, 'runtime dependencies not installed')
 class SCTPUnitTests(unittest.TestCase):
-    # NOTE: no per-test re-import of ``pcapkit``, unlike TCP/UDP: nothing here is import-time. A test that
+    # NOTE: no per-test re-import of ``pcapkit``: nothing here is import-time. A test that
     # mutates a registry restores it, ``__proto__`` via ``_proto_registry`` and the rest in a ``finally``.
 
     ##########################################################################

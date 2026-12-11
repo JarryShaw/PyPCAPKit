@@ -16,8 +16,7 @@ them but not to the value they read (#3258). Each case:
   the ``__declared__`` octets the option keeps;
 * reads the block as a construction would, which refuses the Length.
 
-Every octet string is built here. :mod:`pcapkit` is imported inside each test, after
-:func:`~tests._support.reimport_once_per_class`.
+Every octet string is built here. :mod:`pcapkit` is imported inside each test.
 
 """
 from __future__ import annotations
@@ -30,7 +29,7 @@ import tempfile
 import unittest
 from typing import TYPE_CHECKING
 
-from tests._support import WARNED, reimport_once_per_class
+from tests._support import WARNED
 from tests.protocols._rebuild import reported
 
 if TYPE_CHECKING:
@@ -131,11 +130,6 @@ def capture(kind: str, area: bytes) -> 'dict[str, bytes]':
 
 class PCAPNGOptionLengthExtractionTests(unittest.TestCase):
     """A PCAP-NG file holding an option whose Length disagrees with its fields still extracts."""
-
-    def setUp(self) -> None:
-        # An option code nobody registered is added to Option.registry as
-        # UnknownOption when parsed, so a later register() of it warns.
-        reimport_once_per_class(self, restore=True)
 
     def extract(self, kind: str, area: bytes) -> 'tuple[Any, Any, list[str]]':
         """Extract the file :func:`capture` builds: the block of ``kind``, its context, and what was reported."""

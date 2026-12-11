@@ -22,7 +22,7 @@ import warnings
 from typing import TYPE_CHECKING
 from unittest import mock
 
-from tests._support import ROOT, reimport_once_per_class, sample_path, scale_timeout, skip_if_stand_in
+from tests._support import ROOT, sample_path, scale_timeout, skip_if_stand_in
 
 if TYPE_CHECKING:
     from typing import Any
@@ -81,11 +81,6 @@ def block_body(body: bytes) -> bytes:
 
 @unittest.skipUnless(HAS_RUNTIME, 'runtime dependencies not installed')
 class PCAPNGUnitTests(unittest.TestCase):
-    def setUp(self) -> None:
-        # An option code nobody registered is added to Option.registry as
-        # UnknownOption when parsed, so a later register() of it warns.
-        reimport_once_per_class(self, restore=True)
-
     def test_pcapng_index_length_and_make_data(self) -> None:
         from pcapkit.const.pcapng.block_type import BlockType
         from pcapkit.protocols.misc.pcapng.protocol import PCAPNG, _option_key
@@ -3572,11 +3567,6 @@ class PCAPNGOptionAreaBoundTests(unittest.TestCase):
 
     """
 
-    def setUp(self) -> None:
-        # An option code nobody registered is added to Option.registry as
-        # UnknownOption when parsed, so a later register() of it warns.
-        reimport_once_per_class(self, restore=True)
-
     def _unpack_epb(self, options: bytes, packet_data: bytes = bytes(4)):
         """Unpack an EPB whose option area is exactly ``options``."""
         from pcapkit.protocols.misc.pcapng.schema import EnhancedPacketBlock
@@ -4806,11 +4796,6 @@ class PCAPNGOptionRegistryGuardTests(unittest.TestCase):
     schema side.
 
     """
-
-    def setUp(self) -> None:
-        # Reads which codes Option.registry holds, which a parse of an unregistered
-        # code in an earlier class adds to.
-        reimport_once_per_class(self, restore=True)
 
     def _snapshot(self):
         """Restore every namespace dictionary on teardown."""

@@ -18,7 +18,6 @@ import struct
 import warnings
 from unittest import mock
 
-from tests._support import reimport_once_per_class
 from tests.protocols.misc.test_pcapng_roundtrip2_unit import PCAPNGTestCase
 
 
@@ -76,11 +75,6 @@ BLOCKS = {
 
 class TestPCAPNGPaddingKept(PCAPNGTestCase):
     """Pin that PCAP-NG padding octets survive a parse and rebuild."""
-
-    def setUp(self) -> None:
-        # An option code nobody registered is added to Option.registry as
-        # UnknownOption when parsed, so a later register() of it warns.
-        reimport_once_per_class(self, restore=True)
 
     def test_blocks_rebuild_byte_for_byte(self) -> None:
         for name, octets in BLOCKS.items():
