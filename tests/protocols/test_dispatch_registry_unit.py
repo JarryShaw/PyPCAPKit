@@ -141,10 +141,6 @@ class DispatchRegistryTests(unittest.TestCase):
                 'placeholder payload is not an aligned PER NGAP-PDU; building '
                 'one is out of scope for a minimal dispatch probe, not a '
                 'library defect'),
-            'sctp/PayloadProtocolIdentifier_3GPP_NGAP_over_DTLS_over_SCTP': (
-                ('malformed NGAP-PDU', 'needs the optional "pycrate" dependency'),
-                'PPID 66 is not routed through DTLS, and the same placeholder '
-                'payload is not a DTLS record either'),
         }.items()
     }
 

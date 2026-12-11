@@ -198,23 +198,24 @@ class NGAPUnitTests(unittest.TestCase):
     # Registration and metadata. No pycrate needed.
     ##########################################################################
 
-    def test_registered_on_both_ngap_payload_protocol_identifiers(self) -> None:
+    def test_registered_on_its_payload_protocol_identifier_alone(self) -> None:
+        """PPID 60 is NGAP's; PPID 66, NGAP over DTLS, is DTLS's record (#2971)."""
         from pcapkit.const.sctp.payload_protocol_identifier import PayloadProtocolIdentifier
-        from pcapkit.protocols.application.ngap.protocol import NGAP
         from pcapkit.protocols.transport.sctp.protocol import SCTP
 
-        for ppid in (PayloadProtocolIdentifier.PayloadProtocolIdentifier_3GPP_NG_Application_Protocol,  # noqa: E501
-                     PayloadProtocolIdentifier.PayloadProtocolIdentifier_3GPP_NGAP_over_DTLS_over_SCTP):  # noqa: E501
+        for ppid, target in ((PayloadProtocolIdentifier.PayloadProtocolIdentifier_3GPP_NG_Application_Protocol,  # noqa: E501
+                              ('pcapkit.protocols.application.ngap.protocol', 'NGAP')),
+                             (PayloadProtocolIdentifier.PayloadProtocolIdentifier_3GPP_NGAP_over_DTLS_over_SCTP,  # noqa: E501
+                              ('pcapkit.protocols.application.dtls.protocol', 'DTLS'))):
             with self.subTest(ppid=int(ppid)):
                 self.assertIn(ppid, SCTP.__proto__)
                 entry = SCTP.__proto__[ppid]
                 # A ModuleDescriptor until the first dispatch resolves it.
                 module = getattr(entry, 'module', None)
                 if module is None:
-                    self.assertIs(entry, NGAP)
+                    self.assertEqual((entry.__module__, entry.__name__), target)
                 else:
-                    self.assertEqual(module, 'pcapkit.protocols.application.ngap.protocol')
-                    self.assertEqual(entry.name, 'NGAP')
+                    self.assertEqual((module, entry.name), target)
 
     def test_name_length_and_length_hint(self) -> None:
         from pcapkit.protocols.application.ngap.protocol import NGAP
