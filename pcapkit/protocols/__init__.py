@@ -78,6 +78,7 @@ __all__ = [
     'FTP', 'FTP_DATA',
     'HTTP', 'HTTPv1', 'HTTPv2',
     'NGAP',
+    'NTP', 'NTPMessage', 'NTPControl',
     'OSPF', 'OSPFv1', 'OSPFv2', 'OSPFv3',
     'POP3',
     'RARP', 'DRARP',

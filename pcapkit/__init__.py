@@ -95,7 +95,8 @@ __all__ = [
     'DCCP', 'TCP', 'UDP', 'SCTP',                           # Transport Layer
 
     'DHCP', 'BOOTP', 'DHCPv4', 'DNS', 'FTP', 'FTP_DATA',    # Application Layer
-    'HTTP', 'HTTPv1', 'HTTPv2', 'NGAP', 'OSPF', 'OSPFv1', 'OSPFv2', 'OSPFv3', 'POP3',
+    'HTTP', 'HTTPv1', 'HTTPv2', 'NGAP', 'NTP', 'NTPMessage', 'NTPControl',
+    'OSPF', 'OSPFv1', 'OSPFv2', 'OSPFv3', 'POP3',
     'RARP', 'DRARP', 'SMTP', 'SSH', 'SSL', 'SSLv2', 'SSLv3', 'TLS', 'DTLS', 'STP', 'STPv0', 'RSTP',
     'MSTP',
 

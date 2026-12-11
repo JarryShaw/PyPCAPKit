@@ -45,6 +45,7 @@ if TYPE_CHECKING:
     from pcapkit.const.llc import *
     from pcapkit.const.mh import *
     from pcapkit.const.ngap import *
+    from pcapkit.const.ntp import *
     from pcapkit.const.ospf import *
     from pcapkit.const.ospfv1 import *
     from pcapkit.const.pop3 import *
@@ -125,6 +126,9 @@ __all__ = [
     'MH_CGAExtension', 'MH_CGASec', 'MH_BindingError',
     # NGAP
     'NGAP_ProcedureCode', 'NGAP_ProtocolIE',
+    # NTP
+    'NTP_LeapIndicator', 'NTP_Mode', 'NTP_ReferenceID', 'NTP_KissCode',
+    'NTP_ExtensionField', 'NTP_ControlOpcode',
     # OSPF
     'OSPF_Authentication', 'OSPF_Packet',
     # OSPFv1
@@ -170,7 +174,7 @@ __all__ = [
 # type checkers star-import above.
 __getattr__, __dir__ = lazy_exports(__name__, globals(), packages=(
     'reg', 'pcapng', 'arp', 'dccp', 'dhcp', 'dns', 'esp', 'ftp', 'hip', 'http', 'icmp', 'icmpv6',
-    'ieee802_11', 'igmp', 'ipv4', 'ipv6', 'ipx', 'l2tp', 'linux', 'llc', 'mh', 'ngap', 'ospf',
-    'ospfv1', 'pop3', 'ppp', 'pppoe', 'radiotap', 'sctp', 'smtp', 'ssh', 'sslv2', 'stp', 'tcp', 'tls',
-    'vlan',
+    'ieee802_11', 'igmp', 'ipv4', 'ipv6', 'ipx', 'l2tp', 'linux', 'llc', 'mh', 'ngap', 'ntp',
+    'ospf', 'ospfv1', 'pop3', 'ppp', 'pppoe', 'radiotap', 'sctp', 'smtp', 'ssh', 'sslv2', 'stp', 'tcp',
+    'tls', 'vlan',
 ))

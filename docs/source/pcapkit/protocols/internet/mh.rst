@@ -32,8 +32,15 @@ Octets      Bits        Name                    Description
 .. versionremoved:: 1.5.0
 
    ``pcapkit.protocols.internet.mh.NTPTimestamp``, with no alias; use
-   :class:`pcapkit.protocols.internet.mh.data.NTPTimestamp` instead
+   :class:`pcapkit.corekit.ntp_timestamp.NTPTimestamp` instead
    (:issue:`1886`).
+
+.. versionremoved:: 1.11.0
+
+   ``pcapkit.protocols.internet.mh.data.NTPTimestamp`` and
+   ``pcapkit.protocols.internet.mh.Data_NTPTimestamp``, with no alias; use
+   :class:`pcapkit.corekit.ntp_timestamp.NTPTimestamp` instead, which the
+   Network Time Protocol reads too (:issue:`2968`).
 
 .. autoclass:: pcapkit.protocols.internet.mh.protocol.MH
    :no-members:
@@ -1202,10 +1209,6 @@ Data Models
    :show-inheritance:
 
 .. autoclass:: pcapkit.protocols.internet.mh.data.MesgIDOption
-   :members:
-   :show-inheritance:
-
-.. autoclass:: pcapkit.protocols.internet.mh.data.NTPTimestamp
    :members:
    :show-inheritance:
 

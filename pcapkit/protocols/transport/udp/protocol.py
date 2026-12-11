@@ -70,6 +70,8 @@ class UDP(Transport[Data_UDP, Schema_UDP],
          - :class:`pcapkit.protocols.application.dhcp.protocol.DHCP`
        * - 80
          - :class:`pcapkit.protocols.application.http.protocol.HTTP`
+       * - 123
+         - :class:`pcapkit.protocols.application.ntp.protocol.NTP`
        * - 1701
          - :class:`pcapkit.protocols.link.l2tpv2.protocol.L2TPv2`
        * - 5684
@@ -119,6 +121,12 @@ class UDP(Transport[Data_UDP, Schema_UDP],
        :class:`~pcapkit.protocols.application.dhcp.protocol.DHCP`
        (:issue:`2959`).
 
+    .. versionchanged:: 1.11.0
+
+       Port 123 binds
+       :class:`~pcapkit.protocols.application.ntp.protocol.NTP`
+       (:issue:`2968`).
+
     """
 
     ##########################################################################
@@ -140,6 +148,7 @@ class UDP(Transport[Data_UDP, Schema_UDP],
             #   67    bootps     Bootstrap Protocol Server
             #   68    bootpc     Bootstrap Protocol Client
             #   80    http       World Wide Web HTTP
+            #   123   ntp        Network Time Protocol
             #   1701  l2tp       l2tp
             #   5684  coaps      CoAP over DTLS
             #   8080  http-alt   HTTP Alternate (see port 80)
@@ -150,6 +159,7 @@ class UDP(Transport[Data_UDP, Schema_UDP],
             67: ModuleDescriptor('pcapkit.protocols.application.dhcp.protocol', 'DHCP'),
             68: ModuleDescriptor('pcapkit.protocols.application.dhcp.protocol', 'DHCP'),
             80: ModuleDescriptor('pcapkit.protocols.application.http.protocol', 'HTTP'),
+            123: ModuleDescriptor('pcapkit.protocols.application.ntp.protocol', 'NTP'),
 
             # L2TPv2 (RFC 2661) is the only L2TP version implemented, so the
             # concrete class is bound rather than the abstract L2TP base. See

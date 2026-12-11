@@ -34,12 +34,17 @@ _DHCP_MESSAGE = (bytes.fromhex('01010600') + bytes(24) + bytes.fromhex('02000000
 #: :func:`tests.protocols.test_dispatch_bindings_unit.l2tp_data`.
 _L2TP_DATA = struct.pack('!HHH', 0x0002, 0x1234, 0x5678) + b'\xff\x03\x00\x21PPP'
 
+#: An NTPv4 client request: Mode 3, Poll 6, Precision -20, and a Transmit
+#: Timestamp.
+_NTP_REQUEST = bytes.fromhex('230006ec') + bytes(36) + bytes.fromhex('e7a1b2c3' '00000000')
+
 #: The payload each registered port is probed with.
 _PORT_PAYLOAD = {
     53: _DNS_MESSAGE,
     67: _DHCP_MESSAGE,
     68: _DHCP_MESSAGE,
     80: b'GET / HTTP/1.1\r\nHost: probe.invalid\r\n\r\n',
+    123: _NTP_REQUEST,
     1701: _L2TP_DATA,
     5684: _DTLS_RECORD,
     8080: b'GET / HTTP/1.1\r\nHost: probe.invalid\r\n\r\n',
@@ -71,6 +76,7 @@ PINNED_TARGETS = {
     'udp/67': ('pcapkit.protocols.application.dhcp.protocol', 'DHCP'),
     'udp/68': ('pcapkit.protocols.application.dhcp.protocol', 'DHCP'),
     'udp/80': ('pcapkit.protocols.application.http.protocol', 'HTTP'),
+    'udp/123': ('pcapkit.protocols.application.ntp.protocol', 'NTP'),
     'udp/1701': ('pcapkit.protocols.link.l2tpv2.protocol', 'L2TPv2'),
     'udp/5684': ('pcapkit.protocols.application.dtls.protocol', 'DTLS'),
     'udp/8080': ('pcapkit.protocols.application.http.protocol', 'HTTP'),

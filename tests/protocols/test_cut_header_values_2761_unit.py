@@ -55,6 +55,17 @@ OCTETS = {
     'pcapkit.protocols.application.ngap.protocol.NGAP': (
         bytes.fromhex('00150036000004001b00080002f839100001020052400d0500706361706b69742d676e62')
         + bytes.fromhex('0066000d00000000010002f839000000080015400140'),),
+    # a control message with data, padding and an authenticator
+    'pcapkit.protocols.application.ntp_control.protocol.NTPControl': (
+        bytes.fromhex('16020001' '00000000' '00000005') + b'hello' + bytes(3) + bytes.fromhex('00000001')
+        + bytes(16),),
+    # an NTPv4 message with an extension field and a MAC, and an NTPv3 message with
+    # an authenticator
+    'pcapkit.protocols.application.ntp_message.protocol.NTPMessage': (
+        bytes.fromhex('24020aec' '00000100' '00000200' '0a000001') + bytes(32)
+        + bytes.fromhex('01040010') + bytes(12) + bytes.fromhex('00000001') + bytes(16),
+        bytes.fromhex('1c020aec' '00000100' '00000200' '0a000001') + bytes(32)
+        + bytes.fromhex('00000001') + bytes(8)),
     # a response, a command and the end of a multi-line response
     'pcapkit.protocols.application.pop3.protocol.POP3': (b'+OK 1 2\r\n', b'TOP 1 0\r\n', b'x\r\n.\r\n'),
     # a command, a reply and mail data

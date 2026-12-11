@@ -1,10 +1,12 @@
 # -*- coding: utf-8 -*-
 """``NTPTimestamp`` and ``PMIPv6Timestamp`` are ``Info`` data models (GitHub issue #1886).
 
-Both are :class:`~pcapkit.protocols.data.Data` models in
-:mod:`pcapkit.protocols.internet.mh.data`, beside the options that hold them, so
-:meth:`~pcapkit.corekit.infoclass.Info.from_dict` can resolve the annotations of
-those options and rebuild them. These checks pin that:
+``PMIPv6Timestamp`` is a :class:`~pcapkit.protocols.data.Data` model in
+:mod:`pcapkit.protocols.internet.mh.data`, beside the option that holds it, and
+``NTPTimestamp`` an :class:`~pcapkit.corekit.infoclass.Info` in
+:mod:`pcapkit.corekit.ntp_timestamp`, which NTP reads too (#2968). The data module
+imports it, so :meth:`~pcapkit.corekit.infoclass.Info.from_dict` can resolve the
+annotations of those options and rebuild them. These checks pin that:
 
 * each is an :class:`~pcapkit.corekit.infoclass.Info`, read by attribute and
   not a tuple;
@@ -106,20 +108,21 @@ class MHTimestampInfoTests(unittest.TestCase):
 
     def test_both_are_info_data_models_read_by_attribute(self) -> None:
         from pcapkit.corekit.infoclass import Info
+        from pcapkit.corekit.ntp_timestamp import NTPTimestamp
         from pcapkit.protocols.data import Data
-        from pcapkit.protocols.internet.mh import data
+        from pcapkit.protocols.internet.mh.data import PMIPv6Timestamp
         from pcapkit.utilities.exceptions import UnsupportedCall
 
         _, mesg_id, timestamp = self.parse()
-        for name, value, model, expected in (
-            ('ntp_timestamp', mesg_id.ntp_timestamp, 'NTPTimestamp', NTP),
-            ('pmip_timestamp', timestamp.pmip_timestamp, 'PMIPv6Timestamp', PMIP),
+        for name, value, cls, expected in (
+            ('ntp_timestamp', mesg_id.ntp_timestamp, NTPTimestamp, NTP),
+            ('pmip_timestamp', timestamp.pmip_timestamp, PMIPv6Timestamp, PMIP),
         ):
             with self.subTest(field=name):
                 self.assertIsInstance(value, Info)
-                self.assertIsInstance(value, Data)
+                # NOTE: NTPTimestamp is a corekit Info since #2968, so not a Data.
+                self.assertEqual(isinstance(value, Data), cls is PMIPv6Timestamp)
                 self.assertNotIsInstance(value, tuple)
-                cls = getattr(data, model)
                 self.assertIs(type(value), cls)
                 self.assertEqual((value.seconds, value.fraction), expected)
                 self.assertEqual(list(value), ['seconds', 'fraction'])

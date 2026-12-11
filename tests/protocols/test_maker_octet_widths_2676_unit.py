@@ -51,6 +51,8 @@ EXEMPT = {
         '_make_bridge_id refuses octets of any width but eight, and packs a Bridge Identifier into eight',
     ('pcapkit/protocols/application/httpv2/protocol.py', '_make_http_ping', 'data'):
         'its own length check refuses any width but eight',
+    ('pcapkit/protocols/application/ntp_message/protocol.py', 'make', 'reference_id'):
+        '_make_reference_id refuses octets of any width but four, and packs an address or code into four',
     ('pcapkit/protocols/internet/icmpv6/protocol.py', '_make_opt_pref64', 'prefix'):
         'the first 12 of the 16 octets of the IPv6 address it parses, so always 12',
     ('pcapkit/protocols/internet/mh/protocol.py', '_make_opt_mn_lla_iid', 'iid'):

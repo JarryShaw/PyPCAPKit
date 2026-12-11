@@ -16,7 +16,7 @@
 
 """
 # TODO: Implements BGP, DHCPv6, IMAP, LDAP, MQTT,
-#       NNTP, NTP, ONC:RPC, RIP, RTP, SIP, SNMP,
+#       NNTP, ONC:RPC, RIP, RTP, SIP, SNMP,
 #       TELNET, XMPP.
 #
 # NB: NGAP's decoder, ``pycrate``, is an optional dependency imported only
@@ -41,6 +41,8 @@ if TYPE_CHECKING:
     from pcapkit.protocols.application.httpv1 import HTTPv1
     from pcapkit.protocols.application.httpv2 import HTTPv2
     from pcapkit.protocols.application.ngap import NGAP
+    from pcapkit.protocols.application.ntp_message import NTPMessage
+    from pcapkit.protocols.application.ntp_control import NTPControl
     from pcapkit.protocols.application.ospfv1 import OSPFv1
     from pcapkit.protocols.application.ospfv2 import OSPFv2
     from pcapkit.protocols.application.ospfv3 import OSPFv3
@@ -60,6 +62,7 @@ if TYPE_CHECKING:
     # Base Classes
     from pcapkit.protocols.application.dhcp import DHCP
     from pcapkit.protocols.application.http import HTTP
+    from pcapkit.protocols.application.ntp import NTP
     from pcapkit.protocols.application.ospf import OSPF
     from pcapkit.protocols.application.ssl import SSL
     from pcapkit.protocols.application.stp import STP
@@ -71,6 +74,7 @@ __all__ = [
     'FTP', 'FTP_DATA',
     'HTTP', 'HTTPv1', 'HTTPv2',
     'NGAP',
+    'NTP', 'NTPMessage', 'NTPControl',
     'OSPF', 'OSPFv1', 'OSPFv2', 'OSPFv3',
     'POP3',
     'RARP', 'DRARP',
@@ -92,6 +96,9 @@ __getattr__, __dir__ = lazy_exports(__name__, globals(), {
     'HTTPv1': ('httpv1', 'HTTPv1'),
     'HTTPv2': ('httpv2', 'HTTPv2'),
     'NGAP': ('ngap', 'NGAP'),
+    'NTP': ('ntp', 'NTP'),
+    'NTPMessage': ('ntp_message', 'NTPMessage'),
+    'NTPControl': ('ntp_control', 'NTPControl'),
     'OSPF': ('ospf', 'OSPF'),
     'OSPFv1': ('ospfv1', 'OSPFv1'),
     'OSPFv2': ('ospfv2', 'OSPFv2'),

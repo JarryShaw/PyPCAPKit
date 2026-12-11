@@ -26,8 +26,15 @@ Octets      Bits        Name                    Description
 .. versionremoved:: 1.5.0
 
    ``pcapkit.protocols.internet.mh.NTPTimestamp``, with no alias; use
-   :class:`pcapkit.protocols.internet.mh.data.NTPTimestamp` instead
+   :class:`pcapkit.corekit.ntp_timestamp.NTPTimestamp` instead
    (:issue:`1886`).
+
+.. versionremoved:: 1.11.0
+
+   ``pcapkit.protocols.internet.mh.data.NTPTimestamp`` and
+   ``pcapkit.protocols.internet.mh.Data_NTPTimestamp``, with no alias; use
+   :class:`pcapkit.corekit.ntp_timestamp.NTPTimestamp` instead, which the
+   Network Time Protocol reads too (:issue:`2968`).
 
 """
 import collections
@@ -90,6 +97,7 @@ from pcapkit.const.reg.transtype import TransType as Enum_TransType
 from pcapkit.corekit.enum import EnumLookup
 from pcapkit.corekit.module import ModuleDescriptor
 from pcapkit.corekit.multidict import OrderedMultiDict
+from pcapkit.corekit.ntp_timestamp import NTPTimestamp as Data_NTPTimestamp
 from pcapkit.corekit.schema.declared_length import check_declared, declared_octets, keep_declared
 from pcapkit.corekit.schema.ext_len import ext_len_to_octets, octets_to_ext_len
 from pcapkit.corekit.schema.ipaddress import parse_ip_address
@@ -246,7 +254,6 @@ from pcapkit.protocols.internet.mh.data import \
 from pcapkit.protocols.internet.mh.data import MultiPrefixExtension as Data_MultiPrefixExtension
 from pcapkit.protocols.internet.mh.data import NATDetectionOption as Data_NATDetectionOption
 from pcapkit.protocols.internet.mh.data import NonceIndicesOption as Data_NonceIndicesOption
-from pcapkit.protocols.internet.mh.data import NTPTimestamp as Data_NTPTimestamp
 from pcapkit.protocols.internet.mh.data import \
     PadFlowIdentificationSuboption as Data_PadFlowIdentificationSuboption
 from pcapkit.protocols.internet.mh.data import PadOption as Data_PadOption

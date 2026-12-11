@@ -36,6 +36,9 @@ Core Utilities
    * - :mod:`~pcapkit.corekit.multidict`
      - the :class:`~pcapkit.corekit.multidict.MultiDict` family for multi-entry
        mappings
+   * - :mod:`~pcapkit.corekit.ntp_timestamp`
+     - the :class:`~pcapkit.corekit.ntp_timestamp.NTPTimestamp` data model of
+       the NTP timestamp format
    * - :mod:`~pcapkit.corekit.packet`
      - the :class:`~pcapkit.corekit.packet.DeferredPacket` mixin, for a
        ``packet`` parsed on first read
@@ -64,6 +67,7 @@ Core Utilities
    ipsec
    module
    multidict
+   ntp_timestamp
    packet
    protochain
    registry
