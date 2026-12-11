@@ -427,8 +427,8 @@ class TestTheAppsTagPushReleasesNothing(WorkflowMixin, unittest.TestCase):
     workflow run"). ``version_check`` skips it and ``release_status`` says why.
 
     ``github.actor_id`` is "The account ID of the person or app that triggered
-    the initial workflow run"; whether this push carries the bot's is
-    unmeasured, and if it does not the guard never matches.
+    the initial workflow run", and this push carries the bot's: v1.10.0's, run
+    48830809782, skipped ``version_check``.
     """
 
     GUARD = "!(github.event_name == 'push' && github.actor_id == vars.RELEASE_APP_BOT_ID)"

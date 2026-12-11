@@ -19,7 +19,8 @@ It runs in one of these modes:
   earlier one is already stale by the time its run starts. A pull request's run
   also syncs each issue it closes, since the pull request's state decides theirs.
 * ``--reconcile`` -- every open issue and pull request, plus anything closed in
-  the last :data:`RECENT_DAYS` days, for the nightly backstop.
+  the last :data:`RECENT_DAYS` days, for the nightly backstop and for the dispatch
+  a published release raises, which moves the line it starts at once (#3580).
 
 The issue status is a preview field, so it is read and written by queries of its
 own rather than through :data:`_ITEM_FIELDS`: if GitHub changes it, the error is a

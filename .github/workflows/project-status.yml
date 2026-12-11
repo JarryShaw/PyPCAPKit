@@ -27,13 +27,16 @@ name: Project Status
 # `workflow_dispatch` is not a fork boundary: it runs the selected branch's file
 # with PROJECT_TOKEN in scope. Only write access can dispatch, and write access can
 # already change any workflow, so this trusts collaborators rather than forks --
-# the same trust the rest of the repository's secrets rely on.
+# the same trust the rest of the repository's secrets rely on. A published release
+# dispatches it on `main` through project-status-on-release.yml (#3580), and only
+# write access or the release App publishes one.
 #
 # GitHub blocks `pull_request_target` in a public repository unless an Actions
 # policy allows it, so this trigger depends on the repository policy scoped to
 # this file and milestone.yml (#3409). Without it, a run on that trigger ends
 # `startup_failure` with no jobs. The policy allows only the events it lists, so a
-# trigger added here must be added to its allowed events too.
+# trigger added here must be added to its allowed events too. `release` is not one,
+# which is why a release reaches this file as a dispatch (#3580).
 
 on:
   issues:
@@ -51,6 +54,8 @@ on:
     # secret was absent. 00:37 UTC is clear of the Saturday jobs (#1967) and off
     # the hour, which GitHub's scheduler queues most heavily.
     - cron: '37 0 * * *'
+  # By hand, and from project-status-on-release.yml when a release is published,
+  # so the line it starts moves at once (#3580). Either way it reconciles.
   workflow_dispatch:
 
 # The job uses PROJECT_TOKEN only, never GITHUB_TOKEN.
@@ -70,7 +75,7 @@ permissions: {}
 #
 # Queue order is not guaranteed, but runs on one item never overlap and each
 # re-reads the labels, so the last to execute writes the final state. The cost is
-# one run per event, not one per burst. Scheduled and manual reconciles share a
+# one run per event, not one per burst. Scheduled and dispatched reconciles share a
 # separate group, so a reconcile can write an older Status over a fresher one; that
 # self-repairs on the item's next event or the next nightly run, while one global
 # group would let a reconcile hold every event run.
