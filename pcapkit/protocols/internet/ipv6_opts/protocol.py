@@ -927,12 +927,22 @@ class IPv6_Opts(IPv6_Ext[Data_IPv6_Opts, Schema_IPv6_Opts],
         Returns:
             Parsed option data.
 
+        Warns:
+            ChecksumWarning: If the checksum is wrong, as
+                :func:`~pcapkit.corekit.checksum.crc.verify_calipso` has it.
+
         Note:
             ``Cmpt Length`` counts 32-bit words and may be odd
             [:rfc:`5570#section-5.2`]; it only has to fit inside ``Opt Data
             Len``, which
             :func:`~pcapkit.protocols.internet.ipv6_ext.schema.calipso_pad_len`
             has already checked while the option was unpacked.
+
+        .. versionchanged:: 1.11.0
+
+           The checksum, the CRC-16 of :rfc:`5570#section-5.1.7`, is verified
+           under :data:`~pcapkit.utilities.config.CHECKSUM_VERIFY`, and the
+           outcome recorded as ``checksum_status`` (:issue:`2970`).
 
         """
         opt = Data_CALIPSOOption(
@@ -950,6 +960,11 @@ class IPv6_Opts(IPv6_Ext[Data_IPv6_Opts, Schema_IPv6_Opts],
         if schema.cmpt_len > 0:
             opt.__update__([
                 ('cmpt_bitmap', tuple(schema.bitmap)),
+            ])
+        if config.CHECKSUM_VERIFY:
+            from pcapkit.corekit.checksum.crc import verify_calipso  # isort: skip # pylint: disable=import-outside-toplevel
+            opt.__update__([
+                ('checksum_status', verify_calipso(self.alias, bytes(schema))),
             ])
         return opt
 
@@ -1619,7 +1634,7 @@ class IPv6_Opts(IPv6_Ext[Data_IPv6_Opts, Schema_IPv6_Opts],
     def _make_opt_calipso(self, code: 'Enum_Option', opt: 'Optional[Data_CALIPSOOption]' = None, *,
                           domain: 'int' = 0,
                           level: 'int' = 0,
-                          checksum: 'bytes' = b'\x00\x00',
+                          checksum: 'Optional[bytes]' = None,
                           bitmap: 'Optional[bytes | tuple[int, ...]]' = None,
                           pad: 'bytes' = b'',
                           **kwargs: 'Any') -> 'Schema_CALIPSOOption':
@@ -1630,7 +1645,10 @@ class IPv6_Opts(IPv6_Ext[Data_IPv6_Opts, Schema_IPv6_Opts],
             opt: option data
             domain: CALIPSO domain of interpretation
             level: sensitivity level
-            checksum: checksum of the option
+            checksum: checksum of the option; if :data:`None`, the CRC-16
+                over the option (:rfc:`5570#section-5.1.7`) when
+                :data:`~pcapkit.utilities.config.CHECKSUM_COMPUTE` is on, zero
+                when it is off
             bitmap: compartment bitmap, as a bytes-like object or as an
                 iterable of octets, such as the :obj:`tuple` the reader stores;
                 its length must be a multiple of 4 octets
@@ -1642,7 +1660,7 @@ class IPv6_Opts(IPv6_Ext[Data_IPv6_Opts, Schema_IPv6_Opts],
 
         Raises:
             ProtocolError: If ``domain`` or ``level`` does not fit its field,
-                if ``checksum`` is not two octets, if the bitmap is not
+                if a ``checksum`` given is not two octets, if the bitmap is not
                 bytes-like or an iterable of octets, or is
                 not a whole number of 32-bit words, if ``pad`` is not
                 :obj:`bytes`, or if the option data would exceed the 255 octets
@@ -1651,6 +1669,12 @@ class IPv6_Opts(IPv6_Ext[Data_IPv6_Opts, Schema_IPv6_Opts],
         Note:
             ``Cmpt Length`` on the wire counts 32-bit words [:rfc:`5570#section-5.1`],
             whereas the bitmap here is sized in octets.
+
+        .. versionchanged:: 1.11.0
+
+           A checksum left out is computed, through
+           :func:`~pcapkit.corekit.checksum.crc.calipso_checksum`, where it
+           was zero (:issue:`2970`).
 
         """
         if opt is not None:
@@ -1690,16 +1714,21 @@ class IPv6_Opts(IPv6_Ext[Data_IPv6_Opts, Schema_IPv6_Opts],
             raise ProtocolError(f'{self.alias}: [OptNo {code}] too long CALIPSO option data: '
                                 f'{8 + len(bitmap_bytes) + len(pad)}')
 
-        return Schema_CALIPSOOption(
+        schema = Schema_CALIPSOOption(
             type=code,
             len=8 + len(bitmap_bytes) + len(pad),
             domain=domain,
             cmpt_len=len(bitmap_bytes) // 4,
             level=level,
-            checksum=self._make_octets(checksum, size=2, name='CALIPSO checksum'),
+            checksum=b'\x00\x00' if checksum is None else self._make_octets(checksum, size=2,
+                                                                          name='CALIPSO checksum'),
             bitmap=bitmap_bytes if bitmap_bytes else None,
             pad=pad,
         )
+        if checksum is None and config.CHECKSUM_COMPUTE:
+            from pcapkit.corekit.checksum.crc import calipso_checksum  # isort: skip # pylint: disable=import-outside-toplevel
+            schema.checksum = calipso_checksum(schema.pack())
+        return schema
 
     def _make_opt_smf_dpd(self, code: 'Enum_Option', opt: 'Optional[Data_SMFIdentificationBasedDPDOption | Data_SMFHashBasedDPDOption]' = None, *,
                           mode: 'Enum_SMFDPDMode | int' = Enum_SMFDPDMode.I_DPD,

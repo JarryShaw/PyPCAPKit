@@ -39,9 +39,9 @@ ROOT = pathlib.Path(__file__).resolve().parents[2]
 
 #: Modules a function body may import first, and why.
 ALLOWED_MODULES = {
-    'pcapkit.corekit.checksum.internet': (
-        'imports nothing from pcapkit.protocols (#2580), and every import of it names the '
-        'module itself, so the import locks it takes always come in one order'),
+    **{module: ('imports nothing from pcapkit.protocols (#2580), and every import of it names the '
+                'module itself, so the import locks it takes always come in one order')
+       for module in ('pcapkit.corekit.checksum.crc', 'pcapkit.corekit.checksum.internet')},
 }
 
 #: Function bodies that may import a module first, by file and function, and why.

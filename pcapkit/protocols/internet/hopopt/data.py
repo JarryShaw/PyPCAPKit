@@ -19,6 +19,7 @@ if TYPE_CHECKING:
     from pcapkit.const.ipv6.smf_dpd_mode import SMFDPDMode
     from pcapkit.const.ipv6.tagger_id import TaggerID
     from pcapkit.const.reg.transtype import TransType
+    from pcapkit.corekit.checksum.internet import ChecksumStatus
     from pcapkit.corekit.infoclass import OrderedMultiInfo
     from pcapkit.corekit.multidict import OrderedMultiDict
 
@@ -132,6 +133,10 @@ class CALIPSOOption(Option):
 
        New required field ``pad`` (:issue:`1403`).
 
+    .. versionchanged:: 1.11.0
+
+       New optional field ``checksum_status`` (:issue:`2970`).
+
     """
 
     #: CALIPSO domain of interpretation.
@@ -149,6 +154,9 @@ class CALIPSOOption(Option):
     if TYPE_CHECKING:
         #: Compartment bitmap.
         cmpt_bitmap: 'tuple[int, ...]'
+        #: Outcome of verifying :attr:`checksum`, present only when
+        #: :data:`~pcapkit.utilities.config.CHECKSUM_VERIFY` is on.
+        checksum_status: 'ChecksumStatus'
 
         def __init__(self, type: 'Enum_Option', action: 'int', change: 'bool', length: 'int', domain: 'int', cmpt_len: 'int', level: 'int', checksum: 'bytes', pad: 'bytes') -> 'None': ...  # pylint: disable=super-init-not-called,unused-argument,redefined-builtin,multiple-statements,line-too-long
 

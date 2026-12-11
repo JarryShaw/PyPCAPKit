@@ -58,21 +58,24 @@ class TestCALIPSOPad(unittest.TestCase):
     def test_make_writes_the_pad_and_counts_it_in_the_length(self) -> None:
         from pcapkit.const.ipv6.option import Option
 
+        # The checksum is given as the fixtures' zero, since one left out is computed (#2970).
         for cls in self._protocols():
             with self.subTest(protocol=cls.__name__, cmpt_len=0):
                 made = cls.from_fields(next=59, options=[(Option.CALIPSO, {
-                    'domain': 1, 'level': 5, 'pad': b'\xaa\xbb\xcc\xdd',
+                    'domain': 1, 'level': 5, 'pad': b'\xaa\xbb\xcc\xdd', 'checksum': b'\x00\x00',
                 })])
                 self.assertEqual(made.data, bytes.fromhex(HEADERS['cmpt_len 0, non-zero pad'][0]))
             with self.subTest(protocol=cls.__name__, cmpt_len=2):
                 made = cls.from_fields(next=59, options=[(Option.CALIPSO, {
                     'domain': 1, 'level': 5, 'bitmap': bytes.fromhex('1122334455667788'),
-                    'pad': b'\x00' * 4,
+                    'pad': b'\x00' * 4, 'checksum': b'\x00\x00',
                 })])
                 self.assertEqual(made.data, bytes.fromhex(HEADERS['cmpt_len 2, zero pad'][0]))
             with self.subTest(protocol=cls.__name__, pad=None):
                 # without a pad the option is the fixed header alone
-                made = cls.from_fields(next=59, options=[(Option.CALIPSO, {'domain': 1, 'level': 5})])
+                made = cls.from_fields(next=59, options=[(Option.CALIPSO, {
+                    'domain': 1, 'level': 5, 'checksum': b'\x00\x00',
+                })])
                 self.assertEqual(made.data, bytes.fromhex(HEADERS['cmpt_len 0, no pad'][0]))
 
 
