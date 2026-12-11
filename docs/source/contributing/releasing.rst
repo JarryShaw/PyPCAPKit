@@ -60,6 +60,9 @@ A final release, ``X.Y.0`` or ``X.Y.Z``, runs these steps in order, ruled on
 #. **The version-bump push** (`The One Manual Step`_) starts the release. The changelog
    pull request merges no later than that push, since the release ships its run's
    commit, whose :file:`CHANGELOG.md` leads the release body.
+#. **At a minor release, the milestone closes once the release is published**
+   (:issue:`3580`, :ref:`process`). The published release also dispatches the reconcile
+   that moves the next line's issues to *Todo* (:doc:`workflows`).
 
 The One Manual Step
 -------------------
@@ -411,10 +414,11 @@ the release test gate, ask for a second approval and race the first run's
 uploads from another concurrency group, so ``version_check``'s ``if:`` skips a
 ``push`` whose ``github.actor_id`` is ``vars.RELEASE_APP_BOT_ID``, and
 ``release_status`` reports it with ``::notice title=Nothing to release``. A
-tag pushed by a person is not skipped. Whether a tag made
-through the Releases API fires ``push``, and with the bot as actor, is
-unmeasured; if not, the guard never matches and the cost is one approval to
-reject.
+tag pushed by a person is not skipped. A tag made through the Releases API does
+fire ``push``, with the bot as actor: v1.10.0's started run 48830809782, which
+skipped ``version_check`` and posted that notice. An App's token starts runs where
+``GITHUB_TOKEN``'s does not, as GitHub documents, so its release fires ``release``
+too, which Project Status on Release listens for (:doc:`workflows`).
 
 A refused Create Release (404, or 403 "Resource not accessible by
 integration") is explained by "Explain a refused release tag"
