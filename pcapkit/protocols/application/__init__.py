@@ -17,7 +17,7 @@
 """
 # TODO: Implements BGP, DHCPv6, IMAP, LDAP, MQTT,
 #       NNTP, NTP, ONC:RPC, RIP, RTP, SIP, SNMP,
-#       SSH, TELNET, XMPP.
+#       TELNET, XMPP.
 #
 # NB: NGAP's decoder, ``pycrate``, is an optional dependency imported only
 #     when parsing; see pcapkit.protocols.application.ngap.protocol.
@@ -48,6 +48,7 @@ if TYPE_CHECKING:
     from pcapkit.protocols.application.rarp import RARP
     from pcapkit.protocols.application.drarp import DRARP
     from pcapkit.protocols.application.smtp import SMTP
+    from pcapkit.protocols.application.ssh import SSH
     from pcapkit.protocols.application.sslv2 import SSLv2
     from pcapkit.protocols.application.tls import TLS
     from pcapkit.protocols.application.sslv3 import SSLv3
@@ -74,6 +75,7 @@ __all__ = [
     'POP3',
     'RARP', 'DRARP',
     'SMTP',
+    'SSH',
     'SSL', 'SSLv2', 'SSLv3', 'TLS', 'DTLS',
     'STP', 'STPv0', 'RSTP', 'MSTP',
 ]
@@ -98,6 +100,7 @@ __getattr__, __dir__ = lazy_exports(__name__, globals(), {
     'RARP': ('rarp', 'RARP'),
     'DRARP': ('drarp', 'DRARP'),
     'SMTP': ('smtp', 'SMTP'),
+    'SSH': ('ssh', 'SSH'),
     'SSL': ('ssl', 'SSL'),
     'SSLv2': ('sslv2', 'SSLv2'),
     'SSLv3': ('sslv3', 'SSLv3'),

@@ -496,6 +496,9 @@ UNRELATED = {
                                                         'appendix A.3.1), not a PCAP record header'),
     'pcapkit/protocols/application/ospfv3/schema.py': ((16,), 'the OSPFv3 header length, not a PCAP '
                                                       'record header'),
+    'pcapkit/protocols/application/ssh/protocol.py': ((6,), "the octets before a binary packet's "
+                                                     'payload after its message number (RFC 4253 '
+                                                     'section 6)'),
     'pcapkit/protocols/application/ssl/const.py': ((6, 9, 12, 16, 20, 24, 28),
                                                    'NamedGroup codes of the curves Scapy imports a key on'),
     'pcapkit/protocols/application/stp/protocol.py': ((6, 16, 32), 'the Agreement flag bit, the MSTI '

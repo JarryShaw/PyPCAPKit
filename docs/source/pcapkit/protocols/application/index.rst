@@ -29,6 +29,7 @@ protocol's layer is decided by function rather than encapsulation; see
    rarp
    drarp
    smtp
+   ssh
    ssl
    sslv2
    tls
@@ -43,7 +44,7 @@ protocol's layer is decided by function rather than encapsulation; see
 
    Implement BFD, BGP, DHCPv6, IKE, IMAP, Kerberos, LACP, LDAP, LLDP,
    mDNS and LLMNR, MQTT, NetBIOS, NNTP, NTP, ONC/RPC, RADIUS, RIP, RSVP, RTP,
-   SIP, SMB, SNMP, SSDP, SSH, syslog, Telnet, VRRP and XMPP, and
+   SIP, SMB, SNMP, SSDP, syslog, Telnet, VRRP and XMPP, and
    decode OSPF's packet bodies; :doc:`/contributing/pep` gives each its issue.
 
 Protocol Registry

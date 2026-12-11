@@ -70,6 +70,7 @@ EXPECTED = {
     'pcapkit.protocols.application.pop3.protocol.POP3': (APP_TCP, 110),
     'pcapkit.protocols.application.rarp.protocol.RARP': (ETHERTYPE, 0x8035),
     'pcapkit.protocols.application.smtp.protocol.SMTP': (APP_TCP, 25),
+    'pcapkit.protocols.application.ssh.protocol.SSH': (APP_TCP, 22),
     'pcapkit.protocols.application.sslv3.protocol.SSLv3': (APP_TCP, 443),
     'pcapkit.protocols.application.tls.protocol.TLS': (APP_TCP, 443),
     'pcapkit.protocols.internet.ah.protocol.AH': (TRANSTYPE, 51),
@@ -181,6 +182,7 @@ def _instances() -> 'dict[str, Any]':
     from pcapkit.protocols.application.ngap.protocol import NGAP
     from pcapkit.protocols.application.pop3.protocol import POP3
     from pcapkit.protocols.application.smtp.protocol import SMTP
+    from pcapkit.protocols.application.ssh.protocol import SSH
     from pcapkit.protocols.application.sslv3.protocol import SSLv3
     from pcapkit.protocols.application.tls.protocol import TLS
     from pcapkit.protocols.link.l2tpv2.protocol import L2TPv2
@@ -209,6 +211,7 @@ def _instances() -> 'dict[str, Any]':
         'pcapkit.protocols.application.ngap.protocol.NGAP': object.__new__(NGAP),
         'pcapkit.protocols.application.pop3.protocol.POP3': POP3(b'QUIT\r\n'),
         'pcapkit.protocols.application.smtp.protocol.SMTP': SMTP(b'QUIT\r\n'),
+        'pcapkit.protocols.application.ssh.protocol.SSH': SSH(b'SSH-2.0-pcapkit\r\n'),
         'pcapkit.protocols.application.sslv3.protocol.SSLv3': SSLv3(sslv3),
         'pcapkit.protocols.application.tls.protocol.TLS': TLS(tls),
         'pcapkit.protocols.link.l2tpv2.protocol.L2TPv2': L2TPv2.from_fields(version=2, tunnel_id=1, session_id=2),
