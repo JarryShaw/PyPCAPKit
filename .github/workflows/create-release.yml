@@ -208,8 +208,8 @@ jobs:
     # ``github`` makes with the App's token, which, unlike ``GITHUB_TOKEN``'s,
     # starts a run, and the run that made it releases that commit. Otherwise it
     # would rerun the gate, ask for a second approval, and race the first run's
-    # uploads from another concurrency group. Whether that push fires with the
-    # bot's ``github.actor_id`` is unmeasured; if not, this never matches.
+    # uploads from another concurrency group. That push carries the bot's
+    # ``github.actor_id``: v1.10.0's, run 48830809782, skipped here.
     #
     # #1748: and a Vendor Update whose ``vendor-update`` job skipped, or a
     # manual one, which builds only. ``!cancelled()`` because ``vendor_update`` skips on a push, and a skipped

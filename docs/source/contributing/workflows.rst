@@ -98,6 +98,13 @@ At a Glance
      - daily 00:37
      - --
      - ``issues``, ``pull_request_target``, ``workflow_dispatch``
+   * - Project Status on Release
+     - :file:`project-status-on-release.yml`
+     - --
+     - --
+     - --
+     - --
+     - ``release``
    * - Milestone
      - :file:`milestone.yml`
      - --
@@ -184,12 +191,13 @@ The Graph
 ---------
 
 Solid arrows are direct triggers (``push``, ``pull_request``, ``schedule``,
-``workflow_dispatch``, ``issues``, ``pull_request_target``), drawn in the first
-graph with a node for each schedule day. The second graph is the edges from one
+``workflow_dispatch``, ``issues``, ``pull_request_target``, ``release``), drawn in the
+first graph with a node for each schedule day. The second graph is the edges from one
 workflow to another. Thick arrows are ``workflow_run`` edges, a *separate* run
 started only once the upstream run has completed. Dotted arrows are ``uses:``
 edges, a reusable-workflow call that runs *inside* the caller's run, sharing its
-run id.
+run id. A solid arrow there is a ``workflow_dispatch`` one workflow raises through the
+API, a separate run as well.
 
 .. mermaid::
 
@@ -205,6 +213,7 @@ run id.
        ISSUES["issues"]
        PRT["pull_request_target"]
        TAG["push: tags v*"]
+       RELEASE["release: published"]
 
        UT["Unit Tests<br/>unit-tests.yml"]
        EX["Experimental Tests<br/>experimental.yml"]
@@ -221,6 +230,7 @@ run id.
        SD["Sync Develop<br/>sync-develop.yml"]
        SB["Stable Branch<br/>stable-branch.yml"]
        PS["Project Status<br/>project-status.yml"]
+       PSR["Project Status on Release<br/>project-status-on-release.yml"]
        MS["Milestone<br/>milestone.yml"]
        CR["Create Release<br/>create-release.yml"]
 
@@ -275,6 +285,8 @@ run id.
        ISSUES --> PS
        PRT --> PS
 
+       RELEASE --> PSR
+
        DISPATCH --> MS
        ISSUES --> MS
        PRT --> MS
@@ -282,7 +294,7 @@ run id.
        TAG --> CR
 
        classDef trig fill:none,stroke-dasharray:2 2
-       class PUSH,PUSHMAIN,PR,SAT,MON,WED,DISPATCH,DAILY,ISSUES,PRT,TAG trig
+       class PUSH,PUSHMAIN,PR,SAT,MON,WED,DISPATCH,DAILY,ISSUES,PRT,TAG,RELEASE trig
 
 .. mermaid::
 
@@ -303,6 +315,8 @@ run id.
        EX["Experimental Tests<br/>experimental.yml"]
        PC["Python Compatibility<br/>python-compatibility.yml"]
        RP["CI Reports<br/>ci-reports.yml"]
+       PSR["Project Status on Release<br/>project-status-on-release.yml"]
+       PS["Project Status<br/>project-status.yml"]
 
        UT ==>|workflow_run: completed| VU
        UT ==>|workflow_run: completed| CU
@@ -311,6 +325,7 @@ run id.
        UT ==>|workflow_run: completed| CC
        EX ==>|workflow_run: completed| RP
        PC ==>|workflow_run: completed| RP
+       PSR -->|workflow_dispatch| PS
 
        VU -.-> CH
        CU -.-> CH
@@ -664,7 +679,8 @@ never checks out the repository and has no ``uses:`` step. It fetches
 ``github.sha`` -- the default branch's tip under that event -- and takes only the item
 number from the payload. Besides the pull request events, it runs on an issue's label
 change, open, reopen and close, on its milestone being set or removed, and on its
-status changing (``status_changed``).
+status changing (``status_changed``), and it reconciles on a dispatch, which a
+published release raises (`Project Status on Release (#3580)`_).
 ``tests/project/test_project_status.py`` asserts this over the file. Without the
 secret it skips with a ``::notice::``. The mappings it applies are documented in
 :doc:`conventions/process`.
@@ -721,6 +737,33 @@ Runs on one item share a concurrency group with ``queue: max``, as Project Statu
 do, so a quick open, close and reopen never overlap and none is cancelled. Queue
 order is not guaranteed, but each run re-reads the item, so the last to execute
 writes its state as it then stands.
+
+Project Status on Release (:issue:`3580`)
+-----------------------------------------
+
+**A published release dispatches Project Status's reconcile**, so the line it starts
+reads *Todo* at once rather than after the nightly run (:ref:`the issue status
+<process-issue-status>`): neither a release nor its tag fires an ``issues`` event.
+Project Status cannot take the ``release`` trigger itself, since its Actions policy
+allows only the events it lists, and ``release`` is not one (:ref:`process`). So
+:file:`project-status-on-release.yml` takes it, and it asks the API to run
+``project-status.yml`` on ``main``. ``GITHUB_TOKEN`` there holds ``actions: write``
+alone; nothing is checked out, no action runs, and nothing is read from the payload.
+The run it starts is a ``workflow_dispatch`` one, so it reconciles in the reconcile
+group, with ``PROJECT_TOKEN`` in Project Status's own job.
+
+Both hops are documented to start a run. Create Release publishes with the release
+App's token (:doc:`releasing`), and `Triggering a workflow from a workflow
+<https://docs.github.com/en/actions/how-tos/write-workflows/choose-when-workflows-run/trigger-a-workflow#triggering-a-workflow-from-a-workflow>`__
+names a GitHub App installation token as a way to start one, where events of
+``GITHUB_TOKEN``'s start none; the same page says its ``workflow_dispatch`` events
+"always create workflow runs". The `release
+<https://docs.github.com/en/actions/reference/workflows-and-actions/events-that-trigger-workflows#release>`__
+event's ``published`` type fires for a release published from a draft, as Create
+Release's final ones are. Where Create Release falls back on ``GITHUB_TOKEN``, the
+release starts nothing, and the nightly run moves the issues.
+``tests/project/test_project_status_on_release_3580.py`` pins the trigger, the token
+and the dispatch.
 
 Coverage (:issue:`1063`)
 -------------------------------------------------------------------------
