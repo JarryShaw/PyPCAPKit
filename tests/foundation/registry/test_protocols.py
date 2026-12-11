@@ -385,10 +385,10 @@ class ProtocolRegistryTests(unittest.TestCase):
         ``class UnitProtocol(ProtocolBase): pass`` statement afresh, so two calls
         return two distinct class *objects* that share ``__module__`` and
         ``__qualname__`` -- and therefore an identical default ``repr()``. That
-        is exactly the shape #710 reports in the wild, where
+        is exactly the shape #710 reported in the wild, where
         :func:`tests.protocols.test_construction_keyword_check_unit._protocol_class`
-        builds a closure-local ``DummyProtocol`` on every call and every call
-        after the first warns.
+        built a closure-local ``DummyProtocol`` on every call, and every call
+        after the first warned.
 
         Without the fix the message is the same string for both operands --
         ``overwriting <class '...UnitProtocol'> with <class '...UnitProtocol'>``

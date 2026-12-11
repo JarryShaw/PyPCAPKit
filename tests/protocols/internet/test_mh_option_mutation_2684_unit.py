@@ -15,6 +15,7 @@ Every case builds its own octets in memory and reads no capture.
 
 """
 
+import datetime
 import struct
 import unittest
 import warnings
@@ -66,7 +67,10 @@ def _examples() -> 'dict':
         Option.MN_ID_OPTION_TYPE: [{}, {'subtype': MNIDSubtype.NAI, 'identifier': 'usér@example.com'},
                                    {'subtype': MNIDSubtype.IMSI, 'identifier': b'\x12\x34\x56\x78\x9f'}],
         Option.AUTH_OPTION_TYPE: [{'spi': 0xdeadbeef, 'data': bytes(range(10))}],
-        Option.MESG_ID_OPTION_TYPE: [{'seconds': 0x83aa7e80, 'fraction': 0x40000000}],
+        # a fixed moment, NTP 0x83aa7e80.40000000, as omitted it is the current time (#3567);
+        # an interval rather than a timestamp, so the builder still converts one
+        Option.MESG_ID_OPTION_TYPE: [{'interval': datetime.datetime(1970, 1, 1, microsecond=250000,
+                                                                    tzinfo=datetime.timezone.utc)}],
         Option.CGA_Parameters: [{'parameters': [parameter]}, {'parameters': [long_key]}],
         Option.Signature: [{'signature': b'\xaa' * 4}],
         Option.Permanent_Home_Keygen_Token: [{'token': bytes(range(8))}],

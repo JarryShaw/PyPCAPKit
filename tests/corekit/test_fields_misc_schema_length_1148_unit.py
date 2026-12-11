@@ -19,6 +19,7 @@ import unittest
 import warnings
 
 from pcapkit.const.hip.parameter import Parameter as Enum_Parameter
+from pcapkit.const.mh.cga_type import CGAType
 from pcapkit.const.mh.option import Option as Enum_Option
 from pcapkit.corekit.fields.collections import ListField
 from pcapkit.corekit.fields.misc import SchemaField
@@ -67,7 +68,25 @@ def cga_option(body: 'bytes') -> 'bytes':
     return bytes([int(Enum_Option.CGA_Parameters), len(CGA_PARAMETER)]) + body
 
 
+def unmint(enum: 'type', names: 'frozenset[str]') -> 'None':
+    """Take out of ``enum`` each member :func:`aenum.extend_enum` added beyond ``names``.
+
+    That is the member in its three tables, and the redirect to it set on the class.
+    """
+    for name in [name for name in enum._member_names_ if name not in names]:
+        member = enum._member_map_.pop(name)
+        enum._member_names_.remove(name)
+        if enum._value2member_map_.get(member._value_) is member:
+            del enum._value2member_map_[member._value_]
+        type.__delattr__(enum, name)
+
+
 class LengthLessSchemaFieldTests(unittest.TestCase):
+
+    def setUp(self) -> 'None':
+        # CGA_PARAMETER's modifier is no registered tag, so CGAType mints it, by design (#3567).
+        # Unminted rather than kept to a class import: this module's imports are the shared ones.
+        self.addCleanup(unmint, CGAType, frozenset(CGAType._member_map_))
 
     def unpack(self, schema: 'type[Schema]', data: 'bytes') -> 'tuple[Schema, list[str]]':
         with warnings.catch_warnings(record=True) as caught:
