@@ -56,14 +56,8 @@ RAW_MODULE = 'pcapkit.protocols.misc.raw.protocol'
 @unittest.skipUnless(HAS_RUNTIME, 'runtime dependencies not installed')
 class DefaultDescriptorResolutionTests(unittest.TestCase):
     def setUp(self) -> None:
-        # ``test_no_stale_class_survives_a_module_reload`` leaves a reloaded
-        # module behind, whose ``Raw`` is a different object from the one the
-        # rest of the imported tree holds. ``restore=True`` keeps that confined
-        # to this class's own import, rather than handing it to whatever
-        # imports :mod:`pcapkit` next. Inside the class it is harmless: every
-        # test reads ``Raw`` through :data:`sys.modules`, as dispatch itself
-        # does, so both sides of each assertion see the same class whichever
-        # order the tests run in (GitHub issue #1538).
+        # A module reload leaves a ``Raw`` the rest of the tree does not hold;
+        # ``restore=True`` keeps it to this class's own import (#1538).
         reimport_once_per_class(self, restore=True)
 
     def _dummy_protocol(self) -> type:
