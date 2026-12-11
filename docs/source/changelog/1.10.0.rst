@@ -1,4 +1,4 @@
-1.10.0 -- unreleased
+1.10.0 -- 2026-12-11
 ====================
 
 1.10.0 adds dissectors for SMTP, POP3, DHCP and BOOTP, traces UDP and IP
