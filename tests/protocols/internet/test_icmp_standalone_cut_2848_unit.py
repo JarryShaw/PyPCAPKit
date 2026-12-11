@@ -20,8 +20,6 @@ import unittest
 import warnings
 from unittest import mock
 
-from tests._support import reimport_once_per_class
-
 #: Test tier (#1958): hand-picked round-trip cases, not a sweep.
 __tier__ = 'ALL'
 
@@ -83,9 +81,6 @@ def ipv4(payload: bytes, length: int) -> bytes:
 
 class StandaloneCutTests(unittest.TestCase):
     """Each message cut inside its fixed fields parses on its own and rebuilds as captured."""
-
-    def setUp(self) -> None:
-        reimport_once_per_class(self)
 
     def messages(self) -> 'list[tuple[str, str, bytes, type, type, object]]':
         """Each message: alias, name, octets, class, the IP class and the wrapper giving its octets."""
@@ -177,7 +172,6 @@ class SchemaRemainderTests(unittest.TestCase):
     """A field sized by what is left reads nothing past a cut in a length ending with the data."""
 
     def setUp(self) -> None:
-        reimport_once_per_class(self)
         from pcapkit.corekit.fields.numbers import UInt32Field
         from pcapkit.corekit.fields.strings import BytesField
         from pcapkit.protocols.schema import Schema

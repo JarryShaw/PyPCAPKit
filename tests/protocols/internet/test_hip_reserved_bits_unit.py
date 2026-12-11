@@ -14,12 +14,10 @@ Each site names a ``reserved`` sub-field, per the #654 per-site policy, and
 carries it through the data model and ``make()``.
 
 Every case builds its own octets in memory and reads no capture. Classes are
-imported inside each test, after :func:`~tests._support.reimport_once_per_class`.
+imported inside each test.
 """
 
 import unittest
-
-from tests._support import reimport_once_per_class
 
 #: Header fields shared by every HIP packet built here.
 HIP_BASE = {
@@ -37,9 +35,6 @@ FLAGS_OFFSET = 40 + 4
 
 class TestHIPReservedBits(unittest.TestCase):
     """Pin the reserved bits of ``Version`` and route ``Flags`` across rebuilds."""
-
-    def setUp(self) -> None:
-        reimport_once_per_class(self)
 
     def _route_codes(self):  # type: ignore[no-untyped-def]
         from pcapkit.const.hip.parameter import Parameter

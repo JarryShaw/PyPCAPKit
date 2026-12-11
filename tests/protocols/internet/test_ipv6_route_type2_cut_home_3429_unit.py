@@ -21,7 +21,7 @@ import warnings
 from typing import TYPE_CHECKING
 from unittest import mock
 
-from tests._support import HAS_DPKT, HAS_SCAPY, mimic, reimport_once_per_class, skip_unless_pinned
+from tests._support import HAS_DPKT, HAS_SCAPY, mimic, skip_unless_pinned
 from tests.foundation import _roundtrip as wire
 
 if TYPE_CHECKING:
@@ -79,9 +79,6 @@ def tcp_checksum(dst: bytes, segment: bytes) -> bytes:
 
 class CutHomeAddressTests(unittest.TestCase):
     """The pseudo-header takes no final destination from a home address its Hdr Ext Len cuts."""
-
-    def setUp(self) -> None:
-        reimport_once_per_class(self)
 
     def test_it_takes_no_final_destination(self) -> None:
         from pcapkit.protocols.misc.checksum.ip_pseudo.protocol import IP_Pseudo
@@ -159,9 +156,6 @@ class CutHomeAddressTests(unittest.TestCase):
 class ShortReadTests(unittest.TestCase):
     """The info records the routing data's short read, and the rebuild is unchanged."""
 
-    def setUp(self) -> None:
-        reimport_once_per_class(self)
-
     def test_the_info_records_it(self) -> None:
         from pcapkit.protocols.internet.ipv6_route.protocol import IPv6_Route
 
@@ -231,9 +225,6 @@ class ShortReadTests(unittest.TestCase):
 class ChecksumTests(unittest.TestCase):
     """A checksum behind such a header has no pseudo-header, on a parse or a construction."""
 
-    def setUp(self) -> None:
-        reimport_once_per_class(self)
-
     def test_a_parse_verifies_none(self) -> None:
         from pcapkit.corekit.checksum.internet import ChecksumStatus
         from pcapkit.utilities import config
@@ -283,9 +274,6 @@ class ChecksumTests(unittest.TestCase):
 
 class TheEnginesTests(unittest.TestCase):
     """dpkt and Scapy derive the pseudo-header otherwise, as the Mimic Mode rows say."""
-
-    def setUp(self) -> None:
-        reimport_once_per_class(self)
 
     @unittest.skipUnless(HAS_SCAPY, 'scapy not installed')
     def test_scapy_falls_back_to_the_ipv6_destination(self) -> None:

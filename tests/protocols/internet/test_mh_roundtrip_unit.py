@@ -16,13 +16,11 @@ Flags*).
 Non-zero ``PadN`` contents are #1223 and are not covered here.
 
 Every case builds its own octets in memory and reads no capture. :class:`MH` is
-imported inside each test, after :func:`~tests._support.reimport_once_per_class`.
+imported inside each test.
 
 """
 
 import unittest
-
-from tests._support import reimport_once_per_class
 
 #: Test tier (#1958): hand-picked round-trip cases, not a sweep.
 __tier__ = 'ALL'
@@ -48,9 +46,6 @@ FRAMES = {
 
 class TestMHRoundTrip(unittest.TestCase):
     """Pin the wire form of MH padding, reserved fields and flag bits."""
-
-    def setUp(self) -> None:
-        reimport_once_per_class(self)
 
     @staticmethod
     def _parse(octets: 'bytes') -> 'object':

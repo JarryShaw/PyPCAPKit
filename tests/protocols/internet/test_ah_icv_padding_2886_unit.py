@@ -20,8 +20,6 @@ import struct
 import unittest
 import warnings
 
-from tests._support import reimport_once_per_class
-
 #: Octets of the fixed fields ahead of the ICV (RFC 4302 section 2).
 FIXED = 12
 
@@ -53,9 +51,6 @@ def ipv6_packet(body: bytes, first: int = 51) -> bytes:
 
 class AHICVPaddingTests(unittest.TestCase):
     """ICVs of every length to 17 octets, in every alignment mode."""
-
-    def setUp(self) -> None:
-        reimport_once_per_class(self)
 
     def make(self, icv: bytes, **kwargs: object) -> bytes:
         from pcapkit.protocols.internet.ah.protocol import AH
@@ -132,9 +127,6 @@ class AHICVPaddingTests(unittest.TestCase):
 class AHPayloadLengthTests(unittest.TestCase):
     """A given Payload Length describes ``icv`` exactly, so a captured header rebuilds as captured."""
 
-    def setUp(self) -> None:
-        reimport_once_per_class(self)
-
     def test_an_exact_payload_length_is_written_as_given(self) -> None:
         from pcapkit.protocols.internet.ah.protocol import AH
 
@@ -174,9 +166,6 @@ class AHPayloadLengthTests(unittest.TestCase):
 
 class AHInIPv6Tests(unittest.TestCase):
     """IPv6 refuses a chained header that is not a multiple of 8 octets (RFC 8200 section 4)."""
-
-    def setUp(self) -> None:
-        reimport_once_per_class(self)
 
     def test_an_extension_header_is_aligned_and_rebuilds(self) -> None:
         from pcapkit.protocols.internet.ah.protocol import AH

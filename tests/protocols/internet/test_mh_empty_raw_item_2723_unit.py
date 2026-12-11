@@ -18,18 +18,15 @@ its own size. A raw CGA extension builds the octets its ``(type, kwargs)`` pair
 does.
 
 Every case builds its own octets in memory and reads no capture. :class:`MH`
-is imported inside each test, after
-:func:`~tests._support.reimport_once_per_class`.
+is imported inside each test.
 
 """
-# Deferring these is the design: each build runs after the per-class re-import.
+# Deferring these is the design: each build runs on the import live at the time.
 # pylint: disable=import-outside-toplevel
 from __future__ import annotations
 
 import unittest
 from typing import TYPE_CHECKING
-
-from tests._support import reimport_once_per_class
 
 if TYPE_CHECKING:
     from typing import Any
@@ -86,9 +83,6 @@ def _cga_schema(extensions: 'list[Any]') -> 'Any':
 
 class TestMHEmptyRawItem(unittest.TestCase):
     """Empty raw octets raise ``ProtocolError``; a whole raw item builds."""
-
-    def setUp(self) -> None:
-        reimport_once_per_class(self)
 
     def test_empty_option_is_refused(self) -> None:
         from pcapkit.protocols.internet.mh.protocol import MH

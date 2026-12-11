@@ -15,7 +15,7 @@ import unittest
 import warnings
 from typing import TYPE_CHECKING
 
-from tests._support import close_extractor, reimport_once_per_class, sample_path
+from tests._support import close_extractor, sample_path
 
 if TYPE_CHECKING:
     from typing import Any, Iterator
@@ -37,9 +37,6 @@ MATCHES = {
 @unittest.skipUnless(HAS_RUNTIME, 'runtime dependencies not installed')
 class ICMPSelectorRuntimeTests(unittest.TestCase):
     """Pin ``in``, ``[]``, ``==``, the protochain and ``extract(protocol=)``."""
-
-    def setUp(self) -> None:
-        reimport_once_per_class(self)
 
     def _frame(self, version: str, **kwargs: 'Any') -> 'Any':
         from pcapkit.interface import extract

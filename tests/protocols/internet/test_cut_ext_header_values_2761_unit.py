@@ -18,8 +18,6 @@ The octets are built here; this module is unit-tier and reads no capture file.
 import unittest
 import warnings
 
-from tests._support import reimport_once_per_class
-
 #: Test tier (#1958): hand-picked parse -> rebuild round trips.
 __tier__ = 'ALL'
 
@@ -50,7 +48,6 @@ class CutExtensionHeaderValuesTests(unittest.TestCase):
     """The issue's fields read the octets captured, parsed and rebuilt."""
 
     def setUp(self) -> None:
-        reimport_once_per_class(self)
         # a cut header warns that its length runs past the data, which is the point
         catcher = warnings.catch_warnings()
         catcher.__enter__()  # pylint: disable=unnecessary-dunder-call

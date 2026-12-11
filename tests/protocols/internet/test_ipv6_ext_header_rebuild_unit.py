@@ -11,14 +11,12 @@ the 28 octets of an 8-octet header followed by a UDP datagram.
 ``from_data`` concatenates, so the parent rebuild is pinned alongside.
 
 Every case builds its own octets in memory and reads no capture. Classes are
-imported inside each test, after :func:`~tests._support.reimport_once_per_class`.
+imported inside each test.
 
 """
 
 import importlib
 import unittest
-
-from tests._support import reimport_once_per_class
 
 #: Module, class and IPv6 Next Header code of each extension header.
 EXTENSIONS = (
@@ -34,9 +32,6 @@ EXTENSIONS = (
 
 class TestIPv6ExtHeaderRebuild(unittest.TestCase):
     """Pin ``from_data(info).data == data`` for extension-mode headers."""
-
-    def setUp(self) -> None:
-        reimport_once_per_class(self)
 
     def _parse(self, mod: str, cls: str, code: int, upper: bytes) -> 'tuple[bytes, object, object]':
         from pcapkit.protocols.internet.ipv6.protocol import IPv6

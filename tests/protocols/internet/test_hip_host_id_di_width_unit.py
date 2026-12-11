@@ -18,8 +18,6 @@ import importlib.util
 import struct
 import unittest
 
-from tests._support import reimport_once_per_class
-
 RUNTIME_DEPS = ('tbtrim', 'aenum', 'chardet', 'dictdumper')
 HAS_RUNTIME = all(importlib.util.find_spec(name) is not None for name in RUNTIME_DEPS)
 
@@ -55,9 +53,6 @@ def rfc_host_id() -> 'bytes':
 @unittest.skipUnless(HAS_RUNTIME, 'runtime dependencies not installed')
 class HIPHostIDDIWidthTests(unittest.TestCase):
     """``HOST_ID``'s DI word width, against :rfc:`7401#section-5.2.9`."""
-
-    def setUp(self) -> None:
-        reimport_once_per_class(self)
 
     def test_made_host_id_packs_the_rfc_layout(self) -> None:
         """A made ``HOST_ID`` is octet-for-octet the hand-built RFC record."""

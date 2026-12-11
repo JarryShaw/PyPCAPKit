@@ -35,7 +35,7 @@ import unittest
 import warnings
 from typing import TYPE_CHECKING
 
-from tests._support import VALUES, close_extractor, mimic, reimport_once_per_class
+from tests._support import VALUES, close_extractor, mimic
 from tests.protocols._rebuild import reported
 
 if TYPE_CHECKING:
@@ -83,9 +83,6 @@ def ipv6(payload: bytes, length: 'Optional[int]' = None) -> bytes:
 
 class TestDNSSLPointer(unittest.TestCase):
     """Parse, rebuild, construct, and each mimic value, at a DNSSL name's compression pointer."""
-
-    def setUp(self) -> None:
-        reimport_once_per_class(self)
 
     def parse(self, packet: bytes) -> 'Any':
         """``packet`` parsed on its own."""

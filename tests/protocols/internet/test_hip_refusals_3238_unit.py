@@ -20,7 +20,6 @@ import struct
 import unittest
 from unittest import mock
 
-from tests._support import reimport_once_per_class
 from tests.foundation import _roundtrip as wire
 
 #: Test tier (#1958): a per-protocol field-by-field table.
@@ -87,9 +86,6 @@ REFUSED.update({
 
 class HIPRefusalTests(unittest.TestCase):
     """A parameter its Length gives no layout is refused with ``ProtocolError``."""
-
-    def setUp(self) -> None:
-        reimport_once_per_class(self)
 
     def test_direct_parse_raises_protocol_error(self) -> None:
         from pcapkit.protocols.internet.hip.protocol import HIP

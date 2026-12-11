@@ -4,16 +4,11 @@ import datetime
 import unittest
 from unittest import mock
 
-from tests._support import reimport_once_per_class
-
 EPOCH = 1_700_000_000
 
 
 class MHMesgIDFractionUnitTests(unittest.TestCase):
     """The Message ID option carries the NTP fraction as a 32-bit binary fraction."""
-
-    def setUp(self) -> None:
-        reimport_once_per_class(self)
 
     def roundtrip(self, interval: 'datetime.datetime') -> 'tuple[int, datetime.datetime]':
         from pcapkit.const.mh.option import Option

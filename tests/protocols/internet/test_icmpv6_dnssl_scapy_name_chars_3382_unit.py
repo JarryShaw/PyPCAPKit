@@ -30,7 +30,7 @@ import random
 import unittest
 from typing import TYPE_CHECKING
 
-from tests._support import HAS_SCAPY, mimic, reimport_once_per_class
+from tests._support import HAS_SCAPY, mimic
 from tests.protocols._rebuild import reported
 from tests.protocols.internet.test_icmpv6_dnssl_scapy_own_labels_3331_unit import m2i, random_names, text
 from tests.protocols.internet.test_icmpv6_dnssl_wireshark_name_3304_unit import MTU, RA, dnssl, ipv6, label, pointer
@@ -78,9 +78,6 @@ def accepted_names(rng: random.Random) -> bytes:
 
 class TestDNSSLScapyNameChars(unittest.TestCase):
     """Each read, rebuild and construction of a DNSSL name ``m2i`` reads by characters under ``scapy``."""
-
-    def setUp(self) -> None:
-        reimport_once_per_class(self)
 
     def parse(self, packet: bytes) -> 'Any':
         """``packet`` parsed on its own."""

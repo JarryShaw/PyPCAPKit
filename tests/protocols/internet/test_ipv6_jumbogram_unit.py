@@ -21,7 +21,7 @@ payload carrying a Jumbo Payload option, rather than its own length, so a
 genuine Jumbo Payload Length builds a jumbogram the parser accepts.
 
 Every case builds its own octets in memory and reads no capture. Classes are
-imported inside each test, after :func:`~tests._support.reimport_once_per_class`,
+imported inside each test,
 c.f. ``tests/protocols/link/test_ethernet_mac_roundtrip_unit.py``.
 
 """
@@ -29,8 +29,6 @@ c.f. ``tests/protocols/link/test_ethernet_mac_roundtrip_unit.py``.
 import struct
 import unittest
 import warnings
-
-from tests._support import reimport_once_per_class
 
 #: Test tier (#1958): exercises integer, bytes and struct edge cases, whose limits
 #: differ by interpreter.
@@ -89,9 +87,6 @@ ERRORS = {
 
 class TestIPv6Jumbogram(unittest.TestCase):
     """Pin how a jumbogram's payload extent is read."""
-
-    def setUp(self) -> None:
-        reimport_once_per_class(self)
 
     def parse(self, data: 'bytes') -> 'object':
         from pcapkit.protocols.internet.ipv6.protocol import IPv6
@@ -161,9 +156,6 @@ class TestIPv6Jumbogram(unittest.TestCase):
 class TestRFC2675Errors(unittest.TestCase):
     """Each error :rfc:`2675#section-3` lists is warned of, and the frame reads on (#1687, #3270)."""
 
-    def setUp(self) -> None:
-        reimport_once_per_class(self)
-
     def test_ipv6_warns_of_each_error(self) -> None:
         from pcapkit.protocols.internet.ipv6.protocol import IPv6
         from pcapkit.utilities.warnings import ProtocolWarning
@@ -192,9 +184,6 @@ class TestRFC2675Errors(unittest.TestCase):
 
 class TestMakeJumbogram(unittest.TestCase):
     """``IPv6.make`` writes a Payload Length of 0 beside a Jumbo Payload option (#1687)."""
-
-    def setUp(self) -> None:
-        reimport_once_per_class(self)
 
     def test_a_jumbo_payload_option_makes_payload_length_zero(self) -> None:
         # a Jumbo Payload Length past the octets at hand, as in a capture cut short

@@ -26,7 +26,7 @@ import unittest
 import warnings
 from typing import TYPE_CHECKING
 
-from tests._support import HAS_DPKT, HAS_SCAPY, VALUES, mimic, reimport_once_per_class, skip_unless_pinned
+from tests._support import HAS_DPKT, HAS_SCAPY, VALUES, mimic, skip_unless_pinned
 from tests.foundation import _roundtrip as wire
 from tests.protocols._rebuild import reported
 
@@ -86,9 +86,6 @@ def expected(value: 'Optional[str]', flagged: bool = True, nxt: int = 17) -> 'li
 class ReadTests(unittest.TestCase):
     """The octets past a zero Payload Length are the trailer under every value, and rebuild byte-exactly."""
 
-    def setUp(self) -> None:
-        reimport_once_per_class(self)
-
     def test_on_its_own(self) -> None:
         from pcapkit.protocols.internet.ipv6.protocol import IPv6
         from pcapkit.protocols.misc.no_payload.protocol import NoPayload
@@ -126,9 +123,6 @@ class ReadTests(unittest.TestCase):
 
 class NextHeaderTests(unittest.TestCase):
     """``wireshark`` warns beside each Next Header tshark flags a zero Payload Length beside (#3536)."""
-
-    def setUp(self) -> None:
-        reimport_once_per_class(self)
 
     def test_each_next_header(self) -> None:
         import pcapkit
@@ -180,9 +174,6 @@ class NextHeaderTests(unittest.TestCase):
 
 class ConstructionTests(unittest.TestCase):
     """A fresh construction of a zero Payload Length warns under ``wireshark`` and builds (#3536)."""
-
-    def setUp(self) -> None:
-        reimport_once_per_class(self)
 
     def test_it_warns_and_builds(self) -> None:
         from pcapkit.protocols.internet.ipv6.protocol import IPv6

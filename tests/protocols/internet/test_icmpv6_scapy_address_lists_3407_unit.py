@@ -31,7 +31,7 @@ import ipaddress
 import unittest
 from typing import TYPE_CHECKING
 
-from tests._support import HAS_SCAPY, OTHERS, mimic, reimport_once_per_class, skip_unless_pinned
+from tests._support import HAS_SCAPY, OTHERS, mimic, skip_unless_pinned
 from tests.protocols._rebuild import reported
 from tests.protocols.internet.test_icmpv6_dnssl_wireshark_name_3304_unit import MTU, RA
 from tests.protocols.internet.test_icmpv6_mld_2812_unit import GROUP, SOURCE_1, SOURCE_2
@@ -89,9 +89,6 @@ def query(count: int, sources: bytes) -> bytes:
 
 class ReadTestCase(unittest.TestCase):
     """Helpers: read a message under an engine, and check its rebuild."""
-
-    def setUp(self) -> None:
-        reimport_once_per_class(self)
 
     def read(self, raw: bytes, *, framed: bool = False, declared: 'Optional[int]' = None) -> 'tuple[Any, list[str]]':
         """``raw`` read as ICMPv6, on its own or behind IPv6 declaring ``declared`` octets, and its reports."""

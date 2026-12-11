@@ -32,7 +32,7 @@ import unittest
 import warnings
 from typing import TYPE_CHECKING
 
-from tests._support import VALUES, close_extractor, mimic, reimport_once_per_class
+from tests._support import VALUES, close_extractor, mimic
 from tests.foundation import _roundtrip as wire
 
 if TYPE_CHECKING:
@@ -110,9 +110,6 @@ def reported() -> 'Iterator[list[str]]':
 
 class TestIPv4OptionPointerBoundary(unittest.TestCase):
     """Extraction, rebuild, construction and a cut, at each option pointer under each value."""
-
-    def setUp(self) -> None:
-        reimport_once_per_class(self)
 
     def extract(self, options: bytes) -> 'tuple[Any, list[str]]':
         """The IPv4 layer of a frame carrying ``options``, extracted, and what it reported."""

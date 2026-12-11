@@ -15,18 +15,15 @@ Encapsulation Limit option of :rfc:`2473#section-5.1` after the two fixed
 octets, padded with a PadN option of :rfc:`8200#section-4.2` to 8 octets.
 
 Every case builds its own octets in memory and reads no capture. The protocol
-classes are imported inside each test, after
-:func:`~tests._support.reimport_once_per_class`.
+classes are imported inside each test.
 
 """
-# Deferring these is the design: each build runs after the per-class re-import.
+# Deferring these is the design: each build runs on the import live at the time.
 # pylint: disable=import-outside-toplevel
 from __future__ import annotations
 
 import importlib
 import unittest
-
-from tests._support import reimport_once_per_class
 
 #: Module and class name of each protocol whose option maker is covered.
 PROTOCOLS = (
@@ -46,9 +43,6 @@ RAW = {
 
 class TestEmptyRawOption(unittest.TestCase):
     """Empty raw octets raise ``ProtocolError``; a whole raw option builds."""
-
-    def setUp(self) -> None:
-        reimport_once_per_class(self)
 
     def test_empty_octets_are_refused(self) -> None:
         """Raw octets with no type octet raise ``ProtocolError``, not ``IndexError``."""

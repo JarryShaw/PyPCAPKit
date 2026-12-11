@@ -11,15 +11,12 @@ below 4 up front.
 
 Every case builds its own octets in memory and reads no capture.
 
-:class:`HIP` is imported inside each test, after
-:func:`~tests._support.reimport_once_per_class`, not at module load, so it
+:class:`HIP` is imported inside each test, not at module load, so it
 always belongs to the live :mod:`pcapkit` import.
 
 """
 
 import unittest
-
-from tests._support import reimport_once_per_class
 
 #: Keyword arguments for a parameterless HIP header with no payload.
 KWARGS = dict(next=59, packet=1, checksum=b'\x00\x00', controls_anonymous=False,
@@ -28,9 +25,6 @@ KWARGS = dict(next=59, packet=1, checksum=b'\x00\x00', controls_anonymous=False,
 
 class TestHIPParameterlessLength(unittest.TestCase):
     """Pin Header Length for a HIP header without parameters."""
-
-    def setUp(self) -> None:
-        reimport_once_per_class(self)
 
     def test_make_without_parameters_writes_length_4(self) -> None:
         from pcapkit.protocols.internet.hip.protocol import HIP

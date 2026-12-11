@@ -68,7 +68,10 @@ class IPv6ReassemblyRuntimeTests(unittest.TestCase):
     """
 
     def setUp(self) -> None:
-        reimport_once_per_class(self)
+        # Extracting swaps Extractor.__reassembly__'s descriptors for the classes, a
+        # registry later classes read, so the class keeps an import of its own;
+        # restore puts the region's import back once the class finishes.
+        reimport_once_per_class(self, restore=True)
 
         self._tmpdir = tempfile.TemporaryDirectory()
         self.addCleanup(self._tmpdir.cleanup)

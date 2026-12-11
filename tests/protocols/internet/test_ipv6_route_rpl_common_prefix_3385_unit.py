@@ -20,8 +20,6 @@ import unittest
 import warnings
 from unittest import mock
 
-from tests._support import reimport_once_per_class
-
 #: Test tier (#1958): a stdlib deprecation that differs by interpreter version.
 __tier__ = 'ALL'
 
@@ -117,9 +115,6 @@ def swept() -> 'list[tuple[ipaddress.IPv6Address, list[ipaddress.IPv6Address]]]'
 
 class TestIPv6RouteRPLCommonPrefix(unittest.TestCase):
     """Pin RPL compression to no deprecated call and to the octets it built."""
-
-    def setUp(self) -> None:
-        reimport_once_per_class(self)
 
     def build(self, dst: ipaddress.IPv6Address, ip: list) -> bytes:
         from pcapkit.protocols.internet.ipv6_route.protocol import IPv6_Route

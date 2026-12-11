@@ -11,13 +11,11 @@ the fixed-header octet, and ``reserved`` elsewhere) and written back by
 
 Every frame sets every reserved bit of its site and nothing else unusual. Each
 case builds its own octets in memory and reads no capture. :class:`MH` is
-imported inside each test, after :func:`~tests._support.reimport_once_per_class`.
+imported inside each test.
 
 """
 
 import unittest
-
-from tests._support import reimport_once_per_class
 
 #: ``site -> (Mobility Header octets, width of the reserved sub-field)``. The
 #: options ride in a Binding Refresh Request; next header is 59 throughout.
@@ -92,9 +90,6 @@ OPTIONS = {
 
 class TestMHFlagsReserved(unittest.TestCase):
     """Pin the reserved bits of every MH ``flags`` bit field."""
-
-    def setUp(self) -> None:
-        reimport_once_per_class(self)
 
     @staticmethod
     def _parse(octets: 'bytes') -> 'object':

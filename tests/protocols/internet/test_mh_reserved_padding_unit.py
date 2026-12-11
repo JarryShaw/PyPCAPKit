@@ -15,14 +15,12 @@ reserved octets set to ``aa``, ``aabb`` or ``aabbcc``; a fresh build writes the
 same header with them zeroed. Messages travel bare; options travel in a Binding
 Refresh Request; sub-options and attributes travel in their container option.
 Every case builds its own octets in memory and reads no capture. :class:`MH` is
-imported inside each test, after :func:`~tests._support.reimport_once_per_class`.
+imported inside each test.
 
 """
 
 import io
 import unittest
-
-from tests._support import reimport_once_per_class
 
 #: ``(schema class, carrier, code name, captured octets)``, with the reserved field
 #: in brackets. A fresh build writes the same octets with that field zeroed.
@@ -124,9 +122,6 @@ def octets(captured: 'str') -> 'tuple[bytes, bytes]':
 
 class TestMHReservedPadding(unittest.TestCase):
     """Pin the wire form of every MH ``PaddingField`` reserved site."""
-
-    def setUp(self) -> None:
-        reimport_once_per_class(self)
 
     @staticmethod
     def fresh(carrier: 'str', name: 'str') -> 'bytes':

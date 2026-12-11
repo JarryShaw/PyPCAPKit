@@ -26,18 +26,15 @@ modifier, subnet prefix and collision count, the public key, and the extensions
 [:rfc:`4581#section-2`].
 
 Every case builds its own octets in memory and reads no capture. :class:`MH`
-is imported inside each test, after
-:func:`~tests._support.reimport_once_per_class`.
+is imported inside each test.
 
 """
-# Deferring these is the design: each build runs after the per-class re-import.
+# Deferring these is the design: each build runs on the import live at the time.
 # pylint: disable=import-outside-toplevel
 from __future__ import annotations
 
 import unittest
 from typing import TYPE_CHECKING
-
-from tests._support import reimport_once_per_class
 
 if TYPE_CHECKING:
     from typing import Any
@@ -104,9 +101,6 @@ def _with_raw(info: 'Any') -> 'Any':
 
 class _Case(unittest.TestCase):
     """Shared assertions."""
-
-    def setUp(self) -> None:
-        reimport_once_per_class(self)
 
     def assertCGAOption(self, data: 'bytes', key: 'bytes', extensions: 'bytes') -> None:
         """The first option of ``data`` is a CGA Parameters option of one parameter."""

@@ -11,15 +11,12 @@ constructing a standalone HIP header, and
 raised ``AttributeError: 'HIP' object has no attribute '_info'``.
 
 Every case builds its own octets in memory and reads no capture. :class:`HIP`
-is imported inside each test, after
-:func:`~tests._support.reimport_once_per_class`, not at module load.
+is imported inside each test, not at module load.
 
 """
 
 import importlib.util
 import unittest
-
-from tests._support import reimport_once_per_class
 
 RUNTIME_DEPS = ('tbtrim', 'aenum', 'chardet', 'dictdumper')
 HAS_RUNTIME = all(importlib.util.find_spec(name) is not None for name in RUNTIME_DEPS)
@@ -35,9 +32,6 @@ HIP_BASE = {
 @unittest.skipUnless(HAS_RUNTIME, 'runtime dependencies not installed')
 class TestHIPFromDataAlias(unittest.TestCase):
     """Pin ``alias`` on the paths that decode a next layer."""
-
-    def setUp(self) -> None:
-        reimport_once_per_class(self)
 
     @staticmethod
     def _parameters() -> 'list':

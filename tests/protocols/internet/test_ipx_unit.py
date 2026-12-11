@@ -4,8 +4,6 @@ import importlib.util
 import unittest
 from unittest import mock
 
-from tests._support import reimport_once_per_class
-
 RUNTIME_DEPS = ('tbtrim', 'aenum', 'chardet', 'dictdumper')
 HAS_RUNTIME = all(importlib.util.find_spec(name) is not None for name in RUNTIME_DEPS)
 
@@ -16,9 +14,6 @@ class DummyDict(dict):
 
 @unittest.skipUnless(HAS_RUNTIME, 'runtime dependencies not installed')
 class IPXUnitTests(unittest.TestCase):
-    def setUp(self) -> None:
-        reimport_once_per_class(self)
-
     def test_ipx_index_length_and_make_data(self) -> None:
         from pcapkit.const.ipx.socket import Socket
         from pcapkit.const.reg.transtype import TransType

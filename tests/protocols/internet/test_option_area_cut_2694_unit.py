@@ -28,7 +28,7 @@ length leaves part of one is refused with a ``ProtocolError``, which a handled
 refusal keeps quiet (#2588).
 
 Every case builds its own octets and reads no capture. Classes are imported inside
-each test, after :func:`~tests._support.reimport_once_per_class`.
+each test.
 
 """
 
@@ -38,7 +38,7 @@ import unittest
 import warnings
 from typing import TYPE_CHECKING
 
-from tests._support import reimport_once_per_class, time_limit
+from tests._support import time_limit
 from tests.utilities._harness import capture
 
 if TYPE_CHECKING:
@@ -118,9 +118,6 @@ def refusals(messages: 'list[str]') -> 'list[str]':
 
 class OptionAreaCutTests(unittest.TestCase):
     """Pin a cut inside or in front of an option area as a quiet short read."""
-
-    def setUp(self) -> None:
-        reimport_once_per_class(self)
 
     def messages(self) -> 'dict[str, bytes]':
         """Every registered MH message type, built with its defaults."""

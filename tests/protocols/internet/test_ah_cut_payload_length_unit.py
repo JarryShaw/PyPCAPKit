@@ -16,8 +16,6 @@ import struct
 import unittest
 import warnings
 
-from tests._support import reimport_once_per_class
-
 #: Test tier (#1958): hand-picked parse -> rebuild round trips.
 __tier__ = 'ALL'
 
@@ -34,9 +32,6 @@ def ah_header(size: int, length: 'int | None' = None) -> bytes:
 
 class AHCutPayloadLengthTests(unittest.TestCase):
     """A cut on its own rebuilds from the data model and the dict, byte for byte."""
-
-    def setUp(self) -> None:
-        reimport_once_per_class(self)
 
     def parse(self, raw: bytes, **kwargs: object) -> 'object':
         """``raw`` parsed on its own as AH, given its length, and ``kwargs`` as the IP layer's state."""

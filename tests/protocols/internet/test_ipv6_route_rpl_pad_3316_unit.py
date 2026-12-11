@@ -21,7 +21,7 @@ import unittest
 import warnings
 from typing import TYPE_CHECKING
 
-from tests._support import VALUES, mimic, reimport_once_per_class
+from tests._support import VALUES, mimic
 from tests.foundation import _roundtrip as wire
 
 if TYPE_CHECKING:
@@ -64,9 +64,6 @@ def reported() -> 'Iterator[list[str]]':
 
 class RPLPadTests(unittest.TestCase):
     """Parse, rebuild and construction of such a header, under each value."""
-
-    def setUp(self) -> None:
-        reimport_once_per_class(self)
 
     @staticmethod
     def construct(route: bytes) -> 'Any':

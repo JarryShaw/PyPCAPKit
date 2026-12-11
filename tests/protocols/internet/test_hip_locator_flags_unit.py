@@ -10,13 +10,11 @@ and carries them through
 :class:`~pcapkit.protocols.internet.hip.data.Locator` and ``make()``.
 
 Every case builds its own octets in memory and reads no capture. Classes are
-imported inside each test, after :func:`~tests._support.reimport_once_per_class`.
+imported inside each test.
 """
 
 import unittest
 import warnings
-
-from tests._support import reimport_once_per_class
 
 #: Header fields shared by every HIP packet built here.
 HIP_BASE = {
@@ -31,9 +29,6 @@ FLAGS_OFFSET = 40 + 4 + 3
 
 class TestHIPLocatorFlags(unittest.TestCase):
     """Pin every bit of the locator flags octet across parse, rebuild and make."""
-
-    def setUp(self) -> None:
-        reimport_once_per_class(self)
 
     def _frame(self, flags: int) -> bytes:
         """Build a one-locator ``LOCATOR_SET`` packet whose flags octet is ``flags``."""

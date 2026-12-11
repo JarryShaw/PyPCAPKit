@@ -22,7 +22,7 @@ import re
 import unittest
 from typing import TYPE_CHECKING
 
-from tests._support import HAS_SCAPY, mimic, reimport_once_per_class, skip_unless_pinned
+from tests._support import HAS_SCAPY, mimic, skip_unless_pinned
 from tests.foundation import _roundtrip as wire
 from tests.protocols._rebuild import reported
 from tests.protocols.internet.test_igmpv3_report_additional_data_3452_unit import VALUES, query, record, report
@@ -97,9 +97,6 @@ def counted(given: 'dict[str, Any]') -> int:
 
 class AuxDataConstructionTests(unittest.TestCase):
     """A group record's Auxiliary Data on a construction, a parse and a rebuild, under each value."""
-
-    def setUp(self) -> None:
-        reimport_once_per_class(self)
 
     def read(self, raw: bytes, *, framed: bool = True) -> 'tuple[Any, Any, list[str]]':
         """``raw`` read as IGMP, behind IPv4 or on its own, and its reports."""
@@ -284,7 +281,6 @@ class TheInstalledScapyTests(unittest.TestCase):
     def setUp(self) -> None:
         from scapy import VERSION
 
-        reimport_once_per_class(self)
         skip_unless_pinned(self, 'scapy', VERSION)
 
     def test_scapy_refuses_an_auxdlen_past_255(self) -> None:

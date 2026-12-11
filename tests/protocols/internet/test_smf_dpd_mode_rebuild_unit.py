@@ -8,15 +8,12 @@ inferred from the Tagger ID length, so a 4-octet ``DEFAULT`` Tagger ID rebuilt
 as IPv4.
 
 Every case builds its own octets in memory and reads no capture. The protocol
-classes are imported inside each test, after
-:func:`~tests._support.reimport_once_per_class`, as in
+classes are imported inside each test, as in
 :mod:`tests.protocols.link.test_ethernet_mac_roundtrip_unit`.
 
 """
 
 import unittest
-
-from tests._support import reimport_once_per_class
 
 #: Extension headers carrying one SMF_DPD option (type 0x08), next header 59,
 #: padded to a multiple of 8 octets with Pad1 or PadN where needed.
@@ -37,9 +34,6 @@ def _classes() -> 'dict[str, type]':
 
 class TestSMFDPDRebuild(unittest.TestCase):
     """Pin the SMF_DPD option rebuild for each DPD mode and TaggerID type."""
-
-    def setUp(self) -> None:
-        reimport_once_per_class(self)
 
     def test_parsed_option_rebuilds_byte_for_byte(self) -> None:
         for name, cls in _classes().items():

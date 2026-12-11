@@ -8,8 +8,7 @@ when ``S`` is 0 (:rfc:`7731#section-6.1`), so rebuilding such an option raised
 rebuilt with a narrower ``S``, changing the octets.
 
 Every case builds its own octets in memory and reads no capture. The protocol
-classes are imported inside each test, after
-:func:`~tests._support.reimport_once_per_class`, as in
+classes are imported inside each test, as in
 :mod:`tests.protocols.link.test_ethernet_mac_roundtrip_unit`.
 
 """
@@ -17,8 +16,6 @@ classes are imported inside each test, after
 import ipaddress
 import struct
 import unittest
-
-from tests._support import reimport_once_per_class
 
 #: Extension headers carrying one MPL option (type 0x6D), next header 59, one
 #: per seed-id kind. Flags ``M`` set, sequence 7. The 64- and 128-bit seeds are
@@ -42,9 +39,6 @@ def _classes() -> 'dict[str, tuple[type, int, str]]':
 
 class TestMPLSeedRebuild(unittest.TestCase):
     """Pin the MPL option rebuild for each ``S`` value."""
-
-    def setUp(self) -> None:
-        reimport_once_per_class(self)
 
     def test_standalone_header_rebuilds_byte_for_byte(self) -> None:
         for name, (cls, _, _) in _classes().items():

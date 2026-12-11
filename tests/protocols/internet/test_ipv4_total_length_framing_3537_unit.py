@@ -27,7 +27,7 @@ import unittest
 import warnings
 from typing import TYPE_CHECKING
 
-from tests._support import HAS_DPKT, HAS_SCAPY, VALUES, mimic, reimport_once_per_class, skip_unless_pinned
+from tests._support import HAS_DPKT, HAS_SCAPY, VALUES, mimic, skip_unless_pinned
 from tests.foundation import _roundtrip as wire
 from tests.protocols._rebuild import reported
 
@@ -162,9 +162,6 @@ def expected(value: 'Optional[str]', framing: 'Optional[int]', total: int = 40) 
 class FrameTests(unittest.TestCase):
     """Inside a frame, the record's original length tells a capture cut from a length past the wire."""
 
-    def setUp(self) -> None:
-        reimport_once_per_class(self)
-
     def test_the_issues_packet(self) -> None:
         self.assertEqual(ipv4(40, UDP), ISSUE)
 
@@ -219,9 +216,6 @@ class FrameTests(unittest.TestCase):
 
 class NestedTests(unittest.TestCase):
     """Inside another IP layer, that layer's length and the octets it had on the wire bound the inner one's."""
-
-    def setUp(self) -> None:
-        reimport_once_per_class(self)
 
     def test_behind_ipv4_and_ipv6(self) -> None:
         # tshark 5.0.0 flags the inner packet's framing length where the outer length ends at the
@@ -304,9 +298,6 @@ class NestedTests(unittest.TestCase):
 class ZeroTotalLengthTests(unittest.TestCase):
     """Behind an IPv4 Total Length of 0, the octets on the wire past its data count as a cut (#3541)."""
 
-    def setUp(self) -> None:
-        reimport_once_per_class(self)
-
     def test_a_layer_behind_a_total_length_of_0(self) -> None:
         from pcapkit.protocols.misc.pcap.frame.protocol import Frame
 
@@ -351,9 +342,6 @@ class ZeroTotalLengthTests(unittest.TestCase):
 
 class OnItsOwnTests(unittest.TestCase):
     """Parsed on its own, the data's end is a cut (#2880); behind a link layer, the frame's end."""
-
-    def setUp(self) -> None:
-        reimport_once_per_class(self)
 
     def test_parsed_and_rebuilt_on_its_own(self) -> None:
         from pcapkit.protocols.internet.ipv4.protocol import IPv4
@@ -403,9 +391,6 @@ class OnItsOwnTests(unittest.TestCase):
 class ConstructionTests(unittest.TestCase):
     """A fresh construction whose Total Length runs past the octets it builds is refused under ``wireshark``."""
 
-    def setUp(self) -> None:
-        reimport_once_per_class(self)
-
     def make(self, **fields: 'Any') -> 'Any':
         """``IPv4.from_fields`` as the issue's packet, UDP between its two addresses."""
         from pcapkit.protocols.internet.ipv4.protocol import IPv4
@@ -440,9 +425,6 @@ class ConstructionTests(unittest.TestCase):
 
 class SharedHelperTests(unittest.TestCase):
     """``framing_length`` checks nothing where the data's end may be a cut."""
-
-    def setUp(self) -> None:
-        reimport_once_per_class(self)
 
     def test_a_header_the_data_ends_inside(self) -> None:
         from pcapkit.corekit.schema.short_read import framing_length
@@ -492,9 +474,6 @@ class SharedHelperTests(unittest.TestCase):
 
 class TheInstalledEnginesTests(unittest.TestCase):
     """dpkt and Scapy read the issue's packet as UDP silently, and build its Total Length as given."""
-
-    def setUp(self) -> None:
-        reimport_once_per_class(self)
 
     def ours(self, value: str) -> bytes:
         """The issue's packet, as :mod:`pcapkit` builds it under ``value``."""

@@ -127,9 +127,6 @@ def make_pcap(case: 'unittest.TestCase', frame: bytes) -> str:
 class ESPRegistryTests(unittest.TestCase):
     """Algorithm registries and Security Association validation."""
 
-    def setUp(self) -> None:
-        reimport_once_per_class(self)
-
     def test_cipher_registry(self) -> None:
         from pcapkit.const.esp.cipher import Cipher as Const_Cipher
         from pcapkit.protocols.internet.esp.protocol import CIPHER_SUITES, Cipher, CipherSuite
@@ -412,7 +409,10 @@ class ESPProtocolTests(unittest.TestCase):
     """Parsing, decryption and construction."""
 
     def setUp(self) -> None:
-        reimport_once_per_class(self)
+        # Dumping swaps Extractor.__output__'s descriptors for dumper classes, and a
+        # later class reads them as descriptors, so the class keeps an import of its
+        # own; restore puts the region's import back once the class finishes.
+        reimport_once_per_class(self, restore=True)
 
     ##########################################################################
     # Registration and identity.
@@ -1097,9 +1097,6 @@ class ESPErrorMessageTests(unittest.TestCase):
     (#2297).
 
     """
-
-    def setUp(self) -> None:
-        reimport_once_per_class(self)
 
     def assertMessage(self, expected: str, func, *args, **kwargs) -> None:  # noqa: N802
         from pcapkit.utilities.exceptions import ProtocolError

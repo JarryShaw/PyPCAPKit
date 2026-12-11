@@ -114,7 +114,10 @@ class TestMHOptionMutation(unittest.TestCase):
     """Pin byte-exact rebuilds of mobility options changed in one octet."""
 
     def setUp(self) -> None:
-        reimport_once_per_class(self)
+        # A mutated CGA Type tag grows CGAType, whose _missing_ extends it, so the
+        # class keeps the members it mints to an import of its own; restore puts
+        # the region's import back once the class finishes.
+        reimport_once_per_class(self, restore=True)
         catcher = warnings.catch_warnings()
         catcher.__enter__()
         self.addCleanup(catcher.__exit__, None, None, None)

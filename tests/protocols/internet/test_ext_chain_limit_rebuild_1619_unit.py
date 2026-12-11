@@ -15,7 +15,7 @@ payload of, as #1610 has it take its place in the frame, and only the layer
 being rebuilt warns, once its own parse gets to the limit.
 
 Every case builds its own octets in memory and reads no capture. Classes are
-imported inside each test, after :func:`~tests._support.reimport_once_per_class`.
+imported inside each test.
 
 """
 
@@ -23,7 +23,6 @@ import struct
 import unittest
 import warnings
 
-from tests._support import reimport_once_per_class
 from tests.foundation import _roundtrip as wire
 from tests.protocols._rebuild import depth
 
@@ -81,9 +80,6 @@ def record(data: bytes) -> bytes:
 
 class ExtensionHeaderChainRebuildTests(unittest.TestCase):
     """C.f. #1619."""
-
-    def setUp(self) -> None:
-        reimport_once_per_class(self)
 
     def messages(self, func: 'object') -> 'tuple[object, list[str]]':
         """What ``func()`` returns, and the messages of the ProtocolWarnings it gave."""

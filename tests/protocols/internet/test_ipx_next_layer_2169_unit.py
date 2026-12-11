@@ -13,7 +13,7 @@ by Packet Type, and its payload is Raw unless an IPX-native protocol is
 registered there.
 
 Every case builds its own octets in memory and reads no capture. Classes are
-imported inside each test, after :func:`~tests._support.reimport_once_per_class`.
+imported inside each test.
 
 """
 
@@ -21,8 +21,6 @@ import io
 import unittest
 import warnings
 from unittest import mock
-
-from tests._support import reimport_once_per_class
 
 #: Destination and source IPX addresses.
 ADDRS = bytes(range(1, 25))
@@ -52,9 +50,6 @@ PACKETS = {
 
 class TestIPXNextLayer(unittest.TestCase):
     """Pin the IPX next-layer dispatch to its own Packet Type registry."""
-
-    def setUp(self) -> None:
-        reimport_once_per_class(self)
 
     def test_payload_is_raw_and_rebuilds_byte_for_byte(self) -> None:
         from pcapkit.protocols.internet.ipx.protocol import IPX

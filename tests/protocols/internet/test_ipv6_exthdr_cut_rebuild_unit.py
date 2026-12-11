@@ -13,15 +13,13 @@ GitHub issue #2477: a header whose dedicated parser raises is kept as
 is an extension header of its own and rebuilds from its own info.
 
 Every case builds its own octets and reads no capture. Classes are imported
-inside each test, after :func:`~tests._support.reimport_once_per_class`.
+inside each test.
 
 """
 
 import struct
 import unittest
 import warnings
-
-from tests._support import reimport_once_per_class
 
 #: Test tier (#1958): a sweep that rebuilds every cut of each extension header.
 __tier__ = 'LATEST'
@@ -70,7 +68,6 @@ class TestIPv6ExtensionHeaderCutRebuild(unittest.TestCase):
     """Pin the rebuild of an extension header chain cut at every octet."""
 
     def setUp(self) -> None:
-        reimport_once_per_class(self)
         quiet = warnings.catch_warnings()
         quiet.__enter__()  # pylint: disable=unnecessary-dunder-call
         self.addCleanup(quiet.__exit__, None, None, None)

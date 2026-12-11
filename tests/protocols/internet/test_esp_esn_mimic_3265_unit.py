@@ -30,7 +30,7 @@ import unittest
 import warnings
 from typing import TYPE_CHECKING
 
-from tests._support import HAS_SCAPY, mimic, reimport_once_per_class
+from tests._support import HAS_SCAPY, mimic
 
 if TYPE_CHECKING:
     from typing import Any, Iterator
@@ -154,9 +154,6 @@ def build(seq: int, context: 'Any', **kwargs: 'Any') -> 'Any':
 class HighBitsTests(unittest.TestCase):
     """Which subspace :meth:`SecurityAssociation.extend` puts a packet in under ``scapy``."""
 
-    def setUp(self) -> None:
-        reimport_once_per_class(self)
-
     def test_seqh_whatever_t_window_and_first(self) -> None:
         """RFC 4303 Appendix A2.2 would put a field below ``T``'s window in subspace 10."""
         sa = association(seq=(9 << 32) | 1000, window=1, seqh=5)
@@ -196,9 +193,6 @@ class HighBitsTests(unittest.TestCase):
 @unittest.skipUnless(HAS_RUNTIME, 'runtime dependencies not installed')
 class CaptureTests(unittest.TestCase):
     """Packets parsed and built under ``scapy``, through the ICV they verify by."""
-
-    def setUp(self) -> None:
-        reimport_once_per_class(self)
 
     def test_every_packet_is_processed_under_seqh(self) -> None:
         """A field near either end of the subspace, in any order, and never the next subspace."""
@@ -295,9 +289,6 @@ class CaptureTests(unittest.TestCase):
 class CombinedModeTests(unittest.TestCase):
     """AES-GCM's associated data carries ``seqh`` under ``scapy``, on read and on build."""
 
-    def setUp(self) -> None:
-        reimport_once_per_class(self)
-
     def test_each_tag_verifies_under_seqh(self) -> None:
         from pcapkit.protocols.internet.esp.protocol import ESPStatus
 
@@ -333,9 +324,6 @@ class ScapyTests(unittest.TestCase):
 
     #: The high-order bits, as Scapy's ``esn``, and the Sequence Number field.
     SEQH, SEQ = 0x3265, 9
-
-    def setUp(self) -> None:
-        reimport_once_per_class(self)
 
     def suites(self) -> 'Iterator[tuple[str, Any, Any, dict[str, Any]]]':
         """Each suite's name, Scapy's SA, pcapkit's SA and the arguments a build takes."""

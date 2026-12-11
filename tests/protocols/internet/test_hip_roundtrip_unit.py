@@ -18,15 +18,13 @@ GitHub issues from the internet-v4 round-trip audit (#1202):
   lays them out.
 
 Every case builds its own octets in memory and reads no capture. :class:`HIP`
-is imported inside each test, after :func:`~tests._support.reimport_once_per_class`,
+is imported inside each test,
 for the reason :mod:`tests.protocols.link.test_ethernet_mac_roundtrip_unit` gives.
 
 """
 
 import io
 import unittest
-
-from tests._support import reimport_once_per_class
 
 #: Test tier (#1958): hand-picked round-trip cases, not a sweep.
 __tier__ = 'ALL'
@@ -47,9 +45,6 @@ def reg_failed(failure_type: int, reg_types: 'list[int]') -> bytes:
 
 class TestHIPRoundTrip(unittest.TestCase):
     """Pin the rebuilt octets of parsed HIP packets."""
-
-    def setUp(self) -> None:
-        reimport_once_per_class(self)
 
     def assertRoundTrips(self, wire: bytes) -> None:  # pylint: disable=invalid-name
         from pcapkit.protocols.internet.hip.protocol import HIP

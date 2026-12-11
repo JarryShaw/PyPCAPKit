@@ -25,7 +25,7 @@ import random
 import unittest
 from typing import TYPE_CHECKING
 
-from tests._support import HAS_SCAPY, mimic, reimport_once_per_class
+from tests._support import HAS_SCAPY, mimic
 from tests.protocols._rebuild import reported
 from tests.protocols.internet.test_icmpv6_dnssl_scapy_name_chars_3382_unit import POOL
 from tests.protocols.internet.test_icmpv6_dnssl_scapy_own_labels_3331_unit import m2i, text
@@ -85,9 +85,6 @@ def zero_run_names(rng: random.Random) -> bytes:
 
 class TestDNSSLScapyZeroRuns(unittest.TestCase):
     """Each read, rebuild and construction of a DNSSL name after a run of zero octets under ``scapy``."""
-
-    def setUp(self) -> None:
-        reimport_once_per_class(self)
 
     def parse(self, packet: bytes) -> 'Any':
         """``packet`` parsed on its own."""

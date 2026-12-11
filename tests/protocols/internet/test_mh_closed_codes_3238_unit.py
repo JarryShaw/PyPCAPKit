@@ -22,7 +22,7 @@ import warnings
 from typing import TYPE_CHECKING
 from unittest import mock
 
-from tests._support import mimic, reimport_once_per_class
+from tests._support import mimic
 from tests.foundation import _roundtrip as wire
 
 if TYPE_CHECKING:
@@ -76,9 +76,6 @@ def messages(caught: 'list[warnings.WarningMessage]') -> 'list[str]':
 
 class MHClosedCodeTests(unittest.TestCase):
     """An unassigned code of a closed enumeration warns on parse and is refused on construction."""
-
-    def setUp(self) -> None:
-        reimport_once_per_class(self)
 
     def parse(self, raw: bytes) -> 'tuple[Any, list[warnings.WarningMessage]]':
         """``raw`` parsed as a Mobility Header, and the warnings it gave."""

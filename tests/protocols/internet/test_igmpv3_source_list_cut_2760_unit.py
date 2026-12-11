@@ -24,7 +24,6 @@ import unittest
 import warnings
 from typing import TYPE_CHECKING
 
-from tests._support import reimport_once_per_class
 from tests.foundation import _roundtrip as wire
 
 if TYPE_CHECKING:
@@ -94,7 +93,6 @@ class SourceListCutTests(unittest.TestCase):
     """A record cut inside its sources holds the sources its octets begin, and rebuilds."""
 
     def setUp(self) -> None:
-        reimport_once_per_class(self)
         from pcapkit.protocols.internet.igmpv3.protocol import IGMPv3
         from pcapkit.protocols.internet.ipv4.protocol import IPv4
 

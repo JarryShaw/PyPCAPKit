@@ -19,13 +19,13 @@ the refused values there.
 Each row reaches its field the way a caller does: through ``MH.make``, with the
 message as ``data`` and an option, sub-option or request in its list. Every case
 builds its own octets in memory and reads no capture; the protocol classes are
-imported inside each test, after :func:`~tests._support.reimport_once_per_class`.
+imported inside each test.
 
 The checks the ``*_make_codes_2594`` modules share run from
 :class:`~tests.protocols._make_codes.MakeCodeChecks` over this module's own table (#3148).
 
 """
-# Deferring these is the design: each build runs after the per-class re-import.
+# Deferring these is the design: each build runs on the import live at the time.
 # pylint: disable=import-outside-toplevel
 
 import functools
@@ -34,7 +34,6 @@ import io
 import unittest
 from typing import TYPE_CHECKING
 
-from tests._support import reimport_once_per_class
 from tests.protocols._make_codes import Case, MakeCodeChecks, RefusalChecks, removed_keywords
 
 if TYPE_CHECKING:
@@ -228,9 +227,6 @@ class MHMakeCodeTests(MakeCodeChecks, unittest.TestCase):
 
     ONE_BIT = ('_make_opt_ipv4_dhcp.mode',)
 
-    def setUp(self) -> None:
-        reimport_once_per_class(self)
-
     def _build(self, row: 'tuple', value: 'object') -> 'bytes':
         """The octets of an MH header whose ``row`` field is ``value``."""
         from pcapkit.const.mh.option import Option
@@ -321,9 +317,6 @@ class MHMakeCodeTests(MakeCodeChecks, unittest.TestCase):
 
 class MHListTypeTests(RefusalChecks, unittest.TestCase):
     """The type of each item of an option, sub-option, attribute or extension list."""
-
-    def setUp(self) -> None:
-        reimport_once_per_class(self)
 
     def _octets(self, row: 'tuple', items: 'object') -> 'bytes':
         """The octets of an MH header carrying ``items`` in the ``row`` list."""

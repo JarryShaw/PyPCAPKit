@@ -25,7 +25,7 @@ import re
 import unittest
 from typing import TYPE_CHECKING
 
-from tests._support import HAS_DPKT, mimic, reimport_once_per_class
+from tests._support import HAS_DPKT, mimic
 from tests.protocols._rebuild import reported
 from tests.protocols.internet.test_icmpv6_mld_2812_unit import SOURCE_1, SOURCE_2
 from tests.protocols.internet.test_icmpv6_mld_2812_unit import ipv6 as mld_ipv6
@@ -90,9 +90,6 @@ def whole(sources: bytes, count: int) -> 'tuple[ipaddress.IPv6Address, ...]':
 
 class ReportCountPastTheMessageTests(unittest.TestCase):
     """A record's count past the message under each value, and the capture cut it is told from."""
-
-    def setUp(self) -> None:
-        reimport_once_per_class(self)
 
     def read(self, raw: bytes, *, framed: bool, declared: 'Optional[int]' = None) -> 'tuple[Any, list[str]]':
         """``raw`` read as ICMPv6, on its own or behind IPv6 declaring ``declared`` octets, and its reports."""

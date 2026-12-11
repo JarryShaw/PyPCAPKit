@@ -7,8 +7,6 @@ from ipaddress import ip_address
 import unittest
 from unittest import mock
 
-from tests._support import reimport_once_per_class
-
 RUNTIME_DEPS = ('tbtrim', 'aenum', 'chardet', 'dictdumper')
 HAS_RUNTIME = all(importlib.util.find_spec(name) is not None for name in RUNTIME_DEPS)
 
@@ -19,9 +17,6 @@ class DummyDict(dict):
 
 @unittest.skipUnless(HAS_RUNTIME, 'runtime dependencies not installed')
 class HIPUnitTests(unittest.TestCase):
-    def setUp(self) -> None:
-        reimport_once_per_class(self)
-
     def test_hip_index_length_alias_and_make_data(self) -> None:
         from pcapkit.const.hip.packet import Packet
         from pcapkit.const.reg.transtype import TransType
@@ -3394,9 +3389,6 @@ class HIPExtensionMembershipTests(unittest.TestCase):
     ``in`` on it answers for its own name and does not raise. The frame is
     built in memory; no capture is read.
     """
-
-    def setUp(self) -> None:
-        reimport_once_per_class(self)
 
     def test_terminal_hip_membership_does_not_raise(self) -> None:
         import io  # pylint: disable=import-outside-toplevel

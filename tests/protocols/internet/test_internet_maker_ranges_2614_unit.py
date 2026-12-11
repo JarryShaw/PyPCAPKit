@@ -21,8 +21,7 @@ checked against the specification: the ILNP nonce's ``Opt Data Len``
 (:rfc:`6757#section-3.1.2`).
 
 Every case builds its own octets in memory and reads no capture. The protocol
-classes are imported inside each test, after
-:func:`~tests._support.reimport_once_per_class`.
+classes are imported inside each test.
 
 """
 
@@ -34,8 +33,6 @@ import sys
 import unittest
 
 import aenum
-
-from tests._support import reimport_once_per_class
 
 #: Annotation fragments that mark a keyword argument as something other than a
 #: plain integer: a registry code, an address, octets or text.
@@ -97,14 +94,11 @@ def option_makers(cls: 'type') -> 'dict[str, object]':
 
 
 class _Case(unittest.TestCase):
-    """Fresh :mod:`pcapkit` once per class, and the refusal checks."""
+    """The refusal checks."""
 
     #: Rows whose maximum the reader cannot parse, and why. A protocol parses
     #: what it makes, so their maximum is not built.
     UNPARSED_MAXIMA = {}  # type: dict[str, str]
-
-    def setUp(self) -> None:
-        reimport_once_per_class(self)
 
     def assertRefused(self, message: 'str', func: 'object', *args: 'object', **kwargs: 'object') -> None:
         """``func(*args, **kwargs)`` raises a ProtocolError saying exactly ``message``."""

@@ -23,7 +23,7 @@ import re
 import unittest
 from typing import TYPE_CHECKING
 
-from tests._support import HAS_DPKT, HAS_SCAPY, mimic, reimport_once_per_class, skip_unless_pinned
+from tests._support import HAS_DPKT, HAS_SCAPY, mimic, skip_unless_pinned
 from tests.foundation import _roundtrip as wire
 from tests.protocols._rebuild import reported
 
@@ -92,9 +92,6 @@ def plain(heads: 'tuple[bytes, ...]', value: 'Optional[str]') -> 'tuple[bytes, .
 
 class AdditionalDataTests(unittest.TestCase):
     """Additional Data and a count past the records present, under each value."""
-
-    def setUp(self) -> None:
-        reimport_once_per_class(self)
 
     def read(self, raw: bytes, *, framed: bool, captured: 'Optional[int]' = None) -> 'tuple[Any, Any, list[str]]':
         """``raw`` read as IGMP, on its own or behind IPv4, cut to ``captured`` octets, and its reports."""
@@ -270,7 +267,6 @@ class TheInstalledScapyTests(unittest.TestCase):
     def setUp(self) -> None:
         from scapy import VERSION
 
-        reimport_once_per_class(self)
         skip_unless_pinned(self, 'scapy', VERSION)
 
     @staticmethod

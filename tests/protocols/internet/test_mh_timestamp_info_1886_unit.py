@@ -86,7 +86,10 @@ class MHTimestampInfoTests(unittest.TestCase):
     """Both timestamps are data models, as the other nested values of the MH models are."""
 
     def setUp(self) -> None:
-        reimport_once_per_class(self)
+        # Dumping swaps Extractor.__output__'s descriptors for dumper classes, and a
+        # later class reads them as descriptors, so the class keeps an import of its
+        # own; restore puts the region's import back once the class finishes.
+        reimport_once_per_class(self, restore=True)
         quiet = warnings.catch_warnings()
         quiet.__enter__()  # pylint: disable=unnecessary-dunder-call
         self.addCleanup(quiet.__exit__, None, None, None)

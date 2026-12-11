@@ -19,7 +19,7 @@ from __future__ import annotations
 import importlib.util
 import unittest
 
-from tests._support import close_extractor, reimport_once_per_class, sample_path
+from tests._support import close_extractor, sample_path
 
 RUNTIME_DEPS = ('tbtrim', 'aenum', 'chardet', 'dictdumper')
 HAS_RUNTIME = all(importlib.util.find_spec(name) is not None for name in RUNTIME_DEPS)
@@ -31,9 +31,6 @@ HEADER = bytes.fromhex('4500012ca8370000fa11178a00000000ffffffff')
 @unittest.skipUnless(HAS_RUNTIME, 'runtime dependencies not installed')
 class HeaderTruncatedPayloadTests(unittest.TestCase):
     """No payload octets captured means no payload layer parsed or rebuilt."""
-
-    def setUp(self) -> None:
-        reimport_once_per_class(self)
 
     def test_capture_cut_inside_the_header(self) -> None:
         from pcapkit.interface import extract

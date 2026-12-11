@@ -11,8 +11,7 @@ as, so ``ESP(payload=TCP(...))`` concatenated a ``TCP`` with the ICV and raised
 Each mode of ``make`` is checked against :rfc:`4303`: the SPI and Sequence Number
 as 32-bit words, the payload, then the ICV, or with ``encrypt`` the
 :rfc:`4303#section-2.4` padding, Pad Length and Next Header. ``ENCR_NULL`` needs no
-``cryptography``. Classes are imported inside each test, after
-:func:`~tests._support.reimport_once_per_class`.
+``cryptography``. Classes are imported inside each test.
 
 """
 
@@ -22,8 +21,6 @@ import importlib.util
 import struct
 import unittest
 from typing import TYPE_CHECKING
-
-from tests._support import reimport_once_per_class
 
 if TYPE_CHECKING:
     from typing import Any
@@ -44,9 +41,6 @@ ICV = bytes(range(0xA0, 0xAC))
 @unittest.skipUnless(HAS_RUNTIME, 'runtime dependencies not installed')
 class ProtocolPayloadTests(unittest.TestCase):
     """A protocol or schema payload packs to its octets, in every mode of ``make``."""
-
-    def setUp(self) -> None:
-        reimport_once_per_class(self)
 
     def payloads(self) -> 'tuple[bytes, dict[str, Any]]':
         """A TCP header's octets, and the protocol and schema that pack to them."""

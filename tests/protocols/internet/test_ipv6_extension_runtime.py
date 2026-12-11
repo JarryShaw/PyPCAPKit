@@ -3,7 +3,7 @@ from __future__ import annotations
 import importlib.util
 import unittest
 
-from tests._support import close_extractor, reimport_once_per_class, sample_path
+from tests._support import close_extractor, sample_path
 
 RUNTIME_DEPS = ('tbtrim', 'aenum', 'chardet', 'dictdumper')
 HAS_RUNTIME = all(importlib.util.find_spec(name) is not None for name in RUNTIME_DEPS)
@@ -61,9 +61,6 @@ def build_fragment_header(next_header: int) -> bytes:
 
 @unittest.skipUnless(HAS_RUNTIME, 'runtime dependencies not installed')
 class IPv6ExtensionRuntimeTests(unittest.TestCase):
-    def setUp(self) -> None:
-        reimport_once_per_class(self)
-
     def _extract(self, sample: str):
         from pcapkit.interface import extract
 
@@ -169,9 +166,6 @@ class IPv6ExtensionPayloadOffsetTests(unittest.TestCase):
     capture container play no part in it.
 
     """
-
-    def setUp(self) -> None:
-        reimport_once_per_class(self)
 
     def _parse(self, next_header: int, extensions: bytes):
         from pcapkit.protocols.internet.ipv6.protocol import IPv6

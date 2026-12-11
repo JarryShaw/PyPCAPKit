@@ -13,8 +13,7 @@ padding field, so a non-zero value was written back as zero.
 
 Every case builds its own octets in memory and reads no capture.
 
-Classes are imported inside each test, after
-:func:`~tests._support.reimport_once_per_class`, not at module load, so that
+Classes are imported inside each test, not at module load, so that
 they belong to the :mod:`pcapkit` import that is live when the test runs.
 
 """
@@ -22,8 +21,6 @@ they belong to the :mod:`pcapkit` import that is live when the test runs.
 import io
 import unittest
 import warnings
-
-from tests._support import reimport_once_per_class
 
 #: Test tier (#1958): hand-picked round-trip cases, not a sweep.
 __tier__ = 'ALL'
@@ -49,9 +46,6 @@ AH_HEADERS = {
 class TestIPXRoundTrip(unittest.TestCase):
     """Pin the IPX rebuild of addresses and packet length."""
 
-    def setUp(self) -> None:
-        reimport_once_per_class(self)
-
     def test_from_data_rebuilds_byte_for_byte(self) -> None:
         from pcapkit.protocols.internet.ipx.protocol import IPX
 
@@ -72,9 +66,6 @@ class TestIPXRoundTrip(unittest.TestCase):
 
 class TestAHRoundTrip(unittest.TestCase):
     """Pin the AH rebuild of the reserved field."""
-
-    def setUp(self) -> None:
-        reimport_once_per_class(self)
 
     def test_from_data_rebuilds_byte_for_byte(self) -> None:
         from pcapkit.protocols.internet.ah.protocol import AH

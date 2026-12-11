@@ -18,7 +18,6 @@ from __future__ import annotations
 import unittest
 from unittest import mock
 
-from tests._support import reimport_once_per_class
 from tests.foundation import _roundtrip as wire
 
 #: Test tier (#1958): a per-protocol field-by-field table.
@@ -33,9 +32,6 @@ def source_route(hdr_ext_len: int) -> bytes:
 
 class SourceRouteRefusalTests(unittest.TestCase):
     """An odd Hdr Ext Len is refused with ``ProtocolError``, quietly behind IPv6."""
-
-    def setUp(self) -> None:
-        reimport_once_per_class(self)
 
     def test_a_construction_raises_protocol_error(self) -> None:
         from pcapkit.protocols.internet.ipv6_route.protocol import IPv6_Route

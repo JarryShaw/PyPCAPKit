@@ -190,7 +190,10 @@ class MHOptionValueRuleTests(unittest.TestCase):
     """An option value its RFC refuses warns on parse and is refused on construction."""
 
     def setUp(self) -> None:
-        reimport_once_per_class(self)
+        # An unassigned CGA Type tag grows CGAType, whose _missing_ extends it, so
+        # the class keeps the members it mints to an import of its own; restore
+        # puts the region's import back once the class finishes.
+        reimport_once_per_class(self, restore=True)
 
     def parse(self, raw: bytes) -> 'tuple[Any, list[str]]':
         """``raw`` parsed as a Mobility Header, and the warnings it gave."""

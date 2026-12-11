@@ -21,7 +21,7 @@ import warnings
 from typing import TYPE_CHECKING
 from unittest import mock
 
-from tests._support import mimic, reimport_once_per_class
+from tests._support import mimic
 from tests.foundation import _roundtrip as wire
 
 if TYPE_CHECKING:
@@ -123,9 +123,6 @@ def rebuild(data: bytes) -> 'tuple[bytes, list[str]]':
 
 class ScapyOddHdrExtLenTests(unittest.TestCase):
     """Under Scapy, an odd Hdr Ext Len the capture cut before eight octets is refused for every routing type."""
-
-    def setUp(self) -> None:
-        reimport_once_per_class(self)
 
     def test_a_cut_parse_is_refused(self) -> None:
         from pcapkit.protocols.internet.ipv6_route.protocol import IPv6_Route

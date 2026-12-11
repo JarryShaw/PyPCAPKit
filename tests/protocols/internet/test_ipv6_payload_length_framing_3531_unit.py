@@ -24,7 +24,7 @@ import unittest
 import warnings
 from typing import TYPE_CHECKING
 
-from tests._support import HAS_DPKT, HAS_SCAPY, VALUES, mimic, reimport_once_per_class, skip_unless_pinned
+from tests._support import HAS_DPKT, HAS_SCAPY, VALUES, mimic, skip_unless_pinned
 from tests.foundation import _roundtrip as wire
 from tests.protocols._rebuild import reported
 
@@ -107,9 +107,6 @@ def expected(value: 'Optional[str]', framing: 'Optional[int]', plen: int = 12,
 class FrameTests(unittest.TestCase):
     """Inside a frame, the record's original length tells a capture cut from a length past the wire."""
 
-    def setUp(self) -> None:
-        reimport_once_per_class(self)
-
     def test_pcap_and_pcapng(self) -> None:
         for label, (plen, nxt, body, cut, framing) in FRAMES.items():
             frame = wire.ethernet(ipv6(plen, nxt, body), 0x86DD)
@@ -158,9 +155,6 @@ class FrameTests(unittest.TestCase):
 class NestedTests(unittest.TestCase):
     """Inside another IP layer, that layer's length and the octets it had on the wire bound the inner one's."""
 
-    def setUp(self) -> None:
-        reimport_once_per_class(self)
-
     def test_behind_ipv6_and_ipv4(self) -> None:
         # tshark 5.0.0 flags the inner packet's (8 bytes) where the outer length ends at the datagram,
         # and nothing where the capture cut the outer layer's last 4 octets
@@ -198,9 +192,6 @@ class NestedTests(unittest.TestCase):
 
 class OnItsOwnTests(unittest.TestCase):
     """Parsed on its own, the data's end is a cut (#2880); behind a link layer, the frame's end."""
-
-    def setUp(self) -> None:
-        reimport_once_per_class(self)
 
     def test_parsed_and_rebuilt_on_its_own(self) -> None:
         from pcapkit.protocols.internet.ipv6.protocol import IPv6
@@ -252,9 +243,6 @@ class OnItsOwnTests(unittest.TestCase):
 class ConstructionTests(unittest.TestCase):
     """A fresh construction whose length runs past the octets it builds is refused under ``wireshark``."""
 
-    def setUp(self) -> None:
-        reimport_once_per_class(self)
-
     def make(self, **fields: 'Any') -> 'Any':
         """``IPv6.from_fields`` between the two addresses."""
         from pcapkit.protocols.internet.ipv6.protocol import IPv6
@@ -303,9 +291,6 @@ class ConstructionTests(unittest.TestCase):
 
 class TheInstalledEnginesTests(unittest.TestCase):
     """dpkt and Scapy read the issue's packet as UDP silently, and build its length as given."""
-
-    def setUp(self) -> None:
-        reimport_once_per_class(self)
 
     def ours(self, value: str) -> bytes:
         """The issue's packet, as :mod:`pcapkit` builds it under ``value``."""

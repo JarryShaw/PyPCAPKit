@@ -31,7 +31,7 @@ import tempfile
 import unittest
 from typing import TYPE_CHECKING
 
-from tests._support import VALUES, close_extractor, mimic, reimport_once_per_class
+from tests._support import VALUES, close_extractor, mimic
 from tests.protocols._rebuild import reported
 
 if TYPE_CHECKING:
@@ -143,9 +143,6 @@ PACKET = RA + dnssl(FULL + FOO + BAR)
 
 class TestDNSSLWiresharkPointer(unittest.TestCase):
     """Each read, rebuild and construction of a DNSSL name's pointer under ``wireshark``."""
-
-    def setUp(self) -> None:
-        reimport_once_per_class(self)
 
     def parse(self, packet: bytes) -> 'Any':
         """``packet`` parsed on its own."""
