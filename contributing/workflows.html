@@ -759,7 +759,15 @@ page is the repository-wide graph; the release pipeline, job by job, is on
 <td><p>–</p></td>
 <td><p><code class="docutils literal notranslate"><span class="pre">issues</span></code>, <code class="docutils literal notranslate"><span class="pre">pull_request_target</span></code>, <code class="docutils literal notranslate"><span class="pre">workflow_dispatch</span></code></p></td>
 </tr>
-<tr class="row-odd"><td><p>Milestone</p></td>
+<tr class="row-odd"><td><p>Project Status on Release</p></td>
+<td><p><code class="file docutils literal notranslate"><span class="pre">project-status-on-release.yml</span></code></p></td>
+<td><p>–</p></td>
+<td><p>–</p></td>
+<td><p>–</p></td>
+<td><p>–</p></td>
+<td><p><code class="docutils literal notranslate"><span class="pre">release</span></code></p></td>
+</tr>
+<tr class="row-even"><td><p>Milestone</p></td>
 <td><p><code class="file docutils literal notranslate"><span class="pre">milestone.yml</span></code></p></td>
 <td><p>–</p></td>
 <td><p>–</p></td>
@@ -767,7 +775,7 @@ page is the repository-wide graph; the release pipeline, job by job, is on
 <td><p>–</p></td>
 <td><p><code class="docutils literal notranslate"><span class="pre">issues</span></code>, <code class="docutils literal notranslate"><span class="pre">pull_request_target</span></code>, <code class="docutils literal notranslate"><span class="pre">workflow_dispatch</span></code></p></td>
 </tr>
-<tr class="row-even"><td><p>Coverage Comment</p></td>
+<tr class="row-odd"><td><p>Coverage Comment</p></td>
 <td><p><code class="file docutils literal notranslate"><span class="pre">coverage-comment.yml</span></code></p></td>
 <td><p>–</p></td>
 <td><p>–</p></td>
@@ -775,7 +783,7 @@ page is the repository-wide graph; the release pipeline, job by job, is on
 <td><p><strong>Unit Tests</strong></p></td>
 <td><p>–</p></td>
 </tr>
-<tr class="row-odd"><td><p>CI Reports</p></td>
+<tr class="row-even"><td><p>CI Reports</p></td>
 <td><p><code class="file docutils literal notranslate"><span class="pre">ci-reports.yml</span></code></p></td>
 <td><p>–</p></td>
 <td><p>–</p></td>
@@ -783,7 +791,7 @@ page is the repository-wide graph; the release pipeline, job by job, is on
 <td><p><strong>Experimental Tests</strong>, <strong>Python Compatibility</strong></p></td>
 <td><p>–</p></td>
 </tr>
-<tr class="row-even"><td><p>CI Timing</p></td>
+<tr class="row-odd"><td><p>CI Timing</p></td>
 <td><p><code class="file docutils literal notranslate"><span class="pre">ci-timing.yml</span></code></p></td>
 <td><p>–</p></td>
 <td><p>–</p></td>
@@ -791,7 +799,7 @@ page is the repository-wide graph; the release pipeline, job by job, is on
 <td><p>–</p></td>
 <td><p><code class="docutils literal notranslate"><span class="pre">workflow_dispatch</span></code></p></td>
 </tr>
-<tr class="row-odd"><td><p>Python Versions</p></td>
+<tr class="row-even"><td><p>Python Versions</p></td>
 <td><p><code class="file docutils literal notranslate"><span class="pre">cron-python-versions.yml</span></code></p></td>
 <td><p>–</p></td>
 <td><p>–</p></td>
@@ -799,7 +807,7 @@ page is the repository-wide graph; the release pipeline, job by job, is on
 <td><p>–</p></td>
 <td><p><code class="docutils literal notranslate"><span class="pre">workflow_dispatch</span></code></p></td>
 </tr>
-<tr class="row-even"><td><p>Issue and PR Kinds</p></td>
+<tr class="row-odd"><td><p>Issue and PR Kinds</p></td>
 <td><p><code class="file docutils literal notranslate"><span class="pre">cron-issue-pr-kinds.yml</span></code></p></td>
 <td><p>–</p></td>
 <td><p>–</p></td>
@@ -807,7 +815,7 @@ page is the repository-wide graph; the release pipeline, job by job, is on
 <td><p>–</p></td>
 <td><p><code class="docutils literal notranslate"><span class="pre">workflow_dispatch</span></code></p></td>
 </tr>
-<tr class="row-odd"><td><p>Sync Develop</p></td>
+<tr class="row-even"><td><p>Sync Develop</p></td>
 <td><p><code class="file docutils literal notranslate"><span class="pre">sync-develop.yml</span></code></p></td>
 <td><p><code class="docutils literal notranslate"><span class="pre">main</span></code></p></td>
 <td><p>–</p></td>
@@ -815,7 +823,7 @@ page is the repository-wide graph; the release pipeline, job by job, is on
 <td><p>–</p></td>
 <td><p><code class="docutils literal notranslate"><span class="pre">workflow_dispatch</span></code></p></td>
 </tr>
-<tr class="row-even"><td><p>Stable Branch</p></td>
+<tr class="row-odd"><td><p>Stable Branch</p></td>
 <td><p><code class="file docutils literal notranslate"><span class="pre">stable-branch.yml</span></code></p></td>
 <td><p><code class="docutils literal notranslate"><span class="pre">main</span></code></p></td>
 <td><p>–</p></td>
@@ -823,7 +831,7 @@ page is the repository-wide graph; the release pipeline, job by job, is on
 <td><p>–</p></td>
 <td><p><code class="docutils literal notranslate"><span class="pre">workflow_dispatch</span></code></p></td>
 </tr>
-<tr class="row-odd"><td><p>Engine Benchmark</p></td>
+<tr class="row-even"><td><p>Engine Benchmark</p></td>
 <td><p><code class="file docutils literal notranslate"><span class="pre">benchmark.yml</span></code></p></td>
 <td><p>–</p></td>
 <td><p>–</p></td>
@@ -855,12 +863,13 @@ default branch.</p>
 <section id="the-graph">
 <h2>The Graph<a class="headerlink" href="#the-graph" title="Link to this heading">¶</a></h2>
 <p>Solid arrows are direct triggers (<code class="docutils literal notranslate"><span class="pre">push</span></code>, <code class="docutils literal notranslate"><span class="pre">pull_request</span></code>, <code class="docutils literal notranslate"><span class="pre">schedule</span></code>,
-<code class="docutils literal notranslate"><span class="pre">workflow_dispatch</span></code>, <code class="docutils literal notranslate"><span class="pre">issues</span></code>, <code class="docutils literal notranslate"><span class="pre">pull_request_target</span></code>), drawn in the first
-graph with a node for each schedule day. The second graph is the edges from one
+<code class="docutils literal notranslate"><span class="pre">workflow_dispatch</span></code>, <code class="docutils literal notranslate"><span class="pre">issues</span></code>, <code class="docutils literal notranslate"><span class="pre">pull_request_target</span></code>, <code class="docutils literal notranslate"><span class="pre">release</span></code>), drawn in the
+first graph with a node for each schedule day. The second graph is the edges from one
 workflow to another. Thick arrows are <code class="docutils literal notranslate"><span class="pre">workflow_run</span></code> edges, a <em>separate</em> run
 started only once the upstream run has completed. Dotted arrows are <code class="docutils literal notranslate"><span class="pre">uses:</span></code>
 edges, a reusable-workflow call that runs <em>inside</em> the caller’s run, sharing its
-run id.</p>
+run id. A solid arrow there is a <code class="docutils literal notranslate"><span class="pre">workflow_dispatch</span></code> one workflow raises through the
+API, a separate run as well.</p>
 <pre  class="mermaid">
         flowchart LR
     PUSH[&quot;push: main, develop&quot;]
@@ -874,6 +883,7 @@ run id.</p>
     ISSUES[&quot;issues&quot;]
     PRT[&quot;pull_request_target&quot;]
     TAG[&quot;push: tags v*&quot;]
+    RELEASE[&quot;release: published&quot;]
 
     UT[&quot;Unit Tests&lt;br/&gt;unit-tests.yml&quot;]
     EX[&quot;Experimental Tests&lt;br/&gt;experimental.yml&quot;]
@@ -890,6 +900,7 @@ run id.</p>
     SD[&quot;Sync Develop&lt;br/&gt;sync-develop.yml&quot;]
     SB[&quot;Stable Branch&lt;br/&gt;stable-branch.yml&quot;]
     PS[&quot;Project Status&lt;br/&gt;project-status.yml&quot;]
+    PSR[&quot;Project Status on Release&lt;br/&gt;project-status-on-release.yml&quot;]
     MS[&quot;Milestone&lt;br/&gt;milestone.yml&quot;]
     CR[&quot;Create Release&lt;br/&gt;create-release.yml&quot;]
 
@@ -944,6 +955,8 @@ run id.</p>
     ISSUES --&gt; PS
     PRT --&gt; PS
 
+    RELEASE --&gt; PSR
+
     DISPATCH --&gt; MS
     ISSUES --&gt; MS
     PRT --&gt; MS
@@ -951,7 +964,7 @@ run id.</p>
     TAG --&gt; CR
 
     classDef trig fill:none,stroke-dasharray:2 2
-    class PUSH,PUSHMAIN,PR,SAT,MON,WED,DISPATCH,DAILY,ISSUES,PRT,TAG trig
+    class PUSH,PUSHMAIN,PR,SAT,MON,WED,DISPATCH,DAILY,ISSUES,PRT,TAG,RELEASE trig
     </pre><pre  class="mermaid">
         ---
 config:
@@ -970,6 +983,8 @@ flowchart TD
     EX[&quot;Experimental Tests&lt;br/&gt;experimental.yml&quot;]
     PC[&quot;Python Compatibility&lt;br/&gt;python-compatibility.yml&quot;]
     RP[&quot;CI Reports&lt;br/&gt;ci-reports.yml&quot;]
+    PSR[&quot;Project Status on Release&lt;br/&gt;project-status-on-release.yml&quot;]
+    PS[&quot;Project Status&lt;br/&gt;project-status.yml&quot;]
 
     UT ==&gt;|workflow_run: completed| VU
     UT ==&gt;|workflow_run: completed| CU
@@ -978,6 +993,7 @@ flowchart TD
     UT ==&gt;|workflow_run: completed| CC
     EX ==&gt;|workflow_run: completed| RP
     PC ==&gt;|workflow_run: completed| RP
+    PSR --&gt;|workflow_dispatch| PS
 
     VU -.-&gt; CH
     CU -.-&gt; CH
@@ -1314,7 +1330,8 @@ never checks out the repository and has no <code class="docutils literal notrans
 <code class="docutils literal notranslate"><span class="pre">github.sha</span></code> – the default branch’s tip under that event – and takes only the item
 number from the payload. Besides the pull request events, it runs on an issue’s label
 change, open, reopen and close, on its milestone being set or removed, and on its
-status changing (<code class="docutils literal notranslate"><span class="pre">status_changed</span></code>).
+status changing (<code class="docutils literal notranslate"><span class="pre">status_changed</span></code>), and it reconciles on a dispatch, which a
+published release raises (<a class="reference internal" href="#project-status-on-release-3580">Project Status on Release (#3580)</a>).
 <code class="docutils literal notranslate"><span class="pre">tests/project/test_project_status.py</span></code> asserts this over the file. Without the
 secret it skips with a <code class="docutils literal notranslate"><span class="pre">::notice::</span></code>. The mappings it applies are documented in
 <a class="reference internal" href="conventions/process.html"><span class="doc">Running the Repository</span></a>.</p>
@@ -1366,6 +1383,28 @@ exponential backoff from a minute. The <code class="docutils literal notranslate
 do, so a quick open, close and reopen never overlap and none is cancelled. Queue
 order is not guaranteed, but each run re-reads the item, so the last to execute
 writes its state as it then stands.</p>
+</section>
+<section id="project-status-on-release-3580">
+<h2>Project Status on Release (<a class="extlink-issue reference external" href="https://github.com/JarryShaw/PyPCAPKit/issues/3580">#3580</a>)<a class="headerlink" href="#project-status-on-release-3580" title="Link to this heading">¶</a></h2>
+<p><strong>A published release dispatches Project Status’s reconcile</strong>, so the line it starts
+reads <em>Todo</em> at once rather than after the nightly run (<a class="reference internal" href="conventions/process.html#process-issue-status"><span class="std std-ref">the issue status</span></a>): neither a release nor its tag fires an <code class="docutils literal notranslate"><span class="pre">issues</span></code> event.
+Project Status cannot take the <code class="docutils literal notranslate"><span class="pre">release</span></code> trigger itself, since its Actions policy
+allows only the events it lists, and <code class="docutils literal notranslate"><span class="pre">release</span></code> is not one (<a class="reference internal" href="conventions/process.html#process"><span class="std std-ref">Running the Repository</span></a>). So
+<code class="file docutils literal notranslate"><span class="pre">project-status-on-release.yml</span></code> takes it, and it asks the API to run
+<code class="docutils literal notranslate"><span class="pre">project-status.yml</span></code> on <code class="docutils literal notranslate"><span class="pre">main</span></code>. <code class="docutils literal notranslate"><span class="pre">GITHUB_TOKEN</span></code> there holds <code class="docutils literal notranslate"><span class="pre">actions:</span> <span class="pre">write</span></code>
+alone; nothing is checked out, no action runs, and nothing is read from the payload.
+The run it starts is a <code class="docutils literal notranslate"><span class="pre">workflow_dispatch</span></code> one, so it reconciles in the reconcile
+group, with <code class="docutils literal notranslate"><span class="pre">PROJECT_TOKEN</span></code> in Project Status’s own job.</p>
+<p>Both hops are documented to start a run. Create Release publishes with the release
+App’s token (<a class="reference internal" href="releasing.html"><span class="doc">Release Process</span></a>), and <a class="reference external" href="https://docs.github.com/en/actions/how-tos/write-workflows/choose-when-workflows-run/trigger-a-workflow#triggering-a-workflow-from-a-workflow">Triggering a workflow from a workflow</a>
+names a GitHub App installation token as a way to start one, where events of
+<code class="docutils literal notranslate"><span class="pre">GITHUB_TOKEN</span></code>’s start none; the same page says its <code class="docutils literal notranslate"><span class="pre">workflow_dispatch</span></code> events
+“always create workflow runs”. The <a class="reference external" href="https://docs.github.com/en/actions/reference/workflows-and-actions/events-that-trigger-workflows#release">release</a>
+event’s <code class="docutils literal notranslate"><span class="pre">published</span></code> type fires for a release published from a draft, as Create
+Release’s final ones are. Where Create Release falls back on <code class="docutils literal notranslate"><span class="pre">GITHUB_TOKEN</span></code>, the
+release starts nothing, and the nightly run moves the issues.
+<code class="docutils literal notranslate"><span class="pre">tests/project/test_project_status_on_release_3580.py</span></code> pins the trigger, the token
+and the dispatch.</p>
 </section>
 <section id="coverage-1063">
 <h2>Coverage (<a class="extlink-issue reference external" href="https://github.com/JarryShaw/PyPCAPKit/issues/1063">#1063</a>)<a class="headerlink" href="#coverage-1063" title="Link to this heading">¶</a></h2>
@@ -3449,6 +3488,7 @@ which it injects only into the pages it serves, switches versions.</p>
 <li><a class="reference internal" href="#the-skip-cascade-888">The Skip Cascade (#888)</a></li>
 <li><a class="reference internal" href="#pull-request-target"><code class="docutils literal notranslate"><span class="pre">pull_request_target</span></code></a></li>
 <li><a class="reference internal" href="#milestone-2218">Milestone (#2218)</a></li>
+<li><a class="reference internal" href="#project-status-on-release-3580">Project Status on Release (#3580)</a></li>
 <li><a class="reference internal" href="#coverage-1063">Coverage (#1063)</a></li>
 <li><a class="reference internal" href="#ci-timing-review-1538">CI Timing Review (#1538)</a></li>
 <li><a class="reference internal" href="#work-kept-off-the-pull-request-queue-1538">Work Kept Off the Pull-Request Queue (#1538)</a></li>

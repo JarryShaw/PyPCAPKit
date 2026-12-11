@@ -366,11 +366,11 @@ Milestones and the Project Board
 ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
 
 **Milestones are release lines**, titled by minor version (``PyPCAPKit v1.4``,
-``PyPCAPKit v1.5``). An issue or pull request belongs to the line it ships in: a
-milestone collects the work of its line's ``X.Y.0`` release **and of its patch
-releases**, as v1.6 stayed open through 1.6.2 (:issue:`2805`), until work on the next
-line starts. It is closed then, with ``due_on`` set to its last final tag's date, as the
-owner ruled for 1.7 and every line after (:issue:`2942`). Work closed
+``PyPCAPKit v1.5``). A milestone collects the work of its line's ``X.Y.0`` release,
+and **closes once that release is published** (:issue:`3580`), with ``due_on`` set to
+its tag's date, as the owner ruled for 1.7 and every line after (:issue:`2942`). A fix
+that lands later, for a patch release, takes the lowest open milestone, since that
+line's ``X.Y.0`` ships the fix too. Work closed
 without shipping -- an unmerged pull request, an issue closed as not planned -- takes
 no milestone.
 :file:`.github/workflows/milestone.yml` gives an item the open milestone as it opens,
@@ -456,7 +456,9 @@ The mapping is ``issue_status_for``, and a test holds it to this table.
 closed, has its ``vX.Y.0`` tag; a pre-release tag does not count. So the lowest open
 line has started, and the next one starts when that line's ``X.Y.0`` is tagged
 (:ref:`release-lines`). Each run derives it from the milestones and tags rather than
-storing it, so the nightly run carries a new tag to the next line's issues.
+storing it. A tag fires no ``issues`` event, so a published release dispatches a
+reconcile, which moves the line it starts at once, and the nightly run is the backstop
+(:issue:`3580`).
 
 **Milestone and Project Status depend on a repository Actions policy**, the one
 allowing ``pull_request_target`` for board and milestone sync (:issue:`3409`). GitHub
@@ -467,6 +469,9 @@ policy is scoped by workflow path to :file:`.github/workflows/project-status.yml
 ``pull_request_target``, ``schedule`` and ``workflow_dispatch``. That rule is an
 allowlist: a trigger added to either file is blocked until the policy lists it too,
 and widening the scope to every workflow would block ``push`` and ``pull_request``.
+So a published release reaches Project Status as a ``workflow_dispatch`` from
+:file:`.github/workflows/project-status-on-release.yml`, outside the policy's scope,
+rather than as a ``release`` trigger it would block (:issue:`3580`, :doc:`../workflows`).
 ``gh api repos/JarryShaw/PyPCAPKit/actions/policies`` lists the policy.
 
 The board has these views: *All items*; *Board*, the open items in one column per
@@ -481,8 +486,8 @@ layout, filter and columns.
 
 **A new line is set up in full as it opens**, on the owner's ask on :issue:`2805`:
 
-#. **the milestone** ``PyPCAPKit vX.Y``, described *Changes for the vX.Y.0 release and
-   its vX.Y.x patch releases.*, with the line's issues and open pull requests attached;
+#. **the milestone** ``PyPCAPKit vX.Y``, described *Changes for the vX.Y.0 release.*,
+   with the line's issues and open pull requests attached;
 #. **its** *Release X.Y* **view**;
 #. **its scope issue**, ``release: X.Y.0 scope``, in the milestone and labelled
    ``release``.
@@ -497,7 +502,7 @@ re-parented under its new line's scope issue as it moves.
 
 **The scope issue closes when its** ``X.Y.0`` **is released or ready to release**, at
 the owner's ask: once its items and closing steps are done, short of the publishing
-run itself. Its milestone closes later, once work on the next line starts.
+run itself. Its milestone closes once that release is published (:issue:`3580`).
 
 **A protocol, header or extension is in scope however deprecated or superseded**,
 ruled on :issue:`2805`. Only work with no specification to implement it from is left

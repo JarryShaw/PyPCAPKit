@@ -701,6 +701,9 @@ catches what it guarded.</p></li>
 <li><p><strong>The version-bump push</strong> (<a class="reference internal" href="#the-one-manual-step">The One Manual Step</a>) starts the release. The changelog
 pull request merges no later than that push, since the release ships its run’s
 commit, whose <code class="file docutils literal notranslate"><span class="pre">CHANGELOG.md</span></code> leads the release body.</p></li>
+<li><p><strong>At a minor release, the milestone closes once the release is published</strong>
+(<a class="extlink-issue reference external" href="https://github.com/JarryShaw/PyPCAPKit/issues/3580">#3580</a>, <a class="reference internal" href="conventions/process.html#process"><span class="std std-ref">Running the Repository</span></a>). The published release also dispatches the reconcile
+that moves the next line’s issues to <em>Todo</em> (<a class="reference internal" href="workflows.html"><span class="doc">GitHub Actions Workflows</span></a>).</p></li>
 </ol>
 </section>
 <section id="the-one-manual-step">
@@ -1030,10 +1033,11 @@ the release test gate, ask for a second approval and race the first run’s
 uploads from another concurrency group, so <code class="docutils literal notranslate"><span class="pre">version_check</span></code>’s <code class="docutils literal notranslate"><span class="pre">if:</span></code> skips a
 <code class="docutils literal notranslate"><span class="pre">push</span></code> whose <code class="docutils literal notranslate"><span class="pre">github.actor_id</span></code> is <code class="docutils literal notranslate"><span class="pre">vars.RELEASE_APP_BOT_ID</span></code>, and
 <code class="docutils literal notranslate"><span class="pre">release_status</span></code> reports it with <code class="docutils literal notranslate"><span class="pre">::notice</span> <span class="pre">title=Nothing</span> <span class="pre">to</span> <span class="pre">release</span></code>. A
-tag pushed by a person is not skipped. Whether a tag made
-through the Releases API fires <code class="docutils literal notranslate"><span class="pre">push</span></code>, and with the bot as actor, is
-unmeasured; if not, the guard never matches and the cost is one approval to
-reject.</p>
+tag pushed by a person is not skipped. A tag made through the Releases API does
+fire <code class="docutils literal notranslate"><span class="pre">push</span></code>, with the bot as actor: v1.10.0’s started run 48830809782, which
+skipped <code class="docutils literal notranslate"><span class="pre">version_check</span></code> and posted that notice. An App’s token starts runs where
+<code class="docutils literal notranslate"><span class="pre">GITHUB_TOKEN</span></code>’s does not, as GitHub documents, so its release fires <code class="docutils literal notranslate"><span class="pre">release</span></code>
+too, which Project Status on Release listens for (<a class="reference internal" href="workflows.html"><span class="doc">GitHub Actions Workflows</span></a>).</p>
 <p>A refused Create Release (404, or 403 “Resource not accessible by
 integration”) is explained by “Explain a refused release tag”
 according to the token spent: with <code class="docutils literal notranslate"><span class="pre">GITHUB_TOKEN</span></code> it lists the setup above;

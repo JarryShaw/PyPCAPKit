@@ -1002,11 +1002,11 @@ updates target <code class="docutils literal notranslate"><span class="pre">deve
 <section id="milestones-and-the-project-board">
 <h2>Milestones and the Project Board<a class="headerlink" href="#milestones-and-the-project-board" title="Link to this heading">¶</a></h2>
 <p><strong>Milestones are release lines</strong>, titled by minor version (<code class="docutils literal notranslate"><span class="pre">PyPCAPKit</span> <span class="pre">v1.4</span></code>,
-<code class="docutils literal notranslate"><span class="pre">PyPCAPKit</span> <span class="pre">v1.5</span></code>). An issue or pull request belongs to the line it ships in: a
-milestone collects the work of its line’s <code class="docutils literal notranslate"><span class="pre">X.Y.0</span></code> release <strong>and of its patch
-releases</strong>, as v1.6 stayed open through 1.6.2 (<a class="extlink-issue reference external" href="https://github.com/JarryShaw/PyPCAPKit/issues/2805">#2805</a>), until work on the next
-line starts. It is closed then, with <code class="docutils literal notranslate"><span class="pre">due_on</span></code> set to its last final tag’s date, as the
-owner ruled for 1.7 and every line after (<a class="extlink-issue reference external" href="https://github.com/JarryShaw/PyPCAPKit/issues/2942">#2942</a>). Work closed
+<code class="docutils literal notranslate"><span class="pre">PyPCAPKit</span> <span class="pre">v1.5</span></code>). A milestone collects the work of its line’s <code class="docutils literal notranslate"><span class="pre">X.Y.0</span></code> release,
+and <strong>closes once that release is published</strong> (<a class="extlink-issue reference external" href="https://github.com/JarryShaw/PyPCAPKit/issues/3580">#3580</a>), with <code class="docutils literal notranslate"><span class="pre">due_on</span></code> set to
+its tag’s date, as the owner ruled for 1.7 and every line after (<a class="extlink-issue reference external" href="https://github.com/JarryShaw/PyPCAPKit/issues/2942">#2942</a>). A fix
+that lands later, for a patch release, takes the lowest open milestone, since that
+line’s <code class="docutils literal notranslate"><span class="pre">X.Y.0</span></code> ships the fix too. Work closed
 without shipping – an unmerged pull request, an issue closed as not planned – takes
 no milestone.
 <code class="file docutils literal notranslate"><span class="pre">.github/workflows/milestone.yml</span></code> gives an item the open milestone as it opens,
@@ -1114,7 +1114,9 @@ The mapping is <code class="docutils literal notranslate"><span class="pre">issu
 closed, has its <code class="docutils literal notranslate"><span class="pre">vX.Y.0</span></code> tag; a pre-release tag does not count. So the lowest open
 line has started, and the next one starts when that line’s <code class="docutils literal notranslate"><span class="pre">X.Y.0</span></code> is tagged
 (<a class="reference internal" href="../releasing.html#release-lines"><span class="std std-ref">Release Lines</span></a>). Each run derives it from the milestones and tags rather than
-storing it, so the nightly run carries a new tag to the next line’s issues.</p>
+storing it. A tag fires no <code class="docutils literal notranslate"><span class="pre">issues</span></code> event, so a published release dispatches a
+reconcile, which moves the line it starts at once, and the nightly run is the backstop
+(<a class="extlink-issue reference external" href="https://github.com/JarryShaw/PyPCAPKit/issues/3580">#3580</a>).</p>
 <p><strong>Milestone and Project Status depend on a repository Actions policy</strong>, the one
 allowing <code class="docutils literal notranslate"><span class="pre">pull_request_target</span></code> for board and milestone sync (<a class="extlink-issue reference external" href="https://github.com/JarryShaw/PyPCAPKit/issues/3409">#3409</a>). GitHub
 blocks that event in a public repository unless a policy allows it, and without this
@@ -1124,6 +1126,9 @@ policy is scoped by workflow path to <code class="file docutils literal notransl
 <code class="docutils literal notranslate"><span class="pre">pull_request_target</span></code>, <code class="docutils literal notranslate"><span class="pre">schedule</span></code> and <code class="docutils literal notranslate"><span class="pre">workflow_dispatch</span></code>. That rule is an
 allowlist: a trigger added to either file is blocked until the policy lists it too,
 and widening the scope to every workflow would block <code class="docutils literal notranslate"><span class="pre">push</span></code> and <code class="docutils literal notranslate"><span class="pre">pull_request</span></code>.
+So a published release reaches Project Status as a <code class="docutils literal notranslate"><span class="pre">workflow_dispatch</span></code> from
+<code class="file docutils literal notranslate"><span class="pre">.github/workflows/project-status-on-release.yml</span></code>, outside the policy’s scope,
+rather than as a <code class="docutils literal notranslate"><span class="pre">release</span></code> trigger it would block (<a class="extlink-issue reference external" href="https://github.com/JarryShaw/PyPCAPKit/issues/3580">#3580</a>, <a class="reference internal" href="../workflows.html"><span class="doc">GitHub Actions Workflows</span></a>).
 <code class="docutils literal notranslate"><span class="pre">gh</span> <span class="pre">api</span> <span class="pre">repos/JarryShaw/PyPCAPKit/actions/policies</span></code> lists the policy.</p>
 <p>The board has these views: <em>All items</em>; <em>Board</em>, the open items in one column per
 Status; <em>Needs decision</em> and <em>Blocked</em>, each the open items in that state; <em>Open
@@ -1134,8 +1139,8 @@ fields. Sorting and grouping are set in the web interface. Through the GraphQL A
 layout, filter and columns.</p>
 <p id="process-release-scope"><strong>A new line is set up in full as it opens</strong>, on the owner’s ask on <a class="extlink-issue reference external" href="https://github.com/JarryShaw/PyPCAPKit/issues/2805">#2805</a>:</p>
 <ol class="arabic simple">
-<li><p><strong>the milestone</strong> <code class="docutils literal notranslate"><span class="pre">PyPCAPKit</span> <span class="pre">vX.Y</span></code>, described <em>Changes for the vX.Y.0 release and
-its vX.Y.x patch releases.</em>, with the line’s issues and open pull requests attached;</p></li>
+<li><p><strong>the milestone</strong> <code class="docutils literal notranslate"><span class="pre">PyPCAPKit</span> <span class="pre">vX.Y</span></code>, described <em>Changes for the vX.Y.0 release.</em>,
+with the line’s issues and open pull requests attached;</p></li>
 <li><p><strong>its</strong> <em>Release X.Y</em> <strong>view</strong>;</p></li>
 <li><p><strong>its scope issue</strong>, <code class="docutils literal notranslate"><span class="pre">release:</span> <span class="pre">X.Y.0</span> <span class="pre">scope</span></code>, in the milestone and labelled
 <code class="docutils literal notranslate"><span class="pre">release</span></code>.</p></li>
@@ -1148,7 +1153,7 @@ status of each. An issue has one parent, so an issue that moves milestone is
 re-parented under its new line’s scope issue as it moves.</p>
 <p><strong>The scope issue closes when its</strong> <code class="docutils literal notranslate"><span class="pre">X.Y.0</span></code> <strong>is released or ready to release</strong>, at
 the owner’s ask: once its items and closing steps are done, short of the publishing
-run itself. Its milestone closes later, once work on the next line starts.</p>
+run itself. Its milestone closes once that release is published (<a class="extlink-issue reference external" href="https://github.com/JarryShaw/PyPCAPKit/issues/3580">#3580</a>).</p>
 <p><strong>A protocol, header or extension is in scope however deprecated or superseded</strong>,
 ruled on <a class="extlink-issue reference external" href="https://github.com/JarryShaw/PyPCAPKit/issues/2805">#2805</a>. Only work with no specification to implement it from is left
 behind, its issue closed as <code class="docutils literal notranslate"><span class="pre">wontfix</span></code> with the reason.</p>
