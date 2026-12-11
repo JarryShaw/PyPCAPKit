@@ -19,7 +19,7 @@ import warnings
 from typing import TYPE_CHECKING
 from unittest import mock
 
-from tests._support import close_extractor, reimport_once_per_class
+from tests._support import HAS_DPKT, close_extractor, reimport_once_per_class
 from tests.foundation import _roundtrip as wire
 
 if TYPE_CHECKING:
@@ -27,7 +27,6 @@ if TYPE_CHECKING:
 
 RUNTIME_DEPS = ('tbtrim', 'aenum', 'chardet', 'dictdumper')
 HAS_RUNTIME = all(importlib.util.find_spec(name) is not None for name in RUNTIME_DEPS)
-HAS_DPKT = importlib.util.find_spec('dpkt') is not None
 
 
 def ipv4(payload: bytes, *, ident: int, options: bytes = b'', length: 'int | None' = None,
@@ -89,7 +88,9 @@ class DPKTIPv4ReassemblyInputTests(unittest.TestCase):
     """dpkt's IPv4 reassembly input carries its header whole, or is not handed over."""
 
     def setUp(self) -> None:
-        reimport_once_per_class(self)
+        # Extracting resolves the descriptors in Extractor.__reassembly__ in place; a private
+        # import, put back on restore, keeps the shared ones lazy.
+        reimport_once_per_class(self, restore=True)
 
     def test_a_total_length_below_the_ihl_leaves_the_header_whole(self) -> None:
         # #1616: the header was cut to the Total Length's 10 octets

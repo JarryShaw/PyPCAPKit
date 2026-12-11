@@ -119,8 +119,14 @@ def _ipv6_route_base() -> 'dict[str, Any]':
 
 
 def _ipv6_route_build(code: 'Any', kwargs: 'dict[str, Any]') -> 'Any':
+    from pcapkit.const.ipv6.routing import Routing as Enum_Routing
     from pcapkit.protocols.internet.ipv6_route.protocol import IPv6_Route
-    return IPv6_Route.from_fields(type=code, data=dict(kwargs), **_ipv6_route_base())
+
+    base = _ipv6_route_base()
+    # NOTE: RFC 6275 s6.4.1 fixes a Type 2 header's Segments Left at 1 (#3308).
+    if code == Enum_Routing.Type_2_Routing_Header:
+        base['seg_left'] = 1
+    return IPv6_Route.from_fields(type=code, data=dict(kwargs), **base)
 
 
 def _ipv6_route_parse(octets: 'bytes') -> 'Any':

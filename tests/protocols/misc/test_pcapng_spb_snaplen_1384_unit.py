@@ -8,8 +8,7 @@ every octet the block holds past the snaplen and its padding, warns that the
 data exceeds the snaplen, and rebuilds byte-exactly. A block sized for the
 snaplen still reads ``min(original_len, snaplen)`` octets.
 
-:mod:`pcapkit` is imported inside each test, after
-:func:`~tests._support.reimport_once_per_class`.
+:mod:`pcapkit` is imported inside each test.
 
 """
 

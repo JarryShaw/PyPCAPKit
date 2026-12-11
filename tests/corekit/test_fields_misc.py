@@ -3,8 +3,6 @@ from __future__ import annotations
 import copy
 import unittest
 
-from tests._support import reimport_once_per_class
-
 #: Test tier (#1958): exercises pickling and copying, whose protocols differ by
 #: interpreter.
 __tier__ = 'ALL'
@@ -161,8 +159,6 @@ class SchemaFieldDefaultTests(unittest.TestCase):
     """
 
     def setUp(self) -> None:
-        reimport_once_per_class(self)
-
         from pcapkit.corekit.fields.misc import SchemaField
         from pcapkit.corekit.fields.numbers import UInt8Field
         from pcapkit.protocols.schema import Schema, schema_final
@@ -209,9 +205,6 @@ class SwitchFieldBoolDispatchTests(unittest.TestCase):
       keeps ``NonceIndicesOption.home`` accepting one.
 
     """
-
-    def setUp(self) -> None:
-        reimport_once_per_class(self)
 
     @staticmethod
     def _resolve(module: 'str', name: 'str', attr: 'str') -> 'tuple[object, object]':
@@ -438,9 +431,6 @@ class PayloadFieldProtocolNameTests(unittest.TestCase):
     was never what that path went wrong on.
 
     """
-
-    def setUp(self) -> None:
-        reimport_once_per_class(self)
 
     def test_a_protocol_name_resolves_whatever_its_case(self) -> None:
         from pcapkit.corekit.fields.misc import PayloadField

@@ -36,7 +36,7 @@ from __future__ import annotations
 import importlib.util
 import unittest
 
-from tests._support import reimport_once_per_class, sample_path
+from tests._support import sample_path
 
 #: Test tier (#1958): a sweep over every record of every classic-PCAP capture; its
 #: ``_unit`` sibling pins the mechanism on every leg.
@@ -93,9 +93,6 @@ class FieldCopyDispatchByteIdentityTests(unittest.TestCase):
     at the end of :meth:`assertCaptureRoundTripsByteForByte` catches it.
 
     """
-
-    def setUp(self) -> None:
-        reimport_once_per_class(self)
 
     def assertCaptureRoundTripsByteForByte(self, name: str) -> None:
         """Walk every record of ``name`` and compare its repack to the file's own bytes.

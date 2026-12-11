@@ -23,7 +23,7 @@ binds :mod:`pcapkit` as a bare package and so runs none of
 ``loaded()`` or ``enumerations()``; what follows it pins that nothing a caller
 can observe changed apart from *when* the import happens.
 :class:`RegistriesMappingTests` and :class:`PackageGetattrTests` run in-process,
-on a private import, so that coverage sees every line.
+so that coverage sees every line, the second on a private import.
 :class:`PinnedSnapshotTests` covers the suite's own side: :file:`tests/conftest.py`
 has to pin every const module, or its restore leaves a second generation of each
 behind.
@@ -43,7 +43,7 @@ import textwrap
 import unittest
 from typing import TYPE_CHECKING
 
-from tests._support import reimport_once_per_class
+from tests._support import reimport_once_per_class, scale_timeout
 
 if TYPE_CHECKING:
     from types import ModuleType
@@ -143,7 +143,7 @@ def run_child(code: 'str', prelude: 'str' = PRELUDE) -> 'dict':
         [str(ROOT), environ['PYTHONPATH']] if environ.get('PYTHONPATH') else [str(ROOT)])
     result = subprocess.run([sys.executable, '-c', prelude + textwrap.dedent(code)],
                             cwd=str(ROOT), env=environ, capture_output=True, text=True,
-                            timeout=300, check=False)
+                            timeout=scale_timeout(300), check=False)
     if result.returncode != 0:
         raise AssertionError(f'child exited {result.returncode}:\n{result.stderr}')
     return json.loads(result.stdout.splitlines()[-1])
@@ -440,9 +440,6 @@ class RegistriesMappingTests(unittest.TestCase):
     """Every method of the lazy mapping, on a private instance in this process."""
 
     def setUp(self) -> 'None':
-        # NOTE: a private import starts the package cold (tests/conftest.py pins
-        # every registry in the shared one), and nothing bound here outlives the class.
-        reimport_once_per_class(self, restore=True)
         self.make()
 
     def make(self) -> 'None':
@@ -576,7 +573,9 @@ class PackageGetattrTests(unittest.TestCase):
     """The :pep:`562` hooks, called in this process so that coverage sees them."""
 
     def setUp(self) -> 'None':
-        reimport_once_per_class(self, restore=True)  # see RegistriesMappingTests.setUp
+        # NOTE: a private import starts the package cold (tests/conftest.py pins
+        # every registry in the shared one), and nothing bound here outlives the class.
+        reimport_once_per_class(self, restore=True)
 
     def test_hooks(self) -> 'None':
         import pcapkit.const.reg.apptype as pkg
@@ -641,7 +640,7 @@ class PinnedSnapshotTests(unittest.TestCase):
         probe = f'{pathlib.Path(__file__).resolve().relative_to(ROOT)}::SharedImportProbe'
         result = subprocess.run([sys.executable, '-m', 'pytest', '-q', '-p', 'no:cacheprovider', probe],
                                 cwd=str(ROOT), env=environ, capture_output=True, text=True,
-                                timeout=300, check=False)
+                                timeout=scale_timeout(300), check=False)
         self.assertEqual(result.returncode, 0, result.stdout + result.stderr)
         self.assertIn('2 passed', result.stdout)
 

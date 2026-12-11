@@ -29,7 +29,7 @@ import tempfile
 import unittest
 import warnings
 
-from tests._support import close_extractor, reimport_once_per_class, sample_path
+from tests._support import HAS_SCAPY, close_extractor, reimport_once_per_class, sample_path
 
 #: Test tier (#1958): drives Scapy, whose installable releases vary by interpreter; the
 #: integration and pypcap-parity legs install it on every interpreter, and a test leg
@@ -38,8 +38,6 @@ __tier__ = 'ALL'
 
 HAS_RUNTIME = all(importlib.util.find_spec(name) is not None
                   for name in ('tbtrim', 'aenum', 'chardet', 'dictdumper'))
-HAS_SCAPY = importlib.util.find_spec('scapy') is not None
-
 #: ``LINKTYPE_ETHERNET`` and ``LINKTYPE_IPV4``.
 ETHERNET, IPV4 = 1, 228
 
@@ -107,7 +105,9 @@ class ScapyReaderInterfaceTests(unittest.TestCase):
     """The scapy engine reads what the default engine reads, block for block."""
 
     def setUp(self) -> None:
-        reimport_once_per_class(self)
+        # Extracting resolves the descriptors in Extractor.__traceflow__ in place; a private
+        # import, put back on restore, keeps the shared ones lazy.
+        reimport_once_per_class(self, restore=True)
         tmp = tempfile.TemporaryDirectory()  # pylint: disable=consider-using-with
         self.addCleanup(tmp.cleanup)
         self.tmp = tmp.name

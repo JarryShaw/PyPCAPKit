@@ -35,14 +35,13 @@ enumeration arguments off the makers' signatures, so a further one cannot land
 without a row.
 
 Every case builds its own packet in memory and reads no capture. :class:`HIP`
-and the enumerations are imported inside each test, after
-:func:`~tests._support.reimport_once_per_class`.
+and the enumerations are imported inside each test.
 
 The checks the ``*_make_codes_2594`` modules share run from
 :class:`~tests.protocols._make_codes.MakeCodeChecks` over this module's own table (#3148).
 
 """
-# Deferring these is the design: each build runs after the per-class re-import.
+# Deferring these is the design: each build runs on the import live at the time.
 # pylint: disable=import-outside-toplevel
 from __future__ import annotations
 
@@ -52,7 +51,6 @@ import io
 import unittest
 from typing import TYPE_CHECKING
 
-from tests._support import reimport_once_per_class
 from tests.protocols._make_codes import (Case, MakeCodeChecks, enumeration_arguments,
                                          removed_keywords)
 
@@ -186,9 +184,6 @@ def _attr(path: 'str') -> 'Any':
 @unittest.skipUnless(HAS_RUNTIME, 'runtime dependencies not installed')
 class HIPMakeCodeTests(MakeCodeChecks, unittest.TestCase):
     """An enumeration field takes a member or a code it can carry, nothing else."""
-
-    def setUp(self) -> None:
-        reimport_once_per_class(self)
 
     @staticmethod
     def _builder(argument: 'str', code: 'Any', extra: 'dict[str, Any]',

@@ -9,14 +9,11 @@ Q.922 address field, the direct-NLPID and SNAP-encapsulated forms per
 :rfc:`2427`, and byte-exact round trips. The FRAD-dispatch side of
 ``LinuxSLL1``/``LinuxSLL2`` is covered in their own test modules.
 
-Each test imports :mod:`pcapkit` itself, after
-:func:`~tests._support.reimport_once_per_class`.
+Each test imports :mod:`pcapkit` itself.
 
 """
 
 import unittest
-
-from tests._support import reimport_once_per_class
 
 #: An IPv4 header (DF clear, protocol UDP) and an 8-octet UDP header.
 IPV4 = (bytes.fromhex('4500001c00010000401100000a0000010a000002')
@@ -45,9 +42,6 @@ def _snap(oui: bytes, pid: int, payload: bytes, addr: bytes = DLCI_50,
 
 class TestFRAD(unittest.TestCase):
     """Pin the FRAD layer, alone."""
-
-    def setUp(self) -> None:
-        reimport_once_per_class(self)
 
     def _assert_rebuilds(self, layer, **kwargs) -> None:  # type: ignore[no-untyped-def]
         """``layer`` rebuilds byte-exactly from its info, and from ``info.to_dict()``."""

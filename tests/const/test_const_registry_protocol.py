@@ -334,6 +334,8 @@ class TCPFlagsConversionTests(unittest.TestCase):
     """
 
     def setUp(self) -> None:
+        # register() adds members to the TCP Flags; a private import, put back on restore, keeps
+        # the shared ones as shipped.
         reimport_once_per_class(self, restore=True)
 
     def test_tcp_flags_inherits_the_base(self) -> None:
@@ -408,6 +410,8 @@ class GetContractTests(unittest.TestCase):
     """
 
     def setUp(self) -> None:
+        # register() adds members to ExtensionHeader; a private import, put back on restore,
+        # keeps the shared ones as shipped.
         reimport_once_per_class(self, restore=True)
 
     def test_name_and_value_both_resolve_to_the_same_member(self) -> None:
@@ -484,6 +488,8 @@ class GetAllContractTests(unittest.TestCase):
     """
 
     def setUp(self) -> None:
+        # register() adds members to ExtensionHeader; a private import, put back on restore,
+        # keeps the shared ones as shipped.
         reimport_once_per_class(self, restore=True)
 
     def test_a_one_to_one_registry_matches_exactly_one_member(self) -> None:
@@ -523,6 +529,8 @@ class RegisterContractTests(unittest.TestCase):
     """
 
     def setUp(self) -> None:
+        # register() adds members to ExtensionHeader and HandoverACKFlag; a private import, put
+        # back on restore, keeps the shared ones as shipped.
         reimport_once_per_class(self, restore=True)
 
     def test_register_adds_a_new_member_under_the_given_name(self) -> None:
@@ -662,6 +670,8 @@ class RegisterAliasContractTests(unittest.TestCase):
     """
 
     def setUp(self) -> None:
+        # register() adds members to ExtensionHeader and HandoverInitiateFlag; a private import,
+        # put back on restore, keeps the shared ones as shipped.
         reimport_once_per_class(self, restore=True)
 
     def test_alias_adds_a_name_not_a_member(self) -> None:
@@ -723,9 +733,6 @@ class RegisterAliasContractTests(unittest.TestCase):
 class UnregisteredMemberTests(unittest.TestCase):
     """``_unregistered_member`` must stay outside the lookup tables, for both
     member types the base serves."""
-
-    def setUp(self) -> None:
-        reimport_once_per_class(self, restore=True)
 
     def test_int_valued_registries(self) -> None:
         for module_name, class_name, _ in CONVERTED:
@@ -827,10 +834,13 @@ EXCLUDED_FROM_INTENUM_CENSUS = frozenset({
     'pcapkit/const/http/method.py',           # Method
     'pcapkit/const/pcapng/option_type.py',    # OptionType
     'pcapkit/const/pcapng/tls_key_label.py',  # TLSKeyLabel -- see the paragraph above
+    'pcapkit/const/pop3/command.py',          # Command
+    'pcapkit/const/pop3/response_code.py',    # ResponseCode
     'pcapkit/const/reg/apptype/dccp.py',      # DCCP
     'pcapkit/const/reg/apptype/sctp.py',      # SCTP
     'pcapkit/const/reg/apptype/tcp.py',       # TCP
     'pcapkit/const/reg/apptype/udp.py',       # UDP
+    'pcapkit/const/smtp/command.py',          # Command
 
     # (b) int-valued and mixes in the base, but carries a custom __new__
     # plus its own _unregistered_member override, so it is not the
@@ -975,9 +985,6 @@ class GeneratedMissingRangeParityTests(unittest.TestCase):
     """``_missing_``'s own bounded ranges are deliberately outside the
     conversion onto the base, so this is a regression pin on that claim."""
 
-    def setUp(self) -> None:
-        reimport_once_per_class(self, restore=True)
-
     def test_hardware_still_bounds_and_resolves_its_unassigned_ranges(self) -> None:
         """:class:`~pcapkit.const.arp.hardware.Hardware` declares ``0..38``
         and ``39..255``/``258..65534`` as unassigned-but-in-range, ``65535``
@@ -1042,6 +1049,8 @@ class RegisterAlreadyRegisteredRaisesOnAGeneratedRegistryTests(unittest.TestCase
     """
 
     def setUp(self) -> None:
+        # register() adds members to TransType; a private import, put back on restore, keeps the
+        # shared ones as shipped.
         reimport_once_per_class(self, restore=True)
 
     def test_register_over_a_taken_value_raises(self) -> None:
@@ -1098,9 +1107,6 @@ class GetDispatchMatrixTests(unittest.TestCase):
     kind of error :meth:`~pcapkit.corekit.enum.EnumRegistry.get`'s own
     docstring promises for an unresolvable key with no default.
     """
-
-    def setUp(self) -> None:
-        reimport_once_per_class(self, restore=True)
 
     def test_valid_int_value(self) -> None:
         from pcapkit.const.reg.transtype import TransType
@@ -1162,9 +1168,6 @@ class GetDispatchMatrixIntFlagTests(unittest.TestCase):
     ``HandoverACKFlag.get`` never takes that branch for an ``int`` key or a
     key that is neither ``int`` nor ``str``; this class exists to pin that
     the ``IntFlag`` path really is untouched, not to assume it."""
-
-    def setUp(self) -> None:
-        reimport_once_per_class(self, restore=True)
 
     def test_valid_int_value(self) -> None:
         from pcapkit.const.mh.handover_ack_flag import HandoverACKFlag
@@ -1351,9 +1354,6 @@ class NoDefaultSentinelTests(unittest.TestCase):
     indistinguishable from any other value a caller might pass.
     """
 
-    def setUp(self) -> None:
-        reimport_once_per_class(self, restore=True)
-
     def test_no_default_is_not_equal_to_any_plausible_caller_value(self) -> None:
         """The sentinel's whole point: unlike ``-1``, a
         :class:`~pcapkit.corekit.sentinels.NoDefaultType` instance -- which defines
@@ -1523,9 +1523,6 @@ class GetDefaultNoMintTests(unittest.TestCase):
     resolution -- and whatever it lets ``_missing_`` do -- is deliberately
     left alone.
     """
-
-    def setUp(self) -> None:
-        reimport_once_per_class(self, restore=True)
 
     def test_get_with_an_unregistered_default_raises_rather_than_mints(self) -> None:
         """The exact reproduction from #864, on the real shipped registry.

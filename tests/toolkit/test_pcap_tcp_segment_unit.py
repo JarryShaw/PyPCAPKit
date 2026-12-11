@@ -136,7 +136,9 @@ class TCPSegmentAdapterTests(unittest.TestCase):
     """The PCAP and PCAP-NG adapters take the frames TCP rejected, and only those."""
 
     def setUp(self) -> None:
-        reimport_once_per_class(self)
+        # Extracting resolves the descriptors in Extractor.__traceflow__ in place; a private
+        # import, put back on restore, keeps the shared ones lazy.
+        reimport_once_per_class(self, restore=True)
 
     def _records(self, capture: 'bytes', **kwargs: 'Any') -> 'tuple[Any, Any, Any]':
         """``(traced flows, flow tracing record, reassembly record)`` of the one frame."""

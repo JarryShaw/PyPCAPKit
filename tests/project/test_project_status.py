@@ -46,7 +46,7 @@ import tempfile
 import unittest
 from unittest import mock
 
-from tests._support import bash_argv, load_source
+from tests._support import bash_argv, load_source, scale_timeout
 
 ROOT = pathlib.Path(__file__).resolve().parents[2]
 PROCESS_RST = ROOT / 'docs' / 'source' / 'contributing' / 'conventions' / 'process.rst'
@@ -1377,7 +1377,7 @@ class TestTheStepRunsTheFetchedScript(unittest.TestCase):
 
     def test_both_files_are_fetched_and_the_import_finds_the_helper(self) -> None:
         result = subprocess.run(bash_argv('-e', '-c', self.script), cwd=self.tmp, env=self.env,  # nosec B603 B607
-                                capture_output=True, text=True, check=False, timeout=60)
+                                capture_output=True, text=True, check=False, timeout=scale_timeout(60))
         # The board cannot be read here, so the run ends there: after the import.
         self.assertNotIn('ModuleNotFoundError', result.stderr)
         self.assertIn('RuntimeError: gh api graphql failed (1): gh: no network here', result.stderr)
@@ -1390,7 +1390,8 @@ class TestTheStepRunsTheFetchedScript(unittest.TestCase):
             self.assertEqual((self.temp / name).read_bytes(), (ROOT / 'util' / name).read_bytes())
         # And the copy imports the copy beside it, not the tree's.
         imported = subprocess.run([sys.executable, '-X', 'importtime', str(self.temp / 'project_status.py'), '--help'],
-                                  cwd=self.tmp, env=self.env, capture_output=True, text=True, check=False, timeout=60)
+                                  cwd=self.tmp, env=self.env, capture_output=True, text=True, check=False,
+                                  timeout=scale_timeout(60))
         self.assertEqual(imported.returncode, 0, imported.stderr[-2000:])
         modules = re.findall(r'^import time:.*\|\s*(\S+)\s*$', imported.stderr, re.M)
         self.assertIn('_actions', modules)

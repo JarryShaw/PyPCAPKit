@@ -16,7 +16,9 @@ from __future__ import annotations
 import unittest
 from typing import TYPE_CHECKING
 
-from tests._support import reimport_once_per_class
+from tests.protocols.application._tls import ext as _ext
+from tests.protocols.application._tls import handshake as _handshake
+from tests.protocols.application._tls import vec as _vec
 from tests.utilities._harness import capture
 
 if TYPE_CHECKING:
@@ -26,20 +28,8 @@ if TYPE_CHECKING:
 __tier__ = 'ALL'
 
 
-def _ext(code: int, data: bytes) -> bytes:
-    return code.to_bytes(2, 'big') + len(data).to_bytes(2, 'big') + data
-
-
-def _vec(data: bytes, width: int = 2) -> bytes:
-    return len(data).to_bytes(width, 'big') + data
-
-
 def _record(fragment: bytes) -> bytes:
     return b'\x16\x03\x03' + len(fragment).to_bytes(2, 'big') + fragment
-
-
-def _handshake(msg_type: int, body: bytes) -> bytes:
-    return bytes([msg_type]) + len(body).to_bytes(3, 'big') + body
 
 
 def _client_hello(*extensions: bytes) -> bytes:
@@ -73,9 +63,6 @@ SIGALGS = _vec(b'\x04\x03\x08\x04')
 
 class EmptyServerNameTests(unittest.TestCase):
     """A server's ``server_name`` is empty, and a client's is not (RFC 6066 section 3, #2852)."""
-
-    def setUp(self) -> None:
-        reimport_once_per_class(self)
 
     def test_a_servers_empty_server_name_reads_and_builds_as_empty(self) -> None:
         from pcapkit.const.tls.content_type import ContentType
@@ -125,7 +112,8 @@ class EmptyServerNameTests(unittest.TestCase):
         sni, versions = parsed.info.content[0].body.extensions
         self.assertEqual((sni.type, sni.data), (ExtensionType.server_name, b''))
         self.assertIsInstance(versions.data, SupportedVersionsClientHello)
-        self.assertEqual(logs.messages, [])
+        # NOTE: the schema's refusal is quiet; the body warns of the list length it cuts (#3447).
+        self.assertEqual(logs.messages, [('WARNING', 'TLS 1.3: [Extension 0] invalid server_name_list: length cut')])
         self.assertEqual(bytes(TLS.from_data(parsed.info)).hex(), wire.hex())
 
         # The dispatcher's own block keeps the refusal quiet (#1845).
@@ -150,7 +138,14 @@ class EmptyServerNameTests(unittest.TestCase):
             with self.subTest(message=msg_type.name, data=data.hex()), capture(logger) as logs:
                 ext, = proto._read_tls_extensions(_ext(0, data), msg_type=msg_type)  # pylint: disable=protected-access
                 self.assertEqual(ext.data, data)
-                self.assertEqual(logs.messages, [])
+                # A ServerHello's and an EncryptedExtensions' are empty, so octets there warn (#3395);
+                # TLS 1.3 does not list it in a HelloRetryRequest (#3528).
+                warned = msg_type in (HandshakeType.server_hello, HandshakeType.encrypted_extensions)
+                placed = msg_type == HandshakeType.hello_retry_request
+                self.assertEqual(logs.messages, [
+                    ('WARNING', f'{proto.alias}: [Extension 0] invalid extension_data: not empty')] if warned else [
+                    ('WARNING', f'{proto.alias}: [Extension 0] invalid placement: not specified for '
+                                'hello_retry_request in TLS 1.3')] if placed else [])
         for msg_type in (HandshakeType.hello_retry_request, HandshakeType.certificate_request):
             with self.subTest(make=msg_type.name), self.assertRaises(ProtocolError):
                 proto._make_tls_extensions([(ExtensionType.server_name, {})], msg_type=msg_type)  # pylint: disable=protected-access
@@ -162,9 +157,6 @@ class EmptyServerNameTests(unittest.TestCase):
 
 class MessageGatingTests(unittest.TestCase):
     """Each extension decodes, and builds from keyword arguments, only where its RFC defines it (#2853)."""
-
-    def setUp(self) -> None:
-        reimport_once_per_class(self)
 
     def _proto(self) -> 'Any':
         from pcapkit.protocols.application.tls.protocol import TLS

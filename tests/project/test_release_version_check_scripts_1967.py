@@ -39,7 +39,7 @@ import textwrap
 import unittest
 from typing import TYPE_CHECKING
 
-from tests._support import bash_argv
+from tests._support import bash_argv, scale_timeout
 from tests._workflows import load, steps
 from tests.project.test_requires_python_floor_2051 import FLOOR
 
@@ -61,7 +61,7 @@ def bash_version() -> 'str':
         return ''
     probe = 'echo "${BASH_VERSINFO[0]}.${BASH_VERSINFO[1]}"'
     found = subprocess.run(bash_argv('-c', probe, executable=BASH),  # nosec: B603
-                           capture_output=True, text=True, check=False, timeout=30)
+                           capture_output=True, text=True, check=False, timeout=scale_timeout(30))
     return found.stdout.strip()
 
 
@@ -562,7 +562,7 @@ class _Stand(unittest.TestCase):
             path.write_text(text + '\n' if text else '', encoding='utf-8')
         self.log.write_bytes(git[3])
         result = subprocess.run(command, cwd=self.work, env=env, capture_output=True,  # nosec: B603
-                                check=False, timeout=120)
+                                check=False, timeout=scale_timeout(120))
         scratch = sorted((path.name, path.read_bytes()) for path in self.scratch.iterdir()) \
             if self.scratch.is_dir() else None
         return (result.returncode, result.stdout.decode('utf-8', 'surrogateescape'),

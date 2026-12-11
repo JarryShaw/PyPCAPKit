@@ -15,13 +15,11 @@ under ``-o ip.defragment:FALSE``). A first fragment (offset zero, MF set) and
 an unfragmented datagram are dissected on their Protocol field.
 
 Every case builds its own octets in memory and reads no capture. Classes are
-imported inside each test, after :func:`~tests._support.reimport_once_per_class`.
+imported inside each test.
 
 """
 
 import unittest
-
-from tests._support import reimport_once_per_class
 
 #: Source and destination addresses.
 ADDRS = bytes((1, 1, 1, 1, 2, 2, 2, 2))
@@ -52,9 +50,6 @@ def datagram(code: int, payload: bytes, *, offset: int = 0, more: bool = False,
 
 class TestIPv4LaterFragmentRaw(unittest.TestCase):
     """Pin a later fragment's data as raw, and a first one's as dissected."""
-
-    def setUp(self) -> None:
-        reimport_once_per_class(self)
 
     def _parse(self, data: bytes) -> 'object':
         from pcapkit.protocols.internet.ipv4.protocol import IPv4

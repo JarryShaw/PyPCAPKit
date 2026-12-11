@@ -19,8 +19,9 @@ of its ``__init__`` (#2840, #3081), a versioned base's read past the ``__new__``
 picks its member.
 
 The tests call the hooks directly and replay the signature event through Sphinx's
-own :class:`~sphinx.events.EventManager`. They need Sphinx and
-the pinned ``sphinx-autodoc-typehints`` and skip without them, but run no build.
+own :class:`~sphinx.events.EventManager`, each class on an import of :mod:`pcapkit`
+of its own (#3562). They need Sphinx and the pinned ``sphinx-autodoc-typehints`` and
+skip without them, but run no build.
 
 """
 
@@ -33,6 +34,7 @@ import unittest
 from typing import TYPE_CHECKING, overload
 from unittest import mock
 
+from tests._support import reimport_once_per_class
 from tests.project.test_docs_ambiguous_xrefs_1775_unit import (HAS_SPHINX, SPHINX_SKIP_REASON, connections,
                                                                load_conf)
 
@@ -96,7 +98,7 @@ RESTORED = {
     'pcapkit.dumpkit.pcap.PCAPIO': '(fname, *, protocol, byteorder=sys.byteorder, nanosecond=False, **kwargs)',
     'pcapkit.foundation.reassembly.ipv4.reassembly.IPv4': '(*, strict=True, store=True, timeout=None)',
     'pcapkit.foundation.traceflow.tcp.traceflow.TCP': ("(*, fout='./tmp', format='pcap', byteorder=sys.byteorder, "
-                                             'nanosecond=False, bidirectional=True, analyze=False)'),
+                                             'nanosecond=False, bidirectional=True, analyze=False, timeout=None)'),
     'pcapkit.corekit.infoclass.Info': '(dict_=None, **kwargs)',
     'pcapkit.corekit.infoclass.MultiInfo': '(mapping=None)',
     'pcapkit.interface.misc.Stream': '(filename, packets, conversations)',
@@ -167,17 +169,36 @@ class Shaped:
         self.size = size
 
 
-@unittest.skipUnless(HAS_SPHINX, SPHINX_SKIP_REASON)
-class ClassSignatureTests(unittest.TestCase):
-    """``restore_class_signature`` gives these classes their ``__init__``'s parameters."""
+class OwnImportTestCase(unittest.TestCase):
+    """Loads :file:`conf.py` against an import of :mod:`pcapkit` of the class's own.
+
+    The hooks leave an :class:`~pcapkit.corekit.infoclass.Info` class alone only
+    until its first construction gives it an ``__init__``, and an earlier test may
+    have constructed it on the shared import (#3562). The build documents the
+    classes unconstructed, on an import made after :file:`conf.py` sets
+    ``PCAPKIT_SPHINX``. So the class loads ``conf`` on a fresh import, which its
+    tests resolve their classes in, and puts the shared one back once it finishes.
+
+    """
 
     conf = None  # type: Any
 
-    @classmethod
-    def setUpClass(cls) -> 'None':
-        cls.conf = load_conf()
+    def setUp(self) -> 'None':
+        # An Info class an earlier test constructed on the shared import has its
+        # __init__ (#3562); conf.py loads on a private import, put back on restore.
+        reimport_once_per_class(self, restore=True)
+        cls = type(self)
+        if cls.conf is None:
+            cls.conf = load_conf()
+            cls.addClassCleanup(setattr, cls, 'conf', None)
+
+
+@unittest.skipUnless(HAS_SPHINX, SPHINX_SKIP_REASON)
+class ClassSignatureTests(OwnImportTestCase):
+    """``restore_class_signature`` gives these classes their ``__init__``'s parameters."""
 
     def setUp(self) -> 'None':
+        super().setUp()
         # NB: the library's handler needs a real environment; here it is only
         # checked to be called.
         patcher = mock.patch.object(self.conf, 'typehints_process_signature', return_value=None)
@@ -284,14 +305,8 @@ class ClassSignatureTests(unittest.TestCase):
 
 
 @unittest.skipUnless(HAS_SPHINX, SPHINX_SKIP_REASON)
-class ConstructorTypesTests(unittest.TestCase):
+class ConstructorTypesTests(OwnImportTestCase):
     """``constructor_for_types`` has the library read parameter types from the ``__init__``."""
-
-    conf = None  # type: Any
-
-    @classmethod
-    def setUpClass(cls) -> 'None':
-        cls.conf = load_conf()
 
     def test_init_behind_a_pass_through_new_is_read(self) -> 'None':
         """Each class docstring lists the ``__init__`` parameters, which otherwise lose their types."""

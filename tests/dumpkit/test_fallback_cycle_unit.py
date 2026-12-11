@@ -10,8 +10,7 @@ shared node. A frame's info object meeting the fallback -- as it does when its
 grows until the disk fills. A class is written as its name, a cycle as a
 marker, and an expansion past ``FALLBACK_LIMIT`` objects raises.
 
-:mod:`pcapkit` is imported inside each test, after
-:func:`~tests._support.reimport_once_per_class`.
+:mod:`pcapkit` is imported inside each test.
 
 """
 
@@ -23,8 +22,6 @@ import sys
 import tempfile
 import unittest
 from unittest import mock
-
-from tests._support import reimport_once_per_class
 
 try:
     import resource
@@ -55,7 +52,6 @@ class TestFallbackBounded(unittest.TestCase):
     """The fallback writer terminates, and writes each object once."""
 
     def setUp(self) -> None:
-        reimport_once_per_class(self)
         self.tmpdir = tempfile.TemporaryDirectory()  # pylint: disable=consider-using-with
         self.addCleanup(self.tmpdir.cleanup)
         # NOTE: GraalPy's ``resource`` has no ``setrlimit`` (#1963), so there, as

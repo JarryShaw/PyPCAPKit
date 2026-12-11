@@ -16,6 +16,8 @@ import warnings
 from typing import TYPE_CHECKING
 
 from tests._support import reimport_once_per_class
+from tests.protocols.application._tls import ext as _ext
+from tests.protocols.application._tls import vec as _vec
 from tests.utilities._harness import capture
 
 if TYPE_CHECKING:
@@ -23,14 +25,6 @@ if TYPE_CHECKING:
 
 #: Test tier (#1958): checks that the exception hooks are left alone.
 __tier__ = 'ALL'
-
-
-def _ext(code: int, data: bytes) -> bytes:
-    return code.to_bytes(2, 'big') + len(data).to_bytes(2, 'big') + data
-
-
-def _vec(data: bytes, width: int = 2) -> bytes:
-    return len(data).to_bytes(width, 'big') + data
 
 
 def _client_hello(*extensions: bytes) -> bytes:
@@ -44,7 +38,10 @@ class QuietRejectionTests(unittest.TestCase):
     """A rejected body keeps its octets, logs nothing and installs no hook."""
 
     def setUp(self) -> None:
-        reimport_once_per_class(self)
+        # A loud error here installs pcapkit's hooks over the sentinels and saves
+        # them in ``pcapkit.utilities.exceptions``' ``_previous_*`` globals, so the
+        # class takes an import of its own and puts the earlier one back after it.
+        reimport_once_per_class(self, restore=True)
         # NOTE: Imported before the sentinels go in, since importing pcapkit
         # outside development mode installs tbtrim's hook itself.
         import pcapkit  # pylint: disable=import-outside-toplevel,unused-import
@@ -81,9 +78,11 @@ class QuietRejectionTests(unittest.TestCase):
 
     def test_a_shipped_decoders_rejection_is_quiet(self) -> None:
         for name, extension in {
-                'alpn list length mismatch': _ext(16, b'\x00\x09\x02h2'),
-                'supported_groups odd length': _ext(10, _vec(b'\x00\x1d\x00')),
-                'supported_versions odd length': _ext(43, _vec(b'\x03\x04\x03', 1)),
+                # NOTE: a list whose length disagrees with its body warns of the rule it breaks (#3490),
+                # so each rejection here is of a vector inside the list.
+                'alpn name past its list': _ext(16, b'\x00\x03\x05h2'),
+                'server_name host name past its list': _ext(0, b'\x00\x06\x00\x00\x09abc'),
+                'key_share key_exchange past its list': _ext(51, b'\x00\x05\x00\x1d\x00\x09\x11'),
         }.items():
             with self.subTest(case=name):
                 ext, = self._parse_quietly(_client_hello(extension))

@@ -13,12 +13,11 @@ as all ones. The captured datagram is from the tracked
 """
 from __future__ import annotations
 
-import importlib.util
 import unittest
 import warnings
 from unittest import mock
 
-from tests._support import reimport_once_per_class
+from tests._support import HAS_SCAPY
 from tests.foundation import _roundtrip as wire
 
 #: Test tier (#1958): hand-picked parse -> rebuild and make -> parse round trips.
@@ -32,8 +31,6 @@ CAPTURED = bytes.fromhex(
     '2d34370008000b3139322e3136382e312e310009000a74706c6f67696e2e636e000a000e544c2d57445236'
     '33303020362e30000c0005312e372e34'
 )
-
-HAS_SCAPY = importlib.util.find_spec('scapy') is not None
 
 
 def pseudo4(src: bytes, dst: bytes, length: int) -> bytes:
@@ -61,7 +58,6 @@ class UDPChecksumTests(unittest.TestCase):
     """Verifying and computing the UDP checksum."""
 
     def setUp(self) -> None:
-        reimport_once_per_class(self)
         from pcapkit.const.reg.transtype import TransType
         from pcapkit.corekit.checksum.internet import ChecksumStatus
         from pcapkit.protocols.internet.ipv4.protocol import IPv4

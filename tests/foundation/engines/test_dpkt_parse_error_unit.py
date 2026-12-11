@@ -12,16 +12,13 @@ from :mod:`pcapkit` is imported inside each test, after
 
 """
 
-import importlib.util
 import os
 import struct
 import tempfile
 import unittest
 import warnings
 
-from tests._support import close_extractor, reimport_once_per_class
-
-HAS_DPKT = importlib.util.find_spec('dpkt') is not None
+from tests._support import HAS_DPKT, close_extractor, reimport_once_per_class
 
 #: IPv6 header with Next Header 44 (Fragment) and a 16-octet payload.
 IPV6 = (bytes.fromhex('60000000') + (16).to_bytes(2, 'big') + bytes([44, 64])
@@ -45,7 +42,9 @@ class TestDPKTParseError(unittest.TestCase):
     """Pin how the DPKT engine handles a frame dpkt fails to parse."""
 
     def setUp(self) -> None:
-        reimport_once_per_class(self)
+        # Extracting resolves the descriptors in Extractor.__output__ in place; a private
+        # import, put back on restore, keeps the shared ones lazy.
+        reimport_once_per_class(self, restore=True)
 
     def test_unparsable_frame_is_kept_as_raw_data(self) -> None:
         import pcapkit

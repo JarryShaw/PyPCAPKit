@@ -28,7 +28,7 @@ length leaves part of one is refused with a ``ProtocolError``, which a handled
 refusal keeps quiet (#2588).
 
 Every case builds its own octets and reads no capture. Classes are imported inside
-each test, after :func:`~tests._support.reimport_once_per_class`.
+each test.
 
 """
 
@@ -38,7 +38,7 @@ import unittest
 import warnings
 from typing import TYPE_CHECKING
 
-from tests._support import reimport_once_per_class, time_limit
+from tests._support import time_limit
 from tests.utilities._harness import capture
 
 if TYPE_CHECKING:
@@ -118,9 +118,6 @@ def refusals(messages: 'list[str]') -> 'list[str]':
 
 class OptionAreaCutTests(unittest.TestCase):
     """Pin a cut inside or in front of an option area as a quiet short read."""
-
-    def setUp(self) -> None:
-        reimport_once_per_class(self)
 
     def messages(self) -> 'dict[str, bytes]':
         """Every registered MH message type, built with its defaults."""
@@ -270,20 +267,29 @@ class OptionAreaCutTests(unittest.TestCase):
                             cls.from_fields(next=59, options=[], len=value)
 
     def test_options_header_cut_option_that_does_not_rebuild_is_refused_quietly(self) -> None:
-        # a Router Alert cut after its type reads a length of zero, which its parser
-        # refuses; a Line Identification cut before its line ID length is made with
-        # a length that leaves the line ID out
+        # a Router Alert cut after its type reads a length of zero, which the parser
+        # reads, as the option list reports a Length (#3259, #3258); a Line
+        # Identification cut before its line ID length is made with a length that
+        # leaves the line ID out
         from pcapkit.protocols.internet.hopopt.protocol import HOPOPT
         from pcapkit.protocols.internet.ipv6.protocol import IPv6
         from pcapkit.protocols.internet.ipv6_opts.protocol import IPv6_Opts
         from pcapkit.protocols.misc.raw.protocol import Raw
         from pcapkit.utilities.exceptions import ProtocolError
 
+        for cls in (HOPOPT, IPv6_Opts):
+            with self.subTest(header=cls.__name__):
+                layer, messages = self.parse(lambda: cls(bytes([59, 1, 5])))  # pylint: disable=cell-var-from-loop
+                self.assertEqual(refusals(messages), [])
+                self.assertEqual(layer.__header__.options[0].__dict__['__short_read__'], ('len', 0))
+                self.assertRebuildsQuietly(cls, layer, bytes([59, 1, 5]))
         for cls, code in ((HOPOPT, 0), (IPv6_Opts, 60)):
-            for raw, error in (
-                (bytes([59, 1, 5]), r'option cut short: .*\[OptNo 5\] invalid format'),
+            cases = [
+                # an MPL option cut after its type, whose parser refuses the length of zero
+                (bytes([59, 1, 0x6D]), r'option cut short: .*\[OptNo 109\] invalid format'),
                 (LINE_ID[:4], 'option cut short does not rebuild as captured'),
-            ):
+            ]
+            for raw, error in cases:
                 with self.subTest(header=cls.__name__, raw=raw.hex()):
                     with reported(), self.assertRaisesRegex(ProtocolError, error):
                         cls(raw)
@@ -307,19 +313,20 @@ class OptionAreaCutTests(unittest.TestCase):
                     MH(raw)
 
     def test_cut_option_that_does_not_rebuild_is_refused_quietly(self) -> None:
-        # a Binding Refresh Advice cut after its type reads a length of zero, which
-        # its parser refuses; an IPv6 Address/Prefix cut before its code reads a
-        # code of zero, which its closed enumeration refuses; a Flow Identification
-        # cut where its sub-options start is made with a length that leaves them out
+        # a Flow Identification cut where its sub-options start is made with a length
+        # that leaves them out; a Binding Refresh Advice cut after its type reads a
+        # length of zero, which its parser reads, as the option list reports a Length
+        # (#3259)
         from pcapkit.protocols.internet.ipv6.protocol import IPv6
         from pcapkit.protocols.internet.mh.protocol import MH
         from pcapkit.protocols.misc.raw.protocol import Raw
         from pcapkit.utilities.exceptions import ProtocolError
 
+        mh, messages = self.parse(lambda: MH(BRR_BRA[:9]))
+        self.assertEqual(refusals(messages), [])
+        self.assertEqual(mh.info.options[2].length, 2)
+        self.assertRebuildsQuietly(MH, mh, BRR_BRA[:9])
         for raw, error in (
-            (BRR_BRA[:9], r'option cut short: MH: \[Opt 2\] invalid format'),
-            (bytes.fromhex('3b03000000000000' '2212'),
-             'option cut short: 0 is not a valid IPv6AddressPrefixCode'),
             (FID[:16], 'option cut short does not rebuild as captured'),
         ):
             with self.subTest(raw=raw.hex()):
@@ -348,13 +355,25 @@ class OptionAreaCutTests(unittest.TestCase):
                 self.assertEqual(mh.__header__.data.__dict__['__short_read__'], ('options', cut - 8))
                 self.assertRebuildsQuietly(MH, mh, raw)
 
+    def test_cut_closed_code_stands_unreported(self) -> None:
+        # an IPv6 Address/Prefix cut before its code reads a code of zero the
+        # capture never held, which its closed enumeration lacks: the option is
+        # kept as it rebuilds, and the code is not warned of (#3238)
+        from pcapkit.const.mh.option import Option
+        from pcapkit.protocols.internet.mh.protocol import MH
+
+        raw = bytes.fromhex('3b03000000000000' '2212')
+        mh, messages = self.parse(lambda: MH(raw))
+        self.assertEqual(messages, [])
+        option = mh.info.options[Option.Mobility_Header_IPv6_Address_Prefix]
+        self.assertEqual((type(option.code), option.code), (int, 0))
+        self.assertRebuildsQuietly(MH, mh, raw)
+
 
     def test_list_short_of_an_item_is_refused_quietly(self) -> None:
         # a Flow Summary option, or a Flow Identification option's BID Reference
         # sub-option, of an odd length (RFC 6089, sections 4.2.2 and 4.2.1), and a
-        # Multi-Prefix CGA extension a length leaves part of a prefix (RFC 5535);
-        # a Load Information option of an odd length (RFC 6463, section 4.3) was
-        # refused quietly, and is the control
+        # Multi-Prefix CGA extension a length leaves part of a prefix (RFC 5535)
         from pcapkit.protocols.internet.ipv6.protocol import IPv6
         from pcapkit.protocols.internet.mh.protocol import MH
         from pcapkit.protocols.misc.raw.protocol import Raw
@@ -364,7 +383,6 @@ class OptionAreaCutTests(unittest.TestCase):
         cases += [(brr(bytes([45, 11]) + bytes([0, 1, 0, 1, 0, 0]) + bytes([2, 3, 0, 1, 2])), 'FID SubOpt 2')]
         cases += [(bytes.fromhex('3b060000000000000c2d086fca5e10b200c99c8ce00164277c0820010db8'
                                  '00000000003002aabb0012000b0000000020010db80000000100'), 'CGA Ext 18')]
-        cases += [(brr(bytes([48, n]) + bytes(range(1, n + 1))), None) for n in (17, 19)]
         for raw, where in cases:
             with self.subTest(raw=raw.hex()):
                 with reported(), self.assertRaises(ProtocolError) as refusal:

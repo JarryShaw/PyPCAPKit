@@ -14,8 +14,6 @@ import importlib.util
 import unittest
 from typing import TYPE_CHECKING
 
-from tests._support import reimport_once_per_class
-
 if TYPE_CHECKING:
     from typing import Any
 
@@ -66,9 +64,6 @@ PPPOE_TAG = (
 @unittest.skipUnless(HAS_VENDOR_DEPS, f'vendor extra not installed ({", ".join(VENDOR_DEPS)})')
 class PPPCrawlerTests(unittest.TestCase):
     """The rendered members and ranges, line by line."""
-
-    def setUp(self) -> None:
-        reimport_once_per_class(self)
 
     @staticmethod
     def _process(cls: 'Any', text: 'str') -> 'tuple[list[str], list[str]]':

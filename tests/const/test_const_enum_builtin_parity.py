@@ -55,8 +55,7 @@ from typing import TYPE_CHECKING
 
 import aenum
 
-from tests._support import (ISOLATED_PREFIXES, purge_modules, reimport_once_per_class,
-                            restore_modules, snapshot_modules)
+from tests._support import ISOLATED_PREFIXES, purge_modules, restore_modules, snapshot_modules
 from tests.const import census
 
 if TYPE_CHECKING:
@@ -548,9 +547,6 @@ class ConstFlagCompositeTests(unittest.TestCase):
     the wire masks ``1 << (15 - offset)`` (#2310).
     """
 
-    def setUp(self) -> None:
-        reimport_once_per_class(self)
-
     def test_tcp_flag_composites_resolve(self) -> None:
         from pcapkit.const.tcp.flags import Flags
 
@@ -889,9 +885,6 @@ class ConstEnumGuardTemplateTests(unittest.TestCase):
     each against its own guard text in :data:`BESPOKE_TEMPLATES`, none of
     which uses ``%`` formatting (GitHub issues #792 and #798).
     """
-
-    def setUp(self) -> None:
-        reimport_once_per_class(self)
 
     @unittest.skipUnless(importlib.util.find_spec('requests') is not None,
                          'pcapkit.vendor needs requests')

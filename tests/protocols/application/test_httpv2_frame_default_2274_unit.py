@@ -19,14 +19,12 @@ the other half of the fix: ``_make_http_settings`` rejected its own
 :rfc:`9113#section-6.5` permits.
 
 Every case builds its own octets in memory and reads no capture. Classes are
-imported inside each test, after :func:`~tests._support.reimport_once_per_class`.
+imported inside each test.
 
 """
 
 import unittest
 from typing import Any
-
-from tests._support import reimport_once_per_class
 
 #: Octets ``HTTPv2(type=<name>, sid=<sid>)`` builds, by frame type name and Stream
 #: Identifier. Every one of them is also what ``frame={}`` builds.
@@ -36,10 +34,12 @@ DEFAULT_FRAMES = {
     'PRIORITY': (1, bytes.fromhex('000005020000000001' '00000000' '00')),
     'RST_STREAM': (1, bytes.fromhex('000004030000000001' '00000000')),
     'SETTINGS': (0, bytes.fromhex('000000040000000000')),
-    'PUSH_PROMISE': (1, bytes.fromhex('000004050000000001' '00000000')),
+    # A server's first stream, as no server promises stream 0 (RFC 9113 Section 5.1.1, #3273).
+    'PUSH_PROMISE': (1, bytes.fromhex('000004050000000001' '00000002')),
     'PING': (0, bytes.fromhex('000008060000000000' '0000000000000000')),
     'GOAWAY': (0, bytes.fromhex('000008070000000000' '00000000' '00000000')),
-    'WINDOW_UPDATE': (1, bytes.fromhex('000004080000000001' '00000000')),
+    # An increment of 1, as RFC 9113 Section 6.9 rules out 0 (#3273).
+    'WINDOW_UPDATE': (1, bytes.fromhex('000004080000000001' '00000001')),
     'CONTINUATION': (1, bytes.fromhex('000000090000000001')),
 }
 
@@ -50,9 +50,6 @@ UNASSIGNED_TYPE = 0xfa
 
 class TestHTTPv2DefaultFrame(unittest.TestCase):
     """Pin what ``make`` builds when ``frame`` is left out."""
-
-    def setUp(self) -> None:
-        reimport_once_per_class(self)
 
     def build(self, type: 'Any', sid: 'int', **kwargs: 'Any') -> 'Any':
         """Build the HTTP/2 frame of ``type`` on stream ``sid``."""
@@ -129,9 +126,6 @@ class TestHTTPv2DefaultFrame(unittest.TestCase):
 
 class TestHTTPv2EmptySettings(unittest.TestCase):
     """Pin the ``SETTINGS`` frame ``_make_http_settings`` builds from ``None``."""
-
-    def setUp(self) -> None:
-        reimport_once_per_class(self)
 
     def test_none_builds_a_parameterless_settings_frame(self) -> None:
         from pcapkit.const.http.frame import Frame

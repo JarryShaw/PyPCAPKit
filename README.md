@@ -88,8 +88,8 @@ IPv6Address('fe80::a6:87f9:2793:16ee')
 
 The output is from the committed `examples/captures/in.pcap`.
 
-Reassembly, TCP flow tracing, the engine and the output are keyword arguments to the
-same call. A report is written only when `dump` asks for one; flow tracing writes each
+Reassembly, flow tracing, the engine and the output are keyword arguments to the same
+call. A report is written only when `dump` asks for one; flow tracing writes each
 flow under `./tmp`, or the `fout` of a `TraceFlowOptions` passed as `traceflow`:
 
 ```python
@@ -115,7 +115,7 @@ knowing by name:
 | [API reference](https://jarryshaw.github.io/PyPCAPKit/pcapkit/index.html) | Every module, protocol and constant |
 | [Module structure](https://jarryshaw.github.io/PyPCAPKit/#module-structure) | What each subpackage is for |
 | [Engine comparison](https://jarryshaw.github.io/PyPCAPKit/engines.html) | Which engines exist, which Python versions they run on, what each needs installed, and measured speed per packet |
-| [Engine support](https://jarryshaw.github.io/PyPCAPKit/pcapkit/foundation/engines/index.html) | What each engine does *not* support, and how the gap is surfaced |
+| [Engine support](https://jarryshaw.github.io/PyPCAPKit/pcapkit/foundation/engines/index.html#engine-gaps) | What each engine does *not* support, and how the gap is surfaced |
 | [Installation](https://jarryshaw.github.io/PyPCAPKit/#installation) | Extras and the local development setup |
 | [Testing](https://jarryshaw.github.io/PyPCAPKit/contributing/testing.html) | Running the suite, and the sample captures it needs |
 | [How to ...](https://jarryshaw.github.io/PyPCAPKit/demo.html) | Worked examples, library and CLI |

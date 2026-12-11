@@ -67,7 +67,9 @@ class TestLoopback(unittest.TestCase):
     """Pin the BSD loopback layer, alone and under both capture formats."""
 
     def setUp(self) -> None:
-        reimport_once_per_class(self)
+        # Reassembly swaps the descriptor in Extractor.__reassembly__['ipv6'] for
+        # the class it names, and later classes read that entry.
+        reimport_once_per_class(self, restore=True)
 
     def _assert_rebuilds(self, layer, **kwargs) -> None:  # type: ignore[no-untyped-def]
         """``layer`` rebuilds byte-exactly from its info, and from ``info.to_dict()``."""
@@ -185,7 +187,9 @@ class TestLoopback(unittest.TestCase):
                 extractor = self._extract(build(linktype, [record for record, _ in records]), suffix)
                 self.assertEqual([frame.protochain.chain for frame in extractor.frame],
                                  [chain for _, chain in records])
-                self.assertEqual(len(extractor.reassembly.ipv4), ipv4)
+                # each is a whole datagram, which IPv4 reassembly does not report (#2961)
+                self.assertEqual(sum('IPv4' in frame for frame in extractor.frame), ipv4)
+                self.assertEqual(list(extractor.reassembly.ipv4), [])
                 for frame in extractor.frame:
                     if isinstance(frame, Frame):
                         self._assert_rebuilds(frame, num=frame._fnum, header=frame._ghdr)

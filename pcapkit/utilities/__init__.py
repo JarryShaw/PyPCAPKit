@@ -19,6 +19,7 @@ Module                                       Service
 :mod:`~pcapkit.utilities.compat`             compatibility layer
 :mod:`~pcapkit.utilities.datetime`           timestamp conversion
 :mod:`~pcapkit.utilities.pickle`             shared pickle reductions
+:mod:`~pcapkit.utilities.conformance`        format and value rules, and odd values
 :mod:`~pcapkit.utilities.contextvars`        context variables shared across modules
 :mod:`~pcapkit.utilities.importlib`          lazy imports of a package's exports
 :mod:`~pcapkit.utilities.inspect`            abstract-class check

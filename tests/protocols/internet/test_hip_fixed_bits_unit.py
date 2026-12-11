@@ -12,12 +12,10 @@ they "MUST be set as shown when sending and MUST be ignored when receiving"
 RFC-prescribed values.
 
 Every case builds its own octets in memory and reads no capture. Classes are
-imported inside each test, after :func:`~tests._support.reimport_once_per_class`.
+imported inside each test.
 """
 
 import unittest
-
-from tests._support import reimport_once_per_class
 
 #: Header fields shared by every HIP packet built here.
 HIP_BASE = {
@@ -36,9 +34,6 @@ def _raw(pkt: int, ver: int) -> bytes:
 
 class TestHIPFixedBits(unittest.TestCase):
     """Pin the two fixed header bits across parse, rebuild and make."""
-
-    def setUp(self) -> None:
-        reimport_once_per_class(self)
 
     def test_parse_keeps_fixed_bits(self) -> None:
         from pcapkit.protocols.internet.hip.protocol import HIP

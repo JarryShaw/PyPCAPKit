@@ -9,17 +9,12 @@ the code against that enum, and writes through the family class's own
 
 import unittest
 
-from tests._support import reimport_once_per_class
-
 #: Test tier (#1958): a handful of hand-picked routing and rejection cases.
 __tier__ = 'ALL'
 
 
 class RegisterICMPTypeTests(unittest.TestCase):
     """Routing and validation of :func:`register_icmp_type`."""
-
-    def setUp(self) -> None:
-        reimport_once_per_class(self)
 
     def test_icmpv4_code_writes_icmpv4_registry_only(self) -> None:
         """An ICMPv4 type lands in ``ICMPv4.__type__`` and nowhere else."""

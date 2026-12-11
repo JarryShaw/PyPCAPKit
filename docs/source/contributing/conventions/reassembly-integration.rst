@@ -34,6 +34,16 @@ zero-fills to merge a segment. It bounds zero-filled memory, as
 :data:`~pcapkit.utilities.config.MAX_ZERO_PAD_LENGTH` does for a field, and ``-1``
 lifts it for the uncapped reassembly point 4 asks for. Ruled on :issue:`2546`.
 
+**Mimic mode sets point 4 aside, and only where the engine it names departs from
+the RFC.** With :envvar:`PCAPKIT_MIMIC` naming an engine, each such site follows
+that engine instead, as the pages :ref:`mimic-mode` indexes list; unset, every
+one follows its RFC.
+The owner ruled on :issue:`3214` that one switch covers every site where Wireshark
+departs from an RFC that :mod:`pcapkit` honours, reassembly or not
+(:issue:`3224`), and on :issue:`3230` that one variable names the engine, which
+rules out two engines claiming one site. :ref:`rfc-conformance` holds the rules the
+switch and the RFC default follow.
+
 **Every callback runs, and the first exception is re-raised**, for reassembly and
 flow-tracing callbacks alike. One raising an :exc:`Exception` does not stop the
 ones after it: the first such error propagates once the last has run, and a later
@@ -160,7 +170,9 @@ declare which engines support a reassembler, and registering an adapter on an en
 makes it support one. An enabled reassembler with no entry is
 disabled with an :class:`~pcapkit.utilities.warnings.AttributeWarning`, and an engine
 with no entries at all, as :mod:`pcapkit.foundation.engines.pyshark`, disables
-reassembly (:issue:`2814`). DTLS and SCTP have entries on the default engine alone. TLS has
+reassembly (:issue:`2814`). DTLS has entries on the default engine alone, and SCTP there
+and on DPKT and Scapy, whose adapters read those engines' own SCTP chunks, best effort
+(:issue:`3188`); |pcapfile|_ decodes no SCTP. TLS has
 entries on every engine with a TCP one: TLS reassembly reads TCP reassembly's record of each
 segment, which each engine's ``tls_reassembly`` keeps for a stream on a port TCP binds to TLS
 (:issue:`2938`).
@@ -169,7 +181,9 @@ segment, which each engine's ``tls_reassembly`` keeps for a stream on a port TCP
 is registered under in :attr:`Extractor.__traceflow__
 <pcapkit.foundation.extraction.Extractor.__traceflow__>`, through
 :meth:`Extractor.make_traceflow <pcapkit.foundation.extraction.Extractor.make_traceflow>`,
-and finished at the end of the capture. Each engine's :attr:`EngineBase.__traceflow__
+advanced to every frame's timestamp before the frame is fed, so a flow idle for the
+tracer's timeout is finalised (:issue:`2956`), and finished at the end of the capture.
+Each engine's :attr:`EngineBase.__traceflow__
 <pcapkit.foundation.engines.engine.EngineBase.__traceflow__>` maps every flow tracer it
 supports to its toolkit adapter, written by :meth:`EngineBase.register_traceflow
 <pcapkit.foundation.engines.engine.EngineBase.register_traceflow>`. An enabled tracer

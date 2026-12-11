@@ -94,9 +94,6 @@ def _tso_records(*, fix_checksum: 'bool') -> 'tuple[bytes, list[list[Any]]]':
 class TSOTotalLengthTests(unittest.TestCase):
     """A zero Total Length reads the rest of the frame and is written back as 0."""
 
-    def setUp(self) -> None:
-        reimport_once_per_class(self)
-
     def _parse(self, octets: 'bytes') -> 'Any':
         from pcapkit.protocols.link.ethernet.protocol import Ethernet
         from pcapkit.utilities.warnings import SchemaWarning
@@ -249,7 +246,10 @@ class TSOTraceTests(unittest.TestCase):
     """The default engine, dpkt and scapy each trace and reassemble a TSO capture's flows."""
 
     def setUp(self) -> None:
-        reimport_once_per_class(self)
+        # Tracing swaps the descriptors in Extractor.__reassembly__ and __traceflow__
+        # for the classes, registries later classes read, so the class keeps an import
+        # of its own; restore puts the region's import back once the class finishes.
+        reimport_once_per_class(self, restore=True)
         tmp = tempfile.TemporaryDirectory()  # pylint: disable=consider-using-with
         self.addCleanup(tmp.cleanup)
         self.tmp = tmp.name

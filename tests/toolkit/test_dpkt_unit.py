@@ -10,13 +10,12 @@ import types
 import unittest
 import warnings
 
-from tests._support import close_extractor, reimport_once_per_class, sample_path
+from tests._support import HAS_DPKT, close_extractor, reimport_once_per_class, sample_path
 
 #: Test tier (#1958): the representative smoke slice for its package's main parse and
 #: build paths.
 __tier__ = 'ALL'
 
-HAS_DPKT = importlib.util.find_spec('dpkt') is not None
 RUNTIME_DEPS = ('tbtrim', 'aenum', 'chardet', 'dictdumper')
 HAS_RUNTIME = all(importlib.util.find_spec(name) is not None for name in RUNTIME_DEPS)
 
@@ -120,9 +119,6 @@ class FakeDPKTPacket:
 
 @unittest.skipUnless(HAS_RUNTIME and HAS_DPKT, 'runtime dependencies not installed')
 class DPKTToolkitTests(unittest.TestCase):
-    def setUp(self) -> None:
-        reimport_once_per_class(self)
-
     def _make_ipv4_tcp_packet(self, *, df: bool = False, fragmented: bool = False):
         import dpkt
 
@@ -138,8 +134,8 @@ class DPKTToolkitTests(unittest.TestCase):
             id=123,
         )
         ipv4.df = int(df)
-        ipv4.mf = int(fragmented and not df)
-        ipv4.offset = 2 if fragmented and not df else 0
+        ipv4.mf = int(fragmented)
+        ipv4.offset = 2 if fragmented else 0
         ipv4.data = dpkt.tcp.TCP(
             sport=1234,
             dport=80,
@@ -180,6 +176,15 @@ class DPKTToolkitTests(unittest.TestCase):
                          fragment.ip.pack()[fragment.ip.hl * 4:])
 
         self.assertIsNone(toolkit.ipv4_reassembly(types.SimpleNamespace(), 0.0, count=1))
+        # a fragment is reassembled whatever its DF flag (#3216), a whole datagram with DF clear alone (#3231)
+        df_set = toolkit.ipv4_reassembly(self._make_ipv4_tcp_packet(df=True, fragmented=True), 0.0, count=4)
+        assert df_set is not None
+        self.assertEqual((df_set.fo, df_set.mf, df_set.payload),
+                         (reassembled.fo, reassembled.mf, reassembled.payload))
+        whole = toolkit.ipv4_reassembly(self._make_ipv4_tcp_packet(), 0.0, count=1)
+        assert whole is not None
+        self.assertEqual((whole.fo, whole.mf, bytes(whole.payload)),
+                         (0, False, packet.ip.pack()[packet.ip.hl * 4:]))
         self.assertIsNone(toolkit.ipv4_reassembly(self._make_ipv4_tcp_packet(df=True), 0.0,
                                                   count=1))
 
@@ -393,7 +398,7 @@ def _make_tcp_segment_with_options(payload: bytes, *, opts: bytes = TCP_TIMESTAM
 
 
 def _make_ipv4_with_options(body: bytes, *, opts: bytes = IPV4_NOP_OPTS):
-    """Build an Ethernet/IPv4 packet whose internet header carries options."""
+    """Build an Ethernet/IPv4 first fragment whose internet header carries options."""
     import dpkt
 
     ipv4 = dpkt.ip.IP(
@@ -401,7 +406,7 @@ def _make_ipv4_with_options(body: bytes, *, opts: bytes = IPV4_NOP_OPTS):
         p=IP_PROTO_EXPERIMENTAL, id=7,
     )
     ipv4.df = 0
-    ipv4.mf = 0
+    ipv4.mf = 1     # a first fragment, which IPv4 reassembly reads whatever its DF flag
     ipv4.offset = 0
     ipv4.opts = opts
     ipv4._v_hl = (4 << 4) | ((ipv4.__hdr_len__ + len(opts)) // 4)
@@ -475,9 +480,6 @@ class DPKTTCPHeaderSplitTests(unittest.TestCase):
     why they are asserted rather than a particular octet count.
 
     """
-
-    def setUp(self) -> None:
-        reimport_once_per_class(self)
 
     def test_header_ends_at_data_offset_and_len_matches_payload(self) -> None:
         from pcapkit.toolkit import dpkt as toolkit
@@ -571,9 +573,6 @@ class DPKTTCPHeaderSplitTests(unittest.TestCase):
 class DPKTIPv4ReassemblyFieldTests(unittest.TestCase):
     """The IPv4 path carries the same class of defect as the TCP one."""
 
-    def setUp(self) -> None:
-        reimport_once_per_class(self)
-
     def test_header_ends_at_internet_header_length_with_options(self) -> None:
         from pcapkit.toolkit import dpkt as toolkit
 
@@ -659,7 +658,9 @@ class DPKTIPv6ReassemblyTests(unittest.TestCase):
     """IPv6 reassembly against a real :class:`dpkt.ip6.IP6FragmentHeader`."""
 
     def setUp(self) -> None:
-        reimport_once_per_class(self)
+        # Extracting resolves the descriptors in Extractor.__reassembly__ in place; a private
+        # import, put back on restore, keeps the shared ones lazy.
+        reimport_once_per_class(self, restore=True)
 
     def test_reads_the_real_fragment_header_attributes(self) -> None:
         import dpkt
@@ -908,7 +909,9 @@ class DPKTEngineReassemblyTests(unittest.TestCase):
     """
 
     def setUp(self) -> None:
-        reimport_once_per_class(self)
+        # Extracting resolves the descriptors in Extractor.__reassembly__ in place; a private
+        # import, put back on restore, keeps the shared ones lazy.
+        reimport_once_per_class(self, restore=True)
 
     def test_tcp_reassembly_is_the_captured_payload(self) -> None:
         import pcapkit
@@ -948,7 +951,9 @@ class DPKTTimestampTests(unittest.TestCase):
     """
 
     def setUp(self) -> None:
-        reimport_once_per_class(self)
+        # Extracting resolves the descriptors in Extractor.__traceflow__ in place; a private
+        # import, put back on restore, keeps the shared ones lazy.
+        reimport_once_per_class(self, restore=True)
 
     def test_the_engine_attaches_each_frames_capture_timestamp(self) -> None:
         import pcapkit

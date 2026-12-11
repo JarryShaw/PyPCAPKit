@@ -30,7 +30,7 @@ import unittest
 import warnings
 from unittest import mock
 
-from tests._support import purge_modules, reimport_once_per_class
+from tests._support import purge_modules
 from tests.toolkit.test_pypcapfile_unit import ipv6_frame, make_packet
 from tests.toolkit.test_pyshark_unit import FakePySharkPacket, LayerField
 
@@ -63,9 +63,6 @@ def engine_name(module: 'str') -> 'str':
 @unittest.skipUnless(HAS_RUNTIME, 'runtime dependencies not installed')
 class EngineNamePrefixTests(unittest.TestCase):
     """Each message is pinned whole, and its prefix is the engine's own name."""
-
-    def setUp(self) -> None:
-        reimport_once_per_class(self)
 
     def assertPrefixed(self, module: 'str', message: 'str') -> 'None':
         """``message`` leads with :mod:`pcapkit.toolkit.{module}`'s ``__engine_name__``."""

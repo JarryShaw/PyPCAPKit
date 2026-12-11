@@ -20,15 +20,13 @@ import struct
 import unittest
 from unittest import mock
 
-from tests._support import reimport_once_per_class
+from tests._support import HAS_SCAPY
 
 #: Test tier (#1958): hand-picked parse -> rebuild and make -> parse round trips.
 __tier__ = 'ALL'
 
 RUNTIME_DEPS = ('tbtrim', 'aenum', 'chardet', 'dictdumper')
 HAS_RUNTIME = all(importlib.util.find_spec(name) is not None for name in RUNTIME_DEPS)
-HAS_SCAPY = importlib.util.find_spec('scapy') is not None
-
 #: ``Ether()/IPv6(src='fe80::1', dst='ff02::5', nh=89)/OSPFv3_Hdr(src='1.1.1.1')
 #: /OSPFv3_Hello(intid=5, prio=1, options=0x13)``, as scapy builds it.
 FRAME = bytes.fromhex(
@@ -67,10 +65,9 @@ OSPFV1 = header24(1, autype=1, auth=b'password', body=b'four')
 
 
 class _OSPFTestCase(unittest.TestCase):
-    """A fresh :mod:`pcapkit` per class, and the helpers each case shares."""
+    """The helpers each case shares."""
 
     def setUp(self) -> None:
-        reimport_once_per_class(self)
         from pcapkit.const.ospf.packet import Packet
         from pcapkit.protocols.application.ospf.protocol import OSPF
         from pcapkit.utilities import config

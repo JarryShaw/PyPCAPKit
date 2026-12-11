@@ -16,7 +16,6 @@ import random
 import unittest
 import warnings
 
-from tests._support import reimport_once_per_class
 from tests.foundation import _roundtrip as wire
 
 #: Test tier (#1958): exercises bytes and struct edge cases, odd lengths and folding.
@@ -27,7 +26,6 @@ class InternetChecksumTests(unittest.TestCase):
     """:func:`internet_checksum` and :func:`compute_checksum`."""
 
     def setUp(self) -> None:
-        reimport_once_per_class(self)
         from pcapkit.corekit.checksum import internet as checksum
 
         self.checksum = checksum
@@ -62,7 +60,6 @@ class VerifyChecksumTests(unittest.TestCase):
     """:func:`verify_checksum` returns each :class:`ChecksumStatus` it can."""
 
     def setUp(self) -> None:
-        reimport_once_per_class(self)
         from pcapkit.corekit.checksum import internet as checksum
         from pcapkit.utilities.warnings import ChecksumWarning, ProtocolWarning
 

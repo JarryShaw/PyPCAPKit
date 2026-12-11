@@ -17,9 +17,12 @@ import contextvars
 from typing import TYPE_CHECKING
 
 if TYPE_CHECKING:
-    from typing import Optional
+    from typing import Any, Callable, Optional
 
-__all__ = ['beholding', 'frame_depth', 'frame_length', 'rebuilding']
+    from typing_extensions import Literal
+
+__all__ = ['beholding', 'constructing', 'frame_depth', 'frame_length', 'rebuilding', 'scapy_nd_option_reader',
+           'scapy_reads_captured']
 
 #: contextvars.ContextVar[bool]: Whether a layer that raises is discarded by its
 #: caller, as :func:`~pcapkit.corekit.decorators.beholder` replaces it and
@@ -28,6 +31,19 @@ __all__ = ['beholding', 'frame_depth', 'frame_length', 'rebuilding']
 #: <pcapkit.protocols.protocol.Protocol._parse_next_layer>` drops its warnings
 #: with it (:issue:`2308`).
 beholding = contextvars.ContextVar('pcapkit.utilities.contextvars.beholding', default=False)
+
+#: contextvars.ContextVar[str | None]: How the layer being read was built, for
+#: :func:`~pcapkit.utilities.conformance.nonconforming` (:issue:`3235`):
+#: ``'fields'`` by :meth:`Protocol.from_fields
+#: <pcapkit.protocols.protocol.Protocol.from_fields>` or a call of its class given
+#: no file, ``'data'`` by :meth:`Protocol.from_data
+#: <pcapkit.protocols.protocol.Protocol.from_data>`, and :data:`None` for a parse,
+#: which :meth:`Protocol.__post_init__
+#: <pcapkit.protocols.protocol.Protocol.__post_init__>` sets for a layer parsed
+#: inside either.
+constructing = contextvars.ContextVar(
+    'pcapkit.utilities.contextvars.constructing', default=None,
+)  # type: contextvars.ContextVar[Optional[Literal['fields', 'data']]]
 
 #: contextvars.ContextVar[int]: How many layers of the frame being dissected
 #: come before the next one :meth:`Protocol._parse_next_layer
@@ -56,3 +72,32 @@ frame_length = contextvars.ContextVar(
 #: which the payload's own parse then does not (:issue:`2711`); see
 #: :data:`~pcapkit.utilities.config.FRAME_LAYER_LIMIT`.
 rebuilding = contextvars.ContextVar('pcapkit.utilities.contextvars.rebuilding', default=False)
+
+#: contextvars.ContextVar[Callable[[Any], object] | None]: How
+#: :meth:`ICMPv6.unpack <pcapkit.protocols.internet.icmpv6.protocol.ICMPv6.unpack>`
+#: reads a Neighbor Discovery option, raising
+#: :exc:`~pcapkit.utilities.exceptions.ProtocolError` where pcapkit refuses it,
+#: while it reads a message held whole under
+#: :data:`~pcapkit.utilities.config.MIMIC` ``'scapy'``, so that the option list
+#: reads an RDNSS or Address List option of an even Length to its Length
+#: (:issue:`3498`), or one whose Length runs past the message to that Length,
+#: cut at the message's end (:issue:`3499`), where pcapkit refuses an option
+#: Scapy 2.8.0 reads past its whole addresses; :data:`None` outside such a read.
+#:
+#: .. versionadded:: 1.10.0
+scapy_nd_option_reader = contextvars.ContextVar(
+    'pcapkit.utilities.contextvars.scapy_nd_option_reader', default=None,
+)  # type: contextvars.ContextVar[Optional[Callable[[Any], object]]]
+
+#: contextvars.ContextVar[bool]: Whether, under
+#: :data:`~pcapkit.utilities.config.MIMIC` ``'scapy'``, the Neighbor Discovery
+#: options of an ICMPv6 message the capture cuts read as Scapy 2.8.0 reads the
+#: octets captured: false while :meth:`ICMPv6.unpack
+#: <pcapkit.protocols.internet.icmpv6.protocol.ICMPv6.unpack>` reads the message
+#: again with an RDNSS or Address List option's list to its Length, as unset
+#: reads it, where pcapkit refuses the octets the list leaves (:issue:`3450`),
+#: but cut at the capture where that Length runs past the message its frame
+#: declares (:issue:`3527`).
+#:
+#: .. versionadded:: 1.10.0
+scapy_reads_captured = contextvars.ContextVar('pcapkit.utilities.contextvars.scapy_reads_captured', default=True)

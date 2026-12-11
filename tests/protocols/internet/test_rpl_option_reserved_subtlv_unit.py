@@ -8,15 +8,12 @@ zero. The reader also rejected any ``Opt Data Len`` other than 4, although
 MUST be skipped.
 
 Every case builds its own octets in memory and reads no capture. The protocol
-classes are imported inside each test, after
-:func:`~tests._support.reimport_once_per_class`, as in
+classes are imported inside each test, as in
 :mod:`tests.protocols.link.test_ethernet_mac_roundtrip_unit`.
 
 """
 
 import unittest
-
-from tests._support import reimport_once_per_class
 
 #: One-option extension headers, next header 59, for each RPL option type.
 #: ``reserved``: flags octet 0x01, so only a reserved bit is set; RPLInstanceID
@@ -47,9 +44,6 @@ def _cases() -> 'list[tuple[str, int, bytes, int, bytes]]':
 
 class TestRPLOptionReservedAndSubTLVs(unittest.TestCase):
     """Pin reserved flag bits and sub-TLVs of the RPL option."""
-
-    def setUp(self) -> None:
-        reimport_once_per_class(self)
 
     def test_fixtures_are_whole_headers(self) -> None:
         for label, code, octets, _, _ in _cases():

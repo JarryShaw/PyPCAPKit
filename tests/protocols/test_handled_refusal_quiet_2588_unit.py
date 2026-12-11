@@ -9,8 +9,7 @@ When :func:`~pcapkit.corekit.decorators.beholder` keeps a refused next layer as
 records it, and the frame rebuilds byte for byte. Building the refused layer
 directly, with no fallback to handle it, stays loud.
 
-:mod:`pcapkit` is imported inside each test, after
-:func:`~tests._support.reimport_once_per_class`.
+:mod:`pcapkit` is imported inside each test.
 
 """
 
@@ -18,8 +17,9 @@ import struct
 import sys
 import threading
 import unittest
+from unittest import mock
 
-from tests._support import install_hook_sentinels, reimport_once_per_class
+from tests._support import install_hook_sentinels
 from tests.utilities._harness import capture
 
 #: Test tier (#1958): exercises threading, locking or warning and exception hooks, which
@@ -48,10 +48,18 @@ class TestHandledRefusalIsQuiet(unittest.TestCase):
     """Pin that a refusal a next-layer fallback handles logs nothing and hooks nothing."""
 
     def setUp(self) -> None:
-        reimport_once_per_class(self)
         # NOTE: Imported before the sentinels go in, since importing pcapkit
         # outside development mode installs tbtrim's hook itself.
         import pcapkit  # pylint: disable=import-outside-toplevel,unused-import
+        from pcapkit.utilities import exceptions  # pylint: disable=import-outside-toplevel
+
+        # A loud error records the stand-ins as the hooks it delegates to, which would outlive
+        # the test on the shared import; put back the ones recorded before it.
+        saved = {name: getattr(exceptions, name)
+                 for name in ('_previous_excepthook', '_previous_threading_excepthook')}
+        patcher = mock.patch.multiple(exceptions, **saved)
+        patcher.start()
+        self.addCleanup(patcher.stop)
         self.sentinels = install_hook_sentinels(self)
 
     def assert_hooks_untouched(self) -> None:

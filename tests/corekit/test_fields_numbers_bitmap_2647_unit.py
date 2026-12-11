@@ -6,15 +6,12 @@ byte order first, so a subfield may cross an octet boundary of a little-endian
 word. The bits no subfield names are kept in place, under a remainder, as a
 member of a flag enumeration where one is given, or under ``__unnamed__``.
 
-Each test imports :mod:`pcapkit` itself, after
-:func:`~tests._support.reimport_once_per_class`.
+Each test imports :mod:`pcapkit` itself.
 
 """
 
 import enum
 import unittest
-
-from tests._support import reimport_once_per_class
 
 #: Test tier (#1958): hand-picked cases of one field type.
 __tier__ = 'ALL'
@@ -29,9 +26,6 @@ class Known(enum.IntFlag):
 
 class TestBitmapField(unittest.TestCase):
     """Pin the split, the remainder and the refusals."""
-
-    def setUp(self) -> None:
-        reimport_once_per_class(self)
 
     def _schema(self, **kwargs):  # type: ignore[no-untyped-def]
         from pcapkit.corekit.fields.numbers import BitmapField, UInt8Field

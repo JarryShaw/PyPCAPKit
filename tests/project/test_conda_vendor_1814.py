@@ -43,6 +43,8 @@ import zipfile
 from typing import TYPE_CHECKING
 from unittest import mock
 
+from tests._support import scale_timeout
+
 try:
     import tomllib
 except ImportError:  # pragma: no cover
@@ -114,7 +116,7 @@ class PackageDataTests(unittest.TestCase):
             out = pathlib.Path(temp) / 'dist'
             out.mkdir()
             result = subprocess.run([sys.executable, '-c', BUILD, str(out)], cwd=stub,  # nosec
-                                    capture_output=True, text=True, check=False, timeout=300)
+                                    capture_output=True, text=True, check=False, timeout=scale_timeout(300))
             self.assertEqual(result.returncode, 0, result.stdout + result.stderr)
             wheel = out / result.stdout.strip().splitlines()[-1]
             with zipfile.ZipFile(wheel) as archive:
@@ -391,7 +393,7 @@ class SmokeTests(unittest.TestCase):
         with tempfile.TemporaryDirectory() as temp:
             package = self.package(temp, files)
             result = subprocess.run([sys.executable, str(SCRIPT), '--smoke', str(package)],  # nosec
-                                    capture_output=True, text=True, check=False, timeout=120)
+                                    capture_output=True, text=True, check=False, timeout=scale_timeout(120))
         return result.returncode, result.stdout + result.stderr
 
     #: ``bundle`` reads its data on first use, as chardet reads its models, so a

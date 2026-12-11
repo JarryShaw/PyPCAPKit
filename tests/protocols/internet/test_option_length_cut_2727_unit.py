@@ -18,7 +18,7 @@ Alert's does. A length on the wire too short is refused with a ``ProtocolError``
 which a handled refusal keeps quiet (#2588), where a ``FieldValueError`` logged.
 
 Every case builds its own octets and reads no capture. Classes are imported inside
-each test, after :func:`~tests._support.reimport_once_per_class`.
+each test.
 
 """
 
@@ -28,7 +28,7 @@ import unittest
 import warnings
 from typing import TYPE_CHECKING
 
-from tests._support import reimport_once_per_class, time_limit
+from tests._support import time_limit
 from tests.utilities._harness import capture
 
 if TYPE_CHECKING:
@@ -101,9 +101,6 @@ def variants() -> 'list[tuple[Any, dict[str, Any]]]':
 
 class OptionLengthCutTests(unittest.TestCase):
     """Pin a cut before an option's ``Opt Data Len`` as a quiet short read."""
-
-    def setUp(self) -> None:
-        reimport_once_per_class(self)
 
     def headers(self) -> 'list[tuple[Any, int, Any]]':
         """HOPOPT and IPv6-Opts, with the next header code IPv6 gives each and the
@@ -314,9 +311,6 @@ class OptionLengthCutTests(unittest.TestCase):
 
 class SchemaShortReadContextTests(unittest.TestCase):
     """Pin the short read ``Schema.unpack`` gives the fields after it."""
-
-    def setUp(self) -> None:
-        reimport_once_per_class(self)
 
     def test_fields_after_the_end_of_the_data_are_told(self) -> None:
         from pcapkit.corekit.fields.misc import ForwardMatchField, SchemaField

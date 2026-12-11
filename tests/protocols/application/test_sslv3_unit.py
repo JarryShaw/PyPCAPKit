@@ -12,8 +12,6 @@ import importlib
 import importlib.util
 import unittest
 
-from tests._support import reimport_once_per_class
-
 RUNTIME_DEPS = ('tbtrim', 'aenum', 'chardet', 'dictdumper')
 HAS_RUNTIME = all(importlib.util.find_spec(name) is not None for name in RUNTIME_DEPS)
 
@@ -25,9 +23,6 @@ SSLV3_ALERT = bytes.fromhex('15' '0300' '0002' '01' '00')
 @unittest.skipUnless(HAS_RUNTIME, 'runtime dependencies not installed')
 class SSLv3ModuleTests(unittest.TestCase):
     """``SSLv3`` lives in its own module and keeps TLS's behaviour."""
-
-    def setUp(self) -> None:
-        reimport_once_per_class(self)
 
     def test_sslv3_is_defined_in_its_own_module(self) -> None:
         from pcapkit.protocols.application.sslv3.protocol import SSLv3

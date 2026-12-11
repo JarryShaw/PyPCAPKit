@@ -53,7 +53,9 @@ class PlistKeyEscapingTests(unittest.TestCase):
     """The reports of :file:`test.pcapng`, one per output format."""
 
     def setUp(self) -> None:
-        reimport_once_per_class(self)
+        # Extracting resolves the descriptors in Extractor.__output__ in place; a private
+        # import, put back on restore, keeps the shared ones lazy.
+        reimport_once_per_class(self, restore=True)
 
         tmpdir = tempfile.TemporaryDirectory(prefix='pcapkit-772-')
         self.addCleanup(tmpdir.cleanup)

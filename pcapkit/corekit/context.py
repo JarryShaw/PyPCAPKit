@@ -82,6 +82,16 @@ class ProtocolContext(metaclass=abc.ABCMeta):
         implementation below prints the class name and the protocol names
         only, and is safe in that respect.
 
+    Note:
+        A context may also hold state its protocol updates as it parses, as
+        the Security Associations of an
+        :class:`~pcapkit.protocols.internet.esp.protocol.ESPContext` move
+        their windows under Extended Sequence Numbers. A
+        :class:`ContextRegistry` holds contexts by reference, and
+        :meth:`ContextRegistry.make` copies the mapping but not the contexts,
+        so every layer, and every extraction given the same instance, shares
+        that state.
+
     """
 
     @classmethod

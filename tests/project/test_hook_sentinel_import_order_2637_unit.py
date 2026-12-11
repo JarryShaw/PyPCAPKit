@@ -17,10 +17,16 @@ This module is unit-tier: it parses source and never imports the package.
 from __future__ import annotations
 
 import ast
+import os
+import pathlib
+import shutil
 import sys
+import tempfile
+import textwrap
 import threading
 import unittest
 from typing import TYPE_CHECKING
+from unittest import mock
 
 from tests._support import install_hook_sentinels
 from tests._tiers import ROOT
@@ -30,10 +36,6 @@ if TYPE_CHECKING:
 
 #: Directory scanned for test classes.
 TESTS = ROOT / 'tests'
-
-#: Fewest methods the scan must see both re-importing and installing a
-#: sentinel, so that a scan that silently matches nothing cannot pass.
-MIN_METHODS = 4
 
 #: The hook slots a sentinel is installed into.
 HOOKS = frozenset({('sys', 'excepthook'), ('threading', 'excepthook')})
@@ -121,18 +123,40 @@ def scan(source: str) -> 'tuple[int, list[tuple[str, int]]]':
     return pairing, offending
 
 
+def scan_tree() -> 'tuple[list[pathlib.Path], int, list[str]]':
+    """:func:`scan` over every module under :data:`TESTS`.
+
+    Returns:
+        The modules read, the number of methods that purge and then set a hook,
+        and ``path:line qualified name`` for each of them that sets it too early,
+        the path relative to :data:`ROOT`.
+
+    """
+    read, pairing, found = [], 0, []  # type: list[pathlib.Path], int, list[str]
+    for path in sorted(TESTS.rglob('*.py')):
+        count, offending = scan(path.read_text(encoding='utf-8'))
+        read.append(path)
+        pairing += count
+        found.extend(f'{path.relative_to(ROOT).as_posix()}:{line} {name}' for name, line in offending)
+    return read, pairing, found
+
+
+def _listing() -> 'list[pathlib.Path]':
+    """Every ``*.py`` file under :file:`tests/`, none excluded, listed apart from the scan's own walk."""
+    return sorted(pathlib.Path(top, name) for top, _, names in os.walk(ROOT / 'tests')
+                  for name in names if name.endswith('.py'))
+
+
 class HookSentinelImportOrderTests(unittest.TestCase):
     """The tree-wide check, and the detector's own edges."""
 
     maxDiff = None
 
     def test_no_sentinel_precedes_the_import(self) -> None:
-        pairing, found = 0, []
-        for path in sorted(TESTS.rglob('*.py')):
-            count, offending = scan(path.read_text(encoding='utf-8'))
-            pairing += count
-            found.extend(f'{path.relative_to(ROOT).as_posix()}:{line} {name}' for name, line in offending)
-        self.assertGreaterEqual(pairing, MIN_METHODS, 'the scan found too few methods to be trusted')
+        read, _, found = scan_tree()
+        # NOTE: the tree need hold no method pairing a purge with a sentinel (#3547), so this
+        # checks that the walk read every module; TreeScanTests checks what it finds.
+        self.assertEqual(read, _listing(), 'the scan skipped modules under tests/')
         self.assertEqual(found, [], 'import pcapkit before installing the sentinels (GitHub issue #2637)')
 
     def test_detector_edges(self) -> None:
@@ -171,6 +195,50 @@ class HookSentinelImportOrderTests(unittest.TestCase):
         self.assertEqual(installed, sentinels)
         self.assertTrue(set(sentinels).isdisjoint(saved))
         self.assertEqual(restored, saved)
+
+
+class TreeScanTests(unittest.TestCase):
+    """:func:`scan_tree` finds a pairing and reports an early sentinel by path.
+
+    It writes its modules under a temporary :file:`tests/`, at which :data:`ROOT`
+    and :data:`TESTS` are pointed.
+
+    """
+
+    #: Relative path -> source: a sentinel installed before the import, in a
+    #: subdirectory, and one installed after it.
+    MODULES = {
+        'tests/nested/test_early.py': textwrap.dedent(f'''
+            class T:
+                def setUp(self):
+                    reimport_once_per_class(self)
+                    {HELPER}(self)
+                    import pcapkit
+        '''),
+        'tests/test_late.py': textwrap.dedent('''
+            class U:
+                def setUp(self):
+                    purge_modules(['pcapkit'])
+                    import pcapkit
+                    sys.excepthook = sentinel
+        '''),
+    }
+
+    def setUp(self) -> None:
+        root = pathlib.Path(tempfile.mkdtemp(prefix='pcapkit-2637-')).resolve()
+        self.addCleanup(shutil.rmtree, root, ignore_errors=True)
+        for relative, source in self.MODULES.items():
+            path = root / relative
+            path.parent.mkdir(parents=True, exist_ok=True)
+            path.write_text(source, encoding='utf-8')
+        self.root = root
+        patcher = mock.patch.dict(globals(), ROOT=root, TESTS=root / 'tests')
+        patcher.start()
+        self.addCleanup(patcher.stop)
+
+    def test_the_walk_counts_both_and_flags_the_early_one(self) -> None:
+        self.assertEqual(scan_tree(), ([self.root / relative for relative in sorted(self.MODULES)], 2,
+                                       ['tests/nested/test_early.py:5 T.setUp']))
 
 
 if __name__ == '__main__':

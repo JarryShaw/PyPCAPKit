@@ -13,17 +13,12 @@ from __future__ import annotations
 import importlib.util
 import unittest
 
-from tests._support import reimport_once_per_class
-
 RUNTIME_DEPS = ('tbtrim', 'aenum', 'chardet', 'dictdumper')
 HAS_RUNTIME = all(importlib.util.find_spec(name) is not None for name in RUNTIME_DEPS)
 
 
 @unittest.skipUnless(HAS_RUNTIME, 'runtime dependencies not installed')
 class ApplicationDispatchUnitTests(unittest.TestCase):
-    def setUp(self) -> None:
-        reimport_once_per_class(self)
-
     @staticmethod
     def _protocol_class(proto: int | None):
         """An :class:`Application` whose ``read`` dispatches the rest on ``proto``, or not at all."""

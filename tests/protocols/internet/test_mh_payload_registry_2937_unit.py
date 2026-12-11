@@ -12,18 +12,15 @@ A format octet its RFC rules out warns and keeps the payload raw, and the
 register one.
 
 Every case builds its own octets in memory and reads no capture; the protocol
-classes are imported inside each test, after
-:func:`~tests._support.reimport_once_per_class`.
+classes are imported inside each test.
 
 """
-# Deferring these is the design: each build runs after the per-class re-import.
+# Deferring these is the design: each build runs on the import live at the time.
 # pylint: disable=import-outside-toplevel
 
 import unittest
 import warnings
 from typing import TYPE_CHECKING
-
-from tests._support import reimport_once_per_class
 
 if TYPE_CHECKING:
     from typing import Any
@@ -117,9 +114,6 @@ class _Records:
 
 class MHPayloadRegistryTests(unittest.TestCase):
     """The payload registries, their RFC check and their registrars."""
-
-    def setUp(self) -> None:
-        reimport_once_per_class(self)
 
     def test_the_registries_hold_exactly_the_formats_the_rfcs_define(self) -> None:
         from pcapkit.const.mh.option import Option

@@ -28,7 +28,6 @@ import warnings
 from typing import TYPE_CHECKING
 from unittest import mock
 
-from tests._support import reimport_once_per_class
 from tests.foundation import _roundtrip as wire
 from tests.protocols._rebuild import Logged
 
@@ -98,7 +97,6 @@ class ReportCountCutTests(unittest.TestCase):
     """A Report the data ends before its counted records is cut, wherever the cut falls."""
 
     def setUp(self) -> None:
-        reimport_once_per_class(self)
         from pcapkit.corekit.checksum.internet import ChecksumStatus
         from pcapkit.protocols.internet.igmpv3.protocol import IGMPv3
         from pcapkit.protocols.internet.ipv4.protocol import IPv4
@@ -212,7 +210,8 @@ class ReportCountCutTests(unittest.TestCase):
 
     def test_inside_a_frame_the_count_sizes_nothing(self) -> None:
         # Behind IPv4, whose length says where the message ends, a whole message whose
-        # count overstates its records is read as it was, not as a cut (#2711).
+        # count overstates its records is read as it was, not as a cut (#2711), and warned
+        # of as a count past the message (#3458).
         for count in (2, 100, 0xFFFF):
             msg = report(record(1), count=count)
             with self.subTest(count=count), _reported() as (logged, _):
@@ -220,7 +219,8 @@ class ReportCountCutTests(unittest.TestCase):
             self.assertIsInstance(layer, self.IGMPv3)
             self.assertIsNone(layer.info.get('__short_read__'))
             self.assertEqual((len(layer.info.records), layer.info.num_group_records), (1, count))
-            self.assertEqual(logged, [])
+            self.assertEqual(logged, [f'logged: IGMPv3: [TypeNo 34] invalid num_group_records: {count} group record(s) '
+                                      f'run past the {len(msg)} octet(s) of the message'])
 
     def test_a_whole_report_is_verified(self) -> None:
         for label, records in SHAPES.items():

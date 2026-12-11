@@ -22,8 +22,6 @@ import importlib.util
 import unittest
 import unittest.mock
 
-from tests._support import reimport_once_per_class
-
 RUNTIME_DEPS = ('tbtrim', 'aenum', 'chardet', 'dictdumper')
 HAS_RUNTIME = all(importlib.util.find_spec(name) is not None for name in RUNTIME_DEPS)
 
@@ -37,9 +35,6 @@ SETTINGS = bytes.fromhex('000000040000000000')
 @unittest.skipUnless(HAS_RUNTIME, 'runtime dependencies not installed')
 class StartLinePredicateTests(unittest.TestCase):
     """``http.test_start_line`` classifies a payload as HTTP/1.* or not."""
-
-    def setUp(self) -> None:
-        reimport_once_per_class(self)
 
     def test_accepts_a_request_line(self) -> None:
         """A ``request-line``: method, request target, HTTP version."""

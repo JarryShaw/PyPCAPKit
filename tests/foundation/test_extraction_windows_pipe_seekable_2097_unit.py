@@ -21,7 +21,7 @@ import threading
 import unittest
 import warnings
 
-from tests._support import reimport_once_per_class, scale_timeout
+from tests._support import scale_timeout
 
 #: Test tier (#1958): exercises stream semantics, which differ by interpreter.
 __tier__ = 'ALL'
@@ -72,9 +72,6 @@ class LyingPipe(io.RawIOBase):
 @unittest.skipUnless(HAS_RUNTIME, 'pcapkit runtime dependencies are not installed')
 class TestPipeClaimingToSeek(unittest.TestCase):
     """Every frame from a pipe whose ``seekable()`` lies, as from a path."""
-
-    def setUp(self) -> None:
-        reimport_once_per_class(self)
 
     def extract(self, fin: 'object') -> 'list[bytes]':
         import pcapkit  # pylint: disable=import-outside-toplevel

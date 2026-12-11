@@ -1,5 +1,5 @@
 # -*- coding: utf-8 -*-
-"""An unfragmented datagram whose BUFID is already buffered is reported.
+"""An unfragmented datagram whose BUFID is already buffered, as each RFC handles it.
 
 GitHub issue #2270. A datagram with fragment offset zero and **MF** clear whose
 BUFID matched a buffered one submitted that buffer and returned, so the datagram
@@ -7,28 +7,24 @@ itself was never reported. IPv6 inherited this, so a colliding atomic fragment
 also flushed the datagram being reassembled, and its final fragment then opened
 a buffer of its own that never completed.
 
-:rfc:`791#section-3.2` flushes the buffer and then submits the datagram, so
-IPv4 reports both, the flushed one incomplete. :rfc:`6946#section-4` says an
-atomic fragment is processed in isolation and the queued fragments are not
-discarded, so IPv6 reports the atomic fragment alone and still completes the
-datagram it interrupted.
+:rfc:`791#section-3.2` releases the buffer a whole IPv4 datagram's BUFID names,
+so IPv4 reports the datagram it interrupted incomplete, and that datagram's final
+fragment opens a buffer of its own (#3231); the whole datagram is not reported
+(#2961). :rfc:`6946#section-4` says an atomic fragment is processed in isolation
+and the queued fragments are not discarded, so IPv6 reports the atomic fragment
+alone and still completes the datagram it interrupted.
 
 Every case builds its fragments in memory and reads no capture. Classes are
-imported inside each test, after :func:`~tests._support.reimport_once_per_class`.
+imported inside each test.
 
 """
 
 from ipaddress import ip_address
 import unittest
 
-from tests._support import reimport_once_per_class
-
 
 class TestIPReassemblyUnfragmentedBufidCollision(unittest.TestCase):
-    """Pin that an unfragmented datagram sharing a buffered BUFID is reported."""
-
-    def setUp(self) -> None:
-        reimport_once_per_class(self)
+    """Pin what an unfragmented datagram sharing a buffered BUFID does to that buffer."""
 
     def _packet(self, *, v6: bool, num: int, fo: int, mf: bool, payload: bytes):
         """A fragment of the one BUFID every case shares."""
@@ -48,19 +44,21 @@ class TestIPReassemblyUnfragmentedBufidCollision(unittest.TestCase):
             reasm(packet)
         return reasm, [(datagram.index, datagram.completed, datagram.payload) for datagram in reasm.datagram]
 
-    def test_ipv4_flushes_the_buffer_and_reports_the_datagram(self) -> None:
+    def test_ipv4_unfragmented_datagram_releases_the_buffer(self) -> None:
         from pcapkit.foundation.reassembly.data import Completion
         from pcapkit.foundation.reassembly.ipv4.reassembly import IPv4
 
         packets = [self._packet(v6=False, num=1, fo=0, mf=True, payload=b'A' * 16),
-                   self._packet(v6=False, num=2, fo=0, mf=False, payload=b'B' * 16)]
+                   self._packet(v6=False, num=2, fo=0, mf=False, payload=b'B' * 16),
+                   self._packet(v6=False, num=3, fo=16, mf=False, payload=b'C' * 16)]
         for strict in (True, False):
             with self.subTest(strict=strict):
                 reasm, datagrams = self._reassemble(IPv4, packets, strict)
-                flushed = (b'A' * 16,) if strict else b'A' * 16
-                self.assertEqual(datagrams, [((1,), Completion.PARTIAL, flushed),
-                                             ((2,), Completion.COMPLETE, b'B' * 16)])
-                self.assertEqual(reasm._buffer, {})
+                # the buffer still held is fetched ahead of the one released
+                first, last = ((b'A' * 16,), (b'C' * 16,)) if strict else (b'A' * 16, bytes(16) + b'C' * 16)
+                self.assertEqual(datagrams, [((3,), Completion.PARTIAL, last),
+                                             ((1,), Completion.PARTIAL, first)])
+                self.assertEqual(list(reasm._buffer), [packets[2].bufid])
 
     def test_ipv6_atomic_fragment_leaves_the_buffer_alone(self) -> None:
         from pcapkit.foundation.reassembly.data import Completion

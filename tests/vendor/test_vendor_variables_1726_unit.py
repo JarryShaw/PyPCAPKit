@@ -54,7 +54,10 @@ class _VendorCase(unittest.TestCase):
     """A fresh import of :mod:`pcapkit.vendor.default` from this checkout."""
 
     def setUp(self) -> None:
-        reimport_once_per_class(self)
+        # Reloading pcapkit.vendor.default makes a new Vendor, which the crawlers
+        # already imported do not subclass; a private import, put back on restore,
+        # leaves the shared one theirs.
+        reimport_once_per_class(self, restore=True)
 
         import pcapkit.vendor.default as default
         from pcapkit.utilities.warnings import ConfigWarning

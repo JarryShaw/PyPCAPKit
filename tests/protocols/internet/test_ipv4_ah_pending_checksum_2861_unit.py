@@ -24,7 +24,7 @@ import unittest
 import warnings
 from unittest import mock
 
-from tests._support import install_hook_sentinels, reimport_once_per_class
+from tests._support import install_hook_sentinels
 from tests.foundation import _roundtrip as wire
 from tests.utilities._harness import capture
 
@@ -63,7 +63,6 @@ class PendingChecksumTestCase(unittest.TestCase):
     """Imports, the upper layers from the registry, and helpers the tests share."""
 
     def setUp(self) -> None:
-        reimport_once_per_class(self)
         from pcapkit.const.ipv4.option_number import OptionNumber
         from pcapkit.corekit.checksum.internet import ChecksumStatus
         from pcapkit.protocols.internet.ah.protocol import AH

@@ -44,7 +44,7 @@ import subprocess
 import sys
 import unittest
 
-from tests._support import sample_path
+from tests._support import HAS_SCAPY, sample_path, scale_timeout
 
 #: Test tier (#1958): drives Scapy, whose installable releases vary by interpreter; the
 #: integration and pypcap-parity legs install it on every interpreter, and a test leg
@@ -57,8 +57,6 @@ ROOT = pathlib.Path(__file__).resolve().parents[3]
 
 RUNTIME_DEPS = ('tbtrim', 'aenum', 'chardet', 'dictdumper')
 HAS_RUNTIME = all(importlib.util.find_spec(name) is not None for name in RUNTIME_DEPS)
-HAS_SCAPY = importlib.util.find_spec('scapy') is not None
-
 #: Marker the child prefixes its one JSON line with. `Scapy`_ writes to stderr on
 #: an unmapped link type and :mod:`pcapkit` warns on EOF, so the result is picked
 #: out by prefix rather than by assuming a clean stream.
@@ -111,7 +109,7 @@ class ScapyLayerRegistryTests(unittest.TestCase):
         """
         completed = subprocess.run(
             [sys.executable, '-c', CHILD, capture],
-            capture_output=True, text=True, timeout=300, check=False,
+            capture_output=True, text=True, timeout=scale_timeout(300), check=False,
         )
         self.assertEqual(
             completed.returncode, 0,

@@ -49,7 +49,7 @@ import importlib.util
 import struct
 import unittest
 
-from tests._support import reimport_once_per_class, sample_path
+from tests._support import sample_path
 
 RUNTIME_DEPS = ('tbtrim', 'aenum', 'chardet', 'dictdumper')
 HAS_RUNTIME = all(importlib.util.find_spec(name) is not None for name in RUNTIME_DEPS)
@@ -165,9 +165,6 @@ def pcapng_packet_lengths(raw: 'bytes') -> 'list[tuple[int, int]]':
 class PcapFrameLengthRuntimeTests(unittest.TestCase):
     """#618, on the classic-PCAP reader -- the one that was wrong."""
 
-    def setUp(self) -> None:
-        reimport_once_per_class(self)
-
     def frames(self, name: 'str') -> 'tuple[bytes, list]':
         """Read a fixture's octets and the frames :mod:`pcapkit` parses from it.
 
@@ -277,9 +274,6 @@ class PcapngFrameLengthRuntimeTests(unittest.TestCase):
 
     """
 
-    def setUp(self) -> None:
-        reimport_once_per_class(self)
-
     def blocks(self) -> 'tuple[bytes, list]':
         """Read ``test.pcapng``'s octets and the packet blocks parsed from it.
 
@@ -357,9 +351,6 @@ class ReadersAgreeRuntimeTests(unittest.TestCase):
     it.
 
     """
-
-    def setUp(self) -> None:
-        reimport_once_per_class(self)
 
     def test_a_truncated_frame_reads_alike_whichever_container_it_came_from(self) -> None:
         """One caller, two capture formats, one meaning per attribute.

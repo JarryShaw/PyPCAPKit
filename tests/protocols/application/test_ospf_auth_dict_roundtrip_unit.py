@@ -18,8 +18,6 @@ import importlib.util
 import struct
 import unittest
 
-from tests._support import reimport_once_per_class
-
 #: Test tier (#1958): hand-picked round-trip cases, not a sweep.
 __tier__ = 'ALL'
 
@@ -53,9 +51,6 @@ PACKETS = {
 @unittest.skipUnless(HAS_RUNTIME, 'runtime dependencies not installed')
 class TestOSPFAuthDictRoundTrip(unittest.TestCase):
     """Pin the dict-form rebuild of the Authentication field."""
-
-    def setUp(self) -> None:
-        reimport_once_per_class(self)
 
     def test_from_data_rebuilds_dict_form_byte_for_byte(self) -> None:
         from pcapkit.protocols.application.ospf.protocol import OSPF

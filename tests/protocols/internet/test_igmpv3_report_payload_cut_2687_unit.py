@@ -14,8 +14,6 @@ Every case builds its own octets.
 import unittest
 import warnings
 
-from tests._support import reimport_once_per_class
-
 #: A ``MODE_IS_INCLUDE`` record for 239.1.1.1 with the one source 10.0.0.1.
 RECORD = bytes.fromhex('01000001' 'ef010101' '0a000001')
 
@@ -36,9 +34,6 @@ SHAPES = (
 class ReportPayloadCutTests(unittest.TestCase):
     """At every cut inside the Additional Data, with the message's own length
     declared and one past it (#2687)."""
-
-    def setUp(self) -> None:
-        reimport_once_per_class(self)
 
     def cases(self):
         """Yield ``(case, declared, cut, records_end)`` for every cut inside the Additional Data."""

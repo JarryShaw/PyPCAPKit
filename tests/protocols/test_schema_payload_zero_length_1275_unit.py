@@ -8,21 +8,16 @@ taken as "unset" and the payload swallowed every octet after it, leaving the
 following fields to be zero-filled.
 
 Every case builds its own octets in memory and reads no capture. Classes are
-imported inside each test, after :func:`~tests._support.reimport_once_per_class`.
+imported inside each test.
 
 """
 
 import io
 import unittest
 
-from tests._support import reimport_once_per_class
-
 
 class TestPayloadFieldZeroLength(unittest.TestCase):
     """Pin the split between a zero-length payload and the fields after it."""
-
-    def setUp(self) -> None:
-        reimport_once_per_class(self)
 
     def _schema(self) -> 'type':
         from pcapkit.corekit.fields.misc import PayloadField

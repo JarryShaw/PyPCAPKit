@@ -12,15 +12,12 @@ each with byte-exact round trips both ways, and each multi-bit field
 radiotap header. The Radiotap side of the dispatch is covered in
 ``test_radiotap_unit.py``.
 
-Each test imports :mod:`pcapkit` itself, after
-:func:`~tests._support.reimport_once_per_class`.
+Each test imports :mod:`pcapkit` itself.
 
 """
 
 import unittest
 import warnings
-
-from tests._support import reimport_once_per_class
 
 #: Six distinct addresses, ``01:01:01:01:01:01`` to ``06:06:06:06:06:06``.
 ADDR = tuple(bytes([n]) * 6 for n in range(1, 7))
@@ -89,9 +86,6 @@ WIDEST = (
 
 class TestIEEE802_11(unittest.TestCase):
     """Pin the IEEE 802.11 MAC header layer, alone."""
-
-    def setUp(self) -> None:
-        reimport_once_per_class(self)
 
     def _parse(self, raw: bytes):  # type: ignore[no-untyped-def]
         from pcapkit.protocols.link.ieee802_11.protocol import IEEE802_11
@@ -478,9 +472,6 @@ class TestIEEE802_11WidestValues(unittest.TestCase):
     radiotap header at the widest value its width allows and at one past
     it."""
 
-    def setUp(self) -> None:
-        reimport_once_per_class(self)
-
     def test_widest_value_builds_and_parses_back(self) -> None:
         """All ones lands on the field's own bits and reads back whole, and
         both layers rebuild the octets from their info."""
@@ -513,9 +504,6 @@ class TestIEEE802_11WidestValues(unittest.TestCase):
 
 class TestIEEE802_11Registries(unittest.TestCase):
     """The Table 9-1 registries resolve a reserved value under its bare label."""
-
-    def setUp(self) -> None:
-        reimport_once_per_class(self)
 
     def test_reserved_subtypes(self) -> None:
         from pcapkit.const.ieee802_11.control_subtype import ControlSubtype

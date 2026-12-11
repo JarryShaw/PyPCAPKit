@@ -22,8 +22,7 @@ turns the module red. Malformed inputs a protocol is entitled to refuse go in
 ``REJECTED`` instead, with the exception they raise.
 
 Nothing here imports :mod:`pcapkit` at module level: classes are named by
-dotted path and resolved inside each test, after
-:func:`~tests._support.reimport_once_per_class`, for the reason
+dotted path and resolved inside each test, for the reason
 :mod:`tests.protocols.link.test_ethernet_mac_roundtrip_unit` gives.
 
 """
@@ -37,7 +36,7 @@ import unittest
 import warnings
 from typing import TYPE_CHECKING, NamedTuple
 
-from tests._support import reimport_once_per_class, time_limit
+from tests._support import time_limit
 
 if TYPE_CHECKING:
     from typing import Any, Optional
@@ -227,7 +226,6 @@ class EdgeRoundTripBase(unittest.TestCase):
             self.skipTest('base class')
         if not HAS_RUNTIME:
             self.skipTest('runtime dependencies not installed')
-        reimport_once_per_class(self)
 
     # -- helpers ----------------------------------------------------------
 
@@ -270,10 +268,8 @@ class EdgeRoundTripBase(unittest.TestCase):
                 f'detail was {outcome.detail!r}')
 
     def _run(self, func: 'Any', case: 'Any') -> 'Outcome':
-        # Import before arming the deadline (#1736). ``setUp`` purges
-        # :mod:`pcapkit`, so the class's first case would otherwise carry the
-        # whole package import -- a hundred times the case itself -- and a
-        # loaded runner timed that import out, not the case.
+        # Resolve before arming the deadline (#1736): the first case may import
+        # its protocol module, and the deadline times the case, not that import.
         resolve(case.cls)
         try:
             with time_limit(CASE_TIMEOUT):

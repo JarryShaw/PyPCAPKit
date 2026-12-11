@@ -14,8 +14,6 @@ import tempfile
 import unittest
 import warnings
 
-from tests._support import reimport_once_per_class
-
 #: An IPv4 header (DF clear, protocol UDP) and an 8-octet UDP header.
 IPV4 = (bytes.fromhex('4500001c00010000401100000a0000010a000002')
         + bytes.fromhex('3039003500080000'))
@@ -61,9 +59,6 @@ def _extract(record: bytes, linktype: int, protocol: 'object' = None) -> 'str':
 
 class TestLinuxSLLSelector(unittest.TestCase):
     """Pin :meth:`id` and :attr:`alias`, and the selectors they drive."""
-
-    def setUp(self) -> None:
-        reimport_once_per_class(self)
 
     def test_id_and_alias_values(self) -> None:
         from pcapkit.protocols.link.linux_sll.protocol import LinuxSLL

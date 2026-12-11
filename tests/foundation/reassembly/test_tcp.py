@@ -5,8 +5,6 @@ from ipaddress import ip_address
 import sys
 import unittest
 
-from tests._support import reimport_once_per_class
-
 #: Test tier (#1958): the representative smoke slice for its package's main parse and
 #: build paths.
 __tier__ = 'ALL'
@@ -24,9 +22,6 @@ ISN = 0xC0DE1234
 
 @unittest.skipUnless(HAS_RUNTIME, 'runtime dependencies not installed')
 class TCPReassemblyTests(unittest.TestCase):
-    def setUp(self) -> None:
-        reimport_once_per_class(self)
-
     def _bufid(self):
         return (ip_address('192.0.2.1'), 12345, ip_address('198.51.100.2'), 443)
 
@@ -281,9 +276,6 @@ class TCPReassemblyCoordinateTests(unittest.TestCase):
     between the toolkits and the reassembler, not just the reassembler.
 
     """
-
-    def setUp(self) -> None:
-        reimport_once_per_class(self)
 
     def _bufid(self):
         return (ip_address('192.0.2.1'), 12345, ip_address('198.51.100.2'), 443)
@@ -650,9 +642,6 @@ class TCPReassemblyConflictTests(unittest.TestCase):
     starts from verbatim.
 
     """
-
-    def setUp(self) -> None:
-        reimport_once_per_class(self)
 
     def _bufid(self):
         return (ip_address('192.0.2.1'), 12345, ip_address('198.51.100.2'), 443)

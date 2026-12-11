@@ -69,7 +69,7 @@ ND_DESTINATION = bytes.fromhex('20010db8' + '0' * 22 + '01')
 
 #: ICMPv6 type -> the data model it parses into, and its body after the 4-octet
 #: header (:rfc:`4443#section-3`, :rfc:`4443#section-4`, :rfc:`2710#section-3`,
-#: :rfc:`9777#section-5`, :rfc:`4861#section-4`).
+#: :rfc:`9777#section-5`, :rfc:`4861#section-4`, :rfc:`3122#section-2`).
 ICMPV6 = {
     1: ('DestinationUnreachable', bytes(4) + QUOTED6),        # 4 unused octets
     2: ('PacketTooBig', (1280).to_bytes(4, 'big') + QUOTED6),  # 32-bit MTU
@@ -90,6 +90,11 @@ ICMPV6 = {
     136: ('NeighborAdvertisement', bytes.fromhex('c0000000') + ND_TARGET + b'\x02' + ND_LLA[1:]),
     # Reserved, target, destination; a Redirected Header option of 6 reserved octets.
     137: ('Redirect', bytes(4) + ND_TARGET + ND_DESTINATION + bytes.fromhex('0407') + bytes(6) + QUOTED6),
+    # Reserved; Source and Target Link-layer Address options, and the Advertisement's
+    # Target Address List of one address.
+    141: ('InverseNeighborDiscovery', bytes(4) + ND_LLA + b'\x02' + ND_LLA[1:]),
+    142: ('InverseNeighborDiscovery', bytes(4) + ND_LLA + b'\x02' + ND_LLA[1:] + bytes.fromhex('0a03') + bytes(6)
+          + ND_DESTINATION),
     # Flags, one record: type 4, one word of aux data, one source.
     143: ('MLDv2Report', bytes.fromhex('8000' '0001' '04' '01' '0001') + MLD_GROUP + MLD_SOURCE
           + b'AUX!'),

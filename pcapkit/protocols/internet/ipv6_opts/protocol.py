@@ -36,10 +36,12 @@ from pcapkit.const.ipv6.smf_dpd_mode import SMFDPDMode as Enum_SMFDPDMode
 from pcapkit.const.ipv6.tagger_id import TaggerID as Enum_TaggerID
 from pcapkit.const.reg.transtype import TransType as Enum_TransType
 from pcapkit.corekit.multidict import OrderedMultiDict
+from pcapkit.corekit.schema.declared_length import check_declared, declared_octets, keep_declared
 from pcapkit.corekit.schema.ext_len import ext_len_to_octets, octets_to_ext_len
 from pcapkit.corekit.schema.padding import pad_length
 from pcapkit.corekit.sentinels import NO_VALUE
 from pcapkit.protocols.internet.ipv6_ext.protocol import IPv6_Ext
+from pcapkit.protocols.internet.ipv6_ext.schema import option_length
 from pcapkit.protocols.internet.ipv6_opts.data import CALIPSOOption as Data_CALIPSOOption
 from pcapkit.protocols.internet.ipv6_opts.data import DFFFlags as Data_DFFFlags
 from pcapkit.protocols.internet.ipv6_opts.data import HomeAddressOption as Data_HomeAddressOption
@@ -96,6 +98,8 @@ from pcapkit.protocols.internet.ipv6_opts.schema import \
 from pcapkit.protocols.internet.ipv6_opts.schema import UnassignedOption as Schema_UnassignedOption
 from pcapkit.protocols.misc.no_payload.protocol import NoPayload
 from pcapkit.protocols.schema import Schema
+from pcapkit.utilities import config
+from pcapkit.utilities.conformance import nonconforming
 from pcapkit.utilities.exceptions import BaseError, CaughtByCaller, ProtocolError, UnsupportedCall
 from pcapkit.utilities.warnings import ProtocolWarning, RegistryWarning, warn
 
@@ -579,6 +583,14 @@ class IPv6_Opts(IPv6_Ext[Data_IPv6_Opts, Schema_IPv6_Opts],
            option it cuts as its parser reads the zeros it lacks, rather than
            being refused (:issue:`2694`).
 
+        .. versionchanged:: 1.10.0
+
+           An option whose ``Opt Data Len`` disagrees with its fields, which the
+           option list warns of, is read from its fields, and its data keeps
+           the octets that length declares for the rebuild to write, through
+           :func:`~pcapkit.corekit.schema.declared_length.keep_declared`
+           (:issue:`3258`).
+
         """
         counter = 0                   # length of read options
         options = OrderedMultiDict()  # type: Option
@@ -598,7 +610,8 @@ class IPv6_Opts(IPv6_Ext[Data_IPv6_Opts, Schema_IPv6_Opts],
 
             # NOTE: A capture-cut option reads its missing octets as zeros; it stands if its parser
             # takes them and its maker writes the captured ones back (#2694), or is refused (#1325).
-            if '__short_read__' in schema.__dict__:
+            declared = declared_octets(schema, option_length)
+            if '__short_read__' in schema.__dict__ and declared is None:
                 try:
                     with CaughtByCaller(BaseError):
                         data = meth(schema, options=options)
@@ -612,8 +625,8 @@ class IPv6_Opts(IPv6_Ext[Data_IPv6_Opts, Schema_IPv6_Opts],
                 data = meth(schema, options=options)
 
             # record option data
-            options.add(dscp, data)
-            counter += len(schema)
+            options.add(dscp, keep_declared(data, declared))
+            counter += len(schema) if declared is None else len(declared)
 
         # check threshold, which a header the capture cut short falls short of (#2694)
         if counter != length and '__short_read__' not in self.__header__.__dict__:
@@ -633,7 +646,10 @@ class IPv6_Opts(IPv6_Ext[Data_IPv6_Opts, Schema_IPv6_Opts],
             ProtocolError: If the type of an option, given in a ``(type,
                 kwargs)`` pair or as the key of a container, is a name, a
                 :obj:`bool` or a code its field cannot carry, or if an option
-                given as raw octets is empty (:issue:`2723`).
+                given as raw octets is empty (:issue:`2723`); or, on a
+                construction, if an option's ``__declared__`` octets read as
+                other fields than its own, through
+                :func:`~pcapkit.corekit.schema.declared_length.check_declared`.
 
         Note:
             Options given as a :obj:`list` are fresh input: padding options in
@@ -714,6 +730,15 @@ class IPv6_Opts(IPv6_Ext[Data_IPv6_Opts, Schema_IPv6_Opts],
                             getattr(self, meth_name, self._make_opt_none))
             else:
                 meth = name[1]
+
+            # one whose length disagreed with its fields is the octets that length declared (#3258),
+            # which a construction reads again (#3519)
+            declared = check_declared(option, f'{self.alias}: [OptNo {code}]', self._reread_option,
+                                      lambda read, meth=meth, code=code: meth(code, read).pack())
+            if declared is not None:
+                options_list.append(declared)
+                total_length += len(declared)
+                continue
 
             opt = meth(code, option)
             opt_len = len(opt.pack())
@@ -840,13 +865,7 @@ class IPv6_Opts(IPv6_Ext[Data_IPv6_Opts, Schema_IPv6_Opts],
         Returns:
             Parsed option data.
 
-        Raises:
-            ProtocolError: If ``schema.len`` is **NOT** ``1``.
-
         """
-        if schema.len != 1:
-            raise ProtocolError(f'{self.alias}: [OptNo {schema.type}] invalid format')
-
         opt = Data_TunnelEncapsulationLimitOption(
             type=schema.type,
             action=Enum_OptionAction.get(schema.type >> 6),
@@ -874,13 +893,7 @@ class IPv6_Opts(IPv6_Ext[Data_IPv6_Opts, Schema_IPv6_Opts],
         Returns:
             Parsed option data.
 
-        Raises:
-            ProtocolError: If ``schema.len`` is **NOT** ``2``.
-
         """
-        if schema.len != 2:
-            raise ProtocolError(f'{self.alias}: [OptNo {schema.type}] invalid format')
-
         opt = Data_RouterAlertOption(
             type=schema.type,
             action=Enum_OptionAction.get(schema.type >> 6),
@@ -979,7 +992,25 @@ class IPv6_Opts(IPv6_Ext[Data_IPv6_Opts, Schema_IPv6_Opts],
             Parsed option data.
 
         Raises:
-            ProtocolError: If the option is malformed.
+            ProtocolError: If the option is malformed; or, on a construction,
+                if a ``NULL``, ``IPv4`` or ``IPv6`` TaggerID's ``TidLen`` is not
+                the ``0``, ``3`` or ``15`` :rfc:`6621#section-6.1.1` fixes,
+                unless :data:`~pcapkit.utilities.config.MIMIC` is
+                ``'wireshark'``.
+
+        Warns:
+            ProtocolWarning: If, on a parse or a rebuild, such a ``TidLen`` is
+                another; the TaggerID is then its ``TidLen + 1`` octets, as
+                :func:`~pcapkit.utilities.conformance.nonconforming` reads on.
+                Under :data:`~pcapkit.utilities.config.MIMIC` at
+                ``'wireshark'``, whose ``dissect_opt_smf_dpd`` reads them so,
+                nothing is warned of.
+
+        .. versionchanged:: 1.10.0
+
+           Such a ``TidLen`` is refused on a construction alone, where a parse
+           raised :exc:`~pcapkit.utilities.exceptions.FieldValueError` or, for
+           ``NULL``, read it silently (:issue:`3238`).
 
         """
         mode = schema.mode
@@ -997,6 +1028,14 @@ class IPv6_Opts(IPv6_Ext[Data_IPv6_Opts, Schema_IPv6_Opts],
                 raise ProtocolError(f'{self.alias}: [OptNo {schema.type}] '
                                     f'unknown tagger-id type: {tid_key!r}') from None
             tid_len = schema.info['len']
+            # NOTE: RFC 6621 fixes these types' TidLen, past which the TaggerID is read as octets, as
+            # Wireshark's ``dissect_opt_smf_dpd`` reads it (#3238).
+            if (tid_type == Enum_TaggerID.NULL and tid_len) \
+                    or (tid_type == Enum_TaggerID.IPv4 and tid_len != 3) \
+                    or (tid_type == Enum_TaggerID.IPv6 and tid_len != 15):
+                nonconforming(f'{self.alias}: [OptNo {schema.type}] invalid TaggerID length: '
+                              f'{tid_len} for type {tid_type.name}',
+                              mimic='accept' if config.MIMIC == 'wireshark' else None)
 
             opt = Data_SMFIdentificationBasedDPDOption(
                 type=schema.type,
@@ -1049,13 +1088,7 @@ class IPv6_Opts(IPv6_Ext[Data_IPv6_Opts, Schema_IPv6_Opts],
         Returns:
             Parsed option data.
 
-        Raises:
-            ProtocolError: If ``schema.len`` is **NOT** ``10``.
-
         """
-        if schema.len != 10:
-            raise ProtocolError(f'{self.alias}: [OptNo {schema.type}] invalid format')
-
         opt = Data_PDMOption(
             type=schema.type,
             action=Enum_OptionAction.get(schema.type >> 6),
@@ -1097,13 +1130,7 @@ class IPv6_Opts(IPv6_Ext[Data_IPv6_Opts, Schema_IPv6_Opts],
         Returns:
             Parsed option data.
 
-        Raises:
-            ProtocolError: If ``schema.len`` is less than ``4``.
-
         """
-        if schema.len < 4:
-            raise ProtocolError(f'{self.alias}: [OptNo {schema.type}] invalid format')
-
         opt = Data_RPLOption(
             type=schema.type,
             action=Enum_OptionAction.get(schema.type >> 6),
@@ -1176,8 +1203,6 @@ class IPv6_Opts(IPv6_Ext[Data_IPv6_Opts, Schema_IPv6_Opts],
         """
         if isinstance(schema, Schema_UnassignedOption):
             return self._read_opt_none(schema, options=options)  # type: ignore[return-value]
-        if schema.len != 6:
-            raise ProtocolError(f'{self.alias}: [OptNo {schema.type}] invalid format')
 
         func = Enum_QSFunction.get(schema.flags['func'])
         if func == Enum_QSFunction.Quick_Start_Request:
@@ -1367,13 +1392,7 @@ class IPv6_Opts(IPv6_Ext[Data_IPv6_Opts, Schema_IPv6_Opts],
         Returns:
             Parsed option data.
 
-        Raises:
-            ProtocolError: If ``schema.len`` is **NOT** ``4``.
-
         """
-        if schema.len != 4:
-            raise ProtocolError(f'{self.alias}: [OptNo {schema.type}] invalid format')
-
         opt = Data_JumboPayloadOption(
             type=schema.type,
             action=Enum_OptionAction.get(schema.type >> 6),
@@ -1411,13 +1430,7 @@ class IPv6_Opts(IPv6_Ext[Data_IPv6_Opts, Schema_IPv6_Opts],
         Returns:
             Parsed option data.
 
-        Raises:
-            ProtocolError: If ``schema.len`` is **NOT** ``16``.
-
         """
-        if schema.len != 16:
-            raise ProtocolError(f'{self.alias}: [OptNo {schema.type}] invalid format')
-
         opt = Data_HomeAddressOption(
             type=schema.type,
             action=Enum_OptionAction.get(schema.type >> 6),
@@ -1452,13 +1465,7 @@ class IPv6_Opts(IPv6_Ext[Data_IPv6_Opts, Schema_IPv6_Opts],
         Returns:
             Parsed option data.
 
-        Raises:
-            ProtocolError: If ``schema.len`` is **NOT** ``3``.
-
         """
-        if schema.len != 3:
-            raise ProtocolError(f'{self.alias}: [OptNo {schema.type}] invalid format')
-
         opt = Data_IPDFFOption(
             type=schema.type,
             action=Enum_OptionAction.get(schema.type >> 6),
@@ -1721,9 +1728,23 @@ class IPv6_Opts(IPv6_Ext[Data_IPv6_Opts, Schema_IPv6_Opts],
             ProtocolError: If the DPD mode is a name, or a member or code
                 that does not fit in one bit; if the TaggerID type is a name,
                 a :obj:`bool`, or a member or code that does not fit in three
-                bits; if the Tagger ID does not fit the TaggerID type, the
-                H-DPD Hash Assist Value is empty, or the option data is too
-                long for its one-octet ``Opt Data Len``.
+                bits; if a Tagger ID is given for the ``NULL`` type, or one of
+                another type is not 1 to 16 octets; if the H-DPD Hash Assist
+                Value is empty, or the option data is too long for its
+                one-octet ``Opt Data Len``.
+
+        Note:
+            An ``IPv4`` or ``IPv6`` Tagger ID of another length is not refused
+            here but by :meth:`read`, so
+            :meth:`~pcapkit.protocols.protocol.Protocol.from_fields` refuses it,
+            unless :data:`~pcapkit.utilities.config.MIMIC` is ``'wireshark'``,
+            while a direct call makes it, and a rebuild of a parse that read
+            one round-trips. The ``TidLen`` of a ``NULL`` type is ``opt``'s.
+
+        .. versionchanged:: 1.10.0
+
+           Such a Tagger ID is refused on a construction alone, and a ``NULL``
+           type's ``TidLen`` is kept (:issue:`3238`).
 
         """
         if opt is not None:
@@ -1760,16 +1781,18 @@ class IPv6_Opts(IPv6_Ext[Data_IPv6_Opts, Schema_IPv6_Opts],
 
             if tid_kind == Enum_TaggerID.NULL:
                 tid_ok = tid_len == 0
-            elif tid_kind == Enum_TaggerID.IPv4:
-                tid_ok = tid_len == 4
-            elif tid_kind == Enum_TaggerID.IPv6:
-                tid_ok = tid_len == 16
             else:
-                # TidLen is 4 bits and holds the length minus one.
+                # NOTE: TidLen is 4 bits and holds the length minus one; one an IPv4 or IPv6
+                # TaggerID does not take is refused by ``read`` (#3238).
                 tid_ok = 1 <= tid_len <= 16
             if not tid_ok:
                 raise ProtocolError(f'{self.alias}: [OptNo {code}] invalid TaggerID length {tid_len} '
                                     f'for type {tid_kind}')
+            if tid_len:
+                tid_info = tid_len - 1
+            else:
+                # NOTE: A NULL TaggerID's TidLen rebuilds as parsed (#3238).
+                tid_info = self._make_uint(getattr(opt, 'tid_len', 0), bits=4, name='TidLen')
 
             schema = Schema_SMFIdentificationBasedDPDOption(
                 type=code,
@@ -1777,7 +1800,7 @@ class IPv6_Opts(IPv6_Ext[Data_IPv6_Opts, Schema_IPv6_Opts],
                 info={
                     'mode': 0,
                     'type': tid_kind,
-                    'len': max(tid_len - 1, 0),
+                    'len': tid_info,
                 },
                 tid=tid_bytes if tid_len else None,
                 id=id,
@@ -2337,3 +2360,21 @@ class IPv6_Opts(IPv6_Ext[Data_IPv6_Opts, Schema_IPv6_Opts],
         if pad_len == 1:
             return [self._make_opt_pad(Enum_Option.Pad1, length=0)], pad_len  # type: ignore[arg-type]
         return [self._make_opt_pad(Enum_Option.PadN, length=pad_len - 2)], pad_len  # type: ignore[arg-type]
+
+    def _reread_option(self, octets: 'bytes') -> 'Optional[Data_Option]':
+        """Read the octets of one option as a header holding them alone reads them.
+
+        Args:
+            octets: Octets of the option.
+
+        Returns:
+            The first option they read as, or :data:`None` where they
+            read as none.
+
+        .. versionadded:: 1.10.0
+
+        """
+        # NOTE: Written out, as a fresh option list drops a Pad1 or a PadN; the next header is No Next Header.
+        area = octets + b''.join(pad.pack() for pad in self._make_pad_options(len(octets) + 2)[0])
+        header = type(self)(bytes([59, octets_to_ext_len(len(area) + 2)]) + area, extension=True)
+        return next((option for _, option in header.info.options.items(multi=True)), None)

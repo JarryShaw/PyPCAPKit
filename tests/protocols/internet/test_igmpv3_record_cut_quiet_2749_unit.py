@@ -17,7 +17,8 @@ fixed fields, its source list and its auxiliary data, and built directly with an
 a length. It must read ``TRUNCATED`` with its short-read record, report nothing on the
 warning channel or the ``pcapkit`` logger, and rebuild from its data model and its dict as
 captured. Behind IPv4 the count sizes nothing, so the change does not reach it: a whole
-Report there whose record counts more sources than it holds is no cut, and still warns.
+Report there whose record counts more sources than it holds is no cut but a count past the
+message, which holds the sources it does and warns (#3458).
 
 The messages are built here; this module is unit-tier and reads no capture file.
 
@@ -30,7 +31,6 @@ import warnings
 from typing import TYPE_CHECKING
 from unittest import mock
 
-from tests._support import reimport_once_per_class
 from tests.foundation import _roundtrip as wire
 from tests.protocols._rebuild import Logged
 
@@ -94,7 +94,6 @@ class ReportRecordCutTests(unittest.TestCase):
     """A Report parsed on its own and cut inside a record records the cut and reads quietly."""
 
     def setUp(self) -> None:
-        reimport_once_per_class(self)
         from pcapkit.corekit.checksum.internet import ChecksumStatus
         from pcapkit.protocols.internet.igmpv3.protocol import IGMPv3
         from pcapkit.protocols.internet.ipv4.protocol import IPv4
@@ -150,14 +149,17 @@ class ReportRecordCutTests(unittest.TestCase):
                 self.assertEqual(self.IGMPv3.from_data(layer.info).data, MESSAGE)
 
     def test_a_record_overstating_its_sources_behind_ipv4_still_warns(self) -> None:
-        # IPv4 says where the message ends, so the record's source list and auxiliary data
-        # run past a length the frame declares: a malformed record, not a cut.
+        # IPv4 says where the message ends, so the record's source list runs past a length the
+        # frame declares: the record holds the source the message does, its count past it (#3458).
         msg = report(record(1, declared=5))
         with _reported() as (_, caught):
             layer = self.IPv4(wire.ipv4(msg, proto=2)).payload
         self.assertIsInstance(layer, self.IGMPv3)
-        self.assertEqual([str(item.message) for item in caught if item.category.__name__ == 'SchemaWarning'],
-                         ['packet length < 0: -16', 'packet length < 0: -16'])
+        self.assertEqual([(each.num_sources, len(each.sources)) for each in layer.info.records], [(5, 1)])
+        self.assertEqual([(item.category.__name__, str(item.message)) for item in caught
+                          if item.category.__name__ in ('SchemaWarning', 'ProtocolWarning')],
+                         [('ProtocolWarning', 'IGMPv3: [TypeNo 34] invalid num_sources: '
+                                              f'5 source(s) run past the {len(msg)} octet(s) of the message')])
 
 
 if __name__ == '__main__':

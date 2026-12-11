@@ -11,14 +11,12 @@
   completes if the length is tested for truthiness.
 
 Every case builds its fragments in memory and reads no capture. Classes are
-imported inside each test, after :func:`~tests._support.reimport_once_per_class`.
+imported inside each test.
 
 """
 
 from ipaddress import ip_address
 import unittest
-
-from tests._support import reimport_once_per_class
 
 #: Test tier (#1958): hand-picked round-trip cases, not a sweep.
 __tier__ = 'ALL'
@@ -29,9 +27,6 @@ FULL = (bytes(range(1, 256)) * 8)[:2000]
 
 class TestIPReassemblyRoundTrip(unittest.TestCase):
     """Pin what the IP reassembler reports for truncated, sparse and empty datagrams."""
-
-    def setUp(self) -> None:
-        reimport_once_per_class(self)
 
     @staticmethod
     def _packet(num, fo, mf, payload, *, tl=None):
@@ -94,11 +89,18 @@ class TestIPReassemblyRoundTrip(unittest.TestCase):
         datagram, = reasm.datagram
         self.assertEqual(datagram.payload, (b'A' * 8, b'Z' * 7))
 
-    def test_zero_length_unfragmented_datagram_completes(self) -> None:
+    def test_zero_length_atomic_fragment_completes(self) -> None:
+        # an unfragmented IPv4 datagram is not reassembled (#2961), so the
+        # datagram with no data is an IPv6 atomic fragment
+        from pcapkit.const.reg.transtype import TransType
+        from pcapkit.foundation.reassembly.ip.data import Packet
+        from pcapkit.foundation.reassembly.ipv6.reassembly import IPv6
+
+        bufid = (ip_address('2001:db8::1'), ip_address('2001:db8::2'), 42, TransType.UDP)
         for strict in (True, False):
             with self.subTest(strict=strict):
-                reasm = self._reassembler(strict)
-                reasm(self._packet(1, 0, False, b''))
+                reasm = IPv6(strict=strict)
+                reasm(Packet(bufid, 1, 0, 40, False, 40, b'H' * 40, bytearray(), 1000.0))
                 self.assertEqual(dict(reasm._buffer), {})
                 datagram, = reasm.datagram
                 self.assertEqual(datagram.completed.name, 'COMPLETE')

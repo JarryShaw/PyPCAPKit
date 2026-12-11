@@ -131,9 +131,6 @@ def _key(kind: str, proto: 'Any') -> 'Any':
 class AnalysisFunctionTests(unittest.TestCase):
     """``ip_datagram`` and ``tcp_datagram``, called on a datagram built directly."""
 
-    def setUp(self) -> None:
-        reimport_once_per_class(self)
-
     @staticmethod
     def _ip(payload: 'bytes | tuple[bytes, ...]', *, v6: bool = False,
             completed: str = 'COMPLETE') -> 'Any':
@@ -233,7 +230,9 @@ class ExtractorReassemblyTests(unittest.TestCase):
     """A reassembled datagram's ``packet`` is the analysis function's result, deferred."""
 
     def setUp(self) -> None:
-        reimport_once_per_class(self)
+        # Extracting resolves the descriptors in Extractor.__reassembly__ in place; a private
+        # import, put back on restore, keeps the shared ones lazy.
+        reimport_once_per_class(self, restore=True)
 
     def _datagram(self, kind: str, write: 'Any', *, whole: bool = True, strict: bool = True) -> 'Any':
         from pcapkit.foundation.options import ReassemblyOptions

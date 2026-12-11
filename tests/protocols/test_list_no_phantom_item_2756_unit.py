@@ -15,8 +15,7 @@ refused with an in-library error, or holds the items its octets begin, no more, 
 back to the octets read. Behind the zero-fill, the octets read are those present, the zeros
 the items leave unread taken back.
 
-Each test imports :mod:`pcapkit` itself, after
-:func:`~tests._support.reimport_once_per_class`, and builds its own octets.
+Each test imports :mod:`pcapkit` itself and builds its own octets.
 
 """
 from __future__ import annotations
@@ -24,7 +23,6 @@ from __future__ import annotations
 import unittest
 from unittest import mock
 
-from tests._support import reimport_once_per_class
 from tests.protocols.test_list_item_cut_2749_unit import LISTS, NEGATIVE, REFUSED, holders, item_lists, read
 
 #: Test tier (#1958): a sweep over every list of schema items.
@@ -39,9 +37,6 @@ SKIP = {
 
 class NoItemPastTheDataTests(unittest.TestCase):
     """A list its length runs past the data ends with the data."""
-
-    def setUp(self) -> None:
-        reimport_once_per_class(self)
 
     def test_a_cut_list_holds_the_items_it_begins(self) -> None:
         from tests.corekit.test_schema_roundtrip_unit import build, label_of

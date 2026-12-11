@@ -47,7 +47,6 @@ import unittest
 import warnings
 from typing import TYPE_CHECKING
 
-from tests._support import reimport_once_per_class
 from tests.corekit._roundtrip import (OK, Gap, KnownFailureTable, Outcome, describe, diff, run,
                                       skip_without_runtime)
 
@@ -669,7 +668,6 @@ class SchemaRoundTripTests(KnownFailureTable, unittest.TestCase):
 
     def setUp(self) -> None:
         skip_without_runtime(self)
-        reimport_once_per_class(self)
 
     def _cases(self) -> 'tuple[dict[str, type], dict[str, tuple[type, type]]]':
         classes = schema_classes()

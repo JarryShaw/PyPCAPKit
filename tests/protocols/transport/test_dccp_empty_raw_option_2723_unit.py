@@ -14,17 +14,14 @@ sequence numbers, padded with Padding options to a 32-bit boundary, and Data
 Offset counts it (:rfc:`4340#section-5.1`).
 
 Every case builds its own octets in memory and reads no capture. :class:`DCCP`
-is imported inside each test, after
-:func:`~tests._support.reimport_once_per_class`.
+is imported inside each test.
 
 """
-# Deferring these is the design: each build runs after the per-class re-import.
+# Deferring these is the design: each test builds on the pcapkit import live when it runs.
 # pylint: disable=import-outside-toplevel
 from __future__ import annotations
 
 import unittest
-
-from tests._support import reimport_once_per_class
 
 #: A Slow Receiver option.
 SLOW_RECEIVER = b'\x02'
@@ -32,9 +29,6 @@ SLOW_RECEIVER = b'\x02'
 
 class TestDCCPEmptyRawOption(unittest.TestCase):
     """Empty raw octets raise ``ProtocolError``; a whole raw option builds."""
-
-    def setUp(self) -> None:
-        reimport_once_per_class(self)
 
     def test_empty_octets_are_refused(self) -> None:
         from pcapkit.protocols.transport.dccp.protocol import DCCP

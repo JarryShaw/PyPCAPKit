@@ -22,8 +22,6 @@ import types
 import unittest
 import warnings
 
-from tests._support import reimport_once_per_class
-
 #: Test tier (#1958): drives a third-party engine whose installable releases vary by
 #: interpreter.
 __tier__ = 'ALL'
@@ -162,9 +160,6 @@ def with_data_offset(segment: bytes, words: int) -> bytes:
 
 @unittest.skipUnless(HAS_RUNTIME, 'runtime dependencies not installed')
 class PyPCAPFileToolkitTests(unittest.TestCase):
-    def setUp(self) -> None:
-        reimport_once_per_class(self)
-
     ##########################################################################
     # Auxiliary functions.
     ##########################################################################
@@ -361,16 +356,32 @@ class PyPCAPFileToolkitTests(unittest.TestCase):
             ipv6_reassembly(make_packet(b'raw'), count=1)
         self.assertIn('no IPv6 decoder', str(caught.exception))
 
-    def test_ipv4_reassembly_declines_undecoded_and_unfragmented_frames(self) -> None:
+    def test_ipv4_reassembly_declines_undecoded_and_atomic_frames(self) -> None:
         from pcapkit.toolkit.pypcapfile import ipv4_reassembly
 
         # undecoded link layer
         self.assertIsNone(ipv4_reassembly(make_packet(b'raw'), count=1))
         # decoded link layer, undecoded network layer (e.g. IPv6)
         self.assertIsNone(ipv4_reassembly(make_packet(FakeEthernet(b'raw')), count=1))
-        # decoded IPv4, but the DF flag is set
+        # decoded IPv4, but a whole datagram with DF set, which is atomic (#3231)
         packet = make_packet(FakeEthernet(FakeIP(b'segment', flags=0b010)))
         self.assertIsNone(ipv4_reassembly(packet, count=1))
+        # with DF clear, it is taken (#3231)
+        data = ipv4_reassembly(make_packet(FakeEthernet(FakeIP(b'segment', flags=0b000))), count=1)
+        assert data is not None
+        self.assertEqual((data.fo, data.mf, bytes(data.payload)), (0, False, b'segment'))
+
+    def test_ipv4_reassembly_takes_a_fragment_whatever_its_df_flag(self) -> None:
+        from pcapkit.toolkit.pypcapfile import ipv4_reassembly
+
+        # MF set, or a non-zero offset, with DF set as well as clear (#3216)
+        for flags, off in ((0b001, 0), (0b011, 0), (0b000, 185), (0b010, 185)):
+            with self.subTest(flags=flags, off=off):
+                ipv4 = FakeIP(b'fragment', flags=flags, off=off)
+                data = ipv4_reassembly(make_packet(FakeEthernet(ipv4)), count=1)
+                assert data is not None
+                self.assertEqual((data.fo, data.mf, bytes(data.payload)),
+                                 (off * 8, bool(flags & 0b001), b'fragment'))
 
     def test_ipv4_reassembly_reports_offsets_in_octets(self) -> None:
         from pcapkit.const.reg.transtype import TransType
@@ -606,9 +617,6 @@ class PyPCAPFileToolkitTests(unittest.TestCase):
 class PyPCAPFileToolkitAgainstRealDecodersTests(unittest.TestCase):
     """Tests that need :mod:`pcapfile`'s own decoders to be meaningful."""
 
-    def setUp(self) -> None:
-        reimport_once_per_class(self)
-
     def test_ipv4_header_reconstruction_is_byte_exact(self) -> None:
         from pcapfile.protocols.network.ip import IP
 
@@ -714,6 +722,19 @@ class PyPCAPFileToolkitAgainstRealDecodersTests(unittest.TestCase):
         raw = make_ipv4(b'payload', options=b'\x94\x04\x00\x00')
         info = _ipv4_2dict(IP(raw))
         self.assertEqual(info['opt'], b'\x94\x04\x00\x00')
+
+    def test_ipv4_reassembly_reads_the_flags_off_the_real_decoder(self) -> None:
+        from pcapfile.protocols.network.ip import IP
+
+        from pcapkit.toolkit.pypcapfile import ipv4_reassembly
+
+        # a fragment whatever its DF flag (#3216), and a whole datagram with DF clear alone (#3231)
+        for flags, offset, taken in ((0b011, 0, True), (0b010, 185, True),
+                                     (0b010, 0, False), (0b000, 0, True)):
+            with self.subTest(flags=flags, offset=offset):
+                packet = make_packet(FakeEthernet(IP(make_ipv4(b'x' * 16, flags=flags, offset=offset))))
+                data = ipv4_reassembly(packet, count=1)
+                self.assertEqual(data is not None, taken)
 
     def test_ipv4_reassembly_unhexes_the_fragment_payload(self) -> None:
         from pcapfile.protocols.network.ip import IP

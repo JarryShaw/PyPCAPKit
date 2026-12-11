@@ -341,6 +341,7 @@ class DCCP(Schema):
         base_schema=Option,
         type_name='type',
         registry=Option.registry,
+        option_length=lambda option: option.length,
     )
     #: Payload, i.e. the application data area.
     payload: 'bytes' = PayloadField()

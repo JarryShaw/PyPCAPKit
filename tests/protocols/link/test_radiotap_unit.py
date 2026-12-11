@@ -12,15 +12,12 @@ being handed to :class:`~pcapkit.protocols.link.ieee802_11.protocol.IEEE802_11`
 The Radiotap-dispatch side of ``LinuxSLL1``/``LinuxSLL2`` is covered in their
 own test modules.
 
-Each test imports :mod:`pcapkit` itself, after
-:func:`~tests._support.reimport_once_per_class`.
+Each test imports :mod:`pcapkit` itself.
 
 """
 
 import unittest
 import warnings
-
-from tests._support import reimport_once_per_class
 
 
 #: An 802.11 Ack frame, ``d4 00``, to ``01:01:01:01:01:01``, with a 4-octet FCS.
@@ -37,9 +34,6 @@ def _radiotap(it_len: int, present: 'list[int]', fields: bytes = b'',
 
 class TestRadiotap(unittest.TestCase):
     """Pin the Radiotap layer, alone."""
-
-    def setUp(self) -> None:
-        reimport_once_per_class(self)
 
     def _assert_rebuilds(self, layer, **kwargs) -> None:  # type: ignore[no-untyped-def]
         """``layer`` rebuilds byte-exactly from its info, and from ``info.to_dict()``."""

@@ -7,15 +7,12 @@ bare :exc:`IndexError` rather than an in-library
 :exc:`~pcapkit.utilities.exceptions.ProtocolError`.
 
 Every case builds its options in memory and reads no capture. The protocol
-classes are imported inside each test, after
-:func:`~tests._support.reimport_once_per_class`, as in
+classes are imported inside each test, as in
 :mod:`tests.protocols.link.test_ethernet_mac_roundtrip_unit`.
 
 """
 
 import unittest
-
-from tests._support import reimport_once_per_class
 
 
 def _classes() -> 'dict[str, type]':
@@ -26,9 +23,6 @@ def _classes() -> 'dict[str, type]':
 
 class TestSMFDPDEmptyHAV(unittest.TestCase):
     """Pin the error raised for an empty H-DPD Hash Assist Value."""
-
-    def setUp(self) -> None:
-        reimport_once_per_class(self)
 
     def test_empty_hav_raises_protocol_error(self) -> None:
         from pcapkit.const.ipv6.option import Option

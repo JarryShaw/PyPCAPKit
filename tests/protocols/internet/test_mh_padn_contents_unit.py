@@ -9,21 +9,16 @@ kept on the data model (``data``) and written back; a fresh build writes
 zeros. The root cause is #1223.
 
 Every case builds its own octets in memory and reads no capture. :class:`MH` is
-imported inside each test, after :func:`~tests._support.reimport_once_per_class`.
+imported inside each test.
 
 """
 
 import io
 import unittest
 
-from tests._support import reimport_once_per_class
-
 
 class TestMHPadNContents(unittest.TestCase):
     """Pin the wire form of MH ``PadN`` contents across rebuilds."""
-
-    def setUp(self) -> None:
-        reimport_once_per_class(self)
 
     def test_padn_option_contents_rebuild_from_data(self) -> None:
         from pcapkit.protocols.internet.mh.protocol import MH

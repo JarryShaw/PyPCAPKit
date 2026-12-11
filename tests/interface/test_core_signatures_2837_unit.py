@@ -12,7 +12,7 @@ the shim in review of #2894.
 On ``main`` before this change, ``reassemble`` defaulted ``strict=False`` and
 took no ``store``, and ``trace`` took ``fout`` and ``format`` positionally,
 had no ``analyze`` and made TCP's tracer only. Classes are imported inside each
-test, after :func:`~tests._support.reimport_once_per_class`.
+test.
 
 """
 
@@ -36,9 +36,6 @@ HAS_RUNTIME = all(importlib.util.find_spec(name) is not None
 @unittest.skipUnless(HAS_RUNTIME, 'runtime dependencies not installed')
 class MirrorTests(unittest.TestCase):
     """Each function's parameters after its input are its class's, pinned equal."""
-
-    def setUp(self) -> None:
-        reimport_once_per_class(self)
 
     def _assert_mirrors(self, function: 'object', init: 'object') -> None:
         first, *rest = inspect.signature(function).parameters.values()  # type: ignore[arg-type]
@@ -72,7 +69,9 @@ class MirrorTests(unittest.TestCase):
 class ReassembleTests(unittest.TestCase):
 
     def setUp(self) -> None:
-        reimport_once_per_class(self)
+        # Extracting resolves the descriptors in Extractor.__reassembly__ in place; a private
+        # import, put back on restore, keeps the shared ones lazy.
+        reimport_once_per_class(self, restore=True)
 
     def test_strict_defaults_to_the_class_with_no_warning(self) -> None:
         from pcapkit.interface.core import reassemble
@@ -124,7 +123,9 @@ class ReassembleTests(unittest.TestCase):
 class TraceTests(unittest.TestCase):
 
     def setUp(self) -> None:
-        reimport_once_per_class(self)
+        # Extracting resolves the descriptors in Extractor.__traceflow__ in place; a private
+        # import, put back on restore, keeps the shared ones lazy.
+        reimport_once_per_class(self, restore=True)
         tempdir = tempfile.TemporaryDirectory()
         self.addCleanup(tempdir.cleanup)
         self.tmp = tempdir.name

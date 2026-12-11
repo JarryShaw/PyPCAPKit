@@ -19,17 +19,12 @@ import ast
 import importlib.util
 import unittest
 
-from tests._support import reimport_once_per_class
-
 RUNTIME_DEPS = ('tbtrim', 'aenum', 'chardet', 'dictdumper')
 HAS_RUNTIME = all(importlib.util.find_spec(name) is not None for name in RUNTIME_DEPS)
 
 
 @unittest.skipUnless(HAS_RUNTIME, 'runtime dependencies not installed')
 class OSPFDeadPatternUnitTests(unittest.TestCase):
-    def setUp(self) -> None:
-        reimport_once_per_class(self)
-
     def test_pat_mac_addr_is_gone(self) -> None:
         from pcapkit.protocols.application.ospf import protocol as ospf
         from pcapkit.protocols.link.ethernet import protocol as ethernet

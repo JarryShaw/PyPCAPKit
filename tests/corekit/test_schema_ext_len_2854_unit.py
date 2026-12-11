@@ -11,14 +11,11 @@ words the field, and the fixed cases are lengths the RFCs give. That every
 call site goes through them is
 :mod:`tests.project.test_ext_len_arithmetic_2854_unit`'s to check.
 
-:mod:`pcapkit` is imported inside each test, after
-:func:`~tests._support.reimport_once_per_class`, not at module load.
+:mod:`pcapkit` is imported inside each test, not at module load.
 
 """
 
 import unittest
-
-from tests._support import reimport_once_per_class
 
 #: Test tier (#1958): pure-Python arithmetic on one-octet field values, which
 #: does not differ by interpreter.
@@ -45,8 +42,6 @@ class ExtLenTests(unittest.TestCase):
     """The two helpers themselves."""
 
     def setUp(self) -> None:
-        reimport_once_per_class(self)
-
         from pcapkit.corekit.schema.ext_len import ext_len_to_octets, octets_to_ext_len
 
         self.to_octets = ext_len_to_octets

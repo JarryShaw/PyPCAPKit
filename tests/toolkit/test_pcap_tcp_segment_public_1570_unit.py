@@ -23,7 +23,7 @@ import warnings
 from typing import TYPE_CHECKING
 from unittest import mock
 
-from tests._support import close_extractor, reimport_once_per_class
+from tests._support import close_extractor
 from tests.foundation.reassembly._reassemblers import builtins
 
 if TYPE_CHECKING:
@@ -68,9 +68,6 @@ def pcapng(octets: 'bytes') -> 'bytes':
 
 class _Base(unittest.TestCase):
 
-    def setUp(self) -> None:
-        reimport_once_per_class(self)
-
     def _frame(self, capture: 'bytes') -> 'Any':
         """The one frame of ``capture``, read through the default engine."""
         from pcapkit import extract
@@ -90,7 +87,8 @@ class TestPublicSurface(_Base):
 
         # the default engine feeds every shipped reassembler, each through an adapter here
         self.assertEqual(pcap.__all__, [*(f'{name}_reassembly' for name in builtins()),
-                                        'tcp_traceflow', 'tcp_segment', 'TCPSegment'])
+                                        'tcp_traceflow', 'udp_traceflow', 'ip_traceflow',
+                                        'tcp_segment', 'TCPSegment'])
 
     def test_callers_share_the_public_helper(self) -> None:
         from pcapkit.toolkit import pcap, pcapng

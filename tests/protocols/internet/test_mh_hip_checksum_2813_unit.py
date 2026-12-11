@@ -12,19 +12,16 @@ checksums agree with scapy's.
 """
 from __future__ import annotations
 
-import importlib.util
 import ipaddress
 import unittest
 import warnings
 from unittest import mock
 
-from tests._support import reimport_once_per_class
+from tests._support import HAS_SCAPY
 from tests.foundation import _roundtrip as wire
 
 #: Test tier (#1958): hand-picked parse -> rebuild and make -> parse round trips.
 __tier__ = 'ALL'
-
-HAS_SCAPY = importlib.util.find_spec('scapy') is not None
 
 #: Addresses of RFC 7401 Appendix C, which the MH packets share.
 V6_SRC, V6_DST = ipaddress.ip_address('2001:db8::1'), ipaddress.ip_address('2001:db8::2')
@@ -85,7 +82,6 @@ class ChecksumTestCase(unittest.TestCase):
     """Imports and helpers both protocols' tests share."""
 
     def setUp(self) -> None:
-        reimport_once_per_class(self)
         from pcapkit.const.hip.group import Group
         from pcapkit.const.hip.packet import Packet as HIPPacket
         from pcapkit.const.hip.parameter import Parameter

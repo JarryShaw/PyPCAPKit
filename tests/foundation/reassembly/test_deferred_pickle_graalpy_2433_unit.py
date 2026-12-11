@@ -28,7 +28,6 @@ import unittest
 from unittest import mock
 
 from pcapkit.foundation.reassembly.data import Deferred as _Deferred
-from tests._support import reimport_once_per_class
 
 #: Test tier (#1958): cross-interpreter pickling behaviour belongs on ``ALL``, as in
 #: ``tests/foundation/reassembly/test_deferred_pickle_2423_unit.py``.
@@ -74,9 +73,6 @@ class DeferredGraalPyPickleTests(unittest.TestCase):
 
     """
 
-    def setUp(self) -> None:
-        reimport_once_per_class(self)
-
     def test_protocol_0_1_survive_a_copyreg_reduce_ex_failure(self) -> None:
         """Protocol 0 and 1 round-trip while ``copyreg._reduce_ex`` raises GraalPy's error."""
         from pcapkit.foundation.reassembly.data import Deferred
@@ -114,7 +110,6 @@ class DeferredSubclassReduceOverrideTests(unittest.TestCase):
     """A subclass's own ``__reduce__`` must be honoured at every protocol."""
 
     def setUp(self) -> None:
-        reimport_once_per_class(self)
         _ReduceOverrideSub.reduce_called = False
 
     def test_override_is_called_under_every_protocol(self) -> None:

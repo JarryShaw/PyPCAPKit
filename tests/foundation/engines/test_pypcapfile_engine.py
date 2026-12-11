@@ -167,7 +167,10 @@ class FakeDecoded:
 @unittest.skipUnless(HAS_RUNTIME, 'runtime dependencies not installed')
 class PyPCAPFileEngineTests(unittest.TestCase):
     def setUp(self) -> None:
-        reimport_once_per_class(self)
+        # mock.patch('pcapkit.toolkit...') walks package attributes before Python 3.12, and
+        # those go stale on the shared import once tests/conftest.py drops the unpinned toolkit
+        # modules.
+        reimport_once_per_class(self, restore=True)
 
     def make_extractor(self, **overrides):
         from pcapkit.foundation.reassembly import ReassemblyManager

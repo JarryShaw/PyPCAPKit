@@ -12,16 +12,13 @@ given no ``total_length``, though §3.1 requires ``L=1`` there, and a
 
 Every case builds its own octets in memory and reads no capture.
 
-:class:`L2TPv2` is imported inside each test, after
-:func:`~tests._support.reimport_once_per_class`, not at module load, for the
+:class:`L2TPv2` is imported inside each test, not at module load, for the
 reason :mod:`tests.protocols.link.test_ethernet_mac_roundtrip_unit` gives.
 
 """
 
 import io
 import unittest
-
-from tests._support import reimport_once_per_class
 
 #: A control ZLB ACK: ``T``, ``L`` and ``S`` set, tunnel 1, Ns 1, Nr 2.
 ZLB_ACK = bytes.fromhex('c802000c0001000000010002')
@@ -32,9 +29,6 @@ PADDED = bytes.fromhex('0202' '0001' '0002' '0003' '010203' 'ff03')
 
 class TestL2TPv2Type(unittest.TestCase):
     """Pin the ``T`` bit values and the ``L`` bit of a control message."""
-
-    def setUp(self) -> None:
-        reimport_once_per_class(self)
 
     def test_enum_values_follow_rfc_2661(self) -> None:
         from pcapkit.const.l2tp.type import Type

@@ -9,7 +9,7 @@ dump through :func:`~pcapkit.dumpkit.common.make_dumper` and read the file back
 with :mod:`plistlib`, so they need no capture. :func:`plistlib.loads` is
 called without ``aware_datetime``, which is new in Python 3.13, so every
 date comes back as a naive UTC value. :mod:`pcapkit` is imported
-inside each test, after :func:`~tests._support.reimport_once_per_class`.
+inside each test.
 
 """
 from __future__ import annotations
@@ -21,8 +21,6 @@ import os
 import plistlib
 import tempfile
 import unittest
-
-from tests._support import reimport_once_per_class
 
 #: Test tier (#1958): exercises stream and buffer semantics, which differ by
 #: interpreter.
@@ -39,7 +37,6 @@ class TestPlistDate(unittest.TestCase):
     """Every ``<date>`` the customised ``PLIST`` writer emits parses."""
 
     def setUp(self) -> None:
-        reimport_once_per_class(self)
         tmpdir = tempfile.TemporaryDirectory(prefix='pcapkit-1448-')  # pylint: disable=consider-using-with
         self.addCleanup(tmpdir.cleanup)
         self.tmpdir = tmpdir.name

@@ -143,9 +143,6 @@ class FakePySharkPacket:
 
 @unittest.skipUnless(HAS_RUNTIME, 'runtime dependencies not installed')
 class PySharkToolkitTests(unittest.TestCase):
-    def setUp(self) -> None:
-        reimport_once_per_class(self)
-
     def test_packet2dict_nests_frame_and_layers(self) -> None:
         from pcapkit.toolkit import pyshark as toolkit
 
@@ -497,9 +494,6 @@ class PySharkFlagTests(unittest.TestCase):
 
     """
 
-    def setUp(self) -> None:
-        reimport_once_per_class(self)
-
     def test_parse_flag_accepts_both_spellings(self) -> None:
         from pcapkit.toolkit import pyshark as toolkit
 
@@ -548,9 +542,6 @@ class PySharkTraceFieldTests(unittest.TestCase):
     must equal the default engine's, which #1514's ``ValueError`` hides.
 
     """
-
-    def setUp(self) -> None:
-        reimport_once_per_class(self)
 
     def test_timestamp_is_the_default_engines_float(self) -> None:
         """tshark prints ``frame.time_epoch`` to the nanosecond. The default
@@ -678,7 +669,7 @@ class PySharkTraceFieldTests(unittest.TestCase):
         stream = iter([journal, first, second])
         extractor = types.SimpleNamespace(
             _frnum=0, _vfunc=lambda e, f: None, _flag_q=True, _flag_d=False, _flag_r=False, _flag_t=True,
-            _trace=TraceFlowManager(tcp=lambda data: traced.append(data.index)))
+            _trace=TraceFlowManager(tcp=mock.Mock(side_effect=lambda data: traced.append(data.index))))
         engine = PyShark.__new__(PyShark)  # skip __init__, which imports pyshark
         engine._extractor = extractor
         engine._extmp = types.SimpleNamespace(next=lambda: next(stream))
@@ -702,9 +693,6 @@ class PySharkCommentedPacketTests(unittest.TestCase):
     frame fields are looked up on the layer named ``frame``.
 
     """
-
-    def setUp(self) -> None:
-        reimport_once_per_class(self)
 
     def test_encap_type_and_time_epoch_come_from_the_frame_layer(self) -> None:
         from pcapkit.const.reg.linktype import LinkType
@@ -792,9 +780,6 @@ class PySharkFixedHeaderTests(unittest.TestCase):
 
     """
 
-    def setUp(self) -> None:
-        reimport_once_per_class(self)
-
     @staticmethod
     def packet(fields: 'tuple[str, ...]') -> FakePySharkPacket:
         """A TCP packet whose ``tcp`` layer reports ``fields`` only."""
@@ -829,9 +814,6 @@ class PySharkAddressTests(unittest.TestCase):
     :exc:`AttributeError` and aborts the whole extraction.
 
     """
-
-    def setUp(self) -> None:
-        reimport_once_per_class(self)
 
     def test_an_ip_layer_without_an_address_is_skipped(self) -> None:
         from pcapkit.toolkit import pyshark as toolkit
@@ -938,7 +920,9 @@ class PySharkTsharkTraceTests(unittest.TestCase):
     """
 
     def setUp(self) -> None:
-        reimport_once_per_class(self)
+        # Extracting resolves the descriptors in Extractor.__traceflow__ in place; a private
+        # import, put back on restore, keeps the shared ones lazy.
+        reimport_once_per_class(self, restore=True)
 
     def test_a_tcp_header_tshark_cannot_dissect_whole_is_skipped(self) -> None:
         # #1611: one good flow, then a segment with each Data Offset, then the

@@ -10,7 +10,7 @@ zero snaplen handed in as ``__packet__['snaplen']`` as no limit too. The default
 engine hands in none (#2840).
 
 Each case builds its capture here. Everything from :mod:`pcapkit` is imported
-inside each test, after :func:`~tests._support.reimport_once_per_class`.
+inside each test.
 
 """
 
@@ -19,8 +19,6 @@ import struct
 import tempfile
 import unittest
 import warnings
-
-from tests._support import reimport_once_per_class
 
 #: 57 data octets, so the block pads them with 3 zero octets.
 DATA = bytes(range(1, 58))
@@ -49,7 +47,6 @@ class TestSPBZeroSnaplen(unittest.TestCase):
     """A zero snaplen clips nothing, and the padding stays padding."""
 
     def setUp(self) -> None:
-        reimport_once_per_class(self)
         self._tmp = tempfile.TemporaryDirectory()  # pylint: disable=consider-using-with
         self.addCleanup(self._tmp.cleanup)
 

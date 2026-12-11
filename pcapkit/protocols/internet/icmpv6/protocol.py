@@ -24,7 +24,7 @@ Octets      Bits        Name                    Description
 .. versionadded:: 1.6.0
 
 """
-import collections
+import collections.abc
 import ipaddress
 from typing import TYPE_CHECKING, cast
 
@@ -33,17 +33,24 @@ from pcapkit.const.icmpv6.router_preference import RouterPreference as Enum_Rout
 from pcapkit.const.icmpv6.type import Type as Enum_Type
 from pcapkit.const.igmp.record_type import RecordType as Enum_RecordType
 from pcapkit.const.reg.transtype import TransType as Enum_TransType
+from pcapkit.corekit.const.domain_name import NAME_LIMIT
 from pcapkit.corekit.module import ModuleDescriptor
 from pcapkit.corekit.multidict import OrderedMultiDict
 from pcapkit.corekit.protochain import ProtoChain
+from pcapkit.corekit.schema.declared_length import check_declared, declared_octets, keep_declared
 from pcapkit.corekit.schema.domain_name import make_name, name_to_text, read_name, text_to_labels
 from pcapkit.corekit.schema.ipaddress import parse_ip_address
 from pcapkit.corekit.schema.short_read import hoist_short_read
 from pcapkit.protocols.internet.icmp.protocol import ICMP
-from pcapkit.protocols.internet.icmpv6.const import PREF64_PREFIX_LENGTH
+from pcapkit.protocols.internet.icmpv6.const import (_WIRESHARK_MAX_DNAME_LEN, IND_REQUIRED_OPTIONS,
+                                                     MLD_FIXED_LENGTH, MLDV2_QUERY_SOURCES_OFFSET,
+                                                     ND_MESSAGE_TYPES, ND_OPTIONS_OFFSET,
+                                                     PREF64_PREFIX_LENGTH)
+from pcapkit.protocols.internet.icmpv6.data import AddressListOption as Data_AddressListOption
 from pcapkit.protocols.internet.icmpv6.data import \
     AdvertisementIntervalOption as Data_AdvertisementIntervalOption
 from pcapkit.protocols.internet.icmpv6.data import CaptivePortalOption as Data_CaptivePortalOption
+from pcapkit.protocols.internet.icmpv6.data import CompressedName as Data_CompressedName
 from pcapkit.protocols.internet.icmpv6.data import \
     DestinationUnreachable as Data_DestinationUnreachable
 from pcapkit.protocols.internet.icmpv6.data import DNSSLOption as Data_DNSSLOption
@@ -51,6 +58,8 @@ from pcapkit.protocols.internet.icmpv6.data import Echo as Data_Echo
 from pcapkit.protocols.internet.icmpv6.data import \
     HomeAgentInformationOption as Data_HomeAgentInformationOption
 from pcapkit.protocols.internet.icmpv6.data import ICMPv6 as Data_ICMPv6
+from pcapkit.protocols.internet.icmpv6.data import \
+    InverseNeighborDiscovery as Data_InverseNeighborDiscovery
 from pcapkit.protocols.internet.icmpv6.data import \
     LinkLayerAddressOption as Data_LinkLayerAddressOption
 from pcapkit.protocols.internet.icmpv6.data import MLDv1 as Data_MLDv1
@@ -71,6 +80,7 @@ from pcapkit.protocols.internet.icmpv6.data import \
     PrefixInformationOption as Data_PrefixInformationOption
 from pcapkit.protocols.internet.icmpv6.data import \
     RAFlagsExtensionOption as Data_RAFlagsExtensionOption
+from pcapkit.protocols.internet.icmpv6.data import RawName as Data_RawName
 from pcapkit.protocols.internet.icmpv6.data import RDNSSOption as Data_RDNSSOption
 from pcapkit.protocols.internet.icmpv6.data import Redirect as Data_Redirect
 from pcapkit.protocols.internet.icmpv6.data import \
@@ -82,6 +92,7 @@ from pcapkit.protocols.internet.icmpv6.data import RouterSolicitation as Data_Ro
 from pcapkit.protocols.internet.icmpv6.data import TimeExceeded as Data_TimeExceeded
 from pcapkit.protocols.internet.icmpv6.data import Unknown as Data_Unknown
 from pcapkit.protocols.internet.icmpv6.data import UnknownOption as Data_UnknownOption
+from pcapkit.protocols.internet.icmpv6.schema import AddressListOption as Schema_AddressListOption
 from pcapkit.protocols.internet.icmpv6.schema import \
     AdvertisementIntervalOption as Schema_AdvertisementIntervalOption
 from pcapkit.protocols.internet.icmpv6.schema import \
@@ -94,6 +105,8 @@ from pcapkit.protocols.internet.icmpv6.schema import \
     HomeAgentInformationOption as Schema_HomeAgentInformationOption
 from pcapkit.protocols.internet.icmpv6.schema import ICMPv6 as Schema_ICMPv6
 from pcapkit.protocols.internet.icmpv6.schema import ICMPv6Type as Schema_ICMPv6Type
+from pcapkit.protocols.internet.icmpv6.schema import \
+    InverseNeighborDiscovery as Schema_InverseNeighborDiscovery
 from pcapkit.protocols.internet.icmpv6.schema import \
     LinkLayerAddressOption as Schema_LinkLayerAddressOption
 from pcapkit.protocols.internet.icmpv6.schema import MLDQuery as Schema_MLDQuery
@@ -129,11 +142,16 @@ from pcapkit.protocols.internet.icmpv6.schema import RouterSolicitation as Schem
 from pcapkit.protocols.internet.icmpv6.schema import TimeExceeded as Schema_TimeExceeded
 from pcapkit.protocols.internet.icmpv6.schema import Unknown as Schema_Unknown
 from pcapkit.protocols.internet.icmpv6.schema import UnknownOption as Schema_UnknownOption
+from pcapkit.protocols.internet.icmpv6.schema import (_mldv2_record_overrun,
+                                                      _wireshark_additional_data, nd_option_octets)
 from pcapkit.protocols.misc.no_payload.protocol import NoPayload
 from pcapkit.protocols.schema import Schema
 from pcapkit.utilities import config
+from pcapkit.utilities.conformance import nonconforming
+from pcapkit.utilities.contextvars import (constructing, frame_depth, scapy_nd_option_reader,
+                                           scapy_reads_captured)
 from pcapkit.utilities.exceptions import BaseError, CaughtByCaller, ProtocolError
-from pcapkit.utilities.warnings import RegistryWarning, warn
+from pcapkit.utilities.warnings import RegistryWarning, hold_warnings, warn
 
 if TYPE_CHECKING:
     from ipaddress import IPv6Address
@@ -216,6 +234,9 @@ class ICMPv6(ICMP[Data_ICMPv6, Schema_ICMPv6],
        * - Redirect Message
          - :meth:`~pcapkit.protocols.internet.icmpv6.protocol.ICMPv6._read_data_type_redirect`
          - :meth:`~pcapkit.protocols.internet.icmpv6.protocol.ICMPv6._make_data_type_redirect`
+       * - Inverse Neighbor Discovery Solicitation / Inverse Neighbor Discovery Advertisement
+         - :meth:`~pcapkit.protocols.internet.icmpv6.protocol.ICMPv6._read_data_type_inverse_neighbor_discovery`
+         - :meth:`~pcapkit.protocols.internet.icmpv6.protocol.ICMPv6._make_data_type_inverse_neighbor_discovery`
        * - Version 2 Multicast Listener Report
          - :meth:`~pcapkit.protocols.internet.icmpv6.protocol.ICMPv6._read_data_type_mldv2_report`
          - :meth:`~pcapkit.protocols.internet.icmpv6.protocol.ICMPv6._make_data_type_mldv2_report`
@@ -223,7 +244,8 @@ class ICMPv6(ICMP[Data_ICMPv6, Schema_ICMPv6],
     Any other type is kept as its raw message body, see
     :meth:`_read_data_type_none` and :meth:`_make_data_type_none`.
 
-    The Neighbor Discovery messages (:rfc:`4861#section-4`) end in options,
+    The Neighbor Discovery (:rfc:`4861#section-4`) and Inverse Neighbor
+    Discovery (:rfc:`3122#section-2`) messages end in options,
     whose parsers are registered in the
     :attr:`self.__option__ <pcapkit.protocols.internet.icmpv6.protocol.ICMPv6.__option__>`
     attribute:
@@ -252,6 +274,9 @@ class ICMPv6(ICMP[Data_ICMPv6, Schema_ICMPv6],
        * - Home Agent Information
          - :meth:`~pcapkit.protocols.internet.icmpv6.protocol.ICMPv6._read_opt_home_agent_information`
          - :meth:`~pcapkit.protocols.internet.icmpv6.protocol.ICMPv6._make_opt_home_agent_information`
+       * - Source and Target Address List
+         - :meth:`~pcapkit.protocols.internet.icmpv6.protocol.ICMPv6._read_opt_address_list`
+         - :meth:`~pcapkit.protocols.internet.icmpv6.protocol.ICMPv6._make_opt_address_list`
        * - Nonce
          - :meth:`~pcapkit.protocols.internet.icmpv6.protocol.ICMPv6._read_opt_nonce`
          - :meth:`~pcapkit.protocols.internet.icmpv6.protocol.ICMPv6._make_opt_nonce`
@@ -293,6 +318,11 @@ class ICMPv6(ICMP[Data_ICMPv6, Schema_ICMPv6],
 
        Decodes Neighbor Discovery (:rfc:`4861`) and its options.
 
+    .. versionchanged:: 1.10.0
+
+       Decodes Inverse Neighbor Discovery and its Source and Target Address
+       List options (:rfc:`3122`).
+
     """
 
     ##########################################################################
@@ -321,6 +351,8 @@ class ICMPv6(ICMP[Data_ICMPv6, Schema_ICMPv6],
             Enum_Type.Neighbor_Solicitation:               'neighbor_solicitation',
             Enum_Type.Neighbor_Advertisement:              'neighbor_advertisement',
             Enum_Type.Redirect_Message:                    'redirect',
+            Enum_Type.Inverse_Neighbor_Discovery_Solicitation_Message: 'inverse_neighbor_discovery',
+            Enum_Type.Inverse_Neighbor_Discovery_Advertisement_Message: 'inverse_neighbor_discovery',
             Enum_Type.Version_2_Multicast_Listener_Report: 'mldv2_report',
         },
     )  # type: DefaultDict[Enum_Type | int, str | tuple[TypeParser, TypeConstructor]]
@@ -340,6 +372,8 @@ class ICMPv6(ICMP[Data_ICMPv6, Schema_ICMPv6],
             Enum_NDOption.MTU:                           'mtu',
             Enum_NDOption.Advertisement_Interval_Option: 'advertisement_interval',
             Enum_NDOption.Home_Agent_Information_Option: 'home_agent_information',
+            Enum_NDOption.Source_Address_List:           'address_list',
+            Enum_NDOption.Target_Address_List:           'address_list',
             Enum_NDOption.Nonce_option:                  'nonce',
             Enum_NDOption.Route_Information_Option:      'route_information',
             Enum_NDOption.Recursive_DNS_Server_Option:   'rdnss',
@@ -387,6 +421,132 @@ class ICMPv6(ICMP[Data_ICMPv6, Schema_ICMPv6],
         """
         return ('ICMPv6',)
 
+    def unpack(self, length: 'Optional[int]' = None, **kwargs: 'Any') -> 'Data_ICMPv6':
+        """Unpack (parse) packet data.
+
+        Args:
+            length: Length of packet data.
+            **kwargs: Arbitrary keyword arguments.
+
+        Returns:
+            Parsed packet data.
+
+        Under :data:`~pcapkit.utilities.config.MIMIC` ``'scapy'``, a Neighbor
+        Discovery message the capture cuts short of ``length`` reads an RDNSS,
+        Source Address List or Target Address List option the cut lands in by
+        the whole addresses captured, the octets past them as the next option,
+        as Scapy 2.8.0 reads the octets captured as the whole message. Where
+        pcapkit refuses those octets, an option of Length 0 among them say,
+        the message is read again with the list to its Length, as unset, the
+        first read's warnings dropped (:issue:`3450`), but cut at the capture
+        where that Length runs past the message its frame declares, which
+        unset refuses, so that what the frame declares past the capture
+        decides nothing (:issue:`3527`). So is the header that
+        :meth:`from_data` makes, which it reads again from its octets where it
+        holds raw items, so that the rebuild reads as the parse did.
+
+        A message its frame holds whole, and the header :meth:`from_data` makes
+        on its own, reads the eight octets past the whole addresses of an
+        RDNSS, Source Address List or Target Address List option of an even
+        Length as the next options, as Scapy reads them, the last running past
+        the message read as cut there. Where pcapkit refuses one of the options
+        so read ahead of the next such list, that list is read to its Length
+        instead, those octets kept in it, as unset reads them but silently: the
+        option list tells so with the reader
+        :data:`~pcapkit.utilities.contextvars.scapy_nd_option_reader` holds
+        (:issue:`3498`). Such a list of any Length that runs past the message
+        reads as where the capture cuts the message there: where pcapkit
+        refuses the octets past its whole addresses, or the message ends inside
+        its fields, it is read to its Length, cut at the message's end
+        (:issue:`3499`). Any other option whose fields or Length run past the
+        message reads as where the capture cuts the message at its end, so
+        refused where that reading is (:issue:`3517`).
+
+        Under ``'scapy'``, a Neighbor Discovery, Inverse Neighbor Discovery or
+        MLD message whose data ends inside its fixed part, short of the options
+        :data:`~pcapkit.protocols.internet.icmpv6.const.ND_OPTIONS_OFFSET`
+        places or of the octets
+        :data:`~pcapkit.protocols.internet.icmpv6.const.MLD_FIXED_LENGTH`
+        gives, is refused, as Scapy 2.8.0's ``_IPv6GuessPayload`` reads it as
+        ``Raw``, so behind IPv6 it is kept as
+        :class:`~pcapkit.protocols.misc.raw.protocol.Raw` (:issue:`3471`,
+        :issue:`3488`, :issue:`3523`). The header :meth:`from_data` makes from
+        a cut data model reads as its parse read it.
+
+        A Neighbor Discovery, Inverse Neighbor Discovery or MLD message its
+        frame declares short of its fixed part is read as cut at that length,
+        as a capture cut there is read (:issue:`2880`), and so refused short of
+        the ICMPv6 header, kept as ``Raw`` behind it (:issue:`1170`). A
+        receiver discards such a Neighbor Discovery message
+        (:rfc:`4861#section-6.1.1`, :rfc:`4861#section-6.1.2`,
+        :rfc:`4861#section-7.1.1`, :rfc:`4861#section-7.1.2`,
+        :rfc:`4861#section-8.1`, :rfc:`3122#section-4.3.1`,
+        :rfc:`3122#section-4.3.2`), and takes an MLDv1 message of fewer than 24
+        octets for no valid one (:rfc:`2710#section-5`,
+        :rfc:`2710#section-6`), so one made short of its fixed part is refused,
+        as is an MLDv2 Report short of its Number of Records
+        (:rfc:`9777#section-5.2`). Under ``'wireshark'``, as tshark 5.0.0 marks
+        such a frame "Malformed Packet: ICMPv6", a parse and a rebuild warn of
+        it (:issue:`3316`, :issue:`3516`, :issue:`3523`).
+
+        Raises:
+            ProtocolError: If, under :data:`~pcapkit.utilities.config.MIMIC`
+                ``'scapy'``, the data ends inside the fixed part of a Neighbor
+                Discovery, Inverse Neighbor Discovery or MLD message
+                (:issue:`3471`, :issue:`3488`, :issue:`3523`); if the length a
+                frame declares such a message ends inside the ICMPv6 header; or
+                if a construction ends one inside its fixed part
+                (:issue:`3516`, :issue:`3523`).
+
+        Warns:
+            ProtocolWarning: If, under ``'wireshark'``, the length a frame
+                declares a Neighbor Discovery, Inverse Neighbor Discovery or
+                MLD message ends inside its fixed part (:issue:`3516`,
+                :issue:`3523`).
+
+        .. versionadded:: 1.10.0
+
+        """
+        data = self._data
+        kind = data[0] if data else None
+        fixed = 0 if kind is None else ND_OPTIONS_OFFSET.get(kind, MLD_FIXED_LENGTH.get(kind, 0))
+        # NOTE: Scapy 2.8.0's ``_IPv6GuessPayload`` reads an ND or MLD message cut inside its fixed part as ``Raw``
+        # (#3471, #3488, #3523).
+        if config.MIMIC == 'scapy' and self.__short_read__ is None and len(data) < fixed:
+            raise ProtocolError(f'{self.alias}: [TypeNo {kind}] message cut short: {len(data)} '
+                                f'octet(s) hold no {fixed}-octet fixed part')
+        # NOTE: An ND or MLD message its frame declares short of its fixed part is cut there, as a capture cut
+        # there is (#3516, #3523): short of the ICMPv6 header it is kept as ``Raw`` behind the frame (#1170).
+        declared = bool(frame_depth.get()) and length is not None and length < fixed
+        if declared and cast('int', length) < 4:
+            raise ProtocolError(f'{self.alias}: [TypeNo {kind}] ICMP length {length} holds no ICMPv6 header')
+        if len(data) < fixed and (constructing.get() == 'fields' or declared and config.MIMIC == 'wireshark'):
+            nonconforming(f'{self.alias}: [TypeNo {kind}] ICMP length {length if declared else len(data)} '
+                          f'is short of the {fixed}-octet fixed part')
+        whole = length is None or len(data) >= length
+        if (config.MIMIC != 'scapy' or whole and not frame_depth.get() and constructing.get() != 'data'
+                or kind not in ND_MESSAGE_TYPES):
+            return super().unpack(length, **kwargs)
+        header = self.__header__
+        with hold_warnings() as trial:
+            reader = scapy_nd_option_reader.set((lambda option: self._read_nd_options([option])) if whole else None)
+            try:
+                with CaughtByCaller(ProtocolError):
+                    return super().unpack(length, **dict(kwargs, __packet__=dict(kwargs.get('__packet__') or {})))
+            except ProtocolError:
+                trial.discard = True
+            finally:
+                scapy_nd_option_reader.reset(reader)
+        self.__header__ = header
+        self._file.seek(0)
+        if whole:
+            return super().unpack(length, **kwargs)
+        token = scapy_reads_captured.set(False)
+        try:
+            return super().unpack(length, **kwargs)
+        finally:
+            scapy_reads_captured.reset(token)
+
     def read(self, length: 'Optional[int]' = None, *,
              __packet__: 'Optional[dict[str, Any]]' = None, **kwargs: 'Any') -> 'Data_ICMPv6':  # pylint: disable=unused-argument
         """Read Internet Control Message Protocol for IPv6 (ICMPv6).
@@ -432,7 +592,7 @@ class ICMPv6(ICMP[Data_ICMPv6, Schema_ICMPv6],
         elif isinstance(body, Schema_MLDv2Report):
             parts = (body, *body.records)
         elif isinstance(body, (Schema_RouterSolicitation, Schema_RouterAdvertisement, Schema_NeighborSolicitation,
-                               Schema_NeighborAdvertisement, Schema_Redirect)):
+                               Schema_NeighborAdvertisement, Schema_Redirect, Schema_InverseNeighborDiscovery)):
             parts = (body, *body.options)
         else:
             parts = (body,)
@@ -482,15 +642,26 @@ class ICMPv6(ICMP[Data_ICMPv6, Schema_ICMPv6],
                 or code that does not fit in one octet; if ``body`` is
                 :obj:`bytes` that do not parse as the message body of
                 ``type``, or is of none of the accepted types; or if
-                ``checksum`` is not two octets.
+                ``checksum`` is not two octets. A Neighbor Discovery, Inverse
+                Neighbor Discovery or MLD message it makes short of its fixed
+                part is refused as it is read, see :meth:`unpack`.
+
+        .. versionchanged:: 1.10.0
+
+           A Neighbor Discovery or Inverse Neighbor Discovery message made
+           short of its options is refused (:issue:`3516`), and so is an MLD
+           message made short of its fixed part (:issue:`3523`).
 
         """
         type_val = self._make_index(type, Enum_Type, bits=8, name='type')
 
         if isinstance(body, bytes):
+            # NOTE: An ND or MLD body ends with its octets, so one short of its fixed part reads as cut there,
+            # for ``unpack`` to refuse (#3516, #3523).
+            packet = {'__data_end__': True} if type_val in ND_OPTIONS_OFFSET or type_val in MLD_FIXED_LENGTH else {}
             try:
                 data_val = Schema_ICMPv6Type.registry[type_val].unpack(  # pylint: disable=unsubscriptable-object
-                    body, len(body), {})  # type: Schema_ICMPv6Type
+                    body, len(body), packet)  # type: Schema_ICMPv6Type
             except Exception as exc:
                 raise ProtocolError(f'{self.alias}: [TypeNo {type_val}] message body '
                                     f'{body.hex()} does not parse as this type') from exc
@@ -858,8 +1029,49 @@ class ICMPv6(ICMP[Data_ICMPv6, Schema_ICMPv6],
         Returns:
             Parsed message data: MLDv1's or MLDv2's.
 
+        Raises:
+            ProtocolError: If the data holds the Number of Sources and the
+                first of the sources counted that it does not hold runs past
+                the message's ``length`` (:rfc:`9777#section-5.1.10`): under
+                :data:`~pcapkit.utilities.config.MIMIC` ``'wireshark'``, as
+                ``dissect_icmpv6`` throws there (:issue:`3407`), and otherwise
+                on a construction, unless it is ``'scapy'``.
+
+        Warns:
+            ProtocolWarning: If, on a parse or a rebuild, the sources counted
+                run past a message the data holds whole, as above, unless
+                :data:`~pcapkit.utilities.config.MIMIC` is ``'wireshark'`` or
+                ``'scapy'``. A Query the capture cut, or one parsed on its own,
+                whose end of the data is a cut (:issue:`2880`), reads as cut
+                instead, see
+                :func:`~pcapkit.protocols.internet.icmpv6.schema.mldv2_source_length`,
+                and so does its rebuild, which nothing refuses (:issue:`3433`).
+
+        .. versionchanged:: 1.10.0
+
+           A count past the message is warned of through
+           :func:`~pcapkit.utilities.conformance.nonconforming` and refused on
+           a construction, where it was read as a cut (:issue:`3418`). Under
+           ``'scapy'``, a Query of fewer than 24 octets captured is refused, and
+           one of 24 to 27 read as MLDv1's, where they were read as a cut
+           (:issue:`3471`).
+
         """
         ext = schema.ext
+        # NOTE: A payload rebuilt from a cut data model reads the header made from it, as its parse read it (#3433).
+        rebuilt_cut = self.__short_read__ is not None
+        # NOTE: As dissect_icmpv6 throws at the first field the data does not hold: a source past the
+        # message's end breaks the layout, and anywhere else the capture cut it (#3407, #3418).
+        if ext is not None and not rebuilt_cut and len(ext.__buffer__.get('num_sources', b'')) == 2:
+            held = len(ext.__buffer__.get('sources', b'')) // 16
+            if ext.num_sources > held and MLDV2_QUERY_SOURCES_OFFSET + 16 * (held + 1) > length:
+                message = (f'{self.alias}: [TypeNo {header.type}] invalid num_sources: '
+                           f'{ext.num_sources} source(s) run past the {length} octet(s) of the message')
+                if config.MIMIC == 'wireshark':
+                    raise ProtocolError(message)
+                # NOTE: A Query the capture cut, or one on its own, stays a short read (#2880, #3418).
+                if '__short_read__' not in ext.__dict__:
+                    nonconforming(message, mimic='accept' if config.MIMIC == 'scapy' else None)
         if ext is None:
             return Data_MLDv1(
                 type=header.type,
@@ -964,7 +1176,21 @@ class ICMPv6(ICMP[Data_ICMPv6, Schema_ICMPv6],
         Returns:
             Parsed message data.
 
+        Raises:
+            ProtocolError: On a construction, if the Code is not zero, see
+                :meth:`_check_nd_code`.
+
+        Warns:
+            ProtocolWarning: If, on a parse or a rebuild, the Code is not zero,
+                see :meth:`_check_nd_code`.
+
+        .. versionchanged:: 1.10.0
+
+           A Code other than 0 is warned of, and refused on a construction
+           (:issue:`3472`).
+
         """
+        self._check_nd_code(header)
         return Data_RouterSolicitation(
             type=header.type,
             code=header.code,
@@ -1007,7 +1233,21 @@ class ICMPv6(ICMP[Data_ICMPv6, Schema_ICMPv6],
         Returns:
             Parsed message data.
 
+        Raises:
+            ProtocolError: On a construction, if the Code is not zero, see
+                :meth:`_check_nd_code`.
+
+        Warns:
+            ProtocolWarning: If, on a parse or a rebuild, the Code is not zero,
+                see :meth:`_check_nd_code`.
+
+        .. versionchanged:: 1.10.0
+
+           A Code other than 0 is warned of, and refused on a construction
+           (:issue:`3472`).
+
         """
+        self._check_nd_code(header)
         flags = schema.flags
         return Data_RouterAdvertisement(
             type=header.type,
@@ -1063,7 +1303,21 @@ class ICMPv6(ICMP[Data_ICMPv6, Schema_ICMPv6],
         Returns:
             Parsed message data.
 
+        Raises:
+            ProtocolError: On a construction, if the Code is not zero, see
+                :meth:`_check_nd_code`.
+
+        Warns:
+            ProtocolWarning: If, on a parse or a rebuild, the Code is not zero,
+                see :meth:`_check_nd_code`.
+
+        .. versionchanged:: 1.10.0
+
+           A Code other than 0 is warned of, and refused on a construction
+           (:issue:`3472`).
+
         """
+        self._check_nd_code(header)
         return Data_NeighborSolicitation(
             type=header.type,
             code=header.code,
@@ -1109,7 +1363,21 @@ class ICMPv6(ICMP[Data_ICMPv6, Schema_ICMPv6],
         Returns:
             Parsed message data.
 
+        Raises:
+            ProtocolError: On a construction, if the Code is not zero, see
+                :meth:`_check_nd_code`.
+
+        Warns:
+            ProtocolWarning: If, on a parse or a rebuild, the Code is not zero,
+                see :meth:`_check_nd_code`.
+
+        .. versionchanged:: 1.10.0
+
+           A Code other than 0 is warned of, and refused on a construction
+           (:issue:`3472`).
+
         """
+        self._check_nd_code(header)
         flags = schema.flags
         return Data_NeighborAdvertisement(
             type=header.type,
@@ -1166,7 +1434,21 @@ class ICMPv6(ICMP[Data_ICMPv6, Schema_ICMPv6],
         Returns:
             Parsed message data.
 
+        Raises:
+            ProtocolError: On a construction, if the Code is not zero, see
+                :meth:`_check_nd_code`.
+
+        Warns:
+            ProtocolWarning: If, on a parse or a rebuild, the Code is not zero,
+                see :meth:`_check_nd_code`.
+
+        .. versionchanged:: 1.10.0
+
+           A Code other than 0 is warned of, and refused on a construction
+           (:issue:`3472`).
+
         """
+        self._check_nd_code(header)
         return Data_Redirect(
             type=header.type,
             code=header.code,
@@ -1176,6 +1458,74 @@ class ICMPv6(ICMP[Data_ICMPv6, Schema_ICMPv6],
             target_address=schema.target_address,
             destination_address=schema.destination_address,
             options=self._read_nd_options(schema.options),
+        )
+
+    def _read_data_type_inverse_neighbor_discovery(self, schema: 'Schema_InverseNeighborDiscovery', *,
+                                                   header: 'Schema_ICMPv6',
+                                                   length: 'int') -> 'Data_InverseNeighborDiscovery':
+        """Read Inverse Neighbor Discovery Solicitation or Advertisement message.
+
+        Structure of Inverse Neighbor Discovery message [:rfc:`3122#section-2`]:
+
+        .. code-block:: text
+
+            0                   1                   2                   3
+            0 1 2 3 4 5 6 7 8 9 0 1 2 3 4 5 6 7 8 9 0 1 2 3 4 5 6 7 8 9 0 1
+           +-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+
+           |     Type      |     Code      |          Checksum             |
+           +-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+
+           |                            Reserved                           |
+           +-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+
+           |   Options ...
+           +-+-+-+-+-+-+-+-+-+-+-+-
+
+        The Code is zero, and the message carries the options
+        :data:`~pcapkit.protocols.internet.icmpv6.const.IND_REQUIRED_OPTIONS`
+        lists for its type (:rfc:`3122#section-4.3`); any other option is read
+        as on any Neighbor Discovery message. A message the capture cut is not
+        checked for its options, which may lie past the cut.
+
+        Args:
+            schema: parsed message body schema
+            header: parsed ICMPv6 header schema
+            length: total length of the current ICMPv6 message
+
+        Returns:
+            Parsed message data.
+
+        Raises:
+            ProtocolError: On a construction, if the Code is not zero or a
+                required option is missing, unless
+                :data:`~pcapkit.utilities.config.MIMIC` is ``'wireshark'`` or
+                ``'scapy'``, which read it silently.
+
+        Warns:
+            ProtocolWarning: If, on a parse or a rebuild, the Code is not zero
+                or a required option is missing, unless
+                :data:`~pcapkit.utilities.config.MIMIC` is ``'wireshark'`` or
+                ``'scapy'``.
+
+        .. versionadded:: 1.10.0
+
+        """
+        accept = 'accept' if config.MIMIC in ('wireshark', 'scapy') else None  # type: Optional[Literal['accept']]
+        self._check_nd_code(header)
+        options = self._read_nd_options(schema.options)
+        # NOTE: The options a message the capture cut lacks may lie past the cut, and a payload rebuilt from a cut
+        # data model keeps no record of it but the layer's (#3449).
+        cut = self.__short_read__ is not None or any(
+            '__short_read__' in part.__dict__ for part in (header, schema, *schema.options))
+        for code in () if cut else IND_REQUIRED_OPTIONS.get(header.type, ()):
+            if code not in options:
+                nonconforming(f'{self.alias}: [TypeNo {header.type}] missing required option: '
+                              f'{Enum_NDOption.get(code).name}', mimic=accept)
+        return Data_InverseNeighborDiscovery(
+            type=header.type,
+            code=header.code,
+            checksum=header.checksum,
+            length=length,
+            reserved=schema.reserved,
+            options=options,
         )
 
     def _read_data_type_mldv2_report(self, schema: 'Schema_MLDv2Report', *, header: 'Schema_ICMPv6',
@@ -1227,7 +1577,129 @@ class ICMPv6(ICMP[Data_ICMPv6, Schema_ICMPv6],
         Returns:
             Parsed message data.
 
+        Raises:
+            ProtocolError: If the data holds a record's fields ahead of its
+                sources, and the first of the sources counted that it does not
+                hold runs past the message's ``length`` (:rfc:`9777#section-5.2.8`):
+                under :data:`~pcapkit.utilities.config.MIMIC` ``'wireshark'``,
+                as ``dissect_mldrv2`` throws there, and otherwise on a
+                construction, unless it is ``'scapy'`` (:issue:`3433`).
+            ProtocolError: If the first field of a record counted that the data
+                does not hold whole, past the sources, is one of its 20 octets
+                ahead of them (:rfc:`9777#section-5.2`) or its Auxiliary Data
+                (:rfc:`9777#section-5.2.7`), and runs past the message's
+                ``length``: under ``'wireshark'``, as ``dissect_mldrv2`` throws
+                there, but not at a record counted from the message's end on,
+                which it does not read; and otherwise on a construction, unless
+                it is ``'scapy'`` (:issue:`3444`).
+            ProtocolError: If, on a fresh construction, the octets built hold
+                Additional Data, past the records Number of Records counts,
+                which :rfc:`9777#section-5.2.12` has a sender include none of,
+                unless :data:`~pcapkit.utilities.config.MIMIC` is ``'scapy'``,
+                or ``'wireshark'`` and they are a whole number of records,
+                which ``dissect_mldrv2`` reads as further records
+                (:issue:`3453`). A parse and a rebuild keep them, as a receiver
+                ignores them.
+
+        Warns:
+            ProtocolWarning: If, on a parse or a rebuild, a record's sources run
+                past a message the data holds whole, as above, unless
+                :data:`~pcapkit.utilities.config.MIMIC` is ``'wireshark'`` or
+                ``'scapy'``. A Report the capture cut, or one parsed on its own,
+                whose end of the data is a cut (:issue:`2880`), reads as cut
+                instead, see
+                :func:`~pcapkit.protocols.internet.icmpv6.schema.mldv2_record_source_length`,
+                and so does its rebuild, which nothing refuses.
+            ProtocolWarning: If, under :data:`~pcapkit.utilities.config.MIMIC`
+                ``'wireshark'``, the Additional Data of a Report the data holds
+                whole is no whole number of records, as ``dissect_mldrv2``
+                reads records to the end of the message: on a parse and a
+                rebuild (:issue:`3434`), where a fresh construction is refused,
+                as above (:issue:`3453`).
+            ProtocolWarning: If, on a parse or a rebuild, a message the data
+                holds whole ends inside a record counted, past its sources, as
+                above, unless :data:`~pcapkit.utilities.config.MIMIC` is
+                ``'wireshark'`` or ``'scapy'``: the warning names Number of
+                Records where the message ends inside the record's 20 octets
+                ahead of its sources, or before them, which are then the
+                Report's ``data``, and Aux Data Len where it ends inside its
+                Auxiliary Data, which holds the octets the message does. A
+                Report the capture cut, or one parsed on its own, reads as cut
+                instead, as for the sources (:issue:`3444`).
+
+        .. versionchanged:: 1.10.0
+
+           A record's count past the message is warned of through
+           :func:`~pcapkit.utilities.conformance.nonconforming` and refused on
+           a construction, and under ``'wireshark'`` refused, where it was read
+           as a cut (:issue:`3433`). Additional Data is warned of under
+           ``'wireshark'`` through :func:`~pcapkit.utilities.conformance.nonconforming`
+           (:issue:`3434`). A count of records past the message and Auxiliary
+           Data past it, read silently and as a cut, are warned of through
+           :func:`~pcapkit.utilities.conformance.nonconforming` and refused on
+           a construction and under ``'wireshark'`` (:issue:`3444`). A fresh
+           construction with Additional Data is refused, but under ``'scapy'``,
+           and under ``'wireshark'`` where it is a whole number of records
+           (:issue:`3453`). Under ``'scapy'``, a Report of fewer than 8 octets
+           captured is refused, and the records end where the capture leaves
+           fewer than 20 octets for one, the rest its ``data``, where they
+           were read as a cut (:issue:`3471`).
+
         """
+        cut = schema.__dict__.get('__short_read__')
+        # NOTE: 8 octets precede the records, the ICMPv6 header's included (RFC 9777 section 5.2); a cut
+        # among them ends the data short of the zero fill its record reads (#3433).
+        offset, held_to = 8, length if cut is None or cut[0] != 'records' else min(8 + cut[1], length)
+        # NOTE: A payload rebuilt from a cut data model reads the header made from it, which keeps no record of
+        # the cut but the layer's: its parse read it as cut, so the rebuild does too (#3433).
+        for record in schema.records if self.__short_read__ is None else ():
+            buffer = record.__buffer__
+            start = offset + sum(len(buffer.get(name, b'')) for name in (
+                'record_type', 'aux_data_len', 'num_sources', 'multicast_address'))
+            offset += sum(map(len, buffer.values()))
+            # NOTE: As dissect_mldrv2 throws at the first field the data does not hold: a source past the
+            # message's end breaks the layout, and anywhere else the capture cut it (#3407, #3433).
+            if (len(buffer.get('num_sources', b'')) != 2 or len(buffer.get('multicast_address', b'')) != 16
+                    or start > held_to):
+                continue
+            held = min(len(buffer.get('sources', b'')), held_to - start) // 16
+            if record.num_sources > held and start + 16 * (held + 1) > length:
+                message = (f'{self.alias}: [TypeNo {header.type}] invalid num_sources: '
+                           f'{record.num_sources} source(s) run past the {length} octet(s) of the message')
+                if config.MIMIC == 'wireshark':
+                    raise ProtocolError(message)
+                # NOTE: A Report the capture cut, or one on its own, stays a short read (#2880, #3433).
+                if cut is None and '__short_read__' not in record.__dict__:
+                    nonconforming(message, mimic='accept' if config.MIMIC == 'scapy' else None)
+        # NOTE: Past its sources (#3433), a record's 20 fixed octets name Number of Records and its Auxiliary
+        # Data Aux Data Len; dissect_mldrv2 throws at a field past the message, reading none from its end (#3444).
+        if config.MIMIC != 'scapy' and self.__short_read__ is None and length >= 8:
+            body = self._data[8:length]
+            field, start, end = _mldv2_record_overrun(body, schema.num_records)
+            if field in ('num_records', 'aux_data_len'):
+                count = (f'{schema.num_records} record(s)' if field == 'num_records' else
+                         f'{body[start + 1]} word(s) of Auxiliary Data')
+                message = (f'{self.alias}: [TypeNo {header.type}] invalid {field}: {count} run past the '
+                           f'{length} octet(s) of the message')
+                if config.MIMIC == 'wireshark':
+                    if 8 + start < length < 8 + end:
+                        nonconforming(message, mimic='refuse')
+                elif cut is None and not any('__short_read__' in record.__dict__ for record in schema.records):
+                    nonconforming(message)
+            # NOTE: A sender includes no octets past the last record counted, which a receiver ignores (RFC 9777
+            # section 5.2.12), so a parse and a rebuild keep them; ``data`` may hold records counted (#3453).
+            elif (not field and end < len(body) and constructing.get() == 'fields'
+                  and config.MIMIC != 'wireshark'):
+                raise ProtocolError(f'{self.alias}: [TypeNo {header.type}] additional data: {len(body) - end} '
+                                    f'octet(s) past the {schema.num_records} record(s)')
+        # NOTE: As dissect_mldrv2 reads records to the message's end, Additional Data that holds no whole records
+        # ends the frame "Malformed Packet"; a sender includes none, so a construction is refused it (#3434, #3453).
+        if config.MIMIC == 'wireshark' and cut is None and self.__short_read__ is None and schema.data:
+            octets = _wireshark_additional_data(schema.__buffer__['records'] + schema.data, schema.num_records)
+            if octets >= 0:
+                nonconforming(f'{self.alias}: [TypeNo {header.type}] additional data: {octets} octet(s) past the '
+                              f'{schema.num_records} record(s) are no whole number of records')
+
         records = tuple(
             Data_MulticastAddressRecord(
                 record_type=record.record_type,
@@ -1491,6 +1963,73 @@ class ICMPv6(ICMP[Data_ICMPv6, Schema_ICMPv6],
             lifetime=schema.lifetime,
         )
 
+    def _read_opt_address_list(self, schema: 'Schema_AddressListOption', *,
+                               options: 'NDOptions') -> 'Data_AddressListOption':  # pylint: disable=unused-argument
+        """Read ND Source or Target Address List option.
+
+        Structure of Source and Target Address List options [:rfc:`3122#section-3.1`]:
+
+        .. code-block:: text
+
+            0                   1                   2                   3
+            0 1 2 3 4 5 6 7 8 9 0 1 2 3 4 5 6 7 8 9 0 1 2 3 4 5 6 7 8 9 0 1
+           +-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+
+           |     Type      |    Length     |                               |
+           +-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+                               +
+           |                           Reserved                            |
+           +-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+
+           |                                                               |
+           +                                                               +
+           |                                                               |
+           +                         IPv6 Address                          +
+           |                                                               |
+           +                                                               +
+           |                                                               |
+           +-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+
+           ~                                                               ~
+           +-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+
+
+        A Length below 3 holds no address, under the minimum
+        :rfc:`3122#section-3.1` sets, and an even Length the octets of half
+        an address, which the option list reports, as
+        :func:`~pcapkit.protocols.internet.icmpv6.schema.address_list_length`
+        has it.
+
+        Args:
+            schema: parsed option schema
+            options: options parsed so far
+
+        Returns:
+            Parsed option data.
+
+        Raises:
+            ProtocolError: On a construction, if the Length is below 3, unless
+                :data:`~pcapkit.utilities.config.MIMIC` is ``'wireshark'`` or
+                ``'scapy'``, which read it silently.
+
+        Warns:
+            ProtocolWarning: If, on a parse or a rebuild, the Length is below
+                3, unless :data:`~pcapkit.utilities.config.MIMIC` is
+                ``'wireshark'`` or ``'scapy'``.
+
+        .. versionadded:: 1.10.0
+
+        """
+        if schema.length < 3:
+            nonconforming(f'{self.alias}: [OptNo {schema.type}] invalid Address List option length: '
+                          f'{schema.length}, below 3',
+                          mimic='accept' if config.MIMIC in ('wireshark', 'scapy') else None)
+        # NOTE: Addresses the capture cut off read as zeros, as the octets of any other field do; the
+        # whole ones scapy reads of a list the message ends inside are no cut (#3416).
+        cut = '__short_read__' in schema.__dict__
+        missing = (schema.length - 1) // 2 - len(schema.addresses) if cut else 0
+        return Data_AddressListOption(
+            type=schema.type,
+            length=schema.length * 8,
+            reserved=schema.reserved,
+            addresses=(*schema.addresses, *(ipaddress.IPv6Address(0),) * missing),
+        )
+
     def _read_opt_nonce(self, schema: 'Schema_NonceOption', *,
                         options: 'NDOptions') -> 'Data_NonceOption':  # pylint: disable=unused-argument
         """Read ND Nonce option.
@@ -1588,6 +2127,10 @@ class ICMPv6(ICMP[Data_ICMPv6, Schema_ICMPv6],
            |                                                               |
            +-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+
 
+        A Length of 1 holds no address, below the minimum the receiver checks
+        (:rfc:`8106#section-5.3.1`); an even Length is the option list's to
+        report (:issue:`3258`).
+
         Args:
             schema: parsed option schema
             options: options parsed so far
@@ -1596,15 +2139,24 @@ class ICMPv6(ICMP[Data_ICMPv6, Schema_ICMPv6],
             Parsed option data.
 
         Raises:
-            ProtocolError: If the Length is below 3 or even, the minimum and the
-                parity the receiver checks (:rfc:`8106#section-5.3.1`).
+            ProtocolError: On a construction, if the Length is 1, unless
+                :data:`~pcapkit.utilities.config.MIMIC` is ``'wireshark'`` or
+                ``'scapy'``, which read it silently (:issue:`3417`).
+
+        Warns:
+            ProtocolWarning: If, on a parse or a rebuild, the Length is 1,
+                unless :data:`~pcapkit.utilities.config.MIMIC` is
+                ``'wireshark'`` or ``'scapy'``.
 
         """
-        if schema.length < 3 or not schema.length % 2:
-            raise ProtocolError(f'{self.alias}: [OptNo {schema.type}] invalid RDNSS option length: '
-                                f'{schema.length}')
-        # NOTE: Addresses the capture cut off read as zeros, as the octets of any other field do.
-        missing = (schema.length - 1) // 2 - len(schema.addresses)
+        if schema.length == 1:
+            nonconforming(f'{self.alias}: [OptNo {schema.type}] invalid RDNSS option length: '
+                          f'{schema.length}, below 3',
+                          mimic='accept' if config.MIMIC in ('wireshark', 'scapy') else None)
+        # NOTE: Addresses the capture cut off read as zeros, as the octets of any other field do; the
+        # whole ones scapy reads of a list the message ends inside are no cut (#3417).
+        cut = '__short_read__' in schema.__dict__
+        missing = (schema.length - 1) // 2 - len(schema.addresses) if cut else 0
         return Data_RDNSSOption(
             type=schema.type,
             length=schema.length * 8,
@@ -1644,7 +2196,7 @@ class ICMPv6(ICMP[Data_ICMPv6, Schema_ICMPv6],
         )
 
     def _read_opt_dnssl(self, schema: 'Schema_DNSSLOption', *,
-                        options: 'NDOptions') -> 'Data_DNSSLOption':  # pylint: disable=unused-argument
+                        options: 'NDOptions') -> 'Data_DNSSLOption':
         """Read ND DNS Search List option.
 
         Structure of DNSSL option [:rfc:`8106#section-5.2`]:
@@ -1665,7 +2217,35 @@ class ICMPv6(ICMP[Data_ICMPv6, Schema_ICMPv6],
 
         The names are read uncompressed, as :rfc:`1035#section-3.1` lays them
         out, up to the first zero octet that starts none: the zero padding
-        :rfc:`8106#section-5.2` ends the field with.
+        :rfc:`8106#section-5.2` ends the field with. A name holding a
+        compression pointer, which that section forbids, ends the list
+        instead, and the padding runs from its first octet, the pointer not
+        followed (:issue:`3268`). A name over the 255 octets of
+        :rfc:`1035#section-2.3.4` is read on (:issue:`3327`). Under
+        :data:`~pcapkit.utilities.config.MIMIC` ``'wireshark'``, each name is
+        read as :meth:`_read_dnssl_name` reads it: one ending at a pointer as a
+        :class:`~pcapkit.protocols.internet.icmpv6.data.CompressedName`, the
+        pointer followed, and the list goes on (:issue:`3281`); one whose own
+        labels hold a bitstring label, or run past the option, as a
+        :class:`~pcapkit.protocols.internet.icmpv6.data.RawName`, the list
+        ending at one running past (:issue:`3326`); one over 255 octets as
+        a :class:`~pcapkit.protocols.internet.icmpv6.data.RawName` with no
+        name, as Wireshark names it too long (:issue:`3327`); and one whose own
+        labels hold another extended label as a
+        :class:`~pcapkit.protocols.internet.icmpv6.data.RawName` with no name,
+        through that label's first octet, as Wireshark names it
+        ``<Unknown extended label>`` (:issue:`3330`). Where the message its
+        frame declares ends inside the padding, the option is read as cut
+        there, as ``dissect_icmpv6_nd_opt`` reads it, and where it ends ahead
+        of the padding the option is refused (:issue:`3524`). Under
+        ``'scapy'``, a name whose own labels hold a label type other than a
+        plain label or a pointer, or run past the field (:issue:`3331`), one of
+        plain labels holding an octet over ``0x7F`` or ending at a pointer
+        (:issue:`3382`), and one after a run of zero octets, those zeros first,
+        as Scapy reads on past them (:issue:`3383`), are read as
+        :meth:`_read_dnssl_m2i` reads them, each a
+        :class:`~pcapkit.protocols.internet.icmpv6.data.RawName`, the list
+        ending at one running past.
 
         Args:
             schema: parsed option schema
@@ -1676,19 +2256,90 @@ class ICMPv6(ICMP[Data_ICMPv6, Schema_ICMPv6],
 
         Raises:
             ProtocolError: If the Length is below 2, the minimum the receiver
-                checks (:rfc:`8106#section-5.3.1`), or a name runs past the
-                field, or holds a label type other than a plain label.
+                checks (:rfc:`8106#section-5.3.1`); or a name runs past the
+                field, or holds a label type other than a plain label or a
+                pointer, unless :data:`~pcapkit.utilities.config.MIMIC` is
+                ``'wireshark'``, under which :meth:`_read_dnssl_name` refuses
+                a name instead, and the option where the message its frame
+                declares ends ahead of the padding (:issue:`3524`), or
+                ``'scapy'``; or, on a construction, if a
+                name holds a pointer or is over 255 octets, unless
+                :data:`~pcapkit.utilities.config.MIMIC` is ``'wireshark'`` or
+                ``'scapy'``.
+
+        Warns:
+            ProtocolWarning: If, on a parse or a rebuild, a name holds a
+                pointer or is over 255 octets, unless
+                :data:`~pcapkit.utilities.config.MIMIC` is ``'wireshark'`` or
+                ``'scapy'``, which read it on silently.
+
+        .. versionchanged:: 1.10.0
+
+           A name holding a compression pointer ends the list and is warned of
+           on a parse, and refused on a construction (:issue:`3268`); under
+           ``'wireshark'`` it is followed instead (:issue:`3281`), and a name
+           whose own labels hold a bitstring label or run past the option is
+           read (:issue:`3326`), as is one whose own labels hold another
+           extended label (:issue:`3330`); under ``'scapy'``, one whose own
+           labels hold a label type other than a plain label or a pointer, or
+           run past the option, is read (:issue:`3331`), one of plain labels
+           holding an octet over ``0x7F`` or ending at a pointer is read by
+           characters (:issue:`3382`), and the list reads on past a run of
+           zero octets (:issue:`3383`). A name over 255 octets is warned of
+           on a parse, and refused on a construction (:issue:`3327`). Under
+           ``'wireshark'``, a message its frame declares ending inside the
+           padding is read as cut there (:issue:`3524`).
 
         """
         if schema.length < 2:
             raise ProtocolError(f'{self.alias}: [OptNo {schema.type}] invalid DNSSL option length: '
                                 f'{schema.length}')
         field = schema.names
-        names = []  # type: list[str]
+        names = []  # type: list[str | Data_CompressedName | Data_RawName]
         pos = 0
-        while pos < len(field) and field[pos]:
-            labels, _, _, pos = read_name(field, pos, compression=False, alias=self.alias)
+        while pos < len(field) and (field[pos] or config.MIMIC == 'scapy' and any(field[pos:])):
+            if config.MIMIC == 'wireshark':
+                name, pos = self._read_dnssl_name(schema, pos, options=options)
+                names.append(name)
+                continue
+            if not field[pos]:
+                # NOTE: Under scapy, m2i skips each zero that starts no name, so reads on to the
+                # name after a run of them.
+                name, pos = self._read_dnssl_m2i(field, pos)
+                names.append(name)
+                continue
+            if config.MIMIC != 'scapy':
+                labels, _, pointer, end = read_name(field, pos, follow=False, alias=self.alias)
+            else:
+                try:
+                    with CaughtByCaller(ProtocolError):
+                        labels, _, pointer, end = read_name(field, pos, follow=False, alias=self.alias)
+                except ProtocolError:
+                    by_m2i = True
+                else:
+                    # NOTE: Octets under 0x80 decode one character each, so m2i reads a name of only
+                    # them alike; it reads any other by characters, a pointer's octets included.
+                    by_m2i = not field[pos:end].isascii()
+                if by_m2i:
+                    name, pos = self._read_dnssl_m2i(field, pos)
+                    names.append(name)
+                    continue
+            if pointer is not None:
+                nonconforming(f'{self.alias}: [OptNo {schema.type}] invalid DNSSL domain name: '
+                              'compression pointer')
+                break
+            if end - pos > NAME_LIMIT:
+                # NOTE: Scapy's DomainNameListField reads and builds it silently.
+                nonconforming(f'{self.alias}: [OptNo {schema.type}] invalid DNSSL domain name: '
+                              f'{end - pos} octets, over {NAME_LIMIT}',
+                              mimic='accept' if config.MIMIC == 'scapy' else None)
             names.append(name_to_text(labels))
+            pos = end
+        # NOTE: dissect_icmpv6_nd_opt reads the octet past the names, which opens the padding; where the
+        # message its frame declares ends before it, the read throws (#3524).
+        if pos >= schema.__dict__.get('__message_end__', pos + 1):
+            raise ProtocolError(f'{self.alias}: [OptNo {schema.type}] invalid DNSSL option: the message ends '
+                                'ahead of its padding')
         return Data_DNSSLOption(
             type=schema.type,
             length=schema.length * 8,
@@ -1956,8 +2607,9 @@ class ICMPv6(ICMP[Data_ICMPv6, Schema_ICMPv6],
                 encoded from ``qqi`` when not given.
             qqi: MLDv2's Querier's Query Interval, in seconds.
             num_sources: MLDv2's number of sources, the length of ``sources``
-                when not given; a count above it is written as given, as on a
-                Query the capture cut inside its sources.
+                when not given; a count above it is written as given, ``data``
+                holding the sources past those of ``sources``, and refused as
+                below where they run past it.
             sources: MLDv2's source addresses.
             data: octets past the fields of the version built; fewer than
                 four for MLDv1, since a Query of 28 or more octets is MLDv2's.
@@ -1970,8 +2622,17 @@ class ICMPv6(ICMP[Data_ICMPv6, Schema_ICMPv6],
             ProtocolError: If ``version`` is neither ``1`` nor ``2``; if an
                 MLDv1 Query is given a field only MLDv2 takes, or four or more
                 octets of ``data``; if a field does not fit its width, or
-                ``num_sources`` is below the length of ``sources``; or if
-                ``reserved`` is not two octets.
+                ``num_sources`` is below the length of ``sources``; if
+                ``reserved`` is not two octets; or if, without ``message``,
+                the sources ``num_sources`` counts run past those built and
+                ``data`` (:rfc:`9777#section-5.1.10`), unless
+                :data:`~pcapkit.utilities.config.MIMIC` is ``'scapy'``
+                (:issue:`3418`).
+
+        .. versionchanged:: 1.10.0
+
+           A count past the sources and ``data`` built is refused, where it
+           was written as given but under ``'wireshark'`` (:issue:`3418`).
 
         """
         if message is not None:
@@ -2025,6 +2686,11 @@ class ICMPv6(ICMP[Data_ICMPv6, Schema_ICMPv6],
         elif self._make_uint(num_sources, bits=16, name='num_sources') < len(source_list):
             raise ProtocolError(f'{self.alias}: invalid num_sources: {num_sources!r} '
                                 f'for {len(source_list)} source(s)')
+        # NOTE: A count past the message breaks its layout, which Scapy builds and a rebuild of a parsed
+        # Query keeps (#3407, #3418).
+        elif message is None and config.MIMIC != 'scapy' and num_sources * 16 > 16 * len(source_list) + len(data):
+            raise ProtocolError(f'{self.alias}: [TypeNo {type}] invalid num_sources: {num_sources!r} '
+                                f'source(s) run past the {16 * len(source_list) + len(data)} octet(s) built')
         return Schema_MLDQuery(
             max_resp_code=self._make_uint(max_resp_code, bits=16, name='max_resp_code'),
             reserved=reserved,
@@ -2304,6 +2970,38 @@ class ICMPv6(ICMP[Data_ICMPv6, Schema_ICMPv6],
             options=self._make_nd_options(options),
         )
 
+    def _make_data_type_inverse_neighbor_discovery(self, type: 'Enum_Type',  # pylint: disable=redefined-builtin,unused-argument
+                                                   message: 'Optional[Data_InverseNeighborDiscovery]' = None, *,
+                                                   reserved: 'bytes' = b'\x00\x00\x00\x00',
+                                                   options: 'Optional[NDOptionsLike]' = None,
+                                                   **kwargs: 'Any') -> 'Schema_InverseNeighborDiscovery':
+        """Make Inverse Neighbor Discovery Solicitation or Advertisement message.
+
+        Args:
+            type: ICMPv6 type.
+            message: message data.
+            reserved: the four reserved octets.
+            options: options, see :meth:`_make_nd_options`.
+            **kwargs: arbitrary keyword arguments.
+
+        Returns:
+            Constructed message body schema.
+
+        Raises:
+            ProtocolError: If ``reserved`` is not four octets, or an option is
+                refused, see :meth:`_make_nd_options`.
+
+        .. versionadded:: 1.10.0
+
+        """
+        if message is not None:
+            reserved = message.reserved
+            options = message.options
+        return Schema_InverseNeighborDiscovery(
+            reserved=self._make_octets(reserved, size=4, name='reserved'),
+            options=self._make_nd_options(options),
+        )
+
     def _make_data_type_mldv2_report(self, type: 'Enum_Type',  # pylint: disable=redefined-builtin,unused-argument
                                      message: 'Optional[Data_MLDv2Report]' = None, *,
                                      flags: 'int' = 0,
@@ -2319,12 +3017,16 @@ class ICMPv6(ICMP[Data_ICMPv6, Schema_ICMPv6],
             flags: the 16 flag bits.
             num_records: number of multicast address records, the length of
                 ``records`` when not given; a count above it is written as
-                given, as on a Report the capture cut short.
+                given, as on a Report the capture cut short, the octets after
+                them holding the records past those of ``records``, and refused
+                where they run past the message, see below.
             records: multicast address records, each a
                 :class:`~pcapkit.protocols.internet.icmpv6.data.MulticastAddressRecord`
                 or a :obj:`dict` of the keyword arguments
                 :meth:`_make_address_record` takes.
-            data: additional data past the last record.
+            data: the octets past ``records``: those of the records
+                ``num_records`` counts past them, and Additional Data past
+                those (:rfc:`9777#section-5.2.12`), refused, see below.
             **kwargs: arbitrary keyword arguments.
 
         Returns:
@@ -2333,7 +3035,28 @@ class ICMPv6(ICMP[Data_ICMPv6, Schema_ICMPv6],
         Raises:
             ProtocolError: If ``flags`` does not fit 16 bits, ``num_records`` is
                 not an :obj:`int` from the length of ``records`` to 65535, or a
-                record is refused, see :meth:`_make_address_record`.
+                record is refused, see :meth:`_make_address_record`; or if,
+                without ``message``, the sources a record's ``num_sources``
+                counts run past those built and the octets after them
+                (:rfc:`9777#section-5.2.8`), unless
+                :data:`~pcapkit.utilities.config.MIMIC` is ``'scapy'``
+                (:issue:`3433`); or if, without ``message``, the octets built
+                do not hold the 20 octets ahead of the sources of a record
+                ``num_records`` counts (:rfc:`9777#section-5.2`), unless it is
+                ``'scapy'``, or ``'wireshark'`` and they end where that record
+                starts, or its Auxiliary Data (:rfc:`9777#section-5.2.7`),
+                unless it is ``'scapy'`` (:issue:`3444`); or if, without
+                ``message``, the octets built hold Additional Data, past the
+                records ``num_records`` counts, which a sender includes none
+                of (:rfc:`9777#section-5.2.12`), unless it is ``'scapy'``, or
+                ``'wireshark'`` and they are a whole number of records, which
+                ``dissect_mldrv2`` reads as further records (:issue:`3453`).
+
+        .. versionchanged:: 1.10.0
+
+           A record's count past the octets built is refused, where it was
+           written as given (:issue:`3433`), and so is a count of records past
+           them (:issue:`3444`), and Additional Data (:issue:`3453`).
 
         """
         if message is not None:
@@ -2350,6 +3073,38 @@ class ICMPv6(ICMP[Data_ICMPv6, Schema_ICMPv6],
         elif self._make_uint(num_records, bits=16, name='num_records') < len(record_list):
             raise ProtocolError(f'{self.alias}: invalid num_records: {num_records!r} '
                                 f'for {len(record_list)} record(s)')
+        # NOTE: A count past the message breaks its layout, which Scapy builds and a rebuild of a parsed
+        # Report keeps (#3433).
+        if message is None and config.MIMIC != 'scapy':
+            sizes = [len(record) for record in record_list]
+            rest = sum(sizes) + len(data)
+            for record, size in zip(record_list, sizes):
+                # the octets from the record's first source to the message's end
+                built = rest - size + len(record.__buffer__['sources']) + len(record.__buffer__['aux_data'])
+                if record.num_sources * 16 > built:
+                    raise ProtocolError(f'{self.alias}: [TypeNo {type}] invalid num_sources: '
+                                        f'{record.num_sources!r} source(s) run past the {built} octet(s) built')
+                rest -= size
+            # NOTE: The records counted are walked as a parse reads the octets built; Wireshark builds a count
+            # from their end on, as dissect_mldrv2 reads no record there (#3444).
+            octets = b''.join(map(bytes, record_list)) + data
+            field, start, end = _mldv2_record_overrun(octets, num_records)
+            if field == 'num_records' and not (config.MIMIC == 'wireshark' and start == len(octets)):
+                raise ProtocolError(f'{self.alias}: [TypeNo {type}] invalid num_records: {num_records!r} '
+                                    f'record(s) run past the {len(octets)} octet(s) built')
+            if field == 'aux_data_len':
+                words = octets[start + 1]
+                raise ProtocolError(f'{self.alias}: [TypeNo {type}] invalid aux_data_len: {words!r} word(s) of '
+                                    f'Auxiliary Data run past the {len(octets) - end + 4 * words} octet(s) built')
+            # NOTE: Octets past the records counted, which a sender includes none of (RFC 9777 section 5.2.12);
+            # Wireshark reads whole records from them, and ends the frame "Malformed Packet" at any other (#3453).
+            if not field and end < len(octets):
+                extra = (f'{self.alias}: [TypeNo {type}] additional data: {len(octets) - end} octet(s) past the '
+                         f'{num_records} record(s)')
+                if config.MIMIC != 'wireshark':
+                    raise ProtocolError(extra)
+                if _wireshark_additional_data(octets, num_records) >= 0:
+                    raise ProtocolError(f'{extra} are no whole number of records')
         return Schema_MLDv2Report(
             flags=self._make_uint(flags, bits=16, name='flags'),
             num_records=num_records,
@@ -2407,20 +3162,39 @@ class ICMPv6(ICMP[Data_ICMPv6, Schema_ICMPv6],
             **kwargs: arbitrary keyword arguments.
 
         Returns:
-            Constructed option schema.
+            Constructed option schema. Under
+            :data:`~pcapkit.utilities.config.MIMIC` ``'scapy'``, eight octets,
+            its Length that of ``option``, or 1 without it, as Scapy 2.8.0
+            builds ``ICMPv6NDOptSrcLLAddr`` and ``ICMPv6NDOptDstLLAddr``
+            (:issue:`3415`).
 
         Raises:
             ProtocolError: If ``link_layer_address`` is not :obj:`bytes`, or the
-                option it makes is no whole number of 8-octet units up to 255.
+                option it makes is no whole number of 8-octet units up to 255;
+                or, under :data:`~pcapkit.utilities.config.MIMIC` ``'scapy'``,
+                if ``link_layer_address`` is not six octets, which Scapy would
+                zero-pad or cut to six.
+
+        .. versionchanged:: 1.10.0
+
+           Under ``'scapy'``, the address is six octets whatever the Length
+           (:issue:`3415`).
 
         """
         if option is not None:
             link_layer_address = option.link_layer_address
         if not isinstance(link_layer_address, (bytes, bytearray)):
             raise ProtocolError(f'{self.alias}: invalid link_layer_address: {link_layer_address!r}')
+        octets = 2 + len(link_layer_address)
+        if config.MIMIC == 'scapy':
+            # NOTE: Scapy 2.8.0's ``len`` is a field of its own; a cut option's rebuild keeps the Length read (#3415).
+            if len(link_layer_address) != 6:
+                raise ProtocolError(f'{self.alias}: [OptNo {type}] invalid link_layer_address: '
+                                    f'{len(link_layer_address)} octet(s), where Scapy reads six')
+            octets = 8 if option is None else option.length
         return Schema_LinkLayerAddressOption(
             type=type,
-            length=self._make_nd_length(2 + len(link_layer_address), type=type),
+            length=self._make_nd_length(octets, type=type),
             link_layer_address=bytes(link_layer_address),
         )
 
@@ -2626,6 +3400,44 @@ class ICMPv6(ICMP[Data_ICMPv6, Schema_ICMPv6],
             lifetime=self._make_uint(lifetime, bits=16, name='lifetime'),
         )
 
+    def _make_opt_address_list(self, type: 'Enum_NDOption',  # pylint: disable=redefined-builtin,unused-argument
+                               option: 'Optional[Data_AddressListOption]' = None, *,
+                               reserved: 'bytes' = b'\x00\x00\x00\x00\x00\x00',
+                               addresses: 'Iterable[IPv6Address | str | bytes | int]' = ('::',),
+                               **kwargs: 'Any') -> 'Schema_AddressListOption':
+        """Make ND Source or Target Address List option.
+
+        Args:
+            type: option type.
+            option: option data.
+            reserved: the six reserved octets.
+            addresses: IPv6 addresses of the interface, at least one
+                (:rfc:`3122#section-3.1`).
+            **kwargs: arbitrary keyword arguments.
+
+        Returns:
+            Constructed option schema.
+
+        Raises:
+            ProtocolError: If ``reserved`` is not six octets, or there are so
+                many addresses the option is longer than 255 units of 8 octets;
+                or, on a construction, if there is none, as
+                :meth:`_read_opt_address_list` refuses the Length 1 it builds.
+
+        .. versionadded:: 1.10.0
+
+        """
+        if option is not None:
+            reserved = option.reserved
+            addresses = option.addresses
+        address_list = list(addresses)
+        return Schema_AddressListOption(
+            type=type,
+            length=self._make_nd_length(8 + 16 * len(address_list), type=type),
+            reserved=self._make_octets(reserved, size=6, name='reserved'),
+            addresses=address_list,
+        )
+
     def _make_opt_nonce(self, type: 'Enum_NDOption', option: 'Optional[Data_NonceOption]' = None, *,  # pylint: disable=redefined-builtin,unused-argument
                         nonce: 'bytes' = b'\x00\x00\x00\x00\x00\x00',
                         **kwargs: 'Any') -> 'Schema_NonceOption':
@@ -2741,8 +3553,11 @@ class ICMPv6(ICMP[Data_ICMPv6, Schema_ICMPv6],
 
         Raises:
             ProtocolError: If ``reserved`` is not two octets, ``lifetime`` does
-                not fit 32 bits, or there is no address, or so many the option
-                is longer than 255 units of 8 octets.
+                not fit 32 bits, or there are so many addresses the option is
+                longer than 255 units of 8 octets; or if, without ``option``,
+                there is none, unless :data:`~pcapkit.utilities.config.MIMIC`
+                is ``'wireshark'`` or ``'scapy'``, which build the Length 1
+                :meth:`_read_opt_rdnss` reads (:issue:`3417`).
 
         """
         if option is not None:
@@ -2750,7 +3565,8 @@ class ICMPv6(ICMP[Data_ICMPv6, Schema_ICMPv6],
             lifetime = option.lifetime
             addresses = option.addresses
         address_list = list(addresses)
-        if not address_list:
+        # NOTE: A rebuild writes back the Length 1 a parse warned of (#3417).
+        if option is None and not address_list and config.MIMIC not in ('wireshark', 'scapy'):
             raise ProtocolError(f'{self.alias}: [OptNo {type}] invalid addresses: an RDNSS option '
                                 'carries at least one')
         return Schema_RDNSSOption(
@@ -2795,7 +3611,7 @@ class ICMPv6(ICMP[Data_ICMPv6, Schema_ICMPv6],
     def _make_opt_dnssl(self, type: 'Enum_NDOption', option: 'Optional[Data_DNSSLOption]' = None, *,  # pylint: disable=redefined-builtin,unused-argument
                         reserved: 'bytes' = b'\x00\x00',
                         lifetime: 'int' = 0,
-                        domain_names: 'Iterable[str]' = (),
+                        domain_names: 'Iterable[str | Data_CompressedName | Data_RawName | dict[str, Any]]' = (),
                         padding: 'Optional[bytes]' = None,
                         **kwargs: 'Any') -> 'Schema_DNSSLOption':
         """Make ND DNS Search List option.
@@ -2806,9 +3622,19 @@ class ICMPv6(ICMP[Data_ICMPv6, Schema_ICMPv6],
             reserved: the two reserved octets.
             lifetime: lifetime, in seconds.
             domain_names: domain names, in presentation form
-                (:rfc:`1035#section-5.1`), each written uncompressed.
+                (:rfc:`1035#section-5.1`), each written uncompressed; or a
+                :class:`~pcapkit.protocols.internet.icmpv6.data.CompressedName`,
+                or a :obj:`dict` of its ``labels`` and ``pointer``, written as
+                those labels, then the pointer; or a
+                :class:`~pcapkit.protocols.internet.icmpv6.data.RawName`, or a
+                :obj:`dict` of its ``data``, written as those octets.
             padding: octets past the last name; the zeros that end the option
-                on an 8-octet boundary (:rfc:`8106#section-5.2`) when not given.
+                on an 8-octet boundary (:rfc:`8106#section-5.2`) when not given,
+                and none after a name running past the option.
+                Octets from a name holding a compression pointer on, as
+                :meth:`_read_opt_dnssl` reads them, are written as given,
+                except under :data:`~pcapkit.utilities.config.MIMIC`
+                ``'scapy'``, which reads such a name, or one after zeros.
             **kwargs: arbitrary keyword arguments.
 
         Returns:
@@ -2817,10 +3643,38 @@ class ICMPv6(ICMP[Data_ICMPv6, Schema_ICMPv6],
         Raises:
             ProtocolError: If ``reserved`` is not two octets, ``lifetime`` does
                 not fit 32 bits, a name is refused or is the root, whose zero
-                octet would read as the padding, ``padding`` starts with a
-                nonzero octet, which would read as a name, or the option is no
-                whole number of 8-octet units from 2 (:rfc:`8106#section-5.2`)
-                up to 255.
+                octet would read as the padding, or, under
+                :data:`~pcapkit.utilities.config.MIMIC` ``'scapy'``, as the
+                next name's first octet, a
+                :class:`~pcapkit.protocols.internet.icmpv6.data.RawName`'s
+                ``data`` is neither one name holding an extended label
+                (:rfc:`6891#section-5`) or over 255 octets
+                (:rfc:`1035#section-2.3.4`) nor, last and with no ``padding``
+                after it, labels running past their end, or, under
+                ``'scapy'``, neither one name nor, last and with no
+                ``padding`` after it, labels running past their end, as
+                :meth:`_read_dnssl_m2i` reads them, a run of zeros ahead of
+                either allowed, or a name that
+                :func:`~pcapkit.corekit.schema.domain_name.read_name` reads
+                where it is written as plain labels holding no octet over
+                ``0x7F``, ``padding`` starts with a nonzero octet that opens
+                no name holding a pointer, or, under ``'scapy'``, holds any
+                nonzero octet, so would read as a name or be refused, or the
+                option is no whole number of 8-octet units from 2
+                (:rfc:`8106#section-5.2`) up to 255.
+
+        .. versionchanged:: 1.10.0
+
+           ``padding`` may open with a name holding a pointer (:issue:`3268`),
+           except under ``'scapy'`` (:issue:`3382`), which also refuses a name
+           after zeros there (:issue:`3383`), and ``domain_names`` may hold a
+           :class:`~pcapkit.protocols.internet.icmpv6.data.CompressedName`
+           (:issue:`3281`) or a
+           :class:`~pcapkit.protocols.internet.icmpv6.data.RawName`
+           (:issue:`3326`), one over 255 octets (:issue:`3327`), ending at
+           another extended label's first octet (:issue:`3330`) or read as
+           Scapy reads it (:issue:`3331`, :issue:`3382`), a run of zeros
+           ahead of it included (:issue:`3383`).
 
         """
         if option is not None:
@@ -2828,14 +3682,75 @@ class ICMPv6(ICMP[Data_ICMPv6, Schema_ICMPv6],
             lifetime = option.lifetime
             domain_names = option.domain_names
             padding = option.padding
-        labels = [text_to_labels(name, alias=self.alias) for name in domain_names]
-        if not all(labels):
-            raise ProtocolError(f'{self.alias}: [OptNo {type}] invalid domain_names: the root reads as padding')
-        names = b''.join(make_name(item, alias=self.alias) for item in labels)
+        given = list(domain_names)
+        names = b''
+        m2i_names = []  # type: list[tuple[int, bytes]]
+        for index, name in enumerate(given):
+            if isinstance(name, collections.abc.Mapping) and 'data' in name:
+                data = name['data']
+                # NOTE: Under scapy, m2i reads on past a run of zeros to the name after it.
+                if not isinstance(data, (bytes, bytearray)) \
+                        or not (data if config.MIMIC == 'scapy' else data[:1]).strip(b'\x00'):
+                    raise ProtocolError(f'{self.alias}: [OptNo {type}] invalid domain_names: {data!r} reads as '
+                                        'padding')
+                if config.MIMIC == 'scapy':
+                    end = self._read_dnssl_m2i(bytes(data), 0)[1]
+                    if end < len(data):
+                        raise ProtocolError(f'{self.alias}: [OptNo {type}] invalid domain_names: {data!r} is not one '
+                                            'name as Scapy reads it')
+                    if end > len(data):
+                        if index < len(given) - 1 or padding:
+                            raise ProtocolError(f'{self.alias}: [OptNo {type}] invalid domain_names: {data!r} runs '
+                                                'past the option, so must end it')
+                        padding = b''
+                    # NOTE: read_name is held to the whole field once padded, as a parse sees it; a
+                    # parse reads a name after a zero run as m2i does, whatever it holds.
+                    if data[0]:
+                        m2i_names.append((len(names), bytes(data)))
+                    names += bytes(data)
+                    continue
+                found, cur = self._read_dnssl_labels(bytes(data), 0)
+                # A pointer ends the name past its two octets, and a zero or another extended label past one.
+                size = 2 if cur < len(data) and data[cur] & 0xC0 == 0xC0 else 1
+                if cur + size > len(data):
+                    # NOTE: The name reads on past the option, so it ends the list, and padding would
+                    # read as its labels.
+                    if index < len(given) - 1 or padding:
+                        raise ProtocolError(f'{self.alias}: [OptNo {type}] invalid domain_names: {data!r} runs '
+                                            'past the option, so must end it')
+                    padding = b''
+                elif cur + size < len(data) or data[cur] & 0xC0 != 0x40 \
+                        and all(isinstance(item, bytes) for item in found) \
+                        and (data[cur] or len(data) <= NAME_LIMIT):
+                    raise ProtocolError(f'{self.alias}: [OptNo {type}] invalid domain_names: {data!r} is not one '
+                                        f'name holding an extended label or over {NAME_LIMIT} octets')
+                names += bytes(data)
+                continue
+            if isinstance(name, collections.abc.Mapping):
+                labels, pointer = tuple(name.get('labels', ())), name.get('pointer')
+            else:
+                labels, pointer = text_to_labels(name, alias=self.alias), None
+            if not labels and pointer is None:
+                raise ProtocolError(f'{self.alias}: [OptNo {type}] invalid domain_names: the root reads as padding')
+            names += make_name(labels, pointer=pointer, alias=self.alias)
         if padding is None:
             padding = bytes(-(8 + len(names)) % 8)
-        elif not isinstance(padding, (bytes, bytearray)) or padding[:1] not in (b'', b'\x00'):
+        elif not isinstance(padding, (bytes, bytearray)) or padding[:1] not in (b'', b'\x00') \
+                and (read_name(padding, 0, follow=False, alias=self.alias)[2] is None or config.MIMIC == 'scapy') \
+                or config.MIMIC == 'scapy' and any(padding):
+            # NOTE: Under scapy, m2i reads a name holding a pointer on, as any other, and one
+            # after zeros.
             raise ProtocolError(f'{self.alias}: invalid padding: {padding!r}')
+        field = names + bytes(padding)
+        for start, data in m2i_names:
+            try:
+                with CaughtByCaller(ProtocolError):
+                    labels, _, _, end = read_name(field, start, follow=False, alias=self.alias)
+            except ProtocolError:
+                continue
+            if field[start:end].isascii():
+                raise ProtocolError(f'{self.alias}: [OptNo {type}] invalid domain_names: {data!r} reads as '
+                                    f'{name_to_text(labels)!r}')
         length = self._make_nd_length(8 + len(names) + len(padding), type=type)
         if length < 2:
             raise ProtocolError(f'{self.alias}: [OptNo {type}] invalid DNSSL option length: {length}')
@@ -2950,7 +3865,7 @@ class ICMPv6(ICMP[Data_ICMPv6, Schema_ICMPv6],
                              num_sources: 'Optional[int]' = None,
                              multicast_address: 'IPv6Address | str | bytes | int' = '::',
                              sources: 'Optional[Iterable[IPv6Address | str | bytes | int]]' = None,
-                             aux_data: 'bytes' = b'',
+                             aux_data: 'Optional[bytes]' = None,
                              **kwargs: 'Any') -> 'Schema_MulticastAddressRecord':  # pylint: disable=unused-argument
         """Make an MLDv2 multicast address record (:rfc:`9777#section-5.2`).
 
@@ -2958,15 +3873,25 @@ class ICMPv6(ICMP[Data_ICMPv6, Schema_ICMPv6],
             record: record data, taking precedence over the keyword arguments
                 below.
             record_type: record type (:rfc:`9777#section-5.2.13`).
-            aux_data_len: auxiliary data length, in 32-bit words; derived from
-                ``aux_data`` when not given.
+            aux_data_len: auxiliary data length, in 32-bit words, or in octets
+                under :data:`~pcapkit.utilities.config.MIMIC` ``'scapy'``, as
+                Scapy 2.8.0's ``FieldLenField`` builds it (:issue:`3435`);
+                derived from ``aux_data`` when not given.
             num_sources: number of source addresses, the length of ``sources``
-                when not given; a count above it is written as given, as on a
-                record the capture cut inside its sources.
+                when not given; a count above it is written as given, the octets
+                after them holding the sources past those of ``sources``, and
+                refused where they run past the message, see
+                :meth:`_make_data_type_mldv2_report`.
             multicast_address: multicast address the record pertains to.
             sources: source addresses.
             aux_data: auxiliary data; :rfc:`9777#section-5.2.11` has an MLDv2
-                sender leave it empty.
+                sender leave it empty. When not given, zeros for the words
+                ``aux_data_len`` counts, but none under ``'scapy'``, which
+                builds the ``aux_data`` given whatever ``aux_data_len`` counts.
+                A construction fills it out with zeros to those words, where a
+                rebuild writes the octets read, but under ``'scapy'`` and for a
+                record whose sources are fewer than counted, and refuses octets
+                past them, but under ``'scapy'`` (:issue:`3444`).
             **kwargs: arbitrary keyword arguments.
 
         Returns:
@@ -2977,7 +3902,18 @@ class ICMPv6(ICMP[Data_ICMPv6, Schema_ICMPv6],
                 member or code outside 0 to 255; if ``aux_data_len`` or
                 ``num_sources`` does not fit its width, or ``num_sources`` is
                 below the length of ``sources``; or if ``aux_data_len`` is not
-                given and ``aux_data`` is no whole number of 32-bit words.
+                given and ``aux_data`` is no whole number of 32-bit words, unless
+                :data:`~pcapkit.utilities.config.MIMIC` is ``'scapy'``; or if, on
+                a construction, ``aux_data`` holds octets past the words
+                ``aux_data_len`` counts (:rfc:`9777#section-5.2.7`), unless it is
+                ``'scapy'`` (:issue:`3444`).
+
+        .. versionchanged:: 1.10.0
+
+           Under ``'scapy'``, ``aux_data_len`` counts octets (:issue:`3435`).
+           Its data model holds the zeros a construction fills ``aux_data`` out
+           with, and a construction refuses octets past them, where it wrote
+           those the Aux Data Len counts (:issue:`3444`).
 
         """
         if record is not None:
@@ -2995,13 +3931,30 @@ class ICMPv6(ICMP[Data_ICMPv6, Schema_ICMPv6],
             raise ProtocolError(f'{self.alias}: invalid num_sources: {num_sources!r} '
                                 f'for {len(source_list)} source(s)')
         if aux_data_len is None:
-            if len(aux_data) % 4:
+            aux_data = b'' if aux_data is None else aux_data
+            if len(aux_data) % 4 and config.MIMIC != 'scapy':
                 raise ProtocolError(f'{self.alias}: invalid aux_data: {len(aux_data)} octets '
                                     'are no whole number of 32-bit words')
-            aux_data_len = len(aux_data) // 4
+            # NOTE: Scapy 2.8.0 counts the Aux Data Len in octets (#3435).
+            aux_data_len = len(aux_data) if config.MIMIC == 'scapy' else len(aux_data) // 4
+        # NOTE: Checked in the order the record's fields are built in.
+        record_type = self._make_index(record_type, Enum_RecordType, bits=8, name='record type')
+        aux_data_len = self._make_uint(aux_data_len, bits=8, name='aux_data_len')
+        if aux_data is None:
+            # NOTE: A record whose sources are fewer than counted packs the Auxiliary Data given and no
+            # zeros past it, but under Scapy (#3433), so the zeros not given are given here.
+            aux_data = bytes(4 * aux_data_len) if num_sources > len(source_list) and config.MIMIC != 'scapy' else b''
+        fresh = config.MIMIC != 'scapy' and constructing.get() != 'data'
+        # NOTE: Octets past the words the Aux Data Len counts would build bytes its data model does not read.
+        if fresh and len(aux_data) > 4 * aux_data_len:
+            raise ProtocolError(f'{self.alias}: invalid aux_data: {len(aux_data)} octets for {aux_data_len!r} word(s)')
+        # NOTE: Auxiliary Data a message ended inside rebuilds as read, so a construction alone fills it out
+        # with zeros to its Aux Data Len, and its data model holds them, as IGMPv3's does (#3444).
+        if fresh and num_sources <= len(source_list):
+            aux_data = aux_data.ljust(4 * aux_data_len, b'\x00')
         return Schema_MulticastAddressRecord(
-            record_type=self._make_index(record_type, Enum_RecordType, bits=8, name='record type'),
-            aux_data_len=self._make_uint(aux_data_len, bits=8, name='aux_data_len'),
+            record_type=record_type,
+            aux_data_len=aux_data_len,
             num_sources=num_sources,
             multicast_address=multicast_address,
             sources=source_list,
@@ -3025,7 +3978,15 @@ class ICMPv6(ICMP[Data_ICMPv6, Schema_ICMPv6],
 
         Each option is read by the method :attr:`__option__` names for its
         type, :meth:`_read_opt_none` where it names none, or where the capture
-        cut the option before its Length.
+        cut the option before its Length. A payload rebuilt from its data
+        holds a cut option as :meth:`_make_opt_none` wrote it back, with a
+        Length of zero and no record of the cut, and reads it the same way
+        (:issue:`3496`). An option the end of the message cuts past the whole
+        addresses of an RDNSS or Address List option of an even Length, under
+        :data:`~pcapkit.utilities.config.MIMIC` ``'scapy'``, is read as such a
+        cut (:issue:`3498`); so is an RDNSS or Address List option whose
+        Length runs past the message, and an option its end cuts past that
+        list's whole addresses (:issue:`3499`).
 
         Args:
             options_schema: parsed option schemas
@@ -3034,12 +3995,17 @@ class ICMPv6(ICMP[Data_ICMPv6, Schema_ICMPv6],
             Parsed options, by type, in the order read.
 
         Raises:
-            ProtocolError: If an option read by a ``_read_opt_*`` method has
-                fields that do not take exactly the octets its Length declares,
-                a Length of zero among them (:rfc:`4861#section-4.6`); a parser
-                registered as a callable is not checked. Or if the capture cut
-                an option short and its parser refuses the zeros it lacks, or
-                its maker does not write the octets captured back.
+            ProtocolError: If the capture or the end of the message cut an
+                option short and its parser refuses the zeros it lacks, or its
+                maker does not write the octets captured back.
+
+        .. versionchanged:: 1.10.0
+
+           An option whose Length disagrees with its fields, which the option
+           list warns of, is read from its fields rather than refused, and its
+           data keeps the octets that Length declares for the rebuild to write,
+           through :func:`~pcapkit.corekit.schema.declared_length.keep_declared`
+           (:issue:`3258`).
 
         """
         options = OrderedMultiDict()  # type: NDOptions
@@ -3055,9 +4021,13 @@ class ICMPv6(ICMP[Data_ICMPv6, Schema_ICMPv6],
             # NOTE: A cut-short option reads its missing octets as zeros; it stands if its parser
             # takes them and its maker writes the captured ones back, as MH's does (#2694).
             record = schema.__dict__.get('__short_read__')
-            if record is not None and record[0] == 'length':
+            declared = declared_octets(schema, nd_option_octets)
+            # NOTE: A rebuild reads the header it made, where ``_make_opt_none`` wrote a cut option back
+            # with a Length of 0 and no record of the cut (#3496).
+            if (record is not None and record[0] == 'length'
+                    or isinstance(schema, Schema_UnknownOption) and not schema.length):
                 data = Data_UnknownOption(type=code, length=0, data=b'')  # type: Data_NDOption
-            elif record is not None:
+            elif record is not None and declared is None:
                 try:
                     with CaughtByCaller(BaseError):
                         data = meth(schema, options=options)
@@ -3069,9 +4039,7 @@ class ICMPv6(ICMP[Data_ICMPv6, Schema_ICMPv6],
                                         'rebuild as captured')
             else:
                 data = meth(schema, options=options)
-                if isinstance(name, str) and (not schema.length or len(schema) != data.length):
-                    raise ProtocolError(f'{self.alias}: [OptNo {code}] invalid option length: {schema.length}')
-            options.add(code, data)
+            options.add(code, keep_declared(data, declared))
         return options
 
     def _make_nd_options(self, options: 'Optional[NDOptionsLike]') -> 'list[Schema_NDOption | bytes]':
@@ -3091,7 +4059,10 @@ class ICMPv6(ICMP[Data_ICMPv6, Schema_ICMPv6],
 
         Raises:
             ProtocolError: If an option's type is a name, a :obj:`bool` or a
-                code that does not fit one octet, or its maker refuses it.
+                code that does not fit one octet, or its maker refuses it; or,
+                on a construction, if an option's ``__declared__`` octets read
+                as other fields than its own, through
+                :func:`~pcapkit.corekit.schema.declared_length.check_declared`.
 
         """
         if options is None:
@@ -3111,11 +4082,38 @@ class ICMPv6(ICMP[Data_ICMPv6, Schema_ICMPv6],
         options_list = []
         for key, option in options.items(multi=True):
             code = self._make_index(key, Enum_NDOption, bits=8, name='option type')
+
+            # NOTE: One whose Length disagreed with its fields is the octets that Length declared (#3258),
+            # which a construction reads again (#3519).
+            declared = check_declared(option, f'{self.alias}: [OptNo {code}]', self._reread_nd_option,
+                                      lambda read, code=code: self._nd_option_maker(code)(code, read).pack())
+            if declared is not None:
+                options_list.append(declared)
+                continue
+
             # NOTE: One the capture cut before its Length reads undecoded, whatever its type.
             cut = isinstance(option, Data_UnknownOption) and not option.length
             maker = cast('OptionConstructor', self._make_opt_none) if cut else self._nd_option_maker(code)
             options_list.append(maker(code, option))
         return options_list
+
+    def _reread_nd_option(self, octets: 'bytes') -> 'Optional[Data_NDOption]':
+        """Read the octets of one option as a Router Solicitation holding them alone reads them.
+
+        Args:
+            octets: Octets of the option.
+
+        Returns:
+            The first option they read as, or :data:`None` where they
+            read as none.
+
+        .. versionadded:: 1.10.0
+
+        """
+        # NOTE: Written out: a Router Solicitation, its options after four reserved octets (RFC 4861 Section 4.1).
+        message = type(self)(bytes([Enum_Type.Router_Solicitation]) + bytes(7) + octets)
+        options = cast('Data_RouterSolicitation', message.info).options
+        return next((option for _, option in options.items(multi=True)), None)
 
     def _nd_option_maker(self, code: 'Enum_NDOption') -> 'OptionConstructor':
         """The maker :attr:`__option__` names for an option type.
@@ -3152,6 +4150,256 @@ class ICMPv6(ICMP[Data_ICMPv6, Schema_ICMPv6],
             raise ProtocolError(f'{self.alias}: [OptNo {type}] invalid option size: {octets} octets '
                                 'is no whole number of 8-octet units up to 255')
         return octets // 8
+
+    def _check_nd_code(self, header: 'Schema_ICMPv6') -> 'None':
+        """Check that a Neighbor Discovery message's Code is zero.
+
+        A receiver discards a Router Solicitation, Router Advertisement,
+        Neighbor Solicitation, Neighbor Advertisement or Redirect
+        (:rfc:`4861#section-6.1.1`, :rfc:`4861#section-6.1.2`,
+        :rfc:`4861#section-7.1.1`, :rfc:`4861#section-7.1.2`,
+        :rfc:`4861#section-8.1`), or an Inverse Neighbor Discovery message
+        (:rfc:`3122#section-4.3.1`, :rfc:`3122#section-4.3.2`), whose Code is
+        not 0.
+
+        Args:
+            header: parsed ICMPv6 header schema
+
+        Raises:
+            ProtocolError: On a construction, if the Code is not zero, unless
+                :data:`~pcapkit.utilities.config.MIMIC` is ``'wireshark'`` or
+                ``'scapy'``, which read it silently.
+
+        Warns:
+            ProtocolWarning: If, on a parse or a rebuild, the Code is not zero,
+                unless :data:`~pcapkit.utilities.config.MIMIC` is
+                ``'wireshark'`` or ``'scapy'``.
+
+        .. versionadded:: 1.10.0
+
+        """
+        if header.code:
+            nonconforming(f'{self.alias}: [TypeNo {header.type}] invalid code: {header.code}, not 0',
+                          mimic='accept' if config.MIMIC in ('wireshark', 'scapy') else None)
+
+    def _read_dnssl_name(self, schema: 'Schema_DNSSLOption', pos: 'int', *,
+                         options: 'NDOptions') -> 'tuple[str | Data_CompressedName | Data_RawName, int]':
+        """Read a DNS Search List name as Wireshark reads it.
+
+        :meth:`_read_opt_dnssl` calls this under
+        :data:`~pcapkit.utilities.config.MIMIC` ``'wireshark'``. Wireshark's
+        ``get_dns_name`` reads the name from its first octet on, into the rest
+        of the ICMPv6 message, the options after this one included, and counts
+        each pointer from that octet, an offset no RFC defines.
+        ``expand_dns_name`` takes the pointers as looping at one whose target
+        lies 4 octets past its own first octet, or at the 256th. It names the
+        name too long once its text fills ``MAX_DNAME_LEN`` octets: a name of
+        plain labels past the 255 octets of :rfc:`1035#section-2.3.4`. It
+        ends a name whose own labels hold another extended label past that
+        label's first octet, as ``<Unknown extended label>``
+        (:issue:`3330`). ``get_dns_name`` refuses a name longer than a pointer
+        alone whose text holds no plain label, as its ``name_len`` counts no
+        bitstring label, and a name of one octet but the root label
+        (:file:`epan/dissectors/packet-dns.c`).
+
+        Args:
+            schema: parsed option schema
+            pos: offset of the name in the option's names
+            options: options parsed so far, which key the option list's
+                octets, serialized once per read of the list
+
+        Returns:
+            The name, and the offset just past it in the option's names, past
+            their end where it runs past the option. The name is in
+            presentation form (:rfc:`1035#section-5.1`) where its own labels
+            are plain labels ending at the root label in the option, and it is
+            not too long; a
+            :class:`~pcapkit.protocols.internet.icmpv6.data.CompressedName`
+            where they end at a pointer there; and a
+            :class:`~pcapkit.protocols.internet.icmpv6.data.RawName` otherwise
+            (:issue:`3327`).
+            Either one's ``name`` writes a bitstring label as
+            :meth:`_read_dnssl_labels` does. It is the root where the name is
+            a pointer alone and the text it leads to is empty or opens with a
+            zero octet, which ``get_dns_name`` names ``<Root>``; :obj:`None`
+            where the pointers loop, the name is too long or its own labels
+            hold another extended label.
+
+        Raises:
+            ProtocolError: If the name runs past the ICMPv6 message, which
+                Wireshark refuses as malformed, holds a label type
+                :meth:`_read_dnssl_labels` refuses, opens with another extended
+                label or holds one at a pointer's target, or holds no plain
+                label and is no pointer alone.
+
+        .. versionadded:: 1.10.0
+
+        """
+        listed = cast('list[Schema_NDOption]', getattr(self.__header__.data, 'options', []))
+        cache = getattr(self, '_dnssl_octets', None)
+        if cache is None or cache[0] is not options or cache[1] is not listed:
+            # NOTE: The list is serialized once per read, each name indexing into it, so that
+            # names holding pointers in many options cost linear time (#3304).
+            octets, starts = bytearray(), {}  # type: bytearray, dict[int, int]
+            for entry in listed:
+                starts[id(entry)] = len(octets)
+                octets += bytes(entry)
+            cache = self._dnssl_octets = (options, listed, bytes(octets), starts)  # pylint: disable=attribute-defined-outside-init
+        # The names follow the option's 8 octets of fields: they and the options after it run from ``base`` on,
+        # those of a cut option from the octets the data holds of it (#3524).
+        if id(schema) in cache[3]:
+            data, base = cache[2], cache[3][id(schema)] + 8
+        else:
+            data, base = schema.names, 0
+
+        start = cur = base + pos
+        found = []  # type: list[bytes | str]
+        end, first = None, None  # type: Optional[int], Optional[int]
+        own, pointers, looped = 0, 0, False
+        while True:
+            more, cur = self._read_dnssl_labels(data, cur)
+            found.extend(more)
+            if cur >= len(data):
+                raise ProtocolError(f'{self.alias}: invalid format: domain name runs past the end of the buffer')
+            if not data[cur]:
+                break
+            if data[cur] & 0xC0 == 0x40:
+                # Another extended label: expand_dns_name names the name <Unknown extended label>
+                # and ends it past the label's first octet, where the next name starts (#3330).
+                # get_dns_name refuses that octet alone, shorter than MIN_DNAME_LEN. At a target,
+                # the next name would start past the target's first octet, an offset no list of
+                # names rebuilds.
+                if end is not None or cur == start:
+                    raise ProtocolError(f'{self.alias}: invalid format: unsupported label type 0b01')
+                return Data_RawName(name=None, data=schema.names[pos:cur + 1 - base]), cur + 1 - base
+            if cur + 1 >= len(data):
+                raise ProtocolError(f'{self.alias}: invalid format: compression pointer runs past the end of '
+                                    'the buffer')
+            pointer, pointers = ((data[cur] & 0x3F) << 8) | data[cur + 1], pointers + 1
+            if end is None:
+                end, first, own = cur + 2, pointer, len(found)
+            if start + pointer == cur + 4 or pointers > _WIRESHARK_MAX_DNAME_LEN:
+                looped = True
+                break
+            cur = start + pointer
+        if end is None:
+            end, own = cur + 1, len(found)
+        labels = found[:own]
+        plain = end - base <= len(schema.names) and all(isinstance(item, bytes) for item in labels)
+        # NOTE: expand_dns_name counts a plain label with the dot before it, or the NUL it
+        # reserves for the first, and a bitstring label bare.
+        too_long = sum(len(item) + 1 if isinstance(item, bytes) else len(item)
+                       for item in found) >= _WIRESHARK_MAX_DNAME_LEN
+        if plain and first is None and not too_long:
+            return name_to_text(cast('list[bytes]', labels)), end - base
+
+        if looped or too_long:
+            name = None  # type: Optional[str]
+        elif end - start <= 2 and (not found or found[0][:1] == b'\x00'):
+            name = '.'
+        elif end - start > 2 and not any(isinstance(item, bytes) for item in found):
+            raise ProtocolError(f'{self.alias}: invalid format: domain name holds no plain label')
+        else:
+            name = '.'.join(item if isinstance(item, str) else name_to_text((item,))[:-1] for item in found) + '.'
+        if plain and first is not None:
+            return Data_CompressedName(name=name, labels=tuple(cast('list[bytes]', labels)), pointer=first), end - base
+        return Data_RawName(name=name, data=schema.names[pos:end - base]), end - base
+
+    def _read_dnssl_labels(self, data: 'bytes', cur: 'int') -> 'tuple[list[bytes | str], int]':
+        """Read the labels at ``cur`` in ``data``, up to the octet ending them, as Wireshark reads them.
+
+        ``expand_dns_name`` reads a ``0x41`` bitstring label
+        (:rfc:`2673#section-3.1`) as a count octet, then ``(count - 1) / 8 + 1``
+        octets, one for a count of zero by C's division, and knows no length
+        for another extended label (:rfc:`6891#section-5`)
+        (:file:`epan/dissectors/packet-dns.c`).
+
+        Args:
+            data: octets the labels are read from
+            cur: offset of the first label
+
+        Returns:
+            The labels, a plain label as its octets and a bitstring label as
+            Wireshark writes it: ``\\[x``, its octets in hex, ``/``, its count
+            and ``]`` (:rfc:`2673#section-3.2`). Then the offset of the zero
+            octet, pointer or other extended label after them, or, where they
+            run past the end of ``data``, an offset at or past that end, the
+            last label cut there.
+
+        Raises:
+            ProtocolError: If a label type is ``0b10``, which Wireshark
+                refuses as malformed.
+
+        .. versionadded:: 1.10.0
+
+        """
+        found = []  # type: list[bytes | str]
+        while cur < len(data):
+            octet = data[cur]
+            if not octet or octet & 0x40 and octet != 0x41:
+                break
+            if octet == 0x41:
+                bits = data[cur + 1] if cur + 1 < len(data) else 0
+                size = 1 + ((bits + 7) // 8 or 1)
+                found.append(f'\\[x{data[cur + 2:cur + 1 + size].hex()}/{bits}]')
+            elif octet & 0xC0:
+                raise ProtocolError(f'{self.alias}: invalid format: unsupported label type {octet >> 6:#04b}')
+            else:
+                size = octet
+                found.append(data[cur + 1:cur + 1 + size])
+            cur += 1 + size
+        return found, cur
+
+    def _read_dnssl_m2i(self, field: 'bytes', pos: 'int') -> 'tuple[Data_RawName, int]':
+        """Read a DNS Search List name as Scapy reads it.
+
+        :meth:`_read_opt_dnssl` calls this under
+        :data:`~pcapkit.utilities.config.MIMIC` ``'scapy'`` for a name whose
+        own labels :func:`~pcapkit.corekit.schema.domain_name.read_name`
+        refuses (:issue:`3331`), for one it reads as plain labels holding
+        an octet over ``0x7F`` or ending at a pointer (:issue:`3382`), and for
+        one after a run of zero octets, which ``DomainNameListField.m2i``
+        skips one at a time, each starting no name (:issue:`3383`). ``m2i``
+        decodes the option's names as UTF-8, an octet that is not as a
+        backslash escape of four characters, and reads each label as the code
+        point of its first character, then that many characters, cut at the
+        names' end, up to a zero character (:file:`scapy/layers/inet6.py`,
+        :file:`scapy/compat.py`).
+
+        Args:
+            field: the option's names
+            pos: offset of the name in ``field``, the first octet or the one
+                after a zero octet; or of the first of a run of zero octets
+                ahead of it, with a nonzero octet after them
+
+        Returns:
+            The name, as a
+            :class:`~pcapkit.protocols.internet.icmpv6.data.RawName` of its
+            octets from ``pos``, any zero run ahead of it included, whose
+            ``name`` is the labels Scapy reads, each as UTF-8, in presentation
+            form (:rfc:`1035#section-5.1`). Then the offset just past the zero
+            octet ending it, or, where its labels run past the end of
+            ``field``, an offset past that end.
+
+        .. versionadded:: 1.10.0
+
+        """
+        text = field[pos:].decode('utf-8', 'backslashreplace')
+        labels, cur = [], len(text) - len(text.lstrip('\x00'))  # type: list[str], int
+        while cur < len(text) and text[cur] != '\x00':
+            size = ord(text[cur])
+            labels.append(text[cur + 1:cur + 1 + size])
+            cur += 1 + size
+        if cur < len(text):
+            # A zero character decodes from a zero octet alone, so the zero ending the name is
+            # the one after those its labels hold.
+            end = pos
+            for _ in range(text.count('\x00', 0, cur) + 1):
+                end = field.index(0, end) + 1
+        else:
+            end = len(field) + 1
+        name = name_to_text([item.encode('utf-8') for item in labels])
+        return Data_RawName(name=name, data=field[pos:end]), end
 
     def _verify_pseudo_checksum(self, pseudo: 'Optional[IP_Pseudo]') -> 'None':
         """Verify the checksum over the pseudo-header of the enclosing IP layer.

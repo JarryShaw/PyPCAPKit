@@ -81,8 +81,9 @@ class PyPCAPFile(EngineBase['PCAPFilePacket']):
     * reads the savefile's records itself, into `PyPCAPFile`_'s own packet
       objects, as `PyPCAPFile`_ 0.12.0 drops some of them -- see
       :meth:`_read_records`,
-    * disables IPv6 reassembly, warning as it does so, while leaving IPv4 and
-      TCP reassembly and TCP flow tracing in place, and
+    * disables IPv6 and SCTP reassembly, warning as it does so, while leaving
+      IPv4, TCP and TLS reassembly and TCP, UDP and IP flow tracing in place,
+      and
     * leaves TCP over IPv6 out of TCP reassembly and flow tracing, with one
       :exc:`~pcapkit.utilities.warnings.AttributeWarning` per capture when the
       IPv6 packet is straight over Ethernet, and TCP behind a VLAN tag, in a
@@ -130,9 +131,9 @@ class PyPCAPFile(EngineBase['PCAPFilePacket']):
     __engine_module__ = 'pcapfile'
 
     #: Reassembly adapters, each called as ``adapter(packet, count=n)`` on the
-    #: decoded packet and its frame number. There is no IPv6 adapter, as
-    #: |pcapfile|_ has no IPv6 decoder, nor a DTLS or SCTP one, as their
-    #: reassembly reads :mod:`pcapkit`'s own DTLS and SCTP layers.
+    #: decoded packet and its frame number. There is no IPv6 or SCTP adapter, as
+    #: |pcapfile|_ decodes neither, nor a DTLS one, as DTLS reassembly reads
+    #: :mod:`pcapkit`'s own DTLS layer.
     __reassembly__ = {
         'ipv4': ModuleDescriptor('pcapkit.toolkit.pypcapfile', 'ipv4_reassembly'),
         'tcp': ModuleDescriptor('pcapkit.toolkit.pypcapfile', 'tcp_reassembly'),
@@ -144,6 +145,8 @@ class PyPCAPFile(EngineBase['PCAPFilePacket']):
     #: savefile's link type and its frame number.
     __traceflow__ = {
         'tcp': ModuleDescriptor('pcapkit.toolkit.pypcapfile', 'tcp_traceflow'),
+        'udp': ModuleDescriptor('pcapkit.toolkit.pypcapfile', 'udp_traceflow'),
+        'ip': ModuleDescriptor('pcapkit.toolkit.pypcapfile', 'ip_traceflow'),
     }  # type: dict[str, ModuleDescriptor[Any] | Callable[..., Any]]
 
     ##########################################################################
@@ -329,7 +332,7 @@ class PyPCAPFile(EngineBase['PCAPFilePacket']):
 
         # trace flows
         if ext._flag_t:
-            self._traceflow(packet, data_link=self._dlink, count=ext._frnum)
+            self._traceflow(packet2timestamp(packet), packet, data_link=self._dlink, count=ext._frnum)
 
         # record frames
         if ext._flag_d:

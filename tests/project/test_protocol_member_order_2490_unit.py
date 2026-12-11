@@ -812,7 +812,7 @@ class TestMemberOrder(unittest.TestCase):
         self.assertEqual(found.get('registry'), '__option__: _option_key(Enum_OptionType.if_name) '
                                                 'after _option_key(Enum_OptionType.if_description)')
         # Option.__enum__: its namespaces alphabetically.
-        space = "            '{}': collections.defaultdict(lambda: UnknownOption),\n"
+        space = "            '{}': _EnumRegistry(lambda: UnknownOption),\n"
         self.assertEqual(self.audit_moved('misc/pcapng/schema.py', 'Option', space.format('opt'), space.format('dsb')),
                          {'registry': "__enum__: 'dsb' after 'opt'"})
 

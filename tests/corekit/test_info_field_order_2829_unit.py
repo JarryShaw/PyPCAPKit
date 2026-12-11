@@ -18,7 +18,6 @@ import copy
 import pickle  # nosec: B403 -- round-trips objects built here
 import unittest
 
-from tests._support import reimport_once_per_class
 from tests.corekit._roundtrip import skip_without_runtime
 
 #: Test tier (#1958): exercises PyPy's instance layout, and pickling and
@@ -49,8 +48,6 @@ class _OrderCase(unittest.TestCase):
 
     def setUp(self) -> None:
         skip_without_runtime(self)
-        reimport_once_per_class(self)
-
         from pcapkit.corekit.infoclass import Info, info_final
 
         @info_final

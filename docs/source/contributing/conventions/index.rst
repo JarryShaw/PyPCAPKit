@@ -48,7 +48,10 @@ House Conventions
    * :ref:`public-signatures` -- how a public function or class of
      :mod:`pcapkit.interface`, :mod:`pcapkit.foundation` or
      :mod:`pcapkit.protocols` takes its arguments, and which settings are
-     options rather than ``PCAPKIT_*`` tunables.
+     options rather than ``PCAPKIT_*`` tunables;
+   * :ref:`rfc-conformance` -- how closely a dissector follows its RFC, what it
+     does with octets that break it, and how :envvar:`PCAPKIT_MIMIC` follows an
+     engine instead.
 
    **A ruling that stays in its thread is a ruling that gets rediscovered.** So
    a question answered in a way the code cannot express on its own -- a
@@ -73,3 +76,4 @@ House Conventions
    reassembly-integration
    const-vendor-pairing
    public-signatures
+   rfc-conformance

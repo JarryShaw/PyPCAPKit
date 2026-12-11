@@ -1,14 +1,15 @@
 # -*- coding: utf-8 -*-
-"""The default engine hands over nothing past an IPv6 packet RFC 2675 calls an error. C.f. #1687.
+"""The default engine reads on past an IPv6 packet RFC 2675 calls an error. C.f. #1687, #3270.
 
 :rfc:`2675#section-3` lists four errors a receiver must detect: a Payload Length
 of 0 with a Hop-by-Hop Options header and no Jumbo Payload option, a non-zero
 Payload Length with the option, a Jumbo Payload Length below 65,536, and the
-option with a Fragment header. The default engine's IPv6 parser rejects
-each, so it dissects nothing past the IPv6 header: no TCP reassembly or flow
-tracing input, and no IP reassembly input from the packet or what it carries. A
-jumbogram RFC 2675 accepts is dissected, a capture cut short of its Jumbo
-Payload Length included.
+option with a Fragment header. Each is a format or value rule the default
+engine's IPv6 parser warns of and reads on past (#3270), so what the packet
+carries is an input as from any packet: by the Payload Length where it is not
+zero, else by the Jumbo Payload Length, and a Payload Length of 0 with no option
+sizes nothing. A jumbogram RFC 2675 accepts is dissected, a capture cut short of
+its Jumbo Payload Length included.
 
 Every capture is built here, so the module is in the unit tier.
 
@@ -105,18 +106,19 @@ def cases() -> 'dict[str, tuple[tuple[int, ...], bytes, bytes]]':
     """IPv6 packets by case: the default engine's input counts, the packet, and the octets captured after it."""
     first4 = ipv4(b'A' * 16, ident=5)
     return {
-        # the errors, one per row of RFC 2675 section 3
+        # the errors, one per row of RFC 2675 section 3, read on (#3270); an atomic
+        # fragment is an IPv6 reassembly input, as RFC 6946 has it
         'Payload Length 0, a Hop-by-Hop Options header, no Jumbo Payload option': (
             (0, 0, 0, 0), ipv6(options(6) + tcp(1), 0, plen=0), b''),
-        'Payload Length 32, Jumbo Payload Length 70000': ((0, 0, 0, 0), ipv6(jumbo(6, 70000) + tcp(2), 0), b''),
-        'Jumbo Payload Length 32': ((0, 0, 0, 0), ipv6(jumbo(6, 8 + 24) + tcp(3), 0, plen=0), TRAILER),
+        'Payload Length 32, Jumbo Payload Length 70000': ((1, 1, 0, 0), ipv6(jumbo(6, 70000) + tcp(2), 0), b''),
+        'Jumbo Payload Length 32': ((1, 1, 0, 0), ipv6(jumbo(6, 8 + 24) + tcp(3), 0, plen=0), TRAILER),
         'Jumbo Payload Length 65535': (
-            (0, 0, 0, 0), ipv6(jumbo(6, 65535) + tcp(4) + bytes(65535 - 8 - 24), 0, plen=0), b''),
-        'Jumbo Payload Length 44, 4in6': ((0, 0, 0, 0), ipv6(jumbo(4, 8 + 36) + first4, 0, plen=0), b''),
+            (1, 1, 0, 0), ipv6(jumbo(6, 65535) + tcp(4) + bytes(65535 - 8 - 24), 0, plen=0), b''),
+        'Jumbo Payload Length 44, 4in6': ((0, 0, 1, 0), ipv6(jumbo(4, 8 + 36) + first4, 0, plen=0), b''),
         'Fragment header, TCP': (
-            (0, 0, 0, 0), ipv6(jumbo(44, 8 + 8 + len(BIG)) + fragment(6, False) + BIG, 0, plen=0), b''),
+            (1, 1, 0, 1), ipv6(jumbo(44, 8 + 8 + len(BIG)) + fragment(6, False) + BIG, 0, plen=0), b''),
         'Fragment header, a first fragment': (
-            (0, 0, 0, 0), ipv6(jumbo(44, 8 + 8 + 70000) + fragment(253, True) + b'A' * 70000, 0, plen=0), b''),
+            (0, 0, 0, 1), ipv6(jumbo(44, 8 + 8 + 70000) + fragment(253, True) + b'A' * 70000, 0, plen=0), b''),
         # jumbograms RFC 2675 accepts
         'jumbogram, TCP (control)': ((1, 1, 0, 0), ipv6(genuine(6, 24) + tcp(7), 0, plen=0), b''),
         'jumbogram, TCP, a trailer (control)': ((1, 1, 0, 0), ipv6(genuine(6, 24) + tcp(8), 0, plen=0), TRAILER),
@@ -191,12 +193,14 @@ def read(test: unittest.TestCase, linktype: int) -> 'dict[str, set[int]]':
 
 @unittest.skipUnless(HAS_RUNTIME, 'runtime dependencies not installed')
 class DefaultEngineJumbogramTests(unittest.TestCase):
-    """The default engine's inputs stop at an RFC 2675 error, and not at a jumbogram it accepts."""
+    """The default engine reads on past an RFC 2675 error, as past a jumbogram it accepts."""
 
     def setUp(self) -> None:
-        reimport_once_per_class(self)
+        # Extracting resolves the descriptors in Extractor.__reassembly__ and __traceflow__ in
+        # place; a private import, put back on restore, keeps the shared ones lazy.
+        reimport_once_per_class(self, restore=True)
 
-    def test_nothing_past_an_rfc_2675_error_is_an_input(self) -> None:
+    def test_what_an_rfc_2675_error_carries_is_an_input(self) -> None:
         for linktype in LINKTYPES:
             seen = read(self, linktype)
             _, numbers = frames(linktype)

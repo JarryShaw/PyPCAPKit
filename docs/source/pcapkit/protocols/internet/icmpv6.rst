@@ -41,6 +41,7 @@ Octets      Bits        Name                    Description
    .. rubric:: Methods
 
    .. automethod:: id
+   .. automethod:: unpack
    .. automethod:: read
    .. automethod:: make
    .. automethod:: register_type
@@ -67,6 +68,7 @@ Octets      Bits        Name                    Description
    .. automethod:: _read_data_type_neighbor_solicitation
    .. automethod:: _read_data_type_neighbor_advertisement
    .. automethod:: _read_data_type_redirect
+   .. automethod:: _read_data_type_inverse_neighbor_discovery
    .. automethod:: _read_data_type_mldv2_report
    .. automethod:: _read_opt_none
    .. automethod:: _read_opt_link_layer_address
@@ -75,6 +77,7 @@ Octets      Bits        Name                    Description
    .. automethod:: _read_opt_mtu
    .. automethod:: _read_opt_advertisement_interval
    .. automethod:: _read_opt_home_agent_information
+   .. automethod:: _read_opt_address_list
    .. automethod:: _read_opt_nonce
    .. automethod:: _read_opt_route_information
    .. automethod:: _read_opt_rdnss
@@ -95,6 +98,7 @@ Octets      Bits        Name                    Description
    .. automethod:: _make_data_type_neighbor_solicitation
    .. automethod:: _make_data_type_neighbor_advertisement
    .. automethod:: _make_data_type_redirect
+   .. automethod:: _make_data_type_inverse_neighbor_discovery
    .. automethod:: _make_data_type_mldv2_report
    .. automethod:: _make_opt_none
    .. automethod:: _make_opt_link_layer_address
@@ -103,6 +107,7 @@ Octets      Bits        Name                    Description
    .. automethod:: _make_opt_mtu
    .. automethod:: _make_opt_advertisement_interval
    .. automethod:: _make_opt_home_agent_information
+   .. automethod:: _make_opt_address_list
    .. automethod:: _make_opt_nonce
    .. automethod:: _make_opt_route_information
    .. automethod:: _make_opt_rdnss
@@ -115,7 +120,733 @@ Octets      Bits        Name                    Description
    .. automethod:: _make_nd_options
    .. automethod:: _nd_option_maker
    .. automethod:: _make_nd_length
+   .. automethod:: _check_nd_code
+   .. automethod:: _read_dnssl_name
+   .. automethod:: _read_dnssl_labels
+   .. automethod:: _read_dnssl_m2i
    .. automethod:: _verify_pseudo_checksum
+
+.. _mimic-mode-icmpv6:
+
+Mimic Mode
+----------
+
+Under :envvar:`PCAPKIT_MIMIC`, each site below follows the engine it names,
+by the rules on :ref:`Engine Support <mimic-mode>`.
+
+.. list-table::
+   :header-rows: 1
+   :widths: 26 14 60
+   :merge-leading:
+
+   * - Site
+     - Value
+     - Behaviour
+   * - ICMPv6, :meth:`ICMPv6._read_opt_dnssl
+       <pcapkit.protocols.internet.icmpv6.protocol.ICMPv6._read_opt_dnssl>`
+     - unset
+     - a DNS Search List name holding a compression pointer ends the list, the
+       field kept from its first octet as padding; it is warned of on a parse
+       and refused on construction (:rfc:`8106#section-5.2`)
+   * -
+     - ``wireshark``
+     - it is read silently as a
+       :class:`~pcapkit.protocols.internet.icmpv6.data.CompressedName`, and
+       built, and the list goes on. A name whose own labels hold a ``0x41``
+       bitstring label or run past the option, which unset refuses
+       (:rfc:`8106#section-5.2`, :rfc:`1035#section-3.1`), is read silently as
+       a :class:`~pcapkit.protocols.internet.icmpv6.data.RawName` of its octets
+       in the option, and built; one running past ends the list, as the loop of
+       ``dissect_icmpv6_nd_opt`` ends past the option's end, and the options
+       after it are read as well. ``get_dns_name`` reads a name from its own
+       first octet into the rest of the ICMPv6 message, counts its pointers
+       from that octet, an offset no RFC defines, and refuses as malformed a
+       read past the message, or a name longer than a pointer alone whose text
+       holds no plain label. The name is :obj:`None` where ``expand_dns_name``
+       takes the pointers as looping or the name as too long for
+       ``MAX_DNAME_LEN``, and the root where it is the pointer alone and leads
+       to the root label or to a label opening with a zero octet, as
+       ``get_dns_name`` keys ``<Root>`` on that octet. A bitstring label is
+       named ``\[x<hex>/<count>]`` as ``expand_dns_name`` writes it
+       (:rfc:`2673#section-3.2`), not as Wireshark shows the name, which
+       ``format_text`` cuts at ``name_len``, a count leaving bitstring labels
+       out: ``a\[xab/8]`` shows as ``a``, naming fewer octets than were read.
+       Another extended label among a name's own labels, which unset refuses
+       (:rfc:`8106#section-5.2`, :rfc:`6891#section-5`), is read silently as a
+       :class:`~pcapkit.protocols.internet.icmpv6.data.RawName` of the name's
+       octets through that label's first, whose name is :obj:`None` as for
+       Wireshark's other placeholders, and built; the next name is read from
+       the octet after it. ``expand_dns_name`` knows no length for the label,
+       so names the name ``<Unknown extended label>``, with no expert info, and
+       ends it there. A name of that octet alone is refused, as
+       ``get_dns_name`` refuses one shorter than ``MIN_DNAME_LEN``. At a
+       target, another extended label is refused, as Wireshark reads the next
+       name from the octet after that label's first, an offset no list of
+       names rebuilds. A message its frame declares ending inside the
+       padding, which unset refuses as the option runs past it, is read as cut
+       there, a short read, silently: tshark 5.0.0 reads it with no expert
+       info, as ``dissect_icmpv6_nd_opt`` adds the padding from its first
+       octet, zero, as an ``FT_NONE`` item, which ``proto_tree_add_item`` cuts
+       at the end of the data. One ending ahead of the padding, inside a name
+       or past the last, is refused, as tshark throws at the octet it lacks,
+       marking the frame "Malformed Packet: ICMPv6" (:issue:`3524`). A cut the
+       capture makes reads as unset, but one inside a name is refused, as the
+       name is read from the octets captured; tshark marks a frame so cut
+       ahead of the padding "Packet size limited during capture"
+       (:file:`dissectors/packet-icmpv6.c`, :file:`dissectors/packet-dns.c`,
+       :file:`proto.c`)
+   * -
+     - ``dpkt``
+     - as unset: ``ICMP6`` reads no Neighbor Discovery option
+       (:file:`dpkt/icmp6.py`)
+   * -
+     - ``scapy``
+     - it is read silently as ``DomainNameListField.m2i`` reads it, as a
+       :class:`~pcapkit.protocols.internet.icmpv6.data.RawName` of its octets,
+       and built, as are a name whose own labels hold a label type other than
+       a plain label or a pointer, or run past the option, a pointer cut there
+       included, which unset refuses (:rfc:`8106#section-5.2`,
+       :rfc:`1035#section-3.1`), one of plain labels holding an octet over
+       ``0x7F``, which unset reads by its octets (:rfc:`2181#section-11`), and
+       one after a run of zero octets, from the first of them, which unset
+       reads as padding (:rfc:`8106#section-5.2`); one running past ends the
+       list. ``m2i`` decodes the names as UTF-8, an octet that is not as a
+       backslash escape of four characters, and reads each label as the code
+       point of its first character, then that many characters, cut at the
+       option's end, up to a zero character, a pointer's octets read like any
+       others, and skips each zero character that starts no name; the name is
+       those labels in presentation form, each as UTF-8
+       (:file:`scapy/layers/inet6.py`, :file:`scapy/compat.py`)
+   * - ICMPv6, a DNS Search List name over 255 octets, :meth:`ICMPv6._read_opt_dnssl
+       <pcapkit.protocols.internet.icmpv6.protocol.ICMPv6._read_opt_dnssl>`
+     - unset
+     - it is read on and warned of, and refused on construction
+       (:rfc:`8106#section-5.2`, :rfc:`1035#section-2.3.4`)
+   * -
+     - ``wireshark``
+     - it is read silently as a
+       :class:`~pcapkit.protocols.internet.icmpv6.data.RawName` of its octets
+       whose name is :obj:`None`, as a name ending at a pointer has when too
+       long, and built, and the list goes on. ``expand_dns_name`` stops
+       writing a name's text once it fills ``MAX_DNAME_LEN`` and names it
+       ``<Name too long>``, with no expert info: for plain labels, a name over
+       255 octets (:file:`dissectors/packet-dns.c`)
+   * -
+     - ``dpkt``
+     - as unset: ``ICMP6`` reads no Neighbor Discovery option
+       (:file:`dpkt/icmp6.py`)
+   * -
+     - ``scapy``
+     - it is read and built silently, as ``DomainNameListField.m2i`` and
+       ``i2m`` check no length (:file:`scapy/layers/inet6.py`)
+   * - ICMPv6, a Neighbor Discovery option's Length,
+       :func:`~pcapkit.protocols.internet.icmpv6.schema.nd_option_length_mimic`
+     - unset
+     - as for :ref:`TCP <mimic-mode-tcp>` (:rfc:`4861#section-4.6`)
+   * -
+     - ``wireshark``
+     - a long one is as unset, as ``dissect_icmpv6_nd_opt`` flags the octets
+       it leaves, but for an RDNSS, Source Address List or Target Address
+       List option of an even Length, whose last address it reads from the
+       eight octets past the whole ones on into the octets after: that one is
+       read and built silently by its Length, and refused where fewer than
+       eight octets of the message follow it, that address then running past
+       the message, which tshark 5.0.0 ends "Malformed Packet". A short one
+       is read and built silently, its fields read past it, and refused where
+       they run past the data (:file:`dissectors/packet-icmpv6.c`)
+   * -
+     - ``dpkt``
+     - as unset: ``ICMP6`` reads no Neighbor Discovery option
+       (:file:`dpkt/icmp6.py`)
+   * -
+     - ``scapy``
+     - a Source or Target Link-Layer Address, Prefix Information, MTU,
+       Advertisement Interval, Home Agent Information or PREF64 option is read
+       and built silently by its fields, whether or not they run past the
+       message (:issue:`3517`),
+       the octets after them read as the next option, as its class's
+       ``guess_payload_class`` hands them on, and so is an RDNSS, Source
+       Address List or Target Address List option of an even Length by its
+       whole addresses, as Scapy 2.8.0's ``IP6ListField.getfield`` reads the
+       ``8 * (Length - 1)`` octets of ``ICMPv6NDOptRDNSS``,
+       ``ICMPv6NDOptSrcAddrList`` and ``ICMPv6NDOptTgtAddrList`` as whole
+       addresses and leaves the eight past them to the next option; another,
+       or such a list whose whole addresses run past the message, by its
+       Length, silently. So
+       is an NBMA Shortcut Limit (Type 6), IP Address/Prefix (Type 17), New
+       Router Prefix Information (Type 18), Link-layer Address (Type 19) or
+       MAP option (Type 23), as :mod:`pcapkit` decodes none of them, reading
+       each as an option it does not recognise, which a receiver ignores
+       (:rfc:`4861#section-9`, :rfc:`3122#section-2.1`,
+       :rfc:`3122#section-2.2`) and steps over by the Length
+       :rfc:`4861#section-4.6` defines, where Scapy's class for it reads its
+       fields whatever the Length, 8 octets for Type 6, 9 for Type 19 and 24
+       for the others, and keeps the octets from the option to the end of the
+       message as ``Raw`` where they are fewer: a Type 19 option of Length 1
+       ending the message, and a Type 17, 18 or 23 option of Length 1 or 2
+       beginning fewer than 24 octets before its end. So is an RA Flags
+       Extension option (Type 26), which ``ICMPv6NDOptEFA`` reads as 8 octets
+       whatever the Length, as :rfc:`5175#section-4` has a receiver check its
+       Length to skip the bits it does not recognise. An
+       option of Length 0 past one read by its fields, which Scapy reads as
+       ``ICMPv6NDOptUnknown``, :mod:`pcapkit` refuses, as
+       :rfc:`4861#section-4.6` has a node discard such a message. In a frame
+       holding the message whole, the options read from the eight octets past
+       an RDNSS or Address List option's whole addresses may run past the
+       message, read as cut there, as Scapy reads the octets the message
+       holds, and octets Scapy keeps as ``Raw``, since its class for their
+       Type cannot read them, read as that option cut short. Where
+       :mod:`pcapkit` refuses one of those options ahead of the next such
+       list, that list is read to its Length instead, as unset reads it but
+       silently, rather than refused (:issue:`3498`): so it is for an option of
+       Length 0; for one cut short that does not rebuild as captured, such as
+       a PREF64 (Type 38) or Prefix Information option (Type 3), whose makers
+       write the Length :rfc:`8781#section-4` and :rfc:`4861#section-4.6.2`
+       fix; and for one its reader refuses, such as a DNSSL option of Length
+       1, under the minimum of :rfc:`8106#section-5.2`. On its own, where the
+       end of the data is a cut, such a message is refused, as in a frame the
+       capture cuts, where an option whose fields or Length run past the
+       message the frame declares reads as the cut, a short read, as
+       ``IPv6.extract_padding`` gives Scapy the octets captured alone as the
+       message (:issue:`3450`). In a frame holding the message whole, such an
+       option other than an RDNSS or Address List one (:issue:`3499`) reads as
+       where the capture cuts the message at its end, a short read where it
+       ends inside the octets the option is read by, as Scapy reads the octets
+       the message holds whichever ends them; octets it keeps as ``Raw``,
+       since its class for their Type cannot read them, read as that option
+       cut short. Where :mod:`pcapkit` refuses that reading, as for an option
+       of Length 0 or one cut short that does not rebuild as captured, such
+       as a Prefix Information option its Length leaves short of its fields,
+       so it refuses this one (:issue:`3517`) (:file:`scapy/layers/inet6.py`)
+   * - ICMPv6, a Source or Target Link-Layer Address option's address,
+       :func:`~pcapkit.protocols.internet.icmpv6.schema.link_layer_address_length`
+     - unset
+     - it is the octets the Length declares past the Type and Length, laid
+       out as the link's own specification gives (:rfc:`4861#section-4.6.1`)
+   * -
+     - ``wireshark``
+     - as unset: ``dissect_icmpv6_nd_opt`` reads it silently as the
+       ``opt_len - 2`` octets past the Type and Length, and goes on at the
+       Length (:file:`dissectors/packet-icmpv6.c`)
+   * -
+     - ``dpkt``
+     - as unset: ``ICMP6`` reads no Neighbor Discovery option
+       (:file:`dpkt/icmp6.py`)
+   * -
+     - ``scapy``
+     - it is read and built silently as six octets whatever the Length, 0
+       included, as Scapy 2.8.0's ``ICMPv6NDOptSrcLLAddr`` and
+       ``ICMPv6NDOptDstLLAddr`` read a ``SourceMACField``, the octets past
+       them read as the next option, as
+       :func:`~pcapkit.protocols.internet.icmpv6.schema.nd_option_length_mimic`
+       has it, and rebuilt with the Length read. Eight zero octets among
+       them, a longer address's padding, read as an option of Length 0, which
+       :mod:`pcapkit` refuses where Scapy reads ``ICMPv6NDOptUnknown``, as
+       :rfc:`4861#section-4.6` has a node discard such a message; that reason
+       does not reach a Link-Layer Address option of Length 0, which Scapy
+       frames by its fields, not its Length. A fresh construction of an
+       address other than six octets is refused, where Scapy zero-pads or cuts
+       it to six, since it would not read back as given
+       (:file:`scapy/layers/inet6.py`)
+   * - ICMPv6, a Source or Target Address List option's Length below 3,
+       :meth:`ICMPv6._read_opt_address_list
+       <pcapkit.protocols.internet.icmpv6.protocol.ICMPv6._read_opt_address_list>`
+     - unset
+     - a Length of 1 or 2, holding no address, is warned of on a parse and a
+       rebuild, and refused on a fresh construction, which an empty list of
+       addresses makes (:rfc:`3122#section-3.1`); one of 0 is refused, as for
+       any option (:rfc:`4861#section-4.6`)
+   * -
+     - ``wireshark``
+     - a Length of 1 or 2 is read and built silently, as
+       ``dissect_icmpv6_nd_opt`` reads the Reserved and the addresses to the
+       Length without flagging either, a Length of 2 as for any even Length;
+       one of 0 is as unset, as it flags "Invalid option length (Zero)" and
+       ends the list (:file:`dissectors/packet-icmpv6.c`)
+   * -
+     - ``dpkt``
+     - as unset: ``ICMP6`` reads no Neighbor Discovery option
+       (:file:`dpkt/icmp6.py`)
+   * -
+     - ``scapy``
+     - a Length of 1 or 2 is read and built silently, as Scapy 2.8.0's
+       ``ICMPv6NDOptSrcAddrList`` and ``ICMPv6NDOptTgtAddrList`` read no
+       address from the ``8 * (Length - 1)`` octets past the Reserved, and
+       write an empty ``addrlist`` at Length 1. One of 0 is refused, as
+       :rfc:`4861#section-4.6` has a node discard such a message, where Scapy
+       reads the addresses of the octets past the Reserved but the message's
+       last eight, the ``-8`` that ``8 * (Length - 1)`` gives
+       (:file:`scapy/layers/inet6.py`)
+   * - ICMPv6, a Neighbor Discovery or Inverse Neighbor Discovery message's
+       Code other than 0, :meth:`ICMPv6._check_nd_code
+       <pcapkit.protocols.internet.icmpv6.protocol.ICMPv6._check_nd_code>`
+     - unset
+     - it is warned of on a parse and a rebuild, and refused on a
+       construction (:rfc:`4861#section-6.1.1`, :rfc:`4861#section-6.1.2`,
+       :rfc:`4861#section-7.1.1`, :rfc:`4861#section-7.1.2`,
+       :rfc:`4861#section-8.1`, :rfc:`3122#section-4.3.1`,
+       :rfc:`3122#section-4.3.2`)
+   * -
+     - ``wireshark``
+     - it is read and built silently, as ``dissect_icmpv6`` reads the Code of
+       a type 133 to 137, 141 or 142 message without checking it
+       (:file:`dissectors/packet-icmpv6.c`)
+   * -
+     - ``dpkt``
+     - as unset: ``ICMP6`` reads no Neighbor Discovery or Inverse Neighbor
+       Discovery message (:file:`dpkt/icmp6.py`)
+   * -
+     - ``scapy``
+     - it is read and built silently, as Scapy 2.8.0's ``ICMPv6ND_RS``,
+       ``ICMPv6ND_RA``, ``ICMPv6ND_NS``, ``ICMPv6ND_NA``,
+       ``ICMPv6ND_Redirect``, ``ICMPv6ND_INDSol`` and ``ICMPv6ND_INDAdv``
+       read ``code`` as a ``ByteField`` (:file:`scapy/layers/inet6.py`)
+   * - ICMPv6, an Inverse Neighbor Discovery message's required options,
+       :data:`~pcapkit.protocols.internet.icmpv6.const.IND_REQUIRED_OPTIONS`
+     - unset
+     - a Solicitation lacking a Source or Target Link-layer Address option,
+       or an Advertisement lacking either or a Target Address List, is warned
+       of on a parse and a rebuild, and refused on a construction; a message
+       the capture cuts is not checked, as the options may lie past the cut
+       (:rfc:`3122#section-4.3.1`, :rfc:`3122#section-4.3.2`)
+   * -
+     - ``wireshark``
+     - it is read and built silently, as ``dissect_icmpv6_nd_opt`` reads the
+       options a type 141 or 142 message holds without checking for any
+       (:file:`dissectors/packet-icmpv6.c`)
+   * -
+     - ``dpkt``
+     - as unset: ``ICMP6`` reads no Inverse Neighbor Discovery message
+       (:file:`dpkt/icmp6.py`)
+   * -
+     - ``scapy``
+     - it is read and built silently, as Scapy 2.8.0's ``ICMPv6ND_INDSol``
+       and ``ICMPv6ND_INDAdv`` hand the octets past the Reserved to the option
+       class ``_ICMPv6NDGuessPayload.guess_payload_class`` picks by each Type,
+       whichever options they are (:file:`scapy/layers/inet6.py`)
+   * - ICMPv6, an RDNSS option's Length of 1,
+       :meth:`ICMPv6._read_opt_rdnss
+       <pcapkit.protocols.internet.icmpv6.protocol.ICMPv6._read_opt_rdnss>`
+     - unset
+     - holding no address, under the minimum of 3 below which a host
+       discards the option (:rfc:`8106#section-5.3.1`), it is warned of on a
+       parse and a rebuild and read on, and refused on a fresh construction,
+       which an empty list of addresses makes (:rfc:`8106#section-5.1`)
+   * -
+     - ``wireshark``
+     - it is read and built silently, a fresh construction of no address
+       included, as ``dissect_icmpv6_nd_opt`` reads the Reserved and the
+       Lifetime, and no address, without flagging the Length
+       (:file:`dissectors/packet-icmpv6.c`)
+   * -
+     - ``dpkt``
+     - as unset: ``ICMP6`` reads no Neighbor Discovery option
+       (:file:`dpkt/icmp6.py`)
+   * -
+     - ``scapy``
+     - it is read and built silently, a fresh construction of no address
+       included, as Scapy 2.8.0's ``ICMPv6NDOptRDNSS`` reads an empty ``dns``
+       from the ``8 * (Length - 1)`` octets past the Lifetime, and writes an
+       empty ``dns`` at Length 1 (:file:`scapy/layers/inet6.py`)
+   * - ICMPv6, an RDNSS, Source Address List or Target Address List option's
+       addresses past the message,
+       :func:`~pcapkit.protocols.internet.icmpv6.schema.rdnss_address_length`,
+       :func:`~pcapkit.protocols.internet.icmpv6.schema.address_list_length`
+     - unset
+     - it is refused, as the Length overruns the message, but in a message
+       parsed on its own, whose end of the data is a cut, a list the data
+       ends inside is read as a cut, the addresses missing as zeros
+       (:rfc:`8106#section-5.1`, :rfc:`3122#section-3.1`)
+   * -
+     - ``wireshark``
+     - as unset: ``dissect_icmpv6_nd_opt`` reads the fields and each address
+       to the Length and throws at the first the message does not hold,
+       ending the frame "Malformed Packet" (:file:`dissectors/packet-icmpv6.c`)
+   * -
+     - ``dpkt``
+     - as unset: ``ICMP6`` reads no Neighbor Discovery option
+       (:file:`dpkt/icmp6.py`)
+   * -
+     - ``scapy``
+     - it is read and built silently as Scapy 2.8.0 reads it:
+       ``IP6ListField.getfield`` reads ``ICMPv6NDOptRDNSS``'s ``dns`` and
+       ``ICMPv6NDOptSrcAddrList``'s and ``ICMPv6NDOptTgtAddrList``'s
+       ``addrlist`` as the whole addresses the message holds and leaves the
+       octets of one it ends inside to the next option, rebuilt with the
+       Length read. A list the capture cuts short of the message its frame
+       declares is read so from the octets captured, as
+       ``IPv6.extract_padding`` gives Scapy those alone as the message
+       (:issue:`3450`), and so is one running past a message its frame holds
+       whole, read as where the capture cuts it at the message's end, as
+       Scapy reads the octets the message holds whichever ends them, but
+       recorded as a short read only where it ends inside an option, its
+       frame declaring no octet it lacks (:issue:`3499`): the octets past the
+       whole addresses captured read as the next options, the last a cut, and
+       at an even Length a cut past the whole addresses reads the eight octets
+       past them as one more option.
+       A lone octet past them, which Scapy keeps as ``Raw`` since
+       ``guess_payload_class`` names no class for it, reads as an option cut
+       after its Type, as such a cut reads under every value, so the message
+       rebuilds as captured; so do octets that Scapy's class for their Type
+       cannot read and keeps as ``Raw``, read as that option cut short. Where
+       :mod:`pcapkit` refuses those octets, the message is read again with the
+       list read to its Length, as unset reads a list the capture cuts, rather
+       than refused. So it is for an option of Length 0, which Scapy reads as
+       ``ICMPv6NDOptUnknown``, as :rfc:`4861#section-4.6` has a node silently
+       discard a message holding one; for an option cut short that does not
+       rebuild as captured, such as a PREF64 option (Type 38) Scapy keeps as
+       ``Raw``, whose maker writes the Length of 2 :rfc:`8781#section-4` fixes
+       rather than the one captured; and for one its reader refuses.
+       A cut in the option's fixed fields is the short read, as under every
+       value: Scapy keeps an RDNSS option so cut as ``Raw``, and reads an
+       Address List option's Reserved octets captured and no address, which
+       :mod:`pcapkit` does not follow, as the data of a cut option holds the
+       addresses its Length declares, the cut ones as zeros, so that a
+       rebuild writes that Length back. Where the list read to its Length is
+       refused too, so is the message: at an even Length, a cut ahead of the
+       last whole address, whose rebuild writes an odd Length, as under every
+       value, or a cut inside the eight octets past the whole addresses whose
+       octets :mod:`pcapkit` refuses as the next option. Where the capture
+       cuts the message, the list read to its Length is cut at the capture
+       even where that Length runs past the message its frame declares, which
+       unset refuses, so that the frame reads alike whatever it declares past
+       the capture, as Scapy reads it: a Router Solicitation, then a Source
+       Address List option of Length 3 with 10 octets held
+       (``8500abcd0000000009030102030405060708``), reads as
+       ``ICMPv6ND_RS / ICMPv6NDOptSrcAddrList / Raw(2)`` with an IPv6 Payload
+       Length of 18, 19 or 23, and :mod:`pcapkit` reads the list to its
+       Length at each (:issue:`3527`) (:file:`scapy/layers/inet6.py`)
+   * - ICMPv6, a Neighbor Discovery or Inverse Neighbor Discovery message the
+       capture cuts, or its IPv6 Payload Length declares, short of its
+       options,
+       :meth:`ICMPv6.unpack
+       <pcapkit.protocols.internet.icmpv6.protocol.ICMPv6.unpack>`,
+       :data:`~pcapkit.protocols.internet.icmpv6.const.ND_OPTIONS_OFFSET`
+     - unset
+     - it is the built-in short read: the field the capture ends inside is
+       read with its missing octets as zeros, and a rebuild holds the octets
+       captured alone (:issue:`2880`). Behind IPv6, fewer octets than the 4
+       of the ICMPv6 header are kept as
+       :class:`~pcapkit.protocols.misc.raw.protocol.Raw`, as is any payload
+       short of its header, so as to fill no field the capture never held
+       (:issue:`1170`). The options follow the fields
+       :rfc:`4861#section-4.1` to :rfc:`4861#section-4.5`,
+       :rfc:`3122#section-2.1` and :rfc:`3122#section-2.2` lay out. A message
+       its IPv6 Payload Length declares that short is read as cut at that
+       length, as a capture cut there is read, and so as ``Raw`` short of the
+       ICMPv6 header; the octets captured past that length are the IPv6
+       trailer, and its frame rebuilds byte-exactly. A receiver discards such a
+       message (:rfc:`4861#section-6.1.1`, :rfc:`4861#section-6.1.2`,
+       :rfc:`4861#section-7.1.1`, :rfc:`4861#section-7.1.2`,
+       :rfc:`4861#section-8.1`, :rfc:`3122#section-4.3.1`,
+       :rfc:`3122#section-4.3.2`), so a fresh construction of one short of
+       its options is refused (:issue:`3516`); the last two require 24 and 48
+       octets of an Inverse Neighbor Discovery Solicitation and Advertisement,
+       their required options counted, where that length is checked here
+       against their 8-octet fixed part
+   * -
+     - ``wireshark``
+     - as unset: ``dissect_icmpv6`` throws at the first field the data does
+       not hold, ending the frame "Packet size limited during capture", as
+       tshark 5.0.0 does at every such cut. It reads the Type and Code of a
+       cut inside the ICMPv6 header too, which is kept as ``Raw`` as unset
+       keeps it. For a message its IPv6 Payload Length declares that short,
+       tshark 5.0.0 reads each field that length holds, then throws at the
+       next, marking the frame "Malformed Packet: ICMPv6": it is read as
+       unset reads it, warned of on a parse and a rebuild, and refused on a
+       fresh construction, as for a value its engine flags (:issue:`3316`).
+       One that length leaves short of the ICMPv6 header is kept as ``Raw``
+       silently, as unset keeps it, as any IPv6 payload short of its header
+       is (:issue:`1170`): no ICMPv6 header is read to warn of, where tshark
+       reads the fields that length holds (:file:`dissectors/packet-icmpv6.c`)
+   * -
+     - ``dpkt``
+     - as unset: ``ICMP6`` reads no Neighbor Discovery or Inverse Neighbor
+       Discovery message (:file:`dpkt/icmp6.py`)
+   * -
+     - ``scapy``
+     - it is refused silently, so kept as ``Raw`` behind IPv6, where its frame
+       rebuilds byte-exactly. ``IPv6.extract_padding`` gives Scapy 2.8.0 the
+       octets captured as the whole message, and ``_IPv6GuessPayload`` reads
+       it as ``Raw`` where they are fewer than ``icmp6typesminhdrlen`` gives
+       for its type, the octets ahead of its options; given such a message
+       on its own, ``ICMPv6ND_RS``, ``ICMPv6ND_RA``, ``ICMPv6ND_NS``,
+       ``ICMPv6ND_NA``, ``ICMPv6ND_Redirect``, ``ICMPv6ND_INDSol`` and
+       ``ICMPv6ND_INDAdv`` raise at the first field it does not hold. So is a
+       message its IPv6 Payload Length declares that short refused, as
+       ``extract_padding`` keeps the octets that length counts. The header
+       :meth:`~pcapkit.protocols.protocol.Protocol.from_data` makes from a
+       data model another value read so cut reads as that parse read it
+       (:file:`scapy/layers/inet6.py`)
+   * - ICMPv6, an MLDv2 Query's Number of Sources past the message,
+       :func:`~pcapkit.protocols.internet.icmpv6.schema.mldv2_source_length`
+     - unset
+     - it is read on and warned of, and refused on a fresh construction: the
+       sources are the whole addresses the message holds, and the octets of one
+       it ends inside the Query's ``data``, rebuilt byte-exactly. A Query the
+       capture cuts inside the message, or one parsed on its own, whose end of
+       the data is a cut, is read as a cut (:rfc:`9777#section-5.1.10`)
+   * -
+     - ``wireshark``
+     - it is refused, and so is a fresh construction whose count runs past
+       the sources and data it builds: ``dissect_icmpv6`` reads each counted
+       source with ``proto_tree_add_item`` and throws at the first field the
+       data does not hold, ending the frame "Malformed Packet" where that is a
+       source running past the message. Where the capture ends first, inside
+       the message, Wireshark ends the frame "Packet size limited during
+       capture", and the Query reads as unset
+       (:file:`dissectors/packet-icmpv6.c`)
+   * -
+     - ``dpkt``
+     - as unset: ``ICMP6`` reads no MLD message (:file:`dpkt/icmp6.py`)
+   * -
+     - ``scapy``
+     - it is read and built silently as Scapy 2.8.0 reads it:
+       ``IP6ListField.getfield`` reads ``ICMPv6MLQuery2``'s ``sources`` as the
+       whole addresses the message holds, up to the count, and leaves the
+       octets of one it ends inside to the next layer, here the Query's
+       ``data``. A list the capture cuts short of the message its frame
+       declares is read so from the octets captured, rebuilt byte-exactly, as
+       ``IPv6.extract_padding`` gives Scapy those alone as the message
+       (:issue:`3436`), and a cut ahead of the list as below
+       (:file:`scapy/layers/inet6.py`)
+   * - ICMPv6, an MLDv2 Report record's Number of Sources past the message,
+       :func:`~pcapkit.protocols.internet.icmpv6.schema.mldv2_record_source_length`
+     - unset
+     - it is read on and warned of, and refused on a fresh construction: the
+       sources are the whole addresses the message holds, the octets of one
+       it ends inside the Report's ``data``, and the record has no Auxiliary
+       Data, rebuilt byte-exactly. A Report the capture cuts inside the
+       message is read as a cut, even where the first source the capture does
+       not hold runs past the message, which ``wireshark`` refuses; so is one
+       parsed on its own, whose end of the data is a cut
+       (:rfc:`9777#section-5.2.8`)
+   * -
+     - ``wireshark``
+     - it is refused, and so is a fresh construction whose count runs past
+       the sources and octets it builds: ``dissect_mldrv2`` reads each counted
+       source with ``proto_tree_add_item`` and throws at the first the data
+       does not hold, ending the frame "Malformed Packet" where that source
+       runs past the message, whether or not the capture ends before it, so a
+       Report the capture cuts there is refused too. Where that source ends
+       inside the message but past the end of the capture, Wireshark ends the
+       frame "Packet size limited during capture", and the Report reads as
+       unset (:file:`dissectors/packet-icmpv6.c`)
+   * -
+     - ``dpkt``
+     - as unset: ``ICMP6`` reads no MLD message (:file:`dpkt/icmp6.py`)
+   * -
+     - ``scapy``
+     - it is read and built silently as Scapy 2.8.0 reads it:
+       ``IP6ListField.getfield`` reads ``ICMPv6MLDMultAddrRec``'s ``sources``
+       as the whole addresses the message holds and leaves the octets of one
+       it ends inside to the next layer, a ``Raw`` past the record: here the
+       Report's ``data``, after the record's Auxiliary Data, read from them by
+       its Aux Data Len, in octets. A list the capture cuts short of the
+       message its frame declares is read so from the octets captured,
+       rebuilt byte-exactly, as ``IPv6.extract_padding`` gives Scapy those
+       alone as the message (:issue:`3436`), and a cut ahead of the list as
+       below (:file:`scapy/layers/inet6.py`)
+   * - ICMPv6, an MLDv2 Report record's Aux Data Len,
+       :func:`~pcapkit.protocols.internet.icmpv6.schema.mldv2_aux_data_length`
+     - unset
+     - it counts the 32-bit words of the record's Auxiliary Data, on a parse
+       and a construction, which refuses an ``aux_data`` of no whole number of
+       words where ``aux_data_len`` is not given, and one of octets past the
+       words ``aux_data_len`` counts, which a parse would not read as it
+       (:rfc:`9777#section-5.2.7`, :issue:`3444`)
+   * -
+     - ``wireshark``
+     - as unset: ``dissect_mldrv2`` reads ``aux_data_len * 4`` octets of
+       Auxiliary Data (:file:`dissectors/packet-icmpv6.c`)
+   * -
+     - ``dpkt``
+     - as unset: ``ICMP6`` reads no MLD message (:file:`dpkt/icmp6.py`)
+   * -
+     - ``scapy``
+     - it counts octets, read and built silently and rebuilt byte-exactly, as
+       Scapy 2.8.0 has it: ``ICMPv6MLDMultAddrRec`` reads its ``auxdata``, a
+       ``StrLenField``, as the octets ``auxdata_len`` counts, up to those the
+       message holds, so one past the message is no cut. The octets past them
+       are read as the next record, or as the Report's ``data`` where Scapy
+       leaves a ``Raw``, as for Additional Data below. A construction builds
+       the ``aux_data`` given, whatever ``aux_data_len`` counts, and writes
+       ``aux_data_len`` as given, or, where it is not given, derives it from
+       the octets of ``aux_data``, refusing more than 255, as Scapy does
+       ``auxdata_len``, a ``FieldLenField``. Auxiliary Data the capture cuts
+       short of the message its frame declares is the octets captured, as
+       for a source list the capture cuts above (:issue:`3436`), and a cut
+       ahead of it as below (:file:`scapy/layers/inet6.py`)
+   * - ICMPv6, an MLDv2 Report's Additional Data,
+       :class:`~pcapkit.protocols.internet.icmpv6.schema.MLDv2RecordField`
+     - unset
+     - the octets past the records Number of Records counts are the Report's
+       ``data``, read and rebuilt silently whatever their length, and no record
+       is read from them; inside a frame, nor from those of a record it counts
+       whose first 20 octets the message ends inside, which are ``data`` too,
+       warned of as a count past the records below. On its own, where the end
+       of the data is a cut, such a record is read as cut. A fresh construction
+       with them is refused, as a sender includes none, whether given fields,
+       the message's octets or a parsed data model, which
+       :meth:`~pcapkit.protocols.protocol.Protocol.from_data` rebuilds instead;
+       the records a ``data`` given holds that Number of Records counts are
+       none of them (:rfc:`9777#section-5.2.12`)
+   * -
+     - ``wireshark``
+     - as unset, but warned of on a parse and a rebuild where they are no
+       whole number of records, as ``dissect_mldrv2`` reads records to the end
+       of the message, whatever Number of Records counts, and ends the frame
+       "Malformed Packet" at the first field of one past it. Whole records it
+       reads as further records, unflagged, which :mod:`pcapkit` keeps as
+       ``data``, as Number of Records does not count them, and a fresh
+       construction with them is built. A record counted whose first 20
+       octets the message ends inside is refused, as below. A Report the
+       capture cuts reads as unset, though Wireshark ends it "Malformed Packet"
+       where the field the capture ends inside runs past the message too, as a
+       rebuild of the cut Report holds the octets captured alone
+       (:file:`dissectors/packet-icmpv6.c`)
+   * -
+     - ``dpkt``
+     - as unset: ``ICMP6`` reads no MLD message (:file:`dpkt/icmp6.py`)
+   * -
+     - ``scapy``
+     - as unset, but a fresh construction with them is built, as Scapy builds
+       a ``Raw`` past ``ICMPv6MLReport2``'s records, and on its own too a
+       record counted whose first 20 octets the data ends inside is ``data``,
+       and the records counted past the data no cut, as Scapy reads the octets
+       left as a ``Raw``. Scapy 2.8.0 reads each record with the octets past it
+       as its payload, as ``ICMPv6MLDMultAddrRec.default_payload_class`` has
+       it, so reads on past the records ``records_number`` counts, where it
+       counts any: fewer than 20 octets as a ``Raw``, here the Report's
+       ``data``, and 20 or more as a further record, which :mod:`pcapkit` keeps
+       as ``data``, as Number of Records does not count it and a construction
+       of more records than it counts is refused. A ``records_number`` of 0
+       leaves them all a ``Raw`` after the Report
+       (:file:`scapy/layers/inet6.py`)
+   * - ICMPv6, an MLDv2 Report's records, or a record's Auxiliary Data, past
+       the message,
+       :meth:`ICMPv6._read_data_type_mldv2_report
+       <pcapkit.protocols.internet.icmpv6.protocol.ICMPv6._read_data_type_mldv2_report>`,
+       :func:`~pcapkit.protocols.internet.icmpv6.schema.mldv2_aux_data_length`
+     - unset
+     - it is read on, warned of once and refused on a fresh construction, as
+       a record's Number of Sources above is: where the message ends inside or
+       before the first 20 octets of a record counted, the octets it holds of
+       them are the Report's ``data``, and a record's Auxiliary Data holds the
+       octets of it the message holds, as :issue:`3458` has an IGMPv3 group
+       record's, all rebuilt byte-exactly. The warning names Number of
+       Records, or the record's Aux Data Len, by the field the message ends
+       inside. A construction fills ``aux_data`` out with zeros to the Aux
+       Data Len's, and refuses octets past them, as above, where a rebuild
+       writes the octets read. A Report the capture cuts inside the message
+       is read as a cut, as a capture cut stays a short read (:issue:`2880`),
+       even where the field the capture ends inside runs past the message,
+       which ``wireshark`` refuses; so is one parsed on its own, whose end of
+       the data is a cut (:rfc:`9777#section-5.2`, :rfc:`9777#section-5.2.7`)
+   * -
+     - ``wireshark``
+     - it is refused, and so is a fresh construction whose records run past
+       the octets it builds, but a count of records from the message's end on
+       is read and built silently. As measured on tshark 5.0.0,
+       ``dissect_mldrv2`` reads records while octets of the message are left,
+       whatever Number of Records counts, and ends the frame "Malformed
+       Packet" where the first of a record's Record Type, Aux Data Len, Number
+       of Sources, Multicast Address and Auxiliary Data that the data does not
+       hold ends past the message, whether or not the capture ends before it,
+       so a Report the capture cuts there is refused too, as is one on its
+       own, whose data is the message. Where that field ends inside the
+       message, the frame ends "Packet size limited during capture", and the
+       Report reads as unset (:file:`dissectors/packet-icmpv6.c`)
+   * -
+     - ``dpkt``
+     - as unset: ``ICMP6`` reads no MLD message (:file:`dpkt/icmp6.py`)
+   * -
+     - ``scapy``
+     - it is read and built silently, as Scapy 2.8.0 reads it: the
+       ``PacketListField`` of ``ICMPv6MLReport2`` reads the records
+       ``records_number`` counts while octets are left, those of one too few
+       to read whole as a ``Raw`` among them or after the record before it,
+       here the Report's ``data``, and builds the count given. Auxiliary Data
+       is counted in octets and read as for the Aux Data Len above
+       (:file:`scapy/layers/inet6.py`)
+   * - ICMPv6, an MLD Query or MLDv2 Report the capture cuts ahead of a source
+       list,
+       :meth:`ICMPv6._read_data_type_mld_query
+       <pcapkit.protocols.internet.icmpv6.protocol.ICMPv6._read_data_type_mld_query>`,
+       :meth:`ICMPv6._read_data_type_mldv2_report
+       <pcapkit.protocols.internet.icmpv6.protocol.ICMPv6._read_data_type_mldv2_report>`,
+       :func:`~pcapkit.protocols.internet.icmpv6.schema.mldv2_query_present`,
+       :class:`~pcapkit.protocols.internet.icmpv6.schema.MLDv2RecordField`
+     - unset
+     - it is the built-in short read: the field the capture ends inside is
+       read with its missing octets as zeros, and a rebuild holds the octets
+       captured alone. Inside a frame the message runs to the length the frame
+       declares, so a Query declaring 28 octets or more is MLDv2's
+       (:rfc:`9777#section-8.1`) and a record the capture ends inside is read,
+       even inside its 20 octets ahead of its sources; on its own, the end of
+       the data is a cut (:issue:`2880`)
+   * -
+     - ``wireshark``
+     - as unset: ``dissect_icmpv6`` and ``dissect_mldrv2`` throw at the first
+       field the data does not hold, ending the frame "Packet size limited
+       during capture" where that field ends inside the message
+       (:file:`dissectors/packet-icmpv6.c`)
+   * -
+     - ``dpkt``
+     - as unset: ``ICMP6`` reads no MLD message (:file:`dpkt/icmp6.py`)
+   * -
+     - ``scapy``
+     - it is read silently as Scapy 2.8.0 reads the octets captured, which
+       ``IPv6.extract_padding`` gives it as the whole message, and rebuilt
+       byte-exactly. ``_IPv6GuessPayload`` reads fewer than 24 octets of a
+       Query, or 8 of a Report, as ``Raw``, so such a message is refused, and
+       kept as :class:`~pcapkit.protocols.misc.raw.protocol.Raw` behind IPv6;
+       and 24 to 27 of a Query as ``ICMPv6MLQuery``, so it is read as an MLDv1
+       Query, the octets past its 24 its ``data``. A Query is so read whatever
+       its version, which one on its own does not tell. The
+       ``PacketListField`` of ``ICMPv6MLReport2`` reads no record from fewer
+       than 20 octets, so the records end where the capture leaves fewer for
+       one, and those are the Report's ``data``. A message on its own reads so
+       too (:file:`scapy/layers/inet6.py`)
+   * - ICMPv6, an MLD message its IPv6 Payload Length declares short of its
+       fixed part,
+       :meth:`ICMPv6.unpack
+       <pcapkit.protocols.internet.icmpv6.protocol.ICMPv6.unpack>`,
+       :data:`~pcapkit.protocols.internet.icmpv6.const.MLD_FIXED_LENGTH`
+     - unset
+     - it is read as cut at that length, as a capture cut there is read, the
+       built-in short read (:issue:`2880`), and so as
+       :class:`~pcapkit.protocols.misc.raw.protocol.Raw` short of the ICMPv6
+       header (:issue:`1170`); the octets captured past that length are the
+       IPv6 trailer, and its frame rebuilds byte-exactly, as the length of a
+       received message is the one its IPv6 Payload Length gives
+       (:rfc:`2710#section-3.7`). The fixed part is the 24 octets of an MLDv1
+       Query, Report or Done (:rfc:`2710#section-3`), whose receiver takes a
+       shorter one for no valid message (:rfc:`2710#section-5`,
+       :rfc:`2710#section-6`), and the 8 ahead of an MLDv2 Report's records
+       (:rfc:`9777#section-5.2`), so a fresh construction of one short of it
+       is refused (:issue:`3523`)
+   * -
+     - ``wireshark``
+     - as unset, warned of on a parse and a rebuild and refused on a fresh
+       construction, as for a value its engine flags (:issue:`3316`):
+       ``dissect_icmpv6`` reads each field that length holds, then throws at
+       the next, and tshark 5.0.0 marks the frame "Malformed Packet: ICMPv6"
+       at every such length. One that length leaves short of the ICMPv6
+       header is kept as ``Raw`` silently, as unset keeps it
+       (:file:`dissectors/packet-icmpv6.c`)
+   * -
+     - ``dpkt``
+     - as unset: ``ICMP6`` reads no MLD message (:file:`dpkt/icmp6.py`)
+   * -
+     - ``scapy``
+     - it is refused silently, so kept as ``Raw`` behind IPv6, where its frame
+       rebuilds byte-exactly, as is one the capture cuts there: Scapy 2.8.0's
+       ``IPv6.extract_padding`` keeps the octets that length counts, or those
+       captured, the rest ``Padding``, and ``_IPv6GuessPayload`` reads them as
+       ``Raw`` where they are fewer than ``icmp6typesminhdrlen`` gives for the
+       type, 24 for an MLDv1 message and 8 for an MLDv2 Report (:issue:`3471`,
+       :issue:`3523`) (:file:`scapy/layers/inet6.py`)
 
 Header Schemas
 --------------
@@ -174,6 +905,10 @@ Header Schemas
    :members:
    :show-inheritance:
 
+.. autoclass:: pcapkit.protocols.internet.icmpv6.schema.MLDv2RecordField
+   :members:
+   :show-inheritance:
+
 Neighbor Discovery Schemas
 ~~~~~~~~~~~~~~~~~~~~~~~~~~
 
@@ -194,6 +929,10 @@ Neighbor Discovery Schemas
    :show-inheritance:
 
 .. autoclass:: pcapkit.protocols.internet.icmpv6.schema.Redirect
+   :members:
+   :show-inheritance:
+
+.. autoclass:: pcapkit.protocols.internet.icmpv6.schema.InverseNeighborDiscovery
    :members:
    :show-inheritance:
 
@@ -226,6 +965,10 @@ Neighbor Discovery Schemas
    :show-inheritance:
 
 .. autoclass:: pcapkit.protocols.internet.icmpv6.schema.HomeAgentInformationOption
+   :members:
+   :show-inheritance:
+
+.. autoclass:: pcapkit.protocols.internet.icmpv6.schema.AddressListOption
    :members:
    :show-inheritance:
 
@@ -267,7 +1010,14 @@ Auxiliary Functions
 .. autofunction:: pcapkit.protocols.internet.icmpv6.schema.icmpv6_data_selector
 .. autofunction:: pcapkit.protocols.internet.icmpv6.schema.mldv2_query_present
 .. autofunction:: pcapkit.protocols.internet.icmpv6.schema.mldv2_record_count
+.. autofunction:: pcapkit.protocols.internet.icmpv6.schema.mldv2_source_length
+.. autofunction:: pcapkit.protocols.internet.icmpv6.schema.mldv2_record_source_length
+.. autofunction:: pcapkit.protocols.internet.icmpv6.schema.mldv2_aux_data_length
 .. autofunction:: pcapkit.protocols.internet.icmpv6.schema.nd_option_length
+.. autofunction:: pcapkit.protocols.internet.icmpv6.schema.nd_option_octets
+.. autofunction:: pcapkit.protocols.internet.icmpv6.schema.nd_option_length_mimic
+.. autofunction:: pcapkit.protocols.internet.icmpv6.schema.link_layer_address_length
+.. autofunction:: pcapkit.protocols.internet.icmpv6.schema.address_list_length
 .. autofunction:: pcapkit.protocols.internet.icmpv6.schema.rdnss_address_length
 .. autofunction:: pcapkit.protocols.internet.icmpv6.schema.nd_options
 
@@ -370,6 +1120,10 @@ Neighbor Discovery Models
    :members:
    :show-inheritance:
 
+.. autoclass:: pcapkit.protocols.internet.icmpv6.data.InverseNeighborDiscovery
+   :members:
+   :show-inheritance:
+
 .. autoclass:: pcapkit.protocols.internet.icmpv6.data.NDOption
    :members:
    :show-inheritance:
@@ -402,6 +1156,10 @@ Neighbor Discovery Models
    :members:
    :show-inheritance:
 
+.. autoclass:: pcapkit.protocols.internet.icmpv6.data.AddressListOption
+   :members:
+   :show-inheritance:
+
 .. autoclass:: pcapkit.protocols.internet.icmpv6.data.NonceOption
    :members:
    :show-inheritance:
@@ -422,6 +1180,14 @@ Neighbor Discovery Models
    :members:
    :show-inheritance:
 
+.. autoclass:: pcapkit.protocols.internet.icmpv6.data.CompressedName
+   :members:
+   :show-inheritance:
+
+.. autoclass:: pcapkit.protocols.internet.icmpv6.data.RawName
+   :members:
+   :show-inheritance:
+
 .. autoclass:: pcapkit.protocols.internet.icmpv6.data.CaptivePortalOption
    :members:
    :show-inheritance:
@@ -436,6 +1202,11 @@ Constants
 .. module:: pcapkit.protocols.internet.icmpv6.const
 
 .. autodata:: pcapkit.protocols.internet.icmpv6.const.PREF64_PREFIX_LENGTH
+.. autodata:: pcapkit.protocols.internet.icmpv6.const.MLDV2_QUERY_SOURCES_OFFSET
+.. autodata:: pcapkit.protocols.internet.icmpv6.const.MLD_FIXED_LENGTH
+.. autodata:: pcapkit.protocols.internet.icmpv6.const.IND_REQUIRED_OPTIONS
+.. autodata:: pcapkit.protocols.internet.icmpv6.const.ND_MESSAGE_TYPES
+.. autodata:: pcapkit.protocols.internet.icmpv6.const.ND_OPTIONS_OFFSET
 
 .. rubric:: Footnotes
 

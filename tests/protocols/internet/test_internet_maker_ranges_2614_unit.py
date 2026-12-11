@@ -21,8 +21,7 @@ checked against the specification: the ILNP nonce's ``Opt Data Len``
 (:rfc:`6757#section-3.1.2`).
 
 Every case builds its own octets in memory and reads no capture. The protocol
-classes are imported inside each test, after
-:func:`~tests._support.reimport_once_per_class`.
+classes are imported inside each test.
 
 """
 
@@ -34,8 +33,6 @@ import sys
 import unittest
 
 import aenum
-
-from tests._support import reimport_once_per_class
 
 #: Annotation fragments that mark a keyword argument as something other than a
 #: plain integer: a registry code, an address, octets or text.
@@ -97,14 +94,11 @@ def option_makers(cls: 'type') -> 'dict[str, object]':
 
 
 class _Case(unittest.TestCase):
-    """Fresh :mod:`pcapkit` once per class, and the refusal checks."""
+    """The refusal checks."""
 
     #: Rows whose maximum the reader cannot parse, and why. A protocol parses
     #: what it makes, so their maximum is not built.
     UNPARSED_MAXIMA = {}  # type: dict[str, str]
-
-    def setUp(self) -> None:
-        reimport_once_per_class(self)
 
     def assertRefused(self, message: 'str', func: 'object', *args: 'object', **kwargs: 'object') -> None:
         """``func(*args, **kwargs)`` raises a ProtocolError saying exactly ``message``."""
@@ -458,8 +452,8 @@ class MHMakerTests(_Case):
     }
 
     #: Options by maker suffix: ``{suffix: (option, base arguments, {argument: (maximum, name)})}``.
-    #: A prefix length's maximum is the address width where the maker checks it
-    #: past the field width, and the field width where it does not (#2684).
+    #: A prefix length's maximum is the address width where a construction refuses
+    #: one past it, and the field width where it does not (#2684, #3271).
     OPTIONS = {
         'pad': ('PadN', {}, {'length': (0xFF, 'Option Length')}),
         'bra': ('Binding_Refresh_Advice', {}, {'interval': (0xFFFF, 'refresh interval')}),
@@ -478,7 +472,7 @@ class MHMakerTests(_Case):
         'timestamp': ('Timestamp_Option', {}, {'seconds': ((1 << 48) - 1, 'timestamp seconds'),
                                                'fraction': (0xFFFF, 'timestamp fraction')}),
         'restart': ('Restart_Counter', {}, {'counter': (0xFFFFFFFF, 'restart counter')}),
-        'ipv4_hoa': ('IPv4_Home_Address', {}, {'prefix_length': (32, 'prefix length'),
+        'ipv4_hoa': ('IPv4_Home_Address', {}, {'prefix_length': (0x3F, 'prefix length'),
                                                'reserved': (0x1FF, 'reserved bits')}),
         'ipv4_ack': ('IPv4_Address_Acknowledgement', {}, {'prefix_length': (0x3F, 'prefix length'),
                                                           'reserved': (0x3, 'reserved bits')}),
@@ -524,9 +518,9 @@ class MHMakerTests(_Case):
         'mag_mp': ('MAG_Multipath_Binding', {}, {'label': (0xFF, 'interface label'),
                                                  'bid': (0xFF, 'binding identifier'),
                                                  'reserved': ((1 << 22) - 1, 'reserved bits')}),
-        'anchored': ('Anchored_Prefix', {}, {'prefix_length': (128, 'prefix length')}),
-        'local_prefix': ('Local_Prefix', {}, {'prefix_length': (128, 'prefix length')}),
-        'prev_maar': ('Previous_MAAR', {}, {'prefix_length': (128, 'prefix length')}),
+        'anchored': ('Anchored_Prefix', {}, {'prefix_length': (0xFF, 'prefix length')}),
+        'local_prefix': ('Local_Prefix', {}, {'prefix_length': (0xFF, 'prefix length')}),
+        'prev_maar': ('Previous_MAAR', {}, {'prefix_length': (0xFF, 'prefix length')}),
     }
 
     #: Sub-options and list entries, which no maker signature declares:

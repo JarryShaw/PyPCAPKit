@@ -19,13 +19,11 @@ Segments of several frames rebuild both ways too, each frame a layer of its own
 (#2536).
 
 Every case builds its own octets in memory and reads no capture. Classes are
-imported inside each test, after :func:`~tests._support.reimport_once_per_class`.
+imported inside each test.
 
 """
 
 import unittest
-
-from tests._support import reimport_once_per_class
 
 #: Test tier (#1958): hand-picked round-trip cases, not a sweep.
 __tier__ = 'ALL'
@@ -94,9 +92,6 @@ def _layers(proto: 'object') -> 'tuple[list, object]':
 
 class TestHTTP2RoundTrip(unittest.TestCase):
     """Pin the rebuild of parsed HTTP/2 frames, and ``make``'s input checks."""
-
-    def setUp(self) -> None:
-        reimport_once_per_class(self)
 
     def test_from_data_rebuilds_byte_for_byte(self) -> None:
         from pcapkit.protocols.application.httpv2.protocol import HTTPv2
@@ -223,9 +218,6 @@ class TestHTTP2RoundTrip(unittest.TestCase):
 
 class TestHTTP2SegmentRoundTrip(unittest.TestCase):
     """Pin every frame of a segment as its own layer, rebuilt both directions (#2536)."""
-
-    def setUp(self) -> None:
-        reimport_once_per_class(self)
 
     def test_every_frame_is_an_http2_layer(self) -> None:
         """Each layer holds the frame header the specification frames (RFC 9113, section 4.1)."""

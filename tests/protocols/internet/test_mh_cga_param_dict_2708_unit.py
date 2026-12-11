@@ -11,18 +11,15 @@ parse gives each parameter as a data model, which
 inside the option's tuple, so whatever parses still builds.
 
 Every case builds its own octets in memory and reads no capture. :class:`MH`
-is imported inside each test, after
-:func:`~tests._support.reimport_once_per_class`.
+is imported inside each test.
 
 """
-# Deferring these is the design: each build runs after the per-class re-import.
+# Deferring these is the design: each build runs on the import live at the time.
 # pylint: disable=import-outside-toplevel
 from __future__ import annotations
 
 import inspect
 import unittest
-
-from tests._support import reimport_once_per_class
 
 
 def _fields() -> 'dict[str, object]':
@@ -40,9 +37,6 @@ def _fields() -> 'dict[str, object]':
 
 class TestMHCGAParamDict(unittest.TestCase):
     """A CGA parameter is octets, a schema or a data model, and never a mapping."""
-
-    def setUp(self) -> None:
-        reimport_once_per_class(self)
 
     def test_annotation_names_no_mapping(self) -> None:
         from pcapkit.protocols.internet.mh.protocol import MH

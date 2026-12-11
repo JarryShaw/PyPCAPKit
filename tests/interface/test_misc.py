@@ -7,19 +7,13 @@ import unittest
 import warnings
 from unittest import mock
 
-from tests._support import reimport_once_per_class, sample_path
+from tests._support import HAS_DPKT, HAS_SCAPY, reimport_once_per_class, sample_path
 
 #: Packages :mod:`pcapkit` needs before it can parse anything at all; the default
 #: engine and therefore every test here depends on them. They are core install
 #: dependencies, so this gate only ever skips on a deliberately minimal build.
 RUNTIME_DEPS = ('tbtrim', 'aenum', 'chardet', 'dictdumper')
 HAS_RUNTIME = all(importlib.util.find_spec(name) is not None for name in RUNTIME_DEPS)
-#: Whether the optional DPKT / Scapy engines can be selected. Both are optional
-#: extras (``pypcapkit[DPKT]`` / ``[Scapy]``), absent from a plain ``[test]``
-#: install, so the engine-specific cases skip rather than fail on a fresh clone.
-HAS_DPKT = importlib.util.find_spec('dpkt') is not None
-HAS_SCAPY = importlib.util.find_spec('scapy') is not None
-
 #: TCP conversations the default (pcapkit-native) engine finds in the committed
 #: ``in.pcap`` capture. Measured against ``examples/captures/in.pcap``, and the
 #: yardstick every other engine is judged by: every engine reaching this module
@@ -69,7 +63,9 @@ class FollowTCPStreamTests(unittest.TestCase):
     """
 
     def setUp(self) -> None:
-        reimport_once_per_class(self)
+        # Extracting resolves the descriptors in Extractor.__traceflow__ in place; a private
+        # import, put back on restore, keeps the shared ones lazy.
+        reimport_once_per_class(self, restore=True)
 
         # follow_tcp_stream always drives the flow tracer, whose output root
         # defaults to './tmp' under the working directory when ``fout`` is unset

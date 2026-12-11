@@ -9,8 +9,7 @@ Routing header came back as 40 octets instead of 48.
 
 Every case builds its own octets in memory and reads no capture.
 
-:class:`IPv6` is imported inside each test, after
-:func:`~tests._support.reimport_once_per_class`, not at module load, so that
+:class:`IPv6` is imported inside each test, not at module load, so that
 it belongs to the same :mod:`pcapkit` import as the extension-header classes
 it dispatches to.
 
@@ -18,8 +17,6 @@ it dispatches to.
 
 import struct
 import unittest
-
-from tests._support import reimport_once_per_class
 
 #: Next header codes.
 HOPOPT, UDP, ROUTE, NONXT, OPTS, MH = 0, 17, 43, 59, 60, 135
@@ -58,9 +55,6 @@ PACKETS = {
 
 class TestIPv6FromDataExtensionHeaders(unittest.TestCase):
     """Pin that a rebuild re-emits every extension header in wire order."""
-
-    def setUp(self) -> None:
-        reimport_once_per_class(self)
 
     def test_from_data_rebuilds_byte_for_byte(self) -> None:
         from pcapkit.protocols.internet.ipv6.protocol import IPv6

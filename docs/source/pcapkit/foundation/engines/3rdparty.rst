@@ -197,10 +197,10 @@ The `PyPCAP`_ engine for :class:`~pcapkit.foundation.extraction.Extractor`.
    ===============  ===============================================================
    Python           ``pip install pypcap``
    ===============  ===============================================================
-   3.10             builds, imports
-   3.11             builds, imports
-   3.12             **fails** -- ``ob_digit``, ``curexc_traceback``
-   3.14             **fails** -- those, plus ``ma_version_tag`` and the
+   3.10             ✅ builds, imports
+   3.11             ✅ builds, imports
+   3.12             ❌ ``ob_digit``, ``curexc_traceback``
+   3.14             ❌ those, plus ``ma_version_tag`` and the
                     ``_PyLong_AsByteArray`` arity
    ===============  ===============================================================
 
@@ -385,10 +385,9 @@ The `pcap-ct`_ engine for :class:`~pcapkit.foundation.extraction.Extractor`.
    ================  ===========================================================
    System libpcap    Result
    ================  ===========================================================
-   1.11.0            correct -- the same frames and the same sub-second
-                     timestamps as
+   1.11.0            ✅ the same frames and the same sub-second timestamps as
                      :class:`~pcapkit.foundation.engines.pcapng.PCAPNG`
-   1.5.3             the same frames, but nonsense sub-second timestamps
+   1.5.3             ❌ the same frames, but nonsense sub-second timestamps
                      (``1102274184.0000002`` and the like), silently and with no
                      error
    ================  ===========================================================
@@ -448,14 +447,14 @@ The `PyPCAPFile`_ engine for :class:`~pcapkit.foundation.extraction.Extractor`.
 .. important::
 
    `PyPCAPFile`_ is a pure Python savefile reader that decodes Ethernet, IPv4,
-   TCP and UDP and nothing else. IPv6 reassembly is therefore unavailable and is
-   disabled -- with an :class:`~pcapkit.utilities.warnings.AttributeWarning` --
-   when requested; IPv4 and TCP reassembly and TCP flow tracing remain
-   available. PCAP-NG is rejected with a
-   :exc:`~pcapkit.utilities.exceptions.FormatError`. `PyPCAPFile`_ 0.12.0 drops
-   every record of a big-endian savefile, every record from a zero-length one
-   on, and a truncated final record, so the engine reads the records itself,
-   into `PyPCAPFile`_'s own packet objects -- see
+   TCP and UDP and nothing else. IPv6 and SCTP reassembly are therefore
+   unavailable and are disabled -- with an
+   :class:`~pcapkit.utilities.warnings.AttributeWarning` -- when requested; IPv4,
+   TCP and TLS reassembly and TCP, UDP and IP flow tracing remain available.
+   PCAP-NG is rejected with a :exc:`~pcapkit.utilities.exceptions.FormatError`.
+   `PyPCAPFile`_ 0.12.0 drops every record of a big-endian savefile, every
+   record from a zero-length one on, and a truncated final record, so the engine
+   reads the records itself, into `PyPCAPFile`_'s own packet objects -- see
    :meth:`~pcapkit.foundation.engines.pypcapfile.PyPCAPFile._read_records`.
 
 .. autoclass:: pcapkit.foundation.engines.pypcapfile.PyPCAPFile

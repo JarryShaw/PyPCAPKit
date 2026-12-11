@@ -10,9 +10,8 @@ The registrars' end-to-end behaviour is covered by
 ``tests/foundation/registry/test_restore_builtin_unit.py``; these tests pin each
 helper's own contract.
 
-Everything is imported inside each test, after
-:func:`~tests._support.reimport_once_per_class`, so the classes compared belong
-to the import the helpers live in.
+Everything is imported inside each test, so the classes compared belong to the
+import the helpers live in.
 
 """
 
@@ -25,17 +24,12 @@ import unittest
 import warnings
 from unittest import mock
 
-from tests._support import reimport_once_per_class
-
 #: Name of the stand-in module a descriptor resolves against. Not importable, so
 #: a test can only see it while :meth:`_loaded` has it in :data:`sys.modules`.
 FAKE_MODULE = 'tests_corekit_registry_fake'
 
 
 class _Base(unittest.TestCase):
-
-    def setUp(self) -> None:
-        reimport_once_per_class(self)
 
     @contextlib.contextmanager
     def _loaded(self, **attrs):  # type: ignore[no-untyped-def]

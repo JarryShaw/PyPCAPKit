@@ -13,8 +13,6 @@ import ipaddress
 import unittest
 import warnings
 
-from tests._support import reimport_once_per_class
-
 #: Test tier (#1958): hand-picked round-trip cases, not a sweep.
 __tier__ = 'ALL'
 
@@ -59,9 +57,6 @@ def ipv6(payload: bytes, length: int) -> bytes:
 
 class MLDParseTests(unittest.TestCase):
     """Each message reads as :rfc:`2710` and :rfc:`9777` lay it out."""
-
-    def setUp(self) -> None:
-        reimport_once_per_class(self)
 
     def parse(self, packet: bytes) -> 'object':
         from pcapkit.protocols.internet.icmpv6.protocol import ICMPv6
@@ -154,9 +149,6 @@ class MLDParseTests(unittest.TestCase):
 
 class MLDRoundTripTests(unittest.TestCase):
     """Each message rebuilds byte for byte, whole or cut."""
-
-    def setUp(self) -> None:
-        reimport_once_per_class(self)
 
     def assert_rebuilds(self, parsed: 'object', captured: bytes) -> None:
         from pcapkit.protocols.internet.icmpv6.protocol import ICMPv6
@@ -271,7 +263,8 @@ class MLDRoundTripTests(unittest.TestCase):
     def test_make_then_parse(self) -> None:
         from pcapkit.protocols.internet.icmpv6.protocol import ICMPv6
 
-        for name, packet in MESSAGES.items():
+        # a fresh construction refuses the Report's Additional Data, which a sender includes none of (#3453)
+        for name, packet in {**MESSAGES, 'mldv2-report': MLDV2_REPORT[:-len(b'tail')]}.items():
             with self.subTest(message=name), warnings.catch_warnings():
                 warnings.simplefilter('ignore')
                 parsed = ICMPv6(io.BytesIO(packet), len(packet))
@@ -281,9 +274,6 @@ class MLDRoundTripTests(unittest.TestCase):
 
 class MLDMakeTests(unittest.TestCase):
     """Building MLD messages from fields."""
-
-    def setUp(self) -> None:
-        reimport_once_per_class(self)
 
     def make(self, type_: int, **body: 'object') -> bytes:
         from pcapkit.protocols.internet.icmpv6.protocol import ICMPv6
@@ -307,17 +297,21 @@ class MLDMakeTests(unittest.TestCase):
     def test_mldv2_report_from_fields(self) -> None:
         from pcapkit.const.igmp.record_type import RecordType
 
-        packet = self.make(143, flags=0x8000, data=b'tail', records=[
+        # a sender includes no Additional Data, which a fresh construction refuses (#3453)
+        packet = self.make(143, flags=0x8000, records=[
             {'record_type': RecordType.CHANGE_TO_EXCLUDE_MODE, 'multicast_address': 'ff02::1:3',
              'sources': ['2001:db8::1'], 'aux_data': b'AUX!'},
             {'record_type': 1, 'multicast_address': 'ff02::1:3'},
         ])
-        self.assertEqual(packet.hex(), MLDV2_REPORT.hex())
+        self.assertEqual(packet.hex(), MLDV2_REPORT[:-len(b'tail')].hex())
 
     def test_counts_above_the_items_are_written_as_given(self) -> None:
-        packet = self.make(130, version=2, num_sources=3, sources=['2001:db8::1'])
+        # the data holds the two sources past the one given; a count past the message is refused (#3418)
+        packet = self.make(130, version=2, num_sources=3, sources=['2001:db8::1'], data=bytes(32))
         self.assertEqual(packet[26:28], b'\x00\x03')
-        packet = self.make(143, num_records=2, records=[{'num_sources': 4}])
+        # the data holds the four sources and the second record, as a count past the message is
+        # refused (#3433, #3444)
+        packet = self.make(143, num_records=2, records=[{'num_sources': 4}], data=bytes(84))
         self.assertEqual(packet[6:8] + packet[10:12], b'\x00\x02\x00\x04')
 
     def test_refusals(self) -> None:
@@ -333,6 +327,7 @@ class MLDMakeTests(unittest.TestCase):
                 (130, {'version': 2, 'flags': 0x10}),
                 (130, {'version': 2, 'qrv': 8}),
                 (130, {'version': 2, 'num_sources': 0, 'sources': ['::1']}),
+                (130, {'version': 2, 'num_sources': 3, 'sources': ['::1']}),  # past the message
                 (130, {'version': 1, 'reserved': b'\x00'}),
                 (130, {'version': 1, 'data': bytes(4)}),         # 28 octets read as MLDv2
                 (130, {'version': 1, 'qrv': 5}),                 # fields MLDv2 alone takes
@@ -347,6 +342,8 @@ class MLDMakeTests(unittest.TestCase):
                 (143, {'records': [{'aux_data': b'AUX'}]}),
                 (143, {'records': [{'aux_data_len': 0x100}]}),
                 (143, {'records': [{'num_sources': 0, 'sources': ['::1']}]}),
+                (143, {'records': [{'num_sources': 4}]}),          # past the message
+                (143, {'num_records': 2, 'records': [{}]}),        # past the message
         ):
             with self.subTest(type=type_, body=body), self.assertRaises(ProtocolError):
                 self.make(type_, **body)
@@ -354,9 +351,6 @@ class MLDMakeTests(unittest.TestCase):
 
 class FloatCodeTests(unittest.TestCase):
     """The 16-bit floating-point code of :rfc:`9777#section-5.1.3`."""
-
-    def setUp(self) -> None:
-        reimport_once_per_class(self)
 
     def test_every_exact_value_round_trips(self) -> None:
         from pcapkit.protocols.internet.icmpv6.protocol import ICMPv6

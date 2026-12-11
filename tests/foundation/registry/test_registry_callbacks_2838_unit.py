@@ -12,8 +12,7 @@ own registry, so every class registered there is reached by one function.
 The names are read from :attr:`Extractor.__reassembly__` and
 :attr:`Extractor.__traceflow__` rather than listed here, so a reassembler
 shipped tomorrow is covered tomorrow. Each test puts back every callback list it
-touched. Classes are imported inside each test, after
-:func:`~tests._support.reimport_once_per_class`.
+touched. Classes are imported inside each test.
 
 """
 
@@ -22,8 +21,6 @@ from __future__ import annotations
 import importlib.util
 import unittest
 from typing import TYPE_CHECKING
-
-from tests._support import reimport_once_per_class
 
 if TYPE_CHECKING:
     from typing import Any
@@ -43,9 +40,6 @@ def _resolved(entry: 'Any') -> 'Any':
 
 @unittest.skipUnless(HAS_RUNTIME, 'runtime dependencies not installed')
 class CallbackRegistrarTests(unittest.TestCase):
-
-    def setUp(self) -> None:
-        reimport_once_per_class(self)
 
     def _keep(self, klass: 'Any') -> None:
         """Put ``klass``'s callback list back as it is now, after the test."""

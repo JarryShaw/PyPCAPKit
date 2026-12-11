@@ -12,15 +12,11 @@ from __future__ import annotations
 import unittest
 import warnings
 
-from tests._support import reimport_once_per_class
+from tests.protocols.application._tls import ext as _ext
 from tests.utilities._harness import capture
 
 #: Test tier (#1958): hand-picked round-trip cases, not a sweep.
 __tier__ = 'ALL'
-
-
-def _ext(code: int, data: bytes) -> bytes:
-    return code.to_bytes(2, 'big') + len(data).to_bytes(2, 'big') + data
 
 
 def _client_hello(*extensions: bytes) -> bytes:
@@ -33,9 +29,6 @@ def _client_hello(*extensions: bytes) -> bytes:
 
 class ExtensionSchemaTests(unittest.TestCase):
     """The schema registry, the dispatcher's refusals, and the ``schema`` registrar argument."""
-
-    def setUp(self) -> None:
-        reimport_once_per_class(self)
 
     def test_every_decoded_type_has_a_concrete_schema(self) -> None:
         from pcapkit.protocols.application.ssl.protocol import SSL
@@ -86,7 +79,15 @@ class ExtensionSchemaTests(unittest.TestCase):
                     with capture(logger) as logs:
                         ext, = TLS(hello, len(hello)).info.content[0].body.extensions
                     self.assertEqual(ext.data, data)
-                    self.assertEqual(logs.messages, [])
+                    # NOTE: the schema's refusal is quiet; an odd list of groups (#3447) and octets past
+                    # a leading vector (#3490) or fixed-width fields alone (#3526) warn of the rule they break.
+                    broken = {
+                        ExtensionType.supported_groups: 'invalid named_group_list: an odd number of octets',
+                        ExtensionType.key_share: 'invalid extension_data: 1 octet after client_shares',
+                        ExtensionType.record_size_limit: 'invalid extension_data: 1 octet after record_size_limit',
+                    }
+                    self.assertEqual(logs.messages, [('WARNING', f'TLS 1.2: [Extension {int(code)}] {broken[code]}')]
+                                     if code in broken else [])
 
     def test_raw_contents_of_the_defined_version_are_written_as_they_are(self) -> None:
         from pcapkit.const.tls.extension_type import ExtensionType
@@ -192,9 +193,6 @@ class ExtensionSchemaTests(unittest.TestCase):
 
 class ExtensionValueTypeTests(unittest.TestCase):
     """A made value of the wrong type is refused with the ``TypeError`` ``main`` raised (#2833)."""
-
-    def setUp(self) -> None:
-        reimport_once_per_class(self)
 
     def _make(self, msg_type: object, extensions: 'list[object]', *, dtls: bool = False) -> bytes:
         from pcapkit.protocols.application.dtls.protocol import DTLS

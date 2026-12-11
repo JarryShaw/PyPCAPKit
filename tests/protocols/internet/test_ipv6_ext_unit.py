@@ -6,7 +6,6 @@ import struct
 import unittest
 import warnings
 
-from tests._support import reimport_once_per_class
 from tests.utilities._harness import capture
 
 RUNTIME_DEPS = ('tbtrim', 'aenum', 'chardet', 'dictdumper')
@@ -38,9 +37,6 @@ class IPv6ExtUnitTests(unittest.TestCase):
     extension header with no dedicated parser, so an unimplemented one costs
     only itself rather than the whole packet.
     """
-
-    def setUp(self) -> None:
-        reimport_once_per_class(self)
 
     # -- direct construction: the per-protocol length rules -----------------
 
@@ -177,16 +173,9 @@ class IPv6ExtUnitTests(unittest.TestCase):
 
     @staticmethod
     def _malformed_mh() -> bytes:
-        from pcapkit.const.mh.packet import Packet
-        from pcapkit.const.reg.transtype import TransType
-        from pcapkit.protocols.internet.mh.protocol import MH, FastBindingAcknowledgmentStatus
-
-        mh_raw = bytearray(bytes(MH.from_fields(
-            next=TransType.UDP, checksum=b'\x12\x34', type=Packet.Fast_Binding_Acknowledgment,
-            data={'status': FastBindingAcknowledgmentStatus.Insufficient_resources,
-                  'key_mngt': True, 'seq': 0x1234, 'lifetime': 40, 'options': []})))
-        mh_raw[6] = 50  # unassigned FastBindingAcknowledgmentStatus byte -- MH.read raises
-        return bytes(mh_raw)
+        # an FBack whose Binding Refresh Advice option declares more octets than the header
+        # holds -- MH.read raises; one declaring 0, not 2, reads on with a warning (#3259)
+        return bytes.fromhex('110109001234' '82801234000a' '0208' '0100')
 
     def test_mh_own_parser_failure_is_raw_and_ends_the_walk(self) -> None:
         """GitHub issue #2477: RFC 8200 §4 discards such a packet, so the bad
@@ -223,7 +212,7 @@ class IPv6ExtUnitTests(unittest.TestCase):
         router_alert = bytes([udp, 0, 0x05, 10]) + bytes(4)  # 10 octets in a 6-octet area
         malformed = {
             EH.HOPOPT: router_alert,
-            EH.IPv6_Route: bytes([udp, 0, 3, 0]) + bytes(4),  # Routing Type 3
+            EH.IPv6_Route: bytes([udp, 0, 3, 0, 0, 0xF0, 0, 0]),  # Routing Type 3, a Pad past the header
             EH.IPv6_Opts: router_alert,
             EH.Mobility_Header: self._malformed_mh(),
             EH.HIP: bytes([udp]) + bytes(7),  # Header Length 0
@@ -265,7 +254,8 @@ class IPv6ExtUnitTests(unittest.TestCase):
         udp = int(TransType.UDP)
         for form, hopopt, error in (
             ('malformed', bytes([udp, 0, 0x05, 10]) + bytes(4) + _udp_bytes(b'ok'),
-             'HOPOPT: [OptNo 5] invalid format'),
+             'Field options has an option whose Length runs past its area: <Option.Router_Alert: 5> '
+             'at offset 0 of 6 declares 12 octet(s), with 6 left'),
         ):
             raw = _ipv6_bytes(int(EH.HOPOPT), hopopt)
             with self.subTest(form=form):
@@ -684,9 +674,6 @@ class IPv6ExtSharedBaseContractTests(unittest.TestCase):
         'HOPOPT', 'IPv6_Route', 'IPv6_Frag', 'IPv6_Opts', 'HIP', 'MH', 'AH', 'ESP',
     })
 
-    def setUp(self) -> None:
-        reimport_once_per_class(self)
-
     @staticmethod
     def _subclasses(base: type) -> 'list[type]':
         """Every subclass of ``base``, transitively.
@@ -1091,9 +1078,6 @@ class ExtensionLayerMembershipTests(unittest.TestCase):
     ``NoPayload``, so ``in`` answers for its own name and does not raise. Frames
     are built in memory; no capture is read.
     """
-
-    def setUp(self) -> None:
-        reimport_once_per_class(self)
 
     @staticmethod
     def _ipv6(first: int, body: bytes) -> bytes:

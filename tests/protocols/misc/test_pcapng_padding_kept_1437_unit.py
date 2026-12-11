@@ -16,6 +16,7 @@ Every case builds its own octets in memory and reads no capture.
 
 import struct
 import warnings
+from unittest import mock
 
 from tests.protocols.misc.test_pcapng_roundtrip2_unit import PCAPNGTestCase
 
@@ -124,8 +125,15 @@ class TestPCAPNGPaddingKept(PCAPNGTestCase):
                                       block=block).data[24:32].hex()
 
         self.assertEqual(shb({'comment': 'x'}), '0100010078000000')
-        # an option given as keyword arguments takes its padding as one
-        self.assertEqual(shb({'comment': 'x', 'padding': b'\xee' * 3}), '0100010078eeeeee')
+        # an option given as keyword arguments takes its padding as one, which a fresh build
+        # refuses unless it is zeros or Wireshark is mimicked (#3266)
+        from pcapkit.utilities import config
+        from pcapkit.utilities.exceptions import ProtocolError
+
+        with self.assertRaisesRegex(ProtocolError, r'padding is not all zeros: eeeeee'):
+            shb({'comment': 'x', 'padding': b'\xee' * 3})
+        with mock.patch.object(config, 'MIMIC', 'wireshark'):
+            self.assertEqual(shb({'comment': 'x', 'padding': b'\xee' * 3}), '0100010078eeeeee')
 
 
 if __name__ == '__main__':

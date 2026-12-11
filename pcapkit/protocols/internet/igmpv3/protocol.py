@@ -65,6 +65,8 @@ from pcapkit.protocols.internet.igmpv3.schema import Query as Schema_Query
 from pcapkit.protocols.internet.igmpv3.schema import QueryExtension as Schema_QueryExtension
 from pcapkit.protocols.internet.igmpv3.schema import Report as Schema_Report
 from pcapkit.utilities import config
+from pcapkit.utilities.conformance import nonconforming
+from pcapkit.utilities.contextvars import constructing
 from pcapkit.utilities.exceptions import ProtocolError
 
 if TYPE_CHECKING:
@@ -149,11 +151,25 @@ class IGMPv3(IGMPBase[Data_IGMPv3, Schema_IGMPv3],
         Raises:
             ProtocolError: If :meth:`_classify` does not place the message in
                 :attr:`version` 3 -- an IGMPv1/v2-shaped Query, or a type
-                neither version of IGMP defines.
+                neither version of IGMP defines; or if a Report's group records,
+                their sources or Auxiliary Data run past its message, see
+                :meth:`_check_group_records`.
+
+        Warns:
+            ProtocolWarning: If a Report's group records, their sources or
+                Auxiliary Data run past a message the data holds whole, see
+                :meth:`_check_group_records`.
 
         Note:
             A message the data ends inside records the cut on its ``body``, with or
             without an enclosing length, so ``from_data(info)`` rebuilds it as captured.
+
+        .. versionchanged:: 1.10.0
+
+           A Report whose group records, their sources or Auxiliary Data run
+           past its message is warned of, and refused on a construction and
+           under ``'wireshark'``, where it read as cut or went unflagged
+           (:issue:`3458`).
 
         """
         if length is None:
@@ -225,6 +241,8 @@ class IGMPv3(IGMPBase[Data_IGMPv3, Schema_IGMPv3],
             parts = (body, *body.records)
         # NOTE: Every schema in the body reads to the end of the data (#2660).
         hoist_short_read(schema, 'body', parts)
+        if isinstance(body, Schema_Report):
+            self._check_group_records(schema, length)
         self._verify_checksum(igmp, body.checksum, length)
         return self._decode_next_layer(igmp, None, len(trailing))
 
@@ -301,13 +319,19 @@ class IGMPv3(IGMPBase[Data_IGMPv3, Schema_IGMPv3],
                 wire; the length of ``records`` when not given, so a capture cut
                 inside its record list rebuilds as captured; only meaningful for
                 a Report. A count above the length of ``records`` is written as
-                given, as on a Report the capture cut short.
+                given, as on a Report the capture cut short, and a fresh
+                construction is refused one the records and ``payload`` built
+                do not hold, see :meth:`_check_group_records`.
             records: Group records (:rfc:`3376#section-4.2.4`), each either
                 a :class:`~pcapkit.protocols.internet.igmpv3.data.GroupRecord`
                 or a :obj:`dict` of the keyword arguments
                 :meth:`_make_group_record` takes; only meaningful for a
-                Report.
-            payload: Payload of current instance.
+                Report. A fresh construction is refused one with Auxiliary
+                Data, see :meth:`_make_group_record`, and one whose sources the
+                octets built do not hold, see :meth:`_check_group_records`.
+            payload: Payload of current instance: the Additional Data of a
+                Query (:rfc:`3376#section-4.1.10`) or a Report
+                (:rfc:`3376#section-4.2.11`).
             **kwargs: Arbitrary keyword arguments.
 
         Returns:
@@ -320,9 +344,22 @@ class IGMPv3(IGMPBase[Data_IGMPv3, Schema_IGMPv3],
                 ``qqi`` a non-negative :obj:`int`; if ``num_group_records`` is
                 not an :obj:`int` from the length of ``records`` to 65535, or
                 ``num_sources`` one from the length of ``sources``; if
-                ``checksum`` or ``reserved_2`` is not two octets; or if a
-                record's ``record_type`` is refused, see
-                :meth:`_make_group_record`.
+                ``checksum`` or ``reserved_2`` is not two octets; if a
+                record's ``record_type`` or Auxiliary Data is refused, see
+                :meth:`_make_group_record`; or if a fresh construction has a
+                ``payload``, as a sender includes no Additional Data
+                (:rfc:`3376#section-4.1.10`, :rfc:`3376#section-4.2.11`), but
+                under :data:`~pcapkit.utilities.config.MIMIC` ``'wireshark'``
+                and ``'scapy'``, whose engines build it (:issue:`3452`). A
+                rebuild with
+                :meth:`~pcapkit.protocols.protocol.Protocol.from_data` keeps it.
+
+        .. versionchanged:: 1.10.0
+
+           A fresh construction of a Query or a Report with Additional Data is
+           refused (:issue:`3452`), and so is one of a Report whose group
+           records or their sources run past it (:issue:`3458`), or whose group
+           records hold Auxiliary Data (:issue:`3487`).
 
         """
         type_value = self._make_index(type, Enum_Type, bits=8, name='type')
@@ -331,6 +368,9 @@ class IGMPv3(IGMPBase[Data_IGMPv3, Schema_IGMPv3],
             raise ProtocolError(f'{self.alias}: invalid max_resp_time: {max_resp_time!r}')
 
         field = b'\x00\x00' if checksum is None else self._make_octets(checksum, size=2, name='checksum')
+        # NOTE: A sender includes no octets past a Query's sources or a Report's last Group Record, which a receiver
+        # ignores, so a parse and a rebuild keep them (RFC 3376 sections 4.1.10 and 4.2.11, #3452).
+        refused = constructing.get() == 'fields' and config.MIMIC not in ('wireshark', 'scapy')
         if type_value == Enum_Type.IGMPv3_Membership_Report:
             record_list = [] if records is None else [
                 self._make_group_record(record) if not isinstance(record, dict) else
@@ -342,6 +382,9 @@ class IGMPv3(IGMPBase[Data_IGMPv3, Schema_IGMPv3],
                     or not len(record_list) <= num_group_records <= 0xFFFF:
                 raise ProtocolError(f'{self.alias}: invalid num_group_records: {num_group_records!r} '
                                     f'for {len(record_list)} record(s)')
+            if refused and len(payload):
+                raise ProtocolError(f'{self.alias}: [TypeNo {type_value}] additional data: {len(payload)} '
+                                    'octet(s) past the last group record')
             schema = Schema_IGMPv3(
                 type=type_value,
                 body=Schema_Report(
@@ -362,12 +405,16 @@ class IGMPv3(IGMPBase[Data_IGMPv3, Schema_IGMPv3],
             elif self._make_uint(num_sources, bits=16, name='num_sources') < len(source_list):
                 raise ProtocolError(f'{self.alias}: invalid num_sources: {num_sources!r} '
                                     f'for {len(source_list)} source(s)')
+            if refused and len(payload):
+                raise ProtocolError(f'{self.alias}: [TypeNo {type_value}] additional data: {len(payload)} '
+                                    'octet(s) past the source list')
+            # NOTE: On the extension, where a parse reads Additional Data and ``read`` looks for it.
             ext = Schema_QueryExtension(
                 flags={'resv': resv, 's_flag': int(bool(s_flag)), 'qrv': qrv},
                 qqic=qqic,
                 num_sources=num_sources,
                 sources=source_list,
-                payload=b'',
+                payload=payload,
             )
 
             if max_resp_code is None:
@@ -380,7 +427,7 @@ class IGMPv3(IGMPBase[Data_IGMPv3, Schema_IGMPv3],
                     checksum=field,
                     group=group,
                     ext=ext,
-                    payload=payload,
+                    payload=b'',
                 ),
             )
         else:
@@ -457,6 +504,80 @@ class IGMPv3(IGMPBase[Data_IGMPv3, Schema_IGMPv3],
             'payload': cls._make_payload(data),
         }
 
+    def _check_group_records(self, schema: 'Schema_IGMPv3', length: 'int') -> 'None':
+        """Check a Report's group records against the octets its message holds.
+
+        Args:
+            schema: The Report parsed or made.
+            length: Length of the message, in octets.
+
+        The message must hold whole the records
+        :attr:`~pcapkit.protocols.internet.igmpv3.schema.Report.num_group_records`
+        counts (:rfc:`3376#section-4.2.3`), each with the sources its Number of
+        Sources counts and the Auxiliary Data its Aux Data Len does
+        (:rfc:`3376#section-4.2.4`), in the octets the records read and
+        :attr:`~pcapkit.protocols.internet.igmpv3.schema.Report.payload` hold,
+        see :func:`~pcapkit.protocols.internet.igmpv3.schema.group_record_source_length`.
+        The field the message ends inside names the count reported: a record's
+        8 octets ahead of its sources the Number of Group Records, a source the
+        Number of Sources, and the Auxiliary Data the Aux Data Len.
+
+        Raises:
+            ProtocolError: If it does not: under
+                :data:`~pcapkit.utilities.config.MIMIC` ``'wireshark'`` where
+                ``dissect_igmp_v3_report`` ends the frame "Malformed Packet",
+                as measured on tshark 5.0.0, the first field of a record
+                counted that the data does not hold whole ending past the
+                message's ``length``, and otherwise on a construction, unless
+                it is ``'scapy'``.
+
+        Warns:
+            ProtocolWarning: If, on a parse or a rebuild, a message the data holds
+                whole does not, unless :data:`~pcapkit.utilities.config.MIMIC` is
+                ``'wireshark'`` or ``'scapy'``. A Report the capture cut, or one
+                parsed on its own, whose end of the data is a cut (:issue:`2880`),
+                reads as cut instead, and so does its rebuild, which nothing
+                refuses.
+
+        .. versionadded:: 1.10.0
+
+        """
+        body = cast('Schema_Report', schema.body)
+        count, cut = body.num_group_records, '__short_read__' in schema.__dict__
+        # NOTE: A payload rebuilt from a cut data model reads the header made from it as its parse read it.
+        if self.__short_read__ is not None:
+            return
+
+        octets = body.__buffer__.get('records', b'') + body.__buffer__.get('payload', b'')
+        # NOTE: Where tshark 5.0.0 throws, as measured: the first of a counted record's Record Type, Number of
+        # Sources, Multicast Address, sources and Aux Data that the data does not hold whole.
+        offset, end, problem = 0, -1, ''
+        for _ in range(count):
+            if offset + 8 > len(octets):
+                end = next(bound for bound in (offset + 1, offset + 4, offset + 8) if bound > len(octets))
+                problem = f'invalid num_group_records: {count} group record(s)'
+                break
+            aux, sources = octets[offset + 1], int.from_bytes(octets[offset + 2:offset + 4], 'big')
+            if offset + 8 + 4 * sources > len(octets):
+                end = offset + 8 + (len(octets) - offset - 8) // 4 * 4 + 4
+                problem = f'invalid num_sources: {sources} source(s)'
+                break
+            offset += 8 + 4 * (sources + aux)
+            if offset > len(octets):
+                end, problem = offset, f'invalid aux_data_len: {aux} word(s) of Auxiliary Data'
+                break
+        if end < 0:
+            return
+
+        message = (f'{self.alias}: [TypeNo {schema.type}] {problem} run past the {length} octet(s) '
+                   'of the message')
+        # NOTE: Past the 8 octets ahead of the records, as short of the message's end the capture cut it;
+        # otherwise a Report the capture cut, or one on its own, stays a short read (#2880).
+        if config.MIMIC == 'wireshark' and 8 + end > length:
+            nonconforming(message, mimic='refuse')
+        elif not cut:
+            nonconforming(message, mimic='accept' if config.MIMIC == 'scapy' else None)
+
     def _make_group_record(self, record: 'Optional[Data_GroupRecord]' = None, *,
                            record_type: 'Enum_RecordType | int' = Enum_RecordType.MODE_IS_INCLUDE,
                            aux_data_len: 'Optional[int]' = None,
@@ -474,14 +595,22 @@ class IGMPv3(IGMPBase[Data_IGMPv3, Schema_IGMPv3],
                 <pcapkit.protocols.internet.hip.protocol.HIP._make_param_locator_set>`'s
                 ``param``/keyword split).
             record_type: Record type.
-            aux_data_len: Auxiliary data length, in 32-bit words; derived
-                from ``aux_data`` when not given.
+            aux_data_len: Auxiliary data length, in 32-bit words, an :obj:`int`
+                from 0 to 255 (not a :obj:`bool`); the whole words of
+                ``aux_data`` when not given. A sender sets it to zero
+                (:rfc:`3376#section-4.2.10`).
             num_sources: Number of source addresses; derived from
                 ``sources`` when not given.
             multicast_address: Multicast address.
             sources: Source addresses.
-            aux_data: Auxiliary data; :rfc:`3376#section-4.2.10` requires an
-                IGMPv3 sender to leave this empty.
+            aux_data: Auxiliary data, which a sender includes none of
+                (:rfc:`3376#section-4.2.10`); a rebuild writes the octets read.
+                Under :data:`~pcapkit.utilities.config.MIMIC` ``'wireshark'``, a
+                construction fills it out with zeros to the words
+                ``aux_data_len`` counts, and its data model holds them
+                (:issue:`3458`). Under ``'scapy'``, it is written whole and never
+                filled out, as Scapy 2.8.0's ``IGMPv3_MR_Group`` has no Auxiliary
+                Data and builds ``auxdlen`` as given (:issue:`3459`).
             **kwargs: Arbitrary keyword arguments.
 
         Returns:
@@ -489,23 +618,48 @@ class IGMPv3(IGMPBase[Data_IGMPv3, Schema_IGMPv3],
 
         Raises:
             ProtocolError: If ``record_type`` is a name, a :obj:`bool`, or a
-                member or code outside 0 to 255.
+                member or code outside 0 to 255; if ``aux_data_len``, or the
+                whole words of ``aux_data`` where it is not given, is not an
+                :obj:`int` from 0 to 255, or is a :obj:`bool`, under every
+                :data:`~pcapkit.utilities.config.MIMIC` value, as Scapy 2.8.0
+                refuses an ``auxdlen`` past 255 too; or if a fresh construction
+                has a non-zero ``aux_data_len`` or any ``aux_data``, unless
+                :data:`~pcapkit.utilities.config.MIMIC` is ``'wireshark'``,
+                whose ``dissect_v3_group_record`` reads them unflagged, or
+                ``'scapy'``, and under ``'wireshark'`` if ``aux_data`` runs
+                past the words ``aux_data_len`` counts (:issue:`3487`).
+
+        .. versionchanged:: 1.10.0
+
+           A fresh construction with Auxiliary Data is refused, and one under
+           ``'wireshark'`` with octets past the words ``aux_data_len`` counts,
+           where it built octets its data model did not hold, and so is an Aux
+           Data Len past 255, where its octet wrapped (:issue:`3487`).
 
         """
+        # NOTE: A sender includes no Auxiliary Data and a receiver ignores it, so a parse and a rebuild keep it as read
+        # (RFC 3376 section 4.2.10, #3458, #3487); under Wireshark a construction builds the words counted, as made.
+        fresh = constructing.get() == 'fields' and config.MIMIC != 'scapy'
         if record is not None:
-            return Schema_GroupRecord(
-                record_type=record.record_type,
-                aux_data_len=record.aux_data_len,
-                num_sources=record.num_sources,
-                multicast_address=record.multicast_address,
-                sources=list(record.sources),
-                aux_data=record.aux_data,
-            )
+            record_type, aux_data_len, num_sources = record.record_type, record.aux_data_len, record.num_sources
+            multicast_address, sources, aux_data = record.multicast_address, record.sources, record.aux_data
+        else:
+            record_type = self._make_index(record_type, Enum_RecordType, bits=8, name='record type')
+        # NOTE: Its octet holds no more words, given or of ``aux_data``, which Scapy 2.8.0 refuses too.
+        words = self._make_uint(len(aux_data) // 4 if aux_data_len is None else aux_data_len,
+                                bits=8, name='aux_data_len')
+        if fresh and config.MIMIC != 'wireshark' and (words or aux_data):
+            raise ProtocolError(f'{self.alias}: auxiliary data: {words!r} word(s) counted and {len(aux_data)} '
+                                'octet(s) given in a group record')
+        if fresh:
+            if len(aux_data) > 4 * words:
+                raise ProtocolError(f'{self.alias}: invalid aux_data: {len(aux_data)} octets for {words!r} word(s)')
+            aux_data = aux_data.ljust(4 * words, b'\x00')
 
         source_list = [] if sources is None else list(sources)
         return Schema_GroupRecord(
-            record_type=self._make_index(record_type, Enum_RecordType, bits=8, name='record type'),
-            aux_data_len=len(aux_data) // 4 if aux_data_len is None else aux_data_len,
+            record_type=record_type,
+            aux_data_len=words,
             num_sources=len(source_list) if num_sources is None else num_sources,
             multicast_address=multicast_address,
             sources=source_list,

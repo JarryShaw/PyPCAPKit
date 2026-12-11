@@ -67,8 +67,6 @@ from __future__ import annotations
 import importlib.util
 import unittest
 
-from tests._support import reimport_once_per_class
-
 #: Test tier (#1958): exercises the link-type lookups.
 __tier__ = 'ALL'
 
@@ -128,9 +126,6 @@ Legacy names (do not use) for Linux I2C below.
 class LinkType209ConstResolutionTests(unittest.TestCase):
     """Against the generated, committed :class:`~pcapkit.const.reg.linktype.LinkType`."""
 
-    def setUp(self) -> None:
-        reimport_once_per_class(self)
-
     def test_value_209_resolves_to_the_current_name(self) -> None:
         from pcapkit.const.reg.linktype import LinkType
 
@@ -152,9 +147,6 @@ class LinkType209ConstResolutionTests(unittest.TestCase):
 @unittest.skipUnless(HAS_VENDOR_DEPS, 'requests, bs4 and/or html5lib not installed')
 class LinkTypeGeneratorLegacyOrderingTests(unittest.TestCase):
     """Against the generator's own ``process()``, root cause rather than symptom."""
-
-    def setUp(self) -> None:
-        reimport_once_per_class(self)
 
     @staticmethod
     def _process_fixture() -> 'list[str]':
@@ -288,9 +280,6 @@ class LinkTypeGeneratorValueAwareTests(unittest.TestCase):
     claimed as solved here.)
     """
 
-    def setUp(self) -> None:
-        reimport_once_per_class(self)
-
     @staticmethod
     def _process(html: str) -> 'list[str]':
         import bs4
@@ -400,9 +389,6 @@ class LinkTypeGeneratorRangeSinkIsolationTests(unittest.TestCase):
     unconditionally, and this pins that deliberately.
     """
 
-    def setUp(self) -> None:
-        reimport_once_per_class(self)
-
     def test_legacy_worded_range_row_still_lands_entirely_in_enum(self) -> None:
         import bs4
 
@@ -473,9 +459,6 @@ class LinkTypeGeneratorCrossRangeDuplicateTests(unittest.TestCase):
     so this duplicate is caught regardless of which branch either occurrence
     comes from.
     """
-
-    def setUp(self) -> None:
-        reimport_once_per_class(self)
 
     def test_legacy_row_duplicating_a_range_member_is_sunk(self) -> None:
         import bs4
@@ -584,9 +567,6 @@ class LinkTypeGeneratorSignedOrUnderscoredValueTests(unittest.TestCase):
     :meth:`process`'s ``_expand`` tries ``int(temp)`` directly, before the
     en-dash range check, so it recognises the same values the main loop does.
     """
-
-    def setUp(self) -> None:
-        reimport_once_per_class(self)
 
     @staticmethod
     def _process(html: str) -> 'list[str]':

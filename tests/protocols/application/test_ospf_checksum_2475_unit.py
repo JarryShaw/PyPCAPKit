@@ -7,19 +7,18 @@ and :meth:`OSPFv2.make <pcapkit.protocols.application.ospfv2.protocol.OSPFv2.mak
 is not given under :data:`~pcapkit.utilities.config.CHECKSUM_COMPUTE`. It covers the
 packet but its Authentication field, with no pseudo-header
 (:rfc:`2328#appendix-A.3.1`), and is unused under cryptographic authentication
-(:rfc:`2328#appendix-D.4.3`). The packets were built with ``scapy.contrib.ospf``
-2.7.0, and are cross-checked with the hand-written sum of
+(:rfc:`2328#appendix-D.4.3`). The packets are as ``scapy.contrib.ospf``
+2.8.0 builds them, and are cross-checked with the hand-written sum of
 ``tests/foundation/_roundtrip.py``.
 
 """
 from __future__ import annotations
 
-import importlib.util
 import unittest
 import warnings
 from unittest import mock
 
-from tests._support import reimport_once_per_class
+from tests._support import HAS_SCAPY
 from tests.foundation import _roundtrip as wire
 
 #: Test tier (#1958): hand-picked parse -> rebuild and make -> parse round trips.
@@ -36,8 +35,6 @@ BUILT = (
     bytes.fromhex('02010030c000020100000000b69300017365637265742121') + HELLO,
 )
 
-HAS_SCAPY = importlib.util.find_spec('scapy') is not None
-
 
 def expected(packet: bytes) -> bytes:
     """The checksum ``packet`` should carry: over all but the Authentication field."""
@@ -53,7 +50,6 @@ class OSPFChecksumTests(unittest.TestCase):
     """Reading and making the OSPFv2 checksum."""
 
     def setUp(self) -> None:
-        reimport_once_per_class(self)
         from pcapkit.const.ospf.packet import Packet
         from pcapkit.protocols.application.ospf.protocol import OSPF
         from pcapkit.corekit.checksum.internet import ChecksumStatus

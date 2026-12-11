@@ -21,8 +21,6 @@ import unittest
 import warnings
 from unittest import mock
 
-from tests._support import reimport_once_per_class
-
 HAS_CRYPTO = importlib.util.find_spec('cryptography') is not None
 
 #: The Initiator's and the Responder's HITs: ORCHIDs whose OGA ID is 1, RSA,DSA/SHA-256.
@@ -89,7 +87,6 @@ class AuthTestCase(unittest.TestCase):
     """Imports and helpers every test here shares."""
 
     def setUp(self) -> None:
-        reimport_once_per_class(self)
         from pcapkit.const.hip.parameter import Parameter
         from pcapkit.protocols.internet.hip import protocol as hip_module
         from pcapkit.protocols.internet.hip.protocol import (HIP, HIPAssociation, HIPAuthStatus,
@@ -306,7 +303,7 @@ class ContextTests(AuthTestCase):
         self.assertIsNone(context.match_identity(int(HIT_I)))
         self.assertIs(context.match_association(HIT_I, HIT_R), association)
         self.assertIsNone(context.match_association(HIT_I, '2001:21::3'))
-        self.assertEqual(repr(context), '<HIPContext identities=1 associations=1>')
+        self.assertEqual(repr(context), '<HIPContext identities=1 associations=1 registrations=0>')
         self.assertEqual(repr(identity), '<HIPIdentity hit=2001:21::2 algorithm=RSA>')
         self.assertEqual(identity.hit, HIT_R)
         self.assertEqual(identity.host_id.algorithm, RSA)

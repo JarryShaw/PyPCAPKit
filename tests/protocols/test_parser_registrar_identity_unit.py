@@ -9,8 +9,7 @@ compare the incumbent with the replacement, as the class-storing registrars do
 entry a code shipped with is accepted back after an override, which undoes it.
 
 Every registry is process-wide, so each case runs under
-:func:`unittest.mock.patch.dict`. Classes are imported inside each test, after
-:func:`~tests._support.reimport_once_per_class`.
+:func:`unittest.mock.patch.dict`. Classes are imported inside each test.
 
 """
 
@@ -18,8 +17,6 @@ import importlib
 import unittest
 import warnings
 from unittest import mock
-
-from tests._support import reimport_once_per_class
 
 #: ``(module, class, registrar, registry)`` for every parser registrar but
 #: PCAP-NG's, which :mod:`tests.protocols.misc.test_pcapng_unit` covers.
@@ -53,9 +50,6 @@ def _make(*args: object, **kwargs: object) -> None:
 
 class TestParserRegistrarIdentity(unittest.TestCase):
     """Pin when a parser registrar warns."""
-
-    def setUp(self) -> None:
-        reimport_once_per_class(self)
 
     def _each_site(self, check):  # type: ignore[no-untyped-def]
         """Run ``check(register, registry)`` for every site, each in its own ``subTest``."""

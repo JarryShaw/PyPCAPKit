@@ -17,8 +17,7 @@ an undecodable octet: a lone surrogate there instead of U+FFFD raises
 ``UnicodeEncodeError`` inside :mod:`dictdumper`, which is a crash on arbitrary
 capture bytes.
 
-:mod:`pcapkit` is imported inside each test, after
-:func:`~tests._support.reimport_once_per_class`, not at module load.
+:mod:`pcapkit` is imported inside each test, not at module load.
 
 """
 
@@ -84,9 +83,6 @@ def pcapng(comment: bytes) -> bytes:
 
 class TestStringFieldLossless(unittest.TestCase):
     """Pin ``pack(unpack(octets)) == octets`` for :class:`StringField`."""
-
-    def setUp(self) -> None:
-        reimport_once_per_class(self)
 
     def roundtrip(self, octets: bytes, **kwargs: object) -> 'tuple[str, bytes]':
         """Unpack ``octets`` through a field of their own width, then pack it back."""
@@ -215,9 +211,6 @@ class TestStringFieldUnquote(unittest.TestCase):
     ``TypeError: Expected str, got bytes`` without the fix.
     """
 
-    def setUp(self) -> None:
-        reimport_once_per_class(self)
-
     def check_table(self) -> None:
         from pcapkit.corekit.fields.strings import DecodedString, StringField
 
@@ -274,7 +267,10 @@ class TestStringFieldDumpers(unittest.TestCase):
     """The dumpers render an undecodable octet rather than failing on it."""
 
     def setUp(self) -> None:
-        reimport_once_per_class(self)
+        # Each dump swaps its Extractor.__output__ entry from the shipped descriptor
+        # to the dumper class; a private import takes the swap, and restore=True
+        # puts the earlier import back for the classes after this one.
+        reimport_once_per_class(self, restore=True)
 
     def test_plist_and_tree_dump_an_undecodable_comment(self) -> None:
         import pcapkit

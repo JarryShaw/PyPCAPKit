@@ -25,20 +25,19 @@ refuses ``1 << 8``, ``-1``, ``True`` and a member's name there with the exact
 message, and builds, parses back and rebuilds the widest type, ``255``.
 
 Every case builds its own octets in memory and reads no capture. Classes are
-imported inside each test, after :func:`~tests._support.reimport_once_per_class`.
+imported inside each test.
 
 The checks the ``*_make_codes_2594`` modules share run from
 :class:`~tests.protocols._make_codes.MakeCodeChecks` over this module's own table (#3148).
 
 """
-# Deferring these is the design: each build runs after the per-class re-import.
+# Deferring these is the design: each build runs on the import live at the time.
 # pylint: disable=import-outside-toplevel
 
 import importlib
 import io
 import unittest
 
-from tests._support import reimport_once_per_class
 from tests.protocols._make_codes import Case, MakeCodeChecks, RefusalChecks
 
 #: Option numbers of the IPv4 options under test (RFC 791, RFC 2113, RFC 4782).
@@ -148,18 +147,12 @@ class MakeCodeTests(MakeCodeChecks, unittest.TestCase):
 
     ONE_BIT = ('IPv4.make tos_del', 'IPv4.make tos_thr', 'IPv4.make tos_rel')
 
-    def setUp(self) -> None:
-        reimport_once_per_class(self)
-
     def cases(self) -> 'list[Case]':
         return [Case(row[0], row[4], member(row), row[1], read=row[5]) for row in ROWS]
 
 
 class OptionTypeTests(RefusalChecks, unittest.TestCase):
     """The type of an IPv4 option takes a member or a code it can carry, nothing else."""
-
-    def setUp(self) -> None:
-        reimport_once_per_class(self)
 
     def _builders(self) -> 'dict[str, object]':
         """A builder for each form ``options`` takes a type in."""

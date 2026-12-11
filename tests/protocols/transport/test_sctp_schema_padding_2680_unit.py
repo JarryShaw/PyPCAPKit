@@ -18,7 +18,6 @@ import struct
 import unittest
 import warnings
 
-from tests._support import reimport_once_per_class
 from tests.foundation import _roundtrip as wire
 
 #: Test tier (#1958): a sweep that cuts each packet at every offset of its padding.
@@ -132,7 +131,6 @@ class SCTPSchemaPaddingCutTests(unittest.TestCase):
     """SCTP packets cut inside the padding of their final chunk, at the schema level."""
 
     def setUp(self) -> None:
-        reimport_once_per_class(self)
         catcher = warnings.catch_warnings()
         catcher.__enter__()
         self.addCleanup(catcher.__exit__, None, None, None)
@@ -252,25 +250,29 @@ class SCTPSchemaPaddingCutTests(unittest.TestCase):
                     self.assertEqual(cls.from_data(outer.info).data, packet)
                     self.assertEqual(cls.from_data(outer.info.to_dict()).data, packet)
 
-    def test_an_item_running_past_its_chunk_is_refused(self) -> None:
-        # only a cut inside the padding is kept: a Length past the chunk is an overrun (#1325)
+    def test_an_item_running_past_its_chunk_keeps_the_list_raw(self) -> None:
+        # only a cut inside the padding is kept: a Length past the chunk is an overrun (#1325),
+        # which keeps the chunk's list as the octets of its area rather than refusing it (#3221)
         from pcapkit.protocols.transport.sctp.schema import SCTP, ErrorChunk, INITChunk
-        from pcapkit.utilities.exceptions import ProtocolError
 
         # a Host Name Address parameter and an Unrecognized Chunk Type cause each
         # declaring 12 octets, of which their chunk holds 8
+        # by schema, list field, the octets of the chunk's fixed fields, and the chunk
         chunks = {
-            'init': (INITChunk, _chunk(1, 0, INIT_HEAD + struct.pack('!HH', 11, 12) + b'hhhh')),
-            'error': (ErrorChunk, _chunk(9, 0, struct.pack('!HH', 6, 12) + b'eeee')),
+            'init': (INITChunk, 'parameters', 20, _chunk(1, 0, INIT_HEAD + struct.pack('!HH', 11, 12) + b'hhhh')),
+            'error': (ErrorChunk, 'error', 4, _chunk(9, 0, struct.pack('!HH', 6, 12) + b'eeee')),
         }
-        for name, (schema_cls, chunk) in chunks.items():
+        for name, (schema_cls, field, base, chunk) in chunks.items():
             self.assertEqual(len(chunk) % 4, 0)
+            area = chunk[base:]
             for via, call in (('chunk', lambda: schema_cls.unpack(chunk)),
-                              ('packet', lambda: SCTP.unpack(COMMON + chunk)),
-                              ('bundled', lambda: SCTP.unpack(COMMON + chunk + _chunk(11, 0, b'')))):
+                              ('packet', lambda: SCTP.unpack(COMMON + chunk).chunks[0]),
+                              ('bundled', lambda: SCTP.unpack(COMMON + chunk + _chunk(11, 0, b'')).chunks[0])):
                 with self.subTest(case=name, via=via):
-                    with self.assertRaisesRegex(ProtocolError, 'runs past the end of the data'):
-                        call()
+                    parsed = call()
+                    self.assertIsInstance(parsed, schema_cls)
+                    self.assertEqual(getattr(parsed, field), [area])
+                    self.assertEqual(parsed.pack(), chunk)
 
     def test_a_header_cut_keeps_its_own_record(self) -> None:
         # a longer declared length must not displace the field the data ended inside

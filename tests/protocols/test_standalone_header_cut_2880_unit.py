@@ -32,8 +32,6 @@ import unittest
 import warnings
 from typing import TYPE_CHECKING
 
-from tests._support import reimport_once_per_class
-
 if TYPE_CHECKING:
     from typing import Any, Iterator
 
@@ -41,8 +39,12 @@ if TYPE_CHECKING:
 __tier__ = 'LATEST'
 
 #: ``make()`` keywords for a class whose defaults build nothing it reads back: a Query
-#: with a Max Resp Time of zero is IGMPv1's (RFC 3376, section 7.1).
+#: with a Max Resp Time of zero is IGMPv1's (RFC 3376, section 7.1), a DHCP message
+#: carries its Message Type (RFC 2131, section 3), and an HTTP/2 ``DATA`` frame, the
+#: default type, goes on a stream other than 0 (RFC 9113, section 6.1; #3273).
 MAKE = {
+    'DHCPV4': {'options': ({'code': 53, 'data': {'type': 1}},)},
+    'HTTPV2': {'sid': 1},
     'IGMPV2': {'max_resp_time': 100},
 }
 
@@ -76,6 +78,8 @@ REFUSED = {
                                           r'^DTLS: invalid format: legacy record version 0x0000 ',
                                           r'^DTLS: invalid format: record length 0 runs past '),
              'checks the framing that tells a record from octets that are none'),
+    'DHCPV4': ('DHCPv4.read', (r'^DHCP: invalid format: no magic cookie opens the options field$',),
+               'tells a DHCP message from a BOOTP one by its options, which the cut leaves out'),
     'HEADER': ('magic_number_callback', (r'^PCAP: invalid magic number: ',),
                'cannot tell the byte order of every later field from a cut magic number'),
     'HTTPV2': ('HTTPv2.unpack', (r'^HTTP/2: invalid format, packet \(\d+ octet\(s\)\) shorter than ',),
@@ -113,9 +117,6 @@ def _negative(caught: 'list[warnings.WarningMessage]') -> 'list[str]':
 
 class StandaloneHeaderCutTests(unittest.TestCase):
     """Every registered protocol reads a cut inside its header on its own as a quiet short read."""
-
-    def setUp(self) -> None:
-        reimport_once_per_class(self)
 
     def headed(self) -> 'Iterator[tuple[str, type, int]]':
         """Every registered concrete class with a length hint: its key, the class and the hint."""
@@ -349,9 +350,6 @@ class AnalyzeEmptyPayloadTests(unittest.TestCase):
     as a TCP header of zeros.
 
     """
-
-    def setUp(self) -> None:
-        reimport_once_per_class(self)
 
     def analysed(self) -> 'Iterator[tuple[str, Any]]':
         """An empty payload analysed for every code IPv4 and IPv6 and every port TCP and UDP dispatch on."""

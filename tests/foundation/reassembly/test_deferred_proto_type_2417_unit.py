@@ -37,8 +37,7 @@ What fails on anything but the generic over named values:
 
 Every case builds its packets in memory and reads no capture, and
 :class:`DeclaredProtoTypeTests` reads only :attr:`Deferred.proto`, never calling
-the analyser. Classes are imported inside each test, after
-:func:`~tests._support.reimport_once_per_class`.
+the analyser. Classes are imported inside each test.
 
 """
 
@@ -48,7 +47,6 @@ import typing
 import unittest
 from ipaddress import ip_address
 
-from tests._support import reimport_once_per_class
 from tests.foundation.reassembly._reassemblers import shipped
 
 #: Test tier (#1958): reads an annotation and a handful of in-memory
@@ -163,9 +161,6 @@ class AdmitsTests(unittest.TestCase):
 class DeclaredProtoTypeTests(unittest.TestCase):
     """What each reassembler passes as ``proto``, against what is declared."""
 
-    def setUp(self) -> None:
-        reimport_once_per_class(self)
-
     @staticmethod
     def _proto_type_variable():
         """The type variable :class:`Deferred` annotates its ``proto`` with.
@@ -235,8 +230,9 @@ class DeclaredProtoTypeTests(unittest.TestCase):
         klass, src, dst, ihl = {4: (IPv4, '192.0.2.1', '198.51.100.2', 20),
                                 6: (IPv6, '2001:db8::1', '2001:db8::2', 40)}[version]
         reasm = klass()
-        reasm(Packet((ip_address(src), ip_address(dst), 42, TransType.UDP),
-                     1, 0, ihl, False, ihl + 5, b'H' * ihl, bytearray(b'hello'), 1000.0))
+        bufid = (ip_address(src), ip_address(dst), 42, TransType.UDP)
+        reasm(Packet(bufid, 1, 0, ihl, True, ihl + 8, b'H' * ihl, bytearray(b'hello, w'), 1000.0))
+        reasm(Packet(bufid, 2, 8, ihl, False, ihl + 4, b'H' * ihl, bytearray(b'orld'), 1000.0))
         datagram, = reasm.datagram
         return held(datagram).proto
 
@@ -410,9 +406,6 @@ class ResolvedPortTests(unittest.TestCase):
     values (#2417).
 
     """
-
-    def setUp(self) -> None:
-        reimport_once_per_class(self)
 
     def test_submit_hands_over_resolved_application_types(self) -> None:
         """Each port is the member its registry holds, carrying TCP's transport.

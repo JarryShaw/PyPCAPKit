@@ -29,7 +29,7 @@ import warnings
 from typing import TYPE_CHECKING
 from unittest import mock
 
-from tests._support import close_extractor, reimport_once_per_class
+from tests._support import HAS_DPKT, close_extractor, reimport_once_per_class
 from tests.foundation import _roundtrip as wire
 from tests.toolkit import test_pypcapfile_unit as pypcapfile_unit
 
@@ -38,8 +38,6 @@ if TYPE_CHECKING:
 
 HAS_RUNTIME = all(importlib.util.find_spec(name) is not None
                   for name in ('tbtrim', 'aenum', 'chardet', 'dictdumper'))
-HAS_DPKT = importlib.util.find_spec('dpkt') is not None
-
 #: Microseconds past ``ts_sec=1`` of the timestamp #1668 measured.
 FRAC_US = 3691
 #: Fractions of the sweep, 415 microsecond and 415 nanosecond counts drawn with
@@ -84,15 +82,16 @@ def double_rounded(fractions: 'tuple[int, ...]', nanosecond: bool) -> int:
 def records(fractions: 'tuple[int, ...]', seconds: int = 1) -> 'list[tuple[int, int, bytes]]':
     """Two frames at ``seconds`` and each of ``fractions``, each pair its own flow and datagrams.
 
-    The first is Ethernet, IPv4 with DF clear, and a TCP SYN carrying data, so is
-    an IPv4, a TCP and a trace input; the second Ethernet, IPv6 and a first
+    The first is Ethernet, a first IPv4 fragment, and a TCP SYN carrying data, so
+    is an IPv4, a TCP and a trace input; the second Ethernet, IPv6 and a first
     Fragment of a UDP datagram, so an IPv6 input.
 
     """
     out = []  # type: list[tuple[int, int, bytes]]
     for index, fraction in enumerate(fractions):
         segment = wire.tcp(b'payload', seq=1, syn=True, sport=1024 + index)
-        out.append((seconds, fraction, wire.ethernet(wire.ipv4(segment, ident=index, proto=6), 0x0800)))
+        out.append((seconds, fraction,
+                    wire.ethernet(wire.ipv4(segment, ident=index, mf=True, proto=6), 0x0800)))
         out.append((seconds, fraction, wire.ethernet(
             wire.ipv6_fragment(wire.udp(b'u' * 16), ident=index, mf=True), 0x86DD)))
     return out
@@ -181,7 +180,9 @@ class DPKTTimestampTests(unittest.TestCase):
     """dpkt hands over the double nearest each exact timestamp, on PCAP and PCAP-NG alike."""
 
     def setUp(self) -> None:
-        reimport_once_per_class(self)
+        # Extracting resolves the descriptors in Extractor.__reassembly__ and __traceflow__ in
+        # place; a private import, put back on restore, keeps the shared ones lazy.
+        reimport_once_per_class(self, restore=True)
 
     def check(self, container: str, nanosecond: bool, fractions: 'tuple[int, ...]', seconds: int = 1,
               digits: 'Optional[int]' = None) -> 'list[float]':
@@ -227,9 +228,6 @@ class DPKTTimestampTests(unittest.TestCase):
 class DPKTAdapterTimestampTests(unittest.TestCase):
     """The dpkt adapters hand over the exact value of a timestamp that carries one."""
 
-    def setUp(self) -> None:
-        reimport_once_per_class(self)
-
     def test_adapters_hand_over_the_exact_value(self) -> None:
         import dpkt
 
@@ -273,9 +271,6 @@ class DPKTAdapterTimestampTests(unittest.TestCase):
 @unittest.skipUnless(HAS_RUNTIME, 'runtime dependencies not installed')
 class PyPCAPFilePacket2TimestampTests(unittest.TestCase):
     """:func:`~pcapkit.toolkit.pypcapfile.packet2timestamp` rounds once, on a stand-in packet."""
-
-    def setUp(self) -> None:
-        reimport_once_per_class(self)
 
     def test_packet2timestamp_is_the_double_nearest_the_timestamp(self) -> None:
         from pcapkit.toolkit.pypcapfile import packet2timestamp

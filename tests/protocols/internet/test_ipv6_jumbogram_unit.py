@@ -13,24 +13,22 @@ byte for byte.
 GitHub issue #1687: :rfc:`2675#section-3` lists four errors a receiver must
 detect -- a Payload Length of 0 with a Hop-by-Hop Options header and no Jumbo
 Payload option, a non-zero Payload Length with the option, a Jumbo Payload
-Length below 65,536, and the option with a Fragment header. Guards against the
-parser reading each as a jumbogram, or warning and going on: it rejects each, as
-:meth:`IPv4.read <pcapkit.protocols.internet.ipv4.protocol.IPv4.read>` rejects a version
-other than 4, so behind Ethernet the frame stops at the IPv6 layer, kept raw.
+Length below 65,536, and the option with a Fragment header. The parser warns of
+each and reads on (#3270), so behind Ethernet the frame reads on past the IPv6
+layer, and a construction refuses each.
 And ``IPv6.make`` with no ``payload_length`` writes a Payload Length of 0 for a
 payload carrying a Jumbo Payload option, rather than its own length, so a
 genuine Jumbo Payload Length builds a jumbogram the parser accepts.
 
 Every case builds its own octets in memory and reads no capture. Classes are
-imported inside each test, after :func:`~tests._support.reimport_once_per_class`,
+imported inside each test,
 c.f. ``tests/protocols/link/test_ethernet_mac_roundtrip_unit.py``.
 
 """
 
 import struct
 import unittest
-
-from tests._support import reimport_once_per_class
+import warnings
 
 #: Test tier (#1958): exercises integer, bytes and struct edge cases, whose limits
 #: differ by interpreter.
@@ -89,9 +87,6 @@ ERRORS = {
 
 class TestIPv6Jumbogram(unittest.TestCase):
     """Pin how a jumbogram's payload extent is read."""
-
-    def setUp(self) -> None:
-        reimport_once_per_class(self)
 
     def parse(self, data: 'bytes') -> 'object':
         from pcapkit.protocols.internet.ipv6.protocol import IPv6
@@ -159,41 +154,36 @@ class TestIPv6Jumbogram(unittest.TestCase):
 
 
 class TestRFC2675Errors(unittest.TestCase):
-    """Each error :rfc:`2675#section-3` lists is rejected, and the frame stops there (#1687)."""
+    """Each error :rfc:`2675#section-3` lists is warned of, and the frame reads on (#1687, #3270)."""
 
-    def setUp(self) -> None:
-        reimport_once_per_class(self)
-
-    def test_ipv6_rejects_each_error(self) -> None:
+    def test_ipv6_warns_of_each_error(self) -> None:
         from pcapkit.protocols.internet.ipv6.protocol import IPv6
-        from pcapkit.utilities.exceptions import ProtocolError
+        from pcapkit.utilities.warnings import ProtocolWarning
 
         for label, (data, message) in ERRORS.items():
             with self.subTest(case=label):
-                with self.assertRaises(ProtocolError) as caught:
-                    IPv6(data)
-                self.assertEqual(str(caught.exception), f'IPv6: {message}')
+                with self.assertWarns(ProtocolWarning) as caught:
+                    proto = IPv6(data)
+                self.assertEqual(str(caught.warning), f'IPv6: {message}')
+                with self.assertWarns(ProtocolWarning):
+                    self.assertEqual(IPv6.from_data(proto.info).data, data)
 
-    def test_behind_ethernet_the_frame_stops_at_ipv6(self) -> None:
-        # as at an IPv4 header of another version: kept raw, and rebuilt as captured
+    def test_behind_ethernet_the_frame_reads_on(self) -> None:
+        # read on past IPv6, and rebuilt as captured
         from pcapkit.protocols.link.ethernet.protocol import Ethernet
 
         for label, (data, _) in ERRORS.items():
             for trailer in (b'', b'\xee' * 4):
-                with self.subTest(case=label, trailer=trailer):
+                with self.subTest(case=label, trailer=trailer), warnings.catch_warnings():
+                    warnings.simplefilter('ignore')
                     frame = ETHER + data + trailer
                     proto = Ethernet(frame)
-                    self.assertEqual(str(proto.protochain), 'Ethernet:Internet_Protocol_version_6')
-                    self.assertNotIn('IPv6', proto)
-                    self.assertEqual(proto.info.packet, data + trailer)
+                    self.assertIn('IPv6', proto)
                     self.assertEqual(Ethernet.from_data(proto.info).data, frame)
 
 
 class TestMakeJumbogram(unittest.TestCase):
     """``IPv6.make`` writes a Payload Length of 0 beside a Jumbo Payload option (#1687)."""
-
-    def setUp(self) -> None:
-        reimport_once_per_class(self)
 
     def test_a_jumbo_payload_option_makes_payload_length_zero(self) -> None:
         # a Jumbo Payload Length past the octets at hand, as in a capture cut short

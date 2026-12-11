@@ -19,8 +19,8 @@ from __future__ import annotations
 
 import unittest
 
-from tests._support import sample_path
-from tests.integration._helpers import HAS_DPKT, HAS_RUNTIME, HAS_SCAPY, EndToEndTestCase
+from tests._support import HAS_DPKT, HAS_SCAPY, sample_path
+from tests.integration._helpers import HAS_RUNTIME, EndToEndTestCase
 
 #: Test tier (#1958): compares the engines, whose releases vary by interpreter, on
 #: hand-picked captures.

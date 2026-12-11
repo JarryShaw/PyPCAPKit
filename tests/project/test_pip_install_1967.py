@@ -27,6 +27,7 @@ import textwrap
 import unittest
 
 from tests._dependency_gates import EDITABLE_INSTALL
+from tests._support import scale_timeout
 from tests._workflows import WORKFLOWS, job, load, steps
 from tests.project.test_python_versions_1660 import legs, matrix
 
@@ -193,7 +194,7 @@ class _Scratch(unittest.TestCase):
     def script(self, *args: 'str', env: 'dict[str, str]') -> 'subprocess.CompletedProcess[str]':
         """``python util/pip_install.py ARGS`` from the scratch root, as the step runs it."""
         return subprocess.run([sys.executable, str(SCRIPT), *args], cwd=self.tmp, env=env,  # nosec: B603
-                              capture_output=True, text=True, check=False, timeout=120)
+                              capture_output=True, text=True, check=False, timeout=scale_timeout(120))
 
 
 class TestPipInstall(_Scratch):

@@ -20,8 +20,7 @@ not reproduce:
 rather than parsed as H-DPD by reading the next option's type octet.
 
 Every case builds its own octets in memory and reads no capture. The classes
-are imported inside each test, after
-:func:`~tests._support.reimport_once_per_class`, so that they belong to the
+are imported inside each test, so that they belong to the
 :mod:`pcapkit` import that is live when the test runs.
 
 """
@@ -30,8 +29,6 @@ import importlib
 import io
 import unittest
 import warnings
-
-from tests._support import reimport_once_per_class
 
 #: Test tier (#1958): hand-picked round-trip cases, not a sweep.
 __tier__ = 'ALL'
@@ -64,9 +61,6 @@ HEADERS = {
 
 class TestIPv6OptionsRoundTrip(unittest.TestCase):
     """Pin the byte-exact rebuild of HOPOPT and IPv6-Opts option areas."""
-
-    def setUp(self) -> None:
-        reimport_once_per_class(self)
 
     def _protocols(self) -> 'list[type]':
         return [getattr(importlib.import_module(mod), name) for mod, name in PROTOCOLS]
@@ -124,17 +118,19 @@ class TestIPv6OptionsRoundTrip(unittest.TestCase):
 
     def test_ip_dff_data_length_is_three(self) -> None:
         from pcapkit.const.ipv6.option import Option
-        from pcapkit.utilities.exceptions import ProtocolError
 
         for cls in self._protocols():
             with self.subTest(protocol=cls.__name__):
                 # RFC 6971 Errata ID 3937: the flags octet and the sequence number
                 made = cls.from_fields(next=59, options=[(Option.IP_DFF, {'version': 1, 'dup': True, 'seq': 0x1234})])
                 self.assertEqual(made.data, bytes.fromhex('3b00' 'ee03' '601234' '00'))
+                short = bytes.fromhex('3b00' 'ee02' '4f1234' '00')
                 with warnings.catch_warnings():
                     warnings.simplefilter('ignore')
-                    with self.assertRaises(ProtocolError):
-                        self._parse(cls, bytes.fromhex('3b00' 'ee02' '4f1234' '00'))
+                    # NOTE: The option list reads the short Length as a short read and warns,
+                    # and the reader reads on (#3259, #3258).
+                    parsed = self._parse(cls, short)
+                    self.assertEqual(cls.from_data(parsed.info).data, short)
 
     def test_calipso_make_counts_compartment_length_in_words(self) -> None:
         from pcapkit.const.ipv6.option import Option

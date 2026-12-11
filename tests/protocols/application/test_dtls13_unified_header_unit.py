@@ -11,8 +11,6 @@ from __future__ import annotations
 import unittest
 import warnings
 
-from tests._support import reimport_once_per_class
-
 #: First octets for the four flag combinations the tests use, with ``C`` clear
 #: unless named: ``001 0 S L EE``.
 _L_SHORT_SEQ_EPOCH1 = 0x25  # S=0, L=1, EE=01
@@ -38,9 +36,6 @@ def _udp_to_5684(payload: bytes) -> bytes:
 
 
 class UnifiedHeaderParseTests(unittest.TestCase):
-    def setUp(self) -> None:
-        reimport_once_per_class(self)
-
     def test_length_present_with_an_8_bit_sequence_number(self) -> None:
         from pcapkit.protocols.application.dtls.protocol import DTLS
 
@@ -113,27 +108,33 @@ class UnifiedHeaderParseTests(unittest.TestCase):
         with self.assertRaises(ProtocolError):
             DTLS(wire, len(wire))
 
-    def test_a_header_with_no_ciphertext_is_refused(self) -> None:
+    def test_a_header_with_no_ciphertext_warns(self) -> None:
         from pcapkit.protocols.application.dtls.protocol import DTLS
-        from pcapkit.utilities.exceptions import ProtocolError
+        from pcapkit.utilities.warnings import ProtocolWarning
 
         wire = _unified(_NO_LENGTH_EPOCH3, b'\x07', None, b'')
 
-        with self.assertRaises(ProtocolError):
-            DTLS(wire, len(wire))
+        with self.assertWarnsRegex(ProtocolWarning, 'record-number sample'):
+            self.assertEqual(DTLS(wire, len(wire)).info.content, b'')
 
-    def test_a_ciphertext_shorter_than_the_sample_is_refused(self) -> None:
+    def test_a_ciphertext_shorter_than_the_sample_warns(self) -> None:
         from pcapkit.protocols.application.dtls.protocol import DTLS
         from pcapkit.utilities.exceptions import ProtocolError
+        from pcapkit.utilities.warnings import ProtocolWarning
 
         # RFC 9147 section 4.2.3: a record under 16 octets of ciphertext MUST
-        # be rejected as if it had failed deprotection.
+        # be rejected as if it had failed deprotection, a rule a parse reads past
+        # and a construction holds to (#3272).
         short = _FRAGMENT[:15]
         for name, length in (('length present', len(short).to_bytes(2, 'big')), ('length absent', None)):
             with self.subTest(case=name):
                 wire = _unified(_L_SHORT_SEQ_EPOCH1 if length else _NO_LENGTH_EPOCH3, b'\x07', length, short)
-                with self.assertRaises(ProtocolError):
-                    DTLS(wire, len(wire))
+                with self.assertWarnsRegex(ProtocolWarning, 'record-number sample'):
+                    parsed = DTLS(wire, len(wire))
+                self.assertEqual((parsed.alias, parsed.info.content), ('DTLS 1.3', short))
+                with self.assertRaisesRegex(ProtocolError, 'record-number sample'):
+                    DTLS.from_fields(ciphertext=True, epoch=parsed.info.epoch, sequence_number=7,
+                                     length_present=length is not None, content=short)
 
     def test_a_ciphertext_of_the_minimum_length_is_accepted(self) -> None:
         from pcapkit.protocols.application.dtls.protocol import DTLS
@@ -174,17 +175,17 @@ class UnifiedHeaderParseTests(unittest.TestCase):
                 self.assertEqual(str(proto.protochain), expected)
 
 
-    def test_a_datagram_the_record_format_forbids_degrades_to_raw_on_dispatch(self) -> None:
+    def test_a_datagram_short_of_the_sample_is_read_on_dispatch(self) -> None:
         from pcapkit.protocols.transport.udp.protocol import UDP
+        from pcapkit.utilities.warnings import ProtocolWarning
 
         # First octet in the 001 range and the header fits, but the ciphertext
-        # is under the sample length, so it is not a DTLS 1.3 record.
+        # is under the sample length: on DTLS's port it is read, and warned of (#3272).
         wire = _udp_to_5684(_unified(_L_SHORT_SEQ_EPOCH1, b'\x2a',
                                      len(_FRAGMENT[:15]).to_bytes(2, 'big'), _FRAGMENT[:15]))
-        with warnings.catch_warnings():
-            warnings.simplefilter('ignore')
+        with self.assertWarnsRegex(ProtocolWarning, 'record-number sample'):
             proto = UDP(wire, len(wire))
-        self.assertEqual(str(proto.protochain), 'UDP:Raw')
+        self.assertEqual(str(proto.protochain), 'UDP:DTLS 1.3')
 
 
 class UnifiedHeaderChainTests(unittest.TestCase):
@@ -193,9 +194,6 @@ class UnifiedHeaderChainTests(unittest.TestCase):
 
     #: A legacy-format ``change_cipher_spec`` record, DTLS 1.2.
     CCS = b'\x14\xfe\xfd\x00\x00' + (1).to_bytes(6, 'big') + b'\x00\x01\x01'
-
-    def setUp(self) -> None:
-        reimport_once_per_class(self)
 
     def test_a_record_after_one_with_a_length_is_a_further_layer(self) -> None:
         from pcapkit.protocols.application.dtls.protocol import DTLS
@@ -240,9 +238,6 @@ class UnifiedHeaderChainTests(unittest.TestCase):
 
 
 class UnifiedHeaderMakeTests(unittest.TestCase):
-    def setUp(self) -> None:
-        reimport_once_per_class(self)
-
     def test_make_writes_each_flag_combination(self) -> None:
         from pcapkit.protocols.application.dtls.protocol import DTLS
 

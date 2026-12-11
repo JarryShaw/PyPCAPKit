@@ -15,8 +15,6 @@ from __future__ import annotations
 import importlib.util
 import unittest
 
-from tests._support import reimport_once_per_class
-
 #: Test tier (#1958): hand-picked round-trip cases, not a sweep.
 __tier__ = 'ALL'
 
@@ -29,9 +27,6 @@ HEADER = '138813891122334400000000'
 
 @unittest.skipUnless(HAS_RUNTIME, 'runtime dependencies not installed')
 class SCTPRoundTripUnitTests(unittest.TestCase):
-    def setUp(self) -> None:
-        reimport_once_per_class(self)
-
     def assertRoundTrip(self, hexdata: str) -> None:
         from pcapkit.protocols.transport.sctp.protocol import SCTP
 

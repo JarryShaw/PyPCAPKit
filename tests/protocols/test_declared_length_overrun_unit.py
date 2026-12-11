@@ -27,8 +27,6 @@ import struct
 import unittest
 import warnings
 
-from tests._support import reimport_once_per_class
-
 
 def _hip(params: bytes) -> bytes:
     """A HIP ``I1`` header (40 octets) carrying ``params``."""
@@ -113,9 +111,6 @@ IN_PARENT = {
 
 class TestDeclaredLengthOverrun(unittest.TestCase):
     """Pin the rejection of an option running past the end of its data."""
-
-    def setUp(self) -> None:
-        reimport_once_per_class(self)
 
     @staticmethod
     def _protocol(module: str, name: str) -> type:

@@ -11,8 +11,7 @@ Windows is emulated here by a ``datetime`` whose ``fromtimestamp`` raises what
 CPython raises there, ``OSError(EINVAL)``, outside that range. Every reader is
 asserted to give the exact :class:`~datetime.datetime` it gives on Linux.
 
-:mod:`pcapkit` is imported inside each test, after
-:func:`~tests._support.reimport_once_per_class`.
+:mod:`pcapkit` is imported inside each test.
 
 """
 
@@ -207,11 +206,6 @@ class TestPCAPNGOnWindows(PCAPNGTestCase):
 
 class TestMHOnWindows(unittest.TestCase):
     """MH timestamps before 1970 and after 3000 decode alike on Windows and Linux."""
-
-    def setUp(self) -> None:
-        from tests._support import reimport_once_per_class
-
-        reimport_once_per_class(self)
 
     def test_mesg_id_before_1970(self) -> None:
         from pcapkit.const.mh.option import Option

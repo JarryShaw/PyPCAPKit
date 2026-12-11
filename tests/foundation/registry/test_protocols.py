@@ -6,8 +6,6 @@ import unittest
 import warnings
 from unittest import mock
 
-from tests._support import reimport_once_per_class
-
 #: Test tier (#1958): exercises metaclass, ABC or enum machinery, which differs by
 #: interpreter.
 __tier__ = 'ALL'
@@ -45,9 +43,6 @@ SCHEMA_REGISTRARS = (
 
 @unittest.skipUnless(HAS_RUNTIME, 'runtime dependencies not installed')
 class ProtocolRegistryTests(unittest.TestCase):
-    def setUp(self) -> None:
-        reimport_once_per_class(self)
-
     def _unit_protocol(self):
         from pcapkit.protocols.protocol import ProtocolBase
 
@@ -385,10 +380,10 @@ class ProtocolRegistryTests(unittest.TestCase):
         ``class UnitProtocol(ProtocolBase): pass`` statement afresh, so two calls
         return two distinct class *objects* that share ``__module__`` and
         ``__qualname__`` -- and therefore an identical default ``repr()``. That
-        is exactly the shape #710 reports in the wild, where
+        is exactly the shape #710 reported in the wild, where
         :func:`tests.protocols.test_construction_keyword_check_unit._protocol_class`
-        builds a closure-local ``DummyProtocol`` on every call and every call
-        after the first warns.
+        built a closure-local ``DummyProtocol`` on every call, and every call
+        after the first warned.
 
         Without the fix the message is the same string for both operands --
         ``overwriting <class '...UnitProtocol'> with <class '...UnitProtocol'>``

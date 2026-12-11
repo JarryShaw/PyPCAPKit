@@ -87,8 +87,8 @@ MAKEFILE = ROOT / 'Makefile'
 #: Whether :mod:`isort` is importable, for the one test that runs it. A visible
 #: ``skipUnless`` flag rather than an inline ``skipTest`` (#766), so
 #: :func:`~tests._dependency_gates.gated_scopes` counts the gate and
-#: :mod:`tests.test_tier_guard` can audit which CI jobs it darkens: none, as the
-#: ``test`` extra carries isort.
+#: :mod:`tests.project.test_dependency_gates_745` can audit which CI jobs it
+#: darkens: none, as the ``test`` extra carries isort.
 HAS_ISORT = importlib.util.find_spec('isort') is not None
 
 #: The oldest isort whose verdict on this tree the test below was written for

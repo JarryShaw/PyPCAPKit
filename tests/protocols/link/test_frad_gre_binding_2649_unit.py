@@ -114,7 +114,9 @@ class TestFRADAndGREBindings(unittest.TestCase):
     """Pin LinkType 107 in both capture formats, and protocol 47 under IPv4 and IPv6."""
 
     def setUp(self) -> None:
-        reimport_once_per_class(self)
+        # Tracing and reassembly swap descriptors in Extractor.__traceflow__ and
+        # __reassembly__ for the classes they name, and later classes read those.
+        reimport_once_per_class(self, restore=True)
 
     def _extract(self, data: bytes, suffix: str) -> 'list':  # type: ignore[type-arg]
         import pcapkit

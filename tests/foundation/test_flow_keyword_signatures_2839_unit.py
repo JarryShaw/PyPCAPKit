@@ -11,7 +11,7 @@ tracers by registered name, as ``ReassemblyManager`` holds reassemblers.
 On ``main`` before this change, ``TraceFlow`` took ``fout`` and ``format``
 positionally with ``None`` for their defaults, DTLS reassembly took no
 ``timeout``, and ``TraceFlowManager`` had one ``tcp`` field. Classes are imported
-inside each test, after :func:`~tests._support.reimport_once_per_class`.
+inside each test.
 
 """
 
@@ -42,9 +42,6 @@ def _shape(function: 'object', skip: 'int' = 1) -> 'list[tuple[str, object, obje
 
 @unittest.skipUnless(HAS_RUNTIME, 'runtime dependencies not installed')
 class ReassemblyKeywordTests(unittest.TestCase):
-
-    def setUp(self) -> None:
-        reimport_once_per_class(self)
 
     def test_every_builtin_reassembler_takes_the_base_keywords(self) -> None:
         from pcapkit.foundation.options import ReassemblyOptions
@@ -134,7 +131,9 @@ class ReassemblyKeywordTests(unittest.TestCase):
 class TraceFlowKeywordTests(unittest.TestCase):
 
     def setUp(self) -> None:
-        reimport_once_per_class(self)
+        # Registers a dumper in TraceFlowBase.__output__; a private import, put back on restore,
+        # keeps the shared registry as shipped.
+        reimport_once_per_class(self, restore=True)
         tempdir = tempfile.TemporaryDirectory()
         self.addCleanup(tempdir.cleanup)
         self.tmp = tempdir.name
@@ -147,6 +146,7 @@ class TraceFlowKeywordTests(unittest.TestCase):
         self.assertEqual(_shape(TraceFlowBase.__init__), [
             ('fout', kwonly, './tmp'), ('format', kwonly, 'pcap'), ('byteorder', kwonly, sys.byteorder),
             ('nanosecond', kwonly, False), ('bidirectional', kwonly, True), ('analyze', kwonly, False),
+            ('timeout', kwonly, None),
         ])
         self.assertEqual(_shape(TraceFlowOptions, skip=0)[1:], _shape(TraceFlowBase.__init__))
 
@@ -195,9 +195,6 @@ class TraceFlowKeywordTests(unittest.TestCase):
 
 @unittest.skipUnless(HAS_RUNTIME, 'runtime dependencies not installed')
 class TraceFlowManagerTests(unittest.TestCase):
-
-    def setUp(self) -> None:
-        reimport_once_per_class(self)
 
     def test_tracers_are_held_by_name_and_only_when_enabled(self) -> None:
         from pcapkit.foundation.traceflow import TraceFlowManager

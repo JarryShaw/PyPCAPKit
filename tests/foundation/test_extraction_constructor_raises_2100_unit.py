@@ -20,8 +20,6 @@ import unittest
 import warnings
 from unittest import mock
 
-from tests._support import reimport_once_per_class
-
 #: Test tier (#1958): exercises finalisation and stream ownership.
 __tier__ = 'ALL'
 
@@ -53,7 +51,6 @@ class TestConstructorRaises(unittest.TestCase):
     """The input is released as the constructor raises, by the ownership rule (#610)."""
 
     def setUp(self) -> None:
-        reimport_once_per_class(self)
         tmp = tempfile.TemporaryDirectory()  # pylint: disable=consider-using-with
         self.addCleanup(tmp.cleanup)
         self.tmp_path = pathlib.Path(tmp.name)

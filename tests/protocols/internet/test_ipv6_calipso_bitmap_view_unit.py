@@ -14,8 +14,6 @@ import importlib
 import unittest
 from unittest import mock
 
-from tests._support import reimport_once_per_class
-
 #: Test tier (#1958): exercises buffer semantics, which differ by interpreter.
 __tier__ = 'ALL'
 
@@ -44,9 +42,6 @@ class HeldViews:
 
 class TestCALIPSOBitmapView(unittest.TestCase):
     """A :obj:`bytearray` bitmap resizes after the option is built."""
-
-    def setUp(self) -> None:
-        reimport_once_per_class(self)
 
     def test_bytearray_bitmap_resizes_after_make(self) -> None:
         from pcapkit.const.ipv6.option import Option

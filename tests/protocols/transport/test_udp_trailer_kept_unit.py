@@ -12,15 +12,13 @@ The payload stops at Length and the rest is ``info.trailer``, as IPv4, IPv6
 length it declares.
 
 Every case builds its own octets in memory and reads no capture. Classes are
-imported inside each test, after :func:`~tests._support.reimport_once_per_class`,
+imported inside each test,
 c.f. ``tests/protocols/link/test_ethernet_mac_roundtrip_unit.py``.
 
 """
 
 import unittest
 import warnings
-
-from tests._support import reimport_once_per_class
 
 
 def _udp(length: int, port: int = 53) -> bytes:
@@ -47,9 +45,6 @@ NO_TRAILER = {
 
 class TestUDPTrailerKept(unittest.TestCase):
     """Pin the octets past a UDP Length field through ``from_data``."""
-
-    def setUp(self) -> None:
-        reimport_once_per_class(self)
 
     def test_datagram_rebuilds_byte_for_byte(self) -> None:
         from pcapkit.protocols.transport.udp.protocol import UDP

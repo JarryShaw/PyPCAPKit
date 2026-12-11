@@ -17,7 +17,7 @@ GitHub issue #1484:
   :meth:`~pcapkit.corekit.infoclass.Info.from_dict` restores the ``*Info`` types.
 
 Every case builds its own values and reads no capture. :mod:`pcapkit` is
-imported inside each test, after :func:`~tests._support.reimport_once_per_class`.
+imported inside each test.
 
 """
 
@@ -28,8 +28,6 @@ import pickle  # nosec: B403 -- round-trips objects built here
 import struct
 import unittest
 import warnings
-
-from tests._support import reimport_once_per_class
 
 #: Test tier (#1958): exercises pickling and copying, whose protocols differ by
 #: interpreter.
@@ -62,9 +60,6 @@ def canonical(value):  # type: ignore[no-untyped-def]
 
 class MultiInfoTests(unittest.TestCase):
     """The two classes on their own."""
-
-    def setUp(self) -> None:
-        reimport_once_per_class(self)
 
     def classes(self):  # type: ignore[no-untyped-def]
         from pcapkit.corekit.infoclass import MultiInfo, OrderedMultiInfo
@@ -156,9 +151,6 @@ class MultiInfoTests(unittest.TestCase):
 class InfoSubclassTests(unittest.TestCase):
     """The two classes as :class:`Info` subclasses -- the owner's ruling on #1484."""
 
-    def setUp(self) -> None:
-        reimport_once_per_class(self)
-
     def test_both_are_info_subclasses_with_the_multi_dict_protocol(self) -> None:
         from pcapkit.corekit.infoclass import Info, MultiInfo, OrderedMultiInfo
         from pcapkit.corekit.multidict import MultiDict, OrderedMultiDict
@@ -244,9 +236,6 @@ class InfoSubclassTests(unittest.TestCase):
 
 class ExportComparisonTests(unittest.TestCase):
     """``to_dict()`` exports compare as mappings should -- the owner's ``__ne__`` ruling on #1484."""
-
-    def setUp(self) -> None:
-        reimport_once_per_class(self)
 
     def info(self, last: int = 3):  # type: ignore[no-untyped-def]
         """An :class:`Info` holding a nested model, both option lists and a nested option list."""
@@ -370,9 +359,6 @@ class ExportComparisonTests(unittest.TestCase):
 
 class InfoFinalisationTests(unittest.TestCase):
     """What :class:`Info` stores, exports and restores."""
-
-    def setUp(self) -> None:
-        reimport_once_per_class(self)
 
     def test_a_finalised_info_holds_no_mutable_multi_mapping(self) -> None:
         from pcapkit.corekit.infoclass import Info, MultiInfo, OrderedMultiInfo

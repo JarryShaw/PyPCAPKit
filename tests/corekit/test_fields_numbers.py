@@ -4,8 +4,6 @@ import importlib.util
 import inspect
 import unittest
 
-from tests._support import reimport_once_per_class
-
 #: Test tier (#1958): exercises integer, bytes and struct edge cases, whose limits
 #: differ by interpreter.
 __tier__ = 'ALL'
@@ -40,9 +38,6 @@ class FixedSignTests(unittest.TestCase):
     a fix that only guarded one of them would pass a test that only checked one.
 
     """
-
-    def setUp(self) -> None:
-        reimport_once_per_class(self)
 
     def test_the_census_is_complete(self) -> None:
         """:data:`FIXED_SIGN` is every subclass that fixes a sign, by introspection."""
@@ -127,9 +122,6 @@ class FixedSignTests(unittest.TestCase):
 @unittest.skipUnless(HAS_RUNTIME, 'runtime dependencies not installed')
 class DeferredSignTests(unittest.TestCase):
     """``signed=`` where no ``__signed__`` fixes it, which is where it works."""
-
-    def setUp(self) -> None:
-        reimport_once_per_class(self)
 
     def test_the_base_class_still_honours_signed(self) -> None:
         from pcapkit.corekit.fields.numbers import NumberField

@@ -16,7 +16,7 @@ refused with an in-library exception or meet ``Cls(raw).data == raw`` and
 ``Cls.from_data(Cls(raw).info).data == raw``.
 
 Every case builds its own octets in memory and reads no capture. Classes are
-imported inside each test, after :func:`~tests._support.reimport_once_per_class`.
+imported inside each test.
 
 """
 
@@ -24,8 +24,6 @@ import importlib
 import struct
 import unittest
 import warnings
-
-from tests._support import reimport_once_per_class
 
 #: Test tier (#1958): a sweep that cuts every protocol family at every offset.
 __tier__ = 'LATEST'
@@ -143,7 +141,6 @@ class TestShortReadRoundTrip(unittest.TestCase):
     """Pin byte-exact round trips of packets cut at every offset."""
 
     def setUp(self) -> None:
-        reimport_once_per_class(self)
         _quiet(self)
 
     def test_every_family_cut_at_every_offset(self) -> None:
@@ -259,7 +256,6 @@ class TestSchemaShortRead(unittest.TestCase):
     """Pin the schema-level record and the pack that honours it."""
 
     def setUp(self) -> None:
-        reimport_once_per_class(self)
         _quiet(self)
 
     def test_unpack_records_and_pack_cuts(self) -> None:

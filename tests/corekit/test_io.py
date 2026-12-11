@@ -7,7 +7,7 @@ import tempfile
 import unittest
 from unittest import mock
 
-from tests._support import bootstrap_core_modules, load_module, reimport_once_per_class
+from tests._support import bootstrap_core_modules, load_module
 
 #: Test tier (#1958): exercises stream and buffer semantics, which differ by
 #: interpreter.
@@ -20,8 +20,6 @@ class SeekableReaderTests(unittest.TestCase):
         self.assertTrue(reader.closed)
 
     def setUp(self) -> None:
-        reimport_once_per_class(self)
-
         modules = bootstrap_core_modules()
         self.exceptions = modules['exceptions']
         self.io_module = load_module('pcapkit.corekit.io', 'pcapkit/corekit/io.py')

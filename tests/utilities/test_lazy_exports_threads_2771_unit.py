@@ -32,6 +32,8 @@ import tempfile
 import unittest
 from typing import TYPE_CHECKING
 
+from tests._support import scale_timeout
+
 if TYPE_CHECKING:
     from typing import Any
 
@@ -256,7 +258,7 @@ def run_trial(packages: 'list[str]', submodules: 'list[str]', names: 'tuple[tupl
                        'registry': registry, 'capture': capture, 'deadline': DEADLINE})
     result = subprocess.run([sys.executable, '-c', CHILD, spec],  # nosec: B603
                             cwd=str(ROOT), env=environ, capture_output=True, text=True,
-                            timeout=DEADLINE + 240, check=False)
+                            timeout=scale_timeout(DEADLINE + 240), check=False)
     if result.returncode != 0:
         raise AssertionError(f'child exited {result.returncode}:\n{result.stderr}')
     return json.loads(result.stdout.splitlines()[-1])

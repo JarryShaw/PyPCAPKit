@@ -29,6 +29,7 @@ This module is unit-tier: it parses source and never imports the package.
 from __future__ import annotations
 
 import ast
+import os
 import pathlib
 import shutil
 import tempfile
@@ -52,13 +53,14 @@ TESTS = ROOT / 'tests'
 #: entry that stops pairing the two has to be removed.
 ALLOWED = {}  # type: dict[tuple[str, str], str]
 
-#: Fewest classes the scan must see calling the helper, so that a scan that
-#: silently matches nothing cannot pass. It counted 384 under #1538.
-MIN_CLASSES = 300
-
-#: Fewest of those whose helper call is in another module, so that a lookup
-#: across modules that silently resolves nothing cannot pass either (#3165).
-MIN_ACROSS = 25
+#: ``(path relative to the repository root, class name)`` of classes that call
+#: the helper because they need an import of their own (#3547). The scan must
+#: find each of them, so that a scan that silently matches nothing cannot pass.
+#: No keeper inherits the call from another module, so
+#: :class:`CrossModuleBaseTests` checks that lookup instead (#3165).
+KEEPERS = frozenset({
+    ('tests/const/test_const_apptype_lazy_1538_unit.py', 'PackageGetattrTests'),
+})
 
 
 def _callee(node: 'ast.AST') -> 'Optional[str]':
@@ -139,10 +141,8 @@ class _Module(NamedTuple):
 class _Count(NamedTuple):
     """:func:`scan` of one module."""
 
-    #: Classes whose ``setUp`` calls ``reimport_once_per_class``.
-    using: 'int'
-    #: Those of them whose helper call is in another module.
-    across: 'int'
+    #: Each class whose ``setUp`` calls ``reimport_once_per_class``.
+    using: 'list[str]'
     #: ``(class name, line)`` for each of them that also purges the package.
     offending: 'list[tuple[str, int]]'
 
@@ -272,26 +272,25 @@ def _in_order(chain: 'list[tuple[Optional[str], _Method]]') -> 'list[tuple[bool,
 
 
 def _count(module: '_Module') -> '_Count':
-    """:func:`scan` of ``module``, with how many classes call the helper from elsewhere.
+    """:func:`scan` of ``module``, naming the classes that call the helper.
 
     A purge another module defines is reported at the class statement, the one
     line of this module that pairs it with the helper.
 
     """
-    using, across, offending = 0, 0, []
+    using, offending = [], []  # type: list[str], list[tuple[str, int]]
     for cls in module.classes.values():
         set_up = _in_order(_resolve(module, cls, 'setUp'))
         calls = [index for index, (purge, _, _) in enumerate(set_up) if not purge]
         if not calls:
             continue
-        using += 1
-        across += set_up[calls[0]][1] is not None
+        using.append(cls.name)
         lines = [line if where is None else cls.line for purge, where, line in set_up[calls[0]:] if purge]
         for where, method in _resolve(module, cls, 'tearDown'):
             lines.extend(line if where is None else cls.line for line in method.purges)
         if lines:
             offending.append((cls.name, min(lines)))
-    return _Count(using, across, offending)
+    return _Count(using, offending)
 
 
 def scan(source: str) -> 'tuple[int, list[tuple[str, int]]]':
@@ -308,23 +307,33 @@ def scan(source: str) -> 'tuple[int, list[tuple[str, int]]]':
 
     """
     count = _count(_summarise(ast.parse(source), source))
-    return count.using, count.offending
+    return len(count.using), count.offending
 
 
-def _tree() -> 'Iterator[tuple[str, _Count]]':
-    """:func:`_count` of every module under :data:`TESTS`, by path relative to :data:`ROOT`."""
+def scan_tree() -> 'tuple[list[pathlib.Path], set[tuple[str, str]], dict[tuple[str, str], int]]':
+    """:func:`scan` over every module under :data:`TESTS`, keyed by relative path.
+
+    Returns:
+        The modules read; ``(path relative to the repository root, class
+        name)`` for each class that calls the helper; and the line of each that
+        also undoes it, keyed the same way.
+
+    """
+    read = []  # type: list[pathlib.Path]
+    using, found = set(), {}  # type: set[tuple[str, str]], dict[tuple[str, str], int]
     for path in sorted(TESTS.rglob('*.py')):
-        yield path.relative_to(ROOT).as_posix(), _count(_sources.parsed(path, _summarise))
-
-
-def scan_tree() -> 'tuple[int, dict[tuple[str, str], int]]':
-    """:func:`scan` over every module under :data:`TESTS`, keyed by relative path."""
-    using, found = 0, {}
-    for relative, count in _tree():
-        using += count.using
+        relative, count = path.relative_to(ROOT).as_posix(), _count(_sources.parsed(path, _summarise))
+        read.append(path)
+        using.update((relative, name) for name in count.using)
         for name, line in count.offending:
             found[(relative, name)] = line
-    return using, found
+    return read, using, found
+
+
+def _listing() -> 'list[pathlib.Path]':
+    """Every ``*.py`` file under :file:`tests/`, none excluded, listed apart from the scan's own walk."""
+    return sorted(pathlib.Path(top, name) for top, _, names in os.walk(ROOT / 'tests')
+                  for name in names if name.endswith('.py'))
 
 
 class PerClassImportGuardTests(unittest.TestCase):
@@ -333,8 +342,10 @@ class PerClassImportGuardTests(unittest.TestCase):
     maxDiff = None
 
     def test_no_class_purges_the_import_it_keeps(self) -> None:
-        using, found = scan_tree()
-        self.assertGreaterEqual(using, MIN_CLASSES, 'the scan found too few classes to be trusted')
+        read, using, found = scan_tree()
+        self.assertEqual(read, _listing(), 'the scan skipped modules under tests/')
+        self.assertEqual(sorted(KEEPERS - using), [], 'the scan missed classes that call the helper, '
+                         'so it cannot be trusted; drop a KEEPERS entry only if its class stopped calling it')
         unexpected = [f'{path}:{line} {name}' for (path, name), line
                       in sorted(found.items(), key=lambda item: (item[0][0], item[1]))
                       if (path, name) not in ALLOWED]
@@ -342,12 +353,8 @@ class PerClassImportGuardTests(unittest.TestCase):
                          'instead of calling reimport_once_per_class (GitHub issue #1538)')
 
     def test_every_allowed_class_is_found_by_the_scan(self) -> None:
-        _, found = scan_tree()
+        _, _, found = scan_tree()
         self.assertEqual(sorted(key for key in ALLOWED if key not in found), [])
-
-    def test_the_scan_follows_bases_across_modules(self) -> None:
-        across = sum(count.across for _, count in _tree())
-        self.assertGreaterEqual(across, MIN_ACROSS, 'the scan followed too few bases across modules')
 
     def test_detector_edges(self) -> None:
         """Matches the whole-package forms and nothing narrower or deliberate."""
@@ -437,6 +444,12 @@ class CrossModuleBaseTests(unittest.TestCase):
         'name the package re-imports': ('from tests.shared import Mixin', 'Mixin'),
     }
 
+    #: The mixin, which calls the helper.
+    MIXIN = ('tests/shared/_mixin.py', 'Mixin')
+
+    #: ``T``, which a test writes, calling it through the mixin.
+    CONCRETE = ('tests/shared/test_concrete.py', 'T')
+
     def setUp(self) -> None:
         root = pathlib.Path(tempfile.mkdtemp(prefix='pcapkit-3165-')).resolve()
         self.addCleanup(shutil.rmtree, root, ignore_errors=True)
@@ -460,13 +473,13 @@ class CrossModuleBaseTests(unittest.TestCase):
         for form in self.FORMS:
             with self.subTest(form=form):
                 self._concrete(form, "    def tearDown(self):\n        purge_modules(['pcapkit'])\n")
-                self.assertEqual(scan_tree(), (2, {('tests/shared/test_concrete.py', 'T'): 6}))
+                self.assertEqual(scan_tree()[1:], ({self.MIXIN, self.CONCRETE}, {self.CONCRETE: 6}))
 
     def test_an_imported_set_up_without_a_purge_is_counted(self) -> None:
         for form in self.FORMS:
             with self.subTest(form=form):
                 self._concrete(form, '    def test(self):\n        pass\n')
-                self.assertEqual(scan_tree(), (2, {}))
+                self.assertEqual(scan_tree()[1:], ({self.MIXIN, self.CONCRETE}, {}))
 
     def test_an_imported_purge_is_reported_at_the_class(self) -> None:
         """Its line is in another file, so the class pairing it with the helper stands in."""
@@ -474,17 +487,17 @@ class CrossModuleBaseTests(unittest.TestCase):
         self._write('test_concrete.py', 'from tests.shared._mixin import Mixin\n'
                                         'from tests.shared._purge import Purge\n\n\n'
                                         'class T(Mixin, Purge):\n    pass\n')
-        self.assertEqual(scan_tree(), (2, {('tests/shared/test_concrete.py', 'T'): 5}))
+        self.assertEqual(scan_tree()[1:], ({self.MIXIN, self.CONCRETE}, {self.CONCRETE: 5}))
 
     def test_super_set_up_over_an_imported_mixin_is_followed(self) -> None:
         self._concrete('name from its module', '    def setUp(self):\n        super().setUp()\n'
                                                "    def tearDown(self):\n        purge_modules(['pcapkit'])\n")
-        self.assertEqual(scan_tree(), (2, {('tests/shared/test_concrete.py', 'T'): 8}))
+        self.assertEqual(scan_tree()[1:], ({self.MIXIN, self.CONCRETE}, {self.CONCRETE: 8}))
 
     def test_a_base_from_a_module_not_on_disk_is_not_followed(self) -> None:
         self._write('test_concrete.py', 'from tests.shared._absent import Mixin\n\n\n'
                                         'class T(Mixin):\n    pass\n')
-        self.assertEqual(scan_tree(), (1, {}))
+        self.assertEqual(scan_tree()[1:], ({self.MIXIN}, {}))
 
 
 if __name__ == '__main__':

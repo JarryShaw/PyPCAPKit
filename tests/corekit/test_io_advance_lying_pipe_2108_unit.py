@@ -18,7 +18,7 @@ import tempfile
 import threading
 import unittest
 
-from tests._support import reimport_once_per_class, scale_timeout
+from tests._support import scale_timeout
 
 #: Test tier (#1958): exercises stream semantics, which differ by interpreter.
 __tier__ = 'ALL'
@@ -56,9 +56,6 @@ class LyingPipe(io.RawIOBase):
 
 class TestAdvanceOnLyingPipe(unittest.TestCase):
     """:func:`advance` trusts ``seekable()`` only where a seek really moves."""
-
-    def setUp(self) -> None:
-        reimport_once_per_class(self)
 
     def test_a_pipe_claiming_to_seek_is_read_past(self) -> None:
         """Raw, and buffered as ``sys.stdin.buffer`` is: the octets after the skip come next."""
@@ -102,9 +99,6 @@ class TestAdvanceOnLyingPipe(unittest.TestCase):
 
 class TestCanSeekIsPublic(unittest.TestCase):
     """:func:`~pcapkit.corekit.io.can_seek` is public, as :mod:`pcapkit.foundation.extraction` imports it."""
-
-    def setUp(self) -> None:
-        reimport_once_per_class(self)
 
     def test_can_seek_is_exported(self) -> None:
         """``can_seek`` is listed in the module's ``__all__``."""

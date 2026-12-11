@@ -24,14 +24,13 @@ import struct
 import unittest
 from unittest import mock
 
-from tests._support import reimport_once_per_class
+from tests._support import HAS_SCAPY
 
 #: Test tier (#1958): drives Scapy, whose installable releases vary by interpreter; the
 #: integration and pypcap-parity legs install it on every interpreter, and a test leg
 #: off latest skips it.
 __tier__ = 'ALL'
 
-HAS_SCAPY = importlib.util.find_spec('scapy') is not None
 HAS_RUNTIME = all(importlib.util.find_spec(name) is not None
                   for name in ('tbtrim', 'aenum', 'chardet', 'dictdumper'))
 
@@ -47,9 +46,6 @@ def _options(order: 'str', *options: 'tuple[int, bytes]') -> 'bytes':
 @unittest.skipUnless(HAS_RUNTIME and HAS_SCAPY, 'runtime dependencies or scapy not installed')
 class ScapyReaderHookTests(unittest.TestCase):
     """Each overridden hook keeps the contract of the Scapy it subclasses."""
-
-    def setUp(self) -> None:
-        reimport_once_per_class(self)
 
     @staticmethod
     def _reader(order: 'str' = '<'):  # type: ignore[no-untyped-def]

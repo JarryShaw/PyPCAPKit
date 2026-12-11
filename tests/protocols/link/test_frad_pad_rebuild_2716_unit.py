@@ -20,7 +20,6 @@ import unittest
 import warnings
 from typing import TYPE_CHECKING
 
-from tests._support import reimport_once_per_class
 from tests.protocols._rebuild import reported as _reported
 
 if TYPE_CHECKING:
@@ -54,7 +53,6 @@ class FRADPadRebuildTests(unittest.TestCase):
     """A FRAD frame rebuilds with the pad octet it was captured with, and no other."""
 
     def setUp(self) -> None:
-        reimport_once_per_class(self)
         from pcapkit.const.linux.arphrd import ARPHRD
         from pcapkit.protocols.link.frad.protocol import FRAD
         from pcapkit.protocols.link.linux_sll1.protocol import LinuxSLL1

@@ -11,8 +11,8 @@ one bit, raise :exc:`~pcapkit.utilities.exceptions.ProtocolError`.
 Each module keeps its own table of fields and the refusals it pins, and gives each
 field to :class:`MakeCodeChecks` as a :class:`Case`. Shared under #3148.
 
-Nothing here imports :mod:`pcapkit` at module level, so each test module keeps its
-classes' own import, after :func:`~tests._support.reimport_once_per_class`.
+Nothing here imports :mod:`pcapkit` at module level, so each test reads the import
+its class runs on.
 
 """
 from __future__ import annotations

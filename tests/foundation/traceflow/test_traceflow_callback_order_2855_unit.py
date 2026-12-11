@@ -7,7 +7,7 @@ out. Every callback runs on a flow: an :exc:`Exception` from one is re-raised
 once the rest have run.
 
 Every case builds its own octets and reads no capture. Classes are imported
-inside each test, after :func:`~tests._support.reimport_once_per_class`.
+inside each test.
 
 """
 
@@ -22,7 +22,7 @@ from ipaddress import ip_address
 from typing import TYPE_CHECKING
 from unittest import mock
 
-from tests._support import close_extractor, reimport_once_per_class
+from tests._support import close_extractor
 from tests.foundation._roundtrip import ethernet, ipv4, pcap, tcp
 
 if TYPE_CHECKING:
@@ -50,7 +50,6 @@ class CallbackOrderTests(unittest.TestCase):
     """What a flow's file holds when its callbacks run, and which of them run."""
 
     def setUp(self) -> None:
-        reimport_once_per_class(self)
         self.tmpdir = tempfile.TemporaryDirectory()  # pylint: disable=consider-using-with
         self.addCleanup(self.tmpdir.cleanup)
 

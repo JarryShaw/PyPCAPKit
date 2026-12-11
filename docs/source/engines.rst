@@ -45,21 +45,27 @@ Every third-party engine supports **less** than the ``default`` one.
 :class:`~pcapkit.foundation.engines.pcap_ct.PCAP_CT` perform no protocol
 dissection at all, so they reassemble and trace flows only once an adapter is
 registered on them, and
-:class:`~pcapkit.foundation.engines.pypcapfile.PyPCAPFile` has no IPv6 decoder,
-so IPv6 reassembly is unavailable. Each gap is announced with a warning or an
-exception, except for these, which pass without a warning:
+:class:`~pcapkit.foundation.engines.pypcapfile.PyPCAPFile` has no IPv6 or SCTP
+decoder, so IPv6 and SCTP reassembly are unavailable. Each gap is announced with
+a warning or an exception, except for these, which pass without a warning:
 
-- :class:`~pcapkit.foundation.engines.pypcapfile.PyPCAPFile` leaves TCP behind a
-  VLAN tag, in a tunnel or behind an extension header (an IPv6 one, or AH in
-  IPv4) out of TCP reassembly and flow tracing;
-- :class:`~pcapkit.foundation.engines.dpkt.DPKT` leaves TCP in an IP-in-IP
+- :class:`~pcapkit.foundation.engines.pypcapfile.PyPCAPFile` leaves TCP or UDP
+  behind a VLAN tag, in a tunnel or behind an extension header (an IPv6 one, or
+  AH in IPv4) out of TCP reassembly and TCP or UDP flow tracing, IPv4 behind a
+  VLAN tag out of IPv4 reassembly and IP flow tracing, and IPv6 out of UDP and
+  IP flow tracing;
+- :class:`~pcapkit.foundation.engines.dpkt.DPKT` leaves TCP or UDP in an IP-in-IP
   tunnel or behind an AH or IPv6 extension header in IPv4 out of TCP reassembly
-  and flow tracing, and IPv4 in IPv6 or IPv6 in IPv4 out of IP reassembly;
+  and TCP or UDP flow tracing, IPv4 in IPv6 or IPv6 in IPv4 out of IP
+  reassembly, and, behind some stacks of VLAN tags, some SCTP chunks out of SCTP
+  reassembly;
 - :class:`~pcapkit.foundation.engines.scapy.Scapy` reads IPv6 only as far as
   `Scapy`_ dissects it, so IPv6 behind some BSD loopback headers, and TCP and
-  IPv6 fragments behind some IPv6 extension headers, go undissected.
+  IPv6 fragments behind some IPv6 extension headers, go undissected, and the SCTP
+  chunks after one it has no class for, or reads at a length other than its
+  padded Length, are left out of SCTP reassembly.
 
-:doc:`pcapkit/foundation/engines/index` tabulates them.
+:ref:`engine-gaps` tabulates them.
 
 Every engine also answers a preflight check,
 :meth:`~pcapkit.foundation.engines.engine.EngineBase.unsupported_reason`, which
@@ -94,13 +100,13 @@ extracting a capture on 3.10 through 3.15.
 ================== ======== ======== ======== ======== ======== ========
 Engine              3.10     3.11     3.12     3.13     3.14     3.15
 ================== ======== ======== ======== ======== ======== ========
-``pcapkit``         yes      yes      yes      yes      yes      yes
-``dpkt``            yes      yes      yes      yes      yes      yes
-``scapy``           yes      yes      yes      yes      yes      yes
-``pcap_ct``         yes      yes      yes      yes      yes      yes
-``pypcap``          yes      yes      no       no       no       no
-``pypcapfile``      yes      yes      no       no       no       no
-``pyshark``         yes      yes      yes      yes      no       no
+``pcapkit``         ✅       ✅       ✅       ✅       ✅       ✅
+``dpkt``            ✅       ✅       ✅       ✅       ✅       ✅
+``scapy``           ✅       ✅       ✅       ✅       ✅       ✅
+``pcap_ct``         ✅       ✅       ✅       ✅       ✅       ✅
+``pypcap``          ✅       ✅       ❌       ❌       ❌       ❌
+``pypcapfile``      ✅       ✅       ❌       ❌       ❌       ❌
+``pyshark``         ✅       ✅       ✅       ✅       ❌       ❌
 ================== ======== ======== ======== ======== ======== ========
 
 ``pypcap`` and ``pypcapfile`` stop at 3.11, and ``pyshark`` at 3.13, for the

@@ -30,7 +30,6 @@ import importlib
 import unittest
 from typing import TYPE_CHECKING, NamedTuple
 
-from tests._support import reimport_once_per_class
 from tests.protocols._make_codes import Case, MakeCodeChecks
 
 if TYPE_CHECKING:
@@ -85,9 +84,6 @@ class EnumerationFieldTests(MakeCodeChecks, unittest.TestCase):
     """Each field in :data:`FIELDS` takes a member or a code, and refuses the rest."""
 
     NEGATIVE = True
-
-    def setUp(self) -> 'None':
-        reimport_once_per_class(self)
 
     @staticmethod
     def enumeration(field: 'Field') -> 'Any':

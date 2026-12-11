@@ -8,8 +8,7 @@ member that keeps the wire value. Bits 9 to 11, which pcapng-06 Table 5 defines
 (checksum not ready, checksum valid, TCP segmentation offloaded), are named
 instead of sitting in ``reserved``.
 
-:mod:`pcapkit` is imported inside each test, after
-:func:`~tests._support.reimport_once_per_class`.
+:mod:`pcapkit` is imported inside each test.
 
 """
 
@@ -96,7 +95,8 @@ class TestPCAPNGFlagsUndefined(PCAPNGTestCase):
         for kwargs, word in (({'checksum_not_ready': True}, '00020000'),
                              ({'checksum_valid': True}, '00040000'),
                              ({'tcp_segmentation_offloaded': True}, '00080000'),
-                             ({'reserved': 1}, '00100000')):
+                             # NOTE: Bit 16, an error bit ``reserved`` keeps; bits 12-15 are refused (#3266).
+                             ({'reserved': 0x10}, '00000100')):
             with self.subTest(**kwargs):
                 block = PCAPNG.from_fields(num=2, sct=1, ctx=self._context(), type=BlockType.Enhanced_Packet_Block,
                                            block={'packet_data': b'abcd', 'timestamp': 0,

@@ -30,7 +30,10 @@ def _udp_to_5684(payload: bytes) -> bytes:
 
 class SSLFamilyUnitTests(unittest.TestCase):
     def setUp(self) -> None:
-        reimport_once_per_class(self)
+        # Reading ``TCP.__proto__[8443]`` stores the defaultdict's entry, which
+        # ``_next_layer_port`` counts as registered, so the class takes an import
+        # of its own and puts the earlier one back after it.
+        reimport_once_per_class(self, restore=True)
 
     def test_ssl_id_names_the_direct_concrete_members(self) -> None:
         from pcapkit.protocols.application.ssl.protocol import SSL
@@ -132,19 +135,19 @@ class SSLFamilyUnitTests(unittest.TestCase):
         with self.assertRaises(ProtocolError):
             TLS(wire, len(wire))
 
-    def test_client_hello_with_an_odd_cipher_suites_length_raises(self) -> None:
-        """An odd ``cipher_suites`` length byte count has no RFC-compliant decoding.
+    def test_client_hello_with_an_odd_cipher_suites_length_warns(self) -> None:
+        """An odd ``cipher_suites`` length byte count has no RFC-compliant decoding (#3272).
 
-        Without this check the trailing, incomplete pair decoded as one lone
-        octet rather than failing, and rebuilding padded it back out to 2
-        octets -- a round-trip that silently lost byte-exactness instead of
-        refusing to parse. ``TLS`` parses through its dispatching :meth:`read`,
-        so this also pins that the version sniff, which decodes the same
-        ``ClientHello``, does not swallow the failure.
+        The vector is kept as its octets, so a rebuild is byte-exact rather than
+        padding the lone octet out to a pair, and the parse warns of it once:
+        ``TLS`` parses through its dispatching :meth:`read`, so this also pins
+        that the version sniff, which decodes the same ``ClientHello``, adds no
+        second warning. A construction refuses it.
 
         """
         from pcapkit.protocols.application.tls.protocol import TLS
         from pcapkit.utilities.exceptions import ProtocolError
+        from pcapkit.utilities.warnings import ProtocolWarning
 
         version = b'\x03\x03'
         random = bytes(32)
@@ -155,8 +158,15 @@ class SSLFamilyUnitTests(unittest.TestCase):
         body = version + random + session_id + cipher_suites + compression
         handshake = b'\x01' + len(body).to_bytes(3, 'big') + body
         wire = b'\x16\x03\x03' + len(handshake).to_bytes(2, 'big') + handshake
-        with self.assertRaises(ProtocolError):
-            TLS(wire, len(wire))
+        with self.assertWarnsRegex(ProtocolWarning, 'cipher_suites: an odd number of octets') as caught:
+            parsed = TLS(wire, len(wire))
+        self.assertEqual(len(caught.warnings), 1)
+        hello = parsed.info.content[0].body
+        self.assertEqual(hello.cipher_suites, b'\x13\x01\x00')
+        with self.assertWarns(ProtocolWarning):
+            self.assertEqual(TLS.from_data(parsed.info).data, wire)
+        with self.assertRaisesRegex(ProtocolError, 'cipher_suites: an odd number of octets'):
+            TLS.from_fields(content_type=22, content=parsed.info.content)
 
     def test_client_hello_with_excess_octets_raises(self) -> None:
         from pcapkit.protocols.application.tls.protocol import TLS
@@ -212,9 +222,6 @@ class RecordValidationTests(unittest.TestCase):
     ``00 03 03 00 04 deadbeef`` on TCP:443 and decode its fragment.
 
     """
-
-    def setUp(self) -> None:
-        reimport_once_per_class(self)
 
     def test_content_type_zero_is_rejected(self) -> None:
         """The exploit, verbatim, for both protocols."""
@@ -426,9 +433,6 @@ class EncryptedHandshakeRecordTests(unittest.TestCase):
 
     """
 
-    def setUp(self) -> None:
-        reimport_once_per_class(self)
-
     def test_an_encrypted_tls_handshake_record_keeps_its_octets(self) -> None:
         from pcapkit.const.tls.content_type import ContentType
         from pcapkit.protocols.application.tls.protocol import TLS
@@ -512,9 +516,6 @@ class EncryptedAlertRecordTests(unittest.TestCase):
     header included, to :class:`~pcapkit.protocols.misc.raw.protocol.Raw`.
 
     """
-
-    def setUp(self) -> None:
-        reimport_once_per_class(self)
 
     def test_an_encrypted_tls12_close_notify_keeps_its_octets(self) -> None:
         """A 26-octet AES-GCM-shaped ``close_notify``, the common case."""
@@ -625,7 +626,13 @@ def _tls_client_hello_wire(*, supported_versions: 'bytes | None' = None,
 
 def _dtls_client_hello_wire(*, supported_versions: 'bytes | None' = None,
                             record_version: bytes = b'\xfe\xfd') -> bytes:
-    """A minimal, well-formed DTLS ``ClientHello`` record, unfragmented."""
+    """A minimal, well-formed DTLS ``ClientHello`` record, unfragmented.
+
+    With ``supported_versions``, an empty ``extended_main_secret`` follows it, as a
+    DTLS 1.3 ``ClientHello``'s extensions take 8 octets or more (RFC 9147,
+    section 5.3; #3272).
+
+    """
     version = b'\xfe\xfd'
     random = bytes(32)
     session_id = b'\x00'
@@ -634,7 +641,8 @@ def _dtls_client_hello_wire(*, supported_versions: 'bytes | None' = None,
     compression = b'\x01\x00'
     body = version + random + session_id + cookie + cipher_suites + compression
     if supported_versions is not None:
-        extension = (43).to_bytes(2, 'big') + len(supported_versions).to_bytes(2, 'big') + supported_versions
+        extension = ((43).to_bytes(2, 'big') + len(supported_versions).to_bytes(2, 'big') + supported_versions
+                     + (23).to_bytes(2, 'big') + bytes(2))
         body += len(extension).to_bytes(2, 'big') + extension
     frag_header = (0).to_bytes(2, 'big') + (0).to_bytes(3, 'big') + len(body).to_bytes(3, 'big')
     handshake = b'\x01' + len(body).to_bytes(3, 'big') + frag_header + body
@@ -654,9 +662,6 @@ class VersionDispatchTests(unittest.TestCase):
     :class:`~pcapkit.protocols.application.tls.protocol.TLS` instance throughout.
 
     """
-
-    def setUp(self) -> None:
-        reimport_once_per_class(self)
 
     def test_tls_dispatches_sslv3_tlsv1_0_and_tlsv1_1_by_legacy_version(self) -> None:
         from pcapkit.protocols.application.tls.protocol import TLS
@@ -869,9 +874,6 @@ class NonRecordPayloadTests(unittest.TestCase):
     """A port-443 payload that is not a TLS record degrades to
     :class:`~pcapkit.protocols.misc.raw.protocol.Raw`."""
 
-    def setUp(self) -> None:
-        reimport_once_per_class(self)
-
     def test_every_first_octet_parses_only_as_an_accepted_content_type(self) -> None:
         from pcapkit.protocols.application.ssl.const import _WIRE_CONTENT_TYPES
         from pcapkit.protocols.application.tls.protocol import TLS
@@ -967,9 +969,6 @@ class SSLv2On443Tests(unittest.TestCase):
         'bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb'
     )
 
-    def setUp(self) -> None:
-        reimport_once_per_class(self)
-
     @staticmethod
     def _tcp(payload: bytes):
         from pcapkit.protocols.transport.tcp.protocol import TCP
@@ -1047,9 +1046,6 @@ class SegmentRecordTests(unittest.TestCase):
     APPLICATION_DATA = b'\x17\x03\x03\x00\x05hello'
     #: A whole handshake record whose ClientHello is too short for its fixed fields.
     MALFORMED_HELLO = b'\x16\x03\x03\x00\x10\x01\x00\x00\x0c\x03\x03' + bytes(10)
-
-    def setUp(self) -> None:
-        reimport_once_per_class(self)
 
     def test_frame_layer_limit_bounds_the_records(self) -> None:
         """Each record is a layer, so the limit stops the walk with one warning."""
@@ -1138,9 +1134,6 @@ class DatagramRecordTests(unittest.TestCase):
     MALFORMED_HELLO = (b'\x16\xfe\xfd\x00\x00' + (3).to_bytes(6, 'big') + b'\x00\x16'
                        + b'\x01\x00\x00\x0a' + b'\x00\x00' + b'\x00\x00\x00' + b'\x00\x00\x0a' + bytes(10))
 
-    def setUp(self) -> None:
-        reimport_once_per_class(self)
-
     def _udp(self, payload: bytes) -> 'tuple[object, list[warnings.WarningMessage]]':
         """Parse ``payload`` on UDP 5684 under ``always``, with the warnings it reports."""
         from pcapkit.protocols.transport.udp.protocol import UDP
@@ -1189,7 +1182,9 @@ class DatagramRecordTests(unittest.TestCase):
                            ('a header cut short', self.CCS[:12]),
                            ('a length past the datagram', self.CCS[:11] + b'\x00\x05\x01'),
                            ('a unified header with a connection ID', b'\x34\x07\x00\x10' + bytes(16)),
-                           ('a unified header cut short', b'\x2c\x00\x01')):
+                           ('a unified header cut short', b'\x2c\x00\x01'),
+                           # a ciphertext under the record-number sample (#3272)
+                           ('a unified header short of the sample', b'\x25\x07\x00\x0f' + bytes(15))):
             with self.subTest(tail=name):
                 proto, caught = self._udp(self.CCS + self.ALERT + tail)
                 self.assertEqual(str(proto.protochain), 'UDP:DTLS 1.2:DTLS 1.2:Raw')  # type: ignore[attr-defined]
@@ -1203,12 +1198,9 @@ class DatagramRecordTests(unittest.TestCase):
         """``beholder`` keeps the record, and everything after it, as ``Raw`` (ruling A on #2517)."""
         from pcapkit.protocols.transport.udp.protocol import UDP
 
-        too_short = b'\x25\x07\x00\x0f' + bytes(15)  # a ciphertext under the record-number sample
         for name, bad, error in (
                 ('a ClientHello short of its fields', self.MALFORMED_HELLO,
-                 r'^DTLS 1\.2: invalid format: client_hello\.random runs past'),
-                ('a unified-header record short of the sample', too_short,
-                 r'^DTLS 1\.3: invalid format: ciphertext is shorter than the record-number sample')):
+                 r'^DTLS 1\.2: invalid format: client_hello\.random runs past'),):
             with self.subTest(record=name):
                 payload = self.CCS + self.ALERT + bad + self.CCS
                 proto, caught = self._udp(payload)
@@ -1226,9 +1218,6 @@ class ExportTests(unittest.TestCase):
     for one."""
 
     NAMES = ('SSL', 'SSLv3', 'TLS', 'DTLS')
-
-    def setUp(self) -> None:
-        reimport_once_per_class(self)
 
     def test_exported_from_every_namespace(self) -> None:
         import pcapkit

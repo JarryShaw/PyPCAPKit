@@ -16,14 +16,12 @@ does: a fragment matching one already merged in offset, length, **M** flag and
 data changes nothing but the datagram's ``index``.
 
 Every case builds its fragments in memory and reads no capture. Classes are
-imported inside each test, after :func:`~tests._support.reimport_once_per_class`.
+imported inside each test.
 
 """
 
 from ipaddress import ip_address
 import unittest
-
-from tests._support import reimport_once_per_class
 
 #: Datagram octets, with no zero octet in them, so a hole shows.
 DATA = bytes(range(1, 33))
@@ -31,9 +29,6 @@ DATA = bytes(range(1, 33))
 
 class TestIPv6OverlapAbandonsDatagram(unittest.TestCase):
     """Pin RFC 8200 section 4.5's overlap rule on IPv6, and RFC 791's on IPv4."""
-
-    def setUp(self) -> None:
-        reimport_once_per_class(self)
 
     def _packet(self, *, num: int, fo: int, mf: bool, payload: bytes, v6: bool = True,
                 header: bytes = b''):

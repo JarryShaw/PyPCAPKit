@@ -15,8 +15,6 @@ import unittest.mock
 import warnings
 from typing import TYPE_CHECKING
 
-from tests._support import reimport_once_per_class
-
 if TYPE_CHECKING:
     from typing import Any
 
@@ -34,7 +32,6 @@ class TestRawFromDataInfo(unittest.TestCase):
     """Pin ``from_data(info).info == info`` for ``Raw``, from its data model and its dict."""
 
     def setUp(self) -> None:
-        reimport_once_per_class(self)
         # a failed parse warns, which is not what these cases pin
         catcher = warnings.catch_warnings()
         catcher.__enter__()  # pylint: disable=unnecessary-dunder-call

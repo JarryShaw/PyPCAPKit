@@ -6,8 +6,9 @@ them at run time, so what can drift is how a step uses the answer. These helpers
 slice a step out of :file:`.github/workflows/unit-tests.yml` and run it from the
 root under ``bash -e``, with :data:`PYTHON_STUB` first on ``PATH``, so a test reads
 the arguments the step builds rather than what its text appears to say.
-:mod:`tests.project.test_tier_steps_1958` runs the steps with them, and
-:mod:`tests.test_tier_guard` slices jobs with :func:`job_section` (#3148).
+:mod:`tests.project.test_tier_steps_1958` runs the steps with them (#3148), and
+:mod:`tests.project.test_dependency_gates_745` slices jobs with :func:`job_section`
+(#3547).
 
 Nothing here imports :mod:`pcapkit`, so a project pin may use it (#1954).
 
@@ -24,7 +25,7 @@ import tempfile
 import textwrap
 
 from tests import _tiers
-from tests._support import bash_argv
+from tests._support import bash_argv, scale_timeout
 
 __all__ = ['WORKFLOW', 'EXPERIMENTAL_WORKFLOW', 'BASH', 'PYTHON_STUB', 'job_section', 'step_run_block',
            'run_script', 'stubbed_argv', 'leg_argv', 'leg_ignores', 'leg_selects', 'project_pins_run']
@@ -66,10 +67,10 @@ def job_section(text: 'str', name: 'str') -> 'str':
     """The YAML text of job ``name``, from its header to the next top-level job.
 
     A plain slice rather than a real YAML parse: the step runs here and
-    :class:`~tests.test_tier_guard.DependencyGateSelectionTests` both need to know
-    what one job's steps say without tripping over another job that happens to
-    mention the same words, and a two-space-indented ``key:`` line is what marks a
-    job boundary in this file however its body is written.
+    :class:`~tests.project.test_dependency_gates_745.DependencyGateSelectionTests`
+    both need to know what one job's steps say without tripping over another job
+    that happens to mention the same words, and a two-space-indented ``key:`` line
+    is what marks a job boundary in this file however its body is written.
 
     """
     match = re.search(rf'(?m)^  {re.escape(name)}:\n(.*?)(?=^  \w[\w-]*:\n|\Z)', text, re.DOTALL)
@@ -119,7 +120,7 @@ def stubbed_argv(script: 'str', env: 'dict[str, str]') -> 'list[str]':
                     PATH=temp + os.pathsep + os.environ.get('PATH', ''))
         full.pop('PYTHONSAFEPATH', None)  # the runner sets none, and it would hide tests/ from `-c`
         result = subprocess.run(bash_argv('-e', '-c', script, executable=BASH), env=full, cwd=str(_tiers.ROOT),
-                                capture_output=True, text=True, check=False, timeout=120)
+                                capture_output=True, text=True, check=False, timeout=scale_timeout(120))
         if result.returncode:
             raise AssertionError(f'the step failed: {result.stdout[-1000:]}{result.stderr[-1000:]}')
         return record.read_text(encoding='utf-8').splitlines()

@@ -83,7 +83,7 @@ import warnings
 from typing import TYPE_CHECKING
 from unittest import mock
 
-from tests._support import reimport_once_per_class, time_limit
+from tests._support import time_limit
 
 if TYPE_CHECKING:
     from typing import Any, Iterator
@@ -235,8 +235,6 @@ class StdinInteractivityTests(unittest.TestCase):
         default: 'Any'
 
     def setUp(self) -> None:
-        reimport_once_per_class(self)
-
         import pcapkit.vendor.default as default
 
         resolved = pathlib.Path(default.__file__).resolve()
@@ -289,8 +287,6 @@ class ManualIntervenePromptTests(unittest.TestCase):
         requests: 'Any'
 
     def setUp(self) -> None:
-        reimport_once_per_class(self)
-
         import requests
 
         import pcapkit.vendor.default as default

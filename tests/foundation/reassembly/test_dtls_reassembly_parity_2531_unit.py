@@ -65,7 +65,9 @@ class DeferredPacketTests(unittest.TestCase):
     """A reassembled message's ``packet`` is ``dtls_handshake``'s result, deferred."""
 
     def setUp(self) -> None:
-        reimport_once_per_class(self)
+        # Extracting resolves the descriptors in Extractor.__reassembly__ in place; a private
+        # import, put back on restore, keeps the shared ones lazy.
+        reimport_once_per_class(self, restore=True)
 
     def _datagram(self, write: 'Any', records: 'list[bytes]', *, strict: 'bool' = True) -> 'Any':
         from pcapkit.foundation.options import ReassemblyOptions
@@ -146,7 +148,9 @@ class ProtocolTypeTests(unittest.TestCase):
     """The engine names its protocol itself, as the IP and TCP engines do."""
 
     def setUp(self) -> None:
-        reimport_once_per_class(self)
+        # Extracting resolves the descriptors in Extractor.__reassembly__ in place; a private
+        # import, put back on restore, keeps the shared ones lazy.
+        reimport_once_per_class(self, restore=True)
 
     def test_the_engine_declares_the_dtls_protocol(self) -> None:
         from pcapkit.protocols.application.dtls.protocol import DTLS

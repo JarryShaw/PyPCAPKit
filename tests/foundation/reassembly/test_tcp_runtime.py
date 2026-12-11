@@ -23,7 +23,9 @@ class TCPReassemblyRuntimeTests(unittest.TestCase):
     """
 
     def setUp(self) -> None:
-        reimport_once_per_class(self)
+        # Extracting resolves the descriptors in Extractor.__reassembly__ in place; a private
+        # import, put back on restore, keeps the shared ones lazy.
+        reimport_once_per_class(self, restore=True)
 
     def test_sample_capture_reassembles_every_stream_byte_exactly(self) -> None:
         """``test.pcap`` through :func:`~pcapkit.interface.extract`.

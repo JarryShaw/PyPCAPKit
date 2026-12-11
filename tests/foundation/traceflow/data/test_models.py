@@ -4,17 +4,12 @@ import importlib.util
 from ipaddress import ip_address
 import unittest
 
-from tests._support import reimport_once_per_class
-
 RUNTIME_DEPS = ('tbtrim', 'aenum', 'chardet', 'dictdumper')
 HAS_RUNTIME = all(importlib.util.find_spec(name) is not None for name in RUNTIME_DEPS)
 
 
 @unittest.skipUnless(HAS_RUNTIME, 'runtime dependencies not installed')
 class TraceFlowDataModelTests(unittest.TestCase):
-    def setUp(self) -> None:
-        reimport_once_per_class(self)
-
     def test_tcp_traceflow_data_models_and_package_aliases(self) -> None:
         from pcapkit.const.reg.linktype import LinkType
         from pcapkit.foundation.traceflow.data import TraceFlowData
@@ -37,13 +32,15 @@ class TraceFlowDataModelTests(unittest.TestCase):
         dumper = object()
         origin = (src, 12345)
         buffer = Buffer(dumper, [1, 2], '2001_db8_1-12345_2001_db8_2-443',
-                        origin, [1], [2], {origin}, False, None)
+                        origin, [1], [2], {origin}, False, {origin: 6}, None)
         self.assertIsInstance(buffer, Data_Buffer)
         self.assertEqual(buffer.fpout, dumper)
         self.assertEqual(buffer.origin, origin)
         self.assertEqual((buffer.forward, buffer.reverse), ([1], [2]))
         self.assertEqual(buffer.fin, {origin})
         self.assertFalse(buffer.reset)
+        # each direction's base sequence number, keyed by its sender (#2962)
+        self.assertEqual(buffer.base_seq, {origin: 6})
         self.assertIsNone(buffer.reassembly)
 
         index = Index('/tmp/flow.json', (1, 2), buffer.label, (1,), (2,), None)

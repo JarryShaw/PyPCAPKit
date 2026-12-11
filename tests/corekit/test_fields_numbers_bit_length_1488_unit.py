@@ -9,7 +9,7 @@ masking it again, so that ``UInt16Field(bit_length=12)`` reads ``ffff`` and pack
 caller supplies is truncated to ``bit_length`` bits.
 
 Every case builds its own octets in memory and reads no capture. Classes are
-imported inside each test, after :func:`~tests._support.reimport_once_per_class`.
+imported inside each test.
 
 """
 
@@ -17,8 +17,6 @@ import copy
 import io
 import pickle
 import unittest
-
-from tests._support import reimport_once_per_class
 
 #: Test tier (#1958): exercises integer, bytes and struct edge cases, whose limits
 #: differ by interpreter.
@@ -30,9 +28,6 @@ WIRES = ('0000', '0001', '0fff', 'ffff', 'f000', '8000', '0800', 'f7ff', 'a5a5')
 
 class TestBitLengthRoundTrip(unittest.TestCase):
     """``pack(unpack(b)) == b`` for a field narrower than its octets."""
-
-    def setUp(self) -> None:
-        reimport_once_per_class(self)
 
     def test_unsigned_wire_round_trips(self) -> None:
         from pcapkit.corekit.fields.numbers import UInt16Field
@@ -122,9 +117,6 @@ class TestBitLengthRoundTrip(unittest.TestCase):
 class TestBitLengthSuppliedValue(unittest.TestCase):
     """A value a caller supplies is truncated to ``bit_length`` bits."""
 
-    def setUp(self) -> None:
-        reimport_once_per_class(self)
-
     def test_unsigned_value_is_truncated(self) -> None:
         from pcapkit.corekit.fields.numbers import UInt16Field
 
@@ -153,9 +145,6 @@ class TestBitLengthSuppliedValue(unittest.TestCase):
 
 class TestBitLengthCaptureIsScoped(unittest.TestCase):
     """Only a field shaped like the capturing one honours the captured bits."""
-
-    def setUp(self) -> None:
-        reimport_once_per_class(self)
 
     def test_number_packed_by_another_field(self) -> None:
         from pcapkit.corekit.fields.numbers import Int16Field, UInt8Field, UInt16Field

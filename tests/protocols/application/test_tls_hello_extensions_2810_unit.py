@@ -19,29 +19,17 @@ import inspect
 import textwrap
 import unittest
 
-from tests._support import reimport_once_per_class
+from tests.protocols.application._tls import HRR_RANDOM
+from tests.protocols.application._tls import ext as _ext
+from tests.protocols.application._tls import handshake as _handshake
+from tests.protocols.application._tls import vec as _vec
 
 #: Test tier (#1958): hand-picked round-trip cases, not a sweep.
 __tier__ = 'ALL'
 
-#: ``random`` of a ``HelloRetryRequest`` (RFC 9846 section 4.2.3).
-HRR_RANDOM = bytes.fromhex('cf21ad74e59a6111be1d8c021e65b891c2a211167abb8c5e079e09e2c8a8339c')
-
-
-def _ext(code: int, data: bytes) -> bytes:
-    return code.to_bytes(2, 'big') + len(data).to_bytes(2, 'big') + data
-
-
-def _vec(data: bytes, width: int = 2) -> bytes:
-    return len(data).to_bytes(width, 'big') + data
-
 
 def _record(fragment: bytes) -> bytes:
     return b'\x16\x03\x03' + len(fragment).to_bytes(2, 'big') + fragment
-
-
-def _handshake(msg_type: int, body: bytes) -> bytes:
-    return bytes([msg_type]) + len(body).to_bytes(3, 'big') + body
 
 
 def _client_hello(*extensions: bytes) -> bytes:
@@ -157,9 +145,6 @@ VARIED = {
 
 class HelloExtensionDecodingTests(unittest.TestCase):
     """Each extension decodes to its specification's fields, in each message it is defined for."""
-
-    def setUp(self) -> None:
-        reimport_once_per_class(self)
 
     def _extensions(self, wire: bytes) -> 'tuple':
         from pcapkit.protocols.application.tls.protocol import TLS
@@ -306,9 +291,6 @@ class HelloExtensionDecodingTests(unittest.TestCase):
 class HelloExtensionMalformedTests(unittest.TestCase):
     """A body its decoder cannot read exactly keeps its octets, and the list after it still decodes."""
 
-    def setUp(self) -> None:
-        reimport_once_per_class(self)
-
     def test_malformed_bodies_stay_raw_and_rebuild(self) -> None:
         from pcapkit.protocols.application.tls.protocol import TLS
         from pcapkit.protocols.application.ssl.data import RecordSizeLimit
@@ -342,7 +324,6 @@ class HelloExtensionMalformedTests(unittest.TestCase):
             'encrypted_client_hello outer cut': (_client_hello, _ext(0xFE0D, b'\x00' + suite + b'\x2a\x00\x20')),
             'encrypted_client_hello outer trailing octets': (
                 _client_hello, _ext(0xFE0D, b'\x00' + suite + b'\x2a' + _vec(b'') + _vec(b'x') + b'\x00')),
-            'encrypted_client_hello confirmation too short': (_retry_request, _ext(0xFE0D, bytes(7))),
             'encrypted_client_hello retry_configs length mismatch': (
                 _encrypted_extensions, _ext(0xFE0D, b'\x00\x09' + ECH_CONFIG_OTHER)),
             'encrypted_client_hello config contents trailing octets': (
@@ -366,6 +347,31 @@ class HelloExtensionMalformedTests(unittest.TestCase):
                 ext, last = parsed.info.content[0].body.extensions
                 self.assertEqual(ext.data, extension[4:])
                 self.assertIsInstance(last.data, model)
+                self.assertEqual(bytes(TLS.from_data(parsed.info)).hex(), wire.hex())
+
+    def test_a_confirmation_of_other_than_8_octets_stays_raw_and_warns(self) -> None:
+        """A ``HelloRetryRequest``'s ``encrypted_client_hello`` keeps its octets and rebuilds, warning
+        once of its length (RFC 9849 section 6.1.4, #3518)."""
+        import re
+        import warnings
+
+        from pcapkit.protocols.application.ssl.data import SupportedVersionsServerHello
+        from pcapkit.protocols.application.tls.protocol import TLS
+        from pcapkit.utilities.warnings import ProtocolWarning
+
+        for body, report in ((bytes(7), 'invalid confirmation: shorter than 8 octets'),
+                             (bytes(9), 'invalid extension_data: 1 octet after confirmation')):
+            with self.subTest(size=len(body)):
+                wire = _retry_request(_ext(0xFE0D, body), _ext(43, b'\x03\x04'))
+                with warnings.catch_warnings(record=True) as caught:
+                    warnings.simplefilter('always')
+                    parsed = TLS(wire, len(wire))
+                ext, last = parsed.info.content[0].body.extensions
+                self.assertEqual(ext.data, body)
+                self.assertIsInstance(last.data, SupportedVersionsServerHello)
+                messages = [str(item.message) for item in caught if issubclass(item.category, ProtocolWarning)]
+                self.assertEqual(len(messages), 1, messages)
+                self.assertRegex(messages[0], rf'\[Extension 65037\] {re.escape(report)}$')
                 self.assertEqual(bytes(TLS.from_data(parsed.info)).hex(), wire.hex())
 
     def test_a_structure_the_message_does_not_have_stays_raw(self) -> None:
@@ -424,9 +430,6 @@ class HelloExtensionMalformedTests(unittest.TestCase):
 
 class HelloExtensionConstructionTests(unittest.TestCase):
     """``make`` builds each extension from keyword arguments, and refuses what it cannot write."""
-
-    def setUp(self) -> None:
-        reimport_once_per_class(self)
 
     @staticmethod
     def _hello(extensions: 'tuple', *, msg_type: str = 'client_hello', random: bytes = bytes(range(32))) -> bytes:
@@ -591,9 +594,6 @@ class GreaseTests(unittest.TestCase):
     EXTENSION_TYPES = tuple(0x0A0A | (nibble << 12) | (nibble << 4) for nibble in range(16))
     #: The GREASE PskKeyExchangeMode values.
     PSK_KEY_EXCHANGE_MODES = (0x0B, 0x2A, 0x49, 0x68, 0x87, 0xA6, 0xC5, 0xE4)
-
-    def setUp(self) -> None:
-        reimport_once_per_class(self)
 
     def test_grease_extension_types_stay_raw(self) -> None:
         from pcapkit.const.tls.extension_type import ExtensionType

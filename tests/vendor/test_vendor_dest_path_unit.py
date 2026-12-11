@@ -100,7 +100,6 @@ import unittest
 from typing import TYPE_CHECKING
 from unittest import mock
 
-from tests._support import reimport_once_per_class
 from tests.vendor._crawler import defined_crawlers, import_from_checkout
 
 if TYPE_CHECKING:
@@ -177,7 +176,6 @@ class ExistingCrawlerDestPathTests(unittest.TestCase):
         Vendor: 'Any'
 
     def setUp(self) -> None:
-        reimport_once_per_class(self)
         self.vendor, default = import_from_checkout(self, 'pcapkit.vendor', 'pcapkit.vendor.default')
         self.Vendor = default.Vendor
 
@@ -227,7 +225,6 @@ class NestedCrawlerDestPathTests(unittest.TestCase):
         Vendor: 'Any'
 
     def setUp(self) -> None:
-        reimport_once_per_class(self)
         self.vendor, self.default, exceptions = import_from_checkout(
             self, 'pcapkit.vendor', 'pcapkit.vendor.default', 'pcapkit.utilities.exceptions')
         self.Vendor = self.default.Vendor

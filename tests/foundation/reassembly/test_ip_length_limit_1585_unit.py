@@ -1,7 +1,7 @@
 # -*- coding: utf-8 -*-
 """An IP datagram longer than its length field can declare is never complete.
 
-GitHub issue #1585. The data buffer holds 65,535 octets of data, but IPv4's
+GitHub issue #1585. The data buffer holds at most 65,535 octets of data, but IPv4's
 Total Length counts the header as well, so fragments whose data covers octets
 0-65,522 behind a 20-octet header make a 65,543-octet datagram, which must not
 read ``COMPLETE``. Linux's ``ip_frag_reasm`` rejects it. The bound counts the
@@ -16,14 +16,12 @@ not checked for conflicts; the last two tests pin that, the second for IPv6,
 which abandons the datagram on the overlap instead (#2547).
 
 Every case builds its fragments in memory and reads no capture. Classes are
-imported inside each test, after :func:`~tests._support.reimport_once_per_class`.
+imported inside each test.
 
 """
 
 from ipaddress import ip_address
 import unittest
-
-from tests._support import reimport_once_per_class
 
 #: The largest Fragment Offset, 8191 eight-octet units, in octets.
 LAST = 65528
@@ -34,9 +32,6 @@ DATA = (bytes(range(1, 256)) * 258)[:65579]
 
 class TestIPReassemblyLengthLimit(unittest.TestCase):
     """Pin the bound on a datagram's length, header included as its family counts it."""
-
-    def setUp(self) -> None:
-        reimport_once_per_class(self)
 
     def _packet(self, *, num: int, fo: int, mf: bool, payload: bytes, ihl: int, tl: 'int | None' = None):
         from pcapkit.const.reg.transtype import TransType
@@ -121,15 +116,17 @@ class TestIPReassemblyLengthLimit(unittest.TestCase):
 
     def test_a_tso_datagram_is_not_bounded(self) -> None:
         # Total Length 0 declares nothing, as Linux's BIG TCP leaves a datagram
-        # over 65,535 octets: 65,523 octets of data fit the preallocated buffer
+        # over 65,535 octets: 65,523 octets of data fit the data buffer
         # but not with the header, so the buffer still grows past the bound.
+        # Only a fragment is reassembled (#2961), so the final one declares 0.
         from pcapkit.foundation.reassembly.data import Completion
         from pcapkit.foundation.reassembly.ipv4.reassembly import IPv4
 
         for strict in (True, False):
             with self.subTest(strict=strict):
                 reasm = IPv4(strict=strict)
-                reasm(self._packet(num=1, fo=0, mf=False, payload=DATA[:65523], ihl=20, tl=0))
+                reasm(self._packet(num=1, fo=0, mf=True, payload=DATA[:8], ihl=20))
+                reasm(self._packet(num=2, fo=8, mf=False, payload=DATA[8:65523], ihl=20, tl=0))
                 datagram, = reasm.datagram
                 self.assertIs(datagram.completed, Completion.COMPLETE)
                 self.assertEqual(datagram.payload, DATA[:65523])

@@ -17,26 +17,14 @@ import textwrap
 import unittest
 import warnings
 
-from tests._support import reimport_once_per_class
-
-#: ``random`` of a ``HelloRetryRequest`` (RFC 9846 section 4.2.3).
-HRR_RANDOM = bytes.fromhex('cf21ad74e59a6111be1d8c021e65b891c2a211167abb8c5e079e09e2c8a8339c')
-
-
-def _ext(code: int, data: bytes) -> bytes:
-    return code.to_bytes(2, 'big') + len(data).to_bytes(2, 'big') + data
-
-
-def _vec(data: bytes, width: int = 2) -> bytes:
-    return len(data).to_bytes(width, 'big') + data
+from tests.protocols.application._tls import HRR_RANDOM
+from tests.protocols.application._tls import ext as _ext
+from tests.protocols.application._tls import handshake as _handshake
+from tests.protocols.application._tls import vec as _vec
 
 
 def _record(fragment: bytes, content_type: int = 22) -> bytes:
     return bytes([content_type]) + b'\x03\x03' + len(fragment).to_bytes(2, 'big') + fragment
-
-
-def _handshake(msg_type: int, body: bytes) -> bytes:
-    return bytes([msg_type]) + len(body).to_bytes(3, 'big') + body
 
 
 def _client_hello(*extensions: bytes) -> bytes:
@@ -84,9 +72,6 @@ KEY_SHARE = _ext(51, _vec(b'\x00\x1d' + _vec(bytes(range(32)))))
 
 class ExtensionDecodingTests(unittest.TestCase):
     """Each registered extension decodes to its specification's fields."""
-
-    def setUp(self) -> None:
-        reimport_once_per_class(self)
 
     def _extensions(self, wire: bytes) -> 'tuple':
         from pcapkit.protocols.application.tls.protocol import TLS
@@ -209,9 +194,6 @@ class ExtensionDecodingTests(unittest.TestCase):
 class UnknownExtensionTests(unittest.TestCase):
     """An extension with no decoder keeps its octets, under its registry member."""
 
-    def setUp(self) -> None:
-        reimport_once_per_class(self)
-
     def test_unregistered_types_stay_raw(self) -> None:
         from pcapkit.const.tls.extension_type import ExtensionType
         from pcapkit.protocols.application.tls.protocol import TLS
@@ -235,9 +217,6 @@ class UnknownExtensionTests(unittest.TestCase):
 
 class MalformedExtensionTests(unittest.TestCase):
     """A body its decoder cannot read exactly keeps its octets; broken framing still raises."""
-
-    def setUp(self) -> None:
-        reimport_once_per_class(self)
 
     def test_malformed_bodies_stay_raw_and_rebuild(self) -> None:
         """The rest of the list still decodes, here a ``supported_versions`` after it.
@@ -266,7 +245,7 @@ class MalformedExtensionTests(unittest.TestCase):
             'supported_versions length mismatch': (_client_hello, _ext(43, b'\x04\x03\x04')),
             'supported_versions selected_version too long': (_server_hello, _ext(43, b'\x03\x04\x00')),
             'key_share entry past its list': (_client_hello, _ext(51, _vec(b'\x00\x1d\x00\x20\x01'))),
-            'key_share server_share trailing octets': (_server_hello, _ext(51, b'\x00\x1d\x00\x01\xaa\x00')),
+            # NOTE: a server_share with octets after it reads from its entry and warns (#3474).
             'key_share selected_group too long': (
                 lambda *exts: _server_hello(*exts, random=HRR_RANDOM), _ext(51, b'\x00\x17\x00')),
         }
@@ -313,9 +292,6 @@ class MalformedExtensionTests(unittest.TestCase):
 
 class ExtensionConstructionTests(unittest.TestCase):
     """``make`` builds an extension from a data model, raw octets or keyword arguments."""
-
-    def setUp(self) -> None:
-        reimport_once_per_class(self)
 
     @staticmethod
     def _hello(extensions: 'tuple', *, random: bytes = bytes(range(32)), server: bool = False) -> bytes:
@@ -513,9 +489,6 @@ class ExtensionConstructionTests(unittest.TestCase):
 
 class ExtensionRegistryTests(unittest.TestCase):
     """``register_tls_extension`` writes ``SSL.__extension__``, which TLS and DTLS read."""
-
-    def setUp(self) -> None:
-        reimport_once_per_class(self)
 
     def test_callable_pair_overrides_and_the_shipped_entry_restores(self) -> None:
         from pcapkit.const.tls.extension_type import ExtensionType

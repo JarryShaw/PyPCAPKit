@@ -3,11 +3,10 @@
 
 GitHub issue #1555. With the four IPv4 frames of :file:`tcp.pcap` given Total
 Length 0, as TCP segmentation offload leaves them, a reassembler that takes the
-data length from ``tl - ihl`` makes ``extract(fin, reassembly=['ipv4'])``
-report four ``PARTIAL`` datagrams with no payload under every engine, against
-four ``COMPLETE`` ones of 44, 32, 244 and 32 octets on the unmodified capture.
-Wireshark does not reassemble such a frame at all -- it is one segment -- so the
-expected result is the unmodified capture's, the zeroed header aside.
+data length from ``tl - ihl`` made ``extract(fin, reassembly=['ipv4'])``
+report four ``PARTIAL`` datagrams with no payload under every engine. Wireshark
+does not reassemble such a frame at all -- it is one segment -- and IPv4
+reassembly reports fragmented datagrams only (#2961), so neither capture reports one.
 
 A two-fragment UDP datagram with the Total Length of one fragment zeroed is
 read the way Wireshark 4.6.9 reads it, as that fragment's captured length.
@@ -103,7 +102,9 @@ class TSOReassemblyTests(unittest.TestCase):
     """A Total Length of 0 reassembles to the datagram the frame carries, under every engine."""
 
     def setUp(self) -> None:
-        reimport_once_per_class(self)
+        # Extracting resolves the descriptors in Extractor.__reassembly__ in place; a private
+        # import, put back on restore, keeps the shared ones lazy.
+        reimport_once_per_class(self, restore=True)
         tmp = tempfile.TemporaryDirectory()  # pylint: disable=consider-using-with
         self.addCleanup(tmp.cleanup)
         self.tmp = tmp.name
@@ -126,8 +127,6 @@ class TSOReassemblyTests(unittest.TestCase):
         return extractor
 
     def test_tso_capture_reassembles_like_the_unmodified_one(self) -> None:
-        from pcapkit.foundation.reassembly.data import Completion
-
         for fix_checksum in (True, False):
             octets = _tso_capture(fix_checksum=fix_checksum)
             fin = self._write(f'tso-{fix_checksum}.pcap', octets)
@@ -137,23 +136,8 @@ class TSOReassemblyTests(unittest.TestCase):
                                       checksum='fixed' if fix_checksum else 'stale'):
                         expected = self._extract(sample_path('tcp.pcap'), engine, strict).reassembly.ipv4
                         actual = self._extract(fin, engine, strict).reassembly.ipv4
-
-                        self.assertEqual([datagram.completed for datagram in actual],
-                                         [Completion.COMPLETE] * 4)
-                        self.assertEqual([len(datagram.payload) for datagram in actual], [44, 32, 244, 32])
-                        self.assertEqual([(datagram.completed, datagram.index, datagram.payload,
-                                           datagram.conflict) for datagram in actual],
-                                         [(datagram.completed, datagram.index, datagram.payload,
-                                           datagram.conflict) for datagram in expected])
-                        self.assertEqual([datagram.packet.info.to_dict() for datagram in actual],
-                                         [datagram.packet.info.to_dict() for datagram in expected])
-
-                        # the header is the frame's own, Total Length 0 and all
-                        self.assertEqual([datagram.header[2:4] for datagram in actual], [b'\x00\x00'] * 4)
-                        self.assertEqual([datagram.header[:2] + datagram.header[4:10]
-                                          for datagram in actual],
-                                         [datagram.header[:2] + datagram.header[4:10]
-                                          for datagram in expected])
+                        self.assertEqual(list(actual), [])
+                        self.assertEqual(list(expected), [])
 
     def test_a_zero_total_length_fragment_is_reassembled(self) -> None:
         from pcapkit.foundation.reassembly.data import Completion

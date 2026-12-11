@@ -25,7 +25,7 @@ from __future__ import annotations
 
 import unittest
 
-from tests._support import reimport_once_per_class
+from tests.protocols.application._tls import handshake as _handshake
 
 #: Test tier (#1958): hand-picked round-trip cases, not a sweep.
 __tier__ = 'ALL'
@@ -33,10 +33,6 @@ __tier__ = 'ALL'
 
 def _tls_record(content_type: int, fragment: bytes, version: bytes = b'\x03\x03') -> bytes:
     return bytes([content_type]) + version + len(fragment).to_bytes(2, 'big') + fragment
-
-
-def _handshake(msg_type: int, body: bytes) -> bytes:
-    return bytes([msg_type]) + len(body).to_bytes(3, 'big') + body
 
 
 def _client_hello_body(cipher_suites: bytes = b'\x13\x01', extensions: 'bytes | None' = b'') -> bytes:
@@ -217,9 +213,6 @@ _PARTIAL_DTLS_RECORD = _dtls_record(23, bytes(50))[:20]
 class TestTLSRoundTrip(unittest.TestCase):
     """Pin the rebuild of parsed TLS records, both directions."""
 
-    def setUp(self) -> None:
-        reimport_once_per_class(self)
-
     def test_parse_then_rebuild_is_byte_exact(self) -> None:
         from pcapkit.protocols.application.tls.protocol import TLS
 
@@ -326,9 +319,6 @@ def _layers(proto: 'object') -> 'tuple[list, object]':
 class TestTLSSegmentRoundTrip(unittest.TestCase):
     """Pin every record of a segment as its own layer, rebuilt both directions (#2517)."""
 
-    def setUp(self) -> None:
-        reimport_once_per_class(self)
-
     def test_every_record_is_a_tls_layer(self) -> None:
         from pcapkit.protocols.application.tls.protocol import TLS
         from pcapkit.protocols.misc.no_payload.protocol import NoPayload
@@ -415,9 +405,6 @@ class TestTLSSegmentRoundTrip(unittest.TestCase):
 
 class TestDTLSRoundTrip(unittest.TestCase):
     """Pin the rebuild of parsed DTLS records, both directions."""
-
-    def setUp(self) -> None:
-        reimport_once_per_class(self)
 
     def test_parse_then_rebuild_is_byte_exact(self) -> None:
         from pcapkit.protocols.application.dtls.protocol import DTLS
@@ -510,9 +497,6 @@ def _dtls_layers(proto: 'object') -> 'tuple[list, object]':
 
 class TestDTLSDatagramRoundTrip(unittest.TestCase):
     """Pin every record of a datagram as its own layer, rebuilt both directions (#2535)."""
-
-    def setUp(self) -> None:
-        reimport_once_per_class(self)
 
     def test_every_record_is_a_dtls_layer(self) -> None:
         from pcapkit.protocols.application.dtls.protocol import DTLS

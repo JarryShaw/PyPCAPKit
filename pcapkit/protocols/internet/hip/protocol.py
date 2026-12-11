@@ -27,11 +27,11 @@ Octets      Bits        Name                    Description
   40        320   ``hip.parameters``        HIP Parameters
 ======= ========= ====================== ==================================
 
-``HIP_MAC``, ``HIP_MAC_2``, ``HIP_SIGNATURE`` and ``HIP_SIGNATURE_2`` are
-verified with keys the caller supplies through the protocol-keyed context
-channel of :mod:`pcapkit.corekit.context`, as :class:`HIPContext`; each records
-the outcome as its ``hmac_status`` or ``signature_status``, and nothing else
-of the parse changes:
+``HIP_MAC``, ``HIP_MAC_2``, ``RVS_HMAC``, ``RELAY_HMAC``, ``HIP_SIGNATURE`` and
+``HIP_SIGNATURE_2`` are verified with keys the caller supplies through the
+protocol-keyed context channel of :mod:`pcapkit.corekit.context`, as
+:class:`HIPContext`; each records the outcome as its ``hmac_status`` or
+``signature_status``, and nothing else of the parse changes:
 
 .. code-block:: python
 
@@ -54,6 +54,7 @@ of the parse changes:
 import collections
 import datetime
 import enum
+import functools
 import hashlib
 import ipaddress
 import math
@@ -86,12 +87,14 @@ from pcapkit.corekit.context import ProtocolContext
 from pcapkit.corekit.enum import EnumLookup
 from pcapkit.corekit.module import ModuleDescriptor
 from pcapkit.corekit.multidict import OrderedMultiDict
+from pcapkit.corekit.schema.declared_length import check_declared, declared_octets, keep_declared
 from pcapkit.corekit.schema.ext_len import ext_len_to_octets, octets_to_ext_len
 from pcapkit.corekit.schema.ipaddress import parse_ip_address
 from pcapkit.corekit.schema.padding import pad_length
 from pcapkit.corekit.schema.short_read import cut_on_its_own
 from pcapkit.protocols.internet.hip.const import (CIPHER_KEY_LEN, ECDSA_CURVE_LEN, EDDSA_CURVE_LEN,
-                                                  HI_ALGORITHM_SUITE, HIT_SUITE_HASH, ORCHID_PREFIX)
+                                                  HI_ALGORITHM_SUITE, HIT_SUITE_HASH, ID_LIST_LIMIT,
+                                                  ORCHID_PREFIX, REGISTRATION_HMAC)
 from pcapkit.protocols.internet.hip.data import HIP as Data_HIP
 from pcapkit.protocols.internet.hip.data import AckDataParameter as Data_AckDataParameter
 from pcapkit.protocols.internet.hip.data import ACKParameter as Data_ACKParameter
@@ -237,12 +240,13 @@ from pcapkit.protocols.internet.hip.schema import \
     TransportFormatListParameter as Schema_TransportFormatListParameter
 from pcapkit.protocols.internet.hip.schema import UnassignedParameter as Schema_UnassignedParameter
 from pcapkit.protocols.internet.hip.schema import ViaRVSParameter as Schema_ViaRVSParameter
-from pcapkit.protocols.internet.hip.schema import parameter_total_len
+from pcapkit.protocols.internet.hip.schema import parameter_length, parameter_total_len
 from pcapkit.protocols.internet.internet import Internet
 from pcapkit.protocols.internet.ipv6_ext.protocol import IPv6_Ext
 from pcapkit.protocols.misc.no_payload.protocol import NoPayload
 from pcapkit.protocols.schema import Schema
 from pcapkit.utilities import config
+from pcapkit.utilities.conformance import nonconforming
 from pcapkit.utilities.exceptions import ProtocolError, UnsupportedCall
 from pcapkit.utilities.logging import SPHINX_TYPE_CHECKING
 from pcapkit.utilities.warnings import ProtocolWarning, RegistryWarning, warn
@@ -250,7 +254,7 @@ from pcapkit.utilities.warnings import ProtocolWarning, RegistryWarning, warn
 if TYPE_CHECKING:
     from datetime import timedelta
     from ipaddress import IPv6Address
-    from typing import IO, Any, Callable, DefaultDict, Mapping, NoReturn, Optional
+    from typing import IO, Any, Callable, DefaultDict, Iterable, Mapping, NoReturn, Optional
 
     from mypy_extensions import DefaultArg, KwArg, NamedArg
     from typing_extensions import Literal, NotRequired
@@ -266,7 +270,7 @@ if TYPE_CHECKING:
     ParameterConstructor = Callable[[Enum_Parameter, DefaultArg(Optional[Data_Parameter]),
                                      NamedArg(int, 'version'), KwArg(Any)], Schema_Parameter]
 
-__all__ = ['HIP', 'HIPAuthStatus', 'HIPIdentity', 'HIPAssociation', 'HIPContext']
+__all__ = ['HIP', 'HIPAuthStatus', 'HIPIdentity', 'HIPAssociation', 'HIPRegistration', 'HIPContext']
 
 #: The pseudo-header a checksum is computed and verified over in :class:`HIP`,
 #: resolved there rather than imported, so its first import holds
@@ -305,8 +309,9 @@ if SPHINX_TYPE_CHECKING:  # pragma: no cover
 class HIPAuthStatus(EnumLookup, enum.IntEnum):
     """Outcome of verifying a HIP HMAC or signature parameter.
 
-    Recorded as the ``hmac_status`` of a ``HIP_MAC`` or ``HIP_MAC_2``, and the
-    ``signature_status`` of a ``HIP_SIGNATURE`` or ``HIP_SIGNATURE_2``.
+    Recorded as the ``hmac_status`` of a ``HIP_MAC``, ``HIP_MAC_2``, ``RVS_HMAC``
+    or ``RELAY_HMAC``, and the ``signature_status`` of a ``HIP_SIGNATURE`` or
+    ``HIP_SIGNATURE_2``.
     ``get`` / ``get_all`` come from :class:`~pcapkit.corekit.enum.EnumLookup`;
     the class defines no ``_missing_``, so an unknown value raises
     :exc:`ValueError`.
@@ -320,8 +325,9 @@ class HIPAuthStatus(EnumLookup, enum.IntEnum):
     #: It does not, which warns with a
     #: :exc:`~pcapkit.utilities.warnings.ProtocolWarning`.
     INVALID = 1
-    #: The context holds no key for the packet's sender. This is the expected
-    #: state for a host the caller has no keys for, and is **not** an error.
+    #: The context holds no key for the packet's sender, or for an ``RVS_HMAC``
+    #: or ``RELAY_HMAC`` no registration the packet flows through. This is the
+    #: expected state for a host the caller has no keys for, and is **not** an error.
     NO_KEY = 2
     #: The key cannot be applied, as its algorithm is not implemented, the
     #: packet is not HIP version 2, or a signature needs the optional
@@ -927,22 +933,164 @@ class HIPAssociation:
         return okm[:length]
 
 
+class HIPRegistration:
+    """A requester's registration with a HIP registrar (:rfc:`8003`), as a rendezvous
+    client holds with its rendezvous server (:rfc:`8004#section-3.2`) or a relay client
+    with its relay (:rfc:`9028#section-4.1`).
+
+    Its association's integrity keys key the ``RVS_HMAC`` (:rfc:`8004#section-4.2.1`)
+    and ``RELAY_HMAC`` (:rfc:`9028#section-5.8`) of the packets the two exchange,
+    those the registrar relays to the requester included. Each host sends under its
+    own key, HIP-gl or HIP-lg (:rfc:`7401#section-6.5`), so what the registrar relays
+    is under the registrar's.
+
+    Args:
+        association: The association of the requester and the registrar.
+        registrar: The registrar's HIT, one of the association's, as an IPv6 address,
+            its text, an :class:`int` or 16 octets.
+        reg_type: The Registration Types the registrar granted, as members or
+            :class:`int` codes, as its ``REG_RESPONSE`` lists them; which of them key
+            which parameter is
+            :data:`~pcapkit.protocols.internet.hip.const.REGISTRATION_HMAC`.
+
+    Raises:
+        ProtocolError: If ``association`` is no :class:`HIPAssociation`, ``registrar``
+            is neither of its HITs, or ``reg_type`` holds a name, a :obj:`bool` or a
+            code that is no Registration Type.
+
+    .. versionadded:: 1.10.0
+
+    """
+
+    ##########################################################################
+    # Properties.
+    ##########################################################################
+
+    @property
+    def association(self) -> 'HIPAssociation':
+        """The association of the requester and the registrar."""
+        return self.__association__
+
+    @property
+    def requester(self) -> 'IPv6Address':
+        """The requester's HIT."""
+        return ipaddress.IPv6Address(self.__requester__)
+
+    @property
+    def registrar(self) -> 'IPv6Address':
+        """The registrar's HIT."""
+        return ipaddress.IPv6Address(self.__registrar__)
+
+    @property
+    def reg_type(self) -> 'tuple[Enum_Registration, ...]':
+        """The Registration Types granted."""
+        return self.__reg_type__
+
+    ##########################################################################
+    # Methods.
+    ##########################################################################
+
+    def matches(self, sender: 'IPv6Address | str | int | bytes',
+                receiver: 'IPv6Address | str | int | bytes') -> 'bool':
+        """Whether a packet from ``sender`` to ``receiver`` flows through the registration.
+
+        Args:
+            sender: The packet's Sender's HIT.
+            receiver: Its Receiver's HIT.
+
+        Returns:
+            Whether the requester sends it, to the registrar or for the registrar to
+            relay, or receives it, from the registrar or relayed by it.
+
+        """
+        return self.__requester__ in (_hit_value(sender, 'sender'), _hit_value(receiver, 'receiver'))
+
+    def compute_hmac(self, sender: 'IPv6Address | str | int | bytes',
+                     receiver: 'IPv6Address | str | int | bytes', data: 'bytes') -> 'bytes':
+        """Compute the HMAC protecting a packet from ``sender`` to ``receiver``.
+
+        Args:
+            sender: The packet's Sender's HIT: if the requester's, it is under the
+                requester's key.
+            receiver: Its Receiver's HIT: if the requester's, the packet is under the
+                registrar's key, which sends or relays it.
+            data: The octets the HMAC covers.
+
+        Returns:
+            The HMAC, as :meth:`HIPAssociation.compute_hmac` computes it.
+
+        Raises:
+            ProtocolError: If the packet does not flow through the registration, see
+                :meth:`matches`.
+
+        """
+        sender_hit, receiver_hit = _hit_value(sender, 'sender'), _hit_value(receiver, 'receiver')
+        if sender_hit == self.__requester__:
+            return self.__association__.compute_hmac(self.__requester__, data)
+        if receiver_hit == self.__requester__:
+            return self.__association__.compute_hmac(self.__registrar__, data)
+        raise ProtocolError(f'HIP: a packet from {ipaddress.IPv6Address(sender_hit)} to '
+                            f'{ipaddress.IPv6Address(receiver_hit)} does not flow through {self!r}')
+
+    ##########################################################################
+    # Data models.
+    ##########################################################################
+
+    def __init__(self, association: 'HIPAssociation', *,
+                 registrar: 'IPv6Address | str | int | bytes',
+                 reg_type: 'Iterable[Enum_Registration | int]') -> 'None':
+        if not isinstance(association, HIPAssociation):
+            raise ProtocolError(f'HIP: invalid association: {association!r} is no HIPAssociation')
+        self.__association__ = association
+
+        hits = (int(association.initiator), int(association.responder))
+        self.__registrar__ = _hit_value(registrar, 'registrar')
+        if self.__registrar__ not in hits:
+            raise ProtocolError(f'HIP: invalid registrar: {registrar!r} is neither HIT of '
+                                f'{association!r}')
+        self.__requester__ = hits[0] if hits[1] == self.__registrar__ else hits[1]
+
+        members = []  # type: list[Enum_Registration]
+        for value in reg_type:
+            member = None
+            if isinstance(value, int) and not isinstance(value, bool):
+                try:
+                    member = Enum_Registration.get(value)
+                except ValueError:
+                    pass
+            if member is None:
+                raise ProtocolError(f'HIP: invalid reg_type: {value!r} is no Registration Type')
+            members.append(member)
+        self.__reg_type__ = tuple(members)
+
+    def __repr__(self) -> 'str':
+        """Representation of the registration, free of any key material."""
+        return (f'<HIPRegistration requester={self.requester} registrar={self.registrar} '
+                f'reg_type={",".join(member.name for member in self.__reg_type__)}>')
+
+
 class HIPContext(ProtocolContext):
     """Caller supplied keys for verifying HIP's HMACs and signatures (:rfc:`7401#section-6.4`).
 
     Given one, :meth:`HIP.read` records the :class:`HIPAuthStatus` of each
-    ``HIP_MAC`` and ``HIP_MAC_2`` as its ``hmac_status``, and of each
-    ``HIP_SIGNATURE`` and ``HIP_SIGNATURE_2`` as its ``signature_status``, and
-    parses as it does without one.
+    ``HIP_MAC``, ``HIP_MAC_2``, ``RVS_HMAC`` and ``RELAY_HMAC`` as its
+    ``hmac_status``, and of each ``HIP_SIGNATURE`` and ``HIP_SIGNATURE_2`` as its
+    ``signature_status``, and parses as it does without one.
 
     Args:
-        *keys: :class:`HIPIdentity` and :class:`HIPAssociation` instances, the
-            first matching one used.
+        *keys: :class:`HIPIdentity`, :class:`HIPAssociation` and
+            :class:`HIPRegistration` instances: the first matching identity or
+            association is used, and each matching registration tried.
 
     Raises:
-        ProtocolError: If a key is neither.
+        ProtocolError: If a key is none of these.
 
     .. versionadded:: 1.9.0
+
+    .. versionchanged:: 1.10.0
+
+       Takes :class:`HIPRegistration` keys, for ``RVS_HMAC`` and ``RELAY_HMAC``
+       (:issue:`3187`).
 
     """
 
@@ -960,6 +1108,11 @@ class HIPContext(ProtocolContext):
         """Registered associations."""
         return tuple(self.__associations__)
 
+    @property
+    def registrations(self) -> 'tuple[HIPRegistration, ...]':
+        """Registered registrations with a rendezvous server or a relay."""
+        return tuple(self.__registrations__)
+
     ##########################################################################
     # Methods.
     ##########################################################################
@@ -969,20 +1122,22 @@ class HIPContext(ProtocolContext):
         """Index ID of the protocol this context applies to."""
         return ('HIP',)
 
-    def register(self, key: 'HIPIdentity | HIPAssociation') -> 'None':
+    def register(self, key: 'HIPIdentity | HIPAssociation | HIPRegistration') -> 'None':
         """Add a key to the context.
 
         Args:
-            key: A Host Identity or an association.
+            key: A Host Identity, an association or a registration.
 
         Raises:
-            ProtocolError: If ``key`` is neither.
+            ProtocolError: If ``key`` is none of these.
 
         """
         if isinstance(key, HIPIdentity):
             self.__identities__.append(key)
         elif isinstance(key, HIPAssociation):
             self.__associations__.append(key)
+        elif isinstance(key, HIPRegistration):
+            self.__registrations__.append(key)
         else:
             raise ProtocolError(f'HIP: not a HIP key: {key!r}')
 
@@ -1020,20 +1175,46 @@ class HIPContext(ProtocolContext):
                 return association
         return None
 
+    def match_registrations(self, sender: 'IPv6Address | str | int | bytes',
+                            receiver: 'IPv6Address | str | int | bytes', *,
+                            reg_type: 'Iterable[Enum_Registration | int]') -> 'tuple[HIPRegistration, ...]':  # pylint: disable=line-too-long
+        """Find every registration a packet may flow through.
+
+        A packet's HITs need not tell them apart: a registrar serving both its
+        Sender and its Receiver, or a requester holding several registrars, leaves
+        more than one.
+
+        Args:
+            sender: The packet's Sender's HIT.
+            receiver: Its Receiver's HIT.
+            reg_type: The Registration Types that may key it.
+
+        Returns:
+            Each registration granted one of ``reg_type`` that
+            :meth:`HIPRegistration.matches` the packet, in the order registered.
+
+        """
+        wanted = set(reg_type)
+        return tuple(registration for registration in self.__registrations__
+                     if wanted.intersection(registration.reg_type)
+                     and registration.matches(sender, receiver))
+
     ##########################################################################
     # Data models.
     ##########################################################################
 
-    def __init__(self, *keys: 'HIPIdentity | HIPAssociation') -> 'None':
+    def __init__(self, *keys: 'HIPIdentity | HIPAssociation | HIPRegistration') -> 'None':
         self.__identities__ = []  # type: list[HIPIdentity]
         self.__associations__ = []  # type: list[HIPAssociation]
+        self.__registrations__ = []  # type: list[HIPRegistration]
         for key in keys:
             self.register(key)
 
     def __repr__(self) -> 'str':
         """Representation of the context, free of any key material."""
         return (f'<HIPContext identities={len(self.__identities__)} '
-                f'associations={len(self.__associations__)}>')
+                f'associations={len(self.__associations__)} '
+                f'registrations={len(self.__registrations__)}>')
 
 
 ##############################################################################
@@ -1262,6 +1443,18 @@ class HIP(IPv6_Ext[Data_HIP, Schema_HIP], Internet[Data_HIP, Schema_HIP],
        :class:`HIPAuthStatus`, as the parameter's ``hmac_status`` or
        ``signature_status`` (:issue:`2939`).
 
+    .. versionchanged:: 1.10.0
+
+       * :meth:`read` also verifies ``RVS_HMAC`` (:rfc:`8004#section-4.2.1`) and
+         ``RELAY_HMAC`` (:rfc:`9028#section-5.8`), with the
+         :class:`HIPRegistration` keys of a :class:`HIPContext` (:issue:`3187`).
+       * A parameter whose ``Length`` is short of its fixed fields or leaves
+         part of a list entry, or a locator of a type and length
+         :rfc:`8046#section-4` gives no layout, is refused with a
+         :exc:`~pcapkit.utilities.exceptions.ProtocolError`, where each raised
+         a :exc:`~pcapkit.utilities.exceptions.FieldValueError`
+         (:issue:`3238`).
+
     """
 
     ##########################################################################
@@ -1428,8 +1621,9 @@ class HIP(IPv6_Ext[Data_HIP, Schema_HIP], Internet[Data_HIP, Schema_HIP],
 
         Returns:
             Parsed packet data. Given a :class:`HIPContext`, each ``HIP_MAC``,
-            ``HIP_MAC_2``, ``HIP_SIGNATURE`` and ``HIP_SIGNATURE_2`` records its
-            :class:`HIPAuthStatus`, see :meth:`_verify_hip_param`.
+            ``HIP_MAC_2``, ``RVS_HMAC``, ``RELAY_HMAC``, ``HIP_SIGNATURE`` and
+            ``HIP_SIGNATURE_2`` records its :class:`HIPAuthStatus`, see
+            :meth:`_verify_hip_param`.
 
         Raises:
             ProtocolError: If the packet is malformed. Parsed on its own, a
@@ -1752,6 +1946,15 @@ class HIP(IPv6_Ext[Data_HIP, Schema_HIP], Internet[Data_HIP, Schema_HIP],
         Raises:
             ProtocolError: if packet length threshold check failed
 
+        .. versionchanged:: 1.10.0
+
+           A parameter whose ``Length`` disagrees with its fields, which the
+           parameter list warns of and ends where that length says, is read
+           from its fields rather than refused, and its data keeps the octets
+           the length declares for the rebuild to write, through
+           :func:`~pcapkit.corekit.schema.declared_length.keep_declared`
+           (:issue:`3259`).
+
         """
         counter = 0                   # length of read parameters
         options = OrderedMultiDict()  # type: Parameter
@@ -1775,8 +1978,9 @@ class HIP(IPv6_Ext[Data_HIP, Schema_HIP], Internet[Data_HIP, Schema_HIP],
                 data.__update__([('padding', padding)])
 
             # record parameter data
-            options.add(dscp, data)
-            counter += len(schema)
+            declared = declared_octets(schema, parameter_length)
+            options.add(dscp, keep_declared(data, declared))
+            counter += len(schema) if declared is None else len(declared)
 
         # check threshold
         if counter != length:
@@ -1805,7 +2009,10 @@ class HIP(IPv6_Ext[Data_HIP, Schema_HIP], Internet[Data_HIP, Schema_HIP],
             ProtocolError: If the code of a ``(code, value)`` pair, or the key
                 of a parameter given as parsed data, is a name, a :obj:`bool` or
                 a code its field cannot carry, or if a parameter given as raw
-                octets is empty (:issue:`2723`).
+                octets is empty (:issue:`2723`); or, on a construction, if a
+                parameter's ``__declared__`` octets read as other fields than
+                its own, through
+                :func:`~pcapkit.corekit.schema.declared_length.check_declared`.
 
         """
         total_length = 0
@@ -1862,21 +2069,25 @@ class HIP(IPv6_Ext[Data_HIP, Schema_HIP], Internet[Data_HIP, Schema_HIP],
             else:
                 meth = name[1]
 
-            data = self._make_hip_param_data(meth, code, param, version=version)
-            data_packed = data.pack()
-
-            parameters_list.append(data)
-            total_length += len(data_packed)
+            # NOTE: One whose length disagreed with its fields is the octets that length declared (#3259),
+            # which a construction reads again, its verification outcomes aside (#3519).
+            declared = check_declared(
+                param, f'HIPv{version}: [ParamNo {code}]', functools.partial(self._reread_param, version=version),
+                lambda read, meth=meth, code=code: self._make_hip_param_data(meth, code, read, version=version).pack(),
+                outside=('hmac_status', 'signature_status'))
+            made = self._make_hip_param_data(meth, code, param, version=version) if declared is None else declared
+            parameters_list.append(made)
+            total_length += len(made) if isinstance(made, bytes) else len(made.pack())
         return parameters_list, total_length
 
     def _verify_hip_param(self, hip: 'Data_HIP', parameters: 'Parameter',
                           context: 'HIPContext') -> 'None':
         """Verify the HMAC and signature parameters (:rfc:`7401#section-6.4`).
 
-        Each ``HIP_MAC`` and ``HIP_MAC_2`` records its :class:`HIPAuthStatus` as
-        ``hmac_status``, and each ``HIP_SIGNATURE`` and ``HIP_SIGNATURE_2`` as
-        ``signature_status``. An outcome other than :attr:`~HIPAuthStatus.VALID`
-        and :attr:`~HIPAuthStatus.NO_KEY` warns with a
+        Each ``HIP_MAC``, ``HIP_MAC_2``, ``RVS_HMAC`` and ``RELAY_HMAC`` records its
+        :class:`HIPAuthStatus` as ``hmac_status``, and each ``HIP_SIGNATURE`` and
+        ``HIP_SIGNATURE_2`` as ``signature_status``. An outcome other than
+        :attr:`~HIPAuthStatus.VALID` and :attr:`~HIPAuthStatus.NO_KEY` warns with a
         :exc:`~pcapkit.utilities.warnings.ProtocolWarning`.
 
         Args:
@@ -1897,7 +2108,8 @@ class HIP(IPv6_Ext[Data_HIP, Schema_HIP], Internet[Data_HIP, Schema_HIP],
             if isinstance(param, Data_PuzzleParameter):
                 puzzle = start if puzzle is None else puzzle
                 continue
-            if isinstance(param, (Data_HIPMACParameter, Data_HIPMAC2Parameter)):
+            if isinstance(param, (Data_HIPMACParameter, Data_HIPMAC2Parameter,
+                                  Data_RVSHMACParameter, Data_RelayHMACParameter)):
                 field = 'hmac_status'
                 status, reason = unsupported or self._verify_hip_mac(hip, param, start, context)
             elif isinstance(param, (Data_HIPSignatureParameter, Data_HIPSignature2Parameter)):
@@ -1973,14 +2185,7 @@ class HIP(IPv6_Ext[Data_HIP, Schema_HIP], Internet[Data_HIP, Schema_HIP],
 
         Returns:
             Parsed parameter data.
-
-        Raises:
-            ProtocolError: If ``schema.len`` is **NOT** ``12``.
-
         """
-        if schema.len != 12:
-            raise ProtocolError(f'HIPv{version}: [ParamNo {schema.type}] invalid format')
-
         esp_info = Data_ESPInfoParameter(
             type=schema.type,
             critical=bool(schema.type & 0b1),
@@ -2020,12 +2225,10 @@ class HIP(IPv6_Ext[Data_HIP, Schema_HIP], Internet[Data_HIP, Schema_HIP],
             Parsed parameter data.
 
         Raises:
-            ProtocolError: If ``schema.len`` is **NOT** ``12``, or the parameter
-                is the HIPv1-only code ``128`` in a packet of another version.
+            ProtocolError: If the parameter is the HIPv1-only code ``128`` in a
+                packet of another version.
 
         """
-        if schema.len != 12:
-            raise ProtocolError(f'HIPv{version}: [ParamNo {schema.type}] invalid format')
         if schema.type == 128 and version != 1:
             raise ProtocolError(f'HIPv{version}: [ParamNo {schema.type}] invalid parameter')
 
@@ -2172,15 +2375,7 @@ class HIP(IPv6_Ext[Data_HIP, Schema_HIP], Internet[Data_HIP, Schema_HIP],
 
         Returns:
             Parsed parameter data.
-
-        Raises:
-            ProtocolError: If ``version`` is ``1`` and ``schema.len`` is **NOT**
-                ``12``.
-
         """
-        if version == 1 and schema.len != 12:
-            raise ProtocolError(f'HIPv{version}: [ParamNo {schema.type}] invalid format')
-
         _numk = schema.index
         _time = schema.lifetime
         _opak = schema.opaque
@@ -2232,17 +2427,7 @@ class HIP(IPv6_Ext[Data_HIP, Schema_HIP], Internet[Data_HIP, Schema_HIP],
 
         Returns:
             Parsed parameter data.
-
-        Raises:
-            ProtocolError: If ``version`` is ``1`` and ``schema.len`` is **NOT**
-                ``20``, or if ``schema.len - 4`` is odd.
-
         """
-        if version == 1 and schema.len != 20:
-            raise ProtocolError(f'HIPv{version}: [ParamNo {schema.type}] invalid format')
-        if (schema.len - 4) % 2 != 0:
-            raise ProtocolError(f'HIPv{version}: [ParamNo {schema.type}] invalid format')
-
         _numk = schema.index
         # :rfc:`7401#section-5.2.5` names this octet ``Reserved``, "zero when sent,
         # ignored when received", and only ``PUZZLE`` (:rfc:`7401#section-5.2.4`)
@@ -2300,14 +2485,7 @@ class HIP(IPv6_Ext[Data_HIP, Schema_HIP], Internet[Data_HIP, Schema_HIP],
 
         Returns:
             Parsed parameter data.
-
-        Raises:
-            ProtocolError: If ``schema.len`` is **NOT** ``4``.
-
         """
-        if schema.len != 4:
-            raise ProtocolError(f'HIPv{version}: [ParamNo {schema.type}] invalid format')
-
         _upid = schema.update_id
 
         seq = Data_SEQParameter(
@@ -2343,14 +2521,7 @@ class HIP(IPv6_Ext[Data_HIP, Schema_HIP], Internet[Data_HIP, Schema_HIP],
 
         Returns:
             Parsed parameter data.
-
-        Raises:
-            ProtocolError: If ``schema.len`` is **not** a multiple of ``4``.
-
         """
-        if schema.len % 4 != 0:
-            raise ProtocolError(f'HIPv{version}: [ParamNo {schema.type}] invalid format')
-
         ack = Data_ACKParameter(
             type=schema.type,
             critical=bool(schema.type & 0b1),
@@ -2463,24 +2634,46 @@ class HIP(IPv6_Ext[Data_HIP, Schema_HIP], Internet[Data_HIP, Schema_HIP],
             options: parsed HIP parameters
 
         Returns:
-            Parsed parameter data.
+            Parsed parameter data. Its ``suite_id`` holds the first six Suite
+            IDs, those a recipient accepts (:rfc:`5201#section-5.2.7`), and
+            ``excess`` the octets of the rest; under
+            :data:`~pcapkit.utilities.config.MIMIC` ``'wireshark'``,
+            ``suite_id`` holds every one, as :ref:`mimic-mode-hip` lists.
 
         Raises:
             ProtocolError: If the parameter is used in a version other than
-                HIPv1, or ``schema.len`` is **not** a multiple of ``2``.
+                HIPv1, or, on a construction, it holds more than six Suite IDs,
+                unless :data:`~pcapkit.utilities.config.MIMIC` names an engine
+                that accepts it.
+
+        Warns:
+            ProtocolWarning: If, on a parse or a rebuild, the parameter holds
+                more than six Suite IDs, unless
+                :data:`~pcapkit.utilities.config.MIMIC` names an engine that
+                accepts it.
+
+        .. versionchanged:: 1.10.0
+
+           ``suite_id`` holds the first six Suite IDs and ``excess`` the octets
+           of the rest, where it held every one, and more than six are warned
+           of through :func:`~pcapkit.utilities.conformance.nonconforming` and
+           refused on a construction (:issue:`3420`).
 
         """
         if version != 1:
             raise ProtocolError(f'HIPv{version}: [ParamNo {schema.type}] invalid parameter')
-        if schema.len % 2 != 0:
-            raise ProtocolError(f'HIPv{version}: [ParamNo {schema.type}] invalid format')
 
+        # A recipient accepts the first six Suite IDs and drops the rest (RFC 5201 s5.2.7),
+        # which ``excess`` keeps for the rebuild (#3420).
+        suites, excess = self._read_id_list(schema.suites, code=schema.type, version=version, name='Suite ID')
         hip_transform = Data_HIPTransformParameter(
             type=schema.type,
             critical=bool(schema.type & 0b1),
             length=parameter_total_len(schema.len),
-            suite_id=tuple(schema.suites),
+            suite_id=suites,
         )
+        if excess:
+            hip_transform.__update__([('excess', excess)])
         return hip_transform
 
     def _read_param_hip_cipher(self, schema: 'Schema_HIPCipherParameter', *, version: 'int',
@@ -2507,31 +2700,46 @@ class HIP(IPv6_Ext[Data_HIP, Schema_HIP], Internet[Data_HIP, Schema_HIP],
             options: parsed HIP parameters
 
         Returns:
-            Parsed parameter data.
+            Parsed parameter data. Its ``cipher_id`` holds the first six Cipher
+            IDs, those a recipient accepts (:rfc:`7401#section-5.2.8`), and
+            ``excess`` the octets of the rest; under
+            :data:`~pcapkit.utilities.config.MIMIC` ``'wireshark'``,
+            ``cipher_id`` holds every one, as :ref:`mimic-mode-hip` lists.
 
         Raises:
-            ProtocolError: If the parameter is used in HIPv1, or ``schema.len`` is
-                **not** a multiple of ``2``.
+            ProtocolError: If the parameter is used in HIPv1, or, on a
+                construction, it holds more than six Cipher IDs, unless
+                :data:`~pcapkit.utilities.config.MIMIC` names an engine that
+                accepts it.
+
+        Warns:
+            ProtocolWarning: If, on a parse or a rebuild, the parameter holds
+                more than six Cipher IDs, unless
+                :data:`~pcapkit.utilities.config.MIMIC` names an engine that
+                accepts it.
+
+        .. versionchanged:: 1.10.0
+
+           The Cipher IDs past the sixth are kept as ``excess``, where they were
+           dropped, and more than six are warned of through
+           :func:`~pcapkit.utilities.conformance.nonconforming` and refused on
+           a construction (:issue:`3413`).
 
         """
         if version == 1:
             raise ProtocolError(f'HIPv{version}: [ParamNo {schema.type}] invalid parameter')
-        if schema.len % 2 != 0:
-            raise ProtocolError(f'HIPv{version}: [ParamNo {schema.type}] invalid format')
 
-        # NOTE: A recipient accepts the first six Cipher IDs and drops the rest
-        # [:rfc:`7401#section-5.2.8`].
-        ciphers = schema.ciphers
-        if len(ciphers) > 6:
-            warn(f'HIPv{version}: [ParamNo {schema.type}] invalid format', ProtocolWarning)
-            ciphers = ciphers[:6]
-
+        # A sender sends at most six Cipher IDs, and a recipient accepts the first six and drops
+        # the rest (RFC 7401 s5.2.8), which ``excess`` keeps for the rebuild (#3413).
+        ciphers, excess = self._read_id_list(schema.ciphers, code=schema.type, version=version, name='Cipher ID')
         hip_cipher = Data_HIPCipherParameter(
             type=schema.type,
             critical=bool(schema.type & 0b1),
             length=parameter_total_len(schema.len),
-            cipher_id=tuple(ciphers),
+            cipher_id=ciphers,
         )
+        if excess:
+            hip_cipher.__update__([('excess', excess)])
         return hip_cipher
 
     def _read_param_nat_traversal_mode(self, schema: 'Schema_NATTraversalModeParameter', *, version: 'int',  # pylint: disable=unused-argument
@@ -2560,22 +2768,43 @@ class HIP(IPv6_Ext[Data_HIP, Schema_HIP], Internet[Data_HIP, Schema_HIP],
             options: parsed HIP parameters
 
         Returns:
-            Parsed parameter data.
+            Parsed parameter data. Its ``mode_id`` holds the first six Mode IDs,
+            those a recipient accepts (:rfc:`5770#section-5.4`), and ``excess``
+            the octets of the rest; under
+            :data:`~pcapkit.utilities.config.MIMIC` ``'wireshark'``,
+            ``mode_id`` holds every one, as :ref:`mimic-mode-hip` lists.
 
         Raises:
-            ProtocolError: If ``schema.len`` is **not** a multiple of ``2``.
+            ProtocolError: If, on a construction, the parameter holds more than
+                six Mode IDs, unless :data:`~pcapkit.utilities.config.MIMIC`
+                names an engine that accepts it.
+
+        Warns:
+            ProtocolWarning: If, on a parse or a rebuild, the parameter holds
+                more than six Mode IDs, unless
+                :data:`~pcapkit.utilities.config.MIMIC` names an engine that
+                accepts it.
+
+        .. versionchanged:: 1.10.0
+
+           ``mode_id`` holds the first six Mode IDs and ``excess`` the octets of
+           the rest, where it held every one, and more than six are warned of
+           through :func:`~pcapkit.utilities.conformance.nonconforming` and
+           refused on a construction (:issue:`3420`).
 
         """
-        if schema.len % 2 != 0:
-            raise ProtocolError(f'HIPv{version}: [ParamNo {schema.type}] invalid format')
-
+        # A recipient accepts the first six Mode IDs and drops the rest (RFC 5770 s5.4),
+        # which ``excess`` keeps for the rebuild (#3420).
+        modes, excess = self._read_id_list(schema.modes, code=schema.type, version=version, name='Mode ID')
         nat_traversal_mode = Data_NATTraversalModeParameter(
             type=schema.type,
             critical=bool(schema.type & 0b1),
             length=parameter_total_len(schema.len),
             reserved=schema.reserved,
-            mode_id=tuple(schema.modes),
+            mode_id=modes,
         )
+        if excess:
+            nat_traversal_mode.__update__([('excess', excess)])
         return nat_traversal_mode
 
     def _read_param_transaction_pacing(self, schema: 'Schema_TransactionPacingParameter', *, version: 'int',  # pylint: disable=unused-argument
@@ -2601,14 +2830,7 @@ class HIP(IPv6_Ext[Data_HIP, Schema_HIP], Internet[Data_HIP, Schema_HIP],
 
         Returns:
             Parsed parameter data.
-
-        Raises:
-            ProtocolError: If ``schema.len`` is **NOT** ``4``.
-
         """
-        if schema.len != 4:
-            raise ProtocolError(f'HIPv{version}: [ParamNo {schema.type}] invalid format')
-
         transaction_pacing = Data_TransactionPacingParameter(
             type=schema.type,
             critical=bool(schema.type & 0b1),
@@ -3071,14 +3293,7 @@ class HIP(IPv6_Ext[Data_HIP, Schema_HIP], Internet[Data_HIP, Schema_HIP],
 
         Returns:
             Parsed parameter data.
-
-        Raises:
-            ProtocolError: If ``schema.len`` is **NOT** ``20``.
-
         """
-        if schema.len != 20:
-            raise ProtocolError(f'HIPv{version}: [ParamNo {schema.type}] invalid format')
-
         reg_from = Data_RegFromParameter(
             type=schema.type,
             critical=bool(schema.type & 0b1),
@@ -3150,14 +3365,11 @@ class HIP(IPv6_Ext[Data_HIP, Schema_HIP], Internet[Data_HIP, Schema_HIP],
             Parsed parameter data.
 
         Raises:
-            ProtocolError: If the parameter is used in HIPv1, or ``schema.len`` is
-                **not** a multiple of ``2``.
+            ProtocolError: If the parameter is used in HIPv1.
 
         """
         if version == 1:
             raise ProtocolError(f'HIPv{version}: [ParamNo {schema.type}] invalid parameter')
-        if schema.len % 2 != 0:
-            raise ProtocolError(f'HIPv{version}: [ParamNo {schema.type}] invalid format')
 
         transport_format_list = Data_TransportFormatListParameter(
             type=schema.type,
@@ -3193,21 +3405,37 @@ class HIP(IPv6_Ext[Data_HIP, Schema_HIP], Internet[Data_HIP, Schema_HIP],
             options: parsed HIP parameters
 
         Returns:
-            Parsed parameter data.
+            Parsed parameter data. Its ``suite_id`` holds every Suite ID, as a
+            recipient handles more than six (:rfc:`7402#section-5.1.2`).
 
         Raises:
-            ProtocolError: If ``schema.len`` is **not** a multiple of ``2``.
+            ProtocolError: If, on a construction, the parameter holds more than
+                six Suite IDs, unless :data:`~pcapkit.utilities.config.MIMIC`
+                names an engine that accepts it.
+
+        Warns:
+            ProtocolWarning: If, on a parse or a rebuild, the parameter holds
+                more than six Suite IDs, unless
+                :data:`~pcapkit.utilities.config.MIMIC` names an engine that
+                accepts it.
+
+        .. versionchanged:: 1.10.0
+
+           More than six Suite IDs are warned of through
+           :func:`~pcapkit.utilities.conformance.nonconforming` and refused on a
+           construction (:issue:`3420`).
 
         """
-        if schema.len % 2 != 0:
-            raise ProtocolError(f'HIPv{version}: [ParamNo {schema.type}] invalid format')
-
+        # A sender sends at most six Suite IDs, and a recipient handles more (RFC 7402 s5.1.2),
+        # so none is dropped (#3420).
+        suites, _ = self._read_id_list(schema.suites, code=schema.type, version=version, name='Suite ID',
+                                       drop=False)
         esp_transform = Data_ESPTransformParameter(
             type=schema.type,
             critical=bool(schema.type & 0b1),
             length=parameter_total_len(schema.len),
             reserved=schema.reserved,
-            suite_id=tuple(schema.suites),
+            suite_id=suites,
         )
         return esp_transform
 
@@ -3234,14 +3462,7 @@ class HIP(IPv6_Ext[Data_HIP, Schema_HIP], Internet[Data_HIP, Schema_HIP],
 
         Returns:
             Parsed parameter data.
-
-        Raises:
-            ProtocolError: If ``schema.len`` is **NOT** ``4``.
-
         """
-        if schema.len != 4:
-            raise ProtocolError(f'HIPv{version}: [ParamNo {schema.type}] invalid format')
-
         seq_data = Data_SeqDataParameter(
             type=schema.type,
             critical=bool(schema.type & 0b1),
@@ -3274,14 +3495,7 @@ class HIP(IPv6_Ext[Data_HIP, Schema_HIP], Internet[Data_HIP, Schema_HIP],
 
         Returns:
             Parsed parameter data.
-
-        Raises:
-            ProtocolError: If ``schema.len`` is **not** a multiple of ``4``.
-
         """
-        if schema.len % 4 != 0:
-            raise ProtocolError(f'HIPv{version}: [ParamNo {schema.type}] invalid format')
-
         ack_data = Data_AckDataParameter(
             type=schema.type,
             critical=bool(schema.type & 0b1),
@@ -3447,13 +3661,7 @@ class HIP(IPv6_Ext[Data_HIP, Schema_HIP], Internet[Data_HIP, Schema_HIP],
         Returns:
             Parsed parameter data.
 
-        Raises:
-            ProtocolError: If the parameter is malformed.
-
         """
-        if (schema.len - 4) % 16 != 0:
-            raise ProtocolError(f'HIPv{version}: [ParamNo {schema.type}] invalid format')
-
         route_dst = Data_RouteDstParameter(
             type=schema.type,
             critical=bool(schema.type & 0b1),
@@ -3495,14 +3703,7 @@ class HIP(IPv6_Ext[Data_HIP, Schema_HIP], Internet[Data_HIP, Schema_HIP],
 
         Returns:
             Parsed parameter data.
-
-        Raises:
-            ProtocolError: If ``schema.len`` is **not** a multiple of ``2``.
-
         """
-        if schema.len % 2 != 0:
-            raise ProtocolError(f'HIPv{version}: [ParamNo {schema.type}] invalid format')
-
         hip_transport_mode = Data_HIPTransportModeParameter(
             type=schema.type,
             critical=bool(schema.type & 0b1),
@@ -3752,14 +3953,7 @@ class HIP(IPv6_Ext[Data_HIP, Schema_HIP], Internet[Data_HIP, Schema_HIP],
 
         Returns:
             Parsed parameter data.
-
-        Raises:
-            ProtocolError: If ``schema.len`` is **NOT** ``20``.
-
         """
-        if schema.len != 20:
-            raise ProtocolError(f'HIPv{version}: [ParamNo {schema.type}] invalid format')
-
         address = ipaddress.ip_address(schema.address)
         schema.address = address  # type: ignore[assignment]
 
@@ -3802,14 +3996,7 @@ class HIP(IPv6_Ext[Data_HIP, Schema_HIP], Internet[Data_HIP, Schema_HIP],
 
         Returns:
             Parsed parameter data.
-
-        Raises:
-            ProtocolError: If ``schema.len`` is **NOT** ``20``.
-
         """
-        if schema.len != 20:
-            raise ProtocolError(f'HIPv{version}: [ParamNo {schema.type}] invalid format')
-
         address = ipaddress.ip_address(schema.address)
         schema.address = address  # type: ignore[assignment]
 
@@ -3847,14 +4034,7 @@ class HIP(IPv6_Ext[Data_HIP, Schema_HIP], Internet[Data_HIP, Schema_HIP],
 
         Returns:
             Parsed parameter data.
-
-        Raises:
-            ProtocolError: If ``schema.len`` is **NOT** ``4``.
-
         """
-        if schema.len != 4:
-            raise ProtocolError(f'HIPv{version}: [ParamNo {schema.type}] invalid format')
-
         overlay_ttl = Data_OverlayTTLParameter(
             type=schema.type,
             critical=bool(schema.type & 0b1),
@@ -3903,13 +4083,7 @@ class HIP(IPv6_Ext[Data_HIP, Schema_HIP], Internet[Data_HIP, Schema_HIP],
         Returns:
             Parsed parameter data.
 
-        Raises:
-            ProtocolError: If the parameter is malformed.
-
         """
-        if (schema.len - 4) % 16 != 0:
-            raise ProtocolError(f'HIPv{version}: [ParamNo {schema.type}] invalid format')
-
         route_via = Data_RouteViaParameter(
             type=schema.type,
             critical=bool(schema.type & 0b1),
@@ -3950,14 +4124,7 @@ class HIP(IPv6_Ext[Data_HIP, Schema_HIP], Internet[Data_HIP, Schema_HIP],
 
         Returns:
             Parsed parameter data.
-
-        Raises:
-            ProtocolError: If ``schema.len`` is **NOT** ``16``.
-
         """
-        if schema.len != 16:
-            raise ProtocolError(f'HIPv{version}: [ParamNo {schema.type}] invalid format')
-
         from_ = Data_FromParameter(
             type=schema.type,
             critical=bool(schema.type & 0b1),
@@ -4035,14 +4202,7 @@ class HIP(IPv6_Ext[Data_HIP, Schema_HIP], Internet[Data_HIP, Schema_HIP],
 
         Returns:
             Parsed parameter data.
-
-        Raises:
-            ProtocolError: If ``schema.len`` is **not** a multiple of ``16``.
-
         """
-        if schema.len % 16 != 0:
-            raise ProtocolError(f'HIPv{version}: [ParamNo {schema.type}] invalid format')
-
         via_rvs = Data_ViaRVSParameter(
             type=schema.type,
             critical=bool(schema.type & 0b1),
@@ -4643,8 +4803,20 @@ class HIP(IPv6_Ext[Data_HIP, Schema_HIP], Internet[Data_HIP, Schema_HIP],
             HIP parameter schema.
 
         Raises:
-            ProtocolError: The parameter is **NOT** supported outside HIPv1, or
-                an entry of ``suites`` is a name or does not fit its field.
+            ProtocolError: The parameter is **NOT** supported outside HIPv1, an
+                entry of ``suites`` is a name or does not fit its field, or the
+                ``excess`` of ``param`` is not bytes, or not whole Suite IDs
+                past six.
+
+        Note:
+            More than six Suite IDs are not refused here but by
+            :meth:`_read_param_hip_transform`, so that a rebuild of parsed data
+            writes them back.
+
+        .. versionchanged:: 1.10.0
+
+           Writes the ``excess`` of ``param`` back after its ``suite_id``
+           (:issue:`3420`).
 
         """
         # ``HIP_TRANSFORM`` is :rfc:`5201#section-5.2.7` only -- :rfc:`7401`
@@ -4656,7 +4828,10 @@ class HIP(IPv6_Ext[Data_HIP, Schema_HIP], Internet[Data_HIP, Schema_HIP],
             raise ProtocolError(f'HIPv{version}: [ParamNo {code}] invalid parameter')
 
         if param is not None:
-            suite_id = cast('list[Enum_Suite]', param.suite_id)
+            suite_id = cast('list[Enum_Suite]', self._make_id_list(
+                param.suite_id, getattr(param, 'excess', b''), Enum_Suite,
+                code=code, version=version, name='Suite ID',
+            ))
         else:
             suite_id = [self._make_index(suite, Enum_Suite, bits=16, name='suite ID',
                                          alias=f'HIPv{version}')
@@ -4685,15 +4860,30 @@ class HIP(IPv6_Ext[Data_HIP, Schema_HIP], Internet[Data_HIP, Schema_HIP],
             HIP parameter schema.
 
         Raises:
-            ProtocolError: The parameter is **NOT** supported in HIPv1, or an
-                entry of ``ciphers`` is a name or does not fit its field.
+            ProtocolError: The parameter is **NOT** supported in HIPv1, an
+                entry of ``ciphers`` is a name or does not fit its field, or
+                the ``excess`` of ``param`` is not bytes, or not whole Cipher
+                IDs past six.
+
+        Note:
+            More than six Cipher IDs are not refused here but by
+            :meth:`_read_param_hip_cipher`, so that a rebuild of parsed data
+            writes them back.
+
+        .. versionchanged:: 1.10.0
+
+           Writes the ``excess`` of ``param`` back after its ``cipher_id``
+           (:issue:`3413`).
 
         """
         if version == 1:
             raise ProtocolError(f'HIPv{version}: [ParamNo {code}] invalid parameter')
 
         if param is not None:
-            cipher_id = cast('list[Enum_Cipher]', param.cipher_id)
+            cipher_id = cast('list[Enum_Cipher]', self._make_id_list(
+                param.cipher_id, getattr(param, 'excess', b''), Enum_Cipher,
+                code=code, version=version, name='Cipher ID',
+            ))
         else:
             cipher_id = [self._make_index(cipher, Enum_Cipher, bits=16, name='cipher ID',
                                           alias=f'HIPv{version}')
@@ -4725,12 +4915,26 @@ class HIP(IPv6_Ext[Data_HIP, Schema_HIP], Internet[Data_HIP, Schema_HIP],
 
         Raises:
             ProtocolError: If an entry of ``modes`` is a name or does not fit
-                its field, or ``reserved`` is not two octets.
+                its field, ``reserved`` is not two octets, or the ``excess`` of
+                ``param`` is not bytes, or not whole Mode IDs past six.
+
+        Note:
+            More than six Mode IDs are not refused here but by
+            :meth:`_read_param_nat_traversal_mode`, so that a rebuild of parsed
+            data writes them back.
+
+        .. versionchanged:: 1.10.0
+
+           Writes the ``excess`` of ``param`` back after its ``mode_id``
+           (:issue:`3420`).
 
         """
         if param is not None:
             reserved = getattr(param, 'reserved', b'\x00\x00')
-            mode_id = cast('list[Enum_NATTraversal]', param.mode_id)
+            mode_id = cast('list[Enum_NATTraversal]', self._make_id_list(
+                param.mode_id, getattr(param, 'excess', b''), Enum_NATTraversal,
+                code=code, version=version, name='Mode ID',
+            ))
         else:
             mode_id = [self._make_index(mode, Enum_NATTraversal, bits=16, name='mode ID',
                                         alias=f'HIPv{version}')
@@ -5463,6 +5667,11 @@ class HIP(IPv6_Ext[Data_HIP, Schema_HIP], Internet[Data_HIP, Schema_HIP],
         Raises:
             ProtocolError: If an entry of ``suites`` is a name or does not fit
                 its field, or ``reserved`` is not two octets.
+
+        Note:
+            More than six Suite IDs are not refused here but by
+            :meth:`_read_param_esp_transform`, so that a rebuild of parsed data
+            writes them back.
 
         """
         if param is not None:
@@ -6580,24 +6789,121 @@ class HIP(IPv6_Ext[Data_HIP, Schema_HIP], Internet[Data_HIP, Schema_HIP],
                                 f'{id_len} octets cannot hold {identifier!r}')
         return id_len
 
+    @staticmethod
+    def _read_id_list(ids: 'list[Any]', *, code: 'Enum_Parameter', version: 'int', name: 'str',
+                      drop: 'bool' = True) -> 'tuple[tuple[Any, ...], bytes]':
+        """Read the IDs of a list whose sender sends at most six.
+
+        A sender of a ``HIP_CIPHER`` (:rfc:`7401#section-5.2.8`), a
+        ``HIP_TRANSFORM`` (:rfc:`5201#section-5.2.7`), a
+        ``NAT_TRAVERSAL_MODE`` (:rfc:`5770#section-5.4`) or an
+        ``ESP_TRANSFORM`` (:rfc:`7402#section-5.1.2`) sends at most six IDs.
+        A recipient of the first three accepts the first six and drops the
+        rest, and one of an ``ESP_TRANSFORM`` handles them all.
+
+        Args:
+            ids: every ID the parameter's ``Length`` holds
+            code: parameter code
+            version: HIP protocol version
+            name: what one ID is called, as ``'Cipher ID'``
+            drop: whether a recipient drops the IDs past the sixth
+
+        Returns:
+            The IDs kept, the first six where a recipient drops the rest, unless
+            :data:`~pcapkit.utilities.config.MIMIC` is ``'wireshark'``, and the
+            octets of the IDs past them, empty where none is dropped.
+
+        Raises:
+            ProtocolError: If, on a construction, ``ids`` holds more than six,
+                unless :data:`~pcapkit.utilities.config.MIMIC` names an engine
+                that accepts it.
+
+        Warns:
+            ProtocolWarning: If, on a parse or a rebuild, ``ids`` holds more
+                than six, unless :data:`~pcapkit.utilities.config.MIMIC` names
+                an engine that accepts it.
+
+        .. versionadded:: 1.10.0
+
+        """
+        wireshark = config.MIMIC == 'wireshark'
+        if len(ids) > ID_LIST_LIMIT:
+            # NOTE: Wireshark's ``dissect_hip_tlv`` lists every ID a Length holds, and counts none.
+            nonconforming(f'HIPv{version}: [ParamNo {code}] invalid format: {len(ids)} {name}s, '
+                          f'more than {ID_LIST_LIMIT}', mimic='accept' if wireshark else None)
+        if not drop or wireshark:
+            return tuple(ids), b''
+        return (tuple(ids[:ID_LIST_LIMIT]),
+                b''.join(int(item).to_bytes(2, 'big') for item in ids[ID_LIST_LIMIT:]))
+
+    @staticmethod
+    def _make_id_list(ids: 'tuple[Any, ...]', excess: 'Any', namespace: 'Callable[[int], Any]', *,
+                      code: 'Enum_Parameter', version: 'int', name: 'str') -> 'tuple[Any, ...]':
+        """Make the IDs of a list whose sender sends at most six, from parsed data.
+
+        Args:
+            ids: the IDs :meth:`_read_id_list` kept
+            excess: the octets of the IDs past the sixth, which it kept as the
+                parameter's ``excess``
+            namespace: the enumeration of an ID
+            code: parameter code
+            version: HIP protocol version
+            name: what one ID is called, as ``'Cipher ID'``
+
+        Returns:
+            ``ids``, then each ID of ``excess``.
+
+        Raises:
+            ProtocolError: If ``excess`` is not bytes, or not whole IDs past six.
+
+        .. versionadded:: 1.10.0
+
+        """
+        if not isinstance(excess, (bytes, bytearray)):
+            raise ProtocolError(f'HIPv{version}: [ParamNo {code}] invalid excess: '
+                                f'must be bytes, not {excess!r}')
+        if excess and (len(excess) % 2 or len(ids) != ID_LIST_LIMIT):
+            raise ProtocolError(f'HIPv{version}: [ParamNo {code}] invalid excess: must be whole {name}s '
+                                f'past {ID_LIST_LIMIT}, not {len(excess)} octet(s) past {len(ids)}')
+        return (*ids, *(namespace(int.from_bytes(excess[index:index + 2], 'big'))
+                        for index in range(0, len(excess), 2)))
+
     def _verify_hip_mac(self, hip: 'Data_HIP',
-                        param: 'Data_HIPMACParameter | Data_HIPMAC2Parameter', offset: 'int',
+                        param: 'Data_HIPMACParameter | Data_HIPMAC2Parameter | Data_RVSHMACParameter | Data_RelayHMACParameter',  # pylint: disable=line-too-long
+                        offset: 'int',
                         context: 'HIPContext') -> 'tuple[HIPAuthStatus, Optional[str]]':
-        """Verify a ``HIP_MAC`` or ``HIP_MAC_2`` parameter (:rfc:`7401#section-6.4.1`).
+        """Verify a ``HIP_MAC``, ``HIP_MAC_2``, ``RVS_HMAC`` or ``RELAY_HMAC`` parameter.
+
+        Each covers the header and the parameters before it, as :meth:`_auth_scope`
+        builds them, and ``HIP_MAC_2`` the Responder's ``HOST_ID`` after them
+        (:rfc:`7401#section-6.4.1`). ``RVS_HMAC`` (:rfc:`8004#section-4.2.1`) and
+        ``RELAY_HMAC`` (:rfc:`9028#section-5.8`) are ``HIP_MAC`` under another type
+        and key.
 
         Args:
             hip: Parsed header.
             param: The parameter.
             offset: Its offset in the header.
-            context: The keys to verify with: the association of the packet's HITs,
-                and for ``HIP_MAC_2`` the Host Identity of its sender, the Responder.
+            context: The keys to verify with: for ``RVS_HMAC`` and ``RELAY_HMAC`` each
+                registration the packet may flow through, of a Registration Type
+                :data:`~pcapkit.protocols.internet.hip.const.REGISTRATION_HMAC` lists;
+                otherwise the association of the packet's HITs, and for
+                ``HIP_MAC_2`` the Host Identity of its sender, the Responder.
 
         Returns:
-            The outcome, and why it warns, if it does.
+            The outcome, and why it warns, if it does: :attr:`~HIPAuthStatus.VALID`
+            if any of the keys verifies the HMAC, and :attr:`~HIPAuthStatus.INVALID`
+            if none does.
 
         """
-        association = context.match_association(hip.shit, hip.rhit)
-        if association is None:
+        if isinstance(param, (Data_RVSHMACParameter, Data_RelayHMACParameter)):
+            keys = context.match_registrations(
+                hip.shit, hip.rhit, reg_type=REGISTRATION_HMAC[param.type],
+            )  # type: tuple[HIPAssociation | HIPRegistration, ...]
+        else:
+            association = context.match_association(hip.shit, hip.rhit)
+            keys = () if association is None else (association,)
+        if not keys:
             return HIPAuthStatus.NO_KEY, None
 
         host_id = b''
@@ -6613,8 +6919,13 @@ class HIP(IPv6_Ext[Data_HIP, Schema_HIP], Internet[Data_HIP, Schema_HIP],
         scope = self._auth_scope(offset, host_id)
         if scope is None:
             return HIPAuthStatus.INVALID, 'the Header Length cannot count what the HMAC covers'
-        if compare_digest(association.compute_hmac(hip.shit, scope), param.hmac):
-            return HIPAuthStatus.VALID, None
+        for key in keys:
+            if isinstance(key, HIPRegistration):
+                digest = key.compute_hmac(hip.shit, hip.rhit, scope)
+            else:
+                digest = key.compute_hmac(hip.shit, scope)
+            if compare_digest(digest, param.hmac):
+                return HIPAuthStatus.VALID, None
         return HIPAuthStatus.INVALID, 'the HMAC does not verify'
 
     def _verify_hip_signature(self, hip: 'Data_HIP',
@@ -6698,3 +7009,23 @@ class HIP(IPv6_Ext[Data_HIP, Schema_HIP], Internet[Data_HIP, Schema_HIP],
             status = verify_checksum(self.alias, self._data, self._info.chksum, length=self.length,
                                      prefix=_PSEUDO_HEADER.klass(pseudo, self.length))
         self._info.__update__(checksum_status=status)
+
+    def _reread_param(self, octets: 'bytes', *, version: 'int') -> 'Optional[Data_Parameter]':
+        """Read the octets of one parameter as an I1 packet holding them alone reads them.
+
+        Args:
+            octets: Octets of the parameter.
+            version: HIP protocol version.
+
+        Returns:
+            The first parameter they read as, or :data:`None` where they
+            read as none.
+
+        .. versionadded:: 1.10.0
+
+        """
+        # NOTE: Written out, as a packet is built from its fields; the next header is No Next Header.
+        area = octets + bytes(pad_length(len(octets), 8))
+        packet = type(self)(bytes([59, octets_to_ext_len(40 + len(area)), 1, version << 4 | 1]) + bytes(36) + area,
+                            extension=True)
+        return next((param for _, param in packet.info.parameters.items(multi=True)), None)

@@ -12,8 +12,7 @@
 
 Every case builds its own octets in memory and reads no capture.
 
-:mod:`pcapkit` is imported inside each test, after
-:func:`~tests._support.reimport_once_per_class`, not at module load, so that a
+:mod:`pcapkit` is imported inside each test, not at module load, so that a
 module that purged it earlier does not leave these tests holding stale classes.
 
 """
@@ -21,7 +20,6 @@ module that purged it earlier does not leave these tests holding stale classes.
 import unittest
 from typing import TYPE_CHECKING
 
-from tests._support import reimport_once_per_class
 from tests.protocols.misc._pcapng import make_context
 
 if TYPE_CHECKING:
@@ -35,9 +33,6 @@ H = bytes.fromhex
 
 class PCAPNGTestCase(unittest.TestCase):
     """Helpers that parse and rebuild one PCAP-NG block."""
-
-    def setUp(self) -> None:
-        reimport_once_per_class(self)
 
     #: A one-section little-endian context with one Ethernet interface; ``snaplen`` its snapshot length.
     _context = staticmethod(make_context)
@@ -132,12 +127,12 @@ class TestPCAPNGLengths(PCAPNGTestCase):
         self.assertEqual(frame.info.cap_len, 8)
         self.assertEqual(frame.info.len, 16)
 
-    def test_custom_option_shorter_than_pen_is_rejected(self) -> None:
+    def test_custom_option_shorter_than_pen_is_read_short(self) -> None:
         """#1284: Option Length 3 cannot hold the 4-octet PEN.
 
-        Its PEN and padding run past the eight-octet option area, so the area
-        is kept as captured rather than read as an option (#1325), and the
-        block rebuilds byte for byte.
+        The option area reports a Length ending inside the option's fields and
+        reads it short, rather than keeping the area as captured (#3258), and
+        the block rebuilds byte for byte.
         """
         import warnings
 
@@ -146,8 +141,9 @@ class TestPCAPNGLengths(PCAPNGTestCase):
         with warnings.catch_warnings():
             warnings.simplefilter('ignore')
             block = self._parse(octets).info
-            self.assertEqual(len(block.options), 0)
-            self.assertEqual(block.options_raw, H('ad0b0300 61626300'))
+            option, = block.options.values()
+            self.assertEqual((option.length, option['__declared__']), (3, H('ad0b0300 61626300')))
+            self.assertIsNone(getattr(block, 'options_raw', None))
             self.assertRebuilds(octets)
 
 

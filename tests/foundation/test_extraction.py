@@ -13,7 +13,7 @@ import unittest
 import warnings
 from unittest import mock
 
-from tests._support import reimport_once_per_class, sample_path
+from tests._support import HAS_DPKT, reimport_once_per_class, sample_path
 
 #: Test tier (#1958): the representative smoke slice for its package's main parse and
 #: build paths.
@@ -21,10 +21,6 @@ __tier__ = 'ALL'
 
 RUNTIME_DEPS = ('tbtrim', 'aenum', 'chardet', 'dictdumper')
 HAS_RUNTIME = all(importlib.util.find_spec(name) is not None for name in RUNTIME_DEPS)
-#: Whether the optional DPKT engine can be selected. It is an extra
-#: (``pypcapkit[DPKT]``), absent from a plain ``[test]`` install, so the end-to-end
-#: case below skips rather than fails on a fresh clone.
-HAS_DPKT = importlib.util.find_spec('dpkt') is not None
 
 
 class ClosableBytesIO(io.BytesIO):
@@ -87,8 +83,6 @@ class FakeEngine:
 @unittest.skipUnless(HAS_RUNTIME, 'runtime dependencies not installed')
 class ExtractorTests(unittest.TestCase):
     def setUp(self) -> None:
-        reimport_once_per_class(self)
-
         from pcapkit.foundation.extraction import Extractor
 
         # Several tests here register into the registries for real --
@@ -1295,7 +1289,9 @@ class DictFrameTraceEndToEndTests(unittest.TestCase):
     """
 
     def setUp(self) -> None:
-        reimport_once_per_class(self)
+        # Extracting resolves the descriptors in Extractor.__traceflow__ in place; a private
+        # import, put back on restore, keeps the shared ones lazy.
+        reimport_once_per_class(self, restore=True)
 
     @unittest.skipUnless(HAS_DPKT, 'dpkt not installed')
     def test_dpkt_traced_extraction_writes_pcap_flows(self) -> None:

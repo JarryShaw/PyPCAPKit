@@ -32,6 +32,7 @@ Octets      Bits        Name                    Description
 """
 import collections
 import datetime
+import functools
 import ipaddress
 import math
 from typing import TYPE_CHECKING, cast, overload
@@ -89,6 +90,7 @@ from pcapkit.const.reg.transtype import TransType as Enum_TransType
 from pcapkit.corekit.enum import EnumLookup
 from pcapkit.corekit.module import ModuleDescriptor
 from pcapkit.corekit.multidict import OrderedMultiDict
+from pcapkit.corekit.schema.declared_length import check_declared, declared_octets, keep_declared
 from pcapkit.corekit.schema.ext_len import ext_len_to_octets, octets_to_ext_len
 from pcapkit.corekit.schema.ipaddress import parse_ip_address
 from pcapkit.corekit.schema.padding import pad_length
@@ -501,10 +503,13 @@ from pcapkit.protocols.internet.mh.schema import \
 from pcapkit.protocols.internet.mh.schema import \
     UpdateNotificationMessage as Schema_UpdateNotificationMessage
 from pcapkit.protocols.internet.mh.schema import VendorSpecificOption as Schema_VendorSpecificOption
+from pcapkit.protocols.internet.mh.schema import (extension_length, fid_suboption_length,
+                                                  option_length, suboption_length)
 from pcapkit.protocols.misc.no_payload.protocol import NoPayload
 from pcapkit.protocols.protocol import ProtocolBase
 from pcapkit.protocols.schema import Schema
 from pcapkit.utilities import config
+from pcapkit.utilities.conformance import anomalous, nonconforming
 from pcapkit.utilities.datetime import fromtimestamp, totimestamp
 from pcapkit.utilities.exceptions import (BaseError, CaughtByCaller, EnumValueError, ProtocolError,
                                           RegistryError, UnsupportedCall, stacklevel)
@@ -584,9 +589,8 @@ class FastBindingAcknowledgmentStatus(EnumLookup, IntEnum):
         unassigned raises :exc:`~pcapkit.utilities.exceptions.EnumValueError`
         from :meth:`_missing_` instead of minting an ``Unassigned_N`` member,
         because this RFC-inline value set stays immutable (decided on
-        :issue:`877`). Within an IPv6 chain the Mobility Header and everything
-        after it are then :class:`~pcapkit.protocols.misc.raw.protocol.Raw`, as
-        :rfc:`8200#section-4` has a node discard such a packet (:issue:`2477`).
+        :issue:`877`). :class:`MH` reads such a code on as an :class:`int`, as
+        :meth:`MH._read_closed` gives it (:issue:`3238`).
 
         The class defines no ``get`` of its own: ``get``/``get_all`` come from
         :class:`~pcapkit.corekit.enum.EnumLookup`, like every other
@@ -654,9 +658,8 @@ class IPv6AddressPrefixCode(EnumLookup, IntEnum):
         unassigned raises :exc:`~pcapkit.utilities.exceptions.EnumValueError`
         from :meth:`_missing_` instead of minting an ``Unassigned_N`` member,
         because this RFC-inline value set stays immutable (decided on
-        :issue:`877`). Within an IPv6 chain the Mobility Header and everything
-        after it are then :class:`~pcapkit.protocols.misc.raw.protocol.Raw`, as
-        :rfc:`8200#section-4` has a node discard such a packet (:issue:`2477`).
+        :issue:`877`). :class:`MH` reads such a code on as an :class:`int`, as
+        :meth:`MH._read_closed` gives it (:issue:`3238`).
 
         The class defines no ``get`` of its own: ``get``/``get_all`` come from
         :class:`~pcapkit.corekit.enum.EnumLookup`, like every other
@@ -719,9 +722,8 @@ class LocalizedRoutingStatus(EnumLookup, IntEnum):
         unassigned raises :exc:`~pcapkit.utilities.exceptions.EnumValueError`
         from :meth:`_missing_` instead of minting an ``Unassigned_N`` member,
         because this RFC-inline value set stays immutable (decided on
-        :issue:`877`). Within an IPv6 chain the Mobility Header and everything
-        after it are then :class:`~pcapkit.protocols.misc.raw.protocol.Raw`, as
-        :rfc:`8200#section-4` has a node discard such a packet (:issue:`2477`).
+        :issue:`877`). :class:`MH` reads such a code on as an :class:`int`, as
+        :meth:`MH._read_closed` gives it (:issue:`3238`).
 
         The class defines no ``get`` of its own: ``get``/``get_all`` come from
         :class:`~pcapkit.corekit.enum.EnumLookup`, and since it cannot mint, an
@@ -773,9 +775,8 @@ class LMAAddressCode(EnumLookup, IntEnum):
         unassigned raises :exc:`~pcapkit.utilities.exceptions.EnumValueError`
         from :meth:`_missing_` instead of minting an ``Unassigned_N`` member,
         because this RFC-inline value set stays immutable (decided on
-        :issue:`877`). Within an IPv6 chain the Mobility Header and everything
-        after it are then :class:`~pcapkit.protocols.misc.raw.protocol.Raw`, as
-        :rfc:`8200#section-4` has a node discard such a packet (:issue:`2477`).
+        :issue:`877`). :class:`MH` reads such a code on as an :class:`int`, as
+        :meth:`MH._read_closed` gives it (:issue:`3238`).
 
         The class defines no ``get`` of its own: ``get``/``get_all`` come from
         :class:`~pcapkit.corekit.enum.EnumLookup`, and since it cannot mint, an
@@ -1229,6 +1230,26 @@ class MH(IPv6_Ext[Data_MH, Schema_MH],
        through :attr:`__selector__` and :attr:`__multicast__`, rather than kept
        as :obj:`bytes`, and a format octet their RFCs rule out warns
        (:issue:`2937`).
+
+    .. versionchanged:: 1.10.0
+
+       * A status of an FBack or LRA message, or a code of an IPv6
+         Address/Prefix or LMA Address option, that its RFC leaves unassigned is
+         read on as an :class:`int` and warned of, where it raised
+         :exc:`~pcapkit.utilities.exceptions.EnumValueError`; a construction
+         refuses it unless :data:`~pcapkit.utilities.config.MIMIC` is
+         ``'wireshark'`` (:issue:`3238`).
+       * An option value its RFC refuses -- a CGA Collision Count past ``2``, an
+         MH-LLA Option-Code other than the MN's, an IPv4 Home Address prefix
+         length of ``0``, an IPv6 Address/Prefix one past ``128``, a Redirect
+         whose ``K`` and ``N`` flags agree, a MAG Multipath Binding with ``B``
+         and ``O`` both set -- is read on and warned of, where it was refused,
+         and a construction refuses it unless the engine
+         :data:`~pcapkit.utilities.config.MIMIC` names reads it. A prefix length
+         past an IPv4 Home Address's ``32``, or past ``128`` in an Anchored
+         Prefix, Local Prefix or Previous MAAR option, which their RFCs are
+         silent on, warns on a parse and on a construction alike. The MH-LLA
+         maker takes ``code`` (:issue:`3271`).
 
     """
 
@@ -2431,6 +2452,14 @@ class MH(IPv6_Ext[Data_MH, Schema_MH],
         Returns:
             Parsed message type data.
 
+        Raises:
+            ProtocolError: On a construction, if the status is no
+                :class:`FastBindingAcknowledgmentStatus`; see :meth:`_read_closed`.
+
+        Warns:
+            ProtocolWarning: On a parse or a rebuild, for such a status; see
+                :meth:`_read_closed`.
+
         """
         data = Data_FastBindingAcknowledgmentMessage(
             next=header.next,
@@ -2438,7 +2467,7 @@ class MH(IPv6_Ext[Data_MH, Schema_MH],
             type=header.type,
             reserved=header.reserved,
             chksum=header.chksum,
-            status=FastBindingAcknowledgmentStatus(schema.status),
+            status=self._read_closed(FastBindingAcknowledgmentStatus, schema, 'status', name='status'),
             key_mngt=bool(schema.flags['K']),
             flags_reserved=schema.flags['reserved'],
             seq=schema.seq,
@@ -2895,6 +2924,14 @@ class MH(IPv6_Ext[Data_MH, Schema_MH],
         Returns:
             Parsed message type data.
 
+        Raises:
+            ProtocolError: On a construction, if the status is no
+                :class:`LocalizedRoutingStatus`; see :meth:`_read_closed`.
+
+        Warns:
+            ProtocolWarning: On a parse or a rebuild, for such a status; see
+                :meth:`_read_closed`.
+
         """
         data = Data_LocalizedRoutingAcknowledgmentMessage(
             next=header.next,
@@ -2905,7 +2942,7 @@ class MH(IPv6_Ext[Data_MH, Schema_MH],
             seq=schema.seq,
             unsolicited=bool(schema.flags['U']),
             flags_reserved=schema.flags['reserved'],
-            status=LocalizedRoutingStatus(schema.status),
+            status=self._read_closed(LocalizedRoutingStatus, schema, 'status', name='status'),
             lifetime=datetime.timedelta(seconds=schema.lifetime),
             options=self._read_mh_options(schema.options),
         )
@@ -3263,9 +3300,6 @@ class MH(IPv6_Ext[Data_MH, Schema_MH],
             Constructed option data.
 
         """
-        if schema.length != 2:
-            raise ProtocolError(f'{self.alias}: [Opt {schema.type}] invalid format')
-
         data = Data_BindingRefreshAdviceOption(
             type=schema.type,
             length=self._mh_option_length(schema.length),
@@ -3303,9 +3337,6 @@ class MH(IPv6_Ext[Data_MH, Schema_MH],
             Constructed option data.
 
         """
-        if schema.length != 16:
-            raise ProtocolError(f'{self.alias}: [Opt {schema.type}] invalid format')
-
         data = Data_AlternateCareofAddressOption(
             type=schema.type,
             length=self._mh_option_length(schema.length),
@@ -3337,9 +3368,6 @@ class MH(IPv6_Ext[Data_MH, Schema_MH],
             Constructed option data.
 
         """
-        if schema.length != 4:
-            raise ProtocolError(f'{self.alias}: [Opt {schema.type}] invalid format')
-
         data = Data_NonceIndicesOption(
             type=schema.type,
             length=self._mh_option_length(schema.length),
@@ -3368,6 +3396,13 @@ class MH(IPv6_Ext[Data_MH, Schema_MH],
            |                                                               |
            +-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+
 
+        Note:
+            ``Option Length`` is the authenticator's length, which
+            :rfc:`6275#section-6.2.7` leaves to the authorization procedure:
+            12 octets for return routability (:rfc:`6275#section-5.2.6`). The
+            *8n + 2* alignment follows from that length and the option's ending
+            the header (:rfc:`6275#section-6.2`), rather than bounding it.
+
         Args:
             schema: Parsed option schema.
             options: Parsed MH options.
@@ -3375,10 +3410,13 @@ class MH(IPv6_Ext[Data_MH, Schema_MH],
         Returns:
             Constructed option data.
 
-        """
-        if schema.length % 8 != 0:
-            raise ProtocolError(f'{self.alias}: [Opt {schema.type}] invalid format')
+        .. versionchanged:: 1.10.0
 
+           Any ``Option Length`` is read, rather than only a multiple of eight,
+           which refused return routability's 12-octet authenticator
+           (:issue:`3237`).
+
+        """
         data = Data_AuthorizationDataOption(
             type=schema.type,
             length=self._mh_option_length(schema.length),
@@ -3416,9 +3454,6 @@ class MH(IPv6_Ext[Data_MH, Schema_MH],
             Constructed option data.
 
         """
-        if schema.length != 18:
-            raise ProtocolError(f'{self.alias}: [Opt {schema.type}] invalid format')
-
         # NOTE: Prefix and length stay apart, as captured: an IPv6Network holds neither bits past the
         # length nor a length past 128; RFC 3963 section 6.2 answers a bad prefix with a status (#2702).
         data = Data_MobileNetworkPrefixOption(
@@ -3453,9 +3488,18 @@ class MH(IPv6_Ext[Data_MH, Schema_MH],
         Returns:
             Constructed option data.
 
+        Raises:
+            ProtocolError: On a construction, if the Option-Code is not ``2``,
+                the MN's, which alone :rfc:`5568#section-6.4.4` gives this
+                option; see :meth:`_report_rule`.
+
+        Warns:
+            ProtocolWarning: On a parse or a rebuild, for such a code.
+
         """
         if schema.code != Enum_LLACode.MN:
-            raise ProtocolError(f'{self.alias}: [Opt {schema.type}] invalid format')
+            self._report_rule(schema, 'code', f'[Opt {schema.type}] Option-Code: {int(schema.code)} is not 2 (MN)',
+                              accepted=('wireshark', 'scapy'))
 
         data = Data_LinkLayerAddressOption(
             type=schema.type,
@@ -3515,6 +3559,16 @@ class MH(IPv6_Ext[Data_MH, Schema_MH],
            |                  Authentication Data ....
            +-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+
 
+        Note:
+            ``Option Length`` counts the subtype, the SPI and the authentication
+            data, whose length :rfc:`4285#section-5` leaves to the subtype and
+            SPI: MN-HA's is the first 96 bits of HMAC_SHA1
+            (:rfc:`4285#section-5.1`), so a Length of 17, and MN-AAA's under
+            ``HMAC_SHA1_SPI`` is HMAC_SHA1's full 20-octet output
+            (:rfc:`4285#section-5.2`, untruncated), so a Length of 25. The
+            *4n + 1* alignment puts the SPI on a four-octet boundary, and bounds
+            no length.
+
         Args:
             schema: Parsed option schema.
             options: Parsed MH options.
@@ -3522,10 +3576,13 @@ class MH(IPv6_Ext[Data_MH, Schema_MH],
         Returns:
             Constructed option data.
 
-        """
-        if (schema.length + 1) % 4 != 0:
-            raise ProtocolError(f'{self.alias}: [Opt {schema.type}] invalid format')
+        .. versionchanged:: 1.10.0
 
+           Any ``Option Length`` that holds the subtype and SPI is read, rather
+           than only one less than a multiple of four, which refused both of
+           :rfc:`4285`'s own (:issue:`3237`).
+
+        """
         data = Data_AuthOption(
             type=schema.type,
             length=self._mh_option_length(schema.length),
@@ -3561,9 +3618,6 @@ class MH(IPv6_Ext[Data_MH, Schema_MH],
             Constructed option data.
 
         """
-        if (schema.length) % 8 != 0:
-            raise ProtocolError(f'{self.alias}: [Opt {schema.type}] invalid format')
-
         data = Data_MesgIDOption(
             type=schema.type,
             length=self._mh_option_length(schema.length),
@@ -3594,9 +3648,6 @@ class MH(IPv6_Ext[Data_MH, Schema_MH],
             Constructed option data.
 
         """
-        if schema.length != 0:
-            raise ProtocolError(f'{self.alias}: [Opt {schema.type}] invalid format')
-
         data = Data_CGAParametersRequestOption(
             type=schema.type,
             length=self._mh_option_length(schema.length),
@@ -3630,10 +3681,19 @@ class MH(IPv6_Ext[Data_MH, Schema_MH],
         Returns:
             Constructed option data.
 
+        Raises:
+            ProtocolError: On a construction, if a Collision Count is not ``0``,
+                ``1`` or ``2`` (:rfc:`3972#section-3`); see :meth:`_report_rule`.
+
+        Warns:
+            ProtocolWarning: On a parse or a rebuild, once for each such count.
+
         """
         for param in schema.parameters:
             if param.collision_count not in (0, 1, 2):
-                raise ProtocolError(f'{self.alias}: [Opt {schema.type}] invalid format')
+                self._report_rule(param, 'collision_count',
+                                  f'[Opt {schema.type}] Collision Count: {param.collision_count} is not 0, 1 or 2',
+                                  accepted=('wireshark', 'scapy'))
 
         data = Data_CGAParametersOption(
             type=schema.type,
@@ -3740,9 +3800,6 @@ class MH(IPv6_Ext[Data_MH, Schema_MH],
             Constructed option data.
 
         """
-        if schema.length != 0:
-            raise ProtocolError(f'{self.alias}: [Opt {schema.type}] invalid format')
-
         data = Data_CareofTestInitOption(
             type=schema.type,
             length=self._mh_option_length(schema.length),
@@ -3775,9 +3832,6 @@ class MH(IPv6_Ext[Data_MH, Schema_MH],
             Constructed option data.
 
         """
-        if schema.length != 8:
-            raise ProtocolError(f'{self.alias}: [Opt {schema.type}] invalid format')
-
         data = Data_CareofTestOption(
             type=schema.type,
             length=self._mh_option_length(schema.length),
@@ -3820,9 +3874,6 @@ class MH(IPv6_Ext[Data_MH, Schema_MH],
             Constructed option data.
 
         """
-        if schema.length < 2:
-            raise ProtocolError(f'{self.alias}: [Opt {schema.type}] invalid format')
-
         data = Data_DNSUpdateOption(
             type=schema.type,
             length=self._mh_option_length(schema.length),
@@ -3894,9 +3945,6 @@ class MH(IPv6_Ext[Data_MH, Schema_MH],
             Constructed option data.
 
         """
-        if schema.length < 5:
-            raise ProtocolError(f'{self.alias}: [Opt {schema.type}] invalid format')
-
         data = Data_VendorSpecificOption(
             type=schema.type,
             length=self._mh_option_length(schema.length),
@@ -4030,9 +4078,6 @@ class MH(IPv6_Ext[Data_MH, Schema_MH],
             Constructed option data.
 
         """
-        if schema.length != 18:
-            raise ProtocolError(f'{self.alias}: [Opt {schema.type}] invalid format')
-
         # NOTE: A prefix length past 128 is kept, as for option 6: RFC 5213 section 5.3.2 answers an
         # unauthorisable prefix with a status rather than discarding the option (#2702).
         data = Data_HomeNetworkPrefixOption(
@@ -4066,9 +4111,6 @@ class MH(IPv6_Ext[Data_MH, Schema_MH],
             Constructed option data.
 
         """
-        if schema.length != 2:
-            raise ProtocolError(f'{self.alias}: [Opt {schema.type}] invalid format')
-
         data = Data_HandoffIndicatorOption(
             type=schema.type,
             length=self._mh_option_length(schema.length),
@@ -4105,9 +4147,6 @@ class MH(IPv6_Ext[Data_MH, Schema_MH],
             Constructed option data.
 
         """
-        if schema.length != 2:
-            raise ProtocolError(f'{self.alias}: [Opt {schema.type}] invalid format')
-
         data = Data_AccessTechnologyTypeOption(
             type=schema.type,
             length=self._mh_option_length(schema.length),
@@ -4151,9 +4190,6 @@ class MH(IPv6_Ext[Data_MH, Schema_MH],
             Constructed option data.
 
         """
-        if schema.length < 2:
-            raise ProtocolError(f'{self.alias}: [Opt {schema.type}] invalid format')
-
         data = Data_MNLLIdentifierOption(
             type=schema.type,
             length=self._mh_option_length(schema.length),
@@ -4198,9 +4234,6 @@ class MH(IPv6_Ext[Data_MH, Schema_MH],
             Constructed option data.
 
         """
-        if schema.length != 16:
-            raise ProtocolError(f'{self.alias}: [Opt {schema.type}] invalid format')
-
         data = Data_LinkLocalAddressOption(
             type=schema.type,
             length=self._mh_option_length(schema.length),
@@ -4243,9 +4276,6 @@ class MH(IPv6_Ext[Data_MH, Schema_MH],
             Constructed option data.
 
         """
-        if schema.length != 8:
-            raise ProtocolError(f'{self.alias}: [Opt {schema.type}] invalid format')
-
         seconds = schema.timestamp['seconds']
         fraction = schema.timestamp['fraction']
 
@@ -4297,9 +4327,6 @@ class MH(IPv6_Ext[Data_MH, Schema_MH],
             Constructed option data.
 
         """
-        if schema.length != 4:
-            raise ProtocolError(f'{self.alias}: [Opt {schema.type}] invalid format')
-
         data = Data_RestartCounterOption(
             type=schema.type,
             length=self._mh_option_length(schema.length),
@@ -4334,13 +4361,23 @@ class MH(IPv6_Ext[Data_MH, Schema_MH],
         Returns:
             Constructed option data.
 
-        """
-        if schema.length != 6:
-            raise ProtocolError(f'{self.alias}: [Opt {schema.type}] invalid format')
+        Raises:
+            ProtocolError: On a construction, if the prefix length is ``0``; see
+                :meth:`_report_rule`.
 
+        Warns:
+            ProtocolWarning: On a parse or a rebuild, for a prefix length of
+                ``0``; and for one past ``32``, which the RFC is silent on, on a
+                construction too.
+
+        """
         prefix_length = schema.flags['prefix_length']
-        if prefix_length == 0 or prefix_length > 32:
-            raise ProtocolError(f'{self.alias}: [Opt {schema.type}] invalid format')
+        if prefix_length == 0:
+            self._report_rule(schema, 'flags', f'[Opt {schema.type}] Prefix-len: 0 is invalid',
+                              accepted=('wireshark',))
+        elif prefix_length > 32:
+            self._report_rule(schema, 'flags', f'[Opt {schema.type}] Prefix-len: {prefix_length} exceeds 32',
+                              refused=False, accepted=('wireshark',))
 
         data = Data_IPv4HomeAddressOption(
             type=schema.type,
@@ -4387,9 +4424,6 @@ class MH(IPv6_Ext[Data_MH, Schema_MH],
             Constructed option data.
 
         """
-        if schema.length != 6:
-            raise ProtocolError(f'{self.alias}: [Opt {schema.type}] invalid format')
-
         data = Data_IPv4AddressAcknowledgementOption(
             type=schema.type,
             length=self._mh_option_length(schema.length),
@@ -4430,9 +4464,6 @@ class MH(IPv6_Ext[Data_MH, Schema_MH],
             Constructed option data.
 
         """
-        if schema.length != 6:
-            raise ProtocolError(f'{self.alias}: [Opt {schema.type}] invalid format')
-
         data = Data_NATDetectionOption(
             type=schema.type,
             length=self._mh_option_length(schema.length),
@@ -4471,9 +4502,6 @@ class MH(IPv6_Ext[Data_MH, Schema_MH],
             Constructed option data.
 
         """
-        if schema.length != 6:
-            raise ProtocolError(f'{self.alias}: [Opt {schema.type}] invalid format')
-
         data = Data_IPv4CareofAddressOption(
             type=schema.type,
             length=self._mh_option_length(schema.length),
@@ -4512,9 +4540,6 @@ class MH(IPv6_Ext[Data_MH, Schema_MH],
             Constructed option data.
 
         """
-        if schema.length not in (2, 6):
-            raise ProtocolError(f'{self.alias}: [Opt {schema.type}] invalid format')
-
         data = Data_GREKeyOption(
             type=schema.type,
             length=self._mh_option_length(schema.length),
@@ -4565,16 +4590,26 @@ class MH(IPv6_Ext[Data_MH, Schema_MH],
         Returns:
             Constructed option data.
 
+        Raises:
+            ProtocolError: On a construction, if the code is no
+                :class:`IPv6AddressPrefixCode`, see :meth:`_read_closed`, or the
+                prefix length exceeds ``128``, which :rfc:`5568#section-6.4.2`
+                rules out, see :meth:`_report_rule`.
+
+        Warns:
+            ProtocolWarning: On a parse or a rebuild, for such a code or prefix
+                length.
+
         """
-        if schema.length != 18:
-            raise ProtocolError(f'{self.alias}: [Opt {schema.type}] invalid format')
         if schema.prefix_length > 128:
-            raise ProtocolError(f'{self.alias}: [Opt {schema.type}] invalid format')
+            self._report_rule(schema, 'prefix_length',
+                              f'[Opt {schema.type}] Prefix Length: {schema.prefix_length} exceeds 128',
+                              accepted=('wireshark',))
 
         data = Data_IPv6AddressPrefixOption(
             type=schema.type,
             length=self._mh_option_length(schema.length),
-            code=IPv6AddressPrefixCode(schema.code),
+            code=self._read_closed(IPv6AddressPrefixCode, schema, 'code', name=f'[Opt {schema.type}] code'),
             prefix_length=schema.prefix_length,
             address=schema.address,
         )
@@ -4664,9 +4699,6 @@ class MH(IPv6_Ext[Data_MH, Schema_MH],
             Constructed option data.
 
         """
-        if schema.length != 6:
-            raise ProtocolError(f'{self.alias}: [Opt {schema.type}] invalid format')
-
         data = Data_IPv4HomeAddressRequestOption(
             type=schema.type,
             length=self._mh_option_length(schema.length),
@@ -4706,9 +4738,6 @@ class MH(IPv6_Ext[Data_MH, Schema_MH],
             Constructed option data.
 
         """
-        if schema.length != 6:
-            raise ProtocolError(f'{self.alias}: [Opt {schema.type}] invalid format')
-
         data = Data_IPv4HomeAddressReplyOption(
             type=schema.type,
             length=self._mh_option_length(schema.length),
@@ -4744,9 +4773,6 @@ class MH(IPv6_Ext[Data_MH, Schema_MH],
             Constructed option data.
 
         """
-        if schema.length != 6:
-            raise ProtocolError(f'{self.alias}: [Opt {schema.type}] invalid format')
-
         data = Data_IPv4DefaultRouterAddressOption(
             type=schema.type,
             length=self._mh_option_length(schema.length),
@@ -4782,9 +4808,6 @@ class MH(IPv6_Ext[Data_MH, Schema_MH],
             Constructed option data.
 
         """
-        if schema.length != 2:
-            raise ProtocolError(f'{self.alias}: [Opt {schema.type}] invalid format')
-
         data = Data_IPv4DHCPSupportModeOption(
             type=schema.type,
             length=self._mh_option_length(schema.length),
@@ -4828,9 +4851,6 @@ class MH(IPv6_Ext[Data_MH, Schema_MH],
             Constructed option data.
 
         """
-        if schema.length < 2:
-            raise ProtocolError(f'{self.alias}: [Opt {schema.type}] invalid format')
-
         requests = []  # type: list[Data_ContextRequest]
         buffer = schema.requests
         index = 0
@@ -4887,6 +4907,15 @@ class MH(IPv6_Ext[Data_MH, Schema_MH],
         Returns:
             Constructed option data.
 
+        Raises:
+            ProtocolError: If the Option Length is neither ``6`` nor ``18``;
+                or, on a construction, if the code is no
+                :class:`LMAAddressCode`, see :meth:`_read_closed`.
+
+        Warns:
+            ProtocolWarning: On a parse or a rebuild, for such a code; see
+                :meth:`_read_closed`.
+
         """
         if schema.length not in (6, 18):
             raise ProtocolError(f'{self.alias}: [Opt {schema.type}] invalid format')
@@ -4894,7 +4923,7 @@ class MH(IPv6_Ext[Data_MH, Schema_MH],
         data = Data_LMAAddressOption(
             type=schema.type,
             length=self._mh_option_length(schema.length),
-            code=LMAAddressCode(schema.code),
+            code=self._read_closed(LMAAddressCode, schema, 'code', name=f'[Opt {schema.type}] code'),
             reserved=schema.reserved,
             address=schema.address,
         )
@@ -4927,9 +4956,6 @@ class MH(IPv6_Ext[Data_MH, Schema_MH],
             Constructed option data.
 
         """
-        if schema.length != 10:
-            raise ProtocolError(f'{self.alias}: [Opt {schema.type}] invalid format')
-
         data = Data_MNLLAIIDOption(
             type=schema.type,
             length=self._mh_option_length(schema.length),
@@ -4966,9 +4992,6 @@ class MH(IPv6_Ext[Data_MH, Schema_MH],
             Constructed option data.
 
         """
-        if schema.length != 2:
-            raise ProtocolError(f'{self.alias}: [Opt {schema.type}] invalid format')
-
         data = Data_TransientBindingOption(
             type=schema.type,
             length=self._mh_option_length(schema.length),
@@ -5009,9 +5032,6 @@ class MH(IPv6_Ext[Data_MH, Schema_MH],
             Constructed option data.
 
         """
-        if schema.length % 2 != 0:
-            raise ProtocolError(f'{self.alias}: [Opt {schema.type}] invalid format')
-
         data = Data_FlowSummaryOption(
             type=schema.type,
             length=self._mh_option_length(schema.length),
@@ -5052,9 +5072,6 @@ class MH(IPv6_Ext[Data_MH, Schema_MH],
             Constructed option data.
 
         """
-        if schema.length < 6:
-            raise ProtocolError(f'{self.alias}: [Opt {schema.type}] invalid format')
-
         data = Data_FlowIdentificationOption(
             type=schema.type,
             length=self._mh_option_length(schema.length),
@@ -5089,9 +5106,6 @@ class MH(IPv6_Ext[Data_MH, Schema_MH],
             Constructed option data.
 
         """
-        if schema.length != 2:
-            raise ProtocolError(f'{self.alias}: [Opt {schema.type}] invalid format')
-
         data = Data_RedirectCapabilityOption(
             type=schema.type,
             length=self._mh_option_length(schema.length),
@@ -5122,10 +5136,10 @@ class MH(IPv6_Ext[Data_MH, Schema_MH],
 
         Note:
             :rfc:`6463#section-4.2` forbids ``K`` and ``N`` from being both set and
-            both clear, so exactly one address is present and the option length is
-            18 or 6 accordingly. The two encodings of the same fact are checked
-            against each other here, since a disagreement means the option cannot
-            be read either way.
+            both clear, and gives the option length 18 or 6 for the one set. Each
+            flag says whether its address is present, so the option is read by
+            them, both addresses or neither where they agree; a length other than
+            the addresses they give is the option list's to report (:issue:`3259`).
 
         Args:
             schema: Parsed option schema.
@@ -5134,14 +5148,21 @@ class MH(IPv6_Ext[Data_MH, Schema_MH],
         Returns:
             Constructed option data.
 
+        Raises:
+            ProtocolError: On a construction, if ``K`` and ``N`` agree; see
+                :meth:`_report_rule`.
+
+        Warns:
+            ProtocolWarning: On a parse or a rebuild, if ``K`` and ``N`` agree.
+
         """
         ipv6_flag = bool(schema.flags['K'])
         ipv4_flag = bool(schema.flags['N'])
 
         if ipv6_flag == ipv4_flag:
-            raise ProtocolError(f'{self.alias}: [Opt {schema.type}] invalid format')
-        if schema.length != (18 if ipv6_flag else 6):
-            raise ProtocolError(f'{self.alias}: [Opt {schema.type}] invalid format')
+            self._report_rule(schema, 'flags',
+                              f'[Opt {schema.type}] K and N flags: both {"set" if ipv6_flag else "clear"}',
+                              accepted=('wireshark',))
 
         data = Data_RedirectOption(
             type=schema.type,
@@ -5187,9 +5208,6 @@ class MH(IPv6_Ext[Data_MH, Schema_MH],
             Constructed option data.
 
         """
-        if schema.length != 18:
-            raise ProtocolError(f'{self.alias}: [Opt {schema.type}] invalid format')
-
         data = Data_LoadInformationOption(
             type=schema.type,
             length=self._mh_option_length(schema.length),
@@ -5225,9 +5243,6 @@ class MH(IPv6_Ext[Data_MH, Schema_MH],
             Constructed option data.
 
         """
-        if schema.length != 4:
-            raise ProtocolError(f'{self.alias}: [Opt {schema.type}] invalid format')
-
         data = Data_AlternateIPv4CareofAddressOption(
             type=schema.type,
             length=self._mh_option_length(schema.length),
@@ -5260,9 +5275,6 @@ class MH(IPv6_Ext[Data_MH, Schema_MH],
             Constructed option data.
 
         """
-        if schema.length != 6:
-            raise ProtocolError(f'{self.alias}: [Opt {schema.type}] invalid format')
-
         data = Data_MNGroupIdentifierOption(
             type=schema.type,
             length=self._mh_option_length(schema.length),
@@ -5307,9 +5319,6 @@ class MH(IPv6_Ext[Data_MH, Schema_MH],
             Constructed option data.
 
         """
-        if schema.length != 18:
-            raise ProtocolError(f'{self.alias}: [Opt {schema.type}] invalid format')
-
         data = Data_MAGIPv6AddressOption(
             type=schema.type,
             length=self._mh_option_length(schema.length),
@@ -5395,9 +5404,6 @@ class MH(IPv6_Ext[Data_MH, Schema_MH],
             Constructed option data.
 
         """
-        if schema.length < 4:
-            raise ProtocolError(f'{self.alias}: [Opt {schema.type}] invalid format')
-
         data = Data_IPv4TrafficOffloadSelectorOption(
             type=schema.type,
             length=self._mh_option_length(schema.length),
@@ -5453,9 +5459,6 @@ class MH(IPv6_Ext[Data_MH, Schema_MH],
             Constructed option data.
 
         """
-        if schema.length < 4:
-            raise ProtocolError(f'{self.alias}: [Opt {schema.type}] invalid format')
-
         data = Data_DynamicIPMulticastSelectorOption(
             type=schema.type,
             length=self._mh_option_length(schema.length),
@@ -5507,8 +5510,6 @@ class MH(IPv6_Ext[Data_MH, Schema_MH],
 
         """
         ipv4 = bool(schema.flags['V'])
-        if schema.length != (6 if ipv4 else 18):
-            raise ProtocolError(f'{self.alias}: [Opt {schema.type}] invalid format')
 
         data = Data_DelegatedMNPOption(
             type=schema.type,
@@ -5556,9 +5557,6 @@ class MH(IPv6_Ext[Data_MH, Schema_MH],
             Constructed option data.
 
         """
-        if schema.length < 1:
-            raise ProtocolError(f'{self.alias}: [Opt {schema.type}] invalid format')
-
         data = Data_ActiveMulticastSubscriptionIPv4Option(
             type=schema.type,
             length=self._mh_option_length(schema.length),
@@ -5602,9 +5600,6 @@ class MH(IPv6_Ext[Data_MH, Schema_MH],
             Constructed option data.
 
         """
-        if schema.length < 1:
-            raise ProtocolError(f'{self.alias}: [Opt {schema.type}] invalid format')
-
         data = Data_ActiveMulticastSubscriptionIPv6Option(
             type=schema.type,
             length=self._mh_option_length(schema.length),
@@ -5650,9 +5645,6 @@ class MH(IPv6_Ext[Data_MH, Schema_MH],
            ``tc_reserved``, rather than dropped (:issue:`2684`).
 
         """
-        if schema.length < 6:
-            raise ProtocolError(f'{self.alias}: [Opt {schema.type}] invalid format')
-
         data = Data_QualityOfServiceOption(
             type=schema.type,
             length=self._mh_option_length(schema.length),
@@ -5872,14 +5864,19 @@ class MH(IPv6_Ext[Data_MH, Schema_MH],
         Returns:
             Constructed option data.
 
-        """
-        if schema.length != 6:
-            raise ProtocolError(f'{self.alias}: [Opt {schema.type}] invalid format')
+        Raises:
+            ProtocolError: On a construction, if ``B`` and ``O`` are both set;
+                see :meth:`_report_rule`.
 
+        Warns:
+            ProtocolWarning: On a parse or a rebuild, if ``B`` and ``O`` are
+                both set.
+
+        """
         bulk = bool(schema.flags['B'])
         overwrite = bool(schema.flags['O'])
         if bulk and overwrite:
-            raise ProtocolError(f'{self.alias}: [Opt {schema.type}] invalid format')
+            self._report_rule(schema, 'flags', f'[Opt {schema.type}] B and O flags: both set')
 
         data = Data_MAGMultipathBindingOption(
             type=schema.type,
@@ -5923,9 +5920,6 @@ class MH(IPv6_Ext[Data_MH, Schema_MH],
             Constructed option data.
 
         """
-        if schema.length < 2:
-            raise ProtocolError(f'{self.alias}: [Opt {schema.type}] invalid format')
-
         data = Data_MAGIdentifierOption(
             type=schema.type,
             length=self._mh_option_length(schema.length),
@@ -5964,11 +5958,15 @@ class MH(IPv6_Ext[Data_MH, Schema_MH],
         Returns:
             Constructed option data.
 
+        Warns:
+            ProtocolWarning: For a prefix length past ``128``, which
+                :rfc:`8885` is silent on; see :meth:`_report_rule`.
+
         """
-        if schema.length != 18:
-            raise ProtocolError(f'{self.alias}: [Opt {schema.type}] invalid format')
         if schema.prefix_length > 128:
-            raise ProtocolError(f'{self.alias}: [Opt {schema.type}] invalid format')
+            self._report_rule(schema, 'prefix_length',
+                              f'[Opt {schema.type}] Prefix Length: {schema.prefix_length} exceeds 128',
+                              refused=False)
 
         data = Data_AnchoredPrefixOption(
             type=schema.type,
@@ -6008,11 +6006,15 @@ class MH(IPv6_Ext[Data_MH, Schema_MH],
         Returns:
             Constructed option data.
 
+        Warns:
+            ProtocolWarning: For a prefix length past ``128``, which
+                :rfc:`8885` is silent on; see :meth:`_report_rule`.
+
         """
-        if schema.length != 18:
-            raise ProtocolError(f'{self.alias}: [Opt {schema.type}] invalid format')
         if schema.prefix_length > 128:
-            raise ProtocolError(f'{self.alias}: [Opt {schema.type}] invalid format')
+            self._report_rule(schema, 'prefix_length',
+                              f'[Opt {schema.type}] Prefix Length: {schema.prefix_length} exceeds 128',
+                              refused=False)
 
         data = Data_LocalPrefixOption(
             type=schema.type,
@@ -6065,11 +6067,15 @@ class MH(IPv6_Ext[Data_MH, Schema_MH],
         Returns:
             Constructed option data.
 
+        Warns:
+            ProtocolWarning: For a prefix length past ``128``, which
+                :rfc:`8885` is silent on; see :meth:`_report_rule`.
+
         """
-        if schema.length != 34:
-            raise ProtocolError(f'{self.alias}: [Opt {schema.type}] invalid format')
         if schema.prefix_length > 128:
-            raise ProtocolError(f'{self.alias}: [Opt {schema.type}] invalid format')
+            self._report_rule(schema, 'prefix_length',
+                              f'[Opt {schema.type}] Prefix Length: {schema.prefix_length} exceeds 128',
+                              refused=False)
 
         data = Data_PreviousMAAROption(
             type=schema.type,
@@ -6116,9 +6122,6 @@ class MH(IPv6_Ext[Data_MH, Schema_MH],
             Constructed option data.
 
         """
-        if schema.length != 16:
-            raise ProtocolError(f'{self.alias}: [Opt {schema.type}] invalid format')
-
         data = Data_ServingMAAROption(
             type=schema.type,
             length=self._mh_option_length(schema.length),
@@ -6156,9 +6159,6 @@ class MH(IPv6_Ext[Data_MH, Schema_MH],
             Constructed option data.
 
         """
-        if schema.length != 16:
-            raise ProtocolError(f'{self.alias}: [Opt {schema.type}] invalid format')
-
         data = Data_DLIFLinkLocalAddressOption(
             type=schema.type,
             length=self._mh_option_length(schema.length),
@@ -6199,9 +6199,6 @@ class MH(IPv6_Ext[Data_MH, Schema_MH],
             Constructed option data.
 
         """
-        if schema.length < 2:
-            raise ProtocolError(f'{self.alias}: [Opt {schema.type}] invalid format')
-
         data = Data_DLIFLinkLayerAddressOption(
             type=schema.type,
             length=self._mh_option_length(schema.length),
@@ -6836,6 +6833,14 @@ class MH(IPv6_Ext[Data_MH, Schema_MH],
                 its field, or ``status`` is a name, a :obj:`bool` or a code its
                 field cannot carry.
 
+        Note:
+            A ``status`` :class:`FastBindingAcknowledgmentStatus` holds no
+            member of is not refused here but by :meth:`_read_msg_fback`,
+            so :meth:`~pcapkit.protocols.protocol.Protocol.from_fields` refuses it,
+            unless :data:`~pcapkit.utilities.config.MIMIC` is ``'wireshark'``,
+            while a direct call of this method makes it, and a rebuild of a
+            parse that read one round-trips.
+
         """
         if message is not None:
             status_val = message.status
@@ -7251,6 +7256,14 @@ class MH(IPv6_Ext[Data_MH, Schema_MH],
             ProtocolError: If ``seq``, ``flags_reserved`` or the lifetime does not fit
                 its field, or ``status`` is a name, a :obj:`bool` or a code its
                 field cannot carry.
+
+        Note:
+            A ``status`` :class:`LocalizedRoutingStatus` holds no member of is
+            not refused here but by :meth:`_read_msg_lra`,
+            so :meth:`~pcapkit.protocols.protocol.Protocol.from_fields` refuses it,
+            unless :data:`~pcapkit.utilities.config.MIMIC` is ``'wireshark'``,
+            while a direct call of this method makes it, and a rebuild of a
+            parse that read one round-trips.
 
         """
         if message is not None:
@@ -7692,18 +7705,17 @@ class MH(IPv6_Ext[Data_MH, Schema_MH],
             Constructed option schema.
 
         Raises:
-            ProtocolError: If ``data`` is not a multiple of eight octets, the
-                length :meth:`_read_opt_bad` accepts for an :rfc:`6275`
-                authenticator.
-                Also if the option is too long for its one-octet ``Option Length``.
+            ProtocolError: If the option is too long for its one-octet
+                ``Option Length``.
+
+        .. versionchanged:: 1.10.0
+
+           An authenticator of any length is written, rather than only a multiple
+           of eight octets (:issue:`3237`).
 
         """
         if option is not None:
             data = option.data
-
-        if len(data) % 8 != 0:
-            raise ProtocolError(f'{self.alias}: [OptNo {type}] invalid data: '
-                                f'must be a multiple of eight octets, not {data!r}')
 
         return Schema_AuthorizationDataOption(
             type=type,
@@ -7777,6 +7789,7 @@ class MH(IPv6_Ext[Data_MH, Schema_MH],
         )
 
     def _make_opt_lla(self, type: 'Enum_Option', option: 'Optional[Data_LinkLayerAddressOption]' = None, *,
+                      code: 'Enum_LLACode | int' = Enum_LLACode.MN,
                       address: 'bytes' = b'',
                       **kwargs: 'Any') -> 'Schema_LinkLayerAddressOption':
         """Make MH link-layer address option.
@@ -7784,6 +7797,8 @@ class MH(IPv6_Ext[Data_MH, Schema_MH],
         Args:
             type: Option type.
             option: Option data model.
+            code: Option-Code; ``2``, the MN's, is the only one
+                :rfc:`5568#section-6.4.4` gives this option.
             address: Link-layer address.
             **kwargs: Arbitrary keyword arguments.
 
@@ -7792,16 +7807,27 @@ class MH(IPv6_Ext[Data_MH, Schema_MH],
 
         Raises:
             ProtocolError: If the option is too long for its one-octet
-                ``Option Length``.
+                ``Option Length``, or ``code`` is a name, a :obj:`bool` or a
+                code its field cannot carry.
+
+        Note:
+            Any other code is refused by :meth:`_read_opt_lla`, so
+            :meth:`~pcapkit.protocols.protocol.Protocol.from_fields` refuses it
+            unless :data:`~pcapkit.utilities.config.MIMIC` is ``'wireshark'`` or
+            ``'scapy'``, while a rebuild of a parse that read one round-trips.
 
         """
         if option is not None:
+            code_val = option.code
             address = option.lla
+            self._make_uint(code_val, bits=8, name='code')
+        else:
+            code_val = self._make_index(code, Enum_LLACode, bits=8, name='code')
 
         return Schema_LinkLayerAddressOption(
             type=type,
             length=self._make_uint(len(address) + 1, bits=8, name='Option Length'),
-            code=Enum_LLACode.MN,  # type: ignore[arg-type]
+            code=code_val,
             lla=address,
         )
 
@@ -7960,13 +7986,15 @@ class MH(IPv6_Ext[Data_MH, Schema_MH],
             Constructed option schema.
 
         Raises:
-            ProtocolError: If ``data`` is not two octets more than a multiple of
-                four, which is the only length leaving an ``Option Length`` of
-                ``5 + len(data)`` that :meth:`_read_opt_auth` accepts; or if
-                ``spi`` does not fit in four octets.
+            ProtocolError: If ``spi`` does not fit in four octets.
                 Also if ``subtype`` is a name, a :obj:`bool` or a code its field
                 cannot carry, or the option is too long for its one-octet
                 ``Option Length``.
+
+        .. versionchanged:: 1.10.0
+
+           Authentication data of any length is written, rather than only two
+           octets more than a multiple of four (:issue:`3237`).
 
         """
         if option is not None:
@@ -7975,10 +8003,6 @@ class MH(IPv6_Ext[Data_MH, Schema_MH],
             data = option.data
         else:
             subtype_val = self._make_index(subtype, Enum_AuthSubtype, bits=8, name='subtype')
-
-        if (len(data) + 6) % 4 != 0:
-            raise ProtocolError(f'{self.alias}: [OptNo {type}] invalid data: must be two octets '
-                                f'more than a multiple of four, not {data!r}')
 
         return Schema_AuthOption(
             type=type,
@@ -8678,9 +8702,15 @@ class MH(IPv6_Ext[Data_MH, Schema_MH],
             Constructed option schema.
 
         Raises:
-            ProtocolError: If ``prefix_length`` is zero, negative, a
-                :obj:`bool`, or longer than the address, or ``reserved``
-                does not fit its field.
+            ProtocolError: If ``prefix_length`` or ``reserved`` does not fit its
+                field.
+
+        Note:
+            A ``prefix_length`` of ``0`` is refused by :meth:`_read_opt_ipv4_hoa`,
+            so :meth:`~pcapkit.protocols.protocol.Protocol.from_fields` refuses it
+            unless :data:`~pcapkit.utilities.config.MIMIC` is ``'wireshark'``,
+            and one past ``32`` is warned of, while a rebuild of a parse that read
+            one round-trips.
 
         """
         if option is not None:
@@ -8689,15 +8719,11 @@ class MH(IPv6_Ext[Data_MH, Schema_MH],
             request_prefix = option.request_prefix
             reserved = option.reserved
 
-        prefix_length = self._make_uint(prefix_length, bits=6, name='prefix length')
-        if prefix_length == 0 or prefix_length > 32:
-            raise ProtocolError(f'{self.alias}: [OptNo {type}] invalid prefix length: {prefix_length}')
-
         return Schema_IPv4HomeAddressOption(
             type=type,
             length=6,
             flags={
-                'prefix_length': prefix_length,
+                'prefix_length': self._make_uint(prefix_length, bits=6, name='prefix length'),
                 'P': int(request_prefix),
                 'reserved': self._make_uint(reserved, bits=9, name='reserved bits'),
             },
@@ -8885,9 +8911,18 @@ class MH(IPv6_Ext[Data_MH, Schema_MH],
             Constructed option schema.
 
         Raises:
-            ProtocolError: If ``prefix_length`` is negative, a :obj:`bool`,
-                or longer than the address, or ``code`` is a name, a
-                :obj:`bool` or a code its field cannot carry.
+            ProtocolError: If ``prefix_length`` does not fit its field, or
+                ``code`` is a name, a :obj:`bool` or a code its field cannot
+                carry.
+
+        Note:
+            A ``code`` :class:`IPv6AddressPrefixCode` holds no member of, or a
+            ``prefix_length`` past ``128``, is not refused here but by
+            :meth:`_read_opt_ipv6_ap`, so
+            :meth:`~pcapkit.protocols.protocol.Protocol.from_fields` refuses it,
+            unless :data:`~pcapkit.utilities.config.MIMIC` is ``'wireshark'``,
+            while a direct call of this method makes it, and a rebuild of a
+            parse that read one round-trips.
 
         """
         if option is not None:
@@ -8897,15 +8932,11 @@ class MH(IPv6_Ext[Data_MH, Schema_MH],
         else:
             code_val = self._make_index(code, IPv6AddressPrefixCode, bits=8, name='code')
 
-        prefix_length = self._make_uint(prefix_length, bits=8, name='prefix length')
-        if prefix_length > 128:
-            raise ProtocolError(f'{self.alias}: [OptNo {type}] invalid prefix length: {prefix_length}')
-
         return Schema_IPv6AddressPrefixOption(
             type=type,
             length=18,
             code=code_val,
-            prefix_length=prefix_length,
+            prefix_length=self._make_uint(prefix_length, bits=8, name='prefix length'),
             address=address,
         )
 
@@ -9236,6 +9267,12 @@ class MH(IPv6_Ext[Data_MH, Schema_MH],
             ``code``, so that the two cannot be emitted disagreeing. A data model
             passed as ``option`` keeps its code as captured, even where it
             disagrees with the family, so that the capture rebuilds byte for byte.
+            Such a code :class:`LMAAddressCode` holds no member of is not
+            refused here but by :meth:`_read_opt_lmaa`, so
+            :meth:`~pcapkit.protocols.protocol.Protocol.from_fields` refuses it,
+            unless :data:`~pcapkit.utilities.config.MIMIC` is ``'wireshark'``,
+            while a direct call of this method makes it, and a rebuild of a
+            parse that read one round-trips.
 
         """
         if option is not None:
@@ -9483,9 +9520,15 @@ class MH(IPv6_Ext[Data_MH, Schema_MH],
             Constructed option schema.
 
         Raises:
-            ProtocolError: If neither or both addresses are given.
-                :rfc:`6463#section-4.2` requires exactly one. Also if
-                ``reserved`` does not fit its field.
+            ProtocolError: If ``reserved`` does not fit its field.
+
+        Note:
+            Each address given sets its flag. :rfc:`6463#section-4.2` requires
+            exactly one, and both or neither is refused by
+            :meth:`_read_opt_redirect`, so
+            :meth:`~pcapkit.protocols.protocol.Protocol.from_fields` refuses it
+            unless :data:`~pcapkit.utilities.config.MIMIC` is ``'wireshark'``,
+            while a rebuild of a parse that read one round-trips.
 
         """
         if option is not None:
@@ -9493,13 +9536,9 @@ class MH(IPv6_Ext[Data_MH, Schema_MH],
             ipv4 = option.ipv4
             reserved = option.reserved
 
-        if (ipv6 is None) == (ipv4 is None):
-            raise ProtocolError(f'{self.alias}: [OptNo {type}] exactly one of the IPv6 and '
-                                'IPv4 addresses must be given')
-
         return Schema_RedirectOption(
             type=type,
-            length=18 if ipv6 is not None else 6,
+            length=2 + 16 * (ipv6 is not None) + 4 * (ipv4 is not None),
             flags={
                 'K': int(ipv6 is not None),
                 'N': int(ipv4 is not None),
@@ -10169,11 +10208,15 @@ class MH(IPv6_Ext[Data_MH, Schema_MH],
             Constructed option schema.
 
         Raises:
-            ProtocolError: If both flags are set, which
-                :rfc:`8278#section-4.1` forbids, or if ``label``, ``bid`` or
-                ``reserved`` does not fit its field.
-                Also if ``att`` is a name, a :obj:`bool` or a code its field
-                cannot carry.
+            ProtocolError: If ``label``, ``bid`` or ``reserved`` does not fit its
+                field. Also if ``att`` is a name, a :obj:`bool` or a code its
+                field cannot carry.
+
+        Note:
+            Both flags set, which :rfc:`8278#section-4.1` forbids, is refused by
+            :meth:`_read_opt_mag_mp`, so
+            :meth:`~pcapkit.protocols.protocol.Protocol.from_fields` refuses it,
+            while a rebuild of a parse that read it round-trips.
 
         """
         if option is not None:
@@ -10186,10 +10229,6 @@ class MH(IPv6_Ext[Data_MH, Schema_MH],
             self._make_uint(att_val, bits=8, name='access technology type')
         else:
             att_val = self._make_index(att, Enum_AccessType, bits=8, name='access technology type')
-
-        if bulk and overwrite:
-            raise ProtocolError(f'{self.alias}: [OptNo {type}] the bulk re-registration and '
-                                'registration overwrite flags are mutually exclusive')
 
         return Schema_MAGMultipathBindingOption(
             type=type,
@@ -10265,8 +10304,13 @@ class MH(IPv6_Ext[Data_MH, Schema_MH],
             Constructed option schema.
 
         Raises:
-            ProtocolError: If ``prefix_length`` is negative, a :obj:`bool`,
-                or longer than the address. Also if ``reserved`` is not one octet.
+            ProtocolError: If ``prefix_length`` does not fit its field, or
+                ``reserved`` is not one octet.
+
+        Note:
+            A ``prefix_length`` past ``128``, which :rfc:`8885` is silent on, is
+            built, and :meth:`~pcapkit.protocols.protocol.Protocol.from_fields`
+            warns of it.
 
         """
         if option is not None:
@@ -10275,8 +10319,6 @@ class MH(IPv6_Ext[Data_MH, Schema_MH],
             prefix = option.prefix
 
         prefix_length = self._make_uint(prefix_length, bits=8, name='prefix length')
-        if prefix_length > 128:
-            raise ProtocolError(f'{self.alias}: [OptNo {type}] invalid prefix length: {prefix_length}')
 
         return Schema_AnchoredPrefixOption(
             type=type,
@@ -10305,8 +10347,13 @@ class MH(IPv6_Ext[Data_MH, Schema_MH],
             Constructed option schema.
 
         Raises:
-            ProtocolError: If ``prefix_length`` is negative, a :obj:`bool`,
-                or longer than the address. Also if ``reserved`` is not one octet.
+            ProtocolError: If ``prefix_length`` does not fit its field, or
+                ``reserved`` is not one octet.
+
+        Note:
+            A ``prefix_length`` past ``128``, which :rfc:`8885` is silent on, is
+            built, and :meth:`~pcapkit.protocols.protocol.Protocol.from_fields`
+            warns of it.
 
         """
         if option is not None:
@@ -10315,8 +10362,6 @@ class MH(IPv6_Ext[Data_MH, Schema_MH],
             prefix = option.prefix
 
         prefix_length = self._make_uint(prefix_length, bits=8, name='prefix length')
-        if prefix_length > 128:
-            raise ProtocolError(f'{self.alias}: [OptNo {type}] invalid prefix length: {prefix_length}')
 
         return Schema_LocalPrefixOption(
             type=type,
@@ -10347,8 +10392,13 @@ class MH(IPv6_Ext[Data_MH, Schema_MH],
             Constructed option schema.
 
         Raises:
-            ProtocolError: If ``prefix_length`` is negative, a :obj:`bool`,
-                or longer than the address. Also if ``reserved`` is not one octet.
+            ProtocolError: If ``prefix_length`` does not fit its field, or
+                ``reserved`` is not one octet.
+
+        Note:
+            A ``prefix_length`` past ``128``, which :rfc:`8885` is silent on, is
+            built, and :meth:`~pcapkit.protocols.protocol.Protocol.from_fields`
+            warns of it.
 
         """
         if option is not None:
@@ -10358,8 +10408,6 @@ class MH(IPv6_Ext[Data_MH, Schema_MH],
             prefix = option.prefix
 
         prefix_length = self._make_uint(prefix_length, bits=8, name='prefix length')
-        if prefix_length > 128:
-            raise ProtocolError(f'{self.alias}: [OptNo {type}] invalid prefix length: {prefix_length}')
 
         return Schema_PreviousMAAROption(
             type=type,
@@ -10579,6 +10627,85 @@ class MH(IPv6_Ext[Data_MH, Schema_MH],
         """
         return schema_length + 2
 
+    def _read_closed(self, namespace: 'Type[IntEnum]', schema: 'Schema', field: 'str', *,
+                     name: 'str') -> 'IntEnum | int':
+        """Resolve a code read for one of this module's closed enumerations.
+
+        Args:
+            namespace: :class:`FastBindingAcknowledgmentStatus`,
+                :class:`IPv6AddressPrefixCode`, :class:`LocalizedRoutingStatus` or
+                :class:`LMAAddressCode`.
+            schema: The message or option schema the code was read in.
+            field: Its field holding the code.
+            name: What the code is, for the message.
+
+        Returns:
+            The member of ``namespace``, or the code itself where it is none, a
+            code the RFC defining ``namespace`` assigns no meaning.
+            :func:`~pcapkit.utilities.conformance.nonconforming` then warns of it
+            on a parse or a rebuild, and refuses it on a construction, except
+            under :data:`~pcapkit.utilities.config.MIMIC` at ``'wireshark'``,
+            whose ``packet-mip6.c`` reads any such code silently (:issue:`3238`),
+            and except for a zero the data ends before, which is no code read;
+            see :meth:`_report_rule`.
+
+        Raises:
+            ProtocolError: On a construction, for a code ``namespace`` holds no
+                member of.
+
+        Warns:
+            ProtocolWarning: On a parse or a rebuild, for such a code.
+
+        .. versionadded:: 1.10.0
+
+        """
+        value = cast('int', getattr(schema, field))
+        member = namespace._value2member_map_.get(value)  # pylint: disable=protected-access
+        if member is not None:
+            return cast('IntEnum', member)
+        self._report_rule(schema, field, f'{name}: {value} is no {namespace.__name__}',
+                          accepted=('wireshark',))
+        return value
+
+    def _report_rule(self, schema: 'Schema', field: 'str', message: 'str', *,
+                     refused: 'bool' = True, accepted: 'tuple[str, ...]' = ()) -> 'None':
+        """Report a value read in ``field`` that its RFC refuses, or is silent on but odd.
+
+        A value the data ends before or inside, which the short read leaves as
+        zero, is no value read, and is not reported (:issue:`2727`).
+
+        Args:
+            schema: The message, option or entry schema the value was read in.
+            field: Its field holding the value.
+            message: What is wrong, after the protocol's alias.
+            refused: Whether the RFC refuses the value, reported through
+                :func:`~pcapkit.utilities.conformance.nonconforming`, rather than
+                being silent on it, through
+                :func:`~pcapkit.utilities.conformance.anomalous`
+                (:issue:`3234`).
+            accepted: The :data:`~pcapkit.utilities.config.MIMIC` values whose
+                engine reads and builds the value silently.
+
+        Raises:
+            ProtocolError: On a construction, for a value the RFC refuses,
+                unless :data:`~pcapkit.utilities.config.MIMIC` is in
+                ``accepted``.
+
+        Warns:
+            ProtocolWarning: Otherwise, unless
+                :data:`~pcapkit.utilities.config.MIMIC` is in ``accepted``.
+
+        .. versionadded:: 1.10.0
+
+        """
+        cut = schema.__dict__.get('__short_read__')
+        if cut is not None:
+            fields = list(schema.__fields__)
+            if fields.index(cut[0]) <= fields.index(field):
+                return
+        report = nonconforming if refused else anomalous
+        report(f'{self.alias}: {message}', mimic='accept' if config.MIMIC in accepted else None)
+
     def _read_mh_options(self, options_schema: 'list[Schema_Option]') -> 'Option':
         """Read MH options.
 
@@ -10599,20 +10726,28 @@ class MH(IPv6_Ext[Data_MH, Schema_MH],
             Parsed MH options data.
 
         Raises:
-            ProtocolError: If an option read by a ``_read_opt_*`` method has fields
-                that do not take exactly the octets its ``Option Length`` declares
-                [:rfc:`6275#section-6.2.1`]. A parser registered as a callable
-                reports its own length, and is not checked. Or if the capture cut
-                an option short and its parser refuses the zeros it lacks, or its
-                maker does not write the octets captured back.
+            ProtocolError: If the capture cut an option short and its parser
+                refuses the zeros it lacks, or its maker does not write the
+                octets captured back.
 
         .. versionchanged:: 1.6.0
 
-           * Such an option is refused, rather than read from octets outside it
-             and rebuilt with the length its fields give (:issue:`2684`).
+           * An option whose fields do not take exactly the octets its ``Option
+             Length`` declares is refused, rather than read from octets outside
+             it and rebuilt with the length its fields give (:issue:`2684`).
            * An option the capture cut short is read, its missing octets as
              zeros, if its maker writes the octets captured back
              (:issue:`2694`).
+
+        .. versionchanged:: 1.10.0
+
+           An option whose ``Option Length`` disagrees with its fields
+           [:rfc:`6275#section-6.2.1`], which the option list warns of and ends
+           where that length says, is read from its fields rather than refused,
+           and its data keeps the octets the length declares for the rebuild to
+           write, through
+           :func:`~pcapkit.corekit.schema.declared_length.keep_declared`
+           (:issue:`3259`).
 
         """
         options = OrderedMultiDict()  # type: Option
@@ -10632,7 +10767,8 @@ class MH(IPv6_Ext[Data_MH, Schema_MH],
 
             # NOTE: A cut-short option reads its missing octets as zeros; it stands if its parser
             # takes them and its maker writes the captured ones back (#2694), else it is refused.
-            if '__short_read__' in schema.__dict__:
+            declared = declared_octets(schema, option_length)
+            if '__short_read__' in schema.__dict__ and declared is None:
                 try:
                     with CaughtByCaller(BaseError):
                         data = meth(schema, options=options)
@@ -10645,13 +10781,8 @@ class MH(IPv6_Ext[Data_MH, Schema_MH],
             else:
                 data = meth(schema, options=options)
 
-                # NOTE: Fields are read at their own widths, so a length they do not fill exactly reads
-                # octets not the option's, and rebuilds as another (#2684).
-                if isinstance(name, str) and len(schema) != data.length:
-                    raise ProtocolError(f'{self.alias}: [OptNo {type}] invalid option length: {schema.length}')
-
             # record option data
-            options.add(type, data)
+            options.add(type, keep_declared(data, declared))
 
         return options
 
@@ -10692,17 +10823,22 @@ class MH(IPv6_Ext[Data_MH, Schema_MH],
             Parsed sub-option data.
 
         Raises:
-            ProtocolError: If a sub-option's fields do not take exactly the octets
-                its ``Sub-Opt Length`` declares [:rfc:`6089#section-4.2.1`], or a
-                target care-of address is neither IPv4 nor IPv6
+            ProtocolError: If a target care-of address is neither IPv4 nor IPv6
                 [:rfc:`7109#section-6.2.2`], as the binding identifier option's
                 is refused.
 
         .. versionchanged:: 1.6.0
 
-           Such a sub-option is refused, as a mobility option is by
+           A sub-option whose fields do not take exactly the octets its length
+           declares is refused, as a mobility option is by
            :meth:`_read_mh_options`, rather than read from octets outside it or
            left unable to rebuild (:issue:`2684`).
+
+        .. versionchanged:: 1.10.0
+
+           A sub-option whose ``Sub-Opt Length`` disagrees with its fields
+           [:rfc:`6089#section-4.2.1`] is read from them, as a mobility option is
+           by :meth:`_read_mh_options`, rather than refused (:issue:`3259`).
 
         """
         suboptions = OrderedMultiDict()  # type: FlowIDSuboption
@@ -10760,9 +10896,7 @@ class MH(IPv6_Ext[Data_MH, Schema_MH],
                     data=unknown.data,
                 )
 
-            if len(schema) != data.length:
-                raise ProtocolError(f'{self.alias}: [FID SubOpt {code}] invalid sub-option length: {schema.length}')
-            suboptions.add(code, data)
+            suboptions.add(code, keep_declared(data, declared_octets(schema, fid_suboption_length)))
 
         return suboptions
 
@@ -10800,14 +10934,17 @@ class MH(IPv6_Ext[Data_MH, Schema_MH],
         Returns:
             Parsed sub-option data.
 
-        Raises:
-            ProtocolError: If a sub-option's fields do not take exactly the octets
-                its ``ANI Length`` declares [:rfc:`6757#section-3.1`].
-
         .. versionchanged:: 1.6.0
 
-           Such a sub-option is refused, as a mobility option is by
+           A sub-option whose fields do not take exactly the octets its length
+           declares is refused, as a mobility option is by
            :meth:`_read_mh_options` (:issue:`2684`).
+
+        .. versionchanged:: 1.10.0
+
+           A sub-option whose ``ANI Length`` disagrees with its fields
+           [:rfc:`6757#section-3.1`] is read from them, as a mobility option is by
+           :meth:`_read_mh_options`, rather than refused (:issue:`3259`).
 
         """
         suboptions = OrderedMultiDict()  # type: ANISuboption
@@ -10876,9 +11013,7 @@ class MH(IPv6_Ext[Data_MH, Schema_MH],
                     data=unknown.data,
                 )
 
-            if len(schema) != data.length:
-                raise ProtocolError(f'{self.alias}: [ANI SubOpt {code}] invalid sub-option length: {schema.length}')
-            suboptions.add(code, data)
+            suboptions.add(code, keep_declared(data, declared_octets(schema, suboption_length)))
 
         return suboptions
 
@@ -10912,14 +11047,17 @@ class MH(IPv6_Ext[Data_MH, Schema_MH],
         Returns:
             Parsed attribute data.
 
-        Raises:
-            ProtocolError: If an attribute's fields do not take exactly the octets
-                its ``Length`` declares [:rfc:`7222#section-4.2`].
-
         .. versionchanged:: 1.6.0
 
-           Such an attribute is refused, as a mobility option is by
+           An attribute whose fields do not take exactly the octets its length
+           declares is refused, as a mobility option is by
            :meth:`_read_mh_options` (:issue:`2684`).
+
+        .. versionchanged:: 1.10.0
+
+           An attribute whose ``Length`` disagrees with its fields
+           [:rfc:`7222#section-4.2`] is read from them, as a mobility option is by
+           :meth:`_read_mh_options`, rather than refused (:issue:`3259`).
 
         """
         attributes = OrderedMultiDict()  # type: QoSAttribute
@@ -10988,9 +11126,7 @@ class MH(IPv6_Ext[Data_MH, Schema_MH],
                     data=unknown.data,
                 )
 
-            if len(schema) != data.length:
-                raise ProtocolError(f'{self.alias}: [QoS Attr {code}] invalid attribute length: {schema.length}')
-            attributes.add(code, data)
+            attributes.add(code, keep_declared(data, declared_octets(schema, suboption_length)))
 
         return attributes
 
@@ -11025,14 +11161,17 @@ class MH(IPv6_Ext[Data_MH, Schema_MH],
         Returns:
             Parsed sub-option data.
 
-        Raises:
-            ProtocolError: If a sub-option's fields do not take exactly the octets
-                its ``LCMP Length`` declares [:rfc:`8127#section-3.1`].
-
         .. versionchanged:: 1.6.0
 
-           Such a sub-option is refused, as a mobility option is by
+           A sub-option whose fields do not take exactly the octets its length
+           declares is refused, as a mobility option is by
            :meth:`_read_mh_options` (:issue:`2684`).
+
+        .. versionchanged:: 1.10.0
+
+           A sub-option whose ``LCMP Length`` disagrees with its fields
+           [:rfc:`8127#section-3.1`] is read from them, as a mobility option is by
+           :meth:`_read_mh_options`, rather than refused (:issue:`3259`).
 
         """
         suboptions = OrderedMultiDict()  # type: LMAControlledMAGSuboption
@@ -11068,9 +11207,7 @@ class MH(IPv6_Ext[Data_MH, Schema_MH],
                     data=unknown.data,
                 )
 
-            if len(schema) != data.length:
-                raise ProtocolError(f'{self.alias}: [LCMP SubOpt {code}] invalid sub-option length: {schema.length}')
-            suboptions.add(code, data)
+            suboptions.add(code, keep_declared(data, declared_octets(schema, suboption_length)))
 
         return suboptions
 
@@ -11130,16 +11267,18 @@ class MH(IPv6_Ext[Data_MH, Schema_MH],
         Returns:
             Parsed CGA extensions data.
 
-        Raises:
-            ProtocolError: If an extension read by a ``_read_ext_*`` method has
-                fields that do not take exactly the octets its ``Extension Data
-                Length`` declares [:rfc:`4581#section-2`]; a parser registered as
-                a callable is not checked.
-
         .. versionchanged:: 1.6.0
 
-           Such an extension is refused, as a mobility option is by
+           An extension whose fields do not take exactly the octets its length
+           declares is refused, as a mobility option is by
            :meth:`_read_mh_options` (:issue:`2684`).
+
+        .. versionchanged:: 1.10.0
+
+           An extension whose ``Extension Data Length`` disagrees with its
+           fields [:rfc:`4581#section-2`] is read from them, as a mobility
+           option is by :meth:`_read_mh_options`, rather than refused
+           (:issue:`3259`).
 
         """
         extensions = OrderedMultiDict()  # type: Extension
@@ -11155,11 +11294,9 @@ class MH(IPv6_Ext[Data_MH, Schema_MH],
             else:
                 meth = name[0]
             data = meth(schema, extensions=extensions)
-            if isinstance(name, str) and len(schema) != data.length:
-                raise ProtocolError(f'{self.alias}: [CGA Ext {type}] invalid extension length: {schema.length}')
 
             # record extension data
-            extensions.add(type, data)
+            extensions.add(type, keep_declared(data, declared_octets(schema, extension_length)))
 
         return extensions
 
@@ -11255,9 +11392,51 @@ class MH(IPv6_Ext[Data_MH, Schema_MH],
             else:
                 meth = name[1]
 
-            data = meth(code, option)
-            options_list.append(data)
+            # NOTE: One whose length disagreed with its fields is the octets that length declared (#3259),
+            # which a construction reads again (#3519).
+            declared = check_declared(option, f'{self.alias}: [OptNo {code}]', self._reread_option,
+                                      lambda read, meth=meth, code=code: meth(code, read).pack())
+            options_list.append(meth(code, option) if declared is None else declared)
         return options_list
+
+    def _reread_option(self, octets: 'bytes') -> 'Optional[Data_Option]':
+        """Read the octets of one option as a Binding Refresh Request holding them alone reads them.
+
+        Args:
+            octets: Octets of the option.
+
+        Returns:
+            The first option they read as, or :data:`None` where they
+            read as none.
+
+        .. versionadded:: 1.10.0
+
+        """
+        # NOTE: Written out, as no message carries its options alone; the next header is No Next Header.
+        area = octets + b''.join(pad.pack() for pad in self._make_pad_options(8 + len(octets))[0])
+        message = type(self)(bytes([59, octets_to_ext_len(8 + len(area)), 0, 0, 0, 0, 0, 0]) + area, extension=True)
+        options = cast('Data_BindingRefreshRequestMessage', message.info).options
+        return next((option for _, option in options.items(multi=True)), None)
+
+    def _reread_item(self, code: 'Enum_Option | int', field: 'str', octets: 'bytes') -> 'Any':
+        """Read the octets of one item of an option's list as that option holding them alone reads them.
+
+        Args:
+            code: Type of the option holding the list.
+            field: Name of the list in the option's data, and in its maker's keywords.
+            octets: Octets of the item.
+
+        Returns:
+            The first item they read as, or :data:`None` where they
+            read as none.
+
+        .. versionadded:: 1.10.0
+
+        """
+        name = cast('str', self._lookup_registry(self.__option__, code))
+        option = self._reread_option(bytes(getattr(self, f'_make_opt_{name}')(code, **{field: [octets]})))
+        items = cast('OrderedMultiDict[Any, Any]', getattr(option, field, OrderedMultiDict()))
+        return next((item for _, item in items.items(multi=True)), None)
 
     def _make_fid_suboptions(
         self,
@@ -11292,9 +11471,15 @@ class MH(IPv6_Ext[Data_MH, Schema_MH],
                     entries.append(self._make_fid_suboption(code, **args))
             return entries
 
-        return [self._make_fid_suboption(
-                    self._make_index(key, Enum_FlowIDSuboption, bits=8, name='sub-option type'), option)
-                for key, option in suboptions.items(multi=True)]
+        entries = []
+        for key, option in suboptions.items(multi=True):
+            code = self._make_index(key, Enum_FlowIDSuboption, bits=8, name='sub-option type')
+            declared = check_declared(
+                option, f'{self.alias}: [FID SubOpt {code}]',
+                functools.partial(self._reread_item, Enum_Option.Flow_Identification_Mobility_Option, 'suboptions'),
+                lambda read, code=code: self._make_fid_suboption(code, read).pack())
+            entries.append(self._make_fid_suboption(code, option) if declared is None else declared)
+        return entries
 
     def _make_fid_suboption(self, code: 'Enum_FlowIDSuboption',
                             option: 'Optional[Data_FlowIdentificationSuboption]' = None,
@@ -11439,9 +11624,15 @@ class MH(IPv6_Ext[Data_MH, Schema_MH],
                     entries.append(self._make_ani_suboption(code, **args))
             return entries
 
-        return [self._make_ani_suboption(
-                    self._make_index(key, Enum_ANISuboption, bits=8, name='sub-option type'), option)
-                for key, option in suboptions.items(multi=True)]
+        entries = []
+        for key, option in suboptions.items(multi=True):
+            code = self._make_index(key, Enum_ANISuboption, bits=8, name='sub-option type')
+            declared = check_declared(
+                option, f'{self.alias}: [ANI SubOpt {code}]',
+                functools.partial(self._reread_item, Enum_Option.Access_Network_Identifier, 'suboptions'),
+                lambda read, code=code: self._make_ani_suboption(code, read).pack())
+            entries.append(self._make_ani_suboption(code, option) if declared is None else declared)
+        return entries
 
     def _make_ani_suboption(self, code: 'Enum_ANISuboption',
                             option: 'Optional[Data_ANISuboption]' = None,
@@ -11594,9 +11785,15 @@ class MH(IPv6_Ext[Data_MH, Schema_MH],
                     entries.append(self._make_qos_attribute(code, **args))
             return entries
 
-        return [self._make_qos_attribute(
-                    self._make_index(key, Enum_QoSAttribute, bits=8, name='attribute type'), option)
-                for key, option in attributes.items(multi=True)]
+        entries = []
+        for key, option in attributes.items(multi=True):
+            code = self._make_index(key, Enum_QoSAttribute, bits=8, name='attribute type')
+            declared = check_declared(
+                option, f'{self.alias}: [QoS Attr {code}]',
+                functools.partial(self._reread_item, Enum_Option.Quality_of_Service, 'attributes'),
+                lambda read, code=code: self._make_qos_attribute(code, read).pack())
+            entries.append(self._make_qos_attribute(code, option) if declared is None else declared)
+        return entries
 
     def _make_qos_attribute(self, code: 'Enum_QoSAttribute',
                             option: 'Optional[Data_QoSAttribute]' = None,
@@ -11758,10 +11955,15 @@ class MH(IPv6_Ext[Data_MH, Schema_MH],
                     entries.append(self._make_lcmp_suboption(code, **args))
             return entries
 
-        return [self._make_lcmp_suboption(
-                    self._make_index(key, Enum_LMAControlledMAGSuboption, bits=8,
-                                     name='sub-option type'), option)
-                for key, option in suboptions.items(multi=True)]
+        entries = []
+        for key, option in suboptions.items(multi=True):
+            code = self._make_index(key, Enum_LMAControlledMAGSuboption, bits=8, name='sub-option type')
+            declared = check_declared(
+                option, f'{self.alias}: [LCMP SubOpt {code}]',
+                functools.partial(self._reread_item, Enum_Option.LMA_Controlled_MAG_Parameters, 'suboptions'),
+                lambda read, code=code: self._make_lcmp_suboption(code, read).pack())
+            entries.append(self._make_lcmp_suboption(code, option) if declared is None else declared)
+        return entries
 
     @staticmethod
     def _seconds(value: 'int | timedelta', unit: 'int' = 1) -> 'int':
@@ -11905,12 +12107,34 @@ class MH(IPv6_Ext[Data_MH, Schema_MH],
             else:
                 meth = name[1]
 
-            data = meth(code, extension)
-            data_len = len(data.pack())
+            declared = check_declared(extension, f'{self.alias}: [CGA Ext {code}]', self._reread_extension,
+                                      lambda read, meth=meth, code=code: meth(code, read).pack())
+            data = meth(code, extension) if declared is None else declared
+            data_len = len(data) if isinstance(data, bytes) else len(data.pack())
 
             extensions_list.append(data)
             total_length += data_len
         return extensions_list, total_length
+
+    def _reread_extension(self, octets: 'bytes') -> 'Optional[Data_CGAExtension]':
+        """Read the octets of one CGA extension as a CGA Parameters option holding them alone reads them.
+
+        Args:
+            octets: Octets of the extension.
+
+        Returns:
+            The first extension they read as, or :data:`None` where they
+            read as none.
+
+        .. versionadded:: 1.10.0
+
+        """
+        # NOTE: Written out: a parameter of zeros, its key an empty DER SEQUENCE (RFC 3972 Section 3).
+        option = self._reread_option(bytes(self._make_opt_cga_param(
+            cast('Enum_Option', Enum_Option.CGA_Parameters), parameters=[bytes(25) + b'\x30\x00' + octets])))
+        parameters = getattr(option, 'parameters', ())
+        return next((extension for read in parameters for _, extension in read.extensions.items(multi=True)),
+                    None)
 
     def _read_selector(self, code: 'Enum_TrafficSelector', selector: 'bytes') -> 'ProtocolBase':
         """Read a traffic selector as the class :attr:`__selector__` holds for its format.

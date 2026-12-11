@@ -12,15 +12,12 @@ packet rebuilds byte for byte.
 ``make()`` also writes the code as three digits, so ``099`` keeps its zero.
 
 Every case builds its own octets in memory and reads no capture. Classes are
-imported inside each test, after
-:func:`~tests._support.reimport_once_per_class`, so they match the live
-:mod:`pcapkit` import.
+imported inside each test, so they match the live :mod:`pcapkit` import.
 
 """
 
 import unittest
-
-from tests._support import reimport_once_per_class
+import warnings
 
 #: Test tier (#1958): a sweep that rebuilds every three-digit HTTP status code.
 __tier__ = 'LATEST'
@@ -28,9 +25,6 @@ __tier__ = 'LATEST'
 
 class TestFTPReturnCodeEveryValue(unittest.TestCase):
     """Pin FTP replies across the whole three-digit range."""
-
-    def setUp(self) -> None:
-        reimport_once_per_class(self)
 
     def test_every_three_digit_reply_rebuilds_byte_for_byte(self) -> None:
         from pcapkit.protocols.application.ftp.protocol import FTP
@@ -84,9 +78,6 @@ class TestFTPReturnCodeEveryValue(unittest.TestCase):
 class TestHTTPStatusCodeEveryValue(unittest.TestCase):
     """Pin HTTP/1.1 status lines across the whole three-digit range."""
 
-    def setUp(self) -> None:
-        reimport_once_per_class(self)
-
     def test_every_three_digit_status_rebuilds_byte_for_byte(self) -> None:
         from pcapkit.protocols.application.httpv1.protocol import HTTPv1
 
@@ -119,11 +110,18 @@ class TestHTTPStatusCodeEveryValue(unittest.TestCase):
 
     def test_make_keeps_the_leading_zero(self) -> None:
         from pcapkit.protocols.application.httpv1.protocol import HTTPv1
+        from pcapkit.utilities.exceptions import ProtocolError
 
-        proto = HTTPv1.from_fields(status=99, message='X', http_version='1.1')
-        self.assertEqual(proto.data, b'HTTP/1.1 099 X\r\n\r\n')
-        reparsed = HTTPv1(proto.data, len(proto.data))
+        made = object.__new__(HTTPv1).make(status=99, message='X', http_version='1.1')
+        self.assertEqual(made.data, b'HTTP/1.1 099 X\r\n\r\n')
+        with warnings.catch_warnings():
+            warnings.simplefilter('ignore')
+            reparsed = HTTPv1(made.data, len(made.data))
         self.assertEqual(int(reparsed.info.receipt.status), 99)
+
+        # Outside 100 to 599 (RFC 9110 Section 15), a construction refuses it (#3273).
+        with self.assertRaisesRegex(ProtocolError, r'^HTTP: invalid status code: 099$'):
+            HTTPv1.from_fields(status=99, message='X', http_version='1.1')
 
 
 if __name__ == '__main__':

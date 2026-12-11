@@ -19,13 +19,13 @@ the refused values there.
 Each row reaches its field the way a caller does: through ``MH.make``, with the
 message as ``data`` and an option, sub-option or request in its list. Every case
 builds its own octets in memory and reads no capture; the protocol classes are
-imported inside each test, after :func:`~tests._support.reimport_once_per_class`.
+imported inside each test.
 
 The checks the ``*_make_codes_2594`` modules share run from
 :class:`~tests.protocols._make_codes.MakeCodeChecks` over this module's own table (#3148).
 
 """
-# Deferring these is the design: each build runs after the per-class re-import.
+# Deferring these is the design: each build runs on the import live at the time.
 # pylint: disable=import-outside-toplevel
 
 import functools
@@ -34,7 +34,6 @@ import io
 import unittest
 from typing import TYPE_CHECKING
 
-from tests._support import reimport_once_per_class
 from tests.protocols._make_codes import Case, MakeCodeChecks, RefusalChecks, removed_keywords
 
 if TYPE_CHECKING:
@@ -103,6 +102,8 @@ ROWS = (
      'pcapkit.const.mh.fb_ack_status:FlowBindingACKStatus', 'Binding',
      8, 'status', {'fb_type': 2}),
     # Options, each after the 8-octet Binding Refresh Request.
+    ('_make_opt_lla.code', 'option', 'Mobility_Header_Link_Layer_Address_option', 'code',
+     'pcapkit.const.mh.lla_code:LLACode', 'MN', 8, 'code', {'address': b'\x00\x11'}),
     ('_make_opt_mn_id.subtype', 'option', 'MN_ID_OPTION_TYPE', 'subtype',
      'pcapkit.const.mh.mn_id_subtype:MNIDSubtype', 'IPv6_Address', 8, 'MN-ID subtype', {}),
     ('_make_opt_auth.subtype', 'option', 'AUTH_OPTION_TYPE', 'subtype',
@@ -199,6 +200,8 @@ WIDEST_EXEMPT = {
     '_make_msg_fback.status', '_make_msg_lra.status', '_make_opt_ipv6_ap.code',
     # RFC 5949 section 6.2.2 ties each code to one address family (#2280).
     '_make_opt_lmaa.code',
+    # RFC 5568 section 6.4.4 gives MH-LLA the MN's code alone (#3271).
+    '_make_opt_lla.code',
 }
 
 #: Other arguments a row's widest code needs: an unassigned MN-ID subtype
@@ -223,9 +226,6 @@ class MHMakeCodeTests(MakeCodeChecks, unittest.TestCase):
     """Each enumeration field of MH's makers, one row at a time."""
 
     ONE_BIT = ('_make_opt_ipv4_dhcp.mode',)
-
-    def setUp(self) -> None:
-        reimport_once_per_class(self)
 
     def _build(self, row: 'tuple', value: 'object') -> 'bytes':
         """The octets of an MH header whose ``row`` field is ``value``."""
@@ -317,9 +317,6 @@ class MHMakeCodeTests(MakeCodeChecks, unittest.TestCase):
 
 class MHListTypeTests(RefusalChecks, unittest.TestCase):
     """The type of each item of an option, sub-option, attribute or extension list."""
-
-    def setUp(self) -> None:
-        reimport_once_per_class(self)
 
     def _octets(self, row: 'tuple', items: 'object') -> 'bytes':
         """The octets of an MH header carrying ``items`` in the ``row`` list."""

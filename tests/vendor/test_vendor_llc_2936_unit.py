@@ -20,8 +20,6 @@ import pathlib
 import unittest
 from typing import TYPE_CHECKING
 
-from tests._support import reimport_once_per_class
-
 if TYPE_CHECKING:
     from typing import Any
 
@@ -61,9 +59,6 @@ def _normalize(context: 'str') -> 'str':
 @unittest.skipUnless(HAS_VENDOR_DEPS, f'vendor extra not installed ({", ".join(VENDOR_DEPS)})')
 class LLCCrawlerTests(unittest.TestCase):
     """The hand-maintained LLC registries, and the crawlers that do not crawl."""
-
-    def setUp(self) -> None:
-        reimport_once_per_class(self)
 
     def _crawler(self, module: 'str', name: 'str') -> 'Any':
         """The crawler class, skipping when it was imported from another tree."""
@@ -106,9 +101,6 @@ class LLCCrawlerTests(unittest.TestCase):
 
 class LLCRegistryTests(unittest.TestCase):
     """The ranges the LLC public listing and IEEE Std 802.2 leave unassigned."""
-
-    def setUp(self) -> None:
-        reimport_once_per_class(self)
 
     def test_every_address_octet_resolves(self) -> None:
         """An unassigned value whose second bit is ``0`` is unreserved, any other reserved."""

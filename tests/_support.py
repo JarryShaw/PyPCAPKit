@@ -15,6 +15,7 @@ import pathlib
 import re
 import signal
 import sys
+import textwrap
 import threading
 import time
 import types
@@ -345,6 +346,70 @@ def skip_if_stand_in(test: 'unittest.TestCase', path: str) -> None:
         test.skipTest(reason)
 
 
+#: The constraints file every CI job installing Scapy reads through
+#: ``PIP_CONSTRAINT`` (#3404), pinning the release the ``scapy`` Mimic Mode rows
+#: follow. It is not in the sdist, which prunes :file:`.github`.
+CONSTRAINTS = ROOT / '.github' / 'constraints.txt'
+
+
+def pinned_series(name: str) -> 'Optional[str]':
+    """The series :data:`CONSTRAINTS` pins ``name`` to, ``'2.8'`` for ``scapy==2.8.*``.
+
+    :data:`None` where the file is missing or pins ``name`` to no series.
+
+    """
+    try:
+        text = CONSTRAINTS.read_text(encoding='utf-8')
+    except FileNotFoundError:
+        return None
+    match = re.search(rf'(?m)^{re.escape(name)}==(?P<series>\d+(?:\.\d+)*)\.\*$', text)
+    return None if match is None else match['series']
+
+
+def skip_unless_pinned(test: 'unittest.TestCase', name: str, version: str) -> None:
+    """Skip ``test`` unless ``version`` of ``name`` is a release of its :func:`pinned_series`.
+
+    For a test held to what that release does, which another release may not.
+
+    """
+    series = pinned_series(name)
+    if series is None or version.split('.')[:series.count('.') + 1] != series.split('.'):
+        test.skipTest(f'{name} {version} is not of the {series}.* series CI pins in '
+                      f'{CONSTRAINTS.relative_to(ROOT)}')
+
+
+#: Whether Scapy is installed. A spec lookup, so importing this module imports no Scapy.
+HAS_SCAPY = importlib.util.find_spec('scapy') is not None
+
+#: Whether dpkt is installed, by a spec lookup as :data:`HAS_SCAPY` is.
+HAS_DPKT = importlib.util.find_spec('dpkt') is not None
+
+#: Every value of ``PCAPKIT_MIMIC``, unset first.
+VALUES = (None, 'wireshark', 'dpkt', 'scapy')
+
+#: Every value of ``PCAPKIT_MIMIC`` but ``scapy``.
+OTHERS = (None, 'wireshark', 'dpkt')
+
+#: What a parse of an item whose Length disagrees with its fields warns.
+WARNED = 'has an option whose Length disagrees with its fields: '
+
+
+@contextlib.contextmanager
+def mimic(value: 'Optional[str]') -> 'Iterator[None]':
+    """Set :data:`pcapkit.utilities.config.MIMIC` to ``value``.
+
+    The patch reaches the :mod:`pcapkit.utilities.config` imported at the call, so
+    after :func:`reimport_once_per_class` it is the class's own import that it sets.
+
+    """
+    from unittest import mock
+
+    from pcapkit.utilities import config
+
+    with mock.patch.object(config, 'MIMIC', value):
+        yield
+
+
 def ensure_package(name: str, path: pathlib.Path) -> types.ModuleType:
     """Make ``name`` importable as a package, with a bare stub if it is not.
 
@@ -476,6 +541,25 @@ def load_source(path: pathlib.Path, name: str, *, register: bool = False) -> typ
         sys.modules[name] = module
     spec.loader.exec_module(module)
     return module
+
+
+def write_module(directory: pathlib.Path, name: str, source: str) -> pathlib.Path:
+    """Write ``source`` to ``directory/name`` and return the path.
+
+    The tier guard's audit and the dependency-gate scan read modules off disk by
+    path and do not import them, so a throwaway file in a temporary directory is
+    enough to drive them -- and keeps a deliberately-wrong ``sample_path`` call or
+    gate out of a module :program:`pytest` collects, which would trip the very
+    guard under test.
+
+    The leading newline of the triple-quoted literal is stripped as well as the
+    indentation, so that the line numbers the assertions quote are the ones a
+    reader counts off the literal.
+
+    """
+    path = directory / name
+    path.write_text(textwrap.dedent(source).lstrip('\n'), encoding='utf-8')
+    return path
 
 
 def bootstrap_core_modules(test: 'Optional[unittest.TestCase]' = None) -> dict[str, object]:
@@ -1170,7 +1254,10 @@ _CLASS_IMPORT = '_pcapkit_class_import'
 def reimport_once_per_class(test: 'unittest.TestCase', restore: bool = False) -> None:
     """Give ``test``'s class one fresh :mod:`pcapkit` import, shared by its tests.
 
-    GitHub issue #1065. Call this from ``setUp`` in place of
+    GitHub issue #1065. A class calls this from ``setUp`` only when it needs its
+    own import of :mod:`pcapkit`; a class that needs none calls nothing and runs
+    on the session import under :program:`pytest`, or under plain :mod:`unittest`
+    on whatever import is current. The helper is the per-class form of a per-test
     :func:`purge_modules`, under which every test re-imports the package -- about
     0.67s and 329 modules each, some 85% of the suite's serial time. The first
     test of the class purges, and the class keeps what its tests import; every
@@ -1181,9 +1268,11 @@ def reimport_once_per_class(test: 'unittest.TestCase', restore: bool = False) ->
 
     A purge in ``setUpClass`` would not do this under :program:`pytest`.
     :func:`tests.conftest.restore_module_table` swaps the region back to its
-    session-wide pin before every test, so such a class would run on the shared
-    import that every other class mutates as well -- the cross-class leakage a
-    private import rules out.
+    session-wide pin before every test, so such a class would run on the session
+    import, as a class without this call does. The restore puts back that
+    import's entries in :data:`sys.modules`, not the state of its module objects,
+    which every such class shares -- the cross-class leakage a private import
+    rules out.
 
     Under plain :mod:`unittest`, unless ``restore`` is set, the import is also
     left in place after the class finishes, as a per-test purge leaves the last

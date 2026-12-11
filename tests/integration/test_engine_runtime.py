@@ -6,24 +6,18 @@ import sys
 import unittest
 from unittest import mock
 
-from tests._support import (close_extractor, reimport_once_per_class, retry_reaped_tshark,
-                            sample_path)
+from tests._support import HAS_DPKT, HAS_SCAPY, close_extractor, retry_reaped_tshark, sample_path
 
 #: Test tier (#1958): drives a third-party engine whose installable releases vary by
 #: interpreter.
 __tier__ = 'ALL'
 
 HAS_RUNTIME = all(importlib.util.find_spec(name) is not None for name in ('tbtrim', 'aenum', 'chardet', 'dictdumper'))
-HAS_DPKT = importlib.util.find_spec('dpkt') is not None
-HAS_SCAPY = importlib.util.find_spec('scapy') is not None
 HAS_PYSHARK = importlib.util.find_spec('pyshark') is not None
 
 
 @unittest.skipUnless(HAS_RUNTIME, 'runtime dependencies not installed')
 class EngineRuntimeTests(unittest.TestCase):
-    def setUp(self) -> None:
-        reimport_once_per_class(self)
-
     def test_default_engine_exposes_native_frame_objects(self) -> None:
         from pcapkit.interface import extract
 

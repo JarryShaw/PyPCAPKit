@@ -25,14 +25,16 @@ import struct
 import unittest
 import warnings
 
-from tests._support import reimport_once_per_class
-
 _ETH = bytes.fromhex('0123456789ab fedcba987654 0800')
 
 
 def _ipv4(ihl: int, proto: int, body: bytes) -> bytes:
-    """An IPv4 header declaring ``ihl``, followed by ``body``."""
-    return (bytes([0x40 | ihl, 0]) + struct.pack('>H', 20 + len(body))
+    """An IPv4 header declaring ``ihl``, followed by ``body``, its Total Length no less than that header.
+
+    A Total Length below the header length declared is warned of (#3361).
+
+    """
+    return (bytes([0x40 | ihl, 0]) + struct.pack('>H', max(20 + len(body), ihl * 4))
             + bytes.fromhex('00010000 40') + bytes([proto]) + bytes(2)
             + bytes.fromhex('0a000001 0a000002') + body)
 
@@ -80,9 +82,6 @@ IN_PARENT = {
 
 class TestHeaderLengthOverrun(unittest.TestCase):
     """Pin the rejection of a header length running past the end of its data."""
-
-    def setUp(self) -> None:
-        reimport_once_per_class(self)
 
     @staticmethod
     def _protocol(module: str, name: str) -> type:
@@ -147,9 +146,6 @@ class TestHeaderLengthOverrun(unittest.TestCase):
 
 class TestTimestampAddressKeys(unittest.TestCase):
     """Pin the conversion of a TS option's address keys on ``make()``."""
-
-    def setUp(self) -> None:
-        reimport_once_per_class(self)
 
     def _make(self, key: object) -> bytes:
         from datetime import timedelta

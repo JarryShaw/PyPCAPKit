@@ -2,6 +2,7 @@
 # mypy: disable-error-code=assignment
 """header schema for ICMPv6 protocol"""
 
+from contextvars import ContextVar
 from typing import TYPE_CHECKING, cast
 
 from pcapkit.const.icmpv6.nd_option import NDOption as Enum_NDOption
@@ -13,9 +14,12 @@ from pcapkit.corekit.fields.ipaddress import IPv6AddressField
 from pcapkit.corekit.fields.misc import ConditionalField, PayloadField, SchemaField, SwitchField
 from pcapkit.corekit.fields.numbers import EnumField, UInt8Field, UInt16Field, UInt32Field
 from pcapkit.corekit.fields.strings import BitField, BytesField, PaddingField
+from pcapkit.protocols.internet.icmpv6.const import MLD_FIXED_LENGTH, ND_OPTIONS_OFFSET
 from pcapkit.protocols.schema import EnumSchema, Schema, schema_final
-from pcapkit.utilities.contextvars import frame_depth
-from pcapkit.utilities.exceptions import ProtocolError
+from pcapkit.utilities import config
+from pcapkit.utilities.contextvars import frame_depth, scapy_nd_option_reader, scapy_reads_captured
+from pcapkit.utilities.exceptions import CaughtByCaller, ProtocolError
+from pcapkit.utilities.warnings import hold_warnings
 
 __all__ = [
     'ICMPv6',
@@ -23,22 +27,23 @@ __all__ = [
     'ICMPv6Type', 'Unknown', 'DestinationUnreachable', 'PacketTooBig', 'TimeExceeded',
     'ParameterProblem', 'Echo', 'MLDQuery', 'MLDv1', 'MLDv2Report',
     'RouterSolicitation', 'RouterAdvertisement', 'NeighborSolicitation', 'NeighborAdvertisement',
-    'Redirect',
+    'Redirect', 'InverseNeighborDiscovery',
 
     'MLDv2QueryExtension', 'MulticastAddressRecord',
 
     'NDOption', 'UnknownOption', 'LinkLayerAddressOption', 'PrefixInformationOption',
     'RedirectedHeaderOption', 'MTUOption', 'AdvertisementIntervalOption',
-    'HomeAgentInformationOption', 'NonceOption', 'RouteInformationOption', 'RDNSSOption',
-    'RAFlagsExtensionOption', 'DNSSLOption', 'CaptivePortalOption', 'PREF64Option',
+    'HomeAgentInformationOption', 'AddressListOption', 'NonceOption', 'RouteInformationOption',
+    'RDNSSOption', 'RAFlagsExtensionOption', 'DNSSLOption', 'CaptivePortalOption', 'PREF64Option',
 ]
 
 if TYPE_CHECKING:
     from ipaddress import IPv6Address
-    from typing import Any, Optional
+    from typing import IO, Any, Optional, Type
 
-    from typing_extensions import TypedDict
+    from typing_extensions import Literal, TypedDict
 
+    from pcapkit.corekit.fields.collections import LengthMimic, LengthMismatch
     from pcapkit.corekit.fields.field import FieldBase as Field
 
     class MLDv2QueryFlags(TypedDict):
@@ -154,10 +159,13 @@ def icmpv6_data_selector(pkt: 'dict[str, Any]') -> 'Field':
     schema = ICMPv6Type.registry[type]
     # NOTE: ``type``, ``code`` and ``checksum`` have already been deducted
     # from ``__length__``, so it is exactly the message body length.
-    # NOTE: On its own a message is given the octets captured, so its body's length ends
-    # with the data; inside a frame its lengths say where the message ends (#2848).
-    packet = {} if frame_depth.get() else {'__data_end__': True}
-    return SchemaField(length=cast('int', pkt['__length__']), schema=schema, packet=packet)
+    length = cast('int', pkt['__length__'])
+    fixed = ND_OPTIONS_OFFSET.get(type, MLD_FIXED_LENGTH.get(type))
+    # NOTE: On its own a message ends with the octets captured; inside a frame its lengths say where (#2848), and
+    # an ND or MLD message they declare short of its fixed part ends there, its fields past it read as cut (#3516).
+    cut = not frame_depth.get() or fixed is not None and length < fixed - 4
+    packet = {'__data_end__': True} if cut else {}
+    return SchemaField(length=length, schema=schema, packet=packet)
 
 
 def mldv2_query_present(pkt: 'dict[str, Any]') -> 'bool':
@@ -172,6 +180,11 @@ def mldv2_query_present(pkt: 'dict[str, Any]') -> 'bool':
     On the packing path ``'ext'`` is already in ``pkt``, and the question is
     whether an :class:`ext <MLDv2QueryExtension>` value was given.
 
+    Under :data:`~pcapkit.utilities.config.MIMIC` ``'scapy'``, the octets
+    captured count instead, as Scapy 2.8.0's ``_IPv6GuessPayload`` reads a
+    Query the capture cuts short of 28 octets as ``ICMPv6MLQuery``, MLDv1's,
+    the octets past its 24 a ``Raw`` (:issue:`3471`).
+
     Args:
         pkt: Packet data.
 
@@ -184,6 +197,9 @@ def mldv2_query_present(pkt: 'dict[str, Any]') -> 'bool':
     """
     if 'ext' in pkt:
         return pkt['ext'] is not None
+    if config.MIMIC == 'scapy':
+        outer = cast('dict[str, Any]', pkt.get('__packet__') or {})
+        return _scapy_octets_held(outer, 'data', cast('int', pkt['__length__'])) >= 4
     return pkt['__length__'] >= 4
 
 
@@ -219,6 +235,286 @@ def mldv2_record_count(pkt: 'dict[str, Any]') -> 'int':
     return count
 
 
+def mldv2_source_length(pkt: 'dict[str, Any]') -> 'int':
+    """Length of :attr:`MLDv2QueryExtension.sources`.
+
+    Args:
+        pkt: Packet data.
+
+    Returns:
+        16 octets for each of the Number of Sources (:rfc:`9777#section-5.1.10`).
+        Inside a frame whose lengths end the message within the data, those of
+        the whole addresses among the octets the message has left alone, the
+        rest left to :attr:`MLDv2QueryExtension.data`: a count past the message
+        is no cut, and
+        :meth:`~pcapkit.protocols.internet.icmpv6.protocol.ICMPv6._read_data_type_mld_query`
+        reports it (:issue:`3418`). A Query the capture cut, or one on its own,
+        where the end of the data is a cut (:issue:`2880`), reads them, as cut.
+        Under :data:`~pcapkit.utilities.config.MIMIC` ``'scapy'``, the whole
+        addresses either way, as Scapy 2.8.0's ``IP6ListField.getfield`` reads
+        ``ICMPv6MLQuery2``'s (:issue:`3407`), and of a Query the capture cuts
+        inside the list, the whole addresses captured, the rest left to
+        :attr:`MLDv2QueryExtension.data`, silently, as Scapy reads the octets
+        captured as the whole message (:issue:`3436`).
+
+    .. versionadded:: 1.10.0
+
+    """
+    length = cast('int', pkt['num_sources']) * 16
+    if config.MIMIC == 'scapy':
+        return min(length, _scapy_octets_left(pkt, 'ext') // 16 * 16)
+    if _message_held(pkt):
+        return min(length, max(cast('int', pkt['__length__']), 0) // 16 * 16)
+    return length
+
+
+def mldv2_record_source_length(pkt: 'dict[str, Any]') -> 'int':
+    """Length of :attr:`MulticastAddressRecord.sources`.
+
+    Args:
+        pkt: Packet data.
+
+    Returns:
+        16 octets for each of the Number of Sources (:rfc:`9777#section-5.2.8`).
+        Inside a frame whose lengths end the message within the data, past the
+        record's Multicast Address, those of the whole addresses among the
+        octets the message has left, the rest left to :attr:`MLDv2Report.data`,
+        see :func:`mldv2_aux_data_length`: a count past the message is no cut,
+        and
+        :meth:`~pcapkit.protocols.internet.icmpv6.protocol.ICMPv6._read_data_type_mldv2_report`
+        reports it (:issue:`3433`). A Report the capture cut, or one on its
+        own, where the end of the data is a cut (:issue:`2880`), reads them, as
+        cut. Under :data:`~pcapkit.utilities.config.MIMIC` ``'scapy'``, the
+        whole addresses either way, as Scapy 2.8.0's ``IP6ListField.getfield``
+        reads ``ICMPv6MLDMultAddrRec``'s (:issue:`3414`), and of a Report the
+        capture cuts inside the list, the whole addresses captured, the rest
+        left as above, silently, as Scapy reads the octets captured as the
+        whole message (:issue:`3436`).
+
+    .. versionadded:: 1.10.0
+
+    """
+    length = cast('int', pkt['num_sources']) * 16
+    if config.MIMIC == 'scapy':
+        return min(length, _scapy_octets_left(pkt, 'records') // 16 * 16)
+    # NOTE: A record whose fields ahead of the sources overrun the message is no count past it (#3433).
+    if _message_held(pkt) and '__short_read__' not in pkt:
+        return min(length, max(cast('int', pkt['__length__']), 0) // 16 * 16)
+    return length
+
+
+def mldv2_aux_data_length(pkt: 'dict[str, Any]') -> 'int':
+    """Length of :attr:`MulticastAddressRecord.aux_data`.
+
+    Args:
+        pkt: Packet data.
+
+    Returns:
+        4 octets for each 32-bit word of the Aux Data Len
+        (:rfc:`9777#section-5.2.7`). Inside a frame whose lengths end the
+        message within the data, of a record whose sources it holds, those of
+        them the message holds: Auxiliary Data past the message is no cut, and
+        :meth:`~pcapkit.protocols.internet.icmpv6.protocol.ICMPv6._read_data_type_mldv2_report`
+        reports it (:issue:`3444`). Where :func:`mldv2_record_source_length`
+        read whole addresses, fewer than counted, the octets the message has
+        left, which :meth:`MLDv2Report.post_process` gives to
+        :attr:`MLDv2Report.data`, so that no record is read from them: all of
+        them, as the message ends before the Auxiliary Data (:issue:`3433`),
+        and under :data:`~pcapkit.utilities.config.MIMIC` ``'scapy'`` those past
+        the Aux Data Len's (:issue:`3414`). On packing, but under ``'scapy'``,
+        the ``aux_data`` given, up to the Aux Data Len's, with no zeros filled
+        out past it: a fresh construction has filled it out, and refused
+        octets past it, see
+        :meth:`ICMPv6._make_address_record
+        <pcapkit.protocols.internet.icmpv6.protocol.ICMPv6._make_address_record>`,
+        and a rebuild writes the octets read (:issue:`3444`).
+
+        Under ``'scapy'``, the octets the Aux Data Len counts, as Scapy 2.8.0's
+        ``StrLenField`` reads ``ICMPv6MLDMultAddrRec``'s ``auxdata``, up to
+        those the message has left, so that one past it is no cut; on packing,
+        the ``aux_data`` given, as Scapy builds it (:issue:`3435`). Of a Report
+        the capture cuts inside the record's sources or Auxiliary Data, up to
+        the octets captured, silently, as Scapy reads those as the whole
+        message (:issue:`3436`).
+
+    .. versionadded:: 1.10.0
+
+    """
+    scapy = config.MIMIC == 'scapy'
+    # NOTE: Scapy 2.8.0 counts the Aux Data Len in octets (#3435).
+    length = cast('int', pkt['aux_data_len']) * (1 if scapy else 4)
+    short = len(pkt['sources']) < cast('int', pkt['num_sources'])
+    # NOTE: On the packing path ``aux_data`` is already in ``pkt``, and a construction has filled it out (#3444).
+    if 'aux_data' in pkt:
+        return len(pkt['aux_data']) if scapy else min(length, len(pkt['aux_data']))
+    left = _scapy_octets_left(pkt, 'records') if scapy else max(cast('int', pkt['__length__']), 0)
+    if not short or '__short_read__' in pkt:
+        # NOTE: Scapy's ``StrLenField`` reads the octets the message holds, silently (#3435), as the others
+        # read those a message the data holds has (#3444); a list the data ends inside is a cut.
+        held = scapy or ('__short_read__' not in pkt and _message_held(pkt))
+        return min(length, left) if held else length
+    return left if scapy or _message_held(pkt) else length
+
+
+def _message_held(pkt: 'dict[str, Any]') -> 'bool':
+    """Whether the data holds the whole MLDv2 message a source list is read in.
+
+    Args:
+        pkt: Packet data of the schema holding the list.
+
+    Returns:
+        Whether it is read inside a frame, whose lengths say where the message
+        ends, and the enclosing Query or Report recorded no cut where the data
+        ends inside the message (:issue:`3418`, :issue:`3433`).
+
+    """
+    return frame_depth.get() > 0 and '__short_read__' not in pkt.get('__packet__', {})
+
+
+def _scapy_octets_left(pkt: 'dict[str, Any]', name: 'str') -> 'int':
+    """Octets an MLDv2 or ND message has left under :data:`~pcapkit.utilities.config.MIMIC` ``'scapy'``.
+
+    Args:
+        pkt: Packet data of the schema a list is read in, whose
+            ``__packet__`` is the schema reading it in the field ``name``.
+        name: That field: a Query's ``ext``, a Report's ``records``, or, for
+            an ND option, the ICMPv6 header's ``data``.
+
+    Returns:
+        The octets the message has left, ``__length__``, at least none. Where
+        the capture cuts ``name`` short of the message its frame declares, past
+        the fields ahead of the list, those of them the data holds, as Scapy
+        2.8.0 reads the octets captured as the whole message: a list or
+        Auxiliary Data the capture cuts reads as one the message ends inside,
+        silently (:issue:`3436`, :issue:`3450`). A cut ahead of the list stays
+        the short read's.
+
+    """
+    return _scapy_octets_held(cast('dict[str, Any]', pkt.get('__packet__') or {}), name,
+                              cast('int', pkt['__length__']))
+
+
+def _scapy_octets_held(packet: 'dict[str, Any]', name: 'str', left: 'int') -> 'int':
+    """Octets of ``left`` that the data holds under :data:`~pcapkit.utilities.config.MIMIC` ``'scapy'``.
+
+    Args:
+        packet: Packet data of the schema whose field ``name`` is being read.
+        name: That field, which reads the ``__length__`` octets ``packet`` had
+            left.
+        left: Octets of ``name`` left to read, to the message's end.
+
+    Returns:
+        ``left``, at least none. Where the capture cuts ``name`` short of the
+        message its frame declares, past the octets of it read so far, those
+        of them the data holds, as Scapy 2.8.0's ``IPv6.extract_padding``
+        gives it the octets captured as the whole message (:issue:`3436`,
+        :issue:`3471`).
+
+    """
+    record = packet.get('__short_read__')  # type: Optional[tuple[str, int]]
+    if record is not None and record[0] == name:
+        # NOTE: ``name`` is the ``__length__`` octets ``packet`` had left, ``record[1]`` of them held (#3436).
+        held = left - (cast('int', packet['__length__']) - record[1])
+        if held >= 0:
+            return held
+    return max(left, 0)
+
+
+def _capture_cut(pkt: 'dict[str, Any]') -> 'bool':
+    """Whether the capture cuts short the ICMPv6 message an ND option is read in.
+
+    Args:
+        pkt: Option unpacked so far.
+
+    Returns:
+        Whether the ICMPv6 header recorded a short read of its message body,
+        the data ending before the length its frame declares (:issue:`3417`).
+
+    """
+    return '__short_read__' in (pkt.get('__packet__') or {})
+
+
+def _scapy_capture_cut(pkt: 'dict[str, Any]') -> 'bool':
+    """Whether an ND option reads a message the capture cuts as Scapy 2.8.0 reads the octets captured.
+
+    Args:
+        pkt: Option unpacked so far, or the packet data it is unpacked with.
+
+    Returns:
+        Whether :data:`~pcapkit.utilities.config.MIMIC` is ``'scapy'`` and the
+        capture cuts the message, as :func:`_capture_cut` tells, while
+        :data:`~pcapkit.utilities.contextvars.scapy_reads_captured` holds:
+        ``IPv6.extract_padding`` gives Scapy those octets alone as the message
+        (:issue:`3450`).
+
+    """
+    return config.MIMIC == 'scapy' and _capture_cut(pkt) and scapy_reads_captured.get()
+
+
+def _wireshark_additional_data(data: 'bytes', count: 'int') -> 'int':
+    """Octets of an MLDv2 Report's Additional Data that Wireshark reads a record past the end of.
+
+    Args:
+        data: Octets of a Report the data holds whole, past the 8 ahead of
+            its records: the records and the Additional Data
+            (:rfc:`9777#section-5.2.12`).
+        count: Number of Records.
+
+    Returns:
+        The octets past the ``count`` records ``dissect_mldrv2`` reads, as it
+        reads records on to the end of the message whatever Number of Records
+        counts, where a field of one past them runs past ``data``, ending the
+        frame "Malformed Packet"; otherwise ``-1`` (:issue:`3434`).
+
+    """
+    offset, length, index, start = 0, len(data), 0, -1
+    while offset < length:
+        if index == count:
+            start = offset
+        # NOTE: The 20 octets ahead of a record's sources (RFC 9777 section 5.2).
+        end = offset + 20
+        if end <= length:
+            end += 16 * int.from_bytes(data[offset + 2:offset + 4], 'big') + 4 * data[offset + 1]
+        if end > length:
+            return length - start if index >= count else -1
+        offset, index = end, index + 1
+    return -1
+
+
+def _mldv2_record_overrun(data: 'bytes', count: 'int') -> 'tuple[str, int, int]':
+    """Where the first of an MLDv2 Report's records that ``data`` does not hold whole runs past it.
+
+    Args:
+        data: Octets of a Report past the 8 ahead of its records, as the data
+            holds them.
+        count: Number of Records.
+
+    Returns:
+        The count the field ``data`` ends inside answers to, ``''`` where it
+        holds the ``count`` records whole (:rfc:`9777#section-5.2`):
+        ``'num_records'`` for one of a record's 20 octets ahead of its sources,
+        ``'num_sources'`` for a source, and ``'aux_data_len'`` for its
+        Auxiliary Data; the octet that record starts at; and the octet past
+        that field, as ``dissect_mldrv2`` reads Record Type, Aux Data Len,
+        Number of Sources, Multicast Address and each source in turn and the
+        Auxiliary Data whole (:issue:`3444`).
+
+    """
+    offset, length = 0, len(data)
+    for _ in range(count):
+        if offset + 20 > length:
+            # NOTE: Record Type, Aux Data Len, Number of Sources and Multicast Address end 1, 2, 4 and 20 octets in.
+            return 'num_records', offset, offset + next(end for end in (1, 2, 4, 20) if offset + end > length)
+        sources = int.from_bytes(data[offset + 2:offset + 4], 'big')
+        if offset + 20 + 16 * sources > length:
+            return 'num_sources', offset, offset + 20 + ((length - offset - 20) // 16 + 1) * 16
+        end = offset + 20 + 16 * sources + 4 * data[offset + 1]
+        if end > length:
+            return 'aux_data_len', offset, end
+        offset = end
+    return '', offset, offset
+
+
 def nd_option_length(pkt: 'dict[str, Any]', offset: 'int') -> 'int':
     """Octets an ND option's Length declares past its first ``offset``.
 
@@ -230,15 +526,136 @@ def nd_option_length(pkt: 'dict[str, Any]', offset: 'int') -> 'int':
         offset: Octets of the option ahead of the field sized.
 
     Returns:
-        ``Length * 8 - offset``, or ``0`` for a Length too small to reach past
-        ``offset``, an option
-        :meth:`~pcapkit.protocols.internet.icmpv6.protocol.ICMPv6._read_nd_options`
-        refuses.
+        ``Length * 8 - offset``, or ``0`` for a Length of zero, which the
+        option list refuses (:rfc:`4861#section-4.6`).
 
     .. versionadded:: 1.9.0
 
     """
     return max(pkt['length'] * 8 - offset, 0)
+
+
+def nd_option_octets(option: 'NDOption') -> 'int':
+    """Return the octets an ND option takes, as its Length declares them.
+
+    Args:
+        option: Option unpacked schema.
+
+    Returns:
+        Its ``length``, in units of 8 octets (:rfc:`4861#section-4.6`); the
+        :class:`~pcapkit.corekit.fields.collections.OptionField` of
+        :func:`nd_options` ends each option there (:issue:`3236`,
+        :issue:`3258`).
+
+    .. versionadded:: 1.10.0
+
+    """
+    return cast('int', option.length) * 8
+
+
+def nd_option_length_mimic(engine: 'str', option: 'NDOption', mismatch: 'LengthMismatch',
+                           ) -> 'Optional[Literal["accept", "fields", "refuse"]]':
+    """Return what an engine does with an ND option whose Length disagrees with its fields.
+
+    Args:
+        engine: The engine :data:`~pcapkit.utilities.config.MIMIC` names.
+        option: Option unpacked schema, by its fields.
+        mismatch: How its Length disagrees with them.
+
+    Returns:
+        How :meth:`OptionField._mimic_length
+        <pcapkit.corekit.fields.collections.OptionField._mimic_length>` frames
+        and reports it, as :ref:`ICMPv6's Mimic Mode table <mimic-mode-icmpv6>`
+        lists for each engine: Wireshark flags octets a long one leaves, but
+        reads an even Length's RDNSS (:issue:`3417`) or Source or Target
+        Address List option (:issue:`3416`) on to the end of the address it
+        ends inside, refused past the message, and Scapy frames an option its
+        classes fix the fields of by them (:issue:`3296`), a Source or Target
+        Link-Layer Address option's among them, as
+        :func:`link_layer_address_length` reads it (:issue:`3415`), whether or
+        not they run past the message (:issue:`3517`), and an RDNSS option
+        (:issue:`3407`) or an Address List option (:issue:`3416`) of an even
+        Length by its whole addresses, where the area holds them.
+
+    .. versionadded:: 1.10.0
+
+    """
+    listed = mismatch.declared > mismatch.fields and option.type in (
+        Enum_NDOption.Recursive_DNS_Server_Option, Enum_NDOption.Source_Address_List,
+        Enum_NDOption.Target_Address_List,
+    )
+    if engine == 'wireshark':
+        if mismatch.past:
+            return 'refuse'
+        if listed:
+            # NOTE: dissect_icmpv6_nd_opt reads 16 octets from the last 8 an even Length holds (#3416, #3417).
+            return 'refuse' if mismatch.declared + 8 > mismatch.left else 'accept'
+        if mismatch.fields > mismatch.declared:
+            return 'accept'
+        return None
+    if engine == 'scapy':
+        fixed = option.type in (
+            Enum_NDOption.Source_Link_layer_Address, Enum_NDOption.Target_Link_layer_Address,
+            Enum_NDOption.Prefix_Information, Enum_NDOption.MTU, Enum_NDOption.Advertisement_Interval_Option,
+            Enum_NDOption.Home_Agent_Information_Option, Enum_NDOption.PREF64_option,
+        )
+        # NOTE: Scapy 2.8.0's IP6ListField reads whole addresses and leaves the rest to the next option (#3407);
+        # its classes' fixed fields are read whatever follows, so octets declared past a capture decide nothing (#3517).
+        return 'fields' if fixed or listed and mismatch.fields <= mismatch.left else 'accept'
+    return None
+
+
+def link_layer_address_length(pkt: 'dict[str, Any]') -> 'int':
+    """Length of :attr:`LinkLayerAddressOption.link_layer_address`.
+
+    Args:
+        pkt: Option unpacked so far.
+
+    Returns:
+        The octets its Length declares past the Type and Length, as
+        :func:`nd_option_length` gives them (:rfc:`4861#section-4.6.1`). Under
+        :data:`~pcapkit.utilities.config.MIMIC` ``'scapy'``, six whatever the
+        Length, as Scapy 2.8.0's ``ICMPv6NDOptSrcLLAddr`` and
+        ``ICMPv6NDOptDstLLAddr`` read a ``SourceMACField``, the octets past
+        them read as the next option, as :func:`nd_option_length_mimic` has it
+        (:issue:`3415`).
+
+    .. versionadded:: 1.10.0
+
+    """
+    if config.MIMIC == 'scapy':
+        return 6
+    return nd_option_length(pkt, 2)
+
+
+def address_list_length(pkt: 'dict[str, Any]') -> 'int':
+    """Length of :attr:`AddressListOption.addresses`.
+
+    Args:
+        pkt: Option unpacked so far.
+
+    Returns:
+        16 octets for each of the ``(Length - 1) / 2`` addresses
+        (:rfc:`3122#section-3.1`). An even Length leaves the octets of half an
+        address, which the option list reports, or reads as the next option
+        under :data:`~pcapkit.utilities.config.MIMIC` ``'scapy'``, as
+        :func:`nd_option_length_mimic` has it. Under ``'scapy'``, at most
+        those of the whole addresses the message holds, as Scapy 2.8.0's
+        ``IP6ListField.getfield`` reads ``ICMPv6NDOptSrcAddrList``'s and
+        ``ICMPv6NDOptTgtAddrList``'s, the rest read as the next option too
+        (:issue:`3417`), and of a message the capture cuts inside or past the
+        list, those of the whole addresses captured, as Scapy reads the octets
+        captured as the whole message, unless pcapkit refuses those past them,
+        which reads as unset (:issue:`3450`); one it cuts ahead of the list
+        is the short read.
+
+    .. versionadded:: 1.10.0
+
+    """
+    length = max(cast('int', pkt['length']) - 1, 0) // 2 * 16
+    if config.MIMIC == 'scapy':
+        return _scapy_address_length(pkt, length)
+    return length
 
 
 def rdnss_address_length(pkt: 'dict[str, Any]') -> 'int':
@@ -249,14 +666,55 @@ def rdnss_address_length(pkt: 'dict[str, Any]') -> 'int':
 
     Returns:
         16 octets for each of the ``(Length - 1) / 2`` addresses
-        (:rfc:`8106#section-5.1`). A Length below 3 or even is one
+        (:rfc:`8106#section-5.1`). An even Length leaves the octets of half an
+        address, which the option list reports (:issue:`3258`), or reads as
+        the next option under :data:`~pcapkit.utilities.config.MIMIC`
+        ``'scapy'``, as :func:`nd_option_length_mimic` has it
+        (:issue:`3407`), and a Length of 1 is one
         :meth:`~pcapkit.protocols.internet.icmpv6.protocol.ICMPv6._read_opt_rdnss`
-        refuses (:rfc:`8106#section-5.3.1`).
+        warns of (:rfc:`8106#section-5.3.1`) but under ``'wireshark'`` and
+        ``'scapy'``. Under ``'scapy'``, at most those of the whole addresses
+        the message holds, as Scapy 2.8.0's ``IP6ListField.getfield`` reads
+        ``ICMPv6NDOptRDNSS``'s, the rest read as the next option too
+        (:issue:`3417`), and of a message the capture cuts inside or past the
+        list, those of the whole addresses captured, as Scapy reads the octets
+        captured as the whole message, unless pcapkit refuses those past them,
+        which reads as unset (:issue:`3450`); one it cuts ahead of the list
+        is the short read.
 
     .. versionadded:: 1.9.0
 
     """
-    return max(pkt['length'] - 1, 0) // 2 * 16
+    length = max(cast('int', pkt['length']) - 1, 0) // 2 * 16
+    if config.MIMIC == 'scapy':
+        return _scapy_address_length(pkt, length)
+    return length
+
+
+def _scapy_address_length(pkt: 'dict[str, Any]', length: 'int') -> 'int':
+    """Length of an ND option's address list under :data:`~pcapkit.utilities.config.MIMIC` ``'scapy'``.
+
+    Args:
+        pkt: Option unpacked so far: an RDNSS, Source Address List or Target
+            Address List option.
+        length: Octets of the addresses its Length declares.
+
+    Returns:
+        ``length``, at most the whole addresses of the octets
+        :func:`_scapy_octets_left` gives: those the message has left or, where
+        the capture cuts it inside or past the list, those captured, the rest
+        read as the next option, as Scapy 2.8.0 reads the octets captured
+        (:issue:`3450`); a cut in the option's fixed fields leaves the list no
+        octet captured, so its short read holds the addresses the Length
+        declares as zeros. ``length``, as unset, where ``ICMPv6.unpack`` reads
+        the message again since pcapkit refuses the octets past the whole
+        addresses captured, and where the option list reads a list whose
+        Length runs past the message to that Length (:issue:`3499`).
+
+    """
+    if _scapy_to_length.get() or _capture_cut(pkt) and not scapy_reads_captured.get():
+        return length
+    return min(length, _scapy_octets_left(pkt, 'data') // 16 * 16)
 
 
 @schema_final
@@ -381,9 +839,10 @@ class MLDv2QueryExtension(Schema):
     qqic: 'int' = UInt8Field()
     #: Number of source addresses.
     num_sources: 'int' = UInt16Field()
-    #: Source addresses (:rfc:`9777#section-5.1.11`).
+    #: Source addresses (:rfc:`9777#section-5.1.11`), see
+    #: :func:`mldv2_source_length`.
     sources: 'list[IPv6Address]' = ListField(
-        length=lambda pkt: pkt['num_sources'] * 16,
+        length=mldv2_source_length,
         item_type=IPv6AddressField(),
     )
     #: Additional data (:rfc:`9777#section-5.1.12`), empty for a conformant
@@ -458,24 +917,33 @@ class MulticastAddressRecord(Schema):
 
     .. versionadded:: 1.7.0
 
+    .. versionchanged:: 1.10.0
+
+       Inside a frame, :attr:`aux_data` past a message the data holds is the
+       octets it holds, where it read as a cut (:issue:`3444`).
+
     """
 
     #: Record type (:rfc:`9777#section-5.2.13`).
     record_type: 'Enum_RecordType' = EnumField(length=1, namespace=Enum_RecordType)
-    #: Auxiliary data length, in 32-bit words.
+    #: Auxiliary data length, in 32-bit words (:rfc:`9777#section-5.2.7`), or
+    #: in octets under :data:`~pcapkit.utilities.config.MIMIC` ``'scapy'``, see
+    #: :func:`mldv2_aux_data_length`.
     aux_data_len: 'int' = UInt8Field(default=0)
     #: Number of source addresses.
     num_sources: 'int' = UInt16Field()
     #: Multicast address.
     multicast_address: 'IPv6Address' = IPv6AddressField()
-    #: Source addresses (:rfc:`9777#section-5.2.10`).
+    #: Source addresses (:rfc:`9777#section-5.2.10`), see
+    #: :func:`mldv2_record_source_length`.
     sources: 'list[IPv6Address]' = ListField(
-        length=lambda pkt: pkt['num_sources'] * 16,
+        length=mldv2_record_source_length,
         item_type=IPv6AddressField(),
     )
-    #: Auxiliary data (:rfc:`9777#section-5.2.11`).
+    #: Auxiliary data (:rfc:`9777#section-5.2.11`), see
+    #: :func:`mldv2_aux_data_length`.
     aux_data: 'bytes' = BytesField(
-        length=lambda pkt: pkt['aux_data_len'] * 4,
+        length=mldv2_aux_data_length,
         default=b'',
     )
 
@@ -485,18 +953,80 @@ class MulticastAddressRecord(Schema):
                      sources: 'list[IPv6Address | str | bytes | int]', aux_data: 'bytes') -> 'None': ...
 
 
+class MLDv2RecordField(ListField[Schema]):
+    """The multicast address records of an MLDv2 Report (:rfc:`9777#section-5.2`).
+
+    The list is read with the whole remaining length, and ends at the records
+    :attr:`MLDv2Report.num_records` counts, see :meth:`_reads_on`; the octets
+    past them are the Report's Additional Data (:rfc:`9777#section-5.2.12`),
+    which :meth:`MLDv2Report.post_process` gives to :attr:`MLDv2Report.data`.
+
+    .. versionadded:: 1.10.0
+
+    """
+
+    @property
+    def shortfall(self) -> 'int':
+        """Number of the records counted that the octets last unpacked did not hold.
+
+        None under :data:`~pcapkit.utilities.config.MIMIC` ``'scapy'``, as Scapy
+        2.8.0 reads the records the data holds and the octets past them as
+        ``Raw``, so records counted past the data are no cut (:issue:`3434`).
+
+        """
+        return 0 if config.MIMIC == 'scapy' else super().shortfall
+
+    def _reads_on(self, items: 'list[Schema]', left: 'int',
+                  packet: 'dict[str, Any]') -> 'bool':
+        """Whether the list reads a record past those it has read.
+
+        Args:
+            items: Records read so far.
+            left: Octets of the list left to read, to the message's end.
+            packet: Packet data of the Report.
+
+        Returns:
+            Whether :attr:`MLDv2Report.num_records` counts another record and,
+            inside a frame, whose lengths say where the message ends, the
+            message holds that record's 20 octets ahead of its sources
+            (:rfc:`9777#section-5.2`), so that no record is read from the octets
+            past those counted, or from too few left for one (:issue:`3434`):
+            a count past the records the message holds is no cut, and
+            :meth:`~pcapkit.protocols.internet.icmpv6.protocol.ICMPv6._read_data_type_mldv2_report`
+            reports it (:issue:`3444`). On its own the end of the data is a cut
+            (:issue:`2880`), so a record it ends inside is read as cut, but
+            under :data:`~pcapkit.utilities.config.MIMIC` ``'scapy'``, as Scapy
+            2.8.0 reads too few octets for one as ``Raw``: inside a frame, too
+            few of those the capture holds, as it reads those as the whole
+            message (:issue:`3471`).
+
+        """
+        if config.MIMIC == 'scapy':
+            left = _scapy_octets_held(packet, 'records', left)
+        # NOTE: Record Type, Aux Data Len, Number of Sources and Multicast Address take 20 octets.
+        held = left >= 20 or not (frame_depth.get() or config.MIMIC == 'scapy')
+        return len(items) < cast('int', packet['num_records']) and held
+
+
 @schema_final
 class MLDv2Report(ICMPv6Type, code=Enum_Type.Version_2_Multicast_Listener_Report):
     """Header schema for an MLDv2 Version 2 Multicast Listener Report message (:rfc:`9777#section-5.2`).
 
     Note:
         :attr:`records` is read with the whole remaining length, since the count
-        cannot size it in octets; :meth:`post_process` keeps the first
-        :attr:`num_records` and gives the rest to :attr:`data`, the message's
-        Additional Data (:rfc:`9777#section-5.2.12`). Where the data ends before
-        the records counted, see :func:`mldv2_record_count`.
+        cannot size it in octets, and ends at the :attr:`num_records` counted,
+        see :class:`MLDv2RecordField`; :meth:`post_process` gives the rest to
+        :attr:`data`, the message's Additional Data (:rfc:`9777#section-5.2.12`).
+        Where the data ends before the records counted, see
+        :func:`mldv2_record_count`.
 
     .. versionadded:: 1.7.0
+
+    .. versionchanged:: 1.10.0
+
+       :attr:`records` ends at the records :attr:`num_records` counts, where it
+       read records from the octets past them, and from too few left for one,
+       inside a frame (:issue:`3434`).
 
     """
 
@@ -505,16 +1035,17 @@ class MLDv2Report(ICMPv6Type, code=Enum_Type.Version_2_Multicast_Listener_Report
     #: Number of multicast address records, as on the wire.
     num_records: 'int' = UInt16Field()
     #: Multicast address records.
-    records: 'list[MulticastAddressRecord]' = ListField(
+    records: 'list[MulticastAddressRecord]' = MLDv2RecordField(
         length=lambda pkt: pkt['__length__'],
         item_type=SchemaField(schema=MulticastAddressRecord),
         count=mldv2_record_count,
     )
-    #: Additional data, empty for a conformant sender.
+    #: Additional data (:rfc:`9777#section-5.2.12`), empty for a conformant
+    #: sender.
     data: 'bytes' = PayloadField()
 
     def post_process(self, packet: 'dict[str, Any]') -> 'Schema':  # pylint: disable=unused-argument
-        """Trim :attr:`records` to :attr:`num_records` and reclaim the rest as :attr:`data`.
+        """Reclaim the octets past :attr:`records` as :attr:`data`.
 
         Args:
             packet: Unpacked data.
@@ -522,16 +1053,47 @@ class MLDv2Report(ICMPv6Type, code=Enum_Type.Version_2_Multicast_Listener_Report
         Returns:
             Revised schema.
 
-        A capture that ends past the records kept ends inside :attr:`data`, so the
-        short read :meth:`unpack` recorded on :attr:`records` is moved there.
+        On unpacking, :attr:`records` leaves the octets past the records it
+        reads, which are :attr:`data` (:issue:`3434`). A capture that ends past
+        the records kept ends inside :attr:`data`, so the short read
+        :meth:`unpack` recorded on :attr:`records` is moved there.
+
+        Where the message ends inside the sources the last record counts, the
+        octets its :attr:`~MulticastAddressRecord.aux_data` read, see
+        :func:`mldv2_aux_data_length`, are reclaimed as :attr:`data` too: all of
+        them, as the message holds no Auxiliary Data of that record
+        (:issue:`3433`), and under :data:`~pcapkit.utilities.config.MIMIC`
+        ``'scapy'`` those past its Aux Data Len's octets (:issue:`3414`,
+        :issue:`3435`).
 
         """
-        if len(self.records) > self.num_records:
-            raw = self.__buffer__['records']
-            valid = self.records[:self.num_records]
-            consumed = len(self.__fields__['records'].pack(valid, {}))
+        records = cast('list[MulticastAddressRecord]', self.records)  # type: ignore[redundant-cast]
+        unpacking = packet.get('__length__', -1) >= 0
+        consumed = -1
+        if records:
+            last = records[-1]
+            aux = last.__buffer__.get('aux_data', b'')
+            if config.MIMIC == 'scapy' and unpacking:
+                # NOTE: Scapy 2.8.0 leaves the octets of a source a record's list ends inside to the next
+                # layer (#3414), past the Aux Data Len's octets; it builds the Auxiliary Data given (#3435).
+                kept = last.aux_data_len
+            elif (len(last.sources) < last.num_sources and unpacking
+                  and '__short_read__' not in self.__dict__ and '__short_read__' not in last.__dict__):
+                # NOTE: Unpacking, as ``pack`` seeds ``__length__`` at -1: the sources run past a message
+                # the data holds, which ends before the Auxiliary Data (#3433).
+                kept = 0
+            else:
+                kept = len(aux)
+            if len(aux) > kept:
+                last.aux_data = last.__buffer__['aux_data'] = aux[:kept]
+                consumed = len(self.__fields__['records'].pack(records, {}))
+        if consumed < 0 and unpacking:
+            read = sum(len(octets) for record in records for octets in record.__buffer__.values())
+            if read < len(self.__buffer__['records']):
+                consumed = read
 
-            self.records = valid
+        if consumed >= 0:
+            raw = self.__buffer__['records']
             self.data = raw[consumed:]
             self.__buffer__['records'] = raw[:consumed]
             self.__buffer__['data'] = raw[consumed:]
@@ -571,10 +1133,23 @@ class NDOption(EnumSchema[Enum_NDOption]):
         :data:`~pcapkit.utilities.contextvars.frame_depth` tells, is read with
         ``__data_end__``: its octets end at most with the data, where the
         capture cut them (:issue:`2880`), so a field past the cut does not
-        warn.
+        warn. So is one of a message a frame's capture cuts, under
+        :data:`~pcapkit.utilities.config.MIMIC` ``'scapy'``, as Scapy 2.8.0
+        reads the octets captured as the whole message (:issue:`3450`), and one
+        past the whole addresses of an RDNSS or Address List option of an even
+        Length, as Scapy reads the octets the message holds (:issue:`3498`). So
+        is an RDNSS or Address List option of a message held whole, whose
+        fields may run past it, read as cut there (:issue:`3499`), and any
+        other option of such a message (:issue:`3517`). So is an RDNSS or
+        Address List option of a message the capture cuts, read again with its
+        list to its Length, which may run past the message its frame declares
+        (:issue:`3527`).
 
         """
-        if not frame_depth.get():
+        held = scapy_nd_option_reader.get() is not None and _scapy_refusals.get() is not None
+        again = (not scapy_reads_captured.get() and _capture_cut(packet)
+                 and issubclass(cls, (AddressListOption, RDNSSOption)))
+        if not frame_depth.get() or _scapy_cut_list.get() or held or again:
             packet['__data_end__'] = True
 
 
@@ -602,8 +1177,9 @@ class LinkLayerAddressOption(NDOption, code=[Enum_NDOption.Source_Link_layer_Add
 
     """
 
-    #: Link-layer address, laid out as the link's own specification gives.
-    link_layer_address: 'bytes' = BytesField(length=lambda pkt: nd_option_length(pkt, 2))
+    #: Link-layer address, laid out as the link's own specification gives, see
+    #: :func:`link_layer_address_length`.
+    link_layer_address: 'bytes' = BytesField(length=link_layer_address_length)
 
     if TYPE_CHECKING:
         def __init__(self, type: 'Enum_NDOption', length: 'int', link_layer_address: 'bytes') -> 'None': ...
@@ -714,6 +1290,27 @@ class HomeAgentInformationOption(NDOption, code=Enum_NDOption.Home_Agent_Informa
 
 
 @schema_final
+class AddressListOption(NDOption, code=[Enum_NDOption.Source_Address_List, Enum_NDOption.Target_Address_List]):
+    """Header schema for Source and Target Address List options (:rfc:`3122#section-3.1`).
+
+    .. versionadded:: 1.10.0
+
+    """
+
+    #: Reserved.
+    reserved: 'bytes' = BytesField(length=6)
+    #: IPv6 addresses of the interface, see :func:`address_list_length`.
+    addresses: 'list[IPv6Address]' = ListField(
+        length=address_list_length,
+        item_type=IPv6AddressField(),
+    )
+
+    if TYPE_CHECKING:
+        def __init__(self, type: 'Enum_NDOption', length: 'int', reserved: 'bytes',  # pylint: disable=unused-argument,super-init-not-called,multiple-statements
+                     addresses: 'list[IPv6Address | str | bytes | int]') -> 'None': ...
+
+
+@schema_final
 class NonceOption(NDOption, code=Enum_NDOption.Nonce_option):
     """Header schema for Nonce options (:rfc:`3971#section-5.3.2`).
 
@@ -808,6 +1405,26 @@ class DNSSLOption(NDOption, code=Enum_NDOption.DNS_Search_List_Option):
     #: padding.
     names: 'bytes' = BytesField(length=lambda pkt: nd_option_length(pkt, 8))
 
+    @classmethod
+    def pre_unpack(cls, packet: 'dict[str, Any]') -> 'None':
+        """Prepare ``packet`` data for unpacking process.
+
+        Args:
+            packet: packet data
+
+        As :meth:`NDOption.pre_unpack` does, and under
+        :data:`~pcapkit.utilities.config.MIMIC` ``'wireshark'`` with
+        ``__data_end__`` too, as the message its frame declares may end inside
+        the names and padding, which tshark 5.0.0 reads as cut there, so that
+        :meth:`NDOptionField._accepts_short_read` tells (:issue:`3524`).
+
+        .. versionadded:: 1.10.0
+
+        """
+        super().pre_unpack(packet)
+        if config.MIMIC == 'wireshark':
+            packet['__data_end__'] = True
+
     if TYPE_CHECKING:
         def __init__(self, type: 'Enum_NDOption', length: 'int', reserved: 'bytes',  # pylint: disable=unused-argument,super-init-not-called,multiple-statements
                      lifetime: 'int', names: 'bytes') -> 'None': ...
@@ -849,6 +1466,105 @@ class PREF64Option(NDOption, code=Enum_NDOption.PREF64_option):
                      prefix: 'bytes') -> 'None': ...
 
 
+def _scapy_half_address(option: 'NDOption', fields: 'int', left: 'int') -> 'bool':
+    """Whether an ND option leaves the eight octets of half an address past its whole addresses.
+
+    Args:
+        option: Option unpacked, by its fields.
+        fields: Octets its fields read.
+        left: Octets of the option list from where it begins.
+
+    Returns:
+        Whether it is an RDNSS, Source Address List or Target Address List
+        option of an even Length, which counts the eight octets of half an
+        address past its whole ones (:rfc:`8106#section-5.1`,
+        :rfc:`3122#section-3.1`), whose fields read every whole address and
+        whose Length runs no further than the list (:issue:`3498`).
+
+    """
+    return (option.type in (Enum_NDOption.Recursive_DNS_Server_Option, Enum_NDOption.Source_Address_List,
+                            Enum_NDOption.Target_Address_List)
+            and not option.length % 2 and 0 < option.length * 8 == fields + 8 and option.length * 8 <= left)
+
+
+def _scapy_list_past(option: 'NDOption', left: 'int') -> 'bool':
+    """Whether an ND option is an address list whose Length runs past the option list.
+
+    Args:
+        option: Option unpacked, by its fields.
+        left: Octets of the option list from where it begins.
+
+    Returns:
+        Whether it is an RDNSS, Source Address List or Target Address List
+        option (:rfc:`8106#section-5.1`, :rfc:`3122#section-3.1`) whose
+        Length declares more than ``left`` octets, which Scapy 2.8.0's
+        ``IP6ListField.getfield`` reads as the whole addresses the message
+        holds, the octets past them read as the next options (:issue:`3499`).
+
+    """
+    return (option.type in (Enum_NDOption.Recursive_DNS_Server_Option, Enum_NDOption.Source_Address_List,
+                            Enum_NDOption.Target_Address_List)
+            and option.length * 8 > left)
+
+
+#: contextvars.ContextVar[bool]: Whether the ND option list
+#: :meth:`NDOptionField.unpack` is unpacking reads an option running past the
+#: end of the data as cut there, as Scapy 2.8.0 reads the octets it is given:
+#: from the start in a message the capture cuts, as :func:`_scapy_capture_cut`
+#: tells (:issue:`3450`), and past the whole addresses of an RDNSS or Address
+#: List option of an even Length (:issue:`3498`), or of one whose Length runs
+#: past the message (:issue:`3499`), and from any other option whose fields or
+#: Length run past it (:issue:`3517`), in one its frame holds whole, so that no
+#: list reads another's.
+_scapy_cut_list = ContextVar('pcapkit.protocols.internet.icmpv6.schema._scapy_cut_list', default=False)
+
+#: contextvars.ContextVar[dict[int, bool] | None]: For each stream position an
+#: option of the ND option list :meth:`NDOptionField.unpack` is unpacking was
+#: read from as Scapy 2.8.0 reads past the whole addresses of an RDNSS or Address
+#: List option of an even Length, whether pcapkit refuses an option read on from
+#: it ahead of the next such list, so that no position is read so twice;
+#: :data:`None` outside that unpack (:issue:`3498`).
+_scapy_refusals = ContextVar(
+    'pcapkit.protocols.internet.icmpv6.schema._scapy_refusals', default=None,
+)  # type: ContextVar[Optional[dict[int, bool]]]
+
+#: contextvars.ContextVar[list[int] | None]: The stream positions the options
+#: :meth:`NDOptionField._scapy_refused_past` reads begin at, :data:`None`
+#: outside it (:issue:`3498`).
+_scapy_probed = ContextVar(
+    'pcapkit.protocols.internet.icmpv6.schema._scapy_probed', default=None,
+)  # type: ContextVar[Optional[list[int]]]
+
+#: contextvars.ContextVar[bool]: Whether the option
+#: :meth:`NDOptionField._read_by_length` reads is read to its Length
+#: (:issue:`3498`), its addresses those its Length declares where it runs past
+#: the message, as :func:`_scapy_address_length` gives them (:issue:`3499`).
+_scapy_to_length = ContextVar('pcapkit.protocols.internet.icmpv6.schema._scapy_to_length', default=False)
+
+#: contextvars.ContextVar[int | None]: The stream position at which an RDNSS
+#: or Address List option :meth:`NDOptionField._read_by_length` reads ends by
+#: its Length, where that runs past the message, so that the options past its
+#: whole addresses read in the area up to there, as where the capture cuts the
+#: message at its end; :data:`None` ahead of such an option (:issue:`3499`).
+_scapy_list_end = ContextVar(
+    'pcapkit.protocols.internet.icmpv6.schema._scapy_list_end', default=None,
+)  # type: ContextVar[Optional[int]]
+
+
+class _ScapyListAhead(Exception):
+    """Raised to end :meth:`NDOptionField._scapy_refused_past` where what follows is known.
+
+    Args:
+        refused: Whether pcapkit refuses an option read on from there.
+
+    """
+
+    def __init__(self, refused: 'bool') -> 'None':
+        super().__init__(refused)
+        #: Whether pcapkit refuses an option read on from there.
+        self.refused = refused
+
+
 class NDOptionField(OptionField[NDOption]):
     """The option list closing a Neighbor Discovery message (:rfc:`4861#section-4.6`).
 
@@ -859,7 +1575,236 @@ class NDOptionField(OptionField[NDOption]):
 
     """
 
-    def _accepts_short_read(self, option: 'NDOption') -> 'bool':  # pylint: disable=unused-argument
+    def unpack(self, buffer: 'bytes | IO[bytes]', packet: 'dict[str, Any]') -> 'list[NDOption]':
+        """Unpack field value from :obj:`bytes`.
+
+        Args:
+            buffer: Field buffer.
+            packet: Packet data.
+
+        Returns:
+            Unpacked field value, as :class:`OptionField
+            <pcapkit.corekit.fields.collections.OptionField>` unpacks it. Whether
+            it reads an option running past the end of the data as cut there,
+            as :func:`_scapy_capture_cut` tells for a message the capture cuts,
+            holds for this unpack alone, whatever an earlier one read.
+
+        .. versionadded:: 1.10.0
+
+        """
+        cut = _scapy_cut_list.set(_scapy_capture_cut(packet))
+        refusals, end = _scapy_refusals.set({}), _scapy_list_end.set(None)
+        try:
+            return super().unpack(buffer, packet)
+        finally:
+            _scapy_list_end.reset(end)
+            _scapy_refusals.reset(refusals)
+            _scapy_cut_list.reset(cut)
+
+    def _read_by_length(self, file: 'Any', option: 'NDOption', schema: 'Type[NDOption]',
+                        packet: 'dict[str, Any]', offset: 'int', length: 'int', where: 'str') -> 'NDOption':
+        """Take the octets an option's Length declares, rather than those its fields read.
+
+        Args:
+            file: Stream the option was read from, just past its fields.
+            option: Option just unpacked.
+            schema: Schema it was unpacked with.
+            packet: Packet data.
+            offset: Stream position the option begins at.
+            length: Octets of the area left from there.
+            where: The option's code and offset, for a message.
+
+        Returns:
+            ``option``, as :class:`OptionField
+            <pcapkit.corekit.fields.collections.OptionField>` reads it. While
+            :data:`~pcapkit.utilities.contextvars.scapy_nd_option_reader` holds a
+            reader, an RDNSS or Address List option of an even Length is read by
+            its whole addresses, as Scapy 2.8.0 reads it, the options past it
+            then run past the end of the message read as cut there, unless
+            :meth:`_scapy_refused_past` tells that pcapkit refuses one of them,
+            when it is read to its Length (:issue:`3498`). So is one whose
+            Length runs past the message, but read to that Length cut at the
+            message's end, by :meth:`_scapy_read_to_length`, where pcapkit
+            refuses an option past its whole addresses or its fixed fields run
+            past the message; the options past its whole addresses are read in
+            the area that Length declares, as where the capture cuts the message
+            at its end (:issue:`3499`). Any other option whose fields or Length
+            run past the message is read as cut at its end, as there too
+            (:issue:`3517`). With no reader, while
+            :data:`~pcapkit.utilities.contextvars.scapy_reads_captured` is
+            false, an RDNSS or Address List option the capture cuts whose
+            Length runs past the message its frame declares is read to that
+            Length by :meth:`_scapy_read_to_length`, cut at the capture, as one
+            whose Length fits the message is (:issue:`3527`).
+
+        .. versionadded:: 1.10.0
+
+        """
+        reader, refusals = scapy_nd_option_reader.get(), _scapy_refusals.get()
+        if reader is None or refusals is None:
+            # NOTE: Read again to its Length, a list the capture cuts reads as it does where that Length fits
+            # the message its frame declares, the octets declared past the capture deciding nothing (#3527).
+            if (not scapy_reads_captured.get() and _capture_cut(packet) and _scapy_list_past(option, length)
+                    and (file.short or '__short_read__' in option.__dict__)):
+                return self._scapy_read_to_length(file, schema, packet, offset, length, where)
+            return super()._read_by_length(file, option, schema, packet, offset, length, where)
+        probed, end = _scapy_probed.get(), _scapy_list_end.get()
+        if end is not None:
+            # NOTE: Past a list running past the message, the area runs to its end, as where the capture cuts
+            # the message there, and ``__length__`` with it, which counts the fields off it (#3499).
+            grown, left = end - offset - length, cast('int', packet['__length__'])
+            packet['__length__'] = left + grown
+            try:
+                option = super()._read_by_length(file, option, schema, packet, offset, length + grown, where)
+            finally:
+                packet['__length__'] = left
+            if probed is not None:
+                reader(option)
+            return option
+        fields = sum(map(len, option.__buffer__.values()))
+        whole = not file.short and '__short_read__' not in option.__dict__
+        half = _scapy_half_address(option, fields, length) and whole
+        if probed is not None:
+            if offset in refusals:
+                raise _ScapyListAhead(refusals[offset])
+            probed.append(offset)
+            if half:
+                raise _ScapyListAhead(False)
+            option = super()._read_by_length(file, option, schema, packet, offset, length, where)
+            reader(option)
+            return option
+        past = _scapy_list_past(option, length)
+        if not half and not past:
+            # NOTE: Scapy reads the octets the message holds whichever ends them, so an option running past
+            # it is read as where the capture cuts it there (#3517).
+            if not whole or option.length * 8 > length:
+                _scapy_cut_list.set(True)
+            return super()._read_by_length(file, option, schema, packet, offset, length, where)
+        # NOTE: Each list's options are read on from it once, and a position read so is not read again, so the
+        # reads grow with the octets however the lists' halves chain (#3498).
+        if past:
+            _scapy_list_end.set(offset + option.length * 8)
+        refused = not whole or self._scapy_refused_past(file, packet, length - fields, refusals)
+        if past and refused:
+            return self._scapy_read_to_length(file, schema, packet, offset, length, where)
+        to_length = _scapy_to_length.set(refused)
+        try:
+            option = super()._read_by_length(file, option, schema, packet, offset, length, where)
+        finally:
+            _scapy_to_length.reset(to_length)
+        if not refused:
+            _scapy_cut_list.set(True)
+        return option
+
+    def _scapy_refused_past(self, file: 'Any', packet: 'dict[str, Any]', length: 'int',
+                            refusals: 'dict[int, bool]') -> 'bool':
+        """Whether pcapkit refuses an option Scapy 2.8.0 reads past an address list's whole addresses.
+
+        Args:
+            file: Stream just past the whole addresses of an RDNSS or Address
+                List option of an even Length, or of one whose Length runs
+                past the message (:issue:`3499`).
+            packet: Packet data.
+            length: Octets of the area left from there.
+            refusals: What :data:`_scapy_refusals` records.
+
+        Returns:
+            Whether, reading the options from there as cut at the end of the
+            message, :class:`OptionField
+            <pcapkit.corekit.fields.collections.OptionField>` or the reader
+            :data:`~pcapkit.utilities.contextvars.scapy_nd_option_reader` holds
+            refuses one ahead of the next such list. Each stream position read
+            is recorded in ``refusals``, and a read reaching one ends there, so
+            that the options of a message are read so once each; the
+            stream is left where it was, and the warnings are dropped
+            (:issue:`3498`).
+
+        .. versionadded:: 1.10.0
+
+        """
+        start, short = file.tell(), file.short
+        if start in refusals:
+            return refusals[start]
+        probed = []  # type: list[int]
+        refused = False
+        token, cut = _scapy_probed.set(probed), _scapy_cut_list.set(True)
+        try:
+            with hold_warnings() as held, CaughtByCaller(ProtocolError):
+                held.discard = True
+                area = dict(packet, __length__=length)
+                OptionField.unpack(self(area), file, area)
+        except _ScapyListAhead as ahead:
+            refused = ahead.refused
+        except ProtocolError:
+            refused = True
+        finally:
+            _scapy_cut_list.reset(cut)
+            _scapy_probed.reset(token)
+            file.seek(start)
+            file.short = short
+        refusals.update(dict.fromkeys(probed, refused))
+        return refused
+
+    def _scapy_read_to_length(self, file: 'Any', schema: 'Type[NDOption]', packet: 'dict[str, Any]',
+                              offset: 'int', length: 'int', where: 'str') -> 'NDOption':
+        """Read an address list whose Length runs past the message to that Length, cut at the message's end.
+
+        Args:
+            file: Stream the option was read from.
+            schema: Schema it was unpacked with.
+            packet: Packet data.
+            offset: Stream position the option begins at.
+            length: Octets of the area left from there.
+            where: The option's code and offset, for a message.
+
+        Returns:
+            The RDNSS, Source Address List or Target Address List option read
+            again from ``offset`` with the addresses its Length declares, the
+            end of the message a cut, as unset reads a list the capture cuts,
+            silently (:issue:`3450`); the rest of the list reads past the end
+            of the data as cut there (:issue:`3499`). In a message the capture
+            cuts, the end of the message is the capture's (:issue:`3527`).
+
+        Raises:
+            ProtocolError: If the message ends inside the octets its Length
+                declares past its fields, as :class:`OptionField
+                <pcapkit.corekit.fields.collections.OptionField>` refuses: at
+                an even Length, inside the eight past the last whole address.
+
+        .. versionadded:: 1.10.0
+
+        """
+        file.seek(offset)
+        file.short = False
+        _scapy_cut_list.set(True)
+        token = _scapy_to_length.set(True)
+        try:
+            option = schema.unpack(file, length, packet)  # type: ignore[call-arg,misc,var-annotated]
+            return super()._read_by_length(file, option, schema, packet, offset, length, where)
+        finally:
+            _scapy_to_length.reset(token)
+
+    def _mimic_length(self, option: 'NDOption', mismatch: 'LengthMismatch') -> 'LengthMimic':
+        """What the engine :data:`~pcapkit.utilities.config.MIMIC` names does with an option a Length disagrees with.
+
+        Args:
+            option: Option just unpacked, by its fields.
+            mismatch: How its Length disagrees with them.
+
+        Returns:
+            ``'accept'`` for an RDNSS or Address List option of an even Length
+            that :meth:`_read_by_length` reads to its Length, silently, the
+            eight octets past its whole addresses kept in it (:issue:`3498`);
+            otherwise as :func:`nd_option_length_mimic` has it.
+
+        .. versionadded:: 1.10.0
+
+        """
+        if _scapy_to_length.get():
+            return 'accept'
+        return super()._mimic_length(option, mismatch)
+
+    def _accepts_short_read(self, option: 'NDOption') -> 'bool':
         """Whether an option that read past the end of the data may stand.
 
         Args:
@@ -870,10 +1815,29 @@ class NDOptionField(OptionField[NDOption]):
             :data:`~pcapkit.utilities.contextvars.frame_depth` tells: its data
             then ends where it was cut (:issue:`2880`), and the option keeps the
             short read its schema records. Inside a frame its lengths say where
-            the message ends, so an option past them is refused.
+            the message ends, so an option past them is refused, but under
+            :data:`~pcapkit.utilities.config.MIMIC` ``'scapy'`` where the
+            capture cuts the message, as Scapy 2.8.0 reads the octets captured
+            as the whole message (:issue:`3450`), or past the whole addresses
+            of an RDNSS or Address List option of an even Length, as Scapy
+            reads the octets the message holds (:issue:`3498`), or where an
+            option runs past a message its frame holds whole (:issue:`3499`,
+            :issue:`3517`). Under ``'wireshark'``, so does a DNS Search List
+            option the message ends inside the names and padding of, its
+            schema recording as ``__message_end__`` the octets of them the
+            message holds, for
+            :meth:`ICMPv6._read_opt_dnssl
+            <pcapkit.protocols.internet.icmpv6.protocol.ICMPv6._read_opt_dnssl>`
+            to refuse it where they end ahead of its padding (:issue:`3524`).
 
         """
-        return not frame_depth.get()
+        if not frame_depth.get() or _scapy_cut_list.get():
+            return True
+        record = option.__dict__.get('__short_read__')
+        if config.MIMIC != 'wireshark' or not isinstance(option, DNSSLOption) or not record or record[0] != 'names':
+            return False
+        option.__dict__['__message_end__'] = record[1]
+        return True
 
 
 def nd_options() -> 'NDOptionField':
@@ -891,6 +1855,8 @@ def nd_options() -> 'NDOptionField':
         type_name='type',
         registry=NDOption.registry,
         eool=None,
+        option_length=nd_option_octets,
+        length_mimic=nd_option_length_mimic,
     )
 
 
@@ -1011,3 +1977,21 @@ class Redirect(ICMPv6Type, code=Enum_Type.Redirect_Message):
         def __init__(self, reserved: 'bytes', target_address: 'IPv6Address | str | bytes | int',  # pylint: disable=unused-argument,super-init-not-called,multiple-statements
                      destination_address: 'IPv6Address | str | bytes | int',
                      options: 'list[NDOption | bytes]') -> 'None': ...
+
+
+@schema_final
+class InverseNeighborDiscovery(ICMPv6Type, code=[Enum_Type.Inverse_Neighbor_Discovery_Solicitation_Message,
+                                                 Enum_Type.Inverse_Neighbor_Discovery_Advertisement_Message]):
+    """Header schema for Inverse Neighbor Discovery Solicitation and Advertisement messages (:rfc:`3122#section-2`).
+
+    .. versionadded:: 1.10.0
+
+    """
+
+    #: Reserved.
+    reserved: 'bytes' = BytesField(length=4)
+    #: Options.
+    options: 'list[NDOption]' = nd_options()
+
+    if TYPE_CHECKING:
+        def __init__(self, reserved: 'bytes', options: 'list[NDOption | bytes]') -> 'None': ...

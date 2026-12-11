@@ -14,17 +14,15 @@ Each option area below is one 32-bit word ending in zero to three octets after
 the End of Option List (:rfc:`9293#section-3.1`), zeros and other octets alike,
 and each segment carries a payload, so a padding read past the header shows.
 Every case builds its own octets in memory and reads no capture. The classes are
-imported inside each test, after :func:`~tests._support.reimport_once_per_class`.
+imported inside each test.
 
 """
-# Deferring these is the design: each build runs after the per-class re-import.
+# Deferring these is the design: each test builds on the pcapkit import live when it runs.
 # pylint: disable=import-outside-toplevel
 from __future__ import annotations
 
 import unittest
 import warnings
-
-from tests._support import reimport_once_per_class
 
 #: Test tier (#1958): hand-picked round-trip cases, not a sweep.
 __tier__ = 'ALL'
@@ -54,9 +52,6 @@ def _cases() -> 'dict[str, tuple[bytes, bytes]]':
 
 class TestTCPEOOLPaddingRebuild(unittest.TestCase):
     """Parse and rebuild agree on the octets after the End of Option List."""
-
-    def setUp(self) -> None:
-        reimport_once_per_class(self)
 
     def test_parse_reads_the_octets_after_eool(self) -> None:
         """The specification side: Data Offset counts six words, the rest is padding."""

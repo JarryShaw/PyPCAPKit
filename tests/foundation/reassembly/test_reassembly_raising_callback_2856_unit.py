@@ -9,7 +9,7 @@ raises reads again whole. A custom ``submit`` that drops ``store`` still has eac
 datagram stored once.
 
 Every case builds its own packets and reads no capture. Classes are imported
-inside each test, after :func:`~tests._support.reimport_once_per_class`.
+inside each test.
 
 """
 
@@ -20,8 +20,6 @@ import unittest
 from ipaddress import ip_address
 from typing import TYPE_CHECKING
 from unittest import mock
-
-from tests._support import reimport_once_per_class
 
 if TYPE_CHECKING:
     from typing import Any, Callable, Optional
@@ -55,9 +53,6 @@ def _bytes(payload: 'Any') -> 'Any':
 class RaisingCallbackTests(unittest.TestCase):
     """Each reassembler, fed a run covering its paths, with no raise and with one per datagram."""
 
-    def setUp(self) -> None:
-        reimport_once_per_class(self)
-
     # scenarios: a reassembler class and its arguments, its body field, and the steps it is
     # fed, where a float step advances the clock to it; built afresh per run, as TCP extends
     # a packet's payload in place
@@ -73,7 +68,7 @@ class RaisingCallbackTests(unittest.TestCase):
 
         return IPv4, {}, 'payload', [
             frag(1, 1, 0, True, b'a' * 8), frag(2, 1, 8, False, b'b' * 4),  # complete
-            frag(3, 2, 0, True, b'c' * 8), frag(4, 2, 0, False, b'd' * 4),  # RFC 791 flush
+            frag(3, 2, 0, True, b'c' * 8), frag(4, 2, 8, False, b'd' * 4),  # complete
             frag(5, 3, 8, True, b'e' * 8),
             frag(6, 4, 8, True, b'f' * 8, T0 + 61),  # expires the third
             T0 + 122.0,                              # expires the fourth
@@ -267,15 +262,14 @@ class RaisingCallbackTests(unittest.TestCase):
         self.check_order(self.ipv4, [
             (Completion.PARTIAL, (7,), (b'g' * 8,)),
             (Completion.COMPLETE, (1, 2), b'a' * 8 + b'b' * 4),
-            (Completion.PARTIAL, (3,), (b'c' * 8,)),
-            (Completion.COMPLETE, (4,), b'd' * 4),
+            (Completion.COMPLETE, (3, 4), b'c' * 8 + b'd' * 4),
             (Completion.TIMEOUT, (5,), (b'e' * 8,)),
             (Completion.TIMEOUT, (6,), (b'f' * 8,)),
         ])
 
     def test_ipv4_raising(self) -> None:
         """#2856: IPv4 keeps a datagram whose callback raises, on every path that stores one."""
-        self.check_raising(self.ipv4, {(1, 2): 1, (3,): 3, (4,): 3, (5,): 5, (6,): 6})
+        self.check_raising(self.ipv4, {(1, 2): 1, (3, 4): 3, (5,): 5, (6,): 6})
 
     def test_ipv6_order(self) -> None:
         """#2856: with no raise, IPv6 reports the pinned order, each datagram stored before its callbacks."""

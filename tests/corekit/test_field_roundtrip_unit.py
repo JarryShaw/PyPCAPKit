@@ -19,7 +19,7 @@ case is a defect, listed in ``KNOWN_FAILURES`` by root cause (see
 :mod:`tests.corekit._roundtrip`).
 
 Nothing here imports :mod:`pcapkit` at module level; the cases are built inside
-each test, after :func:`~tests._support.reimport_once_per_class`.
+each test.
 
 """
 
@@ -33,7 +33,6 @@ import unittest
 import warnings
 from typing import TYPE_CHECKING, NamedTuple
 
-from tests._support import reimport_once_per_class
 from tests.corekit._roundtrip import (OK, KnownFailureTable, Outcome, describe, diff, run,
                                       skip_without_runtime)
 
@@ -582,7 +581,6 @@ class FieldRoundTripTests(KnownFailureTable, unittest.TestCase):
 
     def setUp(self) -> None:
         skip_without_runtime(self)
-        reimport_once_per_class(self)
 
     # -- labels -------------------------------------------------------------
 

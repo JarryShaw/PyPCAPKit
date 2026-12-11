@@ -11,8 +11,6 @@ from __future__ import annotations
 import importlib.util
 import unittest
 
-from tests._support import reimport_once_per_class
-
 RUNTIME_DEPS = ('tbtrim', 'aenum', 'chardet', 'dictdumper')
 HAS_RUNTIME = all(importlib.util.find_spec(name) is not None for name in RUNTIME_DEPS)
 
@@ -34,9 +32,6 @@ MULTI = bytes.fromhex('13881389deadbeef000000000100002000000001000003e8000a000a0
 
 @unittest.skipUnless(HAS_RUNTIME, 'runtime dependencies not installed')
 class SCTPHostNameNulUnitTests(unittest.TestCase):
-    def setUp(self) -> None:
-        reimport_once_per_class(self)
-
     def test_parses_as_captured(self) -> None:
         """#1482: the parse reproduces the input and keeps the name verbatim."""
         from pcapkit.const.sctp.chunk import Chunk

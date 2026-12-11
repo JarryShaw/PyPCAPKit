@@ -467,7 +467,7 @@ jobs:
 
       - name: Create Release
         id: create_release
-        uses: softprops/action-gh-release@8a0cd651e5b2365bd640854a3fa5dfc70e4875f3 # v3.0.4
+        uses: softprops/action-gh-release@88b783939ccdbabad21b9a37510aed7fad5f2e60 # v3.0.5
         with:
           # An empty ``body_path`` is skipped by the action's truthy guard, and
           # it joins ``<body>\n\n<generated>``, so the entry leads and the
@@ -722,15 +722,14 @@ jobs:
           skip-existing: true
           attestations: false
 
-      # #1634: ``gh release upload``, not ``action-gh-release``, which calls
-      # Update a release before every upload (``release`` in its
-      # ``src/github.ts``), where GitHub re-checks the release's target against
-      # the workflow-file rule: a workflow change reaching ``main`` after
-      # ``github`` ran would fail this after PyPI had published. #1640: a file already ``uploaded`` is left
-      # alone, as a rebuild is not byte-identical; after a 502 an asset "may
-      # leave an empty asset with a state of starter", which ``--clobber``
-      # replaces. A missing release fails ("release not found") where the action
-      # creates one on the default branch. ``conda`` runs the same script.
+      # #1634: ``gh release upload`` never calls Update a release. That call re-checks
+      # the target against the workflow-file rule, so a workflow change reaching
+      # ``main`` after ``github`` ran could fail that call after PyPI published;
+      # ``action-gh-release`` 3.0.5 skips it only on a run changing no release
+      # metadata (``release`` in its ``src/github.ts``). #1640: a file already
+      # ``uploaded`` is left alone, which the action re-uploads, as a rebuild is not
+      # byte-identical; ``--clobber`` replaces one a 502 left "with a state of
+      # starter". A missing release fails; the action makes one on main.
       - name: Upload package to GitHub Release
         id: upload
         if: ${{ steps.publish.outcome == 'success' }}

@@ -45,6 +45,7 @@ import collections.abc
 import datetime
 import decimal
 import enum
+import functools
 import io
 import math
 import platform
@@ -71,6 +72,7 @@ from pcapkit.corekit.io import advance
 from pcapkit.corekit.module import ModuleDescriptor
 from pcapkit.corekit.multidict import OrderedMultiDict
 from pcapkit.corekit.schema.byteorder import packet_byteorder
+from pcapkit.corekit.schema.declared_length import check_declared, keep_declared
 from pcapkit.corekit.schema.padding import pad_length
 from pcapkit.corekit.sentinels import NO_VALUE, NoValueType
 from pcapkit.corekit.version import VersionInfo
@@ -208,11 +210,13 @@ from pcapkit.protocols.misc.pcapng.schema import UnknownSecrets as Schema_Unknow
 from pcapkit.protocols.misc.pcapng.schema import WireGuardKeyLog as Schema_WireGuardKeyLog
 from pcapkit.protocols.misc.pcapng.schema import ZigBeeAPSKey as Schema_ZigBeeAPSKey
 from pcapkit.protocols.misc.pcapng.schema import ZigBeeNWKKey as Schema_ZigBeeNWKKey
-from pcapkit.protocols.misc.pcapng.schema import zigbee_key_held
+from pcapkit.protocols.misc.pcapng.schema import declared_option, zigbee_key_held
 from pcapkit.protocols.protocol import ProtocolBase
 from pcapkit.protocols.schema import Schema
+from pcapkit.utilities import config
 from pcapkit.utilities.compat import StrEnum, localcontext
-from pcapkit.utilities.contextvars import frame_length
+from pcapkit.utilities.conformance import nonconforming
+from pcapkit.utilities.contextvars import constructing, frame_length
 from pcapkit.utilities.datetime import fromtimestamp, totimestamp
 from pcapkit.utilities.exceptions import (BaseError, EnumValueError, FormatError, ProtocolError,
                                           StreamEOFError, UnsupportedCall, stacklevel)
@@ -293,12 +297,15 @@ def _utf8_length(text: 'str') -> 'int':
     return len(text.encode('utf-8'))
 
 
-def _join_names(names: 'list[str]') -> 'str':
+def _join_names(names: 'list[str]', terminated: 'bool' = True) -> 'str':
     """Join NRB record names into zero-terminated name resolution data.
 
     Args:
         names: Host names; a :class:`~pcapkit.corekit.fields.strings.DecodedString`
             contributes the octets it was decoded from.
+        terminated: Whether the last name is terminated, as every name MUST
+            be; if not, an empty ``names`` joins as no data, rather than as one
+            empty name (:issue:`3266`).
 
     Returns:
         The name resolution data, as a
@@ -306,10 +313,11 @@ def _join_names(names: 'list[str]') -> 'str':
         carries octets that its text does not encode back to.
 
     """
-    names = list(names) or ['']
-    text = ''.join(f'{name}\x00' for name in names)
-    raw = b''.join((name.raw if isinstance(name, DecodedString) else name.encode('utf-8')) + b'\x00'
-                   for name in names)
+    names = list(names) or ([''] if terminated else [])
+    end = '\x00' if terminated else ''
+    text = '\x00'.join(names) + end
+    raw = b'\x00'.join(name.raw if isinstance(name, DecodedString) else name.encode('utf-8')
+                       for name in names) + end.encode()
     if text.encode('utf-8') == raw:
         return text
     return DecodedString(text, raw)
@@ -330,6 +338,21 @@ def _unassigned_member(enum_cls: 'Type[_FlagsEnum]', value: 'int') -> '_FlagsEnu
     obj._name_ = 'Unassigned'  # pylint: disable=protected-access
     obj._value_ = value  # pylint: disable=protected-access
     return obj
+
+
+def _mimicked(**engines: 'Literal["accept", "refuse"]') -> 'Optional[Literal["accept", "refuse"]]':
+    """Say what the engine :data:`~pcapkit.utilities.config.MIMIC` names does at a site.
+
+    Args:
+        **engines: What each engine does with the value, by its
+            :data:`~pcapkit.utilities.config.MIMIC` value; one left out reads
+            as unset.
+
+    Returns:
+        The ``mimic`` for :func:`~pcapkit.utilities.conformance.nonconforming`.
+
+    """
+    return engines.get(config.MIMIC or '')
 
 
 def _block_type_name(block_type: 'Enum_BlockType | int') -> 'str':
@@ -1349,7 +1372,11 @@ class PCAPNG(ProtocolBase[Data_PCAPNG, Schema_PCAPNG],
             # limit of no octets and the block's padding becomes packet data (#1558).
             if 'snaplen' in packet and not packet['snaplen']:
                 del packet['snaplen']
-            self.__header__ = cast('Schema_PCAPNG', self.__schema__.unpack(self._file, length, packet))  # type: ignore[call-arg,misc]
+            unaligned = self._read_block_unaligned(packet)
+            source, size = (self._file, length) if unaligned is None else (io.BytesIO(unaligned[0]), len(unaligned[0]))
+            self.__header__ = cast('Schema_PCAPNG', self.__schema__.unpack(source, size, packet))  # type: ignore[call-arg,misc]
+            if unaligned is not None:
+                self.__header__.block.__dict__['__declared__'] = unaligned[1]
 
         data = self.read(length, **kwargs)
 
@@ -1388,11 +1415,44 @@ class PCAPNG(ProtocolBase[Data_PCAPNG, Schema_PCAPNG],
         Returns:
             Parsed packet data.
 
+        Raises:
+            ProtocolError: If the Block Total Length is below the 12 octets of
+                any block; if a Section Header Block's Major Version is not 1
+                (see :meth:`_check_major_version`), or its Minor Version is one
+                :meth:`_check_minor_version` refuses; or, on a construction, if
+                the length is not a multiple of 4, as draft-ietf-opsawg-pcapng-06
+                section 3.1 requires, through
+                :func:`~pcapkit.utilities.conformance.nonconforming`.
+
+        Warns:
+            ProtocolWarning: If, on a parse or a rebuild, the Block Total Length
+                is not a multiple of 4. The block is read as long as it says,
+                and kept as ``__unaligned_raw__``, which a rebuild parses again;
+                :ref:`mimic-mode-pcapng` lists how far each engine reads it. Also if a
+                Section Header Block's Minor Version is one
+                :meth:`_check_minor_version` warns of.
+
+        .. versionchanged:: 1.10.0
+
+           A Block Total Length off a multiple of 4 is refused on a construction
+           alone, and warned of on a parse (:issue:`3266`). A Section Header
+           Block whose Major Version is not 1 is refused (:issue:`3283`), and
+           one whose Minor Version is not 0 is checked (:issue:`3302`).
+
         """
         schema = self.__header__
 
-        if schema.block.length < GENERIC_BLOCK_MINIMUM or schema.block.length % 4 != 0:
-            raise ProtocolError(f'PCAP-NG: [Block {schema.type}] invalid length: {schema.block.length}')
+        # NOTE: A length off 32 bits was read rounded up, padding the fields, and
+        # ``_read_block_unaligned`` kept the one declared (#3266).
+        declared = cast('int', schema.block.__dict__.get('__declared__', schema.block.length))
+        if declared < GENERIC_BLOCK_MINIMUM:
+            raise ProtocolError(f'PCAP-NG: [Block {schema.type}] invalid length: {declared}')
+        extent = declared
+        if declared % 4:
+            nonconforming(f'PCAP-NG: [Block {schema.type}] block length {declared} is not a multiple of 4',
+                          mimic=_mimicked(wireshark='accept', dpkt='accept'))
+            if config.MIMIC in ('wireshark', 'scapy'):
+                extent += pad_length(declared, 4)
         self._type = schema.type
 
         if schema.type == Enum_BlockType.Section_Header_Block:
@@ -1415,9 +1475,11 @@ class PCAPNG(ProtocolBase[Data_PCAPNG, Schema_PCAPNG],
         except BaseError as error:
             # NOTE: Fields past the end of a cut block read as zeros, so a value its
             # parser refuses is an artefact of the cut and is kept as captured.
-            if not _read or self._captured(_seek_set) >= schema.block.length:
+            if not _read or self._captured(_seek_set) >= extent:
                 raise
             block = self._read_block_cut(schema, _seek_set, error)
+        if block.length != declared:
+            block.__update__([('length', declared)])
 
         # NOTE: A malformed option or record area arrives as one :obj:`bytes` item and parses
         # as none; kept as ``options_raw`` or ``records_raw``, ``make`` writes it back (#1325).
@@ -1429,9 +1491,11 @@ class PCAPNG(ProtocolBase[Data_PCAPNG, Schema_PCAPNG],
         if not _read:
             # move backward to the beginning of the packet
             self._file.seek(0, io.SEEK_SET)
+            if declared % 4:
+                block.__update__([('__unaligned_raw__', self._data)])
         else:
             # NOTE: A copy of the block, to keep the original packet data intact.
-            seek_cur = _seek_set + block.length
+            seek_cur = _seek_set + extent
 
             # move backward to the beginning of the block
             self._file.seek(_seek_set, io.SEEK_SET)
@@ -1440,15 +1504,15 @@ class PCAPNG(ProtocolBase[Data_PCAPNG, Schema_PCAPNG],
             #
             # NOTE: Bounded at :data:`sys.maxsize`, past which the read raises :exc:`OverflowError`
             # rather than coming back short as the truncation handling below expects (#1975).
-            bound = min(schema.block.length, sys.maxsize)
+            bound = min(extent, sys.maxsize)
             self._data = self._read_fileng(bound)
 
             # NOTE: On a cut capture Block Total Length runs past the end, and the next block would
             # read a negative length and fail the extraction (#431), so the octets read mark its end.
             read = len(self._data)
-            if read < schema.block.length:
+            if read < extent:
                 warn(f'PCAP-NG: [Block {schema.type}] block length '
-                     f'{schema.block.length} exceeds the {read} octet(s) left in '
+                     f'{extent} exceeds the {read} octet(s) left in '
                      f'the file; block truncated', ProtocolWarning,
                      stacklevel=stacklevel())
                 seek_cur = min(seek_cur, _seek_set + read)
@@ -1456,11 +1520,14 @@ class PCAPNG(ProtocolBase[Data_PCAPNG, Schema_PCAPNG],
                 # NOTE: Zero-filled fields and cut entries cannot rebuild the block at its declared
                 # length, so :meth:`__post_init__` re-parses the ``__truncated_raw__`` kept (#1470).
                 block.__update__([('__truncated_raw__', self._data)])
+            elif declared % 4:
+                # NOTE: No maker writes a block off 32 bits, so a rebuild parses its octets again (#3266).
+                block.__update__([('__unaligned_raw__', self._data)])
 
             # NOTE: A whole read at the bound stopped short of the block's end, so the stream skips
             # the rest, to where Block Total Length puts the next block (#1975).
-            if read == bound < schema.block.length:
-                advance(self._file, schema.block.length - bound)
+            if read == bound < extent:
+                advance(self._file, extent - bound)
             else:
                 # move backward to the beginning of next block
                 self._file.seek(seek_cur, io.SEEK_SET)
@@ -1468,6 +1535,14 @@ class PCAPNG(ProtocolBase[Data_PCAPNG, Schema_PCAPNG],
             #: io.BytesIO: Source packet stream.
             self._file = io.BytesIO(self._data)
 
+        # NOTE: The Major and Minor Versions, octets 12 to 15, are each checked where the block holds it ahead
+        # of its trailing length and a parse read it; past either it reads as zero (#3283, #3302).
+        if isinstance(block, Data_SectionHeaderBlock):
+            held = declared - 4 if not _read else min(declared - 4, len(self._data))
+            if held >= 14:
+                self._check_major_version(block.version.major)
+            if held >= 16:
+                self._check_minor_version(block.version.minor)
         return block
 
     def make(self, *,
@@ -1625,8 +1700,11 @@ class PCAPNG(ProtocolBase[Data_PCAPNG, Schema_PCAPNG],
         # NOTE: A block the capture ended inside rebuilds as the captured octets, parsed
         # again as in :meth:`read`, rather than at its declared length (#1470).
         block = kwargs.get('block')
-        if file is None and isinstance(block, collections.abc.Mapping) and '__truncated_raw__' in block:
-            file = bytes(block['__truncated_raw__'])
+        if file is None and isinstance(block, collections.abc.Mapping):
+            # NOTE: As for one off 32 bits, which no maker writes (#3266).
+            raw = block.get('__truncated_raw__', block.get('__unaligned_raw__'))
+            if raw is not None:
+                file = bytes(raw)
 
         if file is None:
             _read = False
@@ -1897,6 +1975,61 @@ class PCAPNG(ProtocolBase[Data_PCAPNG, Schema_PCAPNG],
             body=body,
         )
 
+    def _check_major_version(self, major: 'int') -> 'None':
+        """Refuse a Section Header Block whose Major Version is not 1.
+
+        Args:
+            major: The block's Major Version.
+
+        Raises:
+            ProtocolError: If ``major`` is not the :obj:`int` 1, on a parse, a
+                rebuild and a construction alike, whatever
+                :data:`~pcapkit.utilities.config.MIMIC` names.
+
+        The current version of the format is 1, and another names a layout of
+        the section this reader does not know (draft-ietf-opsawg-pcapng-06
+        section 4.1), so the refusal is structural (:issue:`3234`). Wireshark
+        refuses it too, and dpkt and Scapy in the first section; a later one
+        is refused under their values all the same, as :ref:`mimic-mode-pcapng` lists.
+
+        .. versionadded:: 1.10.0
+
+        """
+        if not isinstance(major, int) or isinstance(major, bool) or major != 1:
+            raise ProtocolError(f'PCAP-NG: [SHB] unsupported major version: {major!r}')
+
+    def _check_minor_version(self, minor: 'int') -> 'None':
+        """Report a Section Header Block whose Minor Version is not 0.
+
+        Args:
+            minor: The block's Minor Version.
+
+        Raises:
+            ProtocolError: On a construction, if ``minor`` is not 0 and the
+                engine :mod:`pcapkit` mimics does not read it, through
+                :func:`~pcapkit.utilities.conformance.nonconforming`; and,
+                mimicking Wireshark, on a parse too, if it is neither 0 nor 2.
+
+        Warns:
+            ProtocolWarning: On a rebuild, and on a parse it does not refuse, if
+                ``minor`` is neither 0 nor 2, unless :mod:`pcapkit` mimics dpkt
+                or Scapy.
+
+        A writer MUST NOT write a Minor Version other than 0, and a reader MUST
+        treat 2 as 0 (draft-ietf-opsawg-pcapng-06 section 4.1), so 2 is read
+        silently, and built only where the engine mimicked reads it. The draft
+        defines no other minor version, so the section reads as version 1.0
+        and is read on rather than refused. :ref:`mimic-mode-pcapng` lists what each
+        engine does with it.
+
+        .. versionadded:: 1.10.0
+
+        """
+        if not minor or (minor == 2 and constructing.get() != 'fields'):
+            return
+        nonconforming(f'PCAP-NG: [SHB] minor version {minor} is not 0',
+                      mimic=_mimicked(wireshark='accept' if minor == 2 else 'refuse', dpkt='accept', scapy='accept'))
+
     def _read_block_unknown(self, schema: 'Schema_UnknownBlock', *,
                             header: 'Schema_PCAPNG') -> 'Data_UnknownBlock':
         """Read unknown PCAP-NG block.
@@ -2029,7 +2162,7 @@ class PCAPNG(ProtocolBase[Data_PCAPNG, Schema_PCAPNG],
         )
         # NOTE: The padding of the packet data to 32 bits, if it is not all
         # zeros (#1437).
-        self._read_padding(schema, data, 'padding_data')
+        self._read_padding(schema, data, 'padding_data', where=f'Block {header.type}')
         # NOTE: The octets after ``opt_endofopt``, if any (#1437).
         self._read_padding(schema, data, 'padding_opts', 'padding_opts', nonzero=False)
 
@@ -2090,7 +2223,7 @@ class PCAPNG(ProtocolBase[Data_PCAPNG, Schema_PCAPNG],
         )
         # NOTE: The padding of the packet data to 32 bits, if it is not all
         # zeros (#1437).
-        self._read_padding(schema, data, 'padding', 'padding_data')
+        self._read_padding(schema, data, 'padding', 'padding_data', where=f'Block {header.type}')
 
         # NOTE: Packet data past interface 0's snaplen is kept (#1384) but reported,
         # as the specification says the snaplen determines the length.
@@ -2277,7 +2410,7 @@ class PCAPNG(ProtocolBase[Data_PCAPNG, Schema_PCAPNG],
         )
         # NOTE: The padding of the packet data to 32 bits, if it is not all
         # zeros (#1437).
-        self._read_padding(schema, data, 'padding_data')
+        self._read_padding(schema, data, 'padding_data', where=f'Block {header.type}')
         # NOTE: The octets after ``opt_endofopt``, if any (#1437).
         self._read_padding(schema, data, 'padding_opts', 'padding_opts', nonzero=False)
 
@@ -2399,7 +2532,7 @@ class PCAPNG(ProtocolBase[Data_PCAPNG, Schema_PCAPNG],
         )
         # NOTE: The padding of the secrets to 32 bits, if it is not all zeros
         # (#1437).
-        self._read_padding(schema, data, 'padding_data')
+        self._read_padding(schema, data, 'padding_data', where=f'Block {header.type}')
         # NOTE: The octets after ``opt_endofopt``, if any (#1437).
         self._read_padding(schema, data, 'padding_opts', 'padding_opts', nonzero=False)
         return data
@@ -2537,8 +2670,6 @@ class PCAPNG(ProtocolBase[Data_PCAPNG, Schema_PCAPNG],
         if self._opt[schema.type] > 0:
             raise ProtocolError(f'PCAP-NG: [opt_endofopt] option must be only one, '
                                 f'not {self._opt[schema.type] + 1}')
-        if schema.length != 0:
-            raise ProtocolError(f'PCAP-NG: [opt_endofopt] invalid length (expected 0, got {schema.length})')
 
         option = Data_EndOfOption(
             type=schema.type,
@@ -2591,14 +2722,7 @@ class PCAPNG(ProtocolBase[Data_PCAPNG, Schema_PCAPNG],
         Returns:
             Parsed option data.
 
-        Raises:
-            ProtocolError: If the option is shorter than its 4-octet private
-                enterprise number, which Option Length includes.
-
         """
-        if schema.length < 4:
-            raise ProtocolError(f'PCAP-NG: [opt_custom] invalid length (expected at least 4, got {schema.length})')
-
         option = Data_CustomOption(
             type=schema.type,
             length=schema.length,
@@ -2622,9 +2746,7 @@ class PCAPNG(ProtocolBase[Data_PCAPNG, Schema_PCAPNG],
         if self._type != Enum_BlockType.Interface_Description_Block:
             raise ProtocolError(f'PCAP-NG: [if_name] option must be in Interface Description Block, '
                                 f'not {_block_type_name(self._type)}')
-        if self._opt[schema.type] > 0:
-            raise ProtocolError(f'PCAP-NG: [if_name] option must be only one, '
-                                f'not {self._opt[schema.type] + 1}')
+        self._check_option_once(schema.type, 'if_name')
 
         option = Data_IF_NameOption(
             type=schema.type,
@@ -2648,9 +2770,7 @@ class PCAPNG(ProtocolBase[Data_PCAPNG, Schema_PCAPNG],
         if self._type != Enum_BlockType.Interface_Description_Block:
             raise ProtocolError(f'PCAP-NG: [if_description] option must be in Interface Description Block, '
                                 f'not {_block_type_name(self._type)}')
-        if self._opt[schema.type] > 0:
-            raise ProtocolError(f'PCAP-NG: [if_description] option must be only one, '
-                                f'not {self._opt[schema.type] + 1}')
+        self._check_option_once(schema.type, 'if_description')
 
         option = Data_IF_DescriptionOption(
             type=schema.type,
@@ -2674,8 +2794,6 @@ class PCAPNG(ProtocolBase[Data_PCAPNG, Schema_PCAPNG],
         if self._type != Enum_BlockType.Interface_Description_Block:
             raise ProtocolError(f'PCAP-NG: [if_IPv4addr] option must be in Interface Description Block, '
                                 f'not {_block_type_name(self._type)}')
-        if schema.length != 8:
-            raise ProtocolError(f'PCAP-NG: [if_IPv4addr] invalid length (expected 8, got {schema.length})')
 
         option = Data_IF_IPv4AddrOption(
             type=schema.type,
@@ -2699,8 +2817,6 @@ class PCAPNG(ProtocolBase[Data_PCAPNG, Schema_PCAPNG],
         if self._type != Enum_BlockType.Interface_Description_Block:
             raise ProtocolError(f'PCAP-NG: [if_IPv6addr] option must be in Interface Description Block, '
                                 f'not {_block_type_name(self._type)}')
-        if schema.length != 17:
-            raise ProtocolError(f'PCAP-NG: [if_IPv6addr] invalid length (expected 17, got {schema.length})')
 
         option = Data_IF_IPv6AddrOption(
             type=schema.type,
@@ -2724,11 +2840,7 @@ class PCAPNG(ProtocolBase[Data_PCAPNG, Schema_PCAPNG],
         if self._type != Enum_BlockType.Interface_Description_Block:
             raise ProtocolError(f'PCAP-NG: [if_MACaddr] option must be in Interface Description Block, '
                                 f'not {_block_type_name(self._type)}')
-        if self._opt[schema.type] > 0:
-            raise ProtocolError(f'PCAP-NG: [if_MACaddr] option must be only one, '
-                                f'not {self._opt[schema.type] + 1}')
-        if schema.length != 6:
-            raise ProtocolError(f'PCAP-NG: [if_MACaddr] invalid length (expected 6, got {schema.length})')
+        self._check_option_once(schema.type, 'if_MACaddr')
 
         option = Data_IF_MACAddrOption(
             type=schema.type,
@@ -2752,11 +2864,7 @@ class PCAPNG(ProtocolBase[Data_PCAPNG, Schema_PCAPNG],
         if self._type != Enum_BlockType.Interface_Description_Block:
             raise ProtocolError(f'PCAP-NG: [if_EUIaddr] option must be in Interface Description Block, '
                                 f'not {_block_type_name(self._type)}')
-        if self._opt[schema.type] > 0:
-            raise ProtocolError(f'PCAP-NG: [if_EUIaddr] option must be only one, '
-                                f'not {self._opt[schema.type] + 1}')
-        if schema.length != 8:
-            raise ProtocolError(f'PCAP-NG: [if_EUIaddr] invalid length (expected 8, got {schema.length})')
+        self._check_option_once(schema.type, 'if_EUIaddr')
 
         option = Data_IF_EUIAddrOption(
             type=schema.type,
@@ -2780,11 +2888,7 @@ class PCAPNG(ProtocolBase[Data_PCAPNG, Schema_PCAPNG],
         if self._type != Enum_BlockType.Interface_Description_Block:
             raise ProtocolError(f'PCAP-NG: [if_speed] option must be in Interface Description Block, '
                                 f'not {_block_type_name(self._type)}')
-        if self._opt[schema.type] > 0:
-            raise ProtocolError(f'PCAP-NG: [if_speed] option must be only one, '
-                                f'not {self._opt[schema.type] + 1}')
-        if schema.length != 8:
-            raise ProtocolError(f'PCAP-NG: [if_speed] invalid length (expected 8, got {schema.length})')
+        self._check_option_once(schema.type, 'if_speed')
 
         option = Data_IF_SpeedOption(
             type=schema.type,
@@ -2808,11 +2912,7 @@ class PCAPNG(ProtocolBase[Data_PCAPNG, Schema_PCAPNG],
         if self._type != Enum_BlockType.Interface_Description_Block:
             raise ProtocolError(f'PCAP-NG: [if_tsresol] option must be in Interface Description Block, '
                                 f'not {_block_type_name(self._type)}')
-        if self._opt[schema.type] > 0:
-            raise ProtocolError(f'PCAP-NG: [if_tsresol] option must be only one, '
-                                f'not {self._opt[schema.type] + 1}')
-        if schema.length != 1:
-            raise ProtocolError(f'PCAP-NG: [if_tsresol] invalid length (expected 1, got {schema.length})')
+        self._check_option_once(schema.type, 'if_tsresol')
 
         option = Data_IF_TSResolOption(
             type=schema.type,
@@ -2836,11 +2936,7 @@ class PCAPNG(ProtocolBase[Data_PCAPNG, Schema_PCAPNG],
         if self._type != Enum_BlockType.Interface_Description_Block:
             raise ProtocolError(f'PCAP-NG: [if_tzone] option must be in Interface Description Block, '
                                 f'not {_block_type_name(self._type)}')
-        if self._opt[schema.type] > 0:
-            raise ProtocolError(f'PCAP-NG: [if_tzone] option must be only one, '
-                                f'not {self._opt[schema.type] + 1}')
-        if schema.length != 4:
-            raise ProtocolError(f'PCAP-NG: [if_tzone] invalid length (expected 4, got {schema.length})')
+        self._check_option_once(schema.type, 'if_tzone')
 
         offset = datetime.timedelta(seconds=schema.tzone)
         try:
@@ -2874,11 +2970,7 @@ class PCAPNG(ProtocolBase[Data_PCAPNG, Schema_PCAPNG],
         if self._type != Enum_BlockType.Interface_Description_Block:
             raise ProtocolError(f'PCAP-NG: [if_filter] option must be in Interface Description Block, '
                                 f'not {_block_type_name(self._type)}')
-        if self._opt[schema.type] > 0:
-            raise ProtocolError(f'PCAP-NG: [if_filter] option must be only one, '
-                                f'not {self._opt[schema.type] + 1}')
-        if schema.length < 1:
-            raise ProtocolError(f'PCAP-NG: [if_filter] invalid length (expected 1+, got {schema.length})')
+        self._check_option_once(schema.type, 'if_filter')
 
         option = Data_IF_FilterOption(
             type=schema.type,
@@ -2903,9 +2995,7 @@ class PCAPNG(ProtocolBase[Data_PCAPNG, Schema_PCAPNG],
         if self._type != Enum_BlockType.Interface_Description_Block:
             raise ProtocolError(f'PCAP-NG: [if_os] option must be in Interface Description Block, '
                                 f'not {_block_type_name(self._type)}')
-        if self._opt[schema.type] > 0:
-            raise ProtocolError(f'PCAP-NG: [if_os] option must be only one, '
-                                f'not {self._opt[schema.type] + 1}')
+        self._check_option_once(schema.type, 'if_os')
 
         option = Data_IF_OSOption(
             type=schema.type,
@@ -2929,11 +3019,7 @@ class PCAPNG(ProtocolBase[Data_PCAPNG, Schema_PCAPNG],
         if self._type != Enum_BlockType.Interface_Description_Block:
             raise ProtocolError(f'PCAP-NG: [if_fcslen] option must be in Interface Description Block, '
                                 f'not {_block_type_name(self._type)}')
-        if self._opt[schema.type] > 0:
-            raise ProtocolError(f'PCAP-NG: [if_fcslen] option must be only one, '
-                                f'not {self._opt[schema.type] + 1}')
-        if schema.length != 1:
-            raise ProtocolError(f'PCAP-NG: [if_fcslen] invalid length (expected 1, got {schema.length})')
+        self._check_option_once(schema.type, 'if_fcslen')
 
         option = Data_IF_FCSLenOption(
             type=schema.type,
@@ -2957,11 +3043,7 @@ class PCAPNG(ProtocolBase[Data_PCAPNG, Schema_PCAPNG],
         if self._type != Enum_BlockType.Interface_Description_Block:
             raise ProtocolError(f'PCAP-NG: [if_tsoffset] option must be in Interface Description Block, '
                                 f'not {_block_type_name(self._type)}')
-        if self._opt[schema.type] > 0:
-            raise ProtocolError(f'PCAP-NG: [if_tsoffset] option must be only one, '
-                                f'not {self._opt[schema.type] + 1}')
-        if schema.length != 8:
-            raise ProtocolError(f'PCAP-NG: [if_tsoffset] invalid length (expected 8, got {schema.length})')
+        self._check_option_once(schema.type, 'if_tsoffset')
 
         option = Data_IF_TSOffsetOption(
             type=schema.type,
@@ -2985,9 +3067,7 @@ class PCAPNG(ProtocolBase[Data_PCAPNG, Schema_PCAPNG],
         if self._type != Enum_BlockType.Interface_Description_Block:
             raise ProtocolError(f'PCAP-NG: [if_hardware] option must be in Interface Description Block, '
                                 f'not {_block_type_name(self._type)}')
-        if self._opt[schema.type] > 0:
-            raise ProtocolError(f'PCAP-NG: [if_hardware] option must be only one, '
-                                f'not {self._opt[schema.type] + 1}')
+        self._check_option_once(schema.type, 'if_hardware')
 
         option = Data_IF_HardwareOption(
             type=schema.type,
@@ -3011,11 +3091,7 @@ class PCAPNG(ProtocolBase[Data_PCAPNG, Schema_PCAPNG],
         if self._type != Enum_BlockType.Interface_Description_Block:
             raise ProtocolError(f'PCAP-NG: [if_txspeed] option must be in Interface Description Block, '
                                 f'not {_block_type_name(self._type)}')
-        if self._opt[schema.type] > 0:
-            raise ProtocolError(f'PCAP-NG: [if_txspeed] option must be only one, '
-                                f'not {self._opt[schema.type] + 1}')
-        if schema.length != 8:
-            raise ProtocolError(f'PCAP-NG: [if_txspeed] invalid length (expected 8, got {schema.length})')
+        self._check_option_once(schema.type, 'if_txspeed')
 
         option = Data_IF_TxSpeedOption(
             type=schema.type,
@@ -3039,11 +3115,7 @@ class PCAPNG(ProtocolBase[Data_PCAPNG, Schema_PCAPNG],
         if self._type != Enum_BlockType.Interface_Description_Block:
             raise ProtocolError(f'PCAP-NG: [if_rxspeed] option must be in Interface Description Block, '
                                 f'not {_block_type_name(self._type)}')
-        if self._opt[schema.type] > 0:
-            raise ProtocolError(f'PCAP-NG: [if_rxspeed] option must be only one, '
-                                f'not {self._opt[schema.type] + 1}')
-        if schema.length != 8:
-            raise ProtocolError(f'PCAP-NG: [if_rxspeed] invalid length (expected 8, got {schema.length})')
+        self._check_option_once(schema.type, 'if_rxspeed')
 
         option = Data_IF_RxSpeedOption(
             type=schema.type,
@@ -3063,15 +3135,20 @@ class PCAPNG(ProtocolBase[Data_PCAPNG, Schema_PCAPNG],
         Returns:
             Parsed option data.
 
+        Warns:
+            ProtocolWarning: On a parse or a rebuild, if its reserved bits 12 to
+                15 are not zero, through :meth:`_check_flags_reserved`.
+
+        .. versionchanged:: 1.10.0
+
+           Reserved bits that are not zero are warned of (:issue:`3266`).
+
         """
         if self._type != Enum_BlockType.Enhanced_Packet_Block:
             raise ProtocolError(f'PCAP-NG: [epb_flags] option must be in Enhanced Packet Block, '
                                 f'not {_block_type_name(self._type)}')
-        if self._opt[schema.type] > 0:
-            raise ProtocolError(f'PCAP-NG: [epb_flags] option must be only one, '
-                                f'not {self._opt[schema.type] + 1}')
-        if schema.length != 4:
-            raise ProtocolError(f'PCAP-NG: [epb_flags] invalid length (expected 4, got {schema.length})')
+        self._check_option_once(schema.type, 'epb_flags')
+        self._check_flags_reserved(schema.flags['reserved'], 'epb_flags')
 
         option = Data_EPB_FlagsOption(
             type=schema.type,
@@ -3133,11 +3210,7 @@ class PCAPNG(ProtocolBase[Data_PCAPNG, Schema_PCAPNG],
         if self._type != Enum_BlockType.Enhanced_Packet_Block:
             raise ProtocolError(f'PCAP-NG: [epb_dropcount] option must be in Enhanced Packet Block, '
                                 f'not {_block_type_name(self._type)}')
-        if self._opt[schema.type] > 0:
-            raise ProtocolError(f'PCAP-NG: [epb_dropcount] option must be only one, '
-                                f'not {self._opt[schema.type] + 1}')
-        if schema.length != 8:
-            raise ProtocolError(f'PCAP-NG: [epb_dropcount] invalid length (expected 8, got {schema.length})')
+        self._check_option_once(schema.type, 'epb_dropcount')
 
         option = Data_EPB_DropCountOption(
             type=schema.type,
@@ -3161,11 +3234,7 @@ class PCAPNG(ProtocolBase[Data_PCAPNG, Schema_PCAPNG],
         if self._type != Enum_BlockType.Enhanced_Packet_Block:
             raise ProtocolError(f'PCAP-NG: [epb_packetid] option must be in Enhanced Packet Block, '
                                 f'not {_block_type_name(self._type)}')
-        if self._opt[schema.type] > 0:
-            raise ProtocolError(f'PCAP-NG: [epb_packetid] option must be only one, '
-                                f'not {self._opt[schema.type] + 1}')
-        if schema.length != 8:
-            raise ProtocolError(f'PCAP-NG: [epb_packetid] invalid length (expected 8, got {schema.length})')
+        self._check_option_once(schema.type, 'epb_packetid')
 
         option = Data_EPB_PacketIDOption(
             type=schema.type,
@@ -3189,11 +3258,7 @@ class PCAPNG(ProtocolBase[Data_PCAPNG, Schema_PCAPNG],
         if self._type != Enum_BlockType.Enhanced_Packet_Block:
             raise ProtocolError(f'PCAP-NG: [epb_queue] option must be in Enhanced Packet Block, '
                                 f'not {_block_type_name(self._type)}')
-        if self._opt[schema.type] > 0:
-            raise ProtocolError(f'PCAP-NG: [epb_queue] option must be only one, '
-                                f'not {self._opt[schema.type] + 1}')
-        if schema.length != 4:
-            raise ProtocolError(f'PCAP-NG: [epb_queue] invalid length (expected 4, got {schema.length})')
+        self._check_option_once(schema.type, 'epb_queue')
 
         option = Data_EPB_QueueOption(
             type=schema.type,
@@ -3217,8 +3282,6 @@ class PCAPNG(ProtocolBase[Data_PCAPNG, Schema_PCAPNG],
         if self._type != Enum_BlockType.Enhanced_Packet_Block:
             raise ProtocolError(f'PCAP-NG: [epb_verdict] option must be in Enhanced Packet Block, '
                                 f'not {_block_type_name(self._type)}')
-        if schema.length < 1:
-            raise ProtocolError(f'PCAP-NG: [epb_verdict] invalid length (expected 1+, got {schema.length})')
 
         option = Data_EPB_VerdictOption(
             type=schema.type,
@@ -3243,9 +3306,7 @@ class PCAPNG(ProtocolBase[Data_PCAPNG, Schema_PCAPNG],
         if self._type != Enum_BlockType.Name_Resolution_Block:
             raise ProtocolError(f'PCAP-NG: [ns_dnsname] option must be in Name Resolution Block, '
                                 f'not {_block_type_name(self._type)}')
-        if self._opt[schema.type] > 0:
-            raise ProtocolError(f'PCAP-NG: [ns_dnsname] option must be only one, '
-                                f'not {self._opt[schema.type] + 1}')
+        self._check_option_once(schema.type, 'ns_dnsname')
 
         option = Data_NS_DNSNameOption(
             type=schema.type,
@@ -3269,11 +3330,7 @@ class PCAPNG(ProtocolBase[Data_PCAPNG, Schema_PCAPNG],
         if self._type != Enum_BlockType.Name_Resolution_Block:
             raise ProtocolError(f'PCAP-NG: [ns_dnsIP4addr] option must be in Name Resolution Block, '
                                 f'not {_block_type_name(self._type)}')
-        if self._opt[schema.type] > 0:
-            raise ProtocolError(f'PCAP-NG: [ns_dnsIP4addr] option must be only one, '
-                                f'not {self._opt[schema.type] + 1}')
-        if schema.length != 4:
-            raise ProtocolError(f'PCAP-NG: [ns_dnsIP4addr] invalid length (expected 4, got {schema.length})')
+        self._check_option_once(schema.type, 'ns_dnsIP4addr')
 
         option = Data_NS_DNSIP4AddrOption(
             type=schema.type,
@@ -3297,11 +3354,7 @@ class PCAPNG(ProtocolBase[Data_PCAPNG, Schema_PCAPNG],
         if self._type != Enum_BlockType.Name_Resolution_Block:
             raise ProtocolError(f'PCAP-NG: [ns_dnsIP6addr] option must be in Name Resolution Block, '
                                 f'not {_block_type_name(self._type)}')
-        if self._opt[schema.type] > 0:
-            raise ProtocolError(f'PCAP-NG: [ns_dnsIP6addr] option must be only one, '
-                                f'not {self._opt[schema.type] + 1}')
-        if schema.length != 16:
-            raise ProtocolError(f'PCAP-NG: [ns_dnsIP6addr] invalid length (expected 16, got {schema.length})')
+        self._check_option_once(schema.type, 'ns_dnsIP6addr')
 
         option = Data_NS_DNSIP6AddrOption(
             type=schema.type,
@@ -3325,11 +3378,7 @@ class PCAPNG(ProtocolBase[Data_PCAPNG, Schema_PCAPNG],
         if self._type != Enum_BlockType.Interface_Statistics_Block:
             raise ProtocolError(f'PCAP-NG: [isb_starttime] option must be in Interface Statistics Block, '
                                 f'not {_block_type_name(self._type)}')
-        if self._opt[schema.type] > 0:
-            raise ProtocolError(f'PCAP-NG: [isb_starttime] option must be only one, '
-                                f'not {self._opt[schema.type] + 1}')
-        if schema.length != 8:
-            raise ProtocolError(f'PCAP-NG: [isb_starttime] invalid length (expected 8, got {schema.length})')
+        self._check_option_once(schema.type, 'isb_starttime')
 
         timestamp, timestamp_epoch = self._read_timestamp(schema.timestamp_high, schema.timestamp_low,
                                                           interface_id=self._isb_interface_id)
@@ -3357,11 +3406,7 @@ class PCAPNG(ProtocolBase[Data_PCAPNG, Schema_PCAPNG],
         if self._type != Enum_BlockType.Interface_Statistics_Block:
             raise ProtocolError(f'PCAP-NG: [isb_endtime] option must be in Interface Statistics Block, '
                                 f'not {_block_type_name(self._type)}')
-        if self._opt[schema.type] > 0:
-            raise ProtocolError(f'PCAP-NG: [isb_endtime] option must be only one, '
-                                f'not {self._opt[schema.type] + 1}')
-        if schema.length != 8:
-            raise ProtocolError(f'PCAP-NG: [isb_endtime] invalid length (expected 8, got {schema.length})')
+        self._check_option_once(schema.type, 'isb_endtime')
 
         timestamp, timestamp_epoch = self._read_timestamp(schema.timestamp_high, schema.timestamp_low,
                                                           interface_id=self._isb_interface_id)
@@ -3389,11 +3434,7 @@ class PCAPNG(ProtocolBase[Data_PCAPNG, Schema_PCAPNG],
         if self._type != Enum_BlockType.Interface_Statistics_Block:
             raise ProtocolError(f'PCAP-NG: [isb_ifrecv] option must be in Interface Statistics Block, '
                                 f'not {_block_type_name(self._type)}')
-        if self._opt[schema.type] > 0:
-            raise ProtocolError(f'PCAP-NG: [isb_ifrecv] option must be only one, '
-                                f'not {self._opt[schema.type] + 1}')
-        if schema.length != 8:
-            raise ProtocolError(f'PCAP-NG: [isb_ifrecv] invalid length (expected 8, got {schema.length})')
+        self._check_option_once(schema.type, 'isb_ifrecv')
 
         option = Data_ISB_IFRecvOption(
             type=schema.type,
@@ -3417,11 +3458,7 @@ class PCAPNG(ProtocolBase[Data_PCAPNG, Schema_PCAPNG],
         if self._type != Enum_BlockType.Interface_Statistics_Block:
             raise ProtocolError(f'PCAP-NG: [isb_ifdrop] option must be in Interface Statistics Block, '
                                 f'not {_block_type_name(self._type)}')
-        if self._opt[schema.type] > 0:
-            raise ProtocolError(f'PCAP-NG: [isb_ifdrop] option must be only one, '
-                                f'not {self._opt[schema.type] + 1}')
-        if schema.length != 8:
-            raise ProtocolError(f'PCAP-NG: [isb_ifdrop] invalid length (expected 8, got {schema.length})')
+        self._check_option_once(schema.type, 'isb_ifdrop')
 
         option = Data_ISB_IFDropOption(
             type=schema.type,
@@ -3445,11 +3482,7 @@ class PCAPNG(ProtocolBase[Data_PCAPNG, Schema_PCAPNG],
         if self._type != Enum_BlockType.Interface_Statistics_Block:
             raise ProtocolError(f'PCAP-NG: [isb_filteraccept] option must be in Interface Statistics Block, '
                                 f'not {_block_type_name(self._type)}')
-        if self._opt[schema.type] > 0:
-            raise ProtocolError(f'PCAP-NG: [isb_filteraccept] option must be only one, '
-                                f'not {self._opt[schema.type] + 1}')
-        if schema.length != 8:
-            raise ProtocolError(f'PCAP-NG: [isb_filteraccept] invalid length (expected 8, got {schema.length})')
+        self._check_option_once(schema.type, 'isb_filteraccept')
 
         option = Data_ISB_FilterAcceptOption(
             type=schema.type,
@@ -3473,11 +3506,7 @@ class PCAPNG(ProtocolBase[Data_PCAPNG, Schema_PCAPNG],
         if self._type != Enum_BlockType.Interface_Statistics_Block:
             raise ProtocolError(f'PCAP-NG: [isb_osdrop] option must be in Interface Statistics Block, '
                                 f'not {_block_type_name(self._type)}')
-        if self._opt[schema.type] > 0:
-            raise ProtocolError(f'PCAP-NG: [isb_osdrop] option must be only one, '
-                                f'not {self._opt[schema.type] + 1}')
-        if schema.length != 8:
-            raise ProtocolError(f'PCAP-NG: [isb_osdrop] invalid length (expected 8, got {schema.length})')
+        self._check_option_once(schema.type, 'isb_osdrop')
 
         option = Data_ISB_OSDropOption(
             type=schema.type,
@@ -3501,11 +3530,7 @@ class PCAPNG(ProtocolBase[Data_PCAPNG, Schema_PCAPNG],
         if self._type != Enum_BlockType.Interface_Statistics_Block:
             raise ProtocolError(f'PCAP-NG: [isb_usrdeliv] option must be in Interface Statistics Block, '
                                 f'not {_block_type_name(self._type)}')
-        if self._opt[schema.type] > 0:
-            raise ProtocolError(f'PCAP-NG: [isb_usrdeliv] option must be only one, '
-                                f'not {self._opt[schema.type] + 1}')
-        if schema.length != 8:
-            raise ProtocolError(f'PCAP-NG: [isb_usrdeliv] invalid length (expected 8, got {schema.length})')
+        self._check_option_once(schema.type, 'isb_usrdeliv')
 
         option = Data_ISB_UsrDelivOption(
             type=schema.type,
@@ -3525,15 +3550,20 @@ class PCAPNG(ProtocolBase[Data_PCAPNG, Schema_PCAPNG],
         Returns:
             Parsed option data.
 
+        Warns:
+            ProtocolWarning: On a parse or a rebuild, if its reserved bits 12 to
+                15 are not zero, through :meth:`_check_flags_reserved`.
+
+        .. versionchanged:: 1.10.0
+
+           Reserved bits that are not zero are warned of (:issue:`3266`).
+
         """
         if self._type != Enum_BlockType.Packet_Block:
             raise ProtocolError(f'PCAP-NG: [pack_flags] option must be in Packet Block, '
                                 f'not {_block_type_name(self._type)}')
-        if self._opt[schema.type] > 0:
-            raise ProtocolError(f'PCAP-NG: [pack_flags] option must be only one, '
-                                f'not {self._opt[schema.type] + 1}')
-        if schema.length != 4:
-            raise ProtocolError(f'PCAP-NG: [pack_flags] invalid length (expected 4, got {schema.length})')
+        self._check_option_once(schema.type, 'pack_flags')
+        self._check_flags_reserved(schema.flags['reserved'], 'pack_flags')
 
         option = Data_PACK_FlagsOption(
             type=schema.type,
@@ -3611,9 +3641,6 @@ class PCAPNG(ProtocolBase[Data_PCAPNG, Schema_PCAPNG],
             Parsed name resolution record data.
 
         """
-        if schema.length != 0:
-            raise ProtocolError(f'PCAP-NG: [nrb_record_end] invalid length (expected 0, got {schema.length})')
-
         record = Data_EndRecord(
             type=schema.type,
             length=schema.length,
@@ -3629,7 +3656,21 @@ class PCAPNG(ProtocolBase[Data_PCAPNG, Schema_PCAPNG],
             records: Parsed PCAP-NG records.
 
         Returns:
-            Parsed name resolution record data.
+            Parsed name resolution record data. Data that does not end in a
+            zero terminator is kept as ``unterminated``, which
+            :meth:`_make_record_ipv4` writes back.
+
+        Raises:
+            ProtocolError: As :meth:`_check_record_names` does.
+
+        Warns:
+            ProtocolWarning: As :meth:`_check_record_names` does.
+
+        .. versionchanged:: 1.10.0
+
+           Data that holds no name or does not end in a zero terminator is read
+           on, rather than leaving the record area kept as captured
+           (:issue:`3266`).
 
         """
         record = Data_IPv4Record(
@@ -3638,6 +3679,7 @@ class PCAPNG(ProtocolBase[Data_PCAPNG, Schema_PCAPNG],
             ip=schema.ip,
             records=tuple(schema.names),
         )
+        self._check_record_names(schema, record)
         return record
 
     def _read_record_ipv6(self, schema: 'Schema_IPv6Record', *,
@@ -3649,7 +3691,21 @@ class PCAPNG(ProtocolBase[Data_PCAPNG, Schema_PCAPNG],
             records: Parsed PCAP-NG records.
 
         Returns:
-            Parsed name resolution record data.
+            Parsed name resolution record data. Data that does not end in a
+            zero terminator is kept as ``unterminated``, which
+            :meth:`_make_record_ipv6` writes back.
+
+        Raises:
+            ProtocolError: As :meth:`_check_record_names` does.
+
+        Warns:
+            ProtocolWarning: As :meth:`_check_record_names` does.
+
+        .. versionchanged:: 1.10.0
+
+           Data that holds no name or does not end in a zero terminator is read
+           on, rather than leaving the record area kept as captured
+           (:issue:`3266`).
 
         """
         record = Data_IPv6Record(
@@ -3658,6 +3714,7 @@ class PCAPNG(ProtocolBase[Data_PCAPNG, Schema_PCAPNG],
             ip=schema.ip,
             records=tuple(schema.names),
         )
+        self._check_record_names(schema, record)
         return record
 
     def _read_secrets_unknown(self, schema: 'Schema_UnknownSecrets', *,
@@ -4415,9 +4472,10 @@ class PCAPNG(ProtocolBase[Data_PCAPNG, Schema_PCAPNG],
             Constructed block schema.
 
         Raises:
-            ProtocolError: If ``section_length`` is not an :obj:`int` (a
-                :obj:`bool` included), or is outside ``-2 ** 63`` to
-                ``2 ** 64 - 1``.
+            ProtocolError: If the Major Version is not 1 (see
+                :meth:`_check_major_version`); or if ``section_length`` is not
+                an :obj:`int` (a :obj:`bool` included), or is outside
+                ``-2 ** 63`` to ``2 ** 64 - 1``.
 
         .. versionchanged:: 1.6.0
 
@@ -4429,6 +4487,10 @@ class PCAPNG(ProtocolBase[Data_PCAPNG, Schema_PCAPNG],
            written masked or failing to pack; ``-1`` and
            ``0xFFFFFFFFFFFFFFFF`` still write the same octets
            (:issue:`2614`).
+
+        .. versionchanged:: 1.10.0
+
+           A Major Version other than 1 is refused (:issue:`3283`).
 
         """
         if block is not None:
@@ -4447,6 +4509,7 @@ class PCAPNG(ProtocolBase[Data_PCAPNG, Schema_PCAPNG],
                 major_version = version[0]
             if minor_version is None:
                 minor_version = version[1]
+        self._check_major_version(major_version)
         # NOTE: the specification spells "not specified" both -1 and 0xFFFFFFFFFFFFFFFF, so the
         # signed field also takes its unsigned spelling, packing both alike; wider is refused (#2617).
         self._make_sint(section_length, bits=64, name='[SHB] section_length', alias='PCAP-NG', allow_unsigned=True)
@@ -4586,9 +4649,7 @@ class PCAPNG(ProtocolBase[Data_PCAPNG, Schema_PCAPNG],
         if self._type != Enum_BlockType.Interface_Description_Block:
             raise ProtocolError(f'PCAP-NG: [if_name] option must be in Interface Description Block, '
                                 f'not {_block_type_name(self._type)}')
-        if self._opt[type] > 0:
-            raise ProtocolError(f'PCAP-NG: [if_name] option must be only one, '
-                                f'not {self._opt[type] + 1}')
+        self._check_option_once(type, 'if_name', made=True)
 
         if option is not None:
             name = option.name
@@ -4617,9 +4678,7 @@ class PCAPNG(ProtocolBase[Data_PCAPNG, Schema_PCAPNG],
         if self._type != Enum_BlockType.Interface_Description_Block:
             raise ProtocolError(f'PCAP-NG: [if_description] option must be in Interface Description Block, '
                                 f'not {_block_type_name(self._type)}')
-        if self._opt[type] > 0:
-            raise ProtocolError(f'PCAP-NG: [if_description] option must be only one, '
-                                f'not {self._opt[type] + 1}')
+        self._check_option_once(type, 'if_description', made=True)
 
         if option is not None:
             description = option.description
@@ -4704,9 +4763,7 @@ class PCAPNG(ProtocolBase[Data_PCAPNG, Schema_PCAPNG],
         if self._type != Enum_BlockType.Interface_Description_Block:
             raise ProtocolError(f'PCAP-NG: [if_MACaddr] option must be in Interface Description Block, '
                                 f'not {_block_type_name(self._type)}')
-        if self._opt[type] > 0:
-            raise ProtocolError(f'PCAP-NG: [if_MACaddr] option must be only one, '
-                                f'not {self._opt[type] + 1}')
+        self._check_option_once(type, 'if_MACaddr', made=True)
 
         if option is not None:
             interface = option.interface
@@ -4735,9 +4792,7 @@ class PCAPNG(ProtocolBase[Data_PCAPNG, Schema_PCAPNG],
         if self._type != Enum_BlockType.Interface_Description_Block:
             raise ProtocolError(f'PCAP-NG: [if_EUIaddr] option must be in Interface Description Block, '
                                 f'not {_block_type_name(self._type)}')
-        if self._opt[type] > 0:
-            raise ProtocolError(f'PCAP-NG: [if_EUIaddr] option must be only one, '
-                                f'not {self._opt[type] + 1}')
+        self._check_option_once(type, 'if_EUIaddr', made=True)
 
         if option is not None:
             interface = option.interface
@@ -4766,9 +4821,7 @@ class PCAPNG(ProtocolBase[Data_PCAPNG, Schema_PCAPNG],
         if self._type != Enum_BlockType.Interface_Description_Block:
             raise ProtocolError(f'PCAP-NG: [if_speed] option must be in Interface Description Block, '
                                 f'not {_block_type_name(self._type)}')
-        if self._opt[type] > 0:
-            raise ProtocolError(f'PCAP-NG: [if_speed] option must be only one, '
-                                f'not {self._opt[type] + 1}')
+        self._check_option_once(type, 'if_speed', made=True)
 
         if option is not None:
             speed = option.speed
@@ -4797,9 +4850,7 @@ class PCAPNG(ProtocolBase[Data_PCAPNG, Schema_PCAPNG],
         if self._type != Enum_BlockType.Interface_Description_Block:
             raise ProtocolError(f'PCAP-NG: [if_tsresol] option must be in Interface Description Block, '
                                 f'not {_block_type_name(self._type)}')
-        if self._opt[type] > 0:
-            raise ProtocolError(f'PCAP-NG: [if_tsresol] option must be only one, '
-                                f'not {self._opt[type] + 1}')
+        self._check_option_once(type, 'if_tsresol', made=True)
 
         if option is not None:
             resolution = option.resolution
@@ -4855,9 +4906,7 @@ class PCAPNG(ProtocolBase[Data_PCAPNG, Schema_PCAPNG],
         if self._type != Enum_BlockType.Interface_Description_Block:
             raise ProtocolError(f'PCAP-NG: [if_tzone] option must be in Interface Description Block, '
                                 f'not {_block_type_name(self._type)}')
-        if self._opt[type] > 0:
-            raise ProtocolError(f'PCAP-NG: [if_tzone] option must be only one, '
-                                f'not {self._opt[type] + 1}')
+        self._check_option_once(type, 'if_tzone', made=True)
 
         if option is not None:
             tzone = option.timezone
@@ -4905,9 +4954,7 @@ class PCAPNG(ProtocolBase[Data_PCAPNG, Schema_PCAPNG],
         if self._type != Enum_BlockType.Interface_Description_Block:
             raise ProtocolError(f'PCAP-NG: [if_filter] option must be in Interface Description Block, '
                                 f'not {_block_type_name(self._type)}')
-        if self._opt[type] > 0:
-            raise ProtocolError(f'PCAP-NG: [if_filter] option must be only one, '
-                                f'not {self._opt[type] + 1}')
+        self._check_option_once(type, 'if_filter', made=True)
 
         if option is not None:
             filter_val = option.code
@@ -4942,9 +4989,7 @@ class PCAPNG(ProtocolBase[Data_PCAPNG, Schema_PCAPNG],
         if self._type != Enum_BlockType.Interface_Description_Block:
             raise ProtocolError(f'PCAP-NG: [if_os] option must be in Interface Description Block, '
                                 f'not {_block_type_name(self._type)}')
-        if self._opt[type] > 0:
-            raise ProtocolError(f'PCAP-NG: [if_os] option must be only one, '
-                                f'not {self._opt[type] + 1}')
+        self._check_option_once(type, 'if_os', made=True)
 
         if option is not None:
             os = option.os
@@ -4973,9 +5018,7 @@ class PCAPNG(ProtocolBase[Data_PCAPNG, Schema_PCAPNG],
         if self._type != Enum_BlockType.Interface_Description_Block:
             raise ProtocolError(f'PCAP-NG: [if_fcslen] option must be in Interface Description Block, '
                                 f'not {_block_type_name(self._type)}')
-        if self._opt[type] > 0:
-            raise ProtocolError(f'PCAP-NG: [if_fcslen] option must be only one, '
-                                f'not {self._opt[type] + 1}')
+        self._check_option_once(type, 'if_fcslen', made=True)
 
         if option is not None:
             fcs_length = option.fcs_length
@@ -5015,9 +5058,7 @@ class PCAPNG(ProtocolBase[Data_PCAPNG, Schema_PCAPNG],
         if self._type != Enum_BlockType.Interface_Description_Block:
             raise ProtocolError(f'PCAP-NG: [if_tsoffset] option must be in Interface Description Block, '
                                 f'not {_block_type_name(self._type)}')
-        if self._opt[type] > 0:
-            raise ProtocolError(f'PCAP-NG: [if_tsoffset] option must be only one, '
-                                f'not {self._opt[type] + 1}')
+        self._check_option_once(type, 'if_tsoffset', made=True)
 
         if option is not None:
             offset = option.offset
@@ -5048,9 +5089,7 @@ class PCAPNG(ProtocolBase[Data_PCAPNG, Schema_PCAPNG],
         if self._type != Enum_BlockType.Interface_Description_Block:
             raise ProtocolError(f'PCAP-NG: [if_hardware] option must be in Interface Description Block, '
                                 f'not {_block_type_name(self._type)}')
-        if self._opt[type] > 0:
-            raise ProtocolError(f'PCAP-NG: [if_hardware] option must be only one, '
-                                f'not {self._opt[type] + 1}')
+        self._check_option_once(type, 'if_hardware', made=True)
 
         if option is not None:
             hardware = option.hardware
@@ -5079,9 +5118,7 @@ class PCAPNG(ProtocolBase[Data_PCAPNG, Schema_PCAPNG],
         if self._type != Enum_BlockType.Interface_Description_Block:
             raise ProtocolError(f'PCAP-NG: [if_txspeed] option must be in Interface Description Block, '
                                 f'not {_block_type_name(self._type)}')
-        if self._opt[type] > 0:
-            raise ProtocolError(f'PCAP-NG: [if_txspeed] option must be only one, '
-                                f'not {self._opt[type] + 1}')
+        self._check_option_once(type, 'if_txspeed', made=True)
 
         if option is not None:
             speed = option.speed
@@ -5110,9 +5147,7 @@ class PCAPNG(ProtocolBase[Data_PCAPNG, Schema_PCAPNG],
         if self._type != Enum_BlockType.Interface_Description_Block:
             raise ProtocolError(f'PCAP-NG: [if_rxspeed] option must be in Interface Description Block, '
                                 f'not {_block_type_name(self._type)}')
-        if self._opt[type] > 0:
-            raise ProtocolError(f'PCAP-NG: [if_rxspeed] option must be only one, '
-                                f'not {self._opt[type] + 1}')
+        self._check_option_once(type, 'if_rxspeed', made=True)
 
         if option is not None:
             speed = option.speed
@@ -5174,9 +5209,7 @@ class PCAPNG(ProtocolBase[Data_PCAPNG, Schema_PCAPNG],
         if self._type != Enum_BlockType.Enhanced_Packet_Block:
             raise ProtocolError(f'PCAP-NG: [epb_flags] option must be in Enhanced Packet Block, '
                                 f'not {_block_type_name(self._type)}')
-        if self._opt[type] > 0:
-            raise ProtocolError(f'PCAP-NG: [epb_flags] option must be only one, '
-                                f'not {self._opt[type] + 1}')
+        self._check_option_once(type, 'epb_flags', made=True)
 
         if option is not None:
             direction_val = option.direction
@@ -5279,9 +5312,7 @@ class PCAPNG(ProtocolBase[Data_PCAPNG, Schema_PCAPNG],
         if self._type != Enum_BlockType.Enhanced_Packet_Block:
             raise ProtocolError(f'PCAP-NG: [epb_dropcount] option must be in Enhanced Packet Block, '
                                 f'not {_block_type_name(self._type)}')
-        if self._opt[type] > 0:
-            raise ProtocolError(f'PCAP-NG: [epb_dropcount] option must be only one, '
-                                f'not {self._opt[type] + 1}')
+        self._check_option_once(type, 'epb_dropcount', made=True)
 
         if option is not None:
             drop_count = option.drop_count
@@ -5310,9 +5341,7 @@ class PCAPNG(ProtocolBase[Data_PCAPNG, Schema_PCAPNG],
         if self._type != Enum_BlockType.Enhanced_Packet_Block:
             raise ProtocolError(f'PCAP-NG: [epb_packetid] option must be in Enhanced Packet Block, '
                                 f'not {_block_type_name(self._type)}')
-        if self._opt[type] > 0:
-            raise ProtocolError(f'PCAP-NG: [epb_packetid] option must be only one, '
-                                f'not {self._opt[type] + 1}')
+        self._check_option_once(type, 'epb_packetid', made=True)
 
         if option is not None:
             packet_id = option.packet_id
@@ -5341,9 +5370,7 @@ class PCAPNG(ProtocolBase[Data_PCAPNG, Schema_PCAPNG],
         if self._type != Enum_BlockType.Enhanced_Packet_Block:
             raise ProtocolError(f'PCAP-NG: [epb_queue] option must be in Enhanced Packet Block, '
                                 f'not {_block_type_name(self._type)}')
-        if self._opt[type] > 0:
-            raise ProtocolError(f'PCAP-NG: [epb_queue] option must be only one, '
-                                f'not {self._opt[type] + 1}')
+        self._check_option_once(type, 'epb_queue', made=True)
 
         if option is not None:
             queue_id = option.queue_id
@@ -5413,9 +5440,7 @@ class PCAPNG(ProtocolBase[Data_PCAPNG, Schema_PCAPNG],
         if self._type != Enum_BlockType.Name_Resolution_Block:
             raise ProtocolError(f'PCAP-NG: [ns_dnsname] option must be in Name Resolution Block, '
                                 f'not {_block_type_name(self._type)}')
-        if self._opt[type] > 0:
-            raise ProtocolError(f'PCAP-NG: [ns_dnsname] option must be only one, '
-                                f'not {self._opt[type] + 1}')
+        self._check_option_once(type, 'ns_dnsname', made=True)
 
         if option is not None:
             name = option.name
@@ -5444,9 +5469,7 @@ class PCAPNG(ProtocolBase[Data_PCAPNG, Schema_PCAPNG],
         if self._type != Enum_BlockType.Name_Resolution_Block:
             raise ProtocolError(f'PCAP-NG: [ns_dnsIP4addr] option must be in Name Resolution Block, '
                                 f'not {_block_type_name(self._type)}')
-        if self._opt[type] > 0:
-            raise ProtocolError(f'PCAP-NG: [ns_dnsIP4addr] option must be only one, '
-                                f'not {self._opt[type] + 1}')
+        self._check_option_once(type, 'ns_dnsIP4addr', made=True)
 
         if option is not None:
             ip = option.ip
@@ -5475,9 +5498,7 @@ class PCAPNG(ProtocolBase[Data_PCAPNG, Schema_PCAPNG],
         if self._type != Enum_BlockType.Name_Resolution_Block:
             raise ProtocolError(f'PCAP-NG: [ns_dnsIP6addr] option must be in Name Resolution Block, '
                                 f'not {_block_type_name(self._type)}')
-        if self._opt[type] > 0:
-            raise ProtocolError(f'PCAP-NG: [ns_dnsIP6addr] option must be only one, '
-                                f'not {self._opt[type] + 1}')
+        self._check_option_once(type, 'ns_dnsIP6addr', made=True)
 
         if option is not None:
             ip = option.ip
@@ -5506,9 +5527,7 @@ class PCAPNG(ProtocolBase[Data_PCAPNG, Schema_PCAPNG],
         if self._type != Enum_BlockType.Interface_Statistics_Block:
             raise ProtocolError(f'PCAP-NG: [isb_starttime] option must be in Interface Statistics Block, '
                                 f'not {_block_type_name(self._type)}')
-        if self._opt[type] > 0:
-            raise ProtocolError(f'PCAP-NG: [isb_starttime] option must be only one, '
-                                f'not {self._opt[type] + 1}')
+        self._check_option_once(type, 'isb_starttime', made=True)
 
         if option is not None:
             timestamp = option.timestamp_epoch
@@ -5539,9 +5558,7 @@ class PCAPNG(ProtocolBase[Data_PCAPNG, Schema_PCAPNG],
         if self._type != Enum_BlockType.Interface_Statistics_Block:
             raise ProtocolError(f'PCAP-NG: [isb_endtime] option must be in Interface Statistics Block, '
                                 f'not {_block_type_name(self._type)}')
-        if self._opt[type] > 0:
-            raise ProtocolError(f'PCAP-NG: [isb_endtime] option must be only one, '
-                                f'not {self._opt[type] + 1}')
+        self._check_option_once(type, 'isb_endtime', made=True)
 
         if option is not None:
             timestamp = option.timestamp_epoch
@@ -5572,9 +5589,7 @@ class PCAPNG(ProtocolBase[Data_PCAPNG, Schema_PCAPNG],
         if self._type != Enum_BlockType.Interface_Statistics_Block:
             raise ProtocolError(f'PCAP-NG: [isb_ifrecv] option must be in Interface Statistics Block, '
                                 f'not {_block_type_name(self._type)}')
-        if self._opt[type] > 0:
-            raise ProtocolError(f'PCAP-NG: [isb_ifrecv] option must be only one, '
-                                f'not {self._opt[type] + 1}')
+        self._check_option_once(type, 'isb_ifrecv', made=True)
 
         if option is not None:
             packets = option.packets
@@ -5603,9 +5618,7 @@ class PCAPNG(ProtocolBase[Data_PCAPNG, Schema_PCAPNG],
         if self._type != Enum_BlockType.Interface_Statistics_Block:
             raise ProtocolError(f'PCAP-NG: [isb_ifdrop] option must be in Interface Statistics Block, '
                                 f'not {_block_type_name(self._type)}')
-        if self._opt[type] > 0:
-            raise ProtocolError(f'PCAP-NG: [isb_ifdrop] option must be only one, '
-                                f'not {self._opt[type] + 1}')
+        self._check_option_once(type, 'isb_ifdrop', made=True)
 
         if option is not None:
             packets = option.packets
@@ -5634,9 +5647,7 @@ class PCAPNG(ProtocolBase[Data_PCAPNG, Schema_PCAPNG],
         if self._type != Enum_BlockType.Interface_Statistics_Block:
             raise ProtocolError(f'PCAP-NG: [isb_filteraccept] option must be in Interface Statistics Block, '
                                 f'not {_block_type_name(self._type)}')
-        if self._opt[type] > 0:
-            raise ProtocolError(f'PCAP-NG: [isb_filteraccept] option must be only one, '
-                                f'not {self._opt[type] + 1}')
+        self._check_option_once(type, 'isb_filteraccept', made=True)
 
         if option is not None:
             packets = option.packets
@@ -5665,9 +5676,7 @@ class PCAPNG(ProtocolBase[Data_PCAPNG, Schema_PCAPNG],
         if self._type != Enum_BlockType.Interface_Statistics_Block:
             raise ProtocolError(f'PCAP-NG: [isb_osdrop] option must be in Interface Statistics Block, '
                                 f'not {_block_type_name(self._type)}')
-        if self._opt[type] > 0:
-            raise ProtocolError(f'PCAP-NG: [isb_osdrop] option must be only one, '
-                                f'not {self._opt[type] + 1}')
+        self._check_option_once(type, 'isb_osdrop', made=True)
 
         if option is not None:
             packets = option.packets
@@ -5696,9 +5705,7 @@ class PCAPNG(ProtocolBase[Data_PCAPNG, Schema_PCAPNG],
         if self._type != Enum_BlockType.Interface_Statistics_Block:
             raise ProtocolError(f'PCAP-NG: [isb_usrdeliv] option must be in Interface Statistics Block, '
                                 f'not {_block_type_name(self._type)}')
-        if self._opt[type] > 0:
-            raise ProtocolError(f'PCAP-NG: [isb_usrdeliv] option must be only one, '
-                                f'not {self._opt[type] + 1}')
+        self._check_option_once(type, 'isb_usrdeliv', made=True)
 
         if option is not None:
             packets = option.packets
@@ -5760,9 +5767,7 @@ class PCAPNG(ProtocolBase[Data_PCAPNG, Schema_PCAPNG],
         if self._type != Enum_BlockType.Packet_Block:
             raise ProtocolError(f'PCAP-NG: [pack_flags] option must be in Packet Block, '
                                 f'not {_block_type_name(self._type)}')
-        if self._opt[type] > 0:
-            raise ProtocolError(f'PCAP-NG: [pack_flags] option must be only one, '
-                                f'not {self._opt[type] + 1}')
+        self._check_option_once(type, 'pack_flags', made=True)
 
         if option is not None:
             direction_val = option.direction
@@ -5892,6 +5897,7 @@ class PCAPNG(ProtocolBase[Data_PCAPNG, Schema_PCAPNG],
     def _make_record_ipv4(self, type: 'Enum_RecordType', record: 'Optional[Data_IPv4Record]' = None, *,
                           ip: 'IPv4Address | str | bytes | int' = '127.0.0.1',
                           names: 'Optional[list[str]]' = None,
+                          unterminated: 'bool' = False,
                           **kwargs: 'Any') -> 'Schema_IPv4Record':
         """Make PCAP-NG ``nrb_record_ipv4`` name resolution record.
 
@@ -5900,19 +5906,26 @@ class PCAPNG(ProtocolBase[Data_PCAPNG, Schema_PCAPNG],
             record: Record data model.
             ip: IPv4 address.
             names: Host names.
+            unterminated: Whether the data lacks a final zero terminator, as
+                :meth:`_read_record_ipv4` keeps it of a parsed record.
             **kwargs: Arbitrary keyword arguments.
 
         Returns:
             Constructed record schema.
 
+        .. versionchanged:: 1.10.0
+
+           Takes ``unterminated`` (:issue:`3266`).
+
         """
         if record is not None:
             ip = record.ip
             names = cast('list[str]', record.records)
+            unterminated = record.get('unterminated', False)
 
         if names is None:
             names = []
-        records = _join_names(names)
+        records = _join_names(names, not unterminated)
 
         return Schema_IPv4Record(
             type=type,
@@ -5924,6 +5937,7 @@ class PCAPNG(ProtocolBase[Data_PCAPNG, Schema_PCAPNG],
     def _make_record_ipv6(self, type: 'Enum_RecordType', record: 'Optional[Data_IPv6Record]' = None, *,
                           ip: 'IPv6Address | str | bytes | int' = '::1',
                           names: 'Optional[list[str]]' = None,
+                          unterminated: 'bool' = False,
                           **kwargs: 'Any') -> 'Schema_IPv6Record':
         """Make PCAP-NG ``nrb_record_ipv6`` name resolution record.
 
@@ -5932,19 +5946,26 @@ class PCAPNG(ProtocolBase[Data_PCAPNG, Schema_PCAPNG],
             record: Record data model.
             ip: IPv6 address.
             names: Host names.
+            unterminated: Whether the data lacks a final zero terminator, as
+                :meth:`_read_record_ipv6` keeps it of a parsed record.
             **kwargs: Arbitrary keyword arguments.
 
         Returns:
             Constructed record schema.
 
+        .. versionchanged:: 1.10.0
+
+           Takes ``unterminated`` (:issue:`3266`).
+
         """
         if record is not None:
             ip = record.ip
             names = cast('list[str]', record.records)
+            unterminated = record.get('unterminated', False)
 
         if names is None:
             names = []
-        records = _join_names(names)
+        records = _join_names(names, not unterminated)
 
         return Schema_IPv6Record(
             type=type,
@@ -6239,6 +6260,165 @@ class PCAPNG(ProtocolBase[Data_PCAPNG, Schema_PCAPNG],
             raise StreamEOFError(f'PCAP-NG: block truncated: {length} octet(s) left, '
                                  f'fewer than the {GENERIC_BLOCK_MINIMUM} a block needs', quiet=True)
 
+    def _read_block_unaligned(self, packet: 'dict[str, Any]') -> 'Optional[tuple[bytes, int]]':
+        """Take the octets of a block off 32 bits, padded to the next multiple of 4 for its fields.
+
+        Args:
+            packet: Packet data, whose byte order a block past the section
+                header is read in.
+
+        Returns:
+            :data:`None`, unless the next block's Block Total Length is not a
+            multiple of 4; then the octets its fields are read from, padded to
+            the next multiple with both copies of the length grown to cover
+            them, and the length declared, which :meth:`read` keeps. The
+            padding a block's fields need is thus read, not the trailing length
+            or the next block's octets, so only the length is reported.
+
+            Wireshark reads the block's own octets that far, rounding both
+            copies up as ``pcapng_read_block`` and
+            ``pcapng_read_and_check_block_trailer`` do with ``WS_ROUNDUP_4``.
+            Scapy skips them before a trailing copy it compares with the length
+            declared, as ``RawPcapNgReader._read_block_tail`` does, and dpkt and
+            the default read the block as long as it says, so the padding is
+            zeros for either. A block the stream ends inside, a block too short
+            for its fixed fields where the block ends as it says, and a section
+            header of an unknown byte order are :data:`None` too, left to
+            :meth:`read`.
+
+        .. versionadded:: 1.10.0
+
+        """
+        start = self._file.tell()
+        head = self._file.read(8)
+        order = packet_byteorder(packet)
+        if head[:4] == Enum_BlockType.Section_Header_Block.to_bytes(4, 'big'):
+            # NOTE: A section header's byte order is its Byte-Order Magic's, which follows the length.
+            orders = {BYTE_ORDER_MAGIC.to_bytes(4, 'big'): 'big', BYTE_ORDER_MAGIC.to_bytes(4, 'little'): 'little'}
+            order = cast("Literal['big', 'little']", orders.get(self._file.read(4), ''))
+        self._file.seek(start, io.SEEK_SET)
+        if not order or len(head) < 8:
+            return None
+        declared = int.from_bytes(head[4:8], order)
+        if not declared % 4 or declared < GENERIC_BLOCK_MINIMUM:
+            return None
+
+        padded = declared + pad_length(declared, 4)
+        rounded = config.MIMIC in ('wireshark', 'scapy')
+        kind = int.from_bytes(head[:4], order)
+        if not rounded and (kind in self.SHORT_PACKET_TYPES and declared < BLOCK_MINIMUM[kind]
+                            or declared < self.SHORT_HEADER_TYPES.get(kind, 0)):
+            return None
+        octets = self._file.read(padded if rounded else declared)
+        self._file.seek(start, io.SEEK_SET)
+        if len(octets) < (padded if rounded else declared):
+            return None
+
+        # NOTE: The trailing copy grows as a C ``uint32_t`` does, so it cannot outgrow its field.
+        trailer = int.from_bytes(octets[-4:], order)
+        if config.MIMIC == 'wireshark':
+            body, trailer = octets[8:-4], trailer + pad_length(trailer, 4)
+        else:
+            body, trailer = octets[8:declared - 4] + bytes(padded - declared), trailer + padded - declared
+        octets = octets[:4] + padded.to_bytes(4, order) + body + (trailer & 0xFFFF_FFFF).to_bytes(4, order)
+        return octets, declared
+
+    def _check_flags_reserved(self, reserved: 'int', name: 'str') -> 'None':
+        """Report an ``epb_flags`` or ``pack_flags`` word whose reserved bits are set.
+
+        Args:
+            reserved: The word's ``reserved`` sub-field, bits 12 to 23, as
+                :data:`~pcapkit.protocols.misc.pcapng.const.PACKET_FLAGS` reads it.
+            name: The option's name, for the message.
+
+        Raises:
+            ProtocolError: On a construction, if bits 12 to 15 are not zero,
+                through :func:`~pcapkit.utilities.conformance.nonconforming`.
+
+        Warns:
+            ProtocolWarning: On a parse or a rebuild, if they are not zero.
+
+        The bits MUST be zero (draft-ietf-opsawg-pcapng-06 section 4.3.1), and
+        ``pack_flags`` is the same word (appendix A); they are the low four bits of
+        ``reserved``. Wireshark, dpkt and Scapy read them silently, as
+        :ref:`mimic-mode-pcapng` lists.
+
+        .. versionadded:: 1.10.0
+
+        """
+        if reserved & 0xF:
+            nonconforming(f'PCAP-NG: [{name}] reserved bits 12-15 are not zero: {reserved & 0xF:#x}',
+                          mimic=_mimicked(wireshark='accept', dpkt='accept', scapy='accept'))
+
+    def _check_record_names(self, schema: 'Schema_IPv4Record | Schema_IPv6Record',
+                            record: 'Data_IPv4Record | Data_IPv6Record') -> 'None':
+        """Report name resolution data that holds no name, or ends without a terminator.
+
+        Args:
+            schema: Parsed ``nrb_record_ipv4`` or ``nrb_record_ipv6`` record schema.
+            record: Its data model, which keeps ``unterminated`` if so.
+
+        Raises:
+            ProtocolError: On a construction, if the data holds no name or does
+                not end in a zero terminator, through
+                :func:`~pcapkit.utilities.conformance.nonconforming`; and under
+                Wireshark on a parse too, if it does not end in one.
+
+        Warns:
+            ProtocolWarning: On a parse or a rebuild, if the data holds no name
+                or does not end in a zero terminator.
+
+        The address is followed by one or more zero-terminated names
+        (draft-ietf-opsawg-pcapng-06 section 4.5). :ref:`mimic-mode-pcapng` lists what
+        each engine does with data that breaks it. A record whose Length ends
+        inside its address, which the record area reports, holds no data to
+        check (:issue:`3258`).
+
+        .. versionadded:: 1.10.0
+
+        """
+        if '__short_read__' in schema.__dict__:
+            return
+        resol = schema.resol
+        if (resol.raw if isinstance(resol, DecodedString) else resol.encode('utf-8')).endswith(b'\x00'):
+            return
+        record.__update__([('unterminated', True)])
+        if resol:
+            nonconforming(f'PCAP-NG: [{schema.type.name}] name resolution data is not zero-terminated',
+                          mimic=_mimicked(wireshark='refuse'))
+        else:
+            nonconforming(f'PCAP-NG: [{schema.type.name}] name resolution data holds no name',
+                          mimic=_mimicked(wireshark='accept'))
+
+    def _check_option_once(self, code: 'Enum_OptionType', name: 'str', *, made: 'bool' = False) -> 'None':
+        """Report an option the block already holds, of those it may hold once.
+
+        Args:
+            code: Code of the option just read or made.
+            name: The option's name, for the message.
+            made: Whether a maker asks, so that a construction alone is checked:
+                an option given as raw octets is counted there only, and a
+                rebuild reports what its read back finds.
+
+        Raises:
+            ProtocolError: On a construction, if the block already holds the
+                option, through :func:`~pcapkit.utilities.conformance.nonconforming`.
+
+        Warns:
+            ProtocolWarning: On a parse or a rebuild, if the block already holds
+                the option, which is kept beside the others.
+
+        Such an option may appear at most once in a block
+        (draft-ietf-opsawg-pcapng-06 section 3.5). Wireshark, dpkt and Scapy read a
+        repeat silently, as :ref:`mimic-mode-pcapng` lists.
+
+        .. versionadded:: 1.10.0
+
+        """
+        if self._opt[code] > 0 and (not made or constructing.get() == 'fields'):
+            nonconforming(f'PCAP-NG: [{name}] option must be only one, not {self._opt[code] + 1}',
+                          mimic=_mimicked(wireshark='accept', dpkt='accept', scapy='accept'))
+
     def _get_payload(self) -> 'bytes':
         """Get payload of :attr:`self.__header__ <pcapkit.protocols.protocol.Protocol.__header__>`.
 
@@ -6471,7 +6651,8 @@ class PCAPNG(ProtocolBase[Data_PCAPNG, Schema_PCAPNG],
 
     @staticmethod
     def _read_padding(schema: 'Schema', data: 'Any', name: 'str' = 'padding',
-                      key: 'Optional[str]' = None, *, nonzero: 'bool' = True) -> 'None':
+                      key: 'Optional[str]' = None, *, nonzero: 'bool' = True,
+                      where: 'Optional[str]' = None) -> 'None':
         """Keep a padding field of a parsed schema on its data model.
 
         Args:
@@ -6481,15 +6662,34 @@ class PCAPNG(ProtocolBase[Data_PCAPNG, Schema_PCAPNG],
             key: Name to keep it as on ``data``; defaults to ``name``.
             nonzero: Keep the octets only when they are not all zeros -- the
                 form a fresh build writes -- rather than whenever there are any.
+            where: What the field pads, for the message, if it is alignment
+                padding, whose octets MUST be zeros (draft-ietf-opsawg-pcapng-06
+                section 3.6.2).
+
+        Raises:
+            ProtocolError: On a construction, if alignment padding is not all
+                zeros, through :func:`~pcapkit.utilities.conformance.nonconforming`.
+
+        Warns:
+            ProtocolWarning: On a parse or a rebuild, if it is not all zeros.
+                Wireshark, dpkt and Scapy skip it silently, as :ref:`mimic-mode-pcapng`
+                lists.
 
         The octets are kept as ``key`` only when there is something a rebuild
         would otherwise lose, so the data model of well-formed input gains no
         key (:issue:`1437`). :meth:`_make_padding` writes them back.
 
+        .. versionchanged:: 1.10.0
+
+           Alignment padding that is not all zeros is warned of (:issue:`3266`).
+
         """
         padding = schema.__dict__.get(name)
         if isinstance(padding, bytes) and (any(padding) if nonzero else padding):
             data.__update__([(key or name, padding)])
+            if where is not None and any(padding):
+                nonconforming(f'PCAP-NG: [{where}] padding is not all zeros: {padding.hex()}',
+                              mimic=_mimicked(wireshark='accept', dpkt='accept', scapy='accept'))
 
     @staticmethod
     def _make_padding(schema: '_S', source: 'Any', name: 'str' = 'padding',
@@ -6748,6 +6948,14 @@ class PCAPNG(ProtocolBase[Data_PCAPNG, Schema_PCAPNG],
         Returns:
             Parsed PCAP-NG options data.
 
+        .. versionchanged:: 1.10.0
+
+           An option whose Length disagrees with its fields, which the option
+           area warns of, is read from its fields rather than refused, and its
+           data keeps the octets that Length declares for the rebuild to write,
+           through :func:`~pcapkit.corekit.schema.declared_length.keep_declared`
+           (:issue:`3258`).
+
         """
         options = OrderedMultiDict()  # type: Option
 
@@ -6766,11 +6974,14 @@ class PCAPNG(ProtocolBase[Data_PCAPNG, Schema_PCAPNG],
             else:
                 meth = name[0]
             data = meth(schema, options=options)
-            # NOTE: The padding to 32 bits, if it is not all zeros (#1437).
-            self._read_padding(schema, data)
+            # NOTE: The padding to 32 bits, if it is not all zeros (#1437); an option whose Length
+            # disagrees with its fields keeps its octets whole instead, its padding among them (#3258).
+            declared = declared_option(schema)
+            if declared is None:
+                self._read_padding(schema, data, where=f'Option {int(type)}')
 
             # record option data
-            options.add(type, data)
+            options.add(type, keep_declared(data, declared))
             self._opt[type] += 1
 
             # break when ``opt_endofopt`` is reached
@@ -6787,6 +6998,11 @@ class PCAPNG(ProtocolBase[Data_PCAPNG, Schema_PCAPNG],
 
         Returns:
             Parsed PCAP-NG name resolution records data.
+
+        .. versionchanged:: 1.10.0
+
+           A record whose Length disagrees with its fields is read as an option
+           is, by :meth:`_read_pcapng_options` (:issue:`3258`).
 
         """
         records = OrderedMultiDict()  # type: Record
@@ -6806,11 +7022,13 @@ class PCAPNG(ProtocolBase[Data_PCAPNG, Schema_PCAPNG],
             else:
                 meth = name[0]
             data = meth(schema, records=records)
-            # NOTE: The padding to 32 bits, if it is not all zeros (#1437).
-            self._read_padding(schema, data)
+            # NOTE: The padding to 32 bits, if it is not all zeros (#1437), as for an option.
+            declared = declared_option(schema)
+            if declared is None:
+                self._read_padding(schema, data, where=f'Record {int(type)}')
 
             # record name resolution record data
-            records.add(type, data)
+            records.add(type, keep_declared(data, declared))
 
             # break when ``nrb_record_end`` is reached
             if type == Enum_RecordType.nrb_record_end:
@@ -6834,7 +7052,10 @@ class PCAPNG(ProtocolBase[Data_PCAPNG, Schema_PCAPNG],
             ProtocolError: If an option's code is a name, a :obj:`bool`, or a
                 code the 16-bit option code field cannot carry
                 (:issue:`2594`), or if an option given as raw octets is
-                shorter than that field (:issue:`2723`).
+                shorter than that field (:issue:`2723`); or, on a
+                construction, if an option's ``__declared__`` octets read as
+                other fields than its own, through
+                :func:`~pcapkit.corekit.schema.declared_length.check_declared`.
 
         """
         # an option area kept as captured is written back verbatim
@@ -6899,13 +7120,10 @@ class PCAPNG(ProtocolBase[Data_PCAPNG, Schema_PCAPNG],
             return options_list, total_length
 
         options_list = []
+        end = None  # type: Optional[bytes]
         for key, option in options.items(multi=True):
             code = key if isinstance(key, Enum_OptionType) else Enum_OptionType.get(
                 self._make_uint(key, bits=16, name='option code', alias='PCAP-NG'), namespace=namespace)
-            if code == Enum_OptionType.opt_endofopt:  # moved to the end, written once
-                has_endofopt = True
-                continue
-
             name = self._lookup_registry(self.__option__, _option_key(code))
             if isinstance(name, str):
                 meth_name = f'_make_option_{name}'
@@ -6913,6 +7131,21 @@ class PCAPNG(ProtocolBase[Data_PCAPNG, Schema_PCAPNG],
                             getattr(self, meth_name, self._make_option_unknown))
             else:
                 meth = name[1]
+
+            # NOTE: One whose Length disagreed with its fields is the octets that Length declared (#3258),
+            # which a construction reads again (#3519).
+            declared = check_declared(
+                option, f'PCAP-NG: [Option {int(code)}]', functools.partial(self._reread_option, namespace),
+                lambda read, meth=meth, code=code: self._make_padding(meth(code, read), read).pack(
+                    {'byteorder': self._byte}))
+            if code == Enum_OptionType.opt_endofopt:  # moved to the end, written once
+                has_endofopt, end = True, declared
+                continue
+            if declared is not None:
+                options_list.append(declared)
+                total_length += len(declared)
+                self._opt[code] += 1
+                continue
 
             data = self._make_padding(meth(code, option), option)
             data_len = len(data.pack())
@@ -6922,9 +7155,9 @@ class PCAPNG(ProtocolBase[Data_PCAPNG, Schema_PCAPNG],
             self._opt[code] += 1
 
         if has_endofopt:
-            opt_endofopt = self._make_option_endofopt(Enum_OptionType.opt_endofopt)
-            total_length += len(opt_endofopt.pack())
-            options_list.append(opt_endofopt)
+            closing = end if end is not None else self._make_option_endofopt(Enum_OptionType.opt_endofopt)
+            total_length += len(closing) if isinstance(closing, bytes) else len(closing.pack())
+            options_list.append(closing)
         return options_list, total_length
 
     def _make_nrb_records(self, records: 'Record | list[Schema_NameResolutionRecord | tuple[Enum_RecordType | int, dict[str, Any]] | bytes] | bytes') -> 'tuple[list[Schema_NameResolutionRecord | bytes], int]':  # pylint: disable=line-too-long
@@ -6940,7 +7173,10 @@ class PCAPNG(ProtocolBase[Data_PCAPNG, Schema_PCAPNG],
             ProtocolError: If a record's type is a name, a :obj:`bool`, or a
                 code the 16-bit record type field cannot carry
                 (:issue:`2594`), or if a record given as raw octets is shorter
-                than that field (:issue:`2723`).
+                than that field (:issue:`2723`); or, on a construction, if a
+                record's ``__declared__`` octets read as other fields than its
+                own, through
+                :func:`~pcapkit.corekit.schema.declared_length.check_declared`.
 
         """
         # a record area kept as captured is written back verbatim
@@ -7000,12 +7236,9 @@ class PCAPNG(ProtocolBase[Data_PCAPNG, Schema_PCAPNG],
             return records_list, total_length
 
         records_list = []
+        end = None  # type: Optional[bytes]
         for key, record in records.items(multi=True):
             code = self._make_index(key, Enum_RecordType, bits=16, name='record type', alias='PCAP-NG')
-            if code == Enum_RecordType.nrb_record_end:  # moved to the end, written once
-                has_record_end = True
-                continue
-
             name = self._lookup_registry(self.__record__, code)
             if isinstance(name, str):
                 meth_name = f'_make_record_{name}'
@@ -7014,6 +7247,20 @@ class PCAPNG(ProtocolBase[Data_PCAPNG, Schema_PCAPNG],
             else:
                 meth = name[1]
 
+            # NOTE: One whose Length disagreed with its fields is the octets that Length declared (#3258),
+            # which a construction reads again (#3519).
+            declared = check_declared(
+                record, f'PCAP-NG: [Record {int(code)}]', self._reread_record,
+                lambda read, meth=meth, code=code: self._make_padding(meth(code, read), read).pack(
+                    {'byteorder': self._byte}))
+            if code == Enum_RecordType.nrb_record_end:  # moved to the end, written once
+                has_record_end, end = True, declared
+                continue
+            if declared is not None:
+                records_list.append(declared)
+                total_length += len(declared)
+                continue
+
             data = self._make_padding(meth(code, record), record)
             data_len = len(data.pack())
 
@@ -7021,7 +7268,81 @@ class PCAPNG(ProtocolBase[Data_PCAPNG, Schema_PCAPNG],
             total_length += data_len
 
         if has_record_end:
-            nrb_record_end = self._make_record_end(Enum_RecordType.nrb_record_end)  # type: ignore[arg-type]
-            total_length += len(nrb_record_end.pack())
-            records_list.append(nrb_record_end)
+            closing = end if end is not None else self._make_record_end(Enum_RecordType.nrb_record_end)  # type: ignore[arg-type]  # pylint: disable=line-too-long
+            total_length += len(closing) if isinstance(closing, bytes) else len(closing.pack())
+            records_list.append(closing)
         return records_list, total_length
+
+    def _reread_option(self, namespace: 'str', octets: 'bytes') -> 'Optional[Data_Option]':
+        """Read the octets of one option as a block of ``namespace`` holding them alone reads them.
+
+        Args:
+            namespace: Namespace of options, as :meth:`_make_pcapng_options` takes it.
+            octets: Octets of the option.
+
+        Returns:
+            The first option they read as, or :data:`None` where they
+            read as none.
+
+        .. versionadded:: 1.10.0
+
+        """
+        order = '<' if self._byte == 'little' else '>'
+        # NOTE: Each block's fields are zeros, but an SHB's version and an ISB's interface, as its options read.
+        if namespace == 'if':
+            block, body = Enum_BlockType.Interface_Description_Block, struct.pack(f'{order}HHI', 0, 0, 0)
+        elif namespace == 'pack':
+            block, body = Enum_BlockType.Packet_Block, struct.pack(f'{order}HHIIII', 0, 0, 0, 0, 0, 0)
+        elif namespace == 'ns':
+            block, body = Enum_BlockType.Name_Resolution_Block, bytes(4)
+        elif namespace == 'isb':
+            block, body = Enum_BlockType.Interface_Statistics_Block, struct.pack(
+                f'{order}III', self._isb_interface_id, 0, 0)
+        elif namespace == 'epb':
+            block, body = Enum_BlockType.Enhanced_Packet_Block, struct.pack(f'{order}IIIII', 0, 0, 0, 0, 0)
+        elif namespace == 'dsb':
+            block, body = Enum_BlockType.Decryption_Secrets_Block, struct.pack(
+                f'{order}II', Enum_SecretsType.TLS_Key_Log, 0)
+        else:
+            block, body = Enum_BlockType.Section_Header_Block, struct.pack(
+                f'{order}IHHq', BYTE_ORDER_MAGIC, 1, 0, -1)
+        options = self._reread_block(block, body + octets).options
+        return next((option for _, option in options.items(multi=True)), None)
+
+    def _reread_record(self, octets: 'bytes') -> 'Optional[Data_NameResolutionRecord]':
+        """Read the octets of one record as a Name Resolution Block holding them alone reads them.
+
+        Args:
+            octets: Octets of the record.
+
+        Returns:
+            The first record they read as, or :data:`None` where they
+            read as none.
+
+        .. versionadded:: 1.10.0
+
+        """
+        # NOTE: An nrb_record_end after them, as the records end at one.
+        block = Enum_BlockType.Name_Resolution_Block
+        records = self._reread_block(block, octets + bytes(4)).records
+        return next((record for _, record in records.items(multi=True)), None)
+
+    def _reread_block(self, block: 'Enum_BlockType | int', body: 'bytes') -> 'Any':
+        """Read a block of ``block`` around ``body`` as this one's section reads it.
+
+        Args:
+            block: Block type.
+            body: Block body.
+
+        Returns:
+            The block's data.
+
+        .. versionadded:: 1.10.0
+
+        """
+        order = '<' if self._byte == 'little' else '>'
+        size = GENERIC_BLOCK_MINIMUM + len(body)
+        octets = struct.pack(f'{order}II', block, size) + body + struct.pack(f'{order}I', size)
+        # NOTE: The byte order reaches the schema as a next layer's would, where no section context gives it.
+        return type(self)._from_parent(octets, len(octets), {'num': self._fnum, 'sct': self._sect, 'ctx': self._ctx},
+                                       __packet__={'byteorder': self._byte}).info

@@ -35,7 +35,9 @@ class TestRawLinktypeDispatch(unittest.TestCase):
     """Pin how both capture formats dispatch a raw-IP frame."""
 
     def setUp(self) -> None:
-        reimport_once_per_class(self)
+        # Reassembly swaps the IPv4 and IPv6 descriptors in Extractor.__reassembly__
+        # for the classes they name, and later classes read those entries.
+        reimport_once_per_class(self, restore=True)
 
     def _extract(self, octets: bytes, suffix: str):  # type: ignore[no-untyped-def]
         import pcapkit
@@ -64,7 +66,9 @@ class TestRawLinktypeDispatch(unittest.TestCase):
                 extractor = self._extract(build(101, [record for record, _ in RECORDS]), suffix)
                 self.assertEqual([frame.protochain.chain for frame in extractor.frame],
                                  [chain for _, chain in RECORDS])
-                self.assertEqual(len(extractor.reassembly.ipv4), 1)
+                # a whole datagram, which IPv4 reassembly does not report (#2961)
+                self.assertEqual(sum('IPv4' in frame for frame in extractor.frame), 1)
+                self.assertEqual(list(extractor.reassembly.ipv4), [])
                 for frame in extractor.frame:
                     layer, keywords = frame, self._keywords(frame)
                     while not isinstance(layer, NoPayload):

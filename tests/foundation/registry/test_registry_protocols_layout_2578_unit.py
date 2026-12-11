@@ -31,8 +31,6 @@ import pkgutil
 import re
 import unittest
 
-from tests._support import reimport_once_per_class
-
 #: Test tier (#1958): a structural check of where the registrars are defined.
 __tier__ = 'LATEST'
 
@@ -72,9 +70,6 @@ def _expected_home(path: 'str') -> 'str':
 @unittest.skipUnless(HAS_RUNTIME, 'runtime dependencies not installed')
 class RegistryProtocolsLayoutTests(unittest.TestCase):
     """Where each protocol registrar is defined, and where it resolves."""
-
-    def setUp(self) -> None:
-        reimport_once_per_class(self)
 
     def _submodules(self) -> 'dict[str, object]':
         package = importlib.import_module(PACKAGE)

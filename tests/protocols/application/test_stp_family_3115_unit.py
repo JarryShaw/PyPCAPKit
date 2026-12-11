@@ -7,8 +7,8 @@ Protocol Identifier, BPDU Type, Protocol Version Identifier and length, so a
 Configuration BPDU is one whatever its version, and a BPDU of version 3 or more
 failing the MST checks is an RST BPDU. MSTP reads and builds version 3 alone: a
 later version passing them is the SPT BPDU, which no member reads. LLC hands a PDU
-on to the family only when its DSAP and SSAP are both 0x42. The Configuration BPDU below was built with
-``scapy`` 2.7.0, and the RST and MST BPDUs read field for field as tshark 4.6
+on to the family only when its DSAP and SSAP are both 0x42. The Configuration BPDU below is as
+``scapy`` 2.8.0 builds it, and the RST and MST BPDUs read field for field as tshark 4.6
 reads them.
 
 Every case builds its own octets in memory and reads no capture.
@@ -31,7 +31,7 @@ HAS_RUNTIME = all(importlib.util.find_spec(name) is not None for name in RUNTIME
 #: ``Dot3(dst='01:80:c2:00:00:00', src='00:11:22:33:44:55')/LLC(dsap=0x42, ssap=0x42,
 #: ctrl=3)/STP(bpduflags=0x81, rootid=32768, rootmac='00:11:22:33:44:55', pathcost=4,
 #: bridgeid=32769, bridgemac='00:aa:bb:cc:dd:ee', portid=0x8002, age=1, maxage=20,
-#: hellotime=2, fwddelay=15)``, as scapy 2.7.0 builds it: a Configuration BPDU.
+#: hellotime=2, fwddelay=15)``, as scapy 2.8.0 builds it: a Configuration BPDU.
 CONFIG_FRAME = bytes.fromhex(
     '0180c2000000001122334455002642420300000000818000001122334455'
     '00000004800100aabbccddee80020100140002000f00'
@@ -70,10 +70,9 @@ def mst(version: int = 3, v1: int = 0, v3: int = 64, msti: bytes = b'', tail: by
 
 
 class _STPTestCase(unittest.TestCase):
-    """A fresh :mod:`pcapkit` per class, and the names each case shares."""
+    """The names each case shares."""
 
     def setUp(self) -> None:
-        reimport_once_per_class(self)
         from pcapkit.const.llc.lsap import LSAP
         from pcapkit.const.stp.bpdu_type import BPDUType
         from pcapkit.const.stp.port_role import PortRole
@@ -303,6 +302,12 @@ RSTP_V3 = struct.pack('!HBB', 0, 3, 2) + bytes(32)
 @unittest.skipUnless(HAS_RUNTIME, 'runtime dependencies not installed')
 class PairingTests(_STPTestCase):
     """LLC hands a PDU on to the family only with DSAP and SSAP both 0x42."""
+
+    def setUp(self) -> None:
+        # Re-registering the shipped LSAP moves it to the end of ``LLC.__paired__``,
+        # so the class takes an import of its own and puts the earlier one back after it.
+        reimport_once_per_class(self, restore=True)
+        super().setUp()
 
     def test_the_ssap_must_be_the_bridge_sap(self) -> None:
         llc = self.Ethernet(frame(RST, ssap=0x40)).payload

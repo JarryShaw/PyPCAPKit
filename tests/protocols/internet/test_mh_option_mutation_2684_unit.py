@@ -15,6 +15,7 @@ Every case builds its own octets in memory and reads no capture.
 
 """
 
+import datetime
 import struct
 import unittest
 import warnings
@@ -66,7 +67,10 @@ def _examples() -> 'dict':
         Option.MN_ID_OPTION_TYPE: [{}, {'subtype': MNIDSubtype.NAI, 'identifier': 'usér@example.com'},
                                    {'subtype': MNIDSubtype.IMSI, 'identifier': b'\x12\x34\x56\x78\x9f'}],
         Option.AUTH_OPTION_TYPE: [{'spi': 0xdeadbeef, 'data': bytes(range(10))}],
-        Option.MESG_ID_OPTION_TYPE: [{'seconds': 0x83aa7e80, 'fraction': 0x40000000}],
+        # a fixed moment, NTP 0x83aa7e80.40000000, as omitted it is the current time (#3567);
+        # an interval rather than a timestamp, so the builder still converts one
+        Option.MESG_ID_OPTION_TYPE: [{'interval': datetime.datetime(1970, 1, 1, microsecond=250000,
+                                                                    tzinfo=datetime.timezone.utc)}],
         Option.CGA_Parameters: [{'parameters': [parameter]}, {'parameters': [long_key]}],
         Option.Signature: [{'signature': b'\xaa' * 4}],
         Option.Permanent_Home_Keygen_Token: [{'token': bytes(range(8))}],
@@ -114,7 +118,10 @@ class TestMHOptionMutation(unittest.TestCase):
     """Pin byte-exact rebuilds of mobility options changed in one octet."""
 
     def setUp(self) -> None:
-        reimport_once_per_class(self)
+        # A mutated CGA Type tag grows CGAType, whose _missing_ extends it, so the
+        # class keeps the members it mints to an import of its own; restore puts
+        # the region's import back once the class finishes.
+        reimport_once_per_class(self, restore=True)
         catcher = warnings.catch_warnings()
         catcher.__enter__()
         self.addCleanup(catcher.__exit__, None, None, None)
@@ -169,10 +176,11 @@ class TestMHOptionMutation(unittest.TestCase):
         # (option, octet of it, new value, refusal or the option the RFC reads)
         cases = (
             # (a) a length of 0 cannot hold the fields RFC 4283 section 3, RFC 8127
-            # section 3.1.2 and RFC 6757 section 3.1.1 give
-            (Option.MN_ID_OPTION_TYPE, 1, 0x00, 'invalid option length'),
-            (Option.LMA_Controlled_MAG_Parameters, 3, 0x00, 'invalid sub-option length'),
-            (Option.Access_Network_Identifier, 3, 0x00, 'invalid sub-option length'),
+            # section 3.1.2 and RFC 6757 section 3.1.1 give; read by it (#3259), the
+            # identifier has none, and the octets after the sub-option are no sub-option
+            (Option.MN_ID_OPTION_TYPE, 1, 0x00, 'resolved to a negative length'),
+            (Option.LMA_Controlled_MAG_Parameters, 3, 0x00, 'runs past the end of the data'),
+            (Option.Access_Network_Identifier, 3, 0x00, 'runs past the end of the data'),
             # (b) a prefix length past the address is kept, as no RFC discards it
             (Option.IPv4_Address_Acknowledgement, 3, 0xff, lambda opt: opt.prefix_length == 63),
             (Option.IPv4_Home_Address_Request, 2, 0xff, lambda opt: opt.prefix_length == 63),
@@ -185,11 +193,9 @@ class TestMHOptionMutation(unittest.TestCase):
             (Option.Quality_of_Service, 3, 0xb9, lambda opt: (opt.dscp, opt.tc_reserved) == (46, 1)),
             # (e) a public key past the option, and an extension shorter than its fields
             (Option.CGA_Parameters, 28, 0x82, 'runs past the option'),
-            (Option.CGA_Parameters, 34, 0x00, 'invalid extension length'),
-            # (f) a Signature retyped as CGA Parameters, and an option retyped as Pad1
+            (Option.CGA_Parameters, 34, 0x00, 'runs past the end of the data'),
+            # (f) a Signature retyped as CGA Parameters
             (Option.Signature, 0, Option.CGA_Parameters, 'cannot hold their fixed fields'),
-            (Option.Mobile_Node_Link_local_Address_Interface_Identifier_Option, 0, Option.Pad1,
-             'invalid option length'),
         )
         for code, offset, value, expected in cases:
             whole = self._brr(code, examples.get(code, [{}])[0])
@@ -212,6 +218,17 @@ class TestMHOptionMutation(unittest.TestCase):
                 self.assertTrue(expected(mh.info.options[code]))
                 self.assertEqual(MH.from_data(mh.info).data, raw)
                 self.assertEqual(MH.from_data(mh.info.to_dict()).data, raw)
+
+        # (f) an option retyped as Pad1: the octets after it read as a Replay Protection
+        # option declaring none of its 8, which the option list reads short and warns of (#3259)
+        code = Option.Mobile_Node_Link_local_Address_Interface_Identifier_Option
+        whole = self._brr(code, {})
+        raw = whole[:8] + bytes([Option.Pad1]) + whole[9:]
+        mh = MH(raw, len(raw))
+        self.assertEqual(list(mh.info.options)[:2], [Option.Pad1, Option.MESG_ID_OPTION_TYPE])
+        self.assertEqual(mh.info.options[Option.MESG_ID_OPTION_TYPE].length, 2)
+        self.assertEqual(MH.from_data(mh.info).data, raw)
+        self.assertEqual(MH.from_data(mh.info.to_dict()).data, raw)
 
     def test_text_identifiers_count_their_octets(self) -> None:
         from pcapkit.const.mh.mn_id_subtype import MNIDSubtype

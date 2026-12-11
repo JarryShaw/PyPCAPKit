@@ -20,8 +20,7 @@ the enumeration arguments from the maker signatures, so every one of them needs 
 row and every row needs one.
 
 Every case builds its own octets in memory and reads no capture. The protocol
-classes are imported inside each test, after
-:func:`~tests._support.reimport_once_per_class`.
+classes are imported inside each test.
 
 The checks the ``*_make_codes_2594`` modules share run from
 :class:`~tests.protocols._make_codes.MakeCodeChecks` over this module's own table (#3148).
@@ -30,7 +29,6 @@ The checks the ``*_make_codes_2594`` modules share run from
 
 import unittest
 
-from tests._support import reimport_once_per_class
 from tests.protocols._make_codes import Case, MakeCodeChecks, enumeration_arguments
 
 #: ``(class, argument, enumeration module, member, bits, field name)``: one row
@@ -178,9 +176,6 @@ class TestEnumerationFieldCodes(MakeCodeChecks, unittest.TestCase):
     """Each enumeration field takes a member or a code, and refuses the rest."""
 
     ONE_BIT = ('HOPOPT.mode', 'IPv6_Opts.mode')
-
-    def setUp(self) -> None:
-        reimport_once_per_class(self)
 
     def cases(self) -> 'list[Case]':
         return [Case(row.label, row.bits, row.member, row.build, f'{row.message}: ', read=row.read)

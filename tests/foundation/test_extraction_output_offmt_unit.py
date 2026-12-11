@@ -14,7 +14,6 @@
 """
 from __future__ import annotations
 
-import importlib.util
 import os
 import tempfile
 import unittest
@@ -24,9 +23,7 @@ from pcapkit.foundation.extraction import Extractor
 from pcapkit.foundation.options import DumpOptions
 from pcapkit.interface import extract
 from pcapkit.utilities.exceptions import FormatError, UnsupportedCall
-from tests._support import sample_path
-
-HAS_SCAPY = importlib.util.find_spec('scapy') is not None
+from tests._support import HAS_SCAPY, sample_path
 
 
 class OutputMessageTests(unittest.TestCase):

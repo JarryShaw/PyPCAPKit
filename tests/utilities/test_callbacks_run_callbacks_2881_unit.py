@@ -12,8 +12,6 @@ import logging
 import unittest
 from typing import TYPE_CHECKING
 
-from tests._support import reimport_once_per_class
-
 if TYPE_CHECKING:
     from typing import Any, Callable, Optional
 
@@ -36,7 +34,6 @@ class RunCallbacksTests(unittest.TestCase):
     """What :func:`~pcapkit.utilities.callbacks.run_callbacks` calls, raises and logs."""
 
     def setUp(self) -> None:
-        reimport_once_per_class(self)
         from pcapkit.utilities.callbacks import run_callbacks
 
         self.run_callbacks = run_callbacks

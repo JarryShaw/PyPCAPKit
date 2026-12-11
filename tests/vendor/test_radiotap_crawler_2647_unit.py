@@ -26,7 +26,6 @@ import importlib.util
 import unittest
 from typing import TYPE_CHECKING
 
-from tests._support import reimport_once_per_class
 from tests.vendor._crawler import ROOT, import_from_checkout, make_crawler, normalize
 
 if TYPE_CHECKING:
@@ -142,9 +141,6 @@ def _page(name: 'str') -> 'str':
 @unittest.skipUnless(HAS_VENDOR_DEPS, f'vendor extra not installed ({", ".join(VENDOR_DEPS)})')
 class RadiotapMixedBitmapCrawlerTests(unittest.TestCase):
     """The known-bit registries of the mixed bitmaps, and their crawlers."""
-
-    def setUp(self) -> None:
-        reimport_once_per_class(self)
 
     def _crawler(self, module: 'str', name: 'str') -> 'Any':
         """The crawler class, skipping when it was imported from another tree."""

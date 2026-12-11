@@ -24,8 +24,6 @@ import struct
 import unittest
 from unittest import mock
 
-from tests._support import reimport_once_per_class
-
 #: Test tier (#1958): exercises integer, bytes and struct edge cases, whose limits
 #: differ by interpreter.
 __tier__ = 'ALL'
@@ -80,9 +78,6 @@ class _LenientStruct:
 
 class TestBytearrayPack(unittest.TestCase):
     """Pin how :meth:`Field.pack` hands a :obj:`bytearray` to :func:`struct.pack`."""
-
-    def setUp(self) -> None:
-        reimport_once_per_class(self)
 
     def _fields(self) -> 'dict[str, object]':
         from pcapkit.corekit.fields.strings import BytesField

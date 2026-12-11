@@ -17,8 +17,6 @@ import importlib
 import importlib.util
 import unittest
 
-from tests._support import reimport_once_per_class
-
 #: Test tier (#1958): checks where ``NoPayload`` lives and that its old paths are
 #: gone, a question about the tree.
 __tier__ = 'LATEST'
@@ -58,9 +56,6 @@ def find_spec_or_none(name: 'str') -> 'object':
 @unittest.skipUnless(HAS_RUNTIME, 'runtime dependencies not installed')
 class NoPayloadPathTests(unittest.TestCase):
     """Pin the ``no_payload`` modules as the only home of ``NoPayload``."""
-
-    def setUp(self) -> None:
-        reimport_once_per_class(self)
 
     def test_the_null_paths_do_not_import(self) -> None:
         importlib.import_module('pcapkit.protocols.misc')

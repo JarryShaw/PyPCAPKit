@@ -16,17 +16,14 @@ the option is written as given, after the 20-octet header, and Data Offset
 counts it.
 
 Every case builds its own octets in memory and reads no capture. :class:`TCP`
-is imported inside each test, after
-:func:`~tests._support.reimport_once_per_class`.
+is imported inside each test.
 
 """
-# Deferring these is the design: each build runs after the per-class re-import.
+# Deferring these is the design: each test builds on the pcapkit import live when it runs.
 # pylint: disable=import-outside-toplevel
 from __future__ import annotations
 
 import unittest
-
-from tests._support import reimport_once_per_class
 
 
 def _refused_kinds() -> 'list[int]':
@@ -44,9 +41,6 @@ def _refused_kinds() -> 'list[int]':
 
 class TestTCPRawOptionKind(unittest.TestCase):
     """A raw-octets TCP option of a kind no member holds builds and rebuilds."""
-
-    def setUp(self) -> None:
-        reimport_once_per_class(self)
 
     def test_registry_refuses_a_kind(self) -> None:
         """The cases below are not vacuous: 255 is a kind ``Option.get`` refuses."""

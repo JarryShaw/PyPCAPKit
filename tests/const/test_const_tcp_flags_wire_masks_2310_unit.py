@@ -15,8 +15,6 @@ import importlib.util
 import struct
 import unittest
 
-from tests._support import reimport_once_per_class
-
 #: Test tier (#1958): enum mechanics and a hand-picked round trip.
 __tier__ = 'ALL'
 
@@ -46,9 +44,6 @@ def _segment(word: 'int') -> 'bytes':
 @unittest.skipUnless(HAS_RUNTIME, 'runtime dependencies not installed')
 class TCPFlagsWireMasksTests(unittest.TestCase):
     """The registry's integers mean what the header's bits mean."""
-
-    def setUp(self) -> None:
-        reimport_once_per_class(self)
 
     def test_each_member_is_its_wire_mask(self) -> None:
         from pcapkit.const.tcp.flags import Flags

@@ -12,8 +12,6 @@ import importlib
 import importlib.util
 import unittest
 
-from tests._support import reimport_once_per_class
-
 RUNTIME_DEPS = ('tbtrim', 'aenum', 'chardet', 'dictdumper')
 HAS_RUNTIME = all(importlib.util.find_spec(name) is not None for name in RUNTIME_DEPS)
 
@@ -25,9 +23,6 @@ INARP_REQUEST = bytes.fromhex('000108000604' '0008' '001122334455' '0a000001'
 @unittest.skipUnless(HAS_RUNTIME, 'runtime dependencies not installed')
 class InARPModuleTests(unittest.TestCase):
     """``InARP`` lives in its own module and keeps ARP's behaviour."""
-
-    def setUp(self) -> None:
-        reimport_once_per_class(self)
 
     def test_inarp_is_defined_in_its_own_module(self) -> None:
         from pcapkit.protocols.link.arp.protocol import ARP

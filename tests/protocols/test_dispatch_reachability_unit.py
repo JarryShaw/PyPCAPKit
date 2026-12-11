@@ -33,8 +33,6 @@ import pkgutil
 import unittest
 from typing import TYPE_CHECKING, NamedTuple
 
-from tests._support import reimport_once_per_class
-
 if TYPE_CHECKING:
     from typing import Any
 
@@ -155,9 +153,6 @@ def audit() -> 'tuple[list[Gap], int]':
 class DispatchReachabilityTests(unittest.TestCase):
     """No protocol class declares a code that nothing dispatches."""
 
-    def setUp(self) -> None:
-        reimport_once_per_class(self)
-
     def test_every_indexed_class_is_reachable_under_the_code_it_declares(self) -> None:
         """The invariant itself, over every class rather than a hand-picked few."""
         gaps, checked = audit()
@@ -219,7 +214,7 @@ class DispatchReachabilityTests(unittest.TestCase):
             # ``__subclasses__`` holds a weak reference, but a class is a
             # reference cycle of its own, so it is only collected once nothing
             # in this frame names it *and* the cycle collector has run. Until
-            # then the next audit on the class's shared import still sees it
+            # then the next audit on the shared import still sees it
             # (GitHub issue #1065).
             del Unreachable
             gc.collect()

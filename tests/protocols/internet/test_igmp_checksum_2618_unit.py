@@ -17,18 +17,15 @@ the messages are built here; their checksums are the hand-written sum of
 """
 from __future__ import annotations
 
-import importlib.util
 import unittest
 import warnings
 from unittest import mock
 
-from tests._support import reimport_once_per_class
+from tests._support import HAS_SCAPY
 from tests.foundation import _roundtrip as wire
 
 #: Test tier (#1958): hand-picked parse -> rebuild and make -> parse round trips.
 __tier__ = 'ALL'
-
-HAS_SCAPY = importlib.util.find_spec('scapy') is not None
 
 
 def message(head: bytes, rest: bytes) -> bytes:
@@ -62,7 +59,6 @@ class IGMPChecksumTestCase(unittest.TestCase):
     """Imports and helpers every IGMP checksum test shares."""
 
     def setUp(self) -> None:
-        reimport_once_per_class(self)
         from pcapkit.corekit.checksum.internet import ChecksumStatus
         from pcapkit.protocols.internet.igmp.protocol import IGMP
         from pcapkit.protocols.internet.igmpv1.protocol import IGMPv1
@@ -211,11 +207,21 @@ class IGMPChecksumMakeTests(IGMPChecksumTestCase):
                 self.assertEqual(cls.from_fields(checksum=b'\xbe\xef', **fields).data, with_checksum(packet, b'\xbe\xef'))
 
     def test_the_computed_checksum_covers_the_payload(self) -> None:
-        for name in ('v2-report', 'v3-report'):
-            packet, version, _ = MESSAGES[name]
-            with self.subTest(name):
-                made = self.classes[version].from_fields(payload=b'XY', **self.FIELDS[name]).data
-                self.assertEqual(made, message(packet[:2], packet[4:] + b'XY'))
+        packet, version, _ = MESSAGES['v2-report']
+        with self.subTest('v2-report'):
+            made = self.classes[version].from_fields(payload=b'XY', **self.FIELDS['v2-report']).data
+            self.assertEqual(made, message(packet[:2], packet[4:] + b'XY'))
+        packet, version, _ = MESSAGES['v3-report']
+        whole = message(packet[:2], packet[4:] + b'XY')
+        # a fresh v3 Report is refused Additional Data unless built as Scapy builds it (#3452)
+        with self.subTest('v3-report'), mock.patch.object(self.config, 'MIMIC', 'scapy'):
+            made = self.classes[version].from_fields(payload=b'XY', **self.FIELDS['v3-report']).data
+            self.assertEqual(made, whole)
+        # a rebuild keeps them, so unset computes the checksum over them on a rebuild
+        with self.subTest('v3-report', via='from_data'):
+            info = self.classes[version](whole).info.to_dict()
+            info['checksum'] = None
+            self.assertEqual(self.classes[version].from_data(info).data, whole)
 
     def test_the_ipv4_payload_verifies(self) -> None:
         from pcapkit.const.reg.transtype import TransType
@@ -234,7 +240,10 @@ class IGMPChecksumMakeTests(IGMPChecksumTestCase):
             version = MESSAGES[name][1]
             # Octets past a Query change its version, so only a Report carries some.
             payload = b'XY' if 'report' in name else b''
-            made = self.classes[version].from_fields(payload=payload, **fields).data
+            # a fresh v3 Report is refused Additional Data unless built as Scapy builds it (#3452)
+            mimic = 'scapy' if version == 'IGMPv3' and payload else self.config.MIMIC
+            with mock.patch.object(self.config, 'MIMIC', mimic):
+                made = self.classes[version].from_fields(payload=payload, **fields).data
             with self.subTest(name):
                 packet = (IGMPv3 if version == 'IGMPv3' else IGMP)(made)
                 del packet.chksum

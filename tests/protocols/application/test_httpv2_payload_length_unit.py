@@ -335,8 +335,9 @@ class HTTPv2PushPromiseFramePayloadLengthUnitTests(FramePayloadMixin, unittest.T
     END_HEADERS = 0x04
     #: ``PADDED``.
     PADDED = 0x08
-    #: The promised stream identifier these cases use.
-    PROMISED_SID = 7
+    #: The promised stream identifier these cases use: even, as a server opens it
+    #: (RFC 9113 Section 5.1.1), or the parse warns (#3273).
+    PROMISED_SID = 8
 
     def test_unpadded_push_promise_frame_keeps_its_fragment(self) -> None:
         """An unpadded ``PUSH_PROMISE`` frame's fragment survives the parse.
@@ -419,7 +420,7 @@ class HTTPv2PlainLengthFormControlUnitTests(FramePayloadMixin, unittest.TestCase
         payload = ((5).to_bytes(4, 'big')
                    + int(ErrorCode.ENHANCE_YOUR_CALM).to_bytes(4, 'big')
                    + DEBUG_DATA)
-        raw = http2_frame_bytes(0x07, 0x00, 1, payload)
+        raw = http2_frame_bytes(0x07, 0x00, 0, payload)  # on stream 0 (RFC 9113 Section 6.8)
         info = self.parse(raw)
 
         self.assertEqual(info.debug_data, DEBUG_DATA)
@@ -670,9 +671,9 @@ class HTTPv2ConstructedFrameDeclaresWhatItWritesUnitTests(unittest.TestCase):
 
         """
         raw = self.build(type=0x05, sid=1,
-                         frame={'promised_sid': 7, 'fragment': FRAGMENT})
+                         frame={'promised_sid': 8, 'fragment': FRAGMENT})
         self.assertDeclaresWhatItWrites(raw, FRAGMENT)
-        self.assertIn((7).to_bytes(4, 'big'), raw)
+        self.assertIn((8).to_bytes(4, 'big'), raw)
 
     def test_an_unpadded_continuation_frame_is_the_control(self) -> None:
         """``CONTINUATION`` packs its fragment correctly with or without the defect.

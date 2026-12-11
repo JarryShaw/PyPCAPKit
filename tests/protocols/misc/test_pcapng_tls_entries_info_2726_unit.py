@@ -47,7 +47,7 @@ PAIRS = {
 
 
 class _TLSTestCase(PCAPNGTestCase):
-    """Parse :data:`OCTETS` after the per-class import."""
+    """Parse :data:`OCTETS`."""
 
     def _block(self) -> 'Any':
         with warnings.catch_warnings():

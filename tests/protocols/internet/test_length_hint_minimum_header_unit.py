@@ -17,8 +17,6 @@ import importlib.util
 import unittest
 import unittest.mock
 
-from tests._support import reimport_once_per_class
-
 RUNTIME_DEPS = ('tbtrim', 'aenum', 'chardet', 'dictdumper')
 HAS_RUNTIME = all(importlib.util.find_spec(name) is not None for name in RUNTIME_DEPS)
 
@@ -35,9 +33,6 @@ OSPF_HEADER = bytes.fromhex('0201001b010203040000000000000000') + bytes(8)
 @unittest.skipUnless(HAS_RUNTIME, 'runtime dependencies not installed')
 class LengthHintMinimumHeaderTests(unittest.TestCase):
     """A stream short of the minimum header rebuilds exactly what was captured."""
-
-    def setUp(self) -> None:
-        reimport_once_per_class(self)
 
     def test_hints_are_the_eight_octet_minimum(self) -> None:
         from pcapkit.protocols.internet.hopopt.protocol import HOPOPT

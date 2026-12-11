@@ -48,9 +48,17 @@ ENGINE_LIST = re.compile(r'``\w+``(?:,\s+``\w+``)*(?:,?\s+(?:and|or)\s+``\w+``)?
 #: The first cell of a simple-table row, which names an engine.
 TABLE_CELL = re.compile(r'(?m)^[ \t]*``\w+``(?:[ \t]+\[[^\]]+\]_)?[ \t]{2,}\S')
 
+#: A Mimic Mode table's Value cell, the engine ``PCAPKIT_MIMIC`` names, on each
+#: page that holds such a table (#3337).
+VALUE_CELL = re.compile(r'(?m)^ +- ``(?:wireshark|dpkt|scapy)``$')
+
 #: Literals that name engines or requirements without saying so in the words
 #: :data:`ENGINE_LIST` matches, by path.
 EXEMPT = {
+    # the engines PCAPKIT_MIMIC names (#3230), here and on the engines and config pages
+    'docs/source/contributing/conventions/rfc-conformance.rst': (
+        r'``wireshark``, ``dpkt`` or ``scapy``',
+    ),
     'docs/source/contributing/pep.rst': (
         r'``pyshark``, ``pypcap`` and\s+``pcap_ct`` disable',
     ),
@@ -60,6 +68,12 @@ EXEMPT = {
     'docs/source/index.rst': (
         r'core addons only: ``emoji``, ``cryptography``',
         r'``dpkt``, ``scapy``, ``pyshark``, ``requests``',
+    ),
+    'docs/source/pcapkit/foundation/engines/index.rst': (
+        r'``wireshark``,\s+``dpkt`` or ``scapy``',
+    ),
+    'docs/source/pcapkit/utilities/config.rst': (
+        r'``wireshark``, ``dpkt``, ``scapy``',
     ),
 }
 
@@ -208,6 +222,7 @@ class LinkedPackageTests(unittest.TestCase):
             text = _rendered(path)
             spans = [m.span() for m in ENGINE_LIST.finditer(text)]
             spans += [m.span() for m in TABLE_CELL.finditer(text)]
+            spans += [m.span() for m in VALUE_CELL.finditer(text)]
             for pattern in EXEMPT.get(rel, ()):
                 found = [m.span() for m in re.finditer(pattern, text)]
                 self.assertTrue(found, f'{rel}: stale exemption {pattern!r}')
@@ -224,6 +239,8 @@ class LinkedPackageTests(unittest.TestCase):
         self.assertIsNone(ENGINE_LIST.search('as ``dpkt`` decodes it'))
         self.assertTrue(TABLE_CELL.search('``pyshark`` [*]_    yes      yes'))
         self.assertIsNone(TABLE_CELL.search('``pyshark`` 0.6 builds its event loop'))
+        self.assertTrue(VALUE_CELL.search('   * -\n     - ``dpkt``\n     - as unset'))
+        self.assertIsNone(VALUE_CELL.search('     - ``dpkt`` reads it raw'))
 
 
 class DefinitionTests(unittest.TestCase):

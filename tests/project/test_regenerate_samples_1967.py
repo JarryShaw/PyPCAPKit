@@ -20,6 +20,7 @@ import tempfile
 import textwrap
 import unittest
 
+from tests._support import scale_timeout
 from tests._workflows import WORKFLOWS, job, load, steps
 
 ROOT = pathlib.Path(__file__).resolve().parents[2]
@@ -85,7 +86,7 @@ class _Scratch(unittest.TestCase):
     def script(self, level: 'str' = 'error') -> 'subprocess.CompletedProcess[str]':
         """``python util/regenerate_samples.py`` from the scratch root, as the step runs it."""
         return subprocess.run([sys.executable, str(SCRIPT)], cwd=self.tmp, env=self.env(level),  # nosec: B603
-                              capture_output=True, text=True, check=False, timeout=120)
+                              capture_output=True, text=True, check=False, timeout=scale_timeout(120))
 
 
 class TestRegenerateSamples(_Scratch):
@@ -145,13 +146,14 @@ class TestRegenerateSamples(_Scratch):
         env = self.env('error')
         del env['RUNNER_TEMP']
         result = subprocess.run([sys.executable, str(SCRIPT)], cwd=self.tmp, env=env,  # nosec: B603
-                                capture_output=True, text=True, check=False, timeout=120)
+                                capture_output=True, text=True, check=False, timeout=scale_timeout(120))
         self.assertNotEqual(result.returncode, 0)
         self.assertIn('RUNNER_TEMP', result.stderr)
 
     def test_it_takes_no_arguments(self) -> None:
         result = subprocess.run([sys.executable, str(SCRIPT), 'extra'], cwd=self.tmp,  # nosec: B603
-                                env=self.env('error'), capture_output=True, text=True, check=False, timeout=120)
+                                env=self.env('error'), capture_output=True, text=True, check=False,
+                                timeout=scale_timeout(120))
         self.assertEqual(result.returncode, 2)
         self.assertFalse((self.tmp / 'ran').exists())
 

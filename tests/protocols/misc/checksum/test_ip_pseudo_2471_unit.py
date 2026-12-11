@@ -21,7 +21,7 @@ import ipaddress
 import unittest
 import warnings
 
-from tests._support import reimport_once_per_class, sample_path
+from tests._support import sample_path
 
 RUNTIME_DEPS = ('tbtrim', 'aenum', 'chardet', 'dictdumper')
 HAS_RUNTIME = all(importlib.util.find_spec(name) is not None for name in RUNTIME_DEPS)
@@ -66,9 +66,6 @@ def ethernet_frames(name: str) -> 'list[bytes]':
 class IPPseudoCapturedTests(unittest.TestCase):
     """Pseudo-headers built from captured IPv4 and IPv6 layers."""
 
-    def setUp(self) -> None:
-        reimport_once_per_class(self)
-
     def check(self, frame: bytes, version: int, expected: bytes) -> None:
         from pcapkit.protocols.misc.checksum.ip_pseudo.protocol import IP_Pseudo
         from pcapkit.protocols.link.ethernet.protocol import Ethernet
@@ -109,9 +106,6 @@ class IPPseudoUnitTests(unittest.TestCase):
     DST6 = '2001:db8::2'
     #: Their packed octets.
     ADDRS6 = ipaddress.IPv6Address(SRC6).packed + ipaddress.IPv6Address(DST6).packed
-
-    def setUp(self) -> None:
-        reimport_once_per_class(self)
 
     def test_explicit_ipv4(self) -> None:
         from pcapkit.const.reg.transtype import TransType
@@ -251,9 +245,6 @@ class IPPseudoBoundaryTests(unittest.TestCase):
     DST6 = ipaddress.IPv6Address('2001:db8::2').packed
     #: An 8-octet UDP header, ports 53, with no checksum.
     UDP = bytes.fromhex('0035' '0035' '0008' '0000')
-
-    def setUp(self) -> None:
-        reimport_once_per_class(self)
 
     def ipv6(self, next_: int, rest: bytes, payload: 'int | None' = None) -> object:
         from pcapkit.protocols.internet.ipv6.protocol import IPv6
@@ -434,9 +425,6 @@ class IPPseudoWalkTests(unittest.TestCase):
     UDP = bytes.fromhex('0035' '0035' '0008' '0000')
     #: An 8-octet ICMPv6 echo request, whose checksum is not filled in.
     ICMPV6 = bytes.fromhex('8000' '0000' '00000000')
-
-    def setUp(self) -> None:
-        reimport_once_per_class(self)
 
     def ipv6(self, next_: int, rest: bytes, payload: 'int | None' = None) -> object:
         from pcapkit.protocols.internet.ipv6.protocol import IPv6
@@ -648,9 +636,10 @@ class IPPseudoWalkTests(unittest.TestCase):
         # Destination Options whose length runs past the payload.
         with self.assertRaisesRegex(ProtocolError, 'Destination Options of IPv6 not parsed; give src'):
             IP_Pseudo.from_fields(ip=self.ipv6(60, bytes([17, 2]) + bytes(22), payload=8))
-        # A Type 0 Routing header with an odd Hdr Ext Len.
+        # An RPL Routing header whose Pad runs past its Hdr Ext Len, which stays refused; an odd
+        # Type 0 one is read on (#3380).
         with self.assertRaisesRegex(ProtocolError, 'Routing header of IPv6 not parsed; give dst'):
-            IP_Pseudo.from_fields(ip=self.ipv6(43, bytes([17, 1, 0, 1, 0, 0, 0, 0]) + bytes(8)))
+            IP_Pseudo.from_fields(ip=self.ipv6(43, bytes([17, 0, 3, 1, 0x00, 0x10, 0, 0])))
 
     def test_a_malformed_header_past_the_first_is_unparsed(self) -> None:
         from pcapkit.protocols.misc.checksum.ip_pseudo.protocol import IP_Pseudo
@@ -660,7 +649,7 @@ class IPPseudoWalkTests(unittest.TestCase):
         # address the pseudo-header takes, so giving the protocol and the length
         # does not do without it (#2513).
         opts = bytes([17, 2]) + bytes(22)
-        route = bytes([17, 1, 0, 1, 0, 0, 0, 0]) + bytes(8)
+        route = bytes([17, 0, 3, 1, 0x00, 0x10, 0, 0])
         cases = (
             ('Destination Options', 'src', self.ipv6(0, bytes([60, 0]) + bytes(6) + opts, payload=16)),
             ('Destination Options', 'src', self.ipv6(60, bytes([60, 0]) + bytes(6) + opts, payload=16)),
@@ -680,7 +669,7 @@ class IPPseudoWalkTests(unittest.TestCase):
         # The malformed headers above, with the address given: what the walk still
         # cannot read is the upper layer's protocol and length (#2513).
         opts = self.ipv6(60, bytes([17, 2]) + bytes(22), payload=8)
-        route = self.ipv6(43, bytes([17, 1, 0, 1, 0, 0, 0, 0]) + bytes(8))
+        route = self.ipv6(43, bytes([17, 0, 3, 1, 0x00, 0x10, 0, 0]))
         for ip, value in ((opts, 'src'), (route, 'dst')):
             with self.subTest(value):
                 with self.assertRaisesRegex(ProtocolError, 'upper layer of IPv6 not parsed; '
@@ -723,7 +712,6 @@ class PseudoHeaderTests(unittest.TestCase):
     """:func:`pseudo_header` gives the upper layer's own length."""
 
     def setUp(self) -> None:
-        reimport_once_per_class(self)
         from pcapkit.protocols.misc.checksum.ip_pseudo.protocol import IP_Pseudo, pseudo_header
 
         self.pseudo_header = pseudo_header

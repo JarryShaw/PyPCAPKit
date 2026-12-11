@@ -32,6 +32,8 @@ class TestOptionTypeRegister(unittest.TestCase):
     """GitHub issues #1298 and #1300."""
 
     def setUp(self) -> None:
+        # register() adds members to OptionType; a private import, put back on restore, keeps
+        # the shared ones as shipped.
         reimport_once_per_class(self, restore=True)
 
     def test_register_keeps_name_and_namespace(self) -> None:
@@ -86,6 +88,8 @@ class TestCommandRegister(unittest.TestCase):
     """GitHub issue #1299."""
 
     def setUp(self) -> None:
+        # register() adds members to the FTP Command; a private import, put back on restore,
+        # keeps the shared ones as shipped.
         reimport_once_per_class(self, restore=True)
 
     def test_register_upper_cases_the_name(self) -> None:

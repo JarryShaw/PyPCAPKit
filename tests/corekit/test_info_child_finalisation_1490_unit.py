@@ -21,6 +21,7 @@ import subprocess  # nosec: B404
 import sys
 import unittest
 
+from tests._support import scale_timeout
 from tests.corekit._roundtrip import skip_without_runtime
 
 #: Test tier (#1958): depends on garbage collection, weak references or object
@@ -74,7 +75,7 @@ def build(model: 'str', order: 'str') -> 'dict':
     """Build ``model``'s parent and child in ``order``, in a fresh interpreter."""
     module, parent, child = MODELS[model]
     proc = subprocess.run([sys.executable, '-c', SCRIPT, module, parent, child, order],  # nosec: B603
-                          cwd=ROOT, capture_output=True, text=True, timeout=120, check=False)
+                          cwd=ROOT, capture_output=True, text=True, timeout=scale_timeout(120), check=False)
     if proc.returncode:
         raise AssertionError(proc.stderr)
     return json.loads(proc.stdout.splitlines()[-1])

@@ -21,20 +21,17 @@ Every case builds its own octets, so this belongs to the unit tier.
 """
 from __future__ import annotations
 
-import importlib.util
 import unittest
 from typing import TYPE_CHECKING
 from unittest import mock
 
-from tests._support import reimport_once_per_class
+from tests._support import HAS_SCAPY
 
 if TYPE_CHECKING:
     from typing import Any
 
 #: Test tier (#1958): a per-protocol field-by-field table.
 __tier__ = 'LATEST'
-
-HAS_SCAPY = importlib.util.find_spec('scapy') is not None
 
 #: SCTP common header with a zero checksum.
 HEADER = '138813891122334400000000'
@@ -49,9 +46,6 @@ I_DATA_LATER = '40010017' + '0a0b0c0d' + '00010000' + '00000007' + '00000005' + 
 
 class SCTPExtensionChunkTests(unittest.TestCase):
     """The #2811 chunks and parameters parse, build and dispatch as their RFCs say."""
-
-    def setUp(self) -> None:
-        reimport_once_per_class(self)
 
     @staticmethod
     def parse(hexdata: str) -> 'Any':
@@ -86,6 +80,16 @@ class SCTPExtensionChunkTests(unittest.TestCase):
         self.assertEqual(str(context.exception), message)
         self.assertEqual([line for line in logs.output if 'FieldValueError' in line], [])
 
+    def assertReported(self, hexdata: str) -> None:  # pylint: disable=invalid-name
+        """Parsing ``hexdata`` warns that a chunk's Length disagrees with its fields, and the
+        packet rebuilds byte for byte (#3258)."""
+        from pcapkit.protocols.transport.sctp.protocol import SCTP
+
+        with self.assertWarnsRegex(Warning, 'Field chunks has an option whose Length disagrees with its fields'):
+            proto = self.parse(hexdata)
+        with self.assertWarns(Warning):
+            self.assertEqual(SCTP.from_data(proto.info).data.hex(), HEADER + hexdata)
+
     ##########################################################################
     # I-DATA.
     ##########################################################################
@@ -117,10 +121,9 @@ class SCTPExtensionChunkTests(unittest.TestCase):
         self.assertEqual(chunk.fsn, 5)
         self.assertEqual(chunk.data, b'\x01\x02\x03')
 
-    def test_i_data_without_user_data_is_refused(self) -> None:
-        """RFC 8260 s2.2.2 keeps DATA's rule of at least one octet of user data."""
-        self.assertRefused('40030014' + '0a0b0c0d' + '00010000' + '00000007' + '0000003c',
-                           'SCTP: [Chunk 64] invalid format')
+    def test_i_data_short_of_its_fixed_fields_is_reported(self) -> None:
+        """A Length below the 20 octets of fixed fields; one of 20, with no user data, parses (#3215)."""
+        self.assertReported('40030013' + '0a0b0c0d' + '00010000' + '00000007' + '0000003c')
 
     def test_i_data_maker_writes_the_figure(self) -> None:
         from pcapkit.const.sctp.chunk import Chunk
@@ -270,11 +273,11 @@ class SCTPExtensionChunkTests(unittest.TestCase):
                 with self.assertRaises(ProtocolError):
                     getattr(sctp, reader)(schema, **kwargs)
 
-    def test_a_length_short_of_the_fixed_fields_is_refused(self) -> None:
+    def test_a_length_short_of_the_fixed_fields_is_reported(self) -> None:
         """Both TSN chunks need the eight octets of their header and new cumulative TSN."""
         for name, hexdata in {'FORWARD TSN': 'c0000004', 'I-FORWARD-TSN': 'c2000004'}.items():
             with self.subTest(chunk=name):
-                self.assertRefused(hexdata + '0b000004', f'SCTP: [Chunk {int(hexdata[:2], 16)}] invalid format')
+                self.assertReported(hexdata + '0b000004')
 
     ##########################################################################
     # Parameters.
@@ -301,10 +304,23 @@ class SCTPExtensionChunkTests(unittest.TestCase):
             (Parameter.Forward_TSN_supported, {}),
         ]})]), hexdata)
 
-    def test_forward_tsn_supported_of_another_length_is_refused(self) -> None:
-        """RFC 3758 s3.1 fixes the Forward-TSN-Supported parameter's length at 4."""
-        self.assertRefused('0100001c' + '00000000' + '00000000' + '00010001' + '00000000'
-                           + 'c0000008' + 'c0000004', 'SCTP: [Param 49152] invalid format')
+    def test_forward_tsn_supported_of_another_length_is_read_by_it(self) -> None:
+        """RFC 3758 s3.1 fixes the Forward-TSN-Supported parameter's length at 4.
+
+        One declaring 8 is read on by that length, which warns, and the four octets after
+        its header are its surplus, kept for the rebuild (#3259).
+        """
+        from pcapkit.const.sctp.parameter import Parameter
+        from pcapkit.protocols.transport.sctp.protocol import SCTP
+
+        hexdata = '0100001c' + '00000000' + '00000000' + '00010001' + '00000000' + 'c0000008' + 'c0000004'
+        with self.assertWarnsRegex(Warning, 'has an option whose Length disagrees with its fields'):
+            proto = SCTP(bytes.fromhex(HEADER + hexdata), len(bytes.fromhex(HEADER + hexdata)))
+        parameters = [item for _, item in self.first(proto).parameters.items(multi=True)]
+        self.assertEqual([item.type for item in parameters], [Parameter.Forward_TSN_supported])
+        self.assertEqual(parameters[0]['__declared__'], bytes.fromhex('c0000008' + 'c0000004'))
+        with self.assertWarns(Warning):
+            self.assertEqual(SCTP.from_data(proto.info).data.hex(), HEADER + hexdata)
 
     ##########################################################################
     # Scapy cross-check.

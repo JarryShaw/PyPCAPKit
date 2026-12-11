@@ -22,7 +22,6 @@ import sys
 import unittest
 import warnings
 
-from tests._support import reimport_once_per_class
 from tests.foundation import _roundtrip as wire
 from tests.protocols._rebuild import depth
 
@@ -53,9 +52,6 @@ def nested(count: int) -> bytes:
 @unittest.skipUnless(sys.implementation.name == 'cpython', 'frame counts are pinned on CPython')
 class FramesPerLayerTests(unittest.TestCase):
     """Ten layers more cost ten times a layer's frames, through either form of parse."""
-
-    def setUp(self) -> None:
-        reimport_once_per_class(self)
 
     def test_each_layer_costs_the_frames_it_did(self) -> None:
         from pcapkit.protocols.link.ethernet.protocol import Ethernet

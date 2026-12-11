@@ -51,6 +51,7 @@ from pcapkit.const.tcp.option import Option as Enum_Option
 from pcapkit.corekit.const.tcp_header import TCP_MIN_HEADER_LEN
 from pcapkit.corekit.module import ModuleDescriptor
 from pcapkit.corekit.multidict import OrderedMultiDict
+from pcapkit.corekit.schema.declared_length import check_declared, declared_octets, keep_declared
 from pcapkit.corekit.schema.ipaddress import parse_ip_address
 from pcapkit.corekit.schema.padding import pad_length
 from pcapkit.corekit.schema.short_read import cut_on_its_own, ends_inside_option, fill_short_options
@@ -134,6 +135,7 @@ from pcapkit.protocols.transport.tcp.schema import Timestamps as Schema_Timestam
 from pcapkit.protocols.transport.tcp.schema import UnassignedOption as Schema_UnassignedOption
 from pcapkit.protocols.transport.tcp.schema import UserTimeout as Schema_UserTimeout
 from pcapkit.protocols.transport.tcp.schema import WindowScale as Schema_WindowScale
+from pcapkit.protocols.transport.tcp.schema import option_length
 from pcapkit.protocols.transport.transport import Transport
 from pcapkit.utilities import config
 from pcapkit.utilities.exceptions import ProtocolError
@@ -191,12 +193,18 @@ class TCP(Transport[Data_TCP, Schema_TCP],
          - :class:`pcapkit.protocols.application.ftp_data.protocol.FTP_DATA`
        * - 21
          - :class:`pcapkit.protocols.application.ftp.protocol.FTP`
+       * - 25
+         - :class:`pcapkit.protocols.application.smtp.protocol.SMTP`
        * - 53
          - :class:`pcapkit.protocols.application.dns.protocol.DNS`
        * - 80
          - :class:`pcapkit.protocols.application.http.protocol.HTTP`
+       * - 110
+         - :class:`pcapkit.protocols.application.pop3.protocol.POP3`
        * - 443
          - :class:`pcapkit.protocols.application.tls.protocol.TLS`
+       * - 587
+         - :class:`pcapkit.protocols.application.smtp.protocol.SMTP`
        * - 8080
          - :class:`pcapkit.protocols.application.http.protocol.HTTP`
 
@@ -398,6 +406,18 @@ class TCP(Transport[Data_TCP, Schema_TCP],
        :class:`~pcapkit.protocols.application.dns.protocol.DNS`
        (:issue:`2816`).
 
+    .. versionchanged:: 1.10.0
+
+       * Ports 25 and 587 bind
+         :class:`~pcapkit.protocols.application.smtp.protocol.SMTP`
+         (:issue:`2960`), and port 110
+         :class:`~pcapkit.protocols.application.pop3.protocol.POP3`
+         (:issue:`2964`).
+       * An MP_JOIN option in a segment with neither SYN nor ACK, or an
+         ADD_ADDR option whose length gives no address family, is refused with
+         a :exc:`~pcapkit.utilities.exceptions.ProtocolError`, where each raised
+         a :exc:`~pcapkit.utilities.exceptions.FieldError` (:issue:`3238`).
+
     """
 
     ##########################################################################
@@ -417,9 +437,12 @@ class TCP(Transport[Data_TCP, Schema_TCP],
             #
             #   20    ftp-data   File Transfer [Default Data]
             #   21    ftp        File Transfer Protocol [Control]
+            #   25    smtp       Simple Mail Transfer
             #   53    domain     Domain Name Server
             #   80    http       World Wide Web HTTP
+            #   110   pop3       Post Office Protocol - Version 3
             #   443   https      http protocol over TLS/SSL
+            #   587   submission Message Submission
             #   8080  http-alt   HTTP Alternate (see port 80)
             #
             # 8443 is deliberately absent: IANA registers it as ``pcsync-https``,
@@ -431,9 +454,12 @@ class TCP(Transport[Data_TCP, Schema_TCP],
             # ``HTTP._dispatch_version`` (#2524). UDP's table does the same.
             20: ModuleDescriptor('pcapkit.protocols.application.ftp_data.protocol', 'FTP_DATA'),
             21: ModuleDescriptor('pcapkit.protocols.application.ftp.protocol', 'FTP'),
+            25: ModuleDescriptor('pcapkit.protocols.application.smtp.protocol', 'SMTP'),
             53: ModuleDescriptor('pcapkit.protocols.application.dns.protocol', 'DNS'),
             80: ModuleDescriptor('pcapkit.protocols.application.http.protocol', 'HTTP'),
+            110: ModuleDescriptor('pcapkit.protocols.application.pop3.protocol', 'POP3'),
             443: ModuleDescriptor('pcapkit.protocols.application.tls.protocol', 'TLS'),
+            587: ModuleDescriptor('pcapkit.protocols.application.smtp.protocol', 'SMTP'),
             8080: ModuleDescriptor('pcapkit.protocols.application.http.protocol', 'HTTP'),
         },
     )
@@ -893,7 +919,16 @@ class TCP(Transport[Data_TCP, Schema_TCP],
             Extracted TCP options.
 
         Raises:
-            ProtocolError: If the options run past ``size``.
+            ProtocolError: If the options run past ``size``, or the capture cut
+                an option before its Length.
+
+        .. versionchanged:: 1.10.0
+
+           An option whose Length disagrees with its fields, which the option
+           list warns of, is read from its fields, and its data keeps the octets
+           that Length declares for the rebuild to write, through
+           :func:`~pcapkit.corekit.schema.declared_length.keep_declared`
+           (:issue:`3258`).
 
         """
         counter = 0                   # length of read option list
@@ -909,11 +944,17 @@ class TCP(Transport[Data_TCP, Schema_TCP],
                             getattr(self, meth_name, self._read_mode_donone))
             else:
                 meth = name[0]
+
+            # NOTE: The zero a cut leaves of a Length declares nothing to read the option by.
+            record = schema.__dict__.get('__short_read__')
+            if record is not None and record[0] == 'length':
+                raise ProtocolError(f'{self.alias}: [OptNo {kind}] option cut before its length')
             data = meth(schema, options=options)
 
             # record option data
-            options.add(kind, data)
-            counter += len(schema)
+            declared = declared_octets(schema, option_length)
+            options.add(kind, keep_declared(data, declared))
+            counter += len(schema) if declared is None else len(declared)
 
             # break when End of Option List (EOOL) triggered
             if kind == Enum_Option.End_of_Option_List:
@@ -943,7 +984,10 @@ class TCP(Transport[Data_TCP, Schema_TCP],
                 an option maker rejects its option, e.g. a user timeout too
                 large for 15 bits of minutes, an MPTCP ``subtype`` or an
                 alternate checksum ``algorithm`` given by name, or an MPTCP
-                option whose fields, or the segment's flags, it cannot encode.
+                option whose fields, or the segment's flags, it cannot encode;
+                or, on a construction, if an option's ``__declared__`` octets
+                read as other fields than its own, through
+                :func:`~pcapkit.corekit.schema.declared_length.check_declared`.
             FieldValueError: If an ADD_ADDR ``addr`` is a :obj:`bool` or not a
                 valid IP address.
 
@@ -1000,6 +1044,15 @@ class TCP(Transport[Data_TCP, Schema_TCP],
                                 getattr(self, meth_name, self._make_mode_donone))
                 else:
                     meth = name[1]
+
+                # NOTE: One whose Length disagreed with its fields is the octets that Length declared (#3258),
+                # which a construction reads again (#3519).
+                declared = check_declared(option, f'{self.alias}: [OptNo {code}]', self._reread_option,
+                                          lambda read, meth=meth, code=code: meth(code, read).pack())
+                if declared is not None:
+                    options_list.append(declared)
+                    total_length += len(declared)
+                    continue
 
                 data = meth(code, option)
                 data_len = len(data.pack())
@@ -1114,13 +1167,7 @@ class TCP(Transport[Data_TCP, Schema_TCP],
         Returns:
             Parsed option data.
 
-        Raises:
-            ProtocolError: If length is **NOT** ``4``.
-
         """
-        if schema.length != 4:
-            raise ProtocolError(f'{self.alias}: [OptNo {schema.kind}] invalid format')
-
         data = Data_MaximumSegmentSize(
             kind=schema.kind,
             length=schema.length,
@@ -1147,13 +1194,7 @@ class TCP(Transport[Data_TCP, Schema_TCP],
         Returns:
             Parsed option data.
 
-        Raises:
-            ProtocolError: If length is **NOT** ``3``.
-
         """
-        if schema.length != 3:
-            raise ProtocolError(f'{self.alias}: [OptNo {schema.kind}] invalid format')
-
         data = Data_WindowScale(
             kind=schema.kind,
             length=schema.length,
@@ -1179,13 +1220,7 @@ class TCP(Transport[Data_TCP, Schema_TCP],
         Returns:
             Parsed option data.
 
-        Raises:
-            ProtocolError: If length is **NOT** ``2``.
-
         """
-        if schema.length != 2:
-            raise ProtocolError(f'{self.alias}: [OptNo {schema.kind}] invalid format')
-
         return Data_SACKPermitted(
             kind=schema.kind,
             length=schema.length,
@@ -1258,13 +1293,7 @@ class TCP(Transport[Data_TCP, Schema_TCP],
         Returns:
             Parsed option data.
 
-        Raises:
-            ProtocolError: If length is **NOT** ``6``.
-
         """
-        if schema.length != 6:
-            raise ProtocolError(f'{self.alias}: [OptNo {schema.kind}] invalid format')
-
         data = Data_Echo(
             kind=schema.kind,
             length=schema.length,
@@ -1290,13 +1319,7 @@ class TCP(Transport[Data_TCP, Schema_TCP],
         Returns:
             Parsed option data.
 
-        Raises:
-            ProtocolError: If length is **NOT** ``6``.
-
         """
-        if schema.length != 6:
-            raise ProtocolError(f'{self.alias}: [OptNo {schema.kind}] invalid format')
-
         data = Data_EchoReply(
             kind=schema.kind,
             length=schema.length,
@@ -1323,13 +1346,7 @@ class TCP(Transport[Data_TCP, Schema_TCP],
         Returns:
             Parsed option data.
 
-        Raises:
-            ProtocolError: If length is **NOT** ``10``.
-
         """
-        if schema.length != 10:
-            raise ProtocolError(f'{self.alias}: [OptNo {schema.kind}] invalid format')
-
         data = Data_Timestamps(
             kind=schema.kind,
             length=schema.length,
@@ -1356,13 +1373,7 @@ class TCP(Transport[Data_TCP, Schema_TCP],
         Returns:
             Parsed option data.
 
-        Raises:
-            ProtocolError: If length is **NOT** ``2``.
-
         """
-        if schema.length != 2:
-            raise ProtocolError(f'{self.alias}: [OptNo {schema.kind}] invalid format')
-
         return Data_PartialOrderConnectionPermitted(
             kind=schema.kind,
             length=schema.length,
@@ -1387,13 +1398,7 @@ class TCP(Transport[Data_TCP, Schema_TCP],
         Returns:
             Parsed option data.
 
-        Raises:
-            ProtocolError: If length is **NOT** ``3``.
-
         """
-        if schema.length != 3:
-            raise ProtocolError(f'{self.alias}: [OptNo {schema.kind}] invalid format')
-
         data = Data_PartialOrderServiceProfile(
             kind=schema.kind,
             length=schema.length,
@@ -1422,13 +1427,7 @@ class TCP(Transport[Data_TCP, Schema_TCP],
         Returns:
             Parsed option data.
 
-        Raises:
-            ProtocolError: If length is **NOT** ``6``.
-
         """
-        if schema.length != 6:
-            raise ProtocolError(f'{self.alias}: [OptNo {schema.kind}] invalid format')
-
         data = Data_CC(
             kind=schema.kind,
             length=schema.length,
@@ -1455,13 +1454,7 @@ class TCP(Transport[Data_TCP, Schema_TCP],
         Returns:
             Parsed option data.
 
-        Raises:
-            ProtocolError: If length is **NOT** ``6``.
-
         """
-        if schema.length != 6:
-            raise ProtocolError(f'{self.alias}: [OptNo {schema.kind}] invalid format')
-
         data = Data_CCNew(
             kind=schema.kind,
             length=schema.length,
@@ -1488,13 +1481,7 @@ class TCP(Transport[Data_TCP, Schema_TCP],
         Returns:
             Parsed option data.
 
-        Raises:
-            ProtocolError: If length is **NOT** ``6``.
-
         """
-        if schema.length != 6:
-            raise ProtocolError(f'{self.alias}: [OptNo {schema.kind}] invalid format')
-
         data = Data_CCEcho(
             kind=schema.kind,
             length=schema.length,
@@ -1520,13 +1507,7 @@ class TCP(Transport[Data_TCP, Schema_TCP],
         Returns:
             Parsed option data.
 
-        Raises:
-            ProtocolError: If length is **NOT** ``3``.
-
         """
-        if schema.length != 3:
-            raise ProtocolError(f'{self.alias}: [OptNo {schema.kind}] invalid format')
-
         data = Data_AlternateChecksumRequest(
             kind=schema.kind,
             length=schema.length,
@@ -1586,13 +1567,7 @@ class TCP(Transport[Data_TCP, Schema_TCP],
         Returns:
             Parsed option data.
 
-        Raises:
-            ProtocolError: If length is **NOT** ``18``.
-
         """
-        if schema.length != 18:
-            raise ProtocolError(f'{self.alias}: [OptNo {schema.kind}] invalid format')
-
         data = Data_MD5Signature(
             kind=schema.kind,
             length=schema.length,
@@ -1623,13 +1598,7 @@ class TCP(Transport[Data_TCP, Schema_TCP],
         Returns:
             Parsed option data.
 
-        Raises:
-            ProtocolError: If length is **NOT** ``8``.
-
         """
-        if schema.length != 8:
-            raise ProtocolError(f'{self.alias}: [OptNo {schema.kind}] invalid format')
-
         data = Data_QuickStartResponse(
             kind=schema.kind,
             length=schema.length,
@@ -1661,13 +1630,7 @@ class TCP(Transport[Data_TCP, Schema_TCP],
         Returns:
             Parsed option data.
 
-        Raises:
-            ProtocolError: If length is **NOT** ``4``.
-
         """
-        if schema.length != 4:
-            raise ProtocolError(f'{self.alias}: [OptNo {schema.kind}] invalid format')
-
         if schema.info['granularity'] == 1:
             time = datetime.timedelta(minutes=schema.info['timeout'])
         else:
@@ -1808,13 +1771,14 @@ class TCP(Transport[Data_TCP, Schema_TCP],
             Parsed option data.
 
         Raises:
-            ProtocolError: If length is **NOT** ``4``, ``12``, ``20``, ``22``
-                or ``24``.
+            ProtocolError: If length is above ``24``, the longest of the
+                lengths :rfc:`8684#section-3.1` defines; one below it is the
+                option list's to report (:issue:`3258`).
 
         """
-        # NOTE: :rfc:`8684` section 3.1 defines exactly these five lengths;
-        # the schema's field conditions follow from them.
-        if schema.length not in (4, 12, 20, 22, 24):
+        # NOTE: :rfc:`8684` section 3.1 defines the lengths 4, 12, 20, 22 and 24, and the schema's
+        # field conditions follow from them, so the option list reports one between them (#3258).
+        if schema.length > 24:
             raise ProtocolError(f'{self.alias}: [OptNo {schema.kind}] invalid format')
 
         data = Data_MPTCPCapable(
@@ -1891,8 +1855,10 @@ class TCP(Transport[Data_TCP, Schema_TCP],
             Parsed option data.
 
         Raises:
-            ProtocolError: If the length is not the one the ``A``, ``a``, ``M`` and
-                ``m`` flags give, or, with ``M`` set, that plus the 2-octet checksum.
+            ProtocolError: If the length is above the one the ``A``, ``a``, ``M``
+                and ``m`` flags give, and is not, with ``M`` set, that plus the
+                2-octet checksum; one below it is the option list's to report
+                (:issue:`3258`).
 
         Note:
             The reserved field spans the 4 low bits of the subtype octet and the
@@ -1905,11 +1871,16 @@ class TCP(Transport[Data_TCP, Schema_TCP],
            A length the flags do not give is refused, rather than read with the
            missing fields as zeros or the extra octets dropped (:issue:`2669`).
 
+        .. versionchanged:: 1.10.0
+
+           A length below the one the flags give is the option list's to report,
+           and is read on (:issue:`3258`).
+
         """
         flags = schema.flags
         size = 4 + ((8 if flags['a'] else 4) if flags['A'] else 0) \
             + ((8 if flags['m'] else 4) + 6 if flags['M'] else 0)
-        if schema.length != size and not (flags['M'] and schema.length == size + 2):
+        if schema.length > size and not (flags['M'] and schema.length == size + 2):
             raise ProtocolError(f'{self.alias}: [OptNo {schema.kind}] invalid format')
 
         data = Data_MPTCPDSS(
@@ -2004,9 +1975,6 @@ class TCP(Transport[Data_TCP, Schema_TCP],
         Returns:
             Parsed option data.
 
-        Raises:
-            ProtocolError: If the length is smaller than **3**.
-
         Note:
             ``Length = 3 + n``, per the figure above: the 3 is ``Kind`` (1) +
             ``Length`` (1) + subtype-and-reserved (1), and each of the *n* Address
@@ -2021,9 +1989,6 @@ class TCP(Transport[Data_TCP, Schema_TCP],
             honestly, and rejecting an empty list would be a behaviour change.
 
         """
-        if schema.length < 3:
-            raise ProtocolError(f'{self.alias}: [OptNo {schema.kind}] invalid format')
-
         data = Data_MPTCPRemoveAddress(
             kind=Enum_Option.Multipath_TCP,  # type: ignore[arg-type]
             length=schema.length,
@@ -2055,7 +2020,8 @@ class TCP(Transport[Data_TCP, Schema_TCP],
             Parsed option data.
 
         Raises:
-            ProtocolError: If the length is neither **3** nor **4**.
+            ProtocolError: If the length is above **4**;
+                one below it is the option list's to report (:issue:`3258`).
 
         Note:
             The figure above is :rfc:`6824`'s, the one with an Address ID, as this
@@ -2073,7 +2039,7 @@ class TCP(Transport[Data_TCP, Schema_TCP],
             to follow whether the caller supplied an Address ID.
 
         """
-        if schema.length not in (3, 4):
+        if schema.length > 4:
             raise ProtocolError(f'{self.alias}: [OptNo {schema.kind}] invalid format')
 
         data = Data_MPTCPPriority(
@@ -2112,10 +2078,11 @@ class TCP(Transport[Data_TCP, Schema_TCP],
             Parsed option data.
 
         Raises:
-            ProtocolError: If the length is **NOT** 12.
+            ProtocolError: If the length is above 12;
+                one below it is the option list's to report (:issue:`3258`).
 
         """
-        if schema.length != 12:
+        if schema.length > 12:
             raise ProtocolError(f'{self.alias}: [OptNo {schema.kind}] invalid format')
 
         data = Data_MPTCPFallback(
@@ -2152,7 +2119,8 @@ class TCP(Transport[Data_TCP, Schema_TCP],
             Parsed option data.
 
         Raises:
-            ProtocolError: If the length is **NOT** 12.
+            ProtocolError: If the length is above 12;
+                one below it is the option list's to report (:issue:`3258`).
 
         Note:
             The figure above is :rfc:`8684` section 3.5 figure 14, and the option
@@ -2163,7 +2131,7 @@ class TCP(Transport[Data_TCP, Schema_TCP],
             schema reading the 12 reserved bits along with the subtype.
 
         """
-        if schema.length != 12:
+        if schema.length > 12:
             raise ProtocolError(f'{self.alias}: [OptNo {schema.kind}] invalid format')
 
         data = Data_MPTCPFastclose(
@@ -2198,7 +2166,14 @@ class TCP(Transport[Data_TCP, Schema_TCP],
             Parsed option data.
 
         Raises:
-            ProtocolError: If length is **NOT** valid.
+            ProtocolError: If length is neither ``2`` nor even from ``6`` to
+                ``18`` (:rfc:`7413#section-4.1.1`).
+
+        .. versionchanged:: 1.10.0
+
+           The cookie is the ``Length - 2`` octets past a Length of ``2``, as the
+           RFC sizes it, so the option list reports no Length of ``3`` to ``5``,
+           which this refuses as it refuses any other (:issue:`3258`).
 
         """
         if not (schema.length == 2 or (6 <= schema.length <= 18 and schema.length % 2 == 0)):
@@ -3412,10 +3387,11 @@ class TCP(Transport[Data_TCP, Schema_TCP],
             Parsed option data.
 
         Raises:
-            ProtocolError: If length is **NOT** ``12``.
+            ProtocolError: If length is above ``12``;
+                one below it is the option list's to report (:issue:`3258`).
 
         """
-        if schema.length != 12:
+        if schema.length > 12:
             raise ProtocolError(f'{self.alias}: [OptNo {schema.kind}] invalid format')
 
         data = Data_MPTCPJoinSYN(
@@ -3458,7 +3434,8 @@ class TCP(Transport[Data_TCP, Schema_TCP],
             Parsed option data.
 
         Raises:
-            ProtocolError: If length is **NOT** ``16``.
+            ProtocolError: If length is above ``16``;
+                one below it is the option list's to report (:issue:`3258`).
 
         Note:
             The accepted length is ``16``, as in the figure above (:rfc:`8684`
@@ -3468,7 +3445,7 @@ class TCP(Transport[Data_TCP, Schema_TCP],
             + ``Address ID`` (1) + the truncated HMAC (8) + the random number (4).
 
         """
-        if schema.length != 16:
+        if schema.length > 16:
             raise ProtocolError(f'{self.alias}: [OptNo {schema.kind}] invalid format')
 
         data = Data_MPTCPJoinSYNACK(
@@ -3511,10 +3488,11 @@ class TCP(Transport[Data_TCP, Schema_TCP],
             Parsed option data.
 
         Raises:
-            ProtocolError: If length is **NOT** ``24``.
+            ProtocolError: If length is above ``24``;
+                one below it is the option list's to report (:issue:`3258`).
 
         """
-        if schema.length != 24:
+        if schema.length > 24:
             raise ProtocolError(f'{self.alias}: [OptNo {schema.kind}] invalid format')
 
         data = Data_MPTCPJoinACK(
@@ -3663,3 +3641,21 @@ class TCP(Transport[Data_TCP, Schema_TCP],
             },
             hmac=self._make_octets(hmac, size=20, name=f'{where} hmac'),
         )
+
+    def _reread_option(self, octets: 'bytes') -> 'Optional[Data_Option]':
+        """Read the octets of one option as a segment of these SYN and ACK flags reads them.
+
+        Args:
+            octets: Octets of the option.
+
+        Returns:
+            The first option they read as, or :data:`None` where they
+            read as none.
+
+        .. versionadded:: 1.10.0
+
+        """
+        flags = {'syn': Enum_Flags.SYN in self._flags, 'ack': Enum_Flags.ACK in self._flags}
+        segment = type(self)(type(self)().pack(options=[octets], **flags))
+        options = segment.info.get('options', OrderedMultiDict())
+        return next((option for _, option in options.items(multi=True)), None)

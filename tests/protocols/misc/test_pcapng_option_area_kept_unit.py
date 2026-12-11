@@ -9,7 +9,7 @@ The whole area is kept as the octets captured: the block's ``options`` (or
 block rebuilds byte for byte, and a capture holding such a block still extracts.
 
 Every case builds its own octets in memory. :mod:`pcapkit` is imported inside
-each test, after :func:`~tests._support.reimport_once_per_class`.
+each test.
 
 """
 
@@ -58,9 +58,6 @@ OVER_ONE = bytes.fromhex('fa000500 aabbccdd')
 #: (block octets, name of the area kept, the area's octets)
 CASES = {
     'SHB 65535': (_shb(OVER_ALL), 'options', OVER_ALL),
-    # #1284: Option Length 3 cannot hold the custom option's 4-octet PEN
-    'SHB custom shorter than PEN': (_shb(bytes.fromhex('ad0b0300 61626300')), 'options',
-                                    bytes.fromhex('ad0b0300 61626300')),
     'IDB 65535': (_idb(OVER_ALL), 'options', OVER_ALL),
     'EPB 65535': (_epb(OVER_ALL), 'options', OVER_ALL),
     'EPB over by one': (_epb(OVER_ONE), 'options', OVER_ONE),

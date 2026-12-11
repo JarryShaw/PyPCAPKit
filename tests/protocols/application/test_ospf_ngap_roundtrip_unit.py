@@ -13,15 +13,13 @@ GitHub issues:
 * #1252: octets after the aligned PER ``NGAP-PDU`` were dropped on rebuild.
 
 Every case builds its own octets in memory and reads no capture. Classes are
-imported inside each test, after :func:`~tests._support.reimport_once_per_class`,
-c.f. ``tests/protocols/link/test_ethernet_mac_roundtrip_unit.py``.
+imported inside each test, c.f.
+``tests/protocols/link/test_ethernet_mac_roundtrip_unit.py``.
 
 """
 
 import importlib.util
 import unittest
-
-from tests._support import reimport_once_per_class
 
 #: Test tier (#1958): hand-picked round-trip cases, not a sweep.
 __tier__ = 'ALL'
@@ -58,9 +56,6 @@ NGSETUP_REQUEST = bytes.fromhex(
 
 class TestOSPFRoundTrip(unittest.TestCase):
     """Pin Packet Length and the 8-octet Authentication field."""
-
-    def setUp(self) -> None:
-        reimport_once_per_class(self)
 
     def test_from_data_keeps_parsed_packet_length(self) -> None:
         from pcapkit.protocols.application.ospf.protocol import OSPF
@@ -126,9 +121,6 @@ class TestOSPFRoundTrip(unittest.TestCase):
 @unittest.skipUnless(HAS_PYCRATE, 'pycrate not installed')
 class TestNGAPTrailingOctets(unittest.TestCase):
     """Octets after the ``NGAP-PDU`` are refused rather than dropped."""
-
-    def setUp(self) -> None:
-        reimport_once_per_class(self)
 
     def test_exact_pdu_rebuilds_byte_for_byte(self) -> None:
         from pcapkit.protocols.application.ngap.protocol import NGAP

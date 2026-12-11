@@ -29,14 +29,27 @@ class Name(Data):
 
     :attr:`literal` and :attr:`pointer` record how the name was written, so
     that it is rebuilt with the compression it was read with
-    (:rfc:`1035#section-4.1.4`).
+    (:rfc:`1035#section-4.1.4`). The ``__forward__`` key is metadata, which
+    ``repr``, the dumps and :meth:`to_dict` leave out.
+
+    .. versionchanged:: 1.10.0
+
+       :attr:`name` may be :obj:`None` (:issue:`3343`), and a parse records
+       ``__forward__`` (:issue:`3379`).
 
     """
 
+    __excluded__ = ['__forward__']
+
     #: Name in presentation form, absolute, e.g. ``www.example.com.``; the
-    #: root is ``.``.
-    name: 'str'
-    #: Every label of the name, the root's empty label left out.
+    #: root is ``.``. :obj:`None` under :data:`~pcapkit.utilities.config.MIMIC`
+    #: ``'wireshark'`` for a name over 255 octets (:rfc:`1035#section-2.3.4`),
+    #: which Wireshark names ``<Name too long>``, or one with a pointer to 4
+    #: octets past its own first octet, which it names ``<Name contains a
+    #: pointer that loops>``.
+    name: 'Optional[str]'
+    #: Every label of the name, the root's empty label left out; under
+    #: ``'wireshark'``, those before a pointer it takes as looping.
     labels: 'tuple[bytes, ...]'
     #: How many of :attr:`labels` are written in full where the name is.
     literal: 'int'
@@ -45,7 +58,14 @@ class Name(Data):
     pointer: 'Optional[int]'
 
     if TYPE_CHECKING:
-        def __init__(self, name: 'str', labels: 'tuple[bytes, ...]', literal: 'int',
+        #: Offset of the name's first compression pointer that refers to no
+        #: prior offset (:rfc:`1035#section-4.1.4`), and the offset it
+        #: points to; present only then, for
+        #: :meth:`DNS._check_dns_name
+        #: <pcapkit.protocols.application.dns.protocol.DNS._check_dns_name>`.
+        __forward__: 'tuple[int, int]'
+
+        def __init__(self, name: 'Optional[str]', labels: 'tuple[bytes, ...]', literal: 'int',
                      pointer: 'Optional[int]') -> 'None': ...  # pylint: disable=unused-argument,super-init-not-called,multiple-statements
 
 

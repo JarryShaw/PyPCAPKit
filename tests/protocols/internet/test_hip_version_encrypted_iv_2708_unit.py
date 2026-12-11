@@ -27,11 +27,10 @@ The ciphers are read off :class:`~pcapkit.const.hip.cipher.Cipher`, with one
 code it does not assign.
 
 Every case builds its own octets in memory and reads no capture. :class:`HIP`
-is imported inside each test, after
-:func:`~tests._support.reimport_once_per_class`.
+is imported inside each test.
 
 """
-# Deferring these is the design: each build runs after the per-class re-import.
+# Deferring these is the design: each build runs on the import live at the time.
 # pylint: disable=import-outside-toplevel
 from __future__ import annotations
 
@@ -39,17 +38,12 @@ import inspect
 import unittest
 import warnings
 
-from tests._support import reimport_once_per_class
-
 #: A cipher code :class:`~pcapkit.const.hip.cipher.Cipher` assigns no member.
 UNASSIGNED_CIPHER = 0x1234
 
 
 class TestHIPDefaultVersion(unittest.TestCase):
     """A HIP header constructed without ``version`` is the one ``make`` writes."""
-
-    def setUp(self) -> None:
-        reimport_once_per_class(self)
 
     def test_constructor_writes_make_default(self) -> None:
         from pcapkit.protocols.internet.hip.protocol import HIP
@@ -89,9 +83,6 @@ class TestHIPDefaultVersion(unittest.TestCase):
 
 class TestHIPEncryptedIV(unittest.TestCase):
     """``ENCRYPTED`` takes an IV with the AES ciphers and with no other."""
-
-    def setUp(self) -> None:
-        reimport_once_per_class(self)
 
     @staticmethod
     def _build(cipher: 'object', iv: 'bytes | None') -> 'bytes':
@@ -171,9 +162,6 @@ class TestHIPEncryptedIV(unittest.TestCase):
 
 class TestHIPEncryptedCipherOnParse(unittest.TestCase):
     """A parsed ``ENCRYPTED`` takes its cipher from the ``HIP_CIPHER`` before it."""
-
-    def setUp(self) -> None:
-        reimport_once_per_class(self)
 
     def _parse(self, data: 'bytes') -> 'tuple[object, list[str]]':
         """Parse ``data`` as HIP, returning the layer and the warnings it drew."""

@@ -7,8 +7,7 @@ rebuilds from ``to_dict(flat=False)``, which groups values by key. An
 :class:`~pcapkit.corekit.multidict.OrderedMultiDict` with interleaved keys
 therefore deep-copied into a different order and compared unequal to itself.
 
-:mod:`pcapkit` is imported inside each test, after
-:func:`~tests._support.reimport_once_per_class`, for the reason given in
+:mod:`pcapkit` is imported inside each test, for the reason given in
 :mod:`tests.protocols.link.test_ethernet_mac_roundtrip_unit`.
 
 """
@@ -16,8 +15,6 @@ therefore deep-copied into a different order and compared unequal to itself.
 import copy
 import pickle
 import unittest
-
-from tests._support import reimport_once_per_class
 
 #: Test tier (#1958): exercises pickling and copying, whose protocols differ by
 #: interpreter.
@@ -29,9 +26,6 @@ ITEMS = [('a', 1), ('b', 2), ('a', 3)]
 
 class TestOrderedMultiDictCopy(unittest.TestCase):
     """Pin the order of every copy path."""
-
-    def setUp(self) -> None:
-        reimport_once_per_class(self)
 
     def test_every_copy_path_keeps_insertion_order(self) -> None:
         from pcapkit.corekit.multidict import OrderedMultiDict

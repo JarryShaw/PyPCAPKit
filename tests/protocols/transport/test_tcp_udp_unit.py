@@ -9,8 +9,6 @@ import unittest
 from typing import TYPE_CHECKING
 from unittest import mock
 
-from tests._support import reimport_once_per_class
-
 if TYPE_CHECKING:
     from typing import Any
 
@@ -72,9 +70,6 @@ def mptcp_option(opt: 'Any' = None, *, syn: 'bool' = False, ack: 'bool' = False,
 
 @unittest.skipUnless(HAS_RUNTIME, 'runtime dependencies not installed')
 class TCPUDPUnitTests(unittest.TestCase):
-    def setUp(self) -> None:
-        reimport_once_per_class(self)
-
     def test_udp_index_make_and_make_data_preserve_core_fields(self) -> None:
         from pcapkit.const.reg.apptype import AppType, TransportProtocol
         from pcapkit.const.reg.transtype import TransType
@@ -830,37 +825,42 @@ class TCPUDPUnitTests(unittest.TestCase):
         with self.assertRaises(ProtocolError):
             proto._read_tcp_options(5)
 
-        assert_bad(proto._read_mode_mss, MaximumSegmentSize(kind=Option.Maximum_Segment_Size,
-                                                           length=5, mss=1460))
-        assert_bad(proto._read_mode_ws, WindowScale(kind=Option.Window_Scale, length=4, shift=7))
-        assert_bad(proto._read_mode_sackpmt, SACKPermitted(kind=Option.SACK_Permitted, length=3))
-        assert_bad(proto._read_mode_echo, Echo(kind=Option.Echo, length=5, data=b'abcd'))
-        assert_bad(proto._read_mode_echore, EchoReply(kind=Option.Echo_Reply, length=5, data=b'wxyz'))
-        assert_bad(proto._read_mode_ts, Timestamps(kind=Option.Timestamps, length=9, value=1, reply=2))
-        assert_bad(proto._read_mode_poc, PartialOrderConnectionPermitted(
-            kind=Option.Partial_Order_Connection_Permitted, length=3,
-        ))
-        assert_bad(proto._read_mode_pocsp, PartialOrderServiceProfile(
-            kind=Option.Partial_Order_Service_Profile, length=4,
-            profile={'start': 1, 'end': 0},
-        ))
-        assert_bad(proto._read_mode_cc, CC(kind=Option.CC, length=5, count=1))
-        assert_bad(proto._read_mode_ccnew, CCNew(kind=Option.CC_NEW, length=5, count=2))
-        assert_bad(proto._read_mode_ccecho, CCEcho(kind=Option.CC_ECHO, length=5, count=3))
-        assert_bad(proto._read_mode_chkreq, AlternateChecksumRequest(
-            kind=Option.TCP_Alternate_Checksum_Request, length=4,
-            algorithm=Checksum.TCP_checksum,
-        ))
-        assert_bad(proto._read_mode_sig, MD5Signature(kind=Option.MD5_Signature_Option,
-                                                      length=17, digest=b'0' * 16))
-        assert_bad(proto._read_mode_qs, QuickStartResponse(
-            kind=Option.Quick_Start_Response, length=7,
-            flags={'rate': 1}, diff=4, nonce={'nonce': 5},
-        ))
-        assert_bad(proto._read_mode_timeout, UserTimeout(
-            kind=Option.User_Timeout_Option, length=5,
-            info={'granularity': 0, 'timeout': 60},
-        ))
+        # A Length these fix is the option list's to report, which reads the option on (#3258).
+        for reader, schema in (
+            (proto._read_mode_mss, MaximumSegmentSize(kind=Option.Maximum_Segment_Size, length=5, mss=1460)),
+            (proto._read_mode_ws, WindowScale(kind=Option.Window_Scale, length=4, shift=7)),
+            (proto._read_mode_sackpmt, SACKPermitted(kind=Option.SACK_Permitted, length=3)),
+            (proto._read_mode_echo, Echo(kind=Option.Echo, length=5, data=b'abcd')),
+            (proto._read_mode_echore, EchoReply(kind=Option.Echo_Reply, length=5, data=b'wxyz')),
+            (proto._read_mode_ts, Timestamps(kind=Option.Timestamps, length=9, value=1, reply=2)),
+            (proto._read_mode_poc, PartialOrderConnectionPermitted(
+                kind=Option.Partial_Order_Connection_Permitted, length=3,
+            )),
+            (proto._read_mode_pocsp, PartialOrderServiceProfile(
+                kind=Option.Partial_Order_Service_Profile, length=4,
+                profile={'start': 1, 'end': 0, 'reserved': 0},
+            )),
+            (proto._read_mode_cc, CC(kind=Option.CC, length=5, count=1)),
+            (proto._read_mode_ccnew, CCNew(kind=Option.CC_NEW, length=5, count=2)),
+            (proto._read_mode_ccecho, CCEcho(kind=Option.CC_ECHO, length=5, count=3)),
+            (proto._read_mode_chkreq, AlternateChecksumRequest(
+                kind=Option.TCP_Alternate_Checksum_Request, length=4,
+                algorithm=Checksum.TCP_checksum,
+            )),
+            (proto._read_mode_sig, MD5Signature(kind=Option.MD5_Signature_Option,
+                                                length=17, digest=b'0' * 16)),
+            (proto._read_mode_qs, QuickStartResponse(
+                kind=Option.Quick_Start_Response, length=7,
+                flags={'reserved': 0, 'rate': 1}, diff=4, nonce={'nonce': 5, 'reserved': 0},
+            )),
+            (proto._read_mode_timeout, UserTimeout(
+                kind=Option.User_Timeout_Option, length=5,
+                info={'granularity': 0, 'timeout': 60},
+            )),
+        ):
+            with self.subTest(reader=reader.__name__):
+                self.assertEqual(reader(schema, options=options).length, schema.length)
+
         assert_bad(proto._read_mode_ao, Authentication(
             kind=Option.TCP_Authentication_Option, length=3,
             key_id=1, next_key_id=2, mac=b'',
@@ -1013,11 +1013,12 @@ class TCPUDPUnitTests(unittest.TestCase):
             MPTCPOption.MP_JOIN,
         )
         self.assertTrue(proto._read_mode_mp(join_syn, options=options).backup)
+        # NOTE: A Length short of the subtype's fields is the option list's to report (#3258).
         with self.assertRaises(ProtocolError):
             proto._read_mode_mp(mark(
                 MPTCPJoinSYN(test={'subtype': MPTCPOption.MP_JOIN.value, 'reserved': 0, 'backup': 0},
                              addr_id=1, token=2, nonce=3),
-                11,
+                13,
                 MPTCPOption.MP_JOIN,
             ), options=options)
 
@@ -1049,7 +1050,7 @@ class TCPUDPUnitTests(unittest.TestCase):
         with self.assertRaises(ProtocolError):
             proto._read_mode_mp(mark(
                 MPTCPJoinACK(test={'subtype': MPTCPOption.MP_JOIN.value, 'reserved': 0}, hmac=b'1' * 20),
-                23,
+                25,
                 MPTCPOption.MP_JOIN,
             ), options=options)
         proto.make()
@@ -1090,12 +1091,12 @@ class TCPUDPUnitTests(unittest.TestCase):
             MPTCPOption.REMOVE_ADDR,
         )
         self.assertEqual(proto._read_mode_mp(remove, options=options).addr_id, (1, 2))
-        with self.assertRaises(ProtocolError):
-            proto._read_mode_mp(mark(
-                MPTCPRemoveAddress(test={'subtype': MPTCPOption.REMOVE_ADDR.value, 'reserved': 0}, addr_id=[]),
-                2,
-                MPTCPOption.REMOVE_ADDR,
-            ), options=options)
+        # NOTE: A Length of 2 ends before the Address IDs, which the option list reports (#3258).
+        self.assertEqual(proto._read_mode_mp(mark(
+            MPTCPRemoveAddress(test={'subtype': MPTCPOption.REMOVE_ADDR.value, 'reserved': 0}, addr_id=[]),
+            2,
+            MPTCPOption.REMOVE_ADDR,
+        ), options=options).addr_id, ())
 
         prio = mark(
             MPTCPPriority(test={'subtype': MPTCPOption.MP_PRIO.value, 'reserved': 0, 'backup': 1}, addr_id=9),
@@ -1124,7 +1125,7 @@ class TCPUDPUnitTests(unittest.TestCase):
         with self.assertRaises(ProtocolError):
             proto._read_mode_mp(mark(
                 MPTCPFallback(test={'subtype': MPTCPOption.MP_FAIL.value, 'reserved': 0}, dsn=99),
-                11,
+                13,
                 MPTCPOption.MP_FAIL,
             ), options=options)
 
@@ -1149,7 +1150,7 @@ class TCPUDPUnitTests(unittest.TestCase):
         from pcapkit.const.tcp.option import Option
         from pcapkit.corekit.fields.numbers import PortEnumField
         from pcapkit.protocols.transport.tcp import schema as tcp_schema
-        from pcapkit.utilities.exceptions import FieldError
+        from pcapkit.utilities.exceptions import ProtocolError
 
         tcp_field = PortEnumField(length=2, namespace=AppType, proto=TransportProtocol.tcp)
         tcp_field.name = 'srcport'
@@ -1187,7 +1188,7 @@ class TCPUDPUnitTests(unittest.TestCase):
             })
             self.assertIs(field.schema, schema_cls)
 
-        with self.assertRaises(FieldError):
+        with self.assertRaises(ProtocolError):
             tcp_schema.mptcp_data_selector({
                 'test': {'subtype': MPTCPOption.MP_JOIN.value, 'length': 12},
                 'flags': {'syn': 0, 'ack': 0},
@@ -1199,7 +1200,7 @@ class TCPUDPUnitTests(unittest.TestCase):
         self.assertEqual(type(tcp_schema.mptcp_add_address_selector({
             'length': 20,
         })).__name__, 'IPv6AddressField')
-        with self.assertRaises(FieldError):
+        with self.assertRaises(ProtocolError):
             tcp_schema.mptcp_add_address_selector({'length': 9})
 
         inner = tcp_schema.MPTCPUnknown(
@@ -1573,7 +1574,7 @@ class TCPUDPUnitTests(unittest.TestCase):
         ``ProtocolError`` when neither is set. On an :obj:`int` it would die on a bare
         :exc:`TypeError` at the flag test instead. That branch is not reachable from
         a caller -- :func:`~pcapkit.protocols.transport.tcp.schema.mptcp_data_selector`
-        rejects a flagless MP_JOIN with a ``FieldError`` before the dispatcher runs --
+        rejects a flagless MP_JOIN with a ``ProtocolError`` before the dispatcher runs --
         so the defect is latent, but latent only by virtue of a guard in a different
         file.
         The instance is parsed through ``TCP(...)`` rather than having ``_flags``

@@ -9,9 +9,8 @@ through ``__getattr__`` until :exc:`RecursionError`. ``__getattr__`` refuses
 copy shares the stream, while a deep copy or a pickle copies it, and so works
 exactly when the stream's own does.
 
-Every class is imported inside each test, after
-:func:`~tests._support.reimport_once_per_class`, so :mod:`pickle` finds the
-same class object it was handed.
+Every class is imported inside each test, so :mod:`pickle` finds the same
+class object it was handed.
 
 """
 
@@ -20,8 +19,6 @@ import io
 import pickle
 import tempfile
 import unittest
-
-from tests._support import reimport_once_per_class
 
 #: Test tier (#1958): exercises pickling and copying, whose protocols differ by
 #: interpreter.
@@ -40,9 +37,6 @@ class _CopiesItself:
 
 class TestPeekableStreamCopy(unittest.TestCase):
     """:mod:`copy` and :mod:`pickle` on a proxy over an :class:`io.BytesIO`."""
-
-    def setUp(self) -> None:
-        reimport_once_per_class(self)
 
     def test_copy_shares_the_stream(self) -> None:
         from pcapkit.corekit.io import PeekableStream  # pylint: disable=import-outside-toplevel

@@ -21,8 +21,7 @@ which is what #1119's fix had done.
 Unit tier: every case builds its own octets.
 
 
-:mod:`pcapkit` is resolved at call time, after
-:func:`~tests._support.reimport_once_per_class`, not at module load: a
+:mod:`pcapkit` is resolved at call time, not at module load: a
 :class:`TCP` bound at load builds option schemas of whatever import was live
 then, and once an earlier module has purged it, :meth:`ListField.pack
 <pcapkit.corekit.fields.collections.ListField.pack>` checks them against the new
@@ -33,8 +32,6 @@ from __future__ import annotations
 
 import unittest
 from typing import TYPE_CHECKING
-
-from tests._support import reimport_once_per_class
 
 if TYPE_CHECKING:
     from pcapkit.const.tcp.option import Option
@@ -62,9 +59,6 @@ def parse(raw: 'bytes') -> 'TCP':
 
 class QuickStartResponseTests(unittest.TestCase):
     """Quick-Start Response against :rfc:`4782` Sections 3.1 and 4.2."""
-
-    def setUp(self) -> 'None':
-        reimport_once_per_class(self)
 
     def test_wire_octets_parse(self) -> 'None':
         """Hand-built option octets parse, with and without a payload."""

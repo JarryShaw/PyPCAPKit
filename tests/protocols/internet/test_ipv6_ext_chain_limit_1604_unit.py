@@ -16,7 +16,7 @@ headers in a row: what follows is kept as
 whatever the recursion limit.
 
 Every case builds its own octets in memory and reads no capture. Classes are
-imported inside each test, after :func:`~tests._support.reimport_once_per_class`.
+imported inside each test.
 
 """
 
@@ -24,7 +24,6 @@ import sys
 import unittest
 import warnings
 
-from tests._support import reimport_once_per_class
 from tests.foundation import _roundtrip as wire
 
 #: Test tier (#1958): exercises integer, bytes and struct edge cases, whose limits
@@ -104,9 +103,6 @@ class _Depth:
 
 class ExtensionHeaderChainLimitTests(unittest.TestCase):
     """C.f. #1604."""
-
-    def setUp(self) -> None:
-        reimport_once_per_class(self)
 
     def dissect(self, data: bytes) -> 'tuple[object, list[str]]':
         """The frame ``data`` parses to, and the messages of the ProtocolWarnings it gave."""

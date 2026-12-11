@@ -9,24 +9,20 @@ dissected as Ethernet, and a later section's interfaces never read at all.
 
 Each case writes a capture built here to a temporary directory: two sections of
 opposite byte order, whose interfaces differ in link type, ``if_tsresol`` and
-``if_tsoffset``. Everything from :mod:`pcapkit` is imported inside each test,
-after :func:`~tests._support.reimport_once_per_class`, not at module load.
+``if_tsoffset``. Everything from :mod:`pcapkit` is imported inside each test, not at module load.
 
 GitHub issue #1520: guards against the engine's reader skipping Simple Packet
 Blocks, which loses their packets and numbers every later frame one short.
 
 """
 
-import importlib.util
 import os
 import struct
 import tempfile
 import unittest
 import warnings
 
-from tests._support import close_extractor, reimport_once_per_class
-
-HAS_DPKT = importlib.util.find_spec('dpkt') is not None
+from tests._support import HAS_DPKT, close_extractor, reimport_once_per_class
 
 #: Minimal IPv4 header (no payload), protocol 59 -- usable under any IP link type.
 IPV4 = bytes.fromhex('45000014000100004000') + bytes(2) + bytes([10, 0, 0, 1, 10, 0, 0, 2])
@@ -105,7 +101,6 @@ class TestDPKTPCAPNGInterfaces(unittest.TestCase):
     """Pin the per-interface link type and timestamp of the DPKT engine."""
 
     def setUp(self) -> None:
-        reimport_once_per_class(self)
         self._tmp = tempfile.TemporaryDirectory()  # pylint: disable=consider-using-with
         self.addCleanup(self._tmp.cleanup)
         self.path = os.path.join(self._tmp.name, 'interfaces.pcapng')
@@ -163,7 +158,6 @@ class TestDPKTPCAPNGInterfaces(unittest.TestCase):
                 next(PCAPNGReader(file))
 
 
-
 @unittest.skipUnless(HAS_DPKT, 'dpkt is not installed')
 class TestDPKTSimplePacketBlock(unittest.TestCase):
     """The DPKT engine reads a Simple Packet Block."""
@@ -181,7 +175,9 @@ class TestDPKTSimplePacketBlock(unittest.TestCase):
     ])
 
     def setUp(self) -> None:
-        reimport_once_per_class(self)
+        # Extracting resolves the descriptors in Extractor.__traceflow__ in place; a private
+        # import, put back on restore, keeps the shared ones lazy.
+        reimport_once_per_class(self, restore=True)
         self._tmp = tempfile.TemporaryDirectory()  # pylint: disable=consider-using-with
         self.addCleanup(self._tmp.cleanup)
         self.path = os.path.join(self._tmp.name, 'simple.pcapng')

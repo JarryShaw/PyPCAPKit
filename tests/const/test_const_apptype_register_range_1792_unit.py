@@ -44,6 +44,8 @@ class AppTypeRegisterRange1792Tests(unittest.TestCase):
     """``register`` and ``get`` agree on what a port number is."""
 
     def setUp(self) -> None:
+        # register() adds members to the TCP, UDP, SCTP and DCCP app-type enumerations and their
+        # __registry__; a private import, put back on restore, keeps the shared ones as shipped.
         reimport_once_per_class(self, restore=True)
 
     def assertRefusedWithoutMinting(self, registry: 'type', port: 'object') -> 'str':

@@ -18,19 +18,16 @@ writes.
 """
 from __future__ import annotations
 
-import importlib.util
 import struct
 import unittest
 import warnings
 from unittest import mock
 
-from tests._support import reimport_once_per_class
+from tests._support import HAS_SCAPY
 from tests.foundation import _roundtrip as wire
 
 #: Test tier (#1958): hand-picked parse -> rebuild and make -> parse round trips.
 __tier__ = 'ALL'
-
-HAS_SCAPY = importlib.util.find_spec('scapy') is not None
 
 #: An IPv4 header (protocol UDP) and an 8-octet UDP header, the payload GRE carries.
 IPV4 = bytes.fromhex('4500001c00010000401100000a0000010a000002') + bytes.fromhex('3039003500080000')
@@ -69,7 +66,6 @@ class GREChecksumTests(unittest.TestCase):
     """Reading and making the GRE checksum."""
 
     def setUp(self) -> None:
-        reimport_once_per_class(self)
         from pcapkit.corekit.checksum.internet import ChecksumStatus
         from pcapkit.protocols.link.gre.protocol import GRE
         from pcapkit.protocols.link.linux_sll1.protocol import LinuxSLL1

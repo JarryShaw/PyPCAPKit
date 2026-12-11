@@ -26,7 +26,6 @@ import struct
 import unittest
 import warnings
 
-from tests._support import reimport_once_per_class
 from tests.utilities._harness import capture
 
 #: Test tier (#1958): hand-picked round-trip cases, not a sweep.
@@ -72,7 +71,6 @@ class TestMHUnrepresentableValues(unittest.TestCase):
     """Pin options 6 and 27 parsing such values quietly and rebuilding them byte for byte."""
 
     def setUp(self) -> None:
-        reimport_once_per_class(self)
         catcher = warnings.catch_warnings()
         catcher.__enter__()
         self.addCleanup(catcher.__exit__, None, None, None)

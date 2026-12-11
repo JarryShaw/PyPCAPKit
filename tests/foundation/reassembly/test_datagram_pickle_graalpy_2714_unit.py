@@ -46,7 +46,9 @@ class DatagramPickleTests(unittest.TestCase):
     """Each engine's datagram pickles under every protocol, through GraalPy's walk."""
 
     def setUp(self) -> None:
-        reimport_once_per_class(self)
+        # Extracting resolves the descriptors in Extractor.__reassembly__ in place; a private
+        # import, put back on restore, keeps the shared ones lazy.
+        reimport_once_per_class(self, restore=True)
 
     def _engines(self) -> 'Iterator[tuple[str, str, Any, Any, Callable[[Any], Any]]]':
         """``(kind, container, datagram, function, value)`` for each engine.

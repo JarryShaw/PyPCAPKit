@@ -290,7 +290,9 @@ class PCAPNGIO(DumperBase):
             return seen[1]
 
         if interface is not None:
-            block = interface  # type: Data_InterfaceDescriptionBlock | dict[str, Any]
+            # NOTE: A parsed interface is rebuilt, which reports a rule it breaks rather than
+            # refusing it, as a construction would (#3266).
+            idb = P_PCAPNG.from_data(interface, num=0, sct=1, ctx=self._ctx)
         elif self._link is None:
             raise FormatError('PCAP-NG: a frame of no interface needs the dumper\'s protocol')
         else:
@@ -304,10 +306,9 @@ class PCAPNGIO(DumperBase):
                 'linktype': P_PCAPNG.resolve_index(self._link, namespace=Enum_LinkType),
                 'snaplen': self._snap,
                 'options': options,
-            }
-
-        idb = P_PCAPNG.from_fields(num=0, sct=1, ctx=self._ctx,
-                                   type=Enum_BlockType.Interface_Description_Block, block=block)
+            }  # type: dict[str, Any]
+            idb = P_PCAPNG.from_fields(num=0, sct=1, ctx=self._ctx,
+                                       type=Enum_BlockType.Interface_Description_Block, block=block)
         index = self._index.get(idb.data)
         if index is None:
             index = self._index[idb.data] = len(self._ctx.interfaces)

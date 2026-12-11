@@ -299,12 +299,13 @@ class Scapy(EngineBase['ScapyPacket']):
     __engine_module__ = 'scapy'
 
     #: Reassembly adapters, each called as ``adapter(packet, count=n)`` on the
-    #: Scapy packet and its frame number. There is no DTLS or SCTP adapter, as
-    #: their reassembly reads :mod:`pcapkit`'s own DTLS and SCTP layers.
+    #: Scapy packet and its frame number. There is no DTLS adapter, as DTLS
+    #: reassembly reads :mod:`pcapkit`'s own DTLS layer.
     __reassembly__ = {
         'ipv4': ModuleDescriptor('pcapkit.toolkit.scapy', 'ipv4_reassembly'),
         'ipv6': ModuleDescriptor('pcapkit.toolkit.scapy', 'ipv6_reassembly'),
         'tcp': ModuleDescriptor('pcapkit.toolkit.scapy', 'tcp_reassembly'),
+        'sctp': ModuleDescriptor('pcapkit.toolkit.scapy', 'sctp_reassembly'),
         'tls': ModuleDescriptor('pcapkit.toolkit.scapy', 'tls_reassembly'),
     }  # type: dict[str, ModuleDescriptor[Any] | Callable[..., Any]]
 
@@ -312,6 +313,8 @@ class Scapy(EngineBase['ScapyPacket']):
     #: Scapy packet and its frame number.
     __traceflow__ = {
         'tcp': ModuleDescriptor('pcapkit.toolkit.scapy', 'tcp_traceflow'),
+        'udp': ModuleDescriptor('pcapkit.toolkit.scapy', 'udp_traceflow'),
+        'ip': ModuleDescriptor('pcapkit.toolkit.scapy', 'ip_traceflow'),
     }  # type: dict[str, ModuleDescriptor[Any] | Callable[..., Any]]
 
     ##########################################################################
@@ -357,8 +360,8 @@ class Scapy(EngineBase['ScapyPacket']):
                 or if :attr:`self.extractor._exctx <pcapkit.foundation.extraction.Extractor._exctx>`
                 is provided, as the Scapy engine does not parse with :mod:`pcapkit`'s own
                 protocol implementations; or if a reassembler with no adapter in
-                :attr:`__reassembly__` is enabled, as DTLS's and SCTP's are not, for the same
-                reason, or a flow tracer with none in :attr:`__traceflow__`.
+                :attr:`__reassembly__` is enabled, as DTLS's is not, for the same reason,
+                or a flow tracer with none in :attr:`__traceflow__`.
 
         """
         ext = self._extractor
@@ -434,7 +437,7 @@ class Scapy(EngineBase['ScapyPacket']):
 
         # trace flows
         if ext._flag_t:
-            self._traceflow(packet, count=ext._frnum)
+            self._traceflow(float(packet.time), packet, count=ext._frnum)
 
         # record frames
         if ext._flag_d:

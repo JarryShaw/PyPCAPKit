@@ -13,12 +13,11 @@ constructed as its payload under :data:`~pcapkit.utilities.config.CHECKSUM_COMPU
 """
 from __future__ import annotations
 
-import importlib.util
 import unittest
 import warnings
 from unittest import mock
 
-from tests._support import reimport_once_per_class
+from tests._support import HAS_SCAPY
 from tests.foundation import _roundtrip as wire
 
 #: Test tier (#1958): hand-picked parse -> rebuild and make -> parse round trips.
@@ -31,8 +30,6 @@ CAPTURED = (
     bytes.fromhex('450000280000400040062abbc0a801647b81d287d7c00050a67aa0ffd59fb1555010fffff93e0000'),
     bytes.fromhex('450000280000400040062abbc0a801647b81d287d7b000502dd48d216d65746e5011ffff2af40000'),
 )
-
-HAS_SCAPY = importlib.util.find_spec('scapy') is not None
 
 
 def pseudo4(packet: bytes, length: int) -> bytes:
@@ -59,7 +56,6 @@ class TCPChecksumTests(unittest.TestCase):
     """Verifying and computing the TCP checksum."""
 
     def setUp(self) -> None:
-        reimport_once_per_class(self)
         from pcapkit.const.reg.transtype import TransType
         from pcapkit.corekit.checksum.internet import ChecksumStatus
         from pcapkit.protocols.internet.ipv4.protocol import IPv4

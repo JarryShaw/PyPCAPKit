@@ -9,8 +9,7 @@ iterable of octets, rather than a raw :exc:`struct.error`, :exc:`TypeError` or
 :exc:`ValueError`. The reader accepts the odd ``Cmpt Length`` that ``make()``
 builds and RFC 5570 permits.
 
-The classes are imported inside each test, after
-:func:`~tests._support.reimport_once_per_class`, so that they belong to the
+The classes are imported inside each test, so that they belong to the
 :mod:`pcapkit` import that is live when the test runs.
 
 """
@@ -18,8 +17,6 @@ The classes are imported inside each test, after
 import importlib
 import io
 import unittest
-
-from tests._support import reimport_once_per_class
 
 #: Test tier (#1958): exercises integer, bytes and struct edge cases, whose limits
 #: differ by interpreter.
@@ -34,9 +31,6 @@ PROTOCOLS = (
 
 class TestCALIPSOMakeValidation(unittest.TestCase):
     """Pin the CALIPSO ``make()`` length and pad checks."""
-
-    def setUp(self) -> None:
-        reimport_once_per_class(self)
 
     def _protocols(self) -> 'list[type]':
         return [getattr(importlib.import_module(mod), name) for mod, name in PROTOCOLS]

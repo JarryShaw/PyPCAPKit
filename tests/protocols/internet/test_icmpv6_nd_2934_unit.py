@@ -13,12 +13,10 @@ import io
 import ipaddress
 import unittest
 import warnings
-from typing import TYPE_CHECKING
-
-from tests._support import reimport_once_per_class
+from typing import TYPE_CHECKING, cast
 
 if TYPE_CHECKING:
-    from typing import Iterable
+    from typing import Any, Iterable, Optional
 
 #: Test tier (#1958): hand-picked parse -> rebuild round trips; the sweep of every
 #: cut is ``LATEST``, as the tier rule has it (#1732, #1958).
@@ -106,9 +104,6 @@ def parse(packet: bytes) -> 'object':
 
 class NDParseTests(unittest.TestCase):
     """Each message and option reads as its RFC lays it out."""
-
-    def setUp(self) -> None:
-        reimport_once_per_class(self)
 
     def test_router_solicitation(self) -> None:
         from pcapkit.const.icmpv6.nd_option import NDOption
@@ -273,10 +268,9 @@ class NDParseTests(unittest.TestCase):
                 ('zero length', bytes.fromhex('0100') + bytes(6)),
                 ('zero length, unknown type', bytes.fromhex('c800') + bytes(6)),
                 ('short Prefix Information', bytes.fromhex('0303') + bytes(30)),
-                ('long MTU', bytes.fromhex('0502') + bytes(14)),
-                ('even RDNSS', bytes.fromhex('1904') + bytes(30)),
                 ('long Route Information', bytes.fromhex('1804') + bytes(30)),
-                ('compressed DNSSL name', bytes.fromhex('1f02' '0000' '00000000' 'c00c') + bytes(6)),
+                # A whole pointer warns and reads on (#3268); one cut by the option does not.
+                ('DNSSL pointer past the option', bytes.fromhex('1f02' '0000' '00000000' '06') + b'abcdef\xc0'),
                 ('DNSSL name past the option', bytes.fromhex('1f02' '0000' '00000000' '09') + bytes(7)),
         ):
             packet = RS[:8] + option
@@ -285,10 +279,27 @@ class NDParseTests(unittest.TestCase):
                 with self.assertRaises(ProtocolError):
                     ICMPv6(io.BytesIO(packet), len(packet))
 
-    def test_dns_options_below_their_minimum_length_are_refused(self) -> None:
-        """RDNSS takes an odd Length of 3 or more, DNSSL one of 2 or more (RFC 8106 section 5.3.1).
+    def test_options_their_fields_disagree_with_are_read_on(self) -> None:
+        """A Length the option's fields do not fill is the option list's to report (#3258)."""
+        from pcapkit.protocols.internet.icmpv6.protocol import ICMPv6
 
-        On its own the message refuses; behind IPv6 it stays raw, quietly.
+        for name, option in (
+                ('long MTU', bytes.fromhex('0502') + bytes(14)),
+                ('even RDNSS', bytes.fromhex('1904') + bytes(30)),
+                ('RDNSS of Length 2', bytes.fromhex('1902' '0000' '00000e10') + bytes(8)),
+        ):
+            packet = RS[:8] + option
+            with self.subTest(option=name), warnings.catch_warnings(record=True) as caught:
+                warnings.simplefilter('always')
+                layer = ICMPv6(io.BytesIO(packet), len(packet))
+                self.assertTrue(any('Length disagrees' in str(item.message) for item in caught))
+                self.assertEqual(ICMPv6.from_data(layer.info).data, packet)
+
+    def test_a_dnssl_option_below_its_minimum_length_is_refused(self) -> None:
+        """DNSSL takes a Length of 2 or more (RFC 8106 section 5.3.1).
+
+        On its own the message refuses; behind IPv6 it stays raw, quietly. An RDNSS Length of
+        1 is warned of and read on (#3417), and an even one is the option list's to report (#3258).
 
         """
         from pcapkit.protocols.internet.icmpv6.protocol import ICMPv6
@@ -299,9 +310,6 @@ class NDParseTests(unittest.TestCase):
         from tests.utilities._harness import capture
 
         for name, option, error in (
-                ('RDNSS of Length 1', bytes.fromhex('1901' '0000' '00000e10'), 'RDNSS option length: 1'),
-                ('RDNSS of Length 2', bytes.fromhex('1902' '0000' '00000e10') + bytes(8),
-                 'RDNSS option length: 2'),
                 ('DNSSL of Length 1', bytes.fromhex('1f01' '0000' '00000e10'), 'DNSSL option length: 1'),
         ):
             packet = RS[:8] + option
@@ -323,14 +331,20 @@ class NDParseTests(unittest.TestCase):
         from pcapkit.protocols.internet.icmpv6.protocol import ICMPv6
         from pcapkit.utilities.exceptions import ProtocolError
 
-        for name, option in (
-                ('Route Information the reader refuses', bytes.fromhex('1804') + bytes(10)),
-                ('Prefix Information of Length 1', bytes.fromhex('0301') + bytes(10)),
+        # NOTE: A Length past the cut reads the option as cut (#2727); one before it reads the
+        # option within it (#3258), and the zeros past it then declare no octet.
+        for name, option, error in (
+                ('Route Information the reader refuses', bytes.fromhex('1804') + bytes(10),
+                 'option cut short: .* invalid Route Information option length: 4'),
+                ('Prefix Information of Length 1', bytes.fromhex('0301') + bytes(4),
+                 'option cut short does not rebuild as captured'),
+                ('Prefix Information of Length 1, cut past its Length', bytes.fromhex('0301') + bytes(10),
+                 'whose Length declares no octet: .* at offset 8 of 12'),
         ):
             packet = RS[:8] + option
             with self.subTest(option=name), warnings.catch_warnings():
                 warnings.simplefilter('ignore')
-                with self.assertRaises(ProtocolError):
+                with self.assertRaisesRegex(ProtocolError, error):
                     ICMPv6(io.BytesIO(packet), len(packet))
 
     def test_a_malformed_option_behind_ipv6_leaves_the_message_raw(self) -> None:
@@ -357,26 +371,30 @@ class NDCutMixin:
     #: Whether to cut each message at every octet rather than at its picked cuts.
     sweep = False
 
-    def setUp(self) -> None:
-        reimport_once_per_class(self)  # type: ignore[arg-type]
-
     def cuts(self, name: str) -> 'Iterable[int]':
         """The octets of message ``name`` of :data:`MESSAGES` to keep."""
         return range(4, len(MESSAGES[name])) if self.sweep else PICKED_CUTS[name]
 
-    def assert_rebuilds(self, parsed: 'object', captured: bytes) -> None:
+    def assert_rebuilds(self, parsed: 'object', captured: bytes, protocol: 'Optional[type]' = None) -> None:
+        """``parsed`` rebuilds as ``captured`` through ``protocol``'s ``from_data``, ICMPv6's by default."""
         from pcapkit.protocols.internet.icmpv6.protocol import ICMPv6
 
+        rebuild = cast('Any', ICMPv6 if protocol is None else protocol).from_data
         with warnings.catch_warnings():
             warnings.simplefilter('ignore')
-            rebuilt = ICMPv6.from_data(parsed.info)
-            redict = ICMPv6.from_data(parsed.info.to_dict())
+            rebuilt = rebuild(parsed.info)
+            redict = rebuild(parsed.info.to_dict())
         self.assertEqual(rebuilt.data.hex(), captured.hex())  # type: ignore[attr-defined]
         self.assertEqual(rebuilt.info, parsed.info)  # type: ignore[attr-defined]
         self.assertEqual(redict.data.hex(), captured.hex())  # type: ignore[attr-defined]
 
     def test_cuts_behind_ipv6(self) -> None:
-        """Cut behind an IPv6 header declaring the whole message."""
+        """Cut behind an IPv6 header declaring the whole message, the message and the frame rebuilt.
+
+        The frame rebuilds the message from the header it made, which holds no record of a cut
+        option's (#3496).
+
+        """
         from pcapkit.protocols.internet.icmpv6.protocol import ICMPv6
         from pcapkit.protocols.internet.ipv6.protocol import IPv6
 
@@ -386,10 +404,12 @@ class NDCutMixin:
                 with self.subTest(message=name, cut=cut), warnings.catch_warnings():  # type: ignore[attr-defined]
                     warnings.simplefilter('ignore')
                     frame = ipv6(packet[:cut], len(packet))
-                    layer = IPv6(io.BytesIO(frame), len(frame)).payload
+                    parsed = IPv6(io.BytesIO(frame), len(frame))
+                    layer = parsed.payload
                     self.assertIsInstance(layer, ICMPv6)  # type: ignore[attr-defined]
                     self.assertEqual(type(layer.info).__name__, model)  # type: ignore[attr-defined]
                     self.assert_rebuilds(layer, packet[:cut])
+                    self.assert_rebuilds(parsed, frame, IPv6)
 
     def test_cuts_on_their_own(self) -> None:
         """Cut and parsed with no enclosing length, quietly.
@@ -457,9 +477,6 @@ class NDRoundTripTests(NDCutMixin, unittest.TestCase):
 
 class NDMakeTests(unittest.TestCase):
     """Building Neighbor Discovery messages from fields."""
-
-    def setUp(self) -> None:
-        reimport_once_per_class(self)
 
     def make(self, type_: int, **body: 'object') -> bytes:
         from pcapkit.protocols.internet.icmpv6.protocol import ICMPv6
@@ -568,9 +585,6 @@ class NDMakeTests(unittest.TestCase):
 
 class NDRegistryTests(unittest.TestCase):
     """:func:`~pcapkit.foundation.registry.protocols.internet.register_icmpv6_option`."""
-
-    def setUp(self) -> None:
-        reimport_once_per_class(self)
 
     def test_a_registered_pair_reads_and_makes_the_option(self) -> None:
         from pcapkit.const.icmpv6.nd_option import NDOption

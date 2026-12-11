@@ -109,7 +109,9 @@ def _hello_frames(isn: int, src: 'tuple[Any, int]' = CLIENT, dst: 'tuple[Any, in
 class _Case(unittest.TestCase):
 
     def setUp(self) -> None:
-        reimport_once_per_class(self)
+        # Extracting resolves the descriptors in Extractor.__reassembly__ in place; a private
+        # import, put back on restore, keeps the shared ones lazy.
+        reimport_once_per_class(self, restore=True)
 
     def assertHello(self, packet: 'Any') -> None:  # pylint: disable=invalid-name
         """``packet`` is :data:`HELLO`, decoded down to its ``server_name``."""

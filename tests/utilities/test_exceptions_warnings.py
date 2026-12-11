@@ -5,7 +5,7 @@ import unittest
 import warnings as pywarnings
 from unittest import mock
 
-from tests._support import bootstrap_core_modules, reimport_once_per_class
+from tests._support import bootstrap_core_modules
 
 #: Test tier (#1958): exercises threading, locking or warning and exception hooks, which
 #: differ by interpreter.
@@ -14,8 +14,6 @@ __tier__ = 'ALL'
 
 class ExceptionsWarningsTests(unittest.TestCase):
     def setUp(self) -> None:
-        reimport_once_per_class(self)
-
         modules = bootstrap_core_modules()
         self.exceptions = modules['exceptions']
         self.warnings = modules['warnings']

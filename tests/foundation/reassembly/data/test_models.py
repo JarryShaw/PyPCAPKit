@@ -4,17 +4,12 @@ import importlib.util
 from ipaddress import ip_address
 import unittest
 
-from tests._support import reimport_once_per_class
-
 RUNTIME_DEPS = ('tbtrim', 'aenum', 'chardet', 'dictdumper')
 HAS_RUNTIME = all(importlib.util.find_spec(name) is not None for name in RUNTIME_DEPS)
 
 
 @unittest.skipUnless(HAS_RUNTIME, 'runtime dependencies not installed')
 class ReassemblyDataModelTests(unittest.TestCase):
-    def setUp(self) -> None:
-        reimport_once_per_class(self)
-
     def test_ip_data_models_and_package_aliases(self) -> None:
         from pcapkit.const.reg.transtype import TransType
         from pcapkit.foundation.reassembly.data import Completion, ReassemblyData
@@ -42,12 +37,13 @@ class ReassemblyDataModelTests(unittest.TestCase):
         self.assertEqual(datagram.conflict, ())
 
         buffer = Buffer(-1, bytearray(b'\x01'), [7], b'ip-header', bytearray(b'payload'), 1000.0, [],
-                        [(8, 15, True)])
+                        [(8, 15, True)], [(8, 7, b'payload')])
         self.assertIsInstance(buffer, Data_Buffer)
         self.assertEqual(buffer.index, [7])
         self.assertEqual(buffer.timestamp, 1000.0)
         self.assertEqual(buffer.conflict, [])
         self.assertEqual(buffer.extent, [(8, 15, True)])
+        self.assertEqual(buffer.fragment, [(8, 7, b'payload')])
 
         storage = ReassemblyData((datagram,), (), (), ())
         self.assertEqual(storage.ipv4, (datagram,))

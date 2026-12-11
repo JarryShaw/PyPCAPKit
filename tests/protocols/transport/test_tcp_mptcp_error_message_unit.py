@@ -36,7 +36,6 @@ from typing import TYPE_CHECKING
 
 import importlib.util
 
-from tests._support import reimport_once_per_class
 from tests.protocols.transport._mptcp import TCP_HEADER
 
 if TYPE_CHECKING:
@@ -96,16 +95,13 @@ def build_mptcp(*, syn: 'bool' = False, ack: 'bool' = False, **option: 'Any') ->
 
 @unittest.skipUnless(HAS_RUNTIME, 'runtime dependencies not installed')
 class TCPMPTCPErrorMessageUnitTests(unittest.TestCase):
-    def setUp(self) -> None:
-        reimport_once_per_class(self)
-
     def test_read_mptcp_join_message(self) -> None:
         """``_read_mptcp_join``'s fall-through, the message #649 was reported against.
 
         Reached by calling the dispatcher directly on a *parsed* flagless segment.
         The public read path cannot get here --
         :func:`~pcapkit.protocols.transport.tcp.schema.mptcp_data_selector`
-        rejects a flagless MP_JOIN with a ``FieldError`` before the dispatcher
+        rejects a flagless MP_JOIN with a ``ProtocolError`` before the dispatcher
         runs -- so the branch is latent, but latent only by virtue of a guard in
         a different file, and the string is still what a caller reaching it sees.
         The segment is parsed rather than having ``_flags`` written onto a bare

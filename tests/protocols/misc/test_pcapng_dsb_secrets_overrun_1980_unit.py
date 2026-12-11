@@ -10,8 +10,7 @@ block, as an Enhanced Packet Block's packet data is (#1405): the declared
 ``secrets_length`` is kept, a :class:`~pcapkit.utilities.warnings.ProtocolWarning`
 reports the overrun, and extraction carries on to the next block.
 
-:mod:`pcapkit` is imported inside each test, after
-:func:`~tests._support.reimport_once_per_class`.
+:mod:`pcapkit` is imported inside each test.
 
 """
 

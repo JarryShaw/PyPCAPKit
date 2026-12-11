@@ -50,7 +50,7 @@ import unittest
 import unittest.mock
 from typing import TYPE_CHECKING, NamedTuple
 
-from tests._support import bash_argv
+from tests._support import bash_argv, scale_timeout
 from tests.project.test_python_matrix_tiers_1633 import (EXPERIMENTAL_GUARD, EXPERIMENTAL_JOB, KTLO_GUARD,
                                                          KTLO_LEGS, LEG_KTLO, TITLE_KTLO, annotation_level,
                                                          is_experimental, is_ktlo, is_nonblocking, job,
@@ -179,7 +179,7 @@ COMPILEALL = re.compile(r'-m compileall\b(?:[^\n]*\\\n)*[^\n]*')
 #: tests. #1732: the tests' is GraalPy's unit tier less the round-trip sweeps, 88-113
 #: minutes (estimate) from the 26% its leg reached in 25 (job 115915976024). #3320: its
 #: 140-minute timeout is about 1.5 times the slowest part of jobs 140618765905-142489341260,
-#: 5335 s in job 141973529065.
+#: 5335 s in job 141973529065, with #3297's extra runs estimated.
 EXPERIMENTAL_CAPS = {'python': 5, 'install': 10, 'watcher-python': 1, 'watcher': 1, 'tests': 150}
 #: ``experimental``'s own ``timeout-minutes`` (#1732), and ``test``'s.
 EXPERIMENTAL_JOB_CAP = 170
@@ -401,7 +401,7 @@ def bash(script: 'str', env: 'dict[str, str]', cwd: 'pathlib.Path') -> 'subproce
     """``script`` as ``shell: bash`` runs it."""
     return subprocess.run(bash_argv('-eo', 'pipefail', '-c', script),
                           env=dict(os.environ, **env), cwd=cwd, capture_output=True, text=True,
-                          check=False, timeout=60)
+                          check=False, timeout=scale_timeout(60))
 
 
 class TestNoKTLOFailureTurnsAJobRed(unittest.TestCase):
@@ -617,7 +617,7 @@ class TestAKTLOFailureIsAWarning(unittest.TestCase):
             env['ANNOTATION_LEVEL'] = level
         return subprocess.run(bash_argv(str(self.tmp / 'engine-cell.sh'), py),
                               env=dict({k: v for k, v in os.environ.items() if k != 'ANNOTATION_LEVEL'}, **env),
-                              cwd=self.tmp, capture_output=True, text=True, check=False, timeout=60)
+                              cwd=self.tmp, capture_output=True, text=True, check=False, timeout=scale_timeout(60))
 
     def test_the_engine_ktlo_cell_warns(self) -> None:
         """A KTLO cell's step, and the cell script it runs, write no error; a supported cell's does."""

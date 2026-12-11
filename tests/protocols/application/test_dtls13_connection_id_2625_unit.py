@@ -123,9 +123,6 @@ def _cid_layers(proto: 'Any') -> 'tuple':
 class CaptureTests(unittest.TestCase):
     """The wolfSSL exchange reads as tshark reads it."""
 
-    def setUp(self) -> None:
-        reimport_once_per_class(self)
-
     def test_the_handshake_teaches_each_direction_its_id(self) -> None:
         from pcapkit.corekit.context import ContextRegistry
         from pcapkit.protocols.application.dtls.protocol import DTLSContext
@@ -223,9 +220,6 @@ class CaptureTests(unittest.TestCase):
 class InstanceMemoryTests(unittest.TestCase):
     """Learned connection IDs belong to one ``DTLSContext`` instance, as #2515 ruled."""
 
-    def setUp(self) -> None:
-        reimport_once_per_class(self)
-
     def _extract(self, datagrams: 'tuple', **kwargs: 'Any') -> 'Any':
         import pcapkit
 
@@ -261,7 +255,10 @@ class QuietRefusalTests(unittest.TestCase):
     """A record whose connection ID is unknown is ``Raw``, quietly, on dispatch (#2588)."""
 
     def setUp(self) -> None:
-        reimport_once_per_class(self)
+        # A loud error here installs pcapkit's hooks over the sentinels and saves
+        # them in ``pcapkit.utilities.exceptions``' ``_previous_*`` globals, so the
+        # class takes an import of its own and puts the earlier one back after it.
+        reimport_once_per_class(self, restore=True)
         # NOTE: Imported before the sentinels go in, since importing pcapkit
         # outside development mode installs tbtrim's hook itself.
         import pcapkit  # pylint: disable=import-outside-toplevel,unused-import
@@ -316,9 +313,6 @@ class QuietRefusalTests(unittest.TestCase):
 class LayoutTests(unittest.TestCase):
     """Each flag combination with ``C`` set, built as Figure 3 lays it out."""
 
-    def setUp(self) -> None:
-        reimport_once_per_class(self)
-
     def test_each_flag_combination_parses(self) -> None:
         from pcapkit.protocols.application.dtls.protocol import DTLS, DTLSContext
 
@@ -358,9 +352,6 @@ class LayoutTests(unittest.TestCase):
 
 class ResolutionTests(unittest.TestCase):
     """``DTLSContext.match`` finds a unified header's ID by the same rules as a ``tls12_cid`` one's."""
-
-    def setUp(self) -> None:
-        reimport_once_per_class(self)
 
     def test_a_learned_id_comes_before_cid_length(self) -> None:
         from pcapkit.protocols.application.dtls.protocol import DTLS, DTLSContext
@@ -444,9 +435,6 @@ class ResolutionTests(unittest.TestCase):
 class ChainTests(unittest.TestCase):
     """A unified-header record with a connection ID chains with the records sharing its datagram (#2535)."""
 
-    def setUp(self) -> None:
-        reimport_once_per_class(self)
-
     def test_records_either_side_of_one_are_further_layers(self) -> None:
         from pcapkit.protocols.application.dtls.protocol import DTLS, DTLSContext
 
@@ -482,9 +470,6 @@ class ChainTests(unittest.TestCase):
 
 class RoundTripTests(unittest.TestCase):
     """Byte-exact both ways: parse then rebuild, and make then parse."""
-
-    def setUp(self) -> None:
-        reimport_once_per_class(self)
 
     def test_parse_then_rebuild_is_byte_exact(self) -> None:
         from pcapkit.corekit.context import ContextRegistry

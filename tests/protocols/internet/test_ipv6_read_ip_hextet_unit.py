@@ -4,8 +4,6 @@ import importlib.util
 import unittest
 from unittest import mock
 
-from tests._support import reimport_once_per_class
-
 RUNTIME_DEPS = ('tbtrim', 'aenum', 'chardet', 'dictdumper')
 HAS_RUNTIME = all(importlib.util.find_spec(name) is not None for name in RUNTIME_DEPS)
 
@@ -13,9 +11,6 @@ HAS_RUNTIME = all(importlib.util.find_spec(name) is not None for name in RUNTIME
 @unittest.skipUnless(HAS_RUNTIME, 'runtime dependencies not installed')
 class IPv6ReadIPHextetUnitTests(unittest.TestCase):
     """GitHub issue #1094: the traffic class and flow label exclude the version nibble."""
-
-    def setUp(self) -> None:
-        reimport_once_per_class(self)
 
     def test_read_ip_hextet_splits_version_class_and_label(self) -> None:
         from pcapkit.protocols.internet.ipv6.protocol import IPv6

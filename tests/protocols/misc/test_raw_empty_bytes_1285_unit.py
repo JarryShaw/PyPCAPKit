@@ -7,22 +7,16 @@ is the end-of-stream signal, so it raised
 :exc:`~pcapkit.utilities.exceptions.StreamEOFError` while ``Raw(packet=b"")``
 worked.
 
-Classes are imported inside each test, after
-:func:`~tests._support.reimport_once_per_class`.
+Classes are imported inside each test.
 
 """
 
 import io
 import unittest
 
-from tests._support import reimport_once_per_class
-
 
 class TestRawEmptyBytes(unittest.TestCase):
     """Pin that both construction forms accept an empty payload."""
-
-    def setUp(self) -> None:
-        reimport_once_per_class(self)
 
     def test_empty_bytes_parse(self) -> None:
         from pcapkit.protocols.misc.raw.protocol import Raw

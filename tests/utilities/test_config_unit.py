@@ -29,7 +29,7 @@ import warnings
 from typing import TYPE_CHECKING
 from unittest import mock
 
-from tests._support import reimport_once_per_class
+from tests._support import reimport_once_per_class, scale_timeout
 from tests.foundation import _roundtrip as wire
 
 if TYPE_CHECKING:
@@ -63,7 +63,7 @@ MOVED = {
 VENDOR_NAMES = ('VENDOR_RETRY', 'CI_MODE', 'http_proxy', 'https_proxy')
 
 #: The public readers of :mod:`pcapkit.utilities.config`, which are not variables.
-READERS = frozenset({'read_limit', 'read_flag'})
+READERS = frozenset({'read_limit', 'read_flag', 'read_choice'})
 
 #: Every variable :mod:`pcapkit.utilities.config` declares, as
 #: ``(name, default, minimum, a phrase of its risk)``. Written out rather than
@@ -89,6 +89,12 @@ FLAGS = (
     ('CHECKSUM_COMPUTE', True),
 )
 
+#: Every choice :mod:`pcapkit.utilities.config` declares, unset by default, as
+#: ``(name, values, what unset means)`` (#3230: no engine mimicked by default).
+CHOICES = (
+    ('MIMIC', ('wireshark', 'dpkt', 'scapy'), 'every site follows its RFC'),
+)
+
 
 def options(nxt: int) -> bytes:
     """An 8-octet Destination Options header: Hdr Ext Len 0 and one PadN."""
@@ -111,7 +117,9 @@ class ReadingTests(unittest.TestCase):
     """How a variable's text becomes its value."""
 
     def setUp(self) -> None:
-        reimport_once_per_class(self)
+        # Reloads pcapkit.utilities.config, rebinding its functions and tables; a private
+        # import, put back on restore, keeps the shared module as shipped.
+        reimport_once_per_class(self, restore=True)
         from pcapkit.utilities import config
         from pcapkit.utilities.warnings import ConfigWarning
 
@@ -175,6 +183,32 @@ class ReadingTests(unittest.TestCase):
             self.assertIs(self.config.read_flag('TEST'), False)
         self.assertEqual([item.category for item in caught], [self.ConfigWarning])
 
+    def test_a_choice(self) -> None:
+        choices = ('alpha', 'beta')
+        for text, expected in (('alpha', 'alpha'), (' Beta\n', 'beta'), ('ALPHA', 'alpha')):
+            with self.subTest(text=text), environ(TEST=text), warnings.catch_warnings(record=True) as caught:
+                warnings.simplefilter('always')
+                self.assertEqual(self.config.read_choice('TEST', choices), expected)
+            self.assertEqual(caught, [])
+        self.assertIsNone(self.config.read_choice('TEST', choices))
+        for text, unset, meaning in (('gamma', None, ''), ('', None, ''), ('alpha beta', 'no-op', ' (no-op)')):
+            with self.subTest(text=text), environ(TEST=text), warnings.catch_warnings(record=True) as caught:
+                warnings.simplefilter('always')
+                self.assertIsNone(self.config.read_choice('TEST', choices, unset=unset))
+            self.assertEqual([item.category for item in caught], [self.ConfigWarning])
+            self.assertEqual(str(caught[0].message),
+                             f'PCAPKIT_TEST={text!r} is not one of alpha, beta; treating it as unset{meaning}')
+
+    def test_a_choice_not_in_lowercase_is_refused(self) -> None:
+        for choices in (('Alpha', 'beta'), ('alpha', 'BETA')):
+            with self.subTest(choices=choices), environ(TEST='alpha'), self.assertRaises(ValueError) as caught:
+                self.config.read_choice('TEST', choices)
+            self.assertEqual(str(caught.exception),
+                             f'PCAPKIT_TEST: choices must be in lowercase, got {", ".join(choices)}')
+        # NOTE: refused whether the variable is set or not, so a bad call fails on every import.
+        with self.assertRaises(ValueError):
+            self.config.read_choice('TEST', ('Alpha',))
+
     def test_both_flag_readers_strip_whitespace(self) -> None:
         from pcapkit.utilities import logging
 
@@ -220,7 +254,9 @@ class DeclarationTests(unittest.TestCase):
     """Each variable's name, default, minimum and risk, as :data:`DECLARED` writes them."""
 
     def setUp(self) -> None:
-        reimport_once_per_class(self)
+        # Reloads pcapkit.utilities.config, rebinding its functions and tables; a private
+        # import, put back on restore, keeps the shared module as shipped.
+        reimport_once_per_class(self, restore=True)
         from pcapkit.utilities import config
         from pcapkit.utilities.warnings import ConfigWarning
 
@@ -244,8 +280,20 @@ class DeclarationTests(unittest.TestCase):
                 importlib.reload(self.config)
 
     def test_the_table_names_every_variable(self) -> None:
-        names = {row[0] for row in DECLARED} | {row[0] for row in FLAGS}
+        names = {row[0] for row in DECLARED} | {row[0] for row in FLAGS} | {row[0] for row in CHOICES}
         self.assertEqual(names, set(self.config.__all__) - READERS)
+
+    def test_each_choice_default_and_values(self) -> None:
+        for name, values, unset in CHOICES:
+            with self.subTest(name=name):
+                self.assertEqual(self.load(name, None), (None, []))
+                for value in values:
+                    self.assertEqual(self.load(name, value), (value, []))
+                    self.assertEqual(self.load(name, f' {value.upper()} '), (value, []))
+                value, messages = self.load(name, 'maybe')
+                self.assertEqual((value, len(messages)), (None, 1), messages)
+                self.assertEqual(messages[0], f"PCAPKIT_{name}='maybe' is not one of {', '.join(values)}; "
+                                              f'treating it as unset ({unset})')
 
     def test_each_flag_default_and_both_values(self) -> None:
         for name, default in FLAGS:
@@ -292,9 +340,6 @@ class DeclarationTests(unittest.TestCase):
 
 class LayoutTests(unittest.TestCase):
     """Where the limits live, and what the module may import."""
-
-    def setUp(self) -> None:
-        reimport_once_per_class(self)
 
     def imports(self, path: 'pathlib.Path') -> 'set[str]':
         """Every :mod:`pcapkit` module ``path`` imports, at any level."""
@@ -352,7 +397,6 @@ class ReaderTests(unittest.TestCase):
     """Patching ``config.<NAME>`` reaches every reader of it."""
 
     def setUp(self) -> None:
-        reimport_once_per_class(self)
         from pcapkit.utilities import config
 
         self.config = config
@@ -597,7 +641,7 @@ def run(code: str, **values: str) -> 'subprocess.CompletedProcess[str]':
     env.update({f'PCAPKIT_{name}': value for name, value in values.items()})
     env['PYTHONPATH'] = os.pathsep.join(filter(None, [str(PACKAGE.parent), env.get('PYTHONPATH')]))
     return subprocess.run([sys.executable, '-c', code], cwd=PACKAGE.parent, env=env,  # nosec: B603
-                          capture_output=True, text=True, timeout=120, check=False)
+                          capture_output=True, text=True, timeout=scale_timeout(120), check=False)
 
 
 class ImportTimeTests(unittest.TestCase):

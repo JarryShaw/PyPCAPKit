@@ -9,8 +9,7 @@ past the width are dropped, by the parse itself. The data model keeps the
 Secrets Data octets as the block holds them, the schema keeps those past the
 fixed fields, and both rebuild byte for byte.
 
-:mod:`pcapkit` is imported inside each test, after
-:func:`~tests._support.reimport_once_per_class`.
+:mod:`pcapkit` is imported inside each test.
 
 """
 

@@ -72,6 +72,12 @@ jobs:
         with:
           python-version: ${{ steps.python-versions.outputs.latest }}
 
+      # #3404: the Scapy `dev` installs is the release .github/constraints.txt
+      # pins, as unit-tests.yml's step of the same name has it.
+      - name: Pin Scapy for pip
+        shell: bash
+        run: echo "PIP_CONSTRAINT=$GITHUB_WORKSPACE/.github/constraints.txt" >> "$GITHUB_ENV"
+
       # `.[all,dev]`: pylint and mypy resolve imports, and `dev` carries the
       # engines `all` leaves out (#910). pylint's `import-error` for `pypcap` and
       # `pypcapfile` (`python_version < '3.12'`) and `pcap-ct` (in no extra

@@ -10,7 +10,7 @@ present, and the frame rebuilds as exactly the octets read, from ``info`` and
 from ``info.to_dict()`` alike.
 
 Every case builds its own octets and reads no capture. Classes are imported
-inside each test, after :func:`~tests._support.reimport_once_per_class`.
+inside each test.
 
 """
 
@@ -19,7 +19,7 @@ import struct
 import unittest
 import warnings
 
-from tests._support import close_extractor, reimport_once_per_class
+from tests._support import close_extractor
 
 #: Test tier (#1958): a record whose claimed length runs towards the interpreter's size
 #: limit, which differs by implementation (sys.maxsize, #1963).
@@ -38,9 +38,6 @@ def _record(claim: 'int', packet: 'bytes' = PACKET) -> 'bytes':
 
 class TestFrameInclLenOverrun(unittest.TestCase):
     """Pin how a record whose ``incl_len`` runs past the data parses and rebuilds."""
-
-    def setUp(self) -> None:
-        reimport_once_per_class(self)
 
     def parse(self, octets: 'bytes') -> 'tuple[object, list[str]]':
         """The frame parsed from ``octets``, and the warnings it raised."""

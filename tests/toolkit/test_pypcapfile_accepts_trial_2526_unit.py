@@ -12,8 +12,7 @@ The parser reads its own header rather than a next layer, so setting
 ``beholding`` around it holds nothing, and the trial holds its own warnings.
 
 The answers are cached by octets, so each test clears the cache before it asks.
-:mod:`pcapkit` is imported inside each test, after
-:func:`~tests._support.reimport_once_per_class`.
+:mod:`pcapkit` is imported inside each test.
 
 """
 
@@ -22,7 +21,6 @@ import struct
 import unittest
 import warnings
 
-from tests._support import reimport_once_per_class
 from tests.utilities._harness import capture
 
 #: Test tier (#1958): exercises the warning machinery, which free-threaded
@@ -49,9 +47,6 @@ SECURITY_WARNING = 'IPv4: [OptNo 130] invalid format: remaining data'
 
 class TestAcceptsTrial(unittest.TestCase):
     """Pin that a rejected header reports nothing, and an accepted one does."""
-
-    def setUp(self) -> None:
-        reimport_once_per_class(self)
 
     def _ask(self, name: 'str', header: 'bytes',
              action: 'str' = 'always') -> 'tuple[bool, list[warnings.WarningMessage]]':

@@ -179,6 +179,13 @@ Running the Tests
    the suite's time (:issue:`1065`). Both live in :file:`tests/_support.py`; pass
    ``restore=True`` when the class must leave :data:`sys.modules` as it found it.
 
+   Most classes need no import of their own: they call nothing and run on the shared
+   import. A class needs one when it tests lazy module ``__getattr__`` behaviour or
+   state the import itself installs, or when it grows registries:
+   ``PackageGetattrTests`` in :file:`tests/const/test_const_apptype_lazy_1538_unit.py`
+   calls the helper, because its hooks must load app-type registries the shared
+   import already holds.
+
    A class whose tests each need their own import purges in ``setUp`` instead of
    calling the helper, and says why in a comment there: ``ConstEnumRegisterFallbackTests``
    in :file:`tests/const/test_const_enum_builtin_parity.py` does, because a lookup in
@@ -233,7 +240,10 @@ What each must bring in tests, on top of the fail-without-fix proof above:
        :file:`examples/generators/option_families/`. A registry map no family exercises
        takes a ``Family`` in that module's ``FAMILIES``, or a module of its own for a
        protocol without one, which ``test_every_option_registry_has_a_family``
-       enforces. Its cycle closes before it merges.
+       enforces. Its cycle closes before it merges. A code given a handler comes out
+       of the ledger named after its family's module, under
+       :file:`tests/protocols/undissected/codes/`, which fails until it does, and a new
+       family module takes a ledger of its own there (:issue:`3008`).
    * - a protocol
      - A unit-tier :file:`tests/protocols/<layer>/test_<name>_unit.py` that builds its
        own octets, asserts construct -> parse -> construct identity, and checks a parse
@@ -256,6 +266,10 @@ What each must bring in tests, on top of the fail-without-fix proof above:
        :file:`tests/const/census/`, in sorted order, or a module of its own there for a
        package without one; every const sweep compares what it finds against the
        census, and names a registry it lacks.
+       A protocol landing a placeholder under
+       :file:`pcapkit/protocols/*/NotImplemented/` deletes the placeholder with its
+       module under :file:`tests/protocols/undissected/stubs/`, which fails while
+       both stay.
    * - a dumper
      - Unit tests under :file:`tests/dumpkit/` asserting the output exactly, and a case
        in :file:`tests/integration/test_output_formats.py` for the file that lands on

@@ -82,7 +82,9 @@ def _spy(cls: type) -> 'Iterator[list[dict[str, Any]]]':
 class _Case(unittest.TestCase):
 
     def setUp(self) -> None:
-        reimport_once_per_class(self)
+        # Extracting resolves the descriptors in Extractor.__reassembly__ in place; a private
+        # import, put back on restore, keeps the shared ones lazy.
+        reimport_once_per_class(self, restore=True)
 
     def reassembled(self, kind: str, frames: 'list[bytes]', **kwargs: 'Any') -> 'list[tuple[str, Any]]':
         """Each container's name, and its one ``kind`` datagram."""

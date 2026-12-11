@@ -16,7 +16,7 @@ which takes the same few steps in each:
 * :func:`defined_crawlers` -- every crawler defined under :file:`pcapkit/vendor/`.
 
 It is deliberately not named ``test_*``, and it imports :mod:`pcapkit` only when a
-test calls it, after :func:`tests._support.reimport_once_per_class`.
+test calls it.
 
 """
 from __future__ import annotations

@@ -114,12 +114,21 @@ exceptions:
 * Octets that open no whole record stay raw, with no error: an unsupported
   content type, a legacy version outside ``0xFExx``, a header cut short, a
   length past the end of the datagram or past the RFCs' bound (``2 ** 14 +
-  2048``, or ``2 ** 14 + 256`` for a unified header), or a connection ID whose
-  length is not known, which leaves the record's end unknown.
+  2048``, or 16 to ``2 ** 14 + 256`` for a unified header), or a connection ID
+  whose length is not known, which leaves the record's end unknown.
 * A parse told to stop at DTLS (``protocol='DTLS'`` or ``layer='Application'``)
   keeps the rest of the datagram raw.
 * Each record is a layer, so :data:`~pcapkit.utilities.config.FRAME_LAYER_LIMIT`
   bounds how many are dissected.
+
+A record read as DTLS that breaks a format or value rule warns and is read on,
+and a construction refuses it, as for
+:class:`~pcapkit.protocols.application.tls.protocol.TLS` (:issue:`3234`): those
+rules, with ``2 ** 14 + 256`` in a DTLS 1.3 record, and a unified header's
+ciphertext of under 16 or over ``2 ** 14 + 256`` octets (:rfc:`9147#section-4`,
+:rfc:`9147#section-4.2.3`). :ref:`mimic-mode-dtls`, and :ref:`SSL's Mimic Mode
+<mimic-mode-ssl>` for the rules TLS shares, have what each
+:envvar:`PCAPKIT_MIMIC` value does instead.
 
 Known Limitations
 -----------------
@@ -146,6 +155,13 @@ its sequence number is header-protected, so the values it reports are the
 ones on the wire.
 
 .. versionadded:: 1.6.0
+
+.. versionchanged:: 1.10.0
+
+   A record read as DTLS that breaks a format or value rule warns and is read
+   on, and a construction refuses it; one past its length bound, or a unified
+   header's ciphertext under 16 octets, was refused, and the others were read
+   silently (:issue:`3272`).
 
 .. raw:: html
 
@@ -194,6 +210,49 @@ ones on the wire.
    .. automethod:: protocol
    .. automethod:: register
    .. automethod:: match
+
+.. _mimic-mode-dtls:
+
+Mimic Mode
+----------
+
+Under :envvar:`PCAPKIT_MIMIC`, each site below follows the engine it names,
+by the rules on :ref:`Engine Support <mimic-mode>`.
+
+.. list-table::
+   :header-rows: 1
+   :widths: 26 14 60
+   :merge-leading:
+
+   * - Site
+     - Value
+     - Behaviour
+   * - DTLS unified-header and ``tls12_cid`` records, :meth:`DTLS.read
+       <pcapkit.protocols.application.dtls.protocol.DTLS.read>`
+     - unset
+     - a unified header's ciphertext under 16 octets
+       (:rfc:`9147#section-4.2.3`) or over ``2 ** 14 + 256``
+       (:rfc:`9147#section-4`), or a ``tls12_cid`` record past
+       ``2 ** 14 + 2048`` (:rfc:`9146#section-4`), warns on a parse and is
+       refused on a construction; a header after another record opens none
+       past them
+   * -
+     - ``wireshark``
+     - a unified header's is read and built silently, as
+       ``dissect_dtls13_record`` reads its ciphertext of any length,
+       ``dtls13_setup_keys`` declining to decrypt a short one; a ``tls12_cid``
+       record's is as unset, as ``dissect_dtls_record`` flags it through
+       ``ssl_check_record_length`` (:file:`dissectors/packet-dtls.c`,
+       :issue:`3316`)
+   * -
+     - ``dpkt``
+     - as unset, since DPKT has no DTLS dissector: ``UDP`` keeps a datagram's
+       payload as octets (:file:`dpkt/udp.py`)
+   * -
+     - ``scapy``
+     - as unset, since Scapy has no DTLS layer: ``Packet.guess_payload_class``
+       finds no binding for its port and reads the payload as ``Raw``
+       (:file:`scapy/packet.py`)
 
 Header Schema
 -------------

@@ -32,8 +32,8 @@ import warnings
 from typing import TYPE_CHECKING
 from unittest import mock
 
-from tests._support import (PCAPNG_GENERATOR, close_extractor, reimport_once_per_class, sample_path,
-                            skip_if_stand_in)
+from tests._support import (HAS_DPKT, HAS_SCAPY, PCAPNG_GENERATOR, close_extractor, reimport_once_per_class,
+                            sample_path, skip_if_stand_in)
 
 if TYPE_CHECKING:
     from typing import Any
@@ -44,8 +44,6 @@ __tier__ = 'ALL'
 
 HAS_RUNTIME = all(importlib.util.find_spec(name) is not None
                   for name in ('tbtrim', 'aenum', 'chardet', 'dictdumper'))
-HAS_DPKT = importlib.util.find_spec('dpkt') is not None
-HAS_SCAPY = importlib.util.find_spec('scapy') is not None
 ENGINES = tuple(name for name, present in (('dpkt', HAS_DPKT), ('scapy', HAS_SCAPY)) if present)
 
 #: Captures with at least one TCP flow, one per link layer and container.
@@ -174,7 +172,9 @@ class EnginePCAPTraceTests(unittest.TestCase):
     """Each engine writes a traced flow as a PCAP file of the flow's captured records."""
 
     def setUp(self) -> None:
-        reimport_once_per_class(self)
+        # Extracting resolves the descriptors in Extractor.__traceflow__ in place; a private
+        # import, put back on restore, keeps the shared ones lazy.
+        reimport_once_per_class(self, restore=True)
         tmp = tempfile.TemporaryDirectory()  # pylint: disable=consider-using-with
         self.addCleanup(tmp.cleanup)
         self.tmp = tmp.name

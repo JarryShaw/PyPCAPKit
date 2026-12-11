@@ -19,8 +19,9 @@ Asserted over :file:`.github/workflows/create-release.yml`:
   ``action-gh-release`` names it as ``target_commitish`` only on
   ``workflow_run``, where it creates the tag;
 * ``pypi`` and ``conda`` attach files with ``gh release upload``, not
-  ``action-gh-release``, whose every upload calls Update a release, where
-  GitHub re-checks that target; a file already on the release is left alone
+  ``action-gh-release``: ``gh`` never calls Update a release, where GitHub
+  re-checks that target, and the action at 3.0.5 skips it only on a run that
+  changes no release metadata. A file already on the release is left alone
   (#1640) unless its asset is not ``uploaded``, which is deleted and uploaded
   again. Their shared script runs against a stand-in ``gh``;
 * :file:`cron-conda.yml`'s ``conda-dist`` updates the release only once it is
@@ -308,16 +309,17 @@ class TestEveryReleaseTagIsCreatedAtTheRunSha(WorkflowMixin, unittest.TestCase):
                 if step.get('uses', '').startswith('softprops/action-gh-release@')]
 
     def test_only_github_runs_the_release_action(self) -> None:
-        """Guards against ``pypi`` and ``conda`` uploading with it, which re-checks the target.
+        """Guards against ``pypi`` and ``conda`` uploading with it, which can re-check the target.
 
-        ``action-gh-release`` 3.0.4 calls Update a release on an existing
-        release before uploading anything (``release`` in ``src/github.ts``), passing
-        the release's own ``target_commitish`` when the input is unset, and
-        GitHub's REST docs apply the workflow-file rule there to "the new value
-        of target_commitish if you are changing it, otherwise the existing
-        target". On ``workflow_run`` that target is ``github.sha``, so by the
-        docs a workflow change reaching ``main`` after ``github`` ran fails such
-        an upload after PyPI and anaconda.org have published.
+        On an existing release, ``action-gh-release`` 3.0.5 calls Update a release
+        before uploading anything unless the run changes none of its metadata
+        (``release`` in ``src/github.ts``), and sends the target only when it
+        changes (``updateRelease``). GitHub's REST docs apply the workflow-file
+        rule there to "the new value of target_commitish if you are changing it,
+        otherwise the existing target", so a target left out is checked too. On
+        ``workflow_run`` that target is ``github.sha``, so by the docs a workflow
+        change reaching ``main`` after ``github`` ran fails an upload whose step
+        updates the release, after PyPI and anaconda.org have published.
         """
         self.assertEqual([(job, label(step)) for job, step in self.releases()], [('github', 'Create Release')])
 
@@ -348,8 +350,9 @@ class TestEveryReleaseTagIsCreatedAtTheRunSha(WorkflowMixin, unittest.TestCase):
             with self.subTest(status=status):
                 self.assertIn(status, step['run'])
         # A final release is created as a draft and published by Update a release
-        # in the same step (``createRelease`` in ``src/github.ts``); a re-run would
-        # find a draft left behind and keep its target (``release``).
+        # in the same step (``createRelease`` and ``finalizeRelease`` in
+        # ``src/github.ts``); a re-run would find a draft left behind and keep its
+        # target (``release``).
         self.assertIn('delete any draft release', step['run'])
         self.assertGreater(self.index('github', EXPLAIN_STEP),
                            self.steps['github'].index(next(
@@ -387,7 +390,7 @@ class TestTheReleaseAppToken(WorkflowMixin, unittest.TestCase):
         self.assertEqual(self.index('github', MINT_STEP) + 1, self.steps['github'].index(self.create_release()))
 
     def test_only_create_release_spends_it(self) -> None:
-        """The ``token:`` input, with no ``env:`` beside it: 3.0.4's ``parseToken``
+        """The ``token:`` input, with no ``env:`` beside it: 3.0.5's ``parseToken``
         prefers a non-empty ``INPUT_TOKEN`` and falls back to ``GITHUB_TOKEN``
         (``src/util.ts``), so an ``env:`` token would only ever be a
         second credential handed to the action."""
@@ -1628,7 +1631,7 @@ class TestTheUploadScript(WorkflowMixin, unittest.TestCase):
 
     def test_a_pattern_matching_nothing_fails(self) -> None:
         """Unlike the action, which only warns: ``fail_on_unmatched_files``
-        is unset here, so 3.0.4's ``run`` in ``src/run.ts`` logs "🤔 Pattern '…' does
+        is unset here, so 3.0.5's ``run`` in ``src/run.ts`` logs "🤔 Pattern '…' does
         not match any files." and carries on."""
         self.published()
         result = self.upload('pypi')
@@ -1638,7 +1641,7 @@ class TestTheUploadScript(WorkflowMixin, unittest.TestCase):
 
     def test_a_missing_release_fails_before_any_upload(self) -> None:
         """Unlike the action, which makes one: with no release for the tag,
-        3.0.4 calls ``createRelease`` (from ``release`` in ``src/github.ts``) with
+        3.0.5 calls ``createRelease`` (from ``release`` in ``src/github.ts``) with
         no notes and ``target_commitish`` unset (``parseConfig`` in ``src/util.ts``), which
         Create a release defaults to "the repository's default branch". Making
         the release is ``github``'s job, at the run's commit."""
@@ -1691,8 +1694,9 @@ class TestCondaUpdateNeverMakesTheRelease(CondaDistMixin, unittest.TestCase):
     (``omitDraftDuringUpdate``, through ``CoreInputs.updatedDraft`` in
     ``src/Inputs.ts``) but is retargeted at ``commit``; Create Release's
     ``workflow_run`` run finds the draft and resets its target to the run's sha
-    (``action-gh-release`` 3.0.4's ``release`` and ``findTagFromReleases`` in
-    ``src/github.ts``), so skipping a draft is a precaution against retargeting
+    (``action-gh-release`` 3.0.5's ``release``, ``findTagFromReleases`` and
+    ``updateRelease`` in ``src/github.ts``, which sends a target that differs
+    from the release's), so skipping a draft is a precaution against retargeting
     a release Create Release owns. On an existing release it calls Update a
     release with ``target_commitish: commit`` (``Action.updateRelease`` in
     ``src/Action.ts``, ``GithubReleases.update`` in ``src/Releases.ts``), and

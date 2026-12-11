@@ -30,7 +30,7 @@ import unittest
 from typing import TYPE_CHECKING
 from unittest import mock
 
-from tests._support import reimport_once_per_class
+from tests._support import scale_timeout
 from tests._tiers import ROOT
 
 if TYPE_CHECKING:
@@ -153,9 +153,6 @@ def lost() -> 'Capture':
 class LostExitStatusTests(unittest.TestCase):
     """:meth:`PyShark.close` absorbs a lost exit status, and nothing else."""
 
-    def setUp(self) -> None:
-        reimport_once_per_class(self)
-
     def close(self, capture: 'Capture') -> 'Optional[Exception]':
         """Close ``capture`` through the engine; what it raised, if anything."""
         closing = engine(capture)
@@ -258,6 +255,7 @@ class LostExitStatusTests(unittest.TestCase):
 REAL_POLL_CHILD = '''\
 import asyncio, json, logging, os, re, subprocess, sys, warnings
 sys.path.insert(0, sys.argv[1])
+from tests._support import scale_timeout
 from tests.foundation.engines.test_pyshark_lost_exit_status_2633_unit import (
     Capture, engine, stand_in_pyshark)
 
@@ -287,7 +285,7 @@ async def run(code):
     os.waitid(os.P_PID, process.pid, os.WEXITED | os.WNOWAIT)  # exited, not yet reaped
     # reap it as the poll in Popen.send_signal does under asyncio's kill (gh-87744)
     process._transport.get_extra_info('subprocess').poll()
-    await asyncio.wait_for(process.wait(), 60)
+    await asyncio.wait_for(process.wait(), scale_timeout(60))
     return process
 
 
@@ -322,7 +320,7 @@ class RealPollTests(unittest.TestCase):
 
     def test_a_real_lost_exit_status(self) -> None:
         child = subprocess.run([sys.executable, '-c', REAL_POLL_CHILD, str(ROOT)],
-                               capture_output=True, text=True, timeout=120, check=False)
+                               capture_output=True, text=True, timeout=scale_timeout(120), check=False)
         self.assertEqual(child.returncode, 0, child.stderr)
         clean, failed = (json.loads(line) for line in child.stdout.splitlines()
                          if line.startswith('{'))

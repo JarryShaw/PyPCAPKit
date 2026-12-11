@@ -19,7 +19,7 @@ of the three versions define falls back to
 (:rfc:`3376#section-7.1`).
 
 Every case builds its own octets in memory and reads no capture. Classes are
-imported inside each test, after :func:`~tests._support.reimport_once_per_class`,
+imported inside each test,
 not at module load, so that they belong to the :mod:`pcapkit` import that is
 live when the test runs.
 
@@ -31,8 +31,7 @@ import io
 import ipaddress
 import unittest
 import warnings
-
-from tests._support import reimport_once_per_class
+from unittest import mock
 
 #: Test tier (#1958): hand-picked round-trip cases, not a sweep.
 __tier__ = 'ALL'
@@ -173,9 +172,6 @@ IGMP_QUERY_10_OCTETS = igmp_query(100, b'\x00\x00')
 
 class IGMPRoundTripTests(unittest.TestCase):
     """Pin IGMP parsing and rebuild for every message type all three versions define."""
-
-    def setUp(self) -> None:
-        reimport_once_per_class(self)
 
     def test_from_data_rebuilds_byte_for_byte(self) -> None:
         for name, (packet, version) in {**IGMP_PACKETS, **IGMPV3_PACKETS}.items():
@@ -323,9 +319,6 @@ class IGMPReadTests(unittest.TestCase):
     including the one ambiguous message length (#2439, #2448).
     """
 
-    def setUp(self) -> None:
-        reimport_once_per_class(self)
-
     def test_alias_names_the_version_read(self) -> None:
         """``alias`` follows the concrete class, and each concrete class is an
         instance of the :class:`~pcapkit.protocols.internet.igmp.protocol.IGMP` base.
@@ -408,9 +401,6 @@ class IGMPReadTests(unittest.TestCase):
 class IGMPVersionedClassTests(unittest.TestCase):
     """The concrete IGMPv1, IGMPv2 and IGMPv3 classes, and the abstract base
     they share."""
-
-    def setUp(self) -> None:
-        reimport_once_per_class(self)
 
     def test_base_is_abstract(self) -> None:
         """The base stays abstract; constructing it gives the version class (#2574)."""
@@ -636,9 +626,6 @@ class IGMPVersionedClassTests(unittest.TestCase):
 class IGMPUnitTests(unittest.TestCase):
     """Lower-level unit coverage, mirroring the AH/IPX unit tests."""
 
-    def setUp(self) -> None:
-        reimport_once_per_class(self)
-
     def test_igmp_index_length_and_name(self) -> None:
         from pcapkit.const.reg.transtype import TransType
         from pcapkit.protocols.internet.igmp.protocol import IGMP
@@ -765,9 +752,6 @@ class IGMPv3MaxRespCodeTests(unittest.TestCase):
 
     """
 
-    def setUp(self) -> None:
-        reimport_once_per_class(self)
-
     def test_0x8c_decodes_to_22_point_4_seconds(self) -> None:
         """Hand computation for code ``0x8c`` (``0b1000_1100``):
 
@@ -881,9 +865,6 @@ class IGMPv3MaxRespCodeTests(unittest.TestCase):
 class IGMPv3QueryTests(unittest.TestCase):
     """IGMPv3 Membership Query source-list extension (:rfc:`3376#section-4.1`)."""
 
-    def setUp(self) -> None:
-        reimport_once_per_class(self)
-
     def test_general_query_with_no_sources_round_trips(self) -> None:
         from pcapkit.protocols.internet.igmpv3.protocol import IGMPv3
 
@@ -983,9 +964,6 @@ class IGMPv3QueryTests(unittest.TestCase):
 class IGMPv3ReportTests(unittest.TestCase):
     """IGMPv3 Membership Report group-record list (:rfc:`3376#section-4.2`)."""
 
-    def setUp(self) -> None:
-        reimport_once_per_class(self)
-
     def test_report_with_no_group_records_round_trips(self) -> None:
         from pcapkit.const.igmp.type import Type
         from pcapkit.protocols.internet.igmpv3.protocol import IGMPv3
@@ -1078,9 +1056,9 @@ class IGMPv3ReportTests(unittest.TestCase):
     def test_additional_data_after_the_last_record_is_kept_as_payload(self) -> None:
         """:rfc:`3376#section-4.2.11` permits octets past the last group
         record ("Additional Data"). :attr:`~pcapkit.protocols.internet.igmpv3.schema.Report.records`
-        reads to the end of the message, since a count field cannot bound it
-        in octets, so those octets are trimmed back out and kept as this
-        message's trailing payload rather than read as a further record.
+        ends at the records Number of Group Records counts, so those octets
+        are kept as this message's trailing payload rather than read as a
+        further record (#3452).
         """
         from pcapkit.protocols.internet.igmpv3.protocol import IGMPv3
         from pcapkit.protocols.misc.raw.protocol import Raw
@@ -1155,9 +1133,6 @@ class IGMPv3TruncatedReportTests(unittest.TestCase):
     records past the data read as zeros (#2686). Each datagram's IPv4 header
     declares the whole Report, so the IGMP layer is handed fewer octets than its
     length."""
-
-    def setUp(self) -> None:
-        reimport_once_per_class(self)
 
     def parse_cut(self, packet: 'bytes', keep: 'int'):
         """Parse ``packet`` inside an IPv4 datagram cut to ``keep`` octets of it."""
@@ -1305,9 +1280,6 @@ class IGMPv3DirectCutTests(unittest.TestCase):
     the body, after the octets it holds, wherever the data ends inside a field
     or before the records a Report counts (#2711)."""
 
-    def setUp(self) -> None:
-        reimport_once_per_class(self)
-
     def parse(self, raw: 'bytes'):
         """Parse ``raw`` with the IGMPv3 class, its length as the message's."""
         from pcapkit.protocols.internet.igmpv3.protocol import IGMPv3
@@ -1405,9 +1377,6 @@ class IGMPv3RecordCountTests(unittest.TestCase):
         {'record_type': 2, 'multicast_address': '239.2.2.2'},
     )
 
-    def setUp(self) -> None:
-        reimport_once_per_class(self)
-
     def test_a_count_the_records_or_the_field_cannot_carry_is_refused(self) -> None:
         import re
 
@@ -1432,22 +1401,27 @@ class IGMPv3RecordCountTests(unittest.TestCase):
     def test_a_count_from_the_records_to_the_field_maximum_is_written(self) -> None:
         from pcapkit.const.igmp.type import Type
         from pcapkit.protocols.internet.igmpv3.protocol import IGMPv3
+        from pcapkit.utilities import config
 
         records = igmpv3_group_record(1, '239.1.1.1') + igmpv3_group_record(2, '239.2.2.2')
         for count, wire in ((None, 2), (2, 2), (3, 3), (0xFFFF, 0xFFFF)):
-            with self.subTest(count=count):
+            # a fresh Report is refused Additional Data unless built as Scapy builds it (#3452)
+            with self.subTest(count=count), mock.patch.object(config, 'MIMIC', 'scapy'):
                 built = IGMPv3.from_fields(type=Type.IGMPv3_Membership_Report, records=self.RECORDS,
                                            num_group_records=count, payload=b'XYZW').data
                 self.assertEqual(built[6:8], wire.to_bytes(2, 'big'))
                 self.assertEqual(built[8:], records + b'XYZW')
+            # and one past the records built only as Scapy builds it (#3458)
+            with self.subTest(count=count, payload=False), mock.patch.object(config, 'MIMIC',
+                                                                             'scapy' if wire > 2 else None):
+                built = IGMPv3.from_fields(type=Type.IGMPv3_Membership_Report, records=self.RECORDS,
+                                           num_group_records=count).data
+                self.assertEqual((built[6:8], built[8:]), (wire.to_bytes(2, 'big'), records))
 
 
 class IGMPDispatchTests(unittest.TestCase):
     """The IP protocol 2 registry entry is the abstract base, which picks the
     version class per message (#2439, #2448)."""
-
-    def setUp(self) -> None:
-        reimport_once_per_class(self)
 
     def test_registry_entry_is_the_abstract_base(self) -> None:
         from pcapkit.const.reg.transtype import TransType
@@ -1696,9 +1670,6 @@ class IGMPSelectorTests(unittest.TestCase):
 
     #: Every IGMP selector: the family name, then each version's registry key.
     SELECTORS = ('IGMP', 'IGMPv1', 'IGMPv2', 'IGMPv3')
-
-    def setUp(self) -> None:
-        reimport_once_per_class(self)
 
     @staticmethod
     def parse(packet: 'bytes'):

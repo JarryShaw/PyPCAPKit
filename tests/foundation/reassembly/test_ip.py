@@ -4,8 +4,6 @@ import importlib.util
 from ipaddress import ip_address
 import unittest
 
-from tests._support import reimport_once_per_class
-
 #: Test tier (#1958): the representative smoke slice for its package's main parse and
 #: build paths.
 __tier__ = 'ALL'
@@ -16,9 +14,6 @@ HAS_RUNTIME = all(importlib.util.find_spec(name) is not None for name in RUNTIME
 
 @unittest.skipUnless(HAS_RUNTIME, 'runtime dependencies not installed')
 class IPReassemblyTests(unittest.TestCase):
-    def setUp(self) -> None:
-        reimport_once_per_class(self)
-
     def _packet(self, *, num: int, fo: int, mf: bool, payload: bytes,
                 header: bytes = b'ip-header', timestamp: float = 1000.0, ident: int = 42):
         from pcapkit.const.reg.transtype import TransType
@@ -61,14 +56,12 @@ class IPReassemblyTests(unittest.TestCase):
         self.assertEqual(Analyzer.calls, [(TransType.UDP, b'abcdefghijkl')])
         self.assertEqual(reasm.count, 1)
 
+        # a datagram with fragment offset zero and MF clear is no fragment (#2961)
         single = TestIP()
         single(self._packet(num=3, fo=0, mf=False, payload=b'whole', header=b'whole-header'))
-        datagram, = single.datagram
-        self.assertTrue(datagram.completed)
-        self.assertEqual(datagram.header, b'whole-header')
-        self.assertEqual(datagram.payload, b'whole')
+        self.assertEqual(single.datagram, ())
 
-    def test_non_fragment_flushes_pending_incomplete_datagram_without_padding(self) -> None:
+    def test_non_fragment_leaves_pending_incomplete_datagram_unpadded(self) -> None:
         from pcapkit.const.reg.transtype import TransType
         from pcapkit.foundation.reassembly.ip.data import Buffer
         from pcapkit.foundation.reassembly.ip.reassembly import IP
@@ -88,19 +81,16 @@ class IPReassemblyTests(unittest.TestCase):
         reasm(self._packet(num=1, fo=0, mf=True, payload=b'abcdefgh'))
         reasm(self._packet(num=2, fo=0, mf=False, payload=b'ignored', header=b'fresh'))
 
-        # the flushed datagram is reported incomplete, and the unfragmented one
-        # after it on its own (#2270)
-        datagram, single = reasm.datagram
+        # the unfragmented datagram releases the pending one, reported incomplete,
+        # and is not reported itself (#2961, #3231)
+        self.assertEqual(reasm._buffer, {})
+        datagram, = reasm.datagram
         self.assertFalse(datagram.completed)
         self.assertEqual(datagram.index, (1,))
         self.assertEqual(datagram.header, b'ip-header')
         self.assertEqual(datagram.payload, (b'abcdefgh',))
         self.assertIsNone(datagram.packet)
-        self.assertTrue(single.completed)
-        self.assertEqual(single.index, (2,))
-        self.assertEqual(single.header, b'fresh')
-        self.assertEqual(single.payload, b'ignored')
-        self.assertEqual(len(callback_calls), 2)
+        self.assertEqual(len(callback_calls), 1)
 
         pending = TestIP()
         pending(self._packet(num=3, fo=8, mf=True, payload=b'ijkl', header=b'ignored'))
@@ -114,7 +104,7 @@ class IPReassemblyTests(unittest.TestCase):
         src = ip_address('192.0.2.1')
         dst = ip_address('198.51.100.2')
         datagram, = empty.submit(
-            Buffer(-1, bytearray(b'\x00\x00'), [], b'', bytearray(b''), 1000.0, [], []),
+            Buffer(-1, bytearray(b'\x00\x00'), [], b'', bytearray(b''), 1000.0, [], [], []),
             bufid=(src, dst, 42, TransType.UDP),
         )
         self.assertFalse(datagram.completed)
@@ -135,9 +125,6 @@ class IPOverlapConflictTests(unittest.TestCase):
     overwrite disagreed with what was already there.
 
     """
-
-    def setUp(self) -> None:
-        reimport_once_per_class(self)
 
     def _packet(self, *, num: int, fo: int, mf: bool, payload: bytes,
                 header: bytes = b'ip-header', timestamp: float = 1000.0, ident: int = 42):
@@ -350,24 +337,16 @@ class IPOverlapConflictTests(unittest.TestCase):
 class DeferredAnalysisTests(unittest.TestCase):
     """``Datagram.packet`` is analysed on first read, not at submit time.
 
-    The analysis is a second full parse of the reassembled payload, and a
-    datagram is submitted for *every* frame -- ``pcapkit/toolkit/pcap.py``
-    dismisses an IPv4 frame only when its **DF** flag is set, so a frame with
-    ``DF=0, MF=0, FO=0`` is not fragmented in any sense and still arrives here.
-    On ``http.pcap``, which holds no fragments at all, analysing at submit time
-    means 1117 re-parses per extraction, measured at 86% of the cost of IP
-    reassembly.
+    The analysis is a second full parse of the reassembled payload, so it runs
+    only for a caller that reads it.
 
     What a caller sees must not change, which is why the assertions below are
     about *when* the analyser runs and not only about what it returns.
 
     """
 
-    def setUp(self) -> None:
-        reimport_once_per_class(self)
-
     def _reassemble(self, *, calls: 'list'):
-        """One complete, unfragmented datagram, and the analyser's call log."""
+        """One complete datagram of two fragments, and the analyser's call log."""
         from pcapkit.const.reg.transtype import TransType
         from pcapkit.foundation.reassembly.ip.data import Packet
         from pcapkit.foundation.reassembly.ip.reassembly import IP
@@ -384,8 +363,10 @@ class DeferredAnalysisTests(unittest.TestCase):
         src = ip_address('192.0.2.1')
         dst = ip_address('198.51.100.2')
         reasm = TestIP()
-        reasm(Packet((src, dst, 42, TransType.UDP), 1, 0, 20, False, 25,
-                     b'ip-header', bytearray(b'hello'), 1000.0))
+        reasm(Packet((src, dst, 42, TransType.UDP), 1, 0, 20, True, 28,
+                     b'ip-header', bytearray(b'hello, w'), 1000.0))
+        reasm(Packet((src, dst, 42, TransType.UDP), 2, 8, 20, False, 24,
+                     b'ip-header', bytearray(b'orld'), 1000.0))
         datagram, = reasm.datagram
         return datagram
 
@@ -396,7 +377,7 @@ class DeferredAnalysisTests(unittest.TestCase):
         # the datagram is complete and its payload is there, but nothing has been
         # parsed -- which is the whole point
         self.assertTrue(datagram.completed)
-        self.assertEqual(datagram.payload, b'hello')
+        self.assertEqual(datagram.payload, b'hello, world')
         self.assertEqual(calls, [])
 
     def test_reading_packet_analyses_once_and_keeps_the_result(self) -> None:
@@ -404,7 +385,7 @@ class DeferredAnalysisTests(unittest.TestCase):
         datagram = self._reassemble(calls=calls)
 
         first = datagram.packet
-        self.assertEqual(first, {'proto': datagram.id.proto, 'payload': b'hello'})
+        self.assertEqual(first, {'proto': datagram.id.proto, 'payload': b'hello, world'})
         self.assertEqual(len(calls), 1)
 
         # a second read must not re-parse, and must be the same object rather
@@ -432,13 +413,13 @@ class DeferredAnalysisTests(unittest.TestCase):
                 self.assertIn('packet', datagram.keys())
                 self.assertEqual(calls, [])
 
-                expected = {'proto': datagram.id.proto, 'payload': b'hello'}
+                expected = {'proto': datagram.id.proto, 'payload': b'hello, world'}
                 if reader == 'to_dict':
                     self.assertEqual(datagram.to_dict()['packet'], expected)
                 elif reader == 'str':
-                    self.assertIn("'payload': b'hello'", str(datagram))
+                    self.assertIn("'payload': b'hello, world'", str(datagram))
                 elif reader == 'repr':
-                    self.assertIn("'payload': b'hello'", repr(datagram))
+                    self.assertIn("'payload': b'hello, world'", repr(datagram))
                 elif reader == 'getitem':
                     self.assertEqual(datagram['packet'], expected)
                 elif reader == 'get':
