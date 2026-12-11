@@ -21,8 +21,7 @@ parsed holding nothing. Holding leaves the warnings filters and every
 ``__warningregistry__`` alone, lets a :exc:`BaseException` through untouched, and
 survives a block left out of order.
 
-:mod:`pcapkit` is imported inside each test, after
-:func:`~tests._support.reimport_once_per_class`.
+:mod:`pcapkit` is imported inside each test.
 
 """
 
@@ -34,7 +33,6 @@ import unittest.mock
 import warnings
 from typing import TYPE_CHECKING
 
-from tests._support import reimport_once_per_class
 from tests.utilities import _unrelated_warning
 from tests.utilities._harness import capture
 
@@ -119,9 +117,6 @@ def _pcapng(endian: 'str', type_: 'int') -> 'tuple[bytes, bytes]':
 
 class TestTrialParseWarnings(unittest.TestCase):
     """Pin that a next layer replaced by ``Raw`` reports nothing, and a kept one does."""
-
-    def setUp(self) -> None:
-        reimport_once_per_class(self)
 
     def _schema(self, caught: 'list[warnings.WarningMessage]') -> 'list[str]':
         """Messages of the :class:`SchemaWarning` among ``caught``."""

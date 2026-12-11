@@ -25,7 +25,7 @@ import unittest
 import warnings
 from typing import TYPE_CHECKING
 
-from tests._support import close_extractor, reimport_once_per_class, time_limit
+from tests._support import close_extractor, time_limit
 from tests._tiers import SAMPLE_ROOT
 
 if TYPE_CHECKING:
@@ -68,7 +68,6 @@ class ExportComparisonTests(unittest.TestCase):
     """Compare two exports of every frame and of every option list."""
 
     def setUp(self) -> None:
-        reimport_once_per_class(self)
         quiet = warnings.catch_warnings()
         quiet.__enter__()  # pylint: disable=unnecessary-dunder-call
         self.addCleanup(quiet.__exit__, None, None, None)

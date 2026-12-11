@@ -4,7 +4,7 @@
 GitHub issue #1736: ``ethernet/header-only-unknown-type/cut7`` timed out at 30s
 on two consecutive ``main`` runs, while it parses and rebuilds in about 4ms. It
 is the first case of :class:`~tests.protocols.link.test_link_edge_roundtrip_unit.LinkEdgeRoundTripTests`,
-whose ``setUp`` purges :mod:`pcapkit`, so its deadline was armed before the
+whose ``setUp`` then purged :mod:`pcapkit`, so its deadline was armed before the
 protocol class was resolved and timed the whole package import -- about 0.5s
 here, against 4ms -- on a CI runner then running everything some 50 times
 slower than a laptop does.

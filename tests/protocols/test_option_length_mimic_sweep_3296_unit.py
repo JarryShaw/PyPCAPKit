@@ -32,7 +32,7 @@ import warnings
 from typing import TYPE_CHECKING
 from unittest import mock
 
-from tests._support import WARNED, reimport_once_per_class
+from tests._support import WARNED
 from tests.protocols import test_option_length_fixed_refusals_sweep_3258_unit as fixed_sweep
 from tests.protocols import test_option_length_remaining_lists_sweep_3259_unit as remaining_sweep
 
@@ -167,9 +167,6 @@ class Outcome:
 
 class MimicSweepTests(unittest.TestCase):
     """Every reported item, read under every engine, is one of the four outcomes."""
-
-    def setUp(self) -> None:
-        reimport_once_per_class(self)
 
     @staticmethod
     def outcome(case: Case, layer: 'Outcome', unset: 'Outcome') -> str:

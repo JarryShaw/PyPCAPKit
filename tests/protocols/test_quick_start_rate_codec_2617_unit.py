@@ -27,7 +27,7 @@ and maker pairs up and round-trips both ways.
   function code as an unassigned option but had no maker for one, which IPv4 had.
 
 Every case builds its own octets, so this module is unit-tier. Classes are
-imported inside each test, after :func:`~tests._support.reimport_once_per_class`.
+imported inside each test.
 
 """
 
@@ -39,8 +39,6 @@ import re
 import unittest
 import warnings
 from typing import TYPE_CHECKING
-
-from tests._support import reimport_once_per_class
 
 if TYPE_CHECKING:
     from typing import Any, Callable
@@ -112,14 +110,7 @@ def rebuild(parsed: 'Any') -> 'bytes':
     return type(parsed).from_data(parsed.info).data
 
 
-class _QSTestCase(unittest.TestCase):
-    """A fresh :mod:`pcapkit` per class."""
-
-    def setUp(self) -> None:
-        reimport_once_per_class(self)
-
-
-class CodecTests(_QSTestCase):
+class CodecTests(unittest.TestCase):
     """``_read_qs_rate`` and ``_make_qs_rate`` against :rfc:`4782` Section 3.1."""
 
     def setUp(self) -> None:
@@ -157,7 +148,7 @@ class CodecTests(_QSTestCase):
                     self.proto._make_qs_rate(rate)
 
 
-class RefusalTests(_QSTestCase):
+class RefusalTests(unittest.TestCase):
     """The IP families raise ``ProtocolError`` for a rate the field cannot carry."""
 
     def test_each_family_and_function_refuses(self) -> None:
@@ -172,7 +163,7 @@ class RefusalTests(_QSTestCase):
                             make([(code, dict(func=func, rate=rate))])
 
 
-class FieldRefusalTests(_QSTestCase):
+class FieldRefusalTests(unittest.TestCase):
     """The IP families raise ``ProtocolError`` for a TTL, nonce or ``R`` value outside its field."""
 
     #: ``(keyword, message name, values outside the field)``: 8, 30 and 2 bits.
@@ -219,7 +210,7 @@ class FieldRefusalTests(_QSTestCase):
                 self.assertEqual(make([(code, dict(args, ttl=300))]), make([(code, args)]))
 
 
-class RoundTripTests(_QSTestCase):
+class RoundTripTests(unittest.TestCase):
     """Every rate code round-trips both ways through each family's reader and maker."""
 
     def test_ip_make_then_parse_gives_the_values_back(self) -> None:
@@ -287,7 +278,7 @@ class RoundTripTests(_QSTestCase):
                 self.assertEqual(rebuild(parsed), wire)
 
 
-class UnassignedFunctionTests(_QSTestCase):
+class UnassignedFunctionTests(unittest.TestCase):
     """Each IP family makes an unassigned function code, as its reader reads one."""
 
     def test_make_then_parse_keeps_the_option_data(self) -> None:

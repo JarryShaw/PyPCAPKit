@@ -10,8 +10,7 @@ IPv4 layer the result keeps as ``Raw``. They are dropped with the layer, whose
 ``error`` names the cut. A held layer that is kept still warns, and so does one
 that raises where no :func:`~pcapkit.corekit.decorators.beholder` replaces it.
 
-:mod:`pcapkit` is imported inside each test, after
-:func:`~tests._support.reimport_once_per_class`.
+:mod:`pcapkit` is imported inside each test.
 
 """
 
@@ -19,7 +18,6 @@ import re
 import unittest
 import warnings
 
-from tests._support import reimport_once_per_class
 from tests.utilities._harness import capture
 
 #: Test tier (#1958): exercises the warning machinery, which free-threaded
@@ -49,9 +47,6 @@ IPV6_EXT_CUT = ['packet length < 0: -1',
 
 class TestTrialParseRaises(unittest.TestCase):
     """Pin that a raising trial parse replaced by ``beholder`` reports nothing."""
-
-    def setUp(self) -> None:
-        reimport_once_per_class(self)
 
     def _parse(self, frame: 'bytes', action: 'str' = 'always') -> 'tuple[object, list[str]]':
         """Parse ``frame`` as Ethernet, with the :class:`SchemaWarning` messages it reports."""

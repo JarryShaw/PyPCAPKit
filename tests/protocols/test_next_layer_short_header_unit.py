@@ -18,8 +18,6 @@ from __future__ import annotations
 import importlib.util
 import unittest
 
-from tests._support import reimport_once_per_class
-
 RUNTIME_DEPS = ('tbtrim', 'aenum', 'chardet', 'dictdumper')
 HAS_RUNTIME = all(importlib.util.find_spec(name) is not None for name in RUNTIME_DEPS)
 
@@ -36,9 +34,6 @@ ETHERNET = bytes.fromhex('ffffffffffff0000000000010800')
 @unittest.skipUnless(HAS_RUNTIME, 'runtime dependencies not installed')
 class ShortNextLayerHeaderTests(unittest.TestCase):
     """The rebuild of a short payload is the octets that were captured."""
-
-    def setUp(self) -> None:
-        reimport_once_per_class(self)
 
     def test_ipv6_header_without_payload_octets(self) -> None:
         from pcapkit.protocols.internet.ipv6.protocol import IPv6

@@ -19,8 +19,6 @@ import unittest
 import warnings
 from typing import TYPE_CHECKING
 
-from tests._support import reimport_once_per_class
-
 if TYPE_CHECKING:
     from typing import Any, Callable
 
@@ -72,9 +70,6 @@ def _ports() -> 'tuple[Any, Any]':
 
 class AnalyzeFallbackTests(unittest.TestCase):
     """Every entry point to the fallback keeps the payload as a frame's ``Raw`` does."""
-
-    def setUp(self) -> None:
-        reimport_once_per_class(self)
 
     def assertKeptWhole(self, result: 'Any', payload: bytes, frame: 'Any') -> None:
         """``result`` holds ``payload`` and ``frame``'s failure, and rebuilds it."""

@@ -33,7 +33,6 @@ import unittest
 import warnings
 from typing import TYPE_CHECKING
 
-from tests._support import reimport_once_per_class
 from tests.foundation import _roundtrip as wire
 from tests.protocols._rebuild import depth
 
@@ -75,9 +74,6 @@ def ipv4_in_ipv4(count: int) -> bytes:
 
 class ParseShapeTests(unittest.TestCase):
     """Given a file, the class call parses, and a field beside it is refused by name."""
-
-    def setUp(self) -> None:
-        reimport_once_per_class(self)
 
     def parses(self) -> 'list[tuple[str, Callable[..., object], dict[str, Any]]]':
         """A parse through the base, each kind of override and each family base, as
@@ -132,9 +128,6 @@ class ParseShapeTests(unittest.TestCase):
 
 class ConstructShapeTests(unittest.TestCase):
     """Given no file, the class call constructs as ``from_fields`` does, and takes no stop."""
-
-    def setUp(self) -> None:
-        reimport_once_per_class(self)
 
     def assertBuildsAsFromFields(self, cls: 'Any', **fields: 'Any') -> 'Any':  # pylint: disable=invalid-name
         """Build ``cls`` both ways from ``fields``, and check they agree."""
@@ -367,9 +360,6 @@ class ConstructShapeTests(unittest.TestCase):
 class VersionedFamilyTests(unittest.TestCase):
     """A versioned family's base gives a member on both paths (#2544, #2574)."""
 
-    def setUp(self) -> None:
-        reimport_once_per_class(self)
-
     def test_the_base_builds_the_member_version_names(self) -> None:
         from pcapkit.const.igmp.type import Type as Enum_Type
         from pcapkit.protocols.application.http.protocol import HTTP
@@ -435,9 +425,6 @@ class VersionedFamilyTests(unittest.TestCase):
 
 class FromFileTests(unittest.TestCase):
     """``from_file`` is the explicit form of the class call given a file."""
-
-    def setUp(self) -> None:
-        reimport_once_per_class(self)
 
     def test_the_signature_is_the_parse_one_with_the_class_s_keywords(self) -> None:
         from pcapkit.protocols.protocol import ProtocolBase
@@ -525,9 +512,6 @@ def post_init_caller(call: 'Callable[[], object]') -> 'Any':
 
 class FrameCountTests(unittest.TestCase):
     """``from_file`` adds no frame per layer to the class call (#1610)."""
-
-    def setUp(self) -> None:
-        reimport_once_per_class(self)
 
     def test_each_init_calls_post_init_as_it_says(self) -> None:
         """The base ``__init__`` and the overrides inlining its steps call ``__post_init__``

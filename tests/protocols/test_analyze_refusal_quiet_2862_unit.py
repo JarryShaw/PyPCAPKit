@@ -25,7 +25,7 @@ import unittest
 import warnings
 from typing import TYPE_CHECKING
 
-from tests._support import install_hook_sentinels, reimport_once_per_class
+from tests._support import install_hook_sentinels
 from tests.utilities._harness import capture
 
 if TYPE_CHECKING:
@@ -132,7 +132,6 @@ class AnalyzeRefusalQuietTests(unittest.TestCase):
     """Every entry point to the fallback is quiet, and names the code it was dispatched on."""
 
     def setUp(self) -> None:
-        reimport_once_per_class(self)
         # NOTE: Imported before the sentinels go in, since importing pcapkit
         # outside development mode installs tbtrim's hook itself.
         import pcapkit  # pylint: disable=import-outside-toplevel,unused-import

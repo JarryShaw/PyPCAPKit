@@ -22,8 +22,6 @@ import unittest
 import warnings
 from typing import TYPE_CHECKING
 
-from tests._support import reimport_once_per_class
-
 if TYPE_CHECKING:
     from typing import Any
 
@@ -35,9 +33,6 @@ HAS_RUNTIME = all(importlib.util.find_spec(name) is not None for name in RUNTIME
 
 class _KeepsState(unittest.TestCase):
     """Shared assertions."""
-
-    def setUp(self) -> 'None':
-        reimport_once_per_class(self)
 
     def assertPackKeepsState(self, proto: 'ProtocolBase', **kwargs: 'Any') -> 'bytes':  # noqa: N802
         """Call ``proto.pack(**kwargs)`` and check nothing on ``proto`` moved.

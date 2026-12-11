@@ -148,7 +148,9 @@ class FrameLayerLimitTests(unittest.TestCase):
     """C.f. #1610."""
 
     def setUp(self) -> None:
-        reimport_once_per_class(self)
+        # Extracting with reassembly swaps Extractor.__reassembly__'s descriptors for their
+        # classes, which a later class on a shared import would read as descriptors.
+        reimport_once_per_class(self, restore=True)
 
     def frame(self, data: bytes, snapped: int = 0, **kwargs: object) -> 'tuple[object, list[str]]':
         """The PCAP frame of ``data``, and the messages of the ProtocolWarnings it gave."""

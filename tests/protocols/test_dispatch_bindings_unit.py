@@ -18,8 +18,9 @@ import os
 import struct
 import tempfile
 import unittest
+from unittest import mock
 
-from tests._support import close_extractor, reimport_once_per_class
+from tests._support import close_extractor
 
 RUNTIME_DEPS = ('tbtrim', 'aenum', 'chardet', 'dictdumper')
 HAS_RUNTIME = all(importlib.util.find_spec(name) is not None for name in RUNTIME_DEPS)
@@ -97,13 +98,16 @@ def make_pcap(case: 'unittest.TestCase', *frames: bytes) -> str:
 class DispatchBindingTests(unittest.TestCase):
     """Each registered code reaches the dissector the table names."""
 
-    def setUp(self) -> None:
-        reimport_once_per_class(self)
-
     def extract(self, *frames: bytes):
         """Extract synthesised ``frames`` and return the frame list."""
         import pcapkit
+        from pcapkit.foundation.extraction import Extractor
 
+        # Reassembly swaps Extractor.__reassembly__'s descriptors for their classes, which a
+        # later class on the shared import would read as descriptors; put them back.
+        patcher = mock.patch.dict(Extractor.__reassembly__)
+        patcher.start()
+        self.addCleanup(patcher.stop)
         extraction = pcapkit.extract(fin=make_pcap(self, *frames), store=True,
                                      reassembly=['ipv4', 'ipv6', 'tcp'])
         self.addCleanup(close_extractor, extraction)

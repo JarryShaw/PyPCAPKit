@@ -32,7 +32,7 @@ import unittest
 import warnings
 from typing import TYPE_CHECKING, NamedTuple
 
-from tests._support import close_extractor, reimport_once_per_class, time_limit
+from tests._support import close_extractor, time_limit
 from tests._tiers import SAMPLE_ROOT
 
 if TYPE_CHECKING:
@@ -157,7 +157,6 @@ class CaptureRoundTripTests(unittest.TestCase):
     """Every layer of every capture rebuilds from what was parsed."""
 
     def setUp(self) -> None:
-        reimport_once_per_class(self)
         # The option captures carry deliberately odd values, and parsing or
         # rebuilding them warns; the octets are what is asserted.
         quiet = warnings.catch_warnings()

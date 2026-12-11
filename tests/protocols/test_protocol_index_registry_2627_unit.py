@@ -220,7 +220,9 @@ class ProtocolIndexRegistryTests(unittest.TestCase):
     """Every protocol class's index is its own standard registry value."""
 
     def setUp(self) -> None:
-        reimport_once_per_class(self)
+        # Walks every ProtocolBase subclass, so a test protocol another class defines on a
+        # shared import is walked too.
+        reimport_once_per_class(self, restore=True)
 
     def _standard(self) -> 'tuple[type, ...]':
         from pcapkit.const.reg.apptype import AppType

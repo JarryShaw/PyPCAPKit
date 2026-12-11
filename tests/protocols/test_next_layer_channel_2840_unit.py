@@ -19,7 +19,6 @@ import warnings
 from typing import TYPE_CHECKING
 from unittest import mock
 
-from tests._support import reimport_once_per_class
 from tests.foundation import _roundtrip as wire
 
 if TYPE_CHECKING:
@@ -63,9 +62,6 @@ def spy(cls: type, name: str) -> 'Iterator[list[tuple[str, dict[str, Any]]]]':
 @unittest.skipUnless(HAS_RUNTIME, 'runtime dependencies not installed')
 class NextLayerChannelTests(unittest.TestCase):
     """The stops and context reach ``__init__``; the state reaches the hooks alone."""
-
-    def setUp(self) -> None:
-        reimport_once_per_class(self)
 
     def assertStopsAlone(self, calls: 'list[tuple[str, dict[str, Any]]]') -> None:
         """Every recorded ``__init__`` call got the stops and the context, and nothing else."""
@@ -282,9 +278,6 @@ class NextLayerChannelTests(unittest.TestCase):
 @unittest.skipUnless(HAS_RUNTIME, 'runtime dependencies not installed')
 class FromParentTests(unittest.TestCase):
     """``_from_parent`` runs ``__new__`` and ``__init__`` as calling the class does."""
-
-    def setUp(self) -> None:
-        reimport_once_per_class(self)
 
     def test_unknown_state_is_refused(self) -> None:
         from pcapkit.protocols.misc.raw.protocol import Raw

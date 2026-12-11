@@ -39,7 +39,7 @@ import unittest
 import warnings
 from typing import TYPE_CHECKING
 
-from tests._support import reimport_once_per_class, scale_timeout
+from tests._support import scale_timeout
 
 if TYPE_CHECKING:
     from typing import Any
@@ -106,10 +106,9 @@ def _concrete(name: 'str', base: 'Any' = None, module: 'str' = __name__, **keywo
 
 
 class _RegistryTestCase(unittest.TestCase):
-    """Imports :mod:`pcapkit` once per class, and puts the registry back after each test."""
+    """Puts the registry back after each test."""
 
     def setUp(self) -> 'None':
-        reimport_once_per_class(self)
         from pcapkit.protocols.protocol import ProtocolBase
 
         registry = ProtocolBase.__registry__

@@ -18,7 +18,7 @@ instance's :attr:`~object.__dict__` as PyPy does, so CPython checks the same
 thing.
 
 Every case builds its own octets and reads no capture. Classes are imported
-inside each test, after :func:`~tests._support.reimport_once_per_class`.
+inside each test.
 
 """
 
@@ -26,8 +26,6 @@ import copy
 import struct
 import unittest
 import warnings
-
-from tests._support import reimport_once_per_class
 
 #: Test tier (#1958): a hand-picked round trip, pinning that a rebuild does not
 #: depend on key order, which differs by interpreter.
@@ -80,7 +78,6 @@ class LookupByNameTests(unittest.TestCase):
     """Pin that the dict rebuild reads no structure off the key order."""
 
     def setUp(self) -> None:
-        reimport_once_per_class(self)
         quiet = warnings.catch_warnings()
         quiet.__enter__()  # pylint: disable=unnecessary-dunder-call
         self.addCleanup(quiet.__exit__, None, None, None)

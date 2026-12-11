@@ -84,7 +84,9 @@ class OptionCoverageCaptureTests(unittest.TestCase):
     """The generated option captures extract cleanly."""
 
     def setUp(self) -> None:
-        reimport_once_per_class(self)
+        # Extracting with reassembly and a dump format swaps Extractor's descriptors for their
+        # classes, which a later class on a shared import would read as descriptors.
+        reimport_once_per_class(self, restore=True)
 
     def test_every_option_capture_extracts(self) -> None:
         """Each capture reads back, with every frame reaching its expected layer.

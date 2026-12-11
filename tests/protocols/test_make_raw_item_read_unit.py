@@ -13,9 +13,7 @@ fields run past the octets given is refused by the schema instead (#1325), and
 is wrapped the same way.
 
 Every case builds its own packet in memory and reads no capture. Classes are
-imported inside each test, after
-:func:`~tests._support.reimport_once_per_class`, so they belong to the live
-:mod:`pcapkit` import.
+imported inside each test, so they belong to the live :mod:`pcapkit` import.
 
 """
 
@@ -23,8 +21,6 @@ import importlib
 import unittest
 import warnings
 from typing import TYPE_CHECKING
-
-from tests._support import reimport_once_per_class
 
 if TYPE_CHECKING:
     from typing import Any
@@ -90,9 +86,6 @@ SCHEMA_REJECTED = {
 
 class TestRawItemRejectedByRead(unittest.TestCase):
     """A raw item ``read`` rejects raises the wrapped ``ProtocolError`` (#1394)."""
-
-    def setUp(self) -> None:
-        reimport_once_per_class(self)
 
     def test_read_rejection_is_wrapped(self) -> None:
         exc = _attr('pcapkit.utilities.exceptions.ProtocolError')

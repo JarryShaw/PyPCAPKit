@@ -14,7 +14,7 @@ the info's, and the dumps leave every dunder key out (#2003). A dict without
 them is not guessed at: no payload is rebuilt.
 
 Every case builds its own octets and reads no capture. Classes are imported
-inside each test, after :func:`~tests._support.reimport_once_per_class`.
+inside each test.
 
 """
 
@@ -22,8 +22,6 @@ import io
 import struct
 import unittest
 import warnings
-
-from tests._support import reimport_once_per_class
 
 #: Test tier (#1958): hand-picked round-trip cases, not a sweep.
 __tier__ = 'ALL'
@@ -86,7 +84,6 @@ class TestToDictPayloadRoundTrip(unittest.TestCase):
     """Pin the rebuild of a layer from its dict."""
 
     def setUp(self) -> None:
-        reimport_once_per_class(self)
         quiet = warnings.catch_warnings()
         quiet.__enter__()  # pylint: disable=unnecessary-dunder-call
         self.addCleanup(quiet.__exit__, None, None, None)

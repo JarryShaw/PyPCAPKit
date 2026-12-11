@@ -25,8 +25,6 @@ import struct
 import unittest
 import warnings
 
-from tests._support import reimport_once_per_class
-
 _ETH = bytes.fromhex('0123456789ab fedcba987654 0800')
 
 
@@ -84,9 +82,6 @@ IN_PARENT = {
 
 class TestHeaderLengthOverrun(unittest.TestCase):
     """Pin the rejection of a header length running past the end of its data."""
-
-    def setUp(self) -> None:
-        reimport_once_per_class(self)
 
     @staticmethod
     def _protocol(module: str, name: str) -> type:
@@ -151,9 +146,6 @@ class TestHeaderLengthOverrun(unittest.TestCase):
 
 class TestTimestampAddressKeys(unittest.TestCase):
     """Pin the conversion of a TS option's address keys on ``make()``."""
-
-    def setUp(self) -> None:
-        reimport_once_per_class(self)
 
     def _make(self, key: object) -> bytes:
         from datetime import timedelta

@@ -44,7 +44,9 @@ class TestRegistryStoredDescriptor(unittest.TestCase):
     """Pin when a protocol registrar warns about a stored descriptor."""
 
     def setUp(self) -> None:
-        reimport_once_per_class(self)
+        # Reads the shipped descriptor in Extractor.__output__['json'], which any class that
+        # dumps on a shared import has already swapped for its dumper class.
+        reimport_once_per_class(self, restore=True)
 
     def _count(self, call, *args) -> int:  # type: ignore[no-untyped-def]
         """Run ``call(*args)`` and return how many registry warnings it raised."""

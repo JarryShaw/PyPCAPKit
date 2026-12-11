@@ -28,8 +28,6 @@ import unittest
 import warnings
 from typing import TYPE_CHECKING
 
-from tests._support import reimport_once_per_class
-
 if TYPE_CHECKING:
     from typing import Any, Iterator
 
@@ -128,7 +126,6 @@ class CutHeaderValuesTests(unittest.TestCase):
     """Every protocol class rebuilds the values its parse read, at every cut."""
 
     def setUp(self) -> None:
-        reimport_once_per_class(self)
         # a cut header warns that its length runs past the data, which is the point
         catcher = warnings.catch_warnings()
         catcher.__enter__()  # pylint: disable=unnecessary-dunder-call

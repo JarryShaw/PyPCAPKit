@@ -21,8 +21,6 @@ import inspect
 import unittest
 from typing import TYPE_CHECKING
 
-from tests._support import reimport_once_per_class
-
 if TYPE_CHECKING:
     from typing import Any
 
@@ -78,9 +76,6 @@ def _shape(func: 'Any') -> 'list[tuple[str, Any, Any]]':
 class InitSignatureTests(unittest.TestCase):
     """``file`` and ``length`` positional-only; the class's extras, then the stops, keyword-only."""
 
-    def setUp(self) -> None:
-        reimport_once_per_class(self)
-
     def expected(self, owner: str) -> 'list[tuple[str, Any, Any]]':
         """The shape of the ``__init__`` the class ``owner`` defines."""
         from pcapkit.corekit.sentinels import NO_VALUE
@@ -115,9 +110,6 @@ class InitSignatureTests(unittest.TestCase):
 
 class AnalyzeSignatureTests(unittest.TestCase):
     """A wrapper mirrors what it wraps: ``analyze`` takes the keywords of ``__init__``."""
-
-    def setUp(self) -> None:
-        reimport_once_per_class(self)
 
     def test_analyze_takes_the_stops_and_the_context_alone(self) -> None:
         from pcapkit.protocols.protocol import ProtocolBase

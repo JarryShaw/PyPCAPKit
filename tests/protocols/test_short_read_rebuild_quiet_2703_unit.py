@@ -29,7 +29,6 @@ import unittest
 from typing import TYPE_CHECKING
 from unittest import mock
 
-from tests._support import reimport_once_per_class
 from tests.foundation import _roundtrip as wire
 from tests.protocols._rebuild import reported
 
@@ -143,7 +142,6 @@ class ShortReadMixin:
     sweep = False
 
     def setUp(self) -> None:
-        reimport_once_per_class(self)  # type: ignore[arg-type]
         import importlib
 
         import pcapkit

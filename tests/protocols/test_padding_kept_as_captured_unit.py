@@ -11,14 +11,12 @@ Each protocol below carries the octets through its reader, data model and
 model only when it is not all zeros.
 
 Every case builds its own octets in memory and reads no capture. Classes are
-imported inside each test, after :func:`~tests._support.reimport_once_per_class`.
+imported inside each test.
 
 """
 
 import io
 import unittest
-
-from tests._support import reimport_once_per_class
 
 #: An IPv6 address, for the routing headers.
 ADDR = '20010db8000000000000000000000001'
@@ -87,9 +85,6 @@ def hip_packet(param: 'str') -> 'bytes':
 
 class TestPaddingKeptAsCaptured(unittest.TestCase):
     """Pin the wire form of padding and reserved octets across rebuilds."""
-
-    def setUp(self) -> None:
-        reimport_once_per_class(self)
 
     def test_padding_field_packs_what_it_was_given(self) -> None:
         from pcapkit.corekit.fields.strings import PaddingField

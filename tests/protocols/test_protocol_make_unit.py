@@ -71,7 +71,9 @@ class TestMakeRawItems(unittest.TestCase):
     """Raw and :class:`Schema` items given to ``make()`` build a packet (#1312)."""
 
     def setUp(self) -> None:
-        reimport_once_per_class(self)
+        # A CGA Parameters extension of an unassigned type adds a member to CGAType, which a
+        # shared import would keep.
+        reimport_once_per_class(self, restore=True)
 
     def test_raw_item_builds_and_parses(self) -> None:
         for case, (klass, kwargs, packed) in RAW_ITEMS.items():

@@ -48,7 +48,9 @@ class TestHandledRefusalIsQuiet(unittest.TestCase):
     """Pin that a refusal a next-layer fallback handles logs nothing and hooks nothing."""
 
     def setUp(self) -> None:
-        reimport_once_per_class(self)
+        # A loud error records the sentinel as the exceptions module's _previous_excepthook,
+        # which a shared import would keep once the sentinel is gone.
+        reimport_once_per_class(self, restore=True)
         # NOTE: Imported before the sentinels go in, since importing pcapkit
         # outside development mode installs tbtrim's hook itself.
         import pcapkit  # pylint: disable=import-outside-toplevel,unused-import

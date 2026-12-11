@@ -24,7 +24,7 @@ import struct
 import unittest
 from typing import TYPE_CHECKING
 
-from tests._support import WARNED, reimport_once_per_class
+from tests._support import WARNED
 from tests.protocols._rebuild import reported
 
 if TYPE_CHECKING:
@@ -72,9 +72,6 @@ COOKIE_ACK = bytes.fromhex('0b000004')
 
 class OptionLengthTestCase(unittest.TestCase):
     """Helpers: parse a layer, check what it warns, its rebuilds and a construction."""
-
-    def setUp(self) -> None:
-        reimport_once_per_class(self)
 
     def parse(self, parse: 'Callable[[bytes], Any]', raw: bytes, past: int = 0) -> 'Any':
         """``raw`` parsed, which warns once that a Length disagrees and rebuilds as ``raw``.
@@ -381,9 +378,6 @@ class SCTPChunkLengthTests(OptionLengthTestCase):
 
 class SchemaHelperTests(unittest.TestCase):
     """The option lists measure their items with the named helpers the readers share."""
-
-    def setUp(self) -> None:
-        reimport_once_per_class(self)
 
     def test_each_list_and_its_reader_share_a_measure(self) -> None:
         from pcapkit.protocols.internet.icmpv6.schema import RouterSolicitation, nd_option_octets

@@ -22,8 +22,7 @@ turns the module red. Malformed inputs a protocol is entitled to refuse go in
 ``REJECTED`` instead, with the exception they raise.
 
 Nothing here imports :mod:`pcapkit` at module level: classes are named by
-dotted path and resolved inside each test, after
-:func:`~tests._support.reimport_once_per_class`, for the reason
+dotted path and resolved inside each test, for the reason
 :mod:`tests.protocols.link.test_ethernet_mac_roundtrip_unit` gives.
 
 """
@@ -37,7 +36,7 @@ import unittest
 import warnings
 from typing import TYPE_CHECKING, NamedTuple
 
-from tests._support import reimport_once_per_class, time_limit
+from tests._support import time_limit
 
 if TYPE_CHECKING:
     from typing import Any, Optional
@@ -227,7 +226,6 @@ class EdgeRoundTripBase(unittest.TestCase):
             self.skipTest('base class')
         if not HAS_RUNTIME:
             self.skipTest('runtime dependencies not installed')
-        reimport_once_per_class(self)
 
     # -- helpers ----------------------------------------------------------
 

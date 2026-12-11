@@ -23,8 +23,6 @@ import pkgutil
 import types
 import unittest
 
-from tests._support import reimport_once_per_class
-
 #: Test tier (#1958): checks the layout of the protocol packages, a question about
 #: the tree.
 __tier__ = 'LATEST'
@@ -80,9 +78,6 @@ def defined_classes(package: 'str', role: 'str') -> 'list[str]':
 @unittest.skipUnless(HAS_RUNTIME, 'runtime dependencies not installed')
 class ProtocolPackageTests(unittest.TestCase):
     """Pin the per-protocol package layout."""
-
-    def setUp(self) -> None:
-        reimport_once_per_class(self)
 
     def test_the_walk_finds_the_packages(self) -> None:
         # A broken walk would make every check below pass over nothing.

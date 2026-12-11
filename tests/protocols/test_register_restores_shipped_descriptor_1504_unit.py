@@ -14,8 +14,7 @@ shipped with is matched before it is resolved, and the shipped object itself
 is stored.
 
 Every registry is process-wide, so each case runs under
-:func:`unittest.mock.patch.dict`. Classes are imported inside each test, after
-:func:`~tests._support.reimport_once_per_class`.
+:func:`unittest.mock.patch.dict`. Classes are imported inside each test.
 
 """
 
@@ -27,8 +26,6 @@ import types
 import unittest
 import warnings
 from unittest import mock
-
-from tests._support import reimport_once_per_class
 
 #: ``(module, class, code)`` per site family, ``code`` given as a
 #: ``module:Enum.member`` path or a literal; each code ships a descriptor.
@@ -114,9 +111,6 @@ def _stand_in(name: 'str', **attrs):  # type: ignore[no-untyped-def]
 
 class TestRestoreShippedDescriptor(unittest.TestCase):
     """Override, then restore the shipped descriptor, at every site family."""
-
-    def setUp(self) -> None:
-        reimport_once_per_class(self)
 
     def _sites(self):  # type: ignore[no-untyped-def]
         """Yield ``(label, cls, code)``, the scratch ``ProtocolBase`` site last."""
