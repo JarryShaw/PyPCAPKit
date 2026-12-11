@@ -2449,7 +2449,10 @@ class MHUnitTests(unittest.TestCase):
             Option.Mobility_Header_Link_Layer_Address_option: {'address': b'\x00\x11\x22\x33\x44\x55'},
             Option.MN_ID_OPTION_TYPE: {'identifier': ipaddress.ip_address(v6)},
             Option.AUTH_OPTION_TYPE: {'spi': 0xdeadbeef, 'data': bytes(range(10))},
-            Option.MESG_ID_OPTION_TYPE: {'seconds': 0x83aa7e80, 'fraction': 0x40000000},
+            # a fixed moment, NTP 0x83aa7e80.40000000, as omitted it is the current time (#3567);
+            # an interval rather than a timestamp, so the builder still converts one
+            Option.MESG_ID_OPTION_TYPE: {'interval': datetime.datetime(1970, 1, 1, microsecond=250000,
+                                                                       tzinfo=datetime.timezone.utc)},
             Option.CGA_Parameters_Request: {},
             Option.Signature: {'signature': bytes(range(16))},
             Option.Permanent_Home_Keygen_Token: {'token': bytes(range(8))},

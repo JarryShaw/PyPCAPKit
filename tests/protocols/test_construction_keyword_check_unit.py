@@ -173,7 +173,29 @@ def _protocol_class(**namespace: 'Any') -> 'Any':
     for attribute, value in namespace.items():
         setattr(DummyProtocol, attribute, value)
 
+    _unregister(DummyProtocol)
     return DummyProtocol
+
+
+def _unregister(*classes: 'Any') -> 'None':
+    """Unname ``classes`` in the by-name registry, which named each as it was defined.
+
+    :attr:`ProtocolBase.__registry__
+    <pcapkit.protocols.protocol.ProtocolBase.__registry__>` belongs to the import
+    every test shares, and nothing here looks a class up by name. So the module
+    leaves it as found, and a second ``DummyProtocol`` warns no
+    ``RegistryWarning`` (#3567). A name another class holds is left alone.
+
+    Args:
+        *classes: Protocol classes this module defined.
+
+    """
+    from pcapkit.protocols.protocol import ProtocolBase
+
+    for klass in classes:
+        name = klass.__name__.upper()
+        if ProtocolBase.__registry__.get(name) is klass:
+            del ProtocolBase.__registry__[name]
 
 
 @unittest.skipUnless(HAS_RUNTIME, 'runtime dependencies not installed')
@@ -434,6 +456,7 @@ class ForwardedKeywordTests(unittest.TestCase):
             def make(self, ham: 'bytes' = b'ab', **kwargs: 'Any') -> 'Any':
                 return type(self).__schema__(payload=ham)
 
+        _unregister(Child)
         accepted = _declared_keywords(Child)
         for name in ('eggs', 'beans', 'ham', 'spam'):
             with self.subTest(keyword=name):
@@ -467,6 +490,7 @@ class ForwardedKeywordTests(unittest.TestCase):
             def make(self, beans: 'bytes' = b'ab', **kwargs: 'Any') -> 'Any':
                 return super().make(ham=beans, **kwargs)
 
+        _unregister(Inheriting, Overriding, Grandchild)
         for klass in (base, Inheriting):
             with self.subTest(klass=klass.__name__):
                 self.assertIn('spam', _declared_keywords(klass))
