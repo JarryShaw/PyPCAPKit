@@ -36,7 +36,7 @@ All notable changes to PyPCAPKit are recorded here.
 Releases are listed newest first. :file:`CHANGELOG.md` at the repository root
 carries only the version being released.
 
-* **1.10.0** (unreleased) -- Dissectors for SMTP, POP3, DHCP and BOOTP, UDP and
+* **1.10.0** (2026-12-11) -- Dissectors for SMTP, POP3, DHCP and BOOTP, UDP and
   IP flows traced, the remaining ESP transforms and Extended Sequence Numbers
   decrypted, RFC rules warned of on a parse rather than refused, and
   ``PCAPKIT_MIMIC`` to follow Wireshark, dpkt or Scapy where each departs from an
