@@ -661,6 +661,12 @@ Fixed
 * IPv6-Route's RPL compression called :func:`os.path.commonprefix`, which Python
   3.15 deprecates; it computes the prefix itself, with the same octets
   (:issue:`3385`, :pr:`3387`).
+* parsing a PCAP-NG block that carries an option of a code nobody registered
+  stored :class:`~pcapkit.protocols.misc.pcapng.schema.UnknownOption` for that code
+  in :class:`~pcapkit.protocols.misc.pcapng.schema.Option`'s ``registry``, so a
+  later ``Option.register`` of it warned of an overwrite that never happened. A
+  miss stores nothing, and registered codes read as before (:issue:`3560`,
+  :pr:`3563`).
 
 :mod:`pcapkit.toolkit`
 ----------------------
