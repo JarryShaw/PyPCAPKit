@@ -16,14 +16,12 @@ not checked for conflicts; the last two tests pin that, the second for IPv6,
 which abandons the datagram on the overlap instead (#2547).
 
 Every case builds its fragments in memory and reads no capture. Classes are
-imported inside each test, after :func:`~tests._support.reimport_once_per_class`.
+imported inside each test.
 
 """
 
 from ipaddress import ip_address
 import unittest
-
-from tests._support import reimport_once_per_class
 
 #: The largest Fragment Offset, 8191 eight-octet units, in octets.
 LAST = 65528
@@ -34,9 +32,6 @@ DATA = (bytes(range(1, 256)) * 258)[:65579]
 
 class TestIPReassemblyLengthLimit(unittest.TestCase):
     """Pin the bound on a datagram's length, header included as its family counts it."""
-
-    def setUp(self) -> None:
-        reimport_once_per_class(self)
 
     def _packet(self, *, num: int, fo: int, mf: bool, payload: bytes, ihl: int, tl: 'int | None' = None):
         from pcapkit.const.reg.transtype import TransType

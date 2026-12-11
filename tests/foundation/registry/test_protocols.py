@@ -6,8 +6,6 @@ import unittest
 import warnings
 from unittest import mock
 
-from tests._support import reimport_once_per_class
-
 #: Test tier (#1958): exercises metaclass, ABC or enum machinery, which differs by
 #: interpreter.
 __tier__ = 'ALL'
@@ -45,9 +43,6 @@ SCHEMA_REGISTRARS = (
 
 @unittest.skipUnless(HAS_RUNTIME, 'runtime dependencies not installed')
 class ProtocolRegistryTests(unittest.TestCase):
-    def setUp(self) -> None:
-        reimport_once_per_class(self)
-
     def _unit_protocol(self):
         from pcapkit.protocols.protocol import ProtocolBase
 

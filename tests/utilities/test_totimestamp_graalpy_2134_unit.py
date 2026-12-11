@@ -12,8 +12,7 @@ back another instant than the one encoded.
 encoders are run under :func:`graalpy_timestamps`, which turns on
 :func:`pcapkit.utilities.datetime.totimestamp`'s GraalPy branch.
 
-:mod:`pcapkit` is imported inside each test, after
-:func:`~tests._support.reimport_once_per_class`.
+:mod:`pcapkit` is imported inside each test.
 
 """
 
@@ -94,11 +93,6 @@ class TestGraalPyEmulation(unittest.TestCase):
 class TestToTimestamp(unittest.TestCase):
     """:func:`pcapkit.utilities.datetime.totimestamp` is CPython's :meth:`~datetime.datetime.timestamp`."""
 
-    def setUp(self) -> None:
-        from tests._support import reimport_once_per_class
-
-        reimport_once_per_class(self)
-
     def test_aware_is_the_seconds_since_the_epoch(self) -> None:
         from pcapkit.utilities.datetime import totimestamp
 
@@ -143,11 +137,6 @@ class TestToTimestamp(unittest.TestCase):
 
 class TestEncodersOnGraalPy(unittest.TestCase):
     """Every encoder that takes a datetime encodes the instant it names under GraalPy's rule."""
-
-    def setUp(self) -> None:
-        from tests._support import reimport_once_per_class
-
-        reimport_once_per_class(self)
 
     def test_mh_mesg_id(self) -> None:
         from pcapkit.const.mh.option import Option

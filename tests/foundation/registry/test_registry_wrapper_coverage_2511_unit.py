@@ -37,8 +37,6 @@ import unittest
 import warnings
 from unittest import mock
 
-from tests._support import reimport_once_per_class
-
 #: Test tier (#1958): a structural sweep over every protocol class.
 __tier__ = 'LATEST'
 
@@ -137,9 +135,6 @@ def _tags() -> 'dict[str, list[str]]':
 
 class RegistryWrapperCoverageTests(unittest.TestCase):
     """Each map is tagged by a public wrapper, or excused with a reason."""
-
-    def setUp(self) -> None:
-        reimport_once_per_class(self)
 
     def test_every_tag_names_a_real_map_of_a_public_wrapper(self) -> None:
         from pcapkit.foundation.registry import protocols

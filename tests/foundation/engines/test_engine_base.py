@@ -6,8 +6,6 @@ import types
 import unittest
 from unittest import mock
 
-from tests._support import reimport_once_per_class
-
 #: Test tier (#1958): branches on the running interpreter's version or implementation.
 __tier__ = 'ALL'
 
@@ -17,9 +15,6 @@ HAS_RUNTIME = all(importlib.util.find_spec(name) is not None for name in RUNTIME
 
 @unittest.skipUnless(HAS_RUNTIME, 'runtime dependencies not installed')
 class EngineBaseTests(unittest.TestCase):
-    def setUp(self) -> None:
-        reimport_once_per_class(self)
-
     def test_engine_metadata_extractor_call_and_close(self) -> None:
         from pcapkit.foundation.engines.engine import EngineBase
 

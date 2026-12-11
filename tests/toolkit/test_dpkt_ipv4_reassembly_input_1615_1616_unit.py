@@ -88,7 +88,9 @@ class DPKTIPv4ReassemblyInputTests(unittest.TestCase):
     """dpkt's IPv4 reassembly input carries its header whole, or is not handed over."""
 
     def setUp(self) -> None:
-        reimport_once_per_class(self)
+        # Extracting resolves the descriptors in Extractor.__reassembly__ in place; a private
+        # import, put back on restore, keeps the shared ones lazy.
+        reimport_once_per_class(self, restore=True)
 
     def test_a_total_length_below_the_ihl_leaves_the_header_whole(self) -> None:
         # #1616: the header was cut to the Total Length's 10 octets

@@ -18,7 +18,7 @@ import unittest
 import warnings
 from unittest import mock
 
-from tests._support import reimport_once_per_class, sample_path
+from tests._support import sample_path
 
 RUNTIME_DEPS = ('tbtrim', 'aenum', 'chardet', 'dictdumper')
 HAS_RUNTIME = all(importlib.util.find_spec(name) is not None for name in RUNTIME_DEPS)
@@ -66,9 +66,6 @@ class TestProbeOnce(unittest.TestCase):
         ('pypcap', 'PyPCAP', ('pypcap',), False),
         ('pcap_ct', 'PCAP_CT', ('pcap-ct',), True),
     )
-
-    def setUp(self) -> None:
-        reimport_once_per_class(self)
 
     def _extract(self, engine: str, installed: 'tuple[str, ...]', is_pcap_ct: bool):
         """Extract ``in.pcap`` with ``engine``; return it, the scan count, and warnings."""

@@ -19,7 +19,9 @@ HAS_RUNTIME = all(importlib.util.find_spec(name) is not None for name in RUNTIME
 @unittest.skipUnless(HAS_RUNTIME, 'runtime dependencies not installed')
 class TCPTraceFlowTests(unittest.TestCase):
     def setUp(self) -> None:
-        reimport_once_per_class(self)
+        # Registers callbacks in TCP.__callback_fn__ and dumpers in TraceFlowBase.__output__; a
+        # private import, put back on restore, keeps the shared registries as shipped.
+        reimport_once_per_class(self, restore=True)
 
     def _packet(self, *, index: int, src: str = '192.0.2.1', dst: str = '198.51.100.2',
                 srcport: int = 12345, dstport: int = 443, syn: bool = False,

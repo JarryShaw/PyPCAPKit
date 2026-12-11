@@ -33,8 +33,6 @@ import importlib.util
 import unittest
 import warnings
 
-from tests._support import reimport_once_per_class
-
 #: Test tier (#1958): a pure-Python guard sweep over the registrars.
 __tier__ = 'LATEST'
 
@@ -162,9 +160,6 @@ def resolve(path: 'str') -> 'type':
 
 @unittest.skipUnless(HAS_RUNTIME, 'runtime dependencies not installed')
 class RegistrarCodeCheckTests(unittest.TestCase):
-    def setUp(self) -> None:
-        reimport_once_per_class(self)
-
     def _registries(self, classes: 'tuple[type, ...]') -> 'dict[tuple[str, str], dict]':
         """Every dict-valued class attribute of ``classes``, plus the module-wide registries."""
         from pcapkit.foundation.registry.protocols import protocol as reg_protocol

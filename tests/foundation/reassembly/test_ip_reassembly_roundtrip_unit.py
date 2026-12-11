@@ -11,14 +11,12 @@
   completes if the length is tested for truthiness.
 
 Every case builds its fragments in memory and reads no capture. Classes are
-imported inside each test, after :func:`~tests._support.reimport_once_per_class`.
+imported inside each test.
 
 """
 
 from ipaddress import ip_address
 import unittest
-
-from tests._support import reimport_once_per_class
 
 #: Test tier (#1958): hand-picked round-trip cases, not a sweep.
 __tier__ = 'ALL'
@@ -29,9 +27,6 @@ FULL = (bytes(range(1, 256)) * 8)[:2000]
 
 class TestIPReassemblyRoundTrip(unittest.TestCase):
     """Pin what the IP reassembler reports for truncated, sparse and empty datagrams."""
-
-    def setUp(self) -> None:
-        reimport_once_per_class(self)
 
     @staticmethod
     def _packet(num, fo, mf, payload, *, tl=None):

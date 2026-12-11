@@ -79,7 +79,9 @@ class TestNoBufferExpiresByTime(unittest.TestCase):
     """Pin what a ``timeout`` left out does to a datagram whose fragments are far apart."""
 
     def setUp(self) -> None:
-        reimport_once_per_class(self)
+        # Extracting resolves the descriptors in Extractor.__reassembly__ in place; a private
+        # import, put back on restore, keeps the shared ones lazy.
+        reimport_once_per_class(self, restore=True)
 
     def test_fragments_past_the_rfc_deadline(self) -> None:
         from pcapkit.foundation.reassembly.data import Completion
@@ -107,7 +109,9 @@ class TestAnAtomicFragmentJoinsItsBuffer(unittest.TestCase):
     """Pin where an IPv6 atomic fragment goes, under each value."""
 
     def setUp(self) -> None:
-        reimport_once_per_class(self)
+        # Extracting resolves the descriptors in Extractor.__reassembly__ in place; a private
+        # import, put back on restore, keeps the shared ones lazy.
+        reimport_once_per_class(self, restore=True)
 
     def test_an_atomic_fragment_joins_the_buffer_its_bufid_names(self) -> None:
         from pcapkit.foundation.reassembly.data import Completion

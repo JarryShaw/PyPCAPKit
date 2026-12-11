@@ -6,8 +6,6 @@ import unittest
 from typing import Tuple
 from unittest import mock
 
-from tests._support import reimport_once_per_class
-
 #: Test tier (#1958): branches on the running interpreter's version or implementation.
 __tier__ = 'ALL'
 
@@ -17,9 +15,6 @@ HAS_RUNTIME = all(importlib.util.find_spec(name) is not None for name in RUNTIME
 
 @unittest.skipUnless(HAS_RUNTIME, 'runtime dependencies not installed')
 class ReassemblyBaseTests(unittest.TestCase):
-    def setUp(self) -> None:
-        reimport_once_per_class(self)
-
     def test_base_cache_datagram_index_run_and_callbacks(self) -> None:
         from pcapkit.corekit.infoclass import Info, info_final
         from pcapkit.foundation.reassembly.reassembly import ReassemblyBase

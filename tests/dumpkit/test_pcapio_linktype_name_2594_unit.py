@@ -9,8 +9,7 @@ reaches ``Header.make``: a known name writes its link type, and an unknown one r
 :exc:`~pcapkit.utilities.exceptions.ProtocolError` ``Header.make`` raises for a name.
 
 Every case writes its own header into a temporary directory and reads no capture.
-Classes are imported inside each test, after
-:func:`~tests._support.reimport_once_per_class`.
+Classes are imported inside each test.
 
 """
 
@@ -20,8 +19,6 @@ import tempfile
 import unittest
 from typing import TYPE_CHECKING
 
-from tests._support import reimport_once_per_class
-
 if TYPE_CHECKING:
     from typing import Any
 
@@ -30,7 +27,6 @@ class TestPCAPIOLinkType(unittest.TestCase):
     """``PCAPIO(path, protocol=...)`` writes the link type it names."""
 
     def setUp(self) -> None:
-        reimport_once_per_class(self)
         self.tmpdir = tempfile.TemporaryDirectory(prefix='pcapkit-pcapio-linktype-')
         self.addCleanup(self.tmpdir.cleanup)
 

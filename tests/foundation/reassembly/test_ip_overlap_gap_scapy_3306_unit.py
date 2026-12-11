@@ -131,9 +131,6 @@ def shuffled_cut(rng: 'random.Random') -> 'list[tuple[int, bool, bytes, int]]':
 class TestIPv4FollowsDefragIpPkt(unittest.TestCase):
     """Pin each site under ``scapy`` for IPv4, and hold the reassembler to ``_defrag_ip_pkt``."""
 
-    def setUp(self) -> None:
-        reimport_once_per_class(self)
-
     def test_the_issues_sites(self) -> None:
         from pcapkit.foundation.reassembly.data import Completion
 
@@ -188,9 +185,6 @@ class TestIPv4FollowsDefragIpPkt(unittest.TestCase):
 class TestIPv6EndsAtTheFurthestOctet(unittest.TestCase):
     """Pin each site under ``scapy`` for IPv6, and that a flagged one reads as unset."""
 
-    def setUp(self) -> None:
-        reimport_once_per_class(self)
-
     def test_no_fragment_ends_a_datagram_before_octets_received(self) -> None:
         from pcapkit.foundation.reassembly.data import Completion
 
@@ -235,9 +229,6 @@ class TestIPv6EndsAtTheFurthestOctet(unittest.TestCase):
 @unittest.skipUnless(HAS_SCAPY, 'scapy not installed')
 class TestScapyItself(unittest.TestCase):
     """Hold the reassembler to Scapy's own ``_defrag_ip_pkt`` and ``defragment6``, on the same fragments."""
-
-    def setUp(self) -> None:
-        reimport_once_per_class(self)
 
     def test_defrag_ip_pkt(self) -> None:
         from collections import defaultdict
@@ -319,7 +310,9 @@ class TestEveryEngineReachesTheSites(unittest.TestCase):
     """Pin an IPv4 and an IPv6 site end to end, through :func:`pcapkit.extract` on each engine."""
 
     def setUp(self) -> None:
-        reimport_once_per_class(self)
+        # Extracting resolves the descriptors in Extractor.__reassembly__ in place; a private
+        # import, put back on restore, keeps the shared ones lazy.
+        reimport_once_per_class(self, restore=True)
 
     def test_octets_past_the_tail_and_an_overlap(self) -> None:
         from pcapkit.foundation.reassembly.data import Completion

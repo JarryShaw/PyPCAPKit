@@ -15,21 +15,16 @@ and the queued fragments are not discarded, so IPv6 reports the atomic fragment
 alone and still completes the datagram it interrupted.
 
 Every case builds its fragments in memory and reads no capture. Classes are
-imported inside each test, after :func:`~tests._support.reimport_once_per_class`.
+imported inside each test.
 
 """
 
 from ipaddress import ip_address
 import unittest
 
-from tests._support import reimport_once_per_class
-
 
 class TestIPReassemblyUnfragmentedBufidCollision(unittest.TestCase):
     """Pin what an unfragmented datagram sharing a buffered BUFID does to that buffer."""
-
-    def setUp(self) -> None:
-        reimport_once_per_class(self)
 
     def _packet(self, *, v6: bool, num: int, fo: int, mf: bool, payload: bytes):
         """A fragment of the one BUFID every case shares."""

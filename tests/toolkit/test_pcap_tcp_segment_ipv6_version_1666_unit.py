@@ -185,7 +185,9 @@ class IPv6VersionFourTests(unittest.TestCase):
     """An IPv6 header of Version 4 is no IPv6 layer to the default engine, PCAP and PCAP-NG alike."""
 
     def setUp(self) -> None:
-        reimport_once_per_class(self)
+        # Extracting resolves the descriptors in Extractor.__reassembly__ and __traceflow__ in
+        # place; a private import, put back on restore, keeps the shared ones lazy.
+        reimport_once_per_class(self, restore=True)
 
     def test_the_default_engine_reads_only_the_controls(self) -> None:
         frames = build()

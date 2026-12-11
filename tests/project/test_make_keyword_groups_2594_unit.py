@@ -35,7 +35,6 @@ import re
 import unittest
 from typing import TYPE_CHECKING
 
-from tests._support import reimport_once_per_class
 from tests._tiers import ROOT
 
 if TYPE_CHECKING:
@@ -174,9 +173,6 @@ class TestMakeIndexInspectsNoFrame(unittest.TestCase):
 
 class TestInferenceHelpersAreGone(unittest.TestCase):
     """The helpers the frame inspection used are not defined."""
-
-    def setUp(self) -> None:
-        reimport_once_per_class(self)
 
     def test_no_inference_helpers(self) -> None:
         module = importlib.import_module('pcapkit.protocols.protocol')

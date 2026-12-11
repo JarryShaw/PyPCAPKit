@@ -17,8 +17,6 @@ from ipaddress import ip_address
 import math
 import unittest
 
-from tests._support import reimport_once_per_class
-
 RUNTIME_DEPS = ('tbtrim', 'aenum', 'chardet', 'dictdumper')
 HAS_RUNTIME = all(importlib.util.find_spec(name) is not None for name in RUNTIME_DEPS)
 
@@ -28,9 +26,6 @@ T0 = 1_600_000_000.0
 
 @unittest.skipUnless(HAS_RUNTIME, 'runtime dependencies not installed')
 class IPReassemblyTimeoutTests(unittest.TestCase):
-    def setUp(self) -> None:
-        reimport_once_per_class(self)
-
     def _packet(self, *, num: int, fo: int, mf: bool, payload: bytes, timestamp: float,
                 id: int = 42):  # pylint: disable=redefined-builtin
         from pcapkit.const.reg.transtype import TransType
@@ -231,9 +226,6 @@ class IPLooseModeTests(unittest.TestCase):
     buffer, reported *complete*.
     """
 
-    def setUp(self) -> None:
-        reimport_once_per_class(self)
-
     def _packet(self, *, num: int, fo: int, mf: bool, payload: bytes):
         from pcapkit.const.reg.transtype import TransType
         from pcapkit.foundation.reassembly.ip.data import Packet
@@ -326,9 +318,6 @@ class IPLooseModeTests(unittest.TestCase):
 
 @unittest.skipUnless(HAS_RUNTIME, 'runtime dependencies not installed')
 class TCPReassemblyTimeoutTests(unittest.TestCase):
-    def setUp(self) -> None:
-        reimport_once_per_class(self)
-
     def _segment(self, *, num: int, seq: int, payload: bytes, timestamp: float,
                  fin: bool = False):
         from pcapkit.foundation.reassembly.tcp.data import Packet

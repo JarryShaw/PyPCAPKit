@@ -124,9 +124,6 @@ def wireshark_model(fragments: 'list[tuple[int, bool, bytes]]') -> 'Optional[tup
 class TestADatagramsEnd(unittest.TestCase):
     """Pin a fragment after which the datagram would end before octets received for it (#3275)."""
 
-    def setUp(self) -> None:
-        reimport_once_per_class(self)
-
     def test_the_issues_probe(self) -> None:
         from pcapkit.foundation.reassembly.data import Completion
 
@@ -229,9 +226,6 @@ class TestADatagramsEnd(unittest.TestCase):
 class TestOverlappingFragments(unittest.TestCase):
     """Pin which copy of an overlapped octet a datagram keeps, under each value (#3227)."""
 
-    def setUp(self) -> None:
-        reimport_once_per_class(self)
-
     def test_which_copy_wins(self) -> None:
         from pcapkit.foundation.reassembly.data import Completion
 
@@ -312,7 +306,9 @@ class TestEveryEngineReachesTheSites(unittest.TestCase):
     """Pin both sites end to end, through :func:`pcapkit.extract` on each engine with an IP adapter."""
 
     def setUp(self) -> None:
-        reimport_once_per_class(self)
+        # Extracting resolves the descriptors in Extractor.__reassembly__ in place; a private
+        # import, put back on restore, keeps the shared ones lazy.
+        reimport_once_per_class(self, restore=True)
 
     def test_overlapping_copies_and_the_issues_probe(self) -> None:
         from pcapkit.foundation.reassembly.data import Completion

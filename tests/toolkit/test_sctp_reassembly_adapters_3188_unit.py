@@ -226,9 +226,6 @@ class AdapterCase(unittest.TestCase):
     #: Engine class name, a key of each frame's expectations.
     ENGINE = ''
 
-    def setUp(self) -> None:
-        reimport_once_per_class(self)
-
     def adapt(self, num: int, frame: bytes) -> 'Any':
         """The adapter's records of ``frame``, the ``num``-th of a capture."""
         raise NotImplementedError
@@ -432,9 +429,6 @@ class ScapyAdapterTests(AdapterCase):
 class StopTests(unittest.TestCase):
     """:func:`pcapkit.toolkit.pcap._sctp_stops`, RFC 9260 section 3.2's rule for an unrecognized type."""
 
-    def setUp(self) -> None:
-        reimport_once_per_class(self)
-
     def test_a_type_whose_highest_order_bit_is_set_is_skipped(self) -> None:
         from pcapkit.toolkit.pcap import _sctp_stops
 
@@ -500,7 +494,9 @@ class ExtractorTests(unittest.TestCase):
     """``Extractor(fin, engine=..., reassembly=['sctp'])`` reassembles as the default engine does."""
 
     def setUp(self) -> None:
-        reimport_once_per_class(self)
+        # Extracting resolves the descriptors in Extractor.__reassembly__ in place; a private
+        # import, put back on restore, keeps the shared ones lazy.
+        reimport_once_per_class(self, restore=True)
 
     def capture(self, octets: bytes, suffix: str) -> str:
         """Write ``octets`` to a temporary file that outlives the test's extractors."""

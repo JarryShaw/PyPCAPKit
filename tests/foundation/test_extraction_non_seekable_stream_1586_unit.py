@@ -43,7 +43,7 @@ import threading
 import unittest
 import warnings
 
-from tests._support import HAS_DPKT, reimport_once_per_class, scale_timeout
+from tests._support import HAS_DPKT, scale_timeout
 from tests._tiers import ROOT
 
 #: Test tier (#1958): exercises stream and buffer semantics, which differ by
@@ -194,7 +194,6 @@ class TestNonSeekableStream(unittest.TestCase):
     """Every frame from a pipe or a short-answering stream, as from a path."""
 
     def setUp(self) -> None:
-        reimport_once_per_class(self)
         tmp = tempfile.TemporaryDirectory()  # pylint: disable=consider-using-with
         self.addCleanup(tmp.cleanup)
         self.tmp_path = pathlib.Path(tmp.name)

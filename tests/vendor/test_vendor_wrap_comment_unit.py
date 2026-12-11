@@ -31,8 +31,6 @@ import re
 import textwrap
 import unittest
 
-from tests._support import reimport_once_per_class
-
 #: Test tier (#1958): checks the vendor scripts' comment wrapper and the comments of
 #: the committed constant modules.
 __tier__ = 'LATEST'
@@ -107,8 +105,6 @@ class WrapCommentTests(unittest.TestCase):
     """:meth:`Vendor.wrap_comment` and AppType's wrappers."""
 
     def setUp(self) -> None:
-        reimport_once_per_class(self)
-
         import pcapkit.vendor.default as default
 
         resolved = pathlib.Path(default.__file__).resolve()

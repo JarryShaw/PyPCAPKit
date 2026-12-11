@@ -17,14 +17,12 @@ The widest gap a segment is padded across is ``config.TCP_GAP_LIMIT``, a safety
 limit that ``-1`` lifts (#2546).
 
 Every case feeds hand-built segments and reads no capture. Classes are imported
-inside each test, after :func:`~tests._support.reimport_once_per_class`.
+inside each test.
 
 """
 
 import unittest
 from ipaddress import ip_address
-
-from tests._support import reimport_once_per_class
 
 #: Test tier (#1958): hand-picked round-trip cases, not a sweep.
 __tier__ = 'ALL'
@@ -34,9 +32,6 @@ BUFID = (ip_address('192.0.2.1'), 12345, ip_address('198.51.100.2'), 443)
 
 class TestTCPReassemblyRoundTrip(unittest.TestCase):
     """Pin completion, wrap-around and FIN handling of TCP reassembly."""
-
-    def setUp(self) -> None:
-        reimport_once_per_class(self)
 
     @staticmethod
     def _seg(seq, payload=b'', *, ack=500, syn=False, fin=False, rst=False):

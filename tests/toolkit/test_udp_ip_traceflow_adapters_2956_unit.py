@@ -20,8 +20,6 @@ import warnings
 from ipaddress import ip_address
 from typing import TYPE_CHECKING
 
-from tests._support import reimport_once_per_class
-
 if TYPE_CHECKING:
     from typing import Any
 
@@ -72,9 +70,6 @@ def pcap(frames: 'list[bytes]') -> bytes:
 
 @unittest.skipUnless(HAS_RUNTIME, 'runtime dependencies not installed')
 class AdapterCase(unittest.TestCase):
-    def setUp(self) -> None:
-        reimport_once_per_class(self)
-
     def check(self, name: str, udp_record: 'Any', ip_record: 'Any') -> None:
         """Compare an adapter's records with :data:`FRAMES`'s for the frame ``name``."""
         _, udp_want, ip_want = FRAMES[name]

@@ -27,6 +27,8 @@ class TestOptionTypeRegisterAlias(unittest.TestCase):
     """GitHub issue #1330."""
 
     def setUp(self) -> None:
+        # register() adds members to OptionType; a private import, put back on restore, keeps
+        # the shared ones as shipped.
         reimport_once_per_class(self, restore=True)
 
     def test_alias_in_opt_resolves_to_the_member(self) -> None:

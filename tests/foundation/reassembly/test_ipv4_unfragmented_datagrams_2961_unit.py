@@ -10,7 +10,7 @@ output; its timestamp still advances the timeout. What a whole datagram does to
 the buffer its BUFID names is pinned under #3231.
 
 Every case builds its octets here and reads no capture. Classes are imported
-inside each test, after :func:`~tests._support.reimport_once_per_class`.
+inside each test.
 
 """
 from __future__ import annotations
@@ -64,9 +64,6 @@ class FakeFrame:
 class TestIPv4ReassemblyReportsNoWholeDatagram(unittest.TestCase):
     """Pin that the IPv4 reassembler reports no datagram with offset zero and MF clear."""
 
-    def setUp(self) -> None:
-        reimport_once_per_class(self)
-
     def _packet(self, *, num: int, fo: int, mf: bool, payload: bytes, ts: 'float | None' = None):
         from pcapkit.const.reg.transtype import TransType
         from pcapkit.foundation.reassembly.ip.data import Packet
@@ -109,9 +106,6 @@ class TestIPv4ReassemblyReportsNoWholeDatagram(unittest.TestCase):
 @unittest.skipUnless(HAS_RUNTIME, 'runtime dependencies not installed')
 class TestIPv4AdapterHandsOverFragments(unittest.TestCase):
     """Pin that the PCAP and PCAP-NG adapters hand a fragment to reassembly whatever its DF flag."""
-
-    def setUp(self) -> None:
-        reimport_once_per_class(self)
 
     def _frame(self, shape: str, *, df: bool) -> FakeFrame:
         from pcapkit.protocols.internet.ipv4.protocol import IPv4
@@ -183,7 +177,9 @@ class TestIPv4ReassemblyOutputHoldsFragmentedDatagramsOnly(unittest.TestCase):
     """Pin an extraction's IPv4 reassembly output end to end."""
 
     def setUp(self) -> None:
-        reimport_once_per_class(self)
+        # Extracting resolves the descriptors in Extractor.__reassembly__ in place; a private
+        # import, put back on restore, keeps the shared ones lazy.
+        reimport_once_per_class(self, restore=True)
 
     def _summary(self, datagrams: 'list[Any]') -> 'list[tuple[int, tuple[int, ...], Any, bytes]]':
         return [(datagram.id.id, datagram.index, datagram.completed, datagram.payload)

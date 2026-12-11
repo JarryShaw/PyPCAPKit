@@ -56,7 +56,6 @@ import unittest
 from collections import Counter
 from typing import TYPE_CHECKING
 
-from tests._support import reimport_once_per_class
 from tests.vendor._crawler import defined_crawlers, import_from_checkout, is_crawler
 
 if TYPE_CHECKING:
@@ -102,7 +101,6 @@ class CrawlerReachabilityTests(unittest.TestCase):
         Vendor: 'Any'
 
     def setUp(self) -> None:
-        reimport_once_per_class(self)
         self.vendor, default = import_from_checkout(self, 'pcapkit.vendor', 'pcapkit.vendor.default')
         self.Vendor = default.Vendor
 

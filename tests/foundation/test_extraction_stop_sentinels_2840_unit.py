@@ -26,7 +26,7 @@ import warnings
 from typing import TYPE_CHECKING
 from unittest import mock
 
-from tests._support import close_extractor, reimport_once_per_class
+from tests._support import close_extractor
 from tests.foundation import _roundtrip as wire
 
 if TYPE_CHECKING:
@@ -41,9 +41,6 @@ CAPTURE = wire.pcap([(1500000000, 0, FRAME), (1500000001, 0, FRAME)])
 
 class StopTests(unittest.TestCase):
     """The default engine's stops are :obj:`None` unless given."""
-
-    def setUp(self) -> None:
-        reimport_once_per_class(self)
 
     def extract(self, **kwargs: 'Any') -> 'Any':
         from pcapkit import extract
@@ -90,7 +87,6 @@ class ThirdPartyEngineTests(unittest.TestCase):
     """An engine that ignores the stops warns only when one is set."""
 
     def setUp(self) -> None:
-        reimport_once_per_class(self)
         directory = tempfile.TemporaryDirectory()  # pylint: disable=consider-using-with
         self.addCleanup(directory.cleanup)
         self.path = os.path.join(directory.name, 'frames.pcap')

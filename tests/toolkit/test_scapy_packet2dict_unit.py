@@ -5,7 +5,7 @@ from __future__ import annotations
 import importlib.util
 import unittest
 
-from tests._support import HAS_SCAPY, reimport_once_per_class
+from tests._support import HAS_SCAPY
 
 #: Test tier (#1958): drives Scapy, whose installable releases vary by interpreter; the
 #: integration and pypcap-parity legs install it on every interpreter, and a test leg
@@ -18,9 +18,6 @@ HAS_RUNTIME = all(importlib.util.find_spec(name) is not None for name in RUNTIME
 
 @unittest.skipUnless(HAS_RUNTIME and HAS_SCAPY, 'runtime dependencies not installed')
 class ScapyPacket2DictTests(unittest.TestCase):
-    def setUp(self) -> None:
-        reimport_once_per_class(self)
-
     def _walk(self, value):
         """Yield every value nested in ``value``."""
         yield value

@@ -21,7 +21,8 @@ The analyser is a module-level function, since a :keyword:`lambda` pickles under
 no protocol. :class:`_BareStringSlotSub` and :class:`_MangledSlotSub` are
 module-level, and ``Deferred`` is imported at module scope unlike the rest of
 this directory, so that :mod:`pickle` can locate them by qualified name for real
-round trips; no assertion mixes them with the per-class re-imported ``Deferred``.
+round trips; no assertion mixes them with the ``Deferred`` the other tests import
+inside each test.
 
 """
 
@@ -30,7 +31,6 @@ import pickle
 import unittest
 
 from pcapkit.foundation.reassembly.data import Deferred as _Deferred
-from tests._support import reimport_once_per_class
 
 #: Test tier (#1958): pickling and copying behaviour belongs on ``ALL``, per
 #: ``tests/_tiers.py``, since it can differ between interpreters.
@@ -93,9 +93,6 @@ class _MangledSlotSub(_Deferred):
 class DeferredPickleTests(unittest.TestCase):
     """:class:`Deferred` must survive a pickle round trip under every protocol."""
 
-    def setUp(self) -> None:
-        reimport_once_per_class(self)
-
     def test_pickles_under_every_protocol(self) -> None:
         from pcapkit.foundation.reassembly.data import Deferred
 
@@ -152,9 +149,6 @@ class DeferredPickleBackwardCompatibilityTests(unittest.TestCase):
     pickle has to unpickle against the current class, and the reverse.
 
     """
-
-    def setUp(self) -> None:
-        reimport_once_per_class(self)
 
     @staticmethod
     def _native_default_state(analyze: 'object', proto: 'object',
@@ -240,9 +234,6 @@ class DeferredPickleSubclassTests(unittest.TestCase):
 
     """
 
-    def setUp(self) -> None:
-        reimport_once_per_class(self)
-
     @staticmethod
     def _subclass_with_extra_slot():
         from pcapkit.foundation.reassembly.data import Deferred
@@ -288,9 +279,6 @@ class DeferredGetstateEdgeCaseTests(unittest.TestCase):
     own, which gets a ``__dict__``.
 
     """
-
-    def setUp(self) -> None:
-        reimport_once_per_class(self)
 
     def test_getstate_skips_an_unset_slot(self) -> None:
         """A slot never assigned is omitted, as Python's own default does."""
@@ -347,9 +335,6 @@ class DeferredPickleSlotSpellingTests(unittest.TestCase):
     not reach; hence the module-level subclasses.
 
     """
-
-    def setUp(self) -> None:
-        reimport_once_per_class(self)
 
     def test_bare_string_slot_round_trips_under_every_protocol(self) -> None:
         sub = _BareStringSlotSub(_analyze, 7, b'x', 'extra-value')

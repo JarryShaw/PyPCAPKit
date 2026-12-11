@@ -47,7 +47,9 @@ class DPKTTCPNSFlagsTests(unittest.TestCase):
     """C.f. #1618."""
 
     def setUp(self) -> None:
-        reimport_once_per_class(self)
+        # Extracting resolves the descriptors in Extractor.__reassembly__ and __traceflow__ in
+        # place; a private import, put back on restore, keeps the shared ones lazy.
+        reimport_once_per_class(self, restore=True)
         if not has('dpkt'):
             self.skipTest('dpkt not installed')
 

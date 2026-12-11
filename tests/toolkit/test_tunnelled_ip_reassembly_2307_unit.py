@@ -133,7 +133,9 @@ class TunnelledIPReassemblyTests(unittest.TestCase):
     ENGINES = ('default', 'scapy', 'dpkt')
 
     def setUp(self) -> None:
-        reimport_once_per_class(self)
+        # Extracting resolves the descriptors in Extractor.__reassembly__ in place; a private
+        # import, put back on restore, keeps the shared ones lazy.
+        reimport_once_per_class(self, restore=True)
 
     def cases(self) -> 'Any':
         """Each engine, and for the default engine each format, as a sub-test."""

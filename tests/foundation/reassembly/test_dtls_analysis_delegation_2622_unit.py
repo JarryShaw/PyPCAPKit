@@ -85,7 +85,9 @@ class DelegationTests(_Reassembled):
     """``dtls_handshake`` and the deferred ``packet`` both call the protocol method."""
 
     def setUp(self) -> None:
-        reimport_once_per_class(self)
+        # Extracting resolves the descriptors in Extractor.__reassembly__ in place; a private
+        # import, put back on restore, keeps the shared ones lazy.
+        reimport_once_per_class(self, restore=True)
 
     def test_dtls_handshake_returns_the_protocol_methods_result(self) -> None:
         from pcapkit.foundation.analysis import dtls_handshake
@@ -165,7 +167,9 @@ class QuietRefusalTests(_Reassembled):
     """A body that does not decode stays raw, and its refusal logs and hooks nothing."""
 
     def setUp(self) -> None:
-        reimport_once_per_class(self)
+        # A loud error records the hook sentinels below as exceptions._previous_excepthook; a
+        # private import, put back on restore, keeps that stand-in off the shared module.
+        reimport_once_per_class(self, restore=True)
         # NOTE: imported before the sentinels go in, since importing pcapkit
         # outside development mode installs tbtrim's hook itself.
         import pcapkit  # pylint: disable=import-outside-toplevel,unused-import

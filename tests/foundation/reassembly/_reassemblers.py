@@ -8,8 +8,8 @@ gets every case at once, and a table with no entry for it fails by its name. Wha
 each one brings beyond its name -- a complete datagram, and the engines feeding it --
 is written once, here. Shared under #3148.
 
-Nothing here imports :mod:`pcapkit` at module level, so each test module keeps its
-classes' own import, after :func:`~tests._support.reimport_once_per_class`.
+Nothing here imports :mod:`pcapkit` at module level, so a helper reads whichever
+import is live when its test runs.
 
 """
 from __future__ import annotations

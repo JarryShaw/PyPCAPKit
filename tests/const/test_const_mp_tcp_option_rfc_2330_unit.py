@@ -77,8 +77,6 @@ import pathlib
 import re
 import unittest
 
-from tests._support import reimport_once_per_class
-
 #: Test tier (#1958): a citation in committed source and in a docstring, which no
 #: interpreter difference can reach.
 __tier__ = 'LATEST'
@@ -163,9 +161,6 @@ def _method_docstring(path: 'pathlib.Path', cls: 'str', name: 'str') -> 'str':
 
 class MPTCPOptionCitationTests(unittest.TestCase):
     """The class, its members and its template name one RFC: the registry's."""
-
-    def setUp(self) -> 'None':
-        reimport_once_per_class(self)
 
     def test_the_table_cites_no_obsoleted_rfc(self) -> 'None':
         # Nothing in the generated table may reach back to the v0 document the

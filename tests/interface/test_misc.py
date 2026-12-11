@@ -63,7 +63,9 @@ class FollowTCPStreamTests(unittest.TestCase):
     """
 
     def setUp(self) -> None:
-        reimport_once_per_class(self)
+        # Extracting resolves the descriptors in Extractor.__traceflow__ in place; a private
+        # import, put back on restore, keeps the shared ones lazy.
+        reimport_once_per_class(self, restore=True)
 
         # follow_tcp_stream always drives the flow tracer, whose output root
         # defaults to './tmp' under the working directory when ``fout`` is unset

@@ -31,7 +31,9 @@ class TestMessageForm(unittest.TestCase):
     """Each message is lowercase and quotes the rejected value with :func:`repr`."""
 
     def setUp(self) -> None:
-        reimport_once_per_class(self)
+        # Extracting resolves the descriptors in Extractor.__traceflow__ in place; a private
+        # import, put back on restore, keeps the shared ones lazy.
+        reimport_once_per_class(self, restore=True)
 
     def test_reassemble_unsupported_protocol(self) -> None:
         from pcapkit.interface.core import reassemble

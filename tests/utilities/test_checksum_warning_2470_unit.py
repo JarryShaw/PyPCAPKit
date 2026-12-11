@@ -14,7 +14,6 @@ import unittest
 import warnings
 from unittest import mock
 
-from tests._support import reimport_once_per_class
 from tests.foundation import _roundtrip as wire
 
 
@@ -38,7 +37,6 @@ class ChecksumWarningTests(unittest.TestCase):
     """:exc:`ChecksumWarning` under the warning filters."""
 
     def setUp(self) -> None:
-        reimport_once_per_class(self)
         from pcapkit.protocols.internet.ipv4.protocol import IPv4
         from pcapkit.utilities import config
         from pcapkit.utilities import warnings as module

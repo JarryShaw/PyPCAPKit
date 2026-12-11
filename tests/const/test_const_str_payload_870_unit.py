@@ -62,14 +62,9 @@ from __future__ import annotations
 
 import unittest
 
-from tests._support import reimport_once_per_class
-
 
 class MethodStrPayload870RegressionTests(unittest.TestCase):
     """The exact repro from GitHub issue #870, and the full sweep of Method's own members."""
-
-    def setUp(self) -> None:
-        reimport_once_per_class(self)
 
     def test_the_reported_case(self) -> None:
         """``Method.GET``, byte for byte, as the issue measured it.
@@ -141,9 +136,6 @@ class StrValuedRegistryPayloadTests(unittest.TestCase):
     #: docstring's sibling survey); they are swept anyway so a regression in
     #: either would be caught here too, not only in ``Method``.
     SWEPT_REGISTRIES = ('Command', 'FEATCode', 'Method')
-
-    def setUp(self) -> None:
-        reimport_once_per_class(self)
 
     def test_every_member_of_every_swept_registry_matches_its_value(self) -> None:
         from pcapkit.const.ftp.command import Command, FEATCode

@@ -23,8 +23,6 @@ import tempfile
 import unittest
 from typing import TYPE_CHECKING
 
-from tests._support import reimport_once_per_class
-
 if TYPE_CHECKING:
     from typing import Any
 
@@ -42,7 +40,7 @@ MAPPING = {'packet': b'rebuilt', 'Ethernet': {'type': 2048, 'IPv4': {'ttl': 64}}
 
 
 def _record() -> 'Any':
-    """A record whose mapping is :data:`MAPPING`, built after the per-class import."""
+    """A record whose mapping is :data:`MAPPING`."""
     from pcapkit.foundation.traceflow.data import FrameRecord
     from pcapkit.protocols.misc.pcap.frame.data import FrameInfo
 
@@ -54,9 +52,6 @@ def _record() -> 'Any':
 @unittest.skipUnless(HAS_RUNTIME, 'runtime dependencies not installed')
 class FrameRecordInfoTests(unittest.TestCase):
     """The record as an ``Info``: its mapping, its attributes and its exports."""
-
-    def setUp(self) -> None:
-        reimport_once_per_class(self)
 
     def test_a_record_is_an_info_and_no_dict(self) -> None:
         from pcapkit.corekit.infoclass import Info
@@ -122,9 +117,6 @@ class FrameRecordInfoTests(unittest.TestCase):
 @unittest.skipUnless(HAS_RUNTIME, 'runtime dependencies not installed')
 class FrameRecordPickleTests(unittest.TestCase):
     """Pickles load across the change, both ways, under every protocol."""
-
-    def setUp(self) -> None:
-        reimport_once_per_class(self)
 
     def _assert_restored(self, clone: 'Any', record: 'Any') -> None:
         from pcapkit.corekit.infoclass import Info

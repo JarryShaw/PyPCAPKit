@@ -109,7 +109,9 @@ class ScapyPCAPNGSectionTests(unittest.TestCase):
     """Each section's interface IDs resolve against that section's interfaces."""
 
     def setUp(self) -> None:
-        reimport_once_per_class(self)
+        # Extracting resolves the descriptors in Extractor.__traceflow__ in place; a private
+        # import, put back on restore, keeps the shared ones lazy.
+        reimport_once_per_class(self, restore=True)
         tmp = tempfile.TemporaryDirectory()  # pylint: disable=consider-using-with
         self.addCleanup(tmp.cleanup)
         self.tmp = tmp.name

@@ -27,7 +27,6 @@ import contextlib
 import unittest
 from typing import TYPE_CHECKING
 
-from tests._support import reimport_once_per_class
 from tests.protocols._rebuild import reported
 
 if TYPE_CHECKING:
@@ -46,9 +45,6 @@ REFUSED = [f'logged: ProtocolError: {MESSAGE}']
 
 class ConformanceTests(unittest.TestCase):
     """Each way a layer is built, under each ``mimic``."""
-
-    def setUp(self) -> None:
-        reimport_once_per_class(self)
 
     @contextlib.contextmanager
     def built(self, how: 'Optional[str]') -> 'Iterator[None]':

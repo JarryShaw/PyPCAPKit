@@ -32,7 +32,10 @@ class FormatMacroTests(unittest.TestCase):
     """The format macros cover ``Extractor.__output__``, and ``PCAPNG`` keeps its meaning."""
 
     def setUp(self) -> None:
-        reimport_once_per_class(self)
+        # Reads the descriptors in Extractor.__output__, which an extraction on the
+        # shared import resolves in place; a private import, put back on restore,
+        # starts them as shipped.
+        reimport_once_per_class(self, restore=True)
 
     def test_every_dumper_has_a_macro(self) -> None:
         import pcapkit.interface.core as core

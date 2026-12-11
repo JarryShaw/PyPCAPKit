@@ -180,7 +180,9 @@ class DPKTTimestampTests(unittest.TestCase):
     """dpkt hands over the double nearest each exact timestamp, on PCAP and PCAP-NG alike."""
 
     def setUp(self) -> None:
-        reimport_once_per_class(self)
+        # Extracting resolves the descriptors in Extractor.__reassembly__ and __traceflow__ in
+        # place; a private import, put back on restore, keeps the shared ones lazy.
+        reimport_once_per_class(self, restore=True)
 
     def check(self, container: str, nanosecond: bool, fractions: 'tuple[int, ...]', seconds: int = 1,
               digits: 'Optional[int]' = None) -> 'list[float]':
@@ -226,9 +228,6 @@ class DPKTTimestampTests(unittest.TestCase):
 class DPKTAdapterTimestampTests(unittest.TestCase):
     """The dpkt adapters hand over the exact value of a timestamp that carries one."""
 
-    def setUp(self) -> None:
-        reimport_once_per_class(self)
-
     def test_adapters_hand_over_the_exact_value(self) -> None:
         import dpkt
 
@@ -272,9 +271,6 @@ class DPKTAdapterTimestampTests(unittest.TestCase):
 @unittest.skipUnless(HAS_RUNTIME, 'runtime dependencies not installed')
 class PyPCAPFilePacket2TimestampTests(unittest.TestCase):
     """:func:`~pcapkit.toolkit.pypcapfile.packet2timestamp` rounds once, on a stand-in packet."""
-
-    def setUp(self) -> None:
-        reimport_once_per_class(self)
 
     def test_packet2timestamp_is_the_double_nearest_the_timestamp(self) -> None:
         from pcapkit.toolkit.pypcapfile import packet2timestamp

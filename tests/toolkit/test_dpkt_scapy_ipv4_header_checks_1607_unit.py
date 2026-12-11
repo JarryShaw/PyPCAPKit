@@ -224,7 +224,9 @@ class DefaultEngineIPv4HeaderCheckTests(unittest.TestCase):
     """The default engine reads nothing behind an IPv4 header it rejects."""
 
     def setUp(self) -> None:
-        reimport_once_per_class(self)
+        # Extracting resolves the descriptors in Extractor.__reassembly__ and __traceflow__ in
+        # place; a private import, put back on restore, keeps the shared ones lazy.
+        reimport_once_per_class(self, restore=True)
 
     def test_nothing_is_read_behind_a_rejected_ipv4_header(self) -> None:
         built, tcp, ipv4_inputs = frames()

@@ -11,14 +11,12 @@ non-final fragment's partial last block can then only be a snaplen cut, so it is
 left as a hole.
 
 Every case builds its fragments in memory and reads no capture. Classes are
-imported inside each test, after :func:`~tests._support.reimport_once_per_class`.
+imported inside each test.
 
 """
 
 from ipaddress import ip_address
 import unittest
-
-from tests._support import reimport_once_per_class
 
 #: A 104-octet datagram payload with no zero octet in it, so a hole shows.
 DATA = (bytes(range(1, 256)) * 2)[:104]
@@ -29,9 +27,6 @@ BIG = (bytes(range(1, 256)) * 300)[:70000]
 
 class TestIPReassemblyTSOTotalLength(unittest.TestCase):
     """Pin what the IP reassembler reports for fragments whose Total Length is 0."""
-
-    def setUp(self) -> None:
-        reimport_once_per_class(self)
 
     def _packet(self, *, num: int, fo: int, mf: bool, payload: bytes, tl: int):
         from pcapkit.const.reg.transtype import TransType

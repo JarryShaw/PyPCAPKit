@@ -99,7 +99,9 @@ class DPKTLaterIPv6FragmentTests(unittest.TestCase):
     """C.f. #3232."""
 
     def setUp(self) -> None:
-        reimport_once_per_class(self)
+        # Extracting resolves the descriptors in Extractor.__reassembly__ and __traceflow__ in
+        # place; a private import, put back on restore, keeps the shared ones lazy.
+        reimport_once_per_class(self, restore=True)
 
     @staticmethod
     def packet(frame: bytes) -> 'Any':

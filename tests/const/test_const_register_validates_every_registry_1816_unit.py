@@ -134,6 +134,8 @@ class RegisterValidatesEveryRegistry1816Tests(unittest.TestCase):
     """``register`` and ``get`` agree on every registry about what is out of range."""
 
     def setUp(self) -> None:
+        # register() adds members to the enumerations it validates; a private import, put back
+        # on restore, keeps the shared ones as shipped.
         reimport_once_per_class(self, restore=True)
 
     def test_the_walk_finds_the_registries(self) -> None:

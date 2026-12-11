@@ -71,8 +71,6 @@ import io
 import re
 import unittest
 
-from tests._support import reimport_once_per_class
-
 #: Test tier (#1958): exercises ``Method.get`` as well as its regeneration pin.
 __tier__ = 'ALL'
 
@@ -155,9 +153,6 @@ def _reconstruct_fixture_csv() -> 'str':
 
 class MethodGetCaseSensitivityTests(unittest.TestCase):
     """The direct repro and fix for GitHub issue #896."""
-
-    def setUp(self) -> None:
-        reimport_once_per_class(self)
 
     def test_get_exact_case_resolves_the_standardised_member(self) -> None:
         """The unaffected half: the registered, all-uppercase casing every

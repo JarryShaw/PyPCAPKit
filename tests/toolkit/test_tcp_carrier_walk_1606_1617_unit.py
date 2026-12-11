@@ -225,7 +225,9 @@ class TCPCarrierWalkTests(unittest.TestCase):
     """Where the engines read TCP in IPv4, and what dpkt survives on the way."""
 
     def setUp(self) -> None:
-        reimport_once_per_class(self)
+        # Extracting resolves the descriptors in Extractor.__reassembly__ and __traceflow__ in
+        # place; a private import, put back on restore, keeps the shared ones lazy.
+        reimport_once_per_class(self, restore=True)
 
     def assert_reads(self, engine: str, cases: 'dict[str, tuple[bool, Callable[[int], bytes]]]') -> None:
         """``engine`` reads TCP in exactly the frames of ``cases`` marked to be read."""

@@ -10,8 +10,7 @@ adapter registered for another tracer (#2892) had nothing to feed. Now
 ``_cleanup`` finishes each.
 
 A test-only tracer and adapter stand in for a second protocol, and the captures are
-built in memory. Classes are imported inside each test, after
-:func:`~tests._support.reimport_once_per_class`.
+built in memory. Classes are imported inside each test.
 
 """
 
@@ -29,7 +28,7 @@ import warnings
 from typing import TYPE_CHECKING
 from unittest import mock
 
-from tests._support import close_extractor, reimport_once_per_class
+from tests._support import close_extractor
 from tests.foundation._roundtrip import ethernet, ipv4, pcap, tcp
 
 if TYPE_CHECKING:
@@ -84,10 +83,9 @@ def adapter(frame: 'Any', *, data_link: 'Any') -> 'Any':
 
 @unittest.skipUnless(HAS_RUNTIME, 'runtime dependencies not installed')
 class TracerCase(unittest.TestCase):
-    """A fresh import, a ``counter`` tracer registered for the test, and an output root."""
+    """A ``counter`` tracer registered for the test, and an output root."""
 
     def setUp(self) -> None:
-        reimport_once_per_class(self)
         from pcapkit.foundation.engines.pcap import PCAP
         from pcapkit.foundation.extraction import Extractor
 
@@ -322,9 +320,6 @@ class CleanupTests(TracerCase):
 @unittest.skipUnless(HAS_RUNTIME, 'runtime dependencies not installed')
 class TraceFlowDataTests(unittest.TestCase):
     """``TraceFlowData`` keeps the built-ins first, then a field per other tracer as given."""
-
-    def setUp(self) -> None:
-        reimport_once_per_class(self)
 
     def test_tcp_then_the_rest_as_given(self) -> None:
         from pcapkit.foundation.traceflow.data import TraceFlowData

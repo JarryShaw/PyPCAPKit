@@ -8,7 +8,7 @@ import unittest
 import warnings
 from unittest import mock
 
-from tests._support import HAS_DPKT, HAS_SCAPY, isolate_modules, load_module, reimport_once_per_class, sample_path
+from tests._support import HAS_DPKT, HAS_SCAPY, isolate_modules, load_module, sample_path
 
 #: Test tier (#1958): the representative smoke slice for its package's main parse and
 #: build paths.
@@ -256,9 +256,6 @@ class EngineConstantTests(unittest.TestCase):
         'PCAP_CT': 'PCAP_CT',
         'PyPCAPFile': 'PyPCAPFile',
     }
-
-    def setUp(self) -> None:
-        reimport_once_per_class(self)
 
     def test_every_shipped_engine_has_a_constant(self) -> None:
         # The guard against the next engine landing without one. ``'default'`` is the

@@ -19,7 +19,6 @@ import copy
 import pickle  # nosec: B403 -- round-trips objects built here
 import unittest
 
-from tests._support import reimport_once_per_class
 from tests.foundation.reassembly._reassemblers import builtins
 
 #: Test tier (#1958): exercises PyPy's instance layout, and pickling and
@@ -43,8 +42,6 @@ class _OrderCase(unittest.TestCase):
     """Imports the classes, and asserts every view of an order."""
 
     def setUp(self) -> None:
-        reimport_once_per_class(self)
-
         from pcapkit.corekit.infoclass import Info
         from pcapkit.foundation.reassembly import ReassemblyManager
         from pcapkit.foundation.reassembly.data import ReassemblyData

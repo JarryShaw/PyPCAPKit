@@ -196,7 +196,9 @@ class DefaultEngineJumbogramTests(unittest.TestCase):
     """The default engine reads on past an RFC 2675 error, as past a jumbogram it accepts."""
 
     def setUp(self) -> None:
-        reimport_once_per_class(self)
+        # Extracting resolves the descriptors in Extractor.__reassembly__ and __traceflow__ in
+        # place; a private import, put back on restore, keeps the shared ones lazy.
+        reimport_once_per_class(self, restore=True)
 
     def test_what_an_rfc_2675_error_carries_is_an_input(self) -> None:
         for linktype in LINKTYPES:

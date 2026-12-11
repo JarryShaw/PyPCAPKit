@@ -16,7 +16,6 @@ from __future__ import annotations
 import importlib.util
 import unittest
 
-from tests._support import reimport_once_per_class
 from tests.vendor._crawler import ROOT, import_from_checkout, make_crawler
 
 #: Test tier (#1958): renders a constant module from recorded data and compares it
@@ -43,9 +42,6 @@ ETHERTYPE = (
 @unittest.skipUnless(HAS_VENDOR_DEPS, f'vendor extra not installed ({", ".join(VENDOR_DEPS)})')
 class IEEEReferenceTests(unittest.TestCase):
     """A dated IEEE citation becomes the role; anything else is left as it was."""
-
-    def setUp(self) -> None:
-        reimport_once_per_class(self)
 
     def test_a_dated_designation_becomes_the_role(self) -> None:
         """Either spelling, with or without ``Std``, and with whitespace IANA wraps a cell at."""

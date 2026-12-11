@@ -19,8 +19,6 @@ import os
 import tempfile
 import unittest
 
-from tests._support import reimport_once_per_class
-
 HAS_RUNTIME = all(importlib.util.find_spec(name) is not None
                   for name in ('tbtrim', 'aenum', 'chardet', 'dictdumper'))
 
@@ -31,9 +29,6 @@ LABEL = '192.0.2.1_12345-198.51.100.2_443-300.0'
 @unittest.skipUnless(HAS_RUNTIME, 'runtime dependencies not installed')
 class TestTraceFlowLabelUnique(unittest.TestCase):
     """Pin one label, and one file, per traced flow."""
-
-    def setUp(self) -> None:
-        reimport_once_per_class(self)
 
     @staticmethod
     def _packet(index: int, *, syn: bool = False, fin: bool = False, reverse: bool = False,

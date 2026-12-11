@@ -176,9 +176,6 @@ def write_pcap(frames: 'tuple[bytes, ...]') -> 'str':
 class DPKTReassemblyRawBytesTests(unittest.TestCase):
     """Records sliced from the wire, and no adapter mutating the frame."""
 
-    def setUp(self) -> None:
-        reimport_once_per_class(self)
-
     def _extract(self, path: 'str', engine: 'str' = 'dpkt'):
         import pcapkit
 
@@ -353,9 +350,6 @@ class DPKTUnbufferedFallbackTests(unittest.TestCase):
 
     """
 
-    def setUp(self) -> None:
-        reimport_once_per_class(self)
-
     def test_a_hand_built_packet_is_not_mutated(self) -> None:
         import dpkt
 
@@ -438,7 +432,9 @@ class DPKTVLANStackTests(unittest.TestCase):
     """
 
     def setUp(self) -> None:
-        reimport_once_per_class(self)
+        # Extracting resolves the descriptors in Extractor.__reassembly__ in place; a private
+        # import, put back on restore, keeps the shared ones lazy.
+        reimport_once_per_class(self, restore=True)
 
     @staticmethod
     def frames() -> 'dict[str, bytes]':

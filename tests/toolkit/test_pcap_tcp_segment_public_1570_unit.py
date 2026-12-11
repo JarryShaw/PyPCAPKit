@@ -23,7 +23,7 @@ import warnings
 from typing import TYPE_CHECKING
 from unittest import mock
 
-from tests._support import close_extractor, reimport_once_per_class
+from tests._support import close_extractor
 from tests.foundation.reassembly._reassemblers import builtins
 
 if TYPE_CHECKING:
@@ -67,9 +67,6 @@ def pcapng(octets: 'bytes') -> 'bytes':
 
 
 class _Base(unittest.TestCase):
-
-    def setUp(self) -> None:
-        reimport_once_per_class(self)
 
     def _frame(self, capture: 'bytes') -> 'Any':
         """The one frame of ``capture``, read through the default engine."""

@@ -14,14 +14,12 @@ no block, and so does a 7-octet one (#1567). Strict mode reports a datagram with
 no run received, as lax mode does.
 
 Every case builds its fragments in memory and reads no capture. Classes are
-imported inside each test, after :func:`~tests._support.reimport_once_per_class`.
+imported inside each test.
 
 """
 
 from ipaddress import ip_address
 import unittest
-
-from tests._support import reimport_once_per_class
 
 #: The largest Fragment Offset, 8191 eight-octet units, in octets.
 LAST = 65528
@@ -35,9 +33,6 @@ DATA = (bytes(range(1, 256)) * 258)[:65579]
 
 class TestIPReassemblyOversizedDatagram(unittest.TestCase):
     """Pin that a datagram longer than the buffer is never ``COMPLETE``."""
-
-    def setUp(self) -> None:
-        reimport_once_per_class(self)
 
     def _packet(self, *, num: int, fo: int, mf: bool, payload: bytes, tl: 'int | None' = None):
         from pcapkit.const.reg.transtype import TransType

@@ -40,7 +40,9 @@ class TestEngineFallbackKeepsPCAPOutput(unittest.TestCase):
     """The format check follows the engine that runs, not the one requested."""
 
     def setUp(self) -> None:
-        reimport_once_per_class(self)
+        # Extracting resolves the descriptors in Extractor.__output__ and __traceflow__ in
+        # place; a private import, put back on restore, keeps the shared ones lazy.
+        reimport_once_per_class(self, restore=True)
 
     @staticmethod
     def _engine_class(name: str):

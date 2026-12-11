@@ -30,8 +30,6 @@ import sys
 import unittest
 from typing import TYPE_CHECKING
 
-from tests._support import reimport_once_per_class
-
 if TYPE_CHECKING:
     from typing import Any
 
@@ -87,7 +85,6 @@ class RegeneratedHeadingTests(unittest.TestCase):
     """Every module a crawler renders keeps the rule."""
 
     def setUp(self) -> 'None':
-        reimport_once_per_class(self)
         import pcapkit.vendor as vendor
         resolved = pathlib.Path(vendor.__file__).resolve()
         if ROOT not in resolved.parents:

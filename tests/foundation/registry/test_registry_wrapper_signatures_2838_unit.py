@@ -28,8 +28,6 @@ import sys
 import unittest
 from typing import TYPE_CHECKING
 
-from tests._support import reimport_once_per_class
-
 if TYPE_CHECKING:
     from typing import Any
 
@@ -114,9 +112,6 @@ def _wrapped() -> 'dict[str, list[Any]]':
 
 @unittest.skipUnless(HAS_RUNTIME, 'runtime dependencies not installed')
 class WrapperSignatureTests(unittest.TestCase):
-
-    def setUp(self) -> None:
-        reimport_once_per_class(self)
 
     def test_tables_name_real_public_wrappers(self) -> None:
         from pcapkit.foundation import registry

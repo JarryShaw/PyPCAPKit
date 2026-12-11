@@ -26,8 +26,6 @@ import io
 import types
 import unittest
 
-from tests._support import reimport_once_per_class
-
 #: Test tier (#1958): drives a third-party engine whose installable releases vary by
 #: interpreter.
 __tier__ = 'ALL'
@@ -81,9 +79,6 @@ RECORDS = {
 @unittest.skipUnless(HAS_RUNTIME, 'runtime dependencies not installed')
 class TestPySharkNonPacketRecords(unittest.TestCase):
     """:meth:`PyShark.read_frame` skips every record that is not a packet."""
-
-    def setUp(self) -> None:
-        reimport_once_per_class(self)
 
     @staticmethod
     def _engine(records: 'list[types.SimpleNamespace]') -> 'tuple[object, types.SimpleNamespace]':

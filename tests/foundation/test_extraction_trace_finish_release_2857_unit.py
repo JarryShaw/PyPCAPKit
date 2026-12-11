@@ -63,7 +63,9 @@ class RaisingTraceCallbackReleasesTests(unittest.TestCase):
     """The input and the engine are released whether or not ``finish()`` raises."""
 
     def setUp(self) -> None:
-        reimport_once_per_class(self)
+        # Extracting resolves the descriptors in Extractor.__traceflow__ in place; a private
+        # import, put back on restore, keeps the shared ones lazy.
+        reimport_once_per_class(self, restore=True)
         from pcapkit.foundation.traceflow.tcp.traceflow import TCP
 
         tmpdir = tempfile.TemporaryDirectory()  # pylint: disable=consider-using-with

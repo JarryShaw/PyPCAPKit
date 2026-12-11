@@ -22,8 +22,6 @@ import types
 import unittest
 import warnings
 
-from tests._support import reimport_once_per_class
-
 #: Test tier (#1958): drives a third-party engine whose installable releases vary by
 #: interpreter.
 __tier__ = 'ALL'
@@ -162,9 +160,6 @@ def with_data_offset(segment: bytes, words: int) -> bytes:
 
 @unittest.skipUnless(HAS_RUNTIME, 'runtime dependencies not installed')
 class PyPCAPFileToolkitTests(unittest.TestCase):
-    def setUp(self) -> None:
-        reimport_once_per_class(self)
-
     ##########################################################################
     # Auxiliary functions.
     ##########################################################################
@@ -621,9 +616,6 @@ class PyPCAPFileToolkitTests(unittest.TestCase):
 @unittest.skipUnless(HAS_PYPCAPFILE, 'pypcapfile not installed or not importable')
 class PyPCAPFileToolkitAgainstRealDecodersTests(unittest.TestCase):
     """Tests that need :mod:`pcapfile`'s own decoders to be meaningful."""
-
-    def setUp(self) -> None:
-        reimport_once_per_class(self)
 
     def test_ipv4_header_reconstruction_is_byte_exact(self) -> None:
         from pcapfile.protocols.network.ip import IP

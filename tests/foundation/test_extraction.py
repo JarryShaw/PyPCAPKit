@@ -83,8 +83,6 @@ class FakeEngine:
 @unittest.skipUnless(HAS_RUNTIME, 'runtime dependencies not installed')
 class ExtractorTests(unittest.TestCase):
     def setUp(self) -> None:
-        reimport_once_per_class(self)
-
         from pcapkit.foundation.extraction import Extractor
 
         # Several tests here register into the registries for real --
@@ -1291,7 +1289,9 @@ class DictFrameTraceEndToEndTests(unittest.TestCase):
     """
 
     def setUp(self) -> None:
-        reimport_once_per_class(self)
+        # Extracting resolves the descriptors in Extractor.__traceflow__ in place; a private
+        # import, put back on restore, keeps the shared ones lazy.
+        reimport_once_per_class(self, restore=True)
 
     @unittest.skipUnless(HAS_DPKT, 'dpkt not installed')
     def test_dpkt_traced_extraction_writes_pcap_flows(self) -> None:

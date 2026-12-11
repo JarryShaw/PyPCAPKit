@@ -103,7 +103,10 @@ class PCAPNGWriter:
 @unittest.skipUnless(HAS_RUNTIME, 'runtime dependencies not installed')
 class PCAPNGEngineTests(unittest.TestCase):
     def setUp(self) -> None:
-        reimport_once_per_class(self)
+        # mock.patch('pcapkit.toolkit...') walks package attributes before Python 3.12, and
+        # those go stale on the shared import once tests/conftest.py drops the unpinned toolkit
+        # modules.
+        reimport_once_per_class(self, restore=True)
 
     def _info(self, block_type, **kwargs) -> FakeInfo:
         # NOTE: a packet block's timestamp is what the engine advances each reassembler to (#2814).
@@ -335,9 +338,6 @@ class PCAPNGSectionRuleTests(unittest.TestCase):
     packet block with no interface described at all -- are not among the samples.
 
     """
-
-    def setUp(self) -> None:
-        reimport_once_per_class(self)
 
     def _extract(self, capture: PCAPNGWriter):
         from pcapkit.interface import extract

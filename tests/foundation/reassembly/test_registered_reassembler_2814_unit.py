@@ -98,7 +98,9 @@ class RegisteredReassemblerTestCase(unittest.TestCase):
     """Register a dummy reassembler and adapters, and undo both afterwards."""
 
     def setUp(self) -> None:
-        reimport_once_per_class(self)
+        # Extracting resolves the descriptors in Extractor.__reassembly__ in place; a private
+        # import, put back on restore, keeps the shared ones lazy.
+        reimport_once_per_class(self, restore=True)
 
     def _capture(self, octets: bytes, suffix: str) -> str:
         """Write ``octets`` to a temporary file that outlives the test's extractors."""

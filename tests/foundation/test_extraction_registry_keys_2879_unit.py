@@ -9,7 +9,7 @@ lower-cases its key, refuses one that is not a :obj:`str`, and so restores a
 shipped entry however its name is cased.
 
 Every case builds its own octets and reads no capture. Classes are imported
-inside each test, after :func:`~tests._support.reimport_once_per_class`.
+inside each test.
 
 """
 
@@ -22,8 +22,6 @@ import unittest
 import warnings
 from typing import TYPE_CHECKING
 from unittest import mock
-
-from tests._support import reimport_once_per_class
 
 if TYPE_CHECKING:
     from typing import Any
@@ -50,7 +48,6 @@ class RegistryKeyTests(unittest.TestCase):
     """Registration and lookup share one key rule, in each of the three registries."""
 
     def setUp(self) -> None:
-        reimport_once_per_class(self)
         from pcapkit.foundation.engines.pcap import PCAP
         from pcapkit.foundation.extraction import Extractor
 

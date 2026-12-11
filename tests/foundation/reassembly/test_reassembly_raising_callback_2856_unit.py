@@ -9,7 +9,7 @@ raises reads again whole. A custom ``submit`` that drops ``store`` still has eac
 datagram stored once.
 
 Every case builds its own packets and reads no capture. Classes are imported
-inside each test, after :func:`~tests._support.reimport_once_per_class`.
+inside each test.
 
 """
 
@@ -20,8 +20,6 @@ import unittest
 from ipaddress import ip_address
 from typing import TYPE_CHECKING
 from unittest import mock
-
-from tests._support import reimport_once_per_class
 
 if TYPE_CHECKING:
     from typing import Any, Callable, Optional
@@ -54,9 +52,6 @@ def _bytes(payload: 'Any') -> 'Any':
 @unittest.skipUnless(HAS_RUNTIME, 'runtime dependencies not installed')
 class RaisingCallbackTests(unittest.TestCase):
     """Each reassembler, fed a run covering its paths, with no raise and with one per datagram."""
-
-    def setUp(self) -> None:
-        reimport_once_per_class(self)
 
     # scenarios: a reassembler class and its arguments, its body field, and the steps it is
     # fed, where a float step advances the clock to it; built afresh per run, as TCP extends

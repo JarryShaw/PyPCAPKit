@@ -10,14 +10,12 @@ exactly 65,535 octets fits, so it leaves the bound in place, and a declared
 final fragment that then runs past it still never completes.
 
 Every case builds its fragments in memory and reads no capture. Classes are
-imported inside each test, after :func:`~tests._support.reimport_once_per_class`.
+imported inside each test.
 
 """
 
 from ipaddress import ip_address
 import unittest
-
-from tests._support import reimport_once_per_class
 
 #: Test tier (#1958): exercises integer, bytes and struct edge cases, whose limits
 #: differ by interpreter.
@@ -36,9 +34,6 @@ FINAL = 65512
 
 class TestIPMaxLengthEdge(unittest.TestCase):
     """A Total Length 0 datagram of exactly 65,535 octets does not lift the bound."""
-
-    def setUp(self) -> None:
-        reimport_once_per_class(self)
 
     def _packet(self, *, num: int, fo: int, mf: bool, payload: bytes, tl: 'int | None' = None):
         from pcapkit.const.reg.transtype import TransType

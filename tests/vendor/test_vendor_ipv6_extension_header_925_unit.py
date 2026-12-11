@@ -58,7 +58,6 @@ import re
 import unittest
 from typing import TYPE_CHECKING
 
-from tests._support import reimport_once_per_class
 from tests.vendor._crawler import ROOT, import_from_checkout, make_crawler, normalize
 
 if TYPE_CHECKING:
@@ -167,7 +166,6 @@ class ExtensionHeaderVendorTests(unittest.TestCase):
         vendor_module: 'Any'
 
     def setUp(self) -> None:
-        reimport_once_per_class(self)
         self.vendor_module = import_from_checkout(self, 'pcapkit.vendor.ipv6.extension_header')[0]
 
     def _vendor(self) -> 'tuple[Any, list[str]]':

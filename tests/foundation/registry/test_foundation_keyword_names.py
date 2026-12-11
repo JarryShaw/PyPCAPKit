@@ -21,17 +21,12 @@ import inspect
 import unittest
 from unittest import mock
 
-from tests._support import reimport_once_per_class
-
 RUNTIME_DEPS = ('tbtrim', 'aenum', 'chardet', 'dictdumper')
 HAS_RUNTIME = all(importlib.util.find_spec(name) is not None for name in RUNTIME_DEPS)
 
 
 @unittest.skipUnless(HAS_RUNTIME, 'runtime dependencies not installed')
 class RegistryKeywordNameTests(unittest.TestCase):
-    def setUp(self) -> None:
-        reimport_once_per_class(self)
-
     def test_register_extractor_engine_takes_name_and_engine(self) -> None:
         """``name=`` and ``engine=`` register; ``module=`` does not."""
         from pcapkit.corekit.module import ModuleDescriptor
