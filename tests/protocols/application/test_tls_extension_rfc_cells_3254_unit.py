@@ -29,7 +29,7 @@ from __future__ import annotations
 import unittest
 from typing import TYPE_CHECKING
 
-from tests._support import mimic, reimport_once_per_class
+from tests._support import mimic
 from tests.protocols.application._tls import ext as _ext
 from tests.protocols.application._tls import vec as _vec
 from tests.utilities._harness import capture
@@ -94,9 +94,6 @@ def cells() -> 'list[tuple[str, int, int, bytes, Any, dict[str, Any]]]':
 
 class RfcCellTests(unittest.TestCase):
     """Each cell reads its RFC's structure and round-trips exactly, unset and under ``wireshark``."""
-
-    def setUp(self) -> None:
-        reimport_once_per_class(self)
 
     @staticmethod
     def _cases() -> 'list[tuple[Optional[str], bool, tuple[str, int, int, bytes, Any, dict[str, Any]]]]':
@@ -204,9 +201,6 @@ class WiresharkDtlsTests(unittest.TestCase):
     """``status_request`` in a DTLS ``Certificate``: unset it is a ``CertificateStatus``, and Wireshark
     reads nothing of it, as ``is_tls13`` fails for a DTLS 1.3 session."""
 
-    def setUp(self) -> None:
-        reimport_once_per_class(self)
-
     def test_wireshark_keeps_the_status_raw_and_reads_an_empty_body(self) -> None:
         from pcapkit.protocols.application.ssl.data import CertificateStatus, Empty
         from pcapkit.utilities.exceptions import ProtocolError
@@ -243,9 +237,6 @@ class WiresharkDtlsTests(unittest.TestCase):
 
 class MakeTests(unittest.TestCase):
     """The constructors take a member or an :class:`int`, and refuse what has no structure."""
-
-    def setUp(self) -> None:
-        reimport_once_per_class(self)
 
     def test_status_type_takes_a_member_or_an_int(self) -> None:
         from pcapkit.const.tls.certificate_status_type import CertificateStatusType

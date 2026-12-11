@@ -25,7 +25,7 @@ import unittest
 import warnings
 from typing import TYPE_CHECKING
 
-from tests._support import HAS_SCAPY, OTHERS, mimic, reimport_once_per_class, skip_unless_pinned
+from tests._support import HAS_SCAPY, OTHERS, mimic, skip_unless_pinned
 from tests.protocols._rebuild import reported
 from tests.protocols.application._tls import ext, handshake, vec
 
@@ -107,9 +107,6 @@ def warned() -> 'Iterator[list[str]]':
 
 class _Case(unittest.TestCase):
     """Shared checks."""
-
-    def setUp(self) -> None:
-        reimport_once_per_class(self)
 
     @staticmethod
     def fields(info: 'Any') -> 'dict[str, Any]':

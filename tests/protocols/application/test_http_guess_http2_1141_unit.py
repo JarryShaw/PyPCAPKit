@@ -28,7 +28,7 @@ import random
 import unittest
 import warnings
 
-from tests._support import reimport_once_per_class, time_limit
+from tests._support import time_limit
 
 RUNTIME_DEPS = ('tbtrim', 'aenum', 'chardet', 'dictdumper')
 HAS_RUNTIME = all(importlib.util.find_spec(name) is not None for name in RUNTIME_DEPS)
@@ -92,9 +92,6 @@ def _fuzz_buffers() -> 'list[bytes]':
 @unittest.skipUnless(HAS_RUNTIME, 'runtime dependencies not installed')
 class HTTPGuessHTTP2Tests(unittest.TestCase):
     """The HTTP/2 fall-through in ``_guess_version`` takes only plausible frames."""
-
-    def setUp(self) -> None:
-        reimport_once_per_class(self)
 
     def _guess(self, data: bytes) -> 'object':
         from pcapkit.protocols.application.http.protocol import HTTP

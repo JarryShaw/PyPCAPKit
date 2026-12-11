@@ -21,7 +21,7 @@ import unittest
 import warnings
 from typing import TYPE_CHECKING
 
-from tests._support import mimic, reimport_once_per_class
+from tests._support import mimic
 from tests.protocols.application._tls import vec
 
 if TYPE_CHECKING:
@@ -63,9 +63,6 @@ def hello(cookie: bytes, *, version: bytes = DTLS10, record: 'Optional[bytes]' =
 
 class _Case(unittest.TestCase):
     """Shared checks."""
-
-    def setUp(self) -> None:
-        reimport_once_per_class(self)
 
     @staticmethod
     def fields(info: 'Any') -> 'dict[str, Any]':

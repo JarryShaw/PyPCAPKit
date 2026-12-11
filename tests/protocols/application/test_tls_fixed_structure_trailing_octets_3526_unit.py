@@ -34,7 +34,7 @@ import unittest
 import warnings
 from typing import TYPE_CHECKING
 
-from tests._support import HAS_SCAPY, VALUES, mimic, reimport_once_per_class, skip_unless_pinned
+from tests._support import HAS_SCAPY, VALUES, mimic, skip_unless_pinned
 from tests.protocols._rebuild import reported
 from tests.protocols.application._tls import HRR_RANDOM, ext, vec
 
@@ -196,9 +196,6 @@ def _proto(*, dtls: bool) -> 'Any':
 class ListReaderTests(unittest.TestCase):
     """Each body read from its message's extension list."""
 
-    def setUp(self) -> None:
-        reimport_once_per_class(self)
-
     def test_each_value(self) -> None:
         from pcapkit.utilities.exceptions import ProtocolError
 
@@ -251,9 +248,6 @@ class ListReaderTests(unittest.TestCase):
 
 class RecordTests(unittest.TestCase):
     """Each hello's body in a TLS and a DTLS record, rebuilt from its data and its fields."""
-
-    def setUp(self) -> None:
-        reimport_once_per_class(self)
 
     def test_each_value(self) -> None:
         from pcapkit.protocols.application.dtls.protocol import DTLS

@@ -12,16 +12,12 @@ packet rebuilds byte for byte.
 ``make()`` also writes the code as three digits, so ``099`` keeps its zero.
 
 Every case builds its own octets in memory and reads no capture. Classes are
-imported inside each test, after
-:func:`~tests._support.reimport_once_per_class`, so they match the live
-:mod:`pcapkit` import.
+imported inside each test, so they match the live :mod:`pcapkit` import.
 
 """
 
 import unittest
 import warnings
-
-from tests._support import reimport_once_per_class
 
 #: Test tier (#1958): a sweep that rebuilds every three-digit HTTP status code.
 __tier__ = 'LATEST'
@@ -29,9 +25,6 @@ __tier__ = 'LATEST'
 
 class TestFTPReturnCodeEveryValue(unittest.TestCase):
     """Pin FTP replies across the whole three-digit range."""
-
-    def setUp(self) -> None:
-        reimport_once_per_class(self)
 
     def test_every_three_digit_reply_rebuilds_byte_for_byte(self) -> None:
         from pcapkit.protocols.application.ftp.protocol import FTP
@@ -84,9 +77,6 @@ class TestFTPReturnCodeEveryValue(unittest.TestCase):
 
 class TestHTTPStatusCodeEveryValue(unittest.TestCase):
     """Pin HTTP/1.1 status lines across the whole three-digit range."""
-
-    def setUp(self) -> None:
-        reimport_once_per_class(self)
 
     def test_every_three_digit_status_rebuilds_byte_for_byte(self) -> None:
         from pcapkit.protocols.application.httpv1.protocol import HTTPv1

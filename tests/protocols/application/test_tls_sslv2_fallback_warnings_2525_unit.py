@@ -11,8 +11,7 @@ into ``Raw``. A failed SSLv2 trial's warnings are dropped too, and a direct pars
 that both trials reject reports TLS's alone, as #2308 rules for a trial outside
 ``beholder``.
 
-:mod:`pcapkit` is imported inside each test, after
-:func:`~tests._support.reimport_once_per_class`.
+:mod:`pcapkit` is imported inside each test.
 
 """
 
@@ -20,7 +19,6 @@ import struct
 import unittest
 import warnings
 
-from tests._support import reimport_once_per_class
 from tests.utilities._harness import capture
 
 #: Test tier (#1958): exercises the warning machinery, which free-threaded
@@ -52,9 +50,6 @@ def _client_hello(version: 'int', *, two_byte_header: 'bool') -> 'bytes':
 
 class TestSSLv2FallbackWarnings(unittest.TestCase):
     """Pin that a trial the result does not keep reports none of its warnings."""
-
-    def setUp(self) -> None:
-        reimport_once_per_class(self)
 
     @staticmethod
     def _tcp(payload: 'bytes', action: 'str') -> 'tuple[object, list[warnings.WarningMessage]]':

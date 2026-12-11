@@ -54,7 +54,7 @@ import warnings
 from typing import TYPE_CHECKING
 from unittest import mock
 
-from tests._support import HAS_SCAPY, mimic, reimport_once_per_class, skip_unless_pinned
+from tests._support import HAS_SCAPY, mimic, skip_unless_pinned
 from tests.protocols._rebuild import reported
 from tests.protocols.application._tls import ext, handshake, vec
 
@@ -192,9 +192,6 @@ def warned() -> 'Iterator[list[str]]':
 
 class _Case(unittest.TestCase):
     """Shared checks."""
-
-    def setUp(self) -> None:
-        reimport_once_per_class(self)
 
     @staticmethod
     def fields(info: 'Any') -> 'dict[str, Any]':
@@ -367,9 +364,6 @@ class ListReaderTests(unittest.TestCase):
     """A ``NewSessionTicket``'s ``early_data`` of under 4 octets, and a ``Certificate``'s empty
     ``status_request``, read from their extension lists."""
 
-    def setUp(self) -> None:
-        reimport_once_per_class(self)
-
     @staticmethod
     def act(value: 'Optional[str]', msg_type: int, body: bytes, last: bool, *, dtls: bool) -> 'Optional[str]':
         """What ``value`` does with ``body``: ``'warn'``, ``'refuse'``, ``'empty'``, or :data:`None`."""
@@ -430,9 +424,6 @@ class ListReaderTests(unittest.TestCase):
 
 class VectorTests(unittest.TestCase):
     """The vectors each structure's fixed fields lead to, in turn, whose lengths the body must hold."""
-
-    def setUp(self) -> None:
-        reimport_once_per_class(self)
 
     def test_each_structure(self) -> None:
         from pcapkit.protocols.application.ssl import protocol, schema

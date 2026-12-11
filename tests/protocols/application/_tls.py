@@ -2,8 +2,8 @@
 """Shared TLS and DTLS wire builders for the modules beside this one. C.f. #3547.
 
 Nothing here imports :mod:`pcapkit`, so importing this module at the top of a
-test module leaves :func:`~tests._support.reimport_once_per_class` the only
-import of the package that test sees.
+test module binds none of the package: its tests see the import current when
+they run.
 
 """
 

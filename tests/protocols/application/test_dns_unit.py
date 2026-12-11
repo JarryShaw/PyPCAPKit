@@ -16,8 +16,6 @@ import struct
 import unittest
 import warnings
 
-from tests._support import reimport_once_per_class
-
 #: Test tier (#1958): hand-picked round-trip cases, not a sweep.
 __tier__ = 'ALL'
 
@@ -49,9 +47,6 @@ def _answer(*records: bytes) -> bytes:
 
 class DNSTestCase(unittest.TestCase):
     """Shared helpers."""
-
-    def setUp(self) -> None:
-        reimport_once_per_class(self)
 
     def assertRoundTrip(self, octets: bytes, **kwargs: object) -> object:
         """Parse ``octets``, and hold both rebuilds to them."""

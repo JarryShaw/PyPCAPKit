@@ -19,7 +19,6 @@ import inspect
 import textwrap
 import unittest
 
-from tests._support import reimport_once_per_class
 from tests.protocols.application._tls import HRR_RANDOM
 from tests.protocols.application._tls import ext as _ext
 from tests.protocols.application._tls import handshake as _handshake
@@ -146,9 +145,6 @@ VARIED = {
 
 class HelloExtensionDecodingTests(unittest.TestCase):
     """Each extension decodes to its specification's fields, in each message it is defined for."""
-
-    def setUp(self) -> None:
-        reimport_once_per_class(self)
 
     def _extensions(self, wire: bytes) -> 'tuple':
         from pcapkit.protocols.application.tls.protocol import TLS
@@ -295,9 +291,6 @@ class HelloExtensionDecodingTests(unittest.TestCase):
 class HelloExtensionMalformedTests(unittest.TestCase):
     """A body its decoder cannot read exactly keeps its octets, and the list after it still decodes."""
 
-    def setUp(self) -> None:
-        reimport_once_per_class(self)
-
     def test_malformed_bodies_stay_raw_and_rebuild(self) -> None:
         from pcapkit.protocols.application.tls.protocol import TLS
         from pcapkit.protocols.application.ssl.data import RecordSizeLimit
@@ -437,9 +430,6 @@ class HelloExtensionMalformedTests(unittest.TestCase):
 
 class HelloExtensionConstructionTests(unittest.TestCase):
     """``make`` builds each extension from keyword arguments, and refuses what it cannot write."""
-
-    def setUp(self) -> None:
-        reimport_once_per_class(self)
 
     @staticmethod
     def _hello(extensions: 'tuple', *, msg_type: str = 'client_hello', random: bytes = bytes(range(32))) -> bytes:
@@ -604,9 +594,6 @@ class GreaseTests(unittest.TestCase):
     EXTENSION_TYPES = tuple(0x0A0A | (nibble << 12) | (nibble << 4) for nibble in range(16))
     #: The GREASE PskKeyExchangeMode values.
     PSK_KEY_EXCHANGE_MODES = (0x0B, 0x2A, 0x49, 0x68, 0x87, 0xA6, 0xC5, 0xE4)
-
-    def setUp(self) -> None:
-        reimport_once_per_class(self)
 
     def test_grease_extension_types_stay_raw(self) -> None:
         from pcapkit.const.tls.extension_type import ExtensionType

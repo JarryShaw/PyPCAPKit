@@ -30,7 +30,7 @@ import warnings
 from typing import TYPE_CHECKING, NamedTuple
 from unittest import mock
 
-from tests._support import VALUES, close_extractor, mimic, reimport_once_per_class
+from tests._support import VALUES, close_extractor, mimic
 
 if TYPE_CHECKING:
     from typing import Any, Callable, Iterator, Optional
@@ -133,7 +133,6 @@ class POP3LineRulesTests(unittest.TestCase):
     """Each site, read from a TCP stream, rebuilt and built, under each value."""
 
     def setUp(self) -> None:
-        reimport_once_per_class(self)
         tmpdir = tempfile.TemporaryDirectory(prefix='pcapkit-pop3-')
         self.addCleanup(tmpdir.cleanup)
         self.path = os.path.join(tmpdir.name, 'pop3.pcap')

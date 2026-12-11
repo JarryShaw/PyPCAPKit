@@ -16,7 +16,6 @@ from __future__ import annotations
 import unittest
 from typing import TYPE_CHECKING
 
-from tests._support import reimport_once_per_class
 from tests.protocols.application._tls import ext as _ext
 from tests.protocols.application._tls import handshake as _handshake
 from tests.protocols.application._tls import vec as _vec
@@ -64,9 +63,6 @@ SIGALGS = _vec(b'\x04\x03\x08\x04')
 
 class EmptyServerNameTests(unittest.TestCase):
     """A server's ``server_name`` is empty, and a client's is not (RFC 6066 section 3, #2852)."""
-
-    def setUp(self) -> None:
-        reimport_once_per_class(self)
 
     def test_a_servers_empty_server_name_reads_and_builds_as_empty(self) -> None:
         from pcapkit.const.tls.content_type import ContentType
@@ -161,9 +157,6 @@ class EmptyServerNameTests(unittest.TestCase):
 
 class MessageGatingTests(unittest.TestCase):
     """Each extension decodes, and builds from keyword arguments, only where its RFC defines it (#2853)."""
-
-    def setUp(self) -> None:
-        reimport_once_per_class(self)
 
     def _proto(self) -> 'Any':
         from pcapkit.protocols.application.tls.protocol import TLS

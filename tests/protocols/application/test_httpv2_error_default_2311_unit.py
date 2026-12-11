@@ -11,15 +11,12 @@ An explicit ``error`` is still honoured.
 Each frame is built with ``frame={}``, which dispatches to the frame type's own
 constructor; since #2274 the default ``frame=None`` takes that dispatch too, so
 it builds the same octets. Every case builds its own octets in memory and reads
-no capture. Classes are imported inside each test, after
-:func:`~tests._support.reimport_once_per_class`.
+no capture. Classes are imported inside each test.
 
 """
 
 import unittest
 from typing import Any
-
-from tests._support import reimport_once_per_class
 
 #: ``RST_STREAM`` on stream 1 carrying ``NO_ERROR``.
 RST_STREAM_NO_ERROR = bytes.fromhex('000004030000000001' '00000000')
@@ -30,9 +27,6 @@ GOAWAY_NO_ERROR = bytes.fromhex('000008070000000000' '00000000' '00000000')
 
 class TestHTTPv2ErrorCodeDefault(unittest.TestCase):
     """Pin the error code a frame built without ``error`` carries."""
-
-    def setUp(self) -> None:
-        reimport_once_per_class(self)
 
     def build(self, name: 'str', sid: 'int', frame: 'dict[str, object]') -> 'Any':
         """Build the HTTP/2 frame ``name`` from the ``frame`` mapping."""

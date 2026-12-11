@@ -36,8 +36,6 @@ import struct
 import tempfile
 import unittest
 
-from tests._support import reimport_once_per_class
-
 RUNTIME_DEPS = ('tbtrim', 'aenum', 'chardet', 'dictdumper')
 HAS_RUNTIME = all(importlib.util.find_spec(name) is not None for name in RUNTIME_DEPS)
 
@@ -96,9 +94,6 @@ def find_spec_or_none(name: 'str') -> 'object':
 @unittest.skipUnless(HAS_RUNTIME, 'runtime dependencies not installed')
 class ProtocolLayerPlacementTests(unittest.TestCase):
     """``OSPF``/``RARP`` report ``'Application'`` and still parse and dispatch."""
-
-    def setUp(self) -> None:
-        reimport_once_per_class(self)
 
     ##########################################################################
     # Layer values and base classes.

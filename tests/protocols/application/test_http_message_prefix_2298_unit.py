@@ -18,23 +18,16 @@ the colon and no rejected value either. ``TestHTTPv2EmptySettings`` in
 message.
 
 Every case builds its own octets in memory and reads no capture. Classes are
-imported inside each test, after
-:func:`~tests._support.reimport_once_per_class`, so they match the live
-:mod:`pcapkit` import.
+imported inside each test, so they match the live :mod:`pcapkit` import.
 
 """
 
 import io
 import unittest
 
-from tests._support import reimport_once_per_class
-
 
 class TestHTTPDispatcherMessages(unittest.TestCase):
     """Pin the dispatcher's version and data messages."""
-
-    def setUp(self) -> None:
-        reimport_once_per_class(self)
 
     def test_make_names_the_rejected_version(self) -> None:
         from pcapkit.protocols.application.http.protocol import HTTP
@@ -74,9 +67,6 @@ class TestHTTPDispatcherMessages(unittest.TestCase):
 
 class TestHTTPv1StartLineMessages(unittest.TestCase):
     """Pin ``httpv1.HTTPv1._make_start_line``'s messages."""
-
-    def setUp(self) -> None:
-        reimport_once_per_class(self)
 
     def test_request_without_uri(self) -> None:
         from pcapkit.protocols.application.httpv1.protocol import HTTPv1

@@ -21,7 +21,7 @@ import unittest
 import warnings
 from typing import TYPE_CHECKING
 
-from tests._support import mimic, reimport_once_per_class
+from tests._support import mimic
 from tests.protocols.application._tls import vec
 
 if TYPE_CHECKING:
@@ -107,9 +107,6 @@ def cases() -> 'list[tuple[str, bytes, str, dict[Optional[str], str]]]':
 
 class _Case(unittest.TestCase):
     """Shared checks."""
-
-    def setUp(self) -> None:
-        reimport_once_per_class(self)
 
     @staticmethod
     def decode(body: bytes) -> 'Any':

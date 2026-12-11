@@ -18,7 +18,7 @@ import unittest
 import warnings
 from unittest import mock
 
-from tests._support import HAS_SCAPY, reimport_once_per_class
+from tests._support import HAS_SCAPY
 from tests.foundation import _roundtrip as wire
 
 #: Test tier (#1958): hand-picked parse -> rebuild and make -> parse round trips.
@@ -50,7 +50,6 @@ class OSPFChecksumTests(unittest.TestCase):
     """Reading and making the OSPFv2 checksum."""
 
     def setUp(self) -> None:
-        reimport_once_per_class(self)
         from pcapkit.const.ospf.packet import Packet
         from pcapkit.protocols.application.ospf.protocol import OSPF
         from pcapkit.corekit.checksum.internet import ChecksumStatus

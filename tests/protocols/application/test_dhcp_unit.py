@@ -18,7 +18,7 @@ import ipaddress
 import struct
 import unittest
 
-from tests._support import close_extractor, reimport_once_per_class
+from tests._support import close_extractor
 
 #: Whether the packages an extraction needs are installed.
 HAS_RUNTIME = all(importlib.util.find_spec(name) is not None for name in ('tbtrim', 'aenum', 'chardet', 'dictdumper'))
@@ -68,9 +68,6 @@ def opt(code: int, data: bytes) -> bytes:
 
 class DHCPTestCase(unittest.TestCase):
     """Shared helpers."""
-
-    def setUp(self) -> None:
-        reimport_once_per_class(self)
 
     def assertRoundTrip(self, octets: bytes, member: str = 'DHCPv4') -> object:
         """Parse ``octets`` through the family base, and hold both rebuilds to them."""

@@ -27,7 +27,7 @@ import unittest
 import warnings
 from typing import TYPE_CHECKING
 
-from tests._support import HAS_SCAPY, mimic, reimport_once_per_class
+from tests._support import HAS_SCAPY, mimic
 from tests.protocols.application._tls import ext as _ext
 from tests.protocols.application._tls import vec as _vec
 from tests.utilities._harness import capture
@@ -130,9 +130,6 @@ def model(responders: 'tuple[bytes, ...] | bytes', extensions: bytes, declared: 
 class ScapyReadTests(unittest.TestCase):
     """Each request reads as Scapy reads it, silently, and the extension round-trips exactly."""
 
-    def setUp(self) -> None:
-        reimport_once_per_class(self)
-
     def test_the_list_reads_as_its_octets(self) -> None:
         from pcapkit.corekit.schema.declared_length import replay_declared
 
@@ -227,9 +224,6 @@ class ScapyMakeTests(unittest.TestCase):
     """Under ``scapy``, keyword arguments build a list given as its octets, with a status type given
     as a member or an :class:`int`, and a model builds a request keeping its octets."""
 
-    def setUp(self) -> None:
-        reimport_once_per_class(self)
-
     def test_make_then_parse_is_byte_exact(self) -> None:
         from pcapkit.const.tls.certificate_status_type import CertificateStatusType
 
@@ -267,9 +261,6 @@ class ScapyMakeTests(unittest.TestCase):
 class OtherValueTests(unittest.TestCase):
     """Another value rebuilds what ``scapy`` read, quietly, but refuses a fresh construction of what
     its structure does not hold (#3234)."""
-
-    def setUp(self) -> None:
-        reimport_once_per_class(self)
 
     def test_a_rebuild_passes_and_a_construction_refuses(self) -> None:
         from pcapkit.protocols.application.tls.protocol import TLS
@@ -312,9 +303,6 @@ class ScapyAgreementTests(unittest.TestCase):
     """pcapkit under ``scapy`` and an installed Scapy's ``TLS_Ext_CSR`` read each body alike: a
     request where Scapy reads an ``OCSPStatusRequest``, with its ``respid`` octets, its ``reqext``
     octets and its ``reqextlen``, and raw octets elsewhere."""
-
-    def setUp(self) -> None:
-        reimport_once_per_class(self)
 
     @staticmethod
     def bodies() -> 'list[bytes]':

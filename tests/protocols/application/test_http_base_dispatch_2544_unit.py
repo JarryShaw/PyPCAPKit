@@ -22,8 +22,6 @@ import unittest
 import warnings
 from typing import TYPE_CHECKING
 
-from tests._support import reimport_once_per_class
-
 if TYPE_CHECKING:
     from typing import Any
 
@@ -52,9 +50,6 @@ UNRECOGNISED = {
 @unittest.skipUnless(HAS_RUNTIME, 'runtime dependencies not installed')
 class HTTPBaseDispatchTests(unittest.TestCase):
     """``HTTP(...)`` and ``HTTP.from_data`` give the member, never the base."""
-
-    def setUp(self) -> None:
-        reimport_once_per_class(self)
 
     @staticmethod
     def classes() -> 'tuple[Any, Any, Any]':

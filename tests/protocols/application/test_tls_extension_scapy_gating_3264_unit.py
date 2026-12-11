@@ -26,7 +26,7 @@ import types
 import unittest
 from typing import TYPE_CHECKING
 
-from tests._support import mimic, reimport_once_per_class
+from tests._support import mimic
 from tests.protocols.application._tls import HRR_RANDOM
 from tests.protocols.application._tls import ext as _ext
 from tests.protocols.application._tls import handshake as _handshake
@@ -244,9 +244,6 @@ def _proto() -> 'Any':
 class ScapyReadTests(unittest.TestCase):
     """Each type decodes in the messages :data:`SCAPY` names, and keeps its octets elsewhere."""
 
-    def setUp(self) -> None:
-        reimport_once_per_class(self)
-
     def test_every_decoded_type_has_a_row(self) -> None:
         from pcapkit.protocols.application.ssl.protocol import SSL
 
@@ -374,9 +371,6 @@ class ScapyReadTests(unittest.TestCase):
 class ScapyMakeTests(unittest.TestCase):
     """Keyword arguments build what Scapy reads, and nothing it does not."""
 
-    def setUp(self) -> None:
-        reimport_once_per_class(self)
-
     def test_keyword_arguments_build_each_structure_scapy_reads(self) -> None:
         from pcapkit.utilities.exceptions import ProtocolError
 
@@ -429,9 +423,6 @@ class ScapyMakeTests(unittest.TestCase):
 @unittest.skipUnless(importlib.util.find_spec('scapy'), 'Scapy is not installed')
 class ScapySourceTests(unittest.TestCase):
     """:data:`SCAPY` and :data:`READ` are what an installed Scapy does."""
-
-    def setUp(self) -> None:
-        reimport_once_per_class(self)
 
     def test_the_messages_are_those_with_an_extension_list(self) -> None:
         from scapy.layers.tls import handshake

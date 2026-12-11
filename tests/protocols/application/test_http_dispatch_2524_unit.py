@@ -21,8 +21,6 @@ import unittest
 import warnings
 from typing import TYPE_CHECKING
 
-from tests._support import reimport_once_per_class
-
 if TYPE_CHECKING:
     from typing import Any
 
@@ -73,9 +71,6 @@ UNIDENTIFIED = {
 @unittest.skipUnless(HAS_RUNTIME, 'runtime dependencies not installed')
 class HTTPDispatchTests(unittest.TestCase):
     """``HTTP._dispatch_version``, the transport layers' use of it, the round trips."""
-
-    def setUp(self) -> None:
-        reimport_once_per_class(self)
 
     @staticmethod
     def member(class_name: str) -> 'Any':

@@ -30,7 +30,10 @@ def _udp_to_5684(payload: bytes) -> bytes:
 
 class SSLFamilyUnitTests(unittest.TestCase):
     def setUp(self) -> None:
-        reimport_once_per_class(self)
+        # Reading ``TCP.__proto__[8443]`` stores the defaultdict's entry, which
+        # ``_next_layer_port`` counts as registered, so the class takes an import
+        # of its own and puts the earlier one back after it.
+        reimport_once_per_class(self, restore=True)
 
     def test_ssl_id_names_the_direct_concrete_members(self) -> None:
         from pcapkit.protocols.application.ssl.protocol import SSL
@@ -219,9 +222,6 @@ class RecordValidationTests(unittest.TestCase):
     ``00 03 03 00 04 deadbeef`` on TCP:443 and decode its fragment.
 
     """
-
-    def setUp(self) -> None:
-        reimport_once_per_class(self)
 
     def test_content_type_zero_is_rejected(self) -> None:
         """The exploit, verbatim, for both protocols."""
@@ -433,9 +433,6 @@ class EncryptedHandshakeRecordTests(unittest.TestCase):
 
     """
 
-    def setUp(self) -> None:
-        reimport_once_per_class(self)
-
     def test_an_encrypted_tls_handshake_record_keeps_its_octets(self) -> None:
         from pcapkit.const.tls.content_type import ContentType
         from pcapkit.protocols.application.tls.protocol import TLS
@@ -519,9 +516,6 @@ class EncryptedAlertRecordTests(unittest.TestCase):
     header included, to :class:`~pcapkit.protocols.misc.raw.protocol.Raw`.
 
     """
-
-    def setUp(self) -> None:
-        reimport_once_per_class(self)
 
     def test_an_encrypted_tls12_close_notify_keeps_its_octets(self) -> None:
         """A 26-octet AES-GCM-shaped ``close_notify``, the common case."""
@@ -668,9 +662,6 @@ class VersionDispatchTests(unittest.TestCase):
     :class:`~pcapkit.protocols.application.tls.protocol.TLS` instance throughout.
 
     """
-
-    def setUp(self) -> None:
-        reimport_once_per_class(self)
 
     def test_tls_dispatches_sslv3_tlsv1_0_and_tlsv1_1_by_legacy_version(self) -> None:
         from pcapkit.protocols.application.tls.protocol import TLS
@@ -883,9 +874,6 @@ class NonRecordPayloadTests(unittest.TestCase):
     """A port-443 payload that is not a TLS record degrades to
     :class:`~pcapkit.protocols.misc.raw.protocol.Raw`."""
 
-    def setUp(self) -> None:
-        reimport_once_per_class(self)
-
     def test_every_first_octet_parses_only_as_an_accepted_content_type(self) -> None:
         from pcapkit.protocols.application.ssl.const import _WIRE_CONTENT_TYPES
         from pcapkit.protocols.application.tls.protocol import TLS
@@ -981,9 +969,6 @@ class SSLv2On443Tests(unittest.TestCase):
         'bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb'
     )
 
-    def setUp(self) -> None:
-        reimport_once_per_class(self)
-
     @staticmethod
     def _tcp(payload: bytes):
         from pcapkit.protocols.transport.tcp.protocol import TCP
@@ -1061,9 +1046,6 @@ class SegmentRecordTests(unittest.TestCase):
     APPLICATION_DATA = b'\x17\x03\x03\x00\x05hello'
     #: A whole handshake record whose ClientHello is too short for its fixed fields.
     MALFORMED_HELLO = b'\x16\x03\x03\x00\x10\x01\x00\x00\x0c\x03\x03' + bytes(10)
-
-    def setUp(self) -> None:
-        reimport_once_per_class(self)
 
     def test_frame_layer_limit_bounds_the_records(self) -> None:
         """Each record is a layer, so the limit stops the walk with one warning."""
@@ -1152,9 +1134,6 @@ class DatagramRecordTests(unittest.TestCase):
     MALFORMED_HELLO = (b'\x16\xfe\xfd\x00\x00' + (3).to_bytes(6, 'big') + b'\x00\x16'
                        + b'\x01\x00\x00\x0a' + b'\x00\x00' + b'\x00\x00\x00' + b'\x00\x00\x0a' + bytes(10))
 
-    def setUp(self) -> None:
-        reimport_once_per_class(self)
-
     def _udp(self, payload: bytes) -> 'tuple[object, list[warnings.WarningMessage]]':
         """Parse ``payload`` on UDP 5684 under ``always``, with the warnings it reports."""
         from pcapkit.protocols.transport.udp.protocol import UDP
@@ -1239,9 +1218,6 @@ class ExportTests(unittest.TestCase):
     for one."""
 
     NAMES = ('SSL', 'SSLv3', 'TLS', 'DTLS')
-
-    def setUp(self) -> None:
-        reimport_once_per_class(self)
 
     def test_exported_from_every_namespace(self) -> None:
         import pcapkit
