@@ -200,21 +200,21 @@ class STP(Application[_PT, _ST], Generic[_PT, _ST]):  # pylint: disable=abstract
                 return cast('Self', member.klass.from_data(data, **kwargs))
         raise ProtocolError('STP: invalid data: must be an STPv0, RSTP or MSTP data model')
 
-    ##########################################################################
-    # Data models.
-    ##########################################################################
-
     @classmethod
-    def __index__(cls) -> 'Enum_LSAP':  # pylint: disable=invalid-index-returned
-        """Numeral registry index of the protocol.
+    def index_member(cls) -> 'Enum_LSAP':
+        """Registry member of the protocol.
 
         Returns:
-            Numeral registry index of the protocol in the LLC address values,
+            Registry member of the protocol in the LLC address values,
             which every member inherits, since no link type, EtherType, protocol
             number or port names it.
 
         """
         return Enum_LSAP.Bridge_Spanning_Tree_Protocol  # type: ignore[return-value]
+
+    ##########################################################################
+    # Data models.
+    ##########################################################################
 
     def __length_hint__(self) -> 'int':
         """Return an estimated length for the object.

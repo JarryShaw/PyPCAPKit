@@ -43,7 +43,7 @@ if TYPE_CHECKING:
 
 __all__ = ['POP3']
 
-#: The TCP port registry :meth:`POP3.__index__` reads its port from, resolved
+#: The TCP port registry :meth:`POP3.index_member` reads its member from, resolved
 #: there rather than imported, as ``import pcapkit`` leaves it unloaded
 #: (:issue:`1538`), so its first import holds
 #: :data:`~pcapkit.utilities.importlib.import_lock` (:issue:`2771`).
@@ -265,26 +265,21 @@ class POP3(Application[Data_POP3, Schema_POP3],
                                 'and lines alone, with its own keywords alone')
         return Schema_POP3(data=data)
 
-    ##########################################################################
-    # Data models.
-    ##########################################################################
-
     @classmethod
-    def __index__(cls) -> 'int':  # type: ignore[override]
-        """Numeral registry index of the protocol.
+    def index_member(cls) -> 'AppType_TCP':
+        """Registry member of the protocol.
 
         Returns:
-            Numeral registry index of the protocol in `IANA`_ service names and
-            port numbers: TCP port 110, the port of
-            :attr:`TCP.pop3 <pcapkit.const.reg.apptype.tcp.TCP.pop3>` as an
-            :class:`int`, which
+            Registry member of the protocol in `IANA`_ service names and
+            port numbers: :attr:`TCP.pop3 <pcapkit.const.reg.apptype.tcp.TCP.pop3>`,
+            TCP port 110, which
             :attr:`TCP.__proto__ <pcapkit.protocols.transport.tcp.protocol.TCP.__proto__>`
             dispatches here (:ref:`registry-protocol-index`).
 
         .. _IANA: https://www.iana.org/assignments/service-names-port-numbers/service-names-port-numbers.xhtml
 
         """
-        return int(_TCP.klass.pop3)  # type: ignore[call-overload]
+        return _TCP.klass.pop3  # type: ignore[return-value]
 
     ##########################################################################
     # Utilities.

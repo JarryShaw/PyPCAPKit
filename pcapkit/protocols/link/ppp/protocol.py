@@ -412,6 +412,20 @@ class PPP(Link[Data_PPP, Schema_PPP],
             warn(f'PPP control protocol {code} already registered, overwriting', RegistryWarning)
         cls.__control__[code] = meth
 
+    @classmethod
+    def index_member(cls) -> 'Enum_LinkType':
+        """Registry member of the protocol.
+
+        Returns:
+            Registry member of the protocol in `tcpdump`_ link-layer
+            header types. ``LINKTYPE_PPP_HDLC`` (50) and EtherType ``0x880B``
+            are dispatched here as well.
+
+        .. _tcpdump: https://www.tcpdump.org/linktypes.html
+
+        """
+        return Enum_LinkType.PPP  # type: ignore[return-value]
+
     ##########################################################################
     # Data models.
     ##########################################################################
@@ -434,20 +448,6 @@ class PPP(Link[Data_PPP, Schema_PPP],
     def __length_hint__(self) -> 'Literal[4]':
         """Return an estimated length for the object."""
         return 4
-
-    @classmethod
-    def __index__(cls) -> 'Enum_LinkType':  # pylint: disable=invalid-index-returned
-        """Numeral registry index of the protocol.
-
-        Returns:
-            Numeral registry index of the protocol in `tcpdump`_ link-layer
-            header types. ``LINKTYPE_PPP_HDLC`` (50) and EtherType ``0x880B``
-            are dispatched here as well.
-
-        .. _tcpdump: https://www.tcpdump.org/linktypes.html
-
-        """
-        return Enum_LinkType.PPP  # type: ignore[return-value]
 
     ##########################################################################
     # Utilities.

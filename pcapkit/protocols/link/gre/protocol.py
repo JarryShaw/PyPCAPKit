@@ -333,6 +333,26 @@ class GRE(Link[Data_GRE, Schema_GRE],
             schema.checksum = internet_checksum(schema.pack())
         return schema
 
+    @classmethod
+    def index_member(cls) -> 'Enum_TransType':
+        """Registry member of the protocol.
+
+        Returns:
+            Registry member of the protocol in `IANA`_ protocol
+            numbers, which
+            :attr:`Internet.__proto__ <pcapkit.protocols.internet.internet.Internet.__proto__>`
+            is keyed by.
+            :attr:`LinuxSLL.__proto__ <pcapkit.protocols.link.linux_sll.protocol.LinuxSLL.__proto__>`
+            names its own keys for this class,
+            :attr:`~pcapkit.const.linux.arphrd.ARPHRD.IPGRE` and
+            :attr:`~pcapkit.const.linux.arphrd.ARPHRD.IP6GRE`
+            (:ref:`registry-protocol-index`).
+
+        .. _IANA: https://www.iana.org/assignments/protocol-numbers/protocol-numbers.xhtml
+
+        """
+        return Enum_TransType.GRE  # type: ignore[return-value]
+
     ##########################################################################
     # Data models.
     ##########################################################################
@@ -347,26 +367,6 @@ class GRE(Link[Data_GRE, Schema_GRE],
 
         """
         return 16
-
-    @classmethod
-    def __index__(cls) -> 'Enum_TransType':  # pylint: disable=invalid-index-returned
-        """Numeral registry index of the protocol.
-
-        Returns:
-            Numeral registry index of the protocol in `IANA`_ protocol
-            numbers, which
-            :attr:`Internet.__proto__ <pcapkit.protocols.internet.internet.Internet.__proto__>`
-            is keyed by.
-            :attr:`LinuxSLL.__proto__ <pcapkit.protocols.link.linux_sll.protocol.LinuxSLL.__proto__>`
-            names its own keys for this class,
-            :attr:`~pcapkit.const.linux.arphrd.ARPHRD.IPGRE` and
-            :attr:`~pcapkit.const.linux.arphrd.ARPHRD.IP6GRE`
-            (:ref:`registry-protocol-index`).
-
-        .. _IANA: https://www.iana.org/assignments/protocol-numbers/protocol-numbers.xhtml
-
-        """
-        return Enum_TransType.GRE  # type: ignore[return-value]
 
     ##########################################################################
     # Utilities.

@@ -67,10 +67,7 @@ Octets      Bits        Name                    Description
    .. automethod:: crc32c
    .. automethod:: calculate_checksum
    .. automethod:: validate_checksum
-
-   .. rubric:: Data Models
-
-   .. automethod:: __index__
+   .. automethod:: index_member
 
    .. rubric:: Utilities
 

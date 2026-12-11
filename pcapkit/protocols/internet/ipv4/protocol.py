@@ -773,6 +773,18 @@ class IPv4(IP[Data_IPv4, Schema_IPv4],
             warn(f'option {code} already registered, overwriting', RegistryWarning)
         cls.__option__[code] = meth
 
+    @classmethod
+    def index_member(cls) -> 'Enum_TransType':
+        """Registry member of the protocol.
+
+        Returns:
+            Registry member of the protocol in `IANA`_.
+
+        .. _IANA: https://www.iana.org/assignments/protocol-numbers/protocol-numbers.xhtml
+
+        """
+        return Enum_TransType.IPv4  # type: ignore[return-value]
+
     ##########################################################################
     # Data models.
     ##########################################################################
@@ -796,18 +808,6 @@ class IPv4(IP[Data_IPv4, Schema_IPv4],
     def __length_hint__(self) -> 'Literal[20]':
         """Return an estimated length for the object."""
         return IPV4_HEADER_LEN  # type: ignore[return-value]
-
-    @classmethod
-    def __index__(cls) -> 'Enum_TransType':  # pylint: disable=invalid-index-returned
-        """Numeral registry index of the protocol.
-
-        Returns:
-            Numeral registry index of the protocol in `IANA`_.
-
-        .. _IANA: https://www.iana.org/assignments/protocol-numbers/protocol-numbers.xhtml
-
-        """
-        return Enum_TransType.IPv4  # type: ignore[return-value]
 
     def __post_init__(self, file: 'Optional[IO[bytes] | bytes]' = None,
                       length: 'Optional[int]' = None, **kwargs: 'Any') -> 'None':

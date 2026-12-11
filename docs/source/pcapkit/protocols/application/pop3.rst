@@ -25,10 +25,7 @@ through :mod:`pcapkit.utilities.lines`, which FTP and SMTP share.
 
    .. automethod:: read
    .. automethod:: make
-
-   .. rubric:: Data Models
-
-   .. automethod:: __index__
+   .. automethod:: index_member
 
    .. rubric:: Utilities
 

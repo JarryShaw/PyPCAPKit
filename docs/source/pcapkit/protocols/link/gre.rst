@@ -71,11 +71,11 @@ layer.
 
    .. automethod:: read
    .. automethod:: make
+   .. automethod:: index_member
 
    .. rubric:: Data Models
 
    .. automethod:: __length_hint__
-   .. automethod:: __index__
 
    .. rubric:: Utilities
 

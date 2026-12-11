@@ -41,14 +41,14 @@ class InARPModuleTests(unittest.TestCase):
         self.assertFalse(hasattr(arp, 'InARP'))
 
     def test_id_index_and_layer(self) -> None:
-        """``InARP`` narrows ``id()`` to itself and inherits ARP's ``__index__``."""
+        """``InARP`` narrows ``id()`` to itself and inherits ARP's ``index_member()``."""
         from pcapkit.const.reg.ethertype import EtherType
         from pcapkit.protocols.link.arp.protocol import ARP
         from pcapkit.protocols.link.inarp.protocol import InARP
 
         self.assertEqual(InARP.id(), ('InARP',))
         self.assertEqual(ARP.id(), ('ARP',))
-        self.assertNotIn('__index__', vars(InARP))
+        self.assertNotIn('index_member', vars(InARP))
         self.assertEqual(InARP.__index__(), EtherType.Address_Resolution_Protocol)
         self.assertEqual(InARP.__layer__, 'Link')
 

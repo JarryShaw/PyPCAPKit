@@ -54,10 +54,10 @@ is kept as ``loopback.byteorder``.
    .. automethod:: read
    .. automethod:: make
    .. automethod:: register
+   .. automethod:: index_member
 
    .. rubric:: Data Models
 
-   .. automethod:: __index__
    .. automethod:: __init__
 
    .. rubric:: Utilities

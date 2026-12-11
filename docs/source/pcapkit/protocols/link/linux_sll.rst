@@ -47,10 +47,10 @@ whose data model it is handed (:issue:`2574`).
    .. automethod:: id
    .. automethod:: register
    .. automethod:: from_data
+   .. automethod:: index_member
 
    .. rubric:: Data Models
 
-   .. automethod:: __index__
    .. automethod:: __init__
    .. automethod:: __new__
 

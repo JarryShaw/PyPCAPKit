@@ -629,23 +629,14 @@ class DNS(Application[Data_DNS, Schema_DNS], schema=Schema_DNS, data=Data_DNS):
             warn(f'DNS: [RR {code}] RDATA already registered, overwriting', RegistryWarning)
         cls.__rdata__[code] = meth
 
-    ##########################################################################
-    # Data models.
-    ##########################################################################
-
-    def __length_hint__(self) -> 'int':
-        """Return an estimated length for the object."""
-        return HEADER_LENGTH
-
     @classmethod
-    def __index__(cls) -> 'int':  # type: ignore[override]
-        """Numeral registry index of the protocol.
+    def index_member(cls) -> 'AppType_UDP':
+        """Registry member of the protocol.
 
         Returns:
-            Numeral registry index of the protocol in `IANA`_ service names and
-            port numbers: port 53, the port of
-            :attr:`UDP.domain <pcapkit.const.reg.apptype.udp.UDP.domain>` as an
-            :class:`int`, at which :attr:`UDP.__proto__
+            Registry member of the protocol in `IANA`_ service names and
+            port numbers: :attr:`UDP.domain <pcapkit.const.reg.apptype.udp.UDP.domain>`,
+            port 53, at which :attr:`UDP.__proto__
             <pcapkit.protocols.transport.udp.protocol.UDP.__proto__>` and
             :attr:`TCP.__proto__ <pcapkit.protocols.transport.tcp.protocol.TCP.__proto__>`
             dispatch here (:ref:`registry-protocol-index`).
@@ -653,7 +644,15 @@ class DNS(Application[Data_DNS, Schema_DNS], schema=Schema_DNS, data=Data_DNS):
         .. _IANA: https://www.iana.org/assignments/service-names-port-numbers/service-names-port-numbers.xhtml
 
         """
-        return int(_UDP.klass.domain)  # type: ignore[call-overload]
+        return _UDP.klass.domain  # type: ignore[return-value]
+
+    ##########################################################################
+    # Data models.
+    ##########################################################################
+
+    def __length_hint__(self) -> 'int':
+        """Return an estimated length for the object."""
+        return HEADER_LENGTH
 
     @overload  # pragma: no cover
     def __init__(self, file: 'IO[bytes] | bytes', length: 'Optional[int]' = ..., /, *,

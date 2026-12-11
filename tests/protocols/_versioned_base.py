@@ -202,7 +202,7 @@ class VersionedBase(_Case):
 
             name = length = None
             @classmethod
-            def __index__(cls) -> 'int':
+            def index_member(cls) -> 'int':
                 raise NotImplementedError
 
             def read(self, length: 'object' = None, **kwargs: 'object') -> 'object':

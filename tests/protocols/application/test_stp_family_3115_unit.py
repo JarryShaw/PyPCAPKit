@@ -194,7 +194,7 @@ class SpecificationTests(_STPTestCase):
             layer = self.STP(octets)
             self.assertEqual((layer.alias, layer.name, layer.info_name), (alias, name, 'stp'))
         for klass in (self.STP, self.STPv0, self.RSTP, self.MSTP):
-            self.assertIs(klass.__index__(), self.LSAP.Bridge_Spanning_Tree_Protocol)
+            self.assertIs(klass.index_member(), self.LSAP.Bridge_Spanning_Tree_Protocol)
 
     def test_codes_the_standards_leave_unassigned(self) -> None:
         self.assertEqual(self.ProtocolVersion.get(1).name, 'Unassigned')

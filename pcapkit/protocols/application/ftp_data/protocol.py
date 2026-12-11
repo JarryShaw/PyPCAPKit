@@ -33,7 +33,7 @@ if TYPE_CHECKING:
 
 __all__ = ['FTP_DATA']
 
-#: The TCP port registry :meth:`FTP_DATA.__index__` reads its port from, resolved
+#: The TCP port registry :meth:`FTP_DATA.index_member` reads its member from, resolved
 #: there rather than imported, as ``import pcapkit`` leaves it unloaded
 #: (:issue:`1538`), so its first import holds
 #: :data:`~pcapkit.utilities.importlib.import_lock` (:issue:`2771`).
@@ -53,8 +53,7 @@ class FTP_DATA(Application, Raw):  # pylint: disable=abstract-method
        Derives from :class:`~pcapkit.protocols.application.application.Application`
        as well as :class:`~pcapkit.protocols.misc.raw.protocol.Raw`, so its layer is
        ``'Application'``, where it was :obj:`None`, and its ``__index__`` became
-       :meth:`Application.__index__
-       <pcapkit.protocols.application.application.Application.__index__>`,
+       :class:`~pcapkit.protocols.application.application.Application`'s,
        raising :exc:`~pcapkit.utilities.exceptions.IntError` where it had raised
        :exc:`~pcapkit.utilities.exceptions.UnsupportedCall` (:issue:`2285`).
 
@@ -71,18 +70,17 @@ class FTP_DATA(Application, Raw):  # pylint: disable=abstract-method
         return 'FTP_DATA'
 
     ##########################################################################
-    # Data models.
+    # Methods.
     ##########################################################################
 
     @classmethod
-    def __index__(cls) -> 'int':  # type: ignore[override]
-        """Numeral registry index of the protocol.
+    def index_member(cls) -> 'AppType_TCP':
+        """Registry member of the protocol.
 
         Returns:
-            Numeral registry index of the protocol in `IANA`_ service names and
-            port numbers: TCP port 20, the port of
-            :attr:`TCP.ftp_data <pcapkit.const.reg.apptype.tcp.TCP.ftp_data>` as
-            an :class:`int`, which
+            Registry member of the protocol in `IANA`_ service names and
+            port numbers: :attr:`TCP.ftp_data <pcapkit.const.reg.apptype.tcp.TCP.ftp_data>`,
+            TCP port 20, which
             :attr:`TCP.__proto__ <pcapkit.protocols.transport.tcp.protocol.TCP.__proto__>`
             dispatches here (:ref:`registry-protocol-index`).
 
@@ -90,8 +88,9 @@ class FTP_DATA(Application, Raw):  # pylint: disable=abstract-method
 
         .. versionchanged:: 1.6.0
 
-           Returns TCP port 20, where it raised
+           :meth:`~pcapkit.protocols.protocol.Protocol.__index__` returns TCP
+           port 20, where it raised
            :exc:`~pcapkit.utilities.exceptions.IntError` (:issue:`2627`).
 
         """
-        return int(_TCP.klass.ftp_data)  # type: ignore[call-overload]
+        return _TCP.klass.ftp_data  # type: ignore[return-value]

@@ -58,10 +58,7 @@ PAP and CHAP count the same fields (:rfc:`1334#section-2.2`, :rfc:`1994#section-
    .. automethod:: make
    .. automethod:: register
    .. automethod:: register_control
-
-   .. rubric:: Data Models
-
-   .. automethod:: __index__
+   .. automethod:: index_member
 
    .. rubric:: Utilities
 

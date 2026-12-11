@@ -74,7 +74,7 @@ if TYPE_CHECKING:
 
 __all__ = ['L2TPv2']
 
-#: The UDP port registry :meth:`L2TPv2.__index__` reads its port from, resolved
+#: The UDP port registry :meth:`L2TPv2.index_member` reads its member from, resolved
 #: there rather than imported, as ``import pcapkit`` leaves it unloaded
 #: (:issue:`1538`), so its first import holds
 #: :data:`~pcapkit.utilities.importlib.import_lock` (:issue:`2771`).
@@ -380,6 +380,30 @@ class L2TPv2(L2TP[Data_L2TP, Schema_L2TP],
         """
         return ('L2TP', 'L2TPv2')
 
+    @classmethod
+    def index_member(cls) -> 'AppType_UDP':
+        """Registry member of the protocol.
+
+        Returns:
+            Registry member of the protocol in `IANA`_ service names and
+            port numbers: :attr:`UDP.l2tp <pcapkit.const.reg.apptype.udp.UDP.l2tp>`,
+            UDP port 1701, which
+            :attr:`UDP.__proto__ <pcapkit.protocols.transport.udp.protocol.UDP.__proto__>`
+            dispatches here (:ref:`registry-protocol-index`).
+            :class:`~pcapkit.const.reg.transtype.TransType` 115 names L2TPv3
+            over IP instead.
+
+        .. _IANA: https://www.iana.org/assignments/service-names-port-numbers/service-names-port-numbers.xhtml
+
+        .. versionchanged:: 1.6.0
+
+           :meth:`~pcapkit.protocols.protocol.Protocol.__index__` returns UDP
+           port 1701, where it raised
+           :exc:`~pcapkit.utilities.exceptions.UnsupportedCall` (:issue:`2627`).
+
+        """
+        return _UDP.klass.l2tp  # type: ignore[return-value]
+
     ##########################################################################
     # Data models.
     ##########################################################################
@@ -398,30 +422,6 @@ class L2TPv2(L2TP[Data_L2TP, Schema_L2TP],
 
         """
         return 16
-
-    @classmethod
-    def __index__(cls) -> 'int':  # type: ignore[override]
-        """Numeral registry index of the protocol.
-
-        Returns:
-            Numeral registry index of the protocol in `IANA`_ service names and
-            port numbers: UDP port 1701, the port of
-            :attr:`UDP.l2tp <pcapkit.const.reg.apptype.udp.UDP.l2tp>` as an
-            :class:`int`, which
-            :attr:`UDP.__proto__ <pcapkit.protocols.transport.udp.protocol.UDP.__proto__>`
-            dispatches here (:ref:`registry-protocol-index`).
-            :class:`~pcapkit.const.reg.transtype.TransType` 115 names L2TPv3
-            over IP instead.
-
-        .. _IANA: https://www.iana.org/assignments/service-names-port-numbers/service-names-port-numbers.xhtml
-
-        .. versionchanged:: 1.6.0
-
-           Returns UDP port 1701, where it raised
-           :exc:`~pcapkit.utilities.exceptions.UnsupportedCall` (:issue:`2627`).
-
-        """
-        return int(_UDP.klass.l2tp)  # type: ignore[call-overload]
 
     ##########################################################################
     # Utilities.

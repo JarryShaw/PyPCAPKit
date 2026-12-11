@@ -46,10 +46,7 @@ layer, and a session packet a PPP frame.
 
    .. automethod:: read
    .. automethod:: make
-
-   .. rubric:: Data Models
-
-   .. automethod:: __index__
+   .. automethod:: index_member
 
    .. rubric:: Utilities
 

@@ -220,7 +220,7 @@ sets there, :class:`~pcapkit.protocols.link.link.Link` has ``__data__``, ``__lay
 ``_shipped_proto``, ``from_data``, ``register`` and ``layer``, and
 :class:`~pcapkit.protocols.application.application.Application` has what they share
 (``__data__``, ``__layer__``, ``__post_init__``, ``__schema__``, ``from_data``, ``layer``)
-plus ``__index__``, ``_decode_next_layer`` and ``_import_next_layer``.
+plus ``_decode_next_layer``, ``_import_next_layer`` and ``index_member``.
 :class:`~pcapkit.protocols.link.link.Link` overrides names that
 :class:`~pcapkit.protocols.application.application.Application` does not -- ``__proto__``,
 ``register``, ``_read_protos`` and ``_shipped_proto``, the last set because

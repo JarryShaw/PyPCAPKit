@@ -121,6 +121,16 @@ class NoPayload(ProtocolBase[Data_NoPayload, Schema_NoPayload],
         """
         return Schema_NoPayload()
 
+    @classmethod
+    def index_member(cls) -> 'NoReturn':
+        """Registry member of the protocol.
+
+        Raises:
+            UnsupportedCall: This protocol has no registry entry.
+
+        """
+        raise UnsupportedCall(f'{cls.__name__!r} object cannot be interpreted as an integer')
+
     ##########################################################################
     # Data models.
     ##########################################################################
@@ -152,13 +162,3 @@ class NoPayload(ProtocolBase[Data_NoPayload, Schema_NoPayload],
         #: None: Protocol chain of current instance, which an empty payload
         #: does not have.
         self._protos = None  # type: ignore[assignment]
-
-    @classmethod
-    def __index__(cls) -> 'NoReturn':
-        """Numeral registry index of the protocol.
-
-        Raises:
-            UnsupportedCall: This protocol has no registry entry.
-
-        """
-        raise UnsupportedCall(f'{cls.__name__!r} object cannot be interpreted as an integer')

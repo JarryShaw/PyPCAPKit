@@ -309,6 +309,21 @@ class IEEE802_11(Link[Data_IEEE802_11, Schema_IEEE802_11],
             payload=payload,
         )
 
+    @classmethod
+    def index_member(cls) -> 'Enum_LinkType':
+        """Registry member of the protocol.
+
+        Returns:
+            Registry member of the protocol in `tcpdump`_ link-layer
+            header types, which
+            :attr:`Radiotap.__proto__ <pcapkit.protocols.link.radiotap.protocol.Radiotap.__proto__>`
+            is keyed by too.
+
+        .. _tcpdump: https://www.tcpdump.org/linktypes.html
+
+        """
+        return Enum_LinkType.IEEE802_11  # type: ignore[return-value]
+
     ##########################################################################
     # Data models.
     ##########################################################################
@@ -322,21 +337,6 @@ class IEEE802_11(Link[Data_IEEE802_11, Schema_IEEE802_11],
 
         """
         return 36
-
-    @classmethod
-    def __index__(cls) -> 'Enum_LinkType':  # pylint: disable=invalid-index-returned
-        """Numeral registry index of the protocol.
-
-        Returns:
-            Numeral registry index of the protocol in `tcpdump`_ link-layer
-            header types, which
-            :attr:`Radiotap.__proto__ <pcapkit.protocols.link.radiotap.protocol.Radiotap.__proto__>`
-            is keyed by too.
-
-        .. _tcpdump: https://www.tcpdump.org/linktypes.html
-
-        """
-        return Enum_LinkType.IEEE802_11  # type: ignore[return-value]
 
     ##########################################################################
     # Utilities.

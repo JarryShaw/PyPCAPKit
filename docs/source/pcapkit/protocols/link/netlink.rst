@@ -55,11 +55,11 @@ so :func:`nlmsg_byteorder` guesses it; either way it is kept as
    .. automethod:: read
    .. automethod:: make
    .. automethod:: register
+   .. automethod:: index_member
 
    .. rubric:: Data Models
 
    .. automethod:: __length_hint__
-   .. automethod:: __index__
    .. automethod:: __init__
 
    .. rubric:: Utilities

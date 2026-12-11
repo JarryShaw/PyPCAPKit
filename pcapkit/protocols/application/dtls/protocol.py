@@ -156,7 +156,7 @@ if TYPE_CHECKING:
 
 __all__ = ['DTLS', 'DTLSContext']
 
-#: The UDP port registry :meth:`DTLS.__index__` reads its port from, resolved
+#: The UDP port registry :meth:`DTLS.index_member` reads its member from, resolved
 #: there rather than imported, as ``import pcapkit`` leaves it unloaded
 #: (:issue:`1538`), so its first import holds
 #: :data:`~pcapkit.utilities.importlib.import_lock` (:issue:`2771`).
@@ -768,6 +768,22 @@ class DTLS(SSL[Data_DTLS, Schema_DTLS], schema=Schema_DTLS, data=Data_DTLS):
                 is_fragmented=False,
             )
 
+    @classmethod
+    def index_member(cls) -> 'AppType_UDP':
+        """Registry member of the protocol.
+
+        Returns:
+            Registry member of the protocol in `IANA`_ service names and
+            port numbers: :attr:`UDP.coaps <pcapkit.const.reg.apptype.udp.UDP.coaps>`,
+            UDP port 5684, which
+            :attr:`UDP.__proto__ <pcapkit.protocols.transport.udp.protocol.UDP.__proto__>`
+            dispatches here (:ref:`registry-protocol-index`).
+
+        .. _IANA: https://www.iana.org/assignments/service-names-port-numbers/service-names-port-numbers.xhtml
+
+        """
+        return _UDP.klass.coaps  # type: ignore[return-value]
+
     ##########################################################################
     # Data models.
     ##########################################################################
@@ -775,23 +791,6 @@ class DTLS(SSL[Data_DTLS, Schema_DTLS], schema=Schema_DTLS, data=Data_DTLS):
     def __length_hint__(self) -> 'Literal[13]':
         """Return an estimated length for the object."""
         return _LEGACY_HEADER_LENGTH  # type: ignore[return-value]
-
-    @classmethod
-    def __index__(cls) -> 'int':  # type: ignore[override]
-        """Numeral registry index of the protocol.
-
-        Returns:
-            Numeral registry index of the protocol in `IANA`_ service names and
-            port numbers: UDP port 5684, the port of
-            :attr:`UDP.coaps <pcapkit.const.reg.apptype.udp.UDP.coaps>` as an
-            :class:`int`, which
-            :attr:`UDP.__proto__ <pcapkit.protocols.transport.udp.protocol.UDP.__proto__>`
-            dispatches here (:ref:`registry-protocol-index`).
-
-        .. _IANA: https://www.iana.org/assignments/service-names-port-numbers/service-names-port-numbers.xhtml
-
-        """
-        return int(_UDP.klass.coaps)  # type: ignore[call-overload]
 
     ##########################################################################
     # Utilities.

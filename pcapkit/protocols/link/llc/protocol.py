@@ -374,6 +374,20 @@ class LLC(Link[Data_LLC, Schema_LLC],
         else:
             cls.__paired__.pop(code, None)
 
+    @classmethod
+    def index_member(cls) -> 'Enum_LinkType':
+        """Registry member of the protocol.
+
+        Returns:
+            Registry member of the protocol in `tcpdump`_ link-layer
+            header types, whose ``LINKTYPE_ATM_RFC1483`` packet begins with an
+            LLC header.
+
+        .. _tcpdump: https://www.tcpdump.org/linktypes.html
+
+        """
+        return Enum_LinkType.ATM_RFC1483  # type: ignore[return-value]
+
     ##########################################################################
     # Data models.
     ##########################################################################
@@ -386,20 +400,6 @@ class LLC(Link[Data_LLC, Schema_LLC],
 
         """
         return 4
-
-    @classmethod
-    def __index__(cls) -> 'Enum_LinkType':  # pylint: disable=invalid-index-returned
-        """Numeral registry index of the protocol.
-
-        Returns:
-            Numeral registry index of the protocol in `tcpdump`_ link-layer
-            header types, whose ``LINKTYPE_ATM_RFC1483`` packet begins with an
-            LLC header.
-
-        .. _tcpdump: https://www.tcpdump.org/linktypes.html
-
-        """
-        return Enum_LinkType.ATM_RFC1483  # type: ignore[return-value]
 
     ##########################################################################
     # Utilities.

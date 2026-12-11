@@ -28,10 +28,7 @@ is read and whose payload after it is kept undecoded. The packets after
 
    .. automethod:: read
    .. automethod:: make
-
-   .. rubric:: Data Models
-
-   .. automethod:: __index__
+   .. automethod:: index_member
 
    .. rubric:: Utilities
 

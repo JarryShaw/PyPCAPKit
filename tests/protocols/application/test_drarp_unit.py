@@ -41,14 +41,14 @@ class DRARPModuleTests(unittest.TestCase):
         self.assertFalse(hasattr(rarp, 'DRARP'))
 
     def test_id_and_index(self) -> None:
-        """``DRARP`` narrows ``id()`` to itself and inherits RARP's ``__index__``."""
+        """``DRARP`` narrows ``id()`` to itself and inherits RARP's ``index_member()``."""
         from pcapkit.const.reg.ethertype import EtherType
         from pcapkit.protocols.application.drarp.protocol import DRARP
         from pcapkit.protocols.application.rarp.protocol import RARP
 
         self.assertEqual(DRARP.id(), ('DRARP',))
         self.assertEqual(RARP.id(), ('RARP', 'DRARP'))
-        self.assertNotIn('__index__', vars(DRARP))
+        self.assertNotIn('index_member', vars(DRARP))
         self.assertEqual(DRARP.__index__(), EtherType.Reverse_Address_Resolution_Protocol)
 
     def test_top_level_names_are_the_new_homes_object(self) -> None:

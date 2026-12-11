@@ -461,7 +461,7 @@ class TestIEEE802_11(unittest.TestCase):
         from pcapkit.protocols.link.ieee802_11.protocol import IEEE802_11
 
         self.assertEqual(IEEE802_11.id(), ('IEEE802_11',))
-        self.assertIs(IEEE802_11.__index__(), LinkType.IEEE802_11)  # 105 (#2608)
+        self.assertIs(IEEE802_11.index_member(), LinkType.IEEE802_11)  # 105 (#2608)
         made = IEEE802_11.from_fields()
         self.assertEqual((made.name, made.alias), ('IEEE 802.11 Wireless LAN', '802.11'))
         self.assertEqual(made.__length_hint__(), 36)
