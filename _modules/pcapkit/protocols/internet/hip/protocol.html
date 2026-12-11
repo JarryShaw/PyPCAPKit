@@ -195,11 +195,11 @@
   <span class="sidebar-brand-text">PyPCAPKit</span>
   
 </a><nav class="sidebar-versions" aria-label="Documentation versions">
-  <p>Version <strong>1.9.1.post1 (stable)</strong></p>
+  <p>Version <strong>1.10.0 (stable)</strong></p>
   <ul>
     <li><span aria-current="page">stable</span></li>
     <li><a href="https://pypcapkit.jarryshaw.me/en/latest/_modules/pcapkit/protocols/internet/hip/protocol.html">latest (develop)</a></li>
-    <li><a href="https://pypcapkit.jarryshaw.me/en/v1.9.1.post1/_modules/pcapkit/protocols/internet/hip/protocol.html">v1.9.1.post1</a></li>
+    <li><a href="https://pypcapkit.jarryshaw.me/en/v1.10.0/_modules/pcapkit/protocols/internet/hip/protocol.html">v1.10.0</a></li>
     <li><a href="../../../../../changelog.html">all releases</a></li>
   </ul>
   <p class="sidebar-versions-note">latest and each release are on Read the Docs</p>
@@ -251,6 +251,8 @@
 <li class="toctree-l3 has-children"><a class="reference internal" href="../../../../../pcapkit/foundation/traceflow/index.html">Flow Tracing</a><input aria-label="Toggle navigation of Flow Tracing" class="toctree-checkbox" id="toctree-checkbox-8" name="toctree-checkbox-8" role="switch" type="checkbox"/><label for="toctree-checkbox-8"><span class="icon"><svg><use href="#svg-arrow-right"></use></svg></span></label><ul>
 <li class="toctree-l4"><a class="reference internal" href="../../../../../pcapkit/foundation/traceflow/traceflow.html">Flow Tracing Base Class</a></li>
 <li class="toctree-l4"><a class="reference internal" href="../../../../../pcapkit/foundation/traceflow/tcp.html">Follow TCP Stream</a></li>
+<li class="toctree-l4"><a class="reference internal" href="../../../../../pcapkit/foundation/traceflow/udp.html">Follow UDP Streams</a></li>
+<li class="toctree-l4"><a class="reference internal" href="../../../../../pcapkit/foundation/traceflow/ip.html">Follow IP Conversations</a></li>
 </ul>
 </li>
 <li class="toctree-l3"><a class="reference internal" href="../../../../../pcapkit/foundation/registry.html">Registry Management</a></li>
@@ -319,6 +321,9 @@
 </li>
 <li class="toctree-l3 has-children"><a class="reference internal" href="../../../../../pcapkit/protocols/application/index.html">Application Layer</a><input aria-label="Toggle navigation of Application Layer" class="toctree-checkbox" id="toctree-checkbox-13" name="toctree-checkbox-13" role="switch" type="checkbox"/><label for="toctree-checkbox-13"><span class="icon"><svg><use href="#svg-arrow-right"></use></svg></span></label><ul>
 <li class="toctree-l4"><a class="reference internal" href="../../../../../pcapkit/protocols/application/application.html">Application Layer Base Protocol</a></li>
+<li class="toctree-l4"><a class="reference internal" href="../../../../../pcapkit/protocols/application/dhcp.html">DHCP - Dynamic Host Configuration Protocol</a></li>
+<li class="toctree-l4"><a class="reference internal" href="../../../../../pcapkit/protocols/application/bootp.html">BOOTP - Bootstrap Protocol</a></li>
+<li class="toctree-l4"><a class="reference internal" href="../../../../../pcapkit/protocols/application/dhcpv4.html">DHCPv4 - Dynamic Host Configuration Protocol</a></li>
 <li class="toctree-l4"><a class="reference internal" href="../../../../../pcapkit/protocols/application/dns.html">DNS - Domain Name System</a></li>
 <li class="toctree-l4"><a class="reference internal" href="../../../../../pcapkit/protocols/application/http.html">HTTP - Hypertext Transfer Protocol</a></li>
 <li class="toctree-l4"><a class="reference internal" href="../../../../../pcapkit/protocols/application/httpv1.html">HTTP/1.* - Hypertext Transfer Protocol</a></li>
@@ -330,8 +335,10 @@
 <li class="toctree-l4"><a class="reference internal" href="../../../../../pcapkit/protocols/application/ospfv1.html">OSPFv1 - Open Shortest Path First Version 1</a></li>
 <li class="toctree-l4"><a class="reference internal" href="../../../../../pcapkit/protocols/application/ospfv2.html">OSPFv2 - Open Shortest Path First Version 2</a></li>
 <li class="toctree-l4"><a class="reference internal" href="../../../../../pcapkit/protocols/application/ospfv3.html">OSPFv3 - Open Shortest Path First Version 3</a></li>
+<li class="toctree-l4"><a class="reference internal" href="../../../../../pcapkit/protocols/application/pop3.html">POP3 - Post Office Protocol - Version 3</a></li>
 <li class="toctree-l4"><a class="reference internal" href="../../../../../pcapkit/protocols/application/rarp.html">RARP - Reverse Address Resolution Protocol</a></li>
 <li class="toctree-l4"><a class="reference internal" href="../../../../../pcapkit/protocols/application/drarp.html">DRARP - Dynamic Reverse Address Resolution Protocol</a></li>
+<li class="toctree-l4"><a class="reference internal" href="../../../../../pcapkit/protocols/application/smtp.html">SMTP - Simple Mail Transfer Protocol</a></li>
 <li class="toctree-l4"><a class="reference internal" href="../../../../../pcapkit/protocols/application/ssl.html">SSL - Secure Sockets Layer</a></li>
 <li class="toctree-l4"><a class="reference internal" href="../../../../../pcapkit/protocols/application/sslv2.html">SSLv2 - Secure Sockets Layer Version 2</a></li>
 <li class="toctree-l4"><a class="reference internal" href="../../../../../pcapkit/protocols/application/tls.html">TLS/SSL - Transport Layer Security</a></li>
@@ -361,7 +368,9 @@
 <li class="toctree-l3"><a class="reference internal" href="../../../../../pcapkit/utilities/chardet.html">Character Set Detection</a></li>
 <li class="toctree-l3"><a class="reference internal" href="../../../../../pcapkit/utilities/datetime.html">Timestamp Conversion</a></li>
 <li class="toctree-l3"><a class="reference internal" href="../../../../../pcapkit/utilities/seqnum.html">Sequence Number Arithmetic</a></li>
+<li class="toctree-l3"><a class="reference internal" href="../../../../../pcapkit/utilities/lines.html">Text Protocol Lines</a></li>
 <li class="toctree-l3"><a class="reference internal" href="../../../../../pcapkit/utilities/pickle.html">Pickle Reductions</a></li>
+<li class="toctree-l3"><a class="reference internal" href="../../../../../pcapkit/utilities/conformance.html">Format and Value Rules</a></li>
 <li class="toctree-l3"><a class="reference internal" href="../../../../../pcapkit/utilities/contextvars.html">Shared Context Variables</a></li>
 <li class="toctree-l3"><a class="reference internal" href="../../../../../pcapkit/utilities/importlib.html">Lazy Imports</a></li>
 <li class="toctree-l3"><a class="reference internal" href="../../../../../pcapkit/utilities/inspect.html">Abstract Classes</a></li>
@@ -401,7 +410,9 @@
 <li class="toctree-l3"><a class="reference internal" href="../../../../../pcapkit/corekit/registry.html">Registry Helpers</a></li>
 <li class="toctree-l3 has-children"><a class="reference internal" href="../../../../../pcapkit/corekit/schema/index.html">Schema Helpers</a><input aria-label="Toggle navigation of Schema Helpers" class="toctree-checkbox" id="toctree-checkbox-20" name="toctree-checkbox-20" role="switch" type="checkbox"/><label for="toctree-checkbox-20"><span class="icon"><svg><use href="#svg-arrow-right"></use></svg></span></label><ul>
 <li class="toctree-l4"><a class="reference internal" href="../../../../../pcapkit/corekit/schema/byteorder.html">Byte-Order Helpers</a></li>
+<li class="toctree-l4"><a class="reference internal" href="../../../../../pcapkit/corekit/schema/declared_length.html">Options Read by Their Length</a></li>
 <li class="toctree-l4"><a class="reference internal" href="../../../../../pcapkit/corekit/schema/domain_name.html">Domain Name Codec</a></li>
+<li class="toctree-l4"><a class="reference internal" href="../../../../../pcapkit/corekit/schema/entries.html">Whole List Entries</a></li>
 <li class="toctree-l4"><a class="reference internal" href="../../../../../pcapkit/corekit/schema/ext_len.html">Extension-Header Length</a></li>
 <li class="toctree-l4"><a class="reference internal" href="../../../../../pcapkit/corekit/schema/ipaddress.html">IP Address Conversion</a></li>
 <li class="toctree-l4"><a class="reference internal" href="../../../../../pcapkit/corekit/schema/jumbogram.html">Jumbo Payload Lookup</a></li>
@@ -448,12 +459,15 @@
 <li class="toctree-l3"><a class="reference internal" href="../../../../../pcapkit/const/dccp.html"><code class="xref py py-class docutils literal notranslate"><span class="pre">DCCP</span></code> Constant Enumerations</a></li>
 <li class="toctree-l3"><a class="reference internal" href="../../../../../pcapkit/const/sctp.html"><code class="xref py py-class docutils literal notranslate"><span class="pre">SCTP</span></code> Constant Enumerations</a></li>
 <li class="toctree-l3"><a class="reference internal" href="../../../../../pcapkit/const/tcp.html"><code class="xref py py-class docutils literal notranslate"><span class="pre">TCP</span></code> Constant Enumerations</a></li>
+<li class="toctree-l3"><a class="reference internal" href="../../../../../pcapkit/const/dhcp.html"><code class="xref py py-class docutils literal notranslate"><span class="pre">DHCP</span></code> Constant Enumerations</a></li>
 <li class="toctree-l3"><a class="reference internal" href="../../../../../pcapkit/const/dns.html"><code class="xref py py-class docutils literal notranslate"><span class="pre">DNS</span></code> Constant Enumerations</a></li>
 <li class="toctree-l3"><a class="reference internal" href="../../../../../pcapkit/const/ftp.html"><code class="xref py py-class docutils literal notranslate"><span class="pre">FTP</span></code> Constant Enumerations</a></li>
 <li class="toctree-l3"><a class="reference internal" href="../../../../../pcapkit/const/http.html"><code class="xref py py-class docutils literal notranslate"><span class="pre">HTTP</span></code> Constant Enumerations</a></li>
 <li class="toctree-l3"><a class="reference internal" href="../../../../../pcapkit/const/ngap.html"><code class="xref py py-class docutils literal notranslate"><span class="pre">NGAP</span></code> Constant Enumerations</a></li>
 <li class="toctree-l3"><a class="reference internal" href="../../../../../pcapkit/const/ospf.html"><code class="xref py py-class docutils literal notranslate"><span class="pre">OSPF</span></code> Constant Enumerations</a></li>
 <li class="toctree-l3"><a class="reference internal" href="../../../../../pcapkit/const/ospfv1.html"><code class="xref py py-class docutils literal notranslate"><span class="pre">OSPFv1</span></code> Constant Enumerations</a></li>
+<li class="toctree-l3"><a class="reference internal" href="../../../../../pcapkit/const/pop3.html"><code class="xref py py-class docutils literal notranslate"><span class="pre">POP3</span></code> Constant Enumerations</a></li>
+<li class="toctree-l3"><a class="reference internal" href="../../../../../pcapkit/const/smtp.html"><code class="xref py py-class docutils literal notranslate"><span class="pre">SMTP</span></code> Constant Enumerations</a></li>
 <li class="toctree-l3"><a class="reference internal" href="../../../../../pcapkit/const/sslv2.html"><code class="xref py py-class docutils literal notranslate"><span class="pre">SSLv2</span></code> Constant Enumerations</a></li>
 <li class="toctree-l3"><a class="reference internal" href="../../../../../pcapkit/const/stp.html"><code class="xref py py-class docutils literal notranslate"><span class="pre">STP</span></code> Constant Enumerations</a></li>
 <li class="toctree-l3"><a class="reference internal" href="../../../../../pcapkit/const/tls.html"><code class="xref py py-class docutils literal notranslate"><span class="pre">SSL</span></code> Constant Enumerations</a></li>
@@ -484,12 +498,15 @@
 <li class="toctree-l3"><a class="reference internal" href="../../../../../pcapkit/vendor/dccp.html"><code class="xref py py-class docutils literal notranslate"><span class="pre">DCCP</span></code> Vendor Crawlers</a></li>
 <li class="toctree-l3"><a class="reference internal" href="../../../../../pcapkit/vendor/sctp.html"><code class="xref py py-class docutils literal notranslate"><span class="pre">SCTP</span></code> Vendor Crawlers</a></li>
 <li class="toctree-l3"><a class="reference internal" href="../../../../../pcapkit/vendor/tcp.html"><code class="xref py py-class docutils literal notranslate"><span class="pre">TCP</span></code> Vendor Crawlers</a></li>
+<li class="toctree-l3"><a class="reference internal" href="../../../../../pcapkit/vendor/dhcp.html"><code class="xref py py-class docutils literal notranslate"><span class="pre">DHCP</span></code> Vendor Crawlers</a></li>
 <li class="toctree-l3"><a class="reference internal" href="../../../../../pcapkit/vendor/dns.html"><code class="xref py py-class docutils literal notranslate"><span class="pre">DNS</span></code> Vendor Crawlers</a></li>
 <li class="toctree-l3"><a class="reference internal" href="../../../../../pcapkit/vendor/ftp.html"><code class="xref py py-class docutils literal notranslate"><span class="pre">FTP</span></code> Vendor Crawlers</a></li>
 <li class="toctree-l3"><a class="reference internal" href="../../../../../pcapkit/vendor/http.html"><code class="xref py py-class docutils literal notranslate"><span class="pre">HTTP</span></code> Vendor Crawler</a></li>
 <li class="toctree-l3"><a class="reference internal" href="../../../../../pcapkit/vendor/ngap.html"><code class="xref py py-class docutils literal notranslate"><span class="pre">NGAP</span></code> Vendor Crawlers</a></li>
 <li class="toctree-l3"><a class="reference internal" href="../../../../../pcapkit/vendor/ospf.html"><code class="xref py py-class docutils literal notranslate"><span class="pre">OSPF</span></code> Vendor Crawlers</a></li>
 <li class="toctree-l3"><a class="reference internal" href="../../../../../pcapkit/vendor/ospfv1.html"><code class="xref py py-class docutils literal notranslate"><span class="pre">OSPFv1</span></code> Vendor Crawlers</a></li>
+<li class="toctree-l3"><a class="reference internal" href="../../../../../pcapkit/vendor/pop3.html"><code class="xref py py-class docutils literal notranslate"><span class="pre">POP3</span></code> Vendor Crawlers</a></li>
+<li class="toctree-l3"><a class="reference internal" href="../../../../../pcapkit/vendor/smtp.html"><code class="xref py py-class docutils literal notranslate"><span class="pre">SMTP</span></code> Vendor Crawlers</a></li>
 <li class="toctree-l3"><a class="reference internal" href="../../../../../pcapkit/vendor/sslv2.html"><code class="xref py py-class docutils literal notranslate"><span class="pre">SSLv2</span></code> Vendor Crawlers</a></li>
 <li class="toctree-l3"><a class="reference internal" href="../../../../../pcapkit/vendor/stp.html"><code class="xref py py-class docutils literal notranslate"><span class="pre">STP</span></code> Vendor Crawlers</a></li>
 <li class="toctree-l3"><a class="reference internal" href="../../../../../pcapkit/vendor/tls.html"><code class="xref py py-class docutils literal notranslate"><span class="pre">SSL</span></code> Vendor Crawlers</a></li>
@@ -506,6 +523,7 @@
 <li class="toctree-l1"><a class="reference internal" href="../../../../../demo.html">How to …</a></li>
 <li class="toctree-l1"><a class="reference internal" href="../../../../../glossary.html">Glossary</a></li>
 <li class="toctree-l1 has-children"><a class="reference internal" href="../../../../../changelog.html">Changelog</a><input aria-label="Toggle navigation of Changelog" class="toctree-checkbox" id="toctree-checkbox-25" name="toctree-checkbox-25" role="switch" type="checkbox"/><label for="toctree-checkbox-25"><span class="icon"><svg><use href="#svg-arrow-right"></use></svg></span></label><ul>
+<li class="toctree-l2"><a class="reference internal" href="../../../../../changelog/1.10.0.html">1.10.0 – 2026-12-11</a></li>
 <li class="toctree-l2"><a class="reference internal" href="../../../../../changelog/1.9.1.html">1.9.1 – 2026-11-28</a></li>
 <li class="toctree-l2"><a class="reference internal" href="../../../../../changelog/1.9.0.html">1.9.0 – 2026-11-28</a></li>
 <li class="toctree-l2"><a class="reference internal" href="../../../../../changelog/1.8.1.html">1.8.1 – 2026-11-27</a></li>
@@ -573,6 +591,7 @@
 <li class="toctree-l2"><a class="reference internal" href="../../../../../contributing/conventions/reassembly-integration.html">Reassembly Integration</a></li>
 <li class="toctree-l2"><a class="reference internal" href="../../../../../contributing/conventions/const-vendor-pairing.html">Const-Vendor Pairing</a></li>
 <li class="toctree-l2"><a class="reference internal" href="../../../../../contributing/conventions/public-signatures.html">Public Signatures</a></li>
+<li class="toctree-l2"><a class="reference internal" href="../../../../../contributing/conventions/rfc-conformance.html">RFC Conformance</a></li>
 </ul>
 </li>
 <li class="toctree-l1"><a class="reference internal" href="../../../../../contributing/releasing.html">Release Process</a></li>
@@ -641,11 +660,11 @@
 <span class="sd">  40        320   ``hip.parameters``        HIP Parameters</span>
 <span class="sd">======= ========= ====================== ==================================</span>
 
-<span class="sd">``HIP_MAC``, ``HIP_MAC_2``, ``HIP_SIGNATURE`` and ``HIP_SIGNATURE_2`` are</span>
-<span class="sd">verified with keys the caller supplies through the protocol-keyed context</span>
-<span class="sd">channel of :mod:`pcapkit.corekit.context`, as :class:`HIPContext`; each records</span>
-<span class="sd">the outcome as its ``hmac_status`` or ``signature_status``, and nothing else</span>
-<span class="sd">of the parse changes:</span>
+<span class="sd">``HIP_MAC``, ``HIP_MAC_2``, ``RVS_HMAC``, ``RELAY_HMAC``, ``HIP_SIGNATURE`` and</span>
+<span class="sd">``HIP_SIGNATURE_2`` are verified with keys the caller supplies through the</span>
+<span class="sd">protocol-keyed context channel of :mod:`pcapkit.corekit.context`, as</span>
+<span class="sd">:class:`HIPContext`; each records the outcome as its ``hmac_status`` or</span>
+<span class="sd">``signature_status``, and nothing else of the parse changes:</span>
 
 <span class="sd">.. code-block:: python</span>
 
@@ -668,6 +687,7 @@
 <span class="kn">import</span><span class="w"> </span><span class="nn">collections</span>
 <span class="kn">import</span><span class="w"> </span><span class="nn">datetime</span>
 <span class="kn">import</span><span class="w"> </span><span class="nn">enum</span>
+<span class="kn">import</span><span class="w"> </span><span class="nn">functools</span>
 <span class="kn">import</span><span class="w"> </span><span class="nn">hashlib</span>
 <span class="kn">import</span><span class="w"> </span><span class="nn">ipaddress</span>
 <span class="kn">import</span><span class="w"> </span><span class="nn">math</span>
@@ -700,12 +720,14 @@
 <span class="kn">from</span><span class="w"> </span><span class="nn">pcapkit.corekit.enum</span><span class="w"> </span><span class="kn">import</span> <span class="n">EnumLookup</span>
 <span class="kn">from</span><span class="w"> </span><span class="nn">pcapkit.corekit.module</span><span class="w"> </span><span class="kn">import</span> <span class="n">ModuleDescriptor</span>
 <span class="kn">from</span><span class="w"> </span><span class="nn">pcapkit.corekit.multidict</span><span class="w"> </span><span class="kn">import</span> <span class="n">OrderedMultiDict</span>
+<span class="kn">from</span><span class="w"> </span><span class="nn">pcapkit.corekit.schema.declared_length</span><span class="w"> </span><span class="kn">import</span> <span class="n">check_declared</span><span class="p">,</span> <span class="n">declared_octets</span><span class="p">,</span> <span class="n">keep_declared</span>
 <span class="kn">from</span><span class="w"> </span><span class="nn">pcapkit.corekit.schema.ext_len</span><span class="w"> </span><span class="kn">import</span> <span class="n">ext_len_to_octets</span><span class="p">,</span> <span class="n">octets_to_ext_len</span>
 <span class="kn">from</span><span class="w"> </span><span class="nn">pcapkit.corekit.schema.ipaddress</span><span class="w"> </span><span class="kn">import</span> <span class="n">parse_ip_address</span>
 <span class="kn">from</span><span class="w"> </span><span class="nn">pcapkit.corekit.schema.padding</span><span class="w"> </span><span class="kn">import</span> <span class="n">pad_length</span>
 <span class="kn">from</span><span class="w"> </span><span class="nn">pcapkit.corekit.schema.short_read</span><span class="w"> </span><span class="kn">import</span> <span class="n">cut_on_its_own</span>
 <span class="kn">from</span><span class="w"> </span><span class="nn">pcapkit.protocols.internet.hip.const</span><span class="w"> </span><span class="kn">import</span> <span class="p">(</span><span class="n">CIPHER_KEY_LEN</span><span class="p">,</span> <span class="n">ECDSA_CURVE_LEN</span><span class="p">,</span> <span class="n">EDDSA_CURVE_LEN</span><span class="p">,</span>
-                                                  <span class="n">HI_ALGORITHM_SUITE</span><span class="p">,</span> <span class="n">HIT_SUITE_HASH</span><span class="p">,</span> <span class="n">ORCHID_PREFIX</span><span class="p">)</span>
+                                                  <span class="n">HI_ALGORITHM_SUITE</span><span class="p">,</span> <span class="n">HIT_SUITE_HASH</span><span class="p">,</span> <span class="n">ID_LIST_LIMIT</span><span class="p">,</span>
+                                                  <span class="n">ORCHID_PREFIX</span><span class="p">,</span> <span class="n">REGISTRATION_HMAC</span><span class="p">)</span>
 <span class="kn">from</span><span class="w"> </span><span class="nn">pcapkit.protocols.internet.hip.data</span><span class="w"> </span><span class="kn">import</span> <span class="n">HIP</span> <span class="k">as</span> <span class="n">Data_HIP</span>
 <span class="kn">from</span><span class="w"> </span><span class="nn">pcapkit.protocols.internet.hip.data</span><span class="w"> </span><span class="kn">import</span> <span class="n">AckDataParameter</span> <span class="k">as</span> <span class="n">Data_AckDataParameter</span>
 <span class="kn">from</span><span class="w"> </span><span class="nn">pcapkit.protocols.internet.hip.data</span><span class="w"> </span><span class="kn">import</span> <span class="n">ACKParameter</span> <span class="k">as</span> <span class="n">Data_ACKParameter</span>
@@ -851,12 +873,13 @@
     <span class="n">TransportFormatListParameter</span> <span class="k">as</span> <span class="n">Schema_TransportFormatListParameter</span>
 <span class="kn">from</span><span class="w"> </span><span class="nn">pcapkit.protocols.internet.hip.schema</span><span class="w"> </span><span class="kn">import</span> <span class="n">UnassignedParameter</span> <span class="k">as</span> <span class="n">Schema_UnassignedParameter</span>
 <span class="kn">from</span><span class="w"> </span><span class="nn">pcapkit.protocols.internet.hip.schema</span><span class="w"> </span><span class="kn">import</span> <span class="n">ViaRVSParameter</span> <span class="k">as</span> <span class="n">Schema_ViaRVSParameter</span>
-<span class="kn">from</span><span class="w"> </span><span class="nn">pcapkit.protocols.internet.hip.schema</span><span class="w"> </span><span class="kn">import</span> <span class="n">parameter_total_len</span>
+<span class="kn">from</span><span class="w"> </span><span class="nn">pcapkit.protocols.internet.hip.schema</span><span class="w"> </span><span class="kn">import</span> <span class="n">parameter_length</span><span class="p">,</span> <span class="n">parameter_total_len</span>
 <span class="kn">from</span><span class="w"> </span><span class="nn">pcapkit.protocols.internet.internet</span><span class="w"> </span><span class="kn">import</span> <span class="n">Internet</span>
 <span class="kn">from</span><span class="w"> </span><span class="nn">pcapkit.protocols.internet.ipv6_ext.protocol</span><span class="w"> </span><span class="kn">import</span> <span class="n">IPv6_Ext</span>
 <span class="kn">from</span><span class="w"> </span><span class="nn">pcapkit.protocols.misc.no_payload.protocol</span><span class="w"> </span><span class="kn">import</span> <span class="n">NoPayload</span>
 <span class="kn">from</span><span class="w"> </span><span class="nn">pcapkit.protocols.schema</span><span class="w"> </span><span class="kn">import</span> <span class="n">Schema</span>
 <span class="kn">from</span><span class="w"> </span><span class="nn">pcapkit.utilities</span><span class="w"> </span><span class="kn">import</span> <span class="n">config</span>
+<span class="kn">from</span><span class="w"> </span><span class="nn">pcapkit.utilities.conformance</span><span class="w"> </span><span class="kn">import</span> <span class="n">nonconforming</span>
 <span class="kn">from</span><span class="w"> </span><span class="nn">pcapkit.utilities.exceptions</span><span class="w"> </span><span class="kn">import</span> <span class="n">ProtocolError</span><span class="p">,</span> <span class="n">UnsupportedCall</span>
 <span class="kn">from</span><span class="w"> </span><span class="nn">pcapkit.utilities.logging</span><span class="w"> </span><span class="kn">import</span> <span class="n">SPHINX_TYPE_CHECKING</span>
 <span class="kn">from</span><span class="w"> </span><span class="nn">pcapkit.utilities.warnings</span><span class="w"> </span><span class="kn">import</span> <span class="n">ProtocolWarning</span><span class="p">,</span> <span class="n">RegistryWarning</span><span class="p">,</span> <span class="n">warn</span>
@@ -864,7 +887,7 @@
 <span class="k">if</span> <span class="n">TYPE_CHECKING</span><span class="p">:</span>
     <span class="kn">from</span><span class="w"> </span><span class="nn">datetime</span><span class="w"> </span><span class="kn">import</span> <span class="n">timedelta</span>
     <span class="kn">from</span><span class="w"> </span><span class="nn">ipaddress</span><span class="w"> </span><span class="kn">import</span> <span class="n">IPv6Address</span>
-    <span class="kn">from</span><span class="w"> </span><span class="nn">typing</span><span class="w"> </span><span class="kn">import</span> <span class="n">IO</span><span class="p">,</span> <span class="n">Any</span><span class="p">,</span> <span class="n">Callable</span><span class="p">,</span> <span class="n">DefaultDict</span><span class="p">,</span> <span class="n">Mapping</span><span class="p">,</span> <span class="n">NoReturn</span><span class="p">,</span> <span class="n">Optional</span>
+    <span class="kn">from</span><span class="w"> </span><span class="nn">typing</span><span class="w"> </span><span class="kn">import</span> <span class="n">IO</span><span class="p">,</span> <span class="n">Any</span><span class="p">,</span> <span class="n">Callable</span><span class="p">,</span> <span class="n">DefaultDict</span><span class="p">,</span> <span class="n">Iterable</span><span class="p">,</span> <span class="n">Mapping</span><span class="p">,</span> <span class="n">NoReturn</span><span class="p">,</span> <span class="n">Optional</span>
 
     <span class="kn">from</span><span class="w"> </span><span class="nn">mypy_extensions</span><span class="w"> </span><span class="kn">import</span> <span class="n">DefaultArg</span><span class="p">,</span> <span class="n">KwArg</span><span class="p">,</span> <span class="n">NamedArg</span>
     <span class="kn">from</span><span class="w"> </span><span class="nn">typing_extensions</span><span class="w"> </span><span class="kn">import</span> <span class="n">Literal</span><span class="p">,</span> <span class="n">NotRequired</span>
@@ -880,7 +903,7 @@
     <span class="n">ParameterConstructor</span> <span class="o">=</span> <span class="n">Callable</span><span class="p">[[</span><span class="n">Enum_Parameter</span><span class="p">,</span> <span class="n">DefaultArg</span><span class="p">(</span><span class="n">Optional</span><span class="p">[</span><span class="n">Data_Parameter</span><span class="p">]),</span>
                                      <span class="n">NamedArg</span><span class="p">(</span><span class="nb">int</span><span class="p">,</span> <span class="s1">'version'</span><span class="p">),</span> <span class="n">KwArg</span><span class="p">(</span><span class="n">Any</span><span class="p">)],</span> <span class="n">Schema_Parameter</span><span class="p">]</span>
 
-<span class="n">__all__</span> <span class="o">=</span> <span class="p">[</span><span class="s1">'HIP'</span><span class="p">,</span> <span class="s1">'HIPAuthStatus'</span><span class="p">,</span> <span class="s1">'HIPIdentity'</span><span class="p">,</span> <span class="s1">'HIPAssociation'</span><span class="p">,</span> <span class="s1">'HIPContext'</span><span class="p">]</span>
+<span class="n">__all__</span> <span class="o">=</span> <span class="p">[</span><span class="s1">'HIP'</span><span class="p">,</span> <span class="s1">'HIPAuthStatus'</span><span class="p">,</span> <span class="s1">'HIPIdentity'</span><span class="p">,</span> <span class="s1">'HIPAssociation'</span><span class="p">,</span> <span class="s1">'HIPRegistration'</span><span class="p">,</span> <span class="s1">'HIPContext'</span><span class="p">]</span>
 
 <span class="c1">#: The pseudo-header a checksum is computed and verified over in :class:`HIP`,</span>
 <span class="c1">#: resolved there rather than imported, so its first import holds</span>
@@ -924,8 +947,9 @@
 <span class="k">class</span><span class="w"> </span><span class="nc">HIPAuthStatus</span><span class="p">(</span><span class="n">EnumLookup</span><span class="p">,</span> <span class="n">enum</span><span class="o">.</span><span class="n">IntEnum</span><span class="p">):</span>
 <span class="w">    </span><span class="sd">"""Outcome of verifying a HIP HMAC or signature parameter.</span>
 
-<span class="sd">    Recorded as the ``hmac_status`` of a ``HIP_MAC`` or ``HIP_MAC_2``, and the</span>
-<span class="sd">    ``signature_status`` of a ``HIP_SIGNATURE`` or ``HIP_SIGNATURE_2``.</span>
+<span class="sd">    Recorded as the ``hmac_status`` of a ``HIP_MAC``, ``HIP_MAC_2``, ``RVS_HMAC``</span>
+<span class="sd">    or ``RELAY_HMAC``, and the ``signature_status`` of a ``HIP_SIGNATURE`` or</span>
+<span class="sd">    ``HIP_SIGNATURE_2``.</span>
 <span class="sd">    ``get`` / ``get_all`` come from :class:`~pcapkit.corekit.enum.EnumLookup`;</span>
 <span class="sd">    the class defines no ``_missing_``, so an unknown value raises</span>
 <span class="sd">    :exc:`ValueError`.</span>
@@ -939,8 +963,9 @@
     <span class="c1">#: It does not, which warns with a</span>
     <span class="c1">#: :exc:`~pcapkit.utilities.warnings.ProtocolWarning`.</span>
     <span class="n">INVALID</span> <span class="o">=</span> <span class="mi">1</span>
-    <span class="c1">#: The context holds no key for the packet's sender. This is the expected</span>
-    <span class="c1">#: state for a host the caller has no keys for, and is **not** an error.</span>
+    <span class="c1">#: The context holds no key for the packet's sender, or for an ``RVS_HMAC``</span>
+    <span class="c1">#: or ``RELAY_HMAC`` no registration the packet flows through. This is the</span>
+    <span class="c1">#: expected state for a host the caller has no keys for, and is **not** an error.</span>
     <span class="n">NO_KEY</span> <span class="o">=</span> <span class="mi">2</span>
     <span class="c1">#: The key cannot be applied, as its algorithm is not implemented, the</span>
     <span class="c1">#: packet is not HIP version 2, or a signature needs the optional</span>
@@ -1592,24 +1617,178 @@
 
 
 
+<div class="viewcode-block" id="HIPRegistration">
+<a class="viewcode-back" href="../../../../../pcapkit/protocols/internet/hip.html#pcapkit.protocols.internet.hip.protocol.HIPRegistration">[docs]</a>
+<span class="k">class</span><span class="w"> </span><span class="nc">HIPRegistration</span><span class="p">:</span>
+<span class="w">    </span><span class="sd">"""A requester's registration with a HIP registrar (:rfc:`8003`), as a rendezvous</span>
+<span class="sd">    client holds with its rendezvous server (:rfc:`8004#section-3.2`) or a relay client</span>
+<span class="sd">    with its relay (:rfc:`9028#section-4.1`).</span>
+
+<span class="sd">    Its association's integrity keys key the ``RVS_HMAC`` (:rfc:`8004#section-4.2.1`)</span>
+<span class="sd">    and ``RELAY_HMAC`` (:rfc:`9028#section-5.8`) of the packets the two exchange,</span>
+<span class="sd">    those the registrar relays to the requester included. Each host sends under its</span>
+<span class="sd">    own key, HIP-gl or HIP-lg (:rfc:`7401#section-6.5`), so what the registrar relays</span>
+<span class="sd">    is under the registrar's.</span>
+
+<span class="sd">    Args:</span>
+<span class="sd">        association: The association of the requester and the registrar.</span>
+<span class="sd">        registrar: The registrar's HIT, one of the association's, as an IPv6 address,</span>
+<span class="sd">            its text, an :class:`int` or 16 octets.</span>
+<span class="sd">        reg_type: The Registration Types the registrar granted, as members or</span>
+<span class="sd">            :class:`int` codes, as its ``REG_RESPONSE`` lists them; which of them key</span>
+<span class="sd">            which parameter is</span>
+<span class="sd">            :data:`~pcapkit.protocols.internet.hip.const.REGISTRATION_HMAC`.</span>
+
+<span class="sd">    Raises:</span>
+<span class="sd">        ProtocolError: If ``association`` is no :class:`HIPAssociation`, ``registrar``</span>
+<span class="sd">            is neither of its HITs, or ``reg_type`` holds a name, a :obj:`bool` or a</span>
+<span class="sd">            code that is no Registration Type.</span>
+
+<span class="sd">    .. versionadded:: 1.10.0</span>
+
+<span class="sd">    """</span>
+
+    <span class="c1">##########################################################################</span>
+    <span class="c1"># Properties.</span>
+    <span class="c1">##########################################################################</span>
+
+    <span class="nd">@property</span>
+    <span class="k">def</span><span class="w"> </span><span class="nf">association</span><span class="p">(</span><span class="bp">self</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="s1">'HIPAssociation'</span><span class="p">:</span>
+<span class="w">        </span><span class="sd">"""The association of the requester and the registrar."""</span>
+        <span class="k">return</span> <span class="bp">self</span><span class="o">.</span><span class="n">__association__</span>
+
+    <span class="nd">@property</span>
+    <span class="k">def</span><span class="w"> </span><span class="nf">requester</span><span class="p">(</span><span class="bp">self</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="s1">'IPv6Address'</span><span class="p">:</span>
+<span class="w">        </span><span class="sd">"""The requester's HIT."""</span>
+        <span class="k">return</span> <span class="n">ipaddress</span><span class="o">.</span><span class="n">IPv6Address</span><span class="p">(</span><span class="bp">self</span><span class="o">.</span><span class="n">__requester__</span><span class="p">)</span>
+
+    <span class="nd">@property</span>
+    <span class="k">def</span><span class="w"> </span><span class="nf">registrar</span><span class="p">(</span><span class="bp">self</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="s1">'IPv6Address'</span><span class="p">:</span>
+<span class="w">        </span><span class="sd">"""The registrar's HIT."""</span>
+        <span class="k">return</span> <span class="n">ipaddress</span><span class="o">.</span><span class="n">IPv6Address</span><span class="p">(</span><span class="bp">self</span><span class="o">.</span><span class="n">__registrar__</span><span class="p">)</span>
+
+    <span class="nd">@property</span>
+    <span class="k">def</span><span class="w"> </span><span class="nf">reg_type</span><span class="p">(</span><span class="bp">self</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="s1">'tuple[Enum_Registration, ...]'</span><span class="p">:</span>
+<span class="w">        </span><span class="sd">"""The Registration Types granted."""</span>
+        <span class="k">return</span> <span class="bp">self</span><span class="o">.</span><span class="n">__reg_type__</span>
+
+    <span class="c1">##########################################################################</span>
+    <span class="c1"># Methods.</span>
+    <span class="c1">##########################################################################</span>
+
+<div class="viewcode-block" id="HIPRegistration.matches">
+<a class="viewcode-back" href="../../../../../pcapkit/protocols/internet/hip.html#pcapkit.protocols.internet.hip.protocol.HIPRegistration.matches">[docs]</a>
+    <span class="k">def</span><span class="w"> </span><span class="nf">matches</span><span class="p">(</span><span class="bp">self</span><span class="p">,</span> <span class="n">sender</span><span class="p">:</span> <span class="s1">'IPv6Address | str | int | bytes'</span><span class="p">,</span>
+                <span class="n">receiver</span><span class="p">:</span> <span class="s1">'IPv6Address | str | int | bytes'</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="s1">'bool'</span><span class="p">:</span>
+<span class="w">        </span><span class="sd">"""Whether a packet from ``sender`` to ``receiver`` flows through the registration.</span>
+
+<span class="sd">        Args:</span>
+<span class="sd">            sender: The packet's Sender's HIT.</span>
+<span class="sd">            receiver: Its Receiver's HIT.</span>
+
+<span class="sd">        Returns:</span>
+<span class="sd">            Whether the requester sends it, to the registrar or for the registrar to</span>
+<span class="sd">            relay, or receives it, from the registrar or relayed by it.</span>
+
+<span class="sd">        """</span>
+        <span class="k">return</span> <span class="bp">self</span><span class="o">.</span><span class="n">__requester__</span> <span class="ow">in</span> <span class="p">(</span><span class="n">_hit_value</span><span class="p">(</span><span class="n">sender</span><span class="p">,</span> <span class="s1">'sender'</span><span class="p">),</span> <span class="n">_hit_value</span><span class="p">(</span><span class="n">receiver</span><span class="p">,</span> <span class="s1">'receiver'</span><span class="p">))</span></div>
+
+
+<div class="viewcode-block" id="HIPRegistration.compute_hmac">
+<a class="viewcode-back" href="../../../../../pcapkit/protocols/internet/hip.html#pcapkit.protocols.internet.hip.protocol.HIPRegistration.compute_hmac">[docs]</a>
+    <span class="k">def</span><span class="w"> </span><span class="nf">compute_hmac</span><span class="p">(</span><span class="bp">self</span><span class="p">,</span> <span class="n">sender</span><span class="p">:</span> <span class="s1">'IPv6Address | str | int | bytes'</span><span class="p">,</span>
+                     <span class="n">receiver</span><span class="p">:</span> <span class="s1">'IPv6Address | str | int | bytes'</span><span class="p">,</span> <span class="n">data</span><span class="p">:</span> <span class="s1">'bytes'</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="s1">'bytes'</span><span class="p">:</span>
+<span class="w">        </span><span class="sd">"""Compute the HMAC protecting a packet from ``sender`` to ``receiver``.</span>
+
+<span class="sd">        Args:</span>
+<span class="sd">            sender: The packet's Sender's HIT: if the requester's, it is under the</span>
+<span class="sd">                requester's key.</span>
+<span class="sd">            receiver: Its Receiver's HIT: if the requester's, the packet is under the</span>
+<span class="sd">                registrar's key, which sends or relays it.</span>
+<span class="sd">            data: The octets the HMAC covers.</span>
+
+<span class="sd">        Returns:</span>
+<span class="sd">            The HMAC, as :meth:`HIPAssociation.compute_hmac` computes it.</span>
+
+<span class="sd">        Raises:</span>
+<span class="sd">            ProtocolError: If the packet does not flow through the registration, see</span>
+<span class="sd">                :meth:`matches`.</span>
+
+<span class="sd">        """</span>
+        <span class="n">sender_hit</span><span class="p">,</span> <span class="n">receiver_hit</span> <span class="o">=</span> <span class="n">_hit_value</span><span class="p">(</span><span class="n">sender</span><span class="p">,</span> <span class="s1">'sender'</span><span class="p">),</span> <span class="n">_hit_value</span><span class="p">(</span><span class="n">receiver</span><span class="p">,</span> <span class="s1">'receiver'</span><span class="p">)</span>
+        <span class="k">if</span> <span class="n">sender_hit</span> <span class="o">==</span> <span class="bp">self</span><span class="o">.</span><span class="n">__requester__</span><span class="p">:</span>
+            <span class="k">return</span> <span class="bp">self</span><span class="o">.</span><span class="n">__association__</span><span class="o">.</span><span class="n">compute_hmac</span><span class="p">(</span><span class="bp">self</span><span class="o">.</span><span class="n">__requester__</span><span class="p">,</span> <span class="n">data</span><span class="p">)</span>
+        <span class="k">if</span> <span class="n">receiver_hit</span> <span class="o">==</span> <span class="bp">self</span><span class="o">.</span><span class="n">__requester__</span><span class="p">:</span>
+            <span class="k">return</span> <span class="bp">self</span><span class="o">.</span><span class="n">__association__</span><span class="o">.</span><span class="n">compute_hmac</span><span class="p">(</span><span class="bp">self</span><span class="o">.</span><span class="n">__registrar__</span><span class="p">,</span> <span class="n">data</span><span class="p">)</span>
+        <span class="k">raise</span> <span class="n">ProtocolError</span><span class="p">(</span><span class="sa">f</span><span class="s1">'HIP: a packet from </span><span class="si">{</span><span class="n">ipaddress</span><span class="o">.</span><span class="n">IPv6Address</span><span class="p">(</span><span class="n">sender_hit</span><span class="p">)</span><span class="si">}</span><span class="s1"> to '</span>
+                            <span class="sa">f</span><span class="s1">'</span><span class="si">{</span><span class="n">ipaddress</span><span class="o">.</span><span class="n">IPv6Address</span><span class="p">(</span><span class="n">receiver_hit</span><span class="p">)</span><span class="si">}</span><span class="s1"> does not flow through </span><span class="si">{</span><span class="bp">self</span><span class="si">!r}</span><span class="s1">'</span><span class="p">)</span></div>
+
+
+    <span class="c1">##########################################################################</span>
+    <span class="c1"># Data models.</span>
+    <span class="c1">##########################################################################</span>
+
+    <span class="k">def</span><span class="w"> </span><span class="fm">__init__</span><span class="p">(</span><span class="bp">self</span><span class="p">,</span> <span class="n">association</span><span class="p">:</span> <span class="s1">'HIPAssociation'</span><span class="p">,</span> <span class="o">*</span><span class="p">,</span>
+                 <span class="n">registrar</span><span class="p">:</span> <span class="s1">'IPv6Address | str | int | bytes'</span><span class="p">,</span>
+                 <span class="n">reg_type</span><span class="p">:</span> <span class="s1">'Iterable[Enum_Registration | int]'</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="s1">'None'</span><span class="p">:</span>
+        <span class="k">if</span> <span class="ow">not</span> <span class="nb">isinstance</span><span class="p">(</span><span class="n">association</span><span class="p">,</span> <span class="n">HIPAssociation</span><span class="p">):</span>
+            <span class="k">raise</span> <span class="n">ProtocolError</span><span class="p">(</span><span class="sa">f</span><span class="s1">'HIP: invalid association: </span><span class="si">{</span><span class="n">association</span><span class="si">!r}</span><span class="s1"> is no HIPAssociation'</span><span class="p">)</span>
+        <span class="bp">self</span><span class="o">.</span><span class="n">__association__</span> <span class="o">=</span> <span class="n">association</span>
+
+        <span class="n">hits</span> <span class="o">=</span> <span class="p">(</span><span class="nb">int</span><span class="p">(</span><span class="n">association</span><span class="o">.</span><span class="n">initiator</span><span class="p">),</span> <span class="nb">int</span><span class="p">(</span><span class="n">association</span><span class="o">.</span><span class="n">responder</span><span class="p">))</span>
+        <span class="bp">self</span><span class="o">.</span><span class="n">__registrar__</span> <span class="o">=</span> <span class="n">_hit_value</span><span class="p">(</span><span class="n">registrar</span><span class="p">,</span> <span class="s1">'registrar'</span><span class="p">)</span>
+        <span class="k">if</span> <span class="bp">self</span><span class="o">.</span><span class="n">__registrar__</span> <span class="ow">not</span> <span class="ow">in</span> <span class="n">hits</span><span class="p">:</span>
+            <span class="k">raise</span> <span class="n">ProtocolError</span><span class="p">(</span><span class="sa">f</span><span class="s1">'HIP: invalid registrar: </span><span class="si">{</span><span class="n">registrar</span><span class="si">!r}</span><span class="s1"> is neither HIT of '</span>
+                                <span class="sa">f</span><span class="s1">'</span><span class="si">{</span><span class="n">association</span><span class="si">!r}</span><span class="s1">'</span><span class="p">)</span>
+        <span class="bp">self</span><span class="o">.</span><span class="n">__requester__</span> <span class="o">=</span> <span class="n">hits</span><span class="p">[</span><span class="mi">0</span><span class="p">]</span> <span class="k">if</span> <span class="n">hits</span><span class="p">[</span><span class="mi">1</span><span class="p">]</span> <span class="o">==</span> <span class="bp">self</span><span class="o">.</span><span class="n">__registrar__</span> <span class="k">else</span> <span class="n">hits</span><span class="p">[</span><span class="mi">1</span><span class="p">]</span>
+
+        <span class="n">members</span> <span class="o">=</span> <span class="p">[]</span>  <span class="c1"># type: list[Enum_Registration]</span>
+        <span class="k">for</span> <span class="n">value</span> <span class="ow">in</span> <span class="n">reg_type</span><span class="p">:</span>
+            <span class="n">member</span> <span class="o">=</span> <span class="kc">None</span>
+            <span class="k">if</span> <span class="nb">isinstance</span><span class="p">(</span><span class="n">value</span><span class="p">,</span> <span class="nb">int</span><span class="p">)</span> <span class="ow">and</span> <span class="ow">not</span> <span class="nb">isinstance</span><span class="p">(</span><span class="n">value</span><span class="p">,</span> <span class="nb">bool</span><span class="p">):</span>
+                <span class="k">try</span><span class="p">:</span>
+                    <span class="n">member</span> <span class="o">=</span> <span class="n">Enum_Registration</span><span class="o">.</span><span class="n">get</span><span class="p">(</span><span class="n">value</span><span class="p">)</span>
+                <span class="k">except</span> <span class="ne">ValueError</span><span class="p">:</span>
+                    <span class="k">pass</span>
+            <span class="k">if</span> <span class="n">member</span> <span class="ow">is</span> <span class="kc">None</span><span class="p">:</span>
+                <span class="k">raise</span> <span class="n">ProtocolError</span><span class="p">(</span><span class="sa">f</span><span class="s1">'HIP: invalid reg_type: </span><span class="si">{</span><span class="n">value</span><span class="si">!r}</span><span class="s1"> is no Registration Type'</span><span class="p">)</span>
+            <span class="n">members</span><span class="o">.</span><span class="n">append</span><span class="p">(</span><span class="n">member</span><span class="p">)</span>
+        <span class="bp">self</span><span class="o">.</span><span class="n">__reg_type__</span> <span class="o">=</span> <span class="nb">tuple</span><span class="p">(</span><span class="n">members</span><span class="p">)</span>
+
+<div class="viewcode-block" id="HIPRegistration.__repr__">
+<a class="viewcode-back" href="../../../../../pcapkit/protocols/internet/hip.html#pcapkit.protocols.internet.hip.protocol.HIPRegistration.__repr__">[docs]</a>
+    <span class="k">def</span><span class="w"> </span><span class="fm">__repr__</span><span class="p">(</span><span class="bp">self</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="s1">'str'</span><span class="p">:</span>
+<span class="w">        </span><span class="sd">"""Representation of the registration, free of any key material."""</span>
+        <span class="k">return</span> <span class="p">(</span><span class="sa">f</span><span class="s1">'&lt;HIPRegistration requester=</span><span class="si">{</span><span class="bp">self</span><span class="o">.</span><span class="n">requester</span><span class="si">}</span><span class="s1"> registrar=</span><span class="si">{</span><span class="bp">self</span><span class="o">.</span><span class="n">registrar</span><span class="si">}</span><span class="s1"> '</span>
+                <span class="sa">f</span><span class="s1">'reg_type=</span><span class="si">{</span><span class="s2">","</span><span class="o">.</span><span class="n">join</span><span class="p">(</span><span class="n">member</span><span class="o">.</span><span class="n">name</span><span class="w"> </span><span class="k">for</span><span class="w"> </span><span class="n">member</span><span class="w"> </span><span class="ow">in</span><span class="w"> </span><span class="bp">self</span><span class="o">.</span><span class="n">__reg_type__</span><span class="p">)</span><span class="si">}</span><span class="s1">&gt;'</span><span class="p">)</span></div>
+</div>
+
+
+
 <div class="viewcode-block" id="HIPContext">
 <a class="viewcode-back" href="../../../../../pcapkit/protocols/internet/hip.html#pcapkit.protocols.internet.hip.protocol.HIPContext">[docs]</a>
 <span class="k">class</span><span class="w"> </span><span class="nc">HIPContext</span><span class="p">(</span><span class="n">ProtocolContext</span><span class="p">):</span>
 <span class="w">    </span><span class="sd">"""Caller supplied keys for verifying HIP's HMACs and signatures (:rfc:`7401#section-6.4`).</span>
 
 <span class="sd">    Given one, :meth:`HIP.read` records the :class:`HIPAuthStatus` of each</span>
-<span class="sd">    ``HIP_MAC`` and ``HIP_MAC_2`` as its ``hmac_status``, and of each</span>
-<span class="sd">    ``HIP_SIGNATURE`` and ``HIP_SIGNATURE_2`` as its ``signature_status``, and</span>
-<span class="sd">    parses as it does without one.</span>
+<span class="sd">    ``HIP_MAC``, ``HIP_MAC_2``, ``RVS_HMAC`` and ``RELAY_HMAC`` as its</span>
+<span class="sd">    ``hmac_status``, and of each ``HIP_SIGNATURE`` and ``HIP_SIGNATURE_2`` as its</span>
+<span class="sd">    ``signature_status``, and parses as it does without one.</span>
 
 <span class="sd">    Args:</span>
-<span class="sd">        *keys: :class:`HIPIdentity` and :class:`HIPAssociation` instances, the</span>
-<span class="sd">            first matching one used.</span>
+<span class="sd">        *keys: :class:`HIPIdentity`, :class:`HIPAssociation` and</span>
+<span class="sd">            :class:`HIPRegistration` instances: the first matching identity or</span>
+<span class="sd">            association is used, and each matching registration tried.</span>
 
 <span class="sd">    Raises:</span>
-<span class="sd">        ProtocolError: If a key is neither.</span>
+<span class="sd">        ProtocolError: If a key is none of these.</span>
 
 <span class="sd">    .. versionadded:: 1.9.0</span>
+
+<span class="sd">    .. versionchanged:: 1.10.0</span>
+
+<span class="sd">       Takes :class:`HIPRegistration` keys, for ``RVS_HMAC`` and ``RELAY_HMAC``</span>
+<span class="sd">       (:issue:`3187`).</span>
 
 <span class="sd">    """</span>
 
@@ -1627,6 +1806,11 @@
 <span class="w">        </span><span class="sd">"""Registered associations."""</span>
         <span class="k">return</span> <span class="nb">tuple</span><span class="p">(</span><span class="bp">self</span><span class="o">.</span><span class="n">__associations__</span><span class="p">)</span>
 
+    <span class="nd">@property</span>
+    <span class="k">def</span><span class="w"> </span><span class="nf">registrations</span><span class="p">(</span><span class="bp">self</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="s1">'tuple[HIPRegistration, ...]'</span><span class="p">:</span>
+<span class="w">        </span><span class="sd">"""Registered registrations with a rendezvous server or a relay."""</span>
+        <span class="k">return</span> <span class="nb">tuple</span><span class="p">(</span><span class="bp">self</span><span class="o">.</span><span class="n">__registrations__</span><span class="p">)</span>
+
     <span class="c1">##########################################################################</span>
     <span class="c1"># Methods.</span>
     <span class="c1">##########################################################################</span>
@@ -1641,20 +1825,22 @@
 
 <div class="viewcode-block" id="HIPContext.register">
 <a class="viewcode-back" href="../../../../../pcapkit/protocols/internet/hip.html#pcapkit.protocols.internet.hip.protocol.HIPContext.register">[docs]</a>
-    <span class="k">def</span><span class="w"> </span><span class="nf">register</span><span class="p">(</span><span class="bp">self</span><span class="p">,</span> <span class="n">key</span><span class="p">:</span> <span class="s1">'HIPIdentity | HIPAssociation'</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="s1">'None'</span><span class="p">:</span>
+    <span class="k">def</span><span class="w"> </span><span class="nf">register</span><span class="p">(</span><span class="bp">self</span><span class="p">,</span> <span class="n">key</span><span class="p">:</span> <span class="s1">'HIPIdentity | HIPAssociation | HIPRegistration'</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="s1">'None'</span><span class="p">:</span>
 <span class="w">        </span><span class="sd">"""Add a key to the context.</span>
 
 <span class="sd">        Args:</span>
-<span class="sd">            key: A Host Identity or an association.</span>
+<span class="sd">            key: A Host Identity, an association or a registration.</span>
 
 <span class="sd">        Raises:</span>
-<span class="sd">            ProtocolError: If ``key`` is neither.</span>
+<span class="sd">            ProtocolError: If ``key`` is none of these.</span>
 
 <span class="sd">        """</span>
         <span class="k">if</span> <span class="nb">isinstance</span><span class="p">(</span><span class="n">key</span><span class="p">,</span> <span class="n">HIPIdentity</span><span class="p">):</span>
             <span class="bp">self</span><span class="o">.</span><span class="n">__identities__</span><span class="o">.</span><span class="n">append</span><span class="p">(</span><span class="n">key</span><span class="p">)</span>
         <span class="k">elif</span> <span class="nb">isinstance</span><span class="p">(</span><span class="n">key</span><span class="p">,</span> <span class="n">HIPAssociation</span><span class="p">):</span>
             <span class="bp">self</span><span class="o">.</span><span class="n">__associations__</span><span class="o">.</span><span class="n">append</span><span class="p">(</span><span class="n">key</span><span class="p">)</span>
+        <span class="k">elif</span> <span class="nb">isinstance</span><span class="p">(</span><span class="n">key</span><span class="p">,</span> <span class="n">HIPRegistration</span><span class="p">):</span>
+            <span class="bp">self</span><span class="o">.</span><span class="n">__registrations__</span><span class="o">.</span><span class="n">append</span><span class="p">(</span><span class="n">key</span><span class="p">)</span>
         <span class="k">else</span><span class="p">:</span>
             <span class="k">raise</span> <span class="n">ProtocolError</span><span class="p">(</span><span class="sa">f</span><span class="s1">'HIP: not a HIP key: </span><span class="si">{</span><span class="n">key</span><span class="si">!r}</span><span class="s1">'</span><span class="p">)</span></div>
 
@@ -1699,13 +1885,41 @@
         <span class="k">return</span> <span class="kc">None</span></div>
 
 
+<div class="viewcode-block" id="HIPContext.match_registrations">
+<a class="viewcode-back" href="../../../../../pcapkit/protocols/internet/hip.html#pcapkit.protocols.internet.hip.protocol.HIPContext.match_registrations">[docs]</a>
+    <span class="k">def</span><span class="w"> </span><span class="nf">match_registrations</span><span class="p">(</span><span class="bp">self</span><span class="p">,</span> <span class="n">sender</span><span class="p">:</span> <span class="s1">'IPv6Address | str | int | bytes'</span><span class="p">,</span>
+                            <span class="n">receiver</span><span class="p">:</span> <span class="s1">'IPv6Address | str | int | bytes'</span><span class="p">,</span> <span class="o">*</span><span class="p">,</span>
+                            <span class="n">reg_type</span><span class="p">:</span> <span class="s1">'Iterable[Enum_Registration | int]'</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="s1">'tuple[HIPRegistration, ...]'</span><span class="p">:</span>  <span class="c1"># pylint: disable=line-too-long</span>
+<span class="w">        </span><span class="sd">"""Find every registration a packet may flow through.</span>
+
+<span class="sd">        A packet's HITs need not tell them apart: a registrar serving both its</span>
+<span class="sd">        Sender and its Receiver, or a requester holding several registrars, leaves</span>
+<span class="sd">        more than one.</span>
+
+<span class="sd">        Args:</span>
+<span class="sd">            sender: The packet's Sender's HIT.</span>
+<span class="sd">            receiver: Its Receiver's HIT.</span>
+<span class="sd">            reg_type: The Registration Types that may key it.</span>
+
+<span class="sd">        Returns:</span>
+<span class="sd">            Each registration granted one of ``reg_type`` that</span>
+<span class="sd">            :meth:`HIPRegistration.matches` the packet, in the order registered.</span>
+
+<span class="sd">        """</span>
+        <span class="n">wanted</span> <span class="o">=</span> <span class="nb">set</span><span class="p">(</span><span class="n">reg_type</span><span class="p">)</span>
+        <span class="k">return</span> <span class="nb">tuple</span><span class="p">(</span><span class="n">registration</span> <span class="k">for</span> <span class="n">registration</span> <span class="ow">in</span> <span class="bp">self</span><span class="o">.</span><span class="n">__registrations__</span>
+                     <span class="k">if</span> <span class="n">wanted</span><span class="o">.</span><span class="n">intersection</span><span class="p">(</span><span class="n">registration</span><span class="o">.</span><span class="n">reg_type</span><span class="p">)</span>
+                     <span class="ow">and</span> <span class="n">registration</span><span class="o">.</span><span class="n">matches</span><span class="p">(</span><span class="n">sender</span><span class="p">,</span> <span class="n">receiver</span><span class="p">))</span></div>
+
+
     <span class="c1">##########################################################################</span>
     <span class="c1"># Data models.</span>
     <span class="c1">##########################################################################</span>
 
-    <span class="k">def</span><span class="w"> </span><span class="fm">__init__</span><span class="p">(</span><span class="bp">self</span><span class="p">,</span> <span class="o">*</span><span class="n">keys</span><span class="p">:</span> <span class="s1">'HIPIdentity | HIPAssociation'</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="s1">'None'</span><span class="p">:</span>
+    <span class="k">def</span><span class="w"> </span><span class="fm">__init__</span><span class="p">(</span><span class="bp">self</span><span class="p">,</span> <span class="o">*</span><span class="n">keys</span><span class="p">:</span> <span class="s1">'HIPIdentity | HIPAssociation | HIPRegistration'</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="s1">'None'</span><span class="p">:</span>
         <span class="bp">self</span><span class="o">.</span><span class="n">__identities__</span> <span class="o">=</span> <span class="p">[]</span>  <span class="c1"># type: list[HIPIdentity]</span>
         <span class="bp">self</span><span class="o">.</span><span class="n">__associations__</span> <span class="o">=</span> <span class="p">[]</span>  <span class="c1"># type: list[HIPAssociation]</span>
+        <span class="bp">self</span><span class="o">.</span><span class="n">__registrations__</span> <span class="o">=</span> <span class="p">[]</span>  <span class="c1"># type: list[HIPRegistration]</span>
         <span class="k">for</span> <span class="n">key</span> <span class="ow">in</span> <span class="n">keys</span><span class="p">:</span>
             <span class="bp">self</span><span class="o">.</span><span class="n">register</span><span class="p">(</span><span class="n">key</span><span class="p">)</span>
 
@@ -1714,7 +1928,8 @@
     <span class="k">def</span><span class="w"> </span><span class="fm">__repr__</span><span class="p">(</span><span class="bp">self</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="s1">'str'</span><span class="p">:</span>
 <span class="w">        </span><span class="sd">"""Representation of the context, free of any key material."""</span>
         <span class="k">return</span> <span class="p">(</span><span class="sa">f</span><span class="s1">'&lt;HIPContext identities=</span><span class="si">{</span><span class="nb">len</span><span class="p">(</span><span class="bp">self</span><span class="o">.</span><span class="n">__identities__</span><span class="p">)</span><span class="si">}</span><span class="s1"> '</span>
-                <span class="sa">f</span><span class="s1">'associations=</span><span class="si">{</span><span class="nb">len</span><span class="p">(</span><span class="bp">self</span><span class="o">.</span><span class="n">__associations__</span><span class="p">)</span><span class="si">}</span><span class="s1">&gt;'</span><span class="p">)</span></div>
+                <span class="sa">f</span><span class="s1">'associations=</span><span class="si">{</span><span class="nb">len</span><span class="p">(</span><span class="bp">self</span><span class="o">.</span><span class="n">__associations__</span><span class="p">)</span><span class="si">}</span><span class="s1"> '</span>
+                <span class="sa">f</span><span class="s1">'registrations=</span><span class="si">{</span><span class="nb">len</span><span class="p">(</span><span class="bp">self</span><span class="o">.</span><span class="n">__registrations__</span><span class="p">)</span><span class="si">}</span><span class="s1">&gt;'</span><span class="p">)</span></div>
 </div>
 
 
@@ -1947,6 +2162,18 @@
 <span class="sd">       :class:`HIPAuthStatus`, as the parameter's ``hmac_status`` or</span>
 <span class="sd">       ``signature_status`` (:issue:`2939`).</span>
 
+<span class="sd">    .. versionchanged:: 1.10.0</span>
+
+<span class="sd">       * :meth:`read` also verifies ``RVS_HMAC`` (:rfc:`8004#section-4.2.1`) and</span>
+<span class="sd">         ``RELAY_HMAC`` (:rfc:`9028#section-5.8`), with the</span>
+<span class="sd">         :class:`HIPRegistration` keys of a :class:`HIPContext` (:issue:`3187`).</span>
+<span class="sd">       * A parameter whose ``Length`` is short of its fixed fields or leaves</span>
+<span class="sd">         part of a list entry, or a locator of a type and length</span>
+<span class="sd">         :rfc:`8046#section-4` gives no layout, is refused with a</span>
+<span class="sd">         :exc:`~pcapkit.utilities.exceptions.ProtocolError`, where each raised</span>
+<span class="sd">         a :exc:`~pcapkit.utilities.exceptions.FieldValueError`</span>
+<span class="sd">         (:issue:`3238`).</span>
+
 <span class="sd">    """</span>
 
     <span class="c1">##########################################################################</span>
@@ -2115,8 +2342,9 @@
 
 <span class="sd">        Returns:</span>
 <span class="sd">            Parsed packet data. Given a :class:`HIPContext`, each ``HIP_MAC``,</span>
-<span class="sd">            ``HIP_MAC_2``, ``HIP_SIGNATURE`` and ``HIP_SIGNATURE_2`` records its</span>
-<span class="sd">            :class:`HIPAuthStatus`, see :meth:`_verify_hip_param`.</span>
+<span class="sd">            ``HIP_MAC_2``, ``RVS_HMAC``, ``RELAY_HMAC``, ``HIP_SIGNATURE`` and</span>
+<span class="sd">            ``HIP_SIGNATURE_2`` records its :class:`HIPAuthStatus`, see</span>
+<span class="sd">            :meth:`_verify_hip_param`.</span>
 
 <span class="sd">        Raises:</span>
 <span class="sd">            ProtocolError: If the packet is malformed. Parsed on its own, a</span>
@@ -2460,6 +2688,15 @@
 <span class="sd">        Raises:</span>
 <span class="sd">            ProtocolError: if packet length threshold check failed</span>
 
+<span class="sd">        .. versionchanged:: 1.10.0</span>
+
+<span class="sd">           A parameter whose ``Length`` disagrees with its fields, which the</span>
+<span class="sd">           parameter list warns of and ends where that length says, is read</span>
+<span class="sd">           from its fields rather than refused, and its data keeps the octets</span>
+<span class="sd">           the length declares for the rebuild to write, through</span>
+<span class="sd">           :func:`~pcapkit.corekit.schema.declared_length.keep_declared`</span>
+<span class="sd">           (:issue:`3259`).</span>
+
 <span class="sd">        """</span>
         <span class="n">counter</span> <span class="o">=</span> <span class="mi">0</span>                   <span class="c1"># length of read parameters</span>
         <span class="n">options</span> <span class="o">=</span> <span class="n">OrderedMultiDict</span><span class="p">()</span>  <span class="c1"># type: Parameter</span>
@@ -2483,8 +2720,9 @@
                 <span class="n">data</span><span class="o">.</span><span class="n">__update__</span><span class="p">([(</span><span class="s1">'padding'</span><span class="p">,</span> <span class="n">padding</span><span class="p">)])</span>
 
             <span class="c1"># record parameter data</span>
-            <span class="n">options</span><span class="o">.</span><span class="n">add</span><span class="p">(</span><span class="n">dscp</span><span class="p">,</span> <span class="n">data</span><span class="p">)</span>
-            <span class="n">counter</span> <span class="o">+=</span> <span class="nb">len</span><span class="p">(</span><span class="n">schema</span><span class="p">)</span>
+            <span class="n">declared</span> <span class="o">=</span> <span class="n">declared_octets</span><span class="p">(</span><span class="n">schema</span><span class="p">,</span> <span class="n">parameter_length</span><span class="p">)</span>
+            <span class="n">options</span><span class="o">.</span><span class="n">add</span><span class="p">(</span><span class="n">dscp</span><span class="p">,</span> <span class="n">keep_declared</span><span class="p">(</span><span class="n">data</span><span class="p">,</span> <span class="n">declared</span><span class="p">))</span>
+            <span class="n">counter</span> <span class="o">+=</span> <span class="nb">len</span><span class="p">(</span><span class="n">schema</span><span class="p">)</span> <span class="k">if</span> <span class="n">declared</span> <span class="ow">is</span> <span class="kc">None</span> <span class="k">else</span> <span class="nb">len</span><span class="p">(</span><span class="n">declared</span><span class="p">)</span>
 
         <span class="c1"># check threshold</span>
         <span class="k">if</span> <span class="n">counter</span> <span class="o">!=</span> <span class="n">length</span><span class="p">:</span>
@@ -2516,7 +2754,10 @@
 <span class="sd">            ProtocolError: If the code of a ``(code, value)`` pair, or the key</span>
 <span class="sd">                of a parameter given as parsed data, is a name, a :obj:`bool` or</span>
 <span class="sd">                a code its field cannot carry, or if a parameter given as raw</span>
-<span class="sd">                octets is empty (:issue:`2723`).</span>
+<span class="sd">                octets is empty (:issue:`2723`); or, on a construction, if a</span>
+<span class="sd">                parameter's ``__declared__`` octets read as other fields than</span>
+<span class="sd">                its own, through</span>
+<span class="sd">                :func:`~pcapkit.corekit.schema.declared_length.check_declared`.</span>
 
 <span class="sd">        """</span>
         <span class="n">total_length</span> <span class="o">=</span> <span class="mi">0</span>
@@ -2573,11 +2814,15 @@
             <span class="k">else</span><span class="p">:</span>
                 <span class="n">meth</span> <span class="o">=</span> <span class="n">name</span><span class="p">[</span><span class="mi">1</span><span class="p">]</span>
 
-            <span class="n">data</span> <span class="o">=</span> <span class="bp">self</span><span class="o">.</span><span class="n">_make_hip_param_data</span><span class="p">(</span><span class="n">meth</span><span class="p">,</span> <span class="n">code</span><span class="p">,</span> <span class="n">param</span><span class="p">,</span> <span class="n">version</span><span class="o">=</span><span class="n">version</span><span class="p">)</span>
-            <span class="n">data_packed</span> <span class="o">=</span> <span class="n">data</span><span class="o">.</span><span class="n">pack</span><span class="p">()</span>
-
-            <span class="n">parameters_list</span><span class="o">.</span><span class="n">append</span><span class="p">(</span><span class="n">data</span><span class="p">)</span>
-            <span class="n">total_length</span> <span class="o">+=</span> <span class="nb">len</span><span class="p">(</span><span class="n">data_packed</span><span class="p">)</span>
+            <span class="c1"># NOTE: One whose length disagreed with its fields is the octets that length declared (#3259),</span>
+            <span class="c1"># which a construction reads again, its verification outcomes aside (#3519).</span>
+            <span class="n">declared</span> <span class="o">=</span> <span class="n">check_declared</span><span class="p">(</span>
+                <span class="n">param</span><span class="p">,</span> <span class="sa">f</span><span class="s1">'HIPv</span><span class="si">{</span><span class="n">version</span><span class="si">}</span><span class="s1">: [ParamNo </span><span class="si">{</span><span class="n">code</span><span class="si">}</span><span class="s1">]'</span><span class="p">,</span> <span class="n">functools</span><span class="o">.</span><span class="n">partial</span><span class="p">(</span><span class="bp">self</span><span class="o">.</span><span class="n">_reread_param</span><span class="p">,</span> <span class="n">version</span><span class="o">=</span><span class="n">version</span><span class="p">),</span>
+                <span class="k">lambda</span> <span class="n">read</span><span class="p">,</span> <span class="n">meth</span><span class="o">=</span><span class="n">meth</span><span class="p">,</span> <span class="n">code</span><span class="o">=</span><span class="n">code</span><span class="p">:</span> <span class="bp">self</span><span class="o">.</span><span class="n">_make_hip_param_data</span><span class="p">(</span><span class="n">meth</span><span class="p">,</span> <span class="n">code</span><span class="p">,</span> <span class="n">read</span><span class="p">,</span> <span class="n">version</span><span class="o">=</span><span class="n">version</span><span class="p">)</span><span class="o">.</span><span class="n">pack</span><span class="p">(),</span>
+                <span class="n">outside</span><span class="o">=</span><span class="p">(</span><span class="s1">'hmac_status'</span><span class="p">,</span> <span class="s1">'signature_status'</span><span class="p">))</span>
+            <span class="n">made</span> <span class="o">=</span> <span class="bp">self</span><span class="o">.</span><span class="n">_make_hip_param_data</span><span class="p">(</span><span class="n">meth</span><span class="p">,</span> <span class="n">code</span><span class="p">,</span> <span class="n">param</span><span class="p">,</span> <span class="n">version</span><span class="o">=</span><span class="n">version</span><span class="p">)</span> <span class="k">if</span> <span class="n">declared</span> <span class="ow">is</span> <span class="kc">None</span> <span class="k">else</span> <span class="n">declared</span>
+            <span class="n">parameters_list</span><span class="o">.</span><span class="n">append</span><span class="p">(</span><span class="n">made</span><span class="p">)</span>
+            <span class="n">total_length</span> <span class="o">+=</span> <span class="nb">len</span><span class="p">(</span><span class="n">made</span><span class="p">)</span> <span class="k">if</span> <span class="nb">isinstance</span><span class="p">(</span><span class="n">made</span><span class="p">,</span> <span class="nb">bytes</span><span class="p">)</span> <span class="k">else</span> <span class="nb">len</span><span class="p">(</span><span class="n">made</span><span class="o">.</span><span class="n">pack</span><span class="p">())</span>
         <span class="k">return</span> <span class="n">parameters_list</span><span class="p">,</span> <span class="n">total_length</span></div>
 
 
@@ -2587,10 +2832,10 @@
                           <span class="n">context</span><span class="p">:</span> <span class="s1">'HIPContext'</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="s1">'None'</span><span class="p">:</span>
 <span class="w">        </span><span class="sd">"""Verify the HMAC and signature parameters (:rfc:`7401#section-6.4`).</span>
 
-<span class="sd">        Each ``HIP_MAC`` and ``HIP_MAC_2`` records its :class:`HIPAuthStatus` as</span>
-<span class="sd">        ``hmac_status``, and each ``HIP_SIGNATURE`` and ``HIP_SIGNATURE_2`` as</span>
-<span class="sd">        ``signature_status``. An outcome other than :attr:`~HIPAuthStatus.VALID`</span>
-<span class="sd">        and :attr:`~HIPAuthStatus.NO_KEY` warns with a</span>
+<span class="sd">        Each ``HIP_MAC``, ``HIP_MAC_2``, ``RVS_HMAC`` and ``RELAY_HMAC`` records its</span>
+<span class="sd">        :class:`HIPAuthStatus` as ``hmac_status``, and each ``HIP_SIGNATURE`` and</span>
+<span class="sd">        ``HIP_SIGNATURE_2`` as ``signature_status``. An outcome other than</span>
+<span class="sd">        :attr:`~HIPAuthStatus.VALID` and :attr:`~HIPAuthStatus.NO_KEY` warns with a</span>
 <span class="sd">        :exc:`~pcapkit.utilities.warnings.ProtocolWarning`.</span>
 
 <span class="sd">        Args:</span>
@@ -2611,7 +2856,8 @@
             <span class="k">if</span> <span class="nb">isinstance</span><span class="p">(</span><span class="n">param</span><span class="p">,</span> <span class="n">Data_PuzzleParameter</span><span class="p">):</span>
                 <span class="n">puzzle</span> <span class="o">=</span> <span class="n">start</span> <span class="k">if</span> <span class="n">puzzle</span> <span class="ow">is</span> <span class="kc">None</span> <span class="k">else</span> <span class="n">puzzle</span>
                 <span class="k">continue</span>
-            <span class="k">if</span> <span class="nb">isinstance</span><span class="p">(</span><span class="n">param</span><span class="p">,</span> <span class="p">(</span><span class="n">Data_HIPMACParameter</span><span class="p">,</span> <span class="n">Data_HIPMAC2Parameter</span><span class="p">)):</span>
+            <span class="k">if</span> <span class="nb">isinstance</span><span class="p">(</span><span class="n">param</span><span class="p">,</span> <span class="p">(</span><span class="n">Data_HIPMACParameter</span><span class="p">,</span> <span class="n">Data_HIPMAC2Parameter</span><span class="p">,</span>
+                                  <span class="n">Data_RVSHMACParameter</span><span class="p">,</span> <span class="n">Data_RelayHMACParameter</span><span class="p">)):</span>
                 <span class="n">field</span> <span class="o">=</span> <span class="s1">'hmac_status'</span>
                 <span class="n">status</span><span class="p">,</span> <span class="n">reason</span> <span class="o">=</span> <span class="n">unsupported</span> <span class="ow">or</span> <span class="bp">self</span><span class="o">.</span><span class="n">_verify_hip_mac</span><span class="p">(</span><span class="n">hip</span><span class="p">,</span> <span class="n">param</span><span class="p">,</span> <span class="n">start</span><span class="p">,</span> <span class="n">context</span><span class="p">)</span>
             <span class="k">elif</span> <span class="nb">isinstance</span><span class="p">(</span><span class="n">param</span><span class="p">,</span> <span class="p">(</span><span class="n">Data_HIPSignatureParameter</span><span class="p">,</span> <span class="n">Data_HIPSignature2Parameter</span><span class="p">)):</span>
@@ -2693,14 +2939,7 @@
 
 <span class="sd">        Returns:</span>
 <span class="sd">            Parsed parameter data.</span>
-
-<span class="sd">        Raises:</span>
-<span class="sd">            ProtocolError: If ``schema.len`` is **NOT** ``12``.</span>
-
 <span class="sd">        """</span>
-        <span class="k">if</span> <span class="n">schema</span><span class="o">.</span><span class="n">len</span> <span class="o">!=</span> <span class="mi">12</span><span class="p">:</span>
-            <span class="k">raise</span> <span class="n">ProtocolError</span><span class="p">(</span><span class="sa">f</span><span class="s1">'HIPv</span><span class="si">{</span><span class="n">version</span><span class="si">}</span><span class="s1">: [ParamNo </span><span class="si">{</span><span class="n">schema</span><span class="o">.</span><span class="n">type</span><span class="si">}</span><span class="s1">] invalid format'</span><span class="p">)</span>
-
         <span class="n">esp_info</span> <span class="o">=</span> <span class="n">Data_ESPInfoParameter</span><span class="p">(</span>
             <span class="nb">type</span><span class="o">=</span><span class="n">schema</span><span class="o">.</span><span class="n">type</span><span class="p">,</span>
             <span class="n">critical</span><span class="o">=</span><span class="nb">bool</span><span class="p">(</span><span class="n">schema</span><span class="o">.</span><span class="n">type</span> <span class="o">&amp;</span> <span class="mb">0b1</span><span class="p">),</span>
@@ -2743,12 +2982,10 @@
 <span class="sd">            Parsed parameter data.</span>
 
 <span class="sd">        Raises:</span>
-<span class="sd">            ProtocolError: If ``schema.len`` is **NOT** ``12``, or the parameter</span>
-<span class="sd">                is the HIPv1-only code ``128`` in a packet of another version.</span>
+<span class="sd">            ProtocolError: If the parameter is the HIPv1-only code ``128`` in a</span>
+<span class="sd">                packet of another version.</span>
 
 <span class="sd">        """</span>
-        <span class="k">if</span> <span class="n">schema</span><span class="o">.</span><span class="n">len</span> <span class="o">!=</span> <span class="mi">12</span><span class="p">:</span>
-            <span class="k">raise</span> <span class="n">ProtocolError</span><span class="p">(</span><span class="sa">f</span><span class="s1">'HIPv</span><span class="si">{</span><span class="n">version</span><span class="si">}</span><span class="s1">: [ParamNo </span><span class="si">{</span><span class="n">schema</span><span class="o">.</span><span class="n">type</span><span class="si">}</span><span class="s1">] invalid format'</span><span class="p">)</span>
         <span class="k">if</span> <span class="n">schema</span><span class="o">.</span><span class="n">type</span> <span class="o">==</span> <span class="mi">128</span> <span class="ow">and</span> <span class="n">version</span> <span class="o">!=</span> <span class="mi">1</span><span class="p">:</span>
             <span class="k">raise</span> <span class="n">ProtocolError</span><span class="p">(</span><span class="sa">f</span><span class="s1">'HIPv</span><span class="si">{</span><span class="n">version</span><span class="si">}</span><span class="s1">: [ParamNo </span><span class="si">{</span><span class="n">schema</span><span class="o">.</span><span class="n">type</span><span class="si">}</span><span class="s1">] invalid parameter'</span><span class="p">)</span>
 
@@ -2901,15 +3138,7 @@
 
 <span class="sd">        Returns:</span>
 <span class="sd">            Parsed parameter data.</span>
-
-<span class="sd">        Raises:</span>
-<span class="sd">            ProtocolError: If ``version`` is ``1`` and ``schema.len`` is **NOT**</span>
-<span class="sd">                ``12``.</span>
-
 <span class="sd">        """</span>
-        <span class="k">if</span> <span class="n">version</span> <span class="o">==</span> <span class="mi">1</span> <span class="ow">and</span> <span class="n">schema</span><span class="o">.</span><span class="n">len</span> <span class="o">!=</span> <span class="mi">12</span><span class="p">:</span>
-            <span class="k">raise</span> <span class="n">ProtocolError</span><span class="p">(</span><span class="sa">f</span><span class="s1">'HIPv</span><span class="si">{</span><span class="n">version</span><span class="si">}</span><span class="s1">: [ParamNo </span><span class="si">{</span><span class="n">schema</span><span class="o">.</span><span class="n">type</span><span class="si">}</span><span class="s1">] invalid format'</span><span class="p">)</span>
-
         <span class="n">_numk</span> <span class="o">=</span> <span class="n">schema</span><span class="o">.</span><span class="n">index</span>
         <span class="n">_time</span> <span class="o">=</span> <span class="n">schema</span><span class="o">.</span><span class="n">lifetime</span>
         <span class="n">_opak</span> <span class="o">=</span> <span class="n">schema</span><span class="o">.</span><span class="n">opaque</span>
@@ -2964,17 +3193,7 @@
 
 <span class="sd">        Returns:</span>
 <span class="sd">            Parsed parameter data.</span>
-
-<span class="sd">        Raises:</span>
-<span class="sd">            ProtocolError: If ``version`` is ``1`` and ``schema.len`` is **NOT**</span>
-<span class="sd">                ``20``, or if ``schema.len - 4`` is odd.</span>
-
 <span class="sd">        """</span>
-        <span class="k">if</span> <span class="n">version</span> <span class="o">==</span> <span class="mi">1</span> <span class="ow">and</span> <span class="n">schema</span><span class="o">.</span><span class="n">len</span> <span class="o">!=</span> <span class="mi">20</span><span class="p">:</span>
-            <span class="k">raise</span> <span class="n">ProtocolError</span><span class="p">(</span><span class="sa">f</span><span class="s1">'HIPv</span><span class="si">{</span><span class="n">version</span><span class="si">}</span><span class="s1">: [ParamNo </span><span class="si">{</span><span class="n">schema</span><span class="o">.</span><span class="n">type</span><span class="si">}</span><span class="s1">] invalid format'</span><span class="p">)</span>
-        <span class="k">if</span> <span class="p">(</span><span class="n">schema</span><span class="o">.</span><span class="n">len</span> <span class="o">-</span> <span class="mi">4</span><span class="p">)</span> <span class="o">%</span> <span class="mi">2</span> <span class="o">!=</span> <span class="mi">0</span><span class="p">:</span>
-            <span class="k">raise</span> <span class="n">ProtocolError</span><span class="p">(</span><span class="sa">f</span><span class="s1">'HIPv</span><span class="si">{</span><span class="n">version</span><span class="si">}</span><span class="s1">: [ParamNo </span><span class="si">{</span><span class="n">schema</span><span class="o">.</span><span class="n">type</span><span class="si">}</span><span class="s1">] invalid format'</span><span class="p">)</span>
-
         <span class="n">_numk</span> <span class="o">=</span> <span class="n">schema</span><span class="o">.</span><span class="n">index</span>
         <span class="c1"># :rfc:`7401#section-5.2.5` names this octet ``Reserved``, "zero when sent,</span>
         <span class="c1"># ignored when received", and only ``PUZZLE`` (:rfc:`7401#section-5.2.4`)</span>
@@ -3035,14 +3254,7 @@
 
 <span class="sd">        Returns:</span>
 <span class="sd">            Parsed parameter data.</span>
-
-<span class="sd">        Raises:</span>
-<span class="sd">            ProtocolError: If ``schema.len`` is **NOT** ``4``.</span>
-
 <span class="sd">        """</span>
-        <span class="k">if</span> <span class="n">schema</span><span class="o">.</span><span class="n">len</span> <span class="o">!=</span> <span class="mi">4</span><span class="p">:</span>
-            <span class="k">raise</span> <span class="n">ProtocolError</span><span class="p">(</span><span class="sa">f</span><span class="s1">'HIPv</span><span class="si">{</span><span class="n">version</span><span class="si">}</span><span class="s1">: [ParamNo </span><span class="si">{</span><span class="n">schema</span><span class="o">.</span><span class="n">type</span><span class="si">}</span><span class="s1">] invalid format'</span><span class="p">)</span>
-
         <span class="n">_upid</span> <span class="o">=</span> <span class="n">schema</span><span class="o">.</span><span class="n">update_id</span>
 
         <span class="n">seq</span> <span class="o">=</span> <span class="n">Data_SEQParameter</span><span class="p">(</span>
@@ -3081,14 +3293,7 @@
 
 <span class="sd">        Returns:</span>
 <span class="sd">            Parsed parameter data.</span>
-
-<span class="sd">        Raises:</span>
-<span class="sd">            ProtocolError: If ``schema.len`` is **not** a multiple of ``4``.</span>
-
 <span class="sd">        """</span>
-        <span class="k">if</span> <span class="n">schema</span><span class="o">.</span><span class="n">len</span> <span class="o">%</span> <span class="mi">4</span> <span class="o">!=</span> <span class="mi">0</span><span class="p">:</span>
-            <span class="k">raise</span> <span class="n">ProtocolError</span><span class="p">(</span><span class="sa">f</span><span class="s1">'HIPv</span><span class="si">{</span><span class="n">version</span><span class="si">}</span><span class="s1">: [ParamNo </span><span class="si">{</span><span class="n">schema</span><span class="o">.</span><span class="n">type</span><span class="si">}</span><span class="s1">] invalid format'</span><span class="p">)</span>
-
         <span class="n">ack</span> <span class="o">=</span> <span class="n">Data_ACKParameter</span><span class="p">(</span>
             <span class="nb">type</span><span class="o">=</span><span class="n">schema</span><span class="o">.</span><span class="n">type</span><span class="p">,</span>
             <span class="n">critical</span><span class="o">=</span><span class="nb">bool</span><span class="p">(</span><span class="n">schema</span><span class="o">.</span><span class="n">type</span> <span class="o">&amp;</span> <span class="mb">0b1</span><span class="p">),</span>
@@ -3210,24 +3415,46 @@
 <span class="sd">            options: parsed HIP parameters</span>
 
 <span class="sd">        Returns:</span>
-<span class="sd">            Parsed parameter data.</span>
+<span class="sd">            Parsed parameter data. Its ``suite_id`` holds the first six Suite</span>
+<span class="sd">            IDs, those a recipient accepts (:rfc:`5201#section-5.2.7`), and</span>
+<span class="sd">            ``excess`` the octets of the rest; under</span>
+<span class="sd">            :data:`~pcapkit.utilities.config.MIMIC` ``'wireshark'``,</span>
+<span class="sd">            ``suite_id`` holds every one, as :ref:`mimic-mode-hip` lists.</span>
 
 <span class="sd">        Raises:</span>
 <span class="sd">            ProtocolError: If the parameter is used in a version other than</span>
-<span class="sd">                HIPv1, or ``schema.len`` is **not** a multiple of ``2``.</span>
+<span class="sd">                HIPv1, or, on a construction, it holds more than six Suite IDs,</span>
+<span class="sd">                unless :data:`~pcapkit.utilities.config.MIMIC` names an engine</span>
+<span class="sd">                that accepts it.</span>
+
+<span class="sd">        Warns:</span>
+<span class="sd">            ProtocolWarning: If, on a parse or a rebuild, the parameter holds</span>
+<span class="sd">                more than six Suite IDs, unless</span>
+<span class="sd">                :data:`~pcapkit.utilities.config.MIMIC` names an engine that</span>
+<span class="sd">                accepts it.</span>
+
+<span class="sd">        .. versionchanged:: 1.10.0</span>
+
+<span class="sd">           ``suite_id`` holds the first six Suite IDs and ``excess`` the octets</span>
+<span class="sd">           of the rest, where it held every one, and more than six are warned</span>
+<span class="sd">           of through :func:`~pcapkit.utilities.conformance.nonconforming` and</span>
+<span class="sd">           refused on a construction (:issue:`3420`).</span>
 
 <span class="sd">        """</span>
         <span class="k">if</span> <span class="n">version</span> <span class="o">!=</span> <span class="mi">1</span><span class="p">:</span>
             <span class="k">raise</span> <span class="n">ProtocolError</span><span class="p">(</span><span class="sa">f</span><span class="s1">'HIPv</span><span class="si">{</span><span class="n">version</span><span class="si">}</span><span class="s1">: [ParamNo </span><span class="si">{</span><span class="n">schema</span><span class="o">.</span><span class="n">type</span><span class="si">}</span><span class="s1">] invalid parameter'</span><span class="p">)</span>
-        <span class="k">if</span> <span class="n">schema</span><span class="o">.</span><span class="n">len</span> <span class="o">%</span> <span class="mi">2</span> <span class="o">!=</span> <span class="mi">0</span><span class="p">:</span>
-            <span class="k">raise</span> <span class="n">ProtocolError</span><span class="p">(</span><span class="sa">f</span><span class="s1">'HIPv</span><span class="si">{</span><span class="n">version</span><span class="si">}</span><span class="s1">: [ParamNo </span><span class="si">{</span><span class="n">schema</span><span class="o">.</span><span class="n">type</span><span class="si">}</span><span class="s1">] invalid format'</span><span class="p">)</span>
 
+        <span class="c1"># A recipient accepts the first six Suite IDs and drops the rest (RFC 5201 s5.2.7),</span>
+        <span class="c1"># which ``excess`` keeps for the rebuild (#3420).</span>
+        <span class="n">suites</span><span class="p">,</span> <span class="n">excess</span> <span class="o">=</span> <span class="bp">self</span><span class="o">.</span><span class="n">_read_id_list</span><span class="p">(</span><span class="n">schema</span><span class="o">.</span><span class="n">suites</span><span class="p">,</span> <span class="n">code</span><span class="o">=</span><span class="n">schema</span><span class="o">.</span><span class="n">type</span><span class="p">,</span> <span class="n">version</span><span class="o">=</span><span class="n">version</span><span class="p">,</span> <span class="n">name</span><span class="o">=</span><span class="s1">'Suite ID'</span><span class="p">)</span>
         <span class="n">hip_transform</span> <span class="o">=</span> <span class="n">Data_HIPTransformParameter</span><span class="p">(</span>
             <span class="nb">type</span><span class="o">=</span><span class="n">schema</span><span class="o">.</span><span class="n">type</span><span class="p">,</span>
             <span class="n">critical</span><span class="o">=</span><span class="nb">bool</span><span class="p">(</span><span class="n">schema</span><span class="o">.</span><span class="n">type</span> <span class="o">&amp;</span> <span class="mb">0b1</span><span class="p">),</span>
             <span class="n">length</span><span class="o">=</span><span class="n">parameter_total_len</span><span class="p">(</span><span class="n">schema</span><span class="o">.</span><span class="n">len</span><span class="p">),</span>
-            <span class="n">suite_id</span><span class="o">=</span><span class="nb">tuple</span><span class="p">(</span><span class="n">schema</span><span class="o">.</span><span class="n">suites</span><span class="p">),</span>
+            <span class="n">suite_id</span><span class="o">=</span><span class="n">suites</span><span class="p">,</span>
         <span class="p">)</span>
+        <span class="k">if</span> <span class="n">excess</span><span class="p">:</span>
+            <span class="n">hip_transform</span><span class="o">.</span><span class="n">__update__</span><span class="p">([(</span><span class="s1">'excess'</span><span class="p">,</span> <span class="n">excess</span><span class="p">)])</span>
         <span class="k">return</span> <span class="n">hip_transform</span></div>
 
 
@@ -3257,31 +3484,46 @@
 <span class="sd">            options: parsed HIP parameters</span>
 
 <span class="sd">        Returns:</span>
-<span class="sd">            Parsed parameter data.</span>
+<span class="sd">            Parsed parameter data. Its ``cipher_id`` holds the first six Cipher</span>
+<span class="sd">            IDs, those a recipient accepts (:rfc:`7401#section-5.2.8`), and</span>
+<span class="sd">            ``excess`` the octets of the rest; under</span>
+<span class="sd">            :data:`~pcapkit.utilities.config.MIMIC` ``'wireshark'``,</span>
+<span class="sd">            ``cipher_id`` holds every one, as :ref:`mimic-mode-hip` lists.</span>
 
 <span class="sd">        Raises:</span>
-<span class="sd">            ProtocolError: If the parameter is used in HIPv1, or ``schema.len`` is</span>
-<span class="sd">                **not** a multiple of ``2``.</span>
+<span class="sd">            ProtocolError: If the parameter is used in HIPv1, or, on a</span>
+<span class="sd">                construction, it holds more than six Cipher IDs, unless</span>
+<span class="sd">                :data:`~pcapkit.utilities.config.MIMIC` names an engine that</span>
+<span class="sd">                accepts it.</span>
+
+<span class="sd">        Warns:</span>
+<span class="sd">            ProtocolWarning: If, on a parse or a rebuild, the parameter holds</span>
+<span class="sd">                more than six Cipher IDs, unless</span>
+<span class="sd">                :data:`~pcapkit.utilities.config.MIMIC` names an engine that</span>
+<span class="sd">                accepts it.</span>
+
+<span class="sd">        .. versionchanged:: 1.10.0</span>
+
+<span class="sd">           The Cipher IDs past the sixth are kept as ``excess``, where they were</span>
+<span class="sd">           dropped, and more than six are warned of through</span>
+<span class="sd">           :func:`~pcapkit.utilities.conformance.nonconforming` and refused on</span>
+<span class="sd">           a construction (:issue:`3413`).</span>
 
 <span class="sd">        """</span>
         <span class="k">if</span> <span class="n">version</span> <span class="o">==</span> <span class="mi">1</span><span class="p">:</span>
             <span class="k">raise</span> <span class="n">ProtocolError</span><span class="p">(</span><span class="sa">f</span><span class="s1">'HIPv</span><span class="si">{</span><span class="n">version</span><span class="si">}</span><span class="s1">: [ParamNo </span><span class="si">{</span><span class="n">schema</span><span class="o">.</span><span class="n">type</span><span class="si">}</span><span class="s1">] invalid parameter'</span><span class="p">)</span>
-        <span class="k">if</span> <span class="n">schema</span><span class="o">.</span><span class="n">len</span> <span class="o">%</span> <span class="mi">2</span> <span class="o">!=</span> <span class="mi">0</span><span class="p">:</span>
-            <span class="k">raise</span> <span class="n">ProtocolError</span><span class="p">(</span><span class="sa">f</span><span class="s1">'HIPv</span><span class="si">{</span><span class="n">version</span><span class="si">}</span><span class="s1">: [ParamNo </span><span class="si">{</span><span class="n">schema</span><span class="o">.</span><span class="n">type</span><span class="si">}</span><span class="s1">] invalid format'</span><span class="p">)</span>
 
-        <span class="c1"># NOTE: A recipient accepts the first six Cipher IDs and drops the rest</span>
-        <span class="c1"># [:rfc:`7401#section-5.2.8`].</span>
-        <span class="n">ciphers</span> <span class="o">=</span> <span class="n">schema</span><span class="o">.</span><span class="n">ciphers</span>
-        <span class="k">if</span> <span class="nb">len</span><span class="p">(</span><span class="n">ciphers</span><span class="p">)</span> <span class="o">&gt;</span> <span class="mi">6</span><span class="p">:</span>
-            <span class="n">warn</span><span class="p">(</span><span class="sa">f</span><span class="s1">'HIPv</span><span class="si">{</span><span class="n">version</span><span class="si">}</span><span class="s1">: [ParamNo </span><span class="si">{</span><span class="n">schema</span><span class="o">.</span><span class="n">type</span><span class="si">}</span><span class="s1">] invalid format'</span><span class="p">,</span> <span class="n">ProtocolWarning</span><span class="p">)</span>
-            <span class="n">ciphers</span> <span class="o">=</span> <span class="n">ciphers</span><span class="p">[:</span><span class="mi">6</span><span class="p">]</span>
-
+        <span class="c1"># A sender sends at most six Cipher IDs, and a recipient accepts the first six and drops</span>
+        <span class="c1"># the rest (RFC 7401 s5.2.8), which ``excess`` keeps for the rebuild (#3413).</span>
+        <span class="n">ciphers</span><span class="p">,</span> <span class="n">excess</span> <span class="o">=</span> <span class="bp">self</span><span class="o">.</span><span class="n">_read_id_list</span><span class="p">(</span><span class="n">schema</span><span class="o">.</span><span class="n">ciphers</span><span class="p">,</span> <span class="n">code</span><span class="o">=</span><span class="n">schema</span><span class="o">.</span><span class="n">type</span><span class="p">,</span> <span class="n">version</span><span class="o">=</span><span class="n">version</span><span class="p">,</span> <span class="n">name</span><span class="o">=</span><span class="s1">'Cipher ID'</span><span class="p">)</span>
         <span class="n">hip_cipher</span> <span class="o">=</span> <span class="n">Data_HIPCipherParameter</span><span class="p">(</span>
             <span class="nb">type</span><span class="o">=</span><span class="n">schema</span><span class="o">.</span><span class="n">type</span><span class="p">,</span>
             <span class="n">critical</span><span class="o">=</span><span class="nb">bool</span><span class="p">(</span><span class="n">schema</span><span class="o">.</span><span class="n">type</span> <span class="o">&amp;</span> <span class="mb">0b1</span><span class="p">),</span>
             <span class="n">length</span><span class="o">=</span><span class="n">parameter_total_len</span><span class="p">(</span><span class="n">schema</span><span class="o">.</span><span class="n">len</span><span class="p">),</span>
-            <span class="n">cipher_id</span><span class="o">=</span><span class="nb">tuple</span><span class="p">(</span><span class="n">ciphers</span><span class="p">),</span>
+            <span class="n">cipher_id</span><span class="o">=</span><span class="n">ciphers</span><span class="p">,</span>
         <span class="p">)</span>
+        <span class="k">if</span> <span class="n">excess</span><span class="p">:</span>
+            <span class="n">hip_cipher</span><span class="o">.</span><span class="n">__update__</span><span class="p">([(</span><span class="s1">'excess'</span><span class="p">,</span> <span class="n">excess</span><span class="p">)])</span>
         <span class="k">return</span> <span class="n">hip_cipher</span></div>
 
 
@@ -3313,22 +3555,43 @@
 <span class="sd">            options: parsed HIP parameters</span>
 
 <span class="sd">        Returns:</span>
-<span class="sd">            Parsed parameter data.</span>
+<span class="sd">            Parsed parameter data. Its ``mode_id`` holds the first six Mode IDs,</span>
+<span class="sd">            those a recipient accepts (:rfc:`5770#section-5.4`), and ``excess``</span>
+<span class="sd">            the octets of the rest; under</span>
+<span class="sd">            :data:`~pcapkit.utilities.config.MIMIC` ``'wireshark'``,</span>
+<span class="sd">            ``mode_id`` holds every one, as :ref:`mimic-mode-hip` lists.</span>
 
 <span class="sd">        Raises:</span>
-<span class="sd">            ProtocolError: If ``schema.len`` is **not** a multiple of ``2``.</span>
+<span class="sd">            ProtocolError: If, on a construction, the parameter holds more than</span>
+<span class="sd">                six Mode IDs, unless :data:`~pcapkit.utilities.config.MIMIC`</span>
+<span class="sd">                names an engine that accepts it.</span>
+
+<span class="sd">        Warns:</span>
+<span class="sd">            ProtocolWarning: If, on a parse or a rebuild, the parameter holds</span>
+<span class="sd">                more than six Mode IDs, unless</span>
+<span class="sd">                :data:`~pcapkit.utilities.config.MIMIC` names an engine that</span>
+<span class="sd">                accepts it.</span>
+
+<span class="sd">        .. versionchanged:: 1.10.0</span>
+
+<span class="sd">           ``mode_id`` holds the first six Mode IDs and ``excess`` the octets of</span>
+<span class="sd">           the rest, where it held every one, and more than six are warned of</span>
+<span class="sd">           through :func:`~pcapkit.utilities.conformance.nonconforming` and</span>
+<span class="sd">           refused on a construction (:issue:`3420`).</span>
 
 <span class="sd">        """</span>
-        <span class="k">if</span> <span class="n">schema</span><span class="o">.</span><span class="n">len</span> <span class="o">%</span> <span class="mi">2</span> <span class="o">!=</span> <span class="mi">0</span><span class="p">:</span>
-            <span class="k">raise</span> <span class="n">ProtocolError</span><span class="p">(</span><span class="sa">f</span><span class="s1">'HIPv</span><span class="si">{</span><span class="n">version</span><span class="si">}</span><span class="s1">: [ParamNo </span><span class="si">{</span><span class="n">schema</span><span class="o">.</span><span class="n">type</span><span class="si">}</span><span class="s1">] invalid format'</span><span class="p">)</span>
-
+        <span class="c1"># A recipient accepts the first six Mode IDs and drops the rest (RFC 5770 s5.4),</span>
+        <span class="c1"># which ``excess`` keeps for the rebuild (#3420).</span>
+        <span class="n">modes</span><span class="p">,</span> <span class="n">excess</span> <span class="o">=</span> <span class="bp">self</span><span class="o">.</span><span class="n">_read_id_list</span><span class="p">(</span><span class="n">schema</span><span class="o">.</span><span class="n">modes</span><span class="p">,</span> <span class="n">code</span><span class="o">=</span><span class="n">schema</span><span class="o">.</span><span class="n">type</span><span class="p">,</span> <span class="n">version</span><span class="o">=</span><span class="n">version</span><span class="p">,</span> <span class="n">name</span><span class="o">=</span><span class="s1">'Mode ID'</span><span class="p">)</span>
         <span class="n">nat_traversal_mode</span> <span class="o">=</span> <span class="n">Data_NATTraversalModeParameter</span><span class="p">(</span>
             <span class="nb">type</span><span class="o">=</span><span class="n">schema</span><span class="o">.</span><span class="n">type</span><span class="p">,</span>
             <span class="n">critical</span><span class="o">=</span><span class="nb">bool</span><span class="p">(</span><span class="n">schema</span><span class="o">.</span><span class="n">type</span> <span class="o">&amp;</span> <span class="mb">0b1</span><span class="p">),</span>
             <span class="n">length</span><span class="o">=</span><span class="n">parameter_total_len</span><span class="p">(</span><span class="n">schema</span><span class="o">.</span><span class="n">len</span><span class="p">),</span>
             <span class="n">reserved</span><span class="o">=</span><span class="n">schema</span><span class="o">.</span><span class="n">reserved</span><span class="p">,</span>
-            <span class="n">mode_id</span><span class="o">=</span><span class="nb">tuple</span><span class="p">(</span><span class="n">schema</span><span class="o">.</span><span class="n">modes</span><span class="p">),</span>
+            <span class="n">mode_id</span><span class="o">=</span><span class="n">modes</span><span class="p">,</span>
         <span class="p">)</span>
+        <span class="k">if</span> <span class="n">excess</span><span class="p">:</span>
+            <span class="n">nat_traversal_mode</span><span class="o">.</span><span class="n">__update__</span><span class="p">([(</span><span class="s1">'excess'</span><span class="p">,</span> <span class="n">excess</span><span class="p">)])</span>
         <span class="k">return</span> <span class="n">nat_traversal_mode</span></div>
 
 
@@ -3357,14 +3620,7 @@
 
 <span class="sd">        Returns:</span>
 <span class="sd">            Parsed parameter data.</span>
-
-<span class="sd">        Raises:</span>
-<span class="sd">            ProtocolError: If ``schema.len`` is **NOT** ``4``.</span>
-
 <span class="sd">        """</span>
-        <span class="k">if</span> <span class="n">schema</span><span class="o">.</span><span class="n">len</span> <span class="o">!=</span> <span class="mi">4</span><span class="p">:</span>
-            <span class="k">raise</span> <span class="n">ProtocolError</span><span class="p">(</span><span class="sa">f</span><span class="s1">'HIPv</span><span class="si">{</span><span class="n">version</span><span class="si">}</span><span class="s1">: [ParamNo </span><span class="si">{</span><span class="n">schema</span><span class="o">.</span><span class="n">type</span><span class="si">}</span><span class="s1">] invalid format'</span><span class="p">)</span>
-
         <span class="n">transaction_pacing</span> <span class="o">=</span> <span class="n">Data_TransactionPacingParameter</span><span class="p">(</span>
             <span class="nb">type</span><span class="o">=</span><span class="n">schema</span><span class="o">.</span><span class="n">type</span><span class="p">,</span>
             <span class="n">critical</span><span class="o">=</span><span class="nb">bool</span><span class="p">(</span><span class="n">schema</span><span class="o">.</span><span class="n">type</span> <span class="o">&amp;</span> <span class="mb">0b1</span><span class="p">),</span>
@@ -3860,14 +4116,7 @@
 
 <span class="sd">        Returns:</span>
 <span class="sd">            Parsed parameter data.</span>
-
-<span class="sd">        Raises:</span>
-<span class="sd">            ProtocolError: If ``schema.len`` is **NOT** ``20``.</span>
-
 <span class="sd">        """</span>
-        <span class="k">if</span> <span class="n">schema</span><span class="o">.</span><span class="n">len</span> <span class="o">!=</span> <span class="mi">20</span><span class="p">:</span>
-            <span class="k">raise</span> <span class="n">ProtocolError</span><span class="p">(</span><span class="sa">f</span><span class="s1">'HIPv</span><span class="si">{</span><span class="n">version</span><span class="si">}</span><span class="s1">: [ParamNo </span><span class="si">{</span><span class="n">schema</span><span class="o">.</span><span class="n">type</span><span class="si">}</span><span class="s1">] invalid format'</span><span class="p">)</span>
-
         <span class="n">reg_from</span> <span class="o">=</span> <span class="n">Data_RegFromParameter</span><span class="p">(</span>
             <span class="nb">type</span><span class="o">=</span><span class="n">schema</span><span class="o">.</span><span class="n">type</span><span class="p">,</span>
             <span class="n">critical</span><span class="o">=</span><span class="nb">bool</span><span class="p">(</span><span class="n">schema</span><span class="o">.</span><span class="n">type</span> <span class="o">&amp;</span> <span class="mb">0b1</span><span class="p">),</span>
@@ -3945,14 +4194,11 @@
 <span class="sd">            Parsed parameter data.</span>
 
 <span class="sd">        Raises:</span>
-<span class="sd">            ProtocolError: If the parameter is used in HIPv1, or ``schema.len`` is</span>
-<span class="sd">                **not** a multiple of ``2``.</span>
+<span class="sd">            ProtocolError: If the parameter is used in HIPv1.</span>
 
 <span class="sd">        """</span>
         <span class="k">if</span> <span class="n">version</span> <span class="o">==</span> <span class="mi">1</span><span class="p">:</span>
             <span class="k">raise</span> <span class="n">ProtocolError</span><span class="p">(</span><span class="sa">f</span><span class="s1">'HIPv</span><span class="si">{</span><span class="n">version</span><span class="si">}</span><span class="s1">: [ParamNo </span><span class="si">{</span><span class="n">schema</span><span class="o">.</span><span class="n">type</span><span class="si">}</span><span class="s1">] invalid parameter'</span><span class="p">)</span>
-        <span class="k">if</span> <span class="n">schema</span><span class="o">.</span><span class="n">len</span> <span class="o">%</span> <span class="mi">2</span> <span class="o">!=</span> <span class="mi">0</span><span class="p">:</span>
-            <span class="k">raise</span> <span class="n">ProtocolError</span><span class="p">(</span><span class="sa">f</span><span class="s1">'HIPv</span><span class="si">{</span><span class="n">version</span><span class="si">}</span><span class="s1">: [ParamNo </span><span class="si">{</span><span class="n">schema</span><span class="o">.</span><span class="n">type</span><span class="si">}</span><span class="s1">] invalid format'</span><span class="p">)</span>
 
         <span class="n">transport_format_list</span> <span class="o">=</span> <span class="n">Data_TransportFormatListParameter</span><span class="p">(</span>
             <span class="nb">type</span><span class="o">=</span><span class="n">schema</span><span class="o">.</span><span class="n">type</span><span class="p">,</span>
@@ -3991,21 +4237,37 @@
 <span class="sd">            options: parsed HIP parameters</span>
 
 <span class="sd">        Returns:</span>
-<span class="sd">            Parsed parameter data.</span>
+<span class="sd">            Parsed parameter data. Its ``suite_id`` holds every Suite ID, as a</span>
+<span class="sd">            recipient handles more than six (:rfc:`7402#section-5.1.2`).</span>
 
 <span class="sd">        Raises:</span>
-<span class="sd">            ProtocolError: If ``schema.len`` is **not** a multiple of ``2``.</span>
+<span class="sd">            ProtocolError: If, on a construction, the parameter holds more than</span>
+<span class="sd">                six Suite IDs, unless :data:`~pcapkit.utilities.config.MIMIC`</span>
+<span class="sd">                names an engine that accepts it.</span>
+
+<span class="sd">        Warns:</span>
+<span class="sd">            ProtocolWarning: If, on a parse or a rebuild, the parameter holds</span>
+<span class="sd">                more than six Suite IDs, unless</span>
+<span class="sd">                :data:`~pcapkit.utilities.config.MIMIC` names an engine that</span>
+<span class="sd">                accepts it.</span>
+
+<span class="sd">        .. versionchanged:: 1.10.0</span>
+
+<span class="sd">           More than six Suite IDs are warned of through</span>
+<span class="sd">           :func:`~pcapkit.utilities.conformance.nonconforming` and refused on a</span>
+<span class="sd">           construction (:issue:`3420`).</span>
 
 <span class="sd">        """</span>
-        <span class="k">if</span> <span class="n">schema</span><span class="o">.</span><span class="n">len</span> <span class="o">%</span> <span class="mi">2</span> <span class="o">!=</span> <span class="mi">0</span><span class="p">:</span>
-            <span class="k">raise</span> <span class="n">ProtocolError</span><span class="p">(</span><span class="sa">f</span><span class="s1">'HIPv</span><span class="si">{</span><span class="n">version</span><span class="si">}</span><span class="s1">: [ParamNo </span><span class="si">{</span><span class="n">schema</span><span class="o">.</span><span class="n">type</span><span class="si">}</span><span class="s1">] invalid format'</span><span class="p">)</span>
-
+        <span class="c1"># A sender sends at most six Suite IDs, and a recipient handles more (RFC 7402 s5.1.2),</span>
+        <span class="c1"># so none is dropped (#3420).</span>
+        <span class="n">suites</span><span class="p">,</span> <span class="n">_</span> <span class="o">=</span> <span class="bp">self</span><span class="o">.</span><span class="n">_read_id_list</span><span class="p">(</span><span class="n">schema</span><span class="o">.</span><span class="n">suites</span><span class="p">,</span> <span class="n">code</span><span class="o">=</span><span class="n">schema</span><span class="o">.</span><span class="n">type</span><span class="p">,</span> <span class="n">version</span><span class="o">=</span><span class="n">version</span><span class="p">,</span> <span class="n">name</span><span class="o">=</span><span class="s1">'Suite ID'</span><span class="p">,</span>
+                                       <span class="n">drop</span><span class="o">=</span><span class="kc">False</span><span class="p">)</span>
         <span class="n">esp_transform</span> <span class="o">=</span> <span class="n">Data_ESPTransformParameter</span><span class="p">(</span>
             <span class="nb">type</span><span class="o">=</span><span class="n">schema</span><span class="o">.</span><span class="n">type</span><span class="p">,</span>
             <span class="n">critical</span><span class="o">=</span><span class="nb">bool</span><span class="p">(</span><span class="n">schema</span><span class="o">.</span><span class="n">type</span> <span class="o">&amp;</span> <span class="mb">0b1</span><span class="p">),</span>
             <span class="n">length</span><span class="o">=</span><span class="n">parameter_total_len</span><span class="p">(</span><span class="n">schema</span><span class="o">.</span><span class="n">len</span><span class="p">),</span>
             <span class="n">reserved</span><span class="o">=</span><span class="n">schema</span><span class="o">.</span><span class="n">reserved</span><span class="p">,</span>
-            <span class="n">suite_id</span><span class="o">=</span><span class="nb">tuple</span><span class="p">(</span><span class="n">schema</span><span class="o">.</span><span class="n">suites</span><span class="p">),</span>
+            <span class="n">suite_id</span><span class="o">=</span><span class="n">suites</span><span class="p">,</span>
         <span class="p">)</span>
         <span class="k">return</span> <span class="n">esp_transform</span></div>
 
@@ -4035,14 +4297,7 @@
 
 <span class="sd">        Returns:</span>
 <span class="sd">            Parsed parameter data.</span>
-
-<span class="sd">        Raises:</span>
-<span class="sd">            ProtocolError: If ``schema.len`` is **NOT** ``4``.</span>
-
 <span class="sd">        """</span>
-        <span class="k">if</span> <span class="n">schema</span><span class="o">.</span><span class="n">len</span> <span class="o">!=</span> <span class="mi">4</span><span class="p">:</span>
-            <span class="k">raise</span> <span class="n">ProtocolError</span><span class="p">(</span><span class="sa">f</span><span class="s1">'HIPv</span><span class="si">{</span><span class="n">version</span><span class="si">}</span><span class="s1">: [ParamNo </span><span class="si">{</span><span class="n">schema</span><span class="o">.</span><span class="n">type</span><span class="si">}</span><span class="s1">] invalid format'</span><span class="p">)</span>
-
         <span class="n">seq_data</span> <span class="o">=</span> <span class="n">Data_SeqDataParameter</span><span class="p">(</span>
             <span class="nb">type</span><span class="o">=</span><span class="n">schema</span><span class="o">.</span><span class="n">type</span><span class="p">,</span>
             <span class="n">critical</span><span class="o">=</span><span class="nb">bool</span><span class="p">(</span><span class="n">schema</span><span class="o">.</span><span class="n">type</span> <span class="o">&amp;</span> <span class="mb">0b1</span><span class="p">),</span>
@@ -4078,14 +4333,7 @@
 
 <span class="sd">        Returns:</span>
 <span class="sd">            Parsed parameter data.</span>
-
-<span class="sd">        Raises:</span>
-<span class="sd">            ProtocolError: If ``schema.len`` is **not** a multiple of ``4``.</span>
-
 <span class="sd">        """</span>
-        <span class="k">if</span> <span class="n">schema</span><span class="o">.</span><span class="n">len</span> <span class="o">%</span> <span class="mi">4</span> <span class="o">!=</span> <span class="mi">0</span><span class="p">:</span>
-            <span class="k">raise</span> <span class="n">ProtocolError</span><span class="p">(</span><span class="sa">f</span><span class="s1">'HIPv</span><span class="si">{</span><span class="n">version</span><span class="si">}</span><span class="s1">: [ParamNo </span><span class="si">{</span><span class="n">schema</span><span class="o">.</span><span class="n">type</span><span class="si">}</span><span class="s1">] invalid format'</span><span class="p">)</span>
-
         <span class="n">ack_data</span> <span class="o">=</span> <span class="n">Data_AckDataParameter</span><span class="p">(</span>
             <span class="nb">type</span><span class="o">=</span><span class="n">schema</span><span class="o">.</span><span class="n">type</span><span class="p">,</span>
             <span class="n">critical</span><span class="o">=</span><span class="nb">bool</span><span class="p">(</span><span class="n">schema</span><span class="o">.</span><span class="n">type</span> <span class="o">&amp;</span> <span class="mb">0b1</span><span class="p">),</span>
@@ -4263,13 +4511,7 @@
 <span class="sd">        Returns:</span>
 <span class="sd">            Parsed parameter data.</span>
 
-<span class="sd">        Raises:</span>
-<span class="sd">            ProtocolError: If the parameter is malformed.</span>
-
 <span class="sd">        """</span>
-        <span class="k">if</span> <span class="p">(</span><span class="n">schema</span><span class="o">.</span><span class="n">len</span> <span class="o">-</span> <span class="mi">4</span><span class="p">)</span> <span class="o">%</span> <span class="mi">16</span> <span class="o">!=</span> <span class="mi">0</span><span class="p">:</span>
-            <span class="k">raise</span> <span class="n">ProtocolError</span><span class="p">(</span><span class="sa">f</span><span class="s1">'HIPv</span><span class="si">{</span><span class="n">version</span><span class="si">}</span><span class="s1">: [ParamNo </span><span class="si">{</span><span class="n">schema</span><span class="o">.</span><span class="n">type</span><span class="si">}</span><span class="s1">] invalid format'</span><span class="p">)</span>
-
         <span class="n">route_dst</span> <span class="o">=</span> <span class="n">Data_RouteDstParameter</span><span class="p">(</span>
             <span class="nb">type</span><span class="o">=</span><span class="n">schema</span><span class="o">.</span><span class="n">type</span><span class="p">,</span>
             <span class="n">critical</span><span class="o">=</span><span class="nb">bool</span><span class="p">(</span><span class="n">schema</span><span class="o">.</span><span class="n">type</span> <span class="o">&amp;</span> <span class="mb">0b1</span><span class="p">),</span>
@@ -4314,14 +4556,7 @@
 
 <span class="sd">        Returns:</span>
 <span class="sd">            Parsed parameter data.</span>
-
-<span class="sd">        Raises:</span>
-<span class="sd">            ProtocolError: If ``schema.len`` is **not** a multiple of ``2``.</span>
-
 <span class="sd">        """</span>
-        <span class="k">if</span> <span class="n">schema</span><span class="o">.</span><span class="n">len</span> <span class="o">%</span> <span class="mi">2</span> <span class="o">!=</span> <span class="mi">0</span><span class="p">:</span>
-            <span class="k">raise</span> <span class="n">ProtocolError</span><span class="p">(</span><span class="sa">f</span><span class="s1">'HIPv</span><span class="si">{</span><span class="n">version</span><span class="si">}</span><span class="s1">: [ParamNo </span><span class="si">{</span><span class="n">schema</span><span class="o">.</span><span class="n">type</span><span class="si">}</span><span class="s1">] invalid format'</span><span class="p">)</span>
-
         <span class="n">hip_transport_mode</span> <span class="o">=</span> <span class="n">Data_HIPTransportModeParameter</span><span class="p">(</span>
             <span class="nb">type</span><span class="o">=</span><span class="n">schema</span><span class="o">.</span><span class="n">type</span><span class="p">,</span>
             <span class="n">critical</span><span class="o">=</span><span class="nb">bool</span><span class="p">(</span><span class="n">schema</span><span class="o">.</span><span class="n">type</span> <span class="o">&amp;</span> <span class="mb">0b1</span><span class="p">),</span>
@@ -4592,14 +4827,7 @@
 
 <span class="sd">        Returns:</span>
 <span class="sd">            Parsed parameter data.</span>
-
-<span class="sd">        Raises:</span>
-<span class="sd">            ProtocolError: If ``schema.len`` is **NOT** ``20``.</span>
-
 <span class="sd">        """</span>
-        <span class="k">if</span> <span class="n">schema</span><span class="o">.</span><span class="n">len</span> <span class="o">!=</span> <span class="mi">20</span><span class="p">:</span>
-            <span class="k">raise</span> <span class="n">ProtocolError</span><span class="p">(</span><span class="sa">f</span><span class="s1">'HIPv</span><span class="si">{</span><span class="n">version</span><span class="si">}</span><span class="s1">: [ParamNo </span><span class="si">{</span><span class="n">schema</span><span class="o">.</span><span class="n">type</span><span class="si">}</span><span class="s1">] invalid format'</span><span class="p">)</span>
-
         <span class="n">address</span> <span class="o">=</span> <span class="n">ipaddress</span><span class="o">.</span><span class="n">ip_address</span><span class="p">(</span><span class="n">schema</span><span class="o">.</span><span class="n">address</span><span class="p">)</span>
         <span class="n">schema</span><span class="o">.</span><span class="n">address</span> <span class="o">=</span> <span class="n">address</span>  <span class="c1"># type: ignore[assignment]</span>
 
@@ -4645,14 +4873,7 @@
 
 <span class="sd">        Returns:</span>
 <span class="sd">            Parsed parameter data.</span>
-
-<span class="sd">        Raises:</span>
-<span class="sd">            ProtocolError: If ``schema.len`` is **NOT** ``20``.</span>
-
 <span class="sd">        """</span>
-        <span class="k">if</span> <span class="n">schema</span><span class="o">.</span><span class="n">len</span> <span class="o">!=</span> <span class="mi">20</span><span class="p">:</span>
-            <span class="k">raise</span> <span class="n">ProtocolError</span><span class="p">(</span><span class="sa">f</span><span class="s1">'HIPv</span><span class="si">{</span><span class="n">version</span><span class="si">}</span><span class="s1">: [ParamNo </span><span class="si">{</span><span class="n">schema</span><span class="o">.</span><span class="n">type</span><span class="si">}</span><span class="s1">] invalid format'</span><span class="p">)</span>
-
         <span class="n">address</span> <span class="o">=</span> <span class="n">ipaddress</span><span class="o">.</span><span class="n">ip_address</span><span class="p">(</span><span class="n">schema</span><span class="o">.</span><span class="n">address</span><span class="p">)</span>
         <span class="n">schema</span><span class="o">.</span><span class="n">address</span> <span class="o">=</span> <span class="n">address</span>  <span class="c1"># type: ignore[assignment]</span>
 
@@ -4693,14 +4914,7 @@
 
 <span class="sd">        Returns:</span>
 <span class="sd">            Parsed parameter data.</span>
-
-<span class="sd">        Raises:</span>
-<span class="sd">            ProtocolError: If ``schema.len`` is **NOT** ``4``.</span>
-
 <span class="sd">        """</span>
-        <span class="k">if</span> <span class="n">schema</span><span class="o">.</span><span class="n">len</span> <span class="o">!=</span> <span class="mi">4</span><span class="p">:</span>
-            <span class="k">raise</span> <span class="n">ProtocolError</span><span class="p">(</span><span class="sa">f</span><span class="s1">'HIPv</span><span class="si">{</span><span class="n">version</span><span class="si">}</span><span class="s1">: [ParamNo </span><span class="si">{</span><span class="n">schema</span><span class="o">.</span><span class="n">type</span><span class="si">}</span><span class="s1">] invalid format'</span><span class="p">)</span>
-
         <span class="n">overlay_ttl</span> <span class="o">=</span> <span class="n">Data_OverlayTTLParameter</span><span class="p">(</span>
             <span class="nb">type</span><span class="o">=</span><span class="n">schema</span><span class="o">.</span><span class="n">type</span><span class="p">,</span>
             <span class="n">critical</span><span class="o">=</span><span class="nb">bool</span><span class="p">(</span><span class="n">schema</span><span class="o">.</span><span class="n">type</span> <span class="o">&amp;</span> <span class="mb">0b1</span><span class="p">),</span>
@@ -4752,13 +4966,7 @@
 <span class="sd">        Returns:</span>
 <span class="sd">            Parsed parameter data.</span>
 
-<span class="sd">        Raises:</span>
-<span class="sd">            ProtocolError: If the parameter is malformed.</span>
-
 <span class="sd">        """</span>
-        <span class="k">if</span> <span class="p">(</span><span class="n">schema</span><span class="o">.</span><span class="n">len</span> <span class="o">-</span> <span class="mi">4</span><span class="p">)</span> <span class="o">%</span> <span class="mi">16</span> <span class="o">!=</span> <span class="mi">0</span><span class="p">:</span>
-            <span class="k">raise</span> <span class="n">ProtocolError</span><span class="p">(</span><span class="sa">f</span><span class="s1">'HIPv</span><span class="si">{</span><span class="n">version</span><span class="si">}</span><span class="s1">: [ParamNo </span><span class="si">{</span><span class="n">schema</span><span class="o">.</span><span class="n">type</span><span class="si">}</span><span class="s1">] invalid format'</span><span class="p">)</span>
-
         <span class="n">route_via</span> <span class="o">=</span> <span class="n">Data_RouteViaParameter</span><span class="p">(</span>
             <span class="nb">type</span><span class="o">=</span><span class="n">schema</span><span class="o">.</span><span class="n">type</span><span class="p">,</span>
             <span class="n">critical</span><span class="o">=</span><span class="nb">bool</span><span class="p">(</span><span class="n">schema</span><span class="o">.</span><span class="n">type</span> <span class="o">&amp;</span> <span class="mb">0b1</span><span class="p">),</span>
@@ -4802,14 +5010,7 @@
 
 <span class="sd">        Returns:</span>
 <span class="sd">            Parsed parameter data.</span>
-
-<span class="sd">        Raises:</span>
-<span class="sd">            ProtocolError: If ``schema.len`` is **NOT** ``16``.</span>
-
 <span class="sd">        """</span>
-        <span class="k">if</span> <span class="n">schema</span><span class="o">.</span><span class="n">len</span> <span class="o">!=</span> <span class="mi">16</span><span class="p">:</span>
-            <span class="k">raise</span> <span class="n">ProtocolError</span><span class="p">(</span><span class="sa">f</span><span class="s1">'HIPv</span><span class="si">{</span><span class="n">version</span><span class="si">}</span><span class="s1">: [ParamNo </span><span class="si">{</span><span class="n">schema</span><span class="o">.</span><span class="n">type</span><span class="si">}</span><span class="s1">] invalid format'</span><span class="p">)</span>
-
         <span class="n">from_</span> <span class="o">=</span> <span class="n">Data_FromParameter</span><span class="p">(</span>
             <span class="nb">type</span><span class="o">=</span><span class="n">schema</span><span class="o">.</span><span class="n">type</span><span class="p">,</span>
             <span class="n">critical</span><span class="o">=</span><span class="nb">bool</span><span class="p">(</span><span class="n">schema</span><span class="o">.</span><span class="n">type</span> <span class="o">&amp;</span> <span class="mb">0b1</span><span class="p">),</span>
@@ -4893,14 +5094,7 @@
 
 <span class="sd">        Returns:</span>
 <span class="sd">            Parsed parameter data.</span>
-
-<span class="sd">        Raises:</span>
-<span class="sd">            ProtocolError: If ``schema.len`` is **not** a multiple of ``16``.</span>
-
 <span class="sd">        """</span>
-        <span class="k">if</span> <span class="n">schema</span><span class="o">.</span><span class="n">len</span> <span class="o">%</span> <span class="mi">16</span> <span class="o">!=</span> <span class="mi">0</span><span class="p">:</span>
-            <span class="k">raise</span> <span class="n">ProtocolError</span><span class="p">(</span><span class="sa">f</span><span class="s1">'HIPv</span><span class="si">{</span><span class="n">version</span><span class="si">}</span><span class="s1">: [ParamNo </span><span class="si">{</span><span class="n">schema</span><span class="o">.</span><span class="n">type</span><span class="si">}</span><span class="s1">] invalid format'</span><span class="p">)</span>
-
         <span class="n">via_rvs</span> <span class="o">=</span> <span class="n">Data_ViaRVSParameter</span><span class="p">(</span>
             <span class="nb">type</span><span class="o">=</span><span class="n">schema</span><span class="o">.</span><span class="n">type</span><span class="p">,</span>
             <span class="n">critical</span><span class="o">=</span><span class="nb">bool</span><span class="p">(</span><span class="n">schema</span><span class="o">.</span><span class="n">type</span> <span class="o">&amp;</span> <span class="mb">0b1</span><span class="p">),</span>
@@ -5537,8 +5731,20 @@
 <span class="sd">            HIP parameter schema.</span>
 
 <span class="sd">        Raises:</span>
-<span class="sd">            ProtocolError: The parameter is **NOT** supported outside HIPv1, or</span>
-<span class="sd">                an entry of ``suites`` is a name or does not fit its field.</span>
+<span class="sd">            ProtocolError: The parameter is **NOT** supported outside HIPv1, an</span>
+<span class="sd">                entry of ``suites`` is a name or does not fit its field, or the</span>
+<span class="sd">                ``excess`` of ``param`` is not bytes, or not whole Suite IDs</span>
+<span class="sd">                past six.</span>
+
+<span class="sd">        Note:</span>
+<span class="sd">            More than six Suite IDs are not refused here but by</span>
+<span class="sd">            :meth:`_read_param_hip_transform`, so that a rebuild of parsed data</span>
+<span class="sd">            writes them back.</span>
+
+<span class="sd">        .. versionchanged:: 1.10.0</span>
+
+<span class="sd">           Writes the ``excess`` of ``param`` back after its ``suite_id``</span>
+<span class="sd">           (:issue:`3420`).</span>
 
 <span class="sd">        """</span>
         <span class="c1"># ``HIP_TRANSFORM`` is :rfc:`5201#section-5.2.7` only -- :rfc:`7401`</span>
@@ -5550,7 +5756,10 @@
             <span class="k">raise</span> <span class="n">ProtocolError</span><span class="p">(</span><span class="sa">f</span><span class="s1">'HIPv</span><span class="si">{</span><span class="n">version</span><span class="si">}</span><span class="s1">: [ParamNo </span><span class="si">{</span><span class="n">code</span><span class="si">}</span><span class="s1">] invalid parameter'</span><span class="p">)</span>
 
         <span class="k">if</span> <span class="n">param</span> <span class="ow">is</span> <span class="ow">not</span> <span class="kc">None</span><span class="p">:</span>
-            <span class="n">suite_id</span> <span class="o">=</span> <span class="n">cast</span><span class="p">(</span><span class="s1">'list[Enum_Suite]'</span><span class="p">,</span> <span class="n">param</span><span class="o">.</span><span class="n">suite_id</span><span class="p">)</span>
+            <span class="n">suite_id</span> <span class="o">=</span> <span class="n">cast</span><span class="p">(</span><span class="s1">'list[Enum_Suite]'</span><span class="p">,</span> <span class="bp">self</span><span class="o">.</span><span class="n">_make_id_list</span><span class="p">(</span>
+                <span class="n">param</span><span class="o">.</span><span class="n">suite_id</span><span class="p">,</span> <span class="nb">getattr</span><span class="p">(</span><span class="n">param</span><span class="p">,</span> <span class="s1">'excess'</span><span class="p">,</span> <span class="sa">b</span><span class="s1">''</span><span class="p">),</span> <span class="n">Enum_Suite</span><span class="p">,</span>
+                <span class="n">code</span><span class="o">=</span><span class="n">code</span><span class="p">,</span> <span class="n">version</span><span class="o">=</span><span class="n">version</span><span class="p">,</span> <span class="n">name</span><span class="o">=</span><span class="s1">'Suite ID'</span><span class="p">,</span>
+            <span class="p">))</span>
         <span class="k">else</span><span class="p">:</span>
             <span class="n">suite_id</span> <span class="o">=</span> <span class="p">[</span><span class="bp">self</span><span class="o">.</span><span class="n">_make_index</span><span class="p">(</span><span class="n">suite</span><span class="p">,</span> <span class="n">Enum_Suite</span><span class="p">,</span> <span class="n">bits</span><span class="o">=</span><span class="mi">16</span><span class="p">,</span> <span class="n">name</span><span class="o">=</span><span class="s1">'suite ID'</span><span class="p">,</span>
                                          <span class="n">alias</span><span class="o">=</span><span class="sa">f</span><span class="s1">'HIPv</span><span class="si">{</span><span class="n">version</span><span class="si">}</span><span class="s1">'</span><span class="p">)</span>
@@ -5582,15 +5791,30 @@
 <span class="sd">            HIP parameter schema.</span>
 
 <span class="sd">        Raises:</span>
-<span class="sd">            ProtocolError: The parameter is **NOT** supported in HIPv1, or an</span>
-<span class="sd">                entry of ``ciphers`` is a name or does not fit its field.</span>
+<span class="sd">            ProtocolError: The parameter is **NOT** supported in HIPv1, an</span>
+<span class="sd">                entry of ``ciphers`` is a name or does not fit its field, or</span>
+<span class="sd">                the ``excess`` of ``param`` is not bytes, or not whole Cipher</span>
+<span class="sd">                IDs past six.</span>
+
+<span class="sd">        Note:</span>
+<span class="sd">            More than six Cipher IDs are not refused here but by</span>
+<span class="sd">            :meth:`_read_param_hip_cipher`, so that a rebuild of parsed data</span>
+<span class="sd">            writes them back.</span>
+
+<span class="sd">        .. versionchanged:: 1.10.0</span>
+
+<span class="sd">           Writes the ``excess`` of ``param`` back after its ``cipher_id``</span>
+<span class="sd">           (:issue:`3413`).</span>
 
 <span class="sd">        """</span>
         <span class="k">if</span> <span class="n">version</span> <span class="o">==</span> <span class="mi">1</span><span class="p">:</span>
             <span class="k">raise</span> <span class="n">ProtocolError</span><span class="p">(</span><span class="sa">f</span><span class="s1">'HIPv</span><span class="si">{</span><span class="n">version</span><span class="si">}</span><span class="s1">: [ParamNo </span><span class="si">{</span><span class="n">code</span><span class="si">}</span><span class="s1">] invalid parameter'</span><span class="p">)</span>
 
         <span class="k">if</span> <span class="n">param</span> <span class="ow">is</span> <span class="ow">not</span> <span class="kc">None</span><span class="p">:</span>
-            <span class="n">cipher_id</span> <span class="o">=</span> <span class="n">cast</span><span class="p">(</span><span class="s1">'list[Enum_Cipher]'</span><span class="p">,</span> <span class="n">param</span><span class="o">.</span><span class="n">cipher_id</span><span class="p">)</span>
+            <span class="n">cipher_id</span> <span class="o">=</span> <span class="n">cast</span><span class="p">(</span><span class="s1">'list[Enum_Cipher]'</span><span class="p">,</span> <span class="bp">self</span><span class="o">.</span><span class="n">_make_id_list</span><span class="p">(</span>
+                <span class="n">param</span><span class="o">.</span><span class="n">cipher_id</span><span class="p">,</span> <span class="nb">getattr</span><span class="p">(</span><span class="n">param</span><span class="p">,</span> <span class="s1">'excess'</span><span class="p">,</span> <span class="sa">b</span><span class="s1">''</span><span class="p">),</span> <span class="n">Enum_Cipher</span><span class="p">,</span>
+                <span class="n">code</span><span class="o">=</span><span class="n">code</span><span class="p">,</span> <span class="n">version</span><span class="o">=</span><span class="n">version</span><span class="p">,</span> <span class="n">name</span><span class="o">=</span><span class="s1">'Cipher ID'</span><span class="p">,</span>
+            <span class="p">))</span>
         <span class="k">else</span><span class="p">:</span>
             <span class="n">cipher_id</span> <span class="o">=</span> <span class="p">[</span><span class="bp">self</span><span class="o">.</span><span class="n">_make_index</span><span class="p">(</span><span class="n">cipher</span><span class="p">,</span> <span class="n">Enum_Cipher</span><span class="p">,</span> <span class="n">bits</span><span class="o">=</span><span class="mi">16</span><span class="p">,</span> <span class="n">name</span><span class="o">=</span><span class="s1">'cipher ID'</span><span class="p">,</span>
                                           <span class="n">alias</span><span class="o">=</span><span class="sa">f</span><span class="s1">'HIPv</span><span class="si">{</span><span class="n">version</span><span class="si">}</span><span class="s1">'</span><span class="p">)</span>
@@ -5625,12 +5849,26 @@
 
 <span class="sd">        Raises:</span>
 <span class="sd">            ProtocolError: If an entry of ``modes`` is a name or does not fit</span>
-<span class="sd">                its field, or ``reserved`` is not two octets.</span>
+<span class="sd">                its field, ``reserved`` is not two octets, or the ``excess`` of</span>
+<span class="sd">                ``param`` is not bytes, or not whole Mode IDs past six.</span>
+
+<span class="sd">        Note:</span>
+<span class="sd">            More than six Mode IDs are not refused here but by</span>
+<span class="sd">            :meth:`_read_param_nat_traversal_mode`, so that a rebuild of parsed</span>
+<span class="sd">            data writes them back.</span>
+
+<span class="sd">        .. versionchanged:: 1.10.0</span>
+
+<span class="sd">           Writes the ``excess`` of ``param`` back after its ``mode_id``</span>
+<span class="sd">           (:issue:`3420`).</span>
 
 <span class="sd">        """</span>
         <span class="k">if</span> <span class="n">param</span> <span class="ow">is</span> <span class="ow">not</span> <span class="kc">None</span><span class="p">:</span>
             <span class="n">reserved</span> <span class="o">=</span> <span class="nb">getattr</span><span class="p">(</span><span class="n">param</span><span class="p">,</span> <span class="s1">'reserved'</span><span class="p">,</span> <span class="sa">b</span><span class="s1">'</span><span class="se">\x00\x00</span><span class="s1">'</span><span class="p">)</span>
-            <span class="n">mode_id</span> <span class="o">=</span> <span class="n">cast</span><span class="p">(</span><span class="s1">'list[Enum_NATTraversal]'</span><span class="p">,</span> <span class="n">param</span><span class="o">.</span><span class="n">mode_id</span><span class="p">)</span>
+            <span class="n">mode_id</span> <span class="o">=</span> <span class="n">cast</span><span class="p">(</span><span class="s1">'list[Enum_NATTraversal]'</span><span class="p">,</span> <span class="bp">self</span><span class="o">.</span><span class="n">_make_id_list</span><span class="p">(</span>
+                <span class="n">param</span><span class="o">.</span><span class="n">mode_id</span><span class="p">,</span> <span class="nb">getattr</span><span class="p">(</span><span class="n">param</span><span class="p">,</span> <span class="s1">'excess'</span><span class="p">,</span> <span class="sa">b</span><span class="s1">''</span><span class="p">),</span> <span class="n">Enum_NATTraversal</span><span class="p">,</span>
+                <span class="n">code</span><span class="o">=</span><span class="n">code</span><span class="p">,</span> <span class="n">version</span><span class="o">=</span><span class="n">version</span><span class="p">,</span> <span class="n">name</span><span class="o">=</span><span class="s1">'Mode ID'</span><span class="p">,</span>
+            <span class="p">))</span>
         <span class="k">else</span><span class="p">:</span>
             <span class="n">mode_id</span> <span class="o">=</span> <span class="p">[</span><span class="bp">self</span><span class="o">.</span><span class="n">_make_index</span><span class="p">(</span><span class="n">mode</span><span class="p">,</span> <span class="n">Enum_NATTraversal</span><span class="p">,</span> <span class="n">bits</span><span class="o">=</span><span class="mi">16</span><span class="p">,</span> <span class="n">name</span><span class="o">=</span><span class="s1">'mode ID'</span><span class="p">,</span>
                                         <span class="n">alias</span><span class="o">=</span><span class="sa">f</span><span class="s1">'HIPv</span><span class="si">{</span><span class="n">version</span><span class="si">}</span><span class="s1">'</span><span class="p">)</span>
@@ -6408,6 +6646,11 @@
 <span class="sd">        Raises:</span>
 <span class="sd">            ProtocolError: If an entry of ``suites`` is a name or does not fit</span>
 <span class="sd">                its field, or ``reserved`` is not two octets.</span>
+
+<span class="sd">        Note:</span>
+<span class="sd">            More than six Suite IDs are not refused here but by</span>
+<span class="sd">            :meth:`_read_param_esp_transform`, so that a rebuild of parsed data</span>
+<span class="sd">            writes them back.</span>
 
 <span class="sd">        """</span>
         <span class="k">if</span> <span class="n">param</span> <span class="ow">is</span> <span class="ow">not</span> <span class="kc">None</span><span class="p">:</span>
@@ -7592,26 +7835,123 @@
                                 <span class="sa">f</span><span class="s1">'</span><span class="si">{</span><span class="n">id_len</span><span class="si">}</span><span class="s1"> octets cannot hold </span><span class="si">{</span><span class="n">identifier</span><span class="si">!r}</span><span class="s1">'</span><span class="p">)</span>
         <span class="k">return</span> <span class="n">id_len</span>
 
+    <span class="nd">@staticmethod</span>
+    <span class="k">def</span><span class="w"> </span><span class="nf">_read_id_list</span><span class="p">(</span><span class="n">ids</span><span class="p">:</span> <span class="s1">'list[Any]'</span><span class="p">,</span> <span class="o">*</span><span class="p">,</span> <span class="n">code</span><span class="p">:</span> <span class="s1">'Enum_Parameter'</span><span class="p">,</span> <span class="n">version</span><span class="p">:</span> <span class="s1">'int'</span><span class="p">,</span> <span class="n">name</span><span class="p">:</span> <span class="s1">'str'</span><span class="p">,</span>
+                      <span class="n">drop</span><span class="p">:</span> <span class="s1">'bool'</span> <span class="o">=</span> <span class="kc">True</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="s1">'tuple[tuple[Any, ...], bytes]'</span><span class="p">:</span>
+<span class="w">        </span><span class="sd">"""Read the IDs of a list whose sender sends at most six.</span>
+
+<span class="sd">        A sender of a ``HIP_CIPHER`` (:rfc:`7401#section-5.2.8`), a</span>
+<span class="sd">        ``HIP_TRANSFORM`` (:rfc:`5201#section-5.2.7`), a</span>
+<span class="sd">        ``NAT_TRAVERSAL_MODE`` (:rfc:`5770#section-5.4`) or an</span>
+<span class="sd">        ``ESP_TRANSFORM`` (:rfc:`7402#section-5.1.2`) sends at most six IDs.</span>
+<span class="sd">        A recipient of the first three accepts the first six and drops the</span>
+<span class="sd">        rest, and one of an ``ESP_TRANSFORM`` handles them all.</span>
+
+<span class="sd">        Args:</span>
+<span class="sd">            ids: every ID the parameter's ``Length`` holds</span>
+<span class="sd">            code: parameter code</span>
+<span class="sd">            version: HIP protocol version</span>
+<span class="sd">            name: what one ID is called, as ``'Cipher ID'``</span>
+<span class="sd">            drop: whether a recipient drops the IDs past the sixth</span>
+
+<span class="sd">        Returns:</span>
+<span class="sd">            The IDs kept, the first six where a recipient drops the rest, unless</span>
+<span class="sd">            :data:`~pcapkit.utilities.config.MIMIC` is ``'wireshark'``, and the</span>
+<span class="sd">            octets of the IDs past them, empty where none is dropped.</span>
+
+<span class="sd">        Raises:</span>
+<span class="sd">            ProtocolError: If, on a construction, ``ids`` holds more than six,</span>
+<span class="sd">                unless :data:`~pcapkit.utilities.config.MIMIC` names an engine</span>
+<span class="sd">                that accepts it.</span>
+
+<span class="sd">        Warns:</span>
+<span class="sd">            ProtocolWarning: If, on a parse or a rebuild, ``ids`` holds more</span>
+<span class="sd">                than six, unless :data:`~pcapkit.utilities.config.MIMIC` names</span>
+<span class="sd">                an engine that accepts it.</span>
+
+<span class="sd">        .. versionadded:: 1.10.0</span>
+
+<span class="sd">        """</span>
+        <span class="n">wireshark</span> <span class="o">=</span> <span class="n">config</span><span class="o">.</span><span class="n">MIMIC</span> <span class="o">==</span> <span class="s1">'wireshark'</span>
+        <span class="k">if</span> <span class="nb">len</span><span class="p">(</span><span class="n">ids</span><span class="p">)</span> <span class="o">&gt;</span> <span class="n">ID_LIST_LIMIT</span><span class="p">:</span>
+            <span class="c1"># NOTE: Wireshark's ``dissect_hip_tlv`` lists every ID a Length holds, and counts none.</span>
+            <span class="n">nonconforming</span><span class="p">(</span><span class="sa">f</span><span class="s1">'HIPv</span><span class="si">{</span><span class="n">version</span><span class="si">}</span><span class="s1">: [ParamNo </span><span class="si">{</span><span class="n">code</span><span class="si">}</span><span class="s1">] invalid format: </span><span class="si">{</span><span class="nb">len</span><span class="p">(</span><span class="n">ids</span><span class="p">)</span><span class="si">}</span><span class="s1"> </span><span class="si">{</span><span class="n">name</span><span class="si">}</span><span class="s1">s, '</span>
+                          <span class="sa">f</span><span class="s1">'more than </span><span class="si">{</span><span class="n">ID_LIST_LIMIT</span><span class="si">}</span><span class="s1">'</span><span class="p">,</span> <span class="n">mimic</span><span class="o">=</span><span class="s1">'accept'</span> <span class="k">if</span> <span class="n">wireshark</span> <span class="k">else</span> <span class="kc">None</span><span class="p">)</span>
+        <span class="k">if</span> <span class="ow">not</span> <span class="n">drop</span> <span class="ow">or</span> <span class="n">wireshark</span><span class="p">:</span>
+            <span class="k">return</span> <span class="nb">tuple</span><span class="p">(</span><span class="n">ids</span><span class="p">),</span> <span class="sa">b</span><span class="s1">''</span>
+        <span class="k">return</span> <span class="p">(</span><span class="nb">tuple</span><span class="p">(</span><span class="n">ids</span><span class="p">[:</span><span class="n">ID_LIST_LIMIT</span><span class="p">]),</span>
+                <span class="sa">b</span><span class="s1">''</span><span class="o">.</span><span class="n">join</span><span class="p">(</span><span class="nb">int</span><span class="p">(</span><span class="n">item</span><span class="p">)</span><span class="o">.</span><span class="n">to_bytes</span><span class="p">(</span><span class="mi">2</span><span class="p">,</span> <span class="s1">'big'</span><span class="p">)</span> <span class="k">for</span> <span class="n">item</span> <span class="ow">in</span> <span class="n">ids</span><span class="p">[</span><span class="n">ID_LIST_LIMIT</span><span class="p">:]))</span>
+
+    <span class="nd">@staticmethod</span>
+    <span class="k">def</span><span class="w"> </span><span class="nf">_make_id_list</span><span class="p">(</span><span class="n">ids</span><span class="p">:</span> <span class="s1">'tuple[Any, ...]'</span><span class="p">,</span> <span class="n">excess</span><span class="p">:</span> <span class="s1">'Any'</span><span class="p">,</span> <span class="n">namespace</span><span class="p">:</span> <span class="s1">'Callable[[int], Any]'</span><span class="p">,</span> <span class="o">*</span><span class="p">,</span>
+                      <span class="n">code</span><span class="p">:</span> <span class="s1">'Enum_Parameter'</span><span class="p">,</span> <span class="n">version</span><span class="p">:</span> <span class="s1">'int'</span><span class="p">,</span> <span class="n">name</span><span class="p">:</span> <span class="s1">'str'</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="s1">'tuple[Any, ...]'</span><span class="p">:</span>
+<span class="w">        </span><span class="sd">"""Make the IDs of a list whose sender sends at most six, from parsed data.</span>
+
+<span class="sd">        Args:</span>
+<span class="sd">            ids: the IDs :meth:`_read_id_list` kept</span>
+<span class="sd">            excess: the octets of the IDs past the sixth, which it kept as the</span>
+<span class="sd">                parameter's ``excess``</span>
+<span class="sd">            namespace: the enumeration of an ID</span>
+<span class="sd">            code: parameter code</span>
+<span class="sd">            version: HIP protocol version</span>
+<span class="sd">            name: what one ID is called, as ``'Cipher ID'``</span>
+
+<span class="sd">        Returns:</span>
+<span class="sd">            ``ids``, then each ID of ``excess``.</span>
+
+<span class="sd">        Raises:</span>
+<span class="sd">            ProtocolError: If ``excess`` is not bytes, or not whole IDs past six.</span>
+
+<span class="sd">        .. versionadded:: 1.10.0</span>
+
+<span class="sd">        """</span>
+        <span class="k">if</span> <span class="ow">not</span> <span class="nb">isinstance</span><span class="p">(</span><span class="n">excess</span><span class="p">,</span> <span class="p">(</span><span class="nb">bytes</span><span class="p">,</span> <span class="nb">bytearray</span><span class="p">)):</span>
+            <span class="k">raise</span> <span class="n">ProtocolError</span><span class="p">(</span><span class="sa">f</span><span class="s1">'HIPv</span><span class="si">{</span><span class="n">version</span><span class="si">}</span><span class="s1">: [ParamNo </span><span class="si">{</span><span class="n">code</span><span class="si">}</span><span class="s1">] invalid excess: '</span>
+                                <span class="sa">f</span><span class="s1">'must be bytes, not </span><span class="si">{</span><span class="n">excess</span><span class="si">!r}</span><span class="s1">'</span><span class="p">)</span>
+        <span class="k">if</span> <span class="n">excess</span> <span class="ow">and</span> <span class="p">(</span><span class="nb">len</span><span class="p">(</span><span class="n">excess</span><span class="p">)</span> <span class="o">%</span> <span class="mi">2</span> <span class="ow">or</span> <span class="nb">len</span><span class="p">(</span><span class="n">ids</span><span class="p">)</span> <span class="o">!=</span> <span class="n">ID_LIST_LIMIT</span><span class="p">):</span>
+            <span class="k">raise</span> <span class="n">ProtocolError</span><span class="p">(</span><span class="sa">f</span><span class="s1">'HIPv</span><span class="si">{</span><span class="n">version</span><span class="si">}</span><span class="s1">: [ParamNo </span><span class="si">{</span><span class="n">code</span><span class="si">}</span><span class="s1">] invalid excess: must be whole </span><span class="si">{</span><span class="n">name</span><span class="si">}</span><span class="s1">s '</span>
+                                <span class="sa">f</span><span class="s1">'past </span><span class="si">{</span><span class="n">ID_LIST_LIMIT</span><span class="si">}</span><span class="s1">, not </span><span class="si">{</span><span class="nb">len</span><span class="p">(</span><span class="n">excess</span><span class="p">)</span><span class="si">}</span><span class="s1"> octet(s) past </span><span class="si">{</span><span class="nb">len</span><span class="p">(</span><span class="n">ids</span><span class="p">)</span><span class="si">}</span><span class="s1">'</span><span class="p">)</span>
+        <span class="k">return</span> <span class="p">(</span><span class="o">*</span><span class="n">ids</span><span class="p">,</span> <span class="o">*</span><span class="p">(</span><span class="n">namespace</span><span class="p">(</span><span class="nb">int</span><span class="o">.</span><span class="n">from_bytes</span><span class="p">(</span><span class="n">excess</span><span class="p">[</span><span class="n">index</span><span class="p">:</span><span class="n">index</span> <span class="o">+</span> <span class="mi">2</span><span class="p">],</span> <span class="s1">'big'</span><span class="p">))</span>
+                        <span class="k">for</span> <span class="n">index</span> <span class="ow">in</span> <span class="nb">range</span><span class="p">(</span><span class="mi">0</span><span class="p">,</span> <span class="nb">len</span><span class="p">(</span><span class="n">excess</span><span class="p">),</span> <span class="mi">2</span><span class="p">)))</span>
+
 <div class="viewcode-block" id="HIP._verify_hip_mac">
 <a class="viewcode-back" href="../../../../../pcapkit/protocols/internet/hip.html#pcapkit.protocols.internet.hip.protocol.HIP._verify_hip_mac">[docs]</a>
     <span class="k">def</span><span class="w"> </span><span class="nf">_verify_hip_mac</span><span class="p">(</span><span class="bp">self</span><span class="p">,</span> <span class="n">hip</span><span class="p">:</span> <span class="s1">'Data_HIP'</span><span class="p">,</span>
-                        <span class="n">param</span><span class="p">:</span> <span class="s1">'Data_HIPMACParameter | Data_HIPMAC2Parameter'</span><span class="p">,</span> <span class="n">offset</span><span class="p">:</span> <span class="s1">'int'</span><span class="p">,</span>
+                        <span class="n">param</span><span class="p">:</span> <span class="s1">'Data_HIPMACParameter | Data_HIPMAC2Parameter | Data_RVSHMACParameter | Data_RelayHMACParameter'</span><span class="p">,</span>  <span class="c1"># pylint: disable=line-too-long</span>
+                        <span class="n">offset</span><span class="p">:</span> <span class="s1">'int'</span><span class="p">,</span>
                         <span class="n">context</span><span class="p">:</span> <span class="s1">'HIPContext'</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="s1">'tuple[HIPAuthStatus, Optional[str]]'</span><span class="p">:</span>
-<span class="w">        </span><span class="sd">"""Verify a ``HIP_MAC`` or ``HIP_MAC_2`` parameter (:rfc:`7401#section-6.4.1`).</span>
+<span class="w">        </span><span class="sd">"""Verify a ``HIP_MAC``, ``HIP_MAC_2``, ``RVS_HMAC`` or ``RELAY_HMAC`` parameter.</span>
+
+<span class="sd">        Each covers the header and the parameters before it, as :meth:`_auth_scope`</span>
+<span class="sd">        builds them, and ``HIP_MAC_2`` the Responder's ``HOST_ID`` after them</span>
+<span class="sd">        (:rfc:`7401#section-6.4.1`). ``RVS_HMAC`` (:rfc:`8004#section-4.2.1`) and</span>
+<span class="sd">        ``RELAY_HMAC`` (:rfc:`9028#section-5.8`) are ``HIP_MAC`` under another type</span>
+<span class="sd">        and key.</span>
 
 <span class="sd">        Args:</span>
 <span class="sd">            hip: Parsed header.</span>
 <span class="sd">            param: The parameter.</span>
 <span class="sd">            offset: Its offset in the header.</span>
-<span class="sd">            context: The keys to verify with: the association of the packet's HITs,</span>
-<span class="sd">                and for ``HIP_MAC_2`` the Host Identity of its sender, the Responder.</span>
+<span class="sd">            context: The keys to verify with: for ``RVS_HMAC`` and ``RELAY_HMAC`` each</span>
+<span class="sd">                registration the packet may flow through, of a Registration Type</span>
+<span class="sd">                :data:`~pcapkit.protocols.internet.hip.const.REGISTRATION_HMAC` lists;</span>
+<span class="sd">                otherwise the association of the packet's HITs, and for</span>
+<span class="sd">                ``HIP_MAC_2`` the Host Identity of its sender, the Responder.</span>
 
 <span class="sd">        Returns:</span>
-<span class="sd">            The outcome, and why it warns, if it does.</span>
+<span class="sd">            The outcome, and why it warns, if it does: :attr:`~HIPAuthStatus.VALID`</span>
+<span class="sd">            if any of the keys verifies the HMAC, and :attr:`~HIPAuthStatus.INVALID`</span>
+<span class="sd">            if none does.</span>
 
 <span class="sd">        """</span>
-        <span class="n">association</span> <span class="o">=</span> <span class="n">context</span><span class="o">.</span><span class="n">match_association</span><span class="p">(</span><span class="n">hip</span><span class="o">.</span><span class="n">shit</span><span class="p">,</span> <span class="n">hip</span><span class="o">.</span><span class="n">rhit</span><span class="p">)</span>
-        <span class="k">if</span> <span class="n">association</span> <span class="ow">is</span> <span class="kc">None</span><span class="p">:</span>
+        <span class="k">if</span> <span class="nb">isinstance</span><span class="p">(</span><span class="n">param</span><span class="p">,</span> <span class="p">(</span><span class="n">Data_RVSHMACParameter</span><span class="p">,</span> <span class="n">Data_RelayHMACParameter</span><span class="p">)):</span>
+            <span class="n">keys</span> <span class="o">=</span> <span class="n">context</span><span class="o">.</span><span class="n">match_registrations</span><span class="p">(</span>
+                <span class="n">hip</span><span class="o">.</span><span class="n">shit</span><span class="p">,</span> <span class="n">hip</span><span class="o">.</span><span class="n">rhit</span><span class="p">,</span> <span class="n">reg_type</span><span class="o">=</span><span class="n">REGISTRATION_HMAC</span><span class="p">[</span><span class="n">param</span><span class="o">.</span><span class="n">type</span><span class="p">],</span>
+            <span class="p">)</span>  <span class="c1"># type: tuple[HIPAssociation | HIPRegistration, ...]</span>
+        <span class="k">else</span><span class="p">:</span>
+            <span class="n">association</span> <span class="o">=</span> <span class="n">context</span><span class="o">.</span><span class="n">match_association</span><span class="p">(</span><span class="n">hip</span><span class="o">.</span><span class="n">shit</span><span class="p">,</span> <span class="n">hip</span><span class="o">.</span><span class="n">rhit</span><span class="p">)</span>
+            <span class="n">keys</span> <span class="o">=</span> <span class="p">()</span> <span class="k">if</span> <span class="n">association</span> <span class="ow">is</span> <span class="kc">None</span> <span class="k">else</span> <span class="p">(</span><span class="n">association</span><span class="p">,)</span>
+        <span class="k">if</span> <span class="ow">not</span> <span class="n">keys</span><span class="p">:</span>
             <span class="k">return</span> <span class="n">HIPAuthStatus</span><span class="o">.</span><span class="n">NO_KEY</span><span class="p">,</span> <span class="kc">None</span>
 
         <span class="n">host_id</span> <span class="o">=</span> <span class="sa">b</span><span class="s1">''</span>
@@ -7627,8 +7967,13 @@
         <span class="n">scope</span> <span class="o">=</span> <span class="bp">self</span><span class="o">.</span><span class="n">_auth_scope</span><span class="p">(</span><span class="n">offset</span><span class="p">,</span> <span class="n">host_id</span><span class="p">)</span>
         <span class="k">if</span> <span class="n">scope</span> <span class="ow">is</span> <span class="kc">None</span><span class="p">:</span>
             <span class="k">return</span> <span class="n">HIPAuthStatus</span><span class="o">.</span><span class="n">INVALID</span><span class="p">,</span> <span class="s1">'the Header Length cannot count what the HMAC covers'</span>
-        <span class="k">if</span> <span class="n">compare_digest</span><span class="p">(</span><span class="n">association</span><span class="o">.</span><span class="n">compute_hmac</span><span class="p">(</span><span class="n">hip</span><span class="o">.</span><span class="n">shit</span><span class="p">,</span> <span class="n">scope</span><span class="p">),</span> <span class="n">param</span><span class="o">.</span><span class="n">hmac</span><span class="p">):</span>
-            <span class="k">return</span> <span class="n">HIPAuthStatus</span><span class="o">.</span><span class="n">VALID</span><span class="p">,</span> <span class="kc">None</span>
+        <span class="k">for</span> <span class="n">key</span> <span class="ow">in</span> <span class="n">keys</span><span class="p">:</span>
+            <span class="k">if</span> <span class="nb">isinstance</span><span class="p">(</span><span class="n">key</span><span class="p">,</span> <span class="n">HIPRegistration</span><span class="p">):</span>
+                <span class="n">digest</span> <span class="o">=</span> <span class="n">key</span><span class="o">.</span><span class="n">compute_hmac</span><span class="p">(</span><span class="n">hip</span><span class="o">.</span><span class="n">shit</span><span class="p">,</span> <span class="n">hip</span><span class="o">.</span><span class="n">rhit</span><span class="p">,</span> <span class="n">scope</span><span class="p">)</span>
+            <span class="k">else</span><span class="p">:</span>
+                <span class="n">digest</span> <span class="o">=</span> <span class="n">key</span><span class="o">.</span><span class="n">compute_hmac</span><span class="p">(</span><span class="n">hip</span><span class="o">.</span><span class="n">shit</span><span class="p">,</span> <span class="n">scope</span><span class="p">)</span>
+            <span class="k">if</span> <span class="n">compare_digest</span><span class="p">(</span><span class="n">digest</span><span class="p">,</span> <span class="n">param</span><span class="o">.</span><span class="n">hmac</span><span class="p">):</span>
+                <span class="k">return</span> <span class="n">HIPAuthStatus</span><span class="o">.</span><span class="n">VALID</span><span class="p">,</span> <span class="kc">None</span>
         <span class="k">return</span> <span class="n">HIPAuthStatus</span><span class="o">.</span><span class="n">INVALID</span><span class="p">,</span> <span class="s1">'the HMAC does not verify'</span></div>
 
 
@@ -7721,7 +8066,27 @@
             <span class="n">status</span> <span class="o">=</span> <span class="n">verify_checksum</span><span class="p">(</span><span class="bp">self</span><span class="o">.</span><span class="n">alias</span><span class="p">,</span> <span class="bp">self</span><span class="o">.</span><span class="n">_data</span><span class="p">,</span> <span class="bp">self</span><span class="o">.</span><span class="n">_info</span><span class="o">.</span><span class="n">chksum</span><span class="p">,</span> <span class="n">length</span><span class="o">=</span><span class="bp">self</span><span class="o">.</span><span class="n">length</span><span class="p">,</span>
                                      <span class="n">prefix</span><span class="o">=</span><span class="n">_PSEUDO_HEADER</span><span class="o">.</span><span class="n">klass</span><span class="p">(</span><span class="n">pseudo</span><span class="p">,</span> <span class="bp">self</span><span class="o">.</span><span class="n">length</span><span class="p">))</span>
         <span class="bp">self</span><span class="o">.</span><span class="n">_info</span><span class="o">.</span><span class="n">__update__</span><span class="p">(</span><span class="n">checksum_status</span><span class="o">=</span><span class="n">status</span><span class="p">)</span></div>
-</div>
+
+
+    <span class="k">def</span><span class="w"> </span><span class="nf">_reread_param</span><span class="p">(</span><span class="bp">self</span><span class="p">,</span> <span class="n">octets</span><span class="p">:</span> <span class="s1">'bytes'</span><span class="p">,</span> <span class="o">*</span><span class="p">,</span> <span class="n">version</span><span class="p">:</span> <span class="s1">'int'</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="s1">'Optional[Data_Parameter]'</span><span class="p">:</span>
+<span class="w">        </span><span class="sd">"""Read the octets of one parameter as an I1 packet holding them alone reads them.</span>
+
+<span class="sd">        Args:</span>
+<span class="sd">            octets: Octets of the parameter.</span>
+<span class="sd">            version: HIP protocol version.</span>
+
+<span class="sd">        Returns:</span>
+<span class="sd">            The first parameter they read as, or :data:`None` where they</span>
+<span class="sd">            read as none.</span>
+
+<span class="sd">        .. versionadded:: 1.10.0</span>
+
+<span class="sd">        """</span>
+        <span class="c1"># NOTE: Written out, as a packet is built from its fields; the next header is No Next Header.</span>
+        <span class="n">area</span> <span class="o">=</span> <span class="n">octets</span> <span class="o">+</span> <span class="nb">bytes</span><span class="p">(</span><span class="n">pad_length</span><span class="p">(</span><span class="nb">len</span><span class="p">(</span><span class="n">octets</span><span class="p">),</span> <span class="mi">8</span><span class="p">))</span>
+        <span class="n">packet</span> <span class="o">=</span> <span class="nb">type</span><span class="p">(</span><span class="bp">self</span><span class="p">)(</span><span class="nb">bytes</span><span class="p">([</span><span class="mi">59</span><span class="p">,</span> <span class="n">octets_to_ext_len</span><span class="p">(</span><span class="mi">40</span> <span class="o">+</span> <span class="nb">len</span><span class="p">(</span><span class="n">area</span><span class="p">)),</span> <span class="mi">1</span><span class="p">,</span> <span class="n">version</span> <span class="o">&lt;&lt;</span> <span class="mi">4</span> <span class="o">|</span> <span class="mi">1</span><span class="p">])</span> <span class="o">+</span> <span class="nb">bytes</span><span class="p">(</span><span class="mi">36</span><span class="p">)</span> <span class="o">+</span> <span class="n">area</span><span class="p">,</span>
+                            <span class="n">extension</span><span class="o">=</span><span class="kc">True</span><span class="p">)</span>
+        <span class="k">return</span> <span class="nb">next</span><span class="p">((</span><span class="n">param</span> <span class="k">for</span> <span class="n">_</span><span class="p">,</span> <span class="n">param</span> <span class="ow">in</span> <span class="n">packet</span><span class="o">.</span><span class="n">info</span><span class="o">.</span><span class="n">parameters</span><span class="o">.</span><span class="n">items</span><span class="p">(</span><span class="n">multi</span><span class="o">=</span><span class="kc">True</span><span class="p">)),</span> <span class="kc">None</span><span class="p">)</span></div>
 
 </pre></div>
         </article>
@@ -7755,7 +8120,7 @@
       
     </aside>
   </div>
-</div><script src="../../../../../_static/documentation_options.js?v=95d4f781"></script>
+</div><script src="../../../../../_static/documentation_options.js?v=8324f129"></script>
     <script src="../../../../../_static/doctools.js?v=fd6eb6e6"></script>
     <script src="../../../../../_static/sphinx_highlight.js?v=6ffebe34"></script>
     <script src="../../../../../_static/scripts/furo.js?v=46bd48cc"></script>

@@ -195,11 +195,11 @@
   <span class="sidebar-brand-text">PyPCAPKit</span>
   
 </a><nav class="sidebar-versions" aria-label="Documentation versions">
-  <p>Version <strong>1.9.1.post1 (stable)</strong></p>
+  <p>Version <strong>1.10.0 (stable)</strong></p>
   <ul>
     <li><span aria-current="page">stable</span></li>
     <li><a href="https://pypcapkit.jarryshaw.me/en/latest/_modules/pcapkit/protocols/transport/sctp/schema.html">latest (develop)</a></li>
-    <li><a href="https://pypcapkit.jarryshaw.me/en/v1.9.1.post1/_modules/pcapkit/protocols/transport/sctp/schema.html">v1.9.1.post1</a></li>
+    <li><a href="https://pypcapkit.jarryshaw.me/en/v1.10.0/_modules/pcapkit/protocols/transport/sctp/schema.html">v1.10.0</a></li>
     <li><a href="../../../../../changelog.html">all releases</a></li>
   </ul>
   <p class="sidebar-versions-note">latest and each release are on Read the Docs</p>
@@ -251,6 +251,8 @@
 <li class="toctree-l3 has-children"><a class="reference internal" href="../../../../../pcapkit/foundation/traceflow/index.html">Flow Tracing</a><input aria-label="Toggle navigation of Flow Tracing" class="toctree-checkbox" id="toctree-checkbox-8" name="toctree-checkbox-8" role="switch" type="checkbox"/><label for="toctree-checkbox-8"><span class="icon"><svg><use href="#svg-arrow-right"></use></svg></span></label><ul>
 <li class="toctree-l4"><a class="reference internal" href="../../../../../pcapkit/foundation/traceflow/traceflow.html">Flow Tracing Base Class</a></li>
 <li class="toctree-l4"><a class="reference internal" href="../../../../../pcapkit/foundation/traceflow/tcp.html">Follow TCP Stream</a></li>
+<li class="toctree-l4"><a class="reference internal" href="../../../../../pcapkit/foundation/traceflow/udp.html">Follow UDP Streams</a></li>
+<li class="toctree-l4"><a class="reference internal" href="../../../../../pcapkit/foundation/traceflow/ip.html">Follow IP Conversations</a></li>
 </ul>
 </li>
 <li class="toctree-l3"><a class="reference internal" href="../../../../../pcapkit/foundation/registry.html">Registry Management</a></li>
@@ -319,6 +321,9 @@
 </li>
 <li class="toctree-l3 has-children"><a class="reference internal" href="../../../../../pcapkit/protocols/application/index.html">Application Layer</a><input aria-label="Toggle navigation of Application Layer" class="toctree-checkbox" id="toctree-checkbox-13" name="toctree-checkbox-13" role="switch" type="checkbox"/><label for="toctree-checkbox-13"><span class="icon"><svg><use href="#svg-arrow-right"></use></svg></span></label><ul>
 <li class="toctree-l4"><a class="reference internal" href="../../../../../pcapkit/protocols/application/application.html">Application Layer Base Protocol</a></li>
+<li class="toctree-l4"><a class="reference internal" href="../../../../../pcapkit/protocols/application/dhcp.html">DHCP - Dynamic Host Configuration Protocol</a></li>
+<li class="toctree-l4"><a class="reference internal" href="../../../../../pcapkit/protocols/application/bootp.html">BOOTP - Bootstrap Protocol</a></li>
+<li class="toctree-l4"><a class="reference internal" href="../../../../../pcapkit/protocols/application/dhcpv4.html">DHCPv4 - Dynamic Host Configuration Protocol</a></li>
 <li class="toctree-l4"><a class="reference internal" href="../../../../../pcapkit/protocols/application/dns.html">DNS - Domain Name System</a></li>
 <li class="toctree-l4"><a class="reference internal" href="../../../../../pcapkit/protocols/application/http.html">HTTP - Hypertext Transfer Protocol</a></li>
 <li class="toctree-l4"><a class="reference internal" href="../../../../../pcapkit/protocols/application/httpv1.html">HTTP/1.* - Hypertext Transfer Protocol</a></li>
@@ -330,8 +335,10 @@
 <li class="toctree-l4"><a class="reference internal" href="../../../../../pcapkit/protocols/application/ospfv1.html">OSPFv1 - Open Shortest Path First Version 1</a></li>
 <li class="toctree-l4"><a class="reference internal" href="../../../../../pcapkit/protocols/application/ospfv2.html">OSPFv2 - Open Shortest Path First Version 2</a></li>
 <li class="toctree-l4"><a class="reference internal" href="../../../../../pcapkit/protocols/application/ospfv3.html">OSPFv3 - Open Shortest Path First Version 3</a></li>
+<li class="toctree-l4"><a class="reference internal" href="../../../../../pcapkit/protocols/application/pop3.html">POP3 - Post Office Protocol - Version 3</a></li>
 <li class="toctree-l4"><a class="reference internal" href="../../../../../pcapkit/protocols/application/rarp.html">RARP - Reverse Address Resolution Protocol</a></li>
 <li class="toctree-l4"><a class="reference internal" href="../../../../../pcapkit/protocols/application/drarp.html">DRARP - Dynamic Reverse Address Resolution Protocol</a></li>
+<li class="toctree-l4"><a class="reference internal" href="../../../../../pcapkit/protocols/application/smtp.html">SMTP - Simple Mail Transfer Protocol</a></li>
 <li class="toctree-l4"><a class="reference internal" href="../../../../../pcapkit/protocols/application/ssl.html">SSL - Secure Sockets Layer</a></li>
 <li class="toctree-l4"><a class="reference internal" href="../../../../../pcapkit/protocols/application/sslv2.html">SSLv2 - Secure Sockets Layer Version 2</a></li>
 <li class="toctree-l4"><a class="reference internal" href="../../../../../pcapkit/protocols/application/tls.html">TLS/SSL - Transport Layer Security</a></li>
@@ -361,7 +368,9 @@
 <li class="toctree-l3"><a class="reference internal" href="../../../../../pcapkit/utilities/chardet.html">Character Set Detection</a></li>
 <li class="toctree-l3"><a class="reference internal" href="../../../../../pcapkit/utilities/datetime.html">Timestamp Conversion</a></li>
 <li class="toctree-l3"><a class="reference internal" href="../../../../../pcapkit/utilities/seqnum.html">Sequence Number Arithmetic</a></li>
+<li class="toctree-l3"><a class="reference internal" href="../../../../../pcapkit/utilities/lines.html">Text Protocol Lines</a></li>
 <li class="toctree-l3"><a class="reference internal" href="../../../../../pcapkit/utilities/pickle.html">Pickle Reductions</a></li>
+<li class="toctree-l3"><a class="reference internal" href="../../../../../pcapkit/utilities/conformance.html">Format and Value Rules</a></li>
 <li class="toctree-l3"><a class="reference internal" href="../../../../../pcapkit/utilities/contextvars.html">Shared Context Variables</a></li>
 <li class="toctree-l3"><a class="reference internal" href="../../../../../pcapkit/utilities/importlib.html">Lazy Imports</a></li>
 <li class="toctree-l3"><a class="reference internal" href="../../../../../pcapkit/utilities/inspect.html">Abstract Classes</a></li>
@@ -401,7 +410,9 @@
 <li class="toctree-l3"><a class="reference internal" href="../../../../../pcapkit/corekit/registry.html">Registry Helpers</a></li>
 <li class="toctree-l3 has-children"><a class="reference internal" href="../../../../../pcapkit/corekit/schema/index.html">Schema Helpers</a><input aria-label="Toggle navigation of Schema Helpers" class="toctree-checkbox" id="toctree-checkbox-20" name="toctree-checkbox-20" role="switch" type="checkbox"/><label for="toctree-checkbox-20"><span class="icon"><svg><use href="#svg-arrow-right"></use></svg></span></label><ul>
 <li class="toctree-l4"><a class="reference internal" href="../../../../../pcapkit/corekit/schema/byteorder.html">Byte-Order Helpers</a></li>
+<li class="toctree-l4"><a class="reference internal" href="../../../../../pcapkit/corekit/schema/declared_length.html">Options Read by Their Length</a></li>
 <li class="toctree-l4"><a class="reference internal" href="../../../../../pcapkit/corekit/schema/domain_name.html">Domain Name Codec</a></li>
+<li class="toctree-l4"><a class="reference internal" href="../../../../../pcapkit/corekit/schema/entries.html">Whole List Entries</a></li>
 <li class="toctree-l4"><a class="reference internal" href="../../../../../pcapkit/corekit/schema/ext_len.html">Extension-Header Length</a></li>
 <li class="toctree-l4"><a class="reference internal" href="../../../../../pcapkit/corekit/schema/ipaddress.html">IP Address Conversion</a></li>
 <li class="toctree-l4"><a class="reference internal" href="../../../../../pcapkit/corekit/schema/jumbogram.html">Jumbo Payload Lookup</a></li>
@@ -448,12 +459,15 @@
 <li class="toctree-l3"><a class="reference internal" href="../../../../../pcapkit/const/dccp.html"><code class="xref py py-class docutils literal notranslate"><span class="pre">DCCP</span></code> Constant Enumerations</a></li>
 <li class="toctree-l3"><a class="reference internal" href="../../../../../pcapkit/const/sctp.html"><code class="xref py py-class docutils literal notranslate"><span class="pre">SCTP</span></code> Constant Enumerations</a></li>
 <li class="toctree-l3"><a class="reference internal" href="../../../../../pcapkit/const/tcp.html"><code class="xref py py-class docutils literal notranslate"><span class="pre">TCP</span></code> Constant Enumerations</a></li>
+<li class="toctree-l3"><a class="reference internal" href="../../../../../pcapkit/const/dhcp.html"><code class="xref py py-class docutils literal notranslate"><span class="pre">DHCP</span></code> Constant Enumerations</a></li>
 <li class="toctree-l3"><a class="reference internal" href="../../../../../pcapkit/const/dns.html"><code class="xref py py-class docutils literal notranslate"><span class="pre">DNS</span></code> Constant Enumerations</a></li>
 <li class="toctree-l3"><a class="reference internal" href="../../../../../pcapkit/const/ftp.html"><code class="xref py py-class docutils literal notranslate"><span class="pre">FTP</span></code> Constant Enumerations</a></li>
 <li class="toctree-l3"><a class="reference internal" href="../../../../../pcapkit/const/http.html"><code class="xref py py-class docutils literal notranslate"><span class="pre">HTTP</span></code> Constant Enumerations</a></li>
 <li class="toctree-l3"><a class="reference internal" href="../../../../../pcapkit/const/ngap.html"><code class="xref py py-class docutils literal notranslate"><span class="pre">NGAP</span></code> Constant Enumerations</a></li>
 <li class="toctree-l3"><a class="reference internal" href="../../../../../pcapkit/const/ospf.html"><code class="xref py py-class docutils literal notranslate"><span class="pre">OSPF</span></code> Constant Enumerations</a></li>
 <li class="toctree-l3"><a class="reference internal" href="../../../../../pcapkit/const/ospfv1.html"><code class="xref py py-class docutils literal notranslate"><span class="pre">OSPFv1</span></code> Constant Enumerations</a></li>
+<li class="toctree-l3"><a class="reference internal" href="../../../../../pcapkit/const/pop3.html"><code class="xref py py-class docutils literal notranslate"><span class="pre">POP3</span></code> Constant Enumerations</a></li>
+<li class="toctree-l3"><a class="reference internal" href="../../../../../pcapkit/const/smtp.html"><code class="xref py py-class docutils literal notranslate"><span class="pre">SMTP</span></code> Constant Enumerations</a></li>
 <li class="toctree-l3"><a class="reference internal" href="../../../../../pcapkit/const/sslv2.html"><code class="xref py py-class docutils literal notranslate"><span class="pre">SSLv2</span></code> Constant Enumerations</a></li>
 <li class="toctree-l3"><a class="reference internal" href="../../../../../pcapkit/const/stp.html"><code class="xref py py-class docutils literal notranslate"><span class="pre">STP</span></code> Constant Enumerations</a></li>
 <li class="toctree-l3"><a class="reference internal" href="../../../../../pcapkit/const/tls.html"><code class="xref py py-class docutils literal notranslate"><span class="pre">SSL</span></code> Constant Enumerations</a></li>
@@ -484,12 +498,15 @@
 <li class="toctree-l3"><a class="reference internal" href="../../../../../pcapkit/vendor/dccp.html"><code class="xref py py-class docutils literal notranslate"><span class="pre">DCCP</span></code> Vendor Crawlers</a></li>
 <li class="toctree-l3"><a class="reference internal" href="../../../../../pcapkit/vendor/sctp.html"><code class="xref py py-class docutils literal notranslate"><span class="pre">SCTP</span></code> Vendor Crawlers</a></li>
 <li class="toctree-l3"><a class="reference internal" href="../../../../../pcapkit/vendor/tcp.html"><code class="xref py py-class docutils literal notranslate"><span class="pre">TCP</span></code> Vendor Crawlers</a></li>
+<li class="toctree-l3"><a class="reference internal" href="../../../../../pcapkit/vendor/dhcp.html"><code class="xref py py-class docutils literal notranslate"><span class="pre">DHCP</span></code> Vendor Crawlers</a></li>
 <li class="toctree-l3"><a class="reference internal" href="../../../../../pcapkit/vendor/dns.html"><code class="xref py py-class docutils literal notranslate"><span class="pre">DNS</span></code> Vendor Crawlers</a></li>
 <li class="toctree-l3"><a class="reference internal" href="../../../../../pcapkit/vendor/ftp.html"><code class="xref py py-class docutils literal notranslate"><span class="pre">FTP</span></code> Vendor Crawlers</a></li>
 <li class="toctree-l3"><a class="reference internal" href="../../../../../pcapkit/vendor/http.html"><code class="xref py py-class docutils literal notranslate"><span class="pre">HTTP</span></code> Vendor Crawler</a></li>
 <li class="toctree-l3"><a class="reference internal" href="../../../../../pcapkit/vendor/ngap.html"><code class="xref py py-class docutils literal notranslate"><span class="pre">NGAP</span></code> Vendor Crawlers</a></li>
 <li class="toctree-l3"><a class="reference internal" href="../../../../../pcapkit/vendor/ospf.html"><code class="xref py py-class docutils literal notranslate"><span class="pre">OSPF</span></code> Vendor Crawlers</a></li>
 <li class="toctree-l3"><a class="reference internal" href="../../../../../pcapkit/vendor/ospfv1.html"><code class="xref py py-class docutils literal notranslate"><span class="pre">OSPFv1</span></code> Vendor Crawlers</a></li>
+<li class="toctree-l3"><a class="reference internal" href="../../../../../pcapkit/vendor/pop3.html"><code class="xref py py-class docutils literal notranslate"><span class="pre">POP3</span></code> Vendor Crawlers</a></li>
+<li class="toctree-l3"><a class="reference internal" href="../../../../../pcapkit/vendor/smtp.html"><code class="xref py py-class docutils literal notranslate"><span class="pre">SMTP</span></code> Vendor Crawlers</a></li>
 <li class="toctree-l3"><a class="reference internal" href="../../../../../pcapkit/vendor/sslv2.html"><code class="xref py py-class docutils literal notranslate"><span class="pre">SSLv2</span></code> Vendor Crawlers</a></li>
 <li class="toctree-l3"><a class="reference internal" href="../../../../../pcapkit/vendor/stp.html"><code class="xref py py-class docutils literal notranslate"><span class="pre">STP</span></code> Vendor Crawlers</a></li>
 <li class="toctree-l3"><a class="reference internal" href="../../../../../pcapkit/vendor/tls.html"><code class="xref py py-class docutils literal notranslate"><span class="pre">SSL</span></code> Vendor Crawlers</a></li>
@@ -506,6 +523,7 @@
 <li class="toctree-l1"><a class="reference internal" href="../../../../../demo.html">How to …</a></li>
 <li class="toctree-l1"><a class="reference internal" href="../../../../../glossary.html">Glossary</a></li>
 <li class="toctree-l1 has-children"><a class="reference internal" href="../../../../../changelog.html">Changelog</a><input aria-label="Toggle navigation of Changelog" class="toctree-checkbox" id="toctree-checkbox-25" name="toctree-checkbox-25" role="switch" type="checkbox"/><label for="toctree-checkbox-25"><span class="icon"><svg><use href="#svg-arrow-right"></use></svg></span></label><ul>
+<li class="toctree-l2"><a class="reference internal" href="../../../../../changelog/1.10.0.html">1.10.0 – 2026-12-11</a></li>
 <li class="toctree-l2"><a class="reference internal" href="../../../../../changelog/1.9.1.html">1.9.1 – 2026-11-28</a></li>
 <li class="toctree-l2"><a class="reference internal" href="../../../../../changelog/1.9.0.html">1.9.0 – 2026-11-28</a></li>
 <li class="toctree-l2"><a class="reference internal" href="../../../../../changelog/1.8.1.html">1.8.1 – 2026-11-27</a></li>
@@ -573,6 +591,7 @@
 <li class="toctree-l2"><a class="reference internal" href="../../../../../contributing/conventions/reassembly-integration.html">Reassembly Integration</a></li>
 <li class="toctree-l2"><a class="reference internal" href="../../../../../contributing/conventions/const-vendor-pairing.html">Const-Vendor Pairing</a></li>
 <li class="toctree-l2"><a class="reference internal" href="../../../../../contributing/conventions/public-signatures.html">Public Signatures</a></li>
+<li class="toctree-l2"><a class="reference internal" href="../../../../../contributing/conventions/rfc-conformance.html">RFC Conformance</a></li>
 </ul>
 </li>
 <li class="toctree-l1"><a class="reference internal" href="../../../../../contributing/releasing.html">Release Process</a></li>
@@ -617,7 +636,7 @@
 <span class="sd">"""header schema for stream control transmission protocol"""</span>
 
 <span class="kn">import</span><span class="w"> </span><span class="nn">io</span>
-<span class="kn">from</span><span class="w"> </span><span class="nn">typing</span><span class="w"> </span><span class="kn">import</span> <span class="n">TYPE_CHECKING</span>
+<span class="kn">from</span><span class="w"> </span><span class="nn">typing</span><span class="w"> </span><span class="kn">import</span> <span class="n">TYPE_CHECKING</span><span class="p">,</span> <span class="n">cast</span>
 
 <span class="kn">from</span><span class="w"> </span><span class="nn">pcapkit.const.reg.apptype</span><span class="w"> </span><span class="kn">import</span> <span class="n">AppType</span> <span class="k">as</span> <span class="n">Enum_AppType</span>
 <span class="kn">from</span><span class="w"> </span><span class="nn">pcapkit.const.reg.apptype</span><span class="w"> </span><span class="kn">import</span> <span class="n">TransportProtocol</span> <span class="k">as</span> <span class="n">Enum_TransportProtocol</span>
@@ -626,15 +645,20 @@
 <span class="kn">from</span><span class="w"> </span><span class="nn">pcapkit.const.sctp.parameter</span><span class="w"> </span><span class="kn">import</span> <span class="n">Parameter</span> <span class="k">as</span> <span class="n">Enum_Parameter</span>
 <span class="kn">from</span><span class="w"> </span><span class="nn">pcapkit.const.sctp.payload_protocol_identifier</span><span class="w"> </span><span class="kn">import</span> \
     <span class="n">PayloadProtocolIdentifier</span> <span class="k">as</span> <span class="n">Enum_PayloadProtocolIdentifier</span>
-<span class="kn">from</span><span class="w"> </span><span class="nn">pcapkit.corekit.fields.collections</span><span class="w"> </span><span class="kn">import</span> <span class="n">ListField</span><span class="p">,</span> <span class="n">OptionField</span>
+<span class="kn">from</span><span class="w"> </span><span class="nn">pcapkit.corekit.fields.collections</span><span class="w"> </span><span class="kn">import</span> <span class="n">LengthMismatch</span><span class="p">,</span> <span class="n">ListField</span><span class="p">,</span> <span class="n">OptionField</span>
 <span class="kn">from</span><span class="w"> </span><span class="nn">pcapkit.corekit.fields.ipaddress</span><span class="w"> </span><span class="kn">import</span> <span class="n">IPv4AddressField</span><span class="p">,</span> <span class="n">IPv6AddressField</span>
 <span class="kn">from</span><span class="w"> </span><span class="nn">pcapkit.corekit.fields.misc</span><span class="w"> </span><span class="kn">import</span> <span class="n">ConditionalField</span><span class="p">,</span> <span class="n">PayloadField</span><span class="p">,</span> <span class="n">SchemaField</span>
 <span class="kn">from</span><span class="w"> </span><span class="nn">pcapkit.corekit.fields.numbers</span><span class="w"> </span><span class="kn">import</span> <span class="n">EnumField</span><span class="p">,</span> <span class="n">PortEnumField</span><span class="p">,</span> <span class="n">UInt16Field</span><span class="p">,</span> <span class="n">UInt32Field</span>
 <span class="kn">from</span><span class="w"> </span><span class="nn">pcapkit.corekit.fields.strings</span><span class="w"> </span><span class="kn">import</span> <span class="n">BitField</span><span class="p">,</span> <span class="n">BytesField</span><span class="p">,</span> <span class="n">PaddingField</span>
+<span class="kn">from</span><span class="w"> </span><span class="nn">pcapkit.corekit.schema.declared_length</span><span class="w"> </span><span class="kn">import</span> <span class="n">declared_octets</span>
+<span class="kn">from</span><span class="w"> </span><span class="nn">pcapkit.corekit.schema.entries</span><span class="w"> </span><span class="kn">import</span> <span class="n">whole_entries</span>
 <span class="kn">from</span><span class="w"> </span><span class="nn">pcapkit.corekit.schema.padding</span><span class="w"> </span><span class="kn">import</span> <span class="n">pad_length</span>
 <span class="kn">from</span><span class="w"> </span><span class="nn">pcapkit.protocols.schema</span><span class="w"> </span><span class="kn">import</span> <span class="n">EnumSchema</span><span class="p">,</span> <span class="n">Schema</span><span class="p">,</span> <span class="n">schema_final</span>
-<span class="kn">from</span><span class="w"> </span><span class="nn">pcapkit.utilities.exceptions</span><span class="w"> </span><span class="kn">import</span> <span class="n">ProtocolError</span>
+<span class="kn">from</span><span class="w"> </span><span class="nn">pcapkit.utilities.conformance</span><span class="w"> </span><span class="kn">import</span> <span class="n">nonconforming</span>
+<span class="kn">from</span><span class="w"> </span><span class="nn">pcapkit.utilities.contextvars</span><span class="w"> </span><span class="kn">import</span> <span class="n">constructing</span>
+<span class="kn">from</span><span class="w"> </span><span class="nn">pcapkit.utilities.exceptions</span><span class="w"> </span><span class="kn">import</span> <span class="n">CaughtByCaller</span><span class="p">,</span> <span class="n">ProtocolError</span>
 <span class="kn">from</span><span class="w"> </span><span class="nn">pcapkit.utilities.logging</span><span class="w"> </span><span class="kn">import</span> <span class="n">SPHINX_TYPE_CHECKING</span>
+<span class="kn">from</span><span class="w"> </span><span class="nn">pcapkit.utilities.warnings</span><span class="w"> </span><span class="kn">import</span> <span class="n">hold_warnings</span>
 
 <span class="n">__all__</span> <span class="o">=</span> <span class="p">[</span>
     <span class="s1">'SCTP'</span><span class="p">,</span>
@@ -667,8 +691,11 @@
 
 <span class="k">if</span> <span class="n">TYPE_CHECKING</span><span class="p">:</span>
     <span class="kn">from</span><span class="w"> </span><span class="nn">ipaddress</span><span class="w"> </span><span class="kn">import</span> <span class="n">IPv4Address</span><span class="p">,</span> <span class="n">IPv6Address</span>
-    <span class="kn">from</span><span class="w"> </span><span class="nn">typing</span><span class="w"> </span><span class="kn">import</span> <span class="n">IO</span><span class="p">,</span> <span class="n">Any</span><span class="p">,</span> <span class="n">Callable</span><span class="p">,</span> <span class="n">Optional</span>
+    <span class="kn">from</span><span class="w"> </span><span class="nn">typing</span><span class="w"> </span><span class="kn">import</span> <span class="n">IO</span><span class="p">,</span> <span class="n">Any</span><span class="p">,</span> <span class="n">Callable</span><span class="p">,</span> <span class="n">Optional</span><span class="p">,</span> <span class="n">Type</span>
 
+    <span class="kn">from</span><span class="w"> </span><span class="nn">typing_extensions</span><span class="w"> </span><span class="kn">import</span> <span class="n">Literal</span>
+
+    <span class="kn">from</span><span class="w"> </span><span class="nn">pcapkit.corekit.fields.collections</span><span class="w"> </span><span class="kn">import</span> <span class="n">LengthMimic</span>
     <span class="kn">from</span><span class="w"> </span><span class="nn">pcapkit.protocols.protocol</span><span class="w"> </span><span class="kn">import</span> <span class="n">ProtocolBase</span>
 
 <span class="k">if</span> <span class="n">SPHINX_TYPE_CHECKING</span><span class="p">:</span>  <span class="c1"># pragma: no cover</span>
@@ -776,6 +803,229 @@
 
 
 
+<div class="viewcode-block" id="padded_length">
+<a class="viewcode-back" href="../../../../../pcapkit/protocols/transport/sctp.html#pcapkit.protocols.transport.sctp.schema.padded_length">[docs]</a>
+<span class="k">def</span><span class="w"> </span><span class="nf">padded_length</span><span class="p">(</span><span class="n">item</span><span class="p">:</span> <span class="s1">'Schema'</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="s1">'int'</span><span class="p">:</span>
+<span class="w">    </span><span class="sd">"""Return the octets a chunk, parameter or error cause takes, as its Length declares them.</span>
+
+<span class="sd">    Args:</span>
+<span class="sd">        item: Chunk, parameter or error cause unpacked schema.</span>
+
+<span class="sd">    Returns:</span>
+<span class="sd">        Its ``length``, which counts its header but not its padding, padded to</span>
+<span class="sd">        four octets [:rfc:`9260#section-3.2`]; the</span>
+<span class="sd">        :class:`~pcapkit.corekit.fields.collections.OptionField` of the list</span>
+<span class="sd">        ends each item there (:issue:`3236`, :issue:`3259`).</span>
+
+<span class="sd">    .. versionadded:: 1.10.0</span>
+
+<span class="sd">    """</span>
+    <span class="n">length</span> <span class="o">=</span> <span class="n">cast</span><span class="p">(</span><span class="s1">'int'</span><span class="p">,</span> <span class="n">item</span><span class="p">[</span><span class="s1">'length'</span><span class="p">])</span>
+    <span class="k">return</span> <span class="n">length</span> <span class="o">+</span> <span class="n">pad_length</span><span class="p">(</span><span class="n">length</span><span class="p">,</span> <span class="mi">4</span><span class="p">)</span></div>
+
+
+
+<span class="k">def</span><span class="w"> </span><span class="nf">_field_octets</span><span class="p">(</span><span class="n">item</span><span class="p">:</span> <span class="s1">'Schema'</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="s1">'Optional[int]'</span><span class="p">:</span>
+<span class="w">    </span><span class="sd">"""Return the octets an item's fields take before its padding, where they were read whole.</span>
+
+<span class="sd">    Args:</span>
+<span class="sd">        item: Chunk, parameter or error cause unpacked schema, by its fields.</span>
+
+<span class="sd">    Returns:</span>
+<span class="sd">        Those octets, which its ``length`` counts where it agrees with them</span>
+<span class="sd">        (:rfc:`9260#section-3.2`); :data:`None` where the data ends inside one</span>
+<span class="sd">        of those fields rather than in the ``padding`` (:issue:`3341`). A</span>
+<span class="sd">        :class:`NestedOptionField` counts up to the end of the chunk's</span>
+<span class="sd">        ``length``, as the rest of its span is the chunk's padding</span>
+<span class="sd">        (:func:`nested_length`, :issue:`3350`).</span>
+
+<span class="sd">    """</span>
+    <span class="n">record</span> <span class="o">=</span> <span class="n">item</span><span class="o">.</span><span class="vm">__dict__</span><span class="o">.</span><span class="n">get</span><span class="p">(</span><span class="s1">'__short_read__'</span><span class="p">)</span>
+    <span class="k">if</span> <span class="n">record</span> <span class="ow">is</span> <span class="ow">not</span> <span class="kc">None</span> <span class="ow">and</span> <span class="n">record</span><span class="p">[</span><span class="mi">0</span><span class="p">]</span> <span class="o">!=</span> <span class="s1">'padding'</span><span class="p">:</span>
+        <span class="k">return</span> <span class="kc">None</span>
+    <span class="n">octets</span> <span class="o">=</span> <span class="mi">0</span>
+    <span class="k">for</span> <span class="n">name</span><span class="p">,</span> <span class="n">buffer</span> <span class="ow">in</span> <span class="n">item</span><span class="o">.</span><span class="n">__buffer__</span><span class="o">.</span><span class="n">items</span><span class="p">():</span>
+        <span class="n">field</span> <span class="o">=</span> <span class="n">item</span><span class="o">.</span><span class="n">__fields__</span><span class="p">[</span><span class="n">name</span><span class="p">]</span>
+        <span class="k">if</span> <span class="nb">isinstance</span><span class="p">(</span><span class="n">field</span><span class="p">,</span> <span class="n">NestedOptionField</span><span class="p">):</span>
+            <span class="n">octets</span> <span class="o">+=</span> <span class="nb">min</span><span class="p">(</span><span class="nb">len</span><span class="p">(</span><span class="n">buffer</span><span class="p">),</span> <span class="nb">max</span><span class="p">(</span><span class="n">cast</span><span class="p">(</span><span class="s1">'int'</span><span class="p">,</span> <span class="n">item</span><span class="p">[</span><span class="s1">'length'</span><span class="p">])</span> <span class="o">-</span> <span class="n">field</span><span class="o">.</span><span class="n">base</span><span class="p">,</span> <span class="mi">0</span><span class="p">))</span>
+        <span class="k">elif</span> <span class="n">name</span> <span class="o">!=</span> <span class="s1">'padding'</span><span class="p">:</span>
+            <span class="n">octets</span> <span class="o">+=</span> <span class="nb">len</span><span class="p">(</span><span class="n">buffer</span><span class="p">)</span>
+    <span class="k">return</span> <span class="n">octets</span>
+
+
+<span class="k">def</span><span class="w"> </span><span class="nf">_overruns</span><span class="p">(</span><span class="n">item</span><span class="p">:</span> <span class="s1">'Schema'</span><span class="p">,</span> <span class="n">mismatch</span><span class="p">:</span> <span class="s1">'LengthMismatch'</span><span class="p">,</span> <span class="n">bound</span><span class="p">:</span> <span class="s1">'int'</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="s1">'bool'</span><span class="p">:</span>
+<span class="w">    </span><span class="sd">"""Whether Wireshark reads an item's fields, its padding aside, past the octets it hands the item.</span>
+
+<span class="sd">    Args:</span>
+<span class="sd">        item: Chunk, parameter or error cause unpacked schema, by its fields.</span>
+<span class="sd">        mismatch: How its Length disagrees with them.</span>
+<span class="sd">        bound: Octets Wireshark hands the item to read it within.</span>
+
+<span class="sd">    Returns:</span>
+<span class="sd">        Whether the fields, less the padding the item's Length gives it, run</span>
+<span class="sd">        past ``bound``, so that reading them throws (:issue:`3296`).</span>
+
+<span class="sd">    """</span>
+    <span class="k">return</span> <span class="n">mismatch</span><span class="o">.</span><span class="n">fields</span> <span class="o">-</span> <span class="n">pad_length</span><span class="p">(</span><span class="n">cast</span><span class="p">(</span><span class="s1">'int'</span><span class="p">,</span> <span class="n">item</span><span class="p">[</span><span class="s1">'length'</span><span class="p">]),</span> <span class="mi">4</span><span class="p">)</span> <span class="o">&gt;</span> <span class="n">bound</span>
+
+
+<div class="viewcode-block" id="chunk_length_mimic">
+<a class="viewcode-back" href="../../../../../pcapkit/protocols/transport/sctp.html#pcapkit.protocols.transport.sctp.schema.chunk_length_mimic">[docs]</a>
+<span class="k">def</span><span class="w"> </span><span class="nf">chunk_length_mimic</span><span class="p">(</span><span class="n">engine</span><span class="p">:</span> <span class="s1">'str'</span><span class="p">,</span> <span class="n">chunk</span><span class="p">:</span> <span class="s1">'Schema'</span><span class="p">,</span> <span class="n">mismatch</span><span class="p">:</span> <span class="s1">'LengthMismatch'</span><span class="p">,</span>
+                       <span class="p">)</span> <span class="o">-&gt;</span> <span class="s1">'Optional[Literal["accept", "fields", "refuse"]]'</span><span class="p">:</span>
+<span class="w">    </span><span class="sd">"""Return what an engine does with a chunk whose Length disagrees with its fields.</span>
+
+<span class="sd">    Args:</span>
+<span class="sd">        engine: The engine :data:`~pcapkit.utilities.config.MIMIC` names.</span>
+<span class="sd">        chunk: Chunk unpacked schema, by its fields.</span>
+<span class="sd">        mismatch: How its Length disagrees with them.</span>
+
+<span class="sd">    Returns:</span>
+<span class="sd">        How :meth:`OptionField._mimic_length</span>
+<span class="sd">        &lt;pcapkit.corekit.fields.collections.OptionField._mimic_length&gt;` frames</span>
+<span class="sd">        and reports it, as :ref:`mimic-mode-sctp` lists for each engine: each reads</span>
+<span class="sd">        it silently, but Wireshark refuses a SACK or SHUTDOWN whose fields it</span>
+<span class="sd">        reads past its Length (:issue:`3296`), or past the octets left of a last</span>
+<span class="sd">        chunk the capture cuts inside its padding (:issue:`3369`).</span>
+
+<span class="sd">    .. versionadded:: 1.10.0</span>
+
+<span class="sd">    """</span>
+    <span class="k">if</span> <span class="n">engine</span> <span class="o">!=</span> <span class="s1">'wireshark'</span><span class="p">:</span>
+        <span class="k">return</span> <span class="s1">'accept'</span>
+
+    <span class="c1"># NOTE: ``dissect_sack_chunk`` reads the blocks and TSNs its counts give, and</span>
+    <span class="c1"># ``dissect_shutdown_chunk`` its TSN, with no check of the Length first.</span>
+    <span class="k">if</span> <span class="n">chunk</span><span class="p">[</span><span class="s1">'type'</span><span class="p">]</span> <span class="o">==</span> <span class="n">Enum_Chunk</span><span class="o">.</span><span class="n">Selective_Acknowledgement</span><span class="p">:</span>
+        <span class="n">wanted</span> <span class="o">=</span> <span class="mi">16</span> <span class="o">+</span> <span class="mi">4</span> <span class="o">*</span> <span class="p">(</span><span class="n">cast</span><span class="p">(</span><span class="s1">'int'</span><span class="p">,</span> <span class="n">chunk</span><span class="p">[</span><span class="s1">'num_gap_blocks'</span><span class="p">]</span> <span class="ow">or</span> <span class="mi">0</span><span class="p">)</span> <span class="o">+</span> <span class="n">cast</span><span class="p">(</span><span class="s1">'int'</span><span class="p">,</span> <span class="n">chunk</span><span class="p">[</span><span class="s1">'num_dup_tsn'</span><span class="p">]</span> <span class="ow">or</span> <span class="mi">0</span><span class="p">))</span>
+    <span class="k">elif</span> <span class="n">chunk</span><span class="p">[</span><span class="s1">'type'</span><span class="p">]</span> <span class="o">==</span> <span class="n">Enum_Chunk</span><span class="o">.</span><span class="n">Shutdown</span><span class="p">:</span>
+        <span class="n">wanted</span> <span class="o">=</span> <span class="mi">8</span>
+    <span class="k">else</span><span class="p">:</span>
+        <span class="k">return</span> <span class="s1">'accept'</span>
+    <span class="k">return</span> <span class="s1">'refuse'</span> <span class="k">if</span> <span class="n">wanted</span> <span class="o">&gt;</span> <span class="nb">min</span><span class="p">(</span><span class="n">mismatch</span><span class="o">.</span><span class="n">declared</span><span class="p">,</span> <span class="n">mismatch</span><span class="o">.</span><span class="n">left</span><span class="p">)</span> <span class="k">else</span> <span class="s1">'accept'</span></div>
+
+
+
+<div class="viewcode-block" id="parameter_length_mimic">
+<a class="viewcode-back" href="../../../../../pcapkit/protocols/transport/sctp.html#pcapkit.protocols.transport.sctp.schema.parameter_length_mimic">[docs]</a>
+<span class="k">def</span><span class="w"> </span><span class="nf">parameter_length_mimic</span><span class="p">(</span><span class="n">engine</span><span class="p">:</span> <span class="s1">'str'</span><span class="p">,</span> <span class="n">param</span><span class="p">:</span> <span class="s1">'Schema'</span><span class="p">,</span> <span class="n">mismatch</span><span class="p">:</span> <span class="s1">'LengthMismatch'</span><span class="p">,</span>
+                           <span class="p">)</span> <span class="o">-&gt;</span> <span class="s1">'Optional[Literal["accept", "fields", "refuse"]]'</span><span class="p">:</span>
+<span class="w">    </span><span class="sd">"""Return what an engine does with an INIT or INIT ACK parameter whose Length disagrees with its fields.</span>
+
+<span class="sd">    Args:</span>
+<span class="sd">        engine: The engine :data:`~pcapkit.utilities.config.MIMIC` names.</span>
+<span class="sd">        param: Parameter unpacked schema, by its fields.</span>
+<span class="sd">        mismatch: How its Length disagrees with them.</span>
+
+<span class="sd">    Returns:</span>
+<span class="sd">        How :meth:`OptionField._mimic_length</span>
+<span class="sd">        &lt;pcapkit.corekit.fields.collections.OptionField._mimic_length&gt;` frames</span>
+<span class="sd">        and reports it, as :ref:`mimic-mode-sctp` lists for each engine: Wireshark</span>
+<span class="sd">        reads it silently, but flags the padding of the last and refuses one</span>
+<span class="sd">        whose fields it reads past what it hands the parameter, Scapy frames one</span>
+<span class="sd">        its classes fix the fields of by them, and DPKT reads no parameter</span>
+<span class="sd">        (:issue:`3296`).</span>
+
+<span class="sd">    .. versionadded:: 1.10.0</span>
+
+<span class="sd">    """</span>
+    <span class="k">if</span> <span class="n">engine</span> <span class="o">==</span> <span class="s1">'wireshark'</span><span class="p">:</span>
+        <span class="c1"># NOTE: ``dissect_parameters`` hands each its padded Length, the last what is left of the chunk's</span>
+        <span class="c1"># Length, and ``dissect_parameter`` flags the last one's padding with ``ei_sctp_parameter_padding``.</span>
+        <span class="n">bound</span> <span class="o">=</span> <span class="nb">min</span><span class="p">(</span><span class="n">mismatch</span><span class="o">.</span><span class="n">declared</span><span class="p">,</span> <span class="n">mismatch</span><span class="o">.</span><span class="n">left</span><span class="p">)</span>
+        <span class="k">if</span> <span class="n">_overruns</span><span class="p">(</span><span class="n">param</span><span class="p">,</span> <span class="n">mismatch</span><span class="p">,</span> <span class="n">bound</span><span class="p">):</span>
+            <span class="k">return</span> <span class="s1">'refuse'</span>
+        <span class="k">return</span> <span class="kc">None</span> <span class="k">if</span> <span class="n">bound</span> <span class="o">==</span> <span class="n">mismatch</span><span class="o">.</span><span class="n">left</span> <span class="ow">and</span> <span class="n">bound</span> <span class="o">&gt;</span> <span class="n">cast</span><span class="p">(</span><span class="s1">'int'</span><span class="p">,</span> <span class="n">param</span><span class="p">[</span><span class="s1">'length'</span><span class="p">])</span> <span class="k">else</span> <span class="s1">'accept'</span>
+    <span class="k">return</span> <span class="n">_scapy_parameter</span><span class="p">(</span><span class="n">engine</span><span class="p">,</span> <span class="n">param</span><span class="p">,</span> <span class="n">mismatch</span><span class="p">)</span></div>
+
+
+
+<div class="viewcode-block" id="heartbeat_parameter_length_mimic">
+<a class="viewcode-back" href="../../../../../pcapkit/protocols/transport/sctp.html#pcapkit.protocols.transport.sctp.schema.heartbeat_parameter_length_mimic">[docs]</a>
+<span class="k">def</span><span class="w"> </span><span class="nf">heartbeat_parameter_length_mimic</span><span class="p">(</span><span class="n">engine</span><span class="p">:</span> <span class="s1">'str'</span><span class="p">,</span> <span class="n">param</span><span class="p">:</span> <span class="s1">'Schema'</span><span class="p">,</span> <span class="n">mismatch</span><span class="p">:</span> <span class="s1">'LengthMismatch'</span><span class="p">,</span>
+                                     <span class="p">)</span> <span class="o">-&gt;</span> <span class="s1">'Optional[Literal["accept", "fields", "refuse"]]'</span><span class="p">:</span>
+<span class="w">    </span><span class="sd">"""Return what an engine does with a HEARTBEAT or HEARTBEAT ACK parameter whose Length disagrees with its fields.</span>
+
+<span class="sd">    Args:</span>
+<span class="sd">        engine: The engine :data:`~pcapkit.utilities.config.MIMIC` names.</span>
+<span class="sd">        param: Parameter unpacked schema, by its fields.</span>
+<span class="sd">        mismatch: How its Length disagrees with them.</span>
+
+<span class="sd">    Returns:</span>
+<span class="sd">        As :func:`parameter_length_mimic` returns, but that Wireshark reads the</span>
+<span class="sd">        first parameter alone, within the chunk's value, as</span>
+<span class="sd">        ``dissect_heartbeat_chunk`` hands ``dissect_parameter`` the value as its</span>
+<span class="sd">        last parameter: it refuses one whose fields run past the value, flags</span>
+<span class="sd">        one its value outlasts, and leaves those after it as unset</span>
+<span class="sd">        (:issue:`3296`).</span>
+
+<span class="sd">    .. versionadded:: 1.10.0</span>
+
+<span class="sd">    """</span>
+    <span class="k">if</span> <span class="n">engine</span> <span class="o">==</span> <span class="s1">'wireshark'</span><span class="p">:</span>
+        <span class="k">if</span> <span class="n">mismatch</span><span class="o">.</span><span class="n">offset</span><span class="p">:</span>
+            <span class="k">return</span> <span class="kc">None</span>
+        <span class="k">if</span> <span class="n">_overruns</span><span class="p">(</span><span class="n">param</span><span class="p">,</span> <span class="n">mismatch</span><span class="p">,</span> <span class="n">mismatch</span><span class="o">.</span><span class="n">left</span><span class="p">):</span>
+            <span class="k">return</span> <span class="s1">'refuse'</span>
+        <span class="k">return</span> <span class="kc">None</span> <span class="k">if</span> <span class="n">cast</span><span class="p">(</span><span class="s1">'int'</span><span class="p">,</span> <span class="n">param</span><span class="p">[</span><span class="s1">'length'</span><span class="p">])</span> <span class="o">&lt;</span> <span class="n">mismatch</span><span class="o">.</span><span class="n">left</span> <span class="k">else</span> <span class="s1">'accept'</span>
+    <span class="k">return</span> <span class="n">_scapy_parameter</span><span class="p">(</span><span class="n">engine</span><span class="p">,</span> <span class="n">param</span><span class="p">,</span> <span class="n">mismatch</span><span class="p">)</span></div>
+
+
+
+<span class="k">def</span><span class="w"> </span><span class="nf">_scapy_parameter</span><span class="p">(</span><span class="n">engine</span><span class="p">:</span> <span class="s1">'str'</span><span class="p">,</span> <span class="n">param</span><span class="p">:</span> <span class="s1">'Schema'</span><span class="p">,</span> <span class="n">mismatch</span><span class="p">:</span> <span class="s1">'LengthMismatch'</span><span class="p">,</span>
+                     <span class="p">)</span> <span class="o">-&gt;</span> <span class="s1">'Optional[Literal["accept", "fields", "refuse"]]'</span><span class="p">:</span>
+<span class="w">    </span><span class="sd">"""Return what DPKT or Scapy does with a parameter whose Length disagrees with its fields.</span>
+
+<span class="sd">    Args:</span>
+<span class="sd">        engine: The engine named, other than Wireshark.</span>
+<span class="sd">        param: Parameter unpacked schema, by its fields.</span>
+<span class="sd">        mismatch: How its Length disagrees with them.</span>
+
+<span class="sd">    Returns:</span>
+<span class="sd">        :data:`None` for DPKT, which reads no parameter; for Scapy,</span>
+<span class="sd">        ``'fields'`` where ``ChunkParamField`` picks a class of fixed fields,</span>
+<span class="sd">        whose ``extract_padding`` hands the rest on, otherwise ``'accept'``, as</span>
+<span class="sd">        where those fields run past the list, which leaves Scapy the rest as</span>
+<span class="sd">        ``Raw`` (:issue:`3296`).</span>
+
+<span class="sd">    """</span>
+    <span class="k">if</span> <span class="n">engine</span> <span class="o">!=</span> <span class="s1">'scapy'</span><span class="p">:</span>
+        <span class="k">return</span> <span class="kc">None</span>
+    <span class="k">if</span> <span class="n">mismatch</span><span class="o">.</span><span class="n">fields</span> <span class="o">&lt;=</span> <span class="n">mismatch</span><span class="o">.</span><span class="n">left</span> <span class="ow">and</span> <span class="n">param</span><span class="p">[</span><span class="s1">'type'</span><span class="p">]</span> <span class="ow">in</span> <span class="p">(</span>
+            <span class="n">Enum_Parameter</span><span class="o">.</span><span class="n">IPv4_Address</span><span class="p">,</span> <span class="n">Enum_Parameter</span><span class="o">.</span><span class="n">IPv6_Address</span><span class="p">,</span>
+            <span class="n">Enum_Parameter</span><span class="o">.</span><span class="n">Cookie_Preservative</span><span class="p">,</span> <span class="n">Enum_Parameter</span><span class="o">.</span><span class="n">Forward_TSN_supported</span><span class="p">):</span>
+        <span class="k">return</span> <span class="s1">'fields'</span>
+    <span class="k">return</span> <span class="s1">'accept'</span>
+
+
+<div class="viewcode-block" id="cause_length_mimic">
+<a class="viewcode-back" href="../../../../../pcapkit/protocols/transport/sctp.html#pcapkit.protocols.transport.sctp.schema.cause_length_mimic">[docs]</a>
+<span class="k">def</span><span class="w"> </span><span class="nf">cause_length_mimic</span><span class="p">(</span><span class="n">engine</span><span class="p">:</span> <span class="s1">'str'</span><span class="p">,</span> <span class="n">cause</span><span class="p">:</span> <span class="s1">'Schema'</span><span class="p">,</span> <span class="n">mismatch</span><span class="p">:</span> <span class="s1">'LengthMismatch'</span><span class="p">,</span>
+                       <span class="p">)</span> <span class="o">-&gt;</span> <span class="s1">'Optional[Literal["accept", "fields", "refuse"]]'</span><span class="p">:</span>
+<span class="w">    </span><span class="sd">"""Return what an engine does with an error cause whose Length disagrees with its fields.</span>
+
+<span class="sd">    Args:</span>
+<span class="sd">        engine: The engine :data:`~pcapkit.utilities.config.MIMIC` names.</span>
+<span class="sd">        cause: Error cause unpacked schema, by its fields.</span>
+<span class="sd">        mismatch: How its Length disagrees with them.</span>
+
+<span class="sd">    Returns:</span>
+<span class="sd">        How :meth:`OptionField._mimic_length</span>
+<span class="sd">        &lt;pcapkit.corekit.fields.collections.OptionField._mimic_length&gt;` frames</span>
+<span class="sd">        and reports it, as :ref:`mimic-mode-sctp` lists for each engine: Wireshark</span>
+<span class="sd">        reads it silently but refuses one its fields overrun, as</span>
+<span class="sd">        ``dissect_error_cause`` flags none; neither DPKT nor Scapy reads a cause</span>
+<span class="sd">        (:issue:`3296`).</span>
+
+<span class="sd">    .. versionadded:: 1.10.0</span>
+
+<span class="sd">    """</span>
+    <span class="k">if</span> <span class="n">engine</span> <span class="o">==</span> <span class="s1">'wireshark'</span><span class="p">:</span>
+        <span class="k">return</span> <span class="s1">'refuse'</span> <span class="k">if</span> <span class="n">_overruns</span><span class="p">(</span><span class="n">cause</span><span class="p">,</span> <span class="n">mismatch</span><span class="p">,</span> <span class="nb">min</span><span class="p">(</span><span class="n">mismatch</span><span class="o">.</span><span class="n">declared</span><span class="p">,</span> <span class="n">mismatch</span><span class="o">.</span><span class="n">left</span><span class="p">))</span> <span class="k">else</span> <span class="s1">'accept'</span>
+    <span class="k">return</span> <span class="kc">None</span></div>
+
+
+
 <div class="viewcode-block" id="bounded">
 <a class="viewcode-back" href="../../../../../pcapkit/protocols/transport/sctp.html#pcapkit.protocols.transport.sctp.schema.bounded">[docs]</a>
 <span class="k">def</span><span class="w"> </span><span class="nf">bounded</span><span class="p">(</span><span class="n">length</span><span class="p">:</span> <span class="s1">'Callable[[dict[str, Any]], int]'</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="s1">'Callable[[dict[str, Any]], int]'</span><span class="p">:</span>
@@ -825,29 +1075,30 @@
 <span class="sd">        chunk's own trailing padding.</span>
 
 <span class="sd">    The chunks that carry a nested list -- INIT, INIT ACK, HEARTBEAT,</span>
-<span class="sd">    HEARTBEAT ACK, ABORT and ERROR -- deliberately have no separate</span>
-<span class="sd">    :class:`~pcapkit.corekit.fields.strings.PaddingField`, and fold the chunk's</span>
-<span class="sd">    trailing padding into the nested list's own span instead, which parsing and</span>
-<span class="sd">    construction each need for a reason of their own:</span>
+<span class="sd">    HEARTBEAT ACK, ABORT and ERROR -- fold the chunk's trailing padding into the</span>
+<span class="sd">    nested list's own span, which parsing and construction each need for a</span>
+<span class="sd">    reason of their own:</span>
 
 <span class="sd">    * On parsing, a sender is allowed by :rfc:`9260#section-3.2` to leave the</span>
 <span class="sd">      final parameter's padding out of the chunk length, so the padding has to</span>
 <span class="sd">      be consumed whether or not the length accounts for it. Folding it into the</span>
-<span class="sd">      list's span does that, and leaves it visible as the field's</span>
-<span class="sd">      ``__option_padding__``. The last chunk of a packet may omit that padding</span>
-<span class="sd">      altogether, so the chunks wrap this callback in :func:`bounded`: the span</span>
-<span class="sd">      then ends with the data, and the final parameter or cause reads only the</span>
-<span class="sd">      padding that is there (:issue:`1479`), recording the cut</span>
-<span class="sd">      (:issue:`2680`).</span>
-<span class="sd">    * On construction, a separate padding field could not compute its own size:</span>
-<span class="sd">      :meth:`Schema.pack &lt;pcapkit.protocols.schema.Schema.pack&gt;` passes</span>
+<span class="sd">      list's span does that, while :class:`NestedOptionField` keeps every item</span>
+<span class="sd">      within the chunk's ``length`` itself. The last chunk of a packet may omit</span>
+<span class="sd">      that padding altogether, so the chunks wrap this callback in</span>
+<span class="sd">      :func:`bounded`: the span then ends with the data, and the final parameter</span>
+<span class="sd">      or cause reads only the padding that is there (:issue:`1479`), recording</span>
+<span class="sd">      the cut (:issue:`2680`).</span>
+<span class="sd">    * On construction, a padding field after the list could not compute its own</span>
+<span class="sd">      size: :meth:`Schema.pack &lt;pcapkit.protocols.schema.Schema.pack&gt;` passes</span>
 <span class="sd">      one shared ``packet`` mapping down into the nested schemas, and each</span>
 <span class="sd">      nested parameter overwrites ``packet['length']`` with *its* length, so a</span>
 <span class="sd">      trailing field would size itself from the last parameter rather than from</span>
 <span class="sd">      the chunk. Folding avoids the question: every nested parameter packs its</span>
 <span class="sd">      own padding, the last one's included, so the list already ends on a</span>
 <span class="sd">      four-byte boundary whether or not the chunk length counts that final</span>
-<span class="sd">      padding.</span>
+<span class="sd">      padding. Only a list holding no nested schema, as one kept raw or one</span>
+<span class="sd">      rebuilt from the octets its items' Lengths declared does, has its</span>
+<span class="sd">      chunk's padding as a field of its own (:func:`raw_padding_length`).</span>
 
 <span class="sd">    """</span>
     <span class="k">def</span><span class="w"> </span><span class="nf">callback</span><span class="p">(</span><span class="n">pkt</span><span class="p">:</span> <span class="s1">'dict[str, Any]'</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="s1">'int'</span><span class="p">:</span>
@@ -905,7 +1156,10 @@
 <span class="sd">    :class:`ChunkListField` hands on only chunks whose ``length`` octets are</span>
 <span class="sd">    all present, so an item short of its padding alone is cut rather than</span>
 <span class="sd">    overrun. It records that as a short read of its ``padding``, and is kept</span>
-<span class="sd">    (:issue:`2680`).</span>
+<span class="sd">    (:issue:`2680`); one whose fields disagree with its Length is reported and</span>
+<span class="sd">    rebuilt as with its padding present (:issue:`3341`, :issue:`3350`), a last</span>
+<span class="sd">    chunk whose Length ends inside fields the data ends inside too</span>
+<span class="sd">    (:issue:`3369`).</span>
 
 <span class="sd">    """</span>
 
@@ -925,7 +1179,571 @@
 <span class="sd">        """</span>
         <span class="n">record</span> <span class="o">=</span> <span class="n">option</span><span class="o">.</span><span class="vm">__dict__</span><span class="o">.</span><span class="n">get</span><span class="p">(</span><span class="s1">'__short_read__'</span><span class="p">)</span>
         <span class="k">return</span> <span class="n">record</span> <span class="ow">is</span> <span class="ow">not</span> <span class="kc">None</span> <span class="ow">and</span> <span class="n">record</span><span class="p">[</span><span class="mi">0</span><span class="p">]</span> <span class="o">==</span> <span class="s1">'padding'</span></div>
+
+
+<div class="viewcode-block" id="PaddedOptionField._read_by_length">
+<a class="viewcode-back" href="../../../../../pcapkit/protocols/transport/sctp.html#pcapkit.protocols.transport.sctp.schema.PaddedOptionField._read_by_length">[docs]</a>
+    <span class="k">def</span><span class="w"> </span><span class="nf">_read_by_length</span><span class="p">(</span><span class="bp">self</span><span class="p">,</span> <span class="n">file</span><span class="p">:</span> <span class="s1">'Any'</span><span class="p">,</span> <span class="n">option</span><span class="p">:</span> <span class="s1">'Schema'</span><span class="p">,</span> <span class="n">schema</span><span class="p">:</span> <span class="s1">'Type[Schema]'</span><span class="p">,</span>
+                        <span class="n">packet</span><span class="p">:</span> <span class="s1">'dict[str, Any]'</span><span class="p">,</span> <span class="n">offset</span><span class="p">:</span> <span class="s1">'int'</span><span class="p">,</span> <span class="n">length</span><span class="p">:</span> <span class="s1">'int'</span><span class="p">,</span> <span class="n">where</span><span class="p">:</span> <span class="s1">'str'</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="s1">'Schema'</span><span class="p">:</span>
+<span class="w">        </span><span class="sd">"""Take the octets an item's Length declares, and its padding.</span>
+
+<span class="sd">        Args:</span>
+<span class="sd">            file: Stream the item was read from, just past its fields.</span>
+<span class="sd">            option: Item just unpacked.</span>
+<span class="sd">            schema: Schema it was unpacked with.</span>
+<span class="sd">            packet: Packet data.</span>
+<span class="sd">            offset: Stream position the item begins at.</span>
+<span class="sd">            length: Octets of the area left from there.</span>
+<span class="sd">            where: The item's code and offset, for a message.</span>
+
+<span class="sd">        Returns:</span>
+<span class="sd">            ``option`` as read where its fields take its Length and its padding</span>
+<span class="sd">            alone runs past the octets left, as a last chunk, parameter or cause</span>
+<span class="sd">            cut inside its padding (:issue:`2680`); as :meth:`_read_cut` takes</span>
+<span class="sd">            it where its fields, read whole, disagree with that Length</span>
+<span class="sd">            (:issue:`3341`, :issue:`3350`), or run past it and the data ends</span>
+<span class="sd">            inside them (:issue:`3369`); otherwise as</span>
+<span class="sd">            :meth:`OptionField._read_by_length</span>
+<span class="sd">            &lt;pcapkit.corekit.fields.collections.OptionField._read_by_length&gt;`</span>
+<span class="sd">            takes it (:issue:`3236`), read with no padding where an engine</span>
+<span class="sd">            frames it by its fields (:issue:`3296`).</span>
+
+<span class="sd">        Raises:</span>
+<span class="sd">            ProtocolError: As :meth:`_read_cut` and :meth:`OptionField._read_by_length</span>
+<span class="sd">                &lt;pcapkit.corekit.fields.collections.OptionField._read_by_length&gt;`</span>
+<span class="sd">                refuse a Length disagreeing with the fields.</span>
+
+<span class="sd">        Warns:</span>
+<span class="sd">            ProtocolWarning: As :meth:`_read_cut` and :meth:`OptionField._read_by_length</span>
+<span class="sd">                &lt;pcapkit.corekit.fields.collections.OptionField._read_by_length&gt;`</span>
+<span class="sd">                report a Length disagreeing with the fields.</span>
+
+<span class="sd">        .. versionadded:: 1.10.0</span>
+
+<span class="sd">        """</span>
+        <span class="n">declared</span> <span class="o">=</span> <span class="n">cast</span><span class="p">(</span><span class="s1">'int'</span><span class="p">,</span> <span class="n">option</span><span class="p">[</span><span class="s1">'length'</span><span class="p">])</span>
+        <span class="k">if</span> <span class="n">declared</span> <span class="o">&lt;=</span> <span class="n">length</span> <span class="o">&lt;</span> <span class="n">declared</span> <span class="o">+</span> <span class="n">pad_length</span><span class="p">(</span><span class="n">declared</span><span class="p">,</span> <span class="mi">4</span><span class="p">):</span>
+            <span class="c1"># NOTE: Within its container's Length, only a cut ends the list inside the item's padding: one whose fields</span>
+            <span class="c1"># disagree with its Length reads as with the padding, the data ending in them or not (#3341, #3350, #3369).</span>
+            <span class="k">if</span> <span class="n">_field_octets</span><span class="p">(</span><span class="n">option</span><span class="p">)</span> <span class="o">!=</span> <span class="n">declared</span> <span class="ow">and</span> <span class="bp">self</span><span class="o">.</span><span class="n">_inside</span><span class="p">(</span><span class="bp">self</span><span class="o">.</span><span class="n">_length</span> <span class="o">-</span> <span class="n">length</span> <span class="o">+</span> <span class="n">declared</span><span class="p">):</span>
+                <span class="k">return</span> <span class="bp">self</span><span class="o">.</span><span class="n">_read_cut</span><span class="p">(</span><span class="n">file</span><span class="p">,</span> <span class="n">option</span><span class="p">,</span> <span class="n">schema</span><span class="p">,</span> <span class="n">packet</span><span class="p">,</span> <span class="n">offset</span><span class="p">,</span> <span class="n">length</span><span class="p">,</span> <span class="n">where</span><span class="p">)</span>
+            <span class="k">if</span> <span class="n">declared</span> <span class="o">&lt;=</span> <span class="n">file</span><span class="o">.</span><span class="n">tell</span><span class="p">()</span> <span class="o">-</span> <span class="n">offset</span><span class="p">:</span>
+                <span class="k">return</span> <span class="n">option</span>
+        <span class="n">option</span> <span class="o">=</span> <span class="nb">super</span><span class="p">()</span><span class="o">.</span><span class="n">_read_by_length</span><span class="p">(</span><span class="n">file</span><span class="p">,</span> <span class="n">option</span><span class="p">,</span> <span class="n">schema</span><span class="p">,</span> <span class="n">packet</span><span class="p">,</span> <span class="n">offset</span><span class="p">,</span> <span class="n">length</span><span class="p">,</span> <span class="n">where</span><span class="p">)</span>
+        <span class="k">return</span> <span class="bp">self</span><span class="o">.</span><span class="n">_unpadded</span><span class="p">(</span><span class="n">file</span><span class="p">,</span> <span class="n">option</span><span class="p">,</span> <span class="n">schema</span><span class="p">,</span> <span class="n">packet</span><span class="p">,</span> <span class="n">offset</span><span class="p">,</span> <span class="n">length</span><span class="p">)</span></div>
+
+
+<div class="viewcode-block" id="PaddedOptionField._inside">
+<a class="viewcode-back" href="../../../../../pcapkit/protocols/transport/sctp.html#pcapkit.protocols.transport.sctp.schema.PaddedOptionField._inside">[docs]</a>
+    <span class="k">def</span><span class="w"> </span><span class="nf">_inside</span><span class="p">(</span><span class="bp">self</span><span class="p">,</span> <span class="n">end</span><span class="p">:</span> <span class="s1">'int'</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="s1">'bool'</span><span class="p">:</span>
+<span class="w">        </span><span class="sd">"""Whether an item ending ``end`` octets into the list lies within its container's Length.</span>
+
+<span class="sd">        Args:</span>
+<span class="sd">            end: Octets of the list up to where the item's Length ends.</span>
+
+<span class="sd">        Returns:</span>
+<span class="sd">            Whether ``end`` is inside the list, which, for the chunks of a packet,</span>
+<span class="sd">            is what the data holds of them (:class:`ChunkListField`).</span>
+
+<span class="sd">        .. versionadded:: 1.10.0</span>
+
+<span class="sd">        """</span>
+        <span class="k">return</span> <span class="n">end</span> <span class="o">&lt;=</span> <span class="bp">self</span><span class="o">.</span><span class="n">_length</span></div>
+
+
+<div class="viewcode-block" id="PaddedOptionField._read_cut">
+<a class="viewcode-back" href="../../../../../pcapkit/protocols/transport/sctp.html#pcapkit.protocols.transport.sctp.schema.PaddedOptionField._read_cut">[docs]</a>
+    <span class="k">def</span><span class="w"> </span><span class="nf">_read_cut</span><span class="p">(</span><span class="bp">self</span><span class="p">,</span> <span class="n">file</span><span class="p">:</span> <span class="s1">'Any'</span><span class="p">,</span> <span class="n">option</span><span class="p">:</span> <span class="s1">'Schema'</span><span class="p">,</span> <span class="n">schema</span><span class="p">:</span> <span class="s1">'Type[Schema]'</span><span class="p">,</span>
+                  <span class="n">packet</span><span class="p">:</span> <span class="s1">'dict[str, Any]'</span><span class="p">,</span> <span class="n">offset</span><span class="p">:</span> <span class="s1">'int'</span><span class="p">,</span> <span class="n">length</span><span class="p">:</span> <span class="s1">'int'</span><span class="p">,</span> <span class="n">where</span><span class="p">:</span> <span class="s1">'str'</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="s1">'Schema'</span><span class="p">:</span>
+<span class="w">        </span><span class="sd">"""Take what the data holds of an item cut inside its padding, whose fields disagree with its Length.</span>
+
+<span class="sd">        Args:</span>
+<span class="sd">            file: Stream the item was read from, just past its fields, or where</span>
+<span class="sd">                the data ends inside them.</span>
+<span class="sd">            option: Item just unpacked, its fields read whole, or, where they</span>
+<span class="sd">                run past its Length, as far as the data holds them.</span>
+<span class="sd">            schema: Schema it was unpacked with.</span>
+<span class="sd">            packet: Packet data.</span>
+<span class="sd">            offset: Stream position the item begins at.</span>
+<span class="sd">            length: Octets of the list left from there, which end inside the</span>
+<span class="sd">                padding its Length gives it.</span>
+
+<span class="sd">        Returns:</span>
+<span class="sd">            ``option``, holding the octets left past its fields as its</span>
+<span class="sd">            ``__remainder__``, so that its data keeps the octets read for a</span>
+<span class="sd">            rebuild; or read with no padding where an engine frames it by its</span>
+<span class="sd">            fields. It is framed and reported as it is with its padding present,</span>
+<span class="sd">            the mismatch measured as :meth:`OptionField._read_by_length</span>
+<span class="sd">            &lt;pcapkit.corekit.fields.collections.OptionField._read_by_length&gt;`</span>
+<span class="sd">            measures it (:issue:`3341`), a last chunk as a parameter or cause</span>
+<span class="sd">            (:issue:`3350`), the data ending inside its fields or not</span>
+<span class="sd">            (:issue:`3369`).</span>
+
+<span class="sd">        Raises:</span>
+<span class="sd">            ProtocolError: Through</span>
+<span class="sd">                :func:`~pcapkit.utilities.conformance.nonconforming`, on a</span>
+<span class="sd">                construction or where :meth:`_mimic_length` refuses the item.</span>
+
+<span class="sd">        Warns:</span>
+<span class="sd">            ProtocolWarning: Through</span>
+<span class="sd">                :func:`~pcapkit.utilities.conformance.nonconforming`, unless</span>
+<span class="sd">                :meth:`_mimic_length` accepts it.</span>
+
+<span class="sd">        .. versionadded:: 1.10.0</span>
+
+<span class="sd">        """</span>
+        <span class="n">declared</span> <span class="o">=</span> <span class="n">cast</span><span class="p">(</span><span class="s1">'int'</span><span class="p">,</span> <span class="n">option</span><span class="p">[</span><span class="s1">'length'</span><span class="p">])</span>
+        <span class="n">padded</span> <span class="o">=</span> <span class="n">declared</span> <span class="o">+</span> <span class="n">pad_length</span><span class="p">(</span><span class="n">declared</span><span class="p">,</span> <span class="mi">4</span><span class="p">)</span>
+        <span class="n">read</span> <span class="o">=</span> <span class="n">file</span><span class="o">.</span><span class="n">tell</span><span class="p">()</span> <span class="o">-</span> <span class="n">offset</span>
+        <span class="n">past</span> <span class="o">=</span> <span class="s1">'__short_read__'</span> <span class="ow">in</span> <span class="n">option</span><span class="o">.</span><span class="vm">__dict__</span> <span class="ow">or</span> <span class="n">file</span><span class="o">.</span><span class="n">short</span>
+        <span class="n">fields</span> <span class="o">=</span> <span class="nb">max</span><span class="p">(</span><span class="n">read</span><span class="p">,</span> <span class="n">length</span> <span class="o">-</span> <span class="n">cast</span><span class="p">(</span><span class="s1">'int'</span><span class="p">,</span> <span class="n">packet</span><span class="o">.</span><span class="n">get</span><span class="p">(</span><span class="s1">'__length__'</span><span class="p">,</span> <span class="n">length</span><span class="p">)))</span> <span class="k">if</span> <span class="n">past</span> <span class="k">else</span> <span class="n">read</span>
+        <span class="n">mismatch</span> <span class="o">=</span> <span class="n">LengthMismatch</span><span class="p">(</span><span class="n">padded</span><span class="p">,</span> <span class="n">fields</span><span class="p">,</span> <span class="n">past</span> <span class="ow">and</span> <span class="n">fields</span> <span class="o">&gt;</span> <span class="n">read</span> <span class="o">+</span> <span class="bp">self</span><span class="o">.</span><span class="n">_data_after</span><span class="p">,</span>
+                                  <span class="bp">self</span><span class="o">.</span><span class="n">_length</span> <span class="o">-</span> <span class="n">length</span><span class="p">,</span> <span class="n">length</span><span class="p">)</span>
+        <span class="n">mimic</span> <span class="o">=</span> <span class="bp">self</span><span class="o">.</span><span class="n">_mimic_length</span><span class="p">(</span><span class="n">option</span><span class="p">,</span> <span class="n">mismatch</span><span class="p">)</span>
+        <span class="k">if</span> <span class="n">mimic</span> <span class="o">==</span> <span class="s1">'fields'</span><span class="p">:</span>
+            <span class="n">option</span><span class="o">.</span><span class="vm">__dict__</span><span class="p">[</span><span class="s1">'__fields_framed__'</span><span class="p">]</span> <span class="o">=</span> <span class="kc">True</span>
+            <span class="k">return</span> <span class="bp">self</span><span class="o">.</span><span class="n">_unpadded</span><span class="p">(</span><span class="n">file</span><span class="p">,</span> <span class="n">option</span><span class="p">,</span> <span class="n">schema</span><span class="p">,</span> <span class="n">packet</span><span class="p">,</span> <span class="n">offset</span><span class="p">,</span> <span class="n">length</span><span class="p">)</span>
+
+        <span class="c1"># NOTE: The fields read take in the header, so the item is read on (#3259); the call</span>
+        <span class="c1"># notes it, as ``NestedOptionField`` does for a construction to refuse.</span>
+        <span class="bp">self</span><span class="o">.</span><span class="n">_accepts_length_mismatch</span><span class="p">(</span><span class="n">option</span><span class="p">)</span>
+        <span class="n">option</span><span class="o">.</span><span class="vm">__dict__</span><span class="p">[</span><span class="s1">'__remainder__'</span><span class="p">]</span> <span class="o">=</span> <span class="n">file</span><span class="o">.</span><span class="n">read</span><span class="p">(</span><span class="n">length</span> <span class="o">-</span> <span class="n">read</span><span class="p">)</span>
+        <span class="n">option</span><span class="o">.</span><span class="vm">__dict__</span><span class="p">[</span><span class="s1">'__remainder_offset__'</span><span class="p">]</span> <span class="o">=</span> <span class="n">read</span>
+        <span class="n">nonconforming</span><span class="p">(</span><span class="bp">self</span><span class="o">.</span><span class="n">_disagrees</span><span class="p">(</span><span class="n">where</span><span class="p">,</span> <span class="n">padded</span><span class="p">,</span> <span class="n">fields</span><span class="p">),</span> <span class="n">mimic</span><span class="o">=</span><span class="n">mimic</span><span class="p">)</span>
+
+        <span class="c1"># NOTE: Data ending inside fields that run past the Length ends inside the padding that Length</span>
+        <span class="c1"># gives, so the cut is the padding's, not a read past the data ``OptionField.unpack`` refuses (#3369).</span>
+        <span class="n">file</span><span class="o">.</span><span class="n">short</span> <span class="o">=</span> <span class="kc">False</span>
+        <span class="k">return</span> <span class="n">option</span></div>
+
+
+<div class="viewcode-block" id="PaddedOptionField._disagrees">
+<a class="viewcode-back" href="../../../../../pcapkit/protocols/transport/sctp.html#pcapkit.protocols.transport.sctp.schema.PaddedOptionField._disagrees">[docs]</a>
+    <span class="k">def</span><span class="w"> </span><span class="nf">_disagrees</span><span class="p">(</span><span class="bp">self</span><span class="p">,</span> <span class="n">where</span><span class="p">:</span> <span class="s1">'str'</span><span class="p">,</span> <span class="n">declared</span><span class="p">:</span> <span class="s1">'int'</span><span class="p">,</span> <span class="n">fields</span><span class="p">:</span> <span class="s1">'int'</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="s1">'str'</span><span class="p">:</span>
+<span class="w">        </span><span class="sd">"""Word the report of an item whose Length disagrees with its fields.</span>
+
+<span class="sd">        Args:</span>
+<span class="sd">            where: The item's code and offset.</span>
+<span class="sd">            declared: Octets its Length declares, padded to four.</span>
+<span class="sd">            fields: Octets its fields take, read or not.</span>
+
+<span class="sd">        Returns:</span>
+<span class="sd">            The message :meth:`OptionField._read_by_length</span>
+<span class="sd">            &lt;pcapkit.corekit.fields.collections.OptionField._read_by_length&gt;`</span>
+<span class="sd">            gives it where its padding is present (:issue:`3350`).</span>
+
+<span class="sd">        .. versionadded:: 1.10.0</span>
+
+<span class="sd">        """</span>
+        <span class="k">return</span> <span class="p">(</span><span class="sa">f</span><span class="s1">'Field </span><span class="si">{</span><span class="bp">self</span><span class="o">.</span><span class="n">name</span><span class="si">}</span><span class="s1"> has an option whose Length disagrees with its fields: </span><span class="si">{</span><span class="n">where</span><span class="si">}</span><span class="s1"> declares '</span>
+                <span class="sa">f</span><span class="s1">'</span><span class="si">{</span><span class="n">declared</span><span class="si">}</span><span class="s1"> octet(s), '</span> <span class="o">+</span> <span class="p">(</span><span class="sa">f</span><span class="s1">'more than its fields take (</span><span class="si">{</span><span class="n">fields</span><span class="si">}</span><span class="s1">)'</span> <span class="k">if</span> <span class="n">declared</span> <span class="o">&gt;</span> <span class="n">fields</span>
+                                            <span class="k">else</span> <span class="s1">'fewer than its fields take'</span><span class="p">))</span></div>
+
+
+<div class="viewcode-block" id="PaddedOptionField._unpadded">
+<a class="viewcode-back" href="../../../../../pcapkit/protocols/transport/sctp.html#pcapkit.protocols.transport.sctp.schema.PaddedOptionField._unpadded">[docs]</a>
+    <span class="nd">@staticmethod</span>
+    <span class="k">def</span><span class="w"> </span><span class="nf">_unpadded</span><span class="p">(</span><span class="n">file</span><span class="p">:</span> <span class="s1">'Any'</span><span class="p">,</span> <span class="n">option</span><span class="p">:</span> <span class="s1">'Schema'</span><span class="p">,</span> <span class="n">schema</span><span class="p">:</span> <span class="s1">'Type[Schema]'</span><span class="p">,</span>
+                  <span class="n">packet</span><span class="p">:</span> <span class="s1">'dict[str, Any]'</span><span class="p">,</span> <span class="n">offset</span><span class="p">:</span> <span class="s1">'int'</span><span class="p">,</span> <span class="n">length</span><span class="p">:</span> <span class="s1">'int'</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="s1">'Schema'</span><span class="p">:</span>
+<span class="w">        </span><span class="sd">"""Read an item an engine frames by its fields again, with no padding.</span>
+
+<span class="sd">        Args:</span>
+<span class="sd">            file: Stream the item was read from.</span>
+<span class="sd">            option: Item just unpacked.</span>
+<span class="sd">            schema: Schema it was unpacked with.</span>
+<span class="sd">            packet: Packet data.</span>
+<span class="sd">            offset: Stream position the item begins at.</span>
+<span class="sd">            length: Octets of the area left from there.</span>
+
+<span class="sd">        Returns:</span>
+<span class="sd">            ``option``, read again with no padding where it is marked</span>
+<span class="sd">            ``__fields_framed__`` and holds some, since the engine reads none</span>
+<span class="sd">            after its fields, which the schema sizes by its Length</span>
+<span class="sd">            (:issue:`3296`).</span>
+
+<span class="sd">        .. versionadded:: 1.10.0</span>
+
+<span class="sd">        """</span>
+        <span class="k">if</span> <span class="n">option</span><span class="o">.</span><span class="vm">__dict__</span><span class="o">.</span><span class="n">get</span><span class="p">(</span><span class="s1">'__fields_framed__'</span><span class="p">)</span> <span class="ow">and</span> <span class="n">option</span><span class="o">.</span><span class="n">__buffer__</span><span class="o">.</span><span class="n">get</span><span class="p">(</span><span class="s1">'padding'</span><span class="p">):</span>
+            <span class="n">file</span><span class="o">.</span><span class="n">seek</span><span class="p">(</span><span class="n">offset</span><span class="p">,</span> <span class="n">io</span><span class="o">.</span><span class="n">SEEK_SET</span><span class="p">)</span>
+            <span class="n">option</span> <span class="o">=</span> <span class="n">schema</span><span class="o">.</span><span class="n">unpack</span><span class="p">(</span><span class="n">file</span><span class="p">,</span> <span class="n">length</span><span class="p">,</span> <span class="nb">dict</span><span class="p">(</span><span class="n">packet</span><span class="p">,</span> <span class="n">__padding__</span><span class="o">=</span><span class="mi">0</span><span class="p">))</span>  <span class="c1"># type: ignore[call-arg,misc]</span>
+            <span class="n">option</span><span class="o">.</span><span class="vm">__dict__</span><span class="p">[</span><span class="s1">'__fields_framed__'</span><span class="p">]</span> <span class="o">=</span> <span class="kc">True</span>
+        <span class="k">return</span> <span class="n">option</span></div>
 </div>
+
+
+
+<div class="viewcode-block" id="NestedOptionField">
+<a class="viewcode-back" href="../../../../../pcapkit/protocols/transport/sctp.html#pcapkit.protocols.transport.sctp.schema.NestedOptionField">[docs]</a>
+<span class="k">class</span><span class="w"> </span><span class="nc">NestedOptionField</span><span class="p">(</span><span class="n">PaddedOptionField</span><span class="p">):</span>
+<span class="w">    </span><span class="sd">"""Parameter or error cause list of a chunk, read within the chunk's ``length``.</span>
+
+<span class="sd">    Args:</span>
+<span class="sd">        *args: Arguments of :class:`PaddedOptionField`.</span>
+<span class="sd">        base: Size of the chunk's fixed-length fields, including the four-octet</span>
+<span class="sd">            chunk header.</span>
+<span class="sd">        **kwargs: Keyword arguments of :class:`PaddedOptionField`.</span>
+
+<span class="sd">    A chunk's parameters lie within its Chunk Length (:rfc:`9260#section-3.2.1`),</span>
+<span class="sd">    which leaves out the chunk's padding (:rfc:`9260#section-3.2`). So each item</span>
+<span class="sd">    begins and ends inside the parameter area, the chunk's ``length`` less</span>
+<span class="sd">    ``base``, its own ``length`` covering at least its four-octet header and read</span>
+<span class="sd">    whole with its padding; only the last item's padding may run on into the</span>
+<span class="sd">    chunk's (:func:`nested_length`). A list that breaks this, has an item</span>
+<span class="sd">    running past the data, or has one holding part of a fixed-width value</span>
+<span class="sd">    (:func:`~pcapkit.corekit.schema.entries.whole_entries`, :issue:`3225`), is</span>
+<span class="sd">    kept as the area itself, one</span>
+<span class="sd">    :obj:`bytes` item, and the chunk's padding is left to its ``padding`` field</span>
+<span class="sd">    (:func:`raw_padding_length`): a malformed item keeps its chunk's parameters</span>
+<span class="sd">    raw rather than failing the packet (:issue:`3221`). An item whose Length</span>
+<span class="sd">    disagrees with its fields is read on, as the list reads it, and refused on a</span>
+<span class="sd">    construction rather than kept raw (:issue:`3259`), the capture cutting its</span>
+<span class="sd">    padding or not (:issue:`3341`); one whose Length ends inside fields the data</span>
+<span class="sd">    ends inside keeps the list raw, and is reported all the same (:issue:`3350`).</span>
+
+<span class="sd">    .. versionadded:: 1.10.0</span>
+
+<span class="sd">    """</span>
+
+    <span class="nd">@property</span>
+    <span class="k">def</span><span class="w"> </span><span class="nf">base</span><span class="p">(</span><span class="bp">self</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="s1">'int'</span><span class="p">:</span>
+<span class="w">        </span><span class="sd">"""Size of the chunk's fixed-length fields, including its header."""</span>
+        <span class="k">return</span> <span class="bp">self</span><span class="o">.</span><span class="n">_base</span>
+
+<div class="viewcode-block" id="NestedOptionField.unpack">
+<a class="viewcode-back" href="../../../../../pcapkit/protocols/transport/sctp.html#pcapkit.protocols.transport.sctp.schema.NestedOptionField.unpack">[docs]</a>
+    <span class="k">def</span><span class="w"> </span><span class="nf">unpack</span><span class="p">(</span><span class="bp">self</span><span class="p">,</span> <span class="n">buffer</span><span class="p">:</span> <span class="s1">'bytes | IO[bytes]'</span><span class="p">,</span>
+               <span class="n">packet</span><span class="p">:</span> <span class="s1">'dict[str, Any]'</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="s1">'list[Parameter | ErrorCause | bytes]'</span><span class="p">:</span>
+<span class="w">        </span><span class="sd">"""Unpack field value from :obj:`bytes`.</span>
+
+<span class="sd">        Args:</span>
+<span class="sd">            buffer: Field buffer.</span>
+<span class="sd">            packet: Packet data.</span>
+
+<span class="sd">        Returns:</span>
+<span class="sd">            Unpacked items, or the parameter area as one :obj:`bytes` item where</span>
+<span class="sd">            they do not lie within it.</span>
+
+<span class="sd">        Raises:</span>
+<span class="sd">            ProtocolError: On a construction, for an item whose Length disagrees</span>
+<span class="sd">                with its fields, through</span>
+<span class="sd">                :func:`~pcapkit.utilities.conformance.nonconforming`.</span>
+
+<span class="sd">        Warns:</span>
+<span class="sd">            ProtocolWarning: For an item whose Length ends inside fields the data</span>
+<span class="sd">                ends inside, as :meth:`_read_by_length` measures it, once the</span>
+<span class="sd">                list is kept raw, through</span>
+<span class="sd">                :func:`~pcapkit.utilities.conformance.nonconforming`, unless</span>
+<span class="sd">                :meth:`_mimic_length` accepts or, but on a construction, refuses</span>
+<span class="sd">                it (:issue:`3350`).</span>
+
+<span class="sd">        """</span>
+        <span class="k">if</span> <span class="nb">isinstance</span><span class="p">(</span><span class="n">buffer</span><span class="p">,</span> <span class="nb">bytes</span><span class="p">):</span>
+            <span class="n">data</span> <span class="o">=</span> <span class="n">buffer</span>
+        <span class="k">else</span><span class="p">:</span>
+            <span class="n">start</span> <span class="o">=</span> <span class="n">buffer</span><span class="o">.</span><span class="n">tell</span><span class="p">()</span>
+            <span class="n">data</span> <span class="o">=</span> <span class="n">buffer</span><span class="o">.</span><span class="n">read</span><span class="p">(</span><span class="nb">max</span><span class="p">(</span><span class="bp">self</span><span class="o">.</span><span class="n">_length</span><span class="p">,</span> <span class="mi">0</span><span class="p">))</span>
+            <span class="n">buffer</span><span class="o">.</span><span class="n">seek</span><span class="p">(</span><span class="n">start</span><span class="p">,</span> <span class="n">io</span><span class="o">.</span><span class="n">SEEK_SET</span><span class="p">)</span>
+
+        <span class="n">area</span> <span class="o">=</span> <span class="bp">self</span><span class="o">.</span><span class="n">_area</span> <span class="o">=</span> <span class="nb">max</span><span class="p">((</span><span class="n">packet</span><span class="o">.</span><span class="n">get</span><span class="p">(</span><span class="s1">'length'</span><span class="p">)</span> <span class="ow">or</span> <span class="mi">0</span><span class="p">)</span> <span class="o">-</span> <span class="bp">self</span><span class="o">.</span><span class="n">_base</span><span class="p">,</span> <span class="mi">0</span><span class="p">)</span>
+        <span class="bp">self</span><span class="o">.</span><span class="n">_mismatched</span> <span class="o">=</span> <span class="kc">False</span>
+        <span class="bp">self</span><span class="o">.</span><span class="n">_overrun</span> <span class="o">=</span> <span class="kc">None</span>  <span class="c1"># type: Optional[tuple[str, LengthMimic]]</span>
+        <span class="k">with</span> <span class="n">hold_warnings</span><span class="p">()</span> <span class="k">as</span> <span class="n">trial</span><span class="p">:</span>
+            <span class="k">try</span><span class="p">:</span>
+                <span class="c1"># NOTE: An item past the data, or holding part of a value, keeps the area raw</span>
+                <span class="c1"># below, so its error is quiet.</span>
+                <span class="k">with</span> <span class="n">CaughtByCaller</span><span class="p">(</span><span class="n">ProtocolError</span><span class="p">):</span>
+                    <span class="n">items</span> <span class="o">=</span> <span class="nb">super</span><span class="p">()</span><span class="o">.</span><span class="n">unpack</span><span class="p">(</span><span class="n">data</span><span class="p">,</span> <span class="n">packet</span><span class="p">)</span>  <span class="c1"># type: Optional[list[Schema]]</span>
+            <span class="k">except</span> <span class="n">ProtocolError</span><span class="p">:</span>
+                <span class="c1"># NOTE: A construction is refused an item its Length disagrees with (#3259).</span>
+                <span class="k">if</span> <span class="bp">self</span><span class="o">.</span><span class="n">_mismatched</span> <span class="ow">and</span> <span class="n">constructing</span><span class="o">.</span><span class="n">get</span><span class="p">()</span> <span class="o">==</span> <span class="s1">'fields'</span><span class="p">:</span>
+                    <span class="k">raise</span>
+                <span class="n">items</span> <span class="o">=</span> <span class="kc">None</span>
+            <span class="c1"># NOTE: A list kept raw drops the warnings of its trial parse, as #1580 drops a layer's.</span>
+            <span class="n">trial</span><span class="o">.</span><span class="n">discard</span> <span class="o">=</span> <span class="n">items</span> <span class="ow">is</span> <span class="kc">None</span> <span class="ow">or</span> <span class="ow">not</span> <span class="bp">self</span><span class="o">.</span><span class="n">_within</span><span class="p">(</span><span class="n">items</span><span class="p">,</span> <span class="n">area</span><span class="p">,</span> <span class="nb">len</span><span class="p">(</span><span class="n">data</span><span class="p">))</span>
+        <span class="k">if</span> <span class="ow">not</span> <span class="n">trial</span><span class="o">.</span><span class="n">discard</span><span class="p">:</span>
+            <span class="k">return</span> <span class="n">cast</span><span class="p">(</span><span class="s1">'list[Parameter | ErrorCause | bytes]'</span><span class="p">,</span> <span class="n">items</span><span class="p">)</span>
+
+        <span class="bp">self</span><span class="o">.</span><span class="n">_option_padding</span> <span class="o">=</span> <span class="nb">max</span><span class="p">(</span><span class="bp">self</span><span class="o">.</span><span class="n">_length</span> <span class="o">-</span> <span class="n">area</span><span class="p">,</span> <span class="mi">0</span><span class="p">)</span>
+        <span class="n">overrun</span> <span class="o">=</span> <span class="n">cast</span><span class="p">(</span><span class="s1">'Optional[tuple[str, LengthMimic]]'</span><span class="p">,</span> <span class="bp">self</span><span class="o">.</span><span class="n">_overrun</span><span class="p">)</span>
+        <span class="k">if</span> <span class="n">overrun</span> <span class="ow">is</span> <span class="kc">None</span><span class="p">:</span>
+            <span class="k">return</span> <span class="p">[</span><span class="n">data</span><span class="p">[:</span><span class="n">area</span><span class="p">]]</span>
+
+        <span class="c1"># NOTE: An engine refusing the item keeps the list raw quietly, as its trial does, but on a construction.</span>
+        <span class="n">message</span><span class="p">,</span> <span class="n">mimic</span> <span class="o">=</span> <span class="n">overrun</span>
+        <span class="k">if</span> <span class="n">mimic</span> <span class="ow">is</span> <span class="kc">None</span> <span class="ow">or</span> <span class="p">(</span><span class="n">mimic</span> <span class="o">==</span> <span class="s1">'refuse'</span> <span class="ow">and</span> <span class="n">constructing</span><span class="o">.</span><span class="n">get</span><span class="p">()</span> <span class="o">==</span> <span class="s1">'fields'</span><span class="p">):</span>
+            <span class="n">nonconforming</span><span class="p">(</span><span class="n">message</span><span class="p">,</span> <span class="n">mimic</span><span class="o">=</span><span class="n">mimic</span><span class="p">)</span>
+            <span class="k">return</span> <span class="p">[</span><span class="n">_ReportedArea</span><span class="p">(</span><span class="n">data</span><span class="p">[:</span><span class="n">area</span><span class="p">])]</span>
+        <span class="k">return</span> <span class="p">[</span><span class="n">data</span><span class="p">[:</span><span class="n">area</span><span class="p">]]</span></div>
+
+
+    <span class="k">def</span><span class="w"> </span><span class="fm">__init__</span><span class="p">(</span><span class="bp">self</span><span class="p">,</span> <span class="o">*</span><span class="n">args</span><span class="p">:</span> <span class="s1">'Any'</span><span class="p">,</span> <span class="n">base</span><span class="p">:</span> <span class="s1">'int'</span><span class="p">,</span> <span class="o">**</span><span class="n">kwargs</span><span class="p">:</span> <span class="s1">'Any'</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="s1">'None'</span><span class="p">:</span>
+        <span class="nb">super</span><span class="p">()</span><span class="o">.</span><span class="fm">__init__</span><span class="p">(</span><span class="o">*</span><span class="n">args</span><span class="p">,</span> <span class="o">**</span><span class="n">kwargs</span><span class="p">)</span>
+        <span class="bp">self</span><span class="o">.</span><span class="n">_base</span> <span class="o">=</span> <span class="n">base</span>
+        <span class="bp">self</span><span class="o">.</span><span class="n">_area</span> <span class="o">=</span> <span class="mi">0</span>
+        <span class="bp">self</span><span class="o">.</span><span class="n">_mismatched</span> <span class="o">=</span> <span class="kc">False</span>
+        <span class="bp">self</span><span class="o">.</span><span class="n">_overrun</span> <span class="o">=</span> <span class="kc">None</span>
+
+<div class="viewcode-block" id="NestedOptionField._read_by_length">
+<a class="viewcode-back" href="../../../../../pcapkit/protocols/transport/sctp.html#pcapkit.protocols.transport.sctp.schema.NestedOptionField._read_by_length">[docs]</a>
+    <span class="k">def</span><span class="w"> </span><span class="nf">_read_by_length</span><span class="p">(</span><span class="bp">self</span><span class="p">,</span> <span class="n">file</span><span class="p">:</span> <span class="s1">'Any'</span><span class="p">,</span> <span class="n">option</span><span class="p">:</span> <span class="s1">'Schema'</span><span class="p">,</span> <span class="n">schema</span><span class="p">:</span> <span class="s1">'Type[Schema]'</span><span class="p">,</span>
+                        <span class="n">packet</span><span class="p">:</span> <span class="s1">'dict[str, Any]'</span><span class="p">,</span> <span class="n">offset</span><span class="p">:</span> <span class="s1">'int'</span><span class="p">,</span> <span class="n">length</span><span class="p">:</span> <span class="s1">'int'</span><span class="p">,</span> <span class="n">where</span><span class="p">:</span> <span class="s1">'str'</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="s1">'Schema'</span><span class="p">:</span>
+<span class="w">        </span><span class="sd">"""Take the octets an item's Length declares, and what the data holds of its padding.</span>
+
+<span class="sd">        Args:</span>
+<span class="sd">            file: Stream the item was read from, just past its fields.</span>
+<span class="sd">            option: Item just unpacked.</span>
+<span class="sd">            schema: Schema it was unpacked with.</span>
+<span class="sd">            packet: Packet data.</span>
+<span class="sd">            offset: Stream position the item begins at.</span>
+<span class="sd">            length: Octets of the area left from there.</span>
+<span class="sd">            where: The item's code and offset, for a message.</span>
+
+<span class="sd">        Returns:</span>
+<span class="sd">            As :meth:`PaddedOptionField._read_by_length` returns, but that an item</span>
+<span class="sd">            whose Length, within the chunk's ``length`` and covering its header,</span>
+<span class="sd">            ends inside fields the data ends inside, before the end of the</span>
+<span class="sd">            padding that Length gives it, is the cut's, which keeps the list</span>
+<span class="sd">            raw. The Length alone breaks :rfc:`9260#section-3.2.1`, so the</span>
+<span class="sd">            mismatch is measured as :meth:`OptionField._read_by_length</span>
+<span class="sd">            &lt;pcapkit.corekit.fields.collections.OptionField._read_by_length&gt;`</span>
+<span class="sd">            measures it with the padding present, and :meth:`unpack` reports it</span>
+<span class="sd">            once the list is kept raw (:issue:`3350`).</span>
+
+<span class="sd">        Raises:</span>
+<span class="sd">            ProtocolError: As :meth:`PaddedOptionField._read_by_length` refuses a</span>
+<span class="sd">                Length disagreeing with the fields.</span>
+
+<span class="sd">        Warns:</span>
+<span class="sd">            ProtocolWarning: As :meth:`PaddedOptionField._read_by_length` reports</span>
+<span class="sd">                a Length disagreeing with the fields.</span>
+
+<span class="sd">        .. versionadded:: 1.10.0</span>
+
+<span class="sd">        """</span>
+        <span class="n">record</span> <span class="o">=</span> <span class="n">option</span><span class="o">.</span><span class="vm">__dict__</span><span class="o">.</span><span class="n">get</span><span class="p">(</span><span class="s1">'__short_read__'</span><span class="p">)</span>
+        <span class="n">declared</span> <span class="o">=</span> <span class="n">cast</span><span class="p">(</span><span class="s1">'int'</span><span class="p">,</span> <span class="n">option</span><span class="p">[</span><span class="s1">'length'</span><span class="p">])</span>
+        <span class="n">padded</span> <span class="o">=</span> <span class="n">declared</span> <span class="o">+</span> <span class="n">pad_length</span><span class="p">(</span><span class="n">declared</span><span class="p">,</span> <span class="mi">4</span><span class="p">)</span>
+        <span class="n">start</span> <span class="o">=</span> <span class="bp">self</span><span class="o">.</span><span class="n">_length</span> <span class="o">-</span> <span class="n">length</span>
+        <span class="n">read</span> <span class="o">=</span> <span class="n">file</span><span class="o">.</span><span class="n">tell</span><span class="p">()</span> <span class="o">-</span> <span class="n">offset</span>
+        <span class="k">if</span> <span class="n">record</span> <span class="ow">is</span> <span class="kc">None</span> <span class="ow">or</span> <span class="n">record</span><span class="p">[</span><span class="mi">0</span><span class="p">]</span> <span class="o">==</span> <span class="s1">'padding'</span> <span class="ow">or</span> <span class="n">declared</span> <span class="o">&lt;</span> <span class="mi">4</span> <span class="ow">or</span> <span class="n">start</span> <span class="o">+</span> <span class="n">declared</span> <span class="o">&gt;</span> <span class="bp">self</span><span class="o">.</span><span class="n">_area</span> \
+                <span class="ow">or</span> <span class="n">read</span> <span class="o">&gt;=</span> <span class="n">padded</span><span class="p">:</span>
+            <span class="k">return</span> <span class="nb">super</span><span class="p">()</span><span class="o">.</span><span class="n">_read_by_length</span><span class="p">(</span><span class="n">file</span><span class="p">,</span> <span class="n">option</span><span class="p">,</span> <span class="n">schema</span><span class="p">,</span> <span class="n">packet</span><span class="p">,</span> <span class="n">offset</span><span class="p">,</span> <span class="n">length</span><span class="p">,</span> <span class="n">where</span><span class="p">)</span>
+
+        <span class="c1"># NOTE: The data holds the area, so it ends inside fields running past the Length, before the</span>
+        <span class="c1"># padding ends; with the padding there, ``OptionField`` reads the item within its Length (#3350).</span>
+        <span class="n">fields</span> <span class="o">=</span> <span class="nb">max</span><span class="p">(</span><span class="n">read</span><span class="p">,</span> <span class="n">length</span> <span class="o">-</span> <span class="n">cast</span><span class="p">(</span><span class="s1">'int'</span><span class="p">,</span> <span class="n">packet</span><span class="o">.</span><span class="n">get</span><span class="p">(</span><span class="s1">'__length__'</span><span class="p">,</span> <span class="n">length</span><span class="p">)))</span>
+        <span class="n">mismatch</span> <span class="o">=</span> <span class="n">LengthMismatch</span><span class="p">(</span><span class="n">padded</span><span class="p">,</span> <span class="n">fields</span><span class="p">,</span> <span class="n">fields</span> <span class="o">&gt;</span> <span class="n">read</span> <span class="o">+</span> <span class="bp">self</span><span class="o">.</span><span class="n">_data_after</span><span class="p">,</span> <span class="n">start</span><span class="p">,</span> <span class="n">length</span><span class="p">)</span>
+        <span class="bp">self</span><span class="o">.</span><span class="n">_overrun</span> <span class="o">=</span> <span class="p">(</span><span class="bp">self</span><span class="o">.</span><span class="n">_disagrees</span><span class="p">(</span><span class="n">where</span><span class="p">,</span> <span class="n">padded</span><span class="p">,</span> <span class="n">fields</span><span class="p">),</span> <span class="bp">self</span><span class="o">.</span><span class="n">_mimic_length</span><span class="p">(</span><span class="n">option</span><span class="p">,</span> <span class="n">mismatch</span><span class="p">))</span>
+        <span class="k">return</span> <span class="n">option</span></div>
+
+
+<div class="viewcode-block" id="NestedOptionField._inside">
+<a class="viewcode-back" href="../../../../../pcapkit/protocols/transport/sctp.html#pcapkit.protocols.transport.sctp.schema.NestedOptionField._inside">[docs]</a>
+    <span class="k">def</span><span class="w"> </span><span class="nf">_inside</span><span class="p">(</span><span class="bp">self</span><span class="p">,</span> <span class="n">end</span><span class="p">:</span> <span class="s1">'int'</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="s1">'bool'</span><span class="p">:</span>
+<span class="w">        </span><span class="sd">"""Whether an item ending ``end`` octets into the list lies within the chunk's ``length``.</span>
+
+<span class="sd">        Args:</span>
+<span class="sd">            end: Octets of the list up to where the item's Length ends.</span>
+
+<span class="sd">        Returns:</span>
+<span class="sd">            Whether ``end`` is inside the parameter area, the chunk's ``length``</span>
+<span class="sd">            less :attr:`base`, which leaves the chunk's padding out</span>
+<span class="sd">            (:rfc:`9260#section-3.2`).</span>
+
+<span class="sd">        .. versionadded:: 1.10.0</span>
+
+<span class="sd">        """</span>
+        <span class="k">return</span> <span class="n">end</span> <span class="o">&lt;=</span> <span class="bp">self</span><span class="o">.</span><span class="n">_area</span></div>
+
+
+<div class="viewcode-block" id="NestedOptionField._mimic_length">
+<a class="viewcode-back" href="../../../../../pcapkit/protocols/transport/sctp.html#pcapkit.protocols.transport.sctp.schema.NestedOptionField._mimic_length">[docs]</a>
+    <span class="k">def</span><span class="w"> </span><span class="nf">_mimic_length</span><span class="p">(</span><span class="bp">self</span><span class="p">,</span> <span class="n">option</span><span class="p">:</span> <span class="s1">'Schema'</span><span class="p">,</span> <span class="n">mismatch</span><span class="p">:</span> <span class="s1">'LengthMismatch'</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="s1">'LengthMimic'</span><span class="p">:</span>
+<span class="w">        </span><span class="sd">"""Ask ``length_mimic`` of an item, counting the octets left within the chunk's ``length``.</span>
+
+<span class="sd">        Args:</span>
+<span class="sd">            option: Item just unpacked.</span>
+<span class="sd">            mismatch: How its Length disagrees with its fields.</span>
+
+<span class="sd">        Returns:</span>
+<span class="sd">            As :meth:`OptionField._mimic_length</span>
+<span class="sd">            &lt;pcapkit.corekit.fields.collections.OptionField._mimic_length&gt;`</span>
+<span class="sd">            returns, but that ``mismatch.left`` leaves out the chunk's padding,</span>
+<span class="sd">            as each engine reads the items within the chunk's ``length``:</span>
+<span class="sd">            Wireshark hands the last one what is left of it (:issue:`3296`).</span>
+
+<span class="sd">        .. versionadded:: 1.10.0</span>
+
+<span class="sd">        """</span>
+        <span class="n">left</span> <span class="o">=</span> <span class="nb">min</span><span class="p">(</span><span class="n">mismatch</span><span class="o">.</span><span class="n">left</span><span class="p">,</span> <span class="nb">max</span><span class="p">(</span><span class="bp">self</span><span class="o">.</span><span class="n">_area</span> <span class="o">-</span> <span class="n">mismatch</span><span class="o">.</span><span class="n">offset</span><span class="p">,</span> <span class="mi">0</span><span class="p">))</span>
+        <span class="k">return</span> <span class="nb">super</span><span class="p">()</span><span class="o">.</span><span class="n">_mimic_length</span><span class="p">(</span><span class="n">option</span><span class="p">,</span> <span class="n">mismatch</span><span class="o">.</span><span class="n">_replace</span><span class="p">(</span><span class="n">left</span><span class="o">=</span><span class="n">left</span><span class="p">))</span></div>
+
+
+<div class="viewcode-block" id="NestedOptionField._accepts_length_mismatch">
+<a class="viewcode-back" href="../../../../../pcapkit/protocols/transport/sctp.html#pcapkit.protocols.transport.sctp.schema.NestedOptionField._accepts_length_mismatch">[docs]</a>
+    <span class="k">def</span><span class="w"> </span><span class="nf">_accepts_length_mismatch</span><span class="p">(</span><span class="bp">self</span><span class="p">,</span> <span class="n">option</span><span class="p">:</span> <span class="s1">'Schema'</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="s1">'bool'</span><span class="p">:</span>  <span class="c1"># pylint: disable=unused-argument</span>
+<span class="w">        </span><span class="sd">"""Whether an item whose Length disagrees with its fields is read on.</span>
+
+<span class="sd">        Args:</span>
+<span class="sd">            option: Item just unpacked.</span>
+
+<span class="sd">        Returns:</span>
+<span class="sd">            :data:`True`, as for any list, noting the item so that</span>
+<span class="sd">            :meth:`unpack` raises the refusal a construction meets rather than</span>
+<span class="sd">            keep the area raw (:issue:`3259`); :data:`False` for one whose</span>
+<span class="sd">            ``length`` is below its four-octet header, which delimits nothing</span>
+<span class="sd">            (:rfc:`9260#section-3.2`), so the area is kept raw, unless an engine</span>
+<span class="sd">            frames the item by its fields (:issue:`3296`).</span>
+
+<span class="sd">        .. versionadded:: 1.10.0</span>
+
+<span class="sd">        """</span>
+        <span class="k">if</span> <span class="n">cast</span><span class="p">(</span><span class="s1">'int'</span><span class="p">,</span> <span class="n">option</span><span class="p">[</span><span class="s1">'length'</span><span class="p">])</span> <span class="o">&lt;</span> <span class="mi">4</span><span class="p">:</span>
+            <span class="k">return</span> <span class="kc">False</span>
+        <span class="bp">self</span><span class="o">.</span><span class="n">_mismatched</span> <span class="o">=</span> <span class="kc">True</span>
+        <span class="k">return</span> <span class="kc">True</span></div>
+
+
+<div class="viewcode-block" id="NestedOptionField._within">
+<a class="viewcode-back" href="../../../../../pcapkit/protocols/transport/sctp.html#pcapkit.protocols.transport.sctp.schema.NestedOptionField._within">[docs]</a>
+    <span class="nd">@staticmethod</span>
+    <span class="k">def</span><span class="w"> </span><span class="nf">_within</span><span class="p">(</span><span class="n">items</span><span class="p">:</span> <span class="s1">'list[Schema]'</span><span class="p">,</span> <span class="n">area</span><span class="p">:</span> <span class="s1">'int'</span><span class="p">,</span> <span class="n">present</span><span class="p">:</span> <span class="s1">'int'</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="s1">'bool'</span><span class="p">:</span>
+<span class="w">        </span><span class="sd">"""Whether ``items`` lie within the parameter area.</span>
+
+<span class="sd">        Args:</span>
+<span class="sd">            items: Items unpacked from the list's octets.</span>
+<span class="sd">            area: Octets of the parameter area.</span>
+<span class="sd">            present: Octets of the list present.</span>
+
+<span class="sd">        Returns:</span>
+<span class="sd">            Whether each item begins and ends inside ``area``, its ``length`` at</span>
+<span class="sd">            least four, and takes that ``length`` padded to four octets, or what</span>
+<span class="sd">            is left of the octets present, the surplus past its fields included</span>
+<span class="sd">            (:issue:`3259`); or, where an engine framed it by its fields, takes</span>
+<span class="sd">            them inside ``area`` (:issue:`3296`).</span>
+
+<span class="sd">        """</span>
+        <span class="n">offset</span> <span class="o">=</span> <span class="mi">0</span>
+        <span class="k">for</span> <span class="n">item</span> <span class="ow">in</span> <span class="n">items</span><span class="p">:</span>
+            <span class="n">length</span> <span class="o">=</span> <span class="n">cast</span><span class="p">(</span><span class="s1">'int'</span><span class="p">,</span> <span class="n">item</span><span class="o">.</span><span class="vm">__dict__</span><span class="p">[</span><span class="s1">'length'</span><span class="p">])</span>
+            <span class="n">taken</span> <span class="o">=</span> <span class="nb">sum</span><span class="p">(</span><span class="nb">map</span><span class="p">(</span><span class="nb">len</span><span class="p">,</span> <span class="n">item</span><span class="o">.</span><span class="n">__buffer__</span><span class="o">.</span><span class="n">values</span><span class="p">()))</span> <span class="o">+</span> <span class="nb">len</span><span class="p">(</span><span class="n">item</span><span class="o">.</span><span class="vm">__dict__</span><span class="o">.</span><span class="n">get</span><span class="p">(</span><span class="s1">'__remainder__'</span><span class="p">,</span> <span class="sa">b</span><span class="s1">''</span><span class="p">))</span>
+            <span class="c1"># NOTE: An item an engine framed by its fields takes them, not its Length (#3296).</span>
+            <span class="k">if</span> <span class="n">item</span><span class="o">.</span><span class="vm">__dict__</span><span class="o">.</span><span class="n">get</span><span class="p">(</span><span class="s1">'__fields_framed__'</span><span class="p">):</span>
+                <span class="k">if</span> <span class="n">offset</span> <span class="o">+</span> <span class="n">taken</span> <span class="o">&gt;</span> <span class="n">area</span><span class="p">:</span>
+                    <span class="k">return</span> <span class="kc">False</span>
+            <span class="k">elif</span> <span class="n">length</span> <span class="o">&lt;</span> <span class="mi">4</span> <span class="ow">or</span> <span class="n">offset</span> <span class="o">+</span> <span class="n">length</span> <span class="o">&gt;</span> <span class="n">area</span> <span class="ow">or</span> <span class="n">taken</span> <span class="o">!=</span> <span class="nb">min</span><span class="p">(</span><span class="n">length</span> <span class="o">+</span> <span class="n">pad_length</span><span class="p">(</span><span class="n">length</span><span class="p">,</span> <span class="mi">4</span><span class="p">),</span>
+                                                                        <span class="n">present</span> <span class="o">-</span> <span class="n">offset</span><span class="p">):</span>
+                <span class="k">return</span> <span class="kc">False</span>
+            <span class="n">offset</span> <span class="o">+=</span> <span class="n">taken</span>
+        <span class="k">return</span> <span class="kc">True</span></div>
+</div>
+
+
+
+<div class="viewcode-block" id="raw_padding_length">
+<a class="viewcode-back" href="../../../../../pcapkit/protocols/transport/sctp.html#pcapkit.protocols.transport.sctp.schema.raw_padding_length">[docs]</a>
+<span class="k">def</span><span class="w"> </span><span class="nf">raw_padding_length</span><span class="p">(</span><span class="n">name</span><span class="p">:</span> <span class="s1">'str'</span><span class="p">,</span> <span class="o">*</span><span class="p">,</span> <span class="n">base</span><span class="p">:</span> <span class="s1">'int'</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="s1">'Callable[[dict[str, Any]], int]'</span><span class="p">:</span>
+<span class="w">    </span><span class="sd">"""Build the length callback of the ``padding`` field after a chunk's nested list.</span>
+
+<span class="sd">    Args:</span>
+<span class="sd">        name: Name of the chunk's parameter or error cause list.</span>
+<span class="sd">        base: Size of the chunk's fixed-length fields, including the four-octet</span>
+<span class="sd">            chunk header.</span>
+
+<span class="sd">    Returns:</span>
+<span class="sd">        A callback returning zero where that list holds a nested schema a</span>
+<span class="sd">        rebuild writes as one, since its last item then carries the chunk's</span>
+<span class="sd">        padding. Otherwise, as for one :class:`NestedOptionField` keeps raw, it</span>
+<span class="sd">        returns :func:`padding_length`, less the octets the list holds past the</span>
+<span class="sd">        chunk's ``length``: a list rebuilt from the octets each item's Length</span>
+<span class="sd">        declared (:issue:`3259`) ends with its last item's padding, which that</span>
+<span class="sd">        ``length`` leaves out (:rfc:`9260#section-3.2`), so the chunk takes no</span>
+<span class="sd">        more (:issue:`3334`). A parsed item counts as the octets</span>
+<span class="sd">        :func:`~pcapkit.corekit.schema.declared_length.declared_octets` gives</span>
+<span class="sd">        it, as its rebuild writes them, so a list a capture cut inside its</span>
+<span class="sd">        last item's padding leaves the chunk's padding cut too (:issue:`3341`).</span>
+
+<span class="sd">    .. versionadded:: 1.10.0</span>
+
+<span class="sd">    """</span>
+    <span class="k">def</span><span class="w"> </span><span class="nf">callback</span><span class="p">(</span><span class="n">pkt</span><span class="p">:</span> <span class="s1">'dict[str, Any]'</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="s1">'int'</span><span class="p">:</span>
+        <span class="n">items</span> <span class="o">=</span> <span class="n">pkt</span><span class="o">.</span><span class="n">get</span><span class="p">(</span><span class="n">name</span><span class="p">)</span> <span class="ow">or</span> <span class="p">()</span>
+        <span class="k">if</span> <span class="nb">isinstance</span><span class="p">(</span><span class="n">items</span><span class="p">,</span> <span class="p">(</span><span class="nb">bytes</span><span class="p">,</span> <span class="nb">bytearray</span><span class="p">)):</span>
+            <span class="n">items</span> <span class="o">=</span> <span class="p">(</span><span class="n">items</span><span class="p">,)</span>
+        <span class="n">octets</span> <span class="o">=</span> <span class="mi">0</span>
+        <span class="k">for</span> <span class="n">item</span> <span class="ow">in</span> <span class="n">items</span><span class="p">:</span>
+            <span class="k">if</span> <span class="nb">isinstance</span><span class="p">(</span><span class="n">item</span><span class="p">,</span> <span class="n">Schema</span><span class="p">):</span>
+                <span class="n">item</span> <span class="o">=</span> <span class="n">declared_octets</span><span class="p">(</span><span class="n">item</span><span class="p">,</span> <span class="n">padded_length</span><span class="p">)</span>
+                <span class="k">if</span> <span class="n">item</span> <span class="ow">is</span> <span class="kc">None</span><span class="p">:</span>
+                    <span class="k">return</span> <span class="mi">0</span>
+            <span class="n">octets</span> <span class="o">+=</span> <span class="nb">len</span><span class="p">(</span><span class="n">item</span><span class="p">)</span>
+        <span class="n">surplus</span> <span class="o">=</span> <span class="n">octets</span> <span class="o">-</span> <span class="nb">max</span><span class="p">((</span><span class="n">pkt</span><span class="o">.</span><span class="n">get</span><span class="p">(</span><span class="s1">'length'</span><span class="p">)</span> <span class="ow">or</span> <span class="mi">0</span><span class="p">)</span> <span class="o">-</span> <span class="n">base</span><span class="p">,</span> <span class="mi">0</span><span class="p">)</span>
+        <span class="k">return</span> <span class="nb">max</span><span class="p">(</span><span class="n">padding_length</span><span class="p">(</span><span class="n">pkt</span><span class="p">)</span> <span class="o">-</span> <span class="nb">max</span><span class="p">(</span><span class="n">surplus</span><span class="p">,</span> <span class="mi">0</span><span class="p">),</span> <span class="mi">0</span><span class="p">)</span>
+    <span class="k">return</span> <span class="n">callback</span></div>
+
+
+
+<div class="viewcode-block" id="keep_raw">
+<a class="viewcode-back" href="../../../../../pcapkit/protocols/transport/sctp.html#pcapkit.protocols.transport.sctp.schema.keep_raw">[docs]</a>
+<span class="k">def</span><span class="w"> </span><span class="nf">keep_raw</span><span class="p">(</span><span class="n">chunk</span><span class="p">:</span> <span class="s1">'Schema'</span><span class="p">,</span> <span class="n">name</span><span class="p">:</span> <span class="s1">'str'</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="s1">'bytes'</span><span class="p">:</span>
+<span class="w">    </span><span class="sd">"""Keep a chunk's parsed parameter or error cause list raw.</span>
+
+<span class="sd">    Args:</span>
+<span class="sd">        chunk: Parsed chunk schema.</span>
+<span class="sd">        name: Name of its :class:`NestedOptionField`.</span>
+
+<span class="sd">    Returns:</span>
+<span class="sd">        The octets of the parameter area, for a list whose items lie within the</span>
+<span class="sd">        area but whose reader refuses one (:issue:`3221`). ``chunk`` is left</span>
+<span class="sd">        holding them as its list and the octets after them as its ``padding``,</span>
+<span class="sd">        a cut recorded there, as for a list :class:`NestedOptionField` keeps raw.</span>
+
+<span class="sd">    .. versionadded:: 1.10.0</span>
+
+<span class="sd">    """</span>
+    <span class="n">field</span> <span class="o">=</span> <span class="n">cast</span><span class="p">(</span><span class="s1">'NestedOptionField'</span><span class="p">,</span> <span class="n">chunk</span><span class="o">.</span><span class="n">__fields__</span><span class="p">[</span><span class="n">name</span><span class="p">])</span>
+    <span class="n">octets</span> <span class="o">=</span> <span class="sa">b</span><span class="s1">''</span><span class="o">.</span><span class="n">join</span><span class="p">(</span><span class="nb">bytes</span><span class="p">(</span><span class="n">item</span><span class="p">)</span> <span class="o">+</span> <span class="n">item</span><span class="o">.</span><span class="vm">__dict__</span><span class="o">.</span><span class="n">get</span><span class="p">(</span><span class="s1">'__remainder__'</span><span class="p">,</span> <span class="sa">b</span><span class="s1">''</span><span class="p">)</span> <span class="k">for</span> <span class="n">item</span> <span class="ow">in</span> <span class="n">chunk</span><span class="o">.</span><span class="vm">__dict__</span><span class="p">[</span><span class="n">name</span><span class="p">])</span>
+    <span class="n">area</span> <span class="o">=</span> <span class="nb">max</span><span class="p">(</span><span class="n">cast</span><span class="p">(</span><span class="s1">'int'</span><span class="p">,</span> <span class="n">chunk</span><span class="o">.</span><span class="vm">__dict__</span><span class="p">[</span><span class="s1">'length'</span><span class="p">])</span> <span class="o">-</span> <span class="n">field</span><span class="o">.</span><span class="n">base</span><span class="p">,</span> <span class="mi">0</span><span class="p">)</span>
+    <span class="n">padding</span> <span class="o">=</span> <span class="n">octets</span><span class="p">[</span><span class="n">area</span><span class="p">:]</span>
+
+    <span class="n">chunk</span><span class="o">.</span><span class="vm">__dict__</span><span class="p">[</span><span class="n">name</span><span class="p">]</span> <span class="o">=</span> <span class="p">[</span><span class="n">octets</span><span class="p">[:</span><span class="n">area</span><span class="p">]]</span>
+    <span class="n">chunk</span><span class="o">.</span><span class="vm">__dict__</span><span class="p">[</span><span class="s1">'padding'</span><span class="p">]</span> <span class="o">=</span> <span class="n">padding</span>
+    <span class="k">if</span> <span class="nb">len</span><span class="p">(</span><span class="n">padding</span><span class="p">)</span> <span class="o">&lt;</span> <span class="n">padding_length</span><span class="p">(</span><span class="n">chunk</span><span class="o">.</span><span class="vm">__dict__</span><span class="p">):</span>
+        <span class="n">chunk</span><span class="o">.</span><span class="vm">__dict__</span><span class="p">[</span><span class="s1">'__short_read__'</span><span class="p">]</span> <span class="o">=</span> <span class="p">(</span><span class="s1">'padding'</span><span class="p">,</span> <span class="nb">len</span><span class="p">(</span><span class="n">padding</span><span class="p">))</span>
+    <span class="k">return</span> <span class="n">octets</span><span class="p">[:</span><span class="n">area</span><span class="p">]</span></div>
+
+
+
+<span class="k">class</span><span class="w"> </span><span class="nc">_ReportedArea</span><span class="p">(</span><span class="nb">bytes</span><span class="p">):</span>
+<span class="w">    </span><span class="sd">"""Parameter area :class:`NestedOptionField` kept raw, having reported an</span>
+<span class="sd">    item whose Length ends inside fields the data ends inside (:issue:`3350`)."""</span>
+
+
+<div class="viewcode-block" id="reported_octets">
+<a class="viewcode-back" href="../../../../../pcapkit/protocols/transport/sctp.html#pcapkit.protocols.transport.sctp.schema.reported_octets">[docs]</a>
+<span class="k">def</span><span class="w"> </span><span class="nf">reported_octets</span><span class="p">(</span><span class="n">chunk</span><span class="p">:</span> <span class="s1">'Schema'</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="s1">'Optional[bytes]'</span><span class="p">:</span>
+<span class="w">    </span><span class="sd">"""Return the octets of a chunk whose list was kept raw around an item it reported.</span>
+
+<span class="sd">    Args:</span>
+<span class="sd">        chunk: Parsed chunk, parameter or error cause schema.</span>
+
+<span class="sd">    Returns:</span>
+<span class="sd">        The octets ``chunk`` read, where :class:`NestedOptionField` kept its</span>
+<span class="sd">        list raw having reported an item whose Length ends inside fields the</span>
+<span class="sd">        data ends inside; :data:`None` otherwise. Its data keeps them as its</span>
+<span class="sd">        ``__declared__``, which its rebuild writes and reads again, so that it</span>
+<span class="sd">        reports the item as its parse did (:issue:`3350`).</span>
+
+<span class="sd">    .. versionadded:: 1.10.0</span>
+
+<span class="sd">    """</span>
+    <span class="k">for</span> <span class="n">name</span><span class="p">,</span> <span class="n">field</span> <span class="ow">in</span> <span class="n">chunk</span><span class="o">.</span><span class="n">__fields__</span><span class="o">.</span><span class="n">items</span><span class="p">():</span>
+        <span class="n">items</span> <span class="o">=</span> <span class="n">chunk</span><span class="o">.</span><span class="vm">__dict__</span><span class="o">.</span><span class="n">get</span><span class="p">(</span><span class="n">name</span><span class="p">)</span>
+        <span class="k">if</span> <span class="nb">isinstance</span><span class="p">(</span><span class="n">field</span><span class="p">,</span> <span class="n">NestedOptionField</span><span class="p">)</span> <span class="ow">and</span> <span class="nb">isinstance</span><span class="p">(</span><span class="n">items</span><span class="p">,</span> <span class="nb">list</span><span class="p">)</span> \
+                <span class="ow">and</span> <span class="nb">any</span><span class="p">(</span><span class="nb">isinstance</span><span class="p">(</span><span class="n">item</span><span class="p">,</span> <span class="n">_ReportedArea</span><span class="p">)</span> <span class="k">for</span> <span class="n">item</span> <span class="ow">in</span> <span class="n">items</span><span class="p">):</span>
+            <span class="k">return</span> <span class="nb">bytes</span><span class="p">(</span><span class="n">chunk</span><span class="p">)</span>
+    <span class="k">return</span> <span class="kc">None</span></div>
 
 
 
@@ -993,9 +1811,11 @@
 
     <span class="c1">#: Number of missing parameters.</span>
     <span class="n">num</span><span class="p">:</span> <span class="s1">'int'</span> <span class="o">=</span> <span class="n">UInt32Field</span><span class="p">()</span>
-    <span class="c1">#: Missing parameter types.</span>
+    <span class="c1">#: Missing parameter types; see :func:`~pcapkit.corekit.schema.entries.whole_entries`.</span>
     <span class="n">types</span><span class="p">:</span> <span class="s1">'list[Enum_Parameter]'</span> <span class="o">=</span> <span class="n">ListField</span><span class="p">(</span>
-        <span class="n">length</span><span class="o">=</span><span class="n">bounded</span><span class="p">(</span><span class="k">lambda</span> <span class="n">pkt</span><span class="p">:</span> <span class="nb">min</span><span class="p">(</span><span class="nb">max</span><span class="p">(</span><span class="n">pkt</span><span class="p">[</span><span class="s1">'num'</span><span class="p">],</span> <span class="mi">0</span><span class="p">)</span> <span class="o">*</span> <span class="mi">2</span><span class="p">,</span> <span class="nb">max</span><span class="p">(</span><span class="n">pkt</span><span class="p">[</span><span class="s1">'length'</span><span class="p">]</span> <span class="o">-</span> <span class="mi">8</span><span class="p">,</span> <span class="mi">0</span><span class="p">))),</span>
+        <span class="n">length</span><span class="o">=</span><span class="n">whole_entries</span><span class="p">(</span><span class="n">bounded</span><span class="p">(</span>
+            <span class="k">lambda</span> <span class="n">pkt</span><span class="p">:</span> <span class="nb">min</span><span class="p">(</span><span class="nb">max</span><span class="p">(</span><span class="n">pkt</span><span class="p">[</span><span class="s1">'num'</span><span class="p">],</span> <span class="mi">0</span><span class="p">)</span> <span class="o">*</span> <span class="mi">2</span><span class="p">,</span> <span class="nb">max</span><span class="p">(</span><span class="n">pkt</span><span class="p">[</span><span class="s1">'length'</span><span class="p">]</span> <span class="o">-</span> <span class="mi">8</span><span class="p">,</span> <span class="mi">0</span><span class="p">))),</span> <span class="mi">2</span><span class="p">,</span>
+            <span class="s1">'SCTP: [Cause </span><span class="si">{code}</span><span class="s1">] invalid length: </span><span class="si">{length}</span><span class="s1">'</span><span class="p">),</span>
         <span class="n">item_type</span><span class="o">=</span><span class="n">EnumField</span><span class="p">(</span><span class="n">length</span><span class="o">=</span><span class="mi">2</span><span class="p">,</span> <span class="n">namespace</span><span class="o">=</span><span class="n">Enum_Parameter</span><span class="p">),</span>
     <span class="p">)</span>
     <span class="c1">#: Padding.</span>
@@ -1335,9 +2155,11 @@
 <span class="k">class</span><span class="w"> </span><span class="nc">SupportedAddressTypesParameter</span><span class="p">(</span><span class="n">Parameter</span><span class="p">,</span> <span class="n">code</span><span class="o">=</span><span class="n">Enum_Parameter</span><span class="o">.</span><span class="n">Supported_Address_Types</span><span class="p">):</span>
 <span class="w">    </span><span class="sd">"""Header schema for SCTP supported address types parameter."""</span>
 
-    <span class="c1">#: Supported address types, given as address parameter types.</span>
+    <span class="c1">#: Supported address types, given as address parameter types; see</span>
+    <span class="c1">#: :func:`~pcapkit.corekit.schema.entries.whole_entries`.</span>
     <span class="n">types</span><span class="p">:</span> <span class="s1">'list[Enum_Parameter]'</span> <span class="o">=</span> <span class="n">ListField</span><span class="p">(</span>
-        <span class="n">length</span><span class="o">=</span><span class="n">bounded</span><span class="p">(</span><span class="k">lambda</span> <span class="n">pkt</span><span class="p">:</span> <span class="nb">max</span><span class="p">(</span><span class="n">pkt</span><span class="p">[</span><span class="s1">'length'</span><span class="p">]</span> <span class="o">-</span> <span class="mi">4</span><span class="p">,</span> <span class="mi">0</span><span class="p">)),</span>
+        <span class="n">length</span><span class="o">=</span><span class="n">whole_entries</span><span class="p">(</span><span class="n">bounded</span><span class="p">(</span><span class="k">lambda</span> <span class="n">pkt</span><span class="p">:</span> <span class="nb">max</span><span class="p">(</span><span class="n">pkt</span><span class="p">[</span><span class="s1">'length'</span><span class="p">]</span> <span class="o">-</span> <span class="mi">4</span><span class="p">,</span> <span class="mi">0</span><span class="p">)),</span> <span class="mi">2</span><span class="p">,</span>
+                             <span class="s1">'SCTP: [Param </span><span class="si">{type}</span><span class="s1">] invalid length: </span><span class="si">{length}</span><span class="s1">'</span><span class="p">),</span>
         <span class="n">item_type</span><span class="o">=</span><span class="n">EnumField</span><span class="p">(</span><span class="n">length</span><span class="o">=</span><span class="mi">2</span><span class="p">,</span> <span class="n">namespace</span><span class="o">=</span><span class="n">Enum_Parameter</span><span class="p">),</span>
     <span class="p">)</span>
     <span class="c1">#: Padding.</span>
@@ -1487,6 +2309,30 @@
     <span class="c1">#: Chunk length, excluding any trailing padding.</span>
     <span class="n">length</span><span class="p">:</span> <span class="s1">'int'</span> <span class="o">=</span> <span class="n">UInt16Field</span><span class="p">()</span>
 
+<div class="viewcode-block" id="Chunk.pre_unpack">
+<a class="viewcode-back" href="../../../../../pcapkit/protocols/transport/sctp.html#pcapkit.protocols.transport.sctp.schema.Chunk.pre_unpack">[docs]</a>
+    <span class="nd">@classmethod</span>
+    <span class="k">def</span><span class="w"> </span><span class="nf">pre_unpack</span><span class="p">(</span><span class="bp">cls</span><span class="p">,</span> <span class="n">packet</span><span class="p">:</span> <span class="s1">'dict[str, Any]'</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="s1">'None'</span><span class="p">:</span>
+<span class="w">        </span><span class="sd">"""Prepare ``packet`` data for unpacking process.</span>
+
+<span class="sd">        Args:</span>
+<span class="sd">            packet: Packet data.</span>
+
+<span class="sd">        A chunk :class:`ChunkListField` reads, which it marks as</span>
+<span class="sd">        ``__whole_chunks__``, is given the rest of its run of whole chunks, which</span>
+<span class="sd">        ends where the data does, so it is read with ``__data_end__``: fields</span>
+<span class="sd">        running past it are the cut its short read records, not an overrun that</span>
+<span class="sd">        warns. So is a last chunk cut inside its padding (:issue:`3369`), and one</span>
+<span class="sd">        whose fields run past its Length, its padding present, which its Length</span>
+<span class="sd">        then frames (:issue:`3384`).</span>
+
+<span class="sd">        .. versionadded:: 1.10.0</span>
+
+<span class="sd">        """</span>
+        <span class="k">if</span> <span class="n">packet</span><span class="o">.</span><span class="n">get</span><span class="p">(</span><span class="s1">'__whole_chunks__'</span><span class="p">):</span>
+            <span class="n">packet</span><span class="p">[</span><span class="s1">'__data_end__'</span><span class="p">]</span> <span class="o">=</span> <span class="kc">True</span></div>
+
+
 <div class="viewcode-block" id="Chunk.pre_pack">
 <a class="viewcode-back" href="../../../../../pcapkit/protocols/transport/sctp.html#pcapkit.protocols.transport.sctp.schema.Chunk.pre_pack">[docs]</a>
     <span class="k">def</span><span class="w"> </span><span class="nf">pre_pack</span><span class="p">(</span><span class="bp">self</span><span class="p">,</span> <span class="n">packet</span><span class="p">:</span> <span class="s1">'dict[str, Any]'</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="s1">'None'</span><span class="p">:</span>
@@ -1565,13 +2411,19 @@
     <span class="c1">#: Initial transmission sequence number.</span>
     <span class="n">init_tsn</span><span class="p">:</span> <span class="s1">'int'</span> <span class="o">=</span> <span class="n">UInt32Field</span><span class="p">()</span>
     <span class="c1">#: Optional and variable-length parameters, including the chunk's own</span>
-    <span class="c1">#: trailing padding; see :func:`nested_length`.</span>
-    <span class="n">parameters</span><span class="p">:</span> <span class="s1">'list[Parameter]'</span> <span class="o">=</span> <span class="n">PaddedOptionField</span><span class="p">(</span>
+    <span class="c1">#: trailing padding, or the parameter area kept raw; see</span>
+    <span class="c1">#: :class:`NestedOptionField`.</span>
+    <span class="n">parameters</span><span class="p">:</span> <span class="s1">'list[Parameter | bytes]'</span> <span class="o">=</span> <span class="n">NestedOptionField</span><span class="p">(</span>
         <span class="n">length</span><span class="o">=</span><span class="n">bounded</span><span class="p">(</span><span class="n">nested_length</span><span class="p">(</span><span class="mi">20</span><span class="p">)),</span>
+        <span class="n">base</span><span class="o">=</span><span class="mi">20</span><span class="p">,</span>
         <span class="n">base_schema</span><span class="o">=</span><span class="n">Parameter</span><span class="p">,</span>
         <span class="n">type_name</span><span class="o">=</span><span class="s1">'type'</span><span class="p">,</span>
         <span class="n">registry</span><span class="o">=</span><span class="n">Parameter</span><span class="o">.</span><span class="n">registry</span><span class="p">,</span>
+        <span class="n">option_length</span><span class="o">=</span><span class="n">padded_length</span><span class="p">,</span>
+        <span class="n">length_mimic</span><span class="o">=</span><span class="n">parameter_length_mimic</span><span class="p">,</span>
     <span class="p">)</span>
+    <span class="c1">#: Padding, where :attr:`parameters` holds octets alone; see :func:`raw_padding_length`.</span>
+    <span class="n">padding</span><span class="p">:</span> <span class="s1">'bytes'</span> <span class="o">=</span> <span class="n">PaddingField</span><span class="p">(</span><span class="n">length</span><span class="o">=</span><span class="n">raw_padding_length</span><span class="p">(</span><span class="s1">'parameters'</span><span class="p">,</span> <span class="n">base</span><span class="o">=</span><span class="mi">20</span><span class="p">))</span>
 
     <span class="k">if</span> <span class="n">TYPE_CHECKING</span><span class="p">:</span>
         <span class="k">def</span><span class="w"> </span><span class="fm">__init__</span><span class="p">(</span><span class="bp">self</span><span class="p">,</span> <span class="nb">type</span><span class="p">:</span> <span class="s1">'Enum_Chunk'</span><span class="p">,</span> <span class="n">flags</span><span class="p">:</span> <span class="s1">'bytes'</span><span class="p">,</span> <span class="n">length</span><span class="p">:</span> <span class="s1">'int'</span><span class="p">,</span> <span class="n">init_tag</span><span class="p">:</span> <span class="s1">'int'</span><span class="p">,</span>
@@ -1598,13 +2450,19 @@
     <span class="c1">#: Initial transmission sequence number.</span>
     <span class="n">init_tsn</span><span class="p">:</span> <span class="s1">'int'</span> <span class="o">=</span> <span class="n">UInt32Field</span><span class="p">()</span>
     <span class="c1">#: Optional and variable-length parameters, including the chunk's own</span>
-    <span class="c1">#: trailing padding; see :func:`nested_length`.</span>
-    <span class="n">parameters</span><span class="p">:</span> <span class="s1">'list[Parameter]'</span> <span class="o">=</span> <span class="n">PaddedOptionField</span><span class="p">(</span>
+    <span class="c1">#: trailing padding, or the parameter area kept raw; see</span>
+    <span class="c1">#: :class:`NestedOptionField`.</span>
+    <span class="n">parameters</span><span class="p">:</span> <span class="s1">'list[Parameter | bytes]'</span> <span class="o">=</span> <span class="n">NestedOptionField</span><span class="p">(</span>
         <span class="n">length</span><span class="o">=</span><span class="n">bounded</span><span class="p">(</span><span class="n">nested_length</span><span class="p">(</span><span class="mi">20</span><span class="p">)),</span>
+        <span class="n">base</span><span class="o">=</span><span class="mi">20</span><span class="p">,</span>
         <span class="n">base_schema</span><span class="o">=</span><span class="n">Parameter</span><span class="p">,</span>
         <span class="n">type_name</span><span class="o">=</span><span class="s1">'type'</span><span class="p">,</span>
         <span class="n">registry</span><span class="o">=</span><span class="n">Parameter</span><span class="o">.</span><span class="n">registry</span><span class="p">,</span>
+        <span class="n">option_length</span><span class="o">=</span><span class="n">padded_length</span><span class="p">,</span>
+        <span class="n">length_mimic</span><span class="o">=</span><span class="n">parameter_length_mimic</span><span class="p">,</span>
     <span class="p">)</span>
+    <span class="c1">#: Padding, where :attr:`parameters` holds octets alone; see :func:`raw_padding_length`.</span>
+    <span class="n">padding</span><span class="p">:</span> <span class="s1">'bytes'</span> <span class="o">=</span> <span class="n">PaddingField</span><span class="p">(</span><span class="n">length</span><span class="o">=</span><span class="n">raw_padding_length</span><span class="p">(</span><span class="s1">'parameters'</span><span class="p">,</span> <span class="n">base</span><span class="o">=</span><span class="mi">20</span><span class="p">))</span>
 
     <span class="k">if</span> <span class="n">TYPE_CHECKING</span><span class="p">:</span>
         <span class="k">def</span><span class="w"> </span><span class="fm">__init__</span><span class="p">(</span><span class="bp">self</span><span class="p">,</span> <span class="nb">type</span><span class="p">:</span> <span class="s1">'Enum_Chunk'</span><span class="p">,</span> <span class="n">flags</span><span class="p">:</span> <span class="s1">'bytes'</span><span class="p">,</span> <span class="n">length</span><span class="p">:</span> <span class="s1">'int'</span><span class="p">,</span> <span class="n">init_tag</span><span class="p">:</span> <span class="s1">'int'</span><span class="p">,</span>
@@ -1634,11 +2492,12 @@
             <span class="k">lambda</span> <span class="n">pkt</span><span class="p">:</span> <span class="nb">min</span><span class="p">(</span><span class="nb">max</span><span class="p">(</span><span class="n">pkt</span><span class="p">[</span><span class="s1">'num_gap_blocks'</span><span class="p">],</span> <span class="mi">0</span><span class="p">)</span> <span class="o">*</span> <span class="mi">4</span><span class="p">,</span> <span class="nb">max</span><span class="p">(</span><span class="n">pkt</span><span class="p">[</span><span class="s1">'length'</span><span class="p">]</span> <span class="o">-</span> <span class="mi">16</span><span class="p">,</span> <span class="mi">0</span><span class="p">))),</span>
         <span class="n">item_type</span><span class="o">=</span><span class="n">SchemaField</span><span class="p">(</span><span class="n">length</span><span class="o">=</span><span class="mi">4</span><span class="p">,</span> <span class="n">schema</span><span class="o">=</span><span class="n">GapAckBlock</span><span class="p">),</span>
     <span class="p">)</span>
-    <span class="c1">#: Duplicate TSNs.</span>
+    <span class="c1">#: Duplicate TSNs; see :func:`~pcapkit.corekit.schema.entries.whole_entries`.</span>
     <span class="n">dup_tsn</span><span class="p">:</span> <span class="s1">'list[int]'</span> <span class="o">=</span> <span class="n">ListField</span><span class="p">(</span>
-        <span class="n">length</span><span class="o">=</span><span class="n">bounded</span><span class="p">(</span>
+        <span class="n">length</span><span class="o">=</span><span class="n">whole_entries</span><span class="p">(</span><span class="n">bounded</span><span class="p">(</span>
             <span class="k">lambda</span> <span class="n">pkt</span><span class="p">:</span> <span class="nb">min</span><span class="p">(</span><span class="nb">max</span><span class="p">(</span><span class="n">pkt</span><span class="p">[</span><span class="s1">'num_dup_tsn'</span><span class="p">],</span> <span class="mi">0</span><span class="p">)</span> <span class="o">*</span> <span class="mi">4</span><span class="p">,</span>
                             <span class="nb">max</span><span class="p">(</span><span class="n">pkt</span><span class="p">[</span><span class="s1">'length'</span><span class="p">]</span> <span class="o">-</span> <span class="mi">16</span> <span class="o">-</span> <span class="nb">max</span><span class="p">(</span><span class="n">pkt</span><span class="p">[</span><span class="s1">'num_gap_blocks'</span><span class="p">],</span> <span class="mi">0</span><span class="p">)</span> <span class="o">*</span> <span class="mi">4</span><span class="p">,</span> <span class="mi">0</span><span class="p">))),</span>
+            <span class="mi">4</span><span class="p">,</span> <span class="s1">'SCTP: [Chunk </span><span class="si">{type}</span><span class="s1">] invalid length: </span><span class="si">{length}</span><span class="s1">'</span><span class="p">),</span>
         <span class="n">item_type</span><span class="o">=</span><span class="n">UInt32Field</span><span class="p">(),</span>
     <span class="p">)</span>
     <span class="c1">#: Padding.</span>
@@ -1659,13 +2518,18 @@
 <span class="w">    </span><span class="sd">"""Header schema for SCTP HEARTBEAT chunks."""</span>
 
     <span class="c1">#: Heartbeat information parameters, including the chunk's own trailing</span>
-    <span class="c1">#: padding; see :func:`nested_length`.</span>
-    <span class="n">parameters</span><span class="p">:</span> <span class="s1">'list[Parameter]'</span> <span class="o">=</span> <span class="n">PaddedOptionField</span><span class="p">(</span>
+    <span class="c1">#: padding, or the parameter area kept raw; see :class:`NestedOptionField`.</span>
+    <span class="n">parameters</span><span class="p">:</span> <span class="s1">'list[Parameter | bytes]'</span> <span class="o">=</span> <span class="n">NestedOptionField</span><span class="p">(</span>
         <span class="n">length</span><span class="o">=</span><span class="n">bounded</span><span class="p">(</span><span class="n">nested_length</span><span class="p">(</span><span class="mi">4</span><span class="p">)),</span>
+        <span class="n">base</span><span class="o">=</span><span class="mi">4</span><span class="p">,</span>
         <span class="n">base_schema</span><span class="o">=</span><span class="n">Parameter</span><span class="p">,</span>
         <span class="n">type_name</span><span class="o">=</span><span class="s1">'type'</span><span class="p">,</span>
         <span class="n">registry</span><span class="o">=</span><span class="n">Parameter</span><span class="o">.</span><span class="n">registry</span><span class="p">,</span>
+        <span class="n">option_length</span><span class="o">=</span><span class="n">padded_length</span><span class="p">,</span>
+        <span class="n">length_mimic</span><span class="o">=</span><span class="n">heartbeat_parameter_length_mimic</span><span class="p">,</span>
     <span class="p">)</span>
+    <span class="c1">#: Padding, where :attr:`parameters` holds octets alone; see :func:`raw_padding_length`.</span>
+    <span class="n">padding</span><span class="p">:</span> <span class="s1">'bytes'</span> <span class="o">=</span> <span class="n">PaddingField</span><span class="p">(</span><span class="n">length</span><span class="o">=</span><span class="n">raw_padding_length</span><span class="p">(</span><span class="s1">'parameters'</span><span class="p">,</span> <span class="n">base</span><span class="o">=</span><span class="mi">4</span><span class="p">))</span>
 
     <span class="k">if</span> <span class="n">TYPE_CHECKING</span><span class="p">:</span>
         <span class="k">def</span><span class="w"> </span><span class="fm">__init__</span><span class="p">(</span><span class="bp">self</span><span class="p">,</span> <span class="nb">type</span><span class="p">:</span> <span class="s1">'Enum_Chunk'</span><span class="p">,</span> <span class="n">flags</span><span class="p">:</span> <span class="s1">'bytes'</span><span class="p">,</span> <span class="n">length</span><span class="p">:</span> <span class="s1">'int'</span><span class="p">,</span>
@@ -1680,13 +2544,18 @@
 <span class="w">    </span><span class="sd">"""Header schema for SCTP HEARTBEAT ACK chunks."""</span>
 
     <span class="c1">#: Heartbeat information parameters, including the chunk's own trailing</span>
-    <span class="c1">#: padding; see :func:`nested_length`.</span>
-    <span class="n">parameters</span><span class="p">:</span> <span class="s1">'list[Parameter]'</span> <span class="o">=</span> <span class="n">PaddedOptionField</span><span class="p">(</span>
+    <span class="c1">#: padding, or the parameter area kept raw; see :class:`NestedOptionField`.</span>
+    <span class="n">parameters</span><span class="p">:</span> <span class="s1">'list[Parameter | bytes]'</span> <span class="o">=</span> <span class="n">NestedOptionField</span><span class="p">(</span>
         <span class="n">length</span><span class="o">=</span><span class="n">bounded</span><span class="p">(</span><span class="n">nested_length</span><span class="p">(</span><span class="mi">4</span><span class="p">)),</span>
+        <span class="n">base</span><span class="o">=</span><span class="mi">4</span><span class="p">,</span>
         <span class="n">base_schema</span><span class="o">=</span><span class="n">Parameter</span><span class="p">,</span>
         <span class="n">type_name</span><span class="o">=</span><span class="s1">'type'</span><span class="p">,</span>
         <span class="n">registry</span><span class="o">=</span><span class="n">Parameter</span><span class="o">.</span><span class="n">registry</span><span class="p">,</span>
+        <span class="n">option_length</span><span class="o">=</span><span class="n">padded_length</span><span class="p">,</span>
+        <span class="n">length_mimic</span><span class="o">=</span><span class="n">heartbeat_parameter_length_mimic</span><span class="p">,</span>
     <span class="p">)</span>
+    <span class="c1">#: Padding, where :attr:`parameters` holds octets alone; see :func:`raw_padding_length`.</span>
+    <span class="n">padding</span><span class="p">:</span> <span class="s1">'bytes'</span> <span class="o">=</span> <span class="n">PaddingField</span><span class="p">(</span><span class="n">length</span><span class="o">=</span><span class="n">raw_padding_length</span><span class="p">(</span><span class="s1">'parameters'</span><span class="p">,</span> <span class="n">base</span><span class="o">=</span><span class="mi">4</span><span class="p">))</span>
 
     <span class="k">if</span> <span class="n">TYPE_CHECKING</span><span class="p">:</span>
         <span class="k">def</span><span class="w"> </span><span class="fm">__init__</span><span class="p">(</span><span class="bp">self</span><span class="p">,</span> <span class="nb">type</span><span class="p">:</span> <span class="s1">'Enum_Chunk'</span><span class="p">,</span> <span class="n">flags</span><span class="p">:</span> <span class="s1">'bytes'</span><span class="p">,</span> <span class="n">length</span><span class="p">:</span> <span class="s1">'int'</span><span class="p">,</span>
@@ -1705,14 +2574,19 @@
         <span class="s1">'reserved'</span><span class="p">:</span> <span class="p">(</span><span class="mi">0</span><span class="p">,</span> <span class="mi">7</span><span class="p">),</span>
         <span class="s1">'T'</span><span class="p">:</span> <span class="p">(</span><span class="mi">7</span><span class="p">,</span> <span class="mi">1</span><span class="p">),</span>
     <span class="p">})</span>
-    <span class="c1">#: Zero or more error causes, including the chunk's own trailing padding;</span>
-    <span class="c1">#: see :func:`nested_length`.</span>
-    <span class="n">error</span><span class="p">:</span> <span class="s1">'list[ErrorCause]'</span> <span class="o">=</span> <span class="n">PaddedOptionField</span><span class="p">(</span>
+    <span class="c1">#: Zero or more error causes, including the chunk's own trailing padding,</span>
+    <span class="c1">#: or the cause area kept raw; see :class:`NestedOptionField`.</span>
+    <span class="n">error</span><span class="p">:</span> <span class="s1">'list[ErrorCause | bytes]'</span> <span class="o">=</span> <span class="n">NestedOptionField</span><span class="p">(</span>
         <span class="n">length</span><span class="o">=</span><span class="n">bounded</span><span class="p">(</span><span class="n">nested_length</span><span class="p">(</span><span class="mi">4</span><span class="p">)),</span>
+        <span class="n">base</span><span class="o">=</span><span class="mi">4</span><span class="p">,</span>
         <span class="n">base_schema</span><span class="o">=</span><span class="n">ErrorCause</span><span class="p">,</span>
         <span class="n">type_name</span><span class="o">=</span><span class="s1">'code'</span><span class="p">,</span>
         <span class="n">registry</span><span class="o">=</span><span class="n">ErrorCause</span><span class="o">.</span><span class="n">registry</span><span class="p">,</span>
+        <span class="n">option_length</span><span class="o">=</span><span class="n">padded_length</span><span class="p">,</span>
+        <span class="n">length_mimic</span><span class="o">=</span><span class="n">cause_length_mimic</span><span class="p">,</span>
     <span class="p">)</span>
+    <span class="c1">#: Padding, where :attr:`error` holds octets alone; see :func:`raw_padding_length`.</span>
+    <span class="n">padding</span><span class="p">:</span> <span class="s1">'bytes'</span> <span class="o">=</span> <span class="n">PaddingField</span><span class="p">(</span><span class="n">length</span><span class="o">=</span><span class="n">raw_padding_length</span><span class="p">(</span><span class="s1">'error'</span><span class="p">,</span> <span class="n">base</span><span class="o">=</span><span class="mi">4</span><span class="p">))</span>
 
     <span class="k">if</span> <span class="n">TYPE_CHECKING</span><span class="p">:</span>
         <span class="k">def</span><span class="w"> </span><span class="fm">__init__</span><span class="p">(</span><span class="bp">self</span><span class="p">,</span> <span class="nb">type</span><span class="p">:</span> <span class="s1">'Enum_Chunk'</span><span class="p">,</span> <span class="n">flags</span><span class="p">:</span> <span class="s1">'TBitFlags'</span><span class="p">,</span> <span class="n">length</span><span class="p">:</span> <span class="s1">'int'</span><span class="p">,</span>
@@ -1757,14 +2631,19 @@
 <span class="k">class</span><span class="w"> </span><span class="nc">ErrorChunk</span><span class="p">(</span><span class="n">Chunk</span><span class="p">,</span> <span class="n">code</span><span class="o">=</span><span class="n">Enum_Chunk</span><span class="o">.</span><span class="n">Operation_Error</span><span class="p">):</span>
 <span class="w">    </span><span class="sd">"""Header schema for SCTP ERROR chunks."""</span>
 
-    <span class="c1">#: One or more error causes, including the chunk's own trailing padding;</span>
-    <span class="c1">#: see :func:`nested_length`.</span>
-    <span class="n">error</span><span class="p">:</span> <span class="s1">'list[ErrorCause]'</span> <span class="o">=</span> <span class="n">PaddedOptionField</span><span class="p">(</span>
+    <span class="c1">#: One or more error causes, including the chunk's own trailing padding,</span>
+    <span class="c1">#: or the cause area kept raw; see :class:`NestedOptionField`.</span>
+    <span class="n">error</span><span class="p">:</span> <span class="s1">'list[ErrorCause | bytes]'</span> <span class="o">=</span> <span class="n">NestedOptionField</span><span class="p">(</span>
         <span class="n">length</span><span class="o">=</span><span class="n">bounded</span><span class="p">(</span><span class="n">nested_length</span><span class="p">(</span><span class="mi">4</span><span class="p">)),</span>
+        <span class="n">base</span><span class="o">=</span><span class="mi">4</span><span class="p">,</span>
         <span class="n">base_schema</span><span class="o">=</span><span class="n">ErrorCause</span><span class="p">,</span>
         <span class="n">type_name</span><span class="o">=</span><span class="s1">'code'</span><span class="p">,</span>
         <span class="n">registry</span><span class="o">=</span><span class="n">ErrorCause</span><span class="o">.</span><span class="n">registry</span><span class="p">,</span>
+        <span class="n">option_length</span><span class="o">=</span><span class="n">padded_length</span><span class="p">,</span>
+        <span class="n">length_mimic</span><span class="o">=</span><span class="n">cause_length_mimic</span><span class="p">,</span>
     <span class="p">)</span>
+    <span class="c1">#: Padding, where :attr:`error` holds octets alone; see :func:`raw_padding_length`.</span>
+    <span class="n">padding</span><span class="p">:</span> <span class="s1">'bytes'</span> <span class="o">=</span> <span class="n">PaddingField</span><span class="p">(</span><span class="n">length</span><span class="o">=</span><span class="n">raw_padding_length</span><span class="p">(</span><span class="s1">'error'</span><span class="p">,</span> <span class="n">base</span><span class="o">=</span><span class="mi">4</span><span class="p">))</span>
 
     <span class="k">if</span> <span class="n">TYPE_CHECKING</span><span class="p">:</span>
         <span class="k">def</span><span class="w"> </span><span class="fm">__init__</span><span class="p">(</span><span class="bp">self</span><span class="p">,</span> <span class="nb">type</span><span class="p">:</span> <span class="s1">'Enum_Chunk'</span><span class="p">,</span> <span class="n">flags</span><span class="p">:</span> <span class="s1">'bytes'</span><span class="p">,</span> <span class="n">length</span><span class="p">:</span> <span class="s1">'int'</span><span class="p">,</span>
@@ -1984,7 +2863,9 @@
 <span class="sd">    :class:`~pcapkit.corekit.fields.collections.OptionField`, so an area the data</span>
 <span class="sd">    ends inside hands back only the octets present (:issue:`2685`). The last</span>
 <span class="sd">    whole chunk may be cut inside its padding, and is kept as</span>
-<span class="sd">    :class:`PaddedOptionField` keeps one (:issue:`2680`).</span>
+<span class="sd">    :class:`PaddedOptionField` keeps one (:issue:`2680`). Each chunk is read as</span>
+<span class="sd">    ending where the data does, as the rest of the run it is given does</span>
+<span class="sd">    (:meth:`Chunk.pre_unpack`, :issue:`3369`, :issue:`3384`).</span>
 
 <span class="sd">    """</span>
 
@@ -2011,7 +2892,7 @@
         <span class="n">area</span><span class="p">,</span> <span class="n">whole</span> <span class="o">=</span> <span class="bp">self</span><span class="o">.</span><span class="n">_length</span><span class="p">,</span> <span class="n">whole_chunks_length</span><span class="p">(</span><span class="n">data</span><span class="p">)</span>
         <span class="bp">self</span><span class="o">.</span><span class="n">_length</span> <span class="o">=</span> <span class="n">whole</span>
         <span class="k">try</span><span class="p">:</span>
-            <span class="n">chunks</span> <span class="o">=</span> <span class="nb">super</span><span class="p">()</span><span class="o">.</span><span class="n">unpack</span><span class="p">(</span><span class="n">data</span><span class="p">[:</span><span class="n">whole</span><span class="p">],</span> <span class="n">packet</span><span class="p">)</span>
+            <span class="n">chunks</span> <span class="o">=</span> <span class="nb">super</span><span class="p">()</span><span class="o">.</span><span class="n">unpack</span><span class="p">(</span><span class="n">data</span><span class="p">[:</span><span class="n">whole</span><span class="p">],</span> <span class="nb">dict</span><span class="p">(</span><span class="n">packet</span><span class="p">,</span> <span class="n">__whole_chunks__</span><span class="o">=</span><span class="kc">True</span><span class="p">))</span>
         <span class="k">finally</span><span class="p">:</span>
             <span class="bp">self</span><span class="o">.</span><span class="n">_length</span> <span class="o">=</span> <span class="n">area</span>
         <span class="bp">self</span><span class="o">.</span><span class="n">_option_padding</span> <span class="o">+=</span> <span class="nb">max</span><span class="p">(</span><span class="n">area</span><span class="p">,</span> <span class="mi">0</span><span class="p">)</span> <span class="o">-</span> <span class="n">whole</span>
@@ -2052,6 +2933,8 @@
         <span class="n">base_schema</span><span class="o">=</span><span class="n">Chunk</span><span class="p">,</span>
         <span class="n">type_name</span><span class="o">=</span><span class="s1">'type'</span><span class="p">,</span>
         <span class="n">registry</span><span class="o">=</span><span class="n">Chunk</span><span class="o">.</span><span class="n">registry</span><span class="p">,</span>
+        <span class="n">option_length</span><span class="o">=</span><span class="n">padded_length</span><span class="p">,</span>
+        <span class="n">length_mimic</span><span class="o">=</span><span class="n">chunk_length_mimic</span><span class="p">,</span>
     <span class="p">)</span>
     <span class="c1">#: Octets captured after the last whole chunk, see :class:`ChunkListField`</span>
     <span class="c1">#: and :attr:`IPv4.trailer &lt;pcapkit.protocols.internet.ipv4.schema.IPv4.trailer&gt;`.</span>
@@ -2095,7 +2978,7 @@
       
     </aside>
   </div>
-</div><script src="../../../../../_static/documentation_options.js?v=95d4f781"></script>
+</div><script src="../../../../../_static/documentation_options.js?v=8324f129"></script>
     <script src="../../../../../_static/doctools.js?v=fd6eb6e6"></script>
     <script src="../../../../../_static/sphinx_highlight.js?v=6ffebe34"></script>
     <script src="../../../../../_static/scripts/furo.js?v=46bd48cc"></script>

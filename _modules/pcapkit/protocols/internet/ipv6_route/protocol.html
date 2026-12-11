@@ -195,11 +195,11 @@
   <span class="sidebar-brand-text">PyPCAPKit</span>
   
 </a><nav class="sidebar-versions" aria-label="Documentation versions">
-  <p>Version <strong>1.9.1.post1 (stable)</strong></p>
+  <p>Version <strong>1.10.0 (stable)</strong></p>
   <ul>
     <li><span aria-current="page">stable</span></li>
     <li><a href="https://pypcapkit.jarryshaw.me/en/latest/_modules/pcapkit/protocols/internet/ipv6_route/protocol.html">latest (develop)</a></li>
-    <li><a href="https://pypcapkit.jarryshaw.me/en/v1.9.1.post1/_modules/pcapkit/protocols/internet/ipv6_route/protocol.html">v1.9.1.post1</a></li>
+    <li><a href="https://pypcapkit.jarryshaw.me/en/v1.10.0/_modules/pcapkit/protocols/internet/ipv6_route/protocol.html">v1.10.0</a></li>
     <li><a href="../../../../../changelog.html">all releases</a></li>
   </ul>
   <p class="sidebar-versions-note">latest and each release are on Read the Docs</p>
@@ -251,6 +251,8 @@
 <li class="toctree-l3 has-children"><a class="reference internal" href="../../../../../pcapkit/foundation/traceflow/index.html">Flow Tracing</a><input aria-label="Toggle navigation of Flow Tracing" class="toctree-checkbox" id="toctree-checkbox-8" name="toctree-checkbox-8" role="switch" type="checkbox"/><label for="toctree-checkbox-8"><span class="icon"><svg><use href="#svg-arrow-right"></use></svg></span></label><ul>
 <li class="toctree-l4"><a class="reference internal" href="../../../../../pcapkit/foundation/traceflow/traceflow.html">Flow Tracing Base Class</a></li>
 <li class="toctree-l4"><a class="reference internal" href="../../../../../pcapkit/foundation/traceflow/tcp.html">Follow TCP Stream</a></li>
+<li class="toctree-l4"><a class="reference internal" href="../../../../../pcapkit/foundation/traceflow/udp.html">Follow UDP Streams</a></li>
+<li class="toctree-l4"><a class="reference internal" href="../../../../../pcapkit/foundation/traceflow/ip.html">Follow IP Conversations</a></li>
 </ul>
 </li>
 <li class="toctree-l3"><a class="reference internal" href="../../../../../pcapkit/foundation/registry.html">Registry Management</a></li>
@@ -319,6 +321,9 @@
 </li>
 <li class="toctree-l3 has-children"><a class="reference internal" href="../../../../../pcapkit/protocols/application/index.html">Application Layer</a><input aria-label="Toggle navigation of Application Layer" class="toctree-checkbox" id="toctree-checkbox-13" name="toctree-checkbox-13" role="switch" type="checkbox"/><label for="toctree-checkbox-13"><span class="icon"><svg><use href="#svg-arrow-right"></use></svg></span></label><ul>
 <li class="toctree-l4"><a class="reference internal" href="../../../../../pcapkit/protocols/application/application.html">Application Layer Base Protocol</a></li>
+<li class="toctree-l4"><a class="reference internal" href="../../../../../pcapkit/protocols/application/dhcp.html">DHCP - Dynamic Host Configuration Protocol</a></li>
+<li class="toctree-l4"><a class="reference internal" href="../../../../../pcapkit/protocols/application/bootp.html">BOOTP - Bootstrap Protocol</a></li>
+<li class="toctree-l4"><a class="reference internal" href="../../../../../pcapkit/protocols/application/dhcpv4.html">DHCPv4 - Dynamic Host Configuration Protocol</a></li>
 <li class="toctree-l4"><a class="reference internal" href="../../../../../pcapkit/protocols/application/dns.html">DNS - Domain Name System</a></li>
 <li class="toctree-l4"><a class="reference internal" href="../../../../../pcapkit/protocols/application/http.html">HTTP - Hypertext Transfer Protocol</a></li>
 <li class="toctree-l4"><a class="reference internal" href="../../../../../pcapkit/protocols/application/httpv1.html">HTTP/1.* - Hypertext Transfer Protocol</a></li>
@@ -330,8 +335,10 @@
 <li class="toctree-l4"><a class="reference internal" href="../../../../../pcapkit/protocols/application/ospfv1.html">OSPFv1 - Open Shortest Path First Version 1</a></li>
 <li class="toctree-l4"><a class="reference internal" href="../../../../../pcapkit/protocols/application/ospfv2.html">OSPFv2 - Open Shortest Path First Version 2</a></li>
 <li class="toctree-l4"><a class="reference internal" href="../../../../../pcapkit/protocols/application/ospfv3.html">OSPFv3 - Open Shortest Path First Version 3</a></li>
+<li class="toctree-l4"><a class="reference internal" href="../../../../../pcapkit/protocols/application/pop3.html">POP3 - Post Office Protocol - Version 3</a></li>
 <li class="toctree-l4"><a class="reference internal" href="../../../../../pcapkit/protocols/application/rarp.html">RARP - Reverse Address Resolution Protocol</a></li>
 <li class="toctree-l4"><a class="reference internal" href="../../../../../pcapkit/protocols/application/drarp.html">DRARP - Dynamic Reverse Address Resolution Protocol</a></li>
+<li class="toctree-l4"><a class="reference internal" href="../../../../../pcapkit/protocols/application/smtp.html">SMTP - Simple Mail Transfer Protocol</a></li>
 <li class="toctree-l4"><a class="reference internal" href="../../../../../pcapkit/protocols/application/ssl.html">SSL - Secure Sockets Layer</a></li>
 <li class="toctree-l4"><a class="reference internal" href="../../../../../pcapkit/protocols/application/sslv2.html">SSLv2 - Secure Sockets Layer Version 2</a></li>
 <li class="toctree-l4"><a class="reference internal" href="../../../../../pcapkit/protocols/application/tls.html">TLS/SSL - Transport Layer Security</a></li>
@@ -361,7 +368,9 @@
 <li class="toctree-l3"><a class="reference internal" href="../../../../../pcapkit/utilities/chardet.html">Character Set Detection</a></li>
 <li class="toctree-l3"><a class="reference internal" href="../../../../../pcapkit/utilities/datetime.html">Timestamp Conversion</a></li>
 <li class="toctree-l3"><a class="reference internal" href="../../../../../pcapkit/utilities/seqnum.html">Sequence Number Arithmetic</a></li>
+<li class="toctree-l3"><a class="reference internal" href="../../../../../pcapkit/utilities/lines.html">Text Protocol Lines</a></li>
 <li class="toctree-l3"><a class="reference internal" href="../../../../../pcapkit/utilities/pickle.html">Pickle Reductions</a></li>
+<li class="toctree-l3"><a class="reference internal" href="../../../../../pcapkit/utilities/conformance.html">Format and Value Rules</a></li>
 <li class="toctree-l3"><a class="reference internal" href="../../../../../pcapkit/utilities/contextvars.html">Shared Context Variables</a></li>
 <li class="toctree-l3"><a class="reference internal" href="../../../../../pcapkit/utilities/importlib.html">Lazy Imports</a></li>
 <li class="toctree-l3"><a class="reference internal" href="../../../../../pcapkit/utilities/inspect.html">Abstract Classes</a></li>
@@ -401,7 +410,9 @@
 <li class="toctree-l3"><a class="reference internal" href="../../../../../pcapkit/corekit/registry.html">Registry Helpers</a></li>
 <li class="toctree-l3 has-children"><a class="reference internal" href="../../../../../pcapkit/corekit/schema/index.html">Schema Helpers</a><input aria-label="Toggle navigation of Schema Helpers" class="toctree-checkbox" id="toctree-checkbox-20" name="toctree-checkbox-20" role="switch" type="checkbox"/><label for="toctree-checkbox-20"><span class="icon"><svg><use href="#svg-arrow-right"></use></svg></span></label><ul>
 <li class="toctree-l4"><a class="reference internal" href="../../../../../pcapkit/corekit/schema/byteorder.html">Byte-Order Helpers</a></li>
+<li class="toctree-l4"><a class="reference internal" href="../../../../../pcapkit/corekit/schema/declared_length.html">Options Read by Their Length</a></li>
 <li class="toctree-l4"><a class="reference internal" href="../../../../../pcapkit/corekit/schema/domain_name.html">Domain Name Codec</a></li>
+<li class="toctree-l4"><a class="reference internal" href="../../../../../pcapkit/corekit/schema/entries.html">Whole List Entries</a></li>
 <li class="toctree-l4"><a class="reference internal" href="../../../../../pcapkit/corekit/schema/ext_len.html">Extension-Header Length</a></li>
 <li class="toctree-l4"><a class="reference internal" href="../../../../../pcapkit/corekit/schema/ipaddress.html">IP Address Conversion</a></li>
 <li class="toctree-l4"><a class="reference internal" href="../../../../../pcapkit/corekit/schema/jumbogram.html">Jumbo Payload Lookup</a></li>
@@ -448,12 +459,15 @@
 <li class="toctree-l3"><a class="reference internal" href="../../../../../pcapkit/const/dccp.html"><code class="xref py py-class docutils literal notranslate"><span class="pre">DCCP</span></code> Constant Enumerations</a></li>
 <li class="toctree-l3"><a class="reference internal" href="../../../../../pcapkit/const/sctp.html"><code class="xref py py-class docutils literal notranslate"><span class="pre">SCTP</span></code> Constant Enumerations</a></li>
 <li class="toctree-l3"><a class="reference internal" href="../../../../../pcapkit/const/tcp.html"><code class="xref py py-class docutils literal notranslate"><span class="pre">TCP</span></code> Constant Enumerations</a></li>
+<li class="toctree-l3"><a class="reference internal" href="../../../../../pcapkit/const/dhcp.html"><code class="xref py py-class docutils literal notranslate"><span class="pre">DHCP</span></code> Constant Enumerations</a></li>
 <li class="toctree-l3"><a class="reference internal" href="../../../../../pcapkit/const/dns.html"><code class="xref py py-class docutils literal notranslate"><span class="pre">DNS</span></code> Constant Enumerations</a></li>
 <li class="toctree-l3"><a class="reference internal" href="../../../../../pcapkit/const/ftp.html"><code class="xref py py-class docutils literal notranslate"><span class="pre">FTP</span></code> Constant Enumerations</a></li>
 <li class="toctree-l3"><a class="reference internal" href="../../../../../pcapkit/const/http.html"><code class="xref py py-class docutils literal notranslate"><span class="pre">HTTP</span></code> Constant Enumerations</a></li>
 <li class="toctree-l3"><a class="reference internal" href="../../../../../pcapkit/const/ngap.html"><code class="xref py py-class docutils literal notranslate"><span class="pre">NGAP</span></code> Constant Enumerations</a></li>
 <li class="toctree-l3"><a class="reference internal" href="../../../../../pcapkit/const/ospf.html"><code class="xref py py-class docutils literal notranslate"><span class="pre">OSPF</span></code> Constant Enumerations</a></li>
 <li class="toctree-l3"><a class="reference internal" href="../../../../../pcapkit/const/ospfv1.html"><code class="xref py py-class docutils literal notranslate"><span class="pre">OSPFv1</span></code> Constant Enumerations</a></li>
+<li class="toctree-l3"><a class="reference internal" href="../../../../../pcapkit/const/pop3.html"><code class="xref py py-class docutils literal notranslate"><span class="pre">POP3</span></code> Constant Enumerations</a></li>
+<li class="toctree-l3"><a class="reference internal" href="../../../../../pcapkit/const/smtp.html"><code class="xref py py-class docutils literal notranslate"><span class="pre">SMTP</span></code> Constant Enumerations</a></li>
 <li class="toctree-l3"><a class="reference internal" href="../../../../../pcapkit/const/sslv2.html"><code class="xref py py-class docutils literal notranslate"><span class="pre">SSLv2</span></code> Constant Enumerations</a></li>
 <li class="toctree-l3"><a class="reference internal" href="../../../../../pcapkit/const/stp.html"><code class="xref py py-class docutils literal notranslate"><span class="pre">STP</span></code> Constant Enumerations</a></li>
 <li class="toctree-l3"><a class="reference internal" href="../../../../../pcapkit/const/tls.html"><code class="xref py py-class docutils literal notranslate"><span class="pre">SSL</span></code> Constant Enumerations</a></li>
@@ -484,12 +498,15 @@
 <li class="toctree-l3"><a class="reference internal" href="../../../../../pcapkit/vendor/dccp.html"><code class="xref py py-class docutils literal notranslate"><span class="pre">DCCP</span></code> Vendor Crawlers</a></li>
 <li class="toctree-l3"><a class="reference internal" href="../../../../../pcapkit/vendor/sctp.html"><code class="xref py py-class docutils literal notranslate"><span class="pre">SCTP</span></code> Vendor Crawlers</a></li>
 <li class="toctree-l3"><a class="reference internal" href="../../../../../pcapkit/vendor/tcp.html"><code class="xref py py-class docutils literal notranslate"><span class="pre">TCP</span></code> Vendor Crawlers</a></li>
+<li class="toctree-l3"><a class="reference internal" href="../../../../../pcapkit/vendor/dhcp.html"><code class="xref py py-class docutils literal notranslate"><span class="pre">DHCP</span></code> Vendor Crawlers</a></li>
 <li class="toctree-l3"><a class="reference internal" href="../../../../../pcapkit/vendor/dns.html"><code class="xref py py-class docutils literal notranslate"><span class="pre">DNS</span></code> Vendor Crawlers</a></li>
 <li class="toctree-l3"><a class="reference internal" href="../../../../../pcapkit/vendor/ftp.html"><code class="xref py py-class docutils literal notranslate"><span class="pre">FTP</span></code> Vendor Crawlers</a></li>
 <li class="toctree-l3"><a class="reference internal" href="../../../../../pcapkit/vendor/http.html"><code class="xref py py-class docutils literal notranslate"><span class="pre">HTTP</span></code> Vendor Crawler</a></li>
 <li class="toctree-l3"><a class="reference internal" href="../../../../../pcapkit/vendor/ngap.html"><code class="xref py py-class docutils literal notranslate"><span class="pre">NGAP</span></code> Vendor Crawlers</a></li>
 <li class="toctree-l3"><a class="reference internal" href="../../../../../pcapkit/vendor/ospf.html"><code class="xref py py-class docutils literal notranslate"><span class="pre">OSPF</span></code> Vendor Crawlers</a></li>
 <li class="toctree-l3"><a class="reference internal" href="../../../../../pcapkit/vendor/ospfv1.html"><code class="xref py py-class docutils literal notranslate"><span class="pre">OSPFv1</span></code> Vendor Crawlers</a></li>
+<li class="toctree-l3"><a class="reference internal" href="../../../../../pcapkit/vendor/pop3.html"><code class="xref py py-class docutils literal notranslate"><span class="pre">POP3</span></code> Vendor Crawlers</a></li>
+<li class="toctree-l3"><a class="reference internal" href="../../../../../pcapkit/vendor/smtp.html"><code class="xref py py-class docutils literal notranslate"><span class="pre">SMTP</span></code> Vendor Crawlers</a></li>
 <li class="toctree-l3"><a class="reference internal" href="../../../../../pcapkit/vendor/sslv2.html"><code class="xref py py-class docutils literal notranslate"><span class="pre">SSLv2</span></code> Vendor Crawlers</a></li>
 <li class="toctree-l3"><a class="reference internal" href="../../../../../pcapkit/vendor/stp.html"><code class="xref py py-class docutils literal notranslate"><span class="pre">STP</span></code> Vendor Crawlers</a></li>
 <li class="toctree-l3"><a class="reference internal" href="../../../../../pcapkit/vendor/tls.html"><code class="xref py py-class docutils literal notranslate"><span class="pre">SSL</span></code> Vendor Crawlers</a></li>
@@ -506,6 +523,7 @@
 <li class="toctree-l1"><a class="reference internal" href="../../../../../demo.html">How to …</a></li>
 <li class="toctree-l1"><a class="reference internal" href="../../../../../glossary.html">Glossary</a></li>
 <li class="toctree-l1 has-children"><a class="reference internal" href="../../../../../changelog.html">Changelog</a><input aria-label="Toggle navigation of Changelog" class="toctree-checkbox" id="toctree-checkbox-25" name="toctree-checkbox-25" role="switch" type="checkbox"/><label for="toctree-checkbox-25"><span class="icon"><svg><use href="#svg-arrow-right"></use></svg></span></label><ul>
+<li class="toctree-l2"><a class="reference internal" href="../../../../../changelog/1.10.0.html">1.10.0 – 2026-12-11</a></li>
 <li class="toctree-l2"><a class="reference internal" href="../../../../../changelog/1.9.1.html">1.9.1 – 2026-11-28</a></li>
 <li class="toctree-l2"><a class="reference internal" href="../../../../../changelog/1.9.0.html">1.9.0 – 2026-11-28</a></li>
 <li class="toctree-l2"><a class="reference internal" href="../../../../../changelog/1.8.1.html">1.8.1 – 2026-11-27</a></li>
@@ -573,6 +591,7 @@
 <li class="toctree-l2"><a class="reference internal" href="../../../../../contributing/conventions/reassembly-integration.html">Reassembly Integration</a></li>
 <li class="toctree-l2"><a class="reference internal" href="../../../../../contributing/conventions/const-vendor-pairing.html">Const-Vendor Pairing</a></li>
 <li class="toctree-l2"><a class="reference internal" href="../../../../../contributing/conventions/public-signatures.html">Public Signatures</a></li>
+<li class="toctree-l2"><a class="reference internal" href="../../../../../contributing/conventions/rfc-conformance.html">RFC Conformance</a></li>
 </ul>
 </li>
 <li class="toctree-l1"><a class="reference internal" href="../../../../../contributing/releasing.html">Release Process</a></li>
@@ -637,12 +656,13 @@
 
 <span class="sd">"""</span>
 <span class="kn">import</span><span class="w"> </span><span class="nn">collections</span>
+<span class="kn">import</span><span class="w"> </span><span class="nn">functools</span>
 <span class="kn">import</span><span class="w"> </span><span class="nn">math</span>
-<span class="kn">import</span><span class="w"> </span><span class="nn">os.path</span><span class="w"> </span><span class="k">as</span><span class="w"> </span><span class="nn">os_path</span>
 <span class="kn">from</span><span class="w"> </span><span class="nn">typing</span><span class="w"> </span><span class="kn">import</span> <span class="n">TYPE_CHECKING</span><span class="p">,</span> <span class="n">cast</span><span class="p">,</span> <span class="n">overload</span>
 
 <span class="kn">from</span><span class="w"> </span><span class="nn">pcapkit.const.ipv6.routing</span><span class="w"> </span><span class="kn">import</span> <span class="n">Routing</span> <span class="k">as</span> <span class="n">Enum_Routing</span>
 <span class="kn">from</span><span class="w"> </span><span class="nn">pcapkit.const.reg.transtype</span><span class="w"> </span><span class="kn">import</span> <span class="n">TransType</span> <span class="k">as</span> <span class="n">Enum_TransType</span>
+<span class="kn">from</span><span class="w"> </span><span class="nn">pcapkit.corekit.schema.declared_length</span><span class="w"> </span><span class="kn">import</span> <span class="n">check_declared</span><span class="p">,</span> <span class="n">keep_declared</span><span class="p">,</span> <span class="n">replay_declared</span>
 <span class="kn">from</span><span class="w"> </span><span class="nn">pcapkit.corekit.schema.ext_len</span><span class="w"> </span><span class="kn">import</span> <span class="n">octets_to_ext_len</span>
 <span class="kn">from</span><span class="w"> </span><span class="nn">pcapkit.corekit.schema.ipaddress</span><span class="w"> </span><span class="kn">import</span> <span class="n">parse_ip_address</span>
 <span class="kn">from</span><span class="w"> </span><span class="nn">pcapkit.corekit.schema.padding</span><span class="w"> </span><span class="kn">import</span> <span class="n">pad_length</span>
@@ -659,9 +679,13 @@
 <span class="kn">from</span><span class="w"> </span><span class="nn">pcapkit.protocols.internet.ipv6_route.schema</span><span class="w"> </span><span class="kn">import</span> <span class="n">Type2</span> <span class="k">as</span> <span class="n">Schema_Type2</span>
 <span class="kn">from</span><span class="w"> </span><span class="nn">pcapkit.protocols.internet.ipv6_route.schema</span><span class="w"> </span><span class="kn">import</span> <span class="n">UnknownType</span> <span class="k">as</span> <span class="n">Schema_UnknownType</span>
 <span class="kn">from</span><span class="w"> </span><span class="nn">pcapkit.protocols.internet.ipv6_route.schema</span><span class="w"> </span><span class="kn">import</span> <span class="p">(</span><span class="n">ipv6_route_data_length</span><span class="p">,</span>
-                                                          <span class="n">ipv6_route_header_length</span><span class="p">)</span>
+                                                          <span class="n">ipv6_route_header_length</span><span class="p">,</span>
+                                                          <span class="n">ipv6_route_scapy_tail</span><span class="p">)</span>
 <span class="kn">from</span><span class="w"> </span><span class="nn">pcapkit.protocols.misc.no_payload.protocol</span><span class="w"> </span><span class="kn">import</span> <span class="n">NoPayload</span>
 <span class="kn">from</span><span class="w"> </span><span class="nn">pcapkit.protocols.schema</span><span class="w"> </span><span class="kn">import</span> <span class="n">Schema</span>
+<span class="kn">from</span><span class="w"> </span><span class="nn">pcapkit.utilities</span><span class="w"> </span><span class="kn">import</span> <span class="n">config</span>
+<span class="kn">from</span><span class="w"> </span><span class="nn">pcapkit.utilities.conformance</span><span class="w"> </span><span class="kn">import</span> <span class="n">anomalous</span><span class="p">,</span> <span class="n">nonconforming</span>
+<span class="kn">from</span><span class="w"> </span><span class="nn">pcapkit.utilities.contextvars</span><span class="w"> </span><span class="kn">import</span> <span class="n">constructing</span>
 <span class="kn">from</span><span class="w"> </span><span class="nn">pcapkit.utilities.exceptions</span><span class="w"> </span><span class="kn">import</span> <span class="n">ProtocolError</span><span class="p">,</span> <span class="n">UnsupportedCall</span>
 <span class="kn">from</span><span class="w"> </span><span class="nn">pcapkit.utilities.warnings</span><span class="w"> </span><span class="kn">import</span> <span class="n">RegistryWarning</span><span class="p">,</span> <span class="n">warn</span>
 
@@ -680,6 +704,24 @@
                                 <span class="n">NamedArg</span><span class="p">(</span><span class="n">Optional</span><span class="p">[</span><span class="n">IPv6Address</span><span class="p">],</span> <span class="s1">'dst'</span><span class="p">),</span> <span class="n">KwArg</span><span class="p">(</span><span class="n">Any</span><span class="p">)],</span> <span class="n">Schema_RoutingType</span><span class="p">]</span>
 
 <span class="n">__all__</span> <span class="o">=</span> <span class="p">[</span><span class="s1">'IPv6_Route'</span><span class="p">]</span>
+
+
+<span class="k">def</span><span class="w"> </span><span class="nf">_common_prefix</span><span class="p">(</span><span class="n">octets</span><span class="p">:</span> <span class="s1">'list[bytes]'</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="s1">'bytes'</span><span class="p">:</span>
+<span class="w">    </span><span class="sd">"""The leading octets every item of ``octets`` shares.</span>
+
+<span class="sd">    Args:</span>
+<span class="sd">        octets: Packed addresses, at least one.</span>
+
+<span class="sd">    Returns:</span>
+<span class="sd">        The longest shared prefix, as :func:`os.path.commonprefix` gives it,</span>
+<span class="sd">        which Python 3.15 deprecates (:issue:`3385`).</span>
+
+<span class="sd">    """</span>
+    <span class="n">first</span><span class="p">,</span> <span class="n">last</span> <span class="o">=</span> <span class="nb">min</span><span class="p">(</span><span class="n">octets</span><span class="p">),</span> <span class="nb">max</span><span class="p">(</span><span class="n">octets</span><span class="p">)</span>
+    <span class="k">for</span> <span class="n">index</span><span class="p">,</span> <span class="p">(</span><span class="n">head</span><span class="p">,</span> <span class="n">tail</span><span class="p">)</span> <span class="ow">in</span> <span class="nb">enumerate</span><span class="p">(</span><span class="nb">zip</span><span class="p">(</span><span class="n">first</span><span class="p">,</span> <span class="n">last</span><span class="p">)):</span>
+        <span class="k">if</span> <span class="n">head</span> <span class="o">!=</span> <span class="n">tail</span><span class="p">:</span>
+            <span class="k">return</span> <span class="n">first</span><span class="p">[:</span><span class="n">index</span><span class="p">]</span>
+    <span class="k">return</span> <span class="n">first</span>
 
 
 <div class="viewcode-block" id="IPv6_Route">
@@ -757,6 +799,51 @@
 <span class="sd">       :meth:`~pcapkit.protocols.protocol.Protocol.resolve_index` first</span>
 <span class="sd">       (:issue:`2594`).</span>
 
+<span class="sd">    .. versionchanged:: 1.10.0</span>
+
+<span class="sd">       * A Source Route header of an odd ``Hdr Ext Len``</span>
+<span class="sd">         (:rfc:`2460#section-4.4`) is read on and warned of, where it raised a</span>
+<span class="sd">         :exc:`~pcapkit.utilities.exceptions.FieldValueError` (:issue:`3238`),</span>
+<span class="sd">         the octets past its addresses kept as ``padding``; a construction</span>
+<span class="sd">         refuses it, and :envvar:`PCAPKIT_MIMIC` follows each engine, as</span>
+<span class="sd">         :ref:`mimic-mode-ipv6-route` lists (:issue:`3380`).</span>
+<span class="sd">       * A Type 2 header whose ``Hdr Ext Len`` is not ``2``</span>
+<span class="sd">         (:rfc:`6275#section-6.4.1`), and an RPL one whose ``Hdr Ext Len``</span>
+<span class="sd">         gives no whole number of addresses (:rfc:`6554#section-4.2`), are</span>
+<span class="sd">         read on by it and warned of, where they were refused. A construction</span>
+<span class="sd">         refuses the first, and warns of the second, which its RFC does not</span>
+<span class="sd">         refuse; :envvar:`PCAPKIT_MIMIC` follows each engine, as</span>
+<span class="sd">         :ref:`mimic-mode-ipv6-route` lists (:issue:`3270`).</span>
+<span class="sd">       * A Type 2 header whose ``Segments Left`` is not ``1``</span>
+<span class="sd">         (:rfc:`6275#section-6.4.1`) is warned of on a parse and refused on a</span>
+<span class="sd">         construction, where it was read and built silently, as it still is</span>
+<span class="sd">         under :envvar:`PCAPKIT_MIMIC` set to ``'dpkt'`` or ``'scapy'``</span>
+<span class="sd">         (:issue:`3308`).</span>
+<span class="sd">       * An RPL header whose ``Pad`` is not 0 where ``CmprI`` and ``CmprE``</span>
+<span class="sd">         are both 0 (:rfc:`6554#section-3`) is warned of on a parse and</span>
+<span class="sd">         refused on a construction, where it was read and built silently, as</span>
+<span class="sd">         :envvar:`PCAPKIT_MIMIC` set to ``'dpkt'`` or ``'scapy'`` still reads</span>
+<span class="sd">         its word (:issue:`3316`).</span>
+<span class="sd">       * A Source Route or RPL header whose ``Segments Left`` exceeds ``n``,</span>
+<span class="sd">         its address count (:rfc:`2460#section-4.4`,</span>
+<span class="sd">         :rfc:`6554#section-4.2`), is warned of on a parse and refused on a</span>
+<span class="sd">         construction, where it was read and built silently;</span>
+<span class="sd">         :envvar:`PCAPKIT_MIMIC` follows each engine, as</span>
+<span class="sd">         :ref:`mimic-mode-ipv6-route` lists (:issue:`3352`).</span>
+<span class="sd">       * Under :envvar:`PCAPKIT_MIMIC` set to ``'scapy'``, a header of an odd</span>
+<span class="sd">         ``Hdr Ext Len`` but a Segment Routing Header is read as Scapy 2.8.0</span>
+<span class="sd">         reads it, its :attr:`length` short of its last eight octets, or of</span>
+<span class="sd">         those past the whole addresses a capture cutting it holds, which the</span>
+<span class="sd">         next layer reads, and one the capture cut before its first eight</span>
+<span class="sd">         octets is refused, a Segment Routing Header too (:issue:`3355`,</span>
+<span class="sd">         :issue:`3380`, :issue:`3405`, :issue:`3398`).</span>
+<span class="sd">       * A Type 2 home address its ``Hdr Ext Len`` cuts is recorded in the info</span>
+<span class="sd">         as the short read it is, so the IP pseudo-header takes no final</span>
+<span class="sd">         destination from such a header with segments left, as</span>
+<span class="sd">         :ref:`mimic-mode-ipv6-route` lists (:issue:`3429`), and so is the</span>
+<span class="sd">         last address an odd ``Hdr Ext Len`` cuts of a Source Route header,</span>
+<span class="sd">         for which it took the last whole address (:issue:`3439`).</span>
+
 <span class="sd">    """</span>
 
     <span class="c1">##########################################################################</span>
@@ -792,8 +879,19 @@
 
     <span class="nd">@property</span>
     <span class="k">def</span><span class="w"> </span><span class="nf">length</span><span class="p">(</span><span class="bp">self</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="s1">'int'</span><span class="p">:</span>
-<span class="w">        </span><span class="sd">"""Header length of current protocol."""</span>
-        <span class="k">return</span> <span class="bp">self</span><span class="o">.</span><span class="n">_info</span><span class="o">.</span><span class="n">length</span>
+<span class="w">        </span><span class="sd">"""Header length of current protocol.</span>
+
+<span class="sd">        The data model's ``length``, short of the octets</span>
+<span class="sd">        :func:`~pcapkit.protocols.internet.ipv6_route.schema.ipv6_route_scapy_tail`</span>
+<span class="sd">        leaves the next layer.</span>
+
+<span class="sd">        .. versionchanged:: 1.10.0</span>
+
+<span class="sd">           Short of those octets under :envvar:`PCAPKIT_MIMIC` set to</span>
+<span class="sd">           ``'scapy'`` (:issue:`3380`, :issue:`3405`, :issue:`3398`).</span>
+
+<span class="sd">        """</span>
+        <span class="k">return</span> <span class="bp">self</span><span class="o">.</span><span class="n">_info</span><span class="o">.</span><span class="n">length</span> <span class="o">-</span> <span class="nb">getattr</span><span class="p">(</span><span class="bp">self</span><span class="p">,</span> <span class="s1">'_tail'</span><span class="p">,</span> <span class="mi">0</span><span class="p">)</span>
 
     <span class="nd">@property</span>
     <span class="k">def</span><span class="w"> </span><span class="nf">payload</span><span class="p">(</span><span class="bp">self</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="s1">'ProtocolBase | NoReturn'</span><span class="p">:</span>
@@ -863,6 +961,16 @@
 <span class="sd">        Returns:</span>
 <span class="sd">            Parsed packet data.</span>
 
+<span class="sd">        Raises:</span>
+<span class="sd">            ProtocolError: On a parse, if</span>
+<span class="sd">                :data:`~pcapkit.utilities.config.MIMIC` is ``'scapy'`` and the</span>
+<span class="sd">                capture ends past an odd ``Hdr Ext Len`` but before the</span>
+<span class="sd">                header's first eight octets, as :ref:`mimic-mode-ipv6-route`</span>
+<span class="sd">                lists.</span>
+
+<span class="sd">        Warns:</span>
+<span class="sd">            ProtocolWarning: On a rebuild of such a header.</span>
+
 <span class="sd">        """</span>
         <span class="k">if</span> <span class="n">length</span> <span class="ow">is</span> <span class="kc">None</span><span class="p">:</span>
             <span class="n">length</span> <span class="o">=</span> <span class="nb">len</span><span class="p">(</span><span class="bp">self</span><span class="p">)</span>
@@ -877,12 +985,50 @@
             <span class="n">meth</span> <span class="o">=</span> <span class="n">name</span><span class="p">[</span><span class="mi">0</span><span class="p">]</span>
         <span class="n">ipv6_route</span> <span class="o">=</span> <span class="n">meth</span><span class="p">(</span><span class="n">schema</span><span class="o">.</span><span class="n">data</span><span class="p">,</span> <span class="n">header</span><span class="o">=</span><span class="n">schema</span><span class="p">)</span>
 
+        <span class="c1"># NOTE: Scapy 2.8.0 hands what an odd header but an SRH holds past its whole addresses to the next</span>
+        <span class="c1"># layer, as the data selector does, unless a construction packed it as this header's (#3380, #3405, #3398).</span>
+        <span class="n">span</span> <span class="o">=</span> <span class="sa">b</span><span class="s1">''</span>
+        <span class="bp">self</span><span class="o">.</span><span class="n">_tail</span> <span class="o">=</span> <span class="n">ipv6_route_scapy_tail</span><span class="p">(</span><span class="n">schema</span><span class="o">.</span><span class="n">length</span><span class="p">,</span> <span class="n">schema</span><span class="o">.</span><span class="n">type</span><span class="p">)</span>
+        <span class="k">if</span> <span class="bp">self</span><span class="o">.</span><span class="n">_tail</span><span class="p">:</span>
+            <span class="n">span</span> <span class="o">=</span> <span class="n">schema</span><span class="o">.</span><span class="n">__buffer__</span><span class="o">.</span><span class="n">get</span><span class="p">(</span><span class="s1">'data'</span><span class="p">,</span> <span class="sa">b</span><span class="s1">''</span><span class="p">)</span>
+            <span class="bp">self</span><span class="o">.</span><span class="n">_tail</span> <span class="o">=</span> <span class="mi">0</span> <span class="k">if</span> <span class="nb">len</span><span class="p">(</span><span class="n">span</span><span class="p">)</span> <span class="o">&gt;=</span> <span class="n">ipv6_route_data_length</span><span class="p">(</span><span class="n">schema</span><span class="o">.</span><span class="n">length</span><span class="p">)</span> <span class="k">else</span> <span class="n">ipv6_route_scapy_tail</span><span class="p">(</span>
+                <span class="n">schema</span><span class="o">.</span><span class="n">length</span><span class="p">,</span> <span class="n">schema</span><span class="o">.</span><span class="n">type</span><span class="p">,</span> <span class="n">held</span><span class="o">=</span><span class="nb">len</span><span class="p">(</span><span class="bp">self</span><span class="o">.</span><span class="n">_data</span><span class="p">))</span>
+
+        <span class="c1"># NOTE: The header's own short read names one of its fields; the one a rebuild is handed may be</span>
+        <span class="c1"># its routing data's, which names a field of the routing type (#3429).</span>
+        <span class="n">record</span> <span class="o">=</span> <span class="n">schema</span><span class="o">.</span><span class="vm">__dict__</span><span class="o">.</span><span class="n">get</span><span class="p">(</span><span class="s1">'__short_read__'</span><span class="p">)</span>
+        <span class="k">if</span> <span class="n">record</span> <span class="ow">is</span> <span class="ow">not</span> <span class="kc">None</span> <span class="ow">and</span> <span class="n">record</span><span class="p">[</span><span class="mi">0</span><span class="p">]</span> <span class="ow">not</span> <span class="ow">in</span> <span class="n">schema</span><span class="o">.</span><span class="n">__fields__</span><span class="p">:</span>
+            <span class="n">record</span> <span class="o">=</span> <span class="kc">None</span>
+
+        <span class="c1"># NOTE: Where a parse's addresses end inside the routing type's fields, which would build more, its</span>
+        <span class="c1"># rebuild writes the octets held, which make() marks as such (#3398).</span>
+        <span class="n">cut</span> <span class="o">=</span> <span class="n">config</span><span class="o">.</span><span class="n">MIMIC</span> <span class="o">==</span> <span class="s1">'scapy'</span> <span class="ow">and</span> <span class="n">record</span> <span class="ow">is</span> <span class="ow">not</span> <span class="kc">None</span>
+        <span class="k">if</span> <span class="bp">self</span><span class="o">.</span><span class="n">_tail</span> <span class="o">&gt;</span> <span class="mi">8</span> <span class="ow">and</span> <span class="ow">not</span> <span class="n">cut</span><span class="p">:</span>
+            <span class="n">declared</span> <span class="o">=</span> <span class="n">schema</span><span class="o">.</span><span class="n">data</span><span class="o">.</span><span class="vm">__dict__</span><span class="o">.</span><span class="n">get</span><span class="p">(</span><span class="s1">'__declared__'</span><span class="p">)</span>
+            <span class="k">if</span> <span class="n">declared</span> <span class="ow">is</span> <span class="kc">None</span> <span class="ow">and</span> <span class="n">constructing</span><span class="o">.</span><span class="n">get</span><span class="p">()</span> <span class="ow">is</span> <span class="kc">None</span> <span class="ow">and</span> <span class="s1">'__short_read__'</span> <span class="ow">in</span> <span class="n">schema</span><span class="o">.</span><span class="n">data</span><span class="o">.</span><span class="vm">__dict__</span><span class="p">:</span>
+                <span class="n">declared</span> <span class="o">=</span> <span class="n">span</span>
+            <span class="n">keep_declared</span><span class="p">(</span><span class="n">ipv6_route</span><span class="p">,</span> <span class="n">declared</span><span class="p">)</span>
+
+        <span class="c1"># NOTE: Both IPv6ExtHdrRouting and IPv6ExtHdrSegmentRouting fail on the first 8 octets, so an odd</span>
+        <span class="c1"># header cut there is refused, a Routing Type cut reading as 0 (#3355, #3398).</span>
+        <span class="k">if</span> <span class="n">cut</span> <span class="ow">and</span> <span class="n">schema</span><span class="o">.</span><span class="n">length</span> <span class="o">%</span> <span class="mi">2</span> <span class="ow">and</span> <span class="p">(</span><span class="bp">self</span><span class="o">.</span><span class="n">_tail</span> <span class="ow">or</span> <span class="nb">len</span><span class="p">(</span><span class="bp">self</span><span class="o">.</span><span class="n">_data</span><span class="p">)</span> <span class="o">&lt;</span> <span class="mi">8</span><span class="p">):</span>
+            <span class="n">anomalous</span><span class="p">(</span><span class="sa">f</span><span class="s1">'</span><span class="si">{</span><span class="bp">self</span><span class="o">.</span><span class="n">alias</span><span class="si">}</span><span class="s1">: [TypeNo </span><span class="si">{</span><span class="n">schema</span><span class="o">.</span><span class="n">type</span><span class="si">}</span><span class="s1">] invalid format: Hdr Ext Len </span><span class="si">{</span><span class="n">schema</span><span class="o">.</span><span class="n">length</span><span class="si">}</span><span class="s1"> is odd'</span><span class="p">,</span>
+                      <span class="n">mimic</span><span class="o">=</span><span class="s1">'refuse'</span><span class="p">)</span>
+
+        <span class="c1"># NOTE: The info records the routing data's short read of a Type 2 home address or, but where Scapy reads whole</span>
+        <span class="c1"># addresses alone, a Source Route's last one, unless the header's own or kept octets mark it (#3429, #3439).</span>
+        <span class="n">cuts</span> <span class="o">=</span> <span class="nb">isinstance</span><span class="p">(</span><span class="n">schema</span><span class="o">.</span><span class="n">data</span><span class="p">,</span> <span class="n">Schema_Type2</span><span class="p">)</span> <span class="ow">or</span> <span class="p">(</span>
+            <span class="nb">isinstance</span><span class="p">(</span><span class="n">schema</span><span class="o">.</span><span class="n">data</span><span class="p">,</span> <span class="n">Schema_SourceRoute</span><span class="p">)</span> <span class="ow">and</span> <span class="ow">not</span> <span class="n">ipv6_route_scapy_tail</span><span class="p">(</span><span class="n">schema</span><span class="o">.</span><span class="n">length</span><span class="p">,</span> <span class="n">schema</span><span class="o">.</span><span class="n">type</span><span class="p">))</span>
+        <span class="n">nested</span> <span class="o">=</span> <span class="n">schema</span><span class="o">.</span><span class="n">data</span><span class="o">.</span><span class="vm">__dict__</span><span class="o">.</span><span class="n">get</span><span class="p">(</span><span class="s1">'__short_read__'</span><span class="p">)</span> <span class="k">if</span> <span class="n">cuts</span> <span class="k">else</span> <span class="kc">None</span>
+        <span class="k">if</span> <span class="n">nested</span> <span class="ow">is</span> <span class="ow">not</span> <span class="kc">None</span> <span class="ow">and</span> <span class="n">record</span> <span class="ow">is</span> <span class="kc">None</span> <span class="ow">and</span> <span class="n">ipv6_route</span><span class="o">.</span><span class="n">get</span><span class="p">(</span><span class="s1">'__declared__'</span><span class="p">)</span> <span class="ow">is</span> <span class="kc">None</span><span class="p">:</span>
+            <span class="n">ipv6_route</span><span class="o">.</span><span class="n">__update__</span><span class="p">({</span><span class="s1">'__short_read__'</span><span class="p">:</span> <span class="n">nested</span><span class="p">,</span> <span class="s1">'__short_width__'</span><span class="p">:</span> <span class="n">length</span><span class="p">})</span>
+
         <span class="k">if</span> <span class="n">extension</span><span class="p">:</span>
             <span class="c1"># NOTE: As an IPv6 extension header the upper layer belongs to the enclosing</span>
             <span class="c1"># IPv6 header, so hold NoPayload here so that membership does not raise (#2487).</span>
             <span class="bp">self</span><span class="o">.</span><span class="n">_next</span> <span class="o">=</span> <span class="n">NoPayload</span><span class="o">.</span><span class="n">from_fields</span><span class="p">()</span>  <span class="c1"># pylint: disable=attribute-defined-outside-init</span>
             <span class="k">return</span> <span class="n">ipv6_route</span>
-        <span class="k">return</span> <span class="bp">self</span><span class="o">.</span><span class="n">_decode_next_layer</span><span class="p">(</span><span class="n">ipv6_route</span><span class="p">,</span> <span class="n">schema</span><span class="o">.</span><span class="n">next</span><span class="p">,</span> <span class="n">length</span> <span class="o">-</span> <span class="n">ipv6_route</span><span class="o">.</span><span class="n">length</span><span class="p">)</span></div>
+        <span class="k">return</span> <span class="bp">self</span><span class="o">.</span><span class="n">_decode_next_layer</span><span class="p">(</span><span class="n">ipv6_route</span><span class="p">,</span> <span class="n">schema</span><span class="o">.</span><span class="n">next</span><span class="p">,</span> <span class="n">length</span> <span class="o">-</span> <span class="n">ipv6_route</span><span class="o">.</span><span class="n">length</span> <span class="o">+</span> <span class="bp">self</span><span class="o">.</span><span class="n">_tail</span><span class="p">)</span></div>
 
 
 <div class="viewcode-block" id="IPv6_Route.make">
@@ -922,7 +1068,10 @@
 <span class="sd">                ``data`` is :obj:`bytes` that do not parse as the routing data</span>
 <span class="sd">                of ``type``, or is of none of the accepted types; or if</span>
 <span class="sd">                ``seg_left``, or ``hdr_ext_len`` or the ``Hdr Ext Len``</span>
-<span class="sd">                computed from ``data``, does not fit in one octet.</span>
+<span class="sd">                computed from ``data``, does not fit in one octet; or, on a</span>
+<span class="sd">                construction, if the ``__declared__`` routing data of ``data``</span>
+<span class="sd">                reads, in the header they make, as other fields than its own,</span>
+<span class="sd">                through :func:`~pcapkit.corekit.schema.declared_length.check_declared`.</span>
 
 <span class="sd">        .. versionchanged:: 1.5.0</span>
 
@@ -932,7 +1081,14 @@
 <span class="sd">        """</span>
         <span class="n">next_val</span> <span class="o">=</span> <span class="bp">self</span><span class="o">.</span><span class="n">_make_index</span><span class="p">(</span><span class="nb">next</span><span class="p">,</span> <span class="n">Enum_TransType</span><span class="p">,</span> <span class="n">bits</span><span class="o">=</span><span class="mi">8</span><span class="p">,</span> <span class="n">name</span><span class="o">=</span><span class="s1">'next header'</span><span class="p">)</span>
         <span class="n">type_val</span> <span class="o">=</span> <span class="bp">self</span><span class="o">.</span><span class="n">_make_index</span><span class="p">(</span><span class="nb">type</span><span class="p">,</span> <span class="n">Enum_Routing</span><span class="p">,</span> <span class="n">bits</span><span class="o">=</span><span class="mi">8</span><span class="p">,</span> <span class="n">name</span><span class="o">=</span><span class="s1">'routing type'</span><span class="p">)</span>
+        <span class="n">name</span> <span class="o">=</span> <span class="bp">self</span><span class="o">.</span><span class="n">_lookup_registry</span><span class="p">(</span><span class="bp">self</span><span class="o">.</span><span class="n">__routing__</span><span class="p">,</span> <span class="n">type_val</span><span class="p">)</span>
+        <span class="k">if</span> <span class="nb">isinstance</span><span class="p">(</span><span class="n">name</span><span class="p">,</span> <span class="nb">str</span><span class="p">):</span>
+            <span class="n">meth</span> <span class="o">=</span> <span class="n">cast</span><span class="p">(</span><span class="s1">'TypeConstructor'</span><span class="p">,</span> <span class="nb">getattr</span><span class="p">(</span><span class="bp">self</span><span class="p">,</span> <span class="sa">f</span><span class="s1">'_make_data_type_</span><span class="si">{</span><span class="n">name</span><span class="o">.</span><span class="n">lower</span><span class="p">()</span><span class="si">}</span><span class="s1">'</span><span class="p">,</span>
+                                                   <span class="bp">self</span><span class="o">.</span><span class="n">_make_data_type_none</span><span class="p">))</span>
+        <span class="k">else</span><span class="p">:</span>
+            <span class="n">meth</span> <span class="o">=</span> <span class="n">name</span><span class="p">[</span><span class="mi">1</span><span class="p">]</span>
 
+        <span class="n">routed</span> <span class="o">=</span> <span class="kc">None</span>  <span class="c1"># type: Optional[dict[str, Any] | Data_IPv6_Route]</span>
         <span class="k">if</span> <span class="nb">isinstance</span><span class="p">(</span><span class="n">data</span><span class="p">,</span> <span class="nb">bytes</span><span class="p">):</span>
             <span class="c1"># ``data`` here *is* the type-specific data (no per-type</span>
             <span class="c1"># constructor involved), so pad it to the next octet count</span>
@@ -941,23 +1097,23 @@
             <span class="n">length</span> <span class="o">=</span> <span class="bp">self</span><span class="o">.</span><span class="n">_make_hdr_ext_len</span><span class="p">(</span><span class="nb">len</span><span class="p">(</span><span class="n">data</span><span class="p">))</span>
             <span class="n">data_raw</span> <span class="o">=</span> <span class="n">data</span><span class="o">.</span><span class="n">ljust</span><span class="p">(</span><span class="n">ipv6_route_data_length</span><span class="p">(</span><span class="n">length</span><span class="p">),</span> <span class="sa">b</span><span class="s1">'</span><span class="se">\x00</span><span class="s1">'</span><span class="p">)</span>
 
-            <span class="c1"># NOTE: Unpacked into the routing type's own schema, since :meth:`read` hands its</span>
-            <span class="c1"># ``data`` to the per-type reader, which reads fields rather than octets off it.</span>
+            <span class="c1"># NOTE: Unpacked into the routing type's own schema, as :meth:`read` reads fields off it, and</span>
+            <span class="c1"># ending with the octets, as a parsed one does (#3270).</span>
             <span class="k">try</span><span class="p">:</span>
                 <span class="n">data_val</span> <span class="o">=</span> <span class="n">Schema_RoutingType</span><span class="o">.</span><span class="n">registry</span><span class="p">[</span><span class="n">type_val</span><span class="p">]</span><span class="o">.</span><span class="n">unpack</span><span class="p">(</span>  <span class="c1"># pylint: disable=unsubscriptable-object</span>
-                    <span class="n">data_raw</span><span class="p">,</span> <span class="nb">len</span><span class="p">(</span><span class="n">data_raw</span><span class="p">),</span> <span class="p">{})</span>  <span class="c1"># type: Schema_RoutingType</span>
+                    <span class="n">data_raw</span><span class="p">,</span> <span class="nb">len</span><span class="p">(</span><span class="n">data_raw</span><span class="p">),</span> <span class="p">{</span><span class="s1">'__data_end__'</span><span class="p">:</span> <span class="kc">True</span><span class="p">})</span>  <span class="c1"># type: Schema_RoutingType</span>
             <span class="k">except</span> <span class="ne">Exception</span> <span class="k">as</span> <span class="n">exc</span><span class="p">:</span>
                 <span class="k">raise</span> <span class="n">ProtocolError</span><span class="p">(</span><span class="sa">f</span><span class="s1">'</span><span class="si">{</span><span class="bp">self</span><span class="o">.</span><span class="n">alias</span><span class="si">}</span><span class="s1">: [TypeNo </span><span class="si">{</span><span class="n">type_val</span><span class="si">}</span><span class="s1">] routing data '</span>
                                     <span class="sa">f</span><span class="s1">'</span><span class="si">{</span><span class="n">data_raw</span><span class="o">.</span><span class="n">hex</span><span class="p">()</span><span class="si">}</span><span class="s1"> does not parse as this type'</span><span class="p">)</span> <span class="kn">from</span><span class="w"> </span><span class="nn">exc</span>
+        <span class="k">elif</span> <span class="nb">isinstance</span><span class="p">(</span><span class="n">data</span><span class="p">,</span> <span class="p">(</span><span class="nb">dict</span><span class="p">,</span> <span class="n">Data_IPv6_Route</span><span class="p">))</span> <span class="ow">and</span> <span class="n">replay_declared</span><span class="p">(</span><span class="n">data</span><span class="p">)</span> <span class="ow">is</span> <span class="ow">not</span> <span class="kc">None</span><span class="p">:</span>
+            <span class="c1"># NOTE: The octets read() kept, which the routing type's fields would build more of (#3398).</span>
+            <span class="n">declared</span> <span class="o">=</span> <span class="n">cast</span><span class="p">(</span><span class="s1">'bytes'</span><span class="p">,</span> <span class="n">replay_declared</span><span class="p">(</span><span class="n">data</span><span class="p">))</span>
+            <span class="n">data_val</span> <span class="o">=</span> <span class="n">Schema_RoutingType</span><span class="o">.</span><span class="n">registry</span><span class="p">[</span><span class="n">type_val</span><span class="p">]</span><span class="o">.</span><span class="n">unpack</span><span class="p">(</span>  <span class="c1"># pylint: disable=unsubscriptable-object</span>
+                <span class="n">declared</span><span class="p">,</span> <span class="nb">len</span><span class="p">(</span><span class="n">declared</span><span class="p">),</span> <span class="p">{</span><span class="s1">'__data_end__'</span><span class="p">:</span> <span class="kc">True</span><span class="p">})</span>
+            <span class="n">data_val</span><span class="o">.</span><span class="vm">__dict__</span><span class="p">[</span><span class="s1">'__declared__'</span><span class="p">]</span> <span class="o">=</span> <span class="n">declared</span>
+            <span class="n">length</span> <span class="o">=</span> <span class="bp">self</span><span class="o">.</span><span class="n">_make_hdr_ext_len</span><span class="p">(</span><span class="nb">len</span><span class="p">(</span><span class="n">data_val</span><span class="o">.</span><span class="n">pack</span><span class="p">()))</span>
+            <span class="n">routed</span> <span class="o">=</span> <span class="n">data</span>
         <span class="k">elif</span> <span class="nb">isinstance</span><span class="p">(</span><span class="n">data</span><span class="p">,</span> <span class="p">(</span><span class="nb">dict</span><span class="p">,</span> <span class="n">Data_IPv6_Route</span><span class="p">)):</span>
-            <span class="n">name</span> <span class="o">=</span> <span class="bp">self</span><span class="o">.</span><span class="n">_lookup_registry</span><span class="p">(</span><span class="bp">self</span><span class="o">.</span><span class="n">__routing__</span><span class="p">,</span> <span class="n">type_val</span><span class="p">)</span>
-            <span class="k">if</span> <span class="nb">isinstance</span><span class="p">(</span><span class="n">name</span><span class="p">,</span> <span class="nb">str</span><span class="p">):</span>
-                <span class="n">name</span> <span class="o">=</span> <span class="sa">f</span><span class="s1">'_make_data_type_</span><span class="si">{</span><span class="n">name</span><span class="o">.</span><span class="n">lower</span><span class="p">()</span><span class="si">}</span><span class="s1">'</span>
-                <span class="n">meth</span> <span class="o">=</span> <span class="n">cast</span><span class="p">(</span><span class="s1">'TypeConstructor'</span><span class="p">,</span>
-                            <span class="nb">getattr</span><span class="p">(</span><span class="bp">self</span><span class="p">,</span> <span class="n">name</span><span class="p">,</span> <span class="bp">self</span><span class="o">.</span><span class="n">_make_data_type_none</span><span class="p">))</span>
-            <span class="k">else</span><span class="p">:</span>
-                <span class="n">meth</span> <span class="o">=</span> <span class="n">name</span><span class="p">[</span><span class="mi">1</span><span class="p">]</span>
-
             <span class="c1"># NOTE: Not ``ipaddress.ip_address``, which silently takes a ``bool`` as an ``int``:</span>
             <span class="c1"># ``dst=True`` would become ``::1``.</span>
             <span class="n">dst_val</span> <span class="o">=</span> <span class="n">cast</span><span class="p">(</span><span class="s1">'IPv6Address'</span><span class="p">,</span> <span class="n">parse_ip_address</span><span class="p">(</span>
@@ -977,12 +1133,21 @@
         <span class="c1"># cut header keeps the declared length, not the recorded one (#1457), as IPv6 does.</span>
         <span class="k">if</span> <span class="n">hdr_ext_len</span> <span class="ow">is</span> <span class="ow">not</span> <span class="kc">None</span><span class="p">:</span>
             <span class="n">length</span> <span class="o">=</span> <span class="n">hdr_ext_len</span>
+        <span class="n">length</span> <span class="o">=</span> <span class="bp">self</span><span class="o">.</span><span class="n">_make_uint</span><span class="p">(</span><span class="n">length</span><span class="p">,</span> <span class="n">bits</span><span class="o">=</span><span class="mi">8</span><span class="p">,</span> <span class="n">name</span><span class="o">=</span><span class="s1">'Hdr Ext Len'</span><span class="p">)</span>
+        <span class="n">seg_left</span> <span class="o">=</span> <span class="bp">self</span><span class="o">.</span><span class="n">_make_uint</span><span class="p">(</span><span class="n">seg_left</span><span class="p">,</span> <span class="n">bits</span><span class="o">=</span><span class="mi">8</span><span class="p">,</span> <span class="n">name</span><span class="o">=</span><span class="s1">'Segments Left'</span><span class="p">)</span>
+
+        <span class="c1"># NOTE: A construction reads the header the kept octets make again, its own fields aside (#3519).</span>
+        <span class="k">if</span> <span class="n">routed</span> <span class="ow">is</span> <span class="ow">not</span> <span class="kc">None</span><span class="p">:</span>
+            <span class="n">check_declared</span><span class="p">(</span><span class="n">routed</span><span class="p">,</span> <span class="sa">f</span><span class="s1">'</span><span class="si">{</span><span class="bp">self</span><span class="o">.</span><span class="n">alias</span><span class="si">}</span><span class="s1">: [TypeNo </span><span class="si">{</span><span class="n">type_val</span><span class="si">}</span><span class="s1">]'</span><span class="p">,</span> <span class="n">functools</span><span class="o">.</span><span class="n">partial</span><span class="p">(</span>
+                <span class="bp">self</span><span class="o">.</span><span class="n">_reread_route</span><span class="p">,</span> <span class="n">header</span><span class="o">=</span><span class="p">(</span><span class="n">next_val</span><span class="p">,</span> <span class="n">length</span><span class="p">,</span> <span class="n">type_val</span><span class="p">,</span> <span class="n">seg_left</span><span class="p">)),</span>
+                <span class="k">lambda</span> <span class="n">read</span><span class="p">:</span> <span class="n">meth</span><span class="p">(</span><span class="n">type_val</span><span class="p">,</span> <span class="n">read</span><span class="p">,</span> <span class="n">dst</span><span class="o">=</span><span class="kc">None</span><span class="p">)</span><span class="o">.</span><span class="n">pack</span><span class="p">(),</span>
+                <span class="n">outside</span><span class="o">=</span><span class="p">(</span><span class="s1">'next'</span><span class="p">,</span> <span class="s1">'length'</span><span class="p">,</span> <span class="s1">'type'</span><span class="p">,</span> <span class="s1">'seg_left'</span><span class="p">,</span> <span class="s1">'packet'</span><span class="p">))</span>
 
         <span class="k">return</span> <span class="n">Schema_IPv6_Route</span><span class="p">(</span>
             <span class="nb">next</span><span class="o">=</span><span class="n">next_val</span><span class="p">,</span>
-            <span class="n">length</span><span class="o">=</span><span class="bp">self</span><span class="o">.</span><span class="n">_make_uint</span><span class="p">(</span><span class="n">length</span><span class="p">,</span> <span class="n">bits</span><span class="o">=</span><span class="mi">8</span><span class="p">,</span> <span class="n">name</span><span class="o">=</span><span class="s1">'Hdr Ext Len'</span><span class="p">),</span>
+            <span class="n">length</span><span class="o">=</span><span class="n">length</span><span class="p">,</span>
             <span class="nb">type</span><span class="o">=</span><span class="n">type_val</span><span class="p">,</span>
-            <span class="n">seg_left</span><span class="o">=</span><span class="bp">self</span><span class="o">.</span><span class="n">_make_uint</span><span class="p">(</span><span class="n">seg_left</span><span class="p">,</span> <span class="n">bits</span><span class="o">=</span><span class="mi">8</span><span class="p">,</span> <span class="n">name</span><span class="o">=</span><span class="s1">'Segments Left'</span><span class="p">),</span>
+            <span class="n">seg_left</span><span class="o">=</span><span class="n">seg_left</span><span class="p">,</span>
             <span class="n">data</span><span class="o">=</span><span class="n">data_val</span><span class="p">,</span>
             <span class="n">payload</span><span class="o">=</span><span class="n">payload</span><span class="p">,</span>
         <span class="p">)</span></div>
@@ -1068,6 +1233,9 @@
 <span class="sd">        """</span>
         <span class="c1">#: bool: If the protocol is used as an IPv6 extension header.</span>
         <span class="bp">self</span><span class="o">.</span><span class="n">_extf</span> <span class="o">=</span> <span class="n">extension</span>
+        <span class="c1">#: int: Octets the header declares that the next layer reads, as</span>
+        <span class="c1">#: :attr:`length` has it.</span>
+        <span class="bp">self</span><span class="o">.</span><span class="n">_tail</span> <span class="o">=</span> <span class="mi">0</span>
 
         <span class="c1"># call super __post_init__</span>
         <span class="nb">super</span><span class="p">()</span><span class="o">.</span><span class="n">__post_init__</span><span class="p">(</span><span class="n">file</span><span class="p">,</span> <span class="n">length</span><span class="p">,</span> <span class="n">extension</span><span class="o">=</span><span class="n">extension</span><span class="p">,</span> <span class="o">**</span><span class="n">kwargs</span><span class="p">)</span>  <span class="c1"># type: ignore[arg-type]</span></div>
@@ -1159,6 +1327,22 @@
         <span class="k">return</span> <span class="n">math</span><span class="o">.</span><span class="n">ceil</span><span class="p">(</span><span class="nb">max</span><span class="p">(</span><span class="mi">0</span><span class="p">,</span> <span class="n">data_length</span> <span class="o">-</span> <span class="mi">4</span><span class="p">)</span> <span class="o">/</span> <span class="mi">8</span><span class="p">)</span></div>
 
 
+    <span class="k">def</span><span class="w"> </span><span class="nf">_reread_route</span><span class="p">(</span><span class="bp">self</span><span class="p">,</span> <span class="n">octets</span><span class="p">:</span> <span class="s1">'bytes'</span><span class="p">,</span> <span class="o">*</span><span class="p">,</span> <span class="n">header</span><span class="p">:</span> <span class="s1">'tuple[int, int, int, int]'</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="s1">'Data_IPv6_Route'</span><span class="p">:</span>
+<span class="w">        </span><span class="sd">"""Read routing data as the header it closes reads it.</span>
+
+<span class="sd">        Args:</span>
+<span class="sd">            octets: Octets of the routing data.</span>
+<span class="sd">            header: The header's Next Header, Hdr Ext Len, Routing Type and</span>
+<span class="sd">                Segments Left, which the octets follow.</span>
+
+<span class="sd">        Returns:</span>
+<span class="sd">            The header's data.</span>
+
+<span class="sd">        .. versionadded:: 1.10.0</span>
+
+<span class="sd">        """</span>
+        <span class="k">return</span> <span class="nb">type</span><span class="p">(</span><span class="bp">self</span><span class="p">)(</span><span class="nb">bytes</span><span class="p">(</span><span class="n">header</span><span class="p">)</span> <span class="o">+</span> <span class="n">octets</span><span class="p">,</span> <span class="n">extension</span><span class="o">=</span><span class="kc">True</span><span class="p">)</span><span class="o">.</span><span class="n">info</span>
+
 <div class="viewcode-block" id="IPv6_Route._read_data_type_none">
 <a class="viewcode-back" href="../../../../../pcapkit/protocols/internet/ipv6_route.html#pcapkit.protocols.internet.ipv6_route.protocol.IPv6_Route._read_data_type_none">[docs]</a>
     <span class="k">def</span><span class="w"> </span><span class="nf">_read_data_type_none</span><span class="p">(</span><span class="bp">self</span><span class="p">,</span> <span class="n">schema</span><span class="p">:</span> <span class="s1">'Schema_UnknownType'</span><span class="p">,</span> <span class="o">*</span><span class="p">,</span> <span class="n">header</span><span class="p">:</span> <span class="s1">'Schema_IPv6_Route'</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="s1">'Data_UnknownType'</span><span class="p">:</span>
@@ -1247,16 +1431,49 @@
 <span class="sd">            Parsed route data.</span>
 
 <span class="sd">        Raises:</span>
-<span class="sd">            ProtocolError: If ``Hdr Ext Len`` is odd.</span>
+<span class="sd">            ProtocolError: On a construction, if ``Hdr Ext Len`` is odd, or</span>
+<span class="sd">                ``Segments Left`` exceeds ``n``, ``Hdr Ext Len`` over ``2``</span>
+<span class="sd">                (:rfc:`2460#section-4.4`), unless</span>
+<span class="sd">                :data:`~pcapkit.utilities.config.MIMIC` names an engine that</span>
+<span class="sd">                accepts it, as :ref:`mimic-mode-ipv6-route` lists.</span>
+
+<span class="sd">        Warns:</span>
+<span class="sd">            ProtocolWarning: If, on a parse or a rebuild, ``Hdr Ext Len`` is</span>
+<span class="sd">                odd, or ``Segments Left`` exceeds ``n``, unless</span>
+<span class="sd">                :data:`~pcapkit.utilities.config.MIMIC` names an engine that</span>
+<span class="sd">                accepts it. The eight octets an odd ``Hdr Ext Len`` declares</span>
+<span class="sd">                past the addresses are then ``padding``, a cut of one more</span>
+<span class="sd">                address, which :meth:`read` records in the info as its short</span>
+<span class="sd">                read, or the next layer's where</span>
+<span class="sd">                :func:`~pcapkit.protocols.internet.ipv6_route.schema.ipv6_route_scapy_tail`</span>
+<span class="sd">                leaves them to it. ``Hdr Ext Len`` is not checked where the</span>
+<span class="sd">                capture cut it or ``Routing Type``.</span>
+
+<span class="sd">        .. versionchanged:: 1.10.0</span>
+
+<span class="sd">           Such a ``Segments Left`` is warned of, where it was read silently</span>
+<span class="sd">           (:issue:`3352`), and such a ``Hdr Ext Len`` read on and warned of,</span>
+<span class="sd">           where it was refused (:issue:`3380`), its ``padding`` a short read</span>
+<span class="sd">           (:issue:`3439`).</span>
 
 <span class="sd">        """</span>
-        <span class="c1"># ``header.length`` is ``Hdr Ext Len``, in 8-octet units (:rfc:`8200</span>
-        <span class="c1"># #section-4.4`), not octets. Each 16-octet address costs 2 of those</span>
-        <span class="c1"># units, so a well-formed Source Route header always carries an even</span>
-        <span class="c1"># ``Hdr Ext Len``; a check that assumes it is a total octet count</span>
-        <span class="c1"># rejects most well-formed headers.</span>
-        <span class="k">if</span> <span class="n">header</span><span class="o">.</span><span class="n">length</span> <span class="o">%</span> <span class="mi">2</span> <span class="o">!=</span> <span class="mi">0</span><span class="p">:</span>
-            <span class="k">raise</span> <span class="n">ProtocolError</span><span class="p">(</span><span class="sa">f</span><span class="s1">'</span><span class="si">{</span><span class="bp">self</span><span class="o">.</span><span class="n">alias</span><span class="si">}</span><span class="s1">: [TypeNo </span><span class="si">{</span><span class="n">header</span><span class="o">.</span><span class="n">type</span><span class="si">}</span><span class="s1">] invalid format'</span><span class="p">)</span>
+        <span class="c1"># ``header.length`` is Hdr Ext Len, in 8-octet units (RFC 8200 s4.4), not octets: each</span>
+        <span class="c1"># 16-octet address costs 2, so an odd one leaves 8 octets past the addresses (#3380).</span>
+        <span class="n">record</span> <span class="o">=</span> <span class="n">header</span><span class="o">.</span><span class="vm">__dict__</span><span class="o">.</span><span class="n">get</span><span class="p">(</span><span class="s1">'__short_read__'</span><span class="p">)</span>
+        <span class="k">if</span> <span class="n">header</span><span class="o">.</span><span class="n">length</span> <span class="o">%</span> <span class="mi">2</span> <span class="ow">and</span> <span class="p">(</span><span class="n">record</span> <span class="ow">is</span> <span class="kc">None</span> <span class="ow">or</span> <span class="n">record</span><span class="p">[</span><span class="mi">0</span><span class="p">]</span> <span class="ow">not</span> <span class="ow">in</span> <span class="p">(</span><span class="s1">'length'</span><span class="p">,</span> <span class="s1">'type'</span><span class="p">)):</span>
+            <span class="c1"># NOTE: Wireshark's ``dissect_routing6_rt0`` flags it and reads on, so it is as unset (#3316);</span>
+            <span class="c1"># a Routing Type the capture cut reads as 0, so the rule is not checked there.</span>
+            <span class="n">nonconforming</span><span class="p">(</span><span class="sa">f</span><span class="s1">'</span><span class="si">{</span><span class="bp">self</span><span class="o">.</span><span class="n">alias</span><span class="si">}</span><span class="s1">: [TypeNo </span><span class="si">{</span><span class="n">header</span><span class="o">.</span><span class="n">type</span><span class="si">}</span><span class="s1">] invalid format: '</span>
+                          <span class="sa">f</span><span class="s1">'Hdr Ext Len </span><span class="si">{</span><span class="n">header</span><span class="o">.</span><span class="n">length</span><span class="si">}</span><span class="s1"> is odd'</span><span class="p">,</span>
+                          <span class="n">mimic</span><span class="o">=</span><span class="bp">self</span><span class="o">.</span><span class="n">_mimic</span><span class="p">(</span><span class="kc">None</span><span class="p">))</span>
+
+        <span class="c1"># NOTE: ``n`` is from Hdr Ext Len, as a cut capture holds fewer; Wireshark's</span>
+        <span class="c1"># ``dissect_routing6_rt0`` flags such a Segments Left and reads on, so it is as unset (#3352).</span>
+        <span class="n">count</span> <span class="o">=</span> <span class="n">header</span><span class="o">.</span><span class="n">length</span> <span class="o">//</span> <span class="mi">2</span>
+        <span class="k">if</span> <span class="n">header</span><span class="o">.</span><span class="n">seg_left</span> <span class="o">&gt;</span> <span class="n">count</span><span class="p">:</span>
+            <span class="n">nonconforming</span><span class="p">(</span><span class="sa">f</span><span class="s1">'</span><span class="si">{</span><span class="bp">self</span><span class="o">.</span><span class="n">alias</span><span class="si">}</span><span class="s1">: [TypeNo </span><span class="si">{</span><span class="n">header</span><span class="o">.</span><span class="n">type</span><span class="si">}</span><span class="s1">] invalid format: '</span>
+                          <span class="sa">f</span><span class="s1">'Segments Left </span><span class="si">{</span><span class="n">header</span><span class="o">.</span><span class="n">seg_left</span><span class="si">}</span><span class="s1">, more than </span><span class="si">{</span><span class="n">count</span><span class="si">}</span><span class="s1"> address(es)'</span><span class="p">,</span>
+                          <span class="n">mimic</span><span class="o">=</span><span class="bp">self</span><span class="o">.</span><span class="n">_mimic</span><span class="p">(</span><span class="kc">None</span><span class="p">))</span>
 
         <span class="n">ipv6_route</span> <span class="o">=</span> <span class="n">Data_SourceRoute</span><span class="p">(</span>
             <span class="nb">next</span><span class="o">=</span><span class="n">header</span><span class="o">.</span><span class="n">next</span><span class="p">,</span>
@@ -1266,6 +1483,10 @@
             <span class="n">reserved</span><span class="o">=</span><span class="n">schema</span><span class="o">.</span><span class="n">reserved</span><span class="p">,</span>
             <span class="n">ip</span><span class="o">=</span><span class="nb">tuple</span><span class="p">(</span><span class="n">schema</span><span class="o">.</span><span class="n">ip</span><span class="p">),</span>
         <span class="p">)</span>
+        <span class="k">if</span> <span class="n">schema</span><span class="o">.</span><span class="n">padding</span><span class="p">:</span>
+            <span class="n">ipv6_route</span><span class="o">.</span><span class="n">__update__</span><span class="p">({</span>
+                <span class="s1">'padding'</span><span class="p">:</span> <span class="n">schema</span><span class="o">.</span><span class="n">padding</span><span class="p">,</span>
+            <span class="p">})</span>
         <span class="k">return</span> <span class="n">ipv6_route</span></div>
 
 
@@ -1300,15 +1521,45 @@
 <span class="sd">            Parsed route data.</span>
 
 <span class="sd">        Raises:</span>
-<span class="sd">            ProtocolError: If ``Hdr Ext Len`` is **NOT** ``2``.</span>
+<span class="sd">            ProtocolError: On a construction, if ``Hdr Ext Len`` is not ``2``,</span>
+<span class="sd">                or ``Segments Left`` not ``1`` (:rfc:`6275#section-6.4.1`),</span>
+<span class="sd">                unless :data:`~pcapkit.utilities.config.MIMIC` names an engine</span>
+<span class="sd">                that accepts it; on a parse too, under one that refuses it, as</span>
+<span class="sd">                :ref:`mimic-mode-ipv6-route` lists.</span>
+
+<span class="sd">        Warns:</span>
+<span class="sd">            ProtocolWarning: If, on a parse or a rebuild, ``Hdr Ext Len`` is not</span>
+<span class="sd">                ``2``, or a ``Segments Left`` the capture holds not ``1``, unless</span>
+<span class="sd">                :data:`~pcapkit.utilities.config.MIMIC` names an engine that</span>
+<span class="sd">                accepts or refuses it. The header is then read by its</span>
+<span class="sd">                ``Hdr Ext Len``: a home address it cuts is a short read, which</span>
+<span class="sd">                :meth:`read` records in the info, and the octets it declares</span>
+<span class="sd">                past one are ``padding``.</span>
+
+<span class="sd">        .. versionchanged:: 1.10.0</span>
+
+<span class="sd">           Such a ``Hdr Ext Len`` is read on and warned of, where it was</span>
+<span class="sd">           refused (:issue:`3270`), and such a ``Segments Left`` warned of,</span>
+<span class="sd">           where it was read silently (:issue:`3308`).</span>
 
 <span class="sd">        """</span>
         <span class="c1"># A Type 2 Routing header is fixed at 24 octets (4 fixed + 4 reserved</span>
         <span class="c1"># + 16-octet home address), so its ``Hdr Ext Len``, in 8-octet units</span>
         <span class="c1"># rather than octets (:rfc:`8200#section-4.4`), is always ``2``; a</span>
-        <span class="c1"># literal ``24`` could never match.</span>
+        <span class="c1"># literal ``24`` could never match. Another is read on (#3270).</span>
         <span class="k">if</span> <span class="n">header</span><span class="o">.</span><span class="n">length</span> <span class="o">!=</span> <span class="mi">2</span><span class="p">:</span>
-            <span class="k">raise</span> <span class="n">ProtocolError</span><span class="p">(</span><span class="sa">f</span><span class="s1">'</span><span class="si">{</span><span class="bp">self</span><span class="o">.</span><span class="n">alias</span><span class="si">}</span><span class="s1">: [TypeNo </span><span class="si">{</span><span class="n">header</span><span class="o">.</span><span class="n">type</span><span class="si">}</span><span class="s1">] invalid format'</span><span class="p">)</span>
+            <span class="c1"># NOTE: Wireshark's ``dissect_routing6_mipv6`` flags it, and reads the home address past</span>
+            <span class="c1"># a shorter header.</span>
+            <span class="n">nonconforming</span><span class="p">(</span><span class="sa">f</span><span class="s1">'</span><span class="si">{</span><span class="bp">self</span><span class="o">.</span><span class="n">alias</span><span class="si">}</span><span class="s1">: [TypeNo </span><span class="si">{</span><span class="n">header</span><span class="o">.</span><span class="n">type</span><span class="si">}</span><span class="s1">] invalid format: '</span>
+                          <span class="sa">f</span><span class="s1">'Hdr Ext Len </span><span class="si">{</span><span class="n">header</span><span class="o">.</span><span class="n">length</span><span class="si">}</span><span class="s1">, not 2'</span><span class="p">,</span>
+                          <span class="n">mimic</span><span class="o">=</span><span class="bp">self</span><span class="o">.</span><span class="n">_mimic</span><span class="p">(</span><span class="s1">'refuse'</span> <span class="k">if</span> <span class="n">header</span><span class="o">.</span><span class="n">length</span> <span class="o">&lt;</span> <span class="mi">2</span> <span class="k">else</span> <span class="kc">None</span><span class="p">))</span>
+        <span class="c1"># NOTE: Wireshark's ``dissect_routing6_mipv6`` flags it and reads on, so it is as unset (#3316);</span>
+        <span class="c1"># one the capture cut reads as 0, and is not checked (#3308).</span>
+        <span class="n">record</span> <span class="o">=</span> <span class="n">header</span><span class="o">.</span><span class="vm">__dict__</span><span class="o">.</span><span class="n">get</span><span class="p">(</span><span class="s1">'__short_read__'</span><span class="p">)</span>
+        <span class="k">if</span> <span class="n">header</span><span class="o">.</span><span class="n">seg_left</span> <span class="o">!=</span> <span class="mi">1</span> <span class="ow">and</span> <span class="p">(</span><span class="n">record</span> <span class="ow">is</span> <span class="kc">None</span> <span class="ow">or</span> <span class="n">record</span><span class="p">[</span><span class="mi">0</span><span class="p">]</span> <span class="o">!=</span> <span class="s1">'seg_left'</span><span class="p">):</span>
+            <span class="n">nonconforming</span><span class="p">(</span><span class="sa">f</span><span class="s1">'</span><span class="si">{</span><span class="bp">self</span><span class="o">.</span><span class="n">alias</span><span class="si">}</span><span class="s1">: [TypeNo </span><span class="si">{</span><span class="n">header</span><span class="o">.</span><span class="n">type</span><span class="si">}</span><span class="s1">] invalid format: '</span>
+                          <span class="sa">f</span><span class="s1">'Segments Left </span><span class="si">{</span><span class="n">header</span><span class="o">.</span><span class="n">seg_left</span><span class="si">}</span><span class="s1">, not 1'</span><span class="p">,</span>
+                          <span class="n">mimic</span><span class="o">=</span><span class="s1">'accept'</span> <span class="k">if</span> <span class="n">config</span><span class="o">.</span><span class="n">MIMIC</span> <span class="ow">in</span> <span class="p">(</span><span class="s1">'dpkt'</span><span class="p">,</span> <span class="s1">'scapy'</span><span class="p">)</span> <span class="k">else</span> <span class="kc">None</span><span class="p">)</span>
 
         <span class="n">ipv6_route</span> <span class="o">=</span> <span class="n">Data_Type2</span><span class="p">(</span>
             <span class="nb">next</span><span class="o">=</span><span class="n">header</span><span class="o">.</span><span class="n">next</span><span class="p">,</span>
@@ -1318,6 +1569,10 @@
             <span class="n">reserved</span><span class="o">=</span><span class="n">schema</span><span class="o">.</span><span class="n">reserved</span><span class="p">,</span>
             <span class="n">ip</span><span class="o">=</span><span class="n">schema</span><span class="o">.</span><span class="n">ip</span><span class="p">,</span>
         <span class="p">)</span>
+        <span class="k">if</span> <span class="n">schema</span><span class="o">.</span><span class="n">padding</span><span class="p">:</span>
+            <span class="n">ipv6_route</span><span class="o">.</span><span class="n">__update__</span><span class="p">({</span>
+                <span class="s1">'padding'</span><span class="p">:</span> <span class="n">schema</span><span class="o">.</span><span class="n">padding</span><span class="p">,</span>
+            <span class="p">})</span>
         <span class="k">return</span> <span class="n">ipv6_route</span></div>
 
 
@@ -1352,9 +1607,36 @@
 <span class="sd">            Parsed route data.</span>
 
 <span class="sd">        Raises:</span>
-<span class="sd">            ProtocolError: If ``Hdr Ext Len``, ``Pad``, ``CmprI`` and</span>
+<span class="sd">            ProtocolError: If ``Pad`` runs past ``Hdr Ext Len``; or if</span>
+<span class="sd">                :data:`~pcapkit.utilities.config.MIMIC` names an engine that</span>
+<span class="sd">                refuses what the warning below reports, as :ref:`mimic-mode-ipv6-route`</span>
+<span class="sd">                lists.</span>
+
+<span class="sd">        Warns:</span>
+<span class="sd">            ProtocolWarning: If ``Hdr Ext Len``, ``Pad``, ``CmprI`` and</span>
 <span class="sd">                ``CmprE`` do not give a whole number of addresses, at least</span>
-<span class="sd">                one (:rfc:`6554#section-4.2`).</span>
+<span class="sd">                one (:rfc:`6554#section-4.2`), unless</span>
+<span class="sd">                :data:`~pcapkit.utilities.config.MIMIC` names an engine that</span>
+<span class="sd">                accepts or refuses it. The RFC refuses none, so a construction</span>
+<span class="sd">                warns too. Octets past ``Addresses[n]`` are then the last item</span>
+<span class="sd">                of ``ip``, as read. Or, on a parse or a rebuild, if ``Pad`` is</span>
+<span class="sd">                not 0 where ``CmprI`` and ``CmprE`` are both 0</span>
+<span class="sd">                (:rfc:`6554#section-3`), which a construction refuses, unless</span>
+<span class="sd">                :data:`~pcapkit.utilities.config.MIMIC` names an engine that</span>
+<span class="sd">                accepts or refuses it. Or, on a parse or a rebuild, if</span>
+<span class="sd">                ``Segments Left`` exceeds ``n`` (:rfc:`6554#section-4.2`),</span>
+<span class="sd">                whole or not, which a construction refuses, unless</span>
+<span class="sd">                :data:`~pcapkit.utilities.config.MIMIC` names an engine that</span>
+<span class="sd">                accepts or refuses it. Neither rule on ``n`` is checked if the</span>
+<span class="sd">                capture cut ``CmprI``, ``CmprE`` or ``Pad``.</span>
+
+<span class="sd">        .. versionchanged:: 1.10.0</span>
+
+<span class="sd">           Such a header is read on and warned of, where it was refused, but</span>
+<span class="sd">           for a ``Pad`` running past ``Hdr Ext Len`` (:issue:`3270`). A</span>
+<span class="sd">           ``Pad`` other than 0 with ``CmprI`` and ``CmprE`` both 0 warns on a</span>
+<span class="sd">           parse and is refused on a construction (:issue:`3316`), as does a</span>
+<span class="sd">           ``Segments Left`` exceeding ``n`` (:issue:`3352`).</span>
 
 <span class="sd">        """</span>
         <span class="c1"># NOTE: The check is that :rfc:`6554#section-4.2`'s count ``n`` divides out non-negative</span>
@@ -1363,9 +1645,49 @@
         <span class="n">cmpr_e</span> <span class="o">=</span> <span class="n">schema</span><span class="o">.</span><span class="n">cmpr</span><span class="p">[</span><span class="s1">'cmpr_e'</span><span class="p">]</span>
         <span class="n">pad_len</span> <span class="o">=</span> <span class="n">schema</span><span class="o">.</span><span class="n">pad</span><span class="p">[</span><span class="s1">'pad_len'</span><span class="p">]</span>
 
+        <span class="c1"># NOTE: A Pad past the header overruns it, which is structural (#3234), so it stays refused.</span>
+        <span class="k">if</span> <span class="n">pad_len</span> <span class="o">&gt;</span> <span class="n">header</span><span class="o">.</span><span class="n">length</span> <span class="o">*</span> <span class="mi">8</span><span class="p">:</span>
+            <span class="k">raise</span> <span class="n">ProtocolError</span><span class="p">(</span><span class="sa">f</span><span class="s1">'</span><span class="si">{</span><span class="bp">self</span><span class="o">.</span><span class="n">alias</span><span class="si">}</span><span class="s1">: [TypeNo </span><span class="si">{</span><span class="n">header</span><span class="o">.</span><span class="n">type</span><span class="si">}</span><span class="s1">] invalid format: '</span>
+                                <span class="sa">f</span><span class="s1">'Pad </span><span class="si">{</span><span class="n">pad_len</span><span class="si">}</span><span class="s1"> runs past Hdr Ext Len </span><span class="si">{</span><span class="n">header</span><span class="o">.</span><span class="n">length</span><span class="si">}</span><span class="s1">'</span><span class="p">)</span>
+
+        <span class="c1"># NOTE: Wireshark flags such a Pad as ei_ipv6_routing_rpl_cmpri_cmpre_pad; DPKT and Scapy</span>
+        <span class="c1"># read the word it is in as reserved bits (#3316).</span>
+        <span class="k">if</span> <span class="ow">not</span> <span class="n">cmpr_i</span> <span class="ow">and</span> <span class="ow">not</span> <span class="n">cmpr_e</span> <span class="ow">and</span> <span class="n">pad_len</span><span class="p">:</span>
+            <span class="n">nonconforming</span><span class="p">(</span><span class="sa">f</span><span class="s1">'</span><span class="si">{</span><span class="bp">self</span><span class="o">.</span><span class="n">alias</span><span class="si">}</span><span class="s1">: [TypeNo </span><span class="si">{</span><span class="n">header</span><span class="o">.</span><span class="n">type</span><span class="si">}</span><span class="s1">] invalid format: '</span>
+                          <span class="sa">f</span><span class="s1">'Pad </span><span class="si">{</span><span class="n">pad_len</span><span class="si">}</span><span class="s1"> with CmprI and CmprE both 0'</span><span class="p">,</span>
+                          <span class="n">mimic</span><span class="o">=</span><span class="bp">self</span><span class="o">.</span><span class="n">_mimic</span><span class="p">(</span><span class="kc">None</span><span class="p">))</span>
+
+        <span class="c1"># NOTE: ``n`` is unknown where the capture cut CmprI, CmprE or Pad, the first two octets of the</span>
+        <span class="c1"># data, so neither rule on it is checked, and the cut is the short read's (#3363).</span>
+        <span class="n">record</span> <span class="o">=</span> <span class="n">header</span><span class="o">.</span><span class="vm">__dict__</span><span class="o">.</span><span class="n">get</span><span class="p">(</span><span class="s1">'__short_read__'</span><span class="p">)</span>
+        <span class="n">counted</span> <span class="o">=</span> <span class="n">record</span> <span class="ow">is</span> <span class="kc">None</span> <span class="ow">or</span> <span class="p">(</span><span class="n">record</span><span class="p">[</span><span class="mi">0</span><span class="p">]</span> <span class="o">==</span> <span class="s1">'data'</span> <span class="ow">and</span> <span class="n">record</span><span class="p">[</span><span class="mi">1</span><span class="p">]</span> <span class="o">&gt;=</span> <span class="mi">2</span><span class="p">)</span>
+
         <span class="n">remainder</span> <span class="o">=</span> <span class="n">header</span><span class="o">.</span><span class="n">length</span> <span class="o">*</span> <span class="mi">8</span> <span class="o">-</span> <span class="n">pad_len</span> <span class="o">-</span> <span class="p">(</span><span class="mi">16</span> <span class="o">-</span> <span class="n">cmpr_e</span><span class="p">)</span>
-        <span class="k">if</span> <span class="n">remainder</span> <span class="o">&lt;</span> <span class="mi">0</span> <span class="ow">or</span> <span class="n">remainder</span> <span class="o">%</span> <span class="p">(</span><span class="mi">16</span> <span class="o">-</span> <span class="n">cmpr_i</span><span class="p">)</span> <span class="o">!=</span> <span class="mi">0</span><span class="p">:</span>
-            <span class="k">raise</span> <span class="n">ProtocolError</span><span class="p">(</span><span class="sa">f</span><span class="s1">'</span><span class="si">{</span><span class="bp">self</span><span class="o">.</span><span class="n">alias</span><span class="si">}</span><span class="s1">: [TypeNo </span><span class="si">{</span><span class="n">header</span><span class="o">.</span><span class="n">type</span><span class="si">}</span><span class="s1">] invalid format'</span><span class="p">)</span>
+        <span class="k">if</span> <span class="n">counted</span> <span class="ow">and</span> <span class="p">(</span><span class="n">remainder</span> <span class="o">&lt;</span> <span class="mi">0</span> <span class="ow">or</span> <span class="n">remainder</span> <span class="o">%</span> <span class="p">(</span><span class="mi">16</span> <span class="o">-</span> <span class="n">cmpr_i</span><span class="p">)</span> <span class="o">!=</span> <span class="mi">0</span><span class="p">):</span>
+            <span class="c1"># NOTE: Wireshark's ``dissect_routing6_rpl`` truncates the division, so it flags only an ``n``</span>
+            <span class="c1"># below 0, and reads past the header where ``Addresses[n]`` alone outgrows it.</span>
+            <span class="k">if</span> <span class="n">header</span><span class="o">.</span><span class="n">length</span> <span class="ow">and</span> <span class="n">remainder</span> <span class="o">&lt;=</span> <span class="o">-</span><span class="mi">2</span> <span class="o">*</span> <span class="p">(</span><span class="mi">16</span> <span class="o">-</span> <span class="n">cmpr_i</span><span class="p">):</span>
+                <span class="n">wireshark</span> <span class="o">=</span> <span class="kc">None</span>  <span class="c1"># type: Optional[Literal["accept", "refuse"]]</span>
+            <span class="k">elif</span> <span class="n">header</span><span class="o">.</span><span class="n">length</span> <span class="ow">and</span> <span class="o">-</span><span class="p">(</span><span class="mi">16</span> <span class="o">-</span> <span class="n">cmpr_i</span><span class="p">)</span> <span class="o">&lt;</span> <span class="n">remainder</span> <span class="o">&lt;</span> <span class="o">-</span><span class="n">pad_len</span><span class="p">:</span>
+                <span class="n">wireshark</span> <span class="o">=</span> <span class="s1">'refuse'</span>
+            <span class="k">else</span><span class="p">:</span>
+                <span class="n">wireshark</span> <span class="o">=</span> <span class="s1">'accept'</span>
+            <span class="n">anomalous</span><span class="p">(</span><span class="sa">f</span><span class="s1">'</span><span class="si">{</span><span class="bp">self</span><span class="o">.</span><span class="n">alias</span><span class="si">}</span><span class="s1">: [TypeNo </span><span class="si">{</span><span class="n">header</span><span class="o">.</span><span class="n">type</span><span class="si">}</span><span class="s1">] invalid format: '</span>
+                      <span class="sa">f</span><span class="s1">'Hdr Ext Len </span><span class="si">{</span><span class="n">header</span><span class="o">.</span><span class="n">length</span><span class="si">}</span><span class="s1"> gives no whole number of addresses'</span><span class="p">,</span>
+                      <span class="n">mimic</span><span class="o">=</span><span class="bp">self</span><span class="o">.</span><span class="n">_mimic</span><span class="p">(</span><span class="n">wireshark</span><span class="p">))</span>
+
+        <span class="c1"># NOTE: RFC 6554 s4.2 compares a non-zero Segments Left with ``n``, whole or not, and an integer</span>
+        <span class="c1"># exceeds a fraction where it exceeds its floor (#3352).</span>
+        <span class="n">count</span> <span class="o">=</span> <span class="nb">max</span><span class="p">(</span><span class="n">remainder</span> <span class="o">//</span> <span class="p">(</span><span class="mi">16</span> <span class="o">-</span> <span class="n">cmpr_i</span><span class="p">)</span> <span class="o">+</span> <span class="mi">1</span><span class="p">,</span> <span class="mi">0</span><span class="p">)</span>
+        <span class="k">if</span> <span class="n">counted</span> <span class="ow">and</span> <span class="n">header</span><span class="o">.</span><span class="n">seg_left</span> <span class="o">&gt;</span> <span class="n">count</span><span class="p">:</span>
+            <span class="c1"># NOTE: Wireshark's ``dissect_routing6_rpl`` flags it against the count it truncates toward</span>
+            <span class="c1"># zero, 0 under a Hdr Ext Len of 0, and not against a count below 0.</span>
+            <span class="n">truncated</span> <span class="o">=</span> <span class="p">(</span><span class="nb">abs</span><span class="p">(</span><span class="n">remainder</span><span class="p">)</span> <span class="o">//</span> <span class="p">(</span><span class="mi">16</span> <span class="o">-</span> <span class="n">cmpr_i</span><span class="p">)</span> <span class="o">*</span> <span class="p">(</span><span class="mi">1</span> <span class="k">if</span> <span class="n">remainder</span> <span class="o">&gt;=</span> <span class="mi">0</span> <span class="k">else</span> <span class="o">-</span><span class="mi">1</span><span class="p">)</span> <span class="o">+</span> <span class="mi">1</span>
+                         <span class="k">if</span> <span class="n">header</span><span class="o">.</span><span class="n">length</span> <span class="k">else</span> <span class="mi">0</span><span class="p">)</span>
+            <span class="n">flagged</span> <span class="o">=</span> <span class="mi">0</span> <span class="o">&lt;=</span> <span class="n">truncated</span> <span class="o">&lt;</span> <span class="n">header</span><span class="o">.</span><span class="n">seg_left</span>
+            <span class="n">nonconforming</span><span class="p">(</span><span class="sa">f</span><span class="s1">'</span><span class="si">{</span><span class="bp">self</span><span class="o">.</span><span class="n">alias</span><span class="si">}</span><span class="s1">: [TypeNo </span><span class="si">{</span><span class="n">header</span><span class="o">.</span><span class="n">type</span><span class="si">}</span><span class="s1">] invalid format: '</span>
+                          <span class="sa">f</span><span class="s1">'Segments Left </span><span class="si">{</span><span class="n">header</span><span class="o">.</span><span class="n">seg_left</span><span class="si">}</span><span class="s1">, more than </span><span class="si">{</span><span class="n">count</span><span class="si">}</span><span class="s1"> address(es)'</span><span class="p">,</span>
+                          <span class="n">mimic</span><span class="o">=</span><span class="bp">self</span><span class="o">.</span><span class="n">_mimic</span><span class="p">(</span><span class="kc">None</span> <span class="k">if</span> <span class="n">flagged</span> <span class="k">else</span> <span class="s1">'accept'</span><span class="p">))</span>
 
         <span class="n">ipv6_route</span> <span class="o">=</span> <span class="n">Data_RPL</span><span class="p">(</span>
             <span class="nb">next</span><span class="o">=</span><span class="n">header</span><span class="o">.</span><span class="n">next</span><span class="p">,</span>
@@ -1419,6 +1741,7 @@
                             <span class="n">dst</span><span class="p">:</span> <span class="s1">'Optional[IPv6Address]'</span> <span class="o">=</span> <span class="kc">None</span><span class="p">,</span>
                             <span class="n">ip</span><span class="p">:</span> <span class="s1">'Optional[list[IPv6Address | str | bytes | int]]'</span> <span class="o">=</span> <span class="kc">None</span><span class="p">,</span>
                             <span class="n">reserved</span><span class="p">:</span> <span class="s1">'bytes'</span> <span class="o">=</span> <span class="sa">b</span><span class="s1">'</span><span class="se">\x00\x00\x00\x00</span><span class="s1">'</span><span class="p">,</span>
+                            <span class="n">padding</span><span class="p">:</span> <span class="s1">'bytes'</span> <span class="o">=</span> <span class="sa">b</span><span class="s1">''</span><span class="p">,</span>
                             <span class="o">**</span><span class="n">kwargs</span><span class="p">:</span> <span class="s1">'Any'</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="s1">'Schema_SourceRoute'</span><span class="p">:</span>
 <span class="w">        </span><span class="sd">"""Make IPv6-Route Source Route data.</span>
 
@@ -1428,26 +1751,62 @@
 <span class="sd">            dst: destination IPv6 address</span>
 <span class="sd">            ip: list of IPv6 addresses</span>
 <span class="sd">            reserved: the four reserved octets</span>
+<span class="sd">            padding: octets past the addresses, which</span>
+<span class="sd">                :rfc:`2460#section-4.4` fixes at none; empty, or the eight an</span>
+<span class="sd">                odd ``Hdr Ext Len`` leaves, written as given and marked as the</span>
+<span class="sd">                short read a parse of them records</span>
 <span class="sd">            **kwargs: arbitrary keyword arguments</span>
 
 <span class="sd">        Returns:</span>
 <span class="sd">            Constructed route data schema.</span>
 
 <span class="sd">        Raises:</span>
-<span class="sd">            ProtocolError: If ``reserved`` is not four octets.</span>
+<span class="sd">            ProtocolError: If ``reserved`` is not four octets, or ``padding`` is</span>
+<span class="sd">                not :obj:`bytes`, or is neither empty nor eight octets, under</span>
+<span class="sd">                any :data:`~pcapkit.utilities.config.MIMIC`, but for a rebuild</span>
+<span class="sd">                of a header whose ``padding`` the capture cut.</span>
+
+<span class="sd">        Note:</span>
+<span class="sd">            An eight-octet ``padding`` is not refused here but by</span>
+<span class="sd">            :meth:`_read_data_type_src`, so</span>
+<span class="sd">            :meth:`~pcapkit.protocols.protocol.Protocol.from_fields` refuses</span>
+<span class="sd">            the odd ``Hdr Ext Len`` it gives, unless</span>
+<span class="sd">            :data:`~pcapkit.utilities.config.MIMIC` accepts it, and a rebuild</span>
+<span class="sd">            of a parse that read one round-trips.</span>
+
+<span class="sd">        .. versionchanged:: 1.10.0</span>
+
+<span class="sd">           Takes ``padding``, empty or eight octets (:issue:`3380`), marked as</span>
+<span class="sd">           a short read (:issue:`3439`).</span>
 
 <span class="sd">        """</span>
         <span class="k">if</span> <span class="n">route</span> <span class="ow">is</span> <span class="ow">not</span> <span class="kc">None</span><span class="p">:</span>
             <span class="n">ip</span> <span class="o">=</span> <span class="n">cast</span><span class="p">(</span><span class="s1">'list[IPv6Address | str | bytes | int]'</span><span class="p">,</span> <span class="n">route</span><span class="o">.</span><span class="n">ip</span><span class="p">)</span>
             <span class="n">reserved</span> <span class="o">=</span> <span class="bp">self</span><span class="o">.</span><span class="n">_fill_short_read</span><span class="p">(</span><span class="nb">getattr</span><span class="p">(</span><span class="n">route</span><span class="p">,</span> <span class="s1">'reserved'</span><span class="p">,</span> <span class="sa">b</span><span class="s1">'</span><span class="se">\x00\x00\x00\x00</span><span class="s1">'</span><span class="p">),</span>
                                              <span class="n">size</span><span class="o">=</span><span class="mi">4</span><span class="p">,</span> <span class="n">model</span><span class="o">=</span><span class="n">route</span><span class="p">,</span> <span class="n">field</span><span class="o">=</span><span class="s1">'data'</span><span class="p">)</span>
+            <span class="n">padding</span> <span class="o">=</span> <span class="nb">getattr</span><span class="p">(</span><span class="n">route</span><span class="p">,</span> <span class="s1">'padding'</span><span class="p">,</span> <span class="sa">b</span><span class="s1">''</span><span class="p">)</span>
         <span class="k">else</span><span class="p">:</span>
             <span class="n">ip</span> <span class="o">=</span> <span class="p">[]</span> <span class="k">if</span> <span class="n">ip</span> <span class="ow">is</span> <span class="kc">None</span> <span class="k">else</span> <span class="n">ip</span>
+        <span class="k">if</span> <span class="ow">not</span> <span class="nb">isinstance</span><span class="p">(</span><span class="n">padding</span><span class="p">,</span> <span class="p">(</span><span class="nb">bytes</span><span class="p">,</span> <span class="nb">bytearray</span><span class="p">)):</span>
+            <span class="k">raise</span> <span class="n">ProtocolError</span><span class="p">(</span><span class="sa">f</span><span class="s1">'</span><span class="si">{</span><span class="bp">self</span><span class="o">.</span><span class="n">alias</span><span class="si">}</span><span class="s1">: invalid padding: must be bytes, not </span><span class="si">{</span><span class="n">padding</span><span class="si">!r}</span><span class="s1">'</span><span class="p">)</span>
+        <span class="c1"># NOTE: A parse reads the eight octets an odd Hdr Ext Len leaves, or fewer where the capture cut</span>
+        <span class="c1"># them, as the header's own short read records; another length declares a Hdr Ext Len the octets</span>
+        <span class="c1"># do not fill, or reads back as an address.</span>
+        <span class="n">record</span> <span class="o">=</span> <span class="kc">None</span> <span class="k">if</span> <span class="n">route</span> <span class="ow">is</span> <span class="kc">None</span> <span class="k">else</span> <span class="n">route</span><span class="o">.</span><span class="n">get</span><span class="p">(</span><span class="s1">'__short_read__'</span><span class="p">)</span>
+        <span class="k">if</span> <span class="nb">len</span><span class="p">(</span><span class="n">padding</span><span class="p">)</span> <span class="ow">not</span> <span class="ow">in</span> <span class="p">(</span><span class="mi">0</span><span class="p">,</span> <span class="mi">8</span><span class="p">)</span> <span class="ow">and</span> <span class="p">(</span><span class="n">record</span> <span class="ow">is</span> <span class="kc">None</span> <span class="ow">or</span> <span class="n">record</span><span class="p">[</span><span class="mi">0</span><span class="p">]</span> <span class="ow">not</span> <span class="ow">in</span> <span class="n">Schema_IPv6_Route</span><span class="o">.</span><span class="n">__fields__</span><span class="p">):</span>
+            <span class="k">raise</span> <span class="n">ProtocolError</span><span class="p">(</span><span class="sa">f</span><span class="s1">'</span><span class="si">{</span><span class="bp">self</span><span class="o">.</span><span class="n">alias</span><span class="si">}</span><span class="s1">: invalid padding: must be empty or 8 octets, not </span><span class="si">{</span><span class="nb">len</span><span class="p">(</span><span class="n">padding</span><span class="p">)</span><span class="si">}</span><span class="s1">'</span><span class="p">)</span>
 
-        <span class="k">return</span> <span class="n">Schema_SourceRoute</span><span class="p">(</span>
+        <span class="n">schema</span> <span class="o">=</span> <span class="n">Schema_SourceRoute</span><span class="p">(</span>
             <span class="n">reserved</span><span class="o">=</span><span class="bp">self</span><span class="o">.</span><span class="n">_make_octets</span><span class="p">(</span><span class="n">reserved</span><span class="p">,</span> <span class="n">size</span><span class="o">=</span><span class="mi">4</span><span class="p">,</span> <span class="n">name</span><span class="o">=</span><span class="s1">'reserved octets'</span><span class="p">),</span>
             <span class="n">ip</span><span class="o">=</span><span class="n">ip</span><span class="p">,</span>
-        <span class="p">)</span></div>
+            <span class="n">padding</span><span class="o">=</span><span class="nb">bytes</span><span class="p">(</span><span class="n">padding</span><span class="p">),</span>
+        <span class="p">)</span>
+
+        <span class="c1"># NOTE: Octets past the addresses are part of one more, which Hdr Ext Len cuts, so they are the</span>
+        <span class="c1"># short read a parse of them records (#3439).</span>
+        <span class="k">if</span> <span class="n">padding</span><span class="p">:</span>
+            <span class="n">schema</span><span class="o">.</span><span class="vm">__dict__</span><span class="p">[</span><span class="s1">'__short_read__'</span><span class="p">]</span> <span class="o">=</span> <span class="p">(</span><span class="s1">'padding'</span><span class="p">,</span> <span class="nb">len</span><span class="p">(</span><span class="n">padding</span><span class="p">))</span>
+        <span class="k">return</span> <span class="n">schema</span></div>
 
 
 <div class="viewcode-block" id="IPv6_Route._make_data_type_2">
@@ -1456,6 +1815,7 @@
                           <span class="n">dst</span><span class="p">:</span> <span class="s1">'Optional[IPv6Address]'</span> <span class="o">=</span> <span class="kc">None</span><span class="p">,</span>
                           <span class="n">ip</span><span class="p">:</span> <span class="s1">'IPv6Address | str | bytes | int'</span> <span class="o">=</span> <span class="s1">'::'</span><span class="p">,</span>
                           <span class="n">reserved</span><span class="p">:</span> <span class="s1">'bytes'</span> <span class="o">=</span> <span class="sa">b</span><span class="s1">'</span><span class="se">\x00\x00\x00\x00</span><span class="s1">'</span><span class="p">,</span>
+                          <span class="n">padding</span><span class="p">:</span> <span class="s1">'bytes'</span> <span class="o">=</span> <span class="sa">b</span><span class="s1">''</span><span class="p">,</span>
                           <span class="o">**</span><span class="n">kwargs</span><span class="p">:</span> <span class="s1">'Any'</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="s1">'Schema_Type2'</span><span class="p">:</span>
 <span class="w">        </span><span class="sd">"""Make IPv6-Route Type 2 data.</span>
 
@@ -1465,24 +1825,51 @@
 <span class="sd">            dst: destination IPv6 address</span>
 <span class="sd">            ip: home address</span>
 <span class="sd">            reserved: the four reserved octets</span>
+<span class="sd">            padding: octets past the home address, which</span>
+<span class="sd">                :rfc:`6275#section-6.4.1` fixes at none; written as given</span>
 <span class="sd">            **kwargs: arbitrary keyword arguments</span>
 
 <span class="sd">        Returns:</span>
 <span class="sd">            Constructed route data schema.</span>
 
 <span class="sd">        Raises:</span>
-<span class="sd">            ProtocolError: If ``reserved`` is not four octets.</span>
+<span class="sd">            ProtocolError: If ``reserved`` is not four octets, or ``padding`` is</span>
+<span class="sd">                not :obj:`bytes`.</span>
+
+<span class="sd">        Note:</span>
+<span class="sd">            A ``padding`` is not refused here but by :meth:`read`, so</span>
+<span class="sd">            :meth:`~pcapkit.protocols.protocol.Protocol.from_fields` refuses</span>
+<span class="sd">            it, unless :data:`~pcapkit.utilities.config.MIMIC` accepts it, and</span>
+<span class="sd">            a rebuild of a parse that read one round-trips.</span>
+
+<span class="sd">        .. versionchanged:: 1.10.0</span>
+
+<span class="sd">           Takes ``padding``, and a rebuilt home address a ``Hdr Ext Len``</span>
+<span class="sd">           cut is cut back to it (:issue:`3270`), as is one the octets</span>
+<span class="sd">           :func:`~pcapkit.protocols.internet.ipv6_route.schema.ipv6_route_scapy_tail`</span>
+<span class="sd">           leaves the next layer cut (:issue:`3405`).</span>
 
 <span class="sd">        """</span>
         <span class="k">if</span> <span class="n">route</span> <span class="ow">is</span> <span class="ow">not</span> <span class="kc">None</span><span class="p">:</span>
             <span class="n">ip</span> <span class="o">=</span> <span class="n">cast</span><span class="p">(</span><span class="s1">'IPv6Address | str | bytes | int'</span><span class="p">,</span> <span class="n">route</span><span class="o">.</span><span class="n">ip</span><span class="p">)</span>
             <span class="n">reserved</span> <span class="o">=</span> <span class="bp">self</span><span class="o">.</span><span class="n">_fill_short_read</span><span class="p">(</span><span class="nb">getattr</span><span class="p">(</span><span class="n">route</span><span class="p">,</span> <span class="s1">'reserved'</span><span class="p">,</span> <span class="sa">b</span><span class="s1">'</span><span class="se">\x00\x00\x00\x00</span><span class="s1">'</span><span class="p">),</span>
                                              <span class="n">size</span><span class="o">=</span><span class="mi">4</span><span class="p">,</span> <span class="n">model</span><span class="o">=</span><span class="n">route</span><span class="p">,</span> <span class="n">field</span><span class="o">=</span><span class="s1">'data'</span><span class="p">)</span>
+            <span class="n">padding</span> <span class="o">=</span> <span class="nb">getattr</span><span class="p">(</span><span class="n">route</span><span class="p">,</span> <span class="s1">'padding'</span><span class="p">,</span> <span class="sa">b</span><span class="s1">''</span><span class="p">)</span>
+        <span class="k">if</span> <span class="ow">not</span> <span class="nb">isinstance</span><span class="p">(</span><span class="n">padding</span><span class="p">,</span> <span class="p">(</span><span class="nb">bytes</span><span class="p">,</span> <span class="nb">bytearray</span><span class="p">)):</span>
+            <span class="k">raise</span> <span class="n">ProtocolError</span><span class="p">(</span><span class="sa">f</span><span class="s1">'</span><span class="si">{</span><span class="bp">self</span><span class="o">.</span><span class="n">alias</span><span class="si">}</span><span class="s1">: invalid padding: must be bytes, not </span><span class="si">{</span><span class="n">padding</span><span class="si">!r}</span><span class="s1">'</span><span class="p">)</span>
 
-        <span class="k">return</span> <span class="n">Schema_Type2</span><span class="p">(</span>
+        <span class="n">schema</span> <span class="o">=</span> <span class="n">Schema_Type2</span><span class="p">(</span>
             <span class="n">reserved</span><span class="o">=</span><span class="bp">self</span><span class="o">.</span><span class="n">_make_octets</span><span class="p">(</span><span class="n">reserved</span><span class="p">,</span> <span class="n">size</span><span class="o">=</span><span class="mi">4</span><span class="p">,</span> <span class="n">name</span><span class="o">=</span><span class="s1">'reserved octets'</span><span class="p">),</span>
             <span class="n">ip</span><span class="o">=</span><span class="n">ip</span><span class="p">,</span>
-        <span class="p">)</span></div>
+            <span class="n">padding</span><span class="o">=</span><span class="nb">bytes</span><span class="p">(</span><span class="n">padding</span><span class="p">),</span>
+        <span class="p">)</span>
+
+        <span class="c1"># NOTE: A home address a Hdr Ext Len below 2 cut was read as a short read, so the rebuild is</span>
+        <span class="c1"># cut back as one (#3270), as is one the octets Scapy 2.8.0 hands on cut (#3405).</span>
+        <span class="n">span</span> <span class="o">=</span> <span class="kc">None</span> <span class="k">if</span> <span class="n">route</span> <span class="ow">is</span> <span class="kc">None</span> <span class="k">else</span> <span class="n">route</span><span class="o">.</span><span class="n">length</span> <span class="o">-</span> <span class="n">ipv6_route_scapy_tail</span><span class="p">(</span><span class="n">octets_to_ext_len</span><span class="p">(</span><span class="n">route</span><span class="o">.</span><span class="n">length</span><span class="p">),</span> <span class="nb">type</span><span class="p">)</span>
+        <span class="k">if</span> <span class="n">span</span> <span class="ow">is</span> <span class="ow">not</span> <span class="kc">None</span> <span class="ow">and</span> <span class="n">span</span> <span class="o">&lt;</span> <span class="n">ipv6_route_header_length</span><span class="p">(</span><span class="mi">2</span><span class="p">):</span>
+            <span class="n">schema</span><span class="o">.</span><span class="vm">__dict__</span><span class="p">[</span><span class="s1">'__short_read__'</span><span class="p">]</span> <span class="o">=</span> <span class="p">(</span><span class="s1">'ip'</span><span class="p">,</span> <span class="nb">max</span><span class="p">(</span><span class="n">span</span> <span class="o">-</span> <span class="mi">8</span><span class="p">,</span> <span class="mi">0</span><span class="p">))</span>
+        <span class="k">return</span> <span class="n">schema</span></div>
 
 
 <div class="viewcode-block" id="IPv6_Route._make_data_type_rpl">
@@ -1502,7 +1889,9 @@
 <span class="sd">            ip: list of IPv6 addresses</span>
 <span class="sd">            reserved: reserved bits after ``Pad``</span>
 <span class="sd">            padding: the ``Pad`` octets after the addresses, truncated or</span>
-<span class="sd">                zero-filled to ``Pad`` octets</span>
+<span class="sd">                zero-filled to ``Pad`` octets, but for a rebuild of an odd</span>
+<span class="sd">                ``Hdr Ext Len`` under :data:`~pcapkit.utilities.config.MIMIC`</span>
+<span class="sd">                set to ``'scapy'``, which writes those held</span>
 <span class="sd">            **kwargs: arbitrary keyword arguments</span>
 
 <span class="sd">        Returns:</span>
@@ -1514,6 +1903,11 @@
 <span class="sd">            ProtocolError: If ``ip`` is empty, or ``reserved`` does not fit in</span>
 <span class="sd">                its twenty bits.</span>
 
+<span class="sd">        .. versionchanged:: 1.10.0</span>
+
+<span class="sd">           Under :envvar:`PCAPKIT_MIMIC` set to ``'scapy'``, a rebuild of an</span>
+<span class="sd">           odd ``Hdr Ext Len`` writes the ``Pad`` octets held (:issue:`3405`).</span>
+
 <span class="sd">        """</span>
         <span class="k">if</span> <span class="n">route</span> <span class="ow">is</span> <span class="ow">not</span> <span class="kc">None</span><span class="p">:</span>
             <span class="n">cmpr_i</span> <span class="o">=</span> <span class="n">route</span><span class="o">.</span><span class="n">cmpr_i</span>
@@ -1522,11 +1916,10 @@
             <span class="n">reserved</span> <span class="o">=</span> <span class="n">route</span><span class="o">.</span><span class="n">reserved</span>
             <span class="n">padding</span> <span class="o">=</span> <span class="nb">getattr</span><span class="p">(</span><span class="n">route</span><span class="p">,</span> <span class="s1">'padding'</span><span class="p">,</span> <span class="sa">b</span><span class="s1">''</span><span class="p">)</span>
 
-            <span class="c1"># NOTE: Recompressed, ``Addresses[n]`` by ``CmprE`` and the rest by ``CmprI``; ``n``</span>
-            <span class="c1"># is from ``Hdr Ext Len``, as a cut capture holds fewer, and a cut-short one stays raw.</span>
+            <span class="c1"># NOTE: Recompressed, ``Addresses[n]`` by ``CmprE`` and the rest by ``CmprI``; ``n`` is from</span>
+            <span class="c1"># ``Hdr Ext Len``, as a cut capture holds fewer, and a cut-short or leftover item stays raw.</span>
             <span class="n">area</span> <span class="o">=</span> <span class="n">route</span><span class="o">.</span><span class="n">length</span> <span class="o">-</span> <span class="mi">8</span> <span class="o">-</span> <span class="n">pad</span>
-            <span class="n">count</span> <span class="o">=</span> <span class="nb">max</span><span class="p">(</span><span class="n">area</span> <span class="o">-</span> <span class="p">(</span><span class="mi">16</span> <span class="o">-</span> <span class="n">cmpr_e</span><span class="p">),</span> <span class="mi">0</span><span class="p">)</span> <span class="o">//</span> <span class="p">(</span><span class="mi">16</span> <span class="o">-</span> <span class="n">cmpr_i</span><span class="p">)</span> <span class="o">+</span> <span class="mi">1</span>
-            <span class="n">last</span> <span class="o">=</span> <span class="nb">max</span><span class="p">(</span><span class="nb">len</span><span class="p">(</span><span class="n">route</span><span class="o">.</span><span class="n">ip</span><span class="p">),</span> <span class="n">count</span><span class="p">)</span> <span class="o">-</span> <span class="mi">1</span>
+            <span class="n">last</span> <span class="o">=</span> <span class="nb">max</span><span class="p">(</span><span class="n">area</span> <span class="o">-</span> <span class="p">(</span><span class="mi">16</span> <span class="o">-</span> <span class="n">cmpr_e</span><span class="p">),</span> <span class="mi">0</span><span class="p">)</span> <span class="o">//</span> <span class="p">(</span><span class="mi">16</span> <span class="o">-</span> <span class="n">cmpr_i</span><span class="p">)</span>
             <span class="n">ip_val</span> <span class="o">=</span> <span class="p">[</span>
                 <span class="n">addr</span> <span class="k">if</span> <span class="nb">isinstance</span><span class="p">(</span><span class="n">addr</span><span class="p">,</span> <span class="nb">bytes</span><span class="p">)</span> <span class="k">else</span> <span class="n">addr</span><span class="o">.</span><span class="n">packed</span><span class="p">[</span><span class="n">cmpr_e</span> <span class="k">if</span> <span class="n">index</span> <span class="o">==</span> <span class="n">last</span> <span class="k">else</span> <span class="n">cmpr_i</span><span class="p">:]</span>
                 <span class="k">for</span> <span class="n">index</span><span class="p">,</span> <span class="n">addr</span> <span class="ow">in</span> <span class="nb">enumerate</span><span class="p">(</span><span class="n">route</span><span class="o">.</span><span class="n">ip</span><span class="p">)</span>
@@ -1557,7 +1950,7 @@
                         <span class="n">test_list</span><span class="o">.</span><span class="n">append</span><span class="p">(</span><span class="n">item</span><span class="p">)</span>
                     <span class="k">else</span><span class="p">:</span>
                         <span class="n">test_list</span><span class="o">.</span><span class="n">append</span><span class="p">(</span><span class="n">cast</span><span class="p">(</span><span class="s1">'IPv6Address'</span><span class="p">,</span> <span class="n">parse_ip_address</span><span class="p">(</span><span class="n">item</span><span class="p">,</span> <span class="n">descr</span><span class="p">,</span> <span class="n">version</span><span class="o">=</span><span class="mi">6</span><span class="p">))</span><span class="o">.</span><span class="n">packed</span><span class="p">)</span>
-                <span class="n">prefix_i</span> <span class="o">=</span> <span class="n">os_path</span><span class="o">.</span><span class="n">commonprefix</span><span class="p">(</span><span class="n">test_list</span><span class="p">)</span>
+                <span class="n">prefix_i</span> <span class="o">=</span> <span class="n">_common_prefix</span><span class="p">(</span><span class="n">test_list</span><span class="p">)</span>
 
                 <span class="c1"># NOTE: ``CmprI``/``CmprE`` are 4-bit (:rfc:`6554#section-3`), so a whole</span>
                 <span class="c1"># 16-octet prefix is elided as 15; with no ``Addresses[1..n-1]``, ``CmprI`` is 0.</span>
@@ -1568,7 +1961,7 @@
                     <span class="n">test_list</span><span class="o">.</span><span class="n">append</span><span class="p">(</span><span class="n">ip</span><span class="p">[</span><span class="o">-</span><span class="mi">1</span><span class="p">])</span>
                 <span class="k">else</span><span class="p">:</span>
                     <span class="n">test_list</span><span class="o">.</span><span class="n">append</span><span class="p">(</span><span class="n">cast</span><span class="p">(</span><span class="s1">'IPv6Address'</span><span class="p">,</span> <span class="n">parse_ip_address</span><span class="p">(</span><span class="n">ip</span><span class="p">[</span><span class="o">-</span><span class="mi">1</span><span class="p">],</span> <span class="n">descr</span><span class="p">,</span> <span class="n">version</span><span class="o">=</span><span class="mi">6</span><span class="p">))</span><span class="o">.</span><span class="n">packed</span><span class="p">)</span>
-                <span class="n">prefix_e</span> <span class="o">=</span> <span class="n">os_path</span><span class="o">.</span><span class="n">commonprefix</span><span class="p">(</span><span class="n">test_list</span><span class="p">)</span>
+                <span class="n">prefix_e</span> <span class="o">=</span> <span class="n">_common_prefix</span><span class="p">(</span><span class="n">test_list</span><span class="p">)</span>
                 <span class="n">cmpr_e</span> <span class="o">=</span> <span class="nb">min</span><span class="p">(</span><span class="nb">len</span><span class="p">(</span><span class="n">prefix_e</span><span class="p">),</span> <span class="mi">15</span><span class="p">)</span>
 
                 <span class="c1"># NOTE: An aligned vector gets no padding, as :rfc:`6554#section-3`</span>
@@ -1586,7 +1979,7 @@
                 <span class="k">else</span><span class="p">:</span>
                     <span class="n">ip_val</span><span class="o">.</span><span class="n">append</span><span class="p">(</span><span class="n">cast</span><span class="p">(</span><span class="s1">'IPv6Address'</span><span class="p">,</span> <span class="n">parse_ip_address</span><span class="p">(</span><span class="n">ip</span><span class="p">[</span><span class="o">-</span><span class="mi">1</span><span class="p">],</span> <span class="n">descr</span><span class="p">,</span> <span class="n">version</span><span class="o">=</span><span class="mi">6</span><span class="p">))</span><span class="o">.</span><span class="n">packed</span><span class="p">[</span><span class="n">cmpr_e</span><span class="p">:])</span>
 
-        <span class="k">return</span> <span class="n">Schema_RPL</span><span class="p">(</span>
+        <span class="n">schema</span> <span class="o">=</span> <span class="n">Schema_RPL</span><span class="p">(</span>
             <span class="n">cmpr</span><span class="o">=</span><span class="p">{</span>
                 <span class="s1">'cmpr_i'</span><span class="p">:</span> <span class="n">cmpr_i</span><span class="p">,</span>
                 <span class="s1">'cmpr_e'</span><span class="p">:</span> <span class="n">cmpr_e</span><span class="p">,</span>
@@ -1597,8 +1990,39 @@
             <span class="p">},</span>
             <span class="n">addresses</span><span class="o">=</span><span class="n">ip_val</span><span class="p">,</span>
             <span class="n">padding</span><span class="o">=</span><span class="n">padding</span><span class="p">,</span>
-        <span class="p">)</span></div>
-</div>
+        <span class="p">)</span>
+
+        <span class="c1"># NOTE: Where Scapy 2.8.0 hands the last octets on, a parse the capture did not cut holds fewer Pad</span>
+        <span class="c1"># octets, and the rebuild is cut back to those held (#3405); elsewhere they are zero-filled.</span>
+        <span class="k">if</span> <span class="p">(</span><span class="n">route</span> <span class="ow">is</span> <span class="ow">not</span> <span class="kc">None</span> <span class="ow">and</span> <span class="n">ipv6_route_scapy_tail</span><span class="p">(</span><span class="n">octets_to_ext_len</span><span class="p">(</span><span class="n">route</span><span class="o">.</span><span class="n">length</span><span class="p">),</span> <span class="nb">type</span><span class="p">)</span>
+                <span class="ow">and</span> <span class="n">route</span><span class="o">.</span><span class="n">get</span><span class="p">(</span><span class="s1">'__short_read__'</span><span class="p">)</span> <span class="ow">is</span> <span class="kc">None</span> <span class="ow">and</span> <span class="nb">len</span><span class="p">(</span><span class="n">padding</span><span class="p">)</span> <span class="o">&lt;</span> <span class="n">pad</span><span class="p">):</span>
+            <span class="n">schema</span><span class="o">.</span><span class="vm">__dict__</span><span class="p">[</span><span class="s1">'__short_read__'</span><span class="p">]</span> <span class="o">=</span> <span class="p">(</span><span class="s1">'padding'</span><span class="p">,</span> <span class="nb">len</span><span class="p">(</span><span class="n">padding</span><span class="p">))</span>
+        <span class="k">return</span> <span class="n">schema</span></div>
+
+
+    <span class="nd">@staticmethod</span>
+    <span class="k">def</span><span class="w"> </span><span class="nf">_mimic</span><span class="p">(</span><span class="n">wireshark</span><span class="p">:</span> <span class="s1">'Optional[Literal["accept", "refuse"]]'</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="s1">'Optional[Literal["accept", "refuse"]]'</span><span class="p">:</span>
+<span class="w">        </span><span class="sd">"""What the engine :data:`~pcapkit.utilities.config.MIMIC` names does with a header breaking a rule.</span>
+
+<span class="sd">        Args:</span>
+<span class="sd">            wireshark: What Wireshark's dissector in</span>
+<span class="sd">                :file:`epan/dissectors/packet-ipv6.c` does with it, as the</span>
+<span class="sd">                reader works out.</span>
+
+<span class="sd">        Returns:</span>
+<span class="sd">            ``wireshark`` under ``'wireshark'``; ``'accept'`` under ``'dpkt'``</span>
+<span class="sd">            and ``'scapy'``, as ``IP6RoutingHeader.unpack`` in</span>
+<span class="sd">            :file:`dpkt/ip6.py` and ``IPv6ExtHdrRouting`` in</span>
+<span class="sd">            :file:`scapy/layers/inet6.py` check none of these rules;</span>
+<span class="sd">            :obj:`None` unset. Scapy's refusal of an odd ``Hdr Ext Len`` the</span>
+<span class="sd">            capture cut is :meth:`read`'s.</span>
+
+<span class="sd">        """</span>
+        <span class="k">if</span> <span class="n">config</span><span class="o">.</span><span class="n">MIMIC</span> <span class="o">==</span> <span class="s1">'wireshark'</span><span class="p">:</span>
+            <span class="k">return</span> <span class="n">wireshark</span>
+        <span class="k">if</span> <span class="n">config</span><span class="o">.</span><span class="n">MIMIC</span> <span class="ow">in</span> <span class="p">(</span><span class="s1">'dpkt'</span><span class="p">,</span> <span class="s1">'scapy'</span><span class="p">):</span>
+            <span class="k">return</span> <span class="s1">'accept'</span>
+        <span class="k">return</span> <span class="kc">None</span></div>
 
 </pre></div>
         </article>
@@ -1632,7 +2056,7 @@
       
     </aside>
   </div>
-</div><script src="../../../../../_static/documentation_options.js?v=95d4f781"></script>
+</div><script src="../../../../../_static/documentation_options.js?v=8324f129"></script>
     <script src="../../../../../_static/doctools.js?v=fd6eb6e6"></script>
     <script src="../../../../../_static/sphinx_highlight.js?v=6ffebe34"></script>
     <script src="../../../../../_static/scripts/furo.js?v=46bd48cc"></script>

@@ -195,11 +195,11 @@
   <span class="sidebar-brand-text">PyPCAPKit</span>
   
 </a><nav class="sidebar-versions" aria-label="Documentation versions">
-  <p>Version <strong>1.9.1.post1 (stable)</strong></p>
+  <p>Version <strong>1.10.0 (stable)</strong></p>
   <ul>
     <li><span aria-current="page">stable</span></li>
     <li><a href="https://pypcapkit.jarryshaw.me/en/latest/_modules/pcapkit/protocols/internet/icmpv6/schema.html">latest (develop)</a></li>
-    <li><a href="https://pypcapkit.jarryshaw.me/en/v1.9.1.post1/_modules/pcapkit/protocols/internet/icmpv6/schema.html">v1.9.1.post1</a></li>
+    <li><a href="https://pypcapkit.jarryshaw.me/en/v1.10.0/_modules/pcapkit/protocols/internet/icmpv6/schema.html">v1.10.0</a></li>
     <li><a href="../../../../../changelog.html">all releases</a></li>
   </ul>
   <p class="sidebar-versions-note">latest and each release are on Read the Docs</p>
@@ -251,6 +251,8 @@
 <li class="toctree-l3 has-children"><a class="reference internal" href="../../../../../pcapkit/foundation/traceflow/index.html">Flow Tracing</a><input aria-label="Toggle navigation of Flow Tracing" class="toctree-checkbox" id="toctree-checkbox-8" name="toctree-checkbox-8" role="switch" type="checkbox"/><label for="toctree-checkbox-8"><span class="icon"><svg><use href="#svg-arrow-right"></use></svg></span></label><ul>
 <li class="toctree-l4"><a class="reference internal" href="../../../../../pcapkit/foundation/traceflow/traceflow.html">Flow Tracing Base Class</a></li>
 <li class="toctree-l4"><a class="reference internal" href="../../../../../pcapkit/foundation/traceflow/tcp.html">Follow TCP Stream</a></li>
+<li class="toctree-l4"><a class="reference internal" href="../../../../../pcapkit/foundation/traceflow/udp.html">Follow UDP Streams</a></li>
+<li class="toctree-l4"><a class="reference internal" href="../../../../../pcapkit/foundation/traceflow/ip.html">Follow IP Conversations</a></li>
 </ul>
 </li>
 <li class="toctree-l3"><a class="reference internal" href="../../../../../pcapkit/foundation/registry.html">Registry Management</a></li>
@@ -319,6 +321,9 @@
 </li>
 <li class="toctree-l3 has-children"><a class="reference internal" href="../../../../../pcapkit/protocols/application/index.html">Application Layer</a><input aria-label="Toggle navigation of Application Layer" class="toctree-checkbox" id="toctree-checkbox-13" name="toctree-checkbox-13" role="switch" type="checkbox"/><label for="toctree-checkbox-13"><span class="icon"><svg><use href="#svg-arrow-right"></use></svg></span></label><ul>
 <li class="toctree-l4"><a class="reference internal" href="../../../../../pcapkit/protocols/application/application.html">Application Layer Base Protocol</a></li>
+<li class="toctree-l4"><a class="reference internal" href="../../../../../pcapkit/protocols/application/dhcp.html">DHCP - Dynamic Host Configuration Protocol</a></li>
+<li class="toctree-l4"><a class="reference internal" href="../../../../../pcapkit/protocols/application/bootp.html">BOOTP - Bootstrap Protocol</a></li>
+<li class="toctree-l4"><a class="reference internal" href="../../../../../pcapkit/protocols/application/dhcpv4.html">DHCPv4 - Dynamic Host Configuration Protocol</a></li>
 <li class="toctree-l4"><a class="reference internal" href="../../../../../pcapkit/protocols/application/dns.html">DNS - Domain Name System</a></li>
 <li class="toctree-l4"><a class="reference internal" href="../../../../../pcapkit/protocols/application/http.html">HTTP - Hypertext Transfer Protocol</a></li>
 <li class="toctree-l4"><a class="reference internal" href="../../../../../pcapkit/protocols/application/httpv1.html">HTTP/1.* - Hypertext Transfer Protocol</a></li>
@@ -330,8 +335,10 @@
 <li class="toctree-l4"><a class="reference internal" href="../../../../../pcapkit/protocols/application/ospfv1.html">OSPFv1 - Open Shortest Path First Version 1</a></li>
 <li class="toctree-l4"><a class="reference internal" href="../../../../../pcapkit/protocols/application/ospfv2.html">OSPFv2 - Open Shortest Path First Version 2</a></li>
 <li class="toctree-l4"><a class="reference internal" href="../../../../../pcapkit/protocols/application/ospfv3.html">OSPFv3 - Open Shortest Path First Version 3</a></li>
+<li class="toctree-l4"><a class="reference internal" href="../../../../../pcapkit/protocols/application/pop3.html">POP3 - Post Office Protocol - Version 3</a></li>
 <li class="toctree-l4"><a class="reference internal" href="../../../../../pcapkit/protocols/application/rarp.html">RARP - Reverse Address Resolution Protocol</a></li>
 <li class="toctree-l4"><a class="reference internal" href="../../../../../pcapkit/protocols/application/drarp.html">DRARP - Dynamic Reverse Address Resolution Protocol</a></li>
+<li class="toctree-l4"><a class="reference internal" href="../../../../../pcapkit/protocols/application/smtp.html">SMTP - Simple Mail Transfer Protocol</a></li>
 <li class="toctree-l4"><a class="reference internal" href="../../../../../pcapkit/protocols/application/ssl.html">SSL - Secure Sockets Layer</a></li>
 <li class="toctree-l4"><a class="reference internal" href="../../../../../pcapkit/protocols/application/sslv2.html">SSLv2 - Secure Sockets Layer Version 2</a></li>
 <li class="toctree-l4"><a class="reference internal" href="../../../../../pcapkit/protocols/application/tls.html">TLS/SSL - Transport Layer Security</a></li>
@@ -361,7 +368,9 @@
 <li class="toctree-l3"><a class="reference internal" href="../../../../../pcapkit/utilities/chardet.html">Character Set Detection</a></li>
 <li class="toctree-l3"><a class="reference internal" href="../../../../../pcapkit/utilities/datetime.html">Timestamp Conversion</a></li>
 <li class="toctree-l3"><a class="reference internal" href="../../../../../pcapkit/utilities/seqnum.html">Sequence Number Arithmetic</a></li>
+<li class="toctree-l3"><a class="reference internal" href="../../../../../pcapkit/utilities/lines.html">Text Protocol Lines</a></li>
 <li class="toctree-l3"><a class="reference internal" href="../../../../../pcapkit/utilities/pickle.html">Pickle Reductions</a></li>
+<li class="toctree-l3"><a class="reference internal" href="../../../../../pcapkit/utilities/conformance.html">Format and Value Rules</a></li>
 <li class="toctree-l3"><a class="reference internal" href="../../../../../pcapkit/utilities/contextvars.html">Shared Context Variables</a></li>
 <li class="toctree-l3"><a class="reference internal" href="../../../../../pcapkit/utilities/importlib.html">Lazy Imports</a></li>
 <li class="toctree-l3"><a class="reference internal" href="../../../../../pcapkit/utilities/inspect.html">Abstract Classes</a></li>
@@ -401,7 +410,9 @@
 <li class="toctree-l3"><a class="reference internal" href="../../../../../pcapkit/corekit/registry.html">Registry Helpers</a></li>
 <li class="toctree-l3 has-children"><a class="reference internal" href="../../../../../pcapkit/corekit/schema/index.html">Schema Helpers</a><input aria-label="Toggle navigation of Schema Helpers" class="toctree-checkbox" id="toctree-checkbox-20" name="toctree-checkbox-20" role="switch" type="checkbox"/><label for="toctree-checkbox-20"><span class="icon"><svg><use href="#svg-arrow-right"></use></svg></span></label><ul>
 <li class="toctree-l4"><a class="reference internal" href="../../../../../pcapkit/corekit/schema/byteorder.html">Byte-Order Helpers</a></li>
+<li class="toctree-l4"><a class="reference internal" href="../../../../../pcapkit/corekit/schema/declared_length.html">Options Read by Their Length</a></li>
 <li class="toctree-l4"><a class="reference internal" href="../../../../../pcapkit/corekit/schema/domain_name.html">Domain Name Codec</a></li>
+<li class="toctree-l4"><a class="reference internal" href="../../../../../pcapkit/corekit/schema/entries.html">Whole List Entries</a></li>
 <li class="toctree-l4"><a class="reference internal" href="../../../../../pcapkit/corekit/schema/ext_len.html">Extension-Header Length</a></li>
 <li class="toctree-l4"><a class="reference internal" href="../../../../../pcapkit/corekit/schema/ipaddress.html">IP Address Conversion</a></li>
 <li class="toctree-l4"><a class="reference internal" href="../../../../../pcapkit/corekit/schema/jumbogram.html">Jumbo Payload Lookup</a></li>
@@ -448,12 +459,15 @@
 <li class="toctree-l3"><a class="reference internal" href="../../../../../pcapkit/const/dccp.html"><code class="xref py py-class docutils literal notranslate"><span class="pre">DCCP</span></code> Constant Enumerations</a></li>
 <li class="toctree-l3"><a class="reference internal" href="../../../../../pcapkit/const/sctp.html"><code class="xref py py-class docutils literal notranslate"><span class="pre">SCTP</span></code> Constant Enumerations</a></li>
 <li class="toctree-l3"><a class="reference internal" href="../../../../../pcapkit/const/tcp.html"><code class="xref py py-class docutils literal notranslate"><span class="pre">TCP</span></code> Constant Enumerations</a></li>
+<li class="toctree-l3"><a class="reference internal" href="../../../../../pcapkit/const/dhcp.html"><code class="xref py py-class docutils literal notranslate"><span class="pre">DHCP</span></code> Constant Enumerations</a></li>
 <li class="toctree-l3"><a class="reference internal" href="../../../../../pcapkit/const/dns.html"><code class="xref py py-class docutils literal notranslate"><span class="pre">DNS</span></code> Constant Enumerations</a></li>
 <li class="toctree-l3"><a class="reference internal" href="../../../../../pcapkit/const/ftp.html"><code class="xref py py-class docutils literal notranslate"><span class="pre">FTP</span></code> Constant Enumerations</a></li>
 <li class="toctree-l3"><a class="reference internal" href="../../../../../pcapkit/const/http.html"><code class="xref py py-class docutils literal notranslate"><span class="pre">HTTP</span></code> Constant Enumerations</a></li>
 <li class="toctree-l3"><a class="reference internal" href="../../../../../pcapkit/const/ngap.html"><code class="xref py py-class docutils literal notranslate"><span class="pre">NGAP</span></code> Constant Enumerations</a></li>
 <li class="toctree-l3"><a class="reference internal" href="../../../../../pcapkit/const/ospf.html"><code class="xref py py-class docutils literal notranslate"><span class="pre">OSPF</span></code> Constant Enumerations</a></li>
 <li class="toctree-l3"><a class="reference internal" href="../../../../../pcapkit/const/ospfv1.html"><code class="xref py py-class docutils literal notranslate"><span class="pre">OSPFv1</span></code> Constant Enumerations</a></li>
+<li class="toctree-l3"><a class="reference internal" href="../../../../../pcapkit/const/pop3.html"><code class="xref py py-class docutils literal notranslate"><span class="pre">POP3</span></code> Constant Enumerations</a></li>
+<li class="toctree-l3"><a class="reference internal" href="../../../../../pcapkit/const/smtp.html"><code class="xref py py-class docutils literal notranslate"><span class="pre">SMTP</span></code> Constant Enumerations</a></li>
 <li class="toctree-l3"><a class="reference internal" href="../../../../../pcapkit/const/sslv2.html"><code class="xref py py-class docutils literal notranslate"><span class="pre">SSLv2</span></code> Constant Enumerations</a></li>
 <li class="toctree-l3"><a class="reference internal" href="../../../../../pcapkit/const/stp.html"><code class="xref py py-class docutils literal notranslate"><span class="pre">STP</span></code> Constant Enumerations</a></li>
 <li class="toctree-l3"><a class="reference internal" href="../../../../../pcapkit/const/tls.html"><code class="xref py py-class docutils literal notranslate"><span class="pre">SSL</span></code> Constant Enumerations</a></li>
@@ -484,12 +498,15 @@
 <li class="toctree-l3"><a class="reference internal" href="../../../../../pcapkit/vendor/dccp.html"><code class="xref py py-class docutils literal notranslate"><span class="pre">DCCP</span></code> Vendor Crawlers</a></li>
 <li class="toctree-l3"><a class="reference internal" href="../../../../../pcapkit/vendor/sctp.html"><code class="xref py py-class docutils literal notranslate"><span class="pre">SCTP</span></code> Vendor Crawlers</a></li>
 <li class="toctree-l3"><a class="reference internal" href="../../../../../pcapkit/vendor/tcp.html"><code class="xref py py-class docutils literal notranslate"><span class="pre">TCP</span></code> Vendor Crawlers</a></li>
+<li class="toctree-l3"><a class="reference internal" href="../../../../../pcapkit/vendor/dhcp.html"><code class="xref py py-class docutils literal notranslate"><span class="pre">DHCP</span></code> Vendor Crawlers</a></li>
 <li class="toctree-l3"><a class="reference internal" href="../../../../../pcapkit/vendor/dns.html"><code class="xref py py-class docutils literal notranslate"><span class="pre">DNS</span></code> Vendor Crawlers</a></li>
 <li class="toctree-l3"><a class="reference internal" href="../../../../../pcapkit/vendor/ftp.html"><code class="xref py py-class docutils literal notranslate"><span class="pre">FTP</span></code> Vendor Crawlers</a></li>
 <li class="toctree-l3"><a class="reference internal" href="../../../../../pcapkit/vendor/http.html"><code class="xref py py-class docutils literal notranslate"><span class="pre">HTTP</span></code> Vendor Crawler</a></li>
 <li class="toctree-l3"><a class="reference internal" href="../../../../../pcapkit/vendor/ngap.html"><code class="xref py py-class docutils literal notranslate"><span class="pre">NGAP</span></code> Vendor Crawlers</a></li>
 <li class="toctree-l3"><a class="reference internal" href="../../../../../pcapkit/vendor/ospf.html"><code class="xref py py-class docutils literal notranslate"><span class="pre">OSPF</span></code> Vendor Crawlers</a></li>
 <li class="toctree-l3"><a class="reference internal" href="../../../../../pcapkit/vendor/ospfv1.html"><code class="xref py py-class docutils literal notranslate"><span class="pre">OSPFv1</span></code> Vendor Crawlers</a></li>
+<li class="toctree-l3"><a class="reference internal" href="../../../../../pcapkit/vendor/pop3.html"><code class="xref py py-class docutils literal notranslate"><span class="pre">POP3</span></code> Vendor Crawlers</a></li>
+<li class="toctree-l3"><a class="reference internal" href="../../../../../pcapkit/vendor/smtp.html"><code class="xref py py-class docutils literal notranslate"><span class="pre">SMTP</span></code> Vendor Crawlers</a></li>
 <li class="toctree-l3"><a class="reference internal" href="../../../../../pcapkit/vendor/sslv2.html"><code class="xref py py-class docutils literal notranslate"><span class="pre">SSLv2</span></code> Vendor Crawlers</a></li>
 <li class="toctree-l3"><a class="reference internal" href="../../../../../pcapkit/vendor/stp.html"><code class="xref py py-class docutils literal notranslate"><span class="pre">STP</span></code> Vendor Crawlers</a></li>
 <li class="toctree-l3"><a class="reference internal" href="../../../../../pcapkit/vendor/tls.html"><code class="xref py py-class docutils literal notranslate"><span class="pre">SSL</span></code> Vendor Crawlers</a></li>
@@ -506,6 +523,7 @@
 <li class="toctree-l1"><a class="reference internal" href="../../../../../demo.html">How to …</a></li>
 <li class="toctree-l1"><a class="reference internal" href="../../../../../glossary.html">Glossary</a></li>
 <li class="toctree-l1 has-children"><a class="reference internal" href="../../../../../changelog.html">Changelog</a><input aria-label="Toggle navigation of Changelog" class="toctree-checkbox" id="toctree-checkbox-25" name="toctree-checkbox-25" role="switch" type="checkbox"/><label for="toctree-checkbox-25"><span class="icon"><svg><use href="#svg-arrow-right"></use></svg></span></label><ul>
+<li class="toctree-l2"><a class="reference internal" href="../../../../../changelog/1.10.0.html">1.10.0 – 2026-12-11</a></li>
 <li class="toctree-l2"><a class="reference internal" href="../../../../../changelog/1.9.1.html">1.9.1 – 2026-11-28</a></li>
 <li class="toctree-l2"><a class="reference internal" href="../../../../../changelog/1.9.0.html">1.9.0 – 2026-11-28</a></li>
 <li class="toctree-l2"><a class="reference internal" href="../../../../../changelog/1.8.1.html">1.8.1 – 2026-11-27</a></li>
@@ -573,6 +591,7 @@
 <li class="toctree-l2"><a class="reference internal" href="../../../../../contributing/conventions/reassembly-integration.html">Reassembly Integration</a></li>
 <li class="toctree-l2"><a class="reference internal" href="../../../../../contributing/conventions/const-vendor-pairing.html">Const-Vendor Pairing</a></li>
 <li class="toctree-l2"><a class="reference internal" href="../../../../../contributing/conventions/public-signatures.html">Public Signatures</a></li>
+<li class="toctree-l2"><a class="reference internal" href="../../../../../contributing/conventions/rfc-conformance.html">RFC Conformance</a></li>
 </ul>
 </li>
 <li class="toctree-l1"><a class="reference internal" href="../../../../../contributing/releasing.html">Release Process</a></li>
@@ -616,6 +635,7 @@
 <span class="c1"># mypy: disable-error-code=assignment</span>
 <span class="sd">"""header schema for ICMPv6 protocol"""</span>
 
+<span class="kn">from</span><span class="w"> </span><span class="nn">contextvars</span><span class="w"> </span><span class="kn">import</span> <span class="n">ContextVar</span>
 <span class="kn">from</span><span class="w"> </span><span class="nn">typing</span><span class="w"> </span><span class="kn">import</span> <span class="n">TYPE_CHECKING</span><span class="p">,</span> <span class="n">cast</span>
 
 <span class="kn">from</span><span class="w"> </span><span class="nn">pcapkit.const.icmpv6.nd_option</span><span class="w"> </span><span class="kn">import</span> <span class="n">NDOption</span> <span class="k">as</span> <span class="n">Enum_NDOption</span>
@@ -627,9 +647,12 @@
 <span class="kn">from</span><span class="w"> </span><span class="nn">pcapkit.corekit.fields.misc</span><span class="w"> </span><span class="kn">import</span> <span class="n">ConditionalField</span><span class="p">,</span> <span class="n">PayloadField</span><span class="p">,</span> <span class="n">SchemaField</span><span class="p">,</span> <span class="n">SwitchField</span>
 <span class="kn">from</span><span class="w"> </span><span class="nn">pcapkit.corekit.fields.numbers</span><span class="w"> </span><span class="kn">import</span> <span class="n">EnumField</span><span class="p">,</span> <span class="n">UInt8Field</span><span class="p">,</span> <span class="n">UInt16Field</span><span class="p">,</span> <span class="n">UInt32Field</span>
 <span class="kn">from</span><span class="w"> </span><span class="nn">pcapkit.corekit.fields.strings</span><span class="w"> </span><span class="kn">import</span> <span class="n">BitField</span><span class="p">,</span> <span class="n">BytesField</span><span class="p">,</span> <span class="n">PaddingField</span>
+<span class="kn">from</span><span class="w"> </span><span class="nn">pcapkit.protocols.internet.icmpv6.const</span><span class="w"> </span><span class="kn">import</span> <span class="n">MLD_FIXED_LENGTH</span><span class="p">,</span> <span class="n">ND_OPTIONS_OFFSET</span>
 <span class="kn">from</span><span class="w"> </span><span class="nn">pcapkit.protocols.schema</span><span class="w"> </span><span class="kn">import</span> <span class="n">EnumSchema</span><span class="p">,</span> <span class="n">Schema</span><span class="p">,</span> <span class="n">schema_final</span>
-<span class="kn">from</span><span class="w"> </span><span class="nn">pcapkit.utilities.contextvars</span><span class="w"> </span><span class="kn">import</span> <span class="n">frame_depth</span>
-<span class="kn">from</span><span class="w"> </span><span class="nn">pcapkit.utilities.exceptions</span><span class="w"> </span><span class="kn">import</span> <span class="n">ProtocolError</span>
+<span class="kn">from</span><span class="w"> </span><span class="nn">pcapkit.utilities</span><span class="w"> </span><span class="kn">import</span> <span class="n">config</span>
+<span class="kn">from</span><span class="w"> </span><span class="nn">pcapkit.utilities.contextvars</span><span class="w"> </span><span class="kn">import</span> <span class="n">frame_depth</span><span class="p">,</span> <span class="n">scapy_nd_option_reader</span><span class="p">,</span> <span class="n">scapy_reads_captured</span>
+<span class="kn">from</span><span class="w"> </span><span class="nn">pcapkit.utilities.exceptions</span><span class="w"> </span><span class="kn">import</span> <span class="n">CaughtByCaller</span><span class="p">,</span> <span class="n">ProtocolError</span>
+<span class="kn">from</span><span class="w"> </span><span class="nn">pcapkit.utilities.warnings</span><span class="w"> </span><span class="kn">import</span> <span class="n">hold_warnings</span>
 
 <span class="n">__all__</span> <span class="o">=</span> <span class="p">[</span>
     <span class="s1">'ICMPv6'</span><span class="p">,</span>
@@ -637,22 +660,23 @@
     <span class="s1">'ICMPv6Type'</span><span class="p">,</span> <span class="s1">'Unknown'</span><span class="p">,</span> <span class="s1">'DestinationUnreachable'</span><span class="p">,</span> <span class="s1">'PacketTooBig'</span><span class="p">,</span> <span class="s1">'TimeExceeded'</span><span class="p">,</span>
     <span class="s1">'ParameterProblem'</span><span class="p">,</span> <span class="s1">'Echo'</span><span class="p">,</span> <span class="s1">'MLDQuery'</span><span class="p">,</span> <span class="s1">'MLDv1'</span><span class="p">,</span> <span class="s1">'MLDv2Report'</span><span class="p">,</span>
     <span class="s1">'RouterSolicitation'</span><span class="p">,</span> <span class="s1">'RouterAdvertisement'</span><span class="p">,</span> <span class="s1">'NeighborSolicitation'</span><span class="p">,</span> <span class="s1">'NeighborAdvertisement'</span><span class="p">,</span>
-    <span class="s1">'Redirect'</span><span class="p">,</span>
+    <span class="s1">'Redirect'</span><span class="p">,</span> <span class="s1">'InverseNeighborDiscovery'</span><span class="p">,</span>
 
     <span class="s1">'MLDv2QueryExtension'</span><span class="p">,</span> <span class="s1">'MulticastAddressRecord'</span><span class="p">,</span>
 
     <span class="s1">'NDOption'</span><span class="p">,</span> <span class="s1">'UnknownOption'</span><span class="p">,</span> <span class="s1">'LinkLayerAddressOption'</span><span class="p">,</span> <span class="s1">'PrefixInformationOption'</span><span class="p">,</span>
     <span class="s1">'RedirectedHeaderOption'</span><span class="p">,</span> <span class="s1">'MTUOption'</span><span class="p">,</span> <span class="s1">'AdvertisementIntervalOption'</span><span class="p">,</span>
-    <span class="s1">'HomeAgentInformationOption'</span><span class="p">,</span> <span class="s1">'NonceOption'</span><span class="p">,</span> <span class="s1">'RouteInformationOption'</span><span class="p">,</span> <span class="s1">'RDNSSOption'</span><span class="p">,</span>
-    <span class="s1">'RAFlagsExtensionOption'</span><span class="p">,</span> <span class="s1">'DNSSLOption'</span><span class="p">,</span> <span class="s1">'CaptivePortalOption'</span><span class="p">,</span> <span class="s1">'PREF64Option'</span><span class="p">,</span>
+    <span class="s1">'HomeAgentInformationOption'</span><span class="p">,</span> <span class="s1">'AddressListOption'</span><span class="p">,</span> <span class="s1">'NonceOption'</span><span class="p">,</span> <span class="s1">'RouteInformationOption'</span><span class="p">,</span>
+    <span class="s1">'RDNSSOption'</span><span class="p">,</span> <span class="s1">'RAFlagsExtensionOption'</span><span class="p">,</span> <span class="s1">'DNSSLOption'</span><span class="p">,</span> <span class="s1">'CaptivePortalOption'</span><span class="p">,</span> <span class="s1">'PREF64Option'</span><span class="p">,</span>
 <span class="p">]</span>
 
 <span class="k">if</span> <span class="n">TYPE_CHECKING</span><span class="p">:</span>
     <span class="kn">from</span><span class="w"> </span><span class="nn">ipaddress</span><span class="w"> </span><span class="kn">import</span> <span class="n">IPv6Address</span>
-    <span class="kn">from</span><span class="w"> </span><span class="nn">typing</span><span class="w"> </span><span class="kn">import</span> <span class="n">Any</span><span class="p">,</span> <span class="n">Optional</span>
+    <span class="kn">from</span><span class="w"> </span><span class="nn">typing</span><span class="w"> </span><span class="kn">import</span> <span class="n">IO</span><span class="p">,</span> <span class="n">Any</span><span class="p">,</span> <span class="n">Optional</span><span class="p">,</span> <span class="n">Type</span>
 
-    <span class="kn">from</span><span class="w"> </span><span class="nn">typing_extensions</span><span class="w"> </span><span class="kn">import</span> <span class="n">TypedDict</span>
+    <span class="kn">from</span><span class="w"> </span><span class="nn">typing_extensions</span><span class="w"> </span><span class="kn">import</span> <span class="n">Literal</span><span class="p">,</span> <span class="n">TypedDict</span>
 
+    <span class="kn">from</span><span class="w"> </span><span class="nn">pcapkit.corekit.fields.collections</span><span class="w"> </span><span class="kn">import</span> <span class="n">LengthMimic</span><span class="p">,</span> <span class="n">LengthMismatch</span>
     <span class="kn">from</span><span class="w"> </span><span class="nn">pcapkit.corekit.fields.field</span><span class="w"> </span><span class="kn">import</span> <span class="n">FieldBase</span> <span class="k">as</span> <span class="n">Field</span>
 
 <div class="viewcode-block" id="MLDv2QueryFlags">
@@ -788,10 +812,13 @@
     <span class="n">schema</span> <span class="o">=</span> <span class="n">ICMPv6Type</span><span class="o">.</span><span class="n">registry</span><span class="p">[</span><span class="nb">type</span><span class="p">]</span>
     <span class="c1"># NOTE: ``type``, ``code`` and ``checksum`` have already been deducted</span>
     <span class="c1"># from ``__length__``, so it is exactly the message body length.</span>
-    <span class="c1"># NOTE: On its own a message is given the octets captured, so its body's length ends</span>
-    <span class="c1"># with the data; inside a frame its lengths say where the message ends (#2848).</span>
-    <span class="n">packet</span> <span class="o">=</span> <span class="p">{}</span> <span class="k">if</span> <span class="n">frame_depth</span><span class="o">.</span><span class="n">get</span><span class="p">()</span> <span class="k">else</span> <span class="p">{</span><span class="s1">'__data_end__'</span><span class="p">:</span> <span class="kc">True</span><span class="p">}</span>
-    <span class="k">return</span> <span class="n">SchemaField</span><span class="p">(</span><span class="n">length</span><span class="o">=</span><span class="n">cast</span><span class="p">(</span><span class="s1">'int'</span><span class="p">,</span> <span class="n">pkt</span><span class="p">[</span><span class="s1">'__length__'</span><span class="p">]),</span> <span class="n">schema</span><span class="o">=</span><span class="n">schema</span><span class="p">,</span> <span class="n">packet</span><span class="o">=</span><span class="n">packet</span><span class="p">)</span></div>
+    <span class="n">length</span> <span class="o">=</span> <span class="n">cast</span><span class="p">(</span><span class="s1">'int'</span><span class="p">,</span> <span class="n">pkt</span><span class="p">[</span><span class="s1">'__length__'</span><span class="p">])</span>
+    <span class="n">fixed</span> <span class="o">=</span> <span class="n">ND_OPTIONS_OFFSET</span><span class="o">.</span><span class="n">get</span><span class="p">(</span><span class="nb">type</span><span class="p">,</span> <span class="n">MLD_FIXED_LENGTH</span><span class="o">.</span><span class="n">get</span><span class="p">(</span><span class="nb">type</span><span class="p">))</span>
+    <span class="c1"># NOTE: On its own a message ends with the octets captured; inside a frame its lengths say where (#2848), and</span>
+    <span class="c1"># an ND or MLD message they declare short of its fixed part ends there, its fields past it read as cut (#3516).</span>
+    <span class="n">cut</span> <span class="o">=</span> <span class="ow">not</span> <span class="n">frame_depth</span><span class="o">.</span><span class="n">get</span><span class="p">()</span> <span class="ow">or</span> <span class="n">fixed</span> <span class="ow">is</span> <span class="ow">not</span> <span class="kc">None</span> <span class="ow">and</span> <span class="n">length</span> <span class="o">&lt;</span> <span class="n">fixed</span> <span class="o">-</span> <span class="mi">4</span>
+    <span class="n">packet</span> <span class="o">=</span> <span class="p">{</span><span class="s1">'__data_end__'</span><span class="p">:</span> <span class="kc">True</span><span class="p">}</span> <span class="k">if</span> <span class="n">cut</span> <span class="k">else</span> <span class="p">{}</span>
+    <span class="k">return</span> <span class="n">SchemaField</span><span class="p">(</span><span class="n">length</span><span class="o">=</span><span class="n">length</span><span class="p">,</span> <span class="n">schema</span><span class="o">=</span><span class="n">schema</span><span class="p">,</span> <span class="n">packet</span><span class="o">=</span><span class="n">packet</span><span class="p">)</span></div>
 
 
 
@@ -809,6 +836,11 @@
 <span class="sd">    On the packing path ``'ext'`` is already in ``pkt``, and the question is</span>
 <span class="sd">    whether an :class:`ext &lt;MLDv2QueryExtension&gt;` value was given.</span>
 
+<span class="sd">    Under :data:`~pcapkit.utilities.config.MIMIC` ``'scapy'``, the octets</span>
+<span class="sd">    captured count instead, as Scapy 2.8.0's ``_IPv6GuessPayload`` reads a</span>
+<span class="sd">    Query the capture cuts short of 28 octets as ``ICMPv6MLQuery``, MLDv1's,</span>
+<span class="sd">    the octets past its 24 a ``Raw`` (:issue:`3471`).</span>
+
 <span class="sd">    Args:</span>
 <span class="sd">        pkt: Packet data.</span>
 
@@ -821,6 +853,9 @@
 <span class="sd">    """</span>
     <span class="k">if</span> <span class="s1">'ext'</span> <span class="ow">in</span> <span class="n">pkt</span><span class="p">:</span>
         <span class="k">return</span> <span class="n">pkt</span><span class="p">[</span><span class="s1">'ext'</span><span class="p">]</span> <span class="ow">is</span> <span class="ow">not</span> <span class="kc">None</span>
+    <span class="k">if</span> <span class="n">config</span><span class="o">.</span><span class="n">MIMIC</span> <span class="o">==</span> <span class="s1">'scapy'</span><span class="p">:</span>
+        <span class="n">outer</span> <span class="o">=</span> <span class="n">cast</span><span class="p">(</span><span class="s1">'dict[str, Any]'</span><span class="p">,</span> <span class="n">pkt</span><span class="o">.</span><span class="n">get</span><span class="p">(</span><span class="s1">'__packet__'</span><span class="p">)</span> <span class="ow">or</span> <span class="p">{})</span>
+        <span class="k">return</span> <span class="n">_scapy_octets_held</span><span class="p">(</span><span class="n">outer</span><span class="p">,</span> <span class="s1">'data'</span><span class="p">,</span> <span class="n">cast</span><span class="p">(</span><span class="s1">'int'</span><span class="p">,</span> <span class="n">pkt</span><span class="p">[</span><span class="s1">'__length__'</span><span class="p">]))</span> <span class="o">&gt;=</span> <span class="mi">4</span>
     <span class="k">return</span> <span class="n">pkt</span><span class="p">[</span><span class="s1">'__length__'</span><span class="p">]</span> <span class="o">&gt;=</span> <span class="mi">4</span></div>
 
 
@@ -860,6 +895,295 @@
 
 
 
+<div class="viewcode-block" id="mldv2_source_length">
+<a class="viewcode-back" href="../../../../../pcapkit/protocols/internet/icmpv6.html#pcapkit.protocols.internet.icmpv6.schema.mldv2_source_length">[docs]</a>
+<span class="k">def</span><span class="w"> </span><span class="nf">mldv2_source_length</span><span class="p">(</span><span class="n">pkt</span><span class="p">:</span> <span class="s1">'dict[str, Any]'</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="s1">'int'</span><span class="p">:</span>
+<span class="w">    </span><span class="sd">"""Length of :attr:`MLDv2QueryExtension.sources`.</span>
+
+<span class="sd">    Args:</span>
+<span class="sd">        pkt: Packet data.</span>
+
+<span class="sd">    Returns:</span>
+<span class="sd">        16 octets for each of the Number of Sources (:rfc:`9777#section-5.1.10`).</span>
+<span class="sd">        Inside a frame whose lengths end the message within the data, those of</span>
+<span class="sd">        the whole addresses among the octets the message has left alone, the</span>
+<span class="sd">        rest left to :attr:`MLDv2QueryExtension.data`: a count past the message</span>
+<span class="sd">        is no cut, and</span>
+<span class="sd">        :meth:`~pcapkit.protocols.internet.icmpv6.protocol.ICMPv6._read_data_type_mld_query`</span>
+<span class="sd">        reports it (:issue:`3418`). A Query the capture cut, or one on its own,</span>
+<span class="sd">        where the end of the data is a cut (:issue:`2880`), reads them, as cut.</span>
+<span class="sd">        Under :data:`~pcapkit.utilities.config.MIMIC` ``'scapy'``, the whole</span>
+<span class="sd">        addresses either way, as Scapy 2.8.0's ``IP6ListField.getfield`` reads</span>
+<span class="sd">        ``ICMPv6MLQuery2``'s (:issue:`3407`), and of a Query the capture cuts</span>
+<span class="sd">        inside the list, the whole addresses captured, the rest left to</span>
+<span class="sd">        :attr:`MLDv2QueryExtension.data`, silently, as Scapy reads the octets</span>
+<span class="sd">        captured as the whole message (:issue:`3436`).</span>
+
+<span class="sd">    .. versionadded:: 1.10.0</span>
+
+<span class="sd">    """</span>
+    <span class="n">length</span> <span class="o">=</span> <span class="n">cast</span><span class="p">(</span><span class="s1">'int'</span><span class="p">,</span> <span class="n">pkt</span><span class="p">[</span><span class="s1">'num_sources'</span><span class="p">])</span> <span class="o">*</span> <span class="mi">16</span>
+    <span class="k">if</span> <span class="n">config</span><span class="o">.</span><span class="n">MIMIC</span> <span class="o">==</span> <span class="s1">'scapy'</span><span class="p">:</span>
+        <span class="k">return</span> <span class="nb">min</span><span class="p">(</span><span class="n">length</span><span class="p">,</span> <span class="n">_scapy_octets_left</span><span class="p">(</span><span class="n">pkt</span><span class="p">,</span> <span class="s1">'ext'</span><span class="p">)</span> <span class="o">//</span> <span class="mi">16</span> <span class="o">*</span> <span class="mi">16</span><span class="p">)</span>
+    <span class="k">if</span> <span class="n">_message_held</span><span class="p">(</span><span class="n">pkt</span><span class="p">):</span>
+        <span class="k">return</span> <span class="nb">min</span><span class="p">(</span><span class="n">length</span><span class="p">,</span> <span class="nb">max</span><span class="p">(</span><span class="n">cast</span><span class="p">(</span><span class="s1">'int'</span><span class="p">,</span> <span class="n">pkt</span><span class="p">[</span><span class="s1">'__length__'</span><span class="p">]),</span> <span class="mi">0</span><span class="p">)</span> <span class="o">//</span> <span class="mi">16</span> <span class="o">*</span> <span class="mi">16</span><span class="p">)</span>
+    <span class="k">return</span> <span class="n">length</span></div>
+
+
+
+<div class="viewcode-block" id="mldv2_record_source_length">
+<a class="viewcode-back" href="../../../../../pcapkit/protocols/internet/icmpv6.html#pcapkit.protocols.internet.icmpv6.schema.mldv2_record_source_length">[docs]</a>
+<span class="k">def</span><span class="w"> </span><span class="nf">mldv2_record_source_length</span><span class="p">(</span><span class="n">pkt</span><span class="p">:</span> <span class="s1">'dict[str, Any]'</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="s1">'int'</span><span class="p">:</span>
+<span class="w">    </span><span class="sd">"""Length of :attr:`MulticastAddressRecord.sources`.</span>
+
+<span class="sd">    Args:</span>
+<span class="sd">        pkt: Packet data.</span>
+
+<span class="sd">    Returns:</span>
+<span class="sd">        16 octets for each of the Number of Sources (:rfc:`9777#section-5.2.8`).</span>
+<span class="sd">        Inside a frame whose lengths end the message within the data, past the</span>
+<span class="sd">        record's Multicast Address, those of the whole addresses among the</span>
+<span class="sd">        octets the message has left, the rest left to :attr:`MLDv2Report.data`,</span>
+<span class="sd">        see :func:`mldv2_aux_data_length`: a count past the message is no cut,</span>
+<span class="sd">        and</span>
+<span class="sd">        :meth:`~pcapkit.protocols.internet.icmpv6.protocol.ICMPv6._read_data_type_mldv2_report`</span>
+<span class="sd">        reports it (:issue:`3433`). A Report the capture cut, or one on its</span>
+<span class="sd">        own, where the end of the data is a cut (:issue:`2880`), reads them, as</span>
+<span class="sd">        cut. Under :data:`~pcapkit.utilities.config.MIMIC` ``'scapy'``, the</span>
+<span class="sd">        whole addresses either way, as Scapy 2.8.0's ``IP6ListField.getfield``</span>
+<span class="sd">        reads ``ICMPv6MLDMultAddrRec``'s (:issue:`3414`), and of a Report the</span>
+<span class="sd">        capture cuts inside the list, the whole addresses captured, the rest</span>
+<span class="sd">        left as above, silently, as Scapy reads the octets captured as the</span>
+<span class="sd">        whole message (:issue:`3436`).</span>
+
+<span class="sd">    .. versionadded:: 1.10.0</span>
+
+<span class="sd">    """</span>
+    <span class="n">length</span> <span class="o">=</span> <span class="n">cast</span><span class="p">(</span><span class="s1">'int'</span><span class="p">,</span> <span class="n">pkt</span><span class="p">[</span><span class="s1">'num_sources'</span><span class="p">])</span> <span class="o">*</span> <span class="mi">16</span>
+    <span class="k">if</span> <span class="n">config</span><span class="o">.</span><span class="n">MIMIC</span> <span class="o">==</span> <span class="s1">'scapy'</span><span class="p">:</span>
+        <span class="k">return</span> <span class="nb">min</span><span class="p">(</span><span class="n">length</span><span class="p">,</span> <span class="n">_scapy_octets_left</span><span class="p">(</span><span class="n">pkt</span><span class="p">,</span> <span class="s1">'records'</span><span class="p">)</span> <span class="o">//</span> <span class="mi">16</span> <span class="o">*</span> <span class="mi">16</span><span class="p">)</span>
+    <span class="c1"># NOTE: A record whose fields ahead of the sources overrun the message is no count past it (#3433).</span>
+    <span class="k">if</span> <span class="n">_message_held</span><span class="p">(</span><span class="n">pkt</span><span class="p">)</span> <span class="ow">and</span> <span class="s1">'__short_read__'</span> <span class="ow">not</span> <span class="ow">in</span> <span class="n">pkt</span><span class="p">:</span>
+        <span class="k">return</span> <span class="nb">min</span><span class="p">(</span><span class="n">length</span><span class="p">,</span> <span class="nb">max</span><span class="p">(</span><span class="n">cast</span><span class="p">(</span><span class="s1">'int'</span><span class="p">,</span> <span class="n">pkt</span><span class="p">[</span><span class="s1">'__length__'</span><span class="p">]),</span> <span class="mi">0</span><span class="p">)</span> <span class="o">//</span> <span class="mi">16</span> <span class="o">*</span> <span class="mi">16</span><span class="p">)</span>
+    <span class="k">return</span> <span class="n">length</span></div>
+
+
+
+<div class="viewcode-block" id="mldv2_aux_data_length">
+<a class="viewcode-back" href="../../../../../pcapkit/protocols/internet/icmpv6.html#pcapkit.protocols.internet.icmpv6.schema.mldv2_aux_data_length">[docs]</a>
+<span class="k">def</span><span class="w"> </span><span class="nf">mldv2_aux_data_length</span><span class="p">(</span><span class="n">pkt</span><span class="p">:</span> <span class="s1">'dict[str, Any]'</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="s1">'int'</span><span class="p">:</span>
+<span class="w">    </span><span class="sd">"""Length of :attr:`MulticastAddressRecord.aux_data`.</span>
+
+<span class="sd">    Args:</span>
+<span class="sd">        pkt: Packet data.</span>
+
+<span class="sd">    Returns:</span>
+<span class="sd">        4 octets for each 32-bit word of the Aux Data Len</span>
+<span class="sd">        (:rfc:`9777#section-5.2.7`). Inside a frame whose lengths end the</span>
+<span class="sd">        message within the data, of a record whose sources it holds, those of</span>
+<span class="sd">        them the message holds: Auxiliary Data past the message is no cut, and</span>
+<span class="sd">        :meth:`~pcapkit.protocols.internet.icmpv6.protocol.ICMPv6._read_data_type_mldv2_report`</span>
+<span class="sd">        reports it (:issue:`3444`). Where :func:`mldv2_record_source_length`</span>
+<span class="sd">        read whole addresses, fewer than counted, the octets the message has</span>
+<span class="sd">        left, which :meth:`MLDv2Report.post_process` gives to</span>
+<span class="sd">        :attr:`MLDv2Report.data`, so that no record is read from them: all of</span>
+<span class="sd">        them, as the message ends before the Auxiliary Data (:issue:`3433`),</span>
+<span class="sd">        and under :data:`~pcapkit.utilities.config.MIMIC` ``'scapy'`` those past</span>
+<span class="sd">        the Aux Data Len's (:issue:`3414`). On packing, but under ``'scapy'``,</span>
+<span class="sd">        the ``aux_data`` given, up to the Aux Data Len's, with no zeros filled</span>
+<span class="sd">        out past it: a fresh construction has filled it out, and refused</span>
+<span class="sd">        octets past it, see</span>
+<span class="sd">        :meth:`ICMPv6._make_address_record</span>
+<span class="sd">        &lt;pcapkit.protocols.internet.icmpv6.protocol.ICMPv6._make_address_record&gt;`,</span>
+<span class="sd">        and a rebuild writes the octets read (:issue:`3444`).</span>
+
+<span class="sd">        Under ``'scapy'``, the octets the Aux Data Len counts, as Scapy 2.8.0's</span>
+<span class="sd">        ``StrLenField`` reads ``ICMPv6MLDMultAddrRec``'s ``auxdata``, up to</span>
+<span class="sd">        those the message has left, so that one past it is no cut; on packing,</span>
+<span class="sd">        the ``aux_data`` given, as Scapy builds it (:issue:`3435`). Of a Report</span>
+<span class="sd">        the capture cuts inside the record's sources or Auxiliary Data, up to</span>
+<span class="sd">        the octets captured, silently, as Scapy reads those as the whole</span>
+<span class="sd">        message (:issue:`3436`).</span>
+
+<span class="sd">    .. versionadded:: 1.10.0</span>
+
+<span class="sd">    """</span>
+    <span class="n">scapy</span> <span class="o">=</span> <span class="n">config</span><span class="o">.</span><span class="n">MIMIC</span> <span class="o">==</span> <span class="s1">'scapy'</span>
+    <span class="c1"># NOTE: Scapy 2.8.0 counts the Aux Data Len in octets (#3435).</span>
+    <span class="n">length</span> <span class="o">=</span> <span class="n">cast</span><span class="p">(</span><span class="s1">'int'</span><span class="p">,</span> <span class="n">pkt</span><span class="p">[</span><span class="s1">'aux_data_len'</span><span class="p">])</span> <span class="o">*</span> <span class="p">(</span><span class="mi">1</span> <span class="k">if</span> <span class="n">scapy</span> <span class="k">else</span> <span class="mi">4</span><span class="p">)</span>
+    <span class="n">short</span> <span class="o">=</span> <span class="nb">len</span><span class="p">(</span><span class="n">pkt</span><span class="p">[</span><span class="s1">'sources'</span><span class="p">])</span> <span class="o">&lt;</span> <span class="n">cast</span><span class="p">(</span><span class="s1">'int'</span><span class="p">,</span> <span class="n">pkt</span><span class="p">[</span><span class="s1">'num_sources'</span><span class="p">])</span>
+    <span class="c1"># NOTE: On the packing path ``aux_data`` is already in ``pkt``, and a construction has filled it out (#3444).</span>
+    <span class="k">if</span> <span class="s1">'aux_data'</span> <span class="ow">in</span> <span class="n">pkt</span><span class="p">:</span>
+        <span class="k">return</span> <span class="nb">len</span><span class="p">(</span><span class="n">pkt</span><span class="p">[</span><span class="s1">'aux_data'</span><span class="p">])</span> <span class="k">if</span> <span class="n">scapy</span> <span class="k">else</span> <span class="nb">min</span><span class="p">(</span><span class="n">length</span><span class="p">,</span> <span class="nb">len</span><span class="p">(</span><span class="n">pkt</span><span class="p">[</span><span class="s1">'aux_data'</span><span class="p">]))</span>
+    <span class="n">left</span> <span class="o">=</span> <span class="n">_scapy_octets_left</span><span class="p">(</span><span class="n">pkt</span><span class="p">,</span> <span class="s1">'records'</span><span class="p">)</span> <span class="k">if</span> <span class="n">scapy</span> <span class="k">else</span> <span class="nb">max</span><span class="p">(</span><span class="n">cast</span><span class="p">(</span><span class="s1">'int'</span><span class="p">,</span> <span class="n">pkt</span><span class="p">[</span><span class="s1">'__length__'</span><span class="p">]),</span> <span class="mi">0</span><span class="p">)</span>
+    <span class="k">if</span> <span class="ow">not</span> <span class="n">short</span> <span class="ow">or</span> <span class="s1">'__short_read__'</span> <span class="ow">in</span> <span class="n">pkt</span><span class="p">:</span>
+        <span class="c1"># NOTE: Scapy's ``StrLenField`` reads the octets the message holds, silently (#3435), as the others</span>
+        <span class="c1"># read those a message the data holds has (#3444); a list the data ends inside is a cut.</span>
+        <span class="n">held</span> <span class="o">=</span> <span class="n">scapy</span> <span class="ow">or</span> <span class="p">(</span><span class="s1">'__short_read__'</span> <span class="ow">not</span> <span class="ow">in</span> <span class="n">pkt</span> <span class="ow">and</span> <span class="n">_message_held</span><span class="p">(</span><span class="n">pkt</span><span class="p">))</span>
+        <span class="k">return</span> <span class="nb">min</span><span class="p">(</span><span class="n">length</span><span class="p">,</span> <span class="n">left</span><span class="p">)</span> <span class="k">if</span> <span class="n">held</span> <span class="k">else</span> <span class="n">length</span>
+    <span class="k">return</span> <span class="n">left</span> <span class="k">if</span> <span class="n">scapy</span> <span class="ow">or</span> <span class="n">_message_held</span><span class="p">(</span><span class="n">pkt</span><span class="p">)</span> <span class="k">else</span> <span class="n">length</span></div>
+
+
+
+<span class="k">def</span><span class="w"> </span><span class="nf">_message_held</span><span class="p">(</span><span class="n">pkt</span><span class="p">:</span> <span class="s1">'dict[str, Any]'</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="s1">'bool'</span><span class="p">:</span>
+<span class="w">    </span><span class="sd">"""Whether the data holds the whole MLDv2 message a source list is read in.</span>
+
+<span class="sd">    Args:</span>
+<span class="sd">        pkt: Packet data of the schema holding the list.</span>
+
+<span class="sd">    Returns:</span>
+<span class="sd">        Whether it is read inside a frame, whose lengths say where the message</span>
+<span class="sd">        ends, and the enclosing Query or Report recorded no cut where the data</span>
+<span class="sd">        ends inside the message (:issue:`3418`, :issue:`3433`).</span>
+
+<span class="sd">    """</span>
+    <span class="k">return</span> <span class="n">frame_depth</span><span class="o">.</span><span class="n">get</span><span class="p">()</span> <span class="o">&gt;</span> <span class="mi">0</span> <span class="ow">and</span> <span class="s1">'__short_read__'</span> <span class="ow">not</span> <span class="ow">in</span> <span class="n">pkt</span><span class="o">.</span><span class="n">get</span><span class="p">(</span><span class="s1">'__packet__'</span><span class="p">,</span> <span class="p">{})</span>
+
+
+<span class="k">def</span><span class="w"> </span><span class="nf">_scapy_octets_left</span><span class="p">(</span><span class="n">pkt</span><span class="p">:</span> <span class="s1">'dict[str, Any]'</span><span class="p">,</span> <span class="n">name</span><span class="p">:</span> <span class="s1">'str'</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="s1">'int'</span><span class="p">:</span>
+<span class="w">    </span><span class="sd">"""Octets an MLDv2 or ND message has left under :data:`~pcapkit.utilities.config.MIMIC` ``'scapy'``.</span>
+
+<span class="sd">    Args:</span>
+<span class="sd">        pkt: Packet data of the schema a list is read in, whose</span>
+<span class="sd">            ``__packet__`` is the schema reading it in the field ``name``.</span>
+<span class="sd">        name: That field: a Query's ``ext``, a Report's ``records``, or, for</span>
+<span class="sd">            an ND option, the ICMPv6 header's ``data``.</span>
+
+<span class="sd">    Returns:</span>
+<span class="sd">        The octets the message has left, ``__length__``, at least none. Where</span>
+<span class="sd">        the capture cuts ``name`` short of the message its frame declares, past</span>
+<span class="sd">        the fields ahead of the list, those of them the data holds, as Scapy</span>
+<span class="sd">        2.8.0 reads the octets captured as the whole message: a list or</span>
+<span class="sd">        Auxiliary Data the capture cuts reads as one the message ends inside,</span>
+<span class="sd">        silently (:issue:`3436`, :issue:`3450`). A cut ahead of the list stays</span>
+<span class="sd">        the short read's.</span>
+
+<span class="sd">    """</span>
+    <span class="k">return</span> <span class="n">_scapy_octets_held</span><span class="p">(</span><span class="n">cast</span><span class="p">(</span><span class="s1">'dict[str, Any]'</span><span class="p">,</span> <span class="n">pkt</span><span class="o">.</span><span class="n">get</span><span class="p">(</span><span class="s1">'__packet__'</span><span class="p">)</span> <span class="ow">or</span> <span class="p">{}),</span> <span class="n">name</span><span class="p">,</span>
+                              <span class="n">cast</span><span class="p">(</span><span class="s1">'int'</span><span class="p">,</span> <span class="n">pkt</span><span class="p">[</span><span class="s1">'__length__'</span><span class="p">]))</span>
+
+
+<span class="k">def</span><span class="w"> </span><span class="nf">_scapy_octets_held</span><span class="p">(</span><span class="n">packet</span><span class="p">:</span> <span class="s1">'dict[str, Any]'</span><span class="p">,</span> <span class="n">name</span><span class="p">:</span> <span class="s1">'str'</span><span class="p">,</span> <span class="n">left</span><span class="p">:</span> <span class="s1">'int'</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="s1">'int'</span><span class="p">:</span>
+<span class="w">    </span><span class="sd">"""Octets of ``left`` that the data holds under :data:`~pcapkit.utilities.config.MIMIC` ``'scapy'``.</span>
+
+<span class="sd">    Args:</span>
+<span class="sd">        packet: Packet data of the schema whose field ``name`` is being read.</span>
+<span class="sd">        name: That field, which reads the ``__length__`` octets ``packet`` had</span>
+<span class="sd">            left.</span>
+<span class="sd">        left: Octets of ``name`` left to read, to the message's end.</span>
+
+<span class="sd">    Returns:</span>
+<span class="sd">        ``left``, at least none. Where the capture cuts ``name`` short of the</span>
+<span class="sd">        message its frame declares, past the octets of it read so far, those</span>
+<span class="sd">        of them the data holds, as Scapy 2.8.0's ``IPv6.extract_padding``</span>
+<span class="sd">        gives it the octets captured as the whole message (:issue:`3436`,</span>
+<span class="sd">        :issue:`3471`).</span>
+
+<span class="sd">    """</span>
+    <span class="n">record</span> <span class="o">=</span> <span class="n">packet</span><span class="o">.</span><span class="n">get</span><span class="p">(</span><span class="s1">'__short_read__'</span><span class="p">)</span>  <span class="c1"># type: Optional[tuple[str, int]]</span>
+    <span class="k">if</span> <span class="n">record</span> <span class="ow">is</span> <span class="ow">not</span> <span class="kc">None</span> <span class="ow">and</span> <span class="n">record</span><span class="p">[</span><span class="mi">0</span><span class="p">]</span> <span class="o">==</span> <span class="n">name</span><span class="p">:</span>
+        <span class="c1"># NOTE: ``name`` is the ``__length__`` octets ``packet`` had left, ``record[1]`` of them held (#3436).</span>
+        <span class="n">held</span> <span class="o">=</span> <span class="n">left</span> <span class="o">-</span> <span class="p">(</span><span class="n">cast</span><span class="p">(</span><span class="s1">'int'</span><span class="p">,</span> <span class="n">packet</span><span class="p">[</span><span class="s1">'__length__'</span><span class="p">])</span> <span class="o">-</span> <span class="n">record</span><span class="p">[</span><span class="mi">1</span><span class="p">])</span>
+        <span class="k">if</span> <span class="n">held</span> <span class="o">&gt;=</span> <span class="mi">0</span><span class="p">:</span>
+            <span class="k">return</span> <span class="n">held</span>
+    <span class="k">return</span> <span class="nb">max</span><span class="p">(</span><span class="n">left</span><span class="p">,</span> <span class="mi">0</span><span class="p">)</span>
+
+
+<span class="k">def</span><span class="w"> </span><span class="nf">_capture_cut</span><span class="p">(</span><span class="n">pkt</span><span class="p">:</span> <span class="s1">'dict[str, Any]'</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="s1">'bool'</span><span class="p">:</span>
+<span class="w">    </span><span class="sd">"""Whether the capture cuts short the ICMPv6 message an ND option is read in.</span>
+
+<span class="sd">    Args:</span>
+<span class="sd">        pkt: Option unpacked so far.</span>
+
+<span class="sd">    Returns:</span>
+<span class="sd">        Whether the ICMPv6 header recorded a short read of its message body,</span>
+<span class="sd">        the data ending before the length its frame declares (:issue:`3417`).</span>
+
+<span class="sd">    """</span>
+    <span class="k">return</span> <span class="s1">'__short_read__'</span> <span class="ow">in</span> <span class="p">(</span><span class="n">pkt</span><span class="o">.</span><span class="n">get</span><span class="p">(</span><span class="s1">'__packet__'</span><span class="p">)</span> <span class="ow">or</span> <span class="p">{})</span>
+
+
+<span class="k">def</span><span class="w"> </span><span class="nf">_scapy_capture_cut</span><span class="p">(</span><span class="n">pkt</span><span class="p">:</span> <span class="s1">'dict[str, Any]'</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="s1">'bool'</span><span class="p">:</span>
+<span class="w">    </span><span class="sd">"""Whether an ND option reads a message the capture cuts as Scapy 2.8.0 reads the octets captured.</span>
+
+<span class="sd">    Args:</span>
+<span class="sd">        pkt: Option unpacked so far, or the packet data it is unpacked with.</span>
+
+<span class="sd">    Returns:</span>
+<span class="sd">        Whether :data:`~pcapkit.utilities.config.MIMIC` is ``'scapy'`` and the</span>
+<span class="sd">        capture cuts the message, as :func:`_capture_cut` tells, while</span>
+<span class="sd">        :data:`~pcapkit.utilities.contextvars.scapy_reads_captured` holds:</span>
+<span class="sd">        ``IPv6.extract_padding`` gives Scapy those octets alone as the message</span>
+<span class="sd">        (:issue:`3450`).</span>
+
+<span class="sd">    """</span>
+    <span class="k">return</span> <span class="n">config</span><span class="o">.</span><span class="n">MIMIC</span> <span class="o">==</span> <span class="s1">'scapy'</span> <span class="ow">and</span> <span class="n">_capture_cut</span><span class="p">(</span><span class="n">pkt</span><span class="p">)</span> <span class="ow">and</span> <span class="n">scapy_reads_captured</span><span class="o">.</span><span class="n">get</span><span class="p">()</span>
+
+
+<span class="k">def</span><span class="w"> </span><span class="nf">_wireshark_additional_data</span><span class="p">(</span><span class="n">data</span><span class="p">:</span> <span class="s1">'bytes'</span><span class="p">,</span> <span class="n">count</span><span class="p">:</span> <span class="s1">'int'</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="s1">'int'</span><span class="p">:</span>
+<span class="w">    </span><span class="sd">"""Octets of an MLDv2 Report's Additional Data that Wireshark reads a record past the end of.</span>
+
+<span class="sd">    Args:</span>
+<span class="sd">        data: Octets of a Report the data holds whole, past the 8 ahead of</span>
+<span class="sd">            its records: the records and the Additional Data</span>
+<span class="sd">            (:rfc:`9777#section-5.2.12`).</span>
+<span class="sd">        count: Number of Records.</span>
+
+<span class="sd">    Returns:</span>
+<span class="sd">        The octets past the ``count`` records ``dissect_mldrv2`` reads, as it</span>
+<span class="sd">        reads records on to the end of the message whatever Number of Records</span>
+<span class="sd">        counts, where a field of one past them runs past ``data``, ending the</span>
+<span class="sd">        frame "Malformed Packet"; otherwise ``-1`` (:issue:`3434`).</span>
+
+<span class="sd">    """</span>
+    <span class="n">offset</span><span class="p">,</span> <span class="n">length</span><span class="p">,</span> <span class="n">index</span><span class="p">,</span> <span class="n">start</span> <span class="o">=</span> <span class="mi">0</span><span class="p">,</span> <span class="nb">len</span><span class="p">(</span><span class="n">data</span><span class="p">),</span> <span class="mi">0</span><span class="p">,</span> <span class="o">-</span><span class="mi">1</span>
+    <span class="k">while</span> <span class="n">offset</span> <span class="o">&lt;</span> <span class="n">length</span><span class="p">:</span>
+        <span class="k">if</span> <span class="n">index</span> <span class="o">==</span> <span class="n">count</span><span class="p">:</span>
+            <span class="n">start</span> <span class="o">=</span> <span class="n">offset</span>
+        <span class="c1"># NOTE: The 20 octets ahead of a record's sources (RFC 9777 section 5.2).</span>
+        <span class="n">end</span> <span class="o">=</span> <span class="n">offset</span> <span class="o">+</span> <span class="mi">20</span>
+        <span class="k">if</span> <span class="n">end</span> <span class="o">&lt;=</span> <span class="n">length</span><span class="p">:</span>
+            <span class="n">end</span> <span class="o">+=</span> <span class="mi">16</span> <span class="o">*</span> <span class="nb">int</span><span class="o">.</span><span class="n">from_bytes</span><span class="p">(</span><span class="n">data</span><span class="p">[</span><span class="n">offset</span> <span class="o">+</span> <span class="mi">2</span><span class="p">:</span><span class="n">offset</span> <span class="o">+</span> <span class="mi">4</span><span class="p">],</span> <span class="s1">'big'</span><span class="p">)</span> <span class="o">+</span> <span class="mi">4</span> <span class="o">*</span> <span class="n">data</span><span class="p">[</span><span class="n">offset</span> <span class="o">+</span> <span class="mi">1</span><span class="p">]</span>
+        <span class="k">if</span> <span class="n">end</span> <span class="o">&gt;</span> <span class="n">length</span><span class="p">:</span>
+            <span class="k">return</span> <span class="n">length</span> <span class="o">-</span> <span class="n">start</span> <span class="k">if</span> <span class="n">index</span> <span class="o">&gt;=</span> <span class="n">count</span> <span class="k">else</span> <span class="o">-</span><span class="mi">1</span>
+        <span class="n">offset</span><span class="p">,</span> <span class="n">index</span> <span class="o">=</span> <span class="n">end</span><span class="p">,</span> <span class="n">index</span> <span class="o">+</span> <span class="mi">1</span>
+    <span class="k">return</span> <span class="o">-</span><span class="mi">1</span>
+
+
+<span class="k">def</span><span class="w"> </span><span class="nf">_mldv2_record_overrun</span><span class="p">(</span><span class="n">data</span><span class="p">:</span> <span class="s1">'bytes'</span><span class="p">,</span> <span class="n">count</span><span class="p">:</span> <span class="s1">'int'</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="s1">'tuple[str, int, int]'</span><span class="p">:</span>
+<span class="w">    </span><span class="sd">"""Where the first of an MLDv2 Report's records that ``data`` does not hold whole runs past it.</span>
+
+<span class="sd">    Args:</span>
+<span class="sd">        data: Octets of a Report past the 8 ahead of its records, as the data</span>
+<span class="sd">            holds them.</span>
+<span class="sd">        count: Number of Records.</span>
+
+<span class="sd">    Returns:</span>
+<span class="sd">        The count the field ``data`` ends inside answers to, ``''`` where it</span>
+<span class="sd">        holds the ``count`` records whole (:rfc:`9777#section-5.2`):</span>
+<span class="sd">        ``'num_records'`` for one of a record's 20 octets ahead of its sources,</span>
+<span class="sd">        ``'num_sources'`` for a source, and ``'aux_data_len'`` for its</span>
+<span class="sd">        Auxiliary Data; the octet that record starts at; and the octet past</span>
+<span class="sd">        that field, as ``dissect_mldrv2`` reads Record Type, Aux Data Len,</span>
+<span class="sd">        Number of Sources, Multicast Address and each source in turn and the</span>
+<span class="sd">        Auxiliary Data whole (:issue:`3444`).</span>
+
+<span class="sd">    """</span>
+    <span class="n">offset</span><span class="p">,</span> <span class="n">length</span> <span class="o">=</span> <span class="mi">0</span><span class="p">,</span> <span class="nb">len</span><span class="p">(</span><span class="n">data</span><span class="p">)</span>
+    <span class="k">for</span> <span class="n">_</span> <span class="ow">in</span> <span class="nb">range</span><span class="p">(</span><span class="n">count</span><span class="p">):</span>
+        <span class="k">if</span> <span class="n">offset</span> <span class="o">+</span> <span class="mi">20</span> <span class="o">&gt;</span> <span class="n">length</span><span class="p">:</span>
+            <span class="c1"># NOTE: Record Type, Aux Data Len, Number of Sources and Multicast Address end 1, 2, 4 and 20 octets in.</span>
+            <span class="k">return</span> <span class="s1">'num_records'</span><span class="p">,</span> <span class="n">offset</span><span class="p">,</span> <span class="n">offset</span> <span class="o">+</span> <span class="nb">next</span><span class="p">(</span><span class="n">end</span> <span class="k">for</span> <span class="n">end</span> <span class="ow">in</span> <span class="p">(</span><span class="mi">1</span><span class="p">,</span> <span class="mi">2</span><span class="p">,</span> <span class="mi">4</span><span class="p">,</span> <span class="mi">20</span><span class="p">)</span> <span class="k">if</span> <span class="n">offset</span> <span class="o">+</span> <span class="n">end</span> <span class="o">&gt;</span> <span class="n">length</span><span class="p">)</span>
+        <span class="n">sources</span> <span class="o">=</span> <span class="nb">int</span><span class="o">.</span><span class="n">from_bytes</span><span class="p">(</span><span class="n">data</span><span class="p">[</span><span class="n">offset</span> <span class="o">+</span> <span class="mi">2</span><span class="p">:</span><span class="n">offset</span> <span class="o">+</span> <span class="mi">4</span><span class="p">],</span> <span class="s1">'big'</span><span class="p">)</span>
+        <span class="k">if</span> <span class="n">offset</span> <span class="o">+</span> <span class="mi">20</span> <span class="o">+</span> <span class="mi">16</span> <span class="o">*</span> <span class="n">sources</span> <span class="o">&gt;</span> <span class="n">length</span><span class="p">:</span>
+            <span class="k">return</span> <span class="s1">'num_sources'</span><span class="p">,</span> <span class="n">offset</span><span class="p">,</span> <span class="n">offset</span> <span class="o">+</span> <span class="mi">20</span> <span class="o">+</span> <span class="p">((</span><span class="n">length</span> <span class="o">-</span> <span class="n">offset</span> <span class="o">-</span> <span class="mi">20</span><span class="p">)</span> <span class="o">//</span> <span class="mi">16</span> <span class="o">+</span> <span class="mi">1</span><span class="p">)</span> <span class="o">*</span> <span class="mi">16</span>
+        <span class="n">end</span> <span class="o">=</span> <span class="n">offset</span> <span class="o">+</span> <span class="mi">20</span> <span class="o">+</span> <span class="mi">16</span> <span class="o">*</span> <span class="n">sources</span> <span class="o">+</span> <span class="mi">4</span> <span class="o">*</span> <span class="n">data</span><span class="p">[</span><span class="n">offset</span> <span class="o">+</span> <span class="mi">1</span><span class="p">]</span>
+        <span class="k">if</span> <span class="n">end</span> <span class="o">&gt;</span> <span class="n">length</span><span class="p">:</span>
+            <span class="k">return</span> <span class="s1">'aux_data_len'</span><span class="p">,</span> <span class="n">offset</span><span class="p">,</span> <span class="n">end</span>
+        <span class="n">offset</span> <span class="o">=</span> <span class="n">end</span>
+    <span class="k">return</span> <span class="s1">''</span><span class="p">,</span> <span class="n">offset</span><span class="p">,</span> <span class="n">offset</span>
+
+
 <div class="viewcode-block" id="nd_option_length">
 <a class="viewcode-back" href="../../../../../pcapkit/protocols/internet/icmpv6.html#pcapkit.protocols.internet.icmpv6.schema.nd_option_length">[docs]</a>
 <span class="k">def</span><span class="w"> </span><span class="nf">nd_option_length</span><span class="p">(</span><span class="n">pkt</span><span class="p">:</span> <span class="s1">'dict[str, Any]'</span><span class="p">,</span> <span class="n">offset</span><span class="p">:</span> <span class="s1">'int'</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="s1">'int'</span><span class="p">:</span>
@@ -873,15 +1197,148 @@
 <span class="sd">        offset: Octets of the option ahead of the field sized.</span>
 
 <span class="sd">    Returns:</span>
-<span class="sd">        ``Length * 8 - offset``, or ``0`` for a Length too small to reach past</span>
-<span class="sd">        ``offset``, an option</span>
-<span class="sd">        :meth:`~pcapkit.protocols.internet.icmpv6.protocol.ICMPv6._read_nd_options`</span>
-<span class="sd">        refuses.</span>
+<span class="sd">        ``Length * 8 - offset``, or ``0`` for a Length of zero, which the</span>
+<span class="sd">        option list refuses (:rfc:`4861#section-4.6`).</span>
 
 <span class="sd">    .. versionadded:: 1.9.0</span>
 
 <span class="sd">    """</span>
     <span class="k">return</span> <span class="nb">max</span><span class="p">(</span><span class="n">pkt</span><span class="p">[</span><span class="s1">'length'</span><span class="p">]</span> <span class="o">*</span> <span class="mi">8</span> <span class="o">-</span> <span class="n">offset</span><span class="p">,</span> <span class="mi">0</span><span class="p">)</span></div>
+
+
+
+<div class="viewcode-block" id="nd_option_octets">
+<a class="viewcode-back" href="../../../../../pcapkit/protocols/internet/icmpv6.html#pcapkit.protocols.internet.icmpv6.schema.nd_option_octets">[docs]</a>
+<span class="k">def</span><span class="w"> </span><span class="nf">nd_option_octets</span><span class="p">(</span><span class="n">option</span><span class="p">:</span> <span class="s1">'NDOption'</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="s1">'int'</span><span class="p">:</span>
+<span class="w">    </span><span class="sd">"""Return the octets an ND option takes, as its Length declares them.</span>
+
+<span class="sd">    Args:</span>
+<span class="sd">        option: Option unpacked schema.</span>
+
+<span class="sd">    Returns:</span>
+<span class="sd">        Its ``length``, in units of 8 octets (:rfc:`4861#section-4.6`); the</span>
+<span class="sd">        :class:`~pcapkit.corekit.fields.collections.OptionField` of</span>
+<span class="sd">        :func:`nd_options` ends each option there (:issue:`3236`,</span>
+<span class="sd">        :issue:`3258`).</span>
+
+<span class="sd">    .. versionadded:: 1.10.0</span>
+
+<span class="sd">    """</span>
+    <span class="k">return</span> <span class="n">cast</span><span class="p">(</span><span class="s1">'int'</span><span class="p">,</span> <span class="n">option</span><span class="o">.</span><span class="n">length</span><span class="p">)</span> <span class="o">*</span> <span class="mi">8</span></div>
+
+
+
+<div class="viewcode-block" id="nd_option_length_mimic">
+<a class="viewcode-back" href="../../../../../pcapkit/protocols/internet/icmpv6.html#pcapkit.protocols.internet.icmpv6.schema.nd_option_length_mimic">[docs]</a>
+<span class="k">def</span><span class="w"> </span><span class="nf">nd_option_length_mimic</span><span class="p">(</span><span class="n">engine</span><span class="p">:</span> <span class="s1">'str'</span><span class="p">,</span> <span class="n">option</span><span class="p">:</span> <span class="s1">'NDOption'</span><span class="p">,</span> <span class="n">mismatch</span><span class="p">:</span> <span class="s1">'LengthMismatch'</span><span class="p">,</span>
+                           <span class="p">)</span> <span class="o">-&gt;</span> <span class="s1">'Optional[Literal["accept", "fields", "refuse"]]'</span><span class="p">:</span>
+<span class="w">    </span><span class="sd">"""Return what an engine does with an ND option whose Length disagrees with its fields.</span>
+
+<span class="sd">    Args:</span>
+<span class="sd">        engine: The engine :data:`~pcapkit.utilities.config.MIMIC` names.</span>
+<span class="sd">        option: Option unpacked schema, by its fields.</span>
+<span class="sd">        mismatch: How its Length disagrees with them.</span>
+
+<span class="sd">    Returns:</span>
+<span class="sd">        How :meth:`OptionField._mimic_length</span>
+<span class="sd">        &lt;pcapkit.corekit.fields.collections.OptionField._mimic_length&gt;` frames</span>
+<span class="sd">        and reports it, as :ref:`ICMPv6's Mimic Mode table &lt;mimic-mode-icmpv6&gt;`</span>
+<span class="sd">        lists for each engine: Wireshark flags octets a long one leaves, but</span>
+<span class="sd">        reads an even Length's RDNSS (:issue:`3417`) or Source or Target</span>
+<span class="sd">        Address List option (:issue:`3416`) on to the end of the address it</span>
+<span class="sd">        ends inside, refused past the message, and Scapy frames an option its</span>
+<span class="sd">        classes fix the fields of by them (:issue:`3296`), a Source or Target</span>
+<span class="sd">        Link-Layer Address option's among them, as</span>
+<span class="sd">        :func:`link_layer_address_length` reads it (:issue:`3415`), whether or</span>
+<span class="sd">        not they run past the message (:issue:`3517`), and an RDNSS option</span>
+<span class="sd">        (:issue:`3407`) or an Address List option (:issue:`3416`) of an even</span>
+<span class="sd">        Length by its whole addresses, where the area holds them.</span>
+
+<span class="sd">    .. versionadded:: 1.10.0</span>
+
+<span class="sd">    """</span>
+    <span class="n">listed</span> <span class="o">=</span> <span class="n">mismatch</span><span class="o">.</span><span class="n">declared</span> <span class="o">&gt;</span> <span class="n">mismatch</span><span class="o">.</span><span class="n">fields</span> <span class="ow">and</span> <span class="n">option</span><span class="o">.</span><span class="n">type</span> <span class="ow">in</span> <span class="p">(</span>
+        <span class="n">Enum_NDOption</span><span class="o">.</span><span class="n">Recursive_DNS_Server_Option</span><span class="p">,</span> <span class="n">Enum_NDOption</span><span class="o">.</span><span class="n">Source_Address_List</span><span class="p">,</span>
+        <span class="n">Enum_NDOption</span><span class="o">.</span><span class="n">Target_Address_List</span><span class="p">,</span>
+    <span class="p">)</span>
+    <span class="k">if</span> <span class="n">engine</span> <span class="o">==</span> <span class="s1">'wireshark'</span><span class="p">:</span>
+        <span class="k">if</span> <span class="n">mismatch</span><span class="o">.</span><span class="n">past</span><span class="p">:</span>
+            <span class="k">return</span> <span class="s1">'refuse'</span>
+        <span class="k">if</span> <span class="n">listed</span><span class="p">:</span>
+            <span class="c1"># NOTE: dissect_icmpv6_nd_opt reads 16 octets from the last 8 an even Length holds (#3416, #3417).</span>
+            <span class="k">return</span> <span class="s1">'refuse'</span> <span class="k">if</span> <span class="n">mismatch</span><span class="o">.</span><span class="n">declared</span> <span class="o">+</span> <span class="mi">8</span> <span class="o">&gt;</span> <span class="n">mismatch</span><span class="o">.</span><span class="n">left</span> <span class="k">else</span> <span class="s1">'accept'</span>
+        <span class="k">if</span> <span class="n">mismatch</span><span class="o">.</span><span class="n">fields</span> <span class="o">&gt;</span> <span class="n">mismatch</span><span class="o">.</span><span class="n">declared</span><span class="p">:</span>
+            <span class="k">return</span> <span class="s1">'accept'</span>
+        <span class="k">return</span> <span class="kc">None</span>
+    <span class="k">if</span> <span class="n">engine</span> <span class="o">==</span> <span class="s1">'scapy'</span><span class="p">:</span>
+        <span class="n">fixed</span> <span class="o">=</span> <span class="n">option</span><span class="o">.</span><span class="n">type</span> <span class="ow">in</span> <span class="p">(</span>
+            <span class="n">Enum_NDOption</span><span class="o">.</span><span class="n">Source_Link_layer_Address</span><span class="p">,</span> <span class="n">Enum_NDOption</span><span class="o">.</span><span class="n">Target_Link_layer_Address</span><span class="p">,</span>
+            <span class="n">Enum_NDOption</span><span class="o">.</span><span class="n">Prefix_Information</span><span class="p">,</span> <span class="n">Enum_NDOption</span><span class="o">.</span><span class="n">MTU</span><span class="p">,</span> <span class="n">Enum_NDOption</span><span class="o">.</span><span class="n">Advertisement_Interval_Option</span><span class="p">,</span>
+            <span class="n">Enum_NDOption</span><span class="o">.</span><span class="n">Home_Agent_Information_Option</span><span class="p">,</span> <span class="n">Enum_NDOption</span><span class="o">.</span><span class="n">PREF64_option</span><span class="p">,</span>
+        <span class="p">)</span>
+        <span class="c1"># NOTE: Scapy 2.8.0's IP6ListField reads whole addresses and leaves the rest to the next option (#3407);</span>
+        <span class="c1"># its classes' fixed fields are read whatever follows, so octets declared past a capture decide nothing (#3517).</span>
+        <span class="k">return</span> <span class="s1">'fields'</span> <span class="k">if</span> <span class="n">fixed</span> <span class="ow">or</span> <span class="n">listed</span> <span class="ow">and</span> <span class="n">mismatch</span><span class="o">.</span><span class="n">fields</span> <span class="o">&lt;=</span> <span class="n">mismatch</span><span class="o">.</span><span class="n">left</span> <span class="k">else</span> <span class="s1">'accept'</span>
+    <span class="k">return</span> <span class="kc">None</span></div>
+
+
+
+<div class="viewcode-block" id="link_layer_address_length">
+<a class="viewcode-back" href="../../../../../pcapkit/protocols/internet/icmpv6.html#pcapkit.protocols.internet.icmpv6.schema.link_layer_address_length">[docs]</a>
+<span class="k">def</span><span class="w"> </span><span class="nf">link_layer_address_length</span><span class="p">(</span><span class="n">pkt</span><span class="p">:</span> <span class="s1">'dict[str, Any]'</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="s1">'int'</span><span class="p">:</span>
+<span class="w">    </span><span class="sd">"""Length of :attr:`LinkLayerAddressOption.link_layer_address`.</span>
+
+<span class="sd">    Args:</span>
+<span class="sd">        pkt: Option unpacked so far.</span>
+
+<span class="sd">    Returns:</span>
+<span class="sd">        The octets its Length declares past the Type and Length, as</span>
+<span class="sd">        :func:`nd_option_length` gives them (:rfc:`4861#section-4.6.1`). Under</span>
+<span class="sd">        :data:`~pcapkit.utilities.config.MIMIC` ``'scapy'``, six whatever the</span>
+<span class="sd">        Length, as Scapy 2.8.0's ``ICMPv6NDOptSrcLLAddr`` and</span>
+<span class="sd">        ``ICMPv6NDOptDstLLAddr`` read a ``SourceMACField``, the octets past</span>
+<span class="sd">        them read as the next option, as :func:`nd_option_length_mimic` has it</span>
+<span class="sd">        (:issue:`3415`).</span>
+
+<span class="sd">    .. versionadded:: 1.10.0</span>
+
+<span class="sd">    """</span>
+    <span class="k">if</span> <span class="n">config</span><span class="o">.</span><span class="n">MIMIC</span> <span class="o">==</span> <span class="s1">'scapy'</span><span class="p">:</span>
+        <span class="k">return</span> <span class="mi">6</span>
+    <span class="k">return</span> <span class="n">nd_option_length</span><span class="p">(</span><span class="n">pkt</span><span class="p">,</span> <span class="mi">2</span><span class="p">)</span></div>
+
+
+
+<div class="viewcode-block" id="address_list_length">
+<a class="viewcode-back" href="../../../../../pcapkit/protocols/internet/icmpv6.html#pcapkit.protocols.internet.icmpv6.schema.address_list_length">[docs]</a>
+<span class="k">def</span><span class="w"> </span><span class="nf">address_list_length</span><span class="p">(</span><span class="n">pkt</span><span class="p">:</span> <span class="s1">'dict[str, Any]'</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="s1">'int'</span><span class="p">:</span>
+<span class="w">    </span><span class="sd">"""Length of :attr:`AddressListOption.addresses`.</span>
+
+<span class="sd">    Args:</span>
+<span class="sd">        pkt: Option unpacked so far.</span>
+
+<span class="sd">    Returns:</span>
+<span class="sd">        16 octets for each of the ``(Length - 1) / 2`` addresses</span>
+<span class="sd">        (:rfc:`3122#section-3.1`). An even Length leaves the octets of half an</span>
+<span class="sd">        address, which the option list reports, or reads as the next option</span>
+<span class="sd">        under :data:`~pcapkit.utilities.config.MIMIC` ``'scapy'``, as</span>
+<span class="sd">        :func:`nd_option_length_mimic` has it. Under ``'scapy'``, at most</span>
+<span class="sd">        those of the whole addresses the message holds, as Scapy 2.8.0's</span>
+<span class="sd">        ``IP6ListField.getfield`` reads ``ICMPv6NDOptSrcAddrList``'s and</span>
+<span class="sd">        ``ICMPv6NDOptTgtAddrList``'s, the rest read as the next option too</span>
+<span class="sd">        (:issue:`3417`), and of a message the capture cuts inside or past the</span>
+<span class="sd">        list, those of the whole addresses captured, as Scapy reads the octets</span>
+<span class="sd">        captured as the whole message, unless pcapkit refuses those past them,</span>
+<span class="sd">        which reads as unset (:issue:`3450`); one it cuts ahead of the list</span>
+<span class="sd">        is the short read.</span>
+
+<span class="sd">    .. versionadded:: 1.10.0</span>
+
+<span class="sd">    """</span>
+    <span class="n">length</span> <span class="o">=</span> <span class="nb">max</span><span class="p">(</span><span class="n">cast</span><span class="p">(</span><span class="s1">'int'</span><span class="p">,</span> <span class="n">pkt</span><span class="p">[</span><span class="s1">'length'</span><span class="p">])</span> <span class="o">-</span> <span class="mi">1</span><span class="p">,</span> <span class="mi">0</span><span class="p">)</span> <span class="o">//</span> <span class="mi">2</span> <span class="o">*</span> <span class="mi">16</span>
+    <span class="k">if</span> <span class="n">config</span><span class="o">.</span><span class="n">MIMIC</span> <span class="o">==</span> <span class="s1">'scapy'</span><span class="p">:</span>
+        <span class="k">return</span> <span class="n">_scapy_address_length</span><span class="p">(</span><span class="n">pkt</span><span class="p">,</span> <span class="n">length</span><span class="p">)</span>
+    <span class="k">return</span> <span class="n">length</span></div>
 
 
 
@@ -895,15 +1352,56 @@
 
 <span class="sd">    Returns:</span>
 <span class="sd">        16 octets for each of the ``(Length - 1) / 2`` addresses</span>
-<span class="sd">        (:rfc:`8106#section-5.1`). A Length below 3 or even is one</span>
+<span class="sd">        (:rfc:`8106#section-5.1`). An even Length leaves the octets of half an</span>
+<span class="sd">        address, which the option list reports (:issue:`3258`), or reads as</span>
+<span class="sd">        the next option under :data:`~pcapkit.utilities.config.MIMIC`</span>
+<span class="sd">        ``'scapy'``, as :func:`nd_option_length_mimic` has it</span>
+<span class="sd">        (:issue:`3407`), and a Length of 1 is one</span>
 <span class="sd">        :meth:`~pcapkit.protocols.internet.icmpv6.protocol.ICMPv6._read_opt_rdnss`</span>
-<span class="sd">        refuses (:rfc:`8106#section-5.3.1`).</span>
+<span class="sd">        warns of (:rfc:`8106#section-5.3.1`) but under ``'wireshark'`` and</span>
+<span class="sd">        ``'scapy'``. Under ``'scapy'``, at most those of the whole addresses</span>
+<span class="sd">        the message holds, as Scapy 2.8.0's ``IP6ListField.getfield`` reads</span>
+<span class="sd">        ``ICMPv6NDOptRDNSS``'s, the rest read as the next option too</span>
+<span class="sd">        (:issue:`3417`), and of a message the capture cuts inside or past the</span>
+<span class="sd">        list, those of the whole addresses captured, as Scapy reads the octets</span>
+<span class="sd">        captured as the whole message, unless pcapkit refuses those past them,</span>
+<span class="sd">        which reads as unset (:issue:`3450`); one it cuts ahead of the list</span>
+<span class="sd">        is the short read.</span>
 
 <span class="sd">    .. versionadded:: 1.9.0</span>
 
 <span class="sd">    """</span>
-    <span class="k">return</span> <span class="nb">max</span><span class="p">(</span><span class="n">pkt</span><span class="p">[</span><span class="s1">'length'</span><span class="p">]</span> <span class="o">-</span> <span class="mi">1</span><span class="p">,</span> <span class="mi">0</span><span class="p">)</span> <span class="o">//</span> <span class="mi">2</span> <span class="o">*</span> <span class="mi">16</span></div>
+    <span class="n">length</span> <span class="o">=</span> <span class="nb">max</span><span class="p">(</span><span class="n">cast</span><span class="p">(</span><span class="s1">'int'</span><span class="p">,</span> <span class="n">pkt</span><span class="p">[</span><span class="s1">'length'</span><span class="p">])</span> <span class="o">-</span> <span class="mi">1</span><span class="p">,</span> <span class="mi">0</span><span class="p">)</span> <span class="o">//</span> <span class="mi">2</span> <span class="o">*</span> <span class="mi">16</span>
+    <span class="k">if</span> <span class="n">config</span><span class="o">.</span><span class="n">MIMIC</span> <span class="o">==</span> <span class="s1">'scapy'</span><span class="p">:</span>
+        <span class="k">return</span> <span class="n">_scapy_address_length</span><span class="p">(</span><span class="n">pkt</span><span class="p">,</span> <span class="n">length</span><span class="p">)</span>
+    <span class="k">return</span> <span class="n">length</span></div>
 
+
+
+<span class="k">def</span><span class="w"> </span><span class="nf">_scapy_address_length</span><span class="p">(</span><span class="n">pkt</span><span class="p">:</span> <span class="s1">'dict[str, Any]'</span><span class="p">,</span> <span class="n">length</span><span class="p">:</span> <span class="s1">'int'</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="s1">'int'</span><span class="p">:</span>
+<span class="w">    </span><span class="sd">"""Length of an ND option's address list under :data:`~pcapkit.utilities.config.MIMIC` ``'scapy'``.</span>
+
+<span class="sd">    Args:</span>
+<span class="sd">        pkt: Option unpacked so far: an RDNSS, Source Address List or Target</span>
+<span class="sd">            Address List option.</span>
+<span class="sd">        length: Octets of the addresses its Length declares.</span>
+
+<span class="sd">    Returns:</span>
+<span class="sd">        ``length``, at most the whole addresses of the octets</span>
+<span class="sd">        :func:`_scapy_octets_left` gives: those the message has left or, where</span>
+<span class="sd">        the capture cuts it inside or past the list, those captured, the rest</span>
+<span class="sd">        read as the next option, as Scapy 2.8.0 reads the octets captured</span>
+<span class="sd">        (:issue:`3450`); a cut in the option's fixed fields leaves the list no</span>
+<span class="sd">        octet captured, so its short read holds the addresses the Length</span>
+<span class="sd">        declares as zeros. ``length``, as unset, where ``ICMPv6.unpack`` reads</span>
+<span class="sd">        the message again since pcapkit refuses the octets past the whole</span>
+<span class="sd">        addresses captured, and where the option list reads a list whose</span>
+<span class="sd">        Length runs past the message to that Length (:issue:`3499`).</span>
+
+<span class="sd">    """</span>
+    <span class="k">if</span> <span class="n">_scapy_to_length</span><span class="o">.</span><span class="n">get</span><span class="p">()</span> <span class="ow">or</span> <span class="n">_capture_cut</span><span class="p">(</span><span class="n">pkt</span><span class="p">)</span> <span class="ow">and</span> <span class="ow">not</span> <span class="n">scapy_reads_captured</span><span class="o">.</span><span class="n">get</span><span class="p">():</span>
+        <span class="k">return</span> <span class="n">length</span>
+    <span class="k">return</span> <span class="nb">min</span><span class="p">(</span><span class="n">length</span><span class="p">,</span> <span class="n">_scapy_octets_left</span><span class="p">(</span><span class="n">pkt</span><span class="p">,</span> <span class="s1">'data'</span><span class="p">)</span> <span class="o">//</span> <span class="mi">16</span> <span class="o">*</span> <span class="mi">16</span><span class="p">)</span>
 
 
 <div class="viewcode-block" id="ICMPv6">
@@ -1054,9 +1552,10 @@
     <span class="n">qqic</span><span class="p">:</span> <span class="s1">'int'</span> <span class="o">=</span> <span class="n">UInt8Field</span><span class="p">()</span>
     <span class="c1">#: Number of source addresses.</span>
     <span class="n">num_sources</span><span class="p">:</span> <span class="s1">'int'</span> <span class="o">=</span> <span class="n">UInt16Field</span><span class="p">()</span>
-    <span class="c1">#: Source addresses (:rfc:`9777#section-5.1.11`).</span>
+    <span class="c1">#: Source addresses (:rfc:`9777#section-5.1.11`), see</span>
+    <span class="c1">#: :func:`mldv2_source_length`.</span>
     <span class="n">sources</span><span class="p">:</span> <span class="s1">'list[IPv6Address]'</span> <span class="o">=</span> <span class="n">ListField</span><span class="p">(</span>
-        <span class="n">length</span><span class="o">=</span><span class="k">lambda</span> <span class="n">pkt</span><span class="p">:</span> <span class="n">pkt</span><span class="p">[</span><span class="s1">'num_sources'</span><span class="p">]</span> <span class="o">*</span> <span class="mi">16</span><span class="p">,</span>
+        <span class="n">length</span><span class="o">=</span><span class="n">mldv2_source_length</span><span class="p">,</span>
         <span class="n">item_type</span><span class="o">=</span><span class="n">IPv6AddressField</span><span class="p">(),</span>
     <span class="p">)</span>
     <span class="c1">#: Additional data (:rfc:`9777#section-5.1.12`), empty for a conformant</span>
@@ -1140,24 +1639,33 @@
 
 <span class="sd">    .. versionadded:: 1.7.0</span>
 
+<span class="sd">    .. versionchanged:: 1.10.0</span>
+
+<span class="sd">       Inside a frame, :attr:`aux_data` past a message the data holds is the</span>
+<span class="sd">       octets it holds, where it read as a cut (:issue:`3444`).</span>
+
 <span class="sd">    """</span>
 
     <span class="c1">#: Record type (:rfc:`9777#section-5.2.13`).</span>
     <span class="n">record_type</span><span class="p">:</span> <span class="s1">'Enum_RecordType'</span> <span class="o">=</span> <span class="n">EnumField</span><span class="p">(</span><span class="n">length</span><span class="o">=</span><span class="mi">1</span><span class="p">,</span> <span class="n">namespace</span><span class="o">=</span><span class="n">Enum_RecordType</span><span class="p">)</span>
-    <span class="c1">#: Auxiliary data length, in 32-bit words.</span>
+    <span class="c1">#: Auxiliary data length, in 32-bit words (:rfc:`9777#section-5.2.7`), or</span>
+    <span class="c1">#: in octets under :data:`~pcapkit.utilities.config.MIMIC` ``'scapy'``, see</span>
+    <span class="c1">#: :func:`mldv2_aux_data_length`.</span>
     <span class="n">aux_data_len</span><span class="p">:</span> <span class="s1">'int'</span> <span class="o">=</span> <span class="n">UInt8Field</span><span class="p">(</span><span class="n">default</span><span class="o">=</span><span class="mi">0</span><span class="p">)</span>
     <span class="c1">#: Number of source addresses.</span>
     <span class="n">num_sources</span><span class="p">:</span> <span class="s1">'int'</span> <span class="o">=</span> <span class="n">UInt16Field</span><span class="p">()</span>
     <span class="c1">#: Multicast address.</span>
     <span class="n">multicast_address</span><span class="p">:</span> <span class="s1">'IPv6Address'</span> <span class="o">=</span> <span class="n">IPv6AddressField</span><span class="p">()</span>
-    <span class="c1">#: Source addresses (:rfc:`9777#section-5.2.10`).</span>
+    <span class="c1">#: Source addresses (:rfc:`9777#section-5.2.10`), see</span>
+    <span class="c1">#: :func:`mldv2_record_source_length`.</span>
     <span class="n">sources</span><span class="p">:</span> <span class="s1">'list[IPv6Address]'</span> <span class="o">=</span> <span class="n">ListField</span><span class="p">(</span>
-        <span class="n">length</span><span class="o">=</span><span class="k">lambda</span> <span class="n">pkt</span><span class="p">:</span> <span class="n">pkt</span><span class="p">[</span><span class="s1">'num_sources'</span><span class="p">]</span> <span class="o">*</span> <span class="mi">16</span><span class="p">,</span>
+        <span class="n">length</span><span class="o">=</span><span class="n">mldv2_record_source_length</span><span class="p">,</span>
         <span class="n">item_type</span><span class="o">=</span><span class="n">IPv6AddressField</span><span class="p">(),</span>
     <span class="p">)</span>
-    <span class="c1">#: Auxiliary data (:rfc:`9777#section-5.2.11`).</span>
+    <span class="c1">#: Auxiliary data (:rfc:`9777#section-5.2.11`), see</span>
+    <span class="c1">#: :func:`mldv2_aux_data_length`.</span>
     <span class="n">aux_data</span><span class="p">:</span> <span class="s1">'bytes'</span> <span class="o">=</span> <span class="n">BytesField</span><span class="p">(</span>
-        <span class="n">length</span><span class="o">=</span><span class="k">lambda</span> <span class="n">pkt</span><span class="p">:</span> <span class="n">pkt</span><span class="p">[</span><span class="s1">'aux_data_len'</span><span class="p">]</span> <span class="o">*</span> <span class="mi">4</span><span class="p">,</span>
+        <span class="n">length</span><span class="o">=</span><span class="n">mldv2_aux_data_length</span><span class="p">,</span>
         <span class="n">default</span><span class="o">=</span><span class="sa">b</span><span class="s1">''</span><span class="p">,</span>
     <span class="p">)</span>
 
@@ -1165,6 +1673,67 @@
         <span class="k">def</span><span class="w"> </span><span class="fm">__init__</span><span class="p">(</span><span class="bp">self</span><span class="p">,</span> <span class="n">record_type</span><span class="p">:</span> <span class="s1">'Enum_RecordType | int'</span><span class="p">,</span> <span class="n">aux_data_len</span><span class="p">:</span> <span class="s1">'int'</span><span class="p">,</span>  <span class="c1"># pylint: disable=unused-argument,super-init-not-called,multiple-statements</span>
                      <span class="n">num_sources</span><span class="p">:</span> <span class="s1">'int'</span><span class="p">,</span> <span class="n">multicast_address</span><span class="p">:</span> <span class="s1">'IPv6Address | str | bytes | int'</span><span class="p">,</span>
                      <span class="n">sources</span><span class="p">:</span> <span class="s1">'list[IPv6Address | str | bytes | int]'</span><span class="p">,</span> <span class="n">aux_data</span><span class="p">:</span> <span class="s1">'bytes'</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="s1">'None'</span><span class="p">:</span> <span class="o">...</span></div>
+
+
+
+<div class="viewcode-block" id="MLDv2RecordField">
+<a class="viewcode-back" href="../../../../../pcapkit/protocols/internet/icmpv6.html#pcapkit.protocols.internet.icmpv6.schema.MLDv2RecordField">[docs]</a>
+<span class="k">class</span><span class="w"> </span><span class="nc">MLDv2RecordField</span><span class="p">(</span><span class="n">ListField</span><span class="p">[</span><span class="n">Schema</span><span class="p">]):</span>
+<span class="w">    </span><span class="sd">"""The multicast address records of an MLDv2 Report (:rfc:`9777#section-5.2`).</span>
+
+<span class="sd">    The list is read with the whole remaining length, and ends at the records</span>
+<span class="sd">    :attr:`MLDv2Report.num_records` counts, see :meth:`_reads_on`; the octets</span>
+<span class="sd">    past them are the Report's Additional Data (:rfc:`9777#section-5.2.12`),</span>
+<span class="sd">    which :meth:`MLDv2Report.post_process` gives to :attr:`MLDv2Report.data`.</span>
+
+<span class="sd">    .. versionadded:: 1.10.0</span>
+
+<span class="sd">    """</span>
+
+    <span class="nd">@property</span>
+    <span class="k">def</span><span class="w"> </span><span class="nf">shortfall</span><span class="p">(</span><span class="bp">self</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="s1">'int'</span><span class="p">:</span>
+<span class="w">        </span><span class="sd">"""Number of the records counted that the octets last unpacked did not hold.</span>
+
+<span class="sd">        None under :data:`~pcapkit.utilities.config.MIMIC` ``'scapy'``, as Scapy</span>
+<span class="sd">        2.8.0 reads the records the data holds and the octets past them as</span>
+<span class="sd">        ``Raw``, so records counted past the data are no cut (:issue:`3434`).</span>
+
+<span class="sd">        """</span>
+        <span class="k">return</span> <span class="mi">0</span> <span class="k">if</span> <span class="n">config</span><span class="o">.</span><span class="n">MIMIC</span> <span class="o">==</span> <span class="s1">'scapy'</span> <span class="k">else</span> <span class="nb">super</span><span class="p">()</span><span class="o">.</span><span class="n">shortfall</span>
+
+<div class="viewcode-block" id="MLDv2RecordField._reads_on">
+<a class="viewcode-back" href="../../../../../pcapkit/protocols/internet/icmpv6.html#pcapkit.protocols.internet.icmpv6.schema.MLDv2RecordField._reads_on">[docs]</a>
+    <span class="k">def</span><span class="w"> </span><span class="nf">_reads_on</span><span class="p">(</span><span class="bp">self</span><span class="p">,</span> <span class="n">items</span><span class="p">:</span> <span class="s1">'list[Schema]'</span><span class="p">,</span> <span class="n">left</span><span class="p">:</span> <span class="s1">'int'</span><span class="p">,</span>
+                  <span class="n">packet</span><span class="p">:</span> <span class="s1">'dict[str, Any]'</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="s1">'bool'</span><span class="p">:</span>
+<span class="w">        </span><span class="sd">"""Whether the list reads a record past those it has read.</span>
+
+<span class="sd">        Args:</span>
+<span class="sd">            items: Records read so far.</span>
+<span class="sd">            left: Octets of the list left to read, to the message's end.</span>
+<span class="sd">            packet: Packet data of the Report.</span>
+
+<span class="sd">        Returns:</span>
+<span class="sd">            Whether :attr:`MLDv2Report.num_records` counts another record and,</span>
+<span class="sd">            inside a frame, whose lengths say where the message ends, the</span>
+<span class="sd">            message holds that record's 20 octets ahead of its sources</span>
+<span class="sd">            (:rfc:`9777#section-5.2`), so that no record is read from the octets</span>
+<span class="sd">            past those counted, or from too few left for one (:issue:`3434`):</span>
+<span class="sd">            a count past the records the message holds is no cut, and</span>
+<span class="sd">            :meth:`~pcapkit.protocols.internet.icmpv6.protocol.ICMPv6._read_data_type_mldv2_report`</span>
+<span class="sd">            reports it (:issue:`3444`). On its own the end of the data is a cut</span>
+<span class="sd">            (:issue:`2880`), so a record it ends inside is read as cut, but</span>
+<span class="sd">            under :data:`~pcapkit.utilities.config.MIMIC` ``'scapy'``, as Scapy</span>
+<span class="sd">            2.8.0 reads too few octets for one as ``Raw``: inside a frame, too</span>
+<span class="sd">            few of those the capture holds, as it reads those as the whole</span>
+<span class="sd">            message (:issue:`3471`).</span>
+
+<span class="sd">        """</span>
+        <span class="k">if</span> <span class="n">config</span><span class="o">.</span><span class="n">MIMIC</span> <span class="o">==</span> <span class="s1">'scapy'</span><span class="p">:</span>
+            <span class="n">left</span> <span class="o">=</span> <span class="n">_scapy_octets_held</span><span class="p">(</span><span class="n">packet</span><span class="p">,</span> <span class="s1">'records'</span><span class="p">,</span> <span class="n">left</span><span class="p">)</span>
+        <span class="c1"># NOTE: Record Type, Aux Data Len, Number of Sources and Multicast Address take 20 octets.</span>
+        <span class="n">held</span> <span class="o">=</span> <span class="n">left</span> <span class="o">&gt;=</span> <span class="mi">20</span> <span class="ow">or</span> <span class="ow">not</span> <span class="p">(</span><span class="n">frame_depth</span><span class="o">.</span><span class="n">get</span><span class="p">()</span> <span class="ow">or</span> <span class="n">config</span><span class="o">.</span><span class="n">MIMIC</span> <span class="o">==</span> <span class="s1">'scapy'</span><span class="p">)</span>
+        <span class="k">return</span> <span class="nb">len</span><span class="p">(</span><span class="n">items</span><span class="p">)</span> <span class="o">&lt;</span> <span class="n">cast</span><span class="p">(</span><span class="s1">'int'</span><span class="p">,</span> <span class="n">packet</span><span class="p">[</span><span class="s1">'num_records'</span><span class="p">])</span> <span class="ow">and</span> <span class="n">held</span></div>
+</div>
 
 
 
@@ -1176,12 +1745,19 @@
 
 <span class="sd">    Note:</span>
 <span class="sd">        :attr:`records` is read with the whole remaining length, since the count</span>
-<span class="sd">        cannot size it in octets; :meth:`post_process` keeps the first</span>
-<span class="sd">        :attr:`num_records` and gives the rest to :attr:`data`, the message's</span>
-<span class="sd">        Additional Data (:rfc:`9777#section-5.2.12`). Where the data ends before</span>
-<span class="sd">        the records counted, see :func:`mldv2_record_count`.</span>
+<span class="sd">        cannot size it in octets, and ends at the :attr:`num_records` counted,</span>
+<span class="sd">        see :class:`MLDv2RecordField`; :meth:`post_process` gives the rest to</span>
+<span class="sd">        :attr:`data`, the message's Additional Data (:rfc:`9777#section-5.2.12`).</span>
+<span class="sd">        Where the data ends before the records counted, see</span>
+<span class="sd">        :func:`mldv2_record_count`.</span>
 
 <span class="sd">    .. versionadded:: 1.7.0</span>
+
+<span class="sd">    .. versionchanged:: 1.10.0</span>
+
+<span class="sd">       :attr:`records` ends at the records :attr:`num_records` counts, where it</span>
+<span class="sd">       read records from the octets past them, and from too few left for one,</span>
+<span class="sd">       inside a frame (:issue:`3434`).</span>
 
 <span class="sd">    """</span>
 
@@ -1190,18 +1766,19 @@
     <span class="c1">#: Number of multicast address records, as on the wire.</span>
     <span class="n">num_records</span><span class="p">:</span> <span class="s1">'int'</span> <span class="o">=</span> <span class="n">UInt16Field</span><span class="p">()</span>
     <span class="c1">#: Multicast address records.</span>
-    <span class="n">records</span><span class="p">:</span> <span class="s1">'list[MulticastAddressRecord]'</span> <span class="o">=</span> <span class="n">ListField</span><span class="p">(</span>
+    <span class="n">records</span><span class="p">:</span> <span class="s1">'list[MulticastAddressRecord]'</span> <span class="o">=</span> <span class="n">MLDv2RecordField</span><span class="p">(</span>
         <span class="n">length</span><span class="o">=</span><span class="k">lambda</span> <span class="n">pkt</span><span class="p">:</span> <span class="n">pkt</span><span class="p">[</span><span class="s1">'__length__'</span><span class="p">],</span>
         <span class="n">item_type</span><span class="o">=</span><span class="n">SchemaField</span><span class="p">(</span><span class="n">schema</span><span class="o">=</span><span class="n">MulticastAddressRecord</span><span class="p">),</span>
         <span class="n">count</span><span class="o">=</span><span class="n">mldv2_record_count</span><span class="p">,</span>
     <span class="p">)</span>
-    <span class="c1">#: Additional data, empty for a conformant sender.</span>
+    <span class="c1">#: Additional data (:rfc:`9777#section-5.2.12`), empty for a conformant</span>
+    <span class="c1">#: sender.</span>
     <span class="n">data</span><span class="p">:</span> <span class="s1">'bytes'</span> <span class="o">=</span> <span class="n">PayloadField</span><span class="p">()</span>
 
 <div class="viewcode-block" id="MLDv2Report.post_process">
 <a class="viewcode-back" href="../../../../../pcapkit/protocols/internet/icmpv6.html#pcapkit.protocols.internet.icmpv6.schema.MLDv2Report.post_process">[docs]</a>
     <span class="k">def</span><span class="w"> </span><span class="nf">post_process</span><span class="p">(</span><span class="bp">self</span><span class="p">,</span> <span class="n">packet</span><span class="p">:</span> <span class="s1">'dict[str, Any]'</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="s1">'Schema'</span><span class="p">:</span>  <span class="c1"># pylint: disable=unused-argument</span>
-<span class="w">        </span><span class="sd">"""Trim :attr:`records` to :attr:`num_records` and reclaim the rest as :attr:`data`.</span>
+<span class="w">        </span><span class="sd">"""Reclaim the octets past :attr:`records` as :attr:`data`.</span>
 
 <span class="sd">        Args:</span>
 <span class="sd">            packet: Unpacked data.</span>
@@ -1209,16 +1786,47 @@
 <span class="sd">        Returns:</span>
 <span class="sd">            Revised schema.</span>
 
-<span class="sd">        A capture that ends past the records kept ends inside :attr:`data`, so the</span>
-<span class="sd">        short read :meth:`unpack` recorded on :attr:`records` is moved there.</span>
+<span class="sd">        On unpacking, :attr:`records` leaves the octets past the records it</span>
+<span class="sd">        reads, which are :attr:`data` (:issue:`3434`). A capture that ends past</span>
+<span class="sd">        the records kept ends inside :attr:`data`, so the short read</span>
+<span class="sd">        :meth:`unpack` recorded on :attr:`records` is moved there.</span>
+
+<span class="sd">        Where the message ends inside the sources the last record counts, the</span>
+<span class="sd">        octets its :attr:`~MulticastAddressRecord.aux_data` read, see</span>
+<span class="sd">        :func:`mldv2_aux_data_length`, are reclaimed as :attr:`data` too: all of</span>
+<span class="sd">        them, as the message holds no Auxiliary Data of that record</span>
+<span class="sd">        (:issue:`3433`), and under :data:`~pcapkit.utilities.config.MIMIC`</span>
+<span class="sd">        ``'scapy'`` those past its Aux Data Len's octets (:issue:`3414`,</span>
+<span class="sd">        :issue:`3435`).</span>
 
 <span class="sd">        """</span>
-        <span class="k">if</span> <span class="nb">len</span><span class="p">(</span><span class="bp">self</span><span class="o">.</span><span class="n">records</span><span class="p">)</span> <span class="o">&gt;</span> <span class="bp">self</span><span class="o">.</span><span class="n">num_records</span><span class="p">:</span>
-            <span class="n">raw</span> <span class="o">=</span> <span class="bp">self</span><span class="o">.</span><span class="n">__buffer__</span><span class="p">[</span><span class="s1">'records'</span><span class="p">]</span>
-            <span class="n">valid</span> <span class="o">=</span> <span class="bp">self</span><span class="o">.</span><span class="n">records</span><span class="p">[:</span><span class="bp">self</span><span class="o">.</span><span class="n">num_records</span><span class="p">]</span>
-            <span class="n">consumed</span> <span class="o">=</span> <span class="nb">len</span><span class="p">(</span><span class="bp">self</span><span class="o">.</span><span class="n">__fields__</span><span class="p">[</span><span class="s1">'records'</span><span class="p">]</span><span class="o">.</span><span class="n">pack</span><span class="p">(</span><span class="n">valid</span><span class="p">,</span> <span class="p">{}))</span>
+        <span class="n">records</span> <span class="o">=</span> <span class="n">cast</span><span class="p">(</span><span class="s1">'list[MulticastAddressRecord]'</span><span class="p">,</span> <span class="bp">self</span><span class="o">.</span><span class="n">records</span><span class="p">)</span>  <span class="c1"># type: ignore[redundant-cast]</span>
+        <span class="n">unpacking</span> <span class="o">=</span> <span class="n">packet</span><span class="o">.</span><span class="n">get</span><span class="p">(</span><span class="s1">'__length__'</span><span class="p">,</span> <span class="o">-</span><span class="mi">1</span><span class="p">)</span> <span class="o">&gt;=</span> <span class="mi">0</span>
+        <span class="n">consumed</span> <span class="o">=</span> <span class="o">-</span><span class="mi">1</span>
+        <span class="k">if</span> <span class="n">records</span><span class="p">:</span>
+            <span class="n">last</span> <span class="o">=</span> <span class="n">records</span><span class="p">[</span><span class="o">-</span><span class="mi">1</span><span class="p">]</span>
+            <span class="n">aux</span> <span class="o">=</span> <span class="n">last</span><span class="o">.</span><span class="n">__buffer__</span><span class="o">.</span><span class="n">get</span><span class="p">(</span><span class="s1">'aux_data'</span><span class="p">,</span> <span class="sa">b</span><span class="s1">''</span><span class="p">)</span>
+            <span class="k">if</span> <span class="n">config</span><span class="o">.</span><span class="n">MIMIC</span> <span class="o">==</span> <span class="s1">'scapy'</span> <span class="ow">and</span> <span class="n">unpacking</span><span class="p">:</span>
+                <span class="c1"># NOTE: Scapy 2.8.0 leaves the octets of a source a record's list ends inside to the next</span>
+                <span class="c1"># layer (#3414), past the Aux Data Len's octets; it builds the Auxiliary Data given (#3435).</span>
+                <span class="n">kept</span> <span class="o">=</span> <span class="n">last</span><span class="o">.</span><span class="n">aux_data_len</span>
+            <span class="k">elif</span> <span class="p">(</span><span class="nb">len</span><span class="p">(</span><span class="n">last</span><span class="o">.</span><span class="n">sources</span><span class="p">)</span> <span class="o">&lt;</span> <span class="n">last</span><span class="o">.</span><span class="n">num_sources</span> <span class="ow">and</span> <span class="n">unpacking</span>
+                  <span class="ow">and</span> <span class="s1">'__short_read__'</span> <span class="ow">not</span> <span class="ow">in</span> <span class="bp">self</span><span class="o">.</span><span class="vm">__dict__</span> <span class="ow">and</span> <span class="s1">'__short_read__'</span> <span class="ow">not</span> <span class="ow">in</span> <span class="n">last</span><span class="o">.</span><span class="vm">__dict__</span><span class="p">):</span>
+                <span class="c1"># NOTE: Unpacking, as ``pack`` seeds ``__length__`` at -1: the sources run past a message</span>
+                <span class="c1"># the data holds, which ends before the Auxiliary Data (#3433).</span>
+                <span class="n">kept</span> <span class="o">=</span> <span class="mi">0</span>
+            <span class="k">else</span><span class="p">:</span>
+                <span class="n">kept</span> <span class="o">=</span> <span class="nb">len</span><span class="p">(</span><span class="n">aux</span><span class="p">)</span>
+            <span class="k">if</span> <span class="nb">len</span><span class="p">(</span><span class="n">aux</span><span class="p">)</span> <span class="o">&gt;</span> <span class="n">kept</span><span class="p">:</span>
+                <span class="n">last</span><span class="o">.</span><span class="n">aux_data</span> <span class="o">=</span> <span class="n">last</span><span class="o">.</span><span class="n">__buffer__</span><span class="p">[</span><span class="s1">'aux_data'</span><span class="p">]</span> <span class="o">=</span> <span class="n">aux</span><span class="p">[:</span><span class="n">kept</span><span class="p">]</span>
+                <span class="n">consumed</span> <span class="o">=</span> <span class="nb">len</span><span class="p">(</span><span class="bp">self</span><span class="o">.</span><span class="n">__fields__</span><span class="p">[</span><span class="s1">'records'</span><span class="p">]</span><span class="o">.</span><span class="n">pack</span><span class="p">(</span><span class="n">records</span><span class="p">,</span> <span class="p">{}))</span>
+        <span class="k">if</span> <span class="n">consumed</span> <span class="o">&lt;</span> <span class="mi">0</span> <span class="ow">and</span> <span class="n">unpacking</span><span class="p">:</span>
+            <span class="n">read</span> <span class="o">=</span> <span class="nb">sum</span><span class="p">(</span><span class="nb">len</span><span class="p">(</span><span class="n">octets</span><span class="p">)</span> <span class="k">for</span> <span class="n">record</span> <span class="ow">in</span> <span class="n">records</span> <span class="k">for</span> <span class="n">octets</span> <span class="ow">in</span> <span class="n">record</span><span class="o">.</span><span class="n">__buffer__</span><span class="o">.</span><span class="n">values</span><span class="p">())</span>
+            <span class="k">if</span> <span class="n">read</span> <span class="o">&lt;</span> <span class="nb">len</span><span class="p">(</span><span class="bp">self</span><span class="o">.</span><span class="n">__buffer__</span><span class="p">[</span><span class="s1">'records'</span><span class="p">]):</span>
+                <span class="n">consumed</span> <span class="o">=</span> <span class="n">read</span>
 
-            <span class="bp">self</span><span class="o">.</span><span class="n">records</span> <span class="o">=</span> <span class="n">valid</span>
+        <span class="k">if</span> <span class="n">consumed</span> <span class="o">&gt;=</span> <span class="mi">0</span><span class="p">:</span>
+            <span class="n">raw</span> <span class="o">=</span> <span class="bp">self</span><span class="o">.</span><span class="n">__buffer__</span><span class="p">[</span><span class="s1">'records'</span><span class="p">]</span>
             <span class="bp">self</span><span class="o">.</span><span class="n">data</span> <span class="o">=</span> <span class="n">raw</span><span class="p">[</span><span class="n">consumed</span><span class="p">:]</span>
             <span class="bp">self</span><span class="o">.</span><span class="n">__buffer__</span><span class="p">[</span><span class="s1">'records'</span><span class="p">]</span> <span class="o">=</span> <span class="n">raw</span><span class="p">[:</span><span class="n">consumed</span><span class="p">]</span>
             <span class="bp">self</span><span class="o">.</span><span class="n">__buffer__</span><span class="p">[</span><span class="s1">'data'</span><span class="p">]</span> <span class="o">=</span> <span class="n">raw</span><span class="p">[</span><span class="n">consumed</span><span class="p">:]</span>
@@ -1264,10 +1872,23 @@
 <span class="sd">        :data:`~pcapkit.utilities.contextvars.frame_depth` tells, is read with</span>
 <span class="sd">        ``__data_end__``: its octets end at most with the data, where the</span>
 <span class="sd">        capture cut them (:issue:`2880`), so a field past the cut does not</span>
-<span class="sd">        warn.</span>
+<span class="sd">        warn. So is one of a message a frame's capture cuts, under</span>
+<span class="sd">        :data:`~pcapkit.utilities.config.MIMIC` ``'scapy'``, as Scapy 2.8.0</span>
+<span class="sd">        reads the octets captured as the whole message (:issue:`3450`), and one</span>
+<span class="sd">        past the whole addresses of an RDNSS or Address List option of an even</span>
+<span class="sd">        Length, as Scapy reads the octets the message holds (:issue:`3498`). So</span>
+<span class="sd">        is an RDNSS or Address List option of a message held whole, whose</span>
+<span class="sd">        fields may run past it, read as cut there (:issue:`3499`), and any</span>
+<span class="sd">        other option of such a message (:issue:`3517`). So is an RDNSS or</span>
+<span class="sd">        Address List option of a message the capture cuts, read again with its</span>
+<span class="sd">        list to its Length, which may run past the message its frame declares</span>
+<span class="sd">        (:issue:`3527`).</span>
 
 <span class="sd">        """</span>
-        <span class="k">if</span> <span class="ow">not</span> <span class="n">frame_depth</span><span class="o">.</span><span class="n">get</span><span class="p">():</span>
+        <span class="n">held</span> <span class="o">=</span> <span class="n">scapy_nd_option_reader</span><span class="o">.</span><span class="n">get</span><span class="p">()</span> <span class="ow">is</span> <span class="ow">not</span> <span class="kc">None</span> <span class="ow">and</span> <span class="n">_scapy_refusals</span><span class="o">.</span><span class="n">get</span><span class="p">()</span> <span class="ow">is</span> <span class="ow">not</span> <span class="kc">None</span>
+        <span class="n">again</span> <span class="o">=</span> <span class="p">(</span><span class="ow">not</span> <span class="n">scapy_reads_captured</span><span class="o">.</span><span class="n">get</span><span class="p">()</span> <span class="ow">and</span> <span class="n">_capture_cut</span><span class="p">(</span><span class="n">packet</span><span class="p">)</span>
+                 <span class="ow">and</span> <span class="nb">issubclass</span><span class="p">(</span><span class="bp">cls</span><span class="p">,</span> <span class="p">(</span><span class="n">AddressListOption</span><span class="p">,</span> <span class="n">RDNSSOption</span><span class="p">)))</span>
+        <span class="k">if</span> <span class="ow">not</span> <span class="n">frame_depth</span><span class="o">.</span><span class="n">get</span><span class="p">()</span> <span class="ow">or</span> <span class="n">_scapy_cut_list</span><span class="o">.</span><span class="n">get</span><span class="p">()</span> <span class="ow">or</span> <span class="n">held</span> <span class="ow">or</span> <span class="n">again</span><span class="p">:</span>
             <span class="n">packet</span><span class="p">[</span><span class="s1">'__data_end__'</span><span class="p">]</span> <span class="o">=</span> <span class="kc">True</span></div>
 </div>
 
@@ -1302,8 +1923,9 @@
 
 <span class="sd">    """</span>
 
-    <span class="c1">#: Link-layer address, laid out as the link's own specification gives.</span>
-    <span class="n">link_layer_address</span><span class="p">:</span> <span class="s1">'bytes'</span> <span class="o">=</span> <span class="n">BytesField</span><span class="p">(</span><span class="n">length</span><span class="o">=</span><span class="k">lambda</span> <span class="n">pkt</span><span class="p">:</span> <span class="n">nd_option_length</span><span class="p">(</span><span class="n">pkt</span><span class="p">,</span> <span class="mi">2</span><span class="p">))</span>
+    <span class="c1">#: Link-layer address, laid out as the link's own specification gives, see</span>
+    <span class="c1">#: :func:`link_layer_address_length`.</span>
+    <span class="n">link_layer_address</span><span class="p">:</span> <span class="s1">'bytes'</span> <span class="o">=</span> <span class="n">BytesField</span><span class="p">(</span><span class="n">length</span><span class="o">=</span><span class="n">link_layer_address_length</span><span class="p">)</span>
 
     <span class="k">if</span> <span class="n">TYPE_CHECKING</span><span class="p">:</span>
         <span class="k">def</span><span class="w"> </span><span class="fm">__init__</span><span class="p">(</span><span class="bp">self</span><span class="p">,</span> <span class="nb">type</span><span class="p">:</span> <span class="s1">'Enum_NDOption'</span><span class="p">,</span> <span class="n">length</span><span class="p">:</span> <span class="s1">'int'</span><span class="p">,</span> <span class="n">link_layer_address</span><span class="p">:</span> <span class="s1">'bytes'</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="s1">'None'</span><span class="p">:</span> <span class="o">...</span></div>
@@ -1429,6 +2051,30 @@
 
 
 
+<div class="viewcode-block" id="AddressListOption">
+<a class="viewcode-back" href="../../../../../pcapkit/protocols/internet/icmpv6.html#pcapkit.protocols.internet.icmpv6.schema.AddressListOption">[docs]</a>
+<span class="nd">@schema_final</span>
+<span class="k">class</span><span class="w"> </span><span class="nc">AddressListOption</span><span class="p">(</span><span class="n">NDOption</span><span class="p">,</span> <span class="n">code</span><span class="o">=</span><span class="p">[</span><span class="n">Enum_NDOption</span><span class="o">.</span><span class="n">Source_Address_List</span><span class="p">,</span> <span class="n">Enum_NDOption</span><span class="o">.</span><span class="n">Target_Address_List</span><span class="p">]):</span>
+<span class="w">    </span><span class="sd">"""Header schema for Source and Target Address List options (:rfc:`3122#section-3.1`).</span>
+
+<span class="sd">    .. versionadded:: 1.10.0</span>
+
+<span class="sd">    """</span>
+
+    <span class="c1">#: Reserved.</span>
+    <span class="n">reserved</span><span class="p">:</span> <span class="s1">'bytes'</span> <span class="o">=</span> <span class="n">BytesField</span><span class="p">(</span><span class="n">length</span><span class="o">=</span><span class="mi">6</span><span class="p">)</span>
+    <span class="c1">#: IPv6 addresses of the interface, see :func:`address_list_length`.</span>
+    <span class="n">addresses</span><span class="p">:</span> <span class="s1">'list[IPv6Address]'</span> <span class="o">=</span> <span class="n">ListField</span><span class="p">(</span>
+        <span class="n">length</span><span class="o">=</span><span class="n">address_list_length</span><span class="p">,</span>
+        <span class="n">item_type</span><span class="o">=</span><span class="n">IPv6AddressField</span><span class="p">(),</span>
+    <span class="p">)</span>
+
+    <span class="k">if</span> <span class="n">TYPE_CHECKING</span><span class="p">:</span>
+        <span class="k">def</span><span class="w"> </span><span class="fm">__init__</span><span class="p">(</span><span class="bp">self</span><span class="p">,</span> <span class="nb">type</span><span class="p">:</span> <span class="s1">'Enum_NDOption'</span><span class="p">,</span> <span class="n">length</span><span class="p">:</span> <span class="s1">'int'</span><span class="p">,</span> <span class="n">reserved</span><span class="p">:</span> <span class="s1">'bytes'</span><span class="p">,</span>  <span class="c1"># pylint: disable=unused-argument,super-init-not-called,multiple-statements</span>
+                     <span class="n">addresses</span><span class="p">:</span> <span class="s1">'list[IPv6Address | str | bytes | int]'</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="s1">'None'</span><span class="p">:</span> <span class="o">...</span></div>
+
+
+
 <div class="viewcode-block" id="NonceOption">
 <a class="viewcode-back" href="../../../../../pcapkit/protocols/internet/icmpv6.html#pcapkit.protocols.internet.icmpv6.schema.NonceOption">[docs]</a>
 <span class="nd">@schema_final</span>
@@ -1538,6 +2184,29 @@
     <span class="c1">#: padding.</span>
     <span class="n">names</span><span class="p">:</span> <span class="s1">'bytes'</span> <span class="o">=</span> <span class="n">BytesField</span><span class="p">(</span><span class="n">length</span><span class="o">=</span><span class="k">lambda</span> <span class="n">pkt</span><span class="p">:</span> <span class="n">nd_option_length</span><span class="p">(</span><span class="n">pkt</span><span class="p">,</span> <span class="mi">8</span><span class="p">))</span>
 
+<div class="viewcode-block" id="DNSSLOption.pre_unpack">
+<a class="viewcode-back" href="../../../../../pcapkit/protocols/internet/icmpv6.html#pcapkit.protocols.internet.icmpv6.schema.DNSSLOption.pre_unpack">[docs]</a>
+    <span class="nd">@classmethod</span>
+    <span class="k">def</span><span class="w"> </span><span class="nf">pre_unpack</span><span class="p">(</span><span class="bp">cls</span><span class="p">,</span> <span class="n">packet</span><span class="p">:</span> <span class="s1">'dict[str, Any]'</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="s1">'None'</span><span class="p">:</span>
+<span class="w">        </span><span class="sd">"""Prepare ``packet`` data for unpacking process.</span>
+
+<span class="sd">        Args:</span>
+<span class="sd">            packet: packet data</span>
+
+<span class="sd">        As :meth:`NDOption.pre_unpack` does, and under</span>
+<span class="sd">        :data:`~pcapkit.utilities.config.MIMIC` ``'wireshark'`` with</span>
+<span class="sd">        ``__data_end__`` too, as the message its frame declares may end inside</span>
+<span class="sd">        the names and padding, which tshark 5.0.0 reads as cut there, so that</span>
+<span class="sd">        :meth:`NDOptionField._accepts_short_read` tells (:issue:`3524`).</span>
+
+<span class="sd">        .. versionadded:: 1.10.0</span>
+
+<span class="sd">        """</span>
+        <span class="nb">super</span><span class="p">()</span><span class="o">.</span><span class="n">pre_unpack</span><span class="p">(</span><span class="n">packet</span><span class="p">)</span>
+        <span class="k">if</span> <span class="n">config</span><span class="o">.</span><span class="n">MIMIC</span> <span class="o">==</span> <span class="s1">'wireshark'</span><span class="p">:</span>
+            <span class="n">packet</span><span class="p">[</span><span class="s1">'__data_end__'</span><span class="p">]</span> <span class="o">=</span> <span class="kc">True</span></div>
+
+
     <span class="k">if</span> <span class="n">TYPE_CHECKING</span><span class="p">:</span>
         <span class="k">def</span><span class="w"> </span><span class="fm">__init__</span><span class="p">(</span><span class="bp">self</span><span class="p">,</span> <span class="nb">type</span><span class="p">:</span> <span class="s1">'Enum_NDOption'</span><span class="p">,</span> <span class="n">length</span><span class="p">:</span> <span class="s1">'int'</span><span class="p">,</span> <span class="n">reserved</span><span class="p">:</span> <span class="s1">'bytes'</span><span class="p">,</span>  <span class="c1"># pylint: disable=unused-argument,super-init-not-called,multiple-statements</span>
                      <span class="n">lifetime</span><span class="p">:</span> <span class="s1">'int'</span><span class="p">,</span> <span class="n">names</span><span class="p">:</span> <span class="s1">'bytes'</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="s1">'None'</span><span class="p">:</span> <span class="o">...</span></div>
@@ -1586,6 +2255,105 @@
 
 
 
+<span class="k">def</span><span class="w"> </span><span class="nf">_scapy_half_address</span><span class="p">(</span><span class="n">option</span><span class="p">:</span> <span class="s1">'NDOption'</span><span class="p">,</span> <span class="n">fields</span><span class="p">:</span> <span class="s1">'int'</span><span class="p">,</span> <span class="n">left</span><span class="p">:</span> <span class="s1">'int'</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="s1">'bool'</span><span class="p">:</span>
+<span class="w">    </span><span class="sd">"""Whether an ND option leaves the eight octets of half an address past its whole addresses.</span>
+
+<span class="sd">    Args:</span>
+<span class="sd">        option: Option unpacked, by its fields.</span>
+<span class="sd">        fields: Octets its fields read.</span>
+<span class="sd">        left: Octets of the option list from where it begins.</span>
+
+<span class="sd">    Returns:</span>
+<span class="sd">        Whether it is an RDNSS, Source Address List or Target Address List</span>
+<span class="sd">        option of an even Length, which counts the eight octets of half an</span>
+<span class="sd">        address past its whole ones (:rfc:`8106#section-5.1`,</span>
+<span class="sd">        :rfc:`3122#section-3.1`), whose fields read every whole address and</span>
+<span class="sd">        whose Length runs no further than the list (:issue:`3498`).</span>
+
+<span class="sd">    """</span>
+    <span class="k">return</span> <span class="p">(</span><span class="n">option</span><span class="o">.</span><span class="n">type</span> <span class="ow">in</span> <span class="p">(</span><span class="n">Enum_NDOption</span><span class="o">.</span><span class="n">Recursive_DNS_Server_Option</span><span class="p">,</span> <span class="n">Enum_NDOption</span><span class="o">.</span><span class="n">Source_Address_List</span><span class="p">,</span>
+                            <span class="n">Enum_NDOption</span><span class="o">.</span><span class="n">Target_Address_List</span><span class="p">)</span>
+            <span class="ow">and</span> <span class="ow">not</span> <span class="n">option</span><span class="o">.</span><span class="n">length</span> <span class="o">%</span> <span class="mi">2</span> <span class="ow">and</span> <span class="mi">0</span> <span class="o">&lt;</span> <span class="n">option</span><span class="o">.</span><span class="n">length</span> <span class="o">*</span> <span class="mi">8</span> <span class="o">==</span> <span class="n">fields</span> <span class="o">+</span> <span class="mi">8</span> <span class="ow">and</span> <span class="n">option</span><span class="o">.</span><span class="n">length</span> <span class="o">*</span> <span class="mi">8</span> <span class="o">&lt;=</span> <span class="n">left</span><span class="p">)</span>
+
+
+<span class="k">def</span><span class="w"> </span><span class="nf">_scapy_list_past</span><span class="p">(</span><span class="n">option</span><span class="p">:</span> <span class="s1">'NDOption'</span><span class="p">,</span> <span class="n">left</span><span class="p">:</span> <span class="s1">'int'</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="s1">'bool'</span><span class="p">:</span>
+<span class="w">    </span><span class="sd">"""Whether an ND option is an address list whose Length runs past the option list.</span>
+
+<span class="sd">    Args:</span>
+<span class="sd">        option: Option unpacked, by its fields.</span>
+<span class="sd">        left: Octets of the option list from where it begins.</span>
+
+<span class="sd">    Returns:</span>
+<span class="sd">        Whether it is an RDNSS, Source Address List or Target Address List</span>
+<span class="sd">        option (:rfc:`8106#section-5.1`, :rfc:`3122#section-3.1`) whose</span>
+<span class="sd">        Length declares more than ``left`` octets, which Scapy 2.8.0's</span>
+<span class="sd">        ``IP6ListField.getfield`` reads as the whole addresses the message</span>
+<span class="sd">        holds, the octets past them read as the next options (:issue:`3499`).</span>
+
+<span class="sd">    """</span>
+    <span class="k">return</span> <span class="p">(</span><span class="n">option</span><span class="o">.</span><span class="n">type</span> <span class="ow">in</span> <span class="p">(</span><span class="n">Enum_NDOption</span><span class="o">.</span><span class="n">Recursive_DNS_Server_Option</span><span class="p">,</span> <span class="n">Enum_NDOption</span><span class="o">.</span><span class="n">Source_Address_List</span><span class="p">,</span>
+                            <span class="n">Enum_NDOption</span><span class="o">.</span><span class="n">Target_Address_List</span><span class="p">)</span>
+            <span class="ow">and</span> <span class="n">option</span><span class="o">.</span><span class="n">length</span> <span class="o">*</span> <span class="mi">8</span> <span class="o">&gt;</span> <span class="n">left</span><span class="p">)</span>
+
+
+<span class="c1">#: contextvars.ContextVar[bool]: Whether the ND option list</span>
+<span class="c1">#: :meth:`NDOptionField.unpack` is unpacking reads an option running past the</span>
+<span class="c1">#: end of the data as cut there, as Scapy 2.8.0 reads the octets it is given:</span>
+<span class="c1">#: from the start in a message the capture cuts, as :func:`_scapy_capture_cut`</span>
+<span class="c1">#: tells (:issue:`3450`), and past the whole addresses of an RDNSS or Address</span>
+<span class="c1">#: List option of an even Length (:issue:`3498`), or of one whose Length runs</span>
+<span class="c1">#: past the message (:issue:`3499`), and from any other option whose fields or</span>
+<span class="c1">#: Length run past it (:issue:`3517`), in one its frame holds whole, so that no</span>
+<span class="c1">#: list reads another's.</span>
+<span class="n">_scapy_cut_list</span> <span class="o">=</span> <span class="n">ContextVar</span><span class="p">(</span><span class="s1">'pcapkit.protocols.internet.icmpv6.schema._scapy_cut_list'</span><span class="p">,</span> <span class="n">default</span><span class="o">=</span><span class="kc">False</span><span class="p">)</span>
+
+<span class="c1">#: contextvars.ContextVar[dict[int, bool] | None]: For each stream position an</span>
+<span class="c1">#: option of the ND option list :meth:`NDOptionField.unpack` is unpacking was</span>
+<span class="c1">#: read from as Scapy 2.8.0 reads past the whole addresses of an RDNSS or Address</span>
+<span class="c1">#: List option of an even Length, whether pcapkit refuses an option read on from</span>
+<span class="c1">#: it ahead of the next such list, so that no position is read so twice;</span>
+<span class="c1">#: :data:`None` outside that unpack (:issue:`3498`).</span>
+<span class="n">_scapy_refusals</span> <span class="o">=</span> <span class="n">ContextVar</span><span class="p">(</span>
+    <span class="s1">'pcapkit.protocols.internet.icmpv6.schema._scapy_refusals'</span><span class="p">,</span> <span class="n">default</span><span class="o">=</span><span class="kc">None</span><span class="p">,</span>
+<span class="p">)</span>  <span class="c1"># type: ContextVar[Optional[dict[int, bool]]]</span>
+
+<span class="c1">#: contextvars.ContextVar[list[int] | None]: The stream positions the options</span>
+<span class="c1">#: :meth:`NDOptionField._scapy_refused_past` reads begin at, :data:`None`</span>
+<span class="c1">#: outside it (:issue:`3498`).</span>
+<span class="n">_scapy_probed</span> <span class="o">=</span> <span class="n">ContextVar</span><span class="p">(</span>
+    <span class="s1">'pcapkit.protocols.internet.icmpv6.schema._scapy_probed'</span><span class="p">,</span> <span class="n">default</span><span class="o">=</span><span class="kc">None</span><span class="p">,</span>
+<span class="p">)</span>  <span class="c1"># type: ContextVar[Optional[list[int]]]</span>
+
+<span class="c1">#: contextvars.ContextVar[bool]: Whether the option</span>
+<span class="c1">#: :meth:`NDOptionField._read_by_length` reads is read to its Length</span>
+<span class="c1">#: (:issue:`3498`), its addresses those its Length declares where it runs past</span>
+<span class="c1">#: the message, as :func:`_scapy_address_length` gives them (:issue:`3499`).</span>
+<span class="n">_scapy_to_length</span> <span class="o">=</span> <span class="n">ContextVar</span><span class="p">(</span><span class="s1">'pcapkit.protocols.internet.icmpv6.schema._scapy_to_length'</span><span class="p">,</span> <span class="n">default</span><span class="o">=</span><span class="kc">False</span><span class="p">)</span>
+
+<span class="c1">#: contextvars.ContextVar[int | None]: The stream position at which an RDNSS</span>
+<span class="c1">#: or Address List option :meth:`NDOptionField._read_by_length` reads ends by</span>
+<span class="c1">#: its Length, where that runs past the message, so that the options past its</span>
+<span class="c1">#: whole addresses read in the area up to there, as where the capture cuts the</span>
+<span class="c1">#: message at its end; :data:`None` ahead of such an option (:issue:`3499`).</span>
+<span class="n">_scapy_list_end</span> <span class="o">=</span> <span class="n">ContextVar</span><span class="p">(</span>
+    <span class="s1">'pcapkit.protocols.internet.icmpv6.schema._scapy_list_end'</span><span class="p">,</span> <span class="n">default</span><span class="o">=</span><span class="kc">None</span><span class="p">,</span>
+<span class="p">)</span>  <span class="c1"># type: ContextVar[Optional[int]]</span>
+
+
+<span class="k">class</span><span class="w"> </span><span class="nc">_ScapyListAhead</span><span class="p">(</span><span class="ne">Exception</span><span class="p">):</span>
+<span class="w">    </span><span class="sd">"""Raised to end :meth:`NDOptionField._scapy_refused_past` where what follows is known.</span>
+
+<span class="sd">    Args:</span>
+<span class="sd">        refused: Whether pcapkit refuses an option read on from there.</span>
+
+<span class="sd">    """</span>
+
+    <span class="k">def</span><span class="w"> </span><span class="fm">__init__</span><span class="p">(</span><span class="bp">self</span><span class="p">,</span> <span class="n">refused</span><span class="p">:</span> <span class="s1">'bool'</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="s1">'None'</span><span class="p">:</span>
+        <span class="nb">super</span><span class="p">()</span><span class="o">.</span><span class="fm">__init__</span><span class="p">(</span><span class="n">refused</span><span class="p">)</span>
+        <span class="c1">#: Whether pcapkit refuses an option read on from there.</span>
+        <span class="bp">self</span><span class="o">.</span><span class="n">refused</span> <span class="o">=</span> <span class="n">refused</span>
+
+
 <div class="viewcode-block" id="NDOptionField">
 <a class="viewcode-back" href="../../../../../pcapkit/protocols/internet/icmpv6.html#pcapkit.protocols.internet.icmpv6.schema.NDOptionField">[docs]</a>
 <span class="k">class</span><span class="w"> </span><span class="nc">NDOptionField</span><span class="p">(</span><span class="n">OptionField</span><span class="p">[</span><span class="n">NDOption</span><span class="p">]):</span>
@@ -1598,9 +2366,253 @@
 
 <span class="sd">    """</span>
 
+<div class="viewcode-block" id="NDOptionField.unpack">
+<a class="viewcode-back" href="../../../../../pcapkit/protocols/internet/icmpv6.html#pcapkit.protocols.internet.icmpv6.schema.NDOptionField.unpack">[docs]</a>
+    <span class="k">def</span><span class="w"> </span><span class="nf">unpack</span><span class="p">(</span><span class="bp">self</span><span class="p">,</span> <span class="n">buffer</span><span class="p">:</span> <span class="s1">'bytes | IO[bytes]'</span><span class="p">,</span> <span class="n">packet</span><span class="p">:</span> <span class="s1">'dict[str, Any]'</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="s1">'list[NDOption]'</span><span class="p">:</span>
+<span class="w">        </span><span class="sd">"""Unpack field value from :obj:`bytes`.</span>
+
+<span class="sd">        Args:</span>
+<span class="sd">            buffer: Field buffer.</span>
+<span class="sd">            packet: Packet data.</span>
+
+<span class="sd">        Returns:</span>
+<span class="sd">            Unpacked field value, as :class:`OptionField</span>
+<span class="sd">            &lt;pcapkit.corekit.fields.collections.OptionField&gt;` unpacks it. Whether</span>
+<span class="sd">            it reads an option running past the end of the data as cut there,</span>
+<span class="sd">            as :func:`_scapy_capture_cut` tells for a message the capture cuts,</span>
+<span class="sd">            holds for this unpack alone, whatever an earlier one read.</span>
+
+<span class="sd">        .. versionadded:: 1.10.0</span>
+
+<span class="sd">        """</span>
+        <span class="n">cut</span> <span class="o">=</span> <span class="n">_scapy_cut_list</span><span class="o">.</span><span class="n">set</span><span class="p">(</span><span class="n">_scapy_capture_cut</span><span class="p">(</span><span class="n">packet</span><span class="p">))</span>
+        <span class="n">refusals</span><span class="p">,</span> <span class="n">end</span> <span class="o">=</span> <span class="n">_scapy_refusals</span><span class="o">.</span><span class="n">set</span><span class="p">({}),</span> <span class="n">_scapy_list_end</span><span class="o">.</span><span class="n">set</span><span class="p">(</span><span class="kc">None</span><span class="p">)</span>
+        <span class="k">try</span><span class="p">:</span>
+            <span class="k">return</span> <span class="nb">super</span><span class="p">()</span><span class="o">.</span><span class="n">unpack</span><span class="p">(</span><span class="n">buffer</span><span class="p">,</span> <span class="n">packet</span><span class="p">)</span>
+        <span class="k">finally</span><span class="p">:</span>
+            <span class="n">_scapy_list_end</span><span class="o">.</span><span class="n">reset</span><span class="p">(</span><span class="n">end</span><span class="p">)</span>
+            <span class="n">_scapy_refusals</span><span class="o">.</span><span class="n">reset</span><span class="p">(</span><span class="n">refusals</span><span class="p">)</span>
+            <span class="n">_scapy_cut_list</span><span class="o">.</span><span class="n">reset</span><span class="p">(</span><span class="n">cut</span><span class="p">)</span></div>
+
+
+<div class="viewcode-block" id="NDOptionField._read_by_length">
+<a class="viewcode-back" href="../../../../../pcapkit/protocols/internet/icmpv6.html#pcapkit.protocols.internet.icmpv6.schema.NDOptionField._read_by_length">[docs]</a>
+    <span class="k">def</span><span class="w"> </span><span class="nf">_read_by_length</span><span class="p">(</span><span class="bp">self</span><span class="p">,</span> <span class="n">file</span><span class="p">:</span> <span class="s1">'Any'</span><span class="p">,</span> <span class="n">option</span><span class="p">:</span> <span class="s1">'NDOption'</span><span class="p">,</span> <span class="n">schema</span><span class="p">:</span> <span class="s1">'Type[NDOption]'</span><span class="p">,</span>
+                        <span class="n">packet</span><span class="p">:</span> <span class="s1">'dict[str, Any]'</span><span class="p">,</span> <span class="n">offset</span><span class="p">:</span> <span class="s1">'int'</span><span class="p">,</span> <span class="n">length</span><span class="p">:</span> <span class="s1">'int'</span><span class="p">,</span> <span class="n">where</span><span class="p">:</span> <span class="s1">'str'</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="s1">'NDOption'</span><span class="p">:</span>
+<span class="w">        </span><span class="sd">"""Take the octets an option's Length declares, rather than those its fields read.</span>
+
+<span class="sd">        Args:</span>
+<span class="sd">            file: Stream the option was read from, just past its fields.</span>
+<span class="sd">            option: Option just unpacked.</span>
+<span class="sd">            schema: Schema it was unpacked with.</span>
+<span class="sd">            packet: Packet data.</span>
+<span class="sd">            offset: Stream position the option begins at.</span>
+<span class="sd">            length: Octets of the area left from there.</span>
+<span class="sd">            where: The option's code and offset, for a message.</span>
+
+<span class="sd">        Returns:</span>
+<span class="sd">            ``option``, as :class:`OptionField</span>
+<span class="sd">            &lt;pcapkit.corekit.fields.collections.OptionField&gt;` reads it. While</span>
+<span class="sd">            :data:`~pcapkit.utilities.contextvars.scapy_nd_option_reader` holds a</span>
+<span class="sd">            reader, an RDNSS or Address List option of an even Length is read by</span>
+<span class="sd">            its whole addresses, as Scapy 2.8.0 reads it, the options past it</span>
+<span class="sd">            then run past the end of the message read as cut there, unless</span>
+<span class="sd">            :meth:`_scapy_refused_past` tells that pcapkit refuses one of them,</span>
+<span class="sd">            when it is read to its Length (:issue:`3498`). So is one whose</span>
+<span class="sd">            Length runs past the message, but read to that Length cut at the</span>
+<span class="sd">            message's end, by :meth:`_scapy_read_to_length`, where pcapkit</span>
+<span class="sd">            refuses an option past its whole addresses or its fixed fields run</span>
+<span class="sd">            past the message; the options past its whole addresses are read in</span>
+<span class="sd">            the area that Length declares, as where the capture cuts the message</span>
+<span class="sd">            at its end (:issue:`3499`). Any other option whose fields or Length</span>
+<span class="sd">            run past the message is read as cut at its end, as there too</span>
+<span class="sd">            (:issue:`3517`). With no reader, while</span>
+<span class="sd">            :data:`~pcapkit.utilities.contextvars.scapy_reads_captured` is</span>
+<span class="sd">            false, an RDNSS or Address List option the capture cuts whose</span>
+<span class="sd">            Length runs past the message its frame declares is read to that</span>
+<span class="sd">            Length by :meth:`_scapy_read_to_length`, cut at the capture, as one</span>
+<span class="sd">            whose Length fits the message is (:issue:`3527`).</span>
+
+<span class="sd">        .. versionadded:: 1.10.0</span>
+
+<span class="sd">        """</span>
+        <span class="n">reader</span><span class="p">,</span> <span class="n">refusals</span> <span class="o">=</span> <span class="n">scapy_nd_option_reader</span><span class="o">.</span><span class="n">get</span><span class="p">(),</span> <span class="n">_scapy_refusals</span><span class="o">.</span><span class="n">get</span><span class="p">()</span>
+        <span class="k">if</span> <span class="n">reader</span> <span class="ow">is</span> <span class="kc">None</span> <span class="ow">or</span> <span class="n">refusals</span> <span class="ow">is</span> <span class="kc">None</span><span class="p">:</span>
+            <span class="c1"># NOTE: Read again to its Length, a list the capture cuts reads as it does where that Length fits</span>
+            <span class="c1"># the message its frame declares, the octets declared past the capture deciding nothing (#3527).</span>
+            <span class="k">if</span> <span class="p">(</span><span class="ow">not</span> <span class="n">scapy_reads_captured</span><span class="o">.</span><span class="n">get</span><span class="p">()</span> <span class="ow">and</span> <span class="n">_capture_cut</span><span class="p">(</span><span class="n">packet</span><span class="p">)</span> <span class="ow">and</span> <span class="n">_scapy_list_past</span><span class="p">(</span><span class="n">option</span><span class="p">,</span> <span class="n">length</span><span class="p">)</span>
+                    <span class="ow">and</span> <span class="p">(</span><span class="n">file</span><span class="o">.</span><span class="n">short</span> <span class="ow">or</span> <span class="s1">'__short_read__'</span> <span class="ow">in</span> <span class="n">option</span><span class="o">.</span><span class="vm">__dict__</span><span class="p">)):</span>
+                <span class="k">return</span> <span class="bp">self</span><span class="o">.</span><span class="n">_scapy_read_to_length</span><span class="p">(</span><span class="n">file</span><span class="p">,</span> <span class="n">schema</span><span class="p">,</span> <span class="n">packet</span><span class="p">,</span> <span class="n">offset</span><span class="p">,</span> <span class="n">length</span><span class="p">,</span> <span class="n">where</span><span class="p">)</span>
+            <span class="k">return</span> <span class="nb">super</span><span class="p">()</span><span class="o">.</span><span class="n">_read_by_length</span><span class="p">(</span><span class="n">file</span><span class="p">,</span> <span class="n">option</span><span class="p">,</span> <span class="n">schema</span><span class="p">,</span> <span class="n">packet</span><span class="p">,</span> <span class="n">offset</span><span class="p">,</span> <span class="n">length</span><span class="p">,</span> <span class="n">where</span><span class="p">)</span>
+        <span class="n">probed</span><span class="p">,</span> <span class="n">end</span> <span class="o">=</span> <span class="n">_scapy_probed</span><span class="o">.</span><span class="n">get</span><span class="p">(),</span> <span class="n">_scapy_list_end</span><span class="o">.</span><span class="n">get</span><span class="p">()</span>
+        <span class="k">if</span> <span class="n">end</span> <span class="ow">is</span> <span class="ow">not</span> <span class="kc">None</span><span class="p">:</span>
+            <span class="c1"># NOTE: Past a list running past the message, the area runs to its end, as where the capture cuts</span>
+            <span class="c1"># the message there, and ``__length__`` with it, which counts the fields off it (#3499).</span>
+            <span class="n">grown</span><span class="p">,</span> <span class="n">left</span> <span class="o">=</span> <span class="n">end</span> <span class="o">-</span> <span class="n">offset</span> <span class="o">-</span> <span class="n">length</span><span class="p">,</span> <span class="n">cast</span><span class="p">(</span><span class="s1">'int'</span><span class="p">,</span> <span class="n">packet</span><span class="p">[</span><span class="s1">'__length__'</span><span class="p">])</span>
+            <span class="n">packet</span><span class="p">[</span><span class="s1">'__length__'</span><span class="p">]</span> <span class="o">=</span> <span class="n">left</span> <span class="o">+</span> <span class="n">grown</span>
+            <span class="k">try</span><span class="p">:</span>
+                <span class="n">option</span> <span class="o">=</span> <span class="nb">super</span><span class="p">()</span><span class="o">.</span><span class="n">_read_by_length</span><span class="p">(</span><span class="n">file</span><span class="p">,</span> <span class="n">option</span><span class="p">,</span> <span class="n">schema</span><span class="p">,</span> <span class="n">packet</span><span class="p">,</span> <span class="n">offset</span><span class="p">,</span> <span class="n">length</span> <span class="o">+</span> <span class="n">grown</span><span class="p">,</span> <span class="n">where</span><span class="p">)</span>
+            <span class="k">finally</span><span class="p">:</span>
+                <span class="n">packet</span><span class="p">[</span><span class="s1">'__length__'</span><span class="p">]</span> <span class="o">=</span> <span class="n">left</span>
+            <span class="k">if</span> <span class="n">probed</span> <span class="ow">is</span> <span class="ow">not</span> <span class="kc">None</span><span class="p">:</span>
+                <span class="n">reader</span><span class="p">(</span><span class="n">option</span><span class="p">)</span>
+            <span class="k">return</span> <span class="n">option</span>
+        <span class="n">fields</span> <span class="o">=</span> <span class="nb">sum</span><span class="p">(</span><span class="nb">map</span><span class="p">(</span><span class="nb">len</span><span class="p">,</span> <span class="n">option</span><span class="o">.</span><span class="n">__buffer__</span><span class="o">.</span><span class="n">values</span><span class="p">()))</span>
+        <span class="n">whole</span> <span class="o">=</span> <span class="ow">not</span> <span class="n">file</span><span class="o">.</span><span class="n">short</span> <span class="ow">and</span> <span class="s1">'__short_read__'</span> <span class="ow">not</span> <span class="ow">in</span> <span class="n">option</span><span class="o">.</span><span class="vm">__dict__</span>
+        <span class="n">half</span> <span class="o">=</span> <span class="n">_scapy_half_address</span><span class="p">(</span><span class="n">option</span><span class="p">,</span> <span class="n">fields</span><span class="p">,</span> <span class="n">length</span><span class="p">)</span> <span class="ow">and</span> <span class="n">whole</span>
+        <span class="k">if</span> <span class="n">probed</span> <span class="ow">is</span> <span class="ow">not</span> <span class="kc">None</span><span class="p">:</span>
+            <span class="k">if</span> <span class="n">offset</span> <span class="ow">in</span> <span class="n">refusals</span><span class="p">:</span>
+                <span class="k">raise</span> <span class="n">_ScapyListAhead</span><span class="p">(</span><span class="n">refusals</span><span class="p">[</span><span class="n">offset</span><span class="p">])</span>
+            <span class="n">probed</span><span class="o">.</span><span class="n">append</span><span class="p">(</span><span class="n">offset</span><span class="p">)</span>
+            <span class="k">if</span> <span class="n">half</span><span class="p">:</span>
+                <span class="k">raise</span> <span class="n">_ScapyListAhead</span><span class="p">(</span><span class="kc">False</span><span class="p">)</span>
+            <span class="n">option</span> <span class="o">=</span> <span class="nb">super</span><span class="p">()</span><span class="o">.</span><span class="n">_read_by_length</span><span class="p">(</span><span class="n">file</span><span class="p">,</span> <span class="n">option</span><span class="p">,</span> <span class="n">schema</span><span class="p">,</span> <span class="n">packet</span><span class="p">,</span> <span class="n">offset</span><span class="p">,</span> <span class="n">length</span><span class="p">,</span> <span class="n">where</span><span class="p">)</span>
+            <span class="n">reader</span><span class="p">(</span><span class="n">option</span><span class="p">)</span>
+            <span class="k">return</span> <span class="n">option</span>
+        <span class="n">past</span> <span class="o">=</span> <span class="n">_scapy_list_past</span><span class="p">(</span><span class="n">option</span><span class="p">,</span> <span class="n">length</span><span class="p">)</span>
+        <span class="k">if</span> <span class="ow">not</span> <span class="n">half</span> <span class="ow">and</span> <span class="ow">not</span> <span class="n">past</span><span class="p">:</span>
+            <span class="c1"># NOTE: Scapy reads the octets the message holds whichever ends them, so an option running past</span>
+            <span class="c1"># it is read as where the capture cuts it there (#3517).</span>
+            <span class="k">if</span> <span class="ow">not</span> <span class="n">whole</span> <span class="ow">or</span> <span class="n">option</span><span class="o">.</span><span class="n">length</span> <span class="o">*</span> <span class="mi">8</span> <span class="o">&gt;</span> <span class="n">length</span><span class="p">:</span>
+                <span class="n">_scapy_cut_list</span><span class="o">.</span><span class="n">set</span><span class="p">(</span><span class="kc">True</span><span class="p">)</span>
+            <span class="k">return</span> <span class="nb">super</span><span class="p">()</span><span class="o">.</span><span class="n">_read_by_length</span><span class="p">(</span><span class="n">file</span><span class="p">,</span> <span class="n">option</span><span class="p">,</span> <span class="n">schema</span><span class="p">,</span> <span class="n">packet</span><span class="p">,</span> <span class="n">offset</span><span class="p">,</span> <span class="n">length</span><span class="p">,</span> <span class="n">where</span><span class="p">)</span>
+        <span class="c1"># NOTE: Each list's options are read on from it once, and a position read so is not read again, so the</span>
+        <span class="c1"># reads grow with the octets however the lists' halves chain (#3498).</span>
+        <span class="k">if</span> <span class="n">past</span><span class="p">:</span>
+            <span class="n">_scapy_list_end</span><span class="o">.</span><span class="n">set</span><span class="p">(</span><span class="n">offset</span> <span class="o">+</span> <span class="n">option</span><span class="o">.</span><span class="n">length</span> <span class="o">*</span> <span class="mi">8</span><span class="p">)</span>
+        <span class="n">refused</span> <span class="o">=</span> <span class="ow">not</span> <span class="n">whole</span> <span class="ow">or</span> <span class="bp">self</span><span class="o">.</span><span class="n">_scapy_refused_past</span><span class="p">(</span><span class="n">file</span><span class="p">,</span> <span class="n">packet</span><span class="p">,</span> <span class="n">length</span> <span class="o">-</span> <span class="n">fields</span><span class="p">,</span> <span class="n">refusals</span><span class="p">)</span>
+        <span class="k">if</span> <span class="n">past</span> <span class="ow">and</span> <span class="n">refused</span><span class="p">:</span>
+            <span class="k">return</span> <span class="bp">self</span><span class="o">.</span><span class="n">_scapy_read_to_length</span><span class="p">(</span><span class="n">file</span><span class="p">,</span> <span class="n">schema</span><span class="p">,</span> <span class="n">packet</span><span class="p">,</span> <span class="n">offset</span><span class="p">,</span> <span class="n">length</span><span class="p">,</span> <span class="n">where</span><span class="p">)</span>
+        <span class="n">to_length</span> <span class="o">=</span> <span class="n">_scapy_to_length</span><span class="o">.</span><span class="n">set</span><span class="p">(</span><span class="n">refused</span><span class="p">)</span>
+        <span class="k">try</span><span class="p">:</span>
+            <span class="n">option</span> <span class="o">=</span> <span class="nb">super</span><span class="p">()</span><span class="o">.</span><span class="n">_read_by_length</span><span class="p">(</span><span class="n">file</span><span class="p">,</span> <span class="n">option</span><span class="p">,</span> <span class="n">schema</span><span class="p">,</span> <span class="n">packet</span><span class="p">,</span> <span class="n">offset</span><span class="p">,</span> <span class="n">length</span><span class="p">,</span> <span class="n">where</span><span class="p">)</span>
+        <span class="k">finally</span><span class="p">:</span>
+            <span class="n">_scapy_to_length</span><span class="o">.</span><span class="n">reset</span><span class="p">(</span><span class="n">to_length</span><span class="p">)</span>
+        <span class="k">if</span> <span class="ow">not</span> <span class="n">refused</span><span class="p">:</span>
+            <span class="n">_scapy_cut_list</span><span class="o">.</span><span class="n">set</span><span class="p">(</span><span class="kc">True</span><span class="p">)</span>
+        <span class="k">return</span> <span class="n">option</span></div>
+
+
+<div class="viewcode-block" id="NDOptionField._scapy_refused_past">
+<a class="viewcode-back" href="../../../../../pcapkit/protocols/internet/icmpv6.html#pcapkit.protocols.internet.icmpv6.schema.NDOptionField._scapy_refused_past">[docs]</a>
+    <span class="k">def</span><span class="w"> </span><span class="nf">_scapy_refused_past</span><span class="p">(</span><span class="bp">self</span><span class="p">,</span> <span class="n">file</span><span class="p">:</span> <span class="s1">'Any'</span><span class="p">,</span> <span class="n">packet</span><span class="p">:</span> <span class="s1">'dict[str, Any]'</span><span class="p">,</span> <span class="n">length</span><span class="p">:</span> <span class="s1">'int'</span><span class="p">,</span>
+                            <span class="n">refusals</span><span class="p">:</span> <span class="s1">'dict[int, bool]'</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="s1">'bool'</span><span class="p">:</span>
+<span class="w">        </span><span class="sd">"""Whether pcapkit refuses an option Scapy 2.8.0 reads past an address list's whole addresses.</span>
+
+<span class="sd">        Args:</span>
+<span class="sd">            file: Stream just past the whole addresses of an RDNSS or Address</span>
+<span class="sd">                List option of an even Length, or of one whose Length runs</span>
+<span class="sd">                past the message (:issue:`3499`).</span>
+<span class="sd">            packet: Packet data.</span>
+<span class="sd">            length: Octets of the area left from there.</span>
+<span class="sd">            refusals: What :data:`_scapy_refusals` records.</span>
+
+<span class="sd">        Returns:</span>
+<span class="sd">            Whether, reading the options from there as cut at the end of the</span>
+<span class="sd">            message, :class:`OptionField</span>
+<span class="sd">            &lt;pcapkit.corekit.fields.collections.OptionField&gt;` or the reader</span>
+<span class="sd">            :data:`~pcapkit.utilities.contextvars.scapy_nd_option_reader` holds</span>
+<span class="sd">            refuses one ahead of the next such list. Each stream position read</span>
+<span class="sd">            is recorded in ``refusals``, and a read reaching one ends there, so</span>
+<span class="sd">            that the options of a message are read so once each; the</span>
+<span class="sd">            stream is left where it was, and the warnings are dropped</span>
+<span class="sd">            (:issue:`3498`).</span>
+
+<span class="sd">        .. versionadded:: 1.10.0</span>
+
+<span class="sd">        """</span>
+        <span class="n">start</span><span class="p">,</span> <span class="n">short</span> <span class="o">=</span> <span class="n">file</span><span class="o">.</span><span class="n">tell</span><span class="p">(),</span> <span class="n">file</span><span class="o">.</span><span class="n">short</span>
+        <span class="k">if</span> <span class="n">start</span> <span class="ow">in</span> <span class="n">refusals</span><span class="p">:</span>
+            <span class="k">return</span> <span class="n">refusals</span><span class="p">[</span><span class="n">start</span><span class="p">]</span>
+        <span class="n">probed</span> <span class="o">=</span> <span class="p">[]</span>  <span class="c1"># type: list[int]</span>
+        <span class="n">refused</span> <span class="o">=</span> <span class="kc">False</span>
+        <span class="n">token</span><span class="p">,</span> <span class="n">cut</span> <span class="o">=</span> <span class="n">_scapy_probed</span><span class="o">.</span><span class="n">set</span><span class="p">(</span><span class="n">probed</span><span class="p">),</span> <span class="n">_scapy_cut_list</span><span class="o">.</span><span class="n">set</span><span class="p">(</span><span class="kc">True</span><span class="p">)</span>
+        <span class="k">try</span><span class="p">:</span>
+            <span class="k">with</span> <span class="n">hold_warnings</span><span class="p">()</span> <span class="k">as</span> <span class="n">held</span><span class="p">,</span> <span class="n">CaughtByCaller</span><span class="p">(</span><span class="n">ProtocolError</span><span class="p">):</span>
+                <span class="n">held</span><span class="o">.</span><span class="n">discard</span> <span class="o">=</span> <span class="kc">True</span>
+                <span class="n">area</span> <span class="o">=</span> <span class="nb">dict</span><span class="p">(</span><span class="n">packet</span><span class="p">,</span> <span class="n">__length__</span><span class="o">=</span><span class="n">length</span><span class="p">)</span>
+                <span class="n">OptionField</span><span class="o">.</span><span class="n">unpack</span><span class="p">(</span><span class="bp">self</span><span class="p">(</span><span class="n">area</span><span class="p">),</span> <span class="n">file</span><span class="p">,</span> <span class="n">area</span><span class="p">)</span>
+        <span class="k">except</span> <span class="n">_ScapyListAhead</span> <span class="k">as</span> <span class="n">ahead</span><span class="p">:</span>
+            <span class="n">refused</span> <span class="o">=</span> <span class="n">ahead</span><span class="o">.</span><span class="n">refused</span>
+        <span class="k">except</span> <span class="n">ProtocolError</span><span class="p">:</span>
+            <span class="n">refused</span> <span class="o">=</span> <span class="kc">True</span>
+        <span class="k">finally</span><span class="p">:</span>
+            <span class="n">_scapy_cut_list</span><span class="o">.</span><span class="n">reset</span><span class="p">(</span><span class="n">cut</span><span class="p">)</span>
+            <span class="n">_scapy_probed</span><span class="o">.</span><span class="n">reset</span><span class="p">(</span><span class="n">token</span><span class="p">)</span>
+            <span class="n">file</span><span class="o">.</span><span class="n">seek</span><span class="p">(</span><span class="n">start</span><span class="p">)</span>
+            <span class="n">file</span><span class="o">.</span><span class="n">short</span> <span class="o">=</span> <span class="n">short</span>
+        <span class="n">refusals</span><span class="o">.</span><span class="n">update</span><span class="p">(</span><span class="nb">dict</span><span class="o">.</span><span class="n">fromkeys</span><span class="p">(</span><span class="n">probed</span><span class="p">,</span> <span class="n">refused</span><span class="p">))</span>
+        <span class="k">return</span> <span class="n">refused</span></div>
+
+
+<div class="viewcode-block" id="NDOptionField._scapy_read_to_length">
+<a class="viewcode-back" href="../../../../../pcapkit/protocols/internet/icmpv6.html#pcapkit.protocols.internet.icmpv6.schema.NDOptionField._scapy_read_to_length">[docs]</a>
+    <span class="k">def</span><span class="w"> </span><span class="nf">_scapy_read_to_length</span><span class="p">(</span><span class="bp">self</span><span class="p">,</span> <span class="n">file</span><span class="p">:</span> <span class="s1">'Any'</span><span class="p">,</span> <span class="n">schema</span><span class="p">:</span> <span class="s1">'Type[NDOption]'</span><span class="p">,</span> <span class="n">packet</span><span class="p">:</span> <span class="s1">'dict[str, Any]'</span><span class="p">,</span>
+                              <span class="n">offset</span><span class="p">:</span> <span class="s1">'int'</span><span class="p">,</span> <span class="n">length</span><span class="p">:</span> <span class="s1">'int'</span><span class="p">,</span> <span class="n">where</span><span class="p">:</span> <span class="s1">'str'</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="s1">'NDOption'</span><span class="p">:</span>
+<span class="w">        </span><span class="sd">"""Read an address list whose Length runs past the message to that Length, cut at the message's end.</span>
+
+<span class="sd">        Args:</span>
+<span class="sd">            file: Stream the option was read from.</span>
+<span class="sd">            schema: Schema it was unpacked with.</span>
+<span class="sd">            packet: Packet data.</span>
+<span class="sd">            offset: Stream position the option begins at.</span>
+<span class="sd">            length: Octets of the area left from there.</span>
+<span class="sd">            where: The option's code and offset, for a message.</span>
+
+<span class="sd">        Returns:</span>
+<span class="sd">            The RDNSS, Source Address List or Target Address List option read</span>
+<span class="sd">            again from ``offset`` with the addresses its Length declares, the</span>
+<span class="sd">            end of the message a cut, as unset reads a list the capture cuts,</span>
+<span class="sd">            silently (:issue:`3450`); the rest of the list reads past the end</span>
+<span class="sd">            of the data as cut there (:issue:`3499`). In a message the capture</span>
+<span class="sd">            cuts, the end of the message is the capture's (:issue:`3527`).</span>
+
+<span class="sd">        Raises:</span>
+<span class="sd">            ProtocolError: If the message ends inside the octets its Length</span>
+<span class="sd">                declares past its fields, as :class:`OptionField</span>
+<span class="sd">                &lt;pcapkit.corekit.fields.collections.OptionField&gt;` refuses: at</span>
+<span class="sd">                an even Length, inside the eight past the last whole address.</span>
+
+<span class="sd">        .. versionadded:: 1.10.0</span>
+
+<span class="sd">        """</span>
+        <span class="n">file</span><span class="o">.</span><span class="n">seek</span><span class="p">(</span><span class="n">offset</span><span class="p">)</span>
+        <span class="n">file</span><span class="o">.</span><span class="n">short</span> <span class="o">=</span> <span class="kc">False</span>
+        <span class="n">_scapy_cut_list</span><span class="o">.</span><span class="n">set</span><span class="p">(</span><span class="kc">True</span><span class="p">)</span>
+        <span class="n">token</span> <span class="o">=</span> <span class="n">_scapy_to_length</span><span class="o">.</span><span class="n">set</span><span class="p">(</span><span class="kc">True</span><span class="p">)</span>
+        <span class="k">try</span><span class="p">:</span>
+            <span class="n">option</span> <span class="o">=</span> <span class="n">schema</span><span class="o">.</span><span class="n">unpack</span><span class="p">(</span><span class="n">file</span><span class="p">,</span> <span class="n">length</span><span class="p">,</span> <span class="n">packet</span><span class="p">)</span>  <span class="c1"># type: ignore[call-arg,misc,var-annotated]</span>
+            <span class="k">return</span> <span class="nb">super</span><span class="p">()</span><span class="o">.</span><span class="n">_read_by_length</span><span class="p">(</span><span class="n">file</span><span class="p">,</span> <span class="n">option</span><span class="p">,</span> <span class="n">schema</span><span class="p">,</span> <span class="n">packet</span><span class="p">,</span> <span class="n">offset</span><span class="p">,</span> <span class="n">length</span><span class="p">,</span> <span class="n">where</span><span class="p">)</span>
+        <span class="k">finally</span><span class="p">:</span>
+            <span class="n">_scapy_to_length</span><span class="o">.</span><span class="n">reset</span><span class="p">(</span><span class="n">token</span><span class="p">)</span></div>
+
+
+<div class="viewcode-block" id="NDOptionField._mimic_length">
+<a class="viewcode-back" href="../../../../../pcapkit/protocols/internet/icmpv6.html#pcapkit.protocols.internet.icmpv6.schema.NDOptionField._mimic_length">[docs]</a>
+    <span class="k">def</span><span class="w"> </span><span class="nf">_mimic_length</span><span class="p">(</span><span class="bp">self</span><span class="p">,</span> <span class="n">option</span><span class="p">:</span> <span class="s1">'NDOption'</span><span class="p">,</span> <span class="n">mismatch</span><span class="p">:</span> <span class="s1">'LengthMismatch'</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="s1">'LengthMimic'</span><span class="p">:</span>
+<span class="w">        </span><span class="sd">"""What the engine :data:`~pcapkit.utilities.config.MIMIC` names does with an option a Length disagrees with.</span>
+
+<span class="sd">        Args:</span>
+<span class="sd">            option: Option just unpacked, by its fields.</span>
+<span class="sd">            mismatch: How its Length disagrees with them.</span>
+
+<span class="sd">        Returns:</span>
+<span class="sd">            ``'accept'`` for an RDNSS or Address List option of an even Length</span>
+<span class="sd">            that :meth:`_read_by_length` reads to its Length, silently, the</span>
+<span class="sd">            eight octets past its whole addresses kept in it (:issue:`3498`);</span>
+<span class="sd">            otherwise as :func:`nd_option_length_mimic` has it.</span>
+
+<span class="sd">        .. versionadded:: 1.10.0</span>
+
+<span class="sd">        """</span>
+        <span class="k">if</span> <span class="n">_scapy_to_length</span><span class="o">.</span><span class="n">get</span><span class="p">():</span>
+            <span class="k">return</span> <span class="s1">'accept'</span>
+        <span class="k">return</span> <span class="nb">super</span><span class="p">()</span><span class="o">.</span><span class="n">_mimic_length</span><span class="p">(</span><span class="n">option</span><span class="p">,</span> <span class="n">mismatch</span><span class="p">)</span></div>
+
+
 <div class="viewcode-block" id="NDOptionField._accepts_short_read">
 <a class="viewcode-back" href="../../../../../pcapkit/protocols/internet/icmpv6.html#pcapkit.protocols.internet.icmpv6.schema.NDOptionField._accepts_short_read">[docs]</a>
-    <span class="k">def</span><span class="w"> </span><span class="nf">_accepts_short_read</span><span class="p">(</span><span class="bp">self</span><span class="p">,</span> <span class="n">option</span><span class="p">:</span> <span class="s1">'NDOption'</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="s1">'bool'</span><span class="p">:</span>  <span class="c1"># pylint: disable=unused-argument</span>
+    <span class="k">def</span><span class="w"> </span><span class="nf">_accepts_short_read</span><span class="p">(</span><span class="bp">self</span><span class="p">,</span> <span class="n">option</span><span class="p">:</span> <span class="s1">'NDOption'</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="s1">'bool'</span><span class="p">:</span>
 <span class="w">        </span><span class="sd">"""Whether an option that read past the end of the data may stand.</span>
 
 <span class="sd">        Args:</span>
@@ -1611,10 +2623,29 @@
 <span class="sd">            :data:`~pcapkit.utilities.contextvars.frame_depth` tells: its data</span>
 <span class="sd">            then ends where it was cut (:issue:`2880`), and the option keeps the</span>
 <span class="sd">            short read its schema records. Inside a frame its lengths say where</span>
-<span class="sd">            the message ends, so an option past them is refused.</span>
+<span class="sd">            the message ends, so an option past them is refused, but under</span>
+<span class="sd">            :data:`~pcapkit.utilities.config.MIMIC` ``'scapy'`` where the</span>
+<span class="sd">            capture cuts the message, as Scapy 2.8.0 reads the octets captured</span>
+<span class="sd">            as the whole message (:issue:`3450`), or past the whole addresses</span>
+<span class="sd">            of an RDNSS or Address List option of an even Length, as Scapy</span>
+<span class="sd">            reads the octets the message holds (:issue:`3498`), or where an</span>
+<span class="sd">            option runs past a message its frame holds whole (:issue:`3499`,</span>
+<span class="sd">            :issue:`3517`). Under ``'wireshark'``, so does a DNS Search List</span>
+<span class="sd">            option the message ends inside the names and padding of, its</span>
+<span class="sd">            schema recording as ``__message_end__`` the octets of them the</span>
+<span class="sd">            message holds, for</span>
+<span class="sd">            :meth:`ICMPv6._read_opt_dnssl</span>
+<span class="sd">            &lt;pcapkit.protocols.internet.icmpv6.protocol.ICMPv6._read_opt_dnssl&gt;`</span>
+<span class="sd">            to refuse it where they end ahead of its padding (:issue:`3524`).</span>
 
 <span class="sd">        """</span>
-        <span class="k">return</span> <span class="ow">not</span> <span class="n">frame_depth</span><span class="o">.</span><span class="n">get</span><span class="p">()</span></div>
+        <span class="k">if</span> <span class="ow">not</span> <span class="n">frame_depth</span><span class="o">.</span><span class="n">get</span><span class="p">()</span> <span class="ow">or</span> <span class="n">_scapy_cut_list</span><span class="o">.</span><span class="n">get</span><span class="p">():</span>
+            <span class="k">return</span> <span class="kc">True</span>
+        <span class="n">record</span> <span class="o">=</span> <span class="n">option</span><span class="o">.</span><span class="vm">__dict__</span><span class="o">.</span><span class="n">get</span><span class="p">(</span><span class="s1">'__short_read__'</span><span class="p">)</span>
+        <span class="k">if</span> <span class="n">config</span><span class="o">.</span><span class="n">MIMIC</span> <span class="o">!=</span> <span class="s1">'wireshark'</span> <span class="ow">or</span> <span class="ow">not</span> <span class="nb">isinstance</span><span class="p">(</span><span class="n">option</span><span class="p">,</span> <span class="n">DNSSLOption</span><span class="p">)</span> <span class="ow">or</span> <span class="ow">not</span> <span class="n">record</span> <span class="ow">or</span> <span class="n">record</span><span class="p">[</span><span class="mi">0</span><span class="p">]</span> <span class="o">!=</span> <span class="s1">'names'</span><span class="p">:</span>
+            <span class="k">return</span> <span class="kc">False</span>
+        <span class="n">option</span><span class="o">.</span><span class="vm">__dict__</span><span class="p">[</span><span class="s1">'__message_end__'</span><span class="p">]</span> <span class="o">=</span> <span class="n">record</span><span class="p">[</span><span class="mi">1</span><span class="p">]</span>
+        <span class="k">return</span> <span class="kc">True</span></div>
 </div>
 
 
@@ -1636,6 +2667,8 @@
         <span class="n">type_name</span><span class="o">=</span><span class="s1">'type'</span><span class="p">,</span>
         <span class="n">registry</span><span class="o">=</span><span class="n">NDOption</span><span class="o">.</span><span class="n">registry</span><span class="p">,</span>
         <span class="n">eool</span><span class="o">=</span><span class="kc">None</span><span class="p">,</span>
+        <span class="n">option_length</span><span class="o">=</span><span class="n">nd_option_octets</span><span class="p">,</span>
+        <span class="n">length_mimic</span><span class="o">=</span><span class="n">nd_option_length_mimic</span><span class="p">,</span>
     <span class="p">)</span></div>
 
 
@@ -1772,6 +2805,27 @@
                      <span class="n">destination_address</span><span class="p">:</span> <span class="s1">'IPv6Address | str | bytes | int'</span><span class="p">,</span>
                      <span class="n">options</span><span class="p">:</span> <span class="s1">'list[NDOption | bytes]'</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="s1">'None'</span><span class="p">:</span> <span class="o">...</span></div>
 
+
+
+<div class="viewcode-block" id="InverseNeighborDiscovery">
+<a class="viewcode-back" href="../../../../../pcapkit/protocols/internet/icmpv6.html#pcapkit.protocols.internet.icmpv6.schema.InverseNeighborDiscovery">[docs]</a>
+<span class="nd">@schema_final</span>
+<span class="k">class</span><span class="w"> </span><span class="nc">InverseNeighborDiscovery</span><span class="p">(</span><span class="n">ICMPv6Type</span><span class="p">,</span> <span class="n">code</span><span class="o">=</span><span class="p">[</span><span class="n">Enum_Type</span><span class="o">.</span><span class="n">Inverse_Neighbor_Discovery_Solicitation_Message</span><span class="p">,</span>
+                                                 <span class="n">Enum_Type</span><span class="o">.</span><span class="n">Inverse_Neighbor_Discovery_Advertisement_Message</span><span class="p">]):</span>
+<span class="w">    </span><span class="sd">"""Header schema for Inverse Neighbor Discovery Solicitation and Advertisement messages (:rfc:`3122#section-2`).</span>
+
+<span class="sd">    .. versionadded:: 1.10.0</span>
+
+<span class="sd">    """</span>
+
+    <span class="c1">#: Reserved.</span>
+    <span class="n">reserved</span><span class="p">:</span> <span class="s1">'bytes'</span> <span class="o">=</span> <span class="n">BytesField</span><span class="p">(</span><span class="n">length</span><span class="o">=</span><span class="mi">4</span><span class="p">)</span>
+    <span class="c1">#: Options.</span>
+    <span class="n">options</span><span class="p">:</span> <span class="s1">'list[NDOption]'</span> <span class="o">=</span> <span class="n">nd_options</span><span class="p">()</span>
+
+    <span class="k">if</span> <span class="n">TYPE_CHECKING</span><span class="p">:</span>
+        <span class="k">def</span><span class="w"> </span><span class="fm">__init__</span><span class="p">(</span><span class="bp">self</span><span class="p">,</span> <span class="n">reserved</span><span class="p">:</span> <span class="s1">'bytes'</span><span class="p">,</span> <span class="n">options</span><span class="p">:</span> <span class="s1">'list[NDOption | bytes]'</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="s1">'None'</span><span class="p">:</span> <span class="o">...</span></div>
+
 </pre></div>
         </article>
       </div>
@@ -1804,7 +2858,7 @@
       
     </aside>
   </div>
-</div><script src="../../../../../_static/documentation_options.js?v=95d4f781"></script>
+</div><script src="../../../../../_static/documentation_options.js?v=8324f129"></script>
     <script src="../../../../../_static/doctools.js?v=fd6eb6e6"></script>
     <script src="../../../../../_static/sphinx_highlight.js?v=6ffebe34"></script>
     <script src="../../../../../_static/scripts/furo.js?v=46bd48cc"></script>

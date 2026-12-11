@@ -195,11 +195,11 @@
   <span class="sidebar-brand-text">PyPCAPKit</span>
   
 </a><nav class="sidebar-versions" aria-label="Documentation versions">
-  <p>Version <strong>1.9.1.post1 (stable)</strong></p>
+  <p>Version <strong>1.10.0 (stable)</strong></p>
   <ul>
     <li><span aria-current="page">stable</span></li>
     <li><a href="https://pypcapkit.jarryshaw.me/en/latest/_modules/pcapkit/protocols/application/ssl/schema.html">latest (develop)</a></li>
-    <li><a href="https://pypcapkit.jarryshaw.me/en/v1.9.1.post1/_modules/pcapkit/protocols/application/ssl/schema.html">v1.9.1.post1</a></li>
+    <li><a href="https://pypcapkit.jarryshaw.me/en/v1.10.0/_modules/pcapkit/protocols/application/ssl/schema.html">v1.10.0</a></li>
     <li><a href="../../../../../changelog.html">all releases</a></li>
   </ul>
   <p class="sidebar-versions-note">latest and each release are on Read the Docs</p>
@@ -251,6 +251,8 @@
 <li class="toctree-l3 has-children"><a class="reference internal" href="../../../../../pcapkit/foundation/traceflow/index.html">Flow Tracing</a><input aria-label="Toggle navigation of Flow Tracing" class="toctree-checkbox" id="toctree-checkbox-8" name="toctree-checkbox-8" role="switch" type="checkbox"/><label for="toctree-checkbox-8"><span class="icon"><svg><use href="#svg-arrow-right"></use></svg></span></label><ul>
 <li class="toctree-l4"><a class="reference internal" href="../../../../../pcapkit/foundation/traceflow/traceflow.html">Flow Tracing Base Class</a></li>
 <li class="toctree-l4"><a class="reference internal" href="../../../../../pcapkit/foundation/traceflow/tcp.html">Follow TCP Stream</a></li>
+<li class="toctree-l4"><a class="reference internal" href="../../../../../pcapkit/foundation/traceflow/udp.html">Follow UDP Streams</a></li>
+<li class="toctree-l4"><a class="reference internal" href="../../../../../pcapkit/foundation/traceflow/ip.html">Follow IP Conversations</a></li>
 </ul>
 </li>
 <li class="toctree-l3"><a class="reference internal" href="../../../../../pcapkit/foundation/registry.html">Registry Management</a></li>
@@ -319,6 +321,9 @@
 </li>
 <li class="toctree-l3 has-children"><a class="reference internal" href="../../../../../pcapkit/protocols/application/index.html">Application Layer</a><input aria-label="Toggle navigation of Application Layer" class="toctree-checkbox" id="toctree-checkbox-13" name="toctree-checkbox-13" role="switch" type="checkbox"/><label for="toctree-checkbox-13"><span class="icon"><svg><use href="#svg-arrow-right"></use></svg></span></label><ul>
 <li class="toctree-l4"><a class="reference internal" href="../../../../../pcapkit/protocols/application/application.html">Application Layer Base Protocol</a></li>
+<li class="toctree-l4"><a class="reference internal" href="../../../../../pcapkit/protocols/application/dhcp.html">DHCP - Dynamic Host Configuration Protocol</a></li>
+<li class="toctree-l4"><a class="reference internal" href="../../../../../pcapkit/protocols/application/bootp.html">BOOTP - Bootstrap Protocol</a></li>
+<li class="toctree-l4"><a class="reference internal" href="../../../../../pcapkit/protocols/application/dhcpv4.html">DHCPv4 - Dynamic Host Configuration Protocol</a></li>
 <li class="toctree-l4"><a class="reference internal" href="../../../../../pcapkit/protocols/application/dns.html">DNS - Domain Name System</a></li>
 <li class="toctree-l4"><a class="reference internal" href="../../../../../pcapkit/protocols/application/http.html">HTTP - Hypertext Transfer Protocol</a></li>
 <li class="toctree-l4"><a class="reference internal" href="../../../../../pcapkit/protocols/application/httpv1.html">HTTP/1.* - Hypertext Transfer Protocol</a></li>
@@ -330,8 +335,10 @@
 <li class="toctree-l4"><a class="reference internal" href="../../../../../pcapkit/protocols/application/ospfv1.html">OSPFv1 - Open Shortest Path First Version 1</a></li>
 <li class="toctree-l4"><a class="reference internal" href="../../../../../pcapkit/protocols/application/ospfv2.html">OSPFv2 - Open Shortest Path First Version 2</a></li>
 <li class="toctree-l4"><a class="reference internal" href="../../../../../pcapkit/protocols/application/ospfv3.html">OSPFv3 - Open Shortest Path First Version 3</a></li>
+<li class="toctree-l4"><a class="reference internal" href="../../../../../pcapkit/protocols/application/pop3.html">POP3 - Post Office Protocol - Version 3</a></li>
 <li class="toctree-l4"><a class="reference internal" href="../../../../../pcapkit/protocols/application/rarp.html">RARP - Reverse Address Resolution Protocol</a></li>
 <li class="toctree-l4"><a class="reference internal" href="../../../../../pcapkit/protocols/application/drarp.html">DRARP - Dynamic Reverse Address Resolution Protocol</a></li>
+<li class="toctree-l4"><a class="reference internal" href="../../../../../pcapkit/protocols/application/smtp.html">SMTP - Simple Mail Transfer Protocol</a></li>
 <li class="toctree-l4"><a class="reference internal" href="../../../../../pcapkit/protocols/application/ssl.html">SSL - Secure Sockets Layer</a></li>
 <li class="toctree-l4"><a class="reference internal" href="../../../../../pcapkit/protocols/application/sslv2.html">SSLv2 - Secure Sockets Layer Version 2</a></li>
 <li class="toctree-l4"><a class="reference internal" href="../../../../../pcapkit/protocols/application/tls.html">TLS/SSL - Transport Layer Security</a></li>
@@ -361,7 +368,9 @@
 <li class="toctree-l3"><a class="reference internal" href="../../../../../pcapkit/utilities/chardet.html">Character Set Detection</a></li>
 <li class="toctree-l3"><a class="reference internal" href="../../../../../pcapkit/utilities/datetime.html">Timestamp Conversion</a></li>
 <li class="toctree-l3"><a class="reference internal" href="../../../../../pcapkit/utilities/seqnum.html">Sequence Number Arithmetic</a></li>
+<li class="toctree-l3"><a class="reference internal" href="../../../../../pcapkit/utilities/lines.html">Text Protocol Lines</a></li>
 <li class="toctree-l3"><a class="reference internal" href="../../../../../pcapkit/utilities/pickle.html">Pickle Reductions</a></li>
+<li class="toctree-l3"><a class="reference internal" href="../../../../../pcapkit/utilities/conformance.html">Format and Value Rules</a></li>
 <li class="toctree-l3"><a class="reference internal" href="../../../../../pcapkit/utilities/contextvars.html">Shared Context Variables</a></li>
 <li class="toctree-l3"><a class="reference internal" href="../../../../../pcapkit/utilities/importlib.html">Lazy Imports</a></li>
 <li class="toctree-l3"><a class="reference internal" href="../../../../../pcapkit/utilities/inspect.html">Abstract Classes</a></li>
@@ -401,7 +410,9 @@
 <li class="toctree-l3"><a class="reference internal" href="../../../../../pcapkit/corekit/registry.html">Registry Helpers</a></li>
 <li class="toctree-l3 has-children"><a class="reference internal" href="../../../../../pcapkit/corekit/schema/index.html">Schema Helpers</a><input aria-label="Toggle navigation of Schema Helpers" class="toctree-checkbox" id="toctree-checkbox-20" name="toctree-checkbox-20" role="switch" type="checkbox"/><label for="toctree-checkbox-20"><span class="icon"><svg><use href="#svg-arrow-right"></use></svg></span></label><ul>
 <li class="toctree-l4"><a class="reference internal" href="../../../../../pcapkit/corekit/schema/byteorder.html">Byte-Order Helpers</a></li>
+<li class="toctree-l4"><a class="reference internal" href="../../../../../pcapkit/corekit/schema/declared_length.html">Options Read by Their Length</a></li>
 <li class="toctree-l4"><a class="reference internal" href="../../../../../pcapkit/corekit/schema/domain_name.html">Domain Name Codec</a></li>
+<li class="toctree-l4"><a class="reference internal" href="../../../../../pcapkit/corekit/schema/entries.html">Whole List Entries</a></li>
 <li class="toctree-l4"><a class="reference internal" href="../../../../../pcapkit/corekit/schema/ext_len.html">Extension-Header Length</a></li>
 <li class="toctree-l4"><a class="reference internal" href="../../../../../pcapkit/corekit/schema/ipaddress.html">IP Address Conversion</a></li>
 <li class="toctree-l4"><a class="reference internal" href="../../../../../pcapkit/corekit/schema/jumbogram.html">Jumbo Payload Lookup</a></li>
@@ -448,12 +459,15 @@
 <li class="toctree-l3"><a class="reference internal" href="../../../../../pcapkit/const/dccp.html"><code class="xref py py-class docutils literal notranslate"><span class="pre">DCCP</span></code> Constant Enumerations</a></li>
 <li class="toctree-l3"><a class="reference internal" href="../../../../../pcapkit/const/sctp.html"><code class="xref py py-class docutils literal notranslate"><span class="pre">SCTP</span></code> Constant Enumerations</a></li>
 <li class="toctree-l3"><a class="reference internal" href="../../../../../pcapkit/const/tcp.html"><code class="xref py py-class docutils literal notranslate"><span class="pre">TCP</span></code> Constant Enumerations</a></li>
+<li class="toctree-l3"><a class="reference internal" href="../../../../../pcapkit/const/dhcp.html"><code class="xref py py-class docutils literal notranslate"><span class="pre">DHCP</span></code> Constant Enumerations</a></li>
 <li class="toctree-l3"><a class="reference internal" href="../../../../../pcapkit/const/dns.html"><code class="xref py py-class docutils literal notranslate"><span class="pre">DNS</span></code> Constant Enumerations</a></li>
 <li class="toctree-l3"><a class="reference internal" href="../../../../../pcapkit/const/ftp.html"><code class="xref py py-class docutils literal notranslate"><span class="pre">FTP</span></code> Constant Enumerations</a></li>
 <li class="toctree-l3"><a class="reference internal" href="../../../../../pcapkit/const/http.html"><code class="xref py py-class docutils literal notranslate"><span class="pre">HTTP</span></code> Constant Enumerations</a></li>
 <li class="toctree-l3"><a class="reference internal" href="../../../../../pcapkit/const/ngap.html"><code class="xref py py-class docutils literal notranslate"><span class="pre">NGAP</span></code> Constant Enumerations</a></li>
 <li class="toctree-l3"><a class="reference internal" href="../../../../../pcapkit/const/ospf.html"><code class="xref py py-class docutils literal notranslate"><span class="pre">OSPF</span></code> Constant Enumerations</a></li>
 <li class="toctree-l3"><a class="reference internal" href="../../../../../pcapkit/const/ospfv1.html"><code class="xref py py-class docutils literal notranslate"><span class="pre">OSPFv1</span></code> Constant Enumerations</a></li>
+<li class="toctree-l3"><a class="reference internal" href="../../../../../pcapkit/const/pop3.html"><code class="xref py py-class docutils literal notranslate"><span class="pre">POP3</span></code> Constant Enumerations</a></li>
+<li class="toctree-l3"><a class="reference internal" href="../../../../../pcapkit/const/smtp.html"><code class="xref py py-class docutils literal notranslate"><span class="pre">SMTP</span></code> Constant Enumerations</a></li>
 <li class="toctree-l3"><a class="reference internal" href="../../../../../pcapkit/const/sslv2.html"><code class="xref py py-class docutils literal notranslate"><span class="pre">SSLv2</span></code> Constant Enumerations</a></li>
 <li class="toctree-l3"><a class="reference internal" href="../../../../../pcapkit/const/stp.html"><code class="xref py py-class docutils literal notranslate"><span class="pre">STP</span></code> Constant Enumerations</a></li>
 <li class="toctree-l3"><a class="reference internal" href="../../../../../pcapkit/const/tls.html"><code class="xref py py-class docutils literal notranslate"><span class="pre">SSL</span></code> Constant Enumerations</a></li>
@@ -484,12 +498,15 @@
 <li class="toctree-l3"><a class="reference internal" href="../../../../../pcapkit/vendor/dccp.html"><code class="xref py py-class docutils literal notranslate"><span class="pre">DCCP</span></code> Vendor Crawlers</a></li>
 <li class="toctree-l3"><a class="reference internal" href="../../../../../pcapkit/vendor/sctp.html"><code class="xref py py-class docutils literal notranslate"><span class="pre">SCTP</span></code> Vendor Crawlers</a></li>
 <li class="toctree-l3"><a class="reference internal" href="../../../../../pcapkit/vendor/tcp.html"><code class="xref py py-class docutils literal notranslate"><span class="pre">TCP</span></code> Vendor Crawlers</a></li>
+<li class="toctree-l3"><a class="reference internal" href="../../../../../pcapkit/vendor/dhcp.html"><code class="xref py py-class docutils literal notranslate"><span class="pre">DHCP</span></code> Vendor Crawlers</a></li>
 <li class="toctree-l3"><a class="reference internal" href="../../../../../pcapkit/vendor/dns.html"><code class="xref py py-class docutils literal notranslate"><span class="pre">DNS</span></code> Vendor Crawlers</a></li>
 <li class="toctree-l3"><a class="reference internal" href="../../../../../pcapkit/vendor/ftp.html"><code class="xref py py-class docutils literal notranslate"><span class="pre">FTP</span></code> Vendor Crawlers</a></li>
 <li class="toctree-l3"><a class="reference internal" href="../../../../../pcapkit/vendor/http.html"><code class="xref py py-class docutils literal notranslate"><span class="pre">HTTP</span></code> Vendor Crawler</a></li>
 <li class="toctree-l3"><a class="reference internal" href="../../../../../pcapkit/vendor/ngap.html"><code class="xref py py-class docutils literal notranslate"><span class="pre">NGAP</span></code> Vendor Crawlers</a></li>
 <li class="toctree-l3"><a class="reference internal" href="../../../../../pcapkit/vendor/ospf.html"><code class="xref py py-class docutils literal notranslate"><span class="pre">OSPF</span></code> Vendor Crawlers</a></li>
 <li class="toctree-l3"><a class="reference internal" href="../../../../../pcapkit/vendor/ospfv1.html"><code class="xref py py-class docutils literal notranslate"><span class="pre">OSPFv1</span></code> Vendor Crawlers</a></li>
+<li class="toctree-l3"><a class="reference internal" href="../../../../../pcapkit/vendor/pop3.html"><code class="xref py py-class docutils literal notranslate"><span class="pre">POP3</span></code> Vendor Crawlers</a></li>
+<li class="toctree-l3"><a class="reference internal" href="../../../../../pcapkit/vendor/smtp.html"><code class="xref py py-class docutils literal notranslate"><span class="pre">SMTP</span></code> Vendor Crawlers</a></li>
 <li class="toctree-l3"><a class="reference internal" href="../../../../../pcapkit/vendor/sslv2.html"><code class="xref py py-class docutils literal notranslate"><span class="pre">SSLv2</span></code> Vendor Crawlers</a></li>
 <li class="toctree-l3"><a class="reference internal" href="../../../../../pcapkit/vendor/stp.html"><code class="xref py py-class docutils literal notranslate"><span class="pre">STP</span></code> Vendor Crawlers</a></li>
 <li class="toctree-l3"><a class="reference internal" href="../../../../../pcapkit/vendor/tls.html"><code class="xref py py-class docutils literal notranslate"><span class="pre">SSL</span></code> Vendor Crawlers</a></li>
@@ -506,6 +523,7 @@
 <li class="toctree-l1"><a class="reference internal" href="../../../../../demo.html">How to …</a></li>
 <li class="toctree-l1"><a class="reference internal" href="../../../../../glossary.html">Glossary</a></li>
 <li class="toctree-l1 has-children"><a class="reference internal" href="../../../../../changelog.html">Changelog</a><input aria-label="Toggle navigation of Changelog" class="toctree-checkbox" id="toctree-checkbox-25" name="toctree-checkbox-25" role="switch" type="checkbox"/><label for="toctree-checkbox-25"><span class="icon"><svg><use href="#svg-arrow-right"></use></svg></span></label><ul>
+<li class="toctree-l2"><a class="reference internal" href="../../../../../changelog/1.10.0.html">1.10.0 – 2026-12-11</a></li>
 <li class="toctree-l2"><a class="reference internal" href="../../../../../changelog/1.9.1.html">1.9.1 – 2026-11-28</a></li>
 <li class="toctree-l2"><a class="reference internal" href="../../../../../changelog/1.9.0.html">1.9.0 – 2026-11-28</a></li>
 <li class="toctree-l2"><a class="reference internal" href="../../../../../changelog/1.8.1.html">1.8.1 – 2026-11-27</a></li>
@@ -573,6 +591,7 @@
 <li class="toctree-l2"><a class="reference internal" href="../../../../../contributing/conventions/reassembly-integration.html">Reassembly Integration</a></li>
 <li class="toctree-l2"><a class="reference internal" href="../../../../../contributing/conventions/const-vendor-pairing.html">Const-Vendor Pairing</a></li>
 <li class="toctree-l2"><a class="reference internal" href="../../../../../contributing/conventions/public-signatures.html">Public Signatures</a></li>
+<li class="toctree-l2"><a class="reference internal" href="../../../../../contributing/conventions/rfc-conformance.html">RFC Conformance</a></li>
 </ul>
 </li>
 <li class="toctree-l1"><a class="reference internal" href="../../../../../contributing/releasing.html">Release Process</a></li>
@@ -622,7 +641,10 @@
 <span class="sd">differs by handshake message holds it in :attr:`~ServerNameExtension.data`,</span>
 <span class="sd">chosen by the message the extension is read in: the schema of that message's</span>
 <span class="sd">structure, or the raw octets in one its RFC defines no structure for, as in a</span>
-<span class="sd">TLS record for a DTLS-only type.</span>
+<span class="sd">TLS record for a DTLS-only type. With :envvar:`PCAPKIT_MIMIC` at ``wireshark``,</span>
+<span class="sd">the message chooses as Wireshark's ``ssl_dissect_hnd_extension`` reads it, and at</span>
+<span class="sd">``scapy``, in a TLS record, as Scapy's ``_ExtensionsField.m2i`` does</span>
+<span class="sd">(:ref:`mimic-mode-ssl`).</span>
 
 <span class="sd">"""</span>
 
@@ -635,24 +657,31 @@
 <span class="kn">from</span><span class="w"> </span><span class="nn">pcapkit.const.tls.hpke_kem_id</span><span class="w"> </span><span class="kn">import</span> <span class="n">HpkeKemId</span> <span class="k">as</span> <span class="n">Enum_HpkeKemId</span>
 <span class="kn">from</span><span class="w"> </span><span class="nn">pcapkit.corekit.fields.collections</span><span class="w"> </span><span class="kn">import</span> <span class="n">ListField</span>
 <span class="kn">from</span><span class="w"> </span><span class="nn">pcapkit.corekit.fields.misc</span><span class="w"> </span><span class="kn">import</span> <span class="n">ConditionalField</span><span class="p">,</span> <span class="n">SchemaField</span><span class="p">,</span> <span class="n">SwitchField</span>
-<span class="kn">from</span><span class="w"> </span><span class="nn">pcapkit.corekit.fields.numbers</span><span class="w"> </span><span class="kn">import</span> <span class="n">EnumField</span><span class="p">,</span> <span class="n">UInt8Field</span><span class="p">,</span> <span class="n">UInt16Field</span><span class="p">,</span> <span class="n">UInt32Field</span>
+<span class="kn">from</span><span class="w"> </span><span class="nn">pcapkit.corekit.fields.numbers</span><span class="w"> </span><span class="kn">import</span> <span class="p">(</span><span class="n">EnumField</span><span class="p">,</span> <span class="n">NumberField</span><span class="p">,</span> <span class="n">UInt8Field</span><span class="p">,</span> <span class="n">UInt16Field</span><span class="p">,</span>
+                                            <span class="n">UInt32Field</span><span class="p">)</span>
 <span class="kn">from</span><span class="w"> </span><span class="nn">pcapkit.corekit.fields.strings</span><span class="w"> </span><span class="kn">import</span> <span class="n">BytesField</span>
-<span class="kn">from</span><span class="w"> </span><span class="nn">pcapkit.protocols.application.ssl.const</span><span class="w"> </span><span class="kn">import</span> <span class="n">_ECH_CONFIG_VERSION</span><span class="p">,</span> <span class="n">_ECH_CONFIRMATION_LENGTH</span>
+<span class="kn">from</span><span class="w"> </span><span class="nn">pcapkit.protocols.application.ssl.const</span><span class="w"> </span><span class="kn">import</span> <span class="p">(</span><span class="n">_ECH_CONFIG_VERSION</span><span class="p">,</span> <span class="n">_ECH_CONFIRMATION_LENGTH</span><span class="p">,</span>
+                                                     <span class="n">_OCSP_REQUEST_TYPES</span><span class="p">,</span> <span class="n">_SCAPY_MESSAGES</span><span class="p">,</span>
+                                                     <span class="n">_TLS13_MESSAGES</span><span class="p">,</span> <span class="n">_WIRESHARK_MESSAGES</span><span class="p">)</span>
 <span class="kn">from</span><span class="w"> </span><span class="nn">pcapkit.protocols.schema</span><span class="w"> </span><span class="kn">import</span> <span class="n">EnumSchema</span><span class="p">,</span> <span class="n">Schema</span><span class="p">,</span> <span class="n">schema_final</span>
+<span class="kn">from</span><span class="w"> </span><span class="nn">pcapkit.utilities</span><span class="w"> </span><span class="kn">import</span> <span class="n">config</span>
 
 <span class="n">__all__</span> <span class="o">=</span> <span class="p">[</span>
-    <span class="s1">'Extension'</span><span class="p">,</span> <span class="s1">'UnknownExtension'</span><span class="p">,</span> <span class="s1">'Empty'</span><span class="p">,</span> <span class="s1">'Opaque8'</span><span class="p">,</span> <span class="s1">'Opaque16'</span><span class="p">,</span>
+    <span class="s1">'Extension'</span><span class="p">,</span> <span class="s1">'UnknownExtension'</span><span class="p">,</span> <span class="s1">'Empty'</span><span class="p">,</span> <span class="s1">'Opaque8'</span><span class="p">,</span> <span class="s1">'Opaque16'</span><span class="p">,</span> <span class="s1">'Opaque24'</span><span class="p">,</span>
     <span class="s1">'ServerName'</span><span class="p">,</span> <span class="s1">'ServerNameList'</span><span class="p">,</span> <span class="s1">'ServerNameExtension'</span><span class="p">,</span>
-    <span class="s1">'OCSPStatusRequest'</span><span class="p">,</span> <span class="s1">'CertificateStatusRequest'</span><span class="p">,</span> <span class="s1">'StatusRequestExtension'</span><span class="p">,</span>
+    <span class="s1">'OCSPStatusRequest'</span><span class="p">,</span> <span class="s1">'WiresharkOCSPStatusRequest'</span><span class="p">,</span> <span class="s1">'ScapyOCSPStatusRequest'</span><span class="p">,</span> <span class="s1">'CertificateStatusRequest'</span><span class="p">,</span>
+    <span class="s1">'WiresharkCertificateStatusRequest'</span><span class="p">,</span> <span class="s1">'ScapyCertificateStatusRequest'</span><span class="p">,</span> <span class="s1">'CertificateStatus'</span><span class="p">,</span> <span class="s1">'OCSPResponseList'</span><span class="p">,</span>
+    <span class="s1">'WiresharkCertificateStatus'</span><span class="p">,</span> <span class="s1">'StatusRequestExtension'</span><span class="p">,</span>
     <span class="s1">'NamedGroupList'</span><span class="p">,</span> <span class="s1">'SupportedGroupsExtension'</span><span class="p">,</span> <span class="s1">'ECPointFormatList'</span><span class="p">,</span> <span class="s1">'ECPointFormatsExtension'</span><span class="p">,</span>
     <span class="s1">'SignatureSchemeList'</span><span class="p">,</span> <span class="s1">'SignatureAlgorithmsExtension'</span><span class="p">,</span> <span class="s1">'ProtocolNameList'</span><span class="p">,</span> <span class="s1">'ALPNExtension'</span><span class="p">,</span>
+    <span class="s1">'CertificateStatusRequestItemV2'</span><span class="p">,</span> <span class="s1">'CertificateStatusRequestListV2'</span><span class="p">,</span> <span class="s1">'StatusRequestV2Extension'</span><span class="p">,</span>
     <span class="s1">'SignedCertificateTimestampList'</span><span class="p">,</span> <span class="s1">'SignedCertificateTimestampExtension'</span><span class="p">,</span>
     <span class="s1">'Padding'</span><span class="p">,</span> <span class="s1">'PaddingExtension'</span><span class="p">,</span> <span class="s1">'ExtendedMainSecretExtension'</span><span class="p">,</span>
     <span class="s1">'CertificateCompressionAlgorithms'</span><span class="p">,</span> <span class="s1">'CompressCertificateExtension'</span><span class="p">,</span>
     <span class="s1">'RecordSizeLimit'</span><span class="p">,</span> <span class="s1">'RecordSizeLimitExtension'</span><span class="p">,</span>
     <span class="s1">'SessionTicket'</span><span class="p">,</span> <span class="s1">'SessionTicketExtension'</span><span class="p">,</span>
     <span class="s1">'PskIdentity'</span><span class="p">,</span> <span class="s1">'OfferedPsks'</span><span class="p">,</span> <span class="s1">'PreSharedKeyServerHello'</span><span class="p">,</span> <span class="s1">'PreSharedKeyExtension'</span><span class="p">,</span>
-    <span class="s1">'EarlyDataExtension'</span><span class="p">,</span>
+    <span class="s1">'EarlyDataNewSessionTicket'</span><span class="p">,</span> <span class="s1">'EarlyDataExtension'</span><span class="p">,</span>
     <span class="s1">'SupportedVersionsClientHello'</span><span class="p">,</span> <span class="s1">'SupportedVersionsServerHello'</span><span class="p">,</span> <span class="s1">'SupportedVersionsExtension'</span><span class="p">,</span>
     <span class="s1">'Cookie'</span><span class="p">,</span> <span class="s1">'CookieExtension'</span><span class="p">,</span> <span class="s1">'PskKeyExchangeModes'</span><span class="p">,</span> <span class="s1">'PskKeyExchangeModesExtension'</span><span class="p">,</span>
     <span class="s1">'PostHandshakeAuthExtension'</span><span class="p">,</span>
@@ -664,7 +693,7 @@
 <span class="p">]</span>
 
 <span class="k">if</span> <span class="n">TYPE_CHECKING</span><span class="p">:</span>
-    <span class="kn">from</span><span class="w"> </span><span class="nn">typing</span><span class="w"> </span><span class="kn">import</span> <span class="n">Any</span><span class="p">,</span> <span class="n">Callable</span><span class="p">,</span> <span class="n">Optional</span><span class="p">,</span> <span class="n">Type</span>
+    <span class="kn">from</span><span class="w"> </span><span class="nn">typing</span><span class="w"> </span><span class="kn">import</span> <span class="n">Any</span><span class="p">,</span> <span class="n">ClassVar</span><span class="p">,</span> <span class="n">Optional</span><span class="p">,</span> <span class="n">Type</span>
 
     <span class="kn">from</span><span class="w"> </span><span class="nn">pcapkit.corekit.fields.field</span><span class="w"> </span><span class="kn">import</span> <span class="n">FieldBase</span>
 
@@ -683,8 +712,155 @@
     <span class="k">return</span> <span class="n">SchemaField</span><span class="p">(</span><span class="n">schema</span><span class="o">=</span><span class="n">schema</span><span class="p">,</span> <span class="n">packet</span><span class="o">=</span><span class="p">{</span><span class="s1">'__data_end__'</span><span class="p">:</span> <span class="kc">True</span><span class="p">})</span>
 
 
+<span class="k">def</span><span class="w"> </span><span class="nf">_wireshark</span><span class="p">(</span><span class="n">other</span><span class="p">:</span> <span class="s1">'Optional[Type[Schema]]'</span><span class="p">,</span>
+               <span class="o">**</span><span class="n">messages</span><span class="p">:</span> <span class="s1">'Optional[Type[Schema]]'</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="s1">'dict[int, Optional[Type[Schema]]]'</span><span class="p">:</span>
+<span class="w">    </span><span class="sd">"""The structure of an ``extension_data`` in each of :data:`_WIRESHARK_MESSAGES`,</span>
+<span class="sd">    as the ``case`` of ``ssl_dissect_hnd_extension`` for its type reads it.</span>
+
+<span class="sd">    Args:</span>
+<span class="sd">        other: Structure in the messages ``messages`` leaves out: the type's own</span>
+<span class="sd">            where its ``case`` reads it in any message, or :class:`Empty` where</span>
+<span class="sd">            it reads nothing, since ``ssl_end_vector`` then flags any octet left.</span>
+<span class="sd">        **messages: Structures by</span>
+<span class="sd">            :class:`~pcapkit.const.tls.handshake_type.HandshakeType` name;</span>
+<span class="sd">            :data:`None` where Wireshark reads one this module has no schema for.</span>
+
+<span class="sd">    Returns:</span>
+<span class="sd">        The structures, by message code.</span>
+
+<span class="sd">    """</span>
+    <span class="n">table</span> <span class="o">=</span> <span class="p">{</span><span class="nb">int</span><span class="p">(</span><span class="n">message</span><span class="p">):</span> <span class="n">other</span> <span class="k">for</span> <span class="n">message</span> <span class="ow">in</span> <span class="n">_WIRESHARK_MESSAGES</span><span class="p">}</span>  <span class="c1"># type: dict[int, Optional[Type[Schema]]]</span>
+    <span class="n">table</span><span class="o">.</span><span class="n">update</span><span class="p">({</span><span class="nb">int</span><span class="p">(</span><span class="nb">getattr</span><span class="p">(</span><span class="n">Enum_HandshakeType</span><span class="p">,</span> <span class="n">name</span><span class="p">)):</span> <span class="n">value</span> <span class="k">for</span> <span class="n">name</span><span class="p">,</span> <span class="n">value</span> <span class="ow">in</span> <span class="n">messages</span><span class="o">.</span><span class="n">items</span><span class="p">()})</span>
+    <span class="k">return</span> <span class="n">table</span>
+
+
+<span class="k">def</span><span class="w"> </span><span class="nf">_scapy</span><span class="p">(</span><span class="n">other</span><span class="p">:</span> <span class="s1">'Optional[Type[Schema]]'</span><span class="p">,</span>
+           <span class="o">**</span><span class="n">messages</span><span class="p">:</span> <span class="s1">'Optional[Type[Schema]]'</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="s1">'dict[int, Optional[Type[Schema]]]'</span><span class="p">:</span>
+<span class="w">    </span><span class="sd">"""The structure of an ``extension_data`` in each of :data:`_SCAPY_MESSAGES`, as the</span>
+<span class="sd">    class Scapy's ``_ExtensionsField.m2i`` picks for its type reads it.</span>
+
+<span class="sd">    Args:</span>
+<span class="sd">        other: Structure in the messages ``messages`` leaves out: that of the</span>
+<span class="sd">            class ``_tls_ext_cls`` names for the type, or :data:`None` where it</span>
+<span class="sd">            names none and Scapy reads ``TLS_Ext_Unknown``.</span>
+<span class="sd">        **messages: Structures by</span>
+<span class="sd">            :class:`~pcapkit.const.tls.handshake_type.HandshakeType` name, for a</span>
+<span class="sd">            type ``m2i`` redirects by ``msgtype``.</span>
+
+<span class="sd">    Returns:</span>
+<span class="sd">        The structures, by message code.</span>
+
+<span class="sd">    """</span>
+    <span class="n">table</span> <span class="o">=</span> <span class="p">{</span><span class="nb">int</span><span class="p">(</span><span class="n">message</span><span class="p">):</span> <span class="n">other</span> <span class="k">for</span> <span class="n">message</span> <span class="ow">in</span> <span class="n">_SCAPY_MESSAGES</span><span class="p">}</span>  <span class="c1"># type: dict[int, Optional[Type[Schema]]]</span>
+    <span class="n">table</span><span class="o">.</span><span class="n">update</span><span class="p">({</span><span class="nb">int</span><span class="p">(</span><span class="nb">getattr</span><span class="p">(</span><span class="n">Enum_HandshakeType</span><span class="p">,</span> <span class="n">name</span><span class="p">)):</span> <span class="n">value</span> <span class="k">for</span> <span class="n">name</span><span class="p">,</span> <span class="n">value</span> <span class="ow">in</span> <span class="n">messages</span><span class="o">.</span><span class="n">items</span><span class="p">()})</span>
+    <span class="k">return</span> <span class="n">table</span>
+
+
+<span class="k">class</span><span class="w"> </span><span class="nc">_Structures</span><span class="p">:</span>
+<span class="w">    </span><span class="sd">"""The structures of an ``extension_data`` by handshake message, and the</span>
+<span class="sd">    :class:`~pcapkit.corekit.fields.misc.SwitchField` selector that reads them.</span>
+
+<span class="sd">    Args:</span>
+<span class="sd">        rfc: Structures by message code, where the extension's RFC defines one.</span>
+<span class="sd">        dtls_only: Whether only a DTLS record carries one of ``rfc``, as for a</span>
+<span class="sd">            type the IANA registry marks DTLS-only (:rfc:`9146#section-10.1`).</span>
+<span class="sd">        wireshark: Structures by message code with</span>
+<span class="sd">            :data:`~pcapkit.utilities.config.MIMIC` at ``'wireshark'``, from</span>
+<span class="sd">            :func:`_wireshark`, in a TLS record, and in a DTLS one unless</span>
+<span class="sd">            ``wireshark_dtls`` is given.</span>
+<span class="sd">        wireshark_dtls: Structures in a DTLS record, from :func:`_wireshark`,</span>
+<span class="sd">            where its ``case`` tells the record layers apart.</span>
+<span class="sd">        scapy: Structures by message code with</span>
+<span class="sd">            :data:`~pcapkit.utilities.config.MIMIC` at ``'scapy'``, from</span>
+<span class="sd">            :func:`_scapy`, in a TLS record; a DTLS one keeps ``rfc``, as Scapy</span>
+<span class="sd">            dissects no DTLS.</span>
+<span class="sd">        scapy_empty: Whether, under ``scapy``, a body of no octets is</span>
+<span class="sd">            :class:`Empty` in each message, as the ``MayEnd`` length of the type's</span>
+<span class="sd">            Scapy class reads it.</span>
+<span class="sd">        tls13: Codes of the messages a TLS 1.3 or DTLS 1.3 handshake carries the</span>
+<span class="sd">            type in (:rfc:`9846#section-4.3`), or :data:`None` for a type TLS 1.3</span>
+<span class="sd">            does not define.</span>
+
+<span class="sd">    """</span>
+
+    <span class="k">def</span><span class="w"> </span><span class="nf">layout</span><span class="p">(</span><span class="bp">self</span><span class="p">,</span> <span class="n">msg_type</span><span class="p">:</span> <span class="s1">'Enum_HandshakeType | int'</span><span class="p">,</span> <span class="o">*</span><span class="p">,</span> <span class="n">dtls</span><span class="p">:</span> <span class="s1">'bool'</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="s1">'Optional[Type[Schema]]'</span><span class="p">:</span>
+<span class="w">        </span><span class="sd">"""The structure of the extension in ``msg_type``.</span>
+
+<span class="sd">        Args:</span>
+<span class="sd">            msg_type: Handshake message carrying the extension.</span>
+<span class="sd">            dtls: Whether the record is DTLS's.</span>
+
+<span class="sd">        Returns:</span>
+<span class="sd">            The structure, or :data:`None` where the octets are kept.</span>
+
+<span class="sd">        """</span>
+        <span class="k">if</span> <span class="n">config</span><span class="o">.</span><span class="n">MIMIC</span> <span class="o">==</span> <span class="s1">'wireshark'</span><span class="p">:</span>
+            <span class="n">table</span> <span class="o">=</span> <span class="bp">self</span><span class="o">.</span><span class="n">wireshark</span> <span class="k">if</span> <span class="ow">not</span> <span class="n">dtls</span> <span class="ow">or</span> <span class="bp">self</span><span class="o">.</span><span class="n">wireshark_dtls</span> <span class="ow">is</span> <span class="kc">None</span> <span class="k">else</span> <span class="bp">self</span><span class="o">.</span><span class="n">wireshark_dtls</span>
+            <span class="k">return</span> <span class="n">table</span><span class="o">.</span><span class="n">get</span><span class="p">(</span><span class="nb">int</span><span class="p">(</span><span class="n">msg_type</span><span class="p">))</span>
+        <span class="k">if</span> <span class="n">config</span><span class="o">.</span><span class="n">MIMIC</span> <span class="o">==</span> <span class="s1">'scapy'</span> <span class="ow">and</span> <span class="ow">not</span> <span class="n">dtls</span><span class="p">:</span>
+            <span class="k">return</span> <span class="bp">self</span><span class="o">.</span><span class="n">scapy</span><span class="o">.</span><span class="n">get</span><span class="p">(</span><span class="nb">int</span><span class="p">(</span><span class="n">msg_type</span><span class="p">))</span>
+        <span class="k">if</span> <span class="bp">self</span><span class="o">.</span><span class="n">dtls_only</span> <span class="ow">and</span> <span class="ow">not</span> <span class="n">dtls</span><span class="p">:</span>
+            <span class="k">return</span> <span class="kc">None</span>
+        <span class="k">return</span> <span class="bp">self</span><span class="o">.</span><span class="n">rfc</span><span class="o">.</span><span class="n">get</span><span class="p">(</span><span class="nb">int</span><span class="p">(</span><span class="n">msg_type</span><span class="p">))</span>
+
+    <span class="k">def</span><span class="w"> </span><span class="nf">empty</span><span class="p">(</span><span class="bp">self</span><span class="p">,</span> <span class="o">*</span><span class="p">,</span> <span class="n">dtls</span><span class="p">:</span> <span class="s1">'bool'</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="s1">'bool'</span><span class="p">:</span>
+<span class="w">        </span><span class="sd">"""Whether a body of no octets is :class:`Empty` in any message :meth:`layout` names a structure in.</span>
+
+<span class="sd">        Args:</span>
+<span class="sd">            dtls: Whether the record is DTLS's.</span>
+
+<span class="sd">        Returns:</span>
+<span class="sd">            Whether :data:`~pcapkit.utilities.config.MIMIC` is ``'scapy'``, the</span>
+<span class="sd">            record TLS's, and the type's Scapy class reads such a body as empty.</span>
+
+<span class="sd">        """</span>
+        <span class="k">return</span> <span class="bp">self</span><span class="o">.</span><span class="n">scapy_empty</span> <span class="ow">and</span> <span class="n">config</span><span class="o">.</span><span class="n">MIMIC</span> <span class="o">==</span> <span class="s1">'scapy'</span> <span class="ow">and</span> <span class="ow">not</span> <span class="n">dtls</span>
+
+    <span class="k">def</span><span class="w"> </span><span class="fm">__init__</span><span class="p">(</span><span class="bp">self</span><span class="p">,</span> <span class="n">rfc</span><span class="p">:</span> <span class="s1">'dict[int, Type[Schema]]'</span><span class="p">,</span> <span class="o">*</span><span class="p">,</span> <span class="n">dtls_only</span><span class="p">:</span> <span class="s1">'bool'</span><span class="p">,</span>
+                 <span class="n">wireshark</span><span class="p">:</span> <span class="s1">'dict[int, Optional[Type[Schema]]]'</span><span class="p">,</span>
+                 <span class="n">wireshark_dtls</span><span class="p">:</span> <span class="s1">'Optional[dict[int, Optional[Type[Schema]]]]'</span><span class="p">,</span>
+                 <span class="n">scapy</span><span class="p">:</span> <span class="s1">'dict[int, Optional[Type[Schema]]]'</span><span class="p">,</span> <span class="n">scapy_empty</span><span class="p">:</span> <span class="s1">'bool'</span><span class="p">,</span>
+                 <span class="n">tls13</span><span class="p">:</span> <span class="s1">'Optional[frozenset[int]]'</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="s1">'None'</span><span class="p">:</span>
+        <span class="bp">self</span><span class="o">.</span><span class="n">rfc</span> <span class="o">=</span> <span class="n">rfc</span>
+        <span class="bp">self</span><span class="o">.</span><span class="n">dtls_only</span> <span class="o">=</span> <span class="n">dtls_only</span>
+        <span class="bp">self</span><span class="o">.</span><span class="n">wireshark</span> <span class="o">=</span> <span class="n">wireshark</span>
+        <span class="bp">self</span><span class="o">.</span><span class="n">wireshark_dtls</span> <span class="o">=</span> <span class="n">wireshark_dtls</span>
+        <span class="bp">self</span><span class="o">.</span><span class="n">scapy</span> <span class="o">=</span> <span class="n">scapy</span>
+        <span class="bp">self</span><span class="o">.</span><span class="n">scapy_empty</span> <span class="o">=</span> <span class="n">scapy_empty</span>
+        <span class="bp">self</span><span class="o">.</span><span class="n">tls13</span> <span class="o">=</span> <span class="n">tls13</span>
+
+    <span class="k">def</span><span class="w"> </span><span class="fm">__call__</span><span class="p">(</span><span class="bp">self</span><span class="p">,</span> <span class="n">pkt</span><span class="p">:</span> <span class="s1">'dict[str, Any]'</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="s1">'FieldBase'</span><span class="p">:</span>
+<span class="w">        </span><span class="sd">"""Select the field of an ``extension_data``.</span>
+
+<span class="sd">        Args:</span>
+<span class="sd">            pkt: Packet data, whose ``__msg_type__`` and ``__dtls__`` keys</span>
+<span class="sd">                :meth:`layout` reads.</span>
+
+<span class="sd">        Returns:</span>
+<span class="sd">            A field packing a value by its own type, or reading the structure</span>
+<span class="sd">            :meth:`layout` names, :class:`Empty` for no octets where</span>
+<span class="sd">            :meth:`empty` holds, or the raw octets where it names none.</span>
+
+<span class="sd">        """</span>
+        <span class="n">value</span> <span class="o">=</span> <span class="n">pkt</span><span class="o">.</span><span class="n">get</span><span class="p">(</span><span class="s1">'data'</span><span class="p">)</span>
+        <span class="k">if</span> <span class="nb">isinstance</span><span class="p">(</span><span class="n">value</span><span class="p">,</span> <span class="n">Schema</span><span class="p">):</span>
+            <span class="k">return</span> <span class="n">SchemaField</span><span class="p">(</span><span class="n">schema</span><span class="o">=</span><span class="nb">type</span><span class="p">(</span><span class="n">value</span><span class="p">))</span>
+        <span class="k">if</span> <span class="nb">isinstance</span><span class="p">(</span><span class="n">value</span><span class="p">,</span> <span class="nb">bytes</span><span class="p">):</span>
+            <span class="k">return</span> <span class="n">BytesField</span><span class="p">(</span><span class="n">length</span><span class="o">=</span><span class="nb">len</span><span class="p">(</span><span class="n">value</span><span class="p">))</span>
+        <span class="n">dtls</span> <span class="o">=</span> <span class="nb">bool</span><span class="p">(</span><span class="n">pkt</span><span class="o">.</span><span class="n">get</span><span class="p">(</span><span class="s1">'__dtls__'</span><span class="p">))</span>
+        <span class="n">layout</span> <span class="o">=</span> <span class="bp">self</span><span class="o">.</span><span class="n">layout</span><span class="p">(</span><span class="n">pkt</span><span class="o">.</span><span class="n">get</span><span class="p">(</span><span class="s1">'__msg_type__'</span><span class="p">,</span> <span class="o">-</span><span class="mi">1</span><span class="p">),</span> <span class="n">dtls</span><span class="o">=</span><span class="n">dtls</span><span class="p">)</span>
+        <span class="k">if</span> <span class="n">layout</span> <span class="ow">is</span> <span class="kc">None</span><span class="p">:</span>
+            <span class="k">return</span> <span class="n">BytesField</span><span class="p">(</span><span class="n">length</span><span class="o">=</span><span class="n">pkt</span><span class="p">[</span><span class="s1">'__length__'</span><span class="p">])</span>
+        <span class="k">if</span> <span class="ow">not</span> <span class="n">pkt</span><span class="p">[</span><span class="s1">'__length__'</span><span class="p">]</span> <span class="ow">and</span> <span class="bp">self</span><span class="o">.</span><span class="n">empty</span><span class="p">(</span><span class="n">dtls</span><span class="o">=</span><span class="n">dtls</span><span class="p">):</span>
+            <span class="n">layout</span> <span class="o">=</span> <span class="n">Empty</span>
+        <span class="k">return</span> <span class="n">SchemaField</span><span class="p">(</span><span class="n">length</span><span class="o">=</span><span class="n">pkt</span><span class="p">[</span><span class="s1">'__length__'</span><span class="p">],</span> <span class="n">schema</span><span class="o">=</span><span class="n">layout</span><span class="p">,</span> <span class="n">packet</span><span class="o">=</span><span class="p">{</span><span class="s1">'__data_end__'</span><span class="p">:</span> <span class="kc">True</span><span class="p">})</span>
+
+
 <span class="k">def</span><span class="w"> </span><span class="nf">_structure</span><span class="p">(</span><span class="o">*</span><span class="n">messages</span><span class="p">:</span> <span class="s1">'Enum_HandshakeType | int'</span><span class="p">,</span> <span class="n">schema</span><span class="p">:</span> <span class="s1">'Type[Schema]'</span><span class="p">,</span> <span class="n">dtls_only</span><span class="p">:</span> <span class="s1">'bool'</span> <span class="o">=</span> <span class="kc">False</span><span class="p">,</span>
-               <span class="o">**</span><span class="n">others</span><span class="p">:</span> <span class="s1">'Type[Schema]'</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="s1">'Callable[[dict[str, Any]], FieldBase]'</span><span class="p">:</span>
+               <span class="n">wireshark</span><span class="p">:</span> <span class="s1">'dict[int, Optional[Type[Schema]]]'</span><span class="p">,</span>
+               <span class="n">wireshark_dtls</span><span class="p">:</span> <span class="s1">'Optional[dict[int, Optional[Type[Schema]]]]'</span> <span class="o">=</span> <span class="kc">None</span><span class="p">,</span>
+               <span class="n">scapy</span><span class="p">:</span> <span class="s1">'dict[int, Optional[Type[Schema]]]'</span><span class="p">,</span> <span class="n">scapy_empty</span><span class="p">:</span> <span class="s1">'bool'</span> <span class="o">=</span> <span class="kc">False</span><span class="p">,</span>
+               <span class="n">tls13</span><span class="p">:</span> <span class="s1">'Optional[str]'</span> <span class="o">=</span> <span class="kc">None</span><span class="p">,</span> <span class="o">**</span><span class="n">others</span><span class="p">:</span> <span class="s1">'Type[Schema]'</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="s1">'_Structures'</span><span class="p">:</span>
 <span class="w">    </span><span class="sd">"""Select the structure of an ``extension_data`` by its handshake message.</span>
 
 <span class="sd">    Args:</span>
@@ -692,30 +868,29 @@
 <span class="sd">        schema: Structure of the extension in ``messages``.</span>
 <span class="sd">        dtls_only: Whether only a DTLS record carries a structure, as for a</span>
 <span class="sd">            type the IANA registry marks DTLS-only (:rfc:`9146#section-10.1`).</span>
+<span class="sd">        wireshark: Structures with :data:`~pcapkit.utilities.config.MIMIC` at</span>
+<span class="sd">            ``'wireshark'``, from :func:`_wireshark`.</span>
+<span class="sd">        wireshark_dtls: Those structures in a DTLS record, where they differ.</span>
+<span class="sd">        scapy: Structures with :data:`~pcapkit.utilities.config.MIMIC` at</span>
+<span class="sd">            ``'scapy'``, from :func:`_scapy`.</span>
+<span class="sd">        scapy_empty: Whether, under ``scapy``, a body of no octets is empty.</span>
+<span class="sd">        tls13: The messages the ``TLS 1.3`` column of the IANA registry lists for the</span>
+<span class="sd">            type, in the notation of :rfc:`9846#section-4.3`, as ``'CH, EE, CR'``;</span>
+<span class="sd">            :data:`None` for one it marks ``-``, which TLS 1.2 alone carries</span>
+<span class="sd">            (:rfc:`5246#section-7.4.1.4`).</span>
 <span class="sd">        **others: Structures of the extension in other messages, by</span>
 <span class="sd">            :class:`~pcapkit.const.tls.handshake_type.HandshakeType` name.</span>
 
 <span class="sd">    Returns:</span>
-<span class="sd">        A :class:`~pcapkit.corekit.fields.misc.SwitchField` selector. It packs a</span>
-<span class="sd">        value by its own type; it reads the structure of the message named by</span>
-<span class="sd">        the ``__msg_type__`` key, and the raw octets in any other message, or</span>
-<span class="sd">        for ``dtls_only`` where the ``__dtls__`` key is false.</span>
+<span class="sd">        The structures, an extension schema's ``__structure__`` and the selector</span>
+<span class="sd">        of its ``data``.</span>
 
 <span class="sd">    """</span>
     <span class="n">table</span> <span class="o">=</span> <span class="p">{</span><span class="nb">int</span><span class="p">(</span><span class="n">message</span><span class="p">):</span> <span class="n">schema</span> <span class="k">for</span> <span class="n">message</span> <span class="ow">in</span> <span class="n">messages</span><span class="p">}</span>
     <span class="n">table</span><span class="o">.</span><span class="n">update</span><span class="p">({</span><span class="nb">int</span><span class="p">(</span><span class="nb">getattr</span><span class="p">(</span><span class="n">Enum_HandshakeType</span><span class="p">,</span> <span class="n">name</span><span class="p">)):</span> <span class="n">value</span> <span class="k">for</span> <span class="n">name</span><span class="p">,</span> <span class="n">value</span> <span class="ow">in</span> <span class="n">others</span><span class="o">.</span><span class="n">items</span><span class="p">()})</span>
-
-    <span class="k">def</span><span class="w"> </span><span class="nf">selector</span><span class="p">(</span><span class="n">pkt</span><span class="p">:</span> <span class="s1">'dict[str, Any]'</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="s1">'FieldBase'</span><span class="p">:</span>
-        <span class="n">value</span> <span class="o">=</span> <span class="n">pkt</span><span class="o">.</span><span class="n">get</span><span class="p">(</span><span class="s1">'data'</span><span class="p">)</span>
-        <span class="k">if</span> <span class="nb">isinstance</span><span class="p">(</span><span class="n">value</span><span class="p">,</span> <span class="n">Schema</span><span class="p">):</span>
-            <span class="k">return</span> <span class="n">SchemaField</span><span class="p">(</span><span class="n">schema</span><span class="o">=</span><span class="nb">type</span><span class="p">(</span><span class="n">value</span><span class="p">))</span>
-        <span class="k">if</span> <span class="nb">isinstance</span><span class="p">(</span><span class="n">value</span><span class="p">,</span> <span class="nb">bytes</span><span class="p">):</span>
-            <span class="k">return</span> <span class="n">BytesField</span><span class="p">(</span><span class="n">length</span><span class="o">=</span><span class="nb">len</span><span class="p">(</span><span class="n">value</span><span class="p">))</span>
-        <span class="n">layout</span> <span class="o">=</span> <span class="n">table</span><span class="o">.</span><span class="n">get</span><span class="p">(</span><span class="nb">int</span><span class="p">(</span><span class="n">pkt</span><span class="o">.</span><span class="n">get</span><span class="p">(</span><span class="s1">'__msg_type__'</span><span class="p">,</span> <span class="o">-</span><span class="mi">1</span><span class="p">)))</span>
-        <span class="k">if</span> <span class="n">layout</span> <span class="ow">is</span> <span class="kc">None</span> <span class="ow">or</span> <span class="p">(</span><span class="n">dtls_only</span> <span class="ow">and</span> <span class="ow">not</span> <span class="n">pkt</span><span class="o">.</span><span class="n">get</span><span class="p">(</span><span class="s1">'__dtls__'</span><span class="p">)):</span>
-            <span class="k">return</span> <span class="n">BytesField</span><span class="p">(</span><span class="n">length</span><span class="o">=</span><span class="n">pkt</span><span class="p">[</span><span class="s1">'__length__'</span><span class="p">])</span>
-        <span class="k">return</span> <span class="n">SchemaField</span><span class="p">(</span><span class="n">length</span><span class="o">=</span><span class="n">pkt</span><span class="p">[</span><span class="s1">'__length__'</span><span class="p">],</span> <span class="n">schema</span><span class="o">=</span><span class="n">layout</span><span class="p">,</span> <span class="n">packet</span><span class="o">=</span><span class="p">{</span><span class="s1">'__data_end__'</span><span class="p">:</span> <span class="kc">True</span><span class="p">})</span>
-    <span class="k">return</span> <span class="n">selector</span>
+    <span class="n">row</span> <span class="o">=</span> <span class="kc">None</span> <span class="k">if</span> <span class="n">tls13</span> <span class="ow">is</span> <span class="kc">None</span> <span class="k">else</span> <span class="nb">frozenset</span><span class="p">(</span><span class="nb">int</span><span class="p">(</span><span class="n">_TLS13_MESSAGES</span><span class="p">[</span><span class="n">name</span><span class="p">])</span> <span class="k">for</span> <span class="n">name</span> <span class="ow">in</span> <span class="n">tls13</span><span class="o">.</span><span class="n">split</span><span class="p">(</span><span class="s1">', '</span><span class="p">))</span>
+    <span class="k">return</span> <span class="n">_Structures</span><span class="p">(</span><span class="n">table</span><span class="p">,</span> <span class="n">dtls_only</span><span class="o">=</span><span class="n">dtls_only</span><span class="p">,</span> <span class="n">wireshark</span><span class="o">=</span><span class="n">wireshark</span><span class="p">,</span> <span class="n">wireshark_dtls</span><span class="o">=</span><span class="n">wireshark_dtls</span><span class="p">,</span>
+                       <span class="n">scapy</span><span class="o">=</span><span class="n">scapy</span><span class="p">,</span> <span class="n">scapy_empty</span><span class="o">=</span><span class="n">scapy_empty</span><span class="p">,</span> <span class="n">tls13</span><span class="o">=</span><span class="n">row</span><span class="p">)</span>
 
 
 <div class="viewcode-block" id="Extension">
@@ -723,7 +898,11 @@
 <span class="k">class</span><span class="w"> </span><span class="nc">Extension</span><span class="p">(</span><span class="n">EnumSchema</span><span class="p">[</span><span class="n">Enum_ExtensionType</span><span class="p">]):</span>
 <span class="w">    </span><span class="sd">"""Header schema for the ``extension_data`` of a TLS extension."""</span>
 
-    <span class="n">__default__</span> <span class="o">=</span> <span class="k">lambda</span><span class="p">:</span> <span class="n">UnknownExtension</span></div>
+    <span class="n">__default__</span> <span class="o">=</span> <span class="k">lambda</span><span class="p">:</span> <span class="n">UnknownExtension</span>
+
+    <span class="k">if</span> <span class="n">TYPE_CHECKING</span><span class="p">:</span>
+        <span class="c1">#: Structures by handshake message, of a type with any.</span>
+        <span class="n">__structure__</span><span class="p">:</span> <span class="s1">'ClassVar[_Structures]'</span></div>
 
 
 
@@ -781,6 +960,22 @@
 
 
 
+<div class="viewcode-block" id="Opaque24">
+<a class="viewcode-back" href="../../../../../pcapkit/protocols/application/ssl.html#pcapkit.protocols.application.ssl.schema.Opaque24">[docs]</a>
+<span class="nd">@schema_final</span>
+<span class="k">class</span><span class="w"> </span><span class="nc">Opaque24</span><span class="p">(</span><span class="n">Schema</span><span class="p">):</span>
+<span class="w">    </span><span class="sd">"""Header schema for an ``opaque &lt;..2^24-1&gt;`` vector item."""</span>
+
+    <span class="c1">#: Length of :attr:`data`.</span>
+    <span class="n">length</span><span class="p">:</span> <span class="s1">'int'</span> <span class="o">=</span> <span class="n">NumberField</span><span class="p">(</span><span class="n">length</span><span class="o">=</span><span class="mi">3</span><span class="p">,</span> <span class="n">signed</span><span class="o">=</span><span class="kc">False</span><span class="p">)</span>
+    <span class="c1">#: The octets.</span>
+    <span class="n">data</span><span class="p">:</span> <span class="s1">'bytes'</span> <span class="o">=</span> <span class="n">BytesField</span><span class="p">(</span><span class="n">length</span><span class="o">=</span><span class="k">lambda</span> <span class="n">pkt</span><span class="p">:</span> <span class="n">pkt</span><span class="p">[</span><span class="s1">'length'</span><span class="p">])</span>
+
+    <span class="k">if</span> <span class="n">TYPE_CHECKING</span><span class="p">:</span>
+        <span class="k">def</span><span class="w"> </span><span class="fm">__init__</span><span class="p">(</span><span class="bp">self</span><span class="p">,</span> <span class="n">length</span><span class="p">:</span> <span class="s1">'int'</span><span class="p">,</span> <span class="n">data</span><span class="p">:</span> <span class="s1">'bytes'</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="s1">'None'</span><span class="p">:</span> <span class="o">...</span></div>
+
+
+
 <div class="viewcode-block" id="ServerName">
 <a class="viewcode-back" href="../../../../../pcapkit/protocols/application/ssl.html#pcapkit.protocols.application.ssl.schema.ServerName">[docs]</a>
 <span class="nd">@schema_final</span>
@@ -821,9 +1016,16 @@
 <span class="k">class</span><span class="w"> </span><span class="nc">ServerNameExtension</span><span class="p">(</span><span class="n">Extension</span><span class="p">,</span> <span class="n">code</span><span class="o">=</span><span class="n">Enum_ExtensionType</span><span class="o">.</span><span class="n">server_name</span><span class="p">):</span>
 <span class="w">    </span><span class="sd">"""Header schema for ``server_name`` (:rfc:`6066#section-3`)."""</span>
 
-    <span class="c1">#: A ``ServerNameList`` in a ``ClientHello``, empty in a ``ServerHello`` or ``EncryptedExtensions``.</span>
-    <span class="n">data</span><span class="p">:</span> <span class="s1">'ServerNameList | Empty | bytes'</span> <span class="o">=</span> <span class="n">SwitchField</span><span class="p">(</span><span class="n">selector</span><span class="o">=</span><span class="n">_structure</span><span class="p">(</span>
-        <span class="n">Enum_HandshakeType</span><span class="o">.</span><span class="n">client_hello</span><span class="p">,</span> <span class="n">schema</span><span class="o">=</span><span class="n">ServerNameList</span><span class="p">,</span> <span class="n">server_hello</span><span class="o">=</span><span class="n">Empty</span><span class="p">,</span> <span class="n">encrypted_extensions</span><span class="o">=</span><span class="n">Empty</span><span class="p">))</span>
+    <span class="c1">#: Structures by handshake message.</span>
+    <span class="n">__structure__</span> <span class="o">=</span> <span class="n">_structure</span><span class="p">(</span>
+        <span class="n">Enum_HandshakeType</span><span class="o">.</span><span class="n">client_hello</span><span class="p">,</span> <span class="n">schema</span><span class="o">=</span><span class="n">ServerNameList</span><span class="p">,</span> <span class="n">server_hello</span><span class="o">=</span><span class="n">Empty</span><span class="p">,</span> <span class="n">encrypted_extensions</span><span class="o">=</span><span class="n">Empty</span><span class="p">,</span>
+        <span class="n">wireshark</span><span class="o">=</span><span class="n">_wireshark</span><span class="p">(</span><span class="n">Empty</span><span class="p">,</span> <span class="n">client_hello</span><span class="o">=</span><span class="n">ServerNameList</span><span class="p">),</span>
+        <span class="n">scapy</span><span class="o">=</span><span class="n">_scapy</span><span class="p">(</span><span class="n">ServerNameList</span><span class="p">),</span> <span class="n">scapy_empty</span><span class="o">=</span><span class="kc">True</span><span class="p">,</span> <span class="n">tls13</span><span class="o">=</span><span class="s1">'CH, EE, CR'</span><span class="p">)</span>
+    <span class="c1">#: A ``ServerNameList`` in a ``ClientHello``, empty in a ``ServerHello`` or ``EncryptedExtensions``; with</span>
+    <span class="c1">#: :envvar:`PCAPKIT_MIMIC` at ``wireshark``, the list in a ``ClientHello`` and empty in each other message</span>
+    <span class="c1">#: Wireshark reads extensions in, as its ``SSL_HND_HELLO_EXT_SERVER_NAME`` case does; at ``scapy``, the</span>
+    <span class="c1">#: list in each message Scapy reads extensions in, empty for no octets, as ``TLS_Ext_ServerName`` does.</span>
+    <span class="n">data</span><span class="p">:</span> <span class="s1">'ServerNameList | Empty | bytes'</span> <span class="o">=</span> <span class="n">SwitchField</span><span class="p">(</span><span class="n">selector</span><span class="o">=</span><span class="n">__structure__</span><span class="p">)</span>
 
     <span class="k">if</span> <span class="n">TYPE_CHECKING</span><span class="p">:</span>
         <span class="k">def</span><span class="w"> </span><span class="fm">__init__</span><span class="p">(</span><span class="bp">self</span><span class="p">,</span> <span class="n">data</span><span class="p">:</span> <span class="s1">'ServerNameList | Empty | bytes'</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="s1">'None'</span><span class="p">:</span> <span class="o">...</span></div>
@@ -852,6 +1054,53 @@
 
 
 
+<div class="viewcode-block" id="WiresharkOCSPStatusRequest">
+<a class="viewcode-back" href="../../../../../pcapkit/protocols/application/ssl.html#pcapkit.protocols.application.ssl.schema.WiresharkOCSPStatusRequest">[docs]</a>
+<span class="nd">@schema_final</span>
+<span class="k">class</span><span class="w"> </span><span class="nc">WiresharkOCSPStatusRequest</span><span class="p">(</span><span class="n">Schema</span><span class="p">):</span>
+<span class="w">    </span><span class="sd">"""Header schema for an ``OCSPStatusRequest`` (:rfc:`6066#section-8`) as Wireshark's</span>
+<span class="sd">    ``ssl_dissect_hnd_hello_ext_status_request`` reads it: :attr:`responder_id_list` by its</span>
+<span class="sd">    length alone, whatever its octets hold."""</span>
+
+    <span class="c1">#: Length of :attr:`responder_id_list`.</span>
+    <span class="n">responder_id_list_length</span><span class="p">:</span> <span class="s1">'int'</span> <span class="o">=</span> <span class="n">UInt16Field</span><span class="p">()</span>
+    <span class="c1">#: The octets of the ``ResponderID`` values.</span>
+    <span class="n">responder_id_list</span><span class="p">:</span> <span class="s1">'bytes'</span> <span class="o">=</span> <span class="n">BytesField</span><span class="p">(</span><span class="n">length</span><span class="o">=</span><span class="k">lambda</span> <span class="n">pkt</span><span class="p">:</span> <span class="n">pkt</span><span class="p">[</span><span class="s1">'responder_id_list_length'</span><span class="p">])</span>
+    <span class="c1">#: Length of :attr:`request_extensions`.</span>
+    <span class="n">request_extensions_length</span><span class="p">:</span> <span class="s1">'int'</span> <span class="o">=</span> <span class="n">UInt16Field</span><span class="p">()</span>
+    <span class="c1">#: DER-encoded OCSP request ``Extensions``.</span>
+    <span class="n">request_extensions</span><span class="p">:</span> <span class="s1">'bytes'</span> <span class="o">=</span> <span class="n">BytesField</span><span class="p">(</span><span class="n">length</span><span class="o">=</span><span class="k">lambda</span> <span class="n">pkt</span><span class="p">:</span> <span class="n">pkt</span><span class="p">[</span><span class="s1">'request_extensions_length'</span><span class="p">])</span>
+
+    <span class="k">if</span> <span class="n">TYPE_CHECKING</span><span class="p">:</span>
+        <span class="k">def</span><span class="w"> </span><span class="fm">__init__</span><span class="p">(</span><span class="bp">self</span><span class="p">,</span> <span class="n">responder_id_list_length</span><span class="p">:</span> <span class="s1">'int'</span><span class="p">,</span> <span class="n">responder_id_list</span><span class="p">:</span> <span class="s1">'bytes'</span><span class="p">,</span>
+                     <span class="n">request_extensions_length</span><span class="p">:</span> <span class="s1">'int'</span><span class="p">,</span> <span class="n">request_extensions</span><span class="p">:</span> <span class="s1">'bytes'</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="s1">'None'</span><span class="p">:</span> <span class="o">...</span></div>
+
+
+
+<div class="viewcode-block" id="ScapyOCSPStatusRequest">
+<a class="viewcode-back" href="../../../../../pcapkit/protocols/application/ssl.html#pcapkit.protocols.application.ssl.schema.ScapyOCSPStatusRequest">[docs]</a>
+<span class="nd">@schema_final</span>
+<span class="k">class</span><span class="w"> </span><span class="nc">ScapyOCSPStatusRequest</span><span class="p">(</span><span class="n">Schema</span><span class="p">):</span>
+<span class="w">    </span><span class="sd">"""Header schema for an ``OCSPStatusRequest`` (:rfc:`6066#section-8`) as Scapy's</span>
+<span class="sd">    ``OCSPStatusRequest`` reads it: :attr:`responder_id_list` by its length alone, as its</span>
+<span class="sd">    ``PacketListField`` of ``ResponderID`` does, and :attr:`request_extensions` to the end of</span>
+<span class="sd">    the request whatever :attr:`request_extensions_length` says, as its ``PacketField`` does."""</span>
+
+    <span class="c1">#: Length of :attr:`responder_id_list`.</span>
+    <span class="n">responder_id_list_length</span><span class="p">:</span> <span class="s1">'int'</span> <span class="o">=</span> <span class="n">UInt16Field</span><span class="p">()</span>
+    <span class="c1">#: The octets of the ``ResponderID`` values.</span>
+    <span class="n">responder_id_list</span><span class="p">:</span> <span class="s1">'bytes'</span> <span class="o">=</span> <span class="n">BytesField</span><span class="p">(</span><span class="n">length</span><span class="o">=</span><span class="k">lambda</span> <span class="n">pkt</span><span class="p">:</span> <span class="n">pkt</span><span class="p">[</span><span class="s1">'responder_id_list_length'</span><span class="p">])</span>
+    <span class="c1">#: Length of :attr:`request_extensions`, as declared.</span>
+    <span class="n">request_extensions_length</span><span class="p">:</span> <span class="s1">'int'</span> <span class="o">=</span> <span class="n">UInt16Field</span><span class="p">()</span>
+    <span class="c1">#: DER-encoded OCSP request ``Extensions``, the octets left in the request.</span>
+    <span class="n">request_extensions</span><span class="p">:</span> <span class="s1">'bytes'</span> <span class="o">=</span> <span class="n">BytesField</span><span class="p">(</span><span class="n">length</span><span class="o">=</span><span class="k">lambda</span> <span class="n">pkt</span><span class="p">:</span> <span class="n">pkt</span><span class="p">[</span><span class="s1">'__length__'</span><span class="p">])</span>
+
+    <span class="k">if</span> <span class="n">TYPE_CHECKING</span><span class="p">:</span>
+        <span class="k">def</span><span class="w"> </span><span class="fm">__init__</span><span class="p">(</span><span class="bp">self</span><span class="p">,</span> <span class="n">responder_id_list_length</span><span class="p">:</span> <span class="s1">'int'</span><span class="p">,</span> <span class="n">responder_id_list</span><span class="p">:</span> <span class="s1">'bytes'</span><span class="p">,</span>
+                     <span class="n">request_extensions_length</span><span class="p">:</span> <span class="s1">'int'</span><span class="p">,</span> <span class="n">request_extensions</span><span class="p">:</span> <span class="s1">'bytes'</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="s1">'None'</span><span class="p">:</span> <span class="o">...</span></div>
+
+
+
 <div class="viewcode-block" id="CertificateStatusRequest">
 <a class="viewcode-back" href="../../../../../pcapkit/protocols/application/ssl.html#pcapkit.protocols.application.ssl.schema.CertificateStatusRequest">[docs]</a>
 <span class="nd">@schema_final</span>
@@ -871,18 +1120,140 @@
 
 
 
+<div class="viewcode-block" id="WiresharkCertificateStatusRequest">
+<a class="viewcode-back" href="../../../../../pcapkit/protocols/application/ssl.html#pcapkit.protocols.application.ssl.schema.WiresharkCertificateStatusRequest">[docs]</a>
+<span class="nd">@schema_final</span>
+<span class="k">class</span><span class="w"> </span><span class="nc">WiresharkCertificateStatusRequest</span><span class="p">(</span><span class="n">Schema</span><span class="p">):</span>
+<span class="w">    </span><span class="sd">"""Header schema for a ``CertificateStatusRequest`` as Wireshark's</span>
+<span class="sd">    ``ssl_dissect_hnd_hello_ext_status_request`` reads it: ``ocsp_multi`` carries an</span>
+<span class="sd">    ``OCSPStatusRequest`` too, as in a ``CertificateStatusRequestItemV2``</span>
+<span class="sd">    (:rfc:`6961#section-2.2`) with no ``request_length``, each a</span>
+<span class="sd">    :class:`WiresharkOCSPStatusRequest`."""</span>
+
+    <span class="c1">#: ``CertificateStatusType``.</span>
+    <span class="n">status_type</span><span class="p">:</span> <span class="s1">'int'</span> <span class="o">=</span> <span class="n">UInt8Field</span><span class="p">()</span>
+    <span class="c1">#: The request, for ``ocsp`` and ``ocsp_multi``.</span>
+    <span class="n">request</span><span class="p">:</span> <span class="s1">'WiresharkOCSPStatusRequest'</span> <span class="o">=</span> <span class="n">ConditionalField</span><span class="p">(</span>
+        <span class="n">SchemaField</span><span class="p">(</span><span class="n">length</span><span class="o">=</span><span class="k">lambda</span> <span class="n">pkt</span><span class="p">:</span> <span class="n">pkt</span><span class="p">[</span><span class="s1">'__length__'</span><span class="p">],</span> <span class="n">schema</span><span class="o">=</span><span class="n">WiresharkOCSPStatusRequest</span><span class="p">,</span>
+                    <span class="n">packet</span><span class="o">=</span><span class="p">{</span><span class="s1">'__data_end__'</span><span class="p">:</span> <span class="kc">True</span><span class="p">}),</span>
+        <span class="k">lambda</span> <span class="n">pkt</span><span class="p">:</span> <span class="n">pkt</span><span class="p">[</span><span class="s1">'status_type'</span><span class="p">]</span> <span class="ow">in</span> <span class="p">(</span><span class="mi">1</span><span class="p">,</span> <span class="mi">2</span><span class="p">),</span>
+    <span class="p">)</span>
+
+    <span class="k">if</span> <span class="n">TYPE_CHECKING</span><span class="p">:</span>
+        <span class="k">def</span><span class="w"> </span><span class="fm">__init__</span><span class="p">(</span><span class="bp">self</span><span class="p">,</span> <span class="n">status_type</span><span class="p">:</span> <span class="s1">'int'</span><span class="p">,</span> <span class="n">request</span><span class="p">:</span> <span class="s1">'Optional[WiresharkOCSPStatusRequest]'</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="s1">'None'</span><span class="p">:</span> <span class="o">...</span></div>
+
+
+
+<div class="viewcode-block" id="ScapyCertificateStatusRequest">
+<a class="viewcode-back" href="../../../../../pcapkit/protocols/application/ssl.html#pcapkit.protocols.application.ssl.schema.ScapyCertificateStatusRequest">[docs]</a>
+<span class="nd">@schema_final</span>
+<span class="k">class</span><span class="w"> </span><span class="nc">ScapyCertificateStatusRequest</span><span class="p">(</span><span class="n">Schema</span><span class="p">):</span>
+<span class="w">    </span><span class="sd">"""Header schema for a ``CertificateStatusRequest`` as Scapy's ``TLS_Ext_CSR`` reads it:</span>
+<span class="sd">    ``ocsp``, the one type ``_StatusReqField.m2i`` has a class for, carries a</span>
+<span class="sd">    :class:`ScapyOCSPStatusRequest`."""</span>
+
+    <span class="c1">#: ``CertificateStatusType``.</span>
+    <span class="n">status_type</span><span class="p">:</span> <span class="s1">'int'</span> <span class="o">=</span> <span class="n">UInt8Field</span><span class="p">()</span>
+    <span class="c1">#: The request, for ``ocsp``.</span>
+    <span class="n">request</span><span class="p">:</span> <span class="s1">'ScapyOCSPStatusRequest'</span> <span class="o">=</span> <span class="n">ConditionalField</span><span class="p">(</span>
+        <span class="n">SchemaField</span><span class="p">(</span><span class="n">length</span><span class="o">=</span><span class="k">lambda</span> <span class="n">pkt</span><span class="p">:</span> <span class="n">pkt</span><span class="p">[</span><span class="s1">'__length__'</span><span class="p">],</span> <span class="n">schema</span><span class="o">=</span><span class="n">ScapyOCSPStatusRequest</span><span class="p">,</span>
+                    <span class="n">packet</span><span class="o">=</span><span class="p">{</span><span class="s1">'__data_end__'</span><span class="p">:</span> <span class="kc">True</span><span class="p">}),</span>
+        <span class="k">lambda</span> <span class="n">pkt</span><span class="p">:</span> <span class="n">pkt</span><span class="p">[</span><span class="s1">'status_type'</span><span class="p">]</span> <span class="o">==</span> <span class="mi">1</span><span class="p">,</span>
+    <span class="p">)</span>
+
+    <span class="k">if</span> <span class="n">TYPE_CHECKING</span><span class="p">:</span>
+        <span class="k">def</span><span class="w"> </span><span class="fm">__init__</span><span class="p">(</span><span class="bp">self</span><span class="p">,</span> <span class="n">status_type</span><span class="p">:</span> <span class="s1">'int'</span><span class="p">,</span> <span class="n">request</span><span class="p">:</span> <span class="s1">'Optional[ScapyOCSPStatusRequest]'</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="s1">'None'</span><span class="p">:</span> <span class="o">...</span></div>
+
+
+
+<div class="viewcode-block" id="CertificateStatus">
+<a class="viewcode-back" href="../../../../../pcapkit/protocols/application/ssl.html#pcapkit.protocols.application.ssl.schema.CertificateStatus">[docs]</a>
+<span class="nd">@schema_final</span>
+<span class="k">class</span><span class="w"> </span><span class="nc">CertificateStatus</span><span class="p">(</span><span class="n">Schema</span><span class="p">):</span>
+<span class="w">    </span><span class="sd">"""Header schema for a ``CertificateStatus`` (:rfc:`6066#section-8`), the body of a</span>
+<span class="sd">    ``Certificate``'s ``status_request`` (:rfc:`9846#section-4.5.1.1`)."""</span>
+
+    <span class="c1">#: ``CertificateStatusType``.</span>
+    <span class="n">status_type</span><span class="p">:</span> <span class="s1">'int'</span> <span class="o">=</span> <span class="n">UInt8Field</span><span class="p">()</span>
+    <span class="c1">#: Length of :attr:`response`, for ``ocsp``, the one type it is defined for.</span>
+    <span class="n">length</span><span class="p">:</span> <span class="s1">'int'</span> <span class="o">=</span> <span class="n">ConditionalField</span><span class="p">(</span><span class="n">NumberField</span><span class="p">(</span><span class="n">length</span><span class="o">=</span><span class="mi">3</span><span class="p">,</span> <span class="n">signed</span><span class="o">=</span><span class="kc">False</span><span class="p">),</span> <span class="k">lambda</span> <span class="n">pkt</span><span class="p">:</span> <span class="n">pkt</span><span class="p">[</span><span class="s1">'status_type'</span><span class="p">]</span> <span class="o">==</span> <span class="mi">1</span><span class="p">)</span>
+    <span class="c1">#: DER-encoded ``OCSPResponse``, for ``ocsp``.</span>
+    <span class="n">response</span><span class="p">:</span> <span class="s1">'bytes'</span> <span class="o">=</span> <span class="n">ConditionalField</span><span class="p">(</span><span class="n">BytesField</span><span class="p">(</span><span class="n">length</span><span class="o">=</span><span class="k">lambda</span> <span class="n">pkt</span><span class="p">:</span> <span class="n">pkt</span><span class="p">[</span><span class="s1">'length'</span><span class="p">]),</span>
+                                         <span class="k">lambda</span> <span class="n">pkt</span><span class="p">:</span> <span class="n">pkt</span><span class="p">[</span><span class="s1">'status_type'</span><span class="p">]</span> <span class="o">==</span> <span class="mi">1</span><span class="p">)</span>
+
+    <span class="k">if</span> <span class="n">TYPE_CHECKING</span><span class="p">:</span>
+        <span class="k">def</span><span class="w"> </span><span class="fm">__init__</span><span class="p">(</span><span class="bp">self</span><span class="p">,</span> <span class="n">status_type</span><span class="p">:</span> <span class="s1">'int'</span><span class="p">,</span> <span class="n">length</span><span class="p">:</span> <span class="s1">'Optional[int]'</span><span class="p">,</span> <span class="n">response</span><span class="p">:</span> <span class="s1">'Optional[bytes]'</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="s1">'None'</span><span class="p">:</span> <span class="o">...</span></div>
+
+
+
+<div class="viewcode-block" id="OCSPResponseList">
+<a class="viewcode-back" href="../../../../../pcapkit/protocols/application/ssl.html#pcapkit.protocols.application.ssl.schema.OCSPResponseList">[docs]</a>
+<span class="nd">@schema_final</span>
+<span class="k">class</span><span class="w"> </span><span class="nc">OCSPResponseList</span><span class="p">(</span><span class="n">Schema</span><span class="p">):</span>
+<span class="w">    </span><span class="sd">"""Header schema for an ``OCSPResponseList`` (:rfc:`6961#section-2.2`)."""</span>
+
+    <span class="c1">#: Length of :attr:`ocsp_response_list`.</span>
+    <span class="n">length</span><span class="p">:</span> <span class="s1">'int'</span> <span class="o">=</span> <span class="n">NumberField</span><span class="p">(</span><span class="n">length</span><span class="o">=</span><span class="mi">3</span><span class="p">,</span> <span class="n">signed</span><span class="o">=</span><span class="kc">False</span><span class="p">)</span>
+    <span class="c1">#: DER-encoded ``OCSPResponse`` values.</span>
+    <span class="n">ocsp_response_list</span><span class="p">:</span> <span class="s1">'list[Opaque24]'</span> <span class="o">=</span> <span class="n">ListField</span><span class="p">(</span><span class="n">length</span><span class="o">=</span><span class="k">lambda</span> <span class="n">pkt</span><span class="p">:</span> <span class="n">pkt</span><span class="p">[</span><span class="s1">'length'</span><span class="p">],</span> <span class="n">item_type</span><span class="o">=</span><span class="n">_item</span><span class="p">(</span><span class="n">Opaque24</span><span class="p">))</span>
+
+    <span class="k">if</span> <span class="n">TYPE_CHECKING</span><span class="p">:</span>
+        <span class="k">def</span><span class="w"> </span><span class="fm">__init__</span><span class="p">(</span><span class="bp">self</span><span class="p">,</span> <span class="n">length</span><span class="p">:</span> <span class="s1">'int'</span><span class="p">,</span> <span class="n">ocsp_response_list</span><span class="p">:</span> <span class="s1">'list[Opaque24]'</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="s1">'None'</span><span class="p">:</span> <span class="o">...</span></div>
+
+
+
+<div class="viewcode-block" id="WiresharkCertificateStatus">
+<a class="viewcode-back" href="../../../../../pcapkit/protocols/application/ssl.html#pcapkit.protocols.application.ssl.schema.WiresharkCertificateStatus">[docs]</a>
+<span class="nd">@schema_final</span>
+<span class="k">class</span><span class="w"> </span><span class="nc">WiresharkCertificateStatus</span><span class="p">(</span><span class="n">Schema</span><span class="p">):</span>
+<span class="w">    </span><span class="sd">"""Header schema for a ``CertificateStatus`` as :rfc:`6961#section-2.2` updates it, whose</span>
+<span class="sd">    ``ocsp_multi`` carries an :class:`OCSPResponseList`, as Wireshark's</span>
+<span class="sd">    ``tls_dissect_hnd_certificate_status`` reads it."""</span>
+
+    <span class="c1">#: ``CertificateStatusType``.</span>
+    <span class="n">status_type</span><span class="p">:</span> <span class="s1">'int'</span> <span class="o">=</span> <span class="n">UInt8Field</span><span class="p">()</span>
+    <span class="c1">#: Length of :attr:`response`, for ``ocsp``.</span>
+    <span class="n">length</span><span class="p">:</span> <span class="s1">'int'</span> <span class="o">=</span> <span class="n">ConditionalField</span><span class="p">(</span><span class="n">NumberField</span><span class="p">(</span><span class="n">length</span><span class="o">=</span><span class="mi">3</span><span class="p">,</span> <span class="n">signed</span><span class="o">=</span><span class="kc">False</span><span class="p">),</span> <span class="k">lambda</span> <span class="n">pkt</span><span class="p">:</span> <span class="n">pkt</span><span class="p">[</span><span class="s1">'status_type'</span><span class="p">]</span> <span class="o">==</span> <span class="mi">1</span><span class="p">)</span>
+    <span class="c1">#: DER-encoded ``OCSPResponse``, for ``ocsp``.</span>
+    <span class="n">response</span><span class="p">:</span> <span class="s1">'bytes'</span> <span class="o">=</span> <span class="n">ConditionalField</span><span class="p">(</span><span class="n">BytesField</span><span class="p">(</span><span class="n">length</span><span class="o">=</span><span class="k">lambda</span> <span class="n">pkt</span><span class="p">:</span> <span class="n">pkt</span><span class="p">[</span><span class="s1">'length'</span><span class="p">]),</span>
+                                         <span class="k">lambda</span> <span class="n">pkt</span><span class="p">:</span> <span class="n">pkt</span><span class="p">[</span><span class="s1">'status_type'</span><span class="p">]</span> <span class="o">==</span> <span class="mi">1</span><span class="p">)</span>
+    <span class="c1">#: The responses, for ``ocsp_multi``.</span>
+    <span class="n">response_list</span><span class="p">:</span> <span class="s1">'OCSPResponseList'</span> <span class="o">=</span> <span class="n">ConditionalField</span><span class="p">(</span>
+        <span class="n">SchemaField</span><span class="p">(</span><span class="n">length</span><span class="o">=</span><span class="k">lambda</span> <span class="n">pkt</span><span class="p">:</span> <span class="n">pkt</span><span class="p">[</span><span class="s1">'__length__'</span><span class="p">],</span> <span class="n">schema</span><span class="o">=</span><span class="n">OCSPResponseList</span><span class="p">,</span> <span class="n">packet</span><span class="o">=</span><span class="p">{</span><span class="s1">'__data_end__'</span><span class="p">:</span> <span class="kc">True</span><span class="p">}),</span>
+        <span class="k">lambda</span> <span class="n">pkt</span><span class="p">:</span> <span class="n">pkt</span><span class="p">[</span><span class="s1">'status_type'</span><span class="p">]</span> <span class="o">==</span> <span class="mi">2</span><span class="p">,</span>
+    <span class="p">)</span>
+
+    <span class="k">if</span> <span class="n">TYPE_CHECKING</span><span class="p">:</span>
+        <span class="k">def</span><span class="w"> </span><span class="fm">__init__</span><span class="p">(</span><span class="bp">self</span><span class="p">,</span> <span class="n">status_type</span><span class="p">:</span> <span class="s1">'int'</span><span class="p">,</span> <span class="n">length</span><span class="p">:</span> <span class="s1">'Optional[int]'</span> <span class="o">=</span> <span class="kc">None</span><span class="p">,</span> <span class="n">response</span><span class="p">:</span> <span class="s1">'Optional[bytes]'</span> <span class="o">=</span> <span class="kc">None</span><span class="p">,</span>
+                     <span class="n">response_list</span><span class="p">:</span> <span class="s1">'Optional[OCSPResponseList]'</span> <span class="o">=</span> <span class="kc">None</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="s1">'None'</span><span class="p">:</span> <span class="o">...</span></div>
+
+
+
 <div class="viewcode-block" id="StatusRequestExtension">
 <a class="viewcode-back" href="../../../../../pcapkit/protocols/application/ssl.html#pcapkit.protocols.application.ssl.schema.StatusRequestExtension">[docs]</a>
 <span class="nd">@schema_final</span>
 <span class="k">class</span><span class="w"> </span><span class="nc">StatusRequestExtension</span><span class="p">(</span><span class="n">Extension</span><span class="p">,</span> <span class="n">code</span><span class="o">=</span><span class="n">Enum_ExtensionType</span><span class="o">.</span><span class="n">status_request</span><span class="p">):</span>
 <span class="w">    </span><span class="sd">"""Header schema for ``status_request``."""</span>
 
-    <span class="c1">#: A ``CertificateStatusRequest`` in a ``ClientHello``, empty in a ``ServerHello``.</span>
-    <span class="n">data</span><span class="p">:</span> <span class="s1">'CertificateStatusRequest | Empty | bytes'</span> <span class="o">=</span> <span class="n">SwitchField</span><span class="p">(</span><span class="n">selector</span><span class="o">=</span><span class="n">_structure</span><span class="p">(</span>
-        <span class="n">Enum_HandshakeType</span><span class="o">.</span><span class="n">client_hello</span><span class="p">,</span> <span class="n">schema</span><span class="o">=</span><span class="n">CertificateStatusRequest</span><span class="p">,</span> <span class="n">server_hello</span><span class="o">=</span><span class="n">Empty</span><span class="p">))</span>
+    <span class="c1">#: Structures by handshake message.</span>
+    <span class="n">__structure__</span> <span class="o">=</span> <span class="n">_structure</span><span class="p">(</span>
+        <span class="n">Enum_HandshakeType</span><span class="o">.</span><span class="n">client_hello</span><span class="p">,</span> <span class="n">schema</span><span class="o">=</span><span class="n">CertificateStatusRequest</span><span class="p">,</span> <span class="n">server_hello</span><span class="o">=</span><span class="n">Empty</span><span class="p">,</span>
+        <span class="n">certificate_request</span><span class="o">=</span><span class="n">Empty</span><span class="p">,</span> <span class="n">certificate</span><span class="o">=</span><span class="n">CertificateStatus</span><span class="p">,</span>
+        <span class="n">wireshark</span><span class="o">=</span><span class="n">_wireshark</span><span class="p">(</span><span class="n">Empty</span><span class="p">,</span> <span class="n">client_hello</span><span class="o">=</span><span class="n">WiresharkCertificateStatusRequest</span><span class="p">,</span>
+                             <span class="n">certificate</span><span class="o">=</span><span class="n">WiresharkCertificateStatus</span><span class="p">),</span>
+        <span class="n">wireshark_dtls</span><span class="o">=</span><span class="n">_wireshark</span><span class="p">(</span><span class="n">Empty</span><span class="p">,</span> <span class="n">client_hello</span><span class="o">=</span><span class="n">WiresharkCertificateStatusRequest</span><span class="p">),</span>
+        <span class="n">scapy</span><span class="o">=</span><span class="n">_scapy</span><span class="p">(</span><span class="n">ScapyCertificateStatusRequest</span><span class="p">),</span> <span class="n">scapy_empty</span><span class="o">=</span><span class="kc">True</span><span class="p">,</span> <span class="n">tls13</span><span class="o">=</span><span class="s1">'CH, CR, CT'</span><span class="p">)</span>
+    <span class="c1">#: A ``CertificateStatusRequest`` in a ``ClientHello``, empty in a ``ServerHello`` or</span>
+    <span class="c1">#: ``CertificateRequest``, a ``CertificateStatus`` in a ``Certificate``; with :envvar:`PCAPKIT_MIMIC` at</span>
+    <span class="c1">#: ``wireshark``, the request in a ``ClientHello``, the status in a TLS ``Certificate``, each taking</span>
+    <span class="c1">#: ``ocsp_multi`` too, and empty in each other message Wireshark reads extensions in, as its</span>
+    <span class="c1">#: ``SSL_HND_HELLO_EXT_STATUS_REQUEST`` case does: it reads the status under ``is_tls13``, which a</span>
+    <span class="c1">#: DTLS 1.3 session fails. At ``scapy``, the request in each message Scapy reads extensions in, a</span>
+    <span class="c1">#: ``Certificate`` too, empty for no octets, as ``TLS_Ext_CSR`` does.</span>
+    <span class="n">data</span><span class="p">:</span> <span class="s1">'CertificateStatusRequest | WiresharkCertificateStatusRequest | ScapyCertificateStatusRequest | CertificateStatus | WiresharkCertificateStatus | Empty | bytes'</span> <span class="o">=</span> <span class="n">SwitchField</span><span class="p">(</span><span class="n">selector</span><span class="o">=</span><span class="n">__structure__</span><span class="p">)</span>  <span class="c1"># pylint: disable=line-too-long</span>
 
     <span class="k">if</span> <span class="n">TYPE_CHECKING</span><span class="p">:</span>
-        <span class="k">def</span><span class="w"> </span><span class="fm">__init__</span><span class="p">(</span><span class="bp">self</span><span class="p">,</span> <span class="n">data</span><span class="p">:</span> <span class="s1">'CertificateStatusRequest | Empty | bytes'</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="s1">'None'</span><span class="p">:</span> <span class="o">...</span></div>
+        <span class="k">def</span><span class="w"> </span><span class="fm">__init__</span><span class="p">(</span><span class="bp">self</span><span class="p">,</span> <span class="n">data</span><span class="p">:</span> <span class="s1">'CertificateStatusRequest | WiresharkCertificateStatusRequest | ScapyCertificateStatusRequest | CertificateStatus | WiresharkCertificateStatus | Empty | bytes'</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="s1">'None'</span><span class="p">:</span> <span class="o">...</span>  <span class="c1"># pylint: disable=line-too-long</span></div>
 
 
 
@@ -908,9 +1279,15 @@
 <span class="k">class</span><span class="w"> </span><span class="nc">SupportedGroupsExtension</span><span class="p">(</span><span class="n">Extension</span><span class="p">,</span> <span class="n">code</span><span class="o">=</span><span class="n">Enum_ExtensionType</span><span class="o">.</span><span class="n">supported_groups</span><span class="p">):</span>
 <span class="w">    </span><span class="sd">"""Header schema for ``supported_groups``."""</span>
 
-    <span class="c1">#: A ``NamedGroupList`` in a ``ClientHello`` or ``EncryptedExtensions``.</span>
-    <span class="n">data</span><span class="p">:</span> <span class="s1">'NamedGroupList | bytes'</span> <span class="o">=</span> <span class="n">SwitchField</span><span class="p">(</span><span class="n">selector</span><span class="o">=</span><span class="n">_structure</span><span class="p">(</span>
-        <span class="n">Enum_HandshakeType</span><span class="o">.</span><span class="n">client_hello</span><span class="p">,</span> <span class="n">Enum_HandshakeType</span><span class="o">.</span><span class="n">encrypted_extensions</span><span class="p">,</span> <span class="n">schema</span><span class="o">=</span><span class="n">NamedGroupList</span><span class="p">))</span>
+    <span class="c1">#: Structures by handshake message.</span>
+    <span class="n">__structure__</span> <span class="o">=</span> <span class="n">_structure</span><span class="p">(</span>
+        <span class="n">Enum_HandshakeType</span><span class="o">.</span><span class="n">client_hello</span><span class="p">,</span> <span class="n">Enum_HandshakeType</span><span class="o">.</span><span class="n">encrypted_extensions</span><span class="p">,</span> <span class="n">schema</span><span class="o">=</span><span class="n">NamedGroupList</span><span class="p">,</span>
+        <span class="n">wireshark</span><span class="o">=</span><span class="n">_wireshark</span><span class="p">(</span><span class="n">NamedGroupList</span><span class="p">),</span> <span class="n">scapy</span><span class="o">=</span><span class="n">_scapy</span><span class="p">(</span><span class="n">NamedGroupList</span><span class="p">),</span> <span class="n">tls13</span><span class="o">=</span><span class="s1">'CH, EE'</span><span class="p">)</span>
+    <span class="c1">#: A ``NamedGroupList`` in a ``ClientHello`` or ``EncryptedExtensions``; with :envvar:`PCAPKIT_MIMIC` at</span>
+    <span class="c1">#: ``wireshark``, in each message Wireshark reads extensions in, as its</span>
+    <span class="c1">#: ``SSL_HND_HELLO_EXT_SUPPORTED_GROUPS`` case does; at ``scapy``, in each message Scapy reads extensions</span>
+    <span class="c1">#: in, as ``TLS_Ext_SupportedGroups`` does.</span>
+    <span class="n">data</span><span class="p">:</span> <span class="s1">'NamedGroupList | bytes'</span> <span class="o">=</span> <span class="n">SwitchField</span><span class="p">(</span><span class="n">selector</span><span class="o">=</span><span class="n">__structure__</span><span class="p">)</span>
 
     <span class="k">if</span> <span class="n">TYPE_CHECKING</span><span class="p">:</span>
         <span class="k">def</span><span class="w"> </span><span class="fm">__init__</span><span class="p">(</span><span class="bp">self</span><span class="p">,</span> <span class="n">data</span><span class="p">:</span> <span class="s1">'NamedGroupList | bytes'</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="s1">'None'</span><span class="p">:</span> <span class="o">...</span></div>
@@ -939,9 +1316,15 @@
 <span class="k">class</span><span class="w"> </span><span class="nc">ECPointFormatsExtension</span><span class="p">(</span><span class="n">Extension</span><span class="p">,</span> <span class="n">code</span><span class="o">=</span><span class="n">Enum_ExtensionType</span><span class="o">.</span><span class="n">ec_point_formats</span><span class="p">):</span>
 <span class="w">    </span><span class="sd">"""Header schema for ``ec_point_formats``."""</span>
 
-    <span class="c1">#: An ``ECPointFormatList`` in a ``ClientHello`` or ``ServerHello``.</span>
-    <span class="n">data</span><span class="p">:</span> <span class="s1">'ECPointFormatList | bytes'</span> <span class="o">=</span> <span class="n">SwitchField</span><span class="p">(</span><span class="n">selector</span><span class="o">=</span><span class="n">_structure</span><span class="p">(</span>
-        <span class="n">Enum_HandshakeType</span><span class="o">.</span><span class="n">client_hello</span><span class="p">,</span> <span class="n">Enum_HandshakeType</span><span class="o">.</span><span class="n">server_hello</span><span class="p">,</span> <span class="n">schema</span><span class="o">=</span><span class="n">ECPointFormatList</span><span class="p">))</span>
+    <span class="c1">#: Structures by handshake message.</span>
+    <span class="n">__structure__</span> <span class="o">=</span> <span class="n">_structure</span><span class="p">(</span>
+        <span class="n">Enum_HandshakeType</span><span class="o">.</span><span class="n">client_hello</span><span class="p">,</span> <span class="n">Enum_HandshakeType</span><span class="o">.</span><span class="n">server_hello</span><span class="p">,</span> <span class="n">schema</span><span class="o">=</span><span class="n">ECPointFormatList</span><span class="p">,</span>
+        <span class="n">wireshark</span><span class="o">=</span><span class="n">_wireshark</span><span class="p">(</span><span class="n">ECPointFormatList</span><span class="p">),</span> <span class="n">scapy</span><span class="o">=</span><span class="n">_scapy</span><span class="p">(</span><span class="n">ECPointFormatList</span><span class="p">))</span>
+    <span class="c1">#: An ``ECPointFormatList`` in a ``ClientHello`` or ``ServerHello``; with :envvar:`PCAPKIT_MIMIC` at</span>
+    <span class="c1">#: ``wireshark``, in each message Wireshark reads extensions in, as its</span>
+    <span class="c1">#: ``SSL_HND_HELLO_EXT_EC_POINT_FORMATS`` case does; at ``scapy``, in each message Scapy reads extensions</span>
+    <span class="c1">#: in, as ``TLS_Ext_SupportedPointFormat`` does.</span>
+    <span class="n">data</span><span class="p">:</span> <span class="s1">'ECPointFormatList | bytes'</span> <span class="o">=</span> <span class="n">SwitchField</span><span class="p">(</span><span class="n">selector</span><span class="o">=</span><span class="n">__structure__</span><span class="p">)</span>
 
     <span class="k">if</span> <span class="n">TYPE_CHECKING</span><span class="p">:</span>
         <span class="k">def</span><span class="w"> </span><span class="fm">__init__</span><span class="p">(</span><span class="bp">self</span><span class="p">,</span> <span class="n">data</span><span class="p">:</span> <span class="s1">'ECPointFormatList | bytes'</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="s1">'None'</span><span class="p">:</span> <span class="o">...</span></div>
@@ -971,9 +1354,15 @@
 <span class="k">class</span><span class="w"> </span><span class="nc">SignatureAlgorithmsExtension</span><span class="p">(</span><span class="n">Extension</span><span class="p">,</span> <span class="n">code</span><span class="o">=</span><span class="n">Enum_ExtensionType</span><span class="o">.</span><span class="n">signature_algorithms</span><span class="p">):</span>
 <span class="w">    </span><span class="sd">"""Header schema for ``signature_algorithms``."""</span>
 
-    <span class="c1">#: A ``SignatureSchemeList`` in a ``ClientHello`` or ``CertificateRequest``.</span>
-    <span class="n">data</span><span class="p">:</span> <span class="s1">'SignatureSchemeList | bytes'</span> <span class="o">=</span> <span class="n">SwitchField</span><span class="p">(</span><span class="n">selector</span><span class="o">=</span><span class="n">_structure</span><span class="p">(</span>
-        <span class="n">Enum_HandshakeType</span><span class="o">.</span><span class="n">client_hello</span><span class="p">,</span> <span class="n">Enum_HandshakeType</span><span class="o">.</span><span class="n">certificate_request</span><span class="p">,</span> <span class="n">schema</span><span class="o">=</span><span class="n">SignatureSchemeList</span><span class="p">))</span>
+    <span class="c1">#: Structures by handshake message.</span>
+    <span class="n">__structure__</span> <span class="o">=</span> <span class="n">_structure</span><span class="p">(</span>
+        <span class="n">Enum_HandshakeType</span><span class="o">.</span><span class="n">client_hello</span><span class="p">,</span> <span class="n">Enum_HandshakeType</span><span class="o">.</span><span class="n">certificate_request</span><span class="p">,</span> <span class="n">schema</span><span class="o">=</span><span class="n">SignatureSchemeList</span><span class="p">,</span>
+        <span class="n">wireshark</span><span class="o">=</span><span class="n">_wireshark</span><span class="p">(</span><span class="n">SignatureSchemeList</span><span class="p">),</span> <span class="n">scapy</span><span class="o">=</span><span class="n">_scapy</span><span class="p">(</span><span class="n">SignatureSchemeList</span><span class="p">),</span> <span class="n">tls13</span><span class="o">=</span><span class="s1">'CH, CR'</span><span class="p">)</span>
+    <span class="c1">#: A ``SignatureSchemeList`` in a ``ClientHello`` or ``CertificateRequest``; with :envvar:`PCAPKIT_MIMIC` at</span>
+    <span class="c1">#: ``wireshark``, in each message Wireshark reads extensions in, as its</span>
+    <span class="c1">#: ``SSL_HND_HELLO_EXT_SIGNATURE_ALGORITHMS`` case does; at ``scapy``, in each message Scapy reads</span>
+    <span class="c1">#: extensions in, as ``TLS_Ext_SignatureAlgorithms`` does.</span>
+    <span class="n">data</span><span class="p">:</span> <span class="s1">'SignatureSchemeList | bytes'</span> <span class="o">=</span> <span class="n">SwitchField</span><span class="p">(</span><span class="n">selector</span><span class="o">=</span><span class="n">__structure__</span><span class="p">)</span>
 
     <span class="k">if</span> <span class="n">TYPE_CHECKING</span><span class="p">:</span>
         <span class="k">def</span><span class="w"> </span><span class="fm">__init__</span><span class="p">(</span><span class="bp">self</span><span class="p">,</span> <span class="n">data</span><span class="p">:</span> <span class="s1">'SignatureSchemeList | bytes'</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="s1">'None'</span><span class="p">:</span> <span class="o">...</span></div>
@@ -1002,13 +1391,94 @@
 <span class="k">class</span><span class="w"> </span><span class="nc">ALPNExtension</span><span class="p">(</span><span class="n">Extension</span><span class="p">,</span> <span class="n">code</span><span class="o">=</span><span class="n">Enum_ExtensionType</span><span class="o">.</span><span class="n">application_layer_protocol_negotiation</span><span class="p">):</span>
 <span class="w">    </span><span class="sd">"""Header schema for ``application_layer_protocol_negotiation``."""</span>
 
-    <span class="c1">#: A ``ProtocolNameList`` in a ``ClientHello``, ``ServerHello`` or ``EncryptedExtensions``.</span>
-    <span class="n">data</span><span class="p">:</span> <span class="s1">'ProtocolNameList | bytes'</span> <span class="o">=</span> <span class="n">SwitchField</span><span class="p">(</span><span class="n">selector</span><span class="o">=</span><span class="n">_structure</span><span class="p">(</span>
+    <span class="c1">#: Structures by handshake message.</span>
+    <span class="n">__structure__</span> <span class="o">=</span> <span class="n">_structure</span><span class="p">(</span>
         <span class="n">Enum_HandshakeType</span><span class="o">.</span><span class="n">client_hello</span><span class="p">,</span> <span class="n">Enum_HandshakeType</span><span class="o">.</span><span class="n">server_hello</span><span class="p">,</span> <span class="n">Enum_HandshakeType</span><span class="o">.</span><span class="n">encrypted_extensions</span><span class="p">,</span>
-        <span class="n">schema</span><span class="o">=</span><span class="n">ProtocolNameList</span><span class="p">))</span>
+        <span class="n">schema</span><span class="o">=</span><span class="n">ProtocolNameList</span><span class="p">,</span> <span class="n">wireshark</span><span class="o">=</span><span class="n">_wireshark</span><span class="p">(</span><span class="n">ProtocolNameList</span><span class="p">),</span> <span class="n">scapy</span><span class="o">=</span><span class="n">_scapy</span><span class="p">(</span><span class="n">ProtocolNameList</span><span class="p">),</span> <span class="n">tls13</span><span class="o">=</span><span class="s1">'CH, EE'</span><span class="p">)</span>
+    <span class="c1">#: A ``ProtocolNameList`` in a ``ClientHello``, ``ServerHello`` or ``EncryptedExtensions``; with</span>
+    <span class="c1">#: :envvar:`PCAPKIT_MIMIC` at ``wireshark``, in each message Wireshark reads extensions in, as its</span>
+    <span class="c1">#: ``SSL_HND_HELLO_EXT_ALPN`` case does; at ``scapy``, in each message Scapy reads extensions in, as</span>
+    <span class="c1">#: ``TLS_Ext_ALPN`` does.</span>
+    <span class="n">data</span><span class="p">:</span> <span class="s1">'ProtocolNameList | bytes'</span> <span class="o">=</span> <span class="n">SwitchField</span><span class="p">(</span><span class="n">selector</span><span class="o">=</span><span class="n">__structure__</span><span class="p">)</span>
 
     <span class="k">if</span> <span class="n">TYPE_CHECKING</span><span class="p">:</span>
         <span class="k">def</span><span class="w"> </span><span class="fm">__init__</span><span class="p">(</span><span class="bp">self</span><span class="p">,</span> <span class="n">data</span><span class="p">:</span> <span class="s1">'ProtocolNameList | bytes'</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="s1">'None'</span><span class="p">:</span> <span class="o">...</span></div>
+
+
+
+<div class="viewcode-block" id="CertificateStatusRequestItemV2">
+<a class="viewcode-back" href="../../../../../pcapkit/protocols/application/ssl.html#pcapkit.protocols.application.ssl.schema.CertificateStatusRequestItemV2">[docs]</a>
+<span class="nd">@schema_final</span>
+<span class="k">class</span><span class="w"> </span><span class="nc">CertificateStatusRequestItemV2</span><span class="p">(</span><span class="n">Schema</span><span class="p">):</span>
+<span class="w">    </span><span class="sd">"""Header schema for a ``CertificateStatusRequestItemV2`` (:rfc:`6961#section-2.2`) as</span>
+<span class="sd">    Wireshark's ``ssl_dissect_hnd_hello_ext_status_request`` reads it with ``has_length``: for</span>
+<span class="sd">    ``ocsp`` and ``ocsp_multi``, the fields of a :class:`WiresharkOCSPStatusRequest`, each vector</span>
+<span class="sd">    read by its own length whatever :attr:`request_length` says, and nothing for another type."""</span>
+
+    <span class="c1">#: ``CertificateStatusType``.</span>
+    <span class="n">status_type</span><span class="p">:</span> <span class="s1">'int'</span> <span class="o">=</span> <span class="n">UInt8Field</span><span class="p">()</span>
+    <span class="c1">#: Length of the request, as declared.</span>
+    <span class="n">request_length</span><span class="p">:</span> <span class="s1">'int'</span> <span class="o">=</span> <span class="n">UInt16Field</span><span class="p">()</span>
+    <span class="c1">#: Length of :attr:`responder_id_list`, for ``ocsp`` and ``ocsp_multi``.</span>
+    <span class="n">responder_id_list_length</span><span class="p">:</span> <span class="s1">'int'</span> <span class="o">=</span> <span class="n">ConditionalField</span><span class="p">(</span>
+        <span class="n">UInt16Field</span><span class="p">(),</span> <span class="k">lambda</span> <span class="n">pkt</span><span class="p">:</span> <span class="n">pkt</span><span class="p">[</span><span class="s1">'status_type'</span><span class="p">]</span> <span class="ow">in</span> <span class="n">_OCSP_REQUEST_TYPES</span><span class="p">)</span>
+    <span class="c1">#: The octets of the ``ResponderID`` values, for ``ocsp`` and ``ocsp_multi``.</span>
+    <span class="n">responder_id_list</span><span class="p">:</span> <span class="s1">'bytes'</span> <span class="o">=</span> <span class="n">ConditionalField</span><span class="p">(</span>
+        <span class="n">BytesField</span><span class="p">(</span><span class="n">length</span><span class="o">=</span><span class="k">lambda</span> <span class="n">pkt</span><span class="p">:</span> <span class="n">pkt</span><span class="p">[</span><span class="s1">'responder_id_list_length'</span><span class="p">]),</span>
+        <span class="k">lambda</span> <span class="n">pkt</span><span class="p">:</span> <span class="n">pkt</span><span class="p">[</span><span class="s1">'status_type'</span><span class="p">]</span> <span class="ow">in</span> <span class="n">_OCSP_REQUEST_TYPES</span><span class="p">,</span>
+    <span class="p">)</span>
+    <span class="c1">#: Length of :attr:`request_extensions`, for ``ocsp`` and ``ocsp_multi``.</span>
+    <span class="n">request_extensions_length</span><span class="p">:</span> <span class="s1">'int'</span> <span class="o">=</span> <span class="n">ConditionalField</span><span class="p">(</span>
+        <span class="n">UInt16Field</span><span class="p">(),</span> <span class="k">lambda</span> <span class="n">pkt</span><span class="p">:</span> <span class="n">pkt</span><span class="p">[</span><span class="s1">'status_type'</span><span class="p">]</span> <span class="ow">in</span> <span class="n">_OCSP_REQUEST_TYPES</span><span class="p">)</span>
+    <span class="c1">#: DER-encoded OCSP request ``Extensions``, for ``ocsp`` and ``ocsp_multi``.</span>
+    <span class="n">request_extensions</span><span class="p">:</span> <span class="s1">'bytes'</span> <span class="o">=</span> <span class="n">ConditionalField</span><span class="p">(</span>
+        <span class="n">BytesField</span><span class="p">(</span><span class="n">length</span><span class="o">=</span><span class="k">lambda</span> <span class="n">pkt</span><span class="p">:</span> <span class="n">pkt</span><span class="p">[</span><span class="s1">'request_extensions_length'</span><span class="p">]),</span>
+        <span class="k">lambda</span> <span class="n">pkt</span><span class="p">:</span> <span class="n">pkt</span><span class="p">[</span><span class="s1">'status_type'</span><span class="p">]</span> <span class="ow">in</span> <span class="n">_OCSP_REQUEST_TYPES</span><span class="p">,</span>
+    <span class="p">)</span>
+
+    <span class="k">if</span> <span class="n">TYPE_CHECKING</span><span class="p">:</span>
+        <span class="k">def</span><span class="w"> </span><span class="fm">__init__</span><span class="p">(</span><span class="bp">self</span><span class="p">,</span> <span class="n">status_type</span><span class="p">:</span> <span class="s1">'int'</span><span class="p">,</span> <span class="n">request_length</span><span class="p">:</span> <span class="s1">'int'</span><span class="p">,</span> <span class="n">responder_id_list_length</span><span class="p">:</span> <span class="s1">'Optional[int]'</span> <span class="o">=</span> <span class="kc">None</span><span class="p">,</span>
+                     <span class="n">responder_id_list</span><span class="p">:</span> <span class="s1">'Optional[bytes]'</span> <span class="o">=</span> <span class="kc">None</span><span class="p">,</span>
+                     <span class="n">request_extensions_length</span><span class="p">:</span> <span class="s1">'Optional[int]'</span> <span class="o">=</span> <span class="kc">None</span><span class="p">,</span>
+                     <span class="n">request_extensions</span><span class="p">:</span> <span class="s1">'Optional[bytes]'</span> <span class="o">=</span> <span class="kc">None</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="s1">'None'</span><span class="p">:</span> <span class="o">...</span></div>
+
+
+
+<div class="viewcode-block" id="CertificateStatusRequestListV2">
+<a class="viewcode-back" href="../../../../../pcapkit/protocols/application/ssl.html#pcapkit.protocols.application.ssl.schema.CertificateStatusRequestListV2">[docs]</a>
+<span class="nd">@schema_final</span>
+<span class="k">class</span><span class="w"> </span><span class="nc">CertificateStatusRequestListV2</span><span class="p">(</span><span class="n">Schema</span><span class="p">):</span>
+<span class="w">    </span><span class="sd">"""Header schema for a ``CertificateStatusRequestListV2`` (:rfc:`6961#section-2.2`)."""</span>
+
+    <span class="c1">#: Length of :attr:`certificate_status_req_list`.</span>
+    <span class="n">length</span><span class="p">:</span> <span class="s1">'int'</span> <span class="o">=</span> <span class="n">UInt16Field</span><span class="p">()</span>
+    <span class="c1">#: The request items.</span>
+    <span class="n">certificate_status_req_list</span><span class="p">:</span> <span class="s1">'list[CertificateStatusRequestItemV2]'</span> <span class="o">=</span> <span class="n">ListField</span><span class="p">(</span>
+        <span class="n">length</span><span class="o">=</span><span class="k">lambda</span> <span class="n">pkt</span><span class="p">:</span> <span class="n">pkt</span><span class="p">[</span><span class="s1">'length'</span><span class="p">],</span> <span class="n">item_type</span><span class="o">=</span><span class="n">_item</span><span class="p">(</span><span class="n">CertificateStatusRequestItemV2</span><span class="p">))</span>
+
+    <span class="k">if</span> <span class="n">TYPE_CHECKING</span><span class="p">:</span>
+        <span class="k">def</span><span class="w"> </span><span class="fm">__init__</span><span class="p">(</span><span class="bp">self</span><span class="p">,</span> <span class="n">length</span><span class="p">:</span> <span class="s1">'int'</span><span class="p">,</span>
+                     <span class="n">certificate_status_req_list</span><span class="p">:</span> <span class="s1">'list[CertificateStatusRequestItemV2]'</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="s1">'None'</span><span class="p">:</span> <span class="o">...</span></div>
+
+
+
+<div class="viewcode-block" id="StatusRequestV2Extension">
+<a class="viewcode-back" href="../../../../../pcapkit/protocols/application/ssl.html#pcapkit.protocols.application.ssl.schema.StatusRequestV2Extension">[docs]</a>
+<span class="nd">@schema_final</span>
+<span class="k">class</span><span class="w"> </span><span class="nc">StatusRequestV2Extension</span><span class="p">(</span><span class="n">Extension</span><span class="p">,</span> <span class="n">code</span><span class="o">=</span><span class="n">Enum_ExtensionType</span><span class="o">.</span><span class="n">status_request_v2</span><span class="p">):</span>
+<span class="w">    </span><span class="sd">"""Header schema for ``status_request_v2``."""</span>
+
+    <span class="c1">#: Structures by handshake message, none unset, as :rfc:`9846#section-4.5.1.1` deprecates it.</span>
+    <span class="n">__structure__</span> <span class="o">=</span> <span class="n">_structure</span><span class="p">(</span>
+        <span class="n">schema</span><span class="o">=</span><span class="n">CertificateStatusRequestListV2</span><span class="p">,</span>
+        <span class="n">wireshark</span><span class="o">=</span><span class="n">_wireshark</span><span class="p">(</span><span class="n">Empty</span><span class="p">,</span> <span class="n">client_hello</span><span class="o">=</span><span class="n">CertificateStatusRequestListV2</span><span class="p">),</span> <span class="n">scapy</span><span class="o">=</span><span class="n">_scapy</span><span class="p">(</span><span class="kc">None</span><span class="p">))</span>
+    <span class="c1">#: The octets; with :envvar:`PCAPKIT_MIMIC` at ``wireshark``, a ``CertificateStatusRequestListV2`` in a</span>
+    <span class="c1">#: ``ClientHello`` and empty in each other message Wireshark reads extensions in, as its</span>
+    <span class="c1">#: ``SSL_HND_HELLO_EXT_STATUS_REQUEST_V2`` case does in either record layer.</span>
+    <span class="n">data</span><span class="p">:</span> <span class="s1">'CertificateStatusRequestListV2 | Empty | bytes'</span> <span class="o">=</span> <span class="n">SwitchField</span><span class="p">(</span><span class="n">selector</span><span class="o">=</span><span class="n">__structure__</span><span class="p">)</span>
+
+    <span class="k">if</span> <span class="n">TYPE_CHECKING</span><span class="p">:</span>
+        <span class="k">def</span><span class="w"> </span><span class="fm">__init__</span><span class="p">(</span><span class="bp">self</span><span class="p">,</span> <span class="n">data</span><span class="p">:</span> <span class="s1">'CertificateStatusRequestListV2 | Empty | bytes'</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="s1">'None'</span><span class="p">:</span> <span class="o">...</span></div>
 
 
 
@@ -1034,9 +1504,20 @@
 <span class="k">class</span><span class="w"> </span><span class="nc">SignedCertificateTimestampExtension</span><span class="p">(</span><span class="n">Extension</span><span class="p">,</span> <span class="n">code</span><span class="o">=</span><span class="n">Enum_ExtensionType</span><span class="o">.</span><span class="n">signed_certificate_timestamp</span><span class="p">):</span>
 <span class="w">    </span><span class="sd">"""Header schema for ``signed_certificate_timestamp``."""</span>
 
-    <span class="c1">#: Empty in a ``ClientHello``, a ``SignedCertificateTimestampList`` in a ``ServerHello``.</span>
-    <span class="n">data</span><span class="p">:</span> <span class="s1">'SignedCertificateTimestampList | Empty | bytes'</span> <span class="o">=</span> <span class="n">SwitchField</span><span class="p">(</span><span class="n">selector</span><span class="o">=</span><span class="n">_structure</span><span class="p">(</span>
-        <span class="n">Enum_HandshakeType</span><span class="o">.</span><span class="n">client_hello</span><span class="p">,</span> <span class="n">schema</span><span class="o">=</span><span class="n">Empty</span><span class="p">,</span> <span class="n">server_hello</span><span class="o">=</span><span class="n">SignedCertificateTimestampList</span><span class="p">))</span>
+    <span class="c1">#: Structures by handshake message.</span>
+    <span class="n">__structure__</span> <span class="o">=</span> <span class="n">_structure</span><span class="p">(</span>
+        <span class="n">Enum_HandshakeType</span><span class="o">.</span><span class="n">client_hello</span><span class="p">,</span> <span class="n">Enum_HandshakeType</span><span class="o">.</span><span class="n">certificate_request</span><span class="p">,</span> <span class="n">schema</span><span class="o">=</span><span class="n">Empty</span><span class="p">,</span>
+        <span class="n">server_hello</span><span class="o">=</span><span class="n">SignedCertificateTimestampList</span><span class="p">,</span> <span class="n">certificate</span><span class="o">=</span><span class="n">SignedCertificateTimestampList</span><span class="p">,</span>
+        <span class="n">wireshark</span><span class="o">=</span><span class="n">_wireshark</span><span class="p">(</span><span class="n">Empty</span><span class="p">,</span> <span class="n">server_hello</span><span class="o">=</span><span class="n">SignedCertificateTimestampList</span><span class="p">,</span>
+                             <span class="n">encrypted_extensions</span><span class="o">=</span><span class="n">SignedCertificateTimestampList</span><span class="p">,</span>
+                             <span class="n">certificate</span><span class="o">=</span><span class="n">SignedCertificateTimestampList</span><span class="p">),</span>
+        <span class="n">scapy</span><span class="o">=</span><span class="n">_scapy</span><span class="p">(</span><span class="kc">None</span><span class="p">),</span> <span class="n">tls13</span><span class="o">=</span><span class="s1">'CH, CR, CT'</span><span class="p">)</span>
+    <span class="c1">#: Empty in a ``ClientHello`` or ``CertificateRequest``, a ``SignedCertificateTimestampList`` in a</span>
+    <span class="c1">#: ``ServerHello`` or ``Certificate``; with :envvar:`PCAPKIT_MIMIC` at ``wireshark``, the list in a</span>
+    <span class="c1">#: ``ServerHello``, ``EncryptedExtensions`` or ``Certificate`` and empty in each other message Wireshark</span>
+    <span class="c1">#: reads extensions in, as its ``SSL_HND_HELLO_EXT_SIGNED_CERTIFICATE_TIMESTAMP`` case does; at ``scapy``,</span>
+    <span class="c1">#: the octets in a TLS record, as Scapy has no class for the type.</span>
+    <span class="n">data</span><span class="p">:</span> <span class="s1">'SignedCertificateTimestampList | Empty | bytes'</span> <span class="o">=</span> <span class="n">SwitchField</span><span class="p">(</span><span class="n">selector</span><span class="o">=</span><span class="n">__structure__</span><span class="p">)</span>
 
     <span class="k">if</span> <span class="n">TYPE_CHECKING</span><span class="p">:</span>
         <span class="k">def</span><span class="w"> </span><span class="fm">__init__</span><span class="p">(</span><span class="bp">self</span><span class="p">,</span> <span class="n">data</span><span class="p">:</span> <span class="s1">'SignedCertificateTimestampList | Empty | bytes'</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="s1">'None'</span><span class="p">:</span> <span class="o">...</span></div>
@@ -1063,8 +1544,13 @@
 <span class="k">class</span><span class="w"> </span><span class="nc">PaddingExtension</span><span class="p">(</span><span class="n">Extension</span><span class="p">,</span> <span class="n">code</span><span class="o">=</span><span class="n">Enum_ExtensionType</span><span class="o">.</span><span class="n">padding</span><span class="p">):</span>
 <span class="w">    </span><span class="sd">"""Header schema for ``padding``."""</span>
 
-    <span class="c1">#: The padding in a ``ClientHello``.</span>
-    <span class="n">data</span><span class="p">:</span> <span class="s1">'Padding | bytes'</span> <span class="o">=</span> <span class="n">SwitchField</span><span class="p">(</span><span class="n">selector</span><span class="o">=</span><span class="n">_structure</span><span class="p">(</span><span class="n">Enum_HandshakeType</span><span class="o">.</span><span class="n">client_hello</span><span class="p">,</span> <span class="n">schema</span><span class="o">=</span><span class="n">Padding</span><span class="p">))</span>
+    <span class="c1">#: Structures by handshake message.</span>
+    <span class="n">__structure__</span> <span class="o">=</span> <span class="n">_structure</span><span class="p">(</span><span class="n">Enum_HandshakeType</span><span class="o">.</span><span class="n">client_hello</span><span class="p">,</span> <span class="n">schema</span><span class="o">=</span><span class="n">Padding</span><span class="p">,</span> <span class="n">wireshark</span><span class="o">=</span><span class="n">_wireshark</span><span class="p">(</span><span class="n">Padding</span><span class="p">),</span>
+                               <span class="n">scapy</span><span class="o">=</span><span class="n">_scapy</span><span class="p">(</span><span class="n">Padding</span><span class="p">),</span> <span class="n">tls13</span><span class="o">=</span><span class="s1">'CH'</span><span class="p">)</span>
+    <span class="c1">#: The padding in a ``ClientHello``; with :envvar:`PCAPKIT_MIMIC` at ``wireshark``, in each message</span>
+    <span class="c1">#: Wireshark reads extensions in, as its ``SSL_HND_HELLO_EXT_PADDING`` case does; at ``scapy``, in each</span>
+    <span class="c1">#: message Scapy reads extensions in, as ``TLS_Ext_Padding`` does.</span>
+    <span class="n">data</span><span class="p">:</span> <span class="s1">'Padding | bytes'</span> <span class="o">=</span> <span class="n">SwitchField</span><span class="p">(</span><span class="n">selector</span><span class="o">=</span><span class="n">__structure__</span><span class="p">)</span>
 
     <span class="k">if</span> <span class="n">TYPE_CHECKING</span><span class="p">:</span>
         <span class="k">def</span><span class="w"> </span><span class="fm">__init__</span><span class="p">(</span><span class="bp">self</span><span class="p">,</span> <span class="n">data</span><span class="p">:</span> <span class="s1">'Padding | bytes'</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="s1">'None'</span><span class="p">:</span> <span class="o">...</span></div>
@@ -1077,9 +1563,14 @@
 <span class="k">class</span><span class="w"> </span><span class="nc">ExtendedMainSecretExtension</span><span class="p">(</span><span class="n">Extension</span><span class="p">,</span> <span class="n">code</span><span class="o">=</span><span class="n">Enum_ExtensionType</span><span class="o">.</span><span class="n">extended_main_secret</span><span class="p">):</span>
 <span class="w">    </span><span class="sd">"""Header schema for ``extended_main_secret`` (:rfc:`7627#section-5.1`)."""</span>
 
-    <span class="c1">#: Empty in a ``ClientHello`` or ``ServerHello``.</span>
-    <span class="n">data</span><span class="p">:</span> <span class="s1">'Empty | bytes'</span> <span class="o">=</span> <span class="n">SwitchField</span><span class="p">(</span><span class="n">selector</span><span class="o">=</span><span class="n">_structure</span><span class="p">(</span>
-        <span class="n">Enum_HandshakeType</span><span class="o">.</span><span class="n">client_hello</span><span class="p">,</span> <span class="n">Enum_HandshakeType</span><span class="o">.</span><span class="n">server_hello</span><span class="p">,</span> <span class="n">schema</span><span class="o">=</span><span class="n">Empty</span><span class="p">))</span>
+    <span class="c1">#: Structures by handshake message.</span>
+    <span class="n">__structure__</span> <span class="o">=</span> <span class="n">_structure</span><span class="p">(</span>
+        <span class="n">Enum_HandshakeType</span><span class="o">.</span><span class="n">client_hello</span><span class="p">,</span> <span class="n">Enum_HandshakeType</span><span class="o">.</span><span class="n">server_hello</span><span class="p">,</span> <span class="n">schema</span><span class="o">=</span><span class="n">Empty</span><span class="p">,</span>
+        <span class="n">wireshark</span><span class="o">=</span><span class="n">_wireshark</span><span class="p">(</span><span class="n">Empty</span><span class="p">),</span> <span class="n">scapy</span><span class="o">=</span><span class="n">_scapy</span><span class="p">(</span><span class="n">Empty</span><span class="p">))</span>
+    <span class="c1">#: Empty in a ``ClientHello`` or ``ServerHello``; with :envvar:`PCAPKIT_MIMIC` at ``wireshark``, in each</span>
+    <span class="c1">#: message Wireshark reads extensions in, as its ``SSL_HND_HELLO_EXT_EXTENDED_MASTER_SECRET`` case does;</span>
+    <span class="c1">#: at ``scapy``, in each message Scapy reads extensions in, as ``TLS_Ext_ExtendedMasterSecret`` does.</span>
+    <span class="n">data</span><span class="p">:</span> <span class="s1">'Empty | bytes'</span> <span class="o">=</span> <span class="n">SwitchField</span><span class="p">(</span><span class="n">selector</span><span class="o">=</span><span class="n">__structure__</span><span class="p">)</span>
 
     <span class="k">if</span> <span class="n">TYPE_CHECKING</span><span class="p">:</span>
         <span class="k">def</span><span class="w"> </span><span class="fm">__init__</span><span class="p">(</span><span class="bp">self</span><span class="p">,</span> <span class="n">data</span><span class="p">:</span> <span class="s1">'Empty | bytes'</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="s1">'None'</span><span class="p">:</span> <span class="o">...</span></div>
@@ -1108,12 +1599,21 @@
 <span class="k">class</span><span class="w"> </span><span class="nc">CompressCertificateExtension</span><span class="p">(</span><span class="n">Extension</span><span class="p">,</span> <span class="n">code</span><span class="o">=</span><span class="n">Enum_ExtensionType</span><span class="o">.</span><span class="n">compress_certificate</span><span class="p">):</span>
 <span class="w">    </span><span class="sd">"""Header schema for ``compress_certificate``."""</span>
 
-    <span class="c1">#: A ``CertificateCompressionAlgorithms`` in a ``ClientHello``.</span>
-    <span class="n">data</span><span class="p">:</span> <span class="s1">'CertificateCompressionAlgorithms | bytes'</span> <span class="o">=</span> <span class="n">SwitchField</span><span class="p">(</span><span class="n">selector</span><span class="o">=</span><span class="n">_structure</span><span class="p">(</span>
-        <span class="n">Enum_HandshakeType</span><span class="o">.</span><span class="n">client_hello</span><span class="p">,</span> <span class="n">schema</span><span class="o">=</span><span class="n">CertificateCompressionAlgorithms</span><span class="p">))</span>
+    <span class="c1">#: Structures by handshake message.</span>
+    <span class="n">__structure__</span> <span class="o">=</span> <span class="n">_structure</span><span class="p">(</span>
+        <span class="n">Enum_HandshakeType</span><span class="o">.</span><span class="n">client_hello</span><span class="p">,</span> <span class="n">Enum_HandshakeType</span><span class="o">.</span><span class="n">certificate_request</span><span class="p">,</span>
+        <span class="n">schema</span><span class="o">=</span><span class="n">CertificateCompressionAlgorithms</span><span class="p">,</span>
+        <span class="n">wireshark</span><span class="o">=</span><span class="n">_wireshark</span><span class="p">(</span><span class="n">Empty</span><span class="p">,</span> <span class="n">client_hello</span><span class="o">=</span><span class="n">CertificateCompressionAlgorithms</span><span class="p">,</span>
+                             <span class="n">certificate_request</span><span class="o">=</span><span class="n">CertificateCompressionAlgorithms</span><span class="p">),</span>
+        <span class="n">scapy</span><span class="o">=</span><span class="n">_scapy</span><span class="p">(</span><span class="kc">None</span><span class="p">),</span> <span class="n">tls13</span><span class="o">=</span><span class="s1">'CH, CR'</span><span class="p">)</span>
+    <span class="c1">#: A ``CertificateCompressionAlgorithms`` in a ``ClientHello`` or ``CertificateRequest``; with</span>
+    <span class="c1">#: :envvar:`PCAPKIT_MIMIC` at ``wireshark``, the list there too and empty in each other message</span>
+    <span class="c1">#: Wireshark reads extensions in, as its ``SSL_HND_HELLO_EXT_COMPRESS_CERTIFICATE`` case does; at</span>
+    <span class="c1">#: ``scapy``, the octets in a TLS record, as Scapy has no class for the type.</span>
+    <span class="n">data</span><span class="p">:</span> <span class="s1">'CertificateCompressionAlgorithms | Empty | bytes'</span> <span class="o">=</span> <span class="n">SwitchField</span><span class="p">(</span><span class="n">selector</span><span class="o">=</span><span class="n">__structure__</span><span class="p">)</span>
 
     <span class="k">if</span> <span class="n">TYPE_CHECKING</span><span class="p">:</span>
-        <span class="k">def</span><span class="w"> </span><span class="fm">__init__</span><span class="p">(</span><span class="bp">self</span><span class="p">,</span> <span class="n">data</span><span class="p">:</span> <span class="s1">'CertificateCompressionAlgorithms | bytes'</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="s1">'None'</span><span class="p">:</span> <span class="o">...</span></div>
+        <span class="k">def</span><span class="w"> </span><span class="fm">__init__</span><span class="p">(</span><span class="bp">self</span><span class="p">,</span> <span class="n">data</span><span class="p">:</span> <span class="s1">'CertificateCompressionAlgorithms | Empty | bytes'</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="s1">'None'</span><span class="p">:</span> <span class="o">...</span></div>
 
 
 
@@ -1137,10 +1637,15 @@
 <span class="k">class</span><span class="w"> </span><span class="nc">RecordSizeLimitExtension</span><span class="p">(</span><span class="n">Extension</span><span class="p">,</span> <span class="n">code</span><span class="o">=</span><span class="n">Enum_ExtensionType</span><span class="o">.</span><span class="n">record_size_limit</span><span class="p">):</span>
 <span class="w">    </span><span class="sd">"""Header schema for ``record_size_limit``."""</span>
 
-    <span class="c1">#: A ``RecordSizeLimit`` in a ``ClientHello``, ``ServerHello`` or ``EncryptedExtensions``.</span>
-    <span class="n">data</span><span class="p">:</span> <span class="s1">'RecordSizeLimit | bytes'</span> <span class="o">=</span> <span class="n">SwitchField</span><span class="p">(</span><span class="n">selector</span><span class="o">=</span><span class="n">_structure</span><span class="p">(</span>
+    <span class="c1">#: Structures by handshake message.</span>
+    <span class="n">__structure__</span> <span class="o">=</span> <span class="n">_structure</span><span class="p">(</span>
         <span class="n">Enum_HandshakeType</span><span class="o">.</span><span class="n">client_hello</span><span class="p">,</span> <span class="n">Enum_HandshakeType</span><span class="o">.</span><span class="n">server_hello</span><span class="p">,</span> <span class="n">Enum_HandshakeType</span><span class="o">.</span><span class="n">encrypted_extensions</span><span class="p">,</span>
-        <span class="n">schema</span><span class="o">=</span><span class="n">RecordSizeLimit</span><span class="p">))</span>
+        <span class="n">schema</span><span class="o">=</span><span class="n">RecordSizeLimit</span><span class="p">,</span> <span class="n">wireshark</span><span class="o">=</span><span class="n">_wireshark</span><span class="p">(</span><span class="n">RecordSizeLimit</span><span class="p">),</span> <span class="n">scapy</span><span class="o">=</span><span class="n">_scapy</span><span class="p">(</span><span class="n">RecordSizeLimit</span><span class="p">),</span> <span class="n">tls13</span><span class="o">=</span><span class="s1">'CH, EE'</span><span class="p">)</span>
+    <span class="c1">#: A ``RecordSizeLimit`` in a ``ClientHello``, ``ServerHello`` or ``EncryptedExtensions``; with</span>
+    <span class="c1">#: :envvar:`PCAPKIT_MIMIC` at ``wireshark``, in each message Wireshark reads extensions in, as its</span>
+    <span class="c1">#: ``SSL_HND_HELLO_EXT_RECORD_SIZE_LIMIT`` case does; at ``scapy``, in each message Scapy reads extensions</span>
+    <span class="c1">#: in, as ``TLS_Ext_RecordSizeLimit`` does.</span>
+    <span class="n">data</span><span class="p">:</span> <span class="s1">'RecordSizeLimit | bytes'</span> <span class="o">=</span> <span class="n">SwitchField</span><span class="p">(</span><span class="n">selector</span><span class="o">=</span><span class="n">__structure__</span><span class="p">)</span>
 
     <span class="k">if</span> <span class="n">TYPE_CHECKING</span><span class="p">:</span>
         <span class="k">def</span><span class="w"> </span><span class="fm">__init__</span><span class="p">(</span><span class="bp">self</span><span class="p">,</span> <span class="n">data</span><span class="p">:</span> <span class="s1">'RecordSizeLimit | bytes'</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="s1">'None'</span><span class="p">:</span> <span class="o">...</span></div>
@@ -1167,9 +1672,14 @@
 <span class="k">class</span><span class="w"> </span><span class="nc">SessionTicketExtension</span><span class="p">(</span><span class="n">Extension</span><span class="p">,</span> <span class="n">code</span><span class="o">=</span><span class="n">Enum_ExtensionType</span><span class="o">.</span><span class="n">session_ticket</span><span class="p">):</span>
 <span class="w">    </span><span class="sd">"""Header schema for ``session_ticket``."""</span>
 
-    <span class="c1">#: The ticket in a ``ClientHello`` or ``ServerHello``.</span>
-    <span class="n">data</span><span class="p">:</span> <span class="s1">'SessionTicket | bytes'</span> <span class="o">=</span> <span class="n">SwitchField</span><span class="p">(</span><span class="n">selector</span><span class="o">=</span><span class="n">_structure</span><span class="p">(</span>
-        <span class="n">Enum_HandshakeType</span><span class="o">.</span><span class="n">client_hello</span><span class="p">,</span> <span class="n">Enum_HandshakeType</span><span class="o">.</span><span class="n">server_hello</span><span class="p">,</span> <span class="n">schema</span><span class="o">=</span><span class="n">SessionTicket</span><span class="p">))</span>
+    <span class="c1">#: Structures by handshake message.</span>
+    <span class="n">__structure__</span> <span class="o">=</span> <span class="n">_structure</span><span class="p">(</span>
+        <span class="n">Enum_HandshakeType</span><span class="o">.</span><span class="n">client_hello</span><span class="p">,</span> <span class="n">Enum_HandshakeType</span><span class="o">.</span><span class="n">server_hello</span><span class="p">,</span> <span class="n">schema</span><span class="o">=</span><span class="n">SessionTicket</span><span class="p">,</span>
+        <span class="n">wireshark</span><span class="o">=</span><span class="n">_wireshark</span><span class="p">(</span><span class="n">SessionTicket</span><span class="p">),</span> <span class="n">scapy</span><span class="o">=</span><span class="n">_scapy</span><span class="p">(</span><span class="n">SessionTicket</span><span class="p">))</span>
+    <span class="c1">#: The ticket in a ``ClientHello`` or ``ServerHello``; with :envvar:`PCAPKIT_MIMIC` at ``wireshark``, in</span>
+    <span class="c1">#: each message Wireshark reads extensions in, as its ``SSL_HND_HELLO_EXT_SESSION_TICKET_TLS`` case does;</span>
+    <span class="c1">#: at ``scapy``, in each message Scapy reads extensions in, as ``TLS_Ext_SessionTicket`` does.</span>
+    <span class="n">data</span><span class="p">:</span> <span class="s1">'SessionTicket | bytes'</span> <span class="o">=</span> <span class="n">SwitchField</span><span class="p">(</span><span class="n">selector</span><span class="o">=</span><span class="n">__structure__</span><span class="p">)</span>
 
     <span class="k">if</span> <span class="n">TYPE_CHECKING</span><span class="p">:</span>
         <span class="k">def</span><span class="w"> </span><span class="fm">__init__</span><span class="p">(</span><span class="bp">self</span><span class="p">,</span> <span class="n">data</span><span class="p">:</span> <span class="s1">'SessionTicket | bytes'</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="s1">'None'</span><span class="p">:</span> <span class="o">...</span></div>
@@ -1236,12 +1746,34 @@
 <span class="k">class</span><span class="w"> </span><span class="nc">PreSharedKeyExtension</span><span class="p">(</span><span class="n">Extension</span><span class="p">,</span> <span class="n">code</span><span class="o">=</span><span class="n">Enum_ExtensionType</span><span class="o">.</span><span class="n">pre_shared_key</span><span class="p">):</span>
 <span class="w">    </span><span class="sd">"""Header schema for ``pre_shared_key``, a ``PreSharedKeyExtension``."""</span>
 
-    <span class="c1">#: An ``OfferedPsks`` in a ``ClientHello``, the selection in a ``ServerHello``.</span>
-    <span class="n">data</span><span class="p">:</span> <span class="s1">'OfferedPsks | PreSharedKeyServerHello | bytes'</span> <span class="o">=</span> <span class="n">SwitchField</span><span class="p">(</span><span class="n">selector</span><span class="o">=</span><span class="n">_structure</span><span class="p">(</span>
-        <span class="n">Enum_HandshakeType</span><span class="o">.</span><span class="n">client_hello</span><span class="p">,</span> <span class="n">schema</span><span class="o">=</span><span class="n">OfferedPsks</span><span class="p">,</span> <span class="n">server_hello</span><span class="o">=</span><span class="n">PreSharedKeyServerHello</span><span class="p">))</span>
+    <span class="c1">#: Structures by handshake message.</span>
+    <span class="n">__structure__</span> <span class="o">=</span> <span class="n">_structure</span><span class="p">(</span>
+        <span class="n">Enum_HandshakeType</span><span class="o">.</span><span class="n">client_hello</span><span class="p">,</span> <span class="n">schema</span><span class="o">=</span><span class="n">OfferedPsks</span><span class="p">,</span> <span class="n">server_hello</span><span class="o">=</span><span class="n">PreSharedKeyServerHello</span><span class="p">,</span>
+        <span class="n">wireshark</span><span class="o">=</span><span class="n">_wireshark</span><span class="p">(</span><span class="n">Empty</span><span class="p">,</span> <span class="n">client_hello</span><span class="o">=</span><span class="n">OfferedPsks</span><span class="p">,</span> <span class="n">server_hello</span><span class="o">=</span><span class="n">PreSharedKeyServerHello</span><span class="p">),</span>
+        <span class="n">scapy</span><span class="o">=</span><span class="n">_scapy</span><span class="p">(</span><span class="kc">None</span><span class="p">,</span> <span class="n">client_hello</span><span class="o">=</span><span class="n">OfferedPsks</span><span class="p">,</span> <span class="n">server_hello</span><span class="o">=</span><span class="n">PreSharedKeyServerHello</span><span class="p">,</span>
+                     <span class="n">hello_retry_request</span><span class="o">=</span><span class="n">PreSharedKeyServerHello</span><span class="p">),</span> <span class="n">tls13</span><span class="o">=</span><span class="s1">'CH, SH'</span><span class="p">)</span>
+    <span class="c1">#: An ``OfferedPsks`` in a ``ClientHello``, the selection in a ``ServerHello``; with :envvar:`PCAPKIT_MIMIC`</span>
+    <span class="c1">#: at ``wireshark``, these and empty in each other message Wireshark reads extensions in, as its</span>
+    <span class="c1">#: ``SSL_HND_HELLO_EXT_PRE_SHARED_KEY`` case does; at ``scapy``, these, the selection in a</span>
+    <span class="c1">#: ``HelloRetryRequest`` too, as ``_tls_ext_presharedkey_cls`` has them by ``msgtype``.</span>
+    <span class="n">data</span><span class="p">:</span> <span class="s1">'OfferedPsks | PreSharedKeyServerHello | Empty | bytes'</span> <span class="o">=</span> <span class="n">SwitchField</span><span class="p">(</span><span class="n">selector</span><span class="o">=</span><span class="n">__structure__</span><span class="p">)</span>
 
     <span class="k">if</span> <span class="n">TYPE_CHECKING</span><span class="p">:</span>
-        <span class="k">def</span><span class="w"> </span><span class="fm">__init__</span><span class="p">(</span><span class="bp">self</span><span class="p">,</span> <span class="n">data</span><span class="p">:</span> <span class="s1">'OfferedPsks | PreSharedKeyServerHello | bytes'</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="s1">'None'</span><span class="p">:</span> <span class="o">...</span></div>
+        <span class="k">def</span><span class="w"> </span><span class="fm">__init__</span><span class="p">(</span><span class="bp">self</span><span class="p">,</span> <span class="n">data</span><span class="p">:</span> <span class="s1">'OfferedPsks | PreSharedKeyServerHello | Empty | bytes'</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="s1">'None'</span><span class="p">:</span> <span class="o">...</span></div>
+
+
+
+<div class="viewcode-block" id="EarlyDataNewSessionTicket">
+<a class="viewcode-back" href="../../../../../pcapkit/protocols/application/ssl.html#pcapkit.protocols.application.ssl.schema.EarlyDataNewSessionTicket">[docs]</a>
+<span class="nd">@schema_final</span>
+<span class="k">class</span><span class="w"> </span><span class="nc">EarlyDataNewSessionTicket</span><span class="p">(</span><span class="n">Schema</span><span class="p">):</span>
+<span class="w">    </span><span class="sd">"""Header schema for a ``NewSessionTicket``'s ``early_data`` (:rfc:`9846#section-4.3.10`)."""</span>
+
+    <span class="c1">#: Largest amount of 0-RTT data, in octets, the client may send under the ticket.</span>
+    <span class="n">max_early_data_size</span><span class="p">:</span> <span class="s1">'int'</span> <span class="o">=</span> <span class="n">UInt32Field</span><span class="p">()</span>
+
+    <span class="k">if</span> <span class="n">TYPE_CHECKING</span><span class="p">:</span>
+        <span class="k">def</span><span class="w"> </span><span class="fm">__init__</span><span class="p">(</span><span class="bp">self</span><span class="p">,</span> <span class="n">max_early_data_size</span><span class="p">:</span> <span class="s1">'int'</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="s1">'None'</span><span class="p">:</span> <span class="o">...</span></div>
 
 
 
@@ -1251,12 +1783,21 @@
 <span class="k">class</span><span class="w"> </span><span class="nc">EarlyDataExtension</span><span class="p">(</span><span class="n">Extension</span><span class="p">,</span> <span class="n">code</span><span class="o">=</span><span class="n">Enum_ExtensionType</span><span class="o">.</span><span class="n">early_data</span><span class="p">):</span>
 <span class="w">    </span><span class="sd">"""Header schema for ``early_data``, an ``EarlyDataIndication`` (:rfc:`9846#section-4.3.10`)."""</span>
 
-    <span class="c1">#: Empty in a ``ClientHello`` or ``EncryptedExtensions``.</span>
-    <span class="n">data</span><span class="p">:</span> <span class="s1">'Empty | bytes'</span> <span class="o">=</span> <span class="n">SwitchField</span><span class="p">(</span><span class="n">selector</span><span class="o">=</span><span class="n">_structure</span><span class="p">(</span>
-        <span class="n">Enum_HandshakeType</span><span class="o">.</span><span class="n">client_hello</span><span class="p">,</span> <span class="n">Enum_HandshakeType</span><span class="o">.</span><span class="n">encrypted_extensions</span><span class="p">,</span> <span class="n">schema</span><span class="o">=</span><span class="n">Empty</span><span class="p">))</span>
+    <span class="c1">#: Structures by handshake message.</span>
+    <span class="n">__structure__</span> <span class="o">=</span> <span class="n">_structure</span><span class="p">(</span>
+        <span class="n">Enum_HandshakeType</span><span class="o">.</span><span class="n">client_hello</span><span class="p">,</span> <span class="n">Enum_HandshakeType</span><span class="o">.</span><span class="n">encrypted_extensions</span><span class="p">,</span> <span class="n">schema</span><span class="o">=</span><span class="n">Empty</span><span class="p">,</span>
+        <span class="n">new_session_ticket</span><span class="o">=</span><span class="n">EarlyDataNewSessionTicket</span><span class="p">,</span>
+        <span class="n">wireshark</span><span class="o">=</span><span class="n">_wireshark</span><span class="p">(</span><span class="n">Empty</span><span class="p">,</span> <span class="n">new_session_ticket</span><span class="o">=</span><span class="n">EarlyDataNewSessionTicket</span><span class="p">),</span>
+        <span class="n">scapy</span><span class="o">=</span><span class="n">_scapy</span><span class="p">(</span><span class="kc">None</span><span class="p">,</span> <span class="n">client_hello</span><span class="o">=</span><span class="n">Empty</span><span class="p">,</span> <span class="n">encrypted_extensions</span><span class="o">=</span><span class="n">Empty</span><span class="p">,</span>
+                     <span class="n">new_session_ticket</span><span class="o">=</span><span class="n">EarlyDataNewSessionTicket</span><span class="p">),</span> <span class="n">tls13</span><span class="o">=</span><span class="s1">'CH, EE, NST'</span><span class="p">)</span>
+    <span class="c1">#: Empty in a ``ClientHello`` or ``EncryptedExtensions``, the ``max_early_data_size`` in a</span>
+    <span class="c1">#: ``NewSessionTicket``; with :envvar:`PCAPKIT_MIMIC` at ``wireshark``, the size in a ``NewSessionTicket``</span>
+    <span class="c1">#: and empty in each other message Wireshark reads extensions in, as its ``SSL_HND_HELLO_EXT_EARLY_DATA``</span>
+    <span class="c1">#: case does; at ``scapy``, as unset, as ``_tls_ext_early_data_cls`` has them by ``msgtype``.</span>
+    <span class="n">data</span><span class="p">:</span> <span class="s1">'EarlyDataNewSessionTicket | Empty | bytes'</span> <span class="o">=</span> <span class="n">SwitchField</span><span class="p">(</span><span class="n">selector</span><span class="o">=</span><span class="n">__structure__</span><span class="p">)</span>
 
     <span class="k">if</span> <span class="n">TYPE_CHECKING</span><span class="p">:</span>
-        <span class="k">def</span><span class="w"> </span><span class="fm">__init__</span><span class="p">(</span><span class="bp">self</span><span class="p">,</span> <span class="n">data</span><span class="p">:</span> <span class="s1">'Empty | bytes'</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="s1">'None'</span><span class="p">:</span> <span class="o">...</span></div>
+        <span class="k">def</span><span class="w"> </span><span class="fm">__init__</span><span class="p">(</span><span class="bp">self</span><span class="p">,</span> <span class="n">data</span><span class="p">:</span> <span class="s1">'EarlyDataNewSessionTicket | Empty | bytes'</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="s1">'None'</span><span class="p">:</span> <span class="o">...</span></div>
 
 
 
@@ -1296,13 +1837,24 @@
 <span class="k">class</span><span class="w"> </span><span class="nc">SupportedVersionsExtension</span><span class="p">(</span><span class="n">Extension</span><span class="p">,</span> <span class="n">code</span><span class="o">=</span><span class="n">Enum_ExtensionType</span><span class="o">.</span><span class="n">supported_versions</span><span class="p">):</span>
 <span class="w">    </span><span class="sd">"""Header schema for ``supported_versions``, a ``SupportedVersions``."""</span>
 
-    <span class="c1">#: The versions in a ``ClientHello``, the selection in a ``ServerHello`` or ``HelloRetryRequest``.</span>
-    <span class="n">data</span><span class="p">:</span> <span class="s1">'SupportedVersionsClientHello | SupportedVersionsServerHello | bytes'</span> <span class="o">=</span> <span class="n">SwitchField</span><span class="p">(</span><span class="n">selector</span><span class="o">=</span><span class="n">_structure</span><span class="p">(</span>
+    <span class="c1">#: Structures by handshake message.</span>
+    <span class="n">__structure__</span> <span class="o">=</span> <span class="n">_structure</span><span class="p">(</span>
         <span class="n">Enum_HandshakeType</span><span class="o">.</span><span class="n">client_hello</span><span class="p">,</span> <span class="n">schema</span><span class="o">=</span><span class="n">SupportedVersionsClientHello</span><span class="p">,</span>
-        <span class="n">server_hello</span><span class="o">=</span><span class="n">SupportedVersionsServerHello</span><span class="p">,</span> <span class="n">hello_retry_request</span><span class="o">=</span><span class="n">SupportedVersionsServerHello</span><span class="p">))</span>
+        <span class="n">server_hello</span><span class="o">=</span><span class="n">SupportedVersionsServerHello</span><span class="p">,</span> <span class="n">hello_retry_request</span><span class="o">=</span><span class="n">SupportedVersionsServerHello</span><span class="p">,</span>
+        <span class="n">wireshark</span><span class="o">=</span><span class="n">_wireshark</span><span class="p">(</span><span class="n">Empty</span><span class="p">,</span> <span class="n">client_hello</span><span class="o">=</span><span class="n">SupportedVersionsClientHello</span><span class="p">,</span>
+                             <span class="n">server_hello</span><span class="o">=</span><span class="n">SupportedVersionsServerHello</span><span class="p">,</span>
+                             <span class="n">hello_retry_request</span><span class="o">=</span><span class="n">SupportedVersionsServerHello</span><span class="p">),</span>
+        <span class="n">scapy</span><span class="o">=</span><span class="n">_scapy</span><span class="p">(</span><span class="kc">None</span><span class="p">,</span> <span class="n">client_hello</span><span class="o">=</span><span class="n">SupportedVersionsClientHello</span><span class="p">,</span> <span class="n">server_hello</span><span class="o">=</span><span class="n">SupportedVersionsServerHello</span><span class="p">,</span>
+                     <span class="n">hello_retry_request</span><span class="o">=</span><span class="n">SupportedVersionsServerHello</span><span class="p">),</span> <span class="n">tls13</span><span class="o">=</span><span class="s1">'CH, SH, HRR'</span><span class="p">)</span>
+    <span class="c1">#: The versions in a ``ClientHello``, the selection in a ``ServerHello`` or ``HelloRetryRequest``; with</span>
+    <span class="c1">#: :envvar:`PCAPKIT_MIMIC` at ``wireshark``, these and empty in each other message Wireshark reads</span>
+    <span class="c1">#: extensions in, as its ``SSL_HND_HELLO_EXT_SUPPORTED_VERSIONS`` case does; at ``scapy``, as unset, as</span>
+    <span class="c1">#: ``_tls_ext_supported_version_cls`` has them by ``msgtype``.</span>
+    <span class="n">data</span><span class="p">:</span> <span class="s1">'SupportedVersionsClientHello | SupportedVersionsServerHello | Empty | bytes'</span> <span class="o">=</span> <span class="n">SwitchField</span><span class="p">(</span>
+        <span class="n">selector</span><span class="o">=</span><span class="n">__structure__</span><span class="p">)</span>
 
     <span class="k">if</span> <span class="n">TYPE_CHECKING</span><span class="p">:</span>
-        <span class="k">def</span><span class="w"> </span><span class="fm">__init__</span><span class="p">(</span><span class="bp">self</span><span class="p">,</span> <span class="n">data</span><span class="p">:</span> <span class="s1">'SupportedVersionsClientHello | SupportedVersionsServerHello | bytes'</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="s1">'None'</span><span class="p">:</span> <span class="o">...</span></div>
+        <span class="k">def</span><span class="w"> </span><span class="fm">__init__</span><span class="p">(</span><span class="bp">self</span><span class="p">,</span> <span class="n">data</span><span class="p">:</span> <span class="s1">'SupportedVersionsClientHello | SupportedVersionsServerHello | Empty | bytes'</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="s1">'None'</span><span class="p">:</span> <span class="o">...</span>  <span class="c1"># pylint: disable=line-too-long</span></div>
 
 
 
@@ -1328,9 +1880,14 @@
 <span class="k">class</span><span class="w"> </span><span class="nc">CookieExtension</span><span class="p">(</span><span class="n">Extension</span><span class="p">,</span> <span class="n">code</span><span class="o">=</span><span class="n">Enum_ExtensionType</span><span class="o">.</span><span class="n">cookie</span><span class="p">):</span>
 <span class="w">    </span><span class="sd">"""Header schema for ``cookie``."""</span>
 
-    <span class="c1">#: A ``Cookie`` in a ``ClientHello`` or ``HelloRetryRequest``.</span>
-    <span class="n">data</span><span class="p">:</span> <span class="s1">'Cookie | bytes'</span> <span class="o">=</span> <span class="n">SwitchField</span><span class="p">(</span><span class="n">selector</span><span class="o">=</span><span class="n">_structure</span><span class="p">(</span>
-        <span class="n">Enum_HandshakeType</span><span class="o">.</span><span class="n">client_hello</span><span class="p">,</span> <span class="n">Enum_HandshakeType</span><span class="o">.</span><span class="n">hello_retry_request</span><span class="p">,</span> <span class="n">schema</span><span class="o">=</span><span class="n">Cookie</span><span class="p">))</span>
+    <span class="c1">#: Structures by handshake message.</span>
+    <span class="n">__structure__</span> <span class="o">=</span> <span class="n">_structure</span><span class="p">(</span>
+        <span class="n">Enum_HandshakeType</span><span class="o">.</span><span class="n">client_hello</span><span class="p">,</span> <span class="n">Enum_HandshakeType</span><span class="o">.</span><span class="n">hello_retry_request</span><span class="p">,</span> <span class="n">schema</span><span class="o">=</span><span class="n">Cookie</span><span class="p">,</span>
+        <span class="n">wireshark</span><span class="o">=</span><span class="n">_wireshark</span><span class="p">(</span><span class="n">Cookie</span><span class="p">),</span> <span class="n">scapy</span><span class="o">=</span><span class="n">_scapy</span><span class="p">(</span><span class="n">Cookie</span><span class="p">),</span> <span class="n">tls13</span><span class="o">=</span><span class="s1">'CH, HRR'</span><span class="p">)</span>
+    <span class="c1">#: A ``Cookie`` in a ``ClientHello`` or ``HelloRetryRequest``; with :envvar:`PCAPKIT_MIMIC` at</span>
+    <span class="c1">#: ``wireshark``, in each message Wireshark reads extensions in, as its ``SSL_HND_HELLO_EXT_COOKIE`` case</span>
+    <span class="c1">#: does; at ``scapy``, in each message Scapy reads extensions in, as ``TLS_Ext_Cookie`` does.</span>
+    <span class="n">data</span><span class="p">:</span> <span class="s1">'Cookie | bytes'</span> <span class="o">=</span> <span class="n">SwitchField</span><span class="p">(</span><span class="n">selector</span><span class="o">=</span><span class="n">__structure__</span><span class="p">)</span>
 
     <span class="k">if</span> <span class="n">TYPE_CHECKING</span><span class="p">:</span>
         <span class="k">def</span><span class="w"> </span><span class="fm">__init__</span><span class="p">(</span><span class="bp">self</span><span class="p">,</span> <span class="n">data</span><span class="p">:</span> <span class="s1">'Cookie | bytes'</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="s1">'None'</span><span class="p">:</span> <span class="o">...</span></div>
@@ -1359,9 +1916,13 @@
 <span class="k">class</span><span class="w"> </span><span class="nc">PskKeyExchangeModesExtension</span><span class="p">(</span><span class="n">Extension</span><span class="p">,</span> <span class="n">code</span><span class="o">=</span><span class="n">Enum_ExtensionType</span><span class="o">.</span><span class="n">psk_key_exchange_modes</span><span class="p">):</span>
 <span class="w">    </span><span class="sd">"""Header schema for ``psk_key_exchange_modes``."""</span>
 
-    <span class="c1">#: A ``PskKeyExchangeModes`` in a ``ClientHello``.</span>
-    <span class="n">data</span><span class="p">:</span> <span class="s1">'PskKeyExchangeModes | bytes'</span> <span class="o">=</span> <span class="n">SwitchField</span><span class="p">(</span><span class="n">selector</span><span class="o">=</span><span class="n">_structure</span><span class="p">(</span>
-        <span class="n">Enum_HandshakeType</span><span class="o">.</span><span class="n">client_hello</span><span class="p">,</span> <span class="n">schema</span><span class="o">=</span><span class="n">PskKeyExchangeModes</span><span class="p">))</span>
+    <span class="c1">#: Structures by handshake message.</span>
+    <span class="n">__structure__</span> <span class="o">=</span> <span class="n">_structure</span><span class="p">(</span><span class="n">Enum_HandshakeType</span><span class="o">.</span><span class="n">client_hello</span><span class="p">,</span> <span class="n">schema</span><span class="o">=</span><span class="n">PskKeyExchangeModes</span><span class="p">,</span>
+                               <span class="n">wireshark</span><span class="o">=</span><span class="n">_wireshark</span><span class="p">(</span><span class="n">PskKeyExchangeModes</span><span class="p">),</span> <span class="n">scapy</span><span class="o">=</span><span class="n">_scapy</span><span class="p">(</span><span class="n">PskKeyExchangeModes</span><span class="p">),</span> <span class="n">tls13</span><span class="o">=</span><span class="s1">'CH'</span><span class="p">)</span>
+    <span class="c1">#: A ``PskKeyExchangeModes`` in a ``ClientHello``; with :envvar:`PCAPKIT_MIMIC` at ``wireshark``, in each</span>
+    <span class="c1">#: message Wireshark reads extensions in, as its ``SSL_HND_HELLO_EXT_PSK_KEY_EXCHANGE_MODES`` case does;</span>
+    <span class="c1">#: at ``scapy``, in each message Scapy reads extensions in, as ``TLS_Ext_PSKKeyExchangeModes`` does.</span>
+    <span class="n">data</span><span class="p">:</span> <span class="s1">'PskKeyExchangeModes | bytes'</span> <span class="o">=</span> <span class="n">SwitchField</span><span class="p">(</span><span class="n">selector</span><span class="o">=</span><span class="n">__structure__</span><span class="p">)</span>
 
     <span class="k">if</span> <span class="n">TYPE_CHECKING</span><span class="p">:</span>
         <span class="k">def</span><span class="w"> </span><span class="fm">__init__</span><span class="p">(</span><span class="bp">self</span><span class="p">,</span> <span class="n">data</span><span class="p">:</span> <span class="s1">'PskKeyExchangeModes | bytes'</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="s1">'None'</span><span class="p">:</span> <span class="o">...</span></div>
@@ -1374,8 +1935,13 @@
 <span class="k">class</span><span class="w"> </span><span class="nc">PostHandshakeAuthExtension</span><span class="p">(</span><span class="n">Extension</span><span class="p">,</span> <span class="n">code</span><span class="o">=</span><span class="n">Enum_ExtensionType</span><span class="o">.</span><span class="n">post_handshake_auth</span><span class="p">):</span>
 <span class="w">    </span><span class="sd">"""Header schema for ``post_handshake_auth`` (:rfc:`9846#section-4.3.6`)."""</span>
 
-    <span class="c1">#: Empty in a ``ClientHello``.</span>
-    <span class="n">data</span><span class="p">:</span> <span class="s1">'Empty | bytes'</span> <span class="o">=</span> <span class="n">SwitchField</span><span class="p">(</span><span class="n">selector</span><span class="o">=</span><span class="n">_structure</span><span class="p">(</span><span class="n">Enum_HandshakeType</span><span class="o">.</span><span class="n">client_hello</span><span class="p">,</span> <span class="n">schema</span><span class="o">=</span><span class="n">Empty</span><span class="p">))</span>
+    <span class="c1">#: Structures by handshake message.</span>
+    <span class="n">__structure__</span> <span class="o">=</span> <span class="n">_structure</span><span class="p">(</span><span class="n">Enum_HandshakeType</span><span class="o">.</span><span class="n">client_hello</span><span class="p">,</span> <span class="n">schema</span><span class="o">=</span><span class="n">Empty</span><span class="p">,</span> <span class="n">wireshark</span><span class="o">=</span><span class="n">_wireshark</span><span class="p">(</span><span class="n">Empty</span><span class="p">),</span>
+                               <span class="n">scapy</span><span class="o">=</span><span class="n">_scapy</span><span class="p">(</span><span class="n">Empty</span><span class="p">),</span> <span class="n">tls13</span><span class="o">=</span><span class="s1">'CH'</span><span class="p">)</span>
+    <span class="c1">#: Empty in a ``ClientHello``; with :envvar:`PCAPKIT_MIMIC` at ``wireshark``, in each message Wireshark</span>
+    <span class="c1">#: reads extensions in, as its ``SSL_HND_HELLO_EXT_POST_HANDSHAKE_AUTH`` case does; at ``scapy``, in each</span>
+    <span class="c1">#: message Scapy reads extensions in, as ``TLS_Ext_PostHandshakeAuth`` does.</span>
+    <span class="n">data</span><span class="p">:</span> <span class="s1">'Empty | bytes'</span> <span class="o">=</span> <span class="n">SwitchField</span><span class="p">(</span><span class="n">selector</span><span class="o">=</span><span class="n">__structure__</span><span class="p">)</span>
 
     <span class="k">if</span> <span class="n">TYPE_CHECKING</span><span class="p">:</span>
         <span class="k">def</span><span class="w"> </span><span class="fm">__init__</span><span class="p">(</span><span class="bp">self</span><span class="p">,</span> <span class="n">data</span><span class="p">:</span> <span class="s1">'Empty | bytes'</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="s1">'None'</span><span class="p">:</span> <span class="o">...</span></div>
@@ -1452,13 +2018,23 @@
 <span class="k">class</span><span class="w"> </span><span class="nc">KeyShareExtension</span><span class="p">(</span><span class="n">Extension</span><span class="p">,</span> <span class="n">code</span><span class="o">=</span><span class="n">Enum_ExtensionType</span><span class="o">.</span><span class="n">key_share</span><span class="p">):</span>
 <span class="w">    </span><span class="sd">"""Header schema for ``key_share``."""</span>
 
-    <span class="c1">#: The structure of a ``ClientHello``, ``HelloRetryRequest`` or ``ServerHello``.</span>
-    <span class="n">data</span><span class="p">:</span> <span class="s1">'KeyShareClientHello | KeyShareHelloRetryRequest | KeyShareServerHello | bytes'</span> <span class="o">=</span> <span class="n">SwitchField</span><span class="p">(</span>
-        <span class="n">selector</span><span class="o">=</span><span class="n">_structure</span><span class="p">(</span><span class="n">Enum_HandshakeType</span><span class="o">.</span><span class="n">client_hello</span><span class="p">,</span> <span class="n">schema</span><span class="o">=</span><span class="n">KeyShareClientHello</span><span class="p">,</span>
-                            <span class="n">hello_retry_request</span><span class="o">=</span><span class="n">KeyShareHelloRetryRequest</span><span class="p">,</span> <span class="n">server_hello</span><span class="o">=</span><span class="n">KeyShareServerHello</span><span class="p">))</span>
+    <span class="c1">#: Structures by handshake message.</span>
+    <span class="n">__structure__</span> <span class="o">=</span> <span class="n">_structure</span><span class="p">(</span>
+        <span class="n">Enum_HandshakeType</span><span class="o">.</span><span class="n">client_hello</span><span class="p">,</span> <span class="n">schema</span><span class="o">=</span><span class="n">KeyShareClientHello</span><span class="p">,</span>
+        <span class="n">hello_retry_request</span><span class="o">=</span><span class="n">KeyShareHelloRetryRequest</span><span class="p">,</span> <span class="n">server_hello</span><span class="o">=</span><span class="n">KeyShareServerHello</span><span class="p">,</span>
+        <span class="n">wireshark</span><span class="o">=</span><span class="n">_wireshark</span><span class="p">(</span><span class="n">Empty</span><span class="p">,</span> <span class="n">client_hello</span><span class="o">=</span><span class="n">KeyShareClientHello</span><span class="p">,</span> <span class="n">hello_retry_request</span><span class="o">=</span><span class="n">KeyShareHelloRetryRequest</span><span class="p">,</span>
+                             <span class="n">server_hello</span><span class="o">=</span><span class="n">KeyShareServerHello</span><span class="p">),</span>
+        <span class="n">scapy</span><span class="o">=</span><span class="n">_scapy</span><span class="p">(</span><span class="kc">None</span><span class="p">,</span> <span class="n">client_hello</span><span class="o">=</span><span class="n">KeyShareClientHello</span><span class="p">,</span> <span class="n">hello_retry_request</span><span class="o">=</span><span class="n">KeyShareHelloRetryRequest</span><span class="p">,</span>
+                     <span class="n">server_hello</span><span class="o">=</span><span class="n">KeyShareServerHello</span><span class="p">),</span> <span class="n">tls13</span><span class="o">=</span><span class="s1">'CH, SH, HRR'</span><span class="p">)</span>
+    <span class="c1">#: The structure of a ``ClientHello``, ``HelloRetryRequest`` or ``ServerHello``; with</span>
+    <span class="c1">#: :envvar:`PCAPKIT_MIMIC` at ``wireshark``, these and empty in each other message Wireshark reads</span>
+    <span class="c1">#: extensions in, as its ``SSL_HND_HELLO_EXT_KEY_SHARE`` case does; at ``scapy``, as unset, as</span>
+    <span class="c1">#: ``_tls_ext_keyshare_cls`` and ``_tls_ext_keyshare_hrr_cls`` have them by ``msgtype``.</span>
+    <span class="n">data</span><span class="p">:</span> <span class="s1">'KeyShareClientHello | KeyShareHelloRetryRequest | KeyShareServerHello | Empty | bytes'</span> <span class="o">=</span> <span class="n">SwitchField</span><span class="p">(</span>
+        <span class="n">selector</span><span class="o">=</span><span class="n">__structure__</span><span class="p">)</span>
 
     <span class="k">if</span> <span class="n">TYPE_CHECKING</span><span class="p">:</span>
-        <span class="k">def</span><span class="w"> </span><span class="fm">__init__</span><span class="p">(</span><span class="bp">self</span><span class="p">,</span> <span class="n">data</span><span class="p">:</span> <span class="s1">'KeyShareClientHello | KeyShareHelloRetryRequest | KeyShareServerHello | bytes'</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="s1">'None'</span><span class="p">:</span> <span class="o">...</span>  <span class="c1"># pylint: disable=line-too-long</span></div>
+        <span class="k">def</span><span class="w"> </span><span class="fm">__init__</span><span class="p">(</span><span class="bp">self</span><span class="p">,</span> <span class="n">data</span><span class="p">:</span> <span class="s1">'KeyShareClientHello | KeyShareHelloRetryRequest | KeyShareServerHello | Empty | bytes'</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="s1">'None'</span><span class="p">:</span> <span class="o">...</span>  <span class="c1"># pylint: disable=line-too-long</span></div>
 
 
 
@@ -1484,9 +2060,16 @@
 <span class="k">class</span><span class="w"> </span><span class="nc">ConnectionIdExtension</span><span class="p">(</span><span class="n">Extension</span><span class="p">,</span> <span class="n">code</span><span class="o">=</span><span class="n">Enum_ExtensionType</span><span class="o">.</span><span class="n">connection_id</span><span class="p">):</span>
 <span class="w">    </span><span class="sd">"""Header schema for ``connection_id``."""</span>
 
-    <span class="c1">#: A ``ConnectionId`` in a DTLS ``ClientHello`` or ``ServerHello``.</span>
-    <span class="n">data</span><span class="p">:</span> <span class="s1">'ConnectionId | bytes'</span> <span class="o">=</span> <span class="n">SwitchField</span><span class="p">(</span><span class="n">selector</span><span class="o">=</span><span class="n">_structure</span><span class="p">(</span>
-        <span class="n">Enum_HandshakeType</span><span class="o">.</span><span class="n">client_hello</span><span class="p">,</span> <span class="n">Enum_HandshakeType</span><span class="o">.</span><span class="n">server_hello</span><span class="p">,</span> <span class="n">schema</span><span class="o">=</span><span class="n">ConnectionId</span><span class="p">,</span> <span class="n">dtls_only</span><span class="o">=</span><span class="kc">True</span><span class="p">))</span>
+    <span class="c1">#: Structures by handshake message.</span>
+    <span class="n">__structure__</span> <span class="o">=</span> <span class="n">_structure</span><span class="p">(</span>
+        <span class="n">Enum_HandshakeType</span><span class="o">.</span><span class="n">client_hello</span><span class="p">,</span> <span class="n">Enum_HandshakeType</span><span class="o">.</span><span class="n">server_hello</span><span class="p">,</span> <span class="n">schema</span><span class="o">=</span><span class="n">ConnectionId</span><span class="p">,</span> <span class="n">dtls_only</span><span class="o">=</span><span class="kc">True</span><span class="p">,</span>
+        <span class="n">wireshark</span><span class="o">=</span><span class="n">_wireshark</span><span class="p">(</span><span class="kc">None</span><span class="p">,</span> <span class="n">client_hello</span><span class="o">=</span><span class="n">ConnectionId</span><span class="p">,</span> <span class="n">server_hello</span><span class="o">=</span><span class="n">ConnectionId</span><span class="p">),</span> <span class="n">scapy</span><span class="o">=</span><span class="n">_scapy</span><span class="p">(</span><span class="kc">None</span><span class="p">),</span>
+        <span class="n">tls13</span><span class="o">=</span><span class="s1">'CH, SH'</span><span class="p">)</span>
+    <span class="c1">#: A ``ConnectionId`` in a DTLS ``ClientHello`` or ``ServerHello``; with :envvar:`PCAPKIT_MIMIC` at</span>
+    <span class="c1">#: ``wireshark``, in a TLS one too, as its ``SSL_HND_HELLO_EXT_CONNECTION_ID`` case does. That case reads the</span>
+    <span class="c1">#: length octet before it looks at the message, past the end of an empty body, so the octets stay raw in</span>
+    <span class="c1">#: the others. At ``scapy``, as unset, as Scapy has no class for the type.</span>
+    <span class="n">data</span><span class="p">:</span> <span class="s1">'ConnectionId | bytes'</span> <span class="o">=</span> <span class="n">SwitchField</span><span class="p">(</span><span class="n">selector</span><span class="o">=</span><span class="n">__structure__</span><span class="p">)</span>
 
     <span class="k">if</span> <span class="n">TYPE_CHECKING</span><span class="p">:</span>
         <span class="k">def</span><span class="w"> </span><span class="fm">__init__</span><span class="p">(</span><span class="bp">self</span><span class="p">,</span> <span class="n">data</span><span class="p">:</span> <span class="s1">'ConnectionId | bytes'</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="s1">'None'</span><span class="p">:</span> <span class="o">...</span></div>
@@ -1672,13 +2255,22 @@
 <span class="k">class</span><span class="w"> </span><span class="nc">ECHExtension</span><span class="p">(</span><span class="n">Extension</span><span class="p">,</span> <span class="n">code</span><span class="o">=</span><span class="n">Enum_ExtensionType</span><span class="o">.</span><span class="n">encrypted_client_hello</span><span class="p">):</span>
 <span class="w">    </span><span class="sd">"""Header schema for ``encrypted_client_hello``."""</span>
 
-    <span class="c1">#: An ``ECHClientHello``, ``ECHHelloRetryRequest`` or ``ECHEncryptedExtensions``.</span>
-    <span class="n">data</span><span class="p">:</span> <span class="s1">'ECHClientHello | ECHHelloRetryRequest | ECHEncryptedExtensions | bytes'</span> <span class="o">=</span> <span class="n">SwitchField</span><span class="p">(</span>
-        <span class="n">selector</span><span class="o">=</span><span class="n">_structure</span><span class="p">(</span><span class="n">Enum_HandshakeType</span><span class="o">.</span><span class="n">client_hello</span><span class="p">,</span> <span class="n">schema</span><span class="o">=</span><span class="n">ECHClientHello</span><span class="p">,</span>
-                            <span class="n">hello_retry_request</span><span class="o">=</span><span class="n">ECHHelloRetryRequest</span><span class="p">,</span> <span class="n">encrypted_extensions</span><span class="o">=</span><span class="n">ECHEncryptedExtensions</span><span class="p">))</span>
+    <span class="c1">#: Structures by handshake message.</span>
+    <span class="n">__structure__</span> <span class="o">=</span> <span class="n">_structure</span><span class="p">(</span>
+        <span class="n">Enum_HandshakeType</span><span class="o">.</span><span class="n">client_hello</span><span class="p">,</span> <span class="n">schema</span><span class="o">=</span><span class="n">ECHClientHello</span><span class="p">,</span>
+        <span class="n">hello_retry_request</span><span class="o">=</span><span class="n">ECHHelloRetryRequest</span><span class="p">,</span> <span class="n">encrypted_extensions</span><span class="o">=</span><span class="n">ECHEncryptedExtensions</span><span class="p">,</span>
+        <span class="n">wireshark</span><span class="o">=</span><span class="n">_wireshark</span><span class="p">(</span><span class="n">Empty</span><span class="p">,</span> <span class="n">client_hello</span><span class="o">=</span><span class="n">ECHClientHello</span><span class="p">,</span> <span class="n">hello_retry_request</span><span class="o">=</span><span class="n">ECHHelloRetryRequest</span><span class="p">,</span>
+                             <span class="n">encrypted_extensions</span><span class="o">=</span><span class="n">ECHEncryptedExtensions</span><span class="p">),</span>
+        <span class="n">scapy</span><span class="o">=</span><span class="n">_scapy</span><span class="p">(</span><span class="kc">None</span><span class="p">),</span> <span class="n">tls13</span><span class="o">=</span><span class="s1">'CH, HRR, EE'</span><span class="p">)</span>
+    <span class="c1">#: An ``ECHClientHello``, ``ECHHelloRetryRequest`` or ``ECHEncryptedExtensions``; with</span>
+    <span class="c1">#: :envvar:`PCAPKIT_MIMIC` at ``wireshark``, these and empty in each other message Wireshark reads</span>
+    <span class="c1">#: extensions in, as its ``SSL_HND_HELLO_EXT_ENCRYPTED_CLIENT_HELLO`` case does; at ``scapy``, the octets</span>
+    <span class="c1">#: in a TLS record, as Scapy has no class for the type.</span>
+    <span class="n">data</span><span class="p">:</span> <span class="s1">'ECHClientHello | ECHHelloRetryRequest | ECHEncryptedExtensions | Empty | bytes'</span> <span class="o">=</span> <span class="n">SwitchField</span><span class="p">(</span>
+        <span class="n">selector</span><span class="o">=</span><span class="n">__structure__</span><span class="p">)</span>
 
     <span class="k">if</span> <span class="n">TYPE_CHECKING</span><span class="p">:</span>
-        <span class="k">def</span><span class="w"> </span><span class="fm">__init__</span><span class="p">(</span><span class="bp">self</span><span class="p">,</span> <span class="n">data</span><span class="p">:</span> <span class="s1">'ECHClientHello | ECHHelloRetryRequest | ECHEncryptedExtensions | bytes'</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="s1">'None'</span><span class="p">:</span> <span class="o">...</span>  <span class="c1"># pylint: disable=line-too-long</span></div>
+        <span class="k">def</span><span class="w"> </span><span class="fm">__init__</span><span class="p">(</span><span class="bp">self</span><span class="p">,</span> <span class="n">data</span><span class="p">:</span> <span class="s1">'ECHClientHello | ECHHelloRetryRequest | ECHEncryptedExtensions | Empty | bytes'</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="s1">'None'</span><span class="p">:</span> <span class="o">...</span>  <span class="c1"># pylint: disable=line-too-long</span></div>
 
 
 
@@ -1704,9 +2296,15 @@
 <span class="k">class</span><span class="w"> </span><span class="nc">RenegotiationInfoExtension</span><span class="p">(</span><span class="n">Extension</span><span class="p">,</span> <span class="n">code</span><span class="o">=</span><span class="n">Enum_ExtensionType</span><span class="o">.</span><span class="n">renegotiation_info</span><span class="p">):</span>
 <span class="w">    </span><span class="sd">"""Header schema for ``renegotiation_info``."""</span>
 
-    <span class="c1">#: A ``RenegotiationInfo`` in a ``ClientHello`` or ``ServerHello``.</span>
-    <span class="n">data</span><span class="p">:</span> <span class="s1">'RenegotiationInfo | bytes'</span> <span class="o">=</span> <span class="n">SwitchField</span><span class="p">(</span><span class="n">selector</span><span class="o">=</span><span class="n">_structure</span><span class="p">(</span>
-        <span class="n">Enum_HandshakeType</span><span class="o">.</span><span class="n">client_hello</span><span class="p">,</span> <span class="n">Enum_HandshakeType</span><span class="o">.</span><span class="n">server_hello</span><span class="p">,</span> <span class="n">schema</span><span class="o">=</span><span class="n">RenegotiationInfo</span><span class="p">))</span>
+    <span class="c1">#: Structures by handshake message.</span>
+    <span class="n">__structure__</span> <span class="o">=</span> <span class="n">_structure</span><span class="p">(</span>
+        <span class="n">Enum_HandshakeType</span><span class="o">.</span><span class="n">client_hello</span><span class="p">,</span> <span class="n">Enum_HandshakeType</span><span class="o">.</span><span class="n">server_hello</span><span class="p">,</span> <span class="n">schema</span><span class="o">=</span><span class="n">RenegotiationInfo</span><span class="p">,</span>
+        <span class="n">wireshark</span><span class="o">=</span><span class="n">_wireshark</span><span class="p">(</span><span class="n">RenegotiationInfo</span><span class="p">),</span> <span class="n">scapy</span><span class="o">=</span><span class="n">_scapy</span><span class="p">(</span><span class="n">RenegotiationInfo</span><span class="p">))</span>
+    <span class="c1">#: A ``RenegotiationInfo`` in a ``ClientHello`` or ``ServerHello``; with :envvar:`PCAPKIT_MIMIC` at</span>
+    <span class="c1">#: ``wireshark``, in each message Wireshark reads extensions in, as its</span>
+    <span class="c1">#: ``SSL_HND_HELLO_EXT_RENEGOTIATION_INFO`` case does; at ``scapy``, in each message Scapy reads</span>
+    <span class="c1">#: extensions in, as ``TLS_Ext_RenegotiationInfo`` does.</span>
+    <span class="n">data</span><span class="p">:</span> <span class="s1">'RenegotiationInfo | bytes'</span> <span class="o">=</span> <span class="n">SwitchField</span><span class="p">(</span><span class="n">selector</span><span class="o">=</span><span class="n">__structure__</span><span class="p">)</span>
 
     <span class="k">if</span> <span class="n">TYPE_CHECKING</span><span class="p">:</span>
         <span class="k">def</span><span class="w"> </span><span class="fm">__init__</span><span class="p">(</span><span class="bp">self</span><span class="p">,</span> <span class="n">data</span><span class="p">:</span> <span class="s1">'RenegotiationInfo | bytes'</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="s1">'None'</span><span class="p">:</span> <span class="o">...</span></div>
@@ -1743,7 +2341,7 @@
       
     </aside>
   </div>
-</div><script src="../../../../../_static/documentation_options.js?v=95d4f781"></script>
+</div><script src="../../../../../_static/documentation_options.js?v=8324f129"></script>
     <script src="../../../../../_static/doctools.js?v=fd6eb6e6"></script>
     <script src="../../../../../_static/sphinx_highlight.js?v=6ffebe34"></script>
     <script src="../../../../../_static/scripts/furo.js?v=46bd48cc"></script>

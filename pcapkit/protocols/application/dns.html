@@ -9,7 +9,7 @@
 <meta property="og:site_name" content="PyPCAPKit" />
 <meta property="og:description" content="pcapkit.protocols.application.dns.protocol contains DNS only, which implements an extractor for Domain Name System (DNS) messages [ RFC 1035], whose header is:,,,, Octets, Bits, Name, Description,,..." />
 <meta name="description" content="pcapkit.protocols.application.dns.protocol contains DNS only, which implements an extractor for Domain Name System (DNS) messages [ RFC 1035], whose header is:,,,, Octets, Bits, Name, Description,,..." />
-<link rel="index" title="Index" href="../../../genindex.html"><link rel="search" title="Search" href="../../../search.html"><link rel="next" title="HTTP - Hypertext Transfer Protocol" href="http.html"><link rel="prev" title="Application Layer Base Protocol" href="application.html">
+<link rel="index" title="Index" href="../../../genindex.html"><link rel="search" title="Search" href="../../../search.html"><link rel="next" title="HTTP - Hypertext Transfer Protocol" href="http.html"><link rel="prev" title="DHCPv4 - Dynamic Host Configuration Protocol" href="dhcpv4.html">
         <link rel="canonical" href="https://jarryshaw.github.io/PyPCAPKit/pcapkit/protocols/application/dns.html">
 
     <!-- Generated with Sphinx 9.2.0 and Furo 2025.12.19 -->
@@ -202,11 +202,11 @@
   <span class="sidebar-brand-text">PyPCAPKit</span>
   
 </a><nav class="sidebar-versions" aria-label="Documentation versions">
-  <p>Version <strong>1.9.1.post1 (stable)</strong></p>
+  <p>Version <strong>1.10.0 (stable)</strong></p>
   <ul>
     <li><span aria-current="page">stable</span></li>
     <li><a href="https://pypcapkit.jarryshaw.me/en/latest/pcapkit/protocols/application/dns.html">latest (develop)</a></li>
-    <li><a href="https://pypcapkit.jarryshaw.me/en/v1.9.1.post1/pcapkit/protocols/application/dns.html">v1.9.1.post1</a></li>
+    <li><a href="https://pypcapkit.jarryshaw.me/en/v1.10.0/pcapkit/protocols/application/dns.html">v1.10.0</a></li>
     <li><a href="../../../changelog.html">all releases</a></li>
   </ul>
   <p class="sidebar-versions-note">latest and each release are on Read the Docs</p>
@@ -258,6 +258,8 @@
 <li class="toctree-l3 has-children"><a class="reference internal" href="../../foundation/traceflow/index.html">Flow Tracing</a><input aria-label="Toggle navigation of Flow Tracing" class="toctree-checkbox" id="toctree-checkbox-8" name="toctree-checkbox-8" role="switch" type="checkbox"/><label for="toctree-checkbox-8"><span class="icon"><svg><use href="#svg-arrow-right"></use></svg></span></label><ul>
 <li class="toctree-l4"><a class="reference internal" href="../../foundation/traceflow/traceflow.html">Flow Tracing Base Class</a></li>
 <li class="toctree-l4"><a class="reference internal" href="../../foundation/traceflow/tcp.html">Follow TCP Stream</a></li>
+<li class="toctree-l4"><a class="reference internal" href="../../foundation/traceflow/udp.html">Follow UDP Streams</a></li>
+<li class="toctree-l4"><a class="reference internal" href="../../foundation/traceflow/ip.html">Follow IP Conversations</a></li>
 </ul>
 </li>
 <li class="toctree-l3"><a class="reference internal" href="../../foundation/registry.html">Registry Management</a></li>
@@ -326,6 +328,9 @@
 </li>
 <li class="toctree-l3 current has-children"><a class="reference internal" href="index.html">Application Layer</a><input aria-label="Toggle navigation of Application Layer" checked="" class="toctree-checkbox" id="toctree-checkbox-13" name="toctree-checkbox-13" role="switch" type="checkbox"/><label for="toctree-checkbox-13"><span class="icon"><svg><use href="#svg-arrow-right"></use></svg></span></label><ul class="current">
 <li class="toctree-l4"><a class="reference internal" href="application.html">Application Layer Base Protocol</a></li>
+<li class="toctree-l4"><a class="reference internal" href="dhcp.html">DHCP - Dynamic Host Configuration Protocol</a></li>
+<li class="toctree-l4"><a class="reference internal" href="bootp.html">BOOTP - Bootstrap Protocol</a></li>
+<li class="toctree-l4"><a class="reference internal" href="dhcpv4.html">DHCPv4 - Dynamic Host Configuration Protocol</a></li>
 <li class="toctree-l4 current current-page"><a class="current reference internal" href="#">DNS - Domain Name System</a></li>
 <li class="toctree-l4"><a class="reference internal" href="http.html">HTTP - Hypertext Transfer Protocol</a></li>
 <li class="toctree-l4"><a class="reference internal" href="httpv1.html">HTTP/1.* - Hypertext Transfer Protocol</a></li>
@@ -337,8 +342,10 @@
 <li class="toctree-l4"><a class="reference internal" href="ospfv1.html">OSPFv1 - Open Shortest Path First Version 1</a></li>
 <li class="toctree-l4"><a class="reference internal" href="ospfv2.html">OSPFv2 - Open Shortest Path First Version 2</a></li>
 <li class="toctree-l4"><a class="reference internal" href="ospfv3.html">OSPFv3 - Open Shortest Path First Version 3</a></li>
+<li class="toctree-l4"><a class="reference internal" href="pop3.html">POP3 - Post Office Protocol - Version 3</a></li>
 <li class="toctree-l4"><a class="reference internal" href="rarp.html">RARP - Reverse Address Resolution Protocol</a></li>
 <li class="toctree-l4"><a class="reference internal" href="drarp.html">DRARP - Dynamic Reverse Address Resolution Protocol</a></li>
+<li class="toctree-l4"><a class="reference internal" href="smtp.html">SMTP - Simple Mail Transfer Protocol</a></li>
 <li class="toctree-l4"><a class="reference internal" href="ssl.html">SSL - Secure Sockets Layer</a></li>
 <li class="toctree-l4"><a class="reference internal" href="sslv2.html">SSLv2 - Secure Sockets Layer Version 2</a></li>
 <li class="toctree-l4"><a class="reference internal" href="tls.html">TLS/SSL - Transport Layer Security</a></li>
@@ -368,7 +375,9 @@
 <li class="toctree-l3"><a class="reference internal" href="../../utilities/chardet.html">Character Set Detection</a></li>
 <li class="toctree-l3"><a class="reference internal" href="../../utilities/datetime.html">Timestamp Conversion</a></li>
 <li class="toctree-l3"><a class="reference internal" href="../../utilities/seqnum.html">Sequence Number Arithmetic</a></li>
+<li class="toctree-l3"><a class="reference internal" href="../../utilities/lines.html">Text Protocol Lines</a></li>
 <li class="toctree-l3"><a class="reference internal" href="../../utilities/pickle.html">Pickle Reductions</a></li>
+<li class="toctree-l3"><a class="reference internal" href="../../utilities/conformance.html">Format and Value Rules</a></li>
 <li class="toctree-l3"><a class="reference internal" href="../../utilities/contextvars.html">Shared Context Variables</a></li>
 <li class="toctree-l3"><a class="reference internal" href="../../utilities/importlib.html">Lazy Imports</a></li>
 <li class="toctree-l3"><a class="reference internal" href="../../utilities/inspect.html">Abstract Classes</a></li>
@@ -408,7 +417,9 @@
 <li class="toctree-l3"><a class="reference internal" href="../../corekit/registry.html">Registry Helpers</a></li>
 <li class="toctree-l3 has-children"><a class="reference internal" href="../../corekit/schema/index.html">Schema Helpers</a><input aria-label="Toggle navigation of Schema Helpers" class="toctree-checkbox" id="toctree-checkbox-20" name="toctree-checkbox-20" role="switch" type="checkbox"/><label for="toctree-checkbox-20"><span class="icon"><svg><use href="#svg-arrow-right"></use></svg></span></label><ul>
 <li class="toctree-l4"><a class="reference internal" href="../../corekit/schema/byteorder.html">Byte-Order Helpers</a></li>
+<li class="toctree-l4"><a class="reference internal" href="../../corekit/schema/declared_length.html">Options Read by Their Length</a></li>
 <li class="toctree-l4"><a class="reference internal" href="../../corekit/schema/domain_name.html">Domain Name Codec</a></li>
+<li class="toctree-l4"><a class="reference internal" href="../../corekit/schema/entries.html">Whole List Entries</a></li>
 <li class="toctree-l4"><a class="reference internal" href="../../corekit/schema/ext_len.html">Extension-Header Length</a></li>
 <li class="toctree-l4"><a class="reference internal" href="../../corekit/schema/ipaddress.html">IP Address Conversion</a></li>
 <li class="toctree-l4"><a class="reference internal" href="../../corekit/schema/jumbogram.html">Jumbo Payload Lookup</a></li>
@@ -455,12 +466,15 @@
 <li class="toctree-l3"><a class="reference internal" href="../../const/dccp.html"><code class="xref py py-class docutils literal notranslate"><span class="pre">DCCP</span></code> Constant Enumerations</a></li>
 <li class="toctree-l3"><a class="reference internal" href="../../const/sctp.html"><code class="xref py py-class docutils literal notranslate"><span class="pre">SCTP</span></code> Constant Enumerations</a></li>
 <li class="toctree-l3"><a class="reference internal" href="../../const/tcp.html"><code class="xref py py-class docutils literal notranslate"><span class="pre">TCP</span></code> Constant Enumerations</a></li>
+<li class="toctree-l3"><a class="reference internal" href="../../const/dhcp.html"><code class="xref py py-class docutils literal notranslate"><span class="pre">DHCP</span></code> Constant Enumerations</a></li>
 <li class="toctree-l3"><a class="reference internal" href="../../const/dns.html"><code class="xref py py-class docutils literal notranslate"><span class="pre">DNS</span></code> Constant Enumerations</a></li>
 <li class="toctree-l3"><a class="reference internal" href="../../const/ftp.html"><code class="xref py py-class docutils literal notranslate"><span class="pre">FTP</span></code> Constant Enumerations</a></li>
 <li class="toctree-l3"><a class="reference internal" href="../../const/http.html"><code class="xref py py-class docutils literal notranslate"><span class="pre">HTTP</span></code> Constant Enumerations</a></li>
 <li class="toctree-l3"><a class="reference internal" href="../../const/ngap.html"><code class="xref py py-class docutils literal notranslate"><span class="pre">NGAP</span></code> Constant Enumerations</a></li>
 <li class="toctree-l3"><a class="reference internal" href="../../const/ospf.html"><code class="xref py py-class docutils literal notranslate"><span class="pre">OSPF</span></code> Constant Enumerations</a></li>
 <li class="toctree-l3"><a class="reference internal" href="../../const/ospfv1.html"><code class="xref py py-class docutils literal notranslate"><span class="pre">OSPFv1</span></code> Constant Enumerations</a></li>
+<li class="toctree-l3"><a class="reference internal" href="../../const/pop3.html"><code class="xref py py-class docutils literal notranslate"><span class="pre">POP3</span></code> Constant Enumerations</a></li>
+<li class="toctree-l3"><a class="reference internal" href="../../const/smtp.html"><code class="xref py py-class docutils literal notranslate"><span class="pre">SMTP</span></code> Constant Enumerations</a></li>
 <li class="toctree-l3"><a class="reference internal" href="../../const/sslv2.html"><code class="xref py py-class docutils literal notranslate"><span class="pre">SSLv2</span></code> Constant Enumerations</a></li>
 <li class="toctree-l3"><a class="reference internal" href="../../const/stp.html"><code class="xref py py-class docutils literal notranslate"><span class="pre">STP</span></code> Constant Enumerations</a></li>
 <li class="toctree-l3"><a class="reference internal" href="../../const/tls.html"><code class="xref py py-class docutils literal notranslate"><span class="pre">SSL</span></code> Constant Enumerations</a></li>
@@ -491,12 +505,15 @@
 <li class="toctree-l3"><a class="reference internal" href="../../vendor/dccp.html"><code class="xref py py-class docutils literal notranslate"><span class="pre">DCCP</span></code> Vendor Crawlers</a></li>
 <li class="toctree-l3"><a class="reference internal" href="../../vendor/sctp.html"><code class="xref py py-class docutils literal notranslate"><span class="pre">SCTP</span></code> Vendor Crawlers</a></li>
 <li class="toctree-l3"><a class="reference internal" href="../../vendor/tcp.html"><code class="xref py py-class docutils literal notranslate"><span class="pre">TCP</span></code> Vendor Crawlers</a></li>
+<li class="toctree-l3"><a class="reference internal" href="../../vendor/dhcp.html"><code class="xref py py-class docutils literal notranslate"><span class="pre">DHCP</span></code> Vendor Crawlers</a></li>
 <li class="toctree-l3"><a class="reference internal" href="../../vendor/dns.html"><code class="xref py py-class docutils literal notranslate"><span class="pre">DNS</span></code> Vendor Crawlers</a></li>
 <li class="toctree-l3"><a class="reference internal" href="../../vendor/ftp.html"><code class="xref py py-class docutils literal notranslate"><span class="pre">FTP</span></code> Vendor Crawlers</a></li>
 <li class="toctree-l3"><a class="reference internal" href="../../vendor/http.html"><code class="xref py py-class docutils literal notranslate"><span class="pre">HTTP</span></code> Vendor Crawler</a></li>
 <li class="toctree-l3"><a class="reference internal" href="../../vendor/ngap.html"><code class="xref py py-class docutils literal notranslate"><span class="pre">NGAP</span></code> Vendor Crawlers</a></li>
 <li class="toctree-l3"><a class="reference internal" href="../../vendor/ospf.html"><code class="xref py py-class docutils literal notranslate"><span class="pre">OSPF</span></code> Vendor Crawlers</a></li>
 <li class="toctree-l3"><a class="reference internal" href="../../vendor/ospfv1.html"><code class="xref py py-class docutils literal notranslate"><span class="pre">OSPFv1</span></code> Vendor Crawlers</a></li>
+<li class="toctree-l3"><a class="reference internal" href="../../vendor/pop3.html"><code class="xref py py-class docutils literal notranslate"><span class="pre">POP3</span></code> Vendor Crawlers</a></li>
+<li class="toctree-l3"><a class="reference internal" href="../../vendor/smtp.html"><code class="xref py py-class docutils literal notranslate"><span class="pre">SMTP</span></code> Vendor Crawlers</a></li>
 <li class="toctree-l3"><a class="reference internal" href="../../vendor/sslv2.html"><code class="xref py py-class docutils literal notranslate"><span class="pre">SSLv2</span></code> Vendor Crawlers</a></li>
 <li class="toctree-l3"><a class="reference internal" href="../../vendor/stp.html"><code class="xref py py-class docutils literal notranslate"><span class="pre">STP</span></code> Vendor Crawlers</a></li>
 <li class="toctree-l3"><a class="reference internal" href="../../vendor/tls.html"><code class="xref py py-class docutils literal notranslate"><span class="pre">SSL</span></code> Vendor Crawlers</a></li>
@@ -513,6 +530,7 @@
 <li class="toctree-l1"><a class="reference internal" href="../../../demo.html">How to …</a></li>
 <li class="toctree-l1"><a class="reference internal" href="../../../glossary.html">Glossary</a></li>
 <li class="toctree-l1 has-children"><a class="reference internal" href="../../../changelog.html">Changelog</a><input aria-label="Toggle navigation of Changelog" class="toctree-checkbox" id="toctree-checkbox-25" name="toctree-checkbox-25" role="switch" type="checkbox"/><label for="toctree-checkbox-25"><span class="icon"><svg><use href="#svg-arrow-right"></use></svg></span></label><ul>
+<li class="toctree-l2"><a class="reference internal" href="../../../changelog/1.10.0.html">1.10.0 – 2026-12-11</a></li>
 <li class="toctree-l2"><a class="reference internal" href="../../../changelog/1.9.1.html">1.9.1 – 2026-11-28</a></li>
 <li class="toctree-l2"><a class="reference internal" href="../../../changelog/1.9.0.html">1.9.0 – 2026-11-28</a></li>
 <li class="toctree-l2"><a class="reference internal" href="../../../changelog/1.8.1.html">1.8.1 – 2026-11-27</a></li>
@@ -580,6 +598,7 @@
 <li class="toctree-l2"><a class="reference internal" href="../../../contributing/conventions/reassembly-integration.html">Reassembly Integration</a></li>
 <li class="toctree-l2"><a class="reference internal" href="../../../contributing/conventions/const-vendor-pairing.html">Const-Vendor Pairing</a></li>
 <li class="toctree-l2"><a class="reference internal" href="../../../contributing/conventions/public-signatures.html">Public Signatures</a></li>
+<li class="toctree-l2"><a class="reference internal" href="../../../contributing/conventions/rfc-conformance.html">RFC Conformance</a></li>
 </ul>
 </li>
 <li class="toctree-l1"><a class="reference internal" href="../../../contributing/releasing.html">Release Process</a></li>
@@ -870,9 +889,23 @@ value is a <code class="docutils literal notranslate"><span class="pre">(parser,
 <dt class="field-even">Raises<span class="colon">:</span></dt>
 <dd class="field-even"><p><a class="reference internal" href="../../utilities/exceptions.html#pcapkit.utilities.exceptions.ProtocolError" title="pcapkit.utilities.exceptions.ProtocolError"><strong>ProtocolError</strong></a> – If the TCP length field counts fewer octets than
     the header, or a section entry runs past the message or holds
-    a malformed domain name.</p>
+    a malformed domain name; or if a domain name has a compression
+    pointer to no prior offset or is over 255 octets, as
+    <a class="reference internal" href="#pcapkit.protocols.application.dns.protocol.DNS._check_dns_name" title="pcapkit.protocols.application.dns.protocol.DNS._check_dns_name"><code class="xref py py-meth docutils literal notranslate"><span class="pre">_check_dns_name()</span></code></a> refuses it.</p>
+</dd>
+<dt class="field-odd">Warns<span class="colon">:</span></dt>
+<dd class="field-odd"><p><a class="reference internal" href="../../utilities/warnings.html#pcapkit.utilities.warnings.ProtocolWarning" title="pcapkit.utilities.warnings.ProtocolWarning"><code class="xref py py-exc docutils literal notranslate"><span class="pre">ProtocolWarning</span></code></a> – If, on a parse or a rebuild, a domain name has a
+compression pointer to no prior offset
+(<span class="target" id="index-6"></span><a class="rfc reference external" href="https://datatracker.ietf.org/doc/html/rfc1035.html#section-4.1.4"><strong>RFC 1035 Section 4.1.4</strong></a>) or is over 255 octets
+(<span class="target" id="index-7"></span><a class="rfc reference external" href="https://datatracker.ietf.org/doc/html/rfc1035.html#section-2.3.4"><strong>RFC 1035 Section 2.3.4</strong></a>), once per name for each, as
+<a class="reference internal" href="#pcapkit.protocols.application.dns.protocol.DNS._check_dns_name" title="pcapkit.protocols.application.dns.protocol.DNS._check_dns_name"><code class="xref py py-meth docutils literal notranslate"><span class="pre">_check_dns_name()</span></code></a> reports it.</p>
 </dd>
 </dl>
+<div class="versionchanged">
+<p><span class="versionmodified changed">Changed in version 1.10.0: </span>A domain name over 255 octets (<a class="extlink-issue reference external" href="https://github.com/JarryShaw/PyPCAPKit/issues/3343">#3343</a>), or with a pointer to
+no prior offset (<a class="extlink-issue reference external" href="https://github.com/JarryShaw/PyPCAPKit/issues/3379">#3379</a>), is warned of on a parse, and
+refused on a construction.</p>
+</div>
 </dd></dl>
 
 <dl class="py method">
@@ -913,7 +946,7 @@ the compression it records, its labels, or its presentation form.</p>
 <li><p><strong>message_length</strong> (<span class="sphinx_autodoc_typehints-type"><a class="reference external" href="https://docs.python.org/3/builtins/functions.html#int" title="(in Python v3.15)"><code class="xref py py-class docutils literal notranslate"><span class="pre">int</span></code></a> | <span class="highlight sphinx_autodoc_typehints-value"><a class="reference external" href="https://docs.python.org/3/builtins/constants.html#None" title="(in Python v3.15)"><code class="xref py py-obj docutils literal notranslate"><span class="kc"><span class="pre">None</span></span></code></a></span></span>) – TCP length field, written whenever given; the
 message’s own length otherwise.</p></li>
 <li><p><strong>compress</strong> (<span class="sphinx_autodoc_typehints-type"><a class="reference external" href="https://docs.python.org/3/builtins/functions.html#bool" title="(in Python v3.15)"><code class="xref py py-class docutils literal notranslate"><span class="pre">bool</span></code></a></span>) – Whether to compress the names given as labels or text
-against those written before them (<span class="target" id="index-6"></span><a class="rfc reference external" href="https://datatracker.ietf.org/doc/html/rfc1035.html#section-4.1.4"><strong>RFC 1035 Section 4.1.4</strong></a>),
+against those written before them (<span class="target" id="index-8"></span><a class="rfc reference external" href="https://datatracker.ietf.org/doc/html/rfc1035.html#section-4.1.4"><strong>RFC 1035 Section 4.1.4</strong></a>),
 where the type allows it.</p></li>
 <li><p><strong>trailer</strong> (<span class="sphinx_autodoc_typehints-type"><a class="reference external" href="https://docs.python.org/3/builtins/stdtypes.html#bytes" title="(in Python v3.15)"><code class="xref py py-class docutils literal notranslate"><span class="pre">bytes</span></code></a></span>) – Octets of the message past its last record.</p></li>
 <li><p><strong>payload</strong> (<span class="sphinx_autodoc_typehints-type"><a class="reference external" href="https://docs.python.org/3/builtins/stdtypes.html#bytes" title="(in Python v3.15)"><code class="xref py py-class docutils literal notranslate"><span class="pre">bytes</span></code></a> | <a class="reference internal" href="../protocol.html#pcapkit.protocols.protocol.ProtocolBase" title="pcapkit.protocols.protocol.ProtocolBase"><code class="xref py py-class docutils literal notranslate"><span class="pre">ProtocolBase</span></code></a> | <a class="reference internal" href="../index.html#pcapkit.protocols.schema.Schema" title="pcapkit.protocols.schema.Schema"><code class="xref py py-class docutils literal notranslate"><span class="pre">Schema</span></code></a></span>) – Payload data, after the message.</p></li>
@@ -1076,7 +1109,7 @@ for the construction arguments.</p>
 <dt class="sig sig-object py" id="pcapkit.protocols.application.dns.protocol.DNS._read_dns_question">
 <span class="sig-name descname"><span class="pre">_read_dns_question</span></span><span class="sig-paren">(</span><em class="sig-param"><span class="n"><span class="pre">message</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">pos</span></span></em><span class="sig-paren">)</span><a class="reference internal" href="../../../_modules/pcapkit/protocols/application/dns/protocol.html#DNS._read_dns_question"><span class="viewcode-link"><span class="pre">[source]</span></span></a><a class="headerlink" href="#pcapkit.protocols.application.dns.protocol.DNS._read_dns_question" title="Link to this definition">¶</a></dt>
 <dd><p>Read a question section entry.</p>
-<p>Structure of a question entry [<span class="target" id="index-7"></span><a class="rfc reference external" href="https://datatracker.ietf.org/doc/html/rfc1035.html#section-4.1.2"><strong>RFC 1035 Section 4.1.2</strong></a>]:</p>
+<p>Structure of a question entry [<span class="target" id="index-9"></span><a class="rfc reference external" href="https://datatracker.ietf.org/doc/html/rfc1035.html#section-4.1.2"><strong>RFC 1035 Section 4.1.2</strong></a>]:</p>
 <div class="highlight-text notranslate"><div class="highlight"><pre><span></span>                                1  1  1  1  1  1
   0  1  2  3  4  5  6  7  8  9  0  1  2  3  4  5
 +--+--+--+--+--+--+--+--+--+--+--+--+--+--+--+--+
@@ -1102,6 +1135,10 @@ for the construction arguments.</p>
 <dd class="field-odd"><p>The entry, and the offset just past it.</p>
 </dd>
 </dl>
+<div class="versionchanged">
+<p><span class="versionmodified changed">Changed in version 1.10.0: </span>Checks the name’s length (<a class="reference internal" href="#pcapkit.protocols.application.dns.protocol.DNS._check_dns_name" title="pcapkit.protocols.application.dns.protocol.DNS._check_dns_name"><code class="xref py py-meth docutils literal notranslate"><span class="pre">_check_dns_name()</span></code></a>, <a class="extlink-issue reference external" href="https://github.com/JarryShaw/PyPCAPKit/issues/3343">#3343</a>),
+and its pointers (<a class="extlink-issue reference external" href="https://github.com/JarryShaw/PyPCAPKit/issues/3379">#3379</a>).</p>
+</div>
 </dd></dl>
 
 <dl class="py method">
@@ -1129,7 +1166,7 @@ for the construction arguments.</p>
 <dt class="sig sig-object py" id="pcapkit.protocols.application.dns.protocol.DNS._read_dns_record">
 <span class="sig-name descname"><span class="pre">_read_dns_record</span></span><span class="sig-paren">(</span><em class="sig-param"><span class="n"><span class="pre">message</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">pos</span></span></em><span class="sig-paren">)</span><a class="reference internal" href="../../../_modules/pcapkit/protocols/application/dns/protocol.html#DNS._read_dns_record"><span class="viewcode-link"><span class="pre">[source]</span></span></a><a class="headerlink" href="#pcapkit.protocols.application.dns.protocol.DNS._read_dns_record" title="Link to this definition">¶</a></dt>
 <dd><p>Read a resource record.</p>
-<p>Structure of a resource record [<span class="target" id="index-8"></span><a class="rfc reference external" href="https://datatracker.ietf.org/doc/html/rfc1035.html#section-4.1.3"><strong>RFC 1035 Section 4.1.3</strong></a>]:</p>
+<p>Structure of a resource record [<span class="target" id="index-10"></span><a class="rfc reference external" href="https://datatracker.ietf.org/doc/html/rfc1035.html#section-4.1.3"><strong>RFC 1035 Section 4.1.3</strong></a>]:</p>
 <div class="highlight-text notranslate"><div class="highlight"><pre><span></span>                                1  1  1  1  1  1
   0  1  2  3  4  5  6  7  8  9  0  1  2  3  4  5
 +--+--+--+--+--+--+--+--+--+--+--+--+--+--+--+--+
@@ -1151,7 +1188,8 @@ for the construction arguments.</p>
 <p>The RDATA is read by the parser <a class="reference internal" href="#pcapkit.protocols.application.dns.protocol.DNS.__rdata__" title="pcapkit.protocols.application.dns.protocol.DNS.__rdata__"><code class="xref py py-attr docutils literal notranslate"><span class="pre">__rdata__</span></code></a> registers for its
 type. Its length delimits it, so RDATA its parser rejects with a
 <a class="reference internal" href="../../utilities/exceptions.html#pcapkit.utilities.exceptions.ProtocolError" title="pcapkit.utilities.exceptions.ProtocolError"><code class="xref py py-exc docutils literal notranslate"><span class="pre">ProtocolError</span></code></a> is kept as raw
-octets, quietly, as a TLS extension body is.</p>
+octets, quietly, as a TLS extension body is. The owner name, then
+each name the RDATA decodes to, is checked by <a class="reference internal" href="#pcapkit.protocols.application.dns.protocol.DNS._check_dns_name" title="pcapkit.protocols.application.dns.protocol.DNS._check_dns_name"><code class="xref py py-meth docutils literal notranslate"><span class="pre">_check_dns_name()</span></code></a>.</p>
 <dl class="field-list simple">
 <dt class="field-odd">Parameters<span class="colon">:</span></dt>
 <dd class="field-odd"><ul class="simple">
@@ -1166,6 +1204,10 @@ octets, quietly, as a TLS extension body is.</p>
 <dd class="field-odd"><p>The record, and the offset just past it.</p>
 </dd>
 </dl>
+<div class="versionchanged">
+<p><span class="versionmodified changed">Changed in version 1.10.0: </span>Checks the names’ length (<a class="extlink-issue reference external" href="https://github.com/JarryShaw/PyPCAPKit/issues/3343">#3343</a>), and their pointers
+(<a class="extlink-issue reference external" href="https://github.com/JarryShaw/PyPCAPKit/issues/3379">#3379</a>).</p>
+</div>
 </dd></dl>
 
 <dl class="py method">
@@ -1214,7 +1256,7 @@ octets, quietly, as a TLS extension body is.</p>
 <dl class="py method">
 <dt class="sig sig-object py" id="pcapkit.protocols.application.dns.protocol.DNS._read_rdata_a">
 <span class="sig-name descname"><span class="pre">_read_rdata_a</span></span><span class="sig-paren">(</span><em class="sig-param"><span class="n"><span class="pre">rr_type</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">data</span></span></em>, <em class="sig-param"><span class="keyword-only-separator o"><abbr title="Keyword-only parameters separator (PEP 3102)"><span class="pre">*</span></abbr></span></em>, <em class="sig-param"><span class="n"><span class="pre">message</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">offset</span></span></em><span class="sig-paren">)</span><a class="reference internal" href="../../../_modules/pcapkit/protocols/application/dns/protocol.html#DNS._read_rdata_a"><span class="viewcode-link"><span class="pre">[source]</span></span></a><a class="headerlink" href="#pcapkit.protocols.application.dns.protocol.DNS._read_rdata_a" title="Link to this definition">¶</a></dt>
-<dd><p>Read an <code class="docutils literal notranslate"><span class="pre">A</span></code> RDATA (<span class="target" id="index-9"></span><a class="rfc reference external" href="https://datatracker.ietf.org/doc/html/rfc1035.html#section-3.4.1"><strong>RFC 1035 Section 3.4.1</strong></a>).</p>
+<dd><p>Read an <code class="docutils literal notranslate"><span class="pre">A</span></code> RDATA (<span class="target" id="index-11"></span><a class="rfc reference external" href="https://datatracker.ietf.org/doc/html/rfc1035.html#section-3.4.1"><strong>RFC 1035 Section 3.4.1</strong></a>).</p>
 <dl class="field-list simple">
 <dt class="field-odd">Parameters<span class="colon">:</span></dt>
 <dd class="field-odd"><ul class="simple">
@@ -1239,7 +1281,7 @@ octets, quietly, as a TLS extension body is.</p>
 <dl class="py method">
 <dt class="sig sig-object py" id="pcapkit.protocols.application.dns.protocol.DNS._read_rdata_ns">
 <span class="sig-name descname"><span class="pre">_read_rdata_ns</span></span><span class="sig-paren">(</span><em class="sig-param"><span class="n"><span class="pre">rr_type</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">data</span></span></em>, <em class="sig-param"><span class="keyword-only-separator o"><abbr title="Keyword-only parameters separator (PEP 3102)"><span class="pre">*</span></abbr></span></em>, <em class="sig-param"><span class="n"><span class="pre">message</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">offset</span></span></em><span class="sig-paren">)</span><a class="reference internal" href="../../../_modules/pcapkit/protocols/application/dns/protocol.html#DNS._read_rdata_ns"><span class="viewcode-link"><span class="pre">[source]</span></span></a><a class="headerlink" href="#pcapkit.protocols.application.dns.protocol.DNS._read_rdata_ns" title="Link to this definition">¶</a></dt>
-<dd><p>Read an <code class="docutils literal notranslate"><span class="pre">NS</span></code> RDATA (<span class="target" id="index-10"></span><a class="rfc reference external" href="https://datatracker.ietf.org/doc/html/rfc1035.html#section-3.3.11"><strong>RFC 1035 Section 3.3.11</strong></a>).</p>
+<dd><p>Read an <code class="docutils literal notranslate"><span class="pre">NS</span></code> RDATA (<span class="target" id="index-12"></span><a class="rfc reference external" href="https://datatracker.ietf.org/doc/html/rfc1035.html#section-3.3.11"><strong>RFC 1035 Section 3.3.11</strong></a>).</p>
 <dl class="field-list simple">
 <dt class="field-odd">Parameters<span class="colon">:</span></dt>
 <dd class="field-odd"><ul class="simple">
@@ -1261,7 +1303,7 @@ octets, quietly, as a TLS extension body is.</p>
 <dl class="py method">
 <dt class="sig sig-object py" id="pcapkit.protocols.application.dns.protocol.DNS._read_rdata_cname">
 <span class="sig-name descname"><span class="pre">_read_rdata_cname</span></span><span class="sig-paren">(</span><em class="sig-param"><span class="n"><span class="pre">rr_type</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">data</span></span></em>, <em class="sig-param"><span class="keyword-only-separator o"><abbr title="Keyword-only parameters separator (PEP 3102)"><span class="pre">*</span></abbr></span></em>, <em class="sig-param"><span class="n"><span class="pre">message</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">offset</span></span></em><span class="sig-paren">)</span><a class="reference internal" href="../../../_modules/pcapkit/protocols/application/dns/protocol.html#DNS._read_rdata_cname"><span class="viewcode-link"><span class="pre">[source]</span></span></a><a class="headerlink" href="#pcapkit.protocols.application.dns.protocol.DNS._read_rdata_cname" title="Link to this definition">¶</a></dt>
-<dd><p>Read a <code class="docutils literal notranslate"><span class="pre">CNAME</span></code> RDATA (<span class="target" id="index-11"></span><a class="rfc reference external" href="https://datatracker.ietf.org/doc/html/rfc1035.html#section-3.3.1"><strong>RFC 1035 Section 3.3.1</strong></a>).</p>
+<dd><p>Read a <code class="docutils literal notranslate"><span class="pre">CNAME</span></code> RDATA (<span class="target" id="index-13"></span><a class="rfc reference external" href="https://datatracker.ietf.org/doc/html/rfc1035.html#section-3.3.1"><strong>RFC 1035 Section 3.3.1</strong></a>).</p>
 <dl class="field-list simple">
 <dt class="field-odd">Parameters<span class="colon">:</span></dt>
 <dd class="field-odd"><ul class="simple">
@@ -1283,7 +1325,7 @@ octets, quietly, as a TLS extension body is.</p>
 <dl class="py method">
 <dt class="sig sig-object py" id="pcapkit.protocols.application.dns.protocol.DNS._read_rdata_soa">
 <span class="sig-name descname"><span class="pre">_read_rdata_soa</span></span><span class="sig-paren">(</span><em class="sig-param"><span class="n"><span class="pre">rr_type</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">data</span></span></em>, <em class="sig-param"><span class="keyword-only-separator o"><abbr title="Keyword-only parameters separator (PEP 3102)"><span class="pre">*</span></abbr></span></em>, <em class="sig-param"><span class="n"><span class="pre">message</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">offset</span></span></em><span class="sig-paren">)</span><a class="reference internal" href="../../../_modules/pcapkit/protocols/application/dns/protocol.html#DNS._read_rdata_soa"><span class="viewcode-link"><span class="pre">[source]</span></span></a><a class="headerlink" href="#pcapkit.protocols.application.dns.protocol.DNS._read_rdata_soa" title="Link to this definition">¶</a></dt>
-<dd><p>Read an <code class="docutils literal notranslate"><span class="pre">SOA</span></code> RDATA (<span class="target" id="index-12"></span><a class="rfc reference external" href="https://datatracker.ietf.org/doc/html/rfc1035.html#section-3.3.13"><strong>RFC 1035 Section 3.3.13</strong></a>).</p>
+<dd><p>Read an <code class="docutils literal notranslate"><span class="pre">SOA</span></code> RDATA (<span class="target" id="index-14"></span><a class="rfc reference external" href="https://datatracker.ietf.org/doc/html/rfc1035.html#section-3.3.13"><strong>RFC 1035 Section 3.3.13</strong></a>).</p>
 <dl class="field-list simple">
 <dt class="field-odd">Parameters<span class="colon">:</span></dt>
 <dd class="field-odd"><ul class="simple">
@@ -1309,7 +1351,7 @@ octets, quietly, as a TLS extension body is.</p>
 <dl class="py method">
 <dt class="sig sig-object py" id="pcapkit.protocols.application.dns.protocol.DNS._read_rdata_ptr">
 <span class="sig-name descname"><span class="pre">_read_rdata_ptr</span></span><span class="sig-paren">(</span><em class="sig-param"><span class="n"><span class="pre">rr_type</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">data</span></span></em>, <em class="sig-param"><span class="keyword-only-separator o"><abbr title="Keyword-only parameters separator (PEP 3102)"><span class="pre">*</span></abbr></span></em>, <em class="sig-param"><span class="n"><span class="pre">message</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">offset</span></span></em><span class="sig-paren">)</span><a class="reference internal" href="../../../_modules/pcapkit/protocols/application/dns/protocol.html#DNS._read_rdata_ptr"><span class="viewcode-link"><span class="pre">[source]</span></span></a><a class="headerlink" href="#pcapkit.protocols.application.dns.protocol.DNS._read_rdata_ptr" title="Link to this definition">¶</a></dt>
-<dd><p>Read a <code class="docutils literal notranslate"><span class="pre">PTR</span></code> RDATA (<span class="target" id="index-13"></span><a class="rfc reference external" href="https://datatracker.ietf.org/doc/html/rfc1035.html#section-3.3.12"><strong>RFC 1035 Section 3.3.12</strong></a>).</p>
+<dd><p>Read a <code class="docutils literal notranslate"><span class="pre">PTR</span></code> RDATA (<span class="target" id="index-15"></span><a class="rfc reference external" href="https://datatracker.ietf.org/doc/html/rfc1035.html#section-3.3.12"><strong>RFC 1035 Section 3.3.12</strong></a>).</p>
 <dl class="field-list simple">
 <dt class="field-odd">Parameters<span class="colon">:</span></dt>
 <dd class="field-odd"><ul class="simple">
@@ -1331,7 +1373,7 @@ octets, quietly, as a TLS extension body is.</p>
 <dl class="py method">
 <dt class="sig sig-object py" id="pcapkit.protocols.application.dns.protocol.DNS._read_rdata_mx">
 <span class="sig-name descname"><span class="pre">_read_rdata_mx</span></span><span class="sig-paren">(</span><em class="sig-param"><span class="n"><span class="pre">rr_type</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">data</span></span></em>, <em class="sig-param"><span class="keyword-only-separator o"><abbr title="Keyword-only parameters separator (PEP 3102)"><span class="pre">*</span></abbr></span></em>, <em class="sig-param"><span class="n"><span class="pre">message</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">offset</span></span></em><span class="sig-paren">)</span><a class="reference internal" href="../../../_modules/pcapkit/protocols/application/dns/protocol.html#DNS._read_rdata_mx"><span class="viewcode-link"><span class="pre">[source]</span></span></a><a class="headerlink" href="#pcapkit.protocols.application.dns.protocol.DNS._read_rdata_mx" title="Link to this definition">¶</a></dt>
-<dd><p>Read an <code class="docutils literal notranslate"><span class="pre">MX</span></code> RDATA (<span class="target" id="index-14"></span><a class="rfc reference external" href="https://datatracker.ietf.org/doc/html/rfc1035.html#section-3.3.9"><strong>RFC 1035 Section 3.3.9</strong></a>).</p>
+<dd><p>Read an <code class="docutils literal notranslate"><span class="pre">MX</span></code> RDATA (<span class="target" id="index-16"></span><a class="rfc reference external" href="https://datatracker.ietf.org/doc/html/rfc1035.html#section-3.3.9"><strong>RFC 1035 Section 3.3.9</strong></a>).</p>
 <dl class="field-list simple">
 <dt class="field-odd">Parameters<span class="colon">:</span></dt>
 <dd class="field-odd"><ul class="simple">
@@ -1353,7 +1395,7 @@ octets, quietly, as a TLS extension body is.</p>
 <dl class="py method">
 <dt class="sig sig-object py" id="pcapkit.protocols.application.dns.protocol.DNS._read_rdata_txt">
 <span class="sig-name descname"><span class="pre">_read_rdata_txt</span></span><span class="sig-paren">(</span><em class="sig-param"><span class="n"><span class="pre">rr_type</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">data</span></span></em>, <em class="sig-param"><span class="keyword-only-separator o"><abbr title="Keyword-only parameters separator (PEP 3102)"><span class="pre">*</span></abbr></span></em>, <em class="sig-param"><span class="n"><span class="pre">message</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">offset</span></span></em><span class="sig-paren">)</span><a class="reference internal" href="../../../_modules/pcapkit/protocols/application/dns/protocol.html#DNS._read_rdata_txt"><span class="viewcode-link"><span class="pre">[source]</span></span></a><a class="headerlink" href="#pcapkit.protocols.application.dns.protocol.DNS._read_rdata_txt" title="Link to this definition">¶</a></dt>
-<dd><p>Read a <code class="docutils literal notranslate"><span class="pre">TXT</span></code> RDATA (<span class="target" id="index-15"></span><a class="rfc reference external" href="https://datatracker.ietf.org/doc/html/rfc1035.html#section-3.3.14"><strong>RFC 1035 Section 3.3.14</strong></a>).</p>
+<dd><p>Read a <code class="docutils literal notranslate"><span class="pre">TXT</span></code> RDATA (<span class="target" id="index-17"></span><a class="rfc reference external" href="https://datatracker.ietf.org/doc/html/rfc1035.html#section-3.3.14"><strong>RFC 1035 Section 3.3.14</strong></a>).</p>
 <dl class="field-list simple">
 <dt class="field-odd">Parameters<span class="colon">:</span></dt>
 <dd class="field-odd"><ul class="simple">
@@ -1378,7 +1420,7 @@ octets, quietly, as a TLS extension body is.</p>
 <dl class="py method">
 <dt class="sig sig-object py" id="pcapkit.protocols.application.dns.protocol.DNS._read_rdata_aaaa">
 <span class="sig-name descname"><span class="pre">_read_rdata_aaaa</span></span><span class="sig-paren">(</span><em class="sig-param"><span class="n"><span class="pre">rr_type</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">data</span></span></em>, <em class="sig-param"><span class="keyword-only-separator o"><abbr title="Keyword-only parameters separator (PEP 3102)"><span class="pre">*</span></abbr></span></em>, <em class="sig-param"><span class="n"><span class="pre">message</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">offset</span></span></em><span class="sig-paren">)</span><a class="reference internal" href="../../../_modules/pcapkit/protocols/application/dns/protocol.html#DNS._read_rdata_aaaa"><span class="viewcode-link"><span class="pre">[source]</span></span></a><a class="headerlink" href="#pcapkit.protocols.application.dns.protocol.DNS._read_rdata_aaaa" title="Link to this definition">¶</a></dt>
-<dd><p>Read an <code class="docutils literal notranslate"><span class="pre">AAAA</span></code> RDATA (<span class="target" id="index-16"></span><a class="rfc reference external" href="https://datatracker.ietf.org/doc/html/rfc3596.html#section-2.2"><strong>RFC 3596 Section 2.2</strong></a>).</p>
+<dd><p>Read an <code class="docutils literal notranslate"><span class="pre">AAAA</span></code> RDATA (<span class="target" id="index-18"></span><a class="rfc reference external" href="https://datatracker.ietf.org/doc/html/rfc3596.html#section-2.2"><strong>RFC 3596 Section 2.2</strong></a>).</p>
 <dl class="field-list simple">
 <dt class="field-odd">Parameters<span class="colon">:</span></dt>
 <dd class="field-odd"><ul class="simple">
@@ -1403,7 +1445,7 @@ octets, quietly, as a TLS extension body is.</p>
 <dl class="py method">
 <dt class="sig sig-object py" id="pcapkit.protocols.application.dns.protocol.DNS._read_rdata_srv">
 <span class="sig-name descname"><span class="pre">_read_rdata_srv</span></span><span class="sig-paren">(</span><em class="sig-param"><span class="n"><span class="pre">rr_type</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">data</span></span></em>, <em class="sig-param"><span class="keyword-only-separator o"><abbr title="Keyword-only parameters separator (PEP 3102)"><span class="pre">*</span></abbr></span></em>, <em class="sig-param"><span class="n"><span class="pre">message</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">offset</span></span></em><span class="sig-paren">)</span><a class="reference internal" href="../../../_modules/pcapkit/protocols/application/dns/protocol.html#DNS._read_rdata_srv"><span class="viewcode-link"><span class="pre">[source]</span></span></a><a class="headerlink" href="#pcapkit.protocols.application.dns.protocol.DNS._read_rdata_srv" title="Link to this definition">¶</a></dt>
-<dd><p>Read an <code class="docutils literal notranslate"><span class="pre">SRV</span></code> RDATA (<span class="target" id="index-17"></span><a class="rfc reference external" href="https://datatracker.ietf.org/doc/html/rfc2782.html"><strong>RFC 2782</strong></a>).</p>
+<dd><p>Read an <code class="docutils literal notranslate"><span class="pre">SRV</span></code> RDATA (<span class="target" id="index-19"></span><a class="rfc reference external" href="https://datatracker.ietf.org/doc/html/rfc2782.html"><strong>RFC 2782</strong></a>).</p>
 <dl class="field-list simple">
 <dt class="field-odd">Parameters<span class="colon">:</span></dt>
 <dd class="field-odd"><ul class="simple">
@@ -1425,7 +1467,7 @@ octets, quietly, as a TLS extension body is.</p>
 <dl class="py method">
 <dt class="sig sig-object py" id="pcapkit.protocols.application.dns.protocol.DNS._read_rdata_caa">
 <span class="sig-name descname"><span class="pre">_read_rdata_caa</span></span><span class="sig-paren">(</span><em class="sig-param"><span class="n"><span class="pre">rr_type</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">data</span></span></em>, <em class="sig-param"><span class="keyword-only-separator o"><abbr title="Keyword-only parameters separator (PEP 3102)"><span class="pre">*</span></abbr></span></em>, <em class="sig-param"><span class="n"><span class="pre">message</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">offset</span></span></em><span class="sig-paren">)</span><a class="reference internal" href="../../../_modules/pcapkit/protocols/application/dns/protocol.html#DNS._read_rdata_caa"><span class="viewcode-link"><span class="pre">[source]</span></span></a><a class="headerlink" href="#pcapkit.protocols.application.dns.protocol.DNS._read_rdata_caa" title="Link to this definition">¶</a></dt>
-<dd><p>Read a <code class="docutils literal notranslate"><span class="pre">CAA</span></code> RDATA (<span class="target" id="index-18"></span><a class="rfc reference external" href="https://datatracker.ietf.org/doc/html/rfc8659.html#section-4.1"><strong>RFC 8659 Section 4.1</strong></a>).</p>
+<dd><p>Read a <code class="docutils literal notranslate"><span class="pre">CAA</span></code> RDATA (<span class="target" id="index-20"></span><a class="rfc reference external" href="https://datatracker.ietf.org/doc/html/rfc8659.html#section-4.1"><strong>RFC 8659 Section 4.1</strong></a>).</p>
 <dl class="field-list simple">
 <dt class="field-odd">Parameters<span class="colon">:</span></dt>
 <dd class="field-odd"><ul class="simple">
@@ -1470,7 +1512,7 @@ octets, quietly, as a TLS extension body is.</p>
 <dl class="py method">
 <dt class="sig sig-object py" id="pcapkit.protocols.application.dns.protocol.DNS._read_opt_client_subnet">
 <span class="sig-name descname"><span class="pre">_read_opt_client_subnet</span></span><span class="sig-paren">(</span><em class="sig-param"><span class="n"><span class="pre">code</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">data</span></span></em><span class="sig-paren">)</span><a class="reference internal" href="../../../_modules/pcapkit/protocols/application/dns/protocol.html#DNS._read_opt_client_subnet"><span class="viewcode-link"><span class="pre">[source]</span></span></a><a class="headerlink" href="#pcapkit.protocols.application.dns.protocol.DNS._read_opt_client_subnet" title="Link to this definition">¶</a></dt>
-<dd><p>Read an <code class="docutils literal notranslate"><span class="pre">edns-client-subnet</span></code> option (<span class="target" id="index-19"></span><a class="rfc reference external" href="https://datatracker.ietf.org/doc/html/rfc7871.html#section-6"><strong>RFC 7871 Section 6</strong></a>).</p>
+<dd><p>Read an <code class="docutils literal notranslate"><span class="pre">edns-client-subnet</span></code> option (<span class="target" id="index-21"></span><a class="rfc reference external" href="https://datatracker.ietf.org/doc/html/rfc7871.html#section-6"><strong>RFC 7871 Section 6</strong></a>).</p>
 <dl class="field-list simple">
 <dt class="field-odd">Parameters<span class="colon">:</span></dt>
 <dd class="field-odd"><ul class="simple">
@@ -1490,7 +1532,7 @@ octets, quietly, as a TLS extension body is.</p>
 <dl class="py method">
 <dt class="sig sig-object py" id="pcapkit.protocols.application.dns.protocol.DNS._read_opt_cookie">
 <span class="sig-name descname"><span class="pre">_read_opt_cookie</span></span><span class="sig-paren">(</span><em class="sig-param"><span class="n"><span class="pre">code</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">data</span></span></em><span class="sig-paren">)</span><a class="reference internal" href="../../../_modules/pcapkit/protocols/application/dns/protocol.html#DNS._read_opt_cookie"><span class="viewcode-link"><span class="pre">[source]</span></span></a><a class="headerlink" href="#pcapkit.protocols.application.dns.protocol.DNS._read_opt_cookie" title="Link to this definition">¶</a></dt>
-<dd><p>Read a <code class="docutils literal notranslate"><span class="pre">COOKIE</span></code> option (<span class="target" id="index-20"></span><a class="rfc reference external" href="https://datatracker.ietf.org/doc/html/rfc7873.html#section-4"><strong>RFC 7873 Section 4</strong></a>).</p>
+<dd><p>Read a <code class="docutils literal notranslate"><span class="pre">COOKIE</span></code> option (<span class="target" id="index-22"></span><a class="rfc reference external" href="https://datatracker.ietf.org/doc/html/rfc7873.html#section-4"><strong>RFC 7873 Section 4</strong></a>).</p>
 <dl class="field-list simple">
 <dt class="field-odd">Parameters<span class="colon">:</span></dt>
 <dd class="field-odd"><ul class="simple">
@@ -1514,7 +1556,7 @@ octets, quietly, as a TLS extension body is.</p>
 <dl class="py method">
 <dt class="sig sig-object py" id="pcapkit.protocols.application.dns.protocol.DNS._read_opt_tcp_keepalive">
 <span class="sig-name descname"><span class="pre">_read_opt_tcp_keepalive</span></span><span class="sig-paren">(</span><em class="sig-param"><span class="n"><span class="pre">code</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">data</span></span></em><span class="sig-paren">)</span><a class="reference internal" href="../../../_modules/pcapkit/protocols/application/dns/protocol.html#DNS._read_opt_tcp_keepalive"><span class="viewcode-link"><span class="pre">[source]</span></span></a><a class="headerlink" href="#pcapkit.protocols.application.dns.protocol.DNS._read_opt_tcp_keepalive" title="Link to this definition">¶</a></dt>
-<dd><p>Read an <code class="docutils literal notranslate"><span class="pre">edns-tcp-keepalive</span></code> option (<span class="target" id="index-21"></span><a class="rfc reference external" href="https://datatracker.ietf.org/doc/html/rfc7828.html#section-3.1"><strong>RFC 7828 Section 3.1</strong></a>).</p>
+<dd><p>Read an <code class="docutils literal notranslate"><span class="pre">edns-tcp-keepalive</span></code> option (<span class="target" id="index-23"></span><a class="rfc reference external" href="https://datatracker.ietf.org/doc/html/rfc7828.html#section-3.1"><strong>RFC 7828 Section 3.1</strong></a>).</p>
 <dl class="field-list simple">
 <dt class="field-odd">Parameters<span class="colon">:</span></dt>
 <dd class="field-odd"><ul class="simple">
@@ -1537,7 +1579,7 @@ octets, quietly, as a TLS extension body is.</p>
 <dl class="py method">
 <dt class="sig sig-object py" id="pcapkit.protocols.application.dns.protocol.DNS._read_opt_extended_error">
 <span class="sig-name descname"><span class="pre">_read_opt_extended_error</span></span><span class="sig-paren">(</span><em class="sig-param"><span class="n"><span class="pre">code</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">data</span></span></em><span class="sig-paren">)</span><a class="reference internal" href="../../../_modules/pcapkit/protocols/application/dns/protocol.html#DNS._read_opt_extended_error"><span class="viewcode-link"><span class="pre">[source]</span></span></a><a class="headerlink" href="#pcapkit.protocols.application.dns.protocol.DNS._read_opt_extended_error" title="Link to this definition">¶</a></dt>
-<dd><p>Read an <code class="docutils literal notranslate"><span class="pre">Extended</span> <span class="pre">DNS</span> <span class="pre">Error</span></code> option (<span class="target" id="index-22"></span><a class="rfc reference external" href="https://datatracker.ietf.org/doc/html/rfc8914.html#section-2"><strong>RFC 8914 Section 2</strong></a>).</p>
+<dd><p>Read an <code class="docutils literal notranslate"><span class="pre">Extended</span> <span class="pre">DNS</span> <span class="pre">Error</span></code> option (<span class="target" id="index-24"></span><a class="rfc reference external" href="https://datatracker.ietf.org/doc/html/rfc8914.html#section-2"><strong>RFC 8914 Section 2</strong></a>).</p>
 <dl class="field-list simple">
 <dt class="field-odd">Parameters<span class="colon">:</span></dt>
 <dd class="field-odd"><ul class="simple">
@@ -1762,7 +1804,7 @@ octets, quietly, as a TLS extension body is.</p>
 <dl class="py method">
 <dt class="sig sig-object py" id="pcapkit.protocols.application.dns.protocol.DNS._make_rdata_srv">
 <span class="sig-name descname"><span class="pre">_make_rdata_srv</span></span><span class="sig-paren">(</span><em class="sig-param"><span class="n"><span class="pre">rr_type</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">data</span></span></em>, <em class="sig-param"><span class="keyword-only-separator o"><abbr title="Keyword-only parameters separator (PEP 3102)"><span class="pre">*</span></abbr></span></em>, <em class="sig-param"><span class="n"><span class="pre">offset</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">table</span></span></em><span class="sig-paren">)</span><a class="reference internal" href="../../../_modules/pcapkit/protocols/application/dns/protocol.html#DNS._make_rdata_srv"><span class="viewcode-link"><span class="pre">[source]</span></span></a><a class="headerlink" href="#pcapkit.protocols.application.dns.protocol.DNS._make_rdata_srv" title="Link to this definition">¶</a></dt>
-<dd><p>Make an <code class="docutils literal notranslate"><span class="pre">SRV</span></code> RDATA; its target is never compressed (<span class="target" id="index-23"></span><a class="rfc reference external" href="https://datatracker.ietf.org/doc/html/rfc2782.html"><strong>RFC 2782</strong></a>).</p>
+<dd><p>Make an <code class="docutils literal notranslate"><span class="pre">SRV</span></code> RDATA; its target is never compressed (<span class="target" id="index-25"></span><a class="rfc reference external" href="https://datatracker.ietf.org/doc/html/rfc2782.html"><strong>RFC 2782</strong></a>).</p>
 <dl class="field-list simple">
 <dt class="field-odd">Parameters<span class="colon">:</span></dt>
 <dd class="field-odd"><ul class="simple">
@@ -1927,6 +1969,17 @@ Issuer Critical flag is the high bit of <code class="docutils literal notranslat
 <dt class="sig sig-object py" id="pcapkit.protocols.application.dns.protocol.DNS._read_dns_name">
 <span class="sig-name descname"><span class="pre">_read_dns_name</span></span><span class="sig-paren">(</span><em class="sig-param"><span class="n"><span class="pre">message</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">pos</span></span></em>, <em class="sig-param"><span class="keyword-only-separator o"><abbr title="Keyword-only parameters separator (PEP 3102)"><span class="pre">*</span></abbr></span></em>, <em class="sig-param"><span class="n"><span class="pre">limit</span></span><span class="o"><span class="pre">=</span></span><span class="default_value"><span class="pre">None</span></span></em><span class="sig-paren">)</span><a class="reference internal" href="../../../_modules/pcapkit/protocols/application/dns/protocol.html#DNS._read_dns_name"><span class="viewcode-link"><span class="pre">[source]</span></span></a><a class="headerlink" href="#pcapkit.protocols.application.dns.protocol.DNS._read_dns_name" title="Link to this definition">¶</a></dt>
 <dd><p>Read a domain name, following its compression pointers.</p>
+<p>It is read by
+<a class="reference internal" href="../../corekit/schema/domain_name.html#pcapkit.corekit.schema.domain_name.read_compressed_name" title="pcapkit.corekit.schema.domain_name.read_compressed_name"><code class="xref py py-func docutils literal notranslate"><span class="pre">read_compressed_name()</span></code></a>.
+Neither its length nor its pointers are checked here, but by
+<a class="reference internal" href="#pcapkit.protocols.application.dns.protocol.DNS._check_dns_name" title="pcapkit.protocols.application.dns.protocol.DNS._check_dns_name"><code class="xref py py-meth docutils literal notranslate"><span class="pre">_check_dns_name()</span></code></a>, which reads the first pointer that refers to
+no prior offset from the name’s <code class="docutils literal notranslate"><span class="pre">__forward__</span></code>. Under
+<a class="reference internal" href="../../utilities/config.html#pcapkit.utilities.config.MIMIC" title="pcapkit.utilities.config.MIMIC"><code class="xref py py-data docutils literal notranslate"><span class="pre">MIMIC</span></code></a> <code class="docutils literal notranslate"><span class="pre">'wireshark'</span></code>, a name over
+the 255 octets of <span class="target" id="index-26"></span><a class="rfc reference external" href="https://datatracker.ietf.org/doc/html/rfc1035.html#section-2.3.4"><strong>RFC 1035 Section 2.3.4</strong></a> has no
+<a class="reference internal" href="#pcapkit.protocols.application.dns.data.Name.name" title="pcapkit.protocols.application.dns.data.Name.name"><code class="xref py py-attr docutils literal notranslate"><span class="pre">name</span></code></a>, as
+Wireshark names it <code class="docutils literal notranslate"><span class="pre">&lt;Name</span> <span class="pre">too</span> <span class="pre">long&gt;</span></code>; nor has one with a pointer to
+4 octets past its own first octet, which <code class="docutils literal notranslate"><span class="pre">expand_dns_name</span></code> takes as
+looping and follows no further.</p>
 <dl class="field-list simple">
 <dt class="field-odd">Parameters<span class="colon">:</span></dt>
 <dd class="field-odd"><ul class="simple">
@@ -1946,6 +1999,11 @@ Issuer Critical flag is the high bit of <code class="docutils literal notranslat
     raises it, or if the name ends past <code class="docutils literal notranslate"><span class="pre">limit</span></code>.</p>
 </dd>
 </dl>
+<div class="versionchanged">
+<p><span class="versionmodified changed">Changed in version 1.10.0: </span>Under <code class="docutils literal notranslate"><span class="pre">'wireshark'</span></code>, a name over 255 octets has no text
+(<a class="extlink-issue reference external" href="https://github.com/JarryShaw/PyPCAPKit/issues/3343">#3343</a>), nor has one whose pointers it takes as looping
+(<a class="extlink-issue reference external" href="https://github.com/JarryShaw/PyPCAPKit/issues/3379">#3379</a>).</p>
+</div>
 </dd></dl>
 
 <dl class="py method">
@@ -2002,10 +2060,47 @@ name writes in full are added to it.</p></li>
 </dd></dl>
 
 <dl class="py method">
+<dt class="sig sig-object py" id="pcapkit.protocols.application.dns.protocol.DNS._check_dns_name">
+<span class="sig-name descname"><span class="pre">_check_dns_name</span></span><span class="sig-paren">(</span><em class="sig-param"><span class="n"><span class="pre">name</span></span></em><span class="sig-paren">)</span><a class="reference internal" href="../../../_modules/pcapkit/protocols/application/dns/protocol.html#DNS._check_dns_name"><span class="viewcode-link"><span class="pre">[source]</span></span></a><a class="headerlink" href="#pcapkit.protocols.application.dns.protocol.DNS._check_dns_name" title="Link to this definition">¶</a></dt>
+<dd><p>Check a domain name’s pointers and its length.</p>
+<p>Each compression pointer refers to a prior offset
+(<span class="target" id="index-27"></span><a class="rfc reference external" href="https://datatracker.ietf.org/doc/html/rfc1035.html#section-4.1.4"><strong>RFC 1035 Section 4.1.4</strong></a>), as the name’s <code class="docutils literal notranslate"><span class="pre">__forward__</span></code> tells, and
+the name is at most the 255 octets of <span class="target" id="index-28"></span><a class="rfc reference external" href="https://datatracker.ietf.org/doc/html/rfc1035.html#section-2.3.4"><strong>RFC 1035 Section 2.3.4</strong></a>. The
+length counts every label of the name, those its compression
+pointers lead to included, as
+<a class="reference internal" href="../../corekit/schema/domain_name.html#pcapkit.corekit.schema.domain_name.name_length" title="pcapkit.corekit.schema.domain_name.name_length"><code class="xref py py-func docutils literal notranslate"><span class="pre">name_length()</span></code></a> measures it. Under
+<a class="reference internal" href="../../utilities/config.html#pcapkit.utilities.config.MIMIC" title="pcapkit.utilities.config.MIMIC"><code class="xref py py-data docutils literal notranslate"><span class="pre">MIMIC</span></code></a> <code class="docutils literal notranslate"><span class="pre">'wireshark'</span></code> and
+<code class="docutils literal notranslate"><span class="pre">'scapy'</span></code>, a name breaking either is read and built silently; under
+<code class="docutils literal notranslate"><span class="pre">'dpkt'</span></code>, one of 256 octets is, and a longer one or one with a
+pointer to no prior offset is refused.</p>
+<dl class="field-list simple">
+<dt class="field-odd">Parameters<span class="colon">:</span></dt>
+<dd class="field-odd"><p><strong>name</strong> (<span class="sphinx_autodoc_typehints-type"><a class="reference internal" href="#pcapkit.protocols.application.dns.data.Name" title="pcapkit.protocols.application.dns.data.Name"><code class="xref py py-class docutils literal notranslate"><span class="pre">Name</span></code></a></span>) – The name, as <a class="reference internal" href="#pcapkit.protocols.application.dns.protocol.DNS._read_dns_name" title="pcapkit.protocols.application.dns.protocol.DNS._read_dns_name"><code class="xref py py-meth docutils literal notranslate"><span class="pre">_read_dns_name()</span></code></a> reads it.</p>
+</dd>
+<dt class="field-even">Raises<span class="colon">:</span></dt>
+<dd class="field-even"><p><a class="reference internal" href="../../utilities/exceptions.html#pcapkit.utilities.exceptions.ProtocolError" title="pcapkit.utilities.exceptions.ProtocolError"><strong>ProtocolError</strong></a> – If, on a construction, the name has a pointer to
+    no prior offset or is over 255 octets, unless
+    <a class="reference internal" href="../../utilities/config.html#pcapkit.utilities.config.MIMIC" title="pcapkit.utilities.config.MIMIC"><code class="xref py py-data docutils literal notranslate"><span class="pre">MIMIC</span></code></a> reads it silently; or,
+    on a parse under <code class="docutils literal notranslate"><span class="pre">'dpkt'</span></code>, has such a pointer or is over
+    256.</p>
+</dd>
+<dt class="field-odd">Warns<span class="colon">:</span></dt>
+<dd class="field-odd"><p><a class="reference internal" href="../../utilities/warnings.html#pcapkit.utilities.warnings.ProtocolWarning" title="pcapkit.utilities.warnings.ProtocolWarning"><code class="xref py py-exc docutils literal notranslate"><span class="pre">ProtocolWarning</span></code></a> – If, on a rebuild or a parse that does not refuse
+it, the name has a pointer to no prior offset or is over 255
+octets, once for each, unless
+<a class="reference internal" href="../../utilities/config.html#pcapkit.utilities.config.MIMIC" title="pcapkit.utilities.config.MIMIC"><code class="xref py py-data docutils literal notranslate"><span class="pre">MIMIC</span></code></a> reads it silently.</p>
+</dd>
+</dl>
+<div class="versionadded">
+<p><span class="versionmodified added">Added in version 1.10.0.</span></p>
+</div>
+</dd></dl>
+
+<dl class="py method">
 <dt class="sig sig-object py" id="pcapkit.protocols.application.dns.protocol.DNS._read_dns_opt">
 <span class="sig-name descname"><span class="pre">_read_dns_opt</span></span><span class="sig-paren">(</span><em class="sig-param"><span class="n"><span class="pre">name</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">udp_payload_size</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">ttl</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">rdata</span></span></em><span class="sig-paren">)</span><a class="reference internal" href="../../../_modules/pcapkit/protocols/application/dns/protocol.html#DNS._read_dns_opt"><span class="viewcode-link"><span class="pre">[source]</span></span></a><a class="headerlink" href="#pcapkit.protocols.application.dns.protocol.DNS._read_dns_opt" title="Link to this definition">¶</a></dt>
 <dd><p>Read the OPT pseudo-record of EDNS(0).</p>
-<p>Structure of the OPT record’s TTL field [<span class="target" id="index-24"></span><a class="rfc reference external" href="https://datatracker.ietf.org/doc/html/rfc6891.html#section-6.1.3"><strong>RFC 6891 Section 6.1.3</strong></a>]:</p>
+<p>Structure of the OPT record’s TTL field [<span class="target" id="index-29"></span><a class="rfc reference external" href="https://datatracker.ietf.org/doc/html/rfc6891.html#section-6.1.3"><strong>RFC 6891 Section 6.1.3</strong></a>]:</p>
 <div class="highlight-text notranslate"><div class="highlight"><pre><span></span>              +0 (MSB)                            +1 (LSB)
    +---+---+---+---+---+---+---+---+---+---+---+---+---+---+---+---+
 0: |         EXTENDED-RCODE        |            VERSION            |
@@ -2054,7 +2149,7 @@ does not decode.</p>
 <dt class="sig sig-object py" id="pcapkit.protocols.application.dns.protocol.DNS._read_dns_options">
 <span class="sig-name descname"><span class="pre">_read_dns_options</span></span><span class="sig-paren">(</span><em class="sig-param"><span class="n"><span class="pre">data</span></span></em><span class="sig-paren">)</span><a class="reference internal" href="../../../_modules/pcapkit/protocols/application/dns/protocol.html#DNS._read_dns_options"><span class="viewcode-link"><span class="pre">[source]</span></span></a><a class="headerlink" href="#pcapkit.protocols.application.dns.protocol.DNS._read_dns_options" title="Link to this definition">¶</a></dt>
 <dd><p>Read the options of the OPT pseudo-record.</p>
-<p>Structure of an option [<span class="target" id="index-25"></span><a class="rfc reference external" href="https://datatracker.ietf.org/doc/html/rfc6891.html#section-6.1.2"><strong>RFC 6891 Section 6.1.2</strong></a>]:</p>
+<p>Structure of an option [<span class="target" id="index-30"></span><a class="rfc reference external" href="https://datatracker.ietf.org/doc/html/rfc6891.html#section-6.1.2"><strong>RFC 6891 Section 6.1.2</strong></a>]:</p>
 <div class="highlight-text notranslate"><div class="highlight"><pre><span></span>              +0 (MSB)                            +1 (LSB)
    +---+---+---+---+---+---+---+---+---+---+---+---+---+---+---+---+
 0: |                          OPTION-CODE                          |
@@ -2232,6 +2327,76 @@ as an RDLENGTH counting the rest.</p>
 </div>
 </dd></dl>
 
+<section id="mimic-mode">
+<span id="mimic-mode-dns"></span><h3>Mimic Mode<a class="headerlink" href="#mimic-mode" title="Link to this heading">¶</a></h3>
+<p>Under <span class="target" id="index-31"></span><a class="reference internal" href="../../utilities/config.html#envvar-PCAPKIT_MIMIC"><code class="xref std std-envvar docutils literal notranslate"><span class="pre">PCAPKIT_MIMIC</span></code></a>, each site below follows the engine it names,
+by the rules on <a class="reference internal" href="../../foundation/engines/index.html#mimic-mode"><span class="std std-ref">Engine Support</span></a>.</p>
+<div class="table-wrapper colwidths-given docutils container">
+<table class="docutils align-default">
+<colgroup>
+<col style="width: 26.0%" />
+<col style="width: 14.0%" />
+<col style="width: 60.0%" />
+</colgroup>
+<thead>
+<tr class="row-odd"><th class="head"><p>Site</p></th>
+<th class="head"><p>Value</p></th>
+<th class="head"><p>Behaviour</p></th>
+</tr>
+</thead>
+<tbody>
+<tr class="row-even"><td rowspan="4"><p>DNS, a domain name over 255 octets, <a class="reference internal" href="#pcapkit.protocols.application.dns.protocol.DNS._check_dns_name" title="pcapkit.protocols.application.dns.protocol.DNS._check_dns_name"><code class="xref py py-meth docutils literal notranslate"><span class="pre">DNS._check_dns_name</span></code></a></p></td>
+<td><p>unset</p></td>
+<td><p>it is read on and warned of, and refused on construction, the labels
+its compression pointers lead to counted (<span class="target" id="index-32"></span><a class="rfc reference external" href="https://datatracker.ietf.org/doc/html/rfc1035.html#section-2.3.4"><strong>RFC 1035 Section 2.3.4</strong></a>,
+<span class="target" id="index-33"></span><a class="rfc reference external" href="https://datatracker.ietf.org/doc/html/rfc1035.html#section-4.1.4"><strong>RFC 1035 Section 4.1.4</strong></a>)</p></td>
+</tr>
+<tr class="row-odd"><td><p><code class="docutils literal notranslate"><span class="pre">wireshark</span></code></p></td>
+<td><p>it is read and built silently, its
+<a class="reference internal" href="#pcapkit.protocols.application.dns.data.Name.name" title="pcapkit.protocols.application.dns.data.Name.name"><code class="xref py py-attr docutils literal notranslate"><span class="pre">name</span></code></a> <a class="reference external" href="https://docs.python.org/3/builtins/constants.html#None" title="(in Python v3.15)"><code class="xref py py-obj docutils literal notranslate"><span class="pre">None</span></code></a>.
+<code class="docutils literal notranslate"><span class="pre">expand_dns_name</span></code> follows each pointer and stops writing a name’s
+text once it fills <code class="docutils literal notranslate"><span class="pre">MAX_DNAME_LEN</span></code>, naming it <code class="docutils literal notranslate"><span class="pre">&lt;Name</span> <span class="pre">too</span> <span class="pre">long&gt;</span></code>,
+with no expert info: for plain labels, a name over 255 octets
+(<code class="file docutils literal notranslate"><span class="pre">dissectors/packet-dns.c</span></code>)</p></td>
+</tr>
+<tr class="row-even"><td><p><code class="docutils literal notranslate"><span class="pre">dpkt</span></code></p></td>
+<td><p>one of 256 octets is read and built silently, and a longer one is
+refused, as <code class="docutils literal notranslate"><span class="pre">unpack_name</span></code> follows each pointer and raises once the
+labels and their length octets pass 255, the root’s octet uncounted
+(<code class="file docutils literal notranslate"><span class="pre">dpkt/dns.py</span></code>)</p></td>
+</tr>
+<tr class="row-odd"><td><p><code class="docutils literal notranslate"><span class="pre">scapy</span></code></p></td>
+<td><p>it is read and built silently, as <code class="docutils literal notranslate"><span class="pre">dns_get_str</span></code> and <code class="docutils literal notranslate"><span class="pre">dns_encode</span></code>
+check no length (<code class="file docutils literal notranslate"><span class="pre">scapy/layers/dns.py</span></code>)</p></td>
+</tr>
+<tr class="row-even"><td rowspan="4"><p>DNS, a domain name with a compression pointer to no prior offset,
+<a class="reference internal" href="#pcapkit.protocols.application.dns.protocol.DNS._check_dns_name" title="pcapkit.protocols.application.dns.protocol.DNS._check_dns_name"><code class="xref py py-meth docutils literal notranslate"><span class="pre">DNS._check_dns_name</span></code></a></p></td>
+<td><p>unset</p></td>
+<td><p>it is read on and warned of, once per name, and refused on
+construction, each pointer it follows held to a prior occurrence,
+those its pointers lead to included (<span class="target" id="index-34"></span><a class="rfc reference external" href="https://datatracker.ietf.org/doc/html/rfc1035.html#section-4.1.4"><strong>RFC 1035 Section 4.1.4</strong></a>)</p></td>
+</tr>
+<tr class="row-odd"><td><p><code class="docutils literal notranslate"><span class="pre">wireshark</span></code></p></td>
+<td><p>it is read and built silently. <code class="docutils literal notranslate"><span class="pre">expand_dns_name</span></code> follows such a
+pointer with no expert info, but takes one to 4 octets past its own
+first octet as looping, follows it no further and names the name
+<code class="docutils literal notranslate"><span class="pre">&lt;Name</span> <span class="pre">contains</span> <span class="pre">a</span> <span class="pre">pointer</span> <span class="pre">that</span> <span class="pre">loops&gt;</span></code>, so that name’s
+<a class="reference internal" href="#pcapkit.protocols.application.dns.data.Name.name" title="pcapkit.protocols.application.dns.data.Name.name"><code class="xref py py-attr docutils literal notranslate"><span class="pre">name</span></code></a> is
+<a class="reference external" href="https://docs.python.org/3/builtins/constants.html#None" title="(in Python v3.15)"><code class="xref py py-obj docutils literal notranslate"><span class="pre">None</span></code></a> and its labels are those before the pointer
+(<code class="file docutils literal notranslate"><span class="pre">dissectors/packet-dns.c</span></code>)</p></td>
+</tr>
+<tr class="row-even"><td><p><code class="docutils literal notranslate"><span class="pre">dpkt</span></code></p></td>
+<td><p>it is refused, as <code class="docutils literal notranslate"><span class="pre">unpack_name</span></code> raises at a pointer at or past the
+start of the labels it ends (<code class="file docutils literal notranslate"><span class="pre">dpkt/dns.py</span></code>)</p></td>
+</tr>
+<tr class="row-odd"><td><p><code class="docutils literal notranslate"><span class="pre">scapy</span></code></p></td>
+<td><p>it is read and built silently, as <code class="docutils literal notranslate"><span class="pre">dns_get_str</span></code> follows any pointer
+it has not followed yet (<code class="file docutils literal notranslate"><span class="pre">scapy/layers/dns.py</span></code>)</p></td>
+</tr>
+</tbody>
+</table>
+</div>
+</section>
 <section id="module-pcapkit.protocols.application.dns.schema">
 <span id="header-schemas"></span><h3>Header Schemas<a class="headerlink" href="#module-pcapkit.protocols.application.dns.schema" title="Link to this heading">¶</a></h3>
 <dl class="py class">
@@ -2240,7 +2405,7 @@ as an RDLENGTH counting the rest.</p>
 <dd><p>Bases: <a class="reference internal" href="../index.html#pcapkit.protocols.schema.Schema" title="pcapkit.protocols.schema.Schema"><code class="xref py py-class docutils literal notranslate"><span class="pre">Schema</span></code></a></p>
 <p>Header schema for DNS message.</p>
 <p>The two-octet length precedes the message over TCP alone
-(<span class="target" id="index-26"></span><a class="rfc reference external" href="https://datatracker.ietf.org/doc/html/rfc1035.html#section-4.2.2"><strong>RFC 1035 Section 4.2.2</strong></a>), which <code class="docutils literal notranslate"><span class="pre">__framed__</span></code> in the packet context
+(<span class="target" id="index-35"></span><a class="rfc reference external" href="https://datatracker.ietf.org/doc/html/rfc1035.html#section-4.2.2"><strong>RFC 1035 Section 4.2.2</strong></a>), which <code class="docutils literal notranslate"><span class="pre">__framed__</span></code> in the packet context
 says when unpacking; packing, a <a class="reference internal" href="#pcapkit.protocols.application.dns.schema.DNS.length" title="pcapkit.protocols.application.dns.schema.DNS.length"><code class="xref py py-attr docutils literal notranslate"><span class="pre">length</span></code></a> given says it.</p>
 <dl class="py attribute">
 <dt class="sig sig-object py" id="pcapkit.protocols.application.dns.schema.DNS.length">
@@ -2469,7 +2634,7 @@ body as given.</p>
 <dt class="sig sig-object py" id="pcapkit.protocols.application.dns.data.DNS">
 <span class="property"><span class="k"><span class="pre">class</span></span><span class="w"> </span></span><span class="sig-prename descclassname"><span class="pre">pcapkit.protocols.application.dns.data.</span></span><span class="sig-name descname"><span class="pre">DNS</span></span><span class="sig-paren">(</span><em class="sig-param"><span class="n"><span class="pre">id</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">flags</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">qdcount</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">ancount</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">nscount</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">arcount</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">question</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">answer</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">authority</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">additional</span></span></em><span class="sig-paren">)</span><a class="reference internal" href="../../../_modules/pcapkit/protocols/application/dns/data.html#DNS"><span class="viewcode-link"><span class="pre">[source]</span></span></a><a class="headerlink" href="#pcapkit.protocols.application.dns.data.DNS" title="Link to this definition">¶</a></dt>
 <dd><p>Bases: <a class="reference internal" href="../protocol.html#pcapkit.protocols.data.Protocol" title="pcapkit.protocols.data.Protocol"><code class="xref py py-class docutils literal notranslate"><span class="pre">Protocol</span></code></a></p>
-<p>Data model for a DNS message (<span class="target" id="index-27"></span><a class="rfc reference external" href="https://datatracker.ietf.org/doc/html/rfc1035.html#section-4.1"><strong>RFC 1035 Section 4.1</strong></a>).</p>
+<p>Data model for a DNS message (<span class="target" id="index-36"></span><a class="rfc reference external" href="https://datatracker.ietf.org/doc/html/rfc1035.html#section-4.1"><strong>RFC 1035 Section 4.1</strong></a>).</p>
 <dl class="py attribute">
 <dt class="sig sig-object py" id="pcapkit.protocols.application.dns.data.DNS.id">
 <span class="sig-name descname"><span class="pre">id</span></span><span class="property"><span class="p"><span class="pre">:</span></span><span class="w"> </span><a class="reference external" href="https://docs.python.org/3/builtins/functions.html#int" title="(in Python v3.15)"><span class="pre">int</span></a></span><a class="headerlink" href="#pcapkit.protocols.application.dns.data.DNS.id" title="Link to this definition">¶</a></dt>
@@ -2534,7 +2699,7 @@ body as given.</p>
 <dt class="sig sig-object py" id="pcapkit.protocols.application.dns.data.DNS.length">
 <span class="sig-name descname"><span class="pre">length</span></span><span class="property"><span class="p"><span class="pre">:</span></span><span class="w"> </span><a class="reference external" href="https://docs.python.org/3/builtins/functions.html#int" title="(in Python v3.15)"><span class="pre">int</span></a></span><a class="headerlink" href="#pcapkit.protocols.application.dns.data.DNS.length" title="Link to this definition">¶</a></dt>
 <dd><p>Message length, the two-octet field preceding the message over TCP
-(<span class="target" id="index-28"></span><a class="rfc reference external" href="https://datatracker.ietf.org/doc/html/rfc1035.html#section-4.2.2"><strong>RFC 1035 Section 4.2.2</strong></a>); present only for such a message.</p>
+(<span class="target" id="index-37"></span><a class="rfc reference external" href="https://datatracker.ietf.org/doc/html/rfc1035.html#section-4.2.2"><strong>RFC 1035 Section 4.2.2</strong></a>); present only for such a message.</p>
 </dd></dl>
 
 <dl class="py attribute">
@@ -2550,7 +2715,7 @@ are any.</p>
 <dt class="sig sig-object py" id="pcapkit.protocols.application.dns.data.Flags">
 <span class="property"><span class="k"><span class="pre">class</span></span><span class="w"> </span></span><span class="sig-prename descclassname"><span class="pre">pcapkit.protocols.application.dns.data.</span></span><span class="sig-name descname"><span class="pre">Flags</span></span><span class="sig-paren">(</span><em class="sig-param"><span class="n"><span class="pre">qr</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">opcode</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">aa</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">tc</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">rd</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">ra</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">z</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">ad</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">cd</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">rcode</span></span></em><span class="sig-paren">)</span><a class="reference internal" href="../../../_modules/pcapkit/protocols/application/dns/data.html#Flags"><span class="viewcode-link"><span class="pre">[source]</span></span></a><a class="headerlink" href="#pcapkit.protocols.application.dns.data.Flags" title="Link to this definition">¶</a></dt>
 <dd><p>Bases: <a class="reference internal" href="../index.html#pcapkit.protocols.data.Data" title="pcapkit.protocols.data.Data"><code class="xref py py-class docutils literal notranslate"><span class="pre">Data</span></code></a></p>
-<p>Data model for the DNS header flags (<span class="target" id="index-29"></span><a class="rfc reference external" href="https://datatracker.ietf.org/doc/html/rfc1035.html#section-4.1.1"><strong>RFC 1035 Section 4.1.1</strong></a>).</p>
+<p>Data model for the DNS header flags (<span class="target" id="index-38"></span><a class="rfc reference external" href="https://datatracker.ietf.org/doc/html/rfc1035.html#section-4.1.1"><strong>RFC 1035 Section 4.1.1</strong></a>).</p>
 <dl class="py attribute">
 <dt class="sig sig-object py" id="pcapkit.protocols.application.dns.data.Flags.qr">
 <span class="sig-name descname"><span class="pre">qr</span></span><span class="property"><span class="p"><span class="pre">:</span></span><span class="w"> </span><a class="reference external" href="https://docs.python.org/3/builtins/functions.html#bool" title="(in Python v3.15)"><span class="pre">bool</span></a></span><a class="headerlink" href="#pcapkit.protocols.application.dns.data.Flags.qr" title="Link to this definition">¶</a></dt>
@@ -2596,20 +2761,20 @@ are any.</p>
 <dl class="py attribute">
 <dt class="sig sig-object py" id="pcapkit.protocols.application.dns.data.Flags.ad">
 <span class="sig-name descname"><span class="pre">ad</span></span><span class="property"><span class="p"><span class="pre">:</span></span><span class="w"> </span><a class="reference external" href="https://docs.python.org/3/builtins/functions.html#bool" title="(in Python v3.15)"><span class="pre">bool</span></a></span><a class="headerlink" href="#pcapkit.protocols.application.dns.data.Flags.ad" title="Link to this definition">¶</a></dt>
-<dd><p>Authentic data (<span class="target" id="index-30"></span><a class="rfc reference external" href="https://datatracker.ietf.org/doc/html/rfc4035.html#section-3.2.3"><strong>RFC 4035 Section 3.2.3</strong></a>).</p>
+<dd><p>Authentic data (<span class="target" id="index-39"></span><a class="rfc reference external" href="https://datatracker.ietf.org/doc/html/rfc4035.html#section-3.2.3"><strong>RFC 4035 Section 3.2.3</strong></a>).</p>
 </dd></dl>
 
 <dl class="py attribute">
 <dt class="sig sig-object py" id="pcapkit.protocols.application.dns.data.Flags.cd">
 <span class="sig-name descname"><span class="pre">cd</span></span><span class="property"><span class="p"><span class="pre">:</span></span><span class="w"> </span><a class="reference external" href="https://docs.python.org/3/builtins/functions.html#bool" title="(in Python v3.15)"><span class="pre">bool</span></a></span><a class="headerlink" href="#pcapkit.protocols.application.dns.data.Flags.cd" title="Link to this definition">¶</a></dt>
-<dd><p>Checking disabled (<span class="target" id="index-31"></span><a class="rfc reference external" href="https://datatracker.ietf.org/doc/html/rfc4035.html#section-3.2.2"><strong>RFC 4035 Section 3.2.2</strong></a>).</p>
+<dd><p>Checking disabled (<span class="target" id="index-40"></span><a class="rfc reference external" href="https://datatracker.ietf.org/doc/html/rfc4035.html#section-3.2.2"><strong>RFC 4035 Section 3.2.2</strong></a>).</p>
 </dd></dl>
 
 <dl class="py attribute">
 <dt class="sig sig-object py" id="pcapkit.protocols.application.dns.data.Flags.rcode">
 <span class="sig-name descname"><span class="pre">rcode</span></span><span class="property"><span class="p"><span class="pre">:</span></span><span class="w"> </span><a class="reference internal" href="../../const/dns.html#pcapkit.const.dns.rcode.RCode" title="pcapkit.const.dns.rcode.RCode"><span class="pre">RCode</span></a></span><a class="headerlink" href="#pcapkit.protocols.application.dns.data.Flags.rcode" title="Link to this definition">¶</a></dt>
 <dd><p>Response code, the low four bits of an extended one
-(<span class="target" id="index-32"></span><a class="rfc reference external" href="https://datatracker.ietf.org/doc/html/rfc6891.html#section-6.1.3"><strong>RFC 6891 Section 6.1.3</strong></a>).</p>
+(<span class="target" id="index-41"></span><a class="rfc reference external" href="https://datatracker.ietf.org/doc/html/rfc6891.html#section-6.1.3"><strong>RFC 6891 Section 6.1.3</strong></a>).</p>
 </dd></dl>
 
 </dd></dl>
@@ -2618,21 +2783,31 @@ are any.</p>
 <dt class="sig sig-object py" id="pcapkit.protocols.application.dns.data.Name">
 <span class="property"><span class="k"><span class="pre">class</span></span><span class="w"> </span></span><span class="sig-prename descclassname"><span class="pre">pcapkit.protocols.application.dns.data.</span></span><span class="sig-name descname"><span class="pre">Name</span></span><span class="sig-paren">(</span><em class="sig-param"><span class="n"><span class="pre">name</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">labels</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">literal</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">pointer</span></span></em><span class="sig-paren">)</span><a class="reference internal" href="../../../_modules/pcapkit/protocols/application/dns/data.html#Name"><span class="viewcode-link"><span class="pre">[source]</span></span></a><a class="headerlink" href="#pcapkit.protocols.application.dns.data.Name" title="Link to this definition">¶</a></dt>
 <dd><p>Bases: <a class="reference internal" href="../index.html#pcapkit.protocols.data.Data" title="pcapkit.protocols.data.Data"><code class="xref py py-class docutils literal notranslate"><span class="pre">Data</span></code></a></p>
-<p>Data model for a domain name (<span class="target" id="index-33"></span><a class="rfc reference external" href="https://datatracker.ietf.org/doc/html/rfc1035.html#section-3.1"><strong>RFC 1035 Section 3.1</strong></a>).</p>
+<p>Data model for a domain name (<span class="target" id="index-42"></span><a class="rfc reference external" href="https://datatracker.ietf.org/doc/html/rfc1035.html#section-3.1"><strong>RFC 1035 Section 3.1</strong></a>).</p>
 <p><a class="reference internal" href="#pcapkit.protocols.application.dns.data.Name.literal" title="pcapkit.protocols.application.dns.data.Name.literal"><code class="xref py py-attr docutils literal notranslate"><span class="pre">literal</span></code></a> and <a class="reference internal" href="#pcapkit.protocols.application.dns.data.Name.pointer" title="pcapkit.protocols.application.dns.data.Name.pointer"><code class="xref py py-attr docutils literal notranslate"><span class="pre">pointer</span></code></a> record how the name was written, so
 that it is rebuilt with the compression it was read with
-(<span class="target" id="index-34"></span><a class="rfc reference external" href="https://datatracker.ietf.org/doc/html/rfc1035.html#section-4.1.4"><strong>RFC 1035 Section 4.1.4</strong></a>).</p>
+(<span class="target" id="index-43"></span><a class="rfc reference external" href="https://datatracker.ietf.org/doc/html/rfc1035.html#section-4.1.4"><strong>RFC 1035 Section 4.1.4</strong></a>). The <code class="docutils literal notranslate"><span class="pre">__forward__</span></code> key is metadata, which
+<code class="docutils literal notranslate"><span class="pre">repr</span></code>, the dumps and <code class="xref py py-meth docutils literal notranslate"><span class="pre">to_dict()</span></code> leave out.</p>
+<div class="versionchanged">
+<p><span class="versionmodified changed">Changed in version 1.10.0: </span><a class="reference internal" href="#pcapkit.protocols.application.dns.data.Name.name" title="pcapkit.protocols.application.dns.data.Name.name"><code class="xref py py-attr docutils literal notranslate"><span class="pre">name</span></code></a> may be <a class="reference external" href="https://docs.python.org/3/builtins/constants.html#None" title="(in Python v3.15)"><code class="xref py py-obj docutils literal notranslate"><span class="pre">None</span></code></a> (<a class="extlink-issue reference external" href="https://github.com/JarryShaw/PyPCAPKit/issues/3343">#3343</a>), and a parse records
+<code class="docutils literal notranslate"><span class="pre">__forward__</span></code> (<a class="extlink-issue reference external" href="https://github.com/JarryShaw/PyPCAPKit/issues/3379">#3379</a>).</p>
+</div>
 <dl class="py attribute">
 <dt class="sig sig-object py" id="pcapkit.protocols.application.dns.data.Name.name">
-<span class="sig-name descname"><span class="pre">name</span></span><span class="property"><span class="p"><span class="pre">:</span></span><span class="w"> </span><a class="reference external" href="https://docs.python.org/3/builtins/stdtypes.html#str" title="(in Python v3.15)"><span class="pre">str</span></a></span><a class="headerlink" href="#pcapkit.protocols.application.dns.data.Name.name" title="Link to this definition">¶</a></dt>
+<span class="sig-name descname"><span class="pre">name</span></span><span class="property"><span class="p"><span class="pre">:</span></span><span class="w"> </span><a class="reference external" href="https://docs.python.org/3/builtins/stdtypes.html#str" title="(in Python v3.15)"><span class="pre">str</span></a><span class="w"> </span><span class="p"><span class="pre">|</span></span><span class="w"> </span><a class="reference external" href="https://docs.python.org/3/builtins/constants.html#None" title="(in Python v3.15)"><span class="pre">None</span></a></span><a class="headerlink" href="#pcapkit.protocols.application.dns.data.Name.name" title="Link to this definition">¶</a></dt>
 <dd><p>Name in presentation form, absolute, e.g. <code class="docutils literal notranslate"><span class="pre">www.example.com.</span></code>; the
-root is <code class="docutils literal notranslate"><span class="pre">.</span></code>.</p>
+root is <code class="docutils literal notranslate"><span class="pre">.</span></code>. <a class="reference external" href="https://docs.python.org/3/builtins/constants.html#None" title="(in Python v3.15)"><code class="xref py py-obj docutils literal notranslate"><span class="pre">None</span></code></a> under <a class="reference internal" href="../../utilities/config.html#pcapkit.utilities.config.MIMIC" title="pcapkit.utilities.config.MIMIC"><code class="xref py py-data docutils literal notranslate"><span class="pre">MIMIC</span></code></a>
+<code class="docutils literal notranslate"><span class="pre">'wireshark'</span></code> for a name over 255 octets (<span class="target" id="index-44"></span><a class="rfc reference external" href="https://datatracker.ietf.org/doc/html/rfc1035.html#section-2.3.4"><strong>RFC 1035 Section 2.3.4</strong></a>),
+which Wireshark names <code class="docutils literal notranslate"><span class="pre">&lt;Name</span> <span class="pre">too</span> <span class="pre">long&gt;</span></code>, or one with a pointer to 4
+octets past its own first octet, which it names <code class="docutils literal notranslate"><span class="pre">&lt;Name</span> <span class="pre">contains</span> <span class="pre">a</span>
+<span class="pre">pointer</span> <span class="pre">that</span> <span class="pre">loops&gt;</span></code>.</p>
 </dd></dl>
 
 <dl class="py attribute">
 <dt class="sig sig-object py" id="pcapkit.protocols.application.dns.data.Name.labels">
 <span class="sig-name descname"><span class="pre">labels</span></span><span class="property"><span class="p"><span class="pre">:</span></span><span class="w"> </span><a class="reference external" href="https://docs.python.org/3/builtins/stdtypes.html#tuple" title="(in Python v3.15)"><span class="pre">tuple</span></a><span class="p"><span class="pre">[</span></span><a class="reference external" href="https://docs.python.org/3/builtins/stdtypes.html#bytes" title="(in Python v3.15)"><span class="pre">bytes</span></a><span class="p"><span class="pre">,</span></span><span class="w"> </span><span class="p"><span class="pre">...</span></span><span class="p"><span class="pre">]</span></span></span><a class="headerlink" href="#pcapkit.protocols.application.dns.data.Name.labels" title="Link to this definition">¶</a></dt>
-<dd><p>Every label of the name, the root’s empty label left out.</p>
+<dd><p>Every label of the name, the root’s empty label left out; under
+<code class="docutils literal notranslate"><span class="pre">'wireshark'</span></code>, those before a pointer it takes as looping.</p>
 </dd></dl>
 
 <dl class="py attribute">
@@ -2654,7 +2829,7 @@ root is <code class="docutils literal notranslate"><span class="pre">.</span></c
 <dt class="sig sig-object py" id="pcapkit.protocols.application.dns.data.Question">
 <span class="property"><span class="k"><span class="pre">class</span></span><span class="w"> </span></span><span class="sig-prename descclassname"><span class="pre">pcapkit.protocols.application.dns.data.</span></span><span class="sig-name descname"><span class="pre">Question</span></span><span class="sig-paren">(</span><em class="sig-param"><span class="n"><span class="pre">name</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">type</span></span></em><span class="sig-paren">)</span><a class="reference internal" href="../../../_modules/pcapkit/protocols/application/dns/data.html#Question"><span class="viewcode-link"><span class="pre">[source]</span></span></a><a class="headerlink" href="#pcapkit.protocols.application.dns.data.Question" title="Link to this definition">¶</a></dt>
 <dd><p>Bases: <a class="reference internal" href="../index.html#pcapkit.protocols.data.Data" title="pcapkit.protocols.data.Data"><code class="xref py py-class docutils literal notranslate"><span class="pre">Data</span></code></a></p>
-<p>Data model for a question section entry (<span class="target" id="index-35"></span><a class="rfc reference external" href="https://datatracker.ietf.org/doc/html/rfc1035.html#section-4.1.2"><strong>RFC 1035 Section 4.1.2</strong></a>).</p>
+<p>Data model for a question section entry (<span class="target" id="index-45"></span><a class="rfc reference external" href="https://datatracker.ietf.org/doc/html/rfc1035.html#section-4.1.2"><strong>RFC 1035 Section 4.1.2</strong></a>).</p>
 <p>Its <code class="docutils literal notranslate"><span class="pre">class</span></code> key, a keyword in Python, holds the <a class="reference internal" href="../../const/dns.html#pcapkit.const.dns.rr_class.RRClass" title="pcapkit.const.dns.rr_class.RRClass"><code class="xref py py-class docutils literal notranslate"><span class="pre">RRClass</span></code></a>.</p>
 <dl class="py attribute">
 <dt class="sig sig-object py" id="pcapkit.protocols.application.dns.data.Question.name">
@@ -2674,7 +2849,7 @@ root is <code class="docutils literal notranslate"><span class="pre">.</span></c
 <dt class="sig sig-object py" id="pcapkit.protocols.application.dns.data.ResourceRecord">
 <span class="property"><span class="k"><span class="pre">class</span></span><span class="w"> </span></span><span class="sig-prename descclassname"><span class="pre">pcapkit.protocols.application.dns.data.</span></span><span class="sig-name descname"><span class="pre">ResourceRecord</span></span><span class="sig-paren">(</span><em class="sig-param"><span class="n"><span class="pre">name</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">type</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">ttl</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">rdlength</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">rdata</span></span></em><span class="sig-paren">)</span><a class="reference internal" href="../../../_modules/pcapkit/protocols/application/dns/data.html#ResourceRecord"><span class="viewcode-link"><span class="pre">[source]</span></span></a><a class="headerlink" href="#pcapkit.protocols.application.dns.data.ResourceRecord" title="Link to this definition">¶</a></dt>
 <dd><p>Bases: <a class="reference internal" href="../index.html#pcapkit.protocols.data.Data" title="pcapkit.protocols.data.Data"><code class="xref py py-class docutils literal notranslate"><span class="pre">Data</span></code></a></p>
-<p>Data model for a resource record (<span class="target" id="index-36"></span><a class="rfc reference external" href="https://datatracker.ietf.org/doc/html/rfc1035.html#section-4.1.3"><strong>RFC 1035 Section 4.1.3</strong></a>).</p>
+<p>Data model for a resource record (<span class="target" id="index-46"></span><a class="rfc reference external" href="https://datatracker.ietf.org/doc/html/rfc1035.html#section-4.1.3"><strong>RFC 1035 Section 4.1.3</strong></a>).</p>
 <p>Its <code class="docutils literal notranslate"><span class="pre">class</span></code> key, a keyword in Python, holds the <a class="reference internal" href="../../const/dns.html#pcapkit.const.dns.rr_class.RRClass" title="pcapkit.const.dns.rr_class.RRClass"><code class="xref py py-class docutils literal notranslate"><span class="pre">RRClass</span></code></a>.
 <a class="reference internal" href="#pcapkit.protocols.application.dns.data.ResourceRecord.rdata" title="pcapkit.protocols.application.dns.data.ResourceRecord.rdata"><code class="xref py py-attr docutils literal notranslate"><span class="pre">rdata</span></code></a> holds the decoded RDATA where
 <a class="reference internal" href="#pcapkit.protocols.application.dns.protocol.DNS.__rdata__" title="pcapkit.protocols.application.dns.protocol.DNS.__rdata__"><code class="xref py py-attr docutils literal notranslate"><span class="pre">DNS.__rdata__</span></code></a>
@@ -2716,7 +2891,7 @@ including RDATA its decoder cannot read exactly.</p>
 <dt class="sig sig-object py" id="pcapkit.protocols.application.dns.data.OPT">
 <span class="property"><span class="k"><span class="pre">class</span></span><span class="w"> </span></span><span class="sig-prename descclassname"><span class="pre">pcapkit.protocols.application.dns.data.</span></span><span class="sig-name descname"><span class="pre">OPT</span></span><span class="sig-paren">(</span><em class="sig-param"><span class="n"><span class="pre">name</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">type</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">udp_payload_size</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">extended_rcode</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">version</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">do</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">z</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">rdlength</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">options</span></span></em><span class="sig-paren">)</span><a class="reference internal" href="../../../_modules/pcapkit/protocols/application/dns/data.html#OPT"><span class="viewcode-link"><span class="pre">[source]</span></span></a><a class="headerlink" href="#pcapkit.protocols.application.dns.data.OPT" title="Link to this definition">¶</a></dt>
 <dd><p>Bases: <a class="reference internal" href="../index.html#pcapkit.protocols.data.Data" title="pcapkit.protocols.data.Data"><code class="xref py py-class docutils literal notranslate"><span class="pre">Data</span></code></a></p>
-<p>Data model for the OPT pseudo-record of EDNS(0) (<span class="target" id="index-37"></span><a class="rfc reference external" href="https://datatracker.ietf.org/doc/html/rfc6891.html#section-6.1.2"><strong>RFC 6891 Section 6.1.2</strong></a>).</p>
+<p>Data model for the OPT pseudo-record of EDNS(0) (<span class="target" id="index-47"></span><a class="rfc reference external" href="https://datatracker.ietf.org/doc/html/rfc6891.html#section-6.1.2"><strong>RFC 6891 Section 6.1.2</strong></a>).</p>
 <p>The CLASS and TTL fields of a resource record are redefined for it, and
 each of their parts has a field here.</p>
 <dl class="py attribute">
@@ -2752,7 +2927,7 @@ each of their parts has a field here.</p>
 <dl class="py attribute">
 <dt class="sig sig-object py" id="pcapkit.protocols.application.dns.data.OPT.do">
 <span class="sig-name descname"><span class="pre">do</span></span><span class="property"><span class="p"><span class="pre">:</span></span><span class="w"> </span><a class="reference external" href="https://docs.python.org/3/builtins/functions.html#bool" title="(in Python v3.15)"><span class="pre">bool</span></a></span><a class="headerlink" href="#pcapkit.protocols.application.dns.data.OPT.do" title="Link to this definition">¶</a></dt>
-<dd><p>DNSSEC OK bit (<span class="target" id="index-38"></span><a class="rfc reference external" href="https://datatracker.ietf.org/doc/html/rfc3225.html#section-3"><strong>RFC 3225 Section 3</strong></a>).</p>
+<dd><p>DNSSEC OK bit (<span class="target" id="index-48"></span><a class="rfc reference external" href="https://datatracker.ietf.org/doc/html/rfc3225.html#section-3"><strong>RFC 3225 Section 3</strong></a>).</p>
 </dd></dl>
 
 <dl class="py attribute">
@@ -2779,7 +2954,7 @@ each of their parts has a field here.</p>
 <dt class="sig sig-object py" id="pcapkit.protocols.application.dns.data.Option">
 <span class="property"><span class="k"><span class="pre">class</span></span><span class="w"> </span></span><span class="sig-prename descclassname"><span class="pre">pcapkit.protocols.application.dns.data.</span></span><span class="sig-name descname"><span class="pre">Option</span></span><span class="sig-paren">(</span><em class="sig-param"><span class="n"><span class="pre">code</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">length</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">data</span></span></em><span class="sig-paren">)</span><a class="reference internal" href="../../../_modules/pcapkit/protocols/application/dns/data.html#Option"><span class="viewcode-link"><span class="pre">[source]</span></span></a><a class="headerlink" href="#pcapkit.protocols.application.dns.data.Option" title="Link to this definition">¶</a></dt>
 <dd><p>Bases: <a class="reference internal" href="../index.html#pcapkit.protocols.data.Data" title="pcapkit.protocols.data.Data"><code class="xref py py-class docutils literal notranslate"><span class="pre">Data</span></code></a></p>
-<p>Data model for an EDNS(0) option (<span class="target" id="index-39"></span><a class="rfc reference external" href="https://datatracker.ietf.org/doc/html/rfc6891.html#section-6.1.2"><strong>RFC 6891 Section 6.1.2</strong></a>).</p>
+<p>Data model for an EDNS(0) option (<span class="target" id="index-49"></span><a class="rfc reference external" href="https://datatracker.ietf.org/doc/html/rfc6891.html#section-6.1.2"><strong>RFC 6891 Section 6.1.2</strong></a>).</p>
 <p><a class="reference internal" href="#pcapkit.protocols.application.dns.data.Option.data" title="pcapkit.protocols.application.dns.data.Option.data"><code class="xref py py-attr docutils literal notranslate"><span class="pre">data</span></code></a> holds the decoded OPTION-DATA where
 <a class="reference internal" href="#pcapkit.protocols.application.dns.protocol.DNS.__option__" title="pcapkit.protocols.application.dns.protocol.DNS.__option__"><code class="xref py py-attr docutils literal notranslate"><span class="pre">DNS.__option__</span></code></a>
 registers a decoder for <a class="reference internal" href="#pcapkit.protocols.application.dns.data.Option.code" title="pcapkit.protocols.application.dns.data.Option.code"><code class="xref py py-attr docutils literal notranslate"><span class="pre">code</span></code></a>, and the raw octets otherwise.</p>
@@ -2820,7 +2995,7 @@ carries, its fields named as its specification names them.</p>
 <dt class="sig sig-object py" id="pcapkit.protocols.application.dns.data.A">
 <span class="property"><span class="k"><span class="pre">class</span></span><span class="w"> </span></span><span class="sig-prename descclassname"><span class="pre">pcapkit.protocols.application.dns.data.</span></span><span class="sig-name descname"><span class="pre">A</span></span><span class="sig-paren">(</span><em class="sig-param"><span class="n"><span class="pre">address</span></span></em><span class="sig-paren">)</span><a class="reference internal" href="../../../_modules/pcapkit/protocols/application/dns/data.html#A"><span class="viewcode-link"><span class="pre">[source]</span></span></a><a class="headerlink" href="#pcapkit.protocols.application.dns.data.A" title="Link to this definition">¶</a></dt>
 <dd><p>Bases: <a class="reference internal" href="#pcapkit.protocols.application.dns.data.RData" title="pcapkit.protocols.application.dns.data.RData"><code class="xref py py-class docutils literal notranslate"><span class="pre">RData</span></code></a></p>
-<p>Data model for the <code class="docutils literal notranslate"><span class="pre">A</span></code> RDATA (<span class="target" id="index-40"></span><a class="rfc reference external" href="https://datatracker.ietf.org/doc/html/rfc1035.html#section-3.4.1"><strong>RFC 1035 Section 3.4.1</strong></a>).</p>
+<p>Data model for the <code class="docutils literal notranslate"><span class="pre">A</span></code> RDATA (<span class="target" id="index-50"></span><a class="rfc reference external" href="https://datatracker.ietf.org/doc/html/rfc1035.html#section-3.4.1"><strong>RFC 1035 Section 3.4.1</strong></a>).</p>
 <dl class="py attribute">
 <dt class="sig sig-object py" id="pcapkit.protocols.application.dns.data.A.address">
 <span class="sig-name descname"><span class="pre">address</span></span><span class="property"><span class="p"><span class="pre">:</span></span><span class="w"> </span><a class="reference external" href="https://docs.python.org/3/library/ipaddress.html#ipaddress.IPv4Address" title="(in Python v3.15)"><span class="pre">IPv4Address</span></a></span><a class="headerlink" href="#pcapkit.protocols.application.dns.data.A.address" title="Link to this definition">¶</a></dt>
@@ -2833,7 +3008,7 @@ carries, its fields named as its specification names them.</p>
 <dt class="sig sig-object py" id="pcapkit.protocols.application.dns.data.NS">
 <span class="property"><span class="k"><span class="pre">class</span></span><span class="w"> </span></span><span class="sig-prename descclassname"><span class="pre">pcapkit.protocols.application.dns.data.</span></span><span class="sig-name descname"><span class="pre">NS</span></span><span class="sig-paren">(</span><em class="sig-param"><span class="n"><span class="pre">nsdname</span></span></em><span class="sig-paren">)</span><a class="reference internal" href="../../../_modules/pcapkit/protocols/application/dns/data.html#NS"><span class="viewcode-link"><span class="pre">[source]</span></span></a><a class="headerlink" href="#pcapkit.protocols.application.dns.data.NS" title="Link to this definition">¶</a></dt>
 <dd><p>Bases: <a class="reference internal" href="#pcapkit.protocols.application.dns.data.RData" title="pcapkit.protocols.application.dns.data.RData"><code class="xref py py-class docutils literal notranslate"><span class="pre">RData</span></code></a></p>
-<p>Data model for the <code class="docutils literal notranslate"><span class="pre">NS</span></code> RDATA (<span class="target" id="index-41"></span><a class="rfc reference external" href="https://datatracker.ietf.org/doc/html/rfc1035.html#section-3.3.11"><strong>RFC 1035 Section 3.3.11</strong></a>).</p>
+<p>Data model for the <code class="docutils literal notranslate"><span class="pre">NS</span></code> RDATA (<span class="target" id="index-51"></span><a class="rfc reference external" href="https://datatracker.ietf.org/doc/html/rfc1035.html#section-3.3.11"><strong>RFC 1035 Section 3.3.11</strong></a>).</p>
 <dl class="py attribute">
 <dt class="sig sig-object py" id="pcapkit.protocols.application.dns.data.NS.nsdname">
 <span class="sig-name descname"><span class="pre">nsdname</span></span><span class="property"><span class="p"><span class="pre">:</span></span><span class="w"> </span><a class="reference internal" href="#pcapkit.protocols.application.dns.data.Name" title="pcapkit.protocols.application.dns.data.Name"><span class="pre">Name</span></a></span><a class="headerlink" href="#pcapkit.protocols.application.dns.data.NS.nsdname" title="Link to this definition">¶</a></dt>
@@ -2846,7 +3021,7 @@ carries, its fields named as its specification names them.</p>
 <dt class="sig sig-object py" id="pcapkit.protocols.application.dns.data.CNAME">
 <span class="property"><span class="k"><span class="pre">class</span></span><span class="w"> </span></span><span class="sig-prename descclassname"><span class="pre">pcapkit.protocols.application.dns.data.</span></span><span class="sig-name descname"><span class="pre">CNAME</span></span><span class="sig-paren">(</span><em class="sig-param"><span class="n"><span class="pre">cname</span></span></em><span class="sig-paren">)</span><a class="reference internal" href="../../../_modules/pcapkit/protocols/application/dns/data.html#CNAME"><span class="viewcode-link"><span class="pre">[source]</span></span></a><a class="headerlink" href="#pcapkit.protocols.application.dns.data.CNAME" title="Link to this definition">¶</a></dt>
 <dd><p>Bases: <a class="reference internal" href="#pcapkit.protocols.application.dns.data.RData" title="pcapkit.protocols.application.dns.data.RData"><code class="xref py py-class docutils literal notranslate"><span class="pre">RData</span></code></a></p>
-<p>Data model for the <code class="docutils literal notranslate"><span class="pre">CNAME</span></code> RDATA (<span class="target" id="index-42"></span><a class="rfc reference external" href="https://datatracker.ietf.org/doc/html/rfc1035.html#section-3.3.1"><strong>RFC 1035 Section 3.3.1</strong></a>).</p>
+<p>Data model for the <code class="docutils literal notranslate"><span class="pre">CNAME</span></code> RDATA (<span class="target" id="index-52"></span><a class="rfc reference external" href="https://datatracker.ietf.org/doc/html/rfc1035.html#section-3.3.1"><strong>RFC 1035 Section 3.3.1</strong></a>).</p>
 <dl class="py attribute">
 <dt class="sig sig-object py" id="pcapkit.protocols.application.dns.data.CNAME.cname">
 <span class="sig-name descname"><span class="pre">cname</span></span><span class="property"><span class="p"><span class="pre">:</span></span><span class="w"> </span><a class="reference internal" href="#pcapkit.protocols.application.dns.data.Name" title="pcapkit.protocols.application.dns.data.Name"><span class="pre">Name</span></a></span><a class="headerlink" href="#pcapkit.protocols.application.dns.data.CNAME.cname" title="Link to this definition">¶</a></dt>
@@ -2859,7 +3034,7 @@ carries, its fields named as its specification names them.</p>
 <dt class="sig sig-object py" id="pcapkit.protocols.application.dns.data.SOA">
 <span class="property"><span class="k"><span class="pre">class</span></span><span class="w"> </span></span><span class="sig-prename descclassname"><span class="pre">pcapkit.protocols.application.dns.data.</span></span><span class="sig-name descname"><span class="pre">SOA</span></span><span class="sig-paren">(</span><em class="sig-param"><span class="n"><span class="pre">mname</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">rname</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">serial</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">refresh</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">retry</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">expire</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">minimum</span></span></em><span class="sig-paren">)</span><a class="reference internal" href="../../../_modules/pcapkit/protocols/application/dns/data.html#SOA"><span class="viewcode-link"><span class="pre">[source]</span></span></a><a class="headerlink" href="#pcapkit.protocols.application.dns.data.SOA" title="Link to this definition">¶</a></dt>
 <dd><p>Bases: <a class="reference internal" href="#pcapkit.protocols.application.dns.data.RData" title="pcapkit.protocols.application.dns.data.RData"><code class="xref py py-class docutils literal notranslate"><span class="pre">RData</span></code></a></p>
-<p>Data model for the <code class="docutils literal notranslate"><span class="pre">SOA</span></code> RDATA (<span class="target" id="index-43"></span><a class="rfc reference external" href="https://datatracker.ietf.org/doc/html/rfc1035.html#section-3.3.13"><strong>RFC 1035 Section 3.3.13</strong></a>).</p>
+<p>Data model for the <code class="docutils literal notranslate"><span class="pre">SOA</span></code> RDATA (<span class="target" id="index-53"></span><a class="rfc reference external" href="https://datatracker.ietf.org/doc/html/rfc1035.html#section-3.3.13"><strong>RFC 1035 Section 3.3.13</strong></a>).</p>
 <dl class="py attribute">
 <dt class="sig sig-object py" id="pcapkit.protocols.application.dns.data.SOA.mname">
 <span class="sig-name descname"><span class="pre">mname</span></span><span class="property"><span class="p"><span class="pre">:</span></span><span class="w"> </span><a class="reference internal" href="#pcapkit.protocols.application.dns.data.Name" title="pcapkit.protocols.application.dns.data.Name"><span class="pre">Name</span></a></span><a class="headerlink" href="#pcapkit.protocols.application.dns.data.SOA.mname" title="Link to this definition">¶</a></dt>
@@ -2899,7 +3074,7 @@ carries, its fields named as its specification names them.</p>
 <dl class="py attribute">
 <dt class="sig sig-object py" id="pcapkit.protocols.application.dns.data.SOA.minimum">
 <span class="sig-name descname"><span class="pre">minimum</span></span><span class="property"><span class="p"><span class="pre">:</span></span><span class="w"> </span><a class="reference external" href="https://docs.python.org/3/builtins/functions.html#int" title="(in Python v3.15)"><span class="pre">int</span></a></span><a class="headerlink" href="#pcapkit.protocols.application.dns.data.SOA.minimum" title="Link to this definition">¶</a></dt>
-<dd><p>Minimum TTL, in seconds; the negative-caching TTL (<span class="target" id="index-44"></span><a class="rfc reference external" href="https://datatracker.ietf.org/doc/html/rfc2308.html#section-4"><strong>RFC 2308 Section 4</strong></a>).</p>
+<dd><p>Minimum TTL, in seconds; the negative-caching TTL (<span class="target" id="index-54"></span><a class="rfc reference external" href="https://datatracker.ietf.org/doc/html/rfc2308.html#section-4"><strong>RFC 2308 Section 4</strong></a>).</p>
 </dd></dl>
 
 </dd></dl>
@@ -2908,7 +3083,7 @@ carries, its fields named as its specification names them.</p>
 <dt class="sig sig-object py" id="pcapkit.protocols.application.dns.data.PTR">
 <span class="property"><span class="k"><span class="pre">class</span></span><span class="w"> </span></span><span class="sig-prename descclassname"><span class="pre">pcapkit.protocols.application.dns.data.</span></span><span class="sig-name descname"><span class="pre">PTR</span></span><span class="sig-paren">(</span><em class="sig-param"><span class="n"><span class="pre">ptrdname</span></span></em><span class="sig-paren">)</span><a class="reference internal" href="../../../_modules/pcapkit/protocols/application/dns/data.html#PTR"><span class="viewcode-link"><span class="pre">[source]</span></span></a><a class="headerlink" href="#pcapkit.protocols.application.dns.data.PTR" title="Link to this definition">¶</a></dt>
 <dd><p>Bases: <a class="reference internal" href="#pcapkit.protocols.application.dns.data.RData" title="pcapkit.protocols.application.dns.data.RData"><code class="xref py py-class docutils literal notranslate"><span class="pre">RData</span></code></a></p>
-<p>Data model for the <code class="docutils literal notranslate"><span class="pre">PTR</span></code> RDATA (<span class="target" id="index-45"></span><a class="rfc reference external" href="https://datatracker.ietf.org/doc/html/rfc1035.html#section-3.3.12"><strong>RFC 1035 Section 3.3.12</strong></a>).</p>
+<p>Data model for the <code class="docutils literal notranslate"><span class="pre">PTR</span></code> RDATA (<span class="target" id="index-55"></span><a class="rfc reference external" href="https://datatracker.ietf.org/doc/html/rfc1035.html#section-3.3.12"><strong>RFC 1035 Section 3.3.12</strong></a>).</p>
 <dl class="py attribute">
 <dt class="sig sig-object py" id="pcapkit.protocols.application.dns.data.PTR.ptrdname">
 <span class="sig-name descname"><span class="pre">ptrdname</span></span><span class="property"><span class="p"><span class="pre">:</span></span><span class="w"> </span><a class="reference internal" href="#pcapkit.protocols.application.dns.data.Name" title="pcapkit.protocols.application.dns.data.Name"><span class="pre">Name</span></a></span><a class="headerlink" href="#pcapkit.protocols.application.dns.data.PTR.ptrdname" title="Link to this definition">¶</a></dt>
@@ -2921,7 +3096,7 @@ carries, its fields named as its specification names them.</p>
 <dt class="sig sig-object py" id="pcapkit.protocols.application.dns.data.MX">
 <span class="property"><span class="k"><span class="pre">class</span></span><span class="w"> </span></span><span class="sig-prename descclassname"><span class="pre">pcapkit.protocols.application.dns.data.</span></span><span class="sig-name descname"><span class="pre">MX</span></span><span class="sig-paren">(</span><em class="sig-param"><span class="n"><span class="pre">preference</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">exchange</span></span></em><span class="sig-paren">)</span><a class="reference internal" href="../../../_modules/pcapkit/protocols/application/dns/data.html#MX"><span class="viewcode-link"><span class="pre">[source]</span></span></a><a class="headerlink" href="#pcapkit.protocols.application.dns.data.MX" title="Link to this definition">¶</a></dt>
 <dd><p>Bases: <a class="reference internal" href="#pcapkit.protocols.application.dns.data.RData" title="pcapkit.protocols.application.dns.data.RData"><code class="xref py py-class docutils literal notranslate"><span class="pre">RData</span></code></a></p>
-<p>Data model for the <code class="docutils literal notranslate"><span class="pre">MX</span></code> RDATA (<span class="target" id="index-46"></span><a class="rfc reference external" href="https://datatracker.ietf.org/doc/html/rfc1035.html#section-3.3.9"><strong>RFC 1035 Section 3.3.9</strong></a>).</p>
+<p>Data model for the <code class="docutils literal notranslate"><span class="pre">MX</span></code> RDATA (<span class="target" id="index-56"></span><a class="rfc reference external" href="https://datatracker.ietf.org/doc/html/rfc1035.html#section-3.3.9"><strong>RFC 1035 Section 3.3.9</strong></a>).</p>
 <dl class="py attribute">
 <dt class="sig sig-object py" id="pcapkit.protocols.application.dns.data.MX.preference">
 <span class="sig-name descname"><span class="pre">preference</span></span><span class="property"><span class="p"><span class="pre">:</span></span><span class="w"> </span><a class="reference external" href="https://docs.python.org/3/builtins/functions.html#int" title="(in Python v3.15)"><span class="pre">int</span></a></span><a class="headerlink" href="#pcapkit.protocols.application.dns.data.MX.preference" title="Link to this definition">¶</a></dt>
@@ -2940,7 +3115,7 @@ carries, its fields named as its specification names them.</p>
 <dt class="sig sig-object py" id="pcapkit.protocols.application.dns.data.TXT">
 <span class="property"><span class="k"><span class="pre">class</span></span><span class="w"> </span></span><span class="sig-prename descclassname"><span class="pre">pcapkit.protocols.application.dns.data.</span></span><span class="sig-name descname"><span class="pre">TXT</span></span><span class="sig-paren">(</span><em class="sig-param"><span class="n"><span class="pre">strings</span></span></em><span class="sig-paren">)</span><a class="reference internal" href="../../../_modules/pcapkit/protocols/application/dns/data.html#TXT"><span class="viewcode-link"><span class="pre">[source]</span></span></a><a class="headerlink" href="#pcapkit.protocols.application.dns.data.TXT" title="Link to this definition">¶</a></dt>
 <dd><p>Bases: <a class="reference internal" href="#pcapkit.protocols.application.dns.data.RData" title="pcapkit.protocols.application.dns.data.RData"><code class="xref py py-class docutils literal notranslate"><span class="pre">RData</span></code></a></p>
-<p>Data model for the <code class="docutils literal notranslate"><span class="pre">TXT</span></code> RDATA (<span class="target" id="index-47"></span><a class="rfc reference external" href="https://datatracker.ietf.org/doc/html/rfc1035.html#section-3.3.14"><strong>RFC 1035 Section 3.3.14</strong></a>).</p>
+<p>Data model for the <code class="docutils literal notranslate"><span class="pre">TXT</span></code> RDATA (<span class="target" id="index-57"></span><a class="rfc reference external" href="https://datatracker.ietf.org/doc/html/rfc1035.html#section-3.3.14"><strong>RFC 1035 Section 3.3.14</strong></a>).</p>
 <dl class="py attribute">
 <dt class="sig sig-object py" id="pcapkit.protocols.application.dns.data.TXT.strings">
 <span class="sig-name descname"><span class="pre">strings</span></span><span class="property"><span class="p"><span class="pre">:</span></span><span class="w"> </span><a class="reference external" href="https://docs.python.org/3/builtins/stdtypes.html#tuple" title="(in Python v3.15)"><span class="pre">tuple</span></a><span class="p"><span class="pre">[</span></span><a class="reference external" href="https://docs.python.org/3/builtins/stdtypes.html#bytes" title="(in Python v3.15)"><span class="pre">bytes</span></a><span class="p"><span class="pre">,</span></span><span class="w"> </span><span class="p"><span class="pre">...</span></span><span class="p"><span class="pre">]</span></span></span><a class="headerlink" href="#pcapkit.protocols.application.dns.data.TXT.strings" title="Link to this definition">¶</a></dt>
@@ -2953,7 +3128,7 @@ carries, its fields named as its specification names them.</p>
 <dt class="sig sig-object py" id="pcapkit.protocols.application.dns.data.AAAA">
 <span class="property"><span class="k"><span class="pre">class</span></span><span class="w"> </span></span><span class="sig-prename descclassname"><span class="pre">pcapkit.protocols.application.dns.data.</span></span><span class="sig-name descname"><span class="pre">AAAA</span></span><span class="sig-paren">(</span><em class="sig-param"><span class="n"><span class="pre">address</span></span></em><span class="sig-paren">)</span><a class="reference internal" href="../../../_modules/pcapkit/protocols/application/dns/data.html#AAAA"><span class="viewcode-link"><span class="pre">[source]</span></span></a><a class="headerlink" href="#pcapkit.protocols.application.dns.data.AAAA" title="Link to this definition">¶</a></dt>
 <dd><p>Bases: <a class="reference internal" href="#pcapkit.protocols.application.dns.data.RData" title="pcapkit.protocols.application.dns.data.RData"><code class="xref py py-class docutils literal notranslate"><span class="pre">RData</span></code></a></p>
-<p>Data model for the <code class="docutils literal notranslate"><span class="pre">AAAA</span></code> RDATA (<span class="target" id="index-48"></span><a class="rfc reference external" href="https://datatracker.ietf.org/doc/html/rfc3596.html#section-2.2"><strong>RFC 3596 Section 2.2</strong></a>).</p>
+<p>Data model for the <code class="docutils literal notranslate"><span class="pre">AAAA</span></code> RDATA (<span class="target" id="index-58"></span><a class="rfc reference external" href="https://datatracker.ietf.org/doc/html/rfc3596.html#section-2.2"><strong>RFC 3596 Section 2.2</strong></a>).</p>
 <dl class="py attribute">
 <dt class="sig sig-object py" id="pcapkit.protocols.application.dns.data.AAAA.address">
 <span class="sig-name descname"><span class="pre">address</span></span><span class="property"><span class="p"><span class="pre">:</span></span><span class="w"> </span><a class="reference external" href="https://docs.python.org/3/library/ipaddress.html#ipaddress.IPv6Address" title="(in Python v3.15)"><span class="pre">IPv6Address</span></a></span><a class="headerlink" href="#pcapkit.protocols.application.dns.data.AAAA.address" title="Link to this definition">¶</a></dt>
@@ -2966,7 +3141,7 @@ carries, its fields named as its specification names them.</p>
 <dt class="sig sig-object py" id="pcapkit.protocols.application.dns.data.SRV">
 <span class="property"><span class="k"><span class="pre">class</span></span><span class="w"> </span></span><span class="sig-prename descclassname"><span class="pre">pcapkit.protocols.application.dns.data.</span></span><span class="sig-name descname"><span class="pre">SRV</span></span><span class="sig-paren">(</span><em class="sig-param"><span class="n"><span class="pre">priority</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">weight</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">port</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">target</span></span></em><span class="sig-paren">)</span><a class="reference internal" href="../../../_modules/pcapkit/protocols/application/dns/data.html#SRV"><span class="viewcode-link"><span class="pre">[source]</span></span></a><a class="headerlink" href="#pcapkit.protocols.application.dns.data.SRV" title="Link to this definition">¶</a></dt>
 <dd><p>Bases: <a class="reference internal" href="#pcapkit.protocols.application.dns.data.RData" title="pcapkit.protocols.application.dns.data.RData"><code class="xref py py-class docutils literal notranslate"><span class="pre">RData</span></code></a></p>
-<p>Data model for the <code class="docutils literal notranslate"><span class="pre">SRV</span></code> RDATA (<span class="target" id="index-49"></span><a class="rfc reference external" href="https://datatracker.ietf.org/doc/html/rfc2782.html"><strong>RFC 2782</strong></a>).</p>
+<p>Data model for the <code class="docutils literal notranslate"><span class="pre">SRV</span></code> RDATA (<span class="target" id="index-59"></span><a class="rfc reference external" href="https://datatracker.ietf.org/doc/html/rfc2782.html"><strong>RFC 2782</strong></a>).</p>
 <dl class="py attribute">
 <dt class="sig sig-object py" id="pcapkit.protocols.application.dns.data.SRV.priority">
 <span class="sig-name descname"><span class="pre">priority</span></span><span class="property"><span class="p"><span class="pre">:</span></span><span class="w"> </span><a class="reference external" href="https://docs.python.org/3/builtins/functions.html#int" title="(in Python v3.15)"><span class="pre">int</span></a></span><a class="headerlink" href="#pcapkit.protocols.application.dns.data.SRV.priority" title="Link to this definition">¶</a></dt>
@@ -2997,7 +3172,7 @@ carries, its fields named as its specification names them.</p>
 <dt class="sig sig-object py" id="pcapkit.protocols.application.dns.data.CAA">
 <span class="property"><span class="k"><span class="pre">class</span></span><span class="w"> </span></span><span class="sig-prename descclassname"><span class="pre">pcapkit.protocols.application.dns.data.</span></span><span class="sig-name descname"><span class="pre">CAA</span></span><span class="sig-paren">(</span><em class="sig-param"><span class="n"><span class="pre">flags</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">critical</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">tag</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">value</span></span></em><span class="sig-paren">)</span><a class="reference internal" href="../../../_modules/pcapkit/protocols/application/dns/data.html#CAA"><span class="viewcode-link"><span class="pre">[source]</span></span></a><a class="headerlink" href="#pcapkit.protocols.application.dns.data.CAA" title="Link to this definition">¶</a></dt>
 <dd><p>Bases: <a class="reference internal" href="#pcapkit.protocols.application.dns.data.RData" title="pcapkit.protocols.application.dns.data.RData"><code class="xref py py-class docutils literal notranslate"><span class="pre">RData</span></code></a></p>
-<p>Data model for the <code class="docutils literal notranslate"><span class="pre">CAA</span></code> RDATA (<span class="target" id="index-50"></span><a class="rfc reference external" href="https://datatracker.ietf.org/doc/html/rfc8659.html#section-4.1"><strong>RFC 8659 Section 4.1</strong></a>).</p>
+<p>Data model for the <code class="docutils literal notranslate"><span class="pre">CAA</span></code> RDATA (<span class="target" id="index-60"></span><a class="rfc reference external" href="https://datatracker.ietf.org/doc/html/rfc8659.html#section-4.1"><strong>RFC 8659 Section 4.1</strong></a>).</p>
 <dl class="py attribute">
 <dt class="sig sig-object py" id="pcapkit.protocols.application.dns.data.CAA.flags">
 <span class="sig-name descname"><span class="pre">flags</span></span><span class="property"><span class="p"><span class="pre">:</span></span><span class="w"> </span><a class="reference external" href="https://docs.python.org/3/builtins/functions.html#int" title="(in Python v3.15)"><span class="pre">int</span></a></span><a class="headerlink" href="#pcapkit.protocols.application.dns.data.CAA.flags" title="Link to this definition">¶</a></dt>
@@ -3040,7 +3215,7 @@ carries, its fields named as its specification names them.</p>
 <dt class="sig sig-object py" id="pcapkit.protocols.application.dns.data.ClientSubnet">
 <span class="property"><span class="k"><span class="pre">class</span></span><span class="w"> </span></span><span class="sig-prename descclassname"><span class="pre">pcapkit.protocols.application.dns.data.</span></span><span class="sig-name descname"><span class="pre">ClientSubnet</span></span><span class="sig-paren">(</span><em class="sig-param"><span class="n"><span class="pre">family</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">source_prefix</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">scope_prefix</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">address</span></span></em><span class="sig-paren">)</span><a class="reference internal" href="../../../_modules/pcapkit/protocols/application/dns/data.html#ClientSubnet"><span class="viewcode-link"><span class="pre">[source]</span></span></a><a class="headerlink" href="#pcapkit.protocols.application.dns.data.ClientSubnet" title="Link to this definition">¶</a></dt>
 <dd><p>Bases: <a class="reference internal" href="#pcapkit.protocols.application.dns.data.OptionData" title="pcapkit.protocols.application.dns.data.OptionData"><code class="xref py py-class docutils literal notranslate"><span class="pre">OptionData</span></code></a></p>
-<p>Data model for the <code class="docutils literal notranslate"><span class="pre">edns-client-subnet</span></code> option (<span class="target" id="index-51"></span><a class="rfc reference external" href="https://datatracker.ietf.org/doc/html/rfc7871.html#section-6"><strong>RFC 7871 Section 6</strong></a>).</p>
+<p>Data model for the <code class="docutils literal notranslate"><span class="pre">edns-client-subnet</span></code> option (<span class="target" id="index-61"></span><a class="rfc reference external" href="https://datatracker.ietf.org/doc/html/rfc7871.html#section-6"><strong>RFC 7871 Section 6</strong></a>).</p>
 <dl class="py attribute">
 <dt class="sig sig-object py" id="pcapkit.protocols.application.dns.data.ClientSubnet.family">
 <span class="sig-name descname"><span class="pre">family</span></span><span class="property"><span class="p"><span class="pre">:</span></span><span class="w"> </span><a class="reference external" href="https://docs.python.org/3/builtins/functions.html#int" title="(in Python v3.15)"><span class="pre">int</span></a></span><a class="headerlink" href="#pcapkit.protocols.application.dns.data.ClientSubnet.family" title="Link to this definition">¶</a></dt>
@@ -3071,7 +3246,7 @@ carries, its fields named as its specification names them.</p>
 <dt class="sig sig-object py" id="pcapkit.protocols.application.dns.data.Cookie">
 <span class="property"><span class="k"><span class="pre">class</span></span><span class="w"> </span></span><span class="sig-prename descclassname"><span class="pre">pcapkit.protocols.application.dns.data.</span></span><span class="sig-name descname"><span class="pre">Cookie</span></span><span class="sig-paren">(</span><em class="sig-param"><span class="n"><span class="pre">client</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">server</span></span></em><span class="sig-paren">)</span><a class="reference internal" href="../../../_modules/pcapkit/protocols/application/dns/data.html#Cookie"><span class="viewcode-link"><span class="pre">[source]</span></span></a><a class="headerlink" href="#pcapkit.protocols.application.dns.data.Cookie" title="Link to this definition">¶</a></dt>
 <dd><p>Bases: <a class="reference internal" href="#pcapkit.protocols.application.dns.data.OptionData" title="pcapkit.protocols.application.dns.data.OptionData"><code class="xref py py-class docutils literal notranslate"><span class="pre">OptionData</span></code></a></p>
-<p>Data model for the <code class="docutils literal notranslate"><span class="pre">COOKIE</span></code> option (<span class="target" id="index-52"></span><a class="rfc reference external" href="https://datatracker.ietf.org/doc/html/rfc7873.html#section-4"><strong>RFC 7873 Section 4</strong></a>).</p>
+<p>Data model for the <code class="docutils literal notranslate"><span class="pre">COOKIE</span></code> option (<span class="target" id="index-62"></span><a class="rfc reference external" href="https://datatracker.ietf.org/doc/html/rfc7873.html#section-4"><strong>RFC 7873 Section 4</strong></a>).</p>
 <dl class="py attribute">
 <dt class="sig sig-object py" id="pcapkit.protocols.application.dns.data.Cookie.client">
 <span class="sig-name descname"><span class="pre">client</span></span><span class="property"><span class="p"><span class="pre">:</span></span><span class="w"> </span><a class="reference external" href="https://docs.python.org/3/builtins/stdtypes.html#bytes" title="(in Python v3.15)"><span class="pre">bytes</span></a></span><a class="headerlink" href="#pcapkit.protocols.application.dns.data.Cookie.client" title="Link to this definition">¶</a></dt>
@@ -3090,7 +3265,7 @@ carries, its fields named as its specification names them.</p>
 <dt class="sig sig-object py" id="pcapkit.protocols.application.dns.data.TCPKeepalive">
 <span class="property"><span class="k"><span class="pre">class</span></span><span class="w"> </span></span><span class="sig-prename descclassname"><span class="pre">pcapkit.protocols.application.dns.data.</span></span><span class="sig-name descname"><span class="pre">TCPKeepalive</span></span><span class="sig-paren">(</span><em class="sig-param"><span class="n"><span class="pre">timeout</span></span></em><span class="sig-paren">)</span><a class="reference internal" href="../../../_modules/pcapkit/protocols/application/dns/data.html#TCPKeepalive"><span class="viewcode-link"><span class="pre">[source]</span></span></a><a class="headerlink" href="#pcapkit.protocols.application.dns.data.TCPKeepalive" title="Link to this definition">¶</a></dt>
 <dd><p>Bases: <a class="reference internal" href="#pcapkit.protocols.application.dns.data.OptionData" title="pcapkit.protocols.application.dns.data.OptionData"><code class="xref py py-class docutils literal notranslate"><span class="pre">OptionData</span></code></a></p>
-<p>Data model for the <code class="docutils literal notranslate"><span class="pre">edns-tcp-keepalive</span></code> option (<span class="target" id="index-53"></span><a class="rfc reference external" href="https://datatracker.ietf.org/doc/html/rfc7828.html#section-3.1"><strong>RFC 7828 Section 3.1</strong></a>).</p>
+<p>Data model for the <code class="docutils literal notranslate"><span class="pre">edns-tcp-keepalive</span></code> option (<span class="target" id="index-63"></span><a class="rfc reference external" href="https://datatracker.ietf.org/doc/html/rfc7828.html#section-3.1"><strong>RFC 7828 Section 3.1</strong></a>).</p>
 <dl class="py attribute">
 <dt class="sig sig-object py" id="pcapkit.protocols.application.dns.data.TCPKeepalive.timeout">
 <span class="sig-name descname"><span class="pre">timeout</span></span><span class="property"><span class="p"><span class="pre">:</span></span><span class="w"> </span><a class="reference external" href="https://docs.python.org/3/builtins/functions.html#int" title="(in Python v3.15)"><span class="pre">int</span></a><span class="w"> </span><span class="p"><span class="pre">|</span></span><span class="w"> </span><a class="reference external" href="https://docs.python.org/3/builtins/constants.html#None" title="(in Python v3.15)"><span class="pre">None</span></a></span><a class="headerlink" href="#pcapkit.protocols.application.dns.data.TCPKeepalive.timeout" title="Link to this definition">¶</a></dt>
@@ -3103,7 +3278,7 @@ carries, its fields named as its specification names them.</p>
 <dt class="sig sig-object py" id="pcapkit.protocols.application.dns.data.ExtendedError">
 <span class="property"><span class="k"><span class="pre">class</span></span><span class="w"> </span></span><span class="sig-prename descclassname"><span class="pre">pcapkit.protocols.application.dns.data.</span></span><span class="sig-name descname"><span class="pre">ExtendedError</span></span><span class="sig-paren">(</span><em class="sig-param"><span class="n"><span class="pre">info_code</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">extra_text</span></span></em><span class="sig-paren">)</span><a class="reference internal" href="../../../_modules/pcapkit/protocols/application/dns/data.html#ExtendedError"><span class="viewcode-link"><span class="pre">[source]</span></span></a><a class="headerlink" href="#pcapkit.protocols.application.dns.data.ExtendedError" title="Link to this definition">¶</a></dt>
 <dd><p>Bases: <a class="reference internal" href="#pcapkit.protocols.application.dns.data.OptionData" title="pcapkit.protocols.application.dns.data.OptionData"><code class="xref py py-class docutils literal notranslate"><span class="pre">OptionData</span></code></a></p>
-<p>Data model for the <code class="docutils literal notranslate"><span class="pre">Extended</span> <span class="pre">DNS</span> <span class="pre">Error</span></code> option (<span class="target" id="index-54"></span><a class="rfc reference external" href="https://datatracker.ietf.org/doc/html/rfc8914.html#section-2"><strong>RFC 8914 Section 2</strong></a>).</p>
+<p>Data model for the <code class="docutils literal notranslate"><span class="pre">Extended</span> <span class="pre">DNS</span> <span class="pre">Error</span></code> option (<span class="target" id="index-64"></span><a class="rfc reference external" href="https://datatracker.ietf.org/doc/html/rfc8914.html#section-2"><strong>RFC 8914 Section 2</strong></a>).</p>
 <dl class="py attribute">
 <dt class="sig sig-object py" id="pcapkit.protocols.application.dns.data.ExtendedError.info_code">
 <span class="sig-name descname"><span class="pre">info_code</span></span><span class="property"><span class="p"><span class="pre">:</span></span><span class="w"> </span><a class="reference external" href="https://docs.python.org/3/builtins/functions.html#int" title="(in Python v3.15)"><span class="pre">int</span></a></span><a class="headerlink" href="#pcapkit.protocols.application.dns.data.ExtendedError.info_code" title="Link to this definition">¶</a></dt>
@@ -3127,7 +3302,7 @@ carries, its fields named as its specification names them.</p>
 <dl class="py data">
 <dt class="sig sig-object py" id="pcapkit.protocols.application.dns.const.HEADER_LENGTH">
 <span class="sig-prename descclassname"><span class="pre">pcapkit.protocols.application.dns.const.</span></span><span class="sig-name descname"><span class="pre">HEADER_LENGTH</span></span><span class="property"><span class="w"> </span><span class="p"><span class="pre">=</span></span><span class="w"> </span><span class="pre">12</span></span><a class="headerlink" href="#pcapkit.protocols.application.dns.const.HEADER_LENGTH" title="Link to this definition">¶</a></dt>
-<dd><p>Length of the fixed header, before the sections (<span class="target" id="index-55"></span><a class="rfc reference external" href="https://datatracker.ietf.org/doc/html/rfc1035.html#section-4.1.1"><strong>RFC 1035 Section 4.1.1</strong></a>).</p>
+<dd><p>Length of the fixed header, before the sections (<span class="target" id="index-65"></span><a class="rfc reference external" href="https://datatracker.ietf.org/doc/html/rfc1035.html#section-4.1.1"><strong>RFC 1035 Section 4.1.1</strong></a>).</p>
 </dd></dl>
 
 </section>
@@ -3148,14 +3323,14 @@ carries, its fields named as its specification names them.</p>
               </div>
               <svg class="furo-related-icon"><use href="#svg-arrow-right"></use></svg>
             </a>
-          <a class="prev-page" href="application.html">
+          <a class="prev-page" href="dhcpv4.html">
               <svg class="furo-related-icon"><use href="#svg-arrow-right"></use></svg>
               <div class="page-info">
                 <div class="context">
                   <span>Previous</span>
                 </div>
                 
-                <div class="title">Application Layer Base Protocol</div>
+                <div class="title">DHCPv4 - Dynamic Host Configuration Protocol</div>
                 
               </div>
             </a>
@@ -3191,6 +3366,7 @@ carries, its fields named as its specification names them.</p>
             <ul>
 <li><a class="reference internal" href="#">DNS - Domain Name System</a><ul>
 <li><a class="reference internal" href="#auxiliary-functions">Auxiliary Functions</a><ul>
+<li><a class="reference internal" href="#mimic-mode">Mimic Mode</a></li>
 <li><a class="reference internal" href="#module-pcapkit.protocols.application.dns.schema">Header Schemas</a></li>
 </ul>
 </li>
@@ -3215,7 +3391,7 @@ carries, its fields named as its specification names them.</p>
       
     </aside>
   </div>
-</div><script src="../../../_static/documentation_options.js?v=95d4f781"></script>
+</div><script src="../../../_static/documentation_options.js?v=8324f129"></script>
     <script src="../../../_static/doctools.js?v=fd6eb6e6"></script>
     <script src="../../../_static/sphinx_highlight.js?v=6ffebe34"></script>
     <script src="../../../_static/scripts/furo.js?v=46bd48cc"></script>

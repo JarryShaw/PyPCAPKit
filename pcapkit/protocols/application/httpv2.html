@@ -202,11 +202,11 @@
   <span class="sidebar-brand-text">PyPCAPKit</span>
   
 </a><nav class="sidebar-versions" aria-label="Documentation versions">
-  <p>Version <strong>1.9.1.post1 (stable)</strong></p>
+  <p>Version <strong>1.10.0 (stable)</strong></p>
   <ul>
     <li><span aria-current="page">stable</span></li>
     <li><a href="https://pypcapkit.jarryshaw.me/en/latest/pcapkit/protocols/application/httpv2.html">latest (develop)</a></li>
-    <li><a href="https://pypcapkit.jarryshaw.me/en/v1.9.1.post1/pcapkit/protocols/application/httpv2.html">v1.9.1.post1</a></li>
+    <li><a href="https://pypcapkit.jarryshaw.me/en/v1.10.0/pcapkit/protocols/application/httpv2.html">v1.10.0</a></li>
     <li><a href="../../../changelog.html">all releases</a></li>
   </ul>
   <p class="sidebar-versions-note">latest and each release are on Read the Docs</p>
@@ -258,6 +258,8 @@
 <li class="toctree-l3 has-children"><a class="reference internal" href="../../foundation/traceflow/index.html">Flow Tracing</a><input aria-label="Toggle navigation of Flow Tracing" class="toctree-checkbox" id="toctree-checkbox-8" name="toctree-checkbox-8" role="switch" type="checkbox"/><label for="toctree-checkbox-8"><span class="icon"><svg><use href="#svg-arrow-right"></use></svg></span></label><ul>
 <li class="toctree-l4"><a class="reference internal" href="../../foundation/traceflow/traceflow.html">Flow Tracing Base Class</a></li>
 <li class="toctree-l4"><a class="reference internal" href="../../foundation/traceflow/tcp.html">Follow TCP Stream</a></li>
+<li class="toctree-l4"><a class="reference internal" href="../../foundation/traceflow/udp.html">Follow UDP Streams</a></li>
+<li class="toctree-l4"><a class="reference internal" href="../../foundation/traceflow/ip.html">Follow IP Conversations</a></li>
 </ul>
 </li>
 <li class="toctree-l3"><a class="reference internal" href="../../foundation/registry.html">Registry Management</a></li>
@@ -326,6 +328,9 @@
 </li>
 <li class="toctree-l3 current has-children"><a class="reference internal" href="index.html">Application Layer</a><input aria-label="Toggle navigation of Application Layer" checked="" class="toctree-checkbox" id="toctree-checkbox-13" name="toctree-checkbox-13" role="switch" type="checkbox"/><label for="toctree-checkbox-13"><span class="icon"><svg><use href="#svg-arrow-right"></use></svg></span></label><ul class="current">
 <li class="toctree-l4"><a class="reference internal" href="application.html">Application Layer Base Protocol</a></li>
+<li class="toctree-l4"><a class="reference internal" href="dhcp.html">DHCP - Dynamic Host Configuration Protocol</a></li>
+<li class="toctree-l4"><a class="reference internal" href="bootp.html">BOOTP - Bootstrap Protocol</a></li>
+<li class="toctree-l4"><a class="reference internal" href="dhcpv4.html">DHCPv4 - Dynamic Host Configuration Protocol</a></li>
 <li class="toctree-l4"><a class="reference internal" href="dns.html">DNS - Domain Name System</a></li>
 <li class="toctree-l4"><a class="reference internal" href="http.html">HTTP - Hypertext Transfer Protocol</a></li>
 <li class="toctree-l4"><a class="reference internal" href="httpv1.html">HTTP/1.* - Hypertext Transfer Protocol</a></li>
@@ -337,8 +342,10 @@
 <li class="toctree-l4"><a class="reference internal" href="ospfv1.html">OSPFv1 - Open Shortest Path First Version 1</a></li>
 <li class="toctree-l4"><a class="reference internal" href="ospfv2.html">OSPFv2 - Open Shortest Path First Version 2</a></li>
 <li class="toctree-l4"><a class="reference internal" href="ospfv3.html">OSPFv3 - Open Shortest Path First Version 3</a></li>
+<li class="toctree-l4"><a class="reference internal" href="pop3.html">POP3 - Post Office Protocol - Version 3</a></li>
 <li class="toctree-l4"><a class="reference internal" href="rarp.html">RARP - Reverse Address Resolution Protocol</a></li>
 <li class="toctree-l4"><a class="reference internal" href="drarp.html">DRARP - Dynamic Reverse Address Resolution Protocol</a></li>
+<li class="toctree-l4"><a class="reference internal" href="smtp.html">SMTP - Simple Mail Transfer Protocol</a></li>
 <li class="toctree-l4"><a class="reference internal" href="ssl.html">SSL - Secure Sockets Layer</a></li>
 <li class="toctree-l4"><a class="reference internal" href="sslv2.html">SSLv2 - Secure Sockets Layer Version 2</a></li>
 <li class="toctree-l4"><a class="reference internal" href="tls.html">TLS/SSL - Transport Layer Security</a></li>
@@ -368,7 +375,9 @@
 <li class="toctree-l3"><a class="reference internal" href="../../utilities/chardet.html">Character Set Detection</a></li>
 <li class="toctree-l3"><a class="reference internal" href="../../utilities/datetime.html">Timestamp Conversion</a></li>
 <li class="toctree-l3"><a class="reference internal" href="../../utilities/seqnum.html">Sequence Number Arithmetic</a></li>
+<li class="toctree-l3"><a class="reference internal" href="../../utilities/lines.html">Text Protocol Lines</a></li>
 <li class="toctree-l3"><a class="reference internal" href="../../utilities/pickle.html">Pickle Reductions</a></li>
+<li class="toctree-l3"><a class="reference internal" href="../../utilities/conformance.html">Format and Value Rules</a></li>
 <li class="toctree-l3"><a class="reference internal" href="../../utilities/contextvars.html">Shared Context Variables</a></li>
 <li class="toctree-l3"><a class="reference internal" href="../../utilities/importlib.html">Lazy Imports</a></li>
 <li class="toctree-l3"><a class="reference internal" href="../../utilities/inspect.html">Abstract Classes</a></li>
@@ -408,7 +417,9 @@
 <li class="toctree-l3"><a class="reference internal" href="../../corekit/registry.html">Registry Helpers</a></li>
 <li class="toctree-l3 has-children"><a class="reference internal" href="../../corekit/schema/index.html">Schema Helpers</a><input aria-label="Toggle navigation of Schema Helpers" class="toctree-checkbox" id="toctree-checkbox-20" name="toctree-checkbox-20" role="switch" type="checkbox"/><label for="toctree-checkbox-20"><span class="icon"><svg><use href="#svg-arrow-right"></use></svg></span></label><ul>
 <li class="toctree-l4"><a class="reference internal" href="../../corekit/schema/byteorder.html">Byte-Order Helpers</a></li>
+<li class="toctree-l4"><a class="reference internal" href="../../corekit/schema/declared_length.html">Options Read by Their Length</a></li>
 <li class="toctree-l4"><a class="reference internal" href="../../corekit/schema/domain_name.html">Domain Name Codec</a></li>
+<li class="toctree-l4"><a class="reference internal" href="../../corekit/schema/entries.html">Whole List Entries</a></li>
 <li class="toctree-l4"><a class="reference internal" href="../../corekit/schema/ext_len.html">Extension-Header Length</a></li>
 <li class="toctree-l4"><a class="reference internal" href="../../corekit/schema/ipaddress.html">IP Address Conversion</a></li>
 <li class="toctree-l4"><a class="reference internal" href="../../corekit/schema/jumbogram.html">Jumbo Payload Lookup</a></li>
@@ -455,12 +466,15 @@
 <li class="toctree-l3"><a class="reference internal" href="../../const/dccp.html"><code class="xref py py-class docutils literal notranslate"><span class="pre">DCCP</span></code> Constant Enumerations</a></li>
 <li class="toctree-l3"><a class="reference internal" href="../../const/sctp.html"><code class="xref py py-class docutils literal notranslate"><span class="pre">SCTP</span></code> Constant Enumerations</a></li>
 <li class="toctree-l3"><a class="reference internal" href="../../const/tcp.html"><code class="xref py py-class docutils literal notranslate"><span class="pre">TCP</span></code> Constant Enumerations</a></li>
+<li class="toctree-l3"><a class="reference internal" href="../../const/dhcp.html"><code class="xref py py-class docutils literal notranslate"><span class="pre">DHCP</span></code> Constant Enumerations</a></li>
 <li class="toctree-l3"><a class="reference internal" href="../../const/dns.html"><code class="xref py py-class docutils literal notranslate"><span class="pre">DNS</span></code> Constant Enumerations</a></li>
 <li class="toctree-l3"><a class="reference internal" href="../../const/ftp.html"><code class="xref py py-class docutils literal notranslate"><span class="pre">FTP</span></code> Constant Enumerations</a></li>
 <li class="toctree-l3"><a class="reference internal" href="../../const/http.html"><code class="xref py py-class docutils literal notranslate"><span class="pre">HTTP</span></code> Constant Enumerations</a></li>
 <li class="toctree-l3"><a class="reference internal" href="../../const/ngap.html"><code class="xref py py-class docutils literal notranslate"><span class="pre">NGAP</span></code> Constant Enumerations</a></li>
 <li class="toctree-l3"><a class="reference internal" href="../../const/ospf.html"><code class="xref py py-class docutils literal notranslate"><span class="pre">OSPF</span></code> Constant Enumerations</a></li>
 <li class="toctree-l3"><a class="reference internal" href="../../const/ospfv1.html"><code class="xref py py-class docutils literal notranslate"><span class="pre">OSPFv1</span></code> Constant Enumerations</a></li>
+<li class="toctree-l3"><a class="reference internal" href="../../const/pop3.html"><code class="xref py py-class docutils literal notranslate"><span class="pre">POP3</span></code> Constant Enumerations</a></li>
+<li class="toctree-l3"><a class="reference internal" href="../../const/smtp.html"><code class="xref py py-class docutils literal notranslate"><span class="pre">SMTP</span></code> Constant Enumerations</a></li>
 <li class="toctree-l3"><a class="reference internal" href="../../const/sslv2.html"><code class="xref py py-class docutils literal notranslate"><span class="pre">SSLv2</span></code> Constant Enumerations</a></li>
 <li class="toctree-l3"><a class="reference internal" href="../../const/stp.html"><code class="xref py py-class docutils literal notranslate"><span class="pre">STP</span></code> Constant Enumerations</a></li>
 <li class="toctree-l3"><a class="reference internal" href="../../const/tls.html"><code class="xref py py-class docutils literal notranslate"><span class="pre">SSL</span></code> Constant Enumerations</a></li>
@@ -491,12 +505,15 @@
 <li class="toctree-l3"><a class="reference internal" href="../../vendor/dccp.html"><code class="xref py py-class docutils literal notranslate"><span class="pre">DCCP</span></code> Vendor Crawlers</a></li>
 <li class="toctree-l3"><a class="reference internal" href="../../vendor/sctp.html"><code class="xref py py-class docutils literal notranslate"><span class="pre">SCTP</span></code> Vendor Crawlers</a></li>
 <li class="toctree-l3"><a class="reference internal" href="../../vendor/tcp.html"><code class="xref py py-class docutils literal notranslate"><span class="pre">TCP</span></code> Vendor Crawlers</a></li>
+<li class="toctree-l3"><a class="reference internal" href="../../vendor/dhcp.html"><code class="xref py py-class docutils literal notranslate"><span class="pre">DHCP</span></code> Vendor Crawlers</a></li>
 <li class="toctree-l3"><a class="reference internal" href="../../vendor/dns.html"><code class="xref py py-class docutils literal notranslate"><span class="pre">DNS</span></code> Vendor Crawlers</a></li>
 <li class="toctree-l3"><a class="reference internal" href="../../vendor/ftp.html"><code class="xref py py-class docutils literal notranslate"><span class="pre">FTP</span></code> Vendor Crawlers</a></li>
 <li class="toctree-l3"><a class="reference internal" href="../../vendor/http.html"><code class="xref py py-class docutils literal notranslate"><span class="pre">HTTP</span></code> Vendor Crawler</a></li>
 <li class="toctree-l3"><a class="reference internal" href="../../vendor/ngap.html"><code class="xref py py-class docutils literal notranslate"><span class="pre">NGAP</span></code> Vendor Crawlers</a></li>
 <li class="toctree-l3"><a class="reference internal" href="../../vendor/ospf.html"><code class="xref py py-class docutils literal notranslate"><span class="pre">OSPF</span></code> Vendor Crawlers</a></li>
 <li class="toctree-l3"><a class="reference internal" href="../../vendor/ospfv1.html"><code class="xref py py-class docutils literal notranslate"><span class="pre">OSPFv1</span></code> Vendor Crawlers</a></li>
+<li class="toctree-l3"><a class="reference internal" href="../../vendor/pop3.html"><code class="xref py py-class docutils literal notranslate"><span class="pre">POP3</span></code> Vendor Crawlers</a></li>
+<li class="toctree-l3"><a class="reference internal" href="../../vendor/smtp.html"><code class="xref py py-class docutils literal notranslate"><span class="pre">SMTP</span></code> Vendor Crawlers</a></li>
 <li class="toctree-l3"><a class="reference internal" href="../../vendor/sslv2.html"><code class="xref py py-class docutils literal notranslate"><span class="pre">SSLv2</span></code> Vendor Crawlers</a></li>
 <li class="toctree-l3"><a class="reference internal" href="../../vendor/stp.html"><code class="xref py py-class docutils literal notranslate"><span class="pre">STP</span></code> Vendor Crawlers</a></li>
 <li class="toctree-l3"><a class="reference internal" href="../../vendor/tls.html"><code class="xref py py-class docutils literal notranslate"><span class="pre">SSL</span></code> Vendor Crawlers</a></li>
@@ -513,6 +530,7 @@
 <li class="toctree-l1"><a class="reference internal" href="../../../demo.html">How to …</a></li>
 <li class="toctree-l1"><a class="reference internal" href="../../../glossary.html">Glossary</a></li>
 <li class="toctree-l1 has-children"><a class="reference internal" href="../../../changelog.html">Changelog</a><input aria-label="Toggle navigation of Changelog" class="toctree-checkbox" id="toctree-checkbox-25" name="toctree-checkbox-25" role="switch" type="checkbox"/><label for="toctree-checkbox-25"><span class="icon"><svg><use href="#svg-arrow-right"></use></svg></span></label><ul>
+<li class="toctree-l2"><a class="reference internal" href="../../../changelog/1.10.0.html">1.10.0 – 2026-12-11</a></li>
 <li class="toctree-l2"><a class="reference internal" href="../../../changelog/1.9.1.html">1.9.1 – 2026-11-28</a></li>
 <li class="toctree-l2"><a class="reference internal" href="../../../changelog/1.9.0.html">1.9.0 – 2026-11-28</a></li>
 <li class="toctree-l2"><a class="reference internal" href="../../../changelog/1.8.1.html">1.8.1 – 2026-11-27</a></li>
@@ -580,6 +598,7 @@
 <li class="toctree-l2"><a class="reference internal" href="../../../contributing/conventions/reassembly-integration.html">Reassembly Integration</a></li>
 <li class="toctree-l2"><a class="reference internal" href="../../../contributing/conventions/const-vendor-pairing.html">Const-Vendor Pairing</a></li>
 <li class="toctree-l2"><a class="reference internal" href="../../../contributing/conventions/public-signatures.html">Public Signatures</a></li>
+<li class="toctree-l2"><a class="reference internal" href="../../../contributing/conventions/rfc-conformance.html">RFC Conformance</a></li>
 </ul>
 </li>
 <li class="toctree-l1"><a class="reference internal" href="../../../contributing/releasing.html">Release Process</a></li>
@@ -813,6 +832,14 @@ unregistered code does; any other value is a <code class="docutils literal notra
 pair of callables.</p>
 </dd></dl>
 
+<dl class="py attribute">
+<dt class="sig sig-object py" id="pcapkit.protocols.application.httpv2.protocol.HTTPv2._mimic">
+<span class="sig-name descname"><span class="pre">_mimic</span></span><span class="property"><span class="p"><span class="pre">:</span></span><span class="w"> </span><a class="reference external" href="https://docs.python.org/3/builtins/stdtypes.html#dict" title="(in Python v3.15)"><span class="pre">dict</span></a><span class="p"><span class="pre">[</span></span><a class="reference external" href="https://docs.python.org/3/builtins/stdtypes.html#str" title="(in Python v3.15)"><span class="pre">str</span></a><span class="p"><span class="pre">,</span></span><span class="w"> </span><a class="reference external" href="https://docs.python.org/3/builtins/stdtypes.html#dict" title="(in Python v3.15)"><span class="pre">dict</span></a><span class="p"><span class="pre">[</span></span><a class="reference external" href="https://docs.python.org/3/builtins/stdtypes.html#str" title="(in Python v3.15)"><span class="pre">str</span></a><span class="p"><span class="pre">,</span></span><span class="w"> </span><a class="reference external" href="https://docs.python.org/3/library/typing.html#typing.Any" title="(in Python v3.15)"><span class="pre">Any</span></a><span class="p"><span class="pre">]</span></span><span class="p"><span class="pre">]</span></span></span><a class="headerlink" href="#pcapkit.protocols.application.httpv2.protocol.HTTPv2._mimic" title="Link to this definition">¶</a></dt>
+<dd><p>What each engine does where a frame breaks a rule of <span class="target" id="index-1"></span><a class="rfc reference external" href="https://datatracker.ietf.org/doc/html/rfc9113.html"><strong>RFC 9113</strong></a> this class
+reads past, as <a class="reference internal" href="http.html#pcapkit.protocols.application.http.protocol.HTTP._mimic" title="pcapkit.protocols.application.http.protocol.HTTP._mimic"><code class="xref py py-attr docutils literal notranslate"><span class="pre">HTTP._mimic</span></code></a> describes and
+<a class="reference internal" href="#mimic-mode-httpv2"><span class="std std-ref">Mimic Mode</span></a> lists (<a class="extlink-issue reference external" href="https://github.com/JarryShaw/PyPCAPKit/issues/3273">#3273</a>).</p>
+</dd></dl>
+
 <p class="rubric">Properties</p>
 <dl class="py property">
 <dt class="sig sig-object py" id="pcapkit.protocols.application.httpv2.protocol.HTTPv2.alias">
@@ -884,7 +911,7 @@ would report an exhausted stream as a malformed packet. A
 <em>non-zero</em> short buffer is malformed either way, so it is rejected
 here whether or not <code class="docutils literal notranslate"><span class="pre">length</span></code> was given.</p>
 <p>A payload opening with the HTTP/2 connection preface
-(<span class="target" id="index-1"></span><a class="rfc reference external" href="https://datatracker.ietf.org/doc/html/rfc9113.html#section-3.4"><strong>RFC 9113 Section 3.4</strong></a>) has the frame parsed from the octets after
+(<span class="target" id="index-2"></span><a class="rfc reference external" href="https://datatracker.ietf.org/doc/html/rfc9113.html#section-3.4"><strong>RFC 9113 Section 3.4</strong></a>) has the frame parsed from the octets after
 it, as <a class="reference internal" href="http.html#pcapkit.protocols.application.http.protocol.HTTP._guess_version" title="pcapkit.protocols.application.http.protocol.HTTP._guess_version"><code class="xref py py-meth docutils literal notranslate"><span class="pre">HTTP._guess_version</span></code></a> parses it,
 since a dispatched payload reaches this class rather than that one
 (<a class="extlink-issue reference external" href="https://github.com/JarryShaw/PyPCAPKit/issues/2524">#2524</a>); the preface counts towards <a class="reference internal" href="#pcapkit.protocols.application.httpv2.protocol.HTTPv2.length" title="pcapkit.protocols.application.httpv2.protocol.HTTPv2.length"><code class="xref py py-attr docutils literal notranslate"><span class="pre">length</span></code></a>. A
@@ -897,7 +924,7 @@ holds one frame per packet and has no form for a frameless segment.</p>
 <dt class="sig sig-object py" id="pcapkit.protocols.application.httpv2.protocol.HTTPv2.read">
 <span class="sig-name descname"><span class="pre">read</span></span><span class="sig-paren">(</span><em class="sig-param"><span class="n"><span class="pre">length</span></span><span class="o"><span class="pre">=</span></span><span class="default_value"><span class="pre">None</span></span></em>, <em class="sig-param"><span class="o"><span class="pre">**</span></span><span class="n"><span class="pre">kwargs</span></span></em><span class="sig-paren">)</span><a class="reference internal" href="../../../_modules/pcapkit/protocols/application/httpv2/protocol.html#HTTPv2.read"><span class="viewcode-link"><span class="pre">[source]</span></span></a><a class="headerlink" href="#pcapkit.protocols.application.httpv2.protocol.HTTPv2.read" title="Link to this definition">¶</a></dt>
 <dd><p>Read Hypertext Transfer Protocol (HTTP/2).</p>
-<p>Structure of HTTP/2 packet [<span class="target" id="index-2"></span><a class="rfc reference external" href="https://datatracker.ietf.org/doc/html/rfc7540.html"><strong>RFC 7540</strong></a>]:</p>
+<p>Structure of HTTP/2 packet [<span class="target" id="index-3"></span><a class="rfc reference external" href="https://datatracker.ietf.org/doc/html/rfc7540.html"><strong>RFC 7540</strong></a>]:</p>
 <div class="highlight-text notranslate"><div class="highlight"><pre><span></span>+-----------------------------------------------+
 |                 Length (24)                   |
 +---------------+---------------+---------------+
@@ -920,12 +947,25 @@ holds one frame per packet and has no form for a frameless segment.</p>
 <dd class="field-even"><p><span class="sphinx_autodoc_typehints-type"><a class="reference internal" href="#pcapkit.protocols.application.httpv2.data.HTTPv2" title="pcapkit.protocols.application.httpv2.data.HTTPv2"><code class="xref py py-class docutils literal notranslate"><span class="pre">HTTPv2</span></code></a></span></p>
 </dd>
 <dt class="field-odd">Returns<span class="colon">:</span></dt>
-<dd class="field-odd"><p>Parsed packet data.</p>
+<dd class="field-odd"><p>Parsed packet data, holding as <code class="docutils literal notranslate"><span class="pre">__remainder__</span></code> any octets the
+frame’s Length declares past its fields.</p>
 </dd>
 <dt class="field-even">Raises<span class="colon">:</span></dt>
-<dd class="field-even"><p><a class="reference internal" href="../../utilities/exceptions.html#pcapkit.utilities.exceptions.ProtocolError" title="pcapkit.utilities.exceptions.ProtocolError"><strong>ProtocolError</strong></a> – If the packet is malformed.</p>
+<dd class="field-even"><p><a class="reference internal" href="../../utilities/exceptions.html#pcapkit.utilities.exceptions.ProtocolError" title="pcapkit.utilities.exceptions.ProtocolError"><strong>ProtocolError</strong></a> – If the packet is malformed, or where
+    <a class="reference internal" href="../../utilities/conformance.html#pcapkit.utilities.conformance.nonconforming" title="pcapkit.utilities.conformance.nonconforming"><code class="xref py py-func docutils literal notranslate"><span class="pre">nonconforming()</span></code></a> refuses a
+    frame that breaks a rule of <span class="target" id="index-4"></span><a class="rfc reference external" href="https://datatracker.ietf.org/doc/html/rfc9113.html"><strong>RFC 9113</strong></a>, as on a construction.</p>
+</dd>
+<dt class="field-odd">Warns<span class="colon">:</span></dt>
+<dd class="field-odd"><p><a class="reference internal" href="../../utilities/warnings.html#pcapkit.utilities.warnings.ProtocolWarning" title="pcapkit.utilities.warnings.ProtocolWarning"><code class="xref py py-exc docutils literal notranslate"><span class="pre">ProtocolWarning</span></code></a> – If a frame breaks such a rule on a parse or a
+rebuild: here, a frame on a stream its type is not sent on
+(<span class="target" id="index-5"></span><a class="rfc reference external" href="https://datatracker.ietf.org/doc/html/rfc9113.html#section-6"><strong>RFC 9113 Section 6</strong></a>); the frame readers check the rest.</p>
 </dd>
 </dl>
+<div class="versionchanged">
+<p><span class="versionmodified changed">Changed in version 1.10.0: </span>A frame that breaks a format or value rule of <span class="target" id="index-6"></span><a class="rfc reference external" href="https://datatracker.ietf.org/doc/html/rfc9113.html"><strong>RFC 9113</strong></a> is read
+on and warned of, as is a <code class="docutils literal notranslate"><span class="pre">SETTINGS</span></code> or <code class="docutils literal notranslate"><span class="pre">PING</span></code> frame on a
+stream other than 0, which was refused (<a class="extlink-issue reference external" href="https://github.com/JarryShaw/PyPCAPKit/issues/3273">#3273</a>).</p>
+</div>
 </dd></dl>
 
 <dl class="py method">
@@ -982,7 +1022,7 @@ such a frame could not be built at all (<a class="extlink-issue reference extern
 <dt class="sig sig-object py" id="pcapkit.protocols.application.httpv2.protocol.HTTPv2.id">
 <span class="property"><span class="k"><span class="pre">classmethod</span></span><span class="w"> </span></span><span class="sig-name descname"><span class="pre">id</span></span><span class="sig-paren">(</span><span class="sig-paren">)</span><a class="reference internal" href="../../../_modules/pcapkit/protocols/application/httpv2/protocol.html#HTTPv2.id"><span class="viewcode-link"><span class="pre">[source]</span></span></a><a class="headerlink" href="#pcapkit.protocols.application.httpv2.protocol.HTTPv2.id" title="Link to this definition">¶</a></dt>
 <dd><p>Index ID of the protocol.</p>
-<p><span class="target" id="index-3"></span><a class="rfc reference external" href="https://datatracker.ietf.org/doc/html/rfc9113.html"><strong>RFC 9113</strong></a> names the protocol <code class="docutils literal notranslate"><span class="pre">HTTP/2</span></code>.</p>
+<p><span class="target" id="index-7"></span><a class="rfc reference external" href="https://datatracker.ietf.org/doc/html/rfc9113.html"><strong>RFC 9113</strong></a> names the protocol <code class="docutils literal notranslate"><span class="pre">HTTP/2</span></code>.</p>
 <dl class="field-list simple">
 <dt class="field-odd">Return type<span class="colon">:</span></dt>
 <dd class="field-odd"><p><span class="sphinx_autodoc_typehints-type"><a class="reference external" href="https://docs.python.org/3/builtins/stdtypes.html#tuple" title="(in Python v3.15)"><code class="xref py py-class docutils literal notranslate"><span class="pre">tuple</span></code></a>[<a class="reference external" href="https://docs.python.org/3/library/typing.html#typing.Literal" title="(in Python v3.15)"><code class="xref py py-data docutils literal notranslate"><span class="pre">Literal</span></code></a>[<span class="highlight sphinx_autodoc_typehints-value"><code class="docutils literal notranslate"><span class="s1"><span class="pre">'HTTP/2'</span></span></code></span>]]</span></p>
@@ -1062,7 +1102,7 @@ override can be undone (<a class="extlink-issue reference external" href="https:
 <dt class="sig sig-object py" id="pcapkit.protocols.application.httpv2.protocol.HTTPv2._read_http_data">
 <span class="sig-name descname"><span class="pre">_read_http_data</span></span><span class="sig-paren">(</span><em class="sig-param"><span class="n"><span class="pre">schema</span></span></em>, <em class="sig-param"><span class="keyword-only-separator o"><abbr title="Keyword-only parameters separator (PEP 3102)"><span class="pre">*</span></abbr></span></em>, <em class="sig-param"><span class="n"><span class="pre">header</span></span></em><span class="sig-paren">)</span><a class="reference internal" href="../../../_modules/pcapkit/protocols/application/httpv2/protocol.html#HTTPv2._read_http_data"><span class="viewcode-link"><span class="pre">[source]</span></span></a><a class="headerlink" href="#pcapkit.protocols.application.httpv2.protocol.HTTPv2._read_http_data" title="Link to this definition">¶</a></dt>
 <dd><p>Read HTTP/2 <code class="docutils literal notranslate"><span class="pre">DATA</span></code> frames.</p>
-<p>Structure of HTTP/2 <code class="docutils literal notranslate"><span class="pre">DATA</span></code> frame [<span class="target" id="index-4"></span><a class="rfc reference external" href="https://datatracker.ietf.org/doc/html/rfc7540.html"><strong>RFC 7540</strong></a>]:</p>
+<p>Structure of HTTP/2 <code class="docutils literal notranslate"><span class="pre">DATA</span></code> frame [<span class="target" id="index-8"></span><a class="rfc reference external" href="https://datatracker.ietf.org/doc/html/rfc7540.html"><strong>RFC 7540</strong></a>]:</p>
 <div class="highlight-text notranslate"><div class="highlight"><pre><span></span>+-----------------------------------------------+
 |                 Length (24)                   |
 +---------------+---------------+---------------+
@@ -1091,6 +1131,10 @@ override can be undone (<a class="extlink-issue reference external" href="https:
 <dt class="field-odd">Returns<span class="colon">:</span></dt>
 <dd class="field-odd"><p>Parsed packet data.</p>
 </dd>
+<dt class="field-even">Warns<span class="colon">:</span></dt>
+<dd class="field-even"><p><a class="reference internal" href="../../utilities/warnings.html#pcapkit.utilities.warnings.ProtocolWarning" title="pcapkit.utilities.warnings.ProtocolWarning"><code class="xref py py-exc docutils literal notranslate"><span class="pre">ProtocolWarning</span></code></a> – As <a class="reference internal" href="#pcapkit.protocols.application.httpv2.protocol.HTTPv2._check_padding" title="pcapkit.protocols.application.httpv2.protocol.HTTPv2._check_padding"><code class="xref py py-meth docutils literal notranslate"><span class="pre">_check_padding()</span></code></a> reports a Pad Length past
+the frame, whose padding is then the octets after Pad Length.</p>
+</dd>
 </dl>
 </dd></dl>
 
@@ -1098,7 +1142,7 @@ override can be undone (<a class="extlink-issue reference external" href="https:
 <dt class="sig sig-object py" id="pcapkit.protocols.application.httpv2.protocol.HTTPv2._read_http_headers">
 <span class="sig-name descname"><span class="pre">_read_http_headers</span></span><span class="sig-paren">(</span><em class="sig-param"><span class="n"><span class="pre">schema</span></span></em>, <em class="sig-param"><span class="keyword-only-separator o"><abbr title="Keyword-only parameters separator (PEP 3102)"><span class="pre">*</span></abbr></span></em>, <em class="sig-param"><span class="n"><span class="pre">header</span></span></em><span class="sig-paren">)</span><a class="reference internal" href="../../../_modules/pcapkit/protocols/application/httpv2/protocol.html#HTTPv2._read_http_headers"><span class="viewcode-link"><span class="pre">[source]</span></span></a><a class="headerlink" href="#pcapkit.protocols.application.httpv2.protocol.HTTPv2._read_http_headers" title="Link to this definition">¶</a></dt>
 <dd><p>Read HTTP/2 <code class="docutils literal notranslate"><span class="pre">HEADERS</span></code> frames.</p>
-<p>Structure of HTTP/2 <code class="docutils literal notranslate"><span class="pre">HEADERS</span></code> frame [<span class="target" id="index-5"></span><a class="rfc reference external" href="https://datatracker.ietf.org/doc/html/rfc7540.html"><strong>RFC 7540</strong></a>]:</p>
+<p>Structure of HTTP/2 <code class="docutils literal notranslate"><span class="pre">HEADERS</span></code> frame [<span class="target" id="index-9"></span><a class="rfc reference external" href="https://datatracker.ietf.org/doc/html/rfc7540.html"><strong>RFC 7540</strong></a>]:</p>
 <div class="highlight-text notranslate"><div class="highlight"><pre><span></span>+-----------------------------------------------+
 |                 Length (24)                   |
 +---------------+---------------+---------------+
@@ -1131,6 +1175,11 @@ override can be undone (<a class="extlink-issue reference external" href="https:
 <dt class="field-odd">Returns<span class="colon">:</span></dt>
 <dd class="field-odd"><p>Parsed packet data.</p>
 </dd>
+<dt class="field-even">Warns<span class="colon">:</span></dt>
+<dd class="field-even"><p><a class="reference internal" href="../../utilities/warnings.html#pcapkit.utilities.warnings.ProtocolWarning" title="pcapkit.utilities.warnings.ProtocolWarning"><code class="xref py py-exc docutils literal notranslate"><span class="pre">ProtocolWarning</span></code></a> – As <a class="reference internal" href="#pcapkit.protocols.application.httpv2.protocol.HTTPv2._check_padding" title="pcapkit.protocols.application.httpv2.protocol.HTTPv2._check_padding"><code class="xref py py-meth docutils literal notranslate"><span class="pre">_check_padding()</span></code></a> reports a Pad Length past
+the frame, whose padding is then the octets after its fields, or
+as <a class="reference internal" href="#pcapkit.protocols.application.httpv2.protocol.HTTPv2._check_dependency" title="pcapkit.protocols.application.httpv2.protocol.HTTPv2._check_dependency"><code class="xref py py-meth docutils literal notranslate"><span class="pre">_check_dependency()</span></code></a> a stream depending on itself.</p>
+</dd>
 </dl>
 </dd></dl>
 
@@ -1138,7 +1187,7 @@ override can be undone (<a class="extlink-issue reference external" href="https:
 <dt class="sig sig-object py" id="pcapkit.protocols.application.httpv2.protocol.HTTPv2._read_http_priority">
 <span class="sig-name descname"><span class="pre">_read_http_priority</span></span><span class="sig-paren">(</span><em class="sig-param"><span class="n"><span class="pre">schema</span></span></em>, <em class="sig-param"><span class="keyword-only-separator o"><abbr title="Keyword-only parameters separator (PEP 3102)"><span class="pre">*</span></abbr></span></em>, <em class="sig-param"><span class="n"><span class="pre">header</span></span></em><span class="sig-paren">)</span><a class="reference internal" href="../../../_modules/pcapkit/protocols/application/httpv2/protocol.html#HTTPv2._read_http_priority"><span class="viewcode-link"><span class="pre">[source]</span></span></a><a class="headerlink" href="#pcapkit.protocols.application.httpv2.protocol.HTTPv2._read_http_priority" title="Link to this definition">¶</a></dt>
 <dd><p>Read HTTP/2 <code class="docutils literal notranslate"><span class="pre">PRIORITY</span></code> frames.</p>
-<p>Structure of HTTP/2 <code class="docutils literal notranslate"><span class="pre">PRIORITY</span></code> frame [<span class="target" id="index-6"></span><a class="rfc reference external" href="https://datatracker.ietf.org/doc/html/rfc7540.html"><strong>RFC 7540</strong></a>]:</p>
+<p>Structure of HTTP/2 <code class="docutils literal notranslate"><span class="pre">PRIORITY</span></code> frame [<span class="target" id="index-10"></span><a class="rfc reference external" href="https://datatracker.ietf.org/doc/html/rfc7540.html"><strong>RFC 7540</strong></a>]:</p>
 <div class="highlight-text notranslate"><div class="highlight"><pre><span></span>+-----------------------------------------------+
 |                 Length (24)                   |
 +---------------+---------------+---------------+
@@ -1165,17 +1214,22 @@ override can be undone (<a class="extlink-issue reference external" href="https:
 <dt class="field-odd">Returns<span class="colon">:</span></dt>
 <dd class="field-odd"><p>Parsed packet data.</p>
 </dd>
-<dt class="field-even">Raises<span class="colon">:</span></dt>
-<dd class="field-even"><p><a class="reference internal" href="../../utilities/exceptions.html#pcapkit.utilities.exceptions.ProtocolError" title="pcapkit.utilities.exceptions.ProtocolError"><strong>ProtocolError</strong></a> – If the packet is malformed.</p>
+<dt class="field-even">Warns<span class="colon">:</span></dt>
+<dd class="field-even"><p><a class="reference internal" href="../../utilities/warnings.html#pcapkit.utilities.warnings.ProtocolWarning" title="pcapkit.utilities.warnings.ProtocolWarning"><code class="xref py py-exc docutils literal notranslate"><span class="pre">ProtocolWarning</span></code></a> – As <a class="reference internal" href="#pcapkit.protocols.application.httpv2.protocol.HTTPv2._check_size" title="pcapkit.protocols.application.httpv2.protocol.HTTPv2._check_size"><code class="xref py py-meth docutils literal notranslate"><span class="pre">_check_size()</span></code></a> reports a Length other than 5,
+or <a class="reference internal" href="#pcapkit.protocols.application.httpv2.protocol.HTTPv2._check_dependency" title="pcapkit.protocols.application.httpv2.protocol.HTTPv2._check_dependency"><code class="xref py py-meth docutils literal notranslate"><span class="pre">_check_dependency()</span></code></a> a stream depending on itself.</p>
 </dd>
 </dl>
+<div class="versionchanged">
+<p><span class="versionmodified changed">Changed in version 1.10.0: </span>A Length other than 5 is read on and warned of, where it was refused
+(<a class="extlink-issue reference external" href="https://github.com/JarryShaw/PyPCAPKit/issues/3273">#3273</a>).</p>
+</div>
 </dd></dl>
 
 <dl class="py method">
 <dt class="sig sig-object py" id="pcapkit.protocols.application.httpv2.protocol.HTTPv2._read_http_rst_stream">
 <span class="sig-name descname"><span class="pre">_read_http_rst_stream</span></span><span class="sig-paren">(</span><em class="sig-param"><span class="n"><span class="pre">schema</span></span></em>, <em class="sig-param"><span class="keyword-only-separator o"><abbr title="Keyword-only parameters separator (PEP 3102)"><span class="pre">*</span></abbr></span></em>, <em class="sig-param"><span class="n"><span class="pre">header</span></span></em><span class="sig-paren">)</span><a class="reference internal" href="../../../_modules/pcapkit/protocols/application/httpv2/protocol.html#HTTPv2._read_http_rst_stream"><span class="viewcode-link"><span class="pre">[source]</span></span></a><a class="headerlink" href="#pcapkit.protocols.application.httpv2.protocol.HTTPv2._read_http_rst_stream" title="Link to this definition">¶</a></dt>
 <dd><p>Read HTTP/2 <code class="docutils literal notranslate"><span class="pre">RST_STREAM</span></code> frames.</p>
-<p>Structure of HTTP/2 <code class="docutils literal notranslate"><span class="pre">RST_STREAM</span></code> frame [<span class="target" id="index-7"></span><a class="rfc reference external" href="https://datatracker.ietf.org/doc/html/rfc7540.html"><strong>RFC 7540</strong></a>]:</p>
+<p>Structure of HTTP/2 <code class="docutils literal notranslate"><span class="pre">RST_STREAM</span></code> frame [<span class="target" id="index-11"></span><a class="rfc reference external" href="https://datatracker.ietf.org/doc/html/rfc7540.html"><strong>RFC 7540</strong></a>]:</p>
 <div class="highlight-text notranslate"><div class="highlight"><pre><span></span>+-----------------------------------------------+
 |                 Length (24)                   |
 +---------------+---------------+---------------+
@@ -1200,17 +1254,21 @@ override can be undone (<a class="extlink-issue reference external" href="https:
 <dt class="field-odd">Returns<span class="colon">:</span></dt>
 <dd class="field-odd"><p>Parsed packet data.</p>
 </dd>
-<dt class="field-even">Raises<span class="colon">:</span></dt>
-<dd class="field-even"><p><a class="reference internal" href="../../utilities/exceptions.html#pcapkit.utilities.exceptions.ProtocolError" title="pcapkit.utilities.exceptions.ProtocolError"><strong>ProtocolError</strong></a> – If the packet is malformed.</p>
+<dt class="field-even">Warns<span class="colon">:</span></dt>
+<dd class="field-even"><p><a class="reference internal" href="../../utilities/warnings.html#pcapkit.utilities.warnings.ProtocolWarning" title="pcapkit.utilities.warnings.ProtocolWarning"><code class="xref py py-exc docutils literal notranslate"><span class="pre">ProtocolWarning</span></code></a> – As <a class="reference internal" href="#pcapkit.protocols.application.httpv2.protocol.HTTPv2._check_size" title="pcapkit.protocols.application.httpv2.protocol.HTTPv2._check_size"><code class="xref py py-meth docutils literal notranslate"><span class="pre">_check_size()</span></code></a> reports a Length other than 4.</p>
 </dd>
 </dl>
+<div class="versionchanged">
+<p><span class="versionmodified changed">Changed in version 1.10.0: </span>A Length other than 4 is read on and warned of, where it was refused
+(<a class="extlink-issue reference external" href="https://github.com/JarryShaw/PyPCAPKit/issues/3273">#3273</a>).</p>
+</div>
 </dd></dl>
 
 <dl class="py method">
 <dt class="sig sig-object py" id="pcapkit.protocols.application.httpv2.protocol.HTTPv2._read_http_settings">
 <span class="sig-name descname"><span class="pre">_read_http_settings</span></span><span class="sig-paren">(</span><em class="sig-param"><span class="n"><span class="pre">schema</span></span></em>, <em class="sig-param"><span class="keyword-only-separator o"><abbr title="Keyword-only parameters separator (PEP 3102)"><span class="pre">*</span></abbr></span></em>, <em class="sig-param"><span class="n"><span class="pre">header</span></span></em><span class="sig-paren">)</span><a class="reference internal" href="../../../_modules/pcapkit/protocols/application/httpv2/protocol.html#HTTPv2._read_http_settings"><span class="viewcode-link"><span class="pre">[source]</span></span></a><a class="headerlink" href="#pcapkit.protocols.application.httpv2.protocol.HTTPv2._read_http_settings" title="Link to this definition">¶</a></dt>
 <dd><p>Read HTTP/2 <code class="docutils literal notranslate"><span class="pre">SETTINGS</span></code> frames.</p>
-<p>Structure of HTTP/2 <code class="docutils literal notranslate"><span class="pre">SETTINGS</span></code> frame [<span class="target" id="index-8"></span><a class="rfc reference external" href="https://datatracker.ietf.org/doc/html/rfc7540.html"><strong>RFC 7540</strong></a>]:</p>
+<p>Structure of HTTP/2 <code class="docutils literal notranslate"><span class="pre">SETTINGS</span></code> frame [<span class="target" id="index-12"></span><a class="rfc reference external" href="https://datatracker.ietf.org/doc/html/rfc7540.html"><strong>RFC 7540</strong></a>]:</p>
 <div class="highlight-text notranslate"><div class="highlight"><pre><span></span>+-----------------------------------------------+
 |                 Length (24)                   |
 +---------------+---------------+---------------+
@@ -1238,17 +1296,24 @@ override can be undone (<a class="extlink-issue reference external" href="https:
 <dt class="field-odd">Returns<span class="colon">:</span></dt>
 <dd class="field-odd"><p>Parsed packet data.</p>
 </dd>
-<dt class="field-even">Raises<span class="colon">:</span></dt>
-<dd class="field-even"><p><a class="reference internal" href="../../utilities/exceptions.html#pcapkit.utilities.exceptions.ProtocolError" title="pcapkit.utilities.exceptions.ProtocolError"><strong>ProtocolError</strong></a> – If the packet is malformed.</p>
+<dt class="field-even">Warns<span class="colon">:</span></dt>
+<dd class="field-even"><p><a class="reference internal" href="../../utilities/warnings.html#pcapkit.utilities.warnings.ProtocolWarning" title="pcapkit.utilities.warnings.ProtocolWarning"><code class="xref py py-exc docutils literal notranslate"><span class="pre">ProtocolWarning</span></code></a> – If the Length is no multiple of 6, whose surplus is
+kept as <code class="docutils literal notranslate"><span class="pre">__remainder__</span></code>, or an <code class="docutils literal notranslate"><span class="pre">ACK</span></code> carries settings
+(<span class="target" id="index-13"></span><a class="rfc reference external" href="https://datatracker.ietf.org/doc/html/rfc9113.html#section-6.5"><strong>RFC 9113 Section 6.5</strong></a>), or a setting is out of its range
+(<span class="target" id="index-14"></span><a class="rfc reference external" href="https://datatracker.ietf.org/doc/html/rfc9113.html#section-6.5.2"><strong>RFC 9113 Section 6.5.2</strong></a>).</p>
 </dd>
 </dl>
+<div class="versionchanged">
+<p><span class="versionmodified changed">Changed in version 1.10.0: </span>Such a frame is read on and warned of, where it was refused, and a
+setting out of its range is warned of (<a class="extlink-issue reference external" href="https://github.com/JarryShaw/PyPCAPKit/issues/3273">#3273</a>).</p>
+</div>
 </dd></dl>
 
 <dl class="py method">
 <dt class="sig sig-object py" id="pcapkit.protocols.application.httpv2.protocol.HTTPv2._read_http_push_promise">
 <span class="sig-name descname"><span class="pre">_read_http_push_promise</span></span><span class="sig-paren">(</span><em class="sig-param"><span class="n"><span class="pre">schema</span></span></em>, <em class="sig-param"><span class="keyword-only-separator o"><abbr title="Keyword-only parameters separator (PEP 3102)"><span class="pre">*</span></abbr></span></em>, <em class="sig-param"><span class="n"><span class="pre">header</span></span></em><span class="sig-paren">)</span><a class="reference internal" href="../../../_modules/pcapkit/protocols/application/httpv2/protocol.html#HTTPv2._read_http_push_promise"><span class="viewcode-link"><span class="pre">[source]</span></span></a><a class="headerlink" href="#pcapkit.protocols.application.httpv2.protocol.HTTPv2._read_http_push_promise" title="Link to this definition">¶</a></dt>
 <dd><p>Read HTTP/2 <code class="docutils literal notranslate"><span class="pre">PUSH_PROMISE</span></code> frames.</p>
-<p>Structure of HTTP/2 <code class="docutils literal notranslate"><span class="pre">PUSH_PROMISE</span></code> frame [<span class="target" id="index-9"></span><a class="rfc reference external" href="https://datatracker.ietf.org/doc/html/rfc7540.html"><strong>RFC 7540</strong></a>]:</p>
+<p>Structure of HTTP/2 <code class="docutils literal notranslate"><span class="pre">PUSH_PROMISE</span></code> frame [<span class="target" id="index-15"></span><a class="rfc reference external" href="https://datatracker.ietf.org/doc/html/rfc7540.html"><strong>RFC 7540</strong></a>]:</p>
 <div class="highlight-text notranslate"><div class="highlight"><pre><span></span>+-----------------------------------------------+
 |                 Length (24)                   |
 +---------------+---------------+---------------+
@@ -1282,6 +1347,12 @@ override can be undone (<a class="extlink-issue reference external" href="https:
 <dt class="field-even">Raises<span class="colon">:</span></dt>
 <dd class="field-even"><p><a class="reference internal" href="../../utilities/exceptions.html#pcapkit.utilities.exceptions.ProtocolError" title="pcapkit.utilities.exceptions.ProtocolError"><strong>ProtocolError</strong></a> – If the packet is malformed.</p>
 </dd>
+<dt class="field-odd">Warns<span class="colon">:</span></dt>
+<dd class="field-odd"><p><a class="reference internal" href="../../utilities/warnings.html#pcapkit.utilities.warnings.ProtocolWarning" title="pcapkit.utilities.warnings.ProtocolWarning"><code class="xref py py-exc docutils literal notranslate"><span class="pre">ProtocolWarning</span></code></a> – As <a class="reference internal" href="#pcapkit.protocols.application.httpv2.protocol.HTTPv2._check_padding" title="pcapkit.protocols.application.httpv2.protocol.HTTPv2._check_padding"><code class="xref py py-meth docutils literal notranslate"><span class="pre">_check_padding()</span></code></a> reports a Pad Length past
+the frame, whose padding is then the octets after its fields, or
+if the promised stream is 0 or odd, which no server opens
+(<span class="target" id="index-16"></span><a class="rfc reference external" href="https://datatracker.ietf.org/doc/html/rfc9113.html#section-5.1.1"><strong>RFC 9113 Section 5.1.1</strong></a>, <span class="target" id="index-17"></span><a class="rfc reference external" href="https://datatracker.ietf.org/doc/html/rfc9113.html#section-6.6"><strong>RFC 9113 Section 6.6</strong></a>).</p>
+</dd>
 </dl>
 </dd></dl>
 
@@ -1289,7 +1360,7 @@ override can be undone (<a class="extlink-issue reference external" href="https:
 <dt class="sig sig-object py" id="pcapkit.protocols.application.httpv2.protocol.HTTPv2._read_http_ping">
 <span class="sig-name descname"><span class="pre">_read_http_ping</span></span><span class="sig-paren">(</span><em class="sig-param"><span class="n"><span class="pre">schema</span></span></em>, <em class="sig-param"><span class="keyword-only-separator o"><abbr title="Keyword-only parameters separator (PEP 3102)"><span class="pre">*</span></abbr></span></em>, <em class="sig-param"><span class="n"><span class="pre">header</span></span></em><span class="sig-paren">)</span><a class="reference internal" href="../../../_modules/pcapkit/protocols/application/httpv2/protocol.html#HTTPv2._read_http_ping"><span class="viewcode-link"><span class="pre">[source]</span></span></a><a class="headerlink" href="#pcapkit.protocols.application.httpv2.protocol.HTTPv2._read_http_ping" title="Link to this definition">¶</a></dt>
 <dd><p>Read HTTP/2 <code class="docutils literal notranslate"><span class="pre">PING</span></code> frames.</p>
-<p>Structure of HTTP/2 <code class="docutils literal notranslate"><span class="pre">PING</span></code> frame [<span class="target" id="index-10"></span><a class="rfc reference external" href="https://datatracker.ietf.org/doc/html/rfc7540.html"><strong>RFC 7540</strong></a>]:</p>
+<p>Structure of HTTP/2 <code class="docutils literal notranslate"><span class="pre">PING</span></code> frame [<span class="target" id="index-18"></span><a class="rfc reference external" href="https://datatracker.ietf.org/doc/html/rfc7540.html"><strong>RFC 7540</strong></a>]:</p>
 <div class="highlight-text notranslate"><div class="highlight"><pre><span></span>+-----------------------------------------------+
 |                 Length (24)                   |
 +---------------+---------------+---------------+
@@ -1316,17 +1387,21 @@ override can be undone (<a class="extlink-issue reference external" href="https:
 <dt class="field-odd">Returns<span class="colon">:</span></dt>
 <dd class="field-odd"><p>Parsed packet data.</p>
 </dd>
-<dt class="field-even">Raises<span class="colon">:</span></dt>
-<dd class="field-even"><p><a class="reference internal" href="../../utilities/exceptions.html#pcapkit.utilities.exceptions.ProtocolError" title="pcapkit.utilities.exceptions.ProtocolError"><strong>ProtocolError</strong></a> – If the packet is malformed.</p>
+<dt class="field-even">Warns<span class="colon">:</span></dt>
+<dd class="field-even"><p><a class="reference internal" href="../../utilities/warnings.html#pcapkit.utilities.warnings.ProtocolWarning" title="pcapkit.utilities.warnings.ProtocolWarning"><code class="xref py py-exc docutils literal notranslate"><span class="pre">ProtocolWarning</span></code></a> – As <a class="reference internal" href="#pcapkit.protocols.application.httpv2.protocol.HTTPv2._check_size" title="pcapkit.protocols.application.httpv2.protocol.HTTPv2._check_size"><code class="xref py py-meth docutils literal notranslate"><span class="pre">_check_size()</span></code></a> reports a Length other than 8.</p>
 </dd>
 </dl>
+<div class="versionchanged">
+<p><span class="versionmodified changed">Changed in version 1.10.0: </span>A Length other than 8 is read on and warned of, where it was refused
+(<a class="extlink-issue reference external" href="https://github.com/JarryShaw/PyPCAPKit/issues/3273">#3273</a>).</p>
+</div>
 </dd></dl>
 
 <dl class="py method">
 <dt class="sig sig-object py" id="pcapkit.protocols.application.httpv2.protocol.HTTPv2._read_http_goaway">
 <span class="sig-name descname"><span class="pre">_read_http_goaway</span></span><span class="sig-paren">(</span><em class="sig-param"><span class="n"><span class="pre">schema</span></span></em>, <em class="sig-param"><span class="keyword-only-separator o"><abbr title="Keyword-only parameters separator (PEP 3102)"><span class="pre">*</span></abbr></span></em>, <em class="sig-param"><span class="n"><span class="pre">header</span></span></em><span class="sig-paren">)</span><a class="reference internal" href="../../../_modules/pcapkit/protocols/application/httpv2/protocol.html#HTTPv2._read_http_goaway"><span class="viewcode-link"><span class="pre">[source]</span></span></a><a class="headerlink" href="#pcapkit.protocols.application.httpv2.protocol.HTTPv2._read_http_goaway" title="Link to this definition">¶</a></dt>
 <dd><p>Read HTTP/2 <code class="docutils literal notranslate"><span class="pre">GOAWAY</span></code> frames.</p>
-<p>Structure of HTTP/2 <code class="docutils literal notranslate"><span class="pre">GOAWAY</span></code> frame [<span class="target" id="index-11"></span><a class="rfc reference external" href="https://datatracker.ietf.org/doc/html/rfc7540.html"><strong>RFC 7540</strong></a>]:</p>
+<p>Structure of HTTP/2 <code class="docutils literal notranslate"><span class="pre">GOAWAY</span></code> frame [<span class="target" id="index-19"></span><a class="rfc reference external" href="https://datatracker.ietf.org/doc/html/rfc7540.html"><strong>RFC 7540</strong></a>]:</p>
 <div class="highlight-text notranslate"><div class="highlight"><pre><span></span>+-----------------------------------------------+
 |                 Length (24)                   |
 +---------------+---------------+---------------+
@@ -1362,7 +1437,7 @@ override can be undone (<a class="extlink-issue reference external" href="https:
 <dt class="sig sig-object py" id="pcapkit.protocols.application.httpv2.protocol.HTTPv2._read_http_window_update">
 <span class="sig-name descname"><span class="pre">_read_http_window_update</span></span><span class="sig-paren">(</span><em class="sig-param"><span class="n"><span class="pre">schema</span></span></em>, <em class="sig-param"><span class="keyword-only-separator o"><abbr title="Keyword-only parameters separator (PEP 3102)"><span class="pre">*</span></abbr></span></em>, <em class="sig-param"><span class="n"><span class="pre">header</span></span></em><span class="sig-paren">)</span><a class="reference internal" href="../../../_modules/pcapkit/protocols/application/httpv2/protocol.html#HTTPv2._read_http_window_update"><span class="viewcode-link"><span class="pre">[source]</span></span></a><a class="headerlink" href="#pcapkit.protocols.application.httpv2.protocol.HTTPv2._read_http_window_update" title="Link to this definition">¶</a></dt>
 <dd><p>Read HTTP/2 <code class="docutils literal notranslate"><span class="pre">WINDOW_UPDATE</span></code> frames.</p>
-<p>Structure of HTTP/2 <code class="docutils literal notranslate"><span class="pre">WINDOW_UPDATE</span></code> frame [<span class="target" id="index-12"></span><a class="rfc reference external" href="https://datatracker.ietf.org/doc/html/rfc7540.html"><strong>RFC 7540</strong></a>]:</p>
+<p>Structure of HTTP/2 <code class="docutils literal notranslate"><span class="pre">WINDOW_UPDATE</span></code> frame [<span class="target" id="index-20"></span><a class="rfc reference external" href="https://datatracker.ietf.org/doc/html/rfc7540.html"><strong>RFC 7540</strong></a>]:</p>
 <div class="highlight-text notranslate"><div class="highlight"><pre><span></span>+-----------------------------------------------+
 |                 Length (24)                   |
 +---------------+---------------+---------------+
@@ -1387,17 +1462,22 @@ override can be undone (<a class="extlink-issue reference external" href="https:
 <dt class="field-odd">Returns<span class="colon">:</span></dt>
 <dd class="field-odd"><p>Parsed packet data.</p>
 </dd>
-<dt class="field-even">Raises<span class="colon">:</span></dt>
-<dd class="field-even"><p><a class="reference internal" href="../../utilities/exceptions.html#pcapkit.utilities.exceptions.ProtocolError" title="pcapkit.utilities.exceptions.ProtocolError"><strong>ProtocolError</strong></a> – If the packet is malformed.</p>
+<dt class="field-even">Warns<span class="colon">:</span></dt>
+<dd class="field-even"><p><a class="reference internal" href="../../utilities/warnings.html#pcapkit.utilities.warnings.ProtocolWarning" title="pcapkit.utilities.warnings.ProtocolWarning"><code class="xref py py-exc docutils literal notranslate"><span class="pre">ProtocolWarning</span></code></a> – As <a class="reference internal" href="#pcapkit.protocols.application.httpv2.protocol.HTTPv2._check_size" title="pcapkit.protocols.application.httpv2.protocol.HTTPv2._check_size"><code class="xref py py-meth docutils literal notranslate"><span class="pre">_check_size()</span></code></a> reports a Length other than 4,
+or if the increment is 0 (<span class="target" id="index-21"></span><a class="rfc reference external" href="https://datatracker.ietf.org/doc/html/rfc9113.html#section-6.9"><strong>RFC 9113 Section 6.9</strong></a>).</p>
 </dd>
 </dl>
+<div class="versionchanged">
+<p><span class="versionmodified changed">Changed in version 1.10.0: </span>A Length other than 4 is read on and warned of, where it was refused
+(<a class="extlink-issue reference external" href="https://github.com/JarryShaw/PyPCAPKit/issues/3273">#3273</a>).</p>
+</div>
 </dd></dl>
 
 <dl class="py method">
 <dt class="sig sig-object py" id="pcapkit.protocols.application.httpv2.protocol.HTTPv2._read_http_continuation">
 <span class="sig-name descname"><span class="pre">_read_http_continuation</span></span><span class="sig-paren">(</span><em class="sig-param"><span class="n"><span class="pre">schema</span></span></em>, <em class="sig-param"><span class="keyword-only-separator o"><abbr title="Keyword-only parameters separator (PEP 3102)"><span class="pre">*</span></abbr></span></em>, <em class="sig-param"><span class="n"><span class="pre">header</span></span></em><span class="sig-paren">)</span><a class="reference internal" href="../../../_modules/pcapkit/protocols/application/httpv2/protocol.html#HTTPv2._read_http_continuation"><span class="viewcode-link"><span class="pre">[source]</span></span></a><a class="headerlink" href="#pcapkit.protocols.application.httpv2.protocol.HTTPv2._read_http_continuation" title="Link to this definition">¶</a></dt>
 <dd><p>Read HTTP/2 <code class="docutils literal notranslate"><span class="pre">CONTINUATION</span></code> frames.</p>
-<p>Structure of HTTP/2 <code class="docutils literal notranslate"><span class="pre">CONTINUATION</span></code> frame [<span class="target" id="index-13"></span><a class="rfc reference external" href="https://datatracker.ietf.org/doc/html/rfc7540.html"><strong>RFC 7540</strong></a>]:</p>
+<p>Structure of HTTP/2 <code class="docutils literal notranslate"><span class="pre">CONTINUATION</span></code> frame [<span class="target" id="index-22"></span><a class="rfc reference external" href="https://datatracker.ietf.org/doc/html/rfc7540.html"><strong>RFC 7540</strong></a>]:</p>
 <div class="highlight-text notranslate"><div class="highlight"><pre><span></span>+-----------------------------------------------+
 |                 Length (24)                   |
 +---------------+---------------+---------------+
@@ -1464,7 +1544,7 @@ octets.</p></li>
 </ul>
 </dd>
 <dt class="field-even">Return type<span class="colon">:</span></dt>
-<dd class="field-even"><p><span class="sphinx_autodoc_typehints-type"><a class="reference external" href="https://docs.python.org/3/builtins/stdtypes.html#tuple" title="(in Python v3.15)"><code class="xref py py-class docutils literal notranslate"><span class="pre">tuple</span></code></a>[<a class="reference internal" href="#pcapkit.protocols.application.httpv2.schema.DataFrame" title="pcapkit.protocols.application.httpv2.schema.DataFrame"><code class="xref py py-class docutils literal notranslate"><span class="pre">DataFrame</span></code></a>, <a class="reference internal" href="#pcapkit.protocols.application.httpv2.schema.FrameType.Flags" title="pcapkit.protocols.application.httpv2.schema.FrameType.Flags"><code class="xref py py-class docutils literal notranslate"><span class="pre">Flags</span></code></a>]</span></p>
+<dd class="field-even"><p><span class="sphinx_autodoc_typehints-type"><a class="reference external" href="https://docs.python.org/3/builtins/stdtypes.html#tuple" title="(in Python v3.15)"><code class="xref py py-class docutils literal notranslate"><span class="pre">tuple</span></code></a>[<a class="reference internal" href="#pcapkit.protocols.application.httpv2.schema.DataFrame" title="pcapkit.protocols.application.httpv2.schema.DataFrame"><code class="xref py py-class docutils literal notranslate"><span class="pre">DataFrame</span></code></a> | <a class="reference external" href="https://docs.python.org/3/builtins/stdtypes.html#bytes" title="(in Python v3.15)"><code class="xref py py-class docutils literal notranslate"><span class="pre">bytes</span></code></a>, <a class="reference internal" href="#pcapkit.protocols.application.httpv2.schema.FrameType.Flags" title="pcapkit.protocols.application.httpv2.schema.FrameType.Flags"><code class="xref py py-class docutils literal notranslate"><span class="pre">Flags</span></code></a>]</span></p>
 </dd>
 <dt class="field-odd">Returns<span class="colon">:</span></dt>
 <dd class="field-odd"><p>Constructed frame schema and updated flags.</p>
@@ -1495,7 +1575,7 @@ octets.</p></li>
 </ul>
 </dd>
 <dt class="field-even">Return type<span class="colon">:</span></dt>
-<dd class="field-even"><p><span class="sphinx_autodoc_typehints-type"><a class="reference external" href="https://docs.python.org/3/builtins/stdtypes.html#tuple" title="(in Python v3.15)"><code class="xref py py-class docutils literal notranslate"><span class="pre">tuple</span></code></a>[<a class="reference internal" href="#pcapkit.protocols.application.httpv2.schema.HeadersFrame" title="pcapkit.protocols.application.httpv2.schema.HeadersFrame"><code class="xref py py-class docutils literal notranslate"><span class="pre">HeadersFrame</span></code></a>, <a class="reference internal" href="#pcapkit.protocols.application.httpv2.schema.FrameType.Flags" title="pcapkit.protocols.application.httpv2.schema.FrameType.Flags"><code class="xref py py-class docutils literal notranslate"><span class="pre">Flags</span></code></a>]</span></p>
+<dd class="field-even"><p><span class="sphinx_autodoc_typehints-type"><a class="reference external" href="https://docs.python.org/3/builtins/stdtypes.html#tuple" title="(in Python v3.15)"><code class="xref py py-class docutils literal notranslate"><span class="pre">tuple</span></code></a>[<a class="reference internal" href="#pcapkit.protocols.application.httpv2.schema.HeadersFrame" title="pcapkit.protocols.application.httpv2.schema.HeadersFrame"><code class="xref py py-class docutils literal notranslate"><span class="pre">HeadersFrame</span></code></a> | <a class="reference external" href="https://docs.python.org/3/builtins/stdtypes.html#bytes" title="(in Python v3.15)"><code class="xref py py-class docutils literal notranslate"><span class="pre">bytes</span></code></a>, <a class="reference internal" href="#pcapkit.protocols.application.httpv2.schema.FrameType.Flags" title="pcapkit.protocols.application.httpv2.schema.FrameType.Flags"><code class="xref py py-class docutils literal notranslate"><span class="pre">Flags</span></code></a>]</span></p>
 </dd>
 <dt class="field-odd">Returns<span class="colon">:</span></dt>
 <dd class="field-odd"><p>Constructed frame schema and updated flags.</p>
@@ -1518,7 +1598,7 @@ octets.</p></li>
 </ul>
 </dd>
 <dt class="field-even">Return type<span class="colon">:</span></dt>
-<dd class="field-even"><p><span class="sphinx_autodoc_typehints-type"><a class="reference external" href="https://docs.python.org/3/builtins/stdtypes.html#tuple" title="(in Python v3.15)"><code class="xref py py-class docutils literal notranslate"><span class="pre">tuple</span></code></a>[<a class="reference internal" href="#pcapkit.protocols.application.httpv2.schema.PriorityFrame" title="pcapkit.protocols.application.httpv2.schema.PriorityFrame"><code class="xref py py-class docutils literal notranslate"><span class="pre">PriorityFrame</span></code></a>, <a class="reference internal" href="#pcapkit.protocols.application.httpv2.schema.FrameType.Flags" title="pcapkit.protocols.application.httpv2.schema.FrameType.Flags"><code class="xref py py-class docutils literal notranslate"><span class="pre">Flags</span></code></a>]</span></p>
+<dd class="field-even"><p><span class="sphinx_autodoc_typehints-type"><a class="reference external" href="https://docs.python.org/3/builtins/stdtypes.html#tuple" title="(in Python v3.15)"><code class="xref py py-class docutils literal notranslate"><span class="pre">tuple</span></code></a>[<a class="reference internal" href="#pcapkit.protocols.application.httpv2.schema.PriorityFrame" title="pcapkit.protocols.application.httpv2.schema.PriorityFrame"><code class="xref py py-class docutils literal notranslate"><span class="pre">PriorityFrame</span></code></a> | <a class="reference external" href="https://docs.python.org/3/builtins/stdtypes.html#bytes" title="(in Python v3.15)"><code class="xref py py-class docutils literal notranslate"><span class="pre">bytes</span></code></a>, <a class="reference internal" href="#pcapkit.protocols.application.httpv2.schema.FrameType.Flags" title="pcapkit.protocols.application.httpv2.schema.FrameType.Flags"><code class="xref py py-class docutils literal notranslate"><span class="pre">Flags</span></code></a>]</span></p>
 </dd>
 <dt class="field-odd">Returns<span class="colon">:</span></dt>
 <dd class="field-odd"><p>Constructed frame schema and updated flags.</p>
@@ -1539,7 +1619,7 @@ octets.</p></li>
 </ul>
 </dd>
 <dt class="field-even">Return type<span class="colon">:</span></dt>
-<dd class="field-even"><p><span class="sphinx_autodoc_typehints-type"><a class="reference external" href="https://docs.python.org/3/builtins/stdtypes.html#tuple" title="(in Python v3.15)"><code class="xref py py-class docutils literal notranslate"><span class="pre">tuple</span></code></a>[<a class="reference internal" href="#pcapkit.protocols.application.httpv2.schema.RSTStreamFrame" title="pcapkit.protocols.application.httpv2.schema.RSTStreamFrame"><code class="xref py py-class docutils literal notranslate"><span class="pre">RSTStreamFrame</span></code></a>, <a class="reference internal" href="#pcapkit.protocols.application.httpv2.schema.FrameType.Flags" title="pcapkit.protocols.application.httpv2.schema.FrameType.Flags"><code class="xref py py-class docutils literal notranslate"><span class="pre">Flags</span></code></a>]</span></p>
+<dd class="field-even"><p><span class="sphinx_autodoc_typehints-type"><a class="reference external" href="https://docs.python.org/3/builtins/stdtypes.html#tuple" title="(in Python v3.15)"><code class="xref py py-class docutils literal notranslate"><span class="pre">tuple</span></code></a>[<a class="reference internal" href="#pcapkit.protocols.application.httpv2.schema.RSTStreamFrame" title="pcapkit.protocols.application.httpv2.schema.RSTStreamFrame"><code class="xref py py-class docutils literal notranslate"><span class="pre">RSTStreamFrame</span></code></a> | <a class="reference external" href="https://docs.python.org/3/builtins/stdtypes.html#bytes" title="(in Python v3.15)"><code class="xref py py-class docutils literal notranslate"><span class="pre">bytes</span></code></a>, <a class="reference internal" href="#pcapkit.protocols.application.httpv2.schema.FrameType.Flags" title="pcapkit.protocols.application.httpv2.schema.FrameType.Flags"><code class="xref py py-class docutils literal notranslate"><span class="pre">Flags</span></code></a>]</span></p>
 </dd>
 <dt class="field-odd">Returns<span class="colon">:</span></dt>
 <dd class="field-odd"><p>Constructed frame schema and updated flags.</p>
@@ -1550,7 +1630,7 @@ octets.</p></li>
 </dd>
 </dl>
 <div class="versionchanged">
-<p><span class="versionmodified changed">Changed in version 1.5.0: </span><code class="docutils literal notranslate"><span class="pre">error</span></code> defaults to <code class="docutils literal notranslate"><span class="pre">NO_ERROR</span></code>, the code <span class="target" id="index-14"></span><a class="rfc reference external" href="https://datatracker.ietf.org/doc/html/rfc9113.html#section-7"><strong>RFC 9113 Section 7</strong></a>
+<p><span class="versionmodified changed">Changed in version 1.5.0: </span><code class="docutils literal notranslate"><span class="pre">error</span></code> defaults to <code class="docutils literal notranslate"><span class="pre">NO_ERROR</span></code>, the code <span class="target" id="index-23"></span><a class="rfc reference external" href="https://datatracker.ietf.org/doc/html/rfc9113.html#section-7"><strong>RFC 9113 Section 7</strong></a>
 gives a condition that is not the result of an error, rather than
 <code class="docutils literal notranslate"><span class="pre">HTTP_1_1_REQUIRED</span></code>, which asks the peer to use HTTP/1.1 instead
 (<a class="extlink-issue reference external" href="https://github.com/JarryShaw/PyPCAPKit/issues/2311">#2311</a>).</p>
@@ -1590,7 +1670,7 @@ carries no parameters at all.</p></li>
 </dl>
 <div class="versionchanged">
 <p><span class="versionmodified changed">Changed in version 1.5.0: </span><code class="docutils literal notranslate"><span class="pre">settings</span></code> of <a class="reference external" href="https://docs.python.org/3/builtins/constants.html#None" title="(in Python v3.15)"><code class="xref py py-data docutils literal notranslate"><span class="pre">None</span></code></a>, the default, builds a <code class="docutils literal notranslate"><span class="pre">SETTINGS</span></code>
-frame with no parameters, which <span class="target" id="index-15"></span><a class="rfc reference external" href="https://datatracker.ietf.org/doc/html/rfc9113.html#section-6.5"><strong>RFC 9113 Section 6.5</strong></a> permits,
+frame with no parameters, which <span class="target" id="index-24"></span><a class="rfc reference external" href="https://datatracker.ietf.org/doc/html/rfc9113.html#section-6.5"><strong>RFC 9113 Section 6.5</strong></a> permits,
 rather than being rejected (<a class="extlink-issue reference external" href="https://github.com/JarryShaw/PyPCAPKit/issues/2274">#2274</a>).</p>
 </div>
 <div class="versionchanged">
@@ -1601,11 +1681,16 @@ declares, since that parse reads no setting past the data, so its
 rebuild declares that Length too; with its settings edited, the Length
 is computed as for a whole frame (<a class="extlink-issue reference external" href="https://github.com/JarryShaw/PyPCAPKit/issues/2756">#2756</a>).</p>
 </div>
+<div class="versionchanged">
+<p><span class="versionmodified changed">Changed in version 1.10.0: </span>A <code class="docutils literal notranslate"><span class="pre">frame</span></code> holding a <code class="docutils literal notranslate"><span class="pre">__remainder__</span></code>, the octets of a Length no
+multiple of 6 past its whole settings, packs it after them
+(<a class="extlink-issue reference external" href="https://github.com/JarryShaw/PyPCAPKit/issues/3273">#3273</a>).</p>
+</div>
 </dd></dl>
 
 <dl class="py method">
 <dt class="sig sig-object py" id="pcapkit.protocols.application.httpv2.protocol.HTTPv2._make_http_push_promise">
-<span class="sig-name descname"><span class="pre">_make_http_push_promise</span></span><span class="sig-paren">(</span><em class="sig-param"><span class="n"><span class="pre">frame</span></span><span class="o"><span class="pre">=</span></span><span class="default_value"><span class="pre">None</span></span></em>, <em class="sig-param"><span class="keyword-only-separator o"><abbr title="Keyword-only parameters separator (PEP 3102)"><span class="pre">*</span></abbr></span></em>, <em class="sig-param"><span class="n"><span class="pre">end_headers</span></span><span class="o"><span class="pre">=</span></span><span class="default_value"><span class="pre">False</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">padded</span></span><span class="o"><span class="pre">=</span></span><span class="default_value"><span class="pre">False</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">pad_len</span></span><span class="o"><span class="pre">=</span></span><span class="default_value"><span class="pre">0</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">promised_reserved</span></span><span class="o"><span class="pre">=</span></span><span class="default_value"><span class="pre">0</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">promised_sid</span></span><span class="o"><span class="pre">=</span></span><span class="default_value"><span class="pre">0</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">fragment</span></span><span class="o"><span class="pre">=</span></span><span class="default_value"><span class="pre">b''</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">padding</span></span><span class="o"><span class="pre">=</span></span><span class="default_value"><span class="pre">b''</span></span></em>, <em class="sig-param"><span class="o"><span class="pre">**</span></span><span class="n"><span class="pre">kwargs</span></span></em><span class="sig-paren">)</span><a class="reference internal" href="../../../_modules/pcapkit/protocols/application/httpv2/protocol.html#HTTPv2._make_http_push_promise"><span class="viewcode-link"><span class="pre">[source]</span></span></a><a class="headerlink" href="#pcapkit.protocols.application.httpv2.protocol.HTTPv2._make_http_push_promise" title="Link to this definition">¶</a></dt>
+<span class="sig-name descname"><span class="pre">_make_http_push_promise</span></span><span class="sig-paren">(</span><em class="sig-param"><span class="n"><span class="pre">frame</span></span><span class="o"><span class="pre">=</span></span><span class="default_value"><span class="pre">None</span></span></em>, <em class="sig-param"><span class="keyword-only-separator o"><abbr title="Keyword-only parameters separator (PEP 3102)"><span class="pre">*</span></abbr></span></em>, <em class="sig-param"><span class="n"><span class="pre">end_headers</span></span><span class="o"><span class="pre">=</span></span><span class="default_value"><span class="pre">False</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">padded</span></span><span class="o"><span class="pre">=</span></span><span class="default_value"><span class="pre">False</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">pad_len</span></span><span class="o"><span class="pre">=</span></span><span class="default_value"><span class="pre">0</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">promised_reserved</span></span><span class="o"><span class="pre">=</span></span><span class="default_value"><span class="pre">0</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">promised_sid</span></span><span class="o"><span class="pre">=</span></span><span class="default_value"><span class="pre">2</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">fragment</span></span><span class="o"><span class="pre">=</span></span><span class="default_value"><span class="pre">b''</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">padding</span></span><span class="o"><span class="pre">=</span></span><span class="default_value"><span class="pre">b''</span></span></em>, <em class="sig-param"><span class="o"><span class="pre">**</span></span><span class="n"><span class="pre">kwargs</span></span></em><span class="sig-paren">)</span><a class="reference internal" href="../../../_modules/pcapkit/protocols/application/httpv2/protocol.html#HTTPv2._make_http_push_promise"><span class="viewcode-link"><span class="pre">[source]</span></span></a><a class="headerlink" href="#pcapkit.protocols.application.httpv2.protocol.HTTPv2._make_http_push_promise" title="Link to this definition">¶</a></dt>
 <dd><p>Make HTTP/2 <code class="docutils literal notranslate"><span class="pre">PUSH_PROMISE</span></code> frame.</p>
 <dl class="field-list simple">
 <dt class="field-odd">Parameters<span class="colon">:</span></dt>
@@ -1615,7 +1700,8 @@ is computed as for a whole frame (<a class="extlink-issue reference external" hr
 <li><p><strong>padded</strong> (<span class="sphinx_autodoc_typehints-type"><a class="reference external" href="https://docs.python.org/3/builtins/functions.html#bool" title="(in Python v3.15)"><code class="xref py py-class docutils literal notranslate"><span class="pre">bool</span></code></a></span>) – Padded flag, implied by a non-zero <code class="docutils literal notranslate"><span class="pre">pad_len</span></code>.</p></li>
 <li><p><strong>pad_len</strong> (<span class="sphinx_autodoc_typehints-type"><a class="reference external" href="https://docs.python.org/3/builtins/functions.html#int" title="(in Python v3.15)"><code class="xref py py-class docutils literal notranslate"><span class="pre">int</span></code></a></span>) – Padding length.</p></li>
 <li><p><strong>promised_reserved</strong> (<span class="sphinx_autodoc_typehints-type"><a class="reference external" href="https://docs.python.org/3/builtins/functions.html#int" title="(in Python v3.15)"><code class="xref py py-class docutils literal notranslate"><span class="pre">int</span></code></a></span>) – Reserved bit of the promised stream identifier.</p></li>
-<li><p><strong>promised_sid</strong> (<span class="sphinx_autodoc_typehints-type"><a class="reference external" href="https://docs.python.org/3/builtins/functions.html#int" title="(in Python v3.15)"><code class="xref py py-class docutils literal notranslate"><span class="pre">int</span></code></a></span>) – Promised stream identifier.</p></li>
+<li><p><strong>promised_sid</strong> (<span class="sphinx_autodoc_typehints-type"><a class="reference external" href="https://docs.python.org/3/builtins/functions.html#int" title="(in Python v3.15)"><code class="xref py py-class docutils literal notranslate"><span class="pre">int</span></code></a></span>) – Promised stream identifier, a server’s first stream
+unless given (<span class="target" id="index-25"></span><a class="rfc reference external" href="https://datatracker.ietf.org/doc/html/rfc9113.html#section-5.1.1"><strong>RFC 9113 Section 5.1.1</strong></a>).</p></li>
 <li><p><strong>fragment</strong> (<span class="sphinx_autodoc_typehints-type"><a class="reference external" href="https://docs.python.org/3/builtins/stdtypes.html#bytes" title="(in Python v3.15)"><code class="xref py py-class docutils literal notranslate"><span class="pre">bytes</span></code></a></span>) – Header block fragment.</p></li>
 <li><p><strong>padding</strong> (<span class="sphinx_autodoc_typehints-type"><a class="reference external" href="https://docs.python.org/3/builtins/stdtypes.html#bytes" title="(in Python v3.15)"><code class="xref py py-class docutils literal notranslate"><span class="pre">bytes</span></code></a></span>) – Padding octets, truncated or zero-filled to <code class="docutils literal notranslate"><span class="pre">pad_len</span></code>
 octets.</p></li>
@@ -1623,12 +1709,16 @@ octets.</p></li>
 </ul>
 </dd>
 <dt class="field-even">Return type<span class="colon">:</span></dt>
-<dd class="field-even"><p><span class="sphinx_autodoc_typehints-type"><a class="reference external" href="https://docs.python.org/3/builtins/stdtypes.html#tuple" title="(in Python v3.15)"><code class="xref py py-class docutils literal notranslate"><span class="pre">tuple</span></code></a>[<a class="reference internal" href="#pcapkit.protocols.application.httpv2.schema.PushPromiseFrame" title="pcapkit.protocols.application.httpv2.schema.PushPromiseFrame"><code class="xref py py-class docutils literal notranslate"><span class="pre">PushPromiseFrame</span></code></a>, <a class="reference internal" href="#pcapkit.protocols.application.httpv2.schema.FrameType.Flags" title="pcapkit.protocols.application.httpv2.schema.FrameType.Flags"><code class="xref py py-class docutils literal notranslate"><span class="pre">Flags</span></code></a>]</span></p>
+<dd class="field-even"><p><span class="sphinx_autodoc_typehints-type"><a class="reference external" href="https://docs.python.org/3/builtins/stdtypes.html#tuple" title="(in Python v3.15)"><code class="xref py py-class docutils literal notranslate"><span class="pre">tuple</span></code></a>[<a class="reference internal" href="#pcapkit.protocols.application.httpv2.schema.PushPromiseFrame" title="pcapkit.protocols.application.httpv2.schema.PushPromiseFrame"><code class="xref py py-class docutils literal notranslate"><span class="pre">PushPromiseFrame</span></code></a> | <a class="reference external" href="https://docs.python.org/3/builtins/stdtypes.html#bytes" title="(in Python v3.15)"><code class="xref py py-class docutils literal notranslate"><span class="pre">bytes</span></code></a>, <a class="reference internal" href="#pcapkit.protocols.application.httpv2.schema.FrameType.Flags" title="pcapkit.protocols.application.httpv2.schema.FrameType.Flags"><code class="xref py py-class docutils literal notranslate"><span class="pre">Flags</span></code></a>]</span></p>
 </dd>
 <dt class="field-odd">Returns<span class="colon">:</span></dt>
 <dd class="field-odd"><p>Constructed frame schema and updated flags.</p>
 </dd>
 </dl>
+<div class="versionchanged">
+<p><span class="versionmodified changed">Changed in version 1.10.0: </span><code class="docutils literal notranslate"><span class="pre">promised_sid</span></code> defaults to 2, where it was 0, which no server
+promises (<a class="extlink-issue reference external" href="https://github.com/JarryShaw/PyPCAPKit/issues/3273">#3273</a>).</p>
+</div>
 </dd></dl>
 
 <dl class="py method">
@@ -1645,7 +1735,7 @@ octets.</p></li>
 </ul>
 </dd>
 <dt class="field-even">Return type<span class="colon">:</span></dt>
-<dd class="field-even"><p><span class="sphinx_autodoc_typehints-type"><a class="reference external" href="https://docs.python.org/3/builtins/stdtypes.html#tuple" title="(in Python v3.15)"><code class="xref py py-class docutils literal notranslate"><span class="pre">tuple</span></code></a>[<a class="reference internal" href="#pcapkit.protocols.application.httpv2.schema.PingFrame" title="pcapkit.protocols.application.httpv2.schema.PingFrame"><code class="xref py py-class docutils literal notranslate"><span class="pre">PingFrame</span></code></a>, <a class="reference internal" href="#pcapkit.protocols.application.httpv2.schema.FrameType.Flags" title="pcapkit.protocols.application.httpv2.schema.FrameType.Flags"><code class="xref py py-class docutils literal notranslate"><span class="pre">Flags</span></code></a>]</span></p>
+<dd class="field-even"><p><span class="sphinx_autodoc_typehints-type"><a class="reference external" href="https://docs.python.org/3/builtins/stdtypes.html#tuple" title="(in Python v3.15)"><code class="xref py py-class docutils literal notranslate"><span class="pre">tuple</span></code></a>[<a class="reference internal" href="#pcapkit.protocols.application.httpv2.schema.PingFrame" title="pcapkit.protocols.application.httpv2.schema.PingFrame"><code class="xref py py-class docutils literal notranslate"><span class="pre">PingFrame</span></code></a> | <a class="reference external" href="https://docs.python.org/3/builtins/stdtypes.html#bytes" title="(in Python v3.15)"><code class="xref py py-class docutils literal notranslate"><span class="pre">bytes</span></code></a>, <a class="reference internal" href="#pcapkit.protocols.application.httpv2.schema.FrameType.Flags" title="pcapkit.protocols.application.httpv2.schema.FrameType.Flags"><code class="xref py py-class docutils literal notranslate"><span class="pre">Flags</span></code></a>]</span></p>
 </dd>
 <dt class="field-odd">Returns<span class="colon">:</span></dt>
 <dd class="field-odd"><p>Constructed frame schema and updated flags.</p>
@@ -1683,7 +1773,7 @@ octets.</p></li>
 </dd>
 </dl>
 <div class="versionchanged">
-<p><span class="versionmodified changed">Changed in version 1.5.0: </span><code class="docutils literal notranslate"><span class="pre">error</span></code> defaults to <code class="docutils literal notranslate"><span class="pre">NO_ERROR</span></code>, the code <span class="target" id="index-16"></span><a class="rfc reference external" href="https://datatracker.ietf.org/doc/html/rfc9113.html#section-7"><strong>RFC 9113 Section 7</strong></a>
+<p><span class="versionmodified changed">Changed in version 1.5.0: </span><code class="docutils literal notranslate"><span class="pre">error</span></code> defaults to <code class="docutils literal notranslate"><span class="pre">NO_ERROR</span></code>, the code <span class="target" id="index-26"></span><a class="rfc reference external" href="https://datatracker.ietf.org/doc/html/rfc9113.html#section-7"><strong>RFC 9113 Section 7</strong></a>
 gives a condition that is not the result of an error, rather than
 <code class="docutils literal notranslate"><span class="pre">HTTP_1_1_REQUIRED</span></code>, which asks the peer to use HTTP/1.1 instead
 (<a class="extlink-issue reference external" href="https://github.com/JarryShaw/PyPCAPKit/issues/2311">#2311</a>).</p>
@@ -1692,24 +1782,28 @@ gives a condition that is not the result of an error, rather than
 
 <dl class="py method">
 <dt class="sig sig-object py" id="pcapkit.protocols.application.httpv2.protocol.HTTPv2._make_http_window_update">
-<span class="sig-name descname"><span class="pre">_make_http_window_update</span></span><span class="sig-paren">(</span><em class="sig-param"><span class="n"><span class="pre">frame</span></span><span class="o"><span class="pre">=</span></span><span class="default_value"><span class="pre">None</span></span></em>, <em class="sig-param"><span class="keyword-only-separator o"><abbr title="Keyword-only parameters separator (PEP 3102)"><span class="pre">*</span></abbr></span></em>, <em class="sig-param"><span class="n"><span class="pre">incr_reserved</span></span><span class="o"><span class="pre">=</span></span><span class="default_value"><span class="pre">0</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">incr</span></span><span class="o"><span class="pre">=</span></span><span class="default_value"><span class="pre">0</span></span></em>, <em class="sig-param"><span class="o"><span class="pre">**</span></span><span class="n"><span class="pre">kwargs</span></span></em><span class="sig-paren">)</span><a class="reference internal" href="../../../_modules/pcapkit/protocols/application/httpv2/protocol.html#HTTPv2._make_http_window_update"><span class="viewcode-link"><span class="pre">[source]</span></span></a><a class="headerlink" href="#pcapkit.protocols.application.httpv2.protocol.HTTPv2._make_http_window_update" title="Link to this definition">¶</a></dt>
+<span class="sig-name descname"><span class="pre">_make_http_window_update</span></span><span class="sig-paren">(</span><em class="sig-param"><span class="n"><span class="pre">frame</span></span><span class="o"><span class="pre">=</span></span><span class="default_value"><span class="pre">None</span></span></em>, <em class="sig-param"><span class="keyword-only-separator o"><abbr title="Keyword-only parameters separator (PEP 3102)"><span class="pre">*</span></abbr></span></em>, <em class="sig-param"><span class="n"><span class="pre">incr_reserved</span></span><span class="o"><span class="pre">=</span></span><span class="default_value"><span class="pre">0</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">incr</span></span><span class="o"><span class="pre">=</span></span><span class="default_value"><span class="pre">1</span></span></em>, <em class="sig-param"><span class="o"><span class="pre">**</span></span><span class="n"><span class="pre">kwargs</span></span></em><span class="sig-paren">)</span><a class="reference internal" href="../../../_modules/pcapkit/protocols/application/httpv2/protocol.html#HTTPv2._make_http_window_update"><span class="viewcode-link"><span class="pre">[source]</span></span></a><a class="headerlink" href="#pcapkit.protocols.application.httpv2.protocol.HTTPv2._make_http_window_update" title="Link to this definition">¶</a></dt>
 <dd><p>Make HTTP/2 <code class="docutils literal notranslate"><span class="pre">WINDOW_UPDATE</span></code> frame.</p>
 <dl class="field-list simple">
 <dt class="field-odd">Parameters<span class="colon">:</span></dt>
 <dd class="field-odd"><ul class="simple">
 <li><p><strong>frame</strong> (<span class="sphinx_autodoc_typehints-type"><a class="reference internal" href="#pcapkit.protocols.application.httpv2.data.WindowUpdateFrame" title="pcapkit.protocols.application.httpv2.data.WindowUpdateFrame"><code class="xref py py-class docutils literal notranslate"><span class="pre">WindowUpdateFrame</span></code></a> | <span class="highlight sphinx_autodoc_typehints-value"><a class="reference external" href="https://docs.python.org/3/builtins/constants.html#None" title="(in Python v3.15)"><code class="xref py py-obj docutils literal notranslate"><span class="kc"><span class="pre">None</span></span></code></a></span></span>) – Frame data model.</p></li>
 <li><p><strong>incr_reserved</strong> (<span class="sphinx_autodoc_typehints-type"><a class="reference external" href="https://docs.python.org/3/builtins/functions.html#int" title="(in Python v3.15)"><code class="xref py py-class docutils literal notranslate"><span class="pre">int</span></code></a></span>) – Reserved bit of the window size increment.</p></li>
-<li><p><strong>incr</strong> (<span class="sphinx_autodoc_typehints-type"><a class="reference external" href="https://docs.python.org/3/builtins/functions.html#int" title="(in Python v3.15)"><code class="xref py py-class docutils literal notranslate"><span class="pre">int</span></code></a></span>) – Window size increment.</p></li>
+<li><p><strong>incr</strong> (<span class="sphinx_autodoc_typehints-type"><a class="reference external" href="https://docs.python.org/3/builtins/functions.html#int" title="(in Python v3.15)"><code class="xref py py-class docutils literal notranslate"><span class="pre">int</span></code></a></span>) – Window size increment, at least 1 (<span class="target" id="index-27"></span><a class="rfc reference external" href="https://datatracker.ietf.org/doc/html/rfc9113.html#section-6.9"><strong>RFC 9113 Section 6.9</strong></a>).</p></li>
 <li><p><strong>**kwargs</strong> (<span class="sphinx_autodoc_typehints-type"><a class="reference external" href="https://docs.python.org/3/library/typing.html#typing.Any" title="(in Python v3.15)"><code class="xref py py-data docutils literal notranslate"><span class="pre">Any</span></code></a></span>) – Arbitrary keyword arguments.</p></li>
 </ul>
 </dd>
 <dt class="field-even">Return type<span class="colon">:</span></dt>
-<dd class="field-even"><p><span class="sphinx_autodoc_typehints-type"><a class="reference external" href="https://docs.python.org/3/builtins/stdtypes.html#tuple" title="(in Python v3.15)"><code class="xref py py-class docutils literal notranslate"><span class="pre">tuple</span></code></a>[<a class="reference internal" href="#pcapkit.protocols.application.httpv2.schema.WindowUpdateFrame" title="pcapkit.protocols.application.httpv2.schema.WindowUpdateFrame"><code class="xref py py-class docutils literal notranslate"><span class="pre">WindowUpdateFrame</span></code></a>, <a class="reference internal" href="#pcapkit.protocols.application.httpv2.schema.FrameType.Flags" title="pcapkit.protocols.application.httpv2.schema.FrameType.Flags"><code class="xref py py-class docutils literal notranslate"><span class="pre">Flags</span></code></a>]</span></p>
+<dd class="field-even"><p><span class="sphinx_autodoc_typehints-type"><a class="reference external" href="https://docs.python.org/3/builtins/stdtypes.html#tuple" title="(in Python v3.15)"><code class="xref py py-class docutils literal notranslate"><span class="pre">tuple</span></code></a>[<a class="reference internal" href="#pcapkit.protocols.application.httpv2.schema.WindowUpdateFrame" title="pcapkit.protocols.application.httpv2.schema.WindowUpdateFrame"><code class="xref py py-class docutils literal notranslate"><span class="pre">WindowUpdateFrame</span></code></a> | <a class="reference external" href="https://docs.python.org/3/builtins/stdtypes.html#bytes" title="(in Python v3.15)"><code class="xref py py-class docutils literal notranslate"><span class="pre">bytes</span></code></a>, <a class="reference internal" href="#pcapkit.protocols.application.httpv2.schema.FrameType.Flags" title="pcapkit.protocols.application.httpv2.schema.FrameType.Flags"><code class="xref py py-class docutils literal notranslate"><span class="pre">Flags</span></code></a>]</span></p>
 </dd>
 <dt class="field-odd">Returns<span class="colon">:</span></dt>
 <dd class="field-odd"><p>Constructed frame schema and updated flags.</p>
 </dd>
 </dl>
+<div class="versionchanged">
+<p><span class="versionmodified changed">Changed in version 1.10.0: </span><code class="docutils literal notranslate"><span class="pre">incr</span></code> defaults to 1, where it was 0, which RFC 9113 rules out
+(<a class="extlink-issue reference external" href="https://github.com/JarryShaw/PyPCAPKit/issues/3273">#3273</a>).</p>
+</div>
 </dd></dl>
 
 <dl class="py method">
@@ -1734,8 +1828,213 @@ gives a condition that is not the result of an error, rather than
 </dl>
 </dd></dl>
 
+<dl class="py method">
+<dt class="sig sig-object py" id="pcapkit.protocols.application.httpv2.protocol.HTTPv2._make_http_sized">
+<span class="property"><span class="k"><span class="pre">static</span></span><span class="w"> </span></span><span class="sig-name descname"><span class="pre">_make_http_sized</span></span><span class="sig-paren">(</span><em class="sig-param"><span class="n"><span class="pre">frame</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">schema</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">flags</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">size</span></span></em><span class="sig-paren">)</span><a class="reference internal" href="../../../_modules/pcapkit/protocols/application/httpv2/protocol.html#HTTPv2._make_http_sized"><span class="viewcode-link"><span class="pre">[source]</span></span></a><a class="headerlink" href="#pcapkit.protocols.application.httpv2.protocol.HTTPv2._make_http_sized" title="Link to this definition">¶</a></dt>
+<dd><p>The payload of a frame of fixed size, as long as the frame rebuilt declares it.</p>
+<dl class="field-list simple">
+<dt class="field-odd">Parameters<span class="colon">:</span></dt>
+<dd class="field-odd"><ul class="simple">
+<li><p><strong>frame</strong> (<span class="sphinx_autodoc_typehints-type"><a class="reference internal" href="#pcapkit.protocols.application.httpv2.data.HTTPv2" title="pcapkit.protocols.application.httpv2.data.HTTPv2"><code class="xref py py-class docutils literal notranslate"><span class="pre">HTTPv2</span></code></a> | <span class="highlight sphinx_autodoc_typehints-value"><a class="reference external" href="https://docs.python.org/3/builtins/constants.html#None" title="(in Python v3.15)"><code class="xref py py-obj docutils literal notranslate"><span class="kc"><span class="pre">None</span></span></code></a></span></span>) – Data model of the frame rebuilt, if any.</p></li>
+<li><p><strong>schema</strong> (<span class="sphinx_autodoc_typehints-type"><code class="docutils literal notranslate"><span class="pre">_FT</span></code></span>) – Frame payload made.</p></li>
+<li><p><strong>flags</strong> (<span class="sphinx_autodoc_typehints-type"><a class="reference external" href="https://docs.python.org/3/builtins/functions.html#int" title="(in Python v3.15)"><code class="xref py py-class docutils literal notranslate"><span class="pre">int</span></code></a></span>) – Flags of the frame.</p></li>
+<li><p><strong>size</strong> (<span class="sphinx_autodoc_typehints-type"><a class="reference external" href="https://docs.python.org/3/builtins/functions.html#int" title="(in Python v3.15)"><code class="xref py py-class docutils literal notranslate"><span class="pre">int</span></code></a></span>) – Octets the frame type’s fields take.</p></li>
+</ul>
+</dd>
+<dt class="field-even">Return type<span class="colon">:</span></dt>
+<dd class="field-even"><p><span class="sphinx_autodoc_typehints-type"><a class="reference external" href="https://docs.python.org/3/builtins/stdtypes.html#bytes" title="(in Python v3.15)"><code class="xref py py-class docutils literal notranslate"><span class="pre">bytes</span></code></a> | <code class="docutils literal notranslate"><span class="pre">_FT</span></code></span></p>
+</dd>
+<dt class="field-odd">Returns<span class="colon">:</span></dt>
+<dd class="field-odd"><p><code class="docutils literal notranslate"><span class="pre">schema</span></code>, or, where <code class="docutils literal notranslate"><span class="pre">frame</span></code> declares another Length or holds a
+<code class="docutils literal notranslate"><span class="pre">__remainder__</span></code>, its octets and the remainder after them, cut to
+that Length, as <a class="reference internal" href="#pcapkit.protocols.application.httpv2.protocol.HTTPv2._check_size" title="pcapkit.protocols.application.httpv2.protocol.HTTPv2._check_size"><code class="xref py py-meth docutils literal notranslate"><span class="pre">_check_size()</span></code></a> read them (<a class="extlink-issue reference external" href="https://github.com/JarryShaw/PyPCAPKit/issues/3273">#3273</a>).</p>
+</dd>
+</dl>
 </dd></dl>
 
+<dl class="py method">
+<dt class="sig sig-object py" id="pcapkit.protocols.application.httpv2.protocol.HTTPv2._make_http_padded">
+<span class="property"><span class="k"><span class="pre">static</span></span><span class="w"> </span></span><span class="sig-name descname"><span class="pre">_make_http_padded</span></span><span class="sig-paren">(</span><em class="sig-param"><span class="n"><span class="pre">frame</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">schema</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">flags</span></span></em><span class="sig-paren">)</span><a class="reference internal" href="../../../_modules/pcapkit/protocols/application/httpv2/protocol.html#HTTPv2._make_http_padded"><span class="viewcode-link"><span class="pre">[source]</span></span></a><a class="headerlink" href="#pcapkit.protocols.application.httpv2.protocol.HTTPv2._make_http_padded" title="Link to this definition">¶</a></dt>
+<dd><p>The payload of a padded frame, with no more padding than the frame rebuilt holds.</p>
+<dl class="field-list simple">
+<dt class="field-odd">Parameters<span class="colon">:</span></dt>
+<dd class="field-odd"><ul class="simple">
+<li><p><strong>frame</strong> (<span class="sphinx_autodoc_typehints-type"><a class="reference internal" href="#pcapkit.protocols.application.httpv2.data.HTTPv2" title="pcapkit.protocols.application.httpv2.data.HTTPv2"><code class="xref py py-class docutils literal notranslate"><span class="pre">HTTPv2</span></code></a> | <span class="highlight sphinx_autodoc_typehints-value"><a class="reference external" href="https://docs.python.org/3/builtins/constants.html#None" title="(in Python v3.15)"><code class="xref py py-obj docutils literal notranslate"><span class="kc"><span class="pre">None</span></span></code></a></span></span>) – Data model of the frame rebuilt, if any.</p></li>
+<li><p><strong>schema</strong> (<span class="sphinx_autodoc_typehints-type"><code class="docutils literal notranslate"><span class="pre">_FT</span></code></span>) – Frame payload made.</p></li>
+<li><p><strong>flags</strong> (<span class="sphinx_autodoc_typehints-type"><a class="reference external" href="https://docs.python.org/3/builtins/functions.html#int" title="(in Python v3.15)"><code class="xref py py-class docutils literal notranslate"><span class="pre">int</span></code></a></span>) – Flags of the frame.</p></li>
+</ul>
+</dd>
+<dt class="field-even">Return type<span class="colon">:</span></dt>
+<dd class="field-even"><p><span class="sphinx_autodoc_typehints-type"><a class="reference external" href="https://docs.python.org/3/builtins/stdtypes.html#bytes" title="(in Python v3.15)"><code class="xref py py-class docutils literal notranslate"><span class="pre">bytes</span></code></a> | <code class="docutils literal notranslate"><span class="pre">_FT</span></code></span></p>
+</dd>
+<dt class="field-odd">Returns<span class="colon">:</span></dt>
+<dd class="field-odd"><p><code class="docutils literal notranslate"><span class="pre">schema</span></code>, or, where the Pad Length <code class="docutils literal notranslate"><span class="pre">frame</span></code> holds runs past its
+Length, its octets with the padding <code class="docutils literal notranslate"><span class="pre">frame</span></code> holds, as
+<a class="reference internal" href="#pcapkit.protocols.application.httpv2.protocol.HTTPv2._check_padding" title="pcapkit.protocols.application.httpv2.protocol.HTTPv2._check_padding"><code class="xref py py-meth docutils literal notranslate"><span class="pre">_check_padding()</span></code></a> read it (<a class="extlink-issue reference external" href="https://github.com/JarryShaw/PyPCAPKit/issues/3273">#3273</a>).</p>
+</dd>
+</dl>
+</dd></dl>
+
+<dl class="py method">
+<dt class="sig sig-object py" id="pcapkit.protocols.application.httpv2.protocol.HTTPv2._check_size">
+<span class="sig-name descname"><span class="pre">_check_size</span></span><span class="sig-paren">(</span><em class="sig-param"><span class="n"><span class="pre">header</span></span></em><span class="sig-paren">)</span><a class="reference internal" href="../../../_modules/pcapkit/protocols/application/httpv2/protocol.html#HTTPv2._check_size"><span class="viewcode-link"><span class="pre">[source]</span></span></a><a class="headerlink" href="#pcapkit.protocols.application.httpv2.protocol.HTTPv2._check_size" title="Link to this definition">¶</a></dt>
+<dd><p>Report a frame of fixed size whose Length is another (<span class="target" id="index-28"></span><a class="rfc reference external" href="https://datatracker.ietf.org/doc/html/rfc9113.html#section-6.3"><strong>RFC 9113 Section 6.3</strong></a>,
+<span class="target" id="index-29"></span><a class="rfc reference external" href="https://datatracker.ietf.org/doc/html/rfc9113.html#section-6.4"><strong>RFC 9113 Section 6.4</strong></a>, <span class="target" id="index-30"></span><a class="rfc reference external" href="https://datatracker.ietf.org/doc/html/rfc9113.html#section-6.7"><strong>RFC 9113 Section 6.7</strong></a>, <span class="target" id="index-31"></span><a class="rfc reference external" href="https://datatracker.ietf.org/doc/html/rfc9113.html#section-6.9"><strong>RFC 9113 Section 6.9</strong></a>).</p>
+<dl class="field-list simple">
+<dt class="field-odd">Parameters<span class="colon">:</span></dt>
+<dd class="field-odd"><p><strong>header</strong> (<span class="sphinx_autodoc_typehints-type"><a class="reference internal" href="#pcapkit.protocols.application.httpv2.schema.HTTPv2" title="pcapkit.protocols.application.httpv2.schema.HTTPv2"><code class="xref py py-class docutils literal notranslate"><span class="pre">HTTPv2</span></code></a></span>) – Parsed HTTP/2 header schema. The frame is read at its fixed
+fields, the surplus kept as <code class="docutils literal notranslate"><span class="pre">__remainder__</span></code> and a shortfall a
+short read.</p>
+</dd>
+</dl>
+</dd></dl>
+
+<dl class="py method">
+<dt class="sig sig-object py" id="pcapkit.protocols.application.httpv2.protocol.HTTPv2._check_padding">
+<span class="sig-name descname"><span class="pre">_check_padding</span></span><span class="sig-paren">(</span><em class="sig-param"><span class="n"><span class="pre">header</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">pad_len</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">fixed</span></span></em><span class="sig-paren">)</span><a class="reference internal" href="../../../_modules/pcapkit/protocols/application/httpv2/protocol.html#HTTPv2._check_padding"><span class="viewcode-link"><span class="pre">[source]</span></span></a><a class="headerlink" href="#pcapkit.protocols.application.httpv2.protocol.HTTPv2._check_padding" title="Link to this definition">¶</a></dt>
+<dd><p>Report a Pad Length past the octets the frame leaves after its fields
+(<span class="target" id="index-32"></span><a class="rfc reference external" href="https://datatracker.ietf.org/doc/html/rfc9113.html#section-6.1"><strong>RFC 9113 Section 6.1</strong></a>, <span class="target" id="index-33"></span><a class="rfc reference external" href="https://datatracker.ietf.org/doc/html/rfc9113.html#section-6.2"><strong>RFC 9113 Section 6.2</strong></a>, <span class="target" id="index-34"></span><a class="rfc reference external" href="https://datatracker.ietf.org/doc/html/rfc9113.html#section-6.6"><strong>RFC 9113 Section 6.6</strong></a>).</p>
+<dl class="field-list simple">
+<dt class="field-odd">Parameters<span class="colon">:</span></dt>
+<dd class="field-odd"><ul class="simple">
+<li><p><strong>header</strong> (<span class="sphinx_autodoc_typehints-type"><a class="reference internal" href="#pcapkit.protocols.application.httpv2.schema.HTTPv2" title="pcapkit.protocols.application.httpv2.schema.HTTPv2"><code class="xref py py-class docutils literal notranslate"><span class="pre">HTTPv2</span></code></a></span>) – Parsed HTTP/2 header schema.</p></li>
+<li><p><strong>pad_len</strong> (<span class="sphinx_autodoc_typehints-type"><a class="reference external" href="https://docs.python.org/3/builtins/functions.html#int" title="(in Python v3.15)"><code class="xref py py-class docutils literal notranslate"><span class="pre">int</span></code></a></span>) – The frame’s Pad Length.</p></li>
+<li><p><strong>fixed</strong> (<span class="sphinx_autodoc_typehints-type"><a class="reference external" href="https://docs.python.org/3/builtins/functions.html#int" title="(in Python v3.15)"><code class="xref py py-class docutils literal notranslate"><span class="pre">int</span></code></a></span>) – Octets of the fields before the data or fragment, Pad Length
+included.</p></li>
+</ul>
+</dd>
+</dl>
+</dd></dl>
+
+<dl class="py method">
+<dt class="sig sig-object py" id="pcapkit.protocols.application.httpv2.protocol.HTTPv2._check_dependency">
+<span class="sig-name descname"><span class="pre">_check_dependency</span></span><span class="sig-paren">(</span><em class="sig-param"><span class="n"><span class="pre">header</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">dependency</span></span></em><span class="sig-paren">)</span><a class="reference internal" href="../../../_modules/pcapkit/protocols/application/httpv2/protocol.html#HTTPv2._check_dependency"><span class="viewcode-link"><span class="pre">[source]</span></span></a><a class="headerlink" href="#pcapkit.protocols.application.httpv2.protocol.HTTPv2._check_dependency" title="Link to this definition">¶</a></dt>
+<dd><p>Report a stream depending on itself (<span class="target" id="index-35"></span><a class="rfc reference external" href="https://datatracker.ietf.org/doc/html/rfc7540.html#section-5.3.1"><strong>RFC 7540 Section 5.3.1</strong></a>).</p>
+<dl class="field-list simple">
+<dt class="field-odd">Parameters<span class="colon">:</span></dt>
+<dd class="field-odd"><ul class="simple">
+<li><p><strong>header</strong> (<span class="sphinx_autodoc_typehints-type"><a class="reference internal" href="#pcapkit.protocols.application.httpv2.schema.HTTPv2" title="pcapkit.protocols.application.httpv2.schema.HTTPv2"><code class="xref py py-class docutils literal notranslate"><span class="pre">HTTPv2</span></code></a></span>) – Parsed HTTP/2 header schema.</p></li>
+<li><p><strong>dependency</strong> (<span class="sphinx_autodoc_typehints-type"><a class="reference external" href="https://docs.python.org/3/builtins/functions.html#int" title="(in Python v3.15)"><code class="xref py py-class docutils literal notranslate"><span class="pre">int</span></code></a></span>) – The frame’s Stream Dependency.</p></li>
+</ul>
+</dd>
+</dl>
+</dd></dl>
+
+</dd></dl>
+
+</section>
+<section id="mimic-mode">
+<span id="mimic-mode-httpv2"></span><h2>Mimic Mode<a class="headerlink" href="#mimic-mode" title="Link to this heading">¶</a></h2>
+<p>Under <span class="target" id="index-36"></span><a class="reference internal" href="../../utilities/config.html#envvar-PCAPKIT_MIMIC"><code class="xref std std-envvar docutils literal notranslate"><span class="pre">PCAPKIT_MIMIC</span></code></a>, each site below follows the engine it names,
+by the rules on <a class="reference internal" href="../../foundation/engines/index.html#mimic-mode"><span class="std std-ref">Engine Support</span></a>.</p>
+<div class="table-wrapper colwidths-given docutils container">
+<table class="docutils align-default">
+<colgroup>
+<col style="width: 26.0%" />
+<col style="width: 14.0%" />
+<col style="width: 60.0%" />
+</colgroup>
+<thead>
+<tr class="row-odd"><th class="head"><p>Site</p></th>
+<th class="head"><p>Value</p></th>
+<th class="head"><p>Behaviour</p></th>
+</tr>
+</thead>
+<tbody>
+<tr class="row-even"><td rowspan="4"><p>HTTP/2, a frame’s stream, <a class="reference internal" href="#pcapkit.protocols.application.httpv2.protocol.HTTPv2.read" title="pcapkit.protocols.application.httpv2.protocol.HTTPv2.read"><code class="xref py py-meth docutils literal notranslate"><span class="pre">HTTPv2.read</span></code></a></p></td>
+<td><p>unset</p></td>
+<td><p>a <code class="docutils literal notranslate"><span class="pre">SETTINGS</span></code>, <code class="docutils literal notranslate"><span class="pre">PING</span></code> or <code class="docutils literal notranslate"><span class="pre">GOAWAY</span></code> frame on a stream other than 0, a
+<code class="docutils literal notranslate"><span class="pre">DATA</span></code>, <code class="docutils literal notranslate"><span class="pre">HEADERS</span></code>, <code class="docutils literal notranslate"><span class="pre">PRIORITY</span></code>, <code class="docutils literal notranslate"><span class="pre">RST_STREAM</span></code>, <code class="docutils literal notranslate"><span class="pre">PUSH_PROMISE</span></code> or
+<code class="docutils literal notranslate"><span class="pre">CONTINUATION</span></code> frame on stream 0 (<span class="target" id="index-37"></span><a class="rfc reference external" href="https://datatracker.ietf.org/doc/html/rfc9113.html#section-6"><strong>RFC 9113 Section 6</strong></a>), a
+<code class="docutils literal notranslate"><span class="pre">PUSH_PROMISE</span></code> frame promising stream 0 or an odd one
+(<span class="target" id="index-38"></span><a class="rfc reference external" href="https://datatracker.ietf.org/doc/html/rfc9113.html#section-5.1.1"><strong>RFC 9113 Section 5.1.1</strong></a>), or a stream depending on itself
+(<span class="target" id="index-39"></span><a class="rfc reference external" href="https://datatracker.ietf.org/doc/html/rfc7540.html#section-5.3.1"><strong>RFC 7540 Section 5.3.1</strong></a>) is read on and warned of, and a
+construction refuses it</p></td>
+</tr>
+<tr class="row-odd"><td><p><code class="docutils literal notranslate"><span class="pre">wireshark</span></code></p></td>
+<td><p>it is read silently and built, as <code class="docutils literal notranslate"><span class="pre">dissect_http2_pdu</span></code> and the frame
+dissectors read it (<code class="file docutils literal notranslate"><span class="pre">dissectors/packet-http2.c</span></code>)</p></td>
+</tr>
+<tr class="row-even"><td><p><code class="docutils literal notranslate"><span class="pre">dpkt</span></code></p></td>
+<td><p>it is read silently and built, as <code class="docutils literal notranslate"><span class="pre">Frame.unpack</span></code> and the frame classes
+read it (<code class="file docutils literal notranslate"><span class="pre">dpkt/http2.py</span></code>)</p></td>
+</tr>
+<tr class="row-odd"><td><p><code class="docutils literal notranslate"><span class="pre">scapy</span></code></p></td>
+<td><p>it is read silently and built, as <code class="docutils literal notranslate"><span class="pre">H2Frame</span></code> and the frame classes read
+it (<code class="file docutils literal notranslate"><span class="pre">scapy/contrib/http2.py</span></code>)</p></td>
+</tr>
+<tr class="row-even"><td rowspan="4"><p>HTTP/2, a <code class="docutils literal notranslate"><span class="pre">SETTINGS</span></code> or <code class="docutils literal notranslate"><span class="pre">WINDOW_UPDATE</span></code> value, <a class="reference internal" href="#pcapkit.protocols.application.httpv2.protocol.HTTPv2._read_http_settings" title="pcapkit.protocols.application.httpv2.protocol.HTTPv2._read_http_settings"><code class="xref py py-meth docutils literal notranslate"><span class="pre">HTTPv2._read_http_settings</span></code></a> and
+<a class="reference internal" href="#pcapkit.protocols.application.httpv2.protocol.HTTPv2._read_http_window_update" title="pcapkit.protocols.application.httpv2.protocol.HTTPv2._read_http_window_update"><code class="xref py py-meth docutils literal notranslate"><span class="pre">HTTPv2._read_http_window_update</span></code></a></p></td>
+<td><p>unset</p></td>
+<td><p>an <code class="docutils literal notranslate"><span class="pre">ACK</span></code> carrying settings (<span class="target" id="index-40"></span><a class="rfc reference external" href="https://datatracker.ietf.org/doc/html/rfc9113.html#section-6.5"><strong>RFC 9113 Section 6.5</strong></a>), a
+<code class="docutils literal notranslate"><span class="pre">SETTINGS_ENABLE_PUSH</span></code> other than 0 or 1, a
+<code class="docutils literal notranslate"><span class="pre">SETTINGS_INITIAL_WINDOW_SIZE</span></code> past 2<sup>31</sup> - 1, a
+<code class="docutils literal notranslate"><span class="pre">SETTINGS_MAX_FRAME_SIZE</span></code> outside 2<sup>14</sup> to 2<sup>24</sup> - 1
+(<span class="target" id="index-41"></span><a class="rfc reference external" href="https://datatracker.ietf.org/doc/html/rfc9113.html#section-6.5.2"><strong>RFC 9113 Section 6.5.2</strong></a>), or an increment of 0
+(<span class="target" id="index-42"></span><a class="rfc reference external" href="https://datatracker.ietf.org/doc/html/rfc9113.html#section-6.9"><strong>RFC 9113 Section 6.9</strong></a>) is read on and warned of, and a construction
+refuses it</p></td>
+</tr>
+<tr class="row-odd"><td><p><code class="docutils literal notranslate"><span class="pre">wireshark</span></code></p></td>
+<td><p>it is read silently and built, as <code class="docutils literal notranslate"><span class="pre">dissect_http2_settings</span></code> and
+<code class="docutils literal notranslate"><span class="pre">dissect_http2_window_update</span></code> read it (<code class="file docutils literal notranslate"><span class="pre">dissectors/packet-http2.c</span></code>)</p></td>
+</tr>
+<tr class="row-even"><td><p><code class="docutils literal notranslate"><span class="pre">dpkt</span></code></p></td>
+<td><p>it is read silently and built, as <code class="docutils literal notranslate"><span class="pre">SettingsFrame.unpack</span></code> and
+<code class="docutils literal notranslate"><span class="pre">WindowUpdateFrame.unpack</span></code> read it (<code class="file docutils literal notranslate"><span class="pre">dpkt/http2.py</span></code>)</p></td>
+</tr>
+<tr class="row-odd"><td><p><code class="docutils literal notranslate"><span class="pre">scapy</span></code></p></td>
+<td><p>it is read silently and built, as <code class="docutils literal notranslate"><span class="pre">H2SettingsFrame</span></code> and
+<code class="docutils literal notranslate"><span class="pre">H2WindowUpdateFrame</span></code> read it (<code class="file docutils literal notranslate"><span class="pre">scapy/contrib/http2.py</span></code>)</p></td>
+</tr>
+<tr class="row-even"><td rowspan="4"><p>HTTP/2, a frame’s Length, <a class="reference internal" href="#pcapkit.protocols.application.httpv2.protocol.HTTPv2._check_size" title="pcapkit.protocols.application.httpv2.protocol.HTTPv2._check_size"><code class="xref py py-meth docutils literal notranslate"><span class="pre">HTTPv2._check_size</span></code></a> and
+<a class="reference internal" href="#pcapkit.protocols.application.httpv2.protocol.HTTPv2._read_http_settings" title="pcapkit.protocols.application.httpv2.protocol.HTTPv2._read_http_settings"><code class="xref py py-meth docutils literal notranslate"><span class="pre">HTTPv2._read_http_settings</span></code></a></p></td>
+<td><p>unset</p></td>
+<td><p>a <code class="docutils literal notranslate"><span class="pre">PRIORITY</span></code>, <code class="docutils literal notranslate"><span class="pre">RST_STREAM</span></code>, <code class="docutils literal notranslate"><span class="pre">PING</span></code> or <code class="docutils literal notranslate"><span class="pre">WINDOW_UPDATE</span></code> frame whose
+Length is not 5, 4, 8 or 4, or a <code class="docutils literal notranslate"><span class="pre">SETTINGS</span></code> frame whose Length is no
+multiple of 6 (<span class="target" id="index-43"></span><a class="rfc reference external" href="https://datatracker.ietf.org/doc/html/rfc9113.html#section-6.3"><strong>RFC 9113 Section 6.3</strong></a> to <span class="target" id="index-44"></span><a class="rfc reference external" href="https://datatracker.ietf.org/doc/html/rfc9113.html#section-6.9"><strong>RFC 9113 Section 6.9</strong></a>), is
+read at its fields, a surplus kept as <code class="docutils literal notranslate"><span class="pre">__remainder__</span></code> and a shortfall
+read short, and warned of; a construction refuses it</p></td>
+</tr>
+<tr class="row-odd"><td><p><code class="docutils literal notranslate"><span class="pre">wireshark</span></code></p></td>
+<td><p>a longer <code class="docutils literal notranslate"><span class="pre">PRIORITY</span></code>, <code class="docutils literal notranslate"><span class="pre">RST_STREAM</span></code>, <code class="docutils literal notranslate"><span class="pre">PING</span></code> or <code class="docutils literal notranslate"><span class="pre">WINDOW_UPDATE</span></code>
+frame is read silently and built, as its dissector leaves the surplus
+unread; any other is refused, as <code class="docutils literal notranslate"><span class="pre">proto_tree_add_item</span></code> runs past the
+frame (<code class="file docutils literal notranslate"><span class="pre">dissectors/packet-http2.c</span></code>)</p></td>
+</tr>
+<tr class="row-even"><td><p><code class="docutils literal notranslate"><span class="pre">dpkt</span></code></p></td>
+<td><p>it is refused, as the frame class’s <code class="docutils literal notranslate"><span class="pre">unpack</span></code> raises
+(<code class="file docutils literal notranslate"><span class="pre">dpkt/http2.py</span></code>)</p></td>
+</tr>
+<tr class="row-odd"><td><p><code class="docutils literal notranslate"><span class="pre">scapy</span></code></p></td>
+<td><p>a longer <code class="docutils literal notranslate"><span class="pre">PRIORITY</span></code> or <code class="docutils literal notranslate"><span class="pre">RST_STREAM</span></code> frame is read silently and built,
+the surplus a <code class="docutils literal notranslate"><span class="pre">Raw</span></code> payload of <code class="docutils literal notranslate"><span class="pre">H2PriorityFrame</span></code> or
+<code class="docutils literal notranslate"><span class="pre">H2ResetFrame</span></code>; any other is refused, as <code class="docutils literal notranslate"><span class="pre">H2SettingsFrame</span></code>,
+<code class="docutils literal notranslate"><span class="pre">H2PingFrame</span></code> and <code class="docutils literal notranslate"><span class="pre">H2WindowUpdateFrame</span></code> assert their length and a
+shorter frame’s fields run past it (<code class="file docutils literal notranslate"><span class="pre">scapy/contrib/http2.py</span></code>)</p></td>
+</tr>
+<tr class="row-even"><td rowspan="4"><p>HTTP/2, a frame’s padding, <a class="reference internal" href="#pcapkit.protocols.application.httpv2.protocol.HTTPv2._check_padding" title="pcapkit.protocols.application.httpv2.protocol.HTTPv2._check_padding"><code class="xref py py-meth docutils literal notranslate"><span class="pre">HTTPv2._check_padding</span></code></a></p></td>
+<td><p>unset</p></td>
+<td><p>a <code class="docutils literal notranslate"><span class="pre">DATA</span></code>, <code class="docutils literal notranslate"><span class="pre">HEADERS</span></code> or <code class="docutils literal notranslate"><span class="pre">PUSH_PROMISE</span></code> frame whose Pad Length runs
+past the octets after its fields (<span class="target" id="index-45"></span><a class="rfc reference external" href="https://datatracker.ietf.org/doc/html/rfc9113.html#section-6.1"><strong>RFC 9113 Section 6.1</strong></a>,
+<span class="target" id="index-46"></span><a class="rfc reference external" href="https://datatracker.ietf.org/doc/html/rfc9113.html#section-6.2"><strong>RFC 9113 Section 6.2</strong></a>, <span class="target" id="index-47"></span><a class="rfc reference external" href="https://datatracker.ietf.org/doc/html/rfc9113.html#section-6.6"><strong>RFC 9113 Section 6.6</strong></a>) has those octets read
+as padding, and is warned of; a construction refuses it</p></td>
+</tr>
+<tr class="row-odd"><td><p><code class="docutils literal notranslate"><span class="pre">wireshark</span></code></p></td>
+<td><p>it is refused, as <code class="docutils literal notranslate"><span class="pre">dissect_http2_headers</span></code> and
+<code class="docutils literal notranslate"><span class="pre">dissect_http2_push_promise</span></code> throw <code class="docutils literal notranslate"><span class="pre">ReportedBoundsError</span></code> and
+<code class="docutils literal notranslate"><span class="pre">dissect_http2_data</span></code> adds padding past the frame
+(<code class="file docutils literal notranslate"><span class="pre">dissectors/packet-http2.c</span></code>)</p></td>
+</tr>
+<tr class="row-even"><td><p><code class="docutils literal notranslate"><span class="pre">dpkt</span></code></p></td>
+<td><p>it is refused, as <code class="docutils literal notranslate"><span class="pre">PaddedFrame.unpack</span></code> raises (<code class="file docutils literal notranslate"><span class="pre">dpkt/http2.py</span></code>)</p></td>
+</tr>
+<tr class="row-odd"><td><p><code class="docutils literal notranslate"><span class="pre">scapy</span></code></p></td>
+<td><p>it is refused, as <code class="docutils literal notranslate"><span class="pre">H2PaddedDataFrame.get_data_len</span></code> and the padded
+frames’ <code class="docutils literal notranslate"><span class="pre">get_hdrs_len</span></code> assert (<code class="file docutils literal notranslate"><span class="pre">scapy/contrib/http2.py</span></code>)</p></td>
+</tr>
+</tbody>
+</table>
+</div>
 </section>
 <section id="module-pcapkit.protocols.application.httpv2.schema">
 <span id="header-schemas"></span><h2>Header Schemas<a class="headerlink" href="#module-pcapkit.protocols.application.httpv2.schema" title="Link to this heading">¶</a></h2>
@@ -2189,6 +2488,10 @@ transitively rather than needing it repeated.</p>
 instance.</p>
 </dd>
 </dl>
+<div class="versionchanged">
+<p><span class="versionmodified changed">Changed in version 1.10.0: </span>A frame of fixed size whose Length ends inside its fields is read as a
+cut there, which the frame’s short read records (<a class="extlink-issue reference external" href="https://github.com/JarryShaw/PyPCAPKit/issues/3273">#3273</a>).</p>
+</div>
 </dd></dl>
 
 </section>
@@ -2209,6 +2512,11 @@ after its module (<a class="extlink-issue reference external" href="https://gith
 <span class="property"><span class="k"><span class="pre">class</span></span><span class="w"> </span></span><span class="sig-prename descclassname"><span class="pre">pcapkit.protocols.application.httpv2.data.</span></span><span class="sig-name descname"><span class="pre">HTTPv2</span></span><span class="sig-paren">(</span><em class="sig-param"><span class="o"><span class="pre">*</span></span><span class="n"><span class="pre">args</span></span></em>, <em class="sig-param"><span class="o"><span class="pre">**</span></span><span class="n"><span class="pre">kwargs</span></span></em><span class="sig-paren">)</span><a class="reference internal" href="../../../_modules/pcapkit/protocols/application/httpv2/data.html#HTTPv2"><span class="viewcode-link"><span class="pre">[source]</span></span></a><a class="headerlink" href="#pcapkit.protocols.application.httpv2.data.HTTPv2" title="Link to this definition">¶</a></dt>
 <dd><p>Bases: <a class="reference internal" href="../protocol.html#pcapkit.protocols.data.Protocol" title="pcapkit.protocols.data.Protocol"><code class="xref py py-class docutils literal notranslate"><span class="pre">Protocol</span></code></a></p>
 <p>Data model for HTTP/2 protocol.</p>
+<div class="versionchanged">
+<p><span class="versionmodified changed">Changed in version 1.10.0: </span>A frame whose Length declares octets past its fields holds them as
+<code class="docutils literal notranslate"><span class="pre">__remainder__</span></code>, which <a class="reference internal" href="../../corekit/infoclass.html#pcapkit.corekit.infoclass.Info.to_dict" title="pcapkit.corekit.infoclass.Info.to_dict"><code class="xref py py-meth docutils literal notranslate"><span class="pre">to_dict()</span></code></a>
+carries and the rebuild writes back (<a class="extlink-issue reference external" href="https://github.com/JarryShaw/PyPCAPKit/issues/3273">#3273</a>).</p>
+</div>
 <dl class="py attribute">
 <dt class="sig sig-object py" id="pcapkit.protocols.application.httpv2.data.HTTPv2.length">
 <span class="sig-name descname"><span class="pre">length</span></span><span class="property"><span class="p"><span class="pre">:</span></span><span class="w"> </span><a class="reference external" href="https://docs.python.org/3/builtins/functions.html#int" title="(in Python v3.15)"><span class="pre">int</span></a></span><a class="headerlink" href="#pcapkit.protocols.application.httpv2.data.HTTPv2.length" title="Link to this definition">¶</a></dt>
@@ -2472,7 +2780,7 @@ after its module (<a class="extlink-issue reference external" href="https://gith
 <dd><p>Bases: <a class="reference internal" href="../../corekit/infoclass.html#pcapkit.corekit.infoclass.OrderedMultiInfo" title="pcapkit.corekit.infoclass.OrderedMultiInfo"><code class="xref py py-class docutils literal notranslate"><span class="pre">OrderedMultiInfo</span></code></a>[Setting, <a class="reference external" href="https://docs.python.org/3/builtins/functions.html#int" title="(in Python v3.15)"><code class="xref py py-class docutils literal notranslate"><span class="pre">int</span></code></a>]</p>
 <p>Settings of an HTTP/2 <code class="docutils literal notranslate"><span class="pre">SETTINGS</span></code> frame.</p>
 <p>An identifier may repeat, and the values apply in order, so the last one
-wins (<span class="target" id="index-17"></span><a class="rfc reference external" href="https://datatracker.ietf.org/doc/html/rfc9113.html#section-6.5"><strong>RFC 9113 Section 6.5</strong></a>). Every entry is kept in wire order, as
+wins (<span class="target" id="index-48"></span><a class="rfc reference external" href="https://datatracker.ietf.org/doc/html/rfc9113.html#section-6.5"><strong>RFC 9113 Section 6.5</strong></a>). Every entry is kept in wire order, as
 <a class="reference internal" href="../../corekit/multidict.html#pcapkit.corekit.multidict.MultiDict.getlist" title="pcapkit.corekit.multidict.MultiDict.getlist"><code class="xref py py-meth docutils literal notranslate"><span class="pre">getlist()</span></code></a> and <code class="docutils literal notranslate"><span class="pre">items(multi=True)</span></code>
 show and the rebuild writes, but indexing,
 <a class="reference internal" href="../../corekit/multidict.html#pcapkit.corekit.multidict.MultiDict.get" title="pcapkit.corekit.multidict.MultiDict.get"><code class="xref py py-meth docutils literal notranslate"><span class="pre">get()</span></code></a>,
@@ -2769,6 +3077,7 @@ method of <a class="reference external" href="https://docs.python.org/3/library/
             <ul>
 <li><a class="reference internal" href="#">HTTP/2 - Hypertext Transfer Protocol</a><ul>
 <li><a class="reference internal" href="#frames-in-one-segment">Frames in One Segment</a></li>
+<li><a class="reference internal" href="#mimic-mode">Mimic Mode</a></li>
 <li><a class="reference internal" href="#module-pcapkit.protocols.application.httpv2.schema">Header Schemas</a><ul>
 <li><a class="reference internal" href="#type-stubs">Type Stubs</a></li>
 <li><a class="reference internal" href="#auxiliary-functions">Auxiliary Functions</a></li>
@@ -2786,7 +3095,7 @@ method of <a class="reference external" href="https://docs.python.org/3/library/
       
     </aside>
   </div>
-</div><script src="../../../_static/documentation_options.js?v=95d4f781"></script>
+</div><script src="../../../_static/documentation_options.js?v=8324f129"></script>
     <script src="../../../_static/doctools.js?v=fd6eb6e6"></script>
     <script src="../../../_static/sphinx_highlight.js?v=6ffebe34"></script>
     <script src="../../../_static/scripts/furo.js?v=46bd48cc"></script>

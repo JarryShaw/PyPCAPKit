@@ -5,7 +5,7 @@
 The adapters below are best effort (:issue:`1687`): protocol rules belong in the
 default engine only, so they need not match the :doc:`builtin` adapters one to
 one, and the same capture can reassemble or trace differently from one engine to
-the next. :doc:`../foundation/engines/index` tabulates the gaps.
+the next. :ref:`engine-gaps` tabulates the gaps.
 
 Each reassembly or flow tracing adapter returns the data its
 :mod:`pcapkit.foundation` counterpart consumes, or :data:`None` for a frame it
@@ -28,9 +28,15 @@ Scapy Tools
 
 .. autofunction:: pcapkit.toolkit.scapy.tcp_reassembly
 
+.. autofunction:: pcapkit.toolkit.scapy.sctp_reassembly
+
 .. autofunction:: pcapkit.toolkit.scapy.tls_reassembly
 
 .. autofunction:: pcapkit.toolkit.scapy.tcp_traceflow
+
+.. autofunction:: pcapkit.toolkit.scapy.udp_traceflow
+
+.. autofunction:: pcapkit.toolkit.scapy.ip_traceflow
 
 Auxiliary Functions
 -------------------
@@ -59,6 +65,12 @@ Auxiliary Functions
 
 .. autofunction:: pcapkit.toolkit.scapy._tcp_behind_extension_headers
 
+.. autofunction:: pcapkit.toolkit.scapy._carrier
+
+.. autofunction:: pcapkit.toolkit.scapy._sctp_chunks
+
+.. autofunction:: pcapkit.toolkit.scapy._linktype
+
 DPKT Tools
 ==========
 
@@ -72,9 +84,15 @@ DPKT Tools
 
 .. autofunction:: pcapkit.toolkit.dpkt.tcp_reassembly
 
+.. autofunction:: pcapkit.toolkit.dpkt.sctp_reassembly
+
 .. autofunction:: pcapkit.toolkit.dpkt.tls_reassembly
 
 .. autofunction:: pcapkit.toolkit.dpkt.tcp_traceflow
+
+.. autofunction:: pcapkit.toolkit.dpkt.udp_traceflow
+
+.. autofunction:: pcapkit.toolkit.dpkt.ip_traceflow
 
 Auxiliary Functions
 -------------------
@@ -98,6 +116,12 @@ Auxiliary Functions
 .. autofunction:: pcapkit.toolkit.dpkt._capture_time
 
 .. autofunction:: pcapkit.toolkit.dpkt._fragment
+
+.. autofunction:: pcapkit.toolkit.dpkt._sctp_carrier
+
+.. autofunction:: pcapkit.toolkit.dpkt._sctp_chunks
+
+.. autofunction:: pcapkit.toolkit.dpkt._sctp_fragment
 
 Auxiliary Data
 --------------
@@ -126,6 +150,10 @@ PyShark Tools
 
 .. autofunction:: pcapkit.toolkit.pyshark.tcp_traceflow
 
+.. autofunction:: pcapkit.toolkit.pyshark.udp_traceflow
+
+.. autofunction:: pcapkit.toolkit.pyshark.ip_traceflow
+
 .. autodata:: pcapkit.toolkit.pyshark.ENCAP_TYPE_TO_LINKTYPE
    :no-value:
 
@@ -144,6 +172,8 @@ Auxiliary Functions
 .. autofunction:: pcapkit.toolkit.pyshark._has_fixed_header
 
 .. autofunction:: pcapkit.toolkit.pyshark._has_addresses
+
+.. autofunction:: pcapkit.toolkit.pyshark._linktype
 
 PyPCAP Tools
 ============
@@ -241,6 +271,10 @@ PyPCAPFile Tools
 .. autofunction:: pcapkit.toolkit.pypcapfile.tls_reassembly
 
 .. autofunction:: pcapkit.toolkit.pypcapfile.tcp_traceflow
+
+.. autofunction:: pcapkit.toolkit.pypcapfile.udp_traceflow
+
+.. autofunction:: pcapkit.toolkit.pypcapfile.ip_traceflow
 
 Auxiliary Functions
 -------------------

@@ -202,11 +202,11 @@
   <span class="sidebar-brand-text">PyPCAPKit</span>
   
 </a><nav class="sidebar-versions" aria-label="Documentation versions">
-  <p>Version <strong>1.9.1.post1 (stable)</strong></p>
+  <p>Version <strong>1.10.0 (stable)</strong></p>
   <ul>
     <li><span aria-current="page">stable</span></li>
     <li><a href="https://pypcapkit.jarryshaw.me/en/latest/pcapkit/foundation/engines/index.html">latest (develop)</a></li>
-    <li><a href="https://pypcapkit.jarryshaw.me/en/v1.9.1.post1/pcapkit/foundation/engines/index.html">v1.9.1.post1</a></li>
+    <li><a href="https://pypcapkit.jarryshaw.me/en/v1.10.0/pcapkit/foundation/engines/index.html">v1.10.0</a></li>
     <li><a href="../../../changelog.html">all releases</a></li>
   </ul>
   <p class="sidebar-versions-note">latest and each release are on Read the Docs</p>
@@ -258,6 +258,8 @@
 <li class="toctree-l3 has-children"><a class="reference internal" href="../traceflow/index.html">Flow Tracing</a><input aria-label="Toggle navigation of Flow Tracing" class="toctree-checkbox" id="toctree-checkbox-8" name="toctree-checkbox-8" role="switch" type="checkbox"/><label for="toctree-checkbox-8"><span class="icon"><svg><use href="#svg-arrow-right"></use></svg></span></label><ul>
 <li class="toctree-l4"><a class="reference internal" href="../traceflow/traceflow.html">Flow Tracing Base Class</a></li>
 <li class="toctree-l4"><a class="reference internal" href="../traceflow/tcp.html">Follow TCP Stream</a></li>
+<li class="toctree-l4"><a class="reference internal" href="../traceflow/udp.html">Follow UDP Streams</a></li>
+<li class="toctree-l4"><a class="reference internal" href="../traceflow/ip.html">Follow IP Conversations</a></li>
 </ul>
 </li>
 <li class="toctree-l3"><a class="reference internal" href="../registry.html">Registry Management</a></li>
@@ -326,6 +328,9 @@
 </li>
 <li class="toctree-l3 has-children"><a class="reference internal" href="../../protocols/application/index.html">Application Layer</a><input aria-label="Toggle navigation of Application Layer" class="toctree-checkbox" id="toctree-checkbox-13" name="toctree-checkbox-13" role="switch" type="checkbox"/><label for="toctree-checkbox-13"><span class="icon"><svg><use href="#svg-arrow-right"></use></svg></span></label><ul>
 <li class="toctree-l4"><a class="reference internal" href="../../protocols/application/application.html">Application Layer Base Protocol</a></li>
+<li class="toctree-l4"><a class="reference internal" href="../../protocols/application/dhcp.html">DHCP - Dynamic Host Configuration Protocol</a></li>
+<li class="toctree-l4"><a class="reference internal" href="../../protocols/application/bootp.html">BOOTP - Bootstrap Protocol</a></li>
+<li class="toctree-l4"><a class="reference internal" href="../../protocols/application/dhcpv4.html">DHCPv4 - Dynamic Host Configuration Protocol</a></li>
 <li class="toctree-l4"><a class="reference internal" href="../../protocols/application/dns.html">DNS - Domain Name System</a></li>
 <li class="toctree-l4"><a class="reference internal" href="../../protocols/application/http.html">HTTP - Hypertext Transfer Protocol</a></li>
 <li class="toctree-l4"><a class="reference internal" href="../../protocols/application/httpv1.html">HTTP/1.* - Hypertext Transfer Protocol</a></li>
@@ -337,8 +342,10 @@
 <li class="toctree-l4"><a class="reference internal" href="../../protocols/application/ospfv1.html">OSPFv1 - Open Shortest Path First Version 1</a></li>
 <li class="toctree-l4"><a class="reference internal" href="../../protocols/application/ospfv2.html">OSPFv2 - Open Shortest Path First Version 2</a></li>
 <li class="toctree-l4"><a class="reference internal" href="../../protocols/application/ospfv3.html">OSPFv3 - Open Shortest Path First Version 3</a></li>
+<li class="toctree-l4"><a class="reference internal" href="../../protocols/application/pop3.html">POP3 - Post Office Protocol - Version 3</a></li>
 <li class="toctree-l4"><a class="reference internal" href="../../protocols/application/rarp.html">RARP - Reverse Address Resolution Protocol</a></li>
 <li class="toctree-l4"><a class="reference internal" href="../../protocols/application/drarp.html">DRARP - Dynamic Reverse Address Resolution Protocol</a></li>
+<li class="toctree-l4"><a class="reference internal" href="../../protocols/application/smtp.html">SMTP - Simple Mail Transfer Protocol</a></li>
 <li class="toctree-l4"><a class="reference internal" href="../../protocols/application/ssl.html">SSL - Secure Sockets Layer</a></li>
 <li class="toctree-l4"><a class="reference internal" href="../../protocols/application/sslv2.html">SSLv2 - Secure Sockets Layer Version 2</a></li>
 <li class="toctree-l4"><a class="reference internal" href="../../protocols/application/tls.html">TLS/SSL - Transport Layer Security</a></li>
@@ -368,7 +375,9 @@
 <li class="toctree-l3"><a class="reference internal" href="../../utilities/chardet.html">Character Set Detection</a></li>
 <li class="toctree-l3"><a class="reference internal" href="../../utilities/datetime.html">Timestamp Conversion</a></li>
 <li class="toctree-l3"><a class="reference internal" href="../../utilities/seqnum.html">Sequence Number Arithmetic</a></li>
+<li class="toctree-l3"><a class="reference internal" href="../../utilities/lines.html">Text Protocol Lines</a></li>
 <li class="toctree-l3"><a class="reference internal" href="../../utilities/pickle.html">Pickle Reductions</a></li>
+<li class="toctree-l3"><a class="reference internal" href="../../utilities/conformance.html">Format and Value Rules</a></li>
 <li class="toctree-l3"><a class="reference internal" href="../../utilities/contextvars.html">Shared Context Variables</a></li>
 <li class="toctree-l3"><a class="reference internal" href="../../utilities/importlib.html">Lazy Imports</a></li>
 <li class="toctree-l3"><a class="reference internal" href="../../utilities/inspect.html">Abstract Classes</a></li>
@@ -408,7 +417,9 @@
 <li class="toctree-l3"><a class="reference internal" href="../../corekit/registry.html">Registry Helpers</a></li>
 <li class="toctree-l3 has-children"><a class="reference internal" href="../../corekit/schema/index.html">Schema Helpers</a><input aria-label="Toggle navigation of Schema Helpers" class="toctree-checkbox" id="toctree-checkbox-20" name="toctree-checkbox-20" role="switch" type="checkbox"/><label for="toctree-checkbox-20"><span class="icon"><svg><use href="#svg-arrow-right"></use></svg></span></label><ul>
 <li class="toctree-l4"><a class="reference internal" href="../../corekit/schema/byteorder.html">Byte-Order Helpers</a></li>
+<li class="toctree-l4"><a class="reference internal" href="../../corekit/schema/declared_length.html">Options Read by Their Length</a></li>
 <li class="toctree-l4"><a class="reference internal" href="../../corekit/schema/domain_name.html">Domain Name Codec</a></li>
+<li class="toctree-l4"><a class="reference internal" href="../../corekit/schema/entries.html">Whole List Entries</a></li>
 <li class="toctree-l4"><a class="reference internal" href="../../corekit/schema/ext_len.html">Extension-Header Length</a></li>
 <li class="toctree-l4"><a class="reference internal" href="../../corekit/schema/ipaddress.html">IP Address Conversion</a></li>
 <li class="toctree-l4"><a class="reference internal" href="../../corekit/schema/jumbogram.html">Jumbo Payload Lookup</a></li>
@@ -455,12 +466,15 @@
 <li class="toctree-l3"><a class="reference internal" href="../../const/dccp.html"><code class="xref py py-class docutils literal notranslate"><span class="pre">DCCP</span></code> Constant Enumerations</a></li>
 <li class="toctree-l3"><a class="reference internal" href="../../const/sctp.html"><code class="xref py py-class docutils literal notranslate"><span class="pre">SCTP</span></code> Constant Enumerations</a></li>
 <li class="toctree-l3"><a class="reference internal" href="../../const/tcp.html"><code class="xref py py-class docutils literal notranslate"><span class="pre">TCP</span></code> Constant Enumerations</a></li>
+<li class="toctree-l3"><a class="reference internal" href="../../const/dhcp.html"><code class="xref py py-class docutils literal notranslate"><span class="pre">DHCP</span></code> Constant Enumerations</a></li>
 <li class="toctree-l3"><a class="reference internal" href="../../const/dns.html"><code class="xref py py-class docutils literal notranslate"><span class="pre">DNS</span></code> Constant Enumerations</a></li>
 <li class="toctree-l3"><a class="reference internal" href="../../const/ftp.html"><code class="xref py py-class docutils literal notranslate"><span class="pre">FTP</span></code> Constant Enumerations</a></li>
 <li class="toctree-l3"><a class="reference internal" href="../../const/http.html"><code class="xref py py-class docutils literal notranslate"><span class="pre">HTTP</span></code> Constant Enumerations</a></li>
 <li class="toctree-l3"><a class="reference internal" href="../../const/ngap.html"><code class="xref py py-class docutils literal notranslate"><span class="pre">NGAP</span></code> Constant Enumerations</a></li>
 <li class="toctree-l3"><a class="reference internal" href="../../const/ospf.html"><code class="xref py py-class docutils literal notranslate"><span class="pre">OSPF</span></code> Constant Enumerations</a></li>
 <li class="toctree-l3"><a class="reference internal" href="../../const/ospfv1.html"><code class="xref py py-class docutils literal notranslate"><span class="pre">OSPFv1</span></code> Constant Enumerations</a></li>
+<li class="toctree-l3"><a class="reference internal" href="../../const/pop3.html"><code class="xref py py-class docutils literal notranslate"><span class="pre">POP3</span></code> Constant Enumerations</a></li>
+<li class="toctree-l3"><a class="reference internal" href="../../const/smtp.html"><code class="xref py py-class docutils literal notranslate"><span class="pre">SMTP</span></code> Constant Enumerations</a></li>
 <li class="toctree-l3"><a class="reference internal" href="../../const/sslv2.html"><code class="xref py py-class docutils literal notranslate"><span class="pre">SSLv2</span></code> Constant Enumerations</a></li>
 <li class="toctree-l3"><a class="reference internal" href="../../const/stp.html"><code class="xref py py-class docutils literal notranslate"><span class="pre">STP</span></code> Constant Enumerations</a></li>
 <li class="toctree-l3"><a class="reference internal" href="../../const/tls.html"><code class="xref py py-class docutils literal notranslate"><span class="pre">SSL</span></code> Constant Enumerations</a></li>
@@ -491,12 +505,15 @@
 <li class="toctree-l3"><a class="reference internal" href="../../vendor/dccp.html"><code class="xref py py-class docutils literal notranslate"><span class="pre">DCCP</span></code> Vendor Crawlers</a></li>
 <li class="toctree-l3"><a class="reference internal" href="../../vendor/sctp.html"><code class="xref py py-class docutils literal notranslate"><span class="pre">SCTP</span></code> Vendor Crawlers</a></li>
 <li class="toctree-l3"><a class="reference internal" href="../../vendor/tcp.html"><code class="xref py py-class docutils literal notranslate"><span class="pre">TCP</span></code> Vendor Crawlers</a></li>
+<li class="toctree-l3"><a class="reference internal" href="../../vendor/dhcp.html"><code class="xref py py-class docutils literal notranslate"><span class="pre">DHCP</span></code> Vendor Crawlers</a></li>
 <li class="toctree-l3"><a class="reference internal" href="../../vendor/dns.html"><code class="xref py py-class docutils literal notranslate"><span class="pre">DNS</span></code> Vendor Crawlers</a></li>
 <li class="toctree-l3"><a class="reference internal" href="../../vendor/ftp.html"><code class="xref py py-class docutils literal notranslate"><span class="pre">FTP</span></code> Vendor Crawlers</a></li>
 <li class="toctree-l3"><a class="reference internal" href="../../vendor/http.html"><code class="xref py py-class docutils literal notranslate"><span class="pre">HTTP</span></code> Vendor Crawler</a></li>
 <li class="toctree-l3"><a class="reference internal" href="../../vendor/ngap.html"><code class="xref py py-class docutils literal notranslate"><span class="pre">NGAP</span></code> Vendor Crawlers</a></li>
 <li class="toctree-l3"><a class="reference internal" href="../../vendor/ospf.html"><code class="xref py py-class docutils literal notranslate"><span class="pre">OSPF</span></code> Vendor Crawlers</a></li>
 <li class="toctree-l3"><a class="reference internal" href="../../vendor/ospfv1.html"><code class="xref py py-class docutils literal notranslate"><span class="pre">OSPFv1</span></code> Vendor Crawlers</a></li>
+<li class="toctree-l3"><a class="reference internal" href="../../vendor/pop3.html"><code class="xref py py-class docutils literal notranslate"><span class="pre">POP3</span></code> Vendor Crawlers</a></li>
+<li class="toctree-l3"><a class="reference internal" href="../../vendor/smtp.html"><code class="xref py py-class docutils literal notranslate"><span class="pre">SMTP</span></code> Vendor Crawlers</a></li>
 <li class="toctree-l3"><a class="reference internal" href="../../vendor/sslv2.html"><code class="xref py py-class docutils literal notranslate"><span class="pre">SSLv2</span></code> Vendor Crawlers</a></li>
 <li class="toctree-l3"><a class="reference internal" href="../../vendor/stp.html"><code class="xref py py-class docutils literal notranslate"><span class="pre">STP</span></code> Vendor Crawlers</a></li>
 <li class="toctree-l3"><a class="reference internal" href="../../vendor/tls.html"><code class="xref py py-class docutils literal notranslate"><span class="pre">SSL</span></code> Vendor Crawlers</a></li>
@@ -513,6 +530,7 @@
 <li class="toctree-l1"><a class="reference internal" href="../../../demo.html">How to …</a></li>
 <li class="toctree-l1"><a class="reference internal" href="../../../glossary.html">Glossary</a></li>
 <li class="toctree-l1 has-children"><a class="reference internal" href="../../../changelog.html">Changelog</a><input aria-label="Toggle navigation of Changelog" class="toctree-checkbox" id="toctree-checkbox-25" name="toctree-checkbox-25" role="switch" type="checkbox"/><label for="toctree-checkbox-25"><span class="icon"><svg><use href="#svg-arrow-right"></use></svg></span></label><ul>
+<li class="toctree-l2"><a class="reference internal" href="../../../changelog/1.10.0.html">1.10.0 – 2026-12-11</a></li>
 <li class="toctree-l2"><a class="reference internal" href="../../../changelog/1.9.1.html">1.9.1 – 2026-11-28</a></li>
 <li class="toctree-l2"><a class="reference internal" href="../../../changelog/1.9.0.html">1.9.0 – 2026-11-28</a></li>
 <li class="toctree-l2"><a class="reference internal" href="../../../changelog/1.8.1.html">1.8.1 – 2026-11-27</a></li>
@@ -580,6 +598,7 @@
 <li class="toctree-l2"><a class="reference internal" href="../../../contributing/conventions/reassembly-integration.html">Reassembly Integration</a></li>
 <li class="toctree-l2"><a class="reference internal" href="../../../contributing/conventions/const-vendor-pairing.html">Const-Vendor Pairing</a></li>
 <li class="toctree-l2"><a class="reference internal" href="../../../contributing/conventions/public-signatures.html">Public Signatures</a></li>
+<li class="toctree-l2"><a class="reference internal" href="../../../contributing/conventions/rfc-conformance.html">RFC Conformance</a></li>
 </ul>
 </li>
 <li class="toctree-l1"><a class="reference internal" href="../../../contributing/releasing.html">Release Process</a></li>
@@ -707,93 +726,186 @@ parsing the input file and extracting its packets:</p>
     click PyPCAP &quot;3rdparty.html#pcapkit.foundation.engines.pypcap.PyPCAP&quot;
     click PCAP_CT &quot;3rdparty.html#pcapkit.foundation.engines.pcap_ct.PCAP_CT&quot;
     click PyPCAPFile &quot;3rdparty.html#pcapkit.foundation.engines.pypcapfile.PyPCAPFile&quot;
-    </pre><p>An engine that cannot do all <a class="reference internal" href="../extraction.html#pcapkit.foundation.extraction.Extractor" title="pcapkit.foundation.extraction.Extractor"><code class="xref py py-class docutils literal notranslate"><span class="pre">Extractor</span></code></a>
-offers says so rather than quietly doing less, unless its row says otherwise:</p>
-<div class="table-wrapper docutils container">
+    </pre><section id="engine-gaps">
+<span id="id1"></span><h2>Engine Gaps<a class="headerlink" href="#engine-gaps" title="Link to this heading">¶</a></h2>
+<p>An engine that cannot do all <a class="reference internal" href="../extraction.html#pcapkit.foundation.extraction.Extractor" title="pcapkit.foundation.extraction.Extractor"><code class="xref py py-class docutils literal notranslate"><span class="pre">Extractor</span></code></a>
+offers says so rather than quietly doing less, except where <em>Surfaced as</em> reads
+nothing:</p>
+<div class="table-wrapper colwidths-given docutils container">
 <table class="docutils align-default">
+<colgroup>
+<col style="width: 14.0%" />
+<col style="width: 20.0%" />
+<col style="width: 42.0%" />
+<col style="width: 24.0%" />
+</colgroup>
 <thead>
-<tr class="row-odd"><th class="head"><p>Engine</p></th>
-<th class="head"><p>Gap, and how it is surfaced</p></th>
+<tr class="row-odd"><th class="head"><p>Kind</p></th>
+<th class="head"><p>Engine</p></th>
+<th class="head"><p>Gap</p></th>
+<th class="head"><p>Surfaced as</p></th>
 </tr>
 </thead>
 <tbody>
-<tr class="row-even"><td><p><a class="reference internal" href="3rdparty.html#pcapkit.foundation.engines.pyshark.PyShark" title="pcapkit.foundation.engines.pyshark.PyShark"><code class="xref py py-class docutils literal notranslate"><span class="pre">PyShark</span></code></a></p></td>
-<td><p>no reassembly unless an adapter is registered, and no trace
-<code class="docutils literal notranslate"><span class="pre">analyze</span></code>, since it reports dissected fields rather than
-octets – each disabled with an
+<tr class="row-even"><td rowspan="4"><p>Disabled Reassembly and Flow Tracing</p></td>
+<td><p><a class="reference internal" href="3rdparty.html#pcapkit.foundation.engines.pyshark.PyShark" title="pcapkit.foundation.engines.pyshark.PyShark"><code class="xref py py-class docutils literal notranslate"><span class="pre">PyShark</span></code></a></p></td>
+<td><p>no reassembly unless an adapter is registered, and no trace <code class="docutils literal notranslate"><span class="pre">analyze</span></code>,
+since it reports dissected fields rather than octets</p></td>
+<td><p>each disabled with an
 <a class="reference internal" href="../../utilities/warnings.html#pcapkit.utilities.warnings.AttributeWarning" title="pcapkit.utilities.warnings.AttributeWarning"><code class="xref py py-class docutils literal notranslate"><span class="pre">AttributeWarning</span></code></a></p></td>
 </tr>
-<tr class="row-odd"><td><p><a class="reference internal" href="3rdparty.html#pcapkit.foundation.engines.pypcap.PyPCAP" title="pcapkit.foundation.engines.pypcap.PyPCAP"><code class="xref py py-class docutils literal notranslate"><span class="pre">PyPCAP</span></code></a></p></td>
-<td><p>no protocol dissection at all, hence no reassembly and no
-flow tracing unless an adapter is registered – both
-otherwise disabled with an
-<a class="reference internal" href="../../utilities/warnings.html#pcapkit.utilities.warnings.AttributeWarning" title="pcapkit.utilities.warnings.AttributeWarning"><code class="xref py py-class docutils literal notranslate"><span class="pre">AttributeWarning</span></code></a>; PCAP
-savefiles on disk only, otherwise
-<a class="reference internal" href="../../utilities/exceptions.html#pcapkit.utilities.exceptions.FormatError" title="pcapkit.utilities.exceptions.FormatError"><code class="xref py py-exc docutils literal notranslate"><span class="pre">FormatError</span></code></a> /
-<a class="reference internal" href="../../utilities/exceptions.html#pcapkit.utilities.exceptions.UnsupportedCall" title="pcapkit.utilities.exceptions.UnsupportedCall"><code class="xref py py-exc docutils literal notranslate"><span class="pre">UnsupportedCall</span></code></a></p></td>
+<tr class="row-odd"><td><p><a class="reference internal" href="3rdparty.html#pcapkit.foundation.engines.pypcap.PyPCAP" title="pcapkit.foundation.engines.pypcap.PyPCAP"><code class="xref py py-class docutils literal notranslate"><span class="pre">PyPCAP</span></code></a>, and
+<a class="reference internal" href="3rdparty.html#pcapkit.foundation.engines.pcap_ct.PCAP_CT" title="pcapkit.foundation.engines.pcap_ct.PCAP_CT"><code class="xref py py-class docutils literal notranslate"><span class="pre">PCAP_CT</span></code></a>, which reads the
+same interface</p></td>
+<td><p>no protocol dissection at all, hence no reassembly and no flow tracing
+unless an adapter is registered</p></td>
+<td><p>both disabled with an
+<a class="reference internal" href="../../utilities/warnings.html#pcapkit.utilities.warnings.AttributeWarning" title="pcapkit.utilities.warnings.AttributeWarning"><code class="xref py py-class docutils literal notranslate"><span class="pre">AttributeWarning</span></code></a></p></td>
 </tr>
-<tr class="row-even"><td><p><a class="reference internal" href="3rdparty.html#pcapkit.foundation.engines.pcap_ct.PCAP_CT" title="pcapkit.foundation.engines.pcap_ct.PCAP_CT"><code class="xref py py-class docutils literal notranslate"><span class="pre">PCAP_CT</span></code></a></p></td>
-<td><p>the same gaps as
-<a class="reference internal" href="3rdparty.html#pcapkit.foundation.engines.pypcap.PyPCAP" title="pcapkit.foundation.engines.pypcap.PyPCAP"><code class="xref py py-class docutils literal notranslate"><span class="pre">PyPCAP</span></code></a> above –
-it reads the same interface, so no dissection, no reassembly
-and no flow tracing unless an adapter is registered, and PCAP
-savefiles on disk only</p></td>
-</tr>
-<tr class="row-odd"><td><p><a class="reference internal" href="3rdparty.html#pcapkit.foundation.engines.pypcapfile.PyPCAPFile" title="pcapkit.foundation.engines.pypcapfile.PyPCAPFile"><code class="xref py py-class docutils literal notranslate"><span class="pre">PyPCAPFile</span></code></a></p></td>
-<td><p>no IPv6 decoder, hence no IPv6 reassembly – disabled with an
+<tr class="row-even"><td><p><a class="reference internal" href="3rdparty.html#pcapkit.foundation.engines.pypcapfile.PyPCAPFile" title="pcapkit.foundation.engines.pypcapfile.PyPCAPFile"><code class="xref py py-class docutils literal notranslate"><span class="pre">PyPCAPFile</span></code></a></p></td>
+<td><p>no IPv6 or SCTP decoder, hence no IPv6 or SCTP reassembly</p></td>
+<td><p>each disabled with an
 <a class="reference internal" href="../../utilities/warnings.html#pcapkit.utilities.warnings.AttributeWarning" title="pcapkit.utilities.warnings.AttributeWarning"><code class="xref py py-class docutils literal notranslate"><span class="pre">AttributeWarning</span></code></a>, and
-<a class="reference internal" href="../../toolkit/3rdparty.html#pcapkit.toolkit.pypcapfile.ipv6_reassembly" title="pcapkit.toolkit.pypcapfile.ipv6_reassembly"><code class="xref py py-func docutils literal notranslate"><span class="pre">ipv6_reassembly()</span></code></a> raises;
-TCP over IPv6 straight over Ethernet is left out of TCP
-reassembly and flow tracing, with an
-<a class="reference internal" href="../../utilities/warnings.html#pcapkit.utilities.warnings.AttributeWarning" title="pcapkit.utilities.warnings.AttributeWarning"><code class="xref py py-class docutils literal notranslate"><span class="pre">AttributeWarning</span></code></a> once
-per capture, and TCP behind a VLAN tag, in a tunnel or behind
-an extension header (an IPv6 one, or AH in IPv4) without one;
-PCAP savefiles only, otherwise
-<a class="reference internal" href="../../utilities/exceptions.html#pcapkit.utilities.exceptions.FormatError" title="pcapkit.utilities.exceptions.FormatError"><code class="xref py py-exc docutils literal notranslate"><span class="pre">FormatError</span></code></a></p></td>
-</tr>
-<tr class="row-even"><td><p><a class="reference internal" href="3rdparty.html#pcapkit.foundation.engines.dpkt.DPKT" title="pcapkit.foundation.engines.dpkt.DPKT"><code class="xref py py-class docutils literal notranslate"><span class="pre">DPKT</span></code></a></p></td>
-<td><p>TCP in an IP-in-IP tunnel, or behind an AH or IPv6 extension
-header carried in IPv4, is left out of TCP reassembly and
-flow tracing, and IPv4 carried in IPv6, or IPv6 in IPv4, out
-of IP reassembly, all without a warning; a frame <a class="reference external" href="https://dpkt.readthedocs.io">DPKT</a>
-cannot decode is kept raw, with a
-<a class="reference internal" href="../../utilities/warnings.html#pcapkit.utilities.warnings.DPKTWarning" title="pcapkit.utilities.warnings.DPKTWarning"><code class="xref py py-class docutils literal notranslate"><span class="pre">DPKTWarning</span></code></a>, and is
-neither reassembled nor traced</p></td>
-</tr>
-<tr class="row-odd"><td><p><a class="reference internal" href="3rdparty.html#pcapkit.foundation.engines.scapy.Scapy" title="pcapkit.foundation.engines.scapy.Scapy"><code class="xref py py-class docutils literal notranslate"><span class="pre">Scapy</span></code></a></p></td>
-<td><p>reads IPv6 only as far as <a class="reference external" href="https://scapy.net">Scapy</a> dissects it, without a
-warning: behind a BSD loopback header only at the family
-Scapy binds it to on the host it runs on, and no TCP or
-Fragment header behind an AH, Mobility, HIP or Shim6 header</p></td>
-</tr>
-<tr class="row-even"><td><p><a class="reference internal" href="3rdparty.html#pcapkit.foundation.engines.dpkt.DPKT" title="pcapkit.foundation.engines.dpkt.DPKT"><code class="xref py py-class docutils literal notranslate"><span class="pre">DPKT</span></code></a>,
-<a class="reference internal" href="3rdparty.html#pcapkit.foundation.engines.scapy.Scapy" title="pcapkit.foundation.engines.scapy.Scapy"><code class="xref py py-class docutils literal notranslate"><span class="pre">Scapy</span></code></a> and
-<a class="reference internal" href="3rdparty.html#pcapkit.foundation.engines.pypcapfile.PyPCAPFile" title="pcapkit.foundation.engines.pypcapfile.PyPCAPFile"><code class="xref py py-class docutils literal notranslate"><span class="pre">PyPCAPFile</span></code></a></p></td>
-<td><p>no DTLS or SCTP reassembly, since
-<a class="reference internal" href="../../toolkit/builtin.html#pcapkit.toolkit.pcap.dtls_reassembly" title="pcapkit.toolkit.pcap.dtls_reassembly"><code class="xref py py-func docutils literal notranslate"><span class="pre">dtls_reassembly()</span></code></a> and
-<a class="reference internal" href="../../toolkit/builtin.html#pcapkit.toolkit.pcap.sctp_reassembly" title="pcapkit.toolkit.pcap.sctp_reassembly"><code class="xref py py-func docutils literal notranslate"><span class="pre">sctp_reassembly()</span></code></a> read
-<a class="reference internal" href="../../index.html#module-pcapkit" title="pcapkit"><code class="xref py py-mod docutils literal notranslate"><span class="pre">pcapkit</span></code></a>’s own DTLS and SCTP layers – disabled with an
-<a class="reference internal" href="../../utilities/warnings.html#pcapkit.utilities.warnings.AttributeWarning" title="pcapkit.utilities.warnings.AttributeWarning"><code class="xref py py-class docutils literal notranslate"><span class="pre">AttributeWarning</span></code></a></p></td>
+<a class="reference internal" href="../../toolkit/3rdparty.html#pcapkit.toolkit.pypcapfile.ipv6_reassembly" title="pcapkit.toolkit.pypcapfile.ipv6_reassembly"><code class="xref py py-func docutils literal notranslate"><span class="pre">ipv6_reassembly()</span></code></a> raises</p></td>
 </tr>
 <tr class="row-odd"><td><p><a class="reference internal" href="3rdparty.html#pcapkit.foundation.engines.dpkt.DPKT" title="pcapkit.foundation.engines.dpkt.DPKT"><code class="xref py py-class docutils literal notranslate"><span class="pre">DPKT</span></code></a>,
+<a class="reference internal" href="3rdparty.html#pcapkit.foundation.engines.scapy.Scapy" title="pcapkit.foundation.engines.scapy.Scapy"><code class="xref py py-class docutils literal notranslate"><span class="pre">Scapy</span></code></a> and
+<a class="reference internal" href="3rdparty.html#pcapkit.foundation.engines.pypcapfile.PyPCAPFile" title="pcapkit.foundation.engines.pypcapfile.PyPCAPFile"><code class="xref py py-class docutils literal notranslate"><span class="pre">PyPCAPFile</span></code></a></p></td>
+<td><p>no DTLS reassembly, since <a class="reference internal" href="../../toolkit/builtin.html#pcapkit.toolkit.pcap.dtls_reassembly" title="pcapkit.toolkit.pcap.dtls_reassembly"><code class="xref py py-func docutils literal notranslate"><span class="pre">dtls_reassembly()</span></code></a>
+reads <a class="reference internal" href="../../index.html#module-pcapkit" title="pcapkit"><code class="xref py py-mod docutils literal notranslate"><span class="pre">pcapkit</span></code></a>’s own DTLS layer</p></td>
+<td><p>disabled with an <a class="reference internal" href="../../utilities/warnings.html#pcapkit.utilities.warnings.AttributeWarning" title="pcapkit.utilities.warnings.AttributeWarning"><code class="xref py py-class docutils literal notranslate"><span class="pre">AttributeWarning</span></code></a></p></td>
+</tr>
+<tr class="row-even"><td rowspan="5"><p>Traffic Left Out</p></td>
+<td rowspan="2"><p><a class="reference internal" href="3rdparty.html#pcapkit.foundation.engines.pypcapfile.PyPCAPFile" title="pcapkit.foundation.engines.pypcapfile.PyPCAPFile"><code class="xref py py-class docutils literal notranslate"><span class="pre">PyPCAPFile</span></code></a></p></td>
+<td><p>TCP over IPv6 straight over Ethernet is left out of TCP reassembly and
+flow tracing</p></td>
+<td><p>an <a class="reference internal" href="../../utilities/warnings.html#pcapkit.utilities.warnings.AttributeWarning" title="pcapkit.utilities.warnings.AttributeWarning"><code class="xref py py-class docutils literal notranslate"><span class="pre">AttributeWarning</span></code></a> once per capture</p></td>
+</tr>
+<tr class="row-odd"><td><p>TCP or UDP behind a VLAN tag, in a tunnel or behind an extension header
+(an IPv6 one, or AH in IPv4) is left out of TCP reassembly and TCP or UDP
+flow tracing, IPv4 behind a VLAN tag out of IPv4 reassembly and IP flow
+tracing, and IPv6 out of UDP and IP flow tracing</p></td>
+<td><p>nothing</p></td>
+</tr>
+<tr class="row-even"><td rowspan="2"><p><a class="reference internal" href="3rdparty.html#pcapkit.foundation.engines.dpkt.DPKT" title="pcapkit.foundation.engines.dpkt.DPKT"><code class="xref py py-class docutils literal notranslate"><span class="pre">DPKT</span></code></a></p></td>
+<td><p>TCP or UDP in an IP-in-IP tunnel, or behind an AH or IPv6 extension header
+carried in IPv4, is left out of TCP reassembly and TCP or UDP flow
+tracing, and IPv4 carried in IPv6, or IPv6 in IPv4, out of IP reassembly,
+and, behind some stacks of VLAN tags whose layers <a class="reference external" href="https://dpkt.readthedocs.io">DPKT</a>’s own lengths
+misplace (<a class="extlink-issue reference external" href="https://github.com/JarryShaw/PyPCAPKit/issues/1646">#1646</a>), the SCTP chunks after a non-DATA chunk whose
+Length is no multiple of four out of SCTP reassembly</p></td>
+<td><p>nothing</p></td>
+</tr>
+<tr class="row-odd"><td><p>a frame <a class="reference external" href="https://dpkt.readthedocs.io">DPKT</a> cannot decode is kept raw, and is neither reassembled nor
+traced</p></td>
+<td><p>a <a class="reference internal" href="../../utilities/warnings.html#pcapkit.utilities.warnings.DPKTWarning" title="pcapkit.utilities.warnings.DPKTWarning"><code class="xref py py-class docutils literal notranslate"><span class="pre">DPKTWarning</span></code></a></p></td>
+</tr>
+<tr class="row-even"><td><p><a class="reference internal" href="3rdparty.html#pcapkit.foundation.engines.scapy.Scapy" title="pcapkit.foundation.engines.scapy.Scapy"><code class="xref py py-class docutils literal notranslate"><span class="pre">Scapy</span></code></a></p></td>
+<td><p>IPv6 is read only as far as <a class="reference external" href="https://scapy.net">Scapy</a> dissects it: behind a BSD loopback
+header only at the family Scapy binds it to on the host it runs on, and no
+TCP or Fragment header behind an AH, Mobility, HIP or Shim6 header; and
+SCTP chunks only up to a chunk Scapy has no class for, and no further than
+any chunk it reads at a length other than its Length padded to four
+octets, such as a PAD chunk whose Length is no multiple of four</p></td>
+<td><p>nothing</p></td>
+</tr>
+<tr class="row-odd"><td rowspan="2"><p>Input Formats</p></td>
+<td><p><a class="reference internal" href="3rdparty.html#pcapkit.foundation.engines.pypcap.PyPCAP" title="pcapkit.foundation.engines.pypcap.PyPCAP"><code class="xref py py-class docutils literal notranslate"><span class="pre">PyPCAP</span></code></a> and
+<a class="reference internal" href="3rdparty.html#pcapkit.foundation.engines.pcap_ct.PCAP_CT" title="pcapkit.foundation.engines.pcap_ct.PCAP_CT"><code class="xref py py-class docutils literal notranslate"><span class="pre">PCAP_CT</span></code></a></p></td>
+<td><p>PCAP savefiles on disk only</p></td>
+<td><p><a class="reference internal" href="../../utilities/exceptions.html#pcapkit.utilities.exceptions.FormatError" title="pcapkit.utilities.exceptions.FormatError"><code class="xref py py-exc docutils literal notranslate"><span class="pre">FormatError</span></code></a> /
+<a class="reference internal" href="../../utilities/exceptions.html#pcapkit.utilities.exceptions.UnsupportedCall" title="pcapkit.utilities.exceptions.UnsupportedCall"><code class="xref py py-exc docutils literal notranslate"><span class="pre">UnsupportedCall</span></code></a></p></td>
+</tr>
+<tr class="row-even"><td><p><a class="reference internal" href="3rdparty.html#pcapkit.foundation.engines.pypcapfile.PyPCAPFile" title="pcapkit.foundation.engines.pypcapfile.PyPCAPFile"><code class="xref py py-class docutils literal notranslate"><span class="pre">PyPCAPFile</span></code></a></p></td>
+<td><p>PCAP savefiles only</p></td>
+<td><p><a class="reference internal" href="../../utilities/exceptions.html#pcapkit.utilities.exceptions.FormatError" title="pcapkit.utilities.exceptions.FormatError"><code class="xref py py-exc docutils literal notranslate"><span class="pre">FormatError</span></code></a></p></td>
+</tr>
+<tr class="row-odd"><td rowspan="2"><p>Output Formats</p></td>
+<td><p><a class="reference internal" href="3rdparty.html#pcapkit.foundation.engines.dpkt.DPKT" title="pcapkit.foundation.engines.dpkt.DPKT"><code class="xref py py-class docutils literal notranslate"><span class="pre">DPKT</span></code></a>,
 <a class="reference internal" href="3rdparty.html#pcapkit.foundation.engines.scapy.Scapy" title="pcapkit.foundation.engines.scapy.Scapy"><code class="xref py py-class docutils literal notranslate"><span class="pre">Scapy</span></code></a>,
 <a class="reference internal" href="3rdparty.html#pcapkit.foundation.engines.pyshark.PyShark" title="pcapkit.foundation.engines.pyshark.PyShark"><code class="xref py py-class docutils literal notranslate"><span class="pre">PyShark</span></code></a>,
 <a class="reference internal" href="3rdparty.html#pcapkit.foundation.engines.pypcap.PyPCAP" title="pcapkit.foundation.engines.pypcap.PyPCAP"><code class="xref py py-class docutils literal notranslate"><span class="pre">PyPCAP</span></code></a>,
 <a class="reference internal" href="3rdparty.html#pcapkit.foundation.engines.pcap_ct.PCAP_CT" title="pcapkit.foundation.engines.pcap_ct.PCAP_CT"><code class="xref py py-class docutils literal notranslate"><span class="pre">PCAP_CT</span></code></a> and
 <a class="reference internal" href="3rdparty.html#pcapkit.foundation.engines.pypcapfile.PyPCAPFile" title="pcapkit.foundation.engines.pypcapfile.PyPCAPFile"><code class="xref py py-class docutils literal notranslate"><span class="pre">PyPCAPFile</span></code></a></p></td>
-<td><p>no PCAP or PCAP-NG output, since each frame reaches the
-writer as a plain <a class="reference external" href="https://docs.python.org/3/builtins/stdtypes.html#dict" title="(in Python v3.15)"><code class="xref py py-obj docutils literal notranslate"><span class="pre">dict</span></code></a> – <code class="docutils literal notranslate"><span class="pre">json</span></code> is written
-instead, with a
+<td><p>no PCAP or PCAP-NG output, since each frame reaches the writer as a plain
+<a class="reference external" href="https://docs.python.org/3/builtins/stdtypes.html#dict" title="(in Python v3.15)"><code class="xref py py-obj docutils literal notranslate"><span class="pre">dict</span></code></a></p></td>
+<td><p><code class="docutils literal notranslate"><span class="pre">json</span></code> is written instead, with a
 <a class="reference internal" href="../../utilities/warnings.html#pcapkit.utilities.warnings.FormatWarning" title="pcapkit.utilities.warnings.FormatWarning"><code class="xref py py-class docutils literal notranslate"><span class="pre">FormatWarning</span></code></a></p></td>
 </tr>
 <tr class="row-even"><td><p><a class="reference internal" href="builtin.html#pcapkit.foundation.engines.pcapng.PCAPNG" title="pcapkit.foundation.engines.pcapng.PCAPNG"><code class="xref py py-class docutils literal notranslate"><span class="pre">PCAPNG</span></code></a></p></td>
-<td><p>no PCAP output for a PCAP-NG input, which declares its link
-type and timestamp resolution per interface –
-<a class="reference internal" href="../../utilities/exceptions.html#pcapkit.utilities.exceptions.FormatError" title="pcapkit.utilities.exceptions.FormatError"><code class="xref py py-exc docutils literal notranslate"><span class="pre">FormatError</span></code></a></p></td>
+<td><p>no PCAP output for a PCAP-NG input, which declares its link type and
+timestamp resolution per interface</p></td>
+<td><p><a class="reference internal" href="../../utilities/exceptions.html#pcapkit.utilities.exceptions.FormatError" title="pcapkit.utilities.exceptions.FormatError"><code class="xref py py-exc docutils literal notranslate"><span class="pre">FormatError</span></code></a></p></td>
 </tr>
 </tbody>
 </table>
 </div>
+</section>
+<section id="mimic-mode">
+<span id="id2"></span><h2>Mimic Mode<a class="headerlink" href="#mimic-mode" title="Link to this heading">¶</a></h2>
+<p>Where an engine departs from an RFC that <a class="reference internal" href="../../index.html#module-pcapkit" title="pcapkit"><code class="xref py py-mod docutils literal notranslate"><span class="pre">pcapkit</span></code></a> honours, <a class="reference internal" href="../../index.html#module-pcapkit" title="pcapkit"><code class="xref py py-mod docutils literal notranslate"><span class="pre">pcapkit</span></code></a>
+follows the RFC unless <span class="target" id="index-0"></span><a class="reference internal" href="../../utilities/config.html#envvar-PCAPKIT_MIMIC"><code class="xref std std-envvar docutils literal notranslate"><span class="pre">PCAPKIT_MIMIC</span></code></a>
+(<a class="reference internal" href="../../utilities/config.html#pcapkit.utilities.config.MIMIC" title="pcapkit.utilities.config.MIMIC"><code class="xref py py-data docutils literal notranslate"><span class="pre">MIMIC</span></code></a>) names that engine: <code class="docutils literal notranslate"><span class="pre">wireshark</span></code>,
+<code class="docutils literal notranslate"><span class="pre">dpkt</span></code> or <code class="docutils literal notranslate"><span class="pre">scapy</span></code>. Set, each site on the pages below follows the named
+engine’s behaviour, as its row for that value says, on read and on build, on
+every engine that reaches it: a reassembly site on every engine feeding that
+reassembly, a dissector site wherever <a class="reference internal" href="../../index.html#module-pcapkit" title="pcapkit"><code class="xref py py-mod docutils literal notranslate"><span class="pre">pcapkit</span></code></a>’s own dissector parses or
+builds. The owner ruled on <a class="extlink-issue reference external" href="https://github.com/JarryShaw/PyPCAPKit/issues/3214">#3214</a> that one switch covers every site where
+Wireshark departs from such an RFC (<a class="extlink-issue reference external" href="https://github.com/JarryShaw/PyPCAPKit/issues/3224">#3224</a>), on <a class="extlink-issue reference external" href="https://github.com/JarryShaw/PyPCAPKit/issues/3230">#3230</a> that one
+variable names the engine, so two engines never claim one site, and on
+<a class="extlink-issue reference external" href="https://github.com/JarryShaw/PyPCAPKit/issues/3234">#3234</a> that it mimics that engine in full. Wireshark’s files are named
+within its <code class="file docutils literal notranslate"><span class="pre">epan/</span></code> or <code class="file docutils literal notranslate"><span class="pre">wiretap/</span></code> tree, <a class="reference external" href="https://dpkt.readthedocs.io">DPKT</a>’s and <a class="reference external" href="https://scapy.net">Scapy</a>’s
+within their packages. The <code class="docutils literal notranslate"><span class="pre">scapy</span></code> rows follow Scapy 2.8.0, the release CI
+installs (<a class="extlink-issue reference external" href="https://github.com/JarryShaw/PyPCAPKit/issues/3404">#3404</a>). The rules the switch follows, and how a site refuses
+under its RFC, are on <a class="reference internal" href="../../../contributing/conventions/rfc-conformance.html#rfc-conformance"><span class="std std-ref">RFC Conformance</span></a>.</p>
+<p>Each page below lists its sites in a Site, Value and Behaviour table, with a row
+for each value, unset first:</p>
+<div class="table-wrapper colwidths-given docutils container">
+<table class="docutils align-default">
+<colgroup>
+<col style="width: 20.0%" />
+<col style="width: 80.0%" />
+</colgroup>
+<thead>
+<tr class="row-odd"><th class="head"><p>Kind</p></th>
+<th class="head"><p>Pages</p></th>
+</tr>
+</thead>
+<tbody>
+<tr class="row-even"><td><p>Reassembly</p></td>
+<td><p><a class="reference internal" href="../reassembly/ip/index.html#mimic-mode-reassembly-ip"><span class="std std-ref">IP datagrams</span></a></p></td>
+</tr>
+<tr class="row-odd"><td><p>Internet</p></td>
+<td><p><a class="reference internal" href="../../protocols/internet/esp.html#mimic-mode-esp"><span class="std std-ref">ESP</span></a>, <a class="reference internal" href="../../protocols/internet/hip.html#mimic-mode-hip"><span class="std std-ref">HIP</span></a>,
+<a class="reference internal" href="../../protocols/internet/icmpv6.html#mimic-mode-icmpv6"><span class="std std-ref">ICMPv6</span></a>, <a class="reference internal" href="../../protocols/internet/igmpv3.html#mimic-mode-igmpv3"><span class="std std-ref">IGMPv3</span></a>,
+<a class="reference internal" href="../../protocols/internet/ipv4.html#mimic-mode-ipv4"><span class="std std-ref">IPv4</span></a>,
+<a class="reference internal" href="../../protocols/internet/ipv6.html#mimic-mode-ipv6"><span class="std std-ref">IPv6</span></a>,
+<a class="reference internal" href="../../protocols/internet/ipv6_option.html#mimic-mode-ipv6-option"><span class="std std-ref">IPv6 options (HOPOPT and IPv6-Opts)</span></a>,
+<a class="reference internal" href="../../protocols/internet/ipv6_route.html#mimic-mode-ipv6-route"><span class="std std-ref">IPv6-Route</span></a>, <a class="reference internal" href="../../protocols/internet/mh.html#mimic-mode-mh"><span class="std std-ref">MH</span></a></p></td>
+</tr>
+<tr class="row-even"><td><p>Transport</p></td>
+<td><p><a class="reference internal" href="../../protocols/transport/dccp.html#mimic-mode-dccp"><span class="std std-ref">DCCP</span></a>, <a class="reference internal" href="../../protocols/transport/sctp.html#mimic-mode-sctp"><span class="std std-ref">SCTP</span></a>,
+<a class="reference internal" href="../../protocols/transport/tcp.html#mimic-mode-tcp"><span class="std std-ref">TCP</span></a></p></td>
+</tr>
+<tr class="row-odd"><td><p>Application</p></td>
+<td><p><a class="reference internal" href="../../protocols/application/dhcp.html#mimic-mode-dhcp"><span class="std std-ref">DHCP</span></a>, <a class="reference internal" href="../../protocols/application/dns.html#mimic-mode-dns"><span class="std std-ref">DNS</span></a>,
+<a class="reference internal" href="../../protocols/application/dtls.html#mimic-mode-dtls"><span class="std std-ref">DTLS</span></a>, <a class="reference internal" href="../../protocols/application/httpv1.html#mimic-mode-httpv1"><span class="std std-ref">HTTP/1</span></a>,
+<a class="reference internal" href="../../protocols/application/httpv2.html#mimic-mode-httpv2"><span class="std std-ref">HTTP/2</span></a>, <a class="reference internal" href="../../protocols/application/pop3.html#mimic-mode-pop3"><span class="std std-ref">POP3</span></a>,
+<a class="reference internal" href="../../protocols/application/ssl.html#mimic-mode-ssl"><span class="std std-ref">SSL (TLS and DTLS)</span></a></p></td>
+</tr>
+<tr class="row-even"><td><p>Misc</p></td>
+<td><p><a class="reference internal" href="../../protocols/misc/pcapng.html#mimic-mode-pcapng"><span class="std std-ref">PCAP-NG</span></a></p></td>
+</tr>
+<tr class="row-odd"><td><p>Toolkit</p></td>
+<td><p><a class="reference internal" href="../../toolkit/builtin.html#mimic-mode-toolkit-pcap"><span class="std std-ref">PCAP tools (SCTP reassembly)</span></a></p></td>
+</tr>
+</tbody>
+</table>
+</div>
+<p>Whatever the value, IPv4 reassembly reports no whole datagram (<a class="extlink-issue reference external" href="https://github.com/JarryShaw/PyPCAPKit/issues/2961">#2961</a>), and
+TCP flow tracing opens a new flow on a SYN that reuses a flow’s endpoints, as
+Wireshark does (<a class="extlink-issue reference external" href="https://github.com/JarryShaw/PyPCAPKit/issues/2962">#2962</a>).</p>
+</section>
 <section id="availability">
 <h2>Availability<a class="headerlink" href="#availability" title="Link to this heading">¶</a></h2>
 <p>A third-party engine needs its backing package, and some are harder to obtain
@@ -1028,6 +1140,8 @@ else would explain why.</p></li>
           <div class="toc-tree">
             <ul>
 <li><a class="reference internal" href="#">Engine Support</a><ul>
+<li><a class="reference internal" href="#engine-gaps">Engine Gaps</a></li>
+<li><a class="reference internal" href="#mimic-mode">Mimic Mode</a></li>
 <li><a class="reference internal" href="#availability">Availability</a></li>
 <li><a class="reference internal" href="#choosing-between-pypcap-and-pcap-ct">Choosing Between PyPCAP and PCAP_CT</a></li>
 </ul>
@@ -1041,7 +1155,7 @@ else would explain why.</p></li>
       
     </aside>
   </div>
-</div><script src="../../../_static/documentation_options.js?v=95d4f781"></script>
+</div><script src="../../../_static/documentation_options.js?v=8324f129"></script>
     <script src="../../../_static/doctools.js?v=fd6eb6e6"></script>
     <script src="../../../_static/sphinx_highlight.js?v=6ffebe34"></script>
     <script src="../../../_static/scripts/furo.js?v=46bd48cc"></script>

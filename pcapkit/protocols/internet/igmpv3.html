@@ -202,11 +202,11 @@
   <span class="sidebar-brand-text">PyPCAPKit</span>
   
 </a><nav class="sidebar-versions" aria-label="Documentation versions">
-  <p>Version <strong>1.9.1.post1 (stable)</strong></p>
+  <p>Version <strong>1.10.0 (stable)</strong></p>
   <ul>
     <li><span aria-current="page">stable</span></li>
     <li><a href="https://pypcapkit.jarryshaw.me/en/latest/pcapkit/protocols/internet/igmpv3.html">latest (develop)</a></li>
-    <li><a href="https://pypcapkit.jarryshaw.me/en/v1.9.1.post1/pcapkit/protocols/internet/igmpv3.html">v1.9.1.post1</a></li>
+    <li><a href="https://pypcapkit.jarryshaw.me/en/v1.10.0/pcapkit/protocols/internet/igmpv3.html">v1.10.0</a></li>
     <li><a href="../../../changelog.html">all releases</a></li>
   </ul>
   <p class="sidebar-versions-note">latest and each release are on Read the Docs</p>
@@ -258,6 +258,8 @@
 <li class="toctree-l3 has-children"><a class="reference internal" href="../../foundation/traceflow/index.html">Flow Tracing</a><input aria-label="Toggle navigation of Flow Tracing" class="toctree-checkbox" id="toctree-checkbox-8" name="toctree-checkbox-8" role="switch" type="checkbox"/><label for="toctree-checkbox-8"><span class="icon"><svg><use href="#svg-arrow-right"></use></svg></span></label><ul>
 <li class="toctree-l4"><a class="reference internal" href="../../foundation/traceflow/traceflow.html">Flow Tracing Base Class</a></li>
 <li class="toctree-l4"><a class="reference internal" href="../../foundation/traceflow/tcp.html">Follow TCP Stream</a></li>
+<li class="toctree-l4"><a class="reference internal" href="../../foundation/traceflow/udp.html">Follow UDP Streams</a></li>
+<li class="toctree-l4"><a class="reference internal" href="../../foundation/traceflow/ip.html">Follow IP Conversations</a></li>
 </ul>
 </li>
 <li class="toctree-l3"><a class="reference internal" href="../../foundation/registry.html">Registry Management</a></li>
@@ -326,6 +328,9 @@
 </li>
 <li class="toctree-l3 has-children"><a class="reference internal" href="../application/index.html">Application Layer</a><input aria-label="Toggle navigation of Application Layer" class="toctree-checkbox" id="toctree-checkbox-13" name="toctree-checkbox-13" role="switch" type="checkbox"/><label for="toctree-checkbox-13"><span class="icon"><svg><use href="#svg-arrow-right"></use></svg></span></label><ul>
 <li class="toctree-l4"><a class="reference internal" href="../application/application.html">Application Layer Base Protocol</a></li>
+<li class="toctree-l4"><a class="reference internal" href="../application/dhcp.html">DHCP - Dynamic Host Configuration Protocol</a></li>
+<li class="toctree-l4"><a class="reference internal" href="../application/bootp.html">BOOTP - Bootstrap Protocol</a></li>
+<li class="toctree-l4"><a class="reference internal" href="../application/dhcpv4.html">DHCPv4 - Dynamic Host Configuration Protocol</a></li>
 <li class="toctree-l4"><a class="reference internal" href="../application/dns.html">DNS - Domain Name System</a></li>
 <li class="toctree-l4"><a class="reference internal" href="../application/http.html">HTTP - Hypertext Transfer Protocol</a></li>
 <li class="toctree-l4"><a class="reference internal" href="../application/httpv1.html">HTTP/1.* - Hypertext Transfer Protocol</a></li>
@@ -337,8 +342,10 @@
 <li class="toctree-l4"><a class="reference internal" href="../application/ospfv1.html">OSPFv1 - Open Shortest Path First Version 1</a></li>
 <li class="toctree-l4"><a class="reference internal" href="../application/ospfv2.html">OSPFv2 - Open Shortest Path First Version 2</a></li>
 <li class="toctree-l4"><a class="reference internal" href="../application/ospfv3.html">OSPFv3 - Open Shortest Path First Version 3</a></li>
+<li class="toctree-l4"><a class="reference internal" href="../application/pop3.html">POP3 - Post Office Protocol - Version 3</a></li>
 <li class="toctree-l4"><a class="reference internal" href="../application/rarp.html">RARP - Reverse Address Resolution Protocol</a></li>
 <li class="toctree-l4"><a class="reference internal" href="../application/drarp.html">DRARP - Dynamic Reverse Address Resolution Protocol</a></li>
+<li class="toctree-l4"><a class="reference internal" href="../application/smtp.html">SMTP - Simple Mail Transfer Protocol</a></li>
 <li class="toctree-l4"><a class="reference internal" href="../application/ssl.html">SSL - Secure Sockets Layer</a></li>
 <li class="toctree-l4"><a class="reference internal" href="../application/sslv2.html">SSLv2 - Secure Sockets Layer Version 2</a></li>
 <li class="toctree-l4"><a class="reference internal" href="../application/tls.html">TLS/SSL - Transport Layer Security</a></li>
@@ -368,7 +375,9 @@
 <li class="toctree-l3"><a class="reference internal" href="../../utilities/chardet.html">Character Set Detection</a></li>
 <li class="toctree-l3"><a class="reference internal" href="../../utilities/datetime.html">Timestamp Conversion</a></li>
 <li class="toctree-l3"><a class="reference internal" href="../../utilities/seqnum.html">Sequence Number Arithmetic</a></li>
+<li class="toctree-l3"><a class="reference internal" href="../../utilities/lines.html">Text Protocol Lines</a></li>
 <li class="toctree-l3"><a class="reference internal" href="../../utilities/pickle.html">Pickle Reductions</a></li>
+<li class="toctree-l3"><a class="reference internal" href="../../utilities/conformance.html">Format and Value Rules</a></li>
 <li class="toctree-l3"><a class="reference internal" href="../../utilities/contextvars.html">Shared Context Variables</a></li>
 <li class="toctree-l3"><a class="reference internal" href="../../utilities/importlib.html">Lazy Imports</a></li>
 <li class="toctree-l3"><a class="reference internal" href="../../utilities/inspect.html">Abstract Classes</a></li>
@@ -408,7 +417,9 @@
 <li class="toctree-l3"><a class="reference internal" href="../../corekit/registry.html">Registry Helpers</a></li>
 <li class="toctree-l3 has-children"><a class="reference internal" href="../../corekit/schema/index.html">Schema Helpers</a><input aria-label="Toggle navigation of Schema Helpers" class="toctree-checkbox" id="toctree-checkbox-20" name="toctree-checkbox-20" role="switch" type="checkbox"/><label for="toctree-checkbox-20"><span class="icon"><svg><use href="#svg-arrow-right"></use></svg></span></label><ul>
 <li class="toctree-l4"><a class="reference internal" href="../../corekit/schema/byteorder.html">Byte-Order Helpers</a></li>
+<li class="toctree-l4"><a class="reference internal" href="../../corekit/schema/declared_length.html">Options Read by Their Length</a></li>
 <li class="toctree-l4"><a class="reference internal" href="../../corekit/schema/domain_name.html">Domain Name Codec</a></li>
+<li class="toctree-l4"><a class="reference internal" href="../../corekit/schema/entries.html">Whole List Entries</a></li>
 <li class="toctree-l4"><a class="reference internal" href="../../corekit/schema/ext_len.html">Extension-Header Length</a></li>
 <li class="toctree-l4"><a class="reference internal" href="../../corekit/schema/ipaddress.html">IP Address Conversion</a></li>
 <li class="toctree-l4"><a class="reference internal" href="../../corekit/schema/jumbogram.html">Jumbo Payload Lookup</a></li>
@@ -455,12 +466,15 @@
 <li class="toctree-l3"><a class="reference internal" href="../../const/dccp.html"><code class="xref py py-class docutils literal notranslate"><span class="pre">DCCP</span></code> Constant Enumerations</a></li>
 <li class="toctree-l3"><a class="reference internal" href="../../const/sctp.html"><code class="xref py py-class docutils literal notranslate"><span class="pre">SCTP</span></code> Constant Enumerations</a></li>
 <li class="toctree-l3"><a class="reference internal" href="../../const/tcp.html"><code class="xref py py-class docutils literal notranslate"><span class="pre">TCP</span></code> Constant Enumerations</a></li>
+<li class="toctree-l3"><a class="reference internal" href="../../const/dhcp.html"><code class="xref py py-class docutils literal notranslate"><span class="pre">DHCP</span></code> Constant Enumerations</a></li>
 <li class="toctree-l3"><a class="reference internal" href="../../const/dns.html"><code class="xref py py-class docutils literal notranslate"><span class="pre">DNS</span></code> Constant Enumerations</a></li>
 <li class="toctree-l3"><a class="reference internal" href="../../const/ftp.html"><code class="xref py py-class docutils literal notranslate"><span class="pre">FTP</span></code> Constant Enumerations</a></li>
 <li class="toctree-l3"><a class="reference internal" href="../../const/http.html"><code class="xref py py-class docutils literal notranslate"><span class="pre">HTTP</span></code> Constant Enumerations</a></li>
 <li class="toctree-l3"><a class="reference internal" href="../../const/ngap.html"><code class="xref py py-class docutils literal notranslate"><span class="pre">NGAP</span></code> Constant Enumerations</a></li>
 <li class="toctree-l3"><a class="reference internal" href="../../const/ospf.html"><code class="xref py py-class docutils literal notranslate"><span class="pre">OSPF</span></code> Constant Enumerations</a></li>
 <li class="toctree-l3"><a class="reference internal" href="../../const/ospfv1.html"><code class="xref py py-class docutils literal notranslate"><span class="pre">OSPFv1</span></code> Constant Enumerations</a></li>
+<li class="toctree-l3"><a class="reference internal" href="../../const/pop3.html"><code class="xref py py-class docutils literal notranslate"><span class="pre">POP3</span></code> Constant Enumerations</a></li>
+<li class="toctree-l3"><a class="reference internal" href="../../const/smtp.html"><code class="xref py py-class docutils literal notranslate"><span class="pre">SMTP</span></code> Constant Enumerations</a></li>
 <li class="toctree-l3"><a class="reference internal" href="../../const/sslv2.html"><code class="xref py py-class docutils literal notranslate"><span class="pre">SSLv2</span></code> Constant Enumerations</a></li>
 <li class="toctree-l3"><a class="reference internal" href="../../const/stp.html"><code class="xref py py-class docutils literal notranslate"><span class="pre">STP</span></code> Constant Enumerations</a></li>
 <li class="toctree-l3"><a class="reference internal" href="../../const/tls.html"><code class="xref py py-class docutils literal notranslate"><span class="pre">SSL</span></code> Constant Enumerations</a></li>
@@ -491,12 +505,15 @@
 <li class="toctree-l3"><a class="reference internal" href="../../vendor/dccp.html"><code class="xref py py-class docutils literal notranslate"><span class="pre">DCCP</span></code> Vendor Crawlers</a></li>
 <li class="toctree-l3"><a class="reference internal" href="../../vendor/sctp.html"><code class="xref py py-class docutils literal notranslate"><span class="pre">SCTP</span></code> Vendor Crawlers</a></li>
 <li class="toctree-l3"><a class="reference internal" href="../../vendor/tcp.html"><code class="xref py py-class docutils literal notranslate"><span class="pre">TCP</span></code> Vendor Crawlers</a></li>
+<li class="toctree-l3"><a class="reference internal" href="../../vendor/dhcp.html"><code class="xref py py-class docutils literal notranslate"><span class="pre">DHCP</span></code> Vendor Crawlers</a></li>
 <li class="toctree-l3"><a class="reference internal" href="../../vendor/dns.html"><code class="xref py py-class docutils literal notranslate"><span class="pre">DNS</span></code> Vendor Crawlers</a></li>
 <li class="toctree-l3"><a class="reference internal" href="../../vendor/ftp.html"><code class="xref py py-class docutils literal notranslate"><span class="pre">FTP</span></code> Vendor Crawlers</a></li>
 <li class="toctree-l3"><a class="reference internal" href="../../vendor/http.html"><code class="xref py py-class docutils literal notranslate"><span class="pre">HTTP</span></code> Vendor Crawler</a></li>
 <li class="toctree-l3"><a class="reference internal" href="../../vendor/ngap.html"><code class="xref py py-class docutils literal notranslate"><span class="pre">NGAP</span></code> Vendor Crawlers</a></li>
 <li class="toctree-l3"><a class="reference internal" href="../../vendor/ospf.html"><code class="xref py py-class docutils literal notranslate"><span class="pre">OSPF</span></code> Vendor Crawlers</a></li>
 <li class="toctree-l3"><a class="reference internal" href="../../vendor/ospfv1.html"><code class="xref py py-class docutils literal notranslate"><span class="pre">OSPFv1</span></code> Vendor Crawlers</a></li>
+<li class="toctree-l3"><a class="reference internal" href="../../vendor/pop3.html"><code class="xref py py-class docutils literal notranslate"><span class="pre">POP3</span></code> Vendor Crawlers</a></li>
+<li class="toctree-l3"><a class="reference internal" href="../../vendor/smtp.html"><code class="xref py py-class docutils literal notranslate"><span class="pre">SMTP</span></code> Vendor Crawlers</a></li>
 <li class="toctree-l3"><a class="reference internal" href="../../vendor/sslv2.html"><code class="xref py py-class docutils literal notranslate"><span class="pre">SSLv2</span></code> Vendor Crawlers</a></li>
 <li class="toctree-l3"><a class="reference internal" href="../../vendor/stp.html"><code class="xref py py-class docutils literal notranslate"><span class="pre">STP</span></code> Vendor Crawlers</a></li>
 <li class="toctree-l3"><a class="reference internal" href="../../vendor/tls.html"><code class="xref py py-class docutils literal notranslate"><span class="pre">SSL</span></code> Vendor Crawlers</a></li>
@@ -513,6 +530,7 @@
 <li class="toctree-l1"><a class="reference internal" href="../../../demo.html">How to …</a></li>
 <li class="toctree-l1"><a class="reference internal" href="../../../glossary.html">Glossary</a></li>
 <li class="toctree-l1 has-children"><a class="reference internal" href="../../../changelog.html">Changelog</a><input aria-label="Toggle navigation of Changelog" class="toctree-checkbox" id="toctree-checkbox-25" name="toctree-checkbox-25" role="switch" type="checkbox"/><label for="toctree-checkbox-25"><span class="icon"><svg><use href="#svg-arrow-right"></use></svg></span></label><ul>
+<li class="toctree-l2"><a class="reference internal" href="../../../changelog/1.10.0.html">1.10.0 – 2026-12-11</a></li>
 <li class="toctree-l2"><a class="reference internal" href="../../../changelog/1.9.1.html">1.9.1 – 2026-11-28</a></li>
 <li class="toctree-l2"><a class="reference internal" href="../../../changelog/1.9.0.html">1.9.0 – 2026-11-28</a></li>
 <li class="toctree-l2"><a class="reference internal" href="../../../changelog/1.8.1.html">1.8.1 – 2026-11-27</a></li>
@@ -580,6 +598,7 @@
 <li class="toctree-l2"><a class="reference internal" href="../../../contributing/conventions/reassembly-integration.html">Reassembly Integration</a></li>
 <li class="toctree-l2"><a class="reference internal" href="../../../contributing/conventions/const-vendor-pairing.html">Const-Vendor Pairing</a></li>
 <li class="toctree-l2"><a class="reference internal" href="../../../contributing/conventions/public-signatures.html">Public Signatures</a></li>
+<li class="toctree-l2"><a class="reference internal" href="../../../contributing/conventions/rfc-conformance.html">RFC Conformance</a></li>
 </ul>
 </li>
 <li class="toctree-l1"><a class="reference internal" href="../../../contributing/releasing.html">Release Process</a></li>
@@ -821,13 +840,26 @@ rather than returned as a constant, unlike the base’s own
 <dt class="field-even">Raises<span class="colon">:</span></dt>
 <dd class="field-even"><p><a class="reference internal" href="../../utilities/exceptions.html#pcapkit.utilities.exceptions.ProtocolError" title="pcapkit.utilities.exceptions.ProtocolError"><strong>ProtocolError</strong></a> – If <code class="xref py py-meth docutils literal notranslate"><span class="pre">_classify()</span></code> does not place the message in
     <a class="reference internal" href="#pcapkit.protocols.internet.igmpv3.protocol.IGMPv3.version" title="pcapkit.protocols.internet.igmpv3.protocol.IGMPv3.version"><code class="xref py py-attr docutils literal notranslate"><span class="pre">version</span></code></a> 3 – an IGMPv1/v2-shaped Query, or a type
-    neither version of IGMP defines.</p>
+    neither version of IGMP defines; or if a Report’s group records,
+    their sources or Auxiliary Data run past its message, see
+    <a class="reference internal" href="#pcapkit.protocols.internet.igmpv3.protocol.IGMPv3._check_group_records" title="pcapkit.protocols.internet.igmpv3.protocol.IGMPv3._check_group_records"><code class="xref py py-meth docutils literal notranslate"><span class="pre">_check_group_records()</span></code></a>.</p>
+</dd>
+<dt class="field-odd">Warns<span class="colon">:</span></dt>
+<dd class="field-odd"><p><a class="reference internal" href="../../utilities/warnings.html#pcapkit.utilities.warnings.ProtocolWarning" title="pcapkit.utilities.warnings.ProtocolWarning"><code class="xref py py-exc docutils literal notranslate"><span class="pre">ProtocolWarning</span></code></a> – If a Report’s group records, their sources or
+Auxiliary Data run past a message the data holds whole, see
+<a class="reference internal" href="#pcapkit.protocols.internet.igmpv3.protocol.IGMPv3._check_group_records" title="pcapkit.protocols.internet.igmpv3.protocol.IGMPv3._check_group_records"><code class="xref py py-meth docutils literal notranslate"><span class="pre">_check_group_records()</span></code></a>.</p>
 </dd>
 </dl>
 <div class="admonition note">
 <p class="admonition-title">Note</p>
 <p>A message the data ends inside records the cut on its <code class="docutils literal notranslate"><span class="pre">body</span></code>, with or
 without an enclosing length, so <code class="docutils literal notranslate"><span class="pre">from_data(info)</span></code> rebuilds it as captured.</p>
+</div>
+<div class="versionchanged">
+<p><span class="versionmodified changed">Changed in version 1.10.0: </span>A Report whose group records, their sources or Auxiliary Data run
+past its message is warned of, and refused on a construction and
+under <code class="docutils literal notranslate"><span class="pre">'wireshark'</span></code>, where it read as cut or went unflagged
+(<a class="extlink-issue reference external" href="https://github.com/JarryShaw/PyPCAPKit/issues/3458">#3458</a>).</p>
 </div>
 </dd></dl>
 
@@ -888,13 +920,19 @@ inside its sources.</p></li>
 wire; the length of <code class="docutils literal notranslate"><span class="pre">records</span></code> when not given, so a capture cut
 inside its record list rebuilds as captured; only meaningful for
 a Report. A count above the length of <code class="docutils literal notranslate"><span class="pre">records</span></code> is written as
-given, as on a Report the capture cut short.</p></li>
+given, as on a Report the capture cut short, and a fresh
+construction is refused one the records and <code class="docutils literal notranslate"><span class="pre">payload</span></code> built
+do not hold, see <a class="reference internal" href="#pcapkit.protocols.internet.igmpv3.protocol.IGMPv3._check_group_records" title="pcapkit.protocols.internet.igmpv3.protocol.IGMPv3._check_group_records"><code class="xref py py-meth docutils literal notranslate"><span class="pre">_check_group_records()</span></code></a>.</p></li>
 <li><p><strong>records</strong> (<span class="sphinx_autodoc_typehints-type"><a class="reference external" href="https://docs.python.org/3/library/typing.html#typing.Iterable" title="(in Python v3.15)"><code class="xref py py-class docutils literal notranslate"><span class="pre">Iterable</span></code></a>[<a class="reference external" href="https://docs.python.org/3/builtins/stdtypes.html#dict" title="(in Python v3.15)"><code class="xref py py-class docutils literal notranslate"><span class="pre">dict</span></code></a>[<a class="reference external" href="https://docs.python.org/3/builtins/stdtypes.html#str" title="(in Python v3.15)"><code class="xref py py-class docutils literal notranslate"><span class="pre">str</span></code></a>, <a class="reference external" href="https://docs.python.org/3/library/typing.html#typing.Any" title="(in Python v3.15)"><code class="xref py py-data docutils literal notranslate"><span class="pre">Any</span></code></a>] | <a class="reference internal" href="#pcapkit.protocols.internet.igmpv3.data.GroupRecord" title="pcapkit.protocols.internet.igmpv3.data.GroupRecord"><code class="xref py py-class docutils literal notranslate"><span class="pre">GroupRecord</span></code></a>] | <span class="highlight sphinx_autodoc_typehints-value"><a class="reference external" href="https://docs.python.org/3/builtins/constants.html#None" title="(in Python v3.15)"><code class="xref py py-obj docutils literal notranslate"><span class="kc"><span class="pre">None</span></span></code></a></span></span>) – Group records (<span class="target" id="index-11"></span><a class="rfc reference external" href="https://datatracker.ietf.org/doc/html/rfc3376.html#section-4.2.4"><strong>RFC 3376 Section 4.2.4</strong></a>), each either
 a <a class="reference internal" href="#pcapkit.protocols.internet.igmpv3.data.GroupRecord" title="pcapkit.protocols.internet.igmpv3.data.GroupRecord"><code class="xref py py-class docutils literal notranslate"><span class="pre">GroupRecord</span></code></a>
 or a <a class="reference external" href="https://docs.python.org/3/builtins/stdtypes.html#dict" title="(in Python v3.15)"><code class="xref py py-obj docutils literal notranslate"><span class="pre">dict</span></code></a> of the keyword arguments
 <a class="reference internal" href="#pcapkit.protocols.internet.igmpv3.protocol.IGMPv3._make_group_record" title="pcapkit.protocols.internet.igmpv3.protocol.IGMPv3._make_group_record"><code class="xref py py-meth docutils literal notranslate"><span class="pre">_make_group_record()</span></code></a> takes; only meaningful for a
-Report.</p></li>
-<li><p><strong>payload</strong> (<span class="sphinx_autodoc_typehints-type"><a class="reference external" href="https://docs.python.org/3/builtins/stdtypes.html#bytes" title="(in Python v3.15)"><code class="xref py py-class docutils literal notranslate"><span class="pre">bytes</span></code></a> | <a class="reference internal" href="../protocol.html#pcapkit.protocols.protocol.ProtocolBase" title="pcapkit.protocols.protocol.ProtocolBase"><code class="xref py py-class docutils literal notranslate"><span class="pre">ProtocolBase</span></code></a> | <a class="reference internal" href="../index.html#pcapkit.protocols.schema.Schema" title="pcapkit.protocols.schema.Schema"><code class="xref py py-class docutils literal notranslate"><span class="pre">Schema</span></code></a></span>) – Payload of current instance.</p></li>
+Report. A fresh construction is refused one with Auxiliary
+Data, see <a class="reference internal" href="#pcapkit.protocols.internet.igmpv3.protocol.IGMPv3._make_group_record" title="pcapkit.protocols.internet.igmpv3.protocol.IGMPv3._make_group_record"><code class="xref py py-meth docutils literal notranslate"><span class="pre">_make_group_record()</span></code></a>, and one whose sources the
+octets built do not hold, see <a class="reference internal" href="#pcapkit.protocols.internet.igmpv3.protocol.IGMPv3._check_group_records" title="pcapkit.protocols.internet.igmpv3.protocol.IGMPv3._check_group_records"><code class="xref py py-meth docutils literal notranslate"><span class="pre">_check_group_records()</span></code></a>.</p></li>
+<li><p><strong>payload</strong> (<span class="sphinx_autodoc_typehints-type"><a class="reference external" href="https://docs.python.org/3/builtins/stdtypes.html#bytes" title="(in Python v3.15)"><code class="xref py py-class docutils literal notranslate"><span class="pre">bytes</span></code></a> | <a class="reference internal" href="../protocol.html#pcapkit.protocols.protocol.ProtocolBase" title="pcapkit.protocols.protocol.ProtocolBase"><code class="xref py py-class docutils literal notranslate"><span class="pre">ProtocolBase</span></code></a> | <a class="reference internal" href="../index.html#pcapkit.protocols.schema.Schema" title="pcapkit.protocols.schema.Schema"><code class="xref py py-class docutils literal notranslate"><span class="pre">Schema</span></code></a></span>) – Payload of current instance: the Additional Data of a
+Query (<span class="target" id="index-12"></span><a class="rfc reference external" href="https://datatracker.ietf.org/doc/html/rfc3376.html#section-4.1.10"><strong>RFC 3376 Section 4.1.10</strong></a>) or a Report
+(<span class="target" id="index-13"></span><a class="rfc reference external" href="https://datatracker.ietf.org/doc/html/rfc3376.html#section-4.2.11"><strong>RFC 3376 Section 4.2.11</strong></a>).</p></li>
 <li><p><strong>**kwargs</strong> (<span class="sphinx_autodoc_typehints-type"><a class="reference external" href="https://docs.python.org/3/library/typing.html#typing.Any" title="(in Python v3.15)"><code class="xref py py-data docutils literal notranslate"><span class="pre">Any</span></code></a></span>) – Arbitrary keyword arguments.</p></li>
 </ul>
 </dd>
@@ -911,11 +949,23 @@ Report.</p></li>
     <code class="docutils literal notranslate"><span class="pre">qqi</span></code> a non-negative <a class="reference external" href="https://docs.python.org/3/builtins/functions.html#int" title="(in Python v3.15)"><code class="xref py py-obj docutils literal notranslate"><span class="pre">int</span></code></a>; if <code class="docutils literal notranslate"><span class="pre">num_group_records</span></code> is
     not an <a class="reference external" href="https://docs.python.org/3/builtins/functions.html#int" title="(in Python v3.15)"><code class="xref py py-obj docutils literal notranslate"><span class="pre">int</span></code></a> from the length of <code class="docutils literal notranslate"><span class="pre">records</span></code> to 65535, or
     <code class="docutils literal notranslate"><span class="pre">num_sources</span></code> one from the length of <code class="docutils literal notranslate"><span class="pre">sources</span></code>; if
-    <code class="docutils literal notranslate"><span class="pre">checksum</span></code> or <code class="docutils literal notranslate"><span class="pre">reserved_2</span></code> is not two octets; or if a
-    record’s <code class="docutils literal notranslate"><span class="pre">record_type</span></code> is refused, see
-    <a class="reference internal" href="#pcapkit.protocols.internet.igmpv3.protocol.IGMPv3._make_group_record" title="pcapkit.protocols.internet.igmpv3.protocol.IGMPv3._make_group_record"><code class="xref py py-meth docutils literal notranslate"><span class="pre">_make_group_record()</span></code></a>.</p>
+    <code class="docutils literal notranslate"><span class="pre">checksum</span></code> or <code class="docutils literal notranslate"><span class="pre">reserved_2</span></code> is not two octets; if a
+    record’s <code class="docutils literal notranslate"><span class="pre">record_type</span></code> or Auxiliary Data is refused, see
+    <a class="reference internal" href="#pcapkit.protocols.internet.igmpv3.protocol.IGMPv3._make_group_record" title="pcapkit.protocols.internet.igmpv3.protocol.IGMPv3._make_group_record"><code class="xref py py-meth docutils literal notranslate"><span class="pre">_make_group_record()</span></code></a>; or if a fresh construction has a
+    <code class="docutils literal notranslate"><span class="pre">payload</span></code>, as a sender includes no Additional Data
+    (<span class="target" id="index-14"></span><a class="rfc reference external" href="https://datatracker.ietf.org/doc/html/rfc3376.html#section-4.1.10"><strong>RFC 3376 Section 4.1.10</strong></a>, <span class="target" id="index-15"></span><a class="rfc reference external" href="https://datatracker.ietf.org/doc/html/rfc3376.html#section-4.2.11"><strong>RFC 3376 Section 4.2.11</strong></a>), but
+    under <a class="reference internal" href="../../utilities/config.html#pcapkit.utilities.config.MIMIC" title="pcapkit.utilities.config.MIMIC"><code class="xref py py-data docutils literal notranslate"><span class="pre">MIMIC</span></code></a> <code class="docutils literal notranslate"><span class="pre">'wireshark'</span></code>
+    and <code class="docutils literal notranslate"><span class="pre">'scapy'</span></code>, whose engines build it (<a class="extlink-issue reference external" href="https://github.com/JarryShaw/PyPCAPKit/issues/3452">#3452</a>). A
+    rebuild with
+    <a class="reference internal" href="../protocol.html#pcapkit.protocols.protocol.Protocol.from_data" title="pcapkit.protocols.protocol.Protocol.from_data"><code class="xref py py-meth docutils literal notranslate"><span class="pre">from_data()</span></code></a> keeps it.</p>
 </dd>
 </dl>
+<div class="versionchanged">
+<p><span class="versionmodified changed">Changed in version 1.10.0: </span>A fresh construction of a Query or a Report with Additional Data is
+refused (<a class="extlink-issue reference external" href="https://github.com/JarryShaw/PyPCAPKit/issues/3452">#3452</a>), and so is one of a Report whose group
+records or their sources run past it (<a class="extlink-issue reference external" href="https://github.com/JarryShaw/PyPCAPKit/issues/3458">#3458</a>), or whose group
+records hold Auxiliary Data (<a class="extlink-issue reference external" href="https://github.com/JarryShaw/PyPCAPKit/issues/3487">#3487</a>).</p>
+</div>
 </dd></dl>
 
 <p class="rubric">Utilities</p>
@@ -947,9 +997,55 @@ than requiring a particular input class.</p>
 </dd></dl>
 
 <dl class="py method">
+<dt class="sig sig-object py" id="pcapkit.protocols.internet.igmpv3.protocol.IGMPv3._check_group_records">
+<span class="sig-name descname"><span class="pre">_check_group_records</span></span><span class="sig-paren">(</span><em class="sig-param"><span class="n"><span class="pre">schema</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">length</span></span></em><span class="sig-paren">)</span><a class="reference internal" href="../../../_modules/pcapkit/protocols/internet/igmpv3/protocol.html#IGMPv3._check_group_records"><span class="viewcode-link"><span class="pre">[source]</span></span></a><a class="headerlink" href="#pcapkit.protocols.internet.igmpv3.protocol.IGMPv3._check_group_records" title="Link to this definition">¶</a></dt>
+<dd><p>Check a Report’s group records against the octets its message holds.</p>
+<dl class="field-list simple">
+<dt class="field-odd">Parameters<span class="colon">:</span></dt>
+<dd class="field-odd"><ul class="simple">
+<li><p><strong>schema</strong> (<span class="sphinx_autodoc_typehints-type"><a class="reference internal" href="#pcapkit.protocols.internet.igmpv3.schema.IGMPv3" title="pcapkit.protocols.internet.igmpv3.schema.IGMPv3"><code class="xref py py-class docutils literal notranslate"><span class="pre">IGMPv3</span></code></a></span>) – The Report parsed or made.</p></li>
+<li><p><strong>length</strong> (<span class="sphinx_autodoc_typehints-type"><a class="reference external" href="https://docs.python.org/3/builtins/functions.html#int" title="(in Python v3.15)"><code class="xref py py-class docutils literal notranslate"><span class="pre">int</span></code></a></span>) – Length of the message, in octets.</p></li>
+</ul>
+</dd>
+</dl>
+<p>The message must hold whole the records
+<a class="reference internal" href="#pcapkit.protocols.internet.igmpv3.schema.Report.num_group_records" title="pcapkit.protocols.internet.igmpv3.schema.Report.num_group_records"><code class="xref py py-attr docutils literal notranslate"><span class="pre">num_group_records</span></code></a>
+counts (<span class="target" id="index-16"></span><a class="rfc reference external" href="https://datatracker.ietf.org/doc/html/rfc3376.html#section-4.2.3"><strong>RFC 3376 Section 4.2.3</strong></a>), each with the sources its Number of
+Sources counts and the Auxiliary Data its Aux Data Len does
+(<span class="target" id="index-17"></span><a class="rfc reference external" href="https://datatracker.ietf.org/doc/html/rfc3376.html#section-4.2.4"><strong>RFC 3376 Section 4.2.4</strong></a>), in the octets the records read and
+<a class="reference internal" href="#pcapkit.protocols.internet.igmpv3.schema.Report.payload" title="pcapkit.protocols.internet.igmpv3.schema.Report.payload"><code class="xref py py-attr docutils literal notranslate"><span class="pre">payload</span></code></a> hold,
+see <a class="reference internal" href="#pcapkit.protocols.internet.igmpv3.schema.group_record_source_length" title="pcapkit.protocols.internet.igmpv3.schema.group_record_source_length"><code class="xref py py-func docutils literal notranslate"><span class="pre">group_record_source_length()</span></code></a>.
+The field the message ends inside names the count reported: a record’s
+8 octets ahead of its sources the Number of Group Records, a source the
+Number of Sources, and the Auxiliary Data the Aux Data Len.</p>
+<dl class="field-list simple">
+<dt class="field-odd">Raises<span class="colon">:</span></dt>
+<dd class="field-odd"><p><a class="reference internal" href="../../utilities/exceptions.html#pcapkit.utilities.exceptions.ProtocolError" title="pcapkit.utilities.exceptions.ProtocolError"><strong>ProtocolError</strong></a> – If it does not: under
+    <a class="reference internal" href="../../utilities/config.html#pcapkit.utilities.config.MIMIC" title="pcapkit.utilities.config.MIMIC"><code class="xref py py-data docutils literal notranslate"><span class="pre">MIMIC</span></code></a> <code class="docutils literal notranslate"><span class="pre">'wireshark'</span></code> where
+    <code class="docutils literal notranslate"><span class="pre">dissect_igmp_v3_report</span></code> ends the frame “Malformed Packet”,
+    as measured on tshark 5.0.0, the first field of a record
+    counted that the data does not hold whole ending past the
+    message’s <code class="docutils literal notranslate"><span class="pre">length</span></code>, and otherwise on a construction, unless
+    it is <code class="docutils literal notranslate"><span class="pre">'scapy'</span></code>.</p>
+</dd>
+<dt class="field-even">Warns<span class="colon">:</span></dt>
+<dd class="field-even"><p><a class="reference internal" href="../../utilities/warnings.html#pcapkit.utilities.warnings.ProtocolWarning" title="pcapkit.utilities.warnings.ProtocolWarning"><code class="xref py py-exc docutils literal notranslate"><span class="pre">ProtocolWarning</span></code></a> – If, on a parse or a rebuild, a message the data holds
+whole does not, unless <a class="reference internal" href="../../utilities/config.html#pcapkit.utilities.config.MIMIC" title="pcapkit.utilities.config.MIMIC"><code class="xref py py-data docutils literal notranslate"><span class="pre">MIMIC</span></code></a> is
+<code class="docutils literal notranslate"><span class="pre">'wireshark'</span></code> or <code class="docutils literal notranslate"><span class="pre">'scapy'</span></code>. A Report the capture cut, or one
+parsed on its own, whose end of the data is a cut (<a class="extlink-issue reference external" href="https://github.com/JarryShaw/PyPCAPKit/issues/2880">#2880</a>),
+reads as cut instead, and so does its rebuild, which nothing
+refuses.</p>
+</dd>
+</dl>
+<div class="versionadded">
+<p><span class="versionmodified added">Added in version 1.10.0.</span></p>
+</div>
+</dd></dl>
+
+<dl class="py method">
 <dt class="sig sig-object py" id="pcapkit.protocols.internet.igmpv3.protocol.IGMPv3._make_group_record">
 <span class="sig-name descname"><span class="pre">_make_group_record</span></span><span class="sig-paren">(</span><em class="sig-param"><span class="n"><span class="pre">record</span></span><span class="o"><span class="pre">=</span></span><span class="default_value"><span class="pre">None</span></span></em>, <em class="sig-param"><span class="keyword-only-separator o"><abbr title="Keyword-only parameters separator (PEP 3102)"><span class="pre">*</span></abbr></span></em>, <em class="sig-param"><span class="n"><span class="pre">record_type</span></span><span class="o"><span class="pre">=</span></span><span class="default_value"><span class="pre">RecordType.MODE_IS_INCLUDE</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">aux_data_len</span></span><span class="o"><span class="pre">=</span></span><span class="default_value"><span class="pre">None</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">num_sources</span></span><span class="o"><span class="pre">=</span></span><span class="default_value"><span class="pre">None</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">multicast_address</span></span><span class="o"><span class="pre">=</span></span><span class="default_value"><span class="pre">'0.0.0.0'</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">sources</span></span><span class="o"><span class="pre">=</span></span><span class="default_value"><span class="pre">None</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">aux_data</span></span><span class="o"><span class="pre">=</span></span><span class="default_value"><span class="pre">b''</span></span></em>, <em class="sig-param"><span class="o"><span class="pre">**</span></span><span class="n"><span class="pre">kwargs</span></span></em><span class="sig-paren">)</span><a class="reference internal" href="../../../_modules/pcapkit/protocols/internet/igmpv3/protocol.html#IGMPv3._make_group_record"><span class="viewcode-link"><span class="pre">[source]</span></span></a><a class="headerlink" href="#pcapkit.protocols.internet.igmpv3.protocol.IGMPv3._make_group_record" title="Link to this definition">¶</a></dt>
-<dd><p>Make an IGMPv3 group record (<span class="target" id="index-12"></span><a class="rfc reference external" href="https://datatracker.ietf.org/doc/html/rfc3376.html#section-4.2.4"><strong>RFC 3376 Section 4.2.4</strong></a>).</p>
+<dd><p>Make an IGMPv3 group record (<span class="target" id="index-18"></span><a class="rfc reference external" href="https://datatracker.ietf.org/doc/html/rfc3376.html#section-4.2.4"><strong>RFC 3376 Section 4.2.4</strong></a>).</p>
 <dl class="field-list simple">
 <dt class="field-odd">Parameters<span class="colon">:</span></dt>
 <dd class="field-odd"><ul class="simple">
@@ -958,14 +1054,22 @@ the keyword arguments below (mirrors
 <a class="reference internal" href="hip.html#pcapkit.protocols.internet.hip.protocol.HIP._make_param_locator_set" title="pcapkit.protocols.internet.hip.protocol.HIP._make_param_locator_set"><code class="xref py py-meth docutils literal notranslate"><span class="pre">HIP._make_param_locator_set</span></code></a>’s
 <code class="docutils literal notranslate"><span class="pre">param</span></code>/keyword split).</p></li>
 <li><p><strong>record_type</strong> (<span class="sphinx_autodoc_typehints-type"><a class="reference internal" href="../../const/igmp.html#pcapkit.const.igmp.record_type.RecordType" title="pcapkit.const.igmp.record_type.RecordType"><code class="xref py py-class docutils literal notranslate"><span class="pre">RecordType</span></code></a> | <a class="reference external" href="https://docs.python.org/3/builtins/functions.html#int" title="(in Python v3.15)"><code class="xref py py-class docutils literal notranslate"><span class="pre">int</span></code></a></span>) – Record type.</p></li>
-<li><p><strong>aux_data_len</strong> (<span class="sphinx_autodoc_typehints-type"><a class="reference external" href="https://docs.python.org/3/builtins/functions.html#int" title="(in Python v3.15)"><code class="xref py py-class docutils literal notranslate"><span class="pre">int</span></code></a> | <span class="highlight sphinx_autodoc_typehints-value"><a class="reference external" href="https://docs.python.org/3/builtins/constants.html#None" title="(in Python v3.15)"><code class="xref py py-obj docutils literal notranslate"><span class="kc"><span class="pre">None</span></span></code></a></span></span>) – Auxiliary data length, in 32-bit words; derived
-from <code class="docutils literal notranslate"><span class="pre">aux_data</span></code> when not given.</p></li>
+<li><p><strong>aux_data_len</strong> (<span class="sphinx_autodoc_typehints-type"><a class="reference external" href="https://docs.python.org/3/builtins/functions.html#int" title="(in Python v3.15)"><code class="xref py py-class docutils literal notranslate"><span class="pre">int</span></code></a> | <span class="highlight sphinx_autodoc_typehints-value"><a class="reference external" href="https://docs.python.org/3/builtins/constants.html#None" title="(in Python v3.15)"><code class="xref py py-obj docutils literal notranslate"><span class="kc"><span class="pre">None</span></span></code></a></span></span>) – Auxiliary data length, in 32-bit words, an <a class="reference external" href="https://docs.python.org/3/builtins/functions.html#int" title="(in Python v3.15)"><code class="xref py py-obj docutils literal notranslate"><span class="pre">int</span></code></a>
+from 0 to 255 (not a <a class="reference external" href="https://docs.python.org/3/builtins/functions.html#bool" title="(in Python v3.15)"><code class="xref py py-obj docutils literal notranslate"><span class="pre">bool</span></code></a>); the whole words of
+<code class="docutils literal notranslate"><span class="pre">aux_data</span></code> when not given. A sender sets it to zero
+(<span class="target" id="index-19"></span><a class="rfc reference external" href="https://datatracker.ietf.org/doc/html/rfc3376.html#section-4.2.10"><strong>RFC 3376 Section 4.2.10</strong></a>).</p></li>
 <li><p><strong>num_sources</strong> (<span class="sphinx_autodoc_typehints-type"><a class="reference external" href="https://docs.python.org/3/builtins/functions.html#int" title="(in Python v3.15)"><code class="xref py py-class docutils literal notranslate"><span class="pre">int</span></code></a> | <span class="highlight sphinx_autodoc_typehints-value"><a class="reference external" href="https://docs.python.org/3/builtins/constants.html#None" title="(in Python v3.15)"><code class="xref py py-obj docutils literal notranslate"><span class="kc"><span class="pre">None</span></span></code></a></span></span>) – Number of source addresses; derived from
 <code class="docutils literal notranslate"><span class="pre">sources</span></code> when not given.</p></li>
 <li><p><strong>multicast_address</strong> (<span class="sphinx_autodoc_typehints-type"><a class="reference external" href="https://docs.python.org/3/library/ipaddress.html#ipaddress.IPv4Address" title="(in Python v3.15)"><code class="xref py py-class docutils literal notranslate"><span class="pre">IPv4Address</span></code></a> | <a class="reference external" href="https://docs.python.org/3/builtins/stdtypes.html#str" title="(in Python v3.15)"><code class="xref py py-class docutils literal notranslate"><span class="pre">str</span></code></a> | <a class="reference external" href="https://docs.python.org/3/builtins/stdtypes.html#bytes" title="(in Python v3.15)"><code class="xref py py-class docutils literal notranslate"><span class="pre">bytes</span></code></a> | <a class="reference external" href="https://docs.python.org/3/builtins/functions.html#int" title="(in Python v3.15)"><code class="xref py py-class docutils literal notranslate"><span class="pre">int</span></code></a></span>) – Multicast address.</p></li>
 <li><p><strong>sources</strong> (<span class="sphinx_autodoc_typehints-type"><a class="reference external" href="https://docs.python.org/3/library/typing.html#typing.Iterable" title="(in Python v3.15)"><code class="xref py py-class docutils literal notranslate"><span class="pre">Iterable</span></code></a>[<a class="reference external" href="https://docs.python.org/3/library/ipaddress.html#ipaddress.IPv4Address" title="(in Python v3.15)"><code class="xref py py-class docutils literal notranslate"><span class="pre">IPv4Address</span></code></a> | <a class="reference external" href="https://docs.python.org/3/builtins/stdtypes.html#str" title="(in Python v3.15)"><code class="xref py py-class docutils literal notranslate"><span class="pre">str</span></code></a> | <a class="reference external" href="https://docs.python.org/3/builtins/stdtypes.html#bytes" title="(in Python v3.15)"><code class="xref py py-class docutils literal notranslate"><span class="pre">bytes</span></code></a> | <a class="reference external" href="https://docs.python.org/3/builtins/functions.html#int" title="(in Python v3.15)"><code class="xref py py-class docutils literal notranslate"><span class="pre">int</span></code></a>] | <span class="highlight sphinx_autodoc_typehints-value"><a class="reference external" href="https://docs.python.org/3/builtins/constants.html#None" title="(in Python v3.15)"><code class="xref py py-obj docutils literal notranslate"><span class="kc"><span class="pre">None</span></span></code></a></span></span>) – Source addresses.</p></li>
-<li><p><strong>aux_data</strong> (<span class="sphinx_autodoc_typehints-type"><a class="reference external" href="https://docs.python.org/3/builtins/stdtypes.html#bytes" title="(in Python v3.15)"><code class="xref py py-class docutils literal notranslate"><span class="pre">bytes</span></code></a></span>) – Auxiliary data; <span class="target" id="index-13"></span><a class="rfc reference external" href="https://datatracker.ietf.org/doc/html/rfc3376.html#section-4.2.10"><strong>RFC 3376 Section 4.2.10</strong></a> requires an
-IGMPv3 sender to leave this empty.</p></li>
+<li><p><strong>aux_data</strong> (<span class="sphinx_autodoc_typehints-type"><a class="reference external" href="https://docs.python.org/3/builtins/stdtypes.html#bytes" title="(in Python v3.15)"><code class="xref py py-class docutils literal notranslate"><span class="pre">bytes</span></code></a></span>) – Auxiliary data, which a sender includes none of
+(<span class="target" id="index-20"></span><a class="rfc reference external" href="https://datatracker.ietf.org/doc/html/rfc3376.html#section-4.2.10"><strong>RFC 3376 Section 4.2.10</strong></a>); a rebuild writes the octets read.
+Under <a class="reference internal" href="../../utilities/config.html#pcapkit.utilities.config.MIMIC" title="pcapkit.utilities.config.MIMIC"><code class="xref py py-data docutils literal notranslate"><span class="pre">MIMIC</span></code></a> <code class="docutils literal notranslate"><span class="pre">'wireshark'</span></code>, a
+construction fills it out with zeros to the words
+<code class="docutils literal notranslate"><span class="pre">aux_data_len</span></code> counts, and its data model holds them
+(<a class="extlink-issue reference external" href="https://github.com/JarryShaw/PyPCAPKit/issues/3458">#3458</a>). Under <code class="docutils literal notranslate"><span class="pre">'scapy'</span></code>, it is written whole and never
+filled out, as Scapy 2.8.0’s <code class="docutils literal notranslate"><span class="pre">IGMPv3_MR_Group</span></code> has no Auxiliary
+Data and builds <code class="docutils literal notranslate"><span class="pre">auxdlen</span></code> as given (<a class="extlink-issue reference external" href="https://github.com/JarryShaw/PyPCAPKit/issues/3459">#3459</a>).</p></li>
 <li><p><strong>**kwargs</strong> (<span class="sphinx_autodoc_typehints-type"><a class="reference external" href="https://docs.python.org/3/library/typing.html#typing.Any" title="(in Python v3.15)"><code class="xref py py-data docutils literal notranslate"><span class="pre">Any</span></code></a></span>) – Arbitrary keyword arguments.</p></li>
 </ul>
 </dd>
@@ -977,13 +1081,187 @@ IGMPv3 sender to leave this empty.</p></li>
 </dd>
 <dt class="field-even">Raises<span class="colon">:</span></dt>
 <dd class="field-even"><p><a class="reference internal" href="../../utilities/exceptions.html#pcapkit.utilities.exceptions.ProtocolError" title="pcapkit.utilities.exceptions.ProtocolError"><strong>ProtocolError</strong></a> – If <code class="docutils literal notranslate"><span class="pre">record_type</span></code> is a name, a <a class="reference external" href="https://docs.python.org/3/builtins/functions.html#bool" title="(in Python v3.15)"><code class="xref py py-obj docutils literal notranslate"><span class="pre">bool</span></code></a>, or a
-    member or code outside 0 to 255.</p>
+    member or code outside 0 to 255; if <code class="docutils literal notranslate"><span class="pre">aux_data_len</span></code>, or the
+    whole words of <code class="docutils literal notranslate"><span class="pre">aux_data</span></code> where it is not given, is not an
+    <a class="reference external" href="https://docs.python.org/3/builtins/functions.html#int" title="(in Python v3.15)"><code class="xref py py-obj docutils literal notranslate"><span class="pre">int</span></code></a> from 0 to 255, or is a <a class="reference external" href="https://docs.python.org/3/builtins/functions.html#bool" title="(in Python v3.15)"><code class="xref py py-obj docutils literal notranslate"><span class="pre">bool</span></code></a>, under every
+    <a class="reference internal" href="../../utilities/config.html#pcapkit.utilities.config.MIMIC" title="pcapkit.utilities.config.MIMIC"><code class="xref py py-data docutils literal notranslate"><span class="pre">MIMIC</span></code></a> value, as Scapy 2.8.0
+    refuses an <code class="docutils literal notranslate"><span class="pre">auxdlen</span></code> past 255 too; or if a fresh construction
+    has a non-zero <code class="docutils literal notranslate"><span class="pre">aux_data_len</span></code> or any <code class="docutils literal notranslate"><span class="pre">aux_data</span></code>, unless
+    <a class="reference internal" href="../../utilities/config.html#pcapkit.utilities.config.MIMIC" title="pcapkit.utilities.config.MIMIC"><code class="xref py py-data docutils literal notranslate"><span class="pre">MIMIC</span></code></a> is <code class="docutils literal notranslate"><span class="pre">'wireshark'</span></code>,
+    whose <code class="docutils literal notranslate"><span class="pre">dissect_v3_group_record</span></code> reads them unflagged, or
+    <code class="docutils literal notranslate"><span class="pre">'scapy'</span></code>, and under <code class="docutils literal notranslate"><span class="pre">'wireshark'</span></code> if <code class="docutils literal notranslate"><span class="pre">aux_data</span></code> runs
+    past the words <code class="docutils literal notranslate"><span class="pre">aux_data_len</span></code> counts (<a class="extlink-issue reference external" href="https://github.com/JarryShaw/PyPCAPKit/issues/3487">#3487</a>).</p>
 </dd>
 </dl>
+<div class="versionchanged">
+<p><span class="versionmodified changed">Changed in version 1.10.0: </span>A fresh construction with Auxiliary Data is refused, and one under
+<code class="docutils literal notranslate"><span class="pre">'wireshark'</span></code> with octets past the words <code class="docutils literal notranslate"><span class="pre">aux_data_len</span></code> counts,
+where it built octets its data model did not hold, and so is an Aux
+Data Len past 255, where its octet wrapped (<a class="extlink-issue reference external" href="https://github.com/JarryShaw/PyPCAPKit/issues/3487">#3487</a>).</p>
+</div>
 </dd></dl>
 
 </dd></dl>
 
+<section id="mimic-mode">
+<span id="mimic-mode-igmpv3"></span><h2>Mimic Mode<a class="headerlink" href="#mimic-mode" title="Link to this heading">¶</a></h2>
+<p>Under <span class="target" id="index-21"></span><a class="reference internal" href="../../utilities/config.html#envvar-PCAPKIT_MIMIC"><code class="xref std std-envvar docutils literal notranslate"><span class="pre">PCAPKIT_MIMIC</span></code></a>, each site below follows the engine it names,
+by the rules on <a class="reference internal" href="../../foundation/engines/index.html#mimic-mode"><span class="std std-ref">Engine Support</span></a>.</p>
+<div class="table-wrapper colwidths-given docutils container">
+<table class="docutils align-default">
+<colgroup>
+<col style="width: 26.0%" />
+<col style="width: 14.0%" />
+<col style="width: 60.0%" />
+</colgroup>
+<thead>
+<tr class="row-odd"><th class="head"><p>Site</p></th>
+<th class="head"><p>Value</p></th>
+<th class="head"><p>Behaviour</p></th>
+</tr>
+</thead>
+<tbody>
+<tr class="row-even"><td rowspan="4"><p>IGMPv3, a Query’s Additional Data,
+<a class="reference internal" href="#pcapkit.protocols.internet.igmpv3.schema.QueryExtension" title="pcapkit.protocols.internet.igmpv3.schema.QueryExtension"><code class="xref py py-class docutils literal notranslate"><span class="pre">QueryExtension</span></code></a></p></td>
+<td><p>unset</p></td>
+<td><p>the octets past the source list are the Query’s payload, read and
+rebuilt silently whatever their length. A fresh construction with them
+is refused, as a sender includes none (<span class="target" id="index-22"></span><a class="rfc reference external" href="https://datatracker.ietf.org/doc/html/rfc3376.html#section-4.1.10"><strong>RFC 3376 Section 4.1.10</strong></a>)</p></td>
+</tr>
+<tr class="row-odd"><td><p><code class="docutils literal notranslate"><span class="pre">wireshark</span></code></p></td>
+<td><p>as unset, but a fresh construction with them is built, as
+<code class="docutils literal notranslate"><span class="pre">dissect_igmp_v3_query</span></code> reads the sources Number of Sources counts and
+leaves the octets past them undissected and unflagged
+(<code class="file docutils literal notranslate"><span class="pre">dissectors/packet-igmp.c</span></code>)</p></td>
+</tr>
+<tr class="row-even"><td><p><code class="docutils literal notranslate"><span class="pre">dpkt</span></code></p></td>
+<td><p>as unset: <code class="docutils literal notranslate"><span class="pre">IGMP</span></code> reads the 8 octets every IGMP message opens with, and
+no source-list extension (<code class="file docutils literal notranslate"><span class="pre">dpkt/igmp.py</span></code>)</p></td>
+</tr>
+<tr class="row-odd"><td><p><code class="docutils literal notranslate"><span class="pre">scapy</span></code></p></td>
+<td><p>as unset, but a fresh construction with them is built, as Scapy 2.8.0’s
+<code class="docutils literal notranslate"><span class="pre">IGMPv3_MQ</span></code> reads the sources <code class="docutils literal notranslate"><span class="pre">numsrc</span></code> counts and the octets past
+them as a <code class="docutils literal notranslate"><span class="pre">Raw</span></code>, and builds a <code class="docutils literal notranslate"><span class="pre">Raw</span></code> past its sources
+(<code class="file docutils literal notranslate"><span class="pre">scapy/layers/igmp.py</span></code>)</p></td>
+</tr>
+<tr class="row-even"><td rowspan="4"><p>IGMPv3, a Report’s Additional Data,
+<a class="reference internal" href="#pcapkit.protocols.internet.igmpv3.schema.GroupRecordField" title="pcapkit.protocols.internet.igmpv3.schema.GroupRecordField"><code class="xref py py-class docutils literal notranslate"><span class="pre">GroupRecordField</span></code></a></p></td>
+<td><p>unset</p></td>
+<td><p>the octets past the records Number of Group Records counts are the
+Report’s payload, read and rebuilt silently whatever their length, and
+no record is read from them; inside a frame, so are those of a record it
+counts whose first 8 octets the message ends inside. On its own, where
+the end of the data is a cut, such a record is read as cut. A fresh
+construction with them is refused, as a sender includes none
+(<span class="target" id="index-23"></span><a class="rfc reference external" href="https://datatracker.ietf.org/doc/html/rfc3376.html#section-4.2.11"><strong>RFC 3376 Section 4.2.11</strong></a>)</p></td>
+</tr>
+<tr class="row-odd"><td><p><code class="docutils literal notranslate"><span class="pre">wireshark</span></code></p></td>
+<td><p>as unset, but a fresh construction with them is built, as
+<code class="docutils literal notranslate"><span class="pre">dissect_igmp_v3_report</span></code> reads the records Number of Group Records
+counts and leaves the octets past them undissected and unflagged
+(<code class="file docutils literal notranslate"><span class="pre">dissectors/packet-igmp.c</span></code>)</p></td>
+</tr>
+<tr class="row-even"><td><p><code class="docutils literal notranslate"><span class="pre">dpkt</span></code></p></td>
+<td><p>as unset: <code class="docutils literal notranslate"><span class="pre">IGMP</span></code> reads the 8 octets every IGMP message opens with, and
+no group record (<code class="file docutils literal notranslate"><span class="pre">dpkt/igmp.py</span></code>)</p></td>
+</tr>
+<tr class="row-odd"><td><p><code class="docutils literal notranslate"><span class="pre">scapy</span></code></p></td>
+<td><p>as unset, but a fresh construction with them is built, as Scapy 2.8.0’s
+<code class="docutils literal notranslate"><span class="pre">IGMPv3_MR</span></code> reads the records <code class="docutils literal notranslate"><span class="pre">numgrp</span></code> counts and the octets past
+them as a <code class="docutils literal notranslate"><span class="pre">Raw</span></code>, and builds a <code class="docutils literal notranslate"><span class="pre">Raw</span></code> past its records. Where too few
+octets are left for a record it counts, Scapy keeps them as a <code class="docutils literal notranslate"><span class="pre">Raw</span></code>
+among its records, while <a class="reference internal" href="../../index.html#module-pcapkit" title="pcapkit"><code class="xref py py-mod docutils literal notranslate"><span class="pre">pcapkit</span></code></a> reads them as unset, as a record
+takes 8 octets ahead of its sources: inside a frame fewer are no record
+but the Report’s payload, and on its own the end of the data is a cut
+(<a class="extlink-issue reference external" href="https://github.com/JarryShaw/PyPCAPKit/issues/2880">#2880</a>), so they are a record cut short
+(<code class="file docutils literal notranslate"><span class="pre">scapy/layers/igmp.py</span></code>)</p></td>
+</tr>
+<tr class="row-even"><td rowspan="4"><p>IGMPv3, a group record’s Auxiliary Data,
+<a class="reference internal" href="#pcapkit.protocols.internet.igmpv3.schema.group_record_aux_data_length" title="pcapkit.protocols.internet.igmpv3.schema.group_record_aux_data_length"><code class="xref py py-func docutils literal notranslate"><span class="pre">group_record_aux_data_length()</span></code></a></p></td>
+<td><p>unset</p></td>
+<td><p>it is the 32-bit words Aux Data Len counts past the record’s sources,
+read and rebuilt silently, as a receiver ignores them, and a fresh
+construction with any, or with a non-zero Aux Data Len, is refused, as
+a sender includes none (<span class="target" id="index-24"></span><a class="rfc reference external" href="https://datatracker.ietf.org/doc/html/rfc3376.html#section-4.2.6"><strong>RFC 3376 Section 4.2.6</strong></a>,
+<span class="target" id="index-25"></span><a class="rfc reference external" href="https://datatracker.ietf.org/doc/html/rfc3376.html#section-4.2.10"><strong>RFC 3376 Section 4.2.10</strong></a>). Auxiliary Data the message ends inside is
+as for the group records past the message below</p></td>
+</tr>
+<tr class="row-odd"><td><p><code class="docutils literal notranslate"><span class="pre">wireshark</span></code></p></td>
+<td><p>as unset, but a fresh construction with them is built, as
+<code class="docutils literal notranslate"><span class="pre">dissect_v3_group_record</span></code> reads <code class="docutils literal notranslate"><span class="pre">adl*4</span></code> octets of Auxiliary Data,
+unflagged: <code class="docutils literal notranslate"><span class="pre">aux_data</span></code> filled out with zeros to the words
+<code class="docutils literal notranslate"><span class="pre">aux_data_len</span></code> counts, and refused past them, so the octets built are
+those its data model holds. An Aux Data Len past 255, given or of
+<code class="docutils literal notranslate"><span class="pre">aux_data</span></code>’s whole words, is refused, as its octet holds no more
+(<code class="file docutils literal notranslate"><span class="pre">dissectors/packet-igmp.c</span></code>)</p></td>
+</tr>
+<tr class="row-even"><td><p><code class="docutils literal notranslate"><span class="pre">dpkt</span></code></p></td>
+<td><p>as unset: <code class="docutils literal notranslate"><span class="pre">IGMP</span></code> reads the 8 octets every IGMP message opens with, and
+no group record (<code class="file docutils literal notranslate"><span class="pre">dpkt/igmp.py</span></code>)</p></td>
+</tr>
+<tr class="row-odd"><td><p><code class="docutils literal notranslate"><span class="pre">scapy</span></code></p></td>
+<td><p>it is none, read and built silently and rebuilt byte-exactly, as Scapy
+2.8.0’s <code class="docutils literal notranslate"><span class="pre">IGMPv3_MR_Group</span></code> has <code class="docutils literal notranslate"><span class="pre">auxdlen</span></code> and no field for the
+octets it counts. Those the message holds are read as the next record
+<code class="docutils literal notranslate"><span class="pre">numgrp</span></code> counts, or past the last one as the Report’s payload, as for
+Additional Data above: a Report whose first record carries <code class="docutils literal notranslate"><span class="pre">AUX!</span></code>
+reads its second with Aux Data Len 85 and Multicast Address
+<code class="docutils literal notranslate"><span class="pre">1.0.0.1</span></code>. A construction writes <code class="docutils literal notranslate"><span class="pre">aux_data_len</span></code> as given and
+<code class="docutils literal notranslate"><span class="pre">aux_data</span></code> whole, with no zeros filled out, as Scapy builds
+<code class="docutils literal notranslate"><span class="pre">auxdlen</span></code> as given and a record’s payload past its sources, and
+refuses one past 255, given or of <code class="docutils literal notranslate"><span class="pre">aux_data</span></code>’s whole words, as Scapy
+refuses an <code class="docutils literal notranslate"><span class="pre">auxdlen</span></code> its <code class="docutils literal notranslate"><span class="pre">ByteField</span></code> cannot pack
+(<code class="file docutils literal notranslate"><span class="pre">scapy/layers/igmp.py</span></code>)</p></td>
+</tr>
+<tr class="row-even"><td rowspan="4"><p>IGMPv3, a Report’s group records past the message,
+<a class="reference internal" href="#pcapkit.protocols.internet.igmpv3.protocol.IGMPv3._check_group_records" title="pcapkit.protocols.internet.igmpv3.protocol.IGMPv3._check_group_records"><code class="xref py py-meth docutils literal notranslate"><span class="pre">IGMPv3._check_group_records</span></code></a></p></td>
+<td><p>unset</p></td>
+<td><p>it is read on, warned of once and refused on a fresh construction, as
+<a class="extlink-issue reference external" href="https://github.com/JarryShaw/PyPCAPKit/issues/3433">#3433</a> has an MLDv2 record: the record the message ends inside
+holds the whole sources and the Auxiliary Data the message holds, and
+the octets of a source it ends inside are the Report’s payload, as are
+those of a record whose first 8 octets it ends inside, as for Additional
+Data above, all rebuilt byte-exactly. The warning names Number of Group
+Records, or the record’s Number of Sources or Aux Data Len, by the field
+the message ends inside. A Report the capture cuts inside the message
+is read as a cut, even where the field the capture ends inside runs
+past the message, which <code class="docutils literal notranslate"><span class="pre">wireshark</span></code> refuses; so is one parsed on its
+own, whose end of the data is a cut (<span class="target" id="index-26"></span><a class="rfc reference external" href="https://datatracker.ietf.org/doc/html/rfc3376.html#section-4.2.3"><strong>RFC 3376 Section 4.2.3</strong></a>,
+<span class="target" id="index-27"></span><a class="rfc reference external" href="https://datatracker.ietf.org/doc/html/rfc3376.html#section-4.2.4"><strong>RFC 3376 Section 4.2.4</strong></a>)</p></td>
+</tr>
+<tr class="row-odd"><td><p><code class="docutils literal notranslate"><span class="pre">wireshark</span></code></p></td>
+<td><p>it is refused, and so is a fresh construction whose records run past
+the octets it builds. As measured on tshark 5.0.0,
+<code class="docutils literal notranslate"><span class="pre">dissect_igmp_v3_report</span></code> ends the frame “Malformed Packet” where the
+first of a counted record’s Record Type, Number of Sources, Multicast
+Address, sources and Auxiliary Data that the data does not hold whole
+ends past the message, whether or not the capture ends before it, so a
+Report the capture cuts there is refused too, as is one on its own,
+whose data is the message. Where that field ends inside the message,
+the frame ends “Packet size limited during capture”, and the Report
+reads as unset: a 22-octet Report counting a whole record and one more,
+of which 6 octets follow, is “Malformed Packet” captured to 20 or 21
+octets, and “Packet size limited during capture” to 8 to 19
+(<code class="file docutils literal notranslate"><span class="pre">dissectors/packet-igmp.c</span></code>)</p></td>
+</tr>
+<tr class="row-even"><td><p><code class="docutils literal notranslate"><span class="pre">dpkt</span></code></p></td>
+<td><p>as unset: <code class="docutils literal notranslate"><span class="pre">IGMP</span></code> reads the 8 octets every IGMP message opens with, and
+no group record (<code class="file docutils literal notranslate"><span class="pre">dpkt/igmp.py</span></code>)</p></td>
+</tr>
+<tr class="row-odd"><td><p><code class="docutils literal notranslate"><span class="pre">scapy</span></code></p></td>
+<td><p>as unset, but read and built silently, as Scapy 2.8.0’s <code class="docutils literal notranslate"><span class="pre">IGMPv3_MR</span></code>
+reads the records <code class="docutils literal notranslate"><span class="pre">numgrp</span></code> counts that the message holds, the one it
+ends inside with the whole sources it holds, and builds the count given.
+A record the message ends inside a source of Scapy keeps as a <code class="docutils literal notranslate"><span class="pre">Raw</span></code>
+among its records, while <a class="reference internal" href="../../index.html#module-pcapkit" title="pcapkit"><code class="xref py py-mod docutils literal notranslate"><span class="pre">pcapkit</span></code></a> reads its octets as the
+Report’s payload, as its records hold group records alone. Auxiliary
+Data is none, as its rows above have it, so the octets of it the
+message holds are the Report’s payload (<code class="file docutils literal notranslate"><span class="pre">scapy/layers/igmp.py</span></code>)</p></td>
+</tr>
+</tbody>
+</table>
+</div>
+</section>
 <section id="module-pcapkit.protocols.internet.igmpv3.schema">
 <span id="header-schemas"></span><h2>Header Schemas<a class="headerlink" href="#module-pcapkit.protocols.internet.igmpv3.schema" title="Link to this heading">¶</a></h2>
 <dl class="py class">
@@ -1040,7 +1318,7 @@ above for exactly where each shape keeps them.</p>
 <dt class="sig sig-object py" id="pcapkit.protocols.internet.igmpv3.schema.Query">
 <span class="property"><span class="k"><span class="pre">class</span></span><span class="w"> </span></span><span class="sig-prename descclassname"><span class="pre">pcapkit.protocols.internet.igmpv3.schema.</span></span><span class="sig-name descname"><span class="pre">Query</span></span><span class="sig-paren">(</span><em class="sig-param"><span class="n"><span class="pre">max_resp_code</span></span><span class="o"><span class="pre">=</span></span><span class="default_value"><span class="pre">NO_VALUE</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">checksum</span></span><span class="o"><span class="pre">=</span></span><span class="default_value"><span class="pre">NO_VALUE</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">group</span></span><span class="o"><span class="pre">=</span></span><span class="default_value"><span class="pre">NO_VALUE</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">ext</span></span><span class="o"><span class="pre">=</span></span><span class="default_value"><span class="pre">NO_VALUE</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">payload</span></span><span class="o"><span class="pre">=</span></span><span class="default_value"><span class="pre">NO_VALUE</span></span></em>, <em class="sig-param"><span class="keyword-only-separator o"><abbr title="Keyword-only parameters separator (PEP 3102)"><span class="pre">*</span></abbr></span></em>, <em class="sig-param"><span class="n"><span class="pre">__packet__</span></span><span class="o"><span class="pre">=</span></span><span class="default_value"><span class="pre">None</span></span></em>, <em class="sig-param"><span class="o"><span class="pre">**</span></span><span class="n"><span class="pre">kwargs</span></span></em><span class="sig-paren">)</span><a class="reference internal" href="../../../_modules/pcapkit/protocols/internet/igmpv3/schema.html#Query"><span class="viewcode-link"><span class="pre">[source]</span></span></a><a class="headerlink" href="#pcapkit.protocols.internet.igmpv3.schema.Query" title="Link to this definition">¶</a></dt>
 <dd><p>Bases: <a class="reference internal" href="../index.html#pcapkit.protocols.schema.Schema" title="pcapkit.protocols.schema.Schema"><code class="xref py py-class docutils literal notranslate"><span class="pre">Schema</span></code></a></p>
-<p>Header schema for an IGMPv3 Membership Query (<span class="target" id="index-14"></span><a class="rfc reference external" href="https://datatracker.ietf.org/doc/html/rfc3376.html#section-4.1"><strong>RFC 3376 Section 4.1</strong></a>).</p>
+<p>Header schema for an IGMPv3 Membership Query (<span class="target" id="index-28"></span><a class="rfc reference external" href="https://datatracker.ietf.org/doc/html/rfc3376.html#section-4.1"><strong>RFC 3376 Section 4.1</strong></a>).</p>
 <p>The first 8 octets are the same shape IGMPv1/v2 share
 (<a class="reference internal" href="igmp.html#pcapkit.protocols.internet.igmp.schema.IGMP" title="pcapkit.protocols.internet.igmp.schema.IGMP"><code class="xref py py-class docutils literal notranslate"><span class="pre">IGMP</span></code></a>); the extension is
 present only on a Query of 12 or more octets overall – see
@@ -1053,7 +1331,7 @@ refuses it.</p>
 <span class="sig-name descname"><span class="pre">max_resp_code</span></span><span class="property"><span class="p"><span class="pre">:</span></span><span class="w"> </span><a class="reference external" href="https://docs.python.org/3/builtins/functions.html#int" title="(in Python v3.15)"><span class="pre">int</span></a></span><span class="property"><span class="w"> </span><span class="p"><span class="pre">=</span></span><span class="w"> </span><span class="pre">&lt;UInt8Field</span> <span class="pre">max_resp_code&gt;</span></span><a class="headerlink" href="#pcapkit.protocols.internet.igmpv3.schema.Query.max_resp_code" title="Link to this definition">¶</a></dt>
 <dd><p>Max response code; the raw octet
 <a class="reference internal" href="#pcapkit.protocols.internet.igmpv3.protocol.IGMPv3.read" title="pcapkit.protocols.internet.igmpv3.protocol.IGMPv3.read"><code class="xref py py-meth docutils literal notranslate"><span class="pre">IGMPv3.read</span></code></a> decodes per
-<span class="target" id="index-15"></span><a class="rfc reference external" href="https://datatracker.ietf.org/doc/html/rfc3376.html#section-4.1.1"><strong>RFC 3376 Section 4.1.1</strong></a>.</p>
+<span class="target" id="index-29"></span><a class="rfc reference external" href="https://datatracker.ietf.org/doc/html/rfc3376.html#section-4.1.1"><strong>RFC 3376 Section 4.1.1</strong></a>.</p>
 </dd></dl>
 
 <dl class="py attribute">
@@ -1061,7 +1339,7 @@ refuses it.</p>
 <span class="sig-name descname"><span class="pre">checksum</span></span><span class="property"><span class="p"><span class="pre">:</span></span><span class="w"> </span><a class="reference external" href="https://docs.python.org/3/builtins/stdtypes.html#bytes" title="(in Python v3.15)"><span class="pre">bytes</span></a></span><span class="property"><span class="w"> </span><span class="p"><span class="pre">=</span></span><span class="w"> </span><span class="pre">&lt;BytesField</span> <span class="pre">checksum&gt;</span></span><a class="headerlink" href="#pcapkit.protocols.internet.igmpv3.schema.Query.checksum" title="Link to this definition">¶</a></dt>
 <dd><p>Checksum. The 16-bit one’s complement of the one’s complement sum of
 the message, with the checksum field itself taken as zero and no
-pseudo-header involved – the whole IP payload (<span class="target" id="index-16"></span><a class="rfc reference external" href="https://datatracker.ietf.org/doc/html/rfc3376.html#section-4.1.2"><strong>RFC 3376 Section 4.1.2</strong></a>).</p>
+pseudo-header involved – the whole IP payload (<span class="target" id="index-30"></span><a class="rfc reference external" href="https://datatracker.ietf.org/doc/html/rfc3376.html#section-4.1.2"><strong>RFC 3376 Section 4.1.2</strong></a>).</p>
 </dd></dl>
 
 <dl class="py attribute">
@@ -1073,7 +1351,7 @@ pseudo-header involved – the whole IP payload (<span class="target" id="index-
 <dl class="py attribute">
 <dt class="sig sig-object py" id="pcapkit.protocols.internet.igmpv3.schema.Query.ext">
 <span class="sig-name descname"><span class="pre">ext</span></span><span class="property"><span class="p"><span class="pre">:</span></span><span class="w"> </span><a class="reference internal" href="#pcapkit.protocols.internet.igmpv3.schema.QueryExtension" title="pcapkit.protocols.internet.igmpv3.schema.QueryExtension"><span class="pre">QueryExtension</span></a><span class="w"> </span><span class="p"><span class="pre">|</span></span><span class="w"> </span><a class="reference external" href="https://docs.python.org/3/builtins/constants.html#None" title="(in Python v3.15)"><span class="pre">None</span></a></span><span class="property"><span class="w"> </span><span class="p"><span class="pre">=</span></span><span class="w"> </span><span class="pre">&lt;ConditionalField</span> <span class="pre">ext&gt;</span></span><a class="headerlink" href="#pcapkit.protocols.internet.igmpv3.schema.Query.ext" title="Link to this definition">¶</a></dt>
-<dd><p>Source-list extension (<span class="target" id="index-17"></span><a class="rfc reference external" href="https://datatracker.ietf.org/doc/html/rfc3376.html#section-4.1"><strong>RFC 3376 Section 4.1</strong></a>), present only on a
+<dd><p>Source-list extension (<span class="target" id="index-31"></span><a class="rfc reference external" href="https://datatracker.ietf.org/doc/html/rfc3376.html#section-4.1"><strong>RFC 3376 Section 4.1</strong></a>), present only on a
 Query at least 12 octets long overall; <a class="reference external" href="https://docs.python.org/3/builtins/constants.html#None" title="(in Python v3.15)"><code class="xref py py-data docutils literal notranslate"><span class="pre">None</span></code></a> otherwise – see
 <a class="reference internal" href="#pcapkit.protocols.internet.igmpv3.schema.query_extension_present" title="pcapkit.protocols.internet.igmpv3.schema.query_extension_present"><code class="xref py py-func docutils literal notranslate"><span class="pre">query_extension_present()</span></code></a>.</p>
 </dd></dl>
@@ -1116,7 +1394,7 @@ itself otherwise.</p>
 <dd><p>Bases: <a class="reference internal" href="../index.html#pcapkit.protocols.schema.Schema" title="pcapkit.protocols.schema.Schema"><code class="xref py py-class docutils literal notranslate"><span class="pre">Schema</span></code></a></p>
 <p>Header schema for the IGMPv3 Query’s source-list extension.</p>
 <p>Follows the 8-octet header every IGMP Query shares with IGMPv1/v2
-(<span class="target" id="index-18"></span><a class="rfc reference external" href="https://datatracker.ietf.org/doc/html/rfc3376.html#section-4.1"><strong>RFC 3376 Section 4.1</strong></a>).</p>
+(<span class="target" id="index-32"></span><a class="rfc reference external" href="https://datatracker.ietf.org/doc/html/rfc3376.html#section-4.1"><strong>RFC 3376 Section 4.1</strong></a>).</p>
 <dl class="py attribute">
 <dt class="sig sig-object py" id="pcapkit.protocols.internet.igmpv3.schema.QueryExtension.flags">
 <span class="sig-name descname"><span class="pre">flags</span></span><span class="property"><span class="p"><span class="pre">:</span></span><span class="w"> </span><a class="reference internal" href="#pcapkit.protocols.internet.igmpv3.schema.QueryFlags" title="pcapkit.protocols.internet.igmpv3.schema.QueryFlags"><span class="pre">QueryFlags</span></a></span><span class="property"><span class="w"> </span><span class="p"><span class="pre">=</span></span><span class="w"> </span><span class="pre">&lt;BitField</span> <span class="pre">flags&gt;</span></span><a class="headerlink" href="#pcapkit.protocols.internet.igmpv3.schema.QueryExtension.flags" title="Link to this definition">¶</a></dt>
@@ -1128,7 +1406,7 @@ itself otherwise.</p>
 <span class="sig-name descname"><span class="pre">qqic</span></span><span class="property"><span class="p"><span class="pre">:</span></span><span class="w"> </span><a class="reference external" href="https://docs.python.org/3/builtins/functions.html#int" title="(in Python v3.15)"><span class="pre">int</span></a></span><span class="property"><span class="w"> </span><span class="p"><span class="pre">=</span></span><span class="w"> </span><span class="pre">&lt;UInt8Field</span> <span class="pre">qqic&gt;</span></span><a class="headerlink" href="#pcapkit.protocols.internet.igmpv3.schema.QueryExtension.qqic" title="Link to this definition">¶</a></dt>
 <dd><p>Querier’s Query Interval Code, as received on the wire; decoded into
 seconds by <a class="reference internal" href="#pcapkit.protocols.internet.igmpv3.protocol.IGMPv3.read" title="pcapkit.protocols.internet.igmpv3.protocol.IGMPv3.read"><code class="xref py py-meth docutils literal notranslate"><span class="pre">IGMPv3.read</span></code></a>
-per <span class="target" id="index-19"></span><a class="rfc reference external" href="https://datatracker.ietf.org/doc/html/rfc3376.html#section-4.1.7"><strong>RFC 3376 Section 4.1.7</strong></a>.</p>
+per <span class="target" id="index-33"></span><a class="rfc reference external" href="https://datatracker.ietf.org/doc/html/rfc3376.html#section-4.1.7"><strong>RFC 3376 Section 4.1.7</strong></a>.</p>
 </dd></dl>
 
 <dl class="py attribute">
@@ -1140,16 +1418,18 @@ per <span class="target" id="index-19"></span><a class="rfc reference external" 
 <dl class="py attribute">
 <dt class="sig sig-object py" id="pcapkit.protocols.internet.igmpv3.schema.QueryExtension.sources">
 <span class="sig-name descname"><span class="pre">sources</span></span><span class="property"><span class="p"><span class="pre">:</span></span><span class="w"> </span><a class="reference external" href="https://docs.python.org/3/builtins/stdtypes.html#list" title="(in Python v3.15)"><span class="pre">list</span></a><span class="p"><span class="pre">[</span></span><a class="reference external" href="https://docs.python.org/3/library/ipaddress.html#ipaddress.IPv4Address" title="(in Python v3.15)"><span class="pre">IPv4Address</span></a><span class="p"><span class="pre">]</span></span></span><span class="property"><span class="w"> </span><span class="p"><span class="pre">=</span></span><span class="w"> </span><span class="pre">&lt;ListField</span> <span class="pre">sources&gt;</span></span><a class="headerlink" href="#pcapkit.protocols.internet.igmpv3.schema.QueryExtension.sources" title="Link to this definition">¶</a></dt>
-<dd><p>Source addresses (<span class="target" id="index-20"></span><a class="rfc reference external" href="https://datatracker.ietf.org/doc/html/rfc3376.html#section-4.1.9"><strong>RFC 3376 Section 4.1.9</strong></a>).</p>
+<dd><p>Source addresses (<span class="target" id="index-34"></span><a class="rfc reference external" href="https://datatracker.ietf.org/doc/html/rfc3376.html#section-4.1.9"><strong>RFC 3376 Section 4.1.9</strong></a>).</p>
 </dd></dl>
 
 <dl class="py attribute">
 <dt class="sig sig-object py" id="pcapkit.protocols.internet.igmpv3.schema.QueryExtension.payload">
 <span class="sig-name descname"><span class="pre">payload</span></span><span class="property"><span class="p"><span class="pre">:</span></span><span class="w"> </span><a class="reference external" href="https://docs.python.org/3/builtins/stdtypes.html#bytes" title="(in Python v3.15)"><span class="pre">bytes</span></a></span><span class="property"><span class="w"> </span><span class="p"><span class="pre">=</span></span><span class="w"> </span><span class="pre">&lt;PayloadField</span> <span class="pre">payload&gt;</span></span><a class="headerlink" href="#pcapkit.protocols.internet.igmpv3.schema.QueryExtension.payload" title="Link to this definition">¶</a></dt>
-<dd><p>Additional data (<span class="target" id="index-21"></span><a class="rfc reference external" href="https://datatracker.ietf.org/doc/html/rfc3376.html#section-4.1.10"><strong>RFC 3376 Section 4.1.10</strong></a>) – octets past the source
+<dd><p>Additional data (<span class="target" id="index-35"></span><a class="rfc reference external" href="https://datatracker.ietf.org/doc/html/rfc3376.html#section-4.1.10"><strong>RFC 3376 Section 4.1.10</strong></a>) – octets past the source
 list that a received Query may carry and that must be kept (to verify
 the checksum) but not otherwise acted on. Empty for a
-standards-conformant Query, since <a class="reference internal" href="#pcapkit.protocols.internet.igmpv3.protocol.IGMPv3.make" title="pcapkit.protocols.internet.igmpv3.protocol.IGMPv3.make"><code class="xref py py-meth docutils literal notranslate"><span class="pre">IGMPv3.make</span></code></a> never writes any.</p>
+standards-conformant Query, which a fresh construction with
+<a class="reference internal" href="#pcapkit.protocols.internet.igmpv3.protocol.IGMPv3.make" title="pcapkit.protocols.internet.igmpv3.protocol.IGMPv3.make"><code class="xref py py-meth docutils literal notranslate"><span class="pre">IGMPv3.make</span></code></a>
+holds to (<a class="extlink-issue reference external" href="https://github.com/JarryShaw/PyPCAPKit/issues/3452">#3452</a>).</p>
 </dd></dl>
 
 </dd></dl>
@@ -1158,16 +1438,22 @@ standards-conformant Query, since <a class="reference internal" href="#pcapkit.p
 <dt class="sig sig-object py" id="pcapkit.protocols.internet.igmpv3.schema.Report">
 <span class="property"><span class="k"><span class="pre">class</span></span><span class="w"> </span></span><span class="sig-prename descclassname"><span class="pre">pcapkit.protocols.internet.igmpv3.schema.</span></span><span class="sig-name descname"><span class="pre">Report</span></span><span class="sig-paren">(</span><em class="sig-param"><span class="n"><span class="pre">reserved_1</span></span><span class="o"><span class="pre">=</span></span><span class="default_value"><span class="pre">NO_VALUE</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">checksum</span></span><span class="o"><span class="pre">=</span></span><span class="default_value"><span class="pre">NO_VALUE</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">reserved_2</span></span><span class="o"><span class="pre">=</span></span><span class="default_value"><span class="pre">NO_VALUE</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">num_group_records</span></span><span class="o"><span class="pre">=</span></span><span class="default_value"><span class="pre">NO_VALUE</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">records</span></span><span class="o"><span class="pre">=</span></span><span class="default_value"><span class="pre">NO_VALUE</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">payload</span></span><span class="o"><span class="pre">=</span></span><span class="default_value"><span class="pre">NO_VALUE</span></span></em>, <em class="sig-param"><span class="keyword-only-separator o"><abbr title="Keyword-only parameters separator (PEP 3102)"><span class="pre">*</span></abbr></span></em>, <em class="sig-param"><span class="n"><span class="pre">__packet__</span></span><span class="o"><span class="pre">=</span></span><span class="default_value"><span class="pre">None</span></span></em>, <em class="sig-param"><span class="o"><span class="pre">**</span></span><span class="n"><span class="pre">kwargs</span></span></em><span class="sig-paren">)</span><a class="reference internal" href="../../../_modules/pcapkit/protocols/internet/igmpv3/schema.html#Report"><span class="viewcode-link"><span class="pre">[source]</span></span></a><a class="headerlink" href="#pcapkit.protocols.internet.igmpv3.schema.Report" title="Link to this definition">¶</a></dt>
 <dd><p>Bases: <a class="reference internal" href="../index.html#pcapkit.protocols.schema.Schema" title="pcapkit.protocols.schema.Schema"><code class="xref py py-class docutils literal notranslate"><span class="pre">Schema</span></code></a></p>
-<p>Header schema for an IGMPv3 Membership Report’s body (<span class="target" id="index-22"></span><a class="rfc reference external" href="https://datatracker.ietf.org/doc/html/rfc3376.html#section-4.2"><strong>RFC 3376 Section 4.2</strong></a>).</p>
+<p>Header schema for an IGMPv3 Membership Report’s body (<span class="target" id="index-36"></span><a class="rfc reference external" href="https://datatracker.ietf.org/doc/html/rfc3376.html#section-4.2"><strong>RFC 3376 Section 4.2</strong></a>).</p>
 <div class="admonition note">
 <p class="admonition-title">Note</p>
-<p><a class="reference internal" href="#pcapkit.protocols.internet.igmpv3.schema.Report.records" title="pcapkit.protocols.internet.igmpv3.schema.Report.records"><code class="xref py py-attr docutils literal notranslate"><span class="pre">records</span></code></a> is first read with the whole remaining length, since
-the declared count cannot size it in octets (cf.
-<a class="reference internal" href="hip.html#pcapkit.protocols.internet.hip.schema.LocatorSetParameter" title="pcapkit.protocols.internet.hip.schema.LocatorSetParameter"><code class="xref py py-class docutils literal notranslate"><span class="pre">LocatorSetParameter</span></code></a>).
-<a class="reference internal" href="#pcapkit.protocols.internet.igmpv3.schema.Report.post_process" title="pcapkit.protocols.internet.igmpv3.schema.Report.post_process"><code class="xref py py-meth docutils literal notranslate"><span class="pre">post_process()</span></code></a> keeps only the first <a class="reference internal" href="#pcapkit.protocols.internet.igmpv3.schema.Report.num_group_records" title="pcapkit.protocols.internet.igmpv3.schema.Report.num_group_records"><code class="xref py py-attr docutils literal notranslate"><span class="pre">num_group_records</span></code></a>
-records and gives the rest to <a class="reference internal" href="#pcapkit.protocols.internet.igmpv3.schema.Report.payload" title="pcapkit.protocols.internet.igmpv3.schema.Report.payload"><code class="xref py py-attr docutils literal notranslate"><span class="pre">payload</span></code></a>, which is
-<span class="target" id="index-23"></span><a class="rfc reference external" href="https://datatracker.ietf.org/doc/html/rfc3376.html#section-4.2.11"><strong>RFC 3376 Section 4.2.11</strong></a>’s “Additional Data”. Where the data ends
-before the records counted, see <a class="reference internal" href="#pcapkit.protocols.internet.igmpv3.schema.report_record_count" title="pcapkit.protocols.internet.igmpv3.schema.report_record_count"><code class="xref py py-func docutils literal notranslate"><span class="pre">report_record_count()</span></code></a>.</p>
+<p><a class="reference internal" href="#pcapkit.protocols.internet.igmpv3.schema.Report.records" title="pcapkit.protocols.internet.igmpv3.schema.Report.records"><code class="xref py py-attr docutils literal notranslate"><span class="pre">records</span></code></a> is read with the whole remaining length, since the
+declared count cannot size it in octets (cf.
+<a class="reference internal" href="hip.html#pcapkit.protocols.internet.hip.schema.LocatorSetParameter" title="pcapkit.protocols.internet.hip.schema.LocatorSetParameter"><code class="xref py py-class docutils literal notranslate"><span class="pre">LocatorSetParameter</span></code></a>),
+and ends at the <a class="reference internal" href="#pcapkit.protocols.internet.igmpv3.schema.Report.num_group_records" title="pcapkit.protocols.internet.igmpv3.schema.Report.num_group_records"><code class="xref py py-attr docutils literal notranslate"><span class="pre">num_group_records</span></code></a> counted, see
+<a class="reference internal" href="#pcapkit.protocols.internet.igmpv3.schema.GroupRecordField" title="pcapkit.protocols.internet.igmpv3.schema.GroupRecordField"><code class="xref py py-class docutils literal notranslate"><span class="pre">GroupRecordField</span></code></a>; <a class="reference internal" href="#pcapkit.protocols.internet.igmpv3.schema.Report.post_process" title="pcapkit.protocols.internet.igmpv3.schema.Report.post_process"><code class="xref py py-meth docutils literal notranslate"><span class="pre">post_process()</span></code></a> gives the rest to
+<a class="reference internal" href="#pcapkit.protocols.internet.igmpv3.schema.Report.payload" title="pcapkit.protocols.internet.igmpv3.schema.Report.payload"><code class="xref py py-attr docutils literal notranslate"><span class="pre">payload</span></code></a>, which is <span class="target" id="index-37"></span><a class="rfc reference external" href="https://datatracker.ietf.org/doc/html/rfc3376.html#section-4.2.11"><strong>RFC 3376 Section 4.2.11</strong></a>’s “Additional
+Data”. Where the data ends before the records counted, see
+<a class="reference internal" href="#pcapkit.protocols.internet.igmpv3.schema.report_record_count" title="pcapkit.protocols.internet.igmpv3.schema.report_record_count"><code class="xref py py-func docutils literal notranslate"><span class="pre">report_record_count()</span></code></a>.</p>
+</div>
+<div class="versionchanged">
+<p><span class="versionmodified changed">Changed in version 1.10.0: </span><a class="reference internal" href="#pcapkit.protocols.internet.igmpv3.schema.Report.records" title="pcapkit.protocols.internet.igmpv3.schema.Report.records"><code class="xref py py-attr docutils literal notranslate"><span class="pre">records</span></code></a> ends at the records <a class="reference internal" href="#pcapkit.protocols.internet.igmpv3.schema.Report.num_group_records" title="pcapkit.protocols.internet.igmpv3.schema.Report.num_group_records"><code class="xref py py-attr docutils literal notranslate"><span class="pre">num_group_records</span></code></a> counts,
+where it read records from the octets past them, and from too few left
+for one inside a frame (<a class="extlink-issue reference external" href="https://github.com/JarryShaw/PyPCAPKit/issues/3452">#3452</a>).</p>
 </div>
 <dl class="py attribute">
 <dt class="sig sig-object py" id="pcapkit.protocols.internet.igmpv3.schema.Report.reserved_1">
@@ -1195,22 +1481,22 @@ before the records counted, see <a class="reference internal" href="#pcapkit.pro
 
 <dl class="py attribute">
 <dt class="sig sig-object py" id="pcapkit.protocols.internet.igmpv3.schema.Report.records">
-<span class="sig-name descname"><span class="pre">records</span></span><span class="property"><span class="p"><span class="pre">:</span></span><span class="w"> </span><a class="reference external" href="https://docs.python.org/3/builtins/stdtypes.html#list" title="(in Python v3.15)"><span class="pre">list</span></a><span class="p"><span class="pre">[</span></span><a class="reference internal" href="#pcapkit.protocols.internet.igmpv3.schema.GroupRecord" title="pcapkit.protocols.internet.igmpv3.schema.GroupRecord"><span class="pre">GroupRecord</span></a><span class="p"><span class="pre">]</span></span></span><span class="property"><span class="w"> </span><span class="p"><span class="pre">=</span></span><span class="w"> </span><span class="pre">&lt;ListField</span> <span class="pre">records&gt;</span></span><a class="headerlink" href="#pcapkit.protocols.internet.igmpv3.schema.Report.records" title="Link to this definition">¶</a></dt>
-<dd><p>Group records; see <a class="reference internal" href="#pcapkit.protocols.internet.igmpv3.schema.Report.post_process" title="pcapkit.protocols.internet.igmpv3.schema.Report.post_process"><code class="xref py py-meth docutils literal notranslate"><span class="pre">post_process()</span></code></a> for how this is kept to
-exactly <a class="reference internal" href="#pcapkit.protocols.internet.igmpv3.schema.Report.num_group_records" title="pcapkit.protocols.internet.igmpv3.schema.Report.num_group_records"><code class="xref py py-attr docutils literal notranslate"><span class="pre">num_group_records</span></code></a> entries.</p>
+<span class="sig-name descname"><span class="pre">records</span></span><span class="property"><span class="p"><span class="pre">:</span></span><span class="w"> </span><a class="reference external" href="https://docs.python.org/3/builtins/stdtypes.html#list" title="(in Python v3.15)"><span class="pre">list</span></a><span class="p"><span class="pre">[</span></span><a class="reference internal" href="#pcapkit.protocols.internet.igmpv3.schema.GroupRecord" title="pcapkit.protocols.internet.igmpv3.schema.GroupRecord"><span class="pre">GroupRecord</span></a><span class="p"><span class="pre">]</span></span></span><span class="property"><span class="w"> </span><span class="p"><span class="pre">=</span></span><span class="w"> </span><span class="pre">&lt;GroupRecordField</span> <span class="pre">records&gt;</span></span><a class="headerlink" href="#pcapkit.protocols.internet.igmpv3.schema.Report.records" title="Link to this definition">¶</a></dt>
+<dd><p>Group records, at most <a class="reference internal" href="#pcapkit.protocols.internet.igmpv3.schema.Report.num_group_records" title="pcapkit.protocols.internet.igmpv3.schema.Report.num_group_records"><code class="xref py py-attr docutils literal notranslate"><span class="pre">num_group_records</span></code></a>; see
+<a class="reference internal" href="#pcapkit.protocols.internet.igmpv3.schema.GroupRecordField" title="pcapkit.protocols.internet.igmpv3.schema.GroupRecordField"><code class="xref py py-class docutils literal notranslate"><span class="pre">GroupRecordField</span></code></a>.</p>
 </dd></dl>
 
 <dl class="py attribute">
 <dt class="sig sig-object py" id="pcapkit.protocols.internet.igmpv3.schema.Report.payload">
 <span class="sig-name descname"><span class="pre">payload</span></span><span class="property"><span class="p"><span class="pre">:</span></span><span class="w"> </span><a class="reference external" href="https://docs.python.org/3/builtins/stdtypes.html#bytes" title="(in Python v3.15)"><span class="pre">bytes</span></a></span><span class="property"><span class="w"> </span><span class="p"><span class="pre">=</span></span><span class="w"> </span><span class="pre">&lt;PayloadField</span> <span class="pre">payload&gt;</span></span><a class="headerlink" href="#pcapkit.protocols.internet.igmpv3.schema.Report.payload" title="Link to this definition">¶</a></dt>
-<dd><p>Payload; empty for a standards-conformant message with
-<a class="reference internal" href="#pcapkit.protocols.internet.igmpv3.schema.Report.num_group_records" title="pcapkit.protocols.internet.igmpv3.schema.Report.num_group_records"><code class="xref py py-attr docutils literal notranslate"><span class="pre">num_group_records</span></code></a> matching the octets actually present.</p>
+<dd><p>Additional data (<span class="target" id="index-38"></span><a class="rfc reference external" href="https://datatracker.ietf.org/doc/html/rfc3376.html#section-4.2.11"><strong>RFC 3376 Section 4.2.11</strong></a>), the octets past the
+records; empty for a conformant sender.</p>
 </dd></dl>
 
 <dl class="py method">
 <dt class="sig sig-object py" id="pcapkit.protocols.internet.igmpv3.schema.Report.post_process">
 <span class="sig-name descname"><span class="pre">post_process</span></span><span class="sig-paren">(</span><em class="sig-param"><span class="n"><span class="pre">packet</span></span></em><span class="sig-paren">)</span><a class="reference internal" href="../../../_modules/pcapkit/protocols/internet/igmpv3/schema.html#Report.post_process"><span class="viewcode-link"><span class="pre">[source]</span></span></a><a class="headerlink" href="#pcapkit.protocols.internet.igmpv3.schema.Report.post_process" title="Link to this definition">¶</a></dt>
-<dd><p>Trim <a class="reference internal" href="#pcapkit.protocols.internet.igmpv3.schema.Report.records" title="pcapkit.protocols.internet.igmpv3.schema.Report.records"><code class="xref py py-attr docutils literal notranslate"><span class="pre">records</span></code></a> to <a class="reference internal" href="#pcapkit.protocols.internet.igmpv3.schema.Report.num_group_records" title="pcapkit.protocols.internet.igmpv3.schema.Report.num_group_records"><code class="xref py py-attr docutils literal notranslate"><span class="pre">num_group_records</span></code></a> and reclaim the rest as <a class="reference internal" href="#pcapkit.protocols.internet.igmpv3.schema.Report.payload" title="pcapkit.protocols.internet.igmpv3.schema.Report.payload"><code class="xref py py-attr docutils literal notranslate"><span class="pre">payload</span></code></a>.</p>
+<dd><p>Reclaim the octets past <a class="reference internal" href="#pcapkit.protocols.internet.igmpv3.schema.Report.records" title="pcapkit.protocols.internet.igmpv3.schema.Report.records"><code class="xref py py-attr docutils literal notranslate"><span class="pre">records</span></code></a> as <a class="reference internal" href="#pcapkit.protocols.internet.igmpv3.schema.Report.payload" title="pcapkit.protocols.internet.igmpv3.schema.Report.payload"><code class="xref py py-attr docutils literal notranslate"><span class="pre">payload</span></code></a>.</p>
 <dl class="field-list simple">
 <dt class="field-odd">Parameters<span class="colon">:</span></dt>
 <dd class="field-odd"><p><strong>packet</strong> (<span class="sphinx_autodoc_typehints-type"><a class="reference external" href="https://docs.python.org/3/builtins/stdtypes.html#dict" title="(in Python v3.15)"><code class="xref py py-class docutils literal notranslate"><span class="pre">dict</span></code></a>[<a class="reference external" href="https://docs.python.org/3/builtins/stdtypes.html#str" title="(in Python v3.15)"><code class="xref py py-class docutils literal notranslate"><span class="pre">str</span></code></a>, <a class="reference external" href="https://docs.python.org/3/library/typing.html#typing.Any" title="(in Python v3.15)"><code class="xref py py-data docutils literal notranslate"><span class="pre">Any</span></code></a>]</span>) – Unpacked data.</p>
@@ -1222,9 +1508,16 @@ exactly <a class="reference internal" href="#pcapkit.protocols.internet.igmpv3.s
 <dd class="field-odd"><p>Revised schema.</p>
 </dd>
 </dl>
-<p>A capture that ends past the records kept ends inside <a class="reference internal" href="#pcapkit.protocols.internet.igmpv3.schema.Report.payload" title="pcapkit.protocols.internet.igmpv3.schema.Report.payload"><code class="xref py py-attr docutils literal notranslate"><span class="pre">payload</span></code></a>, so
-the short read <code class="xref py py-meth docutils literal notranslate"><span class="pre">unpack()</span></code> recorded on <a class="reference internal" href="#pcapkit.protocols.internet.igmpv3.schema.Report.records" title="pcapkit.protocols.internet.igmpv3.schema.Report.records"><code class="xref py py-attr docutils literal notranslate"><span class="pre">records</span></code></a> is moved there
+<p>On unpacking, <a class="reference internal" href="#pcapkit.protocols.internet.igmpv3.schema.Report.records" title="pcapkit.protocols.internet.igmpv3.schema.Report.records"><code class="xref py py-attr docutils literal notranslate"><span class="pre">records</span></code></a> leaves the octets past the records it
+reads, which are <a class="reference internal" href="#pcapkit.protocols.internet.igmpv3.schema.Report.payload" title="pcapkit.protocols.internet.igmpv3.schema.Report.payload"><code class="xref py py-attr docutils literal notranslate"><span class="pre">payload</span></code></a> (<a class="extlink-issue reference external" href="https://github.com/JarryShaw/PyPCAPKit/issues/3452">#3452</a>). A capture that ends
+past the records kept ends inside <a class="reference internal" href="#pcapkit.protocols.internet.igmpv3.schema.Report.payload" title="pcapkit.protocols.internet.igmpv3.schema.Report.payload"><code class="xref py py-attr docutils literal notranslate"><span class="pre">payload</span></code></a>, so the short read
+<code class="xref py py-meth docutils literal notranslate"><span class="pre">unpack()</span></code> recorded on <a class="reference internal" href="#pcapkit.protocols.internet.igmpv3.schema.Report.records" title="pcapkit.protocols.internet.igmpv3.schema.Report.records"><code class="xref py py-attr docutils literal notranslate"><span class="pre">records</span></code></a> is moved there
 (<a class="extlink-issue reference external" href="https://github.com/JarryShaw/PyPCAPKit/issues/2687">#2687</a>).</p>
+<p>Under <a class="reference internal" href="../../utilities/config.html#pcapkit.utilities.config.MIMIC" title="pcapkit.utilities.config.MIMIC"><code class="xref py py-data docutils literal notranslate"><span class="pre">MIMIC</span></code></a> <code class="docutils literal notranslate"><span class="pre">'scapy'</span></code>, where the
+data holds the whole message and it ends inside a source of the last
+record, that record is reclaimed as <a class="reference internal" href="#pcapkit.protocols.internet.igmpv3.schema.Report.payload" title="pcapkit.protocols.internet.igmpv3.schema.Report.payload"><code class="xref py py-attr docutils literal notranslate"><span class="pre">payload</span></code></a> too, as Scapy
+2.8.0’s <code class="docutils literal notranslate"><span class="pre">IGMPv3_MR</span></code> reads it as a <code class="docutils literal notranslate"><span class="pre">Raw</span></code> among its records
+(<a class="extlink-issue reference external" href="https://github.com/JarryShaw/PyPCAPKit/issues/3458">#3458</a>).</p>
 </dd></dl>
 
 </dd></dl>
@@ -1233,7 +1526,7 @@ the short read <code class="xref py py-meth docutils literal notranslate"><span 
 <dt class="sig sig-object py" id="pcapkit.protocols.internet.igmpv3.schema.GroupRecord">
 <span class="property"><span class="k"><span class="pre">class</span></span><span class="w"> </span></span><span class="sig-prename descclassname"><span class="pre">pcapkit.protocols.internet.igmpv3.schema.</span></span><span class="sig-name descname"><span class="pre">GroupRecord</span></span><span class="sig-paren">(</span><em class="sig-param"><span class="n"><span class="pre">record_type</span></span><span class="o"><span class="pre">=</span></span><span class="default_value"><span class="pre">NO_VALUE</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">aux_data_len</span></span><span class="o"><span class="pre">=</span></span><span class="default_value"><span class="pre">NO_VALUE</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">num_sources</span></span><span class="o"><span class="pre">=</span></span><span class="default_value"><span class="pre">NO_VALUE</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">multicast_address</span></span><span class="o"><span class="pre">=</span></span><span class="default_value"><span class="pre">NO_VALUE</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">sources</span></span><span class="o"><span class="pre">=</span></span><span class="default_value"><span class="pre">NO_VALUE</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">aux_data</span></span><span class="o"><span class="pre">=</span></span><span class="default_value"><span class="pre">NO_VALUE</span></span></em>, <em class="sig-param"><span class="keyword-only-separator o"><abbr title="Keyword-only parameters separator (PEP 3102)"><span class="pre">*</span></abbr></span></em>, <em class="sig-param"><span class="n"><span class="pre">__packet__</span></span><span class="o"><span class="pre">=</span></span><span class="default_value"><span class="pre">None</span></span></em>, <em class="sig-param"><span class="o"><span class="pre">**</span></span><span class="n"><span class="pre">kwargs</span></span></em><span class="sig-paren">)</span><a class="reference internal" href="../../../_modules/pcapkit/protocols/internet/igmpv3/schema.html#GroupRecord"><span class="viewcode-link"><span class="pre">[source]</span></span></a><a class="headerlink" href="#pcapkit.protocols.internet.igmpv3.schema.GroupRecord" title="Link to this definition">¶</a></dt>
 <dd><p>Bases: <a class="reference internal" href="../index.html#pcapkit.protocols.schema.Schema" title="pcapkit.protocols.schema.Schema"><code class="xref py py-class docutils literal notranslate"><span class="pre">Schema</span></code></a></p>
-<p>Header schema for an IGMPv3 group record (<span class="target" id="index-24"></span><a class="rfc reference external" href="https://datatracker.ietf.org/doc/html/rfc3376.html#section-4.2.4"><strong>RFC 3376 Section 4.2.4</strong></a>).</p>
+<p>Header schema for an IGMPv3 group record (<span class="target" id="index-39"></span><a class="rfc reference external" href="https://datatracker.ietf.org/doc/html/rfc3376.html#section-4.2.4"><strong>RFC 3376 Section 4.2.4</strong></a>).</p>
 <dl class="py attribute">
 <dt class="sig sig-object py" id="pcapkit.protocols.internet.igmpv3.schema.GroupRecord.record_type">
 <span class="sig-name descname"><span class="pre">record_type</span></span><span class="property"><span class="p"><span class="pre">:</span></span><span class="w"> </span><a class="reference internal" href="../../const/igmp.html#pcapkit.const.igmp.record_type.RecordType" title="pcapkit.const.igmp.record_type.RecordType"><span class="pre">RecordType</span></a></span><span class="property"><span class="w"> </span><span class="p"><span class="pre">=</span></span><span class="w"> </span><span class="pre">&lt;EnumField</span> <span class="pre">record_type&gt;</span></span><a class="headerlink" href="#pcapkit.protocols.internet.igmpv3.schema.GroupRecord.record_type" title="Link to this definition">¶</a></dt>
@@ -1261,13 +1554,54 @@ the short read <code class="xref py py-meth docutils literal notranslate"><span 
 <dl class="py attribute">
 <dt class="sig sig-object py" id="pcapkit.protocols.internet.igmpv3.schema.GroupRecord.sources">
 <span class="sig-name descname"><span class="pre">sources</span></span><span class="property"><span class="p"><span class="pre">:</span></span><span class="w"> </span><a class="reference external" href="https://docs.python.org/3/builtins/stdtypes.html#list" title="(in Python v3.15)"><span class="pre">list</span></a><span class="p"><span class="pre">[</span></span><a class="reference external" href="https://docs.python.org/3/library/ipaddress.html#ipaddress.IPv4Address" title="(in Python v3.15)"><span class="pre">IPv4Address</span></a><span class="p"><span class="pre">]</span></span></span><span class="property"><span class="w"> </span><span class="p"><span class="pre">=</span></span><span class="w"> </span><span class="pre">&lt;ListField</span> <span class="pre">sources&gt;</span></span><a class="headerlink" href="#pcapkit.protocols.internet.igmpv3.schema.GroupRecord.sources" title="Link to this definition">¶</a></dt>
-<dd><p>Source addresses (<span class="target" id="index-25"></span><a class="rfc reference external" href="https://datatracker.ietf.org/doc/html/rfc3376.html#section-4.2.9"><strong>RFC 3376 Section 4.2.9</strong></a>).</p>
+<dd><p>Source addresses (<span class="target" id="index-40"></span><a class="rfc reference external" href="https://datatracker.ietf.org/doc/html/rfc3376.html#section-4.2.9"><strong>RFC 3376 Section 4.2.9</strong></a>).</p>
 </dd></dl>
 
 <dl class="py attribute">
 <dt class="sig sig-object py" id="pcapkit.protocols.internet.igmpv3.schema.GroupRecord.aux_data">
 <span class="sig-name descname"><span class="pre">aux_data</span></span><span class="property"><span class="p"><span class="pre">:</span></span><span class="w"> </span><a class="reference external" href="https://docs.python.org/3/builtins/stdtypes.html#bytes" title="(in Python v3.15)"><span class="pre">bytes</span></a></span><span class="property"><span class="w"> </span><span class="p"><span class="pre">=</span></span><span class="w"> </span><span class="pre">&lt;BytesField</span> <span class="pre">aux_data&gt;</span></span><a class="headerlink" href="#pcapkit.protocols.internet.igmpv3.schema.GroupRecord.aux_data" title="Link to this definition">¶</a></dt>
-<dd><p>Auxiliary data (<span class="target" id="index-26"></span><a class="rfc reference external" href="https://datatracker.ietf.org/doc/html/rfc3376.html#section-4.2.10"><strong>RFC 3376 Section 4.2.10</strong></a>).</p>
+<dd><p>Auxiliary data (<span class="target" id="index-41"></span><a class="rfc reference external" href="https://datatracker.ietf.org/doc/html/rfc3376.html#section-4.2.10"><strong>RFC 3376 Section 4.2.10</strong></a>).</p>
+</dd></dl>
+
+</dd></dl>
+
+<dl class="py class">
+<dt class="sig sig-object py" id="pcapkit.protocols.internet.igmpv3.schema.GroupRecordField">
+<span class="property"><span class="k"><span class="pre">class</span></span><span class="w"> </span></span><span class="sig-prename descclassname"><span class="pre">pcapkit.protocols.internet.igmpv3.schema.</span></span><span class="sig-name descname"><span class="pre">GroupRecordField</span></span><span class="sig-paren">(</span><em class="sig-param"><span class="n"><span class="pre">length</span></span><span class="o"><span class="pre">=</span></span><span class="default_value"><span class="pre">lambda</span> <span class="pre">_:</span> <span class="pre">...</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">item_type</span></span><span class="o"><span class="pre">=</span></span><span class="default_value"><span class="pre">None</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">callback</span></span><span class="o"><span class="pre">=</span></span><span class="default_value"><span class="pre">lambda</span> <span class="pre">*_:</span> <span class="pre">...</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">count</span></span><span class="o"><span class="pre">=</span></span><span class="default_value"><span class="pre">-1</span></span></em><span class="sig-paren">)</span><a class="reference internal" href="../../../_modules/pcapkit/protocols/internet/igmpv3/schema.html#GroupRecordField"><span class="viewcode-link"><span class="pre">[source]</span></span></a><a class="headerlink" href="#pcapkit.protocols.internet.igmpv3.schema.GroupRecordField" title="Link to this definition">¶</a></dt>
+<dd><p>Bases: <a class="reference internal" href="../../corekit/fields/collections.html#pcapkit.corekit.fields.collections.ListField" title="pcapkit.corekit.fields.collections.ListField"><code class="xref py py-class docutils literal notranslate"><span class="pre">ListField</span></code></a>[<a class="reference internal" href="../index.html#pcapkit.protocols.schema.Schema" title="pcapkit.protocols.schema.Schema"><code class="xref py py-class docutils literal notranslate"><span class="pre">Schema</span></code></a>]</p>
+<p>The group records of an IGMPv3 Membership Report (<span class="target" id="index-42"></span><a class="rfc reference external" href="https://datatracker.ietf.org/doc/html/rfc3376.html#section-4.2"><strong>RFC 3376 Section 4.2</strong></a>).</p>
+<p>The list is read with the whole remaining length, and ends at the records
+<a class="reference internal" href="#pcapkit.protocols.internet.igmpv3.schema.Report.num_group_records" title="pcapkit.protocols.internet.igmpv3.schema.Report.num_group_records"><code class="xref py py-attr docutils literal notranslate"><span class="pre">Report.num_group_records</span></code></a> counts, see <a class="reference internal" href="#pcapkit.protocols.internet.igmpv3.schema.GroupRecordField._reads_on" title="pcapkit.protocols.internet.igmpv3.schema.GroupRecordField._reads_on"><code class="xref py py-meth docutils literal notranslate"><span class="pre">_reads_on()</span></code></a>; the octets
+past them are the Report’s Additional Data (<span class="target" id="index-43"></span><a class="rfc reference external" href="https://datatracker.ietf.org/doc/html/rfc3376.html#section-4.2.11"><strong>RFC 3376 Section 4.2.11</strong></a>),
+which <a class="reference internal" href="#pcapkit.protocols.internet.igmpv3.schema.Report.post_process" title="pcapkit.protocols.internet.igmpv3.schema.Report.post_process"><code class="xref py py-meth docutils literal notranslate"><span class="pre">Report.post_process()</span></code></a> gives to <a class="reference internal" href="#pcapkit.protocols.internet.igmpv3.schema.Report.payload" title="pcapkit.protocols.internet.igmpv3.schema.Report.payload"><code class="xref py py-attr docutils literal notranslate"><span class="pre">Report.payload</span></code></a>.</p>
+<div class="versionadded">
+<p><span class="versionmodified added">Added in version 1.10.0.</span></p>
+</div>
+<dl class="py method">
+<dt class="sig sig-object py" id="pcapkit.protocols.internet.igmpv3.schema.GroupRecordField._reads_on">
+<span class="sig-name descname"><span class="pre">_reads_on</span></span><span class="sig-paren">(</span><em class="sig-param"><span class="n"><span class="pre">items</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">left</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">packet</span></span></em><span class="sig-paren">)</span><a class="reference internal" href="../../../_modules/pcapkit/protocols/internet/igmpv3/schema.html#GroupRecordField._reads_on"><span class="viewcode-link"><span class="pre">[source]</span></span></a><a class="headerlink" href="#pcapkit.protocols.internet.igmpv3.schema.GroupRecordField._reads_on" title="Link to this definition">¶</a></dt>
+<dd><p>Whether the list reads a record past those it has read.</p>
+<dl class="field-list simple">
+<dt class="field-odd">Parameters<span class="colon">:</span></dt>
+<dd class="field-odd"><ul class="simple">
+<li><p><strong>items</strong> (<span class="sphinx_autodoc_typehints-type"><a class="reference external" href="https://docs.python.org/3/builtins/stdtypes.html#list" title="(in Python v3.15)"><code class="xref py py-class docutils literal notranslate"><span class="pre">list</span></code></a>[<a class="reference internal" href="../index.html#pcapkit.protocols.schema.Schema" title="pcapkit.protocols.schema.Schema"><code class="xref py py-class docutils literal notranslate"><span class="pre">Schema</span></code></a>]</span>) – Records read so far.</p></li>
+<li><p><strong>left</strong> (<span class="sphinx_autodoc_typehints-type"><a class="reference external" href="https://docs.python.org/3/builtins/functions.html#int" title="(in Python v3.15)"><code class="xref py py-class docutils literal notranslate"><span class="pre">int</span></code></a></span>) – Octets of the list left to read, to the message’s end.</p></li>
+<li><p><strong>packet</strong> (<span class="sphinx_autodoc_typehints-type"><a class="reference external" href="https://docs.python.org/3/builtins/stdtypes.html#dict" title="(in Python v3.15)"><code class="xref py py-class docutils literal notranslate"><span class="pre">dict</span></code></a>[<a class="reference external" href="https://docs.python.org/3/builtins/stdtypes.html#str" title="(in Python v3.15)"><code class="xref py py-class docutils literal notranslate"><span class="pre">str</span></code></a>, <a class="reference external" href="https://docs.python.org/3/library/typing.html#typing.Any" title="(in Python v3.15)"><code class="xref py py-data docutils literal notranslate"><span class="pre">Any</span></code></a>]</span>) – Packet data of the Report.</p></li>
+</ul>
+</dd>
+<dt class="field-even">Return type<span class="colon">:</span></dt>
+<dd class="field-even"><p><span class="sphinx_autodoc_typehints-type"><a class="reference external" href="https://docs.python.org/3/builtins/functions.html#bool" title="(in Python v3.15)"><code class="xref py py-class docutils literal notranslate"><span class="pre">bool</span></code></a></span></p>
+</dd>
+<dt class="field-odd">Returns<span class="colon">:</span></dt>
+<dd class="field-odd"><p>Whether <a class="reference internal" href="#pcapkit.protocols.internet.igmpv3.schema.Report.num_group_records" title="pcapkit.protocols.internet.igmpv3.schema.Report.num_group_records"><code class="xref py py-attr docutils literal notranslate"><span class="pre">Report.num_group_records</span></code></a>, where <code class="docutils literal notranslate"><span class="pre">packet</span></code> holds
+it, counts another record and, inside a frame, whose lengths say
+where the message ends, the message holds that record’s 8 octets
+ahead of its sources (<span class="target" id="index-44"></span><a class="rfc reference external" href="https://datatracker.ietf.org/doc/html/rfc3376.html#section-4.2"><strong>RFC 3376 Section 4.2</strong></a>), so that no record
+is read from the octets past those counted, or from too few left
+for one (<a class="extlink-issue reference external" href="https://github.com/JarryShaw/PyPCAPKit/issues/3452">#3452</a>). On its own the end of the data is a cut
+(<a class="extlink-issue reference external" href="https://github.com/JarryShaw/PyPCAPKit/issues/2880">#2880</a>), so a record it ends inside is read as cut.</p>
+</dd>
+</dl>
 </dd></dl>
 
 </dd></dl>
@@ -1333,7 +1667,7 @@ the short read <code class="xref py py-meth docutils literal notranslate"><span 
 <span class="sig-prename descclassname"><span class="pre">pcapkit.protocols.internet.igmpv3.schema.</span></span><span class="sig-name descname"><span class="pre">query_extension_present</span></span><span class="sig-paren">(</span><em class="sig-param"><span class="n"><span class="pre">pkt</span></span></em><span class="sig-paren">)</span><a class="reference internal" href="../../../_modules/pcapkit/protocols/internet/igmpv3/schema.html#query_extension_present"><span class="viewcode-link"><span class="pre">[source]</span></span></a><a class="headerlink" href="#pcapkit.protocols.internet.igmpv3.schema.query_extension_present" title="Link to this definition">¶</a></dt>
 <dd><p>Test function for <a class="reference internal" href="#pcapkit.protocols.internet.igmpv3.schema.Query.ext" title="pcapkit.protocols.internet.igmpv3.schema.Query.ext"><code class="xref py py-attr docutils literal notranslate"><span class="pre">Query.ext</span></code></a>.</p>
 <p>Only a Query at least 12 octets long overall carries the extension
-(<span class="target" id="index-27"></span><a class="rfc reference external" href="https://datatracker.ietf.org/doc/html/rfc3376.html#section-7.1"><strong>RFC 3376 Section 7.1</strong></a>): at least 4 octets past the 8-octet fixed
+(<span class="target" id="index-45"></span><a class="rfc reference external" href="https://datatracker.ietf.org/doc/html/rfc3376.html#section-7.1"><strong>RFC 3376 Section 7.1</strong></a>): at least 4 octets past the 8-octet fixed
 portion. A <a class="reference internal" href="#pcapkit.protocols.internet.igmpv3.schema.Query" title="pcapkit.protocols.internet.igmpv3.schema.Query"><code class="xref py py-class docutils literal notranslate"><span class="pre">Query</span></code></a> unpacked on its own, with no enclosing <code class="docutils literal notranslate"><span class="pre">type</span></code>,
 decides by length alone.</p>
 <p>On the packing path <code class="docutils literal notranslate"><span class="pre">'ext'</span></code> is already in <code class="docutils literal notranslate"><span class="pre">pkt</span></code>, and the question is
@@ -1388,6 +1722,68 @@ present alone being read (<a class="extlink-issue reference external" href="http
 </dl>
 </dd></dl>
 
+<dl class="py function">
+<dt class="sig sig-object py" id="pcapkit.protocols.internet.igmpv3.schema.group_record_source_length">
+<span class="sig-prename descclassname"><span class="pre">pcapkit.protocols.internet.igmpv3.schema.</span></span><span class="sig-name descname"><span class="pre">group_record_source_length</span></span><span class="sig-paren">(</span><em class="sig-param"><span class="n"><span class="pre">pkt</span></span></em><span class="sig-paren">)</span><a class="reference internal" href="../../../_modules/pcapkit/protocols/internet/igmpv3/schema.html#group_record_source_length"><span class="viewcode-link"><span class="pre">[source]</span></span></a><a class="headerlink" href="#pcapkit.protocols.internet.igmpv3.schema.group_record_source_length" title="Link to this definition">¶</a></dt>
+<dd><p>Length of <a class="reference internal" href="#pcapkit.protocols.internet.igmpv3.schema.GroupRecord.sources" title="pcapkit.protocols.internet.igmpv3.schema.GroupRecord.sources"><code class="xref py py-attr docutils literal notranslate"><span class="pre">GroupRecord.sources</span></code></a>.</p>
+<dl class="field-list simple">
+<dt class="field-odd">Parameters<span class="colon">:</span></dt>
+<dd class="field-odd"><p><strong>pkt</strong> (<span class="sphinx_autodoc_typehints-type"><a class="reference external" href="https://docs.python.org/3/builtins/stdtypes.html#dict" title="(in Python v3.15)"><code class="xref py py-class docutils literal notranslate"><span class="pre">dict</span></code></a>[<a class="reference external" href="https://docs.python.org/3/builtins/stdtypes.html#str" title="(in Python v3.15)"><code class="xref py py-class docutils literal notranslate"><span class="pre">str</span></code></a>, <a class="reference external" href="https://docs.python.org/3/library/typing.html#typing.Any" title="(in Python v3.15)"><code class="xref py py-data docutils literal notranslate"><span class="pre">Any</span></code></a>]</span>) – Packet data.</p>
+</dd>
+<dt class="field-even">Return type<span class="colon">:</span></dt>
+<dd class="field-even"><p><span class="sphinx_autodoc_typehints-type"><a class="reference external" href="https://docs.python.org/3/builtins/functions.html#int" title="(in Python v3.15)"><code class="xref py py-class docutils literal notranslate"><span class="pre">int</span></code></a></span></p>
+</dd>
+<dt class="field-odd">Returns<span class="colon">:</span></dt>
+<dd class="field-odd"><p>4 octets for each of the Number of Sources (<span class="target" id="index-46"></span><a class="rfc reference external" href="https://datatracker.ietf.org/doc/html/rfc3376.html#section-4.2.7"><strong>RFC 3376 Section 4.2.7</strong></a>).
+Inside a frame whose lengths end the message within the data, those of
+the whole addresses among the octets the message has left past the
+record’s Multicast Address: a count past the message is no cut, and
+<a class="reference internal" href="#pcapkit.protocols.internet.igmpv3.protocol.IGMPv3._check_group_records" title="pcapkit.protocols.internet.igmpv3.protocol.IGMPv3._check_group_records"><code class="xref py py-meth docutils literal notranslate"><span class="pre">IGMPv3._check_group_records</span></code></a>
+reports it (<a class="extlink-issue reference external" href="https://github.com/JarryShaw/PyPCAPKit/issues/3458">#3458</a>), as for an MLDv2 record’s (<a class="extlink-issue reference external" href="https://github.com/JarryShaw/PyPCAPKit/issues/3433">#3433</a>). A
+Report the capture cut, or one on its own, where the end of the data is
+a cut (<a class="extlink-issue reference external" href="https://github.com/JarryShaw/PyPCAPKit/issues/2880">#2880</a>), reads them, as cut.</p>
+</dd>
+</dl>
+<div class="versionadded">
+<p><span class="versionmodified added">Added in version 1.10.0.</span></p>
+</div>
+</dd></dl>
+
+<dl class="py function">
+<dt class="sig sig-object py" id="pcapkit.protocols.internet.igmpv3.schema.group_record_aux_data_length">
+<span class="sig-prename descclassname"><span class="pre">pcapkit.protocols.internet.igmpv3.schema.</span></span><span class="sig-name descname"><span class="pre">group_record_aux_data_length</span></span><span class="sig-paren">(</span><em class="sig-param"><span class="n"><span class="pre">pkt</span></span></em><span class="sig-paren">)</span><a class="reference internal" href="../../../_modules/pcapkit/protocols/internet/igmpv3/schema.html#group_record_aux_data_length"><span class="viewcode-link"><span class="pre">[source]</span></span></a><a class="headerlink" href="#pcapkit.protocols.internet.igmpv3.schema.group_record_aux_data_length" title="Link to this definition">¶</a></dt>
+<dd><p>Length of <a class="reference internal" href="#pcapkit.protocols.internet.igmpv3.schema.GroupRecord.aux_data" title="pcapkit.protocols.internet.igmpv3.schema.GroupRecord.aux_data"><code class="xref py py-attr docutils literal notranslate"><span class="pre">GroupRecord.aux_data</span></code></a>.</p>
+<dl class="field-list simple">
+<dt class="field-odd">Parameters<span class="colon">:</span></dt>
+<dd class="field-odd"><p><strong>pkt</strong> (<span class="sphinx_autodoc_typehints-type"><a class="reference external" href="https://docs.python.org/3/builtins/stdtypes.html#dict" title="(in Python v3.15)"><code class="xref py py-class docutils literal notranslate"><span class="pre">dict</span></code></a>[<a class="reference external" href="https://docs.python.org/3/builtins/stdtypes.html#str" title="(in Python v3.15)"><code class="xref py py-class docutils literal notranslate"><span class="pre">str</span></code></a>, <a class="reference external" href="https://docs.python.org/3/library/typing.html#typing.Any" title="(in Python v3.15)"><code class="xref py py-data docutils literal notranslate"><span class="pre">Any</span></code></a>]</span>) – Packet data.</p>
+</dd>
+<dt class="field-even">Return type<span class="colon">:</span></dt>
+<dd class="field-even"><p><span class="sphinx_autodoc_typehints-type"><a class="reference external" href="https://docs.python.org/3/builtins/functions.html#int" title="(in Python v3.15)"><code class="xref py py-class docutils literal notranslate"><span class="pre">int</span></code></a></span></p>
+</dd>
+<dt class="field-odd">Returns<span class="colon">:</span></dt>
+<dd class="field-odd"><p><p>4 octets for each 32-bit word of the Aux Data Len
+(<span class="target" id="index-47"></span><a class="rfc reference external" href="https://datatracker.ietf.org/doc/html/rfc3376.html#section-4.2.6"><strong>RFC 3376 Section 4.2.6</strong></a>). Inside a frame whose lengths end the
+message within the data, those of them the message holds: none past a
+record whose sources run past it, see <a class="reference internal" href="#pcapkit.protocols.internet.igmpv3.schema.group_record_source_length" title="pcapkit.protocols.internet.igmpv3.schema.group_record_source_length"><code class="xref py py-func docutils literal notranslate"><span class="pre">group_record_source_length()</span></code></a>,
+the octets of a source it ends inside being <a class="reference internal" href="#pcapkit.protocols.internet.igmpv3.schema.Report.payload" title="pcapkit.protocols.internet.igmpv3.schema.Report.payload"><code class="xref py py-attr docutils literal notranslate"><span class="pre">Report.payload</span></code></a>
+(<a class="extlink-issue reference external" href="https://github.com/JarryShaw/PyPCAPKit/issues/3458">#3458</a>). On packing, the <code class="docutils literal notranslate"><span class="pre">aux_data</span></code> given, up to the Aux Data
+Len’s: a fresh construction has none, or under
+<a class="reference internal" href="../../utilities/config.html#pcapkit.utilities.config.MIMIC" title="pcapkit.utilities.config.MIMIC"><code class="xref py py-data docutils literal notranslate"><span class="pre">MIMIC</span></code></a> <code class="docutils literal notranslate"><span class="pre">'wireshark'</span></code> has filled it
+out with zeros to them, see <a class="reference internal" href="#pcapkit.protocols.internet.igmpv3.protocol.IGMPv3._make_group_record" title="pcapkit.protocols.internet.igmpv3.protocol.IGMPv3._make_group_record"><code class="xref py py-meth docutils literal notranslate"><span class="pre">IGMPv3._make_group_record</span></code></a>
+(<a class="extlink-issue reference external" href="https://github.com/JarryShaw/PyPCAPKit/issues/3487">#3487</a>), and a rebuild writes the octets read.</p>
+<p>Under <a class="reference internal" href="../../utilities/config.html#pcapkit.utilities.config.MIMIC" title="pcapkit.utilities.config.MIMIC"><code class="xref py py-data docutils literal notranslate"><span class="pre">MIMIC</span></code></a> <code class="docutils literal notranslate"><span class="pre">'scapy'</span></code>, none, as
+Scapy 2.8.0’s <code class="docutils literal notranslate"><span class="pre">IGMPv3_MR_Group</span></code> has no Auxiliary Data: the octets the
+Aux Data Len counts are the next record’s, or past the last one
+<a class="reference internal" href="#pcapkit.protocols.internet.igmpv3.schema.Report.payload" title="pcapkit.protocols.internet.igmpv3.schema.Report.payload"><code class="xref py py-attr docutils literal notranslate"><span class="pre">Report.payload</span></code></a>. On packing, the whole <code class="docutils literal notranslate"><span class="pre">aux_data</span></code> given, as
+Scapy builds a record’s payload past its sources (<a class="extlink-issue reference external" href="https://github.com/JarryShaw/PyPCAPKit/issues/3459">#3459</a>).</p>
+</p>
+</dd>
+</dl>
+<div class="versionadded">
+<p><span class="versionmodified added">Added in version 1.10.0.</span></p>
+</div>
+</dd></dl>
+
 </section>
 </section>
 <section id="module-pcapkit.protocols.internet.igmpv3.data">
@@ -1439,7 +1835,7 @@ same way <a class="reference internal" href="esp.html#pcapkit.protocols.internet
 <dt class="sig sig-object py" id="pcapkit.protocols.internet.igmpv3.data.Query">
 <span class="property"><span class="k"><span class="pre">class</span></span><span class="w"> </span></span><span class="sig-prename descclassname"><span class="pre">pcapkit.protocols.internet.igmpv3.data.</span></span><span class="sig-name descname"><span class="pre">Query</span></span><span class="sig-paren">(</span><em class="sig-param"><span class="n"><span class="pre">version</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">type</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">length</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">max_resp_code</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">max_resp_time</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">checksum</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">group</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">resv</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">s_flag</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">qrv</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">qqic</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">qqi</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">num_sources</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">sources</span></span></em><span class="sig-paren">)</span><a class="reference internal" href="../../../_modules/pcapkit/protocols/internet/igmpv3/data.html#Query"><span class="viewcode-link"><span class="pre">[source]</span></span></a><a class="headerlink" href="#pcapkit.protocols.internet.igmpv3.data.Query" title="Link to this definition">¶</a></dt>
 <dd><p>Bases: <a class="reference internal" href="#pcapkit.protocols.internet.igmpv3.data.IGMPv3" title="pcapkit.protocols.internet.igmpv3.data.IGMPv3"><code class="xref py py-class docutils literal notranslate"><span class="pre">IGMPv3</span></code></a></p>
-<p>Data model for an IGMPv3 Membership Query (<span class="target" id="index-28"></span><a class="rfc reference external" href="https://datatracker.ietf.org/doc/html/rfc3376.html#section-4.1"><strong>RFC 3376 Section 4.1</strong></a>).</p>
+<p>Data model for an IGMPv3 Membership Query (<span class="target" id="index-48"></span><a class="rfc reference external" href="https://datatracker.ietf.org/doc/html/rfc3376.html#section-4.1"><strong>RFC 3376 Section 4.1</strong></a>).</p>
 <p>Reached only once <a class="reference internal" href="#pcapkit.protocols.internet.igmpv3.protocol.IGMPv3.read" title="pcapkit.protocols.internet.igmpv3.protocol.IGMPv3.read"><code class="xref py py-meth docutils literal notranslate"><span class="pre">IGMPv3.read</span></code></a>
 has confirmed the message classifies as IGMPv3 (at least 12 octets), so
 the source-list extension fields below are always populated – never
@@ -1449,7 +1845,7 @@ with.</p>
 <dt class="sig sig-object py" id="pcapkit.protocols.internet.igmpv3.data.Query.max_resp_code">
 <span class="sig-name descname"><span class="pre">max_resp_code</span></span><span class="property"><span class="p"><span class="pre">:</span></span><span class="w"> </span><a class="reference external" href="https://docs.python.org/3/builtins/functions.html#int" title="(in Python v3.15)"><span class="pre">int</span></a></span><a class="headerlink" href="#pcapkit.protocols.internet.igmpv3.data.Query.max_resp_code" title="Link to this definition">¶</a></dt>
 <dd><p>Max response code, as received on the wire; the raw octet
-<a class="reference internal" href="#pcapkit.protocols.internet.igmpv3.data.Query.max_resp_time" title="pcapkit.protocols.internet.igmpv3.data.Query.max_resp_time"><code class="xref py py-attr docutils literal notranslate"><span class="pre">max_resp_time</span></code></a> is decoded from (<span class="target" id="index-29"></span><a class="rfc reference external" href="https://datatracker.ietf.org/doc/html/rfc3376.html#section-4.1.1"><strong>RFC 3376 Section 4.1.1</strong></a>).</p>
+<a class="reference internal" href="#pcapkit.protocols.internet.igmpv3.data.Query.max_resp_time" title="pcapkit.protocols.internet.igmpv3.data.Query.max_resp_time"><code class="xref py py-attr docutils literal notranslate"><span class="pre">max_resp_time</span></code></a> is decoded from (<span class="target" id="index-49"></span><a class="rfc reference external" href="https://datatracker.ietf.org/doc/html/rfc3376.html#section-4.1.1"><strong>RFC 3376 Section 4.1.1</strong></a>).</p>
 </dd></dl>
 
 <dl class="py attribute">
@@ -1457,7 +1853,7 @@ with.</p>
 <span class="sig-name descname"><span class="pre">max_resp_time</span></span><span class="property"><span class="p"><span class="pre">:</span></span><span class="w"> </span><a class="reference external" href="https://docs.python.org/3/builtins/functions.html#int" title="(in Python v3.15)"><span class="pre">int</span></a></span><a class="headerlink" href="#pcapkit.protocols.internet.igmpv3.data.Query.max_resp_time" title="Link to this definition">¶</a></dt>
 <dd><p>Max response time, in units of 1/10 second, decoded from
 <a class="reference internal" href="#pcapkit.protocols.internet.igmpv3.data.Query.max_resp_code" title="pcapkit.protocols.internet.igmpv3.data.Query.max_resp_code"><code class="xref py py-attr docutils literal notranslate"><span class="pre">max_resp_code</span></code></a>: literal if below 128, else floating-point,
-<code class="docutils literal notranslate"><span class="pre">(mant</span> <span class="pre">|</span> <span class="pre">0x10)</span> <span class="pre">&lt;&lt;</span> <span class="pre">(exp</span> <span class="pre">+</span> <span class="pre">3)</span></code> (<span class="target" id="index-30"></span><a class="rfc reference external" href="https://datatracker.ietf.org/doc/html/rfc3376.html#section-4.1.1"><strong>RFC 3376 Section 4.1.1</strong></a>).</p>
+<code class="docutils literal notranslate"><span class="pre">(mant</span> <span class="pre">|</span> <span class="pre">0x10)</span> <span class="pre">&lt;&lt;</span> <span class="pre">(exp</span> <span class="pre">+</span> <span class="pre">3)</span></code> (<span class="target" id="index-50"></span><a class="rfc reference external" href="https://datatracker.ietf.org/doc/html/rfc3376.html#section-4.1.1"><strong>RFC 3376 Section 4.1.1</strong></a>).</p>
 </dd></dl>
 
 <dl class="py attribute">
@@ -1477,20 +1873,20 @@ on a General Query.</p>
 <dt class="sig sig-object py" id="pcapkit.protocols.internet.igmpv3.data.Query.resv">
 <span class="sig-name descname"><span class="pre">resv</span></span><span class="property"><span class="p"><span class="pre">:</span></span><span class="w"> </span><a class="reference external" href="https://docs.python.org/3/builtins/functions.html#int" title="(in Python v3.15)"><span class="pre">int</span></a></span><a class="headerlink" href="#pcapkit.protocols.internet.igmpv3.data.Query.resv" title="Link to this definition">¶</a></dt>
 <dd><p>Resv, the 4 reserved high-order bits of the flags octet
-(<span class="target" id="index-31"></span><a class="rfc reference external" href="https://datatracker.ietf.org/doc/html/rfc3376.html#section-4.1.4"><strong>RFC 3376 Section 4.1.4</strong></a>), kept as read rather than assumed zero so
+(<span class="target" id="index-51"></span><a class="rfc reference external" href="https://datatracker.ietf.org/doc/html/rfc3376.html#section-4.1.4"><strong>RFC 3376 Section 4.1.4</strong></a>), kept as read rather than assumed zero so
 a round trip reproduces a non-conformant sender’s octet exactly.</p>
 </dd></dl>
 
 <dl class="py attribute">
 <dt class="sig sig-object py" id="pcapkit.protocols.internet.igmpv3.data.Query.s_flag">
 <span class="sig-name descname"><span class="pre">s_flag</span></span><span class="property"><span class="p"><span class="pre">:</span></span><span class="w"> </span><a class="reference external" href="https://docs.python.org/3/builtins/functions.html#bool" title="(in Python v3.15)"><span class="pre">bool</span></a></span><a class="headerlink" href="#pcapkit.protocols.internet.igmpv3.data.Query.s_flag" title="Link to this definition">¶</a></dt>
-<dd><p>Suppress Router-Side Processing flag (<span class="target" id="index-32"></span><a class="rfc reference external" href="https://datatracker.ietf.org/doc/html/rfc3376.html#section-4.1.5"><strong>RFC 3376 Section 4.1.5</strong></a>).</p>
+<dd><p>Suppress Router-Side Processing flag (<span class="target" id="index-52"></span><a class="rfc reference external" href="https://datatracker.ietf.org/doc/html/rfc3376.html#section-4.1.5"><strong>RFC 3376 Section 4.1.5</strong></a>).</p>
 </dd></dl>
 
 <dl class="py attribute">
 <dt class="sig sig-object py" id="pcapkit.protocols.internet.igmpv3.data.Query.qrv">
 <span class="sig-name descname"><span class="pre">qrv</span></span><span class="property"><span class="p"><span class="pre">:</span></span><span class="w"> </span><a class="reference external" href="https://docs.python.org/3/builtins/functions.html#int" title="(in Python v3.15)"><span class="pre">int</span></a></span><a class="headerlink" href="#pcapkit.protocols.internet.igmpv3.data.Query.qrv" title="Link to this definition">¶</a></dt>
-<dd><p>Querier’s Robustness Variable (<span class="target" id="index-33"></span><a class="rfc reference external" href="https://datatracker.ietf.org/doc/html/rfc3376.html#section-4.1.6"><strong>RFC 3376 Section 4.1.6</strong></a>).</p>
+<dd><p>Querier’s Robustness Variable (<span class="target" id="index-53"></span><a class="rfc reference external" href="https://datatracker.ietf.org/doc/html/rfc3376.html#section-4.1.6"><strong>RFC 3376 Section 4.1.6</strong></a>).</p>
 </dd></dl>
 
 <dl class="py attribute">
@@ -1503,21 +1899,21 @@ a round trip reproduces a non-conformant sender’s octet exactly.</p>
 <dt class="sig sig-object py" id="pcapkit.protocols.internet.igmpv3.data.Query.qqi">
 <span class="sig-name descname"><span class="pre">qqi</span></span><span class="property"><span class="p"><span class="pre">:</span></span><span class="w"> </span><a class="reference external" href="https://docs.python.org/3/builtins/functions.html#int" title="(in Python v3.15)"><span class="pre">int</span></a></span><a class="headerlink" href="#pcapkit.protocols.internet.igmpv3.data.Query.qqi" title="Link to this definition">¶</a></dt>
 <dd><p>Querier’s Query Interval, in seconds, decoded from <a class="reference internal" href="#pcapkit.protocols.internet.igmpv3.data.Query.qqic" title="pcapkit.protocols.internet.igmpv3.data.Query.qqic"><code class="xref py py-attr docutils literal notranslate"><span class="pre">qqic</span></code></a> by the
-same formula as <a class="reference internal" href="#pcapkit.protocols.internet.igmpv3.data.Query.max_resp_time" title="pcapkit.protocols.internet.igmpv3.data.Query.max_resp_time"><code class="xref py py-attr docutils literal notranslate"><span class="pre">max_resp_time</span></code></a> (<span class="target" id="index-34"></span><a class="rfc reference external" href="https://datatracker.ietf.org/doc/html/rfc3376.html#section-4.1.7"><strong>RFC 3376 Section 4.1.7</strong></a>).</p>
+same formula as <a class="reference internal" href="#pcapkit.protocols.internet.igmpv3.data.Query.max_resp_time" title="pcapkit.protocols.internet.igmpv3.data.Query.max_resp_time"><code class="xref py py-attr docutils literal notranslate"><span class="pre">max_resp_time</span></code></a> (<span class="target" id="index-54"></span><a class="rfc reference external" href="https://datatracker.ietf.org/doc/html/rfc3376.html#section-4.1.7"><strong>RFC 3376 Section 4.1.7</strong></a>).</p>
 </dd></dl>
 
 <dl class="py attribute">
 <dt class="sig sig-object py" id="pcapkit.protocols.internet.igmpv3.data.Query.num_sources">
 <span class="sig-name descname"><span class="pre">num_sources</span></span><span class="property"><span class="p"><span class="pre">:</span></span><span class="w"> </span><a class="reference external" href="https://docs.python.org/3/builtins/functions.html#int" title="(in Python v3.15)"><span class="pre">int</span></a></span><a class="headerlink" href="#pcapkit.protocols.internet.igmpv3.data.Query.num_sources" title="Link to this definition">¶</a></dt>
 <dd><p>Number of source addresses, as received on the wire
-(<span class="target" id="index-35"></span><a class="rfc reference external" href="https://datatracker.ietf.org/doc/html/rfc3376.html#section-4.1.8"><strong>RFC 3376 Section 4.1.8</strong></a>); more than <a class="reference internal" href="#pcapkit.protocols.internet.igmpv3.data.Query.sources" title="pcapkit.protocols.internet.igmpv3.data.Query.sources"><code class="xref py py-attr docutils literal notranslate"><span class="pre">sources</span></code></a> holds where the
+(<span class="target" id="index-55"></span><a class="rfc reference external" href="https://datatracker.ietf.org/doc/html/rfc3376.html#section-4.1.8"><strong>RFC 3376 Section 4.1.8</strong></a>); more than <a class="reference internal" href="#pcapkit.protocols.internet.igmpv3.data.Query.sources" title="pcapkit.protocols.internet.igmpv3.data.Query.sources"><code class="xref py py-attr docutils literal notranslate"><span class="pre">sources</span></code></a> holds where the
 data ends inside them.</p>
 </dd></dl>
 
 <dl class="py attribute">
 <dt class="sig sig-object py" id="pcapkit.protocols.internet.igmpv3.data.Query.sources">
 <span class="sig-name descname"><span class="pre">sources</span></span><span class="property"><span class="p"><span class="pre">:</span></span><span class="w"> </span><a class="reference external" href="https://docs.python.org/3/builtins/stdtypes.html#tuple" title="(in Python v3.15)"><span class="pre">tuple</span></a><span class="p"><span class="pre">[</span></span><a class="reference external" href="https://docs.python.org/3/library/ipaddress.html#ipaddress.IPv4Address" title="(in Python v3.15)"><span class="pre">IPv4Address</span></a><span class="p"><span class="pre">,</span></span><span class="w"> </span><span class="p"><span class="pre">...</span></span><span class="p"><span class="pre">]</span></span></span><a class="headerlink" href="#pcapkit.protocols.internet.igmpv3.data.Query.sources" title="Link to this definition">¶</a></dt>
-<dd><p>Source addresses being queried (<span class="target" id="index-36"></span><a class="rfc reference external" href="https://datatracker.ietf.org/doc/html/rfc3376.html#section-4.1.9"><strong>RFC 3376 Section 4.1.9</strong></a>); an empty
+<dd><p>Source addresses being queried (<span class="target" id="index-56"></span><a class="rfc reference external" href="https://datatracker.ietf.org/doc/html/rfc3376.html#section-4.1.9"><strong>RFC 3376 Section 4.1.9</strong></a>); an empty
 <a class="reference external" href="https://docs.python.org/3/builtins/stdtypes.html#tuple" title="(in Python v3.15)"><code class="xref py py-obj docutils literal notranslate"><span class="pre">tuple</span></code></a> for a General or Group-Specific Query.</p>
 </dd></dl>
 
@@ -1527,11 +1923,11 @@ data ends inside them.</p>
 <dt class="sig sig-object py" id="pcapkit.protocols.internet.igmpv3.data.Report">
 <span class="property"><span class="k"><span class="pre">class</span></span><span class="w"> </span></span><span class="sig-prename descclassname"><span class="pre">pcapkit.protocols.internet.igmpv3.data.</span></span><span class="sig-name descname"><span class="pre">Report</span></span><span class="sig-paren">(</span><em class="sig-param"><span class="n"><span class="pre">version</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">type</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">length</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">reserved_1</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">checksum</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">reserved_2</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">num_group_records</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">records</span></span></em><span class="sig-paren">)</span><a class="reference internal" href="../../../_modules/pcapkit/protocols/internet/igmpv3/data.html#Report"><span class="viewcode-link"><span class="pre">[source]</span></span></a><a class="headerlink" href="#pcapkit.protocols.internet.igmpv3.data.Report" title="Link to this definition">¶</a></dt>
 <dd><p>Bases: <a class="reference internal" href="#pcapkit.protocols.internet.igmpv3.data.IGMPv3" title="pcapkit.protocols.internet.igmpv3.data.IGMPv3"><code class="xref py py-class docutils literal notranslate"><span class="pre">IGMPv3</span></code></a></p>
-<p>Data model for an IGMPv3 Membership Report (<span class="target" id="index-37"></span><a class="rfc reference external" href="https://datatracker.ietf.org/doc/html/rfc3376.html#section-4.2"><strong>RFC 3376 Section 4.2</strong></a>).</p>
+<p>Data model for an IGMPv3 Membership Report (<span class="target" id="index-57"></span><a class="rfc reference external" href="https://datatracker.ietf.org/doc/html/rfc3376.html#section-4.2"><strong>RFC 3376 Section 4.2</strong></a>).</p>
 <dl class="py attribute">
 <dt class="sig sig-object py" id="pcapkit.protocols.internet.igmpv3.data.Report.reserved_1">
 <span class="sig-name descname"><span class="pre">reserved_1</span></span><span class="property"><span class="p"><span class="pre">:</span></span><span class="w"> </span><a class="reference external" href="https://docs.python.org/3/builtins/functions.html#int" title="(in Python v3.15)"><span class="pre">int</span></a></span><a class="headerlink" href="#pcapkit.protocols.internet.igmpv3.data.Report.reserved_1" title="Link to this definition">¶</a></dt>
-<dd><p>Reserved octet after <code class="xref py py-attr docutils literal notranslate"><span class="pre">type</span></code> (<span class="target" id="index-38"></span><a class="rfc reference external" href="https://datatracker.ietf.org/doc/html/rfc3376.html#section-4.2.1"><strong>RFC 3376 Section 4.2.1</strong></a>), kept as
+<dd><p>Reserved octet after <code class="xref py py-attr docutils literal notranslate"><span class="pre">type</span></code> (<span class="target" id="index-58"></span><a class="rfc reference external" href="https://datatracker.ietf.org/doc/html/rfc3376.html#section-4.2.1"><strong>RFC 3376 Section 4.2.1</strong></a>), kept as
 read rather than assumed zero so a round trip reproduces a
 non-conformant sender’s octet exactly.</p>
 </dd></dl>
@@ -1546,7 +1942,7 @@ non-conformant sender’s octet exactly.</p>
 <dt class="sig sig-object py" id="pcapkit.protocols.internet.igmpv3.data.Report.reserved_2">
 <span class="sig-name descname"><span class="pre">reserved_2</span></span><span class="property"><span class="p"><span class="pre">:</span></span><span class="w"> </span><a class="reference external" href="https://docs.python.org/3/builtins/stdtypes.html#bytes" title="(in Python v3.15)"><span class="pre">bytes</span></a></span><a class="headerlink" href="#pcapkit.protocols.internet.igmpv3.data.Report.reserved_2" title="Link to this definition">¶</a></dt>
 <dd><p>Reserved 16 bits before <a class="reference internal" href="#pcapkit.protocols.internet.igmpv3.data.Report.num_group_records" title="pcapkit.protocols.internet.igmpv3.data.Report.num_group_records"><code class="xref py py-attr docutils literal notranslate"><span class="pre">num_group_records</span></code></a>
-(<span class="target" id="index-39"></span><a class="rfc reference external" href="https://datatracker.ietf.org/doc/html/rfc3376.html#section-4.2.1"><strong>RFC 3376 Section 4.2.1</strong></a>); see <a class="reference internal" href="#pcapkit.protocols.internet.igmpv3.data.Report.reserved_1" title="pcapkit.protocols.internet.igmpv3.data.Report.reserved_1"><code class="xref py py-attr docutils literal notranslate"><span class="pre">reserved_1</span></code></a>.</p>
+(<span class="target" id="index-59"></span><a class="rfc reference external" href="https://datatracker.ietf.org/doc/html/rfc3376.html#section-4.2.1"><strong>RFC 3376 Section 4.2.1</strong></a>); see <a class="reference internal" href="#pcapkit.protocols.internet.igmpv3.data.Report.reserved_1" title="pcapkit.protocols.internet.igmpv3.data.Report.reserved_1"><code class="xref py py-attr docutils literal notranslate"><span class="pre">reserved_1</span></code></a>.</p>
 </dd></dl>
 
 <dl class="py attribute">
@@ -1558,7 +1954,7 @@ non-conformant sender’s octet exactly.</p>
 <dl class="py attribute">
 <dt class="sig sig-object py" id="pcapkit.protocols.internet.igmpv3.data.Report.records">
 <span class="sig-name descname"><span class="pre">records</span></span><span class="property"><span class="p"><span class="pre">:</span></span><span class="w"> </span><a class="reference external" href="https://docs.python.org/3/builtins/stdtypes.html#tuple" title="(in Python v3.15)"><span class="pre">tuple</span></a><span class="p"><span class="pre">[</span></span><a class="reference internal" href="#pcapkit.protocols.internet.igmpv3.data.GroupRecord" title="pcapkit.protocols.internet.igmpv3.data.GroupRecord"><span class="pre">GroupRecord</span></a><span class="p"><span class="pre">,</span></span><span class="w"> </span><span class="p"><span class="pre">...</span></span><span class="p"><span class="pre">]</span></span></span><a class="headerlink" href="#pcapkit.protocols.internet.igmpv3.data.Report.records" title="Link to this definition">¶</a></dt>
-<dd><p>Group records (<span class="target" id="index-40"></span><a class="rfc reference external" href="https://datatracker.ietf.org/doc/html/rfc3376.html#section-4.2.4"><strong>RFC 3376 Section 4.2.4</strong></a>).</p>
+<dd><p>Group records (<span class="target" id="index-60"></span><a class="rfc reference external" href="https://datatracker.ietf.org/doc/html/rfc3376.html#section-4.2.4"><strong>RFC 3376 Section 4.2.4</strong></a>).</p>
 </dd></dl>
 
 </dd></dl>
@@ -1567,7 +1963,7 @@ non-conformant sender’s octet exactly.</p>
 <dt class="sig sig-object py" id="pcapkit.protocols.internet.igmpv3.data.GroupRecord">
 <span class="property"><span class="k"><span class="pre">class</span></span><span class="w"> </span></span><span class="sig-prename descclassname"><span class="pre">pcapkit.protocols.internet.igmpv3.data.</span></span><span class="sig-name descname"><span class="pre">GroupRecord</span></span><span class="sig-paren">(</span><em class="sig-param"><span class="n"><span class="pre">record_type</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">aux_data_len</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">num_sources</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">multicast_address</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">sources</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">aux_data</span></span></em><span class="sig-paren">)</span><a class="reference internal" href="../../../_modules/pcapkit/protocols/internet/igmpv3/data.html#GroupRecord"><span class="viewcode-link"><span class="pre">[source]</span></span></a><a class="headerlink" href="#pcapkit.protocols.internet.igmpv3.data.GroupRecord" title="Link to this definition">¶</a></dt>
 <dd><p>Bases: <a class="reference internal" href="../index.html#pcapkit.protocols.data.Data" title="pcapkit.protocols.data.Data"><code class="xref py py-class docutils literal notranslate"><span class="pre">Data</span></code></a></p>
-<p>Data model for an IGMPv3 group record (<span class="target" id="index-41"></span><a class="rfc reference external" href="https://datatracker.ietf.org/doc/html/rfc3376.html#section-4.2.4"><strong>RFC 3376 Section 4.2.4</strong></a>).</p>
+<p>Data model for an IGMPv3 group record (<span class="target" id="index-61"></span><a class="rfc reference external" href="https://datatracker.ietf.org/doc/html/rfc3376.html#section-4.2.4"><strong>RFC 3376 Section 4.2.4</strong></a>).</p>
 <dl class="py attribute">
 <dt class="sig sig-object py" id="pcapkit.protocols.internet.igmpv3.data.GroupRecord.record_type">
 <span class="sig-name descname"><span class="pre">record_type</span></span><span class="property"><span class="p"><span class="pre">:</span></span><span class="w"> </span><a class="reference internal" href="../../const/igmp.html#pcapkit.const.igmp.record_type.RecordType" title="pcapkit.const.igmp.record_type.RecordType"><span class="pre">RecordType</span></a></span><a class="headerlink" href="#pcapkit.protocols.internet.igmpv3.data.GroupRecord.record_type" title="Link to this definition">¶</a></dt>
@@ -1595,13 +1991,13 @@ non-conformant sender’s octet exactly.</p>
 <dl class="py attribute">
 <dt class="sig sig-object py" id="pcapkit.protocols.internet.igmpv3.data.GroupRecord.sources">
 <span class="sig-name descname"><span class="pre">sources</span></span><span class="property"><span class="p"><span class="pre">:</span></span><span class="w"> </span><a class="reference external" href="https://docs.python.org/3/builtins/stdtypes.html#tuple" title="(in Python v3.15)"><span class="pre">tuple</span></a><span class="p"><span class="pre">[</span></span><a class="reference external" href="https://docs.python.org/3/library/ipaddress.html#ipaddress.IPv4Address" title="(in Python v3.15)"><span class="pre">IPv4Address</span></a><span class="p"><span class="pre">,</span></span><span class="w"> </span><span class="p"><span class="pre">...</span></span><span class="p"><span class="pre">]</span></span></span><a class="headerlink" href="#pcapkit.protocols.internet.igmpv3.data.GroupRecord.sources" title="Link to this definition">¶</a></dt>
-<dd><p>Source addresses (<span class="target" id="index-42"></span><a class="rfc reference external" href="https://datatracker.ietf.org/doc/html/rfc3376.html#section-4.2.9"><strong>RFC 3376 Section 4.2.9</strong></a>).</p>
+<dd><p>Source addresses (<span class="target" id="index-62"></span><a class="rfc reference external" href="https://datatracker.ietf.org/doc/html/rfc3376.html#section-4.2.9"><strong>RFC 3376 Section 4.2.9</strong></a>).</p>
 </dd></dl>
 
 <dl class="py attribute">
 <dt class="sig sig-object py" id="pcapkit.protocols.internet.igmpv3.data.GroupRecord.aux_data">
 <span class="sig-name descname"><span class="pre">aux_data</span></span><span class="property"><span class="p"><span class="pre">:</span></span><span class="w"> </span><a class="reference external" href="https://docs.python.org/3/builtins/stdtypes.html#bytes" title="(in Python v3.15)"><span class="pre">bytes</span></a></span><a class="headerlink" href="#pcapkit.protocols.internet.igmpv3.data.GroupRecord.aux_data" title="Link to this definition">¶</a></dt>
-<dd><p>Auxiliary data (<span class="target" id="index-43"></span><a class="rfc reference external" href="https://datatracker.ietf.org/doc/html/rfc3376.html#section-4.2.10"><strong>RFC 3376 Section 4.2.10</strong></a>); always empty for a
+<dd><p>Auxiliary data (<span class="target" id="index-63"></span><a class="rfc reference external" href="https://datatracker.ietf.org/doc/html/rfc3376.html#section-4.2.10"><strong>RFC 3376 Section 4.2.10</strong></a>); always empty for a
 standards-conformant IGMPv3 sender, but kept as read for a receiver.</p>
 </dd></dl>
 
@@ -1666,6 +2062,7 @@ standards-conformant IGMPv3 sender, but kept as read for a receiver.</p>
           <div class="toc-tree">
             <ul>
 <li><a class="reference internal" href="#">IGMPv3 - Internet Group Management Protocol Version 3</a><ul>
+<li><a class="reference internal" href="#mimic-mode">Mimic Mode</a></li>
 <li><a class="reference internal" href="#module-pcapkit.protocols.internet.igmpv3.schema">Header Schemas</a><ul>
 <li><a class="reference internal" href="#type-stubs">Type Stubs</a></li>
 <li><a class="reference internal" href="#auxiliary-functions">Auxiliary Functions</a></li>
@@ -1683,7 +2080,7 @@ standards-conformant IGMPv3 sender, but kept as read for a receiver.</p>
       
     </aside>
   </div>
-</div><script src="../../../_static/documentation_options.js?v=95d4f781"></script>
+</div><script src="../../../_static/documentation_options.js?v=8324f129"></script>
     <script src="../../../_static/doctools.js?v=fd6eb6e6"></script>
     <script src="../../../_static/sphinx_highlight.js?v=6ffebe34"></script>
     <script src="../../../_static/scripts/furo.js?v=46bd48cc"></script>

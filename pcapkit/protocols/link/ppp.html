@@ -202,11 +202,11 @@
   <span class="sidebar-brand-text">PyPCAPKit</span>
   
 </a><nav class="sidebar-versions" aria-label="Documentation versions">
-  <p>Version <strong>1.9.1.post1 (stable)</strong></p>
+  <p>Version <strong>1.10.0 (stable)</strong></p>
   <ul>
     <li><span aria-current="page">stable</span></li>
     <li><a href="https://pypcapkit.jarryshaw.me/en/latest/pcapkit/protocols/link/ppp.html">latest (develop)</a></li>
-    <li><a href="https://pypcapkit.jarryshaw.me/en/v1.9.1.post1/pcapkit/protocols/link/ppp.html">v1.9.1.post1</a></li>
+    <li><a href="https://pypcapkit.jarryshaw.me/en/v1.10.0/pcapkit/protocols/link/ppp.html">v1.10.0</a></li>
     <li><a href="../../../changelog.html">all releases</a></li>
   </ul>
   <p class="sidebar-versions-note">latest and each release are on Read the Docs</p>
@@ -258,6 +258,8 @@
 <li class="toctree-l3 has-children"><a class="reference internal" href="../../foundation/traceflow/index.html">Flow Tracing</a><input aria-label="Toggle navigation of Flow Tracing" class="toctree-checkbox" id="toctree-checkbox-8" name="toctree-checkbox-8" role="switch" type="checkbox"/><label for="toctree-checkbox-8"><span class="icon"><svg><use href="#svg-arrow-right"></use></svg></span></label><ul>
 <li class="toctree-l4"><a class="reference internal" href="../../foundation/traceflow/traceflow.html">Flow Tracing Base Class</a></li>
 <li class="toctree-l4"><a class="reference internal" href="../../foundation/traceflow/tcp.html">Follow TCP Stream</a></li>
+<li class="toctree-l4"><a class="reference internal" href="../../foundation/traceflow/udp.html">Follow UDP Streams</a></li>
+<li class="toctree-l4"><a class="reference internal" href="../../foundation/traceflow/ip.html">Follow IP Conversations</a></li>
 </ul>
 </li>
 <li class="toctree-l3"><a class="reference internal" href="../../foundation/registry.html">Registry Management</a></li>
@@ -326,6 +328,9 @@
 </li>
 <li class="toctree-l3 has-children"><a class="reference internal" href="../application/index.html">Application Layer</a><input aria-label="Toggle navigation of Application Layer" class="toctree-checkbox" id="toctree-checkbox-13" name="toctree-checkbox-13" role="switch" type="checkbox"/><label for="toctree-checkbox-13"><span class="icon"><svg><use href="#svg-arrow-right"></use></svg></span></label><ul>
 <li class="toctree-l4"><a class="reference internal" href="../application/application.html">Application Layer Base Protocol</a></li>
+<li class="toctree-l4"><a class="reference internal" href="../application/dhcp.html">DHCP - Dynamic Host Configuration Protocol</a></li>
+<li class="toctree-l4"><a class="reference internal" href="../application/bootp.html">BOOTP - Bootstrap Protocol</a></li>
+<li class="toctree-l4"><a class="reference internal" href="../application/dhcpv4.html">DHCPv4 - Dynamic Host Configuration Protocol</a></li>
 <li class="toctree-l4"><a class="reference internal" href="../application/dns.html">DNS - Domain Name System</a></li>
 <li class="toctree-l4"><a class="reference internal" href="../application/http.html">HTTP - Hypertext Transfer Protocol</a></li>
 <li class="toctree-l4"><a class="reference internal" href="../application/httpv1.html">HTTP/1.* - Hypertext Transfer Protocol</a></li>
@@ -337,8 +342,10 @@
 <li class="toctree-l4"><a class="reference internal" href="../application/ospfv1.html">OSPFv1 - Open Shortest Path First Version 1</a></li>
 <li class="toctree-l4"><a class="reference internal" href="../application/ospfv2.html">OSPFv2 - Open Shortest Path First Version 2</a></li>
 <li class="toctree-l4"><a class="reference internal" href="../application/ospfv3.html">OSPFv3 - Open Shortest Path First Version 3</a></li>
+<li class="toctree-l4"><a class="reference internal" href="../application/pop3.html">POP3 - Post Office Protocol - Version 3</a></li>
 <li class="toctree-l4"><a class="reference internal" href="../application/rarp.html">RARP - Reverse Address Resolution Protocol</a></li>
 <li class="toctree-l4"><a class="reference internal" href="../application/drarp.html">DRARP - Dynamic Reverse Address Resolution Protocol</a></li>
+<li class="toctree-l4"><a class="reference internal" href="../application/smtp.html">SMTP - Simple Mail Transfer Protocol</a></li>
 <li class="toctree-l4"><a class="reference internal" href="../application/ssl.html">SSL - Secure Sockets Layer</a></li>
 <li class="toctree-l4"><a class="reference internal" href="../application/sslv2.html">SSLv2 - Secure Sockets Layer Version 2</a></li>
 <li class="toctree-l4"><a class="reference internal" href="../application/tls.html">TLS/SSL - Transport Layer Security</a></li>
@@ -368,7 +375,9 @@
 <li class="toctree-l3"><a class="reference internal" href="../../utilities/chardet.html">Character Set Detection</a></li>
 <li class="toctree-l3"><a class="reference internal" href="../../utilities/datetime.html">Timestamp Conversion</a></li>
 <li class="toctree-l3"><a class="reference internal" href="../../utilities/seqnum.html">Sequence Number Arithmetic</a></li>
+<li class="toctree-l3"><a class="reference internal" href="../../utilities/lines.html">Text Protocol Lines</a></li>
 <li class="toctree-l3"><a class="reference internal" href="../../utilities/pickle.html">Pickle Reductions</a></li>
+<li class="toctree-l3"><a class="reference internal" href="../../utilities/conformance.html">Format and Value Rules</a></li>
 <li class="toctree-l3"><a class="reference internal" href="../../utilities/contextvars.html">Shared Context Variables</a></li>
 <li class="toctree-l3"><a class="reference internal" href="../../utilities/importlib.html">Lazy Imports</a></li>
 <li class="toctree-l3"><a class="reference internal" href="../../utilities/inspect.html">Abstract Classes</a></li>
@@ -408,7 +417,9 @@
 <li class="toctree-l3"><a class="reference internal" href="../../corekit/registry.html">Registry Helpers</a></li>
 <li class="toctree-l3 has-children"><a class="reference internal" href="../../corekit/schema/index.html">Schema Helpers</a><input aria-label="Toggle navigation of Schema Helpers" class="toctree-checkbox" id="toctree-checkbox-20" name="toctree-checkbox-20" role="switch" type="checkbox"/><label for="toctree-checkbox-20"><span class="icon"><svg><use href="#svg-arrow-right"></use></svg></span></label><ul>
 <li class="toctree-l4"><a class="reference internal" href="../../corekit/schema/byteorder.html">Byte-Order Helpers</a></li>
+<li class="toctree-l4"><a class="reference internal" href="../../corekit/schema/declared_length.html">Options Read by Their Length</a></li>
 <li class="toctree-l4"><a class="reference internal" href="../../corekit/schema/domain_name.html">Domain Name Codec</a></li>
+<li class="toctree-l4"><a class="reference internal" href="../../corekit/schema/entries.html">Whole List Entries</a></li>
 <li class="toctree-l4"><a class="reference internal" href="../../corekit/schema/ext_len.html">Extension-Header Length</a></li>
 <li class="toctree-l4"><a class="reference internal" href="../../corekit/schema/ipaddress.html">IP Address Conversion</a></li>
 <li class="toctree-l4"><a class="reference internal" href="../../corekit/schema/jumbogram.html">Jumbo Payload Lookup</a></li>
@@ -455,12 +466,15 @@
 <li class="toctree-l3"><a class="reference internal" href="../../const/dccp.html"><code class="xref py py-class docutils literal notranslate"><span class="pre">DCCP</span></code> Constant Enumerations</a></li>
 <li class="toctree-l3"><a class="reference internal" href="../../const/sctp.html"><code class="xref py py-class docutils literal notranslate"><span class="pre">SCTP</span></code> Constant Enumerations</a></li>
 <li class="toctree-l3"><a class="reference internal" href="../../const/tcp.html"><code class="xref py py-class docutils literal notranslate"><span class="pre">TCP</span></code> Constant Enumerations</a></li>
+<li class="toctree-l3"><a class="reference internal" href="../../const/dhcp.html"><code class="xref py py-class docutils literal notranslate"><span class="pre">DHCP</span></code> Constant Enumerations</a></li>
 <li class="toctree-l3"><a class="reference internal" href="../../const/dns.html"><code class="xref py py-class docutils literal notranslate"><span class="pre">DNS</span></code> Constant Enumerations</a></li>
 <li class="toctree-l3"><a class="reference internal" href="../../const/ftp.html"><code class="xref py py-class docutils literal notranslate"><span class="pre">FTP</span></code> Constant Enumerations</a></li>
 <li class="toctree-l3"><a class="reference internal" href="../../const/http.html"><code class="xref py py-class docutils literal notranslate"><span class="pre">HTTP</span></code> Constant Enumerations</a></li>
 <li class="toctree-l3"><a class="reference internal" href="../../const/ngap.html"><code class="xref py py-class docutils literal notranslate"><span class="pre">NGAP</span></code> Constant Enumerations</a></li>
 <li class="toctree-l3"><a class="reference internal" href="../../const/ospf.html"><code class="xref py py-class docutils literal notranslate"><span class="pre">OSPF</span></code> Constant Enumerations</a></li>
 <li class="toctree-l3"><a class="reference internal" href="../../const/ospfv1.html"><code class="xref py py-class docutils literal notranslate"><span class="pre">OSPFv1</span></code> Constant Enumerations</a></li>
+<li class="toctree-l3"><a class="reference internal" href="../../const/pop3.html"><code class="xref py py-class docutils literal notranslate"><span class="pre">POP3</span></code> Constant Enumerations</a></li>
+<li class="toctree-l3"><a class="reference internal" href="../../const/smtp.html"><code class="xref py py-class docutils literal notranslate"><span class="pre">SMTP</span></code> Constant Enumerations</a></li>
 <li class="toctree-l3"><a class="reference internal" href="../../const/sslv2.html"><code class="xref py py-class docutils literal notranslate"><span class="pre">SSLv2</span></code> Constant Enumerations</a></li>
 <li class="toctree-l3"><a class="reference internal" href="../../const/stp.html"><code class="xref py py-class docutils literal notranslate"><span class="pre">STP</span></code> Constant Enumerations</a></li>
 <li class="toctree-l3"><a class="reference internal" href="../../const/tls.html"><code class="xref py py-class docutils literal notranslate"><span class="pre">SSL</span></code> Constant Enumerations</a></li>
@@ -491,12 +505,15 @@
 <li class="toctree-l3"><a class="reference internal" href="../../vendor/dccp.html"><code class="xref py py-class docutils literal notranslate"><span class="pre">DCCP</span></code> Vendor Crawlers</a></li>
 <li class="toctree-l3"><a class="reference internal" href="../../vendor/sctp.html"><code class="xref py py-class docutils literal notranslate"><span class="pre">SCTP</span></code> Vendor Crawlers</a></li>
 <li class="toctree-l3"><a class="reference internal" href="../../vendor/tcp.html"><code class="xref py py-class docutils literal notranslate"><span class="pre">TCP</span></code> Vendor Crawlers</a></li>
+<li class="toctree-l3"><a class="reference internal" href="../../vendor/dhcp.html"><code class="xref py py-class docutils literal notranslate"><span class="pre">DHCP</span></code> Vendor Crawlers</a></li>
 <li class="toctree-l3"><a class="reference internal" href="../../vendor/dns.html"><code class="xref py py-class docutils literal notranslate"><span class="pre">DNS</span></code> Vendor Crawlers</a></li>
 <li class="toctree-l3"><a class="reference internal" href="../../vendor/ftp.html"><code class="xref py py-class docutils literal notranslate"><span class="pre">FTP</span></code> Vendor Crawlers</a></li>
 <li class="toctree-l3"><a class="reference internal" href="../../vendor/http.html"><code class="xref py py-class docutils literal notranslate"><span class="pre">HTTP</span></code> Vendor Crawler</a></li>
 <li class="toctree-l3"><a class="reference internal" href="../../vendor/ngap.html"><code class="xref py py-class docutils literal notranslate"><span class="pre">NGAP</span></code> Vendor Crawlers</a></li>
 <li class="toctree-l3"><a class="reference internal" href="../../vendor/ospf.html"><code class="xref py py-class docutils literal notranslate"><span class="pre">OSPF</span></code> Vendor Crawlers</a></li>
 <li class="toctree-l3"><a class="reference internal" href="../../vendor/ospfv1.html"><code class="xref py py-class docutils literal notranslate"><span class="pre">OSPFv1</span></code> Vendor Crawlers</a></li>
+<li class="toctree-l3"><a class="reference internal" href="../../vendor/pop3.html"><code class="xref py py-class docutils literal notranslate"><span class="pre">POP3</span></code> Vendor Crawlers</a></li>
+<li class="toctree-l3"><a class="reference internal" href="../../vendor/smtp.html"><code class="xref py py-class docutils literal notranslate"><span class="pre">SMTP</span></code> Vendor Crawlers</a></li>
 <li class="toctree-l3"><a class="reference internal" href="../../vendor/sslv2.html"><code class="xref py py-class docutils literal notranslate"><span class="pre">SSLv2</span></code> Vendor Crawlers</a></li>
 <li class="toctree-l3"><a class="reference internal" href="../../vendor/stp.html"><code class="xref py py-class docutils literal notranslate"><span class="pre">STP</span></code> Vendor Crawlers</a></li>
 <li class="toctree-l3"><a class="reference internal" href="../../vendor/tls.html"><code class="xref py py-class docutils literal notranslate"><span class="pre">SSL</span></code> Vendor Crawlers</a></li>
@@ -513,6 +530,7 @@
 <li class="toctree-l1"><a class="reference internal" href="../../../demo.html">How to …</a></li>
 <li class="toctree-l1"><a class="reference internal" href="../../../glossary.html">Glossary</a></li>
 <li class="toctree-l1 has-children"><a class="reference internal" href="../../../changelog.html">Changelog</a><input aria-label="Toggle navigation of Changelog" class="toctree-checkbox" id="toctree-checkbox-25" name="toctree-checkbox-25" role="switch" type="checkbox"/><label for="toctree-checkbox-25"><span class="icon"><svg><use href="#svg-arrow-right"></use></svg></span></label><ul>
+<li class="toctree-l2"><a class="reference internal" href="../../../changelog/1.10.0.html">1.10.0 – 2026-12-11</a></li>
 <li class="toctree-l2"><a class="reference internal" href="../../../changelog/1.9.1.html">1.9.1 – 2026-11-28</a></li>
 <li class="toctree-l2"><a class="reference internal" href="../../../changelog/1.9.0.html">1.9.0 – 2026-11-28</a></li>
 <li class="toctree-l2"><a class="reference internal" href="../../../changelog/1.8.1.html">1.8.1 – 2026-11-27</a></li>
@@ -580,6 +598,7 @@
 <li class="toctree-l2"><a class="reference internal" href="../../../contributing/conventions/reassembly-integration.html">Reassembly Integration</a></li>
 <li class="toctree-l2"><a class="reference internal" href="../../../contributing/conventions/const-vendor-pairing.html">Const-Vendor Pairing</a></li>
 <li class="toctree-l2"><a class="reference internal" href="../../../contributing/conventions/public-signatures.html">Public Signatures</a></li>
+<li class="toctree-l2"><a class="reference internal" href="../../../contributing/conventions/rfc-conformance.html">RFC Conformance</a></li>
 </ul>
 </li>
 <li class="toctree-l1"><a class="reference internal" href="../../../contributing/releasing.html">Release Process</a></li>
@@ -666,7 +685,11 @@ which implements the extractor for the Point-to-Point Protocol
 <p>The Address and Control fields are read where the frame opens with <code class="docutils literal notranslate"><span class="pre">0xFF</span> <span class="pre">0x03</span></code>,
 and the Protocol field is one octet where its first octet is odd. LCP, IPCP,
 IPv6CP, PAP and CHAP packets are read at header level, as
-<code class="docutils literal notranslate"><span class="pre">ppp.control_packet</span></code>.</p>
+<code class="docutils literal notranslate"><span class="pre">ppp.control_packet</span></code>. One whose Length is below its fixed fields, which it
+counts, is read with empty data and warned of, and refused on construction
+(<a class="extlink-issue reference external" href="https://github.com/JarryShaw/PyPCAPKit/issues/3235">#3235</a>). LCP discards such a packet (<span class="target" id="index-2"></span><a class="rfc reference external" href="https://datatracker.ietf.org/doc/html/rfc1661.html#section-5"><strong>RFC 1661 Section 5</strong></a>), as IPCP and
+IPv6CP do, sharing its format (<span class="target" id="index-3"></span><a class="rfc reference external" href="https://datatracker.ietf.org/doc/html/rfc1332.html#section-2"><strong>RFC 1332 Section 2</strong></a>, <span class="target" id="index-4"></span><a class="rfc reference external" href="https://datatracker.ietf.org/doc/html/rfc5072.html#section-3"><strong>RFC 5072 Section 3</strong></a>), and
+PAP and CHAP count the same fields (<span class="target" id="index-5"></span><a class="rfc reference external" href="https://datatracker.ietf.org/doc/html/rfc1334.html#section-2.2"><strong>RFC 1334 Section 2.2</strong></a>, <span class="target" id="index-6"></span><a class="rfc reference external" href="https://datatracker.ietf.org/doc/html/rfc1994.html#section-4"><strong>RFC 1994 Section 4</strong></a>).</p>
 <div class="versionadded">
 <p><span class="versionmodified added">Added in version 1.7.0.</span></p>
 </div>
@@ -682,9 +705,9 @@ as the payload of a PPPoE session and an L2TPv2 data message.</p>
 <p>The Address and Control fields are read where the frame opens with
 <code class="docutils literal notranslate"><span class="pre">0xFF</span> <span class="pre">0x03</span></code>, and the Protocol field is one octet where its first octet is
 odd, as Address-and-Control-Field-Compression and
-Protocol-Field-Compression leave them (<span class="target" id="index-2"></span><a class="rfc reference external" href="https://datatracker.ietf.org/doc/html/rfc1661.html#section-6"><strong>RFC 1661 Section 6</strong></a>). Under
+Protocol-Field-Compression leave them (<span class="target" id="index-7"></span><a class="rfc reference external" href="https://datatracker.ietf.org/doc/html/rfc1661.html#section-6"><strong>RFC 1661 Section 6</strong></a>). Under
 <code class="docutils literal notranslate"><span class="pre">LINKTYPE_PPP_HDLC</span></code> a frame not opening with <code class="docutils literal notranslate"><span class="pre">0xFF</span> <span class="pre">0x03</span></code> is Cisco HDLC
-(<span class="target" id="index-3"></span><a class="rfc reference external" href="https://datatracker.ietf.org/doc/html/rfc1547.html#section-4.3.1"><strong>RFC 1547 Section 4.3.1</strong></a>), which is refused.</p>
+(<span class="target" id="index-8"></span><a class="rfc reference external" href="https://datatracker.ietf.org/doc/html/rfc1547.html#section-4.3.1"><strong>RFC 1547 Section 4.3.1</strong></a>), which is refused.</p>
 <p>A protocol number the
 <a class="reference internal" href="#pcapkit.protocols.link.ppp.schema.ControlPacket" title="pcapkit.protocols.link.ppp.schema.ControlPacket"><code class="xref py py-class docutils literal notranslate"><span class="pre">ControlPacket</span></code></a> registry holds a
 layout for – LCP, IPCP, IPv6CP, PAP and CHAP – is read as a control
@@ -771,7 +794,7 @@ and <a class="reference internal" href="../../foundation/registry.html#pcapkit.f
 <dt class="sig sig-object py" id="pcapkit.protocols.link.ppp.protocol.PPP.read">
 <span class="sig-name descname"><span class="pre">read</span></span><span class="sig-paren">(</span><em class="sig-param"><span class="n"><span class="pre">length</span></span><span class="o"><span class="pre">=</span></span><span class="default_value"><span class="pre">None</span></span></em>, <em class="sig-param"><span class="keyword-only-separator o"><abbr title="Keyword-only parameters separator (PEP 3102)"><span class="pre">*</span></abbr></span></em>, <em class="sig-param"><span class="n"><span class="pre">alias</span></span><span class="o"><span class="pre">=</span></span><span class="default_value"><span class="pre">None</span></span></em>, <em class="sig-param"><span class="o"><span class="pre">**</span></span><span class="n"><span class="pre">kwargs</span></span></em><span class="sig-paren">)</span><a class="reference internal" href="../../../_modules/pcapkit/protocols/link/ppp/protocol.html#PPP.read"><span class="viewcode-link"><span class="pre">[source]</span></span></a><a class="headerlink" href="#pcapkit.protocols.link.ppp.protocol.PPP.read" title="Link to this definition">¶</a></dt>
 <dd><p>Read Point-to-Point Protocol.</p>
-<p>Structure of PPP frame [<span class="target" id="index-4"></span><a class="rfc reference external" href="https://datatracker.ietf.org/doc/html/rfc1661.html"><strong>RFC 1661</strong></a>][<span class="target" id="index-5"></span><a class="rfc reference external" href="https://datatracker.ietf.org/doc/html/rfc1662.html"><strong>RFC 1662</strong></a>]:</p>
+<p>Structure of PPP frame [<span class="target" id="index-9"></span><a class="rfc reference external" href="https://datatracker.ietf.org/doc/html/rfc1661.html"><strong>RFC 1661</strong></a>][<span class="target" id="index-10"></span><a class="rfc reference external" href="https://datatracker.ietf.org/doc/html/rfc1662.html"><strong>RFC 1662</strong></a>]:</p>
 <div class="highlight-text notranslate"><div class="highlight"><pre><span></span>+----------+----------+----------+-------------+---------+
 |   Flag   | Address  | Control  |  Protocol   | Padding |
 | 01111110 | 11111111 | 00000011 | 8/16 bits   |    *    |
@@ -798,10 +821,24 @@ the link type.</p></li>
 </dd>
 <dt class="field-even">Raises<span class="colon">:</span></dt>
 <dd class="field-even"><p><a class="reference internal" href="../../utilities/exceptions.html#pcapkit.utilities.exceptions.ProtocolError" title="pcapkit.utilities.exceptions.ProtocolError"><strong>ProtocolError</strong></a> – If the frame does not open with the Address and
-    Control fields under <code class="docutils literal notranslate"><span class="pre">LINKTYPE_PPP_HDLC</span></code>, or a control
-    packet’s Length is below its fixed fields.</p>
+    Control fields under <code class="docutils literal notranslate"><span class="pre">LINKTYPE_PPP_HDLC</span></code>; or, on a
+    construction, if a control packet’s Length is below its fixed
+    fields, which it counts: LCP discards such a packet
+    (<span class="target" id="index-11"></span><a class="rfc reference external" href="https://datatracker.ietf.org/doc/html/rfc1661.html#section-5"><strong>RFC 1661 Section 5</strong></a>), as IPCP and IPv6CP do, sharing its
+    format (<span class="target" id="index-12"></span><a class="rfc reference external" href="https://datatracker.ietf.org/doc/html/rfc1332.html#section-2"><strong>RFC 1332 Section 2</strong></a>, <span class="target" id="index-13"></span><a class="rfc reference external" href="https://datatracker.ietf.org/doc/html/rfc5072.html#section-3"><strong>RFC 5072 Section 3</strong></a>), and PAP
+    and CHAP count the same fields (<span class="target" id="index-14"></span><a class="rfc reference external" href="https://datatracker.ietf.org/doc/html/rfc1334.html#section-2.2"><strong>RFC 1334 Section 2.2</strong></a>,
+    <span class="target" id="index-15"></span><a class="rfc reference external" href="https://datatracker.ietf.org/doc/html/rfc1994.html#section-4"><strong>RFC 1994 Section 4</strong></a>).</p>
+</dd>
+<dt class="field-odd">Warns<span class="colon">:</span></dt>
+<dd class="field-odd"><p><a class="reference internal" href="../../utilities/warnings.html#pcapkit.utilities.warnings.ProtocolWarning" title="pcapkit.utilities.warnings.ProtocolWarning"><code class="xref py py-exc docutils literal notranslate"><span class="pre">ProtocolWarning</span></code></a> – If, on a parse or a rebuild, a control packet’s
+Length is below its fixed fields; its data is then empty, as
+<a class="reference internal" href="../../utilities/conformance.html#pcapkit.utilities.conformance.nonconforming" title="pcapkit.utilities.conformance.nonconforming"><code class="xref py py-func docutils literal notranslate"><span class="pre">nonconforming()</span></code></a> reads on.</p>
 </dd>
 </dl>
+<div class="versionchanged">
+<p><span class="versionmodified changed">Changed in version 1.10.0: </span>Such a Length is refused on a construction alone, and warned of on a
+parse (<a class="extlink-issue reference external" href="https://github.com/JarryShaw/PyPCAPKit/issues/3235">#3235</a>).</p>
+</div>
 </dd></dl>
 
 <dl class="py method">
@@ -840,6 +877,17 @@ registry holds a layout for.</p></li>
     or if, with <code class="docutils literal notranslate"><span class="pre">acfc</span></code>, the frame would open with <code class="docutils literal notranslate"><span class="pre">0xFF</span> <span class="pre">0x03</span></code>.</p>
 </dd>
 </dl>
+<div class="admonition note">
+<p class="admonition-title">Note</p>
+<p>A control packet’s Length below its fixed fields is not checked
+here but by <a class="reference internal" href="#pcapkit.protocols.link.ppp.protocol.PPP.read" title="pcapkit.protocols.link.ppp.protocol.PPP.read"><code class="xref py py-meth docutils literal notranslate"><span class="pre">read()</span></code></a>, so <code class="xref py py-meth docutils literal notranslate"><span class="pre">from_fields()</span></code> and a call of the
+class refuse it, while a direct call of this method or of
+<code class="xref py py-meth docutils literal notranslate"><span class="pre">pack()</span></code>, which reads nothing back, makes it.</p>
+</div>
+<div class="versionchanged">
+<p><span class="versionmodified changed">Changed in version 1.10.0: </span>A direct call makes such a Length rather than refusing it
+(<a class="extlink-issue reference external" href="https://github.com/JarryShaw/PyPCAPKit/issues/3235">#3235</a>).</p>
+</div>
 </dd></dl>
 
 <dl class="py method">
@@ -999,8 +1047,10 @@ are dispatched here as well.</p>
 holds for <code class="docutils literal notranslate"><span class="pre">protocol</span></code>.</p>
 </dd>
 <dt class="field-even">Raises<span class="colon">:</span></dt>
-<dd class="field-even"><p><a class="reference internal" href="../../utilities/exceptions.html#pcapkit.utilities.exceptions.ProtocolError" title="pcapkit.utilities.exceptions.ProtocolError"><strong>ProtocolError</strong></a> – If a field does not fit, or <code class="docutils literal notranslate"><span class="pre">length</span></code> is short of
-    the fixed fields and the data.</p>
+<dd class="field-even"><p><a class="reference internal" href="../../utilities/exceptions.html#pcapkit.utilities.exceptions.ProtocolError" title="pcapkit.utilities.exceptions.ProtocolError"><strong>ProtocolError</strong></a> – If a field does not fit, or <code class="docutils literal notranslate"><span class="pre">length</span></code> would leave
+    some of the data out of the packet read back. A <code class="docutils literal notranslate"><span class="pre">length</span></code>
+    below the fixed fields with no data is refused by <a class="reference internal" href="#pcapkit.protocols.link.ppp.protocol.PPP.read" title="pcapkit.protocols.link.ppp.protocol.PPP.read"><code class="xref py py-meth docutils literal notranslate"><span class="pre">read()</span></code></a>
+    instead, so a rebuild of a parse that read one round-trips.</p>
 </dd>
 </dl>
 </dd></dl>
@@ -1018,7 +1068,7 @@ holds for <code class="docutils literal notranslate"><span class="pre">protocol<
 <dt class="sig sig-object py" id="pcapkit.protocols.link.ppp.schema.PPP.test">
 <span class="sig-name descname"><span class="pre">test</span></span><span class="property"><span class="p"><span class="pre">:</span></span><span class="w"> </span><a class="reference external" href="https://docs.python.org/3/builtins/functions.html#int" title="(in Python v3.15)"><span class="pre">int</span></a></span><span class="property"><span class="w"> </span><span class="p"><span class="pre">=</span></span><span class="w"> </span><span class="pre">&lt;ForwardMatchField</span> <span class="pre">test&gt;</span></span><a class="headerlink" href="#pcapkit.protocols.link.ppp.schema.PPP.test" title="Link to this definition">¶</a></dt>
 <dd><p>First two octets, matched forward, <code class="docutils literal notranslate"><span class="pre">0xFF03</span></code> opening the Address and
-Control fields of HDLC-like framing (<span class="target" id="index-6"></span><a class="rfc reference external" href="https://datatracker.ietf.org/doc/html/rfc1662.html#section-3.1"><strong>RFC 1662 Section 3.1</strong></a>).</p>
+Control fields of HDLC-like framing (<span class="target" id="index-16"></span><a class="rfc reference external" href="https://datatracker.ietf.org/doc/html/rfc1662.html#section-3.1"><strong>RFC 1662 Section 3.1</strong></a>).</p>
 </dd></dl>
 
 <dl class="py attribute">
@@ -1079,8 +1129,8 @@ layer rather than read as a control packet.</p>
 <span class="property"><span class="k"><span class="pre">class</span></span><span class="w"> </span></span><span class="sig-prename descclassname"><span class="pre">pcapkit.protocols.link.ppp.schema.</span></span><span class="sig-name descname"><span class="pre">ControlHeader</span></span><span class="sig-paren">(</span><em class="sig-param"><span class="n"><span class="pre">code</span></span><span class="o"><span class="pre">=</span></span><span class="default_value"><span class="pre">NO_VALUE</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">identifier</span></span><span class="o"><span class="pre">=</span></span><span class="default_value"><span class="pre">NO_VALUE</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">length</span></span><span class="o"><span class="pre">=</span></span><span class="default_value"><span class="pre">NO_VALUE</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">data</span></span><span class="o"><span class="pre">=</span></span><span class="default_value"><span class="pre">NO_VALUE</span></span></em>, <em class="sig-param"><span class="keyword-only-separator o"><abbr title="Keyword-only parameters separator (PEP 3102)"><span class="pre">*</span></abbr></span></em>, <em class="sig-param"><span class="n"><span class="pre">__packet__</span></span><span class="o"><span class="pre">=</span></span><span class="default_value"><span class="pre">None</span></span></em>, <em class="sig-param"><span class="o"><span class="pre">**</span></span><span class="n"><span class="pre">kwargs</span></span></em><span class="sig-paren">)</span><a class="reference internal" href="../../../_modules/pcapkit/protocols/link/ppp/schema.html#ControlHeader"><span class="viewcode-link"><span class="pre">[source]</span></span></a><a class="headerlink" href="#pcapkit.protocols.link.ppp.schema.ControlHeader" title="Link to this definition">¶</a></dt>
 <dd><p>Bases: <a class="reference internal" href="#pcapkit.protocols.link.ppp.schema.ControlPacket" title="pcapkit.protocols.link.ppp.schema.ControlPacket"><code class="xref py py-class docutils literal notranslate"><span class="pre">ControlPacket</span></code></a></p>
 <p>Header schema for a control packet read at header level.</p>
-<p>LCP and the NCPs (<span class="target" id="index-7"></span><a class="rfc reference external" href="https://datatracker.ietf.org/doc/html/rfc1661.html#section-5"><strong>RFC 1661 Section 5</strong></a>), PAP (<span class="target" id="index-8"></span><a class="rfc reference external" href="https://datatracker.ietf.org/doc/html/rfc1334.html#section-2.2"><strong>RFC 1334 Section 2.2</strong></a>)
-and CHAP (<span class="target" id="index-9"></span><a class="rfc reference external" href="https://datatracker.ietf.org/doc/html/rfc1994.html#section-4"><strong>RFC 1994 Section 4</strong></a>) open their packets with the same fixed
+<p>LCP and the NCPs (<span class="target" id="index-17"></span><a class="rfc reference external" href="https://datatracker.ietf.org/doc/html/rfc1661.html#section-5"><strong>RFC 1661 Section 5</strong></a>), PAP (<span class="target" id="index-18"></span><a class="rfc reference external" href="https://datatracker.ietf.org/doc/html/rfc1334.html#section-2.2"><strong>RFC 1334 Section 2.2</strong></a>)
+and CHAP (<span class="target" id="index-19"></span><a class="rfc reference external" href="https://datatracker.ietf.org/doc/html/rfc1994.html#section-4"><strong>RFC 1994 Section 4</strong></a>) open their packets with the same fixed
 fields; what follows them is kept as octets.</p>
 <dl class="py attribute">
 <dt class="sig sig-object py" id="pcapkit.protocols.link.ppp.schema.ControlHeader.code">
@@ -1151,7 +1201,7 @@ fields; what follows them is kept as octets.</p>
 </dd>
 <dt class="field-odd">Returns<span class="colon">:</span></dt>
 <dd class="field-odd"><p>A one-octet field where the first octet of the Protocol field is odd,
-as Protocol-Field-Compression leaves it (<span class="target" id="index-10"></span><a class="rfc reference external" href="https://datatracker.ietf.org/doc/html/rfc1661.html#section-6.5"><strong>RFC 1661 Section 6.5</strong></a>);
+as Protocol-Field-Compression leaves it (<span class="target" id="index-20"></span><a class="rfc reference external" href="https://datatracker.ietf.org/doc/html/rfc1661.html#section-6.5"><strong>RFC 1661 Section 6.5</strong></a>);
 otherwise a two-octet one.</p>
 </dd>
 </dl>
@@ -1188,7 +1238,7 @@ otherwise a two-octet one.</p>
 <dt class="field-odd">Returns<span class="colon">:</span></dt>
 <dd class="field-odd"><p>The layout <a class="reference internal" href="#pcapkit.protocols.link.ppp.schema.ControlPacket" title="pcapkit.protocols.link.ppp.schema.ControlPacket"><code class="xref py py-class docutils literal notranslate"><span class="pre">ControlPacket</span></code></a> registers for the Protocol field, at
 the control packet’s own Length, or at its fixed fields where that
-Length is below them, which <a class="reference internal" href="#pcapkit.protocols.link.ppp.protocol.PPP.read" title="pcapkit.protocols.link.ppp.protocol.PPP.read"><code class="xref py py-meth docutils literal notranslate"><span class="pre">PPP.read</span></code></a> then refuses.</p>
+Length is below them, which <a class="reference internal" href="#pcapkit.protocols.link.ppp.protocol.PPP.read" title="pcapkit.protocols.link.ppp.protocol.PPP.read"><code class="xref py py-meth docutils literal notranslate"><span class="pre">PPP.read</span></code></a> then warns of.</p>
 </dd>
 </dl>
 </dd></dl>
@@ -1349,7 +1399,7 @@ level; <a class="reference external" href="https://docs.python.org/3/builtins/co
       
     </aside>
   </div>
-</div><script src="../../../_static/documentation_options.js?v=95d4f781"></script>
+</div><script src="../../../_static/documentation_options.js?v=8324f129"></script>
     <script src="../../../_static/doctools.js?v=fd6eb6e6"></script>
     <script src="../../../_static/sphinx_highlight.js?v=6ffebe34"></script>
     <script src="../../../_static/scripts/furo.js?v=46bd48cc"></script>

@@ -202,11 +202,11 @@
   <span class="sidebar-brand-text">PyPCAPKit</span>
   
 </a><nav class="sidebar-versions" aria-label="Documentation versions">
-  <p>Version <strong>1.9.1.post1 (stable)</strong></p>
+  <p>Version <strong>1.10.0 (stable)</strong></p>
   <ul>
     <li><span aria-current="page">stable</span></li>
     <li><a href="https://pypcapkit.jarryshaw.me/en/latest/pcapkit/foundation/reassembly/index.html">latest (develop)</a></li>
-    <li><a href="https://pypcapkit.jarryshaw.me/en/v1.9.1.post1/pcapkit/foundation/reassembly/index.html">v1.9.1.post1</a></li>
+    <li><a href="https://pypcapkit.jarryshaw.me/en/v1.10.0/pcapkit/foundation/reassembly/index.html">v1.10.0</a></li>
     <li><a href="../../../changelog.html">all releases</a></li>
   </ul>
   <p class="sidebar-versions-note">latest and each release are on Read the Docs</p>
@@ -258,6 +258,8 @@
 <li class="toctree-l3 has-children"><a class="reference internal" href="../traceflow/index.html">Flow Tracing</a><input aria-label="Toggle navigation of Flow Tracing" class="toctree-checkbox" id="toctree-checkbox-8" name="toctree-checkbox-8" role="switch" type="checkbox"/><label for="toctree-checkbox-8"><span class="icon"><svg><use href="#svg-arrow-right"></use></svg></span></label><ul>
 <li class="toctree-l4"><a class="reference internal" href="../traceflow/traceflow.html">Flow Tracing Base Class</a></li>
 <li class="toctree-l4"><a class="reference internal" href="../traceflow/tcp.html">Follow TCP Stream</a></li>
+<li class="toctree-l4"><a class="reference internal" href="../traceflow/udp.html">Follow UDP Streams</a></li>
+<li class="toctree-l4"><a class="reference internal" href="../traceflow/ip.html">Follow IP Conversations</a></li>
 </ul>
 </li>
 <li class="toctree-l3"><a class="reference internal" href="../registry.html">Registry Management</a></li>
@@ -326,6 +328,9 @@
 </li>
 <li class="toctree-l3 has-children"><a class="reference internal" href="../../protocols/application/index.html">Application Layer</a><input aria-label="Toggle navigation of Application Layer" class="toctree-checkbox" id="toctree-checkbox-13" name="toctree-checkbox-13" role="switch" type="checkbox"/><label for="toctree-checkbox-13"><span class="icon"><svg><use href="#svg-arrow-right"></use></svg></span></label><ul>
 <li class="toctree-l4"><a class="reference internal" href="../../protocols/application/application.html">Application Layer Base Protocol</a></li>
+<li class="toctree-l4"><a class="reference internal" href="../../protocols/application/dhcp.html">DHCP - Dynamic Host Configuration Protocol</a></li>
+<li class="toctree-l4"><a class="reference internal" href="../../protocols/application/bootp.html">BOOTP - Bootstrap Protocol</a></li>
+<li class="toctree-l4"><a class="reference internal" href="../../protocols/application/dhcpv4.html">DHCPv4 - Dynamic Host Configuration Protocol</a></li>
 <li class="toctree-l4"><a class="reference internal" href="../../protocols/application/dns.html">DNS - Domain Name System</a></li>
 <li class="toctree-l4"><a class="reference internal" href="../../protocols/application/http.html">HTTP - Hypertext Transfer Protocol</a></li>
 <li class="toctree-l4"><a class="reference internal" href="../../protocols/application/httpv1.html">HTTP/1.* - Hypertext Transfer Protocol</a></li>
@@ -337,8 +342,10 @@
 <li class="toctree-l4"><a class="reference internal" href="../../protocols/application/ospfv1.html">OSPFv1 - Open Shortest Path First Version 1</a></li>
 <li class="toctree-l4"><a class="reference internal" href="../../protocols/application/ospfv2.html">OSPFv2 - Open Shortest Path First Version 2</a></li>
 <li class="toctree-l4"><a class="reference internal" href="../../protocols/application/ospfv3.html">OSPFv3 - Open Shortest Path First Version 3</a></li>
+<li class="toctree-l4"><a class="reference internal" href="../../protocols/application/pop3.html">POP3 - Post Office Protocol - Version 3</a></li>
 <li class="toctree-l4"><a class="reference internal" href="../../protocols/application/rarp.html">RARP - Reverse Address Resolution Protocol</a></li>
 <li class="toctree-l4"><a class="reference internal" href="../../protocols/application/drarp.html">DRARP - Dynamic Reverse Address Resolution Protocol</a></li>
+<li class="toctree-l4"><a class="reference internal" href="../../protocols/application/smtp.html">SMTP - Simple Mail Transfer Protocol</a></li>
 <li class="toctree-l4"><a class="reference internal" href="../../protocols/application/ssl.html">SSL - Secure Sockets Layer</a></li>
 <li class="toctree-l4"><a class="reference internal" href="../../protocols/application/sslv2.html">SSLv2 - Secure Sockets Layer Version 2</a></li>
 <li class="toctree-l4"><a class="reference internal" href="../../protocols/application/tls.html">TLS/SSL - Transport Layer Security</a></li>
@@ -368,7 +375,9 @@
 <li class="toctree-l3"><a class="reference internal" href="../../utilities/chardet.html">Character Set Detection</a></li>
 <li class="toctree-l3"><a class="reference internal" href="../../utilities/datetime.html">Timestamp Conversion</a></li>
 <li class="toctree-l3"><a class="reference internal" href="../../utilities/seqnum.html">Sequence Number Arithmetic</a></li>
+<li class="toctree-l3"><a class="reference internal" href="../../utilities/lines.html">Text Protocol Lines</a></li>
 <li class="toctree-l3"><a class="reference internal" href="../../utilities/pickle.html">Pickle Reductions</a></li>
+<li class="toctree-l3"><a class="reference internal" href="../../utilities/conformance.html">Format and Value Rules</a></li>
 <li class="toctree-l3"><a class="reference internal" href="../../utilities/contextvars.html">Shared Context Variables</a></li>
 <li class="toctree-l3"><a class="reference internal" href="../../utilities/importlib.html">Lazy Imports</a></li>
 <li class="toctree-l3"><a class="reference internal" href="../../utilities/inspect.html">Abstract Classes</a></li>
@@ -408,7 +417,9 @@
 <li class="toctree-l3"><a class="reference internal" href="../../corekit/registry.html">Registry Helpers</a></li>
 <li class="toctree-l3 has-children"><a class="reference internal" href="../../corekit/schema/index.html">Schema Helpers</a><input aria-label="Toggle navigation of Schema Helpers" class="toctree-checkbox" id="toctree-checkbox-20" name="toctree-checkbox-20" role="switch" type="checkbox"/><label for="toctree-checkbox-20"><span class="icon"><svg><use href="#svg-arrow-right"></use></svg></span></label><ul>
 <li class="toctree-l4"><a class="reference internal" href="../../corekit/schema/byteorder.html">Byte-Order Helpers</a></li>
+<li class="toctree-l4"><a class="reference internal" href="../../corekit/schema/declared_length.html">Options Read by Their Length</a></li>
 <li class="toctree-l4"><a class="reference internal" href="../../corekit/schema/domain_name.html">Domain Name Codec</a></li>
+<li class="toctree-l4"><a class="reference internal" href="../../corekit/schema/entries.html">Whole List Entries</a></li>
 <li class="toctree-l4"><a class="reference internal" href="../../corekit/schema/ext_len.html">Extension-Header Length</a></li>
 <li class="toctree-l4"><a class="reference internal" href="../../corekit/schema/ipaddress.html">IP Address Conversion</a></li>
 <li class="toctree-l4"><a class="reference internal" href="../../corekit/schema/jumbogram.html">Jumbo Payload Lookup</a></li>
@@ -455,12 +466,15 @@
 <li class="toctree-l3"><a class="reference internal" href="../../const/dccp.html"><code class="xref py py-class docutils literal notranslate"><span class="pre">DCCP</span></code> Constant Enumerations</a></li>
 <li class="toctree-l3"><a class="reference internal" href="../../const/sctp.html"><code class="xref py py-class docutils literal notranslate"><span class="pre">SCTP</span></code> Constant Enumerations</a></li>
 <li class="toctree-l3"><a class="reference internal" href="../../const/tcp.html"><code class="xref py py-class docutils literal notranslate"><span class="pre">TCP</span></code> Constant Enumerations</a></li>
+<li class="toctree-l3"><a class="reference internal" href="../../const/dhcp.html"><code class="xref py py-class docutils literal notranslate"><span class="pre">DHCP</span></code> Constant Enumerations</a></li>
 <li class="toctree-l3"><a class="reference internal" href="../../const/dns.html"><code class="xref py py-class docutils literal notranslate"><span class="pre">DNS</span></code> Constant Enumerations</a></li>
 <li class="toctree-l3"><a class="reference internal" href="../../const/ftp.html"><code class="xref py py-class docutils literal notranslate"><span class="pre">FTP</span></code> Constant Enumerations</a></li>
 <li class="toctree-l3"><a class="reference internal" href="../../const/http.html"><code class="xref py py-class docutils literal notranslate"><span class="pre">HTTP</span></code> Constant Enumerations</a></li>
 <li class="toctree-l3"><a class="reference internal" href="../../const/ngap.html"><code class="xref py py-class docutils literal notranslate"><span class="pre">NGAP</span></code> Constant Enumerations</a></li>
 <li class="toctree-l3"><a class="reference internal" href="../../const/ospf.html"><code class="xref py py-class docutils literal notranslate"><span class="pre">OSPF</span></code> Constant Enumerations</a></li>
 <li class="toctree-l3"><a class="reference internal" href="../../const/ospfv1.html"><code class="xref py py-class docutils literal notranslate"><span class="pre">OSPFv1</span></code> Constant Enumerations</a></li>
+<li class="toctree-l3"><a class="reference internal" href="../../const/pop3.html"><code class="xref py py-class docutils literal notranslate"><span class="pre">POP3</span></code> Constant Enumerations</a></li>
+<li class="toctree-l3"><a class="reference internal" href="../../const/smtp.html"><code class="xref py py-class docutils literal notranslate"><span class="pre">SMTP</span></code> Constant Enumerations</a></li>
 <li class="toctree-l3"><a class="reference internal" href="../../const/sslv2.html"><code class="xref py py-class docutils literal notranslate"><span class="pre">SSLv2</span></code> Constant Enumerations</a></li>
 <li class="toctree-l3"><a class="reference internal" href="../../const/stp.html"><code class="xref py py-class docutils literal notranslate"><span class="pre">STP</span></code> Constant Enumerations</a></li>
 <li class="toctree-l3"><a class="reference internal" href="../../const/tls.html"><code class="xref py py-class docutils literal notranslate"><span class="pre">SSL</span></code> Constant Enumerations</a></li>
@@ -491,12 +505,15 @@
 <li class="toctree-l3"><a class="reference internal" href="../../vendor/dccp.html"><code class="xref py py-class docutils literal notranslate"><span class="pre">DCCP</span></code> Vendor Crawlers</a></li>
 <li class="toctree-l3"><a class="reference internal" href="../../vendor/sctp.html"><code class="xref py py-class docutils literal notranslate"><span class="pre">SCTP</span></code> Vendor Crawlers</a></li>
 <li class="toctree-l3"><a class="reference internal" href="../../vendor/tcp.html"><code class="xref py py-class docutils literal notranslate"><span class="pre">TCP</span></code> Vendor Crawlers</a></li>
+<li class="toctree-l3"><a class="reference internal" href="../../vendor/dhcp.html"><code class="xref py py-class docutils literal notranslate"><span class="pre">DHCP</span></code> Vendor Crawlers</a></li>
 <li class="toctree-l3"><a class="reference internal" href="../../vendor/dns.html"><code class="xref py py-class docutils literal notranslate"><span class="pre">DNS</span></code> Vendor Crawlers</a></li>
 <li class="toctree-l3"><a class="reference internal" href="../../vendor/ftp.html"><code class="xref py py-class docutils literal notranslate"><span class="pre">FTP</span></code> Vendor Crawlers</a></li>
 <li class="toctree-l3"><a class="reference internal" href="../../vendor/http.html"><code class="xref py py-class docutils literal notranslate"><span class="pre">HTTP</span></code> Vendor Crawler</a></li>
 <li class="toctree-l3"><a class="reference internal" href="../../vendor/ngap.html"><code class="xref py py-class docutils literal notranslate"><span class="pre">NGAP</span></code> Vendor Crawlers</a></li>
 <li class="toctree-l3"><a class="reference internal" href="../../vendor/ospf.html"><code class="xref py py-class docutils literal notranslate"><span class="pre">OSPF</span></code> Vendor Crawlers</a></li>
 <li class="toctree-l3"><a class="reference internal" href="../../vendor/ospfv1.html"><code class="xref py py-class docutils literal notranslate"><span class="pre">OSPFv1</span></code> Vendor Crawlers</a></li>
+<li class="toctree-l3"><a class="reference internal" href="../../vendor/pop3.html"><code class="xref py py-class docutils literal notranslate"><span class="pre">POP3</span></code> Vendor Crawlers</a></li>
+<li class="toctree-l3"><a class="reference internal" href="../../vendor/smtp.html"><code class="xref py py-class docutils literal notranslate"><span class="pre">SMTP</span></code> Vendor Crawlers</a></li>
 <li class="toctree-l3"><a class="reference internal" href="../../vendor/sslv2.html"><code class="xref py py-class docutils literal notranslate"><span class="pre">SSLv2</span></code> Vendor Crawlers</a></li>
 <li class="toctree-l3"><a class="reference internal" href="../../vendor/stp.html"><code class="xref py py-class docutils literal notranslate"><span class="pre">STP</span></code> Vendor Crawlers</a></li>
 <li class="toctree-l3"><a class="reference internal" href="../../vendor/tls.html"><code class="xref py py-class docutils literal notranslate"><span class="pre">SSL</span></code> Vendor Crawlers</a></li>
@@ -513,6 +530,7 @@
 <li class="toctree-l1"><a class="reference internal" href="../../../demo.html">How to …</a></li>
 <li class="toctree-l1"><a class="reference internal" href="../../../glossary.html">Glossary</a></li>
 <li class="toctree-l1 has-children"><a class="reference internal" href="../../../changelog.html">Changelog</a><input aria-label="Toggle navigation of Changelog" class="toctree-checkbox" id="toctree-checkbox-25" name="toctree-checkbox-25" role="switch" type="checkbox"/><label for="toctree-checkbox-25"><span class="icon"><svg><use href="#svg-arrow-right"></use></svg></span></label><ul>
+<li class="toctree-l2"><a class="reference internal" href="../../../changelog/1.10.0.html">1.10.0 – 2026-12-11</a></li>
 <li class="toctree-l2"><a class="reference internal" href="../../../changelog/1.9.1.html">1.9.1 – 2026-11-28</a></li>
 <li class="toctree-l2"><a class="reference internal" href="../../../changelog/1.9.0.html">1.9.0 – 2026-11-28</a></li>
 <li class="toctree-l2"><a class="reference internal" href="../../../changelog/1.8.1.html">1.8.1 – 2026-11-27</a></li>
@@ -580,6 +598,7 @@
 <li class="toctree-l2"><a class="reference internal" href="../../../contributing/conventions/reassembly-integration.html">Reassembly Integration</a></li>
 <li class="toctree-l2"><a class="reference internal" href="../../../contributing/conventions/const-vendor-pairing.html">Const-Vendor Pairing</a></li>
 <li class="toctree-l2"><a class="reference internal" href="../../../contributing/conventions/public-signatures.html">Public Signatures</a></li>
+<li class="toctree-l2"><a class="reference internal" href="../../../contributing/conventions/rfc-conformance.html">RFC Conformance</a></li>
 </ul>
 </li>
 <li class="toctree-l1"><a class="reference internal" href="../../../contributing/releasing.html">Release Process</a></li>
@@ -650,6 +669,7 @@ records, based on the algorithms described in <span class="target" id="index-0">
 <li class="toctree-l2"><a class="reference internal" href="ip/ipv4.html">IPv4 Datagram Reassembly</a></li>
 <li class="toctree-l2"><a class="reference internal" href="ip/ipv6.html">IPv6 Datagram Reassembly</a></li>
 <li class="toctree-l2"><a class="reference internal" href="ip/index.html#algorithm">Algorithm</a></li>
+<li class="toctree-l2"><a class="reference internal" href="ip/index.html#mimic-mode">Mimic Mode</a></li>
 </ul>
 </li>
 <li class="toctree-l1"><a class="reference internal" href="tcp.html">TCP Datagram Reassembly</a><ul>
@@ -805,13 +825,15 @@ the built-ins in the order given.</p>
     subgraph trig [&quot;What submits a buffer&quot;]
         direction TB
         T1[&quot;IP: every octet received&lt;br/&gt;TCP, TLS: a FIN and every octet below it&quot;]
-        T2[&quot;a session torn down: a TCP RST,&lt;br/&gt;a TCP SYN on a buffered 4-tuple,&lt;br/&gt;an unfragmented IPv4 datagram reusing the BUFID&quot;]
+        T2[&quot;a session torn down: a TCP RST,&lt;br/&gt;a TCP SYN on a buffered 4-tuple,&lt;br/&gt;a whole IPv4 datagram, DF clear,&lt;br/&gt;reusing the BUFID&quot;]
         T3[&quot;a TCP segment farther than TCP\_GAP\_LIMIT&lt;br/&gt;from its buffer: the stream splits&quot;]
         T4[&quot;a DTLS fragment whose length or type disagrees&lt;br/&gt;with the message held under its message\_seq&quot;]
-        T5[&quot;an IPv6 fragment overlapping another,&lt;br/&gt;not an exact duplicate: overlap=True&quot;]
+        T5[&quot;an IPv6 fragment, unless mimicking Wireshark,&lt;br/&gt;overlapping another, not an exact duplicate:&lt;br/&gt;overlap=True&quot;]
+        T9[&quot;an IPv6 fragment, unless mimicking Wireshark&lt;br/&gt;or Scapy, ending the datagram before octets&lt;br/&gt;received for it: overlap=True&quot;]
+        T8[&quot;mimicking Scapy, an IPv4 fragment with MF clear&lt;br/&gt;whose datagram's fragments leave a gap&lt;br/&gt;or an overlap: overlap=True&quot;]
         T6[&quot;Reassembly.expire, as the Extractor advances&lt;br/&gt;every reassembler to each frame's timestamp:&lt;br/&gt;the timeout passed since a buffer's&lt;br/&gt;first fragment, expired=True&quot;]
         T7[&quot;.datagram or fetch() read outside a callback&lt;br/&gt;while buffers are outstanding&quot;]
-        T1 ~~~ T2 ~~~ T3 ~~~ T4 ~~~ T5 ~~~ T6 ~~~ T7
+        T1 ~~~ T2 ~~~ T3 ~~~ T4 ~~~ T5 ~~~ T9 ~~~ T8 ~~~ T6 ~~~ T7
     end
     T1D[&quot;DTLS, SCTP: a message whole&lt;br/&gt;TLS: a record whole at the boundary&quot;]
     SUB[&quot;submit(buffer)&quot;]
@@ -899,8 +921,8 @@ backwards.</p>
 <span class="sig-name descname"><span class="pre">PARTIAL</span></span><span class="property"><span class="w"> </span><span class="p"><span class="pre">=</span></span><span class="w"> </span><span class="pre">'partial'</span></span><a class="headerlink" href="#pcapkit.foundation.reassembly.data.Completion.PARTIAL" title="Link to this definition">¶</a></dt>
 <dd><p>Fragments were still outstanding when the buffer was flushed – at the end
 of the capture, or when the session was torn down (a TCP RST, a TCP SYN on
-a 4-tuple already buffered, or an IPv4 datagram whose identifier was
-reused by an unfragmented packet).
+a 4-tuple already buffered, or a whole IPv4 datagram with <strong>DF</strong> clear
+reusing a buffered BUFID).
 The missing octets may simply not have been captured.</p>
 </dd></dl>
 
@@ -918,11 +940,17 @@ discarded, so no further fragment will ever be added to this datagram.</p>
 <dl class="py attribute">
 <dt class="sig sig-object py" id="pcapkit.foundation.reassembly.data.Completion.OVERLAP">
 <span class="sig-name descname"><span class="pre">OVERLAP</span></span><span class="property"><span class="w"> </span><span class="p"><span class="pre">=</span></span><span class="w"> </span><span class="pre">'overlap'</span></span><a class="headerlink" href="#pcapkit.foundation.reassembly.data.Completion.OVERLAP" title="Link to this definition">¶</a></dt>
-<dd><p>Reassembly was <strong>abandoned</strong> because a fragment overlapped another of the
-same datagram without being an exact duplicate of it, which
-<span class="target" id="index-9"></span><a class="rfc reference external" href="https://datatracker.ietf.org/doc/html/rfc8200.html#section-4.5"><strong>RFC 8200 Section 4.5</strong></a> discards an IPv6 datagram for. The overlapping
-fragment’s octets are not in the payload; <code class="docutils literal notranslate"><span class="pre">conflict</span></code> still lists where
-they disagreed with the octets kept.</p>
+<dd><p>Reassembly was <strong>abandoned</strong> because a fragment did not fit the others of
+its IPv6 datagram, which <span class="target" id="index-9"></span><a class="rfc reference external" href="https://datatracker.ietf.org/doc/html/rfc8200.html#section-4.5"><strong>RFC 8200 Section 4.5</strong></a> discards it for: it
+overlapped one without being an exact duplicate of it, or it would have
+ended the datagram before octets received for it (<a class="extlink-issue reference external" href="https://github.com/JarryShaw/PyPCAPKit/issues/3275">#3275</a>).
+<code class="docutils literal notranslate"><span class="pre">'wireshark'</span></code> (<a class="reference internal" href="../../utilities/config.html#pcapkit.utilities.config.MIMIC" title="pcapkit.utilities.config.MIMIC"><code class="xref py py-data docutils literal notranslate"><span class="pre">MIMIC</span></code></a>) abandons none
+(<a class="extlink-issue reference external" href="https://github.com/JarryShaw/PyPCAPKit/issues/3227">#3227</a>). <code class="docutils literal notranslate"><span class="pre">'scapy'</span></code> abandons an IPv6 datagram on an overlap, as
+unset does (<a class="extlink-issue reference external" href="https://github.com/JarryShaw/PyPCAPKit/issues/3316">#3316</a>), but not on one ending early; it abandons an
+IPv4 datagram at a fragment with <strong>MF</strong> clear when its fragments do not
+line up, as Scapy’s <code class="docutils literal notranslate"><span class="pre">_defrag_ip_pkt</span></code> drops the buffer there
+(<a class="extlink-issue reference external" href="https://github.com/JarryShaw/PyPCAPKit/issues/3306">#3306</a>). The abandoning fragment’s octets are not in the payload;
+<code class="docutils literal notranslate"><span class="pre">conflict</span></code> still lists where they disagreed with the octets kept.</p>
 <div class="versionadded">
 <p><span class="versionmodified added">Added in version 1.6.0.</span></p>
 </div>
@@ -961,20 +989,14 @@ the datagram just reassembled. Nothing about postponing it is specific to any
 one reassembler, which is why this lives beside
 <a class="reference internal" href="#pcapkit.foundation.reassembly.data.ReassemblyData" title="pcapkit.foundation.reassembly.data.ReassemblyData"><code class="xref py py-class docutils literal notranslate"><span class="pre">ReassemblyData</span></code></a> rather than in
 any one protocol’s data module.</p>
-<p>IP reassembly is the case that made it necessary. IPv4 reassembly submits a
-datagram for <em>every</em> frame whose <strong>DF</strong> flag is clear – not only the
-fragmented ones, since an unfragmented frame still reaches
-<a class="reference internal" href="ip/ip.html#pcapkit.foundation.reassembly.ip.reassembly.IP.reassembly" title="pcapkit.foundation.reassembly.ip.reassembly.IP.reassembly"><code class="xref py py-meth docutils literal notranslate"><span class="pre">IP.reassembly</span></code></a> and is
-submitted there as a trivially complete datagram – so an eager parse would
-re-parse captures holding no fragments at all: <code class="file docutils literal notranslate"><span class="pre">http.pcap</span></code> has 1117
-IPv4 frames, none of them fragmented, and the eager parse measured 86% of the
-cost of IP reassembly over it.</p>
-<p>TCP reassembly defers its <code class="docutils literal notranslate"><span class="pre">packet</span></code> as well
-(<a class="reference internal" href="tcp.html#pcapkit.foundation.reassembly.tcp.reassembly.TCP.submit" title="pcapkit.foundation.reassembly.tcp.reassembly.TCP.submit"><code class="xref py py-meth docutils literal notranslate"><span class="pre">TCP.submit</span></code></a>), at a far
-smaller saving, being FIN/RST-driven rather than per-frame – 222 submits per
-<code class="file docutils literal notranslate"><span class="pre">http.pcap</span></code> pass against 1117. DTLS reassembly defers its own for
-parity with IP and TCP rather than for a saving, since a handshake message
-reaches it only once fragmented (<a class="extlink-issue reference external" href="https://github.com/JarryShaw/PyPCAPKit/issues/2531">#2531</a>).</p>
+<p>Every reassembler defers it, so a caller that never reads <code class="docutils literal notranslate"><span class="pre">packet</span></code> never
+pays for that parse. TCP reassembly
+(<a class="reference internal" href="tcp.html#pcapkit.foundation.reassembly.tcp.reassembly.TCP.submit" title="pcapkit.foundation.reassembly.tcp.reassembly.TCP.submit"><code class="xref py py-meth docutils literal notranslate"><span class="pre">TCP.submit</span></code></a>)
+submits a datagram for each stream a FIN or RST closes, 222 per
+<code class="file docutils literal notranslate"><span class="pre">http.pcap</span></code> pass, and IP reassembly one for each fragmented datagram
+(<a class="extlink-issue reference external" href="https://github.com/JarryShaw/PyPCAPKit/issues/2961">#2961</a>). DTLS reassembly defers its own for parity with IP and TCP
+rather than for a saving, since a handshake message reaches it only once
+fragmented (<a class="extlink-issue reference external" href="https://github.com/JarryShaw/PyPCAPKit/issues/2531">#2531</a>).</p>
 <p>Holding the call here defers it to the first read of
 <a class="reference internal" href="ip/ip.html#pcapkit.foundation.reassembly.ip.data.Datagram.packet" title="pcapkit.foundation.reassembly.ip.data.Datagram.packet"><code class="xref py py-attr docutils literal notranslate"><span class="pre">Datagram.packet</span></code></a>,
 where <a class="reference internal" href="../../corekit/packet.html#pcapkit.corekit.packet.DeferredPacket" title="pcapkit.corekit.packet.DeferredPacket"><code class="xref py py-class docutils literal notranslate"><span class="pre">DeferredPacket</span></code></a> runs it, so a caller that
@@ -1186,7 +1208,7 @@ pickled (<a class="extlink-issue reference external" href="https://github.com/Ja
       
     </aside>
   </div>
-</div><script src="../../../_static/documentation_options.js?v=95d4f781"></script>
+</div><script src="../../../_static/documentation_options.js?v=8324f129"></script>
     <script src="../../../_static/doctools.js?v=fd6eb6e6"></script>
     <script src="../../../_static/sphinx_highlight.js?v=6ffebe34"></script>
     <script src="../../../_static/scripts/furo.js?v=46bd48cc"></script>

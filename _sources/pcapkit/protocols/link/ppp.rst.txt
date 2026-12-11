@@ -25,7 +25,11 @@ which implements the extractor for the Point-to-Point Protocol
 The Address and Control fields are read where the frame opens with ``0xFF 0x03``,
 and the Protocol field is one octet where its first octet is odd. LCP, IPCP,
 IPv6CP, PAP and CHAP packets are read at header level, as
-``ppp.control_packet``.
+``ppp.control_packet``. One whose Length is below its fixed fields, which it
+counts, is read with empty data and warned of, and refused on construction
+(:issue:`3235`). LCP discards such a packet (:rfc:`1661#section-5`), as IPCP and
+IPv6CP do, sharing its format (:rfc:`1332#section-2`, :rfc:`5072#section-3`), and
+PAP and CHAP count the same fields (:rfc:`1334#section-2.2`, :rfc:`1994#section-4`).
 
 .. versionadded:: 1.7.0
 

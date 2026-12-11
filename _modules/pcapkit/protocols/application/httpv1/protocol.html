@@ -195,11 +195,11 @@
   <span class="sidebar-brand-text">PyPCAPKit</span>
   
 </a><nav class="sidebar-versions" aria-label="Documentation versions">
-  <p>Version <strong>1.9.1.post1 (stable)</strong></p>
+  <p>Version <strong>1.10.0 (stable)</strong></p>
   <ul>
     <li><span aria-current="page">stable</span></li>
     <li><a href="https://pypcapkit.jarryshaw.me/en/latest/_modules/pcapkit/protocols/application/httpv1/protocol.html">latest (develop)</a></li>
-    <li><a href="https://pypcapkit.jarryshaw.me/en/v1.9.1.post1/_modules/pcapkit/protocols/application/httpv1/protocol.html">v1.9.1.post1</a></li>
+    <li><a href="https://pypcapkit.jarryshaw.me/en/v1.10.0/_modules/pcapkit/protocols/application/httpv1/protocol.html">v1.10.0</a></li>
     <li><a href="../../../../../changelog.html">all releases</a></li>
   </ul>
   <p class="sidebar-versions-note">latest and each release are on Read the Docs</p>
@@ -251,6 +251,8 @@
 <li class="toctree-l3 has-children"><a class="reference internal" href="../../../../../pcapkit/foundation/traceflow/index.html">Flow Tracing</a><input aria-label="Toggle navigation of Flow Tracing" class="toctree-checkbox" id="toctree-checkbox-8" name="toctree-checkbox-8" role="switch" type="checkbox"/><label for="toctree-checkbox-8"><span class="icon"><svg><use href="#svg-arrow-right"></use></svg></span></label><ul>
 <li class="toctree-l4"><a class="reference internal" href="../../../../../pcapkit/foundation/traceflow/traceflow.html">Flow Tracing Base Class</a></li>
 <li class="toctree-l4"><a class="reference internal" href="../../../../../pcapkit/foundation/traceflow/tcp.html">Follow TCP Stream</a></li>
+<li class="toctree-l4"><a class="reference internal" href="../../../../../pcapkit/foundation/traceflow/udp.html">Follow UDP Streams</a></li>
+<li class="toctree-l4"><a class="reference internal" href="../../../../../pcapkit/foundation/traceflow/ip.html">Follow IP Conversations</a></li>
 </ul>
 </li>
 <li class="toctree-l3"><a class="reference internal" href="../../../../../pcapkit/foundation/registry.html">Registry Management</a></li>
@@ -319,6 +321,9 @@
 </li>
 <li class="toctree-l3 has-children"><a class="reference internal" href="../../../../../pcapkit/protocols/application/index.html">Application Layer</a><input aria-label="Toggle navigation of Application Layer" class="toctree-checkbox" id="toctree-checkbox-13" name="toctree-checkbox-13" role="switch" type="checkbox"/><label for="toctree-checkbox-13"><span class="icon"><svg><use href="#svg-arrow-right"></use></svg></span></label><ul>
 <li class="toctree-l4"><a class="reference internal" href="../../../../../pcapkit/protocols/application/application.html">Application Layer Base Protocol</a></li>
+<li class="toctree-l4"><a class="reference internal" href="../../../../../pcapkit/protocols/application/dhcp.html">DHCP - Dynamic Host Configuration Protocol</a></li>
+<li class="toctree-l4"><a class="reference internal" href="../../../../../pcapkit/protocols/application/bootp.html">BOOTP - Bootstrap Protocol</a></li>
+<li class="toctree-l4"><a class="reference internal" href="../../../../../pcapkit/protocols/application/dhcpv4.html">DHCPv4 - Dynamic Host Configuration Protocol</a></li>
 <li class="toctree-l4"><a class="reference internal" href="../../../../../pcapkit/protocols/application/dns.html">DNS - Domain Name System</a></li>
 <li class="toctree-l4"><a class="reference internal" href="../../../../../pcapkit/protocols/application/http.html">HTTP - Hypertext Transfer Protocol</a></li>
 <li class="toctree-l4"><a class="reference internal" href="../../../../../pcapkit/protocols/application/httpv1.html">HTTP/1.* - Hypertext Transfer Protocol</a></li>
@@ -330,8 +335,10 @@
 <li class="toctree-l4"><a class="reference internal" href="../../../../../pcapkit/protocols/application/ospfv1.html">OSPFv1 - Open Shortest Path First Version 1</a></li>
 <li class="toctree-l4"><a class="reference internal" href="../../../../../pcapkit/protocols/application/ospfv2.html">OSPFv2 - Open Shortest Path First Version 2</a></li>
 <li class="toctree-l4"><a class="reference internal" href="../../../../../pcapkit/protocols/application/ospfv3.html">OSPFv3 - Open Shortest Path First Version 3</a></li>
+<li class="toctree-l4"><a class="reference internal" href="../../../../../pcapkit/protocols/application/pop3.html">POP3 - Post Office Protocol - Version 3</a></li>
 <li class="toctree-l4"><a class="reference internal" href="../../../../../pcapkit/protocols/application/rarp.html">RARP - Reverse Address Resolution Protocol</a></li>
 <li class="toctree-l4"><a class="reference internal" href="../../../../../pcapkit/protocols/application/drarp.html">DRARP - Dynamic Reverse Address Resolution Protocol</a></li>
+<li class="toctree-l4"><a class="reference internal" href="../../../../../pcapkit/protocols/application/smtp.html">SMTP - Simple Mail Transfer Protocol</a></li>
 <li class="toctree-l4"><a class="reference internal" href="../../../../../pcapkit/protocols/application/ssl.html">SSL - Secure Sockets Layer</a></li>
 <li class="toctree-l4"><a class="reference internal" href="../../../../../pcapkit/protocols/application/sslv2.html">SSLv2 - Secure Sockets Layer Version 2</a></li>
 <li class="toctree-l4"><a class="reference internal" href="../../../../../pcapkit/protocols/application/tls.html">TLS/SSL - Transport Layer Security</a></li>
@@ -361,7 +368,9 @@
 <li class="toctree-l3"><a class="reference internal" href="../../../../../pcapkit/utilities/chardet.html">Character Set Detection</a></li>
 <li class="toctree-l3"><a class="reference internal" href="../../../../../pcapkit/utilities/datetime.html">Timestamp Conversion</a></li>
 <li class="toctree-l3"><a class="reference internal" href="../../../../../pcapkit/utilities/seqnum.html">Sequence Number Arithmetic</a></li>
+<li class="toctree-l3"><a class="reference internal" href="../../../../../pcapkit/utilities/lines.html">Text Protocol Lines</a></li>
 <li class="toctree-l3"><a class="reference internal" href="../../../../../pcapkit/utilities/pickle.html">Pickle Reductions</a></li>
+<li class="toctree-l3"><a class="reference internal" href="../../../../../pcapkit/utilities/conformance.html">Format and Value Rules</a></li>
 <li class="toctree-l3"><a class="reference internal" href="../../../../../pcapkit/utilities/contextvars.html">Shared Context Variables</a></li>
 <li class="toctree-l3"><a class="reference internal" href="../../../../../pcapkit/utilities/importlib.html">Lazy Imports</a></li>
 <li class="toctree-l3"><a class="reference internal" href="../../../../../pcapkit/utilities/inspect.html">Abstract Classes</a></li>
@@ -401,7 +410,9 @@
 <li class="toctree-l3"><a class="reference internal" href="../../../../../pcapkit/corekit/registry.html">Registry Helpers</a></li>
 <li class="toctree-l3 has-children"><a class="reference internal" href="../../../../../pcapkit/corekit/schema/index.html">Schema Helpers</a><input aria-label="Toggle navigation of Schema Helpers" class="toctree-checkbox" id="toctree-checkbox-20" name="toctree-checkbox-20" role="switch" type="checkbox"/><label for="toctree-checkbox-20"><span class="icon"><svg><use href="#svg-arrow-right"></use></svg></span></label><ul>
 <li class="toctree-l4"><a class="reference internal" href="../../../../../pcapkit/corekit/schema/byteorder.html">Byte-Order Helpers</a></li>
+<li class="toctree-l4"><a class="reference internal" href="../../../../../pcapkit/corekit/schema/declared_length.html">Options Read by Their Length</a></li>
 <li class="toctree-l4"><a class="reference internal" href="../../../../../pcapkit/corekit/schema/domain_name.html">Domain Name Codec</a></li>
+<li class="toctree-l4"><a class="reference internal" href="../../../../../pcapkit/corekit/schema/entries.html">Whole List Entries</a></li>
 <li class="toctree-l4"><a class="reference internal" href="../../../../../pcapkit/corekit/schema/ext_len.html">Extension-Header Length</a></li>
 <li class="toctree-l4"><a class="reference internal" href="../../../../../pcapkit/corekit/schema/ipaddress.html">IP Address Conversion</a></li>
 <li class="toctree-l4"><a class="reference internal" href="../../../../../pcapkit/corekit/schema/jumbogram.html">Jumbo Payload Lookup</a></li>
@@ -448,12 +459,15 @@
 <li class="toctree-l3"><a class="reference internal" href="../../../../../pcapkit/const/dccp.html"><code class="xref py py-class docutils literal notranslate"><span class="pre">DCCP</span></code> Constant Enumerations</a></li>
 <li class="toctree-l3"><a class="reference internal" href="../../../../../pcapkit/const/sctp.html"><code class="xref py py-class docutils literal notranslate"><span class="pre">SCTP</span></code> Constant Enumerations</a></li>
 <li class="toctree-l3"><a class="reference internal" href="../../../../../pcapkit/const/tcp.html"><code class="xref py py-class docutils literal notranslate"><span class="pre">TCP</span></code> Constant Enumerations</a></li>
+<li class="toctree-l3"><a class="reference internal" href="../../../../../pcapkit/const/dhcp.html"><code class="xref py py-class docutils literal notranslate"><span class="pre">DHCP</span></code> Constant Enumerations</a></li>
 <li class="toctree-l3"><a class="reference internal" href="../../../../../pcapkit/const/dns.html"><code class="xref py py-class docutils literal notranslate"><span class="pre">DNS</span></code> Constant Enumerations</a></li>
 <li class="toctree-l3"><a class="reference internal" href="../../../../../pcapkit/const/ftp.html"><code class="xref py py-class docutils literal notranslate"><span class="pre">FTP</span></code> Constant Enumerations</a></li>
 <li class="toctree-l3"><a class="reference internal" href="../../../../../pcapkit/const/http.html"><code class="xref py py-class docutils literal notranslate"><span class="pre">HTTP</span></code> Constant Enumerations</a></li>
 <li class="toctree-l3"><a class="reference internal" href="../../../../../pcapkit/const/ngap.html"><code class="xref py py-class docutils literal notranslate"><span class="pre">NGAP</span></code> Constant Enumerations</a></li>
 <li class="toctree-l3"><a class="reference internal" href="../../../../../pcapkit/const/ospf.html"><code class="xref py py-class docutils literal notranslate"><span class="pre">OSPF</span></code> Constant Enumerations</a></li>
 <li class="toctree-l3"><a class="reference internal" href="../../../../../pcapkit/const/ospfv1.html"><code class="xref py py-class docutils literal notranslate"><span class="pre">OSPFv1</span></code> Constant Enumerations</a></li>
+<li class="toctree-l3"><a class="reference internal" href="../../../../../pcapkit/const/pop3.html"><code class="xref py py-class docutils literal notranslate"><span class="pre">POP3</span></code> Constant Enumerations</a></li>
+<li class="toctree-l3"><a class="reference internal" href="../../../../../pcapkit/const/smtp.html"><code class="xref py py-class docutils literal notranslate"><span class="pre">SMTP</span></code> Constant Enumerations</a></li>
 <li class="toctree-l3"><a class="reference internal" href="../../../../../pcapkit/const/sslv2.html"><code class="xref py py-class docutils literal notranslate"><span class="pre">SSLv2</span></code> Constant Enumerations</a></li>
 <li class="toctree-l3"><a class="reference internal" href="../../../../../pcapkit/const/stp.html"><code class="xref py py-class docutils literal notranslate"><span class="pre">STP</span></code> Constant Enumerations</a></li>
 <li class="toctree-l3"><a class="reference internal" href="../../../../../pcapkit/const/tls.html"><code class="xref py py-class docutils literal notranslate"><span class="pre">SSL</span></code> Constant Enumerations</a></li>
@@ -484,12 +498,15 @@
 <li class="toctree-l3"><a class="reference internal" href="../../../../../pcapkit/vendor/dccp.html"><code class="xref py py-class docutils literal notranslate"><span class="pre">DCCP</span></code> Vendor Crawlers</a></li>
 <li class="toctree-l3"><a class="reference internal" href="../../../../../pcapkit/vendor/sctp.html"><code class="xref py py-class docutils literal notranslate"><span class="pre">SCTP</span></code> Vendor Crawlers</a></li>
 <li class="toctree-l3"><a class="reference internal" href="../../../../../pcapkit/vendor/tcp.html"><code class="xref py py-class docutils literal notranslate"><span class="pre">TCP</span></code> Vendor Crawlers</a></li>
+<li class="toctree-l3"><a class="reference internal" href="../../../../../pcapkit/vendor/dhcp.html"><code class="xref py py-class docutils literal notranslate"><span class="pre">DHCP</span></code> Vendor Crawlers</a></li>
 <li class="toctree-l3"><a class="reference internal" href="../../../../../pcapkit/vendor/dns.html"><code class="xref py py-class docutils literal notranslate"><span class="pre">DNS</span></code> Vendor Crawlers</a></li>
 <li class="toctree-l3"><a class="reference internal" href="../../../../../pcapkit/vendor/ftp.html"><code class="xref py py-class docutils literal notranslate"><span class="pre">FTP</span></code> Vendor Crawlers</a></li>
 <li class="toctree-l3"><a class="reference internal" href="../../../../../pcapkit/vendor/http.html"><code class="xref py py-class docutils literal notranslate"><span class="pre">HTTP</span></code> Vendor Crawler</a></li>
 <li class="toctree-l3"><a class="reference internal" href="../../../../../pcapkit/vendor/ngap.html"><code class="xref py py-class docutils literal notranslate"><span class="pre">NGAP</span></code> Vendor Crawlers</a></li>
 <li class="toctree-l3"><a class="reference internal" href="../../../../../pcapkit/vendor/ospf.html"><code class="xref py py-class docutils literal notranslate"><span class="pre">OSPF</span></code> Vendor Crawlers</a></li>
 <li class="toctree-l3"><a class="reference internal" href="../../../../../pcapkit/vendor/ospfv1.html"><code class="xref py py-class docutils literal notranslate"><span class="pre">OSPFv1</span></code> Vendor Crawlers</a></li>
+<li class="toctree-l3"><a class="reference internal" href="../../../../../pcapkit/vendor/pop3.html"><code class="xref py py-class docutils literal notranslate"><span class="pre">POP3</span></code> Vendor Crawlers</a></li>
+<li class="toctree-l3"><a class="reference internal" href="../../../../../pcapkit/vendor/smtp.html"><code class="xref py py-class docutils literal notranslate"><span class="pre">SMTP</span></code> Vendor Crawlers</a></li>
 <li class="toctree-l3"><a class="reference internal" href="../../../../../pcapkit/vendor/sslv2.html"><code class="xref py py-class docutils literal notranslate"><span class="pre">SSLv2</span></code> Vendor Crawlers</a></li>
 <li class="toctree-l3"><a class="reference internal" href="../../../../../pcapkit/vendor/stp.html"><code class="xref py py-class docutils literal notranslate"><span class="pre">STP</span></code> Vendor Crawlers</a></li>
 <li class="toctree-l3"><a class="reference internal" href="../../../../../pcapkit/vendor/tls.html"><code class="xref py py-class docutils literal notranslate"><span class="pre">SSL</span></code> Vendor Crawlers</a></li>
@@ -506,6 +523,7 @@
 <li class="toctree-l1"><a class="reference internal" href="../../../../../demo.html">How to …</a></li>
 <li class="toctree-l1"><a class="reference internal" href="../../../../../glossary.html">Glossary</a></li>
 <li class="toctree-l1 has-children"><a class="reference internal" href="../../../../../changelog.html">Changelog</a><input aria-label="Toggle navigation of Changelog" class="toctree-checkbox" id="toctree-checkbox-25" name="toctree-checkbox-25" role="switch" type="checkbox"/><label for="toctree-checkbox-25"><span class="icon"><svg><use href="#svg-arrow-right"></use></svg></span></label><ul>
+<li class="toctree-l2"><a class="reference internal" href="../../../../../changelog/1.10.0.html">1.10.0 – 2026-12-11</a></li>
 <li class="toctree-l2"><a class="reference internal" href="../../../../../changelog/1.9.1.html">1.9.1 – 2026-11-28</a></li>
 <li class="toctree-l2"><a class="reference internal" href="../../../../../changelog/1.9.0.html">1.9.0 – 2026-11-28</a></li>
 <li class="toctree-l2"><a class="reference internal" href="../../../../../changelog/1.8.1.html">1.8.1 – 2026-11-27</a></li>
@@ -573,6 +591,7 @@
 <li class="toctree-l2"><a class="reference internal" href="../../../../../contributing/conventions/reassembly-integration.html">Reassembly Integration</a></li>
 <li class="toctree-l2"><a class="reference internal" href="../../../../../contributing/conventions/const-vendor-pairing.html">Const-Vendor Pairing</a></li>
 <li class="toctree-l2"><a class="reference internal" href="../../../../../contributing/conventions/public-signatures.html">Public Signatures</a></li>
+<li class="toctree-l2"><a class="reference internal" href="../../../../../contributing/conventions/rfc-conformance.html">RFC Conformance</a></li>
 </ul>
 </li>
 <li class="toctree-l1"><a class="reference internal" href="../../../../../contributing/releasing.html">Release Process</a></li>
@@ -655,14 +674,14 @@
 
 <span class="sd">"""</span>
 <span class="kn">import</span><span class="w"> </span><span class="nn">re</span>
-<span class="kn">from</span><span class="w"> </span><span class="nn">typing</span><span class="w"> </span><span class="kn">import</span> <span class="n">TYPE_CHECKING</span>
+<span class="kn">from</span><span class="w"> </span><span class="nn">typing</span><span class="w"> </span><span class="kn">import</span> <span class="n">TYPE_CHECKING</span><span class="p">,</span> <span class="n">cast</span>
 
 <span class="kn">from</span><span class="w"> </span><span class="nn">pcapkit.const.http.method</span><span class="w"> </span><span class="kn">import</span> <span class="n">Method</span> <span class="k">as</span> <span class="n">Enum_Method</span>
 <span class="kn">from</span><span class="w"> </span><span class="nn">pcapkit.const.http.status_code</span><span class="w"> </span><span class="kn">import</span> <span class="n">StatusCode</span> <span class="k">as</span> <span class="n">Enum_StatusCode</span>
 <span class="kn">from</span><span class="w"> </span><span class="nn">pcapkit.corekit.enum</span><span class="w"> </span><span class="kn">import</span> <span class="n">EnumLookup</span>
 <span class="kn">from</span><span class="w"> </span><span class="nn">pcapkit.corekit.multidict</span><span class="w"> </span><span class="kn">import</span> <span class="n">OrderedMultiDict</span>
 <span class="kn">from</span><span class="w"> </span><span class="nn">pcapkit.protocols.application.http.const</span><span class="w"> </span><span class="kn">import</span> <span class="p">(</span><span class="n">_HTTP2_PREFACE_HEADER</span><span class="p">,</span> <span class="n">_RE_METHOD</span><span class="p">,</span> <span class="n">_RE_STATUS</span><span class="p">,</span>
-                                                      <span class="n">_RE_VERSION</span><span class="p">)</span>
+                                                      <span class="n">_RE_TOKEN</span><span class="p">,</span> <span class="n">_RE_VERSION</span><span class="p">,</span> <span class="n">_RE_WIRESHARK_TOKEN</span><span class="p">)</span>
 <span class="kn">from</span><span class="w"> </span><span class="nn">pcapkit.protocols.application.http.protocol</span><span class="w"> </span><span class="kn">import</span> <span class="n">HTTP</span> <span class="k">as</span> <span class="n">HTTPBase</span>
 <span class="kn">from</span><span class="w"> </span><span class="nn">pcapkit.protocols.application.httpv1.data</span><span class="w"> </span><span class="kn">import</span> <span class="n">HTTPv1</span> <span class="k">as</span> <span class="n">Data_HTTP</span>
 <span class="kn">from</span><span class="w"> </span><span class="nn">pcapkit.protocols.application.httpv1.data</span><span class="w"> </span><span class="kn">import</span> <span class="n">RequestHeader</span> <span class="k">as</span> <span class="n">Data_RequestHeader</span>
@@ -683,6 +702,75 @@
 
 <span class="c1"># NOTE: The start-line patterns and ``_HTTP2_PREFACE_HEADER`` come from</span>
 <span class="c1"># ``http.py``, so ``test_start_line`` there and this parser agree.</span>
+
+
+<span class="k">def</span><span class="w"> </span><span class="nf">_wireshark_leading</span><span class="p">(</span><span class="n">line</span><span class="p">:</span> <span class="s1">'bytes'</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="s1">'Optional[Literal["accept"]]'</span><span class="p">:</span>
+<span class="w">    </span><span class="sd">"""What Wireshark does with a whitespace-led line after the start line.</span>
+
+<span class="sd">    Args:</span>
+<span class="sd">        line: The line, CRLF excluded.</span>
+
+<span class="sd">    Returns:</span>
+<span class="sd">        :data:`None` for one with a colon, whose name ``process_header`` reports as</span>
+<span class="sd">        ``ei_http_bad_header_name``, as the RFC has it, and ``'accept'`` for one with</span>
+<span class="sd">        none, at which ``dissect_http_message`` ends the field section silently</span>
+<span class="sd">        (:file:`dissectors/packet-http.c`).</span>
+
+<span class="sd">    """</span>
+    <span class="k">return</span> <span class="kc">None</span> <span class="k">if</span> <span class="sa">b</span><span class="s1">':'</span> <span class="ow">in</span> <span class="n">line</span><span class="o">.</span><span class="n">split</span><span class="p">(</span><span class="sa">b</span><span class="s1">'</span><span class="se">\r\n</span><span class="s1">'</span><span class="p">,</span> <span class="mi">1</span><span class="p">)[</span><span class="mi">0</span><span class="p">]</span> <span class="k">else</span> <span class="s1">'accept'</span>
+
+
+<span class="k">def</span><span class="w"> </span><span class="nf">_wireshark_name</span><span class="p">(</span><span class="n">line</span><span class="p">:</span> <span class="s1">'bytes'</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="s1">'Optional[Literal["accept"]]'</span><span class="p">:</span>
+<span class="w">    </span><span class="sd">"""What Wireshark does with a field line whose name is no token.</span>
+
+<span class="sd">    Args:</span>
+<span class="sd">        line: The field line, CRLF excluded.</span>
+
+<span class="sd">    Returns:</span>
+<span class="sd">        ``'accept'`` for a name ``valid_header_name`` accepts, and :data:`None` for</span>
+<span class="sd">        one it reports as ``ei_http_bad_header_name`` (:file:`dissectors/packet-http.c`).</span>
+
+<span class="sd">    """</span>
+    <span class="k">return</span> <span class="s1">'accept'</span> <span class="k">if</span> <span class="n">_RE_WIRESHARK_TOKEN</span><span class="o">.</span><span class="n">match</span><span class="p">(</span><span class="n">line</span><span class="o">.</span><span class="n">split</span><span class="p">(</span><span class="sa">b</span><span class="s1">':'</span><span class="p">,</span> <span class="mi">1</span><span class="p">)[</span><span class="mi">0</span><span class="p">])</span> <span class="k">else</span> <span class="kc">None</span>
+
+
+<span class="k">def</span><span class="w"> </span><span class="nf">_wireshark_value</span><span class="p">(</span><span class="n">line</span><span class="p">:</span> <span class="s1">'bytes'</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="s1">'Optional[Literal["accept"]]'</span><span class="p">:</span>
+<span class="w">    </span><span class="sd">"""What Wireshark does with a field line whose value holds a CR, LF or NUL.</span>
+
+<span class="sd">    Args:</span>
+<span class="sd">        line: The field line, CRLF excluded.</span>
+
+<span class="sd">    Returns:</span>
+<span class="sd">        :data:`None` for a NUL before any CR or LF, which</span>
+<span class="sd">        ``detect_trailing_stray_characters`` reports as</span>
+<span class="sd">        ``ei_string_trailing_characters`` in the line ``process_header`` adds, and</span>
+<span class="sd">        ``'accept'`` otherwise, as ``tvb_find_line_end`` ends the line silently at a CR</span>
+<span class="sd">        or LF (:file:`dissectors/packet-http.c`, :file:`proto.c`, :file:`tvbuff.c`).</span>
+
+<span class="sd">    """</span>
+    <span class="n">head</span> <span class="o">=</span> <span class="n">re</span><span class="o">.</span><span class="n">split</span><span class="p">(</span><span class="sa">rb</span><span class="s1">'[\r\n]'</span><span class="p">,</span> <span class="n">line</span><span class="p">,</span> <span class="n">maxsplit</span><span class="o">=</span><span class="mi">1</span><span class="p">)[</span><span class="mi">0</span><span class="p">]</span>
+    <span class="k">return</span> <span class="kc">None</span> <span class="k">if</span> <span class="sa">b</span><span class="s1">'</span><span class="se">\x00</span><span class="s1">'</span> <span class="ow">in</span> <span class="n">head</span><span class="o">.</span><span class="n">partition</span><span class="p">(</span><span class="sa">b</span><span class="s1">':'</span><span class="p">)[</span><span class="mi">2</span><span class="p">]</span> <span class="k">else</span> <span class="s1">'accept'</span>
+
+
+<span class="k">def</span><span class="w"> </span><span class="nf">_dpkt_reads</span><span class="p">(</span><span class="n">line</span><span class="p">:</span> <span class="s1">'bytes'</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="s1">'Literal["accept", "refuse"]'</span><span class="p">:</span>
+<span class="w">    </span><span class="sd">"""What dpkt does with a line of the field section.</span>
+
+<span class="sd">    Args:</span>
+<span class="sd">        line: The line, CRLF excluded.</span>
+
+<span class="sd">    Returns:</span>
+<span class="sd">        ``'refuse'`` where ``parse_headers``, reading the line to each LF, stripped,</span>
+<span class="sd">        meets one whose text before its first colon is not one word, before an empty</span>
+<span class="sd">        one ends its field section; ``'accept'`` otherwise (:file:`dpkt/http.py`).</span>
+
+<span class="sd">    """</span>
+    <span class="k">for</span> <span class="n">part</span> <span class="ow">in</span> <span class="n">line</span><span class="o">.</span><span class="n">split</span><span class="p">(</span><span class="sa">b</span><span class="s1">'</span><span class="se">\n</span><span class="s1">'</span><span class="p">):</span>
+        <span class="n">text</span> <span class="o">=</span> <span class="n">part</span><span class="o">.</span><span class="n">strip</span><span class="p">()</span><span class="o">.</span><span class="n">decode</span><span class="p">(</span><span class="s1">'ascii'</span><span class="p">,</span> <span class="s1">'ignore'</span><span class="p">)</span>
+        <span class="k">if</span> <span class="ow">not</span> <span class="n">text</span><span class="p">:</span>
+            <span class="k">break</span>
+        <span class="k">if</span> <span class="nb">len</span><span class="p">(</span><span class="n">text</span><span class="o">.</span><span class="n">split</span><span class="p">(</span><span class="s1">':'</span><span class="p">,</span> <span class="mi">1</span><span class="p">)[</span><span class="mi">0</span><span class="p">]</span><span class="o">.</span><span class="n">split</span><span class="p">())</span> <span class="o">!=</span> <span class="mi">1</span><span class="p">:</span>
+            <span class="k">return</span> <span class="s1">'refuse'</span>
+    <span class="k">return</span> <span class="s1">'accept'</span>
 
 
 <div class="viewcode-block" id="Type">
@@ -736,6 +824,24 @@
     <span class="c1">#: Type: Type of HTTP receipt.</span>
     <span class="n">_receipt</span><span class="p">:</span> <span class="s1">'Type'</span>
 
+    <span class="c1">#: What each engine does where a message breaks a rule of :rfc:`9112` or</span>
+    <span class="c1">#: :rfc:`9110` this class reads past, as :attr:`HTTP._mimic</span>
+    <span class="c1">#: &lt;pcapkit.protocols.application.http.protocol.HTTP._mimic&gt;` describes and</span>
+    <span class="c1">#: :ref:`mimic-mode-httpv1` lists (:issue:`3273`). Each callable is given the line.</span>
+    <span class="n">_mimic</span> <span class="o">=</span> <span class="p">{</span>
+        <span class="c1"># Whitespace between the start line and the first field (RFC 9112, section 2.2).</span>
+        <span class="s1">'leading'</span><span class="p">:</span> <span class="p">{</span><span class="s1">'wireshark'</span><span class="p">:</span> <span class="n">_wireshark_leading</span><span class="p">,</span> <span class="s1">'dpkt'</span><span class="p">:</span> <span class="n">_dpkt_reads</span><span class="p">,</span> <span class="s1">'scapy'</span><span class="p">:</span> <span class="s1">'accept'</span><span class="p">},</span>
+        <span class="c1"># A field line with no colon (RFC 9112, section 5).</span>
+        <span class="s1">'colon'</span><span class="p">:</span> <span class="p">{</span><span class="s1">'wireshark'</span><span class="p">:</span> <span class="s1">'accept'</span><span class="p">,</span> <span class="s1">'dpkt'</span><span class="p">:</span> <span class="n">_dpkt_reads</span><span class="p">,</span> <span class="s1">'scapy'</span><span class="p">:</span> <span class="s1">'accept'</span><span class="p">},</span>
+        <span class="c1"># A field name that is no token (RFC 9110, section 5.1), as with whitespace</span>
+        <span class="c1"># before the colon (RFC 9112, section 5.1).</span>
+        <span class="s1">'name'</span><span class="p">:</span> <span class="p">{</span><span class="s1">'wireshark'</span><span class="p">:</span> <span class="n">_wireshark_name</span><span class="p">,</span> <span class="s1">'dpkt'</span><span class="p">:</span> <span class="n">_dpkt_reads</span><span class="p">,</span> <span class="s1">'scapy'</span><span class="p">:</span> <span class="s1">'accept'</span><span class="p">},</span>
+        <span class="c1"># A CR, LF or NUL in a field value (RFC 9110, section 5.5).</span>
+        <span class="s1">'value'</span><span class="p">:</span> <span class="p">{</span><span class="s1">'wireshark'</span><span class="p">:</span> <span class="n">_wireshark_value</span><span class="p">,</span> <span class="s1">'dpkt'</span><span class="p">:</span> <span class="n">_dpkt_reads</span><span class="p">,</span> <span class="s1">'scapy'</span><span class="p">:</span> <span class="s1">'accept'</span><span class="p">},</span>
+        <span class="c1"># A status code outside 100 to 599 (RFC 9110, section 15).</span>
+        <span class="s1">'status'</span><span class="p">:</span> <span class="p">{</span><span class="s1">'wireshark'</span><span class="p">:</span> <span class="s1">'accept'</span><span class="p">,</span> <span class="s1">'dpkt'</span><span class="p">:</span> <span class="s1">'accept'</span><span class="p">,</span> <span class="s1">'scapy'</span><span class="p">:</span> <span class="s1">'accept'</span><span class="p">},</span>
+    <span class="p">}</span>  <span class="c1"># type: dict[str, dict[str, Any]]</span>
+
     <span class="c1">##########################################################################</span>
     <span class="c1"># Properties.</span>
     <span class="c1">##########################################################################</span>
@@ -777,7 +883,13 @@
 <span class="sd">            Parsed packet data.</span>
 
 <span class="sd">        Raises:</span>
-<span class="sd">            ProtocolError: If the packet is malformed.</span>
+<span class="sd">            ProtocolError: If the packet is malformed, or as</span>
+<span class="sd">                :meth:`_read_http_header` refuses a message that breaks a rule</span>
+<span class="sd">                of :rfc:`9112` or :rfc:`9110`.</span>
+
+<span class="sd">        Warns:</span>
+<span class="sd">            ProtocolWarning: As :meth:`_read_http_header` reports such a</span>
+<span class="sd">                message.</span>
 
 <span class="sd">        """</span>
         <span class="k">if</span> <span class="n">length</span> <span class="ow">is</span> <span class="kc">None</span><span class="p">:</span>
@@ -849,7 +961,11 @@
 <span class="sd">                **UTF-8** if not given.</span>
 <span class="sd">            raw_line: HTTP start line as received, CRLF excluded.</span>
 <span class="sd">            raw_header: HTTP field lines as received, CRLF excluded, one per</span>
-<span class="sd">                header field and in the order of ``headers``.</span>
+<span class="sd">                header field and in the order of ``headers``, with each line</span>
+<span class="sd">                of the field section that is no field line in its place, as</span>
+<span class="sd">                :meth:`read` keeps it. Such a line is written back there, a</span>
+<span class="sd">                whitespace-led one only directly after the start line, where it</span>
+<span class="sd">                was read (:issue:`3273`).</span>
 <span class="sd">            **kwargs: Arbitrary keyword arguments.</span>
 
 <span class="sd">        Returns:</span>
@@ -885,24 +1001,27 @@
 
         <span class="c1"># NOTE: Field lines are matched to the header fields by content, in order, not by</span>
         <span class="c1"># position, so adding or removing a field leaves the lines around it as received.</span>
-        <span class="n">received_fields</span> <span class="o">=</span> <span class="p">[]</span>  <span class="c1"># type: list[Optional[tuple[str, str]]]</span>
-        <span class="k">for</span> <span class="n">raw_field</span> <span class="ow">in</span> <span class="n">raw_header</span><span class="p">:</span>
-            <span class="k">try</span><span class="p">:</span>
-                <span class="n">received_fields</span><span class="o">.</span><span class="n">append</span><span class="p">(</span><span class="bp">self</span><span class="o">.</span><span class="n">_read_field_line</span><span class="p">(</span><span class="n">raw_field</span><span class="p">))</span>
-            <span class="k">except</span> <span class="n">ProtocolError</span><span class="p">:</span>
-                <span class="n">received_fields</span><span class="o">.</span><span class="n">append</span><span class="p">(</span><span class="kc">None</span><span class="p">)</span>
+        <span class="n">received_fields</span> <span class="o">=</span> <span class="p">[</span><span class="bp">self</span><span class="o">.</span><span class="n">_read_field_line</span><span class="p">(</span><span class="n">raw_field</span><span class="p">)</span> <span class="k">for</span> <span class="n">raw_field</span> <span class="ow">in</span> <span class="n">raw_header</span><span class="p">]</span>
 
-        <span class="n">header_fields</span> <span class="o">=</span> <span class="p">[]</span>  <span class="c1"># type: list[bytes]</span>
+        <span class="c1"># NOTE: A whitespace-led line goes where it was read, after the start line, or it</span>
+        <span class="c1"># would fold into the field before it (#3273).</span>
         <span class="n">start</span> <span class="o">=</span> <span class="mi">0</span>
+        <span class="k">while</span> <span class="n">start</span> <span class="o">&lt;</span> <span class="nb">len</span><span class="p">(</span><span class="n">raw_header</span><span class="p">)</span> <span class="ow">and</span> <span class="bp">self</span><span class="o">.</span><span class="n">_kept_line</span><span class="p">(</span><span class="n">raw_header</span><span class="p">[</span><span class="n">start</span><span class="p">],</span> <span class="n">lead</span><span class="o">=</span><span class="kc">True</span><span class="p">):</span>
+            <span class="n">start</span> <span class="o">+=</span> <span class="mi">1</span>
+        <span class="n">header_fields</span> <span class="o">=</span> <span class="p">[</span><span class="n">raw</span> <span class="o">+</span> <span class="sa">b</span><span class="s1">'</span><span class="se">\r\n</span><span class="s1">'</span> <span class="k">for</span> <span class="n">raw</span> <span class="ow">in</span> <span class="n">raw_header</span><span class="p">[:</span><span class="n">start</span><span class="p">]]</span>
         <span class="k">for</span> <span class="n">key</span><span class="p">,</span> <span class="n">value</span> <span class="ow">in</span> <span class="n">headers</span><span class="o">.</span><span class="n">items</span><span class="p">(</span><span class="n">multi</span><span class="o">=</span><span class="kc">True</span><span class="p">)</span> <span class="k">if</span> <span class="n">headers</span> <span class="ow">is</span> <span class="ow">not</span> <span class="kc">None</span> <span class="k">else</span> <span class="p">():</span>
             <span class="k">for</span> <span class="n">index</span> <span class="ow">in</span> <span class="nb">range</span><span class="p">(</span><span class="n">start</span><span class="p">,</span> <span class="nb">len</span><span class="p">(</span><span class="n">received_fields</span><span class="p">)):</span>
                 <span class="k">if</span> <span class="n">received_fields</span><span class="p">[</span><span class="n">index</span><span class="p">]</span> <span class="o">==</span> <span class="p">(</span><span class="n">key</span><span class="p">,</span> <span class="n">value</span><span class="p">):</span>
+                    <span class="n">header_fields</span><span class="o">.</span><span class="n">extend</span><span class="p">(</span><span class="n">raw_header</span><span class="p">[</span><span class="n">at</span><span class="p">]</span> <span class="o">+</span> <span class="sa">b</span><span class="s1">'</span><span class="se">\r\n</span><span class="s1">'</span> <span class="k">for</span> <span class="n">at</span> <span class="ow">in</span> <span class="nb">range</span><span class="p">(</span><span class="n">start</span><span class="p">,</span> <span class="n">index</span><span class="p">)</span>
+                                         <span class="k">if</span> <span class="n">received_fields</span><span class="p">[</span><span class="n">at</span><span class="p">]</span> <span class="ow">is</span> <span class="kc">None</span> <span class="ow">and</span> <span class="bp">self</span><span class="o">.</span><span class="n">_kept_line</span><span class="p">(</span><span class="n">raw_header</span><span class="p">[</span><span class="n">at</span><span class="p">]))</span>
                     <span class="bp">self</span><span class="o">.</span><span class="n">_check_raw</span><span class="p">(</span><span class="n">raw_header</span><span class="p">[</span><span class="n">index</span><span class="p">],</span> <span class="n">key</span><span class="p">,</span> <span class="n">value</span><span class="p">,</span> <span class="n">fold</span><span class="o">=</span><span class="kc">True</span><span class="p">)</span>
                     <span class="n">header_fields</span><span class="o">.</span><span class="n">append</span><span class="p">(</span><span class="n">raw_header</span><span class="p">[</span><span class="n">index</span><span class="p">]</span> <span class="o">+</span> <span class="sa">b</span><span class="s1">'</span><span class="se">\r\n</span><span class="s1">'</span><span class="p">)</span>
                     <span class="n">start</span> <span class="o">=</span> <span class="n">index</span> <span class="o">+</span> <span class="mi">1</span>
                     <span class="k">break</span>
             <span class="k">else</span><span class="p">:</span>
                 <span class="n">header_fields</span><span class="o">.</span><span class="n">append</span><span class="p">(</span><span class="sa">b</span><span class="s1">'</span><span class="si">%s</span><span class="s1">: </span><span class="si">%s</span><span class="se">\r\n</span><span class="s1">'</span> <span class="o">%</span> <span class="p">(</span><span class="n">key</span><span class="o">.</span><span class="n">encode</span><span class="p">(),</span> <span class="n">value</span><span class="o">.</span><span class="n">encode</span><span class="p">()))</span>
+        <span class="n">header_fields</span><span class="o">.</span><span class="n">extend</span><span class="p">(</span><span class="n">raw_header</span><span class="p">[</span><span class="n">at</span><span class="p">]</span> <span class="o">+</span> <span class="sa">b</span><span class="s1">'</span><span class="se">\r\n</span><span class="s1">'</span> <span class="k">for</span> <span class="n">at</span> <span class="ow">in</span> <span class="nb">range</span><span class="p">(</span><span class="n">start</span><span class="p">,</span> <span class="nb">len</span><span class="p">(</span><span class="n">raw_header</span><span class="p">))</span>
+                             <span class="k">if</span> <span class="n">received_fields</span><span class="p">[</span><span class="n">at</span><span class="p">]</span> <span class="ow">is</span> <span class="kc">None</span> <span class="ow">and</span> <span class="bp">self</span><span class="o">.</span><span class="n">_kept_line</span><span class="p">(</span><span class="n">raw_header</span><span class="p">[</span><span class="n">at</span><span class="p">]))</span>
 
         <span class="k">return</span> <span class="n">Schema_HTTP</span><span class="p">(</span>
             <span class="n">data</span><span class="o">=</span><span class="n">header_line</span> <span class="o">+</span> <span class="sa">b</span><span class="s1">''</span><span class="o">.</span><span class="n">join</span><span class="p">(</span><span class="n">header_fields</span><span class="p">)</span> <span class="o">+</span> <span class="sa">b</span><span class="s1">'</span><span class="se">\r\n</span><span class="s1">'</span> <span class="o">+</span> <span class="n">body</span><span class="p">,</span>
@@ -982,10 +1101,24 @@
 <span class="sd">            header: HTTP header data.</span>
 
 <span class="sd">        Returns:</span>
-<span class="sd">            Parsed packet data.</span>
+<span class="sd">            Parsed packet data. A line of the field section that is no field</span>
+<span class="sd">            line is left out of the header fields, and kept in ``raw_header``.</span>
 
 <span class="sd">        Raises:</span>
-<span class="sd">            ProtocolError: If the packet is malformed.</span>
+<span class="sd">            ProtocolError: If the packet is malformed, or where</span>
+<span class="sd">                :func:`~pcapkit.utilities.conformance.nonconforming` refuses a</span>
+<span class="sd">                message that breaks a rule below, as on a construction.</span>
+
+<span class="sd">        Warns:</span>
+<span class="sd">            ProtocolWarning: On a parse or a rebuild, for a status code outside</span>
+<span class="sd">                100 to 599 (:rfc:`9110#section-15`), and as</span>
+<span class="sd">                :meth:`_check_field_line` reports a line.</span>
+
+<span class="sd">        .. versionchanged:: 1.10.0</span>
+
+<span class="sd">           A whitespace-led line after the start line, or a field line with no</span>
+<span class="sd">           colon, is read on, left out of the header fields and warned of,</span>
+<span class="sd">           where it was refused (:issue:`3273`).</span>
 
 <span class="sd">        """</span>
         <span class="c1"># NOTE: A header with no CRLF is a bare start line (RFC 9112, section 2.1), so the</span>
@@ -994,10 +1127,14 @@
             <span class="k">raise</span> <span class="n">ProtocolError</span><span class="p">(</span><span class="s1">'HTTP: invalid format'</span><span class="p">)</span>
         <span class="n">startline</span><span class="p">,</span> <span class="n">_</span><span class="p">,</span> <span class="n">headerfield</span> <span class="o">=</span> <span class="n">header</span><span class="o">.</span><span class="n">partition</span><span class="p">(</span><span class="sa">b</span><span class="s1">'</span><span class="se">\r\n</span><span class="s1">'</span><span class="p">)</span>
         <span class="n">header_line</span> <span class="o">=</span> <span class="bp">self</span><span class="o">.</span><span class="n">_read_start_line</span><span class="p">(</span><span class="n">startline</span><span class="p">)</span>
+        <span class="n">status</span> <span class="o">=</span> <span class="nb">getattr</span><span class="p">(</span><span class="n">header_line</span><span class="p">,</span> <span class="s1">'status'</span><span class="p">,</span> <span class="kc">None</span><span class="p">)</span>
+        <span class="k">if</span> <span class="n">status</span> <span class="ow">is</span> <span class="ow">not</span> <span class="kc">None</span> <span class="ow">and</span> <span class="ow">not</span> <span class="mi">100</span> <span class="o">&lt;=</span> <span class="nb">int</span><span class="p">(</span><span class="n">status</span><span class="p">)</span> <span class="o">&lt;=</span> <span class="mi">599</span><span class="p">:</span>
+            <span class="bp">self</span><span class="o">.</span><span class="n">_conform</span><span class="p">(</span><span class="s1">'status'</span><span class="p">,</span> <span class="sa">f</span><span class="s1">'HTTP: invalid status code: </span><span class="si">{</span><span class="nb">int</span><span class="p">(</span><span class="n">status</span><span class="p">)</span><span class="si">:</span><span class="s1">03d</span><span class="si">}</span><span class="s1">'</span><span class="p">)</span>
 
         <span class="n">header_fields</span> <span class="o">=</span> <span class="n">OrderedMultiDict</span><span class="p">()</span>  <span class="c1"># type: OrderedMultiDict[str, str]</span>
         <span class="k">for</span> <span class="n">raw_field</span> <span class="ow">in</span> <span class="bp">self</span><span class="o">.</span><span class="n">_split_field_lines</span><span class="p">(</span><span class="n">headerfield</span><span class="p">):</span>
-            <span class="n">header_fields</span><span class="o">.</span><span class="n">add</span><span class="p">(</span><span class="o">*</span><span class="bp">self</span><span class="o">.</span><span class="n">_read_field_line</span><span class="p">(</span><span class="n">raw_field</span><span class="p">))</span>
+            <span class="k">if</span> <span class="bp">self</span><span class="o">.</span><span class="n">_check_field_line</span><span class="p">(</span><span class="n">raw_field</span><span class="p">):</span>
+                <span class="n">header_fields</span><span class="o">.</span><span class="n">add</span><span class="p">(</span><span class="o">*</span><span class="n">cast</span><span class="p">(</span><span class="s1">'tuple[str, str]'</span><span class="p">,</span> <span class="bp">self</span><span class="o">.</span><span class="n">_read_field_line</span><span class="p">(</span><span class="n">raw_field</span><span class="p">)))</span>
 
         <span class="k">return</span> <span class="n">header_line</span><span class="p">,</span> <span class="n">header_fields</span></div>
 
@@ -1027,22 +1164,21 @@
 <span class="sd">            headerfield: The header after its start line and that line's CRLF.</span>
 
 <span class="sd">        Returns:</span>
-<span class="sd">            One field line per header field, as received and CRLF excluded.</span>
+<span class="sd">            One field line per header field, as received and CRLF excluded, with</span>
+<span class="sd">            each line that is no field line in its place. The whitespace-led</span>
+<span class="sd">            lines before the first other one are one such line.</span>
 
-<span class="sd">        Raises:</span>
-<span class="sd">            ProtocolError: If the first field line is an ``obs-fold``</span>
-<span class="sd">                continuation.</span>
+<span class="sd">        .. versionchanged:: 1.10.0</span>
+
+<span class="sd">           Whitespace-led lines directly after the start line are one line,</span>
+<span class="sd">           where they were refused (:issue:`3273`).</span>
 
 <span class="sd">        """</span>
-        <span class="c1"># NOTE: A line led by SP or HTAB continues the one before (``obs-fold``, RFC 9112,</span>
-        <span class="c1"># section 5.2); alone it would refuse a valid message or parse as a spurious field.</span>
+        <span class="c1"># NOTE: A line led by SP or HTAB continues the one before (``obs-fold``, RFC 9112, section</span>
+        <span class="c1"># 5.2); with none, it and those after it are one line to ignore (RFC 9112, section 2.2).</span>
         <span class="n">raw_fields</span> <span class="o">=</span> <span class="p">[]</span>  <span class="c1"># type: list[bytes]</span>
         <span class="k">for</span> <span class="n">line</span> <span class="ow">in</span> <span class="n">headerfield</span><span class="o">.</span><span class="n">split</span><span class="p">(</span><span class="sa">b</span><span class="s1">'</span><span class="se">\r\n</span><span class="s1">'</span><span class="p">)</span> <span class="k">if</span> <span class="n">headerfield</span> <span class="k">else</span> <span class="p">():</span>
-            <span class="k">if</span> <span class="n">line</span><span class="o">.</span><span class="n">startswith</span><span class="p">((</span><span class="sa">b</span><span class="s1">' '</span><span class="p">,</span> <span class="sa">b</span><span class="s1">'</span><span class="se">\t</span><span class="s1">'</span><span class="p">)):</span>
-                <span class="c1"># A continuation with nothing to continue -- the first field line</span>
-                <span class="c1"># folded -- is malformed rather than unfoldable.</span>
-                <span class="k">if</span> <span class="ow">not</span> <span class="n">raw_fields</span><span class="p">:</span>
-                    <span class="k">raise</span> <span class="n">ProtocolError</span><span class="p">(</span><span class="s1">'HTTP: invalid format'</span><span class="p">)</span>
+            <span class="k">if</span> <span class="n">line</span><span class="o">.</span><span class="n">startswith</span><span class="p">((</span><span class="sa">b</span><span class="s1">' '</span><span class="p">,</span> <span class="sa">b</span><span class="s1">'</span><span class="se">\t</span><span class="s1">'</span><span class="p">))</span> <span class="ow">and</span> <span class="n">raw_fields</span><span class="p">:</span>
                 <span class="n">raw_fields</span><span class="p">[</span><span class="o">-</span><span class="mi">1</span><span class="p">]</span> <span class="o">+=</span> <span class="sa">b</span><span class="s1">'</span><span class="se">\r\n</span><span class="s1">'</span> <span class="o">+</span> <span class="n">line</span>
                 <span class="k">continue</span>
             <span class="n">raw_fields</span><span class="o">.</span><span class="n">append</span><span class="p">(</span><span class="n">line</span><span class="p">)</span>
@@ -1189,7 +1325,7 @@
             <span class="k">if</span> <span class="n">raw</span><span class="o">.</span><span class="n">count</span><span class="p">(</span><span class="n">char</span><span class="o">.</span><span class="n">encode</span><span class="p">())</span> <span class="o">!=</span> <span class="nb">sum</span><span class="p">(</span><span class="n">value</span><span class="o">.</span><span class="n">count</span><span class="p">(</span><span class="n">char</span><span class="p">)</span> <span class="k">for</span> <span class="n">value</span> <span class="ow">in</span> <span class="n">values</span><span class="p">):</span>
                 <span class="k">raise</span> <span class="n">ProtocolError</span><span class="p">(</span><span class="s1">'HTTP: raw line carries a CR or LF its values do not'</span><span class="p">)</span>
 
-    <span class="k">def</span><span class="w"> </span><span class="nf">_read_field_line</span><span class="p">(</span><span class="bp">self</span><span class="p">,</span> <span class="n">line</span><span class="p">:</span> <span class="s1">'bytes'</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="s1">'tuple[str, str]'</span><span class="p">:</span>
+    <span class="k">def</span><span class="w"> </span><span class="nf">_read_field_line</span><span class="p">(</span><span class="bp">self</span><span class="p">,</span> <span class="n">line</span><span class="p">:</span> <span class="s1">'bytes'</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="s1">'Optional[tuple[str, str]]'</span><span class="p">:</span>
 <span class="w">        </span><span class="sd">"""Read one HTTP/1.* field line.</span>
 
 <span class="sd">        Args:</span>
@@ -1197,27 +1333,113 @@
 <span class="sd">                continuations still in it.</span>
 
 <span class="sd">        Returns:</span>
-<span class="sd">            The field name and the field value, the latter unfolded and without</span>
-<span class="sd">            the optional whitespace around it.</span>
+<span class="sd">            The field name and the field value, the latter unfolded, both</span>
+<span class="sd">            without the SP and HTAB around them; :data:`None` for a line that is</span>
+<span class="sd">            no field line, as :meth:`_split_field_line` tells.</span>
 
-<span class="sd">        Raises:</span>
-<span class="sd">            ProtocolError: If the line is not a field line.</span>
+<span class="sd">        .. versionchanged:: 1.10.0</span>
+
+<span class="sd">           :data:`None` for a line that is no field line, where it raised</span>
+<span class="sd">           :exc:`~pcapkit.utilities.exceptions.ProtocolError`, and only the SP</span>
+<span class="sd">           and HTAB of ``OWS`` (:rfc:`9110#section-5.6.3`) are stripped, so a</span>
+<span class="sd">           bare CR at the end of a value is kept for the rebuild (:issue:`3273`).</span>
 
 <span class="sd">        """</span>
+        <span class="n">split</span> <span class="o">=</span> <span class="bp">self</span><span class="o">.</span><span class="n">_split_field_line</span><span class="p">(</span><span class="n">line</span><span class="p">)</span>
+        <span class="k">if</span> <span class="n">split</span> <span class="ow">is</span> <span class="kc">None</span><span class="p">:</span>
+            <span class="k">return</span> <span class="kc">None</span>
+        <span class="n">name</span><span class="p">,</span> <span class="n">value</span> <span class="o">=</span> <span class="n">split</span>
+        <span class="k">return</span> <span class="bp">self</span><span class="o">.</span><span class="n">decode</span><span class="p">(</span><span class="n">name</span><span class="o">.</span><span class="n">strip</span><span class="p">(</span><span class="sa">b</span><span class="s1">' </span><span class="se">\t</span><span class="s1">'</span><span class="p">)),</span> <span class="bp">self</span><span class="o">.</span><span class="n">decode</span><span class="p">(</span><span class="n">value</span><span class="o">.</span><span class="n">strip</span><span class="p">(</span><span class="sa">b</span><span class="s1">' </span><span class="se">\t</span><span class="s1">'</span><span class="p">))</span>
+
+    <span class="nd">@staticmethod</span>
+    <span class="k">def</span><span class="w"> </span><span class="nf">_kept_line</span><span class="p">(</span><span class="n">raw</span><span class="p">:</span> <span class="s1">'bytes'</span><span class="p">,</span> <span class="o">*</span><span class="p">,</span> <span class="n">lead</span><span class="p">:</span> <span class="s1">'bool'</span> <span class="o">=</span> <span class="kc">False</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="s1">'bool'</span><span class="p">:</span>
+<span class="w">        </span><span class="sd">"""Whether :meth:`make` writes back a line that is no field line.</span>
+
+<span class="sd">        Args:</span>
+<span class="sd">            raw: A ``raw_header`` entry that reads back as no field.</span>
+<span class="sd">            lead: Whether ``raw`` is to go directly after the start line.</span>
+
+<span class="sd">        Returns:</span>
+<span class="sd">            Whether ``raw`` is one :meth:`read` could keep there: not empty, led</span>
+<span class="sd">            by whitespace where ``lead`` alone, and with every CRLF in it an</span>
+<span class="sd">            ``obs-fold``'s.</span>
+
+<span class="sd">        """</span>
+        <span class="k">return</span> <span class="nb">bool</span><span class="p">(</span><span class="n">raw</span><span class="p">)</span> <span class="ow">and</span> <span class="n">raw</span><span class="o">.</span><span class="n">startswith</span><span class="p">((</span><span class="sa">b</span><span class="s1">' '</span><span class="p">,</span> <span class="sa">b</span><span class="s1">'</span><span class="se">\t</span><span class="s1">'</span><span class="p">))</span> <span class="ow">is</span> <span class="n">lead</span> <span class="ow">and</span> <span class="ow">not</span> <span class="n">re</span><span class="o">.</span><span class="n">search</span><span class="p">(</span><span class="sa">rb</span><span class="s1">'\r\n(?![ \t])'</span><span class="p">,</span> <span class="n">raw</span><span class="p">)</span>
+
+<div class="viewcode-block" id="HTTPv1._check_field_line">
+<a class="viewcode-back" href="../../../../../pcapkit/protocols/application/httpv1.html#pcapkit.protocols.application.httpv1.protocol.HTTPv1._check_field_line">[docs]</a>
+    <span class="k">def</span><span class="w"> </span><span class="nf">_check_field_line</span><span class="p">(</span><span class="bp">self</span><span class="p">,</span> <span class="n">line</span><span class="p">:</span> <span class="s1">'bytes'</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="s1">'bool'</span><span class="p">:</span>
+<span class="w">        </span><span class="sd">"""Report a line of the field section that breaks a rule of :rfc:`9112` or</span>
+<span class="sd">        :rfc:`9110`, and tell whether it is a field line.</span>
+
+<span class="sd">        Args:</span>
+<span class="sd">            line: The line as received, CRLF excluded and ``obs-fold``</span>
+<span class="sd">                continuations kept.</span>
+
+<span class="sd">        Returns:</span>
+<span class="sd">            Whether the line is a field line, which a whitespace-led line after</span>
+<span class="sd">            the start line (:rfc:`9112#section-2.2`) or one with no colon</span>
+<span class="sd">            (:rfc:`9112#section-5`) is not.</span>
+
+<span class="sd">        Raises:</span>
+<span class="sd">            ProtocolError: Where</span>
+<span class="sd">                :func:`~pcapkit.utilities.conformance.nonconforming` refuses</span>
+<span class="sd">                the line.</span>
+
+<span class="sd">        Warns:</span>
+<span class="sd">            ProtocolWarning: For such a line, a field name that is no token, as</span>
+<span class="sd">                with whitespace before the colon (:rfc:`9112#section-5.1`,</span>
+<span class="sd">                :rfc:`9110#section-5.1`), or a CR, LF or NUL in a field value</span>
+<span class="sd">                (:rfc:`9110#section-5.5`).</span>
+
+<span class="sd">        .. versionadded:: 1.10.0</span>
+
+<span class="sd">        """</span>
+        <span class="n">split</span> <span class="o">=</span> <span class="bp">self</span><span class="o">.</span><span class="n">_split_field_line</span><span class="p">(</span><span class="n">line</span><span class="p">)</span>
+        <span class="k">if</span> <span class="n">split</span> <span class="ow">is</span> <span class="kc">None</span><span class="p">:</span>
+            <span class="k">if</span> <span class="n">line</span><span class="o">.</span><span class="n">startswith</span><span class="p">((</span><span class="sa">b</span><span class="s1">' '</span><span class="p">,</span> <span class="sa">b</span><span class="s1">'</span><span class="se">\t</span><span class="s1">'</span><span class="p">)):</span>
+                <span class="bp">self</span><span class="o">.</span><span class="n">_conform</span><span class="p">(</span><span class="s1">'leading'</span><span class="p">,</span> <span class="sa">f</span><span class="s1">'HTTP: whitespace before the first field line: </span><span class="si">{</span><span class="n">line</span><span class="si">!r}</span><span class="s1">'</span><span class="p">,</span> <span class="n">line</span><span class="p">)</span>
+            <span class="k">else</span><span class="p">:</span>
+                <span class="bp">self</span><span class="o">.</span><span class="n">_conform</span><span class="p">(</span><span class="s1">'colon'</span><span class="p">,</span> <span class="sa">f</span><span class="s1">'HTTP: field line with no colon: </span><span class="si">{</span><span class="n">line</span><span class="si">!r}</span><span class="s1">'</span><span class="p">,</span> <span class="n">line</span><span class="p">)</span>
+            <span class="k">return</span> <span class="kc">False</span>
+
+        <span class="n">name</span><span class="p">,</span> <span class="n">value</span> <span class="o">=</span> <span class="n">split</span>
+        <span class="k">if</span> <span class="ow">not</span> <span class="n">_RE_TOKEN</span><span class="o">.</span><span class="n">match</span><span class="p">(</span><span class="n">name</span><span class="p">):</span>
+            <span class="bp">self</span><span class="o">.</span><span class="n">_conform</span><span class="p">(</span><span class="s1">'name'</span><span class="p">,</span> <span class="sa">f</span><span class="s1">'HTTP: invalid field name: </span><span class="si">{</span><span class="n">name</span><span class="si">!r}</span><span class="s1">'</span><span class="p">,</span> <span class="n">line</span><span class="p">)</span>
+        <span class="k">if</span> <span class="n">re</span><span class="o">.</span><span class="n">search</span><span class="p">(</span><span class="sa">rb</span><span class="s1">'[\r\n\x00]'</span><span class="p">,</span> <span class="n">value</span><span class="o">.</span><span class="n">strip</span><span class="p">(</span><span class="sa">b</span><span class="s1">' </span><span class="se">\t</span><span class="s1">'</span><span class="p">)):</span>
+            <span class="bp">self</span><span class="o">.</span><span class="n">_conform</span><span class="p">(</span><span class="s1">'value'</span><span class="p">,</span> <span class="sa">f</span><span class="s1">'HTTP: CR, LF or NUL in the value of field </span><span class="si">{</span><span class="n">name</span><span class="si">!r}</span><span class="s1">'</span><span class="p">,</span> <span class="n">line</span><span class="p">)</span>
+        <span class="k">return</span> <span class="kc">True</span></div>
+
+
+    <span class="nd">@staticmethod</span>
+    <span class="k">def</span><span class="w"> </span><span class="nf">_split_field_line</span><span class="p">(</span><span class="n">line</span><span class="p">:</span> <span class="s1">'bytes'</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="s1">'Optional[tuple[bytes, bytes]]'</span><span class="p">:</span>
+<span class="w">        </span><span class="sd">"""Split one HTTP/1.* field line at its colon.</span>
+
+<span class="sd">        Args:</span>
+<span class="sd">            line: Field line as received, CRLF excluded, with any ``obs-fold``</span>
+<span class="sd">                continuations still in it.</span>
+
+<span class="sd">        Returns:</span>
+<span class="sd">            The field name as received and the field value unfolded; :data:`None`</span>
+<span class="sd">            for a line led by whitespace, with a CRLF that is no ``obs-fold``'s,</span>
+<span class="sd">            or with no colon, which is no field line.</span>
+
+<span class="sd">        .. versionadded:: 1.10.0</span>
+
+<span class="sd">        """</span>
+        <span class="k">if</span> <span class="n">line</span><span class="o">.</span><span class="n">startswith</span><span class="p">((</span><span class="sa">b</span><span class="s1">' '</span><span class="p">,</span> <span class="sa">b</span><span class="s1">'</span><span class="se">\t</span><span class="s1">'</span><span class="p">)):</span>
+            <span class="k">return</span> <span class="kc">None</span>
         <span class="c1"># NOTE: The whole ``obs-fold = OWS CRLF RWS`` becomes one space (RFC</span>
         <span class="c1"># 9112, section 5.2), so the OWS before the CRLF is stripped too.</span>
         <span class="n">field</span><span class="p">,</span> <span class="o">*</span><span class="n">continuations</span> <span class="o">=</span> <span class="n">line</span><span class="o">.</span><span class="n">split</span><span class="p">(</span><span class="sa">b</span><span class="s1">'</span><span class="se">\r\n</span><span class="s1">'</span><span class="p">)</span>
         <span class="k">for</span> <span class="n">continuation</span> <span class="ow">in</span> <span class="n">continuations</span><span class="p">:</span>
             <span class="k">if</span> <span class="ow">not</span> <span class="n">continuation</span><span class="o">.</span><span class="n">startswith</span><span class="p">((</span><span class="sa">b</span><span class="s1">' '</span><span class="p">,</span> <span class="sa">b</span><span class="s1">'</span><span class="se">\t</span><span class="s1">'</span><span class="p">)):</span>
-                <span class="k">raise</span> <span class="n">ProtocolError</span><span class="p">(</span><span class="s1">'HTTP: invalid format'</span><span class="p">)</span>
-            <span class="n">field</span> <span class="o">=</span> <span class="n">field</span><span class="o">.</span><span class="n">rstrip</span><span class="p">()</span> <span class="o">+</span> <span class="sa">b</span><span class="s1">' '</span> <span class="o">+</span> <span class="n">continuation</span><span class="o">.</span><span class="n">strip</span><span class="p">()</span>
+                <span class="k">return</span> <span class="kc">None</span>
+            <span class="n">field</span> <span class="o">=</span> <span class="n">field</span><span class="o">.</span><span class="n">rstrip</span><span class="p">(</span><span class="sa">b</span><span class="s1">' </span><span class="se">\t</span><span class="s1">'</span><span class="p">)</span> <span class="o">+</span> <span class="sa">b</span><span class="s1">' '</span> <span class="o">+</span> <span class="n">continuation</span><span class="o">.</span><span class="n">strip</span><span class="p">(</span><span class="sa">b</span><span class="s1">' </span><span class="se">\t</span><span class="s1">'</span><span class="p">)</span>
 
-        <span class="c1"># NOTE: A field line with no colon is refused, not skipped, so the</span>
-        <span class="c1"># fields stay the ones on the wire; ``ProtocolError`` as in ``read``.</span>
-        <span class="n">item</span> <span class="o">=</span> <span class="n">re</span><span class="o">.</span><span class="n">split</span><span class="p">(</span><span class="sa">rb</span><span class="s1">'\s*:\s*'</span><span class="p">,</span> <span class="n">field</span><span class="p">,</span> <span class="n">maxsplit</span><span class="o">=</span><span class="mi">1</span><span class="p">)</span>
-        <span class="k">if</span> <span class="nb">len</span><span class="p">(</span><span class="n">item</span><span class="p">)</span> <span class="o">!=</span> <span class="mi">2</span><span class="p">:</span>
-            <span class="k">raise</span> <span class="n">ProtocolError</span><span class="p">(</span><span class="s1">'HTTP: invalid format'</span><span class="p">)</span>
-        <span class="k">return</span> <span class="bp">self</span><span class="o">.</span><span class="n">decode</span><span class="p">(</span><span class="n">item</span><span class="p">[</span><span class="mi">0</span><span class="p">]</span><span class="o">.</span><span class="n">strip</span><span class="p">()),</span> <span class="bp">self</span><span class="o">.</span><span class="n">decode</span><span class="p">(</span><span class="n">item</span><span class="p">[</span><span class="mi">1</span><span class="p">]</span><span class="o">.</span><span class="n">strip</span><span class="p">())</span>
+        <span class="n">name</span><span class="p">,</span> <span class="n">colon</span><span class="p">,</span> <span class="n">value</span> <span class="o">=</span> <span class="n">field</span><span class="o">.</span><span class="n">partition</span><span class="p">(</span><span class="sa">b</span><span class="s1">':'</span><span class="p">)</span>
+        <span class="k">return</span> <span class="p">(</span><span class="n">name</span><span class="p">,</span> <span class="n">value</span><span class="p">)</span> <span class="k">if</span> <span class="n">colon</span> <span class="k">else</span> <span class="kc">None</span>
 
     <span class="k">def</span><span class="w"> </span><span class="nf">_decode_text</span><span class="p">(</span><span class="bp">self</span><span class="p">,</span> <span class="n">text</span><span class="p">:</span> <span class="s1">'bytes'</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="s1">'tuple[str, Optional[str]]'</span><span class="p">:</span>
 <span class="w">        </span><span class="sd">"""Decode start-line text, recording how to encode it back.</span>
@@ -1278,7 +1500,7 @@
       
     </aside>
   </div>
-</div><script src="../../../../../_static/documentation_options.js?v=95d4f781"></script>
+</div><script src="../../../../../_static/documentation_options.js?v=8324f129"></script>
     <script src="../../../../../_static/doctools.js?v=fd6eb6e6"></script>
     <script src="../../../../../_static/sphinx_highlight.js?v=6ffebe34"></script>
     <script src="../../../../../_static/scripts/furo.js?v=46bd48cc"></script>

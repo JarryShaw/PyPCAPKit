@@ -202,11 +202,11 @@
   <span class="sidebar-brand-text">PyPCAPKit</span>
   
 </a><nav class="sidebar-versions" aria-label="Documentation versions">
-  <p>Version <strong>1.9.1.post1 (stable)</strong></p>
+  <p>Version <strong>1.10.0 (stable)</strong></p>
   <ul>
     <li><span aria-current="page">stable</span></li>
     <li><a href="https://pypcapkit.jarryshaw.me/en/latest/contributing/workflows.html">latest (develop)</a></li>
-    <li><a href="https://pypcapkit.jarryshaw.me/en/v1.9.1.post1/contributing/workflows.html">v1.9.1.post1</a></li>
+    <li><a href="https://pypcapkit.jarryshaw.me/en/v1.10.0/contributing/workflows.html">v1.10.0</a></li>
     <li><a href="../changelog.html">all releases</a></li>
   </ul>
   <p class="sidebar-versions-note">latest and each release are on Read the Docs</p>
@@ -258,6 +258,8 @@
 <li class="toctree-l3 has-children"><a class="reference internal" href="../pcapkit/foundation/traceflow/index.html">Flow Tracing</a><input aria-label="Toggle navigation of Flow Tracing" class="toctree-checkbox" id="toctree-checkbox-8" name="toctree-checkbox-8" role="switch" type="checkbox"/><label for="toctree-checkbox-8"><span class="icon"><svg><use href="#svg-arrow-right"></use></svg></span></label><ul>
 <li class="toctree-l4"><a class="reference internal" href="../pcapkit/foundation/traceflow/traceflow.html">Flow Tracing Base Class</a></li>
 <li class="toctree-l4"><a class="reference internal" href="../pcapkit/foundation/traceflow/tcp.html">Follow TCP Stream</a></li>
+<li class="toctree-l4"><a class="reference internal" href="../pcapkit/foundation/traceflow/udp.html">Follow UDP Streams</a></li>
+<li class="toctree-l4"><a class="reference internal" href="../pcapkit/foundation/traceflow/ip.html">Follow IP Conversations</a></li>
 </ul>
 </li>
 <li class="toctree-l3"><a class="reference internal" href="../pcapkit/foundation/registry.html">Registry Management</a></li>
@@ -326,6 +328,9 @@
 </li>
 <li class="toctree-l3 has-children"><a class="reference internal" href="../pcapkit/protocols/application/index.html">Application Layer</a><input aria-label="Toggle navigation of Application Layer" class="toctree-checkbox" id="toctree-checkbox-13" name="toctree-checkbox-13" role="switch" type="checkbox"/><label for="toctree-checkbox-13"><span class="icon"><svg><use href="#svg-arrow-right"></use></svg></span></label><ul>
 <li class="toctree-l4"><a class="reference internal" href="../pcapkit/protocols/application/application.html">Application Layer Base Protocol</a></li>
+<li class="toctree-l4"><a class="reference internal" href="../pcapkit/protocols/application/dhcp.html">DHCP - Dynamic Host Configuration Protocol</a></li>
+<li class="toctree-l4"><a class="reference internal" href="../pcapkit/protocols/application/bootp.html">BOOTP - Bootstrap Protocol</a></li>
+<li class="toctree-l4"><a class="reference internal" href="../pcapkit/protocols/application/dhcpv4.html">DHCPv4 - Dynamic Host Configuration Protocol</a></li>
 <li class="toctree-l4"><a class="reference internal" href="../pcapkit/protocols/application/dns.html">DNS - Domain Name System</a></li>
 <li class="toctree-l4"><a class="reference internal" href="../pcapkit/protocols/application/http.html">HTTP - Hypertext Transfer Protocol</a></li>
 <li class="toctree-l4"><a class="reference internal" href="../pcapkit/protocols/application/httpv1.html">HTTP/1.* - Hypertext Transfer Protocol</a></li>
@@ -337,8 +342,10 @@
 <li class="toctree-l4"><a class="reference internal" href="../pcapkit/protocols/application/ospfv1.html">OSPFv1 - Open Shortest Path First Version 1</a></li>
 <li class="toctree-l4"><a class="reference internal" href="../pcapkit/protocols/application/ospfv2.html">OSPFv2 - Open Shortest Path First Version 2</a></li>
 <li class="toctree-l4"><a class="reference internal" href="../pcapkit/protocols/application/ospfv3.html">OSPFv3 - Open Shortest Path First Version 3</a></li>
+<li class="toctree-l4"><a class="reference internal" href="../pcapkit/protocols/application/pop3.html">POP3 - Post Office Protocol - Version 3</a></li>
 <li class="toctree-l4"><a class="reference internal" href="../pcapkit/protocols/application/rarp.html">RARP - Reverse Address Resolution Protocol</a></li>
 <li class="toctree-l4"><a class="reference internal" href="../pcapkit/protocols/application/drarp.html">DRARP - Dynamic Reverse Address Resolution Protocol</a></li>
+<li class="toctree-l4"><a class="reference internal" href="../pcapkit/protocols/application/smtp.html">SMTP - Simple Mail Transfer Protocol</a></li>
 <li class="toctree-l4"><a class="reference internal" href="../pcapkit/protocols/application/ssl.html">SSL - Secure Sockets Layer</a></li>
 <li class="toctree-l4"><a class="reference internal" href="../pcapkit/protocols/application/sslv2.html">SSLv2 - Secure Sockets Layer Version 2</a></li>
 <li class="toctree-l4"><a class="reference internal" href="../pcapkit/protocols/application/tls.html">TLS/SSL - Transport Layer Security</a></li>
@@ -368,7 +375,9 @@
 <li class="toctree-l3"><a class="reference internal" href="../pcapkit/utilities/chardet.html">Character Set Detection</a></li>
 <li class="toctree-l3"><a class="reference internal" href="../pcapkit/utilities/datetime.html">Timestamp Conversion</a></li>
 <li class="toctree-l3"><a class="reference internal" href="../pcapkit/utilities/seqnum.html">Sequence Number Arithmetic</a></li>
+<li class="toctree-l3"><a class="reference internal" href="../pcapkit/utilities/lines.html">Text Protocol Lines</a></li>
 <li class="toctree-l3"><a class="reference internal" href="../pcapkit/utilities/pickle.html">Pickle Reductions</a></li>
+<li class="toctree-l3"><a class="reference internal" href="../pcapkit/utilities/conformance.html">Format and Value Rules</a></li>
 <li class="toctree-l3"><a class="reference internal" href="../pcapkit/utilities/contextvars.html">Shared Context Variables</a></li>
 <li class="toctree-l3"><a class="reference internal" href="../pcapkit/utilities/importlib.html">Lazy Imports</a></li>
 <li class="toctree-l3"><a class="reference internal" href="../pcapkit/utilities/inspect.html">Abstract Classes</a></li>
@@ -408,7 +417,9 @@
 <li class="toctree-l3"><a class="reference internal" href="../pcapkit/corekit/registry.html">Registry Helpers</a></li>
 <li class="toctree-l3 has-children"><a class="reference internal" href="../pcapkit/corekit/schema/index.html">Schema Helpers</a><input aria-label="Toggle navigation of Schema Helpers" class="toctree-checkbox" id="toctree-checkbox-20" name="toctree-checkbox-20" role="switch" type="checkbox"/><label for="toctree-checkbox-20"><span class="icon"><svg><use href="#svg-arrow-right"></use></svg></span></label><ul>
 <li class="toctree-l4"><a class="reference internal" href="../pcapkit/corekit/schema/byteorder.html">Byte-Order Helpers</a></li>
+<li class="toctree-l4"><a class="reference internal" href="../pcapkit/corekit/schema/declared_length.html">Options Read by Their Length</a></li>
 <li class="toctree-l4"><a class="reference internal" href="../pcapkit/corekit/schema/domain_name.html">Domain Name Codec</a></li>
+<li class="toctree-l4"><a class="reference internal" href="../pcapkit/corekit/schema/entries.html">Whole List Entries</a></li>
 <li class="toctree-l4"><a class="reference internal" href="../pcapkit/corekit/schema/ext_len.html">Extension-Header Length</a></li>
 <li class="toctree-l4"><a class="reference internal" href="../pcapkit/corekit/schema/ipaddress.html">IP Address Conversion</a></li>
 <li class="toctree-l4"><a class="reference internal" href="../pcapkit/corekit/schema/jumbogram.html">Jumbo Payload Lookup</a></li>
@@ -455,12 +466,15 @@
 <li class="toctree-l3"><a class="reference internal" href="../pcapkit/const/dccp.html"><code class="xref py py-class docutils literal notranslate"><span class="pre">DCCP</span></code> Constant Enumerations</a></li>
 <li class="toctree-l3"><a class="reference internal" href="../pcapkit/const/sctp.html"><code class="xref py py-class docutils literal notranslate"><span class="pre">SCTP</span></code> Constant Enumerations</a></li>
 <li class="toctree-l3"><a class="reference internal" href="../pcapkit/const/tcp.html"><code class="xref py py-class docutils literal notranslate"><span class="pre">TCP</span></code> Constant Enumerations</a></li>
+<li class="toctree-l3"><a class="reference internal" href="../pcapkit/const/dhcp.html"><code class="xref py py-class docutils literal notranslate"><span class="pre">DHCP</span></code> Constant Enumerations</a></li>
 <li class="toctree-l3"><a class="reference internal" href="../pcapkit/const/dns.html"><code class="xref py py-class docutils literal notranslate"><span class="pre">DNS</span></code> Constant Enumerations</a></li>
 <li class="toctree-l3"><a class="reference internal" href="../pcapkit/const/ftp.html"><code class="xref py py-class docutils literal notranslate"><span class="pre">FTP</span></code> Constant Enumerations</a></li>
 <li class="toctree-l3"><a class="reference internal" href="../pcapkit/const/http.html"><code class="xref py py-class docutils literal notranslate"><span class="pre">HTTP</span></code> Constant Enumerations</a></li>
 <li class="toctree-l3"><a class="reference internal" href="../pcapkit/const/ngap.html"><code class="xref py py-class docutils literal notranslate"><span class="pre">NGAP</span></code> Constant Enumerations</a></li>
 <li class="toctree-l3"><a class="reference internal" href="../pcapkit/const/ospf.html"><code class="xref py py-class docutils literal notranslate"><span class="pre">OSPF</span></code> Constant Enumerations</a></li>
 <li class="toctree-l3"><a class="reference internal" href="../pcapkit/const/ospfv1.html"><code class="xref py py-class docutils literal notranslate"><span class="pre">OSPFv1</span></code> Constant Enumerations</a></li>
+<li class="toctree-l3"><a class="reference internal" href="../pcapkit/const/pop3.html"><code class="xref py py-class docutils literal notranslate"><span class="pre">POP3</span></code> Constant Enumerations</a></li>
+<li class="toctree-l3"><a class="reference internal" href="../pcapkit/const/smtp.html"><code class="xref py py-class docutils literal notranslate"><span class="pre">SMTP</span></code> Constant Enumerations</a></li>
 <li class="toctree-l3"><a class="reference internal" href="../pcapkit/const/sslv2.html"><code class="xref py py-class docutils literal notranslate"><span class="pre">SSLv2</span></code> Constant Enumerations</a></li>
 <li class="toctree-l3"><a class="reference internal" href="../pcapkit/const/stp.html"><code class="xref py py-class docutils literal notranslate"><span class="pre">STP</span></code> Constant Enumerations</a></li>
 <li class="toctree-l3"><a class="reference internal" href="../pcapkit/const/tls.html"><code class="xref py py-class docutils literal notranslate"><span class="pre">SSL</span></code> Constant Enumerations</a></li>
@@ -491,12 +505,15 @@
 <li class="toctree-l3"><a class="reference internal" href="../pcapkit/vendor/dccp.html"><code class="xref py py-class docutils literal notranslate"><span class="pre">DCCP</span></code> Vendor Crawlers</a></li>
 <li class="toctree-l3"><a class="reference internal" href="../pcapkit/vendor/sctp.html"><code class="xref py py-class docutils literal notranslate"><span class="pre">SCTP</span></code> Vendor Crawlers</a></li>
 <li class="toctree-l3"><a class="reference internal" href="../pcapkit/vendor/tcp.html"><code class="xref py py-class docutils literal notranslate"><span class="pre">TCP</span></code> Vendor Crawlers</a></li>
+<li class="toctree-l3"><a class="reference internal" href="../pcapkit/vendor/dhcp.html"><code class="xref py py-class docutils literal notranslate"><span class="pre">DHCP</span></code> Vendor Crawlers</a></li>
 <li class="toctree-l3"><a class="reference internal" href="../pcapkit/vendor/dns.html"><code class="xref py py-class docutils literal notranslate"><span class="pre">DNS</span></code> Vendor Crawlers</a></li>
 <li class="toctree-l3"><a class="reference internal" href="../pcapkit/vendor/ftp.html"><code class="xref py py-class docutils literal notranslate"><span class="pre">FTP</span></code> Vendor Crawlers</a></li>
 <li class="toctree-l3"><a class="reference internal" href="../pcapkit/vendor/http.html"><code class="xref py py-class docutils literal notranslate"><span class="pre">HTTP</span></code> Vendor Crawler</a></li>
 <li class="toctree-l3"><a class="reference internal" href="../pcapkit/vendor/ngap.html"><code class="xref py py-class docutils literal notranslate"><span class="pre">NGAP</span></code> Vendor Crawlers</a></li>
 <li class="toctree-l3"><a class="reference internal" href="../pcapkit/vendor/ospf.html"><code class="xref py py-class docutils literal notranslate"><span class="pre">OSPF</span></code> Vendor Crawlers</a></li>
 <li class="toctree-l3"><a class="reference internal" href="../pcapkit/vendor/ospfv1.html"><code class="xref py py-class docutils literal notranslate"><span class="pre">OSPFv1</span></code> Vendor Crawlers</a></li>
+<li class="toctree-l3"><a class="reference internal" href="../pcapkit/vendor/pop3.html"><code class="xref py py-class docutils literal notranslate"><span class="pre">POP3</span></code> Vendor Crawlers</a></li>
+<li class="toctree-l3"><a class="reference internal" href="../pcapkit/vendor/smtp.html"><code class="xref py py-class docutils literal notranslate"><span class="pre">SMTP</span></code> Vendor Crawlers</a></li>
 <li class="toctree-l3"><a class="reference internal" href="../pcapkit/vendor/sslv2.html"><code class="xref py py-class docutils literal notranslate"><span class="pre">SSLv2</span></code> Vendor Crawlers</a></li>
 <li class="toctree-l3"><a class="reference internal" href="../pcapkit/vendor/stp.html"><code class="xref py py-class docutils literal notranslate"><span class="pre">STP</span></code> Vendor Crawlers</a></li>
 <li class="toctree-l3"><a class="reference internal" href="../pcapkit/vendor/tls.html"><code class="xref py py-class docutils literal notranslate"><span class="pre">SSL</span></code> Vendor Crawlers</a></li>
@@ -513,6 +530,7 @@
 <li class="toctree-l1"><a class="reference internal" href="../demo.html">How to …</a></li>
 <li class="toctree-l1"><a class="reference internal" href="../glossary.html">Glossary</a></li>
 <li class="toctree-l1 has-children"><a class="reference internal" href="../changelog.html">Changelog</a><input aria-label="Toggle navigation of Changelog" class="toctree-checkbox" id="toctree-checkbox-25" name="toctree-checkbox-25" role="switch" type="checkbox"/><label for="toctree-checkbox-25"><span class="icon"><svg><use href="#svg-arrow-right"></use></svg></span></label><ul>
+<li class="toctree-l2"><a class="reference internal" href="../changelog/1.10.0.html">1.10.0 – 2026-12-11</a></li>
 <li class="toctree-l2"><a class="reference internal" href="../changelog/1.9.1.html">1.9.1 – 2026-11-28</a></li>
 <li class="toctree-l2"><a class="reference internal" href="../changelog/1.9.0.html">1.9.0 – 2026-11-28</a></li>
 <li class="toctree-l2"><a class="reference internal" href="../changelog/1.8.1.html">1.8.1 – 2026-11-27</a></li>
@@ -580,6 +598,7 @@
 <li class="toctree-l2"><a class="reference internal" href="conventions/reassembly-integration.html">Reassembly Integration</a></li>
 <li class="toctree-l2"><a class="reference internal" href="conventions/const-vendor-pairing.html">Const-Vendor Pairing</a></li>
 <li class="toctree-l2"><a class="reference internal" href="conventions/public-signatures.html">Public Signatures</a></li>
+<li class="toctree-l2"><a class="reference internal" href="conventions/rfc-conformance.html">RFC Conformance</a></li>
 </ul>
 </li>
 <li class="toctree-l1"><a class="reference internal" href="releasing.html">Release Process</a></li>
@@ -1659,47 +1678,58 @@ one runs everything:</p>
 </thead>
 <tbody>
 <tr class="row-even"><td><p><code class="docutils literal notranslate"><span class="pre">unit-tests.yml</span></code>: <code class="docutils literal notranslate"><span class="pre">test</span></code>, <code class="docutils literal notranslate"><span class="pre">integration</span></code></p></td>
-<td><p>skipped</p></td>
-<td><p>the <code class="docutils literal notranslate"><span class="pre">latest</span></code> leg alone, the coverage leg included</p></td>
+<td><p>❌ skipped</p></td>
+<td><p>✅ the <code class="docutils literal notranslate"><span class="pre">latest</span></code> leg alone, the coverage leg included</p></td>
 </tr>
 <tr class="row-odd"><td><p><code class="docutils literal notranslate"><span class="pre">unit-tests.yml</span></code>: <code class="docutils literal notranslate"><span class="pre">test-latest-tier</span></code>, <code class="docutils literal notranslate"><span class="pre">coverage</span></code></p></td>
-<td><p>skipped</p></td>
-<td><p>runs</p></td>
+<td><p>❌ skipped</p></td>
+<td><p>✅</p></td>
 </tr>
 <tr class="row-even"><td><p><code class="docutils literal notranslate"><span class="pre">unit-tests.yml</span></code>: <code class="docutils literal notranslate"><span class="pre">test-ktlo</span></code>, <code class="docutils literal notranslate"><span class="pre">integration-ktlo</span></code>, <code class="docutils literal notranslate"><span class="pre">engine-tests</span></code>,
 <code class="docutils literal notranslate"><span class="pre">pypcap-parity</span></code>, <code class="docutils literal notranslate"><span class="pre">pypcap-parity-ktlo</span></code></p></td>
-<td><p>skipped</p></td>
-<td><p>skipped</p></td>
+<td><p>❌ skipped</p></td>
+<td><p>❌ skipped</p></td>
 </tr>
 <tr class="row-odd"><td><p><code class="docutils literal notranslate"><span class="pre">unit-tests.yml</span></code>: <code class="docutils literal notranslate"><span class="pre">project-tests</span></code></p></td>
-<td><p><code class="file docutils literal notranslate"><span class="pre">tests/project</span></code> under plain unittest, a part per cell, each followed by the
-root-level modules every <code class="docutils literal notranslate"><span class="pre">unittest-ordering</span></code> cell runs and part 1 by all of
-them, and the docs readers</p></td>
-<td><p>the project pins, a half per cell</p></td>
+<td><p>✅ <a class="footnote-reference brackets" href="#project-docs-only" id="id1" role="doc-noteref"><span class="fn-bracket">[</span>1<span class="fn-bracket">]</span></a></p></td>
+<td><p>✅ the project pins, a half per cell</p></td>
 </tr>
 <tr class="row-even"><td><p><code class="docutils literal notranslate"><span class="pre">experimental.yml</span></code>: <code class="docutils literal notranslate"><span class="pre">experimental</span></code>, <code class="docutils literal notranslate"><span class="pre">windows</span></code></p></td>
-<td><p>skipped</p></td>
-<td><p>skipped</p></td>
+<td><p>❌ skipped</p></td>
+<td><p>❌ skipped</p></td>
 </tr>
 <tr class="row-odd"><td><p><code class="docutils literal notranslate"><span class="pre">python-compatibility.yml</span></code>: <code class="docutils literal notranslate"><span class="pre">compatibility</span></code></p></td>
-<td><p>the supported legs, checking nothing</p></td>
-<td><p>the supported legs, checking nothing</p></td>
+<td><p>✅ <a class="footnote-reference brackets" href="#compat-legs" id="id2" role="doc-noteref"><span class="fn-bracket">[</span>2<span class="fn-bracket">]</span></a></p></td>
+<td><p>✅ <a class="footnote-reference brackets" href="#compat-legs" id="id3" role="doc-noteref"><span class="fn-bracket">[</span>2<span class="fn-bracket">]</span></a></p></td>
 </tr>
 <tr class="row-even"><td><p><code class="docutils literal notranslate"><span class="pre">codeql-analysis.yml</span></code></p></td>
-<td><p>not run</p></td>
-<td><p>not run</p></td>
+<td><p>❌ not run</p></td>
+<td><p>❌ not run</p></td>
 </tr>
 <tr class="row-odd"><td><p><code class="docutils literal notranslate"><span class="pre">deploy-pages.yml</span></code> (the docs build)</p></td>
-<td><p>runs</p></td>
-<td><p>not run, unless a docs file changed too</p></td>
+<td><p>✅</p></td>
+<td><p>❌ not run, unless a docs file changed too</p></td>
 </tr>
 <tr class="row-even"><td><p><code class="docutils literal notranslate"><span class="pre">lint.yml</span></code></p></td>
-<td><p>runs</p></td>
-<td><p>runs</p></td>
+<td><p>✅</p></td>
+<td><p>✅</p></td>
 </tr>
 </tbody>
 </table>
 </div>
+<aside class="footnote-list brackets">
+<aside class="footnote brackets" id="project-docs-only" role="doc-footnote">
+<span class="label"><span class="fn-bracket">[</span><a role="doc-backlink" href="#id1">1</a><span class="fn-bracket">]</span></span>
+<p><code class="file docutils literal notranslate"><span class="pre">tests/project</span></code> under plain unittest, a part per cell,
+each followed by the root-level modules every <code class="docutils literal notranslate"><span class="pre">unittest-ordering</span></code> cell runs and
+part 1 by all of them, and the docs readers.</p>
+</aside>
+<aside class="footnote brackets" id="compat-legs" role="doc-footnote">
+<span class="label"><span class="fn-bracket">[</span>2<span class="fn-bracket">]</span></span>
+<span class="backrefs">(<a role="doc-backlink" href="#id2">1</a>,<a role="doc-backlink" href="#id3">2</a>)</span>
+<p>The supported legs, checking nothing.</p>
+</aside>
+</aside>
 <p>Each job skips by its own <code class="docutils literal notranslate"><span class="pre">if:</span></code>, so its check reads <code class="docutils literal notranslate"><span class="pre">skipped</span></code>, never <code class="docutils literal notranslate"><span class="pre">cancelled</span></code>,
 which GitHub counts against the commit. <code class="docutils literal notranslate"><span class="pre">test</span></code> and <code class="docutils literal notranslate"><span class="pre">integration</span></code> pick their matrix
 with <code class="docutils literal notranslate"><span class="pre">fromJSON</span></code>, from <code class="file docutils literal notranslate"><span class="pre">util/python_versions.py</span></code>’s <code class="docutils literal notranslate"><span class="pre">test-latest</span></code> and
@@ -1935,7 +1965,7 @@ extras cap <a class="reference external" href="https://cryptography.io"><code cl
 takes its sdist, and the <code class="docutils literal notranslate"><span class="pre">test</span></code> extra carries it on CPython only.
 <code class="docutils literal notranslate"><span class="pre">PYPY_EXCLUSIONS</span></code> in <code class="file docutils literal notranslate"><span class="pre">tests/_dependency_gates.py</span></code> records that gap, with the
 <code class="docutils literal notranslate"><span class="pre">ALL</span></code>-tier modules gated on it, whose gated tests skip on the PyPy legs;
-<code class="file docutils literal notranslate"><span class="pre">tests/test_tier_guard.py</span></code> fails on a module it lacks.</p>
+<code class="file docutils literal notranslate"><span class="pre">tests/project/test_dependency_gates_745.py</span></code> fails on a module it lacks.</p>
 <p>On PyPy an xdist worker’s RSS grows with every test it runs, rather than in a few
 heavy modules, so a PyPy leg’s <code class="docutils literal notranslate"><span class="pre">Run</span> <span class="pre">unit</span> <span class="pre">tests</span></code> hands its pytest command to
 <code class="file docutils literal notranslate"><span class="pre">util/pytest_shards.py</span></code>, as GraalPy’s leg does (see below), which runs it once per
@@ -2093,9 +2123,12 @@ with the rest, as the run order below draws. Each run is the one the leg made wh
 so the parts together run exactly its tests. In the legs that ran to their end from
 job 140618765905 to 142489341260, on <a class="extlink-issue reference external" href="https://github.com/JarryShaw/PyPCAPKit/issues/3146">#3146</a>’s shards, part 1’s runs took
 5335 s at most, in job 141973529065, on <code class="docutils literal notranslate"><span class="pre">235142b0f</span></code>, and part 2’s 5245 s, in job
-141637651418, on <code class="docutils literal notranslate"><span class="pre">b0beb238b</span></code>. So the <code class="docutils literal notranslate"><span class="pre">timeout</span></code> is 140 minutes, about 1.5 times
-part 1’s, which leaves each part at about 62-64% of it, and the step’s cap 10 minutes
-more.
+141637651418, on <code class="docutils literal notranslate"><span class="pre">b0beb238b</span></code>; with
+<a class="extlink-issue reference external" href="https://github.com/JarryShaw/PyPCAPKit/issues/3297">#3297</a>’s split, job 142475150711, on <a class="extlink-pr reference external" href="https://github.com/JarryShaw/PyPCAPKit/pull/3301">#3301</a>’s <code class="docutils literal notranslate"><span class="pre">4cba6592d</span></code>, ran them in
+5194 and 5205 s. With the start-up of that split’s extra runs, 47-93 s each, part 1
+comes to about 5480-5610 s, and with <a class="extlink-issue reference external" href="https://github.com/JarryShaw/PyPCAPKit/issues/3366">#3366</a>’s two, 56-115 s each, part 2 to
+about 5360-5480 s (estimate). So the <code class="docutils literal notranslate"><span class="pre">timeout</span></code> is 140 minutes, about 1.5 times part
+1’s, which leaves each part at about 64-67% of it, and the step’s cap 10 minutes more.
 The job’s 170 minutes stay under the 6 hours a hosted runner’s job may run, past which
 it “is terminated and fails” (<a class="reference external" href="https://docs.github.com/en/actions/reference/limits">Actions limits</a>). Each part uploads
 <code class="docutils literal notranslate"><span class="pre">junit-experimental-&lt;version&gt;-part-&lt;part&gt;</span></code> and
@@ -2196,7 +2229,7 @@ taking what the runs above it leave, in the job of its part (<a class="extlink-i
     OS --&gt;|&quot;the part break in SHARDS&quot;| TLS
     subgraph P2 [&quot;part 2's job&quot;]
         TLS[&quot;tests/protocols/application/test_tls* and the rest of its directory,&lt;br/&gt;then the shards of tests/protocols/link, misc and transport&quot;]
-        TLS --&gt; A[&quot;tests/protocols/test_[a-o]*&quot;]
+        TLS --&gt; A[&quot;tests/protocols/test_[a-o]*, in the runs drawn below&quot;]
         A --&gt; PM[&quot;tests/protocols/test_protocol_[a-m]*&quot;]
         PM --&gt; PO[&quot;tests/protocols/test_p*&quot;]
         PO --&gt; Q[&quot;tests/protocols/test_q*&quot;]
@@ -2204,6 +2237,51 @@ taking what the runs above it leave, in the job of its part (<a class="extlink-i
         T --&gt; D[&quot;tests/protocols: schema/ and the names no range takes&quot;]
         D --&gt; TK[&quot;tests/toolkit, then the rest&quot;]
     end
+    </pre><p><code class="docutils literal notranslate"><span class="pre">tests/protocols/internet</span></code> outgrew its heap as well (<a class="extlink-issue reference external" href="https://github.com/JarryShaw/PyPCAPKit/issues/3297">#3297</a>). Jobs
+142272777640 and 142275891770, on <code class="docutils literal notranslate"><span class="pre">91f006378</span></code> and <a class="extlink-pr reference external" href="https://github.com/JarryShaw/PyPCAPKit/pull/3282">#3282</a>’s <code class="docutils literal notranslate"><span class="pre">993518fe3</span></code>,
+each lost a worker in that run, 1056 and 873 s into it, with no OOM kill and no
+<code class="docutils literal notranslate"><span class="pre">MemoryError</span></code>; the run’s largest worker was 14-17 minutes old and last sampled at
+2.47-2.48 GiB RSS. Its JUnit seconds came to 2.7-2.9 times <code class="docutils literal notranslate"><span class="pre">tests/const</span></code>’s there,
+against 2.5 in job 142306087154, on <a class="extlink-pr reference external" href="https://github.com/JarryShaw/PyPCAPKit/pull/3285">#3285</a>’s <code class="docutils literal notranslate"><span class="pre">f0b90c39c</span></code>, which lost none. So
+its own files are cut by name range too, after <code class="docutils literal notranslate"><span class="pre">test_ipv4*</span></code>, <code class="docutils literal notranslate"><span class="pre">test_ipv6*</span></code> and
+<code class="docutils literal notranslate"><span class="pre">test_igmp*</span></code>, at <code class="docutils literal notranslate"><span class="pre">test_[a-h]*</span></code>, <code class="docutils literal notranslate"><span class="pre">test_icmp*</span></code> and <code class="docutils literal notranslate"><span class="pre">test_mh_[a-m]*</span></code>, by job
+142272777640’s JUnit seconds: 748.1, 781.0 and 461.5, and 912.9 for the directory’s
+remainder, against <code class="docutils literal notranslate"><span class="pre">tests/const</span></code>’s 1081.7, and under <code class="docutils literal notranslate"><span class="pre">tests/const</span></code>’s in the other
+two jobs too. By the estimate above, with 47-93 s in place of the 50, as the three
+jobs’ shards of no more JUnit seconds than <code class="docutils literal notranslate"><span class="pre">tests/const</span></code> took, no new run takes
+more than 6.6 minutes in any of them. The leg took 10139 s of a 10800 s
+<code class="docutils literal notranslate"><span class="pre">timeout</span></code> in job 142272777640, and, with the split’s three extra runs at 47-93 s each,
+comes to about 10280-10420 s there (estimate, rounded to 10 s). In run order:</p>
+<pre  class="mermaid">
+        flowchart TD
+    V4[&quot;tests/protocols/internet/test_ipv4*&quot;]
+    V4 --&gt; V6[&quot;tests/protocols/internet/test_ipv6*&quot;]
+    V6 --&gt; IG[&quot;tests/protocols/internet/test_igmp*&quot;]
+    IG --&gt; AH[&quot;tests/protocols/internet/test_[a-h]*&quot;]
+    AH --&gt; IC[&quot;tests/protocols/internet/test_icmp*&quot;]
+    IC --&gt; MH[&quot;tests/protocols/internet/test_mh_[a-m]*&quot;]
+    MH --&gt; R[&quot;tests/protocols/internet: the names no glob takes&quot;]
+    </pre><p><code class="docutils literal notranslate"><span class="pre">tests/protocols/test_[a-o]*</span></code> outgrew its heap in turn (<a class="extlink-issue reference external" href="https://github.com/JarryShaw/PyPCAPKit/issues/3366">#3366</a>). Jobs
+143240521273 and 143369489347, on <a class="extlink-pr reference external" href="https://github.com/JarryShaw/PyPCAPKit/pull/3344">#3344</a>’s <code class="docutils literal notranslate"><span class="pre">bae15de7d</span></code> and <a class="extlink-pr reference external" href="https://github.com/JarryShaw/PyPCAPKit/pull/3360">#3360</a>’s
+<code class="docutils literal notranslate"><span class="pre">81ba64022</span></code>, each lost a worker in that run, 880 and 786 s into it, with no OOM
+kill and no <code class="docutils literal notranslate"><span class="pre">MemoryError</span></code>; the worker was 12-14 minutes old and last sampled at
+2.59 and 2.41 GiB RSS. Its JUnit seconds came to 2.6 and 2.5 times <code class="docutils literal notranslate"><span class="pre">tests/const</span></code>’s
+there, against 2.1 in job 143234135786, on <code class="docutils literal notranslate"><span class="pre">3b7ff1eb0</span></code>, which lost none. So it is
+cut by name range at <code class="docutils literal notranslate"><span class="pre">test_[a-n]*</span></code>, <code class="docutils literal notranslate"><span class="pre">test_option_length_[a-m]*</span></code> and the other
+<code class="docutils literal notranslate"><span class="pre">test_o*</span></code>, by those two jobs’ JUnit seconds: 660.6, 756.1 and 859.9 in the first,
+673.2, 639.5 and 835.2 in the second, against <code class="docutils literal notranslate"><span class="pre">tests/const</span></code>’s 879.9 and 857.0. All
+but 10 s of the last is <code class="docutils literal notranslate"><span class="pre">test_option_length_remaining_lists_3259_unit.py</span></code>, the
+module the lost workers ran, which no glob can cut. By the estimate above, with
+56-115 s in place of the 50, as the two jobs’ shards of no more JUnit seconds than
+<code class="docutils literal notranslate"><span class="pre">tests/const</span></code> took, no new run takes more than 6.7 minutes in either. Part 2 took
+4793 and 4780 s of the 140-minute <code class="docutils literal notranslate"><span class="pre">timeout</span></code> there, and, with the split’s two extra
+runs at 56-115 s each, comes to about 4890-5020 s (estimate, rounded to 10 s). In
+run order:</p>
+<pre  class="mermaid">
+        flowchart TD
+    AN[&quot;tests/protocols/test_[a-n]*&quot;]
+    AN --&gt; OL[&quot;tests/protocols/test_option_length_[a-m]*&quot;]
+    OL --&gt; O[&quot;tests/protocols/test_o*: the names test_option_length_[a-m]* leaves&quot;]
     </pre><p>A part’s runs share its step’s <code class="docutils literal notranslate"><span class="pre">timeout</span></code>, scope and
 watcher, so the caps hold over the whole part; on <code class="docutils literal notranslate"><span class="pre">timeout</span></code>’s SIGINT the run in
 progress writes its JUnit file and no later one starts. Each shard’s run writes a
@@ -2506,30 +2584,30 @@ to a script. Each script’s docstring says what it does; each has tests under
 <code class="docutils literal notranslate"><span class="pre">cron-conda.yml</span></code>’s <code class="docutils literal notranslate"><span class="pre">conda-test</span></code>, as <code class="docutils literal notranslate"><span class="pre">leg_summary.py</span> <span class="pre">ktlo</span></code>;
 <code class="docutils literal notranslate"><span class="pre">Experimental</span> <span class="pre">summary</span></code> in <code class="docutils literal notranslate"><span class="pre">experimental.yml</span></code>’s <code class="docutils literal notranslate"><span class="pre">experimental</span></code> and
 <code class="docutils literal notranslate"><span class="pre">windows</span></code>, as <code class="docutils literal notranslate"><span class="pre">leg_summary.py</span> <span class="pre">experimental</span></code>.</p></td>
-<td><p>No.</p></td>
+<td><p>❌</p></td>
 </tr>
 <tr class="row-odd"><td><p><code class="file docutils literal notranslate"><span class="pre">util/classify_changes.py</span></code></p></td>
 <td><p><code class="docutils literal notranslate"><span class="pre">Classify</span> <span class="pre">the</span> <span class="pre">diff</span></code> in the <code class="docutils literal notranslate"><span class="pre">changes</span></code> job of <code class="docutils literal notranslate"><span class="pre">unit-tests.yml</span></code>, of
 <code class="docutils literal notranslate"><span class="pre">experimental.yml</span></code> and of <code class="docutils literal notranslate"><span class="pre">python-compatibility.yml</span></code>.</p></td>
-<td><p>No.</p></td>
+<td><p>❌</p></td>
 </tr>
 <tr class="row-even"><td><p><code class="file docutils literal notranslate"><span class="pre">util/coverage_report.py</span></code></p></td>
 <td><p><code class="docutils literal notranslate"><span class="pre">Check</span> <span class="pre">coverage</span> <span class="pre">data</span></code> in <code class="docutils literal notranslate"><span class="pre">unit-tests.yml</span></code>’s <code class="docutils literal notranslate"><span class="pre">test</span></code> and
 <code class="docutils literal notranslate"><span class="pre">test-latest-tier</span></code>, on each coverage leg, as <code class="docutils literal notranslate"><span class="pre">coverage_report.py</span> <span class="pre">check</span></code>,
 and <code class="docutils literal notranslate"><span class="pre">Report</span> <span class="pre">coverage</span></code> in its <code class="docutils literal notranslate"><span class="pre">coverage</span></code>, as <code class="docutils literal notranslate"><span class="pre">coverage_report.py</span> <span class="pre">combine</span></code>.</p></td>
-<td><p>No.</p></td>
+<td><p>❌</p></td>
 </tr>
 <tr class="row-odd"><td><p><code class="file docutils literal notranslate"><span class="pre">util/pytest_shards.py</span></code></p></td>
 <td><p><code class="docutils literal notranslate"><span class="pre">Run</span> <span class="pre">unit</span> <span class="pre">tests</span></code> in <code class="docutils literal notranslate"><span class="pre">experimental.yml</span></code>’s <code class="docutils literal notranslate"><span class="pre">experimental</span></code>, on GraalPy’s leg
 (<a class="reference external" href="https://github.com/JarryShaw/PyPCAPKit/issues/1963">#1963</a>), and in
 <code class="docutils literal notranslate"><span class="pre">unit-tests.yml</span></code>’s <code class="docutils literal notranslate"><span class="pre">test</span></code> and <code class="docutils literal notranslate"><span class="pre">test-ktlo</span></code>, on PyPy’s legs (<a class="reference external" href="https://github.com/JarryShaw/PyPCAPKit/issues/2005">#2005</a>).</p></td>
-<td><p>No.</p></td>
+<td><p>❌</p></td>
 </tr>
 <tr class="row-even"><td><p><code class="file docutils literal notranslate"><span class="pre">util/regenerate_samples.py</span></code></p></td>
 <td><p><code class="docutils literal notranslate"><span class="pre">Regenerate</span> <span class="pre">sample</span> <span class="pre">captures</span></code> in <code class="docutils literal notranslate"><span class="pre">unit-tests.yml</span></code>’s <code class="docutils literal notranslate"><span class="pre">integration</span></code> and
 <code class="docutils literal notranslate"><span class="pre">pypcap-parity</span></code> (and so their KTLO twins), at the job’s <code class="docutils literal notranslate"><span class="pre">ANNOTATION_LEVEL</span></code>,
 and <code class="docutils literal notranslate"><span class="pre">gate</span></code>, at <code class="docutils literal notranslate"><span class="pre">error</span></code>.</p></td>
-<td><p>No: <code class="docutils literal notranslate"><span class="pre">make</span> <span class="pre">samples</span></code> runs the generator itself.</p></td>
+<td><p>❌ <code class="docutils literal notranslate"><span class="pre">make</span> <span class="pre">samples</span></code> runs the generator itself</p></td>
 </tr>
 <tr class="row-odd"><td><p><code class="file docutils literal notranslate"><span class="pre">util/pip_install.py</span></code></p></td>
 <td><p>The install step of <code class="docutils literal notranslate"><span class="pre">unit-tests.yml</span></code>’s <code class="docutils literal notranslate"><span class="pre">test</span></code>, <code class="docutils literal notranslate"><span class="pre">integration</span></code> and
@@ -2538,7 +2616,7 @@ and <code class="docutils literal notranslate"><span class="pre">gate</span></co
 <code class="docutils literal notranslate"><span class="pre">compatibility</span></code>, at the
 job’s <code class="docutils literal notranslate"><span class="pre">ANNOTATION_LEVEL</span></code>, and of <code class="docutils literal notranslate"><span class="pre">unittest-ordering</span></code>, <code class="docutils literal notranslate"><span class="pre">project-tests</span></code> and
 <code class="docutils literal notranslate"><span class="pre">gate</span></code>, at <code class="docutils literal notranslate"><span class="pre">error</span></code>.</p></td>
-<td><p>No: install with <code class="docutils literal notranslate"><span class="pre">pip</span> <span class="pre">install</span> <span class="pre">-e</span> <span class="pre">'.[test,DPKT,crypto,NGAP]'</span></code>.</p></td>
+<td><p>❌ install with <code class="docutils literal notranslate"><span class="pre">pip</span> <span class="pre">install</span> <span class="pre">-e</span> <span class="pre">'.[test,DPKT,crypto,NGAP]'</span></code></p></td>
 </tr>
 <tr class="row-even"><td><p><code class="file docutils literal notranslate"><span class="pre">util/discussion_report.py</span></code></p></td>
 <td><p><code class="docutils literal notranslate"><span class="pre">Post</span> <span class="pre">the</span> <span class="pre">report</span> <span class="pre">to</span> <span class="pre">Discussions</span></code> in the <code class="docutils literal notranslate"><span class="pre">discussion</span></code> job of
@@ -2546,13 +2624,13 @@ job’s <code class="docutils literal notranslate"><span class="pre">ANNOTATION_
 <code class="docutils literal notranslate"><span class="pre">cron-python-versions.yml</span></code>, <code class="docutils literal notranslate"><span class="pre">lint.yml</span></code>, <code class="docutils literal notranslate"><span class="pre">deploy-pages.yml</span></code>,
 <code class="docutils literal notranslate"><span class="pre">codeql-analysis.yml</span></code>, <code class="docutils literal notranslate"><span class="pre">coverage-comment.yml</span></code>, <code class="docutils literal notranslate"><span class="pre">ci-reports.yml</span></code> and
 <code class="docutils literal notranslate"><span class="pre">benchmark.yml</span></code> (see <a class="reference internal" href="#ci-reports">CI Reports</a>).</p></td>
-<td><p>No.</p></td>
+<td><p>❌</p></td>
 </tr>
 <tr class="row-odd"><td><p><code class="file docutils literal notranslate"><span class="pre">util/check_suite_report.py</span></code></p></td>
 <td><p><code class="docutils literal notranslate"><span class="pre">Write</span> <span class="pre">the</span> <span class="pre">run</span> <span class="pre">report</span></code> in the <code class="docutils literal notranslate"><span class="pre">discussion</span></code> job of
 <code class="docutils literal notranslate"><span class="pre">coverage-comment.yml</span></code>, for Unit Tests, and of <code class="docutils literal notranslate"><span class="pre">ci-reports.yml</span></code>, for
 Experimental Tests and Python Compatibility (see <a class="reference internal" href="#ci-reports">CI Reports</a>).</p></td>
-<td><p>No.</p></td>
+<td><p>❌</p></td>
 </tr>
 <tr class="row-even"><td><p><code class="file docutils literal notranslate"><span class="pre">util/apt_packages.py</span></code></p></td>
 <td><p>The apt steps of <code class="docutils literal notranslate"><span class="pre">unit-tests.yml</span></code>’s <code class="docutils literal notranslate"><span class="pre">engine-tests</span></code> and <code class="docutils literal notranslate"><span class="pre">pypcap-parity</span></code>
@@ -2563,19 +2641,19 @@ Experimental Tests and Python Compatibility (see <a class="reference internal" h
 <span class="pre">engine's</span> <span class="pre">cached</span> <span class="pre">.deb</span> <span class="pre">files</span></code> and <code class="docutils literal notranslate"><span class="pre">Seed</span> <span class="pre">apt's</span> <span class="pre">archive</span> <span class="pre">with</span> <span class="pre">the</span> <span class="pre">cached</span> <span class="pre">.deb</span>
 <span class="pre">files</span></code>) and the AppArmor step (<a class="extlink-issue reference external" href="https://github.com/JarryShaw/PyPCAPKit/issues/2019">#2019</a>)
 stay inline.</p></td>
-<td><p>No.</p></td>
+<td><p>❌</p></td>
 </tr>
 <tr class="row-odd"><td><p><code class="file docutils literal notranslate"><span class="pre">util/_actions.py</span></code></p></td>
 <td><p>No step: it is imported by the scripts that share its annotations, step
 outputs, job summary lines and logged runs (<a class="extlink-issue reference external" href="https://github.com/JarryShaw/PyPCAPKit/issues/2047">#2047</a>), and its
 environment read as bytes where Windows has no <code class="docutils literal notranslate"><span class="pre">os.environb</span></code>
 (<a class="extlink-issue reference external" href="https://github.com/JarryShaw/PyPCAPKit/issues/2120">#2120</a>).</p></td>
-<td><p>No: imported only.</p></td>
+<td><p>❌ imported only</p></td>
 </tr>
 <tr class="row-even"><td><p><code class="file docutils literal notranslate"><span class="pre">util/codeql_report.py</span></code></p></td>
 <td><p><code class="docutils literal notranslate"><span class="pre">Write</span> <span class="pre">the</span> <span class="pre">report</span></code> in <code class="docutils literal notranslate"><span class="pre">codeql-analysis.yml</span></code>’s <code class="docutils literal notranslate"><span class="pre">discussion</span></code> (see <a class="reference internal" href="#ci-reports">CI
 Reports</a>).</p></td>
-<td><p>No.</p></td>
+<td><p>❌</p></td>
 </tr>
 <tr class="row-odd"><td><p><code class="file docutils literal notranslate"><span class="pre">util/release_tags.py</span></code></p></td>
 <td><p><code class="docutils literal notranslate"><span class="pre">Check</span> <span class="pre">the</span> <span class="pre">release</span> <span class="pre">tags</span> <span class="pre">name</span> <span class="pre">this</span> <span class="pre">run's</span> <span class="pre">commit</span></code> in <code class="docutils literal notranslate"><span class="pre">create-release.yml</span></code>’s
@@ -2583,30 +2661,30 @@ Reports</a>).</p></td>
 <span class="pre">check</span></code>, and <code class="docutils literal notranslate"><span class="pre">Check</span> <span class="pre">which</span> <span class="pre">commit</span> <span class="pre">the</span> <span class="pre">version's</span> <span class="pre">tag</span> <span class="pre">names</span></code> in its <code class="docutils literal notranslate"><span class="pre">version_check</span></code>, as
 <code class="docutils literal notranslate"><span class="pre">release_tags.py</span> <span class="pre">owner</span></code> (<a class="extlink-issue reference external" href="https://github.com/JarryShaw/PyPCAPKit/issues/1634">#1634</a>,
 <a class="extlink-issue reference external" href="https://github.com/JarryShaw/PyPCAPKit/issues/1748">#1748</a>).</p></td>
-<td><p>No.</p></td>
+<td><p>❌</p></td>
 </tr>
 <tr class="row-even"><td><p><code class="file docutils literal notranslate"><span class="pre">util/release_upload.py</span></code></p></td>
 <td><p><code class="docutils literal notranslate"><span class="pre">Upload</span> <span class="pre">package</span> <span class="pre">to</span> <span class="pre">GitHub</span> <span class="pre">Release</span></code> in <code class="docutils literal notranslate"><span class="pre">create-release.yml</span></code>’s <code class="docutils literal notranslate"><span class="pre">pypi</span></code> and
 <code class="docutils literal notranslate"><span class="pre">conda</span></code> (<a class="extlink-issue reference external" href="https://github.com/JarryShaw/PyPCAPKit/issues/1640">#1640</a>).</p></td>
-<td><p>No.</p></td>
+<td><p>❌</p></td>
 </tr>
 <tr class="row-odd"><td><p><code class="file docutils literal notranslate"><span class="pre">util/release_status.py</span></code></p></td>
 <td><p><code class="docutils literal notranslate"><span class="pre">Report</span> <span class="pre">why</span> <span class="pre">this</span> <span class="pre">run</span> <span class="pre">did</span> <span class="pre">or</span> <span class="pre">did</span> <span class="pre">not</span> <span class="pre">release</span> <span class="pre">anything</span></code> in
 <code class="docutils literal notranslate"><span class="pre">create-release.yml</span></code>’s <code class="docutils literal notranslate"><span class="pre">release_status</span></code>, on the image’s <code class="docutils literal notranslate"><span class="pre">python3</span></code>
 after a checkout of <code class="file docutils literal notranslate"><span class="pre">util/</span></code> alone (<a class="extlink-issue reference external" href="https://github.com/JarryShaw/PyPCAPKit/issues/888">#888</a>).</p></td>
-<td><p>No.</p></td>
+<td><p>❌</p></td>
 </tr>
 <tr class="row-even"><td><p><code class="file docutils literal notranslate"><span class="pre">util/release_tiers.py</span></code></p></td>
 <td><p><code class="docutils literal notranslate"><span class="pre">Read</span> <span class="pre">the</span> <span class="pre">released</span> <span class="pre">Python</span> <span class="pre">versions</span></code> in <code class="docutils literal notranslate"><span class="pre">create-release.yml</span></code>’s
 <code class="docutils literal notranslate"><span class="pre">version_check</span></code>, on setup-python’s <code class="docutils literal notranslate"><span class="pre">python3</span></code> (<a class="extlink-issue reference external" href="https://github.com/JarryShaw/PyPCAPKit/issues/1660">#1660</a>).</p></td>
-<td><p>No.</p></td>
+<td><p>❌</p></td>
 </tr>
 <tr class="row-odd"><td><p><code class="file docutils literal notranslate"><span class="pre">util/release_published.py</span></code></p></td>
 <td><p><code class="docutils literal notranslate"><span class="pre">Check</span> <span class="pre">PyPI</span> <span class="pre">publish</span> <span class="pre">completeness</span></code> and <code class="docutils literal notranslate"><span class="pre">Check</span> <span class="pre">Anaconda</span> <span class="pre">publish</span>
 <span class="pre">completeness</span></code> in <code class="docutils literal notranslate"><span class="pre">create-release.yml</span></code>’s <code class="docutils literal notranslate"><span class="pre">version_check</span></code>, as
 <code class="docutils literal notranslate"><span class="pre">release_published.py</span> <span class="pre">pypi</span></code> and <code class="docutils literal notranslate"><span class="pre">anaconda</span></code>, on setup-python’s
 <code class="docutils literal notranslate"><span class="pre">python3</span></code> (<a class="extlink-issue reference external" href="https://github.com/JarryShaw/PyPCAPKit/issues/888">#888</a>).</p></td>
-<td><p>No.</p></td>
+<td><p>❌</p></td>
 </tr>
 <tr class="row-even"><td><p><code class="file docutils literal notranslate"><span class="pre">util/release_conda.py</span></code></p></td>
 <td><p><code class="docutils literal notranslate"><span class="pre">Check</span> <span class="pre">whether</span> <span class="pre">this</span> <span class="pre">leg</span> <span class="pre">is</span> <span class="pre">already</span> <span class="pre">on</span> <span class="pre">Anaconda</span></code> in <code class="docutils literal notranslate"><span class="pre">create-release.yml</span></code>’s
@@ -2614,13 +2692,13 @@ after a checkout of <code class="file docutils literal notranslate"><span class=
 job and in <code class="docutils literal notranslate"><span class="pre">cron-conda.yml</span></code>’s <code class="docutils literal notranslate"><span class="pre">conda-dist</span></code>, as <code class="docutils literal notranslate"><span class="pre">release_conda.py</span>
 <span class="pre">downloaded</span></code>; <code class="docutils literal notranslate"><span class="pre">Build</span> <span class="pre">conda</span> <span class="pre">packages</span></code> in both workflows’ <code class="docutils literal notranslate"><span class="pre">conda-build</span></code>,
 as <code class="docutils literal notranslate"><span class="pre">release_conda.py</span> <span class="pre">build</span></code> (<a class="extlink-issue reference external" href="https://github.com/JarryShaw/PyPCAPKit/issues/1822">#1822</a>, <a class="extlink-issue reference external" href="https://github.com/JarryShaw/PyPCAPKit/issues/3133">#3133</a>).</p></td>
-<td><p>No.</p></td>
+<td><p>❌</p></td>
 </tr>
 <tr class="row-odd"><td><p><code class="file docutils literal notranslate"><span class="pre">util/release_reset_build.py</span></code></p></td>
 <td><p><code class="docutils literal notranslate"><span class="pre">Reset</span> <span class="pre">Build</span> <span class="pre">Number</span></code> in <code class="docutils literal notranslate"><span class="pre">create-release.yml</span></code>’s <code class="docutils literal notranslate"><span class="pre">tag</span></code>, on the image’s
 <code class="docutils literal notranslate"><span class="pre">python3</span></code> (<a class="extlink-issue reference external" href="https://github.com/JarryShaw/PyPCAPKit/issues/1634">#1634</a>).
 <code class="docutils literal notranslate"><span class="pre">Create</span> <span class="pre">Tag</span></code> before it stays inline.</p></td>
-<td><p>No.</p></td>
+<td><p>❌</p></td>
 </tr>
 </tbody>
 </table>
@@ -2987,7 +3065,11 @@ sets <code class="docutils literal notranslate"><span class="pre">concurrency.qu
 Sphinx and sphinx-autodoc-typehints exactly in <code class="file docutils literal notranslate"><span class="pre">docs/requirements.txt</span></code>, and
 Dependabot proposes bumps to both, which the owner accepted, so each bump is
 reviewed against the docs build rather than held back. The benchmark’s
-<code class="file docutils literal notranslate"><span class="pre">requirements-*.txt</span></code> files are watched because nothing else moves them.</p></li>
+<code class="file docutils literal notranslate"><span class="pre">requirements-*.txt</span></code> files are watched because nothing else moves them.
+The <code class="docutils literal notranslate"><span class="pre">/</span></code> job reads requirements files one directory down, and so
+<code class="file docutils literal notranslate"><span class="pre">.github/constraints.txt</span></code>, the <code class="docutils literal notranslate"><span class="pre">scapy</span></code> pin that every job installing
+Scapy takes through <code class="docutils literal notranslate"><span class="pre">PIP_CONSTRAINT</span></code>. Its bump re-checks the <code class="docutils literal notranslate"><span class="pre">scapy</span></code> Mimic
+Mode rows, as <a class="reference internal" href="conventions/rfc-conformance.html#rfc-conformance"><span class="std std-ref">RFC Conformance</span></a> has it (<a class="extlink-issue reference external" href="https://github.com/JarryShaw/PyPCAPKit/issues/3404">#3404</a>).</p></li>
 <li><p><code class="docutils literal notranslate"><span class="pre">github-actions</span></code> over <code class="docutils literal notranslate"><span class="pre">/</span></code>, per <a class="reference internal" href="#action-pins">Action Pins</a> above.</p></li>
 </ul>
 <p>Each entry’s <code class="docutils literal notranslate"><span class="pre">target-branch</span></code> is <code class="docutils literal notranslate"><span class="pre">develop</span></code>, so a version update lands with the next
@@ -3398,7 +3480,7 @@ which it injects only into the pages it serves, switches versions.</p>
       
     </aside>
   </div>
-</div><script src="../_static/documentation_options.js?v=95d4f781"></script>
+</div><script src="../_static/documentation_options.js?v=8324f129"></script>
     <script src="../_static/doctools.js?v=fd6eb6e6"></script>
     <script src="../_static/sphinx_highlight.js?v=6ffebe34"></script>
     <script src="../_static/scripts/furo.js?v=46bd48cc"></script>

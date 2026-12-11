@@ -195,11 +195,11 @@
   <span class="sidebar-brand-text">PyPCAPKit</span>
   
 </a><nav class="sidebar-versions" aria-label="Documentation versions">
-  <p>Version <strong>1.9.1.post1 (stable)</strong></p>
+  <p>Version <strong>1.10.0 (stable)</strong></p>
   <ul>
     <li><span aria-current="page">stable</span></li>
     <li><a href="https://pypcapkit.jarryshaw.me/en/latest/_modules/pcapkit/foundation/traceflow/traceflow.html">latest (develop)</a></li>
-    <li><a href="https://pypcapkit.jarryshaw.me/en/v1.9.1.post1/_modules/pcapkit/foundation/traceflow/traceflow.html">v1.9.1.post1</a></li>
+    <li><a href="https://pypcapkit.jarryshaw.me/en/v1.10.0/_modules/pcapkit/foundation/traceflow/traceflow.html">v1.10.0</a></li>
     <li><a href="../../../../changelog.html">all releases</a></li>
   </ul>
   <p class="sidebar-versions-note">latest and each release are on Read the Docs</p>
@@ -251,6 +251,8 @@
 <li class="toctree-l3 has-children"><a class="reference internal" href="../../../../pcapkit/foundation/traceflow/index.html">Flow Tracing</a><input aria-label="Toggle navigation of Flow Tracing" class="toctree-checkbox" id="toctree-checkbox-8" name="toctree-checkbox-8" role="switch" type="checkbox"/><label for="toctree-checkbox-8"><span class="icon"><svg><use href="#svg-arrow-right"></use></svg></span></label><ul>
 <li class="toctree-l4"><a class="reference internal" href="../../../../pcapkit/foundation/traceflow/traceflow.html">Flow Tracing Base Class</a></li>
 <li class="toctree-l4"><a class="reference internal" href="../../../../pcapkit/foundation/traceflow/tcp.html">Follow TCP Stream</a></li>
+<li class="toctree-l4"><a class="reference internal" href="../../../../pcapkit/foundation/traceflow/udp.html">Follow UDP Streams</a></li>
+<li class="toctree-l4"><a class="reference internal" href="../../../../pcapkit/foundation/traceflow/ip.html">Follow IP Conversations</a></li>
 </ul>
 </li>
 <li class="toctree-l3"><a class="reference internal" href="../../../../pcapkit/foundation/registry.html">Registry Management</a></li>
@@ -319,6 +321,9 @@
 </li>
 <li class="toctree-l3 has-children"><a class="reference internal" href="../../../../pcapkit/protocols/application/index.html">Application Layer</a><input aria-label="Toggle navigation of Application Layer" class="toctree-checkbox" id="toctree-checkbox-13" name="toctree-checkbox-13" role="switch" type="checkbox"/><label for="toctree-checkbox-13"><span class="icon"><svg><use href="#svg-arrow-right"></use></svg></span></label><ul>
 <li class="toctree-l4"><a class="reference internal" href="../../../../pcapkit/protocols/application/application.html">Application Layer Base Protocol</a></li>
+<li class="toctree-l4"><a class="reference internal" href="../../../../pcapkit/protocols/application/dhcp.html">DHCP - Dynamic Host Configuration Protocol</a></li>
+<li class="toctree-l4"><a class="reference internal" href="../../../../pcapkit/protocols/application/bootp.html">BOOTP - Bootstrap Protocol</a></li>
+<li class="toctree-l4"><a class="reference internal" href="../../../../pcapkit/protocols/application/dhcpv4.html">DHCPv4 - Dynamic Host Configuration Protocol</a></li>
 <li class="toctree-l4"><a class="reference internal" href="../../../../pcapkit/protocols/application/dns.html">DNS - Domain Name System</a></li>
 <li class="toctree-l4"><a class="reference internal" href="../../../../pcapkit/protocols/application/http.html">HTTP - Hypertext Transfer Protocol</a></li>
 <li class="toctree-l4"><a class="reference internal" href="../../../../pcapkit/protocols/application/httpv1.html">HTTP/1.* - Hypertext Transfer Protocol</a></li>
@@ -330,8 +335,10 @@
 <li class="toctree-l4"><a class="reference internal" href="../../../../pcapkit/protocols/application/ospfv1.html">OSPFv1 - Open Shortest Path First Version 1</a></li>
 <li class="toctree-l4"><a class="reference internal" href="../../../../pcapkit/protocols/application/ospfv2.html">OSPFv2 - Open Shortest Path First Version 2</a></li>
 <li class="toctree-l4"><a class="reference internal" href="../../../../pcapkit/protocols/application/ospfv3.html">OSPFv3 - Open Shortest Path First Version 3</a></li>
+<li class="toctree-l4"><a class="reference internal" href="../../../../pcapkit/protocols/application/pop3.html">POP3 - Post Office Protocol - Version 3</a></li>
 <li class="toctree-l4"><a class="reference internal" href="../../../../pcapkit/protocols/application/rarp.html">RARP - Reverse Address Resolution Protocol</a></li>
 <li class="toctree-l4"><a class="reference internal" href="../../../../pcapkit/protocols/application/drarp.html">DRARP - Dynamic Reverse Address Resolution Protocol</a></li>
+<li class="toctree-l4"><a class="reference internal" href="../../../../pcapkit/protocols/application/smtp.html">SMTP - Simple Mail Transfer Protocol</a></li>
 <li class="toctree-l4"><a class="reference internal" href="../../../../pcapkit/protocols/application/ssl.html">SSL - Secure Sockets Layer</a></li>
 <li class="toctree-l4"><a class="reference internal" href="../../../../pcapkit/protocols/application/sslv2.html">SSLv2 - Secure Sockets Layer Version 2</a></li>
 <li class="toctree-l4"><a class="reference internal" href="../../../../pcapkit/protocols/application/tls.html">TLS/SSL - Transport Layer Security</a></li>
@@ -361,7 +368,9 @@
 <li class="toctree-l3"><a class="reference internal" href="../../../../pcapkit/utilities/chardet.html">Character Set Detection</a></li>
 <li class="toctree-l3"><a class="reference internal" href="../../../../pcapkit/utilities/datetime.html">Timestamp Conversion</a></li>
 <li class="toctree-l3"><a class="reference internal" href="../../../../pcapkit/utilities/seqnum.html">Sequence Number Arithmetic</a></li>
+<li class="toctree-l3"><a class="reference internal" href="../../../../pcapkit/utilities/lines.html">Text Protocol Lines</a></li>
 <li class="toctree-l3"><a class="reference internal" href="../../../../pcapkit/utilities/pickle.html">Pickle Reductions</a></li>
+<li class="toctree-l3"><a class="reference internal" href="../../../../pcapkit/utilities/conformance.html">Format and Value Rules</a></li>
 <li class="toctree-l3"><a class="reference internal" href="../../../../pcapkit/utilities/contextvars.html">Shared Context Variables</a></li>
 <li class="toctree-l3"><a class="reference internal" href="../../../../pcapkit/utilities/importlib.html">Lazy Imports</a></li>
 <li class="toctree-l3"><a class="reference internal" href="../../../../pcapkit/utilities/inspect.html">Abstract Classes</a></li>
@@ -401,7 +410,9 @@
 <li class="toctree-l3"><a class="reference internal" href="../../../../pcapkit/corekit/registry.html">Registry Helpers</a></li>
 <li class="toctree-l3 has-children"><a class="reference internal" href="../../../../pcapkit/corekit/schema/index.html">Schema Helpers</a><input aria-label="Toggle navigation of Schema Helpers" class="toctree-checkbox" id="toctree-checkbox-20" name="toctree-checkbox-20" role="switch" type="checkbox"/><label for="toctree-checkbox-20"><span class="icon"><svg><use href="#svg-arrow-right"></use></svg></span></label><ul>
 <li class="toctree-l4"><a class="reference internal" href="../../../../pcapkit/corekit/schema/byteorder.html">Byte-Order Helpers</a></li>
+<li class="toctree-l4"><a class="reference internal" href="../../../../pcapkit/corekit/schema/declared_length.html">Options Read by Their Length</a></li>
 <li class="toctree-l4"><a class="reference internal" href="../../../../pcapkit/corekit/schema/domain_name.html">Domain Name Codec</a></li>
+<li class="toctree-l4"><a class="reference internal" href="../../../../pcapkit/corekit/schema/entries.html">Whole List Entries</a></li>
 <li class="toctree-l4"><a class="reference internal" href="../../../../pcapkit/corekit/schema/ext_len.html">Extension-Header Length</a></li>
 <li class="toctree-l4"><a class="reference internal" href="../../../../pcapkit/corekit/schema/ipaddress.html">IP Address Conversion</a></li>
 <li class="toctree-l4"><a class="reference internal" href="../../../../pcapkit/corekit/schema/jumbogram.html">Jumbo Payload Lookup</a></li>
@@ -448,12 +459,15 @@
 <li class="toctree-l3"><a class="reference internal" href="../../../../pcapkit/const/dccp.html"><code class="xref py py-class docutils literal notranslate"><span class="pre">DCCP</span></code> Constant Enumerations</a></li>
 <li class="toctree-l3"><a class="reference internal" href="../../../../pcapkit/const/sctp.html"><code class="xref py py-class docutils literal notranslate"><span class="pre">SCTP</span></code> Constant Enumerations</a></li>
 <li class="toctree-l3"><a class="reference internal" href="../../../../pcapkit/const/tcp.html"><code class="xref py py-class docutils literal notranslate"><span class="pre">TCP</span></code> Constant Enumerations</a></li>
+<li class="toctree-l3"><a class="reference internal" href="../../../../pcapkit/const/dhcp.html"><code class="xref py py-class docutils literal notranslate"><span class="pre">DHCP</span></code> Constant Enumerations</a></li>
 <li class="toctree-l3"><a class="reference internal" href="../../../../pcapkit/const/dns.html"><code class="xref py py-class docutils literal notranslate"><span class="pre">DNS</span></code> Constant Enumerations</a></li>
 <li class="toctree-l3"><a class="reference internal" href="../../../../pcapkit/const/ftp.html"><code class="xref py py-class docutils literal notranslate"><span class="pre">FTP</span></code> Constant Enumerations</a></li>
 <li class="toctree-l3"><a class="reference internal" href="../../../../pcapkit/const/http.html"><code class="xref py py-class docutils literal notranslate"><span class="pre">HTTP</span></code> Constant Enumerations</a></li>
 <li class="toctree-l3"><a class="reference internal" href="../../../../pcapkit/const/ngap.html"><code class="xref py py-class docutils literal notranslate"><span class="pre">NGAP</span></code> Constant Enumerations</a></li>
 <li class="toctree-l3"><a class="reference internal" href="../../../../pcapkit/const/ospf.html"><code class="xref py py-class docutils literal notranslate"><span class="pre">OSPF</span></code> Constant Enumerations</a></li>
 <li class="toctree-l3"><a class="reference internal" href="../../../../pcapkit/const/ospfv1.html"><code class="xref py py-class docutils literal notranslate"><span class="pre">OSPFv1</span></code> Constant Enumerations</a></li>
+<li class="toctree-l3"><a class="reference internal" href="../../../../pcapkit/const/pop3.html"><code class="xref py py-class docutils literal notranslate"><span class="pre">POP3</span></code> Constant Enumerations</a></li>
+<li class="toctree-l3"><a class="reference internal" href="../../../../pcapkit/const/smtp.html"><code class="xref py py-class docutils literal notranslate"><span class="pre">SMTP</span></code> Constant Enumerations</a></li>
 <li class="toctree-l3"><a class="reference internal" href="../../../../pcapkit/const/sslv2.html"><code class="xref py py-class docutils literal notranslate"><span class="pre">SSLv2</span></code> Constant Enumerations</a></li>
 <li class="toctree-l3"><a class="reference internal" href="../../../../pcapkit/const/stp.html"><code class="xref py py-class docutils literal notranslate"><span class="pre">STP</span></code> Constant Enumerations</a></li>
 <li class="toctree-l3"><a class="reference internal" href="../../../../pcapkit/const/tls.html"><code class="xref py py-class docutils literal notranslate"><span class="pre">SSL</span></code> Constant Enumerations</a></li>
@@ -484,12 +498,15 @@
 <li class="toctree-l3"><a class="reference internal" href="../../../../pcapkit/vendor/dccp.html"><code class="xref py py-class docutils literal notranslate"><span class="pre">DCCP</span></code> Vendor Crawlers</a></li>
 <li class="toctree-l3"><a class="reference internal" href="../../../../pcapkit/vendor/sctp.html"><code class="xref py py-class docutils literal notranslate"><span class="pre">SCTP</span></code> Vendor Crawlers</a></li>
 <li class="toctree-l3"><a class="reference internal" href="../../../../pcapkit/vendor/tcp.html"><code class="xref py py-class docutils literal notranslate"><span class="pre">TCP</span></code> Vendor Crawlers</a></li>
+<li class="toctree-l3"><a class="reference internal" href="../../../../pcapkit/vendor/dhcp.html"><code class="xref py py-class docutils literal notranslate"><span class="pre">DHCP</span></code> Vendor Crawlers</a></li>
 <li class="toctree-l3"><a class="reference internal" href="../../../../pcapkit/vendor/dns.html"><code class="xref py py-class docutils literal notranslate"><span class="pre">DNS</span></code> Vendor Crawlers</a></li>
 <li class="toctree-l3"><a class="reference internal" href="../../../../pcapkit/vendor/ftp.html"><code class="xref py py-class docutils literal notranslate"><span class="pre">FTP</span></code> Vendor Crawlers</a></li>
 <li class="toctree-l3"><a class="reference internal" href="../../../../pcapkit/vendor/http.html"><code class="xref py py-class docutils literal notranslate"><span class="pre">HTTP</span></code> Vendor Crawler</a></li>
 <li class="toctree-l3"><a class="reference internal" href="../../../../pcapkit/vendor/ngap.html"><code class="xref py py-class docutils literal notranslate"><span class="pre">NGAP</span></code> Vendor Crawlers</a></li>
 <li class="toctree-l3"><a class="reference internal" href="../../../../pcapkit/vendor/ospf.html"><code class="xref py py-class docutils literal notranslate"><span class="pre">OSPF</span></code> Vendor Crawlers</a></li>
 <li class="toctree-l3"><a class="reference internal" href="../../../../pcapkit/vendor/ospfv1.html"><code class="xref py py-class docutils literal notranslate"><span class="pre">OSPFv1</span></code> Vendor Crawlers</a></li>
+<li class="toctree-l3"><a class="reference internal" href="../../../../pcapkit/vendor/pop3.html"><code class="xref py py-class docutils literal notranslate"><span class="pre">POP3</span></code> Vendor Crawlers</a></li>
+<li class="toctree-l3"><a class="reference internal" href="../../../../pcapkit/vendor/smtp.html"><code class="xref py py-class docutils literal notranslate"><span class="pre">SMTP</span></code> Vendor Crawlers</a></li>
 <li class="toctree-l3"><a class="reference internal" href="../../../../pcapkit/vendor/sslv2.html"><code class="xref py py-class docutils literal notranslate"><span class="pre">SSLv2</span></code> Vendor Crawlers</a></li>
 <li class="toctree-l3"><a class="reference internal" href="../../../../pcapkit/vendor/stp.html"><code class="xref py py-class docutils literal notranslate"><span class="pre">STP</span></code> Vendor Crawlers</a></li>
 <li class="toctree-l3"><a class="reference internal" href="../../../../pcapkit/vendor/tls.html"><code class="xref py py-class docutils literal notranslate"><span class="pre">SSL</span></code> Vendor Crawlers</a></li>
@@ -506,6 +523,7 @@
 <li class="toctree-l1"><a class="reference internal" href="../../../../demo.html">How to …</a></li>
 <li class="toctree-l1"><a class="reference internal" href="../../../../glossary.html">Glossary</a></li>
 <li class="toctree-l1 has-children"><a class="reference internal" href="../../../../changelog.html">Changelog</a><input aria-label="Toggle navigation of Changelog" class="toctree-checkbox" id="toctree-checkbox-25" name="toctree-checkbox-25" role="switch" type="checkbox"/><label for="toctree-checkbox-25"><span class="icon"><svg><use href="#svg-arrow-right"></use></svg></span></label><ul>
+<li class="toctree-l2"><a class="reference internal" href="../../../../changelog/1.10.0.html">1.10.0 – 2026-12-11</a></li>
 <li class="toctree-l2"><a class="reference internal" href="../../../../changelog/1.9.1.html">1.9.1 – 2026-11-28</a></li>
 <li class="toctree-l2"><a class="reference internal" href="../../../../changelog/1.9.0.html">1.9.0 – 2026-11-28</a></li>
 <li class="toctree-l2"><a class="reference internal" href="../../../../changelog/1.8.1.html">1.8.1 – 2026-11-27</a></li>
@@ -573,6 +591,7 @@
 <li class="toctree-l2"><a class="reference internal" href="../../../../contributing/conventions/reassembly-integration.html">Reassembly Integration</a></li>
 <li class="toctree-l2"><a class="reference internal" href="../../../../contributing/conventions/const-vendor-pairing.html">Const-Vendor Pairing</a></li>
 <li class="toctree-l2"><a class="reference internal" href="../../../../contributing/conventions/public-signatures.html">Public Signatures</a></li>
+<li class="toctree-l2"><a class="reference internal" href="../../../../contributing/conventions/rfc-conformance.html">RFC Conformance</a></li>
 </ul>
 </li>
 <li class="toctree-l1"><a class="reference internal" href="../../../../contributing/releasing.html">Release Process</a></li>
@@ -626,11 +645,14 @@
 <span class="sd">"""</span>
 <span class="kn">import</span><span class="w"> </span><span class="nn">abc</span>
 <span class="kn">import</span><span class="w"> </span><span class="nn">collections</span>
+<span class="kn">import</span><span class="w"> </span><span class="nn">decimal</span>
+<span class="kn">import</span><span class="w"> </span><span class="nn">math</span>
+<span class="kn">import</span><span class="w"> </span><span class="nn">numbers</span>
 <span class="kn">import</span><span class="w"> </span><span class="nn">os</span>
 <span class="kn">import</span><span class="w"> </span><span class="nn">sys</span>
 <span class="kn">import</span><span class="w"> </span><span class="nn">types</span>
 <span class="kn">import</span><span class="w"> </span><span class="nn">weakref</span>
-<span class="kn">from</span><span class="w"> </span><span class="nn">typing</span><span class="w"> </span><span class="kn">import</span> <span class="n">TYPE_CHECKING</span><span class="p">,</span> <span class="n">Generic</span><span class="p">,</span> <span class="n">TypeVar</span><span class="p">,</span> <span class="n">overload</span>
+<span class="kn">from</span><span class="w"> </span><span class="nn">typing</span><span class="w"> </span><span class="kn">import</span> <span class="n">TYPE_CHECKING</span><span class="p">,</span> <span class="n">Generic</span><span class="p">,</span> <span class="n">TypeVar</span><span class="p">,</span> <span class="n">cast</span><span class="p">,</span> <span class="n">overload</span>
 
 <span class="kn">from</span><span class="w"> </span><span class="nn">dictdumper.dumper</span><span class="w"> </span><span class="kn">import</span> <span class="n">Dumper</span>
 
@@ -640,7 +662,9 @@
 <span class="kn">from</span><span class="w"> </span><span class="nn">pcapkit.protocols.misc.raw.protocol</span><span class="w"> </span><span class="kn">import</span> <span class="n">Raw</span>
 <span class="kn">from</span><span class="w"> </span><span class="nn">pcapkit.protocols.protocol</span><span class="w"> </span><span class="kn">import</span> <span class="n">ProtocolBase</span>
 <span class="kn">from</span><span class="w"> </span><span class="nn">pcapkit.utilities</span><span class="w"> </span><span class="kn">import</span> <span class="n">config</span>
-<span class="kn">from</span><span class="w"> </span><span class="nn">pcapkit.utilities.exceptions</span><span class="w"> </span><span class="kn">import</span> <span class="n">FileExists</span><span class="p">,</span> <span class="n">RegistryError</span><span class="p">,</span> <span class="n">UnsupportedCall</span><span class="p">,</span> <span class="n">stacklevel</span>
+<span class="kn">from</span><span class="w"> </span><span class="nn">pcapkit.utilities.callbacks</span><span class="w"> </span><span class="kn">import</span> <span class="n">run_callbacks</span>
+<span class="kn">from</span><span class="w"> </span><span class="nn">pcapkit.utilities.exceptions</span><span class="w"> </span><span class="kn">import</span> <span class="p">(</span><span class="n">FieldValueError</span><span class="p">,</span> <span class="n">FileExists</span><span class="p">,</span> <span class="n">RegistryError</span><span class="p">,</span>
+                                          <span class="n">UnsupportedCall</span><span class="p">,</span> <span class="n">stacklevel</span><span class="p">)</span>
 <span class="kn">from</span><span class="w"> </span><span class="nn">pcapkit.utilities.logging</span><span class="w"> </span><span class="kn">import</span> <span class="n">get_logger</span>
 <span class="kn">from</span><span class="w"> </span><span class="nn">pcapkit.utilities.warnings</span><span class="w"> </span><span class="kn">import</span> <span class="n">FileWarning</span><span class="p">,</span> <span class="n">FormatWarning</span><span class="p">,</span> <span class="n">RegistryWarning</span><span class="p">,</span> <span class="n">warn</span>
 
@@ -668,6 +692,30 @@
     <span class="kn">from</span><span class="w"> </span><span class="nn">pcapkit.corekit.infoclass</span><span class="w"> </span><span class="kn">import</span> <span class="n">Info</span>
 
     <span class="n">CallbackFn</span> <span class="o">=</span> <span class="n">Callable</span><span class="p">[[</span><span class="n">_IT</span><span class="p">],</span> <span class="kc">None</span><span class="p">]</span>
+
+
+<span class="c1">#: decimal.Context: Context whose sums and differences are exact, so the idle timeout</span>
+<span class="c1">#: is compared with no rounding, however many digits a timestamp carries.</span>
+<span class="n">_EXACT</span> <span class="o">=</span> <span class="n">decimal</span><span class="o">.</span><span class="n">Context</span><span class="p">(</span><span class="n">prec</span><span class="o">=</span><span class="n">decimal</span><span class="o">.</span><span class="n">MAX_PREC</span><span class="p">,</span> <span class="n">Emax</span><span class="o">=</span><span class="n">decimal</span><span class="o">.</span><span class="n">MAX_EMAX</span><span class="p">,</span> <span class="n">Emin</span><span class="o">=</span><span class="n">decimal</span><span class="o">.</span><span class="n">MIN_EMIN</span><span class="p">)</span>
+
+
+<span class="k">def</span><span class="w"> </span><span class="nf">_exact</span><span class="p">(</span><span class="n">seconds</span><span class="p">:</span> <span class="s1">'numbers.Real | float | decimal.Decimal'</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="s1">'decimal.Decimal'</span><span class="p">:</span>
+<span class="w">    </span><span class="sd">"""Read a capture timestamp, or a timeout, as the decimal it was written as.</span>
+
+<span class="sd">    Args:</span>
+<span class="sd">        seconds: a number of seconds</span>
+
+<span class="sd">    Returns:</span>
+<span class="sd">        A :class:`~decimal.Decimal` as is; otherwise the decimal its shortest</span>
+<span class="sd">        :func:`repr` spells, which is the capture's own value for a timestamp of at</span>
+<span class="sd">        most microsecond resolution, rather than the binary fraction the</span>
+<span class="sd">        :obj:`float` approximates it by. So ``0.4 - 0.1`` is ``0.3``, as the</span>
+<span class="sd">        capture recorded it, not the larger ``0.30000000000000004``.</span>
+
+<span class="sd">    """</span>
+    <span class="k">if</span> <span class="nb">isinstance</span><span class="p">(</span><span class="n">seconds</span><span class="p">,</span> <span class="n">decimal</span><span class="o">.</span><span class="n">Decimal</span><span class="p">):</span>
+        <span class="k">return</span> <span class="n">seconds</span>
+    <span class="k">return</span> <span class="n">decimal</span><span class="o">.</span><span class="n">Decimal</span><span class="p">(</span><span class="nb">repr</span><span class="p">(</span><span class="nb">float</span><span class="p">(</span><span class="n">seconds</span><span class="p">)))</span>
 
 
 <span class="k">def</span><span class="w"> </span><span class="nf">_close_files</span><span class="p">(</span><span class="n">files</span><span class="p">:</span> <span class="s1">'collections.OrderedDict[int, Dumper]'</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="s1">'None'</span><span class="p">:</span>
@@ -754,6 +802,8 @@
 <span class="sd">        nanosecond: output nanosecond-resolution file flag</span>
 <span class="sd">        bidirectional: trace both halves of a conversation as one flow</span>
 <span class="sd">        analyze: reassemble each flow's application layer</span>
+<span class="sd">        timeout: idle timeout in seconds, on the capture's clock; :data:`None`</span>
+<span class="sd">            keeps every flow until :meth:`finish`</span>
 
 <span class="sd">    Note:</span>
 <span class="sd">        This class is for internal use only. For customisation, please use</span>
@@ -768,6 +818,10 @@
 
         <span class="c1">#: List of callback functions upon a finalised flow.</span>
         <span class="n">__callback_fn__</span><span class="p">:</span> <span class="s1">'list[CallbackFn]'</span>
+
+        <span class="c1">#: Every flow label this tracer has handed out, created with the first</span>
+        <span class="c1">#: flow and read by :meth:`_unique_label` to keep labels unique.</span>
+        <span class="n">_labels</span><span class="p">:</span> <span class="s1">'set[str]'</span>
 
     <span class="c1"># Internal data storage for cached properties.</span>
     <span class="n">__cached__</span><span class="p">:</span> <span class="s1">'dict[str, Any]'</span>
@@ -835,6 +889,19 @@
         <span class="k">if</span> <span class="bp">self</span><span class="o">.</span><span class="n">_buffer</span><span class="p">:</span>
             <span class="k">return</span> <span class="bp">self</span><span class="o">.</span><span class="n">submit</span><span class="p">()</span>
         <span class="k">return</span> <span class="nb">tuple</span><span class="p">(</span><span class="bp">self</span><span class="o">.</span><span class="n">_stream</span><span class="p">)</span>
+
+    <span class="nd">@property</span>
+    <span class="k">def</span><span class="w"> </span><span class="nf">timeout</span><span class="p">(</span><span class="bp">self</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="s1">'float'</span><span class="p">:</span>
+<span class="w">        </span><span class="sd">"""Idle timeout, in seconds, of the current flow tracing object.</span>
+
+<span class="sd">        A flow whose latest packet is more than this many seconds old **on the</span>
+<span class="sd">        capture's own clock** is finalised -- see :meth:`advance`. :data:`math.inf`,</span>
+<span class="sd">        for a tracer given no timeout, keeps every flow until :meth:`finish`.</span>
+
+<span class="sd">        .. versionadded:: 1.10.0</span>
+
+<span class="sd">        """</span>
+        <span class="k">return</span> <span class="bp">self</span><span class="o">.</span><span class="n">_timeout</span>
 
     <span class="c1">##########################################################################</span>
     <span class="c1"># Methods.</span>
@@ -921,7 +988,7 @@
 <span class="sd">        Arguments:</span>
 <span class="sd">            callback: callback function, which will be called</span>
 <span class="sd">                when a traced flow is finalised, with the flow's</span>
-<span class="sd">                index entry (:term:`trace.tcp.index`) as its only argument</span>
+<span class="sd">                index entry, such as :term:`trace.tcp.index`, as its only argument</span>
 <span class="sd">            index: index to be inserted in the callback list; by</span>
 <span class="sd">                default, the callback will be appended to the end</span>
 <span class="sd">                of the list</span>
@@ -988,12 +1055,51 @@
         <span class="n">logger</span><span class="o">.</span><span class="n">debug</span><span class="p">(</span><span class="s1">'flow tracing output root </span><span class="si">%s</span><span class="s1">, format </span><span class="si">%s</span><span class="s1"> via </span><span class="si">%s</span><span class="s1">'</span><span class="p">,</span> <span class="n">fout</span><span class="p">,</span> <span class="nb">format</span><span class="p">,</span> <span class="n">output</span><span class="o">.</span><span class="vm">__name__</span><span class="p">)</span>
         <span class="k">return</span> <span class="n">dumper</span><span class="p">,</span> <span class="n">ext</span>
 
+    <span class="k">def</span><span class="w"> </span><span class="nf">make_bufid</span><span class="p">(</span><span class="bp">self</span><span class="p">,</span> <span class="n">packet</span><span class="p">:</span> <span class="s1">'_PT'</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="s1">'_DT'</span><span class="p">:</span>
+<span class="w">        </span><span class="sd">"""Derive the buffer ID a packet belongs to.</span>
+
+<span class="sd">        Arguments:</span>
+<span class="sd">            packet: a flow packet</span>
+
+<span class="sd">        Returns:</span>
+<span class="sd">            Buffer ID: the packet's two endpoints, as :meth:`_endpoints` reads</span>
+<span class="sd">            them, in one flat :obj:`tuple` -- ``(address, port, address, port)``</span>
+<span class="sd">            for TCP and UDP, ``(address, address)`` for IP.</span>
+
+<span class="sd">        Tracing bidirectionally means both halves of a conversation have to land</span>
+<span class="sd">        on the *same* key, so the two endpoints are ordered canonically -- the</span>
+<span class="sd">        lesser first -- rather than as (source, destination): the client's</span>
+<span class="sd">        ``A→B`` and the server's ``B→A`` both reduce to ``min(A, B), max(A, B)``.</span>
+
+<span class="sd">        The result stays a plain :obj:`tuple`, which is deliberate and not merely</span>
+<span class="sd">        convenient: it is a :obj:`dict` key, and an</span>
+<span class="sd">        :class:`~pcapkit.corekit.infoclass.Info` cannot be one -- inheriting</span>
+<span class="sd">        :class:`collections.abc.Mapping` sets ``__hash__`` to :data:`None`.</span>
+
+<span class="sd">        Note:</span>
+<span class="sd">            Both endpoints of a flow are of the same address family, so the</span>
+<span class="sd">            comparison never has to order an :class:`~ipaddress.IPv4Address`</span>
+<span class="sd">            against an :class:`~ipaddress.IPv6Address` -- which raises</span>
+<span class="sd">            :exc:`TypeError`.</span>
+
+<span class="sd">        .. versionchanged:: 1.10.0</span>
+
+<span class="sd">           Defined here for every flow tracer, reading the endpoints from</span>
+<span class="sd">           :meth:`_endpoints`, where :class:`~pcapkit.foundation.traceflow.tcp.traceflow.TCP`</span>
+<span class="sd">           defined it (:issue:`2956`).</span>
+
+<span class="sd">        """</span>
+        <span class="n">near</span><span class="p">,</span> <span class="n">far</span> <span class="o">=</span> <span class="bp">self</span><span class="o">.</span><span class="n">_endpoints</span><span class="p">(</span><span class="n">packet</span><span class="p">)</span>
+        <span class="k">if</span> <span class="bp">self</span><span class="o">.</span><span class="n">_bidir</span> <span class="ow">and</span> <span class="n">far</span> <span class="o">&lt;</span> <span class="n">near</span><span class="p">:</span>
+            <span class="k">return</span> <span class="n">cast</span><span class="p">(</span><span class="s1">'_DT'</span><span class="p">,</span> <span class="p">(</span><span class="o">*</span><span class="n">far</span><span class="p">,</span> <span class="o">*</span><span class="n">near</span><span class="p">))</span>
+        <span class="k">return</span> <span class="n">cast</span><span class="p">(</span><span class="s1">'_DT'</span><span class="p">,</span> <span class="p">(</span><span class="o">*</span><span class="n">near</span><span class="p">,</span> <span class="o">*</span><span class="n">far</span><span class="p">))</span>
+
     <span class="nd">@abc</span><span class="o">.</span><span class="n">abstractmethod</span>
     <span class="k">def</span><span class="w"> </span><span class="nf">dump</span><span class="p">(</span><span class="bp">self</span><span class="p">,</span> <span class="n">packet</span><span class="p">:</span> <span class="s1">'_PT'</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="s1">'None'</span><span class="p">:</span>
 <span class="w">        </span><span class="sd">"""Dump frame to output files.</span>
 
 <span class="sd">        Arguments:</span>
-<span class="sd">            packet: a flow packet (:term:`trace.tcp.packet`)</span>
+<span class="sd">            packet: a flow packet, such as :term:`trace.tcp.packet`</span>
 
 <span class="sd">        """</span>
 
@@ -1007,7 +1113,7 @@
 <span class="w">        </span><span class="sd">"""Trace packets.</span>
 
 <span class="sd">        Arguments:</span>
-<span class="sd">            packet: a flow packet (:term:`trace.tcp.packet`)</span>
+<span class="sd">            packet: a flow packet, such as :term:`trace.tcp.packet`</span>
 <span class="sd">            output: flag if has formatted dumper</span>
 
 <span class="sd">        Returns:</span>
@@ -1020,12 +1126,47 @@
 
     <span class="nd">@abc</span><span class="o">.</span><span class="n">abstractmethod</span>
     <span class="k">def</span><span class="w"> </span><span class="nf">submit</span><span class="p">(</span><span class="bp">self</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="s1">'tuple[_IT, ...]'</span><span class="p">:</span>
-<span class="w">        </span><span class="sd">"""Submit traced TCP flows.</span>
+<span class="w">        </span><span class="sd">"""Submit traced flows.</span>
 
 <span class="sd">        Returns:</span>
-<span class="sd">            Traced TCP flow (:term:`trace.tcp.index`).</span>
+<span class="sd">            Traced flows, such as :term:`trace.tcp.index`.</span>
 
 <span class="sd">        """</span>
+
+    <span class="k">def</span><span class="w"> </span><span class="nf">advance</span><span class="p">(</span><span class="bp">self</span><span class="p">,</span> <span class="n">timestamp</span><span class="p">:</span> <span class="s1">'float'</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="s1">'None'</span><span class="p">:</span>
+<span class="w">        </span><span class="sd">"""Advance the capture clock, finalising every flow it leaves idle.</span>
+
+<span class="sd">        Arguments:</span>
+<span class="sd">            timestamp: Capture timestamp of the current frame, in seconds since</span>
+<span class="sd">                the Unix epoch.</span>
+
+<span class="sd">        A flow is idle once more than :attr:`timeout` seconds separate</span>
+<span class="sd">        ``timestamp`` from its latest packet, and is finalised then, its callbacks</span>
+<span class="sd">        run, as :meth:`finish` finalises it at the end of the capture. The two are</span>
+<span class="sd">        compared exactly, as the decimals :func:`_exact` reads, so a flow exactly</span>
+<span class="sd">        :attr:`timeout` seconds idle is kept whatever its timestamps' binary</span>
+<span class="sd">        rounding. That is the</span>
+<span class="sd">        idle timeout by which IPFIX ends a flow, flowEndReason ``0x01`` of</span>
+<span class="sd">        Information Element 136. The</span>
+<span class="sd">        :class:`~pcapkit.foundation.extraction.Extractor` calls this with every</span>
+<span class="sd">        frame's timestamp before the frame is fed, and a flow packet calls it with</span>
+<span class="sd">        its own, so a tracer fed by hand times flows out too.</span>
+
+<span class="sd">        A flow tracer whose flows never record a packet's time, as one built on</span>
+<span class="sd">        :class:`TraceFlow` that does not call :meth:`_touch`, has nothing to time</span>
+<span class="sd">        out, and nothing is finalised.</span>
+
+<span class="sd">        .. versionadded:: 1.10.0</span>
+
+<span class="sd">        """</span>
+        <span class="k">if</span> <span class="n">math</span><span class="o">.</span><span class="n">isinf</span><span class="p">(</span><span class="bp">self</span><span class="o">.</span><span class="n">_timeout</span><span class="p">)</span> <span class="ow">or</span> <span class="ow">not</span> <span class="bp">self</span><span class="o">.</span><span class="n">_seen</span><span class="p">:</span>
+            <span class="k">return</span>
+
+        <span class="c1"># NOTE: exact, as a float difference can exceed the timeout it equals: 0.4 - 0.1 &gt; 0.3.</span>
+        <span class="n">deadline</span> <span class="o">=</span> <span class="n">_EXACT</span><span class="o">.</span><span class="n">subtract</span><span class="p">(</span><span class="n">_exact</span><span class="p">(</span><span class="n">timestamp</span><span class="p">),</span> <span class="bp">self</span><span class="o">.</span><span class="n">_idle</span><span class="p">)</span>
+        <span class="k">for</span> <span class="n">bufid</span> <span class="ow">in</span> <span class="p">[</span><span class="n">bufid</span> <span class="k">for</span> <span class="p">(</span><span class="n">bufid</span><span class="p">,</span> <span class="n">seen</span><span class="p">)</span> <span class="ow">in</span> <span class="bp">self</span><span class="o">.</span><span class="n">_seen</span><span class="o">.</span><span class="n">items</span><span class="p">()</span> <span class="k">if</span> <span class="n">seen</span> <span class="o">&lt;</span> <span class="n">deadline</span><span class="p">]:</span>
+            <span class="n">logger</span><span class="o">.</span><span class="n">debug</span><span class="p">(</span><span class="s1">'</span><span class="si">%s</span><span class="s1"> flow </span><span class="si">%s</span><span class="s1"> idle for over </span><span class="si">%.6f</span><span class="s1">s'</span><span class="p">,</span> <span class="bp">self</span><span class="o">.</span><span class="n">name</span><span class="p">,</span> <span class="n">bufid</span><span class="p">,</span> <span class="bp">self</span><span class="o">.</span><span class="n">_timeout</span><span class="p">)</span>
+            <span class="bp">self</span><span class="o">.</span><span class="n">_finalise</span><span class="p">(</span><span class="n">bufid</span><span class="p">)</span>
 
     <span class="k">def</span><span class="w"> </span><span class="nf">finish</span><span class="p">(</span><span class="bp">self</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="s1">'None'</span><span class="p">:</span>
 <span class="w">        </span><span class="sd">"""Finalise every flow still being traced.</span>
@@ -1083,7 +1224,7 @@
     <span class="k">def</span><span class="w"> </span><span class="fm">__init__</span><span class="p">(</span><span class="bp">self</span><span class="p">,</span> <span class="o">*</span><span class="p">,</span> <span class="n">fout</span><span class="p">:</span> <span class="s1">'str'</span> <span class="o">=</span> <span class="s1">'./tmp'</span><span class="p">,</span> <span class="nb">format</span><span class="p">:</span> <span class="s1">'str'</span> <span class="o">=</span> <span class="s1">'pcap'</span><span class="p">,</span>  <span class="c1"># pylint: disable=redefined-builtin</span>
                  <span class="n">byteorder</span><span class="p">:</span> <span class="s1">'Literal["little", "big"]'</span> <span class="o">=</span> <span class="n">sys</span><span class="o">.</span><span class="n">byteorder</span><span class="p">,</span>
                  <span class="n">nanosecond</span><span class="p">:</span> <span class="s1">'bool'</span> <span class="o">=</span> <span class="kc">False</span><span class="p">,</span> <span class="n">bidirectional</span><span class="p">:</span> <span class="s1">'bool'</span> <span class="o">=</span> <span class="kc">True</span><span class="p">,</span>
-                 <span class="n">analyze</span><span class="p">:</span> <span class="s1">'bool'</span> <span class="o">=</span> <span class="kc">False</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="s1">'None'</span><span class="p">:</span>
+                 <span class="n">analyze</span><span class="p">:</span> <span class="s1">'bool'</span> <span class="o">=</span> <span class="kc">False</span><span class="p">,</span> <span class="n">timeout</span><span class="p">:</span> <span class="s1">'Optional[float]'</span> <span class="o">=</span> <span class="kc">None</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="s1">'None'</span><span class="p">:</span>
 <span class="w">        </span><span class="sd">"""Initialise instance.</span>
 
 <span class="sd">        Arguments:</span>
@@ -1099,14 +1240,42 @@
 <span class="sd">            analyze: whether to reassemble each flow's application layer, so that</span>
 <span class="sd">                its ``packet`` can be read. Off by default: it buffers every</span>
 <span class="sd">                traced payload, a cost tracing does not otherwise pay.</span>
+<span class="sd">            timeout: idle timeout in seconds, measured on the capture's own clock</span>
+<span class="sd">                rather than the host's (see :meth:`advance`); :data:`None` keeps</span>
+<span class="sd">                every flow until :meth:`finish`</span>
+
+<span class="sd">        Raises:</span>
+<span class="sd">            FieldValueError: If ``timeout`` is negative, NaN, or no real number of</span>
+<span class="sd">                seconds, as a :obj:`bool` or a :obj:`str` is not.</span>
+
+<span class="sd">        .. versionchanged:: 1.10.0</span>
+
+<span class="sd">           Takes ``timeout`` (:issue:`2956`).</span>
 
 <span class="sd">        """</span>
+        <span class="c1"># NOTE: checked before make_fout() below creates the output root; a bool is no number of seconds.</span>
+        <span class="n">given</span> <span class="o">=</span> <span class="n">cast</span><span class="p">(</span><span class="s1">'Any'</span><span class="p">,</span> <span class="n">timeout</span><span class="p">)</span>
+        <span class="k">if</span> <span class="n">given</span> <span class="ow">is</span> <span class="ow">not</span> <span class="kc">None</span> <span class="ow">and</span> <span class="p">(</span><span class="nb">isinstance</span><span class="p">(</span><span class="n">given</span><span class="p">,</span> <span class="nb">bool</span><span class="p">)</span> <span class="ow">or</span> <span class="ow">not</span> <span class="nb">isinstance</span><span class="p">(</span><span class="n">given</span><span class="p">,</span> <span class="p">(</span><span class="n">numbers</span><span class="o">.</span><span class="n">Real</span><span class="p">,</span> <span class="n">decimal</span><span class="o">.</span><span class="n">Decimal</span><span class="p">))</span>
+                                  <span class="ow">or</span> <span class="n">_exact</span><span class="p">(</span><span class="n">given</span><span class="p">)</span><span class="o">.</span><span class="n">is_nan</span><span class="p">()</span> <span class="ow">or</span> <span class="n">given</span> <span class="o">&lt;</span> <span class="mi">0</span><span class="p">):</span>
+            <span class="k">raise</span> <span class="n">FieldValueError</span><span class="p">(</span><span class="sa">f</span><span class="s1">'</span><span class="si">{</span><span class="nb">type</span><span class="p">(</span><span class="bp">self</span><span class="p">)</span><span class="o">.</span><span class="vm">__name__</span><span class="si">}</span><span class="s1">: flow tracing timeout must be a non-negative '</span>
+                                  <span class="sa">f</span><span class="s1">'number of seconds, got </span><span class="si">{</span><span class="n">timeout</span><span class="si">!r}</span><span class="s1">'</span><span class="p">)</span>
+        <span class="c1">#: float: Idle timeout in seconds, on the capture's clock. :data:`math.inf`</span>
+        <span class="c1">#: keeps every flow until :meth:`finish`.</span>
+        <span class="bp">self</span><span class="o">.</span><span class="n">_timeout</span> <span class="o">=</span> <span class="n">math</span><span class="o">.</span><span class="n">inf</span> <span class="k">if</span> <span class="n">timeout</span> <span class="ow">is</span> <span class="kc">None</span> <span class="k">else</span> <span class="nb">float</span><span class="p">(</span><span class="n">timeout</span><span class="p">)</span>
+        <span class="c1">#: decimal.Decimal: :attr:`_timeout` exactly as given, which :meth:`advance`</span>
+        <span class="c1">#: compares with.</span>
+        <span class="bp">self</span><span class="o">.</span><span class="n">_idle</span> <span class="o">=</span> <span class="n">_exact</span><span class="p">(</span><span class="bp">self</span><span class="o">.</span><span class="n">_timeout</span> <span class="k">if</span> <span class="n">timeout</span> <span class="ow">is</span> <span class="kc">None</span> <span class="k">else</span> <span class="n">timeout</span><span class="p">)</span>
+        <span class="c1">#: dict[_DT, decimal.Decimal]: Capture timestamp of each open flow's latest</span>
+        <span class="c1">#: packet, by buffer ID, which :meth:`advance` reads; written by</span>
+        <span class="c1">#: :meth:`_touch`, and only while :attr:`timeout` is finite.</span>
+        <span class="bp">self</span><span class="o">.</span><span class="n">_seen</span> <span class="o">=</span> <span class="p">{}</span>  <span class="c1"># type: dict[_DT, decimal.Decimal]</span>
+
         <span class="c1">#: str: Output root path.</span>
         <span class="bp">self</span><span class="o">.</span><span class="n">_fproot</span> <span class="o">=</span> <span class="n">fout</span>
 
-        <span class="c1">#: dict[_DT, _BT]: Buffer field (:term:`trace.tcp.buffer`).</span>
+        <span class="c1">#: dict[_DT, _BT]: Buffer field, such as :term:`trace.tcp.buffer`.</span>
         <span class="bp">self</span><span class="o">.</span><span class="n">_buffer</span> <span class="o">=</span> <span class="p">{}</span>  <span class="c1"># type: dict[_DT, _BT]</span>
-        <span class="c1">#: list[_IT]: Stream index (:term:`trace.tcp.index`).</span>
+        <span class="c1">#: list[_IT]: Stream index, such as :term:`trace.tcp.index`.</span>
         <span class="bp">self</span><span class="o">.</span><span class="n">_stream</span> <span class="o">=</span> <span class="p">[]</span>  <span class="c1"># type: list[_IT]</span>
 
         <span class="c1">#: Literal['little', 'big']: Output file byte order.</span>
@@ -1144,14 +1313,14 @@
         <span class="bp">self</span><span class="o">.</span><span class="n">_finalizer</span> <span class="o">=</span> <span class="n">weakref</span><span class="o">.</span><span class="n">finalize</span><span class="p">(</span><span class="bp">self</span><span class="p">,</span> <span class="n">_close_files</span><span class="p">,</span> <span class="bp">self</span><span class="o">.</span><span class="n">_fopen</span><span class="p">)</span>
 
         <span class="n">logger</span><span class="o">.</span><span class="n">debug</span><span class="p">(</span><span class="s1">'</span><span class="si">%s</span><span class="s1"> flow tracing initialised (root=</span><span class="si">%s</span><span class="s1">, format=</span><span class="si">%s</span><span class="s1">, byteorder=</span><span class="si">%s</span><span class="s1">, '</span>
-                     <span class="s1">'nanosecond=</span><span class="si">%s</span><span class="s1">, bidirectional=</span><span class="si">%s</span><span class="s1">, analyze=</span><span class="si">%s</span><span class="s1">)'</span><span class="p">,</span> <span class="bp">self</span><span class="o">.</span><span class="n">name</span><span class="p">,</span> <span class="n">fout</span><span class="p">,</span>
-                     <span class="nb">format</span><span class="p">,</span> <span class="n">byteorder</span><span class="p">,</span> <span class="n">nanosecond</span><span class="p">,</span> <span class="n">bidirectional</span><span class="p">,</span> <span class="n">analyze</span><span class="p">)</span>
+                     <span class="s1">'nanosecond=</span><span class="si">%s</span><span class="s1">, bidirectional=</span><span class="si">%s</span><span class="s1">, analyze=</span><span class="si">%s</span><span class="s1">, timeout=</span><span class="si">%s</span><span class="s1">)'</span><span class="p">,</span> <span class="bp">self</span><span class="o">.</span><span class="n">name</span><span class="p">,</span> <span class="n">fout</span><span class="p">,</span>
+                     <span class="nb">format</span><span class="p">,</span> <span class="n">byteorder</span><span class="p">,</span> <span class="n">nanosecond</span><span class="p">,</span> <span class="n">bidirectional</span><span class="p">,</span> <span class="n">analyze</span><span class="p">,</span> <span class="bp">self</span><span class="o">.</span><span class="n">_timeout</span><span class="p">)</span>
 
     <span class="k">def</span><span class="w"> </span><span class="fm">__call__</span><span class="p">(</span><span class="bp">self</span><span class="p">,</span> <span class="n">packet</span><span class="p">:</span> <span class="s1">'_PT'</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="s1">'None'</span><span class="p">:</span>
 <span class="w">        </span><span class="sd">"""Dump frame to output files.</span>
 
 <span class="sd">        Arguments:</span>
-<span class="sd">            packet: a flow packet (:term:`trace.tcp.packet`)</span>
+<span class="sd">            packet: a flow packet, such as :term:`trace.tcp.packet`</span>
 
 <span class="sd">        An error closes every output file kept open (:meth:`close`), since the</span>
 <span class="sd">        caller may then stop before :meth:`finish`.</span>
@@ -1216,7 +1385,231 @@
 <span class="sd">        """</span>
         <span class="n">held</span> <span class="o">=</span> <span class="bp">self</span><span class="o">.</span><span class="n">_fopen</span><span class="o">.</span><span class="n">pop</span><span class="p">(</span><span class="nb">id</span><span class="p">(</span><span class="n">dumper</span><span class="p">),</span> <span class="kc">None</span><span class="p">)</span>
         <span class="k">if</span> <span class="n">held</span> <span class="ow">is</span> <span class="ow">not</span> <span class="kc">None</span><span class="p">:</span>
-            <span class="n">held</span><span class="o">.</span><span class="n">close</span><span class="p">()</span></div>
+            <span class="n">held</span><span class="o">.</span><span class="n">close</span><span class="p">()</span>
+
+    <span class="k">def</span><span class="w"> </span><span class="nf">_endpoints</span><span class="p">(</span><span class="bp">self</span><span class="p">,</span> <span class="n">packet</span><span class="p">:</span> <span class="s1">'_PT'</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="s1">'tuple[tuple[Any, ...], tuple[Any, ...]]'</span><span class="p">:</span>
+<span class="w">        </span><span class="sd">"""The endpoints of a flow packet: its sender's, then its receiver's.</span>
+
+<span class="sd">        Arguments:</span>
+<span class="sd">            packet: a flow packet</span>
+
+<span class="sd">        Returns:</span>
+<span class="sd">            ``(address, port)`` of the source, then of the destination, which is</span>
+<span class="sd">            how TCP and UDP key a flow. A tracer whose protocol has no ports, as</span>
+<span class="sd">            :class:`~pcapkit.foundation.traceflow.ip.traceflow.IP`, overrides it.</span>
+
+<span class="sd">        :meth:`make_bufid` keys a flow on them, :meth:`_make_label` names it after</span>
+<span class="sd">        them, and :meth:`_append` tells the directions apart by them.</span>
+
+<span class="sd">        .. versionadded:: 1.10.0</span>
+
+<span class="sd">        """</span>
+        <span class="n">info</span> <span class="o">=</span> <span class="n">cast</span><span class="p">(</span><span class="s1">'Any'</span><span class="p">,</span> <span class="n">packet</span><span class="p">)</span>
+        <span class="k">return</span> <span class="p">(</span><span class="n">info</span><span class="o">.</span><span class="n">src</span><span class="p">,</span> <span class="n">info</span><span class="o">.</span><span class="n">srcport</span><span class="p">),</span> <span class="p">(</span><span class="n">info</span><span class="o">.</span><span class="n">dst</span><span class="p">,</span> <span class="n">info</span><span class="o">.</span><span class="n">dstport</span><span class="p">)</span>
+
+    <span class="k">def</span><span class="w"> </span><span class="nf">_make_label</span><span class="p">(</span><span class="bp">self</span><span class="p">,</span> <span class="n">packet</span><span class="p">:</span> <span class="s1">'_PT'</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="s1">'str'</span><span class="p">:</span>
+<span class="w">        </span><span class="sd">"""Label a new flow after the packet that opens it.</span>
+
+<span class="sd">        Arguments:</span>
+<span class="sd">            packet: the flow packet opening the flow</span>
+
+<span class="sd">        Returns:</span>
+<span class="sd">            The fields of each endpoint :meth:`_endpoints` reads, joined by ``_``,</span>
+<span class="sd">            source first, then the packet's timestamp, the three joined by ``-``,</span>
+<span class="sd">            and made unique within the tracer by :meth:`_unique_label`. On an IPv6</span>
+<span class="sd">            flow every ``:`` is replaced by ``.``, since a Windows file name cannot</span>
+<span class="sd">            carry one, where it separates the drive letter.</span>
+
+<span class="sd">        So the label names the initiator first, and the reverse half of a</span>
+<span class="sd">        bidirectional conversation joins the flow rather than minting a label of</span>
+<span class="sd">        its own.</span>
+
+<span class="sd">        .. versionadded:: 1.10.0</span>
+
+<span class="sd">        """</span>
+        <span class="n">info</span> <span class="o">=</span> <span class="n">cast</span><span class="p">(</span><span class="s1">'Any'</span><span class="p">,</span> <span class="n">packet</span><span class="p">)</span>
+        <span class="n">near</span><span class="p">,</span> <span class="n">far</span> <span class="o">=</span> <span class="bp">self</span><span class="o">.</span><span class="n">_endpoints</span><span class="p">(</span><span class="n">packet</span><span class="p">)</span>
+        <span class="n">label</span> <span class="o">=</span> <span class="s1">'-'</span><span class="o">.</span><span class="n">join</span><span class="p">([</span><span class="s1">'_'</span><span class="o">.</span><span class="n">join</span><span class="p">(</span><span class="nb">map</span><span class="p">(</span><span class="nb">str</span><span class="p">,</span> <span class="n">near</span><span class="p">)),</span> <span class="s1">'_'</span><span class="o">.</span><span class="n">join</span><span class="p">(</span><span class="nb">map</span><span class="p">(</span><span class="nb">str</span><span class="p">,</span> <span class="n">far</span><span class="p">)),</span> <span class="nb">str</span><span class="p">(</span><span class="n">info</span><span class="o">.</span><span class="n">timestamp</span><span class="p">)])</span>
+        <span class="k">if</span> <span class="n">info</span><span class="o">.</span><span class="n">src</span><span class="o">.</span><span class="n">version</span> <span class="o">!=</span> <span class="mi">4</span><span class="p">:</span>
+            <span class="n">label</span> <span class="o">=</span> <span class="n">label</span><span class="o">.</span><span class="n">replace</span><span class="p">(</span><span class="s1">':'</span><span class="p">,</span> <span class="s1">'.'</span><span class="p">)</span>
+        <span class="k">return</span> <span class="bp">self</span><span class="o">.</span><span class="n">_unique_label</span><span class="p">(</span><span class="n">label</span><span class="p">)</span>
+
+    <span class="k">def</span><span class="w"> </span><span class="nf">_unique_label</span><span class="p">(</span><span class="bp">self</span><span class="p">,</span> <span class="n">label</span><span class="p">:</span> <span class="s1">'str'</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="s1">'str'</span><span class="p">:</span>
+<span class="w">        </span><span class="sd">"""Make a new flow's label unique within this tracer.</span>
+
+<span class="sd">        Arguments:</span>
+<span class="sd">            label: the label built from the packet that opens the flow</span>
+
+<span class="sd">        Returns:</span>
+<span class="sd">            ``label`` itself if no earlier flow carries it; otherwise ``label``</span>
+<span class="sd">            suffixed with the first of ``-1``, ``-2``, ... that is still unused.</span>
+
+<span class="sd">        The label names the flow's output file, which is opened -- and so</span>
+<span class="sd">        truncated -- when the flow starts. Two flows with one label would</span>
+<span class="sd">        therefore share one file, and the later would erase the earlier: the</span>
+<span class="sd">        same endpoints opening a second flow at the same capture timestamp, as a</span>
+<span class="sd">        flow superseded or timed out on its endpoints' next packet can. A label</span>
+<span class="sd">        that does not collide is returned unchanged.</span>
+
+<span class="sd">        .. versionchanged:: 1.10.0</span>
+
+<span class="sd">           Defined here for every flow tracer, where</span>
+<span class="sd">           :class:`~pcapkit.foundation.traceflow.tcp.traceflow.TCP` defined it</span>
+<span class="sd">           (:issue:`2956`).</span>
+
+<span class="sd">        """</span>
+        <span class="n">used</span> <span class="o">=</span> <span class="bp">self</span><span class="o">.</span><span class="vm">__dict__</span><span class="o">.</span><span class="n">setdefault</span><span class="p">(</span><span class="s1">'_labels'</span><span class="p">,</span> <span class="nb">set</span><span class="p">())</span>  <span class="c1"># type: set[str]</span>
+        <span class="n">unique</span><span class="p">,</span> <span class="n">count</span> <span class="o">=</span> <span class="n">label</span><span class="p">,</span> <span class="mi">0</span>
+        <span class="k">while</span> <span class="n">unique</span> <span class="ow">in</span> <span class="n">used</span><span class="p">:</span>
+            <span class="n">count</span> <span class="o">+=</span> <span class="mi">1</span>
+            <span class="n">unique</span> <span class="o">=</span> <span class="sa">f</span><span class="s1">'</span><span class="si">{</span><span class="n">label</span><span class="si">}</span><span class="s1">-</span><span class="si">{</span><span class="n">count</span><span class="si">}</span><span class="s1">'</span>
+        <span class="n">used</span><span class="o">.</span><span class="n">add</span><span class="p">(</span><span class="n">unique</span><span class="p">)</span>
+        <span class="k">return</span> <span class="n">unique</span>
+
+    <span class="k">def</span><span class="w"> </span><span class="nf">_make_fpout</span><span class="p">(</span><span class="bp">self</span><span class="p">,</span> <span class="n">label</span><span class="p">:</span> <span class="s1">'str'</span><span class="p">,</span> <span class="n">protocol</span><span class="p">:</span> <span class="s1">'Any'</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="s1">'Dumper'</span><span class="p">:</span>
+<span class="w">        </span><span class="sd">"""Make the dumper a new flow writes its output file through.</span>
+
+<span class="sd">        Arguments:</span>
+<span class="sd">            label: the flow's label, which names the file</span>
+<span class="sd">            protocol: data link type of the frames the file holds</span>
+
+<span class="sd">        Returns:</span>
+<span class="sd">            A dumper of the tracer's output format, writing the file</span>
+<span class="sd">            :meth:`_output_path` reports, or no file when the format writes none.</span>
+
+<span class="sd">        .. versionadded:: 1.10.0</span>
+
+<span class="sd">        """</span>
+        <span class="k">return</span> <span class="bp">self</span><span class="o">.</span><span class="n">_foutio</span><span class="p">(</span><span class="n">fname</span><span class="o">=</span><span class="sa">f</span><span class="s1">'</span><span class="si">{</span><span class="bp">self</span><span class="o">.</span><span class="n">_fproot</span><span class="si">}</span><span class="s1">/</span><span class="si">{</span><span class="n">label</span><span class="si">}{</span><span class="bp">self</span><span class="o">.</span><span class="n">_fdpext</span><span class="w"> </span><span class="ow">or</span><span class="w"> </span><span class="s2">""</span><span class="si">}</span><span class="s1">'</span><span class="p">,</span> <span class="n">protocol</span><span class="o">=</span><span class="n">protocol</span><span class="p">,</span>
+                            <span class="n">byteorder</span><span class="o">=</span><span class="bp">self</span><span class="o">.</span><span class="n">_endian</span><span class="p">,</span> <span class="n">nanosecond</span><span class="o">=</span><span class="bp">self</span><span class="o">.</span><span class="n">_nnsecd</span><span class="p">)</span>
+
+    <span class="k">def</span><span class="w"> </span><span class="nf">_output_path</span><span class="p">(</span><span class="bp">self</span><span class="p">,</span> <span class="n">label</span><span class="p">:</span> <span class="s1">'str'</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="s1">'Optional[str]'</span><span class="p">:</span>
+<span class="w">        </span><span class="sd">"""Path of a flow's output file, as an index entry reports it.</span>
+
+<span class="sd">        Arguments:</span>
+<span class="sd">            label: the flow's label</span>
+
+<span class="sd">        Returns:</span>
+<span class="sd">            The file :meth:`trace` writes the flow to, or :data:`None` when the</span>
+<span class="sd">            output format writes no file at all. An *empty* extension still</span>
+<span class="sd">            writes one, named after the label alone.</span>
+
+<span class="sd">        :meth:`submit` and :meth:`_finalise` both report through this, so an</span>
+<span class="sd">        open flow and a finalised one name the same file (:issue:`2237`).</span>
+
+<span class="sd">        .. versionchanged:: 1.10.0</span>
+
+<span class="sd">           Defined here for every flow tracer, where</span>
+<span class="sd">           :class:`~pcapkit.foundation.traceflow.tcp.traceflow.TCP` defined it</span>
+<span class="sd">           (:issue:`2956`).</span>
+
+<span class="sd">        """</span>
+        <span class="k">if</span> <span class="bp">self</span><span class="o">.</span><span class="n">_fdpext</span> <span class="ow">is</span> <span class="kc">None</span><span class="p">:</span>
+            <span class="k">return</span> <span class="kc">None</span>
+        <span class="k">return</span> <span class="sa">f</span><span class="s1">'</span><span class="si">{</span><span class="bp">self</span><span class="o">.</span><span class="n">_fproot</span><span class="si">}</span><span class="s1">/</span><span class="si">{</span><span class="n">label</span><span class="si">}{</span><span class="bp">self</span><span class="o">.</span><span class="n">_fdpext</span><span class="si">}</span><span class="s1">'</span>
+
+    <span class="k">def</span><span class="w"> </span><span class="nf">_append</span><span class="p">(</span><span class="bp">self</span><span class="p">,</span> <span class="n">buffer</span><span class="p">:</span> <span class="s1">'_BT'</span><span class="p">,</span> <span class="n">packet</span><span class="p">:</span> <span class="s1">'_PT'</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="s1">'None'</span><span class="p">:</span>
+<span class="w">        </span><span class="sd">"""Record a packet's frame number in its flow, and in the direction it went.</span>
+
+<span class="sd">        Arguments:</span>
+<span class="sd">            buffer: the flow's buffer, holding ``index``, ``origin``, ``forward``</span>
+<span class="sd">                and ``reverse`` as each built-in flow tracer's does</span>
+<span class="sd">            packet: a flow packet</span>
+
+<span class="sd">        The frame joins ``index``, which keeps both directions in capture order,</span>
+<span class="sd">        and ``forward`` if its source endpoint is the ``origin`` that opened the</span>
+<span class="sd">        flow, ``reverse`` otherwise, so each half stays recoverable on its own.</span>
+
+<span class="sd">        .. versionadded:: 1.10.0</span>
+
+<span class="sd">        """</span>
+        <span class="n">info</span><span class="p">,</span> <span class="n">flow</span> <span class="o">=</span> <span class="n">cast</span><span class="p">(</span><span class="s1">'Any'</span><span class="p">,</span> <span class="n">packet</span><span class="p">),</span> <span class="n">cast</span><span class="p">(</span><span class="s1">'Any'</span><span class="p">,</span> <span class="n">buffer</span><span class="p">)</span>
+        <span class="n">flow</span><span class="o">.</span><span class="n">index</span><span class="o">.</span><span class="n">append</span><span class="p">(</span><span class="n">info</span><span class="o">.</span><span class="n">index</span><span class="p">)</span>
+        <span class="k">if</span> <span class="bp">self</span><span class="o">.</span><span class="n">_endpoints</span><span class="p">(</span><span class="n">packet</span><span class="p">)[</span><span class="mi">0</span><span class="p">]</span> <span class="o">==</span> <span class="n">flow</span><span class="o">.</span><span class="n">origin</span><span class="p">:</span>
+            <span class="n">flow</span><span class="o">.</span><span class="n">forward</span><span class="o">.</span><span class="n">append</span><span class="p">(</span><span class="n">info</span><span class="o">.</span><span class="n">index</span><span class="p">)</span>
+        <span class="k">else</span><span class="p">:</span>
+            <span class="n">flow</span><span class="o">.</span><span class="n">reverse</span><span class="o">.</span><span class="n">append</span><span class="p">(</span><span class="n">info</span><span class="o">.</span><span class="n">index</span><span class="p">)</span>
+
+    <span class="k">def</span><span class="w"> </span><span class="nf">_touch</span><span class="p">(</span><span class="bp">self</span><span class="p">,</span> <span class="n">bufid</span><span class="p">:</span> <span class="s1">'_DT'</span><span class="p">,</span> <span class="n">timestamp</span><span class="p">:</span> <span class="s1">'float'</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="s1">'None'</span><span class="p">:</span>
+<span class="w">        </span><span class="sd">"""Note when an open flow last saw a packet, for :meth:`advance` to time it out.</span>
+
+<span class="sd">        Arguments:</span>
+<span class="sd">            bufid: buffer identifier of the flow</span>
+<span class="sd">            timestamp: capture timestamp of the packet</span>
+
+<span class="sd">        The latest timestamp is kept, so a capture whose timestamps step back</span>
+<span class="sd">        does not age a flow. Nothing is noted while :attr:`timeout` is infinite.</span>
+
+<span class="sd">        .. versionadded:: 1.10.0</span>
+
+<span class="sd">        """</span>
+        <span class="k">if</span> <span class="n">math</span><span class="o">.</span><span class="n">isinf</span><span class="p">(</span><span class="bp">self</span><span class="o">.</span><span class="n">_timeout</span><span class="p">):</span>
+            <span class="k">return</span>
+        <span class="n">exact</span><span class="p">,</span> <span class="n">seen</span> <span class="o">=</span> <span class="n">_exact</span><span class="p">(</span><span class="n">timestamp</span><span class="p">),</span> <span class="bp">self</span><span class="o">.</span><span class="n">_seen</span><span class="o">.</span><span class="n">get</span><span class="p">(</span><span class="n">bufid</span><span class="p">)</span>
+        <span class="bp">self</span><span class="o">.</span><span class="n">_seen</span><span class="p">[</span><span class="n">bufid</span><span class="p">]</span> <span class="o">=</span> <span class="n">exact</span> <span class="k">if</span> <span class="n">seen</span> <span class="ow">is</span> <span class="kc">None</span> <span class="k">else</span> <span class="nb">max</span><span class="p">(</span><span class="n">seen</span><span class="p">,</span> <span class="n">exact</span><span class="p">)</span>
+
+    <span class="k">def</span><span class="w"> </span><span class="nf">_make_index</span><span class="p">(</span><span class="bp">self</span><span class="p">,</span> <span class="n">buffer</span><span class="p">:</span> <span class="s1">'_BT'</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="s1">'_IT'</span><span class="p">:</span>
+<span class="w">        </span><span class="sd">"""Report a flow's buffer as its index entry.</span>
+
+<span class="sd">        Arguments:</span>
+<span class="sd">            buffer: a flow buffer</span>
+
+<span class="sd">        Returns:</span>
+<span class="sd">            The flow's index entry.</span>
+
+<span class="sd">        Raises:</span>
+<span class="sd">            NotImplementedError: Unless the flow tracer overrides it, as each</span>
+<span class="sd">                built-in does; only :meth:`_finalise` and the built-ins'</span>
+<span class="sd">                :meth:`submit` call it.</span>
+
+<span class="sd">        .. versionadded:: 1.10.0</span>
+
+<span class="sd">        """</span>
+        <span class="k">raise</span> <span class="ne">NotImplementedError</span><span class="p">(</span><span class="sa">f</span><span class="s1">'</span><span class="si">{</span><span class="nb">type</span><span class="p">(</span><span class="bp">self</span><span class="p">)</span><span class="o">.</span><span class="vm">__name__</span><span class="si">}</span><span class="s1"> reports no index entry of its own'</span><span class="p">)</span>
+
+    <span class="k">def</span><span class="w"> </span><span class="nf">_finalise</span><span class="p">(</span><span class="bp">self</span><span class="p">,</span> <span class="n">bufid</span><span class="p">:</span> <span class="s1">'_DT'</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="s1">'_IT'</span><span class="p">:</span>
+<span class="w">        </span><span class="sd">"""Finalise a flow: report it, and stop tracing into it.</span>
+
+<span class="sd">        Arguments:</span>
+<span class="sd">            bufid: buffer identifier of the flow to finalise</span>
+
+<span class="sd">        Returns:</span>
+<span class="sd">            The flow's index entry, from :meth:`_make_index`.</span>
+
+<span class="sd">        Called once per flow, from where its tracer ends it: :meth:`finish` at</span>
+<span class="sd">        the end of the capture, :meth:`advance` once it is idle, or a rule of</span>
+<span class="sd">        the tracer's own, such as a TCP connection's reuse.</span>
+
+<span class="sd">        The flow's file is closed and its entry stored before the callbacks run,</span>
+<span class="sd">        so a callback that raises propagates and leaves the flow in the index.</span>
+<span class="sd">        One raising an :exc:`Exception` does not stop the callbacks after it: the</span>
+<span class="sd">        first such error is re-raised once all have run, and a later one logged,</span>
+<span class="sd">        by :func:`~pcapkit.utilities.callbacks.run_callbacks`, to the logger of</span>
+<span class="sd">        the module the tracer is defined in.</span>
+
+<span class="sd">        .. versionchanged:: 1.10.0</span>
+
+<span class="sd">           Defined here for every flow tracer, where</span>
+<span class="sd">           :class:`~pcapkit.foundation.traceflow.tcp.traceflow.TCP` defined it</span>
+<span class="sd">           (:issue:`2956`).</span>
+
+<span class="sd">        """</span>
+        <span class="n">buf</span> <span class="o">=</span> <span class="n">cast</span><span class="p">(</span><span class="s1">'Any'</span><span class="p">,</span> <span class="bp">self</span><span class="o">.</span><span class="n">_buffer</span><span class="o">.</span><span class="n">pop</span><span class="p">(</span><span class="n">bufid</span><span class="p">))</span>
+        <span class="bp">self</span><span class="o">.</span><span class="n">_seen</span><span class="o">.</span><span class="n">pop</span><span class="p">(</span><span class="n">bufid</span><span class="p">,</span> <span class="kc">None</span><span class="p">)</span>
+        <span class="bp">self</span><span class="o">.</span><span class="n">__cached__</span><span class="p">[</span><span class="s1">'submit'</span><span class="p">]</span> <span class="o">=</span> <span class="kc">None</span>
+        <span class="n">label</span> <span class="o">=</span> <span class="n">buf</span><span class="o">.</span><span class="n">label</span>
+        <span class="c1"># NOTE: closed before the callbacks run, so they find the file closed.</span>
+        <span class="bp">self</span><span class="o">.</span><span class="n">_release</span><span class="p">(</span><span class="n">buf</span><span class="o">.</span><span class="n">fpout</span><span class="p">)</span>
+
+        <span class="n">log</span> <span class="o">=</span> <span class="n">get_logger</span><span class="p">(</span><span class="nb">type</span><span class="p">(</span><span class="bp">self</span><span class="p">)</span><span class="o">.</span><span class="vm">__module__</span><span class="p">)</span>
+        <span class="n">log</span><span class="o">.</span><span class="n">debug</span><span class="p">(</span><span class="s1">'</span><span class="si">%s</span><span class="s1"> flow </span><span class="si">%s</span><span class="s1"> finalised after </span><span class="si">%d</span><span class="s1"> frame(s) (</span><span class="si">%d</span><span class="s1"> forward, </span><span class="si">%d</span><span class="s1"> reverse)'</span><span class="p">,</span>
+                  <span class="bp">self</span><span class="o">.</span><span class="n">name</span><span class="p">,</span> <span class="n">label</span><span class="p">,</span> <span class="nb">len</span><span class="p">(</span><span class="n">buf</span><span class="o">.</span><span class="n">index</span><span class="p">),</span> <span class="nb">len</span><span class="p">(</span><span class="n">buf</span><span class="o">.</span><span class="n">forward</span><span class="p">),</span> <span class="nb">len</span><span class="p">(</span><span class="n">buf</span><span class="o">.</span><span class="n">reverse</span><span class="p">))</span>
+        <span class="n">index</span> <span class="o">=</span> <span class="bp">self</span><span class="o">.</span><span class="n">_make_index</span><span class="p">(</span><span class="n">buf</span><span class="p">)</span>
+        <span class="c1"># NOTE: stored before the callbacks run, so one that raises cannot drop the flow</span>
+        <span class="c1"># from the index (#2827).</span>
+        <span class="bp">self</span><span class="o">.</span><span class="n">_stream</span><span class="o">.</span><span class="n">append</span><span class="p">(</span><span class="n">index</span><span class="p">)</span>
+        <span class="n">run_callbacks</span><span class="p">(</span><span class="bp">self</span><span class="o">.</span><span class="n">__callback_fn__</span><span class="p">,</span> <span class="n">index</span><span class="p">,</span> <span class="n">logger</span><span class="o">=</span><span class="n">log</span><span class="p">,</span> <span class="n">subject</span><span class="o">=</span><span class="sa">f</span><span class="s1">'</span><span class="si">{</span><span class="bp">self</span><span class="o">.</span><span class="n">name</span><span class="si">}</span><span class="s1"> flow </span><span class="si">{</span><span class="n">label</span><span class="si">}</span><span class="s1">'</span><span class="p">)</span>
+        <span class="k">return</span> <span class="n">index</span></div>
 
 
 
@@ -1256,6 +1649,8 @@
 <span class="sd">        nanosecond: output nanosecond-resolution file flag</span>
 <span class="sd">        bidirectional: trace both halves of a conversation as one flow</span>
 <span class="sd">        analyze: reassemble each flow's application layer</span>
+<span class="sd">        timeout: idle timeout in seconds, on the capture's clock; :data:`None`</span>
+<span class="sd">            keeps every flow until :meth:`finish`</span>
 
 <span class="sd">    .. versionchanged:: 1.3.0</span>
 
@@ -1280,6 +1675,10 @@
 <span class="sd">       where ``fout`` and ``format`` were required and took :data:`None` for</span>
 <span class="sd">       ``'./tmp'`` and ``'pcap'``; ``analyse`` is renamed ``analyze``, with no</span>
 <span class="sd">       alias (:issue:`2839`).</span>
+
+<span class="sd">    .. versionchanged:: 1.10.0</span>
+
+<span class="sd">       Takes ``timeout``, and a flow idle for longer is finalised (:issue:`2956`).</span>
 
 <span class="sd">    """</span>
 
@@ -1365,7 +1764,7 @@
       
     </aside>
   </div>
-</div><script src="../../../../_static/documentation_options.js?v=95d4f781"></script>
+</div><script src="../../../../_static/documentation_options.js?v=8324f129"></script>
     <script src="../../../../_static/doctools.js?v=fd6eb6e6"></script>
     <script src="../../../../_static/sphinx_highlight.js?v=6ffebe34"></script>
     <script src="../../../../_static/scripts/furo.js?v=46bd48cc"></script>

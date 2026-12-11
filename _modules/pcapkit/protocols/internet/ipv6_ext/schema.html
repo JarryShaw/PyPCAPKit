@@ -195,11 +195,11 @@
   <span class="sidebar-brand-text">PyPCAPKit</span>
   
 </a><nav class="sidebar-versions" aria-label="Documentation versions">
-  <p>Version <strong>1.9.1.post1 (stable)</strong></p>
+  <p>Version <strong>1.10.0 (stable)</strong></p>
   <ul>
     <li><span aria-current="page">stable</span></li>
     <li><a href="https://pypcapkit.jarryshaw.me/en/latest/_modules/pcapkit/protocols/internet/ipv6_ext/schema.html">latest (develop)</a></li>
-    <li><a href="https://pypcapkit.jarryshaw.me/en/v1.9.1.post1/_modules/pcapkit/protocols/internet/ipv6_ext/schema.html">v1.9.1.post1</a></li>
+    <li><a href="https://pypcapkit.jarryshaw.me/en/v1.10.0/_modules/pcapkit/protocols/internet/ipv6_ext/schema.html">v1.10.0</a></li>
     <li><a href="../../../../../changelog.html">all releases</a></li>
   </ul>
   <p class="sidebar-versions-note">latest and each release are on Read the Docs</p>
@@ -251,6 +251,8 @@
 <li class="toctree-l3 has-children"><a class="reference internal" href="../../../../../pcapkit/foundation/traceflow/index.html">Flow Tracing</a><input aria-label="Toggle navigation of Flow Tracing" class="toctree-checkbox" id="toctree-checkbox-8" name="toctree-checkbox-8" role="switch" type="checkbox"/><label for="toctree-checkbox-8"><span class="icon"><svg><use href="#svg-arrow-right"></use></svg></span></label><ul>
 <li class="toctree-l4"><a class="reference internal" href="../../../../../pcapkit/foundation/traceflow/traceflow.html">Flow Tracing Base Class</a></li>
 <li class="toctree-l4"><a class="reference internal" href="../../../../../pcapkit/foundation/traceflow/tcp.html">Follow TCP Stream</a></li>
+<li class="toctree-l4"><a class="reference internal" href="../../../../../pcapkit/foundation/traceflow/udp.html">Follow UDP Streams</a></li>
+<li class="toctree-l4"><a class="reference internal" href="../../../../../pcapkit/foundation/traceflow/ip.html">Follow IP Conversations</a></li>
 </ul>
 </li>
 <li class="toctree-l3"><a class="reference internal" href="../../../../../pcapkit/foundation/registry.html">Registry Management</a></li>
@@ -319,6 +321,9 @@
 </li>
 <li class="toctree-l3 has-children"><a class="reference internal" href="../../../../../pcapkit/protocols/application/index.html">Application Layer</a><input aria-label="Toggle navigation of Application Layer" class="toctree-checkbox" id="toctree-checkbox-13" name="toctree-checkbox-13" role="switch" type="checkbox"/><label for="toctree-checkbox-13"><span class="icon"><svg><use href="#svg-arrow-right"></use></svg></span></label><ul>
 <li class="toctree-l4"><a class="reference internal" href="../../../../../pcapkit/protocols/application/application.html">Application Layer Base Protocol</a></li>
+<li class="toctree-l4"><a class="reference internal" href="../../../../../pcapkit/protocols/application/dhcp.html">DHCP - Dynamic Host Configuration Protocol</a></li>
+<li class="toctree-l4"><a class="reference internal" href="../../../../../pcapkit/protocols/application/bootp.html">BOOTP - Bootstrap Protocol</a></li>
+<li class="toctree-l4"><a class="reference internal" href="../../../../../pcapkit/protocols/application/dhcpv4.html">DHCPv4 - Dynamic Host Configuration Protocol</a></li>
 <li class="toctree-l4"><a class="reference internal" href="../../../../../pcapkit/protocols/application/dns.html">DNS - Domain Name System</a></li>
 <li class="toctree-l4"><a class="reference internal" href="../../../../../pcapkit/protocols/application/http.html">HTTP - Hypertext Transfer Protocol</a></li>
 <li class="toctree-l4"><a class="reference internal" href="../../../../../pcapkit/protocols/application/httpv1.html">HTTP/1.* - Hypertext Transfer Protocol</a></li>
@@ -330,8 +335,10 @@
 <li class="toctree-l4"><a class="reference internal" href="../../../../../pcapkit/protocols/application/ospfv1.html">OSPFv1 - Open Shortest Path First Version 1</a></li>
 <li class="toctree-l4"><a class="reference internal" href="../../../../../pcapkit/protocols/application/ospfv2.html">OSPFv2 - Open Shortest Path First Version 2</a></li>
 <li class="toctree-l4"><a class="reference internal" href="../../../../../pcapkit/protocols/application/ospfv3.html">OSPFv3 - Open Shortest Path First Version 3</a></li>
+<li class="toctree-l4"><a class="reference internal" href="../../../../../pcapkit/protocols/application/pop3.html">POP3 - Post Office Protocol - Version 3</a></li>
 <li class="toctree-l4"><a class="reference internal" href="../../../../../pcapkit/protocols/application/rarp.html">RARP - Reverse Address Resolution Protocol</a></li>
 <li class="toctree-l4"><a class="reference internal" href="../../../../../pcapkit/protocols/application/drarp.html">DRARP - Dynamic Reverse Address Resolution Protocol</a></li>
+<li class="toctree-l4"><a class="reference internal" href="../../../../../pcapkit/protocols/application/smtp.html">SMTP - Simple Mail Transfer Protocol</a></li>
 <li class="toctree-l4"><a class="reference internal" href="../../../../../pcapkit/protocols/application/ssl.html">SSL - Secure Sockets Layer</a></li>
 <li class="toctree-l4"><a class="reference internal" href="../../../../../pcapkit/protocols/application/sslv2.html">SSLv2 - Secure Sockets Layer Version 2</a></li>
 <li class="toctree-l4"><a class="reference internal" href="../../../../../pcapkit/protocols/application/tls.html">TLS/SSL - Transport Layer Security</a></li>
@@ -361,7 +368,9 @@
 <li class="toctree-l3"><a class="reference internal" href="../../../../../pcapkit/utilities/chardet.html">Character Set Detection</a></li>
 <li class="toctree-l3"><a class="reference internal" href="../../../../../pcapkit/utilities/datetime.html">Timestamp Conversion</a></li>
 <li class="toctree-l3"><a class="reference internal" href="../../../../../pcapkit/utilities/seqnum.html">Sequence Number Arithmetic</a></li>
+<li class="toctree-l3"><a class="reference internal" href="../../../../../pcapkit/utilities/lines.html">Text Protocol Lines</a></li>
 <li class="toctree-l3"><a class="reference internal" href="../../../../../pcapkit/utilities/pickle.html">Pickle Reductions</a></li>
+<li class="toctree-l3"><a class="reference internal" href="../../../../../pcapkit/utilities/conformance.html">Format and Value Rules</a></li>
 <li class="toctree-l3"><a class="reference internal" href="../../../../../pcapkit/utilities/contextvars.html">Shared Context Variables</a></li>
 <li class="toctree-l3"><a class="reference internal" href="../../../../../pcapkit/utilities/importlib.html">Lazy Imports</a></li>
 <li class="toctree-l3"><a class="reference internal" href="../../../../../pcapkit/utilities/inspect.html">Abstract Classes</a></li>
@@ -401,7 +410,9 @@
 <li class="toctree-l3"><a class="reference internal" href="../../../../../pcapkit/corekit/registry.html">Registry Helpers</a></li>
 <li class="toctree-l3 has-children"><a class="reference internal" href="../../../../../pcapkit/corekit/schema/index.html">Schema Helpers</a><input aria-label="Toggle navigation of Schema Helpers" class="toctree-checkbox" id="toctree-checkbox-20" name="toctree-checkbox-20" role="switch" type="checkbox"/><label for="toctree-checkbox-20"><span class="icon"><svg><use href="#svg-arrow-right"></use></svg></span></label><ul>
 <li class="toctree-l4"><a class="reference internal" href="../../../../../pcapkit/corekit/schema/byteorder.html">Byte-Order Helpers</a></li>
+<li class="toctree-l4"><a class="reference internal" href="../../../../../pcapkit/corekit/schema/declared_length.html">Options Read by Their Length</a></li>
 <li class="toctree-l4"><a class="reference internal" href="../../../../../pcapkit/corekit/schema/domain_name.html">Domain Name Codec</a></li>
+<li class="toctree-l4"><a class="reference internal" href="../../../../../pcapkit/corekit/schema/entries.html">Whole List Entries</a></li>
 <li class="toctree-l4"><a class="reference internal" href="../../../../../pcapkit/corekit/schema/ext_len.html">Extension-Header Length</a></li>
 <li class="toctree-l4"><a class="reference internal" href="../../../../../pcapkit/corekit/schema/ipaddress.html">IP Address Conversion</a></li>
 <li class="toctree-l4"><a class="reference internal" href="../../../../../pcapkit/corekit/schema/jumbogram.html">Jumbo Payload Lookup</a></li>
@@ -448,12 +459,15 @@
 <li class="toctree-l3"><a class="reference internal" href="../../../../../pcapkit/const/dccp.html"><code class="xref py py-class docutils literal notranslate"><span class="pre">DCCP</span></code> Constant Enumerations</a></li>
 <li class="toctree-l3"><a class="reference internal" href="../../../../../pcapkit/const/sctp.html"><code class="xref py py-class docutils literal notranslate"><span class="pre">SCTP</span></code> Constant Enumerations</a></li>
 <li class="toctree-l3"><a class="reference internal" href="../../../../../pcapkit/const/tcp.html"><code class="xref py py-class docutils literal notranslate"><span class="pre">TCP</span></code> Constant Enumerations</a></li>
+<li class="toctree-l3"><a class="reference internal" href="../../../../../pcapkit/const/dhcp.html"><code class="xref py py-class docutils literal notranslate"><span class="pre">DHCP</span></code> Constant Enumerations</a></li>
 <li class="toctree-l3"><a class="reference internal" href="../../../../../pcapkit/const/dns.html"><code class="xref py py-class docutils literal notranslate"><span class="pre">DNS</span></code> Constant Enumerations</a></li>
 <li class="toctree-l3"><a class="reference internal" href="../../../../../pcapkit/const/ftp.html"><code class="xref py py-class docutils literal notranslate"><span class="pre">FTP</span></code> Constant Enumerations</a></li>
 <li class="toctree-l3"><a class="reference internal" href="../../../../../pcapkit/const/http.html"><code class="xref py py-class docutils literal notranslate"><span class="pre">HTTP</span></code> Constant Enumerations</a></li>
 <li class="toctree-l3"><a class="reference internal" href="../../../../../pcapkit/const/ngap.html"><code class="xref py py-class docutils literal notranslate"><span class="pre">NGAP</span></code> Constant Enumerations</a></li>
 <li class="toctree-l3"><a class="reference internal" href="../../../../../pcapkit/const/ospf.html"><code class="xref py py-class docutils literal notranslate"><span class="pre">OSPF</span></code> Constant Enumerations</a></li>
 <li class="toctree-l3"><a class="reference internal" href="../../../../../pcapkit/const/ospfv1.html"><code class="xref py py-class docutils literal notranslate"><span class="pre">OSPFv1</span></code> Constant Enumerations</a></li>
+<li class="toctree-l3"><a class="reference internal" href="../../../../../pcapkit/const/pop3.html"><code class="xref py py-class docutils literal notranslate"><span class="pre">POP3</span></code> Constant Enumerations</a></li>
+<li class="toctree-l3"><a class="reference internal" href="../../../../../pcapkit/const/smtp.html"><code class="xref py py-class docutils literal notranslate"><span class="pre">SMTP</span></code> Constant Enumerations</a></li>
 <li class="toctree-l3"><a class="reference internal" href="../../../../../pcapkit/const/sslv2.html"><code class="xref py py-class docutils literal notranslate"><span class="pre">SSLv2</span></code> Constant Enumerations</a></li>
 <li class="toctree-l3"><a class="reference internal" href="../../../../../pcapkit/const/stp.html"><code class="xref py py-class docutils literal notranslate"><span class="pre">STP</span></code> Constant Enumerations</a></li>
 <li class="toctree-l3"><a class="reference internal" href="../../../../../pcapkit/const/tls.html"><code class="xref py py-class docutils literal notranslate"><span class="pre">SSL</span></code> Constant Enumerations</a></li>
@@ -484,12 +498,15 @@
 <li class="toctree-l3"><a class="reference internal" href="../../../../../pcapkit/vendor/dccp.html"><code class="xref py py-class docutils literal notranslate"><span class="pre">DCCP</span></code> Vendor Crawlers</a></li>
 <li class="toctree-l3"><a class="reference internal" href="../../../../../pcapkit/vendor/sctp.html"><code class="xref py py-class docutils literal notranslate"><span class="pre">SCTP</span></code> Vendor Crawlers</a></li>
 <li class="toctree-l3"><a class="reference internal" href="../../../../../pcapkit/vendor/tcp.html"><code class="xref py py-class docutils literal notranslate"><span class="pre">TCP</span></code> Vendor Crawlers</a></li>
+<li class="toctree-l3"><a class="reference internal" href="../../../../../pcapkit/vendor/dhcp.html"><code class="xref py py-class docutils literal notranslate"><span class="pre">DHCP</span></code> Vendor Crawlers</a></li>
 <li class="toctree-l3"><a class="reference internal" href="../../../../../pcapkit/vendor/dns.html"><code class="xref py py-class docutils literal notranslate"><span class="pre">DNS</span></code> Vendor Crawlers</a></li>
 <li class="toctree-l3"><a class="reference internal" href="../../../../../pcapkit/vendor/ftp.html"><code class="xref py py-class docutils literal notranslate"><span class="pre">FTP</span></code> Vendor Crawlers</a></li>
 <li class="toctree-l3"><a class="reference internal" href="../../../../../pcapkit/vendor/http.html"><code class="xref py py-class docutils literal notranslate"><span class="pre">HTTP</span></code> Vendor Crawler</a></li>
 <li class="toctree-l3"><a class="reference internal" href="../../../../../pcapkit/vendor/ngap.html"><code class="xref py py-class docutils literal notranslate"><span class="pre">NGAP</span></code> Vendor Crawlers</a></li>
 <li class="toctree-l3"><a class="reference internal" href="../../../../../pcapkit/vendor/ospf.html"><code class="xref py py-class docutils literal notranslate"><span class="pre">OSPF</span></code> Vendor Crawlers</a></li>
 <li class="toctree-l3"><a class="reference internal" href="../../../../../pcapkit/vendor/ospfv1.html"><code class="xref py py-class docutils literal notranslate"><span class="pre">OSPFv1</span></code> Vendor Crawlers</a></li>
+<li class="toctree-l3"><a class="reference internal" href="../../../../../pcapkit/vendor/pop3.html"><code class="xref py py-class docutils literal notranslate"><span class="pre">POP3</span></code> Vendor Crawlers</a></li>
+<li class="toctree-l3"><a class="reference internal" href="../../../../../pcapkit/vendor/smtp.html"><code class="xref py py-class docutils literal notranslate"><span class="pre">SMTP</span></code> Vendor Crawlers</a></li>
 <li class="toctree-l3"><a class="reference internal" href="../../../../../pcapkit/vendor/sslv2.html"><code class="xref py py-class docutils literal notranslate"><span class="pre">SSLv2</span></code> Vendor Crawlers</a></li>
 <li class="toctree-l3"><a class="reference internal" href="../../../../../pcapkit/vendor/stp.html"><code class="xref py py-class docutils literal notranslate"><span class="pre">STP</span></code> Vendor Crawlers</a></li>
 <li class="toctree-l3"><a class="reference internal" href="../../../../../pcapkit/vendor/tls.html"><code class="xref py py-class docutils literal notranslate"><span class="pre">SSL</span></code> Vendor Crawlers</a></li>
@@ -506,6 +523,7 @@
 <li class="toctree-l1"><a class="reference internal" href="../../../../../demo.html">How to …</a></li>
 <li class="toctree-l1"><a class="reference internal" href="../../../../../glossary.html">Glossary</a></li>
 <li class="toctree-l1 has-children"><a class="reference internal" href="../../../../../changelog.html">Changelog</a><input aria-label="Toggle navigation of Changelog" class="toctree-checkbox" id="toctree-checkbox-25" name="toctree-checkbox-25" role="switch" type="checkbox"/><label for="toctree-checkbox-25"><span class="icon"><svg><use href="#svg-arrow-right"></use></svg></span></label><ul>
+<li class="toctree-l2"><a class="reference internal" href="../../../../../changelog/1.10.0.html">1.10.0 – 2026-12-11</a></li>
 <li class="toctree-l2"><a class="reference internal" href="../../../../../changelog/1.9.1.html">1.9.1 – 2026-11-28</a></li>
 <li class="toctree-l2"><a class="reference internal" href="../../../../../changelog/1.9.0.html">1.9.0 – 2026-11-28</a></li>
 <li class="toctree-l2"><a class="reference internal" href="../../../../../changelog/1.8.1.html">1.8.1 – 2026-11-27</a></li>
@@ -573,6 +591,7 @@
 <li class="toctree-l2"><a class="reference internal" href="../../../../../contributing/conventions/reassembly-integration.html">Reassembly Integration</a></li>
 <li class="toctree-l2"><a class="reference internal" href="../../../../../contributing/conventions/const-vendor-pairing.html">Const-Vendor Pairing</a></li>
 <li class="toctree-l2"><a class="reference internal" href="../../../../../contributing/conventions/public-signatures.html">Public Signatures</a></li>
+<li class="toctree-l2"><a class="reference internal" href="../../../../../contributing/conventions/rfc-conformance.html">RFC Conformance</a></li>
 </ul>
 </li>
 <li class="toctree-l1"><a class="reference internal" href="../../../../../contributing/releasing.html">Release Process</a></li>
@@ -630,8 +649,9 @@
 
 <span class="sd">"""</span>
 
-<span class="kn">from</span><span class="w"> </span><span class="nn">typing</span><span class="w"> </span><span class="kn">import</span> <span class="n">TYPE_CHECKING</span>
+<span class="kn">from</span><span class="w"> </span><span class="nn">typing</span><span class="w"> </span><span class="kn">import</span> <span class="n">TYPE_CHECKING</span><span class="p">,</span> <span class="n">cast</span>
 
+<span class="kn">from</span><span class="w"> </span><span class="nn">pcapkit.const.ipv6.option</span><span class="w"> </span><span class="kn">import</span> <span class="n">Option</span> <span class="k">as</span> <span class="n">Enum_Option</span>
 <span class="kn">from</span><span class="w"> </span><span class="nn">pcapkit.const.ipv6.qs_function</span><span class="w"> </span><span class="kn">import</span> <span class="n">QSFunction</span> <span class="k">as</span> <span class="n">Enum_QSFunction</span>
 <span class="kn">from</span><span class="w"> </span><span class="nn">pcapkit.const.ipv6.smf_dpd_mode</span><span class="w"> </span><span class="kn">import</span> <span class="n">SMFDPDMode</span> <span class="k">as</span> <span class="n">Enum_SMFDPDMode</span>
 <span class="kn">from</span><span class="w"> </span><span class="nn">pcapkit.const.ipv6.tagger_id</span><span class="w"> </span><span class="kn">import</span> <span class="n">TaggerID</span> <span class="k">as</span> <span class="n">Enum_TaggerID</span>
@@ -646,12 +666,15 @@
 <span class="n">__all__</span> <span class="o">=</span> <span class="p">[</span>
     <span class="s1">'IPv6_Ext'</span><span class="p">,</span> <span class="s1">'rpl_opt_sub_tlv_len'</span><span class="p">,</span> <span class="s1">'mpl_opt_seed_id_len'</span><span class="p">,</span> <span class="s1">'smf_i_dpd_id_len'</span><span class="p">,</span>
     <span class="s1">'smf_dpd_data_selector'</span><span class="p">,</span> <span class="s1">'smf_i_dpd_tid_selector'</span><span class="p">,</span> <span class="s1">'quick_start_data_selector'</span><span class="p">,</span>
-    <span class="s1">'pad_opt_data_len'</span><span class="p">,</span> <span class="s1">'calipso_pad_len'</span><span class="p">,</span> <span class="s1">'mpl_opt_pad_len'</span>
+    <span class="s1">'pad_opt_data_len'</span><span class="p">,</span> <span class="s1">'option_length'</span><span class="p">,</span> <span class="s1">'calipso_pad_len'</span><span class="p">,</span> <span class="s1">'mpl_opt_pad_len'</span>
 <span class="p">]</span>
 
 <span class="k">if</span> <span class="n">TYPE_CHECKING</span><span class="p">:</span>
     <span class="kn">from</span><span class="w"> </span><span class="nn">typing</span><span class="w"> </span><span class="kn">import</span> <span class="n">Any</span><span class="p">,</span> <span class="n">Optional</span><span class="p">,</span> <span class="n">Type</span>
 
+    <span class="kn">from</span><span class="w"> </span><span class="nn">typing_extensions</span><span class="w"> </span><span class="kn">import</span> <span class="n">Literal</span>
+
+    <span class="kn">from</span><span class="w"> </span><span class="nn">pcapkit.corekit.fields.collections</span><span class="w"> </span><span class="kn">import</span> <span class="n">LengthMismatch</span>
     <span class="kn">from</span><span class="w"> </span><span class="nn">pcapkit.corekit.fields.field</span><span class="w"> </span><span class="kn">import</span> <span class="n">FieldBase</span> <span class="k">as</span> <span class="n">Field</span>
     <span class="kn">from</span><span class="w"> </span><span class="nn">pcapkit.protocols.protocol</span><span class="w"> </span><span class="kn">import</span> <span class="n">ProtocolBase</span>
     <span class="kn">from</span><span class="w"> </span><span class="nn">pcapkit.protocols.schema</span><span class="w"> </span><span class="kn">import</span> <span class="n">EnumMeta</span>
@@ -714,8 +737,8 @@
 
 <span class="sd">    Returns:</span>
 <span class="sd">        RPL option sub-TLV length, i.e. ``Opt Data Len`` less the four octets</span>
-<span class="sd">        of the fixed fields. An ``Opt Data Len`` below ``4`` gives ``0``, and</span>
-<span class="sd">        the reader then rejects the option.</span>
+<span class="sd">        of the fixed fields. An ``Opt Data Len`` below ``4`` gives ``0``, the</span>
+<span class="sd">        fixed fields then running past it.</span>
 
 <span class="sd">    """</span>
     <span class="k">return</span> <span class="nb">max</span><span class="p">(</span><span class="n">pkt</span><span class="p">[</span><span class="s1">'len'</span><span class="p">]</span> <span class="o">-</span> <span class="mi">4</span><span class="p">,</span> <span class="mi">0</span><span class="p">)</span></div>
@@ -849,27 +872,33 @@
 
 <div class="viewcode-block" id="smf_i_dpd_tid_selector">
 <a class="viewcode-back" href="../../../../../pcapkit/protocols/internet/ipv6_option.html#pcapkit.protocols.internet.ipv6_ext.schema.smf_i_dpd_tid_selector">[docs]</a>
-<span class="k">def</span><span class="w"> </span><span class="nf">smf_i_dpd_tid_selector</span><span class="p">(</span><span class="n">pkt</span><span class="p">:</span> <span class="s1">'dict[str, Any]'</span><span class="p">,</span> <span class="o">*</span><span class="p">,</span> <span class="n">prefix</span><span class="p">:</span> <span class="s1">'str'</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="s1">'Field'</span><span class="p">:</span>
+<span class="k">def</span><span class="w"> </span><span class="nf">smf_i_dpd_tid_selector</span><span class="p">(</span><span class="n">pkt</span><span class="p">:</span> <span class="s1">'dict[str, Any]'</span><span class="p">,</span> <span class="o">*</span><span class="p">,</span> <span class="n">prefix</span><span class="p">:</span> <span class="s1">'str'</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="s1">'Field'</span><span class="p">:</span>  <span class="c1"># pylint: disable=unused-argument</span>
 <span class="w">    </span><span class="sd">"""Selector function for the ``tid`` field of an SMF I-DPD option.</span>
 
 <span class="sd">    Args:</span>
 <span class="sd">        pkt: Packet data.</span>
-<span class="sd">        prefix: Name of the extension header, leading the error message.</span>
+<span class="sd">        prefix: Name of the extension header, as the other SMF helpers here</span>
+<span class="sd">            take it; nothing is raised for it to lead.</span>
 
 <span class="sd">    Returns:</span>
 <span class="sd">        The field for the TaggerId, chosen by its type.</span>
 
 <span class="sd">        * If ``tid_type`` is ``0`` (``NULL``), returns a</span>
 <span class="sd">          :class:`~pcapkit.corekit.fields.misc.NoValueField` instance.</span>
-<span class="sd">        * If ``tid_type`` is ``2`` (``IPv4``), returns an</span>
+<span class="sd">        * If ``tid_type`` is ``2`` (``IPv4``) and ``tid_len`` ``3``, returns an</span>
 <span class="sd">          :class:`~pcapkit.corekit.fields.ipaddress.IPv4AddressField` instance.</span>
-<span class="sd">        * If ``tid_type`` is ``3`` (``IPv6``), returns an</span>
+<span class="sd">        * If ``tid_type`` is ``3`` (``IPv6``) and ``tid_len`` ``15``, returns an</span>
 <span class="sd">          :class:`~pcapkit.corekit.fields.ipaddress.IPv6AddressField` instance.</span>
-<span class="sd">        * Otherwise, returns a :class:`~pcapkit.corekit.fields.strings.BytesField` instance.</span>
+<span class="sd">        * Otherwise, returns a :class:`~pcapkit.corekit.fields.strings.BytesField`</span>
+<span class="sd">          instance of ``tid_len + 1`` octets, the length :rfc:`6621#section-6.1.1`</span>
+<span class="sd">          gives the TaggerId of every type but ``NULL``.</span>
 
-<span class="sd">    Raises:</span>
-<span class="sd">        FieldValueError: If ``tid_len`` does not match the length of the</span>
-<span class="sd">            ``NULL``, ``IPv4`` or ``IPv6`` TaggerID type.</span>
+<span class="sd">    .. versionchanged:: 1.10.0</span>
+
+<span class="sd">       An ``IPv4`` or ``IPv6`` TaggerId of another ``tid_len`` is read as its</span>
+<span class="sd">       octets, where it raised</span>
+<span class="sd">       :exc:`~pcapkit.utilities.exceptions.FieldValueError`; the option's reader</span>
+<span class="sd">       warns of it (:issue:`3238`).</span>
 
 <span class="sd">    """</span>
     <span class="n">tid_type</span> <span class="o">=</span> <span class="n">Enum_TaggerID</span><span class="o">.</span><span class="n">get</span><span class="p">(</span><span class="n">pkt</span><span class="p">[</span><span class="s1">'info'</span><span class="p">][</span><span class="s1">'type'</span><span class="p">])</span>
@@ -879,16 +908,10 @@
     <span class="n">pkt</span><span class="p">[</span><span class="s1">'info'</span><span class="p">][</span><span class="s1">'type'</span><span class="p">]</span> <span class="o">=</span> <span class="n">tid_type</span>
 
     <span class="k">if</span> <span class="n">tid_type</span> <span class="o">==</span> <span class="n">Enum_TaggerID</span><span class="o">.</span><span class="n">NULL</span><span class="p">:</span>
-        <span class="k">if</span> <span class="n">tid_len</span> <span class="o">!=</span> <span class="mi">0</span><span class="p">:</span>
-            <span class="k">raise</span> <span class="n">FieldValueError</span><span class="p">(</span><span class="sa">f</span><span class="s1">'</span><span class="si">{</span><span class="n">prefix</span><span class="si">}</span><span class="s1">: invalid TaggerID length: </span><span class="si">{</span><span class="n">tid_len</span><span class="si">}</span><span class="s1">'</span><span class="p">)</span>
         <span class="k">return</span> <span class="n">NoValueField</span><span class="p">()</span>
-    <span class="k">if</span> <span class="n">tid_type</span> <span class="o">==</span> <span class="n">Enum_TaggerID</span><span class="o">.</span><span class="n">IPv4</span><span class="p">:</span>
-        <span class="k">if</span> <span class="n">tid_len</span> <span class="o">!=</span> <span class="mi">3</span><span class="p">:</span>
-            <span class="k">raise</span> <span class="n">FieldValueError</span><span class="p">(</span><span class="sa">f</span><span class="s1">'</span><span class="si">{</span><span class="n">prefix</span><span class="si">}</span><span class="s1">: invalid TaggerID length: </span><span class="si">{</span><span class="n">tid_len</span><span class="si">}</span><span class="s1">'</span><span class="p">)</span>
+    <span class="k">if</span> <span class="n">tid_type</span> <span class="o">==</span> <span class="n">Enum_TaggerID</span><span class="o">.</span><span class="n">IPv4</span> <span class="ow">and</span> <span class="n">tid_len</span> <span class="o">==</span> <span class="mi">3</span><span class="p">:</span>
         <span class="k">return</span> <span class="n">IPv4AddressField</span><span class="p">()</span>
-    <span class="k">if</span> <span class="n">tid_type</span> <span class="o">==</span> <span class="n">Enum_TaggerID</span><span class="o">.</span><span class="n">IPv6</span><span class="p">:</span>
-        <span class="k">if</span> <span class="n">tid_len</span> <span class="o">!=</span> <span class="mi">15</span><span class="p">:</span>
-            <span class="k">raise</span> <span class="n">FieldValueError</span><span class="p">(</span><span class="sa">f</span><span class="s1">'</span><span class="si">{</span><span class="n">prefix</span><span class="si">}</span><span class="s1">: invalid TaggerID length: </span><span class="si">{</span><span class="n">tid_len</span><span class="si">}</span><span class="s1">'</span><span class="p">)</span>
+    <span class="k">if</span> <span class="n">tid_type</span> <span class="o">==</span> <span class="n">Enum_TaggerID</span><span class="o">.</span><span class="n">IPv6</span> <span class="ow">and</span> <span class="n">tid_len</span> <span class="o">==</span> <span class="mi">15</span><span class="p">:</span>
         <span class="k">return</span> <span class="n">IPv6AddressField</span><span class="p">()</span>
     <span class="k">return</span> <span class="n">BytesField</span><span class="p">(</span><span class="n">length</span><span class="o">=</span><span class="n">tid_len</span> <span class="o">+</span> <span class="mi">1</span><span class="p">)</span></div>
 
@@ -966,6 +989,68 @@
     <span class="k">if</span> <span class="ow">not</span> <span class="nb">isinstance</span><span class="p">(</span><span class="n">length</span><span class="p">,</span> <span class="nb">int</span><span class="p">):</span>  <span class="c1"># ``NO_VALUE`` (skipped) or :obj:`None` (unset)</span>
         <span class="k">return</span> <span class="mi">0</span>
     <span class="k">return</span> <span class="n">length</span></div>
+
+
+
+<div class="viewcode-block" id="option_length">
+<a class="viewcode-back" href="../../../../../pcapkit/protocols/internet/ipv6_option.html#pcapkit.protocols.internet.ipv6_ext.schema.option_length">[docs]</a>
+<span class="k">def</span><span class="w"> </span><span class="nf">option_length</span><span class="p">(</span><span class="n">option</span><span class="p">:</span> <span class="s1">'Schema'</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="s1">'int'</span><span class="p">:</span>
+<span class="w">    </span><span class="sd">"""Return the octets an option takes, as its ``Opt Data Len`` declares them.</span>
+
+<span class="sd">    Args:</span>
+<span class="sd">        option: Option unpacked schema.</span>
+
+<span class="sd">    Returns:</span>
+<span class="sd">        ``Opt Data Len`` and the two octets of ``Option Type`` and itself, or one</span>
+<span class="sd">        octet for a ``Pad1`` option, which has neither length nor data</span>
+<span class="sd">        [:rfc:`8200#section-4.2`]; the</span>
+<span class="sd">        :class:`~pcapkit.corekit.fields.collections.OptionField` of the option</span>
+<span class="sd">        list ends each option there (:issue:`3236`).</span>
+
+<span class="sd">    .. versionadded:: 1.10.0</span>
+
+<span class="sd">    """</span>
+    <span class="k">if</span> <span class="n">option</span><span class="p">[</span><span class="s1">'type'</span><span class="p">]</span> <span class="o">==</span> <span class="n">Enum_Option</span><span class="o">.</span><span class="n">Pad1</span><span class="p">:</span>
+        <span class="k">return</span> <span class="mi">1</span>
+    <span class="k">return</span> <span class="n">cast</span><span class="p">(</span><span class="s1">'int'</span><span class="p">,</span> <span class="n">option</span><span class="p">[</span><span class="s1">'len'</span><span class="p">])</span> <span class="o">+</span> <span class="mi">2</span></div>
+
+
+
+<div class="viewcode-block" id="option_length_mimic">
+<a class="viewcode-back" href="../../../../../pcapkit/protocols/internet/ipv6_option.html#pcapkit.protocols.internet.ipv6_ext.schema.option_length_mimic">[docs]</a>
+<span class="k">def</span><span class="w"> </span><span class="nf">option_length_mimic</span><span class="p">(</span><span class="n">engine</span><span class="p">:</span> <span class="s1">'str'</span><span class="p">,</span> <span class="n">option</span><span class="p">:</span> <span class="s1">'Schema'</span><span class="p">,</span> <span class="n">mismatch</span><span class="p">:</span> <span class="s1">'LengthMismatch'</span><span class="p">,</span>
+                        <span class="p">)</span> <span class="o">-&gt;</span> <span class="s1">'Optional[Literal["accept", "fields", "refuse"]]'</span><span class="p">:</span>
+<span class="w">    </span><span class="sd">"""Return what an engine does with an option whose ``Opt Data Len`` disagrees with its fields.</span>
+
+<span class="sd">    Args:</span>
+<span class="sd">        engine: The engine :data:`~pcapkit.utilities.config.MIMIC` names.</span>
+<span class="sd">        option: Option unpacked schema, by its fields.</span>
+<span class="sd">        mismatch: How its Length disagrees with them.</span>
+
+<span class="sd">    Returns:</span>
+<span class="sd">        How :meth:`OptionField._mimic_length</span>
+<span class="sd">        &lt;pcapkit.corekit.fields.collections.OptionField._mimic_length&gt;` frames</span>
+<span class="sd">        and reports an option of HOPOPT or IPv6-Opts, as :ref:`mimic-mode-ipv6-option`</span>
+<span class="sd">        lists for each engine: Wireshark flags it, refusing one whose fields it</span>
+<span class="sd">        reads past the data, and Scapy frames an option it has a class for by</span>
+<span class="sd">        its fields (:issue:`3296`). This follows ``dissect_opts`` as of</span>
+<span class="sd">        Wireshark commit ``db604f140fd1``, which goes on at a short option's</span>
+<span class="sd">        Length; Wireshark 4.6.10 instead goes on where its fields end.</span>
+
+<span class="sd">    .. versionadded:: 1.10.0</span>
+
+<span class="sd">    """</span>
+    <span class="k">if</span> <span class="n">engine</span> <span class="o">==</span> <span class="s1">'wireshark'</span><span class="p">:</span>
+        <span class="c1"># NOTE: ``dissect_opt_lio`` clamps the Line ID to the Length silently, past an Opt Data Len of 0.</span>
+        <span class="k">if</span> <span class="n">option</span><span class="p">[</span><span class="s1">'type'</span><span class="p">]</span> <span class="o">==</span> <span class="n">Enum_Option</span><span class="o">.</span><span class="n">Line_Identification_Option</span> <span class="ow">and</span> <span class="n">mismatch</span><span class="o">.</span><span class="n">fields</span> <span class="o">&gt;</span> <span class="n">mismatch</span><span class="o">.</span><span class="n">declared</span> <span class="o">&gt;</span> <span class="mi">2</span><span class="p">:</span>
+            <span class="k">return</span> <span class="s1">'accept'</span>
+        <span class="k">return</span> <span class="s1">'refuse'</span> <span class="k">if</span> <span class="n">mismatch</span><span class="o">.</span><span class="n">past</span> <span class="k">else</span> <span class="kc">None</span>
+    <span class="c1"># NOTE: Fields running past the list leave Scapy the rest of ``_OptionsField`` as ``Raw``.</span>
+    <span class="k">if</span> <span class="n">engine</span> <span class="o">==</span> <span class="s1">'scapy'</span> <span class="ow">and</span> <span class="n">mismatch</span><span class="o">.</span><span class="n">fields</span> <span class="o">&lt;=</span> <span class="n">mismatch</span><span class="o">.</span><span class="n">left</span> <span class="ow">and</span> <span class="n">option</span><span class="p">[</span><span class="s1">'type'</span><span class="p">]</span> <span class="ow">in</span> <span class="p">(</span>
+            <span class="n">Enum_Option</span><span class="o">.</span><span class="n">Router_Alert</span><span class="p">,</span> <span class="n">Enum_Option</span><span class="o">.</span><span class="n">RPL_Option_0x63</span><span class="p">,</span> <span class="n">Enum_Option</span><span class="o">.</span><span class="n">Jumbo_Payload</span><span class="p">,</span>
+            <span class="n">Enum_Option</span><span class="o">.</span><span class="n">Home_Address</span><span class="p">):</span>
+        <span class="k">return</span> <span class="s1">'fields'</span>
+    <span class="k">return</span> <span class="s1">'accept'</span></div>
 
 
 
@@ -1071,7 +1156,7 @@
       
     </aside>
   </div>
-</div><script src="../../../../../_static/documentation_options.js?v=95d4f781"></script>
+</div><script src="../../../../../_static/documentation_options.js?v=8324f129"></script>
     <script src="../../../../../_static/doctools.js?v=fd6eb6e6"></script>
     <script src="../../../../../_static/sphinx_highlight.js?v=6ffebe34"></script>
     <script src="../../../../../_static/scripts/furo.js?v=46bd48cc"></script>

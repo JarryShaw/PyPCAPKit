@@ -195,11 +195,11 @@
   <span class="sidebar-brand-text">PyPCAPKit</span>
   
 </a><nav class="sidebar-versions" aria-label="Documentation versions">
-  <p>Version <strong>1.9.1.post1 (stable)</strong></p>
+  <p>Version <strong>1.10.0 (stable)</strong></p>
   <ul>
     <li><span aria-current="page">stable</span></li>
     <li><a href="https://pypcapkit.jarryshaw.me/en/latest/_modules/pcapkit/protocols/internet/icmpv6/data.html">latest (develop)</a></li>
-    <li><a href="https://pypcapkit.jarryshaw.me/en/v1.9.1.post1/_modules/pcapkit/protocols/internet/icmpv6/data.html">v1.9.1.post1</a></li>
+    <li><a href="https://pypcapkit.jarryshaw.me/en/v1.10.0/_modules/pcapkit/protocols/internet/icmpv6/data.html">v1.10.0</a></li>
     <li><a href="../../../../../changelog.html">all releases</a></li>
   </ul>
   <p class="sidebar-versions-note">latest and each release are on Read the Docs</p>
@@ -251,6 +251,8 @@
 <li class="toctree-l3 has-children"><a class="reference internal" href="../../../../../pcapkit/foundation/traceflow/index.html">Flow Tracing</a><input aria-label="Toggle navigation of Flow Tracing" class="toctree-checkbox" id="toctree-checkbox-8" name="toctree-checkbox-8" role="switch" type="checkbox"/><label for="toctree-checkbox-8"><span class="icon"><svg><use href="#svg-arrow-right"></use></svg></span></label><ul>
 <li class="toctree-l4"><a class="reference internal" href="../../../../../pcapkit/foundation/traceflow/traceflow.html">Flow Tracing Base Class</a></li>
 <li class="toctree-l4"><a class="reference internal" href="../../../../../pcapkit/foundation/traceflow/tcp.html">Follow TCP Stream</a></li>
+<li class="toctree-l4"><a class="reference internal" href="../../../../../pcapkit/foundation/traceflow/udp.html">Follow UDP Streams</a></li>
+<li class="toctree-l4"><a class="reference internal" href="../../../../../pcapkit/foundation/traceflow/ip.html">Follow IP Conversations</a></li>
 </ul>
 </li>
 <li class="toctree-l3"><a class="reference internal" href="../../../../../pcapkit/foundation/registry.html">Registry Management</a></li>
@@ -319,6 +321,9 @@
 </li>
 <li class="toctree-l3 has-children"><a class="reference internal" href="../../../../../pcapkit/protocols/application/index.html">Application Layer</a><input aria-label="Toggle navigation of Application Layer" class="toctree-checkbox" id="toctree-checkbox-13" name="toctree-checkbox-13" role="switch" type="checkbox"/><label for="toctree-checkbox-13"><span class="icon"><svg><use href="#svg-arrow-right"></use></svg></span></label><ul>
 <li class="toctree-l4"><a class="reference internal" href="../../../../../pcapkit/protocols/application/application.html">Application Layer Base Protocol</a></li>
+<li class="toctree-l4"><a class="reference internal" href="../../../../../pcapkit/protocols/application/dhcp.html">DHCP - Dynamic Host Configuration Protocol</a></li>
+<li class="toctree-l4"><a class="reference internal" href="../../../../../pcapkit/protocols/application/bootp.html">BOOTP - Bootstrap Protocol</a></li>
+<li class="toctree-l4"><a class="reference internal" href="../../../../../pcapkit/protocols/application/dhcpv4.html">DHCPv4 - Dynamic Host Configuration Protocol</a></li>
 <li class="toctree-l4"><a class="reference internal" href="../../../../../pcapkit/protocols/application/dns.html">DNS - Domain Name System</a></li>
 <li class="toctree-l4"><a class="reference internal" href="../../../../../pcapkit/protocols/application/http.html">HTTP - Hypertext Transfer Protocol</a></li>
 <li class="toctree-l4"><a class="reference internal" href="../../../../../pcapkit/protocols/application/httpv1.html">HTTP/1.* - Hypertext Transfer Protocol</a></li>
@@ -330,8 +335,10 @@
 <li class="toctree-l4"><a class="reference internal" href="../../../../../pcapkit/protocols/application/ospfv1.html">OSPFv1 - Open Shortest Path First Version 1</a></li>
 <li class="toctree-l4"><a class="reference internal" href="../../../../../pcapkit/protocols/application/ospfv2.html">OSPFv2 - Open Shortest Path First Version 2</a></li>
 <li class="toctree-l4"><a class="reference internal" href="../../../../../pcapkit/protocols/application/ospfv3.html">OSPFv3 - Open Shortest Path First Version 3</a></li>
+<li class="toctree-l4"><a class="reference internal" href="../../../../../pcapkit/protocols/application/pop3.html">POP3 - Post Office Protocol - Version 3</a></li>
 <li class="toctree-l4"><a class="reference internal" href="../../../../../pcapkit/protocols/application/rarp.html">RARP - Reverse Address Resolution Protocol</a></li>
 <li class="toctree-l4"><a class="reference internal" href="../../../../../pcapkit/protocols/application/drarp.html">DRARP - Dynamic Reverse Address Resolution Protocol</a></li>
+<li class="toctree-l4"><a class="reference internal" href="../../../../../pcapkit/protocols/application/smtp.html">SMTP - Simple Mail Transfer Protocol</a></li>
 <li class="toctree-l4"><a class="reference internal" href="../../../../../pcapkit/protocols/application/ssl.html">SSL - Secure Sockets Layer</a></li>
 <li class="toctree-l4"><a class="reference internal" href="../../../../../pcapkit/protocols/application/sslv2.html">SSLv2 - Secure Sockets Layer Version 2</a></li>
 <li class="toctree-l4"><a class="reference internal" href="../../../../../pcapkit/protocols/application/tls.html">TLS/SSL - Transport Layer Security</a></li>
@@ -361,7 +368,9 @@
 <li class="toctree-l3"><a class="reference internal" href="../../../../../pcapkit/utilities/chardet.html">Character Set Detection</a></li>
 <li class="toctree-l3"><a class="reference internal" href="../../../../../pcapkit/utilities/datetime.html">Timestamp Conversion</a></li>
 <li class="toctree-l3"><a class="reference internal" href="../../../../../pcapkit/utilities/seqnum.html">Sequence Number Arithmetic</a></li>
+<li class="toctree-l3"><a class="reference internal" href="../../../../../pcapkit/utilities/lines.html">Text Protocol Lines</a></li>
 <li class="toctree-l3"><a class="reference internal" href="../../../../../pcapkit/utilities/pickle.html">Pickle Reductions</a></li>
+<li class="toctree-l3"><a class="reference internal" href="../../../../../pcapkit/utilities/conformance.html">Format and Value Rules</a></li>
 <li class="toctree-l3"><a class="reference internal" href="../../../../../pcapkit/utilities/contextvars.html">Shared Context Variables</a></li>
 <li class="toctree-l3"><a class="reference internal" href="../../../../../pcapkit/utilities/importlib.html">Lazy Imports</a></li>
 <li class="toctree-l3"><a class="reference internal" href="../../../../../pcapkit/utilities/inspect.html">Abstract Classes</a></li>
@@ -401,7 +410,9 @@
 <li class="toctree-l3"><a class="reference internal" href="../../../../../pcapkit/corekit/registry.html">Registry Helpers</a></li>
 <li class="toctree-l3 has-children"><a class="reference internal" href="../../../../../pcapkit/corekit/schema/index.html">Schema Helpers</a><input aria-label="Toggle navigation of Schema Helpers" class="toctree-checkbox" id="toctree-checkbox-20" name="toctree-checkbox-20" role="switch" type="checkbox"/><label for="toctree-checkbox-20"><span class="icon"><svg><use href="#svg-arrow-right"></use></svg></span></label><ul>
 <li class="toctree-l4"><a class="reference internal" href="../../../../../pcapkit/corekit/schema/byteorder.html">Byte-Order Helpers</a></li>
+<li class="toctree-l4"><a class="reference internal" href="../../../../../pcapkit/corekit/schema/declared_length.html">Options Read by Their Length</a></li>
 <li class="toctree-l4"><a class="reference internal" href="../../../../../pcapkit/corekit/schema/domain_name.html">Domain Name Codec</a></li>
+<li class="toctree-l4"><a class="reference internal" href="../../../../../pcapkit/corekit/schema/entries.html">Whole List Entries</a></li>
 <li class="toctree-l4"><a class="reference internal" href="../../../../../pcapkit/corekit/schema/ext_len.html">Extension-Header Length</a></li>
 <li class="toctree-l4"><a class="reference internal" href="../../../../../pcapkit/corekit/schema/ipaddress.html">IP Address Conversion</a></li>
 <li class="toctree-l4"><a class="reference internal" href="../../../../../pcapkit/corekit/schema/jumbogram.html">Jumbo Payload Lookup</a></li>
@@ -448,12 +459,15 @@
 <li class="toctree-l3"><a class="reference internal" href="../../../../../pcapkit/const/dccp.html"><code class="xref py py-class docutils literal notranslate"><span class="pre">DCCP</span></code> Constant Enumerations</a></li>
 <li class="toctree-l3"><a class="reference internal" href="../../../../../pcapkit/const/sctp.html"><code class="xref py py-class docutils literal notranslate"><span class="pre">SCTP</span></code> Constant Enumerations</a></li>
 <li class="toctree-l3"><a class="reference internal" href="../../../../../pcapkit/const/tcp.html"><code class="xref py py-class docutils literal notranslate"><span class="pre">TCP</span></code> Constant Enumerations</a></li>
+<li class="toctree-l3"><a class="reference internal" href="../../../../../pcapkit/const/dhcp.html"><code class="xref py py-class docutils literal notranslate"><span class="pre">DHCP</span></code> Constant Enumerations</a></li>
 <li class="toctree-l3"><a class="reference internal" href="../../../../../pcapkit/const/dns.html"><code class="xref py py-class docutils literal notranslate"><span class="pre">DNS</span></code> Constant Enumerations</a></li>
 <li class="toctree-l3"><a class="reference internal" href="../../../../../pcapkit/const/ftp.html"><code class="xref py py-class docutils literal notranslate"><span class="pre">FTP</span></code> Constant Enumerations</a></li>
 <li class="toctree-l3"><a class="reference internal" href="../../../../../pcapkit/const/http.html"><code class="xref py py-class docutils literal notranslate"><span class="pre">HTTP</span></code> Constant Enumerations</a></li>
 <li class="toctree-l3"><a class="reference internal" href="../../../../../pcapkit/const/ngap.html"><code class="xref py py-class docutils literal notranslate"><span class="pre">NGAP</span></code> Constant Enumerations</a></li>
 <li class="toctree-l3"><a class="reference internal" href="../../../../../pcapkit/const/ospf.html"><code class="xref py py-class docutils literal notranslate"><span class="pre">OSPF</span></code> Constant Enumerations</a></li>
 <li class="toctree-l3"><a class="reference internal" href="../../../../../pcapkit/const/ospfv1.html"><code class="xref py py-class docutils literal notranslate"><span class="pre">OSPFv1</span></code> Constant Enumerations</a></li>
+<li class="toctree-l3"><a class="reference internal" href="../../../../../pcapkit/const/pop3.html"><code class="xref py py-class docutils literal notranslate"><span class="pre">POP3</span></code> Constant Enumerations</a></li>
+<li class="toctree-l3"><a class="reference internal" href="../../../../../pcapkit/const/smtp.html"><code class="xref py py-class docutils literal notranslate"><span class="pre">SMTP</span></code> Constant Enumerations</a></li>
 <li class="toctree-l3"><a class="reference internal" href="../../../../../pcapkit/const/sslv2.html"><code class="xref py py-class docutils literal notranslate"><span class="pre">SSLv2</span></code> Constant Enumerations</a></li>
 <li class="toctree-l3"><a class="reference internal" href="../../../../../pcapkit/const/stp.html"><code class="xref py py-class docutils literal notranslate"><span class="pre">STP</span></code> Constant Enumerations</a></li>
 <li class="toctree-l3"><a class="reference internal" href="../../../../../pcapkit/const/tls.html"><code class="xref py py-class docutils literal notranslate"><span class="pre">SSL</span></code> Constant Enumerations</a></li>
@@ -484,12 +498,15 @@
 <li class="toctree-l3"><a class="reference internal" href="../../../../../pcapkit/vendor/dccp.html"><code class="xref py py-class docutils literal notranslate"><span class="pre">DCCP</span></code> Vendor Crawlers</a></li>
 <li class="toctree-l3"><a class="reference internal" href="../../../../../pcapkit/vendor/sctp.html"><code class="xref py py-class docutils literal notranslate"><span class="pre">SCTP</span></code> Vendor Crawlers</a></li>
 <li class="toctree-l3"><a class="reference internal" href="../../../../../pcapkit/vendor/tcp.html"><code class="xref py py-class docutils literal notranslate"><span class="pre">TCP</span></code> Vendor Crawlers</a></li>
+<li class="toctree-l3"><a class="reference internal" href="../../../../../pcapkit/vendor/dhcp.html"><code class="xref py py-class docutils literal notranslate"><span class="pre">DHCP</span></code> Vendor Crawlers</a></li>
 <li class="toctree-l3"><a class="reference internal" href="../../../../../pcapkit/vendor/dns.html"><code class="xref py py-class docutils literal notranslate"><span class="pre">DNS</span></code> Vendor Crawlers</a></li>
 <li class="toctree-l3"><a class="reference internal" href="../../../../../pcapkit/vendor/ftp.html"><code class="xref py py-class docutils literal notranslate"><span class="pre">FTP</span></code> Vendor Crawlers</a></li>
 <li class="toctree-l3"><a class="reference internal" href="../../../../../pcapkit/vendor/http.html"><code class="xref py py-class docutils literal notranslate"><span class="pre">HTTP</span></code> Vendor Crawler</a></li>
 <li class="toctree-l3"><a class="reference internal" href="../../../../../pcapkit/vendor/ngap.html"><code class="xref py py-class docutils literal notranslate"><span class="pre">NGAP</span></code> Vendor Crawlers</a></li>
 <li class="toctree-l3"><a class="reference internal" href="../../../../../pcapkit/vendor/ospf.html"><code class="xref py py-class docutils literal notranslate"><span class="pre">OSPF</span></code> Vendor Crawlers</a></li>
 <li class="toctree-l3"><a class="reference internal" href="../../../../../pcapkit/vendor/ospfv1.html"><code class="xref py py-class docutils literal notranslate"><span class="pre">OSPFv1</span></code> Vendor Crawlers</a></li>
+<li class="toctree-l3"><a class="reference internal" href="../../../../../pcapkit/vendor/pop3.html"><code class="xref py py-class docutils literal notranslate"><span class="pre">POP3</span></code> Vendor Crawlers</a></li>
+<li class="toctree-l3"><a class="reference internal" href="../../../../../pcapkit/vendor/smtp.html"><code class="xref py py-class docutils literal notranslate"><span class="pre">SMTP</span></code> Vendor Crawlers</a></li>
 <li class="toctree-l3"><a class="reference internal" href="../../../../../pcapkit/vendor/sslv2.html"><code class="xref py py-class docutils literal notranslate"><span class="pre">SSLv2</span></code> Vendor Crawlers</a></li>
 <li class="toctree-l3"><a class="reference internal" href="../../../../../pcapkit/vendor/stp.html"><code class="xref py py-class docutils literal notranslate"><span class="pre">STP</span></code> Vendor Crawlers</a></li>
 <li class="toctree-l3"><a class="reference internal" href="../../../../../pcapkit/vendor/tls.html"><code class="xref py py-class docutils literal notranslate"><span class="pre">SSL</span></code> Vendor Crawlers</a></li>
@@ -506,6 +523,7 @@
 <li class="toctree-l1"><a class="reference internal" href="../../../../../demo.html">How to …</a></li>
 <li class="toctree-l1"><a class="reference internal" href="../../../../../glossary.html">Glossary</a></li>
 <li class="toctree-l1 has-children"><a class="reference internal" href="../../../../../changelog.html">Changelog</a><input aria-label="Toggle navigation of Changelog" class="toctree-checkbox" id="toctree-checkbox-25" name="toctree-checkbox-25" role="switch" type="checkbox"/><label for="toctree-checkbox-25"><span class="icon"><svg><use href="#svg-arrow-right"></use></svg></span></label><ul>
+<li class="toctree-l2"><a class="reference internal" href="../../../../../changelog/1.10.0.html">1.10.0 – 2026-12-11</a></li>
 <li class="toctree-l2"><a class="reference internal" href="../../../../../changelog/1.9.1.html">1.9.1 – 2026-11-28</a></li>
 <li class="toctree-l2"><a class="reference internal" href="../../../../../changelog/1.9.0.html">1.9.0 – 2026-11-28</a></li>
 <li class="toctree-l2"><a class="reference internal" href="../../../../../changelog/1.8.1.html">1.8.1 – 2026-11-27</a></li>
@@ -573,6 +591,7 @@
 <li class="toctree-l2"><a class="reference internal" href="../../../../../contributing/conventions/reassembly-integration.html">Reassembly Integration</a></li>
 <li class="toctree-l2"><a class="reference internal" href="../../../../../contributing/conventions/const-vendor-pairing.html">Const-Vendor Pairing</a></li>
 <li class="toctree-l2"><a class="reference internal" href="../../../../../contributing/conventions/public-signatures.html">Public Signatures</a></li>
+<li class="toctree-l2"><a class="reference internal" href="../../../../../contributing/conventions/rfc-conformance.html">RFC Conformance</a></li>
 </ul>
 </li>
 <li class="toctree-l1"><a class="reference internal" href="../../../../../contributing/releasing.html">Release Process</a></li>
@@ -640,14 +659,16 @@
     <span class="s1">'Unknown'</span><span class="p">,</span> <span class="s1">'DestinationUnreachable'</span><span class="p">,</span> <span class="s1">'PacketTooBig'</span><span class="p">,</span> <span class="s1">'TimeExceeded'</span><span class="p">,</span>
     <span class="s1">'ParameterProblem'</span><span class="p">,</span> <span class="s1">'Echo'</span><span class="p">,</span> <span class="s1">'MLDv1'</span><span class="p">,</span> <span class="s1">'MLDv2Query'</span><span class="p">,</span> <span class="s1">'MLDv2Report'</span><span class="p">,</span>
     <span class="s1">'RouterSolicitation'</span><span class="p">,</span> <span class="s1">'RouterAdvertisement'</span><span class="p">,</span> <span class="s1">'NeighborSolicitation'</span><span class="p">,</span> <span class="s1">'NeighborAdvertisement'</span><span class="p">,</span>
-    <span class="s1">'Redirect'</span><span class="p">,</span>
+    <span class="s1">'Redirect'</span><span class="p">,</span> <span class="s1">'InverseNeighborDiscovery'</span><span class="p">,</span>
 
     <span class="s1">'MulticastAddressRecord'</span><span class="p">,</span>
 
     <span class="s1">'NDOption'</span><span class="p">,</span> <span class="s1">'UnknownOption'</span><span class="p">,</span> <span class="s1">'LinkLayerAddressOption'</span><span class="p">,</span> <span class="s1">'PrefixInformationOption'</span><span class="p">,</span>
     <span class="s1">'RedirectedHeaderOption'</span><span class="p">,</span> <span class="s1">'MTUOption'</span><span class="p">,</span> <span class="s1">'AdvertisementIntervalOption'</span><span class="p">,</span>
-    <span class="s1">'HomeAgentInformationOption'</span><span class="p">,</span> <span class="s1">'NonceOption'</span><span class="p">,</span> <span class="s1">'RouteInformationOption'</span><span class="p">,</span> <span class="s1">'RDNSSOption'</span><span class="p">,</span>
-    <span class="s1">'RAFlagsExtensionOption'</span><span class="p">,</span> <span class="s1">'DNSSLOption'</span><span class="p">,</span> <span class="s1">'CaptivePortalOption'</span><span class="p">,</span> <span class="s1">'PREF64Option'</span><span class="p">,</span>
+    <span class="s1">'HomeAgentInformationOption'</span><span class="p">,</span> <span class="s1">'AddressListOption'</span><span class="p">,</span> <span class="s1">'NonceOption'</span><span class="p">,</span> <span class="s1">'RouteInformationOption'</span><span class="p">,</span>
+    <span class="s1">'RDNSSOption'</span><span class="p">,</span> <span class="s1">'RAFlagsExtensionOption'</span><span class="p">,</span> <span class="s1">'DNSSLOption'</span><span class="p">,</span> <span class="s1">'CaptivePortalOption'</span><span class="p">,</span> <span class="s1">'PREF64Option'</span><span class="p">,</span>
+
+    <span class="s1">'CompressedName'</span><span class="p">,</span> <span class="s1">'RawName'</span><span class="p">,</span>
 <span class="p">]</span>
 
 
@@ -904,12 +925,14 @@
     <span class="c1">#: (:rfc:`9777#section-5.1.9`).</span>
     <span class="n">qqi</span><span class="p">:</span> <span class="s1">'int'</span>
     <span class="c1">#: Number of source addresses, as on the wire (:rfc:`9777#section-5.1.10`);</span>
-    <span class="c1">#: more than :attr:`sources` holds where the data ends inside them.</span>
+    <span class="c1">#: more than :attr:`sources` holds where the data or the message ends</span>
+    <span class="c1">#: inside them.</span>
     <span class="n">num_sources</span><span class="p">:</span> <span class="s1">'int'</span>
     <span class="c1">#: Source addresses (:rfc:`9777#section-5.1.11`).</span>
     <span class="n">sources</span><span class="p">:</span> <span class="s1">'tuple[IPv6Address, ...]'</span>
     <span class="c1">#: Additional data (:rfc:`9777#section-5.1.12`), as captured; empty for a</span>
-    <span class="c1">#: conformant sender.</span>
+    <span class="c1">#: conformant sender, and the octets of a source the message ends inside</span>
+    <span class="c1">#: where :attr:`num_sources` runs past it (:issue:`3418`).</span>
     <span class="n">data</span><span class="p">:</span> <span class="s1">'bytes'</span>
 
     <span class="k">if</span> <span class="n">TYPE_CHECKING</span><span class="p">:</span>
@@ -933,16 +956,22 @@
 
     <span class="c1">#: Record type (:rfc:`9777#section-5.2.13`).</span>
     <span class="n">record_type</span><span class="p">:</span> <span class="s1">'Enum_RecordType'</span>
-    <span class="c1">#: Auxiliary data length, in 32-bit words.</span>
+    <span class="c1">#: Auxiliary data length, in 32-bit words (:rfc:`9777#section-5.2.7`), or</span>
+    <span class="c1">#: in octets under :data:`~pcapkit.utilities.config.MIMIC` ``'scapy'``</span>
+    <span class="c1">#: (:issue:`3435`).</span>
     <span class="n">aux_data_len</span><span class="p">:</span> <span class="s1">'int'</span>
-    <span class="c1">#: Number of source addresses, as on the wire.</span>
+    <span class="c1">#: Number of source addresses, as on the wire (:rfc:`9777#section-5.2.8`);</span>
+    <span class="c1">#: more than :attr:`sources` holds where the data or the message ends</span>
+    <span class="c1">#: inside them.</span>
     <span class="n">num_sources</span><span class="p">:</span> <span class="s1">'int'</span>
     <span class="c1">#: Multicast address the record pertains to.</span>
     <span class="n">multicast_address</span><span class="p">:</span> <span class="s1">'IPv6Address'</span>
     <span class="c1">#: Source addresses (:rfc:`9777#section-5.2.10`).</span>
     <span class="n">sources</span><span class="p">:</span> <span class="s1">'tuple[IPv6Address, ...]'</span>
     <span class="c1">#: Auxiliary data (:rfc:`9777#section-5.2.11`), as captured; empty for an</span>
-    <span class="c1">#: MLDv2 sender.</span>
+    <span class="c1">#: MLDv2 sender, and where the message ends inside :attr:`sources`, but</span>
+    <span class="c1">#: under :data:`~pcapkit.utilities.config.MIMIC` ``'scapy'``</span>
+    <span class="c1">#: (:issue:`3433`).</span>
     <span class="n">aux_data</span><span class="p">:</span> <span class="s1">'bytes'</span>
 
     <span class="k">if</span> <span class="n">TYPE_CHECKING</span><span class="p">:</span>
@@ -971,10 +1000,16 @@
     <span class="n">flags</span><span class="p">:</span> <span class="s1">'int'</span>
     <span class="c1">#: Number of multicast address records, as on the wire.</span>
     <span class="n">num_records</span><span class="p">:</span> <span class="s1">'int'</span>
-    <span class="c1">#: Multicast address records (:rfc:`9777#section-5.2.5`).</span>
+    <span class="c1">#: Multicast address records (:rfc:`9777#section-5.2.5`), at most</span>
+    <span class="c1">#: :attr:`num_records`.</span>
     <span class="n">records</span><span class="p">:</span> <span class="s1">'tuple[MulticastAddressRecord, ...]'</span>
-    <span class="c1">#: Additional data (:rfc:`9777#section-5.2.12`), as captured; empty for a</span>
-    <span class="c1">#: conformant sender.</span>
+    <span class="c1">#: Additional data (:rfc:`9777#section-5.2.12`), the octets past the</span>
+    <span class="c1">#: records as captured, empty for a conformant sender. Inside a frame they</span>
+    <span class="c1">#: hold the octets of a record counted whose first 20 octets the message</span>
+    <span class="c1">#: ends inside (:issue:`3434`), and those of a source the message ends inside</span>
+    <span class="c1">#: where a record's :attr:`~MulticastAddressRecord.num_sources` runs past</span>
+    <span class="c1">#: it (:issue:`3433`), under :data:`~pcapkit.utilities.config.MIMIC`</span>
+    <span class="c1">#: ``'scapy'`` past its Auxiliary Data (:issue:`3414`).</span>
     <span class="n">data</span><span class="p">:</span> <span class="s1">'bytes'</span>
 
     <span class="k">if</span> <span class="n">TYPE_CHECKING</span><span class="p">:</span>
@@ -1133,6 +1168,30 @@
 
 
 
+<div class="viewcode-block" id="InverseNeighborDiscovery">
+<a class="viewcode-back" href="../../../../../pcapkit/protocols/internet/icmpv6.html#pcapkit.protocols.internet.icmpv6.data.InverseNeighborDiscovery">[docs]</a>
+<span class="nd">@info_final</span>
+<span class="k">class</span><span class="w"> </span><span class="nc">InverseNeighborDiscovery</span><span class="p">(</span><span class="n">ICMPv6</span><span class="p">):</span>
+<span class="w">    </span><span class="sd">"""Data model for an Inverse Neighbor Discovery message (:rfc:`3122#section-2`).</span>
+
+<span class="sd">    A Solicitation (type 141, :rfc:`3122#section-2.1`) or an Advertisement</span>
+<span class="sd">    (142, :rfc:`3122#section-2.2`).</span>
+
+<span class="sd">    .. versionadded:: 1.10.0</span>
+
+<span class="sd">    """</span>
+
+    <span class="c1">#: Reserved, as captured.</span>
+    <span class="n">reserved</span><span class="p">:</span> <span class="s1">'bytes'</span>
+    <span class="c1">#: Options (:rfc:`4861#section-4.6`).</span>
+    <span class="n">options</span><span class="p">:</span> <span class="s1">'OrderedMultiInfo[Enum_NDOption, NDOption]'</span>
+
+    <span class="k">if</span> <span class="n">TYPE_CHECKING</span><span class="p">:</span>
+        <span class="k">def</span><span class="w"> </span><span class="fm">__init__</span><span class="p">(</span><span class="bp">self</span><span class="p">,</span> <span class="nb">type</span><span class="p">:</span> <span class="s1">'Enum_Type'</span><span class="p">,</span> <span class="n">code</span><span class="p">:</span> <span class="s1">'int'</span><span class="p">,</span> <span class="n">checksum</span><span class="p">:</span> <span class="s1">'bytes'</span><span class="p">,</span> <span class="n">length</span><span class="p">:</span> <span class="s1">'int'</span><span class="p">,</span>  <span class="c1"># pylint: disable=unused-argument,multiple-statements,super-init-not-called,redefined-builtin,line-too-long</span>
+                     <span class="n">reserved</span><span class="p">:</span> <span class="s1">'bytes'</span><span class="p">,</span> <span class="n">options</span><span class="p">:</span> <span class="s1">'OrderedMultiDict[Enum_NDOption, NDOption]'</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="s1">'None'</span><span class="p">:</span> <span class="o">...</span></div>
+
+
+
 <div class="viewcode-block" id="NDOption">
 <a class="viewcode-back" href="../../../../../pcapkit/protocols/internet/icmpv6.html#pcapkit.protocols.internet.icmpv6.data.NDOption">[docs]</a>
 <span class="k">class</span><span class="w"> </span><span class="nc">NDOption</span><span class="p">(</span><span class="n">Data</span><span class="p">):</span>
@@ -1179,7 +1238,9 @@
 <span class="sd">    """</span>
 
     <span class="c1">#: Link-layer address, as captured, laid out and padded as the link's own</span>
-    <span class="c1">#: specification gives, e.g. six octets on Ethernet (:rfc:`2464#section-6`).</span>
+    <span class="c1">#: specification gives, e.g. six octets on Ethernet (:rfc:`2464#section-6`);</span>
+    <span class="c1">#: six whatever the Length under :data:`~pcapkit.utilities.config.MIMIC`</span>
+    <span class="c1">#: ``'scapy'`` (:issue:`3415`).</span>
     <span class="n">link_layer_address</span><span class="p">:</span> <span class="s1">'bytes'</span>
 
     <span class="k">if</span> <span class="n">TYPE_CHECKING</span><span class="p">:</span>
@@ -1312,6 +1373,28 @@
 
 
 
+<div class="viewcode-block" id="AddressListOption">
+<a class="viewcode-back" href="../../../../../pcapkit/protocols/internet/icmpv6.html#pcapkit.protocols.internet.icmpv6.data.AddressListOption">[docs]</a>
+<span class="nd">@info_final</span>
+<span class="k">class</span><span class="w"> </span><span class="nc">AddressListOption</span><span class="p">(</span><span class="n">NDOption</span><span class="p">):</span>
+<span class="w">    </span><span class="sd">"""Data model for a Source or Target Address List option (:rfc:`3122#section-3.1`).</span>
+
+<span class="sd">    .. versionadded:: 1.10.0</span>
+
+<span class="sd">    """</span>
+
+    <span class="c1">#: Reserved, as captured.</span>
+    <span class="n">reserved</span><span class="p">:</span> <span class="s1">'bytes'</span>
+    <span class="c1">#: IPv6 addresses of the interface the Source or Target Link-Layer Address</span>
+    <span class="c1">#: option names.</span>
+    <span class="n">addresses</span><span class="p">:</span> <span class="s1">'tuple[IPv6Address, ...]'</span>
+
+    <span class="k">if</span> <span class="n">TYPE_CHECKING</span><span class="p">:</span>
+        <span class="k">def</span><span class="w"> </span><span class="fm">__init__</span><span class="p">(</span><span class="bp">self</span><span class="p">,</span> <span class="nb">type</span><span class="p">:</span> <span class="s1">'Enum_NDOption'</span><span class="p">,</span> <span class="n">length</span><span class="p">:</span> <span class="s1">'int'</span><span class="p">,</span> <span class="n">reserved</span><span class="p">:</span> <span class="s1">'bytes'</span><span class="p">,</span>  <span class="c1"># pylint: disable=unused-argument,multiple-statements,super-init-not-called,redefined-builtin,line-too-long</span>
+                     <span class="n">addresses</span><span class="p">:</span> <span class="s1">'tuple[IPv6Address, ...]'</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="s1">'None'</span><span class="p">:</span> <span class="o">...</span></div>
+
+
+
 <div class="viewcode-block" id="NonceOption">
 <a class="viewcode-back" href="../../../../../pcapkit/protocols/internet/icmpv6.html#pcapkit.protocols.internet.icmpv6.data.NonceOption">[docs]</a>
 <span class="nd">@info_final</span>
@@ -1402,6 +1485,78 @@
 
 
 
+<div class="viewcode-block" id="CompressedName">
+<a class="viewcode-back" href="../../../../../pcapkit/protocols/internet/icmpv6.html#pcapkit.protocols.internet.icmpv6.data.CompressedName">[docs]</a>
+<span class="nd">@info_final</span>
+<span class="k">class</span><span class="w"> </span><span class="nc">CompressedName</span><span class="p">(</span><span class="n">Data</span><span class="p">):</span>
+<span class="w">    </span><span class="sd">"""Data model for a DNS Search List name ending at a compression pointer, as Wireshark reads it.</span>
+
+<span class="sd">    :rfc:`8106#section-5.2` forbids the pointer. Under</span>
+<span class="sd">    :data:`~pcapkit.utilities.config.MIMIC` ``'wireshark'``, ``get_dns_name``</span>
+<span class="sd">    counts it from the name's own first octet and follows it (:issue:`3281`).</span>
+
+<span class="sd">    .. versionadded:: 1.10.0</span>
+
+<span class="sd">    """</span>
+
+    <span class="c1">#: Name in presentation form (:rfc:`1035#section-5.1`), the pointer</span>
+    <span class="c1">#: followed, as</span>
+    <span class="c1">#: :meth:`~pcapkit.protocols.internet.icmpv6.protocol.ICMPv6._read_dnssl_name`</span>
+    <span class="c1">#: reads it; :obj:`None` where Wireshark takes its pointers as looping, or</span>
+    <span class="c1">#: the name as too long.</span>
+    <span class="n">name</span><span class="p">:</span> <span class="s1">'Optional[str]'</span>
+    <span class="c1">#: Labels written in full before the pointer.</span>
+    <span class="n">labels</span><span class="p">:</span> <span class="s1">'tuple[bytes, ...]'</span>
+    <span class="c1">#: The pointer's offset, counted from the name's first octet.</span>
+    <span class="n">pointer</span><span class="p">:</span> <span class="s1">'int'</span>
+
+    <span class="k">if</span> <span class="n">TYPE_CHECKING</span><span class="p">:</span>
+        <span class="k">def</span><span class="w"> </span><span class="fm">__init__</span><span class="p">(</span><span class="bp">self</span><span class="p">,</span> <span class="n">name</span><span class="p">:</span> <span class="s1">'Optional[str]'</span><span class="p">,</span> <span class="n">labels</span><span class="p">:</span> <span class="s1">'tuple[bytes, ...]'</span><span class="p">,</span> <span class="n">pointer</span><span class="p">:</span> <span class="s1">'int'</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="s1">'None'</span><span class="p">:</span> <span class="o">...</span>  <span class="c1"># pylint: disable=unused-argument,multiple-statements,super-init-not-called,line-too-long</span></div>
+
+
+
+<div class="viewcode-block" id="RawName">
+<a class="viewcode-back" href="../../../../../pcapkit/protocols/internet/icmpv6.html#pcapkit.protocols.internet.icmpv6.data.RawName">[docs]</a>
+<span class="nd">@info_final</span>
+<span class="k">class</span><span class="w"> </span><span class="nc">RawName</span><span class="p">(</span><span class="n">Data</span><span class="p">):</span>
+<span class="w">    </span><span class="sd">"""Data model for a DNS Search List name kept as its octets, as Wireshark or Scapy reads it.</span>
+
+<span class="sd">    Under :data:`~pcapkit.utilities.config.MIMIC` ``'wireshark'``, a name whose</span>
+<span class="sd">    own labels hold a bitstring label (:rfc:`2673#section-3.1`), or run past</span>
+<span class="sd">    the option into the rest of the ICMPv6 message, neither of which</span>
+<span class="sd">    :rfc:`8106#section-5.2` allows, is read as one (:issue:`3326`). So is a</span>
+<span class="sd">    name of plain labels over the 255 octets of :rfc:`1035#section-2.3.4`</span>
+<span class="sd">    (:issue:`3327`), and one whose own labels hold another extended label</span>
+<span class="sd">    (:rfc:`6891#section-5`), up to that label's first octet (:issue:`3330`),</span>
+<span class="sd">    both with no :attr:`name`. Under ``'scapy'``, a name whose own labels</span>
+<span class="sd">    hold a label type other than a plain label or a pointer, or run past the</span>
+<span class="sd">    option (:issue:`3331`), one of plain labels holding an octet over</span>
+<span class="sd">    ``0x7F`` or ending at a pointer (:issue:`3382`), and one after a run of</span>
+<span class="sd">    zero octets, those zeros first (:issue:`3383`), are read as one, as</span>
+<span class="sd">    ``DomainNameListField.m2i`` reads them.</span>
+
+<span class="sd">    .. versionadded:: 1.10.0</span>
+
+<span class="sd">    """</span>
+
+    <span class="c1">#: Name in presentation form (:rfc:`1035#section-5.1`), as</span>
+    <span class="c1">#: :meth:`~pcapkit.protocols.internet.icmpv6.protocol.ICMPv6._read_dnssl_name`</span>
+    <span class="c1">#: or, under ``'scapy'``,</span>
+    <span class="c1">#: :meth:`~pcapkit.protocols.internet.icmpv6.protocol.ICMPv6._read_dnssl_m2i`</span>
+    <span class="c1">#: reads it; :obj:`None` where Wireshark takes its pointers as looping,</span>
+    <span class="c1">#: the name as too long, or its own labels as holding another extended</span>
+    <span class="c1">#: label.</span>
+    <span class="n">name</span><span class="p">:</span> <span class="s1">'Optional[str]'</span>
+    <span class="c1">#: The name's octets in the option, as captured, up to the option's end</span>
+    <span class="c1">#: where the name runs past it; under ``'scapy'``, from the first of a run</span>
+    <span class="c1">#: of zero octets ahead of it.</span>
+    <span class="n">data</span><span class="p">:</span> <span class="s1">'bytes'</span>
+
+    <span class="k">if</span> <span class="n">TYPE_CHECKING</span><span class="p">:</span>
+        <span class="k">def</span><span class="w"> </span><span class="fm">__init__</span><span class="p">(</span><span class="bp">self</span><span class="p">,</span> <span class="n">name</span><span class="p">:</span> <span class="s1">'Optional[str]'</span><span class="p">,</span> <span class="n">data</span><span class="p">:</span> <span class="s1">'bytes'</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="s1">'None'</span><span class="p">:</span> <span class="o">...</span>  <span class="c1"># pylint: disable=unused-argument,multiple-statements,super-init-not-called,line-too-long</span></div>
+
+
+
 <div class="viewcode-block" id="DNSSLOption">
 <a class="viewcode-back" href="../../../../../pcapkit/protocols/internet/icmpv6.html#pcapkit.protocols.internet.icmpv6.data.DNSSLOption">[docs]</a>
 <span class="nd">@info_final</span>
@@ -1410,20 +1565,37 @@
 
 <span class="sd">    .. versionadded:: 1.9.0</span>
 
+<span class="sd">    .. versionchanged:: 1.10.0</span>
+
+<span class="sd">       :attr:`domain_names` may hold a :class:`CompressedName` (:issue:`3281`)</span>
+<span class="sd">       or a :class:`RawName` (:issue:`3326`, :issue:`3327`, :issue:`3330`,</span>
+<span class="sd">       :issue:`3331`, :issue:`3382`, :issue:`3383`).</span>
+
 <span class="sd">    """</span>
 
     <span class="c1">#: Reserved, as captured.</span>
     <span class="n">reserved</span><span class="p">:</span> <span class="s1">'bytes'</span>
     <span class="c1">#: Lifetime, in seconds; all ones for infinity.</span>
     <span class="n">lifetime</span><span class="p">:</span> <span class="s1">'int'</span>
-    <span class="c1">#: Domain names, in presentation form (:rfc:`1035#section-5.1`).</span>
-    <span class="n">domain_names</span><span class="p">:</span> <span class="s1">'tuple[str, ...]'</span>
-    <span class="c1">#: Octets past the last name, as captured; zeros for a conformant sender.</span>
+    <span class="c1">#: Domain names, in presentation form (:rfc:`1035#section-5.1`); under</span>
+    <span class="c1">#: :data:`~pcapkit.utilities.config.MIMIC` ``'wireshark'``, one ending at a</span>
+    <span class="c1">#: compression pointer as a :class:`CompressedName`, and one whose own</span>
+    <span class="c1">#: labels hold an extended label, run past the option or are over 255</span>
+    <span class="c1">#: octets as a :class:`RawName`; under ``'scapy'``, one whose own labels</span>
+    <span class="c1">#: hold a label type other than a plain label or a pointer, or run past</span>
+    <span class="c1">#: the option, one of plain labels holding an octet over ``0x7F`` or</span>
+    <span class="c1">#: ending at a pointer, or one after a run of zero octets, as a</span>
+    <span class="c1">#: :class:`RawName`.</span>
+    <span class="n">domain_names</span><span class="p">:</span> <span class="s1">'tuple[str | CompressedName | RawName, ...]'</span>
+    <span class="c1">#: Octets past the last name, as captured; zeros for a conformant sender,</span>
+    <span class="c1">#: or from the first name holding a compression pointer on (:issue:`3268`),</span>
+    <span class="c1">#: which ``'wireshark'`` and ``'scapy'`` read as a name instead. Under</span>
+    <span class="c1">#: ``'scapy'``, only zeros, as it reads a name after them.</span>
     <span class="n">padding</span><span class="p">:</span> <span class="s1">'bytes'</span>
 
     <span class="k">if</span> <span class="n">TYPE_CHECKING</span><span class="p">:</span>
         <span class="k">def</span><span class="w"> </span><span class="fm">__init__</span><span class="p">(</span><span class="bp">self</span><span class="p">,</span> <span class="nb">type</span><span class="p">:</span> <span class="s1">'Enum_NDOption'</span><span class="p">,</span> <span class="n">length</span><span class="p">:</span> <span class="s1">'int'</span><span class="p">,</span> <span class="n">reserved</span><span class="p">:</span> <span class="s1">'bytes'</span><span class="p">,</span> <span class="n">lifetime</span><span class="p">:</span> <span class="s1">'int'</span><span class="p">,</span>  <span class="c1"># pylint: disable=unused-argument,multiple-statements,super-init-not-called,redefined-builtin,line-too-long</span>
-                     <span class="n">domain_names</span><span class="p">:</span> <span class="s1">'tuple[str, ...]'</span><span class="p">,</span> <span class="n">padding</span><span class="p">:</span> <span class="s1">'bytes'</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="s1">'None'</span><span class="p">:</span> <span class="o">...</span></div>
+                     <span class="n">domain_names</span><span class="p">:</span> <span class="s1">'tuple[str | CompressedName | RawName, ...]'</span><span class="p">,</span> <span class="n">padding</span><span class="p">:</span> <span class="s1">'bytes'</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="s1">'None'</span><span class="p">:</span> <span class="o">...</span></div>
 
 
 
@@ -1506,7 +1678,7 @@
       
     </aside>
   </div>
-</div><script src="../../../../../_static/documentation_options.js?v=95d4f781"></script>
+</div><script src="../../../../../_static/documentation_options.js?v=8324f129"></script>
     <script src="../../../../../_static/doctools.js?v=fd6eb6e6"></script>
     <script src="../../../../../_static/sphinx_highlight.js?v=6ffebe34"></script>
     <script src="../../../../../_static/scripts/furo.js?v=46bd48cc"></script>

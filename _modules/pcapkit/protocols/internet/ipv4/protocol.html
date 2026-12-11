@@ -195,11 +195,11 @@
   <span class="sidebar-brand-text">PyPCAPKit</span>
   
 </a><nav class="sidebar-versions" aria-label="Documentation versions">
-  <p>Version <strong>1.9.1.post1 (stable)</strong></p>
+  <p>Version <strong>1.10.0 (stable)</strong></p>
   <ul>
     <li><span aria-current="page">stable</span></li>
     <li><a href="https://pypcapkit.jarryshaw.me/en/latest/_modules/pcapkit/protocols/internet/ipv4/protocol.html">latest (develop)</a></li>
-    <li><a href="https://pypcapkit.jarryshaw.me/en/v1.9.1.post1/_modules/pcapkit/protocols/internet/ipv4/protocol.html">v1.9.1.post1</a></li>
+    <li><a href="https://pypcapkit.jarryshaw.me/en/v1.10.0/_modules/pcapkit/protocols/internet/ipv4/protocol.html">v1.10.0</a></li>
     <li><a href="../../../../../changelog.html">all releases</a></li>
   </ul>
   <p class="sidebar-versions-note">latest and each release are on Read the Docs</p>
@@ -251,6 +251,8 @@
 <li class="toctree-l3 has-children"><a class="reference internal" href="../../../../../pcapkit/foundation/traceflow/index.html">Flow Tracing</a><input aria-label="Toggle navigation of Flow Tracing" class="toctree-checkbox" id="toctree-checkbox-8" name="toctree-checkbox-8" role="switch" type="checkbox"/><label for="toctree-checkbox-8"><span class="icon"><svg><use href="#svg-arrow-right"></use></svg></span></label><ul>
 <li class="toctree-l4"><a class="reference internal" href="../../../../../pcapkit/foundation/traceflow/traceflow.html">Flow Tracing Base Class</a></li>
 <li class="toctree-l4"><a class="reference internal" href="../../../../../pcapkit/foundation/traceflow/tcp.html">Follow TCP Stream</a></li>
+<li class="toctree-l4"><a class="reference internal" href="../../../../../pcapkit/foundation/traceflow/udp.html">Follow UDP Streams</a></li>
+<li class="toctree-l4"><a class="reference internal" href="../../../../../pcapkit/foundation/traceflow/ip.html">Follow IP Conversations</a></li>
 </ul>
 </li>
 <li class="toctree-l3"><a class="reference internal" href="../../../../../pcapkit/foundation/registry.html">Registry Management</a></li>
@@ -319,6 +321,9 @@
 </li>
 <li class="toctree-l3 has-children"><a class="reference internal" href="../../../../../pcapkit/protocols/application/index.html">Application Layer</a><input aria-label="Toggle navigation of Application Layer" class="toctree-checkbox" id="toctree-checkbox-13" name="toctree-checkbox-13" role="switch" type="checkbox"/><label for="toctree-checkbox-13"><span class="icon"><svg><use href="#svg-arrow-right"></use></svg></span></label><ul>
 <li class="toctree-l4"><a class="reference internal" href="../../../../../pcapkit/protocols/application/application.html">Application Layer Base Protocol</a></li>
+<li class="toctree-l4"><a class="reference internal" href="../../../../../pcapkit/protocols/application/dhcp.html">DHCP - Dynamic Host Configuration Protocol</a></li>
+<li class="toctree-l4"><a class="reference internal" href="../../../../../pcapkit/protocols/application/bootp.html">BOOTP - Bootstrap Protocol</a></li>
+<li class="toctree-l4"><a class="reference internal" href="../../../../../pcapkit/protocols/application/dhcpv4.html">DHCPv4 - Dynamic Host Configuration Protocol</a></li>
 <li class="toctree-l4"><a class="reference internal" href="../../../../../pcapkit/protocols/application/dns.html">DNS - Domain Name System</a></li>
 <li class="toctree-l4"><a class="reference internal" href="../../../../../pcapkit/protocols/application/http.html">HTTP - Hypertext Transfer Protocol</a></li>
 <li class="toctree-l4"><a class="reference internal" href="../../../../../pcapkit/protocols/application/httpv1.html">HTTP/1.* - Hypertext Transfer Protocol</a></li>
@@ -330,8 +335,10 @@
 <li class="toctree-l4"><a class="reference internal" href="../../../../../pcapkit/protocols/application/ospfv1.html">OSPFv1 - Open Shortest Path First Version 1</a></li>
 <li class="toctree-l4"><a class="reference internal" href="../../../../../pcapkit/protocols/application/ospfv2.html">OSPFv2 - Open Shortest Path First Version 2</a></li>
 <li class="toctree-l4"><a class="reference internal" href="../../../../../pcapkit/protocols/application/ospfv3.html">OSPFv3 - Open Shortest Path First Version 3</a></li>
+<li class="toctree-l4"><a class="reference internal" href="../../../../../pcapkit/protocols/application/pop3.html">POP3 - Post Office Protocol - Version 3</a></li>
 <li class="toctree-l4"><a class="reference internal" href="../../../../../pcapkit/protocols/application/rarp.html">RARP - Reverse Address Resolution Protocol</a></li>
 <li class="toctree-l4"><a class="reference internal" href="../../../../../pcapkit/protocols/application/drarp.html">DRARP - Dynamic Reverse Address Resolution Protocol</a></li>
+<li class="toctree-l4"><a class="reference internal" href="../../../../../pcapkit/protocols/application/smtp.html">SMTP - Simple Mail Transfer Protocol</a></li>
 <li class="toctree-l4"><a class="reference internal" href="../../../../../pcapkit/protocols/application/ssl.html">SSL - Secure Sockets Layer</a></li>
 <li class="toctree-l4"><a class="reference internal" href="../../../../../pcapkit/protocols/application/sslv2.html">SSLv2 - Secure Sockets Layer Version 2</a></li>
 <li class="toctree-l4"><a class="reference internal" href="../../../../../pcapkit/protocols/application/tls.html">TLS/SSL - Transport Layer Security</a></li>
@@ -361,7 +368,9 @@
 <li class="toctree-l3"><a class="reference internal" href="../../../../../pcapkit/utilities/chardet.html">Character Set Detection</a></li>
 <li class="toctree-l3"><a class="reference internal" href="../../../../../pcapkit/utilities/datetime.html">Timestamp Conversion</a></li>
 <li class="toctree-l3"><a class="reference internal" href="../../../../../pcapkit/utilities/seqnum.html">Sequence Number Arithmetic</a></li>
+<li class="toctree-l3"><a class="reference internal" href="../../../../../pcapkit/utilities/lines.html">Text Protocol Lines</a></li>
 <li class="toctree-l3"><a class="reference internal" href="../../../../../pcapkit/utilities/pickle.html">Pickle Reductions</a></li>
+<li class="toctree-l3"><a class="reference internal" href="../../../../../pcapkit/utilities/conformance.html">Format and Value Rules</a></li>
 <li class="toctree-l3"><a class="reference internal" href="../../../../../pcapkit/utilities/contextvars.html">Shared Context Variables</a></li>
 <li class="toctree-l3"><a class="reference internal" href="../../../../../pcapkit/utilities/importlib.html">Lazy Imports</a></li>
 <li class="toctree-l3"><a class="reference internal" href="../../../../../pcapkit/utilities/inspect.html">Abstract Classes</a></li>
@@ -401,7 +410,9 @@
 <li class="toctree-l3"><a class="reference internal" href="../../../../../pcapkit/corekit/registry.html">Registry Helpers</a></li>
 <li class="toctree-l3 has-children"><a class="reference internal" href="../../../../../pcapkit/corekit/schema/index.html">Schema Helpers</a><input aria-label="Toggle navigation of Schema Helpers" class="toctree-checkbox" id="toctree-checkbox-20" name="toctree-checkbox-20" role="switch" type="checkbox"/><label for="toctree-checkbox-20"><span class="icon"><svg><use href="#svg-arrow-right"></use></svg></span></label><ul>
 <li class="toctree-l4"><a class="reference internal" href="../../../../../pcapkit/corekit/schema/byteorder.html">Byte-Order Helpers</a></li>
+<li class="toctree-l4"><a class="reference internal" href="../../../../../pcapkit/corekit/schema/declared_length.html">Options Read by Their Length</a></li>
 <li class="toctree-l4"><a class="reference internal" href="../../../../../pcapkit/corekit/schema/domain_name.html">Domain Name Codec</a></li>
+<li class="toctree-l4"><a class="reference internal" href="../../../../../pcapkit/corekit/schema/entries.html">Whole List Entries</a></li>
 <li class="toctree-l4"><a class="reference internal" href="../../../../../pcapkit/corekit/schema/ext_len.html">Extension-Header Length</a></li>
 <li class="toctree-l4"><a class="reference internal" href="../../../../../pcapkit/corekit/schema/ipaddress.html">IP Address Conversion</a></li>
 <li class="toctree-l4"><a class="reference internal" href="../../../../../pcapkit/corekit/schema/jumbogram.html">Jumbo Payload Lookup</a></li>
@@ -448,12 +459,15 @@
 <li class="toctree-l3"><a class="reference internal" href="../../../../../pcapkit/const/dccp.html"><code class="xref py py-class docutils literal notranslate"><span class="pre">DCCP</span></code> Constant Enumerations</a></li>
 <li class="toctree-l3"><a class="reference internal" href="../../../../../pcapkit/const/sctp.html"><code class="xref py py-class docutils literal notranslate"><span class="pre">SCTP</span></code> Constant Enumerations</a></li>
 <li class="toctree-l3"><a class="reference internal" href="../../../../../pcapkit/const/tcp.html"><code class="xref py py-class docutils literal notranslate"><span class="pre">TCP</span></code> Constant Enumerations</a></li>
+<li class="toctree-l3"><a class="reference internal" href="../../../../../pcapkit/const/dhcp.html"><code class="xref py py-class docutils literal notranslate"><span class="pre">DHCP</span></code> Constant Enumerations</a></li>
 <li class="toctree-l3"><a class="reference internal" href="../../../../../pcapkit/const/dns.html"><code class="xref py py-class docutils literal notranslate"><span class="pre">DNS</span></code> Constant Enumerations</a></li>
 <li class="toctree-l3"><a class="reference internal" href="../../../../../pcapkit/const/ftp.html"><code class="xref py py-class docutils literal notranslate"><span class="pre">FTP</span></code> Constant Enumerations</a></li>
 <li class="toctree-l3"><a class="reference internal" href="../../../../../pcapkit/const/http.html"><code class="xref py py-class docutils literal notranslate"><span class="pre">HTTP</span></code> Constant Enumerations</a></li>
 <li class="toctree-l3"><a class="reference internal" href="../../../../../pcapkit/const/ngap.html"><code class="xref py py-class docutils literal notranslate"><span class="pre">NGAP</span></code> Constant Enumerations</a></li>
 <li class="toctree-l3"><a class="reference internal" href="../../../../../pcapkit/const/ospf.html"><code class="xref py py-class docutils literal notranslate"><span class="pre">OSPF</span></code> Constant Enumerations</a></li>
 <li class="toctree-l3"><a class="reference internal" href="../../../../../pcapkit/const/ospfv1.html"><code class="xref py py-class docutils literal notranslate"><span class="pre">OSPFv1</span></code> Constant Enumerations</a></li>
+<li class="toctree-l3"><a class="reference internal" href="../../../../../pcapkit/const/pop3.html"><code class="xref py py-class docutils literal notranslate"><span class="pre">POP3</span></code> Constant Enumerations</a></li>
+<li class="toctree-l3"><a class="reference internal" href="../../../../../pcapkit/const/smtp.html"><code class="xref py py-class docutils literal notranslate"><span class="pre">SMTP</span></code> Constant Enumerations</a></li>
 <li class="toctree-l3"><a class="reference internal" href="../../../../../pcapkit/const/sslv2.html"><code class="xref py py-class docutils literal notranslate"><span class="pre">SSLv2</span></code> Constant Enumerations</a></li>
 <li class="toctree-l3"><a class="reference internal" href="../../../../../pcapkit/const/stp.html"><code class="xref py py-class docutils literal notranslate"><span class="pre">STP</span></code> Constant Enumerations</a></li>
 <li class="toctree-l3"><a class="reference internal" href="../../../../../pcapkit/const/tls.html"><code class="xref py py-class docutils literal notranslate"><span class="pre">SSL</span></code> Constant Enumerations</a></li>
@@ -484,12 +498,15 @@
 <li class="toctree-l3"><a class="reference internal" href="../../../../../pcapkit/vendor/dccp.html"><code class="xref py py-class docutils literal notranslate"><span class="pre">DCCP</span></code> Vendor Crawlers</a></li>
 <li class="toctree-l3"><a class="reference internal" href="../../../../../pcapkit/vendor/sctp.html"><code class="xref py py-class docutils literal notranslate"><span class="pre">SCTP</span></code> Vendor Crawlers</a></li>
 <li class="toctree-l3"><a class="reference internal" href="../../../../../pcapkit/vendor/tcp.html"><code class="xref py py-class docutils literal notranslate"><span class="pre">TCP</span></code> Vendor Crawlers</a></li>
+<li class="toctree-l3"><a class="reference internal" href="../../../../../pcapkit/vendor/dhcp.html"><code class="xref py py-class docutils literal notranslate"><span class="pre">DHCP</span></code> Vendor Crawlers</a></li>
 <li class="toctree-l3"><a class="reference internal" href="../../../../../pcapkit/vendor/dns.html"><code class="xref py py-class docutils literal notranslate"><span class="pre">DNS</span></code> Vendor Crawlers</a></li>
 <li class="toctree-l3"><a class="reference internal" href="../../../../../pcapkit/vendor/ftp.html"><code class="xref py py-class docutils literal notranslate"><span class="pre">FTP</span></code> Vendor Crawlers</a></li>
 <li class="toctree-l3"><a class="reference internal" href="../../../../../pcapkit/vendor/http.html"><code class="xref py py-class docutils literal notranslate"><span class="pre">HTTP</span></code> Vendor Crawler</a></li>
 <li class="toctree-l3"><a class="reference internal" href="../../../../../pcapkit/vendor/ngap.html"><code class="xref py py-class docutils literal notranslate"><span class="pre">NGAP</span></code> Vendor Crawlers</a></li>
 <li class="toctree-l3"><a class="reference internal" href="../../../../../pcapkit/vendor/ospf.html"><code class="xref py py-class docutils literal notranslate"><span class="pre">OSPF</span></code> Vendor Crawlers</a></li>
 <li class="toctree-l3"><a class="reference internal" href="../../../../../pcapkit/vendor/ospfv1.html"><code class="xref py py-class docutils literal notranslate"><span class="pre">OSPFv1</span></code> Vendor Crawlers</a></li>
+<li class="toctree-l3"><a class="reference internal" href="../../../../../pcapkit/vendor/pop3.html"><code class="xref py py-class docutils literal notranslate"><span class="pre">POP3</span></code> Vendor Crawlers</a></li>
+<li class="toctree-l3"><a class="reference internal" href="../../../../../pcapkit/vendor/smtp.html"><code class="xref py py-class docutils literal notranslate"><span class="pre">SMTP</span></code> Vendor Crawlers</a></li>
 <li class="toctree-l3"><a class="reference internal" href="../../../../../pcapkit/vendor/sslv2.html"><code class="xref py py-class docutils literal notranslate"><span class="pre">SSLv2</span></code> Vendor Crawlers</a></li>
 <li class="toctree-l3"><a class="reference internal" href="../../../../../pcapkit/vendor/stp.html"><code class="xref py py-class docutils literal notranslate"><span class="pre">STP</span></code> Vendor Crawlers</a></li>
 <li class="toctree-l3"><a class="reference internal" href="../../../../../pcapkit/vendor/tls.html"><code class="xref py py-class docutils literal notranslate"><span class="pre">SSL</span></code> Vendor Crawlers</a></li>
@@ -506,6 +523,7 @@
 <li class="toctree-l1"><a class="reference internal" href="../../../../../demo.html">How to …</a></li>
 <li class="toctree-l1"><a class="reference internal" href="../../../../../glossary.html">Glossary</a></li>
 <li class="toctree-l1 has-children"><a class="reference internal" href="../../../../../changelog.html">Changelog</a><input aria-label="Toggle navigation of Changelog" class="toctree-checkbox" id="toctree-checkbox-25" name="toctree-checkbox-25" role="switch" type="checkbox"/><label for="toctree-checkbox-25"><span class="icon"><svg><use href="#svg-arrow-right"></use></svg></span></label><ul>
+<li class="toctree-l2"><a class="reference internal" href="../../../../../changelog/1.10.0.html">1.10.0 – 2026-12-11</a></li>
 <li class="toctree-l2"><a class="reference internal" href="../../../../../changelog/1.9.1.html">1.9.1 – 2026-11-28</a></li>
 <li class="toctree-l2"><a class="reference internal" href="../../../../../changelog/1.9.0.html">1.9.0 – 2026-11-28</a></li>
 <li class="toctree-l2"><a class="reference internal" href="../../../../../changelog/1.8.1.html">1.8.1 – 2026-11-27</a></li>
@@ -573,6 +591,7 @@
 <li class="toctree-l2"><a class="reference internal" href="../../../../../contributing/conventions/reassembly-integration.html">Reassembly Integration</a></li>
 <li class="toctree-l2"><a class="reference internal" href="../../../../../contributing/conventions/const-vendor-pairing.html">Const-Vendor Pairing</a></li>
 <li class="toctree-l2"><a class="reference internal" href="../../../../../contributing/conventions/public-signatures.html">Public Signatures</a></li>
+<li class="toctree-l2"><a class="reference internal" href="../../../../../contributing/conventions/rfc-conformance.html">RFC Conformance</a></li>
 </ul>
 </li>
 <li class="toctree-l1"><a class="reference internal" href="../../../../../contributing/releasing.html">Release Process</a></li>
@@ -673,9 +692,12 @@
 <span class="kn">from</span><span class="w"> </span><span class="nn">pcapkit.corekit.const.ip_header</span><span class="w"> </span><span class="kn">import</span> <span class="n">IPV4_HEADER_LEN</span>
 <span class="kn">from</span><span class="w"> </span><span class="nn">pcapkit.corekit.module</span><span class="w"> </span><span class="kn">import</span> <span class="n">ModuleDescriptor</span>
 <span class="kn">from</span><span class="w"> </span><span class="nn">pcapkit.corekit.multidict</span><span class="w"> </span><span class="kn">import</span> <span class="n">OrderedMultiDict</span>
+<span class="kn">from</span><span class="w"> </span><span class="nn">pcapkit.corekit.schema.declared_length</span><span class="w"> </span><span class="kn">import</span> <span class="p">(</span><span class="n">check_declared</span><span class="p">,</span> <span class="n">declared_octets</span><span class="p">,</span> <span class="n">keep_declared</span><span class="p">,</span>
+                                                    <span class="n">replay_declared</span><span class="p">)</span>
 <span class="kn">from</span><span class="w"> </span><span class="nn">pcapkit.corekit.schema.ipaddress</span><span class="w"> </span><span class="kn">import</span> <span class="n">parse_ip_address</span>
 <span class="kn">from</span><span class="w"> </span><span class="nn">pcapkit.corekit.schema.padding</span><span class="w"> </span><span class="kn">import</span> <span class="n">pad_length</span>
-<span class="kn">from</span><span class="w"> </span><span class="nn">pcapkit.corekit.schema.short_read</span><span class="w"> </span><span class="kn">import</span> <span class="n">cut_on_its_own</span><span class="p">,</span> <span class="n">ends_inside_option</span><span class="p">,</span> <span class="n">fill_short_options</span>
+<span class="kn">from</span><span class="w"> </span><span class="nn">pcapkit.corekit.schema.short_read</span><span class="w"> </span><span class="kn">import</span> <span class="p">(</span><span class="n">carry_framing</span><span class="p">,</span> <span class="n">cut_on_its_own</span><span class="p">,</span> <span class="n">ends_inside_option</span><span class="p">,</span>
+                                               <span class="n">fill_short_options</span><span class="p">,</span> <span class="n">framing_length</span><span class="p">)</span>
 <span class="kn">from</span><span class="w"> </span><span class="nn">pcapkit.protocols.internet.ip.protocol</span><span class="w"> </span><span class="kn">import</span> <span class="n">IP</span>
 <span class="kn">from</span><span class="w"> </span><span class="nn">pcapkit.protocols.internet.ipv4.data</span><span class="w"> </span><span class="kn">import</span> <span class="n">EOOLOption</span> <span class="k">as</span> <span class="n">Data_EOOLOption</span>
 <span class="kn">from</span><span class="w"> </span><span class="nn">pcapkit.protocols.internet.ipv4.data</span><span class="w"> </span><span class="kn">import</span> <span class="n">ESECOption</span> <span class="k">as</span> <span class="n">Data_ESECOption</span>
@@ -720,8 +742,10 @@
 <span class="kn">from</span><span class="w"> </span><span class="nn">pcapkit.protocols.internet.ipv4.schema</span><span class="w"> </span><span class="kn">import</span> <span class="n">TROption</span> <span class="k">as</span> <span class="n">Schema_TROption</span>
 <span class="kn">from</span><span class="w"> </span><span class="nn">pcapkit.protocols.internet.ipv4.schema</span><span class="w"> </span><span class="kn">import</span> <span class="n">TSOption</span> <span class="k">as</span> <span class="n">Schema_TSOption</span>
 <span class="kn">from</span><span class="w"> </span><span class="nn">pcapkit.protocols.internet.ipv4.schema</span><span class="w"> </span><span class="kn">import</span> <span class="n">UnassignedOption</span> <span class="k">as</span> <span class="n">Schema_UnassignedOption</span>
+<span class="kn">from</span><span class="w"> </span><span class="nn">pcapkit.protocols.internet.ipv4.schema</span><span class="w"> </span><span class="kn">import</span> <span class="n">option_length</span>
 <span class="kn">from</span><span class="w"> </span><span class="nn">pcapkit.protocols.schema</span><span class="w"> </span><span class="kn">import</span> <span class="n">Schema</span>
 <span class="kn">from</span><span class="w"> </span><span class="nn">pcapkit.utilities</span><span class="w"> </span><span class="kn">import</span> <span class="n">config</span>
+<span class="kn">from</span><span class="w"> </span><span class="nn">pcapkit.utilities.conformance</span><span class="w"> </span><span class="kn">import</span> <span class="n">anomalous</span><span class="p">,</span> <span class="n">nonconforming</span>
 <span class="kn">from</span><span class="w"> </span><span class="nn">pcapkit.utilities.exceptions</span><span class="w"> </span><span class="kn">import</span> <span class="n">ProtocolError</span>
 <span class="kn">from</span><span class="w"> </span><span class="nn">pcapkit.utilities.warnings</span><span class="w"> </span><span class="kn">import</span> <span class="n">ProtocolWarning</span><span class="p">,</span> <span class="n">RegistryWarning</span><span class="p">,</span> <span class="n">warn</span>
 
@@ -884,6 +908,31 @@
 <span class="sd">       a name with :meth:`~pcapkit.protocols.protocol.Protocol.resolve_index`</span>
 <span class="sd">       first (:issue:`2594`).</span>
 
+<span class="sd">    .. versionchanged:: 1.10.0</span>
+
+<span class="sd">       * A Record Route, Loose or Strict Source Route pointer below 4, or a</span>
+<span class="sd">         Timestamp pointer below 5 (:rfc:`791#section-3.1`), is warned of on a</span>
+<span class="sd">         parse, rather than refused, and refused on a construction alone; under</span>
+<span class="sd">         :data:`~pcapkit.utilities.config.MIMIC`, neither (:issue:`3267`), but</span>
+<span class="sd">         for a route pointer under ``'wireshark'``, which flags it</span>
+<span class="sd">         (:issue:`3316`).</span>
+<span class="sd">       * A route pointer that misses an address boundary, or a Timestamp</span>
+<span class="sd">         pointer that misses an entry boundary, which :rfc:`791#section-3.1` is</span>
+<span class="sd">         silent on, is warned of on a parse, a rebuild and a construction;</span>
+<span class="sd">         under :data:`~pcapkit.utilities.config.MIMIC`, only a route pointer,</span>
+<span class="sd">         and under ``'wireshark'`` alone (:issue:`3280`).</span>
+<span class="sd">       * A Total Length below the header length, which :rfc:`791#section-3.1`</span>
+<span class="sd">         is silent on, is warned of on a parse, a rebuild and a construction:</span>
+<span class="sd">         one of 0 unless :data:`~pcapkit.utilities.config.MIMIC` is set, and</span>
+<span class="sd">         another unless it is ``'dpkt'`` or ``'scapy'``. Under ``'scapy'`` the</span>
+<span class="sd">         rest of the data after such another is the payload, as after 0, rather</span>
+<span class="sd">         than the trailer (:issue:`3361`).</span>
+<span class="sd">       * Under :envvar:`PCAPKIT_MIMIC` ``wireshark``, a Total Length longer than</span>
+<span class="sd">         the octets on the wire warns on a parse and a rebuild, and a</span>
+<span class="sd">         construction refuses it, where both were silent; inside another IP</span>
+<span class="sd">         layer, those octets are no more than that layer had (:issue:`3537`),</span>
+<span class="sd">         and behind one of Total Length 0, all it had (:issue:`3541`).</span>
+
 <span class="sd">    """</span>
 
     <span class="c1">##########################################################################</span>
@@ -986,11 +1035,31 @@
 
 <span class="sd">        Raises:</span>
 <span class="sd">            ProtocolError: If the version is not 4, if ``ihl`` declares</span>
-<span class="sd">                more header than the data holds, or if an option is malformed.</span>
-<span class="sd">                Parsed on its own, a version the cut left as zero and the end of</span>
-<span class="sd">                the data inside the header are the short read's, whose rebuild</span>
-<span class="sd">                cuts back to it, unless the data ends inside an option</span>
-<span class="sd">                (:issue:`2880`).</span>
+<span class="sd">                more header than the data holds, or if an option is malformed;</span>
+<span class="sd">                or, on a construction under</span>
+<span class="sd">                :data:`~pcapkit.utilities.config.MIMIC` ``'wireshark'``, if the</span>
+<span class="sd">                Total Length is longer than the packet. Parsed on its own, a</span>
+<span class="sd">                version the cut left as zero and the end of the data inside the</span>
+<span class="sd">                header are the short read's, whose rebuild cuts back to it,</span>
+<span class="sd">                unless the data ends inside an option (:issue:`2880`).</span>
+
+<span class="sd">        Warns:</span>
+<span class="sd">            ProtocolWarning: If the Total Length is below the header length, which</span>
+<span class="sd">                :rfc:`791#section-3.1` is silent on, through</span>
+<span class="sd">                :func:`~pcapkit.utilities.conformance.anomalous`: a Total Length of</span>
+<span class="sd">                0, read as TCP segmentation offload leaves it, the rest of the data</span>
+<span class="sd">                its payload, unless :data:`~pcapkit.utilities.config.MIMIC` is set;</span>
+<span class="sd">                another unless it is ``'dpkt'`` or ``'scapy'``, the rest of the data</span>
+<span class="sd">                then its trailer. Under ``'scapy'`` the rest of the data after such</span>
+<span class="sd">                another is its payload, as after 0 (:issue:`3361`). Or if, on a</span>
+<span class="sd">                parse or a rebuild under ``'wireshark'``, the Total Length is</span>
+<span class="sd">                longer than the octets on the wire, those a capture cut off the</span>
+<span class="sd">                frame counted, as its lengths give them, or those an enclosing IP</span>
+<span class="sd">                layer declares, no more than it had on the wire (:issue:`3537`), or</span>
+<span class="sd">                all it had behind a Total Length of 0 (:issue:`3541`); see</span>
+<span class="sd">                :func:`~pcapkit.corekit.schema.short_read.framing_length`. A</span>
+<span class="sd">                packet parsed on its own is not checked, its data's end being a</span>
+<span class="sd">                cut.</span>
 
 <span class="sd">        """</span>
         <span class="k">if</span> <span class="n">length</span> <span class="ow">is</span> <span class="kc">None</span><span class="p">:</span>
@@ -1041,7 +1110,8 @@
             <span class="n">options</span> <span class="o">=</span> <span class="bp">self</span><span class="o">.</span><span class="n">_read_ipv4_options</span><span class="p">(</span><span class="n">_optl</span><span class="p">)</span>
             <span class="k">if</span> <span class="n">overrun</span> <span class="ow">and</span> <span class="n">ends_inside_option</span><span class="p">(</span><span class="n">options</span><span class="p">,</span> <span class="nb">len</span><span class="p">(</span><span class="bp">self</span><span class="p">)</span> <span class="o">-</span> <span class="n">IPV4_HEADER_LEN</span><span class="p">):</span>
                 <span class="k">raise</span> <span class="n">ProtocolError</span><span class="p">(</span><span class="n">error</span><span class="p">)</span>
-            <span class="n">_used</span> <span class="o">=</span> <span class="nb">sum</span><span class="p">(</span><span class="n">opt</span><span class="o">.</span><span class="n">length</span> <span class="k">for</span> <span class="n">_</span><span class="p">,</span> <span class="n">opt</span> <span class="ow">in</span> <span class="n">options</span><span class="o">.</span><span class="n">items</span><span class="p">(</span><span class="n">multi</span><span class="o">=</span><span class="kc">True</span><span class="p">))</span>
+            <span class="c1"># NOTE: An option an engine framed by its fields took them, which ``__declared__`` holds (#3296).</span>
+            <span class="n">_used</span> <span class="o">=</span> <span class="nb">sum</span><span class="p">(</span><span class="nb">len</span><span class="p">(</span><span class="n">replay_declared</span><span class="p">(</span><span class="n">opt</span><span class="p">)</span> <span class="ow">or</span> <span class="sa">b</span><span class="s1">''</span><span class="p">)</span> <span class="ow">or</span> <span class="n">opt</span><span class="o">.</span><span class="n">length</span> <span class="k">for</span> <span class="n">_</span><span class="p">,</span> <span class="n">opt</span> <span class="ow">in</span> <span class="n">options</span><span class="o">.</span><span class="n">items</span><span class="p">(</span><span class="n">multi</span><span class="o">=</span><span class="kc">True</span><span class="p">))</span>
             <span class="n">ipv4</span><span class="o">.</span><span class="n">__update__</span><span class="p">([</span>
                 <span class="p">(</span><span class="s1">'options'</span><span class="p">,</span> <span class="n">options</span><span class="p">),</span>
                 <span class="c1"># octets after the End of Option List, as captured</span>
@@ -1056,6 +1126,25 @@
                 <span class="p">(</span><span class="s1">'checksum_status'</span><span class="p">,</span> <span class="n">verify_checksum</span><span class="p">(</span><span class="bp">self</span><span class="o">.</span><span class="n">alias</span><span class="p">,</span> <span class="bp">self</span><span class="o">.</span><span class="n">_data</span><span class="p">[:</span><span class="n">ipv4</span><span class="o">.</span><span class="n">hdr_len</span><span class="p">],</span> <span class="n">schema</span><span class="o">.</span><span class="n">chksum</span><span class="p">,</span>
                                                     <span class="n">offload</span><span class="o">=</span><span class="p">(</span><span class="sa">b</span><span class="s1">'</span><span class="se">\x00\x00</span><span class="s1">'</span><span class="p">,))),</span>
             <span class="p">])</span>
+
+        <span class="c1"># RFC 791 (section 3.1) is silent on a Total Length below the header length, so it</span>
+        <span class="c1"># is read on, as below, and reported (#3361). Wireshark, by default, DPKT and</span>
+        <span class="c1"># Scapy read 0 as TSO's silently; Wireshark flags another ``ei_ip_bogus_ip_length``,</span>
+        <span class="c1"># which DPKT and Scapy read silently. One the cut left as zero is the short read's.</span>
+        <span class="k">if</span> <span class="n">ipv4</span><span class="o">.</span><span class="n">len</span> <span class="o">&lt;</span> <span class="n">ipv4</span><span class="o">.</span><span class="n">hdr_len</span> <span class="ow">and</span> <span class="ow">not</span> <span class="n">cut_on_its_own</span><span class="p">(</span><span class="n">schema</span><span class="p">,</span> <span class="s1">'length'</span><span class="p">):</span>
+            <span class="k">if</span> <span class="n">ipv4</span><span class="o">.</span><span class="n">len</span><span class="p">:</span>
+                <span class="n">anomalous</span><span class="p">(</span><span class="sa">f</span><span class="s1">'</span><span class="si">{</span><span class="bp">self</span><span class="o">.</span><span class="n">alias</span><span class="si">}</span><span class="s1">: Total Length </span><span class="si">{</span><span class="n">ipv4</span><span class="o">.</span><span class="n">len</span><span class="si">}</span><span class="s1"> is below its header length </span><span class="si">{</span><span class="n">ipv4</span><span class="o">.</span><span class="n">hdr_len</span><span class="si">}</span><span class="s1">, '</span>
+                          <span class="s1">'so the rest of the data is its trailer'</span><span class="p">,</span>
+                          <span class="n">mimic</span><span class="o">=</span><span class="s1">'accept'</span> <span class="k">if</span> <span class="n">config</span><span class="o">.</span><span class="n">MIMIC</span> <span class="ow">in</span> <span class="p">(</span><span class="s1">'dpkt'</span><span class="p">,</span> <span class="s1">'scapy'</span><span class="p">)</span> <span class="k">else</span> <span class="kc">None</span><span class="p">)</span>
+            <span class="k">else</span><span class="p">:</span>
+                <span class="n">anomalous</span><span class="p">(</span><span class="sa">f</span><span class="s2">"</span><span class="si">{</span><span class="bp">self</span><span class="o">.</span><span class="n">alias</span><span class="si">}</span><span class="s2">: Total Length 0 is read as TCP segmentation offload's, "</span>
+                          <span class="s1">'so the rest of the data is its payload'</span><span class="p">,</span> <span class="n">mimic</span><span class="o">=</span><span class="s1">'accept'</span> <span class="k">if</span> <span class="n">config</span><span class="o">.</span><span class="n">MIMIC</span> <span class="k">else</span> <span class="kc">None</span><span class="p">)</span>
+
+        <span class="c1"># NOTE: Wireshark flags a Total Length, which counts the header (RFC 791 s3.1), past the octets on the wire,</span>
+        <span class="c1"># counted as for IPv6's Payload Length, and bounds those of the layers inside by them (#3531, #3537).</span>
+        <span class="n">framing</span> <span class="o">=</span> <span class="n">framing_length</span><span class="p">(</span><span class="bp">self</span><span class="p">,</span> <span class="nb">len</span><span class="p">(</span><span class="bp">self</span><span class="p">),</span> <span class="n">length</span><span class="p">)</span> <span class="k">if</span> <span class="n">config</span><span class="o">.</span><span class="n">MIMIC</span> <span class="o">==</span> <span class="s1">'wireshark'</span> <span class="k">else</span> <span class="kc">None</span>
+        <span class="k">if</span> <span class="n">framing</span> <span class="ow">is</span> <span class="ow">not</span> <span class="kc">None</span> <span class="ow">and</span> <span class="n">ipv4</span><span class="o">.</span><span class="n">len</span> <span class="o">&gt;</span> <span class="n">framing</span><span class="p">:</span>
+            <span class="n">nonconforming</span><span class="p">(</span><span class="sa">f</span><span class="s1">'</span><span class="si">{</span><span class="bp">self</span><span class="o">.</span><span class="n">alias</span><span class="si">}</span><span class="s1">: Total Length </span><span class="si">{</span><span class="n">ipv4</span><span class="o">.</span><span class="n">len</span><span class="si">}</span><span class="s1"> exceeds the framing length of </span><span class="si">{</span><span class="n">framing</span><span class="si">}</span><span class="s1"> octets'</span><span class="p">)</span>
 
         <span class="c1"># NOTE: Octets captured past the Total Length belong to this layer, as its own length</span>
         <span class="c1"># leaves them out of the payload, and the rebuild keeps them as captured (#1209).</span>
@@ -1072,31 +1161,31 @@
             <span class="s1">'dst'</span><span class="p">:</span> <span class="n">ipv4</span><span class="o">.</span><span class="n">dst</span><span class="p">,</span>
         <span class="p">})</span>
 
+        <span class="c1"># NOTE: A zero Total Length is TSO's, so the rest of the frame is payload; one under the header is</span>
+        <span class="c1"># a "Bogus IP length", the rest trailer, or payload under Scapy (#3361). Both are written back (#1547).</span>
+        <span class="n">rest</span> <span class="o">=</span> <span class="ow">not</span> <span class="n">ipv4</span><span class="o">.</span><span class="n">len</span> <span class="ow">or</span> <span class="p">(</span><span class="n">ipv4</span><span class="o">.</span><span class="n">len</span> <span class="o">&lt;</span> <span class="n">ipv4</span><span class="o">.</span><span class="n">hdr_len</span> <span class="ow">and</span> <span class="n">config</span><span class="o">.</span><span class="n">MIMIC</span> <span class="o">==</span> <span class="s1">'scapy'</span><span class="p">)</span>
         <span class="c1"># NOTE: A capture ending at or inside the header has no payload; a zero length</span>
         <span class="c1"># makes it a ``NoPayload`` rather than a default-filled header (#1167).</span>
         <span class="k">if</span> <span class="nb">len</span><span class="p">(</span><span class="bp">self</span><span class="p">)</span> <span class="o">&gt;</span> <span class="n">ipv4</span><span class="o">.</span><span class="n">hdr_len</span><span class="p">:</span>
-            <span class="c1"># NOTE: A zero Total Length is TSO's, so the rest of the frame is payload; one under the</span>
-            <span class="c1"># header is a "Bogus IP length", so the rest is trailer. Both are written back (#1547).</span>
-            <span class="k">if</span> <span class="n">ipv4</span><span class="o">.</span><span class="n">len</span> <span class="o">==</span> <span class="mi">0</span><span class="p">:</span>
-                <span class="n">_plen</span> <span class="o">=</span> <span class="nb">len</span><span class="p">(</span><span class="bp">self</span><span class="p">)</span> <span class="o">-</span> <span class="n">ipv4</span><span class="o">.</span><span class="n">hdr_len</span>
-            <span class="k">else</span><span class="p">:</span>
-                <span class="n">_plen</span> <span class="o">=</span> <span class="nb">max</span><span class="p">(</span><span class="n">ipv4</span><span class="o">.</span><span class="n">len</span> <span class="o">-</span> <span class="n">ipv4</span><span class="o">.</span><span class="n">hdr_len</span><span class="p">,</span> <span class="mi">0</span><span class="p">)</span>
+            <span class="n">_plen</span> <span class="o">=</span> <span class="nb">len</span><span class="p">(</span><span class="bp">self</span><span class="p">)</span> <span class="o">-</span> <span class="n">ipv4</span><span class="o">.</span><span class="n">hdr_len</span> <span class="k">if</span> <span class="n">rest</span> <span class="k">else</span> <span class="nb">max</span><span class="p">(</span><span class="n">ipv4</span><span class="o">.</span><span class="n">len</span> <span class="o">-</span> <span class="n">ipv4</span><span class="o">.</span><span class="n">hdr_len</span><span class="p">,</span> <span class="mi">0</span><span class="p">)</span>
         <span class="k">else</span><span class="p">:</span>
             <span class="n">_plen</span> <span class="o">=</span> <span class="mi">0</span>
 
         <span class="c1"># NOTE: A later fragment has no upper-layer header (:rfc:`791#section-3.2`), so its octets</span>
         <span class="c1"># stay Raw and ``'UDP' in frame`` does not hold (#1553); reassembly takes them as captured.</span>
         <span class="n">proto</span> <span class="o">=</span> <span class="kc">None</span> <span class="k">if</span> <span class="n">ipv4</span><span class="o">.</span><span class="n">offset</span> <span class="k">else</span> <span class="n">ipv4</span><span class="o">.</span><span class="n">protocol</span>
-        <span class="c1"># NOTE: A Total Length of 0 declares none, so the frame's lengths are the</span>
-        <span class="c1"># only record of a cut and the payload keeps them (#2689).</span>
-        <span class="n">declared</span> <span class="o">=</span> <span class="nb">bool</span><span class="p">(</span><span class="n">ipv4</span><span class="o">.</span><span class="n">len</span><span class="p">)</span>
-        <span class="k">if</span> <span class="n">config</span><span class="o">.</span><span class="n">CHECKSUM_VERIFY</span><span class="p">:</span>
-            <span class="c1"># NOTE: An upper layer checksummed alone, as ICMP is, is not verified</span>
-            <span class="c1"># in a fragment; see pcapkit.corekit.checksum.internet (#2470).</span>
-            <span class="kn">from</span><span class="w"> </span><span class="nn">pcapkit.corekit.checksum.internet</span><span class="w"> </span><span class="kn">import</span> <span class="n">fragment_payload</span>  <span class="c1"># isort: skip # pylint: disable=import-outside-toplevel</span>
-            <span class="k">with</span> <span class="n">fragment_payload</span><span class="p">(</span><span class="nb">bool</span><span class="p">(</span><span class="n">ipv4</span><span class="o">.</span><span class="n">offset</span> <span class="ow">or</span> <span class="n">ipv4</span><span class="o">.</span><span class="n">flags</span><span class="o">.</span><span class="n">mf</span><span class="p">)):</span>
-                <span class="k">return</span> <span class="bp">self</span><span class="o">.</span><span class="n">_decode_next_layer</span><span class="p">(</span><span class="n">ipv4</span><span class="p">,</span> <span class="n">proto</span><span class="p">,</span> <span class="n">_plen</span><span class="p">,</span> <span class="n">packet</span><span class="o">=</span><span class="n">__packet__</span><span class="p">,</span> <span class="n">declared</span><span class="o">=</span><span class="n">declared</span><span class="p">)</span>
-        <span class="k">return</span> <span class="bp">self</span><span class="o">.</span><span class="n">_decode_next_layer</span><span class="p">(</span><span class="n">ipv4</span><span class="p">,</span> <span class="n">proto</span><span class="p">,</span> <span class="n">_plen</span><span class="p">,</span> <span class="n">packet</span><span class="o">=</span><span class="n">__packet__</span><span class="p">,</span> <span class="n">declared</span><span class="o">=</span><span class="n">declared</span><span class="p">)</span></div>
+        <span class="c1"># NOTE: A Total Length the payload reads past, 0 or one under Scapy, declares none, so the</span>
+        <span class="c1"># frame's lengths are the only record of a cut and the payload keeps them (#2689, #3361), as an</span>
+        <span class="c1"># IP layer inside counts all the octets on the wire past this one's data, a cut too (#3541).</span>
+        <span class="n">declared</span> <span class="o">=</span> <span class="ow">not</span> <span class="n">rest</span>
+        <span class="k">with</span> <span class="n">carry_framing</span><span class="p">(</span><span class="n">framing</span><span class="p">,</span> <span class="nb">len</span><span class="p">(</span><span class="bp">self</span><span class="p">),</span> <span class="n">declared</span><span class="p">):</span>
+            <span class="k">if</span> <span class="n">config</span><span class="o">.</span><span class="n">CHECKSUM_VERIFY</span><span class="p">:</span>
+                <span class="c1"># NOTE: An upper layer checksummed alone, as ICMP is, is not verified</span>
+                <span class="c1"># in a fragment; see pcapkit.corekit.checksum.internet (#2470).</span>
+                <span class="kn">from</span><span class="w"> </span><span class="nn">pcapkit.corekit.checksum.internet</span><span class="w"> </span><span class="kn">import</span> <span class="n">fragment_payload</span>  <span class="c1"># isort: skip # pylint: disable=import-outside-toplevel</span>
+                <span class="k">with</span> <span class="n">fragment_payload</span><span class="p">(</span><span class="nb">bool</span><span class="p">(</span><span class="n">ipv4</span><span class="o">.</span><span class="n">offset</span> <span class="ow">or</span> <span class="n">ipv4</span><span class="o">.</span><span class="n">flags</span><span class="o">.</span><span class="n">mf</span><span class="p">)):</span>
+                    <span class="k">return</span> <span class="bp">self</span><span class="o">.</span><span class="n">_decode_next_layer</span><span class="p">(</span><span class="n">ipv4</span><span class="p">,</span> <span class="n">proto</span><span class="p">,</span> <span class="n">_plen</span><span class="p">,</span> <span class="n">packet</span><span class="o">=</span><span class="n">__packet__</span><span class="p">,</span> <span class="n">declared</span><span class="o">=</span><span class="n">declared</span><span class="p">)</span>
+            <span class="k">return</span> <span class="bp">self</span><span class="o">.</span><span class="n">_decode_next_layer</span><span class="p">(</span><span class="n">ipv4</span><span class="p">,</span> <span class="n">proto</span><span class="p">,</span> <span class="n">_plen</span><span class="p">,</span> <span class="n">packet</span><span class="o">=</span><span class="n">__packet__</span><span class="p">,</span> <span class="n">declared</span><span class="o">=</span><span class="n">declared</span><span class="p">)</span></div>
 
 
 <div class="viewcode-block" id="IPv4.make">
@@ -1170,8 +1259,13 @@
 <span class="sd">                total length does not fit its field; if ``checksum`` is not</span>
 <span class="sd">                two octets; if a ToS field, ``protocol`` or the type of an</span>
 <span class="sd">                option is a name, a :obj:`bool` for a field wider than one bit,</span>
-<span class="sd">                or a member or code its field cannot carry; or if the options</span>
-<span class="sd">                make a header too long for its four-bit IHL.</span>
+<span class="sd">                or a member or code its field cannot carry; if the options</span>
+<span class="sd">                make a header too long for its four-bit IHL; or if, under</span>
+<span class="sd">                :data:`~pcapkit.utilities.config.MIMIC` ``'wireshark'``, the</span>
+<span class="sd">                total length is longer than the header, ``payload`` and</span>
+<span class="sd">                ``trailer`` together, which :meth:`read` checks. A rebuild</span>
+<span class="sd">                from :meth:`~pcapkit.protocols.internet.internet.Internet.from_data`</span>
+<span class="sd">                warns of it instead, as its parse did.</span>
 
 <span class="sd">        .. versionchanged:: 1.5.0</span>
 
@@ -1183,6 +1277,12 @@
 
 <span class="sd">           Computes the pending checksum of an upper layer behind an</span>
 <span class="sd">           Authentication Header too (:issue:`2861`).</span>
+
+<span class="sd">        .. versionchanged:: 1.10.0</span>
+
+<span class="sd">           Under :envvar:`PCAPKIT_MIMIC` ``wireshark``, refuses a</span>
+<span class="sd">           ``total_length`` longer than the header, ``payload`` and ``trailer``</span>
+<span class="sd">           together (:issue:`3537`).</span>
 
 <span class="sd">        """</span>
         <span class="n">tos_pre_val</span> <span class="o">=</span> <span class="bp">self</span><span class="o">.</span><span class="n">_make_index</span><span class="p">(</span><span class="n">tos_pre</span><span class="p">,</span> <span class="n">Enum_ToSPrecedence</span><span class="p">,</span> <span class="n">bits</span><span class="o">=</span><span class="mi">3</span><span class="p">,</span> <span class="n">name</span><span class="o">=</span><span class="s1">'precedence'</span><span class="p">)</span>
@@ -1454,7 +1554,16 @@
 <span class="sd">            Extracted IPv4 options.</span>
 
 <span class="sd">        Raises:</span>
-<span class="sd">            ProtocolError: If the parsed options total more than ``length`` octets.</span>
+<span class="sd">            ProtocolError: If the parsed options total more than ``length`` octets,</span>
+<span class="sd">                or the capture cut an option before its Length.</span>
+
+<span class="sd">        .. versionchanged:: 1.10.0</span>
+
+<span class="sd">           An option whose Length disagrees with its fields, which the option</span>
+<span class="sd">           list warns of, is read from its fields, and its data keeps the octets</span>
+<span class="sd">           that Length declares for the rebuild to write, through</span>
+<span class="sd">           :func:`~pcapkit.corekit.schema.declared_length.keep_declared`</span>
+<span class="sd">           (:issue:`3258`).</span>
 
 <span class="sd">        """</span>
         <span class="n">counter</span> <span class="o">=</span> <span class="mi">0</span>                   <span class="c1"># length of read option list</span>
@@ -1470,11 +1579,17 @@
                             <span class="nb">getattr</span><span class="p">(</span><span class="bp">self</span><span class="p">,</span> <span class="n">meth_name</span><span class="p">,</span> <span class="bp">self</span><span class="o">.</span><span class="n">_read_opt_unassigned</span><span class="p">))</span>
             <span class="k">else</span><span class="p">:</span>
                 <span class="n">meth</span> <span class="o">=</span> <span class="n">name</span><span class="p">[</span><span class="mi">0</span><span class="p">]</span>
+
+            <span class="c1"># NOTE: The zero a cut leaves of a Length declares nothing to read the option by.</span>
+            <span class="n">record</span> <span class="o">=</span> <span class="n">schema</span><span class="o">.</span><span class="vm">__dict__</span><span class="o">.</span><span class="n">get</span><span class="p">(</span><span class="s1">'__short_read__'</span><span class="p">)</span>
+            <span class="k">if</span> <span class="n">record</span> <span class="ow">is</span> <span class="ow">not</span> <span class="kc">None</span> <span class="ow">and</span> <span class="n">record</span><span class="p">[</span><span class="mi">0</span><span class="p">]</span> <span class="o">==</span> <span class="s1">'length'</span><span class="p">:</span>
+                <span class="k">raise</span> <span class="n">ProtocolError</span><span class="p">(</span><span class="sa">f</span><span class="s1">'</span><span class="si">{</span><span class="bp">self</span><span class="o">.</span><span class="n">alias</span><span class="si">}</span><span class="s1">: [OptNo </span><span class="si">{</span><span class="n">kind</span><span class="si">}</span><span class="s1">] option cut before its length'</span><span class="p">)</span>
             <span class="n">data</span> <span class="o">=</span> <span class="n">meth</span><span class="p">(</span><span class="n">schema</span><span class="p">,</span> <span class="n">options</span><span class="o">=</span><span class="n">options</span><span class="p">)</span>
 
-            <span class="c1"># record option data</span>
-            <span class="n">counter</span> <span class="o">+=</span> <span class="n">data</span><span class="o">.</span><span class="n">length</span>
-            <span class="n">options</span><span class="o">.</span><span class="n">add</span><span class="p">(</span><span class="n">kind</span><span class="p">,</span> <span class="n">data</span><span class="p">)</span>
+            <span class="c1"># record option data, by the octets it took where an engine framed it by its fields (#3296)</span>
+            <span class="n">declared</span> <span class="o">=</span> <span class="n">declared_octets</span><span class="p">(</span><span class="n">schema</span><span class="p">,</span> <span class="n">option_length</span><span class="p">)</span>
+            <span class="n">counter</span> <span class="o">+=</span> <span class="n">data</span><span class="o">.</span><span class="n">length</span> <span class="k">if</span> <span class="n">declared</span> <span class="ow">is</span> <span class="kc">None</span> <span class="k">else</span> <span class="nb">len</span><span class="p">(</span><span class="n">declared</span><span class="p">)</span>
+            <span class="n">options</span><span class="o">.</span><span class="n">add</span><span class="p">(</span><span class="n">kind</span><span class="p">,</span> <span class="n">keep_declared</span><span class="p">(</span><span class="n">data</span><span class="p">,</span> <span class="n">declared</span><span class="p">))</span>
 
             <span class="c1"># break when End of Option List (EOOL) triggered</span>
             <span class="k">if</span> <span class="n">kind</span> <span class="o">==</span> <span class="n">Enum_OptionNumber</span><span class="o">.</span><span class="n">EOOL</span><span class="p">:</span>
@@ -1515,7 +1630,10 @@
 <span class="sd">            ProtocolError: If the type of an option, given in a ``(type,</span>
 <span class="sd">                kwargs)`` pair or as the key of a container, is a name, a</span>
 <span class="sd">                :obj:`bool` or a code its field cannot carry, or if an option</span>
-<span class="sd">                given as raw octets is empty (:issue:`2723`).</span>
+<span class="sd">                given as raw octets is empty (:issue:`2723`); or, on a</span>
+<span class="sd">                construction, if an option's ``__declared__`` octets read as</span>
+<span class="sd">                other fields than its own, through</span>
+<span class="sd">                :func:`~pcapkit.corekit.schema.declared_length.check_declared`.</span>
 
 <span class="sd">        """</span>
         <span class="n">total_length</span> <span class="o">=</span> <span class="mi">0</span>
@@ -1568,6 +1686,15 @@
                                 <span class="nb">getattr</span><span class="p">(</span><span class="bp">self</span><span class="p">,</span> <span class="n">meth_name</span><span class="p">,</span> <span class="bp">self</span><span class="o">.</span><span class="n">_make_opt_unassigned</span><span class="p">))</span>
                 <span class="k">else</span><span class="p">:</span>
                     <span class="n">meth</span> <span class="o">=</span> <span class="n">name</span><span class="p">[</span><span class="mi">1</span><span class="p">]</span>
+
+                <span class="c1"># NOTE: One whose Length disagreed with its fields is the octets that Length declared (#3258),</span>
+                <span class="c1"># which a construction reads again (#3519).</span>
+                <span class="n">declared</span> <span class="o">=</span> <span class="n">check_declared</span><span class="p">(</span><span class="n">option</span><span class="p">,</span> <span class="sa">f</span><span class="s1">'</span><span class="si">{</span><span class="bp">self</span><span class="o">.</span><span class="n">alias</span><span class="si">}</span><span class="s1">: [OptNo </span><span class="si">{</span><span class="n">code</span><span class="si">}</span><span class="s1">]'</span><span class="p">,</span> <span class="bp">self</span><span class="o">.</span><span class="n">_reread_option</span><span class="p">,</span>
+                                          <span class="k">lambda</span> <span class="n">read</span><span class="p">,</span> <span class="n">meth</span><span class="o">=</span><span class="n">meth</span><span class="p">,</span> <span class="n">code</span><span class="o">=</span><span class="n">code</span><span class="p">:</span> <span class="n">meth</span><span class="p">(</span><span class="n">code</span><span class="p">,</span> <span class="n">read</span><span class="p">)</span><span class="o">.</span><span class="n">pack</span><span class="p">())</span>
+                <span class="k">if</span> <span class="n">declared</span> <span class="ow">is</span> <span class="ow">not</span> <span class="kc">None</span><span class="p">:</span>
+                    <span class="n">options_list</span><span class="o">.</span><span class="n">append</span><span class="p">(</span><span class="n">declared</span><span class="p">)</span>
+                    <span class="n">total_length</span> <span class="o">+=</span> <span class="nb">len</span><span class="p">(</span><span class="n">declared</span><span class="p">)</span>
+                    <span class="k">continue</span>
 
                 <span class="n">data</span> <span class="o">=</span> <span class="n">meth</span><span class="p">(</span><span class="n">code</span><span class="p">,</span> <span class="n">option</span><span class="p">)</span>
                 <span class="n">data_len</span> <span class="o">=</span> <span class="nb">len</span><span class="p">(</span><span class="n">data</span><span class="o">.</span><span class="n">pack</span><span class="p">())</span>
@@ -1724,21 +1851,47 @@
 <span class="sd">            Parsed option data.</span>
 
 <span class="sd">        Raises:</span>
-<span class="sd">            ProtocolError: If option is malformed.</span>
+<span class="sd">            ProtocolError: If the route is no whole number of addresses; or, on a</span>
+<span class="sd">                construction, if the pointer is below 4, the smallest legal value</span>
+<span class="sd">                (:rfc:`791#section-3.1`), unless</span>
+<span class="sd">                :data:`~pcapkit.utilities.config.MIMIC` is ``'dpkt'`` or ``'scapy'``,</span>
+<span class="sd">                which read one silently. A ``length`` ending before the pointer is</span>
+<span class="sd">                the option list's to report (:issue:`3258`).</span>
+
+<span class="sd">        Warns:</span>
+<span class="sd">            ProtocolWarning: If, on a parse or a rebuild, the pointer is below 4,</span>
+<span class="sd">                unless :data:`~pcapkit.utilities.config.MIMIC` is ``'dpkt'`` or</span>
+<span class="sd">                ``'scapy'``, which read one silently where Wireshark flags it</span>
+<span class="sd">                (:issue:`3316`); the slots are then read as for a pointer of 4, as</span>
+<span class="sd">                :func:`~pcapkit.utilities.conformance.nonconforming` reads on. Or,</span>
+<span class="sd">                on a construction too, if it misses an address boundary, which</span>
+<span class="sd">                :rfc:`791#section-3.1` is silent on, unless</span>
+<span class="sd">                :data:`~pcapkit.utilities.config.MIMIC` is ``'dpkt'`` or ``'scapy'``;</span>
+<span class="sd">                the slots before the address it points inside are then the route,</span>
+<span class="sd">                as :func:`~pcapkit.utilities.conformance.anomalous` reads on.</span>
 
 <span class="sd">        """</span>
-        <span class="k">if</span> <span class="n">schema</span><span class="o">.</span><span class="n">length</span> <span class="o">&lt;</span> <span class="mi">3</span> <span class="ow">or</span> <span class="p">(</span><span class="n">schema</span><span class="o">.</span><span class="n">length</span> <span class="o">-</span> <span class="mi">3</span><span class="p">)</span> <span class="o">%</span> <span class="mi">4</span> <span class="o">!=</span> <span class="mi">0</span><span class="p">:</span>
+        <span class="k">if</span> <span class="n">schema</span><span class="o">.</span><span class="n">length</span> <span class="o">&gt;=</span> <span class="mi">3</span> <span class="ow">and</span> <span class="p">(</span><span class="n">schema</span><span class="o">.</span><span class="n">length</span> <span class="o">-</span> <span class="mi">3</span><span class="p">)</span> <span class="o">%</span> <span class="mi">4</span> <span class="o">!=</span> <span class="mi">0</span><span class="p">:</span>
             <span class="k">raise</span> <span class="n">ProtocolError</span><span class="p">(</span><span class="sa">f</span><span class="s1">'</span><span class="si">{</span><span class="bp">self</span><span class="o">.</span><span class="n">alias</span><span class="si">}</span><span class="s1">: [OptNo </span><span class="si">{</span><span class="n">schema</span><span class="o">.</span><span class="n">type</span><span class="si">}</span><span class="s1">] invalid format'</span><span class="p">)</span>
-        <span class="k">if</span> <span class="n">schema</span><span class="o">.</span><span class="n">pointer</span> <span class="o">&lt;</span> <span class="mi">4</span><span class="p">:</span>
-            <span class="k">raise</span> <span class="n">ProtocolError</span><span class="p">(</span><span class="sa">f</span><span class="s1">'</span><span class="si">{</span><span class="bp">self</span><span class="o">.</span><span class="n">alias</span><span class="si">}</span><span class="s1">: [OptNo </span><span class="si">{</span><span class="n">schema</span><span class="o">.</span><span class="n">type</span><span class="si">}</span><span class="s1">] invalid format: pointer too small: </span><span class="si">{</span><span class="n">schema</span><span class="o">.</span><span class="n">pointer</span><span class="si">}</span><span class="s1">'</span><span class="p">)</span>
+        <span class="c1"># NOTE: DPKT and Scapy read such a pointer on silently, and Wireshark flags it (#3267, #3316); one</span>
+        <span class="c1"># the cut left as zero is the short read's, as is one past a Length the option list reports (#3258).</span>
+        <span class="k">if</span> <span class="n">schema</span><span class="o">.</span><span class="n">pointer</span> <span class="o">&lt;</span> <span class="mi">4</span> <span class="ow">and</span> <span class="n">schema</span><span class="o">.</span><span class="n">length</span> <span class="o">&gt;=</span> <span class="mi">3</span> <span class="ow">and</span> <span class="ow">not</span> <span class="n">cut_on_its_own</span><span class="p">(</span><span class="n">schema</span><span class="p">,</span> <span class="s1">'pointer'</span><span class="p">):</span>
+            <span class="n">nonconforming</span><span class="p">(</span><span class="sa">f</span><span class="s1">'</span><span class="si">{</span><span class="bp">self</span><span class="o">.</span><span class="n">alias</span><span class="si">}</span><span class="s1">: [OptNo </span><span class="si">{</span><span class="n">schema</span><span class="o">.</span><span class="n">type</span><span class="si">}</span><span class="s1">] invalid format: pointer too small: </span><span class="si">{</span><span class="n">schema</span><span class="o">.</span><span class="n">pointer</span><span class="si">}</span><span class="s1">'</span><span class="p">,</span>
+                          <span class="n">mimic</span><span class="o">=</span><span class="s1">'accept'</span> <span class="k">if</span> <span class="n">config</span><span class="o">.</span><span class="n">MIMIC</span> <span class="ow">in</span> <span class="p">(</span><span class="s1">'dpkt'</span><span class="p">,</span> <span class="s1">'scapy'</span><span class="p">)</span> <span class="k">else</span> <span class="kc">None</span><span class="p">)</span>
+        <span class="k">elif</span> <span class="n">schema</span><span class="o">.</span><span class="n">pointer</span> <span class="o">&gt;=</span> <span class="mi">4</span> <span class="ow">and</span> <span class="p">(</span><span class="n">schema</span><span class="o">.</span><span class="n">pointer</span> <span class="o">-</span> <span class="mi">4</span><span class="p">)</span> <span class="o">%</span> <span class="mi">4</span><span class="p">:</span>
+            <span class="c1"># RFC 791 is silent on a pointer inside an address. Wireshark flags it as</span>
+            <span class="c1"># ei_ip_opt_ptr_middle_address, and DPKT and Scapy read it silently (#3280).</span>
+            <span class="n">anomalous</span><span class="p">(</span><span class="sa">f</span><span class="s1">'</span><span class="si">{</span><span class="bp">self</span><span class="o">.</span><span class="n">alias</span><span class="si">}</span><span class="s1">: [OptNo </span><span class="si">{</span><span class="n">schema</span><span class="o">.</span><span class="n">type</span><span class="si">}</span><span class="s1">] pointer misses an address boundary: </span><span class="si">{</span><span class="n">schema</span><span class="o">.</span><span class="n">pointer</span><span class="si">}</span><span class="s1">'</span><span class="p">,</span>
+                      <span class="n">mimic</span><span class="o">=</span><span class="s1">'accept'</span> <span class="k">if</span> <span class="n">config</span><span class="o">.</span><span class="n">MIMIC</span> <span class="ow">in</span> <span class="p">(</span><span class="s1">'dpkt'</span><span class="p">,</span> <span class="s1">'scapy'</span><span class="p">)</span> <span class="k">else</span> <span class="kc">None</span><span class="p">)</span>
+        <span class="n">recorded</span> <span class="o">=</span> <span class="nb">max</span><span class="p">(</span><span class="n">schema</span><span class="o">.</span><span class="n">pointer</span> <span class="o">-</span> <span class="mi">4</span><span class="p">,</span> <span class="mi">0</span><span class="p">)</span> <span class="o">//</span> <span class="mi">4</span>
 
         <span class="n">opt</span> <span class="o">=</span> <span class="n">Data_RROption</span><span class="p">(</span>
             <span class="n">code</span><span class="o">=</span><span class="n">schema</span><span class="o">.</span><span class="n">type</span><span class="p">,</span>
             <span class="nb">type</span><span class="o">=</span><span class="bp">self</span><span class="o">.</span><span class="n">_read_ipv4_opt_type</span><span class="p">(</span><span class="n">schema</span><span class="o">.</span><span class="n">type</span><span class="p">),</span>
             <span class="n">length</span><span class="o">=</span><span class="n">schema</span><span class="o">.</span><span class="n">length</span><span class="p">,</span>
             <span class="n">pointer</span><span class="o">=</span><span class="n">schema</span><span class="o">.</span><span class="n">pointer</span><span class="p">,</span>
-            <span class="n">route</span><span class="o">=</span><span class="nb">tuple</span><span class="p">(</span><span class="n">schema</span><span class="o">.</span><span class="n">route</span><span class="p">[:(</span><span class="n">schema</span><span class="o">.</span><span class="n">pointer</span> <span class="o">-</span> <span class="mi">4</span><span class="p">)</span> <span class="o">//</span> <span class="mi">4</span><span class="p">]),</span>
-            <span class="n">remaining</span><span class="o">=</span><span class="nb">tuple</span><span class="p">(</span><span class="n">schema</span><span class="o">.</span><span class="n">route</span><span class="p">[(</span><span class="n">schema</span><span class="o">.</span><span class="n">pointer</span> <span class="o">-</span> <span class="mi">4</span><span class="p">)</span> <span class="o">//</span> <span class="mi">4</span><span class="p">:]),</span>
+            <span class="n">route</span><span class="o">=</span><span class="nb">tuple</span><span class="p">(</span><span class="n">schema</span><span class="o">.</span><span class="n">route</span><span class="p">[:</span><span class="n">recorded</span><span class="p">]),</span>
+            <span class="n">remaining</span><span class="o">=</span><span class="nb">tuple</span><span class="p">(</span><span class="n">schema</span><span class="o">.</span><span class="n">route</span><span class="p">[</span><span class="n">recorded</span><span class="p">:]),</span>
         <span class="p">)</span>
         <span class="k">return</span> <span class="n">opt</span></div>
 
@@ -1763,13 +1916,7 @@
 <span class="sd">        Returns:</span>
 <span class="sd">            Parsed option data.</span>
 
-<span class="sd">        Raises:</span>
-<span class="sd">            ProtocolError: If ``length`` is **NOT** ``4``.</span>
-
 <span class="sd">        """</span>
-        <span class="k">if</span> <span class="n">schema</span><span class="o">.</span><span class="n">length</span> <span class="o">!=</span> <span class="mi">4</span><span class="p">:</span>
-            <span class="k">raise</span> <span class="n">ProtocolError</span><span class="p">(</span><span class="sa">f</span><span class="s1">'</span><span class="si">{</span><span class="bp">self</span><span class="o">.</span><span class="n">alias</span><span class="si">}</span><span class="s1">: [OptNo </span><span class="si">{</span><span class="n">schema</span><span class="o">.</span><span class="n">type</span><span class="si">}</span><span class="s1">] invalid format'</span><span class="p">)</span>
-
         <span class="n">opt</span> <span class="o">=</span> <span class="n">Data_MTUPOption</span><span class="p">(</span>
             <span class="n">code</span><span class="o">=</span><span class="n">schema</span><span class="o">.</span><span class="n">type</span><span class="p">,</span>
             <span class="nb">type</span><span class="o">=</span><span class="bp">self</span><span class="o">.</span><span class="n">_read_ipv4_opt_type</span><span class="p">(</span><span class="n">schema</span><span class="o">.</span><span class="n">type</span><span class="p">),</span>
@@ -1799,13 +1946,7 @@
 <span class="sd">        Returns:</span>
 <span class="sd">            Parsed option data.</span>
 
-<span class="sd">        Raises:</span>
-<span class="sd">            ProtocolError: If ``length`` is **NOT** ``4``.</span>
-
 <span class="sd">        """</span>
-        <span class="k">if</span> <span class="n">schema</span><span class="o">.</span><span class="n">length</span> <span class="o">!=</span> <span class="mi">4</span><span class="p">:</span>
-            <span class="k">raise</span> <span class="n">ProtocolError</span><span class="p">(</span><span class="sa">f</span><span class="s1">'</span><span class="si">{</span><span class="bp">self</span><span class="o">.</span><span class="n">alias</span><span class="si">}</span><span class="s1">: [OptNo </span><span class="si">{</span><span class="n">schema</span><span class="o">.</span><span class="n">type</span><span class="si">}</span><span class="s1">] invalid format'</span><span class="p">)</span>
-
         <span class="n">opt</span> <span class="o">=</span> <span class="n">Data_MTUROption</span><span class="p">(</span>
             <span class="n">code</span><span class="o">=</span><span class="n">schema</span><span class="o">.</span><span class="n">type</span><span class="p">,</span>
             <span class="nb">type</span><span class="o">=</span><span class="bp">self</span><span class="o">.</span><span class="n">_read_ipv4_opt_type</span><span class="p">(</span><span class="n">schema</span><span class="o">.</span><span class="n">type</span><span class="p">),</span>
@@ -1873,8 +2014,6 @@
 <span class="sd">        """</span>
         <span class="k">if</span> <span class="nb">isinstance</span><span class="p">(</span><span class="n">schema</span><span class="p">,</span> <span class="n">Schema_UnassignedOption</span><span class="p">):</span>
             <span class="k">return</span> <span class="bp">self</span><span class="o">.</span><span class="n">_read_opt_unassigned</span><span class="p">(</span><span class="n">schema</span><span class="p">,</span> <span class="n">options</span><span class="o">=</span><span class="n">options</span><span class="p">)</span>  <span class="c1"># type: ignore[return-value]</span>
-        <span class="k">if</span> <span class="n">schema</span><span class="o">.</span><span class="n">length</span> <span class="o">!=</span> <span class="mi">8</span><span class="p">:</span>
-            <span class="k">raise</span> <span class="n">ProtocolError</span><span class="p">(</span><span class="sa">f</span><span class="s1">'</span><span class="si">{</span><span class="bp">self</span><span class="o">.</span><span class="n">alias</span><span class="si">}</span><span class="s1">: [OptNo </span><span class="si">{</span><span class="n">schema</span><span class="o">.</span><span class="n">type</span><span class="si">}</span><span class="s1">] invalid format'</span><span class="p">)</span>
 
         <span class="n">func</span> <span class="o">=</span> <span class="n">Enum_QSFunction</span><span class="o">.</span><span class="n">get</span><span class="p">(</span><span class="n">schema</span><span class="o">.</span><span class="n">flags</span><span class="p">[</span><span class="s1">'func'</span><span class="p">])</span>
         <span class="k">if</span> <span class="n">func</span> <span class="o">==</span> <span class="n">Enum_QSFunction</span><span class="o">.</span><span class="n">Quick_Start_Request</span><span class="p">:</span>
@@ -1936,13 +2075,40 @@
 <span class="sd">            Parsed option data.</span>
 
 <span class="sd">        Raises:</span>
-<span class="sd">            ProtocolError: If the option is malformed.</span>
+<span class="sd">            ProtocolError: On a construction, if the pointer is below 5, the</span>
+<span class="sd">                smallest legal value (:rfc:`791#section-3.1`), unless</span>
+<span class="sd">                :data:`~pcapkit.utilities.config.MIMIC` is set, as each engine it</span>
+<span class="sd">                names reads one silently, Wireshark labelling it with no expert</span>
+<span class="sd">                info. A ``length`` below 4 is the option list's to report</span>
+<span class="sd">                (:issue:`3258`).</span>
+
+<span class="sd">        Warns:</span>
+<span class="sd">            ProtocolWarning: If, on a parse or a rebuild, the pointer is below 5,</span>
+<span class="sd">                unless :data:`~pcapkit.utilities.config.MIMIC` is set; the slots</span>
+<span class="sd">                are then read as for a pointer of 5, as</span>
+<span class="sd">                :func:`~pcapkit.utilities.conformance.nonconforming` reads on. Or,</span>
+<span class="sd">                on a construction too, if it misses an entry boundary, which</span>
+<span class="sd">                :rfc:`791#section-3.1` is silent on: a 32-bit slot's, or an</span>
+<span class="sd">                address and timestamp pair's under flags 1 and 3, unless</span>
+<span class="sd">                :data:`~pcapkit.utilities.config.MIMIC` is set, as each engine</span>
+<span class="sd">                it names reads one silently; the option is read on through</span>
+<span class="sd">                :func:`~pcapkit.utilities.conformance.anomalous`.</span>
 
 <span class="sd">        """</span>
-        <span class="k">if</span> <span class="n">schema</span><span class="o">.</span><span class="n">length</span> <span class="o">&gt;</span> <span class="mi">40</span> <span class="ow">or</span> <span class="n">schema</span><span class="o">.</span><span class="n">length</span> <span class="o">&lt;</span> <span class="mi">4</span><span class="p">:</span>
-            <span class="k">raise</span> <span class="n">ProtocolError</span><span class="p">(</span><span class="sa">f</span><span class="s1">'</span><span class="si">{</span><span class="bp">self</span><span class="o">.</span><span class="n">alias</span><span class="si">}</span><span class="s1">: [OptNo </span><span class="si">{</span><span class="n">schema</span><span class="o">.</span><span class="n">type</span><span class="si">}</span><span class="s1">] invalid format'</span><span class="p">)</span>
-        <span class="k">if</span> <span class="n">schema</span><span class="o">.</span><span class="n">pointer</span> <span class="o">&lt;</span> <span class="mi">5</span><span class="p">:</span>
-            <span class="k">raise</span> <span class="n">ProtocolError</span><span class="p">(</span><span class="sa">f</span><span class="s1">'</span><span class="si">{</span><span class="bp">self</span><span class="o">.</span><span class="n">alias</span><span class="si">}</span><span class="s1">: [OptNo </span><span class="si">{</span><span class="n">schema</span><span class="o">.</span><span class="n">type</span><span class="si">}</span><span class="s1">] invalid format: pointer too small: </span><span class="si">{</span><span class="n">schema</span><span class="o">.</span><span class="n">pointer</span><span class="si">}</span><span class="s1">'</span><span class="p">)</span>
+        <span class="c1"># NOTE: Wireshark, DPKT and Scapy all read such a pointer on silently (#3267, #3316); one the cut</span>
+        <span class="c1"># left as zero is the short read's, as is one past a Length the option list reports (#3258).</span>
+        <span class="k">if</span> <span class="n">schema</span><span class="o">.</span><span class="n">pointer</span> <span class="o">&lt;</span> <span class="mi">5</span> <span class="ow">and</span> <span class="n">schema</span><span class="o">.</span><span class="n">length</span> <span class="o">&gt;=</span> <span class="mi">3</span> <span class="ow">and</span> <span class="ow">not</span> <span class="n">cut_on_its_own</span><span class="p">(</span><span class="n">schema</span><span class="p">,</span> <span class="s1">'pointer'</span><span class="p">):</span>
+            <span class="n">nonconforming</span><span class="p">(</span><span class="sa">f</span><span class="s1">'</span><span class="si">{</span><span class="bp">self</span><span class="o">.</span><span class="n">alias</span><span class="si">}</span><span class="s1">: [OptNo </span><span class="si">{</span><span class="n">schema</span><span class="o">.</span><span class="n">type</span><span class="si">}</span><span class="s1">] invalid format: pointer too small: </span><span class="si">{</span><span class="n">schema</span><span class="o">.</span><span class="n">pointer</span><span class="si">}</span><span class="s1">'</span><span class="p">,</span>
+                          <span class="n">mimic</span><span class="o">=</span><span class="s1">'accept'</span> <span class="k">if</span> <span class="n">config</span><span class="o">.</span><span class="n">MIMIC</span> <span class="k">else</span> <span class="kc">None</span><span class="p">)</span>
+        <span class="k">elif</span> <span class="n">schema</span><span class="o">.</span><span class="n">pointer</span> <span class="o">&gt;=</span> <span class="mi">5</span><span class="p">:</span>
+            <span class="c1"># RFC 791 is silent on a pointer inside an entry: a 32-bit slot, or an address</span>
+            <span class="c1"># and timestamp pair under flags 1 and 3. Wireshark only labels it, with no</span>
+            <span class="c1"># expert info, and DPKT and Scapy read it silently (#3280).</span>
+            <span class="n">paired</span> <span class="o">=</span> <span class="p">(</span><span class="n">Enum_TSFlag</span><span class="o">.</span><span class="n">IP_with_Timestamp</span><span class="p">,</span> <span class="n">Enum_TSFlag</span><span class="o">.</span><span class="n">Prespecified_IP_with_Timestamp</span><span class="p">)</span>
+            <span class="n">entry</span> <span class="o">=</span> <span class="mi">8</span> <span class="k">if</span> <span class="n">schema</span><span class="o">.</span><span class="n">ts_flag</span> <span class="ow">in</span> <span class="n">paired</span> <span class="k">else</span> <span class="mi">4</span>
+            <span class="k">if</span> <span class="p">(</span><span class="n">schema</span><span class="o">.</span><span class="n">pointer</span> <span class="o">-</span> <span class="mi">5</span><span class="p">)</span> <span class="o">%</span> <span class="n">entry</span><span class="p">:</span>
+                <span class="n">anomalous</span><span class="p">(</span><span class="sa">f</span><span class="s1">'</span><span class="si">{</span><span class="bp">self</span><span class="o">.</span><span class="n">alias</span><span class="si">}</span><span class="s1">: [OptNo </span><span class="si">{</span><span class="n">schema</span><span class="o">.</span><span class="n">type</span><span class="si">}</span><span class="s1">] pointer misses an entry boundary: </span><span class="si">{</span><span class="n">schema</span><span class="o">.</span><span class="n">pointer</span><span class="si">}</span><span class="s1">'</span><span class="p">,</span>
+                          <span class="n">mimic</span><span class="o">=</span><span class="s1">'accept'</span> <span class="k">if</span> <span class="n">config</span><span class="o">.</span><span class="n">MIMIC</span> <span class="k">else</span> <span class="kc">None</span><span class="p">)</span>
 
         <span class="n">opt</span> <span class="o">=</span> <span class="n">Data_TSOption</span><span class="p">(</span>
             <span class="n">code</span><span class="o">=</span><span class="n">schema</span><span class="o">.</span><span class="n">type</span><span class="p">,</span>
@@ -1983,13 +2149,7 @@
 <span class="sd">        Returns:</span>
 <span class="sd">            Parsed option data.</span>
 
-<span class="sd">        Raises:</span>
-<span class="sd">            ProtocolError: If ``length`` is **NOT** ``12``.</span>
-
 <span class="sd">        """</span>
-        <span class="k">if</span> <span class="n">schema</span><span class="o">.</span><span class="n">length</span> <span class="o">!=</span> <span class="mi">12</span><span class="p">:</span>
-            <span class="k">raise</span> <span class="n">ProtocolError</span><span class="p">(</span><span class="sa">f</span><span class="s1">'</span><span class="si">{</span><span class="bp">self</span><span class="o">.</span><span class="n">alias</span><span class="si">}</span><span class="s1">: [OptNo </span><span class="si">{</span><span class="n">schema</span><span class="o">.</span><span class="n">type</span><span class="si">}</span><span class="s1">] invalid format'</span><span class="p">)</span>
-
         <span class="n">opt</span> <span class="o">=</span> <span class="n">Data_TROption</span><span class="o">.</span><span class="n">from_dict</span><span class="p">({</span>
             <span class="s1">'code'</span><span class="p">:</span> <span class="n">schema</span><span class="o">.</span><span class="n">type</span><span class="p">,</span>
             <span class="s1">'type'</span><span class="p">:</span> <span class="bp">self</span><span class="o">.</span><span class="n">_read_ipv4_opt_type</span><span class="p">(</span><span class="n">schema</span><span class="o">.</span><span class="n">type</span><span class="p">),</span>
@@ -2026,18 +2186,12 @@
 <span class="sd">        Returns:</span>
 <span class="sd">            Parsed option data.</span>
 
-<span class="sd">        Raises:</span>
-<span class="sd">            ProtocolError: If ``length`` is **LESS THAN** ``3``.</span>
-
 <span class="sd">        Notes:</span>
 <span class="sd">            Per :rfc:`1108#section-2.4`, the low-order bit of each protection</span>
 <span class="sd">            authority octet is the field termination indicator: ``0`` on the</span>
 <span class="sd">            final octet, ``1`` when more octets follow.</span>
 
 <span class="sd">        """</span>
-        <span class="k">if</span> <span class="n">schema</span><span class="o">.</span><span class="n">length</span> <span class="o">&lt;</span> <span class="mi">3</span><span class="p">:</span>
-            <span class="k">raise</span> <span class="n">ProtocolError</span><span class="p">(</span><span class="sa">f</span><span class="s1">'</span><span class="si">{</span><span class="bp">self</span><span class="o">.</span><span class="n">alias</span><span class="si">}</span><span class="s1">: [OptNo </span><span class="si">{</span><span class="n">schema</span><span class="o">.</span><span class="n">type</span><span class="si">}</span><span class="s1">] invalid format'</span><span class="p">)</span>
-
         <span class="k">if</span> <span class="n">schema</span><span class="o">.</span><span class="n">length</span> <span class="o">&gt;</span> <span class="mi">3</span><span class="p">:</span>
             <span class="n">flags</span> <span class="o">=</span> <span class="p">[]</span>  <span class="c1"># type: list[Enum_ProtectionAuthority]</span>
             <span class="k">for</span> <span class="n">base</span><span class="p">,</span> <span class="n">byte</span> <span class="ow">in</span> <span class="nb">enumerate</span><span class="p">(</span><span class="n">schema</span><span class="o">.</span><span class="n">data</span><span class="p">):</span>
@@ -2092,21 +2246,47 @@
 <span class="sd">            Parsed option data.</span>
 
 <span class="sd">        Raises:</span>
-<span class="sd">            ProtocolError: If option is malformed.</span>
+<span class="sd">            ProtocolError: If the route is no whole number of addresses; or, on a</span>
+<span class="sd">                construction, if the pointer is below 4, the smallest legal value</span>
+<span class="sd">                (:rfc:`791#section-3.1`), unless</span>
+<span class="sd">                :data:`~pcapkit.utilities.config.MIMIC` is ``'dpkt'`` or ``'scapy'``,</span>
+<span class="sd">                which read one silently. A ``length`` ending before the pointer is</span>
+<span class="sd">                the option list's to report (:issue:`3258`).</span>
+
+<span class="sd">        Warns:</span>
+<span class="sd">            ProtocolWarning: If, on a parse or a rebuild, the pointer is below 4,</span>
+<span class="sd">                unless :data:`~pcapkit.utilities.config.MIMIC` is ``'dpkt'`` or</span>
+<span class="sd">                ``'scapy'``, which read one silently where Wireshark flags it</span>
+<span class="sd">                (:issue:`3316`); the slots are then read as for a pointer of 4, as</span>
+<span class="sd">                :func:`~pcapkit.utilities.conformance.nonconforming` reads on. Or,</span>
+<span class="sd">                on a construction too, if it misses an address boundary, which</span>
+<span class="sd">                :rfc:`791#section-3.1` is silent on, unless</span>
+<span class="sd">                :data:`~pcapkit.utilities.config.MIMIC` is ``'dpkt'`` or ``'scapy'``;</span>
+<span class="sd">                the slots before the address it points inside are then the route,</span>
+<span class="sd">                as :func:`~pcapkit.utilities.conformance.anomalous` reads on.</span>
 
 <span class="sd">        """</span>
-        <span class="k">if</span> <span class="n">schema</span><span class="o">.</span><span class="n">length</span> <span class="o">&lt;</span> <span class="mi">3</span> <span class="ow">or</span> <span class="p">(</span><span class="n">schema</span><span class="o">.</span><span class="n">length</span> <span class="o">-</span> <span class="mi">3</span><span class="p">)</span> <span class="o">%</span> <span class="mi">4</span> <span class="o">!=</span> <span class="mi">0</span><span class="p">:</span>
+        <span class="k">if</span> <span class="n">schema</span><span class="o">.</span><span class="n">length</span> <span class="o">&gt;=</span> <span class="mi">3</span> <span class="ow">and</span> <span class="p">(</span><span class="n">schema</span><span class="o">.</span><span class="n">length</span> <span class="o">-</span> <span class="mi">3</span><span class="p">)</span> <span class="o">%</span> <span class="mi">4</span> <span class="o">!=</span> <span class="mi">0</span><span class="p">:</span>
             <span class="k">raise</span> <span class="n">ProtocolError</span><span class="p">(</span><span class="sa">f</span><span class="s1">'</span><span class="si">{</span><span class="bp">self</span><span class="o">.</span><span class="n">alias</span><span class="si">}</span><span class="s1">: [OptNo </span><span class="si">{</span><span class="n">schema</span><span class="o">.</span><span class="n">type</span><span class="si">}</span><span class="s1">] invalid format'</span><span class="p">)</span>
-        <span class="k">if</span> <span class="n">schema</span><span class="o">.</span><span class="n">pointer</span> <span class="o">&lt;</span> <span class="mi">4</span><span class="p">:</span>
-            <span class="k">raise</span> <span class="n">ProtocolError</span><span class="p">(</span><span class="sa">f</span><span class="s1">'</span><span class="si">{</span><span class="bp">self</span><span class="o">.</span><span class="n">alias</span><span class="si">}</span><span class="s1">: [OptNo </span><span class="si">{</span><span class="n">schema</span><span class="o">.</span><span class="n">type</span><span class="si">}</span><span class="s1">] invalid format: pointer too small: </span><span class="si">{</span><span class="n">schema</span><span class="o">.</span><span class="n">pointer</span><span class="si">}</span><span class="s1">'</span><span class="p">)</span>
+        <span class="c1"># NOTE: DPKT and Scapy read such a pointer on silently, and Wireshark flags it (#3267, #3316); one</span>
+        <span class="c1"># the cut left as zero is the short read's, as is one past a Length the option list reports (#3258).</span>
+        <span class="k">if</span> <span class="n">schema</span><span class="o">.</span><span class="n">pointer</span> <span class="o">&lt;</span> <span class="mi">4</span> <span class="ow">and</span> <span class="n">schema</span><span class="o">.</span><span class="n">length</span> <span class="o">&gt;=</span> <span class="mi">3</span> <span class="ow">and</span> <span class="ow">not</span> <span class="n">cut_on_its_own</span><span class="p">(</span><span class="n">schema</span><span class="p">,</span> <span class="s1">'pointer'</span><span class="p">):</span>
+            <span class="n">nonconforming</span><span class="p">(</span><span class="sa">f</span><span class="s1">'</span><span class="si">{</span><span class="bp">self</span><span class="o">.</span><span class="n">alias</span><span class="si">}</span><span class="s1">: [OptNo </span><span class="si">{</span><span class="n">schema</span><span class="o">.</span><span class="n">type</span><span class="si">}</span><span class="s1">] invalid format: pointer too small: </span><span class="si">{</span><span class="n">schema</span><span class="o">.</span><span class="n">pointer</span><span class="si">}</span><span class="s1">'</span><span class="p">,</span>
+                          <span class="n">mimic</span><span class="o">=</span><span class="s1">'accept'</span> <span class="k">if</span> <span class="n">config</span><span class="o">.</span><span class="n">MIMIC</span> <span class="ow">in</span> <span class="p">(</span><span class="s1">'dpkt'</span><span class="p">,</span> <span class="s1">'scapy'</span><span class="p">)</span> <span class="k">else</span> <span class="kc">None</span><span class="p">)</span>
+        <span class="k">elif</span> <span class="n">schema</span><span class="o">.</span><span class="n">pointer</span> <span class="o">&gt;=</span> <span class="mi">4</span> <span class="ow">and</span> <span class="p">(</span><span class="n">schema</span><span class="o">.</span><span class="n">pointer</span> <span class="o">-</span> <span class="mi">4</span><span class="p">)</span> <span class="o">%</span> <span class="mi">4</span><span class="p">:</span>
+            <span class="c1"># RFC 791 is silent on a pointer inside an address. Wireshark flags it as</span>
+            <span class="c1"># ei_ip_opt_ptr_middle_address, and DPKT and Scapy read it silently (#3280).</span>
+            <span class="n">anomalous</span><span class="p">(</span><span class="sa">f</span><span class="s1">'</span><span class="si">{</span><span class="bp">self</span><span class="o">.</span><span class="n">alias</span><span class="si">}</span><span class="s1">: [OptNo </span><span class="si">{</span><span class="n">schema</span><span class="o">.</span><span class="n">type</span><span class="si">}</span><span class="s1">] pointer misses an address boundary: </span><span class="si">{</span><span class="n">schema</span><span class="o">.</span><span class="n">pointer</span><span class="si">}</span><span class="s1">'</span><span class="p">,</span>
+                      <span class="n">mimic</span><span class="o">=</span><span class="s1">'accept'</span> <span class="k">if</span> <span class="n">config</span><span class="o">.</span><span class="n">MIMIC</span> <span class="ow">in</span> <span class="p">(</span><span class="s1">'dpkt'</span><span class="p">,</span> <span class="s1">'scapy'</span><span class="p">)</span> <span class="k">else</span> <span class="kc">None</span><span class="p">)</span>
+        <span class="n">recorded</span> <span class="o">=</span> <span class="nb">max</span><span class="p">(</span><span class="n">schema</span><span class="o">.</span><span class="n">pointer</span> <span class="o">-</span> <span class="mi">4</span><span class="p">,</span> <span class="mi">0</span><span class="p">)</span> <span class="o">//</span> <span class="mi">4</span>
 
         <span class="n">opt</span> <span class="o">=</span> <span class="n">Data_LSROption</span><span class="p">(</span>
             <span class="n">code</span><span class="o">=</span><span class="n">schema</span><span class="o">.</span><span class="n">type</span><span class="p">,</span>
             <span class="nb">type</span><span class="o">=</span><span class="bp">self</span><span class="o">.</span><span class="n">_read_ipv4_opt_type</span><span class="p">(</span><span class="n">schema</span><span class="o">.</span><span class="n">type</span><span class="p">),</span>
             <span class="n">length</span><span class="o">=</span><span class="n">schema</span><span class="o">.</span><span class="n">length</span><span class="p">,</span>
             <span class="n">pointer</span><span class="o">=</span><span class="n">schema</span><span class="o">.</span><span class="n">pointer</span><span class="p">,</span>
-            <span class="n">route</span><span class="o">=</span><span class="nb">tuple</span><span class="p">(</span><span class="n">schema</span><span class="o">.</span><span class="n">route</span><span class="p">[:(</span><span class="n">schema</span><span class="o">.</span><span class="n">pointer</span> <span class="o">-</span> <span class="mi">4</span><span class="p">)</span> <span class="o">//</span> <span class="mi">4</span><span class="p">]),</span>
-            <span class="n">remaining</span><span class="o">=</span><span class="nb">tuple</span><span class="p">(</span><span class="n">schema</span><span class="o">.</span><span class="n">route</span><span class="p">[(</span><span class="n">schema</span><span class="o">.</span><span class="n">pointer</span> <span class="o">-</span> <span class="mi">4</span><span class="p">)</span> <span class="o">//</span> <span class="mi">4</span><span class="p">:]),</span>
+            <span class="n">route</span><span class="o">=</span><span class="nb">tuple</span><span class="p">(</span><span class="n">schema</span><span class="o">.</span><span class="n">route</span><span class="p">[:</span><span class="n">recorded</span><span class="p">]),</span>
+            <span class="n">remaining</span><span class="o">=</span><span class="nb">tuple</span><span class="p">(</span><span class="n">schema</span><span class="o">.</span><span class="n">route</span><span class="p">[</span><span class="n">recorded</span><span class="p">:]),</span>
         <span class="p">)</span>
         <span class="k">return</span> <span class="n">opt</span></div>
 
@@ -2134,13 +2314,7 @@
 <span class="sd">        Returns:</span>
 <span class="sd">            Parsed option data.</span>
 
-<span class="sd">        Raises:</span>
-<span class="sd">            ProtocolError: If ``length`` is **LESS THAN** ``3``.</span>
-
 <span class="sd">        """</span>
-        <span class="k">if</span> <span class="n">schema</span><span class="o">.</span><span class="n">length</span> <span class="o">&lt;</span> <span class="mi">3</span><span class="p">:</span>
-            <span class="k">raise</span> <span class="n">ProtocolError</span><span class="p">(</span><span class="sa">f</span><span class="s1">'</span><span class="si">{</span><span class="bp">self</span><span class="o">.</span><span class="n">alias</span><span class="si">}</span><span class="s1">: [OptNo </span><span class="si">{</span><span class="n">schema</span><span class="o">.</span><span class="n">type</span><span class="si">}</span><span class="s1">] invalid format'</span><span class="p">)</span>
-
         <span class="n">opt</span> <span class="o">=</span> <span class="n">Data_ESECOption</span><span class="p">(</span>
             <span class="n">code</span><span class="o">=</span><span class="n">schema</span><span class="o">.</span><span class="n">type</span><span class="p">,</span>
             <span class="nb">type</span><span class="o">=</span><span class="bp">self</span><span class="o">.</span><span class="n">_read_ipv4_opt_type</span><span class="p">(</span><span class="n">schema</span><span class="o">.</span><span class="n">type</span><span class="p">),</span>
@@ -2172,13 +2346,7 @@
 <span class="sd">        Returns:</span>
 <span class="sd">            Parsed option data.</span>
 
-<span class="sd">        Raises:</span>
-<span class="sd">            ProtocolError: If ``length`` is **NOT** ``4``.</span>
-
 <span class="sd">        """</span>
-        <span class="k">if</span> <span class="n">schema</span><span class="o">.</span><span class="n">length</span> <span class="o">!=</span> <span class="mi">4</span><span class="p">:</span>
-            <span class="k">raise</span> <span class="n">ProtocolError</span><span class="p">(</span><span class="sa">f</span><span class="s1">'</span><span class="si">{</span><span class="bp">self</span><span class="o">.</span><span class="n">alias</span><span class="si">}</span><span class="s1">: [OptNo </span><span class="si">{</span><span class="n">schema</span><span class="o">.</span><span class="n">type</span><span class="si">}</span><span class="s1">] invalid format'</span><span class="p">)</span>
-
         <span class="n">opt</span> <span class="o">=</span> <span class="n">Data_SIDOption</span><span class="p">(</span>
             <span class="n">code</span><span class="o">=</span><span class="n">schema</span><span class="o">.</span><span class="n">type</span><span class="p">,</span>
             <span class="nb">type</span><span class="o">=</span><span class="bp">self</span><span class="o">.</span><span class="n">_read_ipv4_opt_type</span><span class="p">(</span><span class="n">schema</span><span class="o">.</span><span class="n">type</span><span class="p">),</span>
@@ -2210,21 +2378,47 @@
 <span class="sd">            Parsed option data.</span>
 
 <span class="sd">        Raises:</span>
-<span class="sd">            ProtocolError: If option is malformed.</span>
+<span class="sd">            ProtocolError: If the route is no whole number of addresses; or, on a</span>
+<span class="sd">                construction, if the pointer is below 4, the smallest legal value</span>
+<span class="sd">                (:rfc:`791#section-3.1`), unless</span>
+<span class="sd">                :data:`~pcapkit.utilities.config.MIMIC` is ``'dpkt'`` or ``'scapy'``,</span>
+<span class="sd">                which read one silently. A ``length`` ending before the pointer is</span>
+<span class="sd">                the option list's to report (:issue:`3258`).</span>
+
+<span class="sd">        Warns:</span>
+<span class="sd">            ProtocolWarning: If, on a parse or a rebuild, the pointer is below 4,</span>
+<span class="sd">                unless :data:`~pcapkit.utilities.config.MIMIC` is ``'dpkt'`` or</span>
+<span class="sd">                ``'scapy'``, which read one silently where Wireshark flags it</span>
+<span class="sd">                (:issue:`3316`); the slots are then read as for a pointer of 4, as</span>
+<span class="sd">                :func:`~pcapkit.utilities.conformance.nonconforming` reads on. Or,</span>
+<span class="sd">                on a construction too, if it misses an address boundary, which</span>
+<span class="sd">                :rfc:`791#section-3.1` is silent on, unless</span>
+<span class="sd">                :data:`~pcapkit.utilities.config.MIMIC` is ``'dpkt'`` or ``'scapy'``;</span>
+<span class="sd">                the slots before the address it points inside are then the route,</span>
+<span class="sd">                as :func:`~pcapkit.utilities.conformance.anomalous` reads on.</span>
 
 <span class="sd">        """</span>
-        <span class="k">if</span> <span class="n">schema</span><span class="o">.</span><span class="n">length</span> <span class="o">&lt;</span> <span class="mi">3</span> <span class="ow">or</span> <span class="p">(</span><span class="n">schema</span><span class="o">.</span><span class="n">length</span> <span class="o">-</span> <span class="mi">3</span><span class="p">)</span> <span class="o">%</span> <span class="mi">4</span> <span class="o">!=</span> <span class="mi">0</span><span class="p">:</span>
+        <span class="k">if</span> <span class="n">schema</span><span class="o">.</span><span class="n">length</span> <span class="o">&gt;=</span> <span class="mi">3</span> <span class="ow">and</span> <span class="p">(</span><span class="n">schema</span><span class="o">.</span><span class="n">length</span> <span class="o">-</span> <span class="mi">3</span><span class="p">)</span> <span class="o">%</span> <span class="mi">4</span> <span class="o">!=</span> <span class="mi">0</span><span class="p">:</span>
             <span class="k">raise</span> <span class="n">ProtocolError</span><span class="p">(</span><span class="sa">f</span><span class="s1">'</span><span class="si">{</span><span class="bp">self</span><span class="o">.</span><span class="n">alias</span><span class="si">}</span><span class="s1">: [OptNo </span><span class="si">{</span><span class="n">schema</span><span class="o">.</span><span class="n">type</span><span class="si">}</span><span class="s1">] invalid format'</span><span class="p">)</span>
-        <span class="k">if</span> <span class="n">schema</span><span class="o">.</span><span class="n">pointer</span> <span class="o">&lt;</span> <span class="mi">4</span><span class="p">:</span>
-            <span class="k">raise</span> <span class="n">ProtocolError</span><span class="p">(</span><span class="sa">f</span><span class="s1">'</span><span class="si">{</span><span class="bp">self</span><span class="o">.</span><span class="n">alias</span><span class="si">}</span><span class="s1">: [OptNo </span><span class="si">{</span><span class="n">schema</span><span class="o">.</span><span class="n">type</span><span class="si">}</span><span class="s1">] invalid format: pointer too small: </span><span class="si">{</span><span class="n">schema</span><span class="o">.</span><span class="n">pointer</span><span class="si">}</span><span class="s1">'</span><span class="p">)</span>
+        <span class="c1"># NOTE: DPKT and Scapy read such a pointer on silently, and Wireshark flags it (#3267, #3316); one</span>
+        <span class="c1"># the cut left as zero is the short read's, as is one past a Length the option list reports (#3258).</span>
+        <span class="k">if</span> <span class="n">schema</span><span class="o">.</span><span class="n">pointer</span> <span class="o">&lt;</span> <span class="mi">4</span> <span class="ow">and</span> <span class="n">schema</span><span class="o">.</span><span class="n">length</span> <span class="o">&gt;=</span> <span class="mi">3</span> <span class="ow">and</span> <span class="ow">not</span> <span class="n">cut_on_its_own</span><span class="p">(</span><span class="n">schema</span><span class="p">,</span> <span class="s1">'pointer'</span><span class="p">):</span>
+            <span class="n">nonconforming</span><span class="p">(</span><span class="sa">f</span><span class="s1">'</span><span class="si">{</span><span class="bp">self</span><span class="o">.</span><span class="n">alias</span><span class="si">}</span><span class="s1">: [OptNo </span><span class="si">{</span><span class="n">schema</span><span class="o">.</span><span class="n">type</span><span class="si">}</span><span class="s1">] invalid format: pointer too small: </span><span class="si">{</span><span class="n">schema</span><span class="o">.</span><span class="n">pointer</span><span class="si">}</span><span class="s1">'</span><span class="p">,</span>
+                          <span class="n">mimic</span><span class="o">=</span><span class="s1">'accept'</span> <span class="k">if</span> <span class="n">config</span><span class="o">.</span><span class="n">MIMIC</span> <span class="ow">in</span> <span class="p">(</span><span class="s1">'dpkt'</span><span class="p">,</span> <span class="s1">'scapy'</span><span class="p">)</span> <span class="k">else</span> <span class="kc">None</span><span class="p">)</span>
+        <span class="k">elif</span> <span class="n">schema</span><span class="o">.</span><span class="n">pointer</span> <span class="o">&gt;=</span> <span class="mi">4</span> <span class="ow">and</span> <span class="p">(</span><span class="n">schema</span><span class="o">.</span><span class="n">pointer</span> <span class="o">-</span> <span class="mi">4</span><span class="p">)</span> <span class="o">%</span> <span class="mi">4</span><span class="p">:</span>
+            <span class="c1"># RFC 791 is silent on a pointer inside an address. Wireshark flags it as</span>
+            <span class="c1"># ei_ip_opt_ptr_middle_address, and DPKT and Scapy read it silently (#3280).</span>
+            <span class="n">anomalous</span><span class="p">(</span><span class="sa">f</span><span class="s1">'</span><span class="si">{</span><span class="bp">self</span><span class="o">.</span><span class="n">alias</span><span class="si">}</span><span class="s1">: [OptNo </span><span class="si">{</span><span class="n">schema</span><span class="o">.</span><span class="n">type</span><span class="si">}</span><span class="s1">] pointer misses an address boundary: </span><span class="si">{</span><span class="n">schema</span><span class="o">.</span><span class="n">pointer</span><span class="si">}</span><span class="s1">'</span><span class="p">,</span>
+                      <span class="n">mimic</span><span class="o">=</span><span class="s1">'accept'</span> <span class="k">if</span> <span class="n">config</span><span class="o">.</span><span class="n">MIMIC</span> <span class="ow">in</span> <span class="p">(</span><span class="s1">'dpkt'</span><span class="p">,</span> <span class="s1">'scapy'</span><span class="p">)</span> <span class="k">else</span> <span class="kc">None</span><span class="p">)</span>
+        <span class="n">recorded</span> <span class="o">=</span> <span class="nb">max</span><span class="p">(</span><span class="n">schema</span><span class="o">.</span><span class="n">pointer</span> <span class="o">-</span> <span class="mi">4</span><span class="p">,</span> <span class="mi">0</span><span class="p">)</span> <span class="o">//</span> <span class="mi">4</span>
 
         <span class="n">opt</span> <span class="o">=</span> <span class="n">Data_SSROption</span><span class="p">(</span>
             <span class="n">code</span><span class="o">=</span><span class="n">schema</span><span class="o">.</span><span class="n">type</span><span class="p">,</span>
             <span class="nb">type</span><span class="o">=</span><span class="bp">self</span><span class="o">.</span><span class="n">_read_ipv4_opt_type</span><span class="p">(</span><span class="n">schema</span><span class="o">.</span><span class="n">type</span><span class="p">),</span>
             <span class="n">length</span><span class="o">=</span><span class="n">schema</span><span class="o">.</span><span class="n">length</span><span class="p">,</span>
             <span class="n">pointer</span><span class="o">=</span><span class="n">schema</span><span class="o">.</span><span class="n">pointer</span><span class="p">,</span>
-            <span class="n">route</span><span class="o">=</span><span class="nb">tuple</span><span class="p">(</span><span class="n">schema</span><span class="o">.</span><span class="n">route</span><span class="p">[:(</span><span class="n">schema</span><span class="o">.</span><span class="n">pointer</span> <span class="o">-</span> <span class="mi">4</span><span class="p">)</span> <span class="o">//</span> <span class="mi">4</span><span class="p">]),</span>
-            <span class="n">remaining</span><span class="o">=</span><span class="nb">tuple</span><span class="p">(</span><span class="n">schema</span><span class="o">.</span><span class="n">route</span><span class="p">[(</span><span class="n">schema</span><span class="o">.</span><span class="n">pointer</span> <span class="o">-</span> <span class="mi">4</span><span class="p">)</span> <span class="o">//</span> <span class="mi">4</span><span class="p">:]),</span>
+            <span class="n">route</span><span class="o">=</span><span class="nb">tuple</span><span class="p">(</span><span class="n">schema</span><span class="o">.</span><span class="n">route</span><span class="p">[:</span><span class="n">recorded</span><span class="p">]),</span>
+            <span class="n">remaining</span><span class="o">=</span><span class="nb">tuple</span><span class="p">(</span><span class="n">schema</span><span class="o">.</span><span class="n">route</span><span class="p">[</span><span class="n">recorded</span><span class="p">:]),</span>
         <span class="p">)</span>
         <span class="k">return</span> <span class="n">opt</span></div>
 
@@ -2249,13 +2443,7 @@
 <span class="sd">        Returns:</span>
 <span class="sd">            Parsed option data.</span>
 
-<span class="sd">        Raises:</span>
-<span class="sd">            ProtocolError: If ``length`` is **NOT** ``4``.</span>
-
 <span class="sd">        """</span>
-        <span class="k">if</span> <span class="n">schema</span><span class="o">.</span><span class="n">length</span> <span class="o">!=</span> <span class="mi">4</span><span class="p">:</span>
-            <span class="k">raise</span> <span class="n">ProtocolError</span><span class="p">(</span><span class="sa">f</span><span class="s1">'</span><span class="si">{</span><span class="bp">self</span><span class="o">.</span><span class="n">alias</span><span class="si">}</span><span class="s1">: [OptNo </span><span class="si">{</span><span class="n">schema</span><span class="o">.</span><span class="n">type</span><span class="si">}</span><span class="s1">] invalid format'</span><span class="p">)</span>
-
         <span class="n">opt</span> <span class="o">=</span> <span class="n">Data_RTRALTOption</span><span class="p">(</span>
             <span class="n">code</span><span class="o">=</span><span class="n">schema</span><span class="o">.</span><span class="n">type</span><span class="p">,</span>
             <span class="nb">type</span><span class="o">=</span><span class="bp">self</span><span class="o">.</span><span class="n">_read_ipv4_opt_type</span><span class="p">(</span><span class="n">schema</span><span class="o">.</span><span class="n">type</span><span class="p">),</span>
@@ -3060,7 +3248,28 @@
             <span class="s1">'change'</span><span class="p">:</span> <span class="n">oflg</span><span class="p">,</span>
             <span class="s1">'class'</span><span class="p">:</span> <span class="n">ocls</span><span class="p">,</span>
             <span class="s1">'number'</span><span class="p">:</span> <span class="n">onum</span><span class="p">,</span>
-        <span class="p">})</span></div>
+        <span class="p">})</span>
+
+    <span class="k">def</span><span class="w"> </span><span class="nf">_reread_option</span><span class="p">(</span><span class="bp">self</span><span class="p">,</span> <span class="n">octets</span><span class="p">:</span> <span class="s1">'bytes'</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="s1">'Optional[Data_Option]'</span><span class="p">:</span>
+<span class="w">        </span><span class="sd">"""Read the octets of one option as a header holding them alone reads them.</span>
+
+<span class="sd">        Args:</span>
+<span class="sd">            octets: Octets of the option.</span>
+
+<span class="sd">        Returns:</span>
+<span class="sd">            The first option they read as, or :data:`None` where they</span>
+<span class="sd">            read as none.</span>
+
+<span class="sd">        .. versionadded:: 1.10.0</span>
+
+<span class="sd">        """</span>
+        <span class="c1"># NOTE: Written out, as a fresh option list drops a NOP or an EOOL; the protocol is Reserved.</span>
+        <span class="n">area</span> <span class="o">=</span> <span class="n">octets</span> <span class="o">+</span> <span class="nb">bytes</span><span class="p">(</span><span class="n">pad_length</span><span class="p">(</span><span class="nb">len</span><span class="p">(</span><span class="n">octets</span><span class="p">),</span> <span class="mi">4</span><span class="p">))</span>
+        <span class="n">size</span> <span class="o">=</span> <span class="n">IPV4_HEADER_LEN</span> <span class="o">+</span> <span class="nb">len</span><span class="p">(</span><span class="n">area</span><span class="p">)</span>
+        <span class="n">header</span> <span class="o">=</span> <span class="nb">type</span><span class="p">(</span><span class="bp">self</span><span class="p">)(</span><span class="nb">bytes</span><span class="p">([</span><span class="mh">0x40</span> <span class="o">|</span> <span class="n">size</span> <span class="o">//</span> <span class="mi">4</span><span class="p">,</span> <span class="mi">0</span><span class="p">])</span> <span class="o">+</span> <span class="n">size</span><span class="o">.</span><span class="n">to_bytes</span><span class="p">(</span><span class="mi">2</span><span class="p">,</span> <span class="s1">'big'</span><span class="p">)</span> <span class="o">+</span> <span class="nb">bytes</span><span class="p">(</span><span class="mi">4</span><span class="p">)</span> <span class="o">+</span> <span class="nb">bytes</span><span class="p">([</span><span class="mi">64</span><span class="p">,</span> <span class="mi">255</span><span class="p">])</span>
+                            <span class="o">+</span> <span class="nb">bytes</span><span class="p">(</span><span class="mi">10</span><span class="p">)</span> <span class="o">+</span> <span class="n">area</span><span class="p">)</span>
+        <span class="n">options</span> <span class="o">=</span> <span class="n">header</span><span class="o">.</span><span class="n">info</span><span class="o">.</span><span class="n">get</span><span class="p">(</span><span class="s1">'options'</span><span class="p">,</span> <span class="n">OrderedMultiDict</span><span class="p">())</span>
+        <span class="k">return</span> <span class="nb">next</span><span class="p">((</span><span class="n">option</span> <span class="k">for</span> <span class="n">_</span><span class="p">,</span> <span class="n">option</span> <span class="ow">in</span> <span class="n">options</span><span class="o">.</span><span class="n">items</span><span class="p">(</span><span class="n">multi</span><span class="o">=</span><span class="kc">True</span><span class="p">)),</span> <span class="kc">None</span><span class="p">)</span></div>
 
 </pre></div>
         </article>
@@ -3094,7 +3303,7 @@
       
     </aside>
   </div>
-</div><script src="../../../../../_static/documentation_options.js?v=95d4f781"></script>
+</div><script src="../../../../../_static/documentation_options.js?v=8324f129"></script>
     <script src="../../../../../_static/doctools.js?v=fd6eb6e6"></script>
     <script src="../../../../../_static/sphinx_highlight.js?v=6ffebe34"></script>
     <script src="../../../../../_static/scripts/furo.js?v=46bd48cc"></script>

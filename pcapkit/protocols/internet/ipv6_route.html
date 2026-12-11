@@ -202,11 +202,11 @@
   <span class="sidebar-brand-text">PyPCAPKit</span>
   
 </a><nav class="sidebar-versions" aria-label="Documentation versions">
-  <p>Version <strong>1.9.1.post1 (stable)</strong></p>
+  <p>Version <strong>1.10.0 (stable)</strong></p>
   <ul>
     <li><span aria-current="page">stable</span></li>
     <li><a href="https://pypcapkit.jarryshaw.me/en/latest/pcapkit/protocols/internet/ipv6_route.html">latest (develop)</a></li>
-    <li><a href="https://pypcapkit.jarryshaw.me/en/v1.9.1.post1/pcapkit/protocols/internet/ipv6_route.html">v1.9.1.post1</a></li>
+    <li><a href="https://pypcapkit.jarryshaw.me/en/v1.10.0/pcapkit/protocols/internet/ipv6_route.html">v1.10.0</a></li>
     <li><a href="../../../changelog.html">all releases</a></li>
   </ul>
   <p class="sidebar-versions-note">latest and each release are on Read the Docs</p>
@@ -258,6 +258,8 @@
 <li class="toctree-l3 has-children"><a class="reference internal" href="../../foundation/traceflow/index.html">Flow Tracing</a><input aria-label="Toggle navigation of Flow Tracing" class="toctree-checkbox" id="toctree-checkbox-8" name="toctree-checkbox-8" role="switch" type="checkbox"/><label for="toctree-checkbox-8"><span class="icon"><svg><use href="#svg-arrow-right"></use></svg></span></label><ul>
 <li class="toctree-l4"><a class="reference internal" href="../../foundation/traceflow/traceflow.html">Flow Tracing Base Class</a></li>
 <li class="toctree-l4"><a class="reference internal" href="../../foundation/traceflow/tcp.html">Follow TCP Stream</a></li>
+<li class="toctree-l4"><a class="reference internal" href="../../foundation/traceflow/udp.html">Follow UDP Streams</a></li>
+<li class="toctree-l4"><a class="reference internal" href="../../foundation/traceflow/ip.html">Follow IP Conversations</a></li>
 </ul>
 </li>
 <li class="toctree-l3"><a class="reference internal" href="../../foundation/registry.html">Registry Management</a></li>
@@ -326,6 +328,9 @@
 </li>
 <li class="toctree-l3 has-children"><a class="reference internal" href="../application/index.html">Application Layer</a><input aria-label="Toggle navigation of Application Layer" class="toctree-checkbox" id="toctree-checkbox-13" name="toctree-checkbox-13" role="switch" type="checkbox"/><label for="toctree-checkbox-13"><span class="icon"><svg><use href="#svg-arrow-right"></use></svg></span></label><ul>
 <li class="toctree-l4"><a class="reference internal" href="../application/application.html">Application Layer Base Protocol</a></li>
+<li class="toctree-l4"><a class="reference internal" href="../application/dhcp.html">DHCP - Dynamic Host Configuration Protocol</a></li>
+<li class="toctree-l4"><a class="reference internal" href="../application/bootp.html">BOOTP - Bootstrap Protocol</a></li>
+<li class="toctree-l4"><a class="reference internal" href="../application/dhcpv4.html">DHCPv4 - Dynamic Host Configuration Protocol</a></li>
 <li class="toctree-l4"><a class="reference internal" href="../application/dns.html">DNS - Domain Name System</a></li>
 <li class="toctree-l4"><a class="reference internal" href="../application/http.html">HTTP - Hypertext Transfer Protocol</a></li>
 <li class="toctree-l4"><a class="reference internal" href="../application/httpv1.html">HTTP/1.* - Hypertext Transfer Protocol</a></li>
@@ -337,8 +342,10 @@
 <li class="toctree-l4"><a class="reference internal" href="../application/ospfv1.html">OSPFv1 - Open Shortest Path First Version 1</a></li>
 <li class="toctree-l4"><a class="reference internal" href="../application/ospfv2.html">OSPFv2 - Open Shortest Path First Version 2</a></li>
 <li class="toctree-l4"><a class="reference internal" href="../application/ospfv3.html">OSPFv3 - Open Shortest Path First Version 3</a></li>
+<li class="toctree-l4"><a class="reference internal" href="../application/pop3.html">POP3 - Post Office Protocol - Version 3</a></li>
 <li class="toctree-l4"><a class="reference internal" href="../application/rarp.html">RARP - Reverse Address Resolution Protocol</a></li>
 <li class="toctree-l4"><a class="reference internal" href="../application/drarp.html">DRARP - Dynamic Reverse Address Resolution Protocol</a></li>
+<li class="toctree-l4"><a class="reference internal" href="../application/smtp.html">SMTP - Simple Mail Transfer Protocol</a></li>
 <li class="toctree-l4"><a class="reference internal" href="../application/ssl.html">SSL - Secure Sockets Layer</a></li>
 <li class="toctree-l4"><a class="reference internal" href="../application/sslv2.html">SSLv2 - Secure Sockets Layer Version 2</a></li>
 <li class="toctree-l4"><a class="reference internal" href="../application/tls.html">TLS/SSL - Transport Layer Security</a></li>
@@ -368,7 +375,9 @@
 <li class="toctree-l3"><a class="reference internal" href="../../utilities/chardet.html">Character Set Detection</a></li>
 <li class="toctree-l3"><a class="reference internal" href="../../utilities/datetime.html">Timestamp Conversion</a></li>
 <li class="toctree-l3"><a class="reference internal" href="../../utilities/seqnum.html">Sequence Number Arithmetic</a></li>
+<li class="toctree-l3"><a class="reference internal" href="../../utilities/lines.html">Text Protocol Lines</a></li>
 <li class="toctree-l3"><a class="reference internal" href="../../utilities/pickle.html">Pickle Reductions</a></li>
+<li class="toctree-l3"><a class="reference internal" href="../../utilities/conformance.html">Format and Value Rules</a></li>
 <li class="toctree-l3"><a class="reference internal" href="../../utilities/contextvars.html">Shared Context Variables</a></li>
 <li class="toctree-l3"><a class="reference internal" href="../../utilities/importlib.html">Lazy Imports</a></li>
 <li class="toctree-l3"><a class="reference internal" href="../../utilities/inspect.html">Abstract Classes</a></li>
@@ -408,7 +417,9 @@
 <li class="toctree-l3"><a class="reference internal" href="../../corekit/registry.html">Registry Helpers</a></li>
 <li class="toctree-l3 has-children"><a class="reference internal" href="../../corekit/schema/index.html">Schema Helpers</a><input aria-label="Toggle navigation of Schema Helpers" class="toctree-checkbox" id="toctree-checkbox-20" name="toctree-checkbox-20" role="switch" type="checkbox"/><label for="toctree-checkbox-20"><span class="icon"><svg><use href="#svg-arrow-right"></use></svg></span></label><ul>
 <li class="toctree-l4"><a class="reference internal" href="../../corekit/schema/byteorder.html">Byte-Order Helpers</a></li>
+<li class="toctree-l4"><a class="reference internal" href="../../corekit/schema/declared_length.html">Options Read by Their Length</a></li>
 <li class="toctree-l4"><a class="reference internal" href="../../corekit/schema/domain_name.html">Domain Name Codec</a></li>
+<li class="toctree-l4"><a class="reference internal" href="../../corekit/schema/entries.html">Whole List Entries</a></li>
 <li class="toctree-l4"><a class="reference internal" href="../../corekit/schema/ext_len.html">Extension-Header Length</a></li>
 <li class="toctree-l4"><a class="reference internal" href="../../corekit/schema/ipaddress.html">IP Address Conversion</a></li>
 <li class="toctree-l4"><a class="reference internal" href="../../corekit/schema/jumbogram.html">Jumbo Payload Lookup</a></li>
@@ -455,12 +466,15 @@
 <li class="toctree-l3"><a class="reference internal" href="../../const/dccp.html"><code class="xref py py-class docutils literal notranslate"><span class="pre">DCCP</span></code> Constant Enumerations</a></li>
 <li class="toctree-l3"><a class="reference internal" href="../../const/sctp.html"><code class="xref py py-class docutils literal notranslate"><span class="pre">SCTP</span></code> Constant Enumerations</a></li>
 <li class="toctree-l3"><a class="reference internal" href="../../const/tcp.html"><code class="xref py py-class docutils literal notranslate"><span class="pre">TCP</span></code> Constant Enumerations</a></li>
+<li class="toctree-l3"><a class="reference internal" href="../../const/dhcp.html"><code class="xref py py-class docutils literal notranslate"><span class="pre">DHCP</span></code> Constant Enumerations</a></li>
 <li class="toctree-l3"><a class="reference internal" href="../../const/dns.html"><code class="xref py py-class docutils literal notranslate"><span class="pre">DNS</span></code> Constant Enumerations</a></li>
 <li class="toctree-l3"><a class="reference internal" href="../../const/ftp.html"><code class="xref py py-class docutils literal notranslate"><span class="pre">FTP</span></code> Constant Enumerations</a></li>
 <li class="toctree-l3"><a class="reference internal" href="../../const/http.html"><code class="xref py py-class docutils literal notranslate"><span class="pre">HTTP</span></code> Constant Enumerations</a></li>
 <li class="toctree-l3"><a class="reference internal" href="../../const/ngap.html"><code class="xref py py-class docutils literal notranslate"><span class="pre">NGAP</span></code> Constant Enumerations</a></li>
 <li class="toctree-l3"><a class="reference internal" href="../../const/ospf.html"><code class="xref py py-class docutils literal notranslate"><span class="pre">OSPF</span></code> Constant Enumerations</a></li>
 <li class="toctree-l3"><a class="reference internal" href="../../const/ospfv1.html"><code class="xref py py-class docutils literal notranslate"><span class="pre">OSPFv1</span></code> Constant Enumerations</a></li>
+<li class="toctree-l3"><a class="reference internal" href="../../const/pop3.html"><code class="xref py py-class docutils literal notranslate"><span class="pre">POP3</span></code> Constant Enumerations</a></li>
+<li class="toctree-l3"><a class="reference internal" href="../../const/smtp.html"><code class="xref py py-class docutils literal notranslate"><span class="pre">SMTP</span></code> Constant Enumerations</a></li>
 <li class="toctree-l3"><a class="reference internal" href="../../const/sslv2.html"><code class="xref py py-class docutils literal notranslate"><span class="pre">SSLv2</span></code> Constant Enumerations</a></li>
 <li class="toctree-l3"><a class="reference internal" href="../../const/stp.html"><code class="xref py py-class docutils literal notranslate"><span class="pre">STP</span></code> Constant Enumerations</a></li>
 <li class="toctree-l3"><a class="reference internal" href="../../const/tls.html"><code class="xref py py-class docutils literal notranslate"><span class="pre">SSL</span></code> Constant Enumerations</a></li>
@@ -491,12 +505,15 @@
 <li class="toctree-l3"><a class="reference internal" href="../../vendor/dccp.html"><code class="xref py py-class docutils literal notranslate"><span class="pre">DCCP</span></code> Vendor Crawlers</a></li>
 <li class="toctree-l3"><a class="reference internal" href="../../vendor/sctp.html"><code class="xref py py-class docutils literal notranslate"><span class="pre">SCTP</span></code> Vendor Crawlers</a></li>
 <li class="toctree-l3"><a class="reference internal" href="../../vendor/tcp.html"><code class="xref py py-class docutils literal notranslate"><span class="pre">TCP</span></code> Vendor Crawlers</a></li>
+<li class="toctree-l3"><a class="reference internal" href="../../vendor/dhcp.html"><code class="xref py py-class docutils literal notranslate"><span class="pre">DHCP</span></code> Vendor Crawlers</a></li>
 <li class="toctree-l3"><a class="reference internal" href="../../vendor/dns.html"><code class="xref py py-class docutils literal notranslate"><span class="pre">DNS</span></code> Vendor Crawlers</a></li>
 <li class="toctree-l3"><a class="reference internal" href="../../vendor/ftp.html"><code class="xref py py-class docutils literal notranslate"><span class="pre">FTP</span></code> Vendor Crawlers</a></li>
 <li class="toctree-l3"><a class="reference internal" href="../../vendor/http.html"><code class="xref py py-class docutils literal notranslate"><span class="pre">HTTP</span></code> Vendor Crawler</a></li>
 <li class="toctree-l3"><a class="reference internal" href="../../vendor/ngap.html"><code class="xref py py-class docutils literal notranslate"><span class="pre">NGAP</span></code> Vendor Crawlers</a></li>
 <li class="toctree-l3"><a class="reference internal" href="../../vendor/ospf.html"><code class="xref py py-class docutils literal notranslate"><span class="pre">OSPF</span></code> Vendor Crawlers</a></li>
 <li class="toctree-l3"><a class="reference internal" href="../../vendor/ospfv1.html"><code class="xref py py-class docutils literal notranslate"><span class="pre">OSPFv1</span></code> Vendor Crawlers</a></li>
+<li class="toctree-l3"><a class="reference internal" href="../../vendor/pop3.html"><code class="xref py py-class docutils literal notranslate"><span class="pre">POP3</span></code> Vendor Crawlers</a></li>
+<li class="toctree-l3"><a class="reference internal" href="../../vendor/smtp.html"><code class="xref py py-class docutils literal notranslate"><span class="pre">SMTP</span></code> Vendor Crawlers</a></li>
 <li class="toctree-l3"><a class="reference internal" href="../../vendor/sslv2.html"><code class="xref py py-class docutils literal notranslate"><span class="pre">SSLv2</span></code> Vendor Crawlers</a></li>
 <li class="toctree-l3"><a class="reference internal" href="../../vendor/stp.html"><code class="xref py py-class docutils literal notranslate"><span class="pre">STP</span></code> Vendor Crawlers</a></li>
 <li class="toctree-l3"><a class="reference internal" href="../../vendor/tls.html"><code class="xref py py-class docutils literal notranslate"><span class="pre">SSL</span></code> Vendor Crawlers</a></li>
@@ -513,6 +530,7 @@
 <li class="toctree-l1"><a class="reference internal" href="../../../demo.html">How to …</a></li>
 <li class="toctree-l1"><a class="reference internal" href="../../../glossary.html">Glossary</a></li>
 <li class="toctree-l1 has-children"><a class="reference internal" href="../../../changelog.html">Changelog</a><input aria-label="Toggle navigation of Changelog" class="toctree-checkbox" id="toctree-checkbox-25" name="toctree-checkbox-25" role="switch" type="checkbox"/><label for="toctree-checkbox-25"><span class="icon"><svg><use href="#svg-arrow-right"></use></svg></span></label><ul>
+<li class="toctree-l2"><a class="reference internal" href="../../../changelog/1.10.0.html">1.10.0 – 2026-12-11</a></li>
 <li class="toctree-l2"><a class="reference internal" href="../../../changelog/1.9.1.html">1.9.1 – 2026-11-28</a></li>
 <li class="toctree-l2"><a class="reference internal" href="../../../changelog/1.9.0.html">1.9.0 – 2026-11-28</a></li>
 <li class="toctree-l2"><a class="reference internal" href="../../../changelog/1.8.1.html">1.8.1 – 2026-11-27</a></li>
@@ -580,6 +598,7 @@
 <li class="toctree-l2"><a class="reference internal" href="../../../contributing/conventions/reassembly-integration.html">Reassembly Integration</a></li>
 <li class="toctree-l2"><a class="reference internal" href="../../../contributing/conventions/const-vendor-pairing.html">Const-Vendor Pairing</a></li>
 <li class="toctree-l2"><a class="reference internal" href="../../../contributing/conventions/public-signatures.html">Public Signatures</a></li>
+<li class="toctree-l2"><a class="reference internal" href="../../../contributing/conventions/rfc-conformance.html">RFC Conformance</a></li>
 </ul>
 </li>
 <li class="toctree-l1"><a class="reference internal" href="../../../contributing/releasing.html">Release Process</a></li>
@@ -763,6 +782,53 @@ caller’s frame or writing a different value (<a class="extlink-issue reference
 <a class="reference internal" href="../protocol.html#pcapkit.protocols.protocol.Protocol.resolve_index" title="pcapkit.protocols.protocol.Protocol.resolve_index"><code class="xref py py-meth docutils literal notranslate"><span class="pre">resolve_index()</span></code></a> first
 (<a class="extlink-issue reference external" href="https://github.com/JarryShaw/PyPCAPKit/issues/2594">#2594</a>).</p>
 </div>
+<div class="versionchanged">
+<p><span class="versionmodified changed">Changed in version 1.10.0: </span></p>
+<ul class="simple">
+<li><p>A Source Route header of an odd <code class="docutils literal notranslate"><span class="pre">Hdr</span> <span class="pre">Ext</span> <span class="pre">Len</span></code>
+(<span class="target" id="index-1"></span><a class="rfc reference external" href="https://datatracker.ietf.org/doc/html/rfc2460.html#section-4.4"><strong>RFC 2460 Section 4.4</strong></a>) is read on and warned of, where it raised a
+<a class="reference internal" href="../../utilities/exceptions.html#pcapkit.utilities.exceptions.FieldValueError" title="pcapkit.utilities.exceptions.FieldValueError"><code class="xref py py-exc docutils literal notranslate"><span class="pre">FieldValueError</span></code></a> (<a class="extlink-issue reference external" href="https://github.com/JarryShaw/PyPCAPKit/issues/3238">#3238</a>),
+the octets past its addresses kept as <code class="docutils literal notranslate"><span class="pre">padding</span></code>; a construction
+refuses it, and <span class="target" id="index-2"></span><a class="reference internal" href="../../utilities/config.html#envvar-PCAPKIT_MIMIC"><code class="xref std std-envvar docutils literal notranslate"><span class="pre">PCAPKIT_MIMIC</span></code></a> follows each engine, as
+<a class="reference internal" href="#mimic-mode-ipv6-route"><span class="std std-ref">Mimic Mode</span></a> lists (<a class="extlink-issue reference external" href="https://github.com/JarryShaw/PyPCAPKit/issues/3380">#3380</a>).</p></li>
+<li><p>A Type 2 header whose <code class="docutils literal notranslate"><span class="pre">Hdr</span> <span class="pre">Ext</span> <span class="pre">Len</span></code> is not <code class="docutils literal notranslate"><span class="pre">2</span></code>
+(<span class="target" id="index-3"></span><a class="rfc reference external" href="https://datatracker.ietf.org/doc/html/rfc6275.html#section-6.4.1"><strong>RFC 6275 Section 6.4.1</strong></a>), and an RPL one whose <code class="docutils literal notranslate"><span class="pre">Hdr</span> <span class="pre">Ext</span> <span class="pre">Len</span></code>
+gives no whole number of addresses (<span class="target" id="index-4"></span><a class="rfc reference external" href="https://datatracker.ietf.org/doc/html/rfc6554.html#section-4.2"><strong>RFC 6554 Section 4.2</strong></a>), are
+read on by it and warned of, where they were refused. A construction
+refuses the first, and warns of the second, which its RFC does not
+refuse; <span class="target" id="index-5"></span><a class="reference internal" href="../../utilities/config.html#envvar-PCAPKIT_MIMIC"><code class="xref std std-envvar docutils literal notranslate"><span class="pre">PCAPKIT_MIMIC</span></code></a> follows each engine, as
+<a class="reference internal" href="#mimic-mode-ipv6-route"><span class="std std-ref">Mimic Mode</span></a> lists (<a class="extlink-issue reference external" href="https://github.com/JarryShaw/PyPCAPKit/issues/3270">#3270</a>).</p></li>
+<li><p>A Type 2 header whose <code class="docutils literal notranslate"><span class="pre">Segments</span> <span class="pre">Left</span></code> is not <code class="docutils literal notranslate"><span class="pre">1</span></code>
+(<span class="target" id="index-6"></span><a class="rfc reference external" href="https://datatracker.ietf.org/doc/html/rfc6275.html#section-6.4.1"><strong>RFC 6275 Section 6.4.1</strong></a>) is warned of on a parse and refused on a
+construction, where it was read and built silently, as it still is
+under <span class="target" id="index-7"></span><a class="reference internal" href="../../utilities/config.html#envvar-PCAPKIT_MIMIC"><code class="xref std std-envvar docutils literal notranslate"><span class="pre">PCAPKIT_MIMIC</span></code></a> set to <code class="docutils literal notranslate"><span class="pre">'dpkt'</span></code> or <code class="docutils literal notranslate"><span class="pre">'scapy'</span></code>
+(<a class="extlink-issue reference external" href="https://github.com/JarryShaw/PyPCAPKit/issues/3308">#3308</a>).</p></li>
+<li><p>An RPL header whose <code class="docutils literal notranslate"><span class="pre">Pad</span></code> is not 0 where <code class="docutils literal notranslate"><span class="pre">CmprI</span></code> and <code class="docutils literal notranslate"><span class="pre">CmprE</span></code>
+are both 0 (<span class="target" id="index-8"></span><a class="rfc reference external" href="https://datatracker.ietf.org/doc/html/rfc6554.html#section-3"><strong>RFC 6554 Section 3</strong></a>) is warned of on a parse and
+refused on a construction, where it was read and built silently, as
+<span class="target" id="index-9"></span><a class="reference internal" href="../../utilities/config.html#envvar-PCAPKIT_MIMIC"><code class="xref std std-envvar docutils literal notranslate"><span class="pre">PCAPKIT_MIMIC</span></code></a> set to <code class="docutils literal notranslate"><span class="pre">'dpkt'</span></code> or <code class="docutils literal notranslate"><span class="pre">'scapy'</span></code> still reads
+its word (<a class="extlink-issue reference external" href="https://github.com/JarryShaw/PyPCAPKit/issues/3316">#3316</a>).</p></li>
+<li><p>A Source Route or RPL header whose <code class="docutils literal notranslate"><span class="pre">Segments</span> <span class="pre">Left</span></code> exceeds <code class="docutils literal notranslate"><span class="pre">n</span></code>,
+its address count (<span class="target" id="index-10"></span><a class="rfc reference external" href="https://datatracker.ietf.org/doc/html/rfc2460.html#section-4.4"><strong>RFC 2460 Section 4.4</strong></a>,
+<span class="target" id="index-11"></span><a class="rfc reference external" href="https://datatracker.ietf.org/doc/html/rfc6554.html#section-4.2"><strong>RFC 6554 Section 4.2</strong></a>), is warned of on a parse and refused on a
+construction, where it was read and built silently;
+<span class="target" id="index-12"></span><a class="reference internal" href="../../utilities/config.html#envvar-PCAPKIT_MIMIC"><code class="xref std std-envvar docutils literal notranslate"><span class="pre">PCAPKIT_MIMIC</span></code></a> follows each engine, as
+<a class="reference internal" href="#mimic-mode-ipv6-route"><span class="std std-ref">Mimic Mode</span></a> lists (<a class="extlink-issue reference external" href="https://github.com/JarryShaw/PyPCAPKit/issues/3352">#3352</a>).</p></li>
+<li><p>Under <span class="target" id="index-13"></span><a class="reference internal" href="../../utilities/config.html#envvar-PCAPKIT_MIMIC"><code class="xref std std-envvar docutils literal notranslate"><span class="pre">PCAPKIT_MIMIC</span></code></a> set to <code class="docutils literal notranslate"><span class="pre">'scapy'</span></code>, a header of an odd
+<code class="docutils literal notranslate"><span class="pre">Hdr</span> <span class="pre">Ext</span> <span class="pre">Len</span></code> but a Segment Routing Header is read as Scapy 2.8.0
+reads it, its <a class="reference internal" href="#pcapkit.protocols.internet.ipv6_route.protocol.IPv6_Route.length" title="pcapkit.protocols.internet.ipv6_route.protocol.IPv6_Route.length"><code class="xref py py-attr docutils literal notranslate"><span class="pre">length</span></code></a> short of its last eight octets, or of
+those past the whole addresses a capture cutting it holds, which the
+next layer reads, and one the capture cut before its first eight
+octets is refused, a Segment Routing Header too (<a class="extlink-issue reference external" href="https://github.com/JarryShaw/PyPCAPKit/issues/3355">#3355</a>,
+<a class="extlink-issue reference external" href="https://github.com/JarryShaw/PyPCAPKit/issues/3380">#3380</a>, <a class="extlink-issue reference external" href="https://github.com/JarryShaw/PyPCAPKit/issues/3405">#3405</a>, <a class="extlink-issue reference external" href="https://github.com/JarryShaw/PyPCAPKit/issues/3398">#3398</a>).</p></li>
+<li><p>A Type 2 home address its <code class="docutils literal notranslate"><span class="pre">Hdr</span> <span class="pre">Ext</span> <span class="pre">Len</span></code> cuts is recorded in the info
+as the short read it is, so the IP pseudo-header takes no final
+destination from such a header with segments left, as
+<a class="reference internal" href="#mimic-mode-ipv6-route"><span class="std std-ref">Mimic Mode</span></a> lists (<a class="extlink-issue reference external" href="https://github.com/JarryShaw/PyPCAPKit/issues/3429">#3429</a>), and so is the
+last address an odd <code class="docutils literal notranslate"><span class="pre">Hdr</span> <span class="pre">Ext</span> <span class="pre">Len</span></code> cuts of a Source Route header,
+for which it took the last whole address (<a class="extlink-issue reference external" href="https://github.com/JarryShaw/PyPCAPKit/issues/3439">#3439</a>).</p></li>
+</ul>
+</div>
 <p class="rubric">Defaults</p>
 <dl class="py attribute">
 <dt class="sig sig-object py" id="pcapkit.protocols.internet.ipv6_route.protocol.IPv6_Route.__routing__">
@@ -790,6 +856,13 @@ exist; any other value is a <code class="docutils literal notranslate"><span cla
 <dt class="sig sig-object py" id="pcapkit.protocols.internet.ipv6_route.protocol.IPv6_Route.length">
 <span class="property"><span class="k"><span class="pre">property</span></span><span class="w"> </span></span><span class="sig-name descname"><span class="pre">length</span></span><span class="property"><span class="p"><span class="pre">:</span></span><span class="w"> </span><a class="reference external" href="https://docs.python.org/3/builtins/functions.html#int" title="(in Python v3.15)"><span class="pre">int</span></a></span><a class="headerlink" href="#pcapkit.protocols.internet.ipv6_route.protocol.IPv6_Route.length" title="Link to this definition">¶</a></dt>
 <dd><p>Header length of current protocol.</p>
+<p>The data model’s <code class="docutils literal notranslate"><span class="pre">length</span></code>, short of the octets
+<a class="reference internal" href="#pcapkit.protocols.internet.ipv6_route.schema.ipv6_route_scapy_tail" title="pcapkit.protocols.internet.ipv6_route.schema.ipv6_route_scapy_tail"><code class="xref py py-func docutils literal notranslate"><span class="pre">ipv6_route_scapy_tail()</span></code></a>
+leaves the next layer.</p>
+<div class="versionchanged">
+<p><span class="versionmodified changed">Changed in version 1.10.0: </span>Short of those octets under <span class="target" id="index-14"></span><a class="reference internal" href="../../utilities/config.html#envvar-PCAPKIT_MIMIC"><code class="xref std std-envvar docutils literal notranslate"><span class="pre">PCAPKIT_MIMIC</span></code></a> set to
+<code class="docutils literal notranslate"><span class="pre">'scapy'</span></code> (<a class="extlink-issue reference external" href="https://github.com/JarryShaw/PyPCAPKit/issues/3380">#3380</a>, <a class="extlink-issue reference external" href="https://github.com/JarryShaw/PyPCAPKit/issues/3405">#3405</a>, <a class="extlink-issue reference external" href="https://github.com/JarryShaw/PyPCAPKit/issues/3398">#3398</a>).</p>
+</div>
 </dd></dl>
 
 <dl class="py property">
@@ -830,7 +903,7 @@ exist; any other value is a <code class="docutils literal notranslate"><span cla
 <dt class="sig sig-object py" id="pcapkit.protocols.internet.ipv6_route.protocol.IPv6_Route.read">
 <span class="sig-name descname"><span class="pre">read</span></span><span class="sig-paren">(</span><em class="sig-param"><span class="n"><span class="pre">length</span></span><span class="o"><span class="pre">=</span></span><span class="default_value"><span class="pre">None</span></span></em>, <em class="sig-param"><span class="keyword-only-separator o"><abbr title="Keyword-only parameters separator (PEP 3102)"><span class="pre">*</span></abbr></span></em>, <em class="sig-param"><span class="n"><span class="pre">extension</span></span><span class="o"><span class="pre">=</span></span><span class="default_value"><span class="pre">False</span></span></em>, <em class="sig-param"><span class="o"><span class="pre">**</span></span><span class="n"><span class="pre">kwargs</span></span></em><span class="sig-paren">)</span><a class="reference internal" href="../../../_modules/pcapkit/protocols/internet/ipv6_route/protocol.html#IPv6_Route.read"><span class="viewcode-link"><span class="pre">[source]</span></span></a><a class="headerlink" href="#pcapkit.protocols.internet.ipv6_route.protocol.IPv6_Route.read" title="Link to this definition">¶</a></dt>
 <dd><p>Read Routing Header for IPv6.</p>
-<p>Structure of IPv6-Route header [<span class="target" id="index-1"></span><a class="rfc reference external" href="https://datatracker.ietf.org/doc/html/rfc8200.html"><strong>RFC 8200</strong></a>][<span class="target" id="index-2"></span><a class="rfc reference external" href="https://datatracker.ietf.org/doc/html/rfc5095.html"><strong>RFC 5095</strong></a>]:</p>
+<p>Structure of IPv6-Route header [<span class="target" id="index-15"></span><a class="rfc reference external" href="https://datatracker.ietf.org/doc/html/rfc8200.html"><strong>RFC 8200</strong></a>][<span class="target" id="index-16"></span><a class="rfc reference external" href="https://datatracker.ietf.org/doc/html/rfc5095.html"><strong>RFC 5095</strong></a>]:</p>
 <div class="highlight-text notranslate"><div class="highlight"><pre><span></span>+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+
 |  Next Header  |  Hdr Ext Len  |  Routing Type | Segments Left |
 +-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+
@@ -855,6 +928,16 @@ exist; any other value is a <code class="docutils literal notranslate"><span cla
 </dd>
 <dt class="field-odd">Returns<span class="colon">:</span></dt>
 <dd class="field-odd"><p>Parsed packet data.</p>
+</dd>
+<dt class="field-even">Raises<span class="colon">:</span></dt>
+<dd class="field-even"><p><a class="reference internal" href="../../utilities/exceptions.html#pcapkit.utilities.exceptions.ProtocolError" title="pcapkit.utilities.exceptions.ProtocolError"><strong>ProtocolError</strong></a> – On a parse, if
+    <a class="reference internal" href="../../utilities/config.html#pcapkit.utilities.config.MIMIC" title="pcapkit.utilities.config.MIMIC"><code class="xref py py-data docutils literal notranslate"><span class="pre">MIMIC</span></code></a> is <code class="docutils literal notranslate"><span class="pre">'scapy'</span></code> and the
+    capture ends past an odd <code class="docutils literal notranslate"><span class="pre">Hdr</span> <span class="pre">Ext</span> <span class="pre">Len</span></code> but before the
+    header’s first eight octets, as <a class="reference internal" href="#mimic-mode-ipv6-route"><span class="std std-ref">Mimic Mode</span></a>
+    lists.</p>
+</dd>
+<dt class="field-odd">Warns<span class="colon">:</span></dt>
+<dd class="field-odd"><p><a class="reference internal" href="../../utilities/warnings.html#pcapkit.utilities.warnings.ProtocolWarning" title="pcapkit.utilities.warnings.ProtocolWarning"><code class="xref py py-exc docutils literal notranslate"><span class="pre">ProtocolWarning</span></code></a> – On a rebuild of such a header.</p>
 </dd>
 </dl>
 </dd></dl>
@@ -894,7 +977,10 @@ when omitted.</p></li>
     <code class="docutils literal notranslate"><span class="pre">data</span></code> is <a class="reference external" href="https://docs.python.org/3/builtins/stdtypes.html#bytes" title="(in Python v3.15)"><code class="xref py py-obj docutils literal notranslate"><span class="pre">bytes</span></code></a> that do not parse as the routing data
     of <code class="docutils literal notranslate"><span class="pre">type</span></code>, or is of none of the accepted types; or if
     <code class="docutils literal notranslate"><span class="pre">seg_left</span></code>, or <code class="docutils literal notranslate"><span class="pre">hdr_ext_len</span></code> or the <code class="docutils literal notranslate"><span class="pre">Hdr</span> <span class="pre">Ext</span> <span class="pre">Len</span></code>
-    computed from <code class="docutils literal notranslate"><span class="pre">data</span></code>, does not fit in one octet.</p></li>
+    computed from <code class="docutils literal notranslate"><span class="pre">data</span></code>, does not fit in one octet; or, on a
+    construction, if the <code class="docutils literal notranslate"><span class="pre">__declared__</span></code> routing data of <code class="docutils literal notranslate"><span class="pre">data</span></code>
+    reads, in the header they make, as other fields than its own,
+    through <a class="reference internal" href="../../corekit/schema/declared_length.html#pcapkit.corekit.schema.declared_length.check_declared" title="pcapkit.corekit.schema.declared_length.check_declared"><code class="xref py py-func docutils literal notranslate"><span class="pre">check_declared()</span></code></a>.</p></li>
 </ul>
 </dd>
 </dl>
@@ -1014,7 +1100,7 @@ The discrepancy with the implementation signature is deliberate
 <dt class="sig sig-object py" id="pcapkit.protocols.internet.ipv6_route.protocol.IPv6_Route._make_hdr_ext_len">
 <span class="property"><span class="k"><span class="pre">static</span></span><span class="w"> </span></span><span class="sig-name descname"><span class="pre">_make_hdr_ext_len</span></span><span class="sig-paren">(</span><em class="sig-param"><span class="n"><span class="pre">data_length</span></span></em><span class="sig-paren">)</span><a class="reference internal" href="../../../_modules/pcapkit/protocols/internet/ipv6_route/protocol.html#IPv6_Route._make_hdr_ext_len"><span class="viewcode-link"><span class="pre">[source]</span></span></a><a class="headerlink" href="#pcapkit.protocols.internet.ipv6_route.protocol.IPv6_Route._make_hdr_ext_len" title="Link to this definition">¶</a></dt>
 <dd><p>Compute <code class="docutils literal notranslate"><span class="pre">Hdr</span> <span class="pre">Ext</span> <span class="pre">Len</span></code> for a type-specific data payload of <code class="docutils literal notranslate"><span class="pre">data_length</span></code> octets.</p>
-<p>Per <span class="target" id="index-3"></span><a class="rfc reference external" href="https://datatracker.ietf.org/doc/html/rfc8200.html#section-4.4"><strong>RFC 8200 Section 4.4</strong></a>, <code class="docutils literal notranslate"><span class="pre">Hdr</span> <span class="pre">Ext</span> <span class="pre">Len</span></code> is the length of the
+<p>Per <span class="target" id="index-17"></span><a class="rfc reference external" href="https://datatracker.ietf.org/doc/html/rfc8200.html#section-4.4"><strong>RFC 8200 Section 4.4</strong></a>, <code class="docutils literal notranslate"><span class="pre">Hdr</span> <span class="pre">Ext</span> <span class="pre">Len</span></code> is the length of the
 Routing header in 8-octet units, not including the first 8 octets. The
 fixed part (<code class="docutils literal notranslate"><span class="pre">next</span></code>/<code class="docutils literal notranslate"><span class="pre">length</span></code>/<code class="docutils literal notranslate"><span class="pre">type</span></code>/<code class="docutils literal notranslate"><span class="pre">seg_left</span></code>) is 4 octets, so
 the on-the-wire header is <code class="docutils literal notranslate"><span class="pre">4</span> <span class="pre">+</span> <span class="pre">data_length</span></code> octets; equating that to
@@ -1046,7 +1132,7 @@ dropping the offset silently reinterprets the field.</p>
 <dt class="sig sig-object py" id="pcapkit.protocols.internet.ipv6_route.protocol.IPv6_Route._read_data_type_none">
 <span class="sig-name descname"><span class="pre">_read_data_type_none</span></span><span class="sig-paren">(</span><em class="sig-param"><span class="n"><span class="pre">schema</span></span></em>, <em class="sig-param"><span class="keyword-only-separator o"><abbr title="Keyword-only parameters separator (PEP 3102)"><span class="pre">*</span></abbr></span></em>, <em class="sig-param"><span class="n"><span class="pre">header</span></span></em><span class="sig-paren">)</span><a class="reference internal" href="../../../_modules/pcapkit/protocols/internet/ipv6_route/protocol.html#IPv6_Route._read_data_type_none"><span class="viewcode-link"><span class="pre">[source]</span></span></a><a class="headerlink" href="#pcapkit.protocols.internet.ipv6_route.protocol.IPv6_Route._read_data_type_none" title="Link to this definition">¶</a></dt>
 <dd><p>Read IPv6-Route unknown type data.</p>
-<p>Structure of IPv6-Route unknown type data [<span class="target" id="index-4"></span><a class="rfc reference external" href="https://datatracker.ietf.org/doc/html/rfc8200.html"><strong>RFC 8200</strong></a>][<span class="target" id="index-5"></span><a class="rfc reference external" href="https://datatracker.ietf.org/doc/html/rfc5095.html"><strong>RFC 5095</strong></a>]:</p>
+<p>Structure of IPv6-Route unknown type data [<span class="target" id="index-18"></span><a class="rfc reference external" href="https://datatracker.ietf.org/doc/html/rfc8200.html"><strong>RFC 8200</strong></a>][<span class="target" id="index-19"></span><a class="rfc reference external" href="https://datatracker.ietf.org/doc/html/rfc5095.html"><strong>RFC 5095</strong></a>]:</p>
 <div class="highlight-text notranslate"><div class="highlight"><pre><span></span>+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+
 |  Next Header  |  Hdr Ext Len  |  Routing Type | Segments Left |
 +-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+
@@ -1078,7 +1164,7 @@ dropping the offset silently reinterprets the field.</p>
 <dt class="sig sig-object py" id="pcapkit.protocols.internet.ipv6_route.protocol.IPv6_Route._read_data_type_src">
 <span class="sig-name descname"><span class="pre">_read_data_type_src</span></span><span class="sig-paren">(</span><em class="sig-param"><span class="n"><span class="pre">schema</span></span></em>, <em class="sig-param"><span class="keyword-only-separator o"><abbr title="Keyword-only parameters separator (PEP 3102)"><span class="pre">*</span></abbr></span></em>, <em class="sig-param"><span class="n"><span class="pre">header</span></span></em><span class="sig-paren">)</span><a class="reference internal" href="../../../_modules/pcapkit/protocols/internet/ipv6_route/protocol.html#IPv6_Route._read_data_type_src"><span class="viewcode-link"><span class="pre">[source]</span></span></a><a class="headerlink" href="#pcapkit.protocols.internet.ipv6_route.protocol.IPv6_Route._read_data_type_src" title="Link to this definition">¶</a></dt>
 <dd><p>Read IPv6-Route Source Route data.</p>
-<p>Structure of IPv6-Route Source Route data [<span class="target" id="index-6"></span><a class="rfc reference external" href="https://datatracker.ietf.org/doc/html/rfc5095.html"><strong>RFC 5095</strong></a>]:</p>
+<p>Structure of IPv6-Route Source Route data [<span class="target" id="index-20"></span><a class="rfc reference external" href="https://datatracker.ietf.org/doc/html/rfc5095.html"><strong>RFC 5095</strong></a>]:</p>
 <div class="highlight-text notranslate"><div class="highlight"><pre><span></span>+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+
 |  Next Header  |  Hdr Ext Len  | Routing Type=0| Segments Left |
 +-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+
@@ -1128,16 +1214,38 @@ dropping the offset silently reinterprets the field.</p>
 <dd class="field-odd"><p>Parsed route data.</p>
 </dd>
 <dt class="field-even">Raises<span class="colon">:</span></dt>
-<dd class="field-even"><p><a class="reference internal" href="../../utilities/exceptions.html#pcapkit.utilities.exceptions.ProtocolError" title="pcapkit.utilities.exceptions.ProtocolError"><strong>ProtocolError</strong></a> – If <code class="docutils literal notranslate"><span class="pre">Hdr</span> <span class="pre">Ext</span> <span class="pre">Len</span></code> is odd.</p>
+<dd class="field-even"><p><a class="reference internal" href="../../utilities/exceptions.html#pcapkit.utilities.exceptions.ProtocolError" title="pcapkit.utilities.exceptions.ProtocolError"><strong>ProtocolError</strong></a> – On a construction, if <code class="docutils literal notranslate"><span class="pre">Hdr</span> <span class="pre">Ext</span> <span class="pre">Len</span></code> is odd, or
+    <code class="docutils literal notranslate"><span class="pre">Segments</span> <span class="pre">Left</span></code> exceeds <code class="docutils literal notranslate"><span class="pre">n</span></code>, <code class="docutils literal notranslate"><span class="pre">Hdr</span> <span class="pre">Ext</span> <span class="pre">Len</span></code> over <code class="docutils literal notranslate"><span class="pre">2</span></code>
+    (<span class="target" id="index-21"></span><a class="rfc reference external" href="https://datatracker.ietf.org/doc/html/rfc2460.html#section-4.4"><strong>RFC 2460 Section 4.4</strong></a>), unless
+    <a class="reference internal" href="../../utilities/config.html#pcapkit.utilities.config.MIMIC" title="pcapkit.utilities.config.MIMIC"><code class="xref py py-data docutils literal notranslate"><span class="pre">MIMIC</span></code></a> names an engine that
+    accepts it, as <a class="reference internal" href="#mimic-mode-ipv6-route"><span class="std std-ref">Mimic Mode</span></a> lists.</p>
+</dd>
+<dt class="field-odd">Warns<span class="colon">:</span></dt>
+<dd class="field-odd"><p><a class="reference internal" href="../../utilities/warnings.html#pcapkit.utilities.warnings.ProtocolWarning" title="pcapkit.utilities.warnings.ProtocolWarning"><code class="xref py py-exc docutils literal notranslate"><span class="pre">ProtocolWarning</span></code></a> – If, on a parse or a rebuild, <code class="docutils literal notranslate"><span class="pre">Hdr</span> <span class="pre">Ext</span> <span class="pre">Len</span></code> is
+odd, or <code class="docutils literal notranslate"><span class="pre">Segments</span> <span class="pre">Left</span></code> exceeds <code class="docutils literal notranslate"><span class="pre">n</span></code>, unless
+<a class="reference internal" href="../../utilities/config.html#pcapkit.utilities.config.MIMIC" title="pcapkit.utilities.config.MIMIC"><code class="xref py py-data docutils literal notranslate"><span class="pre">MIMIC</span></code></a> names an engine that
+accepts it. The eight octets an odd <code class="docutils literal notranslate"><span class="pre">Hdr</span> <span class="pre">Ext</span> <span class="pre">Len</span></code> declares
+past the addresses are then <code class="docutils literal notranslate"><span class="pre">padding</span></code>, a cut of one more
+address, which <a class="reference internal" href="#pcapkit.protocols.internet.ipv6_route.protocol.IPv6_Route.read" title="pcapkit.protocols.internet.ipv6_route.protocol.IPv6_Route.read"><code class="xref py py-meth docutils literal notranslate"><span class="pre">read()</span></code></a> records in the info as its short
+read, or the next layer’s where
+<a class="reference internal" href="#pcapkit.protocols.internet.ipv6_route.schema.ipv6_route_scapy_tail" title="pcapkit.protocols.internet.ipv6_route.schema.ipv6_route_scapy_tail"><code class="xref py py-func docutils literal notranslate"><span class="pre">ipv6_route_scapy_tail()</span></code></a>
+leaves them to it. <code class="docutils literal notranslate"><span class="pre">Hdr</span> <span class="pre">Ext</span> <span class="pre">Len</span></code> is not checked where the
+capture cut it or <code class="docutils literal notranslate"><span class="pre">Routing</span> <span class="pre">Type</span></code>.</p>
 </dd>
 </dl>
+<div class="versionchanged">
+<p><span class="versionmodified changed">Changed in version 1.10.0: </span>Such a <code class="docutils literal notranslate"><span class="pre">Segments</span> <span class="pre">Left</span></code> is warned of, where it was read silently
+(<a class="extlink-issue reference external" href="https://github.com/JarryShaw/PyPCAPKit/issues/3352">#3352</a>), and such a <code class="docutils literal notranslate"><span class="pre">Hdr</span> <span class="pre">Ext</span> <span class="pre">Len</span></code> read on and warned of,
+where it was refused (<a class="extlink-issue reference external" href="https://github.com/JarryShaw/PyPCAPKit/issues/3380">#3380</a>), its <code class="docutils literal notranslate"><span class="pre">padding</span></code> a short read
+(<a class="extlink-issue reference external" href="https://github.com/JarryShaw/PyPCAPKit/issues/3439">#3439</a>).</p>
+</div>
 </dd></dl>
 
 <dl class="py method">
 <dt class="sig sig-object py" id="pcapkit.protocols.internet.ipv6_route.protocol.IPv6_Route._read_data_type_2">
 <span class="sig-name descname"><span class="pre">_read_data_type_2</span></span><span class="sig-paren">(</span><em class="sig-param"><span class="n"><span class="pre">schema</span></span></em>, <em class="sig-param"><span class="keyword-only-separator o"><abbr title="Keyword-only parameters separator (PEP 3102)"><span class="pre">*</span></abbr></span></em>, <em class="sig-param"><span class="n"><span class="pre">header</span></span></em><span class="sig-paren">)</span><a class="reference internal" href="../../../_modules/pcapkit/protocols/internet/ipv6_route/protocol.html#IPv6_Route._read_data_type_2"><span class="viewcode-link"><span class="pre">[source]</span></span></a><a class="headerlink" href="#pcapkit.protocols.internet.ipv6_route.protocol.IPv6_Route._read_data_type_2" title="Link to this definition">¶</a></dt>
 <dd><p>Read IPv6-Route Type 2 data.</p>
-<p>Structure of IPv6-Route Type 2 data [<span class="target" id="index-7"></span><a class="rfc reference external" href="https://datatracker.ietf.org/doc/html/rfc6275.html"><strong>RFC 6275</strong></a>]:</p>
+<p>Structure of IPv6-Route Type 2 data [<span class="target" id="index-22"></span><a class="rfc reference external" href="https://datatracker.ietf.org/doc/html/rfc6275.html"><strong>RFC 6275</strong></a>]:</p>
 <div class="highlight-text notranslate"><div class="highlight"><pre><span></span>+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+
 |  Next Header  | Hdr Ext Len=2 | Routing Type=2|Segments Left=1|
 +-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+
@@ -1167,16 +1275,34 @@ dropping the offset silently reinterprets the field.</p>
 <dd class="field-odd"><p>Parsed route data.</p>
 </dd>
 <dt class="field-even">Raises<span class="colon">:</span></dt>
-<dd class="field-even"><p><a class="reference internal" href="../../utilities/exceptions.html#pcapkit.utilities.exceptions.ProtocolError" title="pcapkit.utilities.exceptions.ProtocolError"><strong>ProtocolError</strong></a> – If <code class="docutils literal notranslate"><span class="pre">Hdr</span> <span class="pre">Ext</span> <span class="pre">Len</span></code> is <strong>NOT</strong> <code class="docutils literal notranslate"><span class="pre">2</span></code>.</p>
+<dd class="field-even"><p><a class="reference internal" href="../../utilities/exceptions.html#pcapkit.utilities.exceptions.ProtocolError" title="pcapkit.utilities.exceptions.ProtocolError"><strong>ProtocolError</strong></a> – On a construction, if <code class="docutils literal notranslate"><span class="pre">Hdr</span> <span class="pre">Ext</span> <span class="pre">Len</span></code> is not <code class="docutils literal notranslate"><span class="pre">2</span></code>,
+    or <code class="docutils literal notranslate"><span class="pre">Segments</span> <span class="pre">Left</span></code> not <code class="docutils literal notranslate"><span class="pre">1</span></code> (<span class="target" id="index-23"></span><a class="rfc reference external" href="https://datatracker.ietf.org/doc/html/rfc6275.html#section-6.4.1"><strong>RFC 6275 Section 6.4.1</strong></a>),
+    unless <a class="reference internal" href="../../utilities/config.html#pcapkit.utilities.config.MIMIC" title="pcapkit.utilities.config.MIMIC"><code class="xref py py-data docutils literal notranslate"><span class="pre">MIMIC</span></code></a> names an engine
+    that accepts it; on a parse too, under one that refuses it, as
+    <a class="reference internal" href="#mimic-mode-ipv6-route"><span class="std std-ref">Mimic Mode</span></a> lists.</p>
+</dd>
+<dt class="field-odd">Warns<span class="colon">:</span></dt>
+<dd class="field-odd"><p><a class="reference internal" href="../../utilities/warnings.html#pcapkit.utilities.warnings.ProtocolWarning" title="pcapkit.utilities.warnings.ProtocolWarning"><code class="xref py py-exc docutils literal notranslate"><span class="pre">ProtocolWarning</span></code></a> – If, on a parse or a rebuild, <code class="docutils literal notranslate"><span class="pre">Hdr</span> <span class="pre">Ext</span> <span class="pre">Len</span></code> is not
+<code class="docutils literal notranslate"><span class="pre">2</span></code>, or a <code class="docutils literal notranslate"><span class="pre">Segments</span> <span class="pre">Left</span></code> the capture holds not <code class="docutils literal notranslate"><span class="pre">1</span></code>, unless
+<a class="reference internal" href="../../utilities/config.html#pcapkit.utilities.config.MIMIC" title="pcapkit.utilities.config.MIMIC"><code class="xref py py-data docutils literal notranslate"><span class="pre">MIMIC</span></code></a> names an engine that
+accepts or refuses it. The header is then read by its
+<code class="docutils literal notranslate"><span class="pre">Hdr</span> <span class="pre">Ext</span> <span class="pre">Len</span></code>: a home address it cuts is a short read, which
+<a class="reference internal" href="#pcapkit.protocols.internet.ipv6_route.protocol.IPv6_Route.read" title="pcapkit.protocols.internet.ipv6_route.protocol.IPv6_Route.read"><code class="xref py py-meth docutils literal notranslate"><span class="pre">read()</span></code></a> records in the info, and the octets it declares
+past one are <code class="docutils literal notranslate"><span class="pre">padding</span></code>.</p>
 </dd>
 </dl>
+<div class="versionchanged">
+<p><span class="versionmodified changed">Changed in version 1.10.0: </span>Such a <code class="docutils literal notranslate"><span class="pre">Hdr</span> <span class="pre">Ext</span> <span class="pre">Len</span></code> is read on and warned of, where it was
+refused (<a class="extlink-issue reference external" href="https://github.com/JarryShaw/PyPCAPKit/issues/3270">#3270</a>), and such a <code class="docutils literal notranslate"><span class="pre">Segments</span> <span class="pre">Left</span></code> warned of,
+where it was read silently (<a class="extlink-issue reference external" href="https://github.com/JarryShaw/PyPCAPKit/issues/3308">#3308</a>).</p>
+</div>
 </dd></dl>
 
 <dl class="py method">
 <dt class="sig sig-object py" id="pcapkit.protocols.internet.ipv6_route.protocol.IPv6_Route._read_data_type_rpl">
 <span class="sig-name descname"><span class="pre">_read_data_type_rpl</span></span><span class="sig-paren">(</span><em class="sig-param"><span class="n"><span class="pre">schema</span></span></em>, <em class="sig-param"><span class="keyword-only-separator o"><abbr title="Keyword-only parameters separator (PEP 3102)"><span class="pre">*</span></abbr></span></em>, <em class="sig-param"><span class="n"><span class="pre">header</span></span></em><span class="sig-paren">)</span><a class="reference internal" href="../../../_modules/pcapkit/protocols/internet/ipv6_route/protocol.html#IPv6_Route._read_data_type_rpl"><span class="viewcode-link"><span class="pre">[source]</span></span></a><a class="headerlink" href="#pcapkit.protocols.internet.ipv6_route.protocol.IPv6_Route._read_data_type_rpl" title="Link to this definition">¶</a></dt>
 <dd><p>Read IPv6-Route RPL Source data.</p>
-<p>Structure of IPv6-Route RPL Source data [<span class="target" id="index-8"></span><a class="rfc reference external" href="https://datatracker.ietf.org/doc/html/rfc6554.html"><strong>RFC 6554</strong></a>]:</p>
+<p>Structure of IPv6-Route RPL Source data [<span class="target" id="index-24"></span><a class="rfc reference external" href="https://datatracker.ietf.org/doc/html/rfc6554.html"><strong>RFC 6554</strong></a>]:</p>
 <div class="highlight-text notranslate"><div class="highlight"><pre><span></span> 0                   1                   2                   3
  0 1 2 3 4 5 6 7 8 9 0 1 2 3 4 5 6 7 8 9 0 1 2 3 4 5 6 7 8 9 0 1
 +-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+
@@ -1206,11 +1332,37 @@ dropping the offset silently reinterprets the field.</p>
 <dd class="field-odd"><p>Parsed route data.</p>
 </dd>
 <dt class="field-even">Raises<span class="colon">:</span></dt>
-<dd class="field-even"><p><a class="reference internal" href="../../utilities/exceptions.html#pcapkit.utilities.exceptions.ProtocolError" title="pcapkit.utilities.exceptions.ProtocolError"><strong>ProtocolError</strong></a> – If <code class="docutils literal notranslate"><span class="pre">Hdr</span> <span class="pre">Ext</span> <span class="pre">Len</span></code>, <code class="docutils literal notranslate"><span class="pre">Pad</span></code>, <code class="docutils literal notranslate"><span class="pre">CmprI</span></code> and
-    <code class="docutils literal notranslate"><span class="pre">CmprE</span></code> do not give a whole number of addresses, at least
-    one (<span class="target" id="index-9"></span><a class="rfc reference external" href="https://datatracker.ietf.org/doc/html/rfc6554.html#section-4.2"><strong>RFC 6554 Section 4.2</strong></a>).</p>
+<dd class="field-even"><p><a class="reference internal" href="../../utilities/exceptions.html#pcapkit.utilities.exceptions.ProtocolError" title="pcapkit.utilities.exceptions.ProtocolError"><strong>ProtocolError</strong></a> – If <code class="docutils literal notranslate"><span class="pre">Pad</span></code> runs past <code class="docutils literal notranslate"><span class="pre">Hdr</span> <span class="pre">Ext</span> <span class="pre">Len</span></code>; or if
+    <a class="reference internal" href="../../utilities/config.html#pcapkit.utilities.config.MIMIC" title="pcapkit.utilities.config.MIMIC"><code class="xref py py-data docutils literal notranslate"><span class="pre">MIMIC</span></code></a> names an engine that
+    refuses what the warning below reports, as <a class="reference internal" href="#mimic-mode-ipv6-route"><span class="std std-ref">Mimic Mode</span></a>
+    lists.</p>
+</dd>
+<dt class="field-odd">Warns<span class="colon">:</span></dt>
+<dd class="field-odd"><p><a class="reference internal" href="../../utilities/warnings.html#pcapkit.utilities.warnings.ProtocolWarning" title="pcapkit.utilities.warnings.ProtocolWarning"><code class="xref py py-exc docutils literal notranslate"><span class="pre">ProtocolWarning</span></code></a> – If <code class="docutils literal notranslate"><span class="pre">Hdr</span> <span class="pre">Ext</span> <span class="pre">Len</span></code>, <code class="docutils literal notranslate"><span class="pre">Pad</span></code>, <code class="docutils literal notranslate"><span class="pre">CmprI</span></code> and
+<code class="docutils literal notranslate"><span class="pre">CmprE</span></code> do not give a whole number of addresses, at least
+one (<span class="target" id="index-25"></span><a class="rfc reference external" href="https://datatracker.ietf.org/doc/html/rfc6554.html#section-4.2"><strong>RFC 6554 Section 4.2</strong></a>), unless
+<a class="reference internal" href="../../utilities/config.html#pcapkit.utilities.config.MIMIC" title="pcapkit.utilities.config.MIMIC"><code class="xref py py-data docutils literal notranslate"><span class="pre">MIMIC</span></code></a> names an engine that
+accepts or refuses it. The RFC refuses none, so a construction
+warns too. Octets past <code class="docutils literal notranslate"><span class="pre">Addresses[n]</span></code> are then the last item
+of <code class="docutils literal notranslate"><span class="pre">ip</span></code>, as read. Or, on a parse or a rebuild, if <code class="docutils literal notranslate"><span class="pre">Pad</span></code> is
+not 0 where <code class="docutils literal notranslate"><span class="pre">CmprI</span></code> and <code class="docutils literal notranslate"><span class="pre">CmprE</span></code> are both 0
+(<span class="target" id="index-26"></span><a class="rfc reference external" href="https://datatracker.ietf.org/doc/html/rfc6554.html#section-3"><strong>RFC 6554 Section 3</strong></a>), which a construction refuses, unless
+<a class="reference internal" href="../../utilities/config.html#pcapkit.utilities.config.MIMIC" title="pcapkit.utilities.config.MIMIC"><code class="xref py py-data docutils literal notranslate"><span class="pre">MIMIC</span></code></a> names an engine that
+accepts or refuses it. Or, on a parse or a rebuild, if
+<code class="docutils literal notranslate"><span class="pre">Segments</span> <span class="pre">Left</span></code> exceeds <code class="docutils literal notranslate"><span class="pre">n</span></code> (<span class="target" id="index-27"></span><a class="rfc reference external" href="https://datatracker.ietf.org/doc/html/rfc6554.html#section-4.2"><strong>RFC 6554 Section 4.2</strong></a>),
+whole or not, which a construction refuses, unless
+<a class="reference internal" href="../../utilities/config.html#pcapkit.utilities.config.MIMIC" title="pcapkit.utilities.config.MIMIC"><code class="xref py py-data docutils literal notranslate"><span class="pre">MIMIC</span></code></a> names an engine that
+accepts or refuses it. Neither rule on <code class="docutils literal notranslate"><span class="pre">n</span></code> is checked if the
+capture cut <code class="docutils literal notranslate"><span class="pre">CmprI</span></code>, <code class="docutils literal notranslate"><span class="pre">CmprE</span></code> or <code class="docutils literal notranslate"><span class="pre">Pad</span></code>.</p>
 </dd>
 </dl>
+<div class="versionchanged">
+<p><span class="versionmodified changed">Changed in version 1.10.0: </span>Such a header is read on and warned of, where it was refused, but
+for a <code class="docutils literal notranslate"><span class="pre">Pad</span></code> running past <code class="docutils literal notranslate"><span class="pre">Hdr</span> <span class="pre">Ext</span> <span class="pre">Len</span></code> (<a class="extlink-issue reference external" href="https://github.com/JarryShaw/PyPCAPKit/issues/3270">#3270</a>). A
+<code class="docutils literal notranslate"><span class="pre">Pad</span></code> other than 0 with <code class="docutils literal notranslate"><span class="pre">CmprI</span></code> and <code class="docutils literal notranslate"><span class="pre">CmprE</span></code> both 0 warns on a
+parse and is refused on a construction (<a class="extlink-issue reference external" href="https://github.com/JarryShaw/PyPCAPKit/issues/3316">#3316</a>), as does a
+<code class="docutils literal notranslate"><span class="pre">Segments</span> <span class="pre">Left</span></code> exceeding <code class="docutils literal notranslate"><span class="pre">n</span></code> (<a class="extlink-issue reference external" href="https://github.com/JarryShaw/PyPCAPKit/issues/3352">#3352</a>).</p>
+</div>
 </dd></dl>
 
 <dl class="py method">
@@ -1238,7 +1390,7 @@ dropping the offset silently reinterprets the field.</p>
 
 <dl class="py method">
 <dt class="sig sig-object py" id="pcapkit.protocols.internet.ipv6_route.protocol.IPv6_Route._make_data_type_src">
-<span class="sig-name descname"><span class="pre">_make_data_type_src</span></span><span class="sig-paren">(</span><em class="sig-param"><span class="n"><span class="pre">type</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">route</span></span><span class="o"><span class="pre">=</span></span><span class="default_value"><span class="pre">None</span></span></em>, <em class="sig-param"><span class="keyword-only-separator o"><abbr title="Keyword-only parameters separator (PEP 3102)"><span class="pre">*</span></abbr></span></em>, <em class="sig-param"><span class="n"><span class="pre">dst</span></span><span class="o"><span class="pre">=</span></span><span class="default_value"><span class="pre">None</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">ip</span></span><span class="o"><span class="pre">=</span></span><span class="default_value"><span class="pre">None</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">reserved</span></span><span class="o"><span class="pre">=</span></span><span class="default_value"><span class="pre">b'\x00\x00\x00\x00'</span></span></em>, <em class="sig-param"><span class="o"><span class="pre">**</span></span><span class="n"><span class="pre">kwargs</span></span></em><span class="sig-paren">)</span><a class="reference internal" href="../../../_modules/pcapkit/protocols/internet/ipv6_route/protocol.html#IPv6_Route._make_data_type_src"><span class="viewcode-link"><span class="pre">[source]</span></span></a><a class="headerlink" href="#pcapkit.protocols.internet.ipv6_route.protocol.IPv6_Route._make_data_type_src" title="Link to this definition">¶</a></dt>
+<span class="sig-name descname"><span class="pre">_make_data_type_src</span></span><span class="sig-paren">(</span><em class="sig-param"><span class="n"><span class="pre">type</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">route</span></span><span class="o"><span class="pre">=</span></span><span class="default_value"><span class="pre">None</span></span></em>, <em class="sig-param"><span class="keyword-only-separator o"><abbr title="Keyword-only parameters separator (PEP 3102)"><span class="pre">*</span></abbr></span></em>, <em class="sig-param"><span class="n"><span class="pre">dst</span></span><span class="o"><span class="pre">=</span></span><span class="default_value"><span class="pre">None</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">ip</span></span><span class="o"><span class="pre">=</span></span><span class="default_value"><span class="pre">None</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">reserved</span></span><span class="o"><span class="pre">=</span></span><span class="default_value"><span class="pre">b'\x00\x00\x00\x00'</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">padding</span></span><span class="o"><span class="pre">=</span></span><span class="default_value"><span class="pre">b''</span></span></em>, <em class="sig-param"><span class="o"><span class="pre">**</span></span><span class="n"><span class="pre">kwargs</span></span></em><span class="sig-paren">)</span><a class="reference internal" href="../../../_modules/pcapkit/protocols/internet/ipv6_route/protocol.html#IPv6_Route._make_data_type_src"><span class="viewcode-link"><span class="pre">[source]</span></span></a><a class="headerlink" href="#pcapkit.protocols.internet.ipv6_route.protocol.IPv6_Route._make_data_type_src" title="Link to this definition">¶</a></dt>
 <dd><p>Make IPv6-Route Source Route data.</p>
 <dl class="field-list simple">
 <dt class="field-odd">Parameters<span class="colon">:</span></dt>
@@ -1248,6 +1400,10 @@ dropping the offset silently reinterprets the field.</p>
 <li><p><strong>dst</strong> (<span class="sphinx_autodoc_typehints-type"><a class="reference external" href="https://docs.python.org/3/library/ipaddress.html#ipaddress.IPv6Address" title="(in Python v3.15)"><code class="xref py py-class docutils literal notranslate"><span class="pre">IPv6Address</span></code></a> | <span class="highlight sphinx_autodoc_typehints-value"><a class="reference external" href="https://docs.python.org/3/builtins/constants.html#None" title="(in Python v3.15)"><code class="xref py py-obj docutils literal notranslate"><span class="kc"><span class="pre">None</span></span></code></a></span></span>) – destination IPv6 address</p></li>
 <li><p><strong>ip</strong> (<span class="sphinx_autodoc_typehints-type"><a class="reference external" href="https://docs.python.org/3/builtins/stdtypes.html#list" title="(in Python v3.15)"><code class="xref py py-class docutils literal notranslate"><span class="pre">list</span></code></a>[<a class="reference external" href="https://docs.python.org/3/library/ipaddress.html#ipaddress.IPv6Address" title="(in Python v3.15)"><code class="xref py py-class docutils literal notranslate"><span class="pre">IPv6Address</span></code></a> | <a class="reference external" href="https://docs.python.org/3/builtins/stdtypes.html#str" title="(in Python v3.15)"><code class="xref py py-class docutils literal notranslate"><span class="pre">str</span></code></a> | <a class="reference external" href="https://docs.python.org/3/builtins/stdtypes.html#bytes" title="(in Python v3.15)"><code class="xref py py-class docutils literal notranslate"><span class="pre">bytes</span></code></a> | <a class="reference external" href="https://docs.python.org/3/builtins/functions.html#int" title="(in Python v3.15)"><code class="xref py py-class docutils literal notranslate"><span class="pre">int</span></code></a>] | <span class="highlight sphinx_autodoc_typehints-value"><a class="reference external" href="https://docs.python.org/3/builtins/constants.html#None" title="(in Python v3.15)"><code class="xref py py-obj docutils literal notranslate"><span class="kc"><span class="pre">None</span></span></code></a></span></span>) – list of IPv6 addresses</p></li>
 <li><p><strong>reserved</strong> (<span class="sphinx_autodoc_typehints-type"><a class="reference external" href="https://docs.python.org/3/builtins/stdtypes.html#bytes" title="(in Python v3.15)"><code class="xref py py-class docutils literal notranslate"><span class="pre">bytes</span></code></a></span>) – the four reserved octets</p></li>
+<li><p><strong>padding</strong> (<span class="sphinx_autodoc_typehints-type"><a class="reference external" href="https://docs.python.org/3/builtins/stdtypes.html#bytes" title="(in Python v3.15)"><code class="xref py py-class docutils literal notranslate"><span class="pre">bytes</span></code></a></span>) – octets past the addresses, which
+<span class="target" id="index-28"></span><a class="rfc reference external" href="https://datatracker.ietf.org/doc/html/rfc2460.html#section-4.4"><strong>RFC 2460 Section 4.4</strong></a> fixes at none; empty, or the eight an
+odd <code class="docutils literal notranslate"><span class="pre">Hdr</span> <span class="pre">Ext</span> <span class="pre">Len</span></code> leaves, written as given and marked as the
+short read a parse of them records</p></li>
 <li><p><strong>**kwargs</strong> (<span class="sphinx_autodoc_typehints-type"><a class="reference external" href="https://docs.python.org/3/library/typing.html#typing.Any" title="(in Python v3.15)"><code class="xref py py-data docutils literal notranslate"><span class="pre">Any</span></code></a></span>) – arbitrary keyword arguments</p></li>
 </ul>
 </dd>
@@ -1258,14 +1414,30 @@ dropping the offset silently reinterprets the field.</p>
 <dd class="field-odd"><p>Constructed route data schema.</p>
 </dd>
 <dt class="field-even">Raises<span class="colon">:</span></dt>
-<dd class="field-even"><p><a class="reference internal" href="../../utilities/exceptions.html#pcapkit.utilities.exceptions.ProtocolError" title="pcapkit.utilities.exceptions.ProtocolError"><strong>ProtocolError</strong></a> – If <code class="docutils literal notranslate"><span class="pre">reserved</span></code> is not four octets.</p>
+<dd class="field-even"><p><a class="reference internal" href="../../utilities/exceptions.html#pcapkit.utilities.exceptions.ProtocolError" title="pcapkit.utilities.exceptions.ProtocolError"><strong>ProtocolError</strong></a> – If <code class="docutils literal notranslate"><span class="pre">reserved</span></code> is not four octets, or <code class="docutils literal notranslate"><span class="pre">padding</span></code> is
+    not <a class="reference external" href="https://docs.python.org/3/builtins/stdtypes.html#bytes" title="(in Python v3.15)"><code class="xref py py-obj docutils literal notranslate"><span class="pre">bytes</span></code></a>, or is neither empty nor eight octets, under
+    any <a class="reference internal" href="../../utilities/config.html#pcapkit.utilities.config.MIMIC" title="pcapkit.utilities.config.MIMIC"><code class="xref py py-data docutils literal notranslate"><span class="pre">MIMIC</span></code></a>, but for a rebuild
+    of a header whose <code class="docutils literal notranslate"><span class="pre">padding</span></code> the capture cut.</p>
 </dd>
 </dl>
+<div class="admonition note">
+<p class="admonition-title">Note</p>
+<p>An eight-octet <code class="docutils literal notranslate"><span class="pre">padding</span></code> is not refused here but by
+<a class="reference internal" href="#pcapkit.protocols.internet.ipv6_route.protocol.IPv6_Route._read_data_type_src" title="pcapkit.protocols.internet.ipv6_route.protocol.IPv6_Route._read_data_type_src"><code class="xref py py-meth docutils literal notranslate"><span class="pre">_read_data_type_src()</span></code></a>, so
+<a class="reference internal" href="../protocol.html#pcapkit.protocols.protocol.Protocol.from_fields" title="pcapkit.protocols.protocol.Protocol.from_fields"><code class="xref py py-meth docutils literal notranslate"><span class="pre">from_fields()</span></code></a> refuses
+the odd <code class="docutils literal notranslate"><span class="pre">Hdr</span> <span class="pre">Ext</span> <span class="pre">Len</span></code> it gives, unless
+<a class="reference internal" href="../../utilities/config.html#pcapkit.utilities.config.MIMIC" title="pcapkit.utilities.config.MIMIC"><code class="xref py py-data docutils literal notranslate"><span class="pre">MIMIC</span></code></a> accepts it, and a rebuild
+of a parse that read one round-trips.</p>
+</div>
+<div class="versionchanged">
+<p><span class="versionmodified changed">Changed in version 1.10.0: </span>Takes <code class="docutils literal notranslate"><span class="pre">padding</span></code>, empty or eight octets (<a class="extlink-issue reference external" href="https://github.com/JarryShaw/PyPCAPKit/issues/3380">#3380</a>), marked as
+a short read (<a class="extlink-issue reference external" href="https://github.com/JarryShaw/PyPCAPKit/issues/3439">#3439</a>).</p>
+</div>
 </dd></dl>
 
 <dl class="py method">
 <dt class="sig sig-object py" id="pcapkit.protocols.internet.ipv6_route.protocol.IPv6_Route._make_data_type_2">
-<span class="sig-name descname"><span class="pre">_make_data_type_2</span></span><span class="sig-paren">(</span><em class="sig-param"><span class="n"><span class="pre">type</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">route</span></span><span class="o"><span class="pre">=</span></span><span class="default_value"><span class="pre">None</span></span></em>, <em class="sig-param"><span class="keyword-only-separator o"><abbr title="Keyword-only parameters separator (PEP 3102)"><span class="pre">*</span></abbr></span></em>, <em class="sig-param"><span class="n"><span class="pre">dst</span></span><span class="o"><span class="pre">=</span></span><span class="default_value"><span class="pre">None</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">ip</span></span><span class="o"><span class="pre">=</span></span><span class="default_value"><span class="pre">'::'</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">reserved</span></span><span class="o"><span class="pre">=</span></span><span class="default_value"><span class="pre">b'\x00\x00\x00\x00'</span></span></em>, <em class="sig-param"><span class="o"><span class="pre">**</span></span><span class="n"><span class="pre">kwargs</span></span></em><span class="sig-paren">)</span><a class="reference internal" href="../../../_modules/pcapkit/protocols/internet/ipv6_route/protocol.html#IPv6_Route._make_data_type_2"><span class="viewcode-link"><span class="pre">[source]</span></span></a><a class="headerlink" href="#pcapkit.protocols.internet.ipv6_route.protocol.IPv6_Route._make_data_type_2" title="Link to this definition">¶</a></dt>
+<span class="sig-name descname"><span class="pre">_make_data_type_2</span></span><span class="sig-paren">(</span><em class="sig-param"><span class="n"><span class="pre">type</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">route</span></span><span class="o"><span class="pre">=</span></span><span class="default_value"><span class="pre">None</span></span></em>, <em class="sig-param"><span class="keyword-only-separator o"><abbr title="Keyword-only parameters separator (PEP 3102)"><span class="pre">*</span></abbr></span></em>, <em class="sig-param"><span class="n"><span class="pre">dst</span></span><span class="o"><span class="pre">=</span></span><span class="default_value"><span class="pre">None</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">ip</span></span><span class="o"><span class="pre">=</span></span><span class="default_value"><span class="pre">'::'</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">reserved</span></span><span class="o"><span class="pre">=</span></span><span class="default_value"><span class="pre">b'\x00\x00\x00\x00'</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">padding</span></span><span class="o"><span class="pre">=</span></span><span class="default_value"><span class="pre">b''</span></span></em>, <em class="sig-param"><span class="o"><span class="pre">**</span></span><span class="n"><span class="pre">kwargs</span></span></em><span class="sig-paren">)</span><a class="reference internal" href="../../../_modules/pcapkit/protocols/internet/ipv6_route/protocol.html#IPv6_Route._make_data_type_2"><span class="viewcode-link"><span class="pre">[source]</span></span></a><a class="headerlink" href="#pcapkit.protocols.internet.ipv6_route.protocol.IPv6_Route._make_data_type_2" title="Link to this definition">¶</a></dt>
 <dd><p>Make IPv6-Route Type 2 data.</p>
 <dl class="field-list simple">
 <dt class="field-odd">Parameters<span class="colon">:</span></dt>
@@ -1275,6 +1447,8 @@ dropping the offset silently reinterprets the field.</p>
 <li><p><strong>dst</strong> (<span class="sphinx_autodoc_typehints-type"><a class="reference external" href="https://docs.python.org/3/library/ipaddress.html#ipaddress.IPv6Address" title="(in Python v3.15)"><code class="xref py py-class docutils literal notranslate"><span class="pre">IPv6Address</span></code></a> | <span class="highlight sphinx_autodoc_typehints-value"><a class="reference external" href="https://docs.python.org/3/builtins/constants.html#None" title="(in Python v3.15)"><code class="xref py py-obj docutils literal notranslate"><span class="kc"><span class="pre">None</span></span></code></a></span></span>) – destination IPv6 address</p></li>
 <li><p><strong>ip</strong> (<span class="sphinx_autodoc_typehints-type"><a class="reference external" href="https://docs.python.org/3/library/ipaddress.html#ipaddress.IPv6Address" title="(in Python v3.15)"><code class="xref py py-class docutils literal notranslate"><span class="pre">IPv6Address</span></code></a> | <a class="reference external" href="https://docs.python.org/3/builtins/stdtypes.html#str" title="(in Python v3.15)"><code class="xref py py-class docutils literal notranslate"><span class="pre">str</span></code></a> | <a class="reference external" href="https://docs.python.org/3/builtins/stdtypes.html#bytes" title="(in Python v3.15)"><code class="xref py py-class docutils literal notranslate"><span class="pre">bytes</span></code></a> | <a class="reference external" href="https://docs.python.org/3/builtins/functions.html#int" title="(in Python v3.15)"><code class="xref py py-class docutils literal notranslate"><span class="pre">int</span></code></a></span>) – home address</p></li>
 <li><p><strong>reserved</strong> (<span class="sphinx_autodoc_typehints-type"><a class="reference external" href="https://docs.python.org/3/builtins/stdtypes.html#bytes" title="(in Python v3.15)"><code class="xref py py-class docutils literal notranslate"><span class="pre">bytes</span></code></a></span>) – the four reserved octets</p></li>
+<li><p><strong>padding</strong> (<span class="sphinx_autodoc_typehints-type"><a class="reference external" href="https://docs.python.org/3/builtins/stdtypes.html#bytes" title="(in Python v3.15)"><code class="xref py py-class docutils literal notranslate"><span class="pre">bytes</span></code></a></span>) – octets past the home address, which
+<span class="target" id="index-29"></span><a class="rfc reference external" href="https://datatracker.ietf.org/doc/html/rfc6275.html#section-6.4.1"><strong>RFC 6275 Section 6.4.1</strong></a> fixes at none; written as given</p></li>
 <li><p><strong>**kwargs</strong> (<span class="sphinx_autodoc_typehints-type"><a class="reference external" href="https://docs.python.org/3/library/typing.html#typing.Any" title="(in Python v3.15)"><code class="xref py py-data docutils literal notranslate"><span class="pre">Any</span></code></a></span>) – arbitrary keyword arguments</p></li>
 </ul>
 </dd>
@@ -1285,9 +1459,23 @@ dropping the offset silently reinterprets the field.</p>
 <dd class="field-odd"><p>Constructed route data schema.</p>
 </dd>
 <dt class="field-even">Raises<span class="colon">:</span></dt>
-<dd class="field-even"><p><a class="reference internal" href="../../utilities/exceptions.html#pcapkit.utilities.exceptions.ProtocolError" title="pcapkit.utilities.exceptions.ProtocolError"><strong>ProtocolError</strong></a> – If <code class="docutils literal notranslate"><span class="pre">reserved</span></code> is not four octets.</p>
+<dd class="field-even"><p><a class="reference internal" href="../../utilities/exceptions.html#pcapkit.utilities.exceptions.ProtocolError" title="pcapkit.utilities.exceptions.ProtocolError"><strong>ProtocolError</strong></a> – If <code class="docutils literal notranslate"><span class="pre">reserved</span></code> is not four octets, or <code class="docutils literal notranslate"><span class="pre">padding</span></code> is
+    not <a class="reference external" href="https://docs.python.org/3/builtins/stdtypes.html#bytes" title="(in Python v3.15)"><code class="xref py py-obj docutils literal notranslate"><span class="pre">bytes</span></code></a>.</p>
 </dd>
 </dl>
+<div class="admonition note">
+<p class="admonition-title">Note</p>
+<p>A <code class="docutils literal notranslate"><span class="pre">padding</span></code> is not refused here but by <a class="reference internal" href="#pcapkit.protocols.internet.ipv6_route.protocol.IPv6_Route.read" title="pcapkit.protocols.internet.ipv6_route.protocol.IPv6_Route.read"><code class="xref py py-meth docutils literal notranslate"><span class="pre">read()</span></code></a>, so
+<a class="reference internal" href="../protocol.html#pcapkit.protocols.protocol.Protocol.from_fields" title="pcapkit.protocols.protocol.Protocol.from_fields"><code class="xref py py-meth docutils literal notranslate"><span class="pre">from_fields()</span></code></a> refuses
+it, unless <a class="reference internal" href="../../utilities/config.html#pcapkit.utilities.config.MIMIC" title="pcapkit.utilities.config.MIMIC"><code class="xref py py-data docutils literal notranslate"><span class="pre">MIMIC</span></code></a> accepts it, and
+a rebuild of a parse that read one round-trips.</p>
+</div>
+<div class="versionchanged">
+<p><span class="versionmodified changed">Changed in version 1.10.0: </span>Takes <code class="docutils literal notranslate"><span class="pre">padding</span></code>, and a rebuilt home address a <code class="docutils literal notranslate"><span class="pre">Hdr</span> <span class="pre">Ext</span> <span class="pre">Len</span></code>
+cut is cut back to it (<a class="extlink-issue reference external" href="https://github.com/JarryShaw/PyPCAPKit/issues/3270">#3270</a>), as is one the octets
+<a class="reference internal" href="#pcapkit.protocols.internet.ipv6_route.schema.ipv6_route_scapy_tail" title="pcapkit.protocols.internet.ipv6_route.schema.ipv6_route_scapy_tail"><code class="xref py py-func docutils literal notranslate"><span class="pre">ipv6_route_scapy_tail()</span></code></a>
+leaves the next layer cut (<a class="extlink-issue reference external" href="https://github.com/JarryShaw/PyPCAPKit/issues/3405">#3405</a>).</p>
+</div>
 </dd></dl>
 
 <dl class="py method">
@@ -1303,7 +1491,9 @@ dropping the offset silently reinterprets the field.</p>
 <li><p><strong>ip</strong> (<span class="sphinx_autodoc_typehints-type"><a class="reference external" href="https://docs.python.org/3/builtins/stdtypes.html#list" title="(in Python v3.15)"><code class="xref py py-class docutils literal notranslate"><span class="pre">list</span></code></a>[<a class="reference external" href="https://docs.python.org/3/library/ipaddress.html#ipaddress.IPv6Address" title="(in Python v3.15)"><code class="xref py py-class docutils literal notranslate"><span class="pre">IPv6Address</span></code></a> | <a class="reference external" href="https://docs.python.org/3/builtins/stdtypes.html#str" title="(in Python v3.15)"><code class="xref py py-class docutils literal notranslate"><span class="pre">str</span></code></a> | <a class="reference external" href="https://docs.python.org/3/builtins/stdtypes.html#bytes" title="(in Python v3.15)"><code class="xref py py-class docutils literal notranslate"><span class="pre">bytes</span></code></a> | <a class="reference external" href="https://docs.python.org/3/builtins/functions.html#int" title="(in Python v3.15)"><code class="xref py py-class docutils literal notranslate"><span class="pre">int</span></code></a>] | <span class="highlight sphinx_autodoc_typehints-value"><a class="reference external" href="https://docs.python.org/3/builtins/constants.html#None" title="(in Python v3.15)"><code class="xref py py-obj docutils literal notranslate"><span class="kc"><span class="pre">None</span></span></code></a></span></span>) – list of IPv6 addresses</p></li>
 <li><p><strong>reserved</strong> (<span class="sphinx_autodoc_typehints-type"><a class="reference external" href="https://docs.python.org/3/builtins/functions.html#int" title="(in Python v3.15)"><code class="xref py py-class docutils literal notranslate"><span class="pre">int</span></code></a></span>) – reserved bits after <code class="docutils literal notranslate"><span class="pre">Pad</span></code></p></li>
 <li><p><strong>padding</strong> (<span class="sphinx_autodoc_typehints-type"><a class="reference external" href="https://docs.python.org/3/builtins/stdtypes.html#bytes" title="(in Python v3.15)"><code class="xref py py-class docutils literal notranslate"><span class="pre">bytes</span></code></a></span>) – the <code class="docutils literal notranslate"><span class="pre">Pad</span></code> octets after the addresses, truncated or
-zero-filled to <code class="docutils literal notranslate"><span class="pre">Pad</span></code> octets</p></li>
+zero-filled to <code class="docutils literal notranslate"><span class="pre">Pad</span></code> octets, but for a rebuild of an odd
+<code class="docutils literal notranslate"><span class="pre">Hdr</span> <span class="pre">Ext</span> <span class="pre">Len</span></code> under <a class="reference internal" href="../../utilities/config.html#pcapkit.utilities.config.MIMIC" title="pcapkit.utilities.config.MIMIC"><code class="xref py py-data docutils literal notranslate"><span class="pre">MIMIC</span></code></a>
+set to <code class="docutils literal notranslate"><span class="pre">'scapy'</span></code>, which writes those held</p></li>
 <li><p><strong>**kwargs</strong> (<span class="sphinx_autodoc_typehints-type"><a class="reference external" href="https://docs.python.org/3/library/typing.html#typing.Any" title="(in Python v3.15)"><code class="xref py py-data docutils literal notranslate"><span class="pre">Any</span></code></a></span>) – arbitrary keyword arguments</p></li>
 </ul>
 </dd>
@@ -1322,10 +1512,275 @@ zero-filled to <code class="docutils literal notranslate"><span class="pre">Pad<
 </ul>
 </dd>
 </dl>
+<div class="versionchanged">
+<p><span class="versionmodified changed">Changed in version 1.10.0: </span>Under <span class="target" id="index-30"></span><a class="reference internal" href="../../utilities/config.html#envvar-PCAPKIT_MIMIC"><code class="xref std std-envvar docutils literal notranslate"><span class="pre">PCAPKIT_MIMIC</span></code></a> set to <code class="docutils literal notranslate"><span class="pre">'scapy'</span></code>, a rebuild of an
+odd <code class="docutils literal notranslate"><span class="pre">Hdr</span> <span class="pre">Ext</span> <span class="pre">Len</span></code> writes the <code class="docutils literal notranslate"><span class="pre">Pad</span></code> octets held (<a class="extlink-issue reference external" href="https://github.com/JarryShaw/PyPCAPKit/issues/3405">#3405</a>).</p>
+</div>
 </dd></dl>
 
 </dd></dl>
 
+<section id="mimic-mode">
+<span id="mimic-mode-ipv6-route"></span><h2>Mimic Mode<a class="headerlink" href="#mimic-mode" title="Link to this heading">¶</a></h2>
+<p>Under <span class="target" id="index-31"></span><a class="reference internal" href="../../utilities/config.html#envvar-PCAPKIT_MIMIC"><code class="xref std std-envvar docutils literal notranslate"><span class="pre">PCAPKIT_MIMIC</span></code></a>, each site below follows the engine it names,
+by the rules on <a class="reference internal" href="../../foundation/engines/index.html#mimic-mode"><span class="std std-ref">Engine Support</span></a>.</p>
+<div class="table-wrapper colwidths-given docutils container">
+<table class="docutils align-default">
+<colgroup>
+<col style="width: 26.0%" />
+<col style="width: 14.0%" />
+<col style="width: 60.0%" />
+</colgroup>
+<thead>
+<tr class="row-odd"><th class="head"><p>Site</p></th>
+<th class="head"><p>Value</p></th>
+<th class="head"><p>Behaviour</p></th>
+</tr>
+</thead>
+<tbody>
+<tr class="row-even"><td rowspan="4"><p>IPv6-Route, an odd <code class="docutils literal notranslate"><span class="pre">Hdr</span> <span class="pre">Ext</span> <span class="pre">Len</span></code>, <a class="reference internal" href="#pcapkit.protocols.internet.ipv6_route.protocol.IPv6_Route.read" title="pcapkit.protocols.internet.ipv6_route.protocol.IPv6_Route.read"><code class="xref py py-meth docutils literal notranslate"><span class="pre">IPv6_Route.read</span></code></a></p></td>
+<td><p>unset</p></td>
+<td><p>it is read by its routing type’s own rules, as <span class="target" id="index-32"></span><a class="rfc reference external" href="https://datatracker.ietf.org/doc/html/rfc8200.html#section-4.4"><strong>RFC 8200 Section 4.4</strong></a>
+gives <code class="docutils literal notranslate"><span class="pre">Hdr</span> <span class="pre">Ext</span> <span class="pre">Len</span></code> no parity</p></td>
+</tr>
+<tr class="row-odd"><td><p><code class="docutils literal notranslate"><span class="pre">wireshark</span></code></p></td>
+<td><p>as unset: <code class="docutils literal notranslate"><span class="pre">dissect_routing6_rt0</span></code> alone flags one for being odd, with
+<code class="docutils literal notranslate"><span class="pre">ei_ipv6_routing_invalid_length</span></code>, which a Source Route header’s own
+rule follows (<code class="file docutils literal notranslate"><span class="pre">dissectors/packet-ipv6.c</span></code>)</p></td>
+</tr>
+<tr class="row-even"><td><p><code class="docutils literal notranslate"><span class="pre">dpkt</span></code></p></td>
+<td><p>as unset, as <code class="docutils literal notranslate"><span class="pre">IP6RoutingHeader.unpack</span></code> reads <code class="docutils literal notranslate"><span class="pre">Hdr</span> <span class="pre">Ext</span> <span class="pre">Len</span> <span class="pre">//</span> <span class="pre">2</span></code>
+addresses of every routing type and steps over the header by its
+<code class="docutils literal notranslate"><span class="pre">Hdr</span> <span class="pre">Ext</span> <span class="pre">Len</span></code> (<code class="file docutils literal notranslate"><span class="pre">dpkt/ip6.py</span></code>)</p></td>
+</tr>
+<tr class="row-odd"><td><p><code class="docutils literal notranslate"><span class="pre">scapy</span></code></p></td>
+<td><p>it is read and built silently as Scapy 2.8.0 reads it, but for a
+Segment Routing Header: <code class="docutils literal notranslate"><span class="pre">IPv6ExtHdrRouting</span></code>’s
+<code class="docutils literal notranslate"><span class="pre">IP6ListField.getfield</span></code> reads the whole addresses of the
+<code class="docutils literal notranslate"><span class="pre">8</span> <span class="pre">*</span> <span class="pre">Hdr</span> <span class="pre">Ext</span> <span class="pre">Len</span></code> octets held and leaves the rest to the next layer,
+which <a class="reference internal" href="#pcapkit.protocols.internet.ipv6_route.protocol.IPv6_Route.length" title="pcapkit.protocols.internet.ipv6_route.protocol.IPv6_Route.length"><code class="xref py py-attr docutils literal notranslate"><span class="pre">IPv6_Route.length</span></code></a> is
+then short of: the last eight octets, or, where the capture ends before
+them, those past the whole addresses it holds. The routing type’s reader
+takes the octets before them, an RPL header losing its <code class="docutils literal notranslate"><span class="pre">Pad</span></code> octets
+first. A capture ending past <code class="docutils literal notranslate"><span class="pre">Hdr</span> <span class="pre">Ext</span> <span class="pre">Len</span></code> but before the first eight
+octets is refused whatever the routing type, a <code class="docutils literal notranslate"><span class="pre">Routing</span> <span class="pre">Type</span></code> it cuts
+reading as <code class="docutils literal notranslate"><span class="pre">0</span></code>, as the fixed fields of <code class="docutils literal notranslate"><span class="pre">IPv6ExtHdrRouting</span></code> and
+<code class="docutils literal notranslate"><span class="pre">IPv6ExtHdrSegmentRouting</span></code> fail there. Past them a Segment Routing
+Header is as unset, as <code class="docutils literal notranslate"><span class="pre">IPv6ExtHdrSegmentRouting</span></code> reads it by its own
+fields, which end with its <code class="docutils literal notranslate"><span class="pre">Hdr</span> <span class="pre">Ext</span> <span class="pre">Len</span></code> while <code class="docutils literal notranslate"><span class="pre">Last</span> <span class="pre">Entry</span></code>’s
+addresses fit in it; past that <a class="reference internal" href="../../index.html#module-pcapkit" title="pcapkit"><code class="xref py py-mod docutils literal notranslate"><span class="pre">pcapkit</span></code></a> does not follow it, as it
+has no reader of that type (<code class="file docutils literal notranslate"><span class="pre">scapy/layers/inet6.py</span></code>)</p></td>
+</tr>
+<tr class="row-even"><td rowspan="4"><p>IPv6-Route, a Source Route header, <a class="reference internal" href="#pcapkit.protocols.internet.ipv6_route.protocol.IPv6_Route._read_data_type_src" title="pcapkit.protocols.internet.ipv6_route.protocol.IPv6_Route._read_data_type_src"><code class="xref py py-meth docutils literal notranslate"><span class="pre">IPv6_Route._read_data_type_src</span></code></a></p></td>
+<td><p>unset</p></td>
+<td><p>an odd <code class="docutils literal notranslate"><span class="pre">Hdr</span> <span class="pre">Ext</span> <span class="pre">Len</span></code> (<span class="target" id="index-33"></span><a class="rfc reference external" href="https://datatracker.ietf.org/doc/html/rfc2460.html#section-4.4"><strong>RFC 2460 Section 4.4</strong></a>) warns on a parse and is
+refused on a construction, and the eight octets it declares past the
+addresses are read as <code class="docutils literal notranslate"><span class="pre">padding</span></code>, so a rebuild keeps them; it is not
+checked where the capture cut <code class="docutils literal notranslate"><span class="pre">Hdr</span> <span class="pre">Ext</span> <span class="pre">Len</span></code> or <code class="docutils literal notranslate"><span class="pre">Routing</span> <span class="pre">Type</span></code></p></td>
+</tr>
+<tr class="row-odd"><td><p><code class="docutils literal notranslate"><span class="pre">wireshark</span></code></p></td>
+<td><p>as unset, as <code class="docutils literal notranslate"><span class="pre">dissect_routing6_rt0</span></code> reads on but flags it with
+error-level expert info, <code class="docutils literal notranslate"><span class="pre">ei_ipv6_routing_invalid_length</span></code>
+(<code class="file docutils literal notranslate"><span class="pre">dissectors/packet-ipv6.c</span></code>, <a class="extlink-issue reference external" href="https://github.com/JarryShaw/PyPCAPKit/issues/3316">#3316</a>)</p></td>
+</tr>
+<tr class="row-even"><td><p><code class="docutils literal notranslate"><span class="pre">dpkt</span></code></p></td>
+<td><p>it is read and built silently, as <code class="docutils literal notranslate"><span class="pre">IP6RoutingHeader.unpack</span></code> reads
+<code class="docutils literal notranslate"><span class="pre">Hdr</span> <span class="pre">Ext</span> <span class="pre">Len</span> <span class="pre">//</span> <span class="pre">2</span></code> addresses, drops the eight octets past them and
+reads on. Its rebuild leaves them out, which <a class="reference internal" href="../../index.html#module-pcapkit" title="pcapkit"><code class="xref py py-mod docutils literal notranslate"><span class="pre">pcapkit</span></code></a> does not
+follow, as a rebuild gives the octets parsed back (<code class="file docutils literal notranslate"><span class="pre">dpkt/ip6.py</span></code>)</p></td>
+</tr>
+<tr class="row-odd"><td><p><code class="docutils literal notranslate"><span class="pre">scapy</span></code></p></td>
+<td><p>it is read and built silently, as any odd <code class="docutils literal notranslate"><span class="pre">Hdr</span> <span class="pre">Ext</span> <span class="pre">Len</span></code> is: Scapy
+2.8.0’s <code class="docutils literal notranslate"><span class="pre">IPv6ExtHdrRouting</span></code> reads <code class="docutils literal notranslate"><span class="pre">Hdr</span> <span class="pre">Ext</span> <span class="pre">Len</span> <span class="pre">//</span> <span class="pre">2</span></code> addresses and
+leaves the eight octets past them to the next layer
+(<code class="file docutils literal notranslate"><span class="pre">scapy/layers/inet6.py</span></code>)</p></td>
+</tr>
+<tr class="row-even"><td rowspan="4"><p>IPv6-Route, a Source Route header’s <code class="docutils literal notranslate"><span class="pre">Segments</span> <span class="pre">Left</span></code>,
+<a class="reference internal" href="#pcapkit.protocols.internet.ipv6_route.protocol.IPv6_Route._read_data_type_src" title="pcapkit.protocols.internet.ipv6_route.protocol.IPv6_Route._read_data_type_src"><code class="xref py py-meth docutils literal notranslate"><span class="pre">IPv6_Route._read_data_type_src</span></code></a></p></td>
+<td><p>unset</p></td>
+<td><p>one greater than <code class="docutils literal notranslate"><span class="pre">n</span></code>, <code class="docutils literal notranslate"><span class="pre">Hdr</span> <span class="pre">Ext</span> <span class="pre">Len</span></code> over <code class="docutils literal notranslate"><span class="pre">2</span></code>
+(<span class="target" id="index-34"></span><a class="rfc reference external" href="https://datatracker.ietf.org/doc/html/rfc2460.html#section-4.4"><strong>RFC 2460 Section 4.4</strong></a>), warns on a parse and is refused on a
+construction</p></td>
+</tr>
+<tr class="row-odd"><td><p><code class="docutils literal notranslate"><span class="pre">wireshark</span></code></p></td>
+<td><p>as unset, as <code class="docutils literal notranslate"><span class="pre">dissect_routing6_rt0</span></code> reads on but flags it with
+warning-level expert info, <code class="docutils literal notranslate"><span class="pre">ei_ipv6_routing_invalid_segleft</span></code>
+(<code class="file docutils literal notranslate"><span class="pre">dissectors/packet-ipv6.c</span></code>, <a class="extlink-issue reference external" href="https://github.com/JarryShaw/PyPCAPKit/issues/3316">#3316</a>)</p></td>
+</tr>
+<tr class="row-even"><td><p><code class="docutils literal notranslate"><span class="pre">dpkt</span></code></p></td>
+<td><p>it is read and built silently, as <code class="docutils literal notranslate"><span class="pre">IP6RoutingHeader</span></code> reads
+<code class="docutils literal notranslate"><span class="pre">segs_left</span></code> as a plain octet and checks it nowhere (<code class="file docutils literal notranslate"><span class="pre">dpkt/ip6.py</span></code>)</p></td>
+</tr>
+<tr class="row-odd"><td><p><code class="docutils literal notranslate"><span class="pre">scapy</span></code></p></td>
+<td><p>it is read and built silently, as <code class="docutils literal notranslate"><span class="pre">IPv6ExtHdrRouting</span></code> reads
+<code class="docutils literal notranslate"><span class="pre">segleft</span></code> as a plain <code class="docutils literal notranslate"><span class="pre">ByteField</span></code> and checks it nowhere
+(<code class="file docutils literal notranslate"><span class="pre">scapy/layers/inet6.py</span></code>)</p></td>
+</tr>
+<tr class="row-even"><td rowspan="4"><p>IPv6-Route, a Source Route header’s last address an odd
+<code class="docutils literal notranslate"><span class="pre">Hdr</span> <span class="pre">Ext</span> <span class="pre">Len</span></code> cuts, <a class="reference internal" href="#pcapkit.protocols.internet.ipv6_route.protocol.IPv6_Route.read" title="pcapkit.protocols.internet.ipv6_route.protocol.IPv6_Route.read"><code class="xref py py-meth docutils literal notranslate"><span class="pre">IPv6_Route.read</span></code></a></p></td>
+<td><p>unset</p></td>
+<td><p>its <code class="docutils literal notranslate"><span class="pre">padding</span></code> is the routing data’s short read, which the info
+records, so where segments are left <a class="reference internal" href="../misc/checksum.html#pcapkit.protocols.misc.checksum.ip_pseudo.protocol.IP_Pseudo._destination" title="pcapkit.protocols.misc.checksum.ip_pseudo.protocol.IP_Pseudo._destination"><code class="xref py py-meth docutils literal notranslate"><span class="pre">IP_Pseudo._destination</span></code></a>
+takes no final destination from the header (<span class="target" id="index-35"></span><a class="rfc reference external" href="https://datatracker.ietf.org/doc/html/rfc8200.html#section-8.1"><strong>RFC 8200 Section 8.1</strong></a>),
+nor its last whole address, and a checksum behind it has no
+pseudo-header</p></td>
+</tr>
+<tr class="row-odd"><td><p><code class="docutils literal notranslate"><span class="pre">wireshark</span></code></p></td>
+<td><p>as unset, as the odd <code class="docutils literal notranslate"><span class="pre">Hdr</span> <span class="pre">Ext</span> <span class="pre">Len</span></code> is. <code class="docutils literal notranslate"><span class="pre">dissect_routing6_rt0</span></code>
+reads <code class="docutils literal notranslate"><span class="pre">Hdr</span> <span class="pre">Ext</span> <span class="pre">Len</span> <span class="pre">/</span> <span class="pre">2</span></code> whole addresses and sets <code class="docutils literal notranslate"><span class="pre">pinfo-&gt;dst</span></code>,
+which TCP’s checksum reads, to the last of them where there is one.
+<a class="reference internal" href="../../index.html#module-pcapkit" title="pcapkit"><code class="xref py py-mod docutils literal notranslate"><span class="pre">pcapkit</span></code></a> takes that address only under <code class="docutils literal notranslate"><span class="pre">scapy</span></code>, which hands the
+eight octets past it to the next layer, and keeps
+<span class="target" id="index-36"></span><a class="rfc reference external" href="https://datatracker.ietf.org/doc/html/rfc8200.html#section-8.1"><strong>RFC 8200 Section 8.1</strong></a>’s derivation here
+(<code class="file docutils literal notranslate"><span class="pre">dissectors/packet-ipv6.c</span></code>, <code class="file docutils literal notranslate"><span class="pre">dissectors/packet-tcp.c</span></code>)</p></td>
+</tr>
+<tr class="row-even"><td><p><code class="docutils literal notranslate"><span class="pre">dpkt</span></code></p></td>
+<td><p>as unset. <code class="docutils literal notranslate"><span class="pre">IP6.__bytes__</span></code> puts the IPv6 Destination Address in the
+pseudo-header behind any Routing header, a derivation <a class="reference internal" href="../../index.html#module-pcapkit" title="pcapkit"><code class="xref py py-mod docutils literal notranslate"><span class="pre">pcapkit</span></code></a>
+follows under no value (<code class="file docutils literal notranslate"><span class="pre">dpkt/ip6.py</span></code>)</p></td>
+</tr>
+<tr class="row-odd"><td><p><code class="docutils literal notranslate"><span class="pre">scapy</span></code></p></td>
+<td><p>it is no short read, as <code class="docutils literal notranslate"><span class="pre">IPv6ExtHdrRouting</span></code> reads the whole addresses
+and leaves the eight octets past them to the next layer, so the
+pseudo-header takes the last of them, as <code class="docutils literal notranslate"><span class="pre">in6_pseudoheader</span></code> takes
+<code class="docutils literal notranslate"><span class="pre">addresses[-1]</span></code>. Under <code class="docutils literal notranslate"><span class="pre">1</span></code> there is none, and the pseudo-header
+takes no destination where <code class="docutils literal notranslate"><span class="pre">in6_pseudoheader</span></code> falls back to the IPv6
+Destination Address, a derivation <a class="reference internal" href="../../index.html#module-pcapkit" title="pcapkit"><code class="xref py py-mod docutils literal notranslate"><span class="pre">pcapkit</span></code></a> follows under no value
+(<code class="file docutils literal notranslate"><span class="pre">scapy/layers/inet6.py</span></code>)</p></td>
+</tr>
+<tr class="row-even"><td rowspan="4"><p>IPv6-Route, a Type 2 header, <a class="reference internal" href="#pcapkit.protocols.internet.ipv6_route.protocol.IPv6_Route._read_data_type_2" title="pcapkit.protocols.internet.ipv6_route.protocol.IPv6_Route._read_data_type_2"><code class="xref py py-meth docutils literal notranslate"><span class="pre">IPv6_Route._read_data_type_2</span></code></a></p></td>
+<td><p>unset</p></td>
+<td><p>a <code class="docutils literal notranslate"><span class="pre">Hdr</span> <span class="pre">Ext</span> <span class="pre">Len</span></code> other than <code class="docutils literal notranslate"><span class="pre">2</span></code> (<span class="target" id="index-37"></span><a class="rfc reference external" href="https://datatracker.ietf.org/doc/html/rfc6275.html#section-6.4.1"><strong>RFC 6275 Section 6.4.1</strong></a>) warns on
+a parse and is refused on a construction, and the header is read by it</p></td>
+</tr>
+<tr class="row-odd"><td><p><code class="docutils literal notranslate"><span class="pre">wireshark</span></code></p></td>
+<td><p>one above <code class="docutils literal notranslate"><span class="pre">2</span></code> is as unset, and one below refused, as
+<code class="docutils literal notranslate"><span class="pre">dissect_routing6_mipv6</span></code> flags it with expert info and reads the home
+address past a shorter header (<code class="file docutils literal notranslate"><span class="pre">dissectors/packet-ipv6.c</span></code>)</p></td>
+</tr>
+<tr class="row-even"><td><p><code class="docutils literal notranslate"><span class="pre">dpkt</span></code></p></td>
+<td><p>it is read and built silently, as <code class="docutils literal notranslate"><span class="pre">IP6RoutingHeader.unpack</span></code> checks no
+<code class="docutils literal notranslate"><span class="pre">Hdr</span> <span class="pre">Ext</span> <span class="pre">Len</span></code> (<code class="file docutils literal notranslate"><span class="pre">dpkt/ip6.py</span></code>)</p></td>
+</tr>
+<tr class="row-odd"><td><p><code class="docutils literal notranslate"><span class="pre">scapy</span></code></p></td>
+<td><p>it is read and built silently, as <code class="docutils literal notranslate"><span class="pre">IPv6ExtHdrRouting</span></code> reads its
+addresses whole and checks no <code class="docutils literal notranslate"><span class="pre">Hdr</span> <span class="pre">Ext</span> <span class="pre">Len</span></code>
+(<code class="file docutils literal notranslate"><span class="pre">scapy/layers/inet6.py</span></code>). An odd one leaves its last eight octets
+to the next layer, as Scapy 2.8.0 reads any odd <code class="docutils literal notranslate"><span class="pre">Hdr</span> <span class="pre">Ext</span> <span class="pre">Len</span></code>, so
+under <code class="docutils literal notranslate"><span class="pre">1</span></code>, or a capture ending before the home address does, the home
+address is a short read of no octets</p></td>
+</tr>
+<tr class="row-even"><td rowspan="4"><p>IPv6-Route, a Type 2 header’s <code class="docutils literal notranslate"><span class="pre">Segments</span> <span class="pre">Left</span></code>,
+<a class="reference internal" href="#pcapkit.protocols.internet.ipv6_route.protocol.IPv6_Route._read_data_type_2" title="pcapkit.protocols.internet.ipv6_route.protocol.IPv6_Route._read_data_type_2"><code class="xref py py-meth docutils literal notranslate"><span class="pre">IPv6_Route._read_data_type_2</span></code></a></p></td>
+<td><p>unset</p></td>
+<td><p>one other than <code class="docutils literal notranslate"><span class="pre">1</span></code> (<span class="target" id="index-38"></span><a class="rfc reference external" href="https://datatracker.ietf.org/doc/html/rfc6275.html#section-6.4.1"><strong>RFC 6275 Section 6.4.1</strong></a>) warns on a parse and is
+refused on a construction</p></td>
+</tr>
+<tr class="row-odd"><td><p><code class="docutils literal notranslate"><span class="pre">wireshark</span></code></p></td>
+<td><p>as unset, as <code class="docutils literal notranslate"><span class="pre">dissect_routing6_mipv6</span></code> reads on but flags it with
+warning-level expert info, <code class="docutils literal notranslate"><span class="pre">ei_ipv6_routing_invalid_segleft</span></code>, so it is
+warned of on a parse and refused on a construction
+(<code class="file docutils literal notranslate"><span class="pre">dissectors/packet-ipv6.c</span></code>, <a class="extlink-issue reference external" href="https://github.com/JarryShaw/PyPCAPKit/issues/3316">#3316</a>)</p></td>
+</tr>
+<tr class="row-even"><td><p><code class="docutils literal notranslate"><span class="pre">dpkt</span></code></p></td>
+<td><p>it is read and built silently, as <code class="docutils literal notranslate"><span class="pre">IP6RoutingHeader</span></code> reads
+<code class="docutils literal notranslate"><span class="pre">segs_left</span></code> as a plain octet and checks it nowhere (<code class="file docutils literal notranslate"><span class="pre">dpkt/ip6.py</span></code>)</p></td>
+</tr>
+<tr class="row-odd"><td><p><code class="docutils literal notranslate"><span class="pre">scapy</span></code></p></td>
+<td><p>it is read and built silently, as <code class="docutils literal notranslate"><span class="pre">IPv6ExtHdrRouting</span></code> reads
+<code class="docutils literal notranslate"><span class="pre">segleft</span></code> as a plain <code class="docutils literal notranslate"><span class="pre">ByteField</span></code> and checks it nowhere
+(<code class="file docutils literal notranslate"><span class="pre">scapy/layers/inet6.py</span></code>)</p></td>
+</tr>
+<tr class="row-even"><td rowspan="4"><p>IPv6-Route, a Type 2 home address its <code class="docutils literal notranslate"><span class="pre">Hdr</span> <span class="pre">Ext</span> <span class="pre">Len</span></code> cuts,
+<a class="reference internal" href="#pcapkit.protocols.internet.ipv6_route.protocol.IPv6_Route.read" title="pcapkit.protocols.internet.ipv6_route.protocol.IPv6_Route.read"><code class="xref py py-meth docutils literal notranslate"><span class="pre">IPv6_Route.read</span></code></a></p></td>
+<td><p>unset</p></td>
+<td><p>it is the routing data’s short read, which the info records, so where
+segments are left <a class="reference internal" href="../misc/checksum.html#pcapkit.protocols.misc.checksum.ip_pseudo.protocol.IP_Pseudo._destination" title="pcapkit.protocols.misc.checksum.ip_pseudo.protocol.IP_Pseudo._destination"><code class="xref py py-meth docutils literal notranslate"><span class="pre">IP_Pseudo._destination</span></code></a>
+takes no final destination from it (<span class="target" id="index-39"></span><a class="rfc reference external" href="https://datatracker.ietf.org/doc/html/rfc8200.html#section-8.1"><strong>RFC 8200 Section 8.1</strong></a>) and a
+checksum behind it has no pseudo-header</p></td>
+</tr>
+<tr class="row-odd"><td><p><code class="docutils literal notranslate"><span class="pre">wireshark</span></code></p></td>
+<td><p>the header is refused, as for a Type 2 header above, so the
+pseudo-header takes no destination from it either:
+<code class="docutils literal notranslate"><span class="pre">dissect_routing6_mipv6</span></code> throws reading the home address past the
+octets <code class="docutils literal notranslate"><span class="pre">Hdr</span> <span class="pre">Ext</span> <span class="pre">Len</span></code> gives it, before it sets <code class="docutils literal notranslate"><span class="pre">pinfo-&gt;dst</span></code>, which
+TCP’s checksum reads, to that address (<code class="file docutils literal notranslate"><span class="pre">dissectors/packet-ipv6.c</span></code>,
+<code class="file docutils literal notranslate"><span class="pre">dissectors/packet-tcp.c</span></code>)</p></td>
+</tr>
+<tr class="row-even"><td><p><code class="docutils literal notranslate"><span class="pre">dpkt</span></code></p></td>
+<td><p>as unset. <code class="docutils literal notranslate"><span class="pre">IP6.__bytes__</span></code> puts the IPv6 Destination Address in the
+pseudo-header behind any Routing header, a derivation <a class="reference internal" href="../../index.html#module-pcapkit" title="pcapkit"><code class="xref py py-mod docutils literal notranslate"><span class="pre">pcapkit</span></code></a>
+follows under no value, keeping <span class="target" id="index-40"></span><a class="rfc reference external" href="https://datatracker.ietf.org/doc/html/rfc8200.html#section-8.1"><strong>RFC 8200 Section 8.1</strong></a>’s, so it does
+not here either (<code class="file docutils literal notranslate"><span class="pre">dpkt/ip6.py</span></code>)</p></td>
+</tr>
+<tr class="row-odd"><td><p><code class="docutils literal notranslate"><span class="pre">scapy</span></code></p></td>
+<td><p>as unset. <code class="docutils literal notranslate"><span class="pre">in6_pseudoheader</span></code> falls back to the IPv6 Destination
+Address where <code class="docutils literal notranslate"><span class="pre">addresses</span></code> is empty, as under <code class="docutils literal notranslate"><span class="pre">0</span></code> and <code class="docutils literal notranslate"><span class="pre">1</span></code> it is,
+and otherwise takes the last 16 octets it holds, those of compressed RPL
+addresses included. <a class="reference internal" href="../../index.html#module-pcapkit" title="pcapkit"><code class="xref py py-mod docutils literal notranslate"><span class="pre">pcapkit</span></code></a> follows that derivation under no
+value, keeping <span class="target" id="index-41"></span><a class="rfc reference external" href="https://datatracker.ietf.org/doc/html/rfc8200.html#section-8.1"><strong>RFC 8200 Section 8.1</strong></a>’s, so it does not here either
+(<code class="file docutils literal notranslate"><span class="pre">scapy/layers/inet6.py</span></code>)</p></td>
+</tr>
+<tr class="row-even"><td rowspan="4"><p>IPv6-Route, an RPL header, <a class="reference internal" href="#pcapkit.protocols.internet.ipv6_route.protocol.IPv6_Route._read_data_type_rpl" title="pcapkit.protocols.internet.ipv6_route.protocol.IPv6_Route._read_data_type_rpl"><code class="xref py py-meth docutils literal notranslate"><span class="pre">IPv6_Route._read_data_type_rpl</span></code></a></p></td>
+<td><p>unset</p></td>
+<td><p>a <code class="docutils literal notranslate"><span class="pre">Hdr</span> <span class="pre">Ext</span> <span class="pre">Len</span></code>, <code class="docutils literal notranslate"><span class="pre">Pad</span></code>, <code class="docutils literal notranslate"><span class="pre">CmprI</span></code> and <code class="docutils literal notranslate"><span class="pre">CmprE</span></code> giving no whole
+number of addresses, at least one (<span class="target" id="index-42"></span><a class="rfc reference external" href="https://datatracker.ietf.org/doc/html/rfc6554.html#section-4.2"><strong>RFC 6554 Section 4.2</strong></a>), warn on a
+parse and on a construction, as the RFC refuses none, but not where the
+capture cut <code class="docutils literal notranslate"><span class="pre">CmprI</span></code>, <code class="docutils literal notranslate"><span class="pre">CmprE</span></code> or <code class="docutils literal notranslate"><span class="pre">Pad</span></code>; a <code class="docutils literal notranslate"><span class="pre">Pad</span></code> other
+than <code class="docutils literal notranslate"><span class="pre">0</span></code> where <code class="docutils literal notranslate"><span class="pre">CmprI</span></code> and <code class="docutils literal notranslate"><span class="pre">CmprE</span></code> are both <code class="docutils literal notranslate"><span class="pre">0</span></code>
+(<span class="target" id="index-43"></span><a class="rfc reference external" href="https://datatracker.ietf.org/doc/html/rfc6554.html#section-3"><strong>RFC 6554 Section 3</strong></a>) warns on a parse and is refused on a
+construction</p></td>
+</tr>
+<tr class="row-odd"><td><p><code class="docutils literal notranslate"><span class="pre">wireshark</span></code></p></td>
+<td><p>they are read and built silently, as <code class="docutils literal notranslate"><span class="pre">dissect_routing6_rpl</span></code> truncates
+the count, and reads no address under a <code class="docutils literal notranslate"><span class="pre">Hdr</span> <span class="pre">Ext</span> <span class="pre">Len</span></code> of <code class="docutils literal notranslate"><span class="pre">0</span></code>;
+otherwise a count the truncation leaves below <code class="docutils literal notranslate"><span class="pre">0</span></code> is as unset, and one
+of <code class="docutils literal notranslate"><span class="pre">1</span></code> whose <code class="docutils literal notranslate"><span class="pre">Addresses[n]</span></code> overruns the header is refused. Such a
+<code class="docutils literal notranslate"><span class="pre">Pad</span></code> is as unset, as <code class="docutils literal notranslate"><span class="pre">dissect_routing6_rpl</span></code> flags it
+<code class="docutils literal notranslate"><span class="pre">ei_ipv6_routing_rpl_cmpri_cmpre_pad</span></code> (<a class="extlink-issue reference external" href="https://github.com/JarryShaw/PyPCAPKit/issues/3316">#3316</a>), and so is a
+header whose <code class="docutils literal notranslate"><span class="pre">CmprI</span></code>, <code class="docutils literal notranslate"><span class="pre">CmprE</span></code> or <code class="docutils literal notranslate"><span class="pre">Pad</span></code> the capture cut, as it
+stops at the cut before it counts (<code class="file docutils literal notranslate"><span class="pre">dissectors/packet-ipv6.c</span></code>)</p></td>
+</tr>
+<tr class="row-even"><td><p><code class="docutils literal notranslate"><span class="pre">dpkt</span></code></p></td>
+<td><p>they are read and built silently, as <code class="docutils literal notranslate"><span class="pre">IP6RoutingHeader.unpack</span></code> checks
+no <code class="docutils literal notranslate"><span class="pre">Hdr</span> <span class="pre">Ext</span> <span class="pre">Len</span></code> and reads the <code class="docutils literal notranslate"><span class="pre">CmprI</span></code>, <code class="docutils literal notranslate"><span class="pre">CmprE</span></code> and <code class="docutils literal notranslate"><span class="pre">Pad</span></code> word
+as reserved bits (<code class="file docutils literal notranslate"><span class="pre">dpkt/ip6.py</span></code>)</p></td>
+</tr>
+<tr class="row-odd"><td><p><code class="docutils literal notranslate"><span class="pre">scapy</span></code></p></td>
+<td><p>they are read and built silently, as Scapy has no RPL class and
+<code class="docutils literal notranslate"><span class="pre">IPv6ExtHdrRouting</span></code> reads the <code class="docutils literal notranslate"><span class="pre">CmprI</span></code>, <code class="docutils literal notranslate"><span class="pre">CmprE</span></code> and <code class="docutils literal notranslate"><span class="pre">Pad</span></code> word as
+its <code class="docutils literal notranslate"><span class="pre">reserved</span></code> field (<code class="file docutils literal notranslate"><span class="pre">scapy/layers/inet6.py</span></code>). An odd
+<code class="docutils literal notranslate"><span class="pre">Hdr</span> <span class="pre">Ext</span> <span class="pre">Len</span></code> leaves the header’s last eight octets, or more where the
+capture cuts it, to the next layer, as Scapy 2.8.0 reads any, so <code class="docutils literal notranslate"><span class="pre">Pad</span></code>
+loses its octets first, and the addresses keep the offsets
+<code class="docutils literal notranslate"><span class="pre">Hdr</span> <span class="pre">Ext</span> <span class="pre">Len</span></code> gives them</p></td>
+</tr>
+<tr class="row-even"><td rowspan="4"><p>IPv6-Route, an RPL header’s <code class="docutils literal notranslate"><span class="pre">Segments</span> <span class="pre">Left</span></code>,
+<a class="reference internal" href="#pcapkit.protocols.internet.ipv6_route.protocol.IPv6_Route._read_data_type_rpl" title="pcapkit.protocols.internet.ipv6_route.protocol.IPv6_Route._read_data_type_rpl"><code class="xref py py-meth docutils literal notranslate"><span class="pre">IPv6_Route._read_data_type_rpl</span></code></a></p></td>
+<td><p>unset</p></td>
+<td><p>one greater than <code class="docutils literal notranslate"><span class="pre">n</span></code> (<span class="target" id="index-44"></span><a class="rfc reference external" href="https://datatracker.ietf.org/doc/html/rfc6554.html#section-4.2"><strong>RFC 6554 Section 4.2</strong></a>) warns on a parse and is
+refused on a construction, after the address count is checked; an
+<code class="docutils literal notranslate"><span class="pre">n</span></code> that is not whole is exceeded where its floor is, and one whose
+<code class="docutils literal notranslate"><span class="pre">CmprI</span></code>, <code class="docutils literal notranslate"><span class="pre">CmprE</span></code> or <code class="docutils literal notranslate"><span class="pre">Pad</span></code> the capture cut is not checked</p></td>
+</tr>
+<tr class="row-odd"><td><p><code class="docutils literal notranslate"><span class="pre">wireshark</span></code></p></td>
+<td><p>as unset where <code class="docutils literal notranslate"><span class="pre">dissect_routing6_rpl</span></code> flags it with warning-level
+expert info, <code class="docutils literal notranslate"><span class="pre">ei_ipv6_routing_invalid_segleft</span></code>: against the count it
+truncates toward zero, <code class="docutils literal notranslate"><span class="pre">0</span></code> under a <code class="docutils literal notranslate"><span class="pre">Hdr</span> <span class="pre">Ext</span> <span class="pre">Len</span></code> of <code class="docutils literal notranslate"><span class="pre">0</span></code>, but not
+against one below <code class="docutils literal notranslate"><span class="pre">0</span></code>, which it flags as
+<code class="docutils literal notranslate"><span class="pre">ei_ipv6_routing_rpl_addr_count_ge0</span></code> instead; elsewhere it is read and
+built silently (<code class="file docutils literal notranslate"><span class="pre">dissectors/packet-ipv6.c</span></code>, <a class="extlink-issue reference external" href="https://github.com/JarryShaw/PyPCAPKit/issues/3316">#3316</a>)</p></td>
+</tr>
+<tr class="row-even"><td><p><code class="docutils literal notranslate"><span class="pre">dpkt</span></code></p></td>
+<td><p>as for a Source Route header’s</p></td>
+</tr>
+<tr class="row-odd"><td><p><code class="docutils literal notranslate"><span class="pre">scapy</span></code></p></td>
+<td><p>as for a Source Route header’s</p></td>
+</tr>
+</tbody>
+</table>
+</div>
+</section>
 <section id="module-pcapkit.protocols.internet.ipv6_route.schema">
 <span id="header-schemas"></span><h2>Header Schemas<a class="headerlink" href="#module-pcapkit.protocols.internet.ipv6_route.schema" title="Link to this heading">¶</a></h2>
 <div class="versionremoved">
@@ -1397,9 +1852,13 @@ here (<a class="extlink-issue reference external" href="https://github.com/Jarry
 
 <dl class="py class">
 <dt class="sig sig-object py" id="pcapkit.protocols.internet.ipv6_route.schema.SourceRoute">
-<span class="property"><span class="k"><span class="pre">class</span></span><span class="w"> </span></span><span class="sig-prename descclassname"><span class="pre">pcapkit.protocols.internet.ipv6_route.schema.</span></span><span class="sig-name descname"><span class="pre">SourceRoute</span></span><span class="sig-paren">(</span><em class="sig-param"><span class="n"><span class="pre">reserved</span></span><span class="o"><span class="pre">=</span></span><span class="default_value"><span class="pre">NO_VALUE</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">ip</span></span><span class="o"><span class="pre">=</span></span><span class="default_value"><span class="pre">NO_VALUE</span></span></em>, <em class="sig-param"><span class="keyword-only-separator o"><abbr title="Keyword-only parameters separator (PEP 3102)"><span class="pre">*</span></abbr></span></em>, <em class="sig-param"><span class="n"><span class="pre">__packet__</span></span><span class="o"><span class="pre">=</span></span><span class="default_value"><span class="pre">None</span></span></em>, <em class="sig-param"><span class="o"><span class="pre">**</span></span><span class="n"><span class="pre">kwargs</span></span></em><span class="sig-paren">)</span><a class="reference internal" href="../../../_modules/pcapkit/protocols/internet/ipv6_route/schema.html#SourceRoute"><span class="viewcode-link"><span class="pre">[source]</span></span></a><a class="headerlink" href="#pcapkit.protocols.internet.ipv6_route.schema.SourceRoute" title="Link to this definition">¶</a></dt>
+<span class="property"><span class="k"><span class="pre">class</span></span><span class="w"> </span></span><span class="sig-prename descclassname"><span class="pre">pcapkit.protocols.internet.ipv6_route.schema.</span></span><span class="sig-name descname"><span class="pre">SourceRoute</span></span><span class="sig-paren">(</span><em class="sig-param"><span class="n"><span class="pre">reserved</span></span><span class="o"><span class="pre">=</span></span><span class="default_value"><span class="pre">NO_VALUE</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">ip</span></span><span class="o"><span class="pre">=</span></span><span class="default_value"><span class="pre">NO_VALUE</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">padding</span></span><span class="o"><span class="pre">=</span></span><span class="default_value"><span class="pre">NO_VALUE</span></span></em>, <em class="sig-param"><span class="keyword-only-separator o"><abbr title="Keyword-only parameters separator (PEP 3102)"><span class="pre">*</span></abbr></span></em>, <em class="sig-param"><span class="n"><span class="pre">__packet__</span></span><span class="o"><span class="pre">=</span></span><span class="default_value"><span class="pre">None</span></span></em>, <em class="sig-param"><span class="o"><span class="pre">**</span></span><span class="n"><span class="pre">kwargs</span></span></em><span class="sig-paren">)</span><a class="reference internal" href="../../../_modules/pcapkit/protocols/internet/ipv6_route/schema.html#SourceRoute"><span class="viewcode-link"><span class="pre">[source]</span></span></a><a class="headerlink" href="#pcapkit.protocols.internet.ipv6_route.schema.SourceRoute" title="Link to this definition">¶</a></dt>
 <dd><p>Bases: <a class="reference internal" href="#pcapkit.protocols.internet.ipv6_route.schema.RoutingType" title="pcapkit.protocols.internet.ipv6_route.schema.RoutingType"><code class="xref py py-class docutils literal notranslate"><span class="pre">RoutingType</span></code></a></p>
 <p>Header schema for IPv6-Route source route routing data.</p>
+<div class="versionchanged">
+<p><span class="versionmodified changed">Changed in version 1.10.0: </span>New field <a class="reference internal" href="#pcapkit.protocols.internet.ipv6_route.schema.SourceRoute.padding" title="pcapkit.protocols.internet.ipv6_route.schema.SourceRoute.padding"><code class="xref py py-attr docutils literal notranslate"><span class="pre">padding</span></code></a> (<a class="extlink-issue reference external" href="https://github.com/JarryShaw/PyPCAPKit/issues/3380">#3380</a>), an address wide where
+<code class="docutils literal notranslate"><span class="pre">Hdr</span> <span class="pre">Ext</span> <span class="pre">Len</span></code> cuts one (<a class="extlink-issue reference external" href="https://github.com/JarryShaw/PyPCAPKit/issues/3439">#3439</a>).</p>
+</div>
 <dl class="py attribute">
 <dt class="sig sig-object py" id="pcapkit.protocols.internet.ipv6_route.schema.SourceRoute.reserved">
 <span class="sig-name descname"><span class="pre">reserved</span></span><span class="property"><span class="p"><span class="pre">:</span></span><span class="w"> </span><a class="reference external" href="https://docs.python.org/3/builtins/stdtypes.html#bytes" title="(in Python v3.15)"><span class="pre">bytes</span></a></span><span class="property"><span class="w"> </span><span class="p"><span class="pre">=</span></span><span class="w"> </span><span class="pre">&lt;PaddingField</span> <span class="pre">reserved&gt;</span></span><a class="headerlink" href="#pcapkit.protocols.internet.ipv6_route.schema.SourceRoute.reserved" title="Link to this definition">¶</a></dt>
@@ -1409,16 +1868,30 @@ here (<a class="extlink-issue reference external" href="https://github.com/Jarry
 <dl class="py attribute">
 <dt class="sig sig-object py" id="pcapkit.protocols.internet.ipv6_route.schema.SourceRoute.ip">
 <span class="sig-name descname"><span class="pre">ip</span></span><span class="property"><span class="p"><span class="pre">:</span></span><span class="w"> </span><a class="reference external" href="https://docs.python.org/3/builtins/stdtypes.html#list" title="(in Python v3.15)"><span class="pre">list</span></a><span class="p"><span class="pre">[</span></span><a class="reference external" href="https://docs.python.org/3/library/ipaddress.html#ipaddress.IPv6Address" title="(in Python v3.15)"><span class="pre">IPv6Address</span></a><span class="p"><span class="pre">]</span></span></span><span class="property"><span class="w"> </span><span class="p"><span class="pre">=</span></span><span class="w"> </span><span class="pre">&lt;ListField</span> <span class="pre">ip&gt;</span></span><a class="headerlink" href="#pcapkit.protocols.internet.ipv6_route.schema.SourceRoute.ip" title="Link to this definition">¶</a></dt>
-<dd><p>Addresses.</p>
+<dd><p>Addresses. <code class="docutils literal notranslate"><span class="pre">Hdr</span> <span class="pre">Ext</span> <span class="pre">Len</span></code> is twice their number (<span class="target" id="index-45"></span><a class="rfc reference external" href="https://datatracker.ietf.org/doc/html/rfc2460.html#section-4.4"><strong>RFC 2460 Section 4.4</strong></a>,
+the only text giving the Type 0 layout: <span class="target" id="index-46"></span><a class="rfc reference external" href="https://datatracker.ietf.org/doc/html/rfc8200.html"><strong>RFC 8200</strong></a> obsoletes it, and
+<span class="target" id="index-47"></span><a class="rfc reference external" href="https://datatracker.ietf.org/doc/html/rfc5095.html"><strong>RFC 5095</strong></a> deprecates Type 0), so an odd one leaves eight octets past
+them, which are <a class="reference internal" href="#pcapkit.protocols.internet.ipv6_route.schema.SourceRoute.padding" title="pcapkit.protocols.internet.ipv6_route.schema.SourceRoute.padding"><code class="xref py py-attr docutils literal notranslate"><span class="pre">padding</span></code></a>.</p>
+</dd></dl>
+
+<dl class="py attribute">
+<dt class="sig sig-object py" id="pcapkit.protocols.internet.ipv6_route.schema.SourceRoute.padding">
+<span class="sig-name descname"><span class="pre">padding</span></span><span class="property"><span class="p"><span class="pre">:</span></span><span class="w"> </span><a class="reference external" href="https://docs.python.org/3/builtins/stdtypes.html#bytes" title="(in Python v3.15)"><span class="pre">bytes</span></a></span><span class="property"><span class="w"> </span><span class="p"><span class="pre">=</span></span><span class="w"> </span><span class="pre">&lt;PayloadField</span> <span class="pre">padding&gt;</span></span><a class="headerlink" href="#pcapkit.protocols.internet.ipv6_route.schema.SourceRoute.padding" title="Link to this definition">¶</a></dt>
+<dd><p>Octets <code class="docutils literal notranslate"><span class="pre">Hdr</span> <span class="pre">Ext</span> <span class="pre">Len</span></code> declares past the addresses, which
+<span class="target" id="index-48"></span><a class="rfc reference external" href="https://datatracker.ietf.org/doc/html/rfc2460.html#section-4.4"><strong>RFC 2460 Section 4.4</strong></a> fixes at none: part of one more address, so the
+field is an address wide and the header cutting it is its short read.</p>
 </dd></dl>
 
 </dd></dl>
 
 <dl class="py class">
 <dt class="sig sig-object py" id="pcapkit.protocols.internet.ipv6_route.schema.Type2">
-<span class="property"><span class="k"><span class="pre">class</span></span><span class="w"> </span></span><span class="sig-prename descclassname"><span class="pre">pcapkit.protocols.internet.ipv6_route.schema.</span></span><span class="sig-name descname"><span class="pre">Type2</span></span><span class="sig-paren">(</span><em class="sig-param"><span class="n"><span class="pre">reserved</span></span><span class="o"><span class="pre">=</span></span><span class="default_value"><span class="pre">NO_VALUE</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">ip</span></span><span class="o"><span class="pre">=</span></span><span class="default_value"><span class="pre">NO_VALUE</span></span></em>, <em class="sig-param"><span class="keyword-only-separator o"><abbr title="Keyword-only parameters separator (PEP 3102)"><span class="pre">*</span></abbr></span></em>, <em class="sig-param"><span class="n"><span class="pre">__packet__</span></span><span class="o"><span class="pre">=</span></span><span class="default_value"><span class="pre">None</span></span></em>, <em class="sig-param"><span class="o"><span class="pre">**</span></span><span class="n"><span class="pre">kwargs</span></span></em><span class="sig-paren">)</span><a class="reference internal" href="../../../_modules/pcapkit/protocols/internet/ipv6_route/schema.html#Type2"><span class="viewcode-link"><span class="pre">[source]</span></span></a><a class="headerlink" href="#pcapkit.protocols.internet.ipv6_route.schema.Type2" title="Link to this definition">¶</a></dt>
+<span class="property"><span class="k"><span class="pre">class</span></span><span class="w"> </span></span><span class="sig-prename descclassname"><span class="pre">pcapkit.protocols.internet.ipv6_route.schema.</span></span><span class="sig-name descname"><span class="pre">Type2</span></span><span class="sig-paren">(</span><em class="sig-param"><span class="n"><span class="pre">reserved</span></span><span class="o"><span class="pre">=</span></span><span class="default_value"><span class="pre">NO_VALUE</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">ip</span></span><span class="o"><span class="pre">=</span></span><span class="default_value"><span class="pre">NO_VALUE</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">padding</span></span><span class="o"><span class="pre">=</span></span><span class="default_value"><span class="pre">NO_VALUE</span></span></em>, <em class="sig-param"><span class="keyword-only-separator o"><abbr title="Keyword-only parameters separator (PEP 3102)"><span class="pre">*</span></abbr></span></em>, <em class="sig-param"><span class="n"><span class="pre">__packet__</span></span><span class="o"><span class="pre">=</span></span><span class="default_value"><span class="pre">None</span></span></em>, <em class="sig-param"><span class="o"><span class="pre">**</span></span><span class="n"><span class="pre">kwargs</span></span></em><span class="sig-paren">)</span><a class="reference internal" href="../../../_modules/pcapkit/protocols/internet/ipv6_route/schema.html#Type2"><span class="viewcode-link"><span class="pre">[source]</span></span></a><a class="headerlink" href="#pcapkit.protocols.internet.ipv6_route.schema.Type2" title="Link to this definition">¶</a></dt>
 <dd><p>Bases: <a class="reference internal" href="#pcapkit.protocols.internet.ipv6_route.schema.RoutingType" title="pcapkit.protocols.internet.ipv6_route.schema.RoutingType"><code class="xref py py-class docutils literal notranslate"><span class="pre">RoutingType</span></code></a></p>
 <p>Header schema for IPv6-Route type 2 routing data.</p>
+<div class="versionchanged">
+<p><span class="versionmodified changed">Changed in version 1.10.0: </span>New field <a class="reference internal" href="#pcapkit.protocols.internet.ipv6_route.schema.Type2.padding" title="pcapkit.protocols.internet.ipv6_route.schema.Type2.padding"><code class="xref py py-attr docutils literal notranslate"><span class="pre">padding</span></code></a> (<a class="extlink-issue reference external" href="https://github.com/JarryShaw/PyPCAPKit/issues/3270">#3270</a>).</p>
+</div>
 <dl class="py attribute">
 <dt class="sig sig-object py" id="pcapkit.protocols.internet.ipv6_route.schema.Type2.reserved">
 <span class="sig-name descname"><span class="pre">reserved</span></span><span class="property"><span class="p"><span class="pre">:</span></span><span class="w"> </span><a class="reference external" href="https://docs.python.org/3/builtins/stdtypes.html#bytes" title="(in Python v3.15)"><span class="pre">bytes</span></a></span><span class="property"><span class="w"> </span><span class="p"><span class="pre">=</span></span><span class="w"> </span><span class="pre">&lt;PaddingField</span> <span class="pre">reserved&gt;</span></span><a class="headerlink" href="#pcapkit.protocols.internet.ipv6_route.schema.Type2.reserved" title="Link to this definition">¶</a></dt>
@@ -1429,6 +1902,13 @@ here (<a class="extlink-issue reference external" href="https://github.com/Jarry
 <dt class="sig sig-object py" id="pcapkit.protocols.internet.ipv6_route.schema.Type2.ip">
 <span class="sig-name descname"><span class="pre">ip</span></span><span class="property"><span class="p"><span class="pre">:</span></span><span class="w"> </span><a class="reference external" href="https://docs.python.org/3/library/ipaddress.html#ipaddress.IPv6Address" title="(in Python v3.15)"><span class="pre">IPv6Address</span></a></span><span class="property"><span class="w"> </span><span class="p"><span class="pre">=</span></span><span class="w"> </span><span class="pre">&lt;IPv6AddressField</span> <span class="pre">ip&gt;</span></span><a class="headerlink" href="#pcapkit.protocols.internet.ipv6_route.schema.Type2.ip" title="Link to this definition">¶</a></dt>
 <dd><p>Home address.</p>
+</dd></dl>
+
+<dl class="py attribute">
+<dt class="sig sig-object py" id="pcapkit.protocols.internet.ipv6_route.schema.Type2.padding">
+<span class="sig-name descname"><span class="pre">padding</span></span><span class="property"><span class="p"><span class="pre">:</span></span><span class="w"> </span><a class="reference external" href="https://docs.python.org/3/builtins/stdtypes.html#bytes" title="(in Python v3.15)"><span class="pre">bytes</span></a></span><span class="property"><span class="w"> </span><span class="p"><span class="pre">=</span></span><span class="w"> </span><span class="pre">&lt;PayloadField</span> <span class="pre">padding&gt;</span></span><a class="headerlink" href="#pcapkit.protocols.internet.ipv6_route.schema.Type2.padding" title="Link to this definition">¶</a></dt>
+<dd><p>Octets <code class="docutils literal notranslate"><span class="pre">Hdr</span> <span class="pre">Ext</span> <span class="pre">Len</span></code> declares past the home address, which
+<span class="target" id="index-49"></span><a class="rfc reference external" href="https://datatracker.ietf.org/doc/html/rfc6275.html#section-6.4.1"><strong>RFC 6275 Section 6.4.1</strong></a> fixes at none.</p>
 </dd></dl>
 
 </dd></dl>
@@ -1446,7 +1926,7 @@ here (<a class="extlink-issue reference external" href="https://github.com/Jarry
 <dt class="sig sig-object py" id="pcapkit.protocols.internet.ipv6_route.schema.RPL.cmpr">
 <span class="sig-name descname"><span class="pre">cmpr</span></span><span class="property"><span class="p"><span class="pre">:</span></span><span class="w"> </span><a class="reference internal" href="#pcapkit.protocols.internet.ipv6_route.schema.CmprInfo" title="pcapkit.protocols.internet.ipv6_route.schema.CmprInfo"><span class="pre">CmprInfo</span></a></span><span class="property"><span class="w"> </span><span class="p"><span class="pre">=</span></span><span class="w"> </span><span class="pre">&lt;BitField</span> <span class="pre">cmpr&gt;</span></span><a class="headerlink" href="#pcapkit.protocols.internet.ipv6_route.schema.RPL.cmpr" title="Link to this definition">¶</a></dt>
 <dd><p>CmprI and CmprE – two 4-bit counts sharing one octet.</p>
-<p>NOTE: <span class="target" id="index-10"></span><a class="rfc reference external" href="https://datatracker.ietf.org/doc/html/rfc6554.html#section-3"><strong>RFC 6554 Section 3</strong></a> gives each as a <em>“4-bit unsigned integer”</em>,
+<p>NOTE: <span class="target" id="index-50"></span><a class="rfc reference external" href="https://datatracker.ietf.org/doc/html/rfc6554.html#section-3"><strong>RFC 6554 Section 3</strong></a> gives each as a <em>“4-bit unsigned integer”</em>,
 the high and low nibble of one octet. With <a class="reference internal" href="#pcapkit.protocols.internet.ipv6_route.schema.RPL.pad" title="pcapkit.protocols.internet.ipv6_route.schema.RPL.pad"><code class="xref py py-attr docutils literal notranslate"><span class="pre">pad</span></code></a> – <code class="docutils literal notranslate"><span class="pre">Pad</span></code> (4 bits)
 and <code class="docutils literal notranslate"><span class="pre">Reserved</span></code> (20 bits) – they form the 32-bit word that section
 draws; the split falls on the octet boundary between <code class="docutils literal notranslate"><span class="pre">CmprE</span></code> and <code class="docutils literal notranslate"><span class="pre">Pad</span></code>.</p>
@@ -1467,13 +1947,26 @@ draws; the split falls on the octet boundary between <code class="docutils liter
 <dl class="py attribute">
 <dt class="sig sig-object py" id="pcapkit.protocols.internet.ipv6_route.schema.RPL.padding">
 <span class="sig-name descname"><span class="pre">padding</span></span><span class="property"><span class="p"><span class="pre">:</span></span><span class="w"> </span><a class="reference external" href="https://docs.python.org/3/builtins/stdtypes.html#bytes" title="(in Python v3.15)"><span class="pre">bytes</span></a></span><span class="property"><span class="w"> </span><span class="p"><span class="pre">=</span></span><span class="w"> </span><span class="pre">&lt;PaddingField</span> <span class="pre">padding&gt;</span></span><a class="headerlink" href="#pcapkit.protocols.internet.ipv6_route.schema.RPL.padding" title="Link to this definition">¶</a></dt>
-<dd><p>Padding.</p>
+<dd><p>Padding, short of the octets
+<a class="reference internal" href="#pcapkit.protocols.internet.ipv6_route.schema.ipv6_route_scapy_tail" title="pcapkit.protocols.internet.ipv6_route.schema.ipv6_route_scapy_tail"><code class="xref py py-func docutils literal notranslate"><span class="pre">ipv6_route_scapy_tail()</span></code></a>
+leaves the next layer.</p>
 </dd></dl>
 
 <dl class="py method">
 <dt class="sig sig-object py" id="pcapkit.protocols.internet.ipv6_route.schema.RPL.pre_unpack">
 <span class="property"><span class="k"><span class="pre">classmethod</span></span><span class="w"> </span></span><span class="sig-name descname"><span class="pre">pre_unpack</span></span><span class="sig-paren">(</span><em class="sig-param"><span class="n"><span class="pre">packet</span></span></em><span class="sig-paren">)</span><a class="reference internal" href="../../../_modules/pcapkit/protocols/internet/ipv6_route/schema.html#RPL.pre_unpack"><span class="viewcode-link"><span class="pre">[source]</span></span></a><a class="headerlink" href="#pcapkit.protocols.internet.ipv6_route.schema.RPL.pre_unpack" title="Link to this definition">¶</a></dt>
 <dd><p>Prepare <code class="docutils literal notranslate"><span class="pre">packet</span></code> data for unpacking process.</p>
+<dl class="field-list simple">
+<dt class="field-odd">Parameters<span class="colon">:</span></dt>
+<dd class="field-odd"><p><strong>packet</strong> (<span class="sphinx_autodoc_typehints-type"><a class="reference external" href="https://docs.python.org/3/builtins/stdtypes.html#dict" title="(in Python v3.15)"><code class="xref py py-class docutils literal notranslate"><span class="pre">dict</span></code></a>[<a class="reference external" href="https://docs.python.org/3/builtins/stdtypes.html#str" title="(in Python v3.15)"><code class="xref py py-class docutils literal notranslate"><span class="pre">str</span></code></a>, <a class="reference external" href="https://docs.python.org/3/library/typing.html#typing.Any" title="(in Python v3.15)"><code class="xref py py-data docutils literal notranslate"><span class="pre">Any</span></code></a>]</span>) – packet data</p>
+</dd>
+</dl>
+</dd></dl>
+
+<dl class="py method">
+<dt class="sig sig-object py" id="pcapkit.protocols.internet.ipv6_route.schema.RPL.pre_pack">
+<span class="sig-name descname"><span class="pre">pre_pack</span></span><span class="sig-paren">(</span><em class="sig-param"><span class="n"><span class="pre">packet</span></span></em><span class="sig-paren">)</span><a class="reference internal" href="../../../_modules/pcapkit/protocols/internet/ipv6_route/schema.html#RPL.pre_pack"><span class="viewcode-link"><span class="pre">[source]</span></span></a><a class="headerlink" href="#pcapkit.protocols.internet.ipv6_route.schema.RPL.pre_pack" title="Link to this definition">¶</a></dt>
+<dd><p>Prepare <code class="docutils literal notranslate"><span class="pre">packet</span></code> data for packing process.</p>
 <dl class="field-list simple">
 <dt class="field-odd">Parameters<span class="colon">:</span></dt>
 <dd class="field-odd"><p><strong>packet</strong> (<span class="sphinx_autodoc_typehints-type"><a class="reference external" href="https://docs.python.org/3/builtins/stdtypes.html#dict" title="(in Python v3.15)"><code class="xref py py-class docutils literal notranslate"><span class="pre">dict</span></code></a>[<a class="reference external" href="https://docs.python.org/3/builtins/stdtypes.html#str" title="(in Python v3.15)"><code class="xref py py-class docutils literal notranslate"><span class="pre">str</span></code></a>, <a class="reference external" href="https://docs.python.org/3/library/typing.html#typing.Any" title="(in Python v3.15)"><code class="xref py py-data docutils literal notranslate"><span class="pre">Any</span></code></a>]</span>) – packet data</p>
@@ -1539,7 +2032,9 @@ draws; the split falls on the octet boundary between <code class="docutils liter
 <dt class="field-odd">Returns<span class="colon">:</span></dt>
 <dd class="field-odd"><p>A <a class="reference internal" href="../../corekit/fields/misc.html#pcapkit.corekit.fields.misc.SchemaField" title="pcapkit.corekit.fields.misc.SchemaField"><code class="xref py py-class docutils literal notranslate"><span class="pre">SchemaField</span></code></a> wrapped
 <a class="reference internal" href="#pcapkit.protocols.internet.ipv6_route.schema.RoutingType" title="pcapkit.protocols.internet.ipv6_route.schema.RoutingType"><code class="xref py py-class docutils literal notranslate"><span class="pre">RoutingType</span></code></a>
-instance based on <a class="reference internal" href="#pcapkit.protocols.internet.ipv6_route.schema.IPv6_Route.type" title="pcapkit.protocols.internet.ipv6_route.schema.IPv6_Route.type"><code class="xref py py-attr docutils literal notranslate"><span class="pre">IPv6_Route.type</span></code></a>.</p>
+instance based on <a class="reference internal" href="#pcapkit.protocols.internet.ipv6_route.schema.IPv6_Route.type" title="pcapkit.protocols.internet.ipv6_route.schema.IPv6_Route.type"><code class="xref py py-attr docutils literal notranslate"><span class="pre">IPv6_Route.type</span></code></a>,
+short of the octets <a class="reference internal" href="#pcapkit.protocols.internet.ipv6_route.schema.ipv6_route_scapy_tail" title="pcapkit.protocols.internet.ipv6_route.schema.ipv6_route_scapy_tail"><code class="xref py py-func docutils literal notranslate"><span class="pre">ipv6_route_scapy_tail()</span></code></a> leaves the next
+layer.</p>
 </dd>
 </dl>
 </dd></dl>
@@ -1548,7 +2043,7 @@ instance based on <a class="reference internal" href="#pcapkit.protocols.interne
 <dt class="sig sig-object py" id="pcapkit.protocols.internet.ipv6_route.schema.ipv6_route_data_length">
 <span class="sig-prename descclassname"><span class="pre">pcapkit.protocols.internet.ipv6_route.schema.</span></span><span class="sig-name descname"><span class="pre">ipv6_route_data_length</span></span><span class="sig-paren">(</span><em class="sig-param"><span class="n"><span class="pre">hdr_ext_len</span></span></em><span class="sig-paren">)</span><a class="reference internal" href="../../../_modules/pcapkit/protocols/internet/ipv6_route/schema.html#ipv6_route_data_length"><span class="viewcode-link"><span class="pre">[source]</span></span></a><a class="headerlink" href="#pcapkit.protocols.internet.ipv6_route.schema.ipv6_route_data_length" title="Link to this definition">¶</a></dt>
 <dd><p>Length, in octets, of the IPv6-Route type-specific data for a given <code class="docutils literal notranslate"><span class="pre">Hdr</span> <span class="pre">Ext</span> <span class="pre">Len</span></code>.</p>
-<p>Per <span class="target" id="index-11"></span><a class="rfc reference external" href="https://datatracker.ietf.org/doc/html/rfc8200.html#section-4.4"><strong>RFC 8200 Section 4.4</strong></a>, <code class="docutils literal notranslate"><span class="pre">Hdr</span> <span class="pre">Ext</span> <span class="pre">Len</span></code> is <em>“the length of the
+<p>Per <span class="target" id="index-51"></span><a class="rfc reference external" href="https://datatracker.ietf.org/doc/html/rfc8200.html#section-4.4"><strong>RFC 8200 Section 4.4</strong></a>, <code class="docutils literal notranslate"><span class="pre">Hdr</span> <span class="pre">Ext</span> <span class="pre">Len</span></code> is <em>“the length of the
 Routing header in 8-octet units, not including the first 8 octets”</em> –
 i.e. the total on-the-wire header is <code class="docutils literal notranslate"><span class="pre">8</span> <span class="pre">+</span> <span class="pre">8</span> <span class="pre">*</span> <span class="pre">hdr_ext_len</span></code> octets. Of
 that, the 4 octets of <code class="docutils literal notranslate"><span class="pre">next</span></code>/<code class="docutils literal notranslate"><span class="pre">length</span></code>/<code class="docutils literal notranslate"><span class="pre">type</span></code>/<code class="docutils literal notranslate"><span class="pre">seg_left</span></code> are not
@@ -1593,6 +2088,40 @@ passes back as <code class="docutils literal notranslate"><span class="pre">hdr_
 </dd>
 <dt class="field-odd">Returns<span class="colon">:</span></dt>
 <dd class="field-odd"><p>Total length, in octets, of the on-the-wire IPv6-Route header.</p>
+</dd>
+</dl>
+</dd></dl>
+
+<dl class="py function">
+<dt class="sig sig-object py" id="pcapkit.protocols.internet.ipv6_route.schema.ipv6_route_scapy_tail">
+<span class="sig-prename descclassname"><span class="pre">pcapkit.protocols.internet.ipv6_route.schema.</span></span><span class="sig-name descname"><span class="pre">ipv6_route_scapy_tail</span></span><span class="sig-paren">(</span><em class="sig-param"><span class="n"><span class="pre">hdr_ext_len</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">type</span></span></em>, <em class="sig-param"><span class="keyword-only-separator o"><abbr title="Keyword-only parameters separator (PEP 3102)"><span class="pre">*</span></abbr></span></em>, <em class="sig-param"><span class="n"><span class="pre">held</span></span><span class="o"><span class="pre">=</span></span><span class="default_value"><span class="pre">None</span></span></em><span class="sig-paren">)</span><a class="reference internal" href="../../../_modules/pcapkit/protocols/internet/ipv6_route/schema.html#ipv6_route_scapy_tail"><span class="viewcode-link"><span class="pre">[source]</span></span></a><a class="headerlink" href="#pcapkit.protocols.internet.ipv6_route.schema.ipv6_route_scapy_tail" title="Link to this definition">¶</a></dt>
+<dd><p>Octets of an IPv6-Route header that Scapy 2.8.0 hands to the next layer.</p>
+<p>Scapy 2.8.0’s <code class="file docutils literal notranslate"><span class="pre">scapy/layers/inet6.py</span></code> reads every routing type but a
+Segment Routing Header as <code class="docutils literal notranslate"><span class="pre">IPv6ExtHdrRouting</span></code>, whose
+<code class="docutils literal notranslate"><span class="pre">IP6ListField.getfield</span></code> reads <code class="docutils literal notranslate"><span class="pre">8</span> <span class="pre">*</span> <span class="pre">Hdr</span> <span class="pre">Ext</span> <span class="pre">Len</span></code> octets as whole 16-octet
+addresses and leaves a remainder short of one to the payload. So under
+<a class="reference internal" href="../../utilities/config.html#pcapkit.utilities.config.MIMIC" title="pcapkit.utilities.config.MIMIC"><code class="xref py py-data docutils literal notranslate"><span class="pre">MIMIC</span></code></a> set to <code class="docutils literal notranslate"><span class="pre">'scapy'</span></code> an odd
+<code class="docutils literal notranslate"><span class="pre">Hdr</span> <span class="pre">Ext</span> <span class="pre">Len</span></code> leaves the next layer the header’s last eight octets
+(<a class="extlink-issue reference external" href="https://github.com/JarryShaw/PyPCAPKit/issues/3380">#3380</a>, <a class="extlink-issue reference external" href="https://github.com/JarryShaw/PyPCAPKit/issues/3405">#3405</a>), and where the octets end before them, those
+past the whole addresses they hold (<a class="extlink-issue reference external" href="https://github.com/JarryShaw/PyPCAPKit/issues/3398">#3398</a>).
+<code class="docutils literal notranslate"><span class="pre">IPv6ExtHdrSegmentRouting</span></code> reads a Segment Routing Header by its own
+fields.</p>
+<dl class="field-list simple">
+<dt class="field-odd">Parameters<span class="colon">:</span></dt>
+<dd class="field-odd"><ul class="simple">
+<li><p><strong>hdr_ext_len</strong> (<span class="sphinx_autodoc_typehints-type"><a class="reference external" href="https://docs.python.org/3/builtins/functions.html#int" title="(in Python v3.15)"><code class="xref py py-class docutils literal notranslate"><span class="pre">int</span></code></a></span>) – raw <code class="docutils literal notranslate"><span class="pre">Hdr</span> <span class="pre">Ext</span> <span class="pre">Len</span></code> field value, as read off the wire.</p></li>
+<li><p><strong>type</strong> (<span class="sphinx_autodoc_typehints-type"><a class="reference internal" href="../../const/ipv6.html#pcapkit.const.ipv6.routing.Routing" title="pcapkit.const.ipv6.routing.Routing"><code class="xref py py-class docutils literal notranslate"><span class="pre">Routing</span></code></a> | <a class="reference external" href="https://docs.python.org/3/builtins/functions.html#int" title="(in Python v3.15)"><code class="xref py py-class docutils literal notranslate"><span class="pre">int</span></code></a></span>) – Routing type.</p></li>
+<li><p><strong>held</strong> (<span class="sphinx_autodoc_typehints-type"><a class="reference external" href="https://docs.python.org/3/builtins/functions.html#int" title="(in Python v3.15)"><code class="xref py py-class docutils literal notranslate"><span class="pre">int</span></code></a> | <span class="highlight sphinx_autodoc_typehints-value"><a class="reference external" href="https://docs.python.org/3/builtins/constants.html#None" title="(in Python v3.15)"><code class="xref py py-obj docutils literal notranslate"><span class="kc"><span class="pre">None</span></span></code></a></span></span>) – Octets of the header, and of what follows it, that the data
+holds; <a class="reference external" href="https://docs.python.org/3/builtins/constants.html#None" title="(in Python v3.15)"><code class="xref py py-obj docutils literal notranslate"><span class="pre">None</span></code></a> for the whole header.</p></li>
+</ul>
+</dd>
+<dt class="field-even">Return type<span class="colon">:</span></dt>
+<dd class="field-even"><p><span class="sphinx_autodoc_typehints-type"><a class="reference external" href="https://docs.python.org/3/builtins/functions.html#int" title="(in Python v3.15)"><code class="xref py py-class docutils literal notranslate"><span class="pre">int</span></code></a></span></p>
+</dd>
+<dt class="field-odd">Returns<span class="colon">:</span></dt>
+<dd class="field-odd"><p>For such a header, the octets <code class="docutils literal notranslate"><span class="pre">Hdr</span> <span class="pre">Ext</span> <span class="pre">Len</span></code> declares past those Scapy
+reads, <code class="docutils literal notranslate"><span class="pre">8</span></code> where <code class="docutils literal notranslate"><span class="pre">held</span></code> reaches the last eight or is short of the
+eight fixed octets, which Scapy cannot read. <code class="docutils literal notranslate"><span class="pre">0</span></code> otherwise.</p>
 </dd>
 </dl>
 </dd></dl>
@@ -1657,6 +2186,9 @@ passes back as <code class="docutils literal notranslate"><span class="pre">hdr_
 <div class="versionchanged">
 <p><span class="versionmodified changed">Changed in version 1.5.0: </span>New required field <code class="docutils literal notranslate"><span class="pre">reserved</span></code> (<a class="extlink-issue reference external" href="https://github.com/JarryShaw/PyPCAPKit/issues/1223">#1223</a>).</p>
 </div>
+<div class="versionchanged">
+<p><span class="versionmodified changed">Changed in version 1.10.0: </span>New field <code class="docutils literal notranslate"><span class="pre">padding</span></code> (<a class="extlink-issue reference external" href="https://github.com/JarryShaw/PyPCAPKit/issues/3380">#3380</a>).</p>
+</div>
 <dl class="py attribute">
 <dt class="sig sig-object py" id="pcapkit.protocols.internet.ipv6_route.data.SourceRoute.reserved">
 <span class="sig-name descname"><span class="pre">reserved</span></span><span class="property"><span class="p"><span class="pre">:</span></span><span class="w"> </span><a class="reference external" href="https://docs.python.org/3/builtins/stdtypes.html#bytes" title="(in Python v3.15)"><span class="pre">bytes</span></a></span><a class="headerlink" href="#pcapkit.protocols.internet.ipv6_route.data.SourceRoute.reserved" title="Link to this definition">¶</a></dt>
@@ -1669,6 +2201,13 @@ passes back as <code class="docutils literal notranslate"><span class="pre">hdr_
 <dd><p>Source addresses.</p>
 </dd></dl>
 
+<dl class="py attribute">
+<dt class="sig sig-object py" id="pcapkit.protocols.internet.ipv6_route.data.SourceRoute.padding">
+<span class="sig-name descname"><span class="pre">padding</span></span><span class="property"><span class="p"><span class="pre">:</span></span><span class="w"> </span><a class="reference external" href="https://docs.python.org/3/builtins/stdtypes.html#bytes" title="(in Python v3.15)"><span class="pre">bytes</span></a></span><a class="headerlink" href="#pcapkit.protocols.internet.ipv6_route.data.SourceRoute.padding" title="Link to this definition">¶</a></dt>
+<dd><p>Octets <code class="docutils literal notranslate"><span class="pre">Hdr</span> <span class="pre">Ext</span> <span class="pre">Len</span></code> declares past the addresses, present only
+when there are any.</p>
+</dd></dl>
+
 </dd></dl>
 
 <dl class="py class">
@@ -1678,6 +2217,9 @@ passes back as <code class="docutils literal notranslate"><span class="pre">hdr_
 <p>Data model for IPv6-Route Type 2 data type.</p>
 <div class="versionchanged">
 <p><span class="versionmodified changed">Changed in version 1.5.0: </span>New required field <code class="docutils literal notranslate"><span class="pre">reserved</span></code> (<a class="extlink-issue reference external" href="https://github.com/JarryShaw/PyPCAPKit/issues/1223">#1223</a>).</p>
+</div>
+<div class="versionchanged">
+<p><span class="versionmodified changed">Changed in version 1.10.0: </span>New field <code class="docutils literal notranslate"><span class="pre">padding</span></code> (<a class="extlink-issue reference external" href="https://github.com/JarryShaw/PyPCAPKit/issues/3270">#3270</a>).</p>
 </div>
 <dl class="py attribute">
 <dt class="sig sig-object py" id="pcapkit.protocols.internet.ipv6_route.data.Type2.reserved">
@@ -1689,6 +2231,13 @@ passes back as <code class="docutils literal notranslate"><span class="pre">hdr_
 <dt class="sig sig-object py" id="pcapkit.protocols.internet.ipv6_route.data.Type2.ip">
 <span class="sig-name descname"><span class="pre">ip</span></span><span class="property"><span class="p"><span class="pre">:</span></span><span class="w"> </span><a class="reference external" href="https://docs.python.org/3/library/ipaddress.html#ipaddress.IPv6Address" title="(in Python v3.15)"><span class="pre">IPv6Address</span></a></span><a class="headerlink" href="#pcapkit.protocols.internet.ipv6_route.data.Type2.ip" title="Link to this definition">¶</a></dt>
 <dd><p>Address.</p>
+</dd></dl>
+
+<dl class="py attribute">
+<dt class="sig sig-object py" id="pcapkit.protocols.internet.ipv6_route.data.Type2.padding">
+<span class="sig-name descname"><span class="pre">padding</span></span><span class="property"><span class="p"><span class="pre">:</span></span><span class="w"> </span><a class="reference external" href="https://docs.python.org/3/builtins/stdtypes.html#bytes" title="(in Python v3.15)"><span class="pre">bytes</span></a></span><a class="headerlink" href="#pcapkit.protocols.internet.ipv6_route.data.Type2.padding" title="Link to this definition">¶</a></dt>
+<dd><p>Octets <code class="docutils literal notranslate"><span class="pre">Hdr</span> <span class="pre">Ext</span> <span class="pre">Len</span></code> declares past the home address, present only
+when there are any.</p>
 </dd></dl>
 
 </dd></dl>
@@ -1729,7 +2278,8 @@ passes back as <code class="docutils literal notranslate"><span class="pre">hdr_
 <dl class="py attribute">
 <dt class="sig sig-object py" id="pcapkit.protocols.internet.ipv6_route.data.RPL.ip">
 <span class="sig-name descname"><span class="pre">ip</span></span><span class="property"><span class="p"><span class="pre">:</span></span><span class="w"> </span><a class="reference external" href="https://docs.python.org/3/builtins/stdtypes.html#tuple" title="(in Python v3.15)"><span class="pre">tuple</span></a><span class="p"><span class="pre">[</span></span><a class="reference external" href="https://docs.python.org/3/library/ipaddress.html#ipaddress.IPv6Address" title="(in Python v3.15)"><span class="pre">IPv6Address</span></a><span class="w"> </span><span class="p"><span class="pre">|</span></span><span class="w"> </span><a class="reference external" href="https://docs.python.org/3/builtins/stdtypes.html#bytes" title="(in Python v3.15)"><span class="pre">bytes</span></a><span class="p"><span class="pre">,</span></span><span class="w"> </span><span class="p"><span class="pre">...</span></span><span class="p"><span class="pre">]</span></span></span><a class="headerlink" href="#pcapkit.protocols.internet.ipv6_route.data.RPL.ip" title="Link to this definition">¶</a></dt>
-<dd><p>Addresses.</p>
+<dd><p>Addresses, and last, raw, any octets past <code class="docutils literal notranslate"><span class="pre">Addresses[n]</span></code> that a count
+<span class="target" id="index-52"></span><a class="rfc reference external" href="https://datatracker.ietf.org/doc/html/rfc6554.html#section-4.2"><strong>RFC 6554 Section 4.2</strong></a> does not divide leaves (<a class="extlink-issue reference external" href="https://github.com/JarryShaw/PyPCAPKit/issues/3270">#3270</a>).</p>
 </dd></dl>
 
 <dl class="py attribute">
@@ -1806,6 +2356,7 @@ passes back as <code class="docutils literal notranslate"><span class="pre">hdr_
           <div class="toc-tree">
             <ul>
 <li><a class="reference internal" href="#">IPv6-Route - Routing Header for IPv6</a><ul>
+<li><a class="reference internal" href="#mimic-mode">Mimic Mode</a></li>
 <li><a class="reference internal" href="#module-pcapkit.protocols.internet.ipv6_route.schema">Header Schemas</a><ul>
 <li><a class="reference internal" href="#type-stubs">Type Stubs</a></li>
 <li><a class="reference internal" href="#auxiliary-functions">Auxiliary Functions</a></li>
@@ -1823,7 +2374,7 @@ passes back as <code class="docutils literal notranslate"><span class="pre">hdr_
       
     </aside>
   </div>
-</div><script src="../../../_static/documentation_options.js?v=95d4f781"></script>
+</div><script src="../../../_static/documentation_options.js?v=8324f129"></script>
     <script src="../../../_static/doctools.js?v=fd6eb6e6"></script>
     <script src="../../../_static/sphinx_highlight.js?v=6ffebe34"></script>
     <script src="../../../_static/scripts/furo.js?v=46bd48cc"></script>

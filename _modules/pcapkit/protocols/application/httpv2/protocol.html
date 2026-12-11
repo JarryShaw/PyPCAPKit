@@ -195,11 +195,11 @@
   <span class="sidebar-brand-text">PyPCAPKit</span>
   
 </a><nav class="sidebar-versions" aria-label="Documentation versions">
-  <p>Version <strong>1.9.1.post1 (stable)</strong></p>
+  <p>Version <strong>1.10.0 (stable)</strong></p>
   <ul>
     <li><span aria-current="page">stable</span></li>
     <li><a href="https://pypcapkit.jarryshaw.me/en/latest/_modules/pcapkit/protocols/application/httpv2/protocol.html">latest (develop)</a></li>
-    <li><a href="https://pypcapkit.jarryshaw.me/en/v1.9.1.post1/_modules/pcapkit/protocols/application/httpv2/protocol.html">v1.9.1.post1</a></li>
+    <li><a href="https://pypcapkit.jarryshaw.me/en/v1.10.0/_modules/pcapkit/protocols/application/httpv2/protocol.html">v1.10.0</a></li>
     <li><a href="../../../../../changelog.html">all releases</a></li>
   </ul>
   <p class="sidebar-versions-note">latest and each release are on Read the Docs</p>
@@ -251,6 +251,8 @@
 <li class="toctree-l3 has-children"><a class="reference internal" href="../../../../../pcapkit/foundation/traceflow/index.html">Flow Tracing</a><input aria-label="Toggle navigation of Flow Tracing" class="toctree-checkbox" id="toctree-checkbox-8" name="toctree-checkbox-8" role="switch" type="checkbox"/><label for="toctree-checkbox-8"><span class="icon"><svg><use href="#svg-arrow-right"></use></svg></span></label><ul>
 <li class="toctree-l4"><a class="reference internal" href="../../../../../pcapkit/foundation/traceflow/traceflow.html">Flow Tracing Base Class</a></li>
 <li class="toctree-l4"><a class="reference internal" href="../../../../../pcapkit/foundation/traceflow/tcp.html">Follow TCP Stream</a></li>
+<li class="toctree-l4"><a class="reference internal" href="../../../../../pcapkit/foundation/traceflow/udp.html">Follow UDP Streams</a></li>
+<li class="toctree-l4"><a class="reference internal" href="../../../../../pcapkit/foundation/traceflow/ip.html">Follow IP Conversations</a></li>
 </ul>
 </li>
 <li class="toctree-l3"><a class="reference internal" href="../../../../../pcapkit/foundation/registry.html">Registry Management</a></li>
@@ -319,6 +321,9 @@
 </li>
 <li class="toctree-l3 has-children"><a class="reference internal" href="../../../../../pcapkit/protocols/application/index.html">Application Layer</a><input aria-label="Toggle navigation of Application Layer" class="toctree-checkbox" id="toctree-checkbox-13" name="toctree-checkbox-13" role="switch" type="checkbox"/><label for="toctree-checkbox-13"><span class="icon"><svg><use href="#svg-arrow-right"></use></svg></span></label><ul>
 <li class="toctree-l4"><a class="reference internal" href="../../../../../pcapkit/protocols/application/application.html">Application Layer Base Protocol</a></li>
+<li class="toctree-l4"><a class="reference internal" href="../../../../../pcapkit/protocols/application/dhcp.html">DHCP - Dynamic Host Configuration Protocol</a></li>
+<li class="toctree-l4"><a class="reference internal" href="../../../../../pcapkit/protocols/application/bootp.html">BOOTP - Bootstrap Protocol</a></li>
+<li class="toctree-l4"><a class="reference internal" href="../../../../../pcapkit/protocols/application/dhcpv4.html">DHCPv4 - Dynamic Host Configuration Protocol</a></li>
 <li class="toctree-l4"><a class="reference internal" href="../../../../../pcapkit/protocols/application/dns.html">DNS - Domain Name System</a></li>
 <li class="toctree-l4"><a class="reference internal" href="../../../../../pcapkit/protocols/application/http.html">HTTP - Hypertext Transfer Protocol</a></li>
 <li class="toctree-l4"><a class="reference internal" href="../../../../../pcapkit/protocols/application/httpv1.html">HTTP/1.* - Hypertext Transfer Protocol</a></li>
@@ -330,8 +335,10 @@
 <li class="toctree-l4"><a class="reference internal" href="../../../../../pcapkit/protocols/application/ospfv1.html">OSPFv1 - Open Shortest Path First Version 1</a></li>
 <li class="toctree-l4"><a class="reference internal" href="../../../../../pcapkit/protocols/application/ospfv2.html">OSPFv2 - Open Shortest Path First Version 2</a></li>
 <li class="toctree-l4"><a class="reference internal" href="../../../../../pcapkit/protocols/application/ospfv3.html">OSPFv3 - Open Shortest Path First Version 3</a></li>
+<li class="toctree-l4"><a class="reference internal" href="../../../../../pcapkit/protocols/application/pop3.html">POP3 - Post Office Protocol - Version 3</a></li>
 <li class="toctree-l4"><a class="reference internal" href="../../../../../pcapkit/protocols/application/rarp.html">RARP - Reverse Address Resolution Protocol</a></li>
 <li class="toctree-l4"><a class="reference internal" href="../../../../../pcapkit/protocols/application/drarp.html">DRARP - Dynamic Reverse Address Resolution Protocol</a></li>
+<li class="toctree-l4"><a class="reference internal" href="../../../../../pcapkit/protocols/application/smtp.html">SMTP - Simple Mail Transfer Protocol</a></li>
 <li class="toctree-l4"><a class="reference internal" href="../../../../../pcapkit/protocols/application/ssl.html">SSL - Secure Sockets Layer</a></li>
 <li class="toctree-l4"><a class="reference internal" href="../../../../../pcapkit/protocols/application/sslv2.html">SSLv2 - Secure Sockets Layer Version 2</a></li>
 <li class="toctree-l4"><a class="reference internal" href="../../../../../pcapkit/protocols/application/tls.html">TLS/SSL - Transport Layer Security</a></li>
@@ -361,7 +368,9 @@
 <li class="toctree-l3"><a class="reference internal" href="../../../../../pcapkit/utilities/chardet.html">Character Set Detection</a></li>
 <li class="toctree-l3"><a class="reference internal" href="../../../../../pcapkit/utilities/datetime.html">Timestamp Conversion</a></li>
 <li class="toctree-l3"><a class="reference internal" href="../../../../../pcapkit/utilities/seqnum.html">Sequence Number Arithmetic</a></li>
+<li class="toctree-l3"><a class="reference internal" href="../../../../../pcapkit/utilities/lines.html">Text Protocol Lines</a></li>
 <li class="toctree-l3"><a class="reference internal" href="../../../../../pcapkit/utilities/pickle.html">Pickle Reductions</a></li>
+<li class="toctree-l3"><a class="reference internal" href="../../../../../pcapkit/utilities/conformance.html">Format and Value Rules</a></li>
 <li class="toctree-l3"><a class="reference internal" href="../../../../../pcapkit/utilities/contextvars.html">Shared Context Variables</a></li>
 <li class="toctree-l3"><a class="reference internal" href="../../../../../pcapkit/utilities/importlib.html">Lazy Imports</a></li>
 <li class="toctree-l3"><a class="reference internal" href="../../../../../pcapkit/utilities/inspect.html">Abstract Classes</a></li>
@@ -401,7 +410,9 @@
 <li class="toctree-l3"><a class="reference internal" href="../../../../../pcapkit/corekit/registry.html">Registry Helpers</a></li>
 <li class="toctree-l3 has-children"><a class="reference internal" href="../../../../../pcapkit/corekit/schema/index.html">Schema Helpers</a><input aria-label="Toggle navigation of Schema Helpers" class="toctree-checkbox" id="toctree-checkbox-20" name="toctree-checkbox-20" role="switch" type="checkbox"/><label for="toctree-checkbox-20"><span class="icon"><svg><use href="#svg-arrow-right"></use></svg></span></label><ul>
 <li class="toctree-l4"><a class="reference internal" href="../../../../../pcapkit/corekit/schema/byteorder.html">Byte-Order Helpers</a></li>
+<li class="toctree-l4"><a class="reference internal" href="../../../../../pcapkit/corekit/schema/declared_length.html">Options Read by Their Length</a></li>
 <li class="toctree-l4"><a class="reference internal" href="../../../../../pcapkit/corekit/schema/domain_name.html">Domain Name Codec</a></li>
+<li class="toctree-l4"><a class="reference internal" href="../../../../../pcapkit/corekit/schema/entries.html">Whole List Entries</a></li>
 <li class="toctree-l4"><a class="reference internal" href="../../../../../pcapkit/corekit/schema/ext_len.html">Extension-Header Length</a></li>
 <li class="toctree-l4"><a class="reference internal" href="../../../../../pcapkit/corekit/schema/ipaddress.html">IP Address Conversion</a></li>
 <li class="toctree-l4"><a class="reference internal" href="../../../../../pcapkit/corekit/schema/jumbogram.html">Jumbo Payload Lookup</a></li>
@@ -448,12 +459,15 @@
 <li class="toctree-l3"><a class="reference internal" href="../../../../../pcapkit/const/dccp.html"><code class="xref py py-class docutils literal notranslate"><span class="pre">DCCP</span></code> Constant Enumerations</a></li>
 <li class="toctree-l3"><a class="reference internal" href="../../../../../pcapkit/const/sctp.html"><code class="xref py py-class docutils literal notranslate"><span class="pre">SCTP</span></code> Constant Enumerations</a></li>
 <li class="toctree-l3"><a class="reference internal" href="../../../../../pcapkit/const/tcp.html"><code class="xref py py-class docutils literal notranslate"><span class="pre">TCP</span></code> Constant Enumerations</a></li>
+<li class="toctree-l3"><a class="reference internal" href="../../../../../pcapkit/const/dhcp.html"><code class="xref py py-class docutils literal notranslate"><span class="pre">DHCP</span></code> Constant Enumerations</a></li>
 <li class="toctree-l3"><a class="reference internal" href="../../../../../pcapkit/const/dns.html"><code class="xref py py-class docutils literal notranslate"><span class="pre">DNS</span></code> Constant Enumerations</a></li>
 <li class="toctree-l3"><a class="reference internal" href="../../../../../pcapkit/const/ftp.html"><code class="xref py py-class docutils literal notranslate"><span class="pre">FTP</span></code> Constant Enumerations</a></li>
 <li class="toctree-l3"><a class="reference internal" href="../../../../../pcapkit/const/http.html"><code class="xref py py-class docutils literal notranslate"><span class="pre">HTTP</span></code> Constant Enumerations</a></li>
 <li class="toctree-l3"><a class="reference internal" href="../../../../../pcapkit/const/ngap.html"><code class="xref py py-class docutils literal notranslate"><span class="pre">NGAP</span></code> Constant Enumerations</a></li>
 <li class="toctree-l3"><a class="reference internal" href="../../../../../pcapkit/const/ospf.html"><code class="xref py py-class docutils literal notranslate"><span class="pre">OSPF</span></code> Constant Enumerations</a></li>
 <li class="toctree-l3"><a class="reference internal" href="../../../../../pcapkit/const/ospfv1.html"><code class="xref py py-class docutils literal notranslate"><span class="pre">OSPFv1</span></code> Constant Enumerations</a></li>
+<li class="toctree-l3"><a class="reference internal" href="../../../../../pcapkit/const/pop3.html"><code class="xref py py-class docutils literal notranslate"><span class="pre">POP3</span></code> Constant Enumerations</a></li>
+<li class="toctree-l3"><a class="reference internal" href="../../../../../pcapkit/const/smtp.html"><code class="xref py py-class docutils literal notranslate"><span class="pre">SMTP</span></code> Constant Enumerations</a></li>
 <li class="toctree-l3"><a class="reference internal" href="../../../../../pcapkit/const/sslv2.html"><code class="xref py py-class docutils literal notranslate"><span class="pre">SSLv2</span></code> Constant Enumerations</a></li>
 <li class="toctree-l3"><a class="reference internal" href="../../../../../pcapkit/const/stp.html"><code class="xref py py-class docutils literal notranslate"><span class="pre">STP</span></code> Constant Enumerations</a></li>
 <li class="toctree-l3"><a class="reference internal" href="../../../../../pcapkit/const/tls.html"><code class="xref py py-class docutils literal notranslate"><span class="pre">SSL</span></code> Constant Enumerations</a></li>
@@ -484,12 +498,15 @@
 <li class="toctree-l3"><a class="reference internal" href="../../../../../pcapkit/vendor/dccp.html"><code class="xref py py-class docutils literal notranslate"><span class="pre">DCCP</span></code> Vendor Crawlers</a></li>
 <li class="toctree-l3"><a class="reference internal" href="../../../../../pcapkit/vendor/sctp.html"><code class="xref py py-class docutils literal notranslate"><span class="pre">SCTP</span></code> Vendor Crawlers</a></li>
 <li class="toctree-l3"><a class="reference internal" href="../../../../../pcapkit/vendor/tcp.html"><code class="xref py py-class docutils literal notranslate"><span class="pre">TCP</span></code> Vendor Crawlers</a></li>
+<li class="toctree-l3"><a class="reference internal" href="../../../../../pcapkit/vendor/dhcp.html"><code class="xref py py-class docutils literal notranslate"><span class="pre">DHCP</span></code> Vendor Crawlers</a></li>
 <li class="toctree-l3"><a class="reference internal" href="../../../../../pcapkit/vendor/dns.html"><code class="xref py py-class docutils literal notranslate"><span class="pre">DNS</span></code> Vendor Crawlers</a></li>
 <li class="toctree-l3"><a class="reference internal" href="../../../../../pcapkit/vendor/ftp.html"><code class="xref py py-class docutils literal notranslate"><span class="pre">FTP</span></code> Vendor Crawlers</a></li>
 <li class="toctree-l3"><a class="reference internal" href="../../../../../pcapkit/vendor/http.html"><code class="xref py py-class docutils literal notranslate"><span class="pre">HTTP</span></code> Vendor Crawler</a></li>
 <li class="toctree-l3"><a class="reference internal" href="../../../../../pcapkit/vendor/ngap.html"><code class="xref py py-class docutils literal notranslate"><span class="pre">NGAP</span></code> Vendor Crawlers</a></li>
 <li class="toctree-l3"><a class="reference internal" href="../../../../../pcapkit/vendor/ospf.html"><code class="xref py py-class docutils literal notranslate"><span class="pre">OSPF</span></code> Vendor Crawlers</a></li>
 <li class="toctree-l3"><a class="reference internal" href="../../../../../pcapkit/vendor/ospfv1.html"><code class="xref py py-class docutils literal notranslate"><span class="pre">OSPFv1</span></code> Vendor Crawlers</a></li>
+<li class="toctree-l3"><a class="reference internal" href="../../../../../pcapkit/vendor/pop3.html"><code class="xref py py-class docutils literal notranslate"><span class="pre">POP3</span></code> Vendor Crawlers</a></li>
+<li class="toctree-l3"><a class="reference internal" href="../../../../../pcapkit/vendor/smtp.html"><code class="xref py py-class docutils literal notranslate"><span class="pre">SMTP</span></code> Vendor Crawlers</a></li>
 <li class="toctree-l3"><a class="reference internal" href="../../../../../pcapkit/vendor/sslv2.html"><code class="xref py py-class docutils literal notranslate"><span class="pre">SSLv2</span></code> Vendor Crawlers</a></li>
 <li class="toctree-l3"><a class="reference internal" href="../../../../../pcapkit/vendor/stp.html"><code class="xref py py-class docutils literal notranslate"><span class="pre">STP</span></code> Vendor Crawlers</a></li>
 <li class="toctree-l3"><a class="reference internal" href="../../../../../pcapkit/vendor/tls.html"><code class="xref py py-class docutils literal notranslate"><span class="pre">SSL</span></code> Vendor Crawlers</a></li>
@@ -506,6 +523,7 @@
 <li class="toctree-l1"><a class="reference internal" href="../../../../../demo.html">How to …</a></li>
 <li class="toctree-l1"><a class="reference internal" href="../../../../../glossary.html">Glossary</a></li>
 <li class="toctree-l1 has-children"><a class="reference internal" href="../../../../../changelog.html">Changelog</a><input aria-label="Toggle navigation of Changelog" class="toctree-checkbox" id="toctree-checkbox-25" name="toctree-checkbox-25" role="switch" type="checkbox"/><label for="toctree-checkbox-25"><span class="icon"><svg><use href="#svg-arrow-right"></use></svg></span></label><ul>
+<li class="toctree-l2"><a class="reference internal" href="../../../../../changelog/1.10.0.html">1.10.0 – 2026-12-11</a></li>
 <li class="toctree-l2"><a class="reference internal" href="../../../../../changelog/1.9.1.html">1.9.1 – 2026-11-28</a></li>
 <li class="toctree-l2"><a class="reference internal" href="../../../../../changelog/1.9.0.html">1.9.0 – 2026-11-28</a></li>
 <li class="toctree-l2"><a class="reference internal" href="../../../../../changelog/1.8.1.html">1.8.1 – 2026-11-27</a></li>
@@ -573,6 +591,7 @@
 <li class="toctree-l2"><a class="reference internal" href="../../../../../contributing/conventions/reassembly-integration.html">Reassembly Integration</a></li>
 <li class="toctree-l2"><a class="reference internal" href="../../../../../contributing/conventions/const-vendor-pairing.html">Const-Vendor Pairing</a></li>
 <li class="toctree-l2"><a class="reference internal" href="../../../../../contributing/conventions/public-signatures.html">Public Signatures</a></li>
+<li class="toctree-l2"><a class="reference internal" href="../../../../../contributing/conventions/rfc-conformance.html">RFC Conformance</a></li>
 </ul>
 </li>
 <li class="toctree-l1"><a class="reference internal" href="../../../../../contributing/releasing.html">Release Process</a></li>
@@ -673,14 +692,15 @@
 
 <span class="sd">"""</span>
 <span class="kn">import</span><span class="w"> </span><span class="nn">collections</span>
-<span class="kn">from</span><span class="w"> </span><span class="nn">typing</span><span class="w"> </span><span class="kn">import</span> <span class="n">TYPE_CHECKING</span><span class="p">,</span> <span class="n">cast</span>
+<span class="kn">from</span><span class="w"> </span><span class="nn">typing</span><span class="w"> </span><span class="kn">import</span> <span class="n">TYPE_CHECKING</span><span class="p">,</span> <span class="n">TypeVar</span><span class="p">,</span> <span class="n">cast</span>
 
 <span class="kn">from</span><span class="w"> </span><span class="nn">pcapkit.const.http.error_code</span><span class="w"> </span><span class="kn">import</span> <span class="n">ErrorCode</span> <span class="k">as</span> <span class="n">Enum_ErrorCode</span>
 <span class="kn">from</span><span class="w"> </span><span class="nn">pcapkit.const.http.frame</span><span class="w"> </span><span class="kn">import</span> <span class="n">Frame</span> <span class="k">as</span> <span class="n">Enum_Frame</span>
 <span class="kn">from</span><span class="w"> </span><span class="nn">pcapkit.const.http.setting</span><span class="w"> </span><span class="kn">import</span> <span class="n">Setting</span> <span class="k">as</span> <span class="n">Enum_Setting</span>
 <span class="kn">from</span><span class="w"> </span><span class="nn">pcapkit.corekit.decorators</span><span class="w"> </span><span class="kn">import</span> <span class="n">beholder</span>
 <span class="kn">from</span><span class="w"> </span><span class="nn">pcapkit.corekit.multidict</span><span class="w"> </span><span class="kn">import</span> <span class="n">MultiDict</span><span class="p">,</span> <span class="n">OrderedMultiDict</span>
-<span class="kn">from</span><span class="w"> </span><span class="nn">pcapkit.protocols.application.http.const</span><span class="w"> </span><span class="kn">import</span> <span class="n">_HTTP2_PREFACE</span>
+<span class="kn">from</span><span class="w"> </span><span class="nn">pcapkit.protocols.application.http.const</span><span class="w"> </span><span class="kn">import</span> <span class="p">(</span><span class="n">_HTTP2_FRAME_RULES</span><span class="p">,</span> <span class="n">_HTTP2_FRAME_SIZE</span><span class="p">,</span>
+                                                      <span class="n">_HTTP2_PREFACE</span><span class="p">)</span>
 <span class="kn">from</span><span class="w"> </span><span class="nn">pcapkit.protocols.application.http.protocol</span><span class="w"> </span><span class="kn">import</span> <span class="n">HTTP</span> <span class="k">as</span> <span class="n">HTTPBase</span>
 <span class="kn">from</span><span class="w"> </span><span class="nn">pcapkit.protocols.application.httpv2.data</span><span class="w"> </span><span class="kn">import</span> <span class="n">ContinuationFrame</span> <span class="k">as</span> <span class="n">Data_ContinuationFrame</span>
 <span class="kn">from</span><span class="w"> </span><span class="nn">pcapkit.protocols.application.httpv2.data</span><span class="w"> </span><span class="kn">import</span> \
@@ -743,6 +763,10 @@
 
 <span class="n">__all__</span> <span class="o">=</span> <span class="p">[</span><span class="s1">'HTTPv2'</span><span class="p">]</span>
 
+<span class="c1">#: A frame payload schema, as a maker hands one to :meth:`HTTPv2._make_http_sized` or</span>
+<span class="c1">#: :meth:`HTTPv2._make_http_padded`.</span>
+<span class="n">_FT</span> <span class="o">=</span> <span class="n">TypeVar</span><span class="p">(</span><span class="s1">'_FT'</span><span class="p">,</span> <span class="n">bound</span><span class="o">=</span><span class="s1">'Schema_FrameType'</span><span class="p">)</span>
+
 
 <span class="k">def</span><span class="w"> </span><span class="nf">_opens_whole_frame</span><span class="p">(</span><span class="n">data</span><span class="p">:</span> <span class="s1">'bytes'</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="s1">'bool'</span><span class="p">:</span>
 <span class="w">    </span><span class="sd">"""Whether ``data`` opens with a whole HTTP/2 frame.</span>
@@ -760,6 +784,35 @@
 
 <span class="sd">    """</span>
     <span class="k">return</span> <span class="nb">len</span><span class="p">(</span><span class="n">data</span><span class="p">)</span> <span class="o">&gt;=</span> <span class="mi">9</span> <span class="ow">and</span> <span class="mi">9</span> <span class="o">+</span> <span class="nb">int</span><span class="o">.</span><span class="n">from_bytes</span><span class="p">(</span><span class="n">data</span><span class="p">[:</span><span class="mi">3</span><span class="p">],</span> <span class="s1">'big'</span><span class="p">)</span> <span class="o">&lt;=</span> <span class="nb">len</span><span class="p">(</span><span class="n">data</span><span class="p">)</span>
+
+
+<span class="k">def</span><span class="w"> </span><span class="nf">_flag_bits</span><span class="p">(</span><span class="n">flags</span><span class="p">:</span> <span class="s1">'int'</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="s1">'dict[str, Any]'</span><span class="p">:</span>
+<span class="w">    </span><span class="sd">"""The packet data a frame payload schema packs under, whose fields read the flags.</span>
+
+<span class="sd">    Args:</span>
+<span class="sd">        flags: Flags of the frame.</span>
+
+<span class="sd">    Returns:</span>
+<span class="sd">        ``flags`` as the frame header's ``flags`` field holds them.</span>
+
+<span class="sd">    """</span>
+    <span class="k">return</span> <span class="p">{</span><span class="s1">'flags'</span><span class="p">:</span> <span class="p">{</span><span class="sa">f</span><span class="s1">'bit_</span><span class="si">{</span><span class="n">bit</span><span class="si">}</span><span class="s1">'</span><span class="p">:</span> <span class="p">(</span><span class="nb">int</span><span class="p">(</span><span class="n">flags</span><span class="p">)</span> <span class="o">&gt;&gt;</span> <span class="n">bit</span><span class="p">)</span> <span class="o">&amp;</span> <span class="mi">1</span> <span class="k">for</span> <span class="n">bit</span> <span class="ow">in</span> <span class="nb">range</span><span class="p">(</span><span class="mi">8</span><span class="p">)}}</span>
+
+
+<span class="k">def</span><span class="w"> </span><span class="nf">_scapy_long</span><span class="p">(</span><span class="nb">type</span><span class="p">:</span> <span class="s1">'Enum_Frame'</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="s1">'Literal["accept", "refuse"]'</span><span class="p">:</span>
+<span class="w">    </span><span class="sd">"""What Scapy does with a frame of fixed size longer than its fields.</span>
+
+<span class="sd">    Args:</span>
+<span class="sd">        type: The frame's type.</span>
+
+<span class="sd">    Returns:</span>
+<span class="sd">        ``'accept'`` for ``PRIORITY`` and ``RST_STREAM``, whose surplus Scapy reads as</span>
+<span class="sd">        a ``Raw`` payload, and ``'refuse'`` for ``PING`` and ``WINDOW_UPDATE``, whose</span>
+<span class="sd">        length ``H2PingFrame`` and ``H2WindowUpdateFrame`` assert</span>
+<span class="sd">        (:file:`scapy/contrib/http2.py`).</span>
+
+<span class="sd">    """</span>
+    <span class="k">return</span> <span class="s1">'accept'</span> <span class="k">if</span> <span class="nb">type</span> <span class="ow">in</span> <span class="p">(</span><span class="n">Enum_Frame</span><span class="o">.</span><span class="n">PRIORITY</span><span class="p">,</span> <span class="n">Enum_Frame</span><span class="o">.</span><span class="n">RST_STREAM</span><span class="p">)</span> <span class="k">else</span> <span class="s1">'refuse'</span>
 
 
 <div class="viewcode-block" id="HTTPv2">
@@ -865,6 +918,32 @@
             <span class="n">Enum_Frame</span><span class="o">.</span><span class="n">CONTINUATION</span><span class="p">:</span> <span class="s1">'continuation'</span><span class="p">,</span>    <span class="c1"># CONTINUATION</span>
         <span class="p">},</span>
     <span class="p">)</span>  <span class="c1"># type: DefaultDict[Enum_Frame | int, str | tuple[FrameParser, FrameConstructor]]</span>
+
+    <span class="c1">#: What each engine does where a frame breaks a rule of :rfc:`9113` this class</span>
+    <span class="c1">#: reads past, as :attr:`HTTP._mimic</span>
+    <span class="c1">#: &lt;pcapkit.protocols.application.http.protocol.HTTP._mimic&gt;` describes and</span>
+    <span class="c1">#: :ref:`mimic-mode-httpv2` lists (:issue:`3273`).</span>
+    <span class="n">_mimic</span> <span class="o">=</span> <span class="p">{</span>
+        <span class="c1"># A frame on a stream its type is not sent on (RFC 9113, section 6).</span>
+        <span class="s1">'stream'</span><span class="p">:</span> <span class="p">{</span><span class="s1">'wireshark'</span><span class="p">:</span> <span class="s1">'accept'</span><span class="p">,</span> <span class="s1">'dpkt'</span><span class="p">:</span> <span class="s1">'accept'</span><span class="p">,</span> <span class="s1">'scapy'</span><span class="p">:</span> <span class="s1">'accept'</span><span class="p">},</span>
+        <span class="c1"># A SETTINGS ACK with settings, or a SETTINGS Length no multiple of 6 (section 6.5).</span>
+        <span class="s1">'ack'</span><span class="p">:</span> <span class="p">{</span><span class="s1">'wireshark'</span><span class="p">:</span> <span class="s1">'accept'</span><span class="p">,</span> <span class="s1">'dpkt'</span><span class="p">:</span> <span class="s1">'accept'</span><span class="p">,</span> <span class="s1">'scapy'</span><span class="p">:</span> <span class="s1">'accept'</span><span class="p">},</span>
+        <span class="s1">'settings'</span><span class="p">:</span> <span class="p">{</span><span class="s1">'wireshark'</span><span class="p">:</span> <span class="s1">'refuse'</span><span class="p">,</span> <span class="s1">'dpkt'</span><span class="p">:</span> <span class="s1">'refuse'</span><span class="p">,</span> <span class="s1">'scapy'</span><span class="p">:</span> <span class="s1">'refuse'</span><span class="p">},</span>
+        <span class="c1"># A frame of fixed size shorter or longer than its fields (sections 6.3, 6.4, 6.7, 6.9).</span>
+        <span class="s1">'short'</span><span class="p">:</span> <span class="p">{</span><span class="s1">'wireshark'</span><span class="p">:</span> <span class="s1">'refuse'</span><span class="p">,</span> <span class="s1">'dpkt'</span><span class="p">:</span> <span class="s1">'refuse'</span><span class="p">,</span> <span class="s1">'scapy'</span><span class="p">:</span> <span class="s1">'refuse'</span><span class="p">},</span>
+        <span class="s1">'long'</span><span class="p">:</span> <span class="p">{</span><span class="s1">'wireshark'</span><span class="p">:</span> <span class="s1">'accept'</span><span class="p">,</span> <span class="s1">'dpkt'</span><span class="p">:</span> <span class="s1">'refuse'</span><span class="p">,</span> <span class="s1">'scapy'</span><span class="p">:</span> <span class="n">_scapy_long</span><span class="p">},</span>
+        <span class="c1"># A Pad Length past the frame (sections 6.1, 6.2, 6.6).</span>
+        <span class="s1">'padding'</span><span class="p">:</span> <span class="p">{</span><span class="s1">'wireshark'</span><span class="p">:</span> <span class="s1">'refuse'</span><span class="p">,</span> <span class="s1">'dpkt'</span><span class="p">:</span> <span class="s1">'refuse'</span><span class="p">,</span> <span class="s1">'scapy'</span><span class="p">:</span> <span class="s1">'refuse'</span><span class="p">},</span>
+        <span class="c1"># A setting out of its range (section 6.5.2), or a WINDOW_UPDATE increment of 0 (section 6.9).</span>
+        <span class="s1">'enable_push'</span><span class="p">:</span> <span class="p">{</span><span class="s1">'wireshark'</span><span class="p">:</span> <span class="s1">'accept'</span><span class="p">,</span> <span class="s1">'dpkt'</span><span class="p">:</span> <span class="s1">'accept'</span><span class="p">,</span> <span class="s1">'scapy'</span><span class="p">:</span> <span class="s1">'accept'</span><span class="p">},</span>
+        <span class="s1">'window_size'</span><span class="p">:</span> <span class="p">{</span><span class="s1">'wireshark'</span><span class="p">:</span> <span class="s1">'accept'</span><span class="p">,</span> <span class="s1">'dpkt'</span><span class="p">:</span> <span class="s1">'accept'</span><span class="p">,</span> <span class="s1">'scapy'</span><span class="p">:</span> <span class="s1">'accept'</span><span class="p">},</span>
+        <span class="s1">'frame_size'</span><span class="p">:</span> <span class="p">{</span><span class="s1">'wireshark'</span><span class="p">:</span> <span class="s1">'accept'</span><span class="p">,</span> <span class="s1">'dpkt'</span><span class="p">:</span> <span class="s1">'accept'</span><span class="p">,</span> <span class="s1">'scapy'</span><span class="p">:</span> <span class="s1">'accept'</span><span class="p">},</span>
+        <span class="s1">'increment'</span><span class="p">:</span> <span class="p">{</span><span class="s1">'wireshark'</span><span class="p">:</span> <span class="s1">'accept'</span><span class="p">,</span> <span class="s1">'dpkt'</span><span class="p">:</span> <span class="s1">'accept'</span><span class="p">,</span> <span class="s1">'scapy'</span><span class="p">:</span> <span class="s1">'accept'</span><span class="p">},</span>
+        <span class="c1"># A promised stream no server opens (sections 5.1.1, 6.6).</span>
+        <span class="s1">'promised'</span><span class="p">:</span> <span class="p">{</span><span class="s1">'wireshark'</span><span class="p">:</span> <span class="s1">'accept'</span><span class="p">,</span> <span class="s1">'dpkt'</span><span class="p">:</span> <span class="s1">'accept'</span><span class="p">,</span> <span class="s1">'scapy'</span><span class="p">:</span> <span class="s1">'accept'</span><span class="p">},</span>
+        <span class="c1"># A stream depending on itself (RFC 7540, section 5.3.1).</span>
+        <span class="s1">'dependency'</span><span class="p">:</span> <span class="p">{</span><span class="s1">'wireshark'</span><span class="p">:</span> <span class="s1">'accept'</span><span class="p">,</span> <span class="s1">'dpkt'</span><span class="p">:</span> <span class="s1">'accept'</span><span class="p">,</span> <span class="s1">'scapy'</span><span class="p">:</span> <span class="s1">'accept'</span><span class="p">},</span>
+    <span class="p">}</span>  <span class="c1"># type: dict[str, dict[str, Any]]</span>
 
     <span class="c1">##########################################################################</span>
     <span class="c1"># Properties.</span>
@@ -995,10 +1074,24 @@
 <span class="sd">            **kwargs: Arbitrary keyword arguments.</span>
 
 <span class="sd">        Returns:</span>
-<span class="sd">            Parsed packet data.</span>
+<span class="sd">            Parsed packet data, holding as ``__remainder__`` any octets the</span>
+<span class="sd">            frame's Length declares past its fields.</span>
 
 <span class="sd">        Raises:</span>
-<span class="sd">            ProtocolError: If the packet is malformed.</span>
+<span class="sd">            ProtocolError: If the packet is malformed, or where</span>
+<span class="sd">                :func:`~pcapkit.utilities.conformance.nonconforming` refuses a</span>
+<span class="sd">                frame that breaks a rule of :rfc:`9113`, as on a construction.</span>
+
+<span class="sd">        Warns:</span>
+<span class="sd">            ProtocolWarning: If a frame breaks such a rule on a parse or a</span>
+<span class="sd">                rebuild: here, a frame on a stream its type is not sent on</span>
+<span class="sd">                (:rfc:`9113#section-6`); the frame readers check the rest.</span>
+
+<span class="sd">        .. versionchanged:: 1.10.0</span>
+
+<span class="sd">           A frame that breaks a format or value rule of :rfc:`9113` is read</span>
+<span class="sd">           on and warned of, as is a ``SETTINGS`` or ``PING`` frame on a</span>
+<span class="sd">           stream other than 0, which was refused (:issue:`3273`).</span>
 
 <span class="sd">        """</span>
         <span class="k">if</span> <span class="n">length</span> <span class="ow">is</span> <span class="kc">None</span><span class="p">:</span>
@@ -1009,8 +1102,10 @@
         <span class="c1"># ``length`` must cover the 9-octet header and the declared payload as well.</span>
         <span class="k">if</span> <span class="n">length</span> <span class="o">&lt;</span> <span class="mi">9</span> <span class="ow">or</span> <span class="n">schema</span><span class="o">.</span><span class="n">length</span> <span class="o">+</span> <span class="mi">9</span> <span class="o">&gt;</span> <span class="n">length</span><span class="p">:</span>
             <span class="k">raise</span> <span class="n">ProtocolError</span><span class="p">(</span><span class="sa">f</span><span class="s1">'HTTP/2: [Type </span><span class="si">{</span><span class="n">schema</span><span class="o">.</span><span class="n">type</span><span class="si">}</span><span class="s1">] invalid format'</span><span class="p">)</span>
-        <span class="k">if</span> <span class="n">schema</span><span class="o">.</span><span class="n">type</span> <span class="ow">in</span> <span class="p">(</span><span class="n">Enum_Frame</span><span class="o">.</span><span class="n">SETTINGS</span><span class="p">,</span> <span class="n">Enum_Frame</span><span class="o">.</span><span class="n">PING</span><span class="p">)</span> <span class="ow">and</span> <span class="n">schema</span><span class="o">.</span><span class="n">stream</span><span class="p">[</span><span class="s1">'sid'</span><span class="p">]</span> <span class="o">!=</span> <span class="mi">0</span><span class="p">:</span>
-            <span class="k">raise</span> <span class="n">ProtocolError</span><span class="p">(</span><span class="sa">f</span><span class="s1">'HTTP/2: [Type </span><span class="si">{</span><span class="n">schema</span><span class="o">.</span><span class="n">type</span><span class="si">}</span><span class="s1">] invalid format'</span><span class="p">)</span>
+        <span class="n">rules</span> <span class="o">=</span> <span class="n">_HTTP2_FRAME_RULES</span><span class="o">.</span><span class="n">get</span><span class="p">(</span><span class="nb">int</span><span class="p">(</span><span class="n">schema</span><span class="o">.</span><span class="n">type</span><span class="p">))</span>
+        <span class="n">sid</span> <span class="o">=</span> <span class="n">schema</span><span class="o">.</span><span class="n">stream</span><span class="p">[</span><span class="s1">'sid'</span><span class="p">]</span>
+        <span class="k">if</span> <span class="n">rules</span> <span class="ow">is</span> <span class="ow">not</span> <span class="kc">None</span> <span class="ow">and</span> <span class="n">rules</span><span class="p">[</span><span class="mi">1</span><span class="p">]</span> <span class="ow">is</span> <span class="ow">not</span> <span class="kc">None</span> <span class="ow">and</span> <span class="nb">bool</span><span class="p">(</span><span class="n">sid</span><span class="p">)</span> <span class="ow">is</span> <span class="ow">not</span> <span class="n">rules</span><span class="p">[</span><span class="mi">1</span><span class="p">]:</span>
+            <span class="bp">self</span><span class="o">.</span><span class="n">_conform</span><span class="p">(</span><span class="s1">'stream'</span><span class="p">,</span> <span class="sa">f</span><span class="s1">'HTTP/2: [Type </span><span class="si">{</span><span class="n">schema</span><span class="o">.</span><span class="n">type</span><span class="si">}</span><span class="s1">] invalid stream identifier: </span><span class="si">{</span><span class="n">sid</span><span class="si">}</span><span class="s1">'</span><span class="p">)</span>
 
         <span class="n">name</span> <span class="o">=</span> <span class="bp">self</span><span class="o">.</span><span class="n">_lookup_registry</span><span class="p">(</span><span class="bp">self</span><span class="o">.</span><span class="n">__frame__</span><span class="p">,</span> <span class="n">schema</span><span class="o">.</span><span class="n">type</span><span class="p">)</span>
         <span class="k">if</span> <span class="nb">isinstance</span><span class="p">(</span><span class="n">name</span><span class="p">,</span> <span class="nb">str</span><span class="p">):</span>
@@ -1020,6 +1115,13 @@
         <span class="k">else</span><span class="p">:</span>
             <span class="n">meth</span> <span class="o">=</span> <span class="n">name</span><span class="p">[</span><span class="mi">0</span><span class="p">]</span>
         <span class="n">http</span> <span class="o">=</span> <span class="n">meth</span><span class="p">(</span><span class="n">schema</span><span class="o">.</span><span class="n">frame</span><span class="p">,</span> <span class="n">header</span><span class="o">=</span><span class="n">schema</span><span class="p">)</span>
+        <span class="k">if</span> <span class="nb">isinstance</span><span class="p">(</span><span class="n">schema</span><span class="o">.</span><span class="n">frame</span><span class="p">,</span> <span class="n">Schema</span><span class="p">):</span>
+            <span class="n">read</span> <span class="o">=</span> <span class="nb">sum</span><span class="p">(</span><span class="nb">map</span><span class="p">(</span><span class="nb">len</span><span class="p">,</span> <span class="n">schema</span><span class="o">.</span><span class="n">frame</span><span class="o">.</span><span class="n">__buffer__</span><span class="o">.</span><span class="n">values</span><span class="p">()))</span>
+            <span class="n">remainder</span> <span class="o">=</span> <span class="n">schema</span><span class="o">.</span><span class="n">__buffer__</span><span class="o">.</span><span class="n">get</span><span class="p">(</span><span class="s1">'frame'</span><span class="p">,</span> <span class="sa">b</span><span class="s1">''</span><span class="p">)[</span><span class="n">read</span><span class="p">:]</span>
+            <span class="k">if</span> <span class="n">remainder</span><span class="p">:</span>
+                <span class="n">http</span><span class="o">.</span><span class="n">__update__</span><span class="p">({</span>
+                    <span class="s1">'__remainder__'</span><span class="p">:</span> <span class="n">remainder</span><span class="p">,</span>
+                <span class="p">})</span>
         <span class="k">if</span> <span class="bp">self</span><span class="o">.</span><span class="n">_preface_length</span><span class="p">:</span>
             <span class="n">http</span><span class="o">.</span><span class="n">__update__</span><span class="p">({</span>
                 <span class="s1">'preface'</span><span class="p">:</span> <span class="n">_HTTP2_PREFACE</span><span class="p">,</span>
@@ -1341,6 +1443,10 @@
 <span class="sd">        Returns:</span>
 <span class="sd">            Parsed packet data.</span>
 
+<span class="sd">        Warns:</span>
+<span class="sd">            ProtocolWarning: As :meth:`_check_padding` reports a Pad Length past</span>
+<span class="sd">                the frame, whose padding is then the octets after Pad Length.</span>
+
 <span class="sd">        """</span>
         <span class="n">flag</span> <span class="o">=</span> <span class="n">Data_DataFrameFlags</span><span class="p">(</span>
             <span class="n">END_STREAM</span><span class="o">=</span><span class="nb">bool</span><span class="p">(</span><span class="n">header</span><span class="o">.</span><span class="n">flags</span><span class="p">[</span><span class="s1">'bit_0'</span><span class="p">]),</span>  <span class="c1"># bit 0</span>
@@ -1349,6 +1455,8 @@
         <span class="n">flag</span><span class="o">.</span><span class="n">__update__</span><span class="p">({</span>
             <span class="s1">'__value__'</span><span class="p">:</span> <span class="n">schema</span><span class="o">.</span><span class="n">__flags__</span><span class="p">,</span>
         <span class="p">})</span>
+        <span class="k">if</span> <span class="n">flag</span><span class="o">.</span><span class="n">PADDED</span><span class="p">:</span>
+            <span class="bp">self</span><span class="o">.</span><span class="n">_check_padding</span><span class="p">(</span><span class="n">header</span><span class="p">,</span> <span class="n">schema</span><span class="o">.</span><span class="n">pad_len</span><span class="p">,</span> <span class="mi">1</span><span class="p">)</span>
 
         <span class="n">data</span> <span class="o">=</span> <span class="n">Data_DataFrame</span><span class="p">(</span>
             <span class="n">length</span><span class="o">=</span><span class="n">header</span><span class="o">.</span><span class="n">length</span><span class="p">,</span>
@@ -1398,6 +1506,11 @@
 <span class="sd">        Returns:</span>
 <span class="sd">            Parsed packet data.</span>
 
+<span class="sd">        Warns:</span>
+<span class="sd">            ProtocolWarning: As :meth:`_check_padding` reports a Pad Length past</span>
+<span class="sd">                the frame, whose padding is then the octets after its fields, or</span>
+<span class="sd">                as :meth:`_check_dependency` a stream depending on itself.</span>
+
 <span class="sd">        """</span>
         <span class="n">flag</span> <span class="o">=</span> <span class="n">Data_HeadersFrameFlags</span><span class="p">(</span>
             <span class="n">END_STREAM</span><span class="o">=</span><span class="nb">bool</span><span class="p">(</span><span class="n">header</span><span class="o">.</span><span class="n">flags</span><span class="p">[</span><span class="s1">'bit_0'</span><span class="p">]),</span>   <span class="c1"># bit 0</span>
@@ -1408,6 +1521,10 @@
         <span class="n">flag</span><span class="o">.</span><span class="n">__update__</span><span class="p">({</span>
             <span class="s1">'__value__'</span><span class="p">:</span> <span class="n">schema</span><span class="o">.</span><span class="n">__flags__</span><span class="p">,</span>
         <span class="p">})</span>
+        <span class="k">if</span> <span class="n">flag</span><span class="o">.</span><span class="n">PADDED</span><span class="p">:</span>
+            <span class="bp">self</span><span class="o">.</span><span class="n">_check_padding</span><span class="p">(</span><span class="n">header</span><span class="p">,</span> <span class="n">schema</span><span class="o">.</span><span class="n">pad_len</span><span class="p">,</span> <span class="mi">6</span> <span class="k">if</span> <span class="n">flag</span><span class="o">.</span><span class="n">PRIORITY</span> <span class="k">else</span> <span class="mi">1</span><span class="p">)</span>
+        <span class="k">if</span> <span class="n">flag</span><span class="o">.</span><span class="n">PRIORITY</span><span class="p">:</span>
+            <span class="bp">self</span><span class="o">.</span><span class="n">_check_dependency</span><span class="p">(</span><span class="n">header</span><span class="p">,</span> <span class="n">schema</span><span class="o">.</span><span class="n">stream_dep</span><span class="p">[</span><span class="s1">'sid'</span><span class="p">])</span>
 
         <span class="n">data</span> <span class="o">=</span> <span class="n">Data_HeadersFrame</span><span class="p">(</span>
             <span class="n">length</span><span class="o">=</span><span class="n">header</span><span class="o">.</span><span class="n">length</span><span class="p">,</span>
@@ -1454,12 +1571,19 @@
 <span class="sd">        Returns:</span>
 <span class="sd">            Parsed packet data.</span>
 
-<span class="sd">        Raises:</span>
-<span class="sd">            ProtocolError: If the packet is malformed.</span>
+<span class="sd">        Warns:</span>
+<span class="sd">            ProtocolWarning: As :meth:`_check_size` reports a Length other than 5,</span>
+<span class="sd">                or :meth:`_check_dependency` a stream depending on itself.</span>
+
+<span class="sd">        .. versionchanged:: 1.10.0</span>
+
+<span class="sd">           A Length other than 5 is read on and warned of, where it was refused</span>
+<span class="sd">           (:issue:`3273`).</span>
 
 <span class="sd">        """</span>
-        <span class="k">if</span> <span class="n">header</span><span class="o">.</span><span class="n">length</span> <span class="o">!=</span> <span class="mi">5</span><span class="p">:</span>
-            <span class="k">raise</span> <span class="n">ProtocolError</span><span class="p">(</span><span class="sa">f</span><span class="s1">'HTTP/2: [Type </span><span class="si">{</span><span class="n">header</span><span class="o">.</span><span class="n">type</span><span class="si">}</span><span class="s1">] invalid format'</span><span class="p">)</span>
+        <span class="bp">self</span><span class="o">.</span><span class="n">_check_size</span><span class="p">(</span><span class="n">header</span><span class="p">)</span>
+        <span class="k">if</span> <span class="n">header</span><span class="o">.</span><span class="n">length</span> <span class="o">&gt;=</span> <span class="mi">4</span><span class="p">:</span>
+            <span class="bp">self</span><span class="o">.</span><span class="n">_check_dependency</span><span class="p">(</span><span class="n">header</span><span class="p">,</span> <span class="n">schema</span><span class="o">.</span><span class="n">stream</span><span class="p">[</span><span class="s1">'sid'</span><span class="p">])</span>
 
         <span class="n">data</span> <span class="o">=</span> <span class="n">Data_PriorityFrame</span><span class="p">(</span>
             <span class="n">length</span><span class="o">=</span><span class="n">header</span><span class="o">.</span><span class="n">length</span><span class="p">,</span>
@@ -1501,12 +1625,16 @@
 <span class="sd">        Returns:</span>
 <span class="sd">            Parsed packet data.</span>
 
-<span class="sd">        Raises:</span>
-<span class="sd">            ProtocolError: If the packet is malformed.</span>
+<span class="sd">        Warns:</span>
+<span class="sd">            ProtocolWarning: As :meth:`_check_size` reports a Length other than 4.</span>
+
+<span class="sd">        .. versionchanged:: 1.10.0</span>
+
+<span class="sd">           A Length other than 4 is read on and warned of, where it was refused</span>
+<span class="sd">           (:issue:`3273`).</span>
 
 <span class="sd">        """</span>
-        <span class="k">if</span> <span class="n">header</span><span class="o">.</span><span class="n">length</span> <span class="o">!=</span> <span class="mi">4</span><span class="p">:</span>
-            <span class="k">raise</span> <span class="n">ProtocolError</span><span class="p">(</span><span class="sa">f</span><span class="s1">'HTTP/2: [Type </span><span class="si">{</span><span class="n">header</span><span class="o">.</span><span class="n">type</span><span class="si">}</span><span class="s1">] invalid format'</span><span class="p">)</span>
+        <span class="bp">self</span><span class="o">.</span><span class="n">_check_size</span><span class="p">(</span><span class="n">header</span><span class="p">)</span>
 
         <span class="n">data</span> <span class="o">=</span> <span class="n">Data_RSTStreamFrame</span><span class="p">(</span>
             <span class="n">length</span><span class="o">=</span><span class="n">header</span><span class="o">.</span><span class="n">length</span><span class="p">,</span>
@@ -1549,12 +1677,21 @@
 <span class="sd">        Returns:</span>
 <span class="sd">            Parsed packet data.</span>
 
-<span class="sd">        Raises:</span>
-<span class="sd">            ProtocolError: If the packet is malformed.</span>
+<span class="sd">        Warns:</span>
+<span class="sd">            ProtocolWarning: If the Length is no multiple of 6, whose surplus is</span>
+<span class="sd">                kept as ``__remainder__``, or an ``ACK`` carries settings</span>
+<span class="sd">                (:rfc:`9113#section-6.5`), or a setting is out of its range</span>
+<span class="sd">                (:rfc:`9113#section-6.5.2`).</span>
+
+<span class="sd">        .. versionchanged:: 1.10.0</span>
+
+<span class="sd">           Such a frame is read on and warned of, where it was refused, and a</span>
+<span class="sd">           setting out of its range is warned of (:issue:`3273`).</span>
 
 <span class="sd">        """</span>
-        <span class="k">if</span> <span class="n">header</span><span class="o">.</span><span class="n">length</span> <span class="o">%</span> <span class="mi">6</span> <span class="o">!=</span> <span class="mi">0</span> <span class="ow">or</span> <span class="n">header</span><span class="o">.</span><span class="n">stream</span><span class="p">[</span><span class="s1">'sid'</span><span class="p">]</span> <span class="o">!=</span> <span class="mi">0</span><span class="p">:</span>
-            <span class="k">raise</span> <span class="n">ProtocolError</span><span class="p">(</span><span class="sa">f</span><span class="s1">'HTTP/2: [Type </span><span class="si">{</span><span class="n">header</span><span class="o">.</span><span class="n">type</span><span class="si">}</span><span class="s1">] invalid format'</span><span class="p">)</span>
+        <span class="k">if</span> <span class="n">header</span><span class="o">.</span><span class="n">length</span> <span class="o">%</span> <span class="mi">6</span><span class="p">:</span>
+            <span class="bp">self</span><span class="o">.</span><span class="n">_conform</span><span class="p">(</span><span class="s1">'settings'</span><span class="p">,</span> <span class="sa">f</span><span class="s1">'HTTP/2: [Type </span><span class="si">{</span><span class="n">header</span><span class="o">.</span><span class="n">type</span><span class="si">}</span><span class="s1">] invalid length: '</span>
+                                      <span class="sa">f</span><span class="s1">'</span><span class="si">{</span><span class="n">header</span><span class="o">.</span><span class="n">length</span><span class="si">}</span><span class="s1">, not a multiple of 6'</span><span class="p">)</span>
 
         <span class="n">flag</span> <span class="o">=</span> <span class="n">Data_SettingsFrameFlags</span><span class="p">(</span>
             <span class="n">ACK</span><span class="o">=</span><span class="nb">bool</span><span class="p">(</span><span class="n">header</span><span class="o">.</span><span class="n">flags</span><span class="p">[</span><span class="s1">'bit_0'</span><span class="p">]),</span>  <span class="c1"># bit 0</span>
@@ -1564,7 +1701,20 @@
         <span class="p">})</span>
 
         <span class="k">if</span> <span class="n">flag</span><span class="o">.</span><span class="n">ACK</span> <span class="ow">and</span> <span class="n">header</span><span class="o">.</span><span class="n">length</span> <span class="o">!=</span> <span class="mi">0</span><span class="p">:</span>
-            <span class="k">raise</span> <span class="n">ProtocolError</span><span class="p">(</span><span class="sa">f</span><span class="s1">'HTTP/2: [Type </span><span class="si">{</span><span class="n">header</span><span class="o">.</span><span class="n">type</span><span class="si">}</span><span class="s1">] invalid format'</span><span class="p">)</span>
+            <span class="bp">self</span><span class="o">.</span><span class="n">_conform</span><span class="p">(</span><span class="s1">'ack'</span><span class="p">,</span> <span class="sa">f</span><span class="s1">'HTTP/2: [Type </span><span class="si">{</span><span class="n">header</span><span class="o">.</span><span class="n">type</span><span class="si">}</span><span class="s1">] invalid length for an ACK: </span><span class="si">{</span><span class="n">header</span><span class="o">.</span><span class="n">length</span><span class="si">}</span><span class="s1">'</span><span class="p">)</span>
+
+        <span class="c1"># NOTE: Only the settings the data holds whole; one a capture cut is read as zeros past it.</span>
+        <span class="n">record</span> <span class="o">=</span> <span class="n">schema</span><span class="o">.</span><span class="vm">__dict__</span><span class="o">.</span><span class="n">get</span><span class="p">(</span><span class="s1">'__short_read__'</span><span class="p">)</span>
+        <span class="k">for</span> <span class="n">setting</span> <span class="ow">in</span> <span class="n">schema</span><span class="o">.</span><span class="n">settings</span> <span class="k">if</span> <span class="n">record</span> <span class="ow">is</span> <span class="kc">None</span> <span class="k">else</span> <span class="n">schema</span><span class="o">.</span><span class="n">settings</span><span class="p">[:</span><span class="n">record</span><span class="p">[</span><span class="mi">1</span><span class="p">]</span> <span class="o">//</span> <span class="mi">6</span><span class="p">]:</span>
+            <span class="k">if</span> <span class="n">setting</span><span class="o">.</span><span class="n">id</span> <span class="o">==</span> <span class="n">Enum_Setting</span><span class="o">.</span><span class="n">ENABLE_PUSH</span> <span class="ow">and</span> <span class="n">setting</span><span class="o">.</span><span class="n">value</span> <span class="ow">not</span> <span class="ow">in</span> <span class="p">(</span><span class="mi">0</span><span class="p">,</span> <span class="mi">1</span><span class="p">):</span>
+                <span class="bp">self</span><span class="o">.</span><span class="n">_conform</span><span class="p">(</span><span class="s1">'enable_push'</span><span class="p">,</span> <span class="sa">f</span><span class="s1">'HTTP/2: [Type </span><span class="si">{</span><span class="n">header</span><span class="o">.</span><span class="n">type</span><span class="si">}</span><span class="s1">] invalid '</span>
+                                             <span class="sa">f</span><span class="s1">'SETTINGS_ENABLE_PUSH: </span><span class="si">{</span><span class="n">setting</span><span class="o">.</span><span class="n">value</span><span class="si">}</span><span class="s1">'</span><span class="p">)</span>
+            <span class="k">elif</span> <span class="n">setting</span><span class="o">.</span><span class="n">id</span> <span class="o">==</span> <span class="n">Enum_Setting</span><span class="o">.</span><span class="n">INITIAL_WINDOW_SIZE</span> <span class="ow">and</span> <span class="n">setting</span><span class="o">.</span><span class="n">value</span> <span class="o">&gt;</span> <span class="mh">0x7FFFFFFF</span><span class="p">:</span>
+                <span class="bp">self</span><span class="o">.</span><span class="n">_conform</span><span class="p">(</span><span class="s1">'window_size'</span><span class="p">,</span> <span class="sa">f</span><span class="s1">'HTTP/2: [Type </span><span class="si">{</span><span class="n">header</span><span class="o">.</span><span class="n">type</span><span class="si">}</span><span class="s1">] invalid '</span>
+                                             <span class="sa">f</span><span class="s1">'SETTINGS_INITIAL_WINDOW_SIZE: </span><span class="si">{</span><span class="n">setting</span><span class="o">.</span><span class="n">value</span><span class="si">}</span><span class="s1">'</span><span class="p">)</span>
+            <span class="k">elif</span> <span class="n">setting</span><span class="o">.</span><span class="n">id</span> <span class="o">==</span> <span class="n">Enum_Setting</span><span class="o">.</span><span class="n">MAX_FRAME_SIZE</span> <span class="ow">and</span> <span class="ow">not</span> <span class="mh">0x4000</span> <span class="o">&lt;=</span> <span class="n">setting</span><span class="o">.</span><span class="n">value</span> <span class="o">&lt;=</span> <span class="mh">0xFFFFFF</span><span class="p">:</span>
+                <span class="bp">self</span><span class="o">.</span><span class="n">_conform</span><span class="p">(</span><span class="s1">'frame_size'</span><span class="p">,</span> <span class="sa">f</span><span class="s1">'HTTP/2: [Type </span><span class="si">{</span><span class="n">header</span><span class="o">.</span><span class="n">type</span><span class="si">}</span><span class="s1">] invalid '</span>
+                                            <span class="sa">f</span><span class="s1">'SETTINGS_MAX_FRAME_SIZE: </span><span class="si">{</span><span class="n">setting</span><span class="o">.</span><span class="n">value</span><span class="si">}</span><span class="s1">'</span><span class="p">)</span>
 
         <span class="c1"># NOTE: Every pair, not a mapping: an identifier may repeat and applies in order</span>
         <span class="c1"># (:rfc:`9113#section-6.5.3`); ``Settings`` answers an index with the last value.</span>
@@ -1617,6 +1767,12 @@
 <span class="sd">        Raises:</span>
 <span class="sd">            ProtocolError: If the packet is malformed.</span>
 
+<span class="sd">        Warns:</span>
+<span class="sd">            ProtocolWarning: As :meth:`_check_padding` reports a Pad Length past</span>
+<span class="sd">                the frame, whose padding is then the octets after its fields, or</span>
+<span class="sd">                if the promised stream is 0 or odd, which no server opens</span>
+<span class="sd">                (:rfc:`9113#section-5.1.1`, :rfc:`9113#section-6.6`).</span>
+
 <span class="sd">        """</span>
         <span class="k">if</span> <span class="n">header</span><span class="o">.</span><span class="n">length</span> <span class="o">&lt;</span> <span class="mi">4</span><span class="p">:</span>
             <span class="k">raise</span> <span class="n">ProtocolError</span><span class="p">(</span><span class="sa">f</span><span class="s1">'HTTP/2: [Type </span><span class="si">{</span><span class="n">header</span><span class="o">.</span><span class="n">type</span><span class="si">}</span><span class="s1">] invalid format'</span><span class="p">)</span>
@@ -1628,6 +1784,12 @@
         <span class="n">flag</span><span class="o">.</span><span class="n">__update__</span><span class="p">({</span>
             <span class="s1">'__value__'</span><span class="p">:</span> <span class="n">schema</span><span class="o">.</span><span class="n">__flags__</span><span class="p">,</span>
         <span class="p">})</span>
+        <span class="k">if</span> <span class="n">flag</span><span class="o">.</span><span class="n">PADDED</span><span class="p">:</span>
+            <span class="bp">self</span><span class="o">.</span><span class="n">_check_padding</span><span class="p">(</span><span class="n">header</span><span class="p">,</span> <span class="n">schema</span><span class="o">.</span><span class="n">pad_len</span><span class="p">,</span> <span class="mi">5</span><span class="p">)</span>
+        <span class="n">promised</span> <span class="o">=</span> <span class="n">schema</span><span class="o">.</span><span class="n">stream</span><span class="p">[</span><span class="s1">'sid'</span><span class="p">]</span>
+        <span class="k">if</span> <span class="ow">not</span> <span class="n">promised</span> <span class="ow">or</span> <span class="n">promised</span> <span class="o">%</span> <span class="mi">2</span><span class="p">:</span>
+            <span class="bp">self</span><span class="o">.</span><span class="n">_conform</span><span class="p">(</span><span class="s1">'promised'</span><span class="p">,</span> <span class="sa">f</span><span class="s1">'HTTP/2: [Type </span><span class="si">{</span><span class="n">header</span><span class="o">.</span><span class="n">type</span><span class="si">}</span><span class="s1">] invalid promised stream identifier: '</span>
+                                      <span class="sa">f</span><span class="s1">'</span><span class="si">{</span><span class="n">promised</span><span class="si">}</span><span class="s1">'</span><span class="p">)</span>
 
         <span class="n">data</span> <span class="o">=</span> <span class="n">Data_PushPromiseFrame</span><span class="p">(</span>
             <span class="n">length</span><span class="o">=</span><span class="n">header</span><span class="o">.</span><span class="n">length</span><span class="p">,</span>
@@ -1674,12 +1836,16 @@
 <span class="sd">        Returns:</span>
 <span class="sd">            Parsed packet data.</span>
 
-<span class="sd">        Raises:</span>
-<span class="sd">            ProtocolError: If the packet is malformed.</span>
+<span class="sd">        Warns:</span>
+<span class="sd">            ProtocolWarning: As :meth:`_check_size` reports a Length other than 8.</span>
+
+<span class="sd">        .. versionchanged:: 1.10.0</span>
+
+<span class="sd">           A Length other than 8 is read on and warned of, where it was refused</span>
+<span class="sd">           (:issue:`3273`).</span>
 
 <span class="sd">        """</span>
-        <span class="k">if</span> <span class="n">header</span><span class="o">.</span><span class="n">length</span> <span class="o">!=</span> <span class="mi">8</span><span class="p">:</span>
-            <span class="k">raise</span> <span class="n">ProtocolError</span><span class="p">(</span><span class="sa">f</span><span class="s1">'HTTP/2: [Type </span><span class="si">{</span><span class="n">header</span><span class="o">.</span><span class="n">type</span><span class="si">}</span><span class="s1">] invalid format'</span><span class="p">)</span>
+        <span class="bp">self</span><span class="o">.</span><span class="n">_check_size</span><span class="p">(</span><span class="n">header</span><span class="p">)</span>
 
         <span class="n">flag</span> <span class="o">=</span> <span class="n">Data_PingFrameFlags</span><span class="p">(</span>
             <span class="n">ACK</span><span class="o">=</span><span class="nb">bool</span><span class="p">(</span><span class="n">header</span><span class="o">.</span><span class="n">flags</span><span class="p">[</span><span class="s1">'bit_0'</span><span class="p">]),</span>  <span class="c1"># bit 0</span>
@@ -1772,12 +1938,19 @@
 <span class="sd">        Returns:</span>
 <span class="sd">            Parsed packet data.</span>
 
-<span class="sd">        Raises:</span>
-<span class="sd">            ProtocolError: If the packet is malformed.</span>
+<span class="sd">        Warns:</span>
+<span class="sd">            ProtocolWarning: As :meth:`_check_size` reports a Length other than 4,</span>
+<span class="sd">                or if the increment is 0 (:rfc:`9113#section-6.9`).</span>
+
+<span class="sd">        .. versionchanged:: 1.10.0</span>
+
+<span class="sd">           A Length other than 4 is read on and warned of, where it was refused</span>
+<span class="sd">           (:issue:`3273`).</span>
 
 <span class="sd">        """</span>
-        <span class="k">if</span> <span class="n">header</span><span class="o">.</span><span class="n">length</span> <span class="o">!=</span> <span class="mi">4</span><span class="p">:</span>
-            <span class="k">raise</span> <span class="n">ProtocolError</span><span class="p">(</span><span class="sa">f</span><span class="s1">'HTTP/2: [Type </span><span class="si">{</span><span class="n">header</span><span class="o">.</span><span class="n">type</span><span class="si">}</span><span class="s1">] invalid format'</span><span class="p">)</span>
+        <span class="bp">self</span><span class="o">.</span><span class="n">_check_size</span><span class="p">(</span><span class="n">header</span><span class="p">)</span>
+        <span class="k">if</span> <span class="n">header</span><span class="o">.</span><span class="n">length</span> <span class="o">&gt;=</span> <span class="mi">4</span> <span class="ow">and</span> <span class="ow">not</span> <span class="n">schema</span><span class="o">.</span><span class="n">size</span><span class="p">[</span><span class="s1">'incr'</span><span class="p">]:</span>
+            <span class="bp">self</span><span class="o">.</span><span class="n">_conform</span><span class="p">(</span><span class="s1">'increment'</span><span class="p">,</span> <span class="sa">f</span><span class="s1">'HTTP/2: [Type </span><span class="si">{</span><span class="n">header</span><span class="o">.</span><span class="n">type</span><span class="si">}</span><span class="s1">] invalid window size increment: 0'</span><span class="p">)</span>
 
         <span class="n">data</span> <span class="o">=</span> <span class="n">Data_WindowUpdateFrame</span><span class="p">(</span>
             <span class="n">length</span><span class="o">=</span><span class="n">header</span><span class="o">.</span><span class="n">length</span><span class="p">,</span>
@@ -1869,7 +2042,7 @@
                         <span class="n">pad_len</span><span class="p">:</span> <span class="s1">'int'</span> <span class="o">=</span> <span class="mi">0</span><span class="p">,</span>
                         <span class="n">data</span><span class="p">:</span> <span class="s1">'bytes'</span> <span class="o">=</span> <span class="sa">b</span><span class="s1">''</span><span class="p">,</span>
                         <span class="n">padding</span><span class="p">:</span> <span class="s1">'bytes'</span> <span class="o">=</span> <span class="sa">b</span><span class="s1">''</span><span class="p">,</span>
-                        <span class="o">**</span><span class="n">kwargs</span><span class="p">:</span> <span class="s1">'Any'</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="s1">'tuple[Schema_DataFrame, Flags]'</span><span class="p">:</span>
+                        <span class="o">**</span><span class="n">kwargs</span><span class="p">:</span> <span class="s1">'Any'</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="s1">'tuple[Schema_DataFrame | bytes, Flags]'</span><span class="p">:</span>
 <span class="w">        </span><span class="sd">"""Make HTTP/2 ``DATA`` frame.</span>
 
 <span class="sd">        Args:</span>
@@ -1900,11 +2073,11 @@
         <span class="k">if</span> <span class="n">padded</span> <span class="ow">or</span> <span class="n">pad_len</span><span class="p">:</span>
             <span class="n">flags</span> <span class="o">|=</span> <span class="n">Schema_DataFrame</span><span class="o">.</span><span class="n">Flags</span><span class="o">.</span><span class="n">PADDED</span>
 
-        <span class="k">return</span> <span class="n">Schema_DataFrame</span><span class="p">(</span>
+        <span class="k">return</span> <span class="bp">self</span><span class="o">.</span><span class="n">_make_http_padded</span><span class="p">(</span><span class="n">frame</span><span class="p">,</span> <span class="n">Schema_DataFrame</span><span class="p">(</span>
             <span class="n">pad_len</span><span class="o">=</span><span class="n">pad_len</span><span class="p">,</span>
             <span class="n">data</span><span class="o">=</span><span class="n">data</span><span class="p">,</span>
             <span class="n">padding</span><span class="o">=</span><span class="n">padding</span><span class="p">,</span>
-        <span class="p">),</span> <span class="n">flags</span></div>
+        <span class="p">),</span> <span class="n">flags</span><span class="p">),</span> <span class="n">flags</span></div>
 
 
 <div class="viewcode-block" id="HTTPv2._make_http_headers">
@@ -1919,7 +2092,7 @@
                            <span class="n">weight</span><span class="p">:</span> <span class="s1">'int'</span> <span class="o">=</span> <span class="mi">0</span><span class="p">,</span>
                            <span class="n">fragment</span><span class="p">:</span> <span class="s1">'bytes'</span> <span class="o">=</span> <span class="sa">b</span><span class="s1">''</span><span class="p">,</span>
                            <span class="n">padding</span><span class="p">:</span> <span class="s1">'bytes'</span> <span class="o">=</span> <span class="sa">b</span><span class="s1">''</span><span class="p">,</span>
-                           <span class="o">**</span><span class="n">kwargs</span><span class="p">:</span> <span class="s1">'Any'</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="s1">'tuple[Schema_HeadersFrame, Flags]'</span><span class="p">:</span>
+                           <span class="o">**</span><span class="n">kwargs</span><span class="p">:</span> <span class="s1">'Any'</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="s1">'tuple[Schema_HeadersFrame | bytes, Flags]'</span><span class="p">:</span>
 <span class="w">        </span><span class="sd">"""Make HTTP/2 ``HEADERS`` frame.</span>
 
 <span class="sd">        Args:</span>
@@ -1967,7 +2140,7 @@
         <span class="k">if</span> <span class="n">priority</span><span class="p">:</span>
             <span class="n">flags</span> <span class="o">|=</span> <span class="n">Schema_HeadersFrame</span><span class="o">.</span><span class="n">Flags</span><span class="o">.</span><span class="n">PRIORITY</span>
 
-        <span class="k">return</span> <span class="n">Schema_HeadersFrame</span><span class="p">(</span>
+        <span class="k">return</span> <span class="bp">self</span><span class="o">.</span><span class="n">_make_http_padded</span><span class="p">(</span><span class="n">frame</span><span class="p">,</span> <span class="n">Schema_HeadersFrame</span><span class="p">(</span>
             <span class="n">pad_len</span><span class="o">=</span><span class="n">pad_len</span><span class="p">,</span>
             <span class="n">stream_dep</span><span class="o">=</span><span class="p">{</span>
                 <span class="s1">'exclusive'</span><span class="p">:</span> <span class="n">excl_dep</span><span class="p">,</span>
@@ -1976,7 +2149,7 @@
             <span class="n">weight</span><span class="o">=</span><span class="n">weight</span> <span class="o">-</span> <span class="mi">1</span> <span class="k">if</span> <span class="n">weight</span> <span class="k">else</span> <span class="mi">0</span><span class="p">,</span>
             <span class="n">fragment</span><span class="o">=</span><span class="n">fragment</span><span class="p">,</span>
             <span class="n">padding</span><span class="o">=</span><span class="n">padding</span><span class="p">,</span>
-        <span class="p">),</span> <span class="n">flags</span></div>
+        <span class="p">),</span> <span class="n">flags</span><span class="p">),</span> <span class="n">flags</span></div>
 
 
 <div class="viewcode-block" id="HTTPv2._make_http_priority">
@@ -1985,7 +2158,7 @@
                             <span class="n">sid_dep</span><span class="p">:</span> <span class="s1">'int'</span> <span class="o">=</span> <span class="mi">0</span><span class="p">,</span>
                             <span class="n">excl_dep</span><span class="p">:</span> <span class="s1">'bool'</span> <span class="o">=</span> <span class="kc">False</span><span class="p">,</span>
                             <span class="n">weight</span><span class="p">:</span> <span class="s1">'int'</span> <span class="o">=</span> <span class="mi">0</span><span class="p">,</span>
-                            <span class="o">**</span><span class="n">kwargs</span><span class="p">:</span> <span class="s1">'Any'</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="s1">'tuple[Schema_PriorityFrame, Flags]'</span><span class="p">:</span>
+                            <span class="o">**</span><span class="n">kwargs</span><span class="p">:</span> <span class="s1">'Any'</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="s1">'tuple[Schema_PriorityFrame | bytes, Flags]'</span><span class="p">:</span>
 <span class="w">        </span><span class="sd">"""Make HTTP/2 ``PRIORITY`` frame.</span>
 
 <span class="sd">        Args:</span>
@@ -2004,20 +2177,20 @@
             <span class="n">sid_dep</span> <span class="o">=</span> <span class="n">frame</span><span class="o">.</span><span class="n">stream_dependency</span>
             <span class="n">weight</span> <span class="o">=</span> <span class="n">frame</span><span class="o">.</span><span class="n">weight</span>
 
-        <span class="k">return</span> <span class="n">Schema_PriorityFrame</span><span class="p">(</span>
+        <span class="k">return</span> <span class="bp">self</span><span class="o">.</span><span class="n">_make_http_sized</span><span class="p">(</span><span class="n">frame</span><span class="p">,</span> <span class="n">Schema_PriorityFrame</span><span class="p">(</span>
             <span class="n">stream</span><span class="o">=</span><span class="p">{</span>
                 <span class="s1">'exclusive'</span><span class="p">:</span> <span class="n">excl_dep</span><span class="p">,</span>
                 <span class="s1">'sid'</span><span class="p">:</span> <span class="n">sid_dep</span><span class="p">,</span>
             <span class="p">},</span>
             <span class="n">weight</span><span class="o">=</span><span class="n">weight</span> <span class="o">-</span> <span class="mi">1</span> <span class="k">if</span> <span class="n">weight</span> <span class="k">else</span> <span class="mi">0</span><span class="p">,</span>
-        <span class="p">),</span> <span class="n">cast</span><span class="p">(</span><span class="s1">'Flags'</span><span class="p">,</span> <span class="mi">0</span><span class="p">)</span></div>
+        <span class="p">),</span> <span class="mi">0</span><span class="p">,</span> <span class="mi">5</span><span class="p">),</span> <span class="n">cast</span><span class="p">(</span><span class="s1">'Flags'</span><span class="p">,</span> <span class="mi">0</span><span class="p">)</span></div>
 
 
 <div class="viewcode-block" id="HTTPv2._make_http_rst_stream">
 <a class="viewcode-back" href="../../../../../pcapkit/protocols/application/httpv2.html#pcapkit.protocols.application.httpv2.protocol.HTTPv2._make_http_rst_stream">[docs]</a>
     <span class="k">def</span><span class="w"> </span><span class="nf">_make_http_rst_stream</span><span class="p">(</span><span class="bp">self</span><span class="p">,</span> <span class="n">frame</span><span class="p">:</span> <span class="s1">'Optional[Data_RSTStreamFrame]'</span> <span class="o">=</span> <span class="kc">None</span><span class="p">,</span> <span class="o">*</span><span class="p">,</span>
                               <span class="n">error</span><span class="p">:</span> <span class="s1">'Enum_ErrorCode | int'</span> <span class="o">=</span> <span class="n">Enum_ErrorCode</span><span class="o">.</span><span class="n">NO_ERROR</span><span class="p">,</span>
-                              <span class="o">**</span><span class="n">kwargs</span><span class="p">:</span> <span class="s1">'Any'</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="s1">'tuple[Schema_RSTStreamFrame, Flags]'</span><span class="p">:</span>
+                              <span class="o">**</span><span class="n">kwargs</span><span class="p">:</span> <span class="s1">'Any'</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="s1">'tuple[Schema_RSTStreamFrame | bytes, Flags]'</span><span class="p">:</span>
 <span class="w">        </span><span class="sd">"""Make HTTP/2 ``RST_STREAM`` frame.</span>
 
 <span class="sd">        Args:</span>
@@ -2045,9 +2218,9 @@
         <span class="k">else</span><span class="p">:</span>
             <span class="n">error_val</span> <span class="o">=</span> <span class="bp">self</span><span class="o">.</span><span class="n">_make_index</span><span class="p">(</span><span class="n">error</span><span class="p">,</span> <span class="n">Enum_ErrorCode</span><span class="p">,</span> <span class="n">bits</span><span class="o">=</span><span class="mi">32</span><span class="p">,</span> <span class="n">name</span><span class="o">=</span><span class="s1">'error code'</span><span class="p">)</span>
 
-        <span class="k">return</span> <span class="n">Schema_RSTStreamFrame</span><span class="p">(</span>
+        <span class="k">return</span> <span class="bp">self</span><span class="o">.</span><span class="n">_make_http_sized</span><span class="p">(</span><span class="n">frame</span><span class="p">,</span> <span class="n">Schema_RSTStreamFrame</span><span class="p">(</span>
             <span class="n">error</span><span class="o">=</span><span class="n">error_val</span><span class="p">,</span>
-        <span class="p">),</span> <span class="n">cast</span><span class="p">(</span><span class="s1">'Flags'</span><span class="p">,</span> <span class="mi">0</span><span class="p">)</span></div>
+        <span class="p">),</span> <span class="mi">0</span><span class="p">,</span> <span class="mi">4</span><span class="p">),</span> <span class="n">cast</span><span class="p">(</span><span class="s1">'Flags'</span><span class="p">,</span> <span class="mi">0</span><span class="p">)</span></div>
 
 
 <div class="viewcode-block" id="HTTPv2._make_http_settings">
@@ -2092,6 +2265,12 @@
 <span class="sd">           declares, since that parse reads no setting past the data, so its</span>
 <span class="sd">           rebuild declares that Length too; with its settings edited, the Length</span>
 <span class="sd">           is computed as for a whole frame (:issue:`2756`).</span>
+
+<span class="sd">        .. versionchanged:: 1.10.0</span>
+
+<span class="sd">           A ``frame`` holding a ``__remainder__``, the octets of a Length no</span>
+<span class="sd">           multiple of 6 past its whole settings, packs it after them</span>
+<span class="sd">           (:issue:`3273`).</span>
 
 <span class="sd">        """</span>
         <span class="k">if</span> <span class="n">frame</span> <span class="ow">is</span> <span class="ow">not</span> <span class="kc">None</span><span class="p">:</span>
@@ -2143,6 +2322,10 @@
             <span class="n">read</span> <span class="o">=</span> <span class="n">cast</span><span class="p">(</span><span class="s1">'bytes'</span><span class="p">,</span> <span class="n">frame</span><span class="o">.</span><span class="n">get</span><span class="p">(</span><span class="s1">'packet'</span><span class="p">,</span> <span class="sa">b</span><span class="s1">''</span><span class="p">))[:</span><span class="n">record</span><span class="p">[</span><span class="mi">1</span><span class="p">]]</span> <span class="k">if</span> <span class="n">record</span><span class="p">[</span><span class="mi">0</span><span class="p">]</span> <span class="o">==</span> <span class="s1">'frame'</span> <span class="k">else</span> <span class="sa">b</span><span class="s1">''</span>
             <span class="k">if</span> <span class="n">packed</span> <span class="o">==</span> <span class="n">read</span> <span class="o">+</span> <span class="nb">bytes</span><span class="p">(</span><span class="o">-</span><span class="nb">len</span><span class="p">(</span><span class="n">read</span><span class="p">)</span> <span class="o">%</span> <span class="mi">6</span><span class="p">)</span> <span class="ow">and</span> <span class="nb">len</span><span class="p">(</span><span class="n">packed</span><span class="p">)</span> <span class="o">&lt;</span> <span class="n">frame</span><span class="o">.</span><span class="n">length</span><span class="p">:</span>
                 <span class="n">settings_val</span> <span class="o">=</span> <span class="n">packed</span> <span class="o">+</span> <span class="nb">bytes</span><span class="p">(</span><span class="n">frame</span><span class="o">.</span><span class="n">length</span> <span class="o">-</span> <span class="nb">len</span><span class="p">(</span><span class="n">packed</span><span class="p">))</span>
+        <span class="c1"># NOTE: The octets of a Length no multiple of 6 past its whole settings follow them (#3273).</span>
+        <span class="n">remainder</span> <span class="o">=</span> <span class="n">cast</span><span class="p">(</span><span class="s1">'bytes'</span><span class="p">,</span> <span class="nb">getattr</span><span class="p">(</span><span class="n">frame</span><span class="p">,</span> <span class="s1">'__remainder__'</span><span class="p">,</span> <span class="sa">b</span><span class="s1">''</span><span class="p">))</span>
+        <span class="k">if</span> <span class="n">remainder</span> <span class="ow">and</span> <span class="nb">isinstance</span><span class="p">(</span><span class="n">settings_val</span><span class="p">,</span> <span class="nb">list</span><span class="p">):</span>
+            <span class="n">settings_val</span> <span class="o">=</span> <span class="sa">b</span><span class="s1">''</span><span class="o">.</span><span class="n">join</span><span class="p">(</span><span class="n">pair</span><span class="o">.</span><span class="n">pack</span><span class="p">()</span> <span class="k">for</span> <span class="n">pair</span> <span class="ow">in</span> <span class="n">settings_val</span><span class="p">)</span> <span class="o">+</span> <span class="n">remainder</span>
 
         <span class="k">return</span> <span class="n">Schema_SettingsFrame</span><span class="p">(</span>
             <span class="n">settings</span><span class="o">=</span><span class="n">settings_val</span><span class="p">,</span>
@@ -2156,10 +2339,10 @@
                                 <span class="n">padded</span><span class="p">:</span> <span class="s1">'bool'</span> <span class="o">=</span> <span class="kc">False</span><span class="p">,</span>
                                 <span class="n">pad_len</span><span class="p">:</span> <span class="s1">'int'</span> <span class="o">=</span> <span class="mi">0</span><span class="p">,</span>
                                 <span class="n">promised_reserved</span><span class="p">:</span> <span class="s1">'int'</span> <span class="o">=</span> <span class="mi">0</span><span class="p">,</span>
-                                <span class="n">promised_sid</span><span class="p">:</span> <span class="s1">'int'</span> <span class="o">=</span> <span class="mi">0</span><span class="p">,</span>
+                                <span class="n">promised_sid</span><span class="p">:</span> <span class="s1">'int'</span> <span class="o">=</span> <span class="mi">2</span><span class="p">,</span>
                                 <span class="n">fragment</span><span class="p">:</span> <span class="s1">'bytes'</span> <span class="o">=</span> <span class="sa">b</span><span class="s1">''</span><span class="p">,</span>
                                 <span class="n">padding</span><span class="p">:</span> <span class="s1">'bytes'</span> <span class="o">=</span> <span class="sa">b</span><span class="s1">''</span><span class="p">,</span>
-                                <span class="o">**</span><span class="n">kwargs</span><span class="p">:</span> <span class="s1">'Any'</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="s1">'tuple[Schema_PushPromiseFrame, Flags]'</span><span class="p">:</span>
+                                <span class="o">**</span><span class="n">kwargs</span><span class="p">:</span> <span class="s1">'Any'</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="s1">'tuple[Schema_PushPromiseFrame | bytes, Flags]'</span><span class="p">:</span>
 <span class="w">        </span><span class="sd">"""Make HTTP/2 ``PUSH_PROMISE`` frame.</span>
 
 <span class="sd">        Args:</span>
@@ -2168,7 +2351,8 @@
 <span class="sd">            padded: Padded flag, implied by a non-zero ``pad_len``.</span>
 <span class="sd">            pad_len: Padding length.</span>
 <span class="sd">            promised_reserved: Reserved bit of the promised stream identifier.</span>
-<span class="sd">            promised_sid: Promised stream identifier.</span>
+<span class="sd">            promised_sid: Promised stream identifier, a server's first stream</span>
+<span class="sd">                unless given (:rfc:`9113#section-5.1.1`).</span>
 <span class="sd">            fragment: Header block fragment.</span>
 <span class="sd">            padding: Padding octets, truncated or zero-filled to ``pad_len``</span>
 <span class="sd">                octets.</span>
@@ -2176,6 +2360,11 @@
 
 <span class="sd">        Returns:</span>
 <span class="sd">            Constructed frame schema and updated flags.</span>
+
+<span class="sd">        .. versionchanged:: 1.10.0</span>
+
+<span class="sd">           ``promised_sid`` defaults to 2, where it was 0, which no server</span>
+<span class="sd">           promises (:issue:`3273`).</span>
 
 <span class="sd">        """</span>
         <span class="k">if</span> <span class="n">frame</span> <span class="ow">is</span> <span class="ow">not</span> <span class="kc">None</span><span class="p">:</span>
@@ -2193,7 +2382,7 @@
         <span class="k">if</span> <span class="n">padded</span> <span class="ow">or</span> <span class="n">pad_len</span><span class="p">:</span>
             <span class="n">flags</span> <span class="o">|=</span> <span class="n">Schema_PushPromiseFrame</span><span class="o">.</span><span class="n">Flags</span><span class="o">.</span><span class="n">PADDED</span>
 
-        <span class="k">return</span> <span class="n">Schema_PushPromiseFrame</span><span class="p">(</span>
+        <span class="k">return</span> <span class="bp">self</span><span class="o">.</span><span class="n">_make_http_padded</span><span class="p">(</span><span class="n">frame</span><span class="p">,</span> <span class="n">Schema_PushPromiseFrame</span><span class="p">(</span>
             <span class="n">pad_len</span><span class="o">=</span><span class="n">pad_len</span><span class="p">,</span>
             <span class="n">stream</span><span class="o">=</span><span class="p">{</span>
                 <span class="s1">'reserved'</span><span class="p">:</span> <span class="n">promised_reserved</span><span class="p">,</span>
@@ -2201,7 +2390,7 @@
             <span class="p">},</span>
             <span class="n">fragment</span><span class="o">=</span><span class="n">fragment</span><span class="p">,</span>
             <span class="n">padding</span><span class="o">=</span><span class="n">padding</span><span class="p">,</span>
-        <span class="p">),</span> <span class="n">flags</span></div>
+        <span class="p">),</span> <span class="n">flags</span><span class="p">),</span> <span class="n">flags</span></div>
 
 
 <div class="viewcode-block" id="HTTPv2._make_http_ping">
@@ -2209,7 +2398,7 @@
     <span class="k">def</span><span class="w"> </span><span class="nf">_make_http_ping</span><span class="p">(</span><span class="bp">self</span><span class="p">,</span> <span class="n">frame</span><span class="p">:</span> <span class="s1">'Optional[Data_PingFrame]'</span> <span class="o">=</span> <span class="kc">None</span><span class="p">,</span> <span class="o">*</span><span class="p">,</span>
                         <span class="n">ack</span><span class="p">:</span> <span class="s1">'bool'</span> <span class="o">=</span> <span class="kc">False</span><span class="p">,</span>
                         <span class="n">opaque_data</span><span class="p">:</span> <span class="s1">'bytes'</span> <span class="o">=</span> <span class="nb">bytes</span><span class="p">(</span><span class="mi">8</span><span class="p">),</span>
-                        <span class="o">**</span><span class="n">kwargs</span><span class="p">:</span> <span class="s1">'Any'</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="s1">'tuple[Schema_PingFrame, Flags]'</span><span class="p">:</span>
+                        <span class="o">**</span><span class="n">kwargs</span><span class="p">:</span> <span class="s1">'Any'</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="s1">'tuple[Schema_PingFrame | bytes, Flags]'</span><span class="p">:</span>
 <span class="w">        </span><span class="sd">"""Make HTTP/2 ``PING`` frame.</span>
 
 <span class="sd">        Args:</span>
@@ -2236,9 +2425,9 @@
         <span class="k">if</span> <span class="n">ack</span><span class="p">:</span>
             <span class="n">flags</span> <span class="o">|=</span> <span class="n">Schema_PingFrame</span><span class="o">.</span><span class="n">Flags</span><span class="o">.</span><span class="n">ACK</span>
 
-        <span class="k">return</span> <span class="n">Schema_PingFrame</span><span class="p">(</span>
+        <span class="k">return</span> <span class="bp">self</span><span class="o">.</span><span class="n">_make_http_sized</span><span class="p">(</span><span class="n">frame</span><span class="p">,</span> <span class="n">Schema_PingFrame</span><span class="p">(</span>
             <span class="n">data</span><span class="o">=</span><span class="n">opaque_data</span><span class="p">,</span>
-        <span class="p">),</span> <span class="n">flags</span></div>
+        <span class="p">),</span> <span class="n">flags</span><span class="p">,</span> <span class="mi">8</span><span class="p">),</span> <span class="n">flags</span></div>
 
 
 <div class="viewcode-block" id="HTTPv2._make_http_goaway">
@@ -2297,30 +2486,35 @@
 <a class="viewcode-back" href="../../../../../pcapkit/protocols/application/httpv2.html#pcapkit.protocols.application.httpv2.protocol.HTTPv2._make_http_window_update">[docs]</a>
     <span class="k">def</span><span class="w"> </span><span class="nf">_make_http_window_update</span><span class="p">(</span><span class="bp">self</span><span class="p">,</span> <span class="n">frame</span><span class="p">:</span> <span class="s1">'Optional[Data_WindowUpdateFrame]'</span> <span class="o">=</span> <span class="kc">None</span><span class="p">,</span> <span class="o">*</span><span class="p">,</span>
                                  <span class="n">incr_reserved</span><span class="p">:</span> <span class="s1">'int'</span> <span class="o">=</span> <span class="mi">0</span><span class="p">,</span>
-                                 <span class="n">incr</span><span class="p">:</span> <span class="s1">'int'</span> <span class="o">=</span> <span class="mi">0</span><span class="p">,</span>
-                                 <span class="o">**</span><span class="n">kwargs</span><span class="p">:</span> <span class="s1">'Any'</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="s1">'tuple[Schema_WindowUpdateFrame, Flags]'</span><span class="p">:</span>
+                                 <span class="n">incr</span><span class="p">:</span> <span class="s1">'int'</span> <span class="o">=</span> <span class="mi">1</span><span class="p">,</span>
+                                 <span class="o">**</span><span class="n">kwargs</span><span class="p">:</span> <span class="s1">'Any'</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="s1">'tuple[Schema_WindowUpdateFrame | bytes, Flags]'</span><span class="p">:</span>
 <span class="w">        </span><span class="sd">"""Make HTTP/2 ``WINDOW_UPDATE`` frame.</span>
 
 <span class="sd">        Args:</span>
 <span class="sd">            frame: Frame data model.</span>
 <span class="sd">            incr_reserved: Reserved bit of the window size increment.</span>
-<span class="sd">            incr: Window size increment.</span>
+<span class="sd">            incr: Window size increment, at least 1 (:rfc:`9113#section-6.9`).</span>
 <span class="sd">            **kwargs: Arbitrary keyword arguments.</span>
 
 <span class="sd">        Returns:</span>
 <span class="sd">            Constructed frame schema and updated flags.</span>
+
+<span class="sd">        .. versionchanged:: 1.10.0</span>
+
+<span class="sd">           ``incr`` defaults to 1, where it was 0, which RFC 9113 rules out</span>
+<span class="sd">           (:issue:`3273`).</span>
 
 <span class="sd">        """</span>
         <span class="k">if</span> <span class="n">frame</span> <span class="ow">is</span> <span class="ow">not</span> <span class="kc">None</span><span class="p">:</span>
             <span class="n">incr_reserved</span> <span class="o">=</span> <span class="n">frame</span><span class="o">.</span><span class="n">increment_reserved</span>
             <span class="n">incr</span> <span class="o">=</span> <span class="n">frame</span><span class="o">.</span><span class="n">increment</span>
 
-        <span class="k">return</span> <span class="n">Schema_WindowUpdateFrame</span><span class="p">(</span>
+        <span class="k">return</span> <span class="bp">self</span><span class="o">.</span><span class="n">_make_http_sized</span><span class="p">(</span><span class="n">frame</span><span class="p">,</span> <span class="n">Schema_WindowUpdateFrame</span><span class="p">(</span>
             <span class="n">size</span><span class="o">=</span><span class="p">{</span>
                 <span class="s1">'reserved'</span><span class="p">:</span> <span class="n">incr_reserved</span><span class="p">,</span>
                 <span class="s1">'incr'</span><span class="p">:</span> <span class="n">incr</span><span class="p">,</span>
             <span class="p">}</span>
-        <span class="p">),</span> <span class="n">cast</span><span class="p">(</span><span class="s1">'Flags'</span><span class="p">,</span> <span class="mi">0</span><span class="p">)</span></div>
+        <span class="p">),</span> <span class="mi">0</span><span class="p">,</span> <span class="mi">4</span><span class="p">),</span> <span class="n">cast</span><span class="p">(</span><span class="s1">'Flags'</span><span class="p">,</span> <span class="mi">0</span><span class="p">)</span></div>
 
 
 <div class="viewcode-block" id="HTTPv2._make_http_continuation">
@@ -2352,6 +2546,114 @@
         <span class="k">return</span> <span class="n">Schema_ContinuationFrame</span><span class="p">(</span>
             <span class="n">fragment</span><span class="o">=</span><span class="n">fragment</span><span class="p">,</span>
         <span class="p">),</span> <span class="n">flags</span></div>
+
+
+<div class="viewcode-block" id="HTTPv2._make_http_sized">
+<a class="viewcode-back" href="../../../../../pcapkit/protocols/application/httpv2.html#pcapkit.protocols.application.httpv2.protocol.HTTPv2._make_http_sized">[docs]</a>
+    <span class="nd">@staticmethod</span>
+    <span class="k">def</span><span class="w"> </span><span class="nf">_make_http_sized</span><span class="p">(</span><span class="n">frame</span><span class="p">:</span> <span class="s1">'Optional[Data_HTTP]'</span><span class="p">,</span> <span class="n">schema</span><span class="p">:</span> <span class="s1">'_FT'</span><span class="p">,</span> <span class="n">flags</span><span class="p">:</span> <span class="s1">'int'</span><span class="p">,</span>
+                         <span class="n">size</span><span class="p">:</span> <span class="s1">'int'</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="s1">'bytes | _FT'</span><span class="p">:</span>
+<span class="w">        </span><span class="sd">"""The payload of a frame of fixed size, as long as the frame rebuilt declares it.</span>
+
+<span class="sd">        Args:</span>
+<span class="sd">            frame: Data model of the frame rebuilt, if any.</span>
+<span class="sd">            schema: Frame payload made.</span>
+<span class="sd">            flags: Flags of the frame.</span>
+<span class="sd">            size: Octets the frame type's fields take.</span>
+
+<span class="sd">        Returns:</span>
+<span class="sd">            ``schema``, or, where ``frame`` declares another Length or holds a</span>
+<span class="sd">            ``__remainder__``, its octets and the remainder after them, cut to</span>
+<span class="sd">            that Length, as :meth:`_check_size` read them (:issue:`3273`).</span>
+
+<span class="sd">        """</span>
+        <span class="n">length</span> <span class="o">=</span> <span class="nb">getattr</span><span class="p">(</span><span class="n">frame</span><span class="p">,</span> <span class="s1">'length'</span><span class="p">,</span> <span class="kc">None</span><span class="p">)</span>  <span class="c1"># type: Optional[int]</span>
+        <span class="n">remainder</span> <span class="o">=</span> <span class="n">cast</span><span class="p">(</span><span class="s1">'bytes'</span><span class="p">,</span> <span class="nb">getattr</span><span class="p">(</span><span class="n">frame</span><span class="p">,</span> <span class="s1">'__remainder__'</span><span class="p">,</span> <span class="sa">b</span><span class="s1">''</span><span class="p">))</span>
+        <span class="k">if</span> <span class="n">length</span> <span class="ow">is</span> <span class="kc">None</span> <span class="ow">or</span> <span class="p">(</span><span class="n">length</span> <span class="o">==</span> <span class="n">size</span> <span class="ow">and</span> <span class="ow">not</span> <span class="n">remainder</span><span class="p">):</span>
+            <span class="k">return</span> <span class="n">schema</span>
+        <span class="k">return</span> <span class="p">(</span><span class="n">schema</span><span class="o">.</span><span class="n">pack</span><span class="p">(</span><span class="n">_flag_bits</span><span class="p">(</span><span class="n">flags</span><span class="p">))</span> <span class="o">+</span> <span class="n">remainder</span><span class="p">)[:</span><span class="n">length</span><span class="p">]</span></div>
+
+
+<div class="viewcode-block" id="HTTPv2._make_http_padded">
+<a class="viewcode-back" href="../../../../../pcapkit/protocols/application/httpv2.html#pcapkit.protocols.application.httpv2.protocol.HTTPv2._make_http_padded">[docs]</a>
+    <span class="nd">@staticmethod</span>
+    <span class="k">def</span><span class="w"> </span><span class="nf">_make_http_padded</span><span class="p">(</span><span class="n">frame</span><span class="p">:</span> <span class="s1">'Optional[Data_HTTP]'</span><span class="p">,</span> <span class="n">schema</span><span class="p">:</span> <span class="s1">'_FT'</span><span class="p">,</span> <span class="n">flags</span><span class="p">:</span> <span class="s1">'int'</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="s1">'bytes | _FT'</span><span class="p">:</span>
+<span class="w">        </span><span class="sd">"""The payload of a padded frame, with no more padding than the frame rebuilt holds.</span>
+
+<span class="sd">        Args:</span>
+<span class="sd">            frame: Data model of the frame rebuilt, if any.</span>
+<span class="sd">            schema: Frame payload made.</span>
+<span class="sd">            flags: Flags of the frame.</span>
+
+<span class="sd">        Returns:</span>
+<span class="sd">            ``schema``, or, where the Pad Length ``frame`` holds runs past its</span>
+<span class="sd">            Length, its octets with the padding ``frame`` holds, as</span>
+<span class="sd">            :meth:`_check_padding` read it (:issue:`3273`).</span>
+
+<span class="sd">        """</span>
+        <span class="n">length</span> <span class="o">=</span> <span class="nb">getattr</span><span class="p">(</span><span class="n">frame</span><span class="p">,</span> <span class="s1">'length'</span><span class="p">,</span> <span class="kc">None</span><span class="p">)</span>  <span class="c1"># type: Optional[int]</span>
+        <span class="k">if</span> <span class="n">length</span> <span class="ow">is</span> <span class="kc">None</span> <span class="ow">or</span> <span class="ow">not</span> <span class="nb">int</span><span class="p">(</span><span class="n">flags</span><span class="p">)</span> <span class="o">&amp;</span> <span class="mh">0x08</span><span class="p">:</span>  <span class="c1"># PADDED</span>
+            <span class="k">return</span> <span class="n">schema</span>
+        <span class="n">missing</span> <span class="o">=</span> <span class="nb">getattr</span><span class="p">(</span><span class="n">frame</span><span class="p">,</span> <span class="s1">'pad_len'</span><span class="p">,</span> <span class="mi">0</span><span class="p">)</span> <span class="o">-</span> <span class="nb">len</span><span class="p">(</span><span class="nb">getattr</span><span class="p">(</span><span class="n">frame</span><span class="p">,</span> <span class="s1">'padding'</span><span class="p">,</span> <span class="sa">b</span><span class="s1">''</span><span class="p">))</span>
+        <span class="k">if</span> <span class="n">missing</span> <span class="o">&lt;=</span> <span class="mi">0</span><span class="p">:</span>
+            <span class="k">return</span> <span class="n">schema</span>
+        <span class="n">octets</span> <span class="o">=</span> <span class="n">schema</span><span class="o">.</span><span class="n">pack</span><span class="p">(</span><span class="n">_flag_bits</span><span class="p">(</span><span class="n">flags</span><span class="p">))</span>
+        <span class="c1"># NOTE: Within its Length, a padding left out is zeros, as for a frame made from fields.</span>
+        <span class="k">if</span> <span class="nb">len</span><span class="p">(</span><span class="n">octets</span><span class="p">)</span> <span class="o">&lt;=</span> <span class="n">length</span><span class="p">:</span>
+            <span class="k">return</span> <span class="n">schema</span>
+        <span class="k">return</span> <span class="n">octets</span><span class="p">[:</span><span class="o">-</span><span class="n">missing</span><span class="p">]</span></div>
+
+
+<div class="viewcode-block" id="HTTPv2._check_size">
+<a class="viewcode-back" href="../../../../../pcapkit/protocols/application/httpv2.html#pcapkit.protocols.application.httpv2.protocol.HTTPv2._check_size">[docs]</a>
+    <span class="k">def</span><span class="w"> </span><span class="nf">_check_size</span><span class="p">(</span><span class="bp">self</span><span class="p">,</span> <span class="n">header</span><span class="p">:</span> <span class="s1">'Schema_HTTP'</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="s1">'None'</span><span class="p">:</span>
+<span class="w">        </span><span class="sd">"""Report a frame of fixed size whose Length is another (:rfc:`9113#section-6.3`,</span>
+<span class="sd">        :rfc:`9113#section-6.4`, :rfc:`9113#section-6.7`, :rfc:`9113#section-6.9`).</span>
+
+<span class="sd">        Args:</span>
+<span class="sd">            header: Parsed HTTP/2 header schema. The frame is read at its fixed</span>
+<span class="sd">                fields, the surplus kept as ``__remainder__`` and a shortfall a</span>
+<span class="sd">                short read.</span>
+
+<span class="sd">        """</span>
+        <span class="n">size</span> <span class="o">=</span> <span class="n">_HTTP2_FRAME_SIZE</span><span class="p">[</span><span class="n">header</span><span class="o">.</span><span class="n">type</span><span class="p">]</span>
+        <span class="k">if</span> <span class="n">header</span><span class="o">.</span><span class="n">length</span> <span class="o">!=</span> <span class="n">size</span><span class="p">:</span>
+            <span class="bp">self</span><span class="o">.</span><span class="n">_conform</span><span class="p">(</span><span class="s1">'short'</span> <span class="k">if</span> <span class="n">header</span><span class="o">.</span><span class="n">length</span> <span class="o">&lt;</span> <span class="n">size</span> <span class="k">else</span> <span class="s1">'long'</span><span class="p">,</span>
+                          <span class="sa">f</span><span class="s1">'HTTP/2: [Type </span><span class="si">{</span><span class="n">header</span><span class="o">.</span><span class="n">type</span><span class="si">}</span><span class="s1">] invalid length: </span><span class="si">{</span><span class="n">header</span><span class="o">.</span><span class="n">length</span><span class="si">}</span><span class="s1">, not </span><span class="si">{</span><span class="n">size</span><span class="si">}</span><span class="s1">'</span><span class="p">,</span>
+                          <span class="n">header</span><span class="o">.</span><span class="n">type</span><span class="p">)</span></div>
+
+
+<div class="viewcode-block" id="HTTPv2._check_padding">
+<a class="viewcode-back" href="../../../../../pcapkit/protocols/application/httpv2.html#pcapkit.protocols.application.httpv2.protocol.HTTPv2._check_padding">[docs]</a>
+    <span class="k">def</span><span class="w"> </span><span class="nf">_check_padding</span><span class="p">(</span><span class="bp">self</span><span class="p">,</span> <span class="n">header</span><span class="p">:</span> <span class="s1">'Schema_HTTP'</span><span class="p">,</span> <span class="n">pad_len</span><span class="p">:</span> <span class="s1">'int'</span><span class="p">,</span> <span class="n">fixed</span><span class="p">:</span> <span class="s1">'int'</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="s1">'None'</span><span class="p">:</span>
+<span class="w">        </span><span class="sd">"""Report a Pad Length past the octets the frame leaves after its fields</span>
+<span class="sd">        (:rfc:`9113#section-6.1`, :rfc:`9113#section-6.2`, :rfc:`9113#section-6.6`).</span>
+
+<span class="sd">        Args:</span>
+<span class="sd">            header: Parsed HTTP/2 header schema.</span>
+<span class="sd">            pad_len: The frame's Pad Length.</span>
+<span class="sd">            fixed: Octets of the fields before the data or fragment, Pad Length</span>
+<span class="sd">                included.</span>
+
+<span class="sd">        """</span>
+        <span class="k">if</span> <span class="n">pad_len</span> <span class="o">&gt;</span> <span class="n">header</span><span class="o">.</span><span class="n">length</span> <span class="o">-</span> <span class="n">fixed</span><span class="p">:</span>
+            <span class="bp">self</span><span class="o">.</span><span class="n">_conform</span><span class="p">(</span><span class="s1">'padding'</span><span class="p">,</span> <span class="sa">f</span><span class="s1">'HTTP/2: [Type </span><span class="si">{</span><span class="n">header</span><span class="o">.</span><span class="n">type</span><span class="si">}</span><span class="s1">] invalid pad length: </span><span class="si">{</span><span class="n">pad_len</span><span class="si">}</span><span class="s1">, '</span>
+                                     <span class="sa">f</span><span class="s1">'past the </span><span class="si">{</span><span class="n">header</span><span class="o">.</span><span class="n">length</span><span class="w"> </span><span class="o">-</span><span class="w"> </span><span class="n">fixed</span><span class="si">}</span><span class="s1"> octet(s) left'</span><span class="p">)</span></div>
+
+
+<div class="viewcode-block" id="HTTPv2._check_dependency">
+<a class="viewcode-back" href="../../../../../pcapkit/protocols/application/httpv2.html#pcapkit.protocols.application.httpv2.protocol.HTTPv2._check_dependency">[docs]</a>
+    <span class="k">def</span><span class="w"> </span><span class="nf">_check_dependency</span><span class="p">(</span><span class="bp">self</span><span class="p">,</span> <span class="n">header</span><span class="p">:</span> <span class="s1">'Schema_HTTP'</span><span class="p">,</span> <span class="n">dependency</span><span class="p">:</span> <span class="s1">'int'</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="s1">'None'</span><span class="p">:</span>
+<span class="w">        </span><span class="sd">"""Report a stream depending on itself (:rfc:`7540#section-5.3.1`).</span>
+
+<span class="sd">        Args:</span>
+<span class="sd">            header: Parsed HTTP/2 header schema.</span>
+<span class="sd">            dependency: The frame's Stream Dependency.</span>
+
+<span class="sd">        """</span>
+        <span class="n">sid</span> <span class="o">=</span> <span class="n">header</span><span class="o">.</span><span class="n">stream</span><span class="p">[</span><span class="s1">'sid'</span><span class="p">]</span>
+        <span class="k">if</span> <span class="n">sid</span> <span class="ow">and</span> <span class="n">dependency</span> <span class="o">==</span> <span class="n">sid</span><span class="p">:</span>
+            <span class="bp">self</span><span class="o">.</span><span class="n">_conform</span><span class="p">(</span><span class="s1">'dependency'</span><span class="p">,</span> <span class="sa">f</span><span class="s1">'HTTP/2: [Type </span><span class="si">{</span><span class="n">header</span><span class="o">.</span><span class="n">type</span><span class="si">}</span><span class="s1">] stream </span><span class="si">{</span><span class="n">sid</span><span class="si">}</span><span class="s1"> depends on itself'</span><span class="p">)</span></div>
 
 
     <span class="nd">@staticmethod</span>
@@ -2455,7 +2757,7 @@
       
     </aside>
   </div>
-</div><script src="../../../../../_static/documentation_options.js?v=95d4f781"></script>
+</div><script src="../../../../../_static/documentation_options.js?v=8324f129"></script>
     <script src="../../../../../_static/doctools.js?v=fd6eb6e6"></script>
     <script src="../../../../../_static/sphinx_highlight.js?v=6ffebe34"></script>
     <script src="../../../../../_static/scripts/furo.js?v=46bd48cc"></script>

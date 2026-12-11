@@ -195,11 +195,11 @@
   <span class="sidebar-brand-text">PyPCAPKit</span>
   
 </a><nav class="sidebar-versions" aria-label="Documentation versions">
-  <p>Version <strong>1.9.1.post1 (stable)</strong></p>
+  <p>Version <strong>1.10.0 (stable)</strong></p>
   <ul>
     <li><span aria-current="page">stable</span></li>
     <li><a href="https://pypcapkit.jarryshaw.me/en/latest/_modules/pcapkit/protocols/internet/hopopt/protocol.html">latest (develop)</a></li>
-    <li><a href="https://pypcapkit.jarryshaw.me/en/v1.9.1.post1/_modules/pcapkit/protocols/internet/hopopt/protocol.html">v1.9.1.post1</a></li>
+    <li><a href="https://pypcapkit.jarryshaw.me/en/v1.10.0/_modules/pcapkit/protocols/internet/hopopt/protocol.html">v1.10.0</a></li>
     <li><a href="../../../../../changelog.html">all releases</a></li>
   </ul>
   <p class="sidebar-versions-note">latest and each release are on Read the Docs</p>
@@ -251,6 +251,8 @@
 <li class="toctree-l3 has-children"><a class="reference internal" href="../../../../../pcapkit/foundation/traceflow/index.html">Flow Tracing</a><input aria-label="Toggle navigation of Flow Tracing" class="toctree-checkbox" id="toctree-checkbox-8" name="toctree-checkbox-8" role="switch" type="checkbox"/><label for="toctree-checkbox-8"><span class="icon"><svg><use href="#svg-arrow-right"></use></svg></span></label><ul>
 <li class="toctree-l4"><a class="reference internal" href="../../../../../pcapkit/foundation/traceflow/traceflow.html">Flow Tracing Base Class</a></li>
 <li class="toctree-l4"><a class="reference internal" href="../../../../../pcapkit/foundation/traceflow/tcp.html">Follow TCP Stream</a></li>
+<li class="toctree-l4"><a class="reference internal" href="../../../../../pcapkit/foundation/traceflow/udp.html">Follow UDP Streams</a></li>
+<li class="toctree-l4"><a class="reference internal" href="../../../../../pcapkit/foundation/traceflow/ip.html">Follow IP Conversations</a></li>
 </ul>
 </li>
 <li class="toctree-l3"><a class="reference internal" href="../../../../../pcapkit/foundation/registry.html">Registry Management</a></li>
@@ -319,6 +321,9 @@
 </li>
 <li class="toctree-l3 has-children"><a class="reference internal" href="../../../../../pcapkit/protocols/application/index.html">Application Layer</a><input aria-label="Toggle navigation of Application Layer" class="toctree-checkbox" id="toctree-checkbox-13" name="toctree-checkbox-13" role="switch" type="checkbox"/><label for="toctree-checkbox-13"><span class="icon"><svg><use href="#svg-arrow-right"></use></svg></span></label><ul>
 <li class="toctree-l4"><a class="reference internal" href="../../../../../pcapkit/protocols/application/application.html">Application Layer Base Protocol</a></li>
+<li class="toctree-l4"><a class="reference internal" href="../../../../../pcapkit/protocols/application/dhcp.html">DHCP - Dynamic Host Configuration Protocol</a></li>
+<li class="toctree-l4"><a class="reference internal" href="../../../../../pcapkit/protocols/application/bootp.html">BOOTP - Bootstrap Protocol</a></li>
+<li class="toctree-l4"><a class="reference internal" href="../../../../../pcapkit/protocols/application/dhcpv4.html">DHCPv4 - Dynamic Host Configuration Protocol</a></li>
 <li class="toctree-l4"><a class="reference internal" href="../../../../../pcapkit/protocols/application/dns.html">DNS - Domain Name System</a></li>
 <li class="toctree-l4"><a class="reference internal" href="../../../../../pcapkit/protocols/application/http.html">HTTP - Hypertext Transfer Protocol</a></li>
 <li class="toctree-l4"><a class="reference internal" href="../../../../../pcapkit/protocols/application/httpv1.html">HTTP/1.* - Hypertext Transfer Protocol</a></li>
@@ -330,8 +335,10 @@
 <li class="toctree-l4"><a class="reference internal" href="../../../../../pcapkit/protocols/application/ospfv1.html">OSPFv1 - Open Shortest Path First Version 1</a></li>
 <li class="toctree-l4"><a class="reference internal" href="../../../../../pcapkit/protocols/application/ospfv2.html">OSPFv2 - Open Shortest Path First Version 2</a></li>
 <li class="toctree-l4"><a class="reference internal" href="../../../../../pcapkit/protocols/application/ospfv3.html">OSPFv3 - Open Shortest Path First Version 3</a></li>
+<li class="toctree-l4"><a class="reference internal" href="../../../../../pcapkit/protocols/application/pop3.html">POP3 - Post Office Protocol - Version 3</a></li>
 <li class="toctree-l4"><a class="reference internal" href="../../../../../pcapkit/protocols/application/rarp.html">RARP - Reverse Address Resolution Protocol</a></li>
 <li class="toctree-l4"><a class="reference internal" href="../../../../../pcapkit/protocols/application/drarp.html">DRARP - Dynamic Reverse Address Resolution Protocol</a></li>
+<li class="toctree-l4"><a class="reference internal" href="../../../../../pcapkit/protocols/application/smtp.html">SMTP - Simple Mail Transfer Protocol</a></li>
 <li class="toctree-l4"><a class="reference internal" href="../../../../../pcapkit/protocols/application/ssl.html">SSL - Secure Sockets Layer</a></li>
 <li class="toctree-l4"><a class="reference internal" href="../../../../../pcapkit/protocols/application/sslv2.html">SSLv2 - Secure Sockets Layer Version 2</a></li>
 <li class="toctree-l4"><a class="reference internal" href="../../../../../pcapkit/protocols/application/tls.html">TLS/SSL - Transport Layer Security</a></li>
@@ -361,7 +368,9 @@
 <li class="toctree-l3"><a class="reference internal" href="../../../../../pcapkit/utilities/chardet.html">Character Set Detection</a></li>
 <li class="toctree-l3"><a class="reference internal" href="../../../../../pcapkit/utilities/datetime.html">Timestamp Conversion</a></li>
 <li class="toctree-l3"><a class="reference internal" href="../../../../../pcapkit/utilities/seqnum.html">Sequence Number Arithmetic</a></li>
+<li class="toctree-l3"><a class="reference internal" href="../../../../../pcapkit/utilities/lines.html">Text Protocol Lines</a></li>
 <li class="toctree-l3"><a class="reference internal" href="../../../../../pcapkit/utilities/pickle.html">Pickle Reductions</a></li>
+<li class="toctree-l3"><a class="reference internal" href="../../../../../pcapkit/utilities/conformance.html">Format and Value Rules</a></li>
 <li class="toctree-l3"><a class="reference internal" href="../../../../../pcapkit/utilities/contextvars.html">Shared Context Variables</a></li>
 <li class="toctree-l3"><a class="reference internal" href="../../../../../pcapkit/utilities/importlib.html">Lazy Imports</a></li>
 <li class="toctree-l3"><a class="reference internal" href="../../../../../pcapkit/utilities/inspect.html">Abstract Classes</a></li>
@@ -401,7 +410,9 @@
 <li class="toctree-l3"><a class="reference internal" href="../../../../../pcapkit/corekit/registry.html">Registry Helpers</a></li>
 <li class="toctree-l3 has-children"><a class="reference internal" href="../../../../../pcapkit/corekit/schema/index.html">Schema Helpers</a><input aria-label="Toggle navigation of Schema Helpers" class="toctree-checkbox" id="toctree-checkbox-20" name="toctree-checkbox-20" role="switch" type="checkbox"/><label for="toctree-checkbox-20"><span class="icon"><svg><use href="#svg-arrow-right"></use></svg></span></label><ul>
 <li class="toctree-l4"><a class="reference internal" href="../../../../../pcapkit/corekit/schema/byteorder.html">Byte-Order Helpers</a></li>
+<li class="toctree-l4"><a class="reference internal" href="../../../../../pcapkit/corekit/schema/declared_length.html">Options Read by Their Length</a></li>
 <li class="toctree-l4"><a class="reference internal" href="../../../../../pcapkit/corekit/schema/domain_name.html">Domain Name Codec</a></li>
+<li class="toctree-l4"><a class="reference internal" href="../../../../../pcapkit/corekit/schema/entries.html">Whole List Entries</a></li>
 <li class="toctree-l4"><a class="reference internal" href="../../../../../pcapkit/corekit/schema/ext_len.html">Extension-Header Length</a></li>
 <li class="toctree-l4"><a class="reference internal" href="../../../../../pcapkit/corekit/schema/ipaddress.html">IP Address Conversion</a></li>
 <li class="toctree-l4"><a class="reference internal" href="../../../../../pcapkit/corekit/schema/jumbogram.html">Jumbo Payload Lookup</a></li>
@@ -448,12 +459,15 @@
 <li class="toctree-l3"><a class="reference internal" href="../../../../../pcapkit/const/dccp.html"><code class="xref py py-class docutils literal notranslate"><span class="pre">DCCP</span></code> Constant Enumerations</a></li>
 <li class="toctree-l3"><a class="reference internal" href="../../../../../pcapkit/const/sctp.html"><code class="xref py py-class docutils literal notranslate"><span class="pre">SCTP</span></code> Constant Enumerations</a></li>
 <li class="toctree-l3"><a class="reference internal" href="../../../../../pcapkit/const/tcp.html"><code class="xref py py-class docutils literal notranslate"><span class="pre">TCP</span></code> Constant Enumerations</a></li>
+<li class="toctree-l3"><a class="reference internal" href="../../../../../pcapkit/const/dhcp.html"><code class="xref py py-class docutils literal notranslate"><span class="pre">DHCP</span></code> Constant Enumerations</a></li>
 <li class="toctree-l3"><a class="reference internal" href="../../../../../pcapkit/const/dns.html"><code class="xref py py-class docutils literal notranslate"><span class="pre">DNS</span></code> Constant Enumerations</a></li>
 <li class="toctree-l3"><a class="reference internal" href="../../../../../pcapkit/const/ftp.html"><code class="xref py py-class docutils literal notranslate"><span class="pre">FTP</span></code> Constant Enumerations</a></li>
 <li class="toctree-l3"><a class="reference internal" href="../../../../../pcapkit/const/http.html"><code class="xref py py-class docutils literal notranslate"><span class="pre">HTTP</span></code> Constant Enumerations</a></li>
 <li class="toctree-l3"><a class="reference internal" href="../../../../../pcapkit/const/ngap.html"><code class="xref py py-class docutils literal notranslate"><span class="pre">NGAP</span></code> Constant Enumerations</a></li>
 <li class="toctree-l3"><a class="reference internal" href="../../../../../pcapkit/const/ospf.html"><code class="xref py py-class docutils literal notranslate"><span class="pre">OSPF</span></code> Constant Enumerations</a></li>
 <li class="toctree-l3"><a class="reference internal" href="../../../../../pcapkit/const/ospfv1.html"><code class="xref py py-class docutils literal notranslate"><span class="pre">OSPFv1</span></code> Constant Enumerations</a></li>
+<li class="toctree-l3"><a class="reference internal" href="../../../../../pcapkit/const/pop3.html"><code class="xref py py-class docutils literal notranslate"><span class="pre">POP3</span></code> Constant Enumerations</a></li>
+<li class="toctree-l3"><a class="reference internal" href="../../../../../pcapkit/const/smtp.html"><code class="xref py py-class docutils literal notranslate"><span class="pre">SMTP</span></code> Constant Enumerations</a></li>
 <li class="toctree-l3"><a class="reference internal" href="../../../../../pcapkit/const/sslv2.html"><code class="xref py py-class docutils literal notranslate"><span class="pre">SSLv2</span></code> Constant Enumerations</a></li>
 <li class="toctree-l3"><a class="reference internal" href="../../../../../pcapkit/const/stp.html"><code class="xref py py-class docutils literal notranslate"><span class="pre">STP</span></code> Constant Enumerations</a></li>
 <li class="toctree-l3"><a class="reference internal" href="../../../../../pcapkit/const/tls.html"><code class="xref py py-class docutils literal notranslate"><span class="pre">SSL</span></code> Constant Enumerations</a></li>
@@ -484,12 +498,15 @@
 <li class="toctree-l3"><a class="reference internal" href="../../../../../pcapkit/vendor/dccp.html"><code class="xref py py-class docutils literal notranslate"><span class="pre">DCCP</span></code> Vendor Crawlers</a></li>
 <li class="toctree-l3"><a class="reference internal" href="../../../../../pcapkit/vendor/sctp.html"><code class="xref py py-class docutils literal notranslate"><span class="pre">SCTP</span></code> Vendor Crawlers</a></li>
 <li class="toctree-l3"><a class="reference internal" href="../../../../../pcapkit/vendor/tcp.html"><code class="xref py py-class docutils literal notranslate"><span class="pre">TCP</span></code> Vendor Crawlers</a></li>
+<li class="toctree-l3"><a class="reference internal" href="../../../../../pcapkit/vendor/dhcp.html"><code class="xref py py-class docutils literal notranslate"><span class="pre">DHCP</span></code> Vendor Crawlers</a></li>
 <li class="toctree-l3"><a class="reference internal" href="../../../../../pcapkit/vendor/dns.html"><code class="xref py py-class docutils literal notranslate"><span class="pre">DNS</span></code> Vendor Crawlers</a></li>
 <li class="toctree-l3"><a class="reference internal" href="../../../../../pcapkit/vendor/ftp.html"><code class="xref py py-class docutils literal notranslate"><span class="pre">FTP</span></code> Vendor Crawlers</a></li>
 <li class="toctree-l3"><a class="reference internal" href="../../../../../pcapkit/vendor/http.html"><code class="xref py py-class docutils literal notranslate"><span class="pre">HTTP</span></code> Vendor Crawler</a></li>
 <li class="toctree-l3"><a class="reference internal" href="../../../../../pcapkit/vendor/ngap.html"><code class="xref py py-class docutils literal notranslate"><span class="pre">NGAP</span></code> Vendor Crawlers</a></li>
 <li class="toctree-l3"><a class="reference internal" href="../../../../../pcapkit/vendor/ospf.html"><code class="xref py py-class docutils literal notranslate"><span class="pre">OSPF</span></code> Vendor Crawlers</a></li>
 <li class="toctree-l3"><a class="reference internal" href="../../../../../pcapkit/vendor/ospfv1.html"><code class="xref py py-class docutils literal notranslate"><span class="pre">OSPFv1</span></code> Vendor Crawlers</a></li>
+<li class="toctree-l3"><a class="reference internal" href="../../../../../pcapkit/vendor/pop3.html"><code class="xref py py-class docutils literal notranslate"><span class="pre">POP3</span></code> Vendor Crawlers</a></li>
+<li class="toctree-l3"><a class="reference internal" href="../../../../../pcapkit/vendor/smtp.html"><code class="xref py py-class docutils literal notranslate"><span class="pre">SMTP</span></code> Vendor Crawlers</a></li>
 <li class="toctree-l3"><a class="reference internal" href="../../../../../pcapkit/vendor/sslv2.html"><code class="xref py py-class docutils literal notranslate"><span class="pre">SSLv2</span></code> Vendor Crawlers</a></li>
 <li class="toctree-l3"><a class="reference internal" href="../../../../../pcapkit/vendor/stp.html"><code class="xref py py-class docutils literal notranslate"><span class="pre">STP</span></code> Vendor Crawlers</a></li>
 <li class="toctree-l3"><a class="reference internal" href="../../../../../pcapkit/vendor/tls.html"><code class="xref py py-class docutils literal notranslate"><span class="pre">SSL</span></code> Vendor Crawlers</a></li>
@@ -506,6 +523,7 @@
 <li class="toctree-l1"><a class="reference internal" href="../../../../../demo.html">How to …</a></li>
 <li class="toctree-l1"><a class="reference internal" href="../../../../../glossary.html">Glossary</a></li>
 <li class="toctree-l1 has-children"><a class="reference internal" href="../../../../../changelog.html">Changelog</a><input aria-label="Toggle navigation of Changelog" class="toctree-checkbox" id="toctree-checkbox-25" name="toctree-checkbox-25" role="switch" type="checkbox"/><label for="toctree-checkbox-25"><span class="icon"><svg><use href="#svg-arrow-right"></use></svg></span></label><ul>
+<li class="toctree-l2"><a class="reference internal" href="../../../../../changelog/1.10.0.html">1.10.0 – 2026-12-11</a></li>
 <li class="toctree-l2"><a class="reference internal" href="../../../../../changelog/1.9.1.html">1.9.1 – 2026-11-28</a></li>
 <li class="toctree-l2"><a class="reference internal" href="../../../../../changelog/1.9.0.html">1.9.0 – 2026-11-28</a></li>
 <li class="toctree-l2"><a class="reference internal" href="../../../../../changelog/1.8.1.html">1.8.1 – 2026-11-27</a></li>
@@ -573,6 +591,7 @@
 <li class="toctree-l2"><a class="reference internal" href="../../../../../contributing/conventions/reassembly-integration.html">Reassembly Integration</a></li>
 <li class="toctree-l2"><a class="reference internal" href="../../../../../contributing/conventions/const-vendor-pairing.html">Const-Vendor Pairing</a></li>
 <li class="toctree-l2"><a class="reference internal" href="../../../../../contributing/conventions/public-signatures.html">Public Signatures</a></li>
+<li class="toctree-l2"><a class="reference internal" href="../../../../../contributing/conventions/rfc-conformance.html">RFC Conformance</a></li>
 </ul>
 </li>
 <li class="toctree-l1"><a class="reference internal" href="../../../../../contributing/releasing.html">Release Process</a></li>
@@ -650,6 +669,7 @@
 <span class="kn">from</span><span class="w"> </span><span class="nn">pcapkit.const.ipv6.tagger_id</span><span class="w"> </span><span class="kn">import</span> <span class="n">TaggerID</span> <span class="k">as</span> <span class="n">Enum_TaggerID</span>
 <span class="kn">from</span><span class="w"> </span><span class="nn">pcapkit.const.reg.transtype</span><span class="w"> </span><span class="kn">import</span> <span class="n">TransType</span> <span class="k">as</span> <span class="n">Enum_TransType</span>
 <span class="kn">from</span><span class="w"> </span><span class="nn">pcapkit.corekit.multidict</span><span class="w"> </span><span class="kn">import</span> <span class="n">OrderedMultiDict</span>
+<span class="kn">from</span><span class="w"> </span><span class="nn">pcapkit.corekit.schema.declared_length</span><span class="w"> </span><span class="kn">import</span> <span class="n">check_declared</span><span class="p">,</span> <span class="n">declared_octets</span><span class="p">,</span> <span class="n">keep_declared</span>
 <span class="kn">from</span><span class="w"> </span><span class="nn">pcapkit.corekit.schema.ext_len</span><span class="w"> </span><span class="kn">import</span> <span class="n">ext_len_to_octets</span><span class="p">,</span> <span class="n">octets_to_ext_len</span>
 <span class="kn">from</span><span class="w"> </span><span class="nn">pcapkit.corekit.schema.padding</span><span class="w"> </span><span class="kn">import</span> <span class="n">pad_length</span>
 <span class="kn">from</span><span class="w"> </span><span class="nn">pcapkit.corekit.sentinels</span><span class="w"> </span><span class="kn">import</span> <span class="n">NO_VALUE</span>
@@ -705,8 +725,11 @@
     <span class="n">TunnelEncapsulationLimitOption</span> <span class="k">as</span> <span class="n">Schema_TunnelEncapsulationLimitOption</span>
 <span class="kn">from</span><span class="w"> </span><span class="nn">pcapkit.protocols.internet.hopopt.schema</span><span class="w"> </span><span class="kn">import</span> <span class="n">UnassignedOption</span> <span class="k">as</span> <span class="n">Schema_UnassignedOption</span>
 <span class="kn">from</span><span class="w"> </span><span class="nn">pcapkit.protocols.internet.ipv6_ext.protocol</span><span class="w"> </span><span class="kn">import</span> <span class="n">IPv6_Ext</span>
+<span class="kn">from</span><span class="w"> </span><span class="nn">pcapkit.protocols.internet.ipv6_ext.schema</span><span class="w"> </span><span class="kn">import</span> <span class="n">option_length</span>
 <span class="kn">from</span><span class="w"> </span><span class="nn">pcapkit.protocols.misc.no_payload.protocol</span><span class="w"> </span><span class="kn">import</span> <span class="n">NoPayload</span>
 <span class="kn">from</span><span class="w"> </span><span class="nn">pcapkit.protocols.schema</span><span class="w"> </span><span class="kn">import</span> <span class="n">Schema</span>
+<span class="kn">from</span><span class="w"> </span><span class="nn">pcapkit.utilities</span><span class="w"> </span><span class="kn">import</span> <span class="n">config</span>
+<span class="kn">from</span><span class="w"> </span><span class="nn">pcapkit.utilities.conformance</span><span class="w"> </span><span class="kn">import</span> <span class="n">nonconforming</span>
 <span class="kn">from</span><span class="w"> </span><span class="nn">pcapkit.utilities.exceptions</span><span class="w"> </span><span class="kn">import</span> <span class="n">BaseError</span><span class="p">,</span> <span class="n">CaughtByCaller</span><span class="p">,</span> <span class="n">ProtocolError</span><span class="p">,</span> <span class="n">UnsupportedCall</span>
 <span class="kn">from</span><span class="w"> </span><span class="nn">pcapkit.utilities.warnings</span><span class="w"> </span><span class="kn">import</span> <span class="n">ProtocolWarning</span><span class="p">,</span> <span class="n">RegistryWarning</span><span class="p">,</span> <span class="n">warn</span>
 
@@ -1226,6 +1249,14 @@
 <span class="sd">           option it cuts as its parser reads the zeros it lacks, rather than</span>
 <span class="sd">           being refused (:issue:`2694`).</span>
 
+<span class="sd">        .. versionchanged:: 1.10.0</span>
+
+<span class="sd">           An option whose ``Opt Data Len`` disagrees with its fields, which the</span>
+<span class="sd">           option list warns of, is read from its fields, and its data keeps</span>
+<span class="sd">           the octets that length declares for the rebuild to write, through</span>
+<span class="sd">           :func:`~pcapkit.corekit.schema.declared_length.keep_declared`</span>
+<span class="sd">           (:issue:`3259`).</span>
+
 <span class="sd">        """</span>
         <span class="n">counter</span> <span class="o">=</span> <span class="mi">0</span>                   <span class="c1"># length of read options</span>
         <span class="n">options</span> <span class="o">=</span> <span class="n">OrderedMultiDict</span><span class="p">()</span>  <span class="c1"># type: Option</span>
@@ -1245,7 +1276,8 @@
 
             <span class="c1"># NOTE: A capture-cut option reads its missing octets as zeros; it stands if its parser</span>
             <span class="c1"># takes them and its maker writes the captured ones back (#2694), or is refused (#1325).</span>
-            <span class="k">if</span> <span class="s1">'__short_read__'</span> <span class="ow">in</span> <span class="n">schema</span><span class="o">.</span><span class="vm">__dict__</span><span class="p">:</span>
+            <span class="n">declared</span> <span class="o">=</span> <span class="n">declared_octets</span><span class="p">(</span><span class="n">schema</span><span class="p">,</span> <span class="n">option_length</span><span class="p">)</span>
+            <span class="k">if</span> <span class="s1">'__short_read__'</span> <span class="ow">in</span> <span class="n">schema</span><span class="o">.</span><span class="vm">__dict__</span> <span class="ow">and</span> <span class="n">declared</span> <span class="ow">is</span> <span class="kc">None</span><span class="p">:</span>
                 <span class="k">try</span><span class="p">:</span>
                     <span class="k">with</span> <span class="n">CaughtByCaller</span><span class="p">(</span><span class="n">BaseError</span><span class="p">):</span>
                         <span class="n">data</span> <span class="o">=</span> <span class="n">meth</span><span class="p">(</span><span class="n">schema</span><span class="p">,</span> <span class="n">options</span><span class="o">=</span><span class="n">options</span><span class="p">)</span>
@@ -1259,8 +1291,8 @@
                 <span class="n">data</span> <span class="o">=</span> <span class="n">meth</span><span class="p">(</span><span class="n">schema</span><span class="p">,</span> <span class="n">options</span><span class="o">=</span><span class="n">options</span><span class="p">)</span>
 
             <span class="c1"># record option data</span>
-            <span class="n">options</span><span class="o">.</span><span class="n">add</span><span class="p">(</span><span class="n">dscp</span><span class="p">,</span> <span class="n">data</span><span class="p">)</span>
-            <span class="n">counter</span> <span class="o">+=</span> <span class="nb">len</span><span class="p">(</span><span class="n">schema</span><span class="p">)</span>
+            <span class="n">options</span><span class="o">.</span><span class="n">add</span><span class="p">(</span><span class="n">dscp</span><span class="p">,</span> <span class="n">keep_declared</span><span class="p">(</span><span class="n">data</span><span class="p">,</span> <span class="n">declared</span><span class="p">))</span>
+            <span class="n">counter</span> <span class="o">+=</span> <span class="nb">len</span><span class="p">(</span><span class="n">schema</span><span class="p">)</span> <span class="k">if</span> <span class="n">declared</span> <span class="ow">is</span> <span class="kc">None</span> <span class="k">else</span> <span class="nb">len</span><span class="p">(</span><span class="n">declared</span><span class="p">)</span>
 
         <span class="c1"># check threshold, which a header the capture cut short falls short of (#2694)</span>
         <span class="k">if</span> <span class="n">counter</span> <span class="o">!=</span> <span class="n">length</span> <span class="ow">and</span> <span class="s1">'__short_read__'</span> <span class="ow">not</span> <span class="ow">in</span> <span class="bp">self</span><span class="o">.</span><span class="n">__header__</span><span class="o">.</span><span class="vm">__dict__</span><span class="p">:</span>
@@ -1283,7 +1315,10 @@
 <span class="sd">            ProtocolError: If the type of an option, given in a ``(type,</span>
 <span class="sd">                kwargs)`` pair or as the key of a container, is a name, a</span>
 <span class="sd">                :obj:`bool` or a code its field cannot carry, or if an option</span>
-<span class="sd">                given as raw octets is empty (:issue:`2723`).</span>
+<span class="sd">                given as raw octets is empty (:issue:`2723`); or, on a</span>
+<span class="sd">                construction, if an option's ``__declared__`` octets read as</span>
+<span class="sd">                other fields than its own, through</span>
+<span class="sd">                :func:`~pcapkit.corekit.schema.declared_length.check_declared`.</span>
 
 <span class="sd">        Note:</span>
 <span class="sd">            Options given as a :obj:`list` are fresh input: padding options in</span>
@@ -1364,6 +1399,15 @@
                             <span class="nb">getattr</span><span class="p">(</span><span class="bp">self</span><span class="p">,</span> <span class="n">meth_name</span><span class="p">,</span> <span class="bp">self</span><span class="o">.</span><span class="n">_make_opt_none</span><span class="p">))</span>
             <span class="k">else</span><span class="p">:</span>
                 <span class="n">meth</span> <span class="o">=</span> <span class="n">name</span><span class="p">[</span><span class="mi">1</span><span class="p">]</span>
+
+            <span class="c1"># one whose length disagreed with its fields is the octets that length declared (#3259),</span>
+            <span class="c1"># which a construction reads again (#3519)</span>
+            <span class="n">declared</span> <span class="o">=</span> <span class="n">check_declared</span><span class="p">(</span><span class="n">option</span><span class="p">,</span> <span class="sa">f</span><span class="s1">'</span><span class="si">{</span><span class="bp">self</span><span class="o">.</span><span class="n">alias</span><span class="si">}</span><span class="s1">: [OptNo </span><span class="si">{</span><span class="n">code</span><span class="si">}</span><span class="s1">]'</span><span class="p">,</span> <span class="bp">self</span><span class="o">.</span><span class="n">_reread_option</span><span class="p">,</span>
+                                      <span class="k">lambda</span> <span class="n">read</span><span class="p">,</span> <span class="n">meth</span><span class="o">=</span><span class="n">meth</span><span class="p">,</span> <span class="n">code</span><span class="o">=</span><span class="n">code</span><span class="p">:</span> <span class="n">meth</span><span class="p">(</span><span class="n">code</span><span class="p">,</span> <span class="n">read</span><span class="p">)</span><span class="o">.</span><span class="n">pack</span><span class="p">())</span>
+            <span class="k">if</span> <span class="n">declared</span> <span class="ow">is</span> <span class="ow">not</span> <span class="kc">None</span><span class="p">:</span>
+                <span class="n">options_list</span><span class="o">.</span><span class="n">append</span><span class="p">(</span><span class="n">declared</span><span class="p">)</span>
+                <span class="n">total_length</span> <span class="o">+=</span> <span class="nb">len</span><span class="p">(</span><span class="n">declared</span><span class="p">)</span>
+                <span class="k">continue</span>
 
             <span class="n">opt</span> <span class="o">=</span> <span class="n">meth</span><span class="p">(</span><span class="n">code</span><span class="p">,</span> <span class="n">option</span><span class="p">)</span>
             <span class="n">opt_len</span> <span class="o">=</span> <span class="nb">len</span><span class="p">(</span><span class="n">opt</span><span class="o">.</span><span class="n">pack</span><span class="p">())</span>
@@ -1499,13 +1543,7 @@
 <span class="sd">        Returns:</span>
 <span class="sd">            Parsed option data.</span>
 
-<span class="sd">        Raises:</span>
-<span class="sd">            ProtocolError: If ``schema.len`` is **NOT** ``1``.</span>
-
 <span class="sd">        """</span>
-        <span class="k">if</span> <span class="n">schema</span><span class="o">.</span><span class="n">len</span> <span class="o">!=</span> <span class="mi">1</span><span class="p">:</span>
-            <span class="k">raise</span> <span class="n">ProtocolError</span><span class="p">(</span><span class="sa">f</span><span class="s1">'</span><span class="si">{</span><span class="bp">self</span><span class="o">.</span><span class="n">alias</span><span class="si">}</span><span class="s1">: [OptNo </span><span class="si">{</span><span class="n">schema</span><span class="o">.</span><span class="n">type</span><span class="si">}</span><span class="s1">] invalid format'</span><span class="p">)</span>
-
         <span class="n">opt</span> <span class="o">=</span> <span class="n">Data_TunnelEncapsulationLimitOption</span><span class="p">(</span>
             <span class="nb">type</span><span class="o">=</span><span class="n">schema</span><span class="o">.</span><span class="n">type</span><span class="p">,</span>
             <span class="n">action</span><span class="o">=</span><span class="n">Enum_OptionAction</span><span class="o">.</span><span class="n">get</span><span class="p">(</span><span class="n">schema</span><span class="o">.</span><span class="n">type</span> <span class="o">&gt;&gt;</span> <span class="mi">6</span><span class="p">),</span>
@@ -1536,13 +1574,7 @@
 <span class="sd">        Returns:</span>
 <span class="sd">            Parsed option data.</span>
 
-<span class="sd">        Raises:</span>
-<span class="sd">            ProtocolError: If ``schema.len`` is **NOT** ``2``.</span>
-
 <span class="sd">        """</span>
-        <span class="k">if</span> <span class="n">schema</span><span class="o">.</span><span class="n">len</span> <span class="o">!=</span> <span class="mi">2</span><span class="p">:</span>
-            <span class="k">raise</span> <span class="n">ProtocolError</span><span class="p">(</span><span class="sa">f</span><span class="s1">'</span><span class="si">{</span><span class="bp">self</span><span class="o">.</span><span class="n">alias</span><span class="si">}</span><span class="s1">: [OptNo </span><span class="si">{</span><span class="n">schema</span><span class="o">.</span><span class="n">type</span><span class="si">}</span><span class="s1">] invalid format'</span><span class="p">)</span>
-
         <span class="n">opt</span> <span class="o">=</span> <span class="n">Data_RouterAlertOption</span><span class="p">(</span>
             <span class="nb">type</span><span class="o">=</span><span class="n">schema</span><span class="o">.</span><span class="n">type</span><span class="p">,</span>
             <span class="n">action</span><span class="o">=</span><span class="n">Enum_OptionAction</span><span class="o">.</span><span class="n">get</span><span class="p">(</span><span class="n">schema</span><span class="o">.</span><span class="n">type</span> <span class="o">&gt;&gt;</span> <span class="mi">6</span><span class="p">),</span>
@@ -1647,7 +1679,25 @@
 <span class="sd">            Parsed option data.</span>
 
 <span class="sd">        Raises:</span>
-<span class="sd">            ProtocolError: If the option is malformed.</span>
+<span class="sd">            ProtocolError: If the option is malformed; or, on a construction,</span>
+<span class="sd">                if a ``NULL``, ``IPv4`` or ``IPv6`` TaggerID's ``TidLen`` is not</span>
+<span class="sd">                the ``0``, ``3`` or ``15`` :rfc:`6621#section-6.1.1` fixes,</span>
+<span class="sd">                unless :data:`~pcapkit.utilities.config.MIMIC` is</span>
+<span class="sd">                ``'wireshark'``.</span>
+
+<span class="sd">        Warns:</span>
+<span class="sd">            ProtocolWarning: If, on a parse or a rebuild, such a ``TidLen`` is</span>
+<span class="sd">                another; the TaggerID is then its ``TidLen + 1`` octets, as</span>
+<span class="sd">                :func:`~pcapkit.utilities.conformance.nonconforming` reads on.</span>
+<span class="sd">                Under :data:`~pcapkit.utilities.config.MIMIC` at</span>
+<span class="sd">                ``'wireshark'``, whose ``dissect_opt_smf_dpd`` reads them so,</span>
+<span class="sd">                nothing is warned of.</span>
+
+<span class="sd">        .. versionchanged:: 1.10.0</span>
+
+<span class="sd">           Such a ``TidLen`` is refused on a construction alone, where a parse</span>
+<span class="sd">           raised :exc:`~pcapkit.utilities.exceptions.FieldValueError` or, for</span>
+<span class="sd">           ``NULL``, read it silently (:issue:`3238`).</span>
 
 <span class="sd">        """</span>
         <span class="n">mode</span> <span class="o">=</span> <span class="n">schema</span><span class="o">.</span><span class="n">mode</span>
@@ -1665,6 +1715,14 @@
                 <span class="k">raise</span> <span class="n">ProtocolError</span><span class="p">(</span><span class="sa">f</span><span class="s1">'</span><span class="si">{</span><span class="bp">self</span><span class="o">.</span><span class="n">alias</span><span class="si">}</span><span class="s1">: [OptNo </span><span class="si">{</span><span class="n">schema</span><span class="o">.</span><span class="n">type</span><span class="si">}</span><span class="s1">] '</span>
                                     <span class="sa">f</span><span class="s1">'unknown tagger-id type: </span><span class="si">{</span><span class="n">tid_key</span><span class="si">!r}</span><span class="s1">'</span><span class="p">)</span> <span class="kn">from</span><span class="w"> </span><span class="kc">None</span>
             <span class="n">tid_len</span> <span class="o">=</span> <span class="n">schema</span><span class="o">.</span><span class="n">info</span><span class="p">[</span><span class="s1">'len'</span><span class="p">]</span>
+            <span class="c1"># NOTE: RFC 6621 fixes these types' TidLen, past which the TaggerID is read as octets, as</span>
+            <span class="c1"># Wireshark's ``dissect_opt_smf_dpd`` reads it (#3238).</span>
+            <span class="k">if</span> <span class="p">(</span><span class="n">tid_type</span> <span class="o">==</span> <span class="n">Enum_TaggerID</span><span class="o">.</span><span class="n">NULL</span> <span class="ow">and</span> <span class="n">tid_len</span><span class="p">)</span> \
+                    <span class="ow">or</span> <span class="p">(</span><span class="n">tid_type</span> <span class="o">==</span> <span class="n">Enum_TaggerID</span><span class="o">.</span><span class="n">IPv4</span> <span class="ow">and</span> <span class="n">tid_len</span> <span class="o">!=</span> <span class="mi">3</span><span class="p">)</span> \
+                    <span class="ow">or</span> <span class="p">(</span><span class="n">tid_type</span> <span class="o">==</span> <span class="n">Enum_TaggerID</span><span class="o">.</span><span class="n">IPv6</span> <span class="ow">and</span> <span class="n">tid_len</span> <span class="o">!=</span> <span class="mi">15</span><span class="p">):</span>
+                <span class="n">nonconforming</span><span class="p">(</span><span class="sa">f</span><span class="s1">'</span><span class="si">{</span><span class="bp">self</span><span class="o">.</span><span class="n">alias</span><span class="si">}</span><span class="s1">: [OptNo </span><span class="si">{</span><span class="n">schema</span><span class="o">.</span><span class="n">type</span><span class="si">}</span><span class="s1">] invalid TaggerID length: '</span>
+                              <span class="sa">f</span><span class="s1">'</span><span class="si">{</span><span class="n">tid_len</span><span class="si">}</span><span class="s1"> for type </span><span class="si">{</span><span class="n">tid_type</span><span class="o">.</span><span class="n">name</span><span class="si">}</span><span class="s1">'</span><span class="p">,</span>
+                              <span class="n">mimic</span><span class="o">=</span><span class="s1">'accept'</span> <span class="k">if</span> <span class="n">config</span><span class="o">.</span><span class="n">MIMIC</span> <span class="o">==</span> <span class="s1">'wireshark'</span> <span class="k">else</span> <span class="kc">None</span><span class="p">)</span>
 
             <span class="n">opt</span> <span class="o">=</span> <span class="n">Data_SMFIdentificationBasedDPDOption</span><span class="p">(</span>
                 <span class="nb">type</span><span class="o">=</span><span class="n">schema</span><span class="o">.</span><span class="n">type</span><span class="p">,</span>
@@ -1720,13 +1778,7 @@
 <span class="sd">        Returns:</span>
 <span class="sd">            Parsed option data.</span>
 
-<span class="sd">        Raises:</span>
-<span class="sd">            ProtocolError: If ``schema.len`` is **NOT** ``10``.</span>
-
 <span class="sd">        """</span>
-        <span class="k">if</span> <span class="n">schema</span><span class="o">.</span><span class="n">len</span> <span class="o">!=</span> <span class="mi">10</span><span class="p">:</span>
-            <span class="k">raise</span> <span class="n">ProtocolError</span><span class="p">(</span><span class="sa">f</span><span class="s1">'</span><span class="si">{</span><span class="bp">self</span><span class="o">.</span><span class="n">alias</span><span class="si">}</span><span class="s1">: [OptNo </span><span class="si">{</span><span class="n">schema</span><span class="o">.</span><span class="n">type</span><span class="si">}</span><span class="s1">] invalid format'</span><span class="p">)</span>
-
         <span class="n">opt</span> <span class="o">=</span> <span class="n">Data_PDMOption</span><span class="p">(</span>
             <span class="nb">type</span><span class="o">=</span><span class="n">schema</span><span class="o">.</span><span class="n">type</span><span class="p">,</span>
             <span class="n">action</span><span class="o">=</span><span class="n">Enum_OptionAction</span><span class="o">.</span><span class="n">get</span><span class="p">(</span><span class="n">schema</span><span class="o">.</span><span class="n">type</span> <span class="o">&gt;&gt;</span> <span class="mi">6</span><span class="p">),</span>
@@ -1771,13 +1823,7 @@
 <span class="sd">        Returns:</span>
 <span class="sd">            Parsed option data.</span>
 
-<span class="sd">        Raises:</span>
-<span class="sd">            ProtocolError: If ``schema.len`` is less than ``4``.</span>
-
 <span class="sd">        """</span>
-        <span class="k">if</span> <span class="n">schema</span><span class="o">.</span><span class="n">len</span> <span class="o">&lt;</span> <span class="mi">4</span><span class="p">:</span>
-            <span class="k">raise</span> <span class="n">ProtocolError</span><span class="p">(</span><span class="sa">f</span><span class="s1">'</span><span class="si">{</span><span class="bp">self</span><span class="o">.</span><span class="n">alias</span><span class="si">}</span><span class="s1">: [OptNo </span><span class="si">{</span><span class="n">schema</span><span class="o">.</span><span class="n">type</span><span class="si">}</span><span class="s1">] invalid format'</span><span class="p">)</span>
-
         <span class="n">opt</span> <span class="o">=</span> <span class="n">Data_RPLOption</span><span class="p">(</span>
             <span class="nb">type</span><span class="o">=</span><span class="n">schema</span><span class="o">.</span><span class="n">type</span><span class="p">,</span>
             <span class="n">action</span><span class="o">=</span><span class="n">Enum_OptionAction</span><span class="o">.</span><span class="n">get</span><span class="p">(</span><span class="n">schema</span><span class="o">.</span><span class="n">type</span> <span class="o">&gt;&gt;</span> <span class="mi">6</span><span class="p">),</span>
@@ -1853,8 +1899,6 @@
 <span class="sd">        """</span>
         <span class="k">if</span> <span class="nb">isinstance</span><span class="p">(</span><span class="n">schema</span><span class="p">,</span> <span class="n">Schema_UnassignedOption</span><span class="p">):</span>
             <span class="k">return</span> <span class="bp">self</span><span class="o">.</span><span class="n">_read_opt_none</span><span class="p">(</span><span class="n">schema</span><span class="p">,</span> <span class="n">options</span><span class="o">=</span><span class="n">options</span><span class="p">)</span>  <span class="c1"># type: ignore[return-value]</span>
-        <span class="k">if</span> <span class="n">schema</span><span class="o">.</span><span class="n">len</span> <span class="o">!=</span> <span class="mi">6</span><span class="p">:</span>
-            <span class="k">raise</span> <span class="n">ProtocolError</span><span class="p">(</span><span class="sa">f</span><span class="s1">'</span><span class="si">{</span><span class="bp">self</span><span class="o">.</span><span class="n">alias</span><span class="si">}</span><span class="s1">: [OptNo </span><span class="si">{</span><span class="n">schema</span><span class="o">.</span><span class="n">type</span><span class="si">}</span><span class="s1">] invalid format'</span><span class="p">)</span>
 
         <span class="n">func</span> <span class="o">=</span> <span class="n">Enum_QSFunction</span><span class="o">.</span><span class="n">get</span><span class="p">(</span><span class="n">schema</span><span class="o">.</span><span class="n">flags</span><span class="p">[</span><span class="s1">'func'</span><span class="p">])</span>
         <span class="k">if</span> <span class="n">func</span> <span class="o">==</span> <span class="n">Enum_QSFunction</span><span class="o">.</span><span class="n">Quick_Start_Request</span><span class="p">:</span>
@@ -2056,13 +2100,7 @@
 <span class="sd">        Returns:</span>
 <span class="sd">            Parsed option data.</span>
 
-<span class="sd">        Raises:</span>
-<span class="sd">            ProtocolError: If ``schema.len`` is **NOT** ``4``.</span>
-
 <span class="sd">        """</span>
-        <span class="k">if</span> <span class="n">schema</span><span class="o">.</span><span class="n">len</span> <span class="o">!=</span> <span class="mi">4</span><span class="p">:</span>
-            <span class="k">raise</span> <span class="n">ProtocolError</span><span class="p">(</span><span class="sa">f</span><span class="s1">'</span><span class="si">{</span><span class="bp">self</span><span class="o">.</span><span class="n">alias</span><span class="si">}</span><span class="s1">: [OptNo </span><span class="si">{</span><span class="n">schema</span><span class="o">.</span><span class="n">type</span><span class="si">}</span><span class="s1">] invalid format'</span><span class="p">)</span>
-
         <span class="n">opt</span> <span class="o">=</span> <span class="n">Data_JumboPayloadOption</span><span class="p">(</span>
             <span class="nb">type</span><span class="o">=</span><span class="n">schema</span><span class="o">.</span><span class="n">type</span><span class="p">,</span>
             <span class="n">action</span><span class="o">=</span><span class="n">Enum_OptionAction</span><span class="o">.</span><span class="n">get</span><span class="p">(</span><span class="n">schema</span><span class="o">.</span><span class="n">type</span> <span class="o">&gt;&gt;</span> <span class="mi">6</span><span class="p">),</span>
@@ -2103,13 +2141,7 @@
 <span class="sd">        Returns:</span>
 <span class="sd">            Parsed option data.</span>
 
-<span class="sd">        Raises:</span>
-<span class="sd">            ProtocolError: If ``schema.len`` is **NOT** ``16``.</span>
-
 <span class="sd">        """</span>
-        <span class="k">if</span> <span class="n">schema</span><span class="o">.</span><span class="n">len</span> <span class="o">!=</span> <span class="mi">16</span><span class="p">:</span>
-            <span class="k">raise</span> <span class="n">ProtocolError</span><span class="p">(</span><span class="sa">f</span><span class="s1">'</span><span class="si">{</span><span class="bp">self</span><span class="o">.</span><span class="n">alias</span><span class="si">}</span><span class="s1">: [OptNo </span><span class="si">{</span><span class="n">schema</span><span class="o">.</span><span class="n">type</span><span class="si">}</span><span class="s1">] invalid format'</span><span class="p">)</span>
-
         <span class="n">opt</span> <span class="o">=</span> <span class="n">Data_HomeAddressOption</span><span class="p">(</span>
             <span class="nb">type</span><span class="o">=</span><span class="n">schema</span><span class="o">.</span><span class="n">type</span><span class="p">,</span>
             <span class="n">action</span><span class="o">=</span><span class="n">Enum_OptionAction</span><span class="o">.</span><span class="n">get</span><span class="p">(</span><span class="n">schema</span><span class="o">.</span><span class="n">type</span> <span class="o">&gt;&gt;</span> <span class="mi">6</span><span class="p">),</span>
@@ -2147,13 +2179,7 @@
 <span class="sd">        Returns:</span>
 <span class="sd">            Parsed option data.</span>
 
-<span class="sd">        Raises:</span>
-<span class="sd">            ProtocolError: If ``schema.len`` is **NOT** ``3``.</span>
-
 <span class="sd">        """</span>
-        <span class="k">if</span> <span class="n">schema</span><span class="o">.</span><span class="n">len</span> <span class="o">!=</span> <span class="mi">3</span><span class="p">:</span>
-            <span class="k">raise</span> <span class="n">ProtocolError</span><span class="p">(</span><span class="sa">f</span><span class="s1">'</span><span class="si">{</span><span class="bp">self</span><span class="o">.</span><span class="n">alias</span><span class="si">}</span><span class="s1">: [OptNo </span><span class="si">{</span><span class="n">schema</span><span class="o">.</span><span class="n">type</span><span class="si">}</span><span class="s1">] invalid format'</span><span class="p">)</span>
-
         <span class="n">opt</span> <span class="o">=</span> <span class="n">Data_IPDFFOption</span><span class="p">(</span>
             <span class="nb">type</span><span class="o">=</span><span class="n">schema</span><span class="o">.</span><span class="n">type</span><span class="p">,</span>
             <span class="n">action</span><span class="o">=</span><span class="n">Enum_OptionAction</span><span class="o">.</span><span class="n">get</span><span class="p">(</span><span class="n">schema</span><span class="o">.</span><span class="n">type</span> <span class="o">&gt;&gt;</span> <span class="mi">6</span><span class="p">),</span>
@@ -2434,9 +2460,23 @@
 <span class="sd">            ProtocolError: If the DPD mode is a name, or a member or code</span>
 <span class="sd">                that does not fit in one bit; if the TaggerID type is a name,</span>
 <span class="sd">                a :obj:`bool`, or a member or code that does not fit in three</span>
-<span class="sd">                bits; if the Tagger ID does not fit the TaggerID type, the</span>
-<span class="sd">                H-DPD Hash Assist Value is empty, or the option data is too</span>
-<span class="sd">                long for its one-octet ``Opt Data Len``.</span>
+<span class="sd">                bits; if a Tagger ID is given for the ``NULL`` type, or one of</span>
+<span class="sd">                another type is not 1 to 16 octets; if the H-DPD Hash Assist</span>
+<span class="sd">                Value is empty, or the option data is too long for its</span>
+<span class="sd">                one-octet ``Opt Data Len``.</span>
+
+<span class="sd">        Note:</span>
+<span class="sd">            An ``IPv4`` or ``IPv6`` Tagger ID of another length is not refused</span>
+<span class="sd">            here but by :meth:`read`, so</span>
+<span class="sd">            :meth:`~pcapkit.protocols.protocol.Protocol.from_fields` refuses it,</span>
+<span class="sd">            unless :data:`~pcapkit.utilities.config.MIMIC` is ``'wireshark'``,</span>
+<span class="sd">            while a direct call makes it, and a rebuild of a parse that read</span>
+<span class="sd">            one round-trips. The ``TidLen`` of a ``NULL`` type is ``opt``'s.</span>
+
+<span class="sd">        .. versionchanged:: 1.10.0</span>
+
+<span class="sd">           Such a Tagger ID is refused on a construction alone, and a ``NULL``</span>
+<span class="sd">           type's ``TidLen`` is kept (:issue:`3238`).</span>
 
 <span class="sd">        """</span>
         <span class="k">if</span> <span class="n">opt</span> <span class="ow">is</span> <span class="ow">not</span> <span class="kc">None</span><span class="p">:</span>
@@ -2473,16 +2513,18 @@
 
             <span class="k">if</span> <span class="n">tid_kind</span> <span class="o">==</span> <span class="n">Enum_TaggerID</span><span class="o">.</span><span class="n">NULL</span><span class="p">:</span>
                 <span class="n">tid_ok</span> <span class="o">=</span> <span class="n">tid_len</span> <span class="o">==</span> <span class="mi">0</span>
-            <span class="k">elif</span> <span class="n">tid_kind</span> <span class="o">==</span> <span class="n">Enum_TaggerID</span><span class="o">.</span><span class="n">IPv4</span><span class="p">:</span>
-                <span class="n">tid_ok</span> <span class="o">=</span> <span class="n">tid_len</span> <span class="o">==</span> <span class="mi">4</span>
-            <span class="k">elif</span> <span class="n">tid_kind</span> <span class="o">==</span> <span class="n">Enum_TaggerID</span><span class="o">.</span><span class="n">IPv6</span><span class="p">:</span>
-                <span class="n">tid_ok</span> <span class="o">=</span> <span class="n">tid_len</span> <span class="o">==</span> <span class="mi">16</span>
             <span class="k">else</span><span class="p">:</span>
-                <span class="c1"># TidLen is 4 bits and holds the length minus one.</span>
+                <span class="c1"># NOTE: TidLen is 4 bits and holds the length minus one; one an IPv4 or IPv6</span>
+                <span class="c1"># TaggerID does not take is refused by ``read`` (#3238).</span>
                 <span class="n">tid_ok</span> <span class="o">=</span> <span class="mi">1</span> <span class="o">&lt;=</span> <span class="n">tid_len</span> <span class="o">&lt;=</span> <span class="mi">16</span>
             <span class="k">if</span> <span class="ow">not</span> <span class="n">tid_ok</span><span class="p">:</span>
                 <span class="k">raise</span> <span class="n">ProtocolError</span><span class="p">(</span><span class="sa">f</span><span class="s1">'</span><span class="si">{</span><span class="bp">self</span><span class="o">.</span><span class="n">alias</span><span class="si">}</span><span class="s1">: [OptNo </span><span class="si">{</span><span class="n">code</span><span class="si">}</span><span class="s1">] invalid TaggerID length </span><span class="si">{</span><span class="n">tid_len</span><span class="si">}</span><span class="s1"> '</span>
                                     <span class="sa">f</span><span class="s1">'for type </span><span class="si">{</span><span class="n">tid_kind</span><span class="si">}</span><span class="s1">'</span><span class="p">)</span>
+            <span class="k">if</span> <span class="n">tid_len</span><span class="p">:</span>
+                <span class="n">tid_info</span> <span class="o">=</span> <span class="n">tid_len</span> <span class="o">-</span> <span class="mi">1</span>
+            <span class="k">else</span><span class="p">:</span>
+                <span class="c1"># NOTE: A NULL TaggerID's TidLen rebuilds as parsed (#3238).</span>
+                <span class="n">tid_info</span> <span class="o">=</span> <span class="bp">self</span><span class="o">.</span><span class="n">_make_uint</span><span class="p">(</span><span class="nb">getattr</span><span class="p">(</span><span class="n">opt</span><span class="p">,</span> <span class="s1">'tid_len'</span><span class="p">,</span> <span class="mi">0</span><span class="p">),</span> <span class="n">bits</span><span class="o">=</span><span class="mi">4</span><span class="p">,</span> <span class="n">name</span><span class="o">=</span><span class="s1">'TidLen'</span><span class="p">)</span>
 
             <span class="n">schema</span> <span class="o">=</span> <span class="n">Schema_SMFIdentificationBasedDPDOption</span><span class="p">(</span>
                 <span class="nb">type</span><span class="o">=</span><span class="n">code</span><span class="p">,</span>
@@ -2490,7 +2532,7 @@
                 <span class="n">info</span><span class="o">=</span><span class="p">{</span>
                     <span class="s1">'mode'</span><span class="p">:</span> <span class="mi">0</span><span class="p">,</span>
                     <span class="s1">'type'</span><span class="p">:</span> <span class="n">tid_kind</span><span class="p">,</span>
-                    <span class="s1">'len'</span><span class="p">:</span> <span class="nb">max</span><span class="p">(</span><span class="n">tid_len</span> <span class="o">-</span> <span class="mi">1</span><span class="p">,</span> <span class="mi">0</span><span class="p">),</span>
+                    <span class="s1">'len'</span><span class="p">:</span> <span class="n">tid_info</span><span class="p">,</span>
                 <span class="p">},</span>
                 <span class="n">tid</span><span class="o">=</span><span class="n">tid_bytes</span> <span class="k">if</span> <span class="n">tid_len</span> <span class="k">else</span> <span class="kc">None</span><span class="p">,</span>
                 <span class="nb">id</span><span class="o">=</span><span class="nb">id</span><span class="p">,</span>
@@ -3080,7 +3122,25 @@
             <span class="k">return</span> <span class="p">[],</span> <span class="mi">0</span>
         <span class="k">if</span> <span class="n">pad_len</span> <span class="o">==</span> <span class="mi">1</span><span class="p">:</span>
             <span class="k">return</span> <span class="p">[</span><span class="bp">self</span><span class="o">.</span><span class="n">_make_opt_pad</span><span class="p">(</span><span class="n">Enum_Option</span><span class="o">.</span><span class="n">Pad1</span><span class="p">,</span> <span class="n">length</span><span class="o">=</span><span class="mi">0</span><span class="p">)],</span> <span class="n">pad_len</span>  <span class="c1"># type: ignore[arg-type]</span>
-        <span class="k">return</span> <span class="p">[</span><span class="bp">self</span><span class="o">.</span><span class="n">_make_opt_pad</span><span class="p">(</span><span class="n">Enum_Option</span><span class="o">.</span><span class="n">PadN</span><span class="p">,</span> <span class="n">length</span><span class="o">=</span><span class="n">pad_len</span> <span class="o">-</span> <span class="mi">2</span><span class="p">)],</span> <span class="n">pad_len</span>  <span class="c1"># type: ignore[arg-type]</span></div>
+        <span class="k">return</span> <span class="p">[</span><span class="bp">self</span><span class="o">.</span><span class="n">_make_opt_pad</span><span class="p">(</span><span class="n">Enum_Option</span><span class="o">.</span><span class="n">PadN</span><span class="p">,</span> <span class="n">length</span><span class="o">=</span><span class="n">pad_len</span> <span class="o">-</span> <span class="mi">2</span><span class="p">)],</span> <span class="n">pad_len</span>  <span class="c1"># type: ignore[arg-type]</span>
+
+    <span class="k">def</span><span class="w"> </span><span class="nf">_reread_option</span><span class="p">(</span><span class="bp">self</span><span class="p">,</span> <span class="n">octets</span><span class="p">:</span> <span class="s1">'bytes'</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="s1">'Optional[Data_Option]'</span><span class="p">:</span>
+<span class="w">        </span><span class="sd">"""Read the octets of one option as a header holding them alone reads them.</span>
+
+<span class="sd">        Args:</span>
+<span class="sd">            octets: Octets of the option.</span>
+
+<span class="sd">        Returns:</span>
+<span class="sd">            The first option they read as, or :data:`None` where they</span>
+<span class="sd">            read as none.</span>
+
+<span class="sd">        .. versionadded:: 1.10.0</span>
+
+<span class="sd">        """</span>
+        <span class="c1"># NOTE: Written out, as a fresh option list drops a Pad1 or a PadN; the next header is No Next Header.</span>
+        <span class="n">area</span> <span class="o">=</span> <span class="n">octets</span> <span class="o">+</span> <span class="sa">b</span><span class="s1">''</span><span class="o">.</span><span class="n">join</span><span class="p">(</span><span class="n">pad</span><span class="o">.</span><span class="n">pack</span><span class="p">()</span> <span class="k">for</span> <span class="n">pad</span> <span class="ow">in</span> <span class="bp">self</span><span class="o">.</span><span class="n">_make_pad_options</span><span class="p">(</span><span class="nb">len</span><span class="p">(</span><span class="n">octets</span><span class="p">)</span> <span class="o">+</span> <span class="mi">2</span><span class="p">)[</span><span class="mi">0</span><span class="p">])</span>
+        <span class="n">header</span> <span class="o">=</span> <span class="nb">type</span><span class="p">(</span><span class="bp">self</span><span class="p">)(</span><span class="nb">bytes</span><span class="p">([</span><span class="mi">59</span><span class="p">,</span> <span class="n">octets_to_ext_len</span><span class="p">(</span><span class="nb">len</span><span class="p">(</span><span class="n">area</span><span class="p">)</span> <span class="o">+</span> <span class="mi">2</span><span class="p">)])</span> <span class="o">+</span> <span class="n">area</span><span class="p">,</span> <span class="n">extension</span><span class="o">=</span><span class="kc">True</span><span class="p">)</span>
+        <span class="k">return</span> <span class="nb">next</span><span class="p">((</span><span class="n">option</span> <span class="k">for</span> <span class="n">_</span><span class="p">,</span> <span class="n">option</span> <span class="ow">in</span> <span class="n">header</span><span class="o">.</span><span class="n">info</span><span class="o">.</span><span class="n">options</span><span class="o">.</span><span class="n">items</span><span class="p">(</span><span class="n">multi</span><span class="o">=</span><span class="kc">True</span><span class="p">)),</span> <span class="kc">None</span><span class="p">)</span></div>
 
 </pre></div>
         </article>
@@ -3114,7 +3174,7 @@
       
     </aside>
   </div>
-</div><script src="../../../../../_static/documentation_options.js?v=95d4f781"></script>
+</div><script src="../../../../../_static/documentation_options.js?v=8324f129"></script>
     <script src="../../../../../_static/doctools.js?v=fd6eb6e6"></script>
     <script src="../../../../../_static/sphinx_highlight.js?v=6ffebe34"></script>
     <script src="../../../../../_static/scripts/furo.js?v=46bd48cc"></script>

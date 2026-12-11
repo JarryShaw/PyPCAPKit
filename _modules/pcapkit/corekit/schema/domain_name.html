@@ -195,11 +195,11 @@
   <span class="sidebar-brand-text">PyPCAPKit</span>
   
 </a><nav class="sidebar-versions" aria-label="Documentation versions">
-  <p>Version <strong>1.9.1.post1 (stable)</strong></p>
+  <p>Version <strong>1.10.0 (stable)</strong></p>
   <ul>
     <li><span aria-current="page">stable</span></li>
     <li><a href="https://pypcapkit.jarryshaw.me/en/latest/_modules/pcapkit/corekit/schema/domain_name.html">latest (develop)</a></li>
-    <li><a href="https://pypcapkit.jarryshaw.me/en/v1.9.1.post1/_modules/pcapkit/corekit/schema/domain_name.html">v1.9.1.post1</a></li>
+    <li><a href="https://pypcapkit.jarryshaw.me/en/v1.10.0/_modules/pcapkit/corekit/schema/domain_name.html">v1.10.0</a></li>
     <li><a href="../../../../changelog.html">all releases</a></li>
   </ul>
   <p class="sidebar-versions-note">latest and each release are on Read the Docs</p>
@@ -251,6 +251,8 @@
 <li class="toctree-l3 has-children"><a class="reference internal" href="../../../../pcapkit/foundation/traceflow/index.html">Flow Tracing</a><input aria-label="Toggle navigation of Flow Tracing" class="toctree-checkbox" id="toctree-checkbox-8" name="toctree-checkbox-8" role="switch" type="checkbox"/><label for="toctree-checkbox-8"><span class="icon"><svg><use href="#svg-arrow-right"></use></svg></span></label><ul>
 <li class="toctree-l4"><a class="reference internal" href="../../../../pcapkit/foundation/traceflow/traceflow.html">Flow Tracing Base Class</a></li>
 <li class="toctree-l4"><a class="reference internal" href="../../../../pcapkit/foundation/traceflow/tcp.html">Follow TCP Stream</a></li>
+<li class="toctree-l4"><a class="reference internal" href="../../../../pcapkit/foundation/traceflow/udp.html">Follow UDP Streams</a></li>
+<li class="toctree-l4"><a class="reference internal" href="../../../../pcapkit/foundation/traceflow/ip.html">Follow IP Conversations</a></li>
 </ul>
 </li>
 <li class="toctree-l3"><a class="reference internal" href="../../../../pcapkit/foundation/registry.html">Registry Management</a></li>
@@ -319,6 +321,9 @@
 </li>
 <li class="toctree-l3 has-children"><a class="reference internal" href="../../../../pcapkit/protocols/application/index.html">Application Layer</a><input aria-label="Toggle navigation of Application Layer" class="toctree-checkbox" id="toctree-checkbox-13" name="toctree-checkbox-13" role="switch" type="checkbox"/><label for="toctree-checkbox-13"><span class="icon"><svg><use href="#svg-arrow-right"></use></svg></span></label><ul>
 <li class="toctree-l4"><a class="reference internal" href="../../../../pcapkit/protocols/application/application.html">Application Layer Base Protocol</a></li>
+<li class="toctree-l4"><a class="reference internal" href="../../../../pcapkit/protocols/application/dhcp.html">DHCP - Dynamic Host Configuration Protocol</a></li>
+<li class="toctree-l4"><a class="reference internal" href="../../../../pcapkit/protocols/application/bootp.html">BOOTP - Bootstrap Protocol</a></li>
+<li class="toctree-l4"><a class="reference internal" href="../../../../pcapkit/protocols/application/dhcpv4.html">DHCPv4 - Dynamic Host Configuration Protocol</a></li>
 <li class="toctree-l4"><a class="reference internal" href="../../../../pcapkit/protocols/application/dns.html">DNS - Domain Name System</a></li>
 <li class="toctree-l4"><a class="reference internal" href="../../../../pcapkit/protocols/application/http.html">HTTP - Hypertext Transfer Protocol</a></li>
 <li class="toctree-l4"><a class="reference internal" href="../../../../pcapkit/protocols/application/httpv1.html">HTTP/1.* - Hypertext Transfer Protocol</a></li>
@@ -330,8 +335,10 @@
 <li class="toctree-l4"><a class="reference internal" href="../../../../pcapkit/protocols/application/ospfv1.html">OSPFv1 - Open Shortest Path First Version 1</a></li>
 <li class="toctree-l4"><a class="reference internal" href="../../../../pcapkit/protocols/application/ospfv2.html">OSPFv2 - Open Shortest Path First Version 2</a></li>
 <li class="toctree-l4"><a class="reference internal" href="../../../../pcapkit/protocols/application/ospfv3.html">OSPFv3 - Open Shortest Path First Version 3</a></li>
+<li class="toctree-l4"><a class="reference internal" href="../../../../pcapkit/protocols/application/pop3.html">POP3 - Post Office Protocol - Version 3</a></li>
 <li class="toctree-l4"><a class="reference internal" href="../../../../pcapkit/protocols/application/rarp.html">RARP - Reverse Address Resolution Protocol</a></li>
 <li class="toctree-l4"><a class="reference internal" href="../../../../pcapkit/protocols/application/drarp.html">DRARP - Dynamic Reverse Address Resolution Protocol</a></li>
+<li class="toctree-l4"><a class="reference internal" href="../../../../pcapkit/protocols/application/smtp.html">SMTP - Simple Mail Transfer Protocol</a></li>
 <li class="toctree-l4"><a class="reference internal" href="../../../../pcapkit/protocols/application/ssl.html">SSL - Secure Sockets Layer</a></li>
 <li class="toctree-l4"><a class="reference internal" href="../../../../pcapkit/protocols/application/sslv2.html">SSLv2 - Secure Sockets Layer Version 2</a></li>
 <li class="toctree-l4"><a class="reference internal" href="../../../../pcapkit/protocols/application/tls.html">TLS/SSL - Transport Layer Security</a></li>
@@ -361,7 +368,9 @@
 <li class="toctree-l3"><a class="reference internal" href="../../../../pcapkit/utilities/chardet.html">Character Set Detection</a></li>
 <li class="toctree-l3"><a class="reference internal" href="../../../../pcapkit/utilities/datetime.html">Timestamp Conversion</a></li>
 <li class="toctree-l3"><a class="reference internal" href="../../../../pcapkit/utilities/seqnum.html">Sequence Number Arithmetic</a></li>
+<li class="toctree-l3"><a class="reference internal" href="../../../../pcapkit/utilities/lines.html">Text Protocol Lines</a></li>
 <li class="toctree-l3"><a class="reference internal" href="../../../../pcapkit/utilities/pickle.html">Pickle Reductions</a></li>
+<li class="toctree-l3"><a class="reference internal" href="../../../../pcapkit/utilities/conformance.html">Format and Value Rules</a></li>
 <li class="toctree-l3"><a class="reference internal" href="../../../../pcapkit/utilities/contextvars.html">Shared Context Variables</a></li>
 <li class="toctree-l3"><a class="reference internal" href="../../../../pcapkit/utilities/importlib.html">Lazy Imports</a></li>
 <li class="toctree-l3"><a class="reference internal" href="../../../../pcapkit/utilities/inspect.html">Abstract Classes</a></li>
@@ -401,7 +410,9 @@
 <li class="toctree-l3"><a class="reference internal" href="../../../../pcapkit/corekit/registry.html">Registry Helpers</a></li>
 <li class="toctree-l3 has-children"><a class="reference internal" href="../../../../pcapkit/corekit/schema/index.html">Schema Helpers</a><input aria-label="Toggle navigation of Schema Helpers" class="toctree-checkbox" id="toctree-checkbox-20" name="toctree-checkbox-20" role="switch" type="checkbox"/><label for="toctree-checkbox-20"><span class="icon"><svg><use href="#svg-arrow-right"></use></svg></span></label><ul>
 <li class="toctree-l4"><a class="reference internal" href="../../../../pcapkit/corekit/schema/byteorder.html">Byte-Order Helpers</a></li>
+<li class="toctree-l4"><a class="reference internal" href="../../../../pcapkit/corekit/schema/declared_length.html">Options Read by Their Length</a></li>
 <li class="toctree-l4"><a class="reference internal" href="../../../../pcapkit/corekit/schema/domain_name.html">Domain Name Codec</a></li>
+<li class="toctree-l4"><a class="reference internal" href="../../../../pcapkit/corekit/schema/entries.html">Whole List Entries</a></li>
 <li class="toctree-l4"><a class="reference internal" href="../../../../pcapkit/corekit/schema/ext_len.html">Extension-Header Length</a></li>
 <li class="toctree-l4"><a class="reference internal" href="../../../../pcapkit/corekit/schema/ipaddress.html">IP Address Conversion</a></li>
 <li class="toctree-l4"><a class="reference internal" href="../../../../pcapkit/corekit/schema/jumbogram.html">Jumbo Payload Lookup</a></li>
@@ -448,12 +459,15 @@
 <li class="toctree-l3"><a class="reference internal" href="../../../../pcapkit/const/dccp.html"><code class="xref py py-class docutils literal notranslate"><span class="pre">DCCP</span></code> Constant Enumerations</a></li>
 <li class="toctree-l3"><a class="reference internal" href="../../../../pcapkit/const/sctp.html"><code class="xref py py-class docutils literal notranslate"><span class="pre">SCTP</span></code> Constant Enumerations</a></li>
 <li class="toctree-l3"><a class="reference internal" href="../../../../pcapkit/const/tcp.html"><code class="xref py py-class docutils literal notranslate"><span class="pre">TCP</span></code> Constant Enumerations</a></li>
+<li class="toctree-l3"><a class="reference internal" href="../../../../pcapkit/const/dhcp.html"><code class="xref py py-class docutils literal notranslate"><span class="pre">DHCP</span></code> Constant Enumerations</a></li>
 <li class="toctree-l3"><a class="reference internal" href="../../../../pcapkit/const/dns.html"><code class="xref py py-class docutils literal notranslate"><span class="pre">DNS</span></code> Constant Enumerations</a></li>
 <li class="toctree-l3"><a class="reference internal" href="../../../../pcapkit/const/ftp.html"><code class="xref py py-class docutils literal notranslate"><span class="pre">FTP</span></code> Constant Enumerations</a></li>
 <li class="toctree-l3"><a class="reference internal" href="../../../../pcapkit/const/http.html"><code class="xref py py-class docutils literal notranslate"><span class="pre">HTTP</span></code> Constant Enumerations</a></li>
 <li class="toctree-l3"><a class="reference internal" href="../../../../pcapkit/const/ngap.html"><code class="xref py py-class docutils literal notranslate"><span class="pre">NGAP</span></code> Constant Enumerations</a></li>
 <li class="toctree-l3"><a class="reference internal" href="../../../../pcapkit/const/ospf.html"><code class="xref py py-class docutils literal notranslate"><span class="pre">OSPF</span></code> Constant Enumerations</a></li>
 <li class="toctree-l3"><a class="reference internal" href="../../../../pcapkit/const/ospfv1.html"><code class="xref py py-class docutils literal notranslate"><span class="pre">OSPFv1</span></code> Constant Enumerations</a></li>
+<li class="toctree-l3"><a class="reference internal" href="../../../../pcapkit/const/pop3.html"><code class="xref py py-class docutils literal notranslate"><span class="pre">POP3</span></code> Constant Enumerations</a></li>
+<li class="toctree-l3"><a class="reference internal" href="../../../../pcapkit/const/smtp.html"><code class="xref py py-class docutils literal notranslate"><span class="pre">SMTP</span></code> Constant Enumerations</a></li>
 <li class="toctree-l3"><a class="reference internal" href="../../../../pcapkit/const/sslv2.html"><code class="xref py py-class docutils literal notranslate"><span class="pre">SSLv2</span></code> Constant Enumerations</a></li>
 <li class="toctree-l3"><a class="reference internal" href="../../../../pcapkit/const/stp.html"><code class="xref py py-class docutils literal notranslate"><span class="pre">STP</span></code> Constant Enumerations</a></li>
 <li class="toctree-l3"><a class="reference internal" href="../../../../pcapkit/const/tls.html"><code class="xref py py-class docutils literal notranslate"><span class="pre">SSL</span></code> Constant Enumerations</a></li>
@@ -484,12 +498,15 @@
 <li class="toctree-l3"><a class="reference internal" href="../../../../pcapkit/vendor/dccp.html"><code class="xref py py-class docutils literal notranslate"><span class="pre">DCCP</span></code> Vendor Crawlers</a></li>
 <li class="toctree-l3"><a class="reference internal" href="../../../../pcapkit/vendor/sctp.html"><code class="xref py py-class docutils literal notranslate"><span class="pre">SCTP</span></code> Vendor Crawlers</a></li>
 <li class="toctree-l3"><a class="reference internal" href="../../../../pcapkit/vendor/tcp.html"><code class="xref py py-class docutils literal notranslate"><span class="pre">TCP</span></code> Vendor Crawlers</a></li>
+<li class="toctree-l3"><a class="reference internal" href="../../../../pcapkit/vendor/dhcp.html"><code class="xref py py-class docutils literal notranslate"><span class="pre">DHCP</span></code> Vendor Crawlers</a></li>
 <li class="toctree-l3"><a class="reference internal" href="../../../../pcapkit/vendor/dns.html"><code class="xref py py-class docutils literal notranslate"><span class="pre">DNS</span></code> Vendor Crawlers</a></li>
 <li class="toctree-l3"><a class="reference internal" href="../../../../pcapkit/vendor/ftp.html"><code class="xref py py-class docutils literal notranslate"><span class="pre">FTP</span></code> Vendor Crawlers</a></li>
 <li class="toctree-l3"><a class="reference internal" href="../../../../pcapkit/vendor/http.html"><code class="xref py py-class docutils literal notranslate"><span class="pre">HTTP</span></code> Vendor Crawler</a></li>
 <li class="toctree-l3"><a class="reference internal" href="../../../../pcapkit/vendor/ngap.html"><code class="xref py py-class docutils literal notranslate"><span class="pre">NGAP</span></code> Vendor Crawlers</a></li>
 <li class="toctree-l3"><a class="reference internal" href="../../../../pcapkit/vendor/ospf.html"><code class="xref py py-class docutils literal notranslate"><span class="pre">OSPF</span></code> Vendor Crawlers</a></li>
 <li class="toctree-l3"><a class="reference internal" href="../../../../pcapkit/vendor/ospfv1.html"><code class="xref py py-class docutils literal notranslate"><span class="pre">OSPFv1</span></code> Vendor Crawlers</a></li>
+<li class="toctree-l3"><a class="reference internal" href="../../../../pcapkit/vendor/pop3.html"><code class="xref py py-class docutils literal notranslate"><span class="pre">POP3</span></code> Vendor Crawlers</a></li>
+<li class="toctree-l3"><a class="reference internal" href="../../../../pcapkit/vendor/smtp.html"><code class="xref py py-class docutils literal notranslate"><span class="pre">SMTP</span></code> Vendor Crawlers</a></li>
 <li class="toctree-l3"><a class="reference internal" href="../../../../pcapkit/vendor/sslv2.html"><code class="xref py py-class docutils literal notranslate"><span class="pre">SSLv2</span></code> Vendor Crawlers</a></li>
 <li class="toctree-l3"><a class="reference internal" href="../../../../pcapkit/vendor/stp.html"><code class="xref py py-class docutils literal notranslate"><span class="pre">STP</span></code> Vendor Crawlers</a></li>
 <li class="toctree-l3"><a class="reference internal" href="../../../../pcapkit/vendor/tls.html"><code class="xref py py-class docutils literal notranslate"><span class="pre">SSL</span></code> Vendor Crawlers</a></li>
@@ -506,6 +523,7 @@
 <li class="toctree-l1"><a class="reference internal" href="../../../../demo.html">How to …</a></li>
 <li class="toctree-l1"><a class="reference internal" href="../../../../glossary.html">Glossary</a></li>
 <li class="toctree-l1 has-children"><a class="reference internal" href="../../../../changelog.html">Changelog</a><input aria-label="Toggle navigation of Changelog" class="toctree-checkbox" id="toctree-checkbox-25" name="toctree-checkbox-25" role="switch" type="checkbox"/><label for="toctree-checkbox-25"><span class="icon"><svg><use href="#svg-arrow-right"></use></svg></span></label><ul>
+<li class="toctree-l2"><a class="reference internal" href="../../../../changelog/1.10.0.html">1.10.0 – 2026-12-11</a></li>
 <li class="toctree-l2"><a class="reference internal" href="../../../../changelog/1.9.1.html">1.9.1 – 2026-11-28</a></li>
 <li class="toctree-l2"><a class="reference internal" href="../../../../changelog/1.9.0.html">1.9.0 – 2026-11-28</a></li>
 <li class="toctree-l2"><a class="reference internal" href="../../../../changelog/1.8.1.html">1.8.1 – 2026-11-27</a></li>
@@ -573,6 +591,7 @@
 <li class="toctree-l2"><a class="reference internal" href="../../../../contributing/conventions/reassembly-integration.html">Reassembly Integration</a></li>
 <li class="toctree-l2"><a class="reference internal" href="../../../../contributing/conventions/const-vendor-pairing.html">Const-Vendor Pairing</a></li>
 <li class="toctree-l2"><a class="reference internal" href="../../../../contributing/conventions/public-signatures.html">Public Signatures</a></li>
+<li class="toctree-l2"><a class="reference internal" href="../../../../contributing/conventions/rfc-conformance.html">RFC Conformance</a></li>
 </ul>
 </li>
 <li class="toctree-l1"><a class="reference internal" href="../../../../contributing/releasing.html">Release Process</a></li>
@@ -620,9 +639,11 @@
 
 <span class="sd">:mod:`pcapkit.corekit.schema.domain_name` reads and writes the label sequence of</span>
 <span class="sd">:rfc:`1035#section-3.1`, with the compression pointers of</span>
-<span class="sd">:rfc:`1035#section-4.1.4`, and renders it in presentation form. It works on</span>
-<span class="sd">octets and labels alone, for DNS and for ICMPv6's DNS Search List option</span>
-<span class="sd">(:rfc:`8106#section-5.2`), which carries its names uncompressed. It is one of the</span>
+<span class="sd">:rfc:`1035#section-4.1.4`, renders it in presentation form, and measures it. It</span>
+<span class="sd">works on octets and labels alone, for DNS, for ICMPv6's DNS Search List option</span>
+<span class="sd">(:rfc:`8106#section-5.2`), which carries its names uncompressed, and for DHCP's</span>
+<span class="sd">Domain Search option (:rfc:`3397#section-2`); :func:`read_compressed_name` reads</span>
+<span class="sd">a name into DNS's or DHCP's data model. It is one of the</span>
 <span class="sd">:mod:`pcapkit.corekit.schema` helpers shared across the schema layer, not part of</span>
 <span class="sd">the header schema framework in :mod:`pcapkit.protocols.schema`; see</span>
 <span class="sd">:ref:`utilities-or-corekit`.</span>
@@ -635,18 +656,24 @@
 
 <span class="kn">from</span><span class="w"> </span><span class="nn">typing</span><span class="w"> </span><span class="kn">import</span> <span class="n">TYPE_CHECKING</span>
 
-<span class="kn">from</span><span class="w"> </span><span class="nn">pcapkit.corekit.const.domain_name</span><span class="w"> </span><span class="kn">import</span> <span class="n">POINTER_LIMIT</span>
+<span class="kn">from</span><span class="w"> </span><span class="nn">pcapkit.corekit.const.domain_name</span><span class="w"> </span><span class="kn">import</span> <span class="n">NAME_LIMIT</span><span class="p">,</span> <span class="n">POINTER_LIMIT</span>
+<span class="kn">from</span><span class="w"> </span><span class="nn">pcapkit.utilities</span><span class="w"> </span><span class="kn">import</span> <span class="n">config</span>
 <span class="kn">from</span><span class="w"> </span><span class="nn">pcapkit.utilities.exceptions</span><span class="w"> </span><span class="kn">import</span> <span class="n">ProtocolError</span>
 
-<span class="n">__all__</span> <span class="o">=</span> <span class="p">[</span><span class="s1">'read_name'</span><span class="p">,</span> <span class="s1">'make_name'</span><span class="p">,</span> <span class="s1">'name_to_text'</span><span class="p">,</span> <span class="s1">'text_to_labels'</span><span class="p">]</span>
+<span class="n">__all__</span> <span class="o">=</span> <span class="p">[</span><span class="s1">'read_name'</span><span class="p">,</span> <span class="s1">'read_compressed_name'</span><span class="p">,</span> <span class="s1">'make_name'</span><span class="p">,</span> <span class="s1">'name_to_text'</span><span class="p">,</span> <span class="s1">'text_to_labels'</span><span class="p">,</span> <span class="s1">'name_length'</span><span class="p">]</span>
 
 <span class="k">if</span> <span class="n">TYPE_CHECKING</span><span class="p">:</span>
-    <span class="kn">from</span><span class="w"> </span><span class="nn">typing</span><span class="w"> </span><span class="kn">import</span> <span class="n">Optional</span><span class="p">,</span> <span class="n">Sequence</span>
+    <span class="kn">from</span><span class="w"> </span><span class="nn">typing</span><span class="w"> </span><span class="kn">import</span> <span class="n">Callable</span><span class="p">,</span> <span class="n">Optional</span><span class="p">,</span> <span class="n">Sequence</span><span class="p">,</span> <span class="n">Type</span><span class="p">,</span> <span class="n">TypeVar</span>
+
+    <span class="kn">from</span><span class="w"> </span><span class="nn">pcapkit.corekit.infoclass</span><span class="w"> </span><span class="kn">import</span> <span class="n">Info</span>
+
+    <span class="n">_N</span> <span class="o">=</span> <span class="n">TypeVar</span><span class="p">(</span><span class="s1">'_N'</span><span class="p">,</span> <span class="n">bound</span><span class="o">=</span><span class="n">Info</span><span class="p">)</span>
 
 
 <div class="viewcode-block" id="read_name">
 <a class="viewcode-back" href="../../../../pcapkit/corekit/schema/domain_name.html#pcapkit.corekit.schema.domain_name.read_name">[docs]</a>
 <span class="k">def</span><span class="w"> </span><span class="nf">read_name</span><span class="p">(</span><span class="n">data</span><span class="p">:</span> <span class="s1">'bytes'</span><span class="p">,</span> <span class="n">pos</span><span class="p">:</span> <span class="s1">'int'</span><span class="p">,</span> <span class="o">*</span><span class="p">,</span> <span class="n">compression</span><span class="p">:</span> <span class="s1">'bool'</span> <span class="o">=</span> <span class="kc">True</span><span class="p">,</span>
+              <span class="n">follow</span><span class="p">:</span> <span class="s1">'bool | Callable[[int, int], bool]'</span> <span class="o">=</span> <span class="kc">True</span><span class="p">,</span>
               <span class="n">alias</span><span class="p">:</span> <span class="s1">'str'</span> <span class="o">=</span> <span class="s1">'DNS'</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="s1">'tuple[tuple[bytes, ...], int, Optional[int], int]'</span><span class="p">:</span>
 <span class="w">    </span><span class="sd">"""Read the domain name at ``pos`` in ``data``.</span>
 
@@ -655,6 +682,10 @@
 <span class="sd">            DNS message for DNS.</span>
 <span class="sd">        pos: Offset of the name in ``data``.</span>
 <span class="sd">        compression: Whether a compression pointer may end the name.</span>
+<span class="sd">        follow: Whether a pointer is followed; if not, the name ends at it,</span>
+<span class="sd">            its labels those before it. A callable is given each pointer's</span>
+<span class="sd">            offset and the offset it points to, in turn, before it is</span>
+<span class="sd">            followed, and says.</span>
 <span class="sd">        alias: Prefix of the error message.</span>
 
 <span class="sd">    Returns:</span>
@@ -668,6 +699,11 @@
 <span class="sd">            label type other than a plain label or, where ``compression``</span>
 <span class="sd">            allows one, a pointer (:rfc:`6891#section-5`), or its pointers</span>
 <span class="sd">            loop.</span>
+
+<span class="sd">    .. versionchanged:: 1.10.0</span>
+
+<span class="sd">       Takes ``follow`` (:issue:`3268`), which may be a callable</span>
+<span class="sd">       (:issue:`3379`).</span>
 
 <span class="sd">    """</span>
     <span class="n">labels</span> <span class="o">=</span> <span class="p">[]</span>  <span class="c1"># type: list[bytes]</span>
@@ -688,6 +724,8 @@
             <span class="n">target</span> <span class="o">=</span> <span class="p">((</span><span class="n">octet</span> <span class="o">&amp;</span> <span class="mh">0x3F</span><span class="p">)</span> <span class="o">&lt;&lt;</span> <span class="mi">8</span><span class="p">)</span> <span class="o">|</span> <span class="n">data</span><span class="p">[</span><span class="n">cur</span> <span class="o">+</span> <span class="mi">1</span><span class="p">]</span>
             <span class="k">if</span> <span class="n">end</span> <span class="ow">is</span> <span class="kc">None</span><span class="p">:</span>
                 <span class="n">literal</span><span class="p">,</span> <span class="n">pointer</span><span class="p">,</span> <span class="n">end</span> <span class="o">=</span> <span class="nb">len</span><span class="p">(</span><span class="n">labels</span><span class="p">),</span> <span class="n">target</span><span class="p">,</span> <span class="n">cur</span> <span class="o">+</span> <span class="mi">2</span>
+            <span class="k">if</span> <span class="ow">not</span> <span class="p">(</span><span class="n">follow</span><span class="p">(</span><span class="n">cur</span><span class="p">,</span> <span class="n">target</span><span class="p">)</span> <span class="k">if</span> <span class="nb">callable</span><span class="p">(</span><span class="n">follow</span><span class="p">)</span> <span class="k">else</span> <span class="n">follow</span><span class="p">):</span>
+                <span class="k">return</span> <span class="nb">tuple</span><span class="p">(</span><span class="n">labels</span><span class="p">),</span> <span class="n">literal</span><span class="p">,</span> <span class="n">pointer</span><span class="p">,</span> <span class="n">end</span>  <span class="c1"># type: ignore[return-value]</span>
             <span class="k">if</span> <span class="n">target</span> <span class="ow">in</span> <span class="n">seen</span><span class="p">:</span>
                 <span class="k">raise</span> <span class="n">ProtocolError</span><span class="p">(</span><span class="sa">f</span><span class="s1">'</span><span class="si">{</span><span class="n">alias</span><span class="si">}</span><span class="s1">: invalid format: compression pointer loop at offset </span><span class="si">{</span><span class="n">target</span><span class="si">}</span><span class="s1">'</span><span class="p">)</span>
             <span class="n">seen</span><span class="o">.</span><span class="n">add</span><span class="p">(</span><span class="n">target</span><span class="p">)</span>
@@ -704,6 +742,65 @@
             <span class="k">raise</span> <span class="n">ProtocolError</span><span class="p">(</span><span class="sa">f</span><span class="s1">'</span><span class="si">{</span><span class="n">alias</span><span class="si">}</span><span class="s1">: invalid format: domain name label runs past the end of the buffer'</span><span class="p">)</span>
         <span class="n">labels</span><span class="o">.</span><span class="n">append</span><span class="p">(</span><span class="n">label</span><span class="p">)</span>
         <span class="n">cur</span> <span class="o">+=</span> <span class="mi">1</span> <span class="o">+</span> <span class="n">octet</span></div>
+
+
+
+<div class="viewcode-block" id="read_compressed_name">
+<a class="viewcode-back" href="../../../../pcapkit/corekit/schema/domain_name.html#pcapkit.corekit.schema.domain_name.read_compressed_name">[docs]</a>
+<span class="k">def</span><span class="w"> </span><span class="nf">read_compressed_name</span><span class="p">(</span><span class="n">data</span><span class="p">:</span> <span class="s1">'bytes'</span><span class="p">,</span> <span class="n">pos</span><span class="p">:</span> <span class="s1">'int'</span><span class="p">,</span> <span class="n">model</span><span class="p">:</span> <span class="s1">'Type[_N]'</span><span class="p">,</span> <span class="o">*</span><span class="p">,</span> <span class="n">alias</span><span class="p">:</span> <span class="s1">'str'</span> <span class="o">=</span> <span class="s1">'DNS'</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="s1">'tuple[_N, int]'</span><span class="p">:</span>
+<span class="w">    </span><span class="sd">"""Read the domain name at ``pos`` in ``data`` where compression may end it, as DNS and DHCP's</span>
+<span class="sd">    Domain Search option (:rfc:`3397#section-2`) write it.</span>
+
+<span class="sd">    Each compression pointer is followed, as :func:`read_name` follows it.</span>
+<span class="sd">    The first that refers to no prior offset, as :rfc:`1035#section-4.1.4`</span>
+<span class="sd">    has each refer to a prior occurrence, is recorded for the caller to</span>
+<span class="sd">    check. Under :data:`~pcapkit.utilities.config.MIMIC` ``'wireshark'``,</span>
+<span class="sd">    ``expand_dns_name`` takes a pointer to 4 octets past its own first octet</span>
+<span class="sd">    as looping and follows it no further, and shows no text for that name, nor</span>
+<span class="sd">    for one over the 255 octets of :rfc:`1035#section-2.3.4`</span>
+<span class="sd">    (:file:`epan/dissectors/packet-dns.c`).</span>
+
+<span class="sd">    Args:</span>
+<span class="sd">        data: The octets compression pointers are offsets into.</span>
+<span class="sd">        pos: Offset of the name in ``data``.</span>
+<span class="sd">        model: Data model of the name, built from its ``name``, ``labels``,</span>
+<span class="sd">            ``literal`` and ``pointer``, as :func:`read_name` returns them and</span>
+<span class="sd">            :func:`name_to_text` renders them, the text :obj:`None` where</span>
+<span class="sd">            Wireshark shows none.</span>
+<span class="sd">        alias: Prefix of the error message.</span>
+
+<span class="sd">    Returns:</span>
+<span class="sd">        The name, holding the first pointer that refers to no prior offset as</span>
+<span class="sd">        ``__forward__``, its offset and the offset it points to, where there</span>
+<span class="sd">        is one; and the offset just past the name at ``pos``.</span>
+
+<span class="sd">    Raises:</span>
+<span class="sd">        ProtocolError: As :func:`read_name` raises it.</span>
+
+<span class="sd">    .. versionadded:: 1.10.0</span>
+
+<span class="sd">    """</span>
+    <span class="n">forward</span> <span class="o">=</span> <span class="p">[]</span>  <span class="c1"># type: list[tuple[int, int]]</span>
+    <span class="n">wireshark</span> <span class="o">=</span> <span class="n">config</span><span class="o">.</span><span class="n">MIMIC</span> <span class="o">==</span> <span class="s1">'wireshark'</span>
+
+    <span class="k">def</span><span class="w"> </span><span class="nf">follow</span><span class="p">(</span><span class="n">offset</span><span class="p">:</span> <span class="s1">'int'</span><span class="p">,</span> <span class="n">target</span><span class="p">:</span> <span class="s1">'int'</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="s1">'bool'</span><span class="p">:</span>
+        <span class="k">if</span> <span class="n">target</span> <span class="o">&gt;</span> <span class="n">offset</span><span class="p">:</span>
+            <span class="n">forward</span><span class="o">.</span><span class="n">append</span><span class="p">((</span><span class="n">offset</span><span class="p">,</span> <span class="n">target</span><span class="p">))</span>
+        <span class="c1"># NOTE: expand_dns_name takes a pointer to 4 octets past its own first octet as</span>
+        <span class="c1"># looping, and reads no further.</span>
+        <span class="k">return</span> <span class="ow">not</span> <span class="n">wireshark</span> <span class="ow">or</span> <span class="n">target</span> <span class="o">!=</span> <span class="n">offset</span> <span class="o">+</span> <span class="mi">4</span>
+
+    <span class="n">labels</span><span class="p">,</span> <span class="n">literal</span><span class="p">,</span> <span class="n">pointer</span><span class="p">,</span> <span class="n">end</span> <span class="o">=</span> <span class="n">read_name</span><span class="p">(</span><span class="n">data</span><span class="p">,</span> <span class="n">pos</span><span class="p">,</span> <span class="n">follow</span><span class="o">=</span><span class="n">follow</span><span class="p">,</span> <span class="n">alias</span><span class="o">=</span><span class="n">alias</span><span class="p">)</span>
+    <span class="c1"># NOTE: expand_dns_name names a name too long once its text and NUL fill MAX_DNAME_LEN:</span>
+    <span class="c1"># over 255 octets, the labels its pointers lead to counted.</span>
+    <span class="k">if</span> <span class="n">wireshark</span> <span class="ow">and</span> <span class="p">(</span><span class="n">name_length</span><span class="p">(</span><span class="n">labels</span><span class="p">)</span> <span class="o">&gt;</span> <span class="n">NAME_LIMIT</span> <span class="ow">or</span> <span class="nb">any</span><span class="p">(</span><span class="n">target</span> <span class="o">==</span> <span class="n">offset</span> <span class="o">+</span> <span class="mi">4</span> <span class="k">for</span> <span class="n">offset</span><span class="p">,</span> <span class="n">target</span> <span class="ow">in</span> <span class="n">forward</span><span class="p">)):</span>
+        <span class="n">text</span> <span class="o">=</span> <span class="kc">None</span>  <span class="c1"># type: Optional[str]</span>
+    <span class="k">else</span><span class="p">:</span>
+        <span class="n">text</span> <span class="o">=</span> <span class="n">name_to_text</span><span class="p">(</span><span class="n">labels</span><span class="p">)</span>
+    <span class="n">name</span> <span class="o">=</span> <span class="n">model</span><span class="p">(</span><span class="n">name</span><span class="o">=</span><span class="n">text</span><span class="p">,</span> <span class="n">labels</span><span class="o">=</span><span class="n">labels</span><span class="p">,</span> <span class="n">literal</span><span class="o">=</span><span class="n">literal</span><span class="p">,</span> <span class="n">pointer</span><span class="o">=</span><span class="n">pointer</span><span class="p">)</span>
+    <span class="k">if</span> <span class="n">forward</span><span class="p">:</span>
+        <span class="n">name</span><span class="o">.</span><span class="n">__update__</span><span class="p">([(</span><span class="s1">'__forward__'</span><span class="p">,</span> <span class="n">forward</span><span class="p">[</span><span class="mi">0</span><span class="p">])])</span>
+    <span class="k">return</span> <span class="n">name</span><span class="p">,</span> <span class="n">end</span></div>
 
 
 
@@ -828,6 +925,26 @@
         <span class="n">labels</span><span class="o">.</span><span class="n">append</span><span class="p">(</span><span class="nb">bytes</span><span class="p">(</span><span class="n">label</span><span class="p">))</span>
     <span class="k">return</span> <span class="nb">tuple</span><span class="p">(</span><span class="n">labels</span><span class="p">)</span></div>
 
+
+
+<div class="viewcode-block" id="name_length">
+<a class="viewcode-back" href="../../../../pcapkit/corekit/schema/domain_name.html#pcapkit.corekit.schema.domain_name.name_length">[docs]</a>
+<span class="k">def</span><span class="w"> </span><span class="nf">name_length</span><span class="p">(</span><span class="n">labels</span><span class="p">:</span> <span class="s1">'Sequence[bytes]'</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="s1">'int'</span><span class="p">:</span>
+<span class="w">    </span><span class="sd">"""Octets of a domain name as :rfc:`1035#section-3.1` writes it, uncompressed.</span>
+
+<span class="sd">    Args:</span>
+<span class="sd">        labels: Every label of the name, the root's left out.</span>
+
+<span class="sd">    Returns:</span>
+<span class="sd">        Each label's octets and its length octet, and the root label's zero</span>
+<span class="sd">        octet: the length :rfc:`1035#section-2.3.4` caps, which</span>
+<span class="sd">        :data:`~pcapkit.corekit.const.domain_name.NAME_LIMIT` gives.</span>
+
+<span class="sd">    .. versionadded:: 1.10.0</span>
+
+<span class="sd">    """</span>
+    <span class="k">return</span> <span class="nb">sum</span><span class="p">(</span><span class="nb">len</span><span class="p">(</span><span class="n">label</span><span class="p">)</span> <span class="o">+</span> <span class="mi">1</span> <span class="k">for</span> <span class="n">label</span> <span class="ow">in</span> <span class="n">labels</span><span class="p">)</span> <span class="o">+</span> <span class="mi">1</span></div>
+
 </pre></div>
         </article>
       </div>
@@ -860,7 +977,7 @@
       
     </aside>
   </div>
-</div><script src="../../../../_static/documentation_options.js?v=95d4f781"></script>
+</div><script src="../../../../_static/documentation_options.js?v=8324f129"></script>
     <script src="../../../../_static/doctools.js?v=fd6eb6e6"></script>
     <script src="../../../../_static/sphinx_highlight.js?v=6ffebe34"></script>
     <script src="../../../../_static/scripts/furo.js?v=46bd48cc"></script>

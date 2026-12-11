@@ -202,11 +202,11 @@
   <span class="sidebar-brand-text">PyPCAPKit</span>
   
 </a><nav class="sidebar-versions" aria-label="Documentation versions">
-  <p>Version <strong>1.9.1.post1 (stable)</strong></p>
+  <p>Version <strong>1.10.0 (stable)</strong></p>
   <ul>
     <li><span aria-current="page">stable</span></li>
     <li><a href="https://pypcapkit.jarryshaw.me/en/latest/pcapkit/protocols/application/tls.html">latest (develop)</a></li>
-    <li><a href="https://pypcapkit.jarryshaw.me/en/v1.9.1.post1/pcapkit/protocols/application/tls.html">v1.9.1.post1</a></li>
+    <li><a href="https://pypcapkit.jarryshaw.me/en/v1.10.0/pcapkit/protocols/application/tls.html">v1.10.0</a></li>
     <li><a href="../../../changelog.html">all releases</a></li>
   </ul>
   <p class="sidebar-versions-note">latest and each release are on Read the Docs</p>
@@ -258,6 +258,8 @@
 <li class="toctree-l3 has-children"><a class="reference internal" href="../../foundation/traceflow/index.html">Flow Tracing</a><input aria-label="Toggle navigation of Flow Tracing" class="toctree-checkbox" id="toctree-checkbox-8" name="toctree-checkbox-8" role="switch" type="checkbox"/><label for="toctree-checkbox-8"><span class="icon"><svg><use href="#svg-arrow-right"></use></svg></span></label><ul>
 <li class="toctree-l4"><a class="reference internal" href="../../foundation/traceflow/traceflow.html">Flow Tracing Base Class</a></li>
 <li class="toctree-l4"><a class="reference internal" href="../../foundation/traceflow/tcp.html">Follow TCP Stream</a></li>
+<li class="toctree-l4"><a class="reference internal" href="../../foundation/traceflow/udp.html">Follow UDP Streams</a></li>
+<li class="toctree-l4"><a class="reference internal" href="../../foundation/traceflow/ip.html">Follow IP Conversations</a></li>
 </ul>
 </li>
 <li class="toctree-l3"><a class="reference internal" href="../../foundation/registry.html">Registry Management</a></li>
@@ -326,6 +328,9 @@
 </li>
 <li class="toctree-l3 current has-children"><a class="reference internal" href="index.html">Application Layer</a><input aria-label="Toggle navigation of Application Layer" checked="" class="toctree-checkbox" id="toctree-checkbox-13" name="toctree-checkbox-13" role="switch" type="checkbox"/><label for="toctree-checkbox-13"><span class="icon"><svg><use href="#svg-arrow-right"></use></svg></span></label><ul class="current">
 <li class="toctree-l4"><a class="reference internal" href="application.html">Application Layer Base Protocol</a></li>
+<li class="toctree-l4"><a class="reference internal" href="dhcp.html">DHCP - Dynamic Host Configuration Protocol</a></li>
+<li class="toctree-l4"><a class="reference internal" href="bootp.html">BOOTP - Bootstrap Protocol</a></li>
+<li class="toctree-l4"><a class="reference internal" href="dhcpv4.html">DHCPv4 - Dynamic Host Configuration Protocol</a></li>
 <li class="toctree-l4"><a class="reference internal" href="dns.html">DNS - Domain Name System</a></li>
 <li class="toctree-l4"><a class="reference internal" href="http.html">HTTP - Hypertext Transfer Protocol</a></li>
 <li class="toctree-l4"><a class="reference internal" href="httpv1.html">HTTP/1.* - Hypertext Transfer Protocol</a></li>
@@ -337,8 +342,10 @@
 <li class="toctree-l4"><a class="reference internal" href="ospfv1.html">OSPFv1 - Open Shortest Path First Version 1</a></li>
 <li class="toctree-l4"><a class="reference internal" href="ospfv2.html">OSPFv2 - Open Shortest Path First Version 2</a></li>
 <li class="toctree-l4"><a class="reference internal" href="ospfv3.html">OSPFv3 - Open Shortest Path First Version 3</a></li>
+<li class="toctree-l4"><a class="reference internal" href="pop3.html">POP3 - Post Office Protocol - Version 3</a></li>
 <li class="toctree-l4"><a class="reference internal" href="rarp.html">RARP - Reverse Address Resolution Protocol</a></li>
 <li class="toctree-l4"><a class="reference internal" href="drarp.html">DRARP - Dynamic Reverse Address Resolution Protocol</a></li>
+<li class="toctree-l4"><a class="reference internal" href="smtp.html">SMTP - Simple Mail Transfer Protocol</a></li>
 <li class="toctree-l4"><a class="reference internal" href="ssl.html">SSL - Secure Sockets Layer</a></li>
 <li class="toctree-l4"><a class="reference internal" href="sslv2.html">SSLv2 - Secure Sockets Layer Version 2</a></li>
 <li class="toctree-l4 current current-page"><a class="current reference internal" href="#">TLS/SSL - Transport Layer Security</a></li>
@@ -368,7 +375,9 @@
 <li class="toctree-l3"><a class="reference internal" href="../../utilities/chardet.html">Character Set Detection</a></li>
 <li class="toctree-l3"><a class="reference internal" href="../../utilities/datetime.html">Timestamp Conversion</a></li>
 <li class="toctree-l3"><a class="reference internal" href="../../utilities/seqnum.html">Sequence Number Arithmetic</a></li>
+<li class="toctree-l3"><a class="reference internal" href="../../utilities/lines.html">Text Protocol Lines</a></li>
 <li class="toctree-l3"><a class="reference internal" href="../../utilities/pickle.html">Pickle Reductions</a></li>
+<li class="toctree-l3"><a class="reference internal" href="../../utilities/conformance.html">Format and Value Rules</a></li>
 <li class="toctree-l3"><a class="reference internal" href="../../utilities/contextvars.html">Shared Context Variables</a></li>
 <li class="toctree-l3"><a class="reference internal" href="../../utilities/importlib.html">Lazy Imports</a></li>
 <li class="toctree-l3"><a class="reference internal" href="../../utilities/inspect.html">Abstract Classes</a></li>
@@ -408,7 +417,9 @@
 <li class="toctree-l3"><a class="reference internal" href="../../corekit/registry.html">Registry Helpers</a></li>
 <li class="toctree-l3 has-children"><a class="reference internal" href="../../corekit/schema/index.html">Schema Helpers</a><input aria-label="Toggle navigation of Schema Helpers" class="toctree-checkbox" id="toctree-checkbox-20" name="toctree-checkbox-20" role="switch" type="checkbox"/><label for="toctree-checkbox-20"><span class="icon"><svg><use href="#svg-arrow-right"></use></svg></span></label><ul>
 <li class="toctree-l4"><a class="reference internal" href="../../corekit/schema/byteorder.html">Byte-Order Helpers</a></li>
+<li class="toctree-l4"><a class="reference internal" href="../../corekit/schema/declared_length.html">Options Read by Their Length</a></li>
 <li class="toctree-l4"><a class="reference internal" href="../../corekit/schema/domain_name.html">Domain Name Codec</a></li>
+<li class="toctree-l4"><a class="reference internal" href="../../corekit/schema/entries.html">Whole List Entries</a></li>
 <li class="toctree-l4"><a class="reference internal" href="../../corekit/schema/ext_len.html">Extension-Header Length</a></li>
 <li class="toctree-l4"><a class="reference internal" href="../../corekit/schema/ipaddress.html">IP Address Conversion</a></li>
 <li class="toctree-l4"><a class="reference internal" href="../../corekit/schema/jumbogram.html">Jumbo Payload Lookup</a></li>
@@ -455,12 +466,15 @@
 <li class="toctree-l3"><a class="reference internal" href="../../const/dccp.html"><code class="xref py py-class docutils literal notranslate"><span class="pre">DCCP</span></code> Constant Enumerations</a></li>
 <li class="toctree-l3"><a class="reference internal" href="../../const/sctp.html"><code class="xref py py-class docutils literal notranslate"><span class="pre">SCTP</span></code> Constant Enumerations</a></li>
 <li class="toctree-l3"><a class="reference internal" href="../../const/tcp.html"><code class="xref py py-class docutils literal notranslate"><span class="pre">TCP</span></code> Constant Enumerations</a></li>
+<li class="toctree-l3"><a class="reference internal" href="../../const/dhcp.html"><code class="xref py py-class docutils literal notranslate"><span class="pre">DHCP</span></code> Constant Enumerations</a></li>
 <li class="toctree-l3"><a class="reference internal" href="../../const/dns.html"><code class="xref py py-class docutils literal notranslate"><span class="pre">DNS</span></code> Constant Enumerations</a></li>
 <li class="toctree-l3"><a class="reference internal" href="../../const/ftp.html"><code class="xref py py-class docutils literal notranslate"><span class="pre">FTP</span></code> Constant Enumerations</a></li>
 <li class="toctree-l3"><a class="reference internal" href="../../const/http.html"><code class="xref py py-class docutils literal notranslate"><span class="pre">HTTP</span></code> Constant Enumerations</a></li>
 <li class="toctree-l3"><a class="reference internal" href="../../const/ngap.html"><code class="xref py py-class docutils literal notranslate"><span class="pre">NGAP</span></code> Constant Enumerations</a></li>
 <li class="toctree-l3"><a class="reference internal" href="../../const/ospf.html"><code class="xref py py-class docutils literal notranslate"><span class="pre">OSPF</span></code> Constant Enumerations</a></li>
 <li class="toctree-l3"><a class="reference internal" href="../../const/ospfv1.html"><code class="xref py py-class docutils literal notranslate"><span class="pre">OSPFv1</span></code> Constant Enumerations</a></li>
+<li class="toctree-l3"><a class="reference internal" href="../../const/pop3.html"><code class="xref py py-class docutils literal notranslate"><span class="pre">POP3</span></code> Constant Enumerations</a></li>
+<li class="toctree-l3"><a class="reference internal" href="../../const/smtp.html"><code class="xref py py-class docutils literal notranslate"><span class="pre">SMTP</span></code> Constant Enumerations</a></li>
 <li class="toctree-l3"><a class="reference internal" href="../../const/sslv2.html"><code class="xref py py-class docutils literal notranslate"><span class="pre">SSLv2</span></code> Constant Enumerations</a></li>
 <li class="toctree-l3"><a class="reference internal" href="../../const/stp.html"><code class="xref py py-class docutils literal notranslate"><span class="pre">STP</span></code> Constant Enumerations</a></li>
 <li class="toctree-l3"><a class="reference internal" href="../../const/tls.html"><code class="xref py py-class docutils literal notranslate"><span class="pre">SSL</span></code> Constant Enumerations</a></li>
@@ -491,12 +505,15 @@
 <li class="toctree-l3"><a class="reference internal" href="../../vendor/dccp.html"><code class="xref py py-class docutils literal notranslate"><span class="pre">DCCP</span></code> Vendor Crawlers</a></li>
 <li class="toctree-l3"><a class="reference internal" href="../../vendor/sctp.html"><code class="xref py py-class docutils literal notranslate"><span class="pre">SCTP</span></code> Vendor Crawlers</a></li>
 <li class="toctree-l3"><a class="reference internal" href="../../vendor/tcp.html"><code class="xref py py-class docutils literal notranslate"><span class="pre">TCP</span></code> Vendor Crawlers</a></li>
+<li class="toctree-l3"><a class="reference internal" href="../../vendor/dhcp.html"><code class="xref py py-class docutils literal notranslate"><span class="pre">DHCP</span></code> Vendor Crawlers</a></li>
 <li class="toctree-l3"><a class="reference internal" href="../../vendor/dns.html"><code class="xref py py-class docutils literal notranslate"><span class="pre">DNS</span></code> Vendor Crawlers</a></li>
 <li class="toctree-l3"><a class="reference internal" href="../../vendor/ftp.html"><code class="xref py py-class docutils literal notranslate"><span class="pre">FTP</span></code> Vendor Crawlers</a></li>
 <li class="toctree-l3"><a class="reference internal" href="../../vendor/http.html"><code class="xref py py-class docutils literal notranslate"><span class="pre">HTTP</span></code> Vendor Crawler</a></li>
 <li class="toctree-l3"><a class="reference internal" href="../../vendor/ngap.html"><code class="xref py py-class docutils literal notranslate"><span class="pre">NGAP</span></code> Vendor Crawlers</a></li>
 <li class="toctree-l3"><a class="reference internal" href="../../vendor/ospf.html"><code class="xref py py-class docutils literal notranslate"><span class="pre">OSPF</span></code> Vendor Crawlers</a></li>
 <li class="toctree-l3"><a class="reference internal" href="../../vendor/ospfv1.html"><code class="xref py py-class docutils literal notranslate"><span class="pre">OSPFv1</span></code> Vendor Crawlers</a></li>
+<li class="toctree-l3"><a class="reference internal" href="../../vendor/pop3.html"><code class="xref py py-class docutils literal notranslate"><span class="pre">POP3</span></code> Vendor Crawlers</a></li>
+<li class="toctree-l3"><a class="reference internal" href="../../vendor/smtp.html"><code class="xref py py-class docutils literal notranslate"><span class="pre">SMTP</span></code> Vendor Crawlers</a></li>
 <li class="toctree-l3"><a class="reference internal" href="../../vendor/sslv2.html"><code class="xref py py-class docutils literal notranslate"><span class="pre">SSLv2</span></code> Vendor Crawlers</a></li>
 <li class="toctree-l3"><a class="reference internal" href="../../vendor/stp.html"><code class="xref py py-class docutils literal notranslate"><span class="pre">STP</span></code> Vendor Crawlers</a></li>
 <li class="toctree-l3"><a class="reference internal" href="../../vendor/tls.html"><code class="xref py py-class docutils literal notranslate"><span class="pre">SSL</span></code> Vendor Crawlers</a></li>
@@ -513,6 +530,7 @@
 <li class="toctree-l1"><a class="reference internal" href="../../../demo.html">How to …</a></li>
 <li class="toctree-l1"><a class="reference internal" href="../../../glossary.html">Glossary</a></li>
 <li class="toctree-l1 has-children"><a class="reference internal" href="../../../changelog.html">Changelog</a><input aria-label="Toggle navigation of Changelog" class="toctree-checkbox" id="toctree-checkbox-25" name="toctree-checkbox-25" role="switch" type="checkbox"/><label for="toctree-checkbox-25"><span class="icon"><svg><use href="#svg-arrow-right"></use></svg></span></label><ul>
+<li class="toctree-l2"><a class="reference internal" href="../../../changelog/1.10.0.html">1.10.0 – 2026-12-11</a></li>
 <li class="toctree-l2"><a class="reference internal" href="../../../changelog/1.9.1.html">1.9.1 – 2026-11-28</a></li>
 <li class="toctree-l2"><a class="reference internal" href="../../../changelog/1.9.0.html">1.9.0 – 2026-11-28</a></li>
 <li class="toctree-l2"><a class="reference internal" href="../../../changelog/1.8.1.html">1.8.1 – 2026-11-27</a></li>
@@ -580,6 +598,7 @@
 <li class="toctree-l2"><a class="reference internal" href="../../../contributing/conventions/reassembly-integration.html">Reassembly Integration</a></li>
 <li class="toctree-l2"><a class="reference internal" href="../../../contributing/conventions/const-vendor-pairing.html">Const-Vendor Pairing</a></li>
 <li class="toctree-l2"><a class="reference internal" href="../../../contributing/conventions/public-signatures.html">Public Signatures</a></li>
+<li class="toctree-l2"><a class="reference internal" href="../../../contributing/conventions/rfc-conformance.html">RFC Conformance</a></li>
 </ul>
 </li>
 <li class="toctree-l1"><a class="reference internal" href="../../../contributing/releasing.html">Release Process</a></li>
@@ -720,6 +739,17 @@ it in.</p></li>
 <li><p>Everything else – the same types once encrypted, <code class="docutils literal notranslate"><span class="pre">application_data</span></code>
 and every other content type – as opaque <a class="reference external" href="https://docs.python.org/3/builtins/stdtypes.html#bytes" title="(in Python v3.15)"><code class="xref py py-obj docutils literal notranslate"><span class="pre">bytes</span></code></a>.</p></li>
 </ul>
+<p>A record read as TLS that breaks a format or value rule warns and is read on,
+and a construction refuses it, as <a class="reference internal" href="../../../contributing/conventions/rfc-conformance.html#rfc-conformance"><span class="std std-ref">RFC Conformance</span></a> has it (<a class="extlink-issue reference external" href="https://github.com/JarryShaw/PyPCAPKit/issues/3234">#3234</a>):
+a <code class="docutils literal notranslate"><span class="pre">length</span></code> past <code class="docutils literal notranslate"><span class="pre">2</span> <span class="pre">**</span> <span class="pre">14</span> <span class="pre">+</span> <span class="pre">2048</span></code> (<span class="target" id="index-12"></span><a class="rfc reference external" href="https://datatracker.ietf.org/doc/html/rfc5246.html#section-6.2.3"><strong>RFC 5246 Section 6.2.3</strong></a>), or past
+<code class="docutils literal notranslate"><span class="pre">2</span> <span class="pre">**</span> <span class="pre">14</span> <span class="pre">+</span> <span class="pre">256</span></code> in a TLS 1.3 record (<span class="target" id="index-13"></span><a class="rfc reference external" href="https://datatracker.ietf.org/doc/html/rfc9846.html#section-5.2"><strong>RFC 9846 Section 5.2</strong></a>), a
+<code class="docutils literal notranslate"><span class="pre">handshake</span></code>, <code class="docutils literal notranslate"><span class="pre">alert</span></code> or <code class="docutils literal notranslate"><span class="pre">change_cipher_spec</span></code> record of no octets
+(<span class="target" id="index-14"></span><a class="rfc reference external" href="https://datatracker.ietf.org/doc/html/rfc5246.html#section-6.2.1"><strong>RFC 5246 Section 6.2.1</strong></a>), a <code class="docutils literal notranslate"><span class="pre">change_cipher_spec</span></code> other than 1, and a vector
+of a hello or of its extensions past its bound. Where octets are sniffed for a
+record, as by <a class="reference internal" href="#pcapkit.protocols.application.tls.protocol.TLS.record_header" title="pcapkit.protocols.application.tls.protocol.TLS.record_header"><code class="xref py py-meth docutils literal notranslate"><span class="pre">record_header()</span></code></a>
+and for a further record below, a header past <code class="docutils literal notranslate"><span class="pre">2</span> <span class="pre">**</span> <span class="pre">14</span> <span class="pre">+</span> <span class="pre">2048</span></code> opens none.
+<a class="reference internal" href="ssl.html#mimic-mode-ssl"><span class="std std-ref">SSL’s Mimic Mode</span></a> has what each <span class="target" id="index-15"></span><a class="reference internal" href="../../utilities/config.html#envvar-PCAPKIT_MIMIC"><code class="xref std std-envvar docutils literal notranslate"><span class="pre">PCAPKIT_MIMIC</span></code></a>
+value does instead.</p>
 </section>
 <section id="records-in-one-segment">
 <h2>Records in One Segment<a class="headerlink" href="#records-in-one-segment" title="Link to this heading">¶</a></h2>
@@ -733,7 +763,7 @@ reads <code class="docutils literal notranslate"><span class="pre">TCP:TLS</span
 with no SSLv2 trial.</p></li>
 <li><p>Octets that open no record – an unsupported content type, a legacy
 version outside <code class="docutils literal notranslate"><span class="pre">0x03xx</span></code>, a length past the <code class="docutils literal notranslate"><span class="pre">2</span> <span class="pre">**</span> <span class="pre">14</span> <span class="pre">+</span> <span class="pre">2048</span></code> of
-<span class="target" id="index-12"></span><a class="rfc reference external" href="https://datatracker.ietf.org/doc/html/rfc5246.html#section-6.2.3"><strong>RFC 5246 Section 6.2.3</strong></a>, or a header cut short – stay raw, with no error.</p></li>
+<span class="target" id="index-16"></span><a class="rfc reference external" href="https://datatracker.ietf.org/doc/html/rfc5246.html#section-6.2.3"><strong>RFC 5246 Section 6.2.3</strong></a>, or a header cut short – stay raw, with no error.</p></li>
 <li><p>A parse told to stop at TLS (<code class="docutils literal notranslate"><span class="pre">protocol='TLS'</span></code> or <code class="docutils literal notranslate"><span class="pre">layer='Application'</span></code>)
 keeps the rest of the segment raw.</p></li>
 <li><p>Each record is a layer, so <a class="reference internal" href="../../utilities/config.html#pcapkit.utilities.config.FRAME_LAYER_LIMIT" title="pcapkit.utilities.config.FRAME_LAYER_LIMIT"><code class="xref py py-data docutils literal notranslate"><span class="pre">FRAME_LAYER_LIMIT</span></code></a>
@@ -754,6 +784,11 @@ first record is decoded.</p>
 <div class="versionadded">
 <p><span class="versionmodified added">Added in version 1.6.0.</span></p>
 </div>
+<div class="versionchanged">
+<p><span class="versionmodified changed">Changed in version 1.10.0: </span>A record read as TLS that breaks a format or value rule warns and is read on,
+and a construction refuses it; one past <code class="docutils literal notranslate"><span class="pre">2</span> <span class="pre">**</span> <span class="pre">14</span> <span class="pre">+</span> <span class="pre">2048</span></code> was refused, and
+the others were read silently (<a class="extlink-issue reference external" href="https://github.com/JarryShaw/PyPCAPKit/issues/3272">#3272</a>).</p>
+</div>
 <br /><dl class="py class">
 <dt class="sig sig-object py" id="pcapkit.protocols.application.tls.protocol.TLS">
 <span class="property"><span class="k"><span class="pre">class</span></span><span class="w"> </span></span><span class="sig-prename descclassname"><span class="pre">pcapkit.protocols.application.tls.protocol.</span></span><span class="sig-name descname"><span class="pre">TLS</span></span><span class="sig-paren">(</span><em class="sig-param"><span class="n"><span class="pre">file</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">length</span></span><span class="o"><span class="pre">=</span></span><span class="default_value"><span class="pre">None</span></span></em>, <em class="sig-param"><span class="positional-only-separator o"><abbr title="Positional-only parameter separator (PEP 570)"><span class="pre">/</span></abbr></span></em>, <em class="sig-param"><span class="keyword-only-separator o"><abbr title="Keyword-only parameters separator (PEP 3102)"><span class="pre">*</span></abbr></span></em>, <em class="sig-param"><span class="n"><span class="pre">layer</span></span><span class="o"><span class="pre">=</span></span><span class="default_value"><span class="pre">None</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">protocol</span></span><span class="o"><span class="pre">=</span></span><span class="default_value"><span class="pre">None</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">context</span></span><span class="o"><span class="pre">=</span></span><span class="default_value"><span class="pre">None</span></span></em><span class="sig-paren">)</span><a class="reference internal" href="../../../_modules/pcapkit/protocols/application/tls/protocol.html#TLS"><span class="viewcode-link"><span class="pre">[source]</span></span></a><a class="headerlink" href="#pcapkit.protocols.application.tls.protocol.TLS" title="Link to this definition">¶</a></dt>
@@ -761,10 +796,10 @@ first record is decoded.</p>
 <p>This class implements all protocols in the TLS/SSLv3+ record-layer family.</p>
 <ul class="simple">
 <li><p>Secure Sockets Layer version 3 (<a class="reference internal" href="sslv3.html#pcapkit.protocols.application.sslv3.protocol.SSLv3" title="pcapkit.protocols.application.sslv3.protocol.SSLv3"><code class="xref py py-class docutils literal notranslate"><span class="pre">SSLv3</span></code></a>)</p></li>
-<li><p>Transport Layer Security 1.0 [<span class="target" id="index-13"></span><a class="rfc reference external" href="https://datatracker.ietf.org/doc/html/rfc2246.html"><strong>RFC 2246</strong></a>]</p></li>
-<li><p>Transport Layer Security 1.1 [<span class="target" id="index-14"></span><a class="rfc reference external" href="https://datatracker.ietf.org/doc/html/rfc4346.html"><strong>RFC 4346</strong></a>]</p></li>
-<li><p>Transport Layer Security 1.2 [<span class="target" id="index-15"></span><a class="rfc reference external" href="https://datatracker.ietf.org/doc/html/rfc5246.html"><strong>RFC 5246</strong></a>]</p></li>
-<li><p>Transport Layer Security 1.3 [<span class="target" id="index-16"></span><a class="rfc reference external" href="https://datatracker.ietf.org/doc/html/rfc9846.html"><strong>RFC 9846</strong></a>]</p></li>
+<li><p>Transport Layer Security 1.0 [<span class="target" id="index-17"></span><a class="rfc reference external" href="https://datatracker.ietf.org/doc/html/rfc2246.html"><strong>RFC 2246</strong></a>]</p></li>
+<li><p>Transport Layer Security 1.1 [<span class="target" id="index-18"></span><a class="rfc reference external" href="https://datatracker.ietf.org/doc/html/rfc4346.html"><strong>RFC 4346</strong></a>]</p></li>
+<li><p>Transport Layer Security 1.2 [<span class="target" id="index-19"></span><a class="rfc reference external" href="https://datatracker.ietf.org/doc/html/rfc5246.html"><strong>RFC 5246</strong></a>]</p></li>
+<li><p>Transport Layer Security 1.3 [<span class="target" id="index-20"></span><a class="rfc reference external" href="https://datatracker.ietf.org/doc/html/rfc9846.html"><strong>RFC 9846</strong></a>]</p></li>
 </ul>
 <div class="admonition note">
 <p class="admonition-title">Note</p>
@@ -850,7 +885,9 @@ identifies, so a lookup by ID matches every record; inspect
 here) TLS 1.3.</p></li>
 <li><p><strong>content</strong> (<span class="sphinx_autodoc_typehints-type"><a class="reference external" href="https://docs.python.org/3/library/typing.html#typing.Any" title="(in Python v3.15)"><code class="xref py py-data docutils literal notranslate"><span class="pre">Any</span></code></a></span>) – Record content: a <a class="reference external" href="https://docs.python.org/3/builtins/stdtypes.html#tuple" title="(in Python v3.15)"><code class="xref py py-obj docutils literal notranslate"><span class="pre">tuple</span></code></a> of
 <a class="reference internal" href="ssl.html#pcapkit.protocols.application.ssl.data.Handshake" title="pcapkit.protocols.application.ssl.data.Handshake"><code class="xref py py-class docutils literal notranslate"><span class="pre">Handshake</span></code></a>
-for <code class="docutils literal notranslate"><span class="pre">handshake</span></code>, an
+for <code class="docutils literal notranslate"><span class="pre">handshake</span></code>, with any
+<a class="reference internal" href="ssl.html#pcapkit.protocols.application.ssl.data.ServerShareTail" title="pcapkit.protocols.application.ssl.data.ServerShareTail"><code class="xref py py-class docutils literal notranslate"><span class="pre">ServerShareTail</span></code></a>
+or already-encoded <a class="reference external" href="https://docs.python.org/3/builtins/stdtypes.html#bytes" title="(in Python v3.15)"><code class="xref py py-obj docutils literal notranslate"><span class="pre">bytes</span></code></a> among them, an
 <a class="reference internal" href="ssl.html#pcapkit.protocols.application.ssl.data.Alert" title="pcapkit.protocols.application.ssl.data.Alert"><code class="xref py py-class docutils literal notranslate"><span class="pre">Alert</span></code></a>, a
 <a class="reference internal" href="ssl.html#pcapkit.protocols.application.ssl.data.ChangeCipherSpec" title="pcapkit.protocols.application.ssl.data.ChangeCipherSpec"><code class="xref py py-class docutils literal notranslate"><span class="pre">ChangeCipherSpec</span></code></a>,
 or raw <a class="reference external" href="https://docs.python.org/3/builtins/stdtypes.html#bytes" title="(in Python v3.15)"><code class="xref py py-obj docutils literal notranslate"><span class="pre">bytes</span></code></a>, as <a class="reference internal" href="#pcapkit.protocols.application.tls.protocol.TLS.read" title="pcapkit.protocols.application.tls.protocol.TLS.read"><code class="xref py py-meth docutils literal notranslate"><span class="pre">read()</span></code></a> would decode it.</p></li>
@@ -873,9 +910,11 @@ coalesced in the same buffer.</p></li>
 <li><p><a class="reference internal" href="../../utilities/exceptions.html#pcapkit.utilities.exceptions.ProtocolError" title="pcapkit.utilities.exceptions.ProtocolError"><strong>ProtocolError</strong></a> – If <code class="docutils literal notranslate"><span class="pre">content_type</span></code> is a name, a <a class="reference external" href="https://docs.python.org/3/builtins/functions.html#bool" title="(in Python v3.15)"><code class="xref py py-obj docutils literal notranslate"><span class="pre">bool</span></code></a>, or a
     member or code the 8-bit content type field cannot carry, or
     an extension of <code class="docutils literal notranslate"><span class="pre">content</span></code> given as a <code class="docutils literal notranslate"><span class="pre">(type,</span> <span class="pre">kwargs)</span></code> pair
-    has such a type for its 16-bit field; or if the fragment is
-    longer than <code class="docutils literal notranslate"><span class="pre">2</span> <span class="pre">**</span> <span class="pre">14</span> <span class="pre">+</span> <span class="pre">2048</span></code> octets, which no version allows
-    (<span class="target" id="index-17"></span><a class="rfc reference external" href="https://datatracker.ietf.org/doc/html/rfc5246.html#section-6.2.3"><strong>RFC 5246 Section 6.2.3</strong></a>).</p></li>
+    has such a type for its 16-bit field. On a construction,
+    <a class="reference internal" href="#pcapkit.protocols.application.tls.protocol.TLS.read" title="pcapkit.protocols.application.tls.protocol.TLS.read"><code class="xref py py-meth docutils literal notranslate"><span class="pre">read()</span></code></a> then refuses a record breaking a format or value
+    rule <a class="reference internal" href="ssl.html#pcapkit.protocols.application.ssl.protocol.SSL" title="pcapkit.protocols.application.ssl.protocol.SSL"><code class="xref py py-class docutils literal notranslate"><span class="pre">SSL</span></code></a>
+    reports, as a fragment past <code class="docutils literal notranslate"><span class="pre">2</span> <span class="pre">**</span> <span class="pre">14</span> <span class="pre">+</span> <span class="pre">2048</span></code> octets
+    (<span class="target" id="index-21"></span><a class="rfc reference external" href="https://datatracker.ietf.org/doc/html/rfc5246.html#section-6.2.3"><strong>RFC 5246 Section 6.2.3</strong></a>).</p></li>
 <li><p><a class="reference internal" href="../../utilities/exceptions.html#pcapkit.utilities.exceptions.StructError" title="pcapkit.utilities.exceptions.StructError"><strong>StructError</strong></a> – If <code class="docutils literal notranslate"><span class="pre">version</span></code> or the record length, or a field of
     <code class="docutils literal notranslate"><span class="pre">content</span></code>, does not fit its width.</p></li>
 </ul>
@@ -926,15 +965,16 @@ is not parsed, the TLS trial’s are dropped only under
 <span class="property"><span class="k"><span class="pre">classmethod</span></span><span class="w"> </span></span><span class="sig-name descname"><span class="pre">record_header</span></span><span class="sig-paren">(</span><em class="sig-param"><span class="n"><span class="pre">data</span></span></em>, <em class="sig-param"><span class="positional-only-separator o"><abbr title="Positional-only parameter separator (PEP 570)"><span class="pre">/</span></abbr></span></em><span class="sig-paren">)</span><a class="reference internal" href="../../../_modules/pcapkit/protocols/application/tls/protocol.html#TLS.record_header"><span class="viewcode-link"><span class="pre">[source]</span></span></a><a class="headerlink" href="#pcapkit.protocols.application.tls.protocol.TLS.record_header" title="Link to this definition">¶</a></dt>
 <dd><p>Read the header of the record <code class="docutils literal notranslate"><span class="pre">data</span></code> opens, as a stream delimits it.</p>
 <p>A record over TCP is delimited by its header alone
-[<span class="target" id="index-18"></span><a class="rfc reference external" href="https://datatracker.ietf.org/doc/html/rfc9846.html#section-5.1"><strong>RFC 9846 Section 5.1</strong></a>], read against the checks of
+[<span class="target" id="index-22"></span><a class="rfc reference external" href="https://datatracker.ietf.org/doc/html/rfc9846.html#section-5.1"><strong>RFC 9846 Section 5.1</strong></a>], read against the checks of
 <a class="reference internal" href="ssl.html#pcapkit.protocols.application.ssl.protocol.SSL._validate_tls_record" title="pcapkit.protocols.application.ssl.protocol.SSL._validate_tls_record"><code class="xref py py-meth docutils literal notranslate"><span class="pre">SSL._validate_tls_record</span></code></a>: a
 content type a genuine record carries and a <code class="docutils literal notranslate"><span class="pre">0x03xx</span></code> legacy version. Its
 length may not exceed <code class="docutils literal notranslate"><span class="pre">2</span> <span class="pre">**</span> <span class="pre">14</span> <span class="pre">+</span> <span class="pre">2048</span></code>, the longest TLSCiphertext of
-SSLv3 to TLS 1.2 [<span class="target" id="index-19"></span><a class="rfc reference external" href="https://datatracker.ietf.org/doc/html/rfc6101.html#section-5.2.3"><strong>RFC 6101 Section 5.2.3</strong></a>, <span class="target" id="index-20"></span><a class="rfc reference external" href="https://datatracker.ietf.org/doc/html/rfc5246.html#section-6.2.3"><strong>RFC 5246 Section 6.2.3</strong></a>];
-TLS 1.3’s <code class="docutils literal notranslate"><span class="pre">2</span> <span class="pre">**</span> <span class="pre">14</span> <span class="pre">+</span> <span class="pre">256</span></code> [<span class="target" id="index-21"></span><a class="rfc reference external" href="https://datatracker.ietf.org/doc/html/rfc9846.html#section-5.2"><strong>RFC 9846 Section 5.2</strong></a>] is within it, and
+SSLv3 to TLS 1.2 [<span class="target" id="index-23"></span><a class="rfc reference external" href="https://datatracker.ietf.org/doc/html/rfc6101.html#section-5.2.3"><strong>RFC 6101 Section 5.2.3</strong></a>, <span class="target" id="index-24"></span><a class="rfc reference external" href="https://datatracker.ietf.org/doc/html/rfc5246.html#section-6.2.3"><strong>RFC 5246 Section 6.2.3</strong></a>];
+TLS 1.3’s <code class="docutils literal notranslate"><span class="pre">2</span> <span class="pre">**</span> <span class="pre">14</span> <span class="pre">+</span> <span class="pre">256</span></code> [<span class="target" id="index-25"></span><a class="rfc reference external" href="https://datatracker.ietf.org/doc/html/rfc9846.html#section-5.2"><strong>RFC 9846 Section 5.2</strong></a>] is within it, and
 the record header does not tell the two apart.
 <a class="reference internal" href="../../foundation/reassembly/tls.html#pcapkit.foundation.reassembly.tls.reassembly.TLS" title="pcapkit.foundation.reassembly.tls.reassembly.TLS"><code class="xref py py-class docutils literal notranslate"><span class="pre">TLS</span></code></a> frames a stream
-with this.</p>
+with this. It sniffs octets for a record, so the bound refuses here, where
+<a class="reference internal" href="#pcapkit.protocols.application.tls.protocol.TLS.read" title="pcapkit.protocols.application.tls.protocol.TLS.read"><code class="xref py py-meth docutils literal notranslate"><span class="pre">read()</span></code></a> warns of it (<a class="extlink-issue reference external" href="https://github.com/JarryShaw/PyPCAPKit/issues/3272">#3272</a>).</p>
 <dl class="field-list simple">
 <dt class="field-odd">Parameters<span class="colon">:</span></dt>
 <dd class="field-odd"><p><strong>data</strong> (<span class="sphinx_autodoc_typehints-type"><a class="reference external" href="https://docs.python.org/3/builtins/stdtypes.html#bytes" title="(in Python v3.15)"><code class="xref py py-class docutils literal notranslate"><span class="pre">bytes</span></code></a></span>) – Octets from a record boundary on.</p>
@@ -1050,7 +1090,7 @@ dispatches here (<a class="reference internal" href="../../../contributing/conve
 <dd><p>Bases: <a class="reference internal" href="../index.html#pcapkit.protocols.schema.Schema" title="pcapkit.protocols.schema.Schema"><code class="xref py py-class docutils literal notranslate"><span class="pre">Schema</span></code></a></p>
 <p>Header schema for TLS record layer packet.</p>
 <p>The record header has <a class="reference internal" href="dtls.html#pcapkit.protocols.application.dtls.schema.DTLS" title="pcapkit.protocols.application.dtls.schema.DTLS"><code class="xref py py-class docutils literal notranslate"><span class="pre">DTLS</span></code></a>’s fields minus the epoch
-and sequence number (<span class="target" id="index-22"></span><a class="rfc reference external" href="https://datatracker.ietf.org/doc/html/rfc9846.html#section-5.1"><strong>RFC 9846 Section 5.1</strong></a>). <a class="reference internal" href="#pcapkit.protocols.application.tls.schema.TLS.fragment" title="pcapkit.protocols.application.tls.schema.TLS.fragment"><code class="xref py py-attr docutils literal notranslate"><span class="pre">fragment</span></code></a> is decoded
+and sequence number (<span class="target" id="index-26"></span><a class="rfc reference external" href="https://datatracker.ietf.org/doc/html/rfc9846.html#section-5.1"><strong>RFC 9846 Section 5.1</strong></a>). <a class="reference internal" href="#pcapkit.protocols.application.tls.schema.TLS.fragment" title="pcapkit.protocols.application.tls.schema.TLS.fragment"><code class="xref py py-attr docutils literal notranslate"><span class="pre">fragment</span></code></a> is decoded
 by <a class="reference internal" href="ssl.html#pcapkit.protocols.application.ssl.protocol.SSL" title="pcapkit.protocols.application.ssl.protocol.SSL"><code class="xref py py-class docutils literal notranslate"><span class="pre">SSL</span></code></a>, which DTLS shares.</p>
 <dl class="py attribute">
 <dt class="sig sig-object py" id="pcapkit.protocols.application.tls.schema.TLS.content_type">
@@ -1120,14 +1160,16 @@ buffer.</p>
 <a class="reference internal" href="ssl.html#pcapkit.protocols.application.ssl.data.ChangeCipherSpec" title="pcapkit.protocols.application.ssl.data.ChangeCipherSpec"><code class="xref py py-class docutils literal notranslate"><span class="pre">ChangeCipherSpec</span></code></a> respectively <em>only when the record is
 cleartext</em> (as decided by
 <a class="reference internal" href="ssl.html#pcapkit.protocols.application.ssl.protocol.SSL._tls_content_is_cleartext" title="pcapkit.protocols.application.ssl.protocol.SSL._tls_content_is_cleartext"><code class="xref py py-meth docutils literal notranslate"><span class="pre">SSL._tls_content_is_cleartext</span></code></a>);
-any other record is raw <a class="reference external" href="https://docs.python.org/3/builtins/stdtypes.html#bytes" title="(in Python v3.15)"><code class="xref py py-obj docutils literal notranslate"><span class="pre">bytes</span></code></a>.</p>
+any other record is raw <a class="reference external" href="https://docs.python.org/3/builtins/stdtypes.html#bytes" title="(in Python v3.15)"><code class="xref py py-obj docutils literal notranslate"><span class="pre">bytes</span></code></a>. With <a class="reference internal" href="../../utilities/config.html#pcapkit.utilities.config.MIMIC" title="pcapkit.utilities.config.MIMIC"><code class="xref py py-data docutils literal notranslate"><span class="pre">MIMIC</span></code></a> at <code class="docutils literal notranslate"><span class="pre">'scapy'</span></code>, the
+octets after a <code class="docutils literal notranslate"><span class="pre">ServerHello</span></code>’s <code class="docutils literal notranslate"><span class="pre">KeyShareEntry</span></code> follow it in the tuple as a
+<a class="reference internal" href="ssl.html#pcapkit.protocols.application.ssl.data.ServerShareTail" title="pcapkit.protocols.application.ssl.data.ServerShareTail"><code class="xref py py-class docutils literal notranslate"><span class="pre">ServerShareTail</span></code></a> (<a class="extlink-issue reference external" href="https://github.com/JarryShaw/PyPCAPKit/issues/3443">#3443</a>).</p>
 </dd></dl>
 
 </dd></dl>
 
 <p>See <a class="reference internal" href="ssl.html"><span class="doc">SSL - Secure Sockets Layer</span></a> for <code class="docutils literal notranslate"><span class="pre">ClientHello</span></code>, <code class="docutils literal notranslate"><span class="pre">ServerHello</span></code>, <code class="docutils literal notranslate"><span class="pre">EncryptedExtensions</span></code>,
-<code class="docutils literal notranslate"><span class="pre">Handshake</span></code>, <code class="docutils literal notranslate"><span class="pre">Extension</span></code> and its decoded bodies, <code class="docutils literal notranslate"><span class="pre">Alert</span></code> and
-<code class="docutils literal notranslate"><span class="pre">ChangeCipherSpec</span></code>, shared verbatim with
+<code class="docutils literal notranslate"><span class="pre">Handshake</span></code>, <code class="docutils literal notranslate"><span class="pre">Extension</span></code> and its decoded bodies, <code class="docutils literal notranslate"><span class="pre">ServerShareTail</span></code>,
+<code class="docutils literal notranslate"><span class="pre">Alert</span></code> and <code class="docutils literal notranslate"><span class="pre">ChangeCipherSpec</span></code>, shared verbatim with
 <a class="reference internal" href="dtls.html#pcapkit.protocols.application.dtls.protocol.DTLS" title="pcapkit.protocols.application.dtls.protocol.DTLS"><code class="xref py py-class docutils literal notranslate"><span class="pre">DTLS</span></code></a>.</p>
 </section>
 <section id="module-pcapkit.protocols.application.tls.const">
@@ -1219,7 +1261,7 @@ any other record is raw <a class="reference external" href="https://docs.python.
       
     </aside>
   </div>
-</div><script src="../../../_static/documentation_options.js?v=95d4f781"></script>
+</div><script src="../../../_static/documentation_options.js?v=8324f129"></script>
     <script src="../../../_static/doctools.js?v=fd6eb6e6"></script>
     <script src="../../../_static/sphinx_highlight.js?v=6ffebe34"></script>
     <script src="../../../_static/scripts/furo.js?v=46bd48cc"></script>

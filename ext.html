@@ -202,11 +202,11 @@
   <span class="sidebar-brand-text">PyPCAPKit</span>
   
 </a><nav class="sidebar-versions" aria-label="Documentation versions">
-  <p>Version <strong>1.9.1.post1 (stable)</strong></p>
+  <p>Version <strong>1.10.0 (stable)</strong></p>
   <ul>
     <li><span aria-current="page">stable</span></li>
     <li><a href="https://pypcapkit.jarryshaw.me/en/latest/ext.html">latest (develop)</a></li>
-    <li><a href="https://pypcapkit.jarryshaw.me/en/v1.9.1.post1/ext.html">v1.9.1.post1</a></li>
+    <li><a href="https://pypcapkit.jarryshaw.me/en/v1.10.0/ext.html">v1.10.0</a></li>
     <li><a href="./changelog.html">all releases</a></li>
   </ul>
   <p class="sidebar-versions-note">latest and each release are on Read the Docs</p>
@@ -258,6 +258,8 @@
 <li class="toctree-l3 has-children"><a class="reference internal" href="pcapkit/foundation/traceflow/index.html">Flow Tracing</a><input aria-label="Toggle navigation of Flow Tracing" class="toctree-checkbox" id="toctree-checkbox-8" name="toctree-checkbox-8" role="switch" type="checkbox"/><label for="toctree-checkbox-8"><span class="icon"><svg><use href="#svg-arrow-right"></use></svg></span></label><ul>
 <li class="toctree-l4"><a class="reference internal" href="pcapkit/foundation/traceflow/traceflow.html">Flow Tracing Base Class</a></li>
 <li class="toctree-l4"><a class="reference internal" href="pcapkit/foundation/traceflow/tcp.html">Follow TCP Stream</a></li>
+<li class="toctree-l4"><a class="reference internal" href="pcapkit/foundation/traceflow/udp.html">Follow UDP Streams</a></li>
+<li class="toctree-l4"><a class="reference internal" href="pcapkit/foundation/traceflow/ip.html">Follow IP Conversations</a></li>
 </ul>
 </li>
 <li class="toctree-l3"><a class="reference internal" href="pcapkit/foundation/registry.html">Registry Management</a></li>
@@ -326,6 +328,9 @@
 </li>
 <li class="toctree-l3 has-children"><a class="reference internal" href="pcapkit/protocols/application/index.html">Application Layer</a><input aria-label="Toggle navigation of Application Layer" class="toctree-checkbox" id="toctree-checkbox-13" name="toctree-checkbox-13" role="switch" type="checkbox"/><label for="toctree-checkbox-13"><span class="icon"><svg><use href="#svg-arrow-right"></use></svg></span></label><ul>
 <li class="toctree-l4"><a class="reference internal" href="pcapkit/protocols/application/application.html">Application Layer Base Protocol</a></li>
+<li class="toctree-l4"><a class="reference internal" href="pcapkit/protocols/application/dhcp.html">DHCP - Dynamic Host Configuration Protocol</a></li>
+<li class="toctree-l4"><a class="reference internal" href="pcapkit/protocols/application/bootp.html">BOOTP - Bootstrap Protocol</a></li>
+<li class="toctree-l4"><a class="reference internal" href="pcapkit/protocols/application/dhcpv4.html">DHCPv4 - Dynamic Host Configuration Protocol</a></li>
 <li class="toctree-l4"><a class="reference internal" href="pcapkit/protocols/application/dns.html">DNS - Domain Name System</a></li>
 <li class="toctree-l4"><a class="reference internal" href="pcapkit/protocols/application/http.html">HTTP - Hypertext Transfer Protocol</a></li>
 <li class="toctree-l4"><a class="reference internal" href="pcapkit/protocols/application/httpv1.html">HTTP/1.* - Hypertext Transfer Protocol</a></li>
@@ -337,8 +342,10 @@
 <li class="toctree-l4"><a class="reference internal" href="pcapkit/protocols/application/ospfv1.html">OSPFv1 - Open Shortest Path First Version 1</a></li>
 <li class="toctree-l4"><a class="reference internal" href="pcapkit/protocols/application/ospfv2.html">OSPFv2 - Open Shortest Path First Version 2</a></li>
 <li class="toctree-l4"><a class="reference internal" href="pcapkit/protocols/application/ospfv3.html">OSPFv3 - Open Shortest Path First Version 3</a></li>
+<li class="toctree-l4"><a class="reference internal" href="pcapkit/protocols/application/pop3.html">POP3 - Post Office Protocol - Version 3</a></li>
 <li class="toctree-l4"><a class="reference internal" href="pcapkit/protocols/application/rarp.html">RARP - Reverse Address Resolution Protocol</a></li>
 <li class="toctree-l4"><a class="reference internal" href="pcapkit/protocols/application/drarp.html">DRARP - Dynamic Reverse Address Resolution Protocol</a></li>
+<li class="toctree-l4"><a class="reference internal" href="pcapkit/protocols/application/smtp.html">SMTP - Simple Mail Transfer Protocol</a></li>
 <li class="toctree-l4"><a class="reference internal" href="pcapkit/protocols/application/ssl.html">SSL - Secure Sockets Layer</a></li>
 <li class="toctree-l4"><a class="reference internal" href="pcapkit/protocols/application/sslv2.html">SSLv2 - Secure Sockets Layer Version 2</a></li>
 <li class="toctree-l4"><a class="reference internal" href="pcapkit/protocols/application/tls.html">TLS/SSL - Transport Layer Security</a></li>
@@ -368,7 +375,9 @@
 <li class="toctree-l3"><a class="reference internal" href="pcapkit/utilities/chardet.html">Character Set Detection</a></li>
 <li class="toctree-l3"><a class="reference internal" href="pcapkit/utilities/datetime.html">Timestamp Conversion</a></li>
 <li class="toctree-l3"><a class="reference internal" href="pcapkit/utilities/seqnum.html">Sequence Number Arithmetic</a></li>
+<li class="toctree-l3"><a class="reference internal" href="pcapkit/utilities/lines.html">Text Protocol Lines</a></li>
 <li class="toctree-l3"><a class="reference internal" href="pcapkit/utilities/pickle.html">Pickle Reductions</a></li>
+<li class="toctree-l3"><a class="reference internal" href="pcapkit/utilities/conformance.html">Format and Value Rules</a></li>
 <li class="toctree-l3"><a class="reference internal" href="pcapkit/utilities/contextvars.html">Shared Context Variables</a></li>
 <li class="toctree-l3"><a class="reference internal" href="pcapkit/utilities/importlib.html">Lazy Imports</a></li>
 <li class="toctree-l3"><a class="reference internal" href="pcapkit/utilities/inspect.html">Abstract Classes</a></li>
@@ -408,7 +417,9 @@
 <li class="toctree-l3"><a class="reference internal" href="pcapkit/corekit/registry.html">Registry Helpers</a></li>
 <li class="toctree-l3 has-children"><a class="reference internal" href="pcapkit/corekit/schema/index.html">Schema Helpers</a><input aria-label="Toggle navigation of Schema Helpers" class="toctree-checkbox" id="toctree-checkbox-20" name="toctree-checkbox-20" role="switch" type="checkbox"/><label for="toctree-checkbox-20"><span class="icon"><svg><use href="#svg-arrow-right"></use></svg></span></label><ul>
 <li class="toctree-l4"><a class="reference internal" href="pcapkit/corekit/schema/byteorder.html">Byte-Order Helpers</a></li>
+<li class="toctree-l4"><a class="reference internal" href="pcapkit/corekit/schema/declared_length.html">Options Read by Their Length</a></li>
 <li class="toctree-l4"><a class="reference internal" href="pcapkit/corekit/schema/domain_name.html">Domain Name Codec</a></li>
+<li class="toctree-l4"><a class="reference internal" href="pcapkit/corekit/schema/entries.html">Whole List Entries</a></li>
 <li class="toctree-l4"><a class="reference internal" href="pcapkit/corekit/schema/ext_len.html">Extension-Header Length</a></li>
 <li class="toctree-l4"><a class="reference internal" href="pcapkit/corekit/schema/ipaddress.html">IP Address Conversion</a></li>
 <li class="toctree-l4"><a class="reference internal" href="pcapkit/corekit/schema/jumbogram.html">Jumbo Payload Lookup</a></li>
@@ -455,12 +466,15 @@
 <li class="toctree-l3"><a class="reference internal" href="pcapkit/const/dccp.html"><code class="xref py py-class docutils literal notranslate"><span class="pre">DCCP</span></code> Constant Enumerations</a></li>
 <li class="toctree-l3"><a class="reference internal" href="pcapkit/const/sctp.html"><code class="xref py py-class docutils literal notranslate"><span class="pre">SCTP</span></code> Constant Enumerations</a></li>
 <li class="toctree-l3"><a class="reference internal" href="pcapkit/const/tcp.html"><code class="xref py py-class docutils literal notranslate"><span class="pre">TCP</span></code> Constant Enumerations</a></li>
+<li class="toctree-l3"><a class="reference internal" href="pcapkit/const/dhcp.html"><code class="xref py py-class docutils literal notranslate"><span class="pre">DHCP</span></code> Constant Enumerations</a></li>
 <li class="toctree-l3"><a class="reference internal" href="pcapkit/const/dns.html"><code class="xref py py-class docutils literal notranslate"><span class="pre">DNS</span></code> Constant Enumerations</a></li>
 <li class="toctree-l3"><a class="reference internal" href="pcapkit/const/ftp.html"><code class="xref py py-class docutils literal notranslate"><span class="pre">FTP</span></code> Constant Enumerations</a></li>
 <li class="toctree-l3"><a class="reference internal" href="pcapkit/const/http.html"><code class="xref py py-class docutils literal notranslate"><span class="pre">HTTP</span></code> Constant Enumerations</a></li>
 <li class="toctree-l3"><a class="reference internal" href="pcapkit/const/ngap.html"><code class="xref py py-class docutils literal notranslate"><span class="pre">NGAP</span></code> Constant Enumerations</a></li>
 <li class="toctree-l3"><a class="reference internal" href="pcapkit/const/ospf.html"><code class="xref py py-class docutils literal notranslate"><span class="pre">OSPF</span></code> Constant Enumerations</a></li>
 <li class="toctree-l3"><a class="reference internal" href="pcapkit/const/ospfv1.html"><code class="xref py py-class docutils literal notranslate"><span class="pre">OSPFv1</span></code> Constant Enumerations</a></li>
+<li class="toctree-l3"><a class="reference internal" href="pcapkit/const/pop3.html"><code class="xref py py-class docutils literal notranslate"><span class="pre">POP3</span></code> Constant Enumerations</a></li>
+<li class="toctree-l3"><a class="reference internal" href="pcapkit/const/smtp.html"><code class="xref py py-class docutils literal notranslate"><span class="pre">SMTP</span></code> Constant Enumerations</a></li>
 <li class="toctree-l3"><a class="reference internal" href="pcapkit/const/sslv2.html"><code class="xref py py-class docutils literal notranslate"><span class="pre">SSLv2</span></code> Constant Enumerations</a></li>
 <li class="toctree-l3"><a class="reference internal" href="pcapkit/const/stp.html"><code class="xref py py-class docutils literal notranslate"><span class="pre">STP</span></code> Constant Enumerations</a></li>
 <li class="toctree-l3"><a class="reference internal" href="pcapkit/const/tls.html"><code class="xref py py-class docutils literal notranslate"><span class="pre">SSL</span></code> Constant Enumerations</a></li>
@@ -491,12 +505,15 @@
 <li class="toctree-l3"><a class="reference internal" href="pcapkit/vendor/dccp.html"><code class="xref py py-class docutils literal notranslate"><span class="pre">DCCP</span></code> Vendor Crawlers</a></li>
 <li class="toctree-l3"><a class="reference internal" href="pcapkit/vendor/sctp.html"><code class="xref py py-class docutils literal notranslate"><span class="pre">SCTP</span></code> Vendor Crawlers</a></li>
 <li class="toctree-l3"><a class="reference internal" href="pcapkit/vendor/tcp.html"><code class="xref py py-class docutils literal notranslate"><span class="pre">TCP</span></code> Vendor Crawlers</a></li>
+<li class="toctree-l3"><a class="reference internal" href="pcapkit/vendor/dhcp.html"><code class="xref py py-class docutils literal notranslate"><span class="pre">DHCP</span></code> Vendor Crawlers</a></li>
 <li class="toctree-l3"><a class="reference internal" href="pcapkit/vendor/dns.html"><code class="xref py py-class docutils literal notranslate"><span class="pre">DNS</span></code> Vendor Crawlers</a></li>
 <li class="toctree-l3"><a class="reference internal" href="pcapkit/vendor/ftp.html"><code class="xref py py-class docutils literal notranslate"><span class="pre">FTP</span></code> Vendor Crawlers</a></li>
 <li class="toctree-l3"><a class="reference internal" href="pcapkit/vendor/http.html"><code class="xref py py-class docutils literal notranslate"><span class="pre">HTTP</span></code> Vendor Crawler</a></li>
 <li class="toctree-l3"><a class="reference internal" href="pcapkit/vendor/ngap.html"><code class="xref py py-class docutils literal notranslate"><span class="pre">NGAP</span></code> Vendor Crawlers</a></li>
 <li class="toctree-l3"><a class="reference internal" href="pcapkit/vendor/ospf.html"><code class="xref py py-class docutils literal notranslate"><span class="pre">OSPF</span></code> Vendor Crawlers</a></li>
 <li class="toctree-l3"><a class="reference internal" href="pcapkit/vendor/ospfv1.html"><code class="xref py py-class docutils literal notranslate"><span class="pre">OSPFv1</span></code> Vendor Crawlers</a></li>
+<li class="toctree-l3"><a class="reference internal" href="pcapkit/vendor/pop3.html"><code class="xref py py-class docutils literal notranslate"><span class="pre">POP3</span></code> Vendor Crawlers</a></li>
+<li class="toctree-l3"><a class="reference internal" href="pcapkit/vendor/smtp.html"><code class="xref py py-class docutils literal notranslate"><span class="pre">SMTP</span></code> Vendor Crawlers</a></li>
 <li class="toctree-l3"><a class="reference internal" href="pcapkit/vendor/sslv2.html"><code class="xref py py-class docutils literal notranslate"><span class="pre">SSLv2</span></code> Vendor Crawlers</a></li>
 <li class="toctree-l3"><a class="reference internal" href="pcapkit/vendor/stp.html"><code class="xref py py-class docutils literal notranslate"><span class="pre">STP</span></code> Vendor Crawlers</a></li>
 <li class="toctree-l3"><a class="reference internal" href="pcapkit/vendor/tls.html"><code class="xref py py-class docutils literal notranslate"><span class="pre">SSL</span></code> Vendor Crawlers</a></li>
@@ -513,6 +530,7 @@
 <li class="toctree-l1"><a class="reference internal" href="demo.html">How to …</a></li>
 <li class="toctree-l1"><a class="reference internal" href="glossary.html">Glossary</a></li>
 <li class="toctree-l1 has-children"><a class="reference internal" href="changelog.html">Changelog</a><input aria-label="Toggle navigation of Changelog" class="toctree-checkbox" id="toctree-checkbox-25" name="toctree-checkbox-25" role="switch" type="checkbox"/><label for="toctree-checkbox-25"><span class="icon"><svg><use href="#svg-arrow-right"></use></svg></span></label><ul>
+<li class="toctree-l2"><a class="reference internal" href="changelog/1.10.0.html">1.10.0 – 2026-12-11</a></li>
 <li class="toctree-l2"><a class="reference internal" href="changelog/1.9.1.html">1.9.1 – 2026-11-28</a></li>
 <li class="toctree-l2"><a class="reference internal" href="changelog/1.9.0.html">1.9.0 – 2026-11-28</a></li>
 <li class="toctree-l2"><a class="reference internal" href="changelog/1.8.1.html">1.8.1 – 2026-11-27</a></li>
@@ -580,6 +598,7 @@
 <li class="toctree-l2"><a class="reference internal" href="contributing/conventions/reassembly-integration.html">Reassembly Integration</a></li>
 <li class="toctree-l2"><a class="reference internal" href="contributing/conventions/const-vendor-pairing.html">Const-Vendor Pairing</a></li>
 <li class="toctree-l2"><a class="reference internal" href="contributing/conventions/public-signatures.html">Public Signatures</a></li>
+<li class="toctree-l2"><a class="reference internal" href="contributing/conventions/rfc-conformance.html">RFC Conformance</a></li>
 </ul>
 </li>
 <li class="toctree-l1"><a class="reference internal" href="contributing/releasing.html">Release Process</a></li>
@@ -758,66 +777,77 @@ subclasses)</p></td>
 </tr>
 <tr class="row-odd"><td colspan="4"><p><a class="reference internal" href="pcapkit/protocols/transport/dccp.html#pcapkit.protocols.transport.dccp.protocol.DCCP" title="pcapkit.protocols.transport.dccp.protocol.DCCP"><code class="xref py py-class docutils literal notranslate"><span class="pre">pcapkit.protocols.transport.dccp.protocol.DCCP</span></code></a></p></td>
 </tr>
-<tr class="row-even"><td rowspan="19"><p>Application Layer
+<tr class="row-even"><td rowspan="24"><p>Application Layer
 (<a class="reference internal" href="pcapkit/protocols/application/application.html#pcapkit.protocols.application.application.Application" title="pcapkit.protocols.application.application.Application"><code class="xref py py-class docutils literal notranslate"><span class="pre">Application</span></code></a>
 subclasses)</p></td>
-<td colspan="4"><p><a class="reference internal" href="pcapkit/protocols/application/dns.html#pcapkit.protocols.application.dns.protocol.DNS" title="pcapkit.protocols.application.dns.protocol.DNS"><code class="xref py py-class docutils literal notranslate"><span class="pre">pcapkit.protocols.application.dns.protocol.DNS</span></code></a></p></td>
+<td rowspan="3"><p>DHCP Family</p></td>
+<td colspan="3"><p><a class="reference internal" href="pcapkit/protocols/application/dhcp.html#pcapkit.protocols.application.dhcp.protocol.DHCP" title="pcapkit.protocols.application.dhcp.protocol.DHCP"><code class="xref py py-class docutils literal notranslate"><span class="pre">pcapkit.protocols.application.dhcp.protocol.DHCP</span></code></a></p></td>
 </tr>
-<tr class="row-odd"><td rowspan="2"><p>FTP Family</p></td>
+<tr class="row-odd"><td colspan="3"><p><a class="reference internal" href="pcapkit/protocols/application/bootp.html#pcapkit.protocols.application.bootp.protocol.BOOTP" title="pcapkit.protocols.application.bootp.protocol.BOOTP"><code class="xref py py-class docutils literal notranslate"><span class="pre">pcapkit.protocols.application.bootp.protocol.BOOTP</span></code></a></p></td>
+</tr>
+<tr class="row-even"><td colspan="3"><p><a class="reference internal" href="pcapkit/protocols/application/dhcpv4.html#pcapkit.protocols.application.dhcpv4.protocol.DHCPv4" title="pcapkit.protocols.application.dhcpv4.protocol.DHCPv4"><code class="xref py py-class docutils literal notranslate"><span class="pre">pcapkit.protocols.application.dhcpv4.protocol.DHCPv4</span></code></a></p></td>
+</tr>
+<tr class="row-odd"><td colspan="4"><p><a class="reference internal" href="pcapkit/protocols/application/dns.html#pcapkit.protocols.application.dns.protocol.DNS" title="pcapkit.protocols.application.dns.protocol.DNS"><code class="xref py py-class docutils literal notranslate"><span class="pre">pcapkit.protocols.application.dns.protocol.DNS</span></code></a></p></td>
+</tr>
+<tr class="row-even"><td rowspan="2"><p>FTP Family</p></td>
 <td colspan="3"><p><a class="reference internal" href="pcapkit/protocols/application/ftp.html#pcapkit.protocols.application.ftp.protocol.FTP" title="pcapkit.protocols.application.ftp.protocol.FTP"><code class="xref py py-class docutils literal notranslate"><span class="pre">pcapkit.protocols.application.ftp.protocol.FTP</span></code></a></p></td>
 </tr>
-<tr class="row-even"><td colspan="3"><p><a class="reference internal" href="pcapkit/protocols/application/ftp_data.html#pcapkit.protocols.application.ftp_data.protocol.FTP_DATA" title="pcapkit.protocols.application.ftp_data.protocol.FTP_DATA"><code class="xref py py-class docutils literal notranslate"><span class="pre">pcapkit.protocols.application.ftp_data.protocol.FTP_DATA</span></code></a></p></td>
+<tr class="row-odd"><td colspan="3"><p><a class="reference internal" href="pcapkit/protocols/application/ftp_data.html#pcapkit.protocols.application.ftp_data.protocol.FTP_DATA" title="pcapkit.protocols.application.ftp_data.protocol.FTP_DATA"><code class="xref py py-class docutils literal notranslate"><span class="pre">pcapkit.protocols.application.ftp_data.protocol.FTP_DATA</span></code></a></p></td>
 </tr>
-<tr class="row-odd"><td rowspan="3"><p>HTTP Family</p></td>
+<tr class="row-even"><td rowspan="3"><p>HTTP Family</p></td>
 <td colspan="3"><p><a class="reference internal" href="pcapkit/protocols/application/http.html#pcapkit.protocols.application.http.protocol.HTTP" title="pcapkit.protocols.application.http.protocol.HTTP"><code class="xref py py-class docutils literal notranslate"><span class="pre">pcapkit.protocols.application.http.protocol.HTTP</span></code></a></p></td>
 </tr>
-<tr class="row-even"><td colspan="3"><p><a class="reference internal" href="pcapkit/protocols/application/httpv1.html#pcapkit.protocols.application.httpv1.protocol.HTTPv1" title="pcapkit.protocols.application.httpv1.protocol.HTTPv1"><code class="xref py py-class docutils literal notranslate"><span class="pre">pcapkit.protocols.application.httpv1.protocol.HTTPv1</span></code></a></p></td>
+<tr class="row-odd"><td colspan="3"><p><a class="reference internal" href="pcapkit/protocols/application/httpv1.html#pcapkit.protocols.application.httpv1.protocol.HTTPv1" title="pcapkit.protocols.application.httpv1.protocol.HTTPv1"><code class="xref py py-class docutils literal notranslate"><span class="pre">pcapkit.protocols.application.httpv1.protocol.HTTPv1</span></code></a></p></td>
 </tr>
-<tr class="row-odd"><td colspan="3"><p><a class="reference internal" href="pcapkit/protocols/application/httpv2.html#pcapkit.protocols.application.httpv2.protocol.HTTPv2" title="pcapkit.protocols.application.httpv2.protocol.HTTPv2"><code class="xref py py-class docutils literal notranslate"><span class="pre">pcapkit.protocols.application.httpv2.protocol.HTTPv2</span></code></a></p></td>
+<tr class="row-even"><td colspan="3"><p><a class="reference internal" href="pcapkit/protocols/application/httpv2.html#pcapkit.protocols.application.httpv2.protocol.HTTPv2" title="pcapkit.protocols.application.httpv2.protocol.HTTPv2"><code class="xref py py-class docutils literal notranslate"><span class="pre">pcapkit.protocols.application.httpv2.protocol.HTTPv2</span></code></a></p></td>
 </tr>
-<tr class="row-even"><td colspan="4"><p><a class="reference internal" href="pcapkit/protocols/application/ngap.html#pcapkit.protocols.application.ngap.protocol.NGAP" title="pcapkit.protocols.application.ngap.protocol.NGAP"><code class="xref py py-class docutils literal notranslate"><span class="pre">pcapkit.protocols.application.ngap.protocol.NGAP</span></code></a></p></td>
+<tr class="row-odd"><td colspan="4"><p><a class="reference internal" href="pcapkit/protocols/application/ngap.html#pcapkit.protocols.application.ngap.protocol.NGAP" title="pcapkit.protocols.application.ngap.protocol.NGAP"><code class="xref py py-class docutils literal notranslate"><span class="pre">pcapkit.protocols.application.ngap.protocol.NGAP</span></code></a></p></td>
 </tr>
-<tr class="row-odd"><td colspan="4"><p><a class="reference internal" href="pcapkit/protocols/application/ospf.html#pcapkit.protocols.application.ospf.protocol.OSPF" title="pcapkit.protocols.application.ospf.protocol.OSPF"><code class="xref py py-class docutils literal notranslate"><span class="pre">pcapkit.protocols.application.ospf.protocol.OSPF</span></code></a></p></td>
+<tr class="row-even"><td colspan="4"><p><a class="reference internal" href="pcapkit/protocols/application/ospf.html#pcapkit.protocols.application.ospf.protocol.OSPF" title="pcapkit.protocols.application.ospf.protocol.OSPF"><code class="xref py py-class docutils literal notranslate"><span class="pre">pcapkit.protocols.application.ospf.protocol.OSPF</span></code></a></p></td>
+</tr>
+<tr class="row-odd"><td colspan="4"><p><a class="reference internal" href="pcapkit/protocols/application/pop3.html#pcapkit.protocols.application.pop3.protocol.POP3" title="pcapkit.protocols.application.pop3.protocol.POP3"><code class="xref py py-class docutils literal notranslate"><span class="pre">pcapkit.protocols.application.pop3.protocol.POP3</span></code></a></p></td>
 </tr>
 <tr class="row-even"><td rowspan="2"><p>RARP Family</p></td>
 <td colspan="3"><p><a class="reference internal" href="pcapkit/protocols/application/rarp.html#pcapkit.protocols.application.rarp.protocol.RARP" title="pcapkit.protocols.application.rarp.protocol.RARP"><code class="xref py py-class docutils literal notranslate"><span class="pre">pcapkit.protocols.application.rarp.protocol.RARP</span></code></a></p></td>
 </tr>
 <tr class="row-odd"><td colspan="3"><p><a class="reference internal" href="pcapkit/protocols/application/drarp.html#pcapkit.protocols.application.drarp.protocol.DRARP" title="pcapkit.protocols.application.drarp.protocol.DRARP"><code class="xref py py-class docutils literal notranslate"><span class="pre">pcapkit.protocols.application.drarp.protocol.DRARP</span></code></a></p></td>
 </tr>
-<tr class="row-even"><td rowspan="5"><p>SSL Family</p></td>
+<tr class="row-even"><td colspan="4"><p><a class="reference internal" href="pcapkit/protocols/application/smtp.html#pcapkit.protocols.application.smtp.protocol.SMTP" title="pcapkit.protocols.application.smtp.protocol.SMTP"><code class="xref py py-class docutils literal notranslate"><span class="pre">pcapkit.protocols.application.smtp.protocol.SMTP</span></code></a></p></td>
+</tr>
+<tr class="row-odd"><td rowspan="5"><p>SSL Family</p></td>
 <td colspan="3"><p><a class="reference internal" href="pcapkit/protocols/application/ssl.html#pcapkit.protocols.application.ssl.protocol.SSL" title="pcapkit.protocols.application.ssl.protocol.SSL"><code class="xref py py-class docutils literal notranslate"><span class="pre">pcapkit.protocols.application.ssl.protocol.SSL</span></code></a></p></td>
 </tr>
-<tr class="row-odd"><td colspan="3"><p><a class="reference internal" href="pcapkit/protocols/application/tls.html#pcapkit.protocols.application.tls.protocol.TLS" title="pcapkit.protocols.application.tls.protocol.TLS"><code class="xref py py-class docutils literal notranslate"><span class="pre">pcapkit.protocols.application.tls.protocol.TLS</span></code></a></p></td>
+<tr class="row-even"><td colspan="3"><p><a class="reference internal" href="pcapkit/protocols/application/tls.html#pcapkit.protocols.application.tls.protocol.TLS" title="pcapkit.protocols.application.tls.protocol.TLS"><code class="xref py py-class docutils literal notranslate"><span class="pre">pcapkit.protocols.application.tls.protocol.TLS</span></code></a></p></td>
 </tr>
-<tr class="row-even"><td colspan="3"><p><a class="reference internal" href="pcapkit/protocols/application/sslv3.html#pcapkit.protocols.application.sslv3.protocol.SSLv3" title="pcapkit.protocols.application.sslv3.protocol.SSLv3"><code class="xref py py-class docutils literal notranslate"><span class="pre">pcapkit.protocols.application.sslv3.protocol.SSLv3</span></code></a></p></td>
+<tr class="row-odd"><td colspan="3"><p><a class="reference internal" href="pcapkit/protocols/application/sslv3.html#pcapkit.protocols.application.sslv3.protocol.SSLv3" title="pcapkit.protocols.application.sslv3.protocol.SSLv3"><code class="xref py py-class docutils literal notranslate"><span class="pre">pcapkit.protocols.application.sslv3.protocol.SSLv3</span></code></a></p></td>
 </tr>
-<tr class="row-odd"><td colspan="3"><p><a class="reference internal" href="pcapkit/protocols/application/dtls.html#pcapkit.protocols.application.dtls.protocol.DTLS" title="pcapkit.protocols.application.dtls.protocol.DTLS"><code class="xref py py-class docutils literal notranslate"><span class="pre">pcapkit.protocols.application.dtls.protocol.DTLS</span></code></a></p></td>
+<tr class="row-even"><td colspan="3"><p><a class="reference internal" href="pcapkit/protocols/application/dtls.html#pcapkit.protocols.application.dtls.protocol.DTLS" title="pcapkit.protocols.application.dtls.protocol.DTLS"><code class="xref py py-class docutils literal notranslate"><span class="pre">pcapkit.protocols.application.dtls.protocol.DTLS</span></code></a></p></td>
 </tr>
-<tr class="row-even"><td colspan="3"><p><a class="reference internal" href="pcapkit/protocols/application/sslv2.html#pcapkit.protocols.application.sslv2.protocol.SSLv2" title="pcapkit.protocols.application.sslv2.protocol.SSLv2"><code class="xref py py-class docutils literal notranslate"><span class="pre">pcapkit.protocols.application.sslv2.protocol.SSLv2</span></code></a></p></td>
+<tr class="row-odd"><td colspan="3"><p><a class="reference internal" href="pcapkit/protocols/application/sslv2.html#pcapkit.protocols.application.sslv2.protocol.SSLv2" title="pcapkit.protocols.application.sslv2.protocol.SSLv2"><code class="xref py py-class docutils literal notranslate"><span class="pre">pcapkit.protocols.application.sslv2.protocol.SSLv2</span></code></a></p></td>
 </tr>
-<tr class="row-odd"><td rowspan="4"><p>STP Family</p></td>
+<tr class="row-even"><td rowspan="4"><p>STP Family</p></td>
 <td colspan="3"><p><a class="reference internal" href="pcapkit/protocols/application/stp.html#pcapkit.protocols.application.stp.protocol.STP" title="pcapkit.protocols.application.stp.protocol.STP"><code class="xref py py-class docutils literal notranslate"><span class="pre">pcapkit.protocols.application.stp.protocol.STP</span></code></a></p></td>
 </tr>
-<tr class="row-even"><td colspan="3"><p><a class="reference internal" href="pcapkit/protocols/application/stpv0.html#pcapkit.protocols.application.stpv0.protocol.STPv0" title="pcapkit.protocols.application.stpv0.protocol.STPv0"><code class="xref py py-class docutils literal notranslate"><span class="pre">pcapkit.protocols.application.stpv0.protocol.STPv0</span></code></a></p></td>
+<tr class="row-odd"><td colspan="3"><p><a class="reference internal" href="pcapkit/protocols/application/stpv0.html#pcapkit.protocols.application.stpv0.protocol.STPv0" title="pcapkit.protocols.application.stpv0.protocol.STPv0"><code class="xref py py-class docutils literal notranslate"><span class="pre">pcapkit.protocols.application.stpv0.protocol.STPv0</span></code></a></p></td>
 </tr>
-<tr class="row-odd"><td colspan="3"><p><a class="reference internal" href="pcapkit/protocols/application/rstp.html#pcapkit.protocols.application.rstp.protocol.RSTP" title="pcapkit.protocols.application.rstp.protocol.RSTP"><code class="xref py py-class docutils literal notranslate"><span class="pre">pcapkit.protocols.application.rstp.protocol.RSTP</span></code></a></p></td>
+<tr class="row-even"><td colspan="3"><p><a class="reference internal" href="pcapkit/protocols/application/rstp.html#pcapkit.protocols.application.rstp.protocol.RSTP" title="pcapkit.protocols.application.rstp.protocol.RSTP"><code class="xref py py-class docutils literal notranslate"><span class="pre">pcapkit.protocols.application.rstp.protocol.RSTP</span></code></a></p></td>
 </tr>
-<tr class="row-even"><td colspan="3"><p><a class="reference internal" href="pcapkit/protocols/application/mstp.html#pcapkit.protocols.application.mstp.protocol.MSTP" title="pcapkit.protocols.application.mstp.protocol.MSTP"><code class="xref py py-class docutils literal notranslate"><span class="pre">pcapkit.protocols.application.mstp.protocol.MSTP</span></code></a></p></td>
+<tr class="row-odd"><td colspan="3"><p><a class="reference internal" href="pcapkit/protocols/application/mstp.html#pcapkit.protocols.application.mstp.protocol.MSTP" title="pcapkit.protocols.application.mstp.protocol.MSTP"><code class="xref py py-class docutils literal notranslate"><span class="pre">pcapkit.protocols.application.mstp.protocol.MSTP</span></code></a></p></td>
 </tr>
-<tr class="row-odd"><td rowspan="6"><p>Miscellaneous Protocols</p></td>
+<tr class="row-even"><td rowspan="6"><p>Miscellaneous Protocols</p></td>
 <td rowspan="2"><p>PCAP Format</p></td>
 <td colspan="3"><p><a class="reference internal" href="pcapkit/protocols/misc/pcap.html#pcapkit.protocols.misc.pcap.header.protocol.Header" title="pcapkit.protocols.misc.pcap.header.protocol.Header"><code class="xref py py-class docutils literal notranslate"><span class="pre">pcapkit.protocols.misc.pcap.header.protocol.Header</span></code></a></p></td>
 </tr>
-<tr class="row-even"><td colspan="3"><p><a class="reference internal" href="pcapkit/protocols/misc/pcap.html#pcapkit.protocols.misc.pcap.frame.protocol.Frame" title="pcapkit.protocols.misc.pcap.frame.protocol.Frame"><code class="xref py py-class docutils literal notranslate"><span class="pre">pcapkit.protocols.misc.pcap.frame.protocol.Frame</span></code></a></p></td>
+<tr class="row-odd"><td colspan="3"><p><a class="reference internal" href="pcapkit/protocols/misc/pcap.html#pcapkit.protocols.misc.pcap.frame.protocol.Frame" title="pcapkit.protocols.misc.pcap.frame.protocol.Frame"><code class="xref py py-class docutils literal notranslate"><span class="pre">pcapkit.protocols.misc.pcap.frame.protocol.Frame</span></code></a></p></td>
 </tr>
-<tr class="row-odd"><td><p>PCAP-NG Format</p></td>
+<tr class="row-even"><td><p>PCAP-NG Format</p></td>
 <td colspan="3"><p><a class="reference internal" href="pcapkit/protocols/misc/pcapng.html#pcapkit.protocols.misc.pcapng.protocol.PCAPNG" title="pcapkit.protocols.misc.pcapng.protocol.PCAPNG"><code class="xref py py-class docutils literal notranslate"><span class="pre">pcapkit.protocols.misc.pcapng.protocol.PCAPNG</span></code></a></p></td>
 </tr>
-<tr class="row-even"><td colspan="4"><p><a class="reference internal" href="pcapkit/protocols/misc/checksum.html#pcapkit.protocols.misc.checksum.ip_pseudo.protocol.IP_Pseudo" title="pcapkit.protocols.misc.checksum.ip_pseudo.protocol.IP_Pseudo"><code class="xref py py-class docutils literal notranslate"><span class="pre">pcapkit.protocols.misc.checksum.ip_pseudo.protocol.IP_Pseudo</span></code></a></p></td>
+<tr class="row-odd"><td colspan="4"><p><a class="reference internal" href="pcapkit/protocols/misc/checksum.html#pcapkit.protocols.misc.checksum.ip_pseudo.protocol.IP_Pseudo" title="pcapkit.protocols.misc.checksum.ip_pseudo.protocol.IP_Pseudo"><code class="xref py py-class docutils literal notranslate"><span class="pre">pcapkit.protocols.misc.checksum.ip_pseudo.protocol.IP_Pseudo</span></code></a></p></td>
 </tr>
-<tr class="row-odd"><td colspan="4"><p><a class="reference internal" href="pcapkit/protocols/misc/raw.html#pcapkit.protocols.misc.raw.protocol.Raw" title="pcapkit.protocols.misc.raw.protocol.Raw"><code class="xref py py-class docutils literal notranslate"><span class="pre">pcapkit.protocols.misc.raw.protocol.Raw</span></code></a></p></td>
+<tr class="row-even"><td colspan="4"><p><a class="reference internal" href="pcapkit/protocols/misc/raw.html#pcapkit.protocols.misc.raw.protocol.Raw" title="pcapkit.protocols.misc.raw.protocol.Raw"><code class="xref py py-class docutils literal notranslate"><span class="pre">pcapkit.protocols.misc.raw.protocol.Raw</span></code></a></p></td>
 </tr>
-<tr class="row-even"><td colspan="4"><p><a class="reference internal" href="pcapkit/protocols/misc/no_payload.html#pcapkit.protocols.misc.no_payload.protocol.NoPayload" title="pcapkit.protocols.misc.no_payload.protocol.NoPayload"><code class="xref py py-class docutils literal notranslate"><span class="pre">pcapkit.protocols.misc.no_payload.protocol.NoPayload</span></code></a></p></td>
+<tr class="row-odd"><td colspan="4"><p><a class="reference internal" href="pcapkit/protocols/misc/no_payload.html#pcapkit.protocols.misc.no_payload.protocol.NoPayload" title="pcapkit.protocols.misc.no_payload.protocol.NoPayload"><code class="xref py py-class docutils literal notranslate"><span class="pre">pcapkit.protocols.misc.no_payload.protocol.NoPayload</span></code></a></p></td>
 </tr>
 </tbody>
 </table>
@@ -1134,35 +1164,39 @@ errors; use the registry functions in
 <td><p><a class="reference internal" href="pcapkit/protocols/transport/dccp.html#pcapkit.protocols.transport.dccp.protocol.DCCP.__option__" title="pcapkit.protocols.transport.dccp.protocol.DCCP.__option__"><code class="xref py py-attr docutils literal notranslate"><span class="pre">DCCP.__option__</span></code></a></p></td>
 <td><p><a class="reference internal" href="pcapkit/foundation/registry.html#pcapkit.foundation.registry.protocols.transport.register_dccp_option" title="pcapkit.foundation.registry.protocols.transport.register_dccp_option"><code class="xref py py-func docutils literal notranslate"><span class="pre">register_dccp_option()</span></code></a></p></td>
 </tr>
-<tr class="row-odd"><td rowspan="4"><p>Application Layer</p></td>
-<td rowspan="2"><p><a class="reference internal" href="pcapkit/protocols/application/dns.html#pcapkit.protocols.application.dns.protocol.DNS" title="pcapkit.protocols.application.dns.protocol.DNS"><code class="xref py py-class docutils literal notranslate"><span class="pre">DNS</span></code></a></p></td>
+<tr class="row-odd"><td rowspan="5"><p>Application Layer</p></td>
+<td><p><a class="reference internal" href="pcapkit/protocols/application/dhcp.html#pcapkit.protocols.application.dhcp.protocol.DHCP" title="pcapkit.protocols.application.dhcp.protocol.DHCP"><code class="xref py py-class docutils literal notranslate"><span class="pre">DHCP</span></code></a></p></td>
+<td><p><a class="reference internal" href="pcapkit/protocols/application/dhcp.html#pcapkit.protocols.application.dhcp.protocol.DHCP.__option__" title="pcapkit.protocols.application.dhcp.protocol.DHCP.__option__"><code class="xref py py-attr docutils literal notranslate"><span class="pre">DHCP.__option__</span></code></a></p></td>
+<td><p><a class="reference internal" href="pcapkit/foundation/registry.html#pcapkit.foundation.registry.protocols.application.register_dhcp_option" title="pcapkit.foundation.registry.protocols.application.register_dhcp_option"><code class="xref py py-func docutils literal notranslate"><span class="pre">register_dhcp_option()</span></code></a></p></td>
+</tr>
+<tr class="row-even"><td rowspan="2"><p><a class="reference internal" href="pcapkit/protocols/application/dns.html#pcapkit.protocols.application.dns.protocol.DNS" title="pcapkit.protocols.application.dns.protocol.DNS"><code class="xref py py-class docutils literal notranslate"><span class="pre">DNS</span></code></a></p></td>
 <td><p><a class="reference internal" href="pcapkit/protocols/application/dns.html#pcapkit.protocols.application.dns.protocol.DNS.__rdata__" title="pcapkit.protocols.application.dns.protocol.DNS.__rdata__"><code class="xref py py-attr docutils literal notranslate"><span class="pre">DNS.__rdata__</span></code></a></p></td>
 <td><p><a class="reference internal" href="pcapkit/foundation/registry.html#pcapkit.foundation.registry.protocols.application.register_dns_rdata" title="pcapkit.foundation.registry.protocols.application.register_dns_rdata"><code class="xref py py-func docutils literal notranslate"><span class="pre">register_dns_rdata()</span></code></a></p></td>
 </tr>
-<tr class="row-even"><td><p><a class="reference internal" href="pcapkit/protocols/application/dns.html#pcapkit.protocols.application.dns.protocol.DNS.__option__" title="pcapkit.protocols.application.dns.protocol.DNS.__option__"><code class="xref py py-attr docutils literal notranslate"><span class="pre">DNS.__option__</span></code></a></p></td>
+<tr class="row-odd"><td><p><a class="reference internal" href="pcapkit/protocols/application/dns.html#pcapkit.protocols.application.dns.protocol.DNS.__option__" title="pcapkit.protocols.application.dns.protocol.DNS.__option__"><code class="xref py py-attr docutils literal notranslate"><span class="pre">DNS.__option__</span></code></a></p></td>
 <td><p><a class="reference internal" href="pcapkit/foundation/registry.html#pcapkit.foundation.registry.protocols.application.register_dns_option" title="pcapkit.foundation.registry.protocols.application.register_dns_option"><code class="xref py py-func docutils literal notranslate"><span class="pre">register_dns_option()</span></code></a></p></td>
 </tr>
-<tr class="row-odd"><td><p><a class="reference internal" href="pcapkit/protocols/application/httpv2.html#pcapkit.protocols.application.httpv2.protocol.HTTPv2" title="pcapkit.protocols.application.httpv2.protocol.HTTPv2"><code class="xref py py-class docutils literal notranslate"><span class="pre">HTTPv2</span></code></a></p></td>
+<tr class="row-even"><td><p><a class="reference internal" href="pcapkit/protocols/application/httpv2.html#pcapkit.protocols.application.httpv2.protocol.HTTPv2" title="pcapkit.protocols.application.httpv2.protocol.HTTPv2"><code class="xref py py-class docutils literal notranslate"><span class="pre">HTTPv2</span></code></a></p></td>
 <td><p><a class="reference internal" href="pcapkit/protocols/application/httpv2.html#pcapkit.protocols.application.httpv2.protocol.HTTPv2.__frame__" title="pcapkit.protocols.application.httpv2.protocol.HTTPv2.__frame__"><code class="xref py py-attr docutils literal notranslate"><span class="pre">HTTPv2.__frame__</span></code></a></p></td>
 <td><p><a class="reference internal" href="pcapkit/foundation/registry.html#pcapkit.foundation.registry.protocols.application.register_http_frame" title="pcapkit.foundation.registry.protocols.application.register_http_frame"><code class="xref py py-func docutils literal notranslate"><span class="pre">register_http_frame()</span></code></a></p></td>
 </tr>
-<tr class="row-even"><td><p><a class="reference internal" href="pcapkit/protocols/application/ssl.html#pcapkit.protocols.application.ssl.protocol.SSL" title="pcapkit.protocols.application.ssl.protocol.SSL"><code class="xref py py-class docutils literal notranslate"><span class="pre">SSL</span></code></a></p></td>
+<tr class="row-odd"><td><p><a class="reference internal" href="pcapkit/protocols/application/ssl.html#pcapkit.protocols.application.ssl.protocol.SSL" title="pcapkit.protocols.application.ssl.protocol.SSL"><code class="xref py py-class docutils literal notranslate"><span class="pre">SSL</span></code></a></p></td>
 <td><p><a class="reference internal" href="pcapkit/protocols/application/ssl.html#pcapkit.protocols.application.ssl.protocol.SSL.__extension__" title="pcapkit.protocols.application.ssl.protocol.SSL.__extension__"><code class="xref py py-attr docutils literal notranslate"><span class="pre">SSL.__extension__</span></code></a></p></td>
 <td><p><a class="reference internal" href="pcapkit/foundation/registry.html#pcapkit.foundation.registry.protocols.application.register_tls_extension" title="pcapkit.foundation.registry.protocols.application.register_tls_extension"><code class="xref py py-func docutils literal notranslate"><span class="pre">register_tls_extension()</span></code></a></p></td>
 </tr>
-<tr class="row-odd"><td rowspan="4"><p>Miscellaneous
+<tr class="row-even"><td rowspan="4"><p>Miscellaneous
 Protocols</p></td>
 <td rowspan="4"><p><a class="reference internal" href="pcapkit/protocols/misc/pcapng.html#pcapkit.protocols.misc.pcapng.protocol.PCAPNG" title="pcapkit.protocols.misc.pcapng.protocol.PCAPNG"><code class="xref py py-class docutils literal notranslate"><span class="pre">PCAPNG</span></code></a></p></td>
 <td><p><a class="reference internal" href="pcapkit/protocols/misc/pcapng.html#pcapkit.protocols.misc.pcapng.protocol.PCAPNG.__block__" title="pcapkit.protocols.misc.pcapng.protocol.PCAPNG.__block__"><code class="xref py py-attr docutils literal notranslate"><span class="pre">PCAPNG.__block__</span></code></a></p></td>
 <td><p><a class="reference internal" href="pcapkit/foundation/registry.html#pcapkit.foundation.registry.protocols.misc.register_pcapng_block" title="pcapkit.foundation.registry.protocols.misc.register_pcapng_block"><code class="xref py py-func docutils literal notranslate"><span class="pre">register_pcapng_block()</span></code></a></p></td>
 </tr>
-<tr class="row-even"><td><p><a class="reference internal" href="pcapkit/protocols/misc/pcapng.html#pcapkit.protocols.misc.pcapng.protocol.PCAPNG.__option__" title="pcapkit.protocols.misc.pcapng.protocol.PCAPNG.__option__"><code class="xref py py-attr docutils literal notranslate"><span class="pre">PCAPNG.__option__</span></code></a></p></td>
+<tr class="row-odd"><td><p><a class="reference internal" href="pcapkit/protocols/misc/pcapng.html#pcapkit.protocols.misc.pcapng.protocol.PCAPNG.__option__" title="pcapkit.protocols.misc.pcapng.protocol.PCAPNG.__option__"><code class="xref py py-attr docutils literal notranslate"><span class="pre">PCAPNG.__option__</span></code></a></p></td>
 <td><p><a class="reference internal" href="pcapkit/foundation/registry.html#pcapkit.foundation.registry.protocols.misc.register_pcapng_option" title="pcapkit.foundation.registry.protocols.misc.register_pcapng_option"><code class="xref py py-func docutils literal notranslate"><span class="pre">register_pcapng_option()</span></code></a></p></td>
 </tr>
-<tr class="row-odd"><td><p><a class="reference internal" href="pcapkit/protocols/misc/pcapng.html#pcapkit.protocols.misc.pcapng.protocol.PCAPNG.__record__" title="pcapkit.protocols.misc.pcapng.protocol.PCAPNG.__record__"><code class="xref py py-attr docutils literal notranslate"><span class="pre">PCAPNG.__record__</span></code></a></p></td>
+<tr class="row-even"><td><p><a class="reference internal" href="pcapkit/protocols/misc/pcapng.html#pcapkit.protocols.misc.pcapng.protocol.PCAPNG.__record__" title="pcapkit.protocols.misc.pcapng.protocol.PCAPNG.__record__"><code class="xref py py-attr docutils literal notranslate"><span class="pre">PCAPNG.__record__</span></code></a></p></td>
 <td><p><a class="reference internal" href="pcapkit/foundation/registry.html#pcapkit.foundation.registry.protocols.misc.register_pcapng_record" title="pcapkit.foundation.registry.protocols.misc.register_pcapng_record"><code class="xref py py-func docutils literal notranslate"><span class="pre">register_pcapng_record()</span></code></a></p></td>
 </tr>
-<tr class="row-even"><td><p><a class="reference internal" href="pcapkit/protocols/misc/pcapng.html#pcapkit.protocols.misc.pcapng.protocol.PCAPNG.__secrets__" title="pcapkit.protocols.misc.pcapng.protocol.PCAPNG.__secrets__"><code class="xref py py-attr docutils literal notranslate"><span class="pre">PCAPNG.__secrets__</span></code></a></p></td>
+<tr class="row-odd"><td><p><a class="reference internal" href="pcapkit/protocols/misc/pcapng.html#pcapkit.protocols.misc.pcapng.protocol.PCAPNG.__secrets__" title="pcapkit.protocols.misc.pcapng.protocol.PCAPNG.__secrets__"><code class="xref py py-attr docutils literal notranslate"><span class="pre">PCAPNG.__secrets__</span></code></a></p></td>
 <td><p><a class="reference internal" href="pcapkit/foundation/registry.html#pcapkit.foundation.registry.protocols.misc.register_pcapng_secrets" title="pcapkit.foundation.registry.protocols.misc.register_pcapng_secrets"><code class="xref py py-func docutils literal notranslate"><span class="pre">register_pcapng_secrets()</span></code></a></p></td>
 </tr>
 </tbody>
@@ -1230,16 +1264,18 @@ capture file. The shipped engines derive from
 <p>An engine may support less than <a class="reference internal" href="pcapkit/foundation/extraction.html#pcapkit.foundation.extraction.Extractor" title="pcapkit.foundation.extraction.Extractor"><code class="xref py py-class docutils literal notranslate"><span class="pre">Extractor</span></code></a>
 offers. <a class="reference external" href="https://github.com/pynetwork/pypcap">PyPCAP</a> and <a class="reference external" href="https://pypi.org/project/pcap-ct/">pcap-ct</a> dissect no protocol, so they support
 reassembly and flow tracing only once an adapter is registered on them;
-<a class="reference external" href="https://github.com/kisom/pypcapfile">PyPCAPFile</a> has no IPv6 decoder, so it
-reassembles IPv4 and TCP but not IPv6. Each engine warns, or raises, for a
-capability it cannot provide rather than silently producing an empty result.
-The exceptions pass without a warning: <a class="reference external" href="https://github.com/kisom/pypcapfile">PyPCAPFile</a> and <a class="reference external" href="https://dpkt.readthedocs.io">DPKT</a> leave TCP
-behind some tags, tunnels and extension headers out of TCP reassembly and
-flow tracing, <a class="reference external" href="https://dpkt.readthedocs.io">DPKT</a> also leaves IPv4 in IPv6, and IPv6 in IPv4, out of IP
-reassembly, and the <a class="reference external" href="https://scapy.net">Scapy</a> engine reads IPv6 only as far as <a class="reference external" href="https://scapy.net">Scapy</a>
-dissects it. See
-<a class="reference internal" href="pcapkit/foundation/engines/index.html"><span class="doc">Engine Support</span></a> for the full table, which names each
-case.</p>
+<a class="reference external" href="https://github.com/kisom/pypcapfile">PyPCAPFile</a> has no IPv6 or SCTP decoder, so it reassembles IPv4, TCP and
+TLS but not IPv6 or SCTP, and traces TCP, UDP and IP flows. Each engine warns,
+or raises, for a capability it cannot provide rather than silently producing
+an empty result. The exceptions pass without a warning: <a class="reference external" href="https://github.com/kisom/pypcapfile">PyPCAPFile</a> and
+<a class="reference external" href="https://dpkt.readthedocs.io">DPKT</a> leave TCP behind some tags, tunnels and extension headers out of TCP
+reassembly and flow tracing, and UDP there out of UDP flow tracing,
+<a class="reference external" href="https://github.com/kisom/pypcapfile">PyPCAPFile</a> leaves IPv6 out of UDP and IP flow tracing, and IPv4 behind a
+VLAN tag out of IPv4 reassembly and IP flow tracing, <a class="reference external" href="https://dpkt.readthedocs.io">DPKT</a> also leaves
+IPv4 in IPv6, and IPv6 in IPv4, out of IP reassembly, <a class="reference external" href="https://dpkt.readthedocs.io">DPKT</a> and <a class="reference external" href="https://scapy.net">Scapy</a>
+leave some SCTP chunks out of SCTP reassembly, and the <a class="reference external" href="https://scapy.net">Scapy</a> engine reads
+IPv6 only as far as <a class="reference external" href="https://scapy.net">Scapy</a> dissects it. See <a class="reference internal" href="pcapkit/foundation/engines/index.html#engine-gaps"><span class="std std-ref">Engine Gaps</span></a> for the full
+table, which names each case.</p>
 </div>
 <div class="admonition note">
 <p class="admonition-title">Note</p>
@@ -1254,6 +1290,12 @@ interface, both installing a top-level <a class="reference internal" href="pcapk
 <p>A sketch of a new engine on <a class="reference external" href="https://scapy.readthedocs.io/en/latest/api/scapy.html#module-scapy" title="(in Scapy v2.8.0.post97)"><code class="xref py py-mod docutils literal notranslate"><span class="pre">scapy</span></code></a>, modelled on
 <a class="reference internal" href="pcapkit/foundation/engines/3rdparty.html#pcapkit.foundation.engines.scapy.Scapy" title="pcapkit.foundation.engines.scapy.Scapy"><code class="xref py py-class docutils literal notranslate"><span class="pre">Scapy</span></code></a>, whose full implementation is
 <a class="reference internal" href="pcapkit/foundation/engines/3rdparty.html#module-pcapkit.foundation.engines.scapy" title="pcapkit.foundation.engines.scapy"><code class="xref py py-mod docutils literal notranslate"><span class="pre">pcapkit.foundation.engines.scapy</span></code></a>:</p>
+<div class="versionchanged">
+<p><span class="versionmodified changed">Changed in version 1.10.0: </span><a class="reference internal" href="pcapkit/foundation/engines/engine.html#pcapkit.foundation.engines.engine.EngineBase._traceflow" title="pcapkit.foundation.engines.engine.EngineBase._traceflow"><code class="xref py py-meth docutils literal notranslate"><span class="pre">EngineBase._traceflow</span></code></a>
+takes the frame’s timestamp first, as <a class="reference internal" href="pcapkit/foundation/engines/engine.html#pcapkit.foundation.engines.engine.EngineBase._reassemble" title="pcapkit.foundation.engines.engine.EngineBase._reassemble"><code class="xref py py-meth docutils literal notranslate"><span class="pre">EngineBase._reassemble</span></code></a> does, so an engine
+calling <code class="docutils literal notranslate"><span class="pre">self._traceflow(packet,</span> <span class="pre">...)</span></code> must pass the timestamp before the packet
+(<a class="extlink-issue reference external" href="https://github.com/JarryShaw/PyPCAPKit/issues/2956">#2956</a>).</p>
+</div>
 <div class="highlight-python notranslate"><div class="highlight"><pre><span></span><span class="kn">from</span><span class="w"> </span><span class="nn">typing</span><span class="w"> </span><span class="kn">import</span> <span class="n">TYPE_CHECKING</span>
 
 <span class="kn">from</span><span class="w"> </span><span class="nn">pcapkit.corekit.module</span><span class="w"> </span><span class="kn">import</span> <span class="n">ModuleDescriptor</span>  <span class="c1"># import lazy reference</span>
@@ -1349,10 +1391,10 @@ interface, both installing a top-level <a class="reference internal" href="pcapk
         <span class="k">if</span> <span class="n">ext</span><span class="o">.</span><span class="n">_flag_r</span><span class="p">:</span>
             <span class="bp">self</span><span class="o">.</span><span class="n">_reassemble</span><span class="p">(</span><span class="nb">float</span><span class="p">(</span><span class="n">packet</span><span class="o">.</span><span class="n">time</span><span class="p">),</span> <span class="n">packet</span><span class="p">,</span> <span class="n">count</span><span class="o">=</span><span class="n">ext</span><span class="o">.</span><span class="n">_frnum</span><span class="p">)</span>
 
-        <span class="c1"># NOTE: Feed every enabled flow tracer what its ``__traceflow__`` adapter</span>
-        <span class="c1"># makes of the packet, if anything.</span>
+        <span class="c1"># NOTE: Likewise advance every enabled flow tracer, then feed it what its</span>
+        <span class="c1"># ``__traceflow__`` adapter makes of the packet, if anything.</span>
         <span class="k">if</span> <span class="n">ext</span><span class="o">.</span><span class="n">_flag_t</span><span class="p">:</span>
-            <span class="bp">self</span><span class="o">.</span><span class="n">_traceflow</span><span class="p">(</span><span class="n">packet</span><span class="p">,</span> <span class="n">count</span><span class="o">=</span><span class="n">ext</span><span class="o">.</span><span class="n">_frnum</span><span class="p">)</span>
+            <span class="bp">self</span><span class="o">.</span><span class="n">_traceflow</span><span class="p">(</span><span class="nb">float</span><span class="p">(</span><span class="n">packet</span><span class="o">.</span><span class="n">time</span><span class="p">),</span> <span class="n">packet</span><span class="p">,</span> <span class="n">count</span><span class="o">=</span><span class="n">ext</span><span class="o">.</span><span class="n">_frnum</span><span class="p">)</span>
 
         <span class="c1"># NOTE: Store the frame when storing is on (``ext._flag_d``).</span>
         <span class="k">if</span> <span class="n">ext</span><span class="o">.</span><span class="n">_flag_d</span><span class="p">:</span>
@@ -1487,25 +1529,29 @@ classes derive from
 <tbody>
 <tr class="row-even"><td><p><a class="reference internal" href="pcapkit/protocols/internet/ipv4.html#pcapkit.protocols.internet.ipv4.protocol.IPv4" title="pcapkit.protocols.internet.ipv4.protocol.IPv4"><code class="xref py py-class docutils literal notranslate"><span class="pre">IPv4</span></code></a></p></td>
 <td><p><a class="reference internal" href="pcapkit/foundation/reassembly/ip/ipv4.html#pcapkit.foundation.reassembly.ipv4.reassembly.IPv4" title="pcapkit.foundation.reassembly.ipv4.reassembly.IPv4"><code class="xref py py-class docutils literal notranslate"><span class="pre">pcapkit.foundation.reassembly.ipv4.reassembly.IPv4</span></code></a></p></td>
-<td></td>
+<td><p><a class="reference internal" href="pcapkit/foundation/traceflow/ip.html#pcapkit.foundation.traceflow.ip.traceflow.IP" title="pcapkit.foundation.traceflow.ip.traceflow.IP"><code class="xref py py-class docutils literal notranslate"><span class="pre">pcapkit.foundation.traceflow.ip.traceflow.IP</span></code></a></p></td>
 </tr>
 <tr class="row-odd"><td><p><a class="reference internal" href="pcapkit/protocols/internet/ipv6.html#pcapkit.protocols.internet.ipv6.protocol.IPv6" title="pcapkit.protocols.internet.ipv6.protocol.IPv6"><code class="xref py py-class docutils literal notranslate"><span class="pre">IPv6</span></code></a></p></td>
 <td><p><a class="reference internal" href="pcapkit/foundation/reassembly/ip/ipv6.html#pcapkit.foundation.reassembly.ipv6.reassembly.IPv6" title="pcapkit.foundation.reassembly.ipv6.reassembly.IPv6"><code class="xref py py-class docutils literal notranslate"><span class="pre">pcapkit.foundation.reassembly.ipv6.reassembly.IPv6</span></code></a></p></td>
-<td></td>
+<td><p><a class="reference internal" href="pcapkit/foundation/traceflow/ip.html#pcapkit.foundation.traceflow.ip.traceflow.IP" title="pcapkit.foundation.traceflow.ip.traceflow.IP"><code class="xref py py-class docutils literal notranslate"><span class="pre">pcapkit.foundation.traceflow.ip.traceflow.IP</span></code></a></p></td>
 </tr>
 <tr class="row-even"><td><p><a class="reference internal" href="pcapkit/protocols/transport/tcp.html#pcapkit.protocols.transport.tcp.protocol.TCP" title="pcapkit.protocols.transport.tcp.protocol.TCP"><code class="xref py py-class docutils literal notranslate"><span class="pre">TCP</span></code></a></p></td>
 <td><p><a class="reference internal" href="pcapkit/foundation/reassembly/tcp.html#pcapkit.foundation.reassembly.tcp.reassembly.TCP" title="pcapkit.foundation.reassembly.tcp.reassembly.TCP"><code class="xref py py-class docutils literal notranslate"><span class="pre">pcapkit.foundation.reassembly.tcp.reassembly.TCP</span></code></a></p></td>
 <td><p><a class="reference internal" href="pcapkit/foundation/traceflow/tcp.html#pcapkit.foundation.traceflow.tcp.traceflow.TCP" title="pcapkit.foundation.traceflow.tcp.traceflow.TCP"><code class="xref py py-class docutils literal notranslate"><span class="pre">pcapkit.foundation.traceflow.tcp.traceflow.TCP</span></code></a></p></td>
 </tr>
-<tr class="row-odd"><td><p><a class="reference internal" href="pcapkit/protocols/application/dtls.html#pcapkit.protocols.application.dtls.protocol.DTLS" title="pcapkit.protocols.application.dtls.protocol.DTLS"><code class="xref py py-class docutils literal notranslate"><span class="pre">DTLS</span></code></a></p></td>
+<tr class="row-odd"><td><p><a class="reference internal" href="pcapkit/protocols/transport/udp.html#pcapkit.protocols.transport.udp.protocol.UDP" title="pcapkit.protocols.transport.udp.protocol.UDP"><code class="xref py py-class docutils literal notranslate"><span class="pre">UDP</span></code></a></p></td>
+<td></td>
+<td><p><a class="reference internal" href="pcapkit/foundation/traceflow/udp.html#pcapkit.foundation.traceflow.udp.traceflow.UDP" title="pcapkit.foundation.traceflow.udp.traceflow.UDP"><code class="xref py py-class docutils literal notranslate"><span class="pre">pcapkit.foundation.traceflow.udp.traceflow.UDP</span></code></a></p></td>
+</tr>
+<tr class="row-even"><td><p><a class="reference internal" href="pcapkit/protocols/application/dtls.html#pcapkit.protocols.application.dtls.protocol.DTLS" title="pcapkit.protocols.application.dtls.protocol.DTLS"><code class="xref py py-class docutils literal notranslate"><span class="pre">DTLS</span></code></a></p></td>
 <td><p><a class="reference internal" href="pcapkit/foundation/reassembly/dtls.html#pcapkit.foundation.reassembly.dtls.reassembly.DTLS" title="pcapkit.foundation.reassembly.dtls.reassembly.DTLS"><code class="xref py py-class docutils literal notranslate"><span class="pre">pcapkit.foundation.reassembly.dtls.reassembly.DTLS</span></code></a></p></td>
 <td></td>
 </tr>
-<tr class="row-even"><td><p><a class="reference internal" href="pcapkit/protocols/transport/sctp.html#pcapkit.protocols.transport.sctp.protocol.SCTP" title="pcapkit.protocols.transport.sctp.protocol.SCTP"><code class="xref py py-class docutils literal notranslate"><span class="pre">SCTP</span></code></a></p></td>
+<tr class="row-odd"><td><p><a class="reference internal" href="pcapkit/protocols/transport/sctp.html#pcapkit.protocols.transport.sctp.protocol.SCTP" title="pcapkit.protocols.transport.sctp.protocol.SCTP"><code class="xref py py-class docutils literal notranslate"><span class="pre">SCTP</span></code></a></p></td>
 <td><p><a class="reference internal" href="pcapkit/foundation/reassembly/sctp.html#pcapkit.foundation.reassembly.sctp.reassembly.SCTP" title="pcapkit.foundation.reassembly.sctp.reassembly.SCTP"><code class="xref py py-class docutils literal notranslate"><span class="pre">pcapkit.foundation.reassembly.sctp.reassembly.SCTP</span></code></a></p></td>
 <td></td>
 </tr>
-<tr class="row-odd"><td><p><a class="reference internal" href="pcapkit/protocols/application/tls.html#pcapkit.protocols.application.tls.protocol.TLS" title="pcapkit.protocols.application.tls.protocol.TLS"><code class="xref py py-class docutils literal notranslate"><span class="pre">TLS</span></code></a></p></td>
+<tr class="row-even"><td><p><a class="reference internal" href="pcapkit/protocols/application/tls.html#pcapkit.protocols.application.tls.protocol.TLS" title="pcapkit.protocols.application.tls.protocol.TLS"><code class="xref py py-class docutils literal notranslate"><span class="pre">TLS</span></code></a></p></td>
 <td><p><a class="reference internal" href="pcapkit/foundation/reassembly/tls.html#pcapkit.foundation.reassembly.tls.reassembly.TLS" title="pcapkit.foundation.reassembly.tls.reassembly.TLS"><code class="xref py py-class docutils literal notranslate"><span class="pre">pcapkit.foundation.reassembly.tls.reassembly.TLS</span></code></a></p></td>
 <td></td>
 </tr>
@@ -1727,7 +1773,7 @@ class and change its algorithm instead.</p>
       
     </aside>
   </div>
-</div><script src="_static/documentation_options.js?v=95d4f781"></script>
+</div><script src="_static/documentation_options.js?v=8324f129"></script>
     <script src="_static/doctools.js?v=fd6eb6e6"></script>
     <script src="_static/sphinx_highlight.js?v=6ffebe34"></script>
     <script src="_static/scripts/furo.js?v=46bd48cc"></script>

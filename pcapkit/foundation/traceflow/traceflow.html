@@ -7,8 +7,8 @@
 <meta property="og:type" content="website" />
 <meta property="og:url" content="https://jarryshaw.github.io/PyPCAPKit/pcapkit/foundation/traceflow/traceflow.html" />
 <meta property="og:site_name" content="PyPCAPKit" />
-<meta property="og:description" content="pcapkit.foundation.traceflow.traceflow contains TraceFlow, the abstract base class of a custom flow tracing class, and TraceFlowBase, which it and the built-in TCP flow tracing class derive from. I..." />
-<meta name="description" content="pcapkit.foundation.traceflow.traceflow contains TraceFlow, the abstract base class of a custom flow tracing class, and TraceFlowBase, which it and the built-in TCP flow tracing class derive from. I..." />
+<meta property="og:description" content="pcapkit.foundation.traceflow.traceflow contains TraceFlow, the abstract base class of a custom flow tracing class, and TraceFlowBase, which it and the built-in flow tracing classes derive from. Int..." />
+<meta name="description" content="pcapkit.foundation.traceflow.traceflow contains TraceFlow, the abstract base class of a custom flow tracing class, and TraceFlowBase, which it and the built-in flow tracing classes derive from. Int..." />
 <link rel="index" title="Index" href="../../../genindex.html"><link rel="search" title="Search" href="../../../search.html"><link rel="next" title="Follow TCP Stream" href="tcp.html"><link rel="prev" title="Flow Tracing" href="index.html">
         <link rel="canonical" href="https://jarryshaw.github.io/PyPCAPKit/pcapkit/foundation/traceflow/traceflow.html">
 
@@ -202,11 +202,11 @@
   <span class="sidebar-brand-text">PyPCAPKit</span>
   
 </a><nav class="sidebar-versions" aria-label="Documentation versions">
-  <p>Version <strong>1.9.1.post1 (stable)</strong></p>
+  <p>Version <strong>1.10.0 (stable)</strong></p>
   <ul>
     <li><span aria-current="page">stable</span></li>
     <li><a href="https://pypcapkit.jarryshaw.me/en/latest/pcapkit/foundation/traceflow/traceflow.html">latest (develop)</a></li>
-    <li><a href="https://pypcapkit.jarryshaw.me/en/v1.9.1.post1/pcapkit/foundation/traceflow/traceflow.html">v1.9.1.post1</a></li>
+    <li><a href="https://pypcapkit.jarryshaw.me/en/v1.10.0/pcapkit/foundation/traceflow/traceflow.html">v1.10.0</a></li>
     <li><a href="../../../changelog.html">all releases</a></li>
   </ul>
   <p class="sidebar-versions-note">latest and each release are on Read the Docs</p>
@@ -258,6 +258,8 @@
 <li class="toctree-l3 current has-children"><a class="reference internal" href="index.html">Flow Tracing</a><input aria-label="Toggle navigation of Flow Tracing" checked="" class="toctree-checkbox" id="toctree-checkbox-8" name="toctree-checkbox-8" role="switch" type="checkbox"/><label for="toctree-checkbox-8"><span class="icon"><svg><use href="#svg-arrow-right"></use></svg></span></label><ul class="current">
 <li class="toctree-l4 current current-page"><a class="current reference internal" href="#">Flow Tracing Base Class</a></li>
 <li class="toctree-l4"><a class="reference internal" href="tcp.html">Follow TCP Stream</a></li>
+<li class="toctree-l4"><a class="reference internal" href="udp.html">Follow UDP Streams</a></li>
+<li class="toctree-l4"><a class="reference internal" href="ip.html">Follow IP Conversations</a></li>
 </ul>
 </li>
 <li class="toctree-l3"><a class="reference internal" href="../registry.html">Registry Management</a></li>
@@ -326,6 +328,9 @@
 </li>
 <li class="toctree-l3 has-children"><a class="reference internal" href="../../protocols/application/index.html">Application Layer</a><input aria-label="Toggle navigation of Application Layer" class="toctree-checkbox" id="toctree-checkbox-13" name="toctree-checkbox-13" role="switch" type="checkbox"/><label for="toctree-checkbox-13"><span class="icon"><svg><use href="#svg-arrow-right"></use></svg></span></label><ul>
 <li class="toctree-l4"><a class="reference internal" href="../../protocols/application/application.html">Application Layer Base Protocol</a></li>
+<li class="toctree-l4"><a class="reference internal" href="../../protocols/application/dhcp.html">DHCP - Dynamic Host Configuration Protocol</a></li>
+<li class="toctree-l4"><a class="reference internal" href="../../protocols/application/bootp.html">BOOTP - Bootstrap Protocol</a></li>
+<li class="toctree-l4"><a class="reference internal" href="../../protocols/application/dhcpv4.html">DHCPv4 - Dynamic Host Configuration Protocol</a></li>
 <li class="toctree-l4"><a class="reference internal" href="../../protocols/application/dns.html">DNS - Domain Name System</a></li>
 <li class="toctree-l4"><a class="reference internal" href="../../protocols/application/http.html">HTTP - Hypertext Transfer Protocol</a></li>
 <li class="toctree-l4"><a class="reference internal" href="../../protocols/application/httpv1.html">HTTP/1.* - Hypertext Transfer Protocol</a></li>
@@ -337,8 +342,10 @@
 <li class="toctree-l4"><a class="reference internal" href="../../protocols/application/ospfv1.html">OSPFv1 - Open Shortest Path First Version 1</a></li>
 <li class="toctree-l4"><a class="reference internal" href="../../protocols/application/ospfv2.html">OSPFv2 - Open Shortest Path First Version 2</a></li>
 <li class="toctree-l4"><a class="reference internal" href="../../protocols/application/ospfv3.html">OSPFv3 - Open Shortest Path First Version 3</a></li>
+<li class="toctree-l4"><a class="reference internal" href="../../protocols/application/pop3.html">POP3 - Post Office Protocol - Version 3</a></li>
 <li class="toctree-l4"><a class="reference internal" href="../../protocols/application/rarp.html">RARP - Reverse Address Resolution Protocol</a></li>
 <li class="toctree-l4"><a class="reference internal" href="../../protocols/application/drarp.html">DRARP - Dynamic Reverse Address Resolution Protocol</a></li>
+<li class="toctree-l4"><a class="reference internal" href="../../protocols/application/smtp.html">SMTP - Simple Mail Transfer Protocol</a></li>
 <li class="toctree-l4"><a class="reference internal" href="../../protocols/application/ssl.html">SSL - Secure Sockets Layer</a></li>
 <li class="toctree-l4"><a class="reference internal" href="../../protocols/application/sslv2.html">SSLv2 - Secure Sockets Layer Version 2</a></li>
 <li class="toctree-l4"><a class="reference internal" href="../../protocols/application/tls.html">TLS/SSL - Transport Layer Security</a></li>
@@ -368,7 +375,9 @@
 <li class="toctree-l3"><a class="reference internal" href="../../utilities/chardet.html">Character Set Detection</a></li>
 <li class="toctree-l3"><a class="reference internal" href="../../utilities/datetime.html">Timestamp Conversion</a></li>
 <li class="toctree-l3"><a class="reference internal" href="../../utilities/seqnum.html">Sequence Number Arithmetic</a></li>
+<li class="toctree-l3"><a class="reference internal" href="../../utilities/lines.html">Text Protocol Lines</a></li>
 <li class="toctree-l3"><a class="reference internal" href="../../utilities/pickle.html">Pickle Reductions</a></li>
+<li class="toctree-l3"><a class="reference internal" href="../../utilities/conformance.html">Format and Value Rules</a></li>
 <li class="toctree-l3"><a class="reference internal" href="../../utilities/contextvars.html">Shared Context Variables</a></li>
 <li class="toctree-l3"><a class="reference internal" href="../../utilities/importlib.html">Lazy Imports</a></li>
 <li class="toctree-l3"><a class="reference internal" href="../../utilities/inspect.html">Abstract Classes</a></li>
@@ -408,7 +417,9 @@
 <li class="toctree-l3"><a class="reference internal" href="../../corekit/registry.html">Registry Helpers</a></li>
 <li class="toctree-l3 has-children"><a class="reference internal" href="../../corekit/schema/index.html">Schema Helpers</a><input aria-label="Toggle navigation of Schema Helpers" class="toctree-checkbox" id="toctree-checkbox-20" name="toctree-checkbox-20" role="switch" type="checkbox"/><label for="toctree-checkbox-20"><span class="icon"><svg><use href="#svg-arrow-right"></use></svg></span></label><ul>
 <li class="toctree-l4"><a class="reference internal" href="../../corekit/schema/byteorder.html">Byte-Order Helpers</a></li>
+<li class="toctree-l4"><a class="reference internal" href="../../corekit/schema/declared_length.html">Options Read by Their Length</a></li>
 <li class="toctree-l4"><a class="reference internal" href="../../corekit/schema/domain_name.html">Domain Name Codec</a></li>
+<li class="toctree-l4"><a class="reference internal" href="../../corekit/schema/entries.html">Whole List Entries</a></li>
 <li class="toctree-l4"><a class="reference internal" href="../../corekit/schema/ext_len.html">Extension-Header Length</a></li>
 <li class="toctree-l4"><a class="reference internal" href="../../corekit/schema/ipaddress.html">IP Address Conversion</a></li>
 <li class="toctree-l4"><a class="reference internal" href="../../corekit/schema/jumbogram.html">Jumbo Payload Lookup</a></li>
@@ -455,12 +466,15 @@
 <li class="toctree-l3"><a class="reference internal" href="../../const/dccp.html"><code class="xref py py-class docutils literal notranslate"><span class="pre">DCCP</span></code> Constant Enumerations</a></li>
 <li class="toctree-l3"><a class="reference internal" href="../../const/sctp.html"><code class="xref py py-class docutils literal notranslate"><span class="pre">SCTP</span></code> Constant Enumerations</a></li>
 <li class="toctree-l3"><a class="reference internal" href="../../const/tcp.html"><code class="xref py py-class docutils literal notranslate"><span class="pre">TCP</span></code> Constant Enumerations</a></li>
+<li class="toctree-l3"><a class="reference internal" href="../../const/dhcp.html"><code class="xref py py-class docutils literal notranslate"><span class="pre">DHCP</span></code> Constant Enumerations</a></li>
 <li class="toctree-l3"><a class="reference internal" href="../../const/dns.html"><code class="xref py py-class docutils literal notranslate"><span class="pre">DNS</span></code> Constant Enumerations</a></li>
 <li class="toctree-l3"><a class="reference internal" href="../../const/ftp.html"><code class="xref py py-class docutils literal notranslate"><span class="pre">FTP</span></code> Constant Enumerations</a></li>
 <li class="toctree-l3"><a class="reference internal" href="../../const/http.html"><code class="xref py py-class docutils literal notranslate"><span class="pre">HTTP</span></code> Constant Enumerations</a></li>
 <li class="toctree-l3"><a class="reference internal" href="../../const/ngap.html"><code class="xref py py-class docutils literal notranslate"><span class="pre">NGAP</span></code> Constant Enumerations</a></li>
 <li class="toctree-l3"><a class="reference internal" href="../../const/ospf.html"><code class="xref py py-class docutils literal notranslate"><span class="pre">OSPF</span></code> Constant Enumerations</a></li>
 <li class="toctree-l3"><a class="reference internal" href="../../const/ospfv1.html"><code class="xref py py-class docutils literal notranslate"><span class="pre">OSPFv1</span></code> Constant Enumerations</a></li>
+<li class="toctree-l3"><a class="reference internal" href="../../const/pop3.html"><code class="xref py py-class docutils literal notranslate"><span class="pre">POP3</span></code> Constant Enumerations</a></li>
+<li class="toctree-l3"><a class="reference internal" href="../../const/smtp.html"><code class="xref py py-class docutils literal notranslate"><span class="pre">SMTP</span></code> Constant Enumerations</a></li>
 <li class="toctree-l3"><a class="reference internal" href="../../const/sslv2.html"><code class="xref py py-class docutils literal notranslate"><span class="pre">SSLv2</span></code> Constant Enumerations</a></li>
 <li class="toctree-l3"><a class="reference internal" href="../../const/stp.html"><code class="xref py py-class docutils literal notranslate"><span class="pre">STP</span></code> Constant Enumerations</a></li>
 <li class="toctree-l3"><a class="reference internal" href="../../const/tls.html"><code class="xref py py-class docutils literal notranslate"><span class="pre">SSL</span></code> Constant Enumerations</a></li>
@@ -491,12 +505,15 @@
 <li class="toctree-l3"><a class="reference internal" href="../../vendor/dccp.html"><code class="xref py py-class docutils literal notranslate"><span class="pre">DCCP</span></code> Vendor Crawlers</a></li>
 <li class="toctree-l3"><a class="reference internal" href="../../vendor/sctp.html"><code class="xref py py-class docutils literal notranslate"><span class="pre">SCTP</span></code> Vendor Crawlers</a></li>
 <li class="toctree-l3"><a class="reference internal" href="../../vendor/tcp.html"><code class="xref py py-class docutils literal notranslate"><span class="pre">TCP</span></code> Vendor Crawlers</a></li>
+<li class="toctree-l3"><a class="reference internal" href="../../vendor/dhcp.html"><code class="xref py py-class docutils literal notranslate"><span class="pre">DHCP</span></code> Vendor Crawlers</a></li>
 <li class="toctree-l3"><a class="reference internal" href="../../vendor/dns.html"><code class="xref py py-class docutils literal notranslate"><span class="pre">DNS</span></code> Vendor Crawlers</a></li>
 <li class="toctree-l3"><a class="reference internal" href="../../vendor/ftp.html"><code class="xref py py-class docutils literal notranslate"><span class="pre">FTP</span></code> Vendor Crawlers</a></li>
 <li class="toctree-l3"><a class="reference internal" href="../../vendor/http.html"><code class="xref py py-class docutils literal notranslate"><span class="pre">HTTP</span></code> Vendor Crawler</a></li>
 <li class="toctree-l3"><a class="reference internal" href="../../vendor/ngap.html"><code class="xref py py-class docutils literal notranslate"><span class="pre">NGAP</span></code> Vendor Crawlers</a></li>
 <li class="toctree-l3"><a class="reference internal" href="../../vendor/ospf.html"><code class="xref py py-class docutils literal notranslate"><span class="pre">OSPF</span></code> Vendor Crawlers</a></li>
 <li class="toctree-l3"><a class="reference internal" href="../../vendor/ospfv1.html"><code class="xref py py-class docutils literal notranslate"><span class="pre">OSPFv1</span></code> Vendor Crawlers</a></li>
+<li class="toctree-l3"><a class="reference internal" href="../../vendor/pop3.html"><code class="xref py py-class docutils literal notranslate"><span class="pre">POP3</span></code> Vendor Crawlers</a></li>
+<li class="toctree-l3"><a class="reference internal" href="../../vendor/smtp.html"><code class="xref py py-class docutils literal notranslate"><span class="pre">SMTP</span></code> Vendor Crawlers</a></li>
 <li class="toctree-l3"><a class="reference internal" href="../../vendor/sslv2.html"><code class="xref py py-class docutils literal notranslate"><span class="pre">SSLv2</span></code> Vendor Crawlers</a></li>
 <li class="toctree-l3"><a class="reference internal" href="../../vendor/stp.html"><code class="xref py py-class docutils literal notranslate"><span class="pre">STP</span></code> Vendor Crawlers</a></li>
 <li class="toctree-l3"><a class="reference internal" href="../../vendor/tls.html"><code class="xref py py-class docutils literal notranslate"><span class="pre">SSL</span></code> Vendor Crawlers</a></li>
@@ -513,6 +530,7 @@
 <li class="toctree-l1"><a class="reference internal" href="../../../demo.html">How to …</a></li>
 <li class="toctree-l1"><a class="reference internal" href="../../../glossary.html">Glossary</a></li>
 <li class="toctree-l1 has-children"><a class="reference internal" href="../../../changelog.html">Changelog</a><input aria-label="Toggle navigation of Changelog" class="toctree-checkbox" id="toctree-checkbox-25" name="toctree-checkbox-25" role="switch" type="checkbox"/><label for="toctree-checkbox-25"><span class="icon"><svg><use href="#svg-arrow-right"></use></svg></span></label><ul>
+<li class="toctree-l2"><a class="reference internal" href="../../../changelog/1.10.0.html">1.10.0 – 2026-12-11</a></li>
 <li class="toctree-l2"><a class="reference internal" href="../../../changelog/1.9.1.html">1.9.1 – 2026-11-28</a></li>
 <li class="toctree-l2"><a class="reference internal" href="../../../changelog/1.9.0.html">1.9.0 – 2026-11-28</a></li>
 <li class="toctree-l2"><a class="reference internal" href="../../../changelog/1.8.1.html">1.8.1 – 2026-11-27</a></li>
@@ -580,6 +598,7 @@
 <li class="toctree-l2"><a class="reference internal" href="../../../contributing/conventions/reassembly-integration.html">Reassembly Integration</a></li>
 <li class="toctree-l2"><a class="reference internal" href="../../../contributing/conventions/const-vendor-pairing.html">Const-Vendor Pairing</a></li>
 <li class="toctree-l2"><a class="reference internal" href="../../../contributing/conventions/public-signatures.html">Public Signatures</a></li>
+<li class="toctree-l2"><a class="reference internal" href="../../../contributing/conventions/rfc-conformance.html">RFC Conformance</a></li>
 </ul>
 </li>
 <li class="toctree-l1"><a class="reference internal" href="../../../contributing/releasing.html">Release Process</a></li>
@@ -634,10 +653,10 @@
 <a class="reference internal" href="#pcapkit.foundation.traceflow.traceflow.TraceFlow" title="pcapkit.foundation.traceflow.traceflow.TraceFlow"><code class="xref py py-class docutils literal notranslate"><span class="pre">TraceFlow</span></code></a>, the abstract base
 class of a custom flow tracing class, and
 <a class="reference internal" href="#pcapkit.foundation.traceflow.traceflow.TraceFlowBase" title="pcapkit.foundation.traceflow.traceflow.TraceFlowBase"><code class="xref py py-class docutils literal notranslate"><span class="pre">TraceFlowBase</span></code></a>, which it and the
-built-in TCP flow tracing class derive from.</p>
+built-in flow tracing classes derive from.</p>
 <dl class="py class">
 <dt class="sig sig-object py" id="pcapkit.foundation.traceflow.traceflow.TraceFlow">
-<span class="property"><span class="k"><span class="pre">class</span></span><span class="w"> </span></span><span class="sig-prename descclassname"><span class="pre">pcapkit.foundation.traceflow.traceflow.</span></span><span class="sig-name descname"><span class="pre">TraceFlow</span></span><span class="sig-paren">[</span><em class="sig-param"><span class="n"><span class="pre">_DT</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">_BT</span></span><span class="p"><span class="pre">:</span></span><span class="w"> </span><span class="n"><a class="reference internal" href="../../corekit/infoclass.html#pcapkit.corekit.infoclass.Info" title="pcapkit.corekit.infoclass.Info"><span class="pre">Info</span></a></span></em>, <em class="sig-param"><span class="n"><span class="pre">_IT</span></span><span class="p"><span class="pre">:</span></span><span class="w"> </span><span class="n"><a class="reference internal" href="../../corekit/infoclass.html#pcapkit.corekit.infoclass.Info" title="pcapkit.corekit.infoclass.Info"><span class="pre">Info</span></a></span></em>, <em class="sig-param"><span class="n"><span class="pre">_PT</span></span><span class="p"><span class="pre">:</span></span><span class="w"> </span><span class="n"><a class="reference internal" href="../../corekit/infoclass.html#pcapkit.corekit.infoclass.Info" title="pcapkit.corekit.infoclass.Info"><span class="pre">Info</span></a></span></em><span class="sig-paren">]</span><span class="sig-paren">(</span><em class="sig-param"><span class="keyword-only-separator o"><abbr title="Keyword-only parameters separator (PEP 3102)"><span class="pre">*</span></abbr></span></em>, <em class="sig-param"><span class="n"><span class="pre">fout</span></span><span class="o"><span class="pre">=</span></span><span class="default_value"><span class="pre">'./tmp'</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">format</span></span><span class="o"><span class="pre">=</span></span><span class="default_value"><span class="pre">'pcap'</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">byteorder</span></span><span class="o"><span class="pre">=</span></span><span class="default_value"><span class="pre">sys.byteorder</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">nanosecond</span></span><span class="o"><span class="pre">=</span></span><span class="default_value"><span class="pre">False</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">bidirectional</span></span><span class="o"><span class="pre">=</span></span><span class="default_value"><span class="pre">True</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">analyze</span></span><span class="o"><span class="pre">=</span></span><span class="default_value"><span class="pre">False</span></span></em><span class="sig-paren">)</span><a class="reference internal" href="../../../_modules/pcapkit/foundation/traceflow/traceflow.html#TraceFlow"><span class="viewcode-link"><span class="pre">[source]</span></span></a><a class="headerlink" href="#pcapkit.foundation.traceflow.traceflow.TraceFlow" title="Link to this definition">¶</a></dt>
+<span class="property"><span class="k"><span class="pre">class</span></span><span class="w"> </span></span><span class="sig-prename descclassname"><span class="pre">pcapkit.foundation.traceflow.traceflow.</span></span><span class="sig-name descname"><span class="pre">TraceFlow</span></span><span class="sig-paren">[</span><em class="sig-param"><span class="n"><span class="pre">_DT</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">_BT</span></span><span class="p"><span class="pre">:</span></span><span class="w"> </span><span class="n"><a class="reference internal" href="../../corekit/infoclass.html#pcapkit.corekit.infoclass.Info" title="pcapkit.corekit.infoclass.Info"><span class="pre">Info</span></a></span></em>, <em class="sig-param"><span class="n"><span class="pre">_IT</span></span><span class="p"><span class="pre">:</span></span><span class="w"> </span><span class="n"><a class="reference internal" href="../../corekit/infoclass.html#pcapkit.corekit.infoclass.Info" title="pcapkit.corekit.infoclass.Info"><span class="pre">Info</span></a></span></em>, <em class="sig-param"><span class="n"><span class="pre">_PT</span></span><span class="p"><span class="pre">:</span></span><span class="w"> </span><span class="n"><a class="reference internal" href="../../corekit/infoclass.html#pcapkit.corekit.infoclass.Info" title="pcapkit.corekit.infoclass.Info"><span class="pre">Info</span></a></span></em><span class="sig-paren">]</span><span class="sig-paren">(</span><em class="sig-param"><span class="keyword-only-separator o"><abbr title="Keyword-only parameters separator (PEP 3102)"><span class="pre">*</span></abbr></span></em>, <em class="sig-param"><span class="n"><span class="pre">fout</span></span><span class="o"><span class="pre">=</span></span><span class="default_value"><span class="pre">'./tmp'</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">format</span></span><span class="o"><span class="pre">=</span></span><span class="default_value"><span class="pre">'pcap'</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">byteorder</span></span><span class="o"><span class="pre">=</span></span><span class="default_value"><span class="pre">sys.byteorder</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">nanosecond</span></span><span class="o"><span class="pre">=</span></span><span class="default_value"><span class="pre">False</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">bidirectional</span></span><span class="o"><span class="pre">=</span></span><span class="default_value"><span class="pre">True</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">analyze</span></span><span class="o"><span class="pre">=</span></span><span class="default_value"><span class="pre">False</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">timeout</span></span><span class="o"><span class="pre">=</span></span><span class="default_value"><span class="pre">None</span></span></em><span class="sig-paren">)</span><a class="reference internal" href="../../../_modules/pcapkit/foundation/traceflow/traceflow.html#TraceFlow"><span class="viewcode-link"><span class="pre">[source]</span></span></a><a class="headerlink" href="#pcapkit.foundation.traceflow.traceflow.TraceFlow" title="Link to this definition">¶</a></dt>
 <dd><p>Bases: <a class="reference internal" href="#pcapkit.foundation.traceflow.traceflow.TraceFlowBase" title="pcapkit.foundation.traceflow.traceflow.TraceFlowBase"><code class="xref py py-class docutils literal notranslate"><span class="pre">TraceFlowBase</span></code></a>[<a class="reference internal" href="#pcapkit.foundation.traceflow.traceflow._DT" title="pcapkit.foundation.traceflow.traceflow._DT"><code class="xref py py-obj docutils literal notranslate"><span class="pre">_DT</span></code></a>, <a class="reference internal" href="#pcapkit.foundation.traceflow.traceflow._BT" title="pcapkit.foundation.traceflow.traceflow._BT"><code class="xref py py-obj docutils literal notranslate"><span class="pre">_BT</span></code></a>, <a class="reference internal" href="#pcapkit.foundation.traceflow.traceflow._IT" title="pcapkit.foundation.traceflow.traceflow._IT"><code class="xref py py-obj docutils literal notranslate"><span class="pre">_IT</span></code></a>, <a class="reference internal" href="#pcapkit.foundation.traceflow.traceflow._PT" title="pcapkit.foundation.traceflow.traceflow._PT"><code class="xref py py-obj docutils literal notranslate"><span class="pre">_PT</span></code></a>], <a class="reference external" href="https://docs.python.org/3/library/typing.html#typing.Generic" title="(in Python v3.15)"><code class="xref py py-class docutils literal notranslate"><span class="pre">Generic</span></code></a>[<a class="reference internal" href="#pcapkit.foundation.traceflow.traceflow._DT" title="pcapkit.foundation.traceflow.traceflow._DT"><code class="xref py py-obj docutils literal notranslate"><span class="pre">_DT</span></code></a>, <a class="reference internal" href="#pcapkit.foundation.traceflow.traceflow._BT" title="pcapkit.foundation.traceflow.traceflow._BT"><code class="xref py py-obj docutils literal notranslate"><span class="pre">_BT</span></code></a>, <a class="reference internal" href="#pcapkit.foundation.traceflow.traceflow._IT" title="pcapkit.foundation.traceflow.traceflow._IT"><code class="xref py py-obj docutils literal notranslate"><span class="pre">_IT</span></code></a>, <a class="reference internal" href="#pcapkit.foundation.traceflow.traceflow._PT" title="pcapkit.foundation.traceflow.traceflow._PT"><code class="xref py py-obj docutils literal notranslate"><span class="pre">_PT</span></code></a>]</p>
 <p>Base flow tracing class.</p>
 <div class="admonition-example admonition">
@@ -668,6 +687,8 @@ that is not meant to be selectable by name declines:</p>
 <li><p><strong>nanosecond</strong> (<span class="sphinx_autodoc_typehints-type"><a class="reference external" href="https://docs.python.org/3/builtins/functions.html#bool" title="(in Python v3.15)"><code class="xref py py-class docutils literal notranslate"><span class="pre">bool</span></code></a></span>) – output nanosecond-resolution file flag</p></li>
 <li><p><strong>bidirectional</strong> (<span class="sphinx_autodoc_typehints-type"><a class="reference external" href="https://docs.python.org/3/builtins/functions.html#bool" title="(in Python v3.15)"><code class="xref py py-class docutils literal notranslate"><span class="pre">bool</span></code></a></span>) – trace both halves of a conversation as one flow</p></li>
 <li><p><strong>analyze</strong> (<span class="sphinx_autodoc_typehints-type"><a class="reference external" href="https://docs.python.org/3/builtins/functions.html#bool" title="(in Python v3.15)"><code class="xref py py-class docutils literal notranslate"><span class="pre">bool</span></code></a></span>) – reassemble each flow’s application layer</p></li>
+<li><p><strong>timeout</strong> (<span class="sphinx_autodoc_typehints-type"><a class="reference external" href="https://docs.python.org/3/builtins/functions.html#float" title="(in Python v3.15)"><code class="xref py py-class docutils literal notranslate"><span class="pre">float</span></code></a> | <span class="highlight sphinx_autodoc_typehints-value"><a class="reference external" href="https://docs.python.org/3/builtins/constants.html#None" title="(in Python v3.15)"><code class="xref py py-obj docutils literal notranslate"><span class="kc"><span class="pre">None</span></span></code></a></span></span>) – idle timeout in seconds, on the capture’s clock; <a class="reference external" href="https://docs.python.org/3/builtins/constants.html#None" title="(in Python v3.15)"><code class="xref py py-data docutils literal notranslate"><span class="pre">None</span></code></a>
+keeps every flow until <a class="reference internal" href="#pcapkit.foundation.traceflow.traceflow.TraceFlow.finish" title="pcapkit.foundation.traceflow.traceflow.TraceFlow.finish"><code class="xref py py-meth docutils literal notranslate"><span class="pre">finish()</span></code></a></p></li>
 </ul>
 </dd>
 </dl>
@@ -691,6 +712,9 @@ are added, and a flow covers both directions of a conversation unless
 where <code class="docutils literal notranslate"><span class="pre">fout</span></code> and <code class="docutils literal notranslate"><span class="pre">format</span></code> were required and took <a class="reference external" href="https://docs.python.org/3/builtins/constants.html#None" title="(in Python v3.15)"><code class="xref py py-data docutils literal notranslate"><span class="pre">None</span></code></a> for
 <code class="docutils literal notranslate"><span class="pre">'./tmp'</span></code> and <code class="docutils literal notranslate"><span class="pre">'pcap'</span></code>; <code class="docutils literal notranslate"><span class="pre">analyse</span></code> is renamed <code class="docutils literal notranslate"><span class="pre">analyze</span></code>, with no
 alias (<a class="extlink-issue reference external" href="https://github.com/JarryShaw/PyPCAPKit/issues/2839">#2839</a>).</p>
+</div>
+<div class="versionchanged">
+<p><span class="versionmodified changed">Changed in version 1.10.0: </span>Takes <code class="docutils literal notranslate"><span class="pre">timeout</span></code>, and a flow idle for longer is finalised (<a class="extlink-issue reference external" href="https://github.com/JarryShaw/PyPCAPKit/issues/2956">#2956</a>).</p>
 </div>
 <div class="admonition seealso">
 <p class="admonition-title">See also</p>
@@ -751,7 +775,7 @@ table every flow tracing registration lands in. It is <em>not</em>
 <dl class="py attribute">
 <dt class="sig sig-object py" id="pcapkit.foundation.traceflow.traceflow.TraceFlow._buffer">
 <span class="sig-name descname"><span class="pre">_buffer</span></span><span class="property"><span class="p"><span class="pre">:</span></span><span class="w"> </span><a class="reference external" href="https://docs.python.org/3/builtins/stdtypes.html#dict" title="(in Python v3.15)"><span class="pre">dict</span></a><span class="p"><span class="pre">[</span></span><a class="reference internal" href="#pcapkit.foundation.traceflow.traceflow._DT" title="pcapkit.foundation.traceflow.traceflow._DT"><span class="pre">_DT</span></a><span class="p"><span class="pre">,</span></span><span class="w"> </span><a class="reference internal" href="#pcapkit.foundation.traceflow.traceflow._BT" title="pcapkit.foundation.traceflow.traceflow._BT"><span class="pre">_BT</span></a><span class="p"><span class="pre">]</span></span></span><a class="headerlink" href="#pcapkit.foundation.traceflow.traceflow.TraceFlow._buffer" title="Link to this definition">¶</a></dt>
-<dd><p>Buffer field (<a class="reference internal" href="tcp.html#term-trace.tcp.buffer"><span class="xref std std-term">trace.tcp.buffer</span></a>).</p>
+<dd><p>Buffer field, such as <a class="reference internal" href="tcp.html#term-trace.tcp.buffer"><span class="xref std std-term">trace.tcp.buffer</span></a>.</p>
 <dl class="field-list simple">
 <dt class="field-odd">Type<span class="colon">:</span></dt>
 <dd class="field-odd"><p><a class="reference external" href="https://docs.python.org/3/builtins/stdtypes.html#dict" title="(in Python v3.15)">dict</a>[<a class="reference internal" href="#pcapkit.foundation.traceflow.traceflow._DT" title="pcapkit.foundation.traceflow.traceflow._DT">_DT</a>, <a class="reference internal" href="#pcapkit.foundation.traceflow.traceflow._BT" title="pcapkit.foundation.traceflow.traceflow._BT">_BT</a>]</p>
@@ -762,7 +786,7 @@ table every flow tracing registration lands in. It is <em>not</em>
 <dl class="py attribute">
 <dt class="sig sig-object py" id="pcapkit.foundation.traceflow.traceflow.TraceFlow._stream">
 <span class="sig-name descname"><span class="pre">_stream</span></span><span class="property"><span class="p"><span class="pre">:</span></span><span class="w"> </span><a class="reference external" href="https://docs.python.org/3/builtins/stdtypes.html#list" title="(in Python v3.15)"><span class="pre">list</span></a><span class="p"><span class="pre">[</span></span><a class="reference internal" href="#pcapkit.foundation.traceflow.traceflow._IT" title="pcapkit.foundation.traceflow.traceflow._IT"><span class="pre">_IT</span></a><span class="p"><span class="pre">]</span></span></span><a class="headerlink" href="#pcapkit.foundation.traceflow.traceflow.TraceFlow._stream" title="Link to this definition">¶</a></dt>
-<dd><p>Stream index (<a class="reference internal" href="tcp.html#term-trace.tcp.index"><span class="xref std std-term">trace.tcp.index</span></a>).</p>
+<dd><p>Stream index, such as <a class="reference internal" href="tcp.html#term-trace.tcp.index"><span class="xref std std-term">trace.tcp.index</span></a>.</p>
 <dl class="field-list simple">
 <dt class="field-odd">Type<span class="colon">:</span></dt>
 <dd class="field-odd"><p><a class="reference external" href="https://docs.python.org/3/builtins/stdtypes.html#list" title="(in Python v3.15)">list</a>[<a class="reference internal" href="#pcapkit.foundation.traceflow.traceflow._IT" title="pcapkit.foundation.traceflow.traceflow._IT">_IT</a>]</p>
@@ -879,6 +903,31 @@ them over (<a class="extlink-issue reference external" href="https://github.com/
 </dl>
 </dd></dl>
 
+<dl class="py attribute">
+<dt class="sig sig-object py" id="pcapkit.foundation.traceflow.traceflow.TraceFlow._timeout">
+<span class="sig-name descname"><span class="pre">_timeout</span></span><a class="headerlink" href="#pcapkit.foundation.traceflow.traceflow.TraceFlow._timeout" title="Link to this definition">¶</a></dt>
+<dd><p>Idle timeout in seconds, on the capture’s clock. <a class="reference external" href="https://docs.python.org/3/library/math.html#math.inf" title="(in Python v3.15)"><code class="xref py py-data docutils literal notranslate"><span class="pre">math.inf</span></code></a>
+keeps every flow until <a class="reference internal" href="#pcapkit.foundation.traceflow.traceflow.TraceFlow.finish" title="pcapkit.foundation.traceflow.traceflow.TraceFlow.finish"><code class="xref py py-meth docutils literal notranslate"><span class="pre">finish()</span></code></a>.</p>
+<dl class="field-list simple">
+<dt class="field-odd">Type<span class="colon">:</span></dt>
+<dd class="field-odd"><p><a class="reference external" href="https://docs.python.org/3/builtins/functions.html#float" title="(in Python v3.15)">float</a></p>
+</dd>
+</dl>
+</dd></dl>
+
+<dl class="py attribute">
+<dt class="sig sig-object py" id="pcapkit.foundation.traceflow.traceflow.TraceFlow._seen">
+<span class="sig-name descname"><span class="pre">_seen</span></span><span class="property"><span class="p"><span class="pre">:</span></span><span class="w"> </span><a class="reference external" href="https://docs.python.org/3/builtins/stdtypes.html#dict" title="(in Python v3.15)"><span class="pre">dict</span></a><span class="p"><span class="pre">[</span></span><a class="reference internal" href="#pcapkit.foundation.traceflow.traceflow._DT" title="pcapkit.foundation.traceflow.traceflow._DT"><span class="pre">_DT</span></a><span class="p"><span class="pre">,</span></span><span class="w"> </span><a class="reference external" href="https://docs.python.org/3/library/decimal.html#decimal.Decimal" title="(in Python v3.15)"><span class="pre">Decimal</span></a><span class="p"><span class="pre">]</span></span></span><a class="headerlink" href="#pcapkit.foundation.traceflow.traceflow.TraceFlow._seen" title="Link to this definition">¶</a></dt>
+<dd><p>Capture timestamp of each open flow’s latest
+packet, by buffer ID, which <a class="reference internal" href="#pcapkit.foundation.traceflow.traceflow.TraceFlow.advance" title="pcapkit.foundation.traceflow.traceflow.TraceFlow.advance"><code class="xref py py-meth docutils literal notranslate"><span class="pre">advance()</span></code></a> reads; written by
+<a class="reference internal" href="#pcapkit.foundation.traceflow.traceflow.TraceFlow._touch" title="pcapkit.foundation.traceflow.traceflow.TraceFlow._touch"><code class="xref py py-meth docutils literal notranslate"><span class="pre">_touch()</span></code></a>, and only while <a class="reference internal" href="#pcapkit.foundation.traceflow.traceflow.TraceFlow.timeout" title="pcapkit.foundation.traceflow.traceflow.TraceFlow.timeout"><code class="xref py py-attr docutils literal notranslate"><span class="pre">timeout</span></code></a> is finite.</p>
+<dl class="field-list simple">
+<dt class="field-odd">Type<span class="colon">:</span></dt>
+<dd class="field-odd"><p><a class="reference external" href="https://docs.python.org/3/builtins/stdtypes.html#dict" title="(in Python v3.15)">dict</a>[<a class="reference internal" href="#pcapkit.foundation.traceflow.traceflow._DT" title="pcapkit.foundation.traceflow.traceflow._DT">_DT</a>, <a class="reference external" href="https://docs.python.org/3/library/decimal.html#decimal.Decimal" title="(in Python v3.15)">decimal.Decimal</a>]</p>
+</dd>
+</dl>
+</dd></dl>
+
 <p class="rubric">Defaults</p>
 <dl class="py attribute">
 <dt class="sig sig-object py" id="pcapkit.foundation.traceflow.traceflow.TraceFlow.__output__">
@@ -893,6 +942,18 @@ the file extension of its format.</p>
 <dt class="sig sig-object py" id="pcapkit.foundation.traceflow.traceflow.TraceFlow.index">
 <span class="property"><span class="k"><span class="pre">property</span></span><span class="w"> </span></span><span class="sig-name descname"><span class="pre">index</span></span><span class="property"><span class="p"><span class="pre">:</span></span><span class="w"> </span><a class="reference external" href="https://docs.python.org/3/builtins/stdtypes.html#tuple" title="(in Python v3.15)"><span class="pre">tuple</span></a><span class="p"><span class="pre">[</span></span><a class="reference internal" href="#pcapkit.foundation.traceflow.traceflow._IT" title="pcapkit.foundation.traceflow.traceflow._IT"><span class="pre">_IT</span></a><span class="p"><span class="pre">,</span></span><span class="w"> </span><span class="p"><span class="pre">...</span></span><span class="p"><span class="pre">]</span></span></span><a class="headerlink" href="#pcapkit.foundation.traceflow.traceflow.TraceFlow.index" title="Link to this definition">¶</a></dt>
 <dd><p>Index table for traced flows.</p>
+</dd></dl>
+
+<dl class="py property">
+<dt class="sig sig-object py" id="pcapkit.foundation.traceflow.traceflow.TraceFlow.timeout">
+<span class="property"><span class="k"><span class="pre">property</span></span><span class="w"> </span></span><span class="sig-name descname"><span class="pre">timeout</span></span><span class="property"><span class="p"><span class="pre">:</span></span><span class="w"> </span><a class="reference external" href="https://docs.python.org/3/builtins/functions.html#float" title="(in Python v3.15)"><span class="pre">float</span></a></span><a class="headerlink" href="#pcapkit.foundation.traceflow.traceflow.TraceFlow.timeout" title="Link to this definition">¶</a></dt>
+<dd><p>Idle timeout, in seconds, of the current flow tracing object.</p>
+<p>A flow whose latest packet is more than this many seconds old <strong>on the
+capture’s own clock</strong> is finalised – see <a class="reference internal" href="#pcapkit.foundation.traceflow.traceflow.TraceFlow.advance" title="pcapkit.foundation.traceflow.traceflow.TraceFlow.advance"><code class="xref py py-meth docutils literal notranslate"><span class="pre">advance()</span></code></a>. <a class="reference external" href="https://docs.python.org/3/library/math.html#math.inf" title="(in Python v3.15)"><code class="xref py py-data docutils literal notranslate"><span class="pre">math.inf</span></code></a>,
+for a tracer given no timeout, keeps every flow until <a class="reference internal" href="#pcapkit.foundation.traceflow.traceflow.TraceFlow.finish" title="pcapkit.foundation.traceflow.traceflow.TraceFlow.finish"><code class="xref py py-meth docutils literal notranslate"><span class="pre">finish()</span></code></a>.</p>
+<div class="versionadded">
+<p><span class="versionmodified added">Added in version 1.10.0.</span></p>
+</div>
 </dd></dl>
 
 <p class="rubric">Methods</p>
@@ -963,7 +1024,7 @@ and <code class="docutils literal notranslate"><span class="pre">class_</span></
 <dd class="field-odd"><ul class="simple">
 <li><p><strong>callback</strong> (<span class="sphinx_autodoc_typehints-type"><a class="reference external" href="https://docs.python.org/3/library/typing.html#typing.Callable" title="(in Python v3.15)"><code class="xref py py-data docutils literal notranslate"><span class="pre">Callable</span></code></a>[[<code class="docutils literal notranslate"><span class="pre">_IT</span></code>], <span class="highlight sphinx_autodoc_typehints-value"><a class="reference external" href="https://docs.python.org/3/builtins/constants.html#None" title="(in Python v3.15)"><code class="xref py py-obj docutils literal notranslate"><span class="kc"><span class="pre">None</span></span></code></a></span>]</span>) – callback function, which will be called
 when a traced flow is finalised, with the flow’s
-index entry (<a class="reference internal" href="tcp.html#term-trace.tcp.index"><span class="xref std std-term">trace.tcp.index</span></a>) as its only argument</p></li>
+index entry, such as <a class="reference internal" href="tcp.html#term-trace.tcp.index"><span class="xref std std-term">trace.tcp.index</span></a>, as its only argument</p></li>
 <li><p><strong>index</strong> (<span class="sphinx_autodoc_typehints-type"><a class="reference external" href="https://docs.python.org/3/builtins/functions.html#int" title="(in Python v3.15)"><code class="xref py py-class docutils literal notranslate"><span class="pre">int</span></code></a> | <span class="highlight sphinx_autodoc_typehints-value"><a class="reference external" href="https://docs.python.org/3/builtins/constants.html#None" title="(in Python v3.15)"><code class="xref py py-obj docutils literal notranslate"><span class="kc"><span class="pre">None</span></span></code></a></span></span>) – index to be inserted in the callback list; by
 default, the callback will be appended to the end
 of the list</p></li>
@@ -1014,12 +1075,51 @@ stop the rest, and the first such error propagates once they have run.</p>
 </dd></dl>
 
 <dl class="py method">
+<dt class="sig sig-object py" id="pcapkit.foundation.traceflow.traceflow.TraceFlow.make_bufid">
+<span class="sig-name descname"><span class="pre">make_bufid</span></span><span class="sig-paren">(</span><em class="sig-param"><span class="n"><span class="pre">packet</span></span></em><span class="sig-paren">)</span><a class="headerlink" href="#pcapkit.foundation.traceflow.traceflow.TraceFlow.make_bufid" title="Link to this definition">¶</a></dt>
+<dd><p>Derive the buffer ID a packet belongs to.</p>
+<dl class="field-list simple">
+<dt class="field-odd">Parameters<span class="colon">:</span></dt>
+<dd class="field-odd"><p><strong>packet</strong> (<span class="sphinx_autodoc_typehints-type"><code class="docutils literal notranslate"><span class="pre">_PT</span></code></span>) – a flow packet</p>
+</dd>
+<dt class="field-even">Returns<span class="colon">:</span></dt>
+<dd class="field-even"><p>the packet’s two endpoints, as <a class="reference internal" href="#pcapkit.foundation.traceflow.traceflow.TraceFlow._endpoints" title="pcapkit.foundation.traceflow.traceflow.TraceFlow._endpoints"><code class="xref py py-meth docutils literal notranslate"><span class="pre">_endpoints()</span></code></a> reads
+them, in one flat <a class="reference external" href="https://docs.python.org/3/builtins/stdtypes.html#tuple" title="(in Python v3.15)"><code class="xref py py-obj docutils literal notranslate"><span class="pre">tuple</span></code></a> – <code class="docutils literal notranslate"><span class="pre">(address,</span> <span class="pre">port,</span> <span class="pre">address,</span> <span class="pre">port)</span></code>
+for TCP and UDP, <code class="docutils literal notranslate"><span class="pre">(address,</span> <span class="pre">address)</span></code> for IP.</p>
+</dd>
+<dt class="field-odd">Return type<span class="colon">:</span></dt>
+<dd class="field-odd"><p><span class="sphinx_autodoc_typehints-type"><code class="docutils literal notranslate"><span class="pre">_DT</span></code></span></p>
+</dd>
+</dl>
+<p>Tracing bidirectionally means both halves of a conversation have to land
+on the <em>same</em> key, so the two endpoints are ordered canonically – the
+lesser first – rather than as (source, destination): the client’s
+<code class="docutils literal notranslate"><span class="pre">A→B</span></code> and the server’s <code class="docutils literal notranslate"><span class="pre">B→A</span></code> both reduce to <code class="docutils literal notranslate"><span class="pre">min(A,</span> <span class="pre">B),</span> <span class="pre">max(A,</span> <span class="pre">B)</span></code>.</p>
+<p>The result stays a plain <a class="reference external" href="https://docs.python.org/3/builtins/stdtypes.html#tuple" title="(in Python v3.15)"><code class="xref py py-obj docutils literal notranslate"><span class="pre">tuple</span></code></a>, which is deliberate and not merely
+convenient: it is a <a class="reference external" href="https://docs.python.org/3/builtins/stdtypes.html#dict" title="(in Python v3.15)"><code class="xref py py-obj docutils literal notranslate"><span class="pre">dict</span></code></a> key, and an
+<a class="reference internal" href="../../corekit/infoclass.html#pcapkit.corekit.infoclass.Info" title="pcapkit.corekit.infoclass.Info"><code class="xref py py-class docutils literal notranslate"><span class="pre">Info</span></code></a> cannot be one – inheriting
+<a class="reference external" href="https://docs.python.org/3/library/collections.abc.html#collections.abc.Mapping" title="(in Python v3.15)"><code class="xref py py-class docutils literal notranslate"><span class="pre">collections.abc.Mapping</span></code></a> sets <code class="docutils literal notranslate"><span class="pre">__hash__</span></code> to <a class="reference external" href="https://docs.python.org/3/builtins/constants.html#None" title="(in Python v3.15)"><code class="xref py py-data docutils literal notranslate"><span class="pre">None</span></code></a>.</p>
+<div class="admonition note">
+<p class="admonition-title">Note</p>
+<p>Both endpoints of a flow are of the same address family, so the
+comparison never has to order an <a class="reference external" href="https://docs.python.org/3/library/ipaddress.html#ipaddress.IPv4Address" title="(in Python v3.15)"><code class="xref py py-class docutils literal notranslate"><span class="pre">IPv4Address</span></code></a>
+against an <a class="reference external" href="https://docs.python.org/3/library/ipaddress.html#ipaddress.IPv6Address" title="(in Python v3.15)"><code class="xref py py-class docutils literal notranslate"><span class="pre">IPv6Address</span></code></a> – which raises
+<a class="reference external" href="https://docs.python.org/3/builtins/exceptions.html#TypeError" title="(in Python v3.15)"><code class="xref py py-exc docutils literal notranslate"><span class="pre">TypeError</span></code></a>.</p>
+</div>
+<div class="versionchanged">
+<p><span class="versionmodified changed">Changed in version 1.10.0: </span>Defined here for every flow tracer, reading the endpoints from
+<a class="reference internal" href="#pcapkit.foundation.traceflow.traceflow.TraceFlow._endpoints" title="pcapkit.foundation.traceflow.traceflow.TraceFlow._endpoints"><code class="xref py py-meth docutils literal notranslate"><span class="pre">_endpoints()</span></code></a>, where <a class="reference internal" href="tcp.html#pcapkit.foundation.traceflow.tcp.traceflow.TCP" title="pcapkit.foundation.traceflow.tcp.traceflow.TCP"><code class="xref py py-class docutils literal notranslate"><span class="pre">TCP</span></code></a>
+defined it (<a class="extlink-issue reference external" href="https://github.com/JarryShaw/PyPCAPKit/issues/2956">#2956</a>).</p>
+</div>
+</dd></dl>
+
+<dl class="py method">
 <dt class="sig sig-object py" id="pcapkit.foundation.traceflow.traceflow.TraceFlow.dump">
 <span class="property"><span class="k"><span class="pre">abstractmethod</span></span><span class="w"> </span></span><span class="sig-name descname"><span class="pre">dump</span></span><span class="sig-paren">(</span><em class="sig-param"><span class="n"><span class="pre">packet</span></span></em><span class="sig-paren">)</span><a class="headerlink" href="#pcapkit.foundation.traceflow.traceflow.TraceFlow.dump" title="Link to this definition">¶</a></dt>
 <dd><p>Dump frame to output files.</p>
 <dl class="field-list simple">
 <dt class="field-odd">Parameters<span class="colon">:</span></dt>
-<dd class="field-odd"><p><strong>packet</strong> (<span class="sphinx_autodoc_typehints-type"><code class="docutils literal notranslate"><span class="pre">_PT</span></code></span>) – a flow packet (<a class="reference internal" href="tcp.html#term-trace.tcp.packet"><span class="xref std std-term">trace.tcp.packet</span></a>)</p>
+<dd class="field-odd"><p><strong>packet</strong> (<span class="sphinx_autodoc_typehints-type"><code class="docutils literal notranslate"><span class="pre">_PT</span></code></span>) – a flow packet, such as <a class="reference internal" href="tcp.html#term-trace.tcp.packet"><span class="xref std std-term">trace.tcp.packet</span></a></p>
 </dd>
 </dl>
 </dd></dl>
@@ -1037,7 +1137,7 @@ stop the rest, and the first such error propagates once they have run.</p>
 </dd>
 <dt class="field-even">Parameters<span class="colon">:</span></dt>
 <dd class="field-even"><ul class="simple">
-<li><p><strong>packet</strong> (<span class="sphinx_autodoc_typehints-type"><code class="docutils literal notranslate"><span class="pre">_PT</span></code></span>) – a flow packet (<a class="reference internal" href="tcp.html#term-trace.tcp.packet"><span class="xref std std-term">trace.tcp.packet</span></a>)</p></li>
+<li><p><strong>packet</strong> (<span class="sphinx_autodoc_typehints-type"><code class="docutils literal notranslate"><span class="pre">_PT</span></code></span>) – a flow packet, such as <a class="reference internal" href="tcp.html#term-trace.tcp.packet"><span class="xref std std-term">trace.tcp.packet</span></a></p></li>
 <li><p><strong>output</strong> (<span class="sphinx_autodoc_typehints-type"><a class="reference external" href="https://docs.python.org/3/builtins/functions.html#bool" title="(in Python v3.15)"><code class="xref py py-class docutils literal notranslate"><span class="pre">bool</span></code></a></span>) – flag if has formatted dumper</p></li>
 </ul>
 </dd>
@@ -1053,15 +1153,44 @@ flow label itself.</p>
 <dl class="py method">
 <dt class="sig sig-object py" id="pcapkit.foundation.traceflow.traceflow.TraceFlow.submit">
 <span class="property"><span class="k"><span class="pre">abstractmethod</span></span><span class="w"> </span></span><span class="sig-name descname"><span class="pre">submit</span></span><span class="sig-paren">(</span><span class="sig-paren">)</span><a class="headerlink" href="#pcapkit.foundation.traceflow.traceflow.TraceFlow.submit" title="Link to this definition">¶</a></dt>
-<dd><p>Submit traced TCP flows.</p>
+<dd><p>Submit traced flows.</p>
 <dl class="field-list simple">
 <dt class="field-odd">Return type<span class="colon">:</span></dt>
 <dd class="field-odd"><p><span class="sphinx_autodoc_typehints-type"><a class="reference external" href="https://docs.python.org/3/builtins/stdtypes.html#tuple" title="(in Python v3.15)"><code class="xref py py-class docutils literal notranslate"><span class="pre">tuple</span></code></a>[<code class="docutils literal notranslate"><span class="pre">_IT</span></code>, <a class="reference external" href="https://docs.python.org/3/builtins/constants.html#Ellipsis" title="(in Python v3.15)"><code class="xref py py-data docutils literal notranslate"><span class="pre">...</span></code></a>]</span></p>
 </dd>
 <dt class="field-even">Returns<span class="colon">:</span></dt>
-<dd class="field-even"><p>Traced TCP flow (<a class="reference internal" href="tcp.html#term-trace.tcp.index"><span class="xref std std-term">trace.tcp.index</span></a>).</p>
+<dd class="field-even"><p>Traced flows, such as <a class="reference internal" href="tcp.html#term-trace.tcp.index"><span class="xref std std-term">trace.tcp.index</span></a>.</p>
 </dd>
 </dl>
+</dd></dl>
+
+<dl class="py method">
+<dt class="sig sig-object py" id="pcapkit.foundation.traceflow.traceflow.TraceFlow.advance">
+<span class="sig-name descname"><span class="pre">advance</span></span><span class="sig-paren">(</span><em class="sig-param"><span class="n"><span class="pre">timestamp</span></span></em><span class="sig-paren">)</span><a class="headerlink" href="#pcapkit.foundation.traceflow.traceflow.TraceFlow.advance" title="Link to this definition">¶</a></dt>
+<dd><p>Advance the capture clock, finalising every flow it leaves idle.</p>
+<dl class="field-list simple">
+<dt class="field-odd">Parameters<span class="colon">:</span></dt>
+<dd class="field-odd"><p><strong>timestamp</strong> (<span class="sphinx_autodoc_typehints-type"><a class="reference external" href="https://docs.python.org/3/builtins/functions.html#float" title="(in Python v3.15)"><code class="xref py py-class docutils literal notranslate"><span class="pre">float</span></code></a></span>) – Capture timestamp of the current frame, in seconds since
+the Unix epoch.</p>
+</dd>
+</dl>
+<p>A flow is idle once more than <a class="reference internal" href="#pcapkit.foundation.traceflow.traceflow.TraceFlow.timeout" title="pcapkit.foundation.traceflow.traceflow.TraceFlow.timeout"><code class="xref py py-attr docutils literal notranslate"><span class="pre">timeout</span></code></a> seconds separate
+<code class="docutils literal notranslate"><span class="pre">timestamp</span></code> from its latest packet, and is finalised then, its callbacks
+run, as <a class="reference internal" href="#pcapkit.foundation.traceflow.traceflow.TraceFlow.finish" title="pcapkit.foundation.traceflow.traceflow.TraceFlow.finish"><code class="xref py py-meth docutils literal notranslate"><span class="pre">finish()</span></code></a> finalises it at the end of the capture. The two are
+compared exactly, as the decimals <code class="xref py py-func docutils literal notranslate"><span class="pre">_exact()</span></code> reads, so a flow exactly
+<a class="reference internal" href="#pcapkit.foundation.traceflow.traceflow.TraceFlow.timeout" title="pcapkit.foundation.traceflow.traceflow.TraceFlow.timeout"><code class="xref py py-attr docutils literal notranslate"><span class="pre">timeout</span></code></a> seconds idle is kept whatever its timestamps’ binary
+rounding. That is the
+idle timeout by which IPFIX ends a flow, flowEndReason <code class="docutils literal notranslate"><span class="pre">0x01</span></code> of
+Information Element 136. The
+<a class="reference internal" href="../extraction.html#pcapkit.foundation.extraction.Extractor" title="pcapkit.foundation.extraction.Extractor"><code class="xref py py-class docutils literal notranslate"><span class="pre">Extractor</span></code></a> calls this with every
+frame’s timestamp before the frame is fed, and a flow packet calls it with
+its own, so a tracer fed by hand times flows out too.</p>
+<p>A flow tracer whose flows never record a packet’s time, as one built on
+<a class="reference internal" href="#pcapkit.foundation.traceflow.traceflow.TraceFlow" title="pcapkit.foundation.traceflow.traceflow.TraceFlow"><code class="xref py py-class docutils literal notranslate"><span class="pre">TraceFlow</span></code></a> that does not call <a class="reference internal" href="#pcapkit.foundation.traceflow.traceflow.TraceFlow._touch" title="pcapkit.foundation.traceflow.traceflow.TraceFlow._touch"><code class="xref py py-meth docutils literal notranslate"><span class="pre">_touch()</span></code></a>, has nothing to time
+out, and nothing is finalised.</p>
+<div class="versionadded">
+<p><span class="versionmodified added">Added in version 1.10.0.</span></p>
+</div>
 </dd></dl>
 
 <dl class="py method">
@@ -1143,7 +1272,7 @@ registered; only the keyword decides registration.</p>
 <dd><p>Dump frame to output files.</p>
 <dl class="field-list simple">
 <dt class="field-odd">Parameters<span class="colon">:</span></dt>
-<dd class="field-odd"><p><strong>packet</strong> (<span class="sphinx_autodoc_typehints-type"><code class="docutils literal notranslate"><span class="pre">_PT</span></code></span>) – a flow packet (<a class="reference internal" href="tcp.html#term-trace.tcp.packet"><span class="xref std std-term">trace.tcp.packet</span></a>)</p>
+<dd class="field-odd"><p><strong>packet</strong> (<span class="sphinx_autodoc_typehints-type"><code class="docutils literal notranslate"><span class="pre">_PT</span></code></span>) – a flow packet, such as <a class="reference internal" href="tcp.html#term-trace.tcp.packet"><span class="xref std std-term">trace.tcp.packet</span></a></p>
 </dd>
 </dl>
 <p>An error closes every output file kept open (<a class="reference internal" href="#pcapkit.foundation.traceflow.traceflow.TraceFlow.close" title="pcapkit.foundation.traceflow.traceflow.TraceFlow.close"><code class="xref py py-meth docutils literal notranslate"><span class="pre">close()</span></code></a>), since the
@@ -1174,13 +1303,250 @@ open: past it, the one written least recently is closed, and reopened on
 its flow’s next frame.</p>
 </dd></dl>
 
+<dl class="py method">
+<dt class="sig sig-object py" id="pcapkit.foundation.traceflow.traceflow.TraceFlow._release">
+<span class="sig-name descname"><span class="pre">_release</span></span><span class="sig-paren">(</span><em class="sig-param"><span class="n"><span class="pre">dumper</span></span></em><span class="sig-paren">)</span><a class="headerlink" href="#pcapkit.foundation.traceflow.traceflow.TraceFlow._release" title="Link to this definition">¶</a></dt>
+<dd><p>Close a flow’s output file, once the flow takes no more frames.</p>
+<dl class="field-list simple">
+<dt class="field-odd">Parameters<span class="colon">:</span></dt>
+<dd class="field-odd"><p><strong>dumper</strong> (<span class="sphinx_autodoc_typehints-type"><a class="reference external" href="https://dictdumper.jarryshaw.me/en/latest/dictdumper.dumper.html#dictdumper.dumper.Dumper" title="(in DictDumper)"><code class="xref py py-class docutils literal notranslate"><span class="pre">dictdumper.dumper.Dumper</span></code></a></span>) – the flow’s output dumper</p>
+</dd>
+</dl>
+</dd></dl>
+
+<dl class="py method">
+<dt class="sig sig-object py" id="pcapkit.foundation.traceflow.traceflow.TraceFlow._endpoints">
+<span class="sig-name descname"><span class="pre">_endpoints</span></span><span class="sig-paren">(</span><em class="sig-param"><span class="n"><span class="pre">packet</span></span></em><span class="sig-paren">)</span><a class="headerlink" href="#pcapkit.foundation.traceflow.traceflow.TraceFlow._endpoints" title="Link to this definition">¶</a></dt>
+<dd><p>The endpoints of a flow packet: its sender’s, then its receiver’s.</p>
+<dl class="field-list simple">
+<dt class="field-odd">Parameters<span class="colon">:</span></dt>
+<dd class="field-odd"><p><strong>packet</strong> (<span class="sphinx_autodoc_typehints-type"><code class="docutils literal notranslate"><span class="pre">_PT</span></code></span>) – a flow packet</p>
+</dd>
+<dt class="field-even">Return type<span class="colon">:</span></dt>
+<dd class="field-even"><p><span class="sphinx_autodoc_typehints-type"><a class="reference external" href="https://docs.python.org/3/builtins/stdtypes.html#tuple" title="(in Python v3.15)"><code class="xref py py-class docutils literal notranslate"><span class="pre">tuple</span></code></a>[<a class="reference external" href="https://docs.python.org/3/builtins/stdtypes.html#tuple" title="(in Python v3.15)"><code class="xref py py-class docutils literal notranslate"><span class="pre">tuple</span></code></a>[<a class="reference external" href="https://docs.python.org/3/library/typing.html#typing.Any" title="(in Python v3.15)"><code class="xref py py-data docutils literal notranslate"><span class="pre">Any</span></code></a>, <a class="reference external" href="https://docs.python.org/3/builtins/constants.html#Ellipsis" title="(in Python v3.15)"><code class="xref py py-data docutils literal notranslate"><span class="pre">...</span></code></a>], <a class="reference external" href="https://docs.python.org/3/builtins/stdtypes.html#tuple" title="(in Python v3.15)"><code class="xref py py-class docutils literal notranslate"><span class="pre">tuple</span></code></a>[<a class="reference external" href="https://docs.python.org/3/library/typing.html#typing.Any" title="(in Python v3.15)"><code class="xref py py-data docutils literal notranslate"><span class="pre">Any</span></code></a>, <a class="reference external" href="https://docs.python.org/3/builtins/constants.html#Ellipsis" title="(in Python v3.15)"><code class="xref py py-data docutils literal notranslate"><span class="pre">...</span></code></a>]]</span></p>
+</dd>
+<dt class="field-odd">Returns<span class="colon">:</span></dt>
+<dd class="field-odd"><p><code class="docutils literal notranslate"><span class="pre">(address,</span> <span class="pre">port)</span></code> of the source, then of the destination, which is
+how TCP and UDP key a flow. A tracer whose protocol has no ports, as
+<a class="reference internal" href="ip.html#pcapkit.foundation.traceflow.ip.traceflow.IP" title="pcapkit.foundation.traceflow.ip.traceflow.IP"><code class="xref py py-class docutils literal notranslate"><span class="pre">IP</span></code></a>, overrides it.</p>
+</dd>
+</dl>
+<p><a class="reference internal" href="#pcapkit.foundation.traceflow.traceflow.TraceFlow.make_bufid" title="pcapkit.foundation.traceflow.traceflow.TraceFlow.make_bufid"><code class="xref py py-meth docutils literal notranslate"><span class="pre">make_bufid()</span></code></a> keys a flow on them, <a class="reference internal" href="#pcapkit.foundation.traceflow.traceflow.TraceFlow._make_label" title="pcapkit.foundation.traceflow.traceflow.TraceFlow._make_label"><code class="xref py py-meth docutils literal notranslate"><span class="pre">_make_label()</span></code></a> names it after
+them, and <a class="reference internal" href="#pcapkit.foundation.traceflow.traceflow.TraceFlow._append" title="pcapkit.foundation.traceflow.traceflow.TraceFlow._append"><code class="xref py py-meth docutils literal notranslate"><span class="pre">_append()</span></code></a> tells the directions apart by them.</p>
+<div class="versionadded">
+<p><span class="versionmodified added">Added in version 1.10.0.</span></p>
+</div>
+</dd></dl>
+
+<dl class="py method">
+<dt class="sig sig-object py" id="pcapkit.foundation.traceflow.traceflow.TraceFlow._make_label">
+<span class="sig-name descname"><span class="pre">_make_label</span></span><span class="sig-paren">(</span><em class="sig-param"><span class="n"><span class="pre">packet</span></span></em><span class="sig-paren">)</span><a class="headerlink" href="#pcapkit.foundation.traceflow.traceflow.TraceFlow._make_label" title="Link to this definition">¶</a></dt>
+<dd><p>Label a new flow after the packet that opens it.</p>
+<dl class="field-list simple">
+<dt class="field-odd">Parameters<span class="colon">:</span></dt>
+<dd class="field-odd"><p><strong>packet</strong> (<span class="sphinx_autodoc_typehints-type"><code class="docutils literal notranslate"><span class="pre">_PT</span></code></span>) – the flow packet opening the flow</p>
+</dd>
+<dt class="field-even">Return type<span class="colon">:</span></dt>
+<dd class="field-even"><p><span class="sphinx_autodoc_typehints-type"><a class="reference external" href="https://docs.python.org/3/builtins/stdtypes.html#str" title="(in Python v3.15)"><code class="xref py py-class docutils literal notranslate"><span class="pre">str</span></code></a></span></p>
+</dd>
+<dt class="field-odd">Returns<span class="colon">:</span></dt>
+<dd class="field-odd"><p>The fields of each endpoint <a class="reference internal" href="#pcapkit.foundation.traceflow.traceflow.TraceFlow._endpoints" title="pcapkit.foundation.traceflow.traceflow.TraceFlow._endpoints"><code class="xref py py-meth docutils literal notranslate"><span class="pre">_endpoints()</span></code></a> reads, joined by <code class="docutils literal notranslate"><span class="pre">_</span></code>,
+source first, then the packet’s timestamp, the three joined by <code class="docutils literal notranslate"><span class="pre">-</span></code>,
+and made unique within the tracer by <a class="reference internal" href="#pcapkit.foundation.traceflow.traceflow.TraceFlow._unique_label" title="pcapkit.foundation.traceflow.traceflow.TraceFlow._unique_label"><code class="xref py py-meth docutils literal notranslate"><span class="pre">_unique_label()</span></code></a>. On an IPv6
+flow every <code class="docutils literal notranslate"><span class="pre">:</span></code> is replaced by <code class="docutils literal notranslate"><span class="pre">.</span></code>, since a Windows file name cannot
+carry one, where it separates the drive letter.</p>
+</dd>
+</dl>
+<p>So the label names the initiator first, and the reverse half of a
+bidirectional conversation joins the flow rather than minting a label of
+its own.</p>
+<div class="versionadded">
+<p><span class="versionmodified added">Added in version 1.10.0.</span></p>
+</div>
+</dd></dl>
+
+<dl class="py method">
+<dt class="sig sig-object py" id="pcapkit.foundation.traceflow.traceflow.TraceFlow._unique_label">
+<span class="sig-name descname"><span class="pre">_unique_label</span></span><span class="sig-paren">(</span><em class="sig-param"><span class="n"><span class="pre">label</span></span></em><span class="sig-paren">)</span><a class="headerlink" href="#pcapkit.foundation.traceflow.traceflow.TraceFlow._unique_label" title="Link to this definition">¶</a></dt>
+<dd><p>Make a new flow’s label unique within this tracer.</p>
+<dl class="field-list simple">
+<dt class="field-odd">Parameters<span class="colon">:</span></dt>
+<dd class="field-odd"><p><strong>label</strong> (<span class="sphinx_autodoc_typehints-type"><a class="reference external" href="https://docs.python.org/3/builtins/stdtypes.html#str" title="(in Python v3.15)"><code class="xref py py-class docutils literal notranslate"><span class="pre">str</span></code></a></span>) – the label built from the packet that opens the flow</p>
+</dd>
+<dt class="field-even">Return type<span class="colon">:</span></dt>
+<dd class="field-even"><p><span class="sphinx_autodoc_typehints-type"><a class="reference external" href="https://docs.python.org/3/builtins/stdtypes.html#str" title="(in Python v3.15)"><code class="xref py py-class docutils literal notranslate"><span class="pre">str</span></code></a></span></p>
+</dd>
+<dt class="field-odd">Returns<span class="colon">:</span></dt>
+<dd class="field-odd"><p><code class="docutils literal notranslate"><span class="pre">label</span></code> itself if no earlier flow carries it; otherwise <code class="docutils literal notranslate"><span class="pre">label</span></code>
+suffixed with the first of <code class="docutils literal notranslate"><span class="pre">-1</span></code>, <code class="docutils literal notranslate"><span class="pre">-2</span></code>, … that is still unused.</p>
+</dd>
+</dl>
+<p>The label names the flow’s output file, which is opened – and so
+truncated – when the flow starts. Two flows with one label would
+therefore share one file, and the later would erase the earlier: the
+same endpoints opening a second flow at the same capture timestamp, as a
+flow superseded or timed out on its endpoints’ next packet can. A label
+that does not collide is returned unchanged.</p>
+<div class="versionchanged">
+<p><span class="versionmodified changed">Changed in version 1.10.0: </span>Defined here for every flow tracer, where
+<a class="reference internal" href="tcp.html#pcapkit.foundation.traceflow.tcp.traceflow.TCP" title="pcapkit.foundation.traceflow.tcp.traceflow.TCP"><code class="xref py py-class docutils literal notranslate"><span class="pre">TCP</span></code></a> defined it
+(<a class="extlink-issue reference external" href="https://github.com/JarryShaw/PyPCAPKit/issues/2956">#2956</a>).</p>
+</div>
+</dd></dl>
+
+<dl class="py method">
+<dt class="sig sig-object py" id="pcapkit.foundation.traceflow.traceflow.TraceFlow._make_fpout">
+<span class="sig-name descname"><span class="pre">_make_fpout</span></span><span class="sig-paren">(</span><em class="sig-param"><span class="n"><span class="pre">label</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">protocol</span></span></em><span class="sig-paren">)</span><a class="headerlink" href="#pcapkit.foundation.traceflow.traceflow.TraceFlow._make_fpout" title="Link to this definition">¶</a></dt>
+<dd><p>Make the dumper a new flow writes its output file through.</p>
+<dl class="field-list simple">
+<dt class="field-odd">Parameters<span class="colon">:</span></dt>
+<dd class="field-odd"><ul class="simple">
+<li><p><strong>label</strong> (<span class="sphinx_autodoc_typehints-type"><a class="reference external" href="https://docs.python.org/3/builtins/stdtypes.html#str" title="(in Python v3.15)"><code class="xref py py-class docutils literal notranslate"><span class="pre">str</span></code></a></span>) – the flow’s label, which names the file</p></li>
+<li><p><strong>protocol</strong> (<span class="sphinx_autodoc_typehints-type"><a class="reference external" href="https://docs.python.org/3/library/typing.html#typing.Any" title="(in Python v3.15)"><code class="xref py py-data docutils literal notranslate"><span class="pre">Any</span></code></a></span>) – data link type of the frames the file holds</p></li>
+</ul>
+</dd>
+<dt class="field-even">Return type<span class="colon">:</span></dt>
+<dd class="field-even"><p><span class="sphinx_autodoc_typehints-type"><a class="reference external" href="https://dictdumper.jarryshaw.me/en/latest/dictdumper.dumper.html#dictdumper.dumper.Dumper" title="(in DictDumper)"><code class="xref py py-class docutils literal notranslate"><span class="pre">dictdumper.dumper.Dumper</span></code></a></span></p>
+</dd>
+<dt class="field-odd">Returns<span class="colon">:</span></dt>
+<dd class="field-odd"><p>A dumper of the tracer’s output format, writing the file
+<a class="reference internal" href="#pcapkit.foundation.traceflow.traceflow.TraceFlow._output_path" title="pcapkit.foundation.traceflow.traceflow.TraceFlow._output_path"><code class="xref py py-meth docutils literal notranslate"><span class="pre">_output_path()</span></code></a> reports, or no file when the format writes none.</p>
+</dd>
+</dl>
+<div class="versionadded">
+<p><span class="versionmodified added">Added in version 1.10.0.</span></p>
+</div>
+</dd></dl>
+
+<dl class="py method">
+<dt class="sig sig-object py" id="pcapkit.foundation.traceflow.traceflow.TraceFlow._output_path">
+<span class="sig-name descname"><span class="pre">_output_path</span></span><span class="sig-paren">(</span><em class="sig-param"><span class="n"><span class="pre">label</span></span></em><span class="sig-paren">)</span><a class="headerlink" href="#pcapkit.foundation.traceflow.traceflow.TraceFlow._output_path" title="Link to this definition">¶</a></dt>
+<dd><p>Path of a flow’s output file, as an index entry reports it.</p>
+<dl class="field-list simple">
+<dt class="field-odd">Parameters<span class="colon">:</span></dt>
+<dd class="field-odd"><p><strong>label</strong> (<span class="sphinx_autodoc_typehints-type"><a class="reference external" href="https://docs.python.org/3/builtins/stdtypes.html#str" title="(in Python v3.15)"><code class="xref py py-class docutils literal notranslate"><span class="pre">str</span></code></a></span>) – the flow’s label</p>
+</dd>
+<dt class="field-even">Return type<span class="colon">:</span></dt>
+<dd class="field-even"><p><span class="sphinx_autodoc_typehints-type"><a class="reference external" href="https://docs.python.org/3/builtins/stdtypes.html#str" title="(in Python v3.15)"><code class="xref py py-class docutils literal notranslate"><span class="pre">str</span></code></a> | <span class="highlight sphinx_autodoc_typehints-value"><a class="reference external" href="https://docs.python.org/3/builtins/constants.html#None" title="(in Python v3.15)"><code class="xref py py-obj docutils literal notranslate"><span class="kc"><span class="pre">None</span></span></code></a></span></span></p>
+</dd>
+<dt class="field-odd">Returns<span class="colon">:</span></dt>
+<dd class="field-odd"><p>The file <a class="reference internal" href="#pcapkit.foundation.traceflow.traceflow.TraceFlow.trace" title="pcapkit.foundation.traceflow.traceflow.TraceFlow.trace"><code class="xref py py-meth docutils literal notranslate"><span class="pre">trace()</span></code></a> writes the flow to, or <a class="reference external" href="https://docs.python.org/3/builtins/constants.html#None" title="(in Python v3.15)"><code class="xref py py-data docutils literal notranslate"><span class="pre">None</span></code></a> when the
+output format writes no file at all. An <em>empty</em> extension still
+writes one, named after the label alone.</p>
+</dd>
+</dl>
+<p><a class="reference internal" href="#pcapkit.foundation.traceflow.traceflow.TraceFlow.submit" title="pcapkit.foundation.traceflow.traceflow.TraceFlow.submit"><code class="xref py py-meth docutils literal notranslate"><span class="pre">submit()</span></code></a> and <a class="reference internal" href="#pcapkit.foundation.traceflow.traceflow.TraceFlow._finalise" title="pcapkit.foundation.traceflow.traceflow.TraceFlow._finalise"><code class="xref py py-meth docutils literal notranslate"><span class="pre">_finalise()</span></code></a> both report through this, so an
+open flow and a finalised one name the same file (<a class="extlink-issue reference external" href="https://github.com/JarryShaw/PyPCAPKit/issues/2237">#2237</a>).</p>
+<div class="versionchanged">
+<p><span class="versionmodified changed">Changed in version 1.10.0: </span>Defined here for every flow tracer, where
+<a class="reference internal" href="tcp.html#pcapkit.foundation.traceflow.tcp.traceflow.TCP" title="pcapkit.foundation.traceflow.tcp.traceflow.TCP"><code class="xref py py-class docutils literal notranslate"><span class="pre">TCP</span></code></a> defined it
+(<a class="extlink-issue reference external" href="https://github.com/JarryShaw/PyPCAPKit/issues/2956">#2956</a>).</p>
+</div>
+</dd></dl>
+
+<dl class="py method">
+<dt class="sig sig-object py" id="pcapkit.foundation.traceflow.traceflow.TraceFlow._append">
+<span class="sig-name descname"><span class="pre">_append</span></span><span class="sig-paren">(</span><em class="sig-param"><span class="n"><span class="pre">buffer</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">packet</span></span></em><span class="sig-paren">)</span><a class="headerlink" href="#pcapkit.foundation.traceflow.traceflow.TraceFlow._append" title="Link to this definition">¶</a></dt>
+<dd><p>Record a packet’s frame number in its flow, and in the direction it went.</p>
+<dl class="field-list simple">
+<dt class="field-odd">Parameters<span class="colon">:</span></dt>
+<dd class="field-odd"><ul class="simple">
+<li><p><strong>buffer</strong> (<span class="sphinx_autodoc_typehints-type"><code class="docutils literal notranslate"><span class="pre">_BT</span></code></span>) – the flow’s buffer, holding <code class="docutils literal notranslate"><span class="pre">index</span></code>, <code class="docutils literal notranslate"><span class="pre">origin</span></code>, <code class="docutils literal notranslate"><span class="pre">forward</span></code>
+and <code class="docutils literal notranslate"><span class="pre">reverse</span></code> as each built-in flow tracer’s does</p></li>
+<li><p><strong>packet</strong> (<span class="sphinx_autodoc_typehints-type"><code class="docutils literal notranslate"><span class="pre">_PT</span></code></span>) – a flow packet</p></li>
+</ul>
+</dd>
+</dl>
+<p>The frame joins <code class="docutils literal notranslate"><span class="pre">index</span></code>, which keeps both directions in capture order,
+and <code class="docutils literal notranslate"><span class="pre">forward</span></code> if its source endpoint is the <code class="docutils literal notranslate"><span class="pre">origin</span></code> that opened the
+flow, <code class="docutils literal notranslate"><span class="pre">reverse</span></code> otherwise, so each half stays recoverable on its own.</p>
+<div class="versionadded">
+<p><span class="versionmodified added">Added in version 1.10.0.</span></p>
+</div>
+</dd></dl>
+
+<dl class="py method">
+<dt class="sig sig-object py" id="pcapkit.foundation.traceflow.traceflow.TraceFlow._touch">
+<span class="sig-name descname"><span class="pre">_touch</span></span><span class="sig-paren">(</span><em class="sig-param"><span class="n"><span class="pre">bufid</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">timestamp</span></span></em><span class="sig-paren">)</span><a class="headerlink" href="#pcapkit.foundation.traceflow.traceflow.TraceFlow._touch" title="Link to this definition">¶</a></dt>
+<dd><p>Note when an open flow last saw a packet, for <a class="reference internal" href="#pcapkit.foundation.traceflow.traceflow.TraceFlow.advance" title="pcapkit.foundation.traceflow.traceflow.TraceFlow.advance"><code class="xref py py-meth docutils literal notranslate"><span class="pre">advance()</span></code></a> to time it out.</p>
+<dl class="field-list simple">
+<dt class="field-odd">Parameters<span class="colon">:</span></dt>
+<dd class="field-odd"><ul class="simple">
+<li><p><strong>bufid</strong> (<span class="sphinx_autodoc_typehints-type"><code class="docutils literal notranslate"><span class="pre">_DT</span></code></span>) – buffer identifier of the flow</p></li>
+<li><p><strong>timestamp</strong> (<span class="sphinx_autodoc_typehints-type"><a class="reference external" href="https://docs.python.org/3/builtins/functions.html#float" title="(in Python v3.15)"><code class="xref py py-class docutils literal notranslate"><span class="pre">float</span></code></a></span>) – capture timestamp of the packet</p></li>
+</ul>
+</dd>
+</dl>
+<p>The latest timestamp is kept, so a capture whose timestamps step back
+does not age a flow. Nothing is noted while <a class="reference internal" href="#pcapkit.foundation.traceflow.traceflow.TraceFlow.timeout" title="pcapkit.foundation.traceflow.traceflow.TraceFlow.timeout"><code class="xref py py-attr docutils literal notranslate"><span class="pre">timeout</span></code></a> is infinite.</p>
+<div class="versionadded">
+<p><span class="versionmodified added">Added in version 1.10.0.</span></p>
+</div>
+</dd></dl>
+
+<dl class="py method">
+<dt class="sig sig-object py" id="pcapkit.foundation.traceflow.traceflow.TraceFlow._make_index">
+<span class="sig-name descname"><span class="pre">_make_index</span></span><span class="sig-paren">(</span><em class="sig-param"><span class="n"><span class="pre">buffer</span></span></em><span class="sig-paren">)</span><a class="headerlink" href="#pcapkit.foundation.traceflow.traceflow.TraceFlow._make_index" title="Link to this definition">¶</a></dt>
+<dd><p>Report a flow’s buffer as its index entry.</p>
+<dl class="field-list simple">
+<dt class="field-odd">Parameters<span class="colon">:</span></dt>
+<dd class="field-odd"><p><strong>buffer</strong> (<span class="sphinx_autodoc_typehints-type"><code class="docutils literal notranslate"><span class="pre">_BT</span></code></span>) – a flow buffer</p>
+</dd>
+<dt class="field-even">Return type<span class="colon">:</span></dt>
+<dd class="field-even"><p><span class="sphinx_autodoc_typehints-type"><code class="docutils literal notranslate"><span class="pre">_IT</span></code></span></p>
+</dd>
+<dt class="field-odd">Returns<span class="colon">:</span></dt>
+<dd class="field-odd"><p>The flow’s index entry.</p>
+</dd>
+<dt class="field-even">Raises<span class="colon">:</span></dt>
+<dd class="field-even"><p><a class="reference external" href="https://docs.python.org/3/builtins/exceptions.html#NotImplementedError" title="(in Python v3.15)"><strong>NotImplementedError</strong></a> – Unless the flow tracer overrides it, as each
+    built-in does; only <a class="reference internal" href="#pcapkit.foundation.traceflow.traceflow.TraceFlow._finalise" title="pcapkit.foundation.traceflow.traceflow.TraceFlow._finalise"><code class="xref py py-meth docutils literal notranslate"><span class="pre">_finalise()</span></code></a> and the built-ins’
+    <a class="reference internal" href="#pcapkit.foundation.traceflow.traceflow.TraceFlow.submit" title="pcapkit.foundation.traceflow.traceflow.TraceFlow.submit"><code class="xref py py-meth docutils literal notranslate"><span class="pre">submit()</span></code></a> call it.</p>
+</dd>
+</dl>
+<div class="versionadded">
+<p><span class="versionmodified added">Added in version 1.10.0.</span></p>
+</div>
+</dd></dl>
+
+<dl class="py method">
+<dt class="sig sig-object py" id="pcapkit.foundation.traceflow.traceflow.TraceFlow._finalise">
+<span class="sig-name descname"><span class="pre">_finalise</span></span><span class="sig-paren">(</span><em class="sig-param"><span class="n"><span class="pre">bufid</span></span></em><span class="sig-paren">)</span><a class="headerlink" href="#pcapkit.foundation.traceflow.traceflow.TraceFlow._finalise" title="Link to this definition">¶</a></dt>
+<dd><p>Finalise a flow: report it, and stop tracing into it.</p>
+<dl class="field-list simple">
+<dt class="field-odd">Parameters<span class="colon">:</span></dt>
+<dd class="field-odd"><p><strong>bufid</strong> (<span class="sphinx_autodoc_typehints-type"><code class="docutils literal notranslate"><span class="pre">_DT</span></code></span>) – buffer identifier of the flow to finalise</p>
+</dd>
+<dt class="field-even">Return type<span class="colon">:</span></dt>
+<dd class="field-even"><p><span class="sphinx_autodoc_typehints-type"><code class="docutils literal notranslate"><span class="pre">_IT</span></code></span></p>
+</dd>
+<dt class="field-odd">Returns<span class="colon">:</span></dt>
+<dd class="field-odd"><p>The flow’s index entry, from <a class="reference internal" href="#pcapkit.foundation.traceflow.traceflow.TraceFlow._make_index" title="pcapkit.foundation.traceflow.traceflow.TraceFlow._make_index"><code class="xref py py-meth docutils literal notranslate"><span class="pre">_make_index()</span></code></a>.</p>
+</dd>
+</dl>
+<p>Called once per flow, from where its tracer ends it: <a class="reference internal" href="#pcapkit.foundation.traceflow.traceflow.TraceFlow.finish" title="pcapkit.foundation.traceflow.traceflow.TraceFlow.finish"><code class="xref py py-meth docutils literal notranslate"><span class="pre">finish()</span></code></a> at
+the end of the capture, <a class="reference internal" href="#pcapkit.foundation.traceflow.traceflow.TraceFlow.advance" title="pcapkit.foundation.traceflow.traceflow.TraceFlow.advance"><code class="xref py py-meth docutils literal notranslate"><span class="pre">advance()</span></code></a> once it is idle, or a rule of
+the tracer’s own, such as a TCP connection’s reuse.</p>
+<p>The flow’s file is closed and its entry stored before the callbacks run,
+so a callback that raises propagates and leaves the flow in the index.
+One raising an <a class="reference external" href="https://docs.python.org/3/builtins/exceptions.html#Exception" title="(in Python v3.15)"><code class="xref py py-exc docutils literal notranslate"><span class="pre">Exception</span></code></a> does not stop the callbacks after it: the
+first such error is re-raised once all have run, and a later one logged,
+by <a class="reference internal" href="../../utilities/callbacks.html#pcapkit.utilities.callbacks.run_callbacks" title="pcapkit.utilities.callbacks.run_callbacks"><code class="xref py py-func docutils literal notranslate"><span class="pre">run_callbacks()</span></code></a>, to the logger of
+the module the tracer is defined in.</p>
+<div class="versionchanged">
+<p><span class="versionmodified changed">Changed in version 1.10.0: </span>Defined here for every flow tracer, where
+<a class="reference internal" href="tcp.html#pcapkit.foundation.traceflow.tcp.traceflow.TCP" title="pcapkit.foundation.traceflow.tcp.traceflow.TCP"><code class="xref py py-class docutils literal notranslate"><span class="pre">TCP</span></code></a> defined it
+(<a class="extlink-issue reference external" href="https://github.com/JarryShaw/PyPCAPKit/issues/2956">#2956</a>).</p>
+</div>
+</dd></dl>
+
 </dd></dl>
 
 <section id="internal-definitions">
 <h2>Internal Definitions<a class="headerlink" href="#internal-definitions" title="Link to this heading">¶</a></h2>
 <dl class="py class">
 <dt class="sig sig-object py" id="pcapkit.foundation.traceflow.traceflow.TraceFlowBase">
-<span class="property"><span class="k"><span class="pre">class</span></span><span class="w"> </span></span><span class="sig-prename descclassname"><span class="pre">pcapkit.foundation.traceflow.traceflow.</span></span><span class="sig-name descname"><span class="pre">TraceFlowBase</span></span><span class="sig-paren">[</span><em class="sig-param"><span class="n"><span class="pre">_DT</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">_BT</span></span><span class="p"><span class="pre">:</span></span><span class="w"> </span><span class="n"><a class="reference internal" href="../../corekit/infoclass.html#pcapkit.corekit.infoclass.Info" title="pcapkit.corekit.infoclass.Info"><span class="pre">Info</span></a></span></em>, <em class="sig-param"><span class="n"><span class="pre">_IT</span></span><span class="p"><span class="pre">:</span></span><span class="w"> </span><span class="n"><a class="reference internal" href="../../corekit/infoclass.html#pcapkit.corekit.infoclass.Info" title="pcapkit.corekit.infoclass.Info"><span class="pre">Info</span></a></span></em>, <em class="sig-param"><span class="n"><span class="pre">_PT</span></span><span class="p"><span class="pre">:</span></span><span class="w"> </span><span class="n"><a class="reference internal" href="../../corekit/infoclass.html#pcapkit.corekit.infoclass.Info" title="pcapkit.corekit.infoclass.Info"><span class="pre">Info</span></a></span></em><span class="sig-paren">]</span><span class="sig-paren">(</span><em class="sig-param"><span class="keyword-only-separator o"><abbr title="Keyword-only parameters separator (PEP 3102)"><span class="pre">*</span></abbr></span></em>, <em class="sig-param"><span class="n"><span class="pre">fout</span></span><span class="o"><span class="pre">=</span></span><span class="default_value"><span class="pre">'./tmp'</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">format</span></span><span class="o"><span class="pre">=</span></span><span class="default_value"><span class="pre">'pcap'</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">byteorder</span></span><span class="o"><span class="pre">=</span></span><span class="default_value"><span class="pre">sys.byteorder</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">nanosecond</span></span><span class="o"><span class="pre">=</span></span><span class="default_value"><span class="pre">False</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">bidirectional</span></span><span class="o"><span class="pre">=</span></span><span class="default_value"><span class="pre">True</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">analyze</span></span><span class="o"><span class="pre">=</span></span><span class="default_value"><span class="pre">False</span></span></em><span class="sig-paren">)</span><a class="reference internal" href="../../../_modules/pcapkit/foundation/traceflow/traceflow.html#TraceFlowBase"><span class="viewcode-link"><span class="pre">[source]</span></span></a><a class="headerlink" href="#pcapkit.foundation.traceflow.traceflow.TraceFlowBase" title="Link to this definition">¶</a></dt>
+<span class="property"><span class="k"><span class="pre">class</span></span><span class="w"> </span></span><span class="sig-prename descclassname"><span class="pre">pcapkit.foundation.traceflow.traceflow.</span></span><span class="sig-name descname"><span class="pre">TraceFlowBase</span></span><span class="sig-paren">[</span><em class="sig-param"><span class="n"><span class="pre">_DT</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">_BT</span></span><span class="p"><span class="pre">:</span></span><span class="w"> </span><span class="n"><a class="reference internal" href="../../corekit/infoclass.html#pcapkit.corekit.infoclass.Info" title="pcapkit.corekit.infoclass.Info"><span class="pre">Info</span></a></span></em>, <em class="sig-param"><span class="n"><span class="pre">_IT</span></span><span class="p"><span class="pre">:</span></span><span class="w"> </span><span class="n"><a class="reference internal" href="../../corekit/infoclass.html#pcapkit.corekit.infoclass.Info" title="pcapkit.corekit.infoclass.Info"><span class="pre">Info</span></a></span></em>, <em class="sig-param"><span class="n"><span class="pre">_PT</span></span><span class="p"><span class="pre">:</span></span><span class="w"> </span><span class="n"><a class="reference internal" href="../../corekit/infoclass.html#pcapkit.corekit.infoclass.Info" title="pcapkit.corekit.infoclass.Info"><span class="pre">Info</span></a></span></em><span class="sig-paren">]</span><span class="sig-paren">(</span><em class="sig-param"><span class="keyword-only-separator o"><abbr title="Keyword-only parameters separator (PEP 3102)"><span class="pre">*</span></abbr></span></em>, <em class="sig-param"><span class="n"><span class="pre">fout</span></span><span class="o"><span class="pre">=</span></span><span class="default_value"><span class="pre">'./tmp'</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">format</span></span><span class="o"><span class="pre">=</span></span><span class="default_value"><span class="pre">'pcap'</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">byteorder</span></span><span class="o"><span class="pre">=</span></span><span class="default_value"><span class="pre">sys.byteorder</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">nanosecond</span></span><span class="o"><span class="pre">=</span></span><span class="default_value"><span class="pre">False</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">bidirectional</span></span><span class="o"><span class="pre">=</span></span><span class="default_value"><span class="pre">True</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">analyze</span></span><span class="o"><span class="pre">=</span></span><span class="default_value"><span class="pre">False</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">timeout</span></span><span class="o"><span class="pre">=</span></span><span class="default_value"><span class="pre">None</span></span></em><span class="sig-paren">)</span><a class="reference internal" href="../../../_modules/pcapkit/foundation/traceflow/traceflow.html#TraceFlowBase"><span class="viewcode-link"><span class="pre">[source]</span></span></a><a class="headerlink" href="#pcapkit.foundation.traceflow.traceflow.TraceFlowBase" title="Link to this definition">¶</a></dt>
 <dd><p>Bases: <a class="reference external" href="https://docs.python.org/3/library/typing.html#typing.Generic" title="(in Python v3.15)"><code class="xref py py-class docutils literal notranslate"><span class="pre">Generic</span></code></a>[<a class="reference internal" href="#pcapkit.foundation.traceflow.traceflow._DT" title="pcapkit.foundation.traceflow.traceflow._DT"><code class="xref py py-obj docutils literal notranslate"><span class="pre">_DT</span></code></a>, <a class="reference internal" href="#pcapkit.foundation.traceflow.traceflow._BT" title="pcapkit.foundation.traceflow.traceflow._BT"><code class="xref py py-obj docutils literal notranslate"><span class="pre">_BT</span></code></a>, <a class="reference internal" href="#pcapkit.foundation.traceflow.traceflow._IT" title="pcapkit.foundation.traceflow.traceflow._IT"><code class="xref py py-obj docutils literal notranslate"><span class="pre">_IT</span></code></a>, <a class="reference internal" href="#pcapkit.foundation.traceflow.traceflow._PT" title="pcapkit.foundation.traceflow.traceflow._PT"><code class="xref py py-obj docutils literal notranslate"><span class="pre">_PT</span></code></a>]</p>
 <p>Base flow tracing class.</p>
 <dl class="field-list simple">
@@ -1192,6 +1558,8 @@ its flow’s next frame.</p>
 <li><p><strong>nanosecond</strong> (<span class="sphinx_autodoc_typehints-type"><a class="reference external" href="https://docs.python.org/3/builtins/functions.html#bool" title="(in Python v3.15)"><code class="xref py py-class docutils literal notranslate"><span class="pre">bool</span></code></a></span>) – output nanosecond-resolution file flag</p></li>
 <li><p><strong>bidirectional</strong> (<span class="sphinx_autodoc_typehints-type"><a class="reference external" href="https://docs.python.org/3/builtins/functions.html#bool" title="(in Python v3.15)"><code class="xref py py-class docutils literal notranslate"><span class="pre">bool</span></code></a></span>) – trace both halves of a conversation as one flow</p></li>
 <li><p><strong>analyze</strong> (<span class="sphinx_autodoc_typehints-type"><a class="reference external" href="https://docs.python.org/3/builtins/functions.html#bool" title="(in Python v3.15)"><code class="xref py py-class docutils literal notranslate"><span class="pre">bool</span></code></a></span>) – reassemble each flow’s application layer</p></li>
+<li><p><strong>timeout</strong> (<span class="sphinx_autodoc_typehints-type"><a class="reference external" href="https://docs.python.org/3/builtins/functions.html#float" title="(in Python v3.15)"><code class="xref py py-class docutils literal notranslate"><span class="pre">float</span></code></a> | <span class="highlight sphinx_autodoc_typehints-value"><a class="reference external" href="https://docs.python.org/3/builtins/constants.html#None" title="(in Python v3.15)"><code class="xref py py-obj docutils literal notranslate"><span class="kc"><span class="pre">None</span></span></code></a></span></span>) – idle timeout in seconds, on the capture’s clock; <a class="reference external" href="https://docs.python.org/3/builtins/constants.html#None" title="(in Python v3.15)"><code class="xref py py-data docutils literal notranslate"><span class="pre">None</span></code></a>
+keeps every flow until <code class="xref py py-meth docutils literal notranslate"><span class="pre">finish()</span></code></p></li>
 </ul>
 </dd>
 </dl>
@@ -1311,7 +1679,7 @@ its flow’s next frame.</p>
       
     </aside>
   </div>
-</div><script src="../../../_static/documentation_options.js?v=95d4f781"></script>
+</div><script src="../../../_static/documentation_options.js?v=8324f129"></script>
     <script src="../../../_static/doctools.js?v=fd6eb6e6"></script>
     <script src="../../../_static/sphinx_highlight.js?v=6ffebe34"></script>
     <script src="../../../_static/scripts/furo.js?v=46bd48cc"></script>

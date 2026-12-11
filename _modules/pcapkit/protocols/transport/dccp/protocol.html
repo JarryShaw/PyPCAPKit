@@ -195,11 +195,11 @@
   <span class="sidebar-brand-text">PyPCAPKit</span>
   
 </a><nav class="sidebar-versions" aria-label="Documentation versions">
-  <p>Version <strong>1.9.1.post1 (stable)</strong></p>
+  <p>Version <strong>1.10.0 (stable)</strong></p>
   <ul>
     <li><span aria-current="page">stable</span></li>
     <li><a href="https://pypcapkit.jarryshaw.me/en/latest/_modules/pcapkit/protocols/transport/dccp/protocol.html">latest (develop)</a></li>
-    <li><a href="https://pypcapkit.jarryshaw.me/en/v1.9.1.post1/_modules/pcapkit/protocols/transport/dccp/protocol.html">v1.9.1.post1</a></li>
+    <li><a href="https://pypcapkit.jarryshaw.me/en/v1.10.0/_modules/pcapkit/protocols/transport/dccp/protocol.html">v1.10.0</a></li>
     <li><a href="../../../../../changelog.html">all releases</a></li>
   </ul>
   <p class="sidebar-versions-note">latest and each release are on Read the Docs</p>
@@ -251,6 +251,8 @@
 <li class="toctree-l3 has-children"><a class="reference internal" href="../../../../../pcapkit/foundation/traceflow/index.html">Flow Tracing</a><input aria-label="Toggle navigation of Flow Tracing" class="toctree-checkbox" id="toctree-checkbox-8" name="toctree-checkbox-8" role="switch" type="checkbox"/><label for="toctree-checkbox-8"><span class="icon"><svg><use href="#svg-arrow-right"></use></svg></span></label><ul>
 <li class="toctree-l4"><a class="reference internal" href="../../../../../pcapkit/foundation/traceflow/traceflow.html">Flow Tracing Base Class</a></li>
 <li class="toctree-l4"><a class="reference internal" href="../../../../../pcapkit/foundation/traceflow/tcp.html">Follow TCP Stream</a></li>
+<li class="toctree-l4"><a class="reference internal" href="../../../../../pcapkit/foundation/traceflow/udp.html">Follow UDP Streams</a></li>
+<li class="toctree-l4"><a class="reference internal" href="../../../../../pcapkit/foundation/traceflow/ip.html">Follow IP Conversations</a></li>
 </ul>
 </li>
 <li class="toctree-l3"><a class="reference internal" href="../../../../../pcapkit/foundation/registry.html">Registry Management</a></li>
@@ -319,6 +321,9 @@
 </li>
 <li class="toctree-l3 has-children"><a class="reference internal" href="../../../../../pcapkit/protocols/application/index.html">Application Layer</a><input aria-label="Toggle navigation of Application Layer" class="toctree-checkbox" id="toctree-checkbox-13" name="toctree-checkbox-13" role="switch" type="checkbox"/><label for="toctree-checkbox-13"><span class="icon"><svg><use href="#svg-arrow-right"></use></svg></span></label><ul>
 <li class="toctree-l4"><a class="reference internal" href="../../../../../pcapkit/protocols/application/application.html">Application Layer Base Protocol</a></li>
+<li class="toctree-l4"><a class="reference internal" href="../../../../../pcapkit/protocols/application/dhcp.html">DHCP - Dynamic Host Configuration Protocol</a></li>
+<li class="toctree-l4"><a class="reference internal" href="../../../../../pcapkit/protocols/application/bootp.html">BOOTP - Bootstrap Protocol</a></li>
+<li class="toctree-l4"><a class="reference internal" href="../../../../../pcapkit/protocols/application/dhcpv4.html">DHCPv4 - Dynamic Host Configuration Protocol</a></li>
 <li class="toctree-l4"><a class="reference internal" href="../../../../../pcapkit/protocols/application/dns.html">DNS - Domain Name System</a></li>
 <li class="toctree-l4"><a class="reference internal" href="../../../../../pcapkit/protocols/application/http.html">HTTP - Hypertext Transfer Protocol</a></li>
 <li class="toctree-l4"><a class="reference internal" href="../../../../../pcapkit/protocols/application/httpv1.html">HTTP/1.* - Hypertext Transfer Protocol</a></li>
@@ -330,8 +335,10 @@
 <li class="toctree-l4"><a class="reference internal" href="../../../../../pcapkit/protocols/application/ospfv1.html">OSPFv1 - Open Shortest Path First Version 1</a></li>
 <li class="toctree-l4"><a class="reference internal" href="../../../../../pcapkit/protocols/application/ospfv2.html">OSPFv2 - Open Shortest Path First Version 2</a></li>
 <li class="toctree-l4"><a class="reference internal" href="../../../../../pcapkit/protocols/application/ospfv3.html">OSPFv3 - Open Shortest Path First Version 3</a></li>
+<li class="toctree-l4"><a class="reference internal" href="../../../../../pcapkit/protocols/application/pop3.html">POP3 - Post Office Protocol - Version 3</a></li>
 <li class="toctree-l4"><a class="reference internal" href="../../../../../pcapkit/protocols/application/rarp.html">RARP - Reverse Address Resolution Protocol</a></li>
 <li class="toctree-l4"><a class="reference internal" href="../../../../../pcapkit/protocols/application/drarp.html">DRARP - Dynamic Reverse Address Resolution Protocol</a></li>
+<li class="toctree-l4"><a class="reference internal" href="../../../../../pcapkit/protocols/application/smtp.html">SMTP - Simple Mail Transfer Protocol</a></li>
 <li class="toctree-l4"><a class="reference internal" href="../../../../../pcapkit/protocols/application/ssl.html">SSL - Secure Sockets Layer</a></li>
 <li class="toctree-l4"><a class="reference internal" href="../../../../../pcapkit/protocols/application/sslv2.html">SSLv2 - Secure Sockets Layer Version 2</a></li>
 <li class="toctree-l4"><a class="reference internal" href="../../../../../pcapkit/protocols/application/tls.html">TLS/SSL - Transport Layer Security</a></li>
@@ -361,7 +368,9 @@
 <li class="toctree-l3"><a class="reference internal" href="../../../../../pcapkit/utilities/chardet.html">Character Set Detection</a></li>
 <li class="toctree-l3"><a class="reference internal" href="../../../../../pcapkit/utilities/datetime.html">Timestamp Conversion</a></li>
 <li class="toctree-l3"><a class="reference internal" href="../../../../../pcapkit/utilities/seqnum.html">Sequence Number Arithmetic</a></li>
+<li class="toctree-l3"><a class="reference internal" href="../../../../../pcapkit/utilities/lines.html">Text Protocol Lines</a></li>
 <li class="toctree-l3"><a class="reference internal" href="../../../../../pcapkit/utilities/pickle.html">Pickle Reductions</a></li>
+<li class="toctree-l3"><a class="reference internal" href="../../../../../pcapkit/utilities/conformance.html">Format and Value Rules</a></li>
 <li class="toctree-l3"><a class="reference internal" href="../../../../../pcapkit/utilities/contextvars.html">Shared Context Variables</a></li>
 <li class="toctree-l3"><a class="reference internal" href="../../../../../pcapkit/utilities/importlib.html">Lazy Imports</a></li>
 <li class="toctree-l3"><a class="reference internal" href="../../../../../pcapkit/utilities/inspect.html">Abstract Classes</a></li>
@@ -401,7 +410,9 @@
 <li class="toctree-l3"><a class="reference internal" href="../../../../../pcapkit/corekit/registry.html">Registry Helpers</a></li>
 <li class="toctree-l3 has-children"><a class="reference internal" href="../../../../../pcapkit/corekit/schema/index.html">Schema Helpers</a><input aria-label="Toggle navigation of Schema Helpers" class="toctree-checkbox" id="toctree-checkbox-20" name="toctree-checkbox-20" role="switch" type="checkbox"/><label for="toctree-checkbox-20"><span class="icon"><svg><use href="#svg-arrow-right"></use></svg></span></label><ul>
 <li class="toctree-l4"><a class="reference internal" href="../../../../../pcapkit/corekit/schema/byteorder.html">Byte-Order Helpers</a></li>
+<li class="toctree-l4"><a class="reference internal" href="../../../../../pcapkit/corekit/schema/declared_length.html">Options Read by Their Length</a></li>
 <li class="toctree-l4"><a class="reference internal" href="../../../../../pcapkit/corekit/schema/domain_name.html">Domain Name Codec</a></li>
+<li class="toctree-l4"><a class="reference internal" href="../../../../../pcapkit/corekit/schema/entries.html">Whole List Entries</a></li>
 <li class="toctree-l4"><a class="reference internal" href="../../../../../pcapkit/corekit/schema/ext_len.html">Extension-Header Length</a></li>
 <li class="toctree-l4"><a class="reference internal" href="../../../../../pcapkit/corekit/schema/ipaddress.html">IP Address Conversion</a></li>
 <li class="toctree-l4"><a class="reference internal" href="../../../../../pcapkit/corekit/schema/jumbogram.html">Jumbo Payload Lookup</a></li>
@@ -448,12 +459,15 @@
 <li class="toctree-l3"><a class="reference internal" href="../../../../../pcapkit/const/dccp.html"><code class="xref py py-class docutils literal notranslate"><span class="pre">DCCP</span></code> Constant Enumerations</a></li>
 <li class="toctree-l3"><a class="reference internal" href="../../../../../pcapkit/const/sctp.html"><code class="xref py py-class docutils literal notranslate"><span class="pre">SCTP</span></code> Constant Enumerations</a></li>
 <li class="toctree-l3"><a class="reference internal" href="../../../../../pcapkit/const/tcp.html"><code class="xref py py-class docutils literal notranslate"><span class="pre">TCP</span></code> Constant Enumerations</a></li>
+<li class="toctree-l3"><a class="reference internal" href="../../../../../pcapkit/const/dhcp.html"><code class="xref py py-class docutils literal notranslate"><span class="pre">DHCP</span></code> Constant Enumerations</a></li>
 <li class="toctree-l3"><a class="reference internal" href="../../../../../pcapkit/const/dns.html"><code class="xref py py-class docutils literal notranslate"><span class="pre">DNS</span></code> Constant Enumerations</a></li>
 <li class="toctree-l3"><a class="reference internal" href="../../../../../pcapkit/const/ftp.html"><code class="xref py py-class docutils literal notranslate"><span class="pre">FTP</span></code> Constant Enumerations</a></li>
 <li class="toctree-l3"><a class="reference internal" href="../../../../../pcapkit/const/http.html"><code class="xref py py-class docutils literal notranslate"><span class="pre">HTTP</span></code> Constant Enumerations</a></li>
 <li class="toctree-l3"><a class="reference internal" href="../../../../../pcapkit/const/ngap.html"><code class="xref py py-class docutils literal notranslate"><span class="pre">NGAP</span></code> Constant Enumerations</a></li>
 <li class="toctree-l3"><a class="reference internal" href="../../../../../pcapkit/const/ospf.html"><code class="xref py py-class docutils literal notranslate"><span class="pre">OSPF</span></code> Constant Enumerations</a></li>
 <li class="toctree-l3"><a class="reference internal" href="../../../../../pcapkit/const/ospfv1.html"><code class="xref py py-class docutils literal notranslate"><span class="pre">OSPFv1</span></code> Constant Enumerations</a></li>
+<li class="toctree-l3"><a class="reference internal" href="../../../../../pcapkit/const/pop3.html"><code class="xref py py-class docutils literal notranslate"><span class="pre">POP3</span></code> Constant Enumerations</a></li>
+<li class="toctree-l3"><a class="reference internal" href="../../../../../pcapkit/const/smtp.html"><code class="xref py py-class docutils literal notranslate"><span class="pre">SMTP</span></code> Constant Enumerations</a></li>
 <li class="toctree-l3"><a class="reference internal" href="../../../../../pcapkit/const/sslv2.html"><code class="xref py py-class docutils literal notranslate"><span class="pre">SSLv2</span></code> Constant Enumerations</a></li>
 <li class="toctree-l3"><a class="reference internal" href="../../../../../pcapkit/const/stp.html"><code class="xref py py-class docutils literal notranslate"><span class="pre">STP</span></code> Constant Enumerations</a></li>
 <li class="toctree-l3"><a class="reference internal" href="../../../../../pcapkit/const/tls.html"><code class="xref py py-class docutils literal notranslate"><span class="pre">SSL</span></code> Constant Enumerations</a></li>
@@ -484,12 +498,15 @@
 <li class="toctree-l3"><a class="reference internal" href="../../../../../pcapkit/vendor/dccp.html"><code class="xref py py-class docutils literal notranslate"><span class="pre">DCCP</span></code> Vendor Crawlers</a></li>
 <li class="toctree-l3"><a class="reference internal" href="../../../../../pcapkit/vendor/sctp.html"><code class="xref py py-class docutils literal notranslate"><span class="pre">SCTP</span></code> Vendor Crawlers</a></li>
 <li class="toctree-l3"><a class="reference internal" href="../../../../../pcapkit/vendor/tcp.html"><code class="xref py py-class docutils literal notranslate"><span class="pre">TCP</span></code> Vendor Crawlers</a></li>
+<li class="toctree-l3"><a class="reference internal" href="../../../../../pcapkit/vendor/dhcp.html"><code class="xref py py-class docutils literal notranslate"><span class="pre">DHCP</span></code> Vendor Crawlers</a></li>
 <li class="toctree-l3"><a class="reference internal" href="../../../../../pcapkit/vendor/dns.html"><code class="xref py py-class docutils literal notranslate"><span class="pre">DNS</span></code> Vendor Crawlers</a></li>
 <li class="toctree-l3"><a class="reference internal" href="../../../../../pcapkit/vendor/ftp.html"><code class="xref py py-class docutils literal notranslate"><span class="pre">FTP</span></code> Vendor Crawlers</a></li>
 <li class="toctree-l3"><a class="reference internal" href="../../../../../pcapkit/vendor/http.html"><code class="xref py py-class docutils literal notranslate"><span class="pre">HTTP</span></code> Vendor Crawler</a></li>
 <li class="toctree-l3"><a class="reference internal" href="../../../../../pcapkit/vendor/ngap.html"><code class="xref py py-class docutils literal notranslate"><span class="pre">NGAP</span></code> Vendor Crawlers</a></li>
 <li class="toctree-l3"><a class="reference internal" href="../../../../../pcapkit/vendor/ospf.html"><code class="xref py py-class docutils literal notranslate"><span class="pre">OSPF</span></code> Vendor Crawlers</a></li>
 <li class="toctree-l3"><a class="reference internal" href="../../../../../pcapkit/vendor/ospfv1.html"><code class="xref py py-class docutils literal notranslate"><span class="pre">OSPFv1</span></code> Vendor Crawlers</a></li>
+<li class="toctree-l3"><a class="reference internal" href="../../../../../pcapkit/vendor/pop3.html"><code class="xref py py-class docutils literal notranslate"><span class="pre">POP3</span></code> Vendor Crawlers</a></li>
+<li class="toctree-l3"><a class="reference internal" href="../../../../../pcapkit/vendor/smtp.html"><code class="xref py py-class docutils literal notranslate"><span class="pre">SMTP</span></code> Vendor Crawlers</a></li>
 <li class="toctree-l3"><a class="reference internal" href="../../../../../pcapkit/vendor/sslv2.html"><code class="xref py py-class docutils literal notranslate"><span class="pre">SSLv2</span></code> Vendor Crawlers</a></li>
 <li class="toctree-l3"><a class="reference internal" href="../../../../../pcapkit/vendor/stp.html"><code class="xref py py-class docutils literal notranslate"><span class="pre">STP</span></code> Vendor Crawlers</a></li>
 <li class="toctree-l3"><a class="reference internal" href="../../../../../pcapkit/vendor/tls.html"><code class="xref py py-class docutils literal notranslate"><span class="pre">SSL</span></code> Vendor Crawlers</a></li>
@@ -506,6 +523,7 @@
 <li class="toctree-l1"><a class="reference internal" href="../../../../../demo.html">How to …</a></li>
 <li class="toctree-l1"><a class="reference internal" href="../../../../../glossary.html">Glossary</a></li>
 <li class="toctree-l1 has-children"><a class="reference internal" href="../../../../../changelog.html">Changelog</a><input aria-label="Toggle navigation of Changelog" class="toctree-checkbox" id="toctree-checkbox-25" name="toctree-checkbox-25" role="switch" type="checkbox"/><label for="toctree-checkbox-25"><span class="icon"><svg><use href="#svg-arrow-right"></use></svg></span></label><ul>
+<li class="toctree-l2"><a class="reference internal" href="../../../../../changelog/1.10.0.html">1.10.0 – 2026-12-11</a></li>
 <li class="toctree-l2"><a class="reference internal" href="../../../../../changelog/1.9.1.html">1.9.1 – 2026-11-28</a></li>
 <li class="toctree-l2"><a class="reference internal" href="../../../../../changelog/1.9.0.html">1.9.0 – 2026-11-28</a></li>
 <li class="toctree-l2"><a class="reference internal" href="../../../../../changelog/1.8.1.html">1.8.1 – 2026-11-27</a></li>
@@ -573,6 +591,7 @@
 <li class="toctree-l2"><a class="reference internal" href="../../../../../contributing/conventions/reassembly-integration.html">Reassembly Integration</a></li>
 <li class="toctree-l2"><a class="reference internal" href="../../../../../contributing/conventions/const-vendor-pairing.html">Const-Vendor Pairing</a></li>
 <li class="toctree-l2"><a class="reference internal" href="../../../../../contributing/conventions/public-signatures.html">Public Signatures</a></li>
+<li class="toctree-l2"><a class="reference internal" href="../../../../../contributing/conventions/rfc-conformance.html">RFC Conformance</a></li>
 </ul>
 </li>
 <li class="toctree-l1"><a class="reference internal" href="../../../../../contributing/releasing.html">Release Process</a></li>
@@ -666,8 +685,8 @@
 <span class="kn">from</span><span class="w"> </span><span class="nn">pcapkit.protocols.schema</span><span class="w"> </span><span class="kn">import</span> <span class="n">Schema</span>
 <span class="kn">from</span><span class="w"> </span><span class="nn">pcapkit.protocols.transport.dccp.const</span><span class="w"> </span><span class="kn">import</span> <span class="p">(</span><span class="n">ACK_TYPES</span><span class="p">,</span> <span class="n">DCCP_MAX_HEADER_LEN</span><span class="p">,</span>
                                                     <span class="n">DCCP_MIN_HEADER_LEN</span><span class="p">,</span>
-                                                    <span class="n">DCCP_SINGLE_OCTET_OPTION_MAX</span><span class="p">,</span> <span class="n">RESET_TYPE</span><span class="p">,</span>
-                                                    <span class="n">SERVICE_TYPES</span><span class="p">)</span>
+                                                    <span class="n">DCCP_SINGLE_OCTET_OPTION_MAX</span><span class="p">,</span> <span class="n">OPTION_LENGTHS</span><span class="p">,</span>
+                                                    <span class="n">RESET_TYPE</span><span class="p">,</span> <span class="n">SERVICE_TYPES</span><span class="p">)</span>
 <span class="kn">from</span><span class="w"> </span><span class="nn">pcapkit.protocols.transport.dccp.data</span><span class="w"> </span><span class="kn">import</span> <span class="n">DCCP</span> <span class="k">as</span> <span class="n">Data_DCCP</span>
 <span class="kn">from</span><span class="w"> </span><span class="nn">pcapkit.protocols.transport.dccp.data</span><span class="w"> </span><span class="kn">import</span> <span class="n">AckVector</span> <span class="k">as</span> <span class="n">Data_AckVector</span>
 <span class="kn">from</span><span class="w"> </span><span class="nn">pcapkit.protocols.transport.dccp.data</span><span class="w"> </span><span class="kn">import</span> <span class="n">AckVectorRun</span> <span class="k">as</span> <span class="n">Data_AckVectorRun</span>
@@ -703,6 +722,7 @@
 <span class="kn">from</span><span class="w"> </span><span class="nn">pcapkit.protocols.transport.dccp.schema</span><span class="w"> </span><span class="kn">import</span> <span class="n">header_length</span>
 <span class="kn">from</span><span class="w"> </span><span class="nn">pcapkit.protocols.transport.transport</span><span class="w"> </span><span class="kn">import</span> <span class="n">Transport</span>
 <span class="kn">from</span><span class="w"> </span><span class="nn">pcapkit.utilities</span><span class="w"> </span><span class="kn">import</span> <span class="n">config</span>
+<span class="kn">from</span><span class="w"> </span><span class="nn">pcapkit.utilities.conformance</span><span class="w"> </span><span class="kn">import</span> <span class="n">nonconforming</span>
 <span class="kn">from</span><span class="w"> </span><span class="nn">pcapkit.utilities.exceptions</span><span class="w"> </span><span class="kn">import</span> <span class="n">ProtocolError</span>
 <span class="kn">from</span><span class="w"> </span><span class="nn">pcapkit.utilities.warnings</span><span class="w"> </span><span class="kn">import</span> <span class="n">RegistryWarning</span><span class="p">,</span> <span class="n">warn</span>
 
@@ -1214,10 +1234,24 @@
 <span class="sd">        Returns:</span>
 <span class="sd">            Extracted DCCP options.</span>
 
+<span class="sd">        Raises:</span>
+<span class="sd">            ProtocolError: As :meth:`_check_option_length` does.</span>
+
+<span class="sd">        Warns:</span>
+<span class="sd">            ProtocolWarning: As :meth:`_check_option_length` does.</span>
+
+<span class="sd">        .. versionchanged:: 1.10.0</span>
+
+<span class="sd">           An option whose Length its RFC, :rfc:`4340` or :rfc:`4342`, does not</span>
+<span class="sd">           allow its type is warned of, and refused on a construction, whichever</span>
+<span class="sd">           parser :attr:`__option__` names for it (:issue:`3318`,</span>
+<span class="sd">           :issue:`3335`).</span>
+
 <span class="sd">        """</span>
         <span class="n">options</span> <span class="o">=</span> <span class="n">OrderedMultiDict</span><span class="p">()</span>  <span class="c1"># type: Option</span>
         <span class="k">for</span> <span class="n">schema</span> <span class="ow">in</span> <span class="bp">self</span><span class="o">.</span><span class="n">__header__</span><span class="o">.</span><span class="n">options</span><span class="p">:</span>
             <span class="n">code</span> <span class="o">=</span> <span class="n">schema</span><span class="o">.</span><span class="n">type</span>
+            <span class="bp">self</span><span class="o">.</span><span class="n">_check_option_length</span><span class="p">(</span><span class="n">schema</span><span class="p">)</span>
             <span class="n">name</span> <span class="o">=</span> <span class="bp">self</span><span class="o">.</span><span class="n">_lookup_registry</span><span class="p">(</span><span class="bp">self</span><span class="o">.</span><span class="n">__option__</span><span class="p">,</span> <span class="n">code</span><span class="p">)</span>
 
             <span class="k">if</span> <span class="nb">isinstance</span><span class="p">(</span><span class="n">name</span><span class="p">,</span> <span class="nb">str</span><span class="p">):</span>
@@ -1736,6 +1770,13 @@
 <span class="sd">        Raises:</span>
 <span class="sd">            ProtocolError: If ``data`` is given for a single-octet type.</span>
 
+<span class="sd">        Note:</span>
+<span class="sd">            A Loss Event Rate or Receive Rate of a Length other than ``6``</span>
+<span class="sd">            (:rfc:`4342#section-8`) is not refused here but by</span>
+<span class="sd">            :meth:`_check_option_length`, so</span>
+<span class="sd">            :meth:`~pcapkit.protocols.protocol.Protocol.from_fields` refuses it</span>
+<span class="sd">            and a rebuild of a parse that read one round-trips.</span>
+
 <span class="sd">        """</span>
         <span class="k">if</span> <span class="n">opt</span> <span class="ow">is</span> <span class="ow">not</span> <span class="kc">None</span><span class="p">:</span>
             <span class="n">data</span> <span class="o">=</span> <span class="n">opt</span><span class="o">.</span><span class="n">data</span>
@@ -1940,8 +1981,7 @@
 
 <span class="sd">        Args:</span>
 <span class="sd">            code: option type</span>
-<span class="sd">            opt: option data, whose length is kept, even past the 8 octets</span>
-<span class="sd">                :rfc:`4340#section-7.7` allows</span>
+<span class="sd">            opt: option data, whose length is kept</span>
 <span class="sd">            count: count of consecutive non-data packets, written in as few</span>
 <span class="sd">                octets as hold it</span>
 <span class="sd">            **kwargs: arbitrary keyword arguments</span>
@@ -1952,6 +1992,12 @@
 <span class="sd">        Raises:</span>
 <span class="sd">            ProtocolError: If ``count`` is not an unsigned integer that fits six</span>
 <span class="sd">                octets.</span>
+
+<span class="sd">        Note:</span>
+<span class="sd">            A Length :rfc:`4340#section-7.7` does not allow is not refused here</span>
+<span class="sd">            but by :meth:`_check_option_length`, so</span>
+<span class="sd">            :meth:`~pcapkit.protocols.protocol.Protocol.from_fields` refuses it</span>
+<span class="sd">            and a rebuild of a parse that read one round-trips.</span>
 
 <span class="sd">        """</span>
         <span class="k">if</span> <span class="n">opt</span> <span class="ow">is</span> <span class="ow">not</span> <span class="kc">None</span><span class="p">:</span>
@@ -2067,7 +2113,7 @@
 
 <span class="sd">        Args:</span>
 <span class="sd">            code: option type</span>
-<span class="sd">            opt: option data</span>
+<span class="sd">            opt: option data, whose length is kept</span>
 <span class="sd">            timestamp: timestamp, in units of 10 microseconds</span>
 <span class="sd">            **kwargs: arbitrary keyword arguments</span>
 
@@ -2076,6 +2122,12 @@
 
 <span class="sd">        Raises:</span>
 <span class="sd">            ProtocolError: If ``timestamp`` does not fit four octets.</span>
+
+<span class="sd">        Note:</span>
+<span class="sd">            A Length other than ``6`` (:rfc:`4340#section-13.1`) is not refused</span>
+<span class="sd">            here but by :meth:`_check_option_length`, so</span>
+<span class="sd">            :meth:`~pcapkit.protocols.protocol.Protocol.from_fields` refuses it</span>
+<span class="sd">            and a rebuild of a parse that read one round-trips.</span>
 
 <span class="sd">        """</span>
         <span class="k">if</span> <span class="n">opt</span> <span class="ow">is</span> <span class="ow">not</span> <span class="kc">None</span><span class="p">:</span>
@@ -2100,7 +2152,7 @@
 
 <span class="sd">        Args:</span>
 <span class="sd">            code: option type</span>
-<span class="sd">            opt: option data</span>
+<span class="sd">            opt: option data, whose length is kept</span>
 <span class="sd">            timestamp: timestamp echoed</span>
 <span class="sd">            elapsed: elapsed time, in hundredths of milliseconds, in two</span>
 <span class="sd">                octets if it fits and four otherwise; none if :data:`None`</span>
@@ -2112,6 +2164,13 @@
 <span class="sd">        Raises:</span>
 <span class="sd">            ProtocolError: If ``timestamp`` or ``elapsed`` does not fit four</span>
 <span class="sd">                octets.</span>
+
+<span class="sd">        Note:</span>
+<span class="sd">            A Length other than ``6``, ``8`` or ``10``</span>
+<span class="sd">            (:rfc:`4340#section-13.3`) is not refused here but by</span>
+<span class="sd">            :meth:`_check_option_length`, so</span>
+<span class="sd">            :meth:`~pcapkit.protocols.protocol.Protocol.from_fields` refuses it</span>
+<span class="sd">            and a rebuild of a parse that read one round-trips.</span>
 
 <span class="sd">        """</span>
         <span class="k">if</span> <span class="n">opt</span> <span class="ow">is</span> <span class="ow">not</span> <span class="kc">None</span><span class="p">:</span>
@@ -2141,7 +2200,7 @@
 
 <span class="sd">        Args:</span>
 <span class="sd">            code: option type</span>
-<span class="sd">            opt: option data</span>
+<span class="sd">            opt: option data, whose length is kept</span>
 <span class="sd">            elapsed: elapsed time, in hundredths of milliseconds, in two</span>
 <span class="sd">                octets if it fits and four otherwise</span>
 <span class="sd">            **kwargs: arbitrary keyword arguments</span>
@@ -2151,6 +2210,12 @@
 
 <span class="sd">        Raises:</span>
 <span class="sd">            ProtocolError: If ``elapsed`` does not fit four octets.</span>
+
+<span class="sd">        Note:</span>
+<span class="sd">            A Length other than ``4`` or ``6`` (:rfc:`4340#section-13.2`) is not</span>
+<span class="sd">            refused here but by :meth:`_check_option_length`, so</span>
+<span class="sd">            :meth:`~pcapkit.protocols.protocol.Protocol.from_fields` refuses it</span>
+<span class="sd">            and a rebuild of a parse that read one round-trips.</span>
 
 <span class="sd">        """</span>
         <span class="k">if</span> <span class="n">opt</span> <span class="ow">is</span> <span class="ow">not</span> <span class="kc">None</span><span class="p">:</span>
@@ -2181,6 +2246,13 @@
 
 <span class="sd">        Returns:</span>
 <span class="sd">            Constructed option schema.</span>
+
+<span class="sd">        Note:</span>
+<span class="sd">            A ``checksum`` other than four octets, a Length other than ``6``</span>
+<span class="sd">            (:rfc:`4340#section-9.3`), is not refused here but by</span>
+<span class="sd">            :meth:`_check_option_length`, so</span>
+<span class="sd">            :meth:`~pcapkit.protocols.protocol.Protocol.from_fields` refuses it</span>
+<span class="sd">            and a rebuild of a parse that read one round-trips.</span>
 
 <span class="sd">        """</span>
         <span class="k">if</span> <span class="n">opt</span> <span class="ow">is</span> <span class="ow">not</span> <span class="kc">None</span><span class="p">:</span>
@@ -2262,7 +2334,52 @@
 <span class="sd">        """</span>
         <span class="k">if</span> <span class="n">length</span> <span class="o">&gt;</span> <span class="mh">0xFF</span><span class="p">:</span>
             <span class="k">raise</span> <span class="n">ProtocolError</span><span class="p">(</span><span class="sa">f</span><span class="s1">'</span><span class="si">{</span><span class="bp">self</span><span class="o">.</span><span class="n">alias</span><span class="si">}</span><span class="s1">: [Opt </span><span class="si">{</span><span class="n">code</span><span class="si">}</span><span class="s1">] option length </span><span class="si">{</span><span class="n">length</span><span class="si">}</span><span class="s1"> exceeds 255'</span><span class="p">)</span>
-        <span class="k">return</span> <span class="n">length</span></div>
+        <span class="k">return</span> <span class="n">length</span>
+
+<div class="viewcode-block" id="DCCP._check_option_length">
+<a class="viewcode-back" href="../../../../../pcapkit/protocols/transport/dccp.html#pcapkit.protocols.transport.dccp.protocol.DCCP._check_option_length">[docs]</a>
+    <span class="k">def</span><span class="w"> </span><span class="nf">_check_option_length</span><span class="p">(</span><span class="bp">self</span><span class="p">,</span> <span class="n">schema</span><span class="p">:</span> <span class="s1">'Schema_Option'</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="s1">'None'</span><span class="p">:</span>
+<span class="w">        </span><span class="sd">"""Report an option whose Length its RFC does not allow its type.</span>
+
+<span class="sd">        The option is read by its Length all the same, each field taking the</span>
+<span class="sd">        octets that Length gives it (:issue:`3318`).</span>
+
+<span class="sd">        Args:</span>
+<span class="sd">            schema: parsed option schema; one of a type that</span>
+<span class="sd">                :data:`~pcapkit.protocols.transport.dccp.const.OPTION_LENGTHS`</span>
+<span class="sd">                lacks passes</span>
+
+<span class="sd">        Raises:</span>
+<span class="sd">            ProtocolError: On a construction, if the Length is none that</span>
+<span class="sd">                :data:`~pcapkit.protocols.transport.dccp.const.OPTION_LENGTHS`</span>
+<span class="sd">                gives the type; on a parse too, for an NDP Count of Length ``2``</span>
+<span class="sd">                under :data:`~pcapkit.utilities.config.MIMIC` ``'wireshark'``,</span>
+<span class="sd">                as :ref:`DCCP's Mimic Mode table &lt;mimic-mode-dccp&gt;` lists.</span>
+
+<span class="sd">        Warns:</span>
+<span class="sd">            ProtocolWarning: If, on a parse or a rebuild, the Length is none</span>
+<span class="sd">                that :data:`~pcapkit.protocols.transport.dccp.const.OPTION_LENGTHS`</span>
+<span class="sd">                gives the type.</span>
+
+<span class="sd">        .. versionadded:: 1.10.0</span>
+
+<span class="sd">        """</span>
+        <span class="n">lengths</span> <span class="o">=</span> <span class="n">OPTION_LENGTHS</span><span class="o">.</span><span class="n">get</span><span class="p">(</span><span class="n">schema</span><span class="o">.</span><span class="n">type</span><span class="p">)</span>
+        <span class="k">if</span> <span class="n">lengths</span> <span class="ow">is</span> <span class="kc">None</span> <span class="ow">or</span> <span class="n">schema</span><span class="o">.</span><span class="n">length</span> <span class="ow">in</span> <span class="n">lengths</span><span class="p">:</span>
+            <span class="k">return</span>
+        <span class="o">*</span><span class="n">head</span><span class="p">,</span> <span class="n">last</span> <span class="o">=</span> <span class="n">lengths</span>
+        <span class="k">if</span> <span class="nb">len</span><span class="p">(</span><span class="n">head</span><span class="p">)</span> <span class="o">&gt;</span> <span class="mi">1</span> <span class="ow">and</span> <span class="n">last</span> <span class="o">-</span> <span class="n">head</span><span class="p">[</span><span class="mi">0</span><span class="p">]</span> <span class="o">==</span> <span class="nb">len</span><span class="p">(</span><span class="n">head</span><span class="p">):</span>
+            <span class="n">allowed</span> <span class="o">=</span> <span class="sa">f</span><span class="s1">'</span><span class="si">{</span><span class="n">head</span><span class="p">[</span><span class="mi">0</span><span class="p">]</span><span class="si">}</span><span class="s1"> to </span><span class="si">{</span><span class="n">last</span><span class="si">}</span><span class="s1">'</span>
+        <span class="k">elif</span> <span class="n">head</span><span class="p">:</span>
+            <span class="n">allowed</span> <span class="o">=</span> <span class="sa">f</span><span class="s1">'</span><span class="si">{</span><span class="s2">", "</span><span class="o">.</span><span class="n">join</span><span class="p">(</span><span class="nb">map</span><span class="p">(</span><span class="nb">str</span><span class="p">,</span><span class="w"> </span><span class="n">head</span><span class="p">))</span><span class="si">}</span><span class="s1"> or </span><span class="si">{</span><span class="n">last</span><span class="si">}</span><span class="s1">'</span>
+        <span class="k">else</span><span class="p">:</span>
+            <span class="n">allowed</span> <span class="o">=</span> <span class="nb">str</span><span class="p">(</span><span class="n">last</span><span class="p">)</span>
+        <span class="c1"># NOTE: Wireshark's ``dissect_options`` flags the others and reads on, but on a protocol tree</span>
+        <span class="c1"># an NDP Count of no octet throws ``ReportedBoundsError`` from ``get_uint64_value``.</span>
+        <span class="n">refused</span> <span class="o">=</span> <span class="n">config</span><span class="o">.</span><span class="n">MIMIC</span> <span class="o">==</span> <span class="s1">'wireshark'</span> <span class="ow">and</span> <span class="n">schema</span><span class="o">.</span><span class="n">type</span> <span class="o">==</span> <span class="n">Enum_Option</span><span class="o">.</span><span class="n">NDP_Count</span> <span class="ow">and</span> <span class="n">schema</span><span class="o">.</span><span class="n">length</span> <span class="o">==</span> <span class="mi">2</span>
+        <span class="n">nonconforming</span><span class="p">(</span><span class="sa">f</span><span class="s1">'</span><span class="si">{</span><span class="bp">self</span><span class="o">.</span><span class="n">alias</span><span class="si">}</span><span class="s1">: [Opt </span><span class="si">{</span><span class="n">schema</span><span class="o">.</span><span class="n">type</span><span class="si">}</span><span class="s1">] invalid length: </span><span class="si">{</span><span class="n">schema</span><span class="o">.</span><span class="n">length</span><span class="si">}</span><span class="s1">, not </span><span class="si">{</span><span class="n">allowed</span><span class="si">}</span><span class="s1">'</span><span class="p">,</span>
+                      <span class="n">mimic</span><span class="o">=</span><span class="s1">'refuse'</span> <span class="k">if</span> <span class="n">refused</span> <span class="k">else</span> <span class="kc">None</span><span class="p">)</span></div>
+</div>
 
 </pre></div>
         </article>
@@ -2296,7 +2413,7 @@
       
     </aside>
   </div>
-</div><script src="../../../../../_static/documentation_options.js?v=95d4f781"></script>
+</div><script src="../../../../../_static/documentation_options.js?v=8324f129"></script>
     <script src="../../../../../_static/doctools.js?v=fd6eb6e6"></script>
     <script src="../../../../../_static/sphinx_highlight.js?v=6ffebe34"></script>
     <script src="../../../../../_static/scripts/furo.js?v=46bd48cc"></script>

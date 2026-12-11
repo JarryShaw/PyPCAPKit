@@ -195,11 +195,11 @@
   <span class="sidebar-brand-text">PyPCAPKit</span>
   
 </a><nav class="sidebar-versions" aria-label="Documentation versions">
-  <p>Version <strong>1.9.1.post1 (stable)</strong></p>
+  <p>Version <strong>1.10.0 (stable)</strong></p>
   <ul>
     <li><span aria-current="page">stable</span></li>
     <li><a href="https://pypcapkit.jarryshaw.me/en/latest/_modules/pcapkit/protocols/transport/sctp/protocol.html">latest (develop)</a></li>
-    <li><a href="https://pypcapkit.jarryshaw.me/en/v1.9.1.post1/_modules/pcapkit/protocols/transport/sctp/protocol.html">v1.9.1.post1</a></li>
+    <li><a href="https://pypcapkit.jarryshaw.me/en/v1.10.0/_modules/pcapkit/protocols/transport/sctp/protocol.html">v1.10.0</a></li>
     <li><a href="../../../../../changelog.html">all releases</a></li>
   </ul>
   <p class="sidebar-versions-note">latest and each release are on Read the Docs</p>
@@ -251,6 +251,8 @@
 <li class="toctree-l3 has-children"><a class="reference internal" href="../../../../../pcapkit/foundation/traceflow/index.html">Flow Tracing</a><input aria-label="Toggle navigation of Flow Tracing" class="toctree-checkbox" id="toctree-checkbox-8" name="toctree-checkbox-8" role="switch" type="checkbox"/><label for="toctree-checkbox-8"><span class="icon"><svg><use href="#svg-arrow-right"></use></svg></span></label><ul>
 <li class="toctree-l4"><a class="reference internal" href="../../../../../pcapkit/foundation/traceflow/traceflow.html">Flow Tracing Base Class</a></li>
 <li class="toctree-l4"><a class="reference internal" href="../../../../../pcapkit/foundation/traceflow/tcp.html">Follow TCP Stream</a></li>
+<li class="toctree-l4"><a class="reference internal" href="../../../../../pcapkit/foundation/traceflow/udp.html">Follow UDP Streams</a></li>
+<li class="toctree-l4"><a class="reference internal" href="../../../../../pcapkit/foundation/traceflow/ip.html">Follow IP Conversations</a></li>
 </ul>
 </li>
 <li class="toctree-l3"><a class="reference internal" href="../../../../../pcapkit/foundation/registry.html">Registry Management</a></li>
@@ -319,6 +321,9 @@
 </li>
 <li class="toctree-l3 has-children"><a class="reference internal" href="../../../../../pcapkit/protocols/application/index.html">Application Layer</a><input aria-label="Toggle navigation of Application Layer" class="toctree-checkbox" id="toctree-checkbox-13" name="toctree-checkbox-13" role="switch" type="checkbox"/><label for="toctree-checkbox-13"><span class="icon"><svg><use href="#svg-arrow-right"></use></svg></span></label><ul>
 <li class="toctree-l4"><a class="reference internal" href="../../../../../pcapkit/protocols/application/application.html">Application Layer Base Protocol</a></li>
+<li class="toctree-l4"><a class="reference internal" href="../../../../../pcapkit/protocols/application/dhcp.html">DHCP - Dynamic Host Configuration Protocol</a></li>
+<li class="toctree-l4"><a class="reference internal" href="../../../../../pcapkit/protocols/application/bootp.html">BOOTP - Bootstrap Protocol</a></li>
+<li class="toctree-l4"><a class="reference internal" href="../../../../../pcapkit/protocols/application/dhcpv4.html">DHCPv4 - Dynamic Host Configuration Protocol</a></li>
 <li class="toctree-l4"><a class="reference internal" href="../../../../../pcapkit/protocols/application/dns.html">DNS - Domain Name System</a></li>
 <li class="toctree-l4"><a class="reference internal" href="../../../../../pcapkit/protocols/application/http.html">HTTP - Hypertext Transfer Protocol</a></li>
 <li class="toctree-l4"><a class="reference internal" href="../../../../../pcapkit/protocols/application/httpv1.html">HTTP/1.* - Hypertext Transfer Protocol</a></li>
@@ -330,8 +335,10 @@
 <li class="toctree-l4"><a class="reference internal" href="../../../../../pcapkit/protocols/application/ospfv1.html">OSPFv1 - Open Shortest Path First Version 1</a></li>
 <li class="toctree-l4"><a class="reference internal" href="../../../../../pcapkit/protocols/application/ospfv2.html">OSPFv2 - Open Shortest Path First Version 2</a></li>
 <li class="toctree-l4"><a class="reference internal" href="../../../../../pcapkit/protocols/application/ospfv3.html">OSPFv3 - Open Shortest Path First Version 3</a></li>
+<li class="toctree-l4"><a class="reference internal" href="../../../../../pcapkit/protocols/application/pop3.html">POP3 - Post Office Protocol - Version 3</a></li>
 <li class="toctree-l4"><a class="reference internal" href="../../../../../pcapkit/protocols/application/rarp.html">RARP - Reverse Address Resolution Protocol</a></li>
 <li class="toctree-l4"><a class="reference internal" href="../../../../../pcapkit/protocols/application/drarp.html">DRARP - Dynamic Reverse Address Resolution Protocol</a></li>
+<li class="toctree-l4"><a class="reference internal" href="../../../../../pcapkit/protocols/application/smtp.html">SMTP - Simple Mail Transfer Protocol</a></li>
 <li class="toctree-l4"><a class="reference internal" href="../../../../../pcapkit/protocols/application/ssl.html">SSL - Secure Sockets Layer</a></li>
 <li class="toctree-l4"><a class="reference internal" href="../../../../../pcapkit/protocols/application/sslv2.html">SSLv2 - Secure Sockets Layer Version 2</a></li>
 <li class="toctree-l4"><a class="reference internal" href="../../../../../pcapkit/protocols/application/tls.html">TLS/SSL - Transport Layer Security</a></li>
@@ -361,7 +368,9 @@
 <li class="toctree-l3"><a class="reference internal" href="../../../../../pcapkit/utilities/chardet.html">Character Set Detection</a></li>
 <li class="toctree-l3"><a class="reference internal" href="../../../../../pcapkit/utilities/datetime.html">Timestamp Conversion</a></li>
 <li class="toctree-l3"><a class="reference internal" href="../../../../../pcapkit/utilities/seqnum.html">Sequence Number Arithmetic</a></li>
+<li class="toctree-l3"><a class="reference internal" href="../../../../../pcapkit/utilities/lines.html">Text Protocol Lines</a></li>
 <li class="toctree-l3"><a class="reference internal" href="../../../../../pcapkit/utilities/pickle.html">Pickle Reductions</a></li>
+<li class="toctree-l3"><a class="reference internal" href="../../../../../pcapkit/utilities/conformance.html">Format and Value Rules</a></li>
 <li class="toctree-l3"><a class="reference internal" href="../../../../../pcapkit/utilities/contextvars.html">Shared Context Variables</a></li>
 <li class="toctree-l3"><a class="reference internal" href="../../../../../pcapkit/utilities/importlib.html">Lazy Imports</a></li>
 <li class="toctree-l3"><a class="reference internal" href="../../../../../pcapkit/utilities/inspect.html">Abstract Classes</a></li>
@@ -401,7 +410,9 @@
 <li class="toctree-l3"><a class="reference internal" href="../../../../../pcapkit/corekit/registry.html">Registry Helpers</a></li>
 <li class="toctree-l3 has-children"><a class="reference internal" href="../../../../../pcapkit/corekit/schema/index.html">Schema Helpers</a><input aria-label="Toggle navigation of Schema Helpers" class="toctree-checkbox" id="toctree-checkbox-20" name="toctree-checkbox-20" role="switch" type="checkbox"/><label for="toctree-checkbox-20"><span class="icon"><svg><use href="#svg-arrow-right"></use></svg></span></label><ul>
 <li class="toctree-l4"><a class="reference internal" href="../../../../../pcapkit/corekit/schema/byteorder.html">Byte-Order Helpers</a></li>
+<li class="toctree-l4"><a class="reference internal" href="../../../../../pcapkit/corekit/schema/declared_length.html">Options Read by Their Length</a></li>
 <li class="toctree-l4"><a class="reference internal" href="../../../../../pcapkit/corekit/schema/domain_name.html">Domain Name Codec</a></li>
+<li class="toctree-l4"><a class="reference internal" href="../../../../../pcapkit/corekit/schema/entries.html">Whole List Entries</a></li>
 <li class="toctree-l4"><a class="reference internal" href="../../../../../pcapkit/corekit/schema/ext_len.html">Extension-Header Length</a></li>
 <li class="toctree-l4"><a class="reference internal" href="../../../../../pcapkit/corekit/schema/ipaddress.html">IP Address Conversion</a></li>
 <li class="toctree-l4"><a class="reference internal" href="../../../../../pcapkit/corekit/schema/jumbogram.html">Jumbo Payload Lookup</a></li>
@@ -448,12 +459,15 @@
 <li class="toctree-l3"><a class="reference internal" href="../../../../../pcapkit/const/dccp.html"><code class="xref py py-class docutils literal notranslate"><span class="pre">DCCP</span></code> Constant Enumerations</a></li>
 <li class="toctree-l3"><a class="reference internal" href="../../../../../pcapkit/const/sctp.html"><code class="xref py py-class docutils literal notranslate"><span class="pre">SCTP</span></code> Constant Enumerations</a></li>
 <li class="toctree-l3"><a class="reference internal" href="../../../../../pcapkit/const/tcp.html"><code class="xref py py-class docutils literal notranslate"><span class="pre">TCP</span></code> Constant Enumerations</a></li>
+<li class="toctree-l3"><a class="reference internal" href="../../../../../pcapkit/const/dhcp.html"><code class="xref py py-class docutils literal notranslate"><span class="pre">DHCP</span></code> Constant Enumerations</a></li>
 <li class="toctree-l3"><a class="reference internal" href="../../../../../pcapkit/const/dns.html"><code class="xref py py-class docutils literal notranslate"><span class="pre">DNS</span></code> Constant Enumerations</a></li>
 <li class="toctree-l3"><a class="reference internal" href="../../../../../pcapkit/const/ftp.html"><code class="xref py py-class docutils literal notranslate"><span class="pre">FTP</span></code> Constant Enumerations</a></li>
 <li class="toctree-l3"><a class="reference internal" href="../../../../../pcapkit/const/http.html"><code class="xref py py-class docutils literal notranslate"><span class="pre">HTTP</span></code> Constant Enumerations</a></li>
 <li class="toctree-l3"><a class="reference internal" href="../../../../../pcapkit/const/ngap.html"><code class="xref py py-class docutils literal notranslate"><span class="pre">NGAP</span></code> Constant Enumerations</a></li>
 <li class="toctree-l3"><a class="reference internal" href="../../../../../pcapkit/const/ospf.html"><code class="xref py py-class docutils literal notranslate"><span class="pre">OSPF</span></code> Constant Enumerations</a></li>
 <li class="toctree-l3"><a class="reference internal" href="../../../../../pcapkit/const/ospfv1.html"><code class="xref py py-class docutils literal notranslate"><span class="pre">OSPFv1</span></code> Constant Enumerations</a></li>
+<li class="toctree-l3"><a class="reference internal" href="../../../../../pcapkit/const/pop3.html"><code class="xref py py-class docutils literal notranslate"><span class="pre">POP3</span></code> Constant Enumerations</a></li>
+<li class="toctree-l3"><a class="reference internal" href="../../../../../pcapkit/const/smtp.html"><code class="xref py py-class docutils literal notranslate"><span class="pre">SMTP</span></code> Constant Enumerations</a></li>
 <li class="toctree-l3"><a class="reference internal" href="../../../../../pcapkit/const/sslv2.html"><code class="xref py py-class docutils literal notranslate"><span class="pre">SSLv2</span></code> Constant Enumerations</a></li>
 <li class="toctree-l3"><a class="reference internal" href="../../../../../pcapkit/const/stp.html"><code class="xref py py-class docutils literal notranslate"><span class="pre">STP</span></code> Constant Enumerations</a></li>
 <li class="toctree-l3"><a class="reference internal" href="../../../../../pcapkit/const/tls.html"><code class="xref py py-class docutils literal notranslate"><span class="pre">SSL</span></code> Constant Enumerations</a></li>
@@ -484,12 +498,15 @@
 <li class="toctree-l3"><a class="reference internal" href="../../../../../pcapkit/vendor/dccp.html"><code class="xref py py-class docutils literal notranslate"><span class="pre">DCCP</span></code> Vendor Crawlers</a></li>
 <li class="toctree-l3"><a class="reference internal" href="../../../../../pcapkit/vendor/sctp.html"><code class="xref py py-class docutils literal notranslate"><span class="pre">SCTP</span></code> Vendor Crawlers</a></li>
 <li class="toctree-l3"><a class="reference internal" href="../../../../../pcapkit/vendor/tcp.html"><code class="xref py py-class docutils literal notranslate"><span class="pre">TCP</span></code> Vendor Crawlers</a></li>
+<li class="toctree-l3"><a class="reference internal" href="../../../../../pcapkit/vendor/dhcp.html"><code class="xref py py-class docutils literal notranslate"><span class="pre">DHCP</span></code> Vendor Crawlers</a></li>
 <li class="toctree-l3"><a class="reference internal" href="../../../../../pcapkit/vendor/dns.html"><code class="xref py py-class docutils literal notranslate"><span class="pre">DNS</span></code> Vendor Crawlers</a></li>
 <li class="toctree-l3"><a class="reference internal" href="../../../../../pcapkit/vendor/ftp.html"><code class="xref py py-class docutils literal notranslate"><span class="pre">FTP</span></code> Vendor Crawlers</a></li>
 <li class="toctree-l3"><a class="reference internal" href="../../../../../pcapkit/vendor/http.html"><code class="xref py py-class docutils literal notranslate"><span class="pre">HTTP</span></code> Vendor Crawler</a></li>
 <li class="toctree-l3"><a class="reference internal" href="../../../../../pcapkit/vendor/ngap.html"><code class="xref py py-class docutils literal notranslate"><span class="pre">NGAP</span></code> Vendor Crawlers</a></li>
 <li class="toctree-l3"><a class="reference internal" href="../../../../../pcapkit/vendor/ospf.html"><code class="xref py py-class docutils literal notranslate"><span class="pre">OSPF</span></code> Vendor Crawlers</a></li>
 <li class="toctree-l3"><a class="reference internal" href="../../../../../pcapkit/vendor/ospfv1.html"><code class="xref py py-class docutils literal notranslate"><span class="pre">OSPFv1</span></code> Vendor Crawlers</a></li>
+<li class="toctree-l3"><a class="reference internal" href="../../../../../pcapkit/vendor/pop3.html"><code class="xref py py-class docutils literal notranslate"><span class="pre">POP3</span></code> Vendor Crawlers</a></li>
+<li class="toctree-l3"><a class="reference internal" href="../../../../../pcapkit/vendor/smtp.html"><code class="xref py py-class docutils literal notranslate"><span class="pre">SMTP</span></code> Vendor Crawlers</a></li>
 <li class="toctree-l3"><a class="reference internal" href="../../../../../pcapkit/vendor/sslv2.html"><code class="xref py py-class docutils literal notranslate"><span class="pre">SSLv2</span></code> Vendor Crawlers</a></li>
 <li class="toctree-l3"><a class="reference internal" href="../../../../../pcapkit/vendor/stp.html"><code class="xref py py-class docutils literal notranslate"><span class="pre">STP</span></code> Vendor Crawlers</a></li>
 <li class="toctree-l3"><a class="reference internal" href="../../../../../pcapkit/vendor/tls.html"><code class="xref py py-class docutils literal notranslate"><span class="pre">SSL</span></code> Vendor Crawlers</a></li>
@@ -506,6 +523,7 @@
 <li class="toctree-l1"><a class="reference internal" href="../../../../../demo.html">How to …</a></li>
 <li class="toctree-l1"><a class="reference internal" href="../../../../../glossary.html">Glossary</a></li>
 <li class="toctree-l1 has-children"><a class="reference internal" href="../../../../../changelog.html">Changelog</a><input aria-label="Toggle navigation of Changelog" class="toctree-checkbox" id="toctree-checkbox-25" name="toctree-checkbox-25" role="switch" type="checkbox"/><label for="toctree-checkbox-25"><span class="icon"><svg><use href="#svg-arrow-right"></use></svg></span></label><ul>
+<li class="toctree-l2"><a class="reference internal" href="../../../../../changelog/1.10.0.html">1.10.0 – 2026-12-11</a></li>
 <li class="toctree-l2"><a class="reference internal" href="../../../../../changelog/1.9.1.html">1.9.1 – 2026-11-28</a></li>
 <li class="toctree-l2"><a class="reference internal" href="../../../../../changelog/1.9.0.html">1.9.0 – 2026-11-28</a></li>
 <li class="toctree-l2"><a class="reference internal" href="../../../../../changelog/1.8.1.html">1.8.1 – 2026-11-27</a></li>
@@ -573,6 +591,7 @@
 <li class="toctree-l2"><a class="reference internal" href="../../../../../contributing/conventions/reassembly-integration.html">Reassembly Integration</a></li>
 <li class="toctree-l2"><a class="reference internal" href="../../../../../contributing/conventions/const-vendor-pairing.html">Const-Vendor Pairing</a></li>
 <li class="toctree-l2"><a class="reference internal" href="../../../../../contributing/conventions/public-signatures.html">Public Signatures</a></li>
+<li class="toctree-l2"><a class="reference internal" href="../../../../../contributing/conventions/rfc-conformance.html">RFC Conformance</a></li>
 </ul>
 </li>
 <li class="toctree-l1"><a class="reference internal" href="../../../../../contributing/releasing.html">Release Process</a></li>
@@ -637,6 +656,7 @@
 
 <span class="sd">"""</span>
 <span class="kn">import</span><span class="w"> </span><span class="nn">collections</span>
+<span class="kn">import</span><span class="w"> </span><span class="nn">functools</span>
 <span class="kn">import</span><span class="w"> </span><span class="nn">struct</span>
 <span class="kn">from</span><span class="w"> </span><span class="nn">typing</span><span class="w"> </span><span class="kn">import</span> <span class="n">TYPE_CHECKING</span><span class="p">,</span> <span class="n">cast</span>
 
@@ -649,7 +669,7 @@
     <span class="n">PayloadProtocolIdentifier</span> <span class="k">as</span> <span class="n">Enum_PayloadProtocolIdentifier</span>
 <span class="kn">from</span><span class="w"> </span><span class="nn">pcapkit.corekit.module</span><span class="w"> </span><span class="kn">import</span> <span class="n">ModuleDescriptor</span>
 <span class="kn">from</span><span class="w"> </span><span class="nn">pcapkit.corekit.multidict</span><span class="w"> </span><span class="kn">import</span> <span class="n">OrderedMultiDict</span>
-<span class="kn">from</span><span class="w"> </span><span class="nn">pcapkit.corekit.schema.padding</span><span class="w"> </span><span class="kn">import</span> <span class="n">pad_length</span>
+<span class="kn">from</span><span class="w"> </span><span class="nn">pcapkit.corekit.schema.declared_length</span><span class="w"> </span><span class="kn">import</span> <span class="n">check_declared</span><span class="p">,</span> <span class="n">declared_octets</span><span class="p">,</span> <span class="n">keep_declared</span>
 <span class="kn">from</span><span class="w"> </span><span class="nn">pcapkit.protocols.protocol</span><span class="w"> </span><span class="kn">import</span> <span class="n">ProtocolBase</span>
 <span class="kn">from</span><span class="w"> </span><span class="nn">pcapkit.protocols.schema</span><span class="w"> </span><span class="kn">import</span> <span class="n">Schema</span>
 <span class="kn">from</span><span class="w"> </span><span class="nn">pcapkit.protocols.transport.sctp.const</span><span class="w"> </span><span class="kn">import</span> <span class="n">CRC32C_TABLE</span>
@@ -791,8 +811,9 @@
     <span class="n">UnresolvableAddressCause</span> <span class="k">as</span> <span class="n">Schema_UnresolvableAddressCause</span>
 <span class="kn">from</span><span class="w"> </span><span class="nn">pcapkit.protocols.transport.sctp.schema</span><span class="w"> </span><span class="kn">import</span> \
     <span class="n">UserInitiatedAbortCause</span> <span class="k">as</span> <span class="n">Schema_UserInitiatedAbortCause</span>
+<span class="kn">from</span><span class="w"> </span><span class="nn">pcapkit.protocols.transport.sctp.schema</span><span class="w"> </span><span class="kn">import</span> <span class="n">keep_raw</span><span class="p">,</span> <span class="n">padded_length</span><span class="p">,</span> <span class="n">reported_octets</span>
 <span class="kn">from</span><span class="w"> </span><span class="nn">pcapkit.protocols.transport.transport</span><span class="w"> </span><span class="kn">import</span> <span class="n">Transport</span>
-<span class="kn">from</span><span class="w"> </span><span class="nn">pcapkit.utilities.exceptions</span><span class="w"> </span><span class="kn">import</span> <span class="n">ProtocolError</span>
+<span class="kn">from</span><span class="w"> </span><span class="nn">pcapkit.utilities.exceptions</span><span class="w"> </span><span class="kn">import</span> <span class="n">CaughtByCaller</span><span class="p">,</span> <span class="n">ProtocolError</span>
 <span class="kn">from</span><span class="w"> </span><span class="nn">pcapkit.utilities.warnings</span><span class="w"> </span><span class="kn">import</span> <span class="n">RegistryWarning</span><span class="p">,</span> <span class="n">warn</span>
 
 <span class="k">if</span> <span class="n">TYPE_CHECKING</span><span class="p">:</span>
@@ -822,6 +843,7 @@
     <span class="n">Data_T</span> <span class="o">=</span> <span class="n">TypeVar</span><span class="p">(</span><span class="s1">'Data_T'</span><span class="p">,</span> <span class="n">bound</span><span class="o">=</span><span class="n">Data</span><span class="p">)</span>
     <span class="n">Schema_T</span> <span class="o">=</span> <span class="n">TypeVar</span><span class="p">(</span><span class="s1">'Schema_T'</span><span class="p">,</span> <span class="n">bound</span><span class="o">=</span><span class="n">Schema</span><span class="p">)</span>
     <span class="n">List_T</span> <span class="o">=</span> <span class="n">TypeVar</span><span class="p">(</span><span class="s1">'List_T'</span><span class="p">,</span> <span class="n">bound</span><span class="o">=</span><span class="nb">list</span><span class="p">)</span>
+    <span class="n">Items_T</span> <span class="o">=</span> <span class="n">TypeVar</span><span class="p">(</span><span class="s1">'Items_T'</span><span class="p">,</span> <span class="n">bound</span><span class="o">=</span><span class="n">OrderedMultiDict</span><span class="p">)</span>
 
     <span class="n">ChunkParser</span> <span class="o">=</span> <span class="n">Callable</span><span class="p">[[</span><span class="n">Schema_Chunk</span><span class="p">,</span> <span class="n">NamedArg</span><span class="p">(</span><span class="n">Chunks</span><span class="p">,</span> <span class="s1">'chunks'</span><span class="p">)],</span> <span class="n">Data_Chunk</span><span class="p">]</span>
     <span class="n">ChunkConstructor</span> <span class="o">=</span> <span class="n">Callable</span><span class="p">[[</span><span class="n">Enum_Chunk</span><span class="p">,</span> <span class="n">DefaultArg</span><span class="p">(</span><span class="n">Optional</span><span class="p">[</span><span class="n">Data_Chunk</span><span class="p">]),</span>
@@ -862,18 +884,47 @@
 
 
 <span class="k">def</span><span class="w"> </span><span class="nf">_padding_width</span><span class="p">(</span><span class="n">schema</span><span class="p">:</span> <span class="s1">'Schema'</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="s1">'int'</span><span class="p">:</span>
-<span class="w">    </span><span class="sd">"""Number of padding octets a fresh build writes after ``schema``.</span>
+<span class="w">    </span><span class="sd">"""Number of padding octets a fresh build writes in ``schema``'s ``padding``.</span>
 
 <span class="sd">    Args:</span>
-<span class="sd">        schema: Chunk, parameter or error cause schema.</span>
+<span class="sd">        schema: Chunk, parameter or error cause schema with a ``padding`` field.</span>
 
 <span class="sd">    Returns:</span>
-<span class="sd">        The octets that round its ``length`` up to a multiple of four</span>
-<span class="sd">        (:rfc:`9260#section-3.2`).</span>
+<span class="sd">        The octets that field takes for ``schema``'s values: those that round its</span>
+<span class="sd">        ``length`` up to a multiple of four (:rfc:`9260#section-3.2`), or none in</span>
+<span class="sd">        a chunk whose last parameter or cause carries them, see</span>
+<span class="sd">        :func:`~pcapkit.protocols.transport.sctp.schema.raw_padding_length`. The</span>
+<span class="sd">        ``__padding__`` width :func:`_restore_padding` records on a rebuilt</span>
+<span class="sd">        schema is left out, as a fresh build has none, so a rebuild's data keeps</span>
+<span class="sd">        the padding its parse kept (:issue:`3341`).</span>
 
 <span class="sd">    """</span>
-    <span class="n">length</span> <span class="o">=</span> <span class="n">schema</span><span class="o">.</span><span class="vm">__dict__</span><span class="o">.</span><span class="n">get</span><span class="p">(</span><span class="s1">'length'</span><span class="p">)</span>
-    <span class="k">return</span> <span class="n">pad_length</span><span class="p">(</span><span class="n">length</span><span class="p">,</span> <span class="mi">4</span><span class="p">)</span> <span class="k">if</span> <span class="nb">isinstance</span><span class="p">(</span><span class="n">length</span><span class="p">,</span> <span class="nb">int</span><span class="p">)</span> <span class="k">else</span> <span class="mi">0</span>
+    <span class="k">return</span> <span class="n">schema</span><span class="o">.</span><span class="n">__fields__</span><span class="p">[</span><span class="s1">'padding'</span><span class="p">](</span><span class="nb">dict</span><span class="p">(</span><span class="n">schema</span><span class="o">.</span><span class="vm">__dict__</span><span class="p">,</span> <span class="n">__padding__</span><span class="o">=</span><span class="kc">None</span><span class="p">))</span><span class="o">.</span><span class="n">length</span>
+
+
+<span class="k">def</span><span class="w"> </span><span class="nf">_keep_read</span><span class="p">(</span><span class="n">schema</span><span class="p">:</span> <span class="s1">'Schema'</span><span class="p">,</span> <span class="n">data</span><span class="p">:</span> <span class="s1">'Data_T'</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="s1">'Data_T'</span><span class="p">:</span>
+<span class="w">    </span><span class="sd">"""Keep what a chunk's, parameter's or cause's rebuild needs of how it was read.</span>
+
+<span class="sd">    Args:</span>
+<span class="sd">        schema: Parsed chunk, parameter or cause schema.</span>
+<span class="sd">        data: Data model read from ``schema``.</span>
+
+<span class="sd">    Returns:</span>
+<span class="sd">        ``data``, holding the octets its Length declares where they disagree</span>
+<span class="sd">        with its fields, through</span>
+<span class="sd">        :func:`~pcapkit.corekit.schema.declared_length.keep_declared`, or its</span>
+<span class="sd">        padding as :func:`_keep_padding` keeps it, with the octets</span>
+<span class="sd">        :func:`~pcapkit.protocols.transport.sctp.schema.reported_octets` gives</span>
+<span class="sd">        a chunk whose list was kept raw around an item it reported</span>
+<span class="sd">        (:issue:`3350`).</span>
+
+<span class="sd">    .. versionadded:: 1.10.0</span>
+
+<span class="sd">    """</span>
+    <span class="n">declared</span> <span class="o">=</span> <span class="n">declared_octets</span><span class="p">(</span><span class="n">schema</span><span class="p">,</span> <span class="n">padded_length</span><span class="p">)</span>
+    <span class="k">if</span> <span class="n">declared</span> <span class="ow">is</span> <span class="kc">None</span><span class="p">:</span>
+        <span class="k">return</span> <span class="n">keep_declared</span><span class="p">(</span><span class="n">_keep_padding</span><span class="p">(</span><span class="n">schema</span><span class="p">,</span> <span class="n">data</span><span class="p">),</span> <span class="n">reported_octets</span><span class="p">(</span><span class="n">schema</span><span class="p">))</span>
+    <span class="k">return</span> <span class="n">keep_declared</span><span class="p">(</span><span class="n">data</span><span class="p">,</span> <span class="n">declared</span><span class="p">)</span>
 
 
 <span class="k">def</span><span class="w"> </span><span class="nf">_restore_padding</span><span class="p">(</span><span class="n">data</span><span class="p">:</span> <span class="s1">'Optional[Data]'</span><span class="p">,</span> <span class="n">schema</span><span class="p">:</span> <span class="s1">'Schema_T'</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="s1">'Schema_T'</span><span class="p">:</span>
@@ -936,6 +987,36 @@
         <span class="k">if</span> <span class="nb">isinstance</span><span class="p">(</span><span class="n">nested</span><span class="p">,</span> <span class="nb">list</span><span class="p">):</span>
             <span class="k">for</span> <span class="n">item</span> <span class="ow">in</span> <span class="n">nested</span><span class="p">:</span>
                 <span class="n">_drop_padding_record</span><span class="p">(</span><span class="n">item</span><span class="p">)</span>
+
+
+<span class="k">def</span><span class="w"> </span><span class="nf">_read_nested</span><span class="p">(</span><span class="n">schema</span><span class="p">:</span> <span class="s1">'Schema'</span><span class="p">,</span> <span class="n">name</span><span class="p">:</span> <span class="s1">'str'</span><span class="p">,</span>
+                 <span class="n">reader</span><span class="p">:</span> <span class="s1">'Callable[[list[Any]], Items_T]'</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="s1">'Items_T | bytes'</span><span class="p">:</span>
+<span class="w">    </span><span class="sd">"""Read a chunk's parameter or error cause list, or keep it raw.</span>
+
+<span class="sd">    Args:</span>
+<span class="sd">        schema: Parsed chunk schema.</span>
+<span class="sd">        name: Name of its list field, ``parameters`` or ``error``.</span>
+<span class="sd">        reader: Reader of the list's parsed items.</span>
+
+<span class="sd">    Returns:</span>
+<span class="sd">        What ``reader`` reads of the items, or the octets of the parameter area</span>
+<span class="sd">        where the list is kept raw: where</span>
+<span class="sd">        :class:`~pcapkit.protocols.transport.sctp.schema.NestedOptionField` kept</span>
+<span class="sd">        it so, or where ``reader`` refuses an item with a</span>
+<span class="sd">        :exc:`~pcapkit.utilities.exceptions.ProtocolError`, which</span>
+<span class="sd">        :func:`~pcapkit.protocols.transport.sctp.schema.keep_raw` then keeps it</span>
+<span class="sd">        as (:issue:`3221`).</span>
+
+<span class="sd">    """</span>
+    <span class="n">items</span> <span class="o">=</span> <span class="n">cast</span><span class="p">(</span><span class="s1">'list[Any]'</span><span class="p">,</span> <span class="nb">getattr</span><span class="p">(</span><span class="n">schema</span><span class="p">,</span> <span class="n">name</span><span class="p">))</span>
+    <span class="k">if</span> <span class="ow">not</span> <span class="nb">all</span><span class="p">(</span><span class="nb">isinstance</span><span class="p">(</span><span class="n">item</span><span class="p">,</span> <span class="n">Schema</span><span class="p">)</span> <span class="k">for</span> <span class="n">item</span> <span class="ow">in</span> <span class="n">items</span><span class="p">):</span>
+        <span class="k">return</span> <span class="sa">b</span><span class="s1">''</span><span class="o">.</span><span class="n">join</span><span class="p">(</span><span class="n">items</span><span class="p">)</span>
+    <span class="k">try</span><span class="p">:</span>
+        <span class="c1"># NOTE: A refused item keeps the list raw below, so its error is quiet.</span>
+        <span class="k">with</span> <span class="n">CaughtByCaller</span><span class="p">(</span><span class="n">ProtocolError</span><span class="p">):</span>
+            <span class="k">return</span> <span class="n">reader</span><span class="p">(</span><span class="n">items</span><span class="p">)</span>
+    <span class="k">except</span> <span class="n">ProtocolError</span><span class="p">:</span>
+        <span class="k">return</span> <span class="n">keep_raw</span><span class="p">(</span><span class="n">schema</span><span class="p">,</span> <span class="n">name</span><span class="p">)</span>
 
 
 <div class="viewcode-block" id="SCTP">
@@ -1118,6 +1199,19 @@
 <span class="sd">       parameter of :rfc:`5061` are dissected, where each parsed as an unknown</span>
 <span class="sd">       chunk or parameter, and the first DATA or I-DATA chunk, rather than the</span>
 <span class="sd">       first DATA chunk, picks the next layer (:issue:`2811`).</span>
+
+<span class="sd">    .. versionchanged:: 1.10.0</span>
+
+<span class="sd">       * A DATA chunk with no user data, its Length ``16``, or an I-DATA chunk</span>
+<span class="sd">         with none, its Length ``20``, is dissected with ``data`` empty and</span>
+<span class="sd">         rebuilds as received, where the packet's SCTP layer fell back to</span>
+<span class="sd">         :class:`~pcapkit.protocols.misc.raw.protocol.Raw` (:issue:`3215`).</span>
+<span class="sd">       * A supported address types parameter or a missing mandatory parameter</span>
+<span class="sd">         cause whose Length leaves part of a two-octet type keeps its chunk's</span>
+<span class="sd">         list raw, and a SACK chunk whose Length leaves part of a duplicate</span>
+<span class="sd">         TSN is refused with a</span>
+<span class="sd">         :exc:`~pcapkit.utilities.exceptions.ProtocolError`, where each raised</span>
+<span class="sd">         a :exc:`~pcapkit.utilities.exceptions.FieldValueError` (:issue:`3225`).</span>
 
 <span class="sd">    """</span>
 
@@ -1749,6 +1843,13 @@
 <span class="sd">                chunk. Parsed, its octets would fall to the trailer rather than</span>
 <span class="sd">                to the chunk list, so it is rejected (:issue:`1468`).</span>
 
+<span class="sd">        .. versionchanged:: 1.10.0</span>
+
+<span class="sd">           A chunk whose Length disagrees with its fields, which the chunk list</span>
+<span class="sd">           warns of, is read from its fields rather than refused, and its data</span>
+<span class="sd">           keeps the octets the Length declares for the rebuild to write, through</span>
+<span class="sd">           :func:`_keep_read` (:issue:`3258`).</span>
+
 <span class="sd">        """</span>
         <span class="n">chunks</span> <span class="o">=</span> <span class="n">OrderedMultiDict</span><span class="p">()</span>  <span class="c1"># type: Chunks</span>
 
@@ -1766,7 +1867,7 @@
                             <span class="nb">getattr</span><span class="p">(</span><span class="bp">self</span><span class="p">,</span> <span class="n">meth_name</span><span class="p">,</span> <span class="bp">self</span><span class="o">.</span><span class="n">_read_chunk_donone</span><span class="p">))</span>
             <span class="k">else</span><span class="p">:</span>
                 <span class="n">meth</span> <span class="o">=</span> <span class="n">name</span><span class="p">[</span><span class="mi">0</span><span class="p">]</span>
-            <span class="n">chunks</span><span class="o">.</span><span class="n">add</span><span class="p">(</span><span class="n">code</span><span class="p">,</span> <span class="n">_keep_padding</span><span class="p">(</span><span class="n">schema</span><span class="p">,</span> <span class="n">meth</span><span class="p">(</span><span class="n">schema</span><span class="p">,</span> <span class="n">chunks</span><span class="o">=</span><span class="n">chunks</span><span class="p">)))</span>
+            <span class="n">chunks</span><span class="o">.</span><span class="n">add</span><span class="p">(</span><span class="n">code</span><span class="p">,</span> <span class="n">_keep_read</span><span class="p">(</span><span class="n">schema</span><span class="p">,</span> <span class="n">meth</span><span class="p">(</span><span class="n">schema</span><span class="p">,</span> <span class="n">chunks</span><span class="o">=</span><span class="n">chunks</span><span class="p">)))</span>
         <span class="k">return</span> <span class="n">chunks</span></div>
 
 
@@ -1780,6 +1881,11 @@
 
 <span class="sd">        Returns:</span>
 <span class="sd">            Constructed chunk schemas.</span>
+
+<span class="sd">        Raises:</span>
+<span class="sd">            ProtocolError: On a construction, if a chunk's ``__declared__``</span>
+<span class="sd">                octets read as other fields than its own, through</span>
+<span class="sd">                :func:`~pcapkit.corekit.schema.declared_length.check_declared`.</span>
 
 <span class="sd">        Note:</span>
 <span class="sd">            No alignment fix-up happens here, unlike</span>
@@ -1807,9 +1913,13 @@
                     <span class="n">chunks_list</span><span class="o">.</span><span class="n">append</span><span class="p">(</span><span class="bp">self</span><span class="o">.</span><span class="n">_make_sctp_chunk</span><span class="p">(</span><span class="n">code</span><span class="p">,</span> <span class="kc">None</span><span class="p">,</span> <span class="o">**</span><span class="n">args</span><span class="p">))</span>
             <span class="k">return</span> <span class="n">_last_item_only</span><span class="p">(</span><span class="n">chunks_list</span><span class="p">)</span>
 
+        <span class="c1"># NOTE: One whose Length disagreed with its fields is the octets that Length declared (#3258),</span>
+        <span class="c1"># which a construction reads again (#3519).</span>
         <span class="k">for</span> <span class="n">key</span><span class="p">,</span> <span class="n">chunk</span> <span class="ow">in</span> <span class="n">chunks</span><span class="o">.</span><span class="n">items</span><span class="p">(</span><span class="n">multi</span><span class="o">=</span><span class="kc">True</span><span class="p">):</span>
             <span class="n">code</span> <span class="o">=</span> <span class="bp">self</span><span class="o">.</span><span class="n">_make_index</span><span class="p">(</span><span class="n">key</span><span class="p">,</span> <span class="n">Enum_Chunk</span><span class="p">,</span> <span class="n">bits</span><span class="o">=</span><span class="mi">8</span><span class="p">,</span> <span class="n">name</span><span class="o">=</span><span class="s1">'chunk type'</span><span class="p">)</span>
-            <span class="n">chunks_list</span><span class="o">.</span><span class="n">append</span><span class="p">(</span><span class="bp">self</span><span class="o">.</span><span class="n">_make_sctp_chunk</span><span class="p">(</span><span class="n">code</span><span class="p">,</span> <span class="n">chunk</span><span class="p">))</span>
+            <span class="n">declared</span> <span class="o">=</span> <span class="n">check_declared</span><span class="p">(</span><span class="n">chunk</span><span class="p">,</span> <span class="sa">f</span><span class="s1">'</span><span class="si">{</span><span class="bp">self</span><span class="o">.</span><span class="n">alias</span><span class="si">}</span><span class="s1">: [Chunk </span><span class="si">{</span><span class="n">code</span><span class="si">}</span><span class="s1">]'</span><span class="p">,</span> <span class="bp">self</span><span class="o">.</span><span class="n">_reread_chunk</span><span class="p">,</span>
+                                      <span class="k">lambda</span> <span class="n">read</span><span class="p">,</span> <span class="n">code</span><span class="o">=</span><span class="n">code</span><span class="p">:</span> <span class="bp">self</span><span class="o">.</span><span class="n">_make_sctp_chunk</span><span class="p">(</span><span class="n">code</span><span class="p">,</span> <span class="n">read</span><span class="p">)</span><span class="o">.</span><span class="n">pack</span><span class="p">())</span>
+            <span class="n">chunks_list</span><span class="o">.</span><span class="n">append</span><span class="p">(</span><span class="n">declared</span> <span class="ow">or</span> <span class="bp">self</span><span class="o">.</span><span class="n">_make_sctp_chunk</span><span class="p">(</span><span class="n">code</span><span class="p">,</span> <span class="n">chunk</span><span class="p">))</span>
         <span class="k">return</span> <span class="n">_last_item_only</span><span class="p">(</span><span class="n">chunks_list</span><span class="p">)</span></div>
 
 
@@ -1910,17 +2020,13 @@
 <span class="sd">            chunks: extracted SCTP chunks</span>
 
 <span class="sd">        Returns:</span>
-<span class="sd">            Parsed chunk data.</span>
-
-<span class="sd">        Raises:</span>
-<span class="sd">            ProtocolError: If ``length`` is **NOT** greater than ``16``, since</span>
-<span class="sd">                :rfc:`9260#section-3.3.1` requires at least one byte of user</span>
-<span class="sd">                data.</span>
+<span class="sd">            Parsed chunk data. A chunk with no user data, its ``length`` ``16``,</span>
+<span class="sd">            keeps ``data`` empty: :rfc:`9260#section-3.3.1` forbids sending one,</span>
+<span class="sd">            but :rfc:`9260#section-6.2` has the receiver answer it with an ABORT</span>
+<span class="sd">            chunk carrying a "No User Data" error cause</span>
+<span class="sd">            (:rfc:`9260#section-3.3.10.9`).</span>
 
 <span class="sd">        """</span>
-        <span class="k">if</span> <span class="n">schema</span><span class="o">.</span><span class="n">length</span> <span class="o">&lt;=</span> <span class="mi">16</span><span class="p">:</span>
-            <span class="k">raise</span> <span class="n">ProtocolError</span><span class="p">(</span><span class="sa">f</span><span class="s1">'</span><span class="si">{</span><span class="bp">self</span><span class="o">.</span><span class="n">alias</span><span class="si">}</span><span class="s1">: [Chunk </span><span class="si">{</span><span class="n">schema</span><span class="o">.</span><span class="n">type</span><span class="si">}</span><span class="s1">] invalid format'</span><span class="p">)</span>
-
         <span class="k">return</span> <span class="n">Data_DATAChunk</span><span class="p">(</span>
             <span class="nb">type</span><span class="o">=</span><span class="n">schema</span><span class="o">.</span><span class="n">type</span><span class="p">,</span>
             <span class="n">length</span><span class="o">=</span><span class="n">schema</span><span class="o">.</span><span class="n">length</span><span class="p">,</span>
@@ -1971,15 +2077,11 @@
 <span class="sd">            chunks: extracted SCTP chunks</span>
 
 <span class="sd">        Returns:</span>
-<span class="sd">            Parsed chunk data.</span>
-
-<span class="sd">        Raises:</span>
-<span class="sd">            ProtocolError: If ``length`` is **NOT** at least ``20``.</span>
+<span class="sd">            Parsed chunk data, its parameters kept as the octets of the parameter</span>
+<span class="sd">            area where one is malformed, see</span>
+<span class="sd">            :class:`~pcapkit.protocols.transport.sctp.schema.NestedOptionField`.</span>
 
 <span class="sd">        """</span>
-        <span class="k">if</span> <span class="n">schema</span><span class="o">.</span><span class="n">length</span> <span class="o">&lt;</span> <span class="mi">20</span><span class="p">:</span>
-            <span class="k">raise</span> <span class="n">ProtocolError</span><span class="p">(</span><span class="sa">f</span><span class="s1">'</span><span class="si">{</span><span class="bp">self</span><span class="o">.</span><span class="n">alias</span><span class="si">}</span><span class="s1">: [Chunk </span><span class="si">{</span><span class="n">schema</span><span class="o">.</span><span class="n">type</span><span class="si">}</span><span class="s1">] invalid format'</span><span class="p">)</span>
-
         <span class="k">return</span> <span class="n">Data_INITChunk</span><span class="p">(</span>
             <span class="nb">type</span><span class="o">=</span><span class="n">schema</span><span class="o">.</span><span class="n">type</span><span class="p">,</span>
             <span class="n">length</span><span class="o">=</span><span class="n">schema</span><span class="o">.</span><span class="n">length</span><span class="p">,</span>
@@ -1989,7 +2091,7 @@
             <span class="n">outbound_streams</span><span class="o">=</span><span class="n">schema</span><span class="o">.</span><span class="n">outbound_streams</span><span class="p">,</span>
             <span class="n">inbound_streams</span><span class="o">=</span><span class="n">schema</span><span class="o">.</span><span class="n">inbound_streams</span><span class="p">,</span>
             <span class="n">init_tsn</span><span class="o">=</span><span class="n">schema</span><span class="o">.</span><span class="n">init_tsn</span><span class="p">,</span>
-            <span class="n">parameters</span><span class="o">=</span><span class="bp">self</span><span class="o">.</span><span class="n">_read_sctp_parameters</span><span class="p">(</span><span class="n">schema</span><span class="o">.</span><span class="n">parameters</span><span class="p">),</span>
+            <span class="n">parameters</span><span class="o">=</span><span class="n">_read_nested</span><span class="p">(</span><span class="n">schema</span><span class="p">,</span> <span class="s1">'parameters'</span><span class="p">,</span> <span class="bp">self</span><span class="o">.</span><span class="n">_read_sctp_parameters</span><span class="p">),</span>
         <span class="p">)</span></div>
 
 
@@ -2025,15 +2127,11 @@
 <span class="sd">            chunks: extracted SCTP chunks</span>
 
 <span class="sd">        Returns:</span>
-<span class="sd">            Parsed chunk data.</span>
-
-<span class="sd">        Raises:</span>
-<span class="sd">            ProtocolError: If ``length`` is **NOT** at least ``20``.</span>
+<span class="sd">            Parsed chunk data, its parameters kept as the octets of the parameter</span>
+<span class="sd">            area where one is malformed, see</span>
+<span class="sd">            :class:`~pcapkit.protocols.transport.sctp.schema.NestedOptionField`.</span>
 
 <span class="sd">        """</span>
-        <span class="k">if</span> <span class="n">schema</span><span class="o">.</span><span class="n">length</span> <span class="o">&lt;</span> <span class="mi">20</span><span class="p">:</span>
-            <span class="k">raise</span> <span class="n">ProtocolError</span><span class="p">(</span><span class="sa">f</span><span class="s1">'</span><span class="si">{</span><span class="bp">self</span><span class="o">.</span><span class="n">alias</span><span class="si">}</span><span class="s1">: [Chunk </span><span class="si">{</span><span class="n">schema</span><span class="o">.</span><span class="n">type</span><span class="si">}</span><span class="s1">] invalid format'</span><span class="p">)</span>
-
         <span class="k">return</span> <span class="n">Data_INITACKChunk</span><span class="p">(</span>
             <span class="nb">type</span><span class="o">=</span><span class="n">schema</span><span class="o">.</span><span class="n">type</span><span class="p">,</span>
             <span class="n">length</span><span class="o">=</span><span class="n">schema</span><span class="o">.</span><span class="n">length</span><span class="p">,</span>
@@ -2043,7 +2141,7 @@
             <span class="n">outbound_streams</span><span class="o">=</span><span class="n">schema</span><span class="o">.</span><span class="n">outbound_streams</span><span class="p">,</span>
             <span class="n">inbound_streams</span><span class="o">=</span><span class="n">schema</span><span class="o">.</span><span class="n">inbound_streams</span><span class="p">,</span>
             <span class="n">init_tsn</span><span class="o">=</span><span class="n">schema</span><span class="o">.</span><span class="n">init_tsn</span><span class="p">,</span>
-            <span class="n">parameters</span><span class="o">=</span><span class="bp">self</span><span class="o">.</span><span class="n">_read_sctp_parameters</span><span class="p">(</span><span class="n">schema</span><span class="o">.</span><span class="n">parameters</span><span class="p">),</span>
+            <span class="n">parameters</span><span class="o">=</span><span class="n">_read_nested</span><span class="p">(</span><span class="n">schema</span><span class="p">,</span> <span class="s1">'parameters'</span><span class="p">,</span> <span class="bp">self</span><span class="o">.</span><span class="n">_read_sctp_parameters</span><span class="p">),</span>
         <span class="p">)</span></div>
 
 
@@ -2084,11 +2182,13 @@
 <span class="sd">            Parsed chunk data.</span>
 
 <span class="sd">        Raises:</span>
-<span class="sd">            ProtocolError: If ``length`` does **NOT** match the declared number</span>
-<span class="sd">                of gap ack blocks and duplicate TSNs.</span>
+<span class="sd">            ProtocolError: If ``length`` holds the fixed fields but falls short</span>
+<span class="sd">                of the declared number of gap ack blocks and duplicate TSNs; one</span>
+<span class="sd">                past them, or short of the fixed fields, is the chunk list's to</span>
+<span class="sd">                report (:issue:`3258`).</span>
 
 <span class="sd">        """</span>
-        <span class="k">if</span> <span class="n">schema</span><span class="o">.</span><span class="n">length</span> <span class="o">!=</span> <span class="mi">16</span> <span class="o">+</span> <span class="n">schema</span><span class="o">.</span><span class="n">num_gap_blocks</span> <span class="o">*</span> <span class="mi">4</span> <span class="o">+</span> <span class="n">schema</span><span class="o">.</span><span class="n">num_dup_tsn</span> <span class="o">*</span> <span class="mi">4</span><span class="p">:</span>
+        <span class="k">if</span> <span class="mi">16</span> <span class="o">&lt;=</span> <span class="n">schema</span><span class="o">.</span><span class="n">length</span> <span class="o">&lt;</span> <span class="mi">16</span> <span class="o">+</span> <span class="n">schema</span><span class="o">.</span><span class="n">num_gap_blocks</span> <span class="o">*</span> <span class="mi">4</span> <span class="o">+</span> <span class="n">schema</span><span class="o">.</span><span class="n">num_dup_tsn</span> <span class="o">*</span> <span class="mi">4</span><span class="p">:</span>
             <span class="k">raise</span> <span class="n">ProtocolError</span><span class="p">(</span><span class="sa">f</span><span class="s1">'</span><span class="si">{</span><span class="bp">self</span><span class="o">.</span><span class="n">alias</span><span class="si">}</span><span class="s1">: [Chunk </span><span class="si">{</span><span class="n">schema</span><span class="o">.</span><span class="n">type</span><span class="si">}</span><span class="s1">] invalid format'</span><span class="p">)</span>
 
         <span class="k">return</span> <span class="n">Data_SACKChunk</span><span class="p">(</span>
@@ -2133,7 +2233,9 @@
 <span class="sd">            chunks: extracted SCTP chunks</span>
 
 <span class="sd">        Returns:</span>
-<span class="sd">            Parsed chunk data.</span>
+<span class="sd">            Parsed chunk data, its parameters kept as the octets of the parameter</span>
+<span class="sd">            area where one is malformed, see</span>
+<span class="sd">            :class:`~pcapkit.protocols.transport.sctp.schema.NestedOptionField`.</span>
 
 <span class="sd">        Raises:</span>
 <span class="sd">            ProtocolError: If ``length`` is **NOT** at least ``4``.</span>
@@ -2151,7 +2253,7 @@
             <span class="nb">type</span><span class="o">=</span><span class="n">schema</span><span class="o">.</span><span class="n">type</span><span class="p">,</span>
             <span class="n">length</span><span class="o">=</span><span class="n">schema</span><span class="o">.</span><span class="n">length</span><span class="p">,</span>
             <span class="n">flags</span><span class="o">=</span><span class="n">schema</span><span class="o">.</span><span class="n">flags</span><span class="p">,</span>
-            <span class="n">parameters</span><span class="o">=</span><span class="bp">self</span><span class="o">.</span><span class="n">_read_sctp_parameters</span><span class="p">(</span><span class="n">schema</span><span class="o">.</span><span class="n">parameters</span><span class="p">),</span>
+            <span class="n">parameters</span><span class="o">=</span><span class="n">_read_nested</span><span class="p">(</span><span class="n">schema</span><span class="p">,</span> <span class="s1">'parameters'</span><span class="p">,</span> <span class="bp">self</span><span class="o">.</span><span class="n">_read_sctp_parameters</span><span class="p">),</span>
         <span class="p">)</span></div>
 
 
@@ -2179,7 +2281,9 @@
 <span class="sd">            chunks: extracted SCTP chunks</span>
 
 <span class="sd">        Returns:</span>
-<span class="sd">            Parsed chunk data.</span>
+<span class="sd">            Parsed chunk data, its parameters kept as the octets of the parameter</span>
+<span class="sd">            area where one is malformed, see</span>
+<span class="sd">            :class:`~pcapkit.protocols.transport.sctp.schema.NestedOptionField`.</span>
 
 <span class="sd">        Raises:</span>
 <span class="sd">            ProtocolError: If ``length`` is **NOT** at least ``4``.</span>
@@ -2192,7 +2296,7 @@
             <span class="nb">type</span><span class="o">=</span><span class="n">schema</span><span class="o">.</span><span class="n">type</span><span class="p">,</span>
             <span class="n">length</span><span class="o">=</span><span class="n">schema</span><span class="o">.</span><span class="n">length</span><span class="p">,</span>
             <span class="n">flags</span><span class="o">=</span><span class="n">schema</span><span class="o">.</span><span class="n">flags</span><span class="p">,</span>
-            <span class="n">parameters</span><span class="o">=</span><span class="bp">self</span><span class="o">.</span><span class="n">_read_sctp_parameters</span><span class="p">(</span><span class="n">schema</span><span class="o">.</span><span class="n">parameters</span><span class="p">),</span>
+            <span class="n">parameters</span><span class="o">=</span><span class="n">_read_nested</span><span class="p">(</span><span class="n">schema</span><span class="p">,</span> <span class="s1">'parameters'</span><span class="p">,</span> <span class="bp">self</span><span class="o">.</span><span class="n">_read_sctp_parameters</span><span class="p">),</span>
         <span class="p">)</span></div>
 
 
@@ -2220,7 +2324,9 @@
 <span class="sd">            chunks: extracted SCTP chunks</span>
 
 <span class="sd">        Returns:</span>
-<span class="sd">            Parsed chunk data.</span>
+<span class="sd">            Parsed chunk data, its causes kept as the octets of the cause</span>
+<span class="sd">            area where one is malformed, see</span>
+<span class="sd">            :class:`~pcapkit.protocols.transport.sctp.schema.NestedOptionField`.</span>
 
 <span class="sd">        Raises:</span>
 <span class="sd">            ProtocolError: If ``length`` is **NOT** at least ``4``.</span>
@@ -2236,7 +2342,7 @@
                 <span class="n">reserved</span><span class="o">=</span><span class="n">schema</span><span class="o">.</span><span class="n">flags</span><span class="p">[</span><span class="s1">'reserved'</span><span class="p">],</span>
                 <span class="n">T</span><span class="o">=</span><span class="nb">bool</span><span class="p">(</span><span class="n">schema</span><span class="o">.</span><span class="n">flags</span><span class="p">[</span><span class="s1">'T'</span><span class="p">]),</span>
             <span class="p">),</span>
-            <span class="n">error</span><span class="o">=</span><span class="bp">self</span><span class="o">.</span><span class="n">_read_sctp_causes</span><span class="p">(</span><span class="n">schema</span><span class="o">.</span><span class="n">error</span><span class="p">),</span>
+            <span class="n">error</span><span class="o">=</span><span class="n">_read_nested</span><span class="p">(</span><span class="n">schema</span><span class="p">,</span> <span class="s1">'error'</span><span class="p">,</span> <span class="bp">self</span><span class="o">.</span><span class="n">_read_sctp_causes</span><span class="p">),</span>
         <span class="p">)</span></div>
 
 
@@ -2264,13 +2370,7 @@
 <span class="sd">        Returns:</span>
 <span class="sd">            Parsed chunk data.</span>
 
-<span class="sd">        Raises:</span>
-<span class="sd">            ProtocolError: If ``length`` is **NOT** ``8``.</span>
-
 <span class="sd">        """</span>
-        <span class="k">if</span> <span class="n">schema</span><span class="o">.</span><span class="n">length</span> <span class="o">!=</span> <span class="mi">8</span><span class="p">:</span>
-            <span class="k">raise</span> <span class="n">ProtocolError</span><span class="p">(</span><span class="sa">f</span><span class="s1">'</span><span class="si">{</span><span class="bp">self</span><span class="o">.</span><span class="n">alias</span><span class="si">}</span><span class="s1">: [Chunk </span><span class="si">{</span><span class="n">schema</span><span class="o">.</span><span class="n">type</span><span class="si">}</span><span class="s1">] invalid format'</span><span class="p">)</span>
-
         <span class="k">return</span> <span class="n">Data_ShutdownChunk</span><span class="p">(</span>
             <span class="nb">type</span><span class="o">=</span><span class="n">schema</span><span class="o">.</span><span class="n">type</span><span class="p">,</span>
             <span class="n">length</span><span class="o">=</span><span class="n">schema</span><span class="o">.</span><span class="n">length</span><span class="p">,</span>
@@ -2301,13 +2401,7 @@
 <span class="sd">        Returns:</span>
 <span class="sd">            Parsed chunk data.</span>
 
-<span class="sd">        Raises:</span>
-<span class="sd">            ProtocolError: If ``length`` is **NOT** ``4``.</span>
-
 <span class="sd">        """</span>
-        <span class="k">if</span> <span class="n">schema</span><span class="o">.</span><span class="n">length</span> <span class="o">!=</span> <span class="mi">4</span><span class="p">:</span>
-            <span class="k">raise</span> <span class="n">ProtocolError</span><span class="p">(</span><span class="sa">f</span><span class="s1">'</span><span class="si">{</span><span class="bp">self</span><span class="o">.</span><span class="n">alias</span><span class="si">}</span><span class="s1">: [Chunk </span><span class="si">{</span><span class="n">schema</span><span class="o">.</span><span class="n">type</span><span class="si">}</span><span class="s1">] invalid format'</span><span class="p">)</span>
-
         <span class="k">return</span> <span class="n">Data_ShutdownACKChunk</span><span class="p">(</span>
             <span class="nb">type</span><span class="o">=</span><span class="n">schema</span><span class="o">.</span><span class="n">type</span><span class="p">,</span>
             <span class="n">length</span><span class="o">=</span><span class="n">schema</span><span class="o">.</span><span class="n">length</span><span class="p">,</span>
@@ -2339,7 +2433,9 @@
 <span class="sd">            chunks: extracted SCTP chunks</span>
 
 <span class="sd">        Returns:</span>
-<span class="sd">            Parsed chunk data.</span>
+<span class="sd">            Parsed chunk data, its causes kept as the octets of the cause</span>
+<span class="sd">            area where one is malformed, see</span>
+<span class="sd">            :class:`~pcapkit.protocols.transport.sctp.schema.NestedOptionField`.</span>
 
 <span class="sd">        Raises:</span>
 <span class="sd">            ProtocolError: If ``length`` is **NOT** at least ``4``.</span>
@@ -2352,7 +2448,7 @@
             <span class="nb">type</span><span class="o">=</span><span class="n">schema</span><span class="o">.</span><span class="n">type</span><span class="p">,</span>
             <span class="n">length</span><span class="o">=</span><span class="n">schema</span><span class="o">.</span><span class="n">length</span><span class="p">,</span>
             <span class="n">flags</span><span class="o">=</span><span class="n">schema</span><span class="o">.</span><span class="n">flags</span><span class="p">,</span>
-            <span class="n">error</span><span class="o">=</span><span class="bp">self</span><span class="o">.</span><span class="n">_read_sctp_causes</span><span class="p">(</span><span class="n">schema</span><span class="o">.</span><span class="n">error</span><span class="p">),</span>
+            <span class="n">error</span><span class="o">=</span><span class="n">_read_nested</span><span class="p">(</span><span class="n">schema</span><span class="p">,</span> <span class="s1">'error'</span><span class="p">,</span> <span class="bp">self</span><span class="o">.</span><span class="n">_read_sctp_causes</span><span class="p">),</span>
         <span class="p">)</span></div>
 
 
@@ -2424,13 +2520,7 @@
 <span class="sd">        Returns:</span>
 <span class="sd">            Parsed chunk data.</span>
 
-<span class="sd">        Raises:</span>
-<span class="sd">            ProtocolError: If ``length`` is **NOT** ``4``.</span>
-
 <span class="sd">        """</span>
-        <span class="k">if</span> <span class="n">schema</span><span class="o">.</span><span class="n">length</span> <span class="o">!=</span> <span class="mi">4</span><span class="p">:</span>
-            <span class="k">raise</span> <span class="n">ProtocolError</span><span class="p">(</span><span class="sa">f</span><span class="s1">'</span><span class="si">{</span><span class="bp">self</span><span class="o">.</span><span class="n">alias</span><span class="si">}</span><span class="s1">: [Chunk </span><span class="si">{</span><span class="n">schema</span><span class="o">.</span><span class="n">type</span><span class="si">}</span><span class="s1">] invalid format'</span><span class="p">)</span>
-
         <span class="k">return</span> <span class="n">Data_CookieACKChunk</span><span class="p">(</span>
             <span class="nb">type</span><span class="o">=</span><span class="n">schema</span><span class="o">.</span><span class="n">type</span><span class="p">,</span>
             <span class="n">length</span><span class="o">=</span><span class="n">schema</span><span class="o">.</span><span class="n">length</span><span class="p">,</span>
@@ -2460,13 +2550,7 @@
 <span class="sd">        Returns:</span>
 <span class="sd">            Parsed chunk data.</span>
 
-<span class="sd">        Raises:</span>
-<span class="sd">            ProtocolError: If ``length`` is **NOT** ``4``.</span>
-
 <span class="sd">        """</span>
-        <span class="k">if</span> <span class="n">schema</span><span class="o">.</span><span class="n">length</span> <span class="o">!=</span> <span class="mi">4</span><span class="p">:</span>
-            <span class="k">raise</span> <span class="n">ProtocolError</span><span class="p">(</span><span class="sa">f</span><span class="s1">'</span><span class="si">{</span><span class="bp">self</span><span class="o">.</span><span class="n">alias</span><span class="si">}</span><span class="s1">: [Chunk </span><span class="si">{</span><span class="n">schema</span><span class="o">.</span><span class="n">type</span><span class="si">}</span><span class="s1">] invalid format'</span><span class="p">)</span>
-
         <span class="k">return</span> <span class="n">Data_ShutdownCompleteChunk</span><span class="p">(</span>
             <span class="nb">type</span><span class="o">=</span><span class="n">schema</span><span class="o">.</span><span class="n">type</span><span class="p">,</span>
             <span class="n">length</span><span class="o">=</span><span class="n">schema</span><span class="o">.</span><span class="n">length</span><span class="p">,</span>
@@ -2512,17 +2596,12 @@
 <span class="sd">            Parsed chunk data. The field after the message identifier is the</span>
 <span class="sd">            payload protocol identifier on the first fragment of a user</span>
 <span class="sd">            message, with the ``B`` bit set, whose fragment sequence number is</span>
-<span class="sd">            then ``0``, and the fragment sequence number on any later one.</span>
-
-<span class="sd">        Raises:</span>
-<span class="sd">            ProtocolError: If ``length`` is **NOT** greater than ``20``, since</span>
-<span class="sd">                :rfc:`8260#section-2.2.2` keeps the DATA chunk's requirement of</span>
-<span class="sd">                at least one byte of user data.</span>
+<span class="sd">            then ``0``, and the fragment sequence number on any later one. A</span>
+<span class="sd">            chunk with no user data, its ``length`` ``20``, keeps ``data`` empty,</span>
+<span class="sd">            as a DATA chunk does (:meth:`_read_chunk_data`), since</span>
+<span class="sd">            :rfc:`8260#section-2.1` defines its Length as DATA's.</span>
 
 <span class="sd">        """</span>
-        <span class="k">if</span> <span class="n">schema</span><span class="o">.</span><span class="n">length</span> <span class="o">&lt;=</span> <span class="mi">20</span><span class="p">:</span>
-            <span class="k">raise</span> <span class="n">ProtocolError</span><span class="p">(</span><span class="sa">f</span><span class="s1">'</span><span class="si">{</span><span class="bp">self</span><span class="o">.</span><span class="n">alias</span><span class="si">}</span><span class="s1">: [Chunk </span><span class="si">{</span><span class="n">schema</span><span class="o">.</span><span class="n">type</span><span class="si">}</span><span class="s1">] invalid format'</span><span class="p">)</span>
-
         <span class="n">first</span> <span class="o">=</span> <span class="nb">bool</span><span class="p">(</span><span class="n">schema</span><span class="o">.</span><span class="n">flags</span><span class="p">[</span><span class="s1">'B'</span><span class="p">])</span>
         <span class="k">return</span> <span class="n">Data_IDATAChunk</span><span class="p">(</span>
             <span class="nb">type</span><span class="o">=</span><span class="n">schema</span><span class="o">.</span><span class="n">type</span><span class="p">,</span>
@@ -2621,14 +2700,7 @@
 <span class="sd">        Returns:</span>
 <span class="sd">            Parsed chunk data.</span>
 
-<span class="sd">        Raises:</span>
-<span class="sd">            ProtocolError: If ``length`` is **NOT** ``8`` plus a multiple of</span>
-<span class="sd">                ``4``, the size of a stream entry.</span>
-
 <span class="sd">        """</span>
-        <span class="k">if</span> <span class="n">schema</span><span class="o">.</span><span class="n">length</span> <span class="o">&lt;</span> <span class="mi">8</span><span class="p">:</span>
-            <span class="k">raise</span> <span class="n">ProtocolError</span><span class="p">(</span><span class="sa">f</span><span class="s1">'</span><span class="si">{</span><span class="bp">self</span><span class="o">.</span><span class="n">alias</span><span class="si">}</span><span class="s1">: [Chunk </span><span class="si">{</span><span class="n">schema</span><span class="o">.</span><span class="n">type</span><span class="si">}</span><span class="s1">] invalid format'</span><span class="p">)</span>
-
         <span class="k">return</span> <span class="n">Data_ForwardTSNChunk</span><span class="p">(</span>
             <span class="nb">type</span><span class="o">=</span><span class="n">schema</span><span class="o">.</span><span class="n">type</span><span class="p">,</span>
             <span class="n">length</span><span class="o">=</span><span class="n">schema</span><span class="o">.</span><span class="n">length</span><span class="p">,</span>
@@ -2679,14 +2751,7 @@
 <span class="sd">        Returns:</span>
 <span class="sd">            Parsed chunk data.</span>
 
-<span class="sd">        Raises:</span>
-<span class="sd">            ProtocolError: If ``length`` is **NOT** ``8`` plus a multiple of</span>
-<span class="sd">                ``8``, the size of a stream entry.</span>
-
 <span class="sd">        """</span>
-        <span class="k">if</span> <span class="n">schema</span><span class="o">.</span><span class="n">length</span> <span class="o">&lt;</span> <span class="mi">8</span><span class="p">:</span>
-            <span class="k">raise</span> <span class="n">ProtocolError</span><span class="p">(</span><span class="sa">f</span><span class="s1">'</span><span class="si">{</span><span class="bp">self</span><span class="o">.</span><span class="n">alias</span><span class="si">}</span><span class="s1">: [Chunk </span><span class="si">{</span><span class="n">schema</span><span class="o">.</span><span class="n">type</span><span class="si">}</span><span class="s1">] invalid format'</span><span class="p">)</span>
-
         <span class="k">return</span> <span class="n">Data_IForwardTSNChunk</span><span class="p">(</span>
             <span class="nb">type</span><span class="o">=</span><span class="n">schema</span><span class="o">.</span><span class="n">type</span><span class="p">,</span>
             <span class="n">length</span><span class="o">=</span><span class="n">schema</span><span class="o">.</span><span class="n">length</span><span class="p">,</span>
@@ -2789,14 +2854,7 @@
 
 <span class="sd">        Returns:</span>
 <span class="sd">            Parsed parameter data.</span>
-
-<span class="sd">        Raises:</span>
-<span class="sd">            ProtocolError: If ``length`` is **NOT** ``8``.</span>
-
 <span class="sd">        """</span>
-        <span class="k">if</span> <span class="n">schema</span><span class="o">.</span><span class="n">length</span> <span class="o">!=</span> <span class="mi">8</span><span class="p">:</span>
-            <span class="k">raise</span> <span class="n">ProtocolError</span><span class="p">(</span><span class="sa">f</span><span class="s1">'</span><span class="si">{</span><span class="bp">self</span><span class="o">.</span><span class="n">alias</span><span class="si">}</span><span class="s1">: [Param </span><span class="si">{</span><span class="n">schema</span><span class="o">.</span><span class="n">type</span><span class="si">}</span><span class="s1">] invalid format'</span><span class="p">)</span>
-
         <span class="k">return</span> <span class="n">Data_IPv4AddressParameter</span><span class="p">(</span>
             <span class="nb">type</span><span class="o">=</span><span class="n">schema</span><span class="o">.</span><span class="n">type</span><span class="p">,</span>
             <span class="n">length</span><span class="o">=</span><span class="n">schema</span><span class="o">.</span><span class="n">length</span><span class="p">,</span>
@@ -2830,14 +2888,7 @@
 
 <span class="sd">        Returns:</span>
 <span class="sd">            Parsed parameter data.</span>
-
-<span class="sd">        Raises:</span>
-<span class="sd">            ProtocolError: If ``length`` is **NOT** ``20``.</span>
-
 <span class="sd">        """</span>
-        <span class="k">if</span> <span class="n">schema</span><span class="o">.</span><span class="n">length</span> <span class="o">!=</span> <span class="mi">20</span><span class="p">:</span>
-            <span class="k">raise</span> <span class="n">ProtocolError</span><span class="p">(</span><span class="sa">f</span><span class="s1">'</span><span class="si">{</span><span class="bp">self</span><span class="o">.</span><span class="n">alias</span><span class="si">}</span><span class="s1">: [Param </span><span class="si">{</span><span class="n">schema</span><span class="o">.</span><span class="n">type</span><span class="si">}</span><span class="s1">] invalid format'</span><span class="p">)</span>
-
         <span class="k">return</span> <span class="n">Data_IPv6AddressParameter</span><span class="p">(</span>
             <span class="nb">type</span><span class="o">=</span><span class="n">schema</span><span class="o">.</span><span class="n">type</span><span class="p">,</span>
             <span class="n">length</span><span class="o">=</span><span class="n">schema</span><span class="o">.</span><span class="n">length</span><span class="p">,</span>
@@ -2952,14 +3003,7 @@
 
 <span class="sd">        Returns:</span>
 <span class="sd">            Parsed parameter data.</span>
-
-<span class="sd">        Raises:</span>
-<span class="sd">            ProtocolError: If ``length`` is **NOT** ``8``.</span>
-
 <span class="sd">        """</span>
-        <span class="k">if</span> <span class="n">schema</span><span class="o">.</span><span class="n">length</span> <span class="o">!=</span> <span class="mi">8</span><span class="p">:</span>
-            <span class="k">raise</span> <span class="n">ProtocolError</span><span class="p">(</span><span class="sa">f</span><span class="s1">'</span><span class="si">{</span><span class="bp">self</span><span class="o">.</span><span class="n">alias</span><span class="si">}</span><span class="s1">: [Param </span><span class="si">{</span><span class="n">schema</span><span class="o">.</span><span class="n">type</span><span class="si">}</span><span class="s1">] invalid format'</span><span class="p">)</span>
-
         <span class="k">return</span> <span class="n">Data_CookiePreservativeParameter</span><span class="p">(</span>
             <span class="nb">type</span><span class="o">=</span><span class="n">schema</span><span class="o">.</span><span class="n">type</span><span class="p">,</span>
             <span class="n">length</span><span class="o">=</span><span class="n">schema</span><span class="o">.</span><span class="n">length</span><span class="p">,</span>
@@ -3162,14 +3206,7 @@
 
 <span class="sd">        Returns:</span>
 <span class="sd">            Parsed parameter data.</span>
-
-<span class="sd">        Raises:</span>
-<span class="sd">            ProtocolError: If ``length`` is **NOT** ``4``.</span>
-
 <span class="sd">        """</span>
-        <span class="k">if</span> <span class="n">schema</span><span class="o">.</span><span class="n">length</span> <span class="o">!=</span> <span class="mi">4</span><span class="p">:</span>
-            <span class="k">raise</span> <span class="n">ProtocolError</span><span class="p">(</span><span class="sa">f</span><span class="s1">'</span><span class="si">{</span><span class="bp">self</span><span class="o">.</span><span class="n">alias</span><span class="si">}</span><span class="s1">: [Param </span><span class="si">{</span><span class="n">schema</span><span class="o">.</span><span class="n">type</span><span class="si">}</span><span class="s1">] invalid format'</span><span class="p">)</span>
-
         <span class="k">return</span> <span class="n">Data_ForwardTSNSupportedParameter</span><span class="p">(</span>
             <span class="nb">type</span><span class="o">=</span><span class="n">schema</span><span class="o">.</span><span class="n">type</span><span class="p">,</span>
             <span class="n">length</span><span class="o">=</span><span class="n">schema</span><span class="o">.</span><span class="n">length</span><span class="p">,</span>
@@ -3223,14 +3260,7 @@
 
 <span class="sd">        Returns:</span>
 <span class="sd">            Parsed error cause data.</span>
-
-<span class="sd">        Raises:</span>
-<span class="sd">            ProtocolError: If ``length`` is **NOT** ``8``.</span>
-
 <span class="sd">        """</span>
-        <span class="k">if</span> <span class="n">schema</span><span class="o">.</span><span class="n">length</span> <span class="o">!=</span> <span class="mi">8</span><span class="p">:</span>
-            <span class="k">raise</span> <span class="n">ProtocolError</span><span class="p">(</span><span class="sa">f</span><span class="s1">'</span><span class="si">{</span><span class="bp">self</span><span class="o">.</span><span class="n">alias</span><span class="si">}</span><span class="s1">: [Cause </span><span class="si">{</span><span class="n">schema</span><span class="o">.</span><span class="n">code</span><span class="si">}</span><span class="s1">] invalid format'</span><span class="p">)</span>
-
         <span class="k">return</span> <span class="n">Data_InvalidStreamIdentifierCause</span><span class="p">(</span>
             <span class="n">code</span><span class="o">=</span><span class="n">schema</span><span class="o">.</span><span class="n">code</span><span class="p">,</span>
             <span class="n">length</span><span class="o">=</span><span class="n">schema</span><span class="o">.</span><span class="n">length</span><span class="p">,</span>
@@ -3304,14 +3334,7 @@
 
 <span class="sd">        Returns:</span>
 <span class="sd">            Parsed error cause data.</span>
-
-<span class="sd">        Raises:</span>
-<span class="sd">            ProtocolError: If ``length`` is **NOT** ``8``.</span>
-
 <span class="sd">        """</span>
-        <span class="k">if</span> <span class="n">schema</span><span class="o">.</span><span class="n">length</span> <span class="o">!=</span> <span class="mi">8</span><span class="p">:</span>
-            <span class="k">raise</span> <span class="n">ProtocolError</span><span class="p">(</span><span class="sa">f</span><span class="s1">'</span><span class="si">{</span><span class="bp">self</span><span class="o">.</span><span class="n">alias</span><span class="si">}</span><span class="s1">: [Cause </span><span class="si">{</span><span class="n">schema</span><span class="o">.</span><span class="n">code</span><span class="si">}</span><span class="s1">] invalid format'</span><span class="p">)</span>
-
         <span class="k">return</span> <span class="n">Data_StaleCookieCause</span><span class="p">(</span>
             <span class="n">code</span><span class="o">=</span><span class="n">schema</span><span class="o">.</span><span class="n">code</span><span class="p">,</span>
             <span class="n">length</span><span class="o">=</span><span class="n">schema</span><span class="o">.</span><span class="n">length</span><span class="p">,</span>
@@ -3340,14 +3363,7 @@
 
 <span class="sd">        Returns:</span>
 <span class="sd">            Parsed error cause data.</span>
-
-<span class="sd">        Raises:</span>
-<span class="sd">            ProtocolError: If ``length`` is **NOT** ``4``.</span>
-
 <span class="sd">        """</span>
-        <span class="k">if</span> <span class="n">schema</span><span class="o">.</span><span class="n">length</span> <span class="o">!=</span> <span class="mi">4</span><span class="p">:</span>
-            <span class="k">raise</span> <span class="n">ProtocolError</span><span class="p">(</span><span class="sa">f</span><span class="s1">'</span><span class="si">{</span><span class="bp">self</span><span class="o">.</span><span class="n">alias</span><span class="si">}</span><span class="s1">: [Cause </span><span class="si">{</span><span class="n">schema</span><span class="o">.</span><span class="n">code</span><span class="si">}</span><span class="s1">] invalid format'</span><span class="p">)</span>
-
         <span class="k">return</span> <span class="n">Data_OutOfResourceCause</span><span class="p">(</span>
             <span class="n">code</span><span class="o">=</span><span class="n">schema</span><span class="o">.</span><span class="n">code</span><span class="p">,</span>
             <span class="n">length</span><span class="o">=</span><span class="n">schema</span><span class="o">.</span><span class="n">length</span><span class="p">,</span>
@@ -3453,14 +3469,7 @@
 
 <span class="sd">        Returns:</span>
 <span class="sd">            Parsed error cause data.</span>
-
-<span class="sd">        Raises:</span>
-<span class="sd">            ProtocolError: If ``length`` is **NOT** ``4``.</span>
-
 <span class="sd">        """</span>
-        <span class="k">if</span> <span class="n">schema</span><span class="o">.</span><span class="n">length</span> <span class="o">!=</span> <span class="mi">4</span><span class="p">:</span>
-            <span class="k">raise</span> <span class="n">ProtocolError</span><span class="p">(</span><span class="sa">f</span><span class="s1">'</span><span class="si">{</span><span class="bp">self</span><span class="o">.</span><span class="n">alias</span><span class="si">}</span><span class="s1">: [Cause </span><span class="si">{</span><span class="n">schema</span><span class="o">.</span><span class="n">code</span><span class="si">}</span><span class="s1">] invalid format'</span><span class="p">)</span>
-
         <span class="k">return</span> <span class="n">Data_InvalidMandatoryParameterCause</span><span class="p">(</span>
             <span class="n">code</span><span class="o">=</span><span class="n">schema</span><span class="o">.</span><span class="n">code</span><span class="p">,</span>
             <span class="n">length</span><span class="o">=</span><span class="n">schema</span><span class="o">.</span><span class="n">length</span><span class="p">,</span>
@@ -3529,14 +3538,7 @@
 
 <span class="sd">        Returns:</span>
 <span class="sd">            Parsed error cause data.</span>
-
-<span class="sd">        Raises:</span>
-<span class="sd">            ProtocolError: If ``length`` is **NOT** ``8``.</span>
-
 <span class="sd">        """</span>
-        <span class="k">if</span> <span class="n">schema</span><span class="o">.</span><span class="n">length</span> <span class="o">!=</span> <span class="mi">8</span><span class="p">:</span>
-            <span class="k">raise</span> <span class="n">ProtocolError</span><span class="p">(</span><span class="sa">f</span><span class="s1">'</span><span class="si">{</span><span class="bp">self</span><span class="o">.</span><span class="n">alias</span><span class="si">}</span><span class="s1">: [Cause </span><span class="si">{</span><span class="n">schema</span><span class="o">.</span><span class="n">code</span><span class="si">}</span><span class="s1">] invalid format'</span><span class="p">)</span>
-
         <span class="k">return</span> <span class="n">Data_NoUserDataCause</span><span class="p">(</span>
             <span class="n">code</span><span class="o">=</span><span class="n">schema</span><span class="o">.</span><span class="n">code</span><span class="p">,</span>
             <span class="n">length</span><span class="o">=</span><span class="n">schema</span><span class="o">.</span><span class="n">length</span><span class="p">,</span>
@@ -3565,14 +3567,7 @@
 
 <span class="sd">        Returns:</span>
 <span class="sd">            Parsed error cause data.</span>
-
-<span class="sd">        Raises:</span>
-<span class="sd">            ProtocolError: If ``length`` is **NOT** ``4``.</span>
-
 <span class="sd">        """</span>
-        <span class="k">if</span> <span class="n">schema</span><span class="o">.</span><span class="n">length</span> <span class="o">!=</span> <span class="mi">4</span><span class="p">:</span>
-            <span class="k">raise</span> <span class="n">ProtocolError</span><span class="p">(</span><span class="sa">f</span><span class="s1">'</span><span class="si">{</span><span class="bp">self</span><span class="o">.</span><span class="n">alias</span><span class="si">}</span><span class="s1">: [Cause </span><span class="si">{</span><span class="n">schema</span><span class="o">.</span><span class="n">code</span><span class="si">}</span><span class="s1">] invalid format'</span><span class="p">)</span>
-
         <span class="k">return</span> <span class="n">Data_CookieReceivedWhileShuttingDownCause</span><span class="p">(</span>
             <span class="n">code</span><span class="o">=</span><span class="n">schema</span><span class="o">.</span><span class="n">code</span><span class="p">,</span>
             <span class="n">length</span><span class="o">=</span><span class="n">schema</span><span class="o">.</span><span class="n">length</span><span class="p">,</span>
@@ -3768,10 +3763,14 @@
 <span class="sd">            Constructed chunk schema.</span>
 
 <span class="sd">        Raises:</span>
-<span class="sd">            ProtocolError: If ``data`` is empty, since :rfc:`9260#section-3.3.1`</span>
-<span class="sd">                requires at least one byte of user data, a field does not fit</span>
-<span class="sd">                its width, or ``ppid`` is a name, a :obj:`bool` or a code the</span>
-<span class="sd">                field cannot carry.</span>
+<span class="sd">            ProtocolError: If ``data`` is empty with no ``chunk`` given, since</span>
+<span class="sd">                :rfc:`9260#section-3.3.1` has a sender carry at least one byte</span>
+<span class="sd">                of user data, a field does not fit its width, or ``ppid`` is a</span>
+<span class="sd">                name, a :obj:`bool` or a code the field cannot carry.</span>
+
+<span class="sd">        Note:</span>
+<span class="sd">            A parsed ``chunk`` with no user data rebuilds as received</span>
+<span class="sd">            (:meth:`_read_chunk_data`).</span>
 
 <span class="sd">        """</span>
         <span class="k">if</span> <span class="n">chunk</span> <span class="ow">is</span> <span class="ow">not</span> <span class="kc">None</span><span class="p">:</span>
@@ -3786,7 +3785,8 @@
             <span class="n">ppid</span> <span class="o">=</span> <span class="n">chunk</span><span class="o">.</span><span class="n">ppid</span>
             <span class="n">data</span> <span class="o">=</span> <span class="n">chunk</span><span class="o">.</span><span class="n">data</span>
 
-        <span class="k">if</span> <span class="ow">not</span> <span class="n">data</span><span class="p">:</span>
+        <span class="c1"># NOTE: a parsed chunk keeps the empty user data it arrived with (RFC 9260 6.2, #3215).</span>
+        <span class="k">if</span> <span class="ow">not</span> <span class="n">data</span> <span class="ow">and</span> <span class="n">chunk</span> <span class="ow">is</span> <span class="kc">None</span><span class="p">:</span>
             <span class="k">raise</span> <span class="n">ProtocolError</span><span class="p">(</span><span class="sa">f</span><span class="s1">'</span><span class="si">{</span><span class="bp">self</span><span class="o">.</span><span class="n">alias</span><span class="si">}</span><span class="s1">: [Chunk </span><span class="si">{</span><span class="n">code</span><span class="si">}</span><span class="s1">] invalid data: '</span>
                                 <span class="sa">f</span><span class="s1">'must be at least one octet, not </span><span class="si">{</span><span class="n">data</span><span class="si">!r}</span><span class="s1">'</span><span class="p">)</span>
 
@@ -3818,7 +3818,7 @@
                          <span class="n">outbound_streams</span><span class="p">:</span> <span class="s1">'int'</span> <span class="o">=</span> <span class="mi">1</span><span class="p">,</span>
                          <span class="n">inbound_streams</span><span class="p">:</span> <span class="s1">'int'</span> <span class="o">=</span> <span class="mi">1</span><span class="p">,</span>
                          <span class="n">init_tsn</span><span class="p">:</span> <span class="s1">'int'</span> <span class="o">=</span> <span class="mi">0</span><span class="p">,</span>
-                         <span class="n">parameters</span><span class="p">:</span> <span class="s1">'Optional[list[Schema_Parameter | tuple[Enum_Parameter | int, dict[str, Any]] | bytes] | Parameters]'</span> <span class="o">=</span> <span class="kc">None</span><span class="p">,</span>  <span class="c1"># pylint: disable=line-too-long</span>
+                         <span class="n">parameters</span><span class="p">:</span> <span class="s1">'Optional[list[Schema_Parameter | tuple[Enum_Parameter | int, dict[str, Any]] | bytes] | Parameters | bytes]'</span> <span class="o">=</span> <span class="kc">None</span><span class="p">,</span>  <span class="c1"># pylint: disable=line-too-long</span>
                          <span class="o">**</span><span class="n">kwargs</span><span class="p">:</span> <span class="s1">'Any'</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="s1">'Schema_INITChunk'</span><span class="p">:</span>
 <span class="w">        </span><span class="sd">"""Make SCTP INIT chunk.</span>
 
@@ -3831,7 +3831,8 @@
 <span class="sd">            outbound_streams: number of outbound streams</span>
 <span class="sd">            inbound_streams: number of inbound streams</span>
 <span class="sd">            init_tsn: initial transmission sequence number</span>
-<span class="sd">            parameters: optional and variable-length parameters</span>
+<span class="sd">            parameters: optional and variable-length parameters, or the</span>
+<span class="sd">                octets of a parameter area kept raw</span>
 <span class="sd">            **kwargs: arbitrary keyword arguments</span>
 
 <span class="sd">        Returns:</span>
@@ -3886,7 +3887,7 @@
                              <span class="n">outbound_streams</span><span class="p">:</span> <span class="s1">'int'</span> <span class="o">=</span> <span class="mi">1</span><span class="p">,</span>
                              <span class="n">inbound_streams</span><span class="p">:</span> <span class="s1">'int'</span> <span class="o">=</span> <span class="mi">1</span><span class="p">,</span>
                              <span class="n">init_tsn</span><span class="p">:</span> <span class="s1">'int'</span> <span class="o">=</span> <span class="mi">0</span><span class="p">,</span>
-                             <span class="n">parameters</span><span class="p">:</span> <span class="s1">'Optional[list[Schema_Parameter | tuple[Enum_Parameter | int, dict[str, Any]] | bytes] | Parameters]'</span> <span class="o">=</span> <span class="kc">None</span><span class="p">,</span>  <span class="c1"># pylint: disable=line-too-long</span>
+                             <span class="n">parameters</span><span class="p">:</span> <span class="s1">'Optional[list[Schema_Parameter | tuple[Enum_Parameter | int, dict[str, Any]] | bytes] | Parameters | bytes]'</span> <span class="o">=</span> <span class="kc">None</span><span class="p">,</span>  <span class="c1"># pylint: disable=line-too-long</span>
                              <span class="o">**</span><span class="n">kwargs</span><span class="p">:</span> <span class="s1">'Any'</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="s1">'Schema_INITACKChunk'</span><span class="p">:</span>
 <span class="w">        </span><span class="sd">"""Make SCTP INIT ACK chunk.</span>
 
@@ -3899,7 +3900,8 @@
 <span class="sd">            outbound_streams: number of outbound streams</span>
 <span class="sd">            inbound_streams: number of inbound streams</span>
 <span class="sd">            init_tsn: initial transmission sequence number</span>
-<span class="sd">            parameters: optional and variable-length parameters</span>
+<span class="sd">            parameters: optional and variable-length parameters, or the</span>
+<span class="sd">                octets of a parameter area kept raw</span>
 <span class="sd">            **kwargs: arbitrary keyword arguments</span>
 
 <span class="sd">        Returns:</span>
@@ -4017,7 +4019,7 @@
 <a class="viewcode-back" href="../../../../../pcapkit/protocols/transport/sctp.html#pcapkit.protocols.transport.sctp.protocol.SCTP._make_chunk_heartbeat">[docs]</a>
     <span class="k">def</span><span class="w"> </span><span class="nf">_make_chunk_heartbeat</span><span class="p">(</span><span class="bp">self</span><span class="p">,</span> <span class="n">code</span><span class="p">:</span> <span class="s1">'Enum_Chunk'</span><span class="p">,</span> <span class="n">chunk</span><span class="p">:</span> <span class="s1">'Optional[Data_HeartbeatChunk]'</span> <span class="o">=</span> <span class="kc">None</span><span class="p">,</span> <span class="o">*</span><span class="p">,</span>
                               <span class="n">flags</span><span class="p">:</span> <span class="s1">'bytes'</span> <span class="o">=</span> <span class="sa">b</span><span class="s1">'</span><span class="se">\x00</span><span class="s1">'</span><span class="p">,</span>
-                              <span class="n">parameters</span><span class="p">:</span> <span class="s1">'Optional[list[Schema_Parameter | tuple[Enum_Parameter | int, dict[str, Any]] | bytes] | Parameters]'</span> <span class="o">=</span> <span class="kc">None</span><span class="p">,</span>  <span class="c1"># pylint: disable=line-too-long</span>
+                              <span class="n">parameters</span><span class="p">:</span> <span class="s1">'Optional[list[Schema_Parameter | tuple[Enum_Parameter | int, dict[str, Any]] | bytes] | Parameters | bytes]'</span> <span class="o">=</span> <span class="kc">None</span><span class="p">,</span>  <span class="c1"># pylint: disable=line-too-long</span>
                               <span class="o">**</span><span class="n">kwargs</span><span class="p">:</span> <span class="s1">'Any'</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="s1">'Schema_HeartbeatChunk'</span><span class="p">:</span>
 <span class="w">        </span><span class="sd">"""Make SCTP HEARTBEAT chunk.</span>
 
@@ -4025,7 +4027,8 @@
 <span class="sd">            code: chunk type</span>
 <span class="sd">            chunk: chunk data</span>
 <span class="sd">            flags: raw chunk flags, as a single byte</span>
-<span class="sd">            parameters: heartbeat information parameters</span>
+<span class="sd">            parameters: heartbeat information parameters, or the octets</span>
+<span class="sd">                of a parameter area kept raw</span>
 <span class="sd">            **kwargs: arbitrary keyword arguments</span>
 
 <span class="sd">        Returns:</span>
@@ -4060,7 +4063,7 @@
 <a class="viewcode-back" href="../../../../../pcapkit/protocols/transport/sctp.html#pcapkit.protocols.transport.sctp.protocol.SCTP._make_chunk_heartbeat_ack">[docs]</a>
     <span class="k">def</span><span class="w"> </span><span class="nf">_make_chunk_heartbeat_ack</span><span class="p">(</span><span class="bp">self</span><span class="p">,</span> <span class="n">code</span><span class="p">:</span> <span class="s1">'Enum_Chunk'</span><span class="p">,</span> <span class="n">chunk</span><span class="p">:</span> <span class="s1">'Optional[Data_HeartbeatACKChunk]'</span> <span class="o">=</span> <span class="kc">None</span><span class="p">,</span> <span class="o">*</span><span class="p">,</span>
                                   <span class="n">flags</span><span class="p">:</span> <span class="s1">'bytes'</span> <span class="o">=</span> <span class="sa">b</span><span class="s1">'</span><span class="se">\x00</span><span class="s1">'</span><span class="p">,</span>
-                                  <span class="n">parameters</span><span class="p">:</span> <span class="s1">'Optional[list[Schema_Parameter | tuple[Enum_Parameter | int, dict[str, Any]] | bytes] | Parameters]'</span> <span class="o">=</span> <span class="kc">None</span><span class="p">,</span>  <span class="c1"># pylint: disable=line-too-long</span>
+                                  <span class="n">parameters</span><span class="p">:</span> <span class="s1">'Optional[list[Schema_Parameter | tuple[Enum_Parameter | int, dict[str, Any]] | bytes] | Parameters | bytes]'</span> <span class="o">=</span> <span class="kc">None</span><span class="p">,</span>  <span class="c1"># pylint: disable=line-too-long</span>
                                   <span class="o">**</span><span class="n">kwargs</span><span class="p">:</span> <span class="s1">'Any'</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="s1">'Schema_HeartbeatACKChunk'</span><span class="p">:</span>
 <span class="w">        </span><span class="sd">"""Make SCTP HEARTBEAT ACK chunk.</span>
 
@@ -4068,7 +4071,8 @@
 <span class="sd">            code: chunk type</span>
 <span class="sd">            chunk: chunk data</span>
 <span class="sd">            flags: raw chunk flags, as a single byte</span>
-<span class="sd">            parameters: heartbeat information parameters</span>
+<span class="sd">            parameters: heartbeat information parameters, or the octets</span>
+<span class="sd">                of a parameter area kept raw</span>
 <span class="sd">            **kwargs: arbitrary keyword arguments</span>
 
 <span class="sd">        Returns:</span>
@@ -4104,7 +4108,7 @@
     <span class="k">def</span><span class="w"> </span><span class="nf">_make_chunk_abort</span><span class="p">(</span><span class="bp">self</span><span class="p">,</span> <span class="n">code</span><span class="p">:</span> <span class="s1">'Enum_Chunk'</span><span class="p">,</span> <span class="n">chunk</span><span class="p">:</span> <span class="s1">'Optional[Data_AbortChunk]'</span> <span class="o">=</span> <span class="kc">None</span><span class="p">,</span> <span class="o">*</span><span class="p">,</span>
                           <span class="n">reserved</span><span class="p">:</span> <span class="s1">'int'</span> <span class="o">=</span> <span class="mi">0</span><span class="p">,</span>
                           <span class="n">T</span><span class="p">:</span> <span class="s1">'bool'</span> <span class="o">=</span> <span class="kc">False</span><span class="p">,</span>
-                          <span class="n">error</span><span class="p">:</span> <span class="s1">'Optional[list[Schema_ErrorCause | tuple[Enum_CauseCode | int, dict[str, Any]] | bytes] | Causes]'</span> <span class="o">=</span> <span class="kc">None</span><span class="p">,</span>  <span class="c1"># pylint: disable=line-too-long</span>
+                          <span class="n">error</span><span class="p">:</span> <span class="s1">'Optional[list[Schema_ErrorCause | tuple[Enum_CauseCode | int, dict[str, Any]] | bytes] | Causes | bytes]'</span> <span class="o">=</span> <span class="kc">None</span><span class="p">,</span>  <span class="c1"># pylint: disable=line-too-long</span>
                           <span class="o">**</span><span class="n">kwargs</span><span class="p">:</span> <span class="s1">'Any'</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="s1">'Schema_AbortChunk'</span><span class="p">:</span>
 <span class="w">        </span><span class="sd">"""Make SCTP ABORT chunk.</span>
 
@@ -4113,7 +4117,8 @@
 <span class="sd">            chunk: chunk data</span>
 <span class="sd">            reserved: reserved flag bits</span>
 <span class="sd">            T: whether the verification tag has been reflected</span>
-<span class="sd">            error: zero or more error causes</span>
+<span class="sd">            error: zero or more error causes, or the octets of a cause area</span>
+<span class="sd">                kept raw</span>
 <span class="sd">            **kwargs: arbitrary keyword arguments</span>
 
 <span class="sd">        Returns:</span>
@@ -4219,7 +4224,7 @@
 <a class="viewcode-back" href="../../../../../pcapkit/protocols/transport/sctp.html#pcapkit.protocols.transport.sctp.protocol.SCTP._make_chunk_error">[docs]</a>
     <span class="k">def</span><span class="w"> </span><span class="nf">_make_chunk_error</span><span class="p">(</span><span class="bp">self</span><span class="p">,</span> <span class="n">code</span><span class="p">:</span> <span class="s1">'Enum_Chunk'</span><span class="p">,</span> <span class="n">chunk</span><span class="p">:</span> <span class="s1">'Optional[Data_ErrorChunk]'</span> <span class="o">=</span> <span class="kc">None</span><span class="p">,</span> <span class="o">*</span><span class="p">,</span>
                           <span class="n">flags</span><span class="p">:</span> <span class="s1">'bytes'</span> <span class="o">=</span> <span class="sa">b</span><span class="s1">'</span><span class="se">\x00</span><span class="s1">'</span><span class="p">,</span>
-                          <span class="n">error</span><span class="p">:</span> <span class="s1">'Optional[list[Schema_ErrorCause | tuple[Enum_CauseCode | int, dict[str, Any]] | bytes] | Causes]'</span> <span class="o">=</span> <span class="kc">None</span><span class="p">,</span>  <span class="c1"># pylint: disable=line-too-long</span>
+                          <span class="n">error</span><span class="p">:</span> <span class="s1">'Optional[list[Schema_ErrorCause | tuple[Enum_CauseCode | int, dict[str, Any]] | bytes] | Causes | bytes]'</span> <span class="o">=</span> <span class="kc">None</span><span class="p">,</span>  <span class="c1"># pylint: disable=line-too-long</span>
                           <span class="o">**</span><span class="n">kwargs</span><span class="p">:</span> <span class="s1">'Any'</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="s1">'Schema_ErrorChunk'</span><span class="p">:</span>
 <span class="w">        </span><span class="sd">"""Make SCTP ERROR chunk.</span>
 
@@ -4227,7 +4232,8 @@
 <span class="sd">            code: chunk type</span>
 <span class="sd">            chunk: chunk data</span>
 <span class="sd">            flags: raw chunk flags, as a single byte</span>
-<span class="sd">            error: one or more error causes</span>
+<span class="sd">            error: one or more error causes, or the octets of a cause area</span>
+<span class="sd">                kept raw</span>
 <span class="sd">            **kwargs: arbitrary keyword arguments</span>
 
 <span class="sd">        Returns:</span>
@@ -4401,7 +4407,7 @@
 <span class="sd">            Constructed chunk schema.</span>
 
 <span class="sd">        Raises:</span>
-<span class="sd">            ProtocolError: If ``data`` is empty, since</span>
+<span class="sd">            ProtocolError: If ``data`` is empty with no ``chunk`` given, since</span>
 <span class="sd">                :rfc:`8260#section-2.2.2` keeps the DATA chunk's requirement of</span>
 <span class="sd">                at least one byte of user data, a field does not fit its width,</span>
 <span class="sd">                ``ppid`` is a name, a :obj:`bool` or a code the field cannot</span>
@@ -4412,7 +4418,8 @@
 <span class="sd">        Note:</span>
 <span class="sd">            The reserved field after the stream identifier is written as zero,</span>
 <span class="sd">            as :rfc:`8260#section-2.1` has the sender do; a parsed chunk's is</span>
-<span class="sd">            kept as received.</span>
+<span class="sd">            kept as received, and so is a parsed chunk with no user data</span>
+<span class="sd">            (:meth:`_read_chunk_i_data`).</span>
 
 <span class="sd">        """</span>
         <span class="n">field</span> <span class="o">=</span> <span class="mi">0</span>
@@ -4430,7 +4437,8 @@
             <span class="n">fsn</span> <span class="o">=</span> <span class="n">chunk</span><span class="o">.</span><span class="n">fsn</span>
             <span class="n">data</span> <span class="o">=</span> <span class="n">chunk</span><span class="o">.</span><span class="n">data</span>
 
-        <span class="k">if</span> <span class="ow">not</span> <span class="n">data</span><span class="p">:</span>
+        <span class="c1"># NOTE: a parsed chunk keeps the empty user data it arrived with (RFC 9260 6.2, #3215).</span>
+        <span class="k">if</span> <span class="ow">not</span> <span class="n">data</span> <span class="ow">and</span> <span class="n">chunk</span> <span class="ow">is</span> <span class="kc">None</span><span class="p">:</span>
             <span class="k">raise</span> <span class="n">ProtocolError</span><span class="p">(</span><span class="sa">f</span><span class="s1">'</span><span class="si">{</span><span class="bp">self</span><span class="o">.</span><span class="n">alias</span><span class="si">}</span><span class="s1">: [Chunk </span><span class="si">{</span><span class="n">code</span><span class="si">}</span><span class="s1">] invalid data: '</span>
                                 <span class="sa">f</span><span class="s1">'must be at least one octet, not </span><span class="si">{</span><span class="n">data</span><span class="si">!r}</span><span class="s1">'</span><span class="p">)</span>
 
@@ -5417,6 +5425,13 @@
 <span class="sd">        Returns:</span>
 <span class="sd">            Extracted SCTP chunk parameters.</span>
 
+<span class="sd">        .. versionchanged:: 1.10.0</span>
+
+<span class="sd">           An item whose Length disagrees with its fields, which the list warns</span>
+<span class="sd">           of and ends where that Length says, is read from its fields rather</span>
+<span class="sd">           than refused, and its data keeps the octets the Length declares for</span>
+<span class="sd">           the rebuild to write, through :func:`_keep_read` (:issue:`3259`).</span>
+
 <span class="sd">        """</span>
         <span class="n">parameters</span> <span class="o">=</span> <span class="n">OrderedMultiDict</span><span class="p">()</span>  <span class="c1"># type: Parameters</span>
 
@@ -5430,17 +5445,18 @@
                             <span class="nb">getattr</span><span class="p">(</span><span class="bp">self</span><span class="p">,</span> <span class="n">meth_name</span><span class="p">,</span> <span class="bp">self</span><span class="o">.</span><span class="n">_read_param_donone</span><span class="p">))</span>
             <span class="k">else</span><span class="p">:</span>
                 <span class="n">meth</span> <span class="o">=</span> <span class="n">name</span><span class="p">[</span><span class="mi">0</span><span class="p">]</span>
-            <span class="n">parameters</span><span class="o">.</span><span class="n">add</span><span class="p">(</span><span class="n">code</span><span class="p">,</span> <span class="n">_keep_padding</span><span class="p">(</span><span class="n">schema</span><span class="p">,</span> <span class="n">meth</span><span class="p">(</span><span class="n">schema</span><span class="p">,</span> <span class="n">parameters</span><span class="o">=</span><span class="n">parameters</span><span class="p">)))</span>
+            <span class="n">parameters</span><span class="o">.</span><span class="n">add</span><span class="p">(</span><span class="n">code</span><span class="p">,</span> <span class="n">_keep_read</span><span class="p">(</span><span class="n">schema</span><span class="p">,</span> <span class="n">meth</span><span class="p">(</span><span class="n">schema</span><span class="p">,</span> <span class="n">parameters</span><span class="o">=</span><span class="n">parameters</span><span class="p">)))</span>
         <span class="k">return</span> <span class="n">parameters</span></div>
 
 
 <div class="viewcode-block" id="SCTP._make_sctp_parameters">
 <a class="viewcode-back" href="../../../../../pcapkit/protocols/transport/sctp.html#pcapkit.protocols.transport.sctp.protocol.SCTP._make_sctp_parameters">[docs]</a>
-    <span class="k">def</span><span class="w"> </span><span class="nf">_make_sctp_parameters</span><span class="p">(</span><span class="bp">self</span><span class="p">,</span> <span class="n">parameters</span><span class="p">:</span> <span class="s1">'list[Schema_Parameter | tuple[Enum_Parameter | int, dict[str, Any]] | bytes] | Parameters'</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="s1">'list[Schema_Parameter | bytes]'</span><span class="p">:</span>  <span class="c1"># pylint: disable=line-too-long</span>
+    <span class="k">def</span><span class="w"> </span><span class="nf">_make_sctp_parameters</span><span class="p">(</span><span class="bp">self</span><span class="p">,</span> <span class="n">parameters</span><span class="p">:</span> <span class="s1">'list[Schema_Parameter | tuple[Enum_Parameter | int, dict[str, Any]] | bytes] | Parameters | bytes'</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="s1">'list[Schema_Parameter | bytes]'</span><span class="p">:</span>  <span class="c1"># pylint: disable=line-too-long</span>
 <span class="w">        </span><span class="sd">"""Make chunk parameters for SCTP.</span>
 
 <span class="sd">        Args:</span>
-<span class="sd">            parameters: SCTP chunk parameters.</span>
+<span class="sd">            parameters: SCTP chunk parameters, or the octets of a parameter area</span>
+<span class="sd">                kept raw, which the chunk's ``padding`` follows (:issue:`3221`).</span>
 
 <span class="sd">        Returns:</span>
 <span class="sd">            Constructed parameter schemas.</span>
@@ -5449,9 +5465,15 @@
 <span class="sd">            ProtocolError: If the type of a parameter, given in a ``(type,</span>
 <span class="sd">                kwargs)`` pair or as the key of a container, is a name, a</span>
 <span class="sd">                :obj:`bool` or a code its field cannot carry, or if a parameter</span>
-<span class="sd">                given as raw octets is empty (:issue:`2723`).</span>
+<span class="sd">                given as raw octets is empty (:issue:`2723`); or, on a</span>
+<span class="sd">                construction, if a parameter's ``__declared__`` octets read as</span>
+<span class="sd">                other fields than its own, through</span>
+<span class="sd">                :func:`~pcapkit.corekit.schema.declared_length.check_declared`.</span>
 
 <span class="sd">        """</span>
+        <span class="k">if</span> <span class="nb">isinstance</span><span class="p">(</span><span class="n">parameters</span><span class="p">,</span> <span class="nb">bytes</span><span class="p">):</span>
+            <span class="k">return</span> <span class="p">[</span><span class="n">parameters</span><span class="p">]</span> <span class="k">if</span> <span class="n">parameters</span> <span class="k">else</span> <span class="p">[]</span>
+
         <span class="n">parameters_list</span> <span class="o">=</span> <span class="p">[]</span>  <span class="c1"># type: list[Schema_Parameter | bytes]</span>
 
         <span class="k">if</span> <span class="nb">isinstance</span><span class="p">(</span><span class="n">parameters</span><span class="p">,</span> <span class="nb">list</span><span class="p">):</span>
@@ -5466,9 +5488,15 @@
                     <span class="n">parameters_list</span><span class="o">.</span><span class="n">append</span><span class="p">(</span><span class="bp">self</span><span class="o">.</span><span class="n">_make_sctp_parameter</span><span class="p">(</span><span class="n">code</span><span class="p">,</span> <span class="kc">None</span><span class="p">,</span> <span class="o">**</span><span class="n">args</span><span class="p">))</span>
             <span class="k">return</span> <span class="n">_last_item_only</span><span class="p">(</span><span class="n">parameters_list</span><span class="p">)</span>
 
+        <span class="c1"># NOTE: One whose Length disagreed with its fields is the octets that Length declared (#3259),</span>
+        <span class="c1"># which a construction reads again, as a HEARTBEAT's reads every type (#3519).</span>
         <span class="k">for</span> <span class="n">key</span><span class="p">,</span> <span class="n">parameter</span> <span class="ow">in</span> <span class="n">parameters</span><span class="o">.</span><span class="n">items</span><span class="p">(</span><span class="n">multi</span><span class="o">=</span><span class="kc">True</span><span class="p">):</span>
             <span class="n">code</span> <span class="o">=</span> <span class="bp">self</span><span class="o">.</span><span class="n">_make_index</span><span class="p">(</span><span class="n">key</span><span class="p">,</span> <span class="n">Enum_Parameter</span><span class="p">,</span> <span class="n">bits</span><span class="o">=</span><span class="mi">16</span><span class="p">,</span> <span class="n">name</span><span class="o">=</span><span class="s1">'parameter type'</span><span class="p">)</span>
-            <span class="n">parameters_list</span><span class="o">.</span><span class="n">append</span><span class="p">(</span><span class="bp">self</span><span class="o">.</span><span class="n">_make_sctp_parameter</span><span class="p">(</span><span class="n">code</span><span class="p">,</span> <span class="n">parameter</span><span class="p">))</span>
+            <span class="n">declared</span> <span class="o">=</span> <span class="n">check_declared</span><span class="p">(</span>
+                <span class="n">parameter</span><span class="p">,</span> <span class="sa">f</span><span class="s1">'</span><span class="si">{</span><span class="bp">self</span><span class="o">.</span><span class="n">alias</span><span class="si">}</span><span class="s1">: [Param </span><span class="si">{</span><span class="n">code</span><span class="si">}</span><span class="s1">]'</span><span class="p">,</span>
+                <span class="n">functools</span><span class="o">.</span><span class="n">partial</span><span class="p">(</span><span class="bp">self</span><span class="o">.</span><span class="n">_reread_listed</span><span class="p">,</span> <span class="n">Enum_Chunk</span><span class="o">.</span><span class="n">Heartbeat_Request</span><span class="p">,</span> <span class="s1">'parameters'</span><span class="p">),</span>
+                <span class="k">lambda</span> <span class="n">read</span><span class="p">,</span> <span class="n">code</span><span class="o">=</span><span class="n">code</span><span class="p">:</span> <span class="bp">self</span><span class="o">.</span><span class="n">_make_sctp_parameter</span><span class="p">(</span><span class="n">code</span><span class="p">,</span> <span class="n">read</span><span class="p">)</span><span class="o">.</span><span class="n">pack</span><span class="p">())</span>
+            <span class="n">parameters_list</span><span class="o">.</span><span class="n">append</span><span class="p">(</span><span class="n">declared</span> <span class="ow">or</span> <span class="bp">self</span><span class="o">.</span><span class="n">_make_sctp_parameter</span><span class="p">(</span><span class="n">code</span><span class="p">,</span> <span class="n">parameter</span><span class="p">))</span>
         <span class="k">return</span> <span class="n">_last_item_only</span><span class="p">(</span><span class="n">parameters_list</span><span class="p">)</span></div>
 
 
@@ -5508,6 +5536,13 @@
 <span class="sd">        Returns:</span>
 <span class="sd">            Extracted SCTP error causes.</span>
 
+<span class="sd">        .. versionchanged:: 1.10.0</span>
+
+<span class="sd">           An item whose Length disagrees with its fields, which the list warns</span>
+<span class="sd">           of and ends where that Length says, is read from its fields rather</span>
+<span class="sd">           than refused, and its data keeps the octets the Length declares for</span>
+<span class="sd">           the rebuild to write, through :func:`_keep_read` (:issue:`3259`).</span>
+
 <span class="sd">        """</span>
         <span class="n">causes</span> <span class="o">=</span> <span class="n">OrderedMultiDict</span><span class="p">()</span>  <span class="c1"># type: Causes</span>
 
@@ -5521,17 +5556,18 @@
                             <span class="nb">getattr</span><span class="p">(</span><span class="bp">self</span><span class="p">,</span> <span class="n">meth_name</span><span class="p">,</span> <span class="bp">self</span><span class="o">.</span><span class="n">_read_cause_donone</span><span class="p">))</span>
             <span class="k">else</span><span class="p">:</span>
                 <span class="n">meth</span> <span class="o">=</span> <span class="n">name</span><span class="p">[</span><span class="mi">0</span><span class="p">]</span>
-            <span class="n">causes</span><span class="o">.</span><span class="n">add</span><span class="p">(</span><span class="n">code</span><span class="p">,</span> <span class="n">_keep_padding</span><span class="p">(</span><span class="n">schema</span><span class="p">,</span> <span class="n">meth</span><span class="p">(</span><span class="n">schema</span><span class="p">,</span> <span class="n">causes</span><span class="o">=</span><span class="n">causes</span><span class="p">)))</span>
+            <span class="n">causes</span><span class="o">.</span><span class="n">add</span><span class="p">(</span><span class="n">code</span><span class="p">,</span> <span class="n">_keep_read</span><span class="p">(</span><span class="n">schema</span><span class="p">,</span> <span class="n">meth</span><span class="p">(</span><span class="n">schema</span><span class="p">,</span> <span class="n">causes</span><span class="o">=</span><span class="n">causes</span><span class="p">)))</span>
         <span class="k">return</span> <span class="n">causes</span></div>
 
 
 <div class="viewcode-block" id="SCTP._make_sctp_causes">
 <a class="viewcode-back" href="../../../../../pcapkit/protocols/transport/sctp.html#pcapkit.protocols.transport.sctp.protocol.SCTP._make_sctp_causes">[docs]</a>
-    <span class="k">def</span><span class="w"> </span><span class="nf">_make_sctp_causes</span><span class="p">(</span><span class="bp">self</span><span class="p">,</span> <span class="n">causes</span><span class="p">:</span> <span class="s1">'list[Schema_ErrorCause | tuple[Enum_CauseCode | int, dict[str, Any]] | bytes] | Causes'</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="s1">'list[Schema_ErrorCause | bytes]'</span><span class="p">:</span>  <span class="c1"># pylint: disable=line-too-long</span>
+    <span class="k">def</span><span class="w"> </span><span class="nf">_make_sctp_causes</span><span class="p">(</span><span class="bp">self</span><span class="p">,</span> <span class="n">causes</span><span class="p">:</span> <span class="s1">'list[Schema_ErrorCause | tuple[Enum_CauseCode | int, dict[str, Any]] | bytes] | Causes | bytes'</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="s1">'list[Schema_ErrorCause | bytes]'</span><span class="p">:</span>  <span class="c1"># pylint: disable=line-too-long</span>
 <span class="w">        </span><span class="sd">"""Make error causes for SCTP.</span>
 
 <span class="sd">        Args:</span>
-<span class="sd">            causes: SCTP error causes.</span>
+<span class="sd">            causes: SCTP error causes, or the octets of a cause area kept raw,</span>
+<span class="sd">                which the chunk's ``padding`` follows (:issue:`3221`).</span>
 
 <span class="sd">        Returns:</span>
 <span class="sd">            Constructed error cause schemas.</span>
@@ -5540,9 +5576,15 @@
 <span class="sd">            ProtocolError: If the code of an error cause, given in a ``(code,</span>
 <span class="sd">                kwargs)`` pair or as the key of a container, is a name, a</span>
 <span class="sd">                :obj:`bool` or a code its field cannot carry, or if an error</span>
-<span class="sd">                cause given as raw octets is empty (:issue:`2723`).</span>
+<span class="sd">                cause given as raw octets is empty (:issue:`2723`); or, on a</span>
+<span class="sd">                construction, if a cause's ``__declared__`` octets read as other</span>
+<span class="sd">                fields than its own, through</span>
+<span class="sd">                :func:`~pcapkit.corekit.schema.declared_length.check_declared`.</span>
 
 <span class="sd">        """</span>
+        <span class="k">if</span> <span class="nb">isinstance</span><span class="p">(</span><span class="n">causes</span><span class="p">,</span> <span class="nb">bytes</span><span class="p">):</span>
+            <span class="k">return</span> <span class="p">[</span><span class="n">causes</span><span class="p">]</span> <span class="k">if</span> <span class="n">causes</span> <span class="k">else</span> <span class="p">[]</span>
+
         <span class="n">causes_list</span> <span class="o">=</span> <span class="p">[]</span>  <span class="c1"># type: list[Schema_ErrorCause | bytes]</span>
 
         <span class="k">if</span> <span class="nb">isinstance</span><span class="p">(</span><span class="n">causes</span><span class="p">,</span> <span class="nb">list</span><span class="p">):</span>
@@ -5557,9 +5599,15 @@
                     <span class="n">causes_list</span><span class="o">.</span><span class="n">append</span><span class="p">(</span><span class="bp">self</span><span class="o">.</span><span class="n">_make_sctp_cause</span><span class="p">(</span><span class="n">code</span><span class="p">,</span> <span class="kc">None</span><span class="p">,</span> <span class="o">**</span><span class="n">args</span><span class="p">))</span>
             <span class="k">return</span> <span class="n">_last_item_only</span><span class="p">(</span><span class="n">causes_list</span><span class="p">)</span>
 
+        <span class="c1"># NOTE: One whose Length disagreed with its fields is the octets that Length declared (#3259),</span>
+        <span class="c1"># which a construction reads again (#3519).</span>
         <span class="k">for</span> <span class="n">key</span><span class="p">,</span> <span class="n">cause</span> <span class="ow">in</span> <span class="n">causes</span><span class="o">.</span><span class="n">items</span><span class="p">(</span><span class="n">multi</span><span class="o">=</span><span class="kc">True</span><span class="p">):</span>
             <span class="n">code</span> <span class="o">=</span> <span class="bp">self</span><span class="o">.</span><span class="n">_make_index</span><span class="p">(</span><span class="n">key</span><span class="p">,</span> <span class="n">Enum_CauseCode</span><span class="p">,</span> <span class="n">bits</span><span class="o">=</span><span class="mi">16</span><span class="p">,</span> <span class="n">name</span><span class="o">=</span><span class="s1">'cause code'</span><span class="p">)</span>
-            <span class="n">causes_list</span><span class="o">.</span><span class="n">append</span><span class="p">(</span><span class="bp">self</span><span class="o">.</span><span class="n">_make_sctp_cause</span><span class="p">(</span><span class="n">code</span><span class="p">,</span> <span class="n">cause</span><span class="p">))</span>
+            <span class="n">declared</span> <span class="o">=</span> <span class="n">check_declared</span><span class="p">(</span>
+                <span class="n">cause</span><span class="p">,</span> <span class="sa">f</span><span class="s1">'</span><span class="si">{</span><span class="bp">self</span><span class="o">.</span><span class="n">alias</span><span class="si">}</span><span class="s1">: [Cause </span><span class="si">{</span><span class="n">code</span><span class="si">}</span><span class="s1">]'</span><span class="p">,</span>
+                <span class="n">functools</span><span class="o">.</span><span class="n">partial</span><span class="p">(</span><span class="bp">self</span><span class="o">.</span><span class="n">_reread_listed</span><span class="p">,</span> <span class="n">Enum_Chunk</span><span class="o">.</span><span class="n">Operation_Error</span><span class="p">,</span> <span class="s1">'error'</span><span class="p">),</span>
+                <span class="k">lambda</span> <span class="n">read</span><span class="p">,</span> <span class="n">code</span><span class="o">=</span><span class="n">code</span><span class="p">:</span> <span class="bp">self</span><span class="o">.</span><span class="n">_make_sctp_cause</span><span class="p">(</span><span class="n">code</span><span class="p">,</span> <span class="n">read</span><span class="p">)</span><span class="o">.</span><span class="n">pack</span><span class="p">())</span>
+            <span class="n">causes_list</span><span class="o">.</span><span class="n">append</span><span class="p">(</span><span class="n">declared</span> <span class="ow">or</span> <span class="bp">self</span><span class="o">.</span><span class="n">_make_sctp_cause</span><span class="p">(</span><span class="n">code</span><span class="p">,</span> <span class="n">cause</span><span class="p">))</span>
         <span class="k">return</span> <span class="n">_last_item_only</span><span class="p">(</span><span class="n">causes_list</span><span class="p">)</span></div>
 
 
@@ -5607,13 +5655,18 @@
 <span class="sd">                rebuilt, if any</span>
 
 <span class="sd">        Returns:</span>
-<span class="sd">            Chunk length.</span>
+<span class="sd">            Chunk length. A raw last item is counted whole, unless the parsed</span>
+<span class="sd">            chunk declared up to three octets fewer: the octets a parameter's</span>
+<span class="sd">            Length declared end with its padding, which that length may leave</span>
+<span class="sd">            out (:issue:`3259`).</span>
 
 <span class="sd">        """</span>
         <span class="n">sizes</span> <span class="o">=</span> <span class="p">[</span><span class="nb">len</span><span class="p">(</span><span class="n">item</span><span class="p">)</span> <span class="k">if</span> <span class="nb">isinstance</span><span class="p">(</span><span class="n">item</span><span class="p">,</span> <span class="nb">bytes</span><span class="p">)</span> <span class="k">else</span> <span class="nb">len</span><span class="p">(</span><span class="n">item</span><span class="o">.</span><span class="n">pack</span><span class="p">())</span> <span class="k">for</span> <span class="n">item</span> <span class="ow">in</span> <span class="n">items</span><span class="p">]</span>
         <span class="n">padded</span> <span class="o">=</span> <span class="n">base</span> <span class="o">+</span> <span class="nb">sum</span><span class="p">(</span><span class="n">sizes</span><span class="p">)</span>
-        <span class="k">if</span> <span class="ow">not</span> <span class="n">items</span> <span class="ow">or</span> <span class="nb">isinstance</span><span class="p">(</span><span class="n">items</span><span class="p">[</span><span class="o">-</span><span class="mi">1</span><span class="p">],</span> <span class="nb">bytes</span><span class="p">)</span> <span class="ow">or</span> <span class="n">declared</span> <span class="o">==</span> <span class="n">padded</span><span class="p">:</span>
+        <span class="k">if</span> <span class="ow">not</span> <span class="n">items</span> <span class="ow">or</span> <span class="n">declared</span> <span class="o">==</span> <span class="n">padded</span><span class="p">:</span>
             <span class="k">return</span> <span class="n">padded</span>
+        <span class="k">if</span> <span class="nb">isinstance</span><span class="p">(</span><span class="n">items</span><span class="p">[</span><span class="o">-</span><span class="mi">1</span><span class="p">],</span> <span class="nb">bytes</span><span class="p">):</span>
+            <span class="k">return</span> <span class="n">declared</span> <span class="k">if</span> <span class="n">declared</span> <span class="ow">is</span> <span class="ow">not</span> <span class="kc">None</span> <span class="ow">and</span> <span class="n">padded</span> <span class="o">-</span> <span class="mi">3</span> <span class="o">&lt;=</span> <span class="n">declared</span> <span class="o">&lt;</span> <span class="n">padded</span> <span class="k">else</span> <span class="n">padded</span>
         <span class="k">return</span> <span class="n">padded</span> <span class="o">-</span> <span class="nb">max</span><span class="p">(</span><span class="n">sizes</span><span class="p">[</span><span class="o">-</span><span class="mi">1</span><span class="p">]</span> <span class="o">-</span> <span class="n">items</span><span class="p">[</span><span class="o">-</span><span class="mi">1</span><span class="p">]</span><span class="o">.</span><span class="n">length</span><span class="p">,</span> <span class="mi">0</span><span class="p">)</span>
 
 <div class="viewcode-block" id="SCTP._make_param_types">
@@ -5643,7 +5696,43 @@
 <span class="sd">        """</span>
         <span class="k">return</span> <span class="p">[</span><span class="bp">self</span><span class="o">.</span><span class="n">_make_index</span><span class="p">(</span><span class="n">item</span><span class="p">,</span> <span class="n">Enum_Parameter</span><span class="p">,</span> <span class="n">bits</span><span class="o">=</span><span class="mi">16</span><span class="p">,</span> <span class="n">name</span><span class="o">=</span><span class="s1">'parameter type'</span><span class="p">)</span>
                 <span class="k">for</span> <span class="n">item</span> <span class="ow">in</span> <span class="n">types</span> <span class="ow">or</span> <span class="p">[]]</span></div>
-</div>
+
+
+    <span class="k">def</span><span class="w"> </span><span class="nf">_reread_chunk</span><span class="p">(</span><span class="bp">self</span><span class="p">,</span> <span class="n">octets</span><span class="p">:</span> <span class="s1">'bytes'</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="s1">'Optional[Data_Chunk]'</span><span class="p">:</span>
+<span class="w">        </span><span class="sd">"""Read the octets of one chunk as a packet holding them alone reads them.</span>
+
+<span class="sd">        Args:</span>
+<span class="sd">            octets: Octets of the chunk.</span>
+
+<span class="sd">        Returns:</span>
+<span class="sd">            The first chunk they read as, or :data:`None` where they</span>
+<span class="sd">            read as none.</span>
+
+<span class="sd">        .. versionadded:: 1.10.0</span>
+
+<span class="sd">        """</span>
+        <span class="c1"># NOTE: Written out, with nothing after them, so that a capture's cut stays one; the header is zeros.</span>
+        <span class="n">packet</span> <span class="o">=</span> <span class="nb">type</span><span class="p">(</span><span class="bp">self</span><span class="p">)(</span><span class="nb">bytes</span><span class="p">(</span><span class="mi">12</span><span class="p">)</span> <span class="o">+</span> <span class="n">octets</span><span class="p">)</span>
+        <span class="k">return</span> <span class="nb">next</span><span class="p">((</span><span class="n">chunk</span> <span class="k">for</span> <span class="n">_</span><span class="p">,</span> <span class="n">chunk</span> <span class="ow">in</span> <span class="n">packet</span><span class="o">.</span><span class="n">info</span><span class="o">.</span><span class="n">chunks</span><span class="o">.</span><span class="n">items</span><span class="p">(</span><span class="n">multi</span><span class="o">=</span><span class="kc">True</span><span class="p">)),</span> <span class="kc">None</span><span class="p">)</span>
+
+    <span class="k">def</span><span class="w"> </span><span class="nf">_reread_listed</span><span class="p">(</span><span class="bp">self</span><span class="p">,</span> <span class="n">chunk</span><span class="p">:</span> <span class="s1">'Enum_Chunk | int'</span><span class="p">,</span> <span class="n">name</span><span class="p">:</span> <span class="s1">'str'</span><span class="p">,</span> <span class="n">octets</span><span class="p">:</span> <span class="s1">'bytes'</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="s1">'Any'</span><span class="p">:</span>
+<span class="w">        </span><span class="sd">"""Read the octets of one parameter or error cause as a chunk holding them alone reads them.</span>
+
+<span class="sd">        Args:</span>
+<span class="sd">            chunk: Type of the chunk, a HEARTBEAT or an ERROR.</span>
+<span class="sd">            name: Name of its list in the chunk's data.</span>
+<span class="sd">            octets: Octets of the item.</span>
+
+<span class="sd">        Returns:</span>
+<span class="sd">            The first item they read as, or :data:`None` where they read as</span>
+<span class="sd">            none, or the chunk keeps them raw.</span>
+
+<span class="sd">        .. versionadded:: 1.10.0</span>
+
+<span class="sd">        """</span>
+        <span class="n">items</span> <span class="o">=</span> <span class="nb">getattr</span><span class="p">(</span><span class="bp">self</span><span class="o">.</span><span class="n">_reread_chunk</span><span class="p">(</span><span class="n">struct</span><span class="o">.</span><span class="n">pack</span><span class="p">(</span><span class="s1">'!BBH'</span><span class="p">,</span> <span class="n">chunk</span><span class="p">,</span> <span class="mi">0</span><span class="p">,</span> <span class="mi">4</span> <span class="o">+</span> <span class="nb">len</span><span class="p">(</span><span class="n">octets</span><span class="p">))</span> <span class="o">+</span> <span class="n">octets</span><span class="p">),</span> <span class="n">name</span><span class="p">,</span> <span class="kc">None</span><span class="p">)</span>
+        <span class="n">listed</span> <span class="o">=</span> <span class="n">items</span> <span class="k">if</span> <span class="nb">isinstance</span><span class="p">(</span><span class="n">items</span><span class="p">,</span> <span class="n">OrderedMultiDict</span><span class="p">)</span> <span class="k">else</span> <span class="n">OrderedMultiDict</span><span class="p">()</span>
+        <span class="k">return</span> <span class="nb">next</span><span class="p">((</span><span class="n">item</span> <span class="k">for</span> <span class="n">_</span><span class="p">,</span> <span class="n">item</span> <span class="ow">in</span> <span class="n">listed</span><span class="o">.</span><span class="n">items</span><span class="p">(</span><span class="n">multi</span><span class="o">=</span><span class="kc">True</span><span class="p">)),</span> <span class="kc">None</span><span class="p">)</span></div>
 
 </pre></div>
         </article>
@@ -5677,7 +5766,7 @@
       
     </aside>
   </div>
-</div><script src="../../../../../_static/documentation_options.js?v=95d4f781"></script>
+</div><script src="../../../../../_static/documentation_options.js?v=8324f129"></script>
     <script src="../../../../../_static/doctools.js?v=fd6eb6e6"></script>
     <script src="../../../../../_static/sphinx_highlight.js?v=6ffebe34"></script>
     <script src="../../../../../_static/scripts/furo.js?v=46bd48cc"></script>

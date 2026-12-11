@@ -195,11 +195,11 @@
   <span class="sidebar-brand-text">PyPCAPKit</span>
   
 </a><nav class="sidebar-versions" aria-label="Documentation versions">
-  <p>Version <strong>1.9.1.post1 (stable)</strong></p>
+  <p>Version <strong>1.10.0 (stable)</strong></p>
   <ul>
     <li><span aria-current="page">stable</span></li>
     <li><a href="https://pypcapkit.jarryshaw.me/en/latest/_modules/pcapkit/protocols/application/ssl/data.html">latest (develop)</a></li>
-    <li><a href="https://pypcapkit.jarryshaw.me/en/v1.9.1.post1/_modules/pcapkit/protocols/application/ssl/data.html">v1.9.1.post1</a></li>
+    <li><a href="https://pypcapkit.jarryshaw.me/en/v1.10.0/_modules/pcapkit/protocols/application/ssl/data.html">v1.10.0</a></li>
     <li><a href="../../../../../changelog.html">all releases</a></li>
   </ul>
   <p class="sidebar-versions-note">latest and each release are on Read the Docs</p>
@@ -251,6 +251,8 @@
 <li class="toctree-l3 has-children"><a class="reference internal" href="../../../../../pcapkit/foundation/traceflow/index.html">Flow Tracing</a><input aria-label="Toggle navigation of Flow Tracing" class="toctree-checkbox" id="toctree-checkbox-8" name="toctree-checkbox-8" role="switch" type="checkbox"/><label for="toctree-checkbox-8"><span class="icon"><svg><use href="#svg-arrow-right"></use></svg></span></label><ul>
 <li class="toctree-l4"><a class="reference internal" href="../../../../../pcapkit/foundation/traceflow/traceflow.html">Flow Tracing Base Class</a></li>
 <li class="toctree-l4"><a class="reference internal" href="../../../../../pcapkit/foundation/traceflow/tcp.html">Follow TCP Stream</a></li>
+<li class="toctree-l4"><a class="reference internal" href="../../../../../pcapkit/foundation/traceflow/udp.html">Follow UDP Streams</a></li>
+<li class="toctree-l4"><a class="reference internal" href="../../../../../pcapkit/foundation/traceflow/ip.html">Follow IP Conversations</a></li>
 </ul>
 </li>
 <li class="toctree-l3"><a class="reference internal" href="../../../../../pcapkit/foundation/registry.html">Registry Management</a></li>
@@ -319,6 +321,9 @@
 </li>
 <li class="toctree-l3 has-children"><a class="reference internal" href="../../../../../pcapkit/protocols/application/index.html">Application Layer</a><input aria-label="Toggle navigation of Application Layer" class="toctree-checkbox" id="toctree-checkbox-13" name="toctree-checkbox-13" role="switch" type="checkbox"/><label for="toctree-checkbox-13"><span class="icon"><svg><use href="#svg-arrow-right"></use></svg></span></label><ul>
 <li class="toctree-l4"><a class="reference internal" href="../../../../../pcapkit/protocols/application/application.html">Application Layer Base Protocol</a></li>
+<li class="toctree-l4"><a class="reference internal" href="../../../../../pcapkit/protocols/application/dhcp.html">DHCP - Dynamic Host Configuration Protocol</a></li>
+<li class="toctree-l4"><a class="reference internal" href="../../../../../pcapkit/protocols/application/bootp.html">BOOTP - Bootstrap Protocol</a></li>
+<li class="toctree-l4"><a class="reference internal" href="../../../../../pcapkit/protocols/application/dhcpv4.html">DHCPv4 - Dynamic Host Configuration Protocol</a></li>
 <li class="toctree-l4"><a class="reference internal" href="../../../../../pcapkit/protocols/application/dns.html">DNS - Domain Name System</a></li>
 <li class="toctree-l4"><a class="reference internal" href="../../../../../pcapkit/protocols/application/http.html">HTTP - Hypertext Transfer Protocol</a></li>
 <li class="toctree-l4"><a class="reference internal" href="../../../../../pcapkit/protocols/application/httpv1.html">HTTP/1.* - Hypertext Transfer Protocol</a></li>
@@ -330,8 +335,10 @@
 <li class="toctree-l4"><a class="reference internal" href="../../../../../pcapkit/protocols/application/ospfv1.html">OSPFv1 - Open Shortest Path First Version 1</a></li>
 <li class="toctree-l4"><a class="reference internal" href="../../../../../pcapkit/protocols/application/ospfv2.html">OSPFv2 - Open Shortest Path First Version 2</a></li>
 <li class="toctree-l4"><a class="reference internal" href="../../../../../pcapkit/protocols/application/ospfv3.html">OSPFv3 - Open Shortest Path First Version 3</a></li>
+<li class="toctree-l4"><a class="reference internal" href="../../../../../pcapkit/protocols/application/pop3.html">POP3 - Post Office Protocol - Version 3</a></li>
 <li class="toctree-l4"><a class="reference internal" href="../../../../../pcapkit/protocols/application/rarp.html">RARP - Reverse Address Resolution Protocol</a></li>
 <li class="toctree-l4"><a class="reference internal" href="../../../../../pcapkit/protocols/application/drarp.html">DRARP - Dynamic Reverse Address Resolution Protocol</a></li>
+<li class="toctree-l4"><a class="reference internal" href="../../../../../pcapkit/protocols/application/smtp.html">SMTP - Simple Mail Transfer Protocol</a></li>
 <li class="toctree-l4"><a class="reference internal" href="../../../../../pcapkit/protocols/application/ssl.html">SSL - Secure Sockets Layer</a></li>
 <li class="toctree-l4"><a class="reference internal" href="../../../../../pcapkit/protocols/application/sslv2.html">SSLv2 - Secure Sockets Layer Version 2</a></li>
 <li class="toctree-l4"><a class="reference internal" href="../../../../../pcapkit/protocols/application/tls.html">TLS/SSL - Transport Layer Security</a></li>
@@ -361,7 +368,9 @@
 <li class="toctree-l3"><a class="reference internal" href="../../../../../pcapkit/utilities/chardet.html">Character Set Detection</a></li>
 <li class="toctree-l3"><a class="reference internal" href="../../../../../pcapkit/utilities/datetime.html">Timestamp Conversion</a></li>
 <li class="toctree-l3"><a class="reference internal" href="../../../../../pcapkit/utilities/seqnum.html">Sequence Number Arithmetic</a></li>
+<li class="toctree-l3"><a class="reference internal" href="../../../../../pcapkit/utilities/lines.html">Text Protocol Lines</a></li>
 <li class="toctree-l3"><a class="reference internal" href="../../../../../pcapkit/utilities/pickle.html">Pickle Reductions</a></li>
+<li class="toctree-l3"><a class="reference internal" href="../../../../../pcapkit/utilities/conformance.html">Format and Value Rules</a></li>
 <li class="toctree-l3"><a class="reference internal" href="../../../../../pcapkit/utilities/contextvars.html">Shared Context Variables</a></li>
 <li class="toctree-l3"><a class="reference internal" href="../../../../../pcapkit/utilities/importlib.html">Lazy Imports</a></li>
 <li class="toctree-l3"><a class="reference internal" href="../../../../../pcapkit/utilities/inspect.html">Abstract Classes</a></li>
@@ -401,7 +410,9 @@
 <li class="toctree-l3"><a class="reference internal" href="../../../../../pcapkit/corekit/registry.html">Registry Helpers</a></li>
 <li class="toctree-l3 has-children"><a class="reference internal" href="../../../../../pcapkit/corekit/schema/index.html">Schema Helpers</a><input aria-label="Toggle navigation of Schema Helpers" class="toctree-checkbox" id="toctree-checkbox-20" name="toctree-checkbox-20" role="switch" type="checkbox"/><label for="toctree-checkbox-20"><span class="icon"><svg><use href="#svg-arrow-right"></use></svg></span></label><ul>
 <li class="toctree-l4"><a class="reference internal" href="../../../../../pcapkit/corekit/schema/byteorder.html">Byte-Order Helpers</a></li>
+<li class="toctree-l4"><a class="reference internal" href="../../../../../pcapkit/corekit/schema/declared_length.html">Options Read by Their Length</a></li>
 <li class="toctree-l4"><a class="reference internal" href="../../../../../pcapkit/corekit/schema/domain_name.html">Domain Name Codec</a></li>
+<li class="toctree-l4"><a class="reference internal" href="../../../../../pcapkit/corekit/schema/entries.html">Whole List Entries</a></li>
 <li class="toctree-l4"><a class="reference internal" href="../../../../../pcapkit/corekit/schema/ext_len.html">Extension-Header Length</a></li>
 <li class="toctree-l4"><a class="reference internal" href="../../../../../pcapkit/corekit/schema/ipaddress.html">IP Address Conversion</a></li>
 <li class="toctree-l4"><a class="reference internal" href="../../../../../pcapkit/corekit/schema/jumbogram.html">Jumbo Payload Lookup</a></li>
@@ -448,12 +459,15 @@
 <li class="toctree-l3"><a class="reference internal" href="../../../../../pcapkit/const/dccp.html"><code class="xref py py-class docutils literal notranslate"><span class="pre">DCCP</span></code> Constant Enumerations</a></li>
 <li class="toctree-l3"><a class="reference internal" href="../../../../../pcapkit/const/sctp.html"><code class="xref py py-class docutils literal notranslate"><span class="pre">SCTP</span></code> Constant Enumerations</a></li>
 <li class="toctree-l3"><a class="reference internal" href="../../../../../pcapkit/const/tcp.html"><code class="xref py py-class docutils literal notranslate"><span class="pre">TCP</span></code> Constant Enumerations</a></li>
+<li class="toctree-l3"><a class="reference internal" href="../../../../../pcapkit/const/dhcp.html"><code class="xref py py-class docutils literal notranslate"><span class="pre">DHCP</span></code> Constant Enumerations</a></li>
 <li class="toctree-l3"><a class="reference internal" href="../../../../../pcapkit/const/dns.html"><code class="xref py py-class docutils literal notranslate"><span class="pre">DNS</span></code> Constant Enumerations</a></li>
 <li class="toctree-l3"><a class="reference internal" href="../../../../../pcapkit/const/ftp.html"><code class="xref py py-class docutils literal notranslate"><span class="pre">FTP</span></code> Constant Enumerations</a></li>
 <li class="toctree-l3"><a class="reference internal" href="../../../../../pcapkit/const/http.html"><code class="xref py py-class docutils literal notranslate"><span class="pre">HTTP</span></code> Constant Enumerations</a></li>
 <li class="toctree-l3"><a class="reference internal" href="../../../../../pcapkit/const/ngap.html"><code class="xref py py-class docutils literal notranslate"><span class="pre">NGAP</span></code> Constant Enumerations</a></li>
 <li class="toctree-l3"><a class="reference internal" href="../../../../../pcapkit/const/ospf.html"><code class="xref py py-class docutils literal notranslate"><span class="pre">OSPF</span></code> Constant Enumerations</a></li>
 <li class="toctree-l3"><a class="reference internal" href="../../../../../pcapkit/const/ospfv1.html"><code class="xref py py-class docutils literal notranslate"><span class="pre">OSPFv1</span></code> Constant Enumerations</a></li>
+<li class="toctree-l3"><a class="reference internal" href="../../../../../pcapkit/const/pop3.html"><code class="xref py py-class docutils literal notranslate"><span class="pre">POP3</span></code> Constant Enumerations</a></li>
+<li class="toctree-l3"><a class="reference internal" href="../../../../../pcapkit/const/smtp.html"><code class="xref py py-class docutils literal notranslate"><span class="pre">SMTP</span></code> Constant Enumerations</a></li>
 <li class="toctree-l3"><a class="reference internal" href="../../../../../pcapkit/const/sslv2.html"><code class="xref py py-class docutils literal notranslate"><span class="pre">SSLv2</span></code> Constant Enumerations</a></li>
 <li class="toctree-l3"><a class="reference internal" href="../../../../../pcapkit/const/stp.html"><code class="xref py py-class docutils literal notranslate"><span class="pre">STP</span></code> Constant Enumerations</a></li>
 <li class="toctree-l3"><a class="reference internal" href="../../../../../pcapkit/const/tls.html"><code class="xref py py-class docutils literal notranslate"><span class="pre">SSL</span></code> Constant Enumerations</a></li>
@@ -484,12 +498,15 @@
 <li class="toctree-l3"><a class="reference internal" href="../../../../../pcapkit/vendor/dccp.html"><code class="xref py py-class docutils literal notranslate"><span class="pre">DCCP</span></code> Vendor Crawlers</a></li>
 <li class="toctree-l3"><a class="reference internal" href="../../../../../pcapkit/vendor/sctp.html"><code class="xref py py-class docutils literal notranslate"><span class="pre">SCTP</span></code> Vendor Crawlers</a></li>
 <li class="toctree-l3"><a class="reference internal" href="../../../../../pcapkit/vendor/tcp.html"><code class="xref py py-class docutils literal notranslate"><span class="pre">TCP</span></code> Vendor Crawlers</a></li>
+<li class="toctree-l3"><a class="reference internal" href="../../../../../pcapkit/vendor/dhcp.html"><code class="xref py py-class docutils literal notranslate"><span class="pre">DHCP</span></code> Vendor Crawlers</a></li>
 <li class="toctree-l3"><a class="reference internal" href="../../../../../pcapkit/vendor/dns.html"><code class="xref py py-class docutils literal notranslate"><span class="pre">DNS</span></code> Vendor Crawlers</a></li>
 <li class="toctree-l3"><a class="reference internal" href="../../../../../pcapkit/vendor/ftp.html"><code class="xref py py-class docutils literal notranslate"><span class="pre">FTP</span></code> Vendor Crawlers</a></li>
 <li class="toctree-l3"><a class="reference internal" href="../../../../../pcapkit/vendor/http.html"><code class="xref py py-class docutils literal notranslate"><span class="pre">HTTP</span></code> Vendor Crawler</a></li>
 <li class="toctree-l3"><a class="reference internal" href="../../../../../pcapkit/vendor/ngap.html"><code class="xref py py-class docutils literal notranslate"><span class="pre">NGAP</span></code> Vendor Crawlers</a></li>
 <li class="toctree-l3"><a class="reference internal" href="../../../../../pcapkit/vendor/ospf.html"><code class="xref py py-class docutils literal notranslate"><span class="pre">OSPF</span></code> Vendor Crawlers</a></li>
 <li class="toctree-l3"><a class="reference internal" href="../../../../../pcapkit/vendor/ospfv1.html"><code class="xref py py-class docutils literal notranslate"><span class="pre">OSPFv1</span></code> Vendor Crawlers</a></li>
+<li class="toctree-l3"><a class="reference internal" href="../../../../../pcapkit/vendor/pop3.html"><code class="xref py py-class docutils literal notranslate"><span class="pre">POP3</span></code> Vendor Crawlers</a></li>
+<li class="toctree-l3"><a class="reference internal" href="../../../../../pcapkit/vendor/smtp.html"><code class="xref py py-class docutils literal notranslate"><span class="pre">SMTP</span></code> Vendor Crawlers</a></li>
 <li class="toctree-l3"><a class="reference internal" href="../../../../../pcapkit/vendor/sslv2.html"><code class="xref py py-class docutils literal notranslate"><span class="pre">SSLv2</span></code> Vendor Crawlers</a></li>
 <li class="toctree-l3"><a class="reference internal" href="../../../../../pcapkit/vendor/stp.html"><code class="xref py py-class docutils literal notranslate"><span class="pre">STP</span></code> Vendor Crawlers</a></li>
 <li class="toctree-l3"><a class="reference internal" href="../../../../../pcapkit/vendor/tls.html"><code class="xref py py-class docutils literal notranslate"><span class="pre">SSL</span></code> Vendor Crawlers</a></li>
@@ -506,6 +523,7 @@
 <li class="toctree-l1"><a class="reference internal" href="../../../../../demo.html">How to …</a></li>
 <li class="toctree-l1"><a class="reference internal" href="../../../../../glossary.html">Glossary</a></li>
 <li class="toctree-l1 has-children"><a class="reference internal" href="../../../../../changelog.html">Changelog</a><input aria-label="Toggle navigation of Changelog" class="toctree-checkbox" id="toctree-checkbox-25" name="toctree-checkbox-25" role="switch" type="checkbox"/><label for="toctree-checkbox-25"><span class="icon"><svg><use href="#svg-arrow-right"></use></svg></span></label><ul>
+<li class="toctree-l2"><a class="reference internal" href="../../../../../changelog/1.10.0.html">1.10.0 – 2026-12-11</a></li>
 <li class="toctree-l2"><a class="reference internal" href="../../../../../changelog/1.9.1.html">1.9.1 – 2026-11-28</a></li>
 <li class="toctree-l2"><a class="reference internal" href="../../../../../changelog/1.9.0.html">1.9.0 – 2026-11-28</a></li>
 <li class="toctree-l2"><a class="reference internal" href="../../../../../changelog/1.8.1.html">1.8.1 – 2026-11-27</a></li>
@@ -573,6 +591,7 @@
 <li class="toctree-l2"><a class="reference internal" href="../../../../../contributing/conventions/reassembly-integration.html">Reassembly Integration</a></li>
 <li class="toctree-l2"><a class="reference internal" href="../../../../../contributing/conventions/const-vendor-pairing.html">Const-Vendor Pairing</a></li>
 <li class="toctree-l2"><a class="reference internal" href="../../../../../contributing/conventions/public-signatures.html">Public Signatures</a></li>
+<li class="toctree-l2"><a class="reference internal" href="../../../../../contributing/conventions/rfc-conformance.html">RFC Conformance</a></li>
 </ul>
 </li>
 <li class="toctree-l1"><a class="reference internal" href="../../../../../contributing/releasing.html">Release Process</a></li>
@@ -647,13 +666,15 @@
     <span class="s1">'ServerName'</span><span class="p">,</span> <span class="s1">'ServerNameList'</span><span class="p">,</span> <span class="s1">'NamedGroupList'</span><span class="p">,</span> <span class="s1">'SignatureSchemeList'</span><span class="p">,</span> <span class="s1">'ProtocolNameList'</span><span class="p">,</span>
     <span class="s1">'SupportedVersionsClientHello'</span><span class="p">,</span> <span class="s1">'SupportedVersionsServerHello'</span><span class="p">,</span> <span class="s1">'KeyShareEntry'</span><span class="p">,</span>
     <span class="s1">'KeyShareClientHello'</span><span class="p">,</span> <span class="s1">'KeyShareHelloRetryRequest'</span><span class="p">,</span> <span class="s1">'KeyShareServerHello'</span><span class="p">,</span> <span class="s1">'ConnectionId'</span><span class="p">,</span>
-    <span class="s1">'Empty'</span><span class="p">,</span> <span class="s1">'CertificateStatusRequest'</span><span class="p">,</span> <span class="s1">'OCSPStatusRequest'</span><span class="p">,</span> <span class="s1">'ECPointFormatList'</span><span class="p">,</span>
+    <span class="s1">'Empty'</span><span class="p">,</span> <span class="s1">'CertificateStatusRequest'</span><span class="p">,</span> <span class="s1">'OCSPStatusRequest'</span><span class="p">,</span> <span class="s1">'CertificateStatus'</span><span class="p">,</span> <span class="s1">'OCSPResponseList'</span><span class="p">,</span>
+    <span class="s1">'CertificateStatusRequestItemV2'</span><span class="p">,</span> <span class="s1">'CertificateStatusRequestListV2'</span><span class="p">,</span> <span class="s1">'ECPointFormatList'</span><span class="p">,</span>
     <span class="s1">'SignedCertificateTimestampList'</span><span class="p">,</span> <span class="s1">'Padding'</span><span class="p">,</span> <span class="s1">'CertificateCompressionAlgorithms'</span><span class="p">,</span> <span class="s1">'RecordSizeLimit'</span><span class="p">,</span>
-    <span class="s1">'SessionTicket'</span><span class="p">,</span> <span class="s1">'OfferedPsks'</span><span class="p">,</span> <span class="s1">'PskIdentity'</span><span class="p">,</span> <span class="s1">'PreSharedKeyServerHello'</span><span class="p">,</span> <span class="s1">'Cookie'</span><span class="p">,</span>
+    <span class="s1">'SessionTicket'</span><span class="p">,</span> <span class="s1">'OfferedPsks'</span><span class="p">,</span> <span class="s1">'PskIdentity'</span><span class="p">,</span> <span class="s1">'PreSharedKeyServerHello'</span><span class="p">,</span> <span class="s1">'EarlyDataNewSessionTicket'</span><span class="p">,</span>
+    <span class="s1">'Cookie'</span><span class="p">,</span>
     <span class="s1">'PskKeyExchangeModes'</span><span class="p">,</span> <span class="s1">'ECHClientHelloOuter'</span><span class="p">,</span> <span class="s1">'ECHClientHelloInner'</span><span class="p">,</span> <span class="s1">'ECHHelloRetryRequest'</span><span class="p">,</span>
     <span class="s1">'ECHEncryptedExtensions'</span><span class="p">,</span> <span class="s1">'ECHConfig'</span><span class="p">,</span> <span class="s1">'ECHConfigContents'</span><span class="p">,</span> <span class="s1">'HpkeKeyConfig'</span><span class="p">,</span>
     <span class="s1">'HpkeSymmetricCipherSuite'</span><span class="p">,</span> <span class="s1">'ECHConfigExtension'</span><span class="p">,</span> <span class="s1">'RenegotiationInfo'</span><span class="p">,</span>
-    <span class="s1">'Alert'</span><span class="p">,</span> <span class="s1">'ChangeCipherSpec'</span><span class="p">,</span>
+    <span class="s1">'ServerShareTail'</span><span class="p">,</span> <span class="s1">'Alert'</span><span class="p">,</span> <span class="s1">'ChangeCipherSpec'</span><span class="p">,</span>
 <span class="p">]</span>
 
 
@@ -851,7 +872,22 @@
 <a class="viewcode-back" href="../../../../../pcapkit/protocols/application/ssl.html#pcapkit.protocols.application.ssl.data.KeyShareServerHello">[docs]</a>
 <span class="nd">@info_final</span>
 <span class="k">class</span><span class="w"> </span><span class="nc">KeyShareServerHello</span><span class="p">(</span><span class="n">ExtensionData</span><span class="p">):</span>
-<span class="w">    </span><span class="sd">"""Data model for a ``ServerHello``'s ``key_share`` extension (:rfc:`9846#section-4.3.8`)."""</span>
+<span class="w">    </span><span class="sd">"""Data model for a ``ServerHello``'s ``key_share`` extension (:rfc:`9846#section-4.3.8`).</span>
+
+<span class="sd">    One read from an ``extension_data`` holding octets after its ``KeyShareEntry``</span>
+<span class="sd">    keeps all of that ``extension_data`` as ``__declared__``, which its rebuild</span>
+<span class="sd">    writes (:func:`~pcapkit.corekit.schema.declared_length.keep_declared`). A</span>
+<span class="sd">    construction refuses a ``__declared__`` that reads as another share, under</span>
+<span class="sd">    every :envvar:`PCAPKIT_MIMIC` value</span>
+<span class="sd">    (:func:`~pcapkit.corekit.schema.declared_length.check_declared`, :issue:`3519`).</span>
+
+<span class="sd">    .. versionchanged:: 1.10.0</span>
+
+<span class="sd">       An ``extension_data`` holding octets after its ``KeyShareEntry``, which</span>
+<span class="sd">       was kept as its octets, reads as this model, keeping all of it as</span>
+<span class="sd">       ``__declared__`` (:issue:`3474`).</span>
+
+<span class="sd">    """</span>
 
     <span class="c1">#: The server's key share.</span>
     <span class="n">server_share</span><span class="p">:</span> <span class="s1">'KeyShareEntry'</span>
@@ -890,8 +926,12 @@
 <span class="sd">    ``extended_main_secret`` (:rfc:`7627#section-5.1`) and ``post_handshake_auth``</span>
 <span class="sd">    (:rfc:`9846#section-4.3.6`) are always empty, ``early_data`` in a ``ClientHello``</span>
 <span class="sd">    and ``EncryptedExtensions`` (:rfc:`9846#section-4.3.10`),</span>
-<span class="sd">    ``signed_certificate_timestamp`` in a ``ClientHello`` (:rfc:`6962#section-3.3.1`),</span>
-<span class="sd">    and ``status_request`` in a ``ServerHello`` (:rfc:`6066#section-8`).</span>
+<span class="sd">    ``signed_certificate_timestamp`` in a ``ClientHello`` (:rfc:`6962#section-3.3.1`)</span>
+<span class="sd">    or ``CertificateRequest``, and ``status_request`` in a ``ServerHello``</span>
+<span class="sd">    (:rfc:`6066#section-8`) or ``CertificateRequest`` (:rfc:`9846#section-4.5.1.1`). With</span>
+<span class="sd">    :data:`~pcapkit.utilities.config.MIMIC` at ``'wireshark'``, so is an extension</span>
+<span class="sd">    in a message where Wireshark reads nothing of it</span>
+<span class="sd">    (:class:`~pcapkit.protocols.application.ssl.protocol.SSL`).</span>
 
 <span class="sd">    .. versionadded:: 1.7.0</span>
 
@@ -908,17 +948,40 @@
 <span class="k">class</span><span class="w"> </span><span class="nc">OCSPStatusRequest</span><span class="p">(</span><span class="n">Data</span><span class="p">):</span>
 <span class="w">    </span><span class="sd">"""Data model for the ``OCSPStatusRequest`` of a ``status_request`` extension (:rfc:`6066#section-8`).</span>
 
+<span class="sd">    With :data:`~pcapkit.utilities.config.MIMIC` at ``'scapy'``, one whose</span>
+<span class="sd">    ``request_extensions_length`` disagrees with the octets Scapy reads after it</span>
+<span class="sd">    keeps its octets as ``__declared__``, which its rebuild writes</span>
+<span class="sd">    (:func:`~pcapkit.corekit.schema.declared_length.keep_declared`). A</span>
+<span class="sd">    construction refuses a ``__declared__`` that reads as another request, under</span>
+<span class="sd">    every :envvar:`PCAPKIT_MIMIC` value</span>
+<span class="sd">    (:func:`~pcapkit.corekit.schema.declared_length.check_declared`, :issue:`3519`).</span>
+
 <span class="sd">    .. versionadded:: 1.7.0</span>
+
+<span class="sd">    .. versionchanged:: 1.10.0</span>
+
+<span class="sd">       The octets of a request whose ``request_extensions_length`` disagrees</span>
+<span class="sd">       with them (:issue:`3351`).</span>
 
 <span class="sd">    """</span>
 
     <span class="c1">#: DER-encoded ``ResponderID`` values; empty when the server knows the responders.</span>
-    <span class="n">responder_id_list</span><span class="p">:</span> <span class="s1">'tuple[bytes, ...]'</span>
-    <span class="c1">#: DER-encoded OCSP request ``Extensions``; empty for none.</span>
+    <span class="c1">#: With :data:`~pcapkit.utilities.config.MIMIC` at ``'wireshark'`` or ``'scapy'``,</span>
+    <span class="c1">#: the list's octets where they are not ``ResponderID`` items, as each engine</span>
+    <span class="c1">#: reads the list by its length.</span>
+    <span class="c1">#:</span>
+    <span class="c1">#: .. versionchanged:: 1.10.0</span>
+    <span class="c1">#:</span>
+    <span class="c1">#:    The octets of a list that is not ``ResponderID`` items (:issue:`3336`,</span>
+    <span class="c1">#:    :issue:`3351`).</span>
+    <span class="n">responder_id_list</span><span class="p">:</span> <span class="s1">'tuple[bytes, ...] | bytes'</span>
+    <span class="c1">#: DER-encoded OCSP request ``Extensions``; empty for none. With</span>
+    <span class="c1">#: :data:`~pcapkit.utilities.config.MIMIC` at ``'scapy'``, the octets left in the</span>
+    <span class="c1">#: request, as Scapy reads them whatever their length says.</span>
     <span class="n">request_extensions</span><span class="p">:</span> <span class="s1">'bytes'</span>
 
     <span class="k">if</span> <span class="n">TYPE_CHECKING</span><span class="p">:</span>
-        <span class="k">def</span><span class="w"> </span><span class="fm">__init__</span><span class="p">(</span><span class="bp">self</span><span class="p">,</span> <span class="n">responder_id_list</span><span class="p">:</span> <span class="s1">'tuple[bytes, ...]'</span><span class="p">,</span> <span class="n">request_extensions</span><span class="p">:</span> <span class="s1">'bytes'</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="s1">'None'</span><span class="p">:</span> <span class="o">...</span>  <span class="c1"># pylint: disable=unused-argument,super-init-not-called,multiple-statements,line-too-long</span></div>
+        <span class="k">def</span><span class="w"> </span><span class="fm">__init__</span><span class="p">(</span><span class="bp">self</span><span class="p">,</span> <span class="n">responder_id_list</span><span class="p">:</span> <span class="s1">'tuple[bytes, ...] | bytes'</span><span class="p">,</span> <span class="n">request_extensions</span><span class="p">:</span> <span class="s1">'bytes'</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="s1">'None'</span><span class="p">:</span> <span class="o">...</span>  <span class="c1"># pylint: disable=unused-argument,super-init-not-called,multiple-statements,line-too-long</span></div>
 
 
 
@@ -929,7 +992,9 @@
 <span class="w">    </span><span class="sd">"""Data model for a ``ClientHello``'s ``status_request`` extension (:rfc:`6066#section-8`).</span>
 
 <span class="sd">    Only ``ocsp`` has a ``request`` structure, so a body naming another</span>
-<span class="sd">    :attr:`status_type` stays raw octets.</span>
+<span class="sd">    :attr:`status_type` stays raw octets. With</span>
+<span class="sd">    :data:`~pcapkit.utilities.config.MIMIC` at ``'wireshark'``, ``ocsp_multi``</span>
+<span class="sd">    has the same one, as Wireshark reads it.</span>
 
 <span class="sd">    .. versionadded:: 1.7.0</span>
 
@@ -942,6 +1007,98 @@
 
     <span class="k">if</span> <span class="n">TYPE_CHECKING</span><span class="p">:</span>
         <span class="k">def</span><span class="w"> </span><span class="fm">__init__</span><span class="p">(</span><span class="bp">self</span><span class="p">,</span> <span class="n">status_type</span><span class="p">:</span> <span class="s1">'Enum_CertificateStatusType'</span><span class="p">,</span> <span class="n">request</span><span class="p">:</span> <span class="s1">'OCSPStatusRequest'</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="s1">'None'</span><span class="p">:</span> <span class="o">...</span>  <span class="c1"># pylint: disable=unused-argument,super-init-not-called,multiple-statements,line-too-long</span></div>
+
+
+
+<div class="viewcode-block" id="CertificateStatus">
+<a class="viewcode-back" href="../../../../../pcapkit/protocols/application/ssl.html#pcapkit.protocols.application.ssl.data.CertificateStatus">[docs]</a>
+<span class="nd">@info_final</span>
+<span class="k">class</span><span class="w"> </span><span class="nc">CertificateStatus</span><span class="p">(</span><span class="n">ExtensionData</span><span class="p">):</span>
+<span class="w">    </span><span class="sd">"""Data model for a ``Certificate``'s ``status_request`` extension, a ``CertificateStatus``</span>
+<span class="sd">    (:rfc:`6066#section-8`, :rfc:`9846#section-4.5.1.1`).</span>
+
+<span class="sd">    Only ``ocsp`` has a ``response`` structure, so a body naming another</span>
+<span class="sd">    :attr:`status_type` stays raw octets on read, and building this model with</span>
+<span class="sd">    one raises :exc:`~pcapkit.utilities.exceptions.ProtocolError`. With</span>
+<span class="sd">    :data:`~pcapkit.utilities.config.MIMIC` at ``'wireshark'``, ``ocsp_multi``'s</span>
+<span class="sd">    is an :class:`OCSPResponseList` (:rfc:`6961#section-2.2`), as Wireshark reads it.</span>
+
+<span class="sd">    .. versionadded:: 1.10.0</span>
+
+<span class="sd">    """</span>
+
+    <span class="c1">#: Status type.</span>
+    <span class="n">status_type</span><span class="p">:</span> <span class="s1">'Enum_CertificateStatusType'</span>
+    <span class="c1">#: DER-encoded OCSP response for ``ocsp``, or the responses for ``ocsp_multi``.</span>
+    <span class="n">response</span><span class="p">:</span> <span class="s1">'bytes | OCSPResponseList'</span>
+
+    <span class="k">if</span> <span class="n">TYPE_CHECKING</span><span class="p">:</span>
+        <span class="k">def</span><span class="w"> </span><span class="fm">__init__</span><span class="p">(</span><span class="bp">self</span><span class="p">,</span> <span class="n">status_type</span><span class="p">:</span> <span class="s1">'Enum_CertificateStatusType'</span><span class="p">,</span> <span class="n">response</span><span class="p">:</span> <span class="s1">'bytes | OCSPResponseList'</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="s1">'None'</span><span class="p">:</span> <span class="o">...</span>  <span class="c1"># pylint: disable=unused-argument,super-init-not-called,multiple-statements,line-too-long</span></div>
+
+
+
+<div class="viewcode-block" id="OCSPResponseList">
+<a class="viewcode-back" href="../../../../../pcapkit/protocols/application/ssl.html#pcapkit.protocols.application.ssl.data.OCSPResponseList">[docs]</a>
+<span class="nd">@info_final</span>
+<span class="k">class</span><span class="w"> </span><span class="nc">OCSPResponseList</span><span class="p">(</span><span class="n">Data</span><span class="p">):</span>
+<span class="w">    </span><span class="sd">"""Data model for the ``OCSPResponseList`` of an ``ocsp_multi`` ``CertificateStatus``</span>
+<span class="sd">    (:rfc:`6961#section-2.2`).</span>
+
+<span class="sd">    .. versionadded:: 1.10.0</span>
+
+<span class="sd">    """</span>
+
+    <span class="c1">#: DER-encoded ``OCSPResponse`` values; an empty one for a certificate with no response.</span>
+    <span class="n">ocsp_response_list</span><span class="p">:</span> <span class="s1">'tuple[bytes, ...]'</span>
+
+    <span class="k">if</span> <span class="n">TYPE_CHECKING</span><span class="p">:</span>
+        <span class="k">def</span><span class="w"> </span><span class="fm">__init__</span><span class="p">(</span><span class="bp">self</span><span class="p">,</span> <span class="n">ocsp_response_list</span><span class="p">:</span> <span class="s1">'tuple[bytes, ...]'</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="s1">'None'</span><span class="p">:</span> <span class="o">...</span>  <span class="c1"># pylint: disable=unused-argument,super-init-not-called,multiple-statements</span></div>
+
+
+
+<div class="viewcode-block" id="CertificateStatusRequestItemV2">
+<a class="viewcode-back" href="../../../../../pcapkit/protocols/application/ssl.html#pcapkit.protocols.application.ssl.data.CertificateStatusRequestItemV2">[docs]</a>
+<span class="nd">@info_final</span>
+<span class="k">class</span><span class="w"> </span><span class="nc">CertificateStatusRequestItemV2</span><span class="p">(</span><span class="n">Data</span><span class="p">):</span>
+<span class="w">    </span><span class="sd">"""Data model for one ``CertificateStatusRequestItemV2`` of a ``status_request_v2``</span>
+<span class="sd">    extension (:rfc:`6961#section-2.2`), as Wireshark reads it.</span>
+
+<span class="sd">    .. versionadded:: 1.10.0</span>
+
+<span class="sd">    """</span>
+
+    <span class="c1">#: Status type.</span>
+    <span class="n">status_type</span><span class="p">:</span> <span class="s1">'Enum_CertificateStatusType'</span>
+    <span class="c1">#: The ``request_length`` declared, which Wireshark reads but does not check.</span>
+    <span class="n">request_length</span><span class="p">:</span> <span class="s1">'int'</span>
+    <span class="c1">#: The OCSP request for ``ocsp`` and ``ocsp_multi``; :data:`None` for another</span>
+    <span class="c1">#: type, whose request Wireshark reads nothing of.</span>
+    <span class="n">request</span><span class="p">:</span> <span class="s1">'Optional[OCSPStatusRequest]'</span>
+
+    <span class="k">if</span> <span class="n">TYPE_CHECKING</span><span class="p">:</span>
+        <span class="k">def</span><span class="w"> </span><span class="fm">__init__</span><span class="p">(</span><span class="bp">self</span><span class="p">,</span> <span class="n">status_type</span><span class="p">:</span> <span class="s1">'Enum_CertificateStatusType'</span><span class="p">,</span> <span class="n">request_length</span><span class="p">:</span> <span class="s1">'int'</span><span class="p">,</span> <span class="n">request</span><span class="p">:</span> <span class="s1">'Optional[OCSPStatusRequest]'</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="s1">'None'</span><span class="p">:</span> <span class="o">...</span>  <span class="c1"># pylint: disable=unused-argument,super-init-not-called,multiple-statements,line-too-long</span></div>
+
+
+
+<div class="viewcode-block" id="CertificateStatusRequestListV2">
+<a class="viewcode-back" href="../../../../../pcapkit/protocols/application/ssl.html#pcapkit.protocols.application.ssl.data.CertificateStatusRequestListV2">[docs]</a>
+<span class="nd">@info_final</span>
+<span class="k">class</span><span class="w"> </span><span class="nc">CertificateStatusRequestListV2</span><span class="p">(</span><span class="n">ExtensionData</span><span class="p">):</span>
+<span class="w">    </span><span class="sd">"""Data model for a ``ClientHello``'s ``status_request_v2`` extension (:rfc:`6961#section-2.2`).</span>
+
+<span class="sd">    It decodes only with :data:`~pcapkit.utilities.config.MIMIC` at</span>
+<span class="sd">    ``'wireshark'``, as Wireshark reads it, since :rfc:`9846#section-4.5.1.1`</span>
+<span class="sd">    deprecates it.</span>
+
+<span class="sd">    .. versionadded:: 1.10.0</span>
+
+<span class="sd">    """</span>
+
+    <span class="c1">#: The request items, in order.</span>
+    <span class="n">certificate_status_req_list</span><span class="p">:</span> <span class="s1">'tuple[CertificateStatusRequestItemV2, ...]'</span>
+
+    <span class="k">if</span> <span class="n">TYPE_CHECKING</span><span class="p">:</span>
+        <span class="k">def</span><span class="w"> </span><span class="fm">__init__</span><span class="p">(</span><span class="bp">self</span><span class="p">,</span> <span class="n">certificate_status_req_list</span><span class="p">:</span> <span class="s1">'tuple[CertificateStatusRequestItemV2, ...]'</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="s1">'None'</span><span class="p">:</span> <span class="o">...</span>  <span class="c1"># pylint: disable=unused-argument,super-init-not-called,multiple-statements,line-too-long</span></div>
 
 
 
@@ -967,8 +1124,8 @@
 <a class="viewcode-back" href="../../../../../pcapkit/protocols/application/ssl.html#pcapkit.protocols.application.ssl.data.SignedCertificateTimestampList">[docs]</a>
 <span class="nd">@info_final</span>
 <span class="k">class</span><span class="w"> </span><span class="nc">SignedCertificateTimestampList</span><span class="p">(</span><span class="n">ExtensionData</span><span class="p">):</span>
-<span class="w">    </span><span class="sd">"""Data model for a ``ServerHello``'s ``signed_certificate_timestamp`` extension</span>
-<span class="sd">    (:rfc:`6962#section-3.3`).</span>
+<span class="w">    </span><span class="sd">"""Data model for a ``ServerHello``'s or ``Certificate``'s ``signed_certificate_timestamp``</span>
+<span class="sd">    extension (:rfc:`6962#section-3.3`, :rfc:`9846#section-4.5.1.1`).</span>
 
 <span class="sd">    .. versionadded:: 1.7.0</span>
 
@@ -1109,6 +1266,24 @@
 
     <span class="k">if</span> <span class="n">TYPE_CHECKING</span><span class="p">:</span>
         <span class="k">def</span><span class="w"> </span><span class="fm">__init__</span><span class="p">(</span><span class="bp">self</span><span class="p">,</span> <span class="n">selected_identity</span><span class="p">:</span> <span class="s1">'int'</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="s1">'None'</span><span class="p">:</span> <span class="o">...</span>  <span class="c1"># pylint: disable=unused-argument,super-init-not-called,multiple-statements</span></div>
+
+
+
+<div class="viewcode-block" id="EarlyDataNewSessionTicket">
+<a class="viewcode-back" href="../../../../../pcapkit/protocols/application/ssl.html#pcapkit.protocols.application.ssl.data.EarlyDataNewSessionTicket">[docs]</a>
+<span class="nd">@info_final</span>
+<span class="k">class</span><span class="w"> </span><span class="nc">EarlyDataNewSessionTicket</span><span class="p">(</span><span class="n">ExtensionData</span><span class="p">):</span>
+<span class="w">    </span><span class="sd">"""Data model for a ``NewSessionTicket``'s ``early_data`` extension (:rfc:`9846#section-4.3.10`).</span>
+
+<span class="sd">    .. versionadded:: 1.10.0</span>
+
+<span class="sd">    """</span>
+
+    <span class="c1">#: Largest amount of 0-RTT data, in octets, the client may send under the ticket.</span>
+    <span class="n">max_early_data_size</span><span class="p">:</span> <span class="s1">'int'</span>
+
+    <span class="k">if</span> <span class="n">TYPE_CHECKING</span><span class="p">:</span>
+        <span class="k">def</span><span class="w"> </span><span class="fm">__init__</span><span class="p">(</span><span class="bp">self</span><span class="p">,</span> <span class="n">max_early_data_size</span><span class="p">:</span> <span class="s1">'int'</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="s1">'None'</span><span class="p">:</span> <span class="o">...</span>  <span class="c1"># pylint: disable=unused-argument,super-init-not-called,multiple-statements</span></div>
 
 
 
@@ -1371,8 +1546,13 @@
     <span class="c1">#: TLS, whose ``ClientHello`` carries no cookie field at all -- distinct</span>
     <span class="c1">#: from DTLS's *empty* cookie, which is ``b''``.</span>
     <span class="n">cookie</span><span class="p">:</span> <span class="s1">'Optional[bytes]'</span>
-    <span class="c1">#: Cipher suites offered.</span>
-    <span class="n">cipher_suites</span><span class="p">:</span> <span class="s1">'tuple[int, ...]'</span>
+    <span class="c1">#: Cipher suites offered; the octets as sent where their vector holds an odd</span>
+    <span class="c1">#: number of octets, which no 2-octet ``CipherSuite`` tiles (:rfc:`9846#section-4.2.2`).</span>
+    <span class="c1">#:</span>
+    <span class="c1">#: .. versionchanged:: 1.10.0</span>
+    <span class="c1">#:</span>
+    <span class="c1">#:    The octets of an odd vector, which was refused (:issue:`3272`).</span>
+    <span class="n">cipher_suites</span><span class="p">:</span> <span class="s1">'tuple[int, ...] | bytes'</span>
     <span class="c1">#: Compression methods offered.</span>
     <span class="n">compression_methods</span><span class="p">:</span> <span class="s1">'tuple[int, ...]'</span>
     <span class="c1">#: Extensions, or :data:`None` when the message carries no extensions</span>
@@ -1381,7 +1561,7 @@
     <span class="n">extensions</span><span class="p">:</span> <span class="s1">'Optional[tuple[Extension, ...]]'</span>
 
     <span class="k">if</span> <span class="n">TYPE_CHECKING</span><span class="p">:</span>
-        <span class="k">def</span><span class="w"> </span><span class="fm">__init__</span><span class="p">(</span><span class="bp">self</span><span class="p">,</span> <span class="n">version</span><span class="p">:</span> <span class="s1">'int'</span><span class="p">,</span> <span class="n">random</span><span class="p">:</span> <span class="s1">'bytes'</span><span class="p">,</span> <span class="n">session_id</span><span class="p">:</span> <span class="s1">'bytes'</span><span class="p">,</span> <span class="n">cookie</span><span class="p">:</span> <span class="s1">'Optional[bytes]'</span><span class="p">,</span> <span class="n">cipher_suites</span><span class="p">:</span> <span class="s1">'tuple[int, ...]'</span><span class="p">,</span> <span class="n">compression_methods</span><span class="p">:</span> <span class="s1">'tuple[int, ...]'</span><span class="p">,</span> <span class="n">extensions</span><span class="p">:</span> <span class="s1">'Optional[tuple[Extension, ...]]'</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="s1">'None'</span><span class="p">:</span> <span class="o">...</span>  <span class="c1"># pylint: disable=unused-argument,super-init-not-called,multiple-statements,line-too-long</span></div>
+        <span class="k">def</span><span class="w"> </span><span class="fm">__init__</span><span class="p">(</span><span class="bp">self</span><span class="p">,</span> <span class="n">version</span><span class="p">:</span> <span class="s1">'int'</span><span class="p">,</span> <span class="n">random</span><span class="p">:</span> <span class="s1">'bytes'</span><span class="p">,</span> <span class="n">session_id</span><span class="p">:</span> <span class="s1">'bytes'</span><span class="p">,</span> <span class="n">cookie</span><span class="p">:</span> <span class="s1">'Optional[bytes]'</span><span class="p">,</span> <span class="n">cipher_suites</span><span class="p">:</span> <span class="s1">'tuple[int, ...] | bytes'</span><span class="p">,</span> <span class="n">compression_methods</span><span class="p">:</span> <span class="s1">'tuple[int, ...]'</span><span class="p">,</span> <span class="n">extensions</span><span class="p">:</span> <span class="s1">'Optional[tuple[Extension, ...]]'</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="s1">'None'</span><span class="p">:</span> <span class="o">...</span>  <span class="c1"># pylint: disable=unused-argument,super-init-not-called,multiple-statements,line-too-long</span></div>
 
 
 
@@ -1457,6 +1637,31 @@
 
 
 
+<div class="viewcode-block" id="ServerShareTail">
+<a class="viewcode-back" href="../../../../../pcapkit/protocols/application/ssl.html#pcapkit.protocols.application.ssl.data.ServerShareTail">[docs]</a>
+<span class="nd">@info_final</span>
+<span class="k">class</span><span class="w"> </span><span class="nc">ServerShareTail</span><span class="p">(</span><span class="n">Data</span><span class="p">):</span>
+<span class="w">    </span><span class="sd">"""Data model for the octets after a TLS ``ServerHello``'s ``KeyShareEntry``, which</span>
+<span class="sd">    follow the hello in its record's content with :data:`~pcapkit.utilities.config.MIMIC`</span>
+<span class="sd">    at ``'scapy'``, as Scapy 2.8.0 reads them as the record's next message (:issue:`3443`).</span>
+
+<span class="sd">    Built right after a TLS ``ServerHello`` whose first ``key_share`` is a</span>
+<span class="sd">    ``KeyShareServerHello``, the octets are written after that share's ``KeyShareEntry``,</span>
+<span class="sd">    inside the hello's ``length``; anywhere else, they are written as octets of their own,</span>
+<span class="sd">    outside any message's ``length``.</span>
+
+<span class="sd">    .. versionadded:: 1.10.0</span>
+
+<span class="sd">    """</span>
+
+    <span class="c1">#: The octets, which the hello's ``length`` counts where read.</span>
+    <span class="n">data</span><span class="p">:</span> <span class="s1">'bytes'</span>
+
+    <span class="k">if</span> <span class="n">TYPE_CHECKING</span><span class="p">:</span>
+        <span class="k">def</span><span class="w"> </span><span class="fm">__init__</span><span class="p">(</span><span class="bp">self</span><span class="p">,</span> <span class="n">data</span><span class="p">:</span> <span class="s1">'bytes'</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="s1">'None'</span><span class="p">:</span> <span class="o">...</span>  <span class="c1"># pylint: disable=unused-argument,super-init-not-called,multiple-statements</span></div>
+
+
+
 <div class="viewcode-block" id="Alert">
 <a class="viewcode-back" href="../../../../../pcapkit/protocols/application/ssl.html#pcapkit.protocols.application.ssl.data.Alert">[docs]</a>
 <span class="nd">@info_final</span>
@@ -1479,7 +1684,7 @@
 <span class="k">class</span><span class="w"> </span><span class="nc">ChangeCipherSpec</span><span class="p">(</span><span class="n">Data</span><span class="p">):</span>
 <span class="w">    </span><span class="sd">"""Data model for a TLS/DTLS ``ChangeCipherSpec`` record."""</span>
 
-    <span class="c1">#: ``change_cipher_spec`` message (always ``1`` on the wire).</span>
+    <span class="c1">#: ``change_cipher_spec`` message, ``1`` (:rfc:`5246#section-7.1`).</span>
     <span class="n">msg</span><span class="p">:</span> <span class="s1">'int'</span>
 
     <span class="k">if</span> <span class="n">TYPE_CHECKING</span><span class="p">:</span>
@@ -1517,7 +1722,7 @@
       
     </aside>
   </div>
-</div><script src="../../../../../_static/documentation_options.js?v=95d4f781"></script>
+</div><script src="../../../../../_static/documentation_options.js?v=8324f129"></script>
     <script src="../../../../../_static/doctools.js?v=fd6eb6e6"></script>
     <script src="../../../../../_static/sphinx_highlight.js?v=6ffebe34"></script>
     <script src="../../../../../_static/scripts/furo.js?v=46bd48cc"></script>

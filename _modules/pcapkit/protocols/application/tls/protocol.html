@@ -195,11 +195,11 @@
   <span class="sidebar-brand-text">PyPCAPKit</span>
   
 </a><nav class="sidebar-versions" aria-label="Documentation versions">
-  <p>Version <strong>1.9.1.post1 (stable)</strong></p>
+  <p>Version <strong>1.10.0 (stable)</strong></p>
   <ul>
     <li><span aria-current="page">stable</span></li>
     <li><a href="https://pypcapkit.jarryshaw.me/en/latest/_modules/pcapkit/protocols/application/tls/protocol.html">latest (develop)</a></li>
-    <li><a href="https://pypcapkit.jarryshaw.me/en/v1.9.1.post1/_modules/pcapkit/protocols/application/tls/protocol.html">v1.9.1.post1</a></li>
+    <li><a href="https://pypcapkit.jarryshaw.me/en/v1.10.0/_modules/pcapkit/protocols/application/tls/protocol.html">v1.10.0</a></li>
     <li><a href="../../../../../changelog.html">all releases</a></li>
   </ul>
   <p class="sidebar-versions-note">latest and each release are on Read the Docs</p>
@@ -251,6 +251,8 @@
 <li class="toctree-l3 has-children"><a class="reference internal" href="../../../../../pcapkit/foundation/traceflow/index.html">Flow Tracing</a><input aria-label="Toggle navigation of Flow Tracing" class="toctree-checkbox" id="toctree-checkbox-8" name="toctree-checkbox-8" role="switch" type="checkbox"/><label for="toctree-checkbox-8"><span class="icon"><svg><use href="#svg-arrow-right"></use></svg></span></label><ul>
 <li class="toctree-l4"><a class="reference internal" href="../../../../../pcapkit/foundation/traceflow/traceflow.html">Flow Tracing Base Class</a></li>
 <li class="toctree-l4"><a class="reference internal" href="../../../../../pcapkit/foundation/traceflow/tcp.html">Follow TCP Stream</a></li>
+<li class="toctree-l4"><a class="reference internal" href="../../../../../pcapkit/foundation/traceflow/udp.html">Follow UDP Streams</a></li>
+<li class="toctree-l4"><a class="reference internal" href="../../../../../pcapkit/foundation/traceflow/ip.html">Follow IP Conversations</a></li>
 </ul>
 </li>
 <li class="toctree-l3"><a class="reference internal" href="../../../../../pcapkit/foundation/registry.html">Registry Management</a></li>
@@ -319,6 +321,9 @@
 </li>
 <li class="toctree-l3 has-children"><a class="reference internal" href="../../../../../pcapkit/protocols/application/index.html">Application Layer</a><input aria-label="Toggle navigation of Application Layer" class="toctree-checkbox" id="toctree-checkbox-13" name="toctree-checkbox-13" role="switch" type="checkbox"/><label for="toctree-checkbox-13"><span class="icon"><svg><use href="#svg-arrow-right"></use></svg></span></label><ul>
 <li class="toctree-l4"><a class="reference internal" href="../../../../../pcapkit/protocols/application/application.html">Application Layer Base Protocol</a></li>
+<li class="toctree-l4"><a class="reference internal" href="../../../../../pcapkit/protocols/application/dhcp.html">DHCP - Dynamic Host Configuration Protocol</a></li>
+<li class="toctree-l4"><a class="reference internal" href="../../../../../pcapkit/protocols/application/bootp.html">BOOTP - Bootstrap Protocol</a></li>
+<li class="toctree-l4"><a class="reference internal" href="../../../../../pcapkit/protocols/application/dhcpv4.html">DHCPv4 - Dynamic Host Configuration Protocol</a></li>
 <li class="toctree-l4"><a class="reference internal" href="../../../../../pcapkit/protocols/application/dns.html">DNS - Domain Name System</a></li>
 <li class="toctree-l4"><a class="reference internal" href="../../../../../pcapkit/protocols/application/http.html">HTTP - Hypertext Transfer Protocol</a></li>
 <li class="toctree-l4"><a class="reference internal" href="../../../../../pcapkit/protocols/application/httpv1.html">HTTP/1.* - Hypertext Transfer Protocol</a></li>
@@ -330,8 +335,10 @@
 <li class="toctree-l4"><a class="reference internal" href="../../../../../pcapkit/protocols/application/ospfv1.html">OSPFv1 - Open Shortest Path First Version 1</a></li>
 <li class="toctree-l4"><a class="reference internal" href="../../../../../pcapkit/protocols/application/ospfv2.html">OSPFv2 - Open Shortest Path First Version 2</a></li>
 <li class="toctree-l4"><a class="reference internal" href="../../../../../pcapkit/protocols/application/ospfv3.html">OSPFv3 - Open Shortest Path First Version 3</a></li>
+<li class="toctree-l4"><a class="reference internal" href="../../../../../pcapkit/protocols/application/pop3.html">POP3 - Post Office Protocol - Version 3</a></li>
 <li class="toctree-l4"><a class="reference internal" href="../../../../../pcapkit/protocols/application/rarp.html">RARP - Reverse Address Resolution Protocol</a></li>
 <li class="toctree-l4"><a class="reference internal" href="../../../../../pcapkit/protocols/application/drarp.html">DRARP - Dynamic Reverse Address Resolution Protocol</a></li>
+<li class="toctree-l4"><a class="reference internal" href="../../../../../pcapkit/protocols/application/smtp.html">SMTP - Simple Mail Transfer Protocol</a></li>
 <li class="toctree-l4"><a class="reference internal" href="../../../../../pcapkit/protocols/application/ssl.html">SSL - Secure Sockets Layer</a></li>
 <li class="toctree-l4"><a class="reference internal" href="../../../../../pcapkit/protocols/application/sslv2.html">SSLv2 - Secure Sockets Layer Version 2</a></li>
 <li class="toctree-l4"><a class="reference internal" href="../../../../../pcapkit/protocols/application/tls.html">TLS/SSL - Transport Layer Security</a></li>
@@ -361,7 +368,9 @@
 <li class="toctree-l3"><a class="reference internal" href="../../../../../pcapkit/utilities/chardet.html">Character Set Detection</a></li>
 <li class="toctree-l3"><a class="reference internal" href="../../../../../pcapkit/utilities/datetime.html">Timestamp Conversion</a></li>
 <li class="toctree-l3"><a class="reference internal" href="../../../../../pcapkit/utilities/seqnum.html">Sequence Number Arithmetic</a></li>
+<li class="toctree-l3"><a class="reference internal" href="../../../../../pcapkit/utilities/lines.html">Text Protocol Lines</a></li>
 <li class="toctree-l3"><a class="reference internal" href="../../../../../pcapkit/utilities/pickle.html">Pickle Reductions</a></li>
+<li class="toctree-l3"><a class="reference internal" href="../../../../../pcapkit/utilities/conformance.html">Format and Value Rules</a></li>
 <li class="toctree-l3"><a class="reference internal" href="../../../../../pcapkit/utilities/contextvars.html">Shared Context Variables</a></li>
 <li class="toctree-l3"><a class="reference internal" href="../../../../../pcapkit/utilities/importlib.html">Lazy Imports</a></li>
 <li class="toctree-l3"><a class="reference internal" href="../../../../../pcapkit/utilities/inspect.html">Abstract Classes</a></li>
@@ -401,7 +410,9 @@
 <li class="toctree-l3"><a class="reference internal" href="../../../../../pcapkit/corekit/registry.html">Registry Helpers</a></li>
 <li class="toctree-l3 has-children"><a class="reference internal" href="../../../../../pcapkit/corekit/schema/index.html">Schema Helpers</a><input aria-label="Toggle navigation of Schema Helpers" class="toctree-checkbox" id="toctree-checkbox-20" name="toctree-checkbox-20" role="switch" type="checkbox"/><label for="toctree-checkbox-20"><span class="icon"><svg><use href="#svg-arrow-right"></use></svg></span></label><ul>
 <li class="toctree-l4"><a class="reference internal" href="../../../../../pcapkit/corekit/schema/byteorder.html">Byte-Order Helpers</a></li>
+<li class="toctree-l4"><a class="reference internal" href="../../../../../pcapkit/corekit/schema/declared_length.html">Options Read by Their Length</a></li>
 <li class="toctree-l4"><a class="reference internal" href="../../../../../pcapkit/corekit/schema/domain_name.html">Domain Name Codec</a></li>
+<li class="toctree-l4"><a class="reference internal" href="../../../../../pcapkit/corekit/schema/entries.html">Whole List Entries</a></li>
 <li class="toctree-l4"><a class="reference internal" href="../../../../../pcapkit/corekit/schema/ext_len.html">Extension-Header Length</a></li>
 <li class="toctree-l4"><a class="reference internal" href="../../../../../pcapkit/corekit/schema/ipaddress.html">IP Address Conversion</a></li>
 <li class="toctree-l4"><a class="reference internal" href="../../../../../pcapkit/corekit/schema/jumbogram.html">Jumbo Payload Lookup</a></li>
@@ -448,12 +459,15 @@
 <li class="toctree-l3"><a class="reference internal" href="../../../../../pcapkit/const/dccp.html"><code class="xref py py-class docutils literal notranslate"><span class="pre">DCCP</span></code> Constant Enumerations</a></li>
 <li class="toctree-l3"><a class="reference internal" href="../../../../../pcapkit/const/sctp.html"><code class="xref py py-class docutils literal notranslate"><span class="pre">SCTP</span></code> Constant Enumerations</a></li>
 <li class="toctree-l3"><a class="reference internal" href="../../../../../pcapkit/const/tcp.html"><code class="xref py py-class docutils literal notranslate"><span class="pre">TCP</span></code> Constant Enumerations</a></li>
+<li class="toctree-l3"><a class="reference internal" href="../../../../../pcapkit/const/dhcp.html"><code class="xref py py-class docutils literal notranslate"><span class="pre">DHCP</span></code> Constant Enumerations</a></li>
 <li class="toctree-l3"><a class="reference internal" href="../../../../../pcapkit/const/dns.html"><code class="xref py py-class docutils literal notranslate"><span class="pre">DNS</span></code> Constant Enumerations</a></li>
 <li class="toctree-l3"><a class="reference internal" href="../../../../../pcapkit/const/ftp.html"><code class="xref py py-class docutils literal notranslate"><span class="pre">FTP</span></code> Constant Enumerations</a></li>
 <li class="toctree-l3"><a class="reference internal" href="../../../../../pcapkit/const/http.html"><code class="xref py py-class docutils literal notranslate"><span class="pre">HTTP</span></code> Constant Enumerations</a></li>
 <li class="toctree-l3"><a class="reference internal" href="../../../../../pcapkit/const/ngap.html"><code class="xref py py-class docutils literal notranslate"><span class="pre">NGAP</span></code> Constant Enumerations</a></li>
 <li class="toctree-l3"><a class="reference internal" href="../../../../../pcapkit/const/ospf.html"><code class="xref py py-class docutils literal notranslate"><span class="pre">OSPF</span></code> Constant Enumerations</a></li>
 <li class="toctree-l3"><a class="reference internal" href="../../../../../pcapkit/const/ospfv1.html"><code class="xref py py-class docutils literal notranslate"><span class="pre">OSPFv1</span></code> Constant Enumerations</a></li>
+<li class="toctree-l3"><a class="reference internal" href="../../../../../pcapkit/const/pop3.html"><code class="xref py py-class docutils literal notranslate"><span class="pre">POP3</span></code> Constant Enumerations</a></li>
+<li class="toctree-l3"><a class="reference internal" href="../../../../../pcapkit/const/smtp.html"><code class="xref py py-class docutils literal notranslate"><span class="pre">SMTP</span></code> Constant Enumerations</a></li>
 <li class="toctree-l3"><a class="reference internal" href="../../../../../pcapkit/const/sslv2.html"><code class="xref py py-class docutils literal notranslate"><span class="pre">SSLv2</span></code> Constant Enumerations</a></li>
 <li class="toctree-l3"><a class="reference internal" href="../../../../../pcapkit/const/stp.html"><code class="xref py py-class docutils literal notranslate"><span class="pre">STP</span></code> Constant Enumerations</a></li>
 <li class="toctree-l3"><a class="reference internal" href="../../../../../pcapkit/const/tls.html"><code class="xref py py-class docutils literal notranslate"><span class="pre">SSL</span></code> Constant Enumerations</a></li>
@@ -484,12 +498,15 @@
 <li class="toctree-l3"><a class="reference internal" href="../../../../../pcapkit/vendor/dccp.html"><code class="xref py py-class docutils literal notranslate"><span class="pre">DCCP</span></code> Vendor Crawlers</a></li>
 <li class="toctree-l3"><a class="reference internal" href="../../../../../pcapkit/vendor/sctp.html"><code class="xref py py-class docutils literal notranslate"><span class="pre">SCTP</span></code> Vendor Crawlers</a></li>
 <li class="toctree-l3"><a class="reference internal" href="../../../../../pcapkit/vendor/tcp.html"><code class="xref py py-class docutils literal notranslate"><span class="pre">TCP</span></code> Vendor Crawlers</a></li>
+<li class="toctree-l3"><a class="reference internal" href="../../../../../pcapkit/vendor/dhcp.html"><code class="xref py py-class docutils literal notranslate"><span class="pre">DHCP</span></code> Vendor Crawlers</a></li>
 <li class="toctree-l3"><a class="reference internal" href="../../../../../pcapkit/vendor/dns.html"><code class="xref py py-class docutils literal notranslate"><span class="pre">DNS</span></code> Vendor Crawlers</a></li>
 <li class="toctree-l3"><a class="reference internal" href="../../../../../pcapkit/vendor/ftp.html"><code class="xref py py-class docutils literal notranslate"><span class="pre">FTP</span></code> Vendor Crawlers</a></li>
 <li class="toctree-l3"><a class="reference internal" href="../../../../../pcapkit/vendor/http.html"><code class="xref py py-class docutils literal notranslate"><span class="pre">HTTP</span></code> Vendor Crawler</a></li>
 <li class="toctree-l3"><a class="reference internal" href="../../../../../pcapkit/vendor/ngap.html"><code class="xref py py-class docutils literal notranslate"><span class="pre">NGAP</span></code> Vendor Crawlers</a></li>
 <li class="toctree-l3"><a class="reference internal" href="../../../../../pcapkit/vendor/ospf.html"><code class="xref py py-class docutils literal notranslate"><span class="pre">OSPF</span></code> Vendor Crawlers</a></li>
 <li class="toctree-l3"><a class="reference internal" href="../../../../../pcapkit/vendor/ospfv1.html"><code class="xref py py-class docutils literal notranslate"><span class="pre">OSPFv1</span></code> Vendor Crawlers</a></li>
+<li class="toctree-l3"><a class="reference internal" href="../../../../../pcapkit/vendor/pop3.html"><code class="xref py py-class docutils literal notranslate"><span class="pre">POP3</span></code> Vendor Crawlers</a></li>
+<li class="toctree-l3"><a class="reference internal" href="../../../../../pcapkit/vendor/smtp.html"><code class="xref py py-class docutils literal notranslate"><span class="pre">SMTP</span></code> Vendor Crawlers</a></li>
 <li class="toctree-l3"><a class="reference internal" href="../../../../../pcapkit/vendor/sslv2.html"><code class="xref py py-class docutils literal notranslate"><span class="pre">SSLv2</span></code> Vendor Crawlers</a></li>
 <li class="toctree-l3"><a class="reference internal" href="../../../../../pcapkit/vendor/stp.html"><code class="xref py py-class docutils literal notranslate"><span class="pre">STP</span></code> Vendor Crawlers</a></li>
 <li class="toctree-l3"><a class="reference internal" href="../../../../../pcapkit/vendor/tls.html"><code class="xref py py-class docutils literal notranslate"><span class="pre">SSL</span></code> Vendor Crawlers</a></li>
@@ -506,6 +523,7 @@
 <li class="toctree-l1"><a class="reference internal" href="../../../../../demo.html">How to …</a></li>
 <li class="toctree-l1"><a class="reference internal" href="../../../../../glossary.html">Glossary</a></li>
 <li class="toctree-l1 has-children"><a class="reference internal" href="../../../../../changelog.html">Changelog</a><input aria-label="Toggle navigation of Changelog" class="toctree-checkbox" id="toctree-checkbox-25" name="toctree-checkbox-25" role="switch" type="checkbox"/><label for="toctree-checkbox-25"><span class="icon"><svg><use href="#svg-arrow-right"></use></svg></span></label><ul>
+<li class="toctree-l2"><a class="reference internal" href="../../../../../changelog/1.10.0.html">1.10.0 – 2026-12-11</a></li>
 <li class="toctree-l2"><a class="reference internal" href="../../../../../changelog/1.9.1.html">1.9.1 – 2026-11-28</a></li>
 <li class="toctree-l2"><a class="reference internal" href="../../../../../changelog/1.9.0.html">1.9.0 – 2026-11-28</a></li>
 <li class="toctree-l2"><a class="reference internal" href="../../../../../changelog/1.8.1.html">1.8.1 – 2026-11-27</a></li>
@@ -573,6 +591,7 @@
 <li class="toctree-l2"><a class="reference internal" href="../../../../../contributing/conventions/reassembly-integration.html">Reassembly Integration</a></li>
 <li class="toctree-l2"><a class="reference internal" href="../../../../../contributing/conventions/const-vendor-pairing.html">Const-Vendor Pairing</a></li>
 <li class="toctree-l2"><a class="reference internal" href="../../../../../contributing/conventions/public-signatures.html">Public Signatures</a></li>
+<li class="toctree-l2"><a class="reference internal" href="../../../../../contributing/conventions/rfc-conformance.html">RFC Conformance</a></li>
 </ul>
 </li>
 <li class="toctree-l1"><a class="reference internal" href="../../../../../contributing/releasing.html">Release Process</a></li>
@@ -649,6 +668,17 @@
 <span class="sd">* Everything else -- the same types once encrypted, ``application_data``</span>
 <span class="sd">  and every other content type -- as opaque :obj:`bytes`.</span>
 
+<span class="sd">A record read as TLS that breaks a format or value rule warns and is read on,</span>
+<span class="sd">and a construction refuses it, as :ref:`rfc-conformance` has it (:issue:`3234`):</span>
+<span class="sd">a ``length`` past ``2 ** 14 + 2048`` (:rfc:`5246#section-6.2.3`), or past</span>
+<span class="sd">``2 ** 14 + 256`` in a TLS 1.3 record (:rfc:`9846#section-5.2`), a</span>
+<span class="sd">``handshake``, ``alert`` or ``change_cipher_spec`` record of no octets</span>
+<span class="sd">(:rfc:`5246#section-6.2.1`), a ``change_cipher_spec`` other than 1, and a vector</span>
+<span class="sd">of a hello or of its extensions past its bound</span>
+<span class="sd">(:meth:`SSL._conform &lt;pcapkit.protocols.application.ssl.protocol.SSL._conform&gt;`).</span>
+<span class="sd">Where octets are sniffed for a record, as by :meth:`TLS.record_header` and for a</span>
+<span class="sd">further record below, a header past ``2 ** 14 + 2048`` opens none.</span>
+
 <span class="sd">Records in One Segment</span>
 <span class="sd">----------------------</span>
 
@@ -681,6 +711,12 @@
 <span class="sd">:meth:`TLS.analyze_record`.</span>
 
 <span class="sd">.. versionadded:: 1.6.0</span>
+
+<span class="sd">.. versionchanged:: 1.10.0</span>
+
+<span class="sd">   A record read as TLS that breaks a format or value rule warns and is read on,</span>
+<span class="sd">   and a construction refuses it; one past ``2 ** 14 + 2048`` was refused, and</span>
+<span class="sd">   the others were read silently (:issue:`3272`).</span>
 
 <span class="sd">"""</span>
 <span class="kn">from</span><span class="w"> </span><span class="nn">typing</span><span class="w"> </span><span class="kn">import</span> <span class="n">TYPE_CHECKING</span>
@@ -769,6 +805,8 @@
 
     <span class="c1">#: Header length of the SSLv2 record :meth:`unpack` adopted; ``None`` for TLS's own.</span>
     <span class="n">_adopted_length</span> <span class="o">=</span> <span class="kc">None</span>  <span class="c1"># type: Optional[int]</span>
+    <span class="c1">#: The ``supported_versions`` value of TLS 1.3.</span>
+    <span class="n">_version13</span> <span class="o">=</span> <span class="n">TLS13_VERSION</span>
 
     <span class="c1">##########################################################################</span>
     <span class="c1"># Properties.</span>
@@ -856,7 +894,9 @@
 <span class="sd">                here) TLS 1.3.</span>
 <span class="sd">            content: Record content: a :obj:`tuple` of</span>
 <span class="sd">                :class:`~pcapkit.protocols.application.ssl.data.Handshake`</span>
-<span class="sd">                for ``handshake``, an</span>
+<span class="sd">                for ``handshake``, with any</span>
+<span class="sd">                :class:`~pcapkit.protocols.application.ssl.data.ServerShareTail`</span>
+<span class="sd">                or already-encoded :obj:`bytes` among them, an</span>
 <span class="sd">                :class:`~pcapkit.protocols.application.ssl.data.Alert`, a</span>
 <span class="sd">                :class:`~pcapkit.protocols.application.ssl.data.ChangeCipherSpec`,</span>
 <span class="sd">                or raw :obj:`bytes`, as :meth:`read` would decode it.</span>
@@ -874,8 +914,10 @@
 <span class="sd">            ProtocolError: If ``content_type`` is a name, a :obj:`bool`, or a</span>
 <span class="sd">                member or code the 8-bit content type field cannot carry, or</span>
 <span class="sd">                an extension of ``content`` given as a ``(type, kwargs)`` pair</span>
-<span class="sd">                has such a type for its 16-bit field; or if the fragment is</span>
-<span class="sd">                longer than ``2 ** 14 + 2048`` octets, which no version allows</span>
+<span class="sd">                has such a type for its 16-bit field. On a construction,</span>
+<span class="sd">                :meth:`read` then refuses a record breaking a format or value</span>
+<span class="sd">                rule :class:`~pcapkit.protocols.application.ssl.protocol.SSL`</span>
+<span class="sd">                reports, as a fragment past ``2 ** 14 + 2048`` octets</span>
 <span class="sd">                (:rfc:`5246#section-6.2.3`).</span>
 <span class="sd">            StructError: If ``version`` or the record length, or a field of</span>
 <span class="sd">                ``content``, does not fit its width.</span>
@@ -888,9 +930,6 @@
         <span class="c1"># refuse a wider value with the StructError the content makers raise.</span>
         <span class="k">for</span> <span class="n">value</span><span class="p">,</span> <span class="n">size</span> <span class="ow">in</span> <span class="p">((</span><span class="n">version</span><span class="p">,</span> <span class="mi">2</span><span class="p">),</span> <span class="p">(</span><span class="nb">len</span><span class="p">(</span><span class="n">fragment</span><span class="p">),</span> <span class="mi">2</span><span class="p">)):</span>
             <span class="bp">self</span><span class="o">.</span><span class="n">_make_pack</span><span class="p">(</span><span class="n">value</span><span class="p">,</span> <span class="n">size</span><span class="o">=</span><span class="n">size</span><span class="p">)</span>
-        <span class="k">if</span> <span class="nb">len</span><span class="p">(</span><span class="n">fragment</span><span class="p">)</span> <span class="o">&gt;</span> <span class="n">_RECORD_MAX_LENGTH</span><span class="p">:</span>
-            <span class="k">raise</span> <span class="n">ProtocolError</span><span class="p">(</span><span class="sa">f</span><span class="s1">'</span><span class="si">{</span><span class="bp">self</span><span class="o">.</span><span class="n">alias</span><span class="si">}</span><span class="s1">: invalid record length </span><span class="si">{</span><span class="nb">len</span><span class="p">(</span><span class="n">fragment</span><span class="p">)</span><span class="si">}</span><span class="s1">: exceeds '</span>
-                                <span class="sa">f</span><span class="s1">'</span><span class="si">{</span><span class="n">_RECORD_MAX_LENGTH</span><span class="si">}</span><span class="s1"> (record_overflow)'</span><span class="p">)</span>
         <span class="k">return</span> <span class="n">Schema_TLS</span><span class="p">(</span>
             <span class="n">content_type</span><span class="o">=</span><span class="n">content_type_</span><span class="p">,</span>
             <span class="n">version</span><span class="o">=</span><span class="n">version</span><span class="p">,</span>
@@ -989,7 +1028,8 @@
 <span class="sd">        TLS 1.3's ``2 ** 14 + 256`` [:rfc:`9846#section-5.2`] is within it, and</span>
 <span class="sd">        the record header does not tell the two apart.</span>
 <span class="sd">        :class:`~pcapkit.foundation.reassembly.tls.reassembly.TLS` frames a stream</span>
-<span class="sd">        with this.</span>
+<span class="sd">        with this. It sniffs octets for a record, so the bound refuses here, where</span>
+<span class="sd">        :meth:`read` warns of it (:issue:`3272`).</span>
 
 <span class="sd">        Args:</span>
 <span class="sd">            data: Octets from a record boundary on.</span>
@@ -1143,7 +1183,16 @@
 <span class="sd">                record -- an unrecognised content type, a legacy version</span>
 <span class="sd">                outside TLS's range, or a declared ``length`` that runs past</span>
 <span class="sd">                the end of the buffer -- or if the record fragment is</span>
-<span class="sd">                malformed for its content type.</span>
+<span class="sd">                malformed for its content type. On a construction, also if it</span>
+<span class="sd">                breaks a format or value rule, as below.</span>
+
+<span class="sd">        Warns:</span>
+<span class="sd">            ProtocolWarning: If, on a parse or a rebuild, the record breaks a</span>
+<span class="sd">                format or value rule :class:`~pcapkit.protocols.application.ssl.protocol.SSL`</span>
+<span class="sd">                reports through :meth:`~pcapkit.protocols.application.ssl.protocol.SSL._conform`,</span>
+<span class="sd">                once per rule: a ``length`` past its bound, a record of no</span>
+<span class="sd">                octets, a ``change_cipher_spec`` other than 1, or a vector of a</span>
+<span class="sd">                hello or its extensions past its bound.</span>
 
 <span class="sd">        """</span>
         <span class="n">schema</span> <span class="o">=</span> <span class="bp">self</span><span class="o">.</span><span class="n">__header__</span>
@@ -1153,7 +1202,8 @@
         <span class="c1"># NOTE: TLS 1.3 is checked first, at 0x0301 too: an initial ClientHello may carry</span>
         <span class="c1"># 0x0301 (RFC 9846, section 5.1). Unknown versions keep the generic alias.</span>
         <span class="bp">self</span><span class="o">.</span><span class="n">_name</span> <span class="o">=</span> <span class="s1">'Transport Layer Security'</span>
-        <span class="k">if</span> <span class="n">schema</span><span class="o">.</span><span class="n">version</span> <span class="ow">in</span> <span class="n">_TLS13_LEGACY_VERSIONS</span> <span class="ow">and</span> <span class="bp">self</span><span class="o">.</span><span class="n">_tls_negotiates</span><span class="p">(</span><span class="n">schema</span><span class="p">,</span> <span class="n">TLS13_VERSION</span><span class="p">,</span> <span class="n">dtls</span><span class="o">=</span><span class="kc">False</span><span class="p">):</span>
+        <span class="n">tls13</span> <span class="o">=</span> <span class="n">schema</span><span class="o">.</span><span class="n">version</span> <span class="ow">in</span> <span class="n">_TLS13_LEGACY_VERSIONS</span> <span class="ow">and</span> <span class="bp">self</span><span class="o">.</span><span class="n">_tls_negotiates</span><span class="p">(</span><span class="n">schema</span><span class="p">,</span> <span class="n">TLS13_VERSION</span><span class="p">,</span> <span class="n">dtls</span><span class="o">=</span><span class="kc">False</span><span class="p">)</span>
+        <span class="k">if</span> <span class="n">tls13</span><span class="p">:</span>
             <span class="bp">self</span><span class="o">.</span><span class="n">_alias</span> <span class="o">=</span> <span class="s1">'TLS 1.3'</span>
         <span class="k">elif</span> <span class="n">schema</span><span class="o">.</span><span class="n">version</span> <span class="ow">in</span> <span class="n">_TLS_VERSION_ALIASES</span><span class="p">:</span>
             <span class="bp">self</span><span class="o">.</span><span class="n">_alias</span> <span class="o">=</span> <span class="n">_TLS_VERSION_ALIASES</span><span class="p">[</span><span class="n">schema</span><span class="o">.</span><span class="n">version</span><span class="p">]</span>
@@ -1162,6 +1212,8 @@
         <span class="k">else</span><span class="p">:</span>
             <span class="bp">self</span><span class="o">.</span><span class="n">_alias</span> <span class="o">=</span> <span class="s1">'TLS'</span>
 
+        <span class="bp">self</span><span class="o">.</span><span class="n">_check_tls_record</span><span class="p">(</span><span class="n">schema</span><span class="p">,</span> <span class="n">tls13</span><span class="o">=</span><span class="n">tls13</span><span class="p">,</span>
+                               <span class="n">trailing</span><span class="o">=</span><span class="n">available</span> <span class="o">&gt;</span> <span class="bp">self</span><span class="o">.</span><span class="n">length</span> <span class="o">+</span> <span class="n">schema</span><span class="o">.</span><span class="n">length</span><span class="p">)</span>
         <span class="n">content</span> <span class="o">=</span> <span class="bp">self</span><span class="o">.</span><span class="n">_read_tls_content</span><span class="p">(</span><span class="n">schema</span><span class="o">.</span><span class="n">content_type</span><span class="p">,</span> <span class="n">schema</span><span class="o">.</span><span class="n">fragment</span><span class="p">,</span> <span class="n">dtls</span><span class="o">=</span><span class="kc">False</span><span class="p">)</span>
         <span class="n">tls</span> <span class="o">=</span> <span class="n">Data_TLS</span><span class="p">(</span>
             <span class="n">content_type</span><span class="o">=</span><span class="n">schema</span><span class="o">.</span><span class="n">content_type</span><span class="p">,</span>
@@ -1304,7 +1356,7 @@
       
     </aside>
   </div>
-</div><script src="../../../../../_static/documentation_options.js?v=95d4f781"></script>
+</div><script src="../../../../../_static/documentation_options.js?v=8324f129"></script>
     <script src="../../../../../_static/doctools.js?v=fd6eb6e6"></script>
     <script src="../../../../../_static/sphinx_highlight.js?v=6ffebe34"></script>
     <script src="../../../../../_static/scripts/furo.js?v=46bd48cc"></script>

@@ -202,11 +202,11 @@
   <span class="sidebar-brand-text">PyPCAPKit</span>
   
 </a><nav class="sidebar-versions" aria-label="Documentation versions">
-  <p>Version <strong>1.9.1.post1 (stable)</strong></p>
+  <p>Version <strong>1.10.0 (stable)</strong></p>
   <ul>
     <li><span aria-current="page">stable</span></li>
     <li><a href="https://pypcapkit.jarryshaw.me/en/latest/pcapkit/protocols/internet/ipv6.html">latest (develop)</a></li>
-    <li><a href="https://pypcapkit.jarryshaw.me/en/v1.9.1.post1/pcapkit/protocols/internet/ipv6.html">v1.9.1.post1</a></li>
+    <li><a href="https://pypcapkit.jarryshaw.me/en/v1.10.0/pcapkit/protocols/internet/ipv6.html">v1.10.0</a></li>
     <li><a href="../../../changelog.html">all releases</a></li>
   </ul>
   <p class="sidebar-versions-note">latest and each release are on Read the Docs</p>
@@ -258,6 +258,8 @@
 <li class="toctree-l3 has-children"><a class="reference internal" href="../../foundation/traceflow/index.html">Flow Tracing</a><input aria-label="Toggle navigation of Flow Tracing" class="toctree-checkbox" id="toctree-checkbox-8" name="toctree-checkbox-8" role="switch" type="checkbox"/><label for="toctree-checkbox-8"><span class="icon"><svg><use href="#svg-arrow-right"></use></svg></span></label><ul>
 <li class="toctree-l4"><a class="reference internal" href="../../foundation/traceflow/traceflow.html">Flow Tracing Base Class</a></li>
 <li class="toctree-l4"><a class="reference internal" href="../../foundation/traceflow/tcp.html">Follow TCP Stream</a></li>
+<li class="toctree-l4"><a class="reference internal" href="../../foundation/traceflow/udp.html">Follow UDP Streams</a></li>
+<li class="toctree-l4"><a class="reference internal" href="../../foundation/traceflow/ip.html">Follow IP Conversations</a></li>
 </ul>
 </li>
 <li class="toctree-l3"><a class="reference internal" href="../../foundation/registry.html">Registry Management</a></li>
@@ -326,6 +328,9 @@
 </li>
 <li class="toctree-l3 has-children"><a class="reference internal" href="../application/index.html">Application Layer</a><input aria-label="Toggle navigation of Application Layer" class="toctree-checkbox" id="toctree-checkbox-13" name="toctree-checkbox-13" role="switch" type="checkbox"/><label for="toctree-checkbox-13"><span class="icon"><svg><use href="#svg-arrow-right"></use></svg></span></label><ul>
 <li class="toctree-l4"><a class="reference internal" href="../application/application.html">Application Layer Base Protocol</a></li>
+<li class="toctree-l4"><a class="reference internal" href="../application/dhcp.html">DHCP - Dynamic Host Configuration Protocol</a></li>
+<li class="toctree-l4"><a class="reference internal" href="../application/bootp.html">BOOTP - Bootstrap Protocol</a></li>
+<li class="toctree-l4"><a class="reference internal" href="../application/dhcpv4.html">DHCPv4 - Dynamic Host Configuration Protocol</a></li>
 <li class="toctree-l4"><a class="reference internal" href="../application/dns.html">DNS - Domain Name System</a></li>
 <li class="toctree-l4"><a class="reference internal" href="../application/http.html">HTTP - Hypertext Transfer Protocol</a></li>
 <li class="toctree-l4"><a class="reference internal" href="../application/httpv1.html">HTTP/1.* - Hypertext Transfer Protocol</a></li>
@@ -337,8 +342,10 @@
 <li class="toctree-l4"><a class="reference internal" href="../application/ospfv1.html">OSPFv1 - Open Shortest Path First Version 1</a></li>
 <li class="toctree-l4"><a class="reference internal" href="../application/ospfv2.html">OSPFv2 - Open Shortest Path First Version 2</a></li>
 <li class="toctree-l4"><a class="reference internal" href="../application/ospfv3.html">OSPFv3 - Open Shortest Path First Version 3</a></li>
+<li class="toctree-l4"><a class="reference internal" href="../application/pop3.html">POP3 - Post Office Protocol - Version 3</a></li>
 <li class="toctree-l4"><a class="reference internal" href="../application/rarp.html">RARP - Reverse Address Resolution Protocol</a></li>
 <li class="toctree-l4"><a class="reference internal" href="../application/drarp.html">DRARP - Dynamic Reverse Address Resolution Protocol</a></li>
+<li class="toctree-l4"><a class="reference internal" href="../application/smtp.html">SMTP - Simple Mail Transfer Protocol</a></li>
 <li class="toctree-l4"><a class="reference internal" href="../application/ssl.html">SSL - Secure Sockets Layer</a></li>
 <li class="toctree-l4"><a class="reference internal" href="../application/sslv2.html">SSLv2 - Secure Sockets Layer Version 2</a></li>
 <li class="toctree-l4"><a class="reference internal" href="../application/tls.html">TLS/SSL - Transport Layer Security</a></li>
@@ -368,7 +375,9 @@
 <li class="toctree-l3"><a class="reference internal" href="../../utilities/chardet.html">Character Set Detection</a></li>
 <li class="toctree-l3"><a class="reference internal" href="../../utilities/datetime.html">Timestamp Conversion</a></li>
 <li class="toctree-l3"><a class="reference internal" href="../../utilities/seqnum.html">Sequence Number Arithmetic</a></li>
+<li class="toctree-l3"><a class="reference internal" href="../../utilities/lines.html">Text Protocol Lines</a></li>
 <li class="toctree-l3"><a class="reference internal" href="../../utilities/pickle.html">Pickle Reductions</a></li>
+<li class="toctree-l3"><a class="reference internal" href="../../utilities/conformance.html">Format and Value Rules</a></li>
 <li class="toctree-l3"><a class="reference internal" href="../../utilities/contextvars.html">Shared Context Variables</a></li>
 <li class="toctree-l3"><a class="reference internal" href="../../utilities/importlib.html">Lazy Imports</a></li>
 <li class="toctree-l3"><a class="reference internal" href="../../utilities/inspect.html">Abstract Classes</a></li>
@@ -408,7 +417,9 @@
 <li class="toctree-l3"><a class="reference internal" href="../../corekit/registry.html">Registry Helpers</a></li>
 <li class="toctree-l3 has-children"><a class="reference internal" href="../../corekit/schema/index.html">Schema Helpers</a><input aria-label="Toggle navigation of Schema Helpers" class="toctree-checkbox" id="toctree-checkbox-20" name="toctree-checkbox-20" role="switch" type="checkbox"/><label for="toctree-checkbox-20"><span class="icon"><svg><use href="#svg-arrow-right"></use></svg></span></label><ul>
 <li class="toctree-l4"><a class="reference internal" href="../../corekit/schema/byteorder.html">Byte-Order Helpers</a></li>
+<li class="toctree-l4"><a class="reference internal" href="../../corekit/schema/declared_length.html">Options Read by Their Length</a></li>
 <li class="toctree-l4"><a class="reference internal" href="../../corekit/schema/domain_name.html">Domain Name Codec</a></li>
+<li class="toctree-l4"><a class="reference internal" href="../../corekit/schema/entries.html">Whole List Entries</a></li>
 <li class="toctree-l4"><a class="reference internal" href="../../corekit/schema/ext_len.html">Extension-Header Length</a></li>
 <li class="toctree-l4"><a class="reference internal" href="../../corekit/schema/ipaddress.html">IP Address Conversion</a></li>
 <li class="toctree-l4"><a class="reference internal" href="../../corekit/schema/jumbogram.html">Jumbo Payload Lookup</a></li>
@@ -455,12 +466,15 @@
 <li class="toctree-l3"><a class="reference internal" href="../../const/dccp.html"><code class="xref py py-class docutils literal notranslate"><span class="pre">DCCP</span></code> Constant Enumerations</a></li>
 <li class="toctree-l3"><a class="reference internal" href="../../const/sctp.html"><code class="xref py py-class docutils literal notranslate"><span class="pre">SCTP</span></code> Constant Enumerations</a></li>
 <li class="toctree-l3"><a class="reference internal" href="../../const/tcp.html"><code class="xref py py-class docutils literal notranslate"><span class="pre">TCP</span></code> Constant Enumerations</a></li>
+<li class="toctree-l3"><a class="reference internal" href="../../const/dhcp.html"><code class="xref py py-class docutils literal notranslate"><span class="pre">DHCP</span></code> Constant Enumerations</a></li>
 <li class="toctree-l3"><a class="reference internal" href="../../const/dns.html"><code class="xref py py-class docutils literal notranslate"><span class="pre">DNS</span></code> Constant Enumerations</a></li>
 <li class="toctree-l3"><a class="reference internal" href="../../const/ftp.html"><code class="xref py py-class docutils literal notranslate"><span class="pre">FTP</span></code> Constant Enumerations</a></li>
 <li class="toctree-l3"><a class="reference internal" href="../../const/http.html"><code class="xref py py-class docutils literal notranslate"><span class="pre">HTTP</span></code> Constant Enumerations</a></li>
 <li class="toctree-l3"><a class="reference internal" href="../../const/ngap.html"><code class="xref py py-class docutils literal notranslate"><span class="pre">NGAP</span></code> Constant Enumerations</a></li>
 <li class="toctree-l3"><a class="reference internal" href="../../const/ospf.html"><code class="xref py py-class docutils literal notranslate"><span class="pre">OSPF</span></code> Constant Enumerations</a></li>
 <li class="toctree-l3"><a class="reference internal" href="../../const/ospfv1.html"><code class="xref py py-class docutils literal notranslate"><span class="pre">OSPFv1</span></code> Constant Enumerations</a></li>
+<li class="toctree-l3"><a class="reference internal" href="../../const/pop3.html"><code class="xref py py-class docutils literal notranslate"><span class="pre">POP3</span></code> Constant Enumerations</a></li>
+<li class="toctree-l3"><a class="reference internal" href="../../const/smtp.html"><code class="xref py py-class docutils literal notranslate"><span class="pre">SMTP</span></code> Constant Enumerations</a></li>
 <li class="toctree-l3"><a class="reference internal" href="../../const/sslv2.html"><code class="xref py py-class docutils literal notranslate"><span class="pre">SSLv2</span></code> Constant Enumerations</a></li>
 <li class="toctree-l3"><a class="reference internal" href="../../const/stp.html"><code class="xref py py-class docutils literal notranslate"><span class="pre">STP</span></code> Constant Enumerations</a></li>
 <li class="toctree-l3"><a class="reference internal" href="../../const/tls.html"><code class="xref py py-class docutils literal notranslate"><span class="pre">SSL</span></code> Constant Enumerations</a></li>
@@ -491,12 +505,15 @@
 <li class="toctree-l3"><a class="reference internal" href="../../vendor/dccp.html"><code class="xref py py-class docutils literal notranslate"><span class="pre">DCCP</span></code> Vendor Crawlers</a></li>
 <li class="toctree-l3"><a class="reference internal" href="../../vendor/sctp.html"><code class="xref py py-class docutils literal notranslate"><span class="pre">SCTP</span></code> Vendor Crawlers</a></li>
 <li class="toctree-l3"><a class="reference internal" href="../../vendor/tcp.html"><code class="xref py py-class docutils literal notranslate"><span class="pre">TCP</span></code> Vendor Crawlers</a></li>
+<li class="toctree-l3"><a class="reference internal" href="../../vendor/dhcp.html"><code class="xref py py-class docutils literal notranslate"><span class="pre">DHCP</span></code> Vendor Crawlers</a></li>
 <li class="toctree-l3"><a class="reference internal" href="../../vendor/dns.html"><code class="xref py py-class docutils literal notranslate"><span class="pre">DNS</span></code> Vendor Crawlers</a></li>
 <li class="toctree-l3"><a class="reference internal" href="../../vendor/ftp.html"><code class="xref py py-class docutils literal notranslate"><span class="pre">FTP</span></code> Vendor Crawlers</a></li>
 <li class="toctree-l3"><a class="reference internal" href="../../vendor/http.html"><code class="xref py py-class docutils literal notranslate"><span class="pre">HTTP</span></code> Vendor Crawler</a></li>
 <li class="toctree-l3"><a class="reference internal" href="../../vendor/ngap.html"><code class="xref py py-class docutils literal notranslate"><span class="pre">NGAP</span></code> Vendor Crawlers</a></li>
 <li class="toctree-l3"><a class="reference internal" href="../../vendor/ospf.html"><code class="xref py py-class docutils literal notranslate"><span class="pre">OSPF</span></code> Vendor Crawlers</a></li>
 <li class="toctree-l3"><a class="reference internal" href="../../vendor/ospfv1.html"><code class="xref py py-class docutils literal notranslate"><span class="pre">OSPFv1</span></code> Vendor Crawlers</a></li>
+<li class="toctree-l3"><a class="reference internal" href="../../vendor/pop3.html"><code class="xref py py-class docutils literal notranslate"><span class="pre">POP3</span></code> Vendor Crawlers</a></li>
+<li class="toctree-l3"><a class="reference internal" href="../../vendor/smtp.html"><code class="xref py py-class docutils literal notranslate"><span class="pre">SMTP</span></code> Vendor Crawlers</a></li>
 <li class="toctree-l3"><a class="reference internal" href="../../vendor/sslv2.html"><code class="xref py py-class docutils literal notranslate"><span class="pre">SSLv2</span></code> Vendor Crawlers</a></li>
 <li class="toctree-l3"><a class="reference internal" href="../../vendor/stp.html"><code class="xref py py-class docutils literal notranslate"><span class="pre">STP</span></code> Vendor Crawlers</a></li>
 <li class="toctree-l3"><a class="reference internal" href="../../vendor/tls.html"><code class="xref py py-class docutils literal notranslate"><span class="pre">SSL</span></code> Vendor Crawlers</a></li>
@@ -513,6 +530,7 @@
 <li class="toctree-l1"><a class="reference internal" href="../../../demo.html">How to …</a></li>
 <li class="toctree-l1"><a class="reference internal" href="../../../glossary.html">Glossary</a></li>
 <li class="toctree-l1 has-children"><a class="reference internal" href="../../../changelog.html">Changelog</a><input aria-label="Toggle navigation of Changelog" class="toctree-checkbox" id="toctree-checkbox-25" name="toctree-checkbox-25" role="switch" type="checkbox"/><label for="toctree-checkbox-25"><span class="icon"><svg><use href="#svg-arrow-right"></use></svg></span></label><ul>
+<li class="toctree-l2"><a class="reference internal" href="../../../changelog/1.10.0.html">1.10.0 – 2026-12-11</a></li>
 <li class="toctree-l2"><a class="reference internal" href="../../../changelog/1.9.1.html">1.9.1 – 2026-11-28</a></li>
 <li class="toctree-l2"><a class="reference internal" href="../../../changelog/1.9.0.html">1.9.0 – 2026-11-28</a></li>
 <li class="toctree-l2"><a class="reference internal" href="../../../changelog/1.8.1.html">1.8.1 – 2026-11-27</a></li>
@@ -580,6 +598,7 @@
 <li class="toctree-l2"><a class="reference internal" href="../../../contributing/conventions/reassembly-integration.html">Reassembly Integration</a></li>
 <li class="toctree-l2"><a class="reference internal" href="../../../contributing/conventions/const-vendor-pairing.html">Const-Vendor Pairing</a></li>
 <li class="toctree-l2"><a class="reference internal" href="../../../contributing/conventions/public-signatures.html">Public Signatures</a></li>
+<li class="toctree-l2"><a class="reference internal" href="../../../contributing/conventions/rfc-conformance.html">RFC Conformance</a></li>
 </ul>
 </li>
 <li class="toctree-l1"><a class="reference internal" href="../../../contributing/releasing.html">Release Process</a></li>
@@ -756,6 +775,28 @@ by class, ends the walk there, and the rest of the packet is the
 <a class="reference internal" href="../misc/raw.html#pcapkit.protocols.misc.raw.protocol.Raw" title="pcapkit.protocols.misc.raw.protocol.Raw"><code class="xref py py-class docutils literal notranslate"><span class="pre">Raw</span></code></a> upper layer, as at a
 stop at this layer (<a class="extlink-issue reference external" href="https://github.com/JarryShaw/PyPCAPKit/issues/3067">#3067</a>).</p>
 </div>
+<div class="versionchanged">
+<p><span class="versionmodified changed">Changed in version 1.10.0: </span></p>
+<ul class="simple">
+<li><p>A packet making an error <span class="target" id="index-1"></span><a class="rfc reference external" href="https://datatracker.ietf.org/doc/html/rfc2675.html#section-3"><strong>RFC 2675 Section 3</strong></a> has a receiver detect
+is read on and warned of, once per error, where it was refused, and a
+construction still refuses it; <span class="target" id="index-2"></span><a class="reference internal" href="../../utilities/config.html#envvar-PCAPKIT_MIMIC"><code class="xref std std-envvar docutils literal notranslate"><span class="pre">PCAPKIT_MIMIC</span></code></a> follows each
+engine, as <a class="reference internal" href="#mimic-mode-ipv6"><span class="std std-ref">Mimic Mode</span></a> lists (<a class="extlink-issue reference external" href="https://github.com/JarryShaw/PyPCAPKit/issues/3270">#3270</a>). Beside a
+Jumbo Payload option, a non-zero Payload Length sizes the payload.</p></li>
+<li><p>A rebuild from
+<a class="reference internal" href="internet.html#pcapkit.protocols.internet.internet.Internet.from_data" title="pcapkit.protocols.internet.internet.Internet.from_data"><code class="xref py py-meth docutils literal notranslate"><span class="pre">from_data()</span></code></a> warns
+of its extension headers once per offending field, as its parse does,
+where it warned twice (<a class="extlink-issue reference external" href="https://github.com/JarryShaw/PyPCAPKit/issues/3401">#3401</a>).</p></li>
+<li><p>Under <span class="target" id="index-3"></span><a class="reference internal" href="../../utilities/config.html#envvar-PCAPKIT_MIMIC"><code class="xref std std-envvar docutils literal notranslate"><span class="pre">PCAPKIT_MIMIC</span></code></a> <code class="docutils literal notranslate"><span class="pre">wireshark</span></code>, a Payload Length or
+Jumbo Payload Length longer than the octets on the wire past the
+header warns on a parse and a rebuild, and a construction refuses it,
+where both were silent (<a class="extlink-issue reference external" href="https://github.com/JarryShaw/PyPCAPKit/issues/3531">#3531</a>); inside another IP layer, those
+octets are no more than that layer had (<a class="extlink-issue reference external" href="https://github.com/JarryShaw/PyPCAPKit/issues/3537">#3537</a>). A zero Payload
+Length beside neither a Hop-by-Hop Options header nor No Next Header
+warns on a parse, a rebuild and a construction, and is built
+(<a class="extlink-issue reference external" href="https://github.com/JarryShaw/PyPCAPKit/issues/3536">#3536</a>).</p></li>
+</ul>
+</div>
 <p class="rubric">Properties</p>
 <dl class="py property">
 <dt class="sig sig-object py" id="pcapkit.protocols.internet.ipv6.protocol.IPv6.name">
@@ -798,7 +839,7 @@ stop at this layer (<a class="extlink-issue reference external" href="https://gi
 <dt class="sig sig-object py" id="pcapkit.protocols.internet.ipv6.protocol.IPv6.read">
 <span class="sig-name descname"><span class="pre">read</span></span><span class="sig-paren">(</span><em class="sig-param"><span class="n"><span class="pre">length</span></span><span class="o"><span class="pre">=</span></span><span class="default_value"><span class="pre">None</span></span></em>, <em class="sig-param"><span class="keyword-only-separator o"><abbr title="Keyword-only parameters separator (PEP 3102)"><span class="pre">*</span></abbr></span></em>, <em class="sig-param"><span class="n"><span class="pre">__packet__</span></span><span class="o"><span class="pre">=</span></span><span class="default_value"><span class="pre">None</span></span></em>, <em class="sig-param"><span class="o"><span class="pre">**</span></span><span class="n"><span class="pre">kwargs</span></span></em><span class="sig-paren">)</span><a class="reference internal" href="../../../_modules/pcapkit/protocols/internet/ipv6/protocol.html#IPv6.read"><span class="viewcode-link"><span class="pre">[source]</span></span></a><a class="headerlink" href="#pcapkit.protocols.internet.ipv6.protocol.IPv6.read" title="Link to this definition">¶</a></dt>
 <dd><p>Read Internet Protocol version 6 (IPv6).</p>
-<p>Structure of IPv6 header [<span class="target" id="index-1"></span><a class="rfc reference external" href="https://datatracker.ietf.org/doc/html/rfc8200.html"><strong>RFC 8200</strong></a>]:</p>
+<p>Structure of IPv6 header [<span class="target" id="index-4"></span><a class="rfc reference external" href="https://datatracker.ietf.org/doc/html/rfc8200.html"><strong>RFC 8200</strong></a>]:</p>
 <div class="highlight-text notranslate"><div class="highlight"><pre><span></span> 0                   1                   2                   3
  0 1 2 3 4 5 6 7 8 9 0 1 2 3 4 5 6 7 8 9 0 1 2 3 4 5 6 7 8 9 0 1
 +-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+
@@ -839,11 +880,30 @@ stop at this layer (<a class="extlink-issue reference external" href="https://gi
 <dd class="field-odd"><p>Parsed packet data.</p>
 </dd>
 <dt class="field-even">Raises<span class="colon">:</span></dt>
-<dd class="field-even"><p><a class="reference internal" href="../../utilities/exceptions.html#pcapkit.utilities.exceptions.ProtocolError" title="pcapkit.utilities.exceptions.ProtocolError"><strong>ProtocolError</strong></a> – If the version is not 6, or if the packet is one of
-    the errors <span class="target" id="index-2"></span><a class="rfc reference external" href="https://datatracker.ietf.org/doc/html/rfc2675.html#section-3"><strong>RFC 2675 Section 3</strong></a> has a receiver detect (see
-    <a class="reference internal" href="#pcapkit.protocols.internet.ipv6.schema.jumbogram_error" title="pcapkit.protocols.internet.ipv6.schema.jumbogram_error"><code class="xref py py-func docutils literal notranslate"><span class="pre">jumbogram_error()</span></code></a>).
-    Parsed on its own, a version, Payload Length or Next Header the
-    cut left as zero is the short read’s (<a class="extlink-issue reference external" href="https://github.com/JarryShaw/PyPCAPKit/issues/2880">#2880</a>).</p>
+<dd class="field-even"><p><a class="reference internal" href="../../utilities/exceptions.html#pcapkit.utilities.exceptions.ProtocolError" title="pcapkit.utilities.exceptions.ProtocolError"><strong>ProtocolError</strong></a> – If the version is not 6; or, on a construction, if
+    the packet makes one of the errors <span class="target" id="index-5"></span><a class="rfc reference external" href="https://datatracker.ietf.org/doc/html/rfc2675.html#section-3"><strong>RFC 2675 Section 3</strong></a> has a
+    receiver detect (see
+    <a class="reference internal" href="#pcapkit.protocols.internet.ipv6.schema.jumbogram_errors" title="pcapkit.protocols.internet.ipv6.schema.jumbogram_errors"><code class="xref py py-func docutils literal notranslate"><span class="pre">jumbogram_errors()</span></code></a>),
+    unless <a class="reference internal" href="../../utilities/config.html#pcapkit.utilities.config.MIMIC" title="pcapkit.utilities.config.MIMIC"><code class="xref py py-data docutils literal notranslate"><span class="pre">MIMIC</span></code></a> is <code class="docutils literal notranslate"><span class="pre">'dpkt'</span></code> or
+    <code class="docutils literal notranslate"><span class="pre">'scapy'</span></code>; or, on a construction under <code class="docutils literal notranslate"><span class="pre">'wireshark'</span></code>, if
+    its Payload Length, or a jumbogram’s Jumbo Payload Length, is
+    longer than the octets past its header. Parsed on its own, a
+    version, Payload Length or Next Header the cut left as zero is
+    the short read’s (<a class="extlink-issue reference external" href="https://github.com/JarryShaw/PyPCAPKit/issues/2880">#2880</a>).</p>
+</dd>
+<dt class="field-odd">Warns<span class="colon">:</span></dt>
+<dd class="field-odd"><p><a class="reference internal" href="../../utilities/warnings.html#pcapkit.utilities.warnings.ProtocolWarning" title="pcapkit.utilities.warnings.ProtocolWarning"><code class="xref py py-exc docutils literal notranslate"><span class="pre">ProtocolWarning</span></code></a> – If, on a parse or a rebuild, the packet makes such
+an error, once per error, unless
+<a class="reference internal" href="../../utilities/config.html#pcapkit.utilities.config.MIMIC" title="pcapkit.utilities.config.MIMIC"><code class="xref py py-data docutils literal notranslate"><span class="pre">MIMIC</span></code></a> is <code class="docutils literal notranslate"><span class="pre">'dpkt'</span></code> or
+<code class="docutils literal notranslate"><span class="pre">'scapy'</span></code>; or if, under <code class="docutils literal notranslate"><span class="pre">'wireshark'</span></code>, that length is longer
+than the octets on the wire past the header, those a capture
+cut off the frame counted, as its lengths give them, or those
+an enclosing IP layer declares, no more than it had on the wire
+(<a class="extlink-issue reference external" href="https://github.com/JarryShaw/PyPCAPKit/issues/3531">#3531</a>, <a class="extlink-issue reference external" href="https://github.com/JarryShaw/PyPCAPKit/issues/3537">#3537</a>). A packet parsed on its own is
+not checked, its data’s end being a cut. Under <code class="docutils literal notranslate"><span class="pre">'wireshark'</span></code>
+too, if its Payload Length is 0 beside neither a Hop-by-Hop
+Options header nor No Next Header, on a construction as well
+(<a class="extlink-issue reference external" href="https://github.com/JarryShaw/PyPCAPKit/issues/3536">#3536</a>).</p>
 </dd>
 </dl>
 </dd></dl>
@@ -858,7 +918,7 @@ computed under <a class="reference internal" href="../../utilities/config.html#p
 <a class="reference internal" href="../misc/checksum.html#pcapkit.protocols.misc.checksum.ip_pseudo.protocol.compute_upper" title="pcapkit.protocols.misc.checksum.ip_pseudo.protocol.compute_upper"><code class="xref py py-func docutils literal notranslate"><span class="pre">compute_upper()</span></code></a>.</p>
 <p>An extension header <code class="docutils literal notranslate"><span class="pre">payload</span></code> chains as a layer, as far as a
 receiver’s walk reaches, must be a multiple of 8 octets long
-(<span class="target" id="index-3"></span><a class="rfc reference external" href="https://datatracker.ietf.org/doc/html/rfc8200.html#section-4"><strong>RFC 8200 Section 4</strong></a>), unless its class clears
+(<span class="target" id="index-6"></span><a class="rfc reference external" href="https://datatracker.ietf.org/doc/html/rfc8200.html#section-4"><strong>RFC 8200 Section 4</strong></a>), unless its class clears
 <a class="reference internal" href="ipv6_ext.html#pcapkit.protocols.internet.ipv6_ext.protocol.IPv6_Ext._ipv6_aligned" title="pcapkit.protocols.internet.ipv6_ext.protocol.IPv6_Ext._ipv6_aligned"><code class="xref py py-attr docutils literal notranslate"><span class="pre">IPv6_Ext._ipv6_aligned</span></code></a>.
 A chain given as octets is written as is, as <a class="reference internal" href="#pcapkit.protocols.internet.ipv6.protocol.IPv6._make_data" title="pcapkit.protocols.internet.ipv6.protocol.IPv6._make_data"><code class="xref py py-meth docutils literal notranslate"><span class="pre">_make_data()</span></code></a>
 rebuilds a captured one.</p>
@@ -871,13 +931,19 @@ rebuilds a captured one.</p>
 <li><p><strong>hop_limit</strong> (<span class="sphinx_autodoc_typehints-type"><a class="reference external" href="https://docs.python.org/3/builtins/functions.html#int" title="(in Python v3.15)"><code class="xref py py-class docutils literal notranslate"><span class="pre">int</span></code></a></span>) – Hop limit.</p></li>
 <li><p><strong>src</strong> (<span class="sphinx_autodoc_typehints-type"><a class="reference external" href="https://docs.python.org/3/library/ipaddress.html#ipaddress.IPv6Address" title="(in Python v3.15)"><code class="xref py py-class docutils literal notranslate"><span class="pre">IPv6Address</span></code></a> | <a class="reference external" href="https://docs.python.org/3/builtins/stdtypes.html#str" title="(in Python v3.15)"><code class="xref py py-class docutils literal notranslate"><span class="pre">str</span></code></a> | <a class="reference external" href="https://docs.python.org/3/builtins/stdtypes.html#bytes" title="(in Python v3.15)"><code class="xref py py-class docutils literal notranslate"><span class="pre">bytes</span></code></a> | <a class="reference external" href="https://docs.python.org/3/builtins/functions.html#int" title="(in Python v3.15)"><code class="xref py py-class docutils literal notranslate"><span class="pre">int</span></code></a></span>) – Source IP address.</p></li>
 <li><p><strong>dst</strong> (<span class="sphinx_autodoc_typehints-type"><a class="reference external" href="https://docs.python.org/3/library/ipaddress.html#ipaddress.IPv6Address" title="(in Python v3.15)"><code class="xref py py-class docutils literal notranslate"><span class="pre">IPv6Address</span></code></a> | <a class="reference external" href="https://docs.python.org/3/builtins/stdtypes.html#str" title="(in Python v3.15)"><code class="xref py py-class docutils literal notranslate"><span class="pre">str</span></code></a> | <a class="reference external" href="https://docs.python.org/3/builtins/stdtypes.html#bytes" title="(in Python v3.15)"><code class="xref py py-class docutils literal notranslate"><span class="pre">bytes</span></code></a> | <a class="reference external" href="https://docs.python.org/3/builtins/functions.html#int" title="(in Python v3.15)"><code class="xref py py-class docutils literal notranslate"><span class="pre">int</span></code></a></span>) – Destination IP address.</p></li>
-<li><p><strong>payload_length</strong> (<span class="sphinx_autodoc_typehints-type"><a class="reference external" href="https://docs.python.org/3/builtins/functions.html#int" title="(in Python v3.15)"><code class="xref py py-class docutils literal notranslate"><span class="pre">int</span></code></a> | <span class="highlight sphinx_autodoc_typehints-value"><a class="reference external" href="https://docs.python.org/3/builtins/constants.html#None" title="(in Python v3.15)"><code class="xref py py-obj docutils literal notranslate"><span class="kc"><span class="pre">None</span></span></code></a></span></span>) – Length of the payload, extension headers included;
-computed from the payload when omitted, and zero (a jumbogram)
-if that exceeds 65,535 octets or the payload starts with a
-Hop-by-Hop Options header carrying a Jumbo Payload option.</p></li>
-<li><p><strong>payload</strong> (<span class="sphinx_autodoc_typehints-type"><a class="reference external" href="https://docs.python.org/3/builtins/stdtypes.html#bytes" title="(in Python v3.15)"><code class="xref py py-class docutils literal notranslate"><span class="pre">bytes</span></code></a> | <a class="reference internal" href="../protocol.html#pcapkit.protocols.protocol.ProtocolBase" title="pcapkit.protocols.protocol.ProtocolBase"><code class="xref py py-class docutils literal notranslate"><span class="pre">ProtocolBase</span></code></a> | <a class="reference internal" href="../index.html#pcapkit.protocols.schema.Schema" title="pcapkit.protocols.schema.Schema"><code class="xref py py-class docutils literal notranslate"><span class="pre">Schema</span></code></a></span>) – Payload data.</p></li>
-<li><p><strong>trailer</strong> (<span class="sphinx_autodoc_typehints-type"><a class="reference external" href="https://docs.python.org/3/builtins/stdtypes.html#bytes" title="(in Python v3.15)"><code class="xref py py-class docutils literal notranslate"><span class="pre">bytes</span></code></a></span>) – Octets after the packet, outside the Payload Length, such
-as link-layer padding; written as is.</p></li>
+<li><p><strong>payload_length</strong> (<span class="sphinx_autodoc_typehints-type"><a class="reference external" href="https://docs.python.org/3/builtins/functions.html#int" title="(in Python v3.15)"><code class="xref py py-class docutils literal notranslate"><span class="pre">int</span></code></a> | <span class="highlight sphinx_autodoc_typehints-value"><a class="reference external" href="https://docs.python.org/3/builtins/constants.html#None" title="(in Python v3.15)"><code class="xref py py-obj docutils literal notranslate"><span class="kc"><span class="pre">None</span></span></code></a></span></span>) – Length of the payload, extension headers included
+(<span class="target" id="index-7"></span><a class="rfc reference external" href="https://datatracker.ietf.org/doc/html/rfc8200.html#section-3"><strong>RFC 8200 Section 3</strong></a>); computed from the payload when
+omitted, and zero (a jumbogram) if that exceeds 65,535 octets
+or the payload starts with a Hop-by-Hop Options header carrying
+a Jumbo Payload option, whose Jumbo Payload Length then counts
+the payload, that header included (<span class="target" id="index-8"></span><a class="rfc reference external" href="https://datatracker.ietf.org/doc/html/rfc2675.html#section-2"><strong>RFC 2675 Section 2</strong></a>).</p></li>
+<li><p><strong>payload</strong> (<span class="sphinx_autodoc_typehints-type"><a class="reference external" href="https://docs.python.org/3/builtins/stdtypes.html#bytes" title="(in Python v3.15)"><code class="xref py py-class docutils literal notranslate"><span class="pre">bytes</span></code></a> | <a class="reference internal" href="../protocol.html#pcapkit.protocols.protocol.ProtocolBase" title="pcapkit.protocols.protocol.ProtocolBase"><code class="xref py py-class docutils literal notranslate"><span class="pre">ProtocolBase</span></code></a> | <a class="reference internal" href="../index.html#pcapkit.protocols.schema.Schema" title="pcapkit.protocols.schema.Schema"><code class="xref py py-class docutils literal notranslate"><span class="pre">Schema</span></code></a></span>) – Payload data. A parsed layer counts as all of its octets,
+its own trailer included, so an IPv6 packet carried in IPv6
+whose upper layer leaves octets past its Payload Length needs
+them counted in this <code class="docutils literal notranslate"><span class="pre">payload_length</span></code> too.</p></li>
+<li><p><strong>trailer</strong> (<span class="sphinx_autodoc_typehints-type"><a class="reference external" href="https://docs.python.org/3/builtins/stdtypes.html#bytes" title="(in Python v3.15)"><code class="xref py py-class docutils literal notranslate"><span class="pre">bytes</span></code></a></span>) – Octets after the packet, outside the Payload Length or a
+jumbogram’s Jumbo Payload Length, such as link-layer padding,
+and so any past either; written as is.</p></li>
 <li><p><strong>**kwargs</strong> (<span class="sphinx_autodoc_typehints-type"><a class="reference external" href="https://docs.python.org/3/library/typing.html#typing.Any" title="(in Python v3.15)"><code class="xref py py-data docutils literal notranslate"><span class="pre">Any</span></code></a></span>) – Arbitrary keyword arguments.</p></li>
 </ul>
 </dd>
@@ -890,7 +956,18 @@ as link-layer padding; written as is.</p></li>
 <dt class="field-even">Raises<span class="colon">:</span></dt>
 <dd class="field-even"><p><a class="reference internal" href="../../utilities/exceptions.html#pcapkit.utilities.exceptions.ProtocolError" title="pcapkit.utilities.exceptions.ProtocolError"><strong>ProtocolError</strong></a> – If <code class="docutils literal notranslate"><span class="pre">next</span></code> is a name, a <a class="reference external" href="https://docs.python.org/3/builtins/functions.html#bool" title="(in Python v3.15)"><code class="xref py py-obj docutils literal notranslate"><span class="pre">bool</span></code></a>, or a member
     or code that does not fit in one octet, or an extension header
-    chained as a layer is not a multiple of 8 octets long.</p>
+    chained as a layer is not a multiple of 8 octets long; or if,
+    on a construction, <code class="docutils literal notranslate"><span class="pre">payload_length</span></code> is shorter than
+    <code class="docutils literal notranslate"><span class="pre">payload</span></code>, unless it is a zero beside a Hop-by-Hop Options
+    header, which <a class="reference internal" href="#pcapkit.protocols.internet.ipv6.protocol.IPv6.read" title="pcapkit.protocols.internet.ipv6.protocol.IPv6.read"><code class="xref py py-meth docutils literal notranslate"><span class="pre">read()</span></code></a> checks as <span class="target" id="index-9"></span><a class="rfc reference external" href="https://datatracker.ietf.org/doc/html/rfc2675.html#section-3"><strong>RFC 2675 Section 3</strong></a>
+    has it; or if that zero’s Jumbo Payload Length is above 65,535
+    but shorter than <code class="docutils literal notranslate"><span class="pre">payload</span></code>, one not above it being such an
+    error too; or if, under <a class="reference internal" href="../../utilities/config.html#pcapkit.utilities.config.MIMIC" title="pcapkit.utilities.config.MIMIC"><code class="xref py py-data docutils literal notranslate"><span class="pre">MIMIC</span></code></a>
+    <code class="docutils literal notranslate"><span class="pre">'wireshark'</span></code>, either is longer than <code class="docutils literal notranslate"><span class="pre">payload</span></code> and
+    <code class="docutils literal notranslate"><span class="pre">trailer</span></code> together, which <a class="reference internal" href="#pcapkit.protocols.internet.ipv6.protocol.IPv6.read" title="pcapkit.protocols.internet.ipv6.protocol.IPv6.read"><code class="xref py py-meth docutils literal notranslate"><span class="pre">read()</span></code></a> checks. A rebuild
+    from <a class="reference internal" href="internet.html#pcapkit.protocols.internet.internet.Internet.from_data" title="pcapkit.protocols.internet.internet.Internet.from_data"><code class="xref py py-meth docutils literal notranslate"><span class="pre">from_data()</span></code></a>
+    passes, as its parse kept the octets past either as
+    <code class="docutils literal notranslate"><span class="pre">trailer</span></code>.</p>
 </dd>
 </dl>
 <div class="versionchanged">
@@ -904,6 +981,17 @@ shifts a positional <code class="docutils literal notranslate"><span class="pre"
 headers too (<a class="extlink-issue reference external" href="https://github.com/JarryShaw/PyPCAPKit/issues/2824">#2824</a>).</p></li>
 <li><p>Refuses an extension header that is not a multiple of 8 octets
 long (<a class="extlink-issue reference external" href="https://github.com/JarryShaw/PyPCAPKit/issues/2886">#2886</a>).</p></li>
+</ul>
+</div>
+<div class="versionchanged">
+<p><span class="versionmodified changed">Changed in version 1.10.0: </span></p>
+<ul class="simple">
+<li><p>A construction refuses a <code class="docutils literal notranslate"><span class="pre">payload_length</span></code> (<a class="extlink-issue reference external" href="https://github.com/JarryShaw/PyPCAPKit/issues/3525">#3525</a>), or a
+jumbogram’s Jumbo Payload Length (<a class="extlink-issue reference external" href="https://github.com/JarryShaw/PyPCAPKit/issues/3530">#3530</a>), shorter than
+<code class="docutils literal notranslate"><span class="pre">payload</span></code> under every <span class="target" id="index-10"></span><a class="reference internal" href="../../utilities/config.html#envvar-PCAPKIT_MIMIC"><code class="xref std std-envvar docutils literal notranslate"><span class="pre">PCAPKIT_MIMIC</span></code></a> value, where it
+was built silently; the octets past it go in <code class="docutils literal notranslate"><span class="pre">trailer</span></code>.</p></li>
+<li><p>Under <code class="docutils literal notranslate"><span class="pre">wireshark</span></code> it refuses either longer than <code class="docutils literal notranslate"><span class="pre">payload</span></code> and
+<code class="docutils literal notranslate"><span class="pre">trailer</span></code> too (<a class="extlink-issue reference external" href="https://github.com/JarryShaw/PyPCAPKit/issues/3531">#3531</a>).</p></li>
 </ul>
 </div>
 </dd></dl>
@@ -1022,11 +1110,6 @@ is on, see <a class="reference internal" href="../misc/checksum.html#pcapkit.pro
 <dt class="field-odd">Returns<span class="colon">:</span></dt>
 <dd class="field-odd"><p>Current protocol with next layer extracted.</p>
 </dd>
-<dt class="field-even">Raises<span class="colon">:</span></dt>
-<dd class="field-even"><p><a class="reference internal" href="../../utilities/exceptions.html#pcapkit.utilities.exceptions.ProtocolError" title="pcapkit.utilities.exceptions.ProtocolError"><strong>ProtocolError</strong></a> – If the walk reaches a Fragment header in a packet
-    carrying a Jumbo Payload option, an error by
-    <span class="target" id="index-4"></span><a class="rfc reference external" href="https://datatracker.ietf.org/doc/html/rfc2675.html#section-3"><strong>RFC 2675 Section 3</strong></a> (<a class="extlink-issue reference external" href="https://github.com/JarryShaw/PyPCAPKit/issues/1687">#1687</a>).</p>
-</dd>
 </dl>
 </dd></dl>
 
@@ -1075,7 +1158,7 @@ and flow label.</p>
 method, which substitutes plain
 <a class="reference internal" href="../misc/raw.html#pcapkit.protocols.misc.raw.protocol.Raw" title="pcapkit.protocols.misc.raw.protocol.Raw"><code class="xref py py-class docutils literal notranslate"><span class="pre">Raw</span></code></a>. That carries no <code class="docutils literal notranslate"><span class="pre">next</span></code>,
 so <a class="reference internal" href="#pcapkit.protocols.internet.ipv6.protocol.IPv6._decode_next_layer" title="pcapkit.protocols.internet.ipv6.protocol.IPv6._decode_next_layer"><code class="xref py py-meth docutils literal notranslate"><span class="pre">_decode_next_layer()</span></code></a>’s walk stops there, as
-<span class="target" id="index-5"></span><a class="rfc reference external" href="https://datatracker.ietf.org/doc/html/rfc8200.html#section-4"><strong>RFC 8200 Section 4</strong></a> has a node discard such a packet
+<span class="target" id="index-11"></span><a class="rfc reference external" href="https://datatracker.ietf.org/doc/html/rfc8200.html#section-4"><strong>RFC 8200 Section 4</strong></a> has a node discard such a packet
 (<a class="extlink-issue reference external" href="https://github.com/JarryShaw/PyPCAPKit/issues/2477">#2477</a>). <code class="docutils literal notranslate"><span class="pre">253</span></code> and <code class="docutils literal notranslate"><span class="pre">254</span></code> have no dedicated parser and
 reach plain <a class="reference internal" href="../misc/raw.html#pcapkit.protocols.misc.raw.protocol.Raw" title="pcapkit.protocols.misc.raw.protocol.Raw"><code class="xref py py-class docutils literal notranslate"><span class="pre">Raw</span></code></a> with no
 exception involved, which stops the walk the same way. A <code class="docutils literal notranslate"><span class="pre">Raw</span></code> the
@@ -1083,7 +1166,7 @@ walk stopped on is then returned as the upper layer, not parsed
 again.
 <a class="reference internal" href="esp.html#pcapkit.protocols.internet.esp.protocol.ESP" title="pcapkit.protocols.internet.esp.protocol.ESP"><code class="xref py py-class docutils literal notranslate"><span class="pre">ESP</span></code></a>’s info always carries
 a <code class="docutils literal notranslate"><span class="pre">next</span></code>, <a class="reference external" href="https://docs.python.org/3/builtins/constants.html#None" title="(in Python v3.15)"><code class="xref py py-data docutils literal notranslate"><span class="pre">None</span></code></a> unless its payload was decrypted, since
-<span class="target" id="index-6"></span><a class="rfc reference external" href="https://datatracker.ietf.org/doc/html/rfc4303.html"><strong>RFC 4303</strong></a> encrypts the real value, so the walk ends after it.</p>
+<span class="target" id="index-12"></span><a class="rfc reference external" href="https://datatracker.ietf.org/doc/html/rfc4303.html"><strong>RFC 4303</strong></a> encrypts the real value, so the walk ends after it.</p>
 <p>The upper layer past a walk cut at <a class="reference internal" href="../../utilities/config.html#pcapkit.utilities.config.EXTENSION_HEADER_LIMIT" title="pcapkit.utilities.config.EXTENSION_HEADER_LIMIT"><code class="xref py py-data docutils literal notranslate"><span class="pre">EXTENSION_HEADER_LIMIT</span></code></a> is the
 next extension header, and is kept raw with one
 <a class="reference internal" href="../../utilities/warnings.html#pcapkit.utilities.warnings.ProtocolWarning" title="pcapkit.utilities.warnings.ProtocolWarning"><code class="xref py py-exc docutils literal notranslate"><span class="pre">ProtocolWarning</span></code></a>, as in
@@ -1094,6 +1177,164 @@ next extension header, and is kept raw with one
 
 </dd></dl>
 
+<section id="mimic-mode">
+<span id="mimic-mode-ipv6"></span><h2>Mimic Mode<a class="headerlink" href="#mimic-mode" title="Link to this heading">¶</a></h2>
+<p>Under <span class="target" id="index-13"></span><a class="reference internal" href="../../utilities/config.html#envvar-PCAPKIT_MIMIC"><code class="xref std std-envvar docutils literal notranslate"><span class="pre">PCAPKIT_MIMIC</span></code></a>, each site below follows the engine it names,
+by the rules on <a class="reference internal" href="../../foundation/engines/index.html#mimic-mode"><span class="std std-ref">Engine Support</span></a>.</p>
+<div class="table-wrapper colwidths-given docutils container">
+<table class="docutils align-default">
+<colgroup>
+<col style="width: 26.0%" />
+<col style="width: 14.0%" />
+<col style="width: 60.0%" />
+</colgroup>
+<thead>
+<tr class="row-odd"><th class="head"><p>Site</p></th>
+<th class="head"><p>Value</p></th>
+<th class="head"><p>Behaviour</p></th>
+</tr>
+</thead>
+<tbody>
+<tr class="row-even"><td rowspan="4"><p>IPv6, a jumbogram, <a class="reference internal" href="#pcapkit.protocols.internet.ipv6.protocol.IPv6.read" title="pcapkit.protocols.internet.ipv6.protocol.IPv6.read"><code class="xref py py-meth docutils literal notranslate"><span class="pre">IPv6.read</span></code></a></p></td>
+<td><p>unset</p></td>
+<td><p>each error <span class="target" id="index-14"></span><a class="rfc reference external" href="https://datatracker.ietf.org/doc/html/rfc2675.html#section-3"><strong>RFC 2675 Section 3</strong></a> has a receiver detect – a Payload
+Length of 0 beside a Hop-by-Hop Options header and no Jumbo Payload
+option, the option beside a non-zero Payload Length or a Fragment
+header, and a Jumbo Payload Length below 65,536 – warns on a parse and
+is refused on a construction</p></td>
+</tr>
+<tr class="row-odd"><td><p><code class="docutils literal notranslate"><span class="pre">wireshark</span></code></p></td>
+<td><p>as unset, as <code class="docutils literal notranslate"><span class="pre">dissect_ipv6</span></code> and <code class="docutils literal notranslate"><span class="pre">dissect_opt_jumbo</span></code> flag each with
+expert info; but <code class="docutils literal notranslate"><span class="pre">dissect_fraghdr</span></code> flags a Fragment header only beside
+a jumbogram it sizes, so beside another error one is read silently
+(<code class="file docutils literal notranslate"><span class="pre">dissectors/packet-ipv6.c</span></code>). Beside a Jumbo Payload Length below
+65,536, tshark stops at the Hop-by-Hop Options header as a malformed
+packet, which <a class="reference internal" href="../../index.html#module-pcapkit" title="pcapkit"><code class="xref py py-mod docutils literal notranslate"><span class="pre">pcapkit</span></code></a> does not follow, as it reads on past each
+error (<a class="extlink-issue reference external" href="https://github.com/JarryShaw/PyPCAPKit/issues/3270">#3270</a>), so it flags a layer inside past its octets that
+tshark never reaches</p></td>
+</tr>
+<tr class="row-even"><td><p><code class="docutils literal notranslate"><span class="pre">dpkt</span></code></p></td>
+<td><p>each is read and built silently, as <code class="docutils literal notranslate"><span class="pre">IP6.unpack</span></code> checks none of them
+(<code class="file docutils literal notranslate"><span class="pre">dpkt/ip6.py</span></code>)</p></td>
+</tr>
+<tr class="row-odd"><td><p><code class="docutils literal notranslate"><span class="pre">scapy</span></code></p></td>
+<td><p>each is read and built silently, as <code class="docutils literal notranslate"><span class="pre">IPv6.extract_padding</span></code> checks
+none of them (<code class="file docutils literal notranslate"><span class="pre">scapy/layers/inet6.py</span></code>)</p></td>
+</tr>
+<tr class="row-even"><td rowspan="4"><p>IPv6, a Payload Length or Jumbo Payload Length shorter than its
+payload, <a class="reference internal" href="#pcapkit.protocols.internet.ipv6.protocol.IPv6.make" title="pcapkit.protocols.internet.ipv6.protocol.IPv6.make"><code class="xref py py-meth docutils literal notranslate"><span class="pre">IPv6.make</span></code></a></p></td>
+<td><p>unset</p></td>
+<td><p>a fresh construction whose <code class="docutils literal notranslate"><span class="pre">payload_length</span></code> is shorter than its
+<code class="docutils literal notranslate"><span class="pre">payload</span></code>, extension headers counted as <span class="target" id="index-15"></span><a class="rfc reference external" href="https://datatracker.ietf.org/doc/html/rfc8200.html#section-3"><strong>RFC 8200 Section 3</strong></a> counts
+them, is refused, naming <code class="docutils literal notranslate"><span class="pre">trailer</span></code> for the octets past it; a zero one
+beside a Hop-by-Hop Options header is a jumbogram’s, as above, refused
+alike if its Jumbo Payload Length, which counts that header as
+<span class="target" id="index-16"></span><a class="rfc reference external" href="https://datatracker.ietf.org/doc/html/rfc2675.html#section-2"><strong>RFC 2675 Section 2</strong></a> has it, is above 65,535 but shorter. A parse reads
+those octets as the trailer, and its rebuild is byte-exact</p></td>
+</tr>
+<tr class="row-odd"><td><p><code class="docutils literal notranslate"><span class="pre">wireshark</span></code></p></td>
+<td><p>as unset. <code class="docutils literal notranslate"><span class="pre">dissect_ipv6</span></code> ends the packet at its Payload Length, so
+tshark 5.0.0 reads an Ethernet frame’s octets past it as the Ethernet
+trailer, silently beside a whole upper layer, as <code class="docutils literal notranslate"><span class="pre">Trailer:</span> <span class="pre">aabb</span></code> past
+a UDP datagram of Payload Length 8. A Router Solicitation of Payload
+Length 6 reads as <code class="docutils literal notranslate"><span class="pre">Trailer:</span> <span class="pre">0000</span></code> and “Malformed Packet: ICMPv6”,
+since its 8-octet fixed part is cut at 6, as
+<a class="reference internal" href="icmpv6.html#mimic-mode-icmpv6"><span class="std std-ref">Mimic Mode</span></a> has it. A jumbogram ends at its Jumbo Payload
+Length, past which the frame reads as a trailer and a frame check
+sequence, silently (<code class="file docutils literal notranslate"><span class="pre">dissectors/packet-ipv6.c</span></code>)</p></td>
+</tr>
+<tr class="row-even"><td><p><code class="docutils literal notranslate"><span class="pre">dpkt</span></code></p></td>
+<td><p>as unset, where dpkt 1.9.8 builds a <code class="docutils literal notranslate"><span class="pre">plen</span></code> as given: the octets past it
+are no part of the payload <span class="target" id="index-17"></span><a class="rfc reference external" href="https://datatracker.ietf.org/doc/html/rfc8200.html#section-3"><strong>RFC 8200 Section 3</strong></a> counts, <code class="docutils literal notranslate"><span class="pre">IP6.unpack</span></code>
+drops them, and <code class="docutils literal notranslate"><span class="pre">trailer</span></code> builds the same frame. It reads a zero one’s
+whole frame as the payload, the Jumbo Payload option unread, so it keeps
+the octets past a jumbogram’s length (<code class="file docutils literal notranslate"><span class="pre">dpkt/ip6.py</span></code>)</p></td>
+</tr>
+<tr class="row-odd"><td><p><code class="docutils literal notranslate"><span class="pre">scapy</span></code></p></td>
+<td><p>as unset, where Scapy 2.8.0’s <code class="docutils literal notranslate"><span class="pre">IPv6.post_build</span></code> writes a <code class="docutils literal notranslate"><span class="pre">plen</span></code> as
+given, for the reason the row above gives: <code class="docutils literal notranslate"><span class="pre">IPv6.extract_padding</span></code>
+reads the octets past it as <code class="docutils literal notranslate"><span class="pre">Padding</span></code>, and <code class="docutils literal notranslate"><span class="pre">trailer</span></code> builds the same
+frame. It reads a Jumbo Payload Length in host byte order, the
+Hop-by-Hop Options header added, so on a little-endian host it keeps
+the octets past one as payload (<code class="file docutils literal notranslate"><span class="pre">scapy/layers/inet6.py</span></code>)</p></td>
+</tr>
+<tr class="row-even"><td rowspan="4"><p>IPv6, a Payload Length or Jumbo Payload Length longer than the octets
+on the wire past the header, <a class="reference internal" href="#pcapkit.protocols.internet.ipv6.protocol.IPv6.read" title="pcapkit.protocols.internet.ipv6.protocol.IPv6.read"><code class="xref py py-meth docutils literal notranslate"><span class="pre">IPv6.read</span></code></a></p></td>
+<td><p>unset</p></td>
+<td><p>read silently as a capture cut short of it, every octet past the header
+the payload, and built as given, as a rebuild of such a capture keeps
+its declared length (<a class="extlink-issue reference external" href="https://github.com/JarryShaw/PyPCAPKit/issues/1155">#1155</a>)</p></td>
+</tr>
+<tr class="row-odd"><td><p><code class="docutils literal notranslate"><span class="pre">wireshark</span></code></p></td>
+<td><p>warns on a parse and a rebuild, and is refused on a fresh construction,
+as <code class="docutils literal notranslate"><span class="pre">dissect_ipv6</span></code> flags a Payload Length, or a Jumbo Payload Length
+above 65,535 beside a zero one, longer than the octets its frame reports
+past the header, with <code class="docutils literal notranslate"><span class="pre">ipv6.plen_exceeds_framing</span></code> (<code class="docutils literal notranslate"><span class="pre">PI_WARN</span></code>):
+tshark 5.0.0 reads Payload Length 12 beside an 8-octet UDP datagram as
+“IPv6 payload length exceeds framing length (8 bytes)”. The octets a
+capture cut off the frame count, as the frame’s original length gives
+them, so that frame reads silently with 4 octets cut and flags 10 bytes
+with 2. Inside another IP layer, they are the octets that layer had, no
+more than it declares, as tshark counts them (<a class="extlink-issue reference external" href="https://github.com/JarryShaw/PyPCAPKit/issues/3537">#3537</a>), so inside
+IPv6 of Payload Length 60 over 48 octets, or IPv4 of Total Length 100
+over 68 (<a class="reference internal" href="ipv4.html#mimic-mode-ipv4"><span class="std std-ref">IPv4</span></a>), that length and Payload Length
+16 over 8 octets are both flagged. A packet parsed on its own is not
+checked, since its data’s end is a cut (<a class="extlink-issue reference external" href="https://github.com/JarryShaw/PyPCAPKit/issues/2880">#2880</a>), nor is a header
+the capture cuts, which tshark reads as “Packet size limited during
+capture” (<code class="file docutils literal notranslate"><span class="pre">dissectors/packet-ipv6.c</span></code>)</p></td>
+</tr>
+<tr class="row-even"><td><p><code class="docutils literal notranslate"><span class="pre">dpkt</span></code></p></td>
+<td><p>as unset, as dpkt 1.9.8’s <code class="docutils literal notranslate"><span class="pre">IP6.unpack</span></code> reads what the frame holds up
+to the Payload Length silently, all of it past a zero one, and builds a
+<code class="docutils literal notranslate"><span class="pre">plen</span></code> as given (<code class="file docutils literal notranslate"><span class="pre">dpkt/ip6.py</span></code>)</p></td>
+</tr>
+<tr class="row-odd"><td><p><code class="docutils literal notranslate"><span class="pre">scapy</span></code></p></td>
+<td><p>as unset, as Scapy 2.8.0’s <code class="docutils literal notranslate"><span class="pre">IPv6.extract_padding</span></code> reads what the frame
+holds up to either length silently, and <code class="docutils literal notranslate"><span class="pre">IPv6.post_build</span></code> writes a
+<code class="docutils literal notranslate"><span class="pre">plen</span></code> as given (<code class="file docutils literal notranslate"><span class="pre">scapy/layers/inet6.py</span></code>)</p></td>
+</tr>
+<tr class="row-even"><td rowspan="4"><p>IPv6, a Payload Length of 0 beside neither a Hop-by-Hop Options header
+nor No Next Header, <a class="reference internal" href="#pcapkit.protocols.internet.ipv6.protocol.IPv6.read" title="pcapkit.protocols.internet.ipv6.protocol.IPv6.read"><code class="xref py py-meth docutils literal notranslate"><span class="pre">IPv6.read</span></code></a></p></td>
+<td><p>unset</p></td>
+<td><p>read and built silently: by <span class="target" id="index-18"></span><a class="rfc reference external" href="https://datatracker.ietf.org/doc/html/rfc8200.html#section-3"><strong>RFC 8200 Section 3</strong></a> a Payload Length of 0
+leaves no payload, so the octets past the header are the trailer, and
+<span class="target" id="index-19"></span><a class="rfc reference external" href="https://datatracker.ietf.org/doc/html/rfc2675.html#section-3"><strong>RFC 2675 Section 3</strong></a> refuses one only beside a Hop-by-Hop Options
+header with no Jumbo Payload option, as above</p></td>
+</tr>
+<tr class="row-odd"><td><p><code class="docutils literal notranslate"><span class="pre">wireshark</span></code></p></td>
+<td><p>warns on a parse, a rebuild and a construction, and is built
+(<a class="extlink-issue reference external" href="https://github.com/JarryShaw/PyPCAPKit/issues/3536">#3536</a>), as <code class="docutils literal notranslate"><span class="pre">dissect_ipv6</span></code> flags it with <code class="docutils literal notranslate"><span class="pre">ipv6.plen_zero</span></code>
+(<code class="docutils literal notranslate"><span class="pre">PI_CHAT</span></code>), “IPv6 payload length equals 0 (maybe because of “TCP
+segmentation offload” (TSO))”: tshark 5.0.0 flags it beside every Next
+Header but 0, a jumbogram’s zero, with a Jumbo Payload option or
+without one, and 59. It hands the next header none of the octets, so
+its dissector, as TCP’s, UDP’s, ICMPv6’s or an extension header’s,
+throws “Malformed Packet (Exception occurred)” as its reading runs past
+the octets it has, which by <a class="reference internal" href="../../../contributing/conventions/rfc-conformance.html#rfc-conformance"><span class="std std-ref">RFC Conformance</span></a> refuses that layer
+alone. <a class="reference internal" href="../../index.html#module-pcapkit" title="pcapkit"><code class="xref py py-mod docutils literal notranslate"><span class="pre">pcapkit</span></code></a> reads no layer there, so refuses none, and reads
+the octets past the header as the trailer, as tshark reads them as the
+Ethernet trailer. A header the capture cuts inside a frame is not
+checked, though tshark flags it once it holds the Next Header: octets
+that run short there are a structural failure, so <a class="reference internal" href="../../index.html#module-pcapkit" title="pcapkit"><code class="xref py py-mod docutils literal notranslate"><span class="pre">pcapkit</span></code></a> keeps
+the layer as <a class="reference internal" href="../misc/raw.html#pcapkit.protocols.misc.raw.protocol.Raw" title="pcapkit.protocols.misc.raw.protocol.Raw"><code class="xref py py-class docutils literal notranslate"><span class="pre">Raw</span></code></a> and
+reads no Payload Length (<code class="file docutils literal notranslate"><span class="pre">dissectors/packet-ipv6.c</span></code>)</p></td>
+</tr>
+<tr class="row-even"><td><p><code class="docutils literal notranslate"><span class="pre">dpkt</span></code></p></td>
+<td><p>as unset, where dpkt 1.9.8’s <code class="docutils literal notranslate"><span class="pre">IP6.unpack</span></code> cuts its data only
+<code class="docutils literal notranslate"><span class="pre">if</span> <span class="pre">self.plen</span></code>, so it reads the octets past the header as the
+payload, as a UDP datagram past Next Header UDP. <a class="reference internal" href="../../index.html#module-pcapkit" title="pcapkit"><code class="xref py py-mod docutils literal notranslate"><span class="pre">pcapkit</span></code></a> reads
+none, since <span class="target" id="index-20"></span><a class="rfc reference external" href="https://datatracker.ietf.org/doc/html/rfc8200.html#section-3"><strong>RFC 8200 Section 3</strong></a> gives the packet no payload, and
+reading the trailer as one would decode past the packet
+(<a class="extlink-issue reference external" href="https://github.com/JarryShaw/PyPCAPKit/issues/3532">#3532</a>, <code class="file docutils literal notranslate"><span class="pre">dpkt/ip6.py</span></code>)</p></td>
+</tr>
+<tr class="row-odd"><td><p><code class="docutils literal notranslate"><span class="pre">scapy</span></code></p></td>
+<td><p>as unset, as Scapy 2.8.0’s <code class="docutils literal notranslate"><span class="pre">IPv6.extract_padding</span></code> reads the octets
+past the header as <code class="docutils literal notranslate"><span class="pre">Padding</span></code> silently (<code class="file docutils literal notranslate"><span class="pre">scapy/layers/inet6.py</span></code>)</p></td>
+</tr>
+</tbody>
+</table>
+</div>
+</section>
 <section id="module-pcapkit.protocols.internet.ipv6.schema">
 <span id="header-schemas"></span><h2>Header Schemas<a class="headerlink" href="#module-pcapkit.protocols.internet.ipv6.schema" title="Link to this heading">¶</a></h2>
 <div class="versionremoved">
@@ -1123,7 +1364,7 @@ Payload Length rather than dropping them (<a class="extlink-issue reference exte
 <dd><p>Version, traffic class and flow label.</p>
 <p>The <a class="reference internal" href="../../corekit/fields/strings.html#pcapkit.corekit.fields.strings.BitField" title="pcapkit.corekit.fields.strings.BitField"><code class="xref py py-class docutils literal notranslate"><span class="pre">BitField</span></code></a> namespace maps each
 subfield to a <code class="docutils literal notranslate"><span class="pre">(start_bit,</span> <span class="pre">length_in_bits)</span></code> pair, <em>not</em> to
-<code class="docutils literal notranslate"><span class="pre">(start_bit,</span> <span class="pre">end_bit)</span></code>. Per <span class="target" id="index-7"></span><a class="rfc reference external" href="https://datatracker.ietf.org/doc/html/rfc8200.html#section-3"><strong>RFC 8200 Section 3</strong></a> the first 32 bits of
+<code class="docutils literal notranslate"><span class="pre">(start_bit,</span> <span class="pre">end_bit)</span></code>. Per <span class="target" id="index-21"></span><a class="rfc reference external" href="https://datatracker.ietf.org/doc/html/rfc8200.html#section-3"><strong>RFC 8200 Section 3</strong></a> the first 32 bits of
 the IPv6 header are Version (bits 0-3), Traffic Class (bits 4-11) and
 Flow Label (bits 12-31), so the flow label starts at bit 12 – reading it
 as <code class="docutils literal notranslate"><span class="pre">(8,</span> <span class="pre">20)</span></code> would overlap the low nibble of the traffic class and drop
@@ -1178,7 +1419,7 @@ padding, see <a class="reference internal" href="ipv4.html#pcapkit.protocols.int
 <dt class="sig sig-object py" id="pcapkit.protocols.internet.ipv6.schema.IPv6.post_process">
 <span class="sig-name descname"><span class="pre">post_process</span></span><span class="sig-paren">(</span><em class="sig-param"><span class="n"><span class="pre">packet</span></span></em><span class="sig-paren">)</span><a class="reference internal" href="../../../_modules/pcapkit/protocols/internet/ipv6/schema.html#IPv6.post_process"><span class="viewcode-link"><span class="pre">[source]</span></span></a><a class="headerlink" href="#pcapkit.protocols.internet.ipv6.schema.IPv6.post_process" title="Link to this definition">¶</a></dt>
 <dd><p>Revise <code class="docutils literal notranslate"><span class="pre">schema</span></code> data after unpacking process.</p>
-<p>A jumbogram [<span class="target" id="index-8"></span><a class="rfc reference external" href="https://datatracker.ietf.org/doc/html/rfc2675.html"><strong>RFC 2675</strong></a>] declares a Payload Length of zero and
+<p>A jumbogram [<span class="target" id="index-22"></span><a class="rfc reference external" href="https://datatracker.ietf.org/doc/html/rfc2675.html"><strong>RFC 2675</strong></a>] declares a Payload Length of zero and
 carries its real length in a Jumbo Payload option instead, so the
 <a class="reference internal" href="#pcapkit.protocols.internet.ipv6.schema.IPv6.payload" title="pcapkit.protocols.internet.ipv6.schema.IPv6.payload"><code class="xref py py-attr docutils literal notranslate"><span class="pre">payload</span></code></a> field reads nothing and every octet lands in
 <a class="reference internal" href="#pcapkit.protocols.internet.ipv6.schema.IPv6.trailer" title="pcapkit.protocols.internet.ipv6.schema.IPv6.trailer"><code class="xref py py-attr docutils literal notranslate"><span class="pre">trailer</span></code></a>. When
@@ -1234,9 +1475,34 @@ untouched, so the packed header is unchanged.</p>
 <dl class="py function">
 <dt class="sig sig-object py" id="pcapkit.protocols.internet.ipv6.schema.jumbogram_error">
 <span class="sig-prename descclassname"><span class="pre">pcapkit.protocols.internet.ipv6.schema.</span></span><span class="sig-name descname"><span class="pre">jumbogram_error</span></span><span class="sig-paren">(</span><em class="sig-param"><span class="n"><span class="pre">length</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">next</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">data</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">fragment</span></span><span class="o"><span class="pre">=</span></span><span class="default_value"><span class="pre">None</span></span></em><span class="sig-paren">)</span><a class="reference internal" href="../../../_modules/pcapkit/protocols/internet/ipv6/schema.html#jumbogram_error"><span class="viewcode-link"><span class="pre">[source]</span></span></a><a class="headerlink" href="#pcapkit.protocols.internet.ipv6.schema.jumbogram_error" title="Link to this definition">¶</a></dt>
-<dd><p>Name the error <span class="target" id="index-9"></span><a class="rfc reference external" href="https://datatracker.ietf.org/doc/html/rfc2675.html#section-3"><strong>RFC 2675 Section 3</strong></a> has a receiver detect in an IPv6 packet, if any.</p>
+<dd><p>Name the first error <span class="target" id="index-23"></span><a class="rfc reference external" href="https://datatracker.ietf.org/doc/html/rfc2675.html#section-3"><strong>RFC 2675 Section 3</strong></a> has a receiver detect in an IPv6 packet, if any.</p>
+<dl class="field-list simple">
+<dt class="field-odd">Parameters<span class="colon">:</span></dt>
+<dd class="field-odd"><ul class="simple">
+<li><p><strong>length</strong> (<span class="sphinx_autodoc_typehints-type"><a class="reference external" href="https://docs.python.org/3/builtins/functions.html#int" title="(in Python v3.15)"><code class="xref py py-class docutils literal notranslate"><span class="pre">int</span></code></a></span>) – Payload Length of the IPv6 header.</p></li>
+<li><p><strong>next</strong> (<span class="sphinx_autodoc_typehints-type"><a class="reference external" href="https://docs.python.org/3/builtins/functions.html#int" title="(in Python v3.15)"><code class="xref py py-class docutils literal notranslate"><span class="pre">int</span></code></a></span>) – Next Header of the IPv6 header.</p></li>
+<li><p><strong>data</strong> (<span class="sphinx_autodoc_typehints-type"><a class="reference external" href="https://docs.python.org/3/builtins/stdtypes.html#bytes" title="(in Python v3.15)"><code class="xref py py-class docutils literal notranslate"><span class="pre">bytes</span></code></a></span>) – Octets following the IPv6 header, as captured.</p></li>
+<li><p><strong>fragment</strong> (<span class="sphinx_autodoc_typehints-type"><a class="reference external" href="https://docs.python.org/3/library/typing.html#typing.Callable" title="(in Python v3.15)"><code class="xref py py-data docutils literal notranslate"><span class="pre">Callable</span></code></a>[[], <a class="reference external" href="https://docs.python.org/3/builtins/functions.html#bool" title="(in Python v3.15)"><code class="xref py py-class docutils literal notranslate"><span class="pre">bool</span></code></a>] | <span class="highlight sphinx_autodoc_typehints-value"><a class="reference external" href="https://docs.python.org/3/builtins/constants.html#None" title="(in Python v3.15)"><code class="xref py py-obj docutils literal notranslate"><span class="kc"><span class="pre">None</span></span></code></a></span></span>) – As for <a class="reference internal" href="#pcapkit.protocols.internet.ipv6.schema.jumbogram_errors" title="pcapkit.protocols.internet.ipv6.schema.jumbogram_errors"><code class="xref py py-func docutils literal notranslate"><span class="pre">jumbogram_errors()</span></code></a>.</p></li>
+</ul>
+</dd>
+<dt class="field-even">Return type<span class="colon">:</span></dt>
+<dd class="field-even"><p><span class="sphinx_autodoc_typehints-type"><a class="reference external" href="https://docs.python.org/3/builtins/stdtypes.html#str" title="(in Python v3.15)"><code class="xref py py-class docutils literal notranslate"><span class="pre">str</span></code></a> | <span class="highlight sphinx_autodoc_typehints-value"><a class="reference external" href="https://docs.python.org/3/builtins/constants.html#None" title="(in Python v3.15)"><code class="xref py py-obj docutils literal notranslate"><span class="kc"><span class="pre">None</span></span></code></a></span></span></p>
+</dd>
+<dt class="field-odd">Returns<span class="colon">:</span></dt>
+<dd class="field-odd"><p>The first of <a class="reference internal" href="#pcapkit.protocols.internet.ipv6.schema.jumbogram_errors" title="pcapkit.protocols.internet.ipv6.schema.jumbogram_errors"><code class="xref py py-func docutils literal notranslate"><span class="pre">jumbogram_errors()</span></code></a>, or <a class="reference external" href="https://docs.python.org/3/builtins/constants.html#None" title="(in Python v3.15)"><code class="xref py py-data docutils literal notranslate"><span class="pre">None</span></code></a> if the packet
+makes none of them.</p>
+</dd>
+</dl>
+</dd></dl>
+
+<dl class="py function">
+<dt class="sig sig-object py" id="pcapkit.protocols.internet.ipv6.schema.jumbogram_errors">
+<span class="sig-prename descclassname"><span class="pre">pcapkit.protocols.internet.ipv6.schema.</span></span><span class="sig-name descname"><span class="pre">jumbogram_errors</span></span><span class="sig-paren">(</span><em class="sig-param"><span class="n"><span class="pre">length</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">next</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">data</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">fragment</span></span><span class="o"><span class="pre">=</span></span><span class="default_value"><span class="pre">None</span></span></em><span class="sig-paren">)</span><a class="reference internal" href="../../../_modules/pcapkit/protocols/internet/ipv6/schema.html#jumbogram_errors"><span class="viewcode-link"><span class="pre">[source]</span></span></a><a class="headerlink" href="#pcapkit.protocols.internet.ipv6.schema.jumbogram_errors" title="Link to this definition">¶</a></dt>
+<dd><p>Name each error <span class="target" id="index-24"></span><a class="rfc reference external" href="https://datatracker.ietf.org/doc/html/rfc2675.html#section-3"><strong>RFC 2675 Section 3</strong></a> has a receiver detect in an IPv6 packet.</p>
 <p>The four errors that section lists for a node that understands the Jumbo
-Payload option, each a packet the default engine rejects (<a class="extlink-issue reference external" href="https://github.com/JarryShaw/PyPCAPKit/issues/1687">#1687</a>):</p>
+Payload option, in its order, each a format or value rule
+<a class="reference internal" href="#pcapkit.protocols.internet.ipv6.protocol.IPv6" title="pcapkit.protocols.internet.ipv6.protocol.IPv6"><code class="xref py py-class docutils literal notranslate"><span class="pre">IPv6</span></code></a> reads on past
+(<a class="extlink-issue reference external" href="https://github.com/JarryShaw/PyPCAPKit/issues/3270">#3270</a>):</p>
 <ul class="simple">
 <li><p>a Payload Length of zero, a Next Header of Hop-by-Hop Options, and no
 Jumbo Payload option;</p></li>
@@ -1254,16 +1520,20 @@ Jumbo Payload option;</p></li>
 <li><p><strong>data</strong> (<span class="sphinx_autodoc_typehints-type"><a class="reference external" href="https://docs.python.org/3/builtins/stdtypes.html#bytes" title="(in Python v3.15)"><code class="xref py py-class docutils literal notranslate"><span class="pre">bytes</span></code></a></span>) – Octets following the IPv6 header, as captured.</p></li>
 <li><p><strong>fragment</strong> (<span class="sphinx_autodoc_typehints-type"><a class="reference external" href="https://docs.python.org/3/library/typing.html#typing.Callable" title="(in Python v3.15)"><code class="xref py py-data docutils literal notranslate"><span class="pre">Callable</span></code></a>[[], <a class="reference external" href="https://docs.python.org/3/builtins/functions.html#bool" title="(in Python v3.15)"><code class="xref py py-class docutils literal notranslate"><span class="pre">bool</span></code></a>] | <span class="highlight sphinx_autodoc_typehints-value"><a class="reference external" href="https://docs.python.org/3/builtins/constants.html#None" title="(in Python v3.15)"><code class="xref py py-obj docutils literal notranslate"><span class="kc"><span class="pre">None</span></span></code></a></span></span>) – Tells whether the extension header chain, as the default
 engine walks it, has a Fragment header; called only for a packet
-carrying the option, so a caller walks the chain only for those.</p></li>
+carrying the option, so a caller walks the chain only for those.
+<a class="reference external" href="https://docs.python.org/3/builtins/constants.html#None" title="(in Python v3.15)"><code class="xref py py-data docutils literal notranslate"><span class="pre">None</span></code></a> leaves the last error out.</p></li>
 </ul>
 </dd>
 <dt class="field-even">Return type<span class="colon">:</span></dt>
-<dd class="field-even"><p><span class="sphinx_autodoc_typehints-type"><a class="reference external" href="https://docs.python.org/3/builtins/stdtypes.html#str" title="(in Python v3.15)"><code class="xref py py-class docutils literal notranslate"><span class="pre">str</span></code></a> | <span class="highlight sphinx_autodoc_typehints-value"><a class="reference external" href="https://docs.python.org/3/builtins/constants.html#None" title="(in Python v3.15)"><code class="xref py py-obj docutils literal notranslate"><span class="kc"><span class="pre">None</span></span></code></a></span></span></p>
+<dd class="field-even"><p><span class="sphinx_autodoc_typehints-type"><a class="reference external" href="https://docs.python.org/3/builtins/stdtypes.html#tuple" title="(in Python v3.15)"><code class="xref py py-class docutils literal notranslate"><span class="pre">tuple</span></code></a>[<a class="reference external" href="https://docs.python.org/3/builtins/stdtypes.html#str" title="(in Python v3.15)"><code class="xref py py-class docutils literal notranslate"><span class="pre">str</span></code></a>, <a class="reference external" href="https://docs.python.org/3/builtins/constants.html#Ellipsis" title="(in Python v3.15)"><code class="xref py py-data docutils literal notranslate"><span class="pre">...</span></code></a>]</span></p>
 </dd>
 <dt class="field-odd">Returns<span class="colon">:</span></dt>
-<dd class="field-odd"><p>The error, or <a class="reference external" href="https://docs.python.org/3/builtins/constants.html#None" title="(in Python v3.15)"><code class="xref py py-data docutils literal notranslate"><span class="pre">None</span></code></a> if the packet makes none of them.</p>
+<dd class="field-odd"><p>The errors the packet makes, if any.</p>
 </dd>
 </dl>
+<div class="versionadded">
+<p><span class="versionmodified added">Added in version 1.10.0.</span></p>
+</div>
 </dd></dl>
 
 </section>
@@ -1437,6 +1707,7 @@ past the Jumbo Payload Length – present only when there are any.</p>
           <div class="toc-tree">
             <ul>
 <li><a class="reference internal" href="#">IPv6 - Internet Protocol Version 6</a><ul>
+<li><a class="reference internal" href="#mimic-mode">Mimic Mode</a></li>
 <li><a class="reference internal" href="#module-pcapkit.protocols.internet.ipv6.schema">Header Schemas</a><ul>
 <li><a class="reference internal" href="#type-stubs">Type Stubs</a></li>
 <li><a class="reference internal" href="#auxiliary-functions">Auxiliary Functions</a></li>
@@ -1454,7 +1725,7 @@ past the Jumbo Payload Length – present only when there are any.</p>
       
     </aside>
   </div>
-</div><script src="../../../_static/documentation_options.js?v=95d4f781"></script>
+</div><script src="../../../_static/documentation_options.js?v=8324f129"></script>
     <script src="../../../_static/doctools.js?v=fd6eb6e6"></script>
     <script src="../../../_static/sphinx_highlight.js?v=6ffebe34"></script>
     <script src="../../../_static/scripts/furo.js?v=46bd48cc"></script>

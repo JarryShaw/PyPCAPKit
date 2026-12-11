@@ -67,72 +67,168 @@ parsing the input file and extracting its packets:
        click PCAP_CT "3rdparty.html#pcapkit.foundation.engines.pcap_ct.PCAP_CT"
        click PyPCAPFile "3rdparty.html#pcapkit.foundation.engines.pypcapfile.PyPCAPFile"
 
-An engine that cannot do all :class:`~pcapkit.foundation.extraction.Extractor`
-offers says so rather than quietly doing less, unless its row says otherwise:
+.. _engine-gaps:
 
-+-----------------------------------------------------------------+---------------------------------------------------------------+
-| Engine                                                          | Gap, and how it is surfaced                                   |
-+=================================================================+===============================================================+
-| :class:`~pcapkit.foundation.engines.pyshark.PyShark`            | no reassembly unless an adapter is registered, and no trace   |
-|                                                                 | ``analyze``, since it reports dissected fields rather than    |
-|                                                                 | octets -- each disabled with an                               |
-|                                                                 | :class:`~pcapkit.utilities.warnings.AttributeWarning`         |
-+-----------------------------------------------------------------+---------------------------------------------------------------+
-| :class:`~pcapkit.foundation.engines.pypcap.PyPCAP`              | no protocol dissection at all, hence no reassembly and no     |
-|                                                                 | flow tracing unless an adapter is registered -- both          |
-|                                                                 | otherwise disabled with an                                    |
-|                                                                 | :class:`~pcapkit.utilities.warnings.AttributeWarning`; PCAP   |
-|                                                                 | savefiles on disk only, otherwise                             |
-|                                                                 | :exc:`~pcapkit.utilities.exceptions.FormatError` /            |
-|                                                                 | :exc:`~pcapkit.utilities.exceptions.UnsupportedCall`          |
-+-----------------------------------------------------------------+---------------------------------------------------------------+
-| :class:`~pcapkit.foundation.engines.pcap_ct.PCAP_CT`            | the same gaps as                                              |
-|                                                                 | :class:`~pcapkit.foundation.engines.pypcap.PyPCAP` above --   |
-|                                                                 | it reads the same interface, so no dissection, no reassembly  |
-|                                                                 | and no flow tracing unless an adapter is registered, and PCAP |
-|                                                                 | savefiles on disk only                                        |
-+-----------------------------------------------------------------+---------------------------------------------------------------+
-| :class:`~pcapkit.foundation.engines.pypcapfile.PyPCAPFile`      | no IPv6 decoder, hence no IPv6 reassembly -- disabled with an |
-|                                                                 | :class:`~pcapkit.utilities.warnings.AttributeWarning`, and    |
-|                                                                 | :func:`~pcapkit.toolkit.pypcapfile.ipv6_reassembly` raises;   |
-|                                                                 | TCP over IPv6 straight over Ethernet is left out of TCP       |
-|                                                                 | reassembly and flow tracing, with an                          |
-|                                                                 | :class:`~pcapkit.utilities.warnings.AttributeWarning` once    |
-|                                                                 | per capture, and TCP behind a VLAN tag, in a tunnel or behind |
-|                                                                 | an extension header (an IPv6 one, or AH in IPv4) without one; |
-|                                                                 | PCAP savefiles only, otherwise                                |
-|                                                                 | :exc:`~pcapkit.utilities.exceptions.FormatError`              |
-+-----------------------------------------------------------------+---------------------------------------------------------------+
-| :class:`~pcapkit.foundation.engines.dpkt.DPKT`                  | TCP in an IP-in-IP tunnel, or behind an AH or IPv6 extension  |
-|                                                                 | header carried in IPv4, is left out of TCP reassembly and     |
-|                                                                 | flow tracing, and IPv4 carried in IPv6, or IPv6 in IPv4, out  |
-|                                                                 | of IP reassembly, all without a warning; a frame `DPKT`_      |
-|                                                                 | cannot decode is kept raw, with a                             |
-|                                                                 | :class:`~pcapkit.utilities.warnings.DPKTWarning`, and is      |
-|                                                                 | neither reassembled nor traced                                |
-+-----------------------------------------------------------------+---------------------------------------------------------------+
-| :class:`~pcapkit.foundation.engines.scapy.Scapy`                | reads IPv6 only as far as `Scapy`_ dissects it, without a     |
-|                                                                 | warning: behind a BSD loopback header only at the family      |
-|                                                                 | Scapy binds it to on the host it runs on, and no TCP or       |
-|                                                                 | Fragment header behind an AH, Mobility, HIP or Shim6 header   |
-+-----------------------------------------------------------------+---------------------------------------------------------------+
-| :class:`~pcapkit.foundation.engines.dpkt.DPKT`,                 | no DTLS or SCTP reassembly, since                             |
-| :class:`~pcapkit.foundation.engines.scapy.Scapy` and            | :func:`~pcapkit.toolkit.pcap.dtls_reassembly` and             |
-| :class:`~pcapkit.foundation.engines.pypcapfile.PyPCAPFile`      | :func:`~pcapkit.toolkit.pcap.sctp_reassembly` read            |
-|                                                                 | :mod:`pcapkit`'s own DTLS and SCTP layers -- disabled with an |
-|                                                                 | :class:`~pcapkit.utilities.warnings.AttributeWarning`         |
-+-----------------------------------------------------------------+---------------------------------------------------------------+
-| :class:`~pcapkit.foundation.engines.dpkt.DPKT`,                 | no PCAP or PCAP-NG output, since each frame reaches the       |
-| :class:`~pcapkit.foundation.engines.scapy.Scapy`,               | writer as a plain :obj:`dict` -- ``json`` is written          |
-| :class:`~pcapkit.foundation.engines.pyshark.PyShark`,           | instead, with a                                               |
-| :class:`~pcapkit.foundation.engines.pypcap.PyPCAP`,             | :class:`~pcapkit.utilities.warnings.FormatWarning`            |
-| :class:`~pcapkit.foundation.engines.pcap_ct.PCAP_CT` and        |                                                               |
-| :class:`~pcapkit.foundation.engines.pypcapfile.PyPCAPFile`      |                                                               |
-+-----------------------------------------------------------------+---------------------------------------------------------------+
-| :class:`~pcapkit.foundation.engines.pcapng.PCAPNG`              | no PCAP output for a PCAP-NG input, which declares its link   |
-|                                                                 | type and timestamp resolution per interface --                |
-|                                                                 | :exc:`~pcapkit.utilities.exceptions.FormatError`              |
-+-----------------------------------------------------------------+---------------------------------------------------------------+
+Engine Gaps
+-----------
+
+An engine that cannot do all :class:`~pcapkit.foundation.extraction.Extractor`
+offers says so rather than quietly doing less, except where *Surfaced as* reads
+nothing:
+
+.. list-table::
+   :header-rows: 1
+   :widths: 14 20 42 24
+   :merge-leading:
+
+   * - Kind
+     - Engine
+     - Gap
+     - Surfaced as
+   * - Disabled Reassembly and Flow Tracing
+     - :class:`~pcapkit.foundation.engines.pyshark.PyShark`
+     - no reassembly unless an adapter is registered, and no trace ``analyze``,
+       since it reports dissected fields rather than octets
+     - each disabled with an
+       :class:`~pcapkit.utilities.warnings.AttributeWarning`
+   * -
+     - :class:`~pcapkit.foundation.engines.pypcap.PyPCAP`, and
+       :class:`~pcapkit.foundation.engines.pcap_ct.PCAP_CT`, which reads the
+       same interface
+     - no protocol dissection at all, hence no reassembly and no flow tracing
+       unless an adapter is registered
+     - both disabled with an
+       :class:`~pcapkit.utilities.warnings.AttributeWarning`
+   * -
+     - :class:`~pcapkit.foundation.engines.pypcapfile.PyPCAPFile`
+     - no IPv6 or SCTP decoder, hence no IPv6 or SCTP reassembly
+     - each disabled with an
+       :class:`~pcapkit.utilities.warnings.AttributeWarning`, and
+       :func:`~pcapkit.toolkit.pypcapfile.ipv6_reassembly` raises
+   * -
+     - :class:`~pcapkit.foundation.engines.dpkt.DPKT`,
+       :class:`~pcapkit.foundation.engines.scapy.Scapy` and
+       :class:`~pcapkit.foundation.engines.pypcapfile.PyPCAPFile`
+     - no DTLS reassembly, since :func:`~pcapkit.toolkit.pcap.dtls_reassembly`
+       reads :mod:`pcapkit`'s own DTLS layer
+     - disabled with an :class:`~pcapkit.utilities.warnings.AttributeWarning`
+   * - Traffic Left Out
+     - :class:`~pcapkit.foundation.engines.pypcapfile.PyPCAPFile`
+     - TCP over IPv6 straight over Ethernet is left out of TCP reassembly and
+       flow tracing
+     - an :class:`~pcapkit.utilities.warnings.AttributeWarning` once per capture
+   * -
+     -
+     - TCP or UDP behind a VLAN tag, in a tunnel or behind an extension header
+       (an IPv6 one, or AH in IPv4) is left out of TCP reassembly and TCP or UDP
+       flow tracing, IPv4 behind a VLAN tag out of IPv4 reassembly and IP flow
+       tracing, and IPv6 out of UDP and IP flow tracing
+     - nothing
+   * -
+     - :class:`~pcapkit.foundation.engines.dpkt.DPKT`
+     - TCP or UDP in an IP-in-IP tunnel, or behind an AH or IPv6 extension header
+       carried in IPv4, is left out of TCP reassembly and TCP or UDP flow
+       tracing, and IPv4 carried in IPv6, or IPv6 in IPv4, out of IP reassembly,
+       and, behind some stacks of VLAN tags whose layers `DPKT`_'s own lengths
+       misplace (:issue:`1646`), the SCTP chunks after a non-DATA chunk whose
+       Length is no multiple of four out of SCTP reassembly
+     - nothing
+   * -
+     -
+     - a frame `DPKT`_ cannot decode is kept raw, and is neither reassembled nor
+       traced
+     - a :class:`~pcapkit.utilities.warnings.DPKTWarning`
+   * -
+     - :class:`~pcapkit.foundation.engines.scapy.Scapy`
+     - IPv6 is read only as far as `Scapy`_ dissects it: behind a BSD loopback
+       header only at the family Scapy binds it to on the host it runs on, and no
+       TCP or Fragment header behind an AH, Mobility, HIP or Shim6 header; and
+       SCTP chunks only up to a chunk Scapy has no class for, and no further than
+       any chunk it reads at a length other than its Length padded to four
+       octets, such as a PAD chunk whose Length is no multiple of four
+     - nothing
+   * - Input Formats
+     - :class:`~pcapkit.foundation.engines.pypcap.PyPCAP` and
+       :class:`~pcapkit.foundation.engines.pcap_ct.PCAP_CT`
+     - PCAP savefiles on disk only
+     - :exc:`~pcapkit.utilities.exceptions.FormatError` /
+       :exc:`~pcapkit.utilities.exceptions.UnsupportedCall`
+   * -
+     - :class:`~pcapkit.foundation.engines.pypcapfile.PyPCAPFile`
+     - PCAP savefiles only
+     - :exc:`~pcapkit.utilities.exceptions.FormatError`
+   * - Output Formats
+     - :class:`~pcapkit.foundation.engines.dpkt.DPKT`,
+       :class:`~pcapkit.foundation.engines.scapy.Scapy`,
+       :class:`~pcapkit.foundation.engines.pyshark.PyShark`,
+       :class:`~pcapkit.foundation.engines.pypcap.PyPCAP`,
+       :class:`~pcapkit.foundation.engines.pcap_ct.PCAP_CT` and
+       :class:`~pcapkit.foundation.engines.pypcapfile.PyPCAPFile`
+     - no PCAP or PCAP-NG output, since each frame reaches the writer as a plain
+       :obj:`dict`
+     - ``json`` is written instead, with a
+       :class:`~pcapkit.utilities.warnings.FormatWarning`
+   * -
+     - :class:`~pcapkit.foundation.engines.pcapng.PCAPNG`
+     - no PCAP output for a PCAP-NG input, which declares its link type and
+       timestamp resolution per interface
+     - :exc:`~pcapkit.utilities.exceptions.FormatError`
+
+.. _mimic-mode:
+
+Mimic Mode
+----------
+
+Where an engine departs from an RFC that :mod:`pcapkit` honours, :mod:`pcapkit`
+follows the RFC unless :envvar:`PCAPKIT_MIMIC`
+(:data:`~pcapkit.utilities.config.MIMIC`) names that engine: ``wireshark``,
+``dpkt`` or ``scapy``. Set, each site on the pages below follows the named
+engine's behaviour, as its row for that value says, on read and on build, on
+every engine that reaches it: a reassembly site on every engine feeding that
+reassembly, a dissector site wherever :mod:`pcapkit`'s own dissector parses or
+builds. The owner ruled on :issue:`3214` that one switch covers every site where
+Wireshark departs from such an RFC (:issue:`3224`), on :issue:`3230` that one
+variable names the engine, so two engines never claim one site, and on
+:issue:`3234` that it mimics that engine in full. Wireshark's files are named
+within its :file:`epan/` or :file:`wiretap/` tree, `DPKT`_'s and `Scapy`_'s
+within their packages. The ``scapy`` rows follow Scapy 2.8.0, the release CI
+installs (:issue:`3404`). The rules the switch follows, and how a site refuses
+under its RFC, are on :ref:`rfc-conformance`.
+
+Each page below lists its sites in a Site, Value and Behaviour table, with a row
+for each value, unset first:
+
+.. list-table::
+   :header-rows: 1
+   :widths: 20 80
+
+   * - Kind
+     - Pages
+   * - Reassembly
+     - :ref:`IP datagrams <mimic-mode-reassembly-ip>`
+   * - Internet
+     - :ref:`ESP <mimic-mode-esp>`, :ref:`HIP <mimic-mode-hip>`,
+       :ref:`ICMPv6 <mimic-mode-icmpv6>`, :ref:`IGMPv3 <mimic-mode-igmpv3>`,
+       :ref:`IPv4 <mimic-mode-ipv4>`,
+       :ref:`IPv6 <mimic-mode-ipv6>`,
+       :ref:`IPv6 options (HOPOPT and IPv6-Opts) <mimic-mode-ipv6-option>`,
+       :ref:`IPv6-Route <mimic-mode-ipv6-route>`, :ref:`MH <mimic-mode-mh>`
+   * - Transport
+     - :ref:`DCCP <mimic-mode-dccp>`, :ref:`SCTP <mimic-mode-sctp>`,
+       :ref:`TCP <mimic-mode-tcp>`
+   * - Application
+     - :ref:`DHCP <mimic-mode-dhcp>`, :ref:`DNS <mimic-mode-dns>`,
+       :ref:`DTLS <mimic-mode-dtls>`, :ref:`HTTP/1 <mimic-mode-httpv1>`,
+       :ref:`HTTP/2 <mimic-mode-httpv2>`, :ref:`POP3 <mimic-mode-pop3>`,
+       :ref:`SSL (TLS and DTLS) <mimic-mode-ssl>`
+   * - Misc
+     - :ref:`PCAP-NG <mimic-mode-pcapng>`
+   * - Toolkit
+     - :ref:`PCAP tools (SCTP reassembly) <mimic-mode-toolkit-pcap>`
+
+Whatever the value, IPv4 reassembly reports no whole datagram (:issue:`2961`), and
+TCP flow tracing opens a new flow on a SYN that reuses a flow's endpoints, as
+Wireshark does (:issue:`2962`).
 
 Availability
 ------------

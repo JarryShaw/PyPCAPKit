@@ -7,8 +7,8 @@
 <meta property="og:type" content="website" />
 <meta property="og:url" content="https://jarryshaw.github.io/PyPCAPKit/pcapkit/protocols/misc/pcapng.html" />
 <meta property="og:site_name" content="PyPCAPKit" />
-<meta property="og:description" content="pcapkit.protocols.misc.pcapng.protocol contains PCAPNG, which implements an extractor for PCAP-NG file format*, and the PacketDirection, PacketReception and WireGuardKeyLabel enumerations. Auxiliar..." />
-<meta name="description" content="pcapkit.protocols.misc.pcapng.protocol contains PCAPNG, which implements an extractor for PCAP-NG file format*, and the PacketDirection, PacketReception and WireGuardKeyLabel enumerations. Auxiliar..." />
+<meta property="og:description" content="pcapkit.protocols.misc.pcapng.protocol contains PCAPNG, which implements an extractor for PCAP-NG file format*, and the PacketDirection, PacketReception and WireGuardKeyLabel enumerations. A value ..." />
+<meta name="description" content="pcapkit.protocols.misc.pcapng.protocol contains PCAPNG, which implements an extractor for PCAP-NG file format*, and the PacketDirection, PacketReception and WireGuardKeyLabel enumerations. A value ..." />
 <link rel="index" title="Index" href="../../../genindex.html"><link rel="search" title="Search" href="../../../search.html"><link rel="next" title="Raw Packet Data" href="raw.html"><link rel="prev" title="PCAP File Headers" href="pcap.html">
         <link rel="canonical" href="https://jarryshaw.github.io/PyPCAPKit/pcapkit/protocols/misc/pcapng.html">
 
@@ -202,11 +202,11 @@
   <span class="sidebar-brand-text">PyPCAPKit</span>
   
 </a><nav class="sidebar-versions" aria-label="Documentation versions">
-  <p>Version <strong>1.9.1.post1 (stable)</strong></p>
+  <p>Version <strong>1.10.0 (stable)</strong></p>
   <ul>
     <li><span aria-current="page">stable</span></li>
     <li><a href="https://pypcapkit.jarryshaw.me/en/latest/pcapkit/protocols/misc/pcapng.html">latest (develop)</a></li>
-    <li><a href="https://pypcapkit.jarryshaw.me/en/v1.9.1.post1/pcapkit/protocols/misc/pcapng.html">v1.9.1.post1</a></li>
+    <li><a href="https://pypcapkit.jarryshaw.me/en/v1.10.0/pcapkit/protocols/misc/pcapng.html">v1.10.0</a></li>
     <li><a href="../../../changelog.html">all releases</a></li>
   </ul>
   <p class="sidebar-versions-note">latest and each release are on Read the Docs</p>
@@ -258,6 +258,8 @@
 <li class="toctree-l3 has-children"><a class="reference internal" href="../../foundation/traceflow/index.html">Flow Tracing</a><input aria-label="Toggle navigation of Flow Tracing" class="toctree-checkbox" id="toctree-checkbox-8" name="toctree-checkbox-8" role="switch" type="checkbox"/><label for="toctree-checkbox-8"><span class="icon"><svg><use href="#svg-arrow-right"></use></svg></span></label><ul>
 <li class="toctree-l4"><a class="reference internal" href="../../foundation/traceflow/traceflow.html">Flow Tracing Base Class</a></li>
 <li class="toctree-l4"><a class="reference internal" href="../../foundation/traceflow/tcp.html">Follow TCP Stream</a></li>
+<li class="toctree-l4"><a class="reference internal" href="../../foundation/traceflow/udp.html">Follow UDP Streams</a></li>
+<li class="toctree-l4"><a class="reference internal" href="../../foundation/traceflow/ip.html">Follow IP Conversations</a></li>
 </ul>
 </li>
 <li class="toctree-l3"><a class="reference internal" href="../../foundation/registry.html">Registry Management</a></li>
@@ -326,6 +328,9 @@
 </li>
 <li class="toctree-l3 has-children"><a class="reference internal" href="../application/index.html">Application Layer</a><input aria-label="Toggle navigation of Application Layer" class="toctree-checkbox" id="toctree-checkbox-13" name="toctree-checkbox-13" role="switch" type="checkbox"/><label for="toctree-checkbox-13"><span class="icon"><svg><use href="#svg-arrow-right"></use></svg></span></label><ul>
 <li class="toctree-l4"><a class="reference internal" href="../application/application.html">Application Layer Base Protocol</a></li>
+<li class="toctree-l4"><a class="reference internal" href="../application/dhcp.html">DHCP - Dynamic Host Configuration Protocol</a></li>
+<li class="toctree-l4"><a class="reference internal" href="../application/bootp.html">BOOTP - Bootstrap Protocol</a></li>
+<li class="toctree-l4"><a class="reference internal" href="../application/dhcpv4.html">DHCPv4 - Dynamic Host Configuration Protocol</a></li>
 <li class="toctree-l4"><a class="reference internal" href="../application/dns.html">DNS - Domain Name System</a></li>
 <li class="toctree-l4"><a class="reference internal" href="../application/http.html">HTTP - Hypertext Transfer Protocol</a></li>
 <li class="toctree-l4"><a class="reference internal" href="../application/httpv1.html">HTTP/1.* - Hypertext Transfer Protocol</a></li>
@@ -337,8 +342,10 @@
 <li class="toctree-l4"><a class="reference internal" href="../application/ospfv1.html">OSPFv1 - Open Shortest Path First Version 1</a></li>
 <li class="toctree-l4"><a class="reference internal" href="../application/ospfv2.html">OSPFv2 - Open Shortest Path First Version 2</a></li>
 <li class="toctree-l4"><a class="reference internal" href="../application/ospfv3.html">OSPFv3 - Open Shortest Path First Version 3</a></li>
+<li class="toctree-l4"><a class="reference internal" href="../application/pop3.html">POP3 - Post Office Protocol - Version 3</a></li>
 <li class="toctree-l4"><a class="reference internal" href="../application/rarp.html">RARP - Reverse Address Resolution Protocol</a></li>
 <li class="toctree-l4"><a class="reference internal" href="../application/drarp.html">DRARP - Dynamic Reverse Address Resolution Protocol</a></li>
+<li class="toctree-l4"><a class="reference internal" href="../application/smtp.html">SMTP - Simple Mail Transfer Protocol</a></li>
 <li class="toctree-l4"><a class="reference internal" href="../application/ssl.html">SSL - Secure Sockets Layer</a></li>
 <li class="toctree-l4"><a class="reference internal" href="../application/sslv2.html">SSLv2 - Secure Sockets Layer Version 2</a></li>
 <li class="toctree-l4"><a class="reference internal" href="../application/tls.html">TLS/SSL - Transport Layer Security</a></li>
@@ -368,7 +375,9 @@
 <li class="toctree-l3"><a class="reference internal" href="../../utilities/chardet.html">Character Set Detection</a></li>
 <li class="toctree-l3"><a class="reference internal" href="../../utilities/datetime.html">Timestamp Conversion</a></li>
 <li class="toctree-l3"><a class="reference internal" href="../../utilities/seqnum.html">Sequence Number Arithmetic</a></li>
+<li class="toctree-l3"><a class="reference internal" href="../../utilities/lines.html">Text Protocol Lines</a></li>
 <li class="toctree-l3"><a class="reference internal" href="../../utilities/pickle.html">Pickle Reductions</a></li>
+<li class="toctree-l3"><a class="reference internal" href="../../utilities/conformance.html">Format and Value Rules</a></li>
 <li class="toctree-l3"><a class="reference internal" href="../../utilities/contextvars.html">Shared Context Variables</a></li>
 <li class="toctree-l3"><a class="reference internal" href="../../utilities/importlib.html">Lazy Imports</a></li>
 <li class="toctree-l3"><a class="reference internal" href="../../utilities/inspect.html">Abstract Classes</a></li>
@@ -408,7 +417,9 @@
 <li class="toctree-l3"><a class="reference internal" href="../../corekit/registry.html">Registry Helpers</a></li>
 <li class="toctree-l3 has-children"><a class="reference internal" href="../../corekit/schema/index.html">Schema Helpers</a><input aria-label="Toggle navigation of Schema Helpers" class="toctree-checkbox" id="toctree-checkbox-20" name="toctree-checkbox-20" role="switch" type="checkbox"/><label for="toctree-checkbox-20"><span class="icon"><svg><use href="#svg-arrow-right"></use></svg></span></label><ul>
 <li class="toctree-l4"><a class="reference internal" href="../../corekit/schema/byteorder.html">Byte-Order Helpers</a></li>
+<li class="toctree-l4"><a class="reference internal" href="../../corekit/schema/declared_length.html">Options Read by Their Length</a></li>
 <li class="toctree-l4"><a class="reference internal" href="../../corekit/schema/domain_name.html">Domain Name Codec</a></li>
+<li class="toctree-l4"><a class="reference internal" href="../../corekit/schema/entries.html">Whole List Entries</a></li>
 <li class="toctree-l4"><a class="reference internal" href="../../corekit/schema/ext_len.html">Extension-Header Length</a></li>
 <li class="toctree-l4"><a class="reference internal" href="../../corekit/schema/ipaddress.html">IP Address Conversion</a></li>
 <li class="toctree-l4"><a class="reference internal" href="../../corekit/schema/jumbogram.html">Jumbo Payload Lookup</a></li>
@@ -455,12 +466,15 @@
 <li class="toctree-l3"><a class="reference internal" href="../../const/dccp.html"><code class="xref py py-class docutils literal notranslate"><span class="pre">DCCP</span></code> Constant Enumerations</a></li>
 <li class="toctree-l3"><a class="reference internal" href="../../const/sctp.html"><code class="xref py py-class docutils literal notranslate"><span class="pre">SCTP</span></code> Constant Enumerations</a></li>
 <li class="toctree-l3"><a class="reference internal" href="../../const/tcp.html"><code class="xref py py-class docutils literal notranslate"><span class="pre">TCP</span></code> Constant Enumerations</a></li>
+<li class="toctree-l3"><a class="reference internal" href="../../const/dhcp.html"><code class="xref py py-class docutils literal notranslate"><span class="pre">DHCP</span></code> Constant Enumerations</a></li>
 <li class="toctree-l3"><a class="reference internal" href="../../const/dns.html"><code class="xref py py-class docutils literal notranslate"><span class="pre">DNS</span></code> Constant Enumerations</a></li>
 <li class="toctree-l3"><a class="reference internal" href="../../const/ftp.html"><code class="xref py py-class docutils literal notranslate"><span class="pre">FTP</span></code> Constant Enumerations</a></li>
 <li class="toctree-l3"><a class="reference internal" href="../../const/http.html"><code class="xref py py-class docutils literal notranslate"><span class="pre">HTTP</span></code> Constant Enumerations</a></li>
 <li class="toctree-l3"><a class="reference internal" href="../../const/ngap.html"><code class="xref py py-class docutils literal notranslate"><span class="pre">NGAP</span></code> Constant Enumerations</a></li>
 <li class="toctree-l3"><a class="reference internal" href="../../const/ospf.html"><code class="xref py py-class docutils literal notranslate"><span class="pre">OSPF</span></code> Constant Enumerations</a></li>
 <li class="toctree-l3"><a class="reference internal" href="../../const/ospfv1.html"><code class="xref py py-class docutils literal notranslate"><span class="pre">OSPFv1</span></code> Constant Enumerations</a></li>
+<li class="toctree-l3"><a class="reference internal" href="../../const/pop3.html"><code class="xref py py-class docutils literal notranslate"><span class="pre">POP3</span></code> Constant Enumerations</a></li>
+<li class="toctree-l3"><a class="reference internal" href="../../const/smtp.html"><code class="xref py py-class docutils literal notranslate"><span class="pre">SMTP</span></code> Constant Enumerations</a></li>
 <li class="toctree-l3"><a class="reference internal" href="../../const/sslv2.html"><code class="xref py py-class docutils literal notranslate"><span class="pre">SSLv2</span></code> Constant Enumerations</a></li>
 <li class="toctree-l3"><a class="reference internal" href="../../const/stp.html"><code class="xref py py-class docutils literal notranslate"><span class="pre">STP</span></code> Constant Enumerations</a></li>
 <li class="toctree-l3"><a class="reference internal" href="../../const/tls.html"><code class="xref py py-class docutils literal notranslate"><span class="pre">SSL</span></code> Constant Enumerations</a></li>
@@ -491,12 +505,15 @@
 <li class="toctree-l3"><a class="reference internal" href="../../vendor/dccp.html"><code class="xref py py-class docutils literal notranslate"><span class="pre">DCCP</span></code> Vendor Crawlers</a></li>
 <li class="toctree-l3"><a class="reference internal" href="../../vendor/sctp.html"><code class="xref py py-class docutils literal notranslate"><span class="pre">SCTP</span></code> Vendor Crawlers</a></li>
 <li class="toctree-l3"><a class="reference internal" href="../../vendor/tcp.html"><code class="xref py py-class docutils literal notranslate"><span class="pre">TCP</span></code> Vendor Crawlers</a></li>
+<li class="toctree-l3"><a class="reference internal" href="../../vendor/dhcp.html"><code class="xref py py-class docutils literal notranslate"><span class="pre">DHCP</span></code> Vendor Crawlers</a></li>
 <li class="toctree-l3"><a class="reference internal" href="../../vendor/dns.html"><code class="xref py py-class docutils literal notranslate"><span class="pre">DNS</span></code> Vendor Crawlers</a></li>
 <li class="toctree-l3"><a class="reference internal" href="../../vendor/ftp.html"><code class="xref py py-class docutils literal notranslate"><span class="pre">FTP</span></code> Vendor Crawlers</a></li>
 <li class="toctree-l3"><a class="reference internal" href="../../vendor/http.html"><code class="xref py py-class docutils literal notranslate"><span class="pre">HTTP</span></code> Vendor Crawler</a></li>
 <li class="toctree-l3"><a class="reference internal" href="../../vendor/ngap.html"><code class="xref py py-class docutils literal notranslate"><span class="pre">NGAP</span></code> Vendor Crawlers</a></li>
 <li class="toctree-l3"><a class="reference internal" href="../../vendor/ospf.html"><code class="xref py py-class docutils literal notranslate"><span class="pre">OSPF</span></code> Vendor Crawlers</a></li>
 <li class="toctree-l3"><a class="reference internal" href="../../vendor/ospfv1.html"><code class="xref py py-class docutils literal notranslate"><span class="pre">OSPFv1</span></code> Vendor Crawlers</a></li>
+<li class="toctree-l3"><a class="reference internal" href="../../vendor/pop3.html"><code class="xref py py-class docutils literal notranslate"><span class="pre">POP3</span></code> Vendor Crawlers</a></li>
+<li class="toctree-l3"><a class="reference internal" href="../../vendor/smtp.html"><code class="xref py py-class docutils literal notranslate"><span class="pre">SMTP</span></code> Vendor Crawlers</a></li>
 <li class="toctree-l3"><a class="reference internal" href="../../vendor/sslv2.html"><code class="xref py py-class docutils literal notranslate"><span class="pre">SSLv2</span></code> Vendor Crawlers</a></li>
 <li class="toctree-l3"><a class="reference internal" href="../../vendor/stp.html"><code class="xref py py-class docutils literal notranslate"><span class="pre">STP</span></code> Vendor Crawlers</a></li>
 <li class="toctree-l3"><a class="reference internal" href="../../vendor/tls.html"><code class="xref py py-class docutils literal notranslate"><span class="pre">SSL</span></code> Vendor Crawlers</a></li>
@@ -513,6 +530,7 @@
 <li class="toctree-l1"><a class="reference internal" href="../../../demo.html">How to …</a></li>
 <li class="toctree-l1"><a class="reference internal" href="../../../glossary.html">Glossary</a></li>
 <li class="toctree-l1 has-children"><a class="reference internal" href="../../../changelog.html">Changelog</a><input aria-label="Toggle navigation of Changelog" class="toctree-checkbox" id="toctree-checkbox-25" name="toctree-checkbox-25" role="switch" type="checkbox"/><label for="toctree-checkbox-25"><span class="icon"><svg><use href="#svg-arrow-right"></use></svg></span></label><ul>
+<li class="toctree-l2"><a class="reference internal" href="../../../changelog/1.10.0.html">1.10.0 – 2026-12-11</a></li>
 <li class="toctree-l2"><a class="reference internal" href="../../../changelog/1.9.1.html">1.9.1 – 2026-11-28</a></li>
 <li class="toctree-l2"><a class="reference internal" href="../../../changelog/1.9.0.html">1.9.0 – 2026-11-28</a></li>
 <li class="toctree-l2"><a class="reference internal" href="../../../changelog/1.8.1.html">1.8.1 – 2026-11-27</a></li>
@@ -580,6 +598,7 @@
 <li class="toctree-l2"><a class="reference internal" href="../../../contributing/conventions/reassembly-integration.html">Reassembly Integration</a></li>
 <li class="toctree-l2"><a class="reference internal" href="../../../contributing/conventions/const-vendor-pairing.html">Const-Vendor Pairing</a></li>
 <li class="toctree-l2"><a class="reference internal" href="../../../contributing/conventions/public-signatures.html">Public Signatures</a></li>
+<li class="toctree-l2"><a class="reference internal" href="../../../contributing/conventions/rfc-conformance.html">RFC Conformance</a></li>
 </ul>
 </li>
 <li class="toctree-l1"><a class="reference internal" href="../../../contributing/releasing.html">Release Process</a></li>
@@ -647,6 +666,29 @@ which implements an extractor for PCAP-NG file format <a class="footnote-referen
 <a class="reference internal" href="#pcapkit.protocols.misc.pcapng.protocol.PacketDirection" title="pcapkit.protocols.misc.pcapng.protocol.PacketDirection"><code class="xref py py-class docutils literal notranslate"><span class="pre">PacketDirection</span></code></a>,
 <a class="reference internal" href="#pcapkit.protocols.misc.pcapng.protocol.PacketReception" title="pcapkit.protocols.misc.pcapng.protocol.PacketReception"><code class="xref py py-class docutils literal notranslate"><span class="pre">PacketReception</span></code></a> and
 <a class="reference internal" href="#pcapkit.protocols.misc.pcapng.protocol.WireGuardKeyLabel" title="pcapkit.protocols.misc.pcapng.protocol.WireGuardKeyLabel"><code class="xref py py-class docutils literal notranslate"><span class="pre">WireGuardKeyLabel</span></code></a> enumerations.</p>
+<p>A value that breaks a format rule of <a class="reference external" href="https://www.ietf.org/archive/id/draft-ietf-opsawg-pcapng-06.html">draft-ietf-opsawg-pcapng-06</a> is warned of
+and read on, and refused on a fresh construction, as <a class="reference internal" href="../../../contributing/conventions/rfc-conformance.html#rfc-conformance"><span class="std std-ref">RFC Conformance</span></a> has it
+(<a class="extlink-issue reference external" href="https://github.com/JarryShaw/PyPCAPKit/issues/3266">#3266</a>): a once-only option repeated in a block (section 3.5), a Block
+Total Length off a multiple of 4 (section 3.1), alignment padding that is not all
+zeros (section 3.6.2), <code class="docutils literal notranslate"><span class="pre">epb_flags</span></code> or <code class="docutils literal notranslate"><span class="pre">pack_flags</span></code> reserved bits 12 to 15 set
+(section 4.3.1), and NRB name resolution data holding no name or not ending in a
+zero terminator (section 4.5). A rebuild keeps such a value.
+<a class="reference internal" href="#mimic-mode-pcapng"><span class="std std-ref">Mimic Mode</span></a> lists what each engine does with them.</p>
+<p>A Section Header Block whose Major Version is not 1 names a layout of its section
+that <a class="reference internal" href="../../index.html#module-pcapkit" title="pcapkit"><code class="xref py py-mod docutils literal notranslate"><span class="pre">pcapkit</span></code></a> does not know (section 4.1), so it is refused on a parse and on
+a construction, under every <span class="target" id="index-0"></span><a class="reference internal" href="../../utilities/config.html#envvar-PCAPKIT_MIMIC"><code class="xref std std-envvar docutils literal notranslate"><span class="pre">PCAPKIT_MIMIC</span></code></a> value. A later section is
+refused too when <a class="reference internal" href="../../index.html#module-pcapkit" title="pcapkit"><code class="xref py py-mod docutils literal notranslate"><span class="pre">pcapkit</span></code></a> mimics dpkt or Scapy, though dpkt skips its header
+and reads on in the first section’s byte order, and Scapy only warns and ends the
+read. The version is a structural discriminator, so its failure stays a
+<a class="reference internal" href="../../utilities/exceptions.html#pcapkit.utilities.exceptions.ProtocolError" title="pcapkit.utilities.exceptions.ProtocolError"><code class="xref py py-exc docutils literal notranslate"><span class="pre">ProtocolError</span></code></a> (<a class="extlink-issue reference external" href="https://github.com/JarryShaw/PyPCAPKit/issues/3234">#3234</a>): following dpkt
+would read a later section of the other byte order as wrong data, and following
+Scapy would end the read early with only a warning. Ruled in review of <a class="extlink-pr reference external" href="https://github.com/JarryShaw/PyPCAPKit/pull/3298">#3298</a>
+(<a class="extlink-issue reference external" href="https://github.com/JarryShaw/PyPCAPKit/issues/3283">#3283</a>).</p>
+<p>A writer writes no Minor Version but 0, and a reader treats 2 as 0 (section 4.1),
+so a parse reads 2 silently and warns of any other, and a fresh construction refuses
+any but 0. The draft defines no other minor version, so its section reads as version
+1.0. When <a class="reference internal" href="../../index.html#module-pcapkit" title="pcapkit"><code class="xref py py-mod docutils literal notranslate"><span class="pre">pcapkit</span></code></a> mimics Wireshark, a section whose Minor Version is neither
+0 nor 2 is refused, as Wireshark refuses it, and 2 is built (<a class="extlink-issue reference external" href="https://github.com/JarryShaw/PyPCAPKit/issues/3302">#3302</a>).</p>
 <div class="versionchanged">
 <p><span class="versionmodified changed">Changed in version 1.5.0: </span>A block rebuilds as it was parsed, byte for byte: its lengths, padding,
 byte order, flag bits and repeated options are kept, and so is a block
@@ -1494,7 +1536,30 @@ what a reader of the file would do with them (<a class="extlink-issue reference 
 <dt class="field-odd">Returns<span class="colon">:</span></dt>
 <dd class="field-odd"><p>Parsed packet data.</p>
 </dd>
+<dt class="field-even">Raises<span class="colon">:</span></dt>
+<dd class="field-even"><p><a class="reference internal" href="../../utilities/exceptions.html#pcapkit.utilities.exceptions.ProtocolError" title="pcapkit.utilities.exceptions.ProtocolError"><strong>ProtocolError</strong></a> – If the Block Total Length is below the 12 octets of
+    any block; if a Section Header Block’s Major Version is not 1
+    (see <a class="reference internal" href="#pcapkit.protocols.misc.pcapng.protocol.PCAPNG._check_major_version" title="pcapkit.protocols.misc.pcapng.protocol.PCAPNG._check_major_version"><code class="xref py py-meth docutils literal notranslate"><span class="pre">_check_major_version()</span></code></a>), or its Minor Version is one
+    <a class="reference internal" href="#pcapkit.protocols.misc.pcapng.protocol.PCAPNG._check_minor_version" title="pcapkit.protocols.misc.pcapng.protocol.PCAPNG._check_minor_version"><code class="xref py py-meth docutils literal notranslate"><span class="pre">_check_minor_version()</span></code></a> refuses; or, on a construction, if
+    the length is not a multiple of 4, as draft-ietf-opsawg-pcapng-06
+    section 3.1 requires, through
+    <a class="reference internal" href="../../utilities/conformance.html#pcapkit.utilities.conformance.nonconforming" title="pcapkit.utilities.conformance.nonconforming"><code class="xref py py-func docutils literal notranslate"><span class="pre">nonconforming()</span></code></a>.</p>
+</dd>
+<dt class="field-odd">Warns<span class="colon">:</span></dt>
+<dd class="field-odd"><p><a class="reference internal" href="../../utilities/warnings.html#pcapkit.utilities.warnings.ProtocolWarning" title="pcapkit.utilities.warnings.ProtocolWarning"><code class="xref py py-exc docutils literal notranslate"><span class="pre">ProtocolWarning</span></code></a> – If, on a parse or a rebuild, the Block Total Length
+is not a multiple of 4. The block is read as long as it says,
+and kept as <code class="docutils literal notranslate"><span class="pre">__unaligned_raw__</span></code>, which a rebuild parses again;
+<a class="reference internal" href="#mimic-mode-pcapng"><span class="std std-ref">Mimic Mode</span></a> lists how far each engine reads it. Also if a
+Section Header Block’s Minor Version is one
+<a class="reference internal" href="#pcapkit.protocols.misc.pcapng.protocol.PCAPNG._check_minor_version" title="pcapkit.protocols.misc.pcapng.protocol.PCAPNG._check_minor_version"><code class="xref py py-meth docutils literal notranslate"><span class="pre">_check_minor_version()</span></code></a> warns of.</p>
+</dd>
 </dl>
+<div class="versionchanged">
+<p><span class="versionmodified changed">Changed in version 1.10.0: </span>A Block Total Length off a multiple of 4 is refused on a construction
+alone, and warned of on a parse (<a class="extlink-issue reference external" href="https://github.com/JarryShaw/PyPCAPKit/issues/3266">#3266</a>). A Section Header
+Block whose Major Version is not 1 is refused (<a class="extlink-issue reference external" href="https://github.com/JarryShaw/PyPCAPKit/issues/3283">#3283</a>), and
+one whose Minor Version is not 0 is checked (<a class="extlink-issue reference external" href="https://github.com/JarryShaw/PyPCAPKit/issues/3302">#3302</a>).</p>
+</div>
 </dd></dl>
 
 <dl class="py method">
@@ -1723,6 +1788,61 @@ in which its Block Total Length reads as 12 (see
 </p>
 </dd>
 </dl>
+</dd></dl>
+
+<dl class="py method">
+<dt class="sig sig-object py" id="pcapkit.protocols.misc.pcapng.protocol.PCAPNG._check_major_version">
+<span class="sig-name descname"><span class="pre">_check_major_version</span></span><span class="sig-paren">(</span><em class="sig-param"><span class="n"><span class="pre">major</span></span></em><span class="sig-paren">)</span><a class="reference internal" href="../../../_modules/pcapkit/protocols/misc/pcapng/protocol.html#PCAPNG._check_major_version"><span class="viewcode-link"><span class="pre">[source]</span></span></a><a class="headerlink" href="#pcapkit.protocols.misc.pcapng.protocol.PCAPNG._check_major_version" title="Link to this definition">¶</a></dt>
+<dd><p>Refuse a Section Header Block whose Major Version is not 1.</p>
+<dl class="field-list simple">
+<dt class="field-odd">Parameters<span class="colon">:</span></dt>
+<dd class="field-odd"><p><strong>major</strong> (<span class="sphinx_autodoc_typehints-type"><a class="reference external" href="https://docs.python.org/3/builtins/functions.html#int" title="(in Python v3.15)"><code class="xref py py-class docutils literal notranslate"><span class="pre">int</span></code></a></span>) – The block’s Major Version.</p>
+</dd>
+<dt class="field-even">Raises<span class="colon">:</span></dt>
+<dd class="field-even"><p><a class="reference internal" href="../../utilities/exceptions.html#pcapkit.utilities.exceptions.ProtocolError" title="pcapkit.utilities.exceptions.ProtocolError"><strong>ProtocolError</strong></a> – If <code class="docutils literal notranslate"><span class="pre">major</span></code> is not the <a class="reference external" href="https://docs.python.org/3/builtins/functions.html#int" title="(in Python v3.15)"><code class="xref py py-obj docutils literal notranslate"><span class="pre">int</span></code></a> 1, on a parse, a
+    rebuild and a construction alike, whatever
+    <a class="reference internal" href="../../utilities/config.html#pcapkit.utilities.config.MIMIC" title="pcapkit.utilities.config.MIMIC"><code class="xref py py-data docutils literal notranslate"><span class="pre">MIMIC</span></code></a> names.</p>
+</dd>
+</dl>
+<p>The current version of the format is 1, and another names a layout of
+the section this reader does not know (draft-ietf-opsawg-pcapng-06
+section 4.1), so the refusal is structural (<a class="extlink-issue reference external" href="https://github.com/JarryShaw/PyPCAPKit/issues/3234">#3234</a>). Wireshark
+refuses it too, and dpkt and Scapy in the first section; a later one
+is refused under their values all the same, as <a class="reference internal" href="#mimic-mode-pcapng"><span class="std std-ref">Mimic Mode</span></a> lists.</p>
+<div class="versionadded">
+<p><span class="versionmodified added">Added in version 1.10.0.</span></p>
+</div>
+</dd></dl>
+
+<dl class="py method">
+<dt class="sig sig-object py" id="pcapkit.protocols.misc.pcapng.protocol.PCAPNG._check_minor_version">
+<span class="sig-name descname"><span class="pre">_check_minor_version</span></span><span class="sig-paren">(</span><em class="sig-param"><span class="n"><span class="pre">minor</span></span></em><span class="sig-paren">)</span><a class="reference internal" href="../../../_modules/pcapkit/protocols/misc/pcapng/protocol.html#PCAPNG._check_minor_version"><span class="viewcode-link"><span class="pre">[source]</span></span></a><a class="headerlink" href="#pcapkit.protocols.misc.pcapng.protocol.PCAPNG._check_minor_version" title="Link to this definition">¶</a></dt>
+<dd><p>Report a Section Header Block whose Minor Version is not 0.</p>
+<dl class="field-list simple">
+<dt class="field-odd">Parameters<span class="colon">:</span></dt>
+<dd class="field-odd"><p><strong>minor</strong> (<span class="sphinx_autodoc_typehints-type"><a class="reference external" href="https://docs.python.org/3/builtins/functions.html#int" title="(in Python v3.15)"><code class="xref py py-class docutils literal notranslate"><span class="pre">int</span></code></a></span>) – The block’s Minor Version.</p>
+</dd>
+<dt class="field-even">Raises<span class="colon">:</span></dt>
+<dd class="field-even"><p><a class="reference internal" href="../../utilities/exceptions.html#pcapkit.utilities.exceptions.ProtocolError" title="pcapkit.utilities.exceptions.ProtocolError"><strong>ProtocolError</strong></a> – On a construction, if <code class="docutils literal notranslate"><span class="pre">minor</span></code> is not 0 and the
+    engine <a class="reference internal" href="../../index.html#module-pcapkit" title="pcapkit"><code class="xref py py-mod docutils literal notranslate"><span class="pre">pcapkit</span></code></a> mimics does not read it, through
+    <a class="reference internal" href="../../utilities/conformance.html#pcapkit.utilities.conformance.nonconforming" title="pcapkit.utilities.conformance.nonconforming"><code class="xref py py-func docutils literal notranslate"><span class="pre">nonconforming()</span></code></a>; and,
+    mimicking Wireshark, on a parse too, if it is neither 0 nor 2.</p>
+</dd>
+<dt class="field-odd">Warns<span class="colon">:</span></dt>
+<dd class="field-odd"><p><a class="reference internal" href="../../utilities/warnings.html#pcapkit.utilities.warnings.ProtocolWarning" title="pcapkit.utilities.warnings.ProtocolWarning"><code class="xref py py-exc docutils literal notranslate"><span class="pre">ProtocolWarning</span></code></a> – On a rebuild, and on a parse it does not refuse, if
+<code class="docutils literal notranslate"><span class="pre">minor</span></code> is neither 0 nor 2, unless <a class="reference internal" href="../../index.html#module-pcapkit" title="pcapkit"><code class="xref py py-mod docutils literal notranslate"><span class="pre">pcapkit</span></code></a> mimics dpkt
+or Scapy.</p>
+</dd>
+</dl>
+<p>A writer MUST NOT write a Minor Version other than 0, and a reader MUST
+treat 2 as 0 (draft-ietf-opsawg-pcapng-06 section 4.1), so 2 is read
+silently, and built only where the engine mimicked reads it. The draft
+defines no other minor version, so the section reads as version 1.0
+and is read on rather than refused. <a class="reference internal" href="#mimic-mode-pcapng"><span class="std std-ref">Mimic Mode</span></a> lists what each
+engine does with it.</p>
+<div class="versionadded">
+<p><span class="versionmodified added">Added in version 1.10.0.</span></p>
+</div>
 </dd></dl>
 
 <dl class="py method">
@@ -2273,10 +2393,6 @@ in which its Block Total Length reads as 12 (see
 <dt class="field-odd">Returns<span class="colon">:</span></dt>
 <dd class="field-odd"><p>Parsed option data.</p>
 </dd>
-<dt class="field-even">Raises<span class="colon">:</span></dt>
-<dd class="field-even"><p><a class="reference internal" href="../../utilities/exceptions.html#pcapkit.utilities.exceptions.ProtocolError" title="pcapkit.utilities.exceptions.ProtocolError"><strong>ProtocolError</strong></a> – If the option is shorter than its 4-octet private
-    enterprise number, which Option Length includes.</p>
-</dd>
 </dl>
 </dd></dl>
 
@@ -2617,7 +2733,14 @@ in which its Block Total Length reads as 12 (see
 <dt class="field-odd">Returns<span class="colon">:</span></dt>
 <dd class="field-odd"><p>Parsed option data.</p>
 </dd>
+<dt class="field-even">Warns<span class="colon">:</span></dt>
+<dd class="field-even"><p><a class="reference internal" href="../../utilities/warnings.html#pcapkit.utilities.warnings.ProtocolWarning" title="pcapkit.utilities.warnings.ProtocolWarning"><code class="xref py py-exc docutils literal notranslate"><span class="pre">ProtocolWarning</span></code></a> – On a parse or a rebuild, if its reserved bits 12 to
+15 are not zero, through <a class="reference internal" href="#pcapkit.protocols.misc.pcapng.protocol.PCAPNG._check_flags_reserved" title="pcapkit.protocols.misc.pcapng.protocol.PCAPNG._check_flags_reserved"><code class="xref py py-meth docutils literal notranslate"><span class="pre">_check_flags_reserved()</span></code></a>.</p>
+</dd>
 </dl>
+<div class="versionchanged">
+<p><span class="versionmodified changed">Changed in version 1.10.0: </span>Reserved bits that are not zero are warned of (<a class="extlink-issue reference external" href="https://github.com/JarryShaw/PyPCAPKit/issues/3266">#3266</a>).</p>
+</div>
 </dd></dl>
 
 <dl class="py method">
@@ -2937,7 +3060,14 @@ in which its Block Total Length reads as 12 (see
 <dt class="field-odd">Returns<span class="colon">:</span></dt>
 <dd class="field-odd"><p>Parsed option data.</p>
 </dd>
+<dt class="field-even">Warns<span class="colon">:</span></dt>
+<dd class="field-even"><p><a class="reference internal" href="../../utilities/warnings.html#pcapkit.utilities.warnings.ProtocolWarning" title="pcapkit.utilities.warnings.ProtocolWarning"><code class="xref py py-exc docutils literal notranslate"><span class="pre">ProtocolWarning</span></code></a> – On a parse or a rebuild, if its reserved bits 12 to
+15 are not zero, through <a class="reference internal" href="#pcapkit.protocols.misc.pcapng.protocol.PCAPNG._check_flags_reserved" title="pcapkit.protocols.misc.pcapng.protocol.PCAPNG._check_flags_reserved"><code class="xref py py-meth docutils literal notranslate"><span class="pre">_check_flags_reserved()</span></code></a>.</p>
+</dd>
 </dl>
+<div class="versionchanged">
+<p><span class="versionmodified changed">Changed in version 1.10.0: </span>Reserved bits that are not zero are warned of (<a class="extlink-issue reference external" href="https://github.com/JarryShaw/PyPCAPKit/issues/3266">#3266</a>).</p>
+</div>
 </dd></dl>
 
 <dl class="py method">
@@ -3015,9 +3145,22 @@ in which its Block Total Length reads as 12 (see
 <dd class="field-even"><p><span class="sphinx_autodoc_typehints-type"><a class="reference internal" href="#pcapkit.protocols.misc.pcapng.data.IPv4Record" title="pcapkit.protocols.misc.pcapng.data.IPv4Record"><code class="xref py py-class docutils literal notranslate"><span class="pre">IPv4Record</span></code></a></span></p>
 </dd>
 <dt class="field-odd">Returns<span class="colon">:</span></dt>
-<dd class="field-odd"><p>Parsed name resolution record data.</p>
+<dd class="field-odd"><p>Parsed name resolution record data. Data that does not end in a
+zero terminator is kept as <code class="docutils literal notranslate"><span class="pre">unterminated</span></code>, which
+<a class="reference internal" href="#pcapkit.protocols.misc.pcapng.protocol.PCAPNG._make_record_ipv4" title="pcapkit.protocols.misc.pcapng.protocol.PCAPNG._make_record_ipv4"><code class="xref py py-meth docutils literal notranslate"><span class="pre">_make_record_ipv4()</span></code></a> writes back.</p>
+</dd>
+<dt class="field-even">Raises<span class="colon">:</span></dt>
+<dd class="field-even"><p><a class="reference internal" href="../../utilities/exceptions.html#pcapkit.utilities.exceptions.ProtocolError" title="pcapkit.utilities.exceptions.ProtocolError"><strong>ProtocolError</strong></a> – As <a class="reference internal" href="#pcapkit.protocols.misc.pcapng.protocol.PCAPNG._check_record_names" title="pcapkit.protocols.misc.pcapng.protocol.PCAPNG._check_record_names"><code class="xref py py-meth docutils literal notranslate"><span class="pre">_check_record_names()</span></code></a> does.</p>
+</dd>
+<dt class="field-odd">Warns<span class="colon">:</span></dt>
+<dd class="field-odd"><p><a class="reference internal" href="../../utilities/warnings.html#pcapkit.utilities.warnings.ProtocolWarning" title="pcapkit.utilities.warnings.ProtocolWarning"><code class="xref py py-exc docutils literal notranslate"><span class="pre">ProtocolWarning</span></code></a> – As <a class="reference internal" href="#pcapkit.protocols.misc.pcapng.protocol.PCAPNG._check_record_names" title="pcapkit.protocols.misc.pcapng.protocol.PCAPNG._check_record_names"><code class="xref py py-meth docutils literal notranslate"><span class="pre">_check_record_names()</span></code></a> does.</p>
 </dd>
 </dl>
+<div class="versionchanged">
+<p><span class="versionmodified changed">Changed in version 1.10.0: </span>Data that holds no name or does not end in a zero terminator is read
+on, rather than leaving the record area kept as captured
+(<a class="extlink-issue reference external" href="https://github.com/JarryShaw/PyPCAPKit/issues/3266">#3266</a>).</p>
+</div>
 </dd></dl>
 
 <dl class="py method">
@@ -3035,9 +3178,22 @@ in which its Block Total Length reads as 12 (see
 <dd class="field-even"><p><span class="sphinx_autodoc_typehints-type"><a class="reference internal" href="#pcapkit.protocols.misc.pcapng.data.IPv6Record" title="pcapkit.protocols.misc.pcapng.data.IPv6Record"><code class="xref py py-class docutils literal notranslate"><span class="pre">IPv6Record</span></code></a></span></p>
 </dd>
 <dt class="field-odd">Returns<span class="colon">:</span></dt>
-<dd class="field-odd"><p>Parsed name resolution record data.</p>
+<dd class="field-odd"><p>Parsed name resolution record data. Data that does not end in a
+zero terminator is kept as <code class="docutils literal notranslate"><span class="pre">unterminated</span></code>, which
+<a class="reference internal" href="#pcapkit.protocols.misc.pcapng.protocol.PCAPNG._make_record_ipv6" title="pcapkit.protocols.misc.pcapng.protocol.PCAPNG._make_record_ipv6"><code class="xref py py-meth docutils literal notranslate"><span class="pre">_make_record_ipv6()</span></code></a> writes back.</p>
+</dd>
+<dt class="field-even">Raises<span class="colon">:</span></dt>
+<dd class="field-even"><p><a class="reference internal" href="../../utilities/exceptions.html#pcapkit.utilities.exceptions.ProtocolError" title="pcapkit.utilities.exceptions.ProtocolError"><strong>ProtocolError</strong></a> – As <a class="reference internal" href="#pcapkit.protocols.misc.pcapng.protocol.PCAPNG._check_record_names" title="pcapkit.protocols.misc.pcapng.protocol.PCAPNG._check_record_names"><code class="xref py py-meth docutils literal notranslate"><span class="pre">_check_record_names()</span></code></a> does.</p>
+</dd>
+<dt class="field-odd">Warns<span class="colon">:</span></dt>
+<dd class="field-odd"><p><a class="reference internal" href="../../utilities/warnings.html#pcapkit.utilities.warnings.ProtocolWarning" title="pcapkit.utilities.warnings.ProtocolWarning"><code class="xref py py-exc docutils literal notranslate"><span class="pre">ProtocolWarning</span></code></a> – As <a class="reference internal" href="#pcapkit.protocols.misc.pcapng.protocol.PCAPNG._check_record_names" title="pcapkit.protocols.misc.pcapng.protocol.PCAPNG._check_record_names"><code class="xref py py-meth docutils literal notranslate"><span class="pre">_check_record_names()</span></code></a> does.</p>
 </dd>
 </dl>
+<div class="versionchanged">
+<p><span class="versionmodified changed">Changed in version 1.10.0: </span>Data that holds no name or does not end in a zero terminator is read
+on, rather than leaving the record area kept as captured
+(<a class="extlink-issue reference external" href="https://github.com/JarryShaw/PyPCAPKit/issues/3266">#3266</a>).</p>
+</div>
 </dd></dl>
 
 <dl class="py method">
@@ -3494,9 +3650,10 @@ for “not specified”.</p></li>
 <dd class="field-odd"><p>Constructed block schema.</p>
 </dd>
 <dt class="field-even">Raises<span class="colon">:</span></dt>
-<dd class="field-even"><p><a class="reference internal" href="../../utilities/exceptions.html#pcapkit.utilities.exceptions.ProtocolError" title="pcapkit.utilities.exceptions.ProtocolError"><strong>ProtocolError</strong></a> – If <code class="docutils literal notranslate"><span class="pre">section_length</span></code> is not an <a class="reference external" href="https://docs.python.org/3/builtins/functions.html#int" title="(in Python v3.15)"><code class="xref py py-obj docutils literal notranslate"><span class="pre">int</span></code></a> (a
-    <a class="reference external" href="https://docs.python.org/3/builtins/functions.html#bool" title="(in Python v3.15)"><code class="xref py py-obj docutils literal notranslate"><span class="pre">bool</span></code></a> included), or is outside <code class="docutils literal notranslate"><span class="pre">-2</span> <span class="pre">**</span> <span class="pre">63</span></code> to
-    <code class="docutils literal notranslate"><span class="pre">2</span> <span class="pre">**</span> <span class="pre">64</span> <span class="pre">-</span> <span class="pre">1</span></code>.</p>
+<dd class="field-even"><p><a class="reference internal" href="../../utilities/exceptions.html#pcapkit.utilities.exceptions.ProtocolError" title="pcapkit.utilities.exceptions.ProtocolError"><strong>ProtocolError</strong></a> – If the Major Version is not 1 (see
+    <a class="reference internal" href="#pcapkit.protocols.misc.pcapng.protocol.PCAPNG._check_major_version" title="pcapkit.protocols.misc.pcapng.protocol.PCAPNG._check_major_version"><code class="xref py py-meth docutils literal notranslate"><span class="pre">_check_major_version()</span></code></a>); or if <code class="docutils literal notranslate"><span class="pre">section_length</span></code> is not
+    an <a class="reference external" href="https://docs.python.org/3/builtins/functions.html#int" title="(in Python v3.15)"><code class="xref py py-obj docutils literal notranslate"><span class="pre">int</span></code></a> (a <a class="reference external" href="https://docs.python.org/3/builtins/functions.html#bool" title="(in Python v3.15)"><code class="xref py py-obj docutils literal notranslate"><span class="pre">bool</span></code></a> included), or is outside
+    <code class="docutils literal notranslate"><span class="pre">-2</span> <span class="pre">**</span> <span class="pre">63</span></code> to <code class="docutils literal notranslate"><span class="pre">2</span> <span class="pre">**</span> <span class="pre">64</span> <span class="pre">-</span> <span class="pre">1</span></code>.</p>
 </dd>
 </dl>
 <div class="versionchanged">
@@ -3508,6 +3665,9 @@ non-integer raises
 written masked or failing to pack; <code class="docutils literal notranslate"><span class="pre">-1</span></code> and
 <code class="docutils literal notranslate"><span class="pre">0xFFFFFFFFFFFFFFFF</span></code> still write the same octets
 (<a class="extlink-issue reference external" href="https://github.com/JarryShaw/PyPCAPKit/issues/2614">#2614</a>).</p>
+</div>
+<div class="versionchanged">
+<p><span class="versionmodified changed">Changed in version 1.10.0: </span>A Major Version other than 1 is refused (<a class="extlink-issue reference external" href="https://github.com/JarryShaw/PyPCAPKit/issues/3283">#3283</a>).</p>
 </div>
 </dd></dl>
 
@@ -4470,7 +4630,7 @@ failing to pack (<a class="extlink-issue reference external" href="https://githu
 
 <dl class="py method">
 <dt class="sig sig-object py" id="pcapkit.protocols.misc.pcapng.protocol.PCAPNG._make_record_ipv4">
-<span class="sig-name descname"><span class="pre">_make_record_ipv4</span></span><span class="sig-paren">(</span><em class="sig-param"><span class="n"><span class="pre">type</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">record</span></span><span class="o"><span class="pre">=</span></span><span class="default_value"><span class="pre">None</span></span></em>, <em class="sig-param"><span class="keyword-only-separator o"><abbr title="Keyword-only parameters separator (PEP 3102)"><span class="pre">*</span></abbr></span></em>, <em class="sig-param"><span class="n"><span class="pre">ip</span></span><span class="o"><span class="pre">=</span></span><span class="default_value"><span class="pre">'127.0.0.1'</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">names</span></span><span class="o"><span class="pre">=</span></span><span class="default_value"><span class="pre">None</span></span></em>, <em class="sig-param"><span class="o"><span class="pre">**</span></span><span class="n"><span class="pre">kwargs</span></span></em><span class="sig-paren">)</span><a class="reference internal" href="../../../_modules/pcapkit/protocols/misc/pcapng/protocol.html#PCAPNG._make_record_ipv4"><span class="viewcode-link"><span class="pre">[source]</span></span></a><a class="headerlink" href="#pcapkit.protocols.misc.pcapng.protocol.PCAPNG._make_record_ipv4" title="Link to this definition">¶</a></dt>
+<span class="sig-name descname"><span class="pre">_make_record_ipv4</span></span><span class="sig-paren">(</span><em class="sig-param"><span class="n"><span class="pre">type</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">record</span></span><span class="o"><span class="pre">=</span></span><span class="default_value"><span class="pre">None</span></span></em>, <em class="sig-param"><span class="keyword-only-separator o"><abbr title="Keyword-only parameters separator (PEP 3102)"><span class="pre">*</span></abbr></span></em>, <em class="sig-param"><span class="n"><span class="pre">ip</span></span><span class="o"><span class="pre">=</span></span><span class="default_value"><span class="pre">'127.0.0.1'</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">names</span></span><span class="o"><span class="pre">=</span></span><span class="default_value"><span class="pre">None</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">unterminated</span></span><span class="o"><span class="pre">=</span></span><span class="default_value"><span class="pre">False</span></span></em>, <em class="sig-param"><span class="o"><span class="pre">**</span></span><span class="n"><span class="pre">kwargs</span></span></em><span class="sig-paren">)</span><a class="reference internal" href="../../../_modules/pcapkit/protocols/misc/pcapng/protocol.html#PCAPNG._make_record_ipv4"><span class="viewcode-link"><span class="pre">[source]</span></span></a><a class="headerlink" href="#pcapkit.protocols.misc.pcapng.protocol.PCAPNG._make_record_ipv4" title="Link to this definition">¶</a></dt>
 <dd><p>Make PCAP-NG <code class="docutils literal notranslate"><span class="pre">nrb_record_ipv4</span></code> name resolution record.</p>
 <dl class="field-list simple">
 <dt class="field-odd">Parameters<span class="colon">:</span></dt>
@@ -4479,6 +4639,8 @@ failing to pack (<a class="extlink-issue reference external" href="https://githu
 <li><p><strong>record</strong> (<span class="sphinx_autodoc_typehints-type"><a class="reference internal" href="#pcapkit.protocols.misc.pcapng.data.IPv4Record" title="pcapkit.protocols.misc.pcapng.data.IPv4Record"><code class="xref py py-class docutils literal notranslate"><span class="pre">IPv4Record</span></code></a> | <span class="highlight sphinx_autodoc_typehints-value"><a class="reference external" href="https://docs.python.org/3/builtins/constants.html#None" title="(in Python v3.15)"><code class="xref py py-obj docutils literal notranslate"><span class="kc"><span class="pre">None</span></span></code></a></span></span>) – Record data model.</p></li>
 <li><p><strong>ip</strong> (<span class="sphinx_autodoc_typehints-type"><a class="reference external" href="https://docs.python.org/3/library/ipaddress.html#ipaddress.IPv4Address" title="(in Python v3.15)"><code class="xref py py-class docutils literal notranslate"><span class="pre">IPv4Address</span></code></a> | <a class="reference external" href="https://docs.python.org/3/builtins/stdtypes.html#str" title="(in Python v3.15)"><code class="xref py py-class docutils literal notranslate"><span class="pre">str</span></code></a> | <a class="reference external" href="https://docs.python.org/3/builtins/stdtypes.html#bytes" title="(in Python v3.15)"><code class="xref py py-class docutils literal notranslate"><span class="pre">bytes</span></code></a> | <a class="reference external" href="https://docs.python.org/3/builtins/functions.html#int" title="(in Python v3.15)"><code class="xref py py-class docutils literal notranslate"><span class="pre">int</span></code></a></span>) – IPv4 address.</p></li>
 <li><p><strong>names</strong> (<span class="sphinx_autodoc_typehints-type"><a class="reference external" href="https://docs.python.org/3/builtins/stdtypes.html#list" title="(in Python v3.15)"><code class="xref py py-class docutils literal notranslate"><span class="pre">list</span></code></a>[<a class="reference external" href="https://docs.python.org/3/builtins/stdtypes.html#str" title="(in Python v3.15)"><code class="xref py py-class docutils literal notranslate"><span class="pre">str</span></code></a>] | <span class="highlight sphinx_autodoc_typehints-value"><a class="reference external" href="https://docs.python.org/3/builtins/constants.html#None" title="(in Python v3.15)"><code class="xref py py-obj docutils literal notranslate"><span class="kc"><span class="pre">None</span></span></code></a></span></span>) – Host names.</p></li>
+<li><p><strong>unterminated</strong> (<span class="sphinx_autodoc_typehints-type"><a class="reference external" href="https://docs.python.org/3/builtins/functions.html#bool" title="(in Python v3.15)"><code class="xref py py-class docutils literal notranslate"><span class="pre">bool</span></code></a></span>) – Whether the data lacks a final zero terminator, as
+<a class="reference internal" href="#pcapkit.protocols.misc.pcapng.protocol.PCAPNG._read_record_ipv4" title="pcapkit.protocols.misc.pcapng.protocol.PCAPNG._read_record_ipv4"><code class="xref py py-meth docutils literal notranslate"><span class="pre">_read_record_ipv4()</span></code></a> keeps it of a parsed record.</p></li>
 <li><p><strong>**kwargs</strong> (<span class="sphinx_autodoc_typehints-type"><a class="reference external" href="https://docs.python.org/3/library/typing.html#typing.Any" title="(in Python v3.15)"><code class="xref py py-data docutils literal notranslate"><span class="pre">Any</span></code></a></span>) – Arbitrary keyword arguments.</p></li>
 </ul>
 </dd>
@@ -4489,11 +4651,14 @@ failing to pack (<a class="extlink-issue reference external" href="https://githu
 <dd class="field-odd"><p>Constructed record schema.</p>
 </dd>
 </dl>
+<div class="versionchanged">
+<p><span class="versionmodified changed">Changed in version 1.10.0: </span>Takes <code class="docutils literal notranslate"><span class="pre">unterminated</span></code> (<a class="extlink-issue reference external" href="https://github.com/JarryShaw/PyPCAPKit/issues/3266">#3266</a>).</p>
+</div>
 </dd></dl>
 
 <dl class="py method">
 <dt class="sig sig-object py" id="pcapkit.protocols.misc.pcapng.protocol.PCAPNG._make_record_ipv6">
-<span class="sig-name descname"><span class="pre">_make_record_ipv6</span></span><span class="sig-paren">(</span><em class="sig-param"><span class="n"><span class="pre">type</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">record</span></span><span class="o"><span class="pre">=</span></span><span class="default_value"><span class="pre">None</span></span></em>, <em class="sig-param"><span class="keyword-only-separator o"><abbr title="Keyword-only parameters separator (PEP 3102)"><span class="pre">*</span></abbr></span></em>, <em class="sig-param"><span class="n"><span class="pre">ip</span></span><span class="o"><span class="pre">=</span></span><span class="default_value"><span class="pre">'::1'</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">names</span></span><span class="o"><span class="pre">=</span></span><span class="default_value"><span class="pre">None</span></span></em>, <em class="sig-param"><span class="o"><span class="pre">**</span></span><span class="n"><span class="pre">kwargs</span></span></em><span class="sig-paren">)</span><a class="reference internal" href="../../../_modules/pcapkit/protocols/misc/pcapng/protocol.html#PCAPNG._make_record_ipv6"><span class="viewcode-link"><span class="pre">[source]</span></span></a><a class="headerlink" href="#pcapkit.protocols.misc.pcapng.protocol.PCAPNG._make_record_ipv6" title="Link to this definition">¶</a></dt>
+<span class="sig-name descname"><span class="pre">_make_record_ipv6</span></span><span class="sig-paren">(</span><em class="sig-param"><span class="n"><span class="pre">type</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">record</span></span><span class="o"><span class="pre">=</span></span><span class="default_value"><span class="pre">None</span></span></em>, <em class="sig-param"><span class="keyword-only-separator o"><abbr title="Keyword-only parameters separator (PEP 3102)"><span class="pre">*</span></abbr></span></em>, <em class="sig-param"><span class="n"><span class="pre">ip</span></span><span class="o"><span class="pre">=</span></span><span class="default_value"><span class="pre">'::1'</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">names</span></span><span class="o"><span class="pre">=</span></span><span class="default_value"><span class="pre">None</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">unterminated</span></span><span class="o"><span class="pre">=</span></span><span class="default_value"><span class="pre">False</span></span></em>, <em class="sig-param"><span class="o"><span class="pre">**</span></span><span class="n"><span class="pre">kwargs</span></span></em><span class="sig-paren">)</span><a class="reference internal" href="../../../_modules/pcapkit/protocols/misc/pcapng/protocol.html#PCAPNG._make_record_ipv6"><span class="viewcode-link"><span class="pre">[source]</span></span></a><a class="headerlink" href="#pcapkit.protocols.misc.pcapng.protocol.PCAPNG._make_record_ipv6" title="Link to this definition">¶</a></dt>
 <dd><p>Make PCAP-NG <code class="docutils literal notranslate"><span class="pre">nrb_record_ipv6</span></code> name resolution record.</p>
 <dl class="field-list simple">
 <dt class="field-odd">Parameters<span class="colon">:</span></dt>
@@ -4502,6 +4667,8 @@ failing to pack (<a class="extlink-issue reference external" href="https://githu
 <li><p><strong>record</strong> (<span class="sphinx_autodoc_typehints-type"><a class="reference internal" href="#pcapkit.protocols.misc.pcapng.data.IPv6Record" title="pcapkit.protocols.misc.pcapng.data.IPv6Record"><code class="xref py py-class docutils literal notranslate"><span class="pre">IPv6Record</span></code></a> | <span class="highlight sphinx_autodoc_typehints-value"><a class="reference external" href="https://docs.python.org/3/builtins/constants.html#None" title="(in Python v3.15)"><code class="xref py py-obj docutils literal notranslate"><span class="kc"><span class="pre">None</span></span></code></a></span></span>) – Record data model.</p></li>
 <li><p><strong>ip</strong> (<span class="sphinx_autodoc_typehints-type"><a class="reference external" href="https://docs.python.org/3/library/ipaddress.html#ipaddress.IPv6Address" title="(in Python v3.15)"><code class="xref py py-class docutils literal notranslate"><span class="pre">IPv6Address</span></code></a> | <a class="reference external" href="https://docs.python.org/3/builtins/stdtypes.html#str" title="(in Python v3.15)"><code class="xref py py-class docutils literal notranslate"><span class="pre">str</span></code></a> | <a class="reference external" href="https://docs.python.org/3/builtins/stdtypes.html#bytes" title="(in Python v3.15)"><code class="xref py py-class docutils literal notranslate"><span class="pre">bytes</span></code></a> | <a class="reference external" href="https://docs.python.org/3/builtins/functions.html#int" title="(in Python v3.15)"><code class="xref py py-class docutils literal notranslate"><span class="pre">int</span></code></a></span>) – IPv6 address.</p></li>
 <li><p><strong>names</strong> (<span class="sphinx_autodoc_typehints-type"><a class="reference external" href="https://docs.python.org/3/builtins/stdtypes.html#list" title="(in Python v3.15)"><code class="xref py py-class docutils literal notranslate"><span class="pre">list</span></code></a>[<a class="reference external" href="https://docs.python.org/3/builtins/stdtypes.html#str" title="(in Python v3.15)"><code class="xref py py-class docutils literal notranslate"><span class="pre">str</span></code></a>] | <span class="highlight sphinx_autodoc_typehints-value"><a class="reference external" href="https://docs.python.org/3/builtins/constants.html#None" title="(in Python v3.15)"><code class="xref py py-obj docutils literal notranslate"><span class="kc"><span class="pre">None</span></span></code></a></span></span>) – Host names.</p></li>
+<li><p><strong>unterminated</strong> (<span class="sphinx_autodoc_typehints-type"><a class="reference external" href="https://docs.python.org/3/builtins/functions.html#bool" title="(in Python v3.15)"><code class="xref py py-class docutils literal notranslate"><span class="pre">bool</span></code></a></span>) – Whether the data lacks a final zero terminator, as
+<a class="reference internal" href="#pcapkit.protocols.misc.pcapng.protocol.PCAPNG._read_record_ipv6" title="pcapkit.protocols.misc.pcapng.protocol.PCAPNG._read_record_ipv6"><code class="xref py py-meth docutils literal notranslate"><span class="pre">_read_record_ipv6()</span></code></a> keeps it of a parsed record.</p></li>
 <li><p><strong>**kwargs</strong> (<span class="sphinx_autodoc_typehints-type"><a class="reference external" href="https://docs.python.org/3/library/typing.html#typing.Any" title="(in Python v3.15)"><code class="xref py py-data docutils literal notranslate"><span class="pre">Any</span></code></a></span>) – Arbitrary keyword arguments.</p></li>
 </ul>
 </dd>
@@ -4512,6 +4679,9 @@ failing to pack (<a class="extlink-issue reference external" href="https://githu
 <dd class="field-odd"><p>Constructed record schema.</p>
 </dd>
 </dl>
+<div class="versionchanged">
+<p><span class="versionmodified changed">Changed in version 1.10.0: </span>Takes <code class="docutils literal notranslate"><span class="pre">unterminated</span></code> (<a class="extlink-issue reference external" href="https://github.com/JarryShaw/PyPCAPKit/issues/3266">#3266</a>).</p>
+</div>
 </dd></dl>
 
 <dl class="py method">
@@ -4740,6 +4910,135 @@ could not seek never reaches this method.</p>
 </dd></dl>
 
 <dl class="py method">
+<dt class="sig sig-object py" id="pcapkit.protocols.misc.pcapng.protocol.PCAPNG._read_block_unaligned">
+<span class="sig-name descname"><span class="pre">_read_block_unaligned</span></span><span class="sig-paren">(</span><em class="sig-param"><span class="n"><span class="pre">packet</span></span></em><span class="sig-paren">)</span><a class="reference internal" href="../../../_modules/pcapkit/protocols/misc/pcapng/protocol.html#PCAPNG._read_block_unaligned"><span class="viewcode-link"><span class="pre">[source]</span></span></a><a class="headerlink" href="#pcapkit.protocols.misc.pcapng.protocol.PCAPNG._read_block_unaligned" title="Link to this definition">¶</a></dt>
+<dd><p>Take the octets of a block off 32 bits, padded to the next multiple of 4 for its fields.</p>
+<dl class="field-list simple">
+<dt class="field-odd">Parameters<span class="colon">:</span></dt>
+<dd class="field-odd"><p><strong>packet</strong> (<span class="sphinx_autodoc_typehints-type"><a class="reference external" href="https://docs.python.org/3/builtins/stdtypes.html#dict" title="(in Python v3.15)"><code class="xref py py-class docutils literal notranslate"><span class="pre">dict</span></code></a>[<a class="reference external" href="https://docs.python.org/3/builtins/stdtypes.html#str" title="(in Python v3.15)"><code class="xref py py-class docutils literal notranslate"><span class="pre">str</span></code></a>, <a class="reference external" href="https://docs.python.org/3/library/typing.html#typing.Any" title="(in Python v3.15)"><code class="xref py py-data docutils literal notranslate"><span class="pre">Any</span></code></a>]</span>) – Packet data, whose byte order a block past the section
+header is read in.</p>
+</dd>
+<dt class="field-even">Return type<span class="colon">:</span></dt>
+<dd class="field-even"><p><span class="sphinx_autodoc_typehints-type"><a class="reference external" href="https://docs.python.org/3/builtins/stdtypes.html#tuple" title="(in Python v3.15)"><code class="xref py py-class docutils literal notranslate"><span class="pre">tuple</span></code></a>[<a class="reference external" href="https://docs.python.org/3/builtins/stdtypes.html#bytes" title="(in Python v3.15)"><code class="xref py py-class docutils literal notranslate"><span class="pre">bytes</span></code></a>, <a class="reference external" href="https://docs.python.org/3/builtins/functions.html#int" title="(in Python v3.15)"><code class="xref py py-class docutils literal notranslate"><span class="pre">int</span></code></a>] | <span class="highlight sphinx_autodoc_typehints-value"><a class="reference external" href="https://docs.python.org/3/builtins/constants.html#None" title="(in Python v3.15)"><code class="xref py py-obj docutils literal notranslate"><span class="kc"><span class="pre">None</span></span></code></a></span></span></p>
+</dd>
+<dt class="field-odd">Returns<span class="colon">:</span></dt>
+<dd class="field-odd"><p><p><a class="reference external" href="https://docs.python.org/3/builtins/constants.html#None" title="(in Python v3.15)"><code class="xref py py-data docutils literal notranslate"><span class="pre">None</span></code></a>, unless the next block’s Block Total Length is not a
+multiple of 4; then the octets its fields are read from, padded to
+the next multiple with both copies of the length grown to cover
+them, and the length declared, which <a class="reference internal" href="#pcapkit.protocols.misc.pcapng.protocol.PCAPNG.read" title="pcapkit.protocols.misc.pcapng.protocol.PCAPNG.read"><code class="xref py py-meth docutils literal notranslate"><span class="pre">read()</span></code></a> keeps. The
+padding a block’s fields need is thus read, not the trailing length
+or the next block’s octets, so only the length is reported.</p>
+<p>Wireshark reads the block’s own octets that far, rounding both
+copies up as <code class="docutils literal notranslate"><span class="pre">pcapng_read_block</span></code> and
+<code class="docutils literal notranslate"><span class="pre">pcapng_read_and_check_block_trailer</span></code> do with <code class="docutils literal notranslate"><span class="pre">WS_ROUNDUP_4</span></code>.
+Scapy skips them before a trailing copy it compares with the length
+declared, as <code class="docutils literal notranslate"><span class="pre">RawPcapNgReader._read_block_tail</span></code> does, and dpkt and
+the default read the block as long as it says, so the padding is
+zeros for either. A block the stream ends inside, a block too short
+for its fixed fields where the block ends as it says, and a section
+header of an unknown byte order are <a class="reference external" href="https://docs.python.org/3/builtins/constants.html#None" title="(in Python v3.15)"><code class="xref py py-data docutils literal notranslate"><span class="pre">None</span></code></a> too, left to
+<a class="reference internal" href="#pcapkit.protocols.misc.pcapng.protocol.PCAPNG.read" title="pcapkit.protocols.misc.pcapng.protocol.PCAPNG.read"><code class="xref py py-meth docutils literal notranslate"><span class="pre">read()</span></code></a>.</p>
+</p>
+</dd>
+</dl>
+<div class="versionadded">
+<p><span class="versionmodified added">Added in version 1.10.0.</span></p>
+</div>
+</dd></dl>
+
+<dl class="py method">
+<dt class="sig sig-object py" id="pcapkit.protocols.misc.pcapng.protocol.PCAPNG._check_flags_reserved">
+<span class="sig-name descname"><span class="pre">_check_flags_reserved</span></span><span class="sig-paren">(</span><em class="sig-param"><span class="n"><span class="pre">reserved</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">name</span></span></em><span class="sig-paren">)</span><a class="reference internal" href="../../../_modules/pcapkit/protocols/misc/pcapng/protocol.html#PCAPNG._check_flags_reserved"><span class="viewcode-link"><span class="pre">[source]</span></span></a><a class="headerlink" href="#pcapkit.protocols.misc.pcapng.protocol.PCAPNG._check_flags_reserved" title="Link to this definition">¶</a></dt>
+<dd><p>Report an <code class="docutils literal notranslate"><span class="pre">epb_flags</span></code> or <code class="docutils literal notranslate"><span class="pre">pack_flags</span></code> word whose reserved bits are set.</p>
+<dl class="field-list simple">
+<dt class="field-odd">Parameters<span class="colon">:</span></dt>
+<dd class="field-odd"><ul class="simple">
+<li><p><strong>reserved</strong> (<span class="sphinx_autodoc_typehints-type"><a class="reference external" href="https://docs.python.org/3/builtins/functions.html#int" title="(in Python v3.15)"><code class="xref py py-class docutils literal notranslate"><span class="pre">int</span></code></a></span>) – The word’s <code class="docutils literal notranslate"><span class="pre">reserved</span></code> sub-field, bits 12 to 23, as
+<a class="reference internal" href="#pcapkit.protocols.misc.pcapng.const.PACKET_FLAGS" title="pcapkit.protocols.misc.pcapng.const.PACKET_FLAGS"><code class="xref py py-data docutils literal notranslate"><span class="pre">PACKET_FLAGS</span></code></a> reads it.</p></li>
+<li><p><strong>name</strong> (<span class="sphinx_autodoc_typehints-type"><a class="reference external" href="https://docs.python.org/3/builtins/stdtypes.html#str" title="(in Python v3.15)"><code class="xref py py-class docutils literal notranslate"><span class="pre">str</span></code></a></span>) – The option’s name, for the message.</p></li>
+</ul>
+</dd>
+<dt class="field-even">Raises<span class="colon">:</span></dt>
+<dd class="field-even"><p><a class="reference internal" href="../../utilities/exceptions.html#pcapkit.utilities.exceptions.ProtocolError" title="pcapkit.utilities.exceptions.ProtocolError"><strong>ProtocolError</strong></a> – On a construction, if bits 12 to 15 are not zero,
+    through <a class="reference internal" href="../../utilities/conformance.html#pcapkit.utilities.conformance.nonconforming" title="pcapkit.utilities.conformance.nonconforming"><code class="xref py py-func docutils literal notranslate"><span class="pre">nonconforming()</span></code></a>.</p>
+</dd>
+<dt class="field-odd">Warns<span class="colon">:</span></dt>
+<dd class="field-odd"><p><a class="reference internal" href="../../utilities/warnings.html#pcapkit.utilities.warnings.ProtocolWarning" title="pcapkit.utilities.warnings.ProtocolWarning"><code class="xref py py-exc docutils literal notranslate"><span class="pre">ProtocolWarning</span></code></a> – On a parse or a rebuild, if they are not zero.</p>
+</dd>
+</dl>
+<p>The bits MUST be zero (draft-ietf-opsawg-pcapng-06 section 4.3.1), and
+<code class="docutils literal notranslate"><span class="pre">pack_flags</span></code> is the same word (appendix A); they are the low four bits of
+<code class="docutils literal notranslate"><span class="pre">reserved</span></code>. Wireshark, dpkt and Scapy read them silently, as
+<a class="reference internal" href="#mimic-mode-pcapng"><span class="std std-ref">Mimic Mode</span></a> lists.</p>
+<div class="versionadded">
+<p><span class="versionmodified added">Added in version 1.10.0.</span></p>
+</div>
+</dd></dl>
+
+<dl class="py method">
+<dt class="sig sig-object py" id="pcapkit.protocols.misc.pcapng.protocol.PCAPNG._check_record_names">
+<span class="sig-name descname"><span class="pre">_check_record_names</span></span><span class="sig-paren">(</span><em class="sig-param"><span class="n"><span class="pre">schema</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">record</span></span></em><span class="sig-paren">)</span><a class="reference internal" href="../../../_modules/pcapkit/protocols/misc/pcapng/protocol.html#PCAPNG._check_record_names"><span class="viewcode-link"><span class="pre">[source]</span></span></a><a class="headerlink" href="#pcapkit.protocols.misc.pcapng.protocol.PCAPNG._check_record_names" title="Link to this definition">¶</a></dt>
+<dd><p>Report name resolution data that holds no name, or ends without a terminator.</p>
+<dl class="field-list simple">
+<dt class="field-odd">Parameters<span class="colon">:</span></dt>
+<dd class="field-odd"><ul class="simple">
+<li><p><strong>schema</strong> (<span class="sphinx_autodoc_typehints-type"><a class="reference internal" href="#pcapkit.protocols.misc.pcapng.schema.IPv4Record" title="pcapkit.protocols.misc.pcapng.schema.IPv4Record"><code class="xref py py-class docutils literal notranslate"><span class="pre">IPv4Record</span></code></a> | <a class="reference internal" href="#pcapkit.protocols.misc.pcapng.schema.IPv6Record" title="pcapkit.protocols.misc.pcapng.schema.IPv6Record"><code class="xref py py-class docutils literal notranslate"><span class="pre">IPv6Record</span></code></a></span>) – Parsed <code class="docutils literal notranslate"><span class="pre">nrb_record_ipv4</span></code> or <code class="docutils literal notranslate"><span class="pre">nrb_record_ipv6</span></code> record schema.</p></li>
+<li><p><strong>record</strong> (<span class="sphinx_autodoc_typehints-type"><a class="reference internal" href="#pcapkit.protocols.misc.pcapng.data.IPv4Record" title="pcapkit.protocols.misc.pcapng.data.IPv4Record"><code class="xref py py-class docutils literal notranslate"><span class="pre">IPv4Record</span></code></a> | <a class="reference internal" href="#pcapkit.protocols.misc.pcapng.data.IPv6Record" title="pcapkit.protocols.misc.pcapng.data.IPv6Record"><code class="xref py py-class docutils literal notranslate"><span class="pre">IPv6Record</span></code></a></span>) – Its data model, which keeps <code class="docutils literal notranslate"><span class="pre">unterminated</span></code> if so.</p></li>
+</ul>
+</dd>
+<dt class="field-even">Raises<span class="colon">:</span></dt>
+<dd class="field-even"><p><a class="reference internal" href="../../utilities/exceptions.html#pcapkit.utilities.exceptions.ProtocolError" title="pcapkit.utilities.exceptions.ProtocolError"><strong>ProtocolError</strong></a> – On a construction, if the data holds no name or does
+    not end in a zero terminator, through
+    <a class="reference internal" href="../../utilities/conformance.html#pcapkit.utilities.conformance.nonconforming" title="pcapkit.utilities.conformance.nonconforming"><code class="xref py py-func docutils literal notranslate"><span class="pre">nonconforming()</span></code></a>; and under
+    Wireshark on a parse too, if it does not end in one.</p>
+</dd>
+<dt class="field-odd">Warns<span class="colon">:</span></dt>
+<dd class="field-odd"><p><a class="reference internal" href="../../utilities/warnings.html#pcapkit.utilities.warnings.ProtocolWarning" title="pcapkit.utilities.warnings.ProtocolWarning"><code class="xref py py-exc docutils literal notranslate"><span class="pre">ProtocolWarning</span></code></a> – On a parse or a rebuild, if the data holds no name
+or does not end in a zero terminator.</p>
+</dd>
+</dl>
+<p>The address is followed by one or more zero-terminated names
+(draft-ietf-opsawg-pcapng-06 section 4.5). <a class="reference internal" href="#mimic-mode-pcapng"><span class="std std-ref">Mimic Mode</span></a> lists what
+each engine does with data that breaks it. A record whose Length ends
+inside its address, which the record area reports, holds no data to
+check (<a class="extlink-issue reference external" href="https://github.com/JarryShaw/PyPCAPKit/issues/3258">#3258</a>).</p>
+<div class="versionadded">
+<p><span class="versionmodified added">Added in version 1.10.0.</span></p>
+</div>
+</dd></dl>
+
+<dl class="py method">
+<dt class="sig sig-object py" id="pcapkit.protocols.misc.pcapng.protocol.PCAPNG._check_option_once">
+<span class="sig-name descname"><span class="pre">_check_option_once</span></span><span class="sig-paren">(</span><em class="sig-param"><span class="n"><span class="pre">code</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">name</span></span></em>, <em class="sig-param"><span class="keyword-only-separator o"><abbr title="Keyword-only parameters separator (PEP 3102)"><span class="pre">*</span></abbr></span></em>, <em class="sig-param"><span class="n"><span class="pre">made</span></span><span class="o"><span class="pre">=</span></span><span class="default_value"><span class="pre">False</span></span></em><span class="sig-paren">)</span><a class="reference internal" href="../../../_modules/pcapkit/protocols/misc/pcapng/protocol.html#PCAPNG._check_option_once"><span class="viewcode-link"><span class="pre">[source]</span></span></a><a class="headerlink" href="#pcapkit.protocols.misc.pcapng.protocol.PCAPNG._check_option_once" title="Link to this definition">¶</a></dt>
+<dd><p>Report an option the block already holds, of those it may hold once.</p>
+<dl class="field-list simple">
+<dt class="field-odd">Parameters<span class="colon">:</span></dt>
+<dd class="field-odd"><ul class="simple">
+<li><p><strong>code</strong> (<span class="sphinx_autodoc_typehints-type"><a class="reference internal" href="../../const/pcapng.html#pcapkit.const.pcapng.option_type.OptionType" title="pcapkit.const.pcapng.option_type.OptionType"><code class="xref py py-class docutils literal notranslate"><span class="pre">OptionType</span></code></a></span>) – Code of the option just read or made.</p></li>
+<li><p><strong>name</strong> (<span class="sphinx_autodoc_typehints-type"><a class="reference external" href="https://docs.python.org/3/builtins/stdtypes.html#str" title="(in Python v3.15)"><code class="xref py py-class docutils literal notranslate"><span class="pre">str</span></code></a></span>) – The option’s name, for the message.</p></li>
+<li><p><strong>made</strong> (<span class="sphinx_autodoc_typehints-type"><a class="reference external" href="https://docs.python.org/3/builtins/functions.html#bool" title="(in Python v3.15)"><code class="xref py py-class docutils literal notranslate"><span class="pre">bool</span></code></a></span>) – Whether a maker asks, so that a construction alone is checked:
+an option given as raw octets is counted there only, and a
+rebuild reports what its read back finds.</p></li>
+</ul>
+</dd>
+<dt class="field-even">Raises<span class="colon">:</span></dt>
+<dd class="field-even"><p><a class="reference internal" href="../../utilities/exceptions.html#pcapkit.utilities.exceptions.ProtocolError" title="pcapkit.utilities.exceptions.ProtocolError"><strong>ProtocolError</strong></a> – On a construction, if the block already holds the
+    option, through <a class="reference internal" href="../../utilities/conformance.html#pcapkit.utilities.conformance.nonconforming" title="pcapkit.utilities.conformance.nonconforming"><code class="xref py py-func docutils literal notranslate"><span class="pre">nonconforming()</span></code></a>.</p>
+</dd>
+<dt class="field-odd">Warns<span class="colon">:</span></dt>
+<dd class="field-odd"><p><a class="reference internal" href="../../utilities/warnings.html#pcapkit.utilities.warnings.ProtocolWarning" title="pcapkit.utilities.warnings.ProtocolWarning"><code class="xref py py-exc docutils literal notranslate"><span class="pre">ProtocolWarning</span></code></a> – On a parse or a rebuild, if the block already holds
+the option, which is kept beside the others.</p>
+</dd>
+</dl>
+<p>Such an option may appear at most once in a block
+(draft-ietf-opsawg-pcapng-06 section 3.5). Wireshark, dpkt and Scapy read a
+repeat silently, as <a class="reference internal" href="#mimic-mode-pcapng"><span class="std std-ref">Mimic Mode</span></a> lists.</p>
+<div class="versionadded">
+<p><span class="versionmodified added">Added in version 1.10.0.</span></p>
+</div>
+</dd></dl>
+
+<dl class="py method">
 <dt class="sig sig-object py" id="pcapkit.protocols.misc.pcapng.protocol.PCAPNG._get_payload">
 <span class="sig-name descname"><span class="pre">_get_payload</span></span><span class="sig-paren">(</span><span class="sig-paren">)</span><a class="reference internal" href="../../../_modules/pcapkit/protocols/misc/pcapng/protocol.html#PCAPNG._get_payload"><span class="viewcode-link"><span class="pre">[source]</span></span></a><a class="headerlink" href="#pcapkit.protocols.misc.pcapng.protocol.PCAPNG._get_payload" title="Link to this definition">¶</a></dt>
 <dd><p>Get payload of <a class="reference internal" href="../protocol.html#pcapkit.protocols.protocol.Protocol.__header__" title="pcapkit.protocols.protocol.Protocol.__header__"><code class="xref py py-attr docutils literal notranslate"><span class="pre">self.__header__</span></code></a>.</p>
@@ -4775,6 +5074,64 @@ could not seek never reaches this method.</p>
 </dd>
 <dt class="field-odd">Returns<span class="colon">:</span></dt>
 <dd class="field-odd"><p>Timezone of the current block.</p>
+</dd>
+</dl>
+</dd></dl>
+
+<dl class="py method">
+<dt class="sig sig-object py" id="pcapkit.protocols.misc.pcapng.protocol.PCAPNG._read_padding">
+<span class="property"><span class="k"><span class="pre">static</span></span><span class="w"> </span></span><span class="sig-name descname"><span class="pre">_read_padding</span></span><span class="sig-paren">(</span><em class="sig-param"><span class="n"><span class="pre">schema</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">data</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">name</span></span><span class="o"><span class="pre">=</span></span><span class="default_value"><span class="pre">'padding'</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">key</span></span><span class="o"><span class="pre">=</span></span><span class="default_value"><span class="pre">None</span></span></em>, <em class="sig-param"><span class="keyword-only-separator o"><abbr title="Keyword-only parameters separator (PEP 3102)"><span class="pre">*</span></abbr></span></em>, <em class="sig-param"><span class="n"><span class="pre">nonzero</span></span><span class="o"><span class="pre">=</span></span><span class="default_value"><span class="pre">True</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">where</span></span><span class="o"><span class="pre">=</span></span><span class="default_value"><span class="pre">None</span></span></em><span class="sig-paren">)</span><a class="reference internal" href="../../../_modules/pcapkit/protocols/misc/pcapng/protocol.html#PCAPNG._read_padding"><span class="viewcode-link"><span class="pre">[source]</span></span></a><a class="headerlink" href="#pcapkit.protocols.misc.pcapng.protocol.PCAPNG._read_padding" title="Link to this definition">¶</a></dt>
+<dd><p>Keep a padding field of a parsed schema on its data model.</p>
+<dl class="field-list simple">
+<dt class="field-odd">Parameters<span class="colon">:</span></dt>
+<dd class="field-odd"><ul class="simple">
+<li><p><strong>schema</strong> (<span class="sphinx_autodoc_typehints-type"><a class="reference internal" href="../index.html#pcapkit.protocols.schema.Schema" title="pcapkit.protocols.schema.Schema"><code class="xref py py-class docutils literal notranslate"><span class="pre">Schema</span></code></a></span>) – Parsed block, option or record schema.</p></li>
+<li><p><strong>data</strong> (<span class="sphinx_autodoc_typehints-type"><a class="reference external" href="https://docs.python.org/3/library/typing.html#typing.Any" title="(in Python v3.15)"><code class="xref py py-data docutils literal notranslate"><span class="pre">Any</span></code></a></span>) – Its data model, updated in place.</p></li>
+<li><p><strong>name</strong> (<span class="sphinx_autodoc_typehints-type"><a class="reference external" href="https://docs.python.org/3/builtins/stdtypes.html#str" title="(in Python v3.15)"><code class="xref py py-class docutils literal notranslate"><span class="pre">str</span></code></a></span>) – Name of the padding field on <code class="docutils literal notranslate"><span class="pre">schema</span></code>.</p></li>
+<li><p><strong>key</strong> (<span class="sphinx_autodoc_typehints-type"><a class="reference external" href="https://docs.python.org/3/builtins/stdtypes.html#str" title="(in Python v3.15)"><code class="xref py py-class docutils literal notranslate"><span class="pre">str</span></code></a> | <span class="highlight sphinx_autodoc_typehints-value"><a class="reference external" href="https://docs.python.org/3/builtins/constants.html#None" title="(in Python v3.15)"><code class="xref py py-obj docutils literal notranslate"><span class="kc"><span class="pre">None</span></span></code></a></span></span>) – Name to keep it as on <code class="docutils literal notranslate"><span class="pre">data</span></code>; defaults to <code class="docutils literal notranslate"><span class="pre">name</span></code>.</p></li>
+<li><p><strong>nonzero</strong> (<span class="sphinx_autodoc_typehints-type"><a class="reference external" href="https://docs.python.org/3/builtins/functions.html#bool" title="(in Python v3.15)"><code class="xref py py-class docutils literal notranslate"><span class="pre">bool</span></code></a></span>) – Keep the octets only when they are not all zeros – the
+form a fresh build writes – rather than whenever there are any.</p></li>
+<li><p><strong>where</strong> (<span class="sphinx_autodoc_typehints-type"><a class="reference external" href="https://docs.python.org/3/builtins/stdtypes.html#str" title="(in Python v3.15)"><code class="xref py py-class docutils literal notranslate"><span class="pre">str</span></code></a> | <span class="highlight sphinx_autodoc_typehints-value"><a class="reference external" href="https://docs.python.org/3/builtins/constants.html#None" title="(in Python v3.15)"><code class="xref py py-obj docutils literal notranslate"><span class="kc"><span class="pre">None</span></span></code></a></span></span>) – What the field pads, for the message, if it is alignment
+padding, whose octets MUST be zeros (draft-ietf-opsawg-pcapng-06
+section 3.6.2).</p></li>
+</ul>
+</dd>
+<dt class="field-even">Raises<span class="colon">:</span></dt>
+<dd class="field-even"><p><a class="reference internal" href="../../utilities/exceptions.html#pcapkit.utilities.exceptions.ProtocolError" title="pcapkit.utilities.exceptions.ProtocolError"><strong>ProtocolError</strong></a> – On a construction, if alignment padding is not all
+    zeros, through <a class="reference internal" href="../../utilities/conformance.html#pcapkit.utilities.conformance.nonconforming" title="pcapkit.utilities.conformance.nonconforming"><code class="xref py py-func docutils literal notranslate"><span class="pre">nonconforming()</span></code></a>.</p>
+</dd>
+<dt class="field-odd">Warns<span class="colon">:</span></dt>
+<dd class="field-odd"><p><a class="reference internal" href="../../utilities/warnings.html#pcapkit.utilities.warnings.ProtocolWarning" title="pcapkit.utilities.warnings.ProtocolWarning"><code class="xref py py-exc docutils literal notranslate"><span class="pre">ProtocolWarning</span></code></a> – On a parse or a rebuild, if it is not all zeros.
+Wireshark, dpkt and Scapy skip it silently, as <a class="reference internal" href="#mimic-mode-pcapng"><span class="std std-ref">Mimic Mode</span></a>
+lists.</p>
+</dd>
+</dl>
+<p>The octets are kept as <code class="docutils literal notranslate"><span class="pre">key</span></code> only when there is something a rebuild
+would otherwise lose, so the data model of well-formed input gains no
+key (<a class="extlink-issue reference external" href="https://github.com/JarryShaw/PyPCAPKit/issues/1437">#1437</a>). <a class="reference internal" href="#pcapkit.protocols.misc.pcapng.protocol.PCAPNG._make_padding" title="pcapkit.protocols.misc.pcapng.protocol.PCAPNG._make_padding"><code class="xref py py-meth docutils literal notranslate"><span class="pre">_make_padding()</span></code></a> writes them back.</p>
+<div class="versionchanged">
+<p><span class="versionmodified changed">Changed in version 1.10.0: </span>Alignment padding that is not all zeros is warned of (<a class="extlink-issue reference external" href="https://github.com/JarryShaw/PyPCAPKit/issues/3266">#3266</a>).</p>
+</div>
+</dd></dl>
+
+<dl class="py method">
+<dt class="sig sig-object py" id="pcapkit.protocols.misc.pcapng.protocol.PCAPNG._make_padding">
+<span class="property"><span class="k"><span class="pre">static</span></span><span class="w"> </span></span><span class="sig-name descname"><span class="pre">_make_padding</span></span><span class="sig-paren">(</span><em class="sig-param"><span class="n"><span class="pre">schema</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">source</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">name</span></span><span class="o"><span class="pre">=</span></span><span class="default_value"><span class="pre">'padding'</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">key</span></span><span class="o"><span class="pre">=</span></span><span class="default_value"><span class="pre">None</span></span></em><span class="sig-paren">)</span><a class="reference internal" href="../../../_modules/pcapkit/protocols/misc/pcapng/protocol.html#PCAPNG._make_padding"><span class="viewcode-link"><span class="pre">[source]</span></span></a><a class="headerlink" href="#pcapkit.protocols.misc.pcapng.protocol.PCAPNG._make_padding" title="Link to this definition">¶</a></dt>
+<dd><p>Write the padding octets <a class="reference internal" href="#pcapkit.protocols.misc.pcapng.protocol.PCAPNG._read_padding" title="pcapkit.protocols.misc.pcapng.protocol.PCAPNG._read_padding"><code class="xref py py-meth docutils literal notranslate"><span class="pre">_read_padding()</span></code></a> kept back onto a schema.</p>
+<dl class="field-list simple">
+<dt class="field-odd">Parameters<span class="colon">:</span></dt>
+<dd class="field-odd"><ul class="simple">
+<li><p><strong>schema</strong> (<span class="sphinx_autodoc_typehints-type"><code class="docutils literal notranslate"><span class="pre">_S</span></code></span>) – Constructed block, option or record schema, updated in place.</p></li>
+<li><p><strong>source</strong> (<span class="sphinx_autodoc_typehints-type"><a class="reference external" href="https://docs.python.org/3/library/typing.html#typing.Any" title="(in Python v3.15)"><code class="xref py py-data docutils literal notranslate"><span class="pre">Any</span></code></a></span>) – Data model or keyword arguments it was made from, if any.</p></li>
+<li><p><strong>name</strong> (<span class="sphinx_autodoc_typehints-type"><a class="reference external" href="https://docs.python.org/3/builtins/stdtypes.html#str" title="(in Python v3.15)"><code class="xref py py-class docutils literal notranslate"><span class="pre">str</span></code></a></span>) – Name of the padding field on <code class="docutils literal notranslate"><span class="pre">schema</span></code>.</p></li>
+<li><p><strong>key</strong> (<span class="sphinx_autodoc_typehints-type"><a class="reference external" href="https://docs.python.org/3/builtins/stdtypes.html#str" title="(in Python v3.15)"><code class="xref py py-class docutils literal notranslate"><span class="pre">str</span></code></a> | <span class="highlight sphinx_autodoc_typehints-value"><a class="reference external" href="https://docs.python.org/3/builtins/constants.html#None" title="(in Python v3.15)"><code class="xref py py-obj docutils literal notranslate"><span class="kc"><span class="pre">None</span></span></code></a></span></span>) – Name the octets are kept as on <code class="docutils literal notranslate"><span class="pre">source</span></code>; defaults to <code class="docutils literal notranslate"><span class="pre">name</span></code>.</p></li>
+</ul>
+</dd>
+<dt class="field-even">Return type<span class="colon">:</span></dt>
+<dd class="field-even"><p><span class="sphinx_autodoc_typehints-type"><code class="docutils literal notranslate"><span class="pre">_S</span></code></span></p>
+</dd>
+<dt class="field-odd">Returns<span class="colon">:</span></dt>
+<dd class="field-odd"><p>The <code class="docutils literal notranslate"><span class="pre">schema</span></code> given. Without kept octets its padding stays zeros.</p>
 </dd>
 </dl>
 </dd></dl>
@@ -4902,6 +5259,13 @@ stands, and data of any other version is kept as
 <dd class="field-odd"><p>Parsed PCAP-NG options data.</p>
 </dd>
 </dl>
+<div class="versionchanged">
+<p><span class="versionmodified changed">Changed in version 1.10.0: </span>An option whose Length disagrees with its fields, which the option
+area warns of, is read from its fields rather than refused, and its
+data keeps the octets that Length declares for the rebuild to write,
+through <a class="reference internal" href="../../corekit/schema/declared_length.html#pcapkit.corekit.schema.declared_length.keep_declared" title="pcapkit.corekit.schema.declared_length.keep_declared"><code class="xref py py-func docutils literal notranslate"><span class="pre">keep_declared()</span></code></a>
+(<a class="extlink-issue reference external" href="https://github.com/JarryShaw/PyPCAPKit/issues/3258">#3258</a>).</p>
+</div>
 </dd></dl>
 
 <dl class="py method">
@@ -4919,6 +5283,10 @@ stands, and data of any other version is kept as
 <dd class="field-odd"><p>Parsed PCAP-NG name resolution records data.</p>
 </dd>
 </dl>
+<div class="versionchanged">
+<p><span class="versionmodified changed">Changed in version 1.10.0: </span>A record whose Length disagrees with its fields is read as an option
+is, by <a class="reference internal" href="#pcapkit.protocols.misc.pcapng.protocol.PCAPNG._read_pcapng_options" title="pcapkit.protocols.misc.pcapng.protocol.PCAPNG._read_pcapng_options"><code class="xref py py-meth docutils literal notranslate"><span class="pre">_read_pcapng_options()</span></code></a> (<a class="extlink-issue reference external" href="https://github.com/JarryShaw/PyPCAPKit/issues/3258">#3258</a>).</p>
+</div>
 </dd></dl>
 
 <dl class="py method">
@@ -4943,7 +5311,10 @@ given, or an <a class="reference external" href="https://docs.python.org/3/built
 <dd class="field-even"><p><a class="reference internal" href="../../utilities/exceptions.html#pcapkit.utilities.exceptions.ProtocolError" title="pcapkit.utilities.exceptions.ProtocolError"><strong>ProtocolError</strong></a> – If an option’s code is a name, a <a class="reference external" href="https://docs.python.org/3/builtins/functions.html#bool" title="(in Python v3.15)"><code class="xref py py-obj docutils literal notranslate"><span class="pre">bool</span></code></a>, or a
     code the 16-bit option code field cannot carry
     (<a class="extlink-issue reference external" href="https://github.com/JarryShaw/PyPCAPKit/issues/2594">#2594</a>), or if an option given as raw octets is
-    shorter than that field (<a class="extlink-issue reference external" href="https://github.com/JarryShaw/PyPCAPKit/issues/2723">#2723</a>).</p>
+    shorter than that field (<a class="extlink-issue reference external" href="https://github.com/JarryShaw/PyPCAPKit/issues/2723">#2723</a>); or, on a
+    construction, if an option’s <code class="docutils literal notranslate"><span class="pre">__declared__</span></code> octets read as
+    other fields than its own, through
+    <a class="reference internal" href="../../corekit/schema/declared_length.html#pcapkit.corekit.schema.declared_length.check_declared" title="pcapkit.corekit.schema.declared_length.check_declared"><code class="xref py py-func docutils literal notranslate"><span class="pre">check_declared()</span></code></a>.</p>
 </dd>
 </dl>
 </dd></dl>
@@ -4966,13 +5337,213 @@ given, or an <a class="reference external" href="https://docs.python.org/3/built
 <dd class="field-even"><p><a class="reference internal" href="../../utilities/exceptions.html#pcapkit.utilities.exceptions.ProtocolError" title="pcapkit.utilities.exceptions.ProtocolError"><strong>ProtocolError</strong></a> – If a record’s type is a name, a <a class="reference external" href="https://docs.python.org/3/builtins/functions.html#bool" title="(in Python v3.15)"><code class="xref py py-obj docutils literal notranslate"><span class="pre">bool</span></code></a>, or a
     code the 16-bit record type field cannot carry
     (<a class="extlink-issue reference external" href="https://github.com/JarryShaw/PyPCAPKit/issues/2594">#2594</a>), or if a record given as raw octets is shorter
-    than that field (<a class="extlink-issue reference external" href="https://github.com/JarryShaw/PyPCAPKit/issues/2723">#2723</a>).</p>
+    than that field (<a class="extlink-issue reference external" href="https://github.com/JarryShaw/PyPCAPKit/issues/2723">#2723</a>); or, on a construction, if a
+    record’s <code class="docutils literal notranslate"><span class="pre">__declared__</span></code> octets read as other fields than its
+    own, through
+    <a class="reference internal" href="../../corekit/schema/declared_length.html#pcapkit.corekit.schema.declared_length.check_declared" title="pcapkit.corekit.schema.declared_length.check_declared"><code class="xref py py-func docutils literal notranslate"><span class="pre">check_declared()</span></code></a>.</p>
 </dd>
 </dl>
 </dd></dl>
 
 </dd></dl>
 
+<section id="mimic-mode">
+<span id="mimic-mode-pcapng"></span><h2>Mimic Mode<a class="headerlink" href="#mimic-mode" title="Link to this heading">¶</a></h2>
+<p>Under <span class="target" id="index-1"></span><a class="reference internal" href="../../utilities/config.html#envvar-PCAPKIT_MIMIC"><code class="xref std std-envvar docutils literal notranslate"><span class="pre">PCAPKIT_MIMIC</span></code></a>, each site below follows the engine it names,
+by the rules on <a class="reference internal" href="../../foundation/engines/index.html#mimic-mode"><span class="std std-ref">Engine Support</span></a>.</p>
+<div class="table-wrapper colwidths-given docutils container">
+<table class="docutils align-default">
+<colgroup>
+<col style="width: 26.0%" />
+<col style="width: 14.0%" />
+<col style="width: 60.0%" />
+</colgroup>
+<thead>
+<tr class="row-odd"><th class="head"><p>Site</p></th>
+<th class="head"><p>Value</p></th>
+<th class="head"><p>Behaviour</p></th>
+</tr>
+</thead>
+<tbody>
+<tr class="row-even"><td rowspan="4"><p>PCAP-NG, a repeated once-only option, <a class="reference internal" href="#pcapkit.protocols.misc.pcapng.protocol.PCAPNG._check_option_once" title="pcapkit.protocols.misc.pcapng.protocol.PCAPNG._check_option_once"><code class="xref py py-meth docutils literal notranslate"><span class="pre">PCAPNG._check_option_once</span></code></a></p></td>
+<td><p>unset</p></td>
+<td><p>it is warned of and kept, and refused on a fresh construction
+(draft-ietf-opsawg-pcapng-06 section 3.5)</p></td>
+</tr>
+<tr class="row-odd"><td><p><code class="docutils literal notranslate"><span class="pre">wireshark</span></code></p></td>
+<td><p>it is read silently, as <code class="docutils literal notranslate"><span class="pre">pcapng_process_uint32_option</span></code> and its
+siblings ignore the failure to add it again (<code class="file docutils literal notranslate"><span class="pre">wiretap/pcapng.c</span></code>)</p></td>
+</tr>
+<tr class="row-even"><td><p><code class="docutils literal notranslate"><span class="pre">dpkt</span></code></p></td>
+<td><p>it is read silently, as <code class="docutils literal notranslate"><span class="pre">_PcapngBlock._do_unpack_options</span></code> appends
+every option (<code class="file docutils literal notranslate"><span class="pre">dpkt/pcapng.py</span></code>)</p></td>
+</tr>
+<tr class="row-odd"><td><p><code class="docutils literal notranslate"><span class="pre">scapy</span></code></p></td>
+<td><p>it is read silently, as <code class="docutils literal notranslate"><span class="pre">RawPcapNgReader._read_options</span></code> keeps the
+last (<code class="file docutils literal notranslate"><span class="pre">scapy/utils.py</span></code>)</p></td>
+</tr>
+<tr class="row-even"><td rowspan="4"><p>PCAP-NG, a Block Total Length off a multiple of 4,
+<a class="reference internal" href="#pcapkit.protocols.misc.pcapng.protocol.PCAPNG.read" title="pcapkit.protocols.misc.pcapng.protocol.PCAPNG.read"><code class="xref py py-meth docutils literal notranslate"><span class="pre">PCAPNG.read</span></code></a></p></td>
+<td><p>unset</p></td>
+<td><p>it is warned of, the block read as long as it says, and refused on a
+fresh construction (draft-ietf-opsawg-pcapng-06 section 3.1)</p></td>
+</tr>
+<tr class="row-odd"><td><p><code class="docutils literal notranslate"><span class="pre">wireshark</span></code></p></td>
+<td><p>it is read silently, rounded up to a multiple of 4, as
+<code class="docutils literal notranslate"><span class="pre">pcapng_read_block</span></code> rounds it with <code class="docutils literal notranslate"><span class="pre">WS_ROUNDUP_4</span></code>
+(<code class="file docutils literal notranslate"><span class="pre">wiretap/pcapng.c</span></code>)</p></td>
+</tr>
+<tr class="row-even"><td><p><code class="docutils literal notranslate"><span class="pre">dpkt</span></code></p></td>
+<td><p>it is read silently as long as it says, as <code class="docutils literal notranslate"><span class="pre">Reader.__iter__</span></code> reads
+the block (<code class="file docutils literal notranslate"><span class="pre">dpkt/pcapng.py</span></code>)</p></td>
+</tr>
+<tr class="row-odd"><td><p><code class="docutils literal notranslate"><span class="pre">scapy</span></code></p></td>
+<td><p>it is warned of, the block read past its padding to the next multiple
+of 4, as <code class="docutils literal notranslate"><span class="pre">RawPcapNgReader._read_block_tail</span></code> skips it, and refused on
+a fresh construction (<code class="file docutils literal notranslate"><span class="pre">scapy/utils.py</span></code>)</p></td>
+</tr>
+<tr class="row-even"><td rowspan="4"><p>PCAP-NG, alignment padding that is not all zeros,
+<a class="reference internal" href="#pcapkit.protocols.misc.pcapng.protocol.PCAPNG._read_padding" title="pcapkit.protocols.misc.pcapng.protocol.PCAPNG._read_padding"><code class="xref py py-meth docutils literal notranslate"><span class="pre">PCAPNG._read_padding</span></code></a></p></td>
+<td><p>unset</p></td>
+<td><p>it is warned of and kept, and refused on a fresh construction
+(draft-ietf-opsawg-pcapng-06 section 3.6.2)</p></td>
+</tr>
+<tr class="row-odd"><td><p><code class="docutils literal notranslate"><span class="pre">wireshark</span></code></p></td>
+<td><p>it is read silently, as <code class="docutils literal notranslate"><span class="pre">pcapng_process_options</span></code> and
+<code class="docutils literal notranslate"><span class="pre">pcapng_read_packet_block</span></code> step over it (<code class="file docutils literal notranslate"><span class="pre">wiretap/pcapng.c</span></code>)</p></td>
+</tr>
+<tr class="row-even"><td><p><code class="docutils literal notranslate"><span class="pre">dpkt</span></code></p></td>
+<td><p>it is read silently, as <code class="docutils literal notranslate"><span class="pre">EnhancedPacketBlock.unpack</span></code> and
+<code class="docutils literal notranslate"><span class="pre">PcapngOption.__len__</span></code> step over it (<code class="file docutils literal notranslate"><span class="pre">dpkt/pcapng.py</span></code>)</p></td>
+</tr>
+<tr class="row-odd"><td><p><code class="docutils literal notranslate"><span class="pre">scapy</span></code></p></td>
+<td><p>it is read silently, as <code class="docutils literal notranslate"><span class="pre">RawPcapNgReader._read_options</span></code> and
+<code class="docutils literal notranslate"><span class="pre">_read_block_epb</span></code> step over it (<code class="file docutils literal notranslate"><span class="pre">scapy/utils.py</span></code>)</p></td>
+</tr>
+<tr class="row-even"><td rowspan="4"><p>PCAP-NG, reserved <code class="docutils literal notranslate"><span class="pre">epb_flags</span></code> or <code class="docutils literal notranslate"><span class="pre">pack_flags</span></code> bits 12 to 15 set,
+<a class="reference internal" href="#pcapkit.protocols.misc.pcapng.protocol.PCAPNG._check_flags_reserved" title="pcapkit.protocols.misc.pcapng.protocol.PCAPNG._check_flags_reserved"><code class="xref py py-meth docutils literal notranslate"><span class="pre">PCAPNG._check_flags_reserved</span></code></a></p></td>
+<td><p>unset</p></td>
+<td><p>they are warned of and kept, and refused on a fresh construction
+(draft-ietf-opsawg-pcapng-06 section 4.3.1)</p></td>
+</tr>
+<tr class="row-odd"><td><p><code class="docutils literal notranslate"><span class="pre">wireshark</span></code></p></td>
+<td><p>they are read silently, as <code class="docutils literal notranslate"><span class="pre">pcapng_process_packet_block_option</span></code>
+keeps the word whole (<code class="file docutils literal notranslate"><span class="pre">wiretap/pcapng.c</span></code>)</p></td>
+</tr>
+<tr class="row-even"><td><p><code class="docutils literal notranslate"><span class="pre">dpkt</span></code></p></td>
+<td><p>they are read silently, as <code class="docutils literal notranslate"><span class="pre">PcapngOption.unpack</span></code> decodes no
+flags word (<code class="file docutils literal notranslate"><span class="pre">dpkt/pcapng.py</span></code>)</p></td>
+</tr>
+<tr class="row-odd"><td><p><code class="docutils literal notranslate"><span class="pre">scapy</span></code></p></td>
+<td><p>they are read silently, as <code class="docutils literal notranslate"><span class="pre">RawPcapNgReader._read_block_epb</span></code> reads
+the direction bits alone (<code class="file docutils literal notranslate"><span class="pre">scapy/utils.py</span></code>)</p></td>
+</tr>
+<tr class="row-even"><td rowspan="4"><p>PCAP-NG, NRB name resolution data holding no name or not ending in a
+zero terminator, <a class="reference internal" href="#pcapkit.protocols.misc.pcapng.protocol.PCAPNG._check_record_names" title="pcapkit.protocols.misc.pcapng.protocol.PCAPNG._check_record_names"><code class="xref py py-meth docutils literal notranslate"><span class="pre">PCAPNG._check_record_names</span></code></a></p></td>
+<td><p>unset</p></td>
+<td><p>either is warned of and read on, and refused on a fresh construction
+(draft-ietf-opsawg-pcapng-06 section 4.5)</p></td>
+</tr>
+<tr class="row-odd"><td><p><code class="docutils literal notranslate"><span class="pre">wireshark</span></code></p></td>
+<td><p>data holding no name is read silently, as
+<code class="docutils literal notranslate"><span class="pre">pcapng_read_name_resolution_block</span></code> reads it; an unterminated name is
+refused, as <code class="docutils literal notranslate"><span class="pre">name_resolution_block_find_name_end</span></code> returns
+<code class="docutils literal notranslate"><span class="pre">WTAP_ERR_BAD_FILE</span></code> (<code class="file docutils literal notranslate"><span class="pre">wiretap/pcapng.c</span></code>)</p></td>
+</tr>
+<tr class="row-even"><td><p><code class="docutils literal notranslate"><span class="pre">dpkt</span></code></p></td>
+<td><p>as unset, as <code class="docutils literal notranslate"><span class="pre">Reader.__iter__</span></code> reads no NRB (<code class="file docutils literal notranslate"><span class="pre">dpkt/pcapng.py</span></code>)</p></td>
+</tr>
+<tr class="row-odd"><td><p><code class="docutils literal notranslate"><span class="pre">scapy</span></code></p></td>
+<td><p>as unset, as <code class="docutils literal notranslate"><span class="pre">RawPcapNgReader</span></code> reads no NRB (<code class="file docutils literal notranslate"><span class="pre">scapy/utils.py</span></code>)</p></td>
+</tr>
+<tr class="row-even"><td rowspan="4"><p>PCAP-NG, a Section Header Block’s Major Version other than 1,
+<a class="reference internal" href="#pcapkit.protocols.misc.pcapng.protocol.PCAPNG._check_major_version" title="pcapkit.protocols.misc.pcapng.protocol.PCAPNG._check_major_version"><code class="xref py py-meth docutils literal notranslate"><span class="pre">PCAPNG._check_major_version</span></code></a></p></td>
+<td><p>unset</p></td>
+<td><p>it is refused on a parse and on a construction, as it names a layout of
+the section that is not known (draft-ietf-opsawg-pcapng-06 section 4.1)</p></td>
+</tr>
+<tr class="row-odd"><td><p><code class="docutils literal notranslate"><span class="pre">wireshark</span></code></p></td>
+<td><p>it is refused, as <code class="docutils literal notranslate"><span class="pre">pcapng_read_section_header_block</span></code> returns
+<code class="docutils literal notranslate"><span class="pre">WTAP_ERR_UNSUPPORTED</span></code> (<code class="file docutils literal notranslate"><span class="pre">wiretap/pcapng.c</span></code>)</p></td>
+</tr>
+<tr class="row-even"><td><p><code class="docutils literal notranslate"><span class="pre">dpkt</span></code></p></td>
+<td><p>it is refused, as <code class="docutils literal notranslate"><span class="pre">Reader.__init__</span></code> raises <a class="reference external" href="https://docs.python.org/3/builtins/exceptions.html#ValueError" title="(in Python v3.15)"><code class="xref py py-exc docutils literal notranslate"><span class="pre">ValueError</span></code></a> for the
+first section’s; <code class="docutils literal notranslate"><span class="pre">Reader.__iter__</span></code> skips a later section’s header and
+reads on in the first section’s byte order, which <a class="reference internal" href="../../index.html#module-pcapkit" title="pcapkit"><code class="xref py py-mod docutils literal notranslate"><span class="pre">pcapkit</span></code></a> does not
+follow, as it would read that section as wrong data
+(<code class="file docutils literal notranslate"><span class="pre">dpkt/pcapng.py</span></code>)</p></td>
+</tr>
+<tr class="row-odd"><td><p><code class="docutils literal notranslate"><span class="pre">scapy</span></code></p></td>
+<td><p>it is refused. In the first section <code class="docutils literal notranslate"><span class="pre">RawPcapNgReader._read_block_shb</span></code>
+warns and raises <a class="reference external" href="https://docs.python.org/3/builtins/exceptions.html#EOFError" title="(in Python v3.15)"><code class="xref py py-exc docutils literal notranslate"><span class="pre">EOFError</span></code></a>, which <code class="docutils literal notranslate"><span class="pre">RawPcapNgReader.__init__</span></code>
+turns into <code class="docutils literal notranslate"><span class="pre">Scapy_Exception</span></code>; in a later one it only warns, the
+<a class="reference external" href="https://docs.python.org/3/builtins/exceptions.html#EOFError" title="(in Python v3.15)"><code class="xref py py-exc docutils literal notranslate"><span class="pre">EOFError</span></code></a> ending the read as the end of the file, which
+<a class="reference internal" href="../../index.html#module-pcapkit" title="pcapkit"><code class="xref py py-mod docutils literal notranslate"><span class="pre">pcapkit</span></code></a> does not follow, as it would end the read early with only
+a warning (<code class="file docutils literal notranslate"><span class="pre">scapy/utils.py</span></code>)</p></td>
+</tr>
+<tr class="row-even"><td rowspan="4"><p>PCAP-NG, a Section Header Block’s Minor Version other than 0,
+<a class="reference internal" href="#pcapkit.protocols.misc.pcapng.protocol.PCAPNG._check_minor_version" title="pcapkit.protocols.misc.pcapng.protocol.PCAPNG._check_minor_version"><code class="xref py py-meth docutils literal notranslate"><span class="pre">PCAPNG._check_minor_version</span></code></a></p></td>
+<td><p>unset</p></td>
+<td><p>2 is read silently, as a reader treats it as 0, and another is warned of
+and read on; a fresh construction refuses either, as a writer writes 0
+alone (draft-ietf-opsawg-pcapng-06 section 4.1)</p></td>
+</tr>
+<tr class="row-odd"><td><p><code class="docutils literal notranslate"><span class="pre">wireshark</span></code></p></td>
+<td><p>2 is read silently and built; another is refused, as
+<code class="docutils literal notranslate"><span class="pre">pcapng_read_section_header_block</span></code> returns <code class="docutils literal notranslate"><span class="pre">WTAP_ERR_UNSUPPORTED</span></code>
+for a version other than 1.0 and 1.2 (<code class="file docutils literal notranslate"><span class="pre">wiretap/pcapng.c</span></code>)</p></td>
+</tr>
+<tr class="row-even"><td><p><code class="docutils literal notranslate"><span class="pre">dpkt</span></code></p></td>
+<td><p>it is read silently and built, as <code class="docutils literal notranslate"><span class="pre">Reader.__init__</span></code> checks the Major
+Version alone and <code class="docutils literal notranslate"><span class="pre">Reader.__iter__</span></code> skips a later section’s header
+(<code class="file docutils literal notranslate"><span class="pre">dpkt/pcapng.py</span></code>)</p></td>
+</tr>
+<tr class="row-odd"><td><p><code class="docutils literal notranslate"><span class="pre">scapy</span></code></p></td>
+<td><p>it is read silently and built, as <code class="docutils literal notranslate"><span class="pre">RawPcapNgReader._read_block_shb</span></code>
+skips the field (<code class="file docutils literal notranslate"><span class="pre">scapy/utils.py</span></code>)</p></td>
+</tr>
+<tr class="row-even"><td rowspan="4"><p>PCAP-NG, an option’s or NRB record’s Length,
+<a class="reference internal" href="#pcapkit.protocols.misc.pcapng.schema.area_length_mimic" title="pcapkit.protocols.misc.pcapng.schema.area_length_mimic"><code class="xref py py-func docutils literal notranslate"><span class="pre">area_length_mimic()</span></code></a></p></td>
+<td><p>unset</p></td>
+<td><p>as for <a class="reference internal" href="../transport/tcp.html#mimic-mode-tcp"><span class="std std-ref">TCP</span></a>, the Length padded to 4 octets, in every block’s area
+(draft-ietf-opsawg-pcapng-06 section 3.5)</p></td>
+</tr>
+<tr class="row-odd"><td><p><code class="docutils literal notranslate"><span class="pre">wireshark</span></code></p></td>
+<td><p>it is read and built silently, as <code class="docutils literal notranslate"><span class="pre">pcapng_process_options</span></code> steps over
+each option by its padded Length and <code class="docutils literal notranslate"><span class="pre">pcapng_process_uint8_option</span></code>
+and its siblings skip a value of another size. A custom option short
+of its PEN, an empty <code class="docutils literal notranslate"><span class="pre">if_filter</span></code>, a packet block’s <code class="docutils literal notranslate"><span class="pre">flags</span></code>,
+<code class="docutils literal notranslate"><span class="pre">hash</span></code>, <code class="docutils literal notranslate"><span class="pre">dropcount</span></code>, <code class="docutils literal notranslate"><span class="pre">packetid</span></code>, <code class="docutils literal notranslate"><span class="pre">queue</span></code> or <code class="docutils literal notranslate"><span class="pre">verdict</span></code> option
+of another size, and an NRB IPv4 or IPv6 record short of its address,
+are refused, the area kept as captured; Wireshark’s
+<code class="docutils literal notranslate"><span class="pre">WTAP_ERR_BAD_FILE</span></code> ends the read, which <a class="reference internal" href="../../index.html#module-pcapkit" title="pcapkit"><code class="xref py py-mod docutils literal notranslate"><span class="pre">pcapkit</span></code></a> does not
+follow, as it would lose every block after. An NRB end record ends the
+records, the options read after its header, as
+<code class="docutils literal notranslate"><span class="pre">pcapng_read_name_resolution_block</span></code> reads them
+(<code class="file docutils literal notranslate"><span class="pre">wiretap/pcapng.c</span></code>)</p></td>
+</tr>
+<tr class="row-even"><td><p><code class="docutils literal notranslate"><span class="pre">dpkt</span></code></p></td>
+<td><p>one of an SHB, IDB, EPB or PB is read and built silently, as
+<code class="docutils literal notranslate"><span class="pre">PcapngOption.unpack</span></code> reads it by its Length, but an <code class="docutils literal notranslate"><span class="pre">if_tsresol</span></code> or
+<code class="docutils literal notranslate"><span class="pre">if_tsoffset</span></code> of another size is refused, as <code class="docutils literal notranslate"><span class="pre">Reader.__init__</span></code>
+unpacks it. DPKT unpacks the first IDB’s alone, which <a class="reference internal" href="../../index.html#module-pcapkit" title="pcapkit"><code class="xref py py-mod docutils literal notranslate"><span class="pre">pcapkit</span></code></a>
+does not follow, as a block’s options know no place in the file;
+another block’s are as unset, as <code class="docutils literal notranslate"><span class="pre">Reader.__iter__</span></code> skips its block
+(<code class="file docutils literal notranslate"><span class="pre">dpkt/pcapng.py</span></code>)</p></td>
+</tr>
+<tr class="row-odd"><td><p><code class="docutils literal notranslate"><span class="pre">scapy</span></code></p></td>
+<td><p>one of an SHB, IDB or EPB is read and built silently, as
+<code class="docutils literal notranslate"><span class="pre">RawPcapNgReader._read_options</span></code> reads it by its padded Length, but an
+<code class="docutils literal notranslate"><span class="pre">opt_endofopt</span></code> or <code class="docutils literal notranslate"><span class="pre">if_tsresol</span></code> of another size is as unset, as Scapy
+warns of it, and an <code class="docutils literal notranslate"><span class="pre">epb_flags</span></code> one is refused, as
+<code class="docutils literal notranslate"><span class="pre">_read_block_epb</span></code> raises <a class="reference external" href="https://docs.python.org/3/builtins/exceptions.html#EOFError" title="(in Python v3.15)"><code class="xref py py-exc docutils literal notranslate"><span class="pre">EOFError</span></code></a>, but for one of Length 0,
+which it skips as empty; another block’s is as unset, as Scapy reads
+none of its options (<code class="file docutils literal notranslate"><span class="pre">scapy/utils.py</span></code>)</p></td>
+</tr>
+</tbody>
+</table>
+</div>
+</section>
 <section id="auxiliary-data">
 <h2>Auxiliary Data<a class="headerlink" href="#auxiliary-data" title="Link to this heading">¶</a></h2>
 <dl class="py class">
@@ -5089,7 +5660,7 @@ still parses and rebuilds (<a class="extlink-issue reference external" href="htt
 
 <p><a class="reference internal" href="../../const/pcapng.html#pcapkit.const.pcapng.tls_key_label.TLSKeyLabel" title="pcapkit.const.pcapng.tls_key_label.TLSKeyLabel"><code class="xref py py-class docutils literal notranslate"><span class="pre">TLSKeyLabel</span></code></a> is defined
 in <a class="reference internal" href="../../const/pcapng.html#module-pcapkit.const.pcapng.tls_key_label" title="pcapkit.const.pcapng.tls_key_label"><code class="xref py py-mod docutils literal notranslate"><span class="pre">pcapkit.const.pcapng.tls_key_label</span></code></a>, generated like its
-<a class="reference internal" href="../../const/pcapng.html#module-pcapkit.const.pcapng" title="pcapkit.const.pcapng"><code class="xref py py-mod docutils literal notranslate"><span class="pre">pcapkit.const.pcapng</span></code></a> siblings because <span class="target" id="index-0"></span><a class="rfc reference external" href="https://datatracker.ietf.org/doc/html/rfc9850.html#section-4.2"><strong>RFC 9850 Section 4.2</strong></a> makes it an
+<a class="reference internal" href="../../const/pcapng.html#module-pcapkit.const.pcapng" title="pcapkit.const.pcapng"><code class="xref py py-mod docutils literal notranslate"><span class="pre">pcapkit.const.pcapng</span></code></a> siblings because <span class="target" id="index-2"></span><a class="rfc reference external" href="https://datatracker.ietf.org/doc/html/rfc9850.html#section-4.2"><strong>RFC 9850 Section 4.2</strong></a> makes it an
 IANA registry.</p>
 <div class="versionremoved">
 <p><span class="versionmodified removed">Removed in version 1.5.0: </span><code class="docutils literal notranslate"><span class="pre">pcapkit.protocols.misc.pcapng.TLSKeyLabel</span></code>, with no alias; use
@@ -6057,12 +6628,11 @@ namespace.</p>
 defaults, so nothing in it is a prior registration and it is exempt:
 registering an <code class="docutils literal notranslate"><span class="pre">opt</span></code>-namespace code into a brand-new namespace is
 exactly what that copy is for.</p>
-<p>Membership is tested with <code class="docutils literal notranslate"><span class="pre">.get()</span></code>, never by subscripting. The
-per-namespace registries are <a class="reference external" href="https://docs.python.org/3/library/collections.html#collections.defaultdict" title="(in Python v3.15)"><code class="xref py py-class docutils literal notranslate"><span class="pre">collections.defaultdict</span></code></a>s –
-only the outer one is the miss-safe
-<a class="reference internal" href="../index.html#pcapkit.protocols.schema._EnumRegistry" title="pcapkit.protocols.schema._EnumRegistry"><code class="xref py py-class docutils literal notranslate"><span class="pre">_EnumRegistry</span></code></a> – so reading
-<code class="docutils literal notranslate"><span class="pre">Option.registry[key][code]</span></code> to see whether it is there would
-<em>insert</em> <a class="reference internal" href="#pcapkit.protocols.misc.pcapng.schema.UnknownOption" title="pcapkit.protocols.misc.pcapng.schema.UnknownOption"><code class="xref py py-class docutils literal notranslate"><span class="pre">UnknownOption</span></code></a> for a code nobody registered.</p>
+<p>Membership is tested with <code class="docutils literal notranslate"><span class="pre">.get()</span></code>, never by subscripting. Each
+namespace is a <a class="reference internal" href="../index.html#pcapkit.protocols.schema._EnumRegistry" title="pcapkit.protocols.schema._EnumRegistry"><code class="xref py py-class docutils literal notranslate"><span class="pre">_EnumRegistry</span></code></a>,
+which answers a miss with <a class="reference internal" href="#pcapkit.protocols.misc.pcapng.schema.UnknownOption" title="pcapkit.protocols.misc.pcapng.schema.UnknownOption"><code class="xref py py-class docutils literal notranslate"><span class="pre">UnknownOption</span></code></a>, so reading
+<code class="docutils literal notranslate"><span class="pre">Option.registry[key][code]</span></code> would report that default as an
+incumbent for a code nobody registered.</p>
 </div>
 <div class="versionchanged">
 <p><span class="versionmodified changed">Changed in version 1.6.0: </span>The warning names the namespaces sorted, rather than in the order of
@@ -7443,7 +8013,7 @@ deep-copying any member never reaches <code class="docutils literal notranslate"
 
 <dl class="py class">
 <dt class="sig sig-object py" id="pcapkit.protocols.misc.pcapng.schema.OptionAreaField">
-<span class="property"><span class="k"><span class="pre">class</span></span><span class="w"> </span></span><span class="sig-prename descclassname"><span class="pre">pcapkit.protocols.misc.pcapng.schema.</span></span><span class="sig-name descname"><span class="pre">OptionAreaField</span></span><span class="sig-paren">(</span><em class="sig-param"><span class="n"><span class="pre">length</span></span><span class="o"><span class="pre">=</span></span><span class="default_value"><span class="pre">lambda</span> <span class="pre">_:</span> <span class="pre">...</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">base_schema</span></span><span class="o"><span class="pre">=</span></span><span class="default_value"><span class="pre">None</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">type_name</span></span><span class="o"><span class="pre">=</span></span><span class="default_value"><span class="pre">'type'</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">registry</span></span><span class="o"><span class="pre">=</span></span><span class="default_value"><span class="pre">None</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">eool</span></span><span class="o"><span class="pre">=</span></span><span class="default_value"><span class="pre">None</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">callback</span></span><span class="o"><span class="pre">=</span></span><span class="default_value"><span class="pre">lambda</span> <span class="pre">*_:</span> <span class="pre">...</span></span></em><span class="sig-paren">)</span><a class="reference internal" href="../../../_modules/pcapkit/protocols/misc/pcapng/schema.html#OptionAreaField"><span class="viewcode-link"><span class="pre">[source]</span></span></a><a class="headerlink" href="#pcapkit.protocols.misc.pcapng.schema.OptionAreaField" title="Link to this definition">¶</a></dt>
+<span class="property"><span class="k"><span class="pre">class</span></span><span class="w"> </span></span><span class="sig-prename descclassname"><span class="pre">pcapkit.protocols.misc.pcapng.schema.</span></span><span class="sig-name descname"><span class="pre">OptionAreaField</span></span><span class="sig-paren">(</span><em class="sig-param"><span class="o"><span class="pre">*</span></span><span class="n"><span class="pre">args</span></span></em>, <em class="sig-param"><span class="o"><span class="pre">**</span></span><span class="n"><span class="pre">kwargs</span></span></em><span class="sig-paren">)</span><a class="reference internal" href="../../../_modules/pcapkit/protocols/misc/pcapng/schema.html#OptionAreaField"><span class="viewcode-link"><span class="pre">[source]</span></span></a><a class="headerlink" href="#pcapkit.protocols.misc.pcapng.schema.OptionAreaField" title="Link to this definition">¶</a></dt>
 <dd><p>Bases: <a class="reference internal" href="../../corekit/fields/collections.html#pcapkit.corekit.fields.collections.OptionField" title="pcapkit.corekit.fields.collections.OptionField"><code class="xref py py-class docutils literal notranslate"><span class="pre">OptionField</span></code></a></p>
 <p>Option list that keeps a malformed option area as the octets captured.</p>
 <p>An option in the area that runs past it, or past the data, raises
@@ -7453,6 +8023,25 @@ or <a class="reference internal" href="#pcapkit.protocols.misc.pcapng.schema.bou
 raising would abort the whole extraction. This field instead returns the
 area as a single <a class="reference external" href="https://docs.python.org/3/builtins/stdtypes.html#bytes" title="(in Python v3.15)"><code class="xref py py-obj docutils literal notranslate"><span class="pre">bytes</span></code></a> item, which packs back verbatim, and reports
 no padding after it (<a class="extlink-issue reference external" href="https://github.com/JarryShaw/PyPCAPKit/issues/1325">#1325</a>).</p>
+<p>Each option or record ends where its Length says, its value padded to 32
+bits after the four octets of its type and Length (<a class="extlink-issue reference external" href="https://github.com/JarryShaw/PyPCAPKit/issues/3236">#3236</a>). One whose
+Length disagrees with its fields, even where the two pad to the same octets,
+is read on and reported, as the other option lists read theirs
+(<a class="extlink-issue reference external" href="https://github.com/JarryShaw/PyPCAPKit/issues/3258">#3258</a>).</p>
+<dl class="field-list simple">
+<dt class="field-odd">Parameters<span class="colon">:</span></dt>
+<dd class="field-odd"><ul class="simple">
+<li><p><strong>*args</strong> (<span class="sphinx_autodoc_typehints-type"><a class="reference external" href="https://docs.python.org/3/library/typing.html#typing.Any" title="(in Python v3.15)"><code class="xref py py-data docutils literal notranslate"><span class="pre">Any</span></code></a></span>) – Arguments of <a class="reference internal" href="../../corekit/fields/collections.html#pcapkit.corekit.fields.collections.OptionField" title="pcapkit.corekit.fields.collections.OptionField"><code class="xref py py-class docutils literal notranslate"><span class="pre">OptionField</span></code></a>.</p></li>
+<li><p><strong>**kwargs</strong> (<span class="sphinx_autodoc_typehints-type"><a class="reference external" href="https://docs.python.org/3/library/typing.html#typing.Any" title="(in Python v3.15)"><code class="xref py py-data docutils literal notranslate"><span class="pre">Any</span></code></a></span>) – Keyword arguments of
+<a class="reference internal" href="../../corekit/fields/collections.html#pcapkit.corekit.fields.collections.OptionField" title="pcapkit.corekit.fields.collections.OptionField"><code class="xref py py-class docutils literal notranslate"><span class="pre">OptionField</span></code></a>, its
+<code class="docutils literal notranslate"><span class="pre">option_length</span></code> defaulting to <a class="reference internal" href="#pcapkit.protocols.misc.pcapng.schema.option_length" title="pcapkit.protocols.misc.pcapng.schema.option_length"><code class="xref py py-func docutils literal notranslate"><span class="pre">option_length()</span></code></a>.</p></li>
+</ul>
+</dd>
+</dl>
+<div class="versionchanged">
+<p><span class="versionmodified changed">Changed in version 1.10.0: </span>Ends each option where its Length says (<a class="extlink-issue reference external" href="https://github.com/JarryShaw/PyPCAPKit/issues/3236">#3236</a>), and reads one
+whose Length disagrees with its fields on (<a class="extlink-issue reference external" href="https://github.com/JarryShaw/PyPCAPKit/issues/3258">#3258</a>).</p>
+</div>
 <dl class="py method">
 <dt class="sig sig-object py" id="pcapkit.protocols.misc.pcapng.schema.OptionAreaField.unpack">
 <span class="sig-name descname"><span class="pre">unpack</span></span><span class="sig-paren">(</span><em class="sig-param"><span class="n"><span class="pre">buffer</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">packet</span></span></em><span class="sig-paren">)</span><a class="reference internal" href="../../../_modules/pcapkit/protocols/misc/pcapng/schema.html#OptionAreaField.unpack"><span class="viewcode-link"><span class="pre">[source]</span></span></a><a class="headerlink" href="#pcapkit.protocols.misc.pcapng.schema.OptionAreaField.unpack" title="Link to this definition">¶</a></dt>
@@ -7471,7 +8060,55 @@ no padding after it (<a class="extlink-issue reference external" href="https://g
 <dd class="field-odd"><p>Unpacked field value, or the whole area as one <a class="reference external" href="https://docs.python.org/3/builtins/stdtypes.html#bytes" title="(in Python v3.15)"><code class="xref py py-obj docutils literal notranslate"><span class="pre">bytes</span></code></a> item if
 an option in it is malformed.</p>
 </dd>
+<dt class="field-even">Raises<span class="colon">:</span></dt>
+<dd class="field-even"><p><a class="reference internal" href="../../utilities/exceptions.html#pcapkit.utilities.exceptions.ProtocolError" title="pcapkit.utilities.exceptions.ProtocolError"><strong>ProtocolError</strong></a> – On a construction, for an option whose Length
+    disagrees with its fields, through
+    <a class="reference internal" href="../../utilities/conformance.html#pcapkit.utilities.conformance.nonconforming" title="pcapkit.utilities.conformance.nonconforming"><code class="xref py py-func docutils literal notranslate"><span class="pre">nonconforming()</span></code></a>.</p>
+</dd>
 </dl>
+</dd></dl>
+
+<dl class="py method">
+<dt class="sig sig-object py" id="pcapkit.protocols.misc.pcapng.schema.OptionAreaField._read_by_length">
+<span class="sig-name descname"><span class="pre">_read_by_length</span></span><span class="sig-paren">(</span><em class="sig-param"><span class="n"><span class="pre">file</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">option</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">schema</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">packet</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">offset</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">length</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">where</span></span></em><span class="sig-paren">)</span><a class="reference internal" href="../../../_modules/pcapkit/protocols/misc/pcapng/schema.html#OptionAreaField._read_by_length"><span class="viewcode-link"><span class="pre">[source]</span></span></a><a class="headerlink" href="#pcapkit.protocols.misc.pcapng.schema.OptionAreaField._read_by_length" title="Link to this definition">¶</a></dt>
+<dd><p>Take the octets an option’s Length declares, and report one whose value disagrees with it.</p>
+<dl class="field-list simple">
+<dt class="field-odd">Parameters<span class="colon">:</span></dt>
+<dd class="field-odd"><ul class="simple">
+<li><p><strong>file</strong> (<span class="sphinx_autodoc_typehints-type"><a class="reference external" href="https://docs.python.org/3/library/typing.html#typing.Any" title="(in Python v3.15)"><code class="xref py py-data docutils literal notranslate"><span class="pre">Any</span></code></a></span>) – Stream the option was read from, just past its fields.</p></li>
+<li><p><strong>option</strong> (<span class="sphinx_autodoc_typehints-type"><a class="reference internal" href="../index.html#pcapkit.protocols.schema.Schema" title="pcapkit.protocols.schema.Schema"><code class="xref py py-class docutils literal notranslate"><span class="pre">Schema</span></code></a></span>) – Option just unpacked.</p></li>
+<li><p><strong>schema</strong> (<span class="sphinx_autodoc_typehints-type"><a class="reference external" href="https://docs.python.org/3/library/typing.html#typing.Type" title="(in Python v3.15)"><code class="xref py py-class docutils literal notranslate"><span class="pre">Type</span></code></a>[<a class="reference internal" href="../index.html#pcapkit.protocols.schema.Schema" title="pcapkit.protocols.schema.Schema"><code class="xref py py-class docutils literal notranslate"><span class="pre">Schema</span></code></a>]</span>) – Schema it was unpacked with.</p></li>
+<li><p><strong>packet</strong> (<span class="sphinx_autodoc_typehints-type"><a class="reference external" href="https://docs.python.org/3/builtins/stdtypes.html#dict" title="(in Python v3.15)"><code class="xref py py-class docutils literal notranslate"><span class="pre">dict</span></code></a>[<a class="reference external" href="https://docs.python.org/3/builtins/stdtypes.html#str" title="(in Python v3.15)"><code class="xref py py-class docutils literal notranslate"><span class="pre">str</span></code></a>, <a class="reference external" href="https://docs.python.org/3/library/typing.html#typing.Any" title="(in Python v3.15)"><code class="xref py py-data docutils literal notranslate"><span class="pre">Any</span></code></a>]</span>) – Packet data.</p></li>
+<li><p><strong>offset</strong> (<span class="sphinx_autodoc_typehints-type"><a class="reference external" href="https://docs.python.org/3/builtins/functions.html#int" title="(in Python v3.15)"><code class="xref py py-class docutils literal notranslate"><span class="pre">int</span></code></a></span>) – Stream position the option begins at.</p></li>
+<li><p><strong>length</strong> (<span class="sphinx_autodoc_typehints-type"><a class="reference external" href="https://docs.python.org/3/builtins/functions.html#int" title="(in Python v3.15)"><code class="xref py py-class docutils literal notranslate"><span class="pre">int</span></code></a></span>) – Octets of the area left from there.</p></li>
+<li><p><strong>where</strong> (<span class="sphinx_autodoc_typehints-type"><a class="reference external" href="https://docs.python.org/3/builtins/stdtypes.html#str" title="(in Python v3.15)"><code class="xref py py-class docutils literal notranslate"><span class="pre">str</span></code></a></span>) – The option’s code and offset, for a message.</p></li>
+</ul>
+</dd>
+<dt class="field-even">Returns<span class="colon">:</span></dt>
+<dd class="field-even"><p>meth:<cite>OptionField._read_by_length
+&lt;pcapkit.corekit.fields.collections.OptionField._read_by_length&gt;</cite>
+takes it.</p>
+</dd>
+<dt class="field-odd">Return type<span class="colon">:</span></dt>
+<dd class="field-odd"><p><span class="sphinx_autodoc_typehints-type"><a class="reference internal" href="../index.html#pcapkit.protocols.schema.Schema" title="pcapkit.protocols.schema.Schema"><code class="xref py py-class docutils literal notranslate"><span class="pre">Schema</span></code></a></span></p>
+</dd>
+<dt class="field-even">Raises<span class="colon">:</span></dt>
+<dd class="field-even"><p><a class="reference internal" href="../../utilities/exceptions.html#pcapkit.utilities.exceptions.ProtocolError" title="pcapkit.utilities.exceptions.ProtocolError"><strong>ProtocolError</strong></a> – As that method does; or, on a construction, where the
+    Length pads to the octets the fields take but not to the value
+    they read, as an <code class="docutils literal notranslate"><span class="pre">ns_dnsIP4addr</span></code> option declaring 3 does with its
+    four-octet address, through
+    <a class="reference internal" href="../../utilities/conformance.html#pcapkit.utilities.conformance.nonconforming" title="pcapkit.utilities.conformance.nonconforming"><code class="xref py py-func docutils literal notranslate"><span class="pre">nonconforming()</span></code></a>, which the
+    engine <span class="target" id="index-3"></span><a class="reference internal" href="../../utilities/config.html#envvar-PCAPKIT_MIMIC"><code class="xref std std-envvar docutils literal notranslate"><span class="pre">PCAPKIT_MIMIC</span></code></a> names may accept or refuse, as
+    <code class="docutils literal notranslate"><span class="pre">length_mimic</span></code> tells (<a class="extlink-issue reference external" href="https://github.com/JarryShaw/PyPCAPKit/issues/3296">#3296</a>).</p>
+</dd>
+<dt class="field-odd">Warns<span class="colon">:</span></dt>
+<dd class="field-odd"><p><a class="reference internal" href="../../utilities/warnings.html#pcapkit.utilities.warnings.ProtocolWarning" title="pcapkit.utilities.warnings.ProtocolWarning"><code class="xref py py-exc docutils literal notranslate"><span class="pre">ProtocolWarning</span></code></a> – As that method does; or, on a parse or a rebuild,
+where the Length pads to the fields but not to their value.</p>
+</dd>
+</dl>
+<div class="versionadded">
+<p><span class="versionmodified added">Added in version 1.10.0.</span></p>
+</div>
 </dd></dl>
 
 <dl class="py method">
@@ -7491,6 +8128,28 @@ octets captured, as it keeps one an option runs past
 <dd class="field-odd"><p><span class="sphinx_autodoc_typehints-type"><a class="reference external" href="https://docs.python.org/3/builtins/functions.html#bool" title="(in Python v3.15)"><code class="xref py py-class docutils literal notranslate"><span class="pre">bool</span></code></a></span></p>
 </dd>
 </dl>
+</dd></dl>
+
+<dl class="py method">
+<dt class="sig sig-object py" id="pcapkit.protocols.misc.pcapng.schema.OptionAreaField._accepts_length_mismatch">
+<span class="sig-name descname"><span class="pre">_accepts_length_mismatch</span></span><span class="sig-paren">(</span><em class="sig-param"><span class="n"><span class="pre">option</span></span></em><span class="sig-paren">)</span><a class="reference internal" href="../../../_modules/pcapkit/protocols/misc/pcapng/schema.html#OptionAreaField._accepts_length_mismatch"><span class="viewcode-link"><span class="pre">[source]</span></span></a><a class="headerlink" href="#pcapkit.protocols.misc.pcapng.schema.OptionAreaField._accepts_length_mismatch" title="Link to this definition">¶</a></dt>
+<dd><p>Whether an option whose Length disagrees with its fields is read on.</p>
+<dl class="field-list simple">
+<dt class="field-odd">Parameters<span class="colon">:</span></dt>
+<dd class="field-odd"><p><strong>option</strong> (<span class="sphinx_autodoc_typehints-type"><a class="reference internal" href="../index.html#pcapkit.protocols.schema.Schema" title="pcapkit.protocols.schema.Schema"><code class="xref py py-class docutils literal notranslate"><span class="pre">Schema</span></code></a></span>) – Option just unpacked.</p>
+</dd>
+<dt class="field-even">Return type<span class="colon">:</span></dt>
+<dd class="field-even"><p><span class="sphinx_autodoc_typehints-type"><a class="reference external" href="https://docs.python.org/3/builtins/functions.html#bool" title="(in Python v3.15)"><code class="xref py py-class docutils literal notranslate"><span class="pre">bool</span></code></a></span></p>
+</dd>
+<dt class="field-odd">Returns<span class="colon">:</span></dt>
+<dd class="field-odd"><p><a class="reference external" href="https://docs.python.org/3/builtins/constants.html#True" title="(in Python v3.15)"><code class="xref py py-data docutils literal notranslate"><span class="pre">True</span></code></a>, as for any list, noting the option so that
+<a class="reference internal" href="#pcapkit.protocols.misc.pcapng.schema.OptionAreaField.unpack" title="pcapkit.protocols.misc.pcapng.schema.OptionAreaField.unpack"><code class="xref py py-meth docutils literal notranslate"><span class="pre">unpack()</span></code></a> raises the refusal a construction meets rather than
+keep the area (<a class="extlink-issue reference external" href="https://github.com/JarryShaw/PyPCAPKit/issues/3258">#3258</a>).</p>
+</dd>
+</dl>
+<div class="versionadded">
+<p><span class="versionmodified added">Added in version 1.10.0.</span></p>
+</div>
 </dd></dl>
 
 </dd></dl>
@@ -7980,6 +8639,97 @@ leaves it as when no length is known. The nominal length still goes
 through <a class="reference internal" href="#pcapkit.protocols.misc.pcapng.schema.nonnegative" title="pcapkit.protocols.misc.pcapng.schema.nonnegative"><code class="xref py py-func docutils literal notranslate"><span class="pre">nonnegative()</span></code></a> first, on both paths, since an option
 declaring less payload than the part of itself it describes makes the
 subtraction negative.</p>
+</div>
+</dd></dl>
+
+<dl class="py function">
+<dt class="sig sig-object py" id="pcapkit.protocols.misc.pcapng.schema.option_length">
+<span class="sig-prename descclassname"><span class="pre">pcapkit.protocols.misc.pcapng.schema.</span></span><span class="sig-name descname"><span class="pre">option_length</span></span><span class="sig-paren">(</span><em class="sig-param"><span class="n"><span class="pre">option</span></span></em><span class="sig-paren">)</span><a class="reference internal" href="../../../_modules/pcapkit/protocols/misc/pcapng/schema.html#option_length"><span class="viewcode-link"><span class="pre">[source]</span></span></a><a class="headerlink" href="#pcapkit.protocols.misc.pcapng.schema.option_length" title="Link to this definition">¶</a></dt>
+<dd><p>Return the octets an option or a record takes, as its Length declares them.</p>
+<dl class="field-list simple">
+<dt class="field-odd">Parameters<span class="colon">:</span></dt>
+<dd class="field-odd"><p><strong>option</strong> (<span class="sphinx_autodoc_typehints-type"><a class="reference internal" href="../index.html#pcapkit.protocols.schema.Schema" title="pcapkit.protocols.schema.Schema"><code class="xref py py-class docutils literal notranslate"><span class="pre">Schema</span></code></a></span>) – Option or record unpacked schema.</p>
+</dd>
+<dt class="field-even">Return type<span class="colon">:</span></dt>
+<dd class="field-even"><p><span class="sphinx_autodoc_typehints-type"><a class="reference external" href="https://docs.python.org/3/builtins/functions.html#int" title="(in Python v3.15)"><code class="xref py py-class docutils literal notranslate"><span class="pre">int</span></code></a></span></p>
+</dd>
+<dt class="field-odd">Returns<span class="colon">:</span></dt>
+<dd class="field-odd"><p>The four octets of its type and Length, and the Length’s value padded
+to 32 bits, as <a class="reference internal" href="#pcapkit.protocols.misc.pcapng.schema.OptionAreaField" title="pcapkit.protocols.misc.pcapng.schema.OptionAreaField"><code class="xref py py-class docutils literal notranslate"><span class="pre">OptionAreaField</span></code></a> reads it.</p>
+</dd>
+</dl>
+<div class="versionadded">
+<p><span class="versionmodified added">Added in version 1.10.0.</span></p>
+</div>
+</dd></dl>
+
+<dl class="py function">
+<dt class="sig sig-object py" id="pcapkit.protocols.misc.pcapng.schema.area_length_mimic">
+<span class="sig-prename descclassname"><span class="pre">pcapkit.protocols.misc.pcapng.schema.</span></span><span class="sig-name descname"><span class="pre">area_length_mimic</span></span><span class="sig-paren">(</span><em class="sig-param"><span class="n"><span class="pre">block</span></span></em><span class="sig-paren">)</span><a class="reference internal" href="../../../_modules/pcapkit/protocols/misc/pcapng/schema.html#area_length_mimic"><span class="viewcode-link"><span class="pre">[source]</span></span></a><a class="headerlink" href="#pcapkit.protocols.misc.pcapng.schema.area_length_mimic" title="Link to this definition">¶</a></dt>
+<dd><p>Return what an engine does with an option or a record of a block whose Length disagrees with its fields.</p>
+<dl class="field-list simple">
+<dt class="field-odd">Parameters<span class="colon">:</span></dt>
+<dd class="field-odd"><p><strong>block</strong> (<span class="sphinx_autodoc_typehints-type"><a class="reference external" href="https://docs.python.org/3/library/typing.html#typing.Literal" title="(in Python v3.15)"><code class="xref py py-data docutils literal notranslate"><span class="pre">Literal</span></code></a>[<span class="highlight sphinx_autodoc_typehints-value"><code class="docutils literal notranslate"><span class="s1"><span class="pre">'shb'</span></span></code></span>, <span class="highlight sphinx_autodoc_typehints-value"><code class="docutils literal notranslate"><span class="s1"><span class="pre">'idb'</span></span></code></span>, <span class="highlight sphinx_autodoc_typehints-value"><code class="docutils literal notranslate"><span class="s1"><span class="pre">'epb'</span></span></code></span>, <span class="highlight sphinx_autodoc_typehints-value"><code class="docutils literal notranslate"><span class="s1"><span class="pre">'pb'</span></span></code></span>, <span class="highlight sphinx_autodoc_typehints-value"><code class="docutils literal notranslate"><span class="s1"><span class="pre">'records'</span></span></code></span>, <span class="highlight sphinx_autodoc_typehints-value"><code class="docutils literal notranslate"><span class="s1"><span class="pre">'nrb'</span></span></code></span>, <span class="highlight sphinx_autodoc_typehints-value"><code class="docutils literal notranslate"><span class="s1"><span class="pre">'isb'</span></span></code></span>, <span class="highlight sphinx_autodoc_typehints-value"><code class="docutils literal notranslate"><span class="s1"><span class="pre">'dsb'</span></span></code></span>]</span>) – The block’s area: its options, or the records of an NRB.</p>
+</dd>
+<dt class="field-even">Return type<span class="colon">:</span></dt>
+<dd class="field-even"><p><span class="sphinx_autodoc_typehints-type"><a class="reference external" href="https://docs.python.org/3/library/typing.html#typing.Callable" title="(in Python v3.15)"><code class="xref py py-data docutils literal notranslate"><span class="pre">Callable</span></code></a>[[<a class="reference external" href="https://docs.python.org/3/builtins/stdtypes.html#str" title="(in Python v3.15)"><code class="xref py py-class docutils literal notranslate"><span class="pre">str</span></code></a>, <a class="reference internal" href="../index.html#pcapkit.protocols.schema.Schema" title="pcapkit.protocols.schema.Schema"><code class="xref py py-class docutils literal notranslate"><span class="pre">Schema</span></code></a>, <a class="reference internal" href="../../corekit/fields/collections.html#pcapkit.corekit.fields.collections.LengthMismatch" title="pcapkit.corekit.fields.collections.LengthMismatch"><code class="xref py py-class docutils literal notranslate"><span class="pre">LengthMismatch</span></code></a>], <a class="reference external" href="https://docs.python.org/3/library/typing.html#typing.Literal" title="(in Python v3.15)"><code class="xref py py-data docutils literal notranslate"><span class="pre">Literal</span></code></a>[<span class="highlight sphinx_autodoc_typehints-value"><code class="docutils literal notranslate"><span class="s1"><span class="pre">'accept'</span></span></code></span>, <span class="highlight sphinx_autodoc_typehints-value"><code class="docutils literal notranslate"><span class="s1"><span class="pre">'fields'</span></span></code></span>, <span class="highlight sphinx_autodoc_typehints-value"><code class="docutils literal notranslate"><span class="s1"><span class="pre">'refuse'</span></span></code></span>] | <span class="highlight sphinx_autodoc_typehints-value"><a class="reference external" href="https://docs.python.org/3/builtins/constants.html#None" title="(in Python v3.15)"><code class="xref py py-obj docutils literal notranslate"><span class="kc"><span class="pre">None</span></span></code></a></span>]</span></p>
+</dd>
+<dt class="field-odd">Returns<span class="colon">:</span></dt>
+<dd class="field-odd"><p>The <code class="docutils literal notranslate"><span class="pre">length_mimic</span></code> of the <a class="reference internal" href="#pcapkit.protocols.misc.pcapng.schema.OptionAreaField" title="pcapkit.protocols.misc.pcapng.schema.OptionAreaField"><code class="xref py py-class docutils literal notranslate"><span class="pre">OptionAreaField</span></code></a> of that area, as
+<a class="reference internal" href="#mimic-mode-pcapng"><span class="std std-ref">Mimic Mode</span></a> lists for each engine. Each reads the area by its
+padded Lengths, so a Length one reads its options of reads silently but
+where it refuses its value’s size, as Wireshark refuses a packet block
+option or a custom option and an NRB record short of its address, and
+where Scapy warns of it (<a class="extlink-issue reference external" href="https://github.com/JarryShaw/PyPCAPKit/issues/3296">#3296</a>).</p>
+</dd>
+</dl>
+<div class="versionadded">
+<p><span class="versionmodified added">Added in version 1.10.0.</span></p>
+</div>
+</dd></dl>
+
+<dl class="py function">
+<dt class="sig sig-object py" id="pcapkit.protocols.misc.pcapng.schema.value_length">
+<span class="sig-prename descclassname"><span class="pre">pcapkit.protocols.misc.pcapng.schema.</span></span><span class="sig-name descname"><span class="pre">value_length</span></span><span class="sig-paren">(</span><em class="sig-param"><span class="n"><span class="pre">option</span></span></em><span class="sig-paren">)</span><a class="reference internal" href="../../../_modules/pcapkit/protocols/misc/pcapng/schema.html#value_length"><span class="viewcode-link"><span class="pre">[source]</span></span></a><a class="headerlink" href="#pcapkit.protocols.misc.pcapng.schema.value_length" title="Link to this definition">¶</a></dt>
+<dd><p>Return the octets of value an option’s or a record’s fields read.</p>
+<dl class="field-list simple">
+<dt class="field-odd">Parameters<span class="colon">:</span></dt>
+<dd class="field-odd"><p><strong>option</strong> (<span class="sphinx_autodoc_typehints-type"><a class="reference internal" href="../index.html#pcapkit.protocols.schema.Schema" title="pcapkit.protocols.schema.Schema"><code class="xref py py-class docutils literal notranslate"><span class="pre">Schema</span></code></a></span>) – Option or record unpacked schema.</p>
+</dd>
+<dt class="field-even">Return type<span class="colon">:</span></dt>
+<dd class="field-even"><p><span class="sphinx_autodoc_typehints-type"><a class="reference external" href="https://docs.python.org/3/builtins/functions.html#int" title="(in Python v3.15)"><code class="xref py py-class docutils literal notranslate"><span class="pre">int</span></code></a></span></p>
+</dd>
+<dt class="field-odd">Returns<span class="colon">:</span></dt>
+<dd class="field-odd"><p>The octets of every field but its type, its Length and its padding,
+which its Length counts alone.</p>
+</dd>
+</dl>
+<div class="versionadded">
+<p><span class="versionmodified added">Added in version 1.10.0.</span></p>
+</div>
+</dd></dl>
+
+<dl class="py function">
+<dt class="sig sig-object py" id="pcapkit.protocols.misc.pcapng.schema.declared_option">
+<span class="sig-prename descclassname"><span class="pre">pcapkit.protocols.misc.pcapng.schema.</span></span><span class="sig-name descname"><span class="pre">declared_option</span></span><span class="sig-paren">(</span><em class="sig-param"><span class="n"><span class="pre">option</span></span></em><span class="sig-paren">)</span><a class="reference internal" href="../../../_modules/pcapkit/protocols/misc/pcapng/schema.html#declared_option"><span class="viewcode-link"><span class="pre">[source]</span></span></a><a class="headerlink" href="#pcapkit.protocols.misc.pcapng.schema.declared_option" title="Link to this definition">¶</a></dt>
+<dd><p>Return the octets an option’s or a record’s Length declares, where they disagree with its fields.</p>
+<dl class="field-list simple">
+<dt class="field-odd">Parameters<span class="colon">:</span></dt>
+<dd class="field-odd"><p><strong>option</strong> (<span class="sphinx_autodoc_typehints-type"><a class="reference internal" href="../index.html#pcapkit.protocols.schema.Schema" title="pcapkit.protocols.schema.Schema"><code class="xref py py-class docutils literal notranslate"><span class="pre">Schema</span></code></a></span>) – Option or record <a class="reference internal" href="#pcapkit.protocols.misc.pcapng.schema.OptionAreaField" title="pcapkit.protocols.misc.pcapng.schema.OptionAreaField"><code class="xref py py-class docutils literal notranslate"><span class="pre">OptionAreaField</span></code></a> unpacked.</p>
+</dd>
+<dt class="field-even">Return type<span class="colon">:</span></dt>
+<dd class="field-even"><p><span class="sphinx_autodoc_typehints-type"><a class="reference external" href="https://docs.python.org/3/builtins/stdtypes.html#bytes" title="(in Python v3.15)"><code class="xref py py-class docutils literal notranslate"><span class="pre">bytes</span></code></a> | <span class="highlight sphinx_autodoc_typehints-value"><a class="reference external" href="https://docs.python.org/3/builtins/constants.html#None" title="(in Python v3.15)"><code class="xref py py-obj docutils literal notranslate"><span class="kc"><span class="pre">None</span></span></code></a></span></span></p>
+</dd>
+<dt class="field-odd">Returns<span class="colon">:</span></dt>
+<dd class="field-odd"><p>What <a class="reference internal" href="../../corekit/schema/declared_length.html#pcapkit.corekit.schema.declared_length.declared_octets" title="pcapkit.corekit.schema.declared_length.declared_octets"><code class="xref py py-func docutils literal notranslate"><span class="pre">declared_octets()</span></code></a>
+returns for it, by <a class="reference internal" href="#pcapkit.protocols.misc.pcapng.schema.option_length" title="pcapkit.protocols.misc.pcapng.schema.option_length"><code class="xref py py-func docutils literal notranslate"><span class="pre">option_length()</span></code></a>; or the octets read, where the
+Length pads to the octets its fields take but not to the value they read,
+as an <code class="docutils literal notranslate"><span class="pre">ns_dnsIP4addr</span></code> option declaring 3 does with its four-octet
+address (<a class="extlink-issue reference external" href="https://github.com/JarryShaw/PyPCAPKit/issues/3258">#3258</a>).</p>
+</dd>
+</dl>
+<div class="versionadded">
+<p><span class="versionmodified added">Added in version 1.10.0.</span></p>
 </div>
 </dd></dl>
 
@@ -9532,6 +10282,13 @@ when it is not all zeros (<a class="extlink-issue reference external" href="http
 <dd><p>Name resolution data.</p>
 </dd></dl>
 
+<dl class="py attribute">
+<dt class="sig sig-object py" id="pcapkit.protocols.misc.pcapng.data.IPv4Record.unterminated">
+<span class="sig-name descname"><span class="pre">unterminated</span></span><span class="property"><span class="p"><span class="pre">:</span></span><span class="w"> </span><a class="reference external" href="https://docs.python.org/3/builtins/functions.html#bool" title="(in Python v3.15)"><span class="pre">bool</span></a></span><a class="headerlink" href="#pcapkit.protocols.misc.pcapng.data.IPv4Record.unterminated" title="Link to this definition">¶</a></dt>
+<dd><p>Whether the name resolution data lacks a final zero terminator, which
+every name MUST end in, as when it holds none; present only then (<a class="extlink-issue reference external" href="https://github.com/JarryShaw/PyPCAPKit/issues/3266">#3266</a>).</p>
+</dd></dl>
+
 </dd></dl>
 
 <dl class="py class">
@@ -9549,6 +10306,13 @@ when it is not all zeros (<a class="extlink-issue reference external" href="http
 <dt class="sig sig-object py" id="pcapkit.protocols.misc.pcapng.data.IPv6Record.records">
 <span class="sig-name descname"><span class="pre">records</span></span><span class="property"><span class="p"><span class="pre">:</span></span><span class="w"> </span><a class="reference external" href="https://docs.python.org/3/builtins/stdtypes.html#tuple" title="(in Python v3.15)"><span class="pre">tuple</span></a><span class="p"><span class="pre">[</span></span><a class="reference external" href="https://docs.python.org/3/builtins/stdtypes.html#str" title="(in Python v3.15)"><span class="pre">str</span></a><span class="p"><span class="pre">,</span></span><span class="w"> </span><span class="p"><span class="pre">...</span></span><span class="p"><span class="pre">]</span></span></span><a class="headerlink" href="#pcapkit.protocols.misc.pcapng.data.IPv6Record.records" title="Link to this definition">¶</a></dt>
 <dd><p>Name resolution data.</p>
+</dd></dl>
+
+<dl class="py attribute">
+<dt class="sig sig-object py" id="pcapkit.protocols.misc.pcapng.data.IPv6Record.unterminated">
+<span class="sig-name descname"><span class="pre">unterminated</span></span><span class="property"><span class="p"><span class="pre">:</span></span><span class="w"> </span><a class="reference external" href="https://docs.python.org/3/builtins/functions.html#bool" title="(in Python v3.15)"><span class="pre">bool</span></a></span><a class="headerlink" href="#pcapkit.protocols.misc.pcapng.data.IPv6Record.unterminated" title="Link to this definition">¶</a></dt>
+<dd><p>Whether the name resolution data lacks a final zero terminator, which
+every name MUST end in, as when it holds none; present only then (<a class="extlink-issue reference external" href="https://github.com/JarryShaw/PyPCAPKit/issues/3266">#3266</a>).</p>
 </dd></dl>
 
 </dd></dl>
@@ -9806,6 +10570,7 @@ error bits 16-23 that the data model does not name.</p>
           <div class="toc-tree">
             <ul>
 <li><a class="reference internal" href="#">PCAP-NG File Format</a><ul>
+<li><a class="reference internal" href="#mimic-mode">Mimic Mode</a></li>
 <li><a class="reference internal" href="#auxiliary-data">Auxiliary Data</a></li>
 <li><a class="reference internal" href="#module-pcapkit.protocols.misc.pcapng.schema">Header Schemas</a></li>
 <li><a class="reference internal" href="#type-stubs">Type Stubs</a></li>
@@ -9823,7 +10588,7 @@ error bits 16-23 that the data model does not name.</p>
       
     </aside>
   </div>
-</div><script src="../../../_static/documentation_options.js?v=95d4f781"></script>
+</div><script src="../../../_static/documentation_options.js?v=8324f129"></script>
     <script src="../../../_static/doctools.js?v=fd6eb6e6"></script>
     <script src="../../../_static/sphinx_highlight.js?v=6ffebe34"></script>
     <script src="../../../_static/scripts/furo.js?v=46bd48cc"></script>

@@ -195,11 +195,11 @@
   <span class="sidebar-brand-text">PyPCAPKit</span>
   
 </a><nav class="sidebar-versions" aria-label="Documentation versions">
-  <p>Version <strong>1.9.1.post1 (stable)</strong></p>
+  <p>Version <strong>1.10.0 (stable)</strong></p>
   <ul>
     <li><span aria-current="page">stable</span></li>
     <li><a href="https://pypcapkit.jarryshaw.me/en/latest/_modules/pcapkit/corekit/fields/collections.html">latest (develop)</a></li>
-    <li><a href="https://pypcapkit.jarryshaw.me/en/v1.9.1.post1/_modules/pcapkit/corekit/fields/collections.html">v1.9.1.post1</a></li>
+    <li><a href="https://pypcapkit.jarryshaw.me/en/v1.10.0/_modules/pcapkit/corekit/fields/collections.html">v1.10.0</a></li>
     <li><a href="../../../../changelog.html">all releases</a></li>
   </ul>
   <p class="sidebar-versions-note">latest and each release are on Read the Docs</p>
@@ -251,6 +251,8 @@
 <li class="toctree-l3 has-children"><a class="reference internal" href="../../../../pcapkit/foundation/traceflow/index.html">Flow Tracing</a><input aria-label="Toggle navigation of Flow Tracing" class="toctree-checkbox" id="toctree-checkbox-8" name="toctree-checkbox-8" role="switch" type="checkbox"/><label for="toctree-checkbox-8"><span class="icon"><svg><use href="#svg-arrow-right"></use></svg></span></label><ul>
 <li class="toctree-l4"><a class="reference internal" href="../../../../pcapkit/foundation/traceflow/traceflow.html">Flow Tracing Base Class</a></li>
 <li class="toctree-l4"><a class="reference internal" href="../../../../pcapkit/foundation/traceflow/tcp.html">Follow TCP Stream</a></li>
+<li class="toctree-l4"><a class="reference internal" href="../../../../pcapkit/foundation/traceflow/udp.html">Follow UDP Streams</a></li>
+<li class="toctree-l4"><a class="reference internal" href="../../../../pcapkit/foundation/traceflow/ip.html">Follow IP Conversations</a></li>
 </ul>
 </li>
 <li class="toctree-l3"><a class="reference internal" href="../../../../pcapkit/foundation/registry.html">Registry Management</a></li>
@@ -319,6 +321,9 @@
 </li>
 <li class="toctree-l3 has-children"><a class="reference internal" href="../../../../pcapkit/protocols/application/index.html">Application Layer</a><input aria-label="Toggle navigation of Application Layer" class="toctree-checkbox" id="toctree-checkbox-13" name="toctree-checkbox-13" role="switch" type="checkbox"/><label for="toctree-checkbox-13"><span class="icon"><svg><use href="#svg-arrow-right"></use></svg></span></label><ul>
 <li class="toctree-l4"><a class="reference internal" href="../../../../pcapkit/protocols/application/application.html">Application Layer Base Protocol</a></li>
+<li class="toctree-l4"><a class="reference internal" href="../../../../pcapkit/protocols/application/dhcp.html">DHCP - Dynamic Host Configuration Protocol</a></li>
+<li class="toctree-l4"><a class="reference internal" href="../../../../pcapkit/protocols/application/bootp.html">BOOTP - Bootstrap Protocol</a></li>
+<li class="toctree-l4"><a class="reference internal" href="../../../../pcapkit/protocols/application/dhcpv4.html">DHCPv4 - Dynamic Host Configuration Protocol</a></li>
 <li class="toctree-l4"><a class="reference internal" href="../../../../pcapkit/protocols/application/dns.html">DNS - Domain Name System</a></li>
 <li class="toctree-l4"><a class="reference internal" href="../../../../pcapkit/protocols/application/http.html">HTTP - Hypertext Transfer Protocol</a></li>
 <li class="toctree-l4"><a class="reference internal" href="../../../../pcapkit/protocols/application/httpv1.html">HTTP/1.* - Hypertext Transfer Protocol</a></li>
@@ -330,8 +335,10 @@
 <li class="toctree-l4"><a class="reference internal" href="../../../../pcapkit/protocols/application/ospfv1.html">OSPFv1 - Open Shortest Path First Version 1</a></li>
 <li class="toctree-l4"><a class="reference internal" href="../../../../pcapkit/protocols/application/ospfv2.html">OSPFv2 - Open Shortest Path First Version 2</a></li>
 <li class="toctree-l4"><a class="reference internal" href="../../../../pcapkit/protocols/application/ospfv3.html">OSPFv3 - Open Shortest Path First Version 3</a></li>
+<li class="toctree-l4"><a class="reference internal" href="../../../../pcapkit/protocols/application/pop3.html">POP3 - Post Office Protocol - Version 3</a></li>
 <li class="toctree-l4"><a class="reference internal" href="../../../../pcapkit/protocols/application/rarp.html">RARP - Reverse Address Resolution Protocol</a></li>
 <li class="toctree-l4"><a class="reference internal" href="../../../../pcapkit/protocols/application/drarp.html">DRARP - Dynamic Reverse Address Resolution Protocol</a></li>
+<li class="toctree-l4"><a class="reference internal" href="../../../../pcapkit/protocols/application/smtp.html">SMTP - Simple Mail Transfer Protocol</a></li>
 <li class="toctree-l4"><a class="reference internal" href="../../../../pcapkit/protocols/application/ssl.html">SSL - Secure Sockets Layer</a></li>
 <li class="toctree-l4"><a class="reference internal" href="../../../../pcapkit/protocols/application/sslv2.html">SSLv2 - Secure Sockets Layer Version 2</a></li>
 <li class="toctree-l4"><a class="reference internal" href="../../../../pcapkit/protocols/application/tls.html">TLS/SSL - Transport Layer Security</a></li>
@@ -361,7 +368,9 @@
 <li class="toctree-l3"><a class="reference internal" href="../../../../pcapkit/utilities/chardet.html">Character Set Detection</a></li>
 <li class="toctree-l3"><a class="reference internal" href="../../../../pcapkit/utilities/datetime.html">Timestamp Conversion</a></li>
 <li class="toctree-l3"><a class="reference internal" href="../../../../pcapkit/utilities/seqnum.html">Sequence Number Arithmetic</a></li>
+<li class="toctree-l3"><a class="reference internal" href="../../../../pcapkit/utilities/lines.html">Text Protocol Lines</a></li>
 <li class="toctree-l3"><a class="reference internal" href="../../../../pcapkit/utilities/pickle.html">Pickle Reductions</a></li>
+<li class="toctree-l3"><a class="reference internal" href="../../../../pcapkit/utilities/conformance.html">Format and Value Rules</a></li>
 <li class="toctree-l3"><a class="reference internal" href="../../../../pcapkit/utilities/contextvars.html">Shared Context Variables</a></li>
 <li class="toctree-l3"><a class="reference internal" href="../../../../pcapkit/utilities/importlib.html">Lazy Imports</a></li>
 <li class="toctree-l3"><a class="reference internal" href="../../../../pcapkit/utilities/inspect.html">Abstract Classes</a></li>
@@ -401,7 +410,9 @@
 <li class="toctree-l3"><a class="reference internal" href="../../../../pcapkit/corekit/registry.html">Registry Helpers</a></li>
 <li class="toctree-l3 has-children"><a class="reference internal" href="../../../../pcapkit/corekit/schema/index.html">Schema Helpers</a><input aria-label="Toggle navigation of Schema Helpers" class="toctree-checkbox" id="toctree-checkbox-20" name="toctree-checkbox-20" role="switch" type="checkbox"/><label for="toctree-checkbox-20"><span class="icon"><svg><use href="#svg-arrow-right"></use></svg></span></label><ul>
 <li class="toctree-l4"><a class="reference internal" href="../../../../pcapkit/corekit/schema/byteorder.html">Byte-Order Helpers</a></li>
+<li class="toctree-l4"><a class="reference internal" href="../../../../pcapkit/corekit/schema/declared_length.html">Options Read by Their Length</a></li>
 <li class="toctree-l4"><a class="reference internal" href="../../../../pcapkit/corekit/schema/domain_name.html">Domain Name Codec</a></li>
+<li class="toctree-l4"><a class="reference internal" href="../../../../pcapkit/corekit/schema/entries.html">Whole List Entries</a></li>
 <li class="toctree-l4"><a class="reference internal" href="../../../../pcapkit/corekit/schema/ext_len.html">Extension-Header Length</a></li>
 <li class="toctree-l4"><a class="reference internal" href="../../../../pcapkit/corekit/schema/ipaddress.html">IP Address Conversion</a></li>
 <li class="toctree-l4"><a class="reference internal" href="../../../../pcapkit/corekit/schema/jumbogram.html">Jumbo Payload Lookup</a></li>
@@ -448,12 +459,15 @@
 <li class="toctree-l3"><a class="reference internal" href="../../../../pcapkit/const/dccp.html"><code class="xref py py-class docutils literal notranslate"><span class="pre">DCCP</span></code> Constant Enumerations</a></li>
 <li class="toctree-l3"><a class="reference internal" href="../../../../pcapkit/const/sctp.html"><code class="xref py py-class docutils literal notranslate"><span class="pre">SCTP</span></code> Constant Enumerations</a></li>
 <li class="toctree-l3"><a class="reference internal" href="../../../../pcapkit/const/tcp.html"><code class="xref py py-class docutils literal notranslate"><span class="pre">TCP</span></code> Constant Enumerations</a></li>
+<li class="toctree-l3"><a class="reference internal" href="../../../../pcapkit/const/dhcp.html"><code class="xref py py-class docutils literal notranslate"><span class="pre">DHCP</span></code> Constant Enumerations</a></li>
 <li class="toctree-l3"><a class="reference internal" href="../../../../pcapkit/const/dns.html"><code class="xref py py-class docutils literal notranslate"><span class="pre">DNS</span></code> Constant Enumerations</a></li>
 <li class="toctree-l3"><a class="reference internal" href="../../../../pcapkit/const/ftp.html"><code class="xref py py-class docutils literal notranslate"><span class="pre">FTP</span></code> Constant Enumerations</a></li>
 <li class="toctree-l3"><a class="reference internal" href="../../../../pcapkit/const/http.html"><code class="xref py py-class docutils literal notranslate"><span class="pre">HTTP</span></code> Constant Enumerations</a></li>
 <li class="toctree-l3"><a class="reference internal" href="../../../../pcapkit/const/ngap.html"><code class="xref py py-class docutils literal notranslate"><span class="pre">NGAP</span></code> Constant Enumerations</a></li>
 <li class="toctree-l3"><a class="reference internal" href="../../../../pcapkit/const/ospf.html"><code class="xref py py-class docutils literal notranslate"><span class="pre">OSPF</span></code> Constant Enumerations</a></li>
 <li class="toctree-l3"><a class="reference internal" href="../../../../pcapkit/const/ospfv1.html"><code class="xref py py-class docutils literal notranslate"><span class="pre">OSPFv1</span></code> Constant Enumerations</a></li>
+<li class="toctree-l3"><a class="reference internal" href="../../../../pcapkit/const/pop3.html"><code class="xref py py-class docutils literal notranslate"><span class="pre">POP3</span></code> Constant Enumerations</a></li>
+<li class="toctree-l3"><a class="reference internal" href="../../../../pcapkit/const/smtp.html"><code class="xref py py-class docutils literal notranslate"><span class="pre">SMTP</span></code> Constant Enumerations</a></li>
 <li class="toctree-l3"><a class="reference internal" href="../../../../pcapkit/const/sslv2.html"><code class="xref py py-class docutils literal notranslate"><span class="pre">SSLv2</span></code> Constant Enumerations</a></li>
 <li class="toctree-l3"><a class="reference internal" href="../../../../pcapkit/const/stp.html"><code class="xref py py-class docutils literal notranslate"><span class="pre">STP</span></code> Constant Enumerations</a></li>
 <li class="toctree-l3"><a class="reference internal" href="../../../../pcapkit/const/tls.html"><code class="xref py py-class docutils literal notranslate"><span class="pre">SSL</span></code> Constant Enumerations</a></li>
@@ -484,12 +498,15 @@
 <li class="toctree-l3"><a class="reference internal" href="../../../../pcapkit/vendor/dccp.html"><code class="xref py py-class docutils literal notranslate"><span class="pre">DCCP</span></code> Vendor Crawlers</a></li>
 <li class="toctree-l3"><a class="reference internal" href="../../../../pcapkit/vendor/sctp.html"><code class="xref py py-class docutils literal notranslate"><span class="pre">SCTP</span></code> Vendor Crawlers</a></li>
 <li class="toctree-l3"><a class="reference internal" href="../../../../pcapkit/vendor/tcp.html"><code class="xref py py-class docutils literal notranslate"><span class="pre">TCP</span></code> Vendor Crawlers</a></li>
+<li class="toctree-l3"><a class="reference internal" href="../../../../pcapkit/vendor/dhcp.html"><code class="xref py py-class docutils literal notranslate"><span class="pre">DHCP</span></code> Vendor Crawlers</a></li>
 <li class="toctree-l3"><a class="reference internal" href="../../../../pcapkit/vendor/dns.html"><code class="xref py py-class docutils literal notranslate"><span class="pre">DNS</span></code> Vendor Crawlers</a></li>
 <li class="toctree-l3"><a class="reference internal" href="../../../../pcapkit/vendor/ftp.html"><code class="xref py py-class docutils literal notranslate"><span class="pre">FTP</span></code> Vendor Crawlers</a></li>
 <li class="toctree-l3"><a class="reference internal" href="../../../../pcapkit/vendor/http.html"><code class="xref py py-class docutils literal notranslate"><span class="pre">HTTP</span></code> Vendor Crawler</a></li>
 <li class="toctree-l3"><a class="reference internal" href="../../../../pcapkit/vendor/ngap.html"><code class="xref py py-class docutils literal notranslate"><span class="pre">NGAP</span></code> Vendor Crawlers</a></li>
 <li class="toctree-l3"><a class="reference internal" href="../../../../pcapkit/vendor/ospf.html"><code class="xref py py-class docutils literal notranslate"><span class="pre">OSPF</span></code> Vendor Crawlers</a></li>
 <li class="toctree-l3"><a class="reference internal" href="../../../../pcapkit/vendor/ospfv1.html"><code class="xref py py-class docutils literal notranslate"><span class="pre">OSPFv1</span></code> Vendor Crawlers</a></li>
+<li class="toctree-l3"><a class="reference internal" href="../../../../pcapkit/vendor/pop3.html"><code class="xref py py-class docutils literal notranslate"><span class="pre">POP3</span></code> Vendor Crawlers</a></li>
+<li class="toctree-l3"><a class="reference internal" href="../../../../pcapkit/vendor/smtp.html"><code class="xref py py-class docutils literal notranslate"><span class="pre">SMTP</span></code> Vendor Crawlers</a></li>
 <li class="toctree-l3"><a class="reference internal" href="../../../../pcapkit/vendor/sslv2.html"><code class="xref py py-class docutils literal notranslate"><span class="pre">SSLv2</span></code> Vendor Crawlers</a></li>
 <li class="toctree-l3"><a class="reference internal" href="../../../../pcapkit/vendor/stp.html"><code class="xref py py-class docutils literal notranslate"><span class="pre">STP</span></code> Vendor Crawlers</a></li>
 <li class="toctree-l3"><a class="reference internal" href="../../../../pcapkit/vendor/tls.html"><code class="xref py py-class docutils literal notranslate"><span class="pre">SSL</span></code> Vendor Crawlers</a></li>
@@ -506,6 +523,7 @@
 <li class="toctree-l1"><a class="reference internal" href="../../../../demo.html">How to …</a></li>
 <li class="toctree-l1"><a class="reference internal" href="../../../../glossary.html">Glossary</a></li>
 <li class="toctree-l1 has-children"><a class="reference internal" href="../../../../changelog.html">Changelog</a><input aria-label="Toggle navigation of Changelog" class="toctree-checkbox" id="toctree-checkbox-25" name="toctree-checkbox-25" role="switch" type="checkbox"/><label for="toctree-checkbox-25"><span class="icon"><svg><use href="#svg-arrow-right"></use></svg></span></label><ul>
+<li class="toctree-l2"><a class="reference internal" href="../../../../changelog/1.10.0.html">1.10.0 – 2026-12-11</a></li>
 <li class="toctree-l2"><a class="reference internal" href="../../../../changelog/1.9.1.html">1.9.1 – 2026-11-28</a></li>
 <li class="toctree-l2"><a class="reference internal" href="../../../../changelog/1.9.0.html">1.9.0 – 2026-11-28</a></li>
 <li class="toctree-l2"><a class="reference internal" href="../../../../changelog/1.8.1.html">1.8.1 – 2026-11-27</a></li>
@@ -573,6 +591,7 @@
 <li class="toctree-l2"><a class="reference internal" href="../../../../contributing/conventions/reassembly-integration.html">Reassembly Integration</a></li>
 <li class="toctree-l2"><a class="reference internal" href="../../../../contributing/conventions/const-vendor-pairing.html">Const-Vendor Pairing</a></li>
 <li class="toctree-l2"><a class="reference internal" href="../../../../contributing/conventions/public-signatures.html">Public Signatures</a></li>
+<li class="toctree-l2"><a class="reference internal" href="../../../../contributing/conventions/rfc-conformance.html">RFC Conformance</a></li>
 </ul>
 </li>
 <li class="toctree-l1"><a class="reference internal" href="../../../../contributing/releasing.html">Release Process</a></li>
@@ -616,17 +635,20 @@
 <span class="sd">"""container field class"""</span>
 
 <span class="kn">import</span><span class="w"> </span><span class="nn">io</span>
-<span class="kn">from</span><span class="w"> </span><span class="nn">typing</span><span class="w"> </span><span class="kn">import</span> <span class="n">TYPE_CHECKING</span><span class="p">,</span> <span class="n">Generic</span><span class="p">,</span> <span class="n">TypeVar</span><span class="p">,</span> <span class="n">cast</span>
+<span class="kn">from</span><span class="w"> </span><span class="nn">typing</span><span class="w"> </span><span class="kn">import</span> <span class="n">TYPE_CHECKING</span><span class="p">,</span> <span class="n">Generic</span><span class="p">,</span> <span class="n">NamedTuple</span><span class="p">,</span> <span class="n">TypeVar</span><span class="p">,</span> <span class="n">cast</span>
 
 <span class="kn">from</span><span class="w"> </span><span class="nn">pcapkit.corekit.fields.field</span><span class="w"> </span><span class="kn">import</span> <span class="n">FieldBase</span><span class="p">,</span> <span class="n">_give_back_fill</span><span class="p">,</span> <span class="n">_zero_filled_items</span>
 <span class="kn">from</span><span class="w"> </span><span class="nn">pcapkit.corekit.fields.misc</span><span class="w"> </span><span class="kn">import</span> <span class="n">SchemaField</span>
 <span class="kn">from</span><span class="w"> </span><span class="nn">pcapkit.corekit.fields.numbers</span><span class="w"> </span><span class="kn">import</span> <span class="n">NumberField</span>
 <span class="kn">from</span><span class="w"> </span><span class="nn">pcapkit.corekit.multidict</span><span class="w"> </span><span class="kn">import</span> <span class="n">OrderedMultiDict</span>
+<span class="kn">from</span><span class="w"> </span><span class="nn">pcapkit.utilities</span><span class="w"> </span><span class="kn">import</span> <span class="n">config</span>
 <span class="kn">from</span><span class="w"> </span><span class="nn">pcapkit.utilities.compat</span><span class="w"> </span><span class="kn">import</span> <span class="n">List</span>
+<span class="kn">from</span><span class="w"> </span><span class="nn">pcapkit.utilities.conformance</span><span class="w"> </span><span class="kn">import</span> <span class="n">nonconforming</span>
 <span class="kn">from</span><span class="w"> </span><span class="nn">pcapkit.utilities.exceptions</span><span class="w"> </span><span class="kn">import</span> <span class="n">FieldValueError</span><span class="p">,</span> <span class="n">ProtocolError</span>
 
 <span class="n">__all__</span> <span class="o">=</span> <span class="p">[</span>
     <span class="s1">'ListField'</span><span class="p">,</span> <span class="s1">'OptionField'</span><span class="p">,</span>
+    <span class="s1">'LengthMismatch'</span><span class="p">,</span>
 <span class="p">]</span>
 
 <span class="k">if</span> <span class="n">TYPE_CHECKING</span><span class="p">:</span>
@@ -635,12 +657,41 @@
     <span class="kn">from</span><span class="w"> </span><span class="nn">typing</span><span class="w"> </span><span class="kn">import</span> <span class="n">IO</span><span class="p">,</span> <span class="n">Any</span><span class="p">,</span> <span class="n">Callable</span><span class="p">,</span> <span class="n">Optional</span><span class="p">,</span> <span class="n">Type</span>
 
     <span class="kn">from</span><span class="w"> </span><span class="nn">aenum</span><span class="w"> </span><span class="kn">import</span> <span class="n">IntEnum</span> <span class="k">as</span> <span class="n">AenumEnum</span>
-    <span class="kn">from</span><span class="w"> </span><span class="nn">typing_extensions</span><span class="w"> </span><span class="kn">import</span> <span class="n">Self</span>
+    <span class="kn">from</span><span class="w"> </span><span class="nn">typing_extensions</span><span class="w"> </span><span class="kn">import</span> <span class="n">Literal</span><span class="p">,</span> <span class="n">Self</span>
 
     <span class="kn">from</span><span class="w"> </span><span class="nn">pcapkit.protocols.schema</span><span class="w"> </span><span class="kn">import</span> <span class="n">Schema</span>
 
+    <span class="c1">#: How an engine frames and reports an option whose Length disagrees with</span>
+    <span class="c1">#: its fields, as :meth:`OptionField._mimic_length` returns it.</span>
+    <span class="n">LengthMimic</span> <span class="o">=</span> <span class="n">Optional</span><span class="p">[</span><span class="n">Literal</span><span class="p">[</span><span class="s1">'accept'</span><span class="p">,</span> <span class="s1">'fields'</span><span class="p">,</span> <span class="s1">'refuse'</span><span class="p">]]</span>
+
 <span class="n">_TL</span> <span class="o">=</span> <span class="n">TypeVar</span><span class="p">(</span><span class="s1">'_TL'</span><span class="p">,</span> <span class="s1">'Schema'</span><span class="p">,</span> <span class="s1">'FieldBase'</span><span class="p">,</span> <span class="s1">'bytes'</span><span class="p">)</span>
 <span class="n">_TS</span> <span class="o">=</span> <span class="n">TypeVar</span><span class="p">(</span><span class="s1">'_TS'</span><span class="p">,</span> <span class="n">bound</span><span class="o">=</span><span class="s1">'Schema'</span><span class="p">)</span>
+
+
+<div class="viewcode-block" id="LengthMismatch">
+<a class="viewcode-back" href="../../../../pcapkit/corekit/fields/collections.html#pcapkit.corekit.fields.collections.LengthMismatch">[docs]</a>
+<span class="k">class</span><span class="w"> </span><span class="nc">LengthMismatch</span><span class="p">(</span><span class="n">NamedTuple</span><span class="p">):</span>
+<span class="w">    </span><span class="sd">"""An option whose Length disagrees with its fields, as :class:`OptionField` read it.</span>
+
+<span class="sd">    :meth:`OptionField._mimic_length` hands it to the field's ``length_mimic``.</span>
+
+<span class="sd">    .. versionadded:: 1.10.0</span>
+
+<span class="sd">    """</span>
+
+    <span class="c1">#: Octets its Length declares, as the field's ``option_length`` gives them.</span>
+    <span class="n">declared</span><span class="p">:</span> <span class="s1">'int'</span>
+    <span class="c1">#: Octets its fields take, read or not.</span>
+    <span class="n">fields</span><span class="p">:</span> <span class="s1">'int'</span>
+    <span class="c1">#: Whether the data ends before its fields do, the data past the list's area</span>
+    <span class="c1">#: counted, as an engine reading the whole packet would read on into it.</span>
+    <span class="n">past</span><span class="p">:</span> <span class="s1">'bool'</span>
+    <span class="c1">#: Octets of the list before it.</span>
+    <span class="n">offset</span><span class="p">:</span> <span class="s1">'int'</span>
+    <span class="c1">#: Octets of the list from where it begins.</span>
+    <span class="n">left</span><span class="p">:</span> <span class="s1">'int'</span></div>
+
 
 
 <span class="k">class</span><span class="w"> </span><span class="nc">_ShortReadTracker</span><span class="p">:</span>
@@ -681,6 +732,34 @@
         <span class="k">return</span> <span class="bp">self</span><span class="o">.</span><span class="n">_file</span><span class="o">.</span><span class="n">tell</span><span class="p">()</span>
 
 
+<span class="k">class</span><span class="w"> </span><span class="nc">_FieldReads</span><span class="p">:</span>
+<span class="w">    </span><span class="sd">"""Option proxy recording the fields a measure reads.</span>
+
+<span class="sd">    Args:</span>
+<span class="sd">        option: Option unpacked schema.</span>
+
+<span class="sd">    :meth:`OptionField._read_by_length` hands it to ``option_length``, to tell</span>
+<span class="sd">    whether the Length that measure reads lies wholly before the field the</span>
+<span class="sd">    data ends inside (:issue:`3258`).</span>
+
+<span class="sd">    """</span>
+
+    <span class="vm">__slots__</span> <span class="o">=</span> <span class="p">(</span><span class="s1">'_option'</span><span class="p">,</span> <span class="s1">'names'</span><span class="p">)</span>
+
+    <span class="k">def</span><span class="w"> </span><span class="fm">__init__</span><span class="p">(</span><span class="bp">self</span><span class="p">,</span> <span class="n">option</span><span class="p">:</span> <span class="s1">'Any'</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="s1">'None'</span><span class="p">:</span>
+        <span class="bp">self</span><span class="o">.</span><span class="n">_option</span> <span class="o">=</span> <span class="n">option</span>
+        <span class="c1">#: set[str]: Names of the fields read, by item or by attribute.</span>
+        <span class="bp">self</span><span class="o">.</span><span class="n">names</span> <span class="o">=</span> <span class="nb">set</span><span class="p">()</span>  <span class="c1"># type: set[str]</span>
+
+    <span class="k">def</span><span class="w"> </span><span class="fm">__getitem__</span><span class="p">(</span><span class="bp">self</span><span class="p">,</span> <span class="n">name</span><span class="p">:</span> <span class="s1">'str'</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="s1">'Any'</span><span class="p">:</span>
+        <span class="bp">self</span><span class="o">.</span><span class="n">names</span><span class="o">.</span><span class="n">add</span><span class="p">(</span><span class="n">name</span><span class="p">)</span>
+        <span class="k">return</span> <span class="bp">self</span><span class="o">.</span><span class="n">_option</span><span class="p">[</span><span class="n">name</span><span class="p">]</span>
+
+    <span class="k">def</span><span class="w"> </span><span class="fm">__getattr__</span><span class="p">(</span><span class="bp">self</span><span class="p">,</span> <span class="n">name</span><span class="p">:</span> <span class="s1">'str'</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="s1">'Any'</span><span class="p">:</span>
+        <span class="bp">self</span><span class="o">.</span><span class="n">names</span><span class="o">.</span><span class="n">add</span><span class="p">(</span><span class="n">name</span><span class="p">)</span>
+        <span class="k">return</span> <span class="nb">getattr</span><span class="p">(</span><span class="bp">self</span><span class="o">.</span><span class="n">_option</span><span class="p">,</span> <span class="n">name</span><span class="p">)</span>
+
+
 <div class="viewcode-block" id="ListField">
 <a class="viewcode-back" href="../../../../pcapkit/corekit/fields/collections.html#pcapkit.corekit.fields.collections.ListField">[docs]</a>
 <span class="k">class</span><span class="w"> </span><span class="nc">ListField</span><span class="p">(</span><span class="n">FieldBase</span><span class="p">[</span><span class="n">List</span><span class="p">[</span><span class="n">_TL</span><span class="p">]],</span> <span class="n">Generic</span><span class="p">[</span><span class="n">_TL</span><span class="p">]):</span>
@@ -706,7 +785,8 @@
 <span class="sd">    records the cut; the items absent are not made up. A schema item it counts</span>
 <span class="sd">    is read with ``__data_end__`` in its packet, since its octets end where the</span>
 <span class="sd">    data does, so an item the data ends inside records the cut as its short</span>
-<span class="sd">    read rather than warn that its fields run past the length it was given.</span>
+<span class="sd">    read rather than warn that its fields run past the length it was given. A</span>
+<span class="sd">    subclass may end the list before its octets do, through :meth:`_reads_on`.</span>
 
 <span class="sd">    .. versionchanged:: 1.6.0</span>
 
@@ -932,6 +1012,8 @@
                 <span class="k">if</span> <span class="ow">not</span> <span class="n">is_schema</span> <span class="ow">and</span> <span class="n">length</span> <span class="o">%</span> <span class="n">item_type</span><span class="p">(</span><span class="n">packet</span><span class="p">)</span><span class="o">.</span><span class="n">length</span><span class="p">:</span>
                     <span class="k">raise</span> <span class="n">FieldValueError</span><span class="p">(</span><span class="sa">f</span><span class="s1">'Field </span><span class="si">{</span><span class="bp">self</span><span class="o">.</span><span class="n">name</span><span class="si">}</span><span class="s1"> has invalid length.'</span><span class="p">)</span>
                 <span class="k">break</span>
+            <span class="k">if</span> <span class="ow">not</span> <span class="bp">self</span><span class="o">.</span><span class="n">_reads_on</span><span class="p">(</span><span class="n">temp</span><span class="p">,</span> <span class="n">length</span><span class="p">,</span> <span class="n">packet</span><span class="p">):</span>
+                <span class="k">break</span>
             <span class="n">field</span> <span class="o">=</span> <span class="n">item_type</span><span class="p">(</span><span class="n">packet</span><span class="p">)</span>
 
             <span class="k">if</span> <span class="n">is_schema</span><span class="p">:</span>
@@ -975,6 +1057,31 @@
         <span class="k">if</span> <span class="bp">self</span><span class="o">.</span><span class="n">_count</span> <span class="o">&gt;=</span> <span class="mi">0</span><span class="p">:</span>
             <span class="bp">self</span><span class="o">.</span><span class="n">_shortfall</span> <span class="o">=</span> <span class="nb">max</span><span class="p">(</span><span class="bp">self</span><span class="o">.</span><span class="n">_count</span> <span class="o">-</span> <span class="nb">len</span><span class="p">(</span><span class="n">temp</span><span class="p">),</span> <span class="mi">0</span><span class="p">)</span>
         <span class="k">return</span> <span class="n">temp</span></div>
+
+
+<div class="viewcode-block" id="ListField._reads_on">
+<a class="viewcode-back" href="../../../../pcapkit/corekit/fields/collections.html#pcapkit.corekit.fields.collections.ListField._reads_on">[docs]</a>
+    <span class="k">def</span><span class="w"> </span><span class="nf">_reads_on</span><span class="p">(</span><span class="bp">self</span><span class="p">,</span> <span class="n">items</span><span class="p">:</span> <span class="s1">'list[_TL]'</span><span class="p">,</span> <span class="n">left</span><span class="p">:</span> <span class="s1">'int'</span><span class="p">,</span>  <span class="c1"># pylint: disable=unused-argument</span>
+                  <span class="n">packet</span><span class="p">:</span> <span class="s1">'dict[str, Any]'</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="s1">'bool'</span><span class="p">:</span>  <span class="c1"># pylint: disable=unused-argument</span>
+<span class="w">        </span><span class="sd">"""Whether :meth:`unpack` reads an item past those it has read.</span>
+
+<span class="sd">        Args:</span>
+<span class="sd">            items: Items read so far.</span>
+<span class="sd">            left: Octets of the field left to read.</span>
+<span class="sd">            packet: Packet data.</span>
+
+<span class="sd">        Returns:</span>
+<span class="sd">            :data:`True`, so that the list reads items to the end of its octets.</span>
+<span class="sd">            A list whose octets may run on past its items, as Additional Data</span>
+<span class="sd">            follows the records of an MLDv2 Report, may override this, as</span>
+<span class="sd">            :class:`~pcapkit.protocols.internet.icmpv6.schema.MLDv2RecordField`</span>
+<span class="sd">            does; the octets past the items read are left in the field's</span>
+<span class="sd">            buffer, for the schema to reclaim.</span>
+
+<span class="sd">        .. versionadded:: 1.10.0</span>
+
+<span class="sd">        """</span>
+        <span class="k">return</span> <span class="kc">True</span></div>
 </div>
 
 
@@ -995,9 +1102,32 @@
 <span class="sd">        eool: Enumeration of the EOOL (end-of-option-list, or equivalent) option</span>
 <span class="sd">        callback: Callback function to be called upon</span>
 <span class="sd">            :meth:`self.__call__ &lt;pcapkit.corekit.fields.field.FieldBase.__call__&gt;`.</span>
+<span class="sd">        option_length: Octets an option takes as its Length declares them,</span>
+<span class="sd">            given the option unpacked, or a negative value for one declaring</span>
+<span class="sd">            none; :data:`None` takes the octets its fields read.</span>
+<span class="sd">        length_mimic: What the engine :data:`~pcapkit.utilities.config.MIMIC`</span>
+<span class="sd">            names does with an option whose Length, given ``option_length``,</span>
+<span class="sd">            disagrees with its fields, as :meth:`_mimic_length` describes it;</span>
+<span class="sd">            :data:`None` where every engine is as unset.</span>
 
 <span class="sd">    This field is used to represent a list of fields, as in the case of lists of</span>
 <span class="sd">    options and/or parameters in a protocol.</span>
+
+<span class="sd">    Given ``option_length``, each option ends where its Length says, whatever</span>
+<span class="sd">    its fields read, so the options after one whose Length disagrees with its</span>
+<span class="sd">    fields are read where they begin (:issue:`3236`), none of their octets taken</span>
+<span class="sd">    into the fields it leaves out (:issue:`3258`). Octets the Length declares</span>
+<span class="sd">    past the fields are kept as the option's ``__remainder__``, at the</span>
+<span class="sd">    ``__remainder_offset__`` they begin at, as :meth:`Schema.to_dict</span>
+<span class="sd">    &lt;pcapkit.protocols.schema.Schema.to_dict&gt;` describes, and :meth:`pack`</span>
+<span class="sd">    writes them back. A Length ending inside the fields is read as a short read,</span>
+<span class="sd">    which :meth:`Schema.unpack &lt;pcapkit.protocols.schema.Schema.unpack&gt;`</span>
+<span class="sd">    records, so the option packs back the octets it declares alone. Either way</span>
+<span class="sd">    the option breaks its format, which</span>
+<span class="sd">    :func:`~pcapkit.utilities.conformance.nonconforming` reports, unless</span>
+<span class="sd">    :meth:`_accepts_length_mismatch` refuses such an option outright. Under</span>
+<span class="sd">    :envvar:`PCAPKIT_MIMIC`, ``length_mimic`` frames and reports it as the</span>
+<span class="sd">    engine named does (:issue:`3296`).</span>
 
 <span class="sd">    Note:</span>
 <span class="sd">        :meth:`self.unpack &lt;unpack&gt;` selects an option's schema by reading the</span>
@@ -1020,6 +1150,11 @@
 <span class="sd">        rejected: such a base schema is unpacked in full. It parses correctly and</span>
 <span class="sd">        pays the cost of the second parse. Only the shortcut is withheld, so a base schema whose type field</span>
 <span class="sd">        comes second cannot be silently misread.</span>
+
+<span class="sd">    .. versionchanged:: 1.10.0</span>
+
+<span class="sd">       Takes ``option_length`` (:issue:`3236`) and ``length_mimic``</span>
+<span class="sd">       (:issue:`3296`).</span>
 
 <span class="sd">    """</span>
 
@@ -1048,16 +1183,40 @@
 <span class="w">        </span><span class="sd">"""Length of option padding data."""</span>
         <span class="k">return</span> <span class="bp">self</span><span class="o">.</span><span class="n">_option_padding</span>
 
+    <span class="nd">@property</span>
+    <span class="k">def</span><span class="w"> </span><span class="nf">option_length</span><span class="p">(</span><span class="bp">self</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="s1">'Optional[Callable[[_TS], int]]'</span><span class="p">:</span>
+<span class="w">        </span><span class="sd">"""Octets an option takes as its Length declares them, if given.</span>
+
+<span class="sd">        .. versionadded:: 1.10.0</span>
+
+<span class="sd">        """</span>
+        <span class="k">return</span> <span class="bp">self</span><span class="o">.</span><span class="n">_option_length</span>
+
+    <span class="nd">@property</span>
+    <span class="k">def</span><span class="w"> </span><span class="nf">length_mimic</span><span class="p">(</span><span class="bp">self</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="s1">'Optional[Callable[[str, _TS, LengthMismatch], LengthMimic]]'</span><span class="p">:</span>
+<span class="w">        </span><span class="sd">"""What an engine does with an option whose Length disagrees with its fields, if given.</span>
+
+<span class="sd">        .. versionadded:: 1.10.0</span>
+
+<span class="sd">        """</span>
+        <span class="k">return</span> <span class="bp">self</span><span class="o">.</span><span class="n">_length_mimic</span>
+
     <span class="k">def</span><span class="w"> </span><span class="fm">__init__</span><span class="p">(</span><span class="bp">self</span><span class="p">,</span> <span class="n">length</span><span class="p">:</span> <span class="s1">'int | Callable[[dict[str, Any]], int]'</span> <span class="o">=</span> <span class="k">lambda</span> <span class="n">_</span><span class="p">:</span> <span class="o">-</span><span class="mi">1</span><span class="p">,</span>
                  <span class="n">base_schema</span><span class="p">:</span> <span class="s1">'Optional[Type[_TS]]'</span> <span class="o">=</span> <span class="kc">None</span><span class="p">,</span>
                  <span class="n">type_name</span><span class="p">:</span> <span class="s1">'str'</span> <span class="o">=</span> <span class="s1">'type'</span><span class="p">,</span>
                  <span class="n">registry</span><span class="p">:</span> <span class="s1">'Optional[defaultdict[int | StdlibEnum | AenumEnum, Type[_TS]]]'</span> <span class="o">=</span> <span class="kc">None</span><span class="p">,</span>
                  <span class="n">eool</span><span class="p">:</span> <span class="s1">'Optional[int | StdlibEnum | AenumEnum]'</span> <span class="o">=</span> <span class="kc">None</span><span class="p">,</span>
-                 <span class="n">callback</span><span class="p">:</span> <span class="s1">'Callable[[Self, dict[str, Any]], None]'</span> <span class="o">=</span> <span class="k">lambda</span> <span class="o">*</span><span class="n">_</span><span class="p">:</span> <span class="kc">None</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="s1">'None'</span><span class="p">:</span>
+                 <span class="n">callback</span><span class="p">:</span> <span class="s1">'Callable[[Self, dict[str, Any]], None]'</span> <span class="o">=</span> <span class="k">lambda</span> <span class="o">*</span><span class="n">_</span><span class="p">:</span> <span class="kc">None</span><span class="p">,</span>
+                 <span class="n">option_length</span><span class="p">:</span> <span class="s1">'Optional[Callable[[_TS], int]]'</span> <span class="o">=</span> <span class="kc">None</span><span class="p">,</span>
+                 <span class="n">length_mimic</span><span class="p">:</span> <span class="s1">'Optional[Callable[[str, _TS, LengthMismatch], LengthMimic]]'</span> <span class="o">=</span> <span class="kc">None</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="s1">'None'</span><span class="p">:</span>
         <span class="nb">super</span><span class="p">()</span><span class="o">.</span><span class="fm">__init__</span><span class="p">(</span><span class="n">length</span><span class="p">,</span> <span class="kc">None</span><span class="p">,</span> <span class="n">callback</span><span class="p">)</span>
         <span class="c1">#self._name = '&lt;option&gt;'</span>
         <span class="bp">self</span><span class="o">.</span><span class="n">_eool</span> <span class="o">=</span> <span class="n">eool</span>
         <span class="bp">self</span><span class="o">.</span><span class="n">_option_padding</span> <span class="o">=</span> <span class="mi">0</span>
+        <span class="bp">self</span><span class="o">.</span><span class="n">_option_length</span> <span class="o">=</span> <span class="n">option_length</span>
+        <span class="bp">self</span><span class="o">.</span><span class="n">_length_mimic</span> <span class="o">=</span> <span class="n">length_mimic</span>
+        <span class="c1">#: int: Octets of data past the area, as the enclosing schema has them.</span>
+        <span class="bp">self</span><span class="o">.</span><span class="n">_data_after</span> <span class="o">=</span> <span class="mi">0</span>
 
         <span class="k">if</span> <span class="n">base_schema</span> <span class="ow">is</span> <span class="kc">None</span><span class="p">:</span>
             <span class="k">raise</span> <span class="n">FieldValueError</span><span class="p">(</span><span class="s1">'Field &lt;option&gt; has no base schema.'</span><span class="p">)</span>
@@ -1084,6 +1243,39 @@
             <span class="ow">and</span> <span class="nb">list</span><span class="p">(</span><span class="n">fields</span><span class="p">)[:</span><span class="mi">1</span><span class="p">]</span> <span class="o">==</span> <span class="p">[</span><span class="n">type_name</span><span class="p">]</span>
             <span class="ow">and</span> <span class="n">type_field</span><span class="o">.</span><span class="n">_length_callback</span> <span class="ow">is</span> <span class="kc">None</span>  <span class="c1"># pylint: disable=protected-access</span>
         <span class="p">)</span> <span class="k">else</span> <span class="kc">None</span>
+
+<div class="viewcode-block" id="OptionField.pack">
+<a class="viewcode-back" href="../../../../pcapkit/corekit/fields/collections.html#pcapkit.corekit.fields.collections.OptionField.pack">[docs]</a>
+    <span class="k">def</span><span class="w"> </span><span class="nf">pack</span><span class="p">(</span><span class="bp">self</span><span class="p">,</span> <span class="n">value</span><span class="p">:</span> <span class="s1">'Optional[list[_TS]]'</span><span class="p">,</span> <span class="n">packet</span><span class="p">:</span> <span class="s1">'dict[str, Any]'</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="s1">'bytes'</span><span class="p">:</span>
+<span class="w">        </span><span class="sd">"""Pack field value into :obj:`bytes`.</span>
+
+<span class="sd">        Args:</span>
+<span class="sd">            value: Field value.</span>
+<span class="sd">            packet: Packet data.</span>
+
+<span class="sd">        Returns:</span>
+<span class="sd">            Packed field value.</span>
+
+<span class="sd">        Given ``option_length``, an option holding a ``__remainder__``, octets</span>
+<span class="sd">        its Length declares past its fields, is written with them after it,</span>
+<span class="sd">        while it packs to the ``__remainder_offset__`` they were read at, as a</span>
+<span class="sd">        nested schema's remainder is (:issue:`3236`).</span>
+
+<span class="sd">        .. versionadded:: 1.10.0</span>
+
+<span class="sd">        """</span>
+        <span class="k">if</span> <span class="bp">self</span><span class="o">.</span><span class="n">_option_length</span> <span class="ow">is</span> <span class="kc">None</span> <span class="ow">or</span> <span class="ow">not</span> <span class="nb">isinstance</span><span class="p">(</span><span class="n">value</span><span class="p">,</span> <span class="p">(</span><span class="nb">list</span><span class="p">,</span> <span class="nb">tuple</span><span class="p">)):</span>
+            <span class="k">return</span> <span class="nb">super</span><span class="p">()</span><span class="o">.</span><span class="n">pack</span><span class="p">(</span><span class="n">value</span><span class="p">,</span> <span class="n">packet</span><span class="p">)</span>
+
+        <span class="n">temp</span> <span class="o">=</span> <span class="p">[]</span>  <span class="c1"># type: list[bytes]</span>
+        <span class="k">for</span> <span class="n">item</span> <span class="ow">in</span> <span class="n">value</span><span class="p">:</span>
+            <span class="n">octets</span> <span class="o">=</span> <span class="nb">super</span><span class="p">()</span><span class="o">.</span><span class="n">pack</span><span class="p">([</span><span class="n">item</span><span class="p">],</span> <span class="n">packet</span><span class="p">)</span>
+            <span class="n">record</span> <span class="o">=</span> <span class="nb">getattr</span><span class="p">(</span><span class="n">item</span><span class="p">,</span> <span class="s1">'__dict__'</span><span class="p">,</span> <span class="p">{})</span>  <span class="c1"># type: dict[str, Any]</span>
+            <span class="k">if</span> <span class="n">record</span><span class="o">.</span><span class="n">get</span><span class="p">(</span><span class="s1">'__remainder__'</span><span class="p">)</span> <span class="ow">and</span> <span class="n">record</span><span class="o">.</span><span class="n">get</span><span class="p">(</span><span class="s1">'__remainder_offset__'</span><span class="p">)</span> <span class="o">==</span> <span class="nb">len</span><span class="p">(</span><span class="n">octets</span><span class="p">):</span>
+                <span class="n">octets</span> <span class="o">+=</span> <span class="n">record</span><span class="p">[</span><span class="s1">'__remainder__'</span><span class="p">]</span>
+            <span class="n">temp</span><span class="o">.</span><span class="n">append</span><span class="p">(</span><span class="n">octets</span><span class="p">)</span>
+        <span class="k">return</span> <span class="sa">b</span><span class="s1">''</span><span class="o">.</span><span class="n">join</span><span class="p">(</span><span class="n">temp</span><span class="p">)</span></div>
+
 
 <div class="viewcode-block" id="OptionField.unpack">
 <a class="viewcode-back" href="../../../../pcapkit/corekit/fields/collections.html#pcapkit.corekit.fields.collections.OptionField.unpack">[docs]</a>
@@ -1121,7 +1313,12 @@
 <span class="sd">                :meth:`_accepts_short_read` accepts it. Or if the area runs past</span>
 <span class="sd">                the end of the data where ``packet`` gives ``__capture_cut__``</span>
 <span class="sd">                as false, the data ending at the length the enclosing layer</span>
-<span class="sd">                declares rather than at a cut.</span>
+<span class="sd">                declares rather than at a cut. Or, given ``option_length``, as</span>
+<span class="sd">                :meth:`_read_by_length` refuses an option's Length.</span>
+
+<span class="sd">        Warns:</span>
+<span class="sd">            ProtocolWarning: Given ``option_length``, if an option's Length</span>
+<span class="sd">                disagrees with its fields, as :meth:`_read_by_length` reports.</span>
 
 <span class="sd">        .. versionchanged:: 1.5.0</span>
 
@@ -1138,6 +1335,12 @@
 <span class="sd">           a short read rather than either error being raised</span>
 <span class="sd">           (:issue:`2694`). See :meth:`_accepts_cut`, and ``__capture_cut__``</span>
 <span class="sd">           above.</span>
+
+<span class="sd">        .. versionchanged:: 1.10.0</span>
+
+<span class="sd">           Given ``option_length``, each option ends where its Length says,</span>
+<span class="sd">           rather than where its fields end (:issue:`3236`), and is read within</span>
+<span class="sd">           it, the data ending inside its fields or not (:issue:`3258`).</span>
 
 <span class="sd">        """</span>
         <span class="n">length</span> <span class="o">=</span> <span class="bp">self</span><span class="o">.</span><span class="n">_length</span>
@@ -1171,6 +1374,7 @@
                 <span class="n">present</span> <span class="o">=</span> <span class="bp">self</span><span class="o">.</span><span class="n">_length</span>
         <span class="n">short</span> <span class="o">=</span> <span class="n">present</span> <span class="o">&lt;</span> <span class="bp">self</span><span class="o">.</span><span class="n">_length</span>
         <span class="n">cut</span> <span class="o">=</span> <span class="n">short</span> <span class="ow">and</span> <span class="n">packet</span><span class="o">.</span><span class="n">get</span><span class="p">(</span><span class="s1">'__capture_cut__'</span><span class="p">,</span> <span class="kc">True</span><span class="p">)</span>
+        <span class="bp">self</span><span class="o">.</span><span class="n">_data_after</span> <span class="o">=</span> <span class="mi">0</span> <span class="k">if</span> <span class="n">short</span> <span class="k">else</span> <span class="nb">max</span><span class="p">(</span><span class="n">cast</span><span class="p">(</span><span class="s1">'int'</span><span class="p">,</span> <span class="n">packet</span><span class="o">.</span><span class="n">get</span><span class="p">(</span><span class="s1">'__length__'</span><span class="p">,</span> <span class="bp">self</span><span class="o">.</span><span class="n">_length</span><span class="p">))</span> <span class="o">-</span> <span class="bp">self</span><span class="o">.</span><span class="n">_length</span><span class="p">,</span> <span class="mi">0</span><span class="p">)</span>
         <span class="n">tracker</span> <span class="o">=</span> <span class="n">file</span> <span class="o">=</span> <span class="n">_ShortReadTracker</span><span class="p">(</span><span class="n">file</span><span class="p">)</span>  <span class="c1"># type: ignore[assignment]</span>
 
         <span class="n">temp</span> <span class="o">=</span> <span class="p">[]</span>  <span class="c1"># type: list[_TS]</span>
@@ -1206,6 +1410,9 @@
 
             <span class="c1"># unpack option using option schema</span>
             <span class="n">data</span> <span class="o">=</span> <span class="n">schema</span><span class="o">.</span><span class="n">unpack</span><span class="p">(</span><span class="n">file</span><span class="p">,</span> <span class="n">length</span><span class="p">,</span> <span class="n">packet</span><span class="p">)</span>  <span class="c1"># type: ignore[call-arg,misc,var-annotated]</span>
+            <span class="k">if</span> <span class="bp">self</span><span class="o">.</span><span class="n">_option_length</span> <span class="ow">is</span> <span class="ow">not</span> <span class="kc">None</span><span class="p">:</span>
+                <span class="n">data</span> <span class="o">=</span> <span class="bp">self</span><span class="o">.</span><span class="n">_read_by_length</span><span class="p">(</span><span class="n">tracker</span><span class="p">,</span> <span class="n">data</span><span class="p">,</span> <span class="n">schema</span><span class="p">,</span> <span class="n">packet</span><span class="p">,</span> <span class="n">offset</span><span class="p">,</span> <span class="n">length</span><span class="p">,</span>
+                                            <span class="sa">f</span><span class="s1">'</span><span class="si">{</span><span class="n">code</span><span class="si">!r}</span><span class="s1"> at offset </span><span class="si">{</span><span class="n">offset</span><span class="w"> </span><span class="o">-</span><span class="w"> </span><span class="n">start</span><span class="si">}</span><span class="s1"> of </span><span class="si">{</span><span class="bp">self</span><span class="o">.</span><span class="n">_length</span><span class="si">}</span><span class="s1">'</span><span class="p">)</span>
 
             <span class="c1"># NOTE: An option the cut lands inside stands if its fields fit the area (``__length__`` &gt;= 0)</span>
             <span class="c1"># and it read octets there (#2694); one reaching past the area runs past both (#1325).</span>
@@ -1223,6 +1430,8 @@
 
             <span class="c1"># update length</span>
             <span class="n">length</span> <span class="o">-=</span> <span class="nb">len</span><span class="p">(</span><span class="n">data</span><span class="p">)</span>
+            <span class="k">if</span> <span class="bp">self</span><span class="o">.</span><span class="n">_option_length</span> <span class="ow">is</span> <span class="ow">not</span> <span class="kc">None</span><span class="p">:</span>
+                <span class="n">length</span> <span class="o">-=</span> <span class="nb">len</span><span class="p">(</span><span class="n">data</span><span class="o">.</span><span class="vm">__dict__</span><span class="o">.</span><span class="n">get</span><span class="p">(</span><span class="s1">'__remainder__'</span><span class="p">,</span> <span class="sa">b</span><span class="s1">''</span><span class="p">))</span>
 
             <span class="c1"># check for EOOL</span>
             <span class="k">if</span> <span class="n">code</span> <span class="o">==</span> <span class="bp">self</span><span class="o">.</span><span class="n">_eool</span><span class="p">:</span>
@@ -1241,6 +1450,178 @@
 
         <span class="bp">self</span><span class="o">.</span><span class="n">_option_padding</span> <span class="o">=</span> <span class="n">length</span>
         <span class="k">return</span> <span class="n">temp</span></div>
+
+
+<div class="viewcode-block" id="OptionField._read_by_length">
+<a class="viewcode-back" href="../../../../pcapkit/corekit/fields/collections.html#pcapkit.corekit.fields.collections.OptionField._read_by_length">[docs]</a>
+    <span class="k">def</span><span class="w"> </span><span class="nf">_read_by_length</span><span class="p">(</span><span class="bp">self</span><span class="p">,</span> <span class="n">file</span><span class="p">:</span> <span class="s1">'_ShortReadTracker'</span><span class="p">,</span> <span class="n">option</span><span class="p">:</span> <span class="s1">'_TS'</span><span class="p">,</span> <span class="n">schema</span><span class="p">:</span> <span class="s1">'Type[_TS]'</span><span class="p">,</span>
+                        <span class="n">packet</span><span class="p">:</span> <span class="s1">'dict[str, Any]'</span><span class="p">,</span> <span class="n">offset</span><span class="p">:</span> <span class="s1">'int'</span><span class="p">,</span> <span class="n">length</span><span class="p">:</span> <span class="s1">'int'</span><span class="p">,</span> <span class="n">where</span><span class="p">:</span> <span class="s1">'str'</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="s1">'_TS'</span><span class="p">:</span>
+<span class="w">        </span><span class="sd">"""Take the octets an option's Length declares, rather than those its fields read.</span>
+
+<span class="sd">        Args:</span>
+<span class="sd">            file: Stream the option was read from, just past its fields.</span>
+<span class="sd">            option: Option just unpacked.</span>
+<span class="sd">            schema: Schema it was unpacked with.</span>
+<span class="sd">            packet: Packet data.</span>
+<span class="sd">            offset: Stream position the option begins at.</span>
+<span class="sd">            length: Octets of the area left from there.</span>
+<span class="sd">            where: The option's code and offset, for a message.</span>
+
+<span class="sd">        Returns:</span>
+<span class="sd">            ``option``, holding the octets its Length declares past its fields as</span>
+<span class="sd">            ``__remainder__``, or read again within the octets its Length declares</span>
+<span class="sd">            inside them, as a short read, so that none is taken from the item</span>
+<span class="sd">            after it. Where the data ends inside the fields, a Length read whole</span>
+<span class="sd">            and ending inside the octets read is taken; one the data ends inside</span>
+<span class="sd">            or before, which reads as the zeros it leaves, or one past the end, is</span>
+<span class="sd">            the cut's, which :meth:`unpack` handles (:issue:`2727`,</span>
+<span class="sd">            :issue:`3258`). Under an engine that frames it by its fields, as</span>
+<span class="sd">            :meth:`_mimic_length` tells, ``option`` as its fields read it, the</span>
+<span class="sd">            next item read where they end (:issue:`3296`).</span>
+
+<span class="sd">        Raises:</span>
+<span class="sd">            ProtocolError: If the Length declares no octet, more than the area</span>
+<span class="sd">                has left, or an end inside the fields declaring it, since nothing</span>
+<span class="sd">                past the option can then be read where it begins; or, under an</span>
+<span class="sd">                engine that frames it by its fields, if they run past the area. If</span>
+<span class="sd">                it disagrees with the fields: where</span>
+<span class="sd">                :meth:`_accepts_length_mismatch` refuses the option and no engine</span>
+<span class="sd">                frames it by its fields, or, through</span>
+<span class="sd">                :func:`~pcapkit.utilities.conformance.nonconforming`, on a</span>
+<span class="sd">                construction or where :meth:`_mimic_length` refuses it.</span>
+
+<span class="sd">        Warns:</span>
+<span class="sd">            ProtocolWarning: If the Length disagrees with the fields, through</span>
+<span class="sd">                :func:`~pcapkit.utilities.conformance.nonconforming`, unless</span>
+<span class="sd">                :meth:`_mimic_length` accepts it.</span>
+
+<span class="sd">        .. versionadded:: 1.10.0</span>
+
+<span class="sd">        """</span>
+        <span class="n">measure</span> <span class="o">=</span> <span class="n">cast</span><span class="p">(</span><span class="s1">'Callable[[_TS], int]'</span><span class="p">,</span> <span class="bp">self</span><span class="o">.</span><span class="n">_option_length</span><span class="p">)</span>
+        <span class="n">reads</span> <span class="o">=</span> <span class="n">_FieldReads</span><span class="p">(</span><span class="n">option</span><span class="p">)</span>
+        <span class="n">declared</span> <span class="o">=</span> <span class="n">measure</span><span class="p">(</span><span class="n">cast</span><span class="p">(</span><span class="s1">'_TS'</span><span class="p">,</span> <span class="n">reads</span><span class="p">))</span>
+        <span class="n">read</span> <span class="o">=</span> <span class="n">file</span><span class="o">.</span><span class="n">tell</span><span class="p">()</span> <span class="o">-</span> <span class="n">offset</span>
+        <span class="n">record</span> <span class="o">=</span> <span class="n">cast</span><span class="p">(</span><span class="s1">'Optional[tuple[str, int]]'</span><span class="p">,</span> <span class="n">option</span><span class="o">.</span><span class="vm">__dict__</span><span class="o">.</span><span class="n">get</span><span class="p">(</span><span class="s1">'__short_read__'</span><span class="p">))</span>
+        <span class="k">if</span> <span class="n">declared</span> <span class="o">&lt;</span> <span class="mi">0</span><span class="p">:</span>
+            <span class="k">return</span> <span class="n">option</span>
+        <span class="n">past</span> <span class="o">=</span> <span class="n">record</span> <span class="ow">is</span> <span class="ow">not</span> <span class="kc">None</span> <span class="ow">or</span> <span class="n">file</span><span class="o">.</span><span class="n">short</span>
+        <span class="k">if</span> <span class="n">past</span><span class="p">:</span>
+            <span class="c1"># NOTE: The data ends inside the fields: a Length it leaves as zeros, or one past it, is the</span>
+            <span class="c1"># cut's (#2727); one read whole reads the option within it, not into the next item (#3258).</span>
+            <span class="k">if</span> <span class="n">record</span> <span class="ow">is</span> <span class="kc">None</span> <span class="ow">or</span> <span class="n">declared</span> <span class="o">&gt;</span> <span class="n">read</span> <span class="ow">or</span> <span class="ow">not</span> <span class="bp">self</span><span class="o">.</span><span class="n">_read_before</span><span class="p">(</span><span class="n">option</span><span class="p">,</span> <span class="n">reads</span><span class="o">.</span><span class="n">names</span><span class="p">,</span> <span class="n">record</span><span class="p">[</span><span class="mi">0</span><span class="p">]):</span>
+                <span class="k">return</span> <span class="n">option</span>
+        <span class="k">elif</span> <span class="n">declared</span> <span class="o">==</span> <span class="n">read</span><span class="p">:</span>
+            <span class="k">return</span> <span class="n">option</span>
+
+        <span class="n">message</span> <span class="o">=</span> <span class="p">(</span><span class="sa">f</span><span class="s1">'Field </span><span class="si">{</span><span class="bp">self</span><span class="o">.</span><span class="n">name</span><span class="si">}</span><span class="s1"> has an option whose Length disagrees with its fields: </span><span class="si">{</span><span class="n">where</span><span class="si">}</span><span class="s1"> declares '</span>
+                   <span class="sa">f</span><span class="s1">'</span><span class="si">{</span><span class="n">declared</span><span class="si">}</span><span class="s1"> octet(s), '</span> <span class="o">+</span> <span class="p">(</span><span class="sa">f</span><span class="s1">'more than its fields take (</span><span class="si">{</span><span class="n">read</span><span class="si">}</span><span class="s1">)'</span> <span class="k">if</span> <span class="n">declared</span> <span class="o">&gt;</span> <span class="n">read</span>
+                                               <span class="k">else</span> <span class="s1">'fewer than its fields take'</span><span class="p">))</span>
+        <span class="c1"># NOTE: The fields' length is what ``Schema.unpack`` counted off ``length`` for them, read or not;</span>
+        <span class="c1"># past the area, they may read on into the data after it, as an engine reading the packet does.</span>
+        <span class="n">fields</span> <span class="o">=</span> <span class="nb">max</span><span class="p">(</span><span class="n">read</span><span class="p">,</span> <span class="n">length</span> <span class="o">-</span> <span class="n">cast</span><span class="p">(</span><span class="s1">'int'</span><span class="p">,</span> <span class="n">packet</span><span class="o">.</span><span class="n">get</span><span class="p">(</span><span class="s1">'__length__'</span><span class="p">,</span> <span class="n">length</span><span class="p">)))</span> <span class="k">if</span> <span class="n">past</span> <span class="k">else</span> <span class="n">read</span>
+        <span class="n">mismatch</span> <span class="o">=</span> <span class="n">LengthMismatch</span><span class="p">(</span><span class="n">declared</span><span class="p">,</span> <span class="n">fields</span><span class="p">,</span> <span class="n">past</span> <span class="ow">and</span> <span class="n">fields</span> <span class="o">&gt;</span> <span class="n">read</span> <span class="o">+</span> <span class="bp">self</span><span class="o">.</span><span class="n">_data_after</span><span class="p">,</span>
+                                  <span class="bp">self</span><span class="o">.</span><span class="n">_length</span> <span class="o">-</span> <span class="n">length</span><span class="p">,</span> <span class="n">length</span><span class="p">)</span>
+
+        <span class="c1"># NOTE: An engine that frames the option by its fields reads the next one where they end, and a</span>
+        <span class="c1"># rebuild writes the Length back through ``declared_octets`` (#3296).</span>
+        <span class="n">mimic</span> <span class="o">=</span> <span class="bp">self</span><span class="o">.</span><span class="n">_mimic_length</span><span class="p">(</span><span class="n">option</span><span class="p">,</span> <span class="n">mismatch</span><span class="p">)</span>
+        <span class="k">if</span> <span class="n">mimic</span> <span class="o">==</span> <span class="s1">'fields'</span><span class="p">:</span>
+            <span class="k">if</span> <span class="n">past</span><span class="p">:</span>
+                <span class="k">return</span> <span class="n">option</span>
+            <span class="k">if</span> <span class="n">read</span> <span class="o">&gt;</span> <span class="n">length</span><span class="p">:</span>
+                <span class="k">raise</span> <span class="n">ProtocolError</span><span class="p">(</span><span class="sa">f</span><span class="s1">'Field </span><span class="si">{</span><span class="bp">self</span><span class="o">.</span><span class="n">name</span><span class="si">}</span><span class="s1"> has an option whose fields run past its area: '</span>
+                                    <span class="sa">f</span><span class="s1">'</span><span class="si">{</span><span class="n">where</span><span class="si">}</span><span class="s1"> reads </span><span class="si">{</span><span class="n">read</span><span class="si">}</span><span class="s1"> octet(s), with </span><span class="si">{</span><span class="n">length</span><span class="si">}</span><span class="s1"> left'</span><span class="p">)</span>
+            <span class="n">option</span><span class="o">.</span><span class="vm">__dict__</span><span class="p">[</span><span class="s1">'__fields_framed__'</span><span class="p">]</span> <span class="o">=</span> <span class="kc">True</span>
+            <span class="k">return</span> <span class="n">option</span>
+
+        <span class="k">if</span> <span class="ow">not</span> <span class="n">declared</span><span class="p">:</span>
+            <span class="k">raise</span> <span class="n">ProtocolError</span><span class="p">(</span><span class="sa">f</span><span class="s1">'Field </span><span class="si">{</span><span class="bp">self</span><span class="o">.</span><span class="n">name</span><span class="si">}</span><span class="s1"> has an option whose Length declares no octet: </span><span class="si">{</span><span class="n">where</span><span class="si">}</span><span class="s1">'</span><span class="p">)</span>
+        <span class="k">if</span> <span class="n">declared</span> <span class="o">&gt;</span> <span class="n">length</span><span class="p">:</span>
+            <span class="k">raise</span> <span class="n">ProtocolError</span><span class="p">(</span>
+                <span class="sa">f</span><span class="s1">'Field </span><span class="si">{</span><span class="bp">self</span><span class="o">.</span><span class="n">name</span><span class="si">}</span><span class="s1"> has an option whose Length runs past its area: '</span>
+                <span class="sa">f</span><span class="s1">'</span><span class="si">{</span><span class="n">where</span><span class="si">}</span><span class="s1"> declares </span><span class="si">{</span><span class="n">declared</span><span class="si">}</span><span class="s1"> octet(s), with </span><span class="si">{</span><span class="n">length</span><span class="si">}</span><span class="s1"> left'</span>
+            <span class="p">)</span>
+        <span class="k">if</span> <span class="n">declared</span> <span class="o">&gt;</span> <span class="n">read</span><span class="p">:</span>
+            <span class="k">if</span> <span class="ow">not</span> <span class="bp">self</span><span class="o">.</span><span class="n">_accepts_length_mismatch</span><span class="p">(</span><span class="n">option</span><span class="p">):</span>
+                <span class="k">raise</span> <span class="n">ProtocolError</span><span class="p">(</span><span class="n">message</span><span class="p">)</span>
+            <span class="n">option</span><span class="o">.</span><span class="vm">__dict__</span><span class="p">[</span><span class="s1">'__remainder__'</span><span class="p">]</span> <span class="o">=</span> <span class="n">file</span><span class="o">.</span><span class="n">read</span><span class="p">(</span><span class="n">declared</span> <span class="o">-</span> <span class="n">read</span><span class="p">)</span>
+            <span class="n">option</span><span class="o">.</span><span class="vm">__dict__</span><span class="p">[</span><span class="s1">'__remainder_offset__'</span><span class="p">]</span> <span class="o">=</span> <span class="n">read</span>
+            <span class="n">nonconforming</span><span class="p">(</span><span class="n">message</span><span class="p">,</span> <span class="n">mimic</span><span class="o">=</span><span class="n">mimic</span><span class="p">)</span>
+            <span class="k">return</span> <span class="n">option</span>
+
+        <span class="n">file</span><span class="o">.</span><span class="n">seek</span><span class="p">(</span><span class="n">offset</span><span class="p">,</span> <span class="n">io</span><span class="o">.</span><span class="n">SEEK_SET</span><span class="p">)</span>
+        <span class="n">octets</span> <span class="o">=</span> <span class="n">file</span><span class="o">.</span><span class="n">read</span><span class="p">(</span><span class="n">declared</span><span class="p">)</span>
+        <span class="n">file</span><span class="o">.</span><span class="n">short</span> <span class="o">=</span> <span class="kc">False</span>
+
+        <span class="c1"># NOTE: Read as a cut at its Length, which the short read ``Schema.unpack`` records,</span>
+        <span class="c1"># never through a clamped length callable (#2680).</span>
+        <span class="n">option</span> <span class="o">=</span> <span class="n">schema</span><span class="o">.</span><span class="n">unpack</span><span class="p">(</span><span class="n">octets</span><span class="p">,</span> <span class="n">declared</span><span class="p">,</span> <span class="nb">dict</span><span class="p">(</span><span class="n">packet</span><span class="p">,</span> <span class="n">__data_end__</span><span class="o">=</span><span class="kc">True</span><span class="p">))</span>  <span class="c1"># type: ignore[call-arg,misc]</span>
+        <span class="k">if</span> <span class="n">measure</span><span class="p">(</span><span class="n">option</span><span class="p">)</span> <span class="o">!=</span> <span class="n">declared</span><span class="p">:</span>
+            <span class="k">raise</span> <span class="n">ProtocolError</span><span class="p">(</span><span class="sa">f</span><span class="s1">'Field </span><span class="si">{</span><span class="bp">self</span><span class="o">.</span><span class="n">name</span><span class="si">}</span><span class="s1"> has an option whose Length ends inside its own header: '</span>
+                                <span class="sa">f</span><span class="s1">'</span><span class="si">{</span><span class="n">where</span><span class="si">}</span><span class="s1"> declares </span><span class="si">{</span><span class="n">declared</span><span class="si">}</span><span class="s1"> octet(s)'</span><span class="p">)</span>
+        <span class="k">if</span> <span class="ow">not</span> <span class="bp">self</span><span class="o">.</span><span class="n">_accepts_length_mismatch</span><span class="p">(</span><span class="n">option</span><span class="p">):</span>
+            <span class="k">raise</span> <span class="n">ProtocolError</span><span class="p">(</span><span class="n">message</span><span class="p">)</span>
+        <span class="n">nonconforming</span><span class="p">(</span><span class="n">message</span><span class="p">,</span> <span class="n">mimic</span><span class="o">=</span><span class="n">mimic</span><span class="p">)</span>
+        <span class="k">return</span> <span class="n">option</span></div>
+
+
+<div class="viewcode-block" id="OptionField._mimic_length">
+<a class="viewcode-back" href="../../../../pcapkit/corekit/fields/collections.html#pcapkit.corekit.fields.collections.OptionField._mimic_length">[docs]</a>
+    <span class="k">def</span><span class="w"> </span><span class="nf">_mimic_length</span><span class="p">(</span><span class="bp">self</span><span class="p">,</span> <span class="n">option</span><span class="p">:</span> <span class="s1">'_TS'</span><span class="p">,</span> <span class="n">mismatch</span><span class="p">:</span> <span class="s1">'LengthMismatch'</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="s1">'LengthMimic'</span><span class="p">:</span>
+<span class="w">        </span><span class="sd">"""What the engine :data:`~pcapkit.utilities.config.MIMIC` names does with an option a Length disagrees with.</span>
+
+<span class="sd">        Args:</span>
+<span class="sd">            option: Option just unpacked, by its fields.</span>
+<span class="sd">            mismatch: How its Length disagrees with them.</span>
+
+<span class="sd">        Returns:</span>
+<span class="sd">            What ``length_mimic`` returns for the engine, given its name, the</span>
+<span class="sd">            option and ``mismatch``; :data:`None`, as unset, where no engine is</span>
+<span class="sd">            named or no ``length_mimic`` is given (:issue:`3296`):</span>
+
+<span class="sd">            * :data:`None` -- the option ends at its Length, and is warned of on</span>
+<span class="sd">              a parse and a rebuild and refused on a construction, as an engine</span>
+<span class="sd">              that flags it is (:issue:`3316`);</span>
+<span class="sd">            * ``'accept'`` -- it ends at its Length, read and built silently;</span>
+<span class="sd">            * ``'fields'`` -- it ends where its fields do, the next option read</span>
+<span class="sd">              from there and the Length kept for a rebuild, read and built</span>
+<span class="sd">              silently;</span>
+<span class="sd">            * ``'refuse'`` -- it is refused on a parse and on a construction.</span>
+
+<span class="sd">        .. versionadded:: 1.10.0</span>
+
+<span class="sd">        """</span>
+        <span class="n">engine</span> <span class="o">=</span> <span class="n">config</span><span class="o">.</span><span class="n">MIMIC</span>
+        <span class="k">if</span> <span class="n">engine</span> <span class="ow">is</span> <span class="kc">None</span> <span class="ow">or</span> <span class="bp">self</span><span class="o">.</span><span class="n">_length_mimic</span> <span class="ow">is</span> <span class="kc">None</span><span class="p">:</span>
+            <span class="k">return</span> <span class="kc">None</span>
+        <span class="k">return</span> <span class="bp">self</span><span class="o">.</span><span class="n">_length_mimic</span><span class="p">(</span><span class="n">engine</span><span class="p">,</span> <span class="n">option</span><span class="p">,</span> <span class="n">mismatch</span><span class="p">)</span></div>
+
+
+<div class="viewcode-block" id="OptionField._read_before">
+<a class="viewcode-back" href="../../../../pcapkit/corekit/fields/collections.html#pcapkit.corekit.fields.collections.OptionField._read_before">[docs]</a>
+    <span class="nd">@staticmethod</span>
+    <span class="k">def</span><span class="w"> </span><span class="nf">_read_before</span><span class="p">(</span><span class="n">option</span><span class="p">:</span> <span class="s1">'_TS'</span><span class="p">,</span> <span class="n">names</span><span class="p">:</span> <span class="s1">'set[str]'</span><span class="p">,</span> <span class="n">cut</span><span class="p">:</span> <span class="s1">'str'</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="s1">'bool'</span><span class="p">:</span>
+<span class="w">        </span><span class="sd">"""Whether the fields a Length is read off all come before the one the data ends inside.</span>
+
+<span class="sd">        Args:</span>
+<span class="sd">            option: Option just unpacked, a short read.</span>
+<span class="sd">            names: Fields ``option_length`` read off ``option``.</span>
+<span class="sd">            cut: Field the data ends inside, as the short read records it.</span>
+
+<span class="sd">        Returns:</span>
+<span class="sd">            Whether each of ``names`` is a field of ``option`` declared before</span>
+<span class="sd">            ``cut``, so that the Length was read whole rather than as zeros</span>
+<span class="sd">            (:issue:`3258`).</span>
+
+<span class="sd">        .. versionadded:: 1.10.0</span>
+
+<span class="sd">        """</span>
+        <span class="n">fields</span> <span class="o">=</span> <span class="nb">list</span><span class="p">(</span><span class="n">option</span><span class="o">.</span><span class="n">__fields__</span><span class="p">)</span>
+        <span class="k">if</span> <span class="n">cut</span> <span class="ow">not</span> <span class="ow">in</span> <span class="n">fields</span><span class="p">:</span>
+            <span class="k">return</span> <span class="kc">False</span>
+        <span class="n">before</span> <span class="o">=</span> <span class="n">fields</span><span class="p">[:</span><span class="n">fields</span><span class="o">.</span><span class="n">index</span><span class="p">(</span><span class="n">cut</span><span class="p">)]</span>
+        <span class="k">return</span> <span class="nb">all</span><span class="p">(</span><span class="n">name</span> <span class="ow">in</span> <span class="n">before</span> <span class="k">for</span> <span class="n">name</span> <span class="ow">in</span> <span class="n">names</span><span class="p">)</span></div>
 
 
 <div class="viewcode-block" id="OptionField._accepts_short_read">
@@ -1283,6 +1664,29 @@
 
 <span class="sd">        """</span>
         <span class="k">return</span> <span class="kc">True</span></div>
+
+
+<div class="viewcode-block" id="OptionField._accepts_length_mismatch">
+<a class="viewcode-back" href="../../../../pcapkit/corekit/fields/collections.html#pcapkit.corekit.fields.collections.OptionField._accepts_length_mismatch">[docs]</a>
+    <span class="k">def</span><span class="w"> </span><span class="nf">_accepts_length_mismatch</span><span class="p">(</span><span class="bp">self</span><span class="p">,</span> <span class="n">option</span><span class="p">:</span> <span class="s1">'_TS'</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="s1">'bool'</span><span class="p">:</span>  <span class="c1"># pylint: disable=unused-argument</span>
+<span class="w">        </span><span class="sd">"""Whether an option whose Length disagrees with its fields is read on.</span>
+
+<span class="sd">        Args:</span>
+<span class="sd">            option: Option just unpacked, whose Length, given ``option_length``,</span>
+<span class="sd">                runs past its fields or ends inside them.</span>
+
+<span class="sd">        Returns:</span>
+<span class="sd">            :data:`True`, so that :meth:`_read_by_length` keeps the surplus or</span>
+<span class="sd">            reads the option short, and reports it (:issue:`3236`). A list that</span>
+<span class="sd">            keeps such an area as the octets captured instead may override this,</span>
+<span class="sd">            as :class:`~pcapkit.protocols.misc.pcapng.schema.OptionAreaField`</span>
+<span class="sd">            does. It is not asked of an option an engine frames by its fields,</span>
+<span class="sd">            which its Length does not delimit (:issue:`3296`).</span>
+
+<span class="sd">        .. versionadded:: 1.10.0</span>
+
+<span class="sd">        """</span>
+        <span class="k">return</span> <span class="kc">True</span></div>
 </div>
 
 </pre></div>
@@ -1317,7 +1721,7 @@
       
     </aside>
   </div>
-</div><script src="../../../../_static/documentation_options.js?v=95d4f781"></script>
+</div><script src="../../../../_static/documentation_options.js?v=8324f129"></script>
     <script src="../../../../_static/doctools.js?v=fd6eb6e6"></script>
     <script src="../../../../_static/sphinx_highlight.js?v=6ffebe34"></script>
     <script src="../../../../_static/scripts/furo.js?v=46bd48cc"></script>

@@ -202,11 +202,11 @@
   <span class="sidebar-brand-text">PyPCAPKit</span>
   
 </a><nav class="sidebar-versions" aria-label="Documentation versions">
-  <p>Version <strong>1.9.1.post1 (stable)</strong></p>
+  <p>Version <strong>1.10.0 (stable)</strong></p>
   <ul>
     <li><span aria-current="page">stable</span></li>
     <li><a href="https://pypcapkit.jarryshaw.me/en/latest/pcapkit/protocols/application/httpv1.html">latest (develop)</a></li>
-    <li><a href="https://pypcapkit.jarryshaw.me/en/v1.9.1.post1/pcapkit/protocols/application/httpv1.html">v1.9.1.post1</a></li>
+    <li><a href="https://pypcapkit.jarryshaw.me/en/v1.10.0/pcapkit/protocols/application/httpv1.html">v1.10.0</a></li>
     <li><a href="../../../changelog.html">all releases</a></li>
   </ul>
   <p class="sidebar-versions-note">latest and each release are on Read the Docs</p>
@@ -258,6 +258,8 @@
 <li class="toctree-l3 has-children"><a class="reference internal" href="../../foundation/traceflow/index.html">Flow Tracing</a><input aria-label="Toggle navigation of Flow Tracing" class="toctree-checkbox" id="toctree-checkbox-8" name="toctree-checkbox-8" role="switch" type="checkbox"/><label for="toctree-checkbox-8"><span class="icon"><svg><use href="#svg-arrow-right"></use></svg></span></label><ul>
 <li class="toctree-l4"><a class="reference internal" href="../../foundation/traceflow/traceflow.html">Flow Tracing Base Class</a></li>
 <li class="toctree-l4"><a class="reference internal" href="../../foundation/traceflow/tcp.html">Follow TCP Stream</a></li>
+<li class="toctree-l4"><a class="reference internal" href="../../foundation/traceflow/udp.html">Follow UDP Streams</a></li>
+<li class="toctree-l4"><a class="reference internal" href="../../foundation/traceflow/ip.html">Follow IP Conversations</a></li>
 </ul>
 </li>
 <li class="toctree-l3"><a class="reference internal" href="../../foundation/registry.html">Registry Management</a></li>
@@ -326,6 +328,9 @@
 </li>
 <li class="toctree-l3 current has-children"><a class="reference internal" href="index.html">Application Layer</a><input aria-label="Toggle navigation of Application Layer" checked="" class="toctree-checkbox" id="toctree-checkbox-13" name="toctree-checkbox-13" role="switch" type="checkbox"/><label for="toctree-checkbox-13"><span class="icon"><svg><use href="#svg-arrow-right"></use></svg></span></label><ul class="current">
 <li class="toctree-l4"><a class="reference internal" href="application.html">Application Layer Base Protocol</a></li>
+<li class="toctree-l4"><a class="reference internal" href="dhcp.html">DHCP - Dynamic Host Configuration Protocol</a></li>
+<li class="toctree-l4"><a class="reference internal" href="bootp.html">BOOTP - Bootstrap Protocol</a></li>
+<li class="toctree-l4"><a class="reference internal" href="dhcpv4.html">DHCPv4 - Dynamic Host Configuration Protocol</a></li>
 <li class="toctree-l4"><a class="reference internal" href="dns.html">DNS - Domain Name System</a></li>
 <li class="toctree-l4"><a class="reference internal" href="http.html">HTTP - Hypertext Transfer Protocol</a></li>
 <li class="toctree-l4 current current-page"><a class="current reference internal" href="#">HTTP/1.* - Hypertext Transfer Protocol</a></li>
@@ -337,8 +342,10 @@
 <li class="toctree-l4"><a class="reference internal" href="ospfv1.html">OSPFv1 - Open Shortest Path First Version 1</a></li>
 <li class="toctree-l4"><a class="reference internal" href="ospfv2.html">OSPFv2 - Open Shortest Path First Version 2</a></li>
 <li class="toctree-l4"><a class="reference internal" href="ospfv3.html">OSPFv3 - Open Shortest Path First Version 3</a></li>
+<li class="toctree-l4"><a class="reference internal" href="pop3.html">POP3 - Post Office Protocol - Version 3</a></li>
 <li class="toctree-l4"><a class="reference internal" href="rarp.html">RARP - Reverse Address Resolution Protocol</a></li>
 <li class="toctree-l4"><a class="reference internal" href="drarp.html">DRARP - Dynamic Reverse Address Resolution Protocol</a></li>
+<li class="toctree-l4"><a class="reference internal" href="smtp.html">SMTP - Simple Mail Transfer Protocol</a></li>
 <li class="toctree-l4"><a class="reference internal" href="ssl.html">SSL - Secure Sockets Layer</a></li>
 <li class="toctree-l4"><a class="reference internal" href="sslv2.html">SSLv2 - Secure Sockets Layer Version 2</a></li>
 <li class="toctree-l4"><a class="reference internal" href="tls.html">TLS/SSL - Transport Layer Security</a></li>
@@ -368,7 +375,9 @@
 <li class="toctree-l3"><a class="reference internal" href="../../utilities/chardet.html">Character Set Detection</a></li>
 <li class="toctree-l3"><a class="reference internal" href="../../utilities/datetime.html">Timestamp Conversion</a></li>
 <li class="toctree-l3"><a class="reference internal" href="../../utilities/seqnum.html">Sequence Number Arithmetic</a></li>
+<li class="toctree-l3"><a class="reference internal" href="../../utilities/lines.html">Text Protocol Lines</a></li>
 <li class="toctree-l3"><a class="reference internal" href="../../utilities/pickle.html">Pickle Reductions</a></li>
+<li class="toctree-l3"><a class="reference internal" href="../../utilities/conformance.html">Format and Value Rules</a></li>
 <li class="toctree-l3"><a class="reference internal" href="../../utilities/contextvars.html">Shared Context Variables</a></li>
 <li class="toctree-l3"><a class="reference internal" href="../../utilities/importlib.html">Lazy Imports</a></li>
 <li class="toctree-l3"><a class="reference internal" href="../../utilities/inspect.html">Abstract Classes</a></li>
@@ -408,7 +417,9 @@
 <li class="toctree-l3"><a class="reference internal" href="../../corekit/registry.html">Registry Helpers</a></li>
 <li class="toctree-l3 has-children"><a class="reference internal" href="../../corekit/schema/index.html">Schema Helpers</a><input aria-label="Toggle navigation of Schema Helpers" class="toctree-checkbox" id="toctree-checkbox-20" name="toctree-checkbox-20" role="switch" type="checkbox"/><label for="toctree-checkbox-20"><span class="icon"><svg><use href="#svg-arrow-right"></use></svg></span></label><ul>
 <li class="toctree-l4"><a class="reference internal" href="../../corekit/schema/byteorder.html">Byte-Order Helpers</a></li>
+<li class="toctree-l4"><a class="reference internal" href="../../corekit/schema/declared_length.html">Options Read by Their Length</a></li>
 <li class="toctree-l4"><a class="reference internal" href="../../corekit/schema/domain_name.html">Domain Name Codec</a></li>
+<li class="toctree-l4"><a class="reference internal" href="../../corekit/schema/entries.html">Whole List Entries</a></li>
 <li class="toctree-l4"><a class="reference internal" href="../../corekit/schema/ext_len.html">Extension-Header Length</a></li>
 <li class="toctree-l4"><a class="reference internal" href="../../corekit/schema/ipaddress.html">IP Address Conversion</a></li>
 <li class="toctree-l4"><a class="reference internal" href="../../corekit/schema/jumbogram.html">Jumbo Payload Lookup</a></li>
@@ -455,12 +466,15 @@
 <li class="toctree-l3"><a class="reference internal" href="../../const/dccp.html"><code class="xref py py-class docutils literal notranslate"><span class="pre">DCCP</span></code> Constant Enumerations</a></li>
 <li class="toctree-l3"><a class="reference internal" href="../../const/sctp.html"><code class="xref py py-class docutils literal notranslate"><span class="pre">SCTP</span></code> Constant Enumerations</a></li>
 <li class="toctree-l3"><a class="reference internal" href="../../const/tcp.html"><code class="xref py py-class docutils literal notranslate"><span class="pre">TCP</span></code> Constant Enumerations</a></li>
+<li class="toctree-l3"><a class="reference internal" href="../../const/dhcp.html"><code class="xref py py-class docutils literal notranslate"><span class="pre">DHCP</span></code> Constant Enumerations</a></li>
 <li class="toctree-l3"><a class="reference internal" href="../../const/dns.html"><code class="xref py py-class docutils literal notranslate"><span class="pre">DNS</span></code> Constant Enumerations</a></li>
 <li class="toctree-l3"><a class="reference internal" href="../../const/ftp.html"><code class="xref py py-class docutils literal notranslate"><span class="pre">FTP</span></code> Constant Enumerations</a></li>
 <li class="toctree-l3"><a class="reference internal" href="../../const/http.html"><code class="xref py py-class docutils literal notranslate"><span class="pre">HTTP</span></code> Constant Enumerations</a></li>
 <li class="toctree-l3"><a class="reference internal" href="../../const/ngap.html"><code class="xref py py-class docutils literal notranslate"><span class="pre">NGAP</span></code> Constant Enumerations</a></li>
 <li class="toctree-l3"><a class="reference internal" href="../../const/ospf.html"><code class="xref py py-class docutils literal notranslate"><span class="pre">OSPF</span></code> Constant Enumerations</a></li>
 <li class="toctree-l3"><a class="reference internal" href="../../const/ospfv1.html"><code class="xref py py-class docutils literal notranslate"><span class="pre">OSPFv1</span></code> Constant Enumerations</a></li>
+<li class="toctree-l3"><a class="reference internal" href="../../const/pop3.html"><code class="xref py py-class docutils literal notranslate"><span class="pre">POP3</span></code> Constant Enumerations</a></li>
+<li class="toctree-l3"><a class="reference internal" href="../../const/smtp.html"><code class="xref py py-class docutils literal notranslate"><span class="pre">SMTP</span></code> Constant Enumerations</a></li>
 <li class="toctree-l3"><a class="reference internal" href="../../const/sslv2.html"><code class="xref py py-class docutils literal notranslate"><span class="pre">SSLv2</span></code> Constant Enumerations</a></li>
 <li class="toctree-l3"><a class="reference internal" href="../../const/stp.html"><code class="xref py py-class docutils literal notranslate"><span class="pre">STP</span></code> Constant Enumerations</a></li>
 <li class="toctree-l3"><a class="reference internal" href="../../const/tls.html"><code class="xref py py-class docutils literal notranslate"><span class="pre">SSL</span></code> Constant Enumerations</a></li>
@@ -491,12 +505,15 @@
 <li class="toctree-l3"><a class="reference internal" href="../../vendor/dccp.html"><code class="xref py py-class docutils literal notranslate"><span class="pre">DCCP</span></code> Vendor Crawlers</a></li>
 <li class="toctree-l3"><a class="reference internal" href="../../vendor/sctp.html"><code class="xref py py-class docutils literal notranslate"><span class="pre">SCTP</span></code> Vendor Crawlers</a></li>
 <li class="toctree-l3"><a class="reference internal" href="../../vendor/tcp.html"><code class="xref py py-class docutils literal notranslate"><span class="pre">TCP</span></code> Vendor Crawlers</a></li>
+<li class="toctree-l3"><a class="reference internal" href="../../vendor/dhcp.html"><code class="xref py py-class docutils literal notranslate"><span class="pre">DHCP</span></code> Vendor Crawlers</a></li>
 <li class="toctree-l3"><a class="reference internal" href="../../vendor/dns.html"><code class="xref py py-class docutils literal notranslate"><span class="pre">DNS</span></code> Vendor Crawlers</a></li>
 <li class="toctree-l3"><a class="reference internal" href="../../vendor/ftp.html"><code class="xref py py-class docutils literal notranslate"><span class="pre">FTP</span></code> Vendor Crawlers</a></li>
 <li class="toctree-l3"><a class="reference internal" href="../../vendor/http.html"><code class="xref py py-class docutils literal notranslate"><span class="pre">HTTP</span></code> Vendor Crawler</a></li>
 <li class="toctree-l3"><a class="reference internal" href="../../vendor/ngap.html"><code class="xref py py-class docutils literal notranslate"><span class="pre">NGAP</span></code> Vendor Crawlers</a></li>
 <li class="toctree-l3"><a class="reference internal" href="../../vendor/ospf.html"><code class="xref py py-class docutils literal notranslate"><span class="pre">OSPF</span></code> Vendor Crawlers</a></li>
 <li class="toctree-l3"><a class="reference internal" href="../../vendor/ospfv1.html"><code class="xref py py-class docutils literal notranslate"><span class="pre">OSPFv1</span></code> Vendor Crawlers</a></li>
+<li class="toctree-l3"><a class="reference internal" href="../../vendor/pop3.html"><code class="xref py py-class docutils literal notranslate"><span class="pre">POP3</span></code> Vendor Crawlers</a></li>
+<li class="toctree-l3"><a class="reference internal" href="../../vendor/smtp.html"><code class="xref py py-class docutils literal notranslate"><span class="pre">SMTP</span></code> Vendor Crawlers</a></li>
 <li class="toctree-l3"><a class="reference internal" href="../../vendor/sslv2.html"><code class="xref py py-class docutils literal notranslate"><span class="pre">SSLv2</span></code> Vendor Crawlers</a></li>
 <li class="toctree-l3"><a class="reference internal" href="../../vendor/stp.html"><code class="xref py py-class docutils literal notranslate"><span class="pre">STP</span></code> Vendor Crawlers</a></li>
 <li class="toctree-l3"><a class="reference internal" href="../../vendor/tls.html"><code class="xref py py-class docutils literal notranslate"><span class="pre">SSL</span></code> Vendor Crawlers</a></li>
@@ -513,6 +530,7 @@
 <li class="toctree-l1"><a class="reference internal" href="../../../demo.html">How to …</a></li>
 <li class="toctree-l1"><a class="reference internal" href="../../../glossary.html">Glossary</a></li>
 <li class="toctree-l1 has-children"><a class="reference internal" href="../../../changelog.html">Changelog</a><input aria-label="Toggle navigation of Changelog" class="toctree-checkbox" id="toctree-checkbox-25" name="toctree-checkbox-25" role="switch" type="checkbox"/><label for="toctree-checkbox-25"><span class="icon"><svg><use href="#svg-arrow-right"></use></svg></span></label><ul>
+<li class="toctree-l2"><a class="reference internal" href="../../../changelog/1.10.0.html">1.10.0 – 2026-12-11</a></li>
 <li class="toctree-l2"><a class="reference internal" href="../../../changelog/1.9.1.html">1.9.1 – 2026-11-28</a></li>
 <li class="toctree-l2"><a class="reference internal" href="../../../changelog/1.9.0.html">1.9.0 – 2026-11-28</a></li>
 <li class="toctree-l2"><a class="reference internal" href="../../../changelog/1.8.1.html">1.8.1 – 2026-11-27</a></li>
@@ -580,6 +598,7 @@
 <li class="toctree-l2"><a class="reference internal" href="../../../contributing/conventions/reassembly-integration.html">Reassembly Integration</a></li>
 <li class="toctree-l2"><a class="reference internal" href="../../../contributing/conventions/const-vendor-pairing.html">Const-Vendor Pairing</a></li>
 <li class="toctree-l2"><a class="reference internal" href="../../../contributing/conventions/public-signatures.html">Public Signatures</a></li>
+<li class="toctree-l2"><a class="reference internal" href="../../../contributing/conventions/rfc-conformance.html">RFC Conformance</a></li>
 </ul>
 </li>
 <li class="toctree-l1"><a class="reference internal" href="../../../contributing/releasing.html">Release Process</a></li>
@@ -686,6 +705,15 @@ arguments of <a class="reference internal" href="#pcapkit.protocols.application.
 <a class="reference internal" href="../protocol.html#pcapkit.protocols.protocol.Protocol.resolve_index" title="pcapkit.protocols.protocol.Protocol.resolve_index"><code class="xref py py-meth docutils literal notranslate"><span class="pre">resolve_index()</span></code></a> first
 (<a class="extlink-issue reference external" href="https://github.com/JarryShaw/PyPCAPKit/issues/2594">#2594</a>).</p>
 </div>
+<p class="rubric">Defaults</p>
+<dl class="py attribute">
+<dt class="sig sig-object py" id="pcapkit.protocols.application.httpv1.protocol.HTTPv1._mimic">
+<span class="sig-name descname"><span class="pre">_mimic</span></span><span class="property"><span class="p"><span class="pre">:</span></span><span class="w"> </span><a class="reference external" href="https://docs.python.org/3/builtins/stdtypes.html#dict" title="(in Python v3.15)"><span class="pre">dict</span></a><span class="p"><span class="pre">[</span></span><a class="reference external" href="https://docs.python.org/3/builtins/stdtypes.html#str" title="(in Python v3.15)"><span class="pre">str</span></a><span class="p"><span class="pre">,</span></span><span class="w"> </span><a class="reference external" href="https://docs.python.org/3/builtins/stdtypes.html#dict" title="(in Python v3.15)"><span class="pre">dict</span></a><span class="p"><span class="pre">[</span></span><a class="reference external" href="https://docs.python.org/3/builtins/stdtypes.html#str" title="(in Python v3.15)"><span class="pre">str</span></a><span class="p"><span class="pre">,</span></span><span class="w"> </span><a class="reference external" href="https://docs.python.org/3/library/typing.html#typing.Any" title="(in Python v3.15)"><span class="pre">Any</span></a><span class="p"><span class="pre">]</span></span><span class="p"><span class="pre">]</span></span></span><a class="headerlink" href="#pcapkit.protocols.application.httpv1.protocol.HTTPv1._mimic" title="Link to this definition">¶</a></dt>
+<dd><p>What each engine does where a message breaks a rule of <span class="target" id="index-0"></span><a class="rfc reference external" href="https://datatracker.ietf.org/doc/html/rfc9112.html"><strong>RFC 9112</strong></a> or
+<span class="target" id="index-1"></span><a class="rfc reference external" href="https://datatracker.ietf.org/doc/html/rfc9110.html"><strong>RFC 9110</strong></a> this class reads past, as <a class="reference internal" href="http.html#pcapkit.protocols.application.http.protocol.HTTP._mimic" title="pcapkit.protocols.application.http.protocol.HTTP._mimic"><code class="xref py py-attr docutils literal notranslate"><span class="pre">HTTP._mimic</span></code></a> describes and
+<a class="reference internal" href="#mimic-mode-httpv1"><span class="std std-ref">Mimic Mode</span></a> lists (<a class="extlink-issue reference external" href="https://github.com/JarryShaw/PyPCAPKit/issues/3273">#3273</a>). Each callable is given the line.</p>
+</dd></dl>
+
 <p class="rubric">Properties</p>
 <dl class="py property">
 <dt class="sig sig-object py" id="pcapkit.protocols.application.httpv1.protocol.HTTPv1.alias">
@@ -704,7 +732,7 @@ arguments of <a class="reference internal" href="#pcapkit.protocols.application.
 <dt class="sig sig-object py" id="pcapkit.protocols.application.httpv1.protocol.HTTPv1.read">
 <span class="sig-name descname"><span class="pre">read</span></span><span class="sig-paren">(</span><em class="sig-param"><span class="n"><span class="pre">length</span></span><span class="o"><span class="pre">=</span></span><span class="default_value"><span class="pre">None</span></span></em>, <em class="sig-param"><span class="o"><span class="pre">**</span></span><span class="n"><span class="pre">kwargs</span></span></em><span class="sig-paren">)</span><a class="reference internal" href="../../../_modules/pcapkit/protocols/application/httpv1/protocol.html#HTTPv1.read"><span class="viewcode-link"><span class="pre">[source]</span></span></a><a class="headerlink" href="#pcapkit.protocols.application.httpv1.protocol.HTTPv1.read" title="Link to this definition">¶</a></dt>
 <dd><p>Read Hypertext Transfer Protocol (HTTP/1.*).</p>
-<p>Structure of HTTP/1.* packet [<span class="target" id="index-0"></span><a class="rfc reference external" href="https://datatracker.ietf.org/doc/html/rfc7230.html"><strong>RFC 7230</strong></a>]:</p>
+<p>Structure of HTTP/1.* packet [<span class="target" id="index-2"></span><a class="rfc reference external" href="https://datatracker.ietf.org/doc/html/rfc7230.html"><strong>RFC 7230</strong></a>]:</p>
 <div class="highlight-text notranslate"><div class="highlight"><pre><span></span>HTTP-message    :==:    start-line
                         *( header-field CRLF )
                         CRLF
@@ -725,7 +753,13 @@ arguments of <a class="reference internal" href="#pcapkit.protocols.application.
 <dd class="field-odd"><p>Parsed packet data.</p>
 </dd>
 <dt class="field-even">Raises<span class="colon">:</span></dt>
-<dd class="field-even"><p><a class="reference internal" href="../../utilities/exceptions.html#pcapkit.utilities.exceptions.ProtocolError" title="pcapkit.utilities.exceptions.ProtocolError"><strong>ProtocolError</strong></a> – If the packet is malformed.</p>
+<dd class="field-even"><p><a class="reference internal" href="../../utilities/exceptions.html#pcapkit.utilities.exceptions.ProtocolError" title="pcapkit.utilities.exceptions.ProtocolError"><strong>ProtocolError</strong></a> – If the packet is malformed, or as
+    <a class="reference internal" href="#pcapkit.protocols.application.httpv1.protocol.HTTPv1._read_http_header" title="pcapkit.protocols.application.httpv1.protocol.HTTPv1._read_http_header"><code class="xref py py-meth docutils literal notranslate"><span class="pre">_read_http_header()</span></code></a> refuses a message that breaks a rule
+    of <span class="target" id="index-3"></span><a class="rfc reference external" href="https://datatracker.ietf.org/doc/html/rfc9112.html"><strong>RFC 9112</strong></a> or <span class="target" id="index-4"></span><a class="rfc reference external" href="https://datatracker.ietf.org/doc/html/rfc9110.html"><strong>RFC 9110</strong></a>.</p>
+</dd>
+<dt class="field-odd">Warns<span class="colon">:</span></dt>
+<dd class="field-odd"><p><a class="reference internal" href="../../utilities/warnings.html#pcapkit.utilities.warnings.ProtocolWarning" title="pcapkit.utilities.warnings.ProtocolWarning"><code class="xref py py-exc docutils literal notranslate"><span class="pre">ProtocolWarning</span></code></a> – As <a class="reference internal" href="#pcapkit.protocols.application.httpv1.protocol.HTTPv1._read_http_header" title="pcapkit.protocols.application.httpv1.protocol.HTTPv1._read_http_header"><code class="xref py py-meth docutils literal notranslate"><span class="pre">_read_http_header()</span></code></a> reports such a
+message.</p>
 </dd>
 </dl>
 </dd></dl>
@@ -759,7 +793,11 @@ removing a field leaves the others as received.</p>
 <strong>UTF-8</strong> if not given.</p></li>
 <li><p><strong>raw_line</strong> (<span class="sphinx_autodoc_typehints-type"><a class="reference external" href="https://docs.python.org/3/builtins/stdtypes.html#bytes" title="(in Python v3.15)"><code class="xref py py-class docutils literal notranslate"><span class="pre">bytes</span></code></a> | <span class="highlight sphinx_autodoc_typehints-value"><a class="reference external" href="https://docs.python.org/3/builtins/constants.html#None" title="(in Python v3.15)"><code class="xref py py-obj docutils literal notranslate"><span class="kc"><span class="pre">None</span></span></code></a></span></span>) – HTTP start line as received, CRLF excluded.</p></li>
 <li><p><strong>raw_header</strong> (<span class="sphinx_autodoc_typehints-type"><a class="reference external" href="https://docs.python.org/3/library/typing.html#typing.Sequence" title="(in Python v3.15)"><code class="xref py py-class docutils literal notranslate"><span class="pre">Sequence</span></code></a>[<a class="reference external" href="https://docs.python.org/3/builtins/stdtypes.html#bytes" title="(in Python v3.15)"><code class="xref py py-class docutils literal notranslate"><span class="pre">bytes</span></code></a>]</span>) – HTTP field lines as received, CRLF excluded, one per
-header field and in the order of <code class="docutils literal notranslate"><span class="pre">headers</span></code>.</p></li>
+header field and in the order of <code class="docutils literal notranslate"><span class="pre">headers</span></code>, with each line
+of the field section that is no field line in its place, as
+<a class="reference internal" href="#pcapkit.protocols.application.httpv1.protocol.HTTPv1.read" title="pcapkit.protocols.application.httpv1.protocol.HTTPv1.read"><code class="xref py py-meth docutils literal notranslate"><span class="pre">read()</span></code></a> keeps it. Such a line is written back there, a
+whitespace-led one only directly after the start line, where it
+was read (<a class="extlink-issue reference external" href="https://github.com/JarryShaw/PyPCAPKit/issues/3273">#3273</a>).</p></li>
 <li><p><strong>**kwargs</strong> (<span class="sphinx_autodoc_typehints-type"><a class="reference external" href="https://docs.python.org/3/library/typing.html#typing.Any" title="(in Python v3.15)"><code class="xref py py-data docutils literal notranslate"><span class="pre">Any</span></code></a></span>) – Arbitrary keyword arguments.</p></li>
 </ul>
 </dd>
@@ -785,7 +823,7 @@ header field and in the order of <code class="docutils literal notranslate"><spa
 <dt class="sig sig-object py" id="pcapkit.protocols.application.httpv1.protocol.HTTPv1.id">
 <span class="property"><span class="k"><span class="pre">classmethod</span></span><span class="w"> </span></span><span class="sig-name descname"><span class="pre">id</span></span><span class="sig-paren">(</span><span class="sig-paren">)</span><a class="reference internal" href="../../../_modules/pcapkit/protocols/application/httpv1/protocol.html#HTTPv1.id"><span class="viewcode-link"><span class="pre">[source]</span></span></a><a class="headerlink" href="#pcapkit.protocols.application.httpv1.protocol.HTTPv1.id" title="Link to this definition">¶</a></dt>
 <dd><p>Index ID of the protocol.</p>
-<p><span class="target" id="index-1"></span><a class="rfc reference external" href="https://datatracker.ietf.org/doc/html/rfc9112.html"><strong>RFC 9112</strong></a> names the protocol <code class="docutils literal notranslate"><span class="pre">HTTP/1.1</span></code>. This class also reads
+<p><span class="target" id="index-5"></span><a class="rfc reference external" href="https://datatracker.ietf.org/doc/html/rfc9112.html"><strong>RFC 9112</strong></a> names the protocol <code class="docutils literal notranslate"><span class="pre">HTTP/1.1</span></code>. This class also reads
 messages declaring HTTP/1.0 or HTTP/0.9, so its name carries the major
 version alone, and <a class="reference internal" href="#pcapkit.protocols.application.httpv1.protocol.HTTPv1.alias" title="pcapkit.protocols.application.httpv1.protocol.HTTPv1.alias"><code class="xref py py-attr docutils literal notranslate"><span class="pre">alias</span></code></a> the exact one.</p>
 <dl class="field-list simple">
@@ -824,7 +862,7 @@ version alone, and <a class="reference internal" href="#pcapkit.protocols.applic
 <dt class="sig sig-object py" id="pcapkit.protocols.application.httpv1.protocol.HTTPv1._read_http_header">
 <span class="sig-name descname"><span class="pre">_read_http_header</span></span><span class="sig-paren">(</span><em class="sig-param"><span class="n"><span class="pre">header</span></span></em><span class="sig-paren">)</span><a class="reference internal" href="../../../_modules/pcapkit/protocols/application/httpv1/protocol.html#HTTPv1._read_http_header"><span class="viewcode-link"><span class="pre">[source]</span></span></a><a class="headerlink" href="#pcapkit.protocols.application.httpv1.protocol.HTTPv1._read_http_header" title="Link to this definition">¶</a></dt>
 <dd><p>Read HTTP/1.* header.</p>
-<p>Structure of HTTP/1.* header [<span class="target" id="index-2"></span><a class="rfc reference external" href="https://datatracker.ietf.org/doc/html/rfc7230.html"><strong>RFC 7230</strong></a>]:</p>
+<p>Structure of HTTP/1.* header [<span class="target" id="index-6"></span><a class="rfc reference external" href="https://datatracker.ietf.org/doc/html/rfc7230.html"><strong>RFC 7230</strong></a>]:</p>
 <div class="highlight-text notranslate"><div class="highlight"><pre><span></span>start-line      :==:    request-line / status-line
 request-line    :==:    method SP request-target SP HTTP-version CRLF
 status-line     :==:    HTTP-version SP status-code SP reason-phrase CRLF
@@ -839,12 +877,25 @@ header-field    :==:    field-name ":" OWS field-value OWS
 <dd class="field-even"><p><span class="sphinx_autodoc_typehints-type"><a class="reference external" href="https://docs.python.org/3/builtins/stdtypes.html#tuple" title="(in Python v3.15)"><code class="xref py py-class docutils literal notranslate"><span class="pre">tuple</span></code></a>[<a class="reference internal" href="#pcapkit.protocols.application.httpv1.data.Header" title="pcapkit.protocols.application.httpv1.data.Header"><code class="xref py py-class docutils literal notranslate"><span class="pre">Header</span></code></a>, <a class="reference internal" href="../../corekit/multidict.html#pcapkit.corekit.multidict.OrderedMultiDict" title="pcapkit.corekit.multidict.OrderedMultiDict"><code class="xref py py-class docutils literal notranslate"><span class="pre">OrderedMultiDict</span></code></a>[<a class="reference external" href="https://docs.python.org/3/builtins/stdtypes.html#str" title="(in Python v3.15)"><code class="xref py py-class docutils literal notranslate"><span class="pre">str</span></code></a>, <a class="reference external" href="https://docs.python.org/3/builtins/stdtypes.html#str" title="(in Python v3.15)"><code class="xref py py-class docutils literal notranslate"><span class="pre">str</span></code></a>]]</span></p>
 </dd>
 <dt class="field-odd">Returns<span class="colon">:</span></dt>
-<dd class="field-odd"><p>Parsed packet data.</p>
+<dd class="field-odd"><p>Parsed packet data. A line of the field section that is no field
+line is left out of the header fields, and kept in <code class="docutils literal notranslate"><span class="pre">raw_header</span></code>.</p>
 </dd>
 <dt class="field-even">Raises<span class="colon">:</span></dt>
-<dd class="field-even"><p><a class="reference internal" href="../../utilities/exceptions.html#pcapkit.utilities.exceptions.ProtocolError" title="pcapkit.utilities.exceptions.ProtocolError"><strong>ProtocolError</strong></a> – If the packet is malformed.</p>
+<dd class="field-even"><p><a class="reference internal" href="../../utilities/exceptions.html#pcapkit.utilities.exceptions.ProtocolError" title="pcapkit.utilities.exceptions.ProtocolError"><strong>ProtocolError</strong></a> – If the packet is malformed, or where
+    <a class="reference internal" href="../../utilities/conformance.html#pcapkit.utilities.conformance.nonconforming" title="pcapkit.utilities.conformance.nonconforming"><code class="xref py py-func docutils literal notranslate"><span class="pre">nonconforming()</span></code></a> refuses a
+    message that breaks a rule below, as on a construction.</p>
+</dd>
+<dt class="field-odd">Warns<span class="colon">:</span></dt>
+<dd class="field-odd"><p><a class="reference internal" href="../../utilities/warnings.html#pcapkit.utilities.warnings.ProtocolWarning" title="pcapkit.utilities.warnings.ProtocolWarning"><code class="xref py py-exc docutils literal notranslate"><span class="pre">ProtocolWarning</span></code></a> – On a parse or a rebuild, for a status code outside
+100 to 599 (<span class="target" id="index-7"></span><a class="rfc reference external" href="https://datatracker.ietf.org/doc/html/rfc9110.html#section-15"><strong>RFC 9110 Section 15</strong></a>), and as
+<a class="reference internal" href="#pcapkit.protocols.application.httpv1.protocol.HTTPv1._check_field_line" title="pcapkit.protocols.application.httpv1.protocol.HTTPv1._check_field_line"><code class="xref py py-meth docutils literal notranslate"><span class="pre">_check_field_line()</span></code></a> reports a line.</p>
 </dd>
 </dl>
+<div class="versionchanged">
+<p><span class="versionmodified changed">Changed in version 1.10.0: </span>A whitespace-led line after the start line, or a field line with no
+colon, is read on, left out of the header fields and warned of,
+where it was refused (<a class="extlink-issue reference external" href="https://github.com/JarryShaw/PyPCAPKit/issues/3273">#3273</a>).</p>
+</div>
 </dd></dl>
 
 <dl class="py method">
@@ -867,8 +918,127 @@ header-field    :==:    field-name ":" OWS field-value OWS
 </dl>
 </dd></dl>
 
+<dl class="py method">
+<dt class="sig sig-object py" id="pcapkit.protocols.application.httpv1.protocol.HTTPv1._check_field_line">
+<span class="sig-name descname"><span class="pre">_check_field_line</span></span><span class="sig-paren">(</span><em class="sig-param"><span class="n"><span class="pre">line</span></span></em><span class="sig-paren">)</span><a class="reference internal" href="../../../_modules/pcapkit/protocols/application/httpv1/protocol.html#HTTPv1._check_field_line"><span class="viewcode-link"><span class="pre">[source]</span></span></a><a class="headerlink" href="#pcapkit.protocols.application.httpv1.protocol.HTTPv1._check_field_line" title="Link to this definition">¶</a></dt>
+<dd><p>Report a line of the field section that breaks a rule of <span class="target" id="index-8"></span><a class="rfc reference external" href="https://datatracker.ietf.org/doc/html/rfc9112.html"><strong>RFC 9112</strong></a> or
+<span class="target" id="index-9"></span><a class="rfc reference external" href="https://datatracker.ietf.org/doc/html/rfc9110.html"><strong>RFC 9110</strong></a>, and tell whether it is a field line.</p>
+<dl class="field-list simple">
+<dt class="field-odd">Parameters<span class="colon">:</span></dt>
+<dd class="field-odd"><p><strong>line</strong> (<span class="sphinx_autodoc_typehints-type"><a class="reference external" href="https://docs.python.org/3/builtins/stdtypes.html#bytes" title="(in Python v3.15)"><code class="xref py py-class docutils literal notranslate"><span class="pre">bytes</span></code></a></span>) – The line as received, CRLF excluded and <code class="docutils literal notranslate"><span class="pre">obs-fold</span></code>
+continuations kept.</p>
+</dd>
+<dt class="field-even">Return type<span class="colon">:</span></dt>
+<dd class="field-even"><p><span class="sphinx_autodoc_typehints-type"><a class="reference external" href="https://docs.python.org/3/builtins/functions.html#bool" title="(in Python v3.15)"><code class="xref py py-class docutils literal notranslate"><span class="pre">bool</span></code></a></span></p>
+</dd>
+<dt class="field-odd">Returns<span class="colon">:</span></dt>
+<dd class="field-odd"><p>Whether the line is a field line, which a whitespace-led line after
+the start line (<span class="target" id="index-10"></span><a class="rfc reference external" href="https://datatracker.ietf.org/doc/html/rfc9112.html#section-2.2"><strong>RFC 9112 Section 2.2</strong></a>) or one with no colon
+(<span class="target" id="index-11"></span><a class="rfc reference external" href="https://datatracker.ietf.org/doc/html/rfc9112.html#section-5"><strong>RFC 9112 Section 5</strong></a>) is not.</p>
+</dd>
+<dt class="field-even">Raises<span class="colon">:</span></dt>
+<dd class="field-even"><p><a class="reference internal" href="../../utilities/exceptions.html#pcapkit.utilities.exceptions.ProtocolError" title="pcapkit.utilities.exceptions.ProtocolError"><strong>ProtocolError</strong></a> – Where
+    <a class="reference internal" href="../../utilities/conformance.html#pcapkit.utilities.conformance.nonconforming" title="pcapkit.utilities.conformance.nonconforming"><code class="xref py py-func docutils literal notranslate"><span class="pre">nonconforming()</span></code></a> refuses
+    the line.</p>
+</dd>
+<dt class="field-odd">Warns<span class="colon">:</span></dt>
+<dd class="field-odd"><p><a class="reference internal" href="../../utilities/warnings.html#pcapkit.utilities.warnings.ProtocolWarning" title="pcapkit.utilities.warnings.ProtocolWarning"><code class="xref py py-exc docutils literal notranslate"><span class="pre">ProtocolWarning</span></code></a> – For such a line, a field name that is no token, as
+with whitespace before the colon (<span class="target" id="index-12"></span><a class="rfc reference external" href="https://datatracker.ietf.org/doc/html/rfc9112.html#section-5.1"><strong>RFC 9112 Section 5.1</strong></a>,
+<span class="target" id="index-13"></span><a class="rfc reference external" href="https://datatracker.ietf.org/doc/html/rfc9110.html#section-5.1"><strong>RFC 9110 Section 5.1</strong></a>), or a CR, LF or NUL in a field value
+(<span class="target" id="index-14"></span><a class="rfc reference external" href="https://datatracker.ietf.org/doc/html/rfc9110.html#section-5.5"><strong>RFC 9110 Section 5.5</strong></a>).</p>
+</dd>
+</dl>
+<div class="versionadded">
+<p><span class="versionmodified added">Added in version 1.10.0.</span></p>
+</div>
 </dd></dl>
 
+</dd></dl>
+
+<section id="mimic-mode">
+<span id="mimic-mode-httpv1"></span><h2>Mimic Mode<a class="headerlink" href="#mimic-mode" title="Link to this heading">¶</a></h2>
+<p>Under <span class="target" id="index-15"></span><a class="reference internal" href="../../utilities/config.html#envvar-PCAPKIT_MIMIC"><code class="xref std std-envvar docutils literal notranslate"><span class="pre">PCAPKIT_MIMIC</span></code></a>, each site below follows the engine it names,
+by the rules on <a class="reference internal" href="../../foundation/engines/index.html#mimic-mode"><span class="std std-ref">Engine Support</span></a>.</p>
+<div class="table-wrapper colwidths-given docutils container">
+<table class="docutils align-default">
+<colgroup>
+<col style="width: 26.0%" />
+<col style="width: 14.0%" />
+<col style="width: 60.0%" />
+</colgroup>
+<thead>
+<tr class="row-odd"><th class="head"><p>Site</p></th>
+<th class="head"><p>Value</p></th>
+<th class="head"><p>Behaviour</p></th>
+</tr>
+</thead>
+<tbody>
+<tr class="row-even"><td rowspan="4"><p>HTTP/1, a line that is no field line, <a class="reference internal" href="#pcapkit.protocols.application.httpv1.protocol.HTTPv1._check_field_line" title="pcapkit.protocols.application.httpv1.protocol.HTTPv1._check_field_line"><code class="xref py py-meth docutils literal notranslate"><span class="pre">HTTPv1._check_field_line</span></code></a></p></td>
+<td><p>unset</p></td>
+<td><p>a whitespace-led line after the start line (<span class="target" id="index-16"></span><a class="rfc reference external" href="https://datatracker.ietf.org/doc/html/rfc9112.html#section-2.2"><strong>RFC 9112 Section 2.2</strong></a>), or
+a line with no colon (<span class="target" id="index-17"></span><a class="rfc reference external" href="https://datatracker.ietf.org/doc/html/rfc9112.html#section-5"><strong>RFC 9112 Section 5</strong></a>), is left out of the header
+fields, kept in <code class="docutils literal notranslate"><span class="pre">raw_header</span></code> and warned of; a construction refuses it</p></td>
+</tr>
+<tr class="row-odd"><td><p><code class="docutils literal notranslate"><span class="pre">wireshark</span></code></p></td>
+<td><p>as unset for a whitespace-led line with a colon, whose name
+<code class="docutils literal notranslate"><span class="pre">process_header</span></code> reports as <code class="docutils literal notranslate"><span class="pre">ei_http_bad_header_name</span></code>; any other is
+read silently and built, as <code class="docutils literal notranslate"><span class="pre">dissect_http_message</span></code> ends the field
+section there (<code class="file docutils literal notranslate"><span class="pre">dissectors/packet-http.c</span></code>)</p></td>
+</tr>
+<tr class="row-even"><td><p><code class="docutils literal notranslate"><span class="pre">dpkt</span></code></p></td>
+<td><p>it is refused where <code class="docutils literal notranslate"><span class="pre">parse_headers</span></code>, which reads it to each LF and
+strips each part, finds a part with other than one word before its first
+colon ahead of any empty part, at which it ends the field section;
+otherwise it is read silently and built (<code class="file docutils literal notranslate"><span class="pre">dpkt/http.py</span></code>)</p></td>
+</tr>
+<tr class="row-odd"><td><p><code class="docutils literal notranslate"><span class="pre">scapy</span></code></p></td>
+<td><p>it is read silently and built, as <code class="docutils literal notranslate"><span class="pre">_parse_headers</span></code> reads a
+whitespace-led line as a field and skips one with no colon
+(<code class="file docutils literal notranslate"><span class="pre">scapy/layers/http.py</span></code>)</p></td>
+</tr>
+<tr class="row-even"><td rowspan="4"><p>HTTP/1, a field name or value, <a class="reference internal" href="#pcapkit.protocols.application.httpv1.protocol.HTTPv1._check_field_line" title="pcapkit.protocols.application.httpv1.protocol.HTTPv1._check_field_line"><code class="xref py py-meth docutils literal notranslate"><span class="pre">HTTPv1._check_field_line</span></code></a></p></td>
+<td><p>unset</p></td>
+<td><p>a field name that is no token, as with whitespace before the colon
+(<span class="target" id="index-18"></span><a class="rfc reference external" href="https://datatracker.ietf.org/doc/html/rfc9110.html#section-5.1"><strong>RFC 9110 Section 5.1</strong></a>, <span class="target" id="index-19"></span><a class="rfc reference external" href="https://datatracker.ietf.org/doc/html/rfc9112.html#section-5.1"><strong>RFC 9112 Section 5.1</strong></a>), or a CR, LF or NUL
+in a field value (<span class="target" id="index-20"></span><a class="rfc reference external" href="https://datatracker.ietf.org/doc/html/rfc9110.html#section-5.5"><strong>RFC 9110 Section 5.5</strong></a>), is read on and warned of,
+and a construction refuses it</p></td>
+</tr>
+<tr class="row-odd"><td><p><code class="docutils literal notranslate"><span class="pre">wireshark</span></code></p></td>
+<td><p>as unset, as <code class="docutils literal notranslate"><span class="pre">process_header</span></code> reports a name as
+<code class="docutils literal notranslate"><span class="pre">ei_http_bad_header_name</span></code> and <code class="docutils literal notranslate"><span class="pre">detect_trailing_stray_characters</span></code> a NUL
+as <code class="docutils literal notranslate"><span class="pre">ei_string_trailing_characters</span></code>, but for a name <code class="docutils literal notranslate"><span class="pre">is_token_char</span></code>
+takes, as one with a <code class="docutils literal notranslate"><span class="pre">\</span></code>, and for a CR or LF before any NUL in a value,
+at which <code class="docutils literal notranslate"><span class="pre">tvb_find_line_end</span></code> ends the line: these are read silently and
+built (<code class="file docutils literal notranslate"><span class="pre">dissectors/packet-http.c</span></code>, <code class="file docutils literal notranslate"><span class="pre">proto.c</span></code>, <code class="file docutils literal notranslate"><span class="pre">tvbuff.c</span></code>)</p></td>
+</tr>
+<tr class="row-even"><td><p><code class="docutils literal notranslate"><span class="pre">dpkt</span></code></p></td>
+<td><p>as for a line that is no field line, above</p></td>
+</tr>
+<tr class="row-odd"><td><p><code class="docutils literal notranslate"><span class="pre">scapy</span></code></p></td>
+<td><p>it is read silently and built, as <code class="docutils literal notranslate"><span class="pre">_parse_headers</span></code> reads it
+(<code class="file docutils literal notranslate"><span class="pre">scapy/layers/http.py</span></code>)</p></td>
+</tr>
+<tr class="row-even"><td rowspan="4"><p>HTTP/1, a status code, <a class="reference internal" href="#pcapkit.protocols.application.httpv1.protocol.HTTPv1._read_http_header" title="pcapkit.protocols.application.httpv1.protocol.HTTPv1._read_http_header"><code class="xref py py-meth docutils literal notranslate"><span class="pre">HTTPv1._read_http_header</span></code></a></p></td>
+<td><p>unset</p></td>
+<td><p>one outside 100 to 599 (<span class="target" id="index-21"></span><a class="rfc reference external" href="https://datatracker.ietf.org/doc/html/rfc9110.html#section-15"><strong>RFC 9110 Section 15</strong></a>) is read on and warned
+of, and a construction refuses it</p></td>
+</tr>
+<tr class="row-odd"><td><p><code class="docutils literal notranslate"><span class="pre">wireshark</span></code></p></td>
+<td><p>it is read silently and built, as <code class="docutils literal notranslate"><span class="pre">basic_response_dissector</span></code> reads any
+three digits (<code class="file docutils literal notranslate"><span class="pre">dissectors/packet-http.c</span></code>)</p></td>
+</tr>
+<tr class="row-even"><td><p><code class="docutils literal notranslate"><span class="pre">dpkt</span></code></p></td>
+<td><p>it is read silently and built, as <code class="docutils literal notranslate"><span class="pre">Response.unpack</span></code> reads any digits
+(<code class="file docutils literal notranslate"><span class="pre">dpkt/http.py</span></code>)</p></td>
+</tr>
+<tr class="row-odd"><td><p><code class="docutils literal notranslate"><span class="pre">scapy</span></code></p></td>
+<td><p>it is read silently and built, as <code class="docutils literal notranslate"><span class="pre">HTTPResponse.do_dissect</span></code> reads it
+(<code class="file docutils literal notranslate"><span class="pre">scapy/layers/http.py</span></code>)</p></td>
+</tr>
+</tbody>
+</table>
+</div>
+</section>
 <section id="auxiliary-data">
 <h2>Auxiliary Data<a class="headerlink" href="#auxiliary-data" title="Link to this heading">¶</a></h2>
 <dl class="py class">
@@ -957,7 +1127,9 @@ after its module (<a class="extlink-issue reference external" href="https://gith
 <dt class="sig sig-object py" id="pcapkit.protocols.application.httpv1.data.HTTPv1.raw_header">
 <span class="sig-name descname"><span class="pre">raw_header</span></span><span class="property"><span class="p"><span class="pre">:</span></span><span class="w"> </span><a class="reference external" href="https://docs.python.org/3/builtins/stdtypes.html#tuple" title="(in Python v3.15)"><span class="pre">tuple</span></a><span class="p"><span class="pre">[</span></span><a class="reference external" href="https://docs.python.org/3/builtins/stdtypes.html#bytes" title="(in Python v3.15)"><span class="pre">bytes</span></a><span class="p"><span class="pre">,</span></span><span class="w"> </span><span class="p"><span class="pre">...</span></span><span class="p"><span class="pre">]</span></span></span><a class="headerlink" href="#pcapkit.protocols.application.httpv1.data.HTTPv1.raw_header" title="Link to this definition">¶</a></dt>
 <dd><p>HTTP field lines as received, CRLF excluded and <code class="docutils literal notranslate"><span class="pre">obs-fold</span></code>
-continuations kept: one per field in <a class="reference internal" href="#pcapkit.protocols.application.httpv1.data.HTTPv1.header" title="pcapkit.protocols.application.httpv1.data.HTTPv1.header"><code class="xref py py-attr docutils literal notranslate"><span class="pre">header</span></code></a>, in order.</p>
+continuations kept: one per field in <a class="reference internal" href="#pcapkit.protocols.application.httpv1.data.HTTPv1.header" title="pcapkit.protocols.application.httpv1.data.HTTPv1.header"><code class="xref py py-attr docutils literal notranslate"><span class="pre">header</span></code></a>, in order, with each
+line of the field section that is no field line, which <a class="reference internal" href="#pcapkit.protocols.application.httpv1.data.HTTPv1.header" title="pcapkit.protocols.application.httpv1.data.HTTPv1.header"><code class="xref py py-attr docutils literal notranslate"><span class="pre">header</span></code></a>
+leaves out, in its place (<a class="extlink-issue reference external" href="https://github.com/JarryShaw/PyPCAPKit/issues/3273">#3273</a>).</p>
 </dd></dl>
 
 </dd></dl>
@@ -1127,6 +1299,7 @@ continuations kept: one per field in <a class="reference internal" href="#pcapki
           <div class="toc-tree">
             <ul>
 <li><a class="reference internal" href="#">HTTP/1.* - Hypertext Transfer Protocol</a><ul>
+<li><a class="reference internal" href="#mimic-mode">Mimic Mode</a></li>
 <li><a class="reference internal" href="#auxiliary-data">Auxiliary Data</a></li>
 <li><a class="reference internal" href="#module-pcapkit.protocols.application.httpv1.schema">Header Schemas</a></li>
 <li><a class="reference internal" href="#module-pcapkit.protocols.application.httpv1.data">Data Models</a></li>
@@ -1141,7 +1314,7 @@ continuations kept: one per field in <a class="reference internal" href="#pcapki
       
     </aside>
   </div>
-</div><script src="../../../_static/documentation_options.js?v=95d4f781"></script>
+</div><script src="../../../_static/documentation_options.js?v=8324f129"></script>
     <script src="../../../_static/doctools.js?v=fd6eb6e6"></script>
     <script src="../../../_static/sphinx_highlight.js?v=6ffebe34"></script>
     <script src="../../../_static/scripts/furo.js?v=46bd48cc"></script>

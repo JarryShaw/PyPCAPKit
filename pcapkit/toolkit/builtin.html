@@ -202,11 +202,11 @@
   <span class="sidebar-brand-text">PyPCAPKit</span>
   
 </a><nav class="sidebar-versions" aria-label="Documentation versions">
-  <p>Version <strong>1.9.1.post1 (stable)</strong></p>
+  <p>Version <strong>1.10.0 (stable)</strong></p>
   <ul>
     <li><span aria-current="page">stable</span></li>
     <li><a href="https://pypcapkit.jarryshaw.me/en/latest/pcapkit/toolkit/builtin.html">latest (develop)</a></li>
-    <li><a href="https://pypcapkit.jarryshaw.me/en/v1.9.1.post1/pcapkit/toolkit/builtin.html">v1.9.1.post1</a></li>
+    <li><a href="https://pypcapkit.jarryshaw.me/en/v1.10.0/pcapkit/toolkit/builtin.html">v1.10.0</a></li>
     <li><a href="../../changelog.html">all releases</a></li>
   </ul>
   <p class="sidebar-versions-note">latest and each release are on Read the Docs</p>
@@ -258,6 +258,8 @@
 <li class="toctree-l3 has-children"><a class="reference internal" href="../foundation/traceflow/index.html">Flow Tracing</a><input aria-label="Toggle navigation of Flow Tracing" class="toctree-checkbox" id="toctree-checkbox-8" name="toctree-checkbox-8" role="switch" type="checkbox"/><label for="toctree-checkbox-8"><span class="icon"><svg><use href="#svg-arrow-right"></use></svg></span></label><ul>
 <li class="toctree-l4"><a class="reference internal" href="../foundation/traceflow/traceflow.html">Flow Tracing Base Class</a></li>
 <li class="toctree-l4"><a class="reference internal" href="../foundation/traceflow/tcp.html">Follow TCP Stream</a></li>
+<li class="toctree-l4"><a class="reference internal" href="../foundation/traceflow/udp.html">Follow UDP Streams</a></li>
+<li class="toctree-l4"><a class="reference internal" href="../foundation/traceflow/ip.html">Follow IP Conversations</a></li>
 </ul>
 </li>
 <li class="toctree-l3"><a class="reference internal" href="../foundation/registry.html">Registry Management</a></li>
@@ -326,6 +328,9 @@
 </li>
 <li class="toctree-l3 has-children"><a class="reference internal" href="../protocols/application/index.html">Application Layer</a><input aria-label="Toggle navigation of Application Layer" class="toctree-checkbox" id="toctree-checkbox-13" name="toctree-checkbox-13" role="switch" type="checkbox"/><label for="toctree-checkbox-13"><span class="icon"><svg><use href="#svg-arrow-right"></use></svg></span></label><ul>
 <li class="toctree-l4"><a class="reference internal" href="../protocols/application/application.html">Application Layer Base Protocol</a></li>
+<li class="toctree-l4"><a class="reference internal" href="../protocols/application/dhcp.html">DHCP - Dynamic Host Configuration Protocol</a></li>
+<li class="toctree-l4"><a class="reference internal" href="../protocols/application/bootp.html">BOOTP - Bootstrap Protocol</a></li>
+<li class="toctree-l4"><a class="reference internal" href="../protocols/application/dhcpv4.html">DHCPv4 - Dynamic Host Configuration Protocol</a></li>
 <li class="toctree-l4"><a class="reference internal" href="../protocols/application/dns.html">DNS - Domain Name System</a></li>
 <li class="toctree-l4"><a class="reference internal" href="../protocols/application/http.html">HTTP - Hypertext Transfer Protocol</a></li>
 <li class="toctree-l4"><a class="reference internal" href="../protocols/application/httpv1.html">HTTP/1.* - Hypertext Transfer Protocol</a></li>
@@ -337,8 +342,10 @@
 <li class="toctree-l4"><a class="reference internal" href="../protocols/application/ospfv1.html">OSPFv1 - Open Shortest Path First Version 1</a></li>
 <li class="toctree-l4"><a class="reference internal" href="../protocols/application/ospfv2.html">OSPFv2 - Open Shortest Path First Version 2</a></li>
 <li class="toctree-l4"><a class="reference internal" href="../protocols/application/ospfv3.html">OSPFv3 - Open Shortest Path First Version 3</a></li>
+<li class="toctree-l4"><a class="reference internal" href="../protocols/application/pop3.html">POP3 - Post Office Protocol - Version 3</a></li>
 <li class="toctree-l4"><a class="reference internal" href="../protocols/application/rarp.html">RARP - Reverse Address Resolution Protocol</a></li>
 <li class="toctree-l4"><a class="reference internal" href="../protocols/application/drarp.html">DRARP - Dynamic Reverse Address Resolution Protocol</a></li>
+<li class="toctree-l4"><a class="reference internal" href="../protocols/application/smtp.html">SMTP - Simple Mail Transfer Protocol</a></li>
 <li class="toctree-l4"><a class="reference internal" href="../protocols/application/ssl.html">SSL - Secure Sockets Layer</a></li>
 <li class="toctree-l4"><a class="reference internal" href="../protocols/application/sslv2.html">SSLv2 - Secure Sockets Layer Version 2</a></li>
 <li class="toctree-l4"><a class="reference internal" href="../protocols/application/tls.html">TLS/SSL - Transport Layer Security</a></li>
@@ -368,7 +375,9 @@
 <li class="toctree-l3"><a class="reference internal" href="../utilities/chardet.html">Character Set Detection</a></li>
 <li class="toctree-l3"><a class="reference internal" href="../utilities/datetime.html">Timestamp Conversion</a></li>
 <li class="toctree-l3"><a class="reference internal" href="../utilities/seqnum.html">Sequence Number Arithmetic</a></li>
+<li class="toctree-l3"><a class="reference internal" href="../utilities/lines.html">Text Protocol Lines</a></li>
 <li class="toctree-l3"><a class="reference internal" href="../utilities/pickle.html">Pickle Reductions</a></li>
+<li class="toctree-l3"><a class="reference internal" href="../utilities/conformance.html">Format and Value Rules</a></li>
 <li class="toctree-l3"><a class="reference internal" href="../utilities/contextvars.html">Shared Context Variables</a></li>
 <li class="toctree-l3"><a class="reference internal" href="../utilities/importlib.html">Lazy Imports</a></li>
 <li class="toctree-l3"><a class="reference internal" href="../utilities/inspect.html">Abstract Classes</a></li>
@@ -408,7 +417,9 @@
 <li class="toctree-l3"><a class="reference internal" href="../corekit/registry.html">Registry Helpers</a></li>
 <li class="toctree-l3 has-children"><a class="reference internal" href="../corekit/schema/index.html">Schema Helpers</a><input aria-label="Toggle navigation of Schema Helpers" class="toctree-checkbox" id="toctree-checkbox-20" name="toctree-checkbox-20" role="switch" type="checkbox"/><label for="toctree-checkbox-20"><span class="icon"><svg><use href="#svg-arrow-right"></use></svg></span></label><ul>
 <li class="toctree-l4"><a class="reference internal" href="../corekit/schema/byteorder.html">Byte-Order Helpers</a></li>
+<li class="toctree-l4"><a class="reference internal" href="../corekit/schema/declared_length.html">Options Read by Their Length</a></li>
 <li class="toctree-l4"><a class="reference internal" href="../corekit/schema/domain_name.html">Domain Name Codec</a></li>
+<li class="toctree-l4"><a class="reference internal" href="../corekit/schema/entries.html">Whole List Entries</a></li>
 <li class="toctree-l4"><a class="reference internal" href="../corekit/schema/ext_len.html">Extension-Header Length</a></li>
 <li class="toctree-l4"><a class="reference internal" href="../corekit/schema/ipaddress.html">IP Address Conversion</a></li>
 <li class="toctree-l4"><a class="reference internal" href="../corekit/schema/jumbogram.html">Jumbo Payload Lookup</a></li>
@@ -455,12 +466,15 @@
 <li class="toctree-l3"><a class="reference internal" href="../const/dccp.html"><code class="xref py py-class docutils literal notranslate"><span class="pre">DCCP</span></code> Constant Enumerations</a></li>
 <li class="toctree-l3"><a class="reference internal" href="../const/sctp.html"><code class="xref py py-class docutils literal notranslate"><span class="pre">SCTP</span></code> Constant Enumerations</a></li>
 <li class="toctree-l3"><a class="reference internal" href="../const/tcp.html"><code class="xref py py-class docutils literal notranslate"><span class="pre">TCP</span></code> Constant Enumerations</a></li>
+<li class="toctree-l3"><a class="reference internal" href="../const/dhcp.html"><code class="xref py py-class docutils literal notranslate"><span class="pre">DHCP</span></code> Constant Enumerations</a></li>
 <li class="toctree-l3"><a class="reference internal" href="../const/dns.html"><code class="xref py py-class docutils literal notranslate"><span class="pre">DNS</span></code> Constant Enumerations</a></li>
 <li class="toctree-l3"><a class="reference internal" href="../const/ftp.html"><code class="xref py py-class docutils literal notranslate"><span class="pre">FTP</span></code> Constant Enumerations</a></li>
 <li class="toctree-l3"><a class="reference internal" href="../const/http.html"><code class="xref py py-class docutils literal notranslate"><span class="pre">HTTP</span></code> Constant Enumerations</a></li>
 <li class="toctree-l3"><a class="reference internal" href="../const/ngap.html"><code class="xref py py-class docutils literal notranslate"><span class="pre">NGAP</span></code> Constant Enumerations</a></li>
 <li class="toctree-l3"><a class="reference internal" href="../const/ospf.html"><code class="xref py py-class docutils literal notranslate"><span class="pre">OSPF</span></code> Constant Enumerations</a></li>
 <li class="toctree-l3"><a class="reference internal" href="../const/ospfv1.html"><code class="xref py py-class docutils literal notranslate"><span class="pre">OSPFv1</span></code> Constant Enumerations</a></li>
+<li class="toctree-l3"><a class="reference internal" href="../const/pop3.html"><code class="xref py py-class docutils literal notranslate"><span class="pre">POP3</span></code> Constant Enumerations</a></li>
+<li class="toctree-l3"><a class="reference internal" href="../const/smtp.html"><code class="xref py py-class docutils literal notranslate"><span class="pre">SMTP</span></code> Constant Enumerations</a></li>
 <li class="toctree-l3"><a class="reference internal" href="../const/sslv2.html"><code class="xref py py-class docutils literal notranslate"><span class="pre">SSLv2</span></code> Constant Enumerations</a></li>
 <li class="toctree-l3"><a class="reference internal" href="../const/stp.html"><code class="xref py py-class docutils literal notranslate"><span class="pre">STP</span></code> Constant Enumerations</a></li>
 <li class="toctree-l3"><a class="reference internal" href="../const/tls.html"><code class="xref py py-class docutils literal notranslate"><span class="pre">SSL</span></code> Constant Enumerations</a></li>
@@ -491,12 +505,15 @@
 <li class="toctree-l3"><a class="reference internal" href="../vendor/dccp.html"><code class="xref py py-class docutils literal notranslate"><span class="pre">DCCP</span></code> Vendor Crawlers</a></li>
 <li class="toctree-l3"><a class="reference internal" href="../vendor/sctp.html"><code class="xref py py-class docutils literal notranslate"><span class="pre">SCTP</span></code> Vendor Crawlers</a></li>
 <li class="toctree-l3"><a class="reference internal" href="../vendor/tcp.html"><code class="xref py py-class docutils literal notranslate"><span class="pre">TCP</span></code> Vendor Crawlers</a></li>
+<li class="toctree-l3"><a class="reference internal" href="../vendor/dhcp.html"><code class="xref py py-class docutils literal notranslate"><span class="pre">DHCP</span></code> Vendor Crawlers</a></li>
 <li class="toctree-l3"><a class="reference internal" href="../vendor/dns.html"><code class="xref py py-class docutils literal notranslate"><span class="pre">DNS</span></code> Vendor Crawlers</a></li>
 <li class="toctree-l3"><a class="reference internal" href="../vendor/ftp.html"><code class="xref py py-class docutils literal notranslate"><span class="pre">FTP</span></code> Vendor Crawlers</a></li>
 <li class="toctree-l3"><a class="reference internal" href="../vendor/http.html"><code class="xref py py-class docutils literal notranslate"><span class="pre">HTTP</span></code> Vendor Crawler</a></li>
 <li class="toctree-l3"><a class="reference internal" href="../vendor/ngap.html"><code class="xref py py-class docutils literal notranslate"><span class="pre">NGAP</span></code> Vendor Crawlers</a></li>
 <li class="toctree-l3"><a class="reference internal" href="../vendor/ospf.html"><code class="xref py py-class docutils literal notranslate"><span class="pre">OSPF</span></code> Vendor Crawlers</a></li>
 <li class="toctree-l3"><a class="reference internal" href="../vendor/ospfv1.html"><code class="xref py py-class docutils literal notranslate"><span class="pre">OSPFv1</span></code> Vendor Crawlers</a></li>
+<li class="toctree-l3"><a class="reference internal" href="../vendor/pop3.html"><code class="xref py py-class docutils literal notranslate"><span class="pre">POP3</span></code> Vendor Crawlers</a></li>
+<li class="toctree-l3"><a class="reference internal" href="../vendor/smtp.html"><code class="xref py py-class docutils literal notranslate"><span class="pre">SMTP</span></code> Vendor Crawlers</a></li>
 <li class="toctree-l3"><a class="reference internal" href="../vendor/sslv2.html"><code class="xref py py-class docutils literal notranslate"><span class="pre">SSLv2</span></code> Vendor Crawlers</a></li>
 <li class="toctree-l3"><a class="reference internal" href="../vendor/stp.html"><code class="xref py py-class docutils literal notranslate"><span class="pre">STP</span></code> Vendor Crawlers</a></li>
 <li class="toctree-l3"><a class="reference internal" href="../vendor/tls.html"><code class="xref py py-class docutils literal notranslate"><span class="pre">SSL</span></code> Vendor Crawlers</a></li>
@@ -513,6 +530,7 @@
 <li class="toctree-l1"><a class="reference internal" href="../../demo.html">How to …</a></li>
 <li class="toctree-l1"><a class="reference internal" href="../../glossary.html">Glossary</a></li>
 <li class="toctree-l1 has-children"><a class="reference internal" href="../../changelog.html">Changelog</a><input aria-label="Toggle navigation of Changelog" class="toctree-checkbox" id="toctree-checkbox-25" name="toctree-checkbox-25" role="switch" type="checkbox"/><label for="toctree-checkbox-25"><span class="icon"><svg><use href="#svg-arrow-right"></use></svg></span></label><ul>
+<li class="toctree-l2"><a class="reference internal" href="../../changelog/1.10.0.html">1.10.0 – 2026-12-11</a></li>
 <li class="toctree-l2"><a class="reference internal" href="../../changelog/1.9.1.html">1.9.1 – 2026-11-28</a></li>
 <li class="toctree-l2"><a class="reference internal" href="../../changelog/1.9.0.html">1.9.0 – 2026-11-28</a></li>
 <li class="toctree-l2"><a class="reference internal" href="../../changelog/1.8.1.html">1.8.1 – 2026-11-27</a></li>
@@ -580,6 +598,7 @@
 <li class="toctree-l2"><a class="reference internal" href="../../contributing/conventions/reassembly-integration.html">Reassembly Integration</a></li>
 <li class="toctree-l2"><a class="reference internal" href="../../contributing/conventions/const-vendor-pairing.html">Const-Vendor Pairing</a></li>
 <li class="toctree-l2"><a class="reference internal" href="../../contributing/conventions/public-signatures.html">Public Signatures</a></li>
+<li class="toctree-l2"><a class="reference internal" href="../../contributing/conventions/rfc-conformance.html">RFC Conformance</a></li>
 </ul>
 </li>
 <li class="toctree-l1"><a class="reference internal" href="../../contributing/releasing.html">Release Process</a></li>
@@ -638,19 +657,25 @@ cannot use.</p>
 <p><a class="reference internal" href="#module-pcapkit.toolkit.pcap" title="pcapkit.toolkit.pcap"><code class="xref py py-mod docutils literal notranslate"><span class="pre">pcapkit.toolkit.pcap</span></code></a> contains the adapters for the PCAP format. The TCP
 adapters here and in
 <a class="reference internal" href="#module-pcapkit.toolkit.pcapng" title="pcapkit.toolkit.pcapng"><code class="xref py py-mod docutils literal notranslate"><span class="pre">pcapkit.toolkit.pcapng</span></code></a> read the segment with
-<a class="reference internal" href="#pcapkit.toolkit.pcap.tcp_segment" title="pcapkit.toolkit.pcap.tcp_segment"><code class="xref py py-func docutils literal notranslate"><span class="pre">tcp_segment()</span></code></a>, the DTLS ones the record with
+<a class="reference internal" href="#pcapkit.toolkit.pcap.tcp_segment" title="pcapkit.toolkit.pcap.tcp_segment"><code class="xref py py-func docutils literal notranslate"><span class="pre">tcp_segment()</span></code></a>, the IPv4 reassembly ones the datagram with
+<a class="reference internal" href="#pcapkit.toolkit.pcap._ipv4_datagram" title="pcapkit.toolkit.pcap._ipv4_datagram"><code class="xref py py-func docutils literal notranslate"><span class="pre">_ipv4_datagram()</span></code></a>, the UDP flow tracing ones the datagram
+with <a class="reference internal" href="#pcapkit.toolkit.pcap._carrier" title="pcapkit.toolkit.pcap._carrier"><code class="xref py py-func docutils literal notranslate"><span class="pre">_carrier()</span></code></a>, the DTLS ones the record with
 <a class="reference internal" href="#pcapkit.toolkit.pcap._dtls_fragments" title="pcapkit.toolkit.pcap._dtls_fragments"><code class="xref py py-func docutils literal notranslate"><span class="pre">_dtls_fragments()</span></code></a>, and the SCTP ones the packet with
 <a class="reference internal" href="#pcapkit.toolkit.pcap._sctp_fragments" title="pcapkit.toolkit.pcap._sctp_fragments"><code class="xref py py-func docutils literal notranslate"><span class="pre">_sctp_fragments()</span></code></a>. The TLS adapters of every engine keep
-the TCP ones’ records of a TLS stream with <a class="reference internal" href="#pcapkit.toolkit.pcap._tls_segment" title="pcapkit.toolkit.pcap._tls_segment"><code class="xref py py-func docutils literal notranslate"><span class="pre">_tls_segment()</span></code></a>.</p>
+the TCP ones’ records of a TLS stream with <a class="reference internal" href="#pcapkit.toolkit.pcap._tls_segment" title="pcapkit.toolkit.pcap._tls_segment"><code class="xref py py-func docutils literal notranslate"><span class="pre">_tls_segment()</span></code></a>,
+and the SCTP adapters of every engine stop reading a packet’s chunks where
+<a class="reference internal" href="#pcapkit.toolkit.pcap._sctp_stops" title="pcapkit.toolkit.pcap._sctp_stops"><code class="xref py py-func docutils literal notranslate"><span class="pre">_sctp_stops()</span></code></a> says.</p>
 <dl class="py function">
 <dt class="sig sig-object py" id="pcapkit.toolkit.pcap.ipv4_reassembly">
 <span class="sig-prename descclassname"><span class="pre">pcapkit.toolkit.pcap.</span></span><span class="sig-name descname"><span class="pre">ipv4_reassembly</span></span><span class="sig-paren">(</span><em class="sig-param"><span class="n"><span class="pre">frame</span></span></em><span class="sig-paren">)</span><a class="reference internal" href="../../_modules/pcapkit/toolkit/pcap.html#ipv4_reassembly"><span class="viewcode-link"><span class="pre">[source]</span></span></a><a class="headerlink" href="#pcapkit.toolkit.pcap.ipv4_reassembly" title="Link to this definition">¶</a></dt>
 <dd><p>Make data for IPv4 reassembly.</p>
 <p>A frame can be reassembled if it contains an IPv4 layer
-(<a class="reference internal" href="../protocols/internet/ipv4.html#pcapkit.protocols.internet.ipv4.protocol.IPv4" title="pcapkit.protocols.internet.ipv4.protocol.IPv4"><code class="xref py py-class docutils literal notranslate"><span class="pre">IPv4</span></code></a>) and the <strong>DF</strong>
-(<a class="reference internal" href="../protocols/internet/ipv4.html#pcapkit.protocols.internet.ipv4.data.Flags.df" title="pcapkit.protocols.internet.ipv4.data.Flags.df"><code class="xref py py-attr docutils literal notranslate"><span class="pre">IPv4.flags.df</span></code></a>) flag is
-<a class="reference external" href="https://docs.python.org/3/builtins/constants.html#False" title="(in Python v3.15)"><code class="xref py py-data docutils literal notranslate"><span class="pre">False</span></code></a>. In an IP-in-IP tunnel, the layer is the first that is a fragment
-(see <a class="reference internal" href="#pcapkit.toolkit.pcap._fragment" title="pcapkit.toolkit.pcap._fragment"><code class="xref py py-func docutils literal notranslate"><span class="pre">_fragment()</span></code></a>).</p>
+(<a class="reference internal" href="../protocols/internet/ipv4.html#pcapkit.protocols.internet.ipv4.protocol.IPv4" title="pcapkit.protocols.internet.ipv4.protocol.IPv4"><code class="xref py py-class docutils literal notranslate"><span class="pre">IPv4</span></code></a>) that is a fragment,
+whatever its <strong>DF</strong>
+(<a class="reference internal" href="../protocols/internet/ipv4.html#pcapkit.protocols.internet.ipv4.data.Flags.df" title="pcapkit.protocols.internet.ipv4.data.Flags.df"><code class="xref py py-attr docutils literal notranslate"><span class="pre">IPv4.flags.df</span></code></a>) flag,
+or a whole datagram with <strong>DF</strong> clear (see <a class="reference internal" href="#pcapkit.toolkit.pcap._ipv4_datagram" title="pcapkit.toolkit.pcap._ipv4_datagram"><code class="xref py py-func docutils literal notranslate"><span class="pre">_ipv4_datagram()</span></code></a>). In an
+IP-in-IP tunnel, the layer is the first that is a fragment (see
+<a class="reference internal" href="#pcapkit.toolkit.pcap._fragment" title="pcapkit.toolkit.pcap._fragment"><code class="xref py py-func docutils literal notranslate"><span class="pre">_fragment()</span></code></a>).</p>
 <dl class="field-list simple">
 <dt class="field-odd">Parameters<span class="colon">:</span></dt>
 <dd class="field-odd"><p><strong>frame</strong> (<span class="sphinx_autodoc_typehints-type"><a class="reference internal" href="../protocols/misc/pcap.html#pcapkit.protocols.misc.pcap.frame.protocol.Frame" title="pcapkit.protocols.misc.pcap.frame.protocol.Frame"><code class="xref py py-class docutils literal notranslate"><span class="pre">Frame</span></code></a></span>) – PCAP frame.</p>
@@ -666,6 +691,10 @@ reassembled; otherwise <a class="reference external" href="https://docs.python.o
 <div class="admonition seealso">
 <p class="admonition-title">See also</p>
 <p><a class="reference internal" href="../foundation/reassembly/ip/ipv4.html#pcapkit.foundation.reassembly.ipv4.reassembly.IPv4" title="pcapkit.foundation.reassembly.ipv4.reassembly.IPv4"><code class="xref py py-class docutils literal notranslate"><span class="pre">pcapkit.foundation.reassembly.ipv4.reassembly.IPv4</span></code></a></p>
+</div>
+<div class="versionchanged">
+<p><span class="versionmodified changed">Changed in version 1.10.0: </span>A frame whose IPv4 layer is a fragment with <strong>DF</strong> set is reassembled too,
+rather than dismissed (<a class="extlink-issue reference external" href="https://github.com/JarryShaw/PyPCAPKit/issues/2961">#2961</a>).</p>
 </div>
 </dd></dl>
 
@@ -837,6 +866,70 @@ traced; otherwise <a class="reference external" href="https://docs.python.org/3/
 </div>
 </dd></dl>
 
+<dl class="py function">
+<dt class="sig sig-object py" id="pcapkit.toolkit.pcap.udp_traceflow">
+<span class="sig-prename descclassname"><span class="pre">pcapkit.toolkit.pcap.</span></span><span class="sig-name descname"><span class="pre">udp_traceflow</span></span><span class="sig-paren">(</span><em class="sig-param"><span class="n"><span class="pre">frame</span></span></em>, <em class="sig-param"><span class="keyword-only-separator o"><abbr title="Keyword-only parameters separator (PEP 3102)"><span class="pre">*</span></abbr></span></em>, <em class="sig-param"><span class="n"><span class="pre">data_link</span></span></em><span class="sig-paren">)</span><a class="reference internal" href="../../_modules/pcapkit/toolkit/pcap.html#udp_traceflow"><span class="viewcode-link"><span class="pre">[source]</span></span></a><a class="headerlink" href="#pcapkit.toolkit.pcap.udp_traceflow" title="Link to this definition">¶</a></dt>
+<dd><p>Trace packet flow for UDP.</p>
+<p>A frame can be traced if it contains a UDP layer
+(<a class="reference internal" href="../protocols/transport/udp.html#pcapkit.protocols.transport.udp.protocol.UDP" title="pcapkit.protocols.transport.udp.protocol.UDP"><code class="xref py py-class docutils literal notranslate"><span class="pre">UDP</span></code></a>), whose endpoints are
+those of the IP layer nearest above it (see <a class="reference internal" href="#pcapkit.toolkit.pcap._carrier" title="pcapkit.toolkit.pcap._carrier"><code class="xref py py-func docutils literal notranslate"><span class="pre">_carrier()</span></code></a>). A later
+fragment of an IP datagram carries no UDP header, so is not traced.</p>
+<dl class="field-list simple">
+<dt class="field-odd">Parameters<span class="colon">:</span></dt>
+<dd class="field-odd"><ul class="simple">
+<li><p><strong>frame</strong> (<span class="sphinx_autodoc_typehints-type"><a class="reference internal" href="../protocols/misc/pcap.html#pcapkit.protocols.misc.pcap.frame.protocol.Frame" title="pcapkit.protocols.misc.pcap.frame.protocol.Frame"><code class="xref py py-class docutils literal notranslate"><span class="pre">Frame</span></code></a></span>) – PCAP frame.</p></li>
+<li><p><strong>data_link</strong> (<span class="sphinx_autodoc_typehints-type"><a class="reference internal" href="../const/reg.html#pcapkit.const.reg.linktype.LinkType" title="pcapkit.const.reg.linktype.LinkType"><code class="xref py py-class docutils literal notranslate"><span class="pre">LinkType</span></code></a></span>) – Data link layer protocol (from global header).</p></li>
+</ul>
+</dd>
+<dt class="field-even">Return type<span class="colon">:</span></dt>
+<dd class="field-even"><p><span class="sphinx_autodoc_typehints-type"><a class="reference internal" href="../foundation/traceflow/udp.html#pcapkit.foundation.traceflow.udp.data.Packet" title="pcapkit.foundation.traceflow.udp.data.Packet"><code class="xref py py-class docutils literal notranslate"><span class="pre">Packet</span></code></a> | <span class="highlight sphinx_autodoc_typehints-value"><a class="reference external" href="https://docs.python.org/3/builtins/constants.html#None" title="(in Python v3.15)"><code class="xref py py-obj docutils literal notranslate"><span class="kc"><span class="pre">None</span></span></code></a></span></span></p>
+</dd>
+<dt class="field-odd">Returns<span class="colon">:</span></dt>
+<dd class="field-odd"><p>Data for UDP flow tracing (<a class="reference internal" href="../foundation/traceflow/udp.html#term-trace.udp.packet"><span class="xref std std-term">trace.udp.packet</span></a>) if the <code class="docutils literal notranslate"><span class="pre">frame</span></code> can be
+traced; otherwise <a class="reference external" href="https://docs.python.org/3/builtins/constants.html#None" title="(in Python v3.15)"><code class="xref py py-data docutils literal notranslate"><span class="pre">None</span></code></a>.</p>
+</dd>
+</dl>
+<div class="admonition seealso">
+<p class="admonition-title">See also</p>
+<p><a class="reference internal" href="../foundation/traceflow/udp.html#pcapkit.foundation.traceflow.udp.traceflow.UDP" title="pcapkit.foundation.traceflow.udp.traceflow.UDP"><code class="xref py py-class docutils literal notranslate"><span class="pre">pcapkit.foundation.traceflow.udp.traceflow.UDP</span></code></a></p>
+</div>
+<div class="versionadded">
+<p><span class="versionmodified added">Added in version 1.10.0.</span></p>
+</div>
+</dd></dl>
+
+<dl class="py function">
+<dt class="sig sig-object py" id="pcapkit.toolkit.pcap.ip_traceflow">
+<span class="sig-prename descclassname"><span class="pre">pcapkit.toolkit.pcap.</span></span><span class="sig-name descname"><span class="pre">ip_traceflow</span></span><span class="sig-paren">(</span><em class="sig-param"><span class="n"><span class="pre">frame</span></span></em>, <em class="sig-param"><span class="keyword-only-separator o"><abbr title="Keyword-only parameters separator (PEP 3102)"><span class="pre">*</span></abbr></span></em>, <em class="sig-param"><span class="n"><span class="pre">data_link</span></span></em><span class="sig-paren">)</span><a class="reference internal" href="../../_modules/pcapkit/toolkit/pcap.html#ip_traceflow"><span class="viewcode-link"><span class="pre">[source]</span></span></a><a class="headerlink" href="#pcapkit.toolkit.pcap.ip_traceflow" title="Link to this definition">¶</a></dt>
+<dd><p>Trace packet flow for IP conversations.</p>
+<p>A frame can be traced if it contains an IPv4 or IPv6 layer
+(<a class="reference internal" href="../protocols/internet/ipv4.html#pcapkit.protocols.internet.ipv4.protocol.IPv4" title="pcapkit.protocols.internet.ipv4.protocol.IPv4"><code class="xref py py-class docutils literal notranslate"><span class="pre">IPv4</span></code></a>,
+<a class="reference internal" href="../protocols/internet/ipv6.html#pcapkit.protocols.internet.ipv6.protocol.IPv6" title="pcapkit.protocols.internet.ipv6.protocol.IPv6"><code class="xref py py-class docutils literal notranslate"><span class="pre">IPv6</span></code></a>), and belongs to the
+conversation of its outermost one, the tunnel’s in an IP-in-IP tunnel.</p>
+<dl class="field-list simple">
+<dt class="field-odd">Parameters<span class="colon">:</span></dt>
+<dd class="field-odd"><ul class="simple">
+<li><p><strong>frame</strong> (<span class="sphinx_autodoc_typehints-type"><a class="reference internal" href="../protocols/misc/pcap.html#pcapkit.protocols.misc.pcap.frame.protocol.Frame" title="pcapkit.protocols.misc.pcap.frame.protocol.Frame"><code class="xref py py-class docutils literal notranslate"><span class="pre">Frame</span></code></a></span>) – PCAP frame.</p></li>
+<li><p><strong>data_link</strong> (<span class="sphinx_autodoc_typehints-type"><a class="reference internal" href="../const/reg.html#pcapkit.const.reg.linktype.LinkType" title="pcapkit.const.reg.linktype.LinkType"><code class="xref py py-class docutils literal notranslate"><span class="pre">LinkType</span></code></a></span>) – Data link layer protocol (from global header).</p></li>
+</ul>
+</dd>
+<dt class="field-even">Return type<span class="colon">:</span></dt>
+<dd class="field-even"><p><span class="sphinx_autodoc_typehints-type"><a class="reference internal" href="../foundation/traceflow/ip.html#pcapkit.foundation.traceflow.ip.data.Packet" title="pcapkit.foundation.traceflow.ip.data.Packet"><code class="xref py py-class docutils literal notranslate"><span class="pre">Packet</span></code></a> | <span class="highlight sphinx_autodoc_typehints-value"><a class="reference external" href="https://docs.python.org/3/builtins/constants.html#None" title="(in Python v3.15)"><code class="xref py py-obj docutils literal notranslate"><span class="kc"><span class="pre">None</span></span></code></a></span></span></p>
+</dd>
+<dt class="field-odd">Returns<span class="colon">:</span></dt>
+<dd class="field-odd"><p>Data for IP flow tracing (<a class="reference internal" href="../foundation/traceflow/ip.html#term-trace.ip.packet"><span class="xref std std-term">trace.ip.packet</span></a>) if the <code class="docutils literal notranslate"><span class="pre">frame</span></code> can be
+traced; otherwise <a class="reference external" href="https://docs.python.org/3/builtins/constants.html#None" title="(in Python v3.15)"><code class="xref py py-data docutils literal notranslate"><span class="pre">None</span></code></a>.</p>
+</dd>
+</dl>
+<div class="admonition seealso">
+<p class="admonition-title">See also</p>
+<p><a class="reference internal" href="../foundation/traceflow/ip.html#pcapkit.foundation.traceflow.ip.traceflow.IP" title="pcapkit.foundation.traceflow.ip.traceflow.IP"><code class="xref py py-class docutils literal notranslate"><span class="pre">pcapkit.foundation.traceflow.ip.traceflow.IP</span></code></a></p>
+</div>
+<div class="versionadded">
+<p><span class="versionmodified added">Added in version 1.10.0.</span></p>
+</div>
+</dd></dl>
+
 <section id="auxiliary-functions">
 <h3>Auxiliary Functions<a class="headerlink" href="#auxiliary-functions" title="Link to this heading">¶</a></h3>
 <dl class="py function">
@@ -879,6 +972,43 @@ segment, as it does without one.</p>
 </dd></dl>
 
 <dl class="py function">
+<dt class="sig sig-object py" id="pcapkit.toolkit.pcap._carrier">
+<span class="sig-prename descclassname"><span class="pre">pcapkit.toolkit.pcap.</span></span><span class="sig-name descname"><span class="pre">_carrier</span></span><span class="sig-paren">(</span><em class="sig-param"><span class="n"><span class="pre">frame</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">transport</span></span><span class="o"><span class="pre">=</span></span><span class="default_value"><span class="pre">TCP</span></span></em><span class="sig-paren">)</span><a class="reference internal" href="../../_modules/pcapkit/toolkit/pcap.html#_carrier"><span class="viewcode-link"><span class="pre">[source]</span></span></a><a class="headerlink" href="#pcapkit.toolkit.pcap._carrier" title="Link to this definition">¶</a></dt>
+<dd><p>Fetch the TCP or UDP layer of a frame and the IP layer that carries it.</p>
+<dl class="field-list simple">
+<dt class="field-odd">Parameters<span class="colon">:</span></dt>
+<dd class="field-odd"><ul class="simple">
+<li><p><strong>frame</strong> (<span class="sphinx_autodoc_typehints-type"><a class="reference internal" href="../protocols/protocol.html#pcapkit.protocols.protocol.ProtocolBase" title="pcapkit.protocols.protocol.ProtocolBase"><code class="xref py py-class docutils literal notranslate"><span class="pre">ProtocolBase</span></code></a></span>) – PCAP frame or PCAP-NG block.</p></li>
+<li><p><strong>transport</strong> (<span class="sphinx_autodoc_typehints-type"><a class="reference external" href="https://docs.python.org/3/builtins/functions.html#type" title="(in Python v3.15)"><code class="xref py py-class docutils literal notranslate"><span class="pre">type</span></code></a>[<a class="reference internal" href="../protocols/transport/tcp.html#pcapkit.protocols.transport.tcp.protocol.TCP" title="pcapkit.protocols.transport.tcp.protocol.TCP"><code class="xref py py-class docutils literal notranslate"><span class="pre">TCP</span></code></a> | <a class="reference internal" href="../protocols/transport/udp.html#pcapkit.protocols.transport.udp.protocol.UDP" title="pcapkit.protocols.transport.udp.protocol.UDP"><code class="xref py py-class docutils literal notranslate"><span class="pre">UDP</span></code></a>]</span>) – <a class="reference internal" href="../protocols/transport/tcp.html#pcapkit.protocols.transport.tcp.protocol.TCP" title="pcapkit.protocols.transport.tcp.protocol.TCP"><code class="xref py py-class docutils literal notranslate"><span class="pre">TCP</span></code></a>, the
+default, or <a class="reference internal" href="../protocols/transport/udp.html#pcapkit.protocols.transport.udp.protocol.UDP" title="pcapkit.protocols.transport.udp.protocol.UDP"><code class="xref py py-class docutils literal notranslate"><span class="pre">UDP</span></code></a>,
+the layer to fetch.</p></li>
+</ul>
+</dd>
+<dt class="field-even">Return type<span class="colon">:</span></dt>
+<dd class="field-even"><p><span class="sphinx_autodoc_typehints-type"><a class="reference external" href="https://docs.python.org/3/builtins/stdtypes.html#tuple" title="(in Python v3.15)"><code class="xref py py-class docutils literal notranslate"><span class="pre">tuple</span></code></a>[<a class="reference internal" href="../protocols/internet/ipv4.html#pcapkit.protocols.internet.ipv4.protocol.IPv4" title="pcapkit.protocols.internet.ipv4.protocol.IPv4"><code class="xref py py-class docutils literal notranslate"><span class="pre">IPv4</span></code></a> | <a class="reference internal" href="../protocols/internet/ipv6.html#pcapkit.protocols.internet.ipv6.protocol.IPv6" title="pcapkit.protocols.internet.ipv6.protocol.IPv6"><code class="xref py py-class docutils literal notranslate"><span class="pre">IPv6</span></code></a> | <span class="highlight sphinx_autodoc_typehints-value"><a class="reference external" href="https://docs.python.org/3/builtins/constants.html#None" title="(in Python v3.15)"><code class="xref py py-obj docutils literal notranslate"><span class="kc"><span class="pre">None</span></span></code></a></span>, <a class="reference internal" href="../protocols/transport/tcp.html#pcapkit.protocols.transport.tcp.protocol.TCP" title="pcapkit.protocols.transport.tcp.protocol.TCP"><code class="xref py py-class docutils literal notranslate"><span class="pre">TCP</span></code></a> | <a class="reference internal" href="../protocols/transport/udp.html#pcapkit.protocols.transport.udp.protocol.UDP" title="pcapkit.protocols.transport.udp.protocol.UDP"><code class="xref py py-class docutils literal notranslate"><span class="pre">UDP</span></code></a> | <span class="highlight sphinx_autodoc_typehints-value"><a class="reference external" href="https://docs.python.org/3/builtins/constants.html#None" title="(in Python v3.15)"><code class="xref py py-obj docutils literal notranslate"><span class="kc"><span class="pre">None</span></span></code></a></span>]</span></p>
+</dd>
+<dt class="field-odd">Returns<span class="colon">:</span></dt>
+<dd class="field-odd"><p>The IPv4 or IPv6 layer nearest above the frame’s <code class="docutils literal notranslate"><span class="pre">transport</span></code> layer, and
+that layer; with no such layer, the last IPv4 or IPv6 layer of the frame
+and <a class="reference external" href="https://docs.python.org/3/builtins/constants.html#None" title="(in Python v3.15)"><code class="xref py py-data docutils literal notranslate"><span class="pre">None</span></code></a>. With no IP layer, neither.</p>
+</dd>
+</dl>
+<div class="admonition note">
+<p class="admonition-title">Note</p>
+<p>The nearest IP layer is the innermost one of an IP-in-IP tunnel
+(<span class="target" id="index-5"></span><a class="rfc reference external" href="https://datatracker.ietf.org/doc/html/rfc2003.html"><strong>RFC 2003</strong></a>, <span class="target" id="index-6"></span><a class="rfc reference external" href="https://datatracker.ietf.org/doc/html/rfc2473.html"><strong>RFC 2473</strong></a>, <span class="target" id="index-7"></span><a class="rfc reference external" href="https://datatracker.ietf.org/doc/html/rfc4213.html"><strong>RFC 4213</strong></a>), whose addresses are the TCP or
+UDP endpoints’, as in Wireshark’s conversations; the outermost, which
+<code class="docutils literal notranslate"><span class="pre">frame['IP']</span></code> finds, is the tunnel’s (<a class="extlink-issue reference external" href="https://github.com/JarryShaw/PyPCAPKit/issues/1581">#1581</a>). It is found by
+walking down from the outermost, so the headers between them do not
+intervene: IPv6 dissects its own extension headers, and an AH or other
+header inside IPv4 is a layer of its own but not an IP layer.</p>
+</div>
+<div class="versionchanged">
+<p><span class="versionmodified changed">Changed in version 1.10.0: </span>Takes <code class="docutils literal notranslate"><span class="pre">transport</span></code> (<a class="extlink-issue reference external" href="https://github.com/JarryShaw/PyPCAPKit/issues/2956">#2956</a>).</p>
+</div>
+</dd></dl>
+
+<dl class="py function">
 <dt class="sig sig-object py" id="pcapkit.toolkit.pcap._fragment">
 <span class="sig-prename descclassname"><span class="pre">pcapkit.toolkit.pcap.</span></span><span class="sig-name descname"><span class="pre">_fragment</span></span><span class="sig-paren">(</span><em class="sig-param"><span class="n"><span class="pre">frame</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">version</span></span></em><span class="sig-paren">)</span><a class="reference internal" href="../../_modules/pcapkit/toolkit/pcap.html#_fragment"><span class="viewcode-link"><span class="pre">[source]</span></span></a><a class="headerlink" href="#pcapkit.toolkit.pcap._fragment" title="Link to this definition">¶</a></dt>
 <dd><p>Fetch the IPv4 or IPv6 layer of a frame that IP reassembly reads.</p>
@@ -902,11 +1032,39 @@ layer; with no <code class="docutils literal notranslate"><span class="pre">vers
 </dl>
 <div class="admonition note">
 <p class="admonition-title">Note</p>
-<p>In an IP-in-IP tunnel (<span class="target" id="index-5"></span><a class="rfc reference external" href="https://datatracker.ietf.org/doc/html/rfc2003.html"><strong>RFC 2003</strong></a>, <span class="target" id="index-6"></span><a class="rfc reference external" href="https://datatracker.ietf.org/doc/html/rfc2473.html"><strong>RFC 2473</strong></a>, <span class="target" id="index-7"></span><a class="rfc reference external" href="https://datatracker.ietf.org/doc/html/rfc4213.html"><strong>RFC 4213</strong></a>) either
+<p>In an IP-in-IP tunnel (<span class="target" id="index-8"></span><a class="rfc reference external" href="https://datatracker.ietf.org/doc/html/rfc2003.html"><strong>RFC 2003</strong></a>, <span class="target" id="index-9"></span><a class="rfc reference external" href="https://datatracker.ietf.org/doc/html/rfc2473.html"><strong>RFC 2473</strong></a>, <span class="target" id="index-10"></span><a class="rfc reference external" href="https://datatracker.ietf.org/doc/html/rfc4213.html"><strong>RFC 4213</strong></a>) either
 datagram may be the fragmented one: the inner, each fragment of it
 carried whole by the tunnel, or the tunnel’s own, whose first fragment
 alone carries the inner header. Each is reassembled on its own header
 (<a class="extlink-issue reference external" href="https://github.com/JarryShaw/PyPCAPKit/issues/2307">#2307</a>). A frame of no tunnel has one layer to choose from.</p>
+</div>
+</dd></dl>
+
+<dl class="py function">
+<dt class="sig sig-object py" id="pcapkit.toolkit.pcap._ipv4_datagram">
+<span class="sig-prename descclassname"><span class="pre">pcapkit.toolkit.pcap.</span></span><span class="sig-name descname"><span class="pre">_ipv4_datagram</span></span><span class="sig-paren">(</span><em class="sig-param"><span class="n"><span class="pre">frame</span></span></em><span class="sig-paren">)</span><a class="reference internal" href="../../_modules/pcapkit/toolkit/pcap.html#_ipv4_datagram"><span class="viewcode-link"><span class="pre">[source]</span></span></a><a class="headerlink" href="#pcapkit.toolkit.pcap._ipv4_datagram" title="Link to this definition">¶</a></dt>
+<dd><p>Fetch the IPv4 datagram of a frame that IPv4 reassembly reads.</p>
+<p>The IPv4 adapters of this module and of <a class="reference internal" href="#module-pcapkit.toolkit.pcapng" title="pcapkit.toolkit.pcapng"><code class="xref py py-mod docutils literal notranslate"><span class="pre">pcapkit.toolkit.pcapng</span></code></a> read
+the layer with this, so both hand over the same frames.</p>
+<dl class="field-list simple">
+<dt class="field-odd">Parameters<span class="colon">:</span></dt>
+<dd class="field-odd"><p><strong>frame</strong> (<span class="sphinx_autodoc_typehints-type"><a class="reference internal" href="../protocols/protocol.html#pcapkit.protocols.protocol.ProtocolBase" title="pcapkit.protocols.protocol.ProtocolBase"><code class="xref py py-class docutils literal notranslate"><span class="pre">ProtocolBase</span></code></a></span>) – PCAP frame or PCAP-NG block.</p>
+</dd>
+<dt class="field-even">Return type<span class="colon">:</span></dt>
+<dd class="field-even"><p><span class="sphinx_autodoc_typehints-type"><a class="reference internal" href="../protocols/internet/ipv4.html#pcapkit.protocols.internet.ipv4.protocol.IPv4" title="pcapkit.protocols.internet.ipv4.protocol.IPv4"><code class="xref py py-class docutils literal notranslate"><span class="pre">IPv4</span></code></a> | <span class="highlight sphinx_autodoc_typehints-value"><a class="reference external" href="https://docs.python.org/3/builtins/constants.html#None" title="(in Python v3.15)"><code class="xref py py-obj docutils literal notranslate"><span class="kc"><span class="pre">None</span></span></code></a></span></span></p>
+</dd>
+<dt class="field-odd">Returns<span class="colon">:</span></dt>
+<dd class="field-odd"><p>The IPv4 layer <a class="reference internal" href="#pcapkit.toolkit.pcap._fragment" title="pcapkit.toolkit.pcap._fragment"><code class="xref py py-func docutils literal notranslate"><span class="pre">_fragment()</span></code></a> picks, if that layer is a fragment, with
+<strong>MF</strong> set or a non-zero fragment offset, whatever its <strong>DF</strong> flag, as
+Wireshark defragments one (<a class="extlink-issue reference external" href="https://github.com/JarryShaw/PyPCAPKit/issues/2961">#2961</a>), or a whole datagram with
+<strong>DF</strong> clear, which releases the buffer its BUFID names
+(<span class="target" id="index-11"></span><a class="rfc reference external" href="https://datatracker.ietf.org/doc/html/rfc791.html#section-3.2"><strong>RFC 791 Section 3.2</strong></a>); otherwise <a class="reference external" href="https://docs.python.org/3/builtins/constants.html#None" title="(in Python v3.15)"><code class="xref py py-data docutils literal notranslate"><span class="pre">None</span></code></a>. A whole datagram with
+<strong>DF</strong> set is atomic, and <span class="target" id="index-12"></span><a class="rfc reference external" href="https://datatracker.ietf.org/doc/html/rfc6864.html#section-4.1"><strong>RFC 6864 Section 4.1</strong></a> has its Identification
+ignored (<a class="extlink-issue reference external" href="https://github.com/JarryShaw/PyPCAPKit/issues/3231">#3231</a>).</p>
+</dd>
+</dl>
+<div class="versionadded">
+<p><span class="versionmodified added">Added in version 1.10.0.</span></p>
 </div>
 </dd></dl>
 
@@ -932,12 +1090,70 @@ the record with this.</p>
 <a class="reference internal" href="../protocols/application/dtls.html#pcapkit.protocols.application.dtls.protocol.DTLS" title="pcapkit.protocols.application.dtls.protocol.DTLS"><code class="xref py py-class docutils literal notranslate"><span class="pre">DTLS</span></code></a> layer, if UDP carries
 it and it is a cleartext <code class="docutils literal notranslate"><span class="pre">handshake</span></code> record holding one; otherwise
 <a class="reference external" href="https://docs.python.org/3/builtins/constants.html#None" title="(in Python v3.15)"><code class="xref py py-data docutils literal notranslate"><span class="pre">None</span></code></a>. The buffer ID is the IP and UDP endpoints nearest above
-the record, with its epoch (<span class="target" id="index-8"></span><a class="rfc reference external" href="https://datatracker.ietf.org/doc/html/rfc6347.html#section-4.1"><strong>RFC 6347 Section 4.1</strong></a>).</p>
+the record, with its epoch (<span class="target" id="index-13"></span><a class="rfc reference external" href="https://datatracker.ietf.org/doc/html/rfc6347.html#section-4.1"><strong>RFC 6347 Section 4.1</strong></a>).</p>
 </dd>
 </dl>
 <div class="versionadded">
 <p><span class="versionmodified added">Added in version 1.6.0.</span></p>
 </div>
+</dd></dl>
+
+<dl class="py function">
+<dt class="sig sig-object py" id="pcapkit.toolkit.pcap._sctp_stops">
+<span class="sig-prename descclassname"><span class="pre">pcapkit.toolkit.pcap.</span></span><span class="sig-name descname"><span class="pre">_sctp_stops</span></span><span class="sig-paren">(</span><em class="sig-param"><span class="n"><span class="pre">kind</span></span></em><span class="sig-paren">)</span><a class="reference internal" href="../../_modules/pcapkit/toolkit/pcap.html#_sctp_stops"><span class="viewcode-link"><span class="pre">[source]</span></span></a><a class="headerlink" href="#pcapkit.toolkit.pcap._sctp_stops" title="Link to this definition">¶</a></dt>
+<dd><p>Tell whether an SCTP chunk’s type stops the reading of its packet’s chunks.</p>
+<p>The SCTP adapters of every engine read no chunk from such a one on.</p>
+<dl class="field-list simple">
+<dt class="field-odd">Parameters<span class="colon">:</span></dt>
+<dd class="field-odd"><p><strong>kind</strong> (<span class="sphinx_autodoc_typehints-type"><a class="reference external" href="https://docs.python.org/3/builtins/functions.html#int" title="(in Python v3.15)"><code class="xref py py-class docutils literal notranslate"><span class="pre">int</span></code></a></span>) – Chunk type.</p>
+</dd>
+<dt class="field-even">Return type<span class="colon">:</span></dt>
+<dd class="field-even"><p><span class="sphinx_autodoc_typehints-type"><a class="reference external" href="https://docs.python.org/3/builtins/functions.html#bool" title="(in Python v3.15)"><code class="xref py py-class docutils literal notranslate"><span class="pre">bool</span></code></a></span></p>
+</dd>
+<dt class="field-odd">Returns<span class="colon">:</span></dt>
+<dd class="field-odd"><p><p>Whether <code class="docutils literal notranslate"><span class="pre">kind</span></code> stops the processing of the packet, discarding that
+chunk and all further chunks, by
+<a class="reference internal" href="../utilities/config.html#pcapkit.utilities.config.MIMIC" title="pcapkit.utilities.config.MIMIC"><code class="xref py py-data docutils literal notranslate"><span class="pre">MIMIC</span></code></a>:</p>
+<ul class="simple">
+<li><p>unset, if <code class="docutils literal notranslate"><span class="pre">kind</span></code> is a chunk type the processing endpoint does not
+recognize whose highest-order two bits are <code class="docutils literal notranslate"><span class="pre">00</span></code> or <code class="docutils literal notranslate"><span class="pre">01</span></code>
+(<span class="target" id="index-14"></span><a class="rfc reference external" href="https://datatracker.ietf.org/doc/html/rfc9260.html#section-3.2"><strong>RFC 9260 Section 3.2</strong></a>). A type is recognized if
+<a class="reference internal" href="../protocols/transport/sctp.html#pcapkit.protocols.transport.sctp.protocol.SCTP" title="pcapkit.protocols.transport.sctp.protocol.SCTP"><code class="xref py py-class docutils literal notranslate"><span class="pre">SCTP</span></code></a> has a
+parser registered for it, or the registry
+(<a class="reference internal" href="../const/sctp.html#pcapkit.const.sctp.chunk.Chunk" title="pcapkit.const.sctp.chunk.Chunk"><code class="xref py py-class docutils literal notranslate"><span class="pre">Chunk</span></code></a>) assigns it rather than
+reserving it or leaving it unassigned;</p></li>
+<li><p>never at <code class="docutils literal notranslate"><span class="pre">'wireshark'</span></code>, as Wireshark’s <code class="docutils literal notranslate"><span class="pre">dissect_sctp_chunks</span></code> in
+<code class="file docutils literal notranslate"><span class="pre">epan/dissectors/packet-sctp.c</span></code> reads every chunk, an
+unrecognized one with <code class="docutils literal notranslate"><span class="pre">dissect_unknown_chunk</span></code> (<a class="extlink-issue reference external" href="https://github.com/JarryShaw/PyPCAPKit/issues/3224">#3224</a>), nor
+at <code class="docutils literal notranslate"><span class="pre">'dpkt'</span></code>, as <code class="docutils literal notranslate"><span class="pre">SCTP.unpack</span></code> in <a class="reference external" href="https://dpkt.readthedocs.io">DPKT</a>’s <code class="file docutils literal notranslate"><span class="pre">dpkt/sctp.py</span></code>
+does;</p></li>
+<li><p>at <code class="docutils literal notranslate"><span class="pre">'scapy'</span></code>, if <code class="docutils literal notranslate"><span class="pre">kind</span></code> is not in <a class="reference internal" href="#pcapkit.toolkit.pcap._SCAPY_SCTP_CHUNKS" title="pcapkit.toolkit.pcap._SCAPY_SCTP_CHUNKS"><code class="xref py py-data docutils literal notranslate"><span class="pre">_SCAPY_SCTP_CHUNKS</span></code></a>
+(<a class="extlink-issue reference external" href="https://github.com/JarryShaw/PyPCAPKit/issues/3230">#3230</a>).</p></li>
+</ul>
+</p>
+</dd>
+</dl>
+<div class="admonition note">
+<p class="admonition-title">Note</p>
+<p>So an AUTH chunk, which the dissector keeps unparsed, does not stop the
+chunks it authenticates, which follow it (<span class="target" id="index-15"></span><a class="rfc reference external" href="https://datatracker.ietf.org/doc/html/rfc4895.html#section-5"><strong>RFC 4895 Section 5</strong></a>).</p>
+</div>
+<div class="versionadded">
+<p><span class="versionmodified added">Added in version 1.10.0.</span></p>
+</div>
+</dd></dl>
+
+<dl class="py data">
+<dt class="sig sig-object py" id="pcapkit.toolkit.pcap._SCAPY_SCTP_CHUNKS">
+<span class="sig-prename descclassname"><span class="pre">pcapkit.toolkit.pcap.</span></span><span class="sig-name descname"><span class="pre">_SCAPY_SCTP_CHUNKS</span></span><span class="property"><span class="w"> </span><span class="p"><span class="pre">=</span></span><span class="w"> </span><span class="pre">frozenset({0,</span> <span class="pre">1,</span> <span class="pre">2,</span> <span class="pre">3,</span> <span class="pre">4,</span> <span class="pre">5,</span> <span class="pre">6,</span> <span class="pre">7,</span> <span class="pre">8,</span> <span class="pre">9,</span> <span class="pre">10,</span> <span class="pre">11,</span> <span class="pre">14,</span> <span class="pre">15,</span> <span class="pre">64,</span> <span class="pre">128,</span> <span class="pre">130,</span> <span class="pre">132,</span> <span class="pre">192,</span> <span class="pre">193,</span> <span class="pre">194})</span></span><a class="headerlink" href="#pcapkit.toolkit.pcap._SCAPY_SCTP_CHUNKS" title="Link to this definition">¶</a></dt>
+<dd><p>Chunk types <a class="reference external" href="https://scapy.net">Scapy</a> 2.8.0 dissects with a class of their own, the keys of
+<code class="docutils literal notranslate"><span class="pre">sctpchunktypescls</span></code> in <code class="file docutils literal notranslate"><span class="pre">scapy/layers/sctp.py</span></code> whose class it defines;
+<code class="docutils literal notranslate"><span class="pre">_SCTPChunkGuessPayload.default_payload_class</span></code> there reads any other type,
+and every chunk after it, as raw data (<a class="extlink-issue reference external" href="https://github.com/JarryShaw/PyPCAPKit/issues/3230">#3230</a>). Scapy 2.6.0, the
+<code class="docutils literal notranslate"><span class="pre">Scapy</span></code> extra’s floor, has the same. <code class="docutils literal notranslate"><span class="pre">test_the_installed_scapy_agrees</span></code>
+in <code class="file docutils literal notranslate"><span class="pre">tests/utilities/test_mimic_3230_unit.py</span></code> fails once the release CI
+pins dissects another set, so a bump of that pin (<a class="extlink-issue reference external" href="https://github.com/JarryShaw/PyPCAPKit/issues/3404">#3404</a>) is when this
+one and its version move.</p>
 </dd></dl>
 
 <dl class="py function">
@@ -961,10 +1177,14 @@ the packet with this.</p>
 <dd class="field-odd"><p>One record per DATA or I-DATA chunk of the frame’s first
 <a class="reference internal" href="../protocols/transport/sctp.html#pcapkit.protocols.transport.sctp.protocol.SCTP" title="pcapkit.protocols.transport.sctp.protocol.SCTP"><code class="xref py py-class docutils literal notranslate"><span class="pre">SCTP</span></code></a> layer that is a
 fragment, its <code class="docutils literal notranslate"><span class="pre">B</span></code> and <code class="docutils literal notranslate"><span class="pre">E</span></code> bits not both set
-(<span class="target" id="index-9"></span><a class="rfc reference external" href="https://datatracker.ietf.org/doc/html/rfc9260.html#section-3.3.1"><strong>RFC 9260 Section 3.3.1</strong></a>, <span class="target" id="index-10"></span><a class="rfc reference external" href="https://datatracker.ietf.org/doc/html/rfc8260.html#section-2.1"><strong>RFC 8260 Section 2.1</strong></a>), in the order the
-packet bundles them; <a class="reference external" href="https://docs.python.org/3/builtins/constants.html#None" title="(in Python v3.15)"><code class="xref py py-data docutils literal notranslate"><span class="pre">None</span></code></a> if it holds none. The buffer ID is
-the SCTP ports and verification tag, and each record also carries the
-addresses of the IP layer nearest above the SCTP one.</p>
+(<span class="target" id="index-16"></span><a class="rfc reference external" href="https://datatracker.ietf.org/doc/html/rfc9260.html#section-3.3.1"><strong>RFC 9260 Section 3.3.1</strong></a>, <span class="target" id="index-17"></span><a class="rfc reference external" href="https://datatracker.ietf.org/doc/html/rfc8260.html#section-2.1"><strong>RFC 8260 Section 2.1</strong></a>), in the order the
+packet bundles them, up to a chunk whose type stops the processing of
+the packet (see <a class="reference internal" href="#pcapkit.toolkit.pcap._sctp_stops" title="pcapkit.toolkit.pcap._sctp_stops"><code class="xref py py-func docutils literal notranslate"><span class="pre">_sctp_stops()</span></code></a>); <a class="reference external" href="https://docs.python.org/3/builtins/constants.html#None" title="(in Python v3.15)"><code class="xref py py-data docutils literal notranslate"><span class="pre">None</span></code></a> if it holds none.
+The buffer ID is the SCTP ports and verification tag, and each record
+also carries the addresses of the IP layer nearest above the SCTP one.
+A chunk whose Length ends inside its fixed fields, which its parse reads
+on, makes no record, as the fields past that Length hold no values
+(<a class="extlink-issue reference external" href="https://github.com/JarryShaw/PyPCAPKit/issues/3258">#3258</a>).</p>
 </dd>
 </dl>
 <div class="versionadded">
@@ -1065,6 +1285,49 @@ binds TLS in <a class="reference internal" href="../protocols/transport/tcp.html
 </dd></dl>
 
 </section>
+<section id="mimic-mode">
+<span id="mimic-mode-toolkit-pcap"></span><h3>Mimic Mode<a class="headerlink" href="#mimic-mode" title="Link to this heading">¶</a></h3>
+<p>Under <span class="target" id="index-18"></span><a class="reference internal" href="../utilities/config.html#envvar-PCAPKIT_MIMIC"><code class="xref std std-envvar docutils literal notranslate"><span class="pre">PCAPKIT_MIMIC</span></code></a>, each site below follows the engine it names,
+by the rules on <a class="reference internal" href="../foundation/engines/index.html#mimic-mode"><span class="std std-ref">Engine Support</span></a>.</p>
+<div class="table-wrapper colwidths-given docutils container">
+<table class="docutils align-default">
+<colgroup>
+<col style="width: 26.0%" />
+<col style="width: 14.0%" />
+<col style="width: 60.0%" />
+</colgroup>
+<thead>
+<tr class="row-odd"><th class="head"><p>Site</p></th>
+<th class="head"><p>Value</p></th>
+<th class="head"><p>Behaviour</p></th>
+</tr>
+</thead>
+<tbody>
+<tr class="row-even"><td rowspan="4"><p>SCTP reassembly, <a class="reference internal" href="#pcapkit.toolkit.pcap._sctp_stops" title="pcapkit.toolkit.pcap._sctp_stops"><code class="xref py py-func docutils literal notranslate"><span class="pre">_sctp_stops()</span></code></a></p></td>
+<td><p>unset</p></td>
+<td><p>an unrecognized chunk type whose highest-order two bits are <code class="docutils literal notranslate"><span class="pre">00</span></code> or
+<code class="docutils literal notranslate"><span class="pre">01</span></code> stops the reading of the packet’s chunks
+(<span class="target" id="index-19"></span><a class="rfc reference external" href="https://datatracker.ietf.org/doc/html/rfc9260.html#section-3.2"><strong>RFC 9260 Section 3.2</strong></a>)</p></td>
+</tr>
+<tr class="row-odd"><td><p><code class="docutils literal notranslate"><span class="pre">wireshark</span></code></p></td>
+<td><p>every chunk is read, as <code class="docutils literal notranslate"><span class="pre">dissect_sctp_chunks</span></code> reads them, an
+unrecognized one through <code class="docutils literal notranslate"><span class="pre">dissect_unknown_chunk</span></code>
+(<code class="file docutils literal notranslate"><span class="pre">dissectors/packet-sctp.c</span></code>)</p></td>
+</tr>
+<tr class="row-even"><td><p><code class="docutils literal notranslate"><span class="pre">dpkt</span></code></p></td>
+<td><p>every chunk is read, as <code class="docutils literal notranslate"><span class="pre">SCTP.unpack</span></code> reads them
+(<code class="file docutils literal notranslate"><span class="pre">dpkt/sctp.py</span></code>)</p></td>
+</tr>
+<tr class="row-odd"><td><p><code class="docutils literal notranslate"><span class="pre">scapy</span></code></p></td>
+<td><p>a chunk type Scapy has no class for stops the reading, as
+<code class="docutils literal notranslate"><span class="pre">_SCTPChunkGuessPayload.default_payload_class</span></code> reads it and every
+chunk after it as raw data (<code class="file docutils literal notranslate"><span class="pre">scapy/layers/sctp.py</span></code>,
+<a class="reference internal" href="#pcapkit.toolkit.pcap._SCAPY_SCTP_CHUNKS" title="pcapkit.toolkit.pcap._SCAPY_SCTP_CHUNKS"><code class="xref py py-data docutils literal notranslate"><span class="pre">_SCAPY_SCTP_CHUNKS</span></code></a>)</p></td>
+</tr>
+</tbody>
+</table>
+</div>
+</section>
 </section>
 <section id="module-pcapkit.toolkit.pcapng">
 <span id="pcap-ng-tools"></span><h2>PCAP-NG Tools<a class="headerlink" href="#module-pcapkit.toolkit.pcapng" title="Link to this heading">¶</a></h2>
@@ -1074,10 +1337,10 @@ binds TLS in <a class="reference internal" href="../protocols/transport/tcp.html
 <span class="sig-prename descclassname"><span class="pre">pcapkit.toolkit.pcapng.</span></span><span class="sig-name descname"><span class="pre">ipv4_reassembly</span></span><span class="sig-paren">(</span><em class="sig-param"><span class="n"><span class="pre">frame</span></span></em><span class="sig-paren">)</span><a class="reference internal" href="../../_modules/pcapkit/toolkit/pcapng.html#ipv4_reassembly"><span class="viewcode-link"><span class="pre">[source]</span></span></a><a class="headerlink" href="#pcapkit.toolkit.pcapng.ipv4_reassembly" title="Link to this definition">¶</a></dt>
 <dd><p>Make data for IPv4 reassembly.</p>
 <p>A frame can be reassembled if it contains an IPv4 layer
-(<a class="reference internal" href="../protocols/internet/ipv4.html#pcapkit.protocols.internet.ipv4.protocol.IPv4" title="pcapkit.protocols.internet.ipv4.protocol.IPv4"><code class="xref py py-class docutils literal notranslate"><span class="pre">IPv4</span></code></a>) and the <strong>DF</strong>
-(<a class="reference internal" href="../protocols/internet/ipv4.html#pcapkit.protocols.internet.ipv4.data.Flags.df" title="pcapkit.protocols.internet.ipv4.data.Flags.df"><code class="xref py py-attr docutils literal notranslate"><span class="pre">IPv4.flags.df</span></code></a>) flag is
-<a class="reference external" href="https://docs.python.org/3/builtins/constants.html#False" title="(in Python v3.15)"><code class="xref py py-data docutils literal notranslate"><span class="pre">False</span></code></a>. In an IP-in-IP tunnel, the layer is the first that is a fragment
-(see <a class="reference internal" href="#pcapkit.toolkit.pcap._fragment" title="pcapkit.toolkit.pcap._fragment"><code class="xref py py-func docutils literal notranslate"><span class="pre">pcapkit.toolkit.pcap._fragment()</span></code></a>).</p>
+(<a class="reference internal" href="../protocols/internet/ipv4.html#pcapkit.protocols.internet.ipv4.protocol.IPv4" title="pcapkit.protocols.internet.ipv4.protocol.IPv4"><code class="xref py py-class docutils literal notranslate"><span class="pre">IPv4</span></code></a>) that is a fragment,
+whatever its <strong>DF</strong> flag, or a whole datagram with <strong>DF</strong> clear (see
+<a class="reference internal" href="#pcapkit.toolkit.pcap._ipv4_datagram" title="pcapkit.toolkit.pcap._ipv4_datagram"><code class="xref py py-func docutils literal notranslate"><span class="pre">pcapkit.toolkit.pcap._ipv4_datagram()</span></code></a>). In an IP-in-IP tunnel, the layer
+is the first that is a fragment (see <a class="reference internal" href="#pcapkit.toolkit.pcap._fragment" title="pcapkit.toolkit.pcap._fragment"><code class="xref py py-func docutils literal notranslate"><span class="pre">pcapkit.toolkit.pcap._fragment()</span></code></a>).</p>
 <dl class="field-list simple">
 <dt class="field-odd">Parameters<span class="colon">:</span></dt>
 <dd class="field-odd"><p><strong>frame</strong> (<span class="sphinx_autodoc_typehints-type"><a class="reference internal" href="../protocols/misc/pcapng.html#pcapkit.protocols.misc.pcapng.protocol.PCAPNG" title="pcapkit.protocols.misc.pcapng.protocol.PCAPNG"><code class="xref py py-class docutils literal notranslate"><span class="pre">PCAPNG</span></code></a></span>) – PCAP-NG frame.</p>
@@ -1094,6 +1357,10 @@ reassembled; otherwise <a class="reference external" href="https://docs.python.o
 <p class="admonition-title">See also</p>
 <p><a class="reference internal" href="../foundation/reassembly/ip/ipv4.html#pcapkit.foundation.reassembly.ipv4.reassembly.IPv4" title="pcapkit.foundation.reassembly.ipv4.reassembly.IPv4"><code class="xref py py-class docutils literal notranslate"><span class="pre">pcapkit.foundation.reassembly.ipv4.reassembly.IPv4</span></code></a></p>
 </div>
+<div class="versionchanged">
+<p><span class="versionmodified changed">Changed in version 1.10.0: </span>A frame whose IPv4 layer is a fragment with <strong>DF</strong> set is reassembled too,
+rather than dismissed (<a class="extlink-issue reference external" href="https://github.com/JarryShaw/PyPCAPKit/issues/2961">#2961</a>).</p>
+</div>
 </dd></dl>
 
 <dl class="py function">
@@ -1102,7 +1369,7 @@ reassembled; otherwise <a class="reference external" href="https://docs.python.o
 <dd><p>Make data for IPv6 reassembly.</p>
 <p>A frame can be reassembled if it contains an IPv6 layer
 (<a class="reference internal" href="../protocols/internet/ipv6.html#pcapkit.protocols.internet.ipv6.protocol.IPv6" title="pcapkit.protocols.internet.ipv6.protocol.IPv6"><code class="xref py py-class docutils literal notranslate"><span class="pre">IPv6</span></code></a>) and an IPv6 Fragment header
-(<span class="target" id="index-11"></span><a class="rfc reference external" href="https://datatracker.ietf.org/doc/html/rfc2460.html#section-4.5"><strong>RFC 2460 Section 4.5</strong></a>, i.e.,
+(<span class="target" id="index-20"></span><a class="rfc reference external" href="https://datatracker.ietf.org/doc/html/rfc2460.html#section-4.5"><strong>RFC 2460 Section 4.5</strong></a>, i.e.,
 <a class="reference internal" href="../protocols/internet/ipv6_frag.html#pcapkit.protocols.internet.ipv6_frag.protocol.IPv6_Frag" title="pcapkit.protocols.internet.ipv6_frag.protocol.IPv6_Frag"><code class="xref py py-class docutils literal notranslate"><span class="pre">IPv6_Frag</span></code></a>). In an IP-in-IP tunnel,
 the layer is the first that has one (see <a class="reference internal" href="#pcapkit.toolkit.pcap._fragment" title="pcapkit.toolkit.pcap._fragment"><code class="xref py py-func docutils literal notranslate"><span class="pre">pcapkit.toolkit.pcap._fragment()</span></code></a>).</p>
 <dl class="field-list simple">
@@ -1156,7 +1423,7 @@ reassembled; otherwise <a class="reference external" href="https://docs.python.o
 (<a class="reference internal" href="../protocols/application/dtls.html#pcapkit.protocols.application.dtls.protocol.DTLS" title="pcapkit.protocols.application.dtls.protocol.DTLS"><code class="xref py py-class docutils literal notranslate"><span class="pre">DTLS</span></code></a>) whose cleartext
 <code class="docutils literal notranslate"><span class="pre">handshake</span></code> record holds a fragmented message
 (<a class="reference internal" href="../protocols/application/dtls.html#pcapkit.protocols.application.dtls.data.DTLSHandshake.is_fragmented" title="pcapkit.protocols.application.dtls.data.DTLSHandshake.is_fragmented"><code class="xref py py-attr docutils literal notranslate"><span class="pre">DTLSHandshake.is_fragmented</span></code></a>,
-<span class="target" id="index-12"></span><a class="rfc reference external" href="https://datatracker.ietf.org/doc/html/rfc6347.html#section-4.2.3"><strong>RFC 6347 Section 4.2.3</strong></a>). Only the frame’s first record is read (see
+<span class="target" id="index-21"></span><a class="rfc reference external" href="https://datatracker.ietf.org/doc/html/rfc6347.html#section-4.2.3"><strong>RFC 6347 Section 4.2.3</strong></a>). Only the frame’s first record is read (see
 <a class="reference internal" href="#pcapkit.toolkit.pcap._dtls_fragments" title="pcapkit.toolkit.pcap._dtls_fragments"><code class="xref py py-func docutils literal notranslate"><span class="pre">pcapkit.toolkit.pcap._dtls_fragments()</span></code></a>).</p>
 <dl class="field-list simple">
 <dt class="field-odd">Parameters<span class="colon">:</span></dt>
@@ -1185,8 +1452,8 @@ message, if the <code class="docutils literal notranslate"><span class="pre">fra
 <dd><p>Make data for SCTP user-message reassembly.</p>
 <p>A frame can be reassembled if it contains an SCTP layer
 (<a class="reference internal" href="../protocols/transport/sctp.html#pcapkit.protocols.transport.sctp.protocol.SCTP" title="pcapkit.protocols.transport.sctp.protocol.SCTP"><code class="xref py py-class docutils literal notranslate"><span class="pre">SCTP</span></code></a>) bundling a DATA or
-I-DATA chunk that is a fragment of a user message (<span class="target" id="index-13"></span><a class="rfc reference external" href="https://datatracker.ietf.org/doc/html/rfc9260.html#section-6.9"><strong>RFC 9260 Section 6.9</strong></a>,
-<span class="target" id="index-14"></span><a class="rfc reference external" href="https://datatracker.ietf.org/doc/html/rfc8260.html#section-2.2.3"><strong>RFC 8260 Section 2.2.3</strong></a>). Only the frame’s first SCTP layer is read (see
+I-DATA chunk that is a fragment of a user message (<span class="target" id="index-22"></span><a class="rfc reference external" href="https://datatracker.ietf.org/doc/html/rfc9260.html#section-6.9"><strong>RFC 9260 Section 6.9</strong></a>,
+<span class="target" id="index-23"></span><a class="rfc reference external" href="https://datatracker.ietf.org/doc/html/rfc8260.html#section-2.2.3"><strong>RFC 8260 Section 2.2.3</strong></a>). Only the frame’s first SCTP layer is read (see
 <a class="reference internal" href="#pcapkit.toolkit.pcap._sctp_fragments" title="pcapkit.toolkit.pcap._sctp_fragments"><code class="xref py py-func docutils literal notranslate"><span class="pre">pcapkit.toolkit.pcap._sctp_fragments()</span></code></a>).</p>
 <dl class="field-list simple">
 <dt class="field-odd">Parameters<span class="colon">:</span></dt>
@@ -1263,6 +1530,67 @@ traced; otherwise <a class="reference external" href="https://docs.python.org/3/
 <div class="admonition seealso">
 <p class="admonition-title">See also</p>
 <p><a class="reference internal" href="../foundation/traceflow/tcp.html#pcapkit.foundation.traceflow.tcp.traceflow.TCP" title="pcapkit.foundation.traceflow.tcp.traceflow.TCP"><code class="xref py py-class docutils literal notranslate"><span class="pre">pcapkit.foundation.traceflow.tcp.traceflow.TCP</span></code></a></p>
+</div>
+</dd></dl>
+
+<dl class="py function">
+<dt class="sig sig-object py" id="pcapkit.toolkit.pcapng.udp_traceflow">
+<span class="sig-prename descclassname"><span class="pre">pcapkit.toolkit.pcapng.</span></span><span class="sig-name descname"><span class="pre">udp_traceflow</span></span><span class="sig-paren">(</span><em class="sig-param"><span class="n"><span class="pre">frame</span></span></em>, <em class="sig-param"><span class="keyword-only-separator o"><abbr title="Keyword-only parameters separator (PEP 3102)"><span class="pre">*</span></abbr></span></em>, <em class="sig-param"><span class="n"><span class="pre">nanosecond</span></span><span class="o"><span class="pre">=</span></span><span class="default_value"><span class="pre">False</span></span></em><span class="sig-paren">)</span><a class="reference internal" href="../../_modules/pcapkit/toolkit/pcapng.html#udp_traceflow"><span class="viewcode-link"><span class="pre">[source]</span></span></a><a class="headerlink" href="#pcapkit.toolkit.pcapng.udp_traceflow" title="Link to this definition">¶</a></dt>
+<dd><p>Trace packet flow for UDP.</p>
+<p>A frame can be traced if it contains a UDP layer
+(<a class="reference internal" href="../protocols/transport/udp.html#pcapkit.protocols.transport.udp.protocol.UDP" title="pcapkit.protocols.transport.udp.protocol.UDP"><code class="xref py py-class docutils literal notranslate"><span class="pre">UDP</span></code></a>), as for
+<a class="reference internal" href="#pcapkit.toolkit.pcap.udp_traceflow" title="pcapkit.toolkit.pcap.udp_traceflow"><code class="xref py py-func docutils literal notranslate"><span class="pre">pcapkit.toolkit.pcap.udp_traceflow()</span></code></a>.</p>
+<dl class="field-list simple">
+<dt class="field-odd">Parameters<span class="colon">:</span></dt>
+<dd class="field-odd"><ul class="simple">
+<li><p><strong>frame</strong> (<span class="sphinx_autodoc_typehints-type"><a class="reference internal" href="../protocols/misc/pcapng.html#pcapkit.protocols.misc.pcapng.protocol.PCAPNG" title="pcapkit.protocols.misc.pcapng.protocol.PCAPNG"><code class="xref py py-class docutils literal notranslate"><span class="pre">PCAPNG</span></code></a></span>) – PCAP-NG frame.</p></li>
+<li><p><strong>nanosecond</strong> (<span class="sphinx_autodoc_typehints-type"><a class="reference external" href="https://docs.python.org/3/builtins/functions.html#bool" title="(in Python v3.15)"><code class="xref py py-class docutils literal notranslate"><span class="pre">bool</span></code></a></span>) – Whether to use nanosecond precision.</p></li>
+</ul>
+</dd>
+<dt class="field-even">Return type<span class="colon">:</span></dt>
+<dd class="field-even"><p><span class="sphinx_autodoc_typehints-type"><a class="reference internal" href="../foundation/traceflow/udp.html#pcapkit.foundation.traceflow.udp.data.Packet" title="pcapkit.foundation.traceflow.udp.data.Packet"><code class="xref py py-class docutils literal notranslate"><span class="pre">Packet</span></code></a> | <span class="highlight sphinx_autodoc_typehints-value"><a class="reference external" href="https://docs.python.org/3/builtins/constants.html#None" title="(in Python v3.15)"><code class="xref py py-obj docutils literal notranslate"><span class="kc"><span class="pre">None</span></span></code></a></span></span></p>
+</dd>
+<dt class="field-odd">Returns<span class="colon">:</span></dt>
+<dd class="field-odd"><p>Data for UDP flow tracing (<a class="reference internal" href="../foundation/traceflow/udp.html#term-trace.udp.packet"><span class="xref std std-term">trace.udp.packet</span></a>) if the <code class="docutils literal notranslate"><span class="pre">frame</span></code> can be
+traced; otherwise <a class="reference external" href="https://docs.python.org/3/builtins/constants.html#None" title="(in Python v3.15)"><code class="xref py py-data docutils literal notranslate"><span class="pre">None</span></code></a>.</p>
+</dd>
+</dl>
+<div class="admonition seealso">
+<p class="admonition-title">See also</p>
+<p><a class="reference internal" href="../foundation/traceflow/udp.html#pcapkit.foundation.traceflow.udp.traceflow.UDP" title="pcapkit.foundation.traceflow.udp.traceflow.UDP"><code class="xref py py-class docutils literal notranslate"><span class="pre">pcapkit.foundation.traceflow.udp.traceflow.UDP</span></code></a></p>
+</div>
+<div class="versionadded">
+<p><span class="versionmodified added">Added in version 1.10.0.</span></p>
+</div>
+</dd></dl>
+
+<dl class="py function">
+<dt class="sig sig-object py" id="pcapkit.toolkit.pcapng.ip_traceflow">
+<span class="sig-prename descclassname"><span class="pre">pcapkit.toolkit.pcapng.</span></span><span class="sig-name descname"><span class="pre">ip_traceflow</span></span><span class="sig-paren">(</span><em class="sig-param"><span class="n"><span class="pre">frame</span></span></em>, <em class="sig-param"><span class="keyword-only-separator o"><abbr title="Keyword-only parameters separator (PEP 3102)"><span class="pre">*</span></abbr></span></em>, <em class="sig-param"><span class="n"><span class="pre">nanosecond</span></span><span class="o"><span class="pre">=</span></span><span class="default_value"><span class="pre">False</span></span></em><span class="sig-paren">)</span><a class="reference internal" href="../../_modules/pcapkit/toolkit/pcapng.html#ip_traceflow"><span class="viewcode-link"><span class="pre">[source]</span></span></a><a class="headerlink" href="#pcapkit.toolkit.pcapng.ip_traceflow" title="Link to this definition">¶</a></dt>
+<dd><p>Trace packet flow for IP conversations.</p>
+<p>A frame can be traced if it contains an IPv4 or IPv6 layer, as for
+<a class="reference internal" href="#pcapkit.toolkit.pcap.ip_traceflow" title="pcapkit.toolkit.pcap.ip_traceflow"><code class="xref py py-func docutils literal notranslate"><span class="pre">pcapkit.toolkit.pcap.ip_traceflow()</span></code></a>.</p>
+<dl class="field-list simple">
+<dt class="field-odd">Parameters<span class="colon">:</span></dt>
+<dd class="field-odd"><ul class="simple">
+<li><p><strong>frame</strong> (<span class="sphinx_autodoc_typehints-type"><a class="reference internal" href="../protocols/misc/pcapng.html#pcapkit.protocols.misc.pcapng.protocol.PCAPNG" title="pcapkit.protocols.misc.pcapng.protocol.PCAPNG"><code class="xref py py-class docutils literal notranslate"><span class="pre">PCAPNG</span></code></a></span>) – PCAP-NG frame.</p></li>
+<li><p><strong>nanosecond</strong> (<span class="sphinx_autodoc_typehints-type"><a class="reference external" href="https://docs.python.org/3/builtins/functions.html#bool" title="(in Python v3.15)"><code class="xref py py-class docutils literal notranslate"><span class="pre">bool</span></code></a></span>) – Whether to use nanosecond precision.</p></li>
+</ul>
+</dd>
+<dt class="field-even">Return type<span class="colon">:</span></dt>
+<dd class="field-even"><p><span class="sphinx_autodoc_typehints-type"><a class="reference internal" href="../foundation/traceflow/ip.html#pcapkit.foundation.traceflow.ip.data.Packet" title="pcapkit.foundation.traceflow.ip.data.Packet"><code class="xref py py-class docutils literal notranslate"><span class="pre">Packet</span></code></a> | <span class="highlight sphinx_autodoc_typehints-value"><a class="reference external" href="https://docs.python.org/3/builtins/constants.html#None" title="(in Python v3.15)"><code class="xref py py-obj docutils literal notranslate"><span class="kc"><span class="pre">None</span></span></code></a></span></span></p>
+</dd>
+<dt class="field-odd">Returns<span class="colon">:</span></dt>
+<dd class="field-odd"><p>Data for IP flow tracing (<a class="reference internal" href="../foundation/traceflow/ip.html#term-trace.ip.packet"><span class="xref std std-term">trace.ip.packet</span></a>) if the <code class="docutils literal notranslate"><span class="pre">frame</span></code> can be
+traced; otherwise <a class="reference external" href="https://docs.python.org/3/builtins/constants.html#None" title="(in Python v3.15)"><code class="xref py py-data docutils literal notranslate"><span class="pre">None</span></code></a>.</p>
+</dd>
+</dl>
+<div class="admonition seealso">
+<p class="admonition-title">See also</p>
+<p><a class="reference internal" href="../foundation/traceflow/ip.html#pcapkit.foundation.traceflow.ip.traceflow.IP" title="pcapkit.foundation.traceflow.ip.traceflow.IP"><code class="xref py py-class docutils literal notranslate"><span class="pre">pcapkit.foundation.traceflow.ip.traceflow.IP</span></code></a></p>
+</div>
+<div class="versionadded">
+<p><span class="versionmodified added">Added in version 1.10.0.</span></p>
 </div>
 </dd></dl>
 
@@ -1356,6 +1684,7 @@ under the metadata keys <code class="docutils literal notranslate"><span class="
 <li><a class="reference internal" href="#">Built-in Support</a><ul>
 <li><a class="reference internal" href="#module-pcapkit.toolkit.pcap">PCAP Tools</a><ul>
 <li><a class="reference internal" href="#auxiliary-functions">Auxiliary Functions</a></li>
+<li><a class="reference internal" href="#mimic-mode">Mimic Mode</a></li>
 </ul>
 </li>
 <li><a class="reference internal" href="#module-pcapkit.toolkit.pcapng">PCAP-NG Tools</a><ul>
@@ -1373,7 +1702,7 @@ under the metadata keys <code class="docutils literal notranslate"><span class="
       
     </aside>
   </div>
-</div><script src="../../_static/documentation_options.js?v=95d4f781"></script>
+</div><script src="../../_static/documentation_options.js?v=8324f129"></script>
     <script src="../../_static/doctools.js?v=fd6eb6e6"></script>
     <script src="../../_static/sphinx_highlight.js?v=6ffebe34"></script>
     <script src="../../_static/scripts/furo.js?v=46bd48cc"></script>

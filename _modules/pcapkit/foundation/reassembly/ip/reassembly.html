@@ -195,11 +195,11 @@
   <span class="sidebar-brand-text">PyPCAPKit</span>
   
 </a><nav class="sidebar-versions" aria-label="Documentation versions">
-  <p>Version <strong>1.9.1.post1 (stable)</strong></p>
+  <p>Version <strong>1.10.0 (stable)</strong></p>
   <ul>
     <li><span aria-current="page">stable</span></li>
     <li><a href="https://pypcapkit.jarryshaw.me/en/latest/_modules/pcapkit/foundation/reassembly/ip/reassembly.html">latest (develop)</a></li>
-    <li><a href="https://pypcapkit.jarryshaw.me/en/v1.9.1.post1/_modules/pcapkit/foundation/reassembly/ip/reassembly.html">v1.9.1.post1</a></li>
+    <li><a href="https://pypcapkit.jarryshaw.me/en/v1.10.0/_modules/pcapkit/foundation/reassembly/ip/reassembly.html">v1.10.0</a></li>
     <li><a href="../../../../../changelog.html">all releases</a></li>
   </ul>
   <p class="sidebar-versions-note">latest and each release are on Read the Docs</p>
@@ -251,6 +251,8 @@
 <li class="toctree-l3 has-children"><a class="reference internal" href="../../../../../pcapkit/foundation/traceflow/index.html">Flow Tracing</a><input aria-label="Toggle navigation of Flow Tracing" class="toctree-checkbox" id="toctree-checkbox-8" name="toctree-checkbox-8" role="switch" type="checkbox"/><label for="toctree-checkbox-8"><span class="icon"><svg><use href="#svg-arrow-right"></use></svg></span></label><ul>
 <li class="toctree-l4"><a class="reference internal" href="../../../../../pcapkit/foundation/traceflow/traceflow.html">Flow Tracing Base Class</a></li>
 <li class="toctree-l4"><a class="reference internal" href="../../../../../pcapkit/foundation/traceflow/tcp.html">Follow TCP Stream</a></li>
+<li class="toctree-l4"><a class="reference internal" href="../../../../../pcapkit/foundation/traceflow/udp.html">Follow UDP Streams</a></li>
+<li class="toctree-l4"><a class="reference internal" href="../../../../../pcapkit/foundation/traceflow/ip.html">Follow IP Conversations</a></li>
 </ul>
 </li>
 <li class="toctree-l3"><a class="reference internal" href="../../../../../pcapkit/foundation/registry.html">Registry Management</a></li>
@@ -319,6 +321,9 @@
 </li>
 <li class="toctree-l3 has-children"><a class="reference internal" href="../../../../../pcapkit/protocols/application/index.html">Application Layer</a><input aria-label="Toggle navigation of Application Layer" class="toctree-checkbox" id="toctree-checkbox-13" name="toctree-checkbox-13" role="switch" type="checkbox"/><label for="toctree-checkbox-13"><span class="icon"><svg><use href="#svg-arrow-right"></use></svg></span></label><ul>
 <li class="toctree-l4"><a class="reference internal" href="../../../../../pcapkit/protocols/application/application.html">Application Layer Base Protocol</a></li>
+<li class="toctree-l4"><a class="reference internal" href="../../../../../pcapkit/protocols/application/dhcp.html">DHCP - Dynamic Host Configuration Protocol</a></li>
+<li class="toctree-l4"><a class="reference internal" href="../../../../../pcapkit/protocols/application/bootp.html">BOOTP - Bootstrap Protocol</a></li>
+<li class="toctree-l4"><a class="reference internal" href="../../../../../pcapkit/protocols/application/dhcpv4.html">DHCPv4 - Dynamic Host Configuration Protocol</a></li>
 <li class="toctree-l4"><a class="reference internal" href="../../../../../pcapkit/protocols/application/dns.html">DNS - Domain Name System</a></li>
 <li class="toctree-l4"><a class="reference internal" href="../../../../../pcapkit/protocols/application/http.html">HTTP - Hypertext Transfer Protocol</a></li>
 <li class="toctree-l4"><a class="reference internal" href="../../../../../pcapkit/protocols/application/httpv1.html">HTTP/1.* - Hypertext Transfer Protocol</a></li>
@@ -330,8 +335,10 @@
 <li class="toctree-l4"><a class="reference internal" href="../../../../../pcapkit/protocols/application/ospfv1.html">OSPFv1 - Open Shortest Path First Version 1</a></li>
 <li class="toctree-l4"><a class="reference internal" href="../../../../../pcapkit/protocols/application/ospfv2.html">OSPFv2 - Open Shortest Path First Version 2</a></li>
 <li class="toctree-l4"><a class="reference internal" href="../../../../../pcapkit/protocols/application/ospfv3.html">OSPFv3 - Open Shortest Path First Version 3</a></li>
+<li class="toctree-l4"><a class="reference internal" href="../../../../../pcapkit/protocols/application/pop3.html">POP3 - Post Office Protocol - Version 3</a></li>
 <li class="toctree-l4"><a class="reference internal" href="../../../../../pcapkit/protocols/application/rarp.html">RARP - Reverse Address Resolution Protocol</a></li>
 <li class="toctree-l4"><a class="reference internal" href="../../../../../pcapkit/protocols/application/drarp.html">DRARP - Dynamic Reverse Address Resolution Protocol</a></li>
+<li class="toctree-l4"><a class="reference internal" href="../../../../../pcapkit/protocols/application/smtp.html">SMTP - Simple Mail Transfer Protocol</a></li>
 <li class="toctree-l4"><a class="reference internal" href="../../../../../pcapkit/protocols/application/ssl.html">SSL - Secure Sockets Layer</a></li>
 <li class="toctree-l4"><a class="reference internal" href="../../../../../pcapkit/protocols/application/sslv2.html">SSLv2 - Secure Sockets Layer Version 2</a></li>
 <li class="toctree-l4"><a class="reference internal" href="../../../../../pcapkit/protocols/application/tls.html">TLS/SSL - Transport Layer Security</a></li>
@@ -361,7 +368,9 @@
 <li class="toctree-l3"><a class="reference internal" href="../../../../../pcapkit/utilities/chardet.html">Character Set Detection</a></li>
 <li class="toctree-l3"><a class="reference internal" href="../../../../../pcapkit/utilities/datetime.html">Timestamp Conversion</a></li>
 <li class="toctree-l3"><a class="reference internal" href="../../../../../pcapkit/utilities/seqnum.html">Sequence Number Arithmetic</a></li>
+<li class="toctree-l3"><a class="reference internal" href="../../../../../pcapkit/utilities/lines.html">Text Protocol Lines</a></li>
 <li class="toctree-l3"><a class="reference internal" href="../../../../../pcapkit/utilities/pickle.html">Pickle Reductions</a></li>
+<li class="toctree-l3"><a class="reference internal" href="../../../../../pcapkit/utilities/conformance.html">Format and Value Rules</a></li>
 <li class="toctree-l3"><a class="reference internal" href="../../../../../pcapkit/utilities/contextvars.html">Shared Context Variables</a></li>
 <li class="toctree-l3"><a class="reference internal" href="../../../../../pcapkit/utilities/importlib.html">Lazy Imports</a></li>
 <li class="toctree-l3"><a class="reference internal" href="../../../../../pcapkit/utilities/inspect.html">Abstract Classes</a></li>
@@ -401,7 +410,9 @@
 <li class="toctree-l3"><a class="reference internal" href="../../../../../pcapkit/corekit/registry.html">Registry Helpers</a></li>
 <li class="toctree-l3 has-children"><a class="reference internal" href="../../../../../pcapkit/corekit/schema/index.html">Schema Helpers</a><input aria-label="Toggle navigation of Schema Helpers" class="toctree-checkbox" id="toctree-checkbox-20" name="toctree-checkbox-20" role="switch" type="checkbox"/><label for="toctree-checkbox-20"><span class="icon"><svg><use href="#svg-arrow-right"></use></svg></span></label><ul>
 <li class="toctree-l4"><a class="reference internal" href="../../../../../pcapkit/corekit/schema/byteorder.html">Byte-Order Helpers</a></li>
+<li class="toctree-l4"><a class="reference internal" href="../../../../../pcapkit/corekit/schema/declared_length.html">Options Read by Their Length</a></li>
 <li class="toctree-l4"><a class="reference internal" href="../../../../../pcapkit/corekit/schema/domain_name.html">Domain Name Codec</a></li>
+<li class="toctree-l4"><a class="reference internal" href="../../../../../pcapkit/corekit/schema/entries.html">Whole List Entries</a></li>
 <li class="toctree-l4"><a class="reference internal" href="../../../../../pcapkit/corekit/schema/ext_len.html">Extension-Header Length</a></li>
 <li class="toctree-l4"><a class="reference internal" href="../../../../../pcapkit/corekit/schema/ipaddress.html">IP Address Conversion</a></li>
 <li class="toctree-l4"><a class="reference internal" href="../../../../../pcapkit/corekit/schema/jumbogram.html">Jumbo Payload Lookup</a></li>
@@ -448,12 +459,15 @@
 <li class="toctree-l3"><a class="reference internal" href="../../../../../pcapkit/const/dccp.html"><code class="xref py py-class docutils literal notranslate"><span class="pre">DCCP</span></code> Constant Enumerations</a></li>
 <li class="toctree-l3"><a class="reference internal" href="../../../../../pcapkit/const/sctp.html"><code class="xref py py-class docutils literal notranslate"><span class="pre">SCTP</span></code> Constant Enumerations</a></li>
 <li class="toctree-l3"><a class="reference internal" href="../../../../../pcapkit/const/tcp.html"><code class="xref py py-class docutils literal notranslate"><span class="pre">TCP</span></code> Constant Enumerations</a></li>
+<li class="toctree-l3"><a class="reference internal" href="../../../../../pcapkit/const/dhcp.html"><code class="xref py py-class docutils literal notranslate"><span class="pre">DHCP</span></code> Constant Enumerations</a></li>
 <li class="toctree-l3"><a class="reference internal" href="../../../../../pcapkit/const/dns.html"><code class="xref py py-class docutils literal notranslate"><span class="pre">DNS</span></code> Constant Enumerations</a></li>
 <li class="toctree-l3"><a class="reference internal" href="../../../../../pcapkit/const/ftp.html"><code class="xref py py-class docutils literal notranslate"><span class="pre">FTP</span></code> Constant Enumerations</a></li>
 <li class="toctree-l3"><a class="reference internal" href="../../../../../pcapkit/const/http.html"><code class="xref py py-class docutils literal notranslate"><span class="pre">HTTP</span></code> Constant Enumerations</a></li>
 <li class="toctree-l3"><a class="reference internal" href="../../../../../pcapkit/const/ngap.html"><code class="xref py py-class docutils literal notranslate"><span class="pre">NGAP</span></code> Constant Enumerations</a></li>
 <li class="toctree-l3"><a class="reference internal" href="../../../../../pcapkit/const/ospf.html"><code class="xref py py-class docutils literal notranslate"><span class="pre">OSPF</span></code> Constant Enumerations</a></li>
 <li class="toctree-l3"><a class="reference internal" href="../../../../../pcapkit/const/ospfv1.html"><code class="xref py py-class docutils literal notranslate"><span class="pre">OSPFv1</span></code> Constant Enumerations</a></li>
+<li class="toctree-l3"><a class="reference internal" href="../../../../../pcapkit/const/pop3.html"><code class="xref py py-class docutils literal notranslate"><span class="pre">POP3</span></code> Constant Enumerations</a></li>
+<li class="toctree-l3"><a class="reference internal" href="../../../../../pcapkit/const/smtp.html"><code class="xref py py-class docutils literal notranslate"><span class="pre">SMTP</span></code> Constant Enumerations</a></li>
 <li class="toctree-l3"><a class="reference internal" href="../../../../../pcapkit/const/sslv2.html"><code class="xref py py-class docutils literal notranslate"><span class="pre">SSLv2</span></code> Constant Enumerations</a></li>
 <li class="toctree-l3"><a class="reference internal" href="../../../../../pcapkit/const/stp.html"><code class="xref py py-class docutils literal notranslate"><span class="pre">STP</span></code> Constant Enumerations</a></li>
 <li class="toctree-l3"><a class="reference internal" href="../../../../../pcapkit/const/tls.html"><code class="xref py py-class docutils literal notranslate"><span class="pre">SSL</span></code> Constant Enumerations</a></li>
@@ -484,12 +498,15 @@
 <li class="toctree-l3"><a class="reference internal" href="../../../../../pcapkit/vendor/dccp.html"><code class="xref py py-class docutils literal notranslate"><span class="pre">DCCP</span></code> Vendor Crawlers</a></li>
 <li class="toctree-l3"><a class="reference internal" href="../../../../../pcapkit/vendor/sctp.html"><code class="xref py py-class docutils literal notranslate"><span class="pre">SCTP</span></code> Vendor Crawlers</a></li>
 <li class="toctree-l3"><a class="reference internal" href="../../../../../pcapkit/vendor/tcp.html"><code class="xref py py-class docutils literal notranslate"><span class="pre">TCP</span></code> Vendor Crawlers</a></li>
+<li class="toctree-l3"><a class="reference internal" href="../../../../../pcapkit/vendor/dhcp.html"><code class="xref py py-class docutils literal notranslate"><span class="pre">DHCP</span></code> Vendor Crawlers</a></li>
 <li class="toctree-l3"><a class="reference internal" href="../../../../../pcapkit/vendor/dns.html"><code class="xref py py-class docutils literal notranslate"><span class="pre">DNS</span></code> Vendor Crawlers</a></li>
 <li class="toctree-l3"><a class="reference internal" href="../../../../../pcapkit/vendor/ftp.html"><code class="xref py py-class docutils literal notranslate"><span class="pre">FTP</span></code> Vendor Crawlers</a></li>
 <li class="toctree-l3"><a class="reference internal" href="../../../../../pcapkit/vendor/http.html"><code class="xref py py-class docutils literal notranslate"><span class="pre">HTTP</span></code> Vendor Crawler</a></li>
 <li class="toctree-l3"><a class="reference internal" href="../../../../../pcapkit/vendor/ngap.html"><code class="xref py py-class docutils literal notranslate"><span class="pre">NGAP</span></code> Vendor Crawlers</a></li>
 <li class="toctree-l3"><a class="reference internal" href="../../../../../pcapkit/vendor/ospf.html"><code class="xref py py-class docutils literal notranslate"><span class="pre">OSPF</span></code> Vendor Crawlers</a></li>
 <li class="toctree-l3"><a class="reference internal" href="../../../../../pcapkit/vendor/ospfv1.html"><code class="xref py py-class docutils literal notranslate"><span class="pre">OSPFv1</span></code> Vendor Crawlers</a></li>
+<li class="toctree-l3"><a class="reference internal" href="../../../../../pcapkit/vendor/pop3.html"><code class="xref py py-class docutils literal notranslate"><span class="pre">POP3</span></code> Vendor Crawlers</a></li>
+<li class="toctree-l3"><a class="reference internal" href="../../../../../pcapkit/vendor/smtp.html"><code class="xref py py-class docutils literal notranslate"><span class="pre">SMTP</span></code> Vendor Crawlers</a></li>
 <li class="toctree-l3"><a class="reference internal" href="../../../../../pcapkit/vendor/sslv2.html"><code class="xref py py-class docutils literal notranslate"><span class="pre">SSLv2</span></code> Vendor Crawlers</a></li>
 <li class="toctree-l3"><a class="reference internal" href="../../../../../pcapkit/vendor/stp.html"><code class="xref py py-class docutils literal notranslate"><span class="pre">STP</span></code> Vendor Crawlers</a></li>
 <li class="toctree-l3"><a class="reference internal" href="../../../../../pcapkit/vendor/tls.html"><code class="xref py py-class docutils literal notranslate"><span class="pre">SSL</span></code> Vendor Crawlers</a></li>
@@ -506,6 +523,7 @@
 <li class="toctree-l1"><a class="reference internal" href="../../../../../demo.html">How to …</a></li>
 <li class="toctree-l1"><a class="reference internal" href="../../../../../glossary.html">Glossary</a></li>
 <li class="toctree-l1 has-children"><a class="reference internal" href="../../../../../changelog.html">Changelog</a><input aria-label="Toggle navigation of Changelog" class="toctree-checkbox" id="toctree-checkbox-25" name="toctree-checkbox-25" role="switch" type="checkbox"/><label for="toctree-checkbox-25"><span class="icon"><svg><use href="#svg-arrow-right"></use></svg></span></label><ul>
+<li class="toctree-l2"><a class="reference internal" href="../../../../../changelog/1.10.0.html">1.10.0 – 2026-12-11</a></li>
 <li class="toctree-l2"><a class="reference internal" href="../../../../../changelog/1.9.1.html">1.9.1 – 2026-11-28</a></li>
 <li class="toctree-l2"><a class="reference internal" href="../../../../../changelog/1.9.0.html">1.9.0 – 2026-11-28</a></li>
 <li class="toctree-l2"><a class="reference internal" href="../../../../../changelog/1.8.1.html">1.8.1 – 2026-11-27</a></li>
@@ -573,6 +591,7 @@
 <li class="toctree-l2"><a class="reference internal" href="../../../../../contributing/conventions/reassembly-integration.html">Reassembly Integration</a></li>
 <li class="toctree-l2"><a class="reference internal" href="../../../../../contributing/conventions/const-vendor-pairing.html">Const-Vendor Pairing</a></li>
 <li class="toctree-l2"><a class="reference internal" href="../../../../../contributing/conventions/public-signatures.html">Public Signatures</a></li>
+<li class="toctree-l2"><a class="reference internal" href="../../../../../contributing/conventions/rfc-conformance.html">RFC Conformance</a></li>
 </ul>
 </li>
 <li class="toctree-l1"><a class="reference internal" href="../../../../../contributing/releasing.html">Release Process</a></li>
@@ -639,6 +658,8 @@
 <span class="kn">from</span><span class="w"> </span><span class="nn">pcapkit.foundation.reassembly.ip.data</span><span class="w"> </span><span class="kn">import</span> <span class="p">(</span><span class="n">_AT</span><span class="p">,</span> <span class="n">Buffer</span><span class="p">,</span> <span class="n">BufferID</span><span class="p">,</span> <span class="n">Datagram</span><span class="p">,</span> <span class="n">DatagramID</span><span class="p">,</span>
                                                    <span class="n">Deferred</span><span class="p">,</span> <span class="n">Packet</span><span class="p">)</span>
 <span class="kn">from</span><span class="w"> </span><span class="nn">pcapkit.foundation.reassembly.reassembly</span><span class="w"> </span><span class="kn">import</span> <span class="n">ReassemblyBase</span>
+<span class="kn">from</span><span class="w"> </span><span class="nn">pcapkit.utilities</span><span class="w"> </span><span class="kn">import</span> <span class="n">config</span>
+<span class="kn">from</span><span class="w"> </span><span class="nn">pcapkit.utilities.conformance</span><span class="w"> </span><span class="kn">import</span> <span class="n">anomalous</span>
 <span class="kn">from</span><span class="w"> </span><span class="nn">pcapkit.utilities.logging</span><span class="w"> </span><span class="kn">import</span> <span class="n">get_logger</span>
 
 <span class="k">if</span> <span class="n">TYPE_CHECKING</span><span class="p">:</span>
@@ -664,13 +685,14 @@
 <span class="sd">            reassembled as the tuple of its received runs, empty if none was;</span>
 <span class="sd">            otherwise as one contiguous payload, its holes zero-filled -- or,</span>
 <span class="sd">            while the total length is unknown, only the prefix up to the first</span>
-<span class="sd">            hole. Receipt is tracked in 8-octet blocks, and only the final</span>
-<span class="sd">            fragment's partial last block counts as received -- a non-final</span>
-<span class="sd">            fragment's, or a snaplen-truncated or buffer-clipped fragment's,</span>
-<span class="sd">            does not: it is left out of the runs and ends the prefix, but once</span>
-<span class="sd">            the total length is known the contiguous payload keeps its real</span>
-<span class="sd">            octets, with only the rest of the hole zero-filled. A datagram</span>
-<span class="sd">            longer than its length field can declare is never complete</span>
+<span class="sd">            hole. Receipt is tracked in 8-octet blocks, and only the partial</span>
+<span class="sd">            last block of the fragment ending the datagram counts as received --</span>
+<span class="sd">            a non-final fragment's, a final fragment's once a later one moves</span>
+<span class="sd">            the end, or a snaplen-truncated or buffer-clipped fragment's, does</span>
+<span class="sd">            not: it is left out of the runs and ends the prefix, but once the</span>
+<span class="sd">            total length is known the contiguous payload keeps its real octets,</span>
+<span class="sd">            with only the rest of the hole zero-filled. A datagram longer than</span>
+<span class="sd">            its length field can declare is never complete</span>
 <span class="sd">        store: if store reassembled datagram in memory, i.e.,</span>
 <span class="sd">            :attr:`self._dtgram &lt;pcapkit.foundation.reassembly.reassembly.Reassembly._dtgram&gt;`</span>
 <span class="sd">            (if not, datagram will be discarded after callback)</span>
@@ -702,15 +724,67 @@
 <span class="sd">       overlapping fragment instead of overwriting, and</span>
 <span class="sd">       :class:`~pcapkit.foundation.reassembly.ipv6.reassembly.IPv6` does (:issue:`2547`).</span>
 
+<span class="sd">    .. versionchanged:: 1.10.0</span>
+
+<span class="sd">       A datagram with fragment offset zero and **MF** clear is not reported</span>
+<span class="sd">       unless :attr:`__isolate_atomic__` is set, so IPv4 reassembly reports</span>
+<span class="sd">       fragmented datagrams only (:issue:`2961`). It still releases the buffer</span>
+<span class="sd">       its BUFID names, except with :data:`~pcapkit.utilities.config.MIMIC` at</span>
+<span class="sd">       ``'wireshark'`` or ``'scapy'`` (:issue:`3231`). With ``'wireshark'`` it</span>
+<span class="sd">       is ignored whatever :attr:`__isolate_atomic__` says (:issue:`3224`), and</span>
+<span class="sd">       with ``'scapy'`` it joins that buffer where :attr:`__isolate_atomic__` is</span>
+<span class="sd">       set (:issue:`3257`). Under either, a ``timeout`` left out is</span>
+<span class="sd">       :data:`math.inf`.</span>
+
+<span class="sd">       A fragment after which the datagram would end before octets received</span>
+<span class="sd">       for it abandons the datagram where :attr:`__discard_overlap__` is set,</span>
+<span class="sd">       and otherwise has those octets reported through</span>
+<span class="sd">       :func:`~pcapkit.utilities.conformance.anomalous` (:issue:`3275`). With</span>
+<span class="sd">       ``'wireshark'``, no datagram is abandoned, the first fragment with</span>
+<span class="sd">       **MF** clear fixes the total data length, and an octet several</span>
+<span class="sd">       fragments hold comes from the one with the lowest offset, the earliest</span>
+<span class="sd">       of equal ones (:issue:`3227`).</span>
+
+<span class="sd">       A fragment with **MF** clear that moves the datagram's end leaves the</span>
+<span class="sd">       partial last block of the one that ended it a hole, unless a fragment</span>
+<span class="sd">       held that block whole, so the datagram waits for the rest of that block</span>
+<span class="sd">       (:issue:`3287`).</span>
+
+<span class="sd">       With ``'wireshark'``, a fragment the capture cut short, holding fewer</span>
+<span class="sd">       octets than its header declares, stays out of reassembly</span>
+<span class="sd">       (:issue:`3288`), and so does one that carries no data (:issue:`3356`).</span>
+
+<span class="sd">       A fragment whose Total Length is not 0 but less than its header length</span>
+<span class="sd">       declares no data, so it stays out of reassembly, reported through</span>
+<span class="sd">       :func:`~pcapkit.utilities.conformance.anomalous`, rather than set the</span>
+<span class="sd">       total data length. With ``'scapy'``, it is lined up by that length and</span>
+<span class="sd">       holds every octet after its header (:issue:`3353`).</span>
+
+<span class="sd">       With ``'scapy'``, where :attr:`__discard_overlap__` is unset, as for</span>
+<span class="sd">       IPv4, a datagram completes only at a fragment with **MF** clear, and is</span>
+<span class="sd">       abandoned there unless its fragments, in order of offset, each start</span>
+<span class="sd">       where the lengths declared before them end; it then holds the octets</span>
+<span class="sd">       each fragment holds, joined, those past that fragment included. Where</span>
+<span class="sd">       it is set, as for IPv6, a datagram ends at the furthest octet received</span>
+<span class="sd">       once a fragment with **M** clear has come (:issue:`3306`).</span>
+
 <span class="sd">    """</span>
     <span class="k">if</span> <span class="n">TYPE_CHECKING</span><span class="p">:</span>
         <span class="n">protocol</span><span class="p">:</span> <span class="s1">'Type[IP_Protocol]'</span>
 
     <span class="c1">#: bool: Whether a datagram with fragment offset zero and **MF** clear is</span>
-    <span class="c1">#: reassembled apart from the buffer its BUFID names, rather than flushing</span>
-    <span class="c1">#: that buffer first. IPv4 flushes it (:rfc:`791#section-3.2`); IPv6</span>
-    <span class="c1">#: overrides this, since :rfc:`6946#section-4` keeps an atomic fragment's</span>
-    <span class="c1">#: buffer intact (:issue:`2270`).</span>
+    <span class="c1">#: reassembled in isolation from the buffer its BUFID names. If not, it is a</span>
+    <span class="c1">#: whole IPv4 datagram, which is not reported (:issue:`2961`) but releases</span>
+    <span class="c1">#: that buffer, reported incomplete, as :rfc:`791#section-3.2` has it. The</span>
+    <span class="c1">#: adapters hand one over only with **DF** clear, since</span>
+    <span class="c1">#: :rfc:`6864#section-4.1` has an atomic datagram's ID ignored. With</span>
+    <span class="c1">#: :data:`~pcapkit.utilities.config.MIMIC` at ``'wireshark'`` or ``'scapy'``</span>
+    <span class="c1">#: it releases nothing, as Wireshark's ``dissect_ip_v4``</span>
+    <span class="c1">#: (:file:`epan/dissectors/packet-ip.c`) and Scapy's ``_defrag_ip_pkt``</span>
+    <span class="c1">#: (:file:`scapy/layers/inet.py`) defragment only under **MF** or a non-zero</span>
+    <span class="c1">#: offset (:issue:`3231`). IPv6 overrides this, since :rfc:`6946#section-4`</span>
+    <span class="c1">#: processes an atomic fragment in isolation and keeps its buffer intact</span>
+    <span class="c1">#: (:issue:`2270`).</span>
     <span class="n">__isolate_atomic__</span><span class="p">:</span> <span class="s1">'bool'</span> <span class="o">=</span> <span class="kc">False</span>
 
     <span class="c1">#: bool: Whether a fragment overlapping another of its datagram abandons</span>
@@ -718,7 +792,22 @@
     <span class="c1">#: :attr:`Completion.OVERLAP &lt;pcapkit.foundation.reassembly.data.Completion.OVERLAP&gt;`,</span>
     <span class="c1">#: rather than overwriting the octets it overlaps. IPv4 overwrites them</span>
     <span class="c1">#: (:rfc:`791#section-3.2`); IPv6 overrides this, since</span>
-    <span class="c1">#: :rfc:`8200#section-4.5` discards the datagram (:issue:`2547`).</span>
+    <span class="c1">#: :rfc:`8200#section-4.5` discards the datagram (:issue:`2547`). So does a</span>
+    <span class="c1">#: fragment after which the datagram would end before octets received for</span>
+    <span class="c1">#: it, which otherwise only has them reported (:issue:`3275`). With</span>
+    <span class="c1">#: :data:`~pcapkit.utilities.config.MIMIC` at ``'wireshark'``, neither</span>
+    <span class="c1">#: abandons, as Wireshark's ``fragment_add_work``</span>
+    <span class="c1">#: (:file:`epan/reassemble.c`) abandons no datagram (:issue:`3227`).</span>
+    <span class="c1">#:</span>
+    <span class="c1">#: With ``'scapy'``, unset follows Scapy's ``_defrag_ip_pkt``</span>
+    <span class="c1">#: (:file:`scapy/layers/inet.py`): at a fragment with **MF** clear, a gap</span>
+    <span class="c1">#: or an overlap among the datagram's fragments abandons it as</span>
+    <span class="c1">#: :attr:`Completion.OVERLAP &lt;pcapkit.foundation.reassembly.data.Completion.OVERLAP&gt;`,</span>
+    <span class="c1">#: as ``_defrag_iter_and_check_offsets`` raises ``BadFragments`` there. Set,</span>
+    <span class="c1">#: an overlap still abandons, since ``defragment6``</span>
+    <span class="c1">#: (:file:`scapy/layers/inet6.py`) concatenates it after a warning, a flag</span>
+    <span class="c1">#: :issue:`3316` reads as unset; and a datagram ends at the furthest octet</span>
+    <span class="c1">#: received, as ``defragment6`` never reads **M** (:issue:`3306`).</span>
     <span class="c1">#:</span>
     <span class="c1">#: .. versionadded:: 1.6.0</span>
     <span class="n">__discard_overlap__</span><span class="p">:</span> <span class="s1">'bool'</span> <span class="o">=</span> <span class="kc">False</span>
@@ -763,42 +852,71 @@
         <span class="c1"># belong to.</span>
         <span class="bp">self</span><span class="o">.</span><span class="n">expire</span><span class="p">(</span><span class="n">TS</span><span class="p">)</span>
 
-        <span class="c1"># a datagram with fragment offset zero and MF clear is reported even</span>
-        <span class="c1"># when its BUFID is already buffered, rather than dropped: isolated</span>
-        <span class="c1"># from that buffer (IPv6 atomic fragments) or after flushing it first</span>
-        <span class="c1"># (IPv4) (#2270)</span>
-        <span class="n">isolated</span> <span class="o">=</span> <span class="kc">False</span>
-        <span class="k">if</span> <span class="ow">not</span> <span class="n">FO</span> <span class="ow">and</span> <span class="ow">not</span> <span class="n">MF</span><span class="p">:</span>
-            <span class="k">if</span> <span class="bp">self</span><span class="o">.</span><span class="n">__isolate_atomic__</span><span class="p">:</span>
-                <span class="c1"># an IPv6 atomic fragment "MUST" be processed in isolation, and</span>
-                <span class="c1"># fragments queued under its BUFID "MUST NOT" be discarded</span>
-                <span class="c1"># (:rfc:`6946#section-4`), so the buffer is left alone</span>
-                <span class="n">isolated</span> <span class="o">=</span> <span class="kc">True</span>
-            <span class="k">elif</span> <span class="n">BUFID</span> <span class="ow">in</span> <span class="bp">self</span><span class="o">.</span><span class="n">_buffer</span><span class="p">:</span>
-                <span class="c1"># :rfc:`791#section-3.2` flushes the buffer and then submits</span>
-                <span class="c1"># this datagram, so the flushed one is reported incomplete and</span>
-                <span class="c1"># this one goes on to a fresh buffer below</span>
+        <span class="c1"># A whole IPv4 datagram, fragment offset zero and MF clear, releases the</span>
+        <span class="c1"># buffer its BUFID names (RFC 791, section 3.2) and enters none (#2961).</span>
+        <span class="c1"># Wireshark and Scapy defragment only under MF or a non-zero offset, so</span>
+        <span class="c1"># under their PCAPKIT_MIMIC it releases nothing (#3231).</span>
+        <span class="n">isolated</span> <span class="o">=</span> <span class="ow">not</span> <span class="n">FO</span> <span class="ow">and</span> <span class="ow">not</span> <span class="n">MF</span>
+        <span class="k">if</span> <span class="n">isolated</span> <span class="ow">and</span> <span class="ow">not</span> <span class="bp">self</span><span class="o">.</span><span class="n">__isolate_atomic__</span><span class="p">:</span>
+            <span class="k">if</span> <span class="n">BUFID</span> <span class="ow">in</span> <span class="bp">self</span><span class="o">.</span><span class="n">_buffer</span> <span class="ow">and</span> <span class="n">config</span><span class="o">.</span><span class="n">MIMIC</span> <span class="ow">not</span> <span class="ow">in</span> <span class="p">(</span><span class="s1">'wireshark'</span><span class="p">,</span> <span class="s1">'scapy'</span><span class="p">):</span>
+                <span class="n">logger</span><span class="o">.</span><span class="n">debug</span><span class="p">(</span><span class="s1">'</span><span class="si">%s</span><span class="s1">: releasing buffer </span><span class="si">%s</span><span class="s1"> on frame </span><span class="si">%d</span><span class="s1">, a whole datagram'</span><span class="p">,</span>
+                             <span class="bp">self</span><span class="o">.</span><span class="n">name</span><span class="p">,</span> <span class="n">BUFID</span><span class="p">,</span> <span class="n">info</span><span class="o">.</span><span class="n">num</span><span class="p">)</span>
                 <span class="bp">self</span><span class="o">.</span><span class="n">_release</span><span class="p">(</span><span class="bp">self</span><span class="o">.</span><span class="n">_buffer</span><span class="o">.</span><span class="n">pop</span><span class="p">(</span><span class="n">BUFID</span><span class="p">),</span> <span class="n">bufid</span><span class="o">=</span><span class="n">BUFID</span><span class="p">)</span>
+            <span class="k">return</span>
+        <span class="c1"># An IPv6 atomic fragment "MUST" be processed in isolation, and fragments</span>
+        <span class="c1"># queued under its BUFID "MUST NOT" be discarded (RFC 6946, section 4), so</span>
+        <span class="c1"># it is reassembled apart from that buffer (#2270), but</span>
+        <span class="c1"># PCAPKIT_MIMIC=wireshark ignores it as a whole IPv4 datagram (#3224), and</span>
+        <span class="c1"># PCAPKIT_MIMIC=scapy has it join that buffer, as Scapy's ``defragment6``</span>
+        <span class="c1"># groups fragments by Identification and never reads M (#3257).</span>
+        <span class="k">if</span> <span class="n">isolated</span> <span class="ow">and</span> <span class="n">config</span><span class="o">.</span><span class="n">MIMIC</span> <span class="o">==</span> <span class="s1">'wireshark'</span><span class="p">:</span>
+            <span class="k">return</span>
+        <span class="c1"># ``dissect_ip_v4`` and ``ipv6_reassemble_do`` reassemble a fragment only if</span>
+        <span class="c1"># the capture holds every octet its header declares, so PCAPKIT_MIMIC=wireshark</span>
+        <span class="c1"># leaves one the capture cut short out of reassembly (#3288).</span>
+        <span class="k">if</span> <span class="n">config</span><span class="o">.</span><span class="n">MIMIC</span> <span class="o">==</span> <span class="s1">'wireshark'</span> <span class="ow">and</span> <span class="bp">self</span><span class="o">.</span><span class="n">_cut_short</span><span class="p">(</span><span class="n">info</span><span class="p">):</span>
+            <span class="n">logger</span><span class="o">.</span><span class="n">debug</span><span class="p">(</span><span class="s1">'</span><span class="si">%s</span><span class="s1">: leaving frame </span><span class="si">%d</span><span class="s1"> out, a fragment of buffer </span><span class="si">%s</span><span class="s1"> the capture cut short'</span><span class="p">,</span>
+                         <span class="bp">self</span><span class="o">.</span><span class="n">name</span><span class="p">,</span> <span class="n">info</span><span class="o">.</span><span class="n">num</span><span class="p">,</span> <span class="n">BUFID</span><span class="p">)</span>
+            <span class="k">return</span>
+        <span class="c1"># ``dissect_ip_v4`` reassembles an IPv4 fragment only if ``ip_len &gt; hlen``, and</span>
+        <span class="c1"># ``dissect_fraghdr`` an IPv6 one only if ``frag_plen &gt; 0``, so PCAPKIT_MIMIC=wireshark</span>
+        <span class="c1"># leaves one that carries no data out too, rather than let an empty tail end its</span>
+        <span class="c1"># datagram (#3356).</span>
+        <span class="k">if</span> <span class="n">config</span><span class="o">.</span><span class="n">MIMIC</span> <span class="o">==</span> <span class="s1">'wireshark'</span> <span class="ow">and</span> <span class="bp">self</span><span class="o">.</span><span class="n">_carries_no_data</span><span class="p">(</span><span class="n">info</span><span class="p">):</span>
+            <span class="n">logger</span><span class="o">.</span><span class="n">debug</span><span class="p">(</span><span class="s1">'</span><span class="si">%s</span><span class="s1">: leaving frame </span><span class="si">%d</span><span class="s1"> out, a fragment of buffer </span><span class="si">%s</span><span class="s1"> that carries no data'</span><span class="p">,</span>
+                         <span class="bp">self</span><span class="o">.</span><span class="n">name</span><span class="p">,</span> <span class="n">info</span><span class="o">.</span><span class="n">num</span><span class="p">,</span> <span class="n">BUFID</span><span class="p">)</span>
+            <span class="k">return</span>
+        <span class="c1"># A Total Length counts the header and the data (RFC 791, section 3.1), so one</span>
+        <span class="c1"># below the header's declares no data, and its fragment stays out rather than</span>
+        <span class="c1"># set the datagram's end before its own offset (#3353). ``dissect_ip_v4`` flags</span>
+        <span class="c1"># it "Bogus IP length" and returns before ``fragment_add_check``; Scapy's</span>
+        <span class="c1"># ``_defrag_ip_pkt`` lines it up by that length.</span>
+        <span class="n">below</span> <span class="o">=</span> <span class="bp">self</span><span class="o">.</span><span class="n">_below_header</span><span class="p">(</span><span class="n">info</span><span class="p">)</span>
+        <span class="k">if</span> <span class="n">below</span> <span class="ow">and</span> <span class="n">config</span><span class="o">.</span><span class="n">MIMIC</span> <span class="o">!=</span> <span class="s1">'scapy'</span><span class="p">:</span>
+            <span class="n">anomalous</span><span class="p">(</span><span class="sa">f</span><span class="s1">'</span><span class="si">{</span><span class="bp">self</span><span class="o">.</span><span class="n">name</span><span class="si">}</span><span class="s1">: datagram </span><span class="si">{</span><span class="n">BUFID</span><span class="p">[</span><span class="mi">2</span><span class="p">]</span><span class="si">}</span><span class="s1"> from </span><span class="si">{</span><span class="n">BUFID</span><span class="p">[</span><span class="mi">0</span><span class="p">]</span><span class="si">}</span><span class="s1"> to </span><span class="si">{</span><span class="n">BUFID</span><span class="p">[</span><span class="mi">1</span><span class="p">]</span><span class="si">}</span><span class="s1"> leaves out a fragment '</span>
+                      <span class="sa">f</span><span class="s1">'whose Total Length </span><span class="si">{</span><span class="n">TL</span><span class="si">}</span><span class="s1"> is below its header length </span><span class="si">{</span><span class="n">IHL</span><span class="si">}</span><span class="s1"> (frame </span><span class="si">{</span><span class="n">info</span><span class="o">.</span><span class="n">num</span><span class="si">}</span><span class="s1">)'</span><span class="p">)</span>
+            <span class="k">return</span>
+        <span class="n">joined</span> <span class="o">=</span> <span class="n">isolated</span> <span class="ow">and</span> <span class="n">config</span><span class="o">.</span><span class="n">MIMIC</span> <span class="o">==</span> <span class="s1">'scapy'</span>
+        <span class="n">isolated</span> <span class="o">=</span> <span class="n">isolated</span> <span class="ow">and</span> <span class="ow">not</span> <span class="n">joined</span>
 
         <span class="c1"># the header of the fragment at offset zero is the reassembled datagram's</span>
         <span class="n">header</span> <span class="o">=</span> <span class="sa">b</span><span class="s1">''</span> <span class="k">if</span> <span class="n">FO</span> <span class="k">else</span> <span class="bp">self</span><span class="o">.</span><span class="n">_rectify_header</span><span class="p">(</span><span class="n">info</span><span class="o">.</span><span class="n">header</span><span class="p">,</span> <span class="n">BUFID</span><span class="p">[</span><span class="mi">3</span><span class="p">])</span>
 
-        <span class="c1"># initialise buffer with BUFID; ``RCVBT`` holds one entry per 8-octet</span>
-        <span class="c1"># block of the data buffer, its partial last block included -- 8191</span>
-        <span class="c1"># would cover octets 0 to 65527 only, so a fragment reaching octet 65528,</span>
-        <span class="c1"># e.g. at the largest Fragment Offset, would index past it (#1565)</span>
+        <span class="c1"># initialise buffer with BUFID; the data buffer and ``RCVBT`` start</span>
+        <span class="c1"># empty and grow with the fragments the buffer holds (#2957)</span>
         <span class="n">buf</span><span class="p">:</span> <span class="s1">'Buffer[_AT]'</span>
         <span class="n">fresh</span> <span class="o">=</span> <span class="n">isolated</span> <span class="ow">or</span> <span class="n">BUFID</span> <span class="ow">not</span> <span class="ow">in</span> <span class="bp">self</span><span class="o">.</span><span class="n">_buffer</span>
         <span class="k">if</span> <span class="n">fresh</span><span class="p">:</span>
             <span class="n">buf</span> <span class="o">=</span> <span class="n">Buffer</span><span class="p">(</span>
-                <span class="n">TDL</span><span class="o">=-</span><span class="mi">1</span><span class="p">,</span>                              <span class="c1"># Total Data Length</span>
-                <span class="n">RCVBT</span><span class="o">=</span><span class="nb">bytearray</span><span class="p">(</span><span class="mi">8192</span><span class="p">),</span>              <span class="c1"># Fragment Received Bit Table</span>
-                <span class="n">index</span><span class="o">=</span><span class="p">[],</span>                           <span class="c1"># index record</span>
-                <span class="n">header</span><span class="o">=</span><span class="n">header</span><span class="p">,</span>                      <span class="c1"># header buffer</span>
-                <span class="n">datagram</span><span class="o">=</span><span class="nb">bytearray</span><span class="p">(</span><span class="n">IP_MAX_LENGTH</span><span class="p">),</span>  <span class="c1"># data buffer</span>
-                <span class="n">timestamp</span><span class="o">=</span><span class="n">TS</span><span class="p">,</span>                       <span class="c1"># first-arriving fragment's clock reading</span>
-                <span class="n">conflict</span><span class="o">=</span><span class="p">[],</span>                        <span class="c1"># conflicting octet ranges</span>
-                <span class="n">extent</span><span class="o">=</span><span class="p">[],</span>                          <span class="c1"># merged fragments' extents</span>
+                <span class="n">TDL</span><span class="o">=-</span><span class="mi">1</span><span class="p">,</span>                   <span class="c1"># Total Data Length</span>
+                <span class="n">RCVBT</span><span class="o">=</span><span class="nb">bytearray</span><span class="p">(),</span>        <span class="c1"># Fragment Received Bit Table</span>
+                <span class="n">index</span><span class="o">=</span><span class="p">[],</span>                 <span class="c1"># index record</span>
+                <span class="n">header</span><span class="o">=</span><span class="n">header</span><span class="p">,</span>            <span class="c1"># header buffer</span>
+                <span class="n">datagram</span><span class="o">=</span><span class="nb">bytearray</span><span class="p">(),</span>     <span class="c1"># data buffer</span>
+                <span class="n">timestamp</span><span class="o">=</span><span class="n">TS</span><span class="p">,</span>             <span class="c1"># first-arriving fragment's clock reading</span>
+                <span class="n">conflict</span><span class="o">=</span><span class="p">[],</span>              <span class="c1"># conflicting octet ranges</span>
+                <span class="n">extent</span><span class="o">=</span><span class="p">[],</span>                <span class="c1"># merged fragments' extents</span>
+                <span class="n">fragment</span><span class="o">=</span><span class="p">[],</span>              <span class="c1"># merged fragments, under PCAPKIT_MIMIC=scapy</span>
             <span class="p">)</span>
             <span class="k">if</span> <span class="ow">not</span> <span class="n">isolated</span><span class="p">:</span>
                 <span class="bp">self</span><span class="o">.</span><span class="n">_buffer</span><span class="p">[</span><span class="n">BUFID</span><span class="p">]</span> <span class="o">=</span> <span class="n">buf</span>
@@ -811,29 +929,28 @@
         <span class="c1"># The fragment's data length is what its header declares, but only the</span>
         <span class="c1"># octets the capture actually holds can be written: a snaplen-truncated</span>
         <span class="c1"># fragment carries fewer, and anything past the declared length is not</span>
-        <span class="c1"># fragment data. The data buffer is preallocated, so the write is also</span>
-        <span class="c1"># clipped to it.</span>
+        <span class="c1"># fragment data. The write is also clipped to the data buffer's largest</span>
+        <span class="c1"># length, ``IP_MAX_LENGTH`` unless grown past it below.</span>
         <span class="c1">#</span>
         <span class="c1"># A Total Length of 0 declares nothing. It is what TCP segmentation</span>
         <span class="c1"># offload leaves in a capture taken on the sending host, and the</span>
         <span class="c1"># datagram then runs to the end of the captured frame (#1547).</span>
         <span class="c1"># Wireshark ("presumed TSO") substitutes that length for the field</span>
         <span class="c1"># before it reassembles anything, and so does this, whatever **MF** and</span>
-        <span class="c1"># the offset say: an unfragmented one is then whole rather than ``-IHL``</span>
-        <span class="c1"># octets long (#1555). Linux's BIG TCP zeroes the field</span>
-        <span class="c1"># precisely because the datagram, header included, outgrows the 65535</span>
-        <span class="c1"># octets it can declare -- and such a datagram never completes in a</span>
-        <span class="c1"># buffer of that length (:meth:`_is_complete`). So the buffer grows past</span>
-        <span class="c1"># it, to hold the datagram rather than clip it, ``RCVBT`` in step with</span>
-        <span class="c1"># it; it grows by an octet even when the data alone would fit, since its</span>
-        <span class="c1"># growing is what lifts the bound.</span>
+        <span class="c1"># the offset say, rather than taking ``-IHL`` octets (#1555). Linux's</span>
+        <span class="c1"># BIG TCP zeroes the field precisely because the datagram, header</span>
+        <span class="c1"># included, outgrows the 65535 octets it can declare -- and such a</span>
+        <span class="c1"># datagram never completes in a buffer of that length</span>
+        <span class="c1"># (:meth:`_is_complete`). So the buffer grows past it, to hold the</span>
+        <span class="c1"># datagram rather than clip it, ``RCVBT`` in step with it; it grows by an</span>
+        <span class="c1"># octet even when the data alone would fit, since its growing is what</span>
+        <span class="c1"># lifts the bound.</span>
         <span class="c1">#</span>
         <span class="c1"># With nothing declared, a snaplen cut cannot be seen in the length. A</span>
         <span class="c1"># non-final fragment's cut still shows, as a partial last block, which</span>
-        <span class="c1"># is left unmarked below. Any other cut -- an unfragmented frame's, or</span>
-        <span class="c1"># a final fragment's -- cannot be told from a whole one, since the</span>
-        <span class="c1"># frame's original length is not part of the input, and the datagram</span>
-        <span class="c1"># comes out ``COMPLETE`` but short.</span>
+        <span class="c1"># is left unmarked below. A final fragment's cut cannot be told from a</span>
+        <span class="c1"># whole one, since the frame's original length is not part of the</span>
+        <span class="c1"># input, and the datagram comes out ``COMPLETE`` but short.</span>
         <span class="k">if</span> <span class="n">TL</span> <span class="o">==</span> <span class="mi">0</span><span class="p">:</span>
             <span class="n">length</span> <span class="o">=</span> <span class="nb">len</span><span class="p">(</span><span class="n">info</span><span class="o">.</span><span class="n">payload</span><span class="p">)</span>
             <span class="n">extent</span> <span class="o">=</span> <span class="n">FO</span> <span class="o">+</span> <span class="n">length</span>
@@ -843,12 +960,20 @@
                 <span class="n">buf</span><span class="o">.</span><span class="n">RCVBT</span><span class="o">.</span><span class="n">extend</span><span class="p">(</span><span class="nb">bytes</span><span class="p">((</span><span class="n">size</span> <span class="o">+</span> <span class="mi">7</span><span class="p">)</span> <span class="o">//</span> <span class="mi">8</span> <span class="o">-</span> <span class="nb">len</span><span class="p">(</span><span class="n">buf</span><span class="o">.</span><span class="n">RCVBT</span><span class="p">)))</span>
         <span class="k">else</span><span class="p">:</span>
             <span class="n">length</span> <span class="o">=</span> <span class="n">TL</span> <span class="o">-</span> <span class="n">IHL</span>
-        <span class="n">held</span> <span class="o">=</span> <span class="nb">max</span><span class="p">(</span><span class="nb">min</span><span class="p">(</span><span class="nb">len</span><span class="p">(</span><span class="n">info</span><span class="o">.</span><span class="n">payload</span><span class="p">),</span> <span class="n">length</span><span class="p">,</span> <span class="nb">len</span><span class="p">(</span><span class="n">buf</span><span class="o">.</span><span class="n">datagram</span><span class="p">)</span> <span class="o">-</span> <span class="n">FO</span><span class="p">),</span> <span class="mi">0</span><span class="p">)</span>
+        <span class="n">limit</span> <span class="o">=</span> <span class="nb">max</span><span class="p">(</span><span class="nb">len</span><span class="p">(</span><span class="n">buf</span><span class="o">.</span><span class="n">datagram</span><span class="p">),</span> <span class="n">IP_MAX_LENGTH</span><span class="p">)</span>
+        <span class="n">held</span> <span class="o">=</span> <span class="nb">max</span><span class="p">(</span><span class="nb">min</span><span class="p">(</span><span class="nb">len</span><span class="p">(</span><span class="n">info</span><span class="o">.</span><span class="n">payload</span><span class="p">),</span> <span class="n">length</span><span class="p">,</span> <span class="n">limit</span> <span class="o">-</span> <span class="n">FO</span><span class="p">),</span> <span class="mi">0</span><span class="p">)</span>
         <span class="n">payload</span> <span class="o">=</span> <span class="n">info</span><span class="o">.</span><span class="n">payload</span><span class="p">[:</span><span class="n">held</span><span class="p">]</span>
 
         <span class="c1"># put data into data buffer</span>
         <span class="n">start</span> <span class="o">=</span> <span class="n">FO</span>
         <span class="n">stop</span> <span class="o">=</span> <span class="n">FO</span> <span class="o">+</span> <span class="n">held</span>
+
+        <span class="c1"># Grow the data buffer to hold this fragment, and ``RCVBT`` to one entry</span>
+        <span class="c1"># per 8-octet block of it, its partial last block included (#1565).</span>
+        <span class="c1"># Whatever either has not grown to is a hole.</span>
+        <span class="k">if</span> <span class="n">held</span><span class="p">:</span>
+            <span class="n">buf</span><span class="o">.</span><span class="n">datagram</span><span class="o">.</span><span class="n">extend</span><span class="p">(</span><span class="nb">bytes</span><span class="p">(</span><span class="nb">max</span><span class="p">(</span><span class="n">stop</span> <span class="o">-</span> <span class="nb">len</span><span class="p">(</span><span class="n">buf</span><span class="o">.</span><span class="n">datagram</span><span class="p">),</span> <span class="mi">0</span><span class="p">)))</span>
+            <span class="n">buf</span><span class="o">.</span><span class="n">RCVBT</span><span class="o">.</span><span class="n">extend</span><span class="p">(</span><span class="nb">bytes</span><span class="p">(</span><span class="nb">max</span><span class="p">((</span><span class="n">stop</span> <span class="o">+</span> <span class="mi">7</span><span class="p">)</span> <span class="o">//</span> <span class="mi">8</span> <span class="o">-</span> <span class="nb">len</span><span class="p">(</span><span class="n">buf</span><span class="o">.</span><span class="n">RCVBT</span><span class="p">),</span> <span class="mi">0</span><span class="p">)))</span>
 
         <span class="c1"># Find where this fragment disagrees with what the buffer already</span>
         <span class="c1"># holds *before* writing it -- ``buf.RCVBT`` and ``buf.TDL`` still</span>
@@ -858,13 +983,33 @@
         <span class="k">if</span> <span class="n">conflicts</span><span class="p">:</span>
             <span class="n">buf</span><span class="o">.</span><span class="n">conflict</span><span class="o">.</span><span class="n">extend</span><span class="p">(</span><span class="n">conflicts</span><span class="p">)</span>
 
+        <span class="c1"># The total data length once this fragment is merged. Each fragment with</span>
+        <span class="c1"># MF clear sets it (RFC 791, section 3.2), but PCAPKIT_MIMIC=wireshark</span>
+        <span class="c1"># keeps the first one's, as ``fragment_add_work`` sets ``datalen`` once</span>
+        <span class="c1"># and flags a later tail ``FD_MULTIPLETAILS`` (#3227).</span>
+        <span class="n">wireshark</span> <span class="o">=</span> <span class="n">config</span><span class="o">.</span><span class="n">MIMIC</span> <span class="o">==</span> <span class="s1">'wireshark'</span>
+        <span class="n">scapy</span> <span class="o">=</span> <span class="n">config</span><span class="o">.</span><span class="n">MIMIC</span> <span class="o">==</span> <span class="s1">'scapy'</span>
+        <span class="n">tdl</span> <span class="o">=</span> <span class="n">buf</span><span class="o">.</span><span class="n">TDL</span>
+        <span class="k">if</span> <span class="ow">not</span> <span class="n">MF</span> <span class="ow">and</span> <span class="p">(</span><span class="n">tdl</span> <span class="o">&lt;</span> <span class="mi">0</span> <span class="ow">or</span> <span class="ow">not</span> <span class="n">wireshark</span><span class="p">):</span>
+            <span class="n">tdl</span> <span class="o">=</span> <span class="n">FO</span> <span class="o">+</span> <span class="n">length</span>
+        <span class="c1"># ``defragment6`` never reads M, joining every fragment it is given, so</span>
+        <span class="c1"># under PCAPKIT_MIMIC=scapy an IPv6 datagram ends at the furthest octet</span>
+        <span class="c1"># received once one with M clear has come, and none ends before octets</span>
+        <span class="c1"># received for it (#3306). A hole it pads with ``X`` after a warning,</span>
+        <span class="c1"># which is as unset (#3316): the datagram waits for it.</span>
+        <span class="k">if</span> <span class="n">scapy</span> <span class="ow">and</span> <span class="bp">self</span><span class="o">.</span><span class="n">__discard_overlap__</span> <span class="ow">and</span> <span class="n">tdl</span> <span class="o">&gt;=</span> <span class="mi">0</span><span class="p">:</span>
+            <span class="n">tdl</span> <span class="o">=</span> <span class="nb">max</span><span class="p">(</span><span class="n">tdl</span><span class="p">,</span> <span class="n">buf</span><span class="o">.</span><span class="n">TDL</span><span class="p">,</span> <span class="n">FO</span> <span class="o">+</span> <span class="nb">max</span><span class="p">(</span><span class="n">length</span><span class="p">,</span> <span class="mi">0</span><span class="p">),</span> <span class="n">buf</span><span class="o">.</span><span class="n">extent</span><span class="p">[</span><span class="o">-</span><span class="mi">1</span><span class="p">][</span><span class="mi">1</span><span class="p">]</span> <span class="k">if</span> <span class="n">buf</span><span class="o">.</span><span class="n">extent</span> <span class="k">else</span> <span class="mi">0</span><span class="p">)</span>
+        <span class="c1"># the octets ``_defrag_ip_pkt`` joins, once a fragment with MF clear lines them up</span>
+        <span class="n">chained</span> <span class="o">=</span> <span class="kc">None</span>  <span class="c1"># type: Optional[bytes]</span>
+
         <span class="c1"># :rfc:`8200#section-4.5` abandons a datagram, and discards every</span>
         <span class="c1"># fragment received for it, once one fragment overlaps another; it lets</span>
         <span class="c1"># an implementation drop an exact duplicate instead, which this does.</span>
         <span class="c1"># The span is the length the fragment declares, not the octets it</span>
         <span class="c1"># holds. A fresh buffer has no extent to overlap, so the ``pop`` below</span>
-        <span class="c1"># never reaches an isolated one.</span>
-        <span class="k">if</span> <span class="bp">self</span><span class="o">.</span><span class="n">__discard_overlap__</span><span class="p">:</span>
+        <span class="c1"># never reaches an isolated one. ``fragment_add_work`` abandons none.</span>
+        <span class="c1"># ``defragment6`` warns of an overlap, so PCAPKIT_MIMIC=scapy keeps this.</span>
+        <span class="k">if</span> <span class="bp">self</span><span class="o">.</span><span class="n">__discard_overlap__</span> <span class="ow">and</span> <span class="ow">not</span> <span class="n">wireshark</span><span class="p">:</span>
             <span class="n">span</span> <span class="o">=</span> <span class="p">(</span><span class="n">FO</span><span class="p">,</span> <span class="n">FO</span> <span class="o">+</span> <span class="nb">max</span><span class="p">(</span><span class="n">length</span><span class="p">,</span> <span class="mi">0</span><span class="p">),</span> <span class="n">MF</span><span class="p">)</span>
             <span class="n">other</span> <span class="o">=</span> <span class="bp">self</span><span class="o">.</span><span class="n">_find_overlap</span><span class="p">(</span><span class="n">buf</span><span class="o">.</span><span class="n">extent</span><span class="p">,</span> <span class="n">span</span><span class="p">[</span><span class="mi">0</span><span class="p">],</span> <span class="n">span</span><span class="p">[</span><span class="mi">1</span><span class="p">])</span>
             <span class="k">if</span> <span class="n">other</span> <span class="ow">is</span> <span class="ow">not</span> <span class="kc">None</span><span class="p">:</span>
@@ -874,29 +1019,90 @@
                              <span class="s1">'octets </span><span class="si">%d</span><span class="s1">-</span><span class="si">%d</span><span class="s1">'</span><span class="p">,</span> <span class="bp">self</span><span class="o">.</span><span class="n">name</span><span class="p">,</span> <span class="n">BUFID</span><span class="p">,</span> <span class="n">info</span><span class="o">.</span><span class="n">num</span><span class="p">,</span> <span class="n">other</span><span class="p">[</span><span class="mi">0</span><span class="p">],</span> <span class="n">other</span><span class="p">[</span><span class="mi">1</span><span class="p">]</span> <span class="o">-</span> <span class="mi">1</span><span class="p">)</span>
                 <span class="bp">self</span><span class="o">.</span><span class="n">_release</span><span class="p">(</span><span class="bp">self</span><span class="o">.</span><span class="n">_buffer</span><span class="o">.</span><span class="n">pop</span><span class="p">(</span><span class="n">BUFID</span><span class="p">),</span> <span class="n">bufid</span><span class="o">=</span><span class="n">BUFID</span><span class="p">,</span> <span class="n">overlap</span><span class="o">=</span><span class="kc">True</span><span class="p">)</span>
                 <span class="k">return</span>
+            <span class="c1"># A fragment that would end the datagram before octets received for</span>
+            <span class="c1"># it does not fit either, so it abandons the datagram too, rather</span>
+            <span class="c1"># than complete it without them (#3275), unless PCAPKIT_MIMIC=scapy</span>
+            <span class="c1"># has kept its end at the furthest octet received above.</span>
+            <span class="n">dropped</span> <span class="o">=</span> <span class="bp">self</span><span class="o">.</span><span class="n">_find_dropped</span><span class="p">(</span><span class="n">buf</span><span class="o">.</span><span class="n">extent</span><span class="p">,</span> <span class="n">span</span><span class="p">,</span> <span class="n">tdl</span><span class="p">,</span> <span class="n">moved</span><span class="o">=</span><span class="n">tdl</span> <span class="o">!=</span> <span class="n">buf</span><span class="o">.</span><span class="n">TDL</span><span class="p">)</span>
+            <span class="k">if</span> <span class="n">dropped</span> <span class="ow">is</span> <span class="ow">not</span> <span class="kc">None</span><span class="p">:</span>
+                <span class="n">logger</span><span class="o">.</span><span class="n">debug</span><span class="p">(</span><span class="s1">'</span><span class="si">%s</span><span class="s1">: abandoning buffer </span><span class="si">%s</span><span class="s1"> on frame </span><span class="si">%d</span><span class="s1">, which ends it at octet </span><span class="si">%d</span><span class="s1">, '</span>
+                             <span class="s1">'before octets </span><span class="si">%d</span><span class="s1">-</span><span class="si">%d</span><span class="s1">'</span><span class="p">,</span> <span class="bp">self</span><span class="o">.</span><span class="n">name</span><span class="p">,</span> <span class="n">BUFID</span><span class="p">,</span> <span class="n">info</span><span class="o">.</span><span class="n">num</span><span class="p">,</span> <span class="n">tdl</span><span class="p">,</span> <span class="o">*</span><span class="n">dropped</span><span class="p">)</span>
+                <span class="bp">self</span><span class="o">.</span><span class="n">_release</span><span class="p">(</span><span class="bp">self</span><span class="o">.</span><span class="n">_buffer</span><span class="o">.</span><span class="n">pop</span><span class="p">(</span><span class="n">BUFID</span><span class="p">),</span> <span class="n">bufid</span><span class="o">=</span><span class="n">BUFID</span><span class="p">,</span> <span class="n">overlap</span><span class="o">=</span><span class="kc">True</span><span class="p">)</span>
+                <span class="k">return</span>
             <span class="k">if</span> <span class="n">span</span><span class="p">[</span><span class="mi">1</span><span class="p">]</span> <span class="o">&gt;</span> <span class="n">span</span><span class="p">[</span><span class="mi">0</span><span class="p">]:</span>
                 <span class="n">bisect</span><span class="o">.</span><span class="n">insort</span><span class="p">(</span><span class="n">buf</span><span class="o">.</span><span class="n">extent</span><span class="p">,</span> <span class="n">span</span><span class="p">)</span>
+            <span class="n">lead</span> <span class="o">=</span> <span class="n">start</span>
+        <span class="k">else</span><span class="p">:</span>
+            <span class="c1"># Received octets past the total data length are dropped, as RFC 791</span>
+            <span class="c1"># has it and as ``fragment_add_work`` does, flagging their fragment</span>
+            <span class="c1"># ``FD_TOOLONGFRAGMENT``. RFC 791 is silent on them, so they are</span>
+            <span class="c1"># reported (#3275). The span is the octets the fragment holds.</span>
+            <span class="n">span</span> <span class="o">=</span> <span class="p">(</span><span class="n">FO</span><span class="p">,</span> <span class="n">stop</span><span class="p">,</span> <span class="n">MF</span><span class="p">)</span>
+            <span class="k">if</span> <span class="n">scapy</span><span class="p">:</span>
+                <span class="c1"># ``_defrag_ip_pkt`` keeps every fragment, and at one with MF clear</span>
+                <span class="c1"># lines them up by offset and declared length, dropping the buffer</span>
+                <span class="c1"># on a gap or an overlap and otherwise joining the octets each holds,</span>
+                <span class="c1"># those past this fragment included, with no warning (#3306). Under a</span>
+                <span class="c1"># Total Length below the header's, ``IP.extract_padding`` takes every</span>
+                <span class="c1"># octet after the header as the payload (#3353).</span>
+                <span class="n">buf</span><span class="o">.</span><span class="n">fragment</span><span class="o">.</span><span class="n">append</span><span class="p">((</span><span class="n">FO</span><span class="p">,</span> <span class="n">length</span><span class="p">,</span> <span class="nb">bytes</span><span class="p">(</span><span class="n">info</span><span class="o">.</span><span class="n">payload</span> <span class="k">if</span> <span class="n">below</span> <span class="k">else</span> <span class="n">payload</span><span class="p">)))</span>
+                <span class="n">chained</span> <span class="o">=</span> <span class="kc">None</span> <span class="k">if</span> <span class="n">MF</span> <span class="k">else</span> <span class="bp">self</span><span class="o">.</span><span class="n">_line_up</span><span class="p">(</span><span class="n">buf</span><span class="o">.</span><span class="n">fragment</span><span class="p">)</span>
+                <span class="k">if</span> <span class="ow">not</span> <span class="n">MF</span> <span class="ow">and</span> <span class="n">chained</span> <span class="ow">is</span> <span class="kc">None</span><span class="p">:</span>
+                    <span class="n">logger</span><span class="o">.</span><span class="n">debug</span><span class="p">(</span><span class="s1">'</span><span class="si">%s</span><span class="s1">: abandoning buffer </span><span class="si">%s</span><span class="s1"> on frame </span><span class="si">%d</span><span class="s1">, whose fragments leave '</span>
+                                 <span class="s1">'a gap or an overlap'</span><span class="p">,</span> <span class="bp">self</span><span class="o">.</span><span class="n">name</span><span class="p">,</span> <span class="n">BUFID</span><span class="p">,</span> <span class="n">info</span><span class="o">.</span><span class="n">num</span><span class="p">)</span>
+                    <span class="bp">self</span><span class="o">.</span><span class="n">_release</span><span class="p">(</span><span class="bp">self</span><span class="o">.</span><span class="n">_buffer</span><span class="o">.</span><span class="n">pop</span><span class="p">(</span><span class="n">BUFID</span><span class="p">),</span> <span class="n">bufid</span><span class="o">=</span><span class="n">BUFID</span><span class="p">,</span> <span class="n">overlap</span><span class="o">=</span><span class="kc">True</span><span class="p">)</span>
+                    <span class="k">return</span>
+            <span class="k">else</span><span class="p">:</span>
+                <span class="n">dropped</span> <span class="o">=</span> <span class="bp">self</span><span class="o">.</span><span class="n">_find_dropped</span><span class="p">(</span><span class="n">buf</span><span class="o">.</span><span class="n">extent</span><span class="p">,</span> <span class="n">span</span><span class="p">,</span> <span class="n">tdl</span><span class="p">,</span> <span class="n">moved</span><span class="o">=</span><span class="n">tdl</span> <span class="o">!=</span> <span class="n">buf</span><span class="o">.</span><span class="n">TDL</span><span class="p">)</span>
+                <span class="k">if</span> <span class="n">dropped</span> <span class="ow">is</span> <span class="ow">not</span> <span class="kc">None</span><span class="p">:</span>
+                    <span class="n">anomalous</span><span class="p">(</span><span class="sa">f</span><span class="s1">'</span><span class="si">{</span><span class="bp">self</span><span class="o">.</span><span class="n">name</span><span class="si">}</span><span class="s1">: datagram </span><span class="si">{</span><span class="n">BUFID</span><span class="p">[</span><span class="mi">2</span><span class="p">]</span><span class="si">}</span><span class="s1"> from </span><span class="si">{</span><span class="n">BUFID</span><span class="p">[</span><span class="mi">0</span><span class="p">]</span><span class="si">}</span><span class="s1"> to </span><span class="si">{</span><span class="n">BUFID</span><span class="p">[</span><span class="mi">1</span><span class="p">]</span><span class="si">}</span><span class="s1"> ends at '</span>
+                              <span class="sa">f</span><span class="s1">'octet </span><span class="si">{</span><span class="n">tdl</span><span class="si">}</span><span class="s1">, dropping octets </span><span class="si">{</span><span class="n">dropped</span><span class="p">[</span><span class="mi">0</span><span class="p">]</span><span class="si">}</span><span class="s1">-</span><span class="si">{</span><span class="n">dropped</span><span class="p">[</span><span class="mi">1</span><span class="p">]</span><span class="si">}</span><span class="s1"> received for it '</span>
+                              <span class="sa">f</span><span class="s1">'(frame </span><span class="si">{</span><span class="n">info</span><span class="o">.</span><span class="n">num</span><span class="si">}</span><span class="s1">)'</span><span class="p">)</span>
+            <span class="c1"># ``fragment_add_work`` copies the fragments in order of offset, the</span>
+            <span class="c1"># earliest-arrived first among equal ones, each only past the octets</span>
+            <span class="c1"># copied before it: an arriving fragment leaves alone what one at or</span>
+            <span class="c1"># below its offset holds, and overwrites the rest (#3227).</span>
+            <span class="n">lead</span> <span class="o">=</span> <span class="n">start</span>
+            <span class="k">for</span> <span class="p">(</span><span class="n">first</span><span class="p">,</span> <span class="n">end</span><span class="p">,</span> <span class="n">_</span><span class="p">)</span> <span class="ow">in</span> <span class="n">buf</span><span class="o">.</span><span class="n">extent</span> <span class="k">if</span> <span class="n">wireshark</span> <span class="k">else</span> <span class="p">():</span>
+                <span class="k">if</span> <span class="n">first</span> <span class="o">&gt;</span> <span class="n">FO</span><span class="p">:</span>
+                    <span class="k">break</span>
+                <span class="n">lead</span> <span class="o">=</span> <span class="nb">min</span><span class="p">(</span><span class="nb">max</span><span class="p">(</span><span class="n">lead</span><span class="p">,</span> <span class="n">end</span><span class="p">),</span> <span class="n">stop</span><span class="p">)</span>
+            <span class="k">if</span> <span class="n">held</span><span class="p">:</span>
+                <span class="n">bisect</span><span class="o">.</span><span class="n">insort</span><span class="p">(</span><span class="n">buf</span><span class="o">.</span><span class="n">extent</span><span class="p">,</span> <span class="n">span</span><span class="p">)</span>
 
-        <span class="c1"># put header into header buffer, once the fragment is known to be kept</span>
-        <span class="k">if</span> <span class="ow">not</span> <span class="n">FO</span> <span class="ow">and</span> <span class="ow">not</span> <span class="n">fresh</span><span class="p">:</span>
+        <span class="c1"># put header into header buffer, once the fragment is known to be kept,</span>
+        <span class="c1"># and under PCAPKIT_MIMIC=wireshark only if no offset-zero one came first</span>
+        <span class="k">if</span> <span class="ow">not</span> <span class="n">FO</span> <span class="ow">and</span> <span class="ow">not</span> <span class="n">fresh</span> <span class="ow">and</span> <span class="ow">not</span> <span class="p">(</span><span class="n">wireshark</span> <span class="ow">and</span> <span class="n">buf</span><span class="o">.</span><span class="n">header</span><span class="p">):</span>
             <span class="n">buf</span><span class="o">.</span><span class="n">__update__</span><span class="p">(</span><span class="n">header</span><span class="o">=</span><span class="n">header</span><span class="p">)</span>
 
         <span class="c1"># :rfc:`791` is explicit that an overlapping fragment's data "will use</span>
         <span class="c1"># the more recently arrived copy in the data buffer" -- the opposite of</span>
         <span class="c1"># TCP's first-write-wins (:rfc:`9293#section-3.10`) -- so the arriving</span>
-        <span class="c1"># payload always overwrites here; ``conflicts`` above is what records</span>
-        <span class="c1"># that it *disagreed* with what it overwrote, which is the part RFC 791</span>
-        <span class="c1"># leaves unrecorded.</span>
-        <span class="n">buf</span><span class="o">.</span><span class="n">datagram</span><span class="p">[</span><span class="n">start</span><span class="p">:</span><span class="n">stop</span><span class="p">]</span> <span class="o">=</span> <span class="n">payload</span>
+        <span class="c1"># payload always overwrites here, unless PCAPKIT_MIMIC=wireshark keeps</span>
+        <span class="c1"># the octets before ``lead``; ``conflicts`` above is what records that</span>
+        <span class="c1"># it *disagreed* with what it overwrote, which RFC 791 leaves unrecorded.</span>
+        <span class="n">buf</span><span class="o">.</span><span class="n">datagram</span><span class="p">[</span><span class="n">lead</span><span class="p">:</span><span class="n">stop</span><span class="p">]</span> <span class="o">=</span> <span class="n">payload</span><span class="p">[</span><span class="n">lead</span> <span class="o">-</span> <span class="n">start</span><span class="p">:]</span>
+
+        <span class="c1"># A partial last block counts as received only while its fragment ends the</span>
+        <span class="c1"># datagram, so once a fragment with MF clear moves the end, the block the</span>
+        <span class="c1"># old end fell in is a hole again, unless a fragment held it whole (#3287).</span>
+        <span class="c1"># Each move clears the one such block, so no other can be stale.</span>
+        <span class="k">if</span> <span class="mi">0</span> <span class="o">&lt;=</span> <span class="n">buf</span><span class="o">.</span><span class="n">TDL</span> <span class="o">!=</span> <span class="n">tdl</span> <span class="ow">and</span> <span class="n">buf</span><span class="o">.</span><span class="n">TDL</span> <span class="o">%</span> <span class="mi">8</span><span class="p">:</span>
+            <span class="n">block</span> <span class="o">=</span> <span class="n">buf</span><span class="o">.</span><span class="n">TDL</span> <span class="o">//</span> <span class="mi">8</span>
+            <span class="n">base</span> <span class="o">=</span> <span class="n">buf</span><span class="o">.</span><span class="n">TDL</span> <span class="o">-</span> <span class="n">buf</span><span class="o">.</span><span class="n">TDL</span> <span class="o">%</span> <span class="mi">8</span>
+            <span class="k">if</span> <span class="n">block</span> <span class="o">&lt;</span> <span class="nb">len</span><span class="p">(</span><span class="n">buf</span><span class="o">.</span><span class="n">RCVBT</span><span class="p">)</span> <span class="ow">and</span> <span class="ow">not</span> <span class="nb">any</span><span class="p">(</span><span class="n">first</span> <span class="o">&lt;=</span> <span class="n">base</span> <span class="ow">and</span> <span class="n">end</span> <span class="o">&gt;=</span> <span class="n">base</span> <span class="o">+</span> <span class="mi">8</span>
+                                                  <span class="k">for</span> <span class="p">(</span><span class="n">first</span><span class="p">,</span> <span class="n">end</span><span class="p">,</span> <span class="n">_</span><span class="p">)</span> <span class="ow">in</span> <span class="n">buf</span><span class="o">.</span><span class="n">extent</span><span class="p">):</span>
+                <span class="n">buf</span><span class="o">.</span><span class="n">RCVBT</span><span class="p">[</span><span class="n">block</span><span class="p">]</span> <span class="o">=</span> <span class="mi">0</span>
 
         <span class="c1"># Set RCVBT bits (in 8 octets) for the blocks this fragment actually</span>
-        <span class="c1"># filled. Only the final fragment, held in full, marks a partial last</span>
-        <span class="c1"># block: the octets after its end are past the datagram's. Every other</span>
-        <span class="c1"># partial last block is left clear, as a hole --</span>
+        <span class="c1"># filled. Only the final fragment, held in full and ending where the</span>
+        <span class="c1"># datagram does, marks a partial last block: the octets after its end</span>
+        <span class="c1"># are past the datagram's. Every other partial last block is left</span>
+        <span class="c1"># clear, as a hole --</span>
         <span class="c1">#</span>
         <span class="c1"># * a truncated fragment's, since the octets after the cut are missing.</span>
-        <span class="c1">#   That includes one clipped by the data buffer's end, whose octets</span>
-        <span class="c1">#   past it cannot be held, so it counts as cut there (#1566).</span>
+        <span class="c1">#   That includes one clipped at the data buffer's largest length, whose</span>
+        <span class="c1">#   octets past it cannot be held, so it counts as cut there (#1566).</span>
         <span class="c1"># * a non-final fragment's. :rfc:`791#section-3.2` and</span>
         <span class="c1">#   :rfc:`8200#section-4.5` make every fragment but the last carry a</span>
         <span class="c1">#   multiple of 8 octets, so one that ends mid-block was cut or is</span>
@@ -906,23 +1112,33 @@
         <span class="c1">#   Length 0, and on IPv6, whose adapters derive it from the captured</span>
         <span class="c1">#   payload (#1567).</span>
         <span class="n">start</span> <span class="o">=</span> <span class="n">FO</span> <span class="o">//</span> <span class="mi">8</span>
-        <span class="k">if</span> <span class="n">held</span> <span class="o">==</span> <span class="n">length</span> <span class="ow">and</span> <span class="ow">not</span> <span class="n">MF</span><span class="p">:</span>
+        <span class="k">if</span> <span class="n">held</span> <span class="o">==</span> <span class="n">length</span> <span class="ow">and</span> <span class="ow">not</span> <span class="n">MF</span> <span class="ow">and</span> <span class="n">FO</span> <span class="o">+</span> <span class="n">held</span> <span class="o">==</span> <span class="n">tdl</span><span class="p">:</span>
             <span class="n">stop</span> <span class="o">=</span> <span class="p">(</span><span class="n">FO</span> <span class="o">+</span> <span class="n">held</span> <span class="o">+</span> <span class="mi">7</span><span class="p">)</span> <span class="o">//</span> <span class="mi">8</span>
         <span class="k">else</span><span class="p">:</span>
             <span class="n">stop</span> <span class="o">=</span> <span class="p">(</span><span class="n">FO</span> <span class="o">+</span> <span class="n">held</span><span class="p">)</span> <span class="o">//</span> <span class="mi">8</span>
-        <span class="n">stop</span> <span class="o">=</span> <span class="nb">min</span><span class="p">(</span><span class="n">stop</span><span class="p">,</span> <span class="nb">len</span><span class="p">(</span><span class="n">buf</span><span class="o">.</span><span class="n">RCVBT</span><span class="p">))</span>
+        <span class="n">stop</span> <span class="o">=</span> <span class="nb">min</span><span class="p">(</span><span class="n">stop</span><span class="p">,</span> <span class="p">(</span><span class="n">limit</span> <span class="o">+</span> <span class="mi">7</span><span class="p">)</span> <span class="o">//</span> <span class="mi">8</span><span class="p">)</span>
         <span class="k">if</span> <span class="n">stop</span> <span class="o">&gt;</span> <span class="n">start</span><span class="p">:</span>
+            <span class="c1"># NOTE: ``RCVBT`` already reaches ``stop`` unless the fragment holds</span>
+            <span class="c1"># nothing and its offset is off the 8-octet grid.</span>
+            <span class="n">buf</span><span class="o">.</span><span class="n">RCVBT</span><span class="o">.</span><span class="n">extend</span><span class="p">(</span><span class="nb">bytes</span><span class="p">(</span><span class="nb">max</span><span class="p">(</span><span class="n">stop</span> <span class="o">-</span> <span class="nb">len</span><span class="p">(</span><span class="n">buf</span><span class="o">.</span><span class="n">RCVBT</span><span class="p">),</span> <span class="mi">0</span><span class="p">)))</span>
             <span class="n">buf</span><span class="o">.</span><span class="n">RCVBT</span><span class="p">[</span><span class="n">start</span><span class="p">:</span><span class="n">stop</span><span class="p">]</span> <span class="o">=</span> <span class="sa">b</span><span class="s1">'</span><span class="se">\x01</span><span class="s1">'</span> <span class="o">*</span> <span class="p">(</span><span class="n">stop</span> <span class="o">-</span> <span class="n">start</span><span class="p">)</span>
 
         <span class="c1"># get total data length (header excludes); it stays ``-1`` until the</span>
         <span class="c1"># fragment with MF clear has arrived, and ``0`` is a valid length</span>
-        <span class="k">if</span> <span class="ow">not</span> <span class="n">MF</span><span class="p">:</span>
-            <span class="n">buf</span><span class="o">.</span><span class="n">__update__</span><span class="p">(</span><span class="n">TDL</span><span class="o">=</span><span class="n">length</span> <span class="o">+</span> <span class="n">FO</span><span class="p">)</span>
+        <span class="n">buf</span><span class="o">.</span><span class="n">__update__</span><span class="p">(</span><span class="n">TDL</span><span class="o">=</span><span class="n">tdl</span><span class="p">)</span>
 
         <span class="c1"># an isolated datagram has no buffer to wait in, so it is submitted</span>
         <span class="c1"># whether or not it is complete</span>
         <span class="k">if</span> <span class="n">isolated</span><span class="p">:</span>
             <span class="bp">self</span><span class="o">.</span><span class="n">_release</span><span class="p">(</span><span class="n">buf</span><span class="p">,</span> <span class="n">bufid</span><span class="o">=</span><span class="n">BUFID</span><span class="p">)</span>
+        <span class="c1"># ``_defrag_ip_pkt`` completes a datagram only at a fragment with MF clear,</span>
+        <span class="c1"># and with the octets it joined; one longer than its length field can</span>
+        <span class="c1"># declare stays incomplete, as unset (#1585, #3306)</span>
+        <span class="k">elif</span> <span class="n">scapy</span> <span class="ow">and</span> <span class="ow">not</span> <span class="bp">self</span><span class="o">.</span><span class="n">__discard_overlap__</span><span class="p">:</span>
+            <span class="k">if</span> <span class="n">chained</span> <span class="ow">is</span> <span class="ow">not</span> <span class="kc">None</span> <span class="ow">and</span> <span class="nb">len</span><span class="p">(</span><span class="n">chained</span><span class="p">)</span> <span class="o">&lt;=</span> <span class="bp">self</span><span class="o">.</span><span class="n">_data_limit</span><span class="p">(</span><span class="n">buf</span><span class="p">):</span>
+                <span class="n">buf</span><span class="o">.</span><span class="n">datagram</span><span class="p">[:]</span> <span class="o">=</span> <span class="n">chained</span>
+                <span class="n">buf</span><span class="o">.</span><span class="n">__update__</span><span class="p">(</span><span class="n">TDL</span><span class="o">=</span><span class="nb">len</span><span class="p">(</span><span class="n">chained</span><span class="p">))</span>
+                <span class="bp">self</span><span class="o">.</span><span class="n">_release</span><span class="p">(</span><span class="bp">self</span><span class="o">.</span><span class="n">_buffer</span><span class="o">.</span><span class="n">pop</span><span class="p">(</span><span class="n">BUFID</span><span class="p">),</span> <span class="n">bufid</span><span class="o">=</span><span class="n">BUFID</span><span class="p">,</span> <span class="n">checked</span><span class="o">=</span><span class="kc">True</span><span class="p">)</span>
         <span class="c1"># when datagram is reassembled in whole</span>
         <span class="k">elif</span> <span class="bp">self</span><span class="o">.</span><span class="n">_is_complete</span><span class="p">(</span><span class="n">buf</span><span class="p">):</span>
             <span class="bp">self</span><span class="o">.</span><span class="n">_release</span><span class="p">(</span><span class="bp">self</span><span class="o">.</span><span class="n">_buffer</span><span class="o">.</span><span class="n">pop</span><span class="p">(</span><span class="n">BUFID</span><span class="p">),</span> <span class="n">bufid</span><span class="o">=</span><span class="n">BUFID</span><span class="p">,</span> <span class="n">checked</span><span class="o">=</span><span class="kc">True</span><span class="p">)</span></div>
@@ -948,7 +1164,10 @@
 <span class="sd">                :attr:`Completion.PARTIAL &lt;pcapkit.foundation.reassembly.data.Completion.PARTIAL&gt;`</span>
 <span class="sd">            overlap: whether this buffer is being submitted because an</span>
 <span class="sd">                overlapping fragment abandoned it (:attr:`__discard_overlap__`),</span>
-<span class="sd">                reported as :attr:`Completion.OVERLAP</span>
+<span class="sd">                or a fragment that would end it before octets received for it</span>
+<span class="sd">                did, or, with :data:`~pcapkit.utilities.config.MIMIC` at</span>
+<span class="sd">                ``'scapy'``, one with **MF** clear found its fragments leaving</span>
+<span class="sd">                a gap or an overlap, reported as :attr:`Completion.OVERLAP</span>
 <span class="sd">                &lt;pcapkit.foundation.reassembly.data.Completion.OVERLAP&gt;`</span>
 <span class="sd">                and never as complete</span>
 <span class="sd">            store: whether ``buf`` has left</span>
@@ -976,6 +1195,14 @@
         <span class="n">header</span> <span class="o">=</span> <span class="n">buf</span><span class="o">.</span><span class="n">header</span>
         <span class="n">datagram</span> <span class="o">=</span> <span class="n">buf</span><span class="o">.</span><span class="n">datagram</span>
         <span class="n">conflict</span> <span class="o">=</span> <span class="nb">tuple</span><span class="p">(</span><span class="n">buf</span><span class="o">.</span><span class="n">conflict</span><span class="p">)</span>
+
+        <span class="c1"># the data buffer stops at the furthest octet its fragments reach, so the</span>
+        <span class="c1"># hole after it, up to the total data length and as far as the buffer</span>
+        <span class="c1"># could grow, is zero-filled here -- in a copy, as ``fetch`` submits</span>
+        <span class="c1"># buffers still held</span>
+        <span class="n">fill</span> <span class="o">=</span> <span class="nb">min</span><span class="p">(</span><span class="n">TDL</span><span class="p">,</span> <span class="n">IP_MAX_LENGTH</span><span class="p">)</span> <span class="o">-</span> <span class="nb">len</span><span class="p">(</span><span class="n">datagram</span><span class="p">)</span>
+        <span class="k">if</span> <span class="n">fill</span> <span class="o">&gt;</span> <span class="mi">0</span><span class="p">:</span>
+            <span class="n">datagram</span> <span class="o">=</span> <span class="n">datagram</span> <span class="o">+</span> <span class="nb">bytes</span><span class="p">(</span><span class="n">fill</span><span class="p">)</span>
 
         <span class="n">flag</span> <span class="o">=</span> <span class="ow">not</span> <span class="n">overlap</span> <span class="ow">and</span> <span class="p">(</span><span class="n">checked</span> <span class="ow">or</span> <span class="bp">self</span><span class="o">.</span><span class="n">_is_complete</span><span class="p">(</span><span class="n">buf</span><span class="p">))</span>
         <span class="n">ret</span> <span class="o">=</span> <span class="p">[]</span>  <span class="c1"># type: list[Datagram[_AT]]</span>
@@ -1040,9 +1267,9 @@
                 <span class="c1"># octets it did write are real and are reported here as they are.</span>
                 <span class="n">stop</span> <span class="o">=</span> <span class="n">TDL</span>
             <span class="k">else</span><span class="p">:</span>
-                <span class="c1"># The length is not known. Slicing ``datagram[:-1]`` here would</span>
-                <span class="c1"># hand back 65534 octets of the preallocated buffer, almost all of</span>
-                <span class="c1"># them zeros the sender never sent, and call the result complete.</span>
+                <span class="c1"># The length is not known, so the buffer's end is not the</span>
+                <span class="c1"># datagram's, and reporting the whole buffer would pass its</span>
+                <span class="c1"># zero-filled holes off as data.</span>
                 <span class="c1">#</span>
                 <span class="c1"># Reporting nothing at all would be the other extreme, and it</span>
                 <span class="c1"># discards data that really did arrive. So report the **contiguous</span>
@@ -1077,8 +1304,8 @@
                 <span class="n">index</span><span class="o">=</span><span class="nb">tuple</span><span class="p">(</span><span class="n">index</span><span class="p">),</span>
                 <span class="n">header</span><span class="o">=</span><span class="n">header</span><span class="p">,</span>
                 <span class="n">payload</span><span class="o">=</span><span class="n">payload</span><span class="p">,</span>
-                <span class="c1"># NOTE: ``analyze`` reparses the payload of every IPv4 frame with **DF** clear, so</span>
-                <span class="c1"># ``Deferred`` postpones it to the first read of ``Datagram.packet``.</span>
+                <span class="c1"># NOTE: ``analyze`` is a second full parse of the payload, so ``Deferred``</span>
+                <span class="c1"># postpones it to the first read of ``Datagram.packet``.</span>
                 <span class="n">packet</span><span class="o">=</span><span class="n">Deferred</span><span class="p">(</span><span class="n">partial</span><span class="p">(</span><span class="n">_analyze_payload</span><span class="p">,</span> <span class="bp">self</span><span class="o">.</span><span class="n">protocol</span><span class="p">,</span>
                                         <span class="n">packet</span><span class="o">=</span><span class="p">{</span><span class="s1">'src'</span><span class="p">:</span> <span class="n">bufid</span><span class="p">[</span><span class="mi">0</span><span class="p">],</span> <span class="s1">'dst'</span><span class="p">:</span> <span class="n">bufid</span><span class="p">[</span><span class="mi">1</span><span class="p">]},</span>
                                         <span class="o">**</span><span class="bp">self</span><span class="o">.</span><span class="n">_parse_keywords</span><span class="p">),</span>
@@ -1130,6 +1357,71 @@
 <span class="sd">        """</span>
         <span class="k">return</span> <span class="n">length</span>
 
+    <span class="k">def</span><span class="w"> </span><span class="nf">_cut_short</span><span class="p">(</span><span class="bp">self</span><span class="p">,</span> <span class="n">info</span><span class="p">:</span> <span class="s1">'Packet[_AT]'</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="s1">'bool'</span><span class="p">:</span>
+<span class="w">        </span><span class="sd">"""Tell whether the capture holds fewer of a fragment's octets than its header declares.</span>
+
+<span class="sd">        The base implementation measures the payload against the Total Length</span>
+<span class="sd">        less the header, which is what IPv4 wants (:rfc:`791#section-3.1`). A</span>
+<span class="sd">        Total Length of 0 declares nothing (:issue:`1555`), so no cut shows</span>
+<span class="sd">        there. IPv6 overrides this, because its adapters derive ``tl`` from the</span>
+<span class="sd">        octets captured, leaving the Payload Length to declare the fragment's.</span>
+
+<span class="sd">        Args:</span>
+<span class="sd">            info: :term:`info` record of the fragment.</span>
+
+<span class="sd">        Returns:</span>
+<span class="sd">            Whether the capture cut the fragment short, which</span>
+<span class="sd">            :data:`~pcapkit.utilities.config.MIMIC` at ``'wireshark'`` leaves</span>
+<span class="sd">            out of reassembly, as Wireshark's ``dissect_ip_v4`` and</span>
+<span class="sd">            ``ipv6_reassemble_do`` do (:issue:`3288`).</span>
+
+<span class="sd">        """</span>
+        <span class="k">return</span> <span class="nb">len</span><span class="p">(</span><span class="n">info</span><span class="o">.</span><span class="n">payload</span><span class="p">)</span> <span class="o">&lt;</span> <span class="n">info</span><span class="o">.</span><span class="n">tl</span> <span class="o">-</span> <span class="n">info</span><span class="o">.</span><span class="n">ihl</span>
+
+    <span class="k">def</span><span class="w"> </span><span class="nf">_carries_no_data</span><span class="p">(</span><span class="bp">self</span><span class="p">,</span> <span class="n">info</span><span class="p">:</span> <span class="s1">'Packet[_AT]'</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="s1">'bool'</span><span class="p">:</span>
+<span class="w">        </span><span class="sd">"""Tell whether a fragment carries no octet of data.</span>
+
+<span class="sd">        The base implementation finds a Total Length equal to the header length,</span>
+<span class="sd">        which is what IPv4 wants (:rfc:`791#section-3.1`). A Total Length of 0</span>
+<span class="sd">        declares nothing (:issue:`1555`), so there the data is the octets</span>
+<span class="sd">        captured. One below the header length is :meth:`_below_header`'s, as</span>
+<span class="sd">        ``dissect_ip_v4`` returns at it before this check. IPv6 overrides this,</span>
+<span class="sd">        as for :meth:`_cut_short`.</span>
+
+<span class="sd">        Args:</span>
+<span class="sd">            info: :term:`info` record of the fragment.</span>
+
+<span class="sd">        Returns:</span>
+<span class="sd">            Whether the fragment carries no data, which</span>
+<span class="sd">            :data:`~pcapkit.utilities.config.MIMIC` at ``'wireshark'`` leaves</span>
+<span class="sd">            out of reassembly, as Wireshark's ``dissect_ip_v4`` and</span>
+<span class="sd">            ``dissect_fraghdr`` do (:issue:`3356`).</span>
+
+<span class="sd">        """</span>
+        <span class="k">if</span> <span class="n">info</span><span class="o">.</span><span class="n">tl</span><span class="p">:</span>
+            <span class="k">return</span> <span class="n">info</span><span class="o">.</span><span class="n">tl</span> <span class="o">==</span> <span class="n">info</span><span class="o">.</span><span class="n">ihl</span>
+        <span class="k">return</span> <span class="ow">not</span> <span class="n">info</span><span class="o">.</span><span class="n">payload</span>
+
+    <span class="k">def</span><span class="w"> </span><span class="nf">_below_header</span><span class="p">(</span><span class="bp">self</span><span class="p">,</span> <span class="n">info</span><span class="p">:</span> <span class="s1">'Packet[_AT]'</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="s1">'bool'</span><span class="p">:</span>
+<span class="w">        </span><span class="sd">"""Tell whether a fragment's Total Length is less than its header length.</span>
+
+<span class="sd">        Such a length declares no data, as IPv4's Total Length counts the header</span>
+<span class="sd">        and the data (:rfc:`791#section-3.1`). A Total Length of 0 declares</span>
+<span class="sd">        nothing instead (:issue:`1555`), so it does not count. IPv6's adapters</span>
+<span class="sd">        derive ``tl`` from the octets captured, so it never holds there.</span>
+
+<span class="sd">        Args:</span>
+<span class="sd">            info: :term:`info` record of the fragment.</span>
+
+<span class="sd">        Returns:</span>
+<span class="sd">            Whether the fragment's Total Length is not 0 but less than its</span>
+<span class="sd">            header length, which leaves it out of reassembly unless</span>
+<span class="sd">            :data:`~pcapkit.utilities.config.MIMIC` is ``'scapy'``, as</span>
+<span class="sd">            Wireshark's ``dissect_ip_v4`` leaves it out (:issue:`3353`).</span>
+
+<span class="sd">        """</span>
+        <span class="k">return</span> <span class="mi">0</span> <span class="o">&lt;</span> <span class="n">info</span><span class="o">.</span><span class="n">tl</span> <span class="o">&lt;</span> <span class="n">info</span><span class="o">.</span><span class="n">ihl</span>
+
     <span class="k">def</span><span class="w"> </span><span class="nf">_is_complete</span><span class="p">(</span><span class="bp">self</span><span class="p">,</span> <span class="n">buf</span><span class="p">:</span> <span class="s1">'Buffer[_AT]'</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="s1">'bool'</span><span class="p">:</span>
 <span class="w">        </span><span class="sd">"""Tell whether a buffer holds its whole datagram.</span>
 
@@ -1151,15 +1443,30 @@
 <span class="sd">        a buffer it has grown past that bounds the datagram by its own length</span>
 <span class="sd">        alone (:issue:`1555`). Checking ``RCVBT`` does not show either bound:</span>
 <span class="sd">        slicing it past its end stops silently, so the blocks past the buffer</span>
-<span class="sd">        would read as received (:issue:`1566`).</span>
+<span class="sd">        would read as received (:issue:`1566`). ``RCVBT`` grows only to the last</span>
+<span class="sd">        block a fragment reached, so a block past its end is a hole.</span>
 
 <span class="sd">        """</span>
         <span class="n">TDL</span> <span class="o">=</span> <span class="n">buf</span><span class="o">.</span><span class="n">TDL</span>
+        <span class="n">blocks</span> <span class="o">=</span> <span class="p">(</span><span class="n">TDL</span> <span class="o">+</span> <span class="mi">7</span><span class="p">)</span> <span class="o">//</span> <span class="mi">8</span>
+        <span class="k">return</span> <span class="mi">0</span> <span class="o">&lt;=</span> <span class="n">TDL</span> <span class="o">&lt;=</span> <span class="bp">self</span><span class="o">.</span><span class="n">_data_limit</span><span class="p">(</span><span class="n">buf</span><span class="p">)</span> <span class="ow">and</span> <span class="nb">len</span><span class="p">(</span><span class="n">buf</span><span class="o">.</span><span class="n">RCVBT</span><span class="p">)</span> <span class="o">&gt;=</span> <span class="n">blocks</span> <span class="ow">and</span> <span class="nb">all</span><span class="p">(</span><span class="n">buf</span><span class="o">.</span><span class="n">RCVBT</span><span class="p">[:</span><span class="n">blocks</span><span class="p">])</span>
+
+    <span class="k">def</span><span class="w"> </span><span class="nf">_data_limit</span><span class="p">(</span><span class="bp">self</span><span class="p">,</span> <span class="n">buf</span><span class="p">:</span> <span class="s1">'Buffer[_AT]'</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="s1">'int'</span><span class="p">:</span>
+<span class="w">        </span><span class="sd">"""Measure the longest data a buffer's datagram may have and be complete.</span>
+
+<span class="sd">        Arguments:</span>
+<span class="sd">            buf: buffer to measure</span>
+
+<span class="sd">        Returns:</span>
+<span class="sd">            :data:`~pcapkit.corekit.const.ip_header.IP_MAX_LENGTH` less the</span>
+<span class="sd">            header octets :meth:`_header_overhead` counts, or the data buffer's</span>
+<span class="sd">            own length once a fragment with Total Length 0 has grown it past</span>
+<span class="sd">            that (:issue:`1555`). See :meth:`_is_complete`.</span>
+
+<span class="sd">        """</span>
         <span class="k">if</span> <span class="nb">len</span><span class="p">(</span><span class="n">buf</span><span class="o">.</span><span class="n">datagram</span><span class="p">)</span> <span class="o">&gt;</span> <span class="n">IP_MAX_LENGTH</span><span class="p">:</span>
-            <span class="n">limit</span> <span class="o">=</span> <span class="nb">len</span><span class="p">(</span><span class="n">buf</span><span class="o">.</span><span class="n">datagram</span><span class="p">)</span>
-        <span class="k">else</span><span class="p">:</span>
-            <span class="n">limit</span> <span class="o">=</span> <span class="n">IP_MAX_LENGTH</span> <span class="o">-</span> <span class="bp">self</span><span class="o">.</span><span class="n">_header_overhead</span><span class="p">(</span><span class="nb">len</span><span class="p">(</span><span class="n">buf</span><span class="o">.</span><span class="n">header</span><span class="p">))</span>
-        <span class="k">return</span> <span class="mi">0</span> <span class="o">&lt;=</span> <span class="n">TDL</span> <span class="o">&lt;=</span> <span class="n">limit</span> <span class="ow">and</span> <span class="nb">all</span><span class="p">(</span><span class="n">buf</span><span class="o">.</span><span class="n">RCVBT</span><span class="p">[:(</span><span class="n">TDL</span> <span class="o">+</span> <span class="mi">7</span><span class="p">)</span> <span class="o">//</span> <span class="mi">8</span><span class="p">])</span>
+            <span class="k">return</span> <span class="nb">len</span><span class="p">(</span><span class="n">buf</span><span class="o">.</span><span class="n">datagram</span><span class="p">)</span>
+        <span class="k">return</span> <span class="n">IP_MAX_LENGTH</span> <span class="o">-</span> <span class="bp">self</span><span class="o">.</span><span class="n">_header_overhead</span><span class="p">(</span><span class="nb">len</span><span class="p">(</span><span class="n">buf</span><span class="o">.</span><span class="n">header</span><span class="p">))</span>
 
 <div class="viewcode-block" id="IP._detect_conflicts">
 <a class="viewcode-back" href="../../../../../pcapkit/foundation/reassembly/ip/ip.html#pcapkit.foundation.reassembly.ip.reassembly.IP._detect_conflicts">[docs]</a>
@@ -1272,6 +1579,70 @@
         <span class="k">if</span> <span class="n">after</span> <span class="o">&lt;</span> <span class="nb">len</span><span class="p">(</span><span class="n">extent</span><span class="p">)</span> <span class="ow">and</span> <span class="n">extent</span><span class="p">[</span><span class="n">after</span><span class="p">][</span><span class="mi">0</span><span class="p">]</span> <span class="o">&lt;</span> <span class="n">stop</span><span class="p">:</span>
             <span class="k">return</span> <span class="n">extent</span><span class="p">[</span><span class="n">after</span><span class="p">]</span>
         <span class="k">return</span> <span class="kc">None</span></div>
+
+
+<div class="viewcode-block" id="IP._find_dropped">
+<a class="viewcode-back" href="../../../../../pcapkit/foundation/reassembly/ip/ip.html#pcapkit.foundation.reassembly.ip.reassembly.IP._find_dropped">[docs]</a>
+    <span class="nd">@staticmethod</span>
+    <span class="k">def</span><span class="w"> </span><span class="nf">_find_dropped</span><span class="p">(</span><span class="n">extent</span><span class="p">:</span> <span class="s1">'list[tuple[int, int, bool]]'</span><span class="p">,</span> <span class="n">span</span><span class="p">:</span> <span class="s1">'tuple[int, int, bool]'</span><span class="p">,</span> <span class="n">tdl</span><span class="p">:</span> <span class="s1">'int'</span><span class="p">,</span> <span class="o">*</span><span class="p">,</span>
+                      <span class="n">moved</span><span class="p">:</span> <span class="s1">'bool'</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="s1">'Optional[tuple[int, int]]'</span><span class="p">:</span>
+<span class="w">        </span><span class="sd">"""Find the received octets an arriving fragment leaves past its datagram's end.</span>
+
+<span class="sd">        Arguments:</span>
+<span class="sd">            extent: this buffer's</span>
+<span class="sd">                :attr:`~pcapkit.foundation.reassembly.ip.data.Buffer.extent`,</span>
+<span class="sd">                as every earlier fragment left it.</span>
+<span class="sd">            span: the arriving fragment's extent, in the same form.</span>
+<span class="sd">            tdl: the total data length once the arriving fragment is merged,</span>
+<span class="sd">                ``-1`` while still unknown.</span>
+<span class="sd">            moved: whether the arriving fragment set or changed ``tdl``, so that</span>
+<span class="sd">                octets merged earlier may now lie past it.</span>
+
+<span class="sd">        Returns:</span>
+<span class="sd">            The first and last of those octets, inclusive, or :data:`None` if</span>
+<span class="sd">            there are none. They are an earlier fragment's past a ``tdl`` the</span>
+<span class="sd">            arriving one moved, and the arriving one's own past ``tdl``</span>
+<span class="sd">            (:issue:`3275`).</span>
+
+<span class="sd">        """</span>
+        <span class="k">if</span> <span class="n">tdl</span> <span class="o">&lt;</span> <span class="mi">0</span><span class="p">:</span>
+            <span class="k">return</span> <span class="kc">None</span>
+        <span class="n">past</span> <span class="o">=</span> <span class="p">[(</span><span class="nb">max</span><span class="p">(</span><span class="n">first</span><span class="p">,</span> <span class="n">tdl</span><span class="p">),</span> <span class="n">stop</span><span class="p">)</span> <span class="k">for</span> <span class="p">(</span><span class="n">first</span><span class="p">,</span> <span class="n">stop</span><span class="p">,</span> <span class="n">_</span><span class="p">)</span> <span class="ow">in</span> <span class="n">extent</span> <span class="k">if</span> <span class="n">stop</span> <span class="o">&gt;</span> <span class="n">tdl</span><span class="p">]</span> <span class="k">if</span> <span class="n">moved</span> <span class="k">else</span> <span class="p">[]</span>
+        <span class="k">if</span> <span class="n">span</span><span class="p">[</span><span class="mi">1</span><span class="p">]</span> <span class="o">&gt;</span> <span class="n">tdl</span><span class="p">:</span>
+            <span class="n">past</span><span class="o">.</span><span class="n">append</span><span class="p">((</span><span class="nb">max</span><span class="p">(</span><span class="n">span</span><span class="p">[</span><span class="mi">0</span><span class="p">],</span> <span class="n">tdl</span><span class="p">),</span> <span class="n">span</span><span class="p">[</span><span class="mi">1</span><span class="p">]))</span>
+        <span class="k">if</span> <span class="ow">not</span> <span class="n">past</span><span class="p">:</span>
+            <span class="k">return</span> <span class="kc">None</span>
+        <span class="k">return</span> <span class="nb">min</span><span class="p">(</span><span class="n">first</span> <span class="k">for</span> <span class="p">(</span><span class="n">first</span><span class="p">,</span> <span class="n">_</span><span class="p">)</span> <span class="ow">in</span> <span class="n">past</span><span class="p">),</span> <span class="nb">max</span><span class="p">(</span><span class="n">stop</span> <span class="k">for</span> <span class="p">(</span><span class="n">_</span><span class="p">,</span> <span class="n">stop</span><span class="p">)</span> <span class="ow">in</span> <span class="n">past</span><span class="p">)</span> <span class="o">-</span> <span class="mi">1</span></div>
+
+
+<div class="viewcode-block" id="IP._line_up">
+<a class="viewcode-back" href="../../../../../pcapkit/foundation/reassembly/ip/ip.html#pcapkit.foundation.reassembly.ip.reassembly.IP._line_up">[docs]</a>
+    <span class="nd">@staticmethod</span>
+    <span class="k">def</span><span class="w"> </span><span class="nf">_line_up</span><span class="p">(</span><span class="n">fragment</span><span class="p">:</span> <span class="s1">'list[tuple[int, int, bytes]]'</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="s1">'Optional[bytes]'</span><span class="p">:</span>
+<span class="w">        </span><span class="sd">"""Join a buffer's fragments as Scapy's ``_defrag_ip_pkt`` does.</span>
+
+<span class="sd">        Arguments:</span>
+<span class="sd">            fragment: this buffer's</span>
+<span class="sd">                :attr:`~pcapkit.foundation.reassembly.ip.data.Buffer.fragment`,</span>
+<span class="sd">                the arriving fragment included.</span>
+
+<span class="sd">        Returns:</span>
+<span class="sd">            The octets the fragments hold, joined in order of offset, the</span>
+<span class="sd">            earliest-arrived first among equal ones, or :data:`None` if one</span>
+<span class="sd">            does not start where the lengths declared before it end. On such a</span>
+<span class="sd">            gap or overlap, ``_defrag_iter_and_check_offsets``</span>
+<span class="sd">            (:file:`scapy/layers/inet.py`) raises ``BadFragments``</span>
+<span class="sd">            (:issue:`3306`).</span>
+
+<span class="sd">        """</span>
+        <span class="n">offset</span> <span class="o">=</span> <span class="mi">0</span>
+        <span class="n">joined</span> <span class="o">=</span> <span class="p">[]</span>  <span class="c1"># type: list[bytes]</span>
+        <span class="k">for</span> <span class="p">(</span><span class="n">first</span><span class="p">,</span> <span class="n">length</span><span class="p">,</span> <span class="n">octets</span><span class="p">)</span> <span class="ow">in</span> <span class="nb">sorted</span><span class="p">(</span><span class="n">fragment</span><span class="p">,</span> <span class="n">key</span><span class="o">=</span><span class="k">lambda</span> <span class="n">item</span><span class="p">:</span> <span class="n">item</span><span class="p">[</span><span class="mi">0</span><span class="p">]):</span>
+            <span class="k">if</span> <span class="n">first</span> <span class="o">!=</span> <span class="n">offset</span><span class="p">:</span>
+                <span class="k">return</span> <span class="kc">None</span>
+            <span class="n">offset</span> <span class="o">+=</span> <span class="n">length</span>
+            <span class="n">joined</span><span class="o">.</span><span class="n">append</span><span class="p">(</span><span class="n">octets</span><span class="p">)</span>
+        <span class="k">return</span> <span class="sa">b</span><span class="s1">''</span><span class="o">.</span><span class="n">join</span><span class="p">(</span><span class="n">joined</span><span class="p">)</span></div>
 </div>
 
 </pre></div>
@@ -1306,7 +1677,7 @@
       
     </aside>
   </div>
-</div><script src="../../../../../_static/documentation_options.js?v=95d4f781"></script>
+</div><script src="../../../../../_static/documentation_options.js?v=8324f129"></script>
     <script src="../../../../../_static/doctools.js?v=fd6eb6e6"></script>
     <script src="../../../../../_static/sphinx_highlight.js?v=6ffebe34"></script>
     <script src="../../../../../_static/scripts/furo.js?v=46bd48cc"></script>

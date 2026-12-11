@@ -195,11 +195,11 @@
   <span class="sidebar-brand-text">PyPCAPKit</span>
   
 </a><nav class="sidebar-versions" aria-label="Documentation versions">
-  <p>Version <strong>1.9.1.post1 (stable)</strong></p>
+  <p>Version <strong>1.10.0 (stable)</strong></p>
   <ul>
     <li><span aria-current="page">stable</span></li>
     <li><a href="https://pypcapkit.jarryshaw.me/en/latest/_modules/pcapkit/toolkit/pcap.html">latest (develop)</a></li>
-    <li><a href="https://pypcapkit.jarryshaw.me/en/v1.9.1.post1/_modules/pcapkit/toolkit/pcap.html">v1.9.1.post1</a></li>
+    <li><a href="https://pypcapkit.jarryshaw.me/en/v1.10.0/_modules/pcapkit/toolkit/pcap.html">v1.10.0</a></li>
     <li><a href="../../../changelog.html">all releases</a></li>
   </ul>
   <p class="sidebar-versions-note">latest and each release are on Read the Docs</p>
@@ -251,6 +251,8 @@
 <li class="toctree-l3 has-children"><a class="reference internal" href="../../../pcapkit/foundation/traceflow/index.html">Flow Tracing</a><input aria-label="Toggle navigation of Flow Tracing" class="toctree-checkbox" id="toctree-checkbox-8" name="toctree-checkbox-8" role="switch" type="checkbox"/><label for="toctree-checkbox-8"><span class="icon"><svg><use href="#svg-arrow-right"></use></svg></span></label><ul>
 <li class="toctree-l4"><a class="reference internal" href="../../../pcapkit/foundation/traceflow/traceflow.html">Flow Tracing Base Class</a></li>
 <li class="toctree-l4"><a class="reference internal" href="../../../pcapkit/foundation/traceflow/tcp.html">Follow TCP Stream</a></li>
+<li class="toctree-l4"><a class="reference internal" href="../../../pcapkit/foundation/traceflow/udp.html">Follow UDP Streams</a></li>
+<li class="toctree-l4"><a class="reference internal" href="../../../pcapkit/foundation/traceflow/ip.html">Follow IP Conversations</a></li>
 </ul>
 </li>
 <li class="toctree-l3"><a class="reference internal" href="../../../pcapkit/foundation/registry.html">Registry Management</a></li>
@@ -319,6 +321,9 @@
 </li>
 <li class="toctree-l3 has-children"><a class="reference internal" href="../../../pcapkit/protocols/application/index.html">Application Layer</a><input aria-label="Toggle navigation of Application Layer" class="toctree-checkbox" id="toctree-checkbox-13" name="toctree-checkbox-13" role="switch" type="checkbox"/><label for="toctree-checkbox-13"><span class="icon"><svg><use href="#svg-arrow-right"></use></svg></span></label><ul>
 <li class="toctree-l4"><a class="reference internal" href="../../../pcapkit/protocols/application/application.html">Application Layer Base Protocol</a></li>
+<li class="toctree-l4"><a class="reference internal" href="../../../pcapkit/protocols/application/dhcp.html">DHCP - Dynamic Host Configuration Protocol</a></li>
+<li class="toctree-l4"><a class="reference internal" href="../../../pcapkit/protocols/application/bootp.html">BOOTP - Bootstrap Protocol</a></li>
+<li class="toctree-l4"><a class="reference internal" href="../../../pcapkit/protocols/application/dhcpv4.html">DHCPv4 - Dynamic Host Configuration Protocol</a></li>
 <li class="toctree-l4"><a class="reference internal" href="../../../pcapkit/protocols/application/dns.html">DNS - Domain Name System</a></li>
 <li class="toctree-l4"><a class="reference internal" href="../../../pcapkit/protocols/application/http.html">HTTP - Hypertext Transfer Protocol</a></li>
 <li class="toctree-l4"><a class="reference internal" href="../../../pcapkit/protocols/application/httpv1.html">HTTP/1.* - Hypertext Transfer Protocol</a></li>
@@ -330,8 +335,10 @@
 <li class="toctree-l4"><a class="reference internal" href="../../../pcapkit/protocols/application/ospfv1.html">OSPFv1 - Open Shortest Path First Version 1</a></li>
 <li class="toctree-l4"><a class="reference internal" href="../../../pcapkit/protocols/application/ospfv2.html">OSPFv2 - Open Shortest Path First Version 2</a></li>
 <li class="toctree-l4"><a class="reference internal" href="../../../pcapkit/protocols/application/ospfv3.html">OSPFv3 - Open Shortest Path First Version 3</a></li>
+<li class="toctree-l4"><a class="reference internal" href="../../../pcapkit/protocols/application/pop3.html">POP3 - Post Office Protocol - Version 3</a></li>
 <li class="toctree-l4"><a class="reference internal" href="../../../pcapkit/protocols/application/rarp.html">RARP - Reverse Address Resolution Protocol</a></li>
 <li class="toctree-l4"><a class="reference internal" href="../../../pcapkit/protocols/application/drarp.html">DRARP - Dynamic Reverse Address Resolution Protocol</a></li>
+<li class="toctree-l4"><a class="reference internal" href="../../../pcapkit/protocols/application/smtp.html">SMTP - Simple Mail Transfer Protocol</a></li>
 <li class="toctree-l4"><a class="reference internal" href="../../../pcapkit/protocols/application/ssl.html">SSL - Secure Sockets Layer</a></li>
 <li class="toctree-l4"><a class="reference internal" href="../../../pcapkit/protocols/application/sslv2.html">SSLv2 - Secure Sockets Layer Version 2</a></li>
 <li class="toctree-l4"><a class="reference internal" href="../../../pcapkit/protocols/application/tls.html">TLS/SSL - Transport Layer Security</a></li>
@@ -361,7 +368,9 @@
 <li class="toctree-l3"><a class="reference internal" href="../../../pcapkit/utilities/chardet.html">Character Set Detection</a></li>
 <li class="toctree-l3"><a class="reference internal" href="../../../pcapkit/utilities/datetime.html">Timestamp Conversion</a></li>
 <li class="toctree-l3"><a class="reference internal" href="../../../pcapkit/utilities/seqnum.html">Sequence Number Arithmetic</a></li>
+<li class="toctree-l3"><a class="reference internal" href="../../../pcapkit/utilities/lines.html">Text Protocol Lines</a></li>
 <li class="toctree-l3"><a class="reference internal" href="../../../pcapkit/utilities/pickle.html">Pickle Reductions</a></li>
+<li class="toctree-l3"><a class="reference internal" href="../../../pcapkit/utilities/conformance.html">Format and Value Rules</a></li>
 <li class="toctree-l3"><a class="reference internal" href="../../../pcapkit/utilities/contextvars.html">Shared Context Variables</a></li>
 <li class="toctree-l3"><a class="reference internal" href="../../../pcapkit/utilities/importlib.html">Lazy Imports</a></li>
 <li class="toctree-l3"><a class="reference internal" href="../../../pcapkit/utilities/inspect.html">Abstract Classes</a></li>
@@ -401,7 +410,9 @@
 <li class="toctree-l3"><a class="reference internal" href="../../../pcapkit/corekit/registry.html">Registry Helpers</a></li>
 <li class="toctree-l3 has-children"><a class="reference internal" href="../../../pcapkit/corekit/schema/index.html">Schema Helpers</a><input aria-label="Toggle navigation of Schema Helpers" class="toctree-checkbox" id="toctree-checkbox-20" name="toctree-checkbox-20" role="switch" type="checkbox"/><label for="toctree-checkbox-20"><span class="icon"><svg><use href="#svg-arrow-right"></use></svg></span></label><ul>
 <li class="toctree-l4"><a class="reference internal" href="../../../pcapkit/corekit/schema/byteorder.html">Byte-Order Helpers</a></li>
+<li class="toctree-l4"><a class="reference internal" href="../../../pcapkit/corekit/schema/declared_length.html">Options Read by Their Length</a></li>
 <li class="toctree-l4"><a class="reference internal" href="../../../pcapkit/corekit/schema/domain_name.html">Domain Name Codec</a></li>
+<li class="toctree-l4"><a class="reference internal" href="../../../pcapkit/corekit/schema/entries.html">Whole List Entries</a></li>
 <li class="toctree-l4"><a class="reference internal" href="../../../pcapkit/corekit/schema/ext_len.html">Extension-Header Length</a></li>
 <li class="toctree-l4"><a class="reference internal" href="../../../pcapkit/corekit/schema/ipaddress.html">IP Address Conversion</a></li>
 <li class="toctree-l4"><a class="reference internal" href="../../../pcapkit/corekit/schema/jumbogram.html">Jumbo Payload Lookup</a></li>
@@ -448,12 +459,15 @@
 <li class="toctree-l3"><a class="reference internal" href="../../../pcapkit/const/dccp.html"><code class="xref py py-class docutils literal notranslate"><span class="pre">DCCP</span></code> Constant Enumerations</a></li>
 <li class="toctree-l3"><a class="reference internal" href="../../../pcapkit/const/sctp.html"><code class="xref py py-class docutils literal notranslate"><span class="pre">SCTP</span></code> Constant Enumerations</a></li>
 <li class="toctree-l3"><a class="reference internal" href="../../../pcapkit/const/tcp.html"><code class="xref py py-class docutils literal notranslate"><span class="pre">TCP</span></code> Constant Enumerations</a></li>
+<li class="toctree-l3"><a class="reference internal" href="../../../pcapkit/const/dhcp.html"><code class="xref py py-class docutils literal notranslate"><span class="pre">DHCP</span></code> Constant Enumerations</a></li>
 <li class="toctree-l3"><a class="reference internal" href="../../../pcapkit/const/dns.html"><code class="xref py py-class docutils literal notranslate"><span class="pre">DNS</span></code> Constant Enumerations</a></li>
 <li class="toctree-l3"><a class="reference internal" href="../../../pcapkit/const/ftp.html"><code class="xref py py-class docutils literal notranslate"><span class="pre">FTP</span></code> Constant Enumerations</a></li>
 <li class="toctree-l3"><a class="reference internal" href="../../../pcapkit/const/http.html"><code class="xref py py-class docutils literal notranslate"><span class="pre">HTTP</span></code> Constant Enumerations</a></li>
 <li class="toctree-l3"><a class="reference internal" href="../../../pcapkit/const/ngap.html"><code class="xref py py-class docutils literal notranslate"><span class="pre">NGAP</span></code> Constant Enumerations</a></li>
 <li class="toctree-l3"><a class="reference internal" href="../../../pcapkit/const/ospf.html"><code class="xref py py-class docutils literal notranslate"><span class="pre">OSPF</span></code> Constant Enumerations</a></li>
 <li class="toctree-l3"><a class="reference internal" href="../../../pcapkit/const/ospfv1.html"><code class="xref py py-class docutils literal notranslate"><span class="pre">OSPFv1</span></code> Constant Enumerations</a></li>
+<li class="toctree-l3"><a class="reference internal" href="../../../pcapkit/const/pop3.html"><code class="xref py py-class docutils literal notranslate"><span class="pre">POP3</span></code> Constant Enumerations</a></li>
+<li class="toctree-l3"><a class="reference internal" href="../../../pcapkit/const/smtp.html"><code class="xref py py-class docutils literal notranslate"><span class="pre">SMTP</span></code> Constant Enumerations</a></li>
 <li class="toctree-l3"><a class="reference internal" href="../../../pcapkit/const/sslv2.html"><code class="xref py py-class docutils literal notranslate"><span class="pre">SSLv2</span></code> Constant Enumerations</a></li>
 <li class="toctree-l3"><a class="reference internal" href="../../../pcapkit/const/stp.html"><code class="xref py py-class docutils literal notranslate"><span class="pre">STP</span></code> Constant Enumerations</a></li>
 <li class="toctree-l3"><a class="reference internal" href="../../../pcapkit/const/tls.html"><code class="xref py py-class docutils literal notranslate"><span class="pre">SSL</span></code> Constant Enumerations</a></li>
@@ -484,12 +498,15 @@
 <li class="toctree-l3"><a class="reference internal" href="../../../pcapkit/vendor/dccp.html"><code class="xref py py-class docutils literal notranslate"><span class="pre">DCCP</span></code> Vendor Crawlers</a></li>
 <li class="toctree-l3"><a class="reference internal" href="../../../pcapkit/vendor/sctp.html"><code class="xref py py-class docutils literal notranslate"><span class="pre">SCTP</span></code> Vendor Crawlers</a></li>
 <li class="toctree-l3"><a class="reference internal" href="../../../pcapkit/vendor/tcp.html"><code class="xref py py-class docutils literal notranslate"><span class="pre">TCP</span></code> Vendor Crawlers</a></li>
+<li class="toctree-l3"><a class="reference internal" href="../../../pcapkit/vendor/dhcp.html"><code class="xref py py-class docutils literal notranslate"><span class="pre">DHCP</span></code> Vendor Crawlers</a></li>
 <li class="toctree-l3"><a class="reference internal" href="../../../pcapkit/vendor/dns.html"><code class="xref py py-class docutils literal notranslate"><span class="pre">DNS</span></code> Vendor Crawlers</a></li>
 <li class="toctree-l3"><a class="reference internal" href="../../../pcapkit/vendor/ftp.html"><code class="xref py py-class docutils literal notranslate"><span class="pre">FTP</span></code> Vendor Crawlers</a></li>
 <li class="toctree-l3"><a class="reference internal" href="../../../pcapkit/vendor/http.html"><code class="xref py py-class docutils literal notranslate"><span class="pre">HTTP</span></code> Vendor Crawler</a></li>
 <li class="toctree-l3"><a class="reference internal" href="../../../pcapkit/vendor/ngap.html"><code class="xref py py-class docutils literal notranslate"><span class="pre">NGAP</span></code> Vendor Crawlers</a></li>
 <li class="toctree-l3"><a class="reference internal" href="../../../pcapkit/vendor/ospf.html"><code class="xref py py-class docutils literal notranslate"><span class="pre">OSPF</span></code> Vendor Crawlers</a></li>
 <li class="toctree-l3"><a class="reference internal" href="../../../pcapkit/vendor/ospfv1.html"><code class="xref py py-class docutils literal notranslate"><span class="pre">OSPFv1</span></code> Vendor Crawlers</a></li>
+<li class="toctree-l3"><a class="reference internal" href="../../../pcapkit/vendor/pop3.html"><code class="xref py py-class docutils literal notranslate"><span class="pre">POP3</span></code> Vendor Crawlers</a></li>
+<li class="toctree-l3"><a class="reference internal" href="../../../pcapkit/vendor/smtp.html"><code class="xref py py-class docutils literal notranslate"><span class="pre">SMTP</span></code> Vendor Crawlers</a></li>
 <li class="toctree-l3"><a class="reference internal" href="../../../pcapkit/vendor/sslv2.html"><code class="xref py py-class docutils literal notranslate"><span class="pre">SSLv2</span></code> Vendor Crawlers</a></li>
 <li class="toctree-l3"><a class="reference internal" href="../../../pcapkit/vendor/stp.html"><code class="xref py py-class docutils literal notranslate"><span class="pre">STP</span></code> Vendor Crawlers</a></li>
 <li class="toctree-l3"><a class="reference internal" href="../../../pcapkit/vendor/tls.html"><code class="xref py py-class docutils literal notranslate"><span class="pre">SSL</span></code> Vendor Crawlers</a></li>
@@ -506,6 +523,7 @@
 <li class="toctree-l1"><a class="reference internal" href="../../../demo.html">How to …</a></li>
 <li class="toctree-l1"><a class="reference internal" href="../../../glossary.html">Glossary</a></li>
 <li class="toctree-l1 has-children"><a class="reference internal" href="../../../changelog.html">Changelog</a><input aria-label="Toggle navigation of Changelog" class="toctree-checkbox" id="toctree-checkbox-25" name="toctree-checkbox-25" role="switch" type="checkbox"/><label for="toctree-checkbox-25"><span class="icon"><svg><use href="#svg-arrow-right"></use></svg></span></label><ul>
+<li class="toctree-l2"><a class="reference internal" href="../../../changelog/1.10.0.html">1.10.0 – 2026-12-11</a></li>
 <li class="toctree-l2"><a class="reference internal" href="../../../changelog/1.9.1.html">1.9.1 – 2026-11-28</a></li>
 <li class="toctree-l2"><a class="reference internal" href="../../../changelog/1.9.0.html">1.9.0 – 2026-11-28</a></li>
 <li class="toctree-l2"><a class="reference internal" href="../../../changelog/1.8.1.html">1.8.1 – 2026-11-27</a></li>
@@ -573,6 +591,7 @@
 <li class="toctree-l2"><a class="reference internal" href="../../../contributing/conventions/reassembly-integration.html">Reassembly Integration</a></li>
 <li class="toctree-l2"><a class="reference internal" href="../../../contributing/conventions/const-vendor-pairing.html">Const-Vendor Pairing</a></li>
 <li class="toctree-l2"><a class="reference internal" href="../../../contributing/conventions/public-signatures.html">Public Signatures</a></li>
+<li class="toctree-l2"><a class="reference internal" href="../../../contributing/conventions/rfc-conformance.html">RFC Conformance</a></li>
 </ul>
 </li>
 <li class="toctree-l1"><a class="reference internal" href="../../../contributing/releasing.html">Release Process</a></li>
@@ -623,24 +642,30 @@
 <span class="sd">:mod:`pcapkit.foundation` counterpart consumes, or :data:`None` if the frame</span>
 <span class="sd">cannot be used for it. The TCP adapters here and in</span>
 <span class="sd">:mod:`pcapkit.toolkit.pcapng` read the segment with</span>
-<span class="sd">:func:`~pcapkit.toolkit.pcap.tcp_segment`, the DTLS ones the record with</span>
+<span class="sd">:func:`~pcapkit.toolkit.pcap.tcp_segment`, the UDP flow tracing ones the</span>
+<span class="sd">datagram with :func:`~pcapkit.toolkit.pcap._carrier`, the DTLS ones the record with</span>
 <span class="sd">:func:`~pcapkit.toolkit.pcap._dtls_fragments`, and the SCTP ones the packet with</span>
 <span class="sd">:func:`~pcapkit.toolkit.pcap._sctp_fragments`. The TLS adapters of every engine</span>
 <span class="sd">keep the TCP ones' records of a TLS stream with</span>
-<span class="sd">:func:`~pcapkit.toolkit.pcap._tls_segment`.</span>
+<span class="sd">:func:`~pcapkit.toolkit.pcap._tls_segment`, and the SCTP adapters of every engine</span>
+<span class="sd">stop reading a packet's chunks where :func:`~pcapkit.toolkit.pcap._sctp_stops` says.</span>
 
 <span class="sd">"""</span>
 <span class="kn">from</span><span class="w"> </span><span class="nn">typing</span><span class="w"> </span><span class="kn">import</span> <span class="n">TYPE_CHECKING</span><span class="p">,</span> <span class="n">NamedTuple</span><span class="p">,</span> <span class="n">cast</span>
 
 <span class="kn">from</span><span class="w"> </span><span class="nn">pcapkit.const.ipv6.extension_header</span><span class="w"> </span><span class="kn">import</span> <span class="n">ExtensionHeader</span> <span class="k">as</span> <span class="n">Enum_ExtensionHeader</span>
 <span class="kn">from</span><span class="w"> </span><span class="nn">pcapkit.const.reg.transtype</span><span class="w"> </span><span class="kn">import</span> <span class="n">TransType</span> <span class="k">as</span> <span class="n">Enum_TransType</span>
+<span class="kn">from</span><span class="w"> </span><span class="nn">pcapkit.const.sctp.chunk</span><span class="w"> </span><span class="kn">import</span> <span class="n">Chunk</span> <span class="k">as</span> <span class="n">Enum_Chunk</span>
 <span class="kn">from</span><span class="w"> </span><span class="nn">pcapkit.const.tls.content_type</span><span class="w"> </span><span class="kn">import</span> <span class="n">ContentType</span> <span class="k">as</span> <span class="n">Enum_ContentType</span>
 <span class="kn">from</span><span class="w"> </span><span class="nn">pcapkit.corekit.const.tcp_header</span><span class="w"> </span><span class="kn">import</span> <span class="n">TCP_DATA_OFFSET_OCTET</span><span class="p">,</span> <span class="n">TCP_MIN_HEADER_LEN</span>
+<span class="kn">from</span><span class="w"> </span><span class="nn">pcapkit.corekit.schema.declared_length</span><span class="w"> </span><span class="kn">import</span> <span class="n">replay_declared</span>
 <span class="kn">from</span><span class="w"> </span><span class="nn">pcapkit.foundation.reassembly.dtls.data</span><span class="w"> </span><span class="kn">import</span> <span class="n">Packet</span> <span class="k">as</span> <span class="n">DTLS_Packet</span>
 <span class="kn">from</span><span class="w"> </span><span class="nn">pcapkit.foundation.reassembly.ip.data</span><span class="w"> </span><span class="kn">import</span> <span class="n">Packet</span> <span class="k">as</span> <span class="n">IP_Packet</span>
 <span class="kn">from</span><span class="w"> </span><span class="nn">pcapkit.foundation.reassembly.sctp.data</span><span class="w"> </span><span class="kn">import</span> <span class="n">Packet</span> <span class="k">as</span> <span class="n">SCTP_Packet</span>
 <span class="kn">from</span><span class="w"> </span><span class="nn">pcapkit.foundation.reassembly.tcp.data</span><span class="w"> </span><span class="kn">import</span> <span class="n">Packet</span> <span class="k">as</span> <span class="n">TCP_Packet</span>
+<span class="kn">from</span><span class="w"> </span><span class="nn">pcapkit.foundation.traceflow.ip.data</span><span class="w"> </span><span class="kn">import</span> <span class="n">Packet</span> <span class="k">as</span> <span class="n">TF_IP_Packet</span>
 <span class="kn">from</span><span class="w"> </span><span class="nn">pcapkit.foundation.traceflow.tcp.data</span><span class="w"> </span><span class="kn">import</span> <span class="n">Packet</span> <span class="k">as</span> <span class="n">TF_TCP_Packet</span>
+<span class="kn">from</span><span class="w"> </span><span class="nn">pcapkit.foundation.traceflow.udp.data</span><span class="w"> </span><span class="kn">import</span> <span class="n">Packet</span> <span class="k">as</span> <span class="n">TF_UDP_Packet</span>
 <span class="kn">from</span><span class="w"> </span><span class="nn">pcapkit.protocols.application.dtls.data</span><span class="w"> </span><span class="kn">import</span> <span class="n">DTLS</span> <span class="k">as</span> <span class="n">Data_DTLS</span>
 <span class="kn">from</span><span class="w"> </span><span class="nn">pcapkit.protocols.application.dtls.data</span><span class="w"> </span><span class="kn">import</span> <span class="n">DTLSHandshake</span> <span class="k">as</span> <span class="n">Data_DTLSHandshake</span>
 <span class="kn">from</span><span class="w"> </span><span class="nn">pcapkit.protocols.application.dtls.protocol</span><span class="w"> </span><span class="kn">import</span> <span class="n">DTLS</span>
@@ -656,6 +681,7 @@
 <span class="kn">from</span><span class="w"> </span><span class="nn">pcapkit.protocols.transport.sctp.protocol</span><span class="w"> </span><span class="kn">import</span> <span class="n">SCTP</span>
 <span class="kn">from</span><span class="w"> </span><span class="nn">pcapkit.protocols.transport.tcp.protocol</span><span class="w"> </span><span class="kn">import</span> <span class="n">TCP</span>
 <span class="kn">from</span><span class="w"> </span><span class="nn">pcapkit.protocols.transport.udp.protocol</span><span class="w"> </span><span class="kn">import</span> <span class="n">UDP</span>
+<span class="kn">from</span><span class="w"> </span><span class="nn">pcapkit.utilities</span><span class="w"> </span><span class="kn">import</span> <span class="n">config</span>
 
 <span class="k">if</span> <span class="n">TYPE_CHECKING</span><span class="p">:</span>
     <span class="kn">from</span><span class="w"> </span><span class="nn">ipaddress</span><span class="w"> </span><span class="kn">import</span> <span class="n">IPv4Address</span><span class="p">,</span> <span class="n">IPv6Address</span>
@@ -668,7 +694,8 @@
     <span class="kn">from</span><span class="w"> </span><span class="nn">pcapkit.protocols.misc.pcap</span><span class="w"> </span><span class="kn">import</span> <span class="n">Frame</span>
 
 <span class="n">__all__</span> <span class="o">=</span> <span class="p">[</span><span class="s1">'ipv4_reassembly'</span><span class="p">,</span> <span class="s1">'ipv6_reassembly'</span><span class="p">,</span> <span class="s1">'tcp_reassembly'</span><span class="p">,</span> <span class="s1">'dtls_reassembly'</span><span class="p">,</span>
-           <span class="s1">'sctp_reassembly'</span><span class="p">,</span> <span class="s1">'tls_reassembly'</span><span class="p">,</span> <span class="s1">'tcp_traceflow'</span><span class="p">,</span> <span class="s1">'tcp_segment'</span><span class="p">,</span> <span class="s1">'TCPSegment'</span><span class="p">]</span>
+           <span class="s1">'sctp_reassembly'</span><span class="p">,</span> <span class="s1">'tls_reassembly'</span><span class="p">,</span> <span class="s1">'tcp_traceflow'</span><span class="p">,</span> <span class="s1">'udp_traceflow'</span><span class="p">,</span> <span class="s1">'ip_traceflow'</span><span class="p">,</span>
+           <span class="s1">'tcp_segment'</span><span class="p">,</span> <span class="s1">'TCPSegment'</span><span class="p">]</span>
 
 
 <div class="viewcode-block" id="TCPSegment">
@@ -703,36 +730,47 @@
 
 
 
-<span class="k">def</span><span class="w"> </span><span class="nf">_carrier</span><span class="p">(</span><span class="n">frame</span><span class="p">:</span> <span class="s1">'ProtocolBase'</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="s1">'tuple[Optional[IPv4 | IPv6], Optional[TCP]]'</span><span class="p">:</span>
-<span class="w">    </span><span class="sd">"""Fetch the TCP layer of a frame and the IP layer that carries it.</span>
+<div class="viewcode-block" id="_carrier">
+<a class="viewcode-back" href="../../../pcapkit/toolkit/builtin.html#pcapkit.toolkit.pcap._carrier">[docs]</a>
+<span class="k">def</span><span class="w"> </span><span class="nf">_carrier</span><span class="p">(</span><span class="n">frame</span><span class="p">:</span> <span class="s1">'ProtocolBase'</span><span class="p">,</span> <span class="n">transport</span><span class="p">:</span> <span class="s1">'type[TCP | UDP]'</span> <span class="o">=</span> <span class="n">TCP</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="s1">'tuple[Optional[IPv4 | IPv6], Optional[TCP | UDP]]'</span><span class="p">:</span>  <span class="c1"># pylint: disable=line-too-long</span>
+<span class="w">    </span><span class="sd">"""Fetch the TCP or UDP layer of a frame and the IP layer that carries it.</span>
 
 <span class="sd">    Args:</span>
 <span class="sd">        frame: PCAP frame or PCAP-NG block.</span>
+<span class="sd">        transport: :class:`~pcapkit.protocols.transport.tcp.protocol.TCP`, the</span>
+<span class="sd">            default, or :class:`~pcapkit.protocols.transport.udp.protocol.UDP`,</span>
+<span class="sd">            the layer to fetch.</span>
 
 <span class="sd">    Returns:</span>
-<span class="sd">        The IPv4 or IPv6 layer nearest above the frame's TCP layer, and that TCP</span>
-<span class="sd">        layer; with no TCP layer, the last IPv4 or IPv6 layer of the frame and</span>
-<span class="sd">        :data:`None`. With no IP layer, neither.</span>
+<span class="sd">        The IPv4 or IPv6 layer nearest above the frame's ``transport`` layer, and</span>
+<span class="sd">        that layer; with no such layer, the last IPv4 or IPv6 layer of the frame</span>
+<span class="sd">        and :data:`None`. With no IP layer, neither.</span>
 
 <span class="sd">    Note:</span>
 <span class="sd">        The nearest IP layer is the innermost one of an IP-in-IP tunnel</span>
-<span class="sd">        (:rfc:`2003`, :rfc:`2473`, :rfc:`4213`), whose addresses are the TCP</span>
-<span class="sd">        endpoints', as in Wireshark's TCP conversations; the outermost, which</span>
+<span class="sd">        (:rfc:`2003`, :rfc:`2473`, :rfc:`4213`), whose addresses are the TCP or</span>
+<span class="sd">        UDP endpoints', as in Wireshark's conversations; the outermost, which</span>
 <span class="sd">        ``frame['IP']`` finds, is the tunnel's (:issue:`1581`). It is found by</span>
 <span class="sd">        walking down from the outermost, so the headers between them do not</span>
 <span class="sd">        intervene: IPv6 dissects its own extension headers, and an AH or other</span>
 <span class="sd">        header inside IPv4 is a layer of its own but not an IP layer.</span>
+
+<span class="sd">    .. versionchanged:: 1.10.0</span>
+
+<span class="sd">       Takes ``transport`` (:issue:`2956`).</span>
 
 <span class="sd">    """</span>
     <span class="k">if</span> <span class="s1">'IP'</span> <span class="ow">not</span> <span class="ow">in</span> <span class="n">frame</span><span class="p">:</span>
         <span class="k">return</span> <span class="kc">None</span><span class="p">,</span> <span class="kc">None</span>
     <span class="n">ip</span> <span class="o">=</span> <span class="n">cast</span><span class="p">(</span><span class="s1">'IPv4 | IPv6'</span><span class="p">,</span> <span class="n">frame</span><span class="p">[</span><span class="s1">'IP'</span><span class="p">])</span>
     <span class="n">layer</span> <span class="o">=</span> <span class="n">ip</span><span class="o">.</span><span class="n">payload</span>
-    <span class="k">while</span> <span class="nb">isinstance</span><span class="p">(</span><span class="n">layer</span><span class="p">,</span> <span class="n">ProtocolBase</span><span class="p">)</span> <span class="ow">and</span> <span class="ow">not</span> <span class="nb">isinstance</span><span class="p">(</span><span class="n">layer</span><span class="p">,</span> <span class="p">(</span><span class="n">NoPayload</span><span class="p">,</span> <span class="n">TCP</span><span class="p">)):</span>
+    <span class="k">while</span> <span class="nb">isinstance</span><span class="p">(</span><span class="n">layer</span><span class="p">,</span> <span class="n">ProtocolBase</span><span class="p">)</span> <span class="ow">and</span> <span class="ow">not</span> <span class="nb">isinstance</span><span class="p">(</span><span class="n">layer</span><span class="p">,</span> <span class="p">(</span><span class="n">NoPayload</span><span class="p">,</span> <span class="n">transport</span><span class="p">)):</span>
         <span class="k">if</span> <span class="nb">isinstance</span><span class="p">(</span><span class="n">layer</span><span class="p">,</span> <span class="n">Protocol_IP</span><span class="p">):</span>
             <span class="n">ip</span> <span class="o">=</span> <span class="n">cast</span><span class="p">(</span><span class="s1">'IPv4 | IPv6'</span><span class="p">,</span> <span class="n">layer</span><span class="p">)</span>
         <span class="n">layer</span> <span class="o">=</span> <span class="n">layer</span><span class="o">.</span><span class="n">payload</span>
-    <span class="k">return</span> <span class="n">ip</span><span class="p">,</span> <span class="p">(</span><span class="n">cast</span><span class="p">(</span><span class="s1">'TCP'</span><span class="p">,</span> <span class="n">frame</span><span class="p">[</span><span class="s1">'TCP'</span><span class="p">])</span> <span class="k">if</span> <span class="s1">'TCP'</span> <span class="ow">in</span> <span class="n">frame</span> <span class="k">else</span> <span class="kc">None</span><span class="p">)</span>
+    <span class="n">name</span> <span class="o">=</span> <span class="n">transport</span><span class="o">.</span><span class="vm">__name__</span>
+    <span class="k">return</span> <span class="n">ip</span><span class="p">,</span> <span class="p">(</span><span class="n">cast</span><span class="p">(</span><span class="s1">'TCP | UDP'</span><span class="p">,</span> <span class="n">frame</span><span class="p">[</span><span class="n">name</span><span class="p">])</span> <span class="k">if</span> <span class="n">name</span> <span class="ow">in</span> <span class="n">frame</span> <span class="k">else</span> <span class="kc">None</span><span class="p">)</span></div>
+
 
 
 <div class="viewcode-block" id="tcp_segment">
@@ -769,7 +807,7 @@
 <span class="sd">        segment, as it does without one.</span>
 
 <span class="sd">    """</span>
-    <span class="n">ip</span><span class="p">,</span> <span class="n">tcp</span> <span class="o">=</span> <span class="n">_carrier</span><span class="p">(</span><span class="n">frame</span><span class="p">)</span>
+    <span class="n">ip</span><span class="p">,</span> <span class="n">tcp</span> <span class="o">=</span> <span class="n">cast</span><span class="p">(</span><span class="s1">'tuple[Optional[IPv4 | IPv6], Optional[TCP]]'</span><span class="p">,</span> <span class="n">_carrier</span><span class="p">(</span><span class="n">frame</span><span class="p">))</span>
     <span class="k">if</span> <span class="n">ip</span> <span class="ow">is</span> <span class="kc">None</span><span class="p">:</span>
         <span class="k">return</span> <span class="kc">None</span>
     <span class="k">if</span> <span class="n">tcp</span> <span class="ow">is</span> <span class="ow">not</span> <span class="kc">None</span><span class="p">:</span>
@@ -866,16 +904,48 @@
 
 
 
+<div class="viewcode-block" id="_ipv4_datagram">
+<a class="viewcode-back" href="../../../pcapkit/toolkit/builtin.html#pcapkit.toolkit.pcap._ipv4_datagram">[docs]</a>
+<span class="k">def</span><span class="w"> </span><span class="nf">_ipv4_datagram</span><span class="p">(</span><span class="n">frame</span><span class="p">:</span> <span class="s1">'ProtocolBase'</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="s1">'Optional[IPv4]'</span><span class="p">:</span>
+<span class="w">    </span><span class="sd">"""Fetch the IPv4 datagram of a frame that IPv4 reassembly reads.</span>
+
+<span class="sd">    The IPv4 adapters of this module and of :mod:`pcapkit.toolkit.pcapng` read</span>
+<span class="sd">    the layer with this, so both hand over the same frames.</span>
+
+<span class="sd">    Args:</span>
+<span class="sd">        frame: PCAP frame or PCAP-NG block.</span>
+
+<span class="sd">    Returns:</span>
+<span class="sd">        The IPv4 layer :func:`_fragment` picks, if that layer is a fragment, with</span>
+<span class="sd">        **MF** set or a non-zero fragment offset, whatever its **DF** flag, as</span>
+<span class="sd">        Wireshark defragments one (:issue:`2961`), or a whole datagram with</span>
+<span class="sd">        **DF** clear, which releases the buffer its BUFID names</span>
+<span class="sd">        (:rfc:`791#section-3.2`); otherwise :data:`None`. A whole datagram with</span>
+<span class="sd">        **DF** set is atomic, and :rfc:`6864#section-4.1` has its Identification</span>
+<span class="sd">        ignored (:issue:`3231`).</span>
+
+<span class="sd">    .. versionadded:: 1.10.0</span>
+
+<span class="sd">    """</span>
+    <span class="n">ipv4</span> <span class="o">=</span> <span class="n">cast</span><span class="p">(</span><span class="s1">'Optional[IPv4]'</span><span class="p">,</span> <span class="n">_fragment</span><span class="p">(</span><span class="n">frame</span><span class="p">,</span> <span class="n">IPv4</span><span class="p">))</span>
+    <span class="k">if</span> <span class="n">ipv4</span> <span class="ow">is</span> <span class="kc">None</span> <span class="ow">or</span> <span class="p">(</span><span class="n">ipv4</span><span class="o">.</span><span class="n">info</span><span class="o">.</span><span class="n">flags</span><span class="o">.</span><span class="n">df</span> <span class="ow">and</span> <span class="ow">not</span> <span class="p">(</span><span class="n">ipv4</span><span class="o">.</span><span class="n">info</span><span class="o">.</span><span class="n">flags</span><span class="o">.</span><span class="n">mf</span> <span class="ow">or</span> <span class="n">ipv4</span><span class="o">.</span><span class="n">info</span><span class="o">.</span><span class="n">offset</span><span class="p">)):</span>
+        <span class="k">return</span> <span class="kc">None</span>     <span class="c1"># dismiss atomic datagram</span>
+    <span class="k">return</span> <span class="n">ipv4</span></div>
+
+
+
 <div class="viewcode-block" id="ipv4_reassembly">
 <a class="viewcode-back" href="../../../pcapkit/toolkit/builtin.html#pcapkit.toolkit.pcap.ipv4_reassembly">[docs]</a>
 <span class="k">def</span><span class="w"> </span><span class="nf">ipv4_reassembly</span><span class="p">(</span><span class="n">frame</span><span class="p">:</span> <span class="s1">'Frame'</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="s1">'IP_Packet[IPv4Address] | None'</span><span class="p">:</span>
 <span class="w">    </span><span class="sd">"""Make data for IPv4 reassembly.</span>
 
 <span class="sd">    A frame can be reassembled if it contains an IPv4 layer</span>
-<span class="sd">    (:class:`~pcapkit.protocols.internet.ipv4.protocol.IPv4`) and the **DF**</span>
-<span class="sd">    (:attr:`IPv4.flags.df &lt;pcapkit.protocols.internet.ipv4.data.Flags.df&gt;`) flag is</span>
-<span class="sd">    :data:`False`. In an IP-in-IP tunnel, the layer is the first that is a fragment</span>
-<span class="sd">    (see :func:`_fragment`).</span>
+<span class="sd">    (:class:`~pcapkit.protocols.internet.ipv4.protocol.IPv4`) that is a fragment,</span>
+<span class="sd">    whatever its **DF**</span>
+<span class="sd">    (:attr:`IPv4.flags.df &lt;pcapkit.protocols.internet.ipv4.data.Flags.df&gt;`) flag,</span>
+<span class="sd">    or a whole datagram with **DF** clear (see :func:`_ipv4_datagram`). In an</span>
+<span class="sd">    IP-in-IP tunnel, the layer is the first that is a fragment (see</span>
+<span class="sd">    :func:`_fragment`).</span>
 
 <span class="sd">    Args:</span>
 <span class="sd">        frame: PCAP frame.</span>
@@ -887,12 +957,14 @@
 <span class="sd">    See Also:</span>
 <span class="sd">        :class:`pcapkit.foundation.reassembly.ipv4.reassembly.IPv4`</span>
 
-<span class="sd">    """</span>
-    <span class="k">if</span> <span class="p">(</span><span class="n">ipv4</span> <span class="o">:=</span> <span class="n">cast</span><span class="p">(</span><span class="s1">'Optional[IPv4]'</span><span class="p">,</span> <span class="n">_fragment</span><span class="p">(</span><span class="n">frame</span><span class="p">,</span> <span class="n">IPv4</span><span class="p">)))</span> <span class="ow">is</span> <span class="ow">not</span> <span class="kc">None</span><span class="p">:</span>
-        <span class="n">ipv4_info</span> <span class="o">=</span> <span class="n">ipv4</span><span class="o">.</span><span class="n">info</span>
-        <span class="k">if</span> <span class="n">ipv4_info</span><span class="o">.</span><span class="n">flags</span><span class="o">.</span><span class="n">df</span><span class="p">:</span>       <span class="c1"># dismiss not fragmented frame</span>
-            <span class="k">return</span> <span class="kc">None</span>
+<span class="sd">    .. versionchanged:: 1.10.0</span>
 
+<span class="sd">       A frame whose IPv4 layer is a fragment with **DF** set is reassembled too,</span>
+<span class="sd">       rather than dismissed (:issue:`2961`).</span>
+
+<span class="sd">    """</span>
+    <span class="k">if</span> <span class="p">(</span><span class="n">ipv4</span> <span class="o">:=</span> <span class="n">_ipv4_datagram</span><span class="p">(</span><span class="n">frame</span><span class="p">))</span> <span class="ow">is</span> <span class="ow">not</span> <span class="kc">None</span><span class="p">:</span>
+        <span class="n">ipv4_info</span> <span class="o">=</span> <span class="n">ipv4</span><span class="o">.</span><span class="n">info</span>
         <span class="n">data</span> <span class="o">=</span> <span class="n">IP_Packet</span><span class="p">(</span>
             <span class="n">bufid</span><span class="o">=</span><span class="p">(</span>
                 <span class="n">ipv4_info</span><span class="o">.</span><span class="n">src</span><span class="p">,</span>                       <span class="c1"># source IP address</span>
@@ -1115,6 +1187,69 @@
 
 
 
+<span class="c1">#: Chunk types `Scapy`_ 2.8.0 dissects with a class of their own, the keys of</span>
+<span class="c1">#: ``sctpchunktypescls`` in :file:`scapy/layers/sctp.py` whose class it defines;</span>
+<span class="c1">#: ``_SCTPChunkGuessPayload.default_payload_class`` there reads any other type,</span>
+<span class="c1">#: and every chunk after it, as raw data (:issue:`3230`). Scapy 2.6.0, the</span>
+<span class="c1">#: ``Scapy`` extra's floor, has the same. ``test_the_installed_scapy_agrees``</span>
+<span class="c1">#: in :file:`tests/utilities/test_mimic_3230_unit.py` fails once the release CI</span>
+<span class="c1">#: pins dissects another set, so a bump of that pin (:issue:`3404`) is when this</span>
+<span class="c1">#: one and its version move.</span>
+<span class="n">_SCAPY_SCTP_CHUNKS</span> <span class="o">=</span> <span class="nb">frozenset</span><span class="p">({</span>
+    <span class="mh">0x00</span><span class="p">,</span> <span class="mh">0x01</span><span class="p">,</span> <span class="mh">0x02</span><span class="p">,</span> <span class="mh">0x03</span><span class="p">,</span> <span class="mh">0x04</span><span class="p">,</span> <span class="mh">0x05</span><span class="p">,</span> <span class="mh">0x06</span><span class="p">,</span> <span class="mh">0x07</span><span class="p">,</span> <span class="mh">0x08</span><span class="p">,</span> <span class="mh">0x09</span><span class="p">,</span> <span class="mh">0x0A</span><span class="p">,</span> <span class="mh">0x0B</span><span class="p">,</span>
+    <span class="mh">0x0E</span><span class="p">,</span> <span class="mh">0x0F</span><span class="p">,</span> <span class="mh">0x40</span><span class="p">,</span> <span class="mh">0x80</span><span class="p">,</span> <span class="mh">0x82</span><span class="p">,</span> <span class="mh">0x84</span><span class="p">,</span> <span class="mh">0xC0</span><span class="p">,</span> <span class="mh">0xC1</span><span class="p">,</span> <span class="mh">0xC2</span><span class="p">,</span>
+<span class="p">})</span>
+
+
+<div class="viewcode-block" id="_sctp_stops">
+<a class="viewcode-back" href="../../../pcapkit/toolkit/builtin.html#pcapkit.toolkit.pcap._sctp_stops">[docs]</a>
+<span class="k">def</span><span class="w"> </span><span class="nf">_sctp_stops</span><span class="p">(</span><span class="n">kind</span><span class="p">:</span> <span class="s1">'int'</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="s1">'bool'</span><span class="p">:</span>
+<span class="w">    </span><span class="sd">"""Tell whether an SCTP chunk's type stops the reading of its packet's chunks.</span>
+
+<span class="sd">    The SCTP adapters of every engine read no chunk from such a one on.</span>
+
+<span class="sd">    Args:</span>
+<span class="sd">        kind: Chunk type.</span>
+
+<span class="sd">    Returns:</span>
+<span class="sd">        Whether ``kind`` stops the processing of the packet, discarding that</span>
+<span class="sd">        chunk and all further chunks, by</span>
+<span class="sd">        :data:`~pcapkit.utilities.config.MIMIC`:</span>
+
+<span class="sd">        * unset, if ``kind`` is a chunk type the processing endpoint does not</span>
+<span class="sd">          recognize whose highest-order two bits are ``00`` or ``01``</span>
+<span class="sd">          (:rfc:`9260#section-3.2`). A type is recognized if</span>
+<span class="sd">          :class:`~pcapkit.protocols.transport.sctp.protocol.SCTP` has a</span>
+<span class="sd">          parser registered for it, or the registry</span>
+<span class="sd">          (:class:`~pcapkit.const.sctp.chunk.Chunk`) assigns it rather than</span>
+<span class="sd">          reserving it or leaving it unassigned;</span>
+<span class="sd">        * never at ``'wireshark'``, as Wireshark's ``dissect_sctp_chunks`` in</span>
+<span class="sd">          :file:`epan/dissectors/packet-sctp.c` reads every chunk, an</span>
+<span class="sd">          unrecognized one with ``dissect_unknown_chunk`` (:issue:`3224`), nor</span>
+<span class="sd">          at ``'dpkt'``, as ``SCTP.unpack`` in `DPKT`_'s :file:`dpkt/sctp.py`</span>
+<span class="sd">          does;</span>
+<span class="sd">        * at ``'scapy'``, if ``kind`` is not in :data:`_SCAPY_SCTP_CHUNKS`</span>
+<span class="sd">          (:issue:`3230`).</span>
+
+<span class="sd">    Note:</span>
+<span class="sd">        So an AUTH chunk, which the dissector keeps unparsed, does not stop the</span>
+<span class="sd">        chunks it authenticates, which follow it (:rfc:`4895#section-5`).</span>
+
+<span class="sd">    .. versionadded:: 1.10.0</span>
+
+<span class="sd">    """</span>
+    <span class="n">mimic</span> <span class="o">=</span> <span class="n">config</span><span class="o">.</span><span class="n">MIMIC</span>
+    <span class="k">if</span> <span class="n">mimic</span> <span class="ow">in</span> <span class="p">(</span><span class="s1">'wireshark'</span><span class="p">,</span> <span class="s1">'dpkt'</span><span class="p">):</span>
+        <span class="k">return</span> <span class="kc">False</span>
+    <span class="k">if</span> <span class="n">mimic</span> <span class="o">==</span> <span class="s1">'scapy'</span><span class="p">:</span>
+        <span class="k">return</span> <span class="n">kind</span> <span class="ow">not</span> <span class="ow">in</span> <span class="n">_SCAPY_SCTP_CHUNKS</span>
+    <span class="c1"># NOTE: a type whose highest-order bit is set, 10 or 11, is skipped rather than stopping.</span>
+    <span class="k">if</span> <span class="n">kind</span> <span class="o">&amp;</span> <span class="mh">0x80</span> <span class="ow">or</span> <span class="n">kind</span> <span class="ow">in</span> <span class="n">SCTP</span><span class="o">.</span><span class="n">__chunk__</span><span class="p">:</span>
+        <span class="k">return</span> <span class="kc">False</span>
+    <span class="k">return</span> <span class="n">Enum_Chunk</span><span class="o">.</span><span class="n">get</span><span class="p">(</span><span class="n">kind</span><span class="p">)</span><span class="o">.</span><span class="n">name</span><span class="o">.</span><span class="n">startswith</span><span class="p">((</span><span class="s1">'Unassigned'</span><span class="p">,</span> <span class="s1">'Reserved'</span><span class="p">))</span></div>
+
+
+
 <div class="viewcode-block" id="_sctp_fragments">
 <a class="viewcode-back" href="../../../pcapkit/toolkit/builtin.html#pcapkit.toolkit.pcap._sctp_fragments">[docs]</a>
 <span class="k">def</span><span class="w"> </span><span class="nf">_sctp_fragments</span><span class="p">(</span><span class="n">frame</span><span class="p">:</span> <span class="s1">'ProtocolBase'</span><span class="p">,</span> <span class="o">*</span><span class="p">,</span> <span class="n">num</span><span class="p">:</span> <span class="s1">'int'</span><span class="p">,</span>
@@ -1134,9 +1269,13 @@
 <span class="sd">        :class:`~pcapkit.protocols.transport.sctp.protocol.SCTP` layer that is a</span>
 <span class="sd">        fragment, its ``B`` and ``E`` bits not both set</span>
 <span class="sd">        (:rfc:`9260#section-3.3.1`, :rfc:`8260#section-2.1`), in the order the</span>
-<span class="sd">        packet bundles them; :data:`None` if it holds none. The buffer ID is</span>
-<span class="sd">        the SCTP ports and verification tag, and each record also carries the</span>
-<span class="sd">        addresses of the IP layer nearest above the SCTP one.</span>
+<span class="sd">        packet bundles them, up to a chunk whose type stops the processing of</span>
+<span class="sd">        the packet (see :func:`_sctp_stops`); :data:`None` if it holds none.</span>
+<span class="sd">        The buffer ID is the SCTP ports and verification tag, and each record</span>
+<span class="sd">        also carries the addresses of the IP layer nearest above the SCTP one.</span>
+<span class="sd">        A chunk whose Length ends inside its fixed fields, which its parse reads</span>
+<span class="sd">        on, makes no record, as the fields past that Length hold no values</span>
+<span class="sd">        (:issue:`3258`).</span>
 
 <span class="sd">    .. versionadded:: 1.9.0</span>
 
@@ -1159,7 +1298,12 @@
     <span class="p">)</span>
     <span class="n">packets</span> <span class="o">=</span> <span class="p">[]</span>  <span class="c1"># type: list[SCTP_Packet]</span>
     <span class="k">for</span> <span class="p">(</span><span class="n">_</span><span class="p">,</span> <span class="n">chunk</span><span class="p">)</span> <span class="ow">in</span> <span class="n">sctp_info</span><span class="o">.</span><span class="n">chunks</span><span class="o">.</span><span class="n">items</span><span class="p">(</span><span class="n">multi</span><span class="o">=</span><span class="kc">True</span><span class="p">):</span>
+        <span class="k">if</span> <span class="n">_sctp_stops</span><span class="p">(</span><span class="n">chunk</span><span class="o">.</span><span class="n">type</span><span class="p">):</span>
+            <span class="k">break</span>
         <span class="k">if</span> <span class="ow">not</span> <span class="nb">isinstance</span><span class="p">(</span><span class="n">chunk</span><span class="p">,</span> <span class="p">(</span><span class="n">Data_DATAChunk</span><span class="p">,</span> <span class="n">Data_IDATAChunk</span><span class="p">))</span> <span class="ow">or</span> <span class="p">(</span><span class="n">chunk</span><span class="o">.</span><span class="n">flags</span><span class="o">.</span><span class="n">B</span> <span class="ow">and</span> <span class="n">chunk</span><span class="o">.</span><span class="n">flags</span><span class="o">.</span><span class="n">E</span><span class="p">):</span>
+            <span class="k">continue</span>
+        <span class="c1"># NOTE: Its user data sized by its Length, such a chunk disagrees with it only inside its fixed fields.</span>
+        <span class="k">if</span> <span class="n">replay_declared</span><span class="p">(</span><span class="n">chunk</span><span class="p">)</span> <span class="ow">is</span> <span class="ow">not</span> <span class="kc">None</span><span class="p">:</span>
             <span class="k">continue</span>
         <span class="k">if</span> <span class="nb">isinstance</span><span class="p">(</span><span class="n">chunk</span><span class="p">,</span> <span class="n">Data_DATAChunk</span><span class="p">):</span>
             <span class="n">ssn</span><span class="p">,</span> <span class="n">mid</span><span class="p">,</span> <span class="n">fsn</span> <span class="o">=</span> <span class="n">chunk</span><span class="o">.</span><span class="n">stream_seq</span><span class="p">,</span> <span class="kc">None</span><span class="p">,</span> <span class="kc">None</span>  <span class="c1"># type: Optional[int], Optional[int], Optional[int]</span>
@@ -1312,6 +1456,86 @@
         <span class="k">return</span> <span class="n">data</span>
     <span class="k">return</span> <span class="kc">None</span></div>
 
+
+
+<div class="viewcode-block" id="udp_traceflow">
+<a class="viewcode-back" href="../../../pcapkit/toolkit/builtin.html#pcapkit.toolkit.pcap.udp_traceflow">[docs]</a>
+<span class="k">def</span><span class="w"> </span><span class="nf">udp_traceflow</span><span class="p">(</span><span class="n">frame</span><span class="p">:</span> <span class="s1">'Frame'</span><span class="p">,</span> <span class="o">*</span><span class="p">,</span> <span class="n">data_link</span><span class="p">:</span> <span class="s1">'LinkType'</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="s1">'TF_UDP_Packet | None'</span><span class="p">:</span>
+<span class="w">    </span><span class="sd">"""Trace packet flow for UDP.</span>
+
+<span class="sd">    A frame can be traced if it contains a UDP layer</span>
+<span class="sd">    (:class:`~pcapkit.protocols.transport.udp.protocol.UDP`), whose endpoints are</span>
+<span class="sd">    those of the IP layer nearest above it (see :func:`_carrier`). A later</span>
+<span class="sd">    fragment of an IP datagram carries no UDP header, so is not traced.</span>
+
+<span class="sd">    Args:</span>
+<span class="sd">        frame: PCAP frame.</span>
+<span class="sd">        data_link: Data link layer protocol (from global header).</span>
+
+<span class="sd">    Returns:</span>
+<span class="sd">        Data for UDP flow tracing (:term:`trace.udp.packet`) if the ``frame`` can be</span>
+<span class="sd">        traced; otherwise :data:`None`.</span>
+
+<span class="sd">    See Also:</span>
+<span class="sd">        :class:`pcapkit.foundation.traceflow.udp.traceflow.UDP`</span>
+
+<span class="sd">    .. versionadded:: 1.10.0</span>
+
+<span class="sd">    """</span>
+    <span class="n">ip</span><span class="p">,</span> <span class="n">udp</span> <span class="o">=</span> <span class="n">_carrier</span><span class="p">(</span><span class="n">frame</span><span class="p">,</span> <span class="n">UDP</span><span class="p">)</span>
+    <span class="k">if</span> <span class="n">ip</span> <span class="ow">is</span> <span class="kc">None</span> <span class="ow">or</span> <span class="n">udp</span> <span class="ow">is</span> <span class="kc">None</span><span class="p">:</span>
+        <span class="k">return</span> <span class="kc">None</span>
+    <span class="n">ip_info</span><span class="p">,</span> <span class="n">udp_info</span> <span class="o">=</span> <span class="n">ip</span><span class="o">.</span><span class="n">info</span><span class="p">,</span> <span class="n">udp</span><span class="o">.</span><span class="n">info</span>
+    <span class="k">return</span> <span class="n">TF_UDP_Packet</span><span class="p">(</span>
+        <span class="n">protocol</span><span class="o">=</span><span class="n">data_link</span><span class="p">,</span>                      <span class="c1"># data link type from global header</span>
+        <span class="n">index</span><span class="o">=</span><span class="n">frame</span><span class="o">.</span><span class="n">info</span><span class="o">.</span><span class="n">number</span><span class="p">,</span>                 <span class="c1"># frame number</span>
+        <span class="n">frame</span><span class="o">=</span><span class="n">frame</span><span class="o">.</span><span class="n">info</span><span class="p">,</span>                        <span class="c1"># extracted frame info</span>
+        <span class="n">src</span><span class="o">=</span><span class="n">ip_info</span><span class="o">.</span><span class="n">src</span><span class="p">,</span>                         <span class="c1"># source IP</span>
+        <span class="n">dst</span><span class="o">=</span><span class="n">ip_info</span><span class="o">.</span><span class="n">dst</span><span class="p">,</span>                         <span class="c1"># destination IP</span>
+        <span class="n">srcport</span><span class="o">=</span><span class="n">udp_info</span><span class="o">.</span><span class="n">srcport</span><span class="o">.</span><span class="n">port</span><span class="p">,</span>           <span class="c1"># UDP source port</span>
+        <span class="n">dstport</span><span class="o">=</span><span class="n">udp_info</span><span class="o">.</span><span class="n">dstport</span><span class="o">.</span><span class="n">port</span><span class="p">,</span>           <span class="c1"># UDP destination port</span>
+        <span class="n">timestamp</span><span class="o">=</span><span class="nb">float</span><span class="p">(</span><span class="n">frame</span><span class="o">.</span><span class="n">info</span><span class="o">.</span><span class="n">time_epoch</span><span class="p">),</span>  <span class="c1"># frame timestamp</span>
+        <span class="n">payload</span><span class="o">=</span><span class="nb">bytes</span><span class="p">(</span><span class="n">udp</span><span class="o">.</span><span class="n">packet</span><span class="o">.</span><span class="n">payload</span><span class="p">),</span>       <span class="c1"># raw bytes type payload</span>
+    <span class="p">)</span></div>
+
+
+
+<div class="viewcode-block" id="ip_traceflow">
+<a class="viewcode-back" href="../../../pcapkit/toolkit/builtin.html#pcapkit.toolkit.pcap.ip_traceflow">[docs]</a>
+<span class="k">def</span><span class="w"> </span><span class="nf">ip_traceflow</span><span class="p">(</span><span class="n">frame</span><span class="p">:</span> <span class="s1">'Frame'</span><span class="p">,</span> <span class="o">*</span><span class="p">,</span> <span class="n">data_link</span><span class="p">:</span> <span class="s1">'LinkType'</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="s1">'TF_IP_Packet | None'</span><span class="p">:</span>
+<span class="w">    </span><span class="sd">"""Trace packet flow for IP conversations.</span>
+
+<span class="sd">    A frame can be traced if it contains an IPv4 or IPv6 layer</span>
+<span class="sd">    (:class:`~pcapkit.protocols.internet.ipv4.protocol.IPv4`,</span>
+<span class="sd">    :class:`~pcapkit.protocols.internet.ipv6.protocol.IPv6`), and belongs to the</span>
+<span class="sd">    conversation of its outermost one, the tunnel's in an IP-in-IP tunnel.</span>
+
+<span class="sd">    Args:</span>
+<span class="sd">        frame: PCAP frame.</span>
+<span class="sd">        data_link: Data link layer protocol (from global header).</span>
+
+<span class="sd">    Returns:</span>
+<span class="sd">        Data for IP flow tracing (:term:`trace.ip.packet`) if the ``frame`` can be</span>
+<span class="sd">        traced; otherwise :data:`None`.</span>
+
+<span class="sd">    See Also:</span>
+<span class="sd">        :class:`pcapkit.foundation.traceflow.ip.traceflow.IP`</span>
+
+<span class="sd">    .. versionadded:: 1.10.0</span>
+
+<span class="sd">    """</span>
+    <span class="k">if</span> <span class="s1">'IP'</span> <span class="ow">not</span> <span class="ow">in</span> <span class="n">frame</span><span class="p">:</span>
+        <span class="k">return</span> <span class="kc">None</span>
+    <span class="n">ip_info</span> <span class="o">=</span> <span class="n">cast</span><span class="p">(</span><span class="s1">'Data_IPv4 | Data_IPv6'</span><span class="p">,</span> <span class="n">frame</span><span class="p">[</span><span class="s1">'IP'</span><span class="p">]</span><span class="o">.</span><span class="n">info</span><span class="p">)</span>
+    <span class="k">return</span> <span class="n">TF_IP_Packet</span><span class="p">(</span>
+        <span class="n">protocol</span><span class="o">=</span><span class="n">data_link</span><span class="p">,</span>                      <span class="c1"># data link type from global header</span>
+        <span class="n">index</span><span class="o">=</span><span class="n">frame</span><span class="o">.</span><span class="n">info</span><span class="o">.</span><span class="n">number</span><span class="p">,</span>                 <span class="c1"># frame number</span>
+        <span class="n">frame</span><span class="o">=</span><span class="n">frame</span><span class="o">.</span><span class="n">info</span><span class="p">,</span>                        <span class="c1"># extracted frame info</span>
+        <span class="n">src</span><span class="o">=</span><span class="n">ip_info</span><span class="o">.</span><span class="n">src</span><span class="p">,</span>                         <span class="c1"># source IP</span>
+        <span class="n">dst</span><span class="o">=</span><span class="n">ip_info</span><span class="o">.</span><span class="n">dst</span><span class="p">,</span>                         <span class="c1"># destination IP</span>
+        <span class="n">timestamp</span><span class="o">=</span><span class="nb">float</span><span class="p">(</span><span class="n">frame</span><span class="o">.</span><span class="n">info</span><span class="o">.</span><span class="n">time_epoch</span><span class="p">),</span>  <span class="c1"># frame timestamp</span>
+    <span class="p">)</span></div>
+
 </pre></div>
         </article>
       </div>
@@ -1344,7 +1568,7 @@
       
     </aside>
   </div>
-</div><script src="../../../_static/documentation_options.js?v=95d4f781"></script>
+</div><script src="../../../_static/documentation_options.js?v=8324f129"></script>
     <script src="../../../_static/doctools.js?v=fd6eb6e6"></script>
     <script src="../../../_static/sphinx_highlight.js?v=6ffebe34"></script>
     <script src="../../../_static/scripts/furo.js?v=46bd48cc"></script>

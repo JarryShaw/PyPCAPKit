@@ -195,11 +195,11 @@
   <span class="sidebar-brand-text">PyPCAPKit</span>
   
 </a><nav class="sidebar-versions" aria-label="Documentation versions">
-  <p>Version <strong>1.9.1.post1 (stable)</strong></p>
+  <p>Version <strong>1.10.0 (stable)</strong></p>
   <ul>
     <li><span aria-current="page">stable</span></li>
     <li><a href="https://pypcapkit.jarryshaw.me/en/latest/_modules/pcapkit/protocols/internet/igmpv3/protocol.html">latest (develop)</a></li>
-    <li><a href="https://pypcapkit.jarryshaw.me/en/v1.9.1.post1/_modules/pcapkit/protocols/internet/igmpv3/protocol.html">v1.9.1.post1</a></li>
+    <li><a href="https://pypcapkit.jarryshaw.me/en/v1.10.0/_modules/pcapkit/protocols/internet/igmpv3/protocol.html">v1.10.0</a></li>
     <li><a href="../../../../../changelog.html">all releases</a></li>
   </ul>
   <p class="sidebar-versions-note">latest and each release are on Read the Docs</p>
@@ -251,6 +251,8 @@
 <li class="toctree-l3 has-children"><a class="reference internal" href="../../../../../pcapkit/foundation/traceflow/index.html">Flow Tracing</a><input aria-label="Toggle navigation of Flow Tracing" class="toctree-checkbox" id="toctree-checkbox-8" name="toctree-checkbox-8" role="switch" type="checkbox"/><label for="toctree-checkbox-8"><span class="icon"><svg><use href="#svg-arrow-right"></use></svg></span></label><ul>
 <li class="toctree-l4"><a class="reference internal" href="../../../../../pcapkit/foundation/traceflow/traceflow.html">Flow Tracing Base Class</a></li>
 <li class="toctree-l4"><a class="reference internal" href="../../../../../pcapkit/foundation/traceflow/tcp.html">Follow TCP Stream</a></li>
+<li class="toctree-l4"><a class="reference internal" href="../../../../../pcapkit/foundation/traceflow/udp.html">Follow UDP Streams</a></li>
+<li class="toctree-l4"><a class="reference internal" href="../../../../../pcapkit/foundation/traceflow/ip.html">Follow IP Conversations</a></li>
 </ul>
 </li>
 <li class="toctree-l3"><a class="reference internal" href="../../../../../pcapkit/foundation/registry.html">Registry Management</a></li>
@@ -319,6 +321,9 @@
 </li>
 <li class="toctree-l3 has-children"><a class="reference internal" href="../../../../../pcapkit/protocols/application/index.html">Application Layer</a><input aria-label="Toggle navigation of Application Layer" class="toctree-checkbox" id="toctree-checkbox-13" name="toctree-checkbox-13" role="switch" type="checkbox"/><label for="toctree-checkbox-13"><span class="icon"><svg><use href="#svg-arrow-right"></use></svg></span></label><ul>
 <li class="toctree-l4"><a class="reference internal" href="../../../../../pcapkit/protocols/application/application.html">Application Layer Base Protocol</a></li>
+<li class="toctree-l4"><a class="reference internal" href="../../../../../pcapkit/protocols/application/dhcp.html">DHCP - Dynamic Host Configuration Protocol</a></li>
+<li class="toctree-l4"><a class="reference internal" href="../../../../../pcapkit/protocols/application/bootp.html">BOOTP - Bootstrap Protocol</a></li>
+<li class="toctree-l4"><a class="reference internal" href="../../../../../pcapkit/protocols/application/dhcpv4.html">DHCPv4 - Dynamic Host Configuration Protocol</a></li>
 <li class="toctree-l4"><a class="reference internal" href="../../../../../pcapkit/protocols/application/dns.html">DNS - Domain Name System</a></li>
 <li class="toctree-l4"><a class="reference internal" href="../../../../../pcapkit/protocols/application/http.html">HTTP - Hypertext Transfer Protocol</a></li>
 <li class="toctree-l4"><a class="reference internal" href="../../../../../pcapkit/protocols/application/httpv1.html">HTTP/1.* - Hypertext Transfer Protocol</a></li>
@@ -330,8 +335,10 @@
 <li class="toctree-l4"><a class="reference internal" href="../../../../../pcapkit/protocols/application/ospfv1.html">OSPFv1 - Open Shortest Path First Version 1</a></li>
 <li class="toctree-l4"><a class="reference internal" href="../../../../../pcapkit/protocols/application/ospfv2.html">OSPFv2 - Open Shortest Path First Version 2</a></li>
 <li class="toctree-l4"><a class="reference internal" href="../../../../../pcapkit/protocols/application/ospfv3.html">OSPFv3 - Open Shortest Path First Version 3</a></li>
+<li class="toctree-l4"><a class="reference internal" href="../../../../../pcapkit/protocols/application/pop3.html">POP3 - Post Office Protocol - Version 3</a></li>
 <li class="toctree-l4"><a class="reference internal" href="../../../../../pcapkit/protocols/application/rarp.html">RARP - Reverse Address Resolution Protocol</a></li>
 <li class="toctree-l4"><a class="reference internal" href="../../../../../pcapkit/protocols/application/drarp.html">DRARP - Dynamic Reverse Address Resolution Protocol</a></li>
+<li class="toctree-l4"><a class="reference internal" href="../../../../../pcapkit/protocols/application/smtp.html">SMTP - Simple Mail Transfer Protocol</a></li>
 <li class="toctree-l4"><a class="reference internal" href="../../../../../pcapkit/protocols/application/ssl.html">SSL - Secure Sockets Layer</a></li>
 <li class="toctree-l4"><a class="reference internal" href="../../../../../pcapkit/protocols/application/sslv2.html">SSLv2 - Secure Sockets Layer Version 2</a></li>
 <li class="toctree-l4"><a class="reference internal" href="../../../../../pcapkit/protocols/application/tls.html">TLS/SSL - Transport Layer Security</a></li>
@@ -361,7 +368,9 @@
 <li class="toctree-l3"><a class="reference internal" href="../../../../../pcapkit/utilities/chardet.html">Character Set Detection</a></li>
 <li class="toctree-l3"><a class="reference internal" href="../../../../../pcapkit/utilities/datetime.html">Timestamp Conversion</a></li>
 <li class="toctree-l3"><a class="reference internal" href="../../../../../pcapkit/utilities/seqnum.html">Sequence Number Arithmetic</a></li>
+<li class="toctree-l3"><a class="reference internal" href="../../../../../pcapkit/utilities/lines.html">Text Protocol Lines</a></li>
 <li class="toctree-l3"><a class="reference internal" href="../../../../../pcapkit/utilities/pickle.html">Pickle Reductions</a></li>
+<li class="toctree-l3"><a class="reference internal" href="../../../../../pcapkit/utilities/conformance.html">Format and Value Rules</a></li>
 <li class="toctree-l3"><a class="reference internal" href="../../../../../pcapkit/utilities/contextvars.html">Shared Context Variables</a></li>
 <li class="toctree-l3"><a class="reference internal" href="../../../../../pcapkit/utilities/importlib.html">Lazy Imports</a></li>
 <li class="toctree-l3"><a class="reference internal" href="../../../../../pcapkit/utilities/inspect.html">Abstract Classes</a></li>
@@ -401,7 +410,9 @@
 <li class="toctree-l3"><a class="reference internal" href="../../../../../pcapkit/corekit/registry.html">Registry Helpers</a></li>
 <li class="toctree-l3 has-children"><a class="reference internal" href="../../../../../pcapkit/corekit/schema/index.html">Schema Helpers</a><input aria-label="Toggle navigation of Schema Helpers" class="toctree-checkbox" id="toctree-checkbox-20" name="toctree-checkbox-20" role="switch" type="checkbox"/><label for="toctree-checkbox-20"><span class="icon"><svg><use href="#svg-arrow-right"></use></svg></span></label><ul>
 <li class="toctree-l4"><a class="reference internal" href="../../../../../pcapkit/corekit/schema/byteorder.html">Byte-Order Helpers</a></li>
+<li class="toctree-l4"><a class="reference internal" href="../../../../../pcapkit/corekit/schema/declared_length.html">Options Read by Their Length</a></li>
 <li class="toctree-l4"><a class="reference internal" href="../../../../../pcapkit/corekit/schema/domain_name.html">Domain Name Codec</a></li>
+<li class="toctree-l4"><a class="reference internal" href="../../../../../pcapkit/corekit/schema/entries.html">Whole List Entries</a></li>
 <li class="toctree-l4"><a class="reference internal" href="../../../../../pcapkit/corekit/schema/ext_len.html">Extension-Header Length</a></li>
 <li class="toctree-l4"><a class="reference internal" href="../../../../../pcapkit/corekit/schema/ipaddress.html">IP Address Conversion</a></li>
 <li class="toctree-l4"><a class="reference internal" href="../../../../../pcapkit/corekit/schema/jumbogram.html">Jumbo Payload Lookup</a></li>
@@ -448,12 +459,15 @@
 <li class="toctree-l3"><a class="reference internal" href="../../../../../pcapkit/const/dccp.html"><code class="xref py py-class docutils literal notranslate"><span class="pre">DCCP</span></code> Constant Enumerations</a></li>
 <li class="toctree-l3"><a class="reference internal" href="../../../../../pcapkit/const/sctp.html"><code class="xref py py-class docutils literal notranslate"><span class="pre">SCTP</span></code> Constant Enumerations</a></li>
 <li class="toctree-l3"><a class="reference internal" href="../../../../../pcapkit/const/tcp.html"><code class="xref py py-class docutils literal notranslate"><span class="pre">TCP</span></code> Constant Enumerations</a></li>
+<li class="toctree-l3"><a class="reference internal" href="../../../../../pcapkit/const/dhcp.html"><code class="xref py py-class docutils literal notranslate"><span class="pre">DHCP</span></code> Constant Enumerations</a></li>
 <li class="toctree-l3"><a class="reference internal" href="../../../../../pcapkit/const/dns.html"><code class="xref py py-class docutils literal notranslate"><span class="pre">DNS</span></code> Constant Enumerations</a></li>
 <li class="toctree-l3"><a class="reference internal" href="../../../../../pcapkit/const/ftp.html"><code class="xref py py-class docutils literal notranslate"><span class="pre">FTP</span></code> Constant Enumerations</a></li>
 <li class="toctree-l3"><a class="reference internal" href="../../../../../pcapkit/const/http.html"><code class="xref py py-class docutils literal notranslate"><span class="pre">HTTP</span></code> Constant Enumerations</a></li>
 <li class="toctree-l3"><a class="reference internal" href="../../../../../pcapkit/const/ngap.html"><code class="xref py py-class docutils literal notranslate"><span class="pre">NGAP</span></code> Constant Enumerations</a></li>
 <li class="toctree-l3"><a class="reference internal" href="../../../../../pcapkit/const/ospf.html"><code class="xref py py-class docutils literal notranslate"><span class="pre">OSPF</span></code> Constant Enumerations</a></li>
 <li class="toctree-l3"><a class="reference internal" href="../../../../../pcapkit/const/ospfv1.html"><code class="xref py py-class docutils literal notranslate"><span class="pre">OSPFv1</span></code> Constant Enumerations</a></li>
+<li class="toctree-l3"><a class="reference internal" href="../../../../../pcapkit/const/pop3.html"><code class="xref py py-class docutils literal notranslate"><span class="pre">POP3</span></code> Constant Enumerations</a></li>
+<li class="toctree-l3"><a class="reference internal" href="../../../../../pcapkit/const/smtp.html"><code class="xref py py-class docutils literal notranslate"><span class="pre">SMTP</span></code> Constant Enumerations</a></li>
 <li class="toctree-l3"><a class="reference internal" href="../../../../../pcapkit/const/sslv2.html"><code class="xref py py-class docutils literal notranslate"><span class="pre">SSLv2</span></code> Constant Enumerations</a></li>
 <li class="toctree-l3"><a class="reference internal" href="../../../../../pcapkit/const/stp.html"><code class="xref py py-class docutils literal notranslate"><span class="pre">STP</span></code> Constant Enumerations</a></li>
 <li class="toctree-l3"><a class="reference internal" href="../../../../../pcapkit/const/tls.html"><code class="xref py py-class docutils literal notranslate"><span class="pre">SSL</span></code> Constant Enumerations</a></li>
@@ -484,12 +498,15 @@
 <li class="toctree-l3"><a class="reference internal" href="../../../../../pcapkit/vendor/dccp.html"><code class="xref py py-class docutils literal notranslate"><span class="pre">DCCP</span></code> Vendor Crawlers</a></li>
 <li class="toctree-l3"><a class="reference internal" href="../../../../../pcapkit/vendor/sctp.html"><code class="xref py py-class docutils literal notranslate"><span class="pre">SCTP</span></code> Vendor Crawlers</a></li>
 <li class="toctree-l3"><a class="reference internal" href="../../../../../pcapkit/vendor/tcp.html"><code class="xref py py-class docutils literal notranslate"><span class="pre">TCP</span></code> Vendor Crawlers</a></li>
+<li class="toctree-l3"><a class="reference internal" href="../../../../../pcapkit/vendor/dhcp.html"><code class="xref py py-class docutils literal notranslate"><span class="pre">DHCP</span></code> Vendor Crawlers</a></li>
 <li class="toctree-l3"><a class="reference internal" href="../../../../../pcapkit/vendor/dns.html"><code class="xref py py-class docutils literal notranslate"><span class="pre">DNS</span></code> Vendor Crawlers</a></li>
 <li class="toctree-l3"><a class="reference internal" href="../../../../../pcapkit/vendor/ftp.html"><code class="xref py py-class docutils literal notranslate"><span class="pre">FTP</span></code> Vendor Crawlers</a></li>
 <li class="toctree-l3"><a class="reference internal" href="../../../../../pcapkit/vendor/http.html"><code class="xref py py-class docutils literal notranslate"><span class="pre">HTTP</span></code> Vendor Crawler</a></li>
 <li class="toctree-l3"><a class="reference internal" href="../../../../../pcapkit/vendor/ngap.html"><code class="xref py py-class docutils literal notranslate"><span class="pre">NGAP</span></code> Vendor Crawlers</a></li>
 <li class="toctree-l3"><a class="reference internal" href="../../../../../pcapkit/vendor/ospf.html"><code class="xref py py-class docutils literal notranslate"><span class="pre">OSPF</span></code> Vendor Crawlers</a></li>
 <li class="toctree-l3"><a class="reference internal" href="../../../../../pcapkit/vendor/ospfv1.html"><code class="xref py py-class docutils literal notranslate"><span class="pre">OSPFv1</span></code> Vendor Crawlers</a></li>
+<li class="toctree-l3"><a class="reference internal" href="../../../../../pcapkit/vendor/pop3.html"><code class="xref py py-class docutils literal notranslate"><span class="pre">POP3</span></code> Vendor Crawlers</a></li>
+<li class="toctree-l3"><a class="reference internal" href="../../../../../pcapkit/vendor/smtp.html"><code class="xref py py-class docutils literal notranslate"><span class="pre">SMTP</span></code> Vendor Crawlers</a></li>
 <li class="toctree-l3"><a class="reference internal" href="../../../../../pcapkit/vendor/sslv2.html"><code class="xref py py-class docutils literal notranslate"><span class="pre">SSLv2</span></code> Vendor Crawlers</a></li>
 <li class="toctree-l3"><a class="reference internal" href="../../../../../pcapkit/vendor/stp.html"><code class="xref py py-class docutils literal notranslate"><span class="pre">STP</span></code> Vendor Crawlers</a></li>
 <li class="toctree-l3"><a class="reference internal" href="../../../../../pcapkit/vendor/tls.html"><code class="xref py py-class docutils literal notranslate"><span class="pre">SSL</span></code> Vendor Crawlers</a></li>
@@ -506,6 +523,7 @@
 <li class="toctree-l1"><a class="reference internal" href="../../../../../demo.html">How to …</a></li>
 <li class="toctree-l1"><a class="reference internal" href="../../../../../glossary.html">Glossary</a></li>
 <li class="toctree-l1 has-children"><a class="reference internal" href="../../../../../changelog.html">Changelog</a><input aria-label="Toggle navigation of Changelog" class="toctree-checkbox" id="toctree-checkbox-25" name="toctree-checkbox-25" role="switch" type="checkbox"/><label for="toctree-checkbox-25"><span class="icon"><svg><use href="#svg-arrow-right"></use></svg></span></label><ul>
+<li class="toctree-l2"><a class="reference internal" href="../../../../../changelog/1.10.0.html">1.10.0 – 2026-12-11</a></li>
 <li class="toctree-l2"><a class="reference internal" href="../../../../../changelog/1.9.1.html">1.9.1 – 2026-11-28</a></li>
 <li class="toctree-l2"><a class="reference internal" href="../../../../../changelog/1.9.0.html">1.9.0 – 2026-11-28</a></li>
 <li class="toctree-l2"><a class="reference internal" href="../../../../../changelog/1.8.1.html">1.8.1 – 2026-11-27</a></li>
@@ -573,6 +591,7 @@
 <li class="toctree-l2"><a class="reference internal" href="../../../../../contributing/conventions/reassembly-integration.html">Reassembly Integration</a></li>
 <li class="toctree-l2"><a class="reference internal" href="../../../../../contributing/conventions/const-vendor-pairing.html">Const-Vendor Pairing</a></li>
 <li class="toctree-l2"><a class="reference internal" href="../../../../../contributing/conventions/public-signatures.html">Public Signatures</a></li>
+<li class="toctree-l2"><a class="reference internal" href="../../../../../contributing/conventions/rfc-conformance.html">RFC Conformance</a></li>
 </ul>
 </li>
 <li class="toctree-l1"><a class="reference internal" href="../../../../../contributing/releasing.html">Release Process</a></li>
@@ -679,6 +698,8 @@
 <span class="kn">from</span><span class="w"> </span><span class="nn">pcapkit.protocols.internet.igmpv3.schema</span><span class="w"> </span><span class="kn">import</span> <span class="n">QueryExtension</span> <span class="k">as</span> <span class="n">Schema_QueryExtension</span>
 <span class="kn">from</span><span class="w"> </span><span class="nn">pcapkit.protocols.internet.igmpv3.schema</span><span class="w"> </span><span class="kn">import</span> <span class="n">Report</span> <span class="k">as</span> <span class="n">Schema_Report</span>
 <span class="kn">from</span><span class="w"> </span><span class="nn">pcapkit.utilities</span><span class="w"> </span><span class="kn">import</span> <span class="n">config</span>
+<span class="kn">from</span><span class="w"> </span><span class="nn">pcapkit.utilities.conformance</span><span class="w"> </span><span class="kn">import</span> <span class="n">nonconforming</span>
+<span class="kn">from</span><span class="w"> </span><span class="nn">pcapkit.utilities.contextvars</span><span class="w"> </span><span class="kn">import</span> <span class="n">constructing</span>
 <span class="kn">from</span><span class="w"> </span><span class="nn">pcapkit.utilities.exceptions</span><span class="w"> </span><span class="kn">import</span> <span class="n">ProtocolError</span>
 
 <span class="k">if</span> <span class="n">TYPE_CHECKING</span><span class="p">:</span>
@@ -770,11 +791,25 @@
 <span class="sd">        Raises:</span>
 <span class="sd">            ProtocolError: If :meth:`_classify` does not place the message in</span>
 <span class="sd">                :attr:`version` 3 -- an IGMPv1/v2-shaped Query, or a type</span>
-<span class="sd">                neither version of IGMP defines.</span>
+<span class="sd">                neither version of IGMP defines; or if a Report's group records,</span>
+<span class="sd">                their sources or Auxiliary Data run past its message, see</span>
+<span class="sd">                :meth:`_check_group_records`.</span>
+
+<span class="sd">        Warns:</span>
+<span class="sd">            ProtocolWarning: If a Report's group records, their sources or</span>
+<span class="sd">                Auxiliary Data run past a message the data holds whole, see</span>
+<span class="sd">                :meth:`_check_group_records`.</span>
 
 <span class="sd">        Note:</span>
 <span class="sd">            A message the data ends inside records the cut on its ``body``, with or</span>
 <span class="sd">            without an enclosing length, so ``from_data(info)`` rebuilds it as captured.</span>
+
+<span class="sd">        .. versionchanged:: 1.10.0</span>
+
+<span class="sd">           A Report whose group records, their sources or Auxiliary Data run</span>
+<span class="sd">           past its message is warned of, and refused on a construction and</span>
+<span class="sd">           under ``'wireshark'``, where it read as cut or went unflagged</span>
+<span class="sd">           (:issue:`3458`).</span>
 
 <span class="sd">        """</span>
         <span class="k">if</span> <span class="n">length</span> <span class="ow">is</span> <span class="kc">None</span><span class="p">:</span>
@@ -846,6 +881,8 @@
             <span class="n">parts</span> <span class="o">=</span> <span class="p">(</span><span class="n">body</span><span class="p">,</span> <span class="o">*</span><span class="n">body</span><span class="o">.</span><span class="n">records</span><span class="p">)</span>
         <span class="c1"># NOTE: Every schema in the body reads to the end of the data (#2660).</span>
         <span class="n">hoist_short_read</span><span class="p">(</span><span class="n">schema</span><span class="p">,</span> <span class="s1">'body'</span><span class="p">,</span> <span class="n">parts</span><span class="p">)</span>
+        <span class="k">if</span> <span class="nb">isinstance</span><span class="p">(</span><span class="n">body</span><span class="p">,</span> <span class="n">Schema_Report</span><span class="p">):</span>
+            <span class="bp">self</span><span class="o">.</span><span class="n">_check_group_records</span><span class="p">(</span><span class="n">schema</span><span class="p">,</span> <span class="n">length</span><span class="p">)</span>
         <span class="bp">self</span><span class="o">.</span><span class="n">_verify_checksum</span><span class="p">(</span><span class="n">igmp</span><span class="p">,</span> <span class="n">body</span><span class="o">.</span><span class="n">checksum</span><span class="p">,</span> <span class="n">length</span><span class="p">)</span>
         <span class="k">return</span> <span class="bp">self</span><span class="o">.</span><span class="n">_decode_next_layer</span><span class="p">(</span><span class="n">igmp</span><span class="p">,</span> <span class="kc">None</span><span class="p">,</span> <span class="nb">len</span><span class="p">(</span><span class="n">trailing</span><span class="p">))</span></div>
 
@@ -925,13 +962,19 @@
 <span class="sd">                wire; the length of ``records`` when not given, so a capture cut</span>
 <span class="sd">                inside its record list rebuilds as captured; only meaningful for</span>
 <span class="sd">                a Report. A count above the length of ``records`` is written as</span>
-<span class="sd">                given, as on a Report the capture cut short.</span>
+<span class="sd">                given, as on a Report the capture cut short, and a fresh</span>
+<span class="sd">                construction is refused one the records and ``payload`` built</span>
+<span class="sd">                do not hold, see :meth:`_check_group_records`.</span>
 <span class="sd">            records: Group records (:rfc:`3376#section-4.2.4`), each either</span>
 <span class="sd">                a :class:`~pcapkit.protocols.internet.igmpv3.data.GroupRecord`</span>
 <span class="sd">                or a :obj:`dict` of the keyword arguments</span>
 <span class="sd">                :meth:`_make_group_record` takes; only meaningful for a</span>
-<span class="sd">                Report.</span>
-<span class="sd">            payload: Payload of current instance.</span>
+<span class="sd">                Report. A fresh construction is refused one with Auxiliary</span>
+<span class="sd">                Data, see :meth:`_make_group_record`, and one whose sources the</span>
+<span class="sd">                octets built do not hold, see :meth:`_check_group_records`.</span>
+<span class="sd">            payload: Payload of current instance: the Additional Data of a</span>
+<span class="sd">                Query (:rfc:`3376#section-4.1.10`) or a Report</span>
+<span class="sd">                (:rfc:`3376#section-4.2.11`).</span>
 <span class="sd">            **kwargs: Arbitrary keyword arguments.</span>
 
 <span class="sd">        Returns:</span>
@@ -944,9 +987,22 @@
 <span class="sd">                ``qqi`` a non-negative :obj:`int`; if ``num_group_records`` is</span>
 <span class="sd">                not an :obj:`int` from the length of ``records`` to 65535, or</span>
 <span class="sd">                ``num_sources`` one from the length of ``sources``; if</span>
-<span class="sd">                ``checksum`` or ``reserved_2`` is not two octets; or if a</span>
-<span class="sd">                record's ``record_type`` is refused, see</span>
-<span class="sd">                :meth:`_make_group_record`.</span>
+<span class="sd">                ``checksum`` or ``reserved_2`` is not two octets; if a</span>
+<span class="sd">                record's ``record_type`` or Auxiliary Data is refused, see</span>
+<span class="sd">                :meth:`_make_group_record`; or if a fresh construction has a</span>
+<span class="sd">                ``payload``, as a sender includes no Additional Data</span>
+<span class="sd">                (:rfc:`3376#section-4.1.10`, :rfc:`3376#section-4.2.11`), but</span>
+<span class="sd">                under :data:`~pcapkit.utilities.config.MIMIC` ``'wireshark'``</span>
+<span class="sd">                and ``'scapy'``, whose engines build it (:issue:`3452`). A</span>
+<span class="sd">                rebuild with</span>
+<span class="sd">                :meth:`~pcapkit.protocols.protocol.Protocol.from_data` keeps it.</span>
+
+<span class="sd">        .. versionchanged:: 1.10.0</span>
+
+<span class="sd">           A fresh construction of a Query or a Report with Additional Data is</span>
+<span class="sd">           refused (:issue:`3452`), and so is one of a Report whose group</span>
+<span class="sd">           records or their sources run past it (:issue:`3458`), or whose group</span>
+<span class="sd">           records hold Auxiliary Data (:issue:`3487`).</span>
 
 <span class="sd">        """</span>
         <span class="n">type_value</span> <span class="o">=</span> <span class="bp">self</span><span class="o">.</span><span class="n">_make_index</span><span class="p">(</span><span class="nb">type</span><span class="p">,</span> <span class="n">Enum_Type</span><span class="p">,</span> <span class="n">bits</span><span class="o">=</span><span class="mi">8</span><span class="p">,</span> <span class="n">name</span><span class="o">=</span><span class="s1">'type'</span><span class="p">)</span>
@@ -955,6 +1011,9 @@
             <span class="k">raise</span> <span class="n">ProtocolError</span><span class="p">(</span><span class="sa">f</span><span class="s1">'</span><span class="si">{</span><span class="bp">self</span><span class="o">.</span><span class="n">alias</span><span class="si">}</span><span class="s1">: invalid max_resp_time: </span><span class="si">{</span><span class="n">max_resp_time</span><span class="si">!r}</span><span class="s1">'</span><span class="p">)</span>
 
         <span class="n">field</span> <span class="o">=</span> <span class="sa">b</span><span class="s1">'</span><span class="se">\x00\x00</span><span class="s1">'</span> <span class="k">if</span> <span class="n">checksum</span> <span class="ow">is</span> <span class="kc">None</span> <span class="k">else</span> <span class="bp">self</span><span class="o">.</span><span class="n">_make_octets</span><span class="p">(</span><span class="n">checksum</span><span class="p">,</span> <span class="n">size</span><span class="o">=</span><span class="mi">2</span><span class="p">,</span> <span class="n">name</span><span class="o">=</span><span class="s1">'checksum'</span><span class="p">)</span>
+        <span class="c1"># NOTE: A sender includes no octets past a Query's sources or a Report's last Group Record, which a receiver</span>
+        <span class="c1"># ignores, so a parse and a rebuild keep them (RFC 3376 sections 4.1.10 and 4.2.11, #3452).</span>
+        <span class="n">refused</span> <span class="o">=</span> <span class="n">constructing</span><span class="o">.</span><span class="n">get</span><span class="p">()</span> <span class="o">==</span> <span class="s1">'fields'</span> <span class="ow">and</span> <span class="n">config</span><span class="o">.</span><span class="n">MIMIC</span> <span class="ow">not</span> <span class="ow">in</span> <span class="p">(</span><span class="s1">'wireshark'</span><span class="p">,</span> <span class="s1">'scapy'</span><span class="p">)</span>
         <span class="k">if</span> <span class="n">type_value</span> <span class="o">==</span> <span class="n">Enum_Type</span><span class="o">.</span><span class="n">IGMPv3_Membership_Report</span><span class="p">:</span>
             <span class="n">record_list</span> <span class="o">=</span> <span class="p">[]</span> <span class="k">if</span> <span class="n">records</span> <span class="ow">is</span> <span class="kc">None</span> <span class="k">else</span> <span class="p">[</span>
                 <span class="bp">self</span><span class="o">.</span><span class="n">_make_group_record</span><span class="p">(</span><span class="n">record</span><span class="p">)</span> <span class="k">if</span> <span class="ow">not</span> <span class="nb">isinstance</span><span class="p">(</span><span class="n">record</span><span class="p">,</span> <span class="nb">dict</span><span class="p">)</span> <span class="k">else</span>
@@ -966,6 +1025,9 @@
                     <span class="ow">or</span> <span class="ow">not</span> <span class="nb">len</span><span class="p">(</span><span class="n">record_list</span><span class="p">)</span> <span class="o">&lt;=</span> <span class="n">num_group_records</span> <span class="o">&lt;=</span> <span class="mh">0xFFFF</span><span class="p">:</span>
                 <span class="k">raise</span> <span class="n">ProtocolError</span><span class="p">(</span><span class="sa">f</span><span class="s1">'</span><span class="si">{</span><span class="bp">self</span><span class="o">.</span><span class="n">alias</span><span class="si">}</span><span class="s1">: invalid num_group_records: </span><span class="si">{</span><span class="n">num_group_records</span><span class="si">!r}</span><span class="s1"> '</span>
                                     <span class="sa">f</span><span class="s1">'for </span><span class="si">{</span><span class="nb">len</span><span class="p">(</span><span class="n">record_list</span><span class="p">)</span><span class="si">}</span><span class="s1"> record(s)'</span><span class="p">)</span>
+            <span class="k">if</span> <span class="n">refused</span> <span class="ow">and</span> <span class="nb">len</span><span class="p">(</span><span class="n">payload</span><span class="p">):</span>
+                <span class="k">raise</span> <span class="n">ProtocolError</span><span class="p">(</span><span class="sa">f</span><span class="s1">'</span><span class="si">{</span><span class="bp">self</span><span class="o">.</span><span class="n">alias</span><span class="si">}</span><span class="s1">: [TypeNo </span><span class="si">{</span><span class="n">type_value</span><span class="si">}</span><span class="s1">] additional data: </span><span class="si">{</span><span class="nb">len</span><span class="p">(</span><span class="n">payload</span><span class="p">)</span><span class="si">}</span><span class="s1"> '</span>
+                                    <span class="s1">'octet(s) past the last group record'</span><span class="p">)</span>
             <span class="n">schema</span> <span class="o">=</span> <span class="n">Schema_IGMPv3</span><span class="p">(</span>
                 <span class="nb">type</span><span class="o">=</span><span class="n">type_value</span><span class="p">,</span>
                 <span class="n">body</span><span class="o">=</span><span class="n">Schema_Report</span><span class="p">(</span>
@@ -986,12 +1048,16 @@
             <span class="k">elif</span> <span class="bp">self</span><span class="o">.</span><span class="n">_make_uint</span><span class="p">(</span><span class="n">num_sources</span><span class="p">,</span> <span class="n">bits</span><span class="o">=</span><span class="mi">16</span><span class="p">,</span> <span class="n">name</span><span class="o">=</span><span class="s1">'num_sources'</span><span class="p">)</span> <span class="o">&lt;</span> <span class="nb">len</span><span class="p">(</span><span class="n">source_list</span><span class="p">):</span>
                 <span class="k">raise</span> <span class="n">ProtocolError</span><span class="p">(</span><span class="sa">f</span><span class="s1">'</span><span class="si">{</span><span class="bp">self</span><span class="o">.</span><span class="n">alias</span><span class="si">}</span><span class="s1">: invalid num_sources: </span><span class="si">{</span><span class="n">num_sources</span><span class="si">!r}</span><span class="s1"> '</span>
                                     <span class="sa">f</span><span class="s1">'for </span><span class="si">{</span><span class="nb">len</span><span class="p">(</span><span class="n">source_list</span><span class="p">)</span><span class="si">}</span><span class="s1"> source(s)'</span><span class="p">)</span>
+            <span class="k">if</span> <span class="n">refused</span> <span class="ow">and</span> <span class="nb">len</span><span class="p">(</span><span class="n">payload</span><span class="p">):</span>
+                <span class="k">raise</span> <span class="n">ProtocolError</span><span class="p">(</span><span class="sa">f</span><span class="s1">'</span><span class="si">{</span><span class="bp">self</span><span class="o">.</span><span class="n">alias</span><span class="si">}</span><span class="s1">: [TypeNo </span><span class="si">{</span><span class="n">type_value</span><span class="si">}</span><span class="s1">] additional data: </span><span class="si">{</span><span class="nb">len</span><span class="p">(</span><span class="n">payload</span><span class="p">)</span><span class="si">}</span><span class="s1"> '</span>
+                                    <span class="s1">'octet(s) past the source list'</span><span class="p">)</span>
+            <span class="c1"># NOTE: On the extension, where a parse reads Additional Data and ``read`` looks for it.</span>
             <span class="n">ext</span> <span class="o">=</span> <span class="n">Schema_QueryExtension</span><span class="p">(</span>
                 <span class="n">flags</span><span class="o">=</span><span class="p">{</span><span class="s1">'resv'</span><span class="p">:</span> <span class="n">resv</span><span class="p">,</span> <span class="s1">'s_flag'</span><span class="p">:</span> <span class="nb">int</span><span class="p">(</span><span class="nb">bool</span><span class="p">(</span><span class="n">s_flag</span><span class="p">)),</span> <span class="s1">'qrv'</span><span class="p">:</span> <span class="n">qrv</span><span class="p">},</span>
                 <span class="n">qqic</span><span class="o">=</span><span class="n">qqic</span><span class="p">,</span>
                 <span class="n">num_sources</span><span class="o">=</span><span class="n">num_sources</span><span class="p">,</span>
                 <span class="n">sources</span><span class="o">=</span><span class="n">source_list</span><span class="p">,</span>
-                <span class="n">payload</span><span class="o">=</span><span class="sa">b</span><span class="s1">''</span><span class="p">,</span>
+                <span class="n">payload</span><span class="o">=</span><span class="n">payload</span><span class="p">,</span>
             <span class="p">)</span>
 
             <span class="k">if</span> <span class="n">max_resp_code</span> <span class="ow">is</span> <span class="kc">None</span><span class="p">:</span>
@@ -1004,7 +1070,7 @@
                     <span class="n">checksum</span><span class="o">=</span><span class="n">field</span><span class="p">,</span>
                     <span class="n">group</span><span class="o">=</span><span class="n">group</span><span class="p">,</span>
                     <span class="n">ext</span><span class="o">=</span><span class="n">ext</span><span class="p">,</span>
-                    <span class="n">payload</span><span class="o">=</span><span class="n">payload</span><span class="p">,</span>
+                    <span class="n">payload</span><span class="o">=</span><span class="sa">b</span><span class="s1">''</span><span class="p">,</span>
                 <span class="p">),</span>
             <span class="p">)</span>
         <span class="k">else</span><span class="p">:</span>
@@ -1085,6 +1151,83 @@
         <span class="p">}</span></div>
 
 
+<div class="viewcode-block" id="IGMPv3._check_group_records">
+<a class="viewcode-back" href="../../../../../pcapkit/protocols/internet/igmpv3.html#pcapkit.protocols.internet.igmpv3.protocol.IGMPv3._check_group_records">[docs]</a>
+    <span class="k">def</span><span class="w"> </span><span class="nf">_check_group_records</span><span class="p">(</span><span class="bp">self</span><span class="p">,</span> <span class="n">schema</span><span class="p">:</span> <span class="s1">'Schema_IGMPv3'</span><span class="p">,</span> <span class="n">length</span><span class="p">:</span> <span class="s1">'int'</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="s1">'None'</span><span class="p">:</span>
+<span class="w">        </span><span class="sd">"""Check a Report's group records against the octets its message holds.</span>
+
+<span class="sd">        Args:</span>
+<span class="sd">            schema: The Report parsed or made.</span>
+<span class="sd">            length: Length of the message, in octets.</span>
+
+<span class="sd">        The message must hold whole the records</span>
+<span class="sd">        :attr:`~pcapkit.protocols.internet.igmpv3.schema.Report.num_group_records`</span>
+<span class="sd">        counts (:rfc:`3376#section-4.2.3`), each with the sources its Number of</span>
+<span class="sd">        Sources counts and the Auxiliary Data its Aux Data Len does</span>
+<span class="sd">        (:rfc:`3376#section-4.2.4`), in the octets the records read and</span>
+<span class="sd">        :attr:`~pcapkit.protocols.internet.igmpv3.schema.Report.payload` hold,</span>
+<span class="sd">        see :func:`~pcapkit.protocols.internet.igmpv3.schema.group_record_source_length`.</span>
+<span class="sd">        The field the message ends inside names the count reported: a record's</span>
+<span class="sd">        8 octets ahead of its sources the Number of Group Records, a source the</span>
+<span class="sd">        Number of Sources, and the Auxiliary Data the Aux Data Len.</span>
+
+<span class="sd">        Raises:</span>
+<span class="sd">            ProtocolError: If it does not: under</span>
+<span class="sd">                :data:`~pcapkit.utilities.config.MIMIC` ``'wireshark'`` where</span>
+<span class="sd">                ``dissect_igmp_v3_report`` ends the frame "Malformed Packet",</span>
+<span class="sd">                as measured on tshark 5.0.0, the first field of a record</span>
+<span class="sd">                counted that the data does not hold whole ending past the</span>
+<span class="sd">                message's ``length``, and otherwise on a construction, unless</span>
+<span class="sd">                it is ``'scapy'``.</span>
+
+<span class="sd">        Warns:</span>
+<span class="sd">            ProtocolWarning: If, on a parse or a rebuild, a message the data holds</span>
+<span class="sd">                whole does not, unless :data:`~pcapkit.utilities.config.MIMIC` is</span>
+<span class="sd">                ``'wireshark'`` or ``'scapy'``. A Report the capture cut, or one</span>
+<span class="sd">                parsed on its own, whose end of the data is a cut (:issue:`2880`),</span>
+<span class="sd">                reads as cut instead, and so does its rebuild, which nothing</span>
+<span class="sd">                refuses.</span>
+
+<span class="sd">        .. versionadded:: 1.10.0</span>
+
+<span class="sd">        """</span>
+        <span class="n">body</span> <span class="o">=</span> <span class="n">cast</span><span class="p">(</span><span class="s1">'Schema_Report'</span><span class="p">,</span> <span class="n">schema</span><span class="o">.</span><span class="n">body</span><span class="p">)</span>
+        <span class="n">count</span><span class="p">,</span> <span class="n">cut</span> <span class="o">=</span> <span class="n">body</span><span class="o">.</span><span class="n">num_group_records</span><span class="p">,</span> <span class="s1">'__short_read__'</span> <span class="ow">in</span> <span class="n">schema</span><span class="o">.</span><span class="vm">__dict__</span>
+        <span class="c1"># NOTE: A payload rebuilt from a cut data model reads the header made from it as its parse read it.</span>
+        <span class="k">if</span> <span class="bp">self</span><span class="o">.</span><span class="n">__short_read__</span> <span class="ow">is</span> <span class="ow">not</span> <span class="kc">None</span><span class="p">:</span>
+            <span class="k">return</span>
+
+        <span class="n">octets</span> <span class="o">=</span> <span class="n">body</span><span class="o">.</span><span class="n">__buffer__</span><span class="o">.</span><span class="n">get</span><span class="p">(</span><span class="s1">'records'</span><span class="p">,</span> <span class="sa">b</span><span class="s1">''</span><span class="p">)</span> <span class="o">+</span> <span class="n">body</span><span class="o">.</span><span class="n">__buffer__</span><span class="o">.</span><span class="n">get</span><span class="p">(</span><span class="s1">'payload'</span><span class="p">,</span> <span class="sa">b</span><span class="s1">''</span><span class="p">)</span>
+        <span class="c1"># NOTE: Where tshark 5.0.0 throws, as measured: the first of a counted record's Record Type, Number of</span>
+        <span class="c1"># Sources, Multicast Address, sources and Aux Data that the data does not hold whole.</span>
+        <span class="n">offset</span><span class="p">,</span> <span class="n">end</span><span class="p">,</span> <span class="n">problem</span> <span class="o">=</span> <span class="mi">0</span><span class="p">,</span> <span class="o">-</span><span class="mi">1</span><span class="p">,</span> <span class="s1">''</span>
+        <span class="k">for</span> <span class="n">_</span> <span class="ow">in</span> <span class="nb">range</span><span class="p">(</span><span class="n">count</span><span class="p">):</span>
+            <span class="k">if</span> <span class="n">offset</span> <span class="o">+</span> <span class="mi">8</span> <span class="o">&gt;</span> <span class="nb">len</span><span class="p">(</span><span class="n">octets</span><span class="p">):</span>
+                <span class="n">end</span> <span class="o">=</span> <span class="nb">next</span><span class="p">(</span><span class="n">bound</span> <span class="k">for</span> <span class="n">bound</span> <span class="ow">in</span> <span class="p">(</span><span class="n">offset</span> <span class="o">+</span> <span class="mi">1</span><span class="p">,</span> <span class="n">offset</span> <span class="o">+</span> <span class="mi">4</span><span class="p">,</span> <span class="n">offset</span> <span class="o">+</span> <span class="mi">8</span><span class="p">)</span> <span class="k">if</span> <span class="n">bound</span> <span class="o">&gt;</span> <span class="nb">len</span><span class="p">(</span><span class="n">octets</span><span class="p">))</span>
+                <span class="n">problem</span> <span class="o">=</span> <span class="sa">f</span><span class="s1">'invalid num_group_records: </span><span class="si">{</span><span class="n">count</span><span class="si">}</span><span class="s1"> group record(s)'</span>
+                <span class="k">break</span>
+            <span class="n">aux</span><span class="p">,</span> <span class="n">sources</span> <span class="o">=</span> <span class="n">octets</span><span class="p">[</span><span class="n">offset</span> <span class="o">+</span> <span class="mi">1</span><span class="p">],</span> <span class="nb">int</span><span class="o">.</span><span class="n">from_bytes</span><span class="p">(</span><span class="n">octets</span><span class="p">[</span><span class="n">offset</span> <span class="o">+</span> <span class="mi">2</span><span class="p">:</span><span class="n">offset</span> <span class="o">+</span> <span class="mi">4</span><span class="p">],</span> <span class="s1">'big'</span><span class="p">)</span>
+            <span class="k">if</span> <span class="n">offset</span> <span class="o">+</span> <span class="mi">8</span> <span class="o">+</span> <span class="mi">4</span> <span class="o">*</span> <span class="n">sources</span> <span class="o">&gt;</span> <span class="nb">len</span><span class="p">(</span><span class="n">octets</span><span class="p">):</span>
+                <span class="n">end</span> <span class="o">=</span> <span class="n">offset</span> <span class="o">+</span> <span class="mi">8</span> <span class="o">+</span> <span class="p">(</span><span class="nb">len</span><span class="p">(</span><span class="n">octets</span><span class="p">)</span> <span class="o">-</span> <span class="n">offset</span> <span class="o">-</span> <span class="mi">8</span><span class="p">)</span> <span class="o">//</span> <span class="mi">4</span> <span class="o">*</span> <span class="mi">4</span> <span class="o">+</span> <span class="mi">4</span>
+                <span class="n">problem</span> <span class="o">=</span> <span class="sa">f</span><span class="s1">'invalid num_sources: </span><span class="si">{</span><span class="n">sources</span><span class="si">}</span><span class="s1"> source(s)'</span>
+                <span class="k">break</span>
+            <span class="n">offset</span> <span class="o">+=</span> <span class="mi">8</span> <span class="o">+</span> <span class="mi">4</span> <span class="o">*</span> <span class="p">(</span><span class="n">sources</span> <span class="o">+</span> <span class="n">aux</span><span class="p">)</span>
+            <span class="k">if</span> <span class="n">offset</span> <span class="o">&gt;</span> <span class="nb">len</span><span class="p">(</span><span class="n">octets</span><span class="p">):</span>
+                <span class="n">end</span><span class="p">,</span> <span class="n">problem</span> <span class="o">=</span> <span class="n">offset</span><span class="p">,</span> <span class="sa">f</span><span class="s1">'invalid aux_data_len: </span><span class="si">{</span><span class="n">aux</span><span class="si">}</span><span class="s1"> word(s) of Auxiliary Data'</span>
+                <span class="k">break</span>
+        <span class="k">if</span> <span class="n">end</span> <span class="o">&lt;</span> <span class="mi">0</span><span class="p">:</span>
+            <span class="k">return</span>
+
+        <span class="n">message</span> <span class="o">=</span> <span class="p">(</span><span class="sa">f</span><span class="s1">'</span><span class="si">{</span><span class="bp">self</span><span class="o">.</span><span class="n">alias</span><span class="si">}</span><span class="s1">: [TypeNo </span><span class="si">{</span><span class="n">schema</span><span class="o">.</span><span class="n">type</span><span class="si">}</span><span class="s1">] </span><span class="si">{</span><span class="n">problem</span><span class="si">}</span><span class="s1"> run past the </span><span class="si">{</span><span class="n">length</span><span class="si">}</span><span class="s1"> octet(s) '</span>
+                   <span class="s1">'of the message'</span><span class="p">)</span>
+        <span class="c1"># NOTE: Past the 8 octets ahead of the records, as short of the message's end the capture cut it;</span>
+        <span class="c1"># otherwise a Report the capture cut, or one on its own, stays a short read (#2880).</span>
+        <span class="k">if</span> <span class="n">config</span><span class="o">.</span><span class="n">MIMIC</span> <span class="o">==</span> <span class="s1">'wireshark'</span> <span class="ow">and</span> <span class="mi">8</span> <span class="o">+</span> <span class="n">end</span> <span class="o">&gt;</span> <span class="n">length</span><span class="p">:</span>
+            <span class="n">nonconforming</span><span class="p">(</span><span class="n">message</span><span class="p">,</span> <span class="n">mimic</span><span class="o">=</span><span class="s1">'refuse'</span><span class="p">)</span>
+        <span class="k">elif</span> <span class="ow">not</span> <span class="n">cut</span><span class="p">:</span>
+            <span class="n">nonconforming</span><span class="p">(</span><span class="n">message</span><span class="p">,</span> <span class="n">mimic</span><span class="o">=</span><span class="s1">'accept'</span> <span class="k">if</span> <span class="n">config</span><span class="o">.</span><span class="n">MIMIC</span> <span class="o">==</span> <span class="s1">'scapy'</span> <span class="k">else</span> <span class="kc">None</span><span class="p">)</span></div>
+
+
 <div class="viewcode-block" id="IGMPv3._make_group_record">
 <a class="viewcode-back" href="../../../../../pcapkit/protocols/internet/igmpv3.html#pcapkit.protocols.internet.igmpv3.protocol.IGMPv3._make_group_record">[docs]</a>
     <span class="k">def</span><span class="w"> </span><span class="nf">_make_group_record</span><span class="p">(</span><span class="bp">self</span><span class="p">,</span> <span class="n">record</span><span class="p">:</span> <span class="s1">'Optional[Data_GroupRecord]'</span> <span class="o">=</span> <span class="kc">None</span><span class="p">,</span> <span class="o">*</span><span class="p">,</span>
@@ -1104,14 +1247,22 @@
 <span class="sd">                &lt;pcapkit.protocols.internet.hip.protocol.HIP._make_param_locator_set&gt;`'s</span>
 <span class="sd">                ``param``/keyword split).</span>
 <span class="sd">            record_type: Record type.</span>
-<span class="sd">            aux_data_len: Auxiliary data length, in 32-bit words; derived</span>
-<span class="sd">                from ``aux_data`` when not given.</span>
+<span class="sd">            aux_data_len: Auxiliary data length, in 32-bit words, an :obj:`int`</span>
+<span class="sd">                from 0 to 255 (not a :obj:`bool`); the whole words of</span>
+<span class="sd">                ``aux_data`` when not given. A sender sets it to zero</span>
+<span class="sd">                (:rfc:`3376#section-4.2.10`).</span>
 <span class="sd">            num_sources: Number of source addresses; derived from</span>
 <span class="sd">                ``sources`` when not given.</span>
 <span class="sd">            multicast_address: Multicast address.</span>
 <span class="sd">            sources: Source addresses.</span>
-<span class="sd">            aux_data: Auxiliary data; :rfc:`3376#section-4.2.10` requires an</span>
-<span class="sd">                IGMPv3 sender to leave this empty.</span>
+<span class="sd">            aux_data: Auxiliary data, which a sender includes none of</span>
+<span class="sd">                (:rfc:`3376#section-4.2.10`); a rebuild writes the octets read.</span>
+<span class="sd">                Under :data:`~pcapkit.utilities.config.MIMIC` ``'wireshark'``, a</span>
+<span class="sd">                construction fills it out with zeros to the words</span>
+<span class="sd">                ``aux_data_len`` counts, and its data model holds them</span>
+<span class="sd">                (:issue:`3458`). Under ``'scapy'``, it is written whole and never</span>
+<span class="sd">                filled out, as Scapy 2.8.0's ``IGMPv3_MR_Group`` has no Auxiliary</span>
+<span class="sd">                Data and builds ``auxdlen`` as given (:issue:`3459`).</span>
 <span class="sd">            **kwargs: Arbitrary keyword arguments.</span>
 
 <span class="sd">        Returns:</span>
@@ -1119,23 +1270,48 @@
 
 <span class="sd">        Raises:</span>
 <span class="sd">            ProtocolError: If ``record_type`` is a name, a :obj:`bool`, or a</span>
-<span class="sd">                member or code outside 0 to 255.</span>
+<span class="sd">                member or code outside 0 to 255; if ``aux_data_len``, or the</span>
+<span class="sd">                whole words of ``aux_data`` where it is not given, is not an</span>
+<span class="sd">                :obj:`int` from 0 to 255, or is a :obj:`bool`, under every</span>
+<span class="sd">                :data:`~pcapkit.utilities.config.MIMIC` value, as Scapy 2.8.0</span>
+<span class="sd">                refuses an ``auxdlen`` past 255 too; or if a fresh construction</span>
+<span class="sd">                has a non-zero ``aux_data_len`` or any ``aux_data``, unless</span>
+<span class="sd">                :data:`~pcapkit.utilities.config.MIMIC` is ``'wireshark'``,</span>
+<span class="sd">                whose ``dissect_v3_group_record`` reads them unflagged, or</span>
+<span class="sd">                ``'scapy'``, and under ``'wireshark'`` if ``aux_data`` runs</span>
+<span class="sd">                past the words ``aux_data_len`` counts (:issue:`3487`).</span>
+
+<span class="sd">        .. versionchanged:: 1.10.0</span>
+
+<span class="sd">           A fresh construction with Auxiliary Data is refused, and one under</span>
+<span class="sd">           ``'wireshark'`` with octets past the words ``aux_data_len`` counts,</span>
+<span class="sd">           where it built octets its data model did not hold, and so is an Aux</span>
+<span class="sd">           Data Len past 255, where its octet wrapped (:issue:`3487`).</span>
 
 <span class="sd">        """</span>
+        <span class="c1"># NOTE: A sender includes no Auxiliary Data and a receiver ignores it, so a parse and a rebuild keep it as read</span>
+        <span class="c1"># (RFC 3376 section 4.2.10, #3458, #3487); under Wireshark a construction builds the words counted, as made.</span>
+        <span class="n">fresh</span> <span class="o">=</span> <span class="n">constructing</span><span class="o">.</span><span class="n">get</span><span class="p">()</span> <span class="o">==</span> <span class="s1">'fields'</span> <span class="ow">and</span> <span class="n">config</span><span class="o">.</span><span class="n">MIMIC</span> <span class="o">!=</span> <span class="s1">'scapy'</span>
         <span class="k">if</span> <span class="n">record</span> <span class="ow">is</span> <span class="ow">not</span> <span class="kc">None</span><span class="p">:</span>
-            <span class="k">return</span> <span class="n">Schema_GroupRecord</span><span class="p">(</span>
-                <span class="n">record_type</span><span class="o">=</span><span class="n">record</span><span class="o">.</span><span class="n">record_type</span><span class="p">,</span>
-                <span class="n">aux_data_len</span><span class="o">=</span><span class="n">record</span><span class="o">.</span><span class="n">aux_data_len</span><span class="p">,</span>
-                <span class="n">num_sources</span><span class="o">=</span><span class="n">record</span><span class="o">.</span><span class="n">num_sources</span><span class="p">,</span>
-                <span class="n">multicast_address</span><span class="o">=</span><span class="n">record</span><span class="o">.</span><span class="n">multicast_address</span><span class="p">,</span>
-                <span class="n">sources</span><span class="o">=</span><span class="nb">list</span><span class="p">(</span><span class="n">record</span><span class="o">.</span><span class="n">sources</span><span class="p">),</span>
-                <span class="n">aux_data</span><span class="o">=</span><span class="n">record</span><span class="o">.</span><span class="n">aux_data</span><span class="p">,</span>
-            <span class="p">)</span>
+            <span class="n">record_type</span><span class="p">,</span> <span class="n">aux_data_len</span><span class="p">,</span> <span class="n">num_sources</span> <span class="o">=</span> <span class="n">record</span><span class="o">.</span><span class="n">record_type</span><span class="p">,</span> <span class="n">record</span><span class="o">.</span><span class="n">aux_data_len</span><span class="p">,</span> <span class="n">record</span><span class="o">.</span><span class="n">num_sources</span>
+            <span class="n">multicast_address</span><span class="p">,</span> <span class="n">sources</span><span class="p">,</span> <span class="n">aux_data</span> <span class="o">=</span> <span class="n">record</span><span class="o">.</span><span class="n">multicast_address</span><span class="p">,</span> <span class="n">record</span><span class="o">.</span><span class="n">sources</span><span class="p">,</span> <span class="n">record</span><span class="o">.</span><span class="n">aux_data</span>
+        <span class="k">else</span><span class="p">:</span>
+            <span class="n">record_type</span> <span class="o">=</span> <span class="bp">self</span><span class="o">.</span><span class="n">_make_index</span><span class="p">(</span><span class="n">record_type</span><span class="p">,</span> <span class="n">Enum_RecordType</span><span class="p">,</span> <span class="n">bits</span><span class="o">=</span><span class="mi">8</span><span class="p">,</span> <span class="n">name</span><span class="o">=</span><span class="s1">'record type'</span><span class="p">)</span>
+        <span class="c1"># NOTE: Its octet holds no more words, given or of ``aux_data``, which Scapy 2.8.0 refuses too.</span>
+        <span class="n">words</span> <span class="o">=</span> <span class="bp">self</span><span class="o">.</span><span class="n">_make_uint</span><span class="p">(</span><span class="nb">len</span><span class="p">(</span><span class="n">aux_data</span><span class="p">)</span> <span class="o">//</span> <span class="mi">4</span> <span class="k">if</span> <span class="n">aux_data_len</span> <span class="ow">is</span> <span class="kc">None</span> <span class="k">else</span> <span class="n">aux_data_len</span><span class="p">,</span>
+                                <span class="n">bits</span><span class="o">=</span><span class="mi">8</span><span class="p">,</span> <span class="n">name</span><span class="o">=</span><span class="s1">'aux_data_len'</span><span class="p">)</span>
+        <span class="k">if</span> <span class="n">fresh</span> <span class="ow">and</span> <span class="n">config</span><span class="o">.</span><span class="n">MIMIC</span> <span class="o">!=</span> <span class="s1">'wireshark'</span> <span class="ow">and</span> <span class="p">(</span><span class="n">words</span> <span class="ow">or</span> <span class="n">aux_data</span><span class="p">):</span>
+            <span class="k">raise</span> <span class="n">ProtocolError</span><span class="p">(</span><span class="sa">f</span><span class="s1">'</span><span class="si">{</span><span class="bp">self</span><span class="o">.</span><span class="n">alias</span><span class="si">}</span><span class="s1">: auxiliary data: </span><span class="si">{</span><span class="n">words</span><span class="si">!r}</span><span class="s1"> word(s) counted and </span><span class="si">{</span><span class="nb">len</span><span class="p">(</span><span class="n">aux_data</span><span class="p">)</span><span class="si">}</span><span class="s1"> '</span>
+                                <span class="s1">'octet(s) given in a group record'</span><span class="p">)</span>
+        <span class="k">if</span> <span class="n">fresh</span><span class="p">:</span>
+            <span class="k">if</span> <span class="nb">len</span><span class="p">(</span><span class="n">aux_data</span><span class="p">)</span> <span class="o">&gt;</span> <span class="mi">4</span> <span class="o">*</span> <span class="n">words</span><span class="p">:</span>
+                <span class="k">raise</span> <span class="n">ProtocolError</span><span class="p">(</span><span class="sa">f</span><span class="s1">'</span><span class="si">{</span><span class="bp">self</span><span class="o">.</span><span class="n">alias</span><span class="si">}</span><span class="s1">: invalid aux_data: </span><span class="si">{</span><span class="nb">len</span><span class="p">(</span><span class="n">aux_data</span><span class="p">)</span><span class="si">}</span><span class="s1"> octets for </span><span class="si">{</span><span class="n">words</span><span class="si">!r}</span><span class="s1"> word(s)'</span><span class="p">)</span>
+            <span class="n">aux_data</span> <span class="o">=</span> <span class="n">aux_data</span><span class="o">.</span><span class="n">ljust</span><span class="p">(</span><span class="mi">4</span> <span class="o">*</span> <span class="n">words</span><span class="p">,</span> <span class="sa">b</span><span class="s1">'</span><span class="se">\x00</span><span class="s1">'</span><span class="p">)</span>
 
         <span class="n">source_list</span> <span class="o">=</span> <span class="p">[]</span> <span class="k">if</span> <span class="n">sources</span> <span class="ow">is</span> <span class="kc">None</span> <span class="k">else</span> <span class="nb">list</span><span class="p">(</span><span class="n">sources</span><span class="p">)</span>
         <span class="k">return</span> <span class="n">Schema_GroupRecord</span><span class="p">(</span>
-            <span class="n">record_type</span><span class="o">=</span><span class="bp">self</span><span class="o">.</span><span class="n">_make_index</span><span class="p">(</span><span class="n">record_type</span><span class="p">,</span> <span class="n">Enum_RecordType</span><span class="p">,</span> <span class="n">bits</span><span class="o">=</span><span class="mi">8</span><span class="p">,</span> <span class="n">name</span><span class="o">=</span><span class="s1">'record type'</span><span class="p">),</span>
-            <span class="n">aux_data_len</span><span class="o">=</span><span class="nb">len</span><span class="p">(</span><span class="n">aux_data</span><span class="p">)</span> <span class="o">//</span> <span class="mi">4</span> <span class="k">if</span> <span class="n">aux_data_len</span> <span class="ow">is</span> <span class="kc">None</span> <span class="k">else</span> <span class="n">aux_data_len</span><span class="p">,</span>
+            <span class="n">record_type</span><span class="o">=</span><span class="n">record_type</span><span class="p">,</span>
+            <span class="n">aux_data_len</span><span class="o">=</span><span class="n">words</span><span class="p">,</span>
             <span class="n">num_sources</span><span class="o">=</span><span class="nb">len</span><span class="p">(</span><span class="n">source_list</span><span class="p">)</span> <span class="k">if</span> <span class="n">num_sources</span> <span class="ow">is</span> <span class="kc">None</span> <span class="k">else</span> <span class="n">num_sources</span><span class="p">,</span>
             <span class="n">multicast_address</span><span class="o">=</span><span class="n">multicast_address</span><span class="p">,</span>
             <span class="n">sources</span><span class="o">=</span><span class="n">source_list</span><span class="p">,</span>
@@ -1175,7 +1351,7 @@
       
     </aside>
   </div>
-</div><script src="../../../../../_static/documentation_options.js?v=95d4f781"></script>
+</div><script src="../../../../../_static/documentation_options.js?v=8324f129"></script>
     <script src="../../../../../_static/doctools.js?v=fd6eb6e6"></script>
     <script src="../../../../../_static/sphinx_highlight.js?v=6ffebe34"></script>
     <script src="../../../../../_static/scripts/furo.js?v=46bd48cc"></script>

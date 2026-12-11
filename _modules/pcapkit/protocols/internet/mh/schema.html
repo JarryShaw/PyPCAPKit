@@ -195,11 +195,11 @@
   <span class="sidebar-brand-text">PyPCAPKit</span>
   
 </a><nav class="sidebar-versions" aria-label="Documentation versions">
-  <p>Version <strong>1.9.1.post1 (stable)</strong></p>
+  <p>Version <strong>1.10.0 (stable)</strong></p>
   <ul>
     <li><span aria-current="page">stable</span></li>
     <li><a href="https://pypcapkit.jarryshaw.me/en/latest/_modules/pcapkit/protocols/internet/mh/schema.html">latest (develop)</a></li>
-    <li><a href="https://pypcapkit.jarryshaw.me/en/v1.9.1.post1/_modules/pcapkit/protocols/internet/mh/schema.html">v1.9.1.post1</a></li>
+    <li><a href="https://pypcapkit.jarryshaw.me/en/v1.10.0/_modules/pcapkit/protocols/internet/mh/schema.html">v1.10.0</a></li>
     <li><a href="../../../../../changelog.html">all releases</a></li>
   </ul>
   <p class="sidebar-versions-note">latest and each release are on Read the Docs</p>
@@ -251,6 +251,8 @@
 <li class="toctree-l3 has-children"><a class="reference internal" href="../../../../../pcapkit/foundation/traceflow/index.html">Flow Tracing</a><input aria-label="Toggle navigation of Flow Tracing" class="toctree-checkbox" id="toctree-checkbox-8" name="toctree-checkbox-8" role="switch" type="checkbox"/><label for="toctree-checkbox-8"><span class="icon"><svg><use href="#svg-arrow-right"></use></svg></span></label><ul>
 <li class="toctree-l4"><a class="reference internal" href="../../../../../pcapkit/foundation/traceflow/traceflow.html">Flow Tracing Base Class</a></li>
 <li class="toctree-l4"><a class="reference internal" href="../../../../../pcapkit/foundation/traceflow/tcp.html">Follow TCP Stream</a></li>
+<li class="toctree-l4"><a class="reference internal" href="../../../../../pcapkit/foundation/traceflow/udp.html">Follow UDP Streams</a></li>
+<li class="toctree-l4"><a class="reference internal" href="../../../../../pcapkit/foundation/traceflow/ip.html">Follow IP Conversations</a></li>
 </ul>
 </li>
 <li class="toctree-l3"><a class="reference internal" href="../../../../../pcapkit/foundation/registry.html">Registry Management</a></li>
@@ -319,6 +321,9 @@
 </li>
 <li class="toctree-l3 has-children"><a class="reference internal" href="../../../../../pcapkit/protocols/application/index.html">Application Layer</a><input aria-label="Toggle navigation of Application Layer" class="toctree-checkbox" id="toctree-checkbox-13" name="toctree-checkbox-13" role="switch" type="checkbox"/><label for="toctree-checkbox-13"><span class="icon"><svg><use href="#svg-arrow-right"></use></svg></span></label><ul>
 <li class="toctree-l4"><a class="reference internal" href="../../../../../pcapkit/protocols/application/application.html">Application Layer Base Protocol</a></li>
+<li class="toctree-l4"><a class="reference internal" href="../../../../../pcapkit/protocols/application/dhcp.html">DHCP - Dynamic Host Configuration Protocol</a></li>
+<li class="toctree-l4"><a class="reference internal" href="../../../../../pcapkit/protocols/application/bootp.html">BOOTP - Bootstrap Protocol</a></li>
+<li class="toctree-l4"><a class="reference internal" href="../../../../../pcapkit/protocols/application/dhcpv4.html">DHCPv4 - Dynamic Host Configuration Protocol</a></li>
 <li class="toctree-l4"><a class="reference internal" href="../../../../../pcapkit/protocols/application/dns.html">DNS - Domain Name System</a></li>
 <li class="toctree-l4"><a class="reference internal" href="../../../../../pcapkit/protocols/application/http.html">HTTP - Hypertext Transfer Protocol</a></li>
 <li class="toctree-l4"><a class="reference internal" href="../../../../../pcapkit/protocols/application/httpv1.html">HTTP/1.* - Hypertext Transfer Protocol</a></li>
@@ -330,8 +335,10 @@
 <li class="toctree-l4"><a class="reference internal" href="../../../../../pcapkit/protocols/application/ospfv1.html">OSPFv1 - Open Shortest Path First Version 1</a></li>
 <li class="toctree-l4"><a class="reference internal" href="../../../../../pcapkit/protocols/application/ospfv2.html">OSPFv2 - Open Shortest Path First Version 2</a></li>
 <li class="toctree-l4"><a class="reference internal" href="../../../../../pcapkit/protocols/application/ospfv3.html">OSPFv3 - Open Shortest Path First Version 3</a></li>
+<li class="toctree-l4"><a class="reference internal" href="../../../../../pcapkit/protocols/application/pop3.html">POP3 - Post Office Protocol - Version 3</a></li>
 <li class="toctree-l4"><a class="reference internal" href="../../../../../pcapkit/protocols/application/rarp.html">RARP - Reverse Address Resolution Protocol</a></li>
 <li class="toctree-l4"><a class="reference internal" href="../../../../../pcapkit/protocols/application/drarp.html">DRARP - Dynamic Reverse Address Resolution Protocol</a></li>
+<li class="toctree-l4"><a class="reference internal" href="../../../../../pcapkit/protocols/application/smtp.html">SMTP - Simple Mail Transfer Protocol</a></li>
 <li class="toctree-l4"><a class="reference internal" href="../../../../../pcapkit/protocols/application/ssl.html">SSL - Secure Sockets Layer</a></li>
 <li class="toctree-l4"><a class="reference internal" href="../../../../../pcapkit/protocols/application/sslv2.html">SSLv2 - Secure Sockets Layer Version 2</a></li>
 <li class="toctree-l4"><a class="reference internal" href="../../../../../pcapkit/protocols/application/tls.html">TLS/SSL - Transport Layer Security</a></li>
@@ -361,7 +368,9 @@
 <li class="toctree-l3"><a class="reference internal" href="../../../../../pcapkit/utilities/chardet.html">Character Set Detection</a></li>
 <li class="toctree-l3"><a class="reference internal" href="../../../../../pcapkit/utilities/datetime.html">Timestamp Conversion</a></li>
 <li class="toctree-l3"><a class="reference internal" href="../../../../../pcapkit/utilities/seqnum.html">Sequence Number Arithmetic</a></li>
+<li class="toctree-l3"><a class="reference internal" href="../../../../../pcapkit/utilities/lines.html">Text Protocol Lines</a></li>
 <li class="toctree-l3"><a class="reference internal" href="../../../../../pcapkit/utilities/pickle.html">Pickle Reductions</a></li>
+<li class="toctree-l3"><a class="reference internal" href="../../../../../pcapkit/utilities/conformance.html">Format and Value Rules</a></li>
 <li class="toctree-l3"><a class="reference internal" href="../../../../../pcapkit/utilities/contextvars.html">Shared Context Variables</a></li>
 <li class="toctree-l3"><a class="reference internal" href="../../../../../pcapkit/utilities/importlib.html">Lazy Imports</a></li>
 <li class="toctree-l3"><a class="reference internal" href="../../../../../pcapkit/utilities/inspect.html">Abstract Classes</a></li>
@@ -401,7 +410,9 @@
 <li class="toctree-l3"><a class="reference internal" href="../../../../../pcapkit/corekit/registry.html">Registry Helpers</a></li>
 <li class="toctree-l3 has-children"><a class="reference internal" href="../../../../../pcapkit/corekit/schema/index.html">Schema Helpers</a><input aria-label="Toggle navigation of Schema Helpers" class="toctree-checkbox" id="toctree-checkbox-20" name="toctree-checkbox-20" role="switch" type="checkbox"/><label for="toctree-checkbox-20"><span class="icon"><svg><use href="#svg-arrow-right"></use></svg></span></label><ul>
 <li class="toctree-l4"><a class="reference internal" href="../../../../../pcapkit/corekit/schema/byteorder.html">Byte-Order Helpers</a></li>
+<li class="toctree-l4"><a class="reference internal" href="../../../../../pcapkit/corekit/schema/declared_length.html">Options Read by Their Length</a></li>
 <li class="toctree-l4"><a class="reference internal" href="../../../../../pcapkit/corekit/schema/domain_name.html">Domain Name Codec</a></li>
+<li class="toctree-l4"><a class="reference internal" href="../../../../../pcapkit/corekit/schema/entries.html">Whole List Entries</a></li>
 <li class="toctree-l4"><a class="reference internal" href="../../../../../pcapkit/corekit/schema/ext_len.html">Extension-Header Length</a></li>
 <li class="toctree-l4"><a class="reference internal" href="../../../../../pcapkit/corekit/schema/ipaddress.html">IP Address Conversion</a></li>
 <li class="toctree-l4"><a class="reference internal" href="../../../../../pcapkit/corekit/schema/jumbogram.html">Jumbo Payload Lookup</a></li>
@@ -448,12 +459,15 @@
 <li class="toctree-l3"><a class="reference internal" href="../../../../../pcapkit/const/dccp.html"><code class="xref py py-class docutils literal notranslate"><span class="pre">DCCP</span></code> Constant Enumerations</a></li>
 <li class="toctree-l3"><a class="reference internal" href="../../../../../pcapkit/const/sctp.html"><code class="xref py py-class docutils literal notranslate"><span class="pre">SCTP</span></code> Constant Enumerations</a></li>
 <li class="toctree-l3"><a class="reference internal" href="../../../../../pcapkit/const/tcp.html"><code class="xref py py-class docutils literal notranslate"><span class="pre">TCP</span></code> Constant Enumerations</a></li>
+<li class="toctree-l3"><a class="reference internal" href="../../../../../pcapkit/const/dhcp.html"><code class="xref py py-class docutils literal notranslate"><span class="pre">DHCP</span></code> Constant Enumerations</a></li>
 <li class="toctree-l3"><a class="reference internal" href="../../../../../pcapkit/const/dns.html"><code class="xref py py-class docutils literal notranslate"><span class="pre">DNS</span></code> Constant Enumerations</a></li>
 <li class="toctree-l3"><a class="reference internal" href="../../../../../pcapkit/const/ftp.html"><code class="xref py py-class docutils literal notranslate"><span class="pre">FTP</span></code> Constant Enumerations</a></li>
 <li class="toctree-l3"><a class="reference internal" href="../../../../../pcapkit/const/http.html"><code class="xref py py-class docutils literal notranslate"><span class="pre">HTTP</span></code> Constant Enumerations</a></li>
 <li class="toctree-l3"><a class="reference internal" href="../../../../../pcapkit/const/ngap.html"><code class="xref py py-class docutils literal notranslate"><span class="pre">NGAP</span></code> Constant Enumerations</a></li>
 <li class="toctree-l3"><a class="reference internal" href="../../../../../pcapkit/const/ospf.html"><code class="xref py py-class docutils literal notranslate"><span class="pre">OSPF</span></code> Constant Enumerations</a></li>
 <li class="toctree-l3"><a class="reference internal" href="../../../../../pcapkit/const/ospfv1.html"><code class="xref py py-class docutils literal notranslate"><span class="pre">OSPFv1</span></code> Constant Enumerations</a></li>
+<li class="toctree-l3"><a class="reference internal" href="../../../../../pcapkit/const/pop3.html"><code class="xref py py-class docutils literal notranslate"><span class="pre">POP3</span></code> Constant Enumerations</a></li>
+<li class="toctree-l3"><a class="reference internal" href="../../../../../pcapkit/const/smtp.html"><code class="xref py py-class docutils literal notranslate"><span class="pre">SMTP</span></code> Constant Enumerations</a></li>
 <li class="toctree-l3"><a class="reference internal" href="../../../../../pcapkit/const/sslv2.html"><code class="xref py py-class docutils literal notranslate"><span class="pre">SSLv2</span></code> Constant Enumerations</a></li>
 <li class="toctree-l3"><a class="reference internal" href="../../../../../pcapkit/const/stp.html"><code class="xref py py-class docutils literal notranslate"><span class="pre">STP</span></code> Constant Enumerations</a></li>
 <li class="toctree-l3"><a class="reference internal" href="../../../../../pcapkit/const/tls.html"><code class="xref py py-class docutils literal notranslate"><span class="pre">SSL</span></code> Constant Enumerations</a></li>
@@ -484,12 +498,15 @@
 <li class="toctree-l3"><a class="reference internal" href="../../../../../pcapkit/vendor/dccp.html"><code class="xref py py-class docutils literal notranslate"><span class="pre">DCCP</span></code> Vendor Crawlers</a></li>
 <li class="toctree-l3"><a class="reference internal" href="../../../../../pcapkit/vendor/sctp.html"><code class="xref py py-class docutils literal notranslate"><span class="pre">SCTP</span></code> Vendor Crawlers</a></li>
 <li class="toctree-l3"><a class="reference internal" href="../../../../../pcapkit/vendor/tcp.html"><code class="xref py py-class docutils literal notranslate"><span class="pre">TCP</span></code> Vendor Crawlers</a></li>
+<li class="toctree-l3"><a class="reference internal" href="../../../../../pcapkit/vendor/dhcp.html"><code class="xref py py-class docutils literal notranslate"><span class="pre">DHCP</span></code> Vendor Crawlers</a></li>
 <li class="toctree-l3"><a class="reference internal" href="../../../../../pcapkit/vendor/dns.html"><code class="xref py py-class docutils literal notranslate"><span class="pre">DNS</span></code> Vendor Crawlers</a></li>
 <li class="toctree-l3"><a class="reference internal" href="../../../../../pcapkit/vendor/ftp.html"><code class="xref py py-class docutils literal notranslate"><span class="pre">FTP</span></code> Vendor Crawlers</a></li>
 <li class="toctree-l3"><a class="reference internal" href="../../../../../pcapkit/vendor/http.html"><code class="xref py py-class docutils literal notranslate"><span class="pre">HTTP</span></code> Vendor Crawler</a></li>
 <li class="toctree-l3"><a class="reference internal" href="../../../../../pcapkit/vendor/ngap.html"><code class="xref py py-class docutils literal notranslate"><span class="pre">NGAP</span></code> Vendor Crawlers</a></li>
 <li class="toctree-l3"><a class="reference internal" href="../../../../../pcapkit/vendor/ospf.html"><code class="xref py py-class docutils literal notranslate"><span class="pre">OSPF</span></code> Vendor Crawlers</a></li>
 <li class="toctree-l3"><a class="reference internal" href="../../../../../pcapkit/vendor/ospfv1.html"><code class="xref py py-class docutils literal notranslate"><span class="pre">OSPFv1</span></code> Vendor Crawlers</a></li>
+<li class="toctree-l3"><a class="reference internal" href="../../../../../pcapkit/vendor/pop3.html"><code class="xref py py-class docutils literal notranslate"><span class="pre">POP3</span></code> Vendor Crawlers</a></li>
+<li class="toctree-l3"><a class="reference internal" href="../../../../../pcapkit/vendor/smtp.html"><code class="xref py py-class docutils literal notranslate"><span class="pre">SMTP</span></code> Vendor Crawlers</a></li>
 <li class="toctree-l3"><a class="reference internal" href="../../../../../pcapkit/vendor/sslv2.html"><code class="xref py py-class docutils literal notranslate"><span class="pre">SSLv2</span></code> Vendor Crawlers</a></li>
 <li class="toctree-l3"><a class="reference internal" href="../../../../../pcapkit/vendor/stp.html"><code class="xref py py-class docutils literal notranslate"><span class="pre">STP</span></code> Vendor Crawlers</a></li>
 <li class="toctree-l3"><a class="reference internal" href="../../../../../pcapkit/vendor/tls.html"><code class="xref py py-class docutils literal notranslate"><span class="pre">SSL</span></code> Vendor Crawlers</a></li>
@@ -506,6 +523,7 @@
 <li class="toctree-l1"><a class="reference internal" href="../../../../../demo.html">How to …</a></li>
 <li class="toctree-l1"><a class="reference internal" href="../../../../../glossary.html">Glossary</a></li>
 <li class="toctree-l1 has-children"><a class="reference internal" href="../../../../../changelog.html">Changelog</a><input aria-label="Toggle navigation of Changelog" class="toctree-checkbox" id="toctree-checkbox-25" name="toctree-checkbox-25" role="switch" type="checkbox"/><label for="toctree-checkbox-25"><span class="icon"><svg><use href="#svg-arrow-right"></use></svg></span></label><ul>
+<li class="toctree-l2"><a class="reference internal" href="../../../../../changelog/1.10.0.html">1.10.0 – 2026-12-11</a></li>
 <li class="toctree-l2"><a class="reference internal" href="../../../../../changelog/1.9.1.html">1.9.1 – 2026-11-28</a></li>
 <li class="toctree-l2"><a class="reference internal" href="../../../../../changelog/1.9.0.html">1.9.0 – 2026-11-28</a></li>
 <li class="toctree-l2"><a class="reference internal" href="../../../../../changelog/1.8.1.html">1.8.1 – 2026-11-27</a></li>
@@ -573,6 +591,7 @@
 <li class="toctree-l2"><a class="reference internal" href="../../../../../contributing/conventions/reassembly-integration.html">Reassembly Integration</a></li>
 <li class="toctree-l2"><a class="reference internal" href="../../../../../contributing/conventions/const-vendor-pairing.html">Const-Vendor Pairing</a></li>
 <li class="toctree-l2"><a class="reference internal" href="../../../../../contributing/conventions/public-signatures.html">Public Signatures</a></li>
+<li class="toctree-l2"><a class="reference internal" href="../../../../../contributing/conventions/rfc-conformance.html">RFC Conformance</a></li>
 </ul>
 </li>
 <li class="toctree-l1"><a class="reference internal" href="../../../../../contributing/releasing.html">Release Process</a></li>
@@ -617,7 +636,7 @@
 <span class="sd">"""header schema for mobility header"""</span>
 
 <span class="kn">import</span><span class="w"> </span><span class="nn">datetime</span>
-<span class="kn">from</span><span class="w"> </span><span class="nn">typing</span><span class="w"> </span><span class="kn">import</span> <span class="n">TYPE_CHECKING</span>
+<span class="kn">from</span><span class="w"> </span><span class="nn">typing</span><span class="w"> </span><span class="kn">import</span> <span class="n">TYPE_CHECKING</span><span class="p">,</span> <span class="n">cast</span>
 
 <span class="kn">from</span><span class="w"> </span><span class="nn">pcapkit.const.mh.access_type</span><span class="w"> </span><span class="kn">import</span> <span class="n">AccessType</span> <span class="k">as</span> <span class="n">Enum_AccessType</span>
 <span class="kn">from</span><span class="w"> </span><span class="nn">pcapkit.const.mh.ack_status_code</span><span class="w"> </span><span class="kn">import</span> <span class="n">ACKStatusCode</span> <span class="k">as</span> <span class="n">Enum_ACKStatusCode</span>
@@ -748,6 +767,9 @@
     <span class="kn">from</span><span class="w"> </span><span class="nn">ipaddress</span><span class="w"> </span><span class="kn">import</span> <span class="n">IPv4Address</span><span class="p">,</span> <span class="n">IPv6Address</span>
     <span class="kn">from</span><span class="w"> </span><span class="nn">typing</span><span class="w"> </span><span class="kn">import</span> <span class="n">Any</span><span class="p">,</span> <span class="n">Callable</span><span class="p">,</span> <span class="n">Optional</span>
 
+    <span class="kn">from</span><span class="w"> </span><span class="nn">typing_extensions</span><span class="w"> </span><span class="kn">import</span> <span class="n">Literal</span>
+
+    <span class="kn">from</span><span class="w"> </span><span class="nn">pcapkit.corekit.fields.collections</span><span class="w"> </span><span class="kn">import</span> <span class="n">LengthMismatch</span>
     <span class="kn">from</span><span class="w"> </span><span class="nn">pcapkit.corekit.fields.field</span><span class="w"> </span><span class="kn">import</span> <span class="n">FieldBase</span> <span class="k">as</span> <span class="n">Field</span>
     <span class="kn">from</span><span class="w"> </span><span class="nn">pcapkit.protocols.protocol</span><span class="w"> </span><span class="kn">import</span> <span class="n">ProtocolBase</span>
 
@@ -1422,6 +1444,186 @@
 
 
 
+<div class="viewcode-block" id="option_length">
+<a class="viewcode-back" href="../../../../../pcapkit/protocols/internet/mh.html#pcapkit.protocols.internet.mh.schema.option_length">[docs]</a>
+<span class="k">def</span><span class="w"> </span><span class="nf">option_length</span><span class="p">(</span><span class="n">option</span><span class="p">:</span> <span class="s1">'Schema'</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="s1">'int'</span><span class="p">:</span>
+<span class="w">    </span><span class="sd">"""Return the octets a mobility option takes, as its ``Option Length`` declares them.</span>
+
+<span class="sd">    Args:</span>
+<span class="sd">        option: Option unpacked schema.</span>
+
+<span class="sd">    Returns:</span>
+<span class="sd">        ``Option Length`` and the two octets of ``Option Type`` and itself</span>
+<span class="sd">        [:rfc:`6275#section-6.2.1`]: one octet for a ``Pad1`` option, which has</span>
+<span class="sd">        neither length nor data [:rfc:`6275#section-6.2.2`]; six past the</span>
+<span class="sd">        Authenticator a BADF option's length counts, its SPI included</span>
+<span class="sd">        [:rfc:`5568#section-6.4.5`]; and four past the 32-bit words a Multicast</span>
+<span class="sd">        Mobility or Multicast Acknowledgement option's length counts</span>
+<span class="sd">        [:rfc:`7411#section-5.3`, :rfc:`7411#section-5.4`]. Each message's</span>
+<span class="sd">        :class:`~pcapkit.corekit.fields.collections.OptionField` ends each</span>
+<span class="sd">        option there (:issue:`3259`).</span>
+
+<span class="sd">    .. versionadded:: 1.10.0</span>
+
+<span class="sd">    """</span>
+    <span class="n">code</span> <span class="o">=</span> <span class="n">option</span><span class="p">[</span><span class="s1">'type'</span><span class="p">]</span>
+    <span class="k">if</span> <span class="n">code</span> <span class="o">==</span> <span class="n">Enum_Option</span><span class="o">.</span><span class="n">Pad1</span><span class="p">:</span>
+        <span class="k">return</span> <span class="mi">1</span>
+    <span class="n">length</span> <span class="o">=</span> <span class="n">cast</span><span class="p">(</span><span class="s1">'int'</span><span class="p">,</span> <span class="n">option</span><span class="p">[</span><span class="s1">'length'</span><span class="p">])</span>
+    <span class="k">if</span> <span class="n">code</span> <span class="o">==</span> <span class="n">Enum_Option</span><span class="o">.</span><span class="n">Binding_Authorization_Data_for_FMIPv6</span><span class="p">:</span>
+        <span class="k">return</span> <span class="n">length</span> <span class="o">+</span> <span class="mi">6</span>
+    <span class="k">if</span> <span class="n">code</span> <span class="ow">in</span> <span class="p">(</span><span class="n">Enum_Option</span><span class="o">.</span><span class="n">Multicast_Mobility_Option</span><span class="p">,</span> <span class="n">Enum_Option</span><span class="o">.</span><span class="n">Multicast_Acknowledgement_Option</span><span class="p">):</span>
+        <span class="k">return</span> <span class="n">length</span> <span class="o">*</span> <span class="mi">4</span> <span class="o">+</span> <span class="mi">4</span>
+    <span class="k">return</span> <span class="n">length</span> <span class="o">+</span> <span class="mi">2</span></div>
+
+
+
+<div class="viewcode-block" id="option_length_mimic">
+<a class="viewcode-back" href="../../../../../pcapkit/protocols/internet/mh.html#pcapkit.protocols.internet.mh.schema.option_length_mimic">[docs]</a>
+<span class="k">def</span><span class="w"> </span><span class="nf">option_length_mimic</span><span class="p">(</span><span class="n">engine</span><span class="p">:</span> <span class="s1">'str'</span><span class="p">,</span> <span class="n">option</span><span class="p">:</span> <span class="s1">'Schema'</span><span class="p">,</span> <span class="n">mismatch</span><span class="p">:</span> <span class="s1">'LengthMismatch'</span><span class="p">,</span>
+                        <span class="p">)</span> <span class="o">-&gt;</span> <span class="s1">'Optional[Literal["accept", "fields", "refuse"]]'</span><span class="p">:</span>
+<span class="w">    </span><span class="sd">"""Return what an engine does with a mobility option whose ``Option Length`` disagrees with its fields.</span>
+
+<span class="sd">    Args:</span>
+<span class="sd">        engine: The engine :data:`~pcapkit.utilities.config.MIMIC` names.</span>
+<span class="sd">        option: Option unpacked schema, by its fields.</span>
+<span class="sd">        mismatch: How its ``Option Length`` disagrees with them.</span>
+
+<span class="sd">    Returns:</span>
+<span class="sd">        How :meth:`OptionField._mimic_length</span>
+<span class="sd">        &lt;pcapkit.corekit.fields.collections.OptionField._mimic_length&gt;` frames</span>
+<span class="sd">        and reports it, as :ref:`mimic-mode-mh` lists for each engine: Wireshark</span>
+<span class="sd">        flags a long one and refuses a short one, but for a few types, and</span>
+<span class="sd">        Scapy frames an option its classes fix the fields of by them</span>
+<span class="sd">        (:issue:`3296`).</span>
+
+<span class="sd">    .. versionadded:: 1.10.0</span>
+
+<span class="sd">    """</span>
+    <span class="n">code</span> <span class="o">=</span> <span class="n">option</span><span class="p">[</span><span class="s1">'type'</span><span class="p">]</span>
+    <span class="k">if</span> <span class="n">engine</span> <span class="o">==</span> <span class="s1">'wireshark'</span><span class="p">:</span>
+        <span class="c1"># NOTE: ``proto_reg_handoff_mip6`` registers a ``mip6.option`` dissector for these types; the</span>
+        <span class="c1"># others are marked as not dissected, as unset.</span>
+        <span class="k">if</span> <span class="ow">not</span> <span class="p">(</span><span class="n">Enum_Option</span><span class="o">.</span><span class="n">PadN</span> <span class="o">&lt;=</span> <span class="n">code</span> <span class="o">&lt;=</span> <span class="n">Enum_Option</span><span class="o">.</span><span class="n">Local_Mobility_Anchor_Address_Option</span>
+                <span class="ow">or</span> <span class="n">Enum_Option</span><span class="o">.</span><span class="n">Redirect_Capability_Mobility_Option</span> <span class="o">&lt;=</span> <span class="n">code</span> <span class="o">&lt;=</span> <span class="n">Enum_Option</span><span class="o">.</span><span class="n">Access_Network_Identifier</span>
+                <span class="ow">or</span> <span class="n">code</span> <span class="o">==</span> <span class="n">Enum_Option</span><span class="o">.</span><span class="n">Delegated_Mobile_Network_Prefix</span><span class="p">):</span>
+            <span class="k">return</span> <span class="kc">None</span>
+        <span class="k">if</span> <span class="n">mismatch</span><span class="o">.</span><span class="n">declared</span> <span class="o">&gt;</span> <span class="n">mismatch</span><span class="o">.</span><span class="n">fields</span><span class="p">:</span>
+            <span class="k">return</span> <span class="s1">'accept'</span> <span class="k">if</span> <span class="n">code</span> <span class="ow">in</span> <span class="p">(</span><span class="n">Enum_Option</span><span class="o">.</span><span class="n">MN_ID_OPTION_TYPE</span><span class="p">,</span> <span class="n">Enum_Option</span><span class="o">.</span><span class="n">GRE_Key_Option</span><span class="p">,</span>
+                                        <span class="n">Enum_Option</span><span class="o">.</span><span class="n">Redirect_Mobility_Option</span><span class="p">)</span> <span class="k">else</span> <span class="kc">None</span>
+        <span class="k">if</span> <span class="n">code</span> <span class="o">==</span> <span class="n">Enum_Option</span><span class="o">.</span><span class="n">MN_ID_OPTION_TYPE</span><span class="p">:</span>
+            <span class="k">return</span> <span class="s1">'accept'</span>
+        <span class="k">return</span> <span class="kc">None</span> <span class="k">if</span> <span class="n">code</span> <span class="ow">in</span> <span class="p">(</span><span class="n">Enum_Option</span><span class="o">.</span><span class="n">Care_of_Test</span><span class="p">,</span> <span class="n">Enum_Option</span><span class="o">.</span><span class="n">Delegated_Mobile_Network_Prefix</span><span class="p">)</span> <span class="k">else</span> <span class="s1">'refuse'</span>
+    <span class="c1"># NOTE: ``moboptcls`` maps these types to classes of fixed fields, the others to ones sized by</span>
+    <span class="c1"># ``olen`` or to ``MIP6OptUnknown``.</span>
+    <span class="k">if</span> <span class="n">engine</span> <span class="o">==</span> <span class="s1">'scapy'</span><span class="p">:</span>
+        <span class="k">return</span> <span class="s1">'fields'</span> <span class="k">if</span> <span class="n">mismatch</span><span class="o">.</span><span class="n">fields</span> <span class="o">&lt;=</span> <span class="n">mismatch</span><span class="o">.</span><span class="n">left</span> <span class="ow">and</span> <span class="n">code</span> <span class="ow">in</span> <span class="p">(</span>
+            <span class="n">Enum_Option</span><span class="o">.</span><span class="n">Binding_Refresh_Advice</span><span class="p">,</span> <span class="n">Enum_Option</span><span class="o">.</span><span class="n">Alternate_Care_of_Address</span><span class="p">,</span> <span class="n">Enum_Option</span><span class="o">.</span><span class="n">Nonce_Indices</span><span class="p">,</span>
+            <span class="n">Enum_Option</span><span class="o">.</span><span class="n">Authorization_Data</span><span class="p">,</span> <span class="n">Enum_Option</span><span class="o">.</span><span class="n">Mobile_Network_Prefix_Option</span><span class="p">,</span>
+            <span class="n">Enum_Option</span><span class="o">.</span><span class="n">Mobility_Header_Link_Layer_Address_option</span><span class="p">,</span> <span class="n">Enum_Option</span><span class="o">.</span><span class="n">MESG_ID_OPTION_TYPE</span><span class="p">,</span>
+            <span class="n">Enum_Option</span><span class="o">.</span><span class="n">CGA_Parameters_Request</span><span class="p">,</span> <span class="n">Enum_Option</span><span class="o">.</span><span class="n">Care_of_Test_Init</span><span class="p">,</span>
+        <span class="p">)</span> <span class="k">else</span> <span class="s1">'accept'</span>
+    <span class="k">return</span> <span class="kc">None</span></div>
+
+
+
+<div class="viewcode-block" id="ani_suboption_length_mimic">
+<a class="viewcode-back" href="../../../../../pcapkit/protocols/internet/mh.html#pcapkit.protocols.internet.mh.schema.ani_suboption_length_mimic">[docs]</a>
+<span class="k">def</span><span class="w"> </span><span class="nf">ani_suboption_length_mimic</span><span class="p">(</span><span class="n">engine</span><span class="p">:</span> <span class="s1">'str'</span><span class="p">,</span> <span class="n">suboption</span><span class="p">:</span> <span class="s1">'Schema'</span><span class="p">,</span>
+                               <span class="n">mismatch</span><span class="p">:</span> <span class="s1">'LengthMismatch'</span><span class="p">,</span>  <span class="c1"># pylint: disable=unused-argument</span>
+                               <span class="p">)</span> <span class="o">-&gt;</span> <span class="s1">'Optional[Literal["accept", "fields", "refuse"]]'</span><span class="p">:</span>
+<span class="w">    </span><span class="sd">"""Return what an engine does with an ANI sub-option whose length disagrees with its fields.</span>
+
+<span class="sd">    Args:</span>
+<span class="sd">        engine: The engine :data:`~pcapkit.utilities.config.MIMIC` names.</span>
+<span class="sd">        suboption: Sub-option unpacked schema, by its fields.</span>
+<span class="sd">        mismatch: How its length disagrees with them.</span>
+
+<span class="sd">    Returns:</span>
+<span class="sd">        ``'fields'`` for a Network-Identifier or Geo-Location sub-option under</span>
+<span class="sd">        Wireshark, as ``dissect_pmip6_opt_acc_net_id`` reads them by their</span>
+<span class="sd">        fields, otherwise :data:`None`, as unset, as :ref:`mimic-mode-mh` lists</span>
+<span class="sd">        (:issue:`3296`).</span>
+
+<span class="sd">    .. versionadded:: 1.10.0</span>
+
+<span class="sd">    """</span>
+    <span class="k">if</span> <span class="n">engine</span> <span class="o">==</span> <span class="s1">'wireshark'</span> <span class="ow">and</span> <span class="n">suboption</span><span class="p">[</span><span class="s1">'type'</span><span class="p">]</span> <span class="ow">in</span> <span class="p">(</span><span class="n">Enum_ANISuboption</span><span class="o">.</span><span class="n">Network_Identifier</span><span class="p">,</span>
+                                                       <span class="n">Enum_ANISuboption</span><span class="o">.</span><span class="n">Geo_Location</span><span class="p">):</span>
+        <span class="k">return</span> <span class="s1">'fields'</span>
+    <span class="k">return</span> <span class="kc">None</span></div>
+
+
+
+<div class="viewcode-block" id="fid_suboption_length">
+<a class="viewcode-back" href="../../../../../pcapkit/protocols/internet/mh.html#pcapkit.protocols.internet.mh.schema.fid_suboption_length">[docs]</a>
+<span class="k">def</span><span class="w"> </span><span class="nf">fid_suboption_length</span><span class="p">(</span><span class="n">suboption</span><span class="p">:</span> <span class="s1">'Schema'</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="s1">'int'</span><span class="p">:</span>
+<span class="w">    </span><span class="sd">"""Return the octets a flow identification sub-option takes, as its length declares them.</span>
+
+<span class="sd">    Args:</span>
+<span class="sd">        suboption: Sub-option unpacked schema.</span>
+
+<span class="sd">    Returns:</span>
+<span class="sd">        ``Sub-Opt Length`` and the two octets of ``Sub-Opt Type`` and itself</span>
+<span class="sd">        [:rfc:`6089#section-4.2.1`], or one octet for a ``Pad`` sub-option,</span>
+<span class="sd">        which has neither length nor data [:rfc:`6089#section-4.2.1.1`]; the</span>
+<span class="sd">        :class:`~pcapkit.corekit.fields.collections.OptionField` of the</span>
+<span class="sd">        sub-option list ends each sub-option there (:issue:`3259`).</span>
+
+<span class="sd">    .. versionadded:: 1.10.0</span>
+
+<span class="sd">    """</span>
+    <span class="k">if</span> <span class="n">suboption</span><span class="p">[</span><span class="s1">'type'</span><span class="p">]</span> <span class="o">==</span> <span class="n">Enum_FlowIDSuboption</span><span class="o">.</span><span class="n">Pad</span><span class="p">:</span>
+        <span class="k">return</span> <span class="mi">1</span>
+    <span class="k">return</span> <span class="n">cast</span><span class="p">(</span><span class="s1">'int'</span><span class="p">,</span> <span class="n">suboption</span><span class="p">[</span><span class="s1">'length'</span><span class="p">])</span> <span class="o">+</span> <span class="mi">2</span></div>
+
+
+
+<div class="viewcode-block" id="suboption_length">
+<a class="viewcode-back" href="../../../../../pcapkit/protocols/internet/mh.html#pcapkit.protocols.internet.mh.schema.suboption_length">[docs]</a>
+<span class="k">def</span><span class="w"> </span><span class="nf">suboption_length</span><span class="p">(</span><span class="n">suboption</span><span class="p">:</span> <span class="s1">'Schema'</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="s1">'int'</span><span class="p">:</span>
+<span class="w">    </span><span class="sd">"""Return the octets a sub-option or attribute takes, as its length declares them.</span>
+
+<span class="sd">    Args:</span>
+<span class="sd">        suboption: Access network identifier sub-option, quality-of-service</span>
+<span class="sd">            attribute or LMA-controlled MAG parameters sub-option unpacked</span>
+<span class="sd">            schema.</span>
+
+<span class="sd">    Returns:</span>
+<span class="sd">        Its length and the two octets of its type and itself</span>
+<span class="sd">        [:rfc:`6757#section-3.1`, :rfc:`7222#section-4.2`,</span>
+<span class="sd">        :rfc:`8127#section-3.1`]; the</span>
+<span class="sd">        :class:`~pcapkit.corekit.fields.collections.OptionField` of the list</span>
+<span class="sd">        ends each one there (:issue:`3259`).</span>
+
+<span class="sd">    .. versionadded:: 1.10.0</span>
+
+<span class="sd">    """</span>
+    <span class="k">return</span> <span class="n">cast</span><span class="p">(</span><span class="s1">'int'</span><span class="p">,</span> <span class="n">suboption</span><span class="p">[</span><span class="s1">'length'</span><span class="p">])</span> <span class="o">+</span> <span class="mi">2</span></div>
+
+
+
+<div class="viewcode-block" id="extension_length">
+<a class="viewcode-back" href="../../../../../pcapkit/protocols/internet/mh.html#pcapkit.protocols.internet.mh.schema.extension_length">[docs]</a>
+<span class="k">def</span><span class="w"> </span><span class="nf">extension_length</span><span class="p">(</span><span class="n">extension</span><span class="p">:</span> <span class="s1">'Schema'</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="s1">'int'</span><span class="p">:</span>
+<span class="w">    </span><span class="sd">"""Return the octets a CGA extension takes, as its ``Extension Data Length`` declares them.</span>
+
+<span class="sd">    Args:</span>
+<span class="sd">        extension: Extension unpacked schema.</span>
+
+<span class="sd">    Returns:</span>
+<span class="sd">        ``Extension Data Length`` and the four octets of the 16-bit</span>
+<span class="sd">        ``Extension Type`` and itself [:rfc:`4581#section-2`]; the</span>
+<span class="sd">        :class:`~pcapkit.corekit.fields.collections.OptionField` of the</span>
+<span class="sd">        extension list ends each extension there (:issue:`3259`).</span>
+
+<span class="sd">    .. versionadded:: 1.10.0</span>
+
+<span class="sd">    """</span>
+    <span class="k">return</span> <span class="n">cast</span><span class="p">(</span><span class="s1">'int'</span><span class="p">,</span> <span class="n">extension</span><span class="p">[</span><span class="s1">'length'</span><span class="p">])</span> <span class="o">+</span> <span class="mi">4</span></div>
+
+
+
 <div class="viewcode-block" id="MH">
 <a class="viewcode-back" href="../../../../../pcapkit/protocols/internet/mh.html#pcapkit.protocols.internet.mh.schema.MH">[docs]</a>
 <span class="nd">@schema_final</span>
@@ -1845,6 +2047,7 @@
         <span class="n">type_name</span><span class="o">=</span><span class="s1">'type'</span><span class="p">,</span>
         <span class="n">registry</span><span class="o">=</span><span class="n">CGAExtension</span><span class="o">.</span><span class="n">registry</span><span class="p">,</span>
         <span class="n">eool</span><span class="o">=</span><span class="kc">None</span><span class="p">,</span>
+        <span class="n">option_length</span><span class="o">=</span><span class="n">extension_length</span><span class="p">,</span>
     <span class="p">)</span>
 
 <div class="viewcode-block" id="CGAParameter.pre_unpack">
@@ -2734,6 +2937,7 @@
         <span class="n">type_name</span><span class="o">=</span><span class="s1">'type'</span><span class="p">,</span>
         <span class="n">registry</span><span class="o">=</span><span class="n">FlowIdentificationSuboption</span><span class="o">.</span><span class="n">registry</span><span class="p">,</span>
         <span class="n">eool</span><span class="o">=</span><span class="kc">None</span><span class="p">,</span>
+        <span class="n">option_length</span><span class="o">=</span><span class="n">fid_suboption_length</span><span class="p">,</span>
     <span class="p">)</span>
 
     <span class="k">if</span> <span class="n">TYPE_CHECKING</span><span class="p">:</span>
@@ -2764,10 +2968,10 @@
 <span class="w">    </span><span class="sd">"""Header schema for MH Redirect mobility options.</span>
 
 <span class="sd">    Note:</span>
-<span class="sd">        Exactly one of the ``K`` and ``N`` flags is set -- :rfc:`6463#section-4.2`</span>
-<span class="sd">        forbids both being set and both being clear -- so exactly one of</span>
-<span class="sd">        :attr:`ipv6` and :attr:`ipv4` is present, and the option length is</span>
-<span class="sd">        correspondingly 18 or 6.</span>
+<span class="sd">        Each of the ``K`` and ``N`` flags says whether its address is present.</span>
+<span class="sd">        :rfc:`6463#section-4.2` forbids both being set and both being clear, so</span>
+<span class="sd">        a conforming option carries exactly one of :attr:`ipv6` and</span>
+<span class="sd">        :attr:`ipv4`, and its length is correspondingly 18 or 6.</span>
 
 <span class="sd">    """</span>
 
@@ -3056,6 +3260,8 @@
         <span class="n">type_name</span><span class="o">=</span><span class="s1">'type'</span><span class="p">,</span>
         <span class="n">registry</span><span class="o">=</span><span class="n">ANISuboption</span><span class="o">.</span><span class="n">registry</span><span class="p">,</span>
         <span class="n">eool</span><span class="o">=</span><span class="kc">None</span><span class="p">,</span>
+        <span class="n">option_length</span><span class="o">=</span><span class="n">suboption_length</span><span class="p">,</span>
+        <span class="n">length_mimic</span><span class="o">=</span><span class="n">ani_suboption_length_mimic</span><span class="p">,</span>
     <span class="p">)</span>
 
     <span class="k">if</span> <span class="n">TYPE_CHECKING</span><span class="p">:</span>
@@ -3084,6 +3290,7 @@
         <span class="n">type_name</span><span class="o">=</span><span class="s1">'type'</span><span class="p">,</span>
         <span class="n">registry</span><span class="o">=</span><span class="n">FlowIdentificationSuboption</span><span class="o">.</span><span class="n">registry</span><span class="p">,</span>
         <span class="n">eool</span><span class="o">=</span><span class="kc">None</span><span class="p">,</span>
+        <span class="n">option_length</span><span class="o">=</span><span class="n">fid_suboption_length</span><span class="p">,</span>
     <span class="p">)</span>
 
     <span class="k">if</span> <span class="n">TYPE_CHECKING</span><span class="p">:</span>
@@ -3382,6 +3589,7 @@
         <span class="n">type_name</span><span class="o">=</span><span class="s1">'type'</span><span class="p">,</span>
         <span class="n">registry</span><span class="o">=</span><span class="n">QoSAttribute</span><span class="o">.</span><span class="n">registry</span><span class="p">,</span>
         <span class="n">eool</span><span class="o">=</span><span class="kc">None</span><span class="p">,</span>
+        <span class="n">option_length</span><span class="o">=</span><span class="n">suboption_length</span><span class="p">,</span>
     <span class="p">)</span>
 
     <span class="k">if</span> <span class="n">TYPE_CHECKING</span><span class="p">:</span>
@@ -3560,6 +3768,7 @@
         <span class="n">type_name</span><span class="o">=</span><span class="s1">'type'</span><span class="p">,</span>
         <span class="n">registry</span><span class="o">=</span><span class="n">LMAControlledMAGSuboption</span><span class="o">.</span><span class="n">registry</span><span class="p">,</span>
         <span class="n">eool</span><span class="o">=</span><span class="kc">None</span><span class="p">,</span>
+        <span class="n">option_length</span><span class="o">=</span><span class="n">suboption_length</span><span class="p">,</span>
     <span class="p">)</span>
 
     <span class="k">if</span> <span class="n">TYPE_CHECKING</span><span class="p">:</span>
@@ -3765,6 +3974,8 @@
         <span class="n">type_name</span><span class="o">=</span><span class="s1">'type'</span><span class="p">,</span>
         <span class="n">registry</span><span class="o">=</span><span class="n">Option</span><span class="o">.</span><span class="n">registry</span><span class="p">,</span>
         <span class="n">eool</span><span class="o">=</span><span class="kc">None</span><span class="p">,</span>
+        <span class="n">option_length</span><span class="o">=</span><span class="n">option_length</span><span class="p">,</span>
+        <span class="n">length_mimic</span><span class="o">=</span><span class="n">option_length_mimic</span><span class="p">,</span>
     <span class="p">)</span>
 
     <span class="k">if</span> <span class="n">TYPE_CHECKING</span><span class="p">:</span>
@@ -3789,6 +4000,8 @@
         <span class="n">type_name</span><span class="o">=</span><span class="s1">'type'</span><span class="p">,</span>
         <span class="n">registry</span><span class="o">=</span><span class="n">Option</span><span class="o">.</span><span class="n">registry</span><span class="p">,</span>
         <span class="n">eool</span><span class="o">=</span><span class="kc">None</span><span class="p">,</span>
+        <span class="n">option_length</span><span class="o">=</span><span class="n">option_length</span><span class="p">,</span>
+        <span class="n">length_mimic</span><span class="o">=</span><span class="n">option_length_mimic</span><span class="p">,</span>
     <span class="p">)</span>
 
     <span class="k">if</span> <span class="n">TYPE_CHECKING</span><span class="p">:</span>
@@ -3813,6 +4026,8 @@
         <span class="n">type_name</span><span class="o">=</span><span class="s1">'type'</span><span class="p">,</span>
         <span class="n">registry</span><span class="o">=</span><span class="n">Option</span><span class="o">.</span><span class="n">registry</span><span class="p">,</span>
         <span class="n">eool</span><span class="o">=</span><span class="kc">None</span><span class="p">,</span>
+        <span class="n">option_length</span><span class="o">=</span><span class="n">option_length</span><span class="p">,</span>
+        <span class="n">length_mimic</span><span class="o">=</span><span class="n">option_length_mimic</span><span class="p">,</span>
     <span class="p">)</span>
 
     <span class="k">if</span> <span class="n">TYPE_CHECKING</span><span class="p">:</span>
@@ -3839,6 +4054,8 @@
         <span class="n">type_name</span><span class="o">=</span><span class="s1">'type'</span><span class="p">,</span>
         <span class="n">registry</span><span class="o">=</span><span class="n">Option</span><span class="o">.</span><span class="n">registry</span><span class="p">,</span>
         <span class="n">eool</span><span class="o">=</span><span class="kc">None</span><span class="p">,</span>
+        <span class="n">option_length</span><span class="o">=</span><span class="n">option_length</span><span class="p">,</span>
+        <span class="n">length_mimic</span><span class="o">=</span><span class="n">option_length_mimic</span><span class="p">,</span>
     <span class="p">)</span>
 
     <span class="k">if</span> <span class="n">TYPE_CHECKING</span><span class="p">:</span>
@@ -3866,6 +4083,8 @@
         <span class="n">type_name</span><span class="o">=</span><span class="s1">'type'</span><span class="p">,</span>
         <span class="n">registry</span><span class="o">=</span><span class="n">Option</span><span class="o">.</span><span class="n">registry</span><span class="p">,</span>
         <span class="n">eool</span><span class="o">=</span><span class="kc">None</span><span class="p">,</span>
+        <span class="n">option_length</span><span class="o">=</span><span class="n">option_length</span><span class="p">,</span>
+        <span class="n">length_mimic</span><span class="o">=</span><span class="n">option_length_mimic</span><span class="p">,</span>
     <span class="p">)</span>
 
     <span class="k">if</span> <span class="n">TYPE_CHECKING</span><span class="p">:</span>
@@ -3909,6 +4128,8 @@
         <span class="n">type_name</span><span class="o">=</span><span class="s1">'type'</span><span class="p">,</span>
         <span class="n">registry</span><span class="o">=</span><span class="n">Option</span><span class="o">.</span><span class="n">registry</span><span class="p">,</span>
         <span class="n">eool</span><span class="o">=</span><span class="kc">None</span><span class="p">,</span>
+        <span class="n">option_length</span><span class="o">=</span><span class="n">option_length</span><span class="p">,</span>
+        <span class="n">length_mimic</span><span class="o">=</span><span class="n">option_length_mimic</span><span class="p">,</span>
     <span class="p">)</span>
 
     <span class="k">if</span> <span class="n">TYPE_CHECKING</span><span class="p">:</span>
@@ -3947,6 +4168,8 @@
         <span class="n">type_name</span><span class="o">=</span><span class="s1">'type'</span><span class="p">,</span>
         <span class="n">registry</span><span class="o">=</span><span class="n">Option</span><span class="o">.</span><span class="n">registry</span><span class="p">,</span>
         <span class="n">eool</span><span class="o">=</span><span class="kc">None</span><span class="p">,</span>
+        <span class="n">option_length</span><span class="o">=</span><span class="n">option_length</span><span class="p">,</span>
+        <span class="n">length_mimic</span><span class="o">=</span><span class="n">option_length_mimic</span><span class="p">,</span>
     <span class="p">)</span>
 
     <span class="k">if</span> <span class="n">TYPE_CHECKING</span><span class="p">:</span>
@@ -3974,6 +4197,8 @@
         <span class="n">type_name</span><span class="o">=</span><span class="s1">'type'</span><span class="p">,</span>
         <span class="n">registry</span><span class="o">=</span><span class="n">Option</span><span class="o">.</span><span class="n">registry</span><span class="p">,</span>
         <span class="n">eool</span><span class="o">=</span><span class="kc">None</span><span class="p">,</span>
+        <span class="n">option_length</span><span class="o">=</span><span class="n">option_length</span><span class="p">,</span>
+        <span class="n">length_mimic</span><span class="o">=</span><span class="n">option_length_mimic</span><span class="p">,</span>
     <span class="p">)</span>
 
     <span class="k">if</span> <span class="n">TYPE_CHECKING</span><span class="p">:</span>
@@ -4007,6 +4232,8 @@
         <span class="n">type_name</span><span class="o">=</span><span class="s1">'type'</span><span class="p">,</span>
         <span class="n">registry</span><span class="o">=</span><span class="n">Option</span><span class="o">.</span><span class="n">registry</span><span class="p">,</span>
         <span class="n">eool</span><span class="o">=</span><span class="kc">None</span><span class="p">,</span>
+        <span class="n">option_length</span><span class="o">=</span><span class="n">option_length</span><span class="p">,</span>
+        <span class="n">length_mimic</span><span class="o">=</span><span class="n">option_length_mimic</span><span class="p">,</span>
     <span class="p">)</span>
 
     <span class="k">if</span> <span class="n">TYPE_CHECKING</span><span class="p">:</span>
@@ -4053,6 +4280,8 @@
         <span class="n">type_name</span><span class="o">=</span><span class="s1">'type'</span><span class="p">,</span>
         <span class="n">registry</span><span class="o">=</span><span class="n">Option</span><span class="o">.</span><span class="n">registry</span><span class="p">,</span>
         <span class="n">eool</span><span class="o">=</span><span class="kc">None</span><span class="p">,</span>
+        <span class="n">option_length</span><span class="o">=</span><span class="n">option_length</span><span class="p">,</span>
+        <span class="n">length_mimic</span><span class="o">=</span><span class="n">option_length_mimic</span><span class="p">,</span>
     <span class="p">)</span>
 
     <span class="k">if</span> <span class="n">TYPE_CHECKING</span><span class="p">:</span>
@@ -4076,6 +4305,8 @@
         <span class="n">type_name</span><span class="o">=</span><span class="s1">'type'</span><span class="p">,</span>
         <span class="n">registry</span><span class="o">=</span><span class="n">Option</span><span class="o">.</span><span class="n">registry</span><span class="p">,</span>
         <span class="n">eool</span><span class="o">=</span><span class="kc">None</span><span class="p">,</span>
+        <span class="n">option_length</span><span class="o">=</span><span class="n">option_length</span><span class="p">,</span>
+        <span class="n">length_mimic</span><span class="o">=</span><span class="n">option_length_mimic</span><span class="p">,</span>
     <span class="p">)</span>
 
     <span class="k">if</span> <span class="n">TYPE_CHECKING</span><span class="p">:</span>
@@ -4122,6 +4353,8 @@
         <span class="n">type_name</span><span class="o">=</span><span class="s1">'type'</span><span class="p">,</span>
         <span class="n">registry</span><span class="o">=</span><span class="n">Option</span><span class="o">.</span><span class="n">registry</span><span class="p">,</span>
         <span class="n">eool</span><span class="o">=</span><span class="kc">None</span><span class="p">,</span>
+        <span class="n">option_length</span><span class="o">=</span><span class="n">option_length</span><span class="p">,</span>
+        <span class="n">length_mimic</span><span class="o">=</span><span class="n">option_length_mimic</span><span class="p">,</span>
     <span class="p">)</span>
 
     <span class="k">if</span> <span class="n">TYPE_CHECKING</span><span class="p">:</span>
@@ -4154,6 +4387,8 @@
         <span class="n">type_name</span><span class="o">=</span><span class="s1">'type'</span><span class="p">,</span>
         <span class="n">registry</span><span class="o">=</span><span class="n">Option</span><span class="o">.</span><span class="n">registry</span><span class="p">,</span>
         <span class="n">eool</span><span class="o">=</span><span class="kc">None</span><span class="p">,</span>
+        <span class="n">option_length</span><span class="o">=</span><span class="n">option_length</span><span class="p">,</span>
+        <span class="n">length_mimic</span><span class="o">=</span><span class="n">option_length_mimic</span><span class="p">,</span>
     <span class="p">)</span>
 
     <span class="k">if</span> <span class="n">TYPE_CHECKING</span><span class="p">:</span>
@@ -4183,6 +4418,8 @@
         <span class="n">type_name</span><span class="o">=</span><span class="s1">'type'</span><span class="p">,</span>
         <span class="n">registry</span><span class="o">=</span><span class="n">Option</span><span class="o">.</span><span class="n">registry</span><span class="p">,</span>
         <span class="n">eool</span><span class="o">=</span><span class="kc">None</span><span class="p">,</span>
+        <span class="n">option_length</span><span class="o">=</span><span class="n">option_length</span><span class="p">,</span>
+        <span class="n">length_mimic</span><span class="o">=</span><span class="n">option_length_mimic</span><span class="p">,</span>
     <span class="p">)</span>
 
     <span class="k">if</span> <span class="n">TYPE_CHECKING</span><span class="p">:</span>
@@ -4213,6 +4450,8 @@
         <span class="n">type_name</span><span class="o">=</span><span class="s1">'type'</span><span class="p">,</span>
         <span class="n">registry</span><span class="o">=</span><span class="n">Option</span><span class="o">.</span><span class="n">registry</span><span class="p">,</span>
         <span class="n">eool</span><span class="o">=</span><span class="kc">None</span><span class="p">,</span>
+        <span class="n">option_length</span><span class="o">=</span><span class="n">option_length</span><span class="p">,</span>
+        <span class="n">length_mimic</span><span class="o">=</span><span class="n">option_length_mimic</span><span class="p">,</span>
     <span class="p">)</span>
 
     <span class="k">if</span> <span class="n">TYPE_CHECKING</span><span class="p">:</span>
@@ -4258,6 +4497,8 @@
         <span class="n">type_name</span><span class="o">=</span><span class="s1">'type'</span><span class="p">,</span>
         <span class="n">registry</span><span class="o">=</span><span class="n">Option</span><span class="o">.</span><span class="n">registry</span><span class="p">,</span>
         <span class="n">eool</span><span class="o">=</span><span class="kc">None</span><span class="p">,</span>
+        <span class="n">option_length</span><span class="o">=</span><span class="n">option_length</span><span class="p">,</span>
+        <span class="n">length_mimic</span><span class="o">=</span><span class="n">option_length_mimic</span><span class="p">,</span>
     <span class="p">)</span>
 
     <span class="k">if</span> <span class="n">TYPE_CHECKING</span><span class="p">:</span>
@@ -4289,6 +4530,8 @@
         <span class="n">type_name</span><span class="o">=</span><span class="s1">'type'</span><span class="p">,</span>
         <span class="n">registry</span><span class="o">=</span><span class="n">Option</span><span class="o">.</span><span class="n">registry</span><span class="p">,</span>
         <span class="n">eool</span><span class="o">=</span><span class="kc">None</span><span class="p">,</span>
+        <span class="n">option_length</span><span class="o">=</span><span class="n">option_length</span><span class="p">,</span>
+        <span class="n">length_mimic</span><span class="o">=</span><span class="n">option_length_mimic</span><span class="p">,</span>
     <span class="p">)</span>
 
     <span class="k">if</span> <span class="n">TYPE_CHECKING</span><span class="p">:</span>
@@ -4335,6 +4578,8 @@
         <span class="n">type_name</span><span class="o">=</span><span class="s1">'type'</span><span class="p">,</span>
         <span class="n">registry</span><span class="o">=</span><span class="n">Option</span><span class="o">.</span><span class="n">registry</span><span class="p">,</span>
         <span class="n">eool</span><span class="o">=</span><span class="kc">None</span><span class="p">,</span>
+        <span class="n">option_length</span><span class="o">=</span><span class="n">option_length</span><span class="p">,</span>
+        <span class="n">length_mimic</span><span class="o">=</span><span class="n">option_length_mimic</span><span class="p">,</span>
     <span class="p">)</span>
 
     <span class="k">if</span> <span class="n">TYPE_CHECKING</span><span class="p">:</span>
@@ -4368,6 +4613,8 @@
         <span class="n">type_name</span><span class="o">=</span><span class="s1">'type'</span><span class="p">,</span>
         <span class="n">registry</span><span class="o">=</span><span class="n">Option</span><span class="o">.</span><span class="n">registry</span><span class="p">,</span>
         <span class="n">eool</span><span class="o">=</span><span class="kc">None</span><span class="p">,</span>
+        <span class="n">option_length</span><span class="o">=</span><span class="n">option_length</span><span class="p">,</span>
+        <span class="n">length_mimic</span><span class="o">=</span><span class="n">option_length_mimic</span><span class="p">,</span>
     <span class="p">)</span>
 
     <span class="k">if</span> <span class="n">TYPE_CHECKING</span><span class="p">:</span>
@@ -4398,6 +4645,8 @@
         <span class="n">type_name</span><span class="o">=</span><span class="s1">'type'</span><span class="p">,</span>
         <span class="n">registry</span><span class="o">=</span><span class="n">Option</span><span class="o">.</span><span class="n">registry</span><span class="p">,</span>
         <span class="n">eool</span><span class="o">=</span><span class="kc">None</span><span class="p">,</span>
+        <span class="n">option_length</span><span class="o">=</span><span class="n">option_length</span><span class="p">,</span>
+        <span class="n">length_mimic</span><span class="o">=</span><span class="n">option_length_mimic</span><span class="p">,</span>
     <span class="p">)</span>
 
     <span class="k">if</span> <span class="n">TYPE_CHECKING</span><span class="p">:</span>
@@ -4444,6 +4693,8 @@
         <span class="n">type_name</span><span class="o">=</span><span class="s1">'type'</span><span class="p">,</span>
         <span class="n">registry</span><span class="o">=</span><span class="n">Option</span><span class="o">.</span><span class="n">registry</span><span class="p">,</span>
         <span class="n">eool</span><span class="o">=</span><span class="kc">None</span><span class="p">,</span>
+        <span class="n">option_length</span><span class="o">=</span><span class="n">option_length</span><span class="p">,</span>
+        <span class="n">length_mimic</span><span class="o">=</span><span class="n">option_length_mimic</span><span class="p">,</span>
     <span class="p">)</span>
 
     <span class="k">if</span> <span class="n">TYPE_CHECKING</span><span class="p">:</span>
@@ -4477,6 +4728,8 @@
         <span class="n">type_name</span><span class="o">=</span><span class="s1">'type'</span><span class="p">,</span>
         <span class="n">registry</span><span class="o">=</span><span class="n">Option</span><span class="o">.</span><span class="n">registry</span><span class="p">,</span>
         <span class="n">eool</span><span class="o">=</span><span class="kc">None</span><span class="p">,</span>
+        <span class="n">option_length</span><span class="o">=</span><span class="n">option_length</span><span class="p">,</span>
+        <span class="n">length_mimic</span><span class="o">=</span><span class="n">option_length_mimic</span><span class="p">,</span>
     <span class="p">)</span>
 
     <span class="k">if</span> <span class="n">TYPE_CHECKING</span><span class="p">:</span>
@@ -4504,6 +4757,8 @@
         <span class="n">type_name</span><span class="o">=</span><span class="s1">'type'</span><span class="p">,</span>
         <span class="n">registry</span><span class="o">=</span><span class="n">Option</span><span class="o">.</span><span class="n">registry</span><span class="p">,</span>
         <span class="n">eool</span><span class="o">=</span><span class="kc">None</span><span class="p">,</span>
+        <span class="n">option_length</span><span class="o">=</span><span class="n">option_length</span><span class="p">,</span>
+        <span class="n">length_mimic</span><span class="o">=</span><span class="n">option_length_mimic</span><span class="p">,</span>
     <span class="p">)</span>
 
     <span class="k">if</span> <span class="n">TYPE_CHECKING</span><span class="p">:</span>
@@ -4542,7 +4797,7 @@
       
     </aside>
   </div>
-</div><script src="../../../../../_static/documentation_options.js?v=95d4f781"></script>
+</div><script src="../../../../../_static/documentation_options.js?v=8324f129"></script>
     <script src="../../../../../_static/doctools.js?v=fd6eb6e6"></script>
     <script src="../../../../../_static/sphinx_highlight.js?v=6ffebe34"></script>
     <script src="../../../../../_static/scripts/furo.js?v=46bd48cc"></script>
