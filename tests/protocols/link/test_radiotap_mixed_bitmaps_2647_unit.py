@@ -13,15 +13,12 @@ The subfield masks are checked against the Linux kernel's
 ``packet-ieee80211-radiotap-defs.h`` at ``090e75fa5daa`` and radiotap.org's field
 pages, as the radiotap.org rows the crawlers leave out.
 
-Each test imports :mod:`pcapkit` itself, after
-:func:`~tests._support.reimport_once_per_class`.
+Each test imports :mod:`pcapkit` itself.
 
 """
 
 import struct
 import unittest
-
-from tests._support import reimport_once_per_class
 
 #: Each value subfield's mask, by ``(schema, field)``, in the Linux kernel and in
 #: Wireshark. Linux names no macro for bit 7 of the MCS ``flags``.
@@ -64,9 +61,6 @@ def _masks(field) -> 'dict[str, int]':  # type: ignore[no-untyped-def]
 
 class TestRadiotapMixedBitmaps(unittest.TestCase):
     """Pin the split of the mixed bitmaps, and its round trips."""
-
-    def setUp(self) -> None:
-        reimport_once_per_class(self)
 
     def _parse(self, raw: bytes):  # type: ignore[no-untyped-def]
         from pcapkit.protocols.link.radiotap.protocol import Radiotap

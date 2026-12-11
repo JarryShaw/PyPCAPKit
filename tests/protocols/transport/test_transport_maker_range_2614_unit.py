@@ -25,17 +25,12 @@ import re
 import unittest
 from typing import TYPE_CHECKING
 
-from tests._support import reimport_once_per_class
-
 if TYPE_CHECKING:
     from typing import Any, Callable
 
 
 class RangeTestCase(unittest.TestCase):
     """Shared assertions: the refusal is a ``ProtocolError`` naming the field."""
-
-    def setUp(self) -> 'None':
-        reimport_once_per_class(self)
 
     def assertRefused(self, alias: 'str', name: 'str', value: 'Any', build: 'Callable[[], Any]') -> 'None':
         """``build()`` raises ``ProtocolError: <alias>: invalid <name>: <value>``."""

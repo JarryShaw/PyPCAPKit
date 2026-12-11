@@ -4,8 +4,6 @@ import importlib.util
 import io
 import unittest
 
-from tests._support import reimport_once_per_class
-
 RUNTIME_DEPS = ('tbtrim', 'aenum', 'chardet', 'dictdumper')
 HAS_RUNTIME = all(importlib.util.find_spec(name) is not None for name in RUNTIME_DEPS)
 
@@ -13,9 +11,6 @@ HAS_RUNTIME = all(importlib.util.find_spec(name) is not None for name in RUNTIME
 @unittest.skipUnless(HAS_RUNTIME, 'runtime dependencies not installed')
 class PCAPHeaderMagicProtosUnitTests(unittest.TestCase):
     """``Header._make_magic`` and ``Header._read_protos`` (GH-1096)."""
-
-    def setUp(self) -> None:
-        reimport_once_per_class(self)
 
     def test_make_magic_endian_flags_honour_nanosecond(self) -> None:
         from pcapkit.protocols.misc.pcap.header.protocol import Header

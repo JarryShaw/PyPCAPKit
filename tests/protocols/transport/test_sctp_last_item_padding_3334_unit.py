@@ -16,7 +16,7 @@ import unittest
 from typing import TYPE_CHECKING
 
 from tests._support import VALUES as ENGINES
-from tests._support import WARNED, mimic, reimport_once_per_class
+from tests._support import WARNED, mimic
 from tests.protocols._rebuild import reported
 
 if TYPE_CHECKING:
@@ -79,9 +79,6 @@ CASES = {
 class LastItemPaddingTests(unittest.TestCase):
     """A chunk whose last item's Length disagrees with its fields rebuilds as captured."""
 
-    def setUp(self) -> None:
-        reimport_once_per_class(self)
-
     @staticmethod
     def parse(raw: bytes) -> 'Any':
         from pcapkit.protocols.transport.sctp.protocol import SCTP
@@ -142,9 +139,6 @@ class LastItemPaddingTests(unittest.TestCase):
 
 class RawPaddingLengthTests(unittest.TestCase):
     """:func:`~pcapkit.protocols.transport.sctp.schema.raw_padding_length` on its own."""
-
-    def setUp(self) -> None:
-        reimport_once_per_class(self)
 
     def test_the_octets_past_the_length_are_its_padding(self) -> None:
         from pcapkit.protocols.transport.sctp.schema import raw_padding_length

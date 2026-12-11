@@ -67,7 +67,9 @@ class TestLoopback(unittest.TestCase):
     """Pin the BSD loopback layer, alone and under both capture formats."""
 
     def setUp(self) -> None:
-        reimport_once_per_class(self)
+        # Reassembly swaps the descriptor in Extractor.__reassembly__['ipv6'] for
+        # the class it names, and later classes read that entry.
+        reimport_once_per_class(self, restore=True)
 
     def _assert_rebuilds(self, layer, **kwargs) -> None:  # type: ignore[no-untyped-def]
         """``layer`` rebuilds byte-exactly from its info, and from ``info.to_dict()``."""

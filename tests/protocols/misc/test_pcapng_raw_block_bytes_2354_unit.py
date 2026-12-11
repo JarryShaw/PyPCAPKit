@@ -21,15 +21,13 @@ instead, since the byte order a section header carries is the one its own maker
 chose and no maker runs for raw octets. That is tracked separately.
 
 Every case builds its own octets in memory and reads no capture. :mod:`pcapkit`
-is imported inside each test, after
-:func:`~tests._support.reimport_once_per_class`.
+is imported inside each test.
 
 """
 
 import unittest
 import warnings
 
-from tests._support import reimport_once_per_class
 from tests.protocols.misc._pcapng import make_context
 
 #: Test tier (#1958): a hand-picked round trip, one case per block type.
@@ -74,9 +72,6 @@ def _dsb_body(secrets: 'bytes') -> 'bytes':
 
 class TestPCAPNGRawBlockBytes(unittest.TestCase):
     """Pin that ``make(block=<bytes>)`` builds a block rather than raising."""
-
-    def setUp(self) -> None:
-        reimport_once_per_class(self)
 
     def test_a_dsb_handed_its_octets_parses_them(self) -> None:
         """#2354: the issue's own case, a DSB built from raw bytes."""

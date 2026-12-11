@@ -12,8 +12,7 @@
 
 Every case builds its own octets in memory and reads no capture.
 
-:mod:`pcapkit` is imported inside each test, after
-:func:`~tests._support.reimport_once_per_class`, not at module load, so that a
+:mod:`pcapkit` is imported inside each test, not at module load, so that a
 module that purged it earlier does not leave these tests holding stale classes.
 
 """
@@ -21,7 +20,6 @@ module that purged it earlier does not leave these tests holding stale classes.
 import unittest
 from typing import TYPE_CHECKING
 
-from tests._support import reimport_once_per_class
 from tests.protocols.misc._pcapng import make_context
 
 if TYPE_CHECKING:
@@ -35,9 +33,6 @@ H = bytes.fromhex
 
 class PCAPNGTestCase(unittest.TestCase):
     """Helpers that parse and rebuild one PCAP-NG block."""
-
-    def setUp(self) -> None:
-        reimport_once_per_class(self)
 
     #: A one-section little-endian context with one Ethernet interface; ``snaplen`` its snapshot length.
     _context = staticmethod(make_context)

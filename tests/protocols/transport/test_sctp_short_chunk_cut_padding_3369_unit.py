@@ -19,7 +19,7 @@ import unittest
 import warnings
 from typing import TYPE_CHECKING
 
-from tests._support import HAS_DPKT, HAS_SCAPY, WARNED, mimic, reimport_once_per_class
+from tests._support import HAS_DPKT, HAS_SCAPY, WARNED, mimic
 from tests.protocols.transport.test_sctp_cut_chunk_padding_3350_unit import ENGINES, sctp
 
 if TYPE_CHECKING:
@@ -70,9 +70,6 @@ class ShortChunkCutMixin(_Case):
     #: Whether to cut every chunk type at each of :data:`LENGTHS` rather than the
     #: :data:`PICKED` ones.
     sweep = False
-
-    def setUp(self) -> None:
-        reimport_once_per_class(self)
 
     @staticmethod
     def parse(raw: bytes) -> 'Any':

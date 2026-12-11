@@ -11,8 +11,7 @@ frame could not reproduce it.
 
 Every case builds its own octets in memory and reads no capture.
 
-:class:`Ethernet` is imported inside each test, after
-:func:`~tests._support.reimport_once_per_class`, not at module load: a class
+:class:`Ethernet` is imported inside each test, not at module load: a class
 bound at load belongs to whatever :mod:`pcapkit` import was live then, and once
 an earlier module has purged it, the payload :class:`Raw` resolves to the new
 import, which the stale :class:`ProtocolBase` rejects, so ``from_data`` drops it.
@@ -20,8 +19,6 @@ import, which the stale :class:`ProtocolBase` rejects, so ``from_data`` drops it
 """
 
 import unittest
-
-from tests._support import reimport_once_per_class
 
 #: Test tier (#1958): hand-picked round-trip cases, not a sweep.
 __tier__ = 'ALL'
@@ -35,9 +32,6 @@ FRAMES = {
 
 class TestEthernetMacRoundTrip(unittest.TestCase):
     """Pin the wire form of the MAC address fields."""
-
-    def setUp(self) -> None:
-        reimport_once_per_class(self)
 
     def test_make_packs_mac_addresses_as_octets(self) -> None:
         from pcapkit.protocols.link.ethernet.protocol import Ethernet

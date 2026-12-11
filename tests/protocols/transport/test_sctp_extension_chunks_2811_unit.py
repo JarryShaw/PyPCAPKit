@@ -25,7 +25,7 @@ import unittest
 from typing import TYPE_CHECKING
 from unittest import mock
 
-from tests._support import HAS_SCAPY, reimport_once_per_class
+from tests._support import HAS_SCAPY
 
 if TYPE_CHECKING:
     from typing import Any
@@ -46,9 +46,6 @@ I_DATA_LATER = '40010017' + '0a0b0c0d' + '00010000' + '00000007' + '00000005' + 
 
 class SCTPExtensionChunkTests(unittest.TestCase):
     """The #2811 chunks and parameters parse, build and dispatch as their RFCs say."""
-
-    def setUp(self) -> None:
-        reimport_once_per_class(self)
 
     @staticmethod
     def parse(hexdata: str) -> 'Any':

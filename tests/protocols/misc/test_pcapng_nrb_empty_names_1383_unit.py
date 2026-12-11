@@ -7,8 +7,7 @@ Names are split one per terminator, so an empty name is kept as ``''``. Data
 that is empty or not zero-terminated is warned of and read on, kept as
 ``unterminated`` (#3266).
 
-:mod:`pcapkit` is imported inside each test, after
-:func:`~tests._support.reimport_once_per_class`.
+:mod:`pcapkit` is imported inside each test.
 
 """
 

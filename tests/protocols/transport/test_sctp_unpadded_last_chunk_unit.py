@@ -13,8 +13,6 @@ import importlib.util
 import struct
 import unittest
 
-from tests._support import reimport_once_per_class
-
 RUNTIME_DEPS = ('tbtrim', 'aenum', 'chardet', 'dictdumper')
 HAS_RUNTIME = all(importlib.util.find_spec(name) is not None for name in RUNTIME_DEPS)
 
@@ -47,9 +45,6 @@ SHORT = {
 
 @unittest.skipUnless(HAS_RUNTIME, 'runtime dependencies not installed')
 class SCTPUnpaddedLastChunkUnitTests(unittest.TestCase):
-    def setUp(self) -> None:
-        reimport_once_per_class(self)
-
     def test_rebuilds_from_info(self) -> None:
         """#1474: ``from_data(info)`` writes back only the pad octets captured."""
         from pcapkit.protocols.transport.sctp.protocol import SCTP

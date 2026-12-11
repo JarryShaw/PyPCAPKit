@@ -6,8 +6,8 @@ keeps for its section, as :class:`~pcapkit.foundation.engines.pcapng.Context`
 holds it. :func:`make_context` is one section with one Ethernet interface. Shared
 under #3148.
 
-:mod:`pcapkit` is imported inside :func:`make_context`, so each test module keeps its
-classes' own import, after :func:`~tests._support.reimport_once_per_class`.
+:mod:`pcapkit` is imported inside :func:`make_context`, so a context is built from the
+import its calling test runs on.
 
 """
 from __future__ import annotations

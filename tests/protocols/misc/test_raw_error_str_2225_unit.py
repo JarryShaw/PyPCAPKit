@@ -7,8 +7,7 @@
 parse raised, and the frame layer limit passes the message saying so.
 
 Each case pins both the runtime type on one of those paths and the annotation.
-Classes are imported inside each test, after
-:func:`~tests._support.reimport_once_per_class`.
+Classes are imported inside each test.
 
 """
 
@@ -17,8 +16,6 @@ import inspect
 import unittest
 import unittest.mock
 import warnings
-
-from tests._support import reimport_once_per_class
 
 #: Test tier (#1958): pins annotations and a parse fall-back, which do not
 #: differ by interpreter.
@@ -30,9 +27,6 @@ MALFORMED = bytes(12) + b'\x08\x00' + b'\x60' + bytes(30)
 
 class TestRawErrorStr(unittest.TestCase):
     """Pin that ``Raw.info.error`` is a :obj:`str`, as annotated."""
-
-    def setUp(self) -> None:
-        reimport_once_per_class(self)
 
     def test_parse_failure_error_is_str(self) -> None:
         from pcapkit.protocols.link.ethernet.protocol import Ethernet

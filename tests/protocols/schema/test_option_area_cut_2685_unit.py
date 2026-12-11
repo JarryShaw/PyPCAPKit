@@ -21,8 +21,6 @@ import struct
 import unittest
 import warnings
 
-from tests._support import reimport_once_per_class
-
 #: TCP header of data offset 8 (RFC 9293, section 3.1): options NOP, NOP and
 #: End of Option List, then nine octets of zero padding, then eight of payload.
 TCP_WHOLE = (struct.pack('!HHIIBBHHH', 1, 2, 3, 4, 8 << 4, 0x10, 0xffff, 0, 0)
@@ -103,7 +101,6 @@ class OptionAreaCutTests(unittest.TestCase):
     """Schemas whose option area the data ends inside, unpacked with a longer length."""
 
     def setUp(self) -> None:
-        reimport_once_per_class(self)
         catcher = warnings.catch_warnings()
         catcher.__enter__()
         self.addCleanup(catcher.__exit__, None, None, None)

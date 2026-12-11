@@ -9,7 +9,7 @@ from decimal import Decimal
 from types import SimpleNamespace
 from unittest import mock
 
-from tests._support import reimport_once_per_class, sample_path
+from tests._support import sample_path
 
 #: Test tier (#1958): the representative smoke slice for its package's main parse and
 #: build paths.
@@ -28,9 +28,6 @@ class DummyData(dict):
 
 @unittest.skipUnless(HAS_RUNTIME, 'runtime dependencies not installed')
 class PCAPHeaderFrameUnitTests(unittest.TestCase):
-    def setUp(self) -> None:
-        reimport_once_per_class(self)
-
     def test_header_make_length_index_and_make_data(self) -> None:
         from pcapkit.const.reg.linktype import LinkType
         from pcapkit.corekit.version import VersionInfo

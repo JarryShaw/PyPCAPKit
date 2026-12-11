@@ -133,7 +133,9 @@ class PCAPNGOptionLengthExtractionTests(unittest.TestCase):
     """A PCAP-NG file holding an option whose Length disagrees with its fields still extracts."""
 
     def setUp(self) -> None:
-        reimport_once_per_class(self)
+        # An option code nobody registered is added to Option.registry as
+        # UnknownOption when parsed, so a later register() of it warns.
+        reimport_once_per_class(self, restore=True)
 
     def extract(self, kind: str, area: bytes) -> 'tuple[Any, Any, list[str]]':
         """Extract the file :func:`capture` builds: the block of ``kind``, its context, and what was reported."""

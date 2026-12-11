@@ -36,7 +36,7 @@ reaches: a custom block's data before its options, its option area, and a Simple
 Block whose data ends exactly at the padding of its original length.
 
 Every case builds its own octets in memory and reads no capture. :mod:`pcapkit` is imported
-inside each test, after :func:`~tests._support.reimport_once_per_class`.
+inside each test.
 
 """
 

@@ -6,8 +6,6 @@ import types
 import unittest
 from unittest import mock
 
-from tests._support import reimport_once_per_class
-
 #: Test tier (#1958): the representative smoke slice for its package's main parse and
 #: build paths.
 __tier__ = 'ALL'
@@ -22,9 +20,6 @@ class DummyData(dict):
 
 @unittest.skipUnless(HAS_RUNTIME, 'runtime dependencies not installed')
 class LinkProtocolUnitTests(unittest.TestCase):
-    def setUp(self) -> None:
-        reimport_once_per_class(self)
-
     def test_vlan_tags_declare_their_ethertypes_in_modules_of_their_own(self) -> None:
         """Each tag declares the EtherType it is reached by; the base declares none.
 

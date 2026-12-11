@@ -14,6 +14,7 @@ Every case builds its own octets in memory and reads no capture.
 import warnings
 from typing import TYPE_CHECKING
 
+from tests._support import reimport_once_per_class
 from tests.protocols.misc.test_pcapng_padding_kept_1437_unit import BLOCKS
 from tests.protocols.misc.test_pcapng_roundtrip2_unit import PCAPNGTestCase
 
@@ -29,6 +30,11 @@ TRAILED = {name: octets for name, octets in BLOCKS.items() if name.endswith('oct
 
 class TestPCAPNGTrailerInfo(PCAPNGTestCase):
     """Pin ``from_data(info).info == info`` for every padding case of #1437."""
+
+    def setUp(self) -> None:
+        # An option code nobody registered is added to Option.registry as
+        # UnknownOption when parsed, so a later register() of it warns.
+        reimport_once_per_class(self, restore=True)
 
     def _args(self, octets: 'bytes') -> 'dict[str, Any]':
         """The construction arguments ``_parse`` uses for ``octets``."""

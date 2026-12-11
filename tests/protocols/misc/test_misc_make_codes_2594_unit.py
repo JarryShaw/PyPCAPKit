@@ -31,8 +31,7 @@ given and a parse of it rebuilds byte-exact.
 
 An option maker is reached through its block's ``options``, as a caller
 reaches it. Every case builds its own octets in memory and reads no capture.
-Classes are imported inside each test, after
-:func:`~tests._support.reimport_once_per_class`.
+Classes are imported inside each test.
 
 The checks the ``*_make_codes_2594`` modules share run from
 :class:`~tests.protocols._make_codes.MakeCodeChecks` over this module's own table (#3148).
@@ -44,7 +43,6 @@ import unittest
 import warnings
 from typing import TYPE_CHECKING
 
-from tests._support import reimport_once_per_class
 from tests.protocols._make_codes import Case, MakeCodeChecks, removed_keywords
 from tests.protocols.misc._pcapng import make_context
 
@@ -98,9 +96,6 @@ class MiscMakeCodeTests(MakeCodeChecks, unittest.TestCase):
     """Each migrated field takes a member or a code its width carries, and nothing else."""
 
     NEGATIVE = True
-
-    def setUp(self) -> None:
-        reimport_once_per_class(self)
 
     def _block(self, name: 'str', block: 'dict[str, Any]') -> 'bytes':
         """The octets of the block named ``name``, built from ``block`` in a section."""

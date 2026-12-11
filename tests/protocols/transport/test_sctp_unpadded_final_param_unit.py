@@ -13,8 +13,6 @@ import importlib.util
 import struct
 import unittest
 
-from tests._support import reimport_once_per_class
-
 RUNTIME_DEPS = ('tbtrim', 'aenum', 'chardet', 'dictdumper')
 HAS_RUNTIME = all(importlib.util.find_spec(name) is not None for name in RUNTIME_DEPS)
 
@@ -57,9 +55,6 @@ SHORT = {
 
 @unittest.skipUnless(HAS_RUNTIME, 'runtime dependencies not installed')
 class SCTPUnpaddedFinalParameterUnitTests(unittest.TestCase):
-    def setUp(self) -> None:
-        reimport_once_per_class(self)
-
     def test_parses_and_rebuilds_through_data(self) -> None:
         """#1479: the packet parses and ``.data`` is the octets as captured."""
         from pcapkit.protocols.transport.sctp.protocol import SCTP

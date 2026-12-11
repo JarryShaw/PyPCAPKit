@@ -14,7 +14,7 @@ IPv6 (#1209), L2TPv2 and OSPF (#1455) do. :meth:`make` writes a ``trailer``
 after the chunks.
 
 Every case builds its own octets in memory and reads no capture. Classes are
-imported inside each test, after :func:`~tests._support.reimport_once_per_class`,
+imported inside each test,
 c.f. ``tests/protocols/link/test_ethernet_mac_roundtrip_unit.py``.
 
 """
@@ -22,8 +22,6 @@ c.f. ``tests/protocols/link/test_ethernet_mac_roundtrip_unit.py``.
 import struct
 import unittest
 import warnings
-
-from tests._support import reimport_once_per_class
 
 #: SCTP common header.
 COMMON = struct.pack('!HHII', 1, 2, 0, 0)
@@ -62,9 +60,6 @@ NO_STRAY = {
 
 class TestSCTPStrayOctets(unittest.TestCase):
     """Pin the octets after the last whole SCTP chunk through ``from_data``."""
-
-    def setUp(self) -> None:
-        reimport_once_per_class(self)
 
     def test_packet_parses_and_rebuilds_byte_for_byte(self) -> None:
         from pcapkit.protocols.transport.sctp.protocol import SCTP

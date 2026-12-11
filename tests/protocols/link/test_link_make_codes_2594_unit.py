@@ -17,7 +17,7 @@ the maker signatures, so an argument added to a maker needs a row. A caller hold
 :meth:`~pcapkit.protocols.protocol.Protocol.resolve_index`.
 
 Every case builds its own octets in memory and reads no capture. The classes are
-imported inside each test, after :func:`~tests._support.reimport_once_per_class`.
+imported inside each test.
 
 The checks the ``*_make_codes_2594`` modules share run from
 :class:`~tests.protocols._make_codes.MakeCodeChecks` over this module's own table (#3148).
@@ -29,7 +29,6 @@ import importlib
 import unittest
 from typing import TYPE_CHECKING, NamedTuple
 
-from tests._support import reimport_once_per_class
 from tests.protocols._make_codes import (Case, MakeCodeChecks, enumeration_arguments,
                                          removed_keywords)
 
@@ -121,9 +120,6 @@ class TestLinkMakeCodes(MakeCodeChecks, unittest.TestCase):
     """Pin how each link maker takes its enumeration fields."""
 
     ONE_BIT = ('L2TPv2 type',)
-
-    def setUp(self) -> None:
-        reimport_once_per_class(self)
 
     def cases(self) -> 'list[Case]':
         return [Case(f'{row.cls[1]} {row.field}', row.bits, getattr(load(row.enum), row.member),

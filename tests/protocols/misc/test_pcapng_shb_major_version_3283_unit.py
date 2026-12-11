@@ -9,8 +9,7 @@ refusal ends the extraction. The Minor Version is no discriminator, and is check
 (#3302); a Major Version that the block or the file leaves out reads as zero, unchecked.
 
 Each case writes a PCAP-NG file and extracts it with :func:`pcapkit.extract`, or builds
-a block. Every octet string is built here. :mod:`pcapkit` is imported inside each test,
-after :func:`~tests._support.reimport_once_per_class`.
+a block. Every octet string is built here. :mod:`pcapkit` is imported inside each test.
 
 """
 from __future__ import annotations
@@ -24,7 +23,6 @@ from typing import TYPE_CHECKING
 from unittest import mock
 
 from tests._support import VALUES as MIMICS
-from tests._support import reimport_once_per_class
 from tests.protocols._rebuild import reported
 
 if TYPE_CHECKING:
@@ -76,9 +74,6 @@ class Pipe(io.RawIOBase):
 
 class PCAPNGMajorVersionTests(unittest.TestCase):
     """A Section Header Block's Major Version, read and built, unset and under each mimic."""
-
-    def setUp(self) -> None:
-        reimport_once_per_class(self)
 
     def extract(self, octets: bytes, mimic: 'Optional[str]') -> 'tuple[Any, list[str]]':
         """Extract a file of ``octets`` under ``mimic``: the extractor, or the error it raised, and what it reported."""

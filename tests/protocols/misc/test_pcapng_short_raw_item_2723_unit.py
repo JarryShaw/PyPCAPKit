@@ -17,8 +17,7 @@ at the start of a Name Resolution Block's record area, after the 8 octets of
 the block's Type and Total Length.
 
 Every case builds its own octets in memory and reads no capture. :mod:`pcapkit`
-is imported inside each test, after
-:func:`~tests._support.reimport_once_per_class`.
+is imported inside each test.
 
 """
 # Deferring these is the design: each build runs after the per-class re-import.
@@ -28,8 +27,6 @@ from __future__ import annotations
 import re
 import unittest
 from typing import TYPE_CHECKING
-
-from tests._support import reimport_once_per_class
 
 if TYPE_CHECKING:
     from typing import Any, Literal
@@ -48,9 +45,6 @@ def _raw(code: 'int', value: 'bytes', order: 'Literal["little", "big"]') -> 'byt
 
 class TestPCAPNGShortRawItem(unittest.TestCase):
     """Raw octets short of the code raise ``ProtocolError``; a whole item builds."""
-
-    def setUp(self) -> None:
-        reimport_once_per_class(self)
 
     def _block(self, order: 'Literal["little", "big"]', name: 'str', block: 'dict[str, Any]') -> 'bytes':
         """The octets of the block named ``name``, built from ``block`` in a section of ``order``."""

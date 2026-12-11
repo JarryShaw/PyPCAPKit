@@ -18,8 +18,6 @@ import copy
 import pickle  # nosec: B403 -- round-trips objects built here
 import unittest
 
-from tests._support import reimport_once_per_class
-
 #: Test tier (#1958): exercises PyPy's instance layout, and pickling and
 #: copying, which differ by interpreter.
 __tier__ = 'ALL'
@@ -50,8 +48,6 @@ class _OrderCase(unittest.TestCase):
     """Builds the schemas the cases share, and asserts every view of an order."""
 
     def setUp(self) -> None:
-        reimport_once_per_class(self)
-
         from pcapkit.corekit.fields.numbers import UInt8Field
         from pcapkit.protocols.schema import Schema, schema_final
 

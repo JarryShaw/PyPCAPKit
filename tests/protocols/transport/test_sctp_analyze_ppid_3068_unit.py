@@ -20,8 +20,6 @@ import unittest
 from typing import TYPE_CHECKING
 from unittest import mock
 
-from tests._support import reimport_once_per_class
-
 if TYPE_CHECKING:
     from typing import Any, Iterator
 
@@ -58,9 +56,6 @@ def _spy(cls: type) -> 'Iterator[list[dict[str, Any]]]':
 
 class SCTPAnalyzeTests(unittest.TestCase):
     """``SCTP.analyze`` takes the PPID an SCTP frame dispatches its next layer on."""
-
-    def setUp(self) -> None:
-        reimport_once_per_class(self)
 
     @staticmethod
     def _frame(chunk: 'tuple[Any, dict[str, Any]]', src: int = 9899, dst: int = 38412,

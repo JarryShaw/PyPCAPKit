@@ -22,8 +22,6 @@ import struct
 import unittest
 import warnings
 
-from tests._support import reimport_once_per_class
-
 #: Test tier (#1958): a sweep over the DSS flags and lengths.
 __tier__ = 'LATEST'
 
@@ -52,7 +50,6 @@ class TestTCPMPTCPDSSLength(unittest.TestCase):
     """Pin the DSS lengths parsed, and byte-exact rebuilds of the rest."""
 
     def setUp(self) -> None:
-        reimport_once_per_class(self)
         catcher = warnings.catch_warnings()
         catcher.__enter__()
         self.addCleanup(catcher.__exit__, None, None, None)

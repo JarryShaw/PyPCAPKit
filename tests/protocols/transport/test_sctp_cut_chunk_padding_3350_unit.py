@@ -18,7 +18,7 @@ from typing import TYPE_CHECKING
 
 from tests._support import HAS_DPKT
 from tests._support import VALUES as ENGINES
-from tests._support import WARNED, mimic, reimport_once_per_class
+from tests._support import WARNED, mimic
 from tests.protocols._rebuild import reported
 
 if TYPE_CHECKING:
@@ -100,9 +100,6 @@ def nested(name: str, items: bytes, kept: 'Optional[int]' = None) -> bytes:
 
 class CutChunkPaddingTests(unittest.TestCase):
     """A last chunk, or an item ending inside its fields, cut inside the padding."""
-
-    def setUp(self) -> None:
-        reimport_once_per_class(self)
 
     @staticmethod
     def parse(raw: bytes) -> 'Any':

@@ -7,8 +7,7 @@ link-address validation, and byte-exact round trips. The tests v2 shares come
 from :class:`~tests.protocols.link._linux_sll.LinuxSLLMixin`; this module keeps
 those the v1 layout decides.
 
-Each test imports :mod:`pcapkit` itself, after
-:func:`~tests._support.reimport_once_per_class`.
+Each test imports :mod:`pcapkit` itself.
 
 """
 

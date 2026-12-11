@@ -21,8 +21,6 @@ import unittest
 import warnings
 from typing import TYPE_CHECKING
 
-from tests._support import reimport_once_per_class
-
 if TYPE_CHECKING:
     from typing import Any
 
@@ -109,9 +107,6 @@ def chunks(proto: 'Any') -> 'list[Any]':
 
 class SCTPParametersWithinChunkTests(unittest.TestCase):
     """Each nested list is read within its chunk's Length, and kept raw where it does not parse."""
-
-    def setUp(self) -> None:
-        reimport_once_per_class(self)
 
     def assert_rebuilds(self, proto: 'Any', raw: bytes) -> None:
         """``proto`` rebuilds ``raw`` from its header, its data model and that model's dict."""

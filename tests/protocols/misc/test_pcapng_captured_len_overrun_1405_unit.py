@@ -8,8 +8,7 @@ packet data is bounded by the block, the padding and option area are sized from
 the octets read, and the declared ``captured_len`` is kept, so the block rebuilds
 as captured. The obsolete Packet Block has the same shape and the same fix.
 
-:mod:`pcapkit` is imported inside each test, after
-:func:`~tests._support.reimport_once_per_class`.
+:mod:`pcapkit` is imported inside each test.
 
 """
 

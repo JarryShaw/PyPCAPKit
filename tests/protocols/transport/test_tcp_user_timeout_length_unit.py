@@ -12,8 +12,7 @@ option it made failed with ``TCP: [OptNo 28] invalid format``.
 
 Every case builds its own octets in memory, so this belongs to the unit tier.
 
-:mod:`pcapkit` is imported inside each test, after
-:func:`~tests._support.reimport_once_per_class`, not at module load: a
+:mod:`pcapkit` is imported inside each test, not at module load: a
 :class:`TCP` bound at load builds option schemas of whatever import was live
 then, and once an earlier module has purged it, :meth:`ListField.pack
 <pcapkit.corekit.fields.collections.ListField.pack>` checks them against the new
@@ -26,14 +25,9 @@ import datetime
 import io
 import unittest
 
-from tests._support import reimport_once_per_class
-
 
 class UserTimeoutLengthTests(unittest.TestCase):
     """The maker's ``Length`` octet against RFC 5482 and the reader."""
-
-    def setUp(self) -> 'None':
-        reimport_once_per_class(self)
 
     def test_maker_writes_length_four(self) -> 'None':
         """Both granularities, and the ``opt`` path, declare four octets."""

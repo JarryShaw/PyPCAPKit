@@ -11,15 +11,12 @@ value as its ``__remainder__``.
 
 No shipped schema declares a :class:`~pcapkit.corekit.fields.misc.SchemaField`
 directly, so the schemas and the protocol here are built in the test. Everything
-from :mod:`pcapkit` is imported inside each test, after
-:func:`~tests._support.reimport_once_per_class`, not at module load.
+from :mod:`pcapkit` is imported inside each test, not at module load.
 
 """
 
 import unittest
 import warnings
-
-from tests._support import reimport_once_per_class
 
 #: ``n`` = 3, a 3-octet span whose nested schema reads only ``02``, then ``tail``.
 RAW = bytes.fromhex('0302eeee04')
@@ -114,9 +111,6 @@ def _protocol(outer):  # type: ignore[no-untyped-def]
 
 class TestSchemaFieldRemainder(unittest.TestCase):
     """Pin the unread octets of a nested schema through every rebuild."""
-
-    def setUp(self) -> None:
-        reimport_once_per_class(self)
 
     def test_to_dict_carries_the_remainder(self) -> None:
         _, outer = _nested_schemas()

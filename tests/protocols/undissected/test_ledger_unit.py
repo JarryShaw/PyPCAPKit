@@ -14,7 +14,6 @@ import pathlib
 import unittest
 from typing import TYPE_CHECKING
 
-from tests._support import reimport_once_per_class
 from tests._tiers import ROOT
 from tests.protocols.undissected import _ledger
 
@@ -47,9 +46,6 @@ def module_path(kind: 'str', stem: 'str') -> 'str':
 
 class LedgerModulesTests(unittest.TestCase):
     """The codes and stub modules, one per family module and per placeholder."""
-
-    def setUp(self) -> None:
-        reimport_once_per_class(self)
 
     def test_each_module_holds_one_ledger(self) -> None:
         """Each module defines exactly one ledger, of its subpackage's kind."""

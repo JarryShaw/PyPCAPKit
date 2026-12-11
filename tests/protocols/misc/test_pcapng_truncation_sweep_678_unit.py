@@ -12,7 +12,7 @@ from __future__ import annotations
 
 import unittest
 
-from tests._support import reimport_once_per_class, sample_path
+from tests._support import sample_path
 from tests.protocols.misc.test_pcapng_unit import HAS_RUNTIME, extract_in_memory
 
 #: Test tier (#1958): a sweep that cuts a capture at every offset, which the tier
@@ -33,13 +33,11 @@ class PCAPNGEveryTruncationTests(unittest.TestCase):
     def setUpClass(cls) -> None:
         super().setUpClass()
         cls._swept = None
-        # The failures keep their tracebacks, and with them this class's pcapkit
-        # import, so the sweep goes once the class is done (#2750).
+        # The failures keep their tracebacks, and with them the pcapkit import
+        # they ran on, so the sweep goes once the class is done (#2750).
         cls.addClassCleanup(setattr, cls, '_swept', None)
 
     def setUp(self) -> None:
-        reimport_once_per_class(self)
-
         with open(sample_path('dhcp.pcapng'), 'rb') as stream:
             self.whole = stream.read()
 
@@ -53,8 +51,7 @@ class PCAPNGEveryTruncationTests(unittest.TestCase):
         376 is where the cut happens to land on a block boundary.
 
         Computed once per class, lazily rather than in :meth:`setUpClass`, so the
-        sweep runs against the class's own :mod:`pcapkit` import, which
-        :func:`tests._support.reimport_once_per_class` sets up from ``setUp``.
+        sweep runs against the :mod:`pcapkit` import the class's tests run on.
 
         """
         if type(self)._swept is None:

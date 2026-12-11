@@ -13,8 +13,7 @@ an 802.11 data frame its MSDU, and PCAP and PCAP-NG the packets of
 ``LINKTYPE_ATM_RFC1483``. Every octet string here is built by hand, and every
 layer rebuilds byte-exactly.
 
-Each test imports :mod:`pcapkit` itself, after
-:func:`~tests._support.reimport_once_per_class`.
+Each test imports :mod:`pcapkit` itself.
 
 """
 
@@ -23,8 +22,6 @@ import struct
 import tempfile
 import unittest
 import warnings
-
-from tests._support import reimport_once_per_class
 
 #: Test tier (#1958): per-protocol field tests, interpreter-independent pure Python.
 __tier__ = 'LATEST'
@@ -74,9 +71,6 @@ def _wlan(fc: bytes, body: bytes, qos: 'bytes | None' = None) -> bytes:
 
 class _Base(unittest.TestCase):
     """Parsing and rebuilding helpers."""
-
-    def setUp(self) -> None:
-        reimport_once_per_class(self)
 
     def _llc(self, data: bytes):  # type: ignore[no-untyped-def]
         from pcapkit.protocols.link.llc.protocol import LLC

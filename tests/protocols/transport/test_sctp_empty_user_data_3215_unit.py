@@ -81,9 +81,6 @@ def _pcap(*frames: bytes) -> bytes:
 class EmptyUserDataDissectionTests(unittest.TestCase):
     """A chunk with no user data parses, its ``data`` empty, beside its bundle."""
 
-    def setUp(self) -> None:
-        reimport_once_per_class(self)
-
     @staticmethod
     def chunks(raw: bytes) -> 'list[Any]':
         """Every chunk of ``raw`` parsed as a whole SCTP packet, in order."""
@@ -146,9 +143,6 @@ class EmptyUserDataRoundTripTests(unittest.TestCase):
         'unfragmented I-DATA': IDATA_WHOLE,
     }
 
-    def setUp(self) -> None:
-        reimport_once_per_class(self)
-
     def test_parse_then_rebuild_is_byte_exact(self) -> None:
         from pcapkit.protocols.transport.sctp.protocol import SCTP
 
@@ -176,7 +170,9 @@ class EmptyFragmentReassemblyTests(unittest.TestCase):
     """An empty fragment is a reassembly record of its own; an unfragmented one is none."""
 
     def setUp(self) -> None:
-        reimport_once_per_class(self)
+        # SCTP reassembly swaps the descriptor in Extractor.__reassembly__['sctp']
+        # for the class it names, and later classes read that entry.
+        reimport_once_per_class(self, restore=True)
 
     def extract(self, *frames: bytes) -> 'Any':
         """Run the default engine over ``frames``, SCTP reassembly on, every frame stored."""

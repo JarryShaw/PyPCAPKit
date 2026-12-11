@@ -8,8 +8,7 @@ block cannot be made for any secrets type. The octets are read through the
 schema the parse side selects, so the made block packs them back verbatim, and
 its info is the info of the block parsed from its own octets.
 
-:mod:`pcapkit` is imported inside each test, after
-:func:`~tests._support.reimport_once_per_class`.
+:mod:`pcapkit` is imported inside each test.
 
 """
 

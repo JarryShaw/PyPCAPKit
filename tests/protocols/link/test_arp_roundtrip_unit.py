@@ -17,16 +17,13 @@ GitHub issues:
 
 Every case builds its own octets in memory and reads no capture.
 
-The classes are imported inside each test, after
-:func:`~tests._support.reimport_once_per_class`, not at module load (c.f.
+The classes are imported inside each test, not at module load (c.f.
 ``tests/protocols/link/test_ethernet_mac_roundtrip_unit.py``).
 
 """
 
 import importlib
 import unittest
-
-from tests._support import reimport_once_per_class
 
 #: Test tier (#1958): hand-picked round-trip cases, not a sweep.
 __tier__ = 'ALL'
@@ -48,9 +45,6 @@ def _header(ptype: str, hlen: int, plen: int, oper: str) -> bytes:
 
 class TestARPRoundTrip(unittest.TestCase):
     """Parse, then ``from_data``, reproduces the original octets."""
-
-    def setUp(self) -> None:
-        reimport_once_per_class(self)
 
     def _cls(self, module: str, name: str) -> type:
         return getattr(importlib.import_module(module), name)
