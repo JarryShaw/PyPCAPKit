@@ -39,7 +39,7 @@ import sys
 import textwrap
 import unittest
 
-from tests._support import reimport_once_per_class, scale_timeout
+from tests._support import scale_timeout
 
 #: Test tier (#1958): exercises metaclass, ABC or enum machinery, which differs by
 #: interpreter.
@@ -198,9 +198,6 @@ class PyABCFallbackTests(unittest.TestCase):
 @unittest.skipIf(ON_PYPY, PYPY_REASON)
 class CModuleTests(unittest.TestCase):
     """Under the C ``_abc`` module, the names let through for ``_py_abc`` stay refused."""
-
-    def setUp(self) -> 'None':
-        reimport_once_per_class(self)
 
     def test_the_py_abc_cache_names_are_refused_where_the_type_lacks_them(self) -> 'None':
         """Neither ``_abc_negative_cache`` nor its version can be set on a type that lacks it."""

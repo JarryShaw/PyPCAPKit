@@ -8,8 +8,7 @@
 (:mod:`pcapkit.foundation.engines.pypcapfile`). Both live beside
 :class:`~pcapkit.corekit.io.SeekableReader`.
 
-Every class is imported from :mod:`pcapkit.corekit.io` inside each test, after
-:func:`~tests._support.reimport_once_per_class`.
+Every class is imported from :mod:`pcapkit.corekit.io` inside each test.
 
 """
 
@@ -19,7 +18,7 @@ import io
 import unittest
 from unittest import mock
 
-from tests._support import reimport_once_per_class, sample_path
+from tests._support import sample_path
 
 #: Test tier (#1958): depends on garbage collection, weak references or object
 #: finalisation.
@@ -31,9 +30,6 @@ HAS_RUNTIME = all(importlib.util.find_spec(name) is not None for name in RUNTIME
 
 class TestPeekableStream(unittest.TestCase):
     """:class:`~pcapkit.corekit.io.PeekableStream` peeks and forwards the rest."""
-
-    def setUp(self) -> None:
-        reimport_once_per_class(self)
 
     def test_exported(self) -> None:
         import pcapkit.corekit.io as corekit_io  # pylint: disable=import-outside-toplevel
@@ -118,9 +114,6 @@ class TestPeekableStream(unittest.TestCase):
 
 class TestNamedStream(unittest.TestCase):
     """:class:`~pcapkit.corekit.io.NamedStream` carries a name and forwards reads."""
-
-    def setUp(self) -> None:
-        reimport_once_per_class(self)
 
     def test_exported(self) -> None:
         import pcapkit.corekit.io as corekit_io  # pylint: disable=import-outside-toplevel

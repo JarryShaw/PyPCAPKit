@@ -13,8 +13,7 @@ PCAP-NG cases check every schema in
 :mod:`pcapkit.protocols.misc.pcapng.schema` that sizes its padding with
 ``align``, so a site sized against the wrong field or boundary fails by name.
 
-:mod:`pcapkit` is imported inside each test, after
-:func:`~tests._support.reimport_once_per_class`, not at module load.
+:mod:`pcapkit` is imported inside each test, not at module load.
 
 """
 
@@ -23,7 +22,6 @@ import unittest
 import warnings
 from typing import TYPE_CHECKING
 
-from tests._support import reimport_once_per_class
 from tests.protocols.misc._pcapng import make_context
 
 if TYPE_CHECKING:
@@ -52,8 +50,6 @@ class PadLengthTests(unittest.TestCase):
     """:func:`~pcapkit.corekit.schema.padding.pad_length` itself."""
 
     def setUp(self) -> None:
-        reimport_once_per_class(self)
-
         from pcapkit.corekit.schema.padding import pad_length
 
         self.pad_length = pad_length
@@ -105,8 +101,6 @@ class PaddingFieldAlignTests(unittest.TestCase):
     """:class:`~pcapkit.corekit.fields.strings.PaddingField` with ``align`` and ``after``."""
 
     def setUp(self) -> None:
-        reimport_once_per_class(self)
-
         from pcapkit.corekit.fields.strings import PaddingField
 
         self.PaddingField = PaddingField
@@ -189,8 +183,6 @@ class PCAPNGAlignedPaddingTests(unittest.TestCase):
     """
 
     def setUp(self) -> None:
-        reimport_once_per_class(self)
-
         from pcapkit.protocols.misc.pcapng import schema as pcapng
 
         self.pcapng = pcapng

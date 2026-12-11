@@ -33,7 +33,6 @@ import struct
 import unittest
 from typing import TYPE_CHECKING
 
-from tests._support import reimport_once_per_class
 from tests.protocols._rebuild import reported
 
 if TYPE_CHECKING:
@@ -88,9 +87,6 @@ WARNED = 'Field options has an option whose Length disagrees with its fields: '
 
 class OptionLengthTestCase(unittest.TestCase):
     """Helpers: unpack a schema, list its options, and check its rebuild."""
-
-    def setUp(self) -> None:
-        reimport_once_per_class(self)
 
     @staticmethod
     def items(options: 'list[Any]') -> 'list[tuple[str, Optional[bytes], Optional[tuple[str, int]]]]':

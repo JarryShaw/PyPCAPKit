@@ -10,21 +10,15 @@ whose ``unpack`` reads ``self.name``. :class:`PayloadField` and
 ``<{class name less "Field", lower-cased}>``, as :class:`FieldBase` and
 :class:`Field` do in :mod:`pcapkit.corekit.fields.field`.
 
-Classes are imported inside each test, after
-:func:`~tests._support.reimport_once_per_class`.
+Classes are imported inside each test.
 
 """
 
 import unittest
 
-from tests._support import reimport_once_per_class
-
 
 class TestListFieldDefaultName(unittest.TestCase):
     """Pin the default name of unnamed collection fields."""
-
-    def setUp(self) -> None:
-        reimport_once_per_class(self)
 
     def test_list_field(self) -> None:
         from pcapkit.corekit.fields.collections import ListField
@@ -55,9 +49,6 @@ class TestListFieldDefaultName(unittest.TestCase):
 
 class TestMiscFieldDefaultName(unittest.TestCase):
     """Pin the default name of unnamed :mod:`~pcapkit.corekit.fields.misc` fields."""
-
-    def setUp(self) -> None:
-        reimport_once_per_class(self)
 
     def test_payload_field(self) -> None:
         from pcapkit.corekit.fields.misc import PayloadField

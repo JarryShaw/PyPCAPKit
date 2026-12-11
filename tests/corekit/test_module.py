@@ -8,7 +8,7 @@ import types
 import unittest
 from unittest import mock
 
-from tests._support import load_module, reimport_once_per_class
+from tests._support import load_module
 
 #: Test tier (#1958): exercises pickling and copying, whose protocols differ by
 #: interpreter.
@@ -17,8 +17,6 @@ __tier__ = 'ALL'
 
 class ModuleDescriptorTests(unittest.TestCase):
     def setUp(self) -> None:
-        reimport_once_per_class(self)
-
         self.module = load_module('pcapkit.corekit.module', 'pcapkit/corekit/module.py')
         # GitHub issue #1744: ``NULL`` and ``NullType`` are read from their one
         # home, not from :mod:`pcapkit.corekit.module`, which only uses ``NULL``.

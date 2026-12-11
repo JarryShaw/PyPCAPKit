@@ -13,8 +13,6 @@ PyPy's collector does, and each test here fails without the fix.
 import io
 import unittest
 
-from tests._support import reimport_once_per_class
-
 #: Test tier (#1958): exercises buffer semantics, which differ by interpreter.
 __tier__ = 'ALL'
 
@@ -48,9 +46,6 @@ class HeldSlices:
 
 class SeekableReaderReleasesItsSlicesTests(unittest.TestCase):
     """Every path that slices the buffer view leaves the buffer closable."""
-
-    def setUp(self) -> None:
-        reimport_once_per_class(self)
 
     def reader(self) -> 'tuple[object, HeldSlices]':
         from pcapkit.corekit.io import SeekableReader  # pylint: disable=import-outside-toplevel

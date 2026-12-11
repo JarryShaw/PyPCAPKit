@@ -2,8 +2,6 @@ from __future__ import annotations
 
 import unittest
 
-from tests._support import reimport_once_per_class
-
 #: Test tier (#1958): exercises integer, bytes and struct edge cases, whose limits
 #: differ by interpreter.
 __tier__ = 'ALL'
@@ -13,8 +11,6 @@ class BitFieldTests(unittest.TestCase):
     """Packing and parsing of :class:`~pcapkit.corekit.fields.strings.BitField`."""
 
     def setUp(self) -> None:
-        reimport_once_per_class(self)
-
         from pcapkit.corekit.fields.strings import BitField
 
         self.BitField = BitField

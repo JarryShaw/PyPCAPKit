@@ -7,14 +7,11 @@ bit outside every subfield set come back with it cleared. The unpacked value
 carries those bits under ``__unnamed__`` when any is set, and a value without the
 key packs them as zeros.
 
-:mod:`pcapkit` is imported inside each test, after
-:func:`~tests._support.reimport_once_per_class`, not at module load.
+:mod:`pcapkit` is imported inside each test, not at module load.
 
 """
 
 import unittest
-
-from tests._support import reimport_once_per_class
 
 #: ``a`` is bit 0 and ``c`` bits 8-11; bits 1-7 and 12-15 are unnamed.
 NAMESPACE = {'a': (0, 1), 'c': (8, 4)}
@@ -24,8 +21,6 @@ class BitFieldUnnamedBitsTests(unittest.TestCase):
     """GitHub issue #1487."""
 
     def setUp(self) -> None:
-        reimport_once_per_class(self)
-
         from pcapkit.corekit.fields.strings import BitField
 
         self.field = BitField(length=2, namespace=NAMESPACE)({})

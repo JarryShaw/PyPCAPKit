@@ -65,7 +65,7 @@ import struct
 import tempfile
 import unittest
 
-from tests._support import close_extractor, reimport_once_per_class
+from tests._support import close_extractor
 
 RUNTIME_DEPS = ('tbtrim', 'aenum', 'chardet', 'dictdumper')
 HAS_RUNTIME = all(importlib.util.find_spec(name) is not None for name in RUNTIME_DEPS)
@@ -118,9 +118,6 @@ def _capture(*blocks: bytes) -> str:
 @unittest.skipUnless(HAS_RUNTIME, 'runtime dependencies not installed')
 class UnassignedEnumFieldTests(unittest.TestCase):
     """The field layer, in isolation from any protocol."""
-
-    def setUp(self) -> None:
-        reimport_once_per_class(self)
 
     def test_an_unassigned_registry_value_resolves_instead_of_raising(self) -> None:
         """The reported lookup, as a field unpack.
@@ -374,9 +371,6 @@ class UnassignedEnumFieldTests(unittest.TestCase):
 @unittest.skipUnless(HAS_RUNTIME, 'runtime dependencies not installed')
 class UnassignedBlockTypeExtractionTests(unittest.TestCase):
     """The consequence the issue was filed about, end to end."""
-
-    def setUp(self) -> None:
-        reimport_once_per_class(self)
 
     def _protochains(self, path: str) -> 'list[str]':
         """Extract a capture and report each frame's protocol chain.

@@ -21,15 +21,13 @@ import io
 import unittest
 from unittest import mock
 
-from tests._support import reimport_once_per_class, time_limit
+from tests._support import time_limit
 
 
 class ListZeroFillTests(unittest.TestCase):
     """:meth:`ListField.unpack` on schema items short of the field's length."""
 
     def setUp(self) -> None:
-        reimport_once_per_class(self)
-
         from pcapkit.corekit.fields import field as field_module
         from pcapkit.corekit.fields.collections import ListField
         from pcapkit.corekit.fields.misc import SchemaField

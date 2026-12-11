@@ -37,8 +37,6 @@ import sys
 import unittest
 from typing import TYPE_CHECKING
 
-from tests._support import reimport_once_per_class
-
 if TYPE_CHECKING:
     from typing import Any, Callable
 
@@ -165,14 +163,7 @@ PROBES = (
 PYPY_OWN = frozenset({'delete an existing type attribute'}) if sys.implementation.name == 'pypy' else frozenset()
 
 
-class _ReimportCase(unittest.TestCase):
-    """Base: give each test class one fresh ``pcapkit`` import."""
-
-    def setUp(self) -> 'None':
-        reimport_once_per_class(self)
-
-
-class SingletonTests(_ReimportCase):
+class SingletonTests(unittest.TestCase):
     """Each way of getting a second object hands back the first.
 
     Failures are collected and asserted once, so a regression confined to one
@@ -244,7 +235,7 @@ class SingletonTests(_ReimportCase):
                 self.assertTrue(issubclass(type(getattr(module, name)), base))
 
 
-class BuiltinParityTests(_ReimportCase):
+class BuiltinParityTests(unittest.TestCase):
     """A sentinel and its type behave as :obj:`None` and ``type(None)`` do.
 
     Run against :obj:`Ellipsis` and :obj:`NotImplemented` as well, so a probe
@@ -275,7 +266,7 @@ class BuiltinParityTests(_ReimportCase):
                 self.assertEqual(getattr(module, name).__reduce__(), name)
 
 
-class InstanceImmutabilityTests(_ReimportCase):
+class InstanceImmutabilityTests(unittest.TestCase):
     """No attribute of a sentinel can be set or deleted, as for :obj:`None`."""
 
     def test_setting_or_deleting_any_attribute_raises_attribute_error(self) -> 'None':
@@ -304,7 +295,7 @@ class InstanceImmutabilityTests(_ReimportCase):
                     object.__setattr__(sentinel, 'x', 1)
 
 
-class TypeImmutabilityTests(_ReimportCase):
+class TypeImmutabilityTests(unittest.TestCase):
     """No attribute of a sentinel type can be set or deleted, as for ``type(None)``."""
 
     def test_setting_or_deleting_any_type_attribute_raises_type_error(self) -> 'None':
@@ -334,7 +325,7 @@ class TypeImmutabilityTests(_ReimportCase):
                 self.assertEqual(repr(sentinel), name)
 
 
-class SubclassTests(_ReimportCase):
+class SubclassTests(unittest.TestCase):
     """A concrete sentinel type cannot be subclassed; the abstract base can."""
 
     def test_a_concrete_sentinel_type_cannot_be_subclassed(self) -> 'None':
@@ -392,7 +383,7 @@ class SubclassTests(_ReimportCase):
             instance.x = 1  # pylint: disable=attribute-defined-outside-init
 
 
-class OldPickleTests(_ReimportCase):
+class OldPickleTests(unittest.TestCase):
     """A pickle written without the fix still loads, as the sentinel where it can."""
 
     def test_every_old_pickle_still_loads(self) -> 'None':
@@ -439,7 +430,7 @@ class OldPickleTests(_ReimportCase):
                                      getattr(module, name))
 
 
-class RealObjectTests(_ReimportCase):
+class RealObjectTests(unittest.TestCase):
     """The objects #1842 measured, which hold ``NO_VALUE`` in practice."""
 
     def test_a_parsed_mpl_seed_keeps_its_identity(self) -> 'None':

@@ -9,14 +9,12 @@ field came back as its unsigned pattern: ``ffffffff`` read as ``4294967295``,
 and the PCAP ``thiszone`` of ``-3600`` as ``4294963696``.
 
 Every case builds its own octets in memory and reads no capture. Classes are
-imported inside each test, after :func:`~tests._support.reimport_once_per_class`.
+imported inside each test.
 
 """
 
 import io
 import unittest
-
-from tests._support import reimport_once_per_class
 
 #: Test tier (#1958): exercises integer, bytes and struct edge cases, whose limits
 #: differ by interpreter.
@@ -25,9 +23,6 @@ __tier__ = 'ALL'
 
 class TestSignedNumberFieldDecode(unittest.TestCase):
     """Pin the decoded value and the rebuilt octets of signed fields."""
-
-    def setUp(self) -> None:
-        reimport_once_per_class(self)
 
     def test_schema_int32_decodes_negative(self) -> None:
         from pcapkit.corekit.fields.numbers import Int32Field, UInt8Field

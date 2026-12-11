@@ -15,8 +15,6 @@ import importlib
 import importlib.util
 import unittest
 
-from tests._support import reimport_once_per_class
-
 #: Test tier (#1958): checks where the decorators live and that their old path is
 #: gone, a question about the tree.
 __tier__ = 'LATEST'
@@ -42,9 +40,6 @@ IMPORTERS = (
 
 class DecoratorsPathTests(unittest.TestCase):
     """Pin the move of the decorators into :mod:`pcapkit.corekit`."""
-
-    def setUp(self) -> None:
-        reimport_once_per_class(self)
 
     def test_the_utilities_decorators_path_does_not_import(self) -> None:
         with self.assertRaises(ModuleNotFoundError) as ctx:
