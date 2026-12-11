@@ -11,7 +11,9 @@ suites and ``legacy_compression_methods<1..2^8-1>``, RFC 4347, section 4.2.1's D
 1.3, and its extensions' rules, as a body its RFC defines empty (#3357). Each value of
 ``PCAPKIT_MIMIC`` treats the fragment as it treats the whole hello: Wireshark 4.6.10's
 ``ssl_dissect_hnd_cli_hello`` reads a session ID of any length and bounds the cookie by 32 octets
-whatever the version, and DPKT and Scapy dissect no DTLS. Every case builds its octets in memory.
+whatever the version, ``ssl_dissect_hnd_extension``'s ``default`` reads the octets of a type it has no
+``case`` for silently (#2966), and DPKT and Scapy dissect no DTLS. Every case builds its octets in
+memory.
 
 """
 from __future__ import annotations
@@ -82,6 +84,8 @@ def cases() -> 'list[tuple[str, bytes, str, dict[Optional[str], str]]]':
     ``refuse`` refuses a construction, ``warn`` warns of it once and builds, and ``silent`` builds.
 
     """
+    from pcapkit.protocols.application.ssl.const import _WIRESHARK_DEFAULT
+
     unset = {None: 'refuse', 'wireshark': 'refuse', 'dpkt': 'refuse', 'scapy': 'refuse'}
     found = [
         ('session_id over 32 octets', hello(session_id=bytes(40)),
@@ -101,7 +105,8 @@ def cases() -> 'list[tuple[str, bytes, str, dict[Optional[str], str]]]':
     ]
     for code in empty_types():
         found.append((f'extension {code} holding octets', hello(extensions=code.to_bytes(2, 'big') + vec(b'\x00', 2)),
-                      rf'\[Extension {code}\] invalid extension_data: not empty', unset))
+                      rf'\[Extension {code}\] invalid extension_data: not empty',
+                      {**unset, 'wireshark': 'silent'} if code in _WIRESHARK_DEFAULT else unset))
     return found
 
 

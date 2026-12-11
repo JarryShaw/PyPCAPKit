@@ -41,6 +41,19 @@ __all__ = [
     'PskKeyExchangeModes', 'ECHClientHelloOuter', 'ECHClientHelloInner', 'ECHHelloRetryRequest',
     'ECHEncryptedExtensions', 'ECHConfig', 'ECHConfigContents', 'HpkeKeyConfig',
     'HpkeSymmetricCipherSuite', 'ECHConfigExtension', 'RenegotiationInfo',
+    'MaxFragmentLength', 'TrustedAuthority', 'TrustedAuthorities', 'UserMappingTypeList', 'AuthzDataFormats',
+    'CertificateTypeList', 'CertificateTypeSelection', 'ScapyCertificateTypeList', 'SRPIdentity', 'UseSRTPData',
+    'HeartbeatMode',
+    'ClientCertificateTypeList', 'ClientCertificateTypeSelection', 'ServerCertificateTypeList',
+    'ServerCertificateTypeSelection', 'TokenBindingParameters', 'CachedObject', 'CachedInformationClient',
+    'CachedInformationServer', 'PwdName', 'PasswordSalt', 'PinningTicketClient', 'PinningTicketServer',
+    'Credential', 'DelegatedCredential', 'TLMSPAddress', 'TLMSPContextAccess', 'TLMSPMboxAlternativeCipherSuite',
+    'TLMSPMiddleboxInfo', 'TLMSPContextDescription', 'TLMSPClient', 'TLMSPServer', 'TLMSPHandshakeID',
+    'TLMSPDelegateToken', 'SupportedEKTCiphers', 'SelectedEKTCipher', 'CertificateAuthorities',
+    'OIDFilter', 'OIDFilterExtension', 'TransItemList', 'ExternalIdentityHash', 'ExternalSessionId',
+    'ClientTicketRequest', 'ServerTicketRequestHint', 'DnssecChainClient', 'DnssecChainServer',
+    'SupportedSeqNumEncAlgs', 'SelectedSeqNumEncAlg', 'FlagExtensions', 'ClientName', 'RequestedTrustAnchorList',
+    'AvailableTrustAnchorList', 'OuterExtensions',
     'ServerShareTail', 'Alert', 'ChangeCipherSpec',
 ]
 
@@ -251,10 +264,15 @@ class Empty(ExtensionData):
     and ``EncryptedExtensions`` (:rfc:`9846#section-4.3.10`),
     ``signed_certificate_timestamp`` in a ``ClientHello`` (:rfc:`6962#section-3.3.1`)
     or ``CertificateRequest``, and ``status_request`` in a ``ServerHello``
-    (:rfc:`6066#section-8`) or ``CertificateRequest`` (:rfc:`9846#section-4.5.1.1`). With
-    :data:`~pcapkit.utilities.config.MIMIC` at ``'wireshark'``, so is an extension
-    in a message where Wireshark reads nothing of it
-    (:class:`~pcapkit.protocols.application.ssl.protocol.SSL`).
+    (:rfc:`6066#section-8`) or ``CertificateRequest`` (:rfc:`9846#section-4.5.1.1`).
+    ``client_certificate_url``, ``truncated_hmac`` (:rfc:`6066`), ``encrypt_then_mac``
+    (:rfc:`7366#section-2`), ``tls_cert_with_extern_psk`` (:rfc:`9973#section-5`) and
+    ``rrc`` (:rfc:`9853#section-3`) are always empty too, ``trusted_ca_keys`` in a
+    ``ServerHello`` (:rfc:`6066#section-6`), and ``transparency_info`` in a
+    ``ClientHello``, or in a server's message omitting its list
+    (:rfc:`9162#section-6.5`). With :data:`~pcapkit.utilities.config.MIMIC` at
+    ``'wireshark'``, so is an extension in a message where Wireshark reads nothing of
+    it (:class:`~pcapkit.protocols.application.ssl.protocol.SSL`).
 
     .. versionadded:: 1.7.0
 
@@ -765,6 +783,966 @@ class RenegotiationInfo(ExtensionData):
 
     if TYPE_CHECKING:
         def __init__(self, renegotiated_connection: 'bytes') -> 'None': ...  # pylint: disable=unused-argument,super-init-not-called,multiple-statements
+
+
+@info_final
+class MaxFragmentLength(ExtensionData):
+    """Data model for the ``max_fragment_length`` extension (:rfc:`6066#section-4`).
+
+    .. versionadded:: 1.11.0
+
+    """
+
+    #: ``MaxFragmentLength`` code, ``1`` to ``4`` for 2^9 to 2^12 octets.
+    max_fragment_length: 'int'
+
+    if TYPE_CHECKING:
+        def __init__(self, max_fragment_length: 'int') -> 'None': ...  # pylint: disable=unused-argument,super-init-not-called,multiple-statements,line-too-long
+
+
+@info_final
+class TrustedAuthority(Data):
+    """Data model for a ``TrustedAuthority`` of a ``trusted_ca_keys`` extension
+    (:rfc:`6066#section-6`).
+
+    .. versionadded:: 1.11.0
+
+    """
+
+    #: ``IdentifierType``.
+    identifier_type: 'int'
+    #: The ``SHA1Hash`` or ``DistinguishedName``; :data:`None` for
+    #: ``pre_agreed``, and for a type :rfc:`6066#section-6` does not define.
+    identifier: 'Optional[bytes]'
+
+    if TYPE_CHECKING:
+        def __init__(self, identifier_type: 'int', identifier: 'Optional[bytes]') -> 'None': ...  # pylint: disable=unused-argument,super-init-not-called,multiple-statements,line-too-long
+
+
+@info_final
+class TrustedAuthorities(ExtensionData):
+    """Data model for a ``ClientHello``'s ``trusted_ca_keys`` extension
+    (:rfc:`6066#section-6`).
+
+    .. versionadded:: 1.11.0
+
+    """
+
+    #: The authorities the client trusts.
+    trusted_authorities_list: 'tuple[TrustedAuthority, ...]'
+
+    if TYPE_CHECKING:
+        def __init__(self, trusted_authorities_list: 'tuple[TrustedAuthority, ...]') -> 'None': ...  # pylint: disable=unused-argument,super-init-not-called,multiple-statements,line-too-long
+
+
+@info_final
+class UserMappingTypeList(ExtensionData):
+    """Data model for the ``user_mapping`` extension (:rfc:`4681#section-2`).
+
+    .. versionadded:: 1.11.0
+
+    """
+
+    #: ``UserMappingType`` values.
+    user_mapping_types: 'tuple[int, ...]'
+
+    if TYPE_CHECKING:
+        def __init__(self, user_mapping_types: 'tuple[int, ...]') -> 'None': ...  # pylint: disable=unused-argument,super-init-not-called,multiple-statements,line-too-long
+
+
+@info_final
+class AuthzDataFormats(ExtensionData):
+    """Data model for the ``client_authz`` and ``server_authz`` extensions
+    (:rfc:`5878#section-2.3`).
+
+    .. versionadded:: 1.11.0
+
+    """
+
+    #: ``AuthzDataFormat`` values.
+    authz_format_list: 'tuple[int, ...]'
+
+    if TYPE_CHECKING:
+        def __init__(self, authz_format_list: 'tuple[int, ...]') -> 'None': ...  # pylint: disable=unused-argument,super-init-not-called,multiple-statements,line-too-long
+
+
+@info_final
+class CertificateTypeList(ExtensionData):
+    """Data model for a ``ClientHello``'s ``cert_type`` extension (:rfc:`6091#section-3.1`).
+
+    .. versionadded:: 1.11.0
+
+    """
+
+    #: ``CertificateType`` values, most preferred first.
+    certificate_types: 'tuple[int, ...]'
+
+    if TYPE_CHECKING:
+        def __init__(self, certificate_types: 'tuple[int, ...]') -> 'None': ...  # pylint: disable=unused-argument,super-init-not-called,multiple-statements,line-too-long
+
+
+@info_final
+class CertificateTypeSelection(ExtensionData):
+    """Data model for a ``ServerHello``'s ``cert_type`` extension
+    (:rfc:`6091#section-3.1`).
+
+    .. versionadded:: 1.11.0
+
+    """
+
+    #: ``CertificateType`` selected.
+    certificate_type: 'int'
+
+    if TYPE_CHECKING:
+        def __init__(self, certificate_type: 'int') -> 'None': ...  # pylint: disable=unused-argument,super-init-not-called,multiple-statements,line-too-long
+
+
+@info_final
+class ScapyCertificateTypeList(ExtensionData):
+    """Data model for a ``cert_type`` extension as Scapy's ``TLS_Ext_ClientCertType`` reads it,
+    with :envvar:`PCAPKIT_MIMIC` at ``scapy`` (:rfc:`6091#section-3.1`).
+
+    .. versionadded:: 1.11.0
+
+    """
+
+    #: ``CertificateType`` values, behind a two-octet length.
+    certificate_types: 'tuple[int, ...]'
+
+    if TYPE_CHECKING:
+        def __init__(self, certificate_types: 'tuple[int, ...]') -> 'None': ...  # pylint: disable=unused-argument,super-init-not-called,multiple-statements,line-too-long
+
+
+@info_final
+class SRPIdentity(ExtensionData):
+    """Data model for the ``srp`` extension (:rfc:`5054#section-2.8.1`).
+
+    .. versionadded:: 1.11.0
+
+    """
+
+    #: ``srp_I``, the user name.
+    identity: 'bytes'
+
+    if TYPE_CHECKING:
+        def __init__(self, identity: 'bytes') -> 'None': ...  # pylint: disable=unused-argument,super-init-not-called,multiple-statements,line-too-long
+
+
+@info_final
+class UseSRTPData(ExtensionData):
+    """Data model for the ``use_srtp`` extension (:rfc:`5764#section-4.1.1`).
+
+    .. versionadded:: 1.11.0
+
+    """
+
+    #: ``SRTPProtectionProfile`` values, each its two octets as an
+    #: integer.
+    protection_profiles: 'tuple[int, ...]'
+    #: ``srtp_mki``, empty for no MKI.
+    srtp_mki: 'bytes'
+
+    if TYPE_CHECKING:
+        def __init__(self, protection_profiles: 'tuple[int, ...]', srtp_mki: 'bytes') -> 'None': ...  # pylint: disable=unused-argument,super-init-not-called,multiple-statements,line-too-long
+
+
+@info_final
+class HeartbeatMode(ExtensionData):
+    """Data model for the ``heartbeat`` extension (:rfc:`6520#section-2`).
+
+    .. versionadded:: 1.11.0
+
+    """
+
+    #: ``HeartbeatMode``; ``1`` is ``peer_allowed_to_send``, ``2``
+    #: ``peer_not_allowed_to_send``.
+    mode: 'int'
+
+    if TYPE_CHECKING:
+        def __init__(self, mode: 'int') -> 'None': ...  # pylint: disable=unused-argument,super-init-not-called,multiple-statements,line-too-long
+
+
+@info_final
+class ClientCertificateTypeList(ExtensionData):
+    """Data model for a ``ClientHello``'s ``client_certificate_type`` extension
+    (:rfc:`7250#section-3`).
+
+    .. versionadded:: 1.11.0
+
+    """
+
+    #: ``CertificateType`` values, most preferred first.
+    client_certificate_types: 'tuple[int, ...]'
+
+    if TYPE_CHECKING:
+        def __init__(self, client_certificate_types: 'tuple[int, ...]') -> 'None': ...  # pylint: disable=unused-argument,super-init-not-called,multiple-statements,line-too-long
+
+
+@info_final
+class ClientCertificateTypeSelection(ExtensionData):
+    """Data model for a server's ``client_certificate_type`` extension
+    (:rfc:`7250#section-3`).
+
+    .. versionadded:: 1.11.0
+
+    """
+
+    #: ``CertificateType`` selected.
+    client_certificate_type: 'int'
+
+    if TYPE_CHECKING:
+        def __init__(self, client_certificate_type: 'int') -> 'None': ...  # pylint: disable=unused-argument,super-init-not-called,multiple-statements,line-too-long
+
+
+@info_final
+class ServerCertificateTypeList(ExtensionData):
+    """Data model for a ``ClientHello``'s ``server_certificate_type`` extension
+    (:rfc:`7250#section-3`).
+
+    .. versionadded:: 1.11.0
+
+    """
+
+    #: ``CertificateType`` values, most preferred first.
+    server_certificate_types: 'tuple[int, ...]'
+
+    if TYPE_CHECKING:
+        def __init__(self, server_certificate_types: 'tuple[int, ...]') -> 'None': ...  # pylint: disable=unused-argument,super-init-not-called,multiple-statements,line-too-long
+
+
+@info_final
+class ServerCertificateTypeSelection(ExtensionData):
+    """Data model for a server's ``server_certificate_type`` extension
+    (:rfc:`7250#section-3`).
+
+    .. versionadded:: 1.11.0
+
+    """
+
+    #: ``CertificateType`` selected.
+    server_certificate_type: 'int'
+
+    if TYPE_CHECKING:
+        def __init__(self, server_certificate_type: 'int') -> 'None': ...  # pylint: disable=unused-argument,super-init-not-called,multiple-statements,line-too-long
+
+
+@info_final
+class TokenBindingParameters(ExtensionData):
+    """Data model for the ``token_binding`` extension (:rfc:`8472#section-2`).
+
+    .. versionadded:: 1.11.0
+
+    """
+
+    #: ``major`` of the ``token_binding_version``.
+    major: 'int'
+    #: ``minor`` of the ``token_binding_version``.
+    minor: 'int'
+    #: ``TokenBindingKeyParameters`` values, most preferred first.
+    key_parameters_list: 'tuple[int, ...]'
+
+    if TYPE_CHECKING:
+        def __init__(self, major: 'int', minor: 'int', key_parameters_list: 'tuple[int, ...]') -> 'None': ...  # pylint: disable=unused-argument,super-init-not-called,multiple-statements,line-too-long
+
+
+@info_final
+class CachedObject(Data):
+    """Data model for a client's ``CachedObject`` (:rfc:`7924#section-3`).
+
+    .. versionadded:: 1.11.0
+
+    """
+
+    #: ``CachedInformationType``; ``1`` is ``cert``, ``2`` ``cert_req``.
+    type: 'int'
+    #: Fingerprint of the cached message.
+    hash_value: 'bytes'
+
+    if TYPE_CHECKING:
+        def __init__(self, type: 'int', hash_value: 'bytes') -> 'None': ...  # pylint: disable=unused-argument,super-init-not-called,multiple-statements,redefined-builtin,line-too-long
+
+
+@info_final
+class CachedInformationClient(ExtensionData):
+    """Data model for a ``ClientHello``'s ``cached_info`` extension
+    (:rfc:`7924#section-3`).
+
+    .. versionadded:: 1.11.0
+
+    """
+
+    #: The objects the client has cached.
+    cached_info: 'tuple[CachedObject, ...]'
+
+    if TYPE_CHECKING:
+        def __init__(self, cached_info: 'tuple[CachedObject, ...]') -> 'None': ...  # pylint: disable=unused-argument,super-init-not-called,multiple-statements,line-too-long
+
+
+@info_final
+class CachedInformationServer(ExtensionData):
+    """Data model for a server's ``cached_info`` extension (:rfc:`7924#section-3`).
+
+    .. versionadded:: 1.11.0
+
+    """
+
+    #: ``CachedInformationType`` values the server will replace by
+    #: fingerprint.
+    cached_info: 'tuple[int, ...]'
+
+    if TYPE_CHECKING:
+        def __init__(self, cached_info: 'tuple[int, ...]') -> 'None': ...  # pylint: disable=unused-argument,super-init-not-called,multiple-statements,line-too-long
+
+
+@info_final
+class PwdName(ExtensionData):
+    """Data model for the ``pwd_protect`` and ``pwd_clear`` extensions
+    (:rfc:`8492#section-4.4.3`).
+
+    .. versionadded:: 1.11.0
+
+    """
+
+    #: The name of the password; protected for ``pwd_protect``
+    #: (:rfc:`8492#section-4.3.1`), a UTF-8 string for ``pwd_clear``.
+    pwd_name: 'bytes'
+
+    if TYPE_CHECKING:
+        def __init__(self, pwd_name: 'bytes') -> 'None': ...  # pylint: disable=unused-argument,super-init-not-called,multiple-statements,line-too-long
+
+
+@info_final
+class PasswordSalt(ExtensionData):
+    """Data model for the ``password_salt`` extension (:rfc:`8492#section-4.5.2.4`).
+
+    .. versionadded:: 1.11.0
+
+    """
+
+    #: The salt of the password.
+    pwd_salt: 'bytes'
+
+    if TYPE_CHECKING:
+        def __init__(self, pwd_salt: 'bytes') -> 'None': ...  # pylint: disable=unused-argument,super-init-not-called,multiple-statements,line-too-long
+
+
+@info_final
+class PinningTicketClient(ExtensionData):
+    """Data model for a ``ClientHello``'s ``ticket_pinning`` extension
+    (:rfc:`8672#section-3`).
+
+    .. versionadded:: 1.11.0
+
+    """
+
+    #: ``pinning_ticket`` values, none on the first connection.
+    ticket: 'tuple[bytes, ...]'
+
+    if TYPE_CHECKING:
+        def __init__(self, ticket: 'tuple[bytes, ...]') -> 'None': ...  # pylint: disable=unused-argument,super-init-not-called,multiple-statements,line-too-long
+
+
+@info_final
+class PinningTicketServer(ExtensionData):
+    """Data model for an ``EncryptedExtensions``' ``ticket_pinning`` extension
+    (:rfc:`8672#section-3`).
+
+    .. versionadded:: 1.11.0
+
+    """
+
+    #: ``pinning_proof`` values, none on the first connection.
+    proof: 'tuple[bytes, ...]'
+    #: ``pinning_ticket`` values, none on ramp-down.
+    ticket: 'tuple[bytes, ...]'
+    #: Seconds the server commits to accept the ticket for.
+    lifetime: 'int'
+
+    if TYPE_CHECKING:
+        def __init__(self, proof: 'tuple[bytes, ...]', ticket: 'tuple[bytes, ...]', lifetime: 'int') -> 'None': ...  # pylint: disable=unused-argument,super-init-not-called,multiple-statements,line-too-long
+
+
+@info_final
+class Credential(Data):
+    """Data model for the ``Credential`` of a ``DelegatedCredential``
+    (:rfc:`9345#section-4`).
+
+    .. versionadded:: 1.11.0
+
+    """
+
+    #: Seconds from the certificate's ``notBefore`` the credential is valid for.
+    valid_time: 'int'
+    #: ``SignatureScheme`` of the ``CertificateVerify`` it signs.
+    dc_cert_verify_algorithm: 'int'
+    #: DER-encoded ``SubjectPublicKeyInfo``.
+    asn1_subject_public_key_info: 'bytes'
+
+    if TYPE_CHECKING:
+        def __init__(self, valid_time: 'int', dc_cert_verify_algorithm: 'int', asn1_subject_public_key_info: 'bytes') -> 'None': ...  # pylint: disable=unused-argument,super-init-not-called,multiple-statements,line-too-long
+
+
+@info_final
+class DelegatedCredential(ExtensionData):
+    """Data model for a ``Certificate``'s ``delegated_credential`` extension
+    (:rfc:`9345#section-4`).
+
+    .. versionadded:: 1.11.0
+
+    """
+
+    #: The credential.
+    cred: 'Credential'
+    #: ``SignatureScheme`` of :attr:`signature`.
+    algorithm: 'int'
+    #: The delegation signature.
+    signature: 'bytes'
+
+    if TYPE_CHECKING:
+        def __init__(self, cred: 'Credential', algorithm: 'int', signature: 'bytes') -> 'None': ...  # pylint: disable=unused-argument,super-init-not-called,multiple-statements,line-too-long
+
+
+@info_final
+class TLMSPAddress(Data):
+    """Data model for a TLMSP ``Address`` over TCP
+    (ETSI TS 103 523-2 V1.2.1 clause 4.3.5).
+
+    .. versionadded:: 1.11.0
+
+    """
+
+    #: Address type, ``uri`` (0), ``fqdn`` (1), ``ipv4_adr`` (2), ``ipv6_adr`` (3)
+    #: or ``mac_adr`` (4).
+    type: 'int'
+    #: The address.
+    primary: 'bytes'
+    #: The TCP port, for ``fqdn``, ``ipv4_adr`` and ``ipv6_adr``;
+    #: :data:`None` for the others.
+    secondary: 'Optional[bytes]'
+
+    if TYPE_CHECKING:
+        def __init__(self, type: 'int', primary: 'bytes', secondary: 'Optional[bytes]') -> 'None': ...  # pylint: disable=unused-argument,super-init-not-called,multiple-statements,redefined-builtin,line-too-long
+
+
+@info_final
+class TLMSPContextAccess(Data):
+    """Data model for a TLMSP ``ContextAccess``
+    (ETSI TS 103 523-2 V1.2.1 clause 4.3.5).
+
+    .. versionadded:: 1.11.0
+
+    """
+
+    #: ID of the context.
+    context_id: 'int'
+    #: Privilege level, ``none`` (0), ``read`` (1), ``delete`` (2) or
+    #: ``write`` (3).
+    authorization: 'int'
+
+    if TYPE_CHECKING:
+        def __init__(self, context_id: 'int', authorization: 'int') -> 'None': ...  # pylint: disable=unused-argument,super-init-not-called,multiple-statements,line-too-long
+
+
+@info_final
+class TLMSPMboxAlternativeCipherSuite(Data):
+    """Data model for a TLMSP ``MboxAlternativeCipherSuite``
+    (ETSI TS 103 523-2 V1.2.1 clause 4.3.5).
+
+    .. versionadded:: 1.11.0
+
+    """
+
+    #: Key exchange method, ``anon`` (0), ``psk`` (1) or ``gba`` (2).
+    method_id: 'int'
+    #: Hint to the credential to use.
+    credential_hint: 'bytes'
+    #: Whether the middlebox authenticates itself with a certificate.
+    use_certificate: 'int'
+
+    if TYPE_CHECKING:
+        def __init__(self, method_id: 'int', credential_hint: 'bytes', use_certificate: 'int') -> 'None': ...  # pylint: disable=unused-argument,super-init-not-called,multiple-statements,line-too-long
+
+
+@info_final
+class TLMSPMiddleboxInfo(Data):
+    """Data model for a TLMSP ``MiddleboxInfo``, its ``Middlebox`` inline
+    (ETSI TS 103 523-2 V1.2.1 clause 4.3.5).
+
+    .. versionadded:: 1.11.0
+
+    """
+
+    #: ``entity_id`` of the ``Middlebox``.
+    entity_id: 'int'
+    #: ``address`` of the ``Middlebox``.
+    address: 'TLMSPAddress'
+    #: How the middlebox was added, ``static`` (0), ``dynamic`` (1) or
+    #: ``forbidden`` (2).
+    inserted: 'int'
+    #: Whether the middlebox is transparent.
+    transparency: 'int'
+    #: Session ticket, for resumption.
+    ticket: 'bytes'
+    #: The contexts for the middlebox; :data:`None` in a list whose
+    #: ``is_client_resumption_req`` is true.
+    contexts: 'Optional[tuple[TLMSPContextAccess, ...]]'
+    #: Cipher suites, ``standard`` (0) or ``alternative`` (1); :data:`None`
+    #: as :attr:`contexts` is.
+    cipher_suite_options: 'Optional[int]'
+    #: The alternative cipher suite, for ``alternative``.
+    alt_cs: 'Optional[TLMSPMboxAlternativeCipherSuite]'
+
+    if TYPE_CHECKING:
+        def __init__(self, entity_id: 'int', address: 'TLMSPAddress', inserted: 'int', transparency: 'int', ticket: 'bytes', contexts: 'Optional[tuple[TLMSPContextAccess, ...]]', cipher_suite_options: 'Optional[int]', alt_cs: 'Optional[TLMSPMboxAlternativeCipherSuite]') -> 'None': ...  # pylint: disable=unused-argument,super-init-not-called,multiple-statements,line-too-long
+
+
+@info_final
+class TLMSPContextDescription(Data):
+    """Data model for a TLMSP ``ContextDescription``
+    (ETSI TS 103 523-2 V1.2.1 clause 4.3.5).
+
+    .. versionadded:: 1.11.0
+
+    """
+
+    #: ID of the context.
+    context_id: 'int'
+    #: Audit, ``unconfirmed`` (0), ``audit_info`` (1) or ``audit_trail`` (2).
+    audit: 'int'
+    #: Purpose string, meaningful only to the application.
+    purpose: 'bytes'
+
+    if TYPE_CHECKING:
+        def __init__(self, context_id: 'int', audit: 'int', purpose: 'bytes') -> 'None': ...  # pylint: disable=unused-argument,super-init-not-called,multiple-statements,line-too-long
+
+
+@info_final
+class TLMSPClient(ExtensionData):
+    """Data model for a ``ClientHello``'s ``TLMSP`` extension
+    (ETSI TS 103 523-2 V1.2.1 clause 4.3.5).
+
+    .. versionadded:: 1.11.0
+
+    """
+
+    #: ``tlmsp_version``, its ``major`` and ``minor``.
+    tlmsp_version: 'int'
+    #: TLMSP ``CipherSuite`` values.
+    tlmsp_cipher_suites: 'tuple[int, ...]'
+    #: Whether the client accepts a server that does not authenticate.
+    server_anon: 'int'
+    #: ``HopID``.
+    hbh_id: 'bytes'
+    #: The entity forwarding the ``ClientHello``.
+    previous_entity_id: 'int'
+    #: Whether the hello follows a dynamic discovery of middleboxes.
+    discovery_ack: 'int'
+    #: ``HandshakeID``, where :attr:`discovery_ack` is true.
+    hs_id: 'Optional[bytes]'
+    #: Hash of the messages before the hello, where :attr:`discovery_ack`
+    #: is true.
+    pre_discovery: 'Optional[bytes]'
+    #: The middleboxes authorized, where :attr:`discovery_ack` is true.
+    ml_d: 'Optional[tuple[TLMSPMiddleboxInfo, ...]]'
+    #: The client's ``Address``.
+    client_address: 'TLMSPAddress'
+    #: The server's ``Address``.
+    server_address: 'TLMSPAddress'
+    #: Whether the client requests a resumption.
+    is_client_resumption_req: 'int'
+    #: ``HandshakeID`` of the session resumed, where
+    #: :attr:`is_client_resumption_req` is true.
+    resumption_hs_id: 'Optional[bytes]'
+    #: ``ContextList``, where :attr:`is_client_resumption_req` is false.
+    context_list: 'Optional[tuple[TLMSPContextDescription, ...]]'
+    #: The middleboxes known.
+    ml_i: 'tuple[TLMSPMiddleboxInfo, ...]'
+
+    if TYPE_CHECKING:
+        def __init__(self, tlmsp_version: 'int', tlmsp_cipher_suites: 'tuple[int, ...]', server_anon: 'int', hbh_id: 'bytes', previous_entity_id: 'int', discovery_ack: 'int', hs_id: 'Optional[bytes]', pre_discovery: 'Optional[bytes]', ml_d: 'Optional[tuple[TLMSPMiddleboxInfo, ...]]', client_address: 'TLMSPAddress', server_address: 'TLMSPAddress', is_client_resumption_req: 'int', resumption_hs_id: 'Optional[bytes]', context_list: 'Optional[tuple[TLMSPContextDescription, ...]]', ml_i: 'tuple[TLMSPMiddleboxInfo, ...]') -> 'None': ...  # pylint: disable=unused-argument,super-init-not-called,multiple-statements,line-too-long
+
+
+@info_final
+class TLMSPServer(ExtensionData):
+    """Data model for a ``ServerHello``'s ``TLMSP`` extension
+    (ETSI TS 103 523-2 V1.2.1 clause 4.3.5).
+
+    .. versionadded:: 1.11.0
+
+    """
+
+    #: ``tlmsp_version``, its ``major`` and ``minor``.
+    tlmsp_version: 'int'
+    #: TLMSP ``CipherSuite`` selected.
+    tlmsp_cipher_suites: 'tuple[int, ...]'
+    #: Whether the server does not authenticate.
+    server_anon: 'int'
+    #: ``HopID``.
+    hbh_id: 'bytes'
+    #: ``HandshakeID`` the server assigns.
+    hs_id: 'bytes'
+    #: ``SignatureAndHashAlgorithm`` values the server supports.
+    supported_sig_algs: 'tuple[int, ...]'
+    #: The client's ``Address``.
+    client_address: 'TLMSPAddress'
+    #: The server's ``Address``.
+    server_address: 'TLMSPAddress'
+    #: Whether the session resumes.
+    is_client_resumption_req: 'int'
+    #: ``HandshakeID`` of the session resumed, where
+    #: :attr:`is_client_resumption_req` is true.
+    resumption_hs_id: 'Optional[bytes]'
+    #: ``ContextList``, where :attr:`is_client_resumption_req` is false.
+    context_list: 'Optional[tuple[TLMSPContextDescription, ...]]'
+    #: The middleboxes.
+    ml_i: 'tuple[TLMSPMiddleboxInfo, ...]'
+
+    if TYPE_CHECKING:
+        def __init__(self, tlmsp_version: 'int', tlmsp_cipher_suites: 'tuple[int, ...]', server_anon: 'int', hbh_id: 'bytes', hs_id: 'bytes', supported_sig_algs: 'tuple[int, ...]', client_address: 'TLMSPAddress', server_address: 'TLMSPAddress', is_client_resumption_req: 'int', resumption_hs_id: 'Optional[bytes]', context_list: 'Optional[tuple[TLMSPContextDescription, ...]]', ml_i: 'tuple[TLMSPMiddleboxInfo, ...]') -> 'None': ...  # pylint: disable=unused-argument,super-init-not-called,multiple-statements,line-too-long
+
+
+@info_final
+class TLMSPHandshakeID(ExtensionData):
+    """Data model for the ``TLMSP_proxying`` extension
+    (ETSI TS 103 523-2 V1.2.1 clause C.2.3.1).
+
+    .. versionadded:: 1.11.0
+
+    """
+
+    #: The ``HandshakeID``.
+    hs_id: 'bytes'
+
+    if TYPE_CHECKING:
+        def __init__(self, hs_id: 'bytes') -> 'None': ...  # pylint: disable=unused-argument,super-init-not-called,multiple-statements,line-too-long
+
+
+@info_final
+class TLMSPDelegateToken(ExtensionData):
+    """Data model for the ``TLMSP_delegate`` extension, a ``DelegateToken``
+    (ETSI TS 103 523-2 V1.2.1 clause C.2.3.1).
+
+    .. versionadded:: 1.11.0
+
+    """
+
+    #: ``HandshakeID``.
+    hs_id: 'bytes'
+    #: The token.
+    token_value: 'bytes'
+
+    if TYPE_CHECKING:
+        def __init__(self, hs_id: 'bytes', token_value: 'bytes') -> 'None': ...  # pylint: disable=unused-argument,super-init-not-called,multiple-statements,line-too-long
+
+
+@info_final
+class SupportedEKTCiphers(ExtensionData):
+    """Data model for a ``ClientHello``'s ``supported_ekt_ciphers`` extension
+    (:rfc:`8870#section-5.2.1`).
+
+    .. versionadded:: 1.11.0
+
+    """
+
+    #: ``EKTCipherType`` values.
+    supported_ciphers: 'tuple[int, ...]'
+
+    if TYPE_CHECKING:
+        def __init__(self, supported_ciphers: 'tuple[int, ...]') -> 'None': ...  # pylint: disable=unused-argument,super-init-not-called,multiple-statements,line-too-long
+
+
+@info_final
+class SelectedEKTCipher(ExtensionData):
+    """Data model for a server's ``supported_ekt_ciphers`` extension
+    (:rfc:`8870#section-5.2.1`).
+
+    .. versionadded:: 1.11.0
+
+    """
+
+    #: ``EKTCipherType`` selected.
+    selected_cipher: 'int'
+
+    if TYPE_CHECKING:
+        def __init__(self, selected_cipher: 'int') -> 'None': ...  # pylint: disable=unused-argument,super-init-not-called,multiple-statements,line-too-long
+
+
+@info_final
+class CertificateAuthorities(ExtensionData):
+    """Data model for the ``certificate_authorities`` extension
+    (:rfc:`9846#section-4.3.4`).
+
+    .. versionadded:: 1.11.0
+
+    """
+
+    #: DER-encoded ``DistinguishedName`` values.
+    authorities: 'tuple[bytes, ...]'
+
+    if TYPE_CHECKING:
+        def __init__(self, authorities: 'tuple[bytes, ...]') -> 'None': ...  # pylint: disable=unused-argument,super-init-not-called,multiple-statements,line-too-long
+
+
+@info_final
+class OIDFilter(Data):
+    """Data model for an ``OIDFilter`` of an ``oid_filters`` extension
+    (:rfc:`9846#section-4.3.5`).
+
+    .. versionadded:: 1.11.0
+
+    """
+
+    #: DER-encoded certificate extension OID.
+    certificate_extension_oid: 'bytes'
+    #: DER-encoded values the extension is allowed.
+    certificate_extension_values: 'bytes'
+
+    if TYPE_CHECKING:
+        def __init__(self, certificate_extension_oid: 'bytes', certificate_extension_values: 'bytes') -> 'None': ...  # pylint: disable=unused-argument,super-init-not-called,multiple-statements,line-too-long
+
+
+@info_final
+class OIDFilterExtension(ExtensionData):
+    """Data model for the ``oid_filters`` extension (:rfc:`9846#section-4.3.5`).
+
+    .. versionadded:: 1.11.0
+
+    """
+
+    #: The filters.
+    filters: 'tuple[OIDFilter, ...]'
+
+    if TYPE_CHECKING:
+        def __init__(self, filters: 'tuple[OIDFilter, ...]') -> 'None': ...  # pylint: disable=unused-argument,super-init-not-called,multiple-statements,line-too-long
+
+
+@info_final
+class TransItemList(ExtensionData):
+    """Data model for a server's ``transparency_info`` extension (:rfc:`9162#section-6.3`).
+
+    .. versionadded:: 1.11.0
+
+    """
+
+    #: ``SerializedTransItem`` octet strings.
+    trans_item_list: 'tuple[bytes, ...]'
+
+    if TYPE_CHECKING:
+        def __init__(self, trans_item_list: 'tuple[bytes, ...]') -> 'None': ...  # pylint: disable=unused-argument,super-init-not-called,multiple-statements,line-too-long
+
+
+@info_final
+class ExternalIdentityHash(ExtensionData):
+    """Data model for the ``external_id_hash`` extension (:rfc:`8844#section-3.2`).
+
+    .. versionadded:: 1.11.0
+
+    """
+
+    #: SHA-256 hash of the identity assertion; empty for none.
+    binding_hash: 'bytes'
+
+    if TYPE_CHECKING:
+        def __init__(self, binding_hash: 'bytes') -> 'None': ...  # pylint: disable=unused-argument,super-init-not-called,multiple-statements,line-too-long
+
+
+@info_final
+class ExternalSessionId(ExtensionData):
+    """Data model for the ``external_session_id`` extension (:rfc:`8844#section-4.3`).
+
+    .. versionadded:: 1.11.0
+
+    """
+
+    #: The ``tls-id`` of the session description.
+    session_id: 'bytes'
+
+    if TYPE_CHECKING:
+        def __init__(self, session_id: 'bytes') -> 'None': ...  # pylint: disable=unused-argument,super-init-not-called,multiple-statements,line-too-long
+
+
+@info_final
+class ClientTicketRequest(ExtensionData):
+    """Data model for a ``ClientHello``'s ``ticket_request`` extension
+    (:rfc:`9149#section-3`).
+
+    .. versionadded:: 1.11.0
+
+    """
+
+    #: Tickets the client wants for a new connection.
+    new_session_count: 'int'
+    #: Tickets the client wants for a resumed connection.
+    resumption_count: 'int'
+
+    if TYPE_CHECKING:
+        def __init__(self, new_session_count: 'int', resumption_count: 'int') -> 'None': ...  # pylint: disable=unused-argument,super-init-not-called,multiple-statements,line-too-long
+
+
+@info_final
+class ServerTicketRequestHint(ExtensionData):
+    """Data model for an ``EncryptedExtensions``' ``ticket_request`` extension
+    (:rfc:`9149#section-3`).
+
+    .. versionadded:: 1.11.0
+
+    """
+
+    #: Tickets the server expects to send.
+    expected_count: 'int'
+
+    if TYPE_CHECKING:
+        def __init__(self, expected_count: 'int') -> 'None': ...  # pylint: disable=unused-argument,super-init-not-called,multiple-statements,line-too-long
+
+
+@info_final
+class DnssecChainClient(ExtensionData):
+    """Data model for a ``ClientHello``'s ``dnssec_chain`` extension
+    (:rfc:`9102#section-2.3`).
+
+    .. versionadded:: 1.11.0
+
+    """
+
+    #: ``PortNumber`` the client connects to.
+    port_number: 'int'
+
+    if TYPE_CHECKING:
+        def __init__(self, port_number: 'int') -> 'None': ...  # pylint: disable=unused-argument,super-init-not-called,multiple-statements,line-too-long
+
+
+@info_final
+class DnssecChainServer(ExtensionData):
+    """Data model for a server's ``dnssec_chain`` extension (:rfc:`9102#section-2.3`).
+
+    .. versionadded:: 1.11.0
+
+    """
+
+    #: ``ExtSupportLifetime``, in hours.
+    ext_support_lifetime: 'int'
+    #: ``AuthenticationChain``, the DNSSEC records.
+    authentication_chain: 'bytes'
+    #: Whether :attr:`authentication_chain` is led by the two-octet length
+    #: :rfc:`9102#section-2.3` gives it, rather than bare, as in the vector of
+    #: :rfc:`9102#appendix-A.1`.
+    prefixed: 'bool'
+
+    if TYPE_CHECKING:
+        def __init__(self, ext_support_lifetime: 'int', authentication_chain: 'bytes', prefixed: 'bool') -> 'None': ...  # pylint: disable=unused-argument,super-init-not-called,multiple-statements,line-too-long
+
+
+@info_final
+class SupportedSeqNumEncAlgs(ExtensionData):
+    """Data model for a ``ClientHello``'s ``sequence_number_encryption_algorithms``
+    extension (draft-pismenny-tls-dtls-plaintext-sequence-number-02 section 3).
+
+    .. versionadded:: 1.11.0
+
+    """
+
+    #: ``SeqNumEncAlgs`` values, most preferred first.
+    supported_algs: 'tuple[int, ...]'
+
+    if TYPE_CHECKING:
+        def __init__(self, supported_algs: 'tuple[int, ...]') -> 'None': ...  # pylint: disable=unused-argument,super-init-not-called,multiple-statements,line-too-long
+
+
+@info_final
+class SelectedSeqNumEncAlg(ExtensionData):
+    """Data model for a server's ``sequence_number_encryption_algorithms`` extension
+    (draft-pismenny-tls-dtls-plaintext-sequence-number-02 section 3).
+
+    .. versionadded:: 1.11.0
+
+    """
+
+    #: ``SeqNumEncAlgs`` selected.
+    selected_alg: 'int'
+
+    if TYPE_CHECKING:
+        def __init__(self, selected_alg: 'int') -> 'None': ...  # pylint: disable=unused-argument,super-init-not-called,multiple-statements,line-too-long
+
+
+@info_final
+class FlagExtensions(ExtensionData):
+    """Data model for the ``tls_flags`` extension (draft-ietf-tls-tlsflags-18 section 2).
+
+    .. versionadded:: 1.11.0
+
+    """
+
+    #: The flags, 8 in each octet, the first the least significant bit of
+    #: the first octet.
+    flags: 'bytes'
+
+    if TYPE_CHECKING:
+        def __init__(self, flags: 'bytes') -> 'None': ...  # pylint: disable=unused-argument,super-init-not-called,multiple-statements,line-too-long
+
+
+@info_final
+class ClientName(ExtensionData):
+    """Data model for the ``dane_clientid`` extension (draft-ietf-dance-client-auth-18
+    section 7).
+
+    .. versionadded:: 1.11.0
+
+    """
+
+    #: Owner name of the client's TLSA record, without the trailing dot;
+    #: empty in a ``CertificateRequest``.
+    client_name: 'bytes'
+
+    if TYPE_CHECKING:
+        def __init__(self, client_name: 'bytes') -> 'None': ...  # pylint: disable=unused-argument,super-init-not-called,multiple-statements,line-too-long
+
+
+@info_final
+class RequestedTrustAnchorList(ExtensionData):
+    """Data model for a ``ClientHello``'s or ``CertificateRequest``'s ``trust_anchors``
+    extension (draft-ietf-tls-trust-anchor-ids-08 section 5.1).
+
+    .. versionadded:: 1.11.0
+
+    """
+
+    #: ``TrustAnchorID`` values.
+    trust_anchors: 'tuple[bytes, ...]'
+
+    if TYPE_CHECKING:
+        def __init__(self, trust_anchors: 'tuple[bytes, ...]') -> 'None': ...  # pylint: disable=unused-argument,super-init-not-called,multiple-statements,line-too-long
+
+
+@info_final
+class AvailableTrustAnchorList(ExtensionData):
+    """Data model for an ``EncryptedExtensions``' ``trust_anchors`` extension
+    (draft-ietf-tls-trust-anchor-ids-08 section 5.1).
+
+    .. versionadded:: 1.11.0
+
+    """
+
+    #: ``TrustAnchorID`` values, most preferred first.
+    trust_anchors: 'tuple[bytes, ...]'
+
+    if TYPE_CHECKING:
+        def __init__(self, trust_anchors: 'tuple[bytes, ...]') -> 'None': ...  # pylint: disable=unused-argument,super-init-not-called,multiple-statements,line-too-long
+
+
+@info_final
+class OuterExtensions(ExtensionData):
+    """Data model for the ``ech_outer_extensions`` extension (:rfc:`9849#section-5.1`).
+
+    .. versionadded:: 1.11.0
+
+    """
+
+    #: Types of the extensions copied from the
+    #: ``ClientHelloOuter``.
+    outer_extensions: 'tuple[Enum_ExtensionType, ...]'
+
+    if TYPE_CHECKING:
+        def __init__(self, outer_extensions: 'tuple[Enum_ExtensionType, ...]') -> 'None': ...  # pylint: disable=unused-argument,super-init-not-called,multiple-statements,line-too-long
 
 
 @info_final

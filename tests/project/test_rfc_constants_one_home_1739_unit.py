@@ -277,12 +277,25 @@ NOT_A_COPY = {
     ('pcapkit/protocols/application/dtls/schema.py', "{'epoch': (6, 2)}"):
         "the EE bits of a DTLS 1.3 unified header, at bit 6 of its first octet "
         '(:rfc:`9147#section-4.1`), not the IPv6 Next Header offset',
+    ('pcapkit/protocols/application/ssl/const.py',
+     '_CACHED_INFO_SHA256_TYPES, _CACHED_INFO_HASH_LENGTH = frozenset({1, 2}), 32'):
+        "a SHA-256 cached_info hash_value (:rfc:`7924#section-5`), not an Enhanced Packet "
+        'Block minimum',
+    ('pcapkit/protocols/application/ssl/const.py', '_DELEGATE_TOKEN_LENGTH = 32'):
+        "a TLMSP DelegateToken's token_length (ETSI TS 103 523-2 V1.2.1 clause C.2.3.2), not an "
+        'Enhanced Packet Block minimum',
     ('pcapkit/protocols/application/ssl/const.py', '_DTLS10_COOKIE_MAX_LENGTH = 32'):
         'the longest DTLS 1.0 ClientHello cookie (:rfc:`4347#section-4.2.1`), not an Enhanced '
         'Packet Block minimum',
     ('pcapkit/protocols/application/ssl/const.py', '_SESSION_ID_MAX_LENGTH = 32'):
         'the longest TLS/DTLS legacy_session_id (:rfc:`9846#section-4.2.2`), not an Interface '
         'Description Block minimum',
+    ('pcapkit/protocols/application/ssl/const.py', '_TRUST_ANCHOR_ID_MAX = 32'):
+        'the longest TrustAnchorID (draft-ietf-tls-trust-anchor-ids-08 section 4), not an '
+        'Enhanced Packet Block minimum',
+    ('pcapkit/protocols/application/ssl/const.py', 'frozenset(32)'):
+        "a SHA-256 external_id_hash binding_hash (:rfc:`8844#section-3.2`), not an Enhanced "
+        'Packet Block minimum',
     ('pcapkit/protocols/application/ssl/protocol.py', '6 + len(item.identity)'):
         "a PskIdentity's identity length and obfuscated_ticket_age octets "
         '(:rfc:`9846#section-4.3.11`), not the IPv6 Next Header offset',

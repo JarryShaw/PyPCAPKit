@@ -13,10 +13,12 @@ Wireshark 4.6.10's ``ssl_dissect_hnd_extension`` (``epan/dissectors/packet-tls-u
 nothing for any of them in a ``ClientHello``, so ``ssl_end_vector`` flags the octets with
 ``malformed_trailing_data`` and reads on: tshark 4.6.10 reports "2 trailing bytes were unprocessed"
 in a TLS and a DTLS hello alike. Under ``PCAPKIT_MIMIC=wireshark`` the body is therefore as unset
-(#3316). dpkt 1.9.8's ``parse_extensions`` keeps each body as its octets, and Scapy 2.8.0 reads
-``signed_certificate_timestamp`` as ``TLS_Ext_Unknown`` and the others' octets as a ``Raw`` payload
-after their ``MayEnd`` length, all silently, so a TLS record's is read and built under each; neither
-dissects DTLS, so a DTLS record's is as unset. Every case builds its octets in memory.
+(#3316), but for a type it has no ``case`` for, whose octets its ``default`` reads silently
+(#2966). dpkt 1.9.8's ``parse_extensions`` keeps each body as its octets, and Scapy 2.8.0 reads a
+type it has no class for as ``TLS_Ext_Unknown`` and the others' octets as a ``Raw`` payload after
+their ``MayEnd`` length, all silently, so a TLS record's is read and built under each; neither
+dissects DTLS, so a DTLS record's is as unset. A DTLS-only type has no structure in a TLS record.
+Every case builds its octets in memory.
 
 """
 from __future__ import annotations
@@ -56,6 +58,13 @@ def empty_types() -> 'set[int]':
         if structures is not None and structures.rfc.get(int(HandshakeType.client_hello)) is Empty:
             found.add(int(code))
     return found
+
+
+def dtls_only(code: int) -> bool:
+    """Whether type ``code`` is DTLS's alone, so that a TLS record has no structure for it."""
+    from pcapkit.protocols.application.ssl.schema import Extension
+
+    return Extension.registry[code].__structure__.dtls_only
 
 
 @contextlib.contextmanager
@@ -105,7 +114,8 @@ class _Case(unittest.TestCase):
     def cases(*layers: bool) -> 'list[tuple[bool, int, bytes, bytes]]':
         """Each record layer of ``layers``, type and body, with the record carrying it."""
         return [(dtls, code, body, (dtls_hello if dtls else tls_hello)(ext(code, body)))
-                for dtls in layers for code in sorted(empty_types()) for body in BODIES]
+                for dtls in layers for code in sorted(empty_types()) if dtls or not dtls_only(code)
+                for body in BODIES]
 
     def parse(self, dtls: bool, wire: bytes) -> 'tuple[Any, bytes, list[str]]':
         """Parse ``wire``, check the list after the extension decodes, and return the extension's body and the warnings."""
@@ -150,15 +160,19 @@ class TypeTests(unittest.TestCase):
         self.assertLessEqual(NAMED, empty_types())
 
     def test_each_is_empty_under_wireshark_too(self) -> None:
-        """Each type's ``case`` reads nothing in a ``ClientHello``, so ``ssl_end_vector`` flags any octet."""
+        """Each type's ``case`` reads nothing in a ``ClientHello``, so ``ssl_end_vector`` flags any octet;
+        the ``default`` case reads the octets of a type with none."""
         from pcapkit.const.tls.handshake_type import HandshakeType
+        from pcapkit.protocols.application.ssl.const import _WIRESHARK_DEFAULT
         from pcapkit.protocols.application.ssl.schema import Empty, Extension
 
         for code in sorted(empty_types()):
             for dtls in (False, True):
+                if not dtls and dtls_only(code):
+                    continue
                 with self.subTest(code=code, dtls=dtls), mimic('wireshark'):
                     layout = Extension.registry[code].__structure__.layout(HandshakeType.client_hello, dtls=dtls)
-                    self.assertIs(layout, Empty)
+                    self.assertIs(layout, None if code in _WIRESHARK_DEFAULT else Empty)
 
 
 class UnsetTests(_Case):
@@ -174,13 +188,16 @@ class UnsetTests(_Case):
 
         for dtls in (False, True):
             for code in sorted(empty_types()):
+                if not dtls and dtls_only(code):
+                    continue
                 with self.subTest(dtls=dtls, code=code), mimic(None):
                     wire = (dtls_hello if dtls else tls_hello)(ext(code, b''))
                     self.assertEqual(self.silent(dtls, wire), Empty())
 
     def test_other_raw_bodies_are_not_this_rule(self) -> None:
         """A type with no structure, and a DTLS-only one in a TLS record, keep their octets silently."""
-        for (name, code) in (('a GREASE type', 0x0A0A), ('connection_id in a TLS record', 54)):
+        for (name, code) in (('a GREASE type', 0x0A0A), ('connection_id in a TLS record', 54),
+                             ('rrc in a TLS record', 61)):
             with self.subTest(case=name), mimic(None):
                 self.assertEqual(self.silent(False, tls_hello(ext(code, b'\x00\x00'))), b'\x00\x00')
 
@@ -196,7 +213,7 @@ class UnsetTests(_Case):
             return TLS.from_fields(content_type=22, version=0x0303,
                                    content=(Handshake(msg_type=1, length=0, body=body),)).data
 
-        for code in sorted(empty_types()):
+        for code in sorted(code for code in empty_types() if not dtls_only(code)):
             with self.subTest(code=code), mimic(None):
                 with self.assertRaisesRegex(ProtocolError, rf'\[Extension {code}\] invalid extension_data: not empty$'):
                     build(Extension(type=ExtensionType.get(code), data=b'\x00\x00'))
@@ -204,12 +221,27 @@ class UnsetTests(_Case):
 
 
 class WiresharkTests(_Case):
-    """Under ``wireshark``, ``ssl_end_vector`` flags the octets, so each is as unset."""
+    """Under ``wireshark``, ``ssl_end_vector`` flags the octets, so each is as unset, but where the
+    ``default`` case reads them."""
 
     def test_as_unset(self) -> None:
+        from pcapkit.protocols.application.ssl.const import _WIRESHARK_DEFAULT
+
         for (dtls, code, body, wire) in self.cases(False, True):
+            if code in _WIRESHARK_DEFAULT:
+                continue
             with self.subTest(dtls=dtls, code=code, body=body.hex()), mimic('wireshark'):
                 self.warns(dtls, code, body, wire)
+
+    def test_a_type_with_no_case_is_read_silently(self) -> None:
+        """``ssl_dissect_hnd_extension``'s ``default`` reads the octets of a type it has no ``case`` for."""
+        from pcapkit.protocols.application.ssl.const import _WIRESHARK_DEFAULT
+
+        cases = [case for case in self.cases(False, True) if case[1] in _WIRESHARK_DEFAULT]
+        self.assertTrue(cases)
+        for (dtls, code, body, wire) in cases:
+            with self.subTest(dtls=dtls, code=code, body=body.hex()), mimic('wireshark'):
+                self.assertEqual(self.silent(dtls, wire), body)
 
 
 class DPKTScapyTests(_Case):
