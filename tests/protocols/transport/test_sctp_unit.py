@@ -53,8 +53,8 @@ class SCTPUnitTests(unittest.TestCase):
     def _proto_registry():
         """Restore ``SCTP.__proto__`` on the way out, defaults included.
 
-        ``SCTP.__proto__.clear()`` is not a sound teardown: NGAP is registered
-        on PPIDs 60 and 66 by default, and clearing the registry leaves every later test in the
+        ``SCTP.__proto__.clear()`` is not a sound teardown: NGAP and DTLS are registered
+        on their PPIDs by default, and clearing the registry leaves every later test in the
         process running against a registry that no import repopulates -- an
         order-dependent failure that only appears in whichever test happens to
         run second.
@@ -899,19 +899,13 @@ class SCTPUnitTests(unittest.TestCase):
     ##########################################################################
 
     def test_ppid_dispatch_hook(self) -> None:
-        """Both NGAP PPIDs dispatch, and a junk payload still degrades.
+        """The NGAP PPID dispatches, and a junk payload still degrades.
 
-        Both PPIDs are registered as defaults on
+        PPID 60 is registered as a default on
         :attr:`SCTP.__proto__ <pcapkit.protocols.transport.sctp.protocol.SCTP.__proto__>`
         rather than by a ``register_sctp`` call at import time, so the assertion
-        is on the registry's declared contents.
-
-        Dispatching is all the two have in common, and the assertion is
-        deliberately no stronger than that. Only PPID 60 can decode: a PPID 66
-        payload is an NGAP PDU inside a DTLS record, and the registry maps it
-        to NGAP rather than through DTLS, so those bytes are
-        never aligned PER and 66 degrades to :class:`Raw` on every
-        well-formed capture as well as on this junk one.
+        is on the registry's declared contents. PPID 66, NGAP over DTLS, is
+        DTLS's, as :file:`test_sctp_over_dtls_2971_unit.py` asserts (#2971).
 
         ``b'ngap-pdu'`` is not an aligned PER ``NGAP-PDU``, which is the point:
         the failure has to reach :class:`Raw` through
@@ -929,20 +923,16 @@ class SCTPUnitTests(unittest.TestCase):
         from pcapkit.protocols.transport.sctp.protocol import SCTP
 
         NGAP_PPID = PayloadProtocolIdentifier.PayloadProtocolIdentifier_3GPP_NG_Application_Protocol  # noqa: E501
-        DTLS_PPID = PayloadProtocolIdentifier.PayloadProtocolIdentifier_3GPP_NGAP_over_DTLS_over_SCTP  # noqa: E501
         self.assertEqual(int(NGAP_PPID), 60)
-        self.assertEqual(int(DTLS_PPID), 66)
 
-        for ppid in (NGAP_PPID, DTLS_PPID):
-            with self.subTest(ppid=int(ppid)):
-                self.assertIn(ppid, SCTP.__proto__)
-                entry = SCTP.__proto__[ppid]
-                module = getattr(entry, 'module', None)
-                if module is None:      # already imported by an earlier test
-                    self.assertIs(entry, NGAP)
-                else:
-                    self.assertEqual(module, 'pcapkit.protocols.application.ngap.protocol')
-                    self.assertEqual(entry.name, 'NGAP')
+        self.assertIn(NGAP_PPID, SCTP.__proto__)
+        entry = SCTP.__proto__[NGAP_PPID]
+        module = getattr(entry, 'module', None)
+        if module is None:      # already imported by an earlier test
+            self.assertIs(entry, NGAP)
+        else:
+            self.assertEqual(module, 'pcapkit.protocols.application.ngap.protocol')
+            self.assertEqual(entry.name, 'NGAP')
 
         raw = self._build([(Chunk.Payload_Data,
                             dict(I=True, U=True, B=True, E=True, tsn=1, ppid=NGAP_PPID,

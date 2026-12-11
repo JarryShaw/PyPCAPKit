@@ -15,9 +15,7 @@ It runs over SCTP and is named by the DATA or I-DATA chunk's *payload
 protocol identifier* rather than by a port, so :class:`NGAP` is registered on
 :attr:`SCTP.__proto__ <pcapkit.protocols.transport.sctp.protocol.SCTP.__proto__>` under
 PPID 60
-(:attr:`~pcapkit.const.sctp.payload_protocol_identifier.PayloadProtocolIdentifier.PayloadProtocolIdentifier_3GPP_NG_Application_Protocol`)
-and PPID 66
-(:attr:`~pcapkit.const.sctp.payload_protocol_identifier.PayloadProtocolIdentifier.PayloadProtocolIdentifier_3GPP_NGAP_over_DTLS_over_SCTP`);
+(:attr:`~pcapkit.const.sctp.payload_protocol_identifier.PayloadProtocolIdentifier.PayloadProtocolIdentifier_3GPP_NG_Application_Protocol`);
 see
 :func:`pcapkit.foundation.registry.protocols.transport.register_sctp`.
 
@@ -71,14 +69,12 @@ regardless.
 Known Limitations
 -----------------
 
-* **PPID 66 payloads are not decoded.** NGAP over DTLS over SCTP wraps the
-  ``NGAP-PDU`` in a DTLS record, and :attr:`SCTP.__proto__
-  <pcapkit.protocols.transport.sctp.protocol.SCTP.__proto__>` maps PPID 66 to
-  :class:`~pcapkit.protocols.application.ngap.protocol.NGAP` rather than
-  through :class:`~pcapkit.protocols.application.dtls.protocol.DTLS`, so the bytes
-  reaching :meth:`NGAP.read` are not an APER encoding. The PPID is
-  registered so that it is *named* rather than anonymous; the payload itself
-  degrades to :class:`~pcapkit.protocols.misc.raw.protocol.Raw`.
+* **NGAP over DTLS over SCTP is not decoded as NGAP.** :attr:`SCTP.__proto__
+  <pcapkit.protocols.transport.sctp.protocol.SCTP.__proto__>` dispatches PPID 66
+  (:attr:`~pcapkit.const.sctp.payload_protocol_identifier.PayloadProtocolIdentifier.PayloadProtocolIdentifier_3GPP_NGAP_over_DTLS_over_SCTP`)
+  to :class:`~pcapkit.protocols.application.dtls.protocol.DTLS`, which decodes the
+  handshake and keeps the ``application_data`` record carrying the ``NGAP-PDU`` as
+  ciphertext.
 * **The specification version is that of the installed decoder, not this
   package's.** :class:`~pcapkit.const.ngap.procedure_code.ProcedureCode` and
   :class:`~pcapkit.const.ngap.protocol_ie.ProtocolIE` were generated from
@@ -97,6 +93,13 @@ Known Limitations
 * **Private IEs** (``PrivateMessage``) **carry no schema.** Their contents are
   vendor defined, so the generic conversion reports whatever ASN.1 shape the
   encoding declares and cannot name the fields.
+
+.. versionchanged:: 1.11.0
+
+   PPID 66, whose payload is a DTLS record, dispatches to
+   :class:`~pcapkit.protocols.application.dtls.protocol.DTLS`, where it was
+   registered to :class:`NGAP` and fell back to
+   :class:`~pcapkit.protocols.misc.raw.protocol.Raw` (:issue:`2971`).
 
 .. [*] https://en.wikipedia.org/wiki/NG_Application_Protocol
 

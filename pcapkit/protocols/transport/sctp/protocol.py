@@ -400,17 +400,20 @@ class SCTP(Transport[Data_SCTP, Schema_SCTP],
        >>> SCTP.register(PayloadProtocolIdentifier.PayloadProtocolIdentifier_3GPP_NG_Application_Protocol, NGAP)
        >>> SCTP.register(60, NGAP)  # equivalent, PPID given as a plain integer
 
-    By default, PPIDs 60 (``PayloadProtocolIdentifier_3GPP_NG_Application_Protocol``)
-    and 66 (``PayloadProtocolIdentifier_3GPP_NGAP_over_DTLS_over_SCTP``) are
-    registered to
-    :class:`~pcapkit.protocols.application.ngap.protocol.NGAP`, and every other PPID
-    resolves to :class:`~pcapkit.protocols.misc.raw.protocol.Raw`.
+    By default, PPID 60 (``PayloadProtocolIdentifier_3GPP_NG_Application_Protocol``)
+    is registered to :class:`~pcapkit.protocols.application.ngap.protocol.NGAP`, the
+    PPIDs IANA registers for a protocol over DTLS over SCTP (:rfc:`6083`) to
+    :class:`~pcapkit.protocols.application.dtls.protocol.DTLS` -- 47, Diameter
+    (:rfc:`6733#section-2.1.1`), and 66 to 69, NGAP, XnAP, F1AP and E1AP -- and every
+    other PPID resolves to :class:`~pcapkit.protocols.misc.raw.protocol.Raw`.
 
-    Only PPID 60 decodes. A PPID 66 payload is an NGAP PDU in a DTLS record,
-    mapped straight to :class:`~pcapkit.protocols.application.ngap.protocol.NGAP`
-    rather than through :class:`~pcapkit.protocols.application.dtls.protocol.DTLS`,
-    so it always degrades to :class:`~pcapkit.protocols.misc.raw.protocol.Raw`; it
-    is registered so that the protochain names the PPID.
+    The user message of an over-DTLS PPID is a DTLS record (:rfc:`6083#section-4.1`).
+    A cleartext one, a handshake included, decodes as it does over UDP, and a
+    protected one, ``application_data`` included, keeps its content as ciphertext, so
+    no PPID 66 payload is read as NGAP. A record SCTP fragments across DATA or I-DATA
+    chunks stays :class:`~pcapkit.protocols.misc.raw.protocol.Raw` in the frame:
+    ``Extractor(fin, reassembly=['sctp'])`` reassembles it, and
+    :func:`~pcapkit.foundation.analysis.sctp.sctp_message` decodes it.
 
     The SCTP chunks it parses, by :class:`pcapkit.const.sctp.chunk.Chunk` type:
 
@@ -578,6 +581,14 @@ class SCTP(Transport[Data_SCTP, Schema_SCTP],
          :exc:`~pcapkit.utilities.exceptions.ProtocolError`, where each raised
          a :exc:`~pcapkit.utilities.exceptions.FieldValueError` (:issue:`3225`).
 
+    .. versionchanged:: 1.11.0
+
+       PPIDs 47 and 66 to 69 dispatch to
+       :class:`~pcapkit.protocols.application.dtls.protocol.DTLS`. PPID 66 was
+       registered to :class:`~pcapkit.protocols.application.ngap.protocol.NGAP`, and
+       every one of them fell back to
+       :class:`~pcapkit.protocols.misc.raw.protocol.Raw` (:issue:`2971`).
+
     """
 
     ##########################################################################
@@ -606,10 +617,14 @@ class SCTP(Transport[Data_SCTP, Schema_SCTP],
     __proto__ = collections.defaultdict(
         lambda: ModuleDescriptor('pcapkit.protocols.misc.raw.protocol', 'Raw'),
         {
-            # PPID 66 is NGAP in a DTLS record, mapped to NGAP only so the PPID
-            # is named: NGAP's decoder fails and `beholder` degrades it to Raw.
+            # An over-DTLS PPID names the protocol a DTLS record protects (RFC 6083,
+            # section 4.3), so DTLS parses the record and keeps that PDU as ciphertext.
+            Enum_PayloadProtocolIdentifier.Diameter_in_a_DTLS_SCTP_DATA_chunk: ModuleDescriptor('pcapkit.protocols.application.dtls.protocol', 'DTLS'),  # Diameter over DTLS
             Enum_PayloadProtocolIdentifier.PayloadProtocolIdentifier_3GPP_NG_Application_Protocol: ModuleDescriptor('pcapkit.protocols.application.ngap.protocol', 'NGAP'),  # NGAP
-            Enum_PayloadProtocolIdentifier.PayloadProtocolIdentifier_3GPP_NGAP_over_DTLS_over_SCTP: ModuleDescriptor('pcapkit.protocols.application.ngap.protocol', 'NGAP'),  # NGAP over DTLS
+            Enum_PayloadProtocolIdentifier.PayloadProtocolIdentifier_3GPP_NGAP_over_DTLS_over_SCTP: ModuleDescriptor('pcapkit.protocols.application.dtls.protocol', 'DTLS'),  # NGAP over DTLS
+            Enum_PayloadProtocolIdentifier.PayloadProtocolIdentifier_3GPP_XnAP_over_DTLS_over_SCTP: ModuleDescriptor('pcapkit.protocols.application.dtls.protocol', 'DTLS'),  # XnAP over DTLS
+            Enum_PayloadProtocolIdentifier.PayloadProtocolIdentifier_3GPP_F1AP_over_DTLS_over_SCTP: ModuleDescriptor('pcapkit.protocols.application.dtls.protocol', 'DTLS'),  # F1AP over DTLS
+            Enum_PayloadProtocolIdentifier.PayloadProtocolIdentifier_3GPP_E1AP_over_DTLS_over_SCTP: ModuleDescriptor('pcapkit.protocols.application.dtls.protocol', 'DTLS'),  # E1AP over DTLS
         },
     )  # type: DefaultDict[int, ModuleDescriptor[ProtocolBase] | Type[ProtocolBase]]
 

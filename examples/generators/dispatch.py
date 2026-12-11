@@ -55,17 +55,14 @@ into "dispatch failed".
 
 Some entries are known to degrade to :class:`Raw`, for reasons
 recorded in :data:`KNOWN_DEGRADED` rather than fixed here -- this module reports
-defects, it does not carry workarounds for them. They are
-:class:`~pcapkit.protocols.transport.sctp.protocol.SCTP` payload protocol identifiers
-reaching :class:`~pcapkit.protocols.application.ngap.protocol.NGAP`, and neither is a
-defect: building a well-formed PER-encoded ``NGAP-PDU`` is out of scope for
-a minimal dispatch probe, so both use the same placeholder payload
+defects, it does not carry workarounds for them. The
+:class:`~pcapkit.protocols.transport.sctp.protocol.SCTP` payload protocol identifier
+reaching :class:`~pcapkit.protocols.application.ngap.protocol.NGAP` is among them, and
+is not a defect: building a well-formed PER-encoded ``NGAP-PDU`` is out of scope for
+a minimal dispatch probe, so it uses the same placeholder payload
 :meth:`~tests.protocols.transport.test_sctp_unit.SCTPUnitTests.test_ppid_dispatch_hook`
-already does, and for the same documented reason -- one PPID is DTLS-wrapped
-and :attr:`SCTP.__proto__ <pcapkit.protocols.transport.sctp.protocol.SCTP.__proto__>`
-maps it to NGAP rather than through DTLS; the other degrades
-identically because the payload is not an aligned PER encoding, exactly as
-that test's own docstring records.
+already does, which is not an aligned PER encoding, exactly as that test's own
+docstring records.
 
 This module constructs its own octets and reads no capture under
 :file:`examples/captures/`, so -- like its sibling -- it belongs to the unit
@@ -655,31 +652,16 @@ def outcomes(families: 'Optional[tuple[Family, ...]]' = None) -> 'list[Outcome]'
 #: .test_known_degraded_matches_the_generator` holds the two copies to each
 #: other.
 KNOWN_DEGRADED = {
-    # NGAP is registered for both of its PPIDs. Building a well-formed
-    # PER-encoded NGAP-PDU is out of scope for a minimal dispatch probe --
-    # this uses the same placeholder payload (``b'ngap-pdu'``)
-    # test_sctp_unit.py::test_ppid_dispatch_hook
-    # does, which is not an aligned PER encoding and fails inside NGAP's own
-    # decoder. The *reason* reported depends on the environment: where the
-    # optional ``pycrate`` dependency is installed the decoder runs and reports
-    # a malformed PDU, and where it is not, NGAP reports the missing
-    # dependency instead. Both are the same placeholder-payload limitation, so
-    # the entry accepts either: CI installs ``[NGAP]`` and reports the first,
-    # and a local run without ``pycrate`` reports the second.
+    # NGAP's PPID 60 is probed with the placeholder ``b'ngap-pdu'`` that
+    # test_sctp_unit.py::test_ppid_dispatch_hook uses: building an aligned PER
+    # NGAP-PDU is out of scope for a minimal probe. NGAP's decoder then reports a
+    # malformed PDU where ``pycrate`` is installed, as on CI with ``[NGAP]``, and
+    # the missing dependency where it is not, so the entry accepts either.
     'sctp/PayloadProtocolIdentifier_3GPP_NG_Application_Protocol': (
         ('malformed NGAP-PDU', 'needs the optional "pycrate" dependency'),
         'placeholder payload is not an aligned PER NGAP-PDU; building '
             'one is out of scope for a minimal dispatch probe, not a '
             'library defect'),
-    # PPID 66 is NGAP wrapped in a DTLS record, and the registry maps it to
-    # NGAP rather than through DTLS -- registered so the PPID
-    # is *named*, per the registry's own comment in
-    # pcapkit/protocols/transport/sctp/protocol.py, not because it decodes. The same
-    # placeholder payload fails the same way, for the same reason.
-    'sctp/PayloadProtocolIdentifier_3GPP_NGAP_over_DTLS_over_SCTP': (
-        ('malformed NGAP-PDU', 'needs the optional "pycrate" dependency'),
-        'PPID 66 is not routed through DTLS, and the same placeholder '
-            'payload is not a DTLS record either'),
 }
 
 
