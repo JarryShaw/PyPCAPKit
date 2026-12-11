@@ -11,8 +11,9 @@ message of its ``msg_type`` is read. The types a whole message decodes are ``Cli
 4.2.2, 4.2.3 and 4.4.1); every other body stays octets, whole or not. Each value of
 ``PCAPKIT_MIMIC`` treats a fragment as it treats the whole message: Wireshark 4.6.10's
 ``dissect_dtls_handshake`` (``epan/dissectors/packet-dtls.c``) skips a fragment until it is
-reassembled and dissects the whole message, and DPKT and Scapy dissect no DTLS. Every case builds its
-octets in memory.
+reassembled and dissects the whole message, whose extensions of a type ``ssl_dissect_hnd_extension``
+has no ``case`` for its ``default`` reads silently (#2966), and DPKT and Scapy dissect no DTLS. Every
+case builds its octets in memory.
 
 """
 from __future__ import annotations
@@ -102,6 +103,8 @@ def cases() -> 'list[tuple[str, int, bytes, str, dict[Optional[str], str]]]':
     ``refuse`` refuses a construction and ``silent`` builds.
 
     """
+    from pcapkit.protocols.application.ssl.const import _WIRESHARK_DEFAULT
+
     unset = {None: 'refuse', 'wireshark': 'refuse', 'dpkt': 'refuse', 'scapy': 'refuse'}
     silent = {**unset, 'wireshark': 'silent'}
     found = [
@@ -129,7 +132,8 @@ def cases() -> 'list[tuple[str, int, bytes, str, dict[Optional[str], str]]]':
                                     (EE, 'EncryptedExtensions', encrypted_extensions)):
         for code in empty_types(msg_type):
             found.append((f'{name} extension {code} holding octets', msg_type, build(ext(code, b'\x00')),
-                          rf'\[Extension {code}\] invalid extension_data: not empty', unset))
+                          rf'\[Extension {code}\] invalid extension_data: not empty',
+                          silent if code in _WIRESHARK_DEFAULT else unset))
     return found
 
 

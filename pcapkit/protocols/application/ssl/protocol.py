@@ -62,19 +62,46 @@ from pcapkit.corekit.fields.strings import BytesField
 from pcapkit.corekit.protochain import ProtoChain
 from pcapkit.corekit.schema.declared_length import check_declared, keep_declared, replay_declared
 from pcapkit.protocols.application.application import Application
-from pcapkit.protocols.application.ssl.const import (_DTLS10_COOKIE_MAX_LENGTH, _DTLS_VERSION_MAJOR,
+from pcapkit.protocols.application.ssl.const import (_AUTHORITIES_MIN, _BINDING_HASH_LENGTHS,
+                                                     _CACHED_INFO_HASH_LENGTH,
+                                                     _CACHED_INFO_SHA256_TYPES,
+                                                     _CLIENT_NAME_LABEL_MAX, _CLIENT_NAME_MAX,
+                                                     _CLIENT_NAME_OCTETS, _DELEGATE_TOKEN_LENGTH,
+                                                     _DTLS10_COOKIE_MAX_LENGTH, _DTLS_VERSION_MAJOR,
                                                      _DTLSV1_0_VERSION, _ECH_CONFIG_VERSION,
                                                      _ECH_CONFIRMATION_LENGTH, _ECH_INNER,
-                                                     _ECH_OUTER, _GREASE_VERSIONS, _HOST_NAME,
-                                                     _HRR_RANDOM, _OCSP_REQUEST_TYPES,
+                                                     _ECH_OUTER, _EXTERNAL_SESSION_ID_MIN,
+                                                     _GREASE_VERSIONS, _HEARTBEAT_MODES, _HOST_NAME,
+                                                     _HRR_RANDOM, _IDENTIFIER_TYPES,
+                                                     _MAX_FRAGMENT_LENGTHS, _OCSP_REQUEST_TYPES,
                                                      _RECORD_MAX_LENGTH, _RECORD_SIZE_LIMIT_MIN,
-                                                     _SCAPY_BY_MESSAGE, _SCAPY_CURVE_NAMES,
-                                                     _SCAPY_CURVES, _SESSION_ID_MAX_LENGTH,
-                                                     _TLS13_MESSAGES, _TLS13_RECORD_MAX_LENGTH,
-                                                     _TLS_VERSION_MAJOR, _WIRE_CONTENT_TYPES,
-                                                     _WIRESHARK, _WIRESHARK_EMPTY_READ,
-                                                     _WIRESHARK_UNBOUNDED)
+                                                     _RSAE_SCHEMES, _SCAPY_BY_MESSAGE,
+                                                     _SCAPY_CURVE_NAMES, _SCAPY_CURVES,
+                                                     _SESSION_ID_MAX_LENGTH, _SHA1_HASH_LENGTH,
+                                                     _SHA1_HASH_TYPES, _TLMSP_ADDRESS_LENGTHS,
+                                                     _TLMSP_ADDRESS_TYPES, _TLMSP_CLIENT,
+                                                     _TLMSP_DELETE, _TLMSP_ENUMS, _TLMSP_FALSE,
+                                                     _TLMSP_FQDN, _TLMSP_FQDN_LENGTHS,
+                                                     _TLMSP_ID_LENGTH, _TLMSP_PORT_LENGTH,
+                                                     _TLMSP_PORT_TYPES, _TLMSP_RESERVED_ENTITY_IDS,
+                                                     _TLMSP_TRUE, _TLMSP_URI, _TLMSP_URI_MIN,
+                                                     _TLMSP_VERSION, _TLS13_MESSAGES,
+                                                     _TLS13_RECORD_MAX_LENGTH, _TLS_VERSION_MAJOR,
+                                                     _TRUST_ANCHOR_ID_MAX, _WIRE_CONTENT_TYPES,
+                                                     _WIRESHARK, _WIRESHARK_DEFAULT,
+                                                     _WIRESHARK_EMPTY_READ, _WIRESHARK_UNBOUNDED,
+                                                     _X509_NAME)
 from pcapkit.protocols.application.ssl.data import Alert as Data_Alert
+from pcapkit.protocols.application.ssl.data import AuthzDataFormats as Data_AuthzDataFormats
+from pcapkit.protocols.application.ssl.data import \
+    AvailableTrustAnchorList as Data_AvailableTrustAnchorList
+from pcapkit.protocols.application.ssl.data import \
+    CachedInformationClient as Data_CachedInformationClient
+from pcapkit.protocols.application.ssl.data import \
+    CachedInformationServer as Data_CachedInformationServer
+from pcapkit.protocols.application.ssl.data import CachedObject as Data_CachedObject
+from pcapkit.protocols.application.ssl.data import \
+    CertificateAuthorities as Data_CertificateAuthorities
 from pcapkit.protocols.application.ssl.data import \
     CertificateCompressionAlgorithms as Data_CertificateCompressionAlgorithms
 from pcapkit.protocols.application.ssl.data import CertificateStatus as Data_CertificateStatus
@@ -84,10 +111,23 @@ from pcapkit.protocols.application.ssl.data import \
     CertificateStatusRequestItemV2 as Data_CertificateStatusRequestItemV2
 from pcapkit.protocols.application.ssl.data import \
     CertificateStatusRequestListV2 as Data_CertificateStatusRequestListV2
+from pcapkit.protocols.application.ssl.data import CertificateTypeList as Data_CertificateTypeList
+from pcapkit.protocols.application.ssl.data import \
+    CertificateTypeSelection as Data_CertificateTypeSelection
 from pcapkit.protocols.application.ssl.data import ChangeCipherSpec as Data_ChangeCipherSpec
+from pcapkit.protocols.application.ssl.data import \
+    ClientCertificateTypeList as Data_ClientCertificateTypeList
+from pcapkit.protocols.application.ssl.data import \
+    ClientCertificateTypeSelection as Data_ClientCertificateTypeSelection
 from pcapkit.protocols.application.ssl.data import ClientHello as Data_ClientHello
+from pcapkit.protocols.application.ssl.data import ClientName as Data_ClientName
+from pcapkit.protocols.application.ssl.data import ClientTicketRequest as Data_ClientTicketRequest
 from pcapkit.protocols.application.ssl.data import ConnectionId as Data_ConnectionId
 from pcapkit.protocols.application.ssl.data import Cookie as Data_Cookie
+from pcapkit.protocols.application.ssl.data import Credential as Data_Credential
+from pcapkit.protocols.application.ssl.data import DelegatedCredential as Data_DelegatedCredential
+from pcapkit.protocols.application.ssl.data import DnssecChainClient as Data_DnssecChainClient
+from pcapkit.protocols.application.ssl.data import DnssecChainServer as Data_DnssecChainServer
 from pcapkit.protocols.application.ssl.data import \
     EarlyDataNewSessionTicket as Data_EarlyDataNewSessionTicket
 from pcapkit.protocols.application.ssl.data import ECHClientHelloInner as Data_ECHClientHelloInner
@@ -102,7 +142,11 @@ from pcapkit.protocols.application.ssl.data import ECPointFormatList as Data_ECP
 from pcapkit.protocols.application.ssl.data import Empty as Data_Empty
 from pcapkit.protocols.application.ssl.data import EncryptedExtensions as Data_EncryptedExtensions
 from pcapkit.protocols.application.ssl.data import Extension as Data_Extension
+from pcapkit.protocols.application.ssl.data import ExternalIdentityHash as Data_ExternalIdentityHash
+from pcapkit.protocols.application.ssl.data import ExternalSessionId as Data_ExternalSessionId
+from pcapkit.protocols.application.ssl.data import FlagExtensions as Data_FlagExtensions
 from pcapkit.protocols.application.ssl.data import Handshake as Data_Handshake
+from pcapkit.protocols.application.ssl.data import HeartbeatMode as Data_HeartbeatMode
 from pcapkit.protocols.application.ssl.data import HpkeKeyConfig as Data_HpkeKeyConfig
 from pcapkit.protocols.application.ssl.data import \
     HpkeSymmetricCipherSuite as Data_HpkeSymmetricCipherSuite
@@ -111,31 +155,87 @@ from pcapkit.protocols.application.ssl.data import KeyShareEntry as Data_KeyShar
 from pcapkit.protocols.application.ssl.data import \
     KeyShareHelloRetryRequest as Data_KeyShareHelloRetryRequest
 from pcapkit.protocols.application.ssl.data import KeyShareServerHello as Data_KeyShareServerHello
+from pcapkit.protocols.application.ssl.data import MaxFragmentLength as Data_MaxFragmentLength
 from pcapkit.protocols.application.ssl.data import NamedGroupList as Data_NamedGroupList
 from pcapkit.protocols.application.ssl.data import OCSPResponseList as Data_OCSPResponseList
 from pcapkit.protocols.application.ssl.data import OCSPStatusRequest as Data_OCSPStatusRequest
 from pcapkit.protocols.application.ssl.data import OfferedPsks as Data_OfferedPsks
+from pcapkit.protocols.application.ssl.data import OIDFilter as Data_OIDFilter
+from pcapkit.protocols.application.ssl.data import OIDFilterExtension as Data_OIDFilterExtension
+from pcapkit.protocols.application.ssl.data import OuterExtensions as Data_OuterExtensions
 from pcapkit.protocols.application.ssl.data import Padding as Data_Padding
+from pcapkit.protocols.application.ssl.data import PasswordSalt as Data_PasswordSalt
+from pcapkit.protocols.application.ssl.data import PinningTicketClient as Data_PinningTicketClient
+from pcapkit.protocols.application.ssl.data import PinningTicketServer as Data_PinningTicketServer
 from pcapkit.protocols.application.ssl.data import \
     PreSharedKeyServerHello as Data_PreSharedKeyServerHello
 from pcapkit.protocols.application.ssl.data import ProtocolNameList as Data_ProtocolNameList
 from pcapkit.protocols.application.ssl.data import PskIdentity as Data_PskIdentity
 from pcapkit.protocols.application.ssl.data import PskKeyExchangeModes as Data_PskKeyExchangeModes
+from pcapkit.protocols.application.ssl.data import PwdName as Data_PwdName
 from pcapkit.protocols.application.ssl.data import RecordSizeLimit as Data_RecordSizeLimit
 from pcapkit.protocols.application.ssl.data import RenegotiationInfo as Data_RenegotiationInfo
+from pcapkit.protocols.application.ssl.data import \
+    RequestedTrustAnchorList as Data_RequestedTrustAnchorList
+from pcapkit.protocols.application.ssl.data import \
+    ScapyCertificateTypeList as Data_ScapyCertificateTypeList
+from pcapkit.protocols.application.ssl.data import SelectedEKTCipher as Data_SelectedEKTCipher
+from pcapkit.protocols.application.ssl.data import SelectedSeqNumEncAlg as Data_SelectedSeqNumEncAlg
+from pcapkit.protocols.application.ssl.data import \
+    ServerCertificateTypeList as Data_ServerCertificateTypeList
+from pcapkit.protocols.application.ssl.data import \
+    ServerCertificateTypeSelection as Data_ServerCertificateTypeSelection
 from pcapkit.protocols.application.ssl.data import ServerHello as Data_ServerHello
 from pcapkit.protocols.application.ssl.data import ServerName as Data_ServerName
 from pcapkit.protocols.application.ssl.data import ServerNameList as Data_ServerNameList
 from pcapkit.protocols.application.ssl.data import ServerShareTail as Data_ServerShareTail
+from pcapkit.protocols.application.ssl.data import \
+    ServerTicketRequestHint as Data_ServerTicketRequestHint
 from pcapkit.protocols.application.ssl.data import SessionTicket as Data_SessionTicket
 from pcapkit.protocols.application.ssl.data import SignatureSchemeList as Data_SignatureSchemeList
 from pcapkit.protocols.application.ssl.data import \
     SignedCertificateTimestampList as Data_SignedCertificateTimestampList
+from pcapkit.protocols.application.ssl.data import SRPIdentity as Data_SRPIdentity
+from pcapkit.protocols.application.ssl.data import SupportedEKTCiphers as Data_SupportedEKTCiphers
+from pcapkit.protocols.application.ssl.data import \
+    SupportedSeqNumEncAlgs as Data_SupportedSeqNumEncAlgs
 from pcapkit.protocols.application.ssl.data import \
     SupportedVersionsClientHello as Data_SupportedVersionsClientHello
 from pcapkit.protocols.application.ssl.data import \
     SupportedVersionsServerHello as Data_SupportedVersionsServerHello
+from pcapkit.protocols.application.ssl.data import TLMSPAddress as Data_TLMSPAddress
+from pcapkit.protocols.application.ssl.data import TLMSPClient as Data_TLMSPClient
+from pcapkit.protocols.application.ssl.data import TLMSPContextAccess as Data_TLMSPContextAccess
+from pcapkit.protocols.application.ssl.data import \
+    TLMSPContextDescription as Data_TLMSPContextDescription
+from pcapkit.protocols.application.ssl.data import TLMSPDelegateToken as Data_TLMSPDelegateToken
+from pcapkit.protocols.application.ssl.data import TLMSPHandshakeID as Data_TLMSPHandshakeID
+from pcapkit.protocols.application.ssl.data import \
+    TLMSPMboxAlternativeCipherSuite as Data_TLMSPMboxAlternativeCipherSuite
+from pcapkit.protocols.application.ssl.data import TLMSPMiddleboxInfo as Data_TLMSPMiddleboxInfo
+from pcapkit.protocols.application.ssl.data import TLMSPServer as Data_TLMSPServer
+from pcapkit.protocols.application.ssl.data import \
+    TokenBindingParameters as Data_TokenBindingParameters
+from pcapkit.protocols.application.ssl.data import TransItemList as Data_TransItemList
+from pcapkit.protocols.application.ssl.data import TrustedAuthorities as Data_TrustedAuthorities
+from pcapkit.protocols.application.ssl.data import TrustedAuthority as Data_TrustedAuthority
+from pcapkit.protocols.application.ssl.data import UserMappingTypeList as Data_UserMappingTypeList
+from pcapkit.protocols.application.ssl.data import UseSRTPData as Data_UseSRTPData
 from pcapkit.protocols.application.ssl.schema import ALPNExtension as Schema_ALPNExtension
+from pcapkit.protocols.application.ssl.schema import AuthzDataFormats as Schema_AuthzDataFormats
+from pcapkit.protocols.application.ssl.schema import \
+    AvailableTrustAnchorList as Schema_AvailableTrustAnchorList
+from pcapkit.protocols.application.ssl.schema import \
+    CachedInfoExtension as Schema_CachedInfoExtension
+from pcapkit.protocols.application.ssl.schema import \
+    CachedInformationClient as Schema_CachedInformationClient
+from pcapkit.protocols.application.ssl.schema import \
+    CachedInformationServer as Schema_CachedInformationServer
+from pcapkit.protocols.application.ssl.schema import CachedObject as Schema_CachedObject
+from pcapkit.protocols.application.ssl.schema import \
+    CertificateAuthorities as Schema_CertificateAuthorities
+from pcapkit.protocols.application.ssl.schema import \
+    CertificateAuthoritiesExtension as Schema_CertificateAuthoritiesExtension
 from pcapkit.protocols.application.ssl.schema import \
     CertificateCompressionAlgorithms as Schema_CertificateCompressionAlgorithms
 from pcapkit.protocols.application.ssl.schema import CertificateStatus as Schema_CertificateStatus
@@ -146,12 +246,40 @@ from pcapkit.protocols.application.ssl.schema import \
 from pcapkit.protocols.application.ssl.schema import \
     CertificateStatusRequestListV2 as Schema_CertificateStatusRequestListV2
 from pcapkit.protocols.application.ssl.schema import \
+    CertificateTypeList as Schema_CertificateTypeList
+from pcapkit.protocols.application.ssl.schema import \
+    CertificateTypeSelection as Schema_CertificateTypeSelection
+from pcapkit.protocols.application.ssl.schema import CertTypeExtension as Schema_CertTypeExtension
+from pcapkit.protocols.application.ssl.schema import \
+    ClientAuthzExtension as Schema_ClientAuthzExtension
+from pcapkit.protocols.application.ssl.schema import \
+    ClientCertificateTypeExtension as Schema_ClientCertificateTypeExtension
+from pcapkit.protocols.application.ssl.schema import \
+    ClientCertificateTypeList as Schema_ClientCertificateTypeList
+from pcapkit.protocols.application.ssl.schema import \
+    ClientCertificateTypeSelection as Schema_ClientCertificateTypeSelection
+from pcapkit.protocols.application.ssl.schema import \
+    ClientCertificateURLExtension as Schema_ClientCertificateURLExtension
+from pcapkit.protocols.application.ssl.schema import ClientName as Schema_ClientName
+from pcapkit.protocols.application.ssl.schema import \
+    ClientTicketRequest as Schema_ClientTicketRequest
+from pcapkit.protocols.application.ssl.schema import \
     CompressCertificateExtension as Schema_CompressCertificateExtension
 from pcapkit.protocols.application.ssl.schema import ConnectionId as Schema_ConnectionId
 from pcapkit.protocols.application.ssl.schema import \
     ConnectionIdExtension as Schema_ConnectionIdExtension
 from pcapkit.protocols.application.ssl.schema import Cookie as Schema_Cookie
 from pcapkit.protocols.application.ssl.schema import CookieExtension as Schema_CookieExtension
+from pcapkit.protocols.application.ssl.schema import \
+    DaneClientIdExtension as Schema_DaneClientIdExtension
+from pcapkit.protocols.application.ssl.schema import \
+    DelegatedCredential as Schema_DelegatedCredential
+from pcapkit.protocols.application.ssl.schema import \
+    DelegatedCredentialExtension as Schema_DelegatedCredentialExtension
+from pcapkit.protocols.application.ssl.schema import DnssecChainClient as Schema_DnssecChainClient
+from pcapkit.protocols.application.ssl.schema import \
+    DnssecChainExtension as Schema_DnssecChainExtension
+from pcapkit.protocols.application.ssl.schema import DnssecChainServer as Schema_DnssecChainServer
 from pcapkit.protocols.application.ssl.schema import EarlyDataExtension as Schema_EarlyDataExtension
 from pcapkit.protocols.application.ssl.schema import \
     EarlyDataNewSessionTicket as Schema_EarlyDataNewSessionTicket
@@ -164,13 +292,27 @@ from pcapkit.protocols.application.ssl.schema import \
 from pcapkit.protocols.application.ssl.schema import ECHExtension as Schema_ECHExtension
 from pcapkit.protocols.application.ssl.schema import \
     ECHHelloRetryRequest as Schema_ECHHelloRetryRequest
+from pcapkit.protocols.application.ssl.schema import \
+    ECHOuterExtensionsExtension as Schema_ECHOuterExtensionsExtension
 from pcapkit.protocols.application.ssl.schema import ECPointFormatList as Schema_ECPointFormatList
 from pcapkit.protocols.application.ssl.schema import \
     ECPointFormatsExtension as Schema_ECPointFormatsExtension
 from pcapkit.protocols.application.ssl.schema import Empty as Schema_Empty
 from pcapkit.protocols.application.ssl.schema import \
+    EncryptThenMACExtension as Schema_EncryptThenMACExtension
+from pcapkit.protocols.application.ssl.schema import \
     ExtendedMainSecretExtension as Schema_ExtendedMainSecretExtension
 from pcapkit.protocols.application.ssl.schema import Extension as Schema_Extension
+from pcapkit.protocols.application.ssl.schema import \
+    ExternalIdentityHash as Schema_ExternalIdentityHash
+from pcapkit.protocols.application.ssl.schema import \
+    ExternalIdHashExtension as Schema_ExternalIdHashExtension
+from pcapkit.protocols.application.ssl.schema import ExternalSessionId as Schema_ExternalSessionId
+from pcapkit.protocols.application.ssl.schema import \
+    ExternalSessionIdExtension as Schema_ExternalSessionIdExtension
+from pcapkit.protocols.application.ssl.schema import FlagExtensions as Schema_FlagExtensions
+from pcapkit.protocols.application.ssl.schema import HeartbeatExtension as Schema_HeartbeatExtension
+from pcapkit.protocols.application.ssl.schema import HeartbeatMode as Schema_HeartbeatMode
 from pcapkit.protocols.application.ssl.schema import \
     HpkeSymmetricCipherSuite as Schema_HpkeSymmetricCipherSuite
 from pcapkit.protocols.application.ssl.schema import \
@@ -181,15 +323,30 @@ from pcapkit.protocols.application.ssl.schema import \
     KeyShareHelloRetryRequest as Schema_KeyShareHelloRetryRequest
 from pcapkit.protocols.application.ssl.schema import \
     KeyShareServerHello as Schema_KeyShareServerHello
+from pcapkit.protocols.application.ssl.schema import MaxFragmentLength as Schema_MaxFragmentLength
+from pcapkit.protocols.application.ssl.schema import \
+    MaxFragmentLengthExtension as Schema_MaxFragmentLengthExtension
 from pcapkit.protocols.application.ssl.schema import NamedGroupList as Schema_NamedGroupList
 from pcapkit.protocols.application.ssl.schema import OCSPResponseList as Schema_OCSPResponseList
 from pcapkit.protocols.application.ssl.schema import OCSPStatusRequest as Schema_OCSPStatusRequest
 from pcapkit.protocols.application.ssl.schema import OfferedPsks as Schema_OfferedPsks
+from pcapkit.protocols.application.ssl.schema import OIDFilter as Schema_OIDFilter
+from pcapkit.protocols.application.ssl.schema import OIDFilterExtension as Schema_OIDFilterExtension
+from pcapkit.protocols.application.ssl.schema import \
+    OIDFiltersExtension as Schema_OIDFiltersExtension
 from pcapkit.protocols.application.ssl.schema import Opaque8 as Schema_Opaque8
 from pcapkit.protocols.application.ssl.schema import Opaque16 as Schema_Opaque16
 from pcapkit.protocols.application.ssl.schema import Opaque24 as Schema_Opaque24
+from pcapkit.protocols.application.ssl.schema import OuterExtensions as Schema_OuterExtensions
 from pcapkit.protocols.application.ssl.schema import Padding as Schema_Padding
 from pcapkit.protocols.application.ssl.schema import PaddingExtension as Schema_PaddingExtension
+from pcapkit.protocols.application.ssl.schema import PasswordSalt as Schema_PasswordSalt
+from pcapkit.protocols.application.ssl.schema import \
+    PasswordSaltExtension as Schema_PasswordSaltExtension
+from pcapkit.protocols.application.ssl.schema import \
+    PinningTicketClient as Schema_PinningTicketClient
+from pcapkit.protocols.application.ssl.schema import \
+    PinningTicketServer as Schema_PinningTicketServer
 from pcapkit.protocols.application.ssl.schema import \
     PostHandshakeAuthExtension as Schema_PostHandshakeAuthExtension
 from pcapkit.protocols.application.ssl.schema import \
@@ -202,6 +359,10 @@ from pcapkit.protocols.application.ssl.schema import \
     PskKeyExchangeModes as Schema_PskKeyExchangeModes
 from pcapkit.protocols.application.ssl.schema import \
     PskKeyExchangeModesExtension as Schema_PskKeyExchangeModesExtension
+from pcapkit.protocols.application.ssl.schema import PwdClearExtension as Schema_PwdClearExtension
+from pcapkit.protocols.application.ssl.schema import PwdName as Schema_PwdName
+from pcapkit.protocols.application.ssl.schema import \
+    PwdProtectExtension as Schema_PwdProtectExtension
 from pcapkit.protocols.application.ssl.schema import RecordSizeLimit as Schema_RecordSizeLimit
 from pcapkit.protocols.application.ssl.schema import \
     RecordSizeLimitExtension as Schema_RecordSizeLimitExtension
@@ -209,16 +370,39 @@ from pcapkit.protocols.application.ssl.schema import RenegotiationInfo as Schema
 from pcapkit.protocols.application.ssl.schema import \
     RenegotiationInfoExtension as Schema_RenegotiationInfoExtension
 from pcapkit.protocols.application.ssl.schema import \
+    RequestedTrustAnchorList as Schema_RequestedTrustAnchorList
+from pcapkit.protocols.application.ssl.schema import RRCExtension as Schema_RRCExtension
+from pcapkit.protocols.application.ssl.schema import \
     ScapyCertificateStatusRequest as Schema_ScapyCertificateStatusRequest
 from pcapkit.protocols.application.ssl.schema import \
+    ScapyCertificateTypeList as Schema_ScapyCertificateTypeList
+from pcapkit.protocols.application.ssl.schema import \
     ScapyOCSPStatusRequest as Schema_ScapyOCSPStatusRequest
+from pcapkit.protocols.application.ssl.schema import SelectedEKTCipher as Schema_SelectedEKTCipher
+from pcapkit.protocols.application.ssl.schema import \
+    SelectedSeqNumEncAlg as Schema_SelectedSeqNumEncAlg
+from pcapkit.protocols.application.ssl.schema import \
+    SequenceNumberEncryptionAlgorithmsExtension as \
+    Schema_SequenceNumberEncryptionAlgorithmsExtension
+from pcapkit.protocols.application.ssl.schema import \
+    ServerAuthzExtension as Schema_ServerAuthzExtension
+from pcapkit.protocols.application.ssl.schema import \
+    ServerCertificateTypeExtension as Schema_ServerCertificateTypeExtension
+from pcapkit.protocols.application.ssl.schema import \
+    ServerCertificateTypeList as Schema_ServerCertificateTypeList
+from pcapkit.protocols.application.ssl.schema import \
+    ServerCertificateTypeSelection as Schema_ServerCertificateTypeSelection
 from pcapkit.protocols.application.ssl.schema import ServerName as Schema_ServerName
 from pcapkit.protocols.application.ssl.schema import \
     ServerNameExtension as Schema_ServerNameExtension
 from pcapkit.protocols.application.ssl.schema import ServerNameList as Schema_ServerNameList
+from pcapkit.protocols.application.ssl.schema import \
+    ServerTicketRequestHint as Schema_ServerTicketRequestHint
 from pcapkit.protocols.application.ssl.schema import SessionTicket as Schema_SessionTicket
 from pcapkit.protocols.application.ssl.schema import \
     SessionTicketExtension as Schema_SessionTicketExtension
+from pcapkit.protocols.application.ssl.schema import \
+    SignatureAlgorithmsCertExtension as Schema_SignatureAlgorithmsCertExtension
 from pcapkit.protocols.application.ssl.schema import \
     SignatureAlgorithmsExtension as Schema_SignatureAlgorithmsExtension
 from pcapkit.protocols.application.ssl.schema import \
@@ -227,19 +411,75 @@ from pcapkit.protocols.application.ssl.schema import \
     SignedCertificateTimestampExtension as Schema_SignedCertificateTimestampExtension
 from pcapkit.protocols.application.ssl.schema import \
     SignedCertificateTimestampList as Schema_SignedCertificateTimestampList
+from pcapkit.protocols.application.ssl.schema import SRPExtension as Schema_SRPExtension
+from pcapkit.protocols.application.ssl.schema import SRPIdentity as Schema_SRPIdentity
 from pcapkit.protocols.application.ssl.schema import \
     StatusRequestExtension as Schema_StatusRequestExtension
 from pcapkit.protocols.application.ssl.schema import \
     StatusRequestV2Extension as Schema_StatusRequestV2Extension
 from pcapkit.protocols.application.ssl.schema import \
+    SupportedEKTCiphers as Schema_SupportedEKTCiphers
+from pcapkit.protocols.application.ssl.schema import \
+    SupportedEKTCiphersExtension as Schema_SupportedEKTCiphersExtension
+from pcapkit.protocols.application.ssl.schema import \
     SupportedGroupsExtension as Schema_SupportedGroupsExtension
+from pcapkit.protocols.application.ssl.schema import \
+    SupportedSeqNumEncAlgs as Schema_SupportedSeqNumEncAlgs
 from pcapkit.protocols.application.ssl.schema import \
     SupportedVersionsClientHello as Schema_SupportedVersionsClientHello
 from pcapkit.protocols.application.ssl.schema import \
     SupportedVersionsExtension as Schema_SupportedVersionsExtension
 from pcapkit.protocols.application.ssl.schema import \
     SupportedVersionsServerHello as Schema_SupportedVersionsServerHello
+from pcapkit.protocols.application.ssl.schema import \
+    TicketPinningExtension as Schema_TicketPinningExtension
+from pcapkit.protocols.application.ssl.schema import \
+    TicketRequestExtension as Schema_TicketRequestExtension
+from pcapkit.protocols.application.ssl.schema import TLMSPAddress as Schema_TLMSPAddress
+from pcapkit.protocols.application.ssl.schema import TLMSPClient as Schema_TLMSPClient
+from pcapkit.protocols.application.ssl.schema import TLMSPContextAccess as Schema_TLMSPContextAccess
+from pcapkit.protocols.application.ssl.schema import \
+    TLMSPContextDescription as Schema_TLMSPContextDescription
+from pcapkit.protocols.application.ssl.schema import \
+    TLMSPDelegateExtension as Schema_TLMSPDelegateExtension
+from pcapkit.protocols.application.ssl.schema import TLMSPDelegateToken as Schema_TLMSPDelegateToken
+from pcapkit.protocols.application.ssl.schema import TLMSPExtension as Schema_TLMSPExtension
+from pcapkit.protocols.application.ssl.schema import TLMSPHandshakeID as Schema_TLMSPHandshakeID
+from pcapkit.protocols.application.ssl.schema import \
+    TLMSPMboxAlternativeCipherSuite as Schema_TLMSPMboxAlternativeCipherSuite
+from pcapkit.protocols.application.ssl.schema import TLMSPMiddleboxInfo as Schema_TLMSPMiddleboxInfo
+from pcapkit.protocols.application.ssl.schema import TLMSPMiddleboxList as Schema_TLMSPMiddleboxList
+from pcapkit.protocols.application.ssl.schema import \
+    TLMSPProxyingExtension as Schema_TLMSPProxyingExtension
+from pcapkit.protocols.application.ssl.schema import \
+    TLMSPResumedMiddleboxInfo as Schema_TLMSPResumedMiddleboxInfo
+from pcapkit.protocols.application.ssl.schema import TLMSPServer as Schema_TLMSPServer
+from pcapkit.protocols.application.ssl.schema import \
+    TLSCertWithExternPSKExtension as Schema_TLSCertWithExternPSKExtension
+from pcapkit.protocols.application.ssl.schema import TLSFlagsExtension as Schema_TLSFlagsExtension
+from pcapkit.protocols.application.ssl.schema import TLSLTSExtension as Schema_TLSLTSExtension
+from pcapkit.protocols.application.ssl.schema import \
+    TokenBindingExtension as Schema_TokenBindingExtension
+from pcapkit.protocols.application.ssl.schema import \
+    TokenBindingParameters as Schema_TokenBindingParameters
+from pcapkit.protocols.application.ssl.schema import TransItemList as Schema_TransItemList
+from pcapkit.protocols.application.ssl.schema import \
+    TransparencyInfoExtension as Schema_TransparencyInfoExtension
+from pcapkit.protocols.application.ssl.schema import \
+    TruncatedHMACExtension as Schema_TruncatedHMACExtension
+from pcapkit.protocols.application.ssl.schema import \
+    TrustAnchorsExtension as Schema_TrustAnchorsExtension
+from pcapkit.protocols.application.ssl.schema import TrustedAuthorities as Schema_TrustedAuthorities
+from pcapkit.protocols.application.ssl.schema import TrustedAuthority as Schema_TrustedAuthority
+from pcapkit.protocols.application.ssl.schema import \
+    TrustedCAKeysExtension as Schema_TrustedCAKeysExtension
 from pcapkit.protocols.application.ssl.schema import UnknownExtension as Schema_UnknownExtension
+from pcapkit.protocols.application.ssl.schema import \
+    UserMappingExtension as Schema_UserMappingExtension
+from pcapkit.protocols.application.ssl.schema import \
+    UserMappingTypeList as Schema_UserMappingTypeList
+from pcapkit.protocols.application.ssl.schema import UseSRTPData as Schema_UseSRTPData
+from pcapkit.protocols.application.ssl.schema import UseSRTPExtension as Schema_UseSRTPExtension
 from pcapkit.protocols.application.ssl.schema import \
     WiresharkCertificateStatus as Schema_WiresharkCertificateStatus
 from pcapkit.protocols.application.ssl.schema import \
@@ -519,6 +759,46 @@ def _make_key_share_entry(entry: 'Data_KeyShareEntry') -> 'Schema_KeyShareEntry'
     return Schema_KeyShareEntry(group=entry.group, length=len(entry.key_exchange), key_exchange=entry.key_exchange)
 
 
+def _make_trusted_authority(proto: 'SSL', ext_type: 'Enum_ExtensionType',
+                            authority: 'Data_TrustedAuthority') -> 'Schema_TrustedAuthority':
+    """Make one ``TrustedAuthority`` (:rfc:`6066#section-6`).
+
+    Args:
+        proto: Protocol making the extension, whose alias the error message names.
+        ext_type: Extension type.
+        authority: The authority.
+
+    Returns:
+        Its schema.
+
+    Raises:
+        ProtocolError: If the identifier does not fit the ``IdentifierType``: a
+            20-octet ``SHA1Hash`` for ``key_sha1_hash`` and ``cert_sha1_hash``, a
+            ``DistinguishedName`` for ``x509_name``, and none for any other; or
+            if the type is not one the RFC defines, but with
+            :data:`~pcapkit.utilities.config.MIMIC` at ``'wireshark'`` and in a
+            rebuild of parsed data (:issue:`3234`).
+
+    """
+    kind = int(authority.identifier_type)
+    identifier = authority.identifier
+    if kind not in _IDENTIFIER_TYPES and constructing.get() != 'data' and config.MIMIC != 'wireshark':
+        raise ProtocolError(f'{proto.alias}: [Extension {ext_type}] unknown identifier_type {kind}')
+    if kind in _SHA1_HASH_TYPES:
+        if identifier is None or len(identifier) != _SHA1_HASH_LENGTH:
+            raise ProtocolError(f'{proto.alias}: [Extension {ext_type}] identifier_type {kind} takes a '
+                                f'{_SHA1_HASH_LENGTH}-octet SHA1Hash')
+        return Schema_TrustedAuthority(identifier_type=kind, sha1_hash=identifier)
+    if kind == _X509_NAME:
+        if identifier is None:
+            raise ProtocolError(f'{proto.alias}: [Extension {ext_type}] identifier_type {kind} takes a '
+                                'DistinguishedName')
+        return Schema_TrustedAuthority(identifier_type=kind, length=len(identifier), distinguished_name=identifier)
+    if identifier is not None:
+        raise ProtocolError(f'{proto.alias}: [Extension {ext_type}] identifier_type {kind} takes no identifier')
+    return Schema_TrustedAuthority(identifier_type=kind)
+
+
 def _make_codes(proto: 'SSL', values: 'Iterable[Any]', namespace: 'Type[_ET]', *, size: 'int',
                 name: 'str') -> 'list[int]':
     """Resolve ``values``, members of ``namespace`` or :class:`int` codes, as
@@ -637,7 +917,7 @@ def _defined_empty(ext_type: 'Enum_ExtensionType', msg_type: 'Enum_HandshakeType
 
     """
     structures = getattr(Schema_Extension.registry.get(ext_type), '__structure__', None)
-    if structures is None or (structures.dtls_only and not dtls):
+    if structures is None or (structures.dtls_only and not dtls) or (structures.tls_only and dtls):
         return False
     return structures.rfc.get(int(msg_type)) is Schema_Empty
 
@@ -771,6 +1051,294 @@ def _make_ech_config(proto: 'SSL', config: 'Data_ECHConfig') -> 'Schema_ECHConfi
     return Schema_ECHConfig(version=config.version, length=_items_length(proto, (body,)), contents=body)
 
 
+def _tlmsp_flag(proto: 'SSL', ext_type: 'Enum_ExtensionType', value: 'int', name: 'str') -> 'bool':
+    """Whether a TLMSP ``enum { false(0), true(1), (255) }`` that a ``select`` reads,
+    or a ``cipher_suite_options``, is its second value (ETSI TS 103 523-2 V1.2.1 clause 4.3.5).
+
+    Args:
+        proto: Protocol reading or making the extension, whose alias the error message names.
+        ext_type: Extension type.
+        value: The value.
+        name: Name of the field, for the error message.
+
+    Returns:
+        Whether it is ``true``, or ``alternative``.
+
+    Raises:
+        ProtocolError: If it is neither value the specification defines, a
+            ``select`` on which reads no structure.
+
+    """
+    if value not in (_TLMSP_FALSE, _TLMSP_TRUE):
+        raise ProtocolError(f'{proto.alias}: [Extension {ext_type}] undefined {name} {value}')
+    return value == _TLMSP_TRUE
+
+
+def _tlmsp_id(proto: 'SSL', ext_type: 'Enum_ExtensionType', value: 'bytes', name: 'str') -> 'bytes':
+    """Check a TLMSP ``HopID`` or ``HandshakeID`` (ETSI TS 103 523-2 V1.2.1 clause 4.3.5).
+
+    Args:
+        proto: Protocol making the extension, whose alias the error message names.
+        ext_type: Extension type.
+        value: The ID.
+        name: Name of the field, for the error message.
+
+    Returns:
+        The ID.
+
+    Raises:
+        ProtocolError: If it is not 4 octets.
+
+    """
+    if len(value) != _TLMSP_ID_LENGTH:
+        raise ProtocolError(f'{proto.alias}: [Extension {ext_type}] {name} takes {_TLMSP_ID_LENGTH} octets')
+    return value
+
+
+def _read_tlmsp_address(proto: 'SSL', ext_type: 'Enum_ExtensionType',
+                        address: 'Schema_TLMSPAddress') -> 'Data_TLMSPAddress':
+    """Read a TLMSP ``Address`` over TCP (ETSI TS 103 523-2 V1.2.1 clause 4.3.5).
+
+    Args:
+        proto: Protocol reading the extension, whose alias the error message names.
+        ext_type: Extension type.
+        address: Parsed ``Address`` schema.
+
+    Returns:
+        The decoded address.
+
+    Raises:
+        ProtocolError: If its type is not one the specification defines.
+
+    """
+    kind = address.type
+    if kind not in _TLMSP_ADDRESS_TYPES:
+        raise ProtocolError(f'{proto.alias}: [Extension {ext_type}] undefined Address type {kind}')
+    return Data_TLMSPAddress(type=kind, primary=address.primary,
+                             secondary=address.secondary if kind in _TLMSP_PORT_TYPES else None)
+
+
+def _make_tlmsp_address(proto: 'SSL', ext_type: 'Enum_ExtensionType',
+                        address: 'Data_TLMSPAddress') -> 'Schema_TLMSPAddress':
+    """Make a TLMSP ``Address`` over TCP -- the inverse of :func:`_read_tlmsp_address`.
+
+    Args:
+        proto: Protocol making the extension, whose alias the error message names.
+        ext_type: Extension type.
+        address: The address.
+
+    Returns:
+        Its schema.
+
+    Raises:
+        ProtocolError: If its type is not one the specification defines, its
+            ``primary`` is not the length the type fixes, or its ``secondary``
+            is not the 2-octet TCP port of a type that has one.
+
+    """
+    kind = int(address.type)
+    if kind not in _TLMSP_ADDRESS_TYPES:
+        raise ProtocolError(f'{proto.alias}: [Extension {ext_type}] undefined Address type {kind}')
+    fixed = _TLMSP_ADDRESS_LENGTHS.get(kind)
+    if fixed is not None and len(address.primary) != fixed:
+        raise ProtocolError(f'{proto.alias}: [Extension {ext_type}] Address type {kind} takes a '
+                            f'{fixed}-octet primary')
+    port = kind in _TLMSP_PORT_TYPES
+    if port and (address.secondary is None or len(address.secondary) != _TLMSP_PORT_LENGTH):
+        raise ProtocolError(f'{proto.alias}: [Extension {ext_type}] Address type {kind} takes a '
+                            f'{_TLMSP_PORT_LENGTH}-octet secondary')
+    if not port and address.secondary is not None:
+        raise ProtocolError(f'{proto.alias}: [Extension {ext_type}] Address type {kind} takes no secondary')
+    fields = {'type': kind, 'primary': address.primary}  # type: dict[str, Any]
+    if kind == _TLMSP_URI:
+        fields['uri_length'] = len(address.primary)
+    elif kind == _TLMSP_FQDN:
+        fields['fqdn_length'] = len(address.primary)
+    if port:
+        fields['secondary'] = address.secondary
+    return Schema_TLMSPAddress(**fields)
+
+
+def _read_tlmsp_middlebox(proto: 'SSL', ext_type: 'Enum_ExtensionType',
+                          item: 'Schema_TLMSPMiddleboxInfo | Schema_TLMSPResumedMiddleboxInfo') -> 'Data_TLMSPMiddleboxInfo':  # pylint: disable=line-too-long
+    """Read a TLMSP ``MiddleboxInfo`` (ETSI TS 103 523-2 V1.2.1 clause 4.3.5).
+
+    Args:
+        proto: Protocol reading the extension, whose alias the error message names.
+        ext_type: Extension type.
+        item: Parsed ``MiddleboxInfo`` schema.
+
+    Returns:
+        The decoded middlebox.
+
+    Raises:
+        ProtocolError: If its ``Address`` type or ``cipher_suite_options`` is
+            not one the specification defines.
+
+    """
+    address = _read_tlmsp_address(proto, ext_type, item.address)
+    if isinstance(item, Schema_TLMSPResumedMiddleboxInfo):
+        return Data_TLMSPMiddleboxInfo(entity_id=item.entity_id, address=address, inserted=item.inserted,
+                                       transparency=item.transparency, ticket=item.ticket, contexts=None,
+                                       cipher_suite_options=None, alt_cs=None)
+    alt_cs = None  # type: Optional[Data_TLMSPMboxAlternativeCipherSuite]
+    if _tlmsp_flag(proto, ext_type, item.cipher_suite_options, 'cipher_suite_options'):
+        alt_cs = Data_TLMSPMboxAlternativeCipherSuite(method_id=item.alt_cs.method_id,
+                                                      credential_hint=item.alt_cs.credential_hint,
+                                                      use_certificate=item.alt_cs.use_certificate)
+    contexts = tuple(Data_TLMSPContextAccess(context_id=context.context_id, authorization=context.authorization)
+                     for context in item.contexts)
+    return Data_TLMSPMiddleboxInfo(entity_id=item.entity_id, address=address, inserted=item.inserted,
+                                   transparency=item.transparency, ticket=item.ticket, contexts=contexts,
+                                   cipher_suite_options=item.cipher_suite_options, alt_cs=alt_cs)
+
+
+def _make_tlmsp_middlebox(proto: 'SSL', ext_type: 'Enum_ExtensionType', item: 'Data_TLMSPMiddleboxInfo', *,
+                          resumed: 'bool') -> 'Schema_TLMSPMiddleboxInfo | Schema_TLMSPResumedMiddleboxInfo':
+    """Make a TLMSP ``MiddleboxInfo`` -- the inverse of :func:`_read_tlmsp_middlebox`.
+
+    Args:
+        proto: Protocol making the extension, whose alias the error message names.
+        ext_type: Extension type.
+        item: The middlebox.
+        resumed: Whether the extension's ``is_client_resumption_req`` is true.
+
+    Returns:
+        Its schema.
+
+    Raises:
+        ProtocolError: If its ``Address`` does not fit its type, or its fields
+            do not fit the structure ``resumed`` and its ``cipher_suite_options``
+            select.
+
+    """
+    common = {
+        'entity_id': item.entity_id, 'address': _make_tlmsp_address(proto, ext_type, item.address),
+        'inserted': item.inserted, 'transparency': item.transparency, 'ticket_length': len(item.ticket),
+        'ticket': item.ticket,
+    }  # type: dict[str, Any]
+    if resumed:
+        if item.contexts is not None or item.cipher_suite_options is not None or item.alt_cs is not None:
+            raise ProtocolError(f'{proto.alias}: [Extension {ext_type}] a MiddleboxInfo of a resumption takes no '
+                                'contexts, cipher_suite_options or alt_cs')
+        return Schema_TLMSPResumedMiddleboxInfo(**common)
+    if item.contexts is None or item.cipher_suite_options is None:
+        raise ProtocolError(f'{proto.alias}: [Extension {ext_type}] a MiddleboxInfo takes contexts and '
+                            'cipher_suite_options')
+    alternative = _tlmsp_flag(proto, ext_type, int(item.cipher_suite_options), 'cipher_suite_options')
+    if alternative != (item.alt_cs is not None):
+        raise ProtocolError(f'{proto.alias}: [Extension {ext_type}] cipher_suite_options '
+                            f'{int(item.cipher_suite_options)} takes {"an" if alternative else "no"} alt_cs')
+    contexts = [Schema_TLMSPContextAccess(context_id=context.context_id, authorization=context.authorization)
+                for context in item.contexts]
+    common.update(n_contexts=len(contexts), contexts=contexts, cipher_suite_options=int(item.cipher_suite_options))
+    if item.alt_cs is not None:
+        common['alt_cs'] = Schema_TLMSPMboxAlternativeCipherSuite(
+            method_id=item.alt_cs.method_id, credential_hint_length=len(item.alt_cs.credential_hint),
+            credential_hint=item.alt_cs.credential_hint, use_certificate=item.alt_cs.use_certificate)
+    return Schema_TLMSPMiddleboxInfo(**common)
+
+
+def _read_tlmsp_middlebox_list(proto: 'SSL', ext_type: 'Enum_ExtensionType', octets: 'bytes', *,
+                               resumed: 'bool') -> 'tuple[Data_TLMSPMiddleboxInfo, ...]':
+    """Read the octets of a TLMSP ``MiddleboxList`` (ETSI TS 103 523-2 V1.2.1 clause 4.3.5).
+
+    Args:
+        proto: Protocol reading the extension, whose alias the error message names.
+        ext_type: Extension type.
+        octets: The list's octets.
+        resumed: Whether the extension's ``is_client_resumption_req`` is true,
+            which selects the structure of each item.
+
+    Returns:
+        The decoded middleboxes.
+
+    Raises:
+        ProtocolError: If the items do not tile the octets, or an item does
+            not fit its structure.
+
+    """
+    flag = _TLMSP_TRUE if resumed else _TLMSP_FALSE
+    try:
+        with CaughtByCaller(FieldValueError):
+            schema = cast('Schema_TLMSPMiddleboxList', Schema_TLMSPMiddleboxList.unpack(  # type: ignore[call-arg,misc]
+                octets, len(octets), {'is_client_resumption_req': flag, '__data_end__': True}))
+    except FieldValueError as error:
+        raise ProtocolError(f'{proto.alias}: invalid format: [Extension {ext_type}] {error}') from error
+    if not _read_whole(schema, len(octets)):
+        raise ProtocolError(f'{proto.alias}: invalid format: [Extension {ext_type}] ml_d does not match '
+                            'its structure')
+    items = schema.resumed_middleboxes if resumed else schema.middleboxes
+    return tuple(_read_tlmsp_middlebox(proto, ext_type, item) for item in items)
+
+
+def _make_tlmsp(proto: 'SSL', ext_type: 'Enum_ExtensionType',
+                data: 'Data_TLMSPClient | Data_TLMSPServer') -> 'Schema_TLMSPClient | Schema_TLMSPServer':
+    """Make a ``TLMSP`` (ETSI TS 103 523-2 V1.2.1 clause 4.3.5), a client's or a server's as ``data`` is.
+
+    Args:
+        proto: Protocol making the extension, whose alias the error message names.
+        ext_type: Extension type.
+        data: The decoded extension.
+
+    Returns:
+        Its schema.
+
+    Raises:
+        ProtocolError: If a field does not fit the structure its ``select``
+            values name, as a value the specification does not define for
+            one, an ID of other than 4 octets, or a field present where the
+            structure has none.
+
+    """
+    resumed = _tlmsp_flag(proto, ext_type, int(data.is_client_resumption_req), 'is_client_resumption_req')
+    suites = [int(suite) for suite in data.tlmsp_cipher_suites]
+    fields = {
+        'tlmsp_version': data.tlmsp_version, 'tlmsp_cipher_suites_length': 2 * len(suites),
+        'tlmsp_cipher_suites': suites, 'server_anon': data.server_anon,
+        'hbh_id': _tlmsp_id(proto, ext_type, data.hbh_id, 'hbh_id'),
+        'client_address': _make_tlmsp_address(proto, ext_type, data.client_address),
+        'server_address': _make_tlmsp_address(proto, ext_type, data.server_address),
+        'is_client_resumption_req': int(data.is_client_resumption_req),
+    }  # type: dict[str, Any]
+    if resumed:
+        if data.resumption_hs_id is None or data.context_list is not None:
+            raise ProtocolError(f'{proto.alias}: [Extension {ext_type}] a resumption takes a resumption_hs_id '
+                                'and no context_list')
+        fields['resumption_hs_id'] = _tlmsp_id(proto, ext_type, data.resumption_hs_id, 'resumption_hs_id')
+    else:
+        if data.resumption_hs_id is not None or data.context_list is None:
+            raise ProtocolError(f'{proto.alias}: [Extension {ext_type}] a TLMSP that resumes no session takes '
+                                'a context_list and no resumption_hs_id')
+        contexts = [Schema_TLMSPContextDescription(context_id=item.context_id, audit=item.audit,
+                                                   purpose_length=len(item.purpose), purpose=item.purpose)
+                    for item in data.context_list]
+        fields.update(context_list_length=_items_length(proto, contexts), context_list=contexts)
+    middleboxes = [_make_tlmsp_middlebox(proto, ext_type, item, resumed=resumed) for item in data.ml_i]
+    fields.update({'ml_i_length': _items_length(proto, middleboxes),
+                   'resumed_ml_i' if resumed else 'ml_i': middleboxes})
+    if isinstance(data, Data_TLMSPServer):
+        algorithms = [int(algorithm) for algorithm in data.supported_sig_algs]
+        return Schema_TLMSPServer(hs_id=_tlmsp_id(proto, ext_type, data.hs_id, 'hs_id'),
+                                  supported_sig_algs_length=2 * len(algorithms), supported_sig_algs=algorithms,
+                                  **fields)
+    fields.update(previous_entity_id=data.previous_entity_id, discovery_ack=int(data.discovery_ack))
+    if _tlmsp_flag(proto, ext_type, int(data.discovery_ack), 'discovery_ack'):
+        if data.hs_id is None or data.pre_discovery is None or data.ml_d is None:
+            raise ProtocolError(f'{proto.alias}: [Extension {ext_type}] a discovery_ack of true takes an hs_id, '
+                                'a pre_discovery and an ml_d')
+        discovered = [_make_tlmsp_middlebox(proto, ext_type, item, resumed=resumed) for item in data.ml_d]
+        _items_length(proto, discovered)
+        octets = b''.join(bytes(item) for item in discovered)
+        fields.update(hs_id=_tlmsp_id(proto, ext_type, data.hs_id, 'hs_id'),
+                      pre_discovery_length=len(data.pre_discovery), pre_discovery=data.pre_discovery,
+                      ml_d_length=len(octets), ml_d=octets)
+    elif data.hs_id is not None or data.pre_discovery is not None or data.ml_d is not None:
+        raise ProtocolError(f'{proto.alias}: [Extension {ext_type}] a discovery_ack of false takes no hs_id, '
+                            'pre_discovery or ml_d')
+    return Schema_TLMSPClient(**fields)
+
+
 def _hello_type(random: 'bytes') -> 'Enum_HandshakeType':
     """The message a ``ServerHello`` with ``random`` is: a ``HelloRetryRequest``
     for :data:`~pcapkit.protocols.application.ssl.const._HRR_RANDOM`, a
@@ -808,30 +1376,130 @@ def _tls_handshake_tiles(fragment: 'bytes') -> 'bool':
     return pos == total
 
 
-#: The extension type each ``extension_data`` data model :func:`_extension_rules`
+def _tlmsp_rules(data: 'Data_TLMSPClient | Data_TLMSPServer') -> 'Iterator[str]':
+    """The vector bounds and value rules a decoded ``TLMSP`` breaks (ETSI TS 103 523-2 V1.2.1 clause 4.3.5).
+
+    Args:
+        data: The decoded extension.
+
+    Yields:
+        What is wrong, once per rule, however many of its fields break it.
+
+    """
+    found = []  # type: list[str]
+    if not data.tlmsp_cipher_suites:
+        found.append('invalid tlmsp_cipher_suites: empty')
+    elif isinstance(data, Data_TLMSPServer) and len(data.tlmsp_cipher_suites) > 1:
+        found.append('invalid tlmsp_cipher_suites: more than one from a server')
+    if isinstance(data, Data_TLMSPClient) and data.pre_discovery == b'':
+        found.append('invalid pre_discovery: empty')
+    middleboxes = data.ml_i + (data.ml_d or () if isinstance(data, Data_TLMSPClient) else ())
+    for address in (data.client_address, data.server_address, *(item.address for item in middleboxes)):
+        if address.type == _TLMSP_URI and len(address.primary) < _TLMSP_URI_MIN:
+            found.append(f'invalid primary: uri shorter than {_TLMSP_URI_MIN} octets')
+        elif address.type == _TLMSP_FQDN and len(address.primary) not in _TLMSP_FQDN_LENGTHS:
+            found.append(f'invalid primary: fqdn of other than {_TLMSP_FQDN_LENGTHS.start} to '
+                         f'{_TLMSP_FQDN_LENGTHS.stop - 1} octets')
+    if data.context_list is not None:
+        identities = sorted(item.context_id for item in data.context_list)
+        if not identities:
+            found.append('invalid ContextList: empty')
+        elif not identities[0]:
+            found.append('invalid ContextList: an entry for context 0')
+        elif identities != list(range(1, len(identities) + 1)):
+            found.append('invalid ContextList: context_id values not 1 to the number of contexts')
+    enums = [('server_anon', data.server_anon)]  # type: list[tuple[str, int]]
+    enums.extend(('audit', item.audit) for item in data.context_list or ())
+    for item in middleboxes:
+        if item.entity_id in _TLMSP_RESERVED_ENTITY_IDS:
+            found.append(f'invalid entity_id: {item.entity_id:#04x}, reserved')
+        if any(not access.context_id and access.authorization == _TLMSP_DELETE for access in item.contexts or ()):
+            found.append('invalid ContextAccess: delete for context 0')
+        enums.extend((('inserted', item.inserted), ('transparency', item.transparency)))
+        enums.extend(('authorization', access.authorization) for access in item.contexts or ())
+        if item.alt_cs is not None:
+            enums.extend((('method_id', item.alt_cs.method_id), ('use_certificate', item.alt_cs.use_certificate)))
+    found.extend(f'invalid {name}: an undefined value' for name, value in enums if value not in _TLMSP_ENUMS[name])
+    yield from dict.fromkeys(found)
+
+
+def _client_name(name: 'bytes') -> 'bool':
+    """Whether ``name`` is a ``dane_clientid``'s ``ClientName``: a domain name of at most 253 octets,
+    without the trailing dot, whose labels are ASCII letters, digits, hyphens and underscores
+    (draft-ietf-dance-client-auth-18 section 7).
+
+    Args:
+        name: The name.
+
+    Returns:
+        Whether it is.
+
+    """
+    return len(name) <= _CLIENT_NAME_MAX and all(
+        0 < len(label) <= _CLIENT_NAME_LABEL_MAX and not label.strip(_CLIENT_NAME_OCTETS) for label in name.split(b'.'))
+
+
+#: The extension types each ``extension_data`` data model :func:`_extension_rules`
 #: checks is the shipped decoding of.
 _RULED_TYPES = {
-    Data_ServerNameList: Enum_ExtensionType.server_name,
-    Data_CertificateStatusRequest: Enum_ExtensionType.status_request,
-    Data_CertificateStatus: Enum_ExtensionType.status_request,
-    Data_NamedGroupList: Enum_ExtensionType.supported_groups,
-    Data_ECPointFormatList: Enum_ExtensionType.ec_point_formats,
-    Data_SignatureSchemeList: Enum_ExtensionType.signature_algorithms,
-    Data_ProtocolNameList: Enum_ExtensionType.application_layer_protocol_negotiation,
-    Data_CertificateStatusRequestListV2: Enum_ExtensionType.status_request_v2,
-    Data_SignedCertificateTimestampList: Enum_ExtensionType.signed_certificate_timestamp,
-    Data_Padding: Enum_ExtensionType.padding,
-    Data_CertificateCompressionAlgorithms: Enum_ExtensionType.compress_certificate,
-    Data_RecordSizeLimit: Enum_ExtensionType.record_size_limit,
-    Data_OfferedPsks: Enum_ExtensionType.pre_shared_key,
-    Data_SupportedVersionsClientHello: Enum_ExtensionType.supported_versions,
-    Data_Cookie: Enum_ExtensionType.cookie,
-    Data_PskKeyExchangeModes: Enum_ExtensionType.psk_key_exchange_modes,
-    Data_KeyShareClientHello: Enum_ExtensionType.key_share,
-    Data_KeyShareServerHello: Enum_ExtensionType.key_share,
-    Data_ECHClientHelloOuter: Enum_ExtensionType.encrypted_client_hello,
-    Data_ECHEncryptedExtensions: Enum_ExtensionType.encrypted_client_hello,
-}  # type: dict[Type[Any], Enum_ExtensionType | int]
+    Data_ServerNameList: frozenset({Enum_ExtensionType.server_name}),
+    Data_MaxFragmentLength: frozenset({Enum_ExtensionType.max_fragment_length}),
+    Data_TrustedAuthorities: frozenset({Enum_ExtensionType.trusted_ca_keys}),
+    Data_CertificateStatusRequest: frozenset({Enum_ExtensionType.status_request}),
+    Data_CertificateStatus: frozenset({Enum_ExtensionType.status_request}),
+    Data_UserMappingTypeList: frozenset({Enum_ExtensionType.user_mapping}),
+    Data_AuthzDataFormats: frozenset({Enum_ExtensionType.client_authz, Enum_ExtensionType.server_authz}),
+    Data_CertificateTypeList: frozenset({Enum_ExtensionType.cert_type}),
+    Data_NamedGroupList: frozenset({Enum_ExtensionType.supported_groups}),
+    Data_ECPointFormatList: frozenset({Enum_ExtensionType.ec_point_formats}),
+    Data_SRPIdentity: frozenset({Enum_ExtensionType.srp}),
+    Data_SignatureSchemeList: frozenset({Enum_ExtensionType.signature_algorithms,
+                                         Enum_ExtensionType.delegated_credential,
+                                         Enum_ExtensionType.signature_algorithms_cert}),
+    Data_UseSRTPData: frozenset({Enum_ExtensionType.use_srtp}),
+    Data_HeartbeatMode: frozenset({Enum_ExtensionType.heartbeat}),
+    Data_ProtocolNameList: frozenset({Enum_ExtensionType.application_layer_protocol_negotiation}),
+    Data_CertificateStatusRequestListV2: frozenset({Enum_ExtensionType.status_request_v2}),
+    Data_SignedCertificateTimestampList: frozenset({Enum_ExtensionType.signed_certificate_timestamp}),
+    Data_ClientCertificateTypeList: frozenset({Enum_ExtensionType.client_certificate_type}),
+    Data_ServerCertificateTypeList: frozenset({Enum_ExtensionType.server_certificate_type}),
+    Data_Padding: frozenset({Enum_ExtensionType.padding}),
+    Data_TokenBindingParameters: frozenset({Enum_ExtensionType.token_binding}),
+    Data_CachedInformationClient: frozenset({Enum_ExtensionType.cached_info}),
+    Data_CachedInformationServer: frozenset({Enum_ExtensionType.cached_info}),
+    Data_CertificateCompressionAlgorithms: frozenset({Enum_ExtensionType.compress_certificate}),
+    Data_RecordSizeLimit: frozenset({Enum_ExtensionType.record_size_limit}),
+    Data_PwdName: frozenset({Enum_ExtensionType.pwd_protect, Enum_ExtensionType.pwd_clear}),
+    Data_PinningTicketClient: frozenset({Enum_ExtensionType.ticket_pinning}),
+    Data_PinningTicketServer: frozenset({Enum_ExtensionType.ticket_pinning}),
+    Data_DelegatedCredential: frozenset({Enum_ExtensionType.delegated_credential}),
+    Data_TLMSPClient: frozenset({Enum_ExtensionType.TLMSP}),
+    Data_TLMSPServer: frozenset({Enum_ExtensionType.TLMSP}),
+    Data_TLMSPDelegateToken: frozenset({Enum_ExtensionType.TLMSP_delegate}),
+    Data_SupportedEKTCiphers: frozenset({Enum_ExtensionType.supported_ekt_ciphers}),
+    Data_OfferedPsks: frozenset({Enum_ExtensionType.pre_shared_key}),
+    Data_SupportedVersionsClientHello: frozenset({Enum_ExtensionType.supported_versions}),
+    Data_Cookie: frozenset({Enum_ExtensionType.cookie}),
+    Data_PskKeyExchangeModes: frozenset({Enum_ExtensionType.psk_key_exchange_modes}),
+    Data_CertificateAuthorities: frozenset({Enum_ExtensionType.certificate_authorities}),
+    Data_OIDFilterExtension: frozenset({Enum_ExtensionType.oid_filters}),
+    Data_KeyShareClientHello: frozenset({Enum_ExtensionType.key_share}),
+    Data_KeyShareServerHello: frozenset({Enum_ExtensionType.key_share}),
+    Data_TransItemList: frozenset({Enum_ExtensionType.transparency_info}),
+    Data_ExternalIdentityHash: frozenset({Enum_ExtensionType.external_id_hash}),
+    Data_ExternalSessionId: frozenset({Enum_ExtensionType.external_session_id}),
+    Data_DnssecChainServer: frozenset({Enum_ExtensionType.dnssec_chain}),
+    Data_SupportedSeqNumEncAlgs: frozenset({Enum_ExtensionType.sequence_number_encryption_algorithms}),
+    Data_FlagExtensions: frozenset({Enum_ExtensionType.tls_flags}),
+    Data_ClientName: frozenset({Enum_ExtensionType.dane_clientid}),
+    Data_RequestedTrustAnchorList: frozenset({
+        Enum_ExtensionType.trust_anchors_TEMPORARY_registered_2026_11_18_expires_2027_11_18}),
+    Data_AvailableTrustAnchorList: frozenset({
+        Enum_ExtensionType.trust_anchors_TEMPORARY_registered_2026_11_18_expires_2027_11_18}),
+    Data_OuterExtensions: frozenset({Enum_ExtensionType.ech_outer_extensions}),
+    Data_ECHClientHelloOuter: frozenset({Enum_ExtensionType.encrypted_client_hello}),
+    Data_ECHEncryptedExtensions: frozenset({Enum_ExtensionType.encrypted_client_hello}),
+}  # type: dict[Type[Any], frozenset[Enum_ExtensionType | int]]
 
 #: The ``extension_data`` vectors whose RFC bound only an empty one breaks, as
 #: ``(data model, field, flagged_by)``: :rfc:`9846#section-4.3.7`,
@@ -849,8 +1517,8 @@ _NONEMPTY = (
 )  # type: tuple[tuple[Type[Any], str, tuple[str, ...]], ...]
 
 
-def _extension_rules(ext_type: 'Enum_ExtensionType', data: 'Any', *,
-                     ends_hello: 'bool' = False) -> 'Iterator[tuple[str, tuple[str, ...], tuple[str, ...]]]':
+def _extension_rules(ext_type: 'Enum_ExtensionType', data: 'Any', *, ends_hello: 'bool' = False,
+                     msg_type: 'Optional[Enum_HandshakeType]' = None) -> 'Iterator[tuple[str, tuple[str, ...], tuple[str, ...]]]':  # pylint: disable=line-too-long
     """The vector bounds and value rules a decoded ``extension_data`` breaks.
 
     Each is a bound its RFC gives a vector, or a value rule, that the decoder
@@ -862,6 +1530,9 @@ def _extension_rules(ext_type: 'Enum_ExtensionType', data: 'Any', *,
             of ``ext_type``, as :data:`_RULED_TYPES` has it, breaks none.
         ends_hello: Whether the extension ends a ``ClientHello``, past which
             Wireshark's JA4 fingerprint reads an empty first ``ProtocolName``.
+        msg_type: Handshake message carrying the extension, for the rules of a
+            server's ``use_srtp`` and ``token_binding``, which select one value;
+            :data:`None` is a ``ClientHello``.
 
     Yields:
         What is wrong, once per offending field; the engines of
@@ -870,8 +1541,9 @@ def _extension_rules(ext_type: 'Enum_ExtensionType', data: 'Any', *,
         vector through ``ssl_add_vector`` with the RFC's bound (:issue:`3316`).
 
     """
-    if _RULED_TYPES.get(type(data)) != ext_type:
+    if ext_type not in _RULED_TYPES.get(type(data), ()):
         return
+    server = msg_type is not None and msg_type != Enum_HandshakeType.client_hello
     if isinstance(data, Data_ServerNameList):  # RFC 6066, section 3
         names = data.server_name_list
         if not names:
@@ -946,17 +1618,157 @@ def _extension_rules(ext_type: 'Enum_ExtensionType', data: 'Any', *,
             yield 'invalid cipher_suites: shorter than 4 octets', (), _WIRESHARK
         if any(not item.public_name for item in contents):
             yield 'invalid public_name: empty', (), ()
+    elif isinstance(data, Data_MaxFragmentLength):  # RFC 6066, section 4
+        if data.max_fragment_length not in _MAX_FRAGMENT_LENGTHS:
+            yield f'invalid MaxFragmentLength: {data.max_fragment_length}', (), ()
+    elif isinstance(data, Data_TrustedAuthorities):  # RFC 6066, section 6
+        dns = [item.identifier for item in data.trusted_authorities_list if item.identifier_type == _X509_NAME]
+        if any(not name for name in dns):
+            yield 'invalid DistinguishedName: empty', (), _WIRESHARK
+    elif isinstance(data, Data_UserMappingTypeList):  # RFC 4681, section 2
+        if not data.user_mapping_types:
+            yield 'invalid user_mapping_types: empty', (), ()
+    elif isinstance(data, Data_AuthzDataFormats):  # RFC 5878, section 2.3
+        if not data.authz_format_list:
+            yield 'invalid authz_format_list: empty', (), ()
+    elif isinstance(data, Data_CertificateTypeList):  # RFC 6091, section 3.1
+        if not data.certificate_types:
+            yield 'invalid certificate_types: empty', (), ()
+    elif isinstance(data, Data_ClientCertificateTypeList):  # RFC 7250, section 3
+        if not data.client_certificate_types:
+            yield 'invalid client_certificate_types: empty', (), ()
+    elif isinstance(data, Data_ServerCertificateTypeList):  # RFC 7250, section 3
+        if not data.server_certificate_types:
+            yield 'invalid server_certificate_types: empty', (), ()
+    elif isinstance(data, Data_SRPIdentity):  # RFC 5054, section 2.8.1
+        if not data.identity:
+            yield 'invalid srp_I: empty', (), _WIRESHARK
+    elif isinstance(data, Data_UseSRTPData):  # RFC 5764, section 4.1.1
+        # NOTE: dtls_dissect_hnd_hello_ext_use_srtp flags a server's list of other than one profile.
+        if not data.protection_profiles:
+            yield 'invalid SRTPProtectionProfiles: empty', (), _WIRESHARK if server else ()
+        elif server and len(data.protection_profiles) > 1:
+            yield 'invalid SRTPProtectionProfiles: more than one from a server', (), _WIRESHARK
+    elif isinstance(data, Data_HeartbeatMode):  # RFC 6520, section 2
+        if data.mode not in _HEARTBEAT_MODES:
+            yield f'invalid HeartbeatMode: {data.mode}', (), ()
+    elif isinstance(data, Data_TokenBindingParameters):  # RFC 8472, sections 2 and 3
+        if not data.key_parameters_list:
+            yield 'invalid key_parameters_list: empty', (), _WIRESHARK
+        elif server and len(data.key_parameters_list) > 1:
+            yield 'invalid key_parameters_list: more than one from a server', (), ()
+    elif isinstance(data, (Data_CachedInformationClient, Data_CachedInformationServer)):  # RFC 7924, section 3
+        if not data.cached_info:
+            yield 'invalid cached_info: empty', (), ()
+        if isinstance(data, Data_CachedInformationClient):
+            if any(not item.hash_value for item in data.cached_info):
+                yield 'invalid hash_value: empty', (), ()
+            sizes = (len(item.hash_value) for item in data.cached_info
+                     if item.type in _CACHED_INFO_SHA256_TYPES and item.hash_value)
+            for size in dict.fromkeys(size for size in sizes if size != _CACHED_INFO_HASH_LENGTH):
+                yield f'invalid hash_value: {size} octets, not {_CACHED_INFO_HASH_LENGTH}', (), ()
+    elif isinstance(data, Data_PwdName):  # RFC 8492, section 4.4.3
+        if not data.pwd_name:
+            yield 'invalid pwd_name: empty', (), ()
+    elif isinstance(data, (Data_PinningTicketClient, Data_PinningTicketServer)):  # RFC 8672, section 3
+        if len(data.ticket) > 1:
+            yield 'invalid ticket: more than one', (), ()
+        if isinstance(data, Data_PinningTicketServer) and len(data.proof) > 1:
+            yield 'invalid proof: more than one', (), ()
+    elif isinstance(data, Data_DelegatedCredential):  # RFC 9345, section 4
+        if int(data.cred.dc_cert_verify_algorithm) in _RSAE_SCHEMES:
+            yield (f'invalid dc_cert_verify_algorithm: {int(data.cred.dc_cert_verify_algorithm):#06x}, '
+                   'an rsa_pss_rsae scheme'), (), ()
+        if not data.cred.asn1_subject_public_key_info:
+            yield 'invalid ASN1_subjectPublicKeyInfo: empty', (), _WIRESHARK
+        if not data.signature:
+            yield 'invalid signature: empty', (), _WIRESHARK
+    elif isinstance(data, Data_SupportedEKTCiphers):  # RFC 8870, section 5.2.1
+        if not data.supported_ciphers:
+            yield 'invalid supported_ciphers: empty', (), ()
+    elif isinstance(data, Data_CertificateAuthorities):  # RFC 9846, section 4.3.4
+        if sum(2 + len(name) for name in data.authorities) < _AUTHORITIES_MIN:
+            yield f'invalid authorities: shorter than {_AUTHORITIES_MIN} octets', (), ()
+        if any(not name for name in data.authorities):
+            yield 'invalid DistinguishedName: empty', (), _WIRESHARK
+    elif isinstance(data, Data_OIDFilterExtension):  # RFC 9846, section 4.3.5
+        oids = [item.certificate_extension_oid for item in data.filters]
+        if any(not oid for oid in oids):
+            yield 'invalid certificate_extension_oid: empty', (), _WIRESHARK
+        if len(set(oids)) < len(oids):
+            yield 'invalid filters: an OID more than once', (), ()
+    elif isinstance(data, Data_TransItemList):  # RFC 9162, sections 6.3 and 6.5
+        # NOTE: a server may send an empty trans_item_list, so only an empty item breaks a bound.
+        if any(not item for item in data.trans_item_list):
+            yield 'invalid SerializedTransItem: empty', (), ()
+    elif isinstance(data, Data_ExternalIdentityHash):  # RFC 8844, section 3.2
+        if len(data.binding_hash) not in _BINDING_HASH_LENGTHS:
+            yield f'invalid binding_hash: {len(data.binding_hash)} octets, not 0 or 32', (), ()
+    elif isinstance(data, Data_ExternalSessionId):  # RFC 8844, section 4.3
+        if len(data.session_id) < _EXTERNAL_SESSION_ID_MIN:
+            yield f'invalid session_id: shorter than {_EXTERNAL_SESSION_ID_MIN} octets', (), ()
+    elif isinstance(data, Data_DnssecChainServer):  # RFC 9102, section 2.3
+        if not data.authentication_chain:
+            yield 'invalid AuthenticationChain: empty', (), ()
+    elif isinstance(data, Data_OuterExtensions):  # RFC 9849, section 5.1
+        codes = [int(item) for item in data.outer_extensions]
+        if not codes:
+            yield 'invalid OuterExtensions: empty', (), _WIRESHARK
+        if len(set(codes)) < len(codes):
+            yield 'invalid OuterExtensions: an extension more than once', (), ()
+        if Enum_ExtensionType.encrypted_client_hello in codes:
+            yield 'invalid OuterExtensions: encrypted_client_hello', (), ()
+    elif isinstance(data, (Data_TLMSPClient, Data_TLMSPServer)):  # ETSI TS 103 523-2 V1.2.1, clause 4.3.5
+        for message in _tlmsp_rules(data):
+            yield message, (), ()
+    elif isinstance(data, Data_TLMSPDelegateToken):  # ETSI TS 103 523-2 V1.2.1, clause C.2.3.2
+        if len(data.token_value) != _DELEGATE_TOKEN_LENGTH:
+            yield f'invalid token_value: {len(data.token_value)} octets, not {_DELEGATE_TOKEN_LENGTH}', (), ()
+    elif isinstance(data, Data_SupportedSeqNumEncAlgs):
+        # draft-pismenny-tls-dtls-plaintext-sequence-number-02, section 3
+        if not data.supported_algs:
+            yield 'invalid supported_algs: empty', (), ()
+    elif isinstance(data, Data_FlagExtensions):  # draft-ietf-tls-tlsflags-18, sections 2 and 3
+        if not data.flags:
+            yield 'invalid flags: empty', (), ()
+        elif not data.flags.strip(b'\x00'):
+            yield 'invalid flags: all zeros', (), ()
+        elif not data.flags[-1]:
+            yield 'invalid flags: trailing zero octet', (), ()
+    elif isinstance(data, Data_ClientName):  # draft-ietf-dance-client-auth-18, section 7
+        if msg_type == Enum_HandshakeType.certificate_request and data.client_name:
+            yield 'invalid ClientName: not empty in a CertificateRequest', (), ()
+        elif msg_type == Enum_HandshakeType.certificate and not data.client_name:
+            yield 'invalid ClientName: empty in a Certificate', (), ()
+        if data.client_name and not _client_name(data.client_name):
+            yield 'invalid ClientName: not a name of letter, digit, hyphen and underscore labels', (), ()
+    elif isinstance(data, (Data_RequestedTrustAnchorList, Data_AvailableTrustAnchorList)):
+        # draft-ietf-tls-trust-anchor-ids-08, sections 4 and 5.1
+        if isinstance(data, Data_AvailableTrustAnchorList) and not data.trust_anchors:
+            yield 'invalid AvailableTrustAnchorList: empty', (), ()
+        if any(not item for item in data.trust_anchors):
+            yield 'invalid TrustAnchorID: empty', (), ()
+        if any(len(item) > _TRUST_ANCHOR_ID_MAX for item in data.trust_anchors):
+            yield f'invalid TrustAnchorID: longer than {_TRUST_ANCHOR_ID_MAX} octets', (), ()
     else:
         for (klass, field, flagged_by) in _NONEMPTY:
             if isinstance(data, klass) and not getattr(data, field):
                 yield f'invalid {field}: empty', (), flagged_by
 
 
-#: The ``extension_data`` structures of a list of two-octet items, which an odd
-#: number of octets holds no whole number of: ``SupportedVersions`` of a
-#: ``ClientHello`` (:rfc:`9846#section-4.3.1`), ``NamedGroupList``
-#: (:rfc:`9846#section-4.3.7`) and ``SignatureSchemeList`` (:rfc:`9846#section-4.3.3`).
-_PAIRED = frozenset({Schema_SupportedVersionsClientHello, Schema_NamedGroupList, Schema_SignatureSchemeList})
+#: The ``extension_data`` structures holding a list of two-octet items, which an
+#: odd number of octets holds no whole number of, by the list's name:
+#: ``SupportedVersions`` of a ``ClientHello`` (:rfc:`9846#section-4.3.1`),
+#: ``NamedGroupList`` (:rfc:`9846#section-4.3.7`), ``SignatureSchemeList``
+#: (:rfc:`9846#section-4.3.3`), ``UseSRTPData`` (:rfc:`5764#section-4.1.1`) and
+#: ``OuterExtensions`` (:rfc:`9849#section-5.1`).
+_PAIRED = {
+    Schema_SupportedVersionsClientHello: 'versions',
+    Schema_NamedGroupList: 'named_group_list',
+    Schema_SignatureSchemeList: 'supported_signature_algorithms',
+    Schema_UseSRTPData: 'protection_profiles',
+    Schema_OuterExtensions: 'outer_extensions',
+}  # type: dict[Type[Schema], str]
 
 
 def _leading_field(layout: 'Type[Schema]') -> 'Optional[tuple[str, int, Optional[str]]]':
@@ -1108,7 +1920,7 @@ def _short_rules(ext_type: 'Enum_ExtensionType', msg_type: 'Enum_HandshakeType',
 
     """
     structures = getattr(Schema_Extension.registry.get(ext_type), '__structure__', None)
-    layout = None if structures is None else structures.layout(msg_type, dtls=dtls)
+    layout = None if structures is None else structures.layout(msg_type, dtls=dtls, length=len(data))
     lead = None if layout is None else _leading_field(layout)
     if layout is None or lead is None:
         return
@@ -1146,8 +1958,10 @@ def _short_rules(ext_type: 'Enum_ExtensionType', msg_type: 'Enum_HandshakeType',
             return
         length = int.from_bytes(data[offset:offset + width], 'big')
         left = len(data) - offset - width
-        # NOTE: Scapy reads as many of the length's octets as the body holds, failing on half an item (#3490).
-        scapy = ('scapy',) if layout in _PAIRED and min(length, left) % 2 else ()
+        odd = _PAIRED.get(layout) == vector and min(length, left) % 2
+        # NOTE: Scapy's class reads as many of the length's octets as the body holds, failing on half an
+        # item (#3490); a type it has no class for it keeps raw.
+        scapy = ('scapy',) if odd and structures is not None and structures.scapy.get(int(msg_type)) is not None else ()
         if length > left:
             unit = 'octet' if left == 1 else 'octets'
             yield f'invalid {vector}: length {length} runs past the {left} {unit} left', scapy + wireshark, _WIRESHARK
@@ -1156,7 +1970,7 @@ def _short_rules(ext_type: 'Enum_ExtensionType', msg_type: 'Enum_HandshakeType',
             unit = 'octet' if left - length == 1 else 'octets'
             yield f'invalid extension_data: {left - length} {unit} after {vector}', scapy, _WIRESHARK
             return
-        if scapy:
+        if odd:
             yield f'invalid {vector}: an odd number of octets', scapy, _WIRESHARK
             return
         pos = offset + width + length
@@ -1517,10 +2331,14 @@ class SSL(Application[_PT, _ST], Generic[_PT, _ST]):  # pylint: disable=abstract
     - Datagram TLS, DTLS 1.0 through DTLS 1.3
       (:class:`~pcapkit.protocols.application.dtls.protocol.DTLS`) [:rfc:`4347`, :rfc:`6347`, :rfc:`9147`]
 
-    These extensions decode, each only in the handshake messages its RFC
-    defines it in, and ``connection_id`` only in a DTLS record
-    (:rfc:`9146#section-10.2`), unless :data:`~pcapkit.utilities.config.MIMIC`
-    is ``'wireshark'`` or ``'scapy'`` (below):
+    These extensions decode, each only in the handshake messages its
+    specification defines it in, ``connection_id`` and
+    ``sequence_number_encryption_algorithms`` only in a DTLS record
+    (:rfc:`9146#section-10.2`, draft-pismenny-tls-dtls-plaintext-sequence-number-02
+    section 5), and ``TLMSP``, ``TLMSP_proxying`` and ``TLMSP_delegate`` only
+    in a TLS one (ETSI TS 103 523-2 V1.2.1 clause 1), unless
+    :data:`~pcapkit.utilities.config.MIMIC` is ``'wireshark'`` or ``'scapy'``
+    (below):
 
     .. list-table::
        :header-rows: 1
@@ -1531,18 +2349,51 @@ class SSL(Application[_PT, _ST], Generic[_PT, _ST]):  # pylint: disable=abstract
        * - :attr:`~pcapkit.const.tls.extension_type.ExtensionType.server_name`
          - :meth:`~pcapkit.protocols.application.ssl.protocol.SSL._read_ext_server_name`
          - :meth:`~pcapkit.protocols.application.ssl.protocol.SSL._make_ext_server_name`
+       * - :attr:`~pcapkit.const.tls.extension_type.ExtensionType.max_fragment_length`
+         - :meth:`~pcapkit.protocols.application.ssl.protocol.SSL._read_ext_max_fragment_length`
+         - :meth:`~pcapkit.protocols.application.ssl.protocol.SSL._make_ext_max_fragment_length`
+       * - :attr:`~pcapkit.const.tls.extension_type.ExtensionType.client_certificate_url`
+         - :meth:`~pcapkit.protocols.application.ssl.protocol.SSL._read_ext_client_certificate_url`
+         - :meth:`~pcapkit.protocols.application.ssl.protocol.SSL._make_ext_client_certificate_url`
+       * - :attr:`~pcapkit.const.tls.extension_type.ExtensionType.trusted_ca_keys`
+         - :meth:`~pcapkit.protocols.application.ssl.protocol.SSL._read_ext_trusted_ca_keys`
+         - :meth:`~pcapkit.protocols.application.ssl.protocol.SSL._make_ext_trusted_ca_keys`
+       * - :attr:`~pcapkit.const.tls.extension_type.ExtensionType.truncated_hmac`
+         - :meth:`~pcapkit.protocols.application.ssl.protocol.SSL._read_ext_truncated_hmac`
+         - :meth:`~pcapkit.protocols.application.ssl.protocol.SSL._make_ext_truncated_hmac`
        * - :attr:`~pcapkit.const.tls.extension_type.ExtensionType.status_request`
          - :meth:`~pcapkit.protocols.application.ssl.protocol.SSL._read_ext_status_request`
          - :meth:`~pcapkit.protocols.application.ssl.protocol.SSL._make_ext_status_request`
+       * - :attr:`~pcapkit.const.tls.extension_type.ExtensionType.user_mapping`
+         - :meth:`~pcapkit.protocols.application.ssl.protocol.SSL._read_ext_user_mapping`
+         - :meth:`~pcapkit.protocols.application.ssl.protocol.SSL._make_ext_user_mapping`
+       * - :attr:`~pcapkit.const.tls.extension_type.ExtensionType.client_authz`
+         - :meth:`~pcapkit.protocols.application.ssl.protocol.SSL._read_ext_client_authz`
+         - :meth:`~pcapkit.protocols.application.ssl.protocol.SSL._make_ext_client_authz`
+       * - :attr:`~pcapkit.const.tls.extension_type.ExtensionType.server_authz`
+         - :meth:`~pcapkit.protocols.application.ssl.protocol.SSL._read_ext_server_authz`
+         - :meth:`~pcapkit.protocols.application.ssl.protocol.SSL._make_ext_server_authz`
+       * - :attr:`~pcapkit.const.tls.extension_type.ExtensionType.cert_type`
+         - :meth:`~pcapkit.protocols.application.ssl.protocol.SSL._read_ext_cert_type`
+         - :meth:`~pcapkit.protocols.application.ssl.protocol.SSL._make_ext_cert_type`
        * - :attr:`~pcapkit.const.tls.extension_type.ExtensionType.supported_groups`
          - :meth:`~pcapkit.protocols.application.ssl.protocol.SSL._read_ext_supported_groups`
          - :meth:`~pcapkit.protocols.application.ssl.protocol.SSL._make_ext_supported_groups`
        * - :attr:`~pcapkit.const.tls.extension_type.ExtensionType.ec_point_formats`
          - :meth:`~pcapkit.protocols.application.ssl.protocol.SSL._read_ext_ec_point_formats`
          - :meth:`~pcapkit.protocols.application.ssl.protocol.SSL._make_ext_ec_point_formats`
+       * - :attr:`~pcapkit.const.tls.extension_type.ExtensionType.srp`
+         - :meth:`~pcapkit.protocols.application.ssl.protocol.SSL._read_ext_srp`
+         - :meth:`~pcapkit.protocols.application.ssl.protocol.SSL._make_ext_srp`
        * - :attr:`~pcapkit.const.tls.extension_type.ExtensionType.signature_algorithms`
          - :meth:`~pcapkit.protocols.application.ssl.protocol.SSL._read_ext_signature_algorithms`
          - :meth:`~pcapkit.protocols.application.ssl.protocol.SSL._make_ext_signature_algorithms`
+       * - :attr:`~pcapkit.const.tls.extension_type.ExtensionType.use_srtp`
+         - :meth:`~pcapkit.protocols.application.ssl.protocol.SSL._read_ext_use_srtp`
+         - :meth:`~pcapkit.protocols.application.ssl.protocol.SSL._make_ext_use_srtp`
+       * - :attr:`~pcapkit.const.tls.extension_type.ExtensionType.heartbeat`
+         - :meth:`~pcapkit.protocols.application.ssl.protocol.SSL._read_ext_heartbeat`
+         - :meth:`~pcapkit.protocols.application.ssl.protocol.SSL._make_ext_heartbeat`
        * - :attr:`~pcapkit.const.tls.extension_type.ExtensionType.application_layer_protocol_negotiation`
          - :meth:`~pcapkit.protocols.application.ssl.protocol.SSL._read_ext_alpn`
          - :meth:`~pcapkit.protocols.application.ssl.protocol.SSL._make_ext_alpn`
@@ -1552,21 +2403,69 @@ class SSL(Application[_PT, _ST], Generic[_PT, _ST]):  # pylint: disable=abstract
        * - :attr:`~pcapkit.const.tls.extension_type.ExtensionType.signed_certificate_timestamp`
          - :meth:`~pcapkit.protocols.application.ssl.protocol.SSL._read_ext_signed_certificate_timestamp`
          - :meth:`~pcapkit.protocols.application.ssl.protocol.SSL._make_ext_signed_certificate_timestamp`
+       * - :attr:`~pcapkit.const.tls.extension_type.ExtensionType.client_certificate_type`
+         - :meth:`~pcapkit.protocols.application.ssl.protocol.SSL._read_ext_client_certificate_type`
+         - :meth:`~pcapkit.protocols.application.ssl.protocol.SSL._make_ext_client_certificate_type`
+       * - :attr:`~pcapkit.const.tls.extension_type.ExtensionType.server_certificate_type`
+         - :meth:`~pcapkit.protocols.application.ssl.protocol.SSL._read_ext_server_certificate_type`
+         - :meth:`~pcapkit.protocols.application.ssl.protocol.SSL._make_ext_server_certificate_type`
        * - :attr:`~pcapkit.const.tls.extension_type.ExtensionType.padding`
          - :meth:`~pcapkit.protocols.application.ssl.protocol.SSL._read_ext_padding`
          - :meth:`~pcapkit.protocols.application.ssl.protocol.SSL._make_ext_padding`
+       * - :attr:`~pcapkit.const.tls.extension_type.ExtensionType.encrypt_then_mac`
+         - :meth:`~pcapkit.protocols.application.ssl.protocol.SSL._read_ext_encrypt_then_mac`
+         - :meth:`~pcapkit.protocols.application.ssl.protocol.SSL._make_ext_encrypt_then_mac`
        * - :attr:`~pcapkit.const.tls.extension_type.ExtensionType.extended_main_secret`
          - :meth:`~pcapkit.protocols.application.ssl.protocol.SSL._read_ext_extended_main_secret`
          - :meth:`~pcapkit.protocols.application.ssl.protocol.SSL._make_ext_extended_main_secret`
+       * - :attr:`~pcapkit.const.tls.extension_type.ExtensionType.token_binding`
+         - :meth:`~pcapkit.protocols.application.ssl.protocol.SSL._read_ext_token_binding`
+         - :meth:`~pcapkit.protocols.application.ssl.protocol.SSL._make_ext_token_binding`
+       * - :attr:`~pcapkit.const.tls.extension_type.ExtensionType.cached_info`
+         - :meth:`~pcapkit.protocols.application.ssl.protocol.SSL._read_ext_cached_info`
+         - :meth:`~pcapkit.protocols.application.ssl.protocol.SSL._make_ext_cached_info`
+       * - :attr:`~pcapkit.const.tls.extension_type.ExtensionType.tls_lts`
+         - :meth:`~pcapkit.protocols.application.ssl.protocol.SSL._read_ext_tls_lts`
+         - :meth:`~pcapkit.protocols.application.ssl.protocol.SSL._make_ext_tls_lts`
        * - :attr:`~pcapkit.const.tls.extension_type.ExtensionType.compress_certificate`
          - :meth:`~pcapkit.protocols.application.ssl.protocol.SSL._read_ext_compress_certificate`
          - :meth:`~pcapkit.protocols.application.ssl.protocol.SSL._make_ext_compress_certificate`
        * - :attr:`~pcapkit.const.tls.extension_type.ExtensionType.record_size_limit`
          - :meth:`~pcapkit.protocols.application.ssl.protocol.SSL._read_ext_record_size_limit`
          - :meth:`~pcapkit.protocols.application.ssl.protocol.SSL._make_ext_record_size_limit`
+       * - :attr:`~pcapkit.const.tls.extension_type.ExtensionType.pwd_protect`
+         - :meth:`~pcapkit.protocols.application.ssl.protocol.SSL._read_ext_pwd_protect`
+         - :meth:`~pcapkit.protocols.application.ssl.protocol.SSL._make_ext_pwd_protect`
+       * - :attr:`~pcapkit.const.tls.extension_type.ExtensionType.pwd_clear`
+         - :meth:`~pcapkit.protocols.application.ssl.protocol.SSL._read_ext_pwd_clear`
+         - :meth:`~pcapkit.protocols.application.ssl.protocol.SSL._make_ext_pwd_clear`
+       * - :attr:`~pcapkit.const.tls.extension_type.ExtensionType.password_salt`
+         - :meth:`~pcapkit.protocols.application.ssl.protocol.SSL._read_ext_password_salt`
+         - :meth:`~pcapkit.protocols.application.ssl.protocol.SSL._make_ext_password_salt`
+       * - :attr:`~pcapkit.const.tls.extension_type.ExtensionType.ticket_pinning`
+         - :meth:`~pcapkit.protocols.application.ssl.protocol.SSL._read_ext_ticket_pinning`
+         - :meth:`~pcapkit.protocols.application.ssl.protocol.SSL._make_ext_ticket_pinning`
+       * - :attr:`~pcapkit.const.tls.extension_type.ExtensionType.tls_cert_with_extern_psk`
+         - :meth:`~pcapkit.protocols.application.ssl.protocol.SSL._read_ext_tls_cert_with_extern_psk`
+         - :meth:`~pcapkit.protocols.application.ssl.protocol.SSL._make_ext_tls_cert_with_extern_psk`
+       * - :attr:`~pcapkit.const.tls.extension_type.ExtensionType.delegated_credential`
+         - :meth:`~pcapkit.protocols.application.ssl.protocol.SSL._read_ext_delegated_credential`
+         - :meth:`~pcapkit.protocols.application.ssl.protocol.SSL._make_ext_delegated_credential`
        * - :attr:`~pcapkit.const.tls.extension_type.ExtensionType.session_ticket`
          - :meth:`~pcapkit.protocols.application.ssl.protocol.SSL._read_ext_session_ticket`
          - :meth:`~pcapkit.protocols.application.ssl.protocol.SSL._make_ext_session_ticket`
+       * - :attr:`~pcapkit.const.tls.extension_type.ExtensionType.TLMSP`
+         - :meth:`~pcapkit.protocols.application.ssl.protocol.SSL._read_ext_tlmsp`
+         - :meth:`~pcapkit.protocols.application.ssl.protocol.SSL._make_ext_tlmsp`
+       * - :attr:`~pcapkit.const.tls.extension_type.ExtensionType.TLMSP_proxying`
+         - :meth:`~pcapkit.protocols.application.ssl.protocol.SSL._read_ext_tlmsp_proxying`
+         - :meth:`~pcapkit.protocols.application.ssl.protocol.SSL._make_ext_tlmsp_proxying`
+       * - :attr:`~pcapkit.const.tls.extension_type.ExtensionType.TLMSP_delegate`
+         - :meth:`~pcapkit.protocols.application.ssl.protocol.SSL._read_ext_tlmsp_delegate`
+         - :meth:`~pcapkit.protocols.application.ssl.protocol.SSL._make_ext_tlmsp_delegate`
+       * - :attr:`~pcapkit.const.tls.extension_type.ExtensionType.supported_ekt_ciphers`
+         - :meth:`~pcapkit.protocols.application.ssl.protocol.SSL._read_ext_supported_ekt_ciphers`
+         - :meth:`~pcapkit.protocols.application.ssl.protocol.SSL._make_ext_supported_ekt_ciphers`
        * - :attr:`~pcapkit.const.tls.extension_type.ExtensionType.pre_shared_key`
          - :meth:`~pcapkit.protocols.application.ssl.protocol.SSL._read_ext_pre_shared_key`
          - :meth:`~pcapkit.protocols.application.ssl.protocol.SSL._make_ext_pre_shared_key`
@@ -1582,15 +2481,57 @@ class SSL(Application[_PT, _ST], Generic[_PT, _ST]):  # pylint: disable=abstract
        * - :attr:`~pcapkit.const.tls.extension_type.ExtensionType.psk_key_exchange_modes`
          - :meth:`~pcapkit.protocols.application.ssl.protocol.SSL._read_ext_psk_key_exchange_modes`
          - :meth:`~pcapkit.protocols.application.ssl.protocol.SSL._make_ext_psk_key_exchange_modes`
+       * - :attr:`~pcapkit.const.tls.extension_type.ExtensionType.certificate_authorities`
+         - :meth:`~pcapkit.protocols.application.ssl.protocol.SSL._read_ext_certificate_authorities`
+         - :meth:`~pcapkit.protocols.application.ssl.protocol.SSL._make_ext_certificate_authorities`
+       * - :attr:`~pcapkit.const.tls.extension_type.ExtensionType.oid_filters`
+         - :meth:`~pcapkit.protocols.application.ssl.protocol.SSL._read_ext_oid_filters`
+         - :meth:`~pcapkit.protocols.application.ssl.protocol.SSL._make_ext_oid_filters`
        * - :attr:`~pcapkit.const.tls.extension_type.ExtensionType.post_handshake_auth`
          - :meth:`~pcapkit.protocols.application.ssl.protocol.SSL._read_ext_post_handshake_auth`
          - :meth:`~pcapkit.protocols.application.ssl.protocol.SSL._make_ext_post_handshake_auth`
+       * - :attr:`~pcapkit.const.tls.extension_type.ExtensionType.signature_algorithms_cert`
+         - :meth:`~pcapkit.protocols.application.ssl.protocol.SSL._read_ext_signature_algorithms_cert`
+         - :meth:`~pcapkit.protocols.application.ssl.protocol.SSL._make_ext_signature_algorithms_cert`
        * - :attr:`~pcapkit.const.tls.extension_type.ExtensionType.key_share`
          - :meth:`~pcapkit.protocols.application.ssl.protocol.SSL._read_ext_key_share`
          - :meth:`~pcapkit.protocols.application.ssl.protocol.SSL._make_ext_key_share`
+       * - :attr:`~pcapkit.const.tls.extension_type.ExtensionType.transparency_info`
+         - :meth:`~pcapkit.protocols.application.ssl.protocol.SSL._read_ext_transparency_info`
+         - :meth:`~pcapkit.protocols.application.ssl.protocol.SSL._make_ext_transparency_info`
        * - :attr:`~pcapkit.const.tls.extension_type.ExtensionType.connection_id`
          - :meth:`~pcapkit.protocols.application.ssl.protocol.SSL._read_ext_connection_id`
          - :meth:`~pcapkit.protocols.application.ssl.protocol.SSL._make_ext_connection_id`
+       * - :attr:`~pcapkit.const.tls.extension_type.ExtensionType.external_id_hash`
+         - :meth:`~pcapkit.protocols.application.ssl.protocol.SSL._read_ext_external_id_hash`
+         - :meth:`~pcapkit.protocols.application.ssl.protocol.SSL._make_ext_external_id_hash`
+       * - :attr:`~pcapkit.const.tls.extension_type.ExtensionType.external_session_id`
+         - :meth:`~pcapkit.protocols.application.ssl.protocol.SSL._read_ext_external_session_id`
+         - :meth:`~pcapkit.protocols.application.ssl.protocol.SSL._make_ext_external_session_id`
+       * - :attr:`~pcapkit.const.tls.extension_type.ExtensionType.ticket_request`
+         - :meth:`~pcapkit.protocols.application.ssl.protocol.SSL._read_ext_ticket_request`
+         - :meth:`~pcapkit.protocols.application.ssl.protocol.SSL._make_ext_ticket_request`
+       * - :attr:`~pcapkit.const.tls.extension_type.ExtensionType.dnssec_chain`
+         - :meth:`~pcapkit.protocols.application.ssl.protocol.SSL._read_ext_dnssec_chain`
+         - :meth:`~pcapkit.protocols.application.ssl.protocol.SSL._make_ext_dnssec_chain`
+       * - :attr:`~pcapkit.const.tls.extension_type.ExtensionType.sequence_number_encryption_algorithms`
+         - :meth:`~pcapkit.protocols.application.ssl.protocol.SSL._read_ext_sequence_number_encryption_algorithms`
+         - :meth:`~pcapkit.protocols.application.ssl.protocol.SSL._make_ext_sequence_number_encryption_algorithms`
+       * - :attr:`~pcapkit.const.tls.extension_type.ExtensionType.rrc`
+         - :meth:`~pcapkit.protocols.application.ssl.protocol.SSL._read_ext_rrc`
+         - :meth:`~pcapkit.protocols.application.ssl.protocol.SSL._make_ext_rrc`
+       * - :attr:`~pcapkit.const.tls.extension_type.ExtensionType.tls_flags`
+         - :meth:`~pcapkit.protocols.application.ssl.protocol.SSL._read_ext_tls_flags`
+         - :meth:`~pcapkit.protocols.application.ssl.protocol.SSL._make_ext_tls_flags`
+       * - :attr:`~pcapkit.const.tls.extension_type.ExtensionType.dane_clientid`
+         - :meth:`~pcapkit.protocols.application.ssl.protocol.SSL._read_ext_dane_clientid`
+         - :meth:`~pcapkit.protocols.application.ssl.protocol.SSL._make_ext_dane_clientid`
+       * - :attr:`~.ExtensionType.trust_anchors_TEMPORARY_registered_2026_11_18_expires_2027_11_18`
+         - :meth:`~pcapkit.protocols.application.ssl.protocol.SSL._read_ext_trust_anchors`
+         - :meth:`~pcapkit.protocols.application.ssl.protocol.SSL._make_ext_trust_anchors`
+       * - :attr:`~pcapkit.const.tls.extension_type.ExtensionType.ech_outer_extensions`
+         - :meth:`~pcapkit.protocols.application.ssl.protocol.SSL._read_ext_ech_outer_extensions`
+         - :meth:`~pcapkit.protocols.application.ssl.protocol.SSL._make_ext_ech_outer_extensions`
        * - :attr:`~pcapkit.const.tls.extension_type.ExtensionType.encrypted_client_hello`
          - :meth:`~pcapkit.protocols.application.ssl.protocol.SSL._read_ext_ech`
          - :meth:`~pcapkit.protocols.application.ssl.protocol.SSL._make_ext_ech`
@@ -1679,6 +2620,13 @@ class SSL(Application[_PT, _ST], Generic[_PT, _ST]):  # pylint: disable=abstract
        4 octets, or a body whose later vector's length disagrees with it, as
        ``pre_shared_key``'s ``binders`` (:issue:`3509`).
 
+    .. versionchanged:: 1.11.0
+
+       Each other extension type an RFC, Internet-Draft or ETSI specification
+       defines decodes and builds as it lays it out, ``use_srtp``, ``rrc`` and
+       ``sequence_number_encryption_algorithms`` in a DTLS record alone, and
+       the TLMSP types in a TLS one alone (:issue:`2966`).
+
     """
 
     ##########################################################################
@@ -1703,26 +2651,69 @@ class SSL(Application[_PT, _ST], Generic[_PT, _ST]):  # pylint: disable=abstract
         lambda: 'unknown',
         {
             Enum_ExtensionType.server_name: 'server_name',                         # [RFC 6066]
+            Enum_ExtensionType.max_fragment_length: 'max_fragment_length',         # [RFC 6066]
+            Enum_ExtensionType.client_certificate_url: 'client_certificate_url',   # [RFC 6066]
+            Enum_ExtensionType.trusted_ca_keys: 'trusted_ca_keys',                 # [RFC 6066]
+            Enum_ExtensionType.truncated_hmac: 'truncated_hmac',                   # [RFC 6066]
             Enum_ExtensionType.status_request: 'status_request',                   # [RFC 6066]
+            Enum_ExtensionType.user_mapping: 'user_mapping',                       # [RFC 4681]
+            Enum_ExtensionType.client_authz: 'client_authz',                       # [RFC 5878]
+            Enum_ExtensionType.server_authz: 'server_authz',                       # [RFC 5878]
+            Enum_ExtensionType.cert_type: 'cert_type',                             # [RFC 6091]
             Enum_ExtensionType.supported_groups: 'supported_groups',               # [RFC 9846]
             Enum_ExtensionType.ec_point_formats: 'ec_point_formats',               # [RFC 8422]
+            Enum_ExtensionType.srp: 'srp',                                         # [RFC 5054]
             Enum_ExtensionType.signature_algorithms: 'signature_algorithms',       # [RFC 9846]
+            Enum_ExtensionType.use_srtp: 'use_srtp',                               # [RFC 5764]
+            Enum_ExtensionType.heartbeat: 'heartbeat',                             # [RFC 6520]
             Enum_ExtensionType.application_layer_protocol_negotiation: 'alpn',     # [RFC 7301]
             Enum_ExtensionType.status_request_v2: 'status_request_v2',             # [RFC 6961]
             Enum_ExtensionType.signed_certificate_timestamp: 'signed_certificate_timestamp',  # [RFC 6962]
+            Enum_ExtensionType.client_certificate_type: 'client_certificate_type',  # [RFC 7250]
+            Enum_ExtensionType.server_certificate_type: 'server_certificate_type',  # [RFC 7250]
             Enum_ExtensionType.padding: 'padding',                                 # [RFC 7685]
+            Enum_ExtensionType.encrypt_then_mac: 'encrypt_then_mac',               # [RFC 7366]
             Enum_ExtensionType.extended_main_secret: 'extended_main_secret',       # [RFC 7627]
+            Enum_ExtensionType.token_binding: 'token_binding',                     # [RFC 8472]
+            Enum_ExtensionType.cached_info: 'cached_info',                         # [RFC 7924]
+            Enum_ExtensionType.tls_lts: 'tls_lts',                                  # [draft-gutmann-tls-lts-18]
             Enum_ExtensionType.compress_certificate: 'compress_certificate',       # [RFC 8879]
             Enum_ExtensionType.record_size_limit: 'record_size_limit',             # [RFC 8449]
+            Enum_ExtensionType.pwd_protect: 'pwd_protect',                         # [RFC 8492]
+            Enum_ExtensionType.pwd_clear: 'pwd_clear',                             # [RFC 8492]
+            Enum_ExtensionType.password_salt: 'password_salt',                     # [RFC 8492]
+            Enum_ExtensionType.ticket_pinning: 'ticket_pinning',                   # [RFC 8672]
+            Enum_ExtensionType.tls_cert_with_extern_psk: 'tls_cert_with_extern_psk',  # [RFC 9973]
+            Enum_ExtensionType.delegated_credential: 'delegated_credential',       # [RFC 9345]
             Enum_ExtensionType.session_ticket: 'session_ticket',                   # [RFC 5077]
+            Enum_ExtensionType.TLMSP: 'tlmsp',                                      # [ETSI TS 103 523-2]
+            Enum_ExtensionType.TLMSP_proxying: 'tlmsp_proxying',                    # [ETSI TS 103 523-2]
+            Enum_ExtensionType.TLMSP_delegate: 'tlmsp_delegate',                    # [ETSI TS 103 523-2]
+            Enum_ExtensionType.supported_ekt_ciphers: 'supported_ekt_ciphers',     # [RFC 8870]
             Enum_ExtensionType.pre_shared_key: 'pre_shared_key',                   # [RFC 9846]
             Enum_ExtensionType.early_data: 'early_data',                           # [RFC 9846]
             Enum_ExtensionType.supported_versions: 'supported_versions',           # [RFC 9846]
             Enum_ExtensionType.cookie: 'cookie',                                   # [RFC 9846]
             Enum_ExtensionType.psk_key_exchange_modes: 'psk_key_exchange_modes',   # [RFC 9846]
+            Enum_ExtensionType.certificate_authorities: 'certificate_authorities',  # [RFC 9846]
+            Enum_ExtensionType.oid_filters: 'oid_filters',                         # [RFC 9846]
             Enum_ExtensionType.post_handshake_auth: 'post_handshake_auth',         # [RFC 9846]
+            Enum_ExtensionType.signature_algorithms_cert: 'signature_algorithms_cert',  # [RFC 9846]
             Enum_ExtensionType.key_share: 'key_share',                             # [RFC 9846]
+            Enum_ExtensionType.transparency_info: 'transparency_info',             # [RFC 9162]
             Enum_ExtensionType.connection_id: 'connection_id',                     # [RFC 9146]
+            Enum_ExtensionType.external_id_hash: 'external_id_hash',               # [RFC 8844]
+            Enum_ExtensionType.external_session_id: 'external_session_id',         # [RFC 8844]
+            Enum_ExtensionType.ticket_request: 'ticket_request',                   # [RFC 9149]
+            Enum_ExtensionType.dnssec_chain: 'dnssec_chain',                       # [RFC 9102]
+            # [draft-pismenny-tls-dtls-plaintext-sequence-number-02]
+            Enum_ExtensionType.sequence_number_encryption_algorithms: 'sequence_number_encryption_algorithms',
+            Enum_ExtensionType.rrc: 'rrc',                                         # [RFC 9853]
+            Enum_ExtensionType.tls_flags: 'tls_flags',                              # [draft-ietf-tls-tlsflags-18]
+            Enum_ExtensionType.dane_clientid: 'dane_clientid',                      # [draft-ietf-dance-client-auth-18]
+            # [draft-ietf-tls-trust-anchor-ids-08]
+            Enum_ExtensionType.trust_anchors_TEMPORARY_registered_2026_11_18_expires_2027_11_18: 'trust_anchors',
+            Enum_ExtensionType.ech_outer_extensions: 'ech_outer_extensions',       # [RFC 9849]
             Enum_ExtensionType.encrypted_client_hello: 'ech',                      # [RFC 9849]
             Enum_ExtensionType.renegotiation_info: 'renegotiation_info',           # [RFC 5746]
         },
@@ -1866,6 +2857,134 @@ class SSL(Application[_PT, _ST], Generic[_PT, _ST]):  # pylint: disable=abstract
             names.append(Data_ServerName(name_type=item.name_type, name=item.name))
         return Data_ServerNameList(server_name_list=tuple(names))
 
+    def _read_ext_max_fragment_length(self, ext_type: 'Enum_ExtensionType', schema: 'Schema_MaxFragmentLengthExtension', *,  # pylint: disable=unused-argument,line-too-long
+                                      msg_type: 'Enum_HandshakeType') -> 'Data_MaxFragmentLength | bytes':  # pylint: disable=unused-argument,line-too-long
+        """Read a ``max_fragment_length`` extension.
+
+        Structure of ``MaxFragmentLength`` [:rfc:`6066#section-4`]:
+
+        .. code-block:: text
+
+           enum {
+               2^9(1), 2^10(2), 2^11(3), 2^12(4), (255)
+           } MaxFragmentLength;
+
+        Args:
+            ext_type: Extension type.
+            schema: Parsed ``extension_data`` schema.
+            msg_type: Handshake message carrying the extension.
+
+        Returns:
+            The decoded length code in a ``ClientHello``, ``ServerHello`` or ``EncryptedExtensions``,
+            where the extension is defined; or the octets in any other message.
+
+        """
+        body = schema.data
+        if isinstance(body, bytes):
+            return body
+        return Data_MaxFragmentLength(max_fragment_length=body.max_fragment_length)
+
+    def _read_ext_client_certificate_url(self, ext_type: 'Enum_ExtensionType', schema: 'Schema_ClientCertificateURLExtension', *,  # pylint: disable=unused-argument,line-too-long
+                                         msg_type: 'Enum_HandshakeType') -> 'Data_Empty | bytes':  # pylint: disable=unused-argument,line-too-long
+        """Read a ``client_certificate_url`` extension, whose ``extension_data``
+        is empty [:rfc:`6066#section-5`].
+
+        Args:
+            ext_type: Extension type.
+            schema: Parsed ``extension_data`` schema.
+            msg_type: Handshake message carrying the extension.
+
+        Returns:
+            An empty structure in a ``ClientHello`` or ``ServerHello``, where the extension
+            is defined; or the octets in any other message.
+
+        """
+        return _read_empty(schema)
+
+    def _read_ext_trusted_ca_keys(self, ext_type: 'Enum_ExtensionType', schema: 'Schema_TrustedCAKeysExtension', *,  # pylint: disable=unused-argument,line-too-long
+                                  msg_type: 'Enum_HandshakeType') -> 'Data_TrustedAuthorities | Data_Empty | bytes':  # pylint: disable=unused-argument,line-too-long
+        """Read a ``trusted_ca_keys`` extension.
+
+        Structure of ``TrustedAuthorities`` [:rfc:`6066#section-6`]:
+
+        .. code-block:: text
+
+           struct {
+               TrustedAuthority trusted_authorities_list<0..2^16-1>;
+           } TrustedAuthorities;
+
+           struct {
+               IdentifierType identifier_type;
+               select (identifier_type) {
+                   case pre_agreed: struct {};
+                   case key_sha1_hash: SHA1Hash;
+                   case x509_name: DistinguishedName;
+                   case cert_sha1_hash: SHA1Hash;
+               } identifier;
+           } TrustedAuthority;
+
+           enum {
+               pre_agreed(0), key_sha1_hash(1), x509_name(2),
+               cert_sha1_hash(3), (255)
+           } IdentifierType;
+
+           opaque DistinguishedName<1..2^16-1>;
+
+        A ``ServerHello`` carries the extension empty. A ``TrustedAuthority`` of an
+        ``IdentifierType`` the RFC does not define has no identifier the decoder can
+        find the length of, so its extension keeps its octets, but with
+        :envvar:`PCAPKIT_MIMIC` at ``wireshark``, which reads none for it, as
+        ``ssl_dissect_hnd_hello_ext_trusted_ca_keys`` does.
+
+        Args:
+            ext_type: Extension type.
+            schema: Parsed ``extension_data`` schema.
+            msg_type: Handshake message carrying the extension.
+
+        Returns:
+            The decoded authorities in a ``ClientHello``, an empty structure in a
+            ``ServerHello``, where the extension is defined; or the octets in any other
+            message.
+
+        Raises:
+            ProtocolError: If an authority's ``IdentifierType`` is not one the RFC
+                defines, but with :envvar:`PCAPKIT_MIMIC` at ``wireshark``.
+
+        """
+        body = schema.data
+        if isinstance(body, bytes):
+            return body
+        if not isinstance(body, Schema_TrustedAuthorities):
+            return Data_Empty()
+        authorities = []  # type: list[Data_TrustedAuthority]
+        for item in body.trusted_authorities_list:
+            kind = item.identifier_type
+            if kind not in _IDENTIFIER_TYPES and config.MIMIC != 'wireshark':
+                raise ProtocolError(f'{self.alias}: [Extension {ext_type}] unknown identifier_type {kind}')
+            if kind in _SHA1_HASH_TYPES:
+                identifier = item.sha1_hash  # type: Optional[bytes]
+            else:
+                identifier = item.distinguished_name if kind == _X509_NAME else None
+            authorities.append(Data_TrustedAuthority(identifier_type=kind, identifier=identifier))
+        return Data_TrustedAuthorities(trusted_authorities_list=tuple(authorities))
+
+    def _read_ext_truncated_hmac(self, ext_type: 'Enum_ExtensionType', schema: 'Schema_TruncatedHMACExtension', *,  # pylint: disable=unused-argument,line-too-long
+                                 msg_type: 'Enum_HandshakeType') -> 'Data_Empty | bytes':  # pylint: disable=unused-argument,line-too-long
+        """Read a ``truncated_hmac`` extension, whose ``extension_data``
+        is empty [:rfc:`6066#section-7`].
+
+        Args:
+            ext_type: Extension type.
+            schema: Parsed ``extension_data`` schema.
+            msg_type: Handshake message carrying the extension.
+
+        Returns:
+            An empty structure in a ``ClientHello`` or ``ServerHello``, where the extension
+            is defined; or the octets in any other message.
+
+        """
+        return _read_empty(schema)
+
     def _read_ext_status_request(self, ext_type: 'Enum_ExtensionType', schema: 'Schema_StatusRequestExtension', *,  # pylint: disable=unused-argument
                                  msg_type: 'Enum_HandshakeType') -> 'Data_CertificateStatusRequest | Data_CertificateStatus | Data_Empty | bytes':  # pylint: disable=unused-argument,line-too-long
         """Read a ``status_request`` extension.
@@ -1965,6 +3084,145 @@ class SSL(Application[_PT, _ST], Generic[_PT, _ST]):  # pylint: disable=abstract
             return Data_CertificateStatus(status_type=status_type, response=body.response)
         return Data_CertificateStatusRequest(status_type=status_type, request=_read_ocsp_status_request(body.request))
 
+    def _read_ext_user_mapping(self, ext_type: 'Enum_ExtensionType', schema: 'Schema_UserMappingExtension', *,  # pylint: disable=unused-argument,line-too-long
+                               msg_type: 'Enum_HandshakeType') -> 'Data_UserMappingTypeList | bytes':  # pylint: disable=unused-argument,line-too-long
+        """Read a ``user_mapping`` extension.
+
+        Structure of ``UserMappingTypeList`` [:rfc:`4681#section-2`]:
+
+        .. code-block:: text
+
+           enum { upn_domain_hint(64), (255) } UserMappingType;
+
+           struct {
+               UserMappingType user_mapping_types<1..2^8-1>;
+           } UserMappingTypeList;
+
+        Args:
+            ext_type: Extension type.
+            schema: Parsed ``extension_data`` schema.
+            msg_type: Handshake message carrying the extension.
+
+        Returns:
+            The decoded list in a ``ClientHello`` or ``ServerHello``, where the extension is
+            defined; or the octets in any other message.
+
+        """
+        body = schema.data
+        if isinstance(body, bytes):
+            return body
+        return Data_UserMappingTypeList(user_mapping_types=tuple(body.user_mapping_types))
+
+    def _read_ext_client_authz(self, ext_type: 'Enum_ExtensionType', schema: 'Schema_ClientAuthzExtension', *,  # pylint: disable=unused-argument,line-too-long
+                               msg_type: 'Enum_HandshakeType') -> 'Data_AuthzDataFormats | Data_Empty | bytes':  # pylint: disable=unused-argument,line-too-long
+        """Read a ``client_authz`` extension.
+
+        Structure of ``AuthzDataFormats`` [:rfc:`5878#section-2.3`]:
+
+        .. code-block:: text
+
+           enum {
+              x509_attr_cert(0), saml_assertion(1), x509_attr_cert_url(2),
+              saml_assertion_url(3), (255)
+           } AuthzDataFormat;
+
+           AuthzDataFormats authz_format_list<1..2^8-1>;
+
+        Args:
+            ext_type: Extension type.
+            schema: Parsed ``extension_data`` schema.
+            msg_type: Handshake message carrying the extension.
+
+        Returns:
+            The decoded list in a ``ClientHello`` or ``ServerHello``, where the extension is
+            defined; an empty structure with :envvar:`PCAPKIT_MIMIC` at ``scapy``, as
+            ``TLS_Ext_ClientAuthz`` reads no field; or the octets in any other message.
+
+        """
+        body = schema.data
+        if isinstance(body, bytes):
+            return body
+        if not isinstance(body, Schema_AuthzDataFormats):
+            return Data_Empty()
+        return Data_AuthzDataFormats(authz_format_list=tuple(body.authz_format_list))
+
+    def _read_ext_server_authz(self, ext_type: 'Enum_ExtensionType', schema: 'Schema_ServerAuthzExtension', *,  # pylint: disable=unused-argument,line-too-long
+                               msg_type: 'Enum_HandshakeType') -> 'Data_AuthzDataFormats | Data_Empty | bytes':  # pylint: disable=unused-argument,line-too-long
+        """Read a ``server_authz`` extension.
+
+        Structure of ``AuthzDataFormats`` [:rfc:`5878#section-2.3`]:
+
+        .. code-block:: text
+
+           enum {
+              x509_attr_cert(0), saml_assertion(1), x509_attr_cert_url(2),
+              saml_assertion_url(3), (255)
+           } AuthzDataFormat;
+
+           AuthzDataFormats authz_format_list<1..2^8-1>;
+
+        Args:
+            ext_type: Extension type.
+            schema: Parsed ``extension_data`` schema.
+            msg_type: Handshake message carrying the extension.
+
+        Returns:
+            The decoded list in a ``ClientHello`` or ``ServerHello``, where the extension is
+            defined; an empty structure with :envvar:`PCAPKIT_MIMIC` at ``scapy``, as
+            ``TLS_Ext_ServerAuthz`` reads no field; or the octets in any other message.
+
+        """
+        body = schema.data
+        if isinstance(body, bytes):
+            return body
+        if not isinstance(body, Schema_AuthzDataFormats):
+            return Data_Empty()
+        return Data_AuthzDataFormats(authz_format_list=tuple(body.authz_format_list))
+
+    def _read_ext_cert_type(self, ext_type: 'Enum_ExtensionType', schema: 'Schema_CertTypeExtension', *,  # pylint: disable=unused-argument,line-too-long
+                            msg_type: 'Enum_HandshakeType') -> 'Data_CertificateTypeList | Data_ScapyCertificateTypeList | Data_CertificateTypeSelection | Data_Empty | bytes':  # pylint: disable=unused-argument,line-too-long
+        """Read a ``cert_type`` extension.
+
+        Structure of ``CertificateTypeExtension`` [:rfc:`6091#section-3.1`]:
+
+        .. code-block:: text
+
+           enum { X.509(0), OpenPGP(1), (255) } CertificateType;
+
+           struct {
+               select(ClientOrServerExtension) {
+                   case client:
+                       CertificateType certificate_types<1..2^8-1>;
+                   case server:
+                       CertificateType certificate_type;
+               }
+           } CertificateTypeExtension;
+
+        Args:
+            ext_type: Extension type.
+            schema: Parsed ``extension_data`` schema.
+            msg_type: Handshake message carrying the extension.
+
+        Returns:
+            The decoded list in a ``ClientHello``, the selection in
+            a ``ServerHello``; an empty structure where Wireshark reads one,
+            with :envvar:`PCAPKIT_MIMIC` at ``wireshark``; the selection for a
+            body of one octet and the list as ``TLS_Ext_ClientCertType`` reads
+            it otherwise, where Scapy reads extensions, with it at ``scapy``;
+            or the octets in any other message.
+
+        """
+        body = schema.data
+        if isinstance(body, bytes):
+            return body
+        if isinstance(body, Schema_CertificateTypeSelection):
+            return Data_CertificateTypeSelection(certificate_type=body.certificate_type)
+        if isinstance(body, Schema_CertificateTypeList):
+            return Data_CertificateTypeList(certificate_types=tuple(body.certificate_types))
+        if isinstance(body, Schema_ScapyCertificateTypeList):
+            return Data_ScapyCertificateTypeList(certificate_types=tuple(body.certificate_types))
+        return Data_Empty()
+
     def _read_ext_supported_groups(self, ext_type: 'Enum_ExtensionType', schema: 'Schema_SupportedGroupsExtension', *,  # pylint: disable=unused-argument,line-too-long
                                    msg_type: 'Enum_HandshakeType') -> 'Data_NamedGroupList | bytes':  # pylint: disable=unused-argument
         """Read a ``supported_groups`` extension.
@@ -2025,6 +3283,31 @@ class SSL(Application[_PT, _ST], Generic[_PT, _ST]):  # pylint: disable=abstract
         return Data_ECPointFormatList(ec_point_format_list=tuple(
             Enum_ECPointFormat.get(code) for code in body.ec_point_format_list))
 
+    def _read_ext_srp(self, ext_type: 'Enum_ExtensionType', schema: 'Schema_SRPExtension', *,  # pylint: disable=unused-argument,line-too-long
+                      msg_type: 'Enum_HandshakeType') -> 'Data_SRPIdentity | bytes':  # pylint: disable=unused-argument,line-too-long
+        """Read a ``srp`` extension.
+
+        Structure of ``srp_I`` [:rfc:`5054#section-2.8.1`]:
+
+        .. code-block:: text
+
+           opaque srp_I<1..2^8-1>;
+
+        Args:
+            ext_type: Extension type.
+            schema: Parsed ``extension_data`` schema.
+            msg_type: Handshake message carrying the extension.
+
+        Returns:
+            The decoded structure in a ``ClientHello``, where the
+            extension is defined; or the octets in any other message.
+
+        """
+        body = schema.data
+        if isinstance(body, bytes):
+            return body
+        return Data_SRPIdentity(identity=body.identity)
+
     def _read_ext_signature_algorithms(self, ext_type: 'Enum_ExtensionType', schema: 'Schema_SignatureAlgorithmsExtension', *,  # pylint: disable=unused-argument,line-too-long
                                        msg_type: 'Enum_HandshakeType') -> 'Data_SignatureSchemeList | bytes':  # pylint: disable=unused-argument
         """Read a ``signature_algorithms`` extension.
@@ -2051,6 +3334,78 @@ class SSL(Application[_PT, _ST], Generic[_PT, _ST]):  # pylint: disable=abstract
         if isinstance(body, bytes):
             return body
         return Data_SignatureSchemeList(supported_signature_algorithms=tuple(body.supported_signature_algorithms))
+
+    def _read_ext_use_srtp(self, ext_type: 'Enum_ExtensionType', schema: 'Schema_UseSRTPExtension', *,  # pylint: disable=unused-argument,line-too-long
+                           msg_type: 'Enum_HandshakeType') -> 'Data_UseSRTPData | Data_Empty | bytes':  # pylint: disable=unused-argument,line-too-long
+        """Read a ``use_srtp`` extension.
+
+        Structure of ``UseSRTPData`` [:rfc:`5764#section-4.1.1`]:
+
+        .. code-block:: text
+
+           uint8 SRTPProtectionProfile[2];
+
+           struct {
+              SRTPProtectionProfiles SRTPProtectionProfiles;
+              opaque srtp_mki<0..255>;
+           } UseSRTPData;
+
+           SRTPProtectionProfile SRTPProtectionProfiles<2..2^16-1>;
+
+        The extension is DTLS's alone (:rfc:`5764#section-9`), so a TLS record's
+        keeps its octets.
+
+        Args:
+            ext_type: Extension type.
+            schema: Parsed ``extension_data`` schema.
+            msg_type: Handshake message carrying the extension.
+
+        Returns:
+            The decoded structure in a DTLS ``ClientHello``, ``ServerHello`` or
+            ``EncryptedExtensions``, where the extension is defined; an empty structure
+            where Wireshark reads one, with :envvar:`PCAPKIT_MIMIC` at ``wireshark``; or
+            the octets in any other message.
+
+        """
+        body = schema.data
+        if isinstance(body, bytes):
+            return body
+        if not isinstance(body, Schema_UseSRTPData):
+            return Data_Empty()
+        return Data_UseSRTPData(protection_profiles=tuple(body.protection_profiles), srtp_mki=body.srtp_mki)
+
+    def _read_ext_heartbeat(self, ext_type: 'Enum_ExtensionType', schema: 'Schema_HeartbeatExtension', *,  # pylint: disable=unused-argument,line-too-long
+                            msg_type: 'Enum_HandshakeType') -> 'Data_HeartbeatMode | bytes':  # pylint: disable=unused-argument,line-too-long
+        """Read a ``heartbeat`` extension.
+
+        Structure of ``HeartbeatExtension`` [:rfc:`6520#section-2`]:
+
+        .. code-block:: text
+
+           enum {
+              peer_allowed_to_send(1),
+              peer_not_allowed_to_send(2),
+              (255)
+           } HeartbeatMode;
+
+           struct {
+              HeartbeatMode mode;
+           } HeartbeatExtension;
+
+        Args:
+            ext_type: Extension type.
+            schema: Parsed ``extension_data`` schema.
+            msg_type: Handshake message carrying the extension.
+
+        Returns:
+            The decoded mode in a ``ClientHello``, ``ServerHello`` or ``EncryptedExtensions``,
+            where the extension is defined; or the octets in any other message.
+
+        """
+        body = schema.data
+        if isinstance(body, bytes):
+            return body
+        return Data_HeartbeatMode(mode=body.mode)
 
     def _read_ext_alpn(self, ext_type: 'Enum_ExtensionType', schema: 'Schema_ALPNExtension', *,  # pylint: disable=unused-argument
                        msg_type: 'Enum_HandshakeType') -> 'Data_ProtocolNameList | bytes':  # pylint: disable=unused-argument
@@ -2177,6 +3532,80 @@ class SSL(Application[_PT, _ST], Generic[_PT, _ST]):  # pylint: disable=abstract
             return Data_Empty()
         return Data_SignedCertificateTimestampList(sct_list=tuple(item.data for item in body.sct_list))
 
+    def _read_ext_client_certificate_type(self, ext_type: 'Enum_ExtensionType', schema: 'Schema_ClientCertificateTypeExtension', *,  # pylint: disable=unused-argument,line-too-long
+                                          msg_type: 'Enum_HandshakeType') -> 'Data_ClientCertificateTypeList | Data_ClientCertificateTypeSelection | Data_Empty | bytes':  # pylint: disable=unused-argument,line-too-long
+        """Read a ``client_certificate_type`` extension.
+
+        Structure of ``ClientCertTypeExtension`` [:rfc:`7250#section-3`]:
+
+        .. code-block:: text
+
+           struct {
+                   select(ClientOrServerExtension) {
+                       case client:
+                         CertificateType client_certificate_types<1..2^8-1>;
+                       case server:
+                         CertificateType client_certificate_type;
+                   }
+           } ClientCertTypeExtension;
+
+        Args:
+            ext_type: Extension type.
+            schema: Parsed ``extension_data`` schema.
+            msg_type: Handshake message carrying the extension.
+
+        Returns:
+            The decoded list in a ``ClientHello``, the selection in
+            a ``ServerHello`` or ``EncryptedExtensions``; an empty structure where Wireshark reads one,
+            with :envvar:`PCAPKIT_MIMIC` at ``wireshark``; or the octets in any other message.
+
+        """
+        body = schema.data
+        if isinstance(body, bytes):
+            return body
+        if isinstance(body, Schema_ClientCertificateTypeSelection):
+            return Data_ClientCertificateTypeSelection(client_certificate_type=body.client_certificate_type)
+        if isinstance(body, Schema_ClientCertificateTypeList):
+            return Data_ClientCertificateTypeList(client_certificate_types=tuple(body.client_certificate_types))
+        return Data_Empty()
+
+    def _read_ext_server_certificate_type(self, ext_type: 'Enum_ExtensionType', schema: 'Schema_ServerCertificateTypeExtension', *,  # pylint: disable=unused-argument,line-too-long
+                                          msg_type: 'Enum_HandshakeType') -> 'Data_ServerCertificateTypeList | Data_ServerCertificateTypeSelection | Data_Empty | bytes':  # pylint: disable=unused-argument,line-too-long
+        """Read a ``server_certificate_type`` extension.
+
+        Structure of ``ServerCertTypeExtension`` [:rfc:`7250#section-3`]:
+
+        .. code-block:: text
+
+           struct {
+                   select(ClientOrServerExtension) {
+                       case client:
+                         CertificateType server_certificate_types<1..2^8-1>;
+                       case server:
+                         CertificateType server_certificate_type;
+                   }
+           } ServerCertTypeExtension;
+
+        Args:
+            ext_type: Extension type.
+            schema: Parsed ``extension_data`` schema.
+            msg_type: Handshake message carrying the extension.
+
+        Returns:
+            The decoded list in a ``ClientHello``, the selection in
+            a ``ServerHello`` or ``EncryptedExtensions``; an empty structure where Wireshark reads one,
+            with :envvar:`PCAPKIT_MIMIC` at ``wireshark``; or the octets in any other message.
+
+        """
+        body = schema.data
+        if isinstance(body, bytes):
+            return body
+        if isinstance(body, Schema_ServerCertificateTypeSelection):
+            return Data_ServerCertificateTypeSelection(server_certificate_type=body.server_certificate_type)
+        if isinstance(body, Schema_ServerCertificateTypeList):
+            return Data_ServerCertificateTypeList(server_certificate_types=tuple(body.server_certificate_types))
+        return Data_Empty()
+
     def _read_ext_padding(self, ext_type: 'Enum_ExtensionType', schema: 'Schema_PaddingExtension', *,  # pylint: disable=unused-argument
                           msg_type: 'Enum_HandshakeType') -> 'Data_Padding | bytes':  # pylint: disable=unused-argument
         """Read a ``padding`` extension.
@@ -2199,10 +3628,130 @@ class SSL(Application[_PT, _ST], Generic[_PT, _ST]):  # pylint: disable=abstract
             return body
         return Data_Padding(padding=body.padding)
 
+    def _read_ext_encrypt_then_mac(self, ext_type: 'Enum_ExtensionType', schema: 'Schema_EncryptThenMACExtension', *,  # pylint: disable=unused-argument,line-too-long
+                                   msg_type: 'Enum_HandshakeType') -> 'Data_Empty | bytes':  # pylint: disable=unused-argument,line-too-long
+        """Read a ``encrypt_then_mac`` extension, whose ``extension_data``
+        is empty [:rfc:`7366#section-2`].
+
+        Args:
+            ext_type: Extension type.
+            schema: Parsed ``extension_data`` schema.
+            msg_type: Handshake message carrying the extension.
+
+        Returns:
+            An empty structure in a ``ClientHello`` or ``ServerHello``, where the extension
+            is defined; or the octets in any other message.
+
+        """
+        return _read_empty(schema)
+
     def _read_ext_extended_main_secret(self, ext_type: 'Enum_ExtensionType', schema: 'Schema_ExtendedMainSecretExtension', *,  # pylint: disable=unused-argument,line-too-long
                                        msg_type: 'Enum_HandshakeType') -> 'Data_Empty | bytes':  # pylint: disable=unused-argument
         """Read an ``extended_main_secret`` extension, whose ``extension_data``
         is empty [:rfc:`7627#section-5.1`].
+
+        Args:
+            ext_type: Extension type.
+            schema: Parsed ``extension_data`` schema.
+            msg_type: Handshake message carrying the extension.
+
+        Returns:
+            An empty structure in a ``ClientHello`` or ``ServerHello``, where the extension
+            is defined; or the octets in any other message.
+
+        """
+        return _read_empty(schema)
+
+    def _read_ext_token_binding(self, ext_type: 'Enum_ExtensionType', schema: 'Schema_TokenBindingExtension', *,  # pylint: disable=unused-argument,line-too-long
+                                msg_type: 'Enum_HandshakeType') -> 'Data_TokenBindingParameters | Data_Empty | bytes':  # pylint: disable=unused-argument,line-too-long
+        """Read a ``token_binding`` extension.
+
+        Structure of ``TokenBindingParameters`` [:rfc:`8472#section-2`]:
+
+        .. code-block:: text
+
+           struct {
+               uint8 major;
+               uint8 minor;
+           } TB_ProtocolVersion;
+
+           enum {
+               rsa2048_pkcs1.5(0), rsa2048_pss(1), ecdsap256(2), (255)
+           } TokenBindingKeyParameters;
+
+           struct {
+               TB_ProtocolVersion token_binding_version;
+               TokenBindingKeyParameters key_parameters_list<1..2^8-1>
+           } TokenBindingParameters;
+
+        Args:
+            ext_type: Extension type.
+            schema: Parsed ``extension_data`` schema.
+            msg_type: Handshake message carrying the extension.
+
+        Returns:
+            The decoded parameters in a ``ClientHello`` or ``ServerHello``, where the extension is
+            defined; an empty structure where Wireshark reads one, with
+            :envvar:`PCAPKIT_MIMIC` at ``wireshark``; or the octets in any other message.
+
+        """
+        body = schema.data
+        if isinstance(body, bytes):
+            return body
+        if not isinstance(body, Schema_TokenBindingParameters):
+            return Data_Empty()
+        return Data_TokenBindingParameters(major=body.major, minor=body.minor,
+                                           key_parameters_list=tuple(body.key_parameters_list))
+
+    def _read_ext_cached_info(self, ext_type: 'Enum_ExtensionType', schema: 'Schema_CachedInfoExtension', *,  # pylint: disable=unused-argument,line-too-long
+                              msg_type: 'Enum_HandshakeType') -> 'Data_CachedInformationClient | Data_CachedInformationServer | bytes':  # pylint: disable=unused-argument,line-too-long
+        """Read a ``cached_info`` extension.
+
+        Structure of ``CachedInformation`` [:rfc:`7924#section-3`]:
+
+        .. code-block:: text
+
+           enum {
+                cert(1), cert_req(2) (255)
+           } CachedInformationType;
+
+           struct {
+                select (type) {
+                  case client:
+                    CachedInformationType type;
+                    opaque hash_value<1..255>;
+                  case server:
+                    CachedInformationType type;
+                } body;
+           } CachedObject;
+
+           struct {
+                CachedObject cached_info<1..2^16-1>;
+           } CachedInformation;
+
+        Args:
+            ext_type: Extension type.
+            schema: Parsed ``extension_data`` schema.
+            msg_type: Handshake message carrying the extension.
+
+        Returns:
+            The client's decoded objects in a ``ClientHello``, the server's in a
+            ``ServerHello`` or ``EncryptedExtensions``, where the extension is defined;
+            or the octets in any other message.
+
+        """
+        body = schema.data
+        if isinstance(body, bytes):
+            return body
+        if isinstance(body, Schema_CachedInformationServer):
+            return Data_CachedInformationServer(cached_info=tuple(body.cached_info))
+        return Data_CachedInformationClient(cached_info=tuple(
+            Data_CachedObject(type=item.type, hash_value=item.hash_value) for item in body.cached_info))
+
+    def _read_ext_tls_lts(self, ext_type: 'Enum_ExtensionType', schema: 'Schema_TLSLTSExtension', *,  # pylint: disable=unused-argument,line-too-long
+                          msg_type: 'Enum_HandshakeType') -> 'Data_Empty | bytes':  # pylint: disable=unused-argument
+        """Read a ``tls_lts`` extension, whose ``extension_data``
+        is empty [draft-gutmann-tls-lts-18 section 2].
 
         Args:
             ext_type: Extension type.
@@ -2285,6 +3834,194 @@ class SSL(Application[_PT, _ST], Generic[_PT, _ST]):  # pylint: disable=abstract
             return body
         return Data_RecordSizeLimit(record_size_limit=body.record_size_limit)
 
+    def _read_ext_pwd_protect(self, ext_type: 'Enum_ExtensionType', schema: 'Schema_PwdProtectExtension', *,  # pylint: disable=unused-argument,line-too-long
+                              msg_type: 'Enum_HandshakeType') -> 'Data_PwdName | bytes':  # pylint: disable=unused-argument,line-too-long
+        """Read a ``pwd_protect`` extension.
+
+        Structure of ``pwd_name`` [:rfc:`8492#section-4.4.3`]:
+
+        .. code-block:: text
+
+           struct {
+               opaque pwd_name<1..2^8-1>;
+           } pwd_name;
+
+        Args:
+            ext_type: Extension type.
+            schema: Parsed ``extension_data`` schema.
+            msg_type: Handshake message carrying the extension.
+
+        Returns:
+            The decoded structure in a ``ClientHello``, where the
+            extension is defined; or the octets in any other message.
+
+        """
+        body = schema.data
+        if isinstance(body, bytes):
+            return body
+        return Data_PwdName(pwd_name=body.pwd_name)
+
+    def _read_ext_pwd_clear(self, ext_type: 'Enum_ExtensionType', schema: 'Schema_PwdClearExtension', *,  # pylint: disable=unused-argument,line-too-long
+                            msg_type: 'Enum_HandshakeType') -> 'Data_PwdName | bytes':  # pylint: disable=unused-argument,line-too-long
+        """Read a ``pwd_clear`` extension.
+
+        Structure of ``pwd_name`` [:rfc:`8492#section-4.4.3`]:
+
+        .. code-block:: text
+
+           struct {
+               opaque pwd_name<1..2^8-1>;
+           } pwd_name;
+
+        Args:
+            ext_type: Extension type.
+            schema: Parsed ``extension_data`` schema.
+            msg_type: Handshake message carrying the extension.
+
+        Returns:
+            The decoded structure in a ``ClientHello``, where the
+            extension is defined; or the octets in any other message.
+
+        """
+        body = schema.data
+        if isinstance(body, bytes):
+            return body
+        return Data_PwdName(pwd_name=body.pwd_name)
+
+    def _read_ext_password_salt(self, ext_type: 'Enum_ExtensionType', schema: 'Schema_PasswordSaltExtension', *,  # pylint: disable=unused-argument,line-too-long
+                                msg_type: 'Enum_HandshakeType') -> 'Data_PasswordSalt | bytes':  # pylint: disable=unused-argument,line-too-long
+        """Read a ``password_salt`` extension.
+
+        Structure of ``password_salt`` [:rfc:`8492#section-4.5.2.4`]:
+
+        .. code-block:: text
+
+           struct {
+               opaque pwd_salt<2^16-1>;
+           } password_salt;
+
+        The RFC bounds ``pwd_salt`` by its ceiling alone, read here as
+        ``<0..2^16-1>``, a two-octet length.
+
+        Args:
+            ext_type: Extension type.
+            schema: Parsed ``extension_data`` schema.
+            msg_type: Handshake message carrying the extension.
+
+        Returns:
+            The decoded structure in a ``HelloRetryRequest``, where the
+            extension is defined; or the octets in any other message.
+
+        """
+        body = schema.data
+        if isinstance(body, bytes):
+            return body
+        return Data_PasswordSalt(pwd_salt=body.pwd_salt)
+
+    def _read_ext_ticket_pinning(self, ext_type: 'Enum_ExtensionType', schema: 'Schema_TicketPinningExtension', *,  # pylint: disable=unused-argument,line-too-long
+                                 msg_type: 'Enum_HandshakeType') -> 'Data_PinningTicketClient | Data_PinningTicketServer | bytes':  # pylint: disable=unused-argument,line-too-long
+        """Read a ``ticket_pinning`` extension.
+
+        Structure of ``PinningTicketExtension`` [:rfc:`8672#section-3`]:
+
+        .. code-block:: text
+
+           opaque pinning_ticket<0..2^16-1>;
+
+           opaque pinning_proof<0..2^8-1>;
+
+           struct {
+             select (Role) {
+               case client:
+                 pinning_ticket ticket<0..2^16-1>; //omitted on 1st connection
+
+               case server:
+                 pinning_proof proof<0..2^8-1>; //no proof on 1st connection
+                 pinning_ticket ticket<0..2^16-1>; //omitted on ramp down
+                 uint32 lifetime;
+             }
+           } PinningTicketExtension;
+
+        Args:
+            ext_type: Extension type.
+            schema: Parsed ``extension_data`` schema.
+            msg_type: Handshake message carrying the extension.
+
+        Returns:
+            The client's decoded structure in a ``ClientHello``, the server's in an
+            ``EncryptedExtensions``, where the extension is defined; or the octets in any
+            other message.
+
+        """
+        body = schema.data
+        if isinstance(body, bytes):
+            return body
+        if isinstance(body, Schema_PinningTicketServer):
+            return Data_PinningTicketServer(proof=tuple(item.data for item in body.proof),
+                                            ticket=tuple(item.data for item in body.ticket), lifetime=body.lifetime)
+        return Data_PinningTicketClient(ticket=tuple(item.data for item in body.ticket))
+
+    def _read_ext_tls_cert_with_extern_psk(self, ext_type: 'Enum_ExtensionType', schema: 'Schema_TLSCertWithExternPSKExtension', *,  # pylint: disable=unused-argument,line-too-long
+                                           msg_type: 'Enum_HandshakeType') -> 'Data_Empty | bytes':  # pylint: disable=unused-argument,line-too-long
+        """Read a ``tls_cert_with_extern_psk`` extension, whose ``extension_data``
+        is empty [:rfc:`9973#section-5`].
+
+        Args:
+            ext_type: Extension type.
+            schema: Parsed ``extension_data`` schema.
+            msg_type: Handshake message carrying the extension.
+
+        Returns:
+            An empty structure in a ``ClientHello`` or ``ServerHello``, where the extension
+            is defined; or the octets in any other message.
+
+        """
+        return _read_empty(schema)
+
+    def _read_ext_delegated_credential(self, ext_type: 'Enum_ExtensionType', schema: 'Schema_DelegatedCredentialExtension', *,  # pylint: disable=unused-argument,line-too-long
+                                       msg_type: 'Enum_HandshakeType') -> 'Data_SignatureSchemeList | Data_DelegatedCredential | bytes':  # pylint: disable=unused-argument,line-too-long
+        """Read a ``delegated_credential`` extension.
+
+        Structure of ``DelegatedCredential`` [:rfc:`9345#section-4`]:
+
+        .. code-block:: text
+
+           struct {
+             uint32 valid_time;
+             SignatureScheme dc_cert_verify_algorithm;
+             opaque ASN1_subjectPublicKeyInfo<1..2^24-1>;
+           } Credential;
+
+           struct {
+             Credential cred;
+             SignatureScheme algorithm;
+             opaque signature<1..2^16-1>;
+           } DelegatedCredential;
+
+        A ``ClientHello`` or ``CertificateRequest`` carries a
+        ``SignatureSchemeList`` instead (:rfc:`9345#section-4.1`), as
+        ``signature_algorithms`` does.
+
+        Args:
+            ext_type: Extension type.
+            schema: Parsed ``extension_data`` schema.
+            msg_type: Handshake message carrying the extension.
+
+        Returns:
+            The decoded list in a ``ClientHello`` or ``CertificateRequest``, the
+            decoded credential in a ``Certificate``, where the extension is defined; or
+            the octets in any other message.
+
+        """
+        body = schema.data
+        if isinstance(body, bytes):
+            return body
+        if isinstance(body, Schema_SignatureSchemeList):
+            return Data_SignatureSchemeList(supported_signature_algorithms=tuple(body.supported_signature_algorithms))
+        cred = Data_Credential(valid_time=body.valid_time, dc_cert_verify_algorithm=body.dc_cert_verify_algorithm,
+                               asn1_subject_public_key_info=body.asn1_subject_public_key_info)
+        return Data_DelegatedCredential(cred=cred, algorithm=body.algorithm, signature=body.signature)
+
     def _read_ext_session_ticket(self, ext_type: 'Enum_ExtensionType', schema: 'Schema_SessionTicketExtension', *,  # pylint: disable=unused-argument
                                  msg_type: 'Enum_HandshakeType') -> 'Data_SessionTicket | bytes':  # pylint: disable=unused-argument
         """Read a ``session_ticket`` extension, whose ``extension_data`` is the
@@ -2304,6 +4041,200 @@ class SSL(Application[_PT, _ST], Generic[_PT, _ST]):  # pylint: disable=abstract
         if isinstance(body, bytes):
             return body
         return Data_SessionTicket(ticket=body.ticket)
+
+    def _read_ext_tlmsp(self, ext_type: 'Enum_ExtensionType', schema: 'Schema_TLMSPExtension', *,  # pylint: disable=unused-argument,line-too-long
+                        msg_type: 'Enum_HandshakeType') -> 'Data_TLMSPClient | Data_TLMSPServer | bytes':  # pylint: disable=unused-argument,line-too-long
+        """Read a ``TLMSP`` extension.
+
+        Structure of ``TLMSP`` [ETSI TS 103 523-2 V1.2.1 clause 4.3.5]:
+
+        .. code-block:: text
+
+           struct {
+               struct {
+                 uint8 major;
+                 uint8 minor;
+               } tlmsp_version;
+               CipherSuite tlmsp_cipher_suites<2..2^16-2>;
+               enum { false(0) , true(1), (255) } server_anon;
+               HopID hbh_id;
+               select (is_server_hello) {
+                  case true: struct {
+                                 HandshakeID hs_id;
+                                 SignatureAndHashAlgorithm supported_sig_algs<2..2^16-2>;
+                             };
+                  case false: struct {
+                                  uint8 previous_entity_id;
+                                  enum { false(0) , true(1), (255) } discovery_ack;
+                                  select (discovery_ack) {
+                                     case true: struct {
+                                                    HandshakeID hs_id;
+                                                    opaque pre_discovery<1..255>;
+                                                    MiddleboxList ml_d;
+                                                };
+                                     case false: struct { };
+                                  };
+                              };
+               };
+               Address client_address, server_address;
+               enum { false(0) , true(1), (255) } is_client_resumption_req;
+               select (is_client_resumption_req) {
+                  case true: HandshakeID hs_id;
+                  case false: ContextList cL;
+               };
+               MiddleboxList ml_i;
+           } TLMSP;
+
+        The ``Address``, ``MiddleboxInfo`` and ``ContextDescription`` structures are
+        those of the same clause. The specification defines TLMSP over TCP alone
+        (clause 1), so a DTLS record keeps the octets; a ``select`` on a value it
+        does not define reads no structure, so its extension keeps them too.
+
+        Args:
+            ext_type: Extension type.
+            schema: Parsed ``extension_data`` schema.
+            msg_type: Handshake message carrying the extension.
+
+        Returns:
+            The client's decoded extension in a ``ClientHello``, the server's in a
+            ``ServerHello``, where the extension is defined; or the octets in any
+            other message.
+
+        Raises:
+            ProtocolError: If an ``Address`` type, ``discovery_ack``,
+                ``is_client_resumption_req`` or ``cipher_suite_options`` is not
+                one the specification defines.
+
+        """
+        body = schema.data
+        if isinstance(body, bytes):
+            return body
+        resumed = _tlmsp_flag(self, ext_type, body.is_client_resumption_req, 'is_client_resumption_req')
+        middleboxes = ()  # type: Iterable[Schema_TLMSPMiddleboxInfo | Schema_TLMSPResumedMiddleboxInfo]
+        if resumed:
+            middleboxes = body.resumed_ml_i
+            contexts = None  # type: Optional[tuple[Data_TLMSPContextDescription, ...]]
+        else:
+            middleboxes = body.ml_i
+            contexts = tuple(Data_TLMSPContextDescription(context_id=item.context_id, audit=item.audit,
+                                                          purpose=item.purpose) for item in body.context_list)
+        common = {
+            'tlmsp_version': body.tlmsp_version, 'tlmsp_cipher_suites': tuple(body.tlmsp_cipher_suites),
+            'server_anon': body.server_anon, 'hbh_id': body.hbh_id,
+            'client_address': _read_tlmsp_address(self, ext_type, body.client_address),
+            'server_address': _read_tlmsp_address(self, ext_type, body.server_address),
+            'is_client_resumption_req': body.is_client_resumption_req, 'resumption_hs_id': body.resumption_hs_id,
+            'context_list': contexts,
+            'ml_i': tuple(_read_tlmsp_middlebox(self, ext_type, item) for item in middleboxes),
+        }  # type: dict[str, Any]
+        if isinstance(body, Schema_TLMSPServer):
+            return Data_TLMSPServer(hs_id=body.hs_id, supported_sig_algs=tuple(body.supported_sig_algs), **common)
+        ml_d = None  # type: Optional[tuple[Data_TLMSPMiddleboxInfo, ...]]
+        if _tlmsp_flag(self, ext_type, body.discovery_ack, 'discovery_ack'):
+            ml_d = _read_tlmsp_middlebox_list(self, ext_type, body.ml_d, resumed=resumed)
+        return Data_TLMSPClient(previous_entity_id=body.previous_entity_id, discovery_ack=body.discovery_ack,
+                                hs_id=body.hs_id, pre_discovery=body.pre_discovery, ml_d=ml_d, **common)
+
+    def _read_ext_tlmsp_proxying(self, ext_type: 'Enum_ExtensionType', schema: 'Schema_TLMSPProxyingExtension', *,  # pylint: disable=unused-argument,line-too-long
+                                 msg_type: 'Enum_HandshakeType') -> 'Data_TLMSPHandshakeID | bytes':  # pylint: disable=unused-argument,line-too-long
+        """Read a ``TLMSP_proxying`` extension.
+
+        Structure of its ``extension_data`` [ETSI TS 103 523-2 V1.2.1 clause C.2.3.1]:
+
+        .. code-block:: text
+
+           HandshakeID hs_id;
+
+           opaque HandshakeID[4];
+
+        Args:
+            ext_type: Extension type.
+            schema: Parsed ``extension_data`` schema.
+            msg_type: Handshake message carrying the extension.
+
+        Returns:
+            The decoded ID in a TLS ``ClientHello`` or ``ServerHello``, where the
+            extension is defined; or the octets in any other message.
+
+        """
+        body = schema.data
+        if isinstance(body, bytes):
+            return body
+        return Data_TLMSPHandshakeID(hs_id=body.hs_id)
+
+    def _read_ext_tlmsp_delegate(self, ext_type: 'Enum_ExtensionType', schema: 'Schema_TLMSPDelegateExtension', *,  # pylint: disable=unused-argument,line-too-long
+                                 msg_type: 'Enum_HandshakeType') -> 'Data_TLMSPDelegateToken | bytes':  # pylint: disable=unused-argument,line-too-long
+        """Read a ``TLMSP_delegate`` extension.
+
+        Structure of ``DelegateToken`` [ETSI TS 103 523-2 V1.2.1 clause C.2.3.1]:
+
+        .. code-block:: text
+
+           struct {
+               HandshakeID hs_id;
+               uint8 token_length;
+               opaque token_value[token_length];
+           } DelegateToken;
+
+        Args:
+            ext_type: Extension type.
+            schema: Parsed ``extension_data`` schema.
+            msg_type: Handshake message carrying the extension.
+
+        Returns:
+            The decoded token in a TLS ``ClientHello`` or ``ServerHello``, where the
+            extension is defined; or the octets in any other message.
+
+        """
+        body = schema.data
+        if isinstance(body, bytes):
+            return body
+        return Data_TLMSPDelegateToken(hs_id=body.hs_id, token_value=body.token_value)
+
+    def _read_ext_supported_ekt_ciphers(self, ext_type: 'Enum_ExtensionType', schema: 'Schema_SupportedEKTCiphersExtension', *,  # pylint: disable=unused-argument,line-too-long
+                                        msg_type: 'Enum_HandshakeType') -> 'Data_SupportedEKTCiphers | Data_SelectedEKTCipher | bytes':  # pylint: disable=unused-argument,line-too-long
+        """Read a ``supported_ekt_ciphers`` extension.
+
+        Structure of ``EKTCipher`` [:rfc:`8870#section-5.2.1`]:
+
+        .. code-block:: text
+
+           enum {
+             reserved(0),
+             aeskw_128(1),
+             aeskw_256(2),
+           } EKTCipherType;
+
+           struct {
+               select (Handshake.msg_type) {
+                   case client_hello:
+                       EKTCipherType supported_ciphers<1..255>;
+
+                   case server_hello:
+                       EKTCipherType selected_cipher;
+
+                   case encrypted_extensions:
+                       EKTCipherType selected_cipher;
+
+               };
+           } EKTCipher;
+
+        Args:
+            ext_type: Extension type.
+            schema: Parsed ``extension_data`` schema.
+            msg_type: Handshake message carrying the extension.
+
+        Returns:
+            The decoded list in a ``ClientHello``, the selection in
+            a ``ServerHello`` or ``EncryptedExtensions``; or the octets in any other message.
+
+        """
+        body = schema.data
+        if isinstance(body, bytes):
+            return body
+        if isinstance(body, Schema_SelectedEKTCipher):
+            return Data_SelectedEKTCipher(selected_cipher=body.selected_cipher)
+        return Data_SupportedEKTCiphers(supported_ciphers=tuple(body.supported_ciphers))
 
     def _read_ext_pre_shared_key(self, ext_type: 'Enum_ExtensionType', schema: 'Schema_PreSharedKeyExtension', *,  # pylint: disable=unused-argument
                                  msg_type: 'Enum_HandshakeType') -> 'Data_OfferedPsks | Data_PreSharedKeyServerHello | Data_Empty | bytes':  # pylint: disable=unused-argument,line-too-long
@@ -2484,6 +4415,69 @@ class SSL(Application[_PT, _ST], Generic[_PT, _ST]):  # pylint: disable=abstract
             return body
         return Data_PskKeyExchangeModes(ke_modes=tuple(Enum_PskKeyExchangeMode.get(code) for code in body.ke_modes))
 
+    def _read_ext_certificate_authorities(self, ext_type: 'Enum_ExtensionType', schema: 'Schema_CertificateAuthoritiesExtension', *,  # pylint: disable=unused-argument,line-too-long
+                                          msg_type: 'Enum_HandshakeType') -> 'Data_CertificateAuthorities | bytes':  # pylint: disable=unused-argument,line-too-long
+        """Read a ``certificate_authorities`` extension.
+
+        Structure of ``CertificateAuthoritiesExtension`` [:rfc:`9846#section-4.3.4`]:
+
+        .. code-block:: text
+
+           opaque DistinguishedName<1..2^16-1>;
+
+           struct {
+               DistinguishedName authorities<3..2^16-1>;
+           } CertificateAuthoritiesExtension;
+
+        Args:
+            ext_type: Extension type.
+            schema: Parsed ``extension_data`` schema.
+            msg_type: Handshake message carrying the extension.
+
+        Returns:
+            The decoded authorities in a ``ClientHello`` or ``CertificateRequest``,
+            where the extension is defined; or the octets in any other message.
+
+        """
+        body = schema.data
+        if isinstance(body, bytes):
+            return body
+        return Data_CertificateAuthorities(authorities=tuple(item.data for item in body.authorities))
+
+    def _read_ext_oid_filters(self, ext_type: 'Enum_ExtensionType', schema: 'Schema_OIDFiltersExtension', *,  # pylint: disable=unused-argument,line-too-long
+                              msg_type: 'Enum_HandshakeType') -> 'Data_OIDFilterExtension | bytes':  # pylint: disable=unused-argument,line-too-long
+        """Read an ``oid_filters`` extension.
+
+        Structure of ``OIDFilterExtension`` [:rfc:`9846#section-4.3.5`]:
+
+        .. code-block:: text
+
+           struct {
+               opaque certificate_extension_oid<1..2^8-1>;
+               opaque certificate_extension_values<0..2^16-1>;
+           } OIDFilter;
+
+           struct {
+               OIDFilter filters<0..2^16-1>;
+           } OIDFilterExtension;
+
+        Args:
+            ext_type: Extension type.
+            schema: Parsed ``extension_data`` schema.
+            msg_type: Handshake message carrying the extension.
+
+        Returns:
+            The decoded filters in a ``CertificateRequest``, where the extension is
+            defined; or the octets in any other message.
+
+        """
+        body = schema.data
+        if isinstance(body, bytes):
+            return body
+        return Data_OIDFilterExtension(filters=tuple(Data_OIDFilter(
+            certificate_extension_oid=item.certificate_extension_oid,
+            certificate_extension_values=item.certificate_extension_values) for item in body.filters))
+
     def _read_ext_post_handshake_auth(self, ext_type: 'Enum_ExtensionType', schema: 'Schema_PostHandshakeAuthExtension', *,  # pylint: disable=unused-argument,line-too-long
                                       msg_type: 'Enum_HandshakeType') -> 'Data_Empty | bytes':  # pylint: disable=unused-argument
         """Read a ``post_handshake_auth`` extension, whose ``extension_data`` is
@@ -2500,6 +4494,33 @@ class SSL(Application[_PT, _ST], Generic[_PT, _ST]):  # pylint: disable=abstract
 
         """
         return _read_empty(schema)
+
+    def _read_ext_signature_algorithms_cert(self, ext_type: 'Enum_ExtensionType', schema: 'Schema_SignatureAlgorithmsCertExtension', *,  # pylint: disable=unused-argument,line-too-long
+                                            msg_type: 'Enum_HandshakeType') -> 'Data_SignatureSchemeList | bytes':  # pylint: disable=unused-argument,line-too-long
+        """Read a ``signature_algorithms_cert`` extension.
+
+        Structure of ``SignatureSchemeList`` [:rfc:`9846#section-4.3.3`]:
+
+        .. code-block:: text
+
+           struct {
+               SignatureScheme supported_signature_algorithms<2..2^16-2>;
+           } SignatureSchemeList;
+
+        Args:
+            ext_type: Extension type.
+            schema: Parsed ``extension_data`` schema.
+            msg_type: Handshake message carrying the extension.
+
+        Returns:
+            The decoded list in a ``ClientHello`` or ``CertificateRequest``, where the
+            extension is defined; or the octets in any other message.
+
+        """
+        body = schema.data
+        if isinstance(body, bytes):
+            return body
+        return Data_SignatureSchemeList(supported_signature_algorithms=tuple(body.supported_signature_algorithms))
 
     def _read_ext_key_share(self, ext_type: 'Enum_ExtensionType', schema: 'Schema_KeyShareExtension', *,  # pylint: disable=unused-argument
                             msg_type: 'Enum_HandshakeType') -> 'Data_KeyShareClientHello | Data_KeyShareHelloRetryRequest | Data_KeyShareServerHello | Data_Empty | bytes':  # pylint: disable=unused-argument,line-too-long
@@ -2548,6 +4569,42 @@ class SSL(Application[_PT, _ST], Generic[_PT, _ST]):  # pylint: disable=abstract
             return Data_Empty()
         return Data_KeyShareClientHello(client_shares=tuple(map(_read_key_share_entry, body.client_shares)))
 
+    def _read_ext_transparency_info(self, ext_type: 'Enum_ExtensionType', schema: 'Schema_TransparencyInfoExtension', *,  # pylint: disable=unused-argument,line-too-long
+                                    msg_type: 'Enum_HandshakeType') -> 'Data_TransItemList | Data_Empty | bytes':  # pylint: disable=unused-argument,line-too-long
+        """Read a ``transparency_info`` extension.
+
+        Structure of ``TransItemList`` [:rfc:`9162#section-6.3`]:
+
+        .. code-block:: text
+
+           opaque SerializedTransItem<1..2^16-1>;
+
+           struct {
+               SerializedTransItem trans_item_list<1..2^16-1>;
+           } TransItemList;
+
+        A ``ClientHello`` carries the extension empty, and a ``ServerHello``,
+        ``Certificate`` or ``CertificateRequest`` the list, or nothing for one it
+        omits, as a server should for no items (:rfc:`9162#section-6.5`).
+
+        Args:
+            ext_type: Extension type.
+            schema: Parsed ``extension_data`` schema.
+            msg_type: Handshake message carrying the extension.
+
+        Returns:
+            An empty structure in a ``ClientHello``, or a server's message omitting
+            the list; the decoded list in a ``ServerHello``, ``Certificate`` or
+            ``CertificateRequest``; or the octets in any other message.
+
+        """
+        body = schema.data
+        if isinstance(body, bytes):
+            return body
+        if not isinstance(body, Schema_TransItemList):
+            return Data_Empty()
+        return Data_TransItemList(trans_item_list=tuple(item.data for item in body.trans_item_list))
+
     def _read_ext_connection_id(self, ext_type: 'Enum_ExtensionType', schema: 'Schema_ConnectionIdExtension', *,  # pylint: disable=unused-argument
                                 msg_type: 'Enum_HandshakeType') -> 'Data_ConnectionId | bytes':  # pylint: disable=unused-argument
         """Read a ``connection_id`` extension.
@@ -2584,6 +4641,329 @@ class SSL(Application[_PT, _ST], Generic[_PT, _ST]):  # pylint: disable=abstract
         if isinstance(body, bytes):
             return body
         return Data_ConnectionId(cid=body.cid)
+
+    def _read_ext_external_id_hash(self, ext_type: 'Enum_ExtensionType', schema: 'Schema_ExternalIdHashExtension', *,  # pylint: disable=unused-argument,line-too-long
+                                   msg_type: 'Enum_HandshakeType') -> 'Data_ExternalIdentityHash | bytes':  # pylint: disable=unused-argument,line-too-long
+        """Read a ``external_id_hash`` extension.
+
+        Structure of ``ExternalIdentityHash`` [:rfc:`8844#section-3.2`]:
+
+        .. code-block:: text
+
+           struct {
+              opaque binding_hash<0..32>;
+           } ExternalIdentityHash;
+
+        Args:
+            ext_type: Extension type.
+            schema: Parsed ``extension_data`` schema.
+            msg_type: Handshake message carrying the extension.
+
+        Returns:
+            The decoded structure in a ``ClientHello``, ``ServerHello`` or ``EncryptedExtensions``, where the
+            extension is defined; or the octets in any other message.
+
+        """
+        body = schema.data
+        if isinstance(body, bytes):
+            return body
+        return Data_ExternalIdentityHash(binding_hash=body.binding_hash)
+
+    def _read_ext_external_session_id(self, ext_type: 'Enum_ExtensionType', schema: 'Schema_ExternalSessionIdExtension', *,  # pylint: disable=unused-argument,line-too-long
+                                      msg_type: 'Enum_HandshakeType') -> 'Data_ExternalSessionId | bytes':  # pylint: disable=unused-argument,line-too-long
+        """Read a ``external_session_id`` extension.
+
+        Structure of ``ExternalSessionId`` [:rfc:`8844#section-4.3`]:
+
+        .. code-block:: text
+
+           struct {
+              opaque session_id<20..255>;
+           } ExternalSessionId;
+
+        Args:
+            ext_type: Extension type.
+            schema: Parsed ``extension_data`` schema.
+            msg_type: Handshake message carrying the extension.
+
+        Returns:
+            The decoded structure in a ``ClientHello``, ``ServerHello`` or ``EncryptedExtensions``, where the
+            extension is defined; or the octets in any other message.
+
+        """
+        body = schema.data
+        if isinstance(body, bytes):
+            return body
+        return Data_ExternalSessionId(session_id=body.session_id)
+
+    def _read_ext_ticket_request(self, ext_type: 'Enum_ExtensionType', schema: 'Schema_TicketRequestExtension', *,  # pylint: disable=unused-argument,line-too-long
+                                 msg_type: 'Enum_HandshakeType') -> 'Data_ClientTicketRequest | Data_ServerTicketRequestHint | bytes':  # pylint: disable=unused-argument,line-too-long
+        """Read a ``ticket_request`` extension.
+
+        Structure of ``ClientTicketRequest`` [:rfc:`9149#section-3`]:
+
+        .. code-block:: text
+
+           struct {
+               uint8 new_session_count;
+               uint8 resumption_count;
+           } ClientTicketRequest;
+
+           struct {
+               uint8 expected_count;
+           } ServerTicketRequestHint;
+
+        Args:
+            ext_type: Extension type.
+            schema: Parsed ``extension_data`` schema.
+            msg_type: Handshake message carrying the extension.
+
+        Returns:
+            The decoded request in a ``ClientHello``, the hint in an
+            ``EncryptedExtensions``, where the extension is defined; or the octets in any
+            other message.
+
+        """
+        body = schema.data
+        if isinstance(body, bytes):
+            return body
+        if isinstance(body, Schema_ServerTicketRequestHint):
+            return Data_ServerTicketRequestHint(expected_count=body.expected_count)
+        return Data_ClientTicketRequest(new_session_count=body.new_session_count,
+                                        resumption_count=body.resumption_count)
+
+    def _read_ext_dnssec_chain(self, ext_type: 'Enum_ExtensionType', schema: 'Schema_DnssecChainExtension', *,  # pylint: disable=unused-argument,line-too-long
+                               msg_type: 'Enum_HandshakeType') -> 'Data_DnssecChainClient | Data_DnssecChainServer | bytes':  # pylint: disable=unused-argument,line-too-long
+        """Read a ``dnssec_chain`` extension.
+
+        Structure of ``DnssecChainExtension`` [:rfc:`9102#section-2.3`]:
+
+        .. code-block:: text
+
+           struct {
+               uint16 PortNumber;
+           } DnssecChainExtension;
+
+           struct {
+               uint16 ExtSupportLifetime;
+               opaque AuthenticationChain<1..2^16-1>
+           } DnssecChainExtension;
+
+        The first is a client's, the second a server's. Its ``AuthenticationChain``
+        has the two-octet length this structure gives it, but the vector of
+        :rfc:`9102#appendix-A.1` holds bare records, so it reads as one that has
+        where that length spans the rest of the body, and as bare otherwise.
+
+        Args:
+            ext_type: Extension type.
+            schema: Parsed ``extension_data`` schema.
+            msg_type: Handshake message carrying the extension.
+
+        Returns:
+            The client's decoded structure in a ``ClientHello``, the server's in a
+            ``ServerHello`` or ``Certificate``, where the extension is defined; or the
+            octets in any other message.
+
+        """
+        body = schema.data
+        if isinstance(body, bytes):
+            return body
+        if isinstance(body, Schema_DnssecChainServer):
+            return Data_DnssecChainServer(ext_support_lifetime=body.ext_support_lifetime,
+                                          authentication_chain=body.authentication_chain,
+                                          prefixed=body.length is not None)
+        return Data_DnssecChainClient(port_number=body.port_number)
+
+    def _read_ext_sequence_number_encryption_algorithms(self, ext_type: 'Enum_ExtensionType', schema: 'Schema_SequenceNumberEncryptionAlgorithmsExtension', *,  # pylint: disable=unused-argument,line-too-long
+                                                        msg_type: 'Enum_HandshakeType') -> 'Data_SupportedSeqNumEncAlgs | Data_SelectedSeqNumEncAlg | bytes':  # pylint: disable=unused-argument,line-too-long
+        """Read a ``sequence_number_encryption_algorithms`` extension.
+
+        Structure of ``SupportedSequenceNumberEncryptionAlgorithms``
+        [draft-pismenny-tls-dtls-plaintext-sequence-number-02 section 3]:
+
+        .. code-block:: text
+
+           enum {
+             default_cipher (0),
+             plaintext (1),
+             (65536)
+           } SeqNumEncAlgs;
+
+           struct {
+             select (Handshake.msg_type) {
+               case CH:
+                 SeqNumEncAlgs supported_algs<1..255>;
+
+               case SH:
+                 SeqNumEncAlgs selected_alg;
+             };
+           } SupportedSequenceNumberEncryptionAlgorithms;
+
+        Its maximum of 65536 makes each ``SeqNumEncAlgs`` 3 octets
+        (:rfc:`9846#section-3.5`). A ``HelloRetryRequest``, whose ``msg_type`` is a
+        ``ServerHello``'s, carries the selection, as the document's IANA
+        considerations list it (section 5).
+
+        Args:
+            ext_type: Extension type.
+            schema: Parsed ``extension_data`` schema.
+            msg_type: Handshake message carrying the extension.
+
+        Returns:
+            The decoded list in a DTLS ``ClientHello``, the selection in a
+            ``ServerHello`` or ``HelloRetryRequest``; or the octets in any other
+            message.
+
+        """
+        body = schema.data
+        if isinstance(body, bytes):
+            return body
+        if isinstance(body, Schema_SelectedSeqNumEncAlg):
+            return Data_SelectedSeqNumEncAlg(selected_alg=body.selected_alg)
+        return Data_SupportedSeqNumEncAlgs(supported_algs=tuple(body.supported_algs))
+
+    def _read_ext_rrc(self, ext_type: 'Enum_ExtensionType', schema: 'Schema_RRCExtension', *,  # pylint: disable=unused-argument,line-too-long
+                      msg_type: 'Enum_HandshakeType') -> 'Data_Empty | bytes':  # pylint: disable=unused-argument
+        """Read a ``rrc`` extension, whose ``extension_data``
+        is empty [:rfc:`9853#section-3`].
+
+        Args:
+            ext_type: Extension type.
+            schema: Parsed ``extension_data`` schema.
+            msg_type: Handshake message carrying the extension.
+
+        Returns:
+            An empty structure in a DTLS ``ClientHello`` or ``ServerHello``, where the extension
+            is defined; or the octets in any other message.
+
+        """
+        return _read_empty(schema)
+
+    def _read_ext_tls_flags(self, ext_type: 'Enum_ExtensionType', schema: 'Schema_TLSFlagsExtension', *,  # pylint: disable=unused-argument,line-too-long
+                            msg_type: 'Enum_HandshakeType') -> 'Data_FlagExtensions | bytes':  # pylint: disable=unused-argument
+        """Read a ``tls_flags`` extension.
+
+        Structure of ``FlagExtensions`` [draft-ietf-tls-tlsflags-18 section 2]:
+
+        .. code-block:: text
+
+           struct {
+              opaque flags<1..255>;
+           } FlagExtensions;
+
+        Args:
+            ext_type: Extension type.
+            schema: Parsed ``extension_data`` schema.
+            msg_type: Handshake message carrying the extension.
+
+        Returns:
+            The decoded flags in each message carrying extensions; or the octets
+            where the record keeps them.
+
+        """
+        body = schema.data
+        if isinstance(body, bytes):
+            return body
+        return Data_FlagExtensions(flags=body.flags)
+
+    def _read_ext_dane_clientid(self, ext_type: 'Enum_ExtensionType', schema: 'Schema_DaneClientIdExtension', *,  # pylint: disable=unused-argument,line-too-long
+                                msg_type: 'Enum_HandshakeType') -> 'Data_ClientName | bytes':  # pylint: disable=unused-argument
+        """Read a ``dane_clientid`` extension.
+
+        Structure of its ``extension_data`` [draft-ietf-dance-client-auth-18 section 7]:
+
+        .. code-block:: text
+
+           opaque ClientName<0..2^8-1>;
+
+        A server sends it empty in its ``CertificateRequest``, and a client the
+        owner name of its TLSA record in its ``Certificate``.
+
+        Args:
+            ext_type: Extension type.
+            schema: Parsed ``extension_data`` schema.
+            msg_type: Handshake message carrying the extension.
+
+        Returns:
+            The decoded name in a ``CertificateRequest`` or ``Certificate``, where
+            the extension is defined; or the octets in any other message.
+
+        """
+        body = schema.data
+        if isinstance(body, bytes):
+            return body
+        return Data_ClientName(client_name=body.client_name)
+
+    def _read_ext_trust_anchors(self, ext_type: 'Enum_ExtensionType', schema: 'Schema_TrustAnchorsExtension', *,  # pylint: disable=unused-argument,line-too-long
+                                msg_type: 'Enum_HandshakeType') -> 'Data_RequestedTrustAnchorList | Data_AvailableTrustAnchorList | Data_Empty | bytes':  # pylint: disable=unused-argument,line-too-long
+        """Read a ``trust_anchors`` extension.
+
+        Structure of its ``extension_data`` [draft-ietf-tls-trust-anchor-ids-08 section 5.1]:
+
+        .. code-block:: text
+
+           /* Syntax when sent in ClientHello or CertificateRequest: */
+           TrustAnchorID RequestedTrustAnchorList<0..2^16-1>;
+
+           /* Syntax when sent in Certificate: */
+           struct {} Empty;
+
+           /* Syntax when sent in EncryptedExtensions: */
+           TrustAnchorID AvailableTrustAnchorList<1..2^16-1>;
+
+           opaque TrustAnchorID<1..32>;
+
+        Args:
+            ext_type: Extension type.
+            schema: Parsed ``extension_data`` schema.
+            msg_type: Handshake message carrying the extension.
+
+        Returns:
+            The decoded IDs requested in a ``ClientHello`` or ``CertificateRequest``,
+            those available in an ``EncryptedExtensions``, an empty structure in a
+            ``Certificate``, where the extension is defined; or the octets in any
+            other message.
+
+        """
+        body = schema.data
+        if isinstance(body, bytes):
+            return body
+        if isinstance(body, Schema_AvailableTrustAnchorList):
+            return Data_AvailableTrustAnchorList(trust_anchors=tuple(item.data for item in body.trust_anchors))
+        if isinstance(body, Schema_RequestedTrustAnchorList):
+            return Data_RequestedTrustAnchorList(trust_anchors=tuple(item.data for item in body.trust_anchors))
+        return Data_Empty()
+
+    def _read_ext_ech_outer_extensions(self, ext_type: 'Enum_ExtensionType', schema: 'Schema_ECHOuterExtensionsExtension', *,  # pylint: disable=unused-argument,line-too-long
+                                       msg_type: 'Enum_HandshakeType') -> 'Data_OuterExtensions | bytes':  # pylint: disable=unused-argument,line-too-long
+        """Read an ``ech_outer_extensions`` extension.
+
+        Structure of ``OuterExtensions`` [:rfc:`9849#section-5.1`]:
+
+        .. code-block:: text
+
+           ExtensionType OuterExtensions<2..254>;
+
+        An ``EncodedClientHelloInner`` carries it, in place of the extensions it
+        copies from the ``ClientHelloOuter``; such a ``ClientHello`` is the
+        ``payload`` of an ``encrypted_client_hello``, encrypted, so the extension
+        decodes in any ``ClientHello``.
+
+        Args:
+            ext_type: Extension type.
+            schema: Parsed ``extension_data`` schema.
+            msg_type: Handshake message carrying the extension.
+
+        Returns:
+            The decoded types in a ``ClientHello``, where the extension is defined; or
+            the octets in any other message.
+
+        """
+        body = schema.data
+        if isinstance(body, bytes):
+            return body
+        return Data_OuterExtensions(outer_extensions=tuple(
+            Enum_ExtensionType.get(code) for code in body.outer_extensions))
 
     def _read_ext_ech(self, ext_type: 'Enum_ExtensionType', schema: 'Schema_ECHExtension', *,  # pylint: disable=unused-argument
                       msg_type: 'Enum_HandshakeType') -> 'Data_ECHClientHelloOuter | Data_ECHClientHelloInner | Data_ECHHelloRetryRequest | Data_ECHEncryptedExtensions | Data_Empty | bytes':  # pylint: disable=unused-argument,line-too-long
@@ -2746,6 +5126,132 @@ class SSL(Application[_PT, _ST], Generic[_PT, _ST]):  # pylint: disable=abstract
             return Schema_ServerNameExtension(data=Schema_Empty())
         raise ProtocolError(f'{self.alias}: [Extension {ext_type}] no server_name structure for {msg_type!r}')
 
+    def _make_ext_max_fragment_length(self, ext_type: 'Enum_ExtensionType',  # pylint: disable=unused-argument
+                                      data: 'Optional[Data_MaxFragmentLength]' = None, *,
+                                      msg_type: 'Enum_HandshakeType',
+                                      max_fragment_length: 'Optional[int]' = None,
+                                      **kwargs: 'Any') -> 'Schema_MaxFragmentLengthExtension':
+        """Make a ``max_fragment_length`` extension.
+
+        Args:
+            ext_type: Extension type.
+            data: Decoded ``extension_data``.
+            msg_type: Handshake message carrying the extension.
+            max_fragment_length: ``MaxFragmentLength`` code, if ``data`` is not given.
+            **kwargs: Arbitrary keyword arguments.
+
+        Returns:
+            Constructed ``extension_data`` schema.
+
+        Raises:
+            ProtocolError: If ``data`` is not given for a message other than
+                a ``ClientHello``, ``ServerHello`` or ``EncryptedExtensions``, or if
+                neither ``data`` nor ``max_fragment_length`` is given.
+
+        """
+        if data is None and _layout(self, Schema_MaxFragmentLengthExtension, msg_type) is None:
+            raise ProtocolError(f'{self.alias}: [Extension {ext_type}] no max_fragment_length structure '
+                                f'for {msg_type!r}')
+        length = data.max_fragment_length if data is not None else max_fragment_length
+        if length is None:
+            raise ProtocolError(f'{self.alias}: [Extension {ext_type}] max_fragment_length missing')
+        return Schema_MaxFragmentLengthExtension(data=Schema_MaxFragmentLength(max_fragment_length=int(length)))
+
+    def _make_ext_client_certificate_url(self, ext_type: 'Enum_ExtensionType',  # pylint: disable=unused-argument
+                                         data: 'Optional[Data_Empty]' = None, *,
+                                         msg_type: 'Enum_HandshakeType',
+                                         **kwargs: 'Any') -> 'Schema_ClientCertificateURLExtension':  # pylint: disable=line-too-long
+        """Make a ``client_certificate_url`` extension.
+
+        Args:
+            ext_type: Extension type.
+            data: Decoded ``extension_data``.
+            msg_type: Handshake message carrying the extension.
+            **kwargs: Arbitrary keyword arguments.
+
+        Returns:
+            Constructed ``extension_data`` schema.
+
+        Raises:
+            ProtocolError: If ``data`` is not given for a message other than
+                a ``ClientHello`` or ``ServerHello``, or if ``data`` is a structure other than
+                an empty one.
+
+        """
+        if data is None and _layout(self, Schema_ClientCertificateURLExtension, msg_type) is None:
+            raise ProtocolError(f'{self.alias}: [Extension {ext_type}] no client_certificate_url structure '
+                                f'for {msg_type!r}')
+        return Schema_ClientCertificateURLExtension(data=_make_empty(self, ext_type, data))
+
+    def _make_ext_trusted_ca_keys(self, ext_type: 'Enum_ExtensionType',  # pylint: disable=unused-argument
+                                  data: 'Optional[Data_TrustedAuthorities | Data_Empty]' = None, *,
+                                  msg_type: 'Enum_HandshakeType',
+                                  trusted_authorities_list: 'Iterable[Data_TrustedAuthority]' = (),
+                                  **kwargs: 'Any') -> 'Schema_TrustedCAKeysExtension':
+        """Make a ``trusted_ca_keys`` extension.
+
+        ``data`` decides the structure when given, ``msg_type`` otherwise.
+
+        Args:
+            ext_type: Extension type.
+            data: Decoded ``extension_data``.
+            msg_type: Handshake message carrying the extension.
+            trusted_authorities_list: Authorities for a ``ClientHello``, if ``data`` is
+                not given.
+            **kwargs: Arbitrary keyword arguments.
+
+        Returns:
+            Constructed ``extension_data`` schema.
+
+        Raises:
+            ProtocolError: If neither ``data`` nor ``msg_type`` names a
+                structure, if an authority's identifier does not fit its
+                ``IdentifierType``, or if that type is not one the RFC defines,
+                but with :envvar:`PCAPKIT_MIMIC` at ``wireshark`` and in a rebuild
+                of parsed data (:issue:`3234`).
+
+        """
+        if data is None:
+            layout = _layout(self, Schema_TrustedCAKeysExtension, msg_type)
+            if layout is Schema_TrustedAuthorities:
+                data = Data_TrustedAuthorities(trusted_authorities_list=tuple(trusted_authorities_list))
+            elif layout is Schema_Empty:
+                data = Data_Empty()
+        if isinstance(data, Data_Empty):
+            return Schema_TrustedCAKeysExtension(data=Schema_Empty())
+        if isinstance(data, Data_TrustedAuthorities):
+            items = [_make_trusted_authority(self, ext_type, item) for item in data.trusted_authorities_list]
+            return Schema_TrustedCAKeysExtension(data=Schema_TrustedAuthorities(
+                length=_items_length(self, items), trusted_authorities_list=items))
+        raise ProtocolError(f'{self.alias}: [Extension {ext_type}] no trusted_ca_keys structure '
+                            f'for {msg_type!r}')
+
+    def _make_ext_truncated_hmac(self, ext_type: 'Enum_ExtensionType',  # pylint: disable=unused-argument
+                                 data: 'Optional[Data_Empty]' = None, *,
+                                 msg_type: 'Enum_HandshakeType',
+                                 **kwargs: 'Any') -> 'Schema_TruncatedHMACExtension':
+        """Make a ``truncated_hmac`` extension.
+
+        Args:
+            ext_type: Extension type.
+            data: Decoded ``extension_data``.
+            msg_type: Handshake message carrying the extension.
+            **kwargs: Arbitrary keyword arguments.
+
+        Returns:
+            Constructed ``extension_data`` schema.
+
+        Raises:
+            ProtocolError: If ``data`` is not given for a message other than
+                a ``ClientHello`` or ``ServerHello``, or if ``data`` is a structure other than
+                an empty one.
+
+        """
+        if data is None and _layout(self, Schema_TruncatedHMACExtension, msg_type) is None:
+            raise ProtocolError(f'{self.alias}: [Extension {ext_type}] no truncated_hmac structure '
+                                f'for {msg_type!r}')
+        return Schema_TruncatedHMACExtension(data=_make_empty(self, ext_type, data))
+
     def _make_ext_status_request(self, ext_type: 'Enum_ExtensionType',  # pylint: disable=unused-argument
                                  data: 'Optional[Data_CertificateStatusRequest | Data_CertificateStatus | Data_Empty]' = None, *,  # pylint: disable=line-too-long
                                  msg_type: 'Enum_HandshakeType',
@@ -2874,6 +5380,177 @@ class SSL(Application[_PT, _ST], Generic[_PT, _ST]):  # pylint: disable=abstract
             return Schema_StatusRequestExtension(data=Schema_Empty())
         raise ProtocolError(f'{self.alias}: [Extension {ext_type}] no status_request structure for {msg_type!r}')
 
+    def _make_ext_user_mapping(self, ext_type: 'Enum_ExtensionType',  # pylint: disable=unused-argument
+                               data: 'Optional[Data_UserMappingTypeList]' = None, *,
+                               msg_type: 'Enum_HandshakeType',
+                               user_mapping_types: 'Iterable[int]' = (),
+                               **kwargs: 'Any') -> 'Schema_UserMappingExtension':
+        """Make a ``user_mapping`` extension.
+
+        Args:
+            ext_type: Extension type.
+            data: Decoded ``extension_data``.
+            msg_type: Handshake message carrying the extension.
+            user_mapping_types: ``UserMappingType`` values, if ``data`` is not given.
+            **kwargs: Arbitrary keyword arguments.
+
+        Returns:
+            Constructed ``extension_data`` schema.
+
+        Raises:
+            ProtocolError: If ``data`` is not given for a message other than
+                a ``ClientHello`` or ``ServerHello``.
+            StructError: If a value does not fit in one octet.
+
+        """
+        if data is None and _layout(self, Schema_UserMappingExtension, msg_type) is None:
+            raise ProtocolError(f'{self.alias}: [Extension {ext_type}] no user_mapping structure '
+                                f'for {msg_type!r}')
+        values = [int(value) for value in (data.user_mapping_types if data is not None else user_mapping_types)]
+        return Schema_UserMappingExtension(data=Schema_UserMappingTypeList(
+            length=len(values), user_mapping_types=values))
+
+    def _make_ext_client_authz(self, ext_type: 'Enum_ExtensionType',  # pylint: disable=unused-argument
+                               data: 'Optional[Data_AuthzDataFormats | Data_Empty]' = None, *,
+                               msg_type: 'Enum_HandshakeType',
+                               authz_format_list: 'Iterable[int]' = (),
+                               **kwargs: 'Any') -> 'Schema_ClientAuthzExtension':
+        """Make a ``client_authz`` extension.
+
+        ``data`` decides the structure when given, ``msg_type`` otherwise.
+
+        Args:
+            ext_type: Extension type.
+            data: Decoded ``extension_data``.
+            msg_type: Handshake message carrying the extension.
+            authz_format_list: ``AuthzDataFormat`` values, if ``data`` is not given.
+            **kwargs: Arbitrary keyword arguments.
+
+        Returns:
+            Constructed ``extension_data`` schema.
+
+        Raises:
+            ProtocolError: If neither ``data`` nor ``msg_type`` names a
+                structure.
+            StructError: If a value does not fit in one octet.
+
+        """
+        if data is None:
+            layout = _layout(self, Schema_ClientAuthzExtension, msg_type)
+            if layout is Schema_AuthzDataFormats:
+                data = Data_AuthzDataFormats(authz_format_list=tuple(authz_format_list))
+            elif layout is Schema_Empty:
+                data = Data_Empty()
+        if isinstance(data, Data_Empty):
+            return Schema_ClientAuthzExtension(data=Schema_Empty())
+        if isinstance(data, Data_AuthzDataFormats):
+            values = [int(value) for value in data.authz_format_list]
+            return Schema_ClientAuthzExtension(data=Schema_AuthzDataFormats(
+                length=len(values), authz_format_list=values))
+        raise ProtocolError(f'{self.alias}: [Extension {ext_type}] no client_authz structure '
+                            f'for {msg_type!r}')
+
+    def _make_ext_server_authz(self, ext_type: 'Enum_ExtensionType',  # pylint: disable=unused-argument
+                               data: 'Optional[Data_AuthzDataFormats | Data_Empty]' = None, *,
+                               msg_type: 'Enum_HandshakeType',
+                               authz_format_list: 'Iterable[int]' = (),
+                               **kwargs: 'Any') -> 'Schema_ServerAuthzExtension':
+        """Make a ``server_authz`` extension.
+
+        ``data`` decides the structure when given, ``msg_type`` otherwise.
+
+        Args:
+            ext_type: Extension type.
+            data: Decoded ``extension_data``.
+            msg_type: Handshake message carrying the extension.
+            authz_format_list: ``AuthzDataFormat`` values, if ``data`` is not given.
+            **kwargs: Arbitrary keyword arguments.
+
+        Returns:
+            Constructed ``extension_data`` schema.
+
+        Raises:
+            ProtocolError: If neither ``data`` nor ``msg_type`` names a
+                structure.
+            StructError: If a value does not fit in one octet.
+
+        """
+        if data is None:
+            layout = _layout(self, Schema_ServerAuthzExtension, msg_type)
+            if layout is Schema_AuthzDataFormats:
+                data = Data_AuthzDataFormats(authz_format_list=tuple(authz_format_list))
+            elif layout is Schema_Empty:
+                data = Data_Empty()
+        if isinstance(data, Data_Empty):
+            return Schema_ServerAuthzExtension(data=Schema_Empty())
+        if isinstance(data, Data_AuthzDataFormats):
+            values = [int(value) for value in data.authz_format_list]
+            return Schema_ServerAuthzExtension(data=Schema_AuthzDataFormats(
+                length=len(values), authz_format_list=values))
+        raise ProtocolError(f'{self.alias}: [Extension {ext_type}] no server_authz structure '
+                            f'for {msg_type!r}')
+
+    def _make_ext_cert_type(self, ext_type: 'Enum_ExtensionType',  # pylint: disable=unused-argument
+                            data: 'Optional[Data_CertificateTypeList | Data_ScapyCertificateTypeList | Data_CertificateTypeSelection | Data_Empty]' = None, *,  # pylint: disable=line-too-long
+                            msg_type: 'Enum_HandshakeType',
+                            certificate_types: 'Iterable[int]' = (),
+                            certificate_type: 'Optional[int]' = None,
+                            **kwargs: 'Any') -> 'Schema_CertTypeExtension':
+        """Make a ``cert_type`` extension.
+
+        ``data`` decides the structure when given, ``msg_type`` otherwise.
+
+        Args:
+            ext_type: Extension type.
+            data: Decoded ``extension_data``.
+            msg_type: Handshake message carrying the extension.
+            certificate_types: ``CertificateType`` values for a ``ClientHello``, if
+                ``data`` is not given.
+            certificate_type: ``CertificateType`` selected for a ``ServerHello``,
+                if ``data`` is not given, and for any message with
+                :envvar:`PCAPKIT_MIMIC` at ``scapy``, where Scapy reads a body of
+                one octet as it.
+            **kwargs: Arbitrary keyword arguments.
+
+        Returns:
+            Constructed ``extension_data`` schema.
+
+        Raises:
+            ProtocolError: If neither ``data`` nor ``msg_type`` names a
+                structure, ``certificate_type`` is missing, or ``data`` is the
+                list as Scapy reads it, but with :envvar:`PCAPKIT_MIMIC` at
+                ``scapy`` and in a rebuild of parsed data (:issue:`3234`).
+            StructError: If a value does not fit in one octet.
+
+        """
+        if data is None:
+            layout = _layout(self, Schema_CertTypeExtension, msg_type)
+            if layout is Schema_ScapyCertificateTypeList and certificate_type is None:
+                data = Data_ScapyCertificateTypeList(certificate_types=tuple(certificate_types))
+            elif layout is Schema_CertificateTypeList:
+                data = Data_CertificateTypeList(certificate_types=tuple(certificate_types))
+            elif layout in (Schema_CertificateTypeSelection, Schema_ScapyCertificateTypeList) and certificate_type is not None:  # pylint: disable=line-too-long
+                data = Data_CertificateTypeSelection(certificate_type=certificate_type)
+            elif layout is Schema_Empty:
+                data = Data_Empty()
+        if isinstance(data, Data_Empty):
+            return Schema_CertTypeExtension(data=Schema_Empty())
+        if isinstance(data, Data_CertificateTypeList):
+            values = [int(value) for value in data.certificate_types]
+            return Schema_CertTypeExtension(data=Schema_CertificateTypeList(
+                length=len(values), certificate_types=values))
+        if isinstance(data, Data_ScapyCertificateTypeList) and (
+                constructing.get() == 'data'
+                or _layout(self, Schema_CertTypeExtension, msg_type) is Schema_ScapyCertificateTypeList):
+            values = [int(value) for value in data.certificate_types]
+            return Schema_CertTypeExtension(data=Schema_ScapyCertificateTypeList(
+                length=len(values), certificate_types=values))
+        if isinstance(data, Data_CertificateTypeSelection):
+            return Schema_CertTypeExtension(data=Schema_CertificateTypeSelection(
+                certificate_type=int(data.certificate_type)))
+        raise ProtocolError(f'{self.alias}: [Extension {ext_type}] no cert_type structure '
+                            f'for {msg_type!r}')
+
     def _make_ext_supported_groups(self, ext_type: 'Enum_ExtensionType', data: 'Optional[Data_NamedGroupList]' = None, *,  # pylint: disable=unused-argument,line-too-long
                                    msg_type: 'Enum_HandshakeType', named_group_list: 'Iterable[int]' = (),
                                    **kwargs: 'Any') -> 'Schema_SupportedGroupsExtension':
@@ -2932,6 +5609,34 @@ class SSL(Application[_PT, _ST], Generic[_PT, _ST]):  # pylint: disable=abstract
         return Schema_ECPointFormatsExtension(data=Schema_ECPointFormatList(length=len(formats),
                                                                             ec_point_format_list=formats))
 
+    def _make_ext_srp(self, ext_type: 'Enum_ExtensionType',  # pylint: disable=unused-argument
+                      data: 'Optional[Data_SRPIdentity]' = None, *,
+                      msg_type: 'Enum_HandshakeType',
+                      identity: 'bytes' = b'',
+                      **kwargs: 'Any') -> 'Schema_SRPExtension':
+        """Make a ``srp`` extension.
+
+        Args:
+            ext_type: Extension type.
+            data: Decoded ``extension_data``.
+            msg_type: Handshake message carrying the extension.
+            identity: ``srp_I``, the user name, if ``data`` is not given.
+            **kwargs: Arbitrary keyword arguments.
+
+        Returns:
+            Constructed ``extension_data`` schema.
+
+        Raises:
+            ProtocolError: If ``data`` is not given for a message other than
+                a ``ClientHello``.
+
+        """
+        if data is None and _layout(self, Schema_SRPExtension, msg_type) is None:
+            raise ProtocolError(f'{self.alias}: [Extension {ext_type}] no srp structure '
+                                f'for {msg_type!r}')
+        value = bytes(data.identity if data is not None else identity)
+        return Schema_SRPExtension(data=Schema_SRPIdentity(length=len(value), identity=value))
+
     def _make_ext_signature_algorithms(self, ext_type: 'Enum_ExtensionType', data: 'Optional[Data_SignatureSchemeList]' = None, *,  # pylint: disable=unused-argument,line-too-long
                                        msg_type: 'Enum_HandshakeType',
                                        supported_signature_algorithms: 'Iterable[int]' = (),
@@ -2960,6 +5665,81 @@ class SSL(Application[_PT, _ST], Generic[_PT, _ST]):  # pylint: disable=abstract
         schemes = list(data.supported_signature_algorithms if data is not None else supported_signature_algorithms)
         return Schema_SignatureAlgorithmsExtension(data=Schema_SignatureSchemeList(
             length=2 * len(schemes), supported_signature_algorithms=schemes))
+
+    def _make_ext_use_srtp(self, ext_type: 'Enum_ExtensionType',  # pylint: disable=unused-argument
+                           data: 'Optional[Data_UseSRTPData | Data_Empty]' = None, *,
+                           msg_type: 'Enum_HandshakeType',
+                           protection_profiles: 'Iterable[int]' = (), srtp_mki: 'bytes' = b'',
+                           **kwargs: 'Any') -> 'Schema_UseSRTPExtension':
+        """Make a ``use_srtp`` extension.
+
+        ``data`` decides the structure when given, ``msg_type`` otherwise.
+
+        Args:
+            ext_type: Extension type.
+            data: Decoded ``extension_data``.
+            msg_type: Handshake message carrying the extension.
+            protection_profiles: ``SRTPProtectionProfile`` values, each its two octets
+                as an integer, if ``data`` is not given.
+            srtp_mki: ``srtp_mki``, if ``data`` is not given.
+            **kwargs: Arbitrary keyword arguments.
+
+        Returns:
+            Constructed ``extension_data`` schema.
+
+        Raises:
+            ProtocolError: If neither ``data`` nor ``msg_type`` names a
+                structure.
+            StructError: If a profile does not fit in two octets.
+
+        """
+        if data is None:
+            layout = _layout(self, Schema_UseSRTPExtension, msg_type)
+            if layout is Schema_UseSRTPData:
+                data = Data_UseSRTPData(protection_profiles=tuple(protection_profiles), srtp_mki=srtp_mki)
+            elif layout is Schema_Empty:
+                data = Data_Empty()
+        if isinstance(data, Data_Empty):
+            return Schema_UseSRTPExtension(data=Schema_Empty())
+        if isinstance(data, Data_UseSRTPData):
+            profiles = [int(profile) for profile in data.protection_profiles]
+            mki = bytes(data.srtp_mki)
+            return Schema_UseSRTPExtension(data=Schema_UseSRTPData(
+                protection_profiles_length=2 * len(profiles), protection_profiles=profiles,
+                mki_length=len(mki), srtp_mki=mki))
+        raise ProtocolError(f'{self.alias}: [Extension {ext_type}] no use_srtp structure '
+                            f'for {msg_type!r}')
+
+    def _make_ext_heartbeat(self, ext_type: 'Enum_ExtensionType',  # pylint: disable=unused-argument
+                            data: 'Optional[Data_HeartbeatMode]' = None, *,
+                            msg_type: 'Enum_HandshakeType',
+                            mode: 'Optional[int]' = None,
+                            **kwargs: 'Any') -> 'Schema_HeartbeatExtension':
+        """Make a ``heartbeat`` extension.
+
+        Args:
+            ext_type: Extension type.
+            data: Decoded ``extension_data``.
+            msg_type: Handshake message carrying the extension.
+            mode: ``HeartbeatMode``, if ``data`` is not given.
+            **kwargs: Arbitrary keyword arguments.
+
+        Returns:
+            Constructed ``extension_data`` schema.
+
+        Raises:
+            ProtocolError: If ``data`` is not given for a message other than
+                a ``ClientHello``, ``ServerHello`` or ``EncryptedExtensions``, or if
+                neither ``data`` nor ``mode`` is given.
+
+        """
+        if data is None and _layout(self, Schema_HeartbeatExtension, msg_type) is None:
+            raise ProtocolError(f'{self.alias}: [Extension {ext_type}] no heartbeat structure '
+                                f'for {msg_type!r}')
+        mode = data.mode if data is not None else mode
+        if mode is None:
+            raise ProtocolError(f'{self.alias}: [Extension {ext_type}] mode missing')
+        return Schema_HeartbeatExtension(data=Schema_HeartbeatMode(mode=int(mode)))
 
     def _make_ext_alpn(self, ext_type: 'Enum_ExtensionType', data: 'Optional[Data_ProtocolNameList]' = None, *,  # pylint: disable=unused-argument
                        msg_type: 'Enum_HandshakeType',
@@ -3080,6 +5860,104 @@ class SSL(Application[_PT, _ST], Generic[_PT, _ST]):  # pylint: disable=abstract
         raise ProtocolError(f'{self.alias}: [Extension {ext_type}] no signed_certificate_timestamp structure '
                             f'for {msg_type!r}')
 
+    def _make_ext_client_certificate_type(self, ext_type: 'Enum_ExtensionType',  # pylint: disable=unused-argument
+                                          data: 'Optional[Data_ClientCertificateTypeList | Data_ClientCertificateTypeSelection | Data_Empty]' = None, *,  # pylint: disable=line-too-long
+                                          msg_type: 'Enum_HandshakeType',
+                                          client_certificate_types: 'Iterable[int]' = (),
+                                          client_certificate_type: 'Optional[int]' = None,
+                                          **kwargs: 'Any') -> 'Schema_ClientCertificateTypeExtension':  # pylint: disable=line-too-long
+        """Make a ``client_certificate_type`` extension.
+
+        ``data`` decides the structure when given, ``msg_type`` otherwise.
+
+        Args:
+            ext_type: Extension type.
+            data: Decoded ``extension_data``.
+            msg_type: Handshake message carrying the extension.
+            client_certificate_types: ``CertificateType`` values for a ``ClientHello``, if
+                ``data`` is not given.
+            client_certificate_type: ``CertificateType`` selected for a ``ServerHello`` or ``EncryptedExtensions``,
+                if ``data`` is not given.
+            **kwargs: Arbitrary keyword arguments.
+
+        Returns:
+            Constructed ``extension_data`` schema.
+
+        Raises:
+            ProtocolError: If neither ``data`` nor ``msg_type`` names a
+                structure, or ``client_certificate_type`` is missing.
+            StructError: If a value does not fit in one octet.
+
+        """
+        if data is None:
+            layout = _layout(self, Schema_ClientCertificateTypeExtension, msg_type)
+            if layout is Schema_ClientCertificateTypeList:
+                data = Data_ClientCertificateTypeList(client_certificate_types=tuple(client_certificate_types))
+            elif layout is Schema_ClientCertificateTypeSelection and client_certificate_type is not None:
+                data = Data_ClientCertificateTypeSelection(client_certificate_type=client_certificate_type)
+            elif layout is Schema_Empty:
+                data = Data_Empty()
+        if isinstance(data, Data_Empty):
+            return Schema_ClientCertificateTypeExtension(data=Schema_Empty())
+        if isinstance(data, Data_ClientCertificateTypeList):
+            values = [int(value) for value in data.client_certificate_types]
+            return Schema_ClientCertificateTypeExtension(data=Schema_ClientCertificateTypeList(
+                length=len(values), client_certificate_types=values))
+        if isinstance(data, Data_ClientCertificateTypeSelection):
+            return Schema_ClientCertificateTypeExtension(data=Schema_ClientCertificateTypeSelection(
+                client_certificate_type=int(data.client_certificate_type)))
+        raise ProtocolError(f'{self.alias}: [Extension {ext_type}] no client_certificate_type structure '
+                            f'for {msg_type!r}')
+
+    def _make_ext_server_certificate_type(self, ext_type: 'Enum_ExtensionType',  # pylint: disable=unused-argument
+                                          data: 'Optional[Data_ServerCertificateTypeList | Data_ServerCertificateTypeSelection | Data_Empty]' = None, *,  # pylint: disable=line-too-long
+                                          msg_type: 'Enum_HandshakeType',
+                                          server_certificate_types: 'Iterable[int]' = (),
+                                          server_certificate_type: 'Optional[int]' = None,
+                                          **kwargs: 'Any') -> 'Schema_ServerCertificateTypeExtension':  # pylint: disable=line-too-long
+        """Make a ``server_certificate_type`` extension.
+
+        ``data`` decides the structure when given, ``msg_type`` otherwise.
+
+        Args:
+            ext_type: Extension type.
+            data: Decoded ``extension_data``.
+            msg_type: Handshake message carrying the extension.
+            server_certificate_types: ``CertificateType`` values for a ``ClientHello``, if
+                ``data`` is not given.
+            server_certificate_type: ``CertificateType`` selected for a ``ServerHello`` or ``EncryptedExtensions``,
+                if ``data`` is not given.
+            **kwargs: Arbitrary keyword arguments.
+
+        Returns:
+            Constructed ``extension_data`` schema.
+
+        Raises:
+            ProtocolError: If neither ``data`` nor ``msg_type`` names a
+                structure, or ``server_certificate_type`` is missing.
+            StructError: If a value does not fit in one octet.
+
+        """
+        if data is None:
+            layout = _layout(self, Schema_ServerCertificateTypeExtension, msg_type)
+            if layout is Schema_ServerCertificateTypeList:
+                data = Data_ServerCertificateTypeList(server_certificate_types=tuple(server_certificate_types))
+            elif layout is Schema_ServerCertificateTypeSelection and server_certificate_type is not None:
+                data = Data_ServerCertificateTypeSelection(server_certificate_type=server_certificate_type)
+            elif layout is Schema_Empty:
+                data = Data_Empty()
+        if isinstance(data, Data_Empty):
+            return Schema_ServerCertificateTypeExtension(data=Schema_Empty())
+        if isinstance(data, Data_ServerCertificateTypeList):
+            values = [int(value) for value in data.server_certificate_types]
+            return Schema_ServerCertificateTypeExtension(data=Schema_ServerCertificateTypeList(
+                length=len(values), server_certificate_types=values))
+        if isinstance(data, Data_ServerCertificateTypeSelection):
+            return Schema_ServerCertificateTypeExtension(data=Schema_ServerCertificateTypeSelection(
+                server_certificate_type=int(data.server_certificate_type)))
+        raise ProtocolError(f'{self.alias}: [Extension {ext_type}] no server_certificate_type structure '
+                            f'for {msg_type!r}')
+
     def _make_ext_padding(self, ext_type: 'Enum_ExtensionType', data: 'Optional[Data_Padding]' = None, *,  # pylint: disable=unused-argument
                           msg_type: 'Enum_HandshakeType',
                           padding: 'bytes' = b'', **kwargs: 'Any') -> 'Schema_PaddingExtension':
@@ -3106,6 +5984,32 @@ class SSL(Application[_PT, _ST], Generic[_PT, _ST]):  # pylint: disable=abstract
         value = bytes(data.padding if data is not None else padding)
         return Schema_PaddingExtension(data=Schema_Padding(padding=value))
 
+    def _make_ext_encrypt_then_mac(self, ext_type: 'Enum_ExtensionType',  # pylint: disable=unused-argument
+                                   data: 'Optional[Data_Empty]' = None, *,
+                                   msg_type: 'Enum_HandshakeType',
+                                   **kwargs: 'Any') -> 'Schema_EncryptThenMACExtension':
+        """Make a ``encrypt_then_mac`` extension.
+
+        Args:
+            ext_type: Extension type.
+            data: Decoded ``extension_data``.
+            msg_type: Handshake message carrying the extension.
+            **kwargs: Arbitrary keyword arguments.
+
+        Returns:
+            Constructed ``extension_data`` schema.
+
+        Raises:
+            ProtocolError: If ``data`` is not given for a message other than
+                a ``ClientHello`` or ``ServerHello``, or if ``data`` is a structure other than
+                an empty one.
+
+        """
+        if data is None and _layout(self, Schema_EncryptThenMACExtension, msg_type) is None:
+            raise ProtocolError(f'{self.alias}: [Extension {ext_type}] no encrypt_then_mac structure '
+                                f'for {msg_type!r}')
+        return Schema_EncryptThenMACExtension(data=_make_empty(self, ext_type, data))
+
     def _make_ext_extended_main_secret(self, ext_type: 'Enum_ExtensionType', data: 'Optional[Data_Empty]' = None, *,  # pylint: disable=unused-argument
                                        msg_type: 'Enum_HandshakeType',
                                        **kwargs: 'Any') -> 'Schema_ExtendedMainSecretExtension':  # pylint: disable=unused-argument
@@ -3130,6 +6034,120 @@ class SSL(Application[_PT, _ST], Generic[_PT, _ST]):  # pylint: disable=abstract
             raise ProtocolError(f'{self.alias}: [Extension {ext_type}] no extended_main_secret structure '
                                 f'for {msg_type!r}')
         return Schema_ExtendedMainSecretExtension(data=_make_empty(self, ext_type, data))
+
+    def _make_ext_token_binding(self, ext_type: 'Enum_ExtensionType',  # pylint: disable=unused-argument
+                                data: 'Optional[Data_TokenBindingParameters | Data_Empty]' = None, *,  # pylint: disable=line-too-long
+                                msg_type: 'Enum_HandshakeType',
+                                major: 'int' = 1, minor: 'int' = 0, key_parameters_list: 'Iterable[int]' = (),  # pylint: disable=line-too-long
+                                **kwargs: 'Any') -> 'Schema_TokenBindingExtension':
+        """Make a ``token_binding`` extension.
+
+        ``data`` decides the structure when given, ``msg_type`` otherwise.
+
+        Args:
+            ext_type: Extension type.
+            data: Decoded ``extension_data``.
+            msg_type: Handshake message carrying the extension.
+            major: ``major`` of the ``token_binding_version``, if ``data`` is not given.
+            minor: ``minor`` of the ``token_binding_version``, if ``data`` is not given.
+            key_parameters_list: ``TokenBindingKeyParameters`` values, if ``data`` is
+                not given.
+            **kwargs: Arbitrary keyword arguments.
+
+        Returns:
+            Constructed ``extension_data`` schema.
+
+        Raises:
+            ProtocolError: If neither ``data`` nor ``msg_type`` names a
+                structure.
+            StructError: If a value does not fit in one octet.
+
+        """
+        if data is None:
+            layout = _layout(self, Schema_TokenBindingExtension, msg_type)
+            if layout is Schema_TokenBindingParameters:
+                data = Data_TokenBindingParameters(major=major, minor=minor,
+                                                   key_parameters_list=tuple(key_parameters_list))
+            elif layout is Schema_Empty:
+                data = Data_Empty()
+        if isinstance(data, Data_Empty):
+            return Schema_TokenBindingExtension(data=Schema_Empty())
+        if isinstance(data, Data_TokenBindingParameters):
+            values = [int(value) for value in data.key_parameters_list]
+            return Schema_TokenBindingExtension(data=Schema_TokenBindingParameters(
+                major=int(data.major), minor=int(data.minor), length=len(values), key_parameters_list=values))
+        raise ProtocolError(f'{self.alias}: [Extension {ext_type}] no token_binding structure '
+                            f'for {msg_type!r}')
+
+    def _make_ext_cached_info(self, ext_type: 'Enum_ExtensionType',  # pylint: disable=unused-argument
+                              data: 'Optional[Data_CachedInformationClient | Data_CachedInformationServer]' = None, *,  # pylint: disable=line-too-long
+                              msg_type: 'Enum_HandshakeType',
+                              cached_info: 'Iterable[Data_CachedObject | int]' = (),
+                              **kwargs: 'Any') -> 'Schema_CachedInfoExtension':
+        """Make a ``cached_info`` extension.
+
+        ``data`` decides the structure when given, ``msg_type`` otherwise.
+
+        Args:
+            ext_type: Extension type.
+            data: Decoded ``extension_data``.
+            msg_type: Handshake message carrying the extension.
+            cached_info: The client's objects for a ``ClientHello``, or the
+                ``CachedInformationType`` values for a ``ServerHello`` or
+                ``EncryptedExtensions``, if ``data`` is not given.
+            **kwargs: Arbitrary keyword arguments.
+
+        Returns:
+            Constructed ``extension_data`` schema.
+
+        Raises:
+            ProtocolError: If neither ``data`` nor ``msg_type`` names a
+                structure.
+            StructError: If a value does not fit in its field.
+
+        """
+        if data is None:
+            layout = _layout(self, Schema_CachedInfoExtension, msg_type)
+            if layout is Schema_CachedInformationClient:
+                data = Data_CachedInformationClient(cached_info=tuple(cast('Iterable[Data_CachedObject]', cached_info)))
+            elif layout is Schema_CachedInformationServer:
+                data = Data_CachedInformationServer(cached_info=tuple(cast('Iterable[int]', cached_info)))
+        if isinstance(data, Data_CachedInformationClient):
+            objects = [Schema_CachedObject(type=int(item.type), length=len(item.hash_value), hash_value=item.hash_value)
+                       for item in data.cached_info]
+            return Schema_CachedInfoExtension(data=Schema_CachedInformationClient(
+                length=_items_length(self, objects), cached_info=objects))
+        if isinstance(data, Data_CachedInformationServer):
+            codes = [int(value) for value in data.cached_info]
+            return Schema_CachedInfoExtension(data=Schema_CachedInformationServer(length=len(codes), cached_info=codes))
+        raise ProtocolError(f'{self.alias}: [Extension {ext_type}] no cached_info structure '
+                            f'for {msg_type!r}')
+
+    def _make_ext_tls_lts(self, ext_type: 'Enum_ExtensionType',  # pylint: disable=unused-argument
+                          data: 'Optional[Data_Empty]' = None, *,
+                          msg_type: 'Enum_HandshakeType',
+                          **kwargs: 'Any') -> 'Schema_TLSLTSExtension':
+        """Make a ``tls_lts`` extension.
+
+        Args:
+            ext_type: Extension type.
+            data: Decoded ``extension_data``.
+            msg_type: Handshake message carrying the extension.
+            **kwargs: Arbitrary keyword arguments.
+
+        Returns:
+            Constructed ``extension_data`` schema.
+
+        Raises:
+            ProtocolError: If ``data`` is not given for a message other than
+                a ``ClientHello`` or ``ServerHello``, or if ``data`` is a structure other than
+                an empty one.
+
+        """
+        if data is None and _layout(self, Schema_TLSLTSExtension, msg_type) is None:
+            raise ProtocolError(f'{self.alias}: [Extension {ext_type}] no tls_lts structure '
+                                f'for {msg_type!r}')
+        return Schema_TLSLTSExtension(data=_make_empty(self, ext_type, data))
 
     def _make_ext_compress_certificate(self, ext_type: 'Enum_ExtensionType',  # pylint: disable=unused-argument
                                        data: 'Optional[Data_CertificateCompressionAlgorithms | Data_Empty]' = None, *,
@@ -3198,6 +6216,211 @@ class SSL(Application[_PT, _ST], Generic[_PT, _ST]):  # pylint: disable=abstract
             raise ProtocolError(f'{self.alias}: [Extension {ext_type}] record_size_limit missing')
         return Schema_RecordSizeLimitExtension(data=Schema_RecordSizeLimit(record_size_limit=int(limit)))
 
+    def _make_ext_pwd_protect(self, ext_type: 'Enum_ExtensionType',  # pylint: disable=unused-argument
+                              data: 'Optional[Data_PwdName]' = None, *,
+                              msg_type: 'Enum_HandshakeType',
+                              pwd_name: 'bytes' = b'',
+                              **kwargs: 'Any') -> 'Schema_PwdProtectExtension':
+        """Make a ``pwd_protect`` extension.
+
+        Args:
+            ext_type: Extension type.
+            data: Decoded ``extension_data``.
+            msg_type: Handshake message carrying the extension.
+            pwd_name: The name of the password, if ``data`` is not given.
+            **kwargs: Arbitrary keyword arguments.
+
+        Returns:
+            Constructed ``extension_data`` schema.
+
+        Raises:
+            ProtocolError: If ``data`` is not given for a message other than
+                a ``ClientHello``.
+
+        """
+        if data is None and _layout(self, Schema_PwdProtectExtension, msg_type) is None:
+            raise ProtocolError(f'{self.alias}: [Extension {ext_type}] no pwd_protect structure '
+                                f'for {msg_type!r}')
+        value = bytes(data.pwd_name if data is not None else pwd_name)
+        return Schema_PwdProtectExtension(data=Schema_PwdName(length=len(value), pwd_name=value))
+
+    def _make_ext_pwd_clear(self, ext_type: 'Enum_ExtensionType',  # pylint: disable=unused-argument
+                            data: 'Optional[Data_PwdName]' = None, *,
+                            msg_type: 'Enum_HandshakeType',
+                            pwd_name: 'bytes' = b'',
+                            **kwargs: 'Any') -> 'Schema_PwdClearExtension':
+        """Make a ``pwd_clear`` extension.
+
+        Args:
+            ext_type: Extension type.
+            data: Decoded ``extension_data``.
+            msg_type: Handshake message carrying the extension.
+            pwd_name: The name of the password, if ``data`` is not given.
+            **kwargs: Arbitrary keyword arguments.
+
+        Returns:
+            Constructed ``extension_data`` schema.
+
+        Raises:
+            ProtocolError: If ``data`` is not given for a message other than
+                a ``ClientHello``.
+
+        """
+        if data is None and _layout(self, Schema_PwdClearExtension, msg_type) is None:
+            raise ProtocolError(f'{self.alias}: [Extension {ext_type}] no pwd_clear structure '
+                                f'for {msg_type!r}')
+        value = bytes(data.pwd_name if data is not None else pwd_name)
+        return Schema_PwdClearExtension(data=Schema_PwdName(length=len(value), pwd_name=value))
+
+    def _make_ext_password_salt(self, ext_type: 'Enum_ExtensionType',  # pylint: disable=unused-argument
+                                data: 'Optional[Data_PasswordSalt]' = None, *,
+                                msg_type: 'Enum_HandshakeType',
+                                pwd_salt: 'bytes' = b'',
+                                **kwargs: 'Any') -> 'Schema_PasswordSaltExtension':
+        """Make a ``password_salt`` extension.
+
+        Args:
+            ext_type: Extension type.
+            data: Decoded ``extension_data``.
+            msg_type: Handshake message carrying the extension.
+            pwd_salt: The salt of the password, if ``data`` is not given.
+            **kwargs: Arbitrary keyword arguments.
+
+        Returns:
+            Constructed ``extension_data`` schema.
+
+        Raises:
+            ProtocolError: If ``data`` is not given for a message other than
+                a ``HelloRetryRequest``.
+
+        """
+        if data is None and _layout(self, Schema_PasswordSaltExtension, msg_type) is None:
+            raise ProtocolError(f'{self.alias}: [Extension {ext_type}] no password_salt structure '
+                                f'for {msg_type!r}')
+        value = bytes(data.pwd_salt if data is not None else pwd_salt)
+        return Schema_PasswordSaltExtension(data=Schema_PasswordSalt(length=len(value), pwd_salt=value))
+
+    def _make_ext_ticket_pinning(self, ext_type: 'Enum_ExtensionType',  # pylint: disable=unused-argument
+                                 data: 'Optional[Data_PinningTicketClient | Data_PinningTicketServer]' = None, *,  # pylint: disable=line-too-long
+                                 msg_type: 'Enum_HandshakeType',
+                                 ticket: 'Iterable[bytes]' = (), proof: 'Iterable[bytes]' = (), lifetime: 'Optional[int]' = None,  # pylint: disable=line-too-long
+                                 **kwargs: 'Any') -> 'Schema_TicketPinningExtension':
+        """Make a ``ticket_pinning`` extension.
+
+        ``data`` decides the structure when given, ``msg_type`` otherwise.
+
+        Args:
+            ext_type: Extension type.
+            data: Decoded ``extension_data``.
+            msg_type: Handshake message carrying the extension.
+            ticket: ``pinning_ticket`` values, if ``data`` is not given.
+            proof: ``pinning_proof`` values for an ``EncryptedExtensions``, if ``data``
+                is not given.
+            lifetime: Seconds the server commits to accept the ticket for, for an
+                ``EncryptedExtensions``, if ``data`` is not given.
+            **kwargs: Arbitrary keyword arguments.
+
+        Returns:
+            Constructed ``extension_data`` schema.
+
+        Raises:
+            ProtocolError: If neither ``data`` nor ``msg_type`` names a
+                structure, or ``lifetime`` is missing.
+
+        """
+        if data is None:
+            layout = _layout(self, Schema_TicketPinningExtension, msg_type)
+            if layout is Schema_PinningTicketClient:
+                data = Data_PinningTicketClient(ticket=tuple(ticket))
+            elif layout is Schema_PinningTicketServer and lifetime is not None:
+                data = Data_PinningTicketServer(proof=tuple(proof), ticket=tuple(ticket), lifetime=lifetime)
+        if isinstance(data, Data_PinningTicketClient):
+            tickets = [_make_opaque(Schema_Opaque16, item) for item in data.ticket]
+            return Schema_TicketPinningExtension(data=Schema_PinningTicketClient(
+                length=_items_length(self, tickets), ticket=tickets))
+        if isinstance(data, Data_PinningTicketServer):
+            proofs = [_make_opaque(Schema_Opaque8, item) for item in data.proof]
+            tickets = [_make_opaque(Schema_Opaque16, item) for item in data.ticket]
+            return Schema_TicketPinningExtension(data=Schema_PinningTicketServer(
+                proof_length=_items_length(self, proofs), proof=proofs, ticket_length=_items_length(self, tickets),
+                ticket=tickets, lifetime=int(data.lifetime)))
+        raise ProtocolError(f'{self.alias}: [Extension {ext_type}] no ticket_pinning structure '
+                            f'for {msg_type!r}')
+
+    def _make_ext_tls_cert_with_extern_psk(self, ext_type: 'Enum_ExtensionType',  # pylint: disable=unused-argument
+                                           data: 'Optional[Data_Empty]' = None, *,
+                                           msg_type: 'Enum_HandshakeType',
+                                           **kwargs: 'Any') -> 'Schema_TLSCertWithExternPSKExtension':  # pylint: disable=line-too-long
+        """Make a ``tls_cert_with_extern_psk`` extension.
+
+        Args:
+            ext_type: Extension type.
+            data: Decoded ``extension_data``.
+            msg_type: Handshake message carrying the extension.
+            **kwargs: Arbitrary keyword arguments.
+
+        Returns:
+            Constructed ``extension_data`` schema.
+
+        Raises:
+            ProtocolError: If ``data`` is not given for a message other than
+                a ``ClientHello`` or ``ServerHello``, or if ``data`` is a structure other than
+                an empty one.
+
+        """
+        if data is None and _layout(self, Schema_TLSCertWithExternPSKExtension, msg_type) is None:
+            raise ProtocolError(f'{self.alias}: [Extension {ext_type}] no tls_cert_with_extern_psk structure '
+                                f'for {msg_type!r}')
+        return Schema_TLSCertWithExternPSKExtension(data=_make_empty(self, ext_type, data))
+
+    def _make_ext_delegated_credential(self, ext_type: 'Enum_ExtensionType',  # pylint: disable=unused-argument
+                                       data: 'Optional[Data_SignatureSchemeList | Data_DelegatedCredential]' = None, *,  # pylint: disable=line-too-long
+                                       msg_type: 'Enum_HandshakeType',
+                                       supported_signature_algorithms: 'Iterable[int]' = (), cred: 'Optional[Data_Credential]' = None,  # pylint: disable=line-too-long
+                                       algorithm: 'Optional[int]' = None, signature: 'bytes' = b'',
+                                       **kwargs: 'Any') -> 'Schema_DelegatedCredentialExtension':
+        """Make a ``delegated_credential`` extension.
+
+        ``data`` decides the structure when given, ``msg_type`` otherwise.
+
+        Args:
+            ext_type: Extension type.
+            data: Decoded ``extension_data``.
+            msg_type: Handshake message carrying the extension.
+            supported_signature_algorithms: ``SignatureScheme`` values for a
+                ``ClientHello`` or ``CertificateRequest``, if ``data`` is not given.
+            cred: The credential for a ``Certificate``, if ``data`` is not given.
+            algorithm: ``SignatureScheme`` of ``signature``, if ``data`` is not given.
+            signature: The delegation signature, if ``data`` is not given.
+            **kwargs: Arbitrary keyword arguments.
+
+        Returns:
+            Constructed ``extension_data`` schema.
+
+        Raises:
+            ProtocolError: If neither ``data`` nor ``msg_type`` names a
+                structure, or ``cred`` or ``algorithm`` is missing.
+
+        """
+        if data is None:
+            layout = _layout(self, Schema_DelegatedCredentialExtension, msg_type)
+            if layout is Schema_SignatureSchemeList:
+                data = Data_SignatureSchemeList(supported_signature_algorithms=tuple(supported_signature_algorithms))
+            elif layout is Schema_DelegatedCredential and cred is not None and algorithm is not None:
+                data = Data_DelegatedCredential(cred=cred, algorithm=algorithm, signature=signature)
+        if isinstance(data, Data_SignatureSchemeList):
+            schemes = [int(value) for value in data.supported_signature_algorithms]
+            return Schema_DelegatedCredentialExtension(data=Schema_SignatureSchemeList(
+                length=2 * len(schemes), supported_signature_algorithms=schemes))
+        if isinstance(data, Data_DelegatedCredential):
+            key, value = bytes(data.cred.asn1_subject_public_key_info), bytes(data.signature)
+            return Schema_DelegatedCredentialExtension(data=Schema_DelegatedCredential(
+                valid_time=int(data.cred.valid_time), dc_cert_verify_algorithm=int(data.cred.dc_cert_verify_algorithm),
+                asn1_subject_public_key_info_length=len(key), asn1_subject_public_key_info=key,
+                algorithm=int(data.algorithm), signature_length=len(value), signature=value))
+        raise ProtocolError(f'{self.alias}: [Extension {ext_type}] no delegated_credential structure '
+                            f'for {msg_type!r}')
+
     def _make_ext_session_ticket(self, ext_type: 'Enum_ExtensionType', data: 'Optional[Data_SessionTicket]' = None, *,  # pylint: disable=unused-argument,line-too-long
                                  msg_type: 'Enum_HandshakeType',
                                  ticket: 'bytes' = b'', **kwargs: 'Any') -> 'Schema_SessionTicketExtension':
@@ -3223,6 +6446,211 @@ class SSL(Application[_PT, _ST], Generic[_PT, _ST]):  # pylint: disable=abstract
                                 f'for {msg_type!r}')
         return Schema_SessionTicketExtension(data=Schema_SessionTicket(
             ticket=bytes(data.ticket if data is not None else ticket)))
+
+    def _make_ext_tlmsp(self, ext_type: 'Enum_ExtensionType',  # pylint: disable=unused-argument
+                        data: 'Optional[Data_TLMSPClient | Data_TLMSPServer]' = None, *,
+                        msg_type: 'Enum_HandshakeType',
+                        tlmsp_version: 'int' = _TLMSP_VERSION,
+                        tlmsp_cipher_suites: 'Iterable[int]' = (),
+                        server_anon: 'int' = _TLMSP_FALSE,
+                        hbh_id: 'bytes' = bytes(_TLMSP_ID_LENGTH),
+                        previous_entity_id: 'int' = _TLMSP_CLIENT,
+                        discovery_ack: 'int' = _TLMSP_FALSE,
+                        hs_id: 'Optional[bytes]' = None,
+                        pre_discovery: 'Optional[bytes]' = None,
+                        ml_d: 'Optional[Iterable[Data_TLMSPMiddleboxInfo]]' = None,
+                        supported_sig_algs: 'Iterable[int]' = (),
+                        client_address: 'Optional[Data_TLMSPAddress]' = None,
+                        server_address: 'Optional[Data_TLMSPAddress]' = None,
+                        is_client_resumption_req: 'int' = _TLMSP_FALSE,
+                        resumption_hs_id: 'Optional[bytes]' = None,
+                        context_list: 'Optional[Iterable[Data_TLMSPContextDescription]]' = None,
+                        ml_i: 'Iterable[Data_TLMSPMiddleboxInfo]' = (),
+                        **kwargs: 'Any') -> 'Schema_TLMSPExtension':
+        """Make a ``TLMSP`` extension.
+
+        ``data`` decides the structure when given, ``msg_type`` otherwise, and
+        the keyword arguments are its fields, as the data model has them; a
+        ``ServerHello``'s takes ``hs_id`` and ``supported_sig_algs`` but none of
+        a client's ``previous_entity_id``, ``discovery_ack``, ``pre_discovery`` or
+        ``ml_d``.
+
+        Args:
+            ext_type: Extension type.
+            data: Decoded ``extension_data``.
+            msg_type: Handshake message carrying the extension.
+            tlmsp_version: ``tlmsp_version``, ``{1, 1}`` by default, the version
+                ETSI TS 103 523-2 V1.2.1 clause 4.3.5 defines.
+            tlmsp_cipher_suites: TLMSP cipher suites.
+            server_anon: ``server_anon``.
+            hbh_id: ``HopID``.
+            previous_entity_id: The entity forwarding a ``ClientHello``, the
+                client's by default.
+            discovery_ack: A client's ``discovery_ack``.
+            hs_id: ``HandshakeID``, a server's, or a client's where
+                ``discovery_ack`` is true.
+            pre_discovery: A client's ``pre_discovery``, where ``discovery_ack`` is
+                true.
+            ml_d: A client's ``ml_d``, where ``discovery_ack`` is true.
+            supported_sig_algs: A server's ``supported_sig_algs``.
+            client_address: The client's ``Address``.
+            server_address: The server's ``Address``.
+            is_client_resumption_req: ``is_client_resumption_req``.
+            resumption_hs_id: ``HandshakeID`` of the session resumed, where
+                ``is_client_resumption_req`` is true.
+            context_list: ``ContextList``, where ``is_client_resumption_req`` is
+                false.
+            ml_i: ``ml_i``.
+            **kwargs: Arbitrary keyword arguments.
+
+        Returns:
+            Constructed ``extension_data`` schema.
+
+        Raises:
+            ProtocolError: If neither ``data`` nor ``msg_type`` names a
+                structure, if an address is missing, or if a field does not
+                fit the structure its ``select`` values name, as a value the
+                specification does not define for one, an ID of other than
+                4 octets, or a field present where the structure has none.
+            StructError: If a value does not fit in its field.
+
+        """
+        if data is None:
+            layout = _layout(self, Schema_TLMSPExtension, msg_type)
+            if layout is not None and (client_address is None or server_address is None):
+                raise ProtocolError(f'{self.alias}: [Extension {ext_type}] TLMSP takes a client_address and '
+                                    'a server_address')
+            common = {
+                'tlmsp_version': tlmsp_version, 'tlmsp_cipher_suites': tuple(tlmsp_cipher_suites),
+                'server_anon': server_anon, 'hbh_id': hbh_id, 'client_address': client_address,
+                'server_address': server_address, 'is_client_resumption_req': is_client_resumption_req,
+                'resumption_hs_id': resumption_hs_id,
+                'context_list': None if context_list is None else tuple(context_list), 'ml_i': tuple(ml_i),
+            }  # type: dict[str, Any]
+            if layout is Schema_TLMSPClient:
+                data = Data_TLMSPClient(previous_entity_id=previous_entity_id, discovery_ack=discovery_ack,
+                                        hs_id=hs_id, pre_discovery=pre_discovery,
+                                        ml_d=None if ml_d is None else tuple(ml_d), **common)
+            elif layout is Schema_TLMSPServer:
+                data = Data_TLMSPServer(hs_id=bytes(_TLMSP_ID_LENGTH) if hs_id is None else hs_id,
+                                        supported_sig_algs=tuple(supported_sig_algs), **common)
+        if isinstance(data, (Data_TLMSPClient, Data_TLMSPServer)):
+            return Schema_TLMSPExtension(data=_make_tlmsp(self, ext_type, data))
+        raise ProtocolError(f'{self.alias}: [Extension {ext_type}] no TLMSP structure '
+                            f'for {msg_type!r}')
+
+    def _make_ext_tlmsp_proxying(self, ext_type: 'Enum_ExtensionType',  # pylint: disable=unused-argument
+                                 data: 'Optional[Data_TLMSPHandshakeID]' = None, *,
+                                 msg_type: 'Enum_HandshakeType',
+                                 hs_id: 'bytes' = bytes(_TLMSP_ID_LENGTH),
+                                 **kwargs: 'Any') -> 'Schema_TLMSPProxyingExtension':
+        """Make a ``TLMSP_proxying`` extension.
+
+        ``data`` decides the structure when given, ``msg_type`` otherwise.
+
+        Args:
+            ext_type: Extension type.
+            data: Decoded ``extension_data``.
+            msg_type: Handshake message carrying the extension.
+            hs_id: ``HandshakeID``, if ``data`` is not given.
+            **kwargs: Arbitrary keyword arguments.
+
+        Returns:
+            Constructed ``extension_data`` schema.
+
+        Raises:
+            ProtocolError: If neither ``data`` nor ``msg_type`` names a
+                structure, or if the ``HandshakeID`` is not 4 octets.
+
+        """
+        if data is None and _layout(self, Schema_TLMSPProxyingExtension, msg_type) is Schema_TLMSPHandshakeID:
+            data = Data_TLMSPHandshakeID(hs_id=hs_id)
+        if isinstance(data, Data_TLMSPHandshakeID):
+            return Schema_TLMSPProxyingExtension(data=Schema_TLMSPHandshakeID(
+                hs_id=_tlmsp_id(self, ext_type, data.hs_id, 'hs_id')))
+        raise ProtocolError(f'{self.alias}: [Extension {ext_type}] no TLMSP_proxying structure '
+                            f'for {msg_type!r}')
+
+    def _make_ext_tlmsp_delegate(self, ext_type: 'Enum_ExtensionType',  # pylint: disable=unused-argument
+                                 data: 'Optional[Data_TLMSPDelegateToken]' = None, *,
+                                 msg_type: 'Enum_HandshakeType',
+                                 hs_id: 'bytes' = bytes(_TLMSP_ID_LENGTH),
+                                 token_value: 'bytes' = b'',
+                                 **kwargs: 'Any') -> 'Schema_TLMSPDelegateExtension':
+        """Make a ``TLMSP_delegate`` extension.
+
+        ``data`` decides the structure when given, ``msg_type`` otherwise.
+
+        Args:
+            ext_type: Extension type.
+            data: Decoded ``extension_data``.
+            msg_type: Handshake message carrying the extension.
+            hs_id: ``HandshakeID``, if ``data`` is not given.
+            token_value: The token, if ``data`` is not given.
+            **kwargs: Arbitrary keyword arguments.
+
+        Returns:
+            Constructed ``extension_data`` schema.
+
+        Raises:
+            ProtocolError: If neither ``data`` nor ``msg_type`` names a
+                structure, or if the ``HandshakeID`` is not 4 octets.
+            StructError: If the token is longer than 255 octets.
+
+        """
+        if data is None and _layout(self, Schema_TLMSPDelegateExtension, msg_type) is Schema_TLMSPDelegateToken:
+            data = Data_TLMSPDelegateToken(hs_id=hs_id, token_value=token_value)
+        if isinstance(data, Data_TLMSPDelegateToken):
+            return Schema_TLMSPDelegateExtension(data=Schema_TLMSPDelegateToken(
+                hs_id=_tlmsp_id(self, ext_type, data.hs_id, 'hs_id'), token_length=len(data.token_value),
+                token_value=data.token_value))
+        raise ProtocolError(f'{self.alias}: [Extension {ext_type}] no TLMSP_delegate structure '
+                            f'for {msg_type!r}')
+
+    def _make_ext_supported_ekt_ciphers(self, ext_type: 'Enum_ExtensionType',  # pylint: disable=unused-argument
+                                        data: 'Optional[Data_SupportedEKTCiphers | Data_SelectedEKTCipher]' = None, *,  # pylint: disable=line-too-long
+                                        msg_type: 'Enum_HandshakeType',
+                                        supported_ciphers: 'Iterable[int]' = (),
+                                        selected_cipher: 'Optional[int]' = None,
+                                        **kwargs: 'Any') -> 'Schema_SupportedEKTCiphersExtension':
+        """Make a ``supported_ekt_ciphers`` extension.
+
+        ``data`` decides the structure when given, ``msg_type`` otherwise.
+
+        Args:
+            ext_type: Extension type.
+            data: Decoded ``extension_data``.
+            msg_type: Handshake message carrying the extension.
+            supported_ciphers: ``EKTCipherType`` values for a ``ClientHello``, if
+                ``data`` is not given.
+            selected_cipher: ``EKTCipherType`` selected for a ``ServerHello`` or ``EncryptedExtensions``,
+                if ``data`` is not given.
+            **kwargs: Arbitrary keyword arguments.
+
+        Returns:
+            Constructed ``extension_data`` schema.
+
+        Raises:
+            ProtocolError: If neither ``data`` nor ``msg_type`` names a
+                structure, or ``selected_cipher`` is missing.
+            StructError: If a value does not fit in one octet.
+
+        """
+        if data is None:
+            layout = _layout(self, Schema_SupportedEKTCiphersExtension, msg_type)
+            if layout is Schema_SupportedEKTCiphers:
+                data = Data_SupportedEKTCiphers(supported_ciphers=tuple(supported_ciphers))
+            elif layout is Schema_SelectedEKTCipher and selected_cipher is not None:
+                data = Data_SelectedEKTCipher(selected_cipher=selected_cipher)
+        if isinstance(data, Data_SupportedEKTCiphers):
+            values = [int(value) for value in data.supported_ciphers]
+            return Schema_SupportedEKTCiphersExtension(data=Schema_SupportedEKTCiphers(
+                length=len(values), supported_ciphers=values))
+        if isinstance(data, Data_SelectedEKTCipher):
+            return Schema_SupportedEKTCiphersExtension(data=Schema_SelectedEKTCipher(
+                selected_cipher=int(data.selected_cipher)))
+        raise ProtocolError(f'{self.alias}: [Extension {ext_type}] no supported_ekt_ciphers structure '
+                            f'for {msg_type!r}')
 
     def _make_ext_pre_shared_key(self, ext_type: 'Enum_ExtensionType',  # pylint: disable=unused-argument
                                  data: 'Optional[Data_OfferedPsks | Data_PreSharedKeyServerHello | Data_Empty]' = None, *,  # pylint: disable=line-too-long
@@ -3418,6 +6846,71 @@ class SSL(Application[_PT, _ST], Generic[_PT, _ST]):  # pylint: disable=abstract
         return Schema_PskKeyExchangeModesExtension(data=Schema_PskKeyExchangeModes(length=len(modes),
                                                                                     ke_modes=modes))
 
+    def _make_ext_certificate_authorities(self, ext_type: 'Enum_ExtensionType',  # pylint: disable=unused-argument
+                                          data: 'Optional[Data_CertificateAuthorities]' = None, *,
+                                          msg_type: 'Enum_HandshakeType',
+                                          authorities: 'Iterable[bytes]' = (),
+                                          **kwargs: 'Any') -> 'Schema_CertificateAuthoritiesExtension':  # pylint: disable=line-too-long
+        """Make a ``certificate_authorities`` extension.
+
+        Args:
+            ext_type: Extension type.
+            data: Decoded ``extension_data``.
+            msg_type: Handshake message carrying the extension.
+            authorities: DER-encoded ``DistinguishedName`` values, if ``data`` is not
+                given.
+            **kwargs: Arbitrary keyword arguments.
+
+        Returns:
+            Constructed ``extension_data`` schema.
+
+        Raises:
+            ProtocolError: If ``data`` is not given for a message other than
+                a ``ClientHello`` or ``CertificateRequest``.
+
+        """
+        if data is None and _layout(self, Schema_CertificateAuthoritiesExtension, msg_type) is None:
+            raise ProtocolError(f'{self.alias}: [Extension {ext_type}] no certificate_authorities structure '
+                                f'for {msg_type!r}')
+        values = data.authorities if data is not None else authorities
+        names = [_make_opaque(Schema_Opaque16, item) for item in values]
+        return Schema_CertificateAuthoritiesExtension(data=Schema_CertificateAuthorities(
+            length=_items_length(self, names), authorities=names))
+
+    def _make_ext_oid_filters(self, ext_type: 'Enum_ExtensionType',  # pylint: disable=unused-argument
+                              data: 'Optional[Data_OIDFilterExtension]' = None, *,
+                              msg_type: 'Enum_HandshakeType',
+                              filters: 'Iterable[Data_OIDFilter]' = (),
+                              **kwargs: 'Any') -> 'Schema_OIDFiltersExtension':
+        """Make an ``oid_filters`` extension.
+
+        Args:
+            ext_type: Extension type.
+            data: Decoded ``extension_data``.
+            msg_type: Handshake message carrying the extension.
+            filters: The filters, if ``data`` is not given.
+            **kwargs: Arbitrary keyword arguments.
+
+        Returns:
+            Constructed ``extension_data`` schema.
+
+        Raises:
+            ProtocolError: If ``data`` is not given for a message other than
+                a ``CertificateRequest``.
+
+        """
+        if data is None and _layout(self, Schema_OIDFiltersExtension, msg_type) is None:
+            raise ProtocolError(f'{self.alias}: [Extension {ext_type}] no oid_filters structure '
+                                f'for {msg_type!r}')
+        items = []  # type: list[Schema_OIDFilter]
+        for item in (data.filters if data is not None else filters):
+            oid, values = bytes(item.certificate_extension_oid), bytes(item.certificate_extension_values)
+            items.append(Schema_OIDFilter(certificate_extension_oid_length=len(oid), certificate_extension_oid=oid,
+                                          certificate_extension_values_length=len(values),
+                                          certificate_extension_values=values))
+        return Schema_OIDFiltersExtension(data=Schema_OIDFilterExtension(
+            length=_items_length(self, items), filters=items))
+
     def _make_ext_post_handshake_auth(self, ext_type: 'Enum_ExtensionType', data: 'Optional[Data_Empty]' = None, *,  # pylint: disable=unused-argument
                                       msg_type: 'Enum_HandshakeType',
                                       **kwargs: 'Any') -> 'Schema_PostHandshakeAuthExtension':  # pylint: disable=unused-argument
@@ -3441,6 +6934,38 @@ class SSL(Application[_PT, _ST], Generic[_PT, _ST]):  # pylint: disable=abstract
             raise ProtocolError(f'{self.alias}: [Extension {ext_type}] no post_handshake_auth structure '
                                 f'for {msg_type!r}')
         return Schema_PostHandshakeAuthExtension(data=_make_empty(self, ext_type, data))
+
+    def _make_ext_signature_algorithms_cert(self, ext_type: 'Enum_ExtensionType',  # pylint: disable=unused-argument
+                                            data: 'Optional[Data_SignatureSchemeList]' = None, *,
+                                            msg_type: 'Enum_HandshakeType',
+                                            supported_signature_algorithms: 'Iterable[int]' = (),
+                                            **kwargs: 'Any') -> 'Schema_SignatureAlgorithmsCertExtension':  # pylint: disable=line-too-long
+        """Make a ``signature_algorithms_cert`` extension.
+
+        Args:
+            ext_type: Extension type.
+            data: Decoded ``extension_data``.
+            msg_type: Handshake message carrying the extension.
+            supported_signature_algorithms: ``SignatureScheme`` values, if ``data`` is
+                not given.
+            **kwargs: Arbitrary keyword arguments.
+
+        Returns:
+            Constructed ``extension_data`` schema.
+
+        Raises:
+            ProtocolError: If ``data`` is not given for a message other than
+                a ``ClientHello`` or ``CertificateRequest``.
+            StructError: If a value does not fit in two octets.
+
+        """
+        if data is None and _layout(self, Schema_SignatureAlgorithmsCertExtension, msg_type) is None:
+            raise ProtocolError(f'{self.alias}: [Extension {ext_type}] no signature_algorithms_cert structure '
+                                f'for {msg_type!r}')
+        schemes = [int(value) for value in (data.supported_signature_algorithms if data is not None
+                                               else supported_signature_algorithms)]
+        return Schema_SignatureAlgorithmsCertExtension(data=Schema_SignatureSchemeList(
+            length=2 * len(schemes), supported_signature_algorithms=schemes))
 
     def _make_ext_key_share(self, ext_type: 'Enum_ExtensionType',  # pylint: disable=unused-argument
                             data: 'Optional[Data_KeyShareClientHello | Data_KeyShareHelloRetryRequest | Data_KeyShareServerHello | Data_Empty]' = None, *,  # pylint: disable=line-too-long
@@ -3508,6 +7033,50 @@ class SSL(Application[_PT, _ST], Generic[_PT, _ST]):  # pylint: disable=abstract
                 server_share=_make_key_share_entry(data.server_share)))
         raise ProtocolError(f'{self.alias}: [Extension {ext_type}] no key_share structure for {msg_type!r}')
 
+    def _make_ext_transparency_info(self, ext_type: 'Enum_ExtensionType',  # pylint: disable=unused-argument
+                                    data: 'Optional[Data_TransItemList | Data_Empty]' = None, *,
+                                    msg_type: 'Enum_HandshakeType',
+                                    trans_item_list: 'Optional[Iterable[bytes]]' = None,
+                                    **kwargs: 'Any') -> 'Schema_TransparencyInfoExtension':
+        """Make a ``transparency_info`` extension.
+
+        ``data`` decides the structure when given, ``msg_type`` otherwise; a
+        server's message omits the list where ``trans_item_list`` is left out,
+        as it should with no items, and sends an empty one where it is empty
+        (:rfc:`9162#section-6.5`).
+
+        Args:
+            ext_type: Extension type.
+            data: Decoded ``extension_data``.
+            msg_type: Handshake message carrying the extension.
+            trans_item_list: ``SerializedTransItem`` octet strings for a
+                ``ServerHello``, ``Certificate`` or ``CertificateRequest``, if ``data``
+                is not given; :data:`None` omits the list.
+            **kwargs: Arbitrary keyword arguments.
+
+        Returns:
+            Constructed ``extension_data`` schema.
+
+        Raises:
+            ProtocolError: If neither ``data`` nor ``msg_type`` names a
+                structure.
+
+        """
+        if data is None:
+            layout = _layout(self, Schema_TransparencyInfoExtension, msg_type)
+            if layout is Schema_TransItemList and trans_item_list is not None:
+                data = Data_TransItemList(trans_item_list=tuple(trans_item_list))
+            elif layout is not None:
+                data = Data_Empty()
+        if isinstance(data, Data_Empty):
+            return Schema_TransparencyInfoExtension(data=Schema_Empty())
+        if isinstance(data, Data_TransItemList):
+            made = [_make_opaque(Schema_Opaque16, item) for item in data.trans_item_list]
+            return Schema_TransparencyInfoExtension(data=Schema_TransItemList(
+                length=_items_length(self, made), trans_item_list=made))
+        raise ProtocolError(f'{self.alias}: [Extension {ext_type}] no transparency_info structure '
+                            f'for {msg_type!r}')
+
     def _make_ext_connection_id(self, ext_type: 'Enum_ExtensionType', data: 'Optional[Data_ConnectionId]' = None, *,  # pylint: disable=unused-argument
                                 msg_type: 'Enum_HandshakeType',
                                 cid: 'bytes' = b'', **kwargs: 'Any') -> 'Schema_ConnectionIdExtension':
@@ -3534,6 +7103,376 @@ class SSL(Application[_PT, _ST], Generic[_PT, _ST]):  # pylint: disable=abstract
                                 f'for {msg_type!r} in a {"DTLS" if self._dtls else "TLS"} record')
         value = data.cid if data is not None else cid
         return Schema_ConnectionIdExtension(data=Schema_ConnectionId(length=len(value), cid=value))
+
+    def _make_ext_external_id_hash(self, ext_type: 'Enum_ExtensionType',  # pylint: disable=unused-argument
+                                   data: 'Optional[Data_ExternalIdentityHash]' = None, *,
+                                   msg_type: 'Enum_HandshakeType',
+                                   binding_hash: 'bytes' = b'',
+                                   **kwargs: 'Any') -> 'Schema_ExternalIdHashExtension':
+        """Make a ``external_id_hash`` extension.
+
+        Args:
+            ext_type: Extension type.
+            data: Decoded ``extension_data``.
+            msg_type: Handshake message carrying the extension.
+            binding_hash: SHA-256 hash of the identity assertion, or none, if ``data`` is not given.
+            **kwargs: Arbitrary keyword arguments.
+
+        Returns:
+            Constructed ``extension_data`` schema.
+
+        Raises:
+            ProtocolError: If ``data`` is not given for a message other than
+                a ``ClientHello``, ``ServerHello`` or ``EncryptedExtensions``.
+
+        """
+        if data is None and _layout(self, Schema_ExternalIdHashExtension, msg_type) is None:
+            raise ProtocolError(f'{self.alias}: [Extension {ext_type}] no external_id_hash structure '
+                                f'for {msg_type!r}')
+        value = bytes(data.binding_hash if data is not None else binding_hash)
+        return Schema_ExternalIdHashExtension(data=Schema_ExternalIdentityHash(length=len(value), binding_hash=value))
+
+    def _make_ext_external_session_id(self, ext_type: 'Enum_ExtensionType',  # pylint: disable=unused-argument
+                                      data: 'Optional[Data_ExternalSessionId]' = None, *,
+                                      msg_type: 'Enum_HandshakeType',
+                                      session_id: 'bytes' = b'',
+                                      **kwargs: 'Any') -> 'Schema_ExternalSessionIdExtension':
+        """Make a ``external_session_id`` extension.
+
+        Args:
+            ext_type: Extension type.
+            data: Decoded ``extension_data``.
+            msg_type: Handshake message carrying the extension.
+            session_id: The ``tls-id`` of the session description, if ``data`` is not given.
+            **kwargs: Arbitrary keyword arguments.
+
+        Returns:
+            Constructed ``extension_data`` schema.
+
+        Raises:
+            ProtocolError: If ``data`` is not given for a message other than
+                a ``ClientHello``, ``ServerHello`` or ``EncryptedExtensions``.
+
+        """
+        if data is None and _layout(self, Schema_ExternalSessionIdExtension, msg_type) is None:
+            raise ProtocolError(f'{self.alias}: [Extension {ext_type}] no external_session_id structure '
+                                f'for {msg_type!r}')
+        value = bytes(data.session_id if data is not None else session_id)
+        return Schema_ExternalSessionIdExtension(data=Schema_ExternalSessionId(length=len(value), session_id=value))
+
+    def _make_ext_ticket_request(self, ext_type: 'Enum_ExtensionType',  # pylint: disable=unused-argument
+                                 data: 'Optional[Data_ClientTicketRequest | Data_ServerTicketRequestHint]' = None, *,  # pylint: disable=line-too-long
+                                 msg_type: 'Enum_HandshakeType',
+                                 new_session_count: 'Optional[int]' = None, resumption_count: 'Optional[int]' = None,  # pylint: disable=line-too-long
+                                 expected_count: 'Optional[int]' = None,
+                                 **kwargs: 'Any') -> 'Schema_TicketRequestExtension':
+        """Make a ``ticket_request`` extension.
+
+        ``data`` decides the structure when given, ``msg_type`` otherwise.
+
+        Args:
+            ext_type: Extension type.
+            data: Decoded ``extension_data``.
+            msg_type: Handshake message carrying the extension.
+            new_session_count: Tickets wanted for a new connection, for a
+                ``ClientHello``, if ``data`` is not given.
+            resumption_count: Tickets wanted for a resumed connection, for a
+                ``ClientHello``, if ``data`` is not given.
+            expected_count: Tickets the server expects to send, for an
+                ``EncryptedExtensions``, if ``data`` is not given.
+            **kwargs: Arbitrary keyword arguments.
+
+        Returns:
+            Constructed ``extension_data`` schema.
+
+        Raises:
+            ProtocolError: If neither ``data`` nor ``msg_type`` names a
+                structure, or a count it needs is missing.
+
+        """
+        if data is None:
+            layout = _layout(self, Schema_TicketRequestExtension, msg_type)
+            if layout is Schema_ClientTicketRequest and new_session_count is not None and resumption_count is not None:
+                data = Data_ClientTicketRequest(new_session_count=new_session_count, resumption_count=resumption_count)
+            elif layout is Schema_ServerTicketRequestHint and expected_count is not None:
+                data = Data_ServerTicketRequestHint(expected_count=expected_count)
+        if isinstance(data, Data_ClientTicketRequest):
+            return Schema_TicketRequestExtension(data=Schema_ClientTicketRequest(
+                new_session_count=int(data.new_session_count), resumption_count=int(data.resumption_count)))
+        if isinstance(data, Data_ServerTicketRequestHint):
+            return Schema_TicketRequestExtension(data=Schema_ServerTicketRequestHint(
+                expected_count=int(data.expected_count)))
+        raise ProtocolError(f'{self.alias}: [Extension {ext_type}] no ticket_request structure '
+                            f'for {msg_type!r}')
+
+    def _make_ext_dnssec_chain(self, ext_type: 'Enum_ExtensionType',  # pylint: disable=unused-argument
+                               data: 'Optional[Data_DnssecChainClient | Data_DnssecChainServer]' = None, *,  # pylint: disable=line-too-long
+                               msg_type: 'Enum_HandshakeType',
+                               port_number: 'Optional[int]' = None, ext_support_lifetime: 'Optional[int]' = None,  # pylint: disable=line-too-long
+                               authentication_chain: 'bytes' = b'', prefixed: 'bool' = True,
+                               **kwargs: 'Any') -> 'Schema_DnssecChainExtension':
+        """Make a ``dnssec_chain`` extension.
+
+        ``data`` decides the structure when given, ``msg_type`` otherwise.
+
+        Args:
+            ext_type: Extension type.
+            data: Decoded ``extension_data``.
+            msg_type: Handshake message carrying the extension.
+            port_number: ``PortNumber``, for a ``ClientHello``, if ``data`` is not given.
+            ext_support_lifetime: ``ExtSupportLifetime``, in hours, for a
+                ``ServerHello`` or ``Certificate``, if ``data`` is not given.
+            authentication_chain: ``AuthenticationChain``, for a ``ServerHello`` or
+                ``Certificate``, if ``data`` is not given.
+            prefixed: Whether ``authentication_chain`` is led by its two-octet
+                length (:rfc:`9102#section-2.3`), rather than bare
+                (:rfc:`9102#appendix-A.1`), if ``data`` is not given.
+            **kwargs: Arbitrary keyword arguments.
+
+        Returns:
+            Constructed ``extension_data`` schema.
+
+        Raises:
+            ProtocolError: If neither ``data`` nor ``msg_type`` names a
+                structure, ``port_number`` or ``ext_support_lifetime`` is
+                missing, or a bare ``authentication_chain`` opens with two
+                octets giving the length of the rest, which would read back as
+                led by its length.
+
+        """
+        if data is None:
+            layout = _layout(self, Schema_DnssecChainExtension, msg_type)
+            if layout is Schema_DnssecChainClient and port_number is not None:
+                data = Data_DnssecChainClient(port_number=port_number)
+            elif layout is Schema_DnssecChainServer and ext_support_lifetime is not None:
+                data = Data_DnssecChainServer(ext_support_lifetime=ext_support_lifetime,
+                                              authentication_chain=authentication_chain, prefixed=prefixed)
+        if isinstance(data, Data_DnssecChainClient):
+            return Schema_DnssecChainExtension(data=Schema_DnssecChainClient(port_number=int(data.port_number)))
+        if isinstance(data, Data_DnssecChainServer):
+            chain = bytes(data.authentication_chain)
+            if not data.prefixed and len(chain) >= 2 and int.from_bytes(chain[:2], 'big') == len(chain) - 2:
+                raise ProtocolError(f'{self.alias}: [Extension {ext_type}] a bare AuthenticationChain opening '
+                                    'with the length of the rest reads back as led by its length')
+            return Schema_DnssecChainExtension(data=Schema_DnssecChainServer(
+                ext_support_lifetime=int(data.ext_support_lifetime), length=len(chain) if data.prefixed else None,
+                authentication_chain=chain))
+        raise ProtocolError(f'{self.alias}: [Extension {ext_type}] no dnssec_chain structure '
+                            f'for {msg_type!r}')
+
+    def _make_ext_sequence_number_encryption_algorithms(self, ext_type: 'Enum_ExtensionType',  # pylint: disable=unused-argument
+                                                        data: 'Optional[Data_SupportedSeqNumEncAlgs | Data_SelectedSeqNumEncAlg]' = None, *,  # pylint: disable=line-too-long
+                                                        msg_type: 'Enum_HandshakeType',
+                                                        supported_algs: 'Iterable[int]' = (),
+                                                        selected_alg: 'Optional[int]' = None,
+                                                        **kwargs: 'Any') -> 'Schema_SequenceNumberEncryptionAlgorithmsExtension':  # pylint: disable=line-too-long
+        """Make a ``sequence_number_encryption_algorithms`` extension.
+
+        ``data`` decides the structure when given, ``msg_type`` otherwise.
+
+        Args:
+            ext_type: Extension type.
+            data: Decoded ``extension_data``.
+            msg_type: Handshake message carrying the extension.
+            supported_algs: ``SeqNumEncAlgs`` values for a ``ClientHello``, if
+                ``data`` is not given.
+            selected_alg: ``SeqNumEncAlgs`` selected for a ``ServerHello`` or
+                ``HelloRetryRequest``, if ``data`` is not given.
+            **kwargs: Arbitrary keyword arguments.
+
+        Returns:
+            Constructed ``extension_data`` schema.
+
+        Raises:
+            ProtocolError: If neither ``data`` nor ``msg_type`` names a
+                structure, or ``selected_alg`` is missing.
+            StructError: If a value does not fit in three octets.
+
+        """
+        if data is None:
+            layout = _layout(self, Schema_SequenceNumberEncryptionAlgorithmsExtension, msg_type)
+            if layout is Schema_SupportedSeqNumEncAlgs:
+                data = Data_SupportedSeqNumEncAlgs(supported_algs=tuple(supported_algs))
+            elif layout is Schema_SelectedSeqNumEncAlg and selected_alg is not None:
+                data = Data_SelectedSeqNumEncAlg(selected_alg=selected_alg)
+        if isinstance(data, Data_SupportedSeqNumEncAlgs):
+            values = [int(value) for value in data.supported_algs]
+            return Schema_SequenceNumberEncryptionAlgorithmsExtension(data=Schema_SupportedSeqNumEncAlgs(
+                length=len(values) * 3, supported_algs=values))
+        if isinstance(data, Data_SelectedSeqNumEncAlg):
+            return Schema_SequenceNumberEncryptionAlgorithmsExtension(data=Schema_SelectedSeqNumEncAlg(
+                selected_alg=int(data.selected_alg)))
+        raise ProtocolError(f'{self.alias}: [Extension {ext_type}] no sequence_number_encryption_algorithms '
+                            f'structure for {msg_type!r}')
+
+    def _make_ext_rrc(self, ext_type: 'Enum_ExtensionType',  # pylint: disable=unused-argument
+                      data: 'Optional[Data_Empty]' = None, *,
+                      msg_type: 'Enum_HandshakeType',
+                      **kwargs: 'Any') -> 'Schema_RRCExtension':
+        """Make a ``rrc`` extension.
+
+        Args:
+            ext_type: Extension type.
+            data: Decoded ``extension_data``.
+            msg_type: Handshake message carrying the extension.
+            **kwargs: Arbitrary keyword arguments.
+
+        Returns:
+            Constructed ``extension_data`` schema.
+
+        Raises:
+            ProtocolError: If ``data`` is not given for a message other than
+                a DTLS ``ClientHello`` or ``ServerHello``, or if ``data`` is a structure other than
+                an empty one.
+
+        """
+        if data is None and _layout(self, Schema_RRCExtension, msg_type) is None:
+            raise ProtocolError(f'{self.alias}: [Extension {ext_type}] no rrc structure '
+                                f'for {msg_type!r}')
+        return Schema_RRCExtension(data=_make_empty(self, ext_type, data))
+
+    def _make_ext_tls_flags(self, ext_type: 'Enum_ExtensionType',  # pylint: disable=unused-argument
+                            data: 'Optional[Data_FlagExtensions]' = None, *,
+                            msg_type: 'Enum_HandshakeType',
+                            flags: 'bytes' = b'',
+                            **kwargs: 'Any') -> 'Schema_TLSFlagsExtension':
+        """Make a ``tls_flags`` extension.
+
+        ``data`` decides the structure when given, ``msg_type`` otherwise.
+
+        Args:
+            ext_type: Extension type.
+            data: Decoded ``extension_data``.
+            msg_type: Handshake message carrying the extension.
+            flags: The flags, if ``data`` is not given.
+            **kwargs: Arbitrary keyword arguments.
+
+        Returns:
+            Constructed ``extension_data`` schema.
+
+        Raises:
+            ProtocolError: If neither ``data`` nor ``msg_type`` names a
+                structure.
+            StructError: If the flags are longer than 255 octets.
+
+        """
+        if data is None and _layout(self, Schema_TLSFlagsExtension, msg_type) is Schema_FlagExtensions:
+            data = Data_FlagExtensions(flags=flags)
+        if isinstance(data, Data_FlagExtensions):
+            return Schema_TLSFlagsExtension(data=Schema_FlagExtensions(length=len(data.flags), flags=data.flags))
+        raise ProtocolError(f'{self.alias}: [Extension {ext_type}] no tls_flags structure '
+                            f'for {msg_type!r}')
+
+    def _make_ext_dane_clientid(self, ext_type: 'Enum_ExtensionType',  # pylint: disable=unused-argument
+                                data: 'Optional[Data_ClientName]' = None, *,
+                                msg_type: 'Enum_HandshakeType',
+                                client_name: 'bytes' = b'',
+                                **kwargs: 'Any') -> 'Schema_DaneClientIdExtension':
+        """Make a ``dane_clientid`` extension.
+
+        ``data`` decides the structure when given, ``msg_type`` otherwise.
+
+        Args:
+            ext_type: Extension type.
+            data: Decoded ``extension_data``.
+            msg_type: Handshake message carrying the extension.
+            client_name: Owner name of the client's TLSA record, empty for a
+                ``CertificateRequest``, if ``data`` is not given.
+            **kwargs: Arbitrary keyword arguments.
+
+        Returns:
+            Constructed ``extension_data`` schema.
+
+        Raises:
+            ProtocolError: If neither ``data`` nor ``msg_type`` names a
+                structure.
+            StructError: If the name is longer than 255 octets.
+
+        """
+        if data is None and _layout(self, Schema_DaneClientIdExtension, msg_type) is Schema_ClientName:
+            data = Data_ClientName(client_name=client_name)
+        if isinstance(data, Data_ClientName):
+            return Schema_DaneClientIdExtension(data=Schema_ClientName(length=len(data.client_name),
+                                                                       client_name=data.client_name))
+        raise ProtocolError(f'{self.alias}: [Extension {ext_type}] no dane_clientid structure '
+                            f'for {msg_type!r}')
+
+    def _make_ext_trust_anchors(self, ext_type: 'Enum_ExtensionType',  # pylint: disable=unused-argument
+                                data: 'Optional[Data_RequestedTrustAnchorList | Data_AvailableTrustAnchorList | Data_Empty]' = None, *,  # pylint: disable=line-too-long
+                                msg_type: 'Enum_HandshakeType',
+                                trust_anchors: 'Iterable[bytes]' = (),
+                                **kwargs: 'Any') -> 'Schema_TrustAnchorsExtension':
+        """Make a ``trust_anchors`` extension.
+
+        ``data`` decides the structure when given, ``msg_type`` otherwise.
+
+        Args:
+            ext_type: Extension type.
+            data: Decoded ``extension_data``.
+            msg_type: Handshake message carrying the extension.
+            trust_anchors: ``TrustAnchorID`` values for a ``ClientHello``,
+                ``CertificateRequest`` or ``EncryptedExtensions``, if ``data`` is
+                not given.
+            **kwargs: Arbitrary keyword arguments.
+
+        Returns:
+            Constructed ``extension_data`` schema.
+
+        Raises:
+            ProtocolError: If neither ``data`` nor ``msg_type`` names a
+                structure.
+            StructError: If an ID is longer than 255 octets.
+
+        """
+        if data is None:
+            layout = _layout(self, Schema_TrustAnchorsExtension, msg_type)
+            if layout is Schema_RequestedTrustAnchorList:
+                data = Data_RequestedTrustAnchorList(trust_anchors=tuple(trust_anchors))
+            elif layout is Schema_AvailableTrustAnchorList:
+                data = Data_AvailableTrustAnchorList(trust_anchors=tuple(trust_anchors))
+            elif layout is Schema_Empty:
+                data = Data_Empty()
+        if isinstance(data, Data_Empty):
+            return Schema_TrustAnchorsExtension(data=Schema_Empty())
+        if isinstance(data, (Data_RequestedTrustAnchorList, Data_AvailableTrustAnchorList)):
+            items = [_make_opaque(Schema_Opaque8, item) for item in data.trust_anchors]
+            klass = Schema_AvailableTrustAnchorList if isinstance(data, Data_AvailableTrustAnchorList) \
+                else Schema_RequestedTrustAnchorList
+            return Schema_TrustAnchorsExtension(data=klass(length=_items_length(self, items), trust_anchors=items))
+        raise ProtocolError(f'{self.alias}: [Extension {ext_type}] no trust_anchors structure '
+                            f'for {msg_type!r}')
+
+    def _make_ext_ech_outer_extensions(self, ext_type: 'Enum_ExtensionType',  # pylint: disable=unused-argument
+                                       data: 'Optional[Data_OuterExtensions]' = None, *,
+                                       msg_type: 'Enum_HandshakeType',
+                                       outer_extensions: 'Iterable[Enum_ExtensionType | int]' = (),
+                                       **kwargs: 'Any') -> 'Schema_ECHOuterExtensionsExtension':
+        """Make an ``ech_outer_extensions`` extension.
+
+        Args:
+            ext_type: Extension type.
+            data: Decoded ``extension_data``.
+            msg_type: Handshake message carrying the extension.
+            outer_extensions: Types of the copied extensions, members or codes, if
+                ``data`` is not given.
+            **kwargs: Arbitrary keyword arguments.
+
+        Returns:
+            Constructed ``extension_data`` schema.
+
+        Raises:
+            ProtocolError: If ``data`` is not given for a message other than
+                a ``ClientHello``, or if a type is not an :class:`int` that fits in
+                two octets.
+
+        """
+        if data is None and _layout(self, Schema_ECHOuterExtensionsExtension, msg_type) is None:
+            raise ProtocolError(f'{self.alias}: [Extension {ext_type}] no ech_outer_extensions structure '
+                                f'for {msg_type!r}')
+        codes = _make_codes(self, data.outer_extensions if data is not None else outer_extensions, Enum_ExtensionType,
+                            size=2, name='ech_outer_extensions.outer_extension')
+        return Schema_ECHOuterExtensionsExtension(data=Schema_OuterExtensions(
+            length=2 * len(codes), outer_extensions=codes))
 
     def _make_ext_ech(self, ext_type: 'Enum_ExtensionType',  # pylint: disable=unused-argument
                       data: 'Optional[Data_ECHClientHelloOuter | Data_ECHClientHelloInner | Data_ECHHelloRetryRequest | Data_ECHEncryptedExtensions | Data_Empty]' = None, *,  # pylint: disable=line-too-long
@@ -4625,7 +8564,9 @@ class SSL(Application[_PT, _ST], Generic[_PT, _ST]):  # pylint: disable=abstract
         that holds octets where its RFC defines it empty in the message carrying it
         (:func:`_defined_empty`, :issue:`3357`, :issue:`3395`), are kept as the
         extension's octets, and reported too; Wireshark's ``ssl_add_vector`` and
-        ``ssl_end_vector`` flag each (:issue:`3316`). That last covers
+        ``ssl_end_vector`` flag each (:issue:`3316`), but the octets of a type its
+        ``default`` case reads silently
+        (:data:`~pcapkit.protocols.application.ssl.const._WIRESHARK_DEFAULT`). That last covers
         ``signed_certificate_timestamp`` in a ``ClientHello``, which a client
         should send empty (:rfc:`6962#section-3.3.1`), or a
         ``CertificateRequest``, a request as a client's is;
@@ -4634,11 +8575,16 @@ class SSL(Application[_PT, _ST], Generic[_PT, _ST]):  # pylint: disable=abstract
         (:rfc:`9846#section-4.3.10`); ``post_handshake_auth`` in a
         ``ClientHello`` (:rfc:`9846#section-4.3.6`); ``server_name`` in a
         ``ServerHello`` (:rfc:`6066#section-3`) or ``EncryptedExtensions``,
-        where TLS 1.3 sends it (:rfc:`9846#section-4.3`); and ``status_request``
+        where TLS 1.3 sends it (:rfc:`9846#section-4.3`); ``status_request``
         in a ``ServerHello`` (:rfc:`6066#section-8`) or ``CertificateRequest``
-        (:rfc:`9846#section-4.5.1.1`). Under ``'scapy'``, such a
-        ``server_name`` of one octet is refused, as ``TLS_Ext_ServerName`` reads
-        two for its list's length, and so is each TLS hello body
+        (:rfc:`9846#section-4.5.1.1`); and ``client_certificate_url``,
+        ``truncated_hmac``, ``encrypt_then_mac`` and ``tls_cert_with_extern_psk``
+        in either hello, ``rrc`` in a DTLS one, ``transparency_info`` in a
+        ``ClientHello`` and ``trusted_ca_keys`` in a ``ServerHello``
+        (:issue:`2966`). Under ``'scapy'``, such a
+        ``server_name`` or ``trusted_ca_keys`` of one octet is refused, as
+        ``TLS_Ext_ServerName`` and ``TLS_Ext_TrustedCAInd`` read two for their
+        list's length, and so is each TLS hello body
         :func:`_scapy_unread` finds Scapy's class for the type fails on: a
         ``ClientHello``'s or ``HelloRetryRequest``'s ``server_name`` of one
         octet (:issue:`3425`), and a ``key_share`` or ``pre_shared_key`` in a
@@ -4663,7 +8609,10 @@ class SSL(Application[_PT, _ST], Generic[_PT, _ST]):  # pylint: disable=abstract
         length that disagrees with the body, but for an ``ec_point_formats`` or
         ``connection_id`` whose length Wireshark reads on past the extension
         list (:data:`~pcapkit.protocols.application.ssl.const._WIRESHARK_UNBOUNDED`),
-        which is refused.
+        which is refused. An empty body its RFC defines empty where Wireshark
+        reads a structure from it, as a server's ``trusted_ca_keys``
+        (:rfc:`6066#section-6`), is a short one Wireshark flags, a construction
+        warned of rather than refused, as the RFC allows it (:issue:`2966`).
 
         Args:
             ext_type: Extension type.
@@ -4674,7 +8623,8 @@ class SSL(Application[_PT, _ST], Generic[_PT, _ST]):  # pylint: disable=abstract
 
         """
         ends_hello = not after and msg_type == Enum_HandshakeType.client_hello
-        for message, refused_by, flagged_by in _extension_rules(ext_type, data, ends_hello=ends_hello):
+        for message, refused_by, flagged_by in _extension_rules(ext_type, data, ends_hello=ends_hello,
+                                                                msg_type=msg_type):
             self._conform(f'[Extension {ext_type}] {message}', refused_by=refused_by, flagged_by=flagged_by)
         if (isinstance(data, bytes) and ext_type == Enum_ExtensionType.encrypted_client_hello
                 and msg_type == Enum_HandshakeType.encrypted_extensions):
@@ -4687,20 +8637,24 @@ class SSL(Application[_PT, _ST], Generic[_PT, _ST]):  # pylint: disable=abstract
                                   'not a whole number of suites', flagged_by=_WIRESHARK)
         empty = isinstance(data, bytes) and _defined_empty(ext_type, msg_type, dtls=self._dtls)
         if empty and data:
-            # NOTE: each such type's case in ssl_dissect_hnd_extension reads nothing in that message, so
-            # ssl_end_vector flags the octets; TLS_Ext_ServerName fails on a lone one (#3357, #3395).
-            lone = ext_type == Enum_ExtensionType.server_name and len(data) == 1
+            # NOTE: Wireshark flags the octets but where its default case reads them; TLS_Ext_ServerName and
+            # TLS_Ext_TrustedCAInd read two for their list's length, failing on a lone one (#3395, #2966).
+            lone = ext_type in (Enum_ExtensionType.server_name, Enum_ExtensionType.trusted_ca_keys) and len(data) == 1
             self._conform(f'[Extension {ext_type}] invalid extension_data: not empty',
-                          refused_by=('scapy',) if lone else (), flagged_by=_WIRESHARK)
+                          refused_by=('scapy',) if lone else (),
+                          flagged_by=() if ext_type in _WIRESHARK_DEFAULT else _WIRESHARK)
         unread = _scapy_unread(ext_type, msg_type, data) if self._mimic(('scapy',)) == 'refuse' else None
         if unread is not None:
             # NOTE: Scapy 2.8.0's class for the type fails on the body, so the hello is Raw;
             # other values keep the octets (#3408, #3425, #3442).
             self._conform(f'[Extension {ext_type}] {unread}', refused_by=('scapy',))
-        elif isinstance(data, bytes) and not empty:
+        elif isinstance(data, bytes) and not (empty and data):
+            # NOTE: such a body, empty, is short only for a structure the engine MIMIC names reads in that
+            # message, as Wireshark's trusted_ca_keys case does in each one (#2966).
             for message, refused_by, flagged_by in _short_rules(ext_type, msg_type, data,
                                                                 dtls=self._dtls, after=after):
-                self._conform(f'[Extension {ext_type}] {message}', refused_by=refused_by, flagged_by=flagged_by)
+                self._conform(f'[Extension {ext_type}] {message}', refused_by=refused_by, flagged_by=flagged_by,
+                              permitted=empty)
 
     def _check_placement(self, extensions: 'list[Data_Extension]', afters: 'list[bytes]', *,
                          msg_type: 'Enum_HandshakeType') -> 'None':
@@ -4723,7 +8677,9 @@ class SSL(Application[_PT, _ST], Generic[_PT, _ST]):  # pylint: disable=abstract
         that message. Wireshark's ``ssl_dissect_hnd_extension`` checks no message,
         so under ``'wireshark'`` the rule is accepted, but where the ``case`` for
         the type reads nothing in that message, whose octets ``ssl_end_vector``
-        flags, and for a ``connection_id``, whose length octet
+        flags unless the ``default`` case reads them
+        (:data:`~pcapkit.protocols.application.ssl.const._WIRESHARK_DEFAULT`),
+        and for a ``connection_id``, whose length octet
         ``ssl_dissect_hnd_hello_ext_connection_id`` reads before it looks at the
         message, throwing past the list on an empty body ending it. Under
         ``'scapy'``, a ``key_share``, and a ``Certificate``'s ``pre_shared_key``,
@@ -4752,7 +8708,7 @@ class SSL(Application[_PT, _ST], Generic[_PT, _ST]):  # pylint: disable=abstract
             layout = structures.layout(msg_type, dtls=self._dtls)
             unread = layout is None or layout is Schema_Empty
             octets = extension.data if isinstance(extension.data, bytes) else None
-            flagged_by = _WIRESHARK if unread and octets else ()
+            flagged_by = _WIRESHARK if unread and octets and extension.type not in _WIRESHARK_DEFAULT else ()
             past = unread and extension.type in _WIRESHARK_UNBOUNDED and octets == b'' and not after
             entry = msg_type == Enum_HandshakeType.certificate and extension.type in _SCAPY_BY_MESSAGE
             scapy = ('scapy',) if entry or extension.type == Enum_ExtensionType.key_share else ()

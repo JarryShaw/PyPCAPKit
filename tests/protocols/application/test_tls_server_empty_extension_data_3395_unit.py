@@ -20,8 +20,10 @@ silently but for a lone octet of ``server_name``, where ``TLS_Ext_ServerName`` r
 two-octet length past the body and ``_TLSMsgListField.m2i`` keeps the message as ``Raw``;
 neither dissects DTLS, so a DTLS record's is as unset. A ``server_name`` or ``status_request``
 in a TLS 1.3 ``ServerHello`` reports its placement too (#3528), as unset, and is read on by
-``dpkt`` and Scapy, and by Wireshark where the body is empty. Every case builds its octets in
-memory.
+``dpkt`` and Scapy, and by Wireshark where the body is empty. Wireshark's ``default`` reads the
+octets of a type it has no ``case`` for silently, and it and Scapy read a server's
+``trusted_ca_keys`` as a client's list, Scapy failing on a lone octet as for ``server_name``; a
+DTLS-only type has no structure in a TLS record (#2966). Every case builds its octets in memory.
 
 """
 from __future__ import annotations
@@ -54,6 +56,10 @@ DTLS_AFTER = {SH: b'\x00\x2b\x00\x02\xfe\xfc', EE: AFTER[EE]}
 #: The pairs whose message the ``TLS 1.3`` column of the IANA ExtensionType registry does not list
 #: for the type (RFC 9846 section 4.3), in a ``ServerHello`` :data:`AFTER` makes a TLS 1.3 one.
 UNLISTED = {(0, SH), (5, SH)}
+#: The types whose Scapy class reads a two-octet list length first, failing on a lone octet.
+LONE = (0, 3)
+#: The pairs whose body Wireshark reads a structure from, by its name.
+WIRESHARK_READS = {(3, SH): 'TrustedAuthorities'}
 
 
 def empty_pairs() -> 'set[tuple[int, int]]':
@@ -70,6 +76,13 @@ def empty_pairs() -> 'set[tuple[int, int]]':
             if layout is Empty and message != int(HandshakeType.client_hello):
                 found.add((int(code), message))
     return found
+
+
+def dtls_only(code: int) -> bool:
+    """Whether type ``code`` is DTLS's alone, so that a TLS record has no structure for it."""
+    from pcapkit.protocols.application.ssl.schema import Extension
+
+    return Extension.registry[code].__structure__.dtls_only
 
 
 @contextlib.contextmanager
@@ -138,8 +151,8 @@ class _Case(unittest.TestCase):
     def cases(*layers: bool) -> 'list[tuple[bool, int, int, bytes, bytes]]':
         """Each record layer of ``layers``, type, message and body, with the record carrying it."""
         return [(dtls, code, msg_type, body, (dtls_record if dtls else tls_record)(msg_type, ext(code, body)))
-                for dtls in layers for (code, msg_type) in sorted(empty_pairs()) if msg_type in (SH, EE)
-                for body in BODIES]
+                for dtls in layers for (code, msg_type) in sorted(empty_pairs())
+                if msg_type in (SH, EE) and (dtls or not dtls_only(code)) for body in BODIES]
 
     def parse(self, dtls: bool, msg_type: int, wire: bytes) -> 'tuple[Any, Any, list[str]]':
         """Parse ``wire``, check the extension after the one under test decodes, and return the
@@ -218,13 +231,19 @@ class PairTests(unittest.TestCase):
         self.assertLessEqual(NAMED, empty_pairs())
 
     def test_each_is_empty_under_wireshark_too(self) -> None:
-        """Each type's ``case`` reads nothing in that message, so ``ssl_end_vector`` flags any octet."""
-        from pcapkit.protocols.application.ssl.schema import Empty, Extension
+        """Each type's ``case`` reads nothing in that message, so ``ssl_end_vector`` flags any octet,
+        but :data:`WIRESHARK_READS`'s; the ``default`` case reads the octets of a type with none."""
+        from pcapkit.protocols.application.ssl.const import _WIRESHARK_DEFAULT
+        from pcapkit.protocols.application.ssl.schema import Extension
 
         for (code, msg_type) in sorted(empty_pairs()):
             for dtls in (False, True):
+                if not dtls and dtls_only(code):
+                    continue
                 with self.subTest(code=code, message=msg_type, dtls=dtls), mimic('wireshark'):
-                    self.assertIs(Extension.registry[code].__structure__.layout(msg_type, dtls=dtls), Empty)
+                    layout = Extension.registry[code].__structure__.layout(msg_type, dtls=dtls)
+                    name = None if code in _WIRESHARK_DEFAULT else WIRESHARK_READS.get((code, msg_type), 'Empty')
+                    self.assertEqual(getattr(layout, '__name__', layout), name)
 
 
 class UnsetTests(_Case):
@@ -294,7 +313,7 @@ class UnsetTests(_Case):
                                    content=(Handshake(msg_type=msg_type, length=0, body=body),)).data
 
         for (code, msg_type) in sorted(empty_pairs()):
-            if msg_type not in (SH, EE):
+            if msg_type not in (SH, EE) or dtls_only(code):
                 continue
             with self.subTest(code=code, message=msg_type), mimic(None):
                 with self.assertRaisesRegex(ProtocolError, pattern(code)):
@@ -303,12 +322,49 @@ class UnsetTests(_Case):
 
 
 class WiresharkTests(_Case):
-    """Under ``wireshark``, ``ssl_end_vector`` flags the octets, so each is as unset."""
+    """Under ``wireshark``, ``ssl_end_vector`` flags the octets, so each is as unset, but where the
+    ``default`` case or a structure Wireshark reads them by reads them."""
 
     def test_as_unset(self) -> None:
+        from pcapkit.protocols.application.ssl.const import _WIRESHARK_DEFAULT
+
         for (dtls, code, msg_type, body, wire) in self.cases(False, True):
+            if code in _WIRESHARK_DEFAULT or ((code, msg_type) in WIRESHARK_READS and body == b'\x00\x00'):
+                continue
             with self.subTest(dtls=dtls, code=code, message=msg_type, body=body.hex()), mimic('wireshark'):
                 self.warns(dtls, code, msg_type, body, wire)
+
+    def test_a_type_with_no_case_is_read_silently(self) -> None:
+        """``ssl_dissect_hnd_extension``'s ``default`` reads the octets of a type it has no ``case`` for."""
+        from pcapkit.protocols.application.ssl.const import _WIRESHARK_DEFAULT
+
+        cases = [case for case in self.cases(False, True) if case[1] in _WIRESHARK_DEFAULT]
+        self.assertTrue(cases)
+        for (dtls, code, msg_type, body, wire) in cases:
+            with self.subTest(dtls=dtls, code=code, message=msg_type, body=body.hex()), mimic('wireshark'):
+                self.assertEqual(self.silent(dtls, msg_type, wire), body)
+
+    def test_a_server_trusted_ca_keys_is_read_as_a_list(self) -> None:
+        """``ssl_dissect_hnd_hello_ext_trusted_ca_keys`` reads an empty list silently, and
+        ``ssl_add_vector`` flags an empty body, which is warned of and built, as its RFC allows it."""
+        from pcapkit.protocols.application.ssl.data import Empty, TrustedAuthorities
+
+        for dtls in (False, True):
+            record = dtls_record if dtls else tls_record
+            with self.subTest(dtls=dtls), mimic('wireshark'):
+                listed = self.silent(dtls, SH, record(SH, ext(3, b'\x00\x00')))
+                self.assertEqual(listed, TrustedAuthorities(trusted_authorities_list=()))
+                wire = record(SH, ext(3, b''))
+                parsed, data, messages = self.parse(dtls, SH, wire)
+                self.assertEqual(data, b'')
+                self.assertEqual(len(messages), 1, messages)
+                self.assertRegex(messages[0], r': \[Extension 3\] invalid trusted_authorities_list: length cut$')
+                with reported() as again:
+                    self.assertEqual(self.protocol(dtls).from_data(parsed.info).data, wire)
+                    self.assertEqual(self.protocol(dtls).from_fields(**self.fields(parsed.info)).data, wire)
+                self.assertEqual(again, messages * 2)
+            with self.subTest(dtls=dtls, mimic=None), mimic(None):
+                self.assertEqual(self.silent(dtls, SH, record(SH, ext(3, b''))), Empty())
 
     def test_a_certificate_request(self) -> None:
         for dtls in (False, True):
@@ -332,25 +388,24 @@ class DPKTScapyTests(_Case):
 
     def test_scapy_reads_and_builds_a_tls_record(self) -> None:
         """A body Scapy's class decodes is not raw, and none of the rest warns."""
-        from pcapkit.protocols.application.ssl.data import ServerNameList
+        from pcapkit.protocols.application.ssl.data import ServerNameList, TrustedAuthorities
 
+        lists = {0: ServerNameList(server_name_list=()), 3: TrustedAuthorities(trusted_authorities_list=())}
         for (dtls, code, msg_type, body, wire) in self.cases(False):
-            if code == 0 and len(body) == 1:
+            if code in LONE and len(body) == 1:
                 continue
             with self.subTest(code=code, message=msg_type, body=body.hex()), mimic('scapy'):
                 data = self.silent(dtls, msg_type, wire)
-                if code == 0 and body == b'\x00\x00':
-                    self.assertEqual(data, ServerNameList(server_name_list=()))
-                else:
-                    self.assertEqual(data, body)
+                self.assertEqual(data, lists[code] if code in lists and body == b'\x00\x00' else body)
 
     def test_scapy_refuses_a_lone_octet_of_server_name(self) -> None:
+        """So it does a server's ``trusted_ca_keys`` (#2966)."""
         from pcapkit.utilities.exceptions import ProtocolError
 
-        for msg_type in (SH, EE):
-            wire = tls_record(msg_type, ext(0, b'\x01'))
-            with self.subTest(message=msg_type):
-                with mimic('scapy'), self.assertRaisesRegex(ProtocolError, pattern(0)):
+        for (code, msg_type) in sorted(pair for pair in empty_pairs() if pair[0] in LONE and pair[1] in (SH, EE)):
+            wire = tls_record(msg_type, ext(code, b'\x01'))
+            with self.subTest(code=code, message=msg_type):
+                with mimic('scapy'), self.assertRaisesRegex(ProtocolError, pattern(code)):
                     self.protocol(False)(wire, len(wire))
                 with mimic(None), reported():
                     parsed = self.protocol(False)(wire, len(wire))
@@ -358,7 +413,7 @@ class DPKTScapyTests(_Case):
                     with reported() as messages:
                         self.assertEqual(self.protocol(False).from_data(parsed.info).data, wire)
                     self.assertEqual(len(messages), 1, messages)
-                    with self.assertRaisesRegex(ProtocolError, pattern(0)):
+                    with self.assertRaisesRegex(ProtocolError, pattern(code)):
                         self.protocol(False).from_fields(**self.fields(parsed.info))
 
     def test_a_certificate_request(self) -> None:

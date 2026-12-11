@@ -417,8 +417,8 @@ class ExtensionTests(_Case):
 
         shipped = dict(SSL.__extension__)
         try:
-            SSL.__extension__[ExtensionType.heartbeat] = (parser, constructor)
-            parsed = self.silent(self.klass('TLS'), extension_record(ext(15, b'\x01'), 1))
+            SSL.__extension__[ExtensionType.connection_id_deprecated] = (parser, constructor)
+            parsed = self.silent(self.klass('TLS'), extension_record(ext(53, b'\x01'), 1))
             self.assertEqual(parsed.info.content[0].body.extensions[0].data, Padding(padding=b'\x01'))
         finally:
             SSL.__extension__.clear()

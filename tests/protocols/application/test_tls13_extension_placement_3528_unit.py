@@ -7,14 +7,17 @@ ExtensionType registry carries, lists the messages each type may appear in, and 
 recognises one in another aborts the handshake with ``illegal_parameter``. A ``HelloRetryRequest``,
 ``EncryptedExtensions``, ``Certificate``, ``CertificateRequest`` or ``NewSessionTicket`` carries
 extensions in TLS 1.3 alone, and a ``ServerHello`` is a TLS 1.3 one where its ``supported_versions``
-selects TLS 1.3 or DTLS 1.3 (RFC 9846 section 4.3.1, RFC 9147 section 5.3); each row names a
-``ClientHello``. A type the column marks ``-``, which TLS 1.2 alone carries (RFC 5246 section
-7.4.1.4), and a DTLS-only ``connection_id`` in a TLS record are left as they are.
+selects TLS 1.3 or DTLS 1.3 (RFC 9846 section 4.3.1, RFC 9147 section 5.3); each row but
+``oid_filters``', which a ``CertificateRequest`` alone carries (RFC 9846 section 4.2.5), and
+``dane_clientid``'s, which a ``CertificateRequest`` and a ``Certificate`` alone carry
+(draft-ietf-dance-client-auth-18 section 7), names a ``ClientHello``. A type the column marks ``-``, which TLS 1.2 alone carries (RFC 5246 section
+7.4.1.4), and a DTLS-only type in a TLS record, as ``connection_id``, are left as they are.
 
 Unset, each warns on a parse, rebuilds byte-exactly, and is refused on a construction, its body read
 as it was. tshark 5.0.0 checks no placement: it reads the structure silently where the type's
 ``case`` reads one in that message, flags a body holding octets where it reads nothing, "N trailing
-bytes were unprocessed", so ``wireshark`` is as unset there (#3316), and throws on an empty
+bytes were unprocessed", so ``wireshark`` is as unset there (#3316), but where its ``default`` reads
+the octets of a type it has no ``case`` for (#2966), and throws on an empty
 ``connection_id`` ending its list, as ``ssl_dissect_hnd_hello_ext_connection_id`` reads its length
 octet first. dpkt 1.9.8 keeps a hello's extensions raw and reads no other message's, so ``dpkt``
 reads and builds each silently. Scapy 2.8.0 reads each silently, but keeps the message as ``Raw``
@@ -54,11 +57,20 @@ RECORDS = (SH, HRR, EE)
 #: The ``TLS 1.3`` column of the IANA ExtensionType registry for each type pcapkit decodes, by code
 #: (RFC 9846 section 4.3), :data:`None` for one it marks ``-``.
 ROWS = {
-    0: {CH, EE, CR}, 5: {CH, CR, CT}, 10: {CH, EE}, 11: None, 13: {CH, CR}, 16: {CH, EE}, 17: None,
-    18: {CH, CR, CT}, 21: {CH}, 23: None, 27: {CH, CR}, 28: {CH, EE}, 35: None, 41: {CH, SH},
-    42: {CH, EE, NST}, 43: {CH, SH, HRR}, 44: {CH, HRR}, 45: {CH}, 49: {CH}, 51: {CH, SH, HRR}, 54: {CH, SH},
-    0xFE0D: {CH, HRR, EE}, 0xFF01: None,
+    0: {CH, EE, CR}, 1: {CH, EE}, 2: None, 3: None, 4: None, 5: {CH, CR, CT}, 6: None, 7: None, 8: None,
+    9: None, 10: {CH, EE}, 11: None, 12: None, 13: {CH, CR}, 14: {CH, EE}, 15: {CH, EE}, 16: {CH, EE},
+    17: None, 18: {CH, CR, CT}, 19: {CH, EE}, 20: {CH, EE}, 21: {CH}, 22: None, 23: None, 24: None,
+    25: {CH, EE}, 26: None, 27: {CH, CR}, 28: {CH, EE}, 29: {CH}, 30: {CH}, 31: {CH, SH, HRR},
+    32: {CH, EE}, 33: {CH, SH}, 34: {CH, CR, CT}, 35: None, 36: None, 37: None, 38: None, 39: {CH, EE},
+    41: {CH, SH}, 42: {CH, EE, NST}, 43: {CH, SH, HRR}, 44: {CH, HRR}, 45: {CH}, 47: {CH, CR}, 48: {CR},
+    49: {CH}, 50: {CH, CR}, 51: {CH, SH, HRR}, 52: {CH, CR, CT}, 54: {CH, SH}, 55: {CH, EE}, 56: {CH, EE},
+    58: {CH, EE}, 59: {CH, CT}, 60: {CH, SH, HRR}, 61: {CH, SH}, 62: {CH, SH, HRR, EE, CT, CR, NST},
+    63: {CR, CT}, 51764: {CH, EE, CR, CT}, 0xFD00: {CH}, 0xFE0D: {CH, HRR, EE}, 0xFF01: None,
 }
+#: The DTLS-only types: ``use_srtp`` (RFC 5764 section 9), ``connection_id`` and ``rrc`` (the IANA
+#: registry's ``DTLS-Only`` column), and ``sequence_number_encryption_algorithms``
+#: (draft-pismenny-tls-dtls-plaintext-sequence-number-02 section 5).
+DTLS_ONLY = (14, 54, 60, 61)
 #: A body of each type TLS 1.3 defines, as its structure lays it out, or none for a type it leaves empty.
 BODIES = {
     0: bytes.fromhex('0007000004612e696f'), 5: bytes.fromhex('0100000000'), 10: bytes.fromhex('0002001d'),
@@ -67,11 +79,23 @@ BODIES = {
     42: bytes.fromhex('00004000'), 43: bytes.fromhex('0304'), 44: bytes.fromhex('0002abcd'),
     45: bytes.fromhex('0101'), 49: b'', 51: bytes.fromhex('001d0020') + bytes(range(32)),
     54: bytes.fromhex('02aabb'), 0xFE0D: bytes(8),
+    1: b'\x04', 14: bytes.fromhex('0002000100'), 15: b'\x01', 19: bytes.fromhex('020200'),
+    20: bytes.fromhex('020200'), 25: bytes.fromhex('00030101ab'), 29: bytes.fromhex('01ab'),
+    30: bytes.fromhex('0466726564'), 31: bytes.fromhex('0001ab'), 32: bytes.fromhex('00030001ab'), 33: b'',
+    34: bytes.fromhex('00020804'), 39: bytes.fromhex('0101'), 47: bytes.fromhex('000400023000'),
+    48: bytes.fromhex('000603551d250000'), 50: bytes.fromhex('00020403'), 52: b'', 55: b'\x00',
+    56: b'\x14' + bytes(20), 58: bytes.fromhex('0201'), 59: bytes.fromhex('01bb'), 60: bytes.fromhex('000001'),
+    61: b'', 63: bytes.fromhex('0161'), 51764: bytes.fromhex('00020101'), 0xFD00: bytes.fromhex('02000a'),
 }
 #: The messages of :data:`NAMES` each type's ``case`` in Wireshark's ``ssl_dissect_hnd_extension``
 #: reads a structure in, of those its row leaves out (``epan/dissectors/packet-tls-utils.c``).
 WIRESHARK_READS = {10: set(NAMES), 13: set(NAMES), 16: set(NAMES), 21: set(NAMES), 28: set(NAMES),
-                   44: set(NAMES), 45: set(NAMES), 18: {SH, EE}}
+                   44: set(NAMES), 45: set(NAMES), 18: {SH, EE}, 1: set(NAMES), 15: set(NAMES), 34: set(NAMES),
+                   47: set(NAMES), 48: set(NAMES), 50: set(NAMES), 0xFD00: set(NAMES), 14: {SH}, 19: {SH, CT},
+                   20: {SH, CT}}
+#: The types of :data:`ROWS` with a row that ``ssl_dissect_hnd_extension`` has no ``case`` for, whose
+#: octets its ``default`` reads in every message.
+WIRESHARK_DEFAULT = {25, 29, 30, 31, 32, 33, 39, 52, 55, 56, 58, 59, 60, 61, 62, 63, 51764}
 
 
 def record(msg_type: int, body: bytes, *, dtls: bool) -> bytes:
@@ -117,7 +141,7 @@ def expect(value: 'Optional[str]', code: int, msg_type: int, body: bytes, *, dtl
     if value is None:
         return 'warn'
     if value == 'wireshark':
-        if msg_type in WIRESHARK_READS.get(code, ()):
+        if msg_type in WIRESHARK_READS.get(code, ()) or code in WIRESHARK_DEFAULT:
             return None
         if body:
             return 'warn'
@@ -134,13 +158,13 @@ def unlisted(code: int) -> int:
 
 def placements(*, listed: bool = False) -> 'Iterator[tuple[int, int, bytes, bool]]':
     """Each type of :data:`BODIES` in each message of :data:`NAMES` its row leaves out, or names where
-    ``listed`` is set, with an empty body and its own, in TLS and DTLS: ``connection_id`` in DTLS alone."""
+    ``listed`` is set, with an empty body and its own, in TLS and DTLS: a DTLS-only type in DTLS alone."""
     for code, body in BODIES.items():
         for msg_type in NAMES:
             if (msg_type in ROWS[code]) != listed:
                 continue
             for dtls in (False, True):
-                if code == 54 and not dtls:
+                if code in DTLS_ONLY and not dtls:
                     continue
                 for octets in sorted({b'', body}):
                     yield code, msg_type, octets, dtls
@@ -258,13 +282,18 @@ class RowTests(unittest.TestCase):
     """Each type's ``tls13`` row is the IANA column's."""
 
     def test_each_row(self) -> None:
-        """Each names a ``ClientHello``, so one reports none, whatever it offers."""
+        """Each but ``oid_filters``' and ``dane_clientid``'s names a ``ClientHello``, so one reports none
+        of them, whatever it offers."""
+        from pcapkit.protocols.application.ssl.const import _WIRESHARK_DEFAULT
         from pcapkit.protocols.application.ssl.schema import Extension
 
         rows = {int(code): schema.__structure__.tls13 for code, schema in Extension.registry.items()
                 if getattr(schema, '__structure__', None) is not None}
         self.assertEqual(rows, {code: None if row is None else frozenset(row) for code, row in ROWS.items()})
-        self.assertTrue(all(CH in row for row in ROWS.values() if row is not None))
+        self.assertTrue(all(CH in row for code, row in ROWS.items() if row is not None and code not in (48, 63)))
+        self.assertEqual((ROWS[48], ROWS[63]), ({CR}, {CR, CT}))
+        self.assertEqual({code for code in WIRESHARK_DEFAULT},
+                         {int(code) for code in _WIRESHARK_DEFAULT if ROWS[int(code)] is not None})
 
 
 class PlacementTests(_Case):
@@ -313,7 +342,7 @@ class PlacementTests(_Case):
                         before = self.read(code, msg_type, body, dtls=dtls)
                     self.assertEqual(self.read(code, msg_type, body, dtls=dtls), before)
         for code in BODIES:
-            for dtls in (False, True) if code != 54 else (True,):
+            for dtls in (False, True) if code not in DTLS_ONLY else (True,):
                 with self.subTest(code=code, message=unlisted(code), dtls=dtls):
                     self.assertEqual(self.placed(code, unlisted(code), dtls=dtls), 1)
 
@@ -372,18 +401,19 @@ class TLS13Tests(_Case):
 
     def test_a_client_hello_reports_none(self) -> None:
         """Each type the column lists, in a ``ClientHello`` offering TLS 1.3, where a ``ServerHello``
-        selecting it reports each its row leaves out, on the parse and the rebuild."""
+        selecting it reports each its row leaves out, on the parse and the rebuild; ``oid_filters``,
+        whose row leaves out a ``ClientHello``, is reported there too."""
         from pcapkit.protocols.application.tls.protocol import TLS
 
         offer = ext(43, vec(b'\x03\x04', 1))
         body = b'\x03\x03' + bytes(range(32)) + vec(b'', 1) + vec(b'\x13\x01') + vec(b'\x00', 1)
         for code, octets in BODIES.items():
-            if code in (43, 54):
+            if code == 43 or code in DTLS_ONLY:
                 continue
             hello = record(CH, body + vec(offer + ext(code, octets)), dtls=False)
             with self.subTest(code=code), mimic(None), warned() as reports:
                 TLS(hello, len(hello))
-            self.assertEqual([item for item in reports if 'invalid placement' in item], [])
+            self.assertEqual(len([item for item in reports if 'invalid placement' in item]), CH not in ROWS[code])
             with self.subTest(code=code, message=SH):
                 reports, _ = self.hello(selected(dtls=False), ext(code, octets))
                 placed = [item for item in reports if 'invalid placement' in item]
@@ -395,9 +425,10 @@ class TLS13Tests(_Case):
         # NOTE: The type is psk_key_exchange_modes, the record DTLS, the message one the row leaves out.
         pairs = [((code, msg_type, False), (45, msg_type, False))
                  for code, row in ROWS.items() if row is None for msg_type in NAMES]
-        pairs += [((54, msg_type, False), (54, msg_type, True)) for msg_type in NAMES if msg_type not in ROWS[54]]
+        pairs += [((code, msg_type, False), (code, msg_type, True)) for code in DTLS_ONLY
+                  for msg_type in NAMES if msg_type not in ROWS[code]]
         pairs += [((code, msg_type, dtls), (code, unlisted(code), dtls)) for code in BODIES
-                  for msg_type in (15, 16, 20) for dtls in (False, True) if dtls or code != 54]
+                  for msg_type in (15, 16, 20) for dtls in (False, True) if dtls or code not in DTLS_ONLY]
         for left, contrast in pairs:
             with self.subTest(left=left, contrast=contrast):
                 self.assertEqual((self.placed(left[0], left[1], dtls=left[2]),
