@@ -17,7 +17,7 @@ import struct
 import unittest
 import warnings
 
-from tests._support import HAS_SCAPY, close_extractor, reimport_once_per_class, sample_path
+from tests._support import HAS_SCAPY, close_extractor, sample_path
 
 #: Test tier (#1958): drives Scapy, whose installable releases vary by interpreter; the
 #: integration and pypcap-parity legs install it on every interpreter, and a test leg
@@ -43,9 +43,6 @@ def _records(fin: 'str') -> 'list[tuple[bytes, int]]':
 @unittest.skipUnless(HAS_RUNTIME and HAS_SCAPY, 'runtime dependencies or scapy not installed')
 class ScapyJumbogramTests(unittest.TestCase):
     """The scapy engine's frames hold every octet of :file:`options-ipv6.pcap`."""
-
-    def setUp(self) -> None:
-        reimport_once_per_class(self)
 
     def test_the_jumbogram_is_read_whole(self) -> None:
         from scapy.packet import Packet

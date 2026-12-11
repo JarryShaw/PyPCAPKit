@@ -8,8 +8,7 @@ feeds it through :func:`pcapkit.toolkit.pcap.dtls_reassembly`, and
 ``ClientHello``/``ServerHello`` once the engine reports the message complete.
 
 Every case builds its fragments and captures in memory and reads no sample
-capture. Classes are imported inside each test, after
-:func:`~tests._support.reimport_once_per_class`.
+capture. Classes are imported inside each test.
 
 """
 
@@ -131,9 +130,6 @@ def _extract(test: 'unittest.TestCase', capture: bytes, **kwargs: 'Any') -> 'Any
 
 class TestDTLSHandshakeReassembly(unittest.TestCase):
     """The reassembly engine, fed fragments directly."""
-
-    def setUp(self) -> None:
-        reimport_once_per_class(self)
 
     @staticmethod
     def _engine(strict: bool = True):
@@ -470,7 +466,9 @@ class TestDTLSExtractorReassembly(unittest.TestCase):
     :func:`~pcapkit.foundation.analysis.dtls.dtls_handshake` over what it reassembles."""
 
     def setUp(self) -> None:
-        reimport_once_per_class(self)
+        # Extracting resolves the descriptors in Extractor.__reassembly__ in place; a private
+        # import, put back on restore, keeps the shared ones lazy.
+        reimport_once_per_class(self, restore=True)
 
     @staticmethod
     def _records(msg_type: int, body: bytes, frags: 'list[tuple[int, int]]', *,

@@ -30,8 +30,6 @@ import unittest
 from typing import TYPE_CHECKING, Generic, TypeVar
 from unittest import mock
 
-from tests._support import reimport_once_per_class
-
 if TYPE_CHECKING:
     from typing import Any
 
@@ -115,9 +113,6 @@ class StandInTests(unittest.TestCase):
 class GenericPickleTests(unittest.TestCase):
     """Each class deriving from ``ReduceAsProtocol2`` pickles under every protocol."""
 
-    def setUp(self) -> None:
-        reimport_once_per_class(self)
-
     def test_an_info_reduces_as_protocol_2_does(self) -> None:
         from pcapkit.corekit.infoclass import Info
         from pcapkit.protocols.internet.ipv4.protocol import IPv4
@@ -189,9 +184,6 @@ class GenericPickleTests(unittest.TestCase):
 
 class SharedReductionTests(unittest.TestCase):
     """Each class on a shared reduction pickles under every protocol, through GraalPy's walk."""
-
-    def setUp(self) -> None:
-        reimport_once_per_class(self)
 
     def test_a_deferred_pickles_still_deferred(self) -> None:
         from pcapkit.const.reg.transtype import TransType

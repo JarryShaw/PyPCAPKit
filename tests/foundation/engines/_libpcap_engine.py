@@ -22,8 +22,6 @@ import tempfile
 import types
 from unittest import mock
 
-from tests._support import reimport_once_per_class
-
 RUNTIME_DEPS = ('tbtrim', 'aenum', 'chardet', 'dictdumper')
 HAS_RUNTIME = all(importlib.util.find_spec(name) is not None for name in RUNTIME_DEPS)
 
@@ -138,8 +136,6 @@ class LibpcapEngineMixin:
     HANDLE = FakeHandle
 
     def setUp(self) -> None:
-        reimport_once_per_class(self)
-
         handle, path = tempfile.mkstemp(suffix='.pcap')
         os.close(handle)
         self.addCleanup(os.unlink, path)
@@ -472,9 +468,6 @@ class LibpcapToolkitMixin:
     MODULE: str
     ENGINE: str
     DIST: str
-
-    def setUp(self) -> None:
-        reimport_once_per_class(self)
 
     def toolkit(self):
         return importlib.import_module(self.MODULE)

@@ -38,7 +38,6 @@ import importlib.util
 import unittest
 from typing import TYPE_CHECKING
 
-from tests._support import reimport_once_per_class
 from tests.vendor._crawler import import_from_checkout
 
 if TYPE_CHECKING:
@@ -109,7 +108,6 @@ class FTPReturnCodeEmptyRowTests(unittest.TestCase):
         vendor_module: 'Any'
 
     def setUp(self) -> None:
-        reimport_once_per_class(self)
         # From this checkout, or the guard under test is not the one exercised.
         self.vendor_module = import_from_checkout(self, 'pcapkit.vendor.ftp.return_code')[0]
 

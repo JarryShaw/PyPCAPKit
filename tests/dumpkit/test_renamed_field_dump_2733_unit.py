@@ -18,7 +18,7 @@ write a frame's layers: written by its attributes, it carried the address of its
 file object, so the same datagram dumped differently in each process.
 
 Every case builds its input in memory and reads no capture. :mod:`pcapkit` is
-imported inside each test, after :func:`~tests._support.reimport_once_per_class`,
+imported inside each test,
 or in a fresh interpreter for :class:`FreshProcessDumpTests`.
 
 """
@@ -35,7 +35,7 @@ import tempfile
 import unittest
 from ipaddress import ip_address
 
-from tests._support import reimport_once_per_class, scale_timeout
+from tests._support import scale_timeout
 from tests.foundation.reassembly._reassemblers import builtins, datagram
 
 #: Repository root, the working directory of a fresh interpreter.
@@ -104,7 +104,6 @@ class DumpTestCase(unittest.TestCase):
     """Writes a value through each writer and reads the block back."""
 
     def setUp(self) -> None:
-        reimport_once_per_class(self)
         tmp = tempfile.TemporaryDirectory()
         self.addCleanup(tmp.cleanup)
         self.tmp = tmp.name

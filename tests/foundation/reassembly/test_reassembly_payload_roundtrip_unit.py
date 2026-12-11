@@ -303,7 +303,9 @@ class TestReassemblyPayloadRoundTrip(harness.RoundTripBase):
 
     def setUp(self) -> None:
         super().setUp()
-        reimport_once_per_class(self)
+        # Extracting resolves the descriptors in Extractor.__reassembly__ in place; a private
+        # import, put back on restore, keeps the shared ones lazy.
+        reimport_once_per_class(self, restore=True)
 
     def labels(self) -> 'list[str]':
         return list(CASES)

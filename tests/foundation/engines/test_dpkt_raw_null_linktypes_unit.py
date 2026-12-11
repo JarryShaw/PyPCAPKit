@@ -44,7 +44,9 @@ class TestDPKTRawAndLoopback(unittest.TestCase):
     """Pin the DPKT engine's raw-IP and loopback link types."""
 
     def setUp(self) -> None:
-        reimport_once_per_class(self)
+        # Extracting resolves the descriptors in Extractor.__reassembly__ in place; a private
+        # import, put back on restore, keeps the shared ones lazy.
+        reimport_once_per_class(self, restore=True)
         self._tmp = tempfile.TemporaryDirectory()  # pylint: disable=consider-using-with
         self.addCleanup(self._tmp.cleanup)
 

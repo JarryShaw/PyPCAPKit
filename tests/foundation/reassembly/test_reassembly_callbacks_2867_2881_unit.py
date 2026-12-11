@@ -8,8 +8,7 @@ last has run, a later one is logged, and any other :exc:`BaseException` stops
 them at once, as trace callbacks do under #2875 (#2881).
 
 Every case runs on each reassembler ``Extractor`` ships, and builds its own
-packets rather than reading a capture. Classes are imported inside each test,
-after :func:`~tests._support.reimport_once_per_class`.
+packets rather than reading a capture. Classes are imported inside each test.
 
 """
 
@@ -23,7 +22,6 @@ import unittest
 from ipaddress import ip_address
 from typing import TYPE_CHECKING
 
-from tests._support import reimport_once_per_class
 from tests.foundation.reassembly._reassemblers import shipped
 
 if TYPE_CHECKING:
@@ -79,9 +77,6 @@ class Feeder:
 
 class ReassemblerCases:
     """Builders for each shipped reassembler, and the harness the test classes share."""
-
-    def setUp(self) -> None:
-        reimport_once_per_class(self)  # type: ignore[arg-type]
 
     # builders: ``build_<name>`` for each name ``Extractor`` ships; a head leaves its
     # datagram outstanding, and the tail completes it

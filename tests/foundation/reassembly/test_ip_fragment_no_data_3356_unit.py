@@ -51,9 +51,6 @@ AFTER = [whole(0, True, DATA[:8]), whole(8, True, DATA[8:16]), whole(16, True, D
 class TestAnEmptyFragment(unittest.TestCase):
     """Pin where a fragment that carries no data goes under each value."""
 
-    def setUp(self) -> None:
-        reimport_once_per_class(self)
-
     def test_the_issues_reproduction(self) -> None:
         from pcapkit.foundation.reassembly.data import Completion
 
@@ -191,9 +188,6 @@ class TestAnEmptyFragment(unittest.TestCase):
 class TestScapyItself(unittest.TestCase):
     """Hold the reassembler to Scapy's own ``_defrag_ip_pkt``, on fragments built by Scapy."""
 
-    def setUp(self) -> None:
-        reimport_once_per_class(self)
-
     def test_defrag_ip_pkt(self) -> None:
         from collections import defaultdict
 
@@ -224,7 +218,9 @@ class TestEveryEngineReachesTheSite(unittest.TestCase):
     """Pin the issue's reproduction and an empty middle fragment end to end, on each engine."""
 
     def setUp(self) -> None:
-        reimport_once_per_class(self)
+        # Extracting resolves the descriptors in Extractor.__reassembly__ in place; a private
+        # import, put back on restore, keeps the shared ones lazy.
+        reimport_once_per_class(self, restore=True)
 
     def test_the_issues_reproduction_and_an_empty_middle_one(self) -> None:
         from pcapkit.foundation.reassembly.data import Completion

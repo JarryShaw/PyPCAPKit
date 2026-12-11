@@ -56,7 +56,9 @@ class RepeatedFieldDumpTests(unittest.TestCase):
     """Read each dump back and find both headers in it."""
 
     def setUp(self) -> None:
-        reimport_once_per_class(self)
+        # Extracting resolves the descriptors in Extractor.__output__ in place; a private
+        # import, put back on restore, keeps the shared ones lazy.
+        reimport_once_per_class(self, restore=True)
         self.tmpdir = tempfile.TemporaryDirectory()  # pylint: disable=consider-using-with
         self.addCleanup(self.tmpdir.cleanup)
         quiet = warnings.catch_warnings()

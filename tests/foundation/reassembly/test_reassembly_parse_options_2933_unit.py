@@ -94,7 +94,9 @@ class _Case(unittest.TestCase):
     """Each extraction, and the frame path's parse of the same octets sent whole."""
 
     def setUp(self) -> None:
-        reimport_once_per_class(self)
+        # Extracting resolves the descriptors in Extractor.__reassembly__ in place; a private
+        # import, put back on restore, keeps the shared ones lazy.
+        reimport_once_per_class(self, restore=True)
 
     def reassembled(self, kind: str, frames: 'list[bytes]',
                     **kwargs: 'Any') -> 'list[tuple[str, Any]]':
@@ -201,7 +203,9 @@ class AnalyzeTests(unittest.TestCase):
     """``analyze`` parses a payload as the layer it dispatches from parses its next one."""
 
     def setUp(self) -> None:
-        reimport_once_per_class(self)
+        # Extracting resolves the descriptors in Extractor.__reassembly__ in place; a private
+        # import, put back on restore, keeps the shared ones lazy.
+        reimport_once_per_class(self, restore=True)
 
     def test_stops_given_to_analyze(self) -> None:
         from pcapkit.const.reg.transtype import TransType

@@ -40,8 +40,6 @@ import inspect
 import pkgutil
 import unittest
 
-from tests._support import reimport_once_per_class
-
 #: Test tier (#1958): the vendor extra is installed on latest alone, the same
 #: reasoning as tests/vendor/test_vendor_dest_path_unit.py.
 __tier__ = 'LATEST'
@@ -72,9 +70,6 @@ EXPECTED = {
 @unittest.skipUnless(HAS_VENDOR_DEPS, f'vendor extra not installed ({", ".join(VENDOR_DEPS)})')
 class RenderProtoDestTests(unittest.TestCase):
     """:func:`~pcapkit.vendor.default.render_proto_dest` renders re-importable Python."""
-
-    def setUp(self) -> None:
-        reimport_once_per_class(self)
 
     def test_an_empty_declaration_renders_nothing(self) -> None:
         """Not an empty tuple literal, not a blank line -- the empty string.
@@ -132,9 +127,6 @@ class RenderProtoDestTests(unittest.TestCase):
 @unittest.skipUnless(HAS_VENDOR_DEPS, f'vendor extra not installed ({", ".join(VENDOR_DEPS)})')
 class TemplateProtoDestTests(unittest.TestCase):
     """:data:`~pcapkit.vendor.default.LINE` renders the declaration, and only then."""
-
-    def setUp(self) -> None:
-        reimport_once_per_class(self)
 
     @staticmethod
     def _render(dest: 'tuple' = ()) -> 'str':
@@ -209,9 +201,6 @@ class TemplateProtoDestTests(unittest.TestCase):
 @unittest.skipUnless(HAS_VENDOR_DEPS, f'vendor extra not installed ({", ".join(VENDOR_DEPS)})')
 class CrawlerProtoDestTests(unittest.TestCase):
     """Exactly the expected crawlers declare a destination, with the right values."""
-
-    def setUp(self) -> None:
-        reimport_once_per_class(self)
 
     @staticmethod
     def _crawlers() -> 'dict':

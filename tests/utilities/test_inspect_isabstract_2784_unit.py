@@ -21,8 +21,6 @@ import unittest
 import weakref
 from typing import TYPE_CHECKING
 
-from tests._support import reimport_once_per_class
-
 if TYPE_CHECKING:
     from typing import Any
 
@@ -53,7 +51,6 @@ class IsAbstractTests(unittest.TestCase):
     """:func:`~pcapkit.utilities.inspect.isabstract` against ``__abstractmethods__``."""
 
     def setUp(self) -> 'None':
-        reimport_once_per_class(self)
         from pcapkit.utilities.inspect import isabstract
 
         self.isabstract = isabstract

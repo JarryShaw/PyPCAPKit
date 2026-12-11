@@ -7,7 +7,7 @@ import os
 import unittest
 import warnings
 
-from tests._support import load_module, reimport_once_per_class
+from tests._support import load_module
 
 #: Test tier (#1958): exercises threading, locking or warning and exception hooks, which
 #: differ by interpreter.
@@ -39,8 +39,6 @@ class LoggingEnvironmentTests(unittest.TestCase):
     """The environment-variable flags, which are read at import time."""
 
     def setUp(self) -> None:
-        reimport_once_per_class(self)
-
         self._saved = {key: os.environ.get(key) for key in ('PCAPKIT_DEVMODE', 'PCAPKIT_VERBOSE', 'PCAPKIT_SPHINX')}
 
     def tearDown(self) -> None:
@@ -115,8 +113,6 @@ class LoggingImportTimeTests(unittest.TestCase):
     """Importing a library must not configure the application's logging."""
 
     def setUp(self) -> None:
-        reimport_once_per_class(self)
-
         self._saved = os.environ.get('PCAPKIT_DEVMODE')
         os.environ.pop('PCAPKIT_DEVMODE', None)
         pristine()
@@ -208,8 +204,6 @@ class LoggerHierarchyTests(unittest.TestCase):
     """Per-module loggers, so a consumer can address one subtree at a time."""
 
     def setUp(self) -> None:
-        reimport_once_per_class(self)
-
         pristine()
 
     def tearDown(self) -> None:
@@ -270,8 +264,6 @@ class LoggingConfigureTests(unittest.TestCase):
     """The public configuration API, at runtime rather than at import."""
 
     def setUp(self) -> None:
-        reimport_once_per_class(self)
-
         pristine()
 
     def tearDown(self) -> None:
@@ -424,8 +416,6 @@ class RegistryLogLevelTests(unittest.TestCase):
     """Registration bookkeeping is the library's own business, so ``debug``."""
 
     def setUp(self) -> None:
-        reimport_once_per_class(self)
-
         pristine()
 
     def tearDown(self) -> None:
@@ -490,8 +480,6 @@ class ExtractorLoggingTests(unittest.TestCase):
     """
 
     def setUp(self) -> None:
-        reimport_once_per_class(self)
-
         pristine()
 
     def tearDown(self) -> None:

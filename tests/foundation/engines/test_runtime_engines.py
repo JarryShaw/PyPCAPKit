@@ -99,7 +99,10 @@ class FakeInfo:
 @unittest.skipUnless(HAS_RUNTIME, 'runtime dependencies not installed')
 class PCAPEngineTests(unittest.TestCase):
     def setUp(self) -> None:
-        reimport_once_per_class(self)
+        # mock.patch('pcapkit.toolkit...') walks package attributes before Python 3.12, and
+        # those go stale on the shared import once tests/conftest.py drops the unpinned toolkit
+        # modules.
+        reimport_once_per_class(self, restore=True)
 
     def test_pcap_run_writes_global_header_for_file_and_stream_modes(self) -> None:
         from pcapkit.const.reg.linktype import LinkType
@@ -219,7 +222,10 @@ class PCAPEngineTests(unittest.TestCase):
 @unittest.skipUnless(HAS_RUNTIME, 'runtime dependencies not installed')
 class ThirdPartyEngineTests(unittest.TestCase):
     def setUp(self) -> None:
-        reimport_once_per_class(self)
+        # mock.patch('pcapkit.toolkit...') walks package attributes before Python 3.12, and
+        # those go stale on the shared import once tests/conftest.py drops the unpinned toolkit
+        # modules.
+        reimport_once_per_class(self, restore=True)
 
     def test_dpkt_run_magic_selection_get_protocol_and_read_frame(self) -> None:
         from pcapkit.const.reg.linktype import LinkType

@@ -11,8 +11,7 @@ as the error leaves, so a HIP header cut to 8 octets warns ``packet length < 0``
 twice before the answer. A header the trial keeps warns from the caller's line.
 
 The answers are cached by octets, so each test clears the cache before it asks.
-:mod:`pcapkit` is imported inside each test, after
-:func:`~tests._support.reimport_once_per_class`.
+:mod:`pcapkit` is imported inside each test.
 
 """
 
@@ -20,7 +19,6 @@ import inspect
 import unittest
 import warnings
 
-from tests._support import reimport_once_per_class
 from tests.utilities._harness import capture
 
 #: Test tier (#1958): exercises the warning machinery, which free-threaded
@@ -41,9 +39,6 @@ MH_WARNING = 'packet length < 0: -16'
 
 class TestExtensionHeaderTrial(unittest.TestCase):
     """Pin that a raising extension-header trial reports nothing, and a kept one does."""
-
-    def setUp(self) -> None:
-        reimport_once_per_class(self)
 
     def _ask(self, protocol: 'int', data: 'bytes',
              action: 'str' = 'always') -> 'tuple[object, list[warnings.WarningMessage]]':

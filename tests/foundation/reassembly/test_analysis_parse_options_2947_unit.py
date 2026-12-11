@@ -60,9 +60,6 @@ def _parsed(packet: 'Any') -> 'Any':
 class SignatureTests(unittest.TestCase):
     """The options are keyword-only, off by default, and a closed set."""
 
-    def setUp(self) -> None:
-        reimport_once_per_class(self)
-
     def _functions(self) -> 'tuple[tuple[Callable[..., Any], Any], ...]':
         from pcapkit.foundation.analysis import ip_datagram, tcp_datagram
 
@@ -94,9 +91,6 @@ class SignatureTests(unittest.TestCase):
 
 class StopTests(unittest.TestCase):
     """A payload stops as the parse ``analyze`` runs stops it."""
-
-    def setUp(self) -> None:
-        reimport_once_per_class(self)
 
     def test_ip_stop_inside_the_payload(self) -> None:
         from pcapkit.const.reg.transtype import TransType
@@ -161,9 +155,6 @@ class StopTests(unittest.TestCase):
 class ContextTests(unittest.TestCase):
     """A reassembled ESP datagram finds the SA it is given, in any shape ``extract`` takes."""
 
-    def setUp(self) -> None:
-        reimport_once_per_class(self)
-
     def test_the_context_opens_esp(self) -> None:
         from pcapkit.corekit.context import ContextRegistry
         from pcapkit.foundation.analysis import ip_datagram
@@ -185,7 +176,9 @@ class PacketParityTests(unittest.TestCase):
     """Given an extraction's options, each function returns its datagram's ``packet``."""
 
     def setUp(self) -> None:
-        reimport_once_per_class(self)
+        # Extracting resolves the descriptors in Extractor.__reassembly__ in place; a private
+        # import, put back on restore, keeps the shared ones lazy.
+        reimport_once_per_class(self, restore=True)
 
     def test_the_extraction_s_options_give_its_packet(self) -> None:
         from pcapkit.foundation.analysis import ip_datagram, tcp_datagram

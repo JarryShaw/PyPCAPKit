@@ -29,8 +29,6 @@ import importlib.util
 import unittest
 from typing import TYPE_CHECKING
 
-from tests._support import reimport_once_per_class
-
 if TYPE_CHECKING:
     from typing import Any
 
@@ -76,7 +74,6 @@ class ProcessUsesPassedDataTests(unittest.TestCase):
         module_cache: 'dict[str, Any]'
 
     def setUp(self) -> 'None':
-        reimport_once_per_class(self)
         self.module_cache = {}
 
     def _vendor(self, module_name: 'str', class_name: 'str') -> 'tuple[Any, dict[int, str], dict[int, str]]':

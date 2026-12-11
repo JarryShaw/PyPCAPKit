@@ -49,7 +49,6 @@ class ReuseCase(unittest.TestCase):
     """Segments numbered as they are built, and a tracer fed them."""
 
     def setUp(self) -> None:
-        reimport_once_per_class(self)
         tmp = tempfile.TemporaryDirectory()  # pylint: disable=consider-using-with
         self.addCleanup(tmp.cleanup)
         self.root = tmp.name
@@ -262,7 +261,9 @@ class EngineTests(unittest.TestCase):
     """Each engine that hands over the TCP header traces the issue's capture as two flows."""
 
     def setUp(self) -> None:
-        reimport_once_per_class(self)
+        # Extracting resolves the descriptors in Extractor.__traceflow__ in place; a private
+        # import, put back on restore, keeps the shared ones lazy.
+        reimport_once_per_class(self, restore=True)
 
     def capture(self) -> bytes:
         """The issue's capture, as a PCAP savefile."""

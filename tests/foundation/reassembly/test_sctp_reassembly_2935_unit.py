@@ -151,9 +151,6 @@ def _idata(num: int, tsn: int, fsn: int, payload: bytes, *, B: bool = False, E: 
 class _EngineCase(unittest.TestCase):
     """Feeds fragment records to a fresh engine."""
 
-    def setUp(self) -> None:
-        reimport_once_per_class(self)
-
     @staticmethod
     def _run(packets: 'list[Any]', **kwargs: 'Any') -> 'Any':
         from pcapkit.foundation.reassembly.sctp.reassembly import SCTP
@@ -443,9 +440,6 @@ class PacketParseTests(_EngineCase):
 class SCTPToolkitAdapterTests(unittest.TestCase):
     """:func:`sctp_reassembly` reads each fragmented DATA and I-DATA chunk off a frame."""
 
-    def setUp(self) -> None:
-        reimport_once_per_class(self)
-
     def _adapt(self, frames: 'list[bytes]', **kwargs: 'Any') -> 'list[Any]':
         """Each frame's PCAP adapter result, checked equal to the PCAP-NG adapter's."""
         from pcapkit.toolkit import pcap as toolkit_pcap
@@ -508,7 +502,9 @@ class SCTPExtractorTests(unittest.TestCase):
     """``Extractor(fin, reassembly=['sctp'])`` over real frames."""
 
     def setUp(self) -> None:
-        reimport_once_per_class(self)
+        # Extracting resolves the descriptors in Extractor.__reassembly__ in place; a private
+        # import, put back on restore, keeps the shared ones lazy.
+        reimport_once_per_class(self, restore=True)
 
     FRAMES = [
         _frame(_data_chunk(10, b'abc', B=True), _idata_chunk(7, b'xyz', B=True, ppid=46)),

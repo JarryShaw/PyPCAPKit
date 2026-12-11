@@ -16,7 +16,7 @@ Wireshark's ``dissect_ip_v4`` (``epan/dissectors/packet-ip.c``) calls
 too. DPKT reassembles nothing, so ``dpkt`` follows the RFC.
 
 Every case builds its octets here and reads no capture. Classes are imported
-inside each test, after :func:`~tests._support.reimport_once_per_class`.
+inside each test.
 
 """
 from __future__ import annotations
@@ -60,9 +60,6 @@ def interleaved() -> 'list[Any]':
 
 class TestReassemblerReleasesTheBuffer(unittest.TestCase):
     """Pin what the IPv4 reassembler does with a whole datagram, under each value."""
-
-    def setUp(self) -> None:
-        reimport_once_per_class(self)
 
     def _reassembler(self, strict: bool, packets: 'list[Any]') -> 'Any':
         from pcapkit.foundation.reassembly.ipv4.reassembly import IPv4
@@ -122,9 +119,6 @@ class TestReassemblerReleasesTheBuffer(unittest.TestCase):
 class TestAdaptersHandOverAWholeDatagramWithDFClear(unittest.TestCase):
     """Pin that every IPv4 adapter hands over a whole datagram with DF clear, and none with DF set."""
 
-    def setUp(self) -> None:
-        reimport_once_per_class(self)
-
     def _octets(self, *, df: bool) -> bytes:
         return wire.ethernet(wire.ipv4(piece('whole'), ident=IDENT, df=df), 0x0800)
 
@@ -177,7 +171,9 @@ class TestExtractionReleasesTheBuffer(unittest.TestCase):
     """Pin the issue's reproduction end to end, on every engine with an IPv4 adapter installed."""
 
     def setUp(self) -> None:
-        reimport_once_per_class(self)
+        # Extracting resolves the descriptors in Extractor.__reassembly__ in place; a private
+        # import, put back on restore, keeps the shared ones lazy.
+        reimport_once_per_class(self, restore=True)
 
     def test_a_whole_datagram_between_two_fragments(self) -> None:
         from pcapkit.foundation.reassembly.data import Completion

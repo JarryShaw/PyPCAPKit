@@ -33,7 +33,9 @@ class TestPcapngJSONReportTests(unittest.TestCase):
     """The ``json`` report of :file:`test.pcapng`."""
 
     def setUp(self) -> None:
-        reimport_once_per_class(self)
+        # Extracting resolves the descriptors in Extractor.__output__ in place; a private
+        # import, put back on restore, keeps the shared ones lazy.
+        reimport_once_per_class(self, restore=True)
 
         tmpdir = tempfile.TemporaryDirectory(prefix='pcapkit-1152-')
         self.addCleanup(tmpdir.cleanup)

@@ -74,7 +74,9 @@ class FoundationPackageTests(unittest.TestCase):
     """Pin the per-class package layout of reassembly and flow tracing."""
 
     def setUp(self) -> None:
-        reimport_once_per_class(self)
+        # Reads Extractor's registry descriptors, which an extraction on the shared import may
+        # already have resolved in place.
+        reimport_once_per_class(self, restore=True)
 
     def test_the_walk_finds_the_packages(self) -> None:
         # A broken walk would make every check below pass over nothing.

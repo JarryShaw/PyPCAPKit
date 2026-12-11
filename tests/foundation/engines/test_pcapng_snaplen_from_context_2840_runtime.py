@@ -17,7 +17,7 @@ import warnings
 from typing import TYPE_CHECKING
 from unittest import mock
 
-from tests._support import close_extractor, reimport_once_per_class, sample_path
+from tests._support import close_extractor, sample_path
 
 if TYPE_CHECKING:
     from typing import Any
@@ -29,9 +29,6 @@ HAS_RUNTIME = all(importlib.util.find_spec(name) is not None for name in RUNTIME
 @unittest.skipUnless(HAS_RUNTIME, 'runtime dependencies not installed')
 class SnaplenFromContextTests(unittest.TestCase):
     """Each sample PCAP-NG capture parses the same with and without the engine's snaplen."""
-
-    def setUp(self) -> None:
-        reimport_once_per_class(self)
 
     def blocks(self, path: str, *, handed: bool) -> 'list[Any]':
         """Every block ``extract`` records of ``path``, as dicts, the snaplen ``handed`` in or not."""

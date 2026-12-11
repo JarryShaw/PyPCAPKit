@@ -30,8 +30,7 @@ import warnings
 from typing import TYPE_CHECKING
 from unittest import mock
 
-from tests._support import (close_extractor, reimport_once_per_class, retry_reaped_tshark,
-                            sample_path)
+from tests._support import close_extractor, retry_reaped_tshark, sample_path
 
 if TYPE_CHECKING:
     from typing import Any, Callable, Optional, Type
@@ -65,7 +64,6 @@ class _VerboseCases:
     ENGINE: 'str'
 
     def setUp(self: 'Any') -> None:
-        reimport_once_per_class(self)
         reason = self.unavailable()
         if reason is not None:
             self.skipTest(f'the {self.ENGINE} engine cannot run here: {reason}')

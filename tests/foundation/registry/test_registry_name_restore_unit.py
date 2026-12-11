@@ -26,8 +26,6 @@ import unittest
 import warnings
 from typing import TYPE_CHECKING
 
-from tests._support import reimport_once_per_class
-
 if TYPE_CHECKING:
     from typing import Any
 
@@ -40,8 +38,6 @@ class TestRegistryNameRestore(unittest.TestCase):
     """Restoring a code leaves ``ProtocolBase.__registry__`` as it found it."""
 
     def setUp(self) -> None:
-        reimport_once_per_class(self)
-
         from pcapkit.protocols.misc.pcap.frame.protocol import Frame
         from pcapkit.protocols.misc.pcapng.protocol import PCAPNG
         from pcapkit.protocols.protocol import ProtocolBase

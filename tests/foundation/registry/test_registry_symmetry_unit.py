@@ -455,7 +455,10 @@ class TestRegistrySymmetry(harness.RoundTripBase):
 
     def setUp(self) -> None:
         super().setUp()
-        reimport_once_per_class(self)
+        # Round-trips Extractor's registries against their shipped descriptors, which an
+        # extraction on the shared import resolves in place; a private import, put back
+        # on restore, starts them as shipped.
+        reimport_once_per_class(self, restore=True)
 
     def labels(self) -> 'list[str]':
         return _labels()

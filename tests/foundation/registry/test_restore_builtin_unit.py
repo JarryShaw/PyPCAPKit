@@ -32,7 +32,10 @@ class TestRestoreBuiltin(unittest.TestCase):
     """Override, then restore, every shipped foundation registry entry."""
 
     def setUp(self) -> None:
-        reimport_once_per_class(self)
+        # Compares Extractor's registries with their shipped descriptors, which an
+        # extraction on the shared import resolves in place; a private import, put back
+        # on restore, starts them as shipped.
+        reimport_once_per_class(self, restore=True)
 
     @contextlib.contextmanager
     def _registries(self):  # type: ignore[no-untyped-def]

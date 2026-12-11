@@ -9,7 +9,7 @@ collected. A limit of ``0`` takes the per-frame reopen, unchanged, so every othe
 limit must write the same octets as it does.
 
 Every case builds its own octets and reads no capture. Classes are imported
-inside each test, after :func:`~tests._support.reimport_once_per_class`.
+inside each test.
 
 """
 
@@ -29,7 +29,7 @@ from ipaddress import ip_address
 from typing import TYPE_CHECKING
 from unittest import mock
 
-from tests._support import close_extractor, reimport_once_per_class
+from tests._support import close_extractor
 from tests.foundation._roundtrip import ethernet, ipv4, pcap, tcp
 
 if TYPE_CHECKING:
@@ -73,7 +73,6 @@ class TraceOpenFileTests(unittest.TestCase):
     """How many flow files are open, and when they close."""
 
     def setUp(self) -> None:
-        reimport_once_per_class(self)
         from pcapkit.utilities import config
 
         self.config = config

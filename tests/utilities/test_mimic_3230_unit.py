@@ -127,9 +127,6 @@ def default_tsns(frame: bytes) -> 'Optional[list[int]]':
 class SCTPStopTests(unittest.TestCase):
     """:func:`pcapkit.toolkit.pcap._sctp_stops`, which every engine's SCTP adapter reads."""
 
-    def setUp(self) -> None:
-        reimport_once_per_class(self)
-
     def test_unset_an_unrecognized_00_or_01_type_stops_the_chunks(self) -> None:
         from pcapkit.toolkit.pcap import _sctp_stops
 
@@ -253,9 +250,6 @@ def expiry(v6: bool, **kwargs: 'Any') -> 'tuple[float, list[Any]]':
 class IPReassemblyTests(unittest.TestCase):
     """IPv6's atomic fragment and the IPv4 and IPv6 reassembly timeout."""
 
-    def setUp(self) -> None:
-        reimport_once_per_class(self)
-
     def test_wireshark_ignores_an_atomic_fragment(self) -> None:
         from pcapkit.foundation.reassembly.data import Completion
 
@@ -345,9 +339,6 @@ def check_the_octets_are_kept(case: 'unittest.TestCase') -> None:
 class TLSConnectionIdTests(unittest.TestCase):
     """``connection_id`` in a TLS hello, which RFC 9146 defines for DTLS alone."""
 
-    def setUp(self) -> None:
-        reimport_once_per_class(self)
-
     def test_unset_dpkt_and_scapy_keep_the_octets(self) -> None:
         for value in (None, 'dpkt', 'scapy'):
             with self.subTest(mimic=value), mimic(value):
@@ -402,9 +393,6 @@ def check_the_lines_follow_the_rfc(case: 'unittest.TestCase') -> None:
 class POP3LineLengthTests(unittest.TestCase):
     """A POP3 line past the 512 and 255 octets RFC 2449 section 4 allows."""
 
-    def setUp(self) -> None:
-        reimport_once_per_class(self)
-
     def test_unset_dpkt_and_scapy_warn_and_refuse_to_build(self) -> None:
         self.assertEqual((len(LONG_STATUS), len(LONG_COMMAND)), (513, 256))
         for value in (None, 'dpkt', 'scapy'):
@@ -434,7 +422,9 @@ class UnknownValueTests(unittest.TestCase):
     """``PCAPKIT_MIMIC`` naming no engine, read at import."""
 
     def setUp(self) -> None:
-        reimport_once_per_class(self)
+        # Reloads pcapkit.utilities.config, rebinding its functions and tables; a private
+        # import, put back on restore, keeps the shared module as shipped.
+        reimport_once_per_class(self, restore=True)
 
     def test_an_unknown_value_warns_and_every_site_follows_its_rfc(self) -> None:
         from pcapkit.utilities import config

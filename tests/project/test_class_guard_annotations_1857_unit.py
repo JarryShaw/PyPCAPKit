@@ -50,8 +50,6 @@ import typing
 import unittest
 from typing import TYPE_CHECKING
 
-from tests._support import reimport_once_per_class
-
 if TYPE_CHECKING:
     from types import ModuleType
     from typing import Any, Iterator, Optional
@@ -276,9 +274,6 @@ def checked_classes() -> 'dict[str, list[type]]':
 @unittest.skipUnless(HAS_RUNTIME, 'runtime dependencies not installed')
 class ClassGuardAnnotationTests(unittest.TestCase):
     """Annotations of the #1857 classes resolve as autodoc evaluates them."""
-
-    def setUp(self) -> None:
-        reimport_once_per_class(self)
 
     def test_class_annotations_resolve_from_module_scope(self) -> None:
         classes = [cls for found in checked_classes().values() for cls in found]

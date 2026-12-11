@@ -28,7 +28,6 @@ import importlib.util
 import unittest
 from typing import TYPE_CHECKING
 
-from tests._support import reimport_once_per_class
 from tests.vendor._crawler import ROOT, import_from_checkout, make_crawler, normalize
 
 if TYPE_CHECKING:
@@ -148,7 +147,6 @@ class IPXSocketVendorTests(unittest.TestCase):
         const_module: 'Any'
 
     def setUp(self) -> None:
-        reimport_once_per_class(self)
         self.vendor_module, self.const_module = import_from_checkout(
             self, 'pcapkit.vendor.ipx.socket', 'pcapkit.const.ipx.socket')
 

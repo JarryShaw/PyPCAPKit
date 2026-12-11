@@ -30,7 +30,7 @@ import unittest
 from typing import TYPE_CHECKING
 from unittest import mock
 
-from tests._support import reimport_once_per_class, scale_timeout
+from tests._support import scale_timeout
 from tests._tiers import ROOT
 
 if TYPE_CHECKING:
@@ -152,9 +152,6 @@ def lost() -> 'Capture':
 @unittest.skipUnless(HAS_RUNTIME, 'runtime dependencies not installed')
 class LostExitStatusTests(unittest.TestCase):
     """:meth:`PyShark.close` absorbs a lost exit status, and nothing else."""
-
-    def setUp(self) -> None:
-        reimport_once_per_class(self)
 
     def close(self, capture: 'Capture') -> 'Optional[Exception]':
         """Close ``capture`` through the engine; what it raised, if anything."""

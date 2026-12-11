@@ -20,7 +20,6 @@ import importlib.util
 import unittest
 from typing import TYPE_CHECKING
 
-from tests._support import reimport_once_per_class
 from tests.vendor._crawler import ROOT, import_from_checkout, make_crawler, normalize
 
 if TYPE_CHECKING:
@@ -50,9 +49,6 @@ CRAWLERS = (
 @unittest.skipUnless(HAS_VENDOR_DEPS, f'vendor extra not installed ({", ".join(VENDOR_DEPS)})')
 class IEEE80211CrawlerTests(unittest.TestCase):
     """The hand-maintained Table 9-1 registries, and the crawlers that do not crawl."""
-
-    def setUp(self) -> None:
-        reimport_once_per_class(self)
 
     def _crawler(self, module: 'str', name: 'str') -> 'Any':
         """The crawler module, skipping when it was imported from another tree."""

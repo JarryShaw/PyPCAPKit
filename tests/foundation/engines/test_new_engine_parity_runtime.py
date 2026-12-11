@@ -25,7 +25,7 @@ import importlib.util
 import unittest
 from unittest import mock
 
-from tests._support import close_extractor, reimport_once_per_class, sample_path
+from tests._support import close_extractor, sample_path
 
 #: Test tier (#1958): its engines install below Python 3.12 only, so the parity legs,
 #: none of them latest, are where it runs.
@@ -67,9 +67,6 @@ HAS_PYPCAPFILE = _importable('pcapfile.savefile', 'pcapfile.linklayer')
 
 @unittest.skipUnless(HAS_RUNTIME, 'runtime dependencies not installed')
 class NewEngineParityTests(unittest.TestCase):
-    def setUp(self) -> None:
-        reimport_once_per_class(self)
-
     def extract(self, engine: str, capture: str, **kwargs):
         """Extract a capture, asserting that the requested engine really ran.
 

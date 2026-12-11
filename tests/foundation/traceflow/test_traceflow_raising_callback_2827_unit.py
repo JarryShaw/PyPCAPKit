@@ -8,7 +8,7 @@ flow's file is closed before the callbacks, exactly once, and holds every frame
 written to it.
 
 Every case builds its own octets and reads no capture. Classes are imported
-inside each test, after :func:`~tests._support.reimport_once_per_class`.
+inside each test.
 
 """
 
@@ -27,7 +27,7 @@ from ipaddress import ip_address
 from typing import TYPE_CHECKING
 from unittest import mock
 
-from tests._support import close_extractor, reimport_once_per_class
+from tests._support import close_extractor
 from tests.foundation._roundtrip import ethernet, ipv4, pcap, tcp
 
 if TYPE_CHECKING:
@@ -64,7 +64,6 @@ class RaisingCallbackTests(unittest.TestCase):
     """Where a flow goes, and its file, when a callback raises on it."""
 
     def setUp(self) -> None:
-        reimport_once_per_class(self)
         from pcapkit.utilities import config
 
         self.tmpdir = tempfile.TemporaryDirectory()  # pylint: disable=consider-using-with

@@ -21,7 +21,7 @@ import tempfile
 import unittest
 import warnings
 
-from tests._support import HAS_SCAPY, close_extractor, reimport_once_per_class
+from tests._support import HAS_SCAPY, close_extractor
 
 #: Test tier (#1958): drives Scapy, whose installable releases vary by interpreter; the
 #: integration and pypcap-parity legs install it on every interpreter, and a test leg
@@ -78,7 +78,6 @@ class ScapyRecordLengthTests(unittest.TestCase):
     """Each frame of the scapy engine holds every octet of its record."""
 
     def setUp(self) -> None:
-        reimport_once_per_class(self)
         tmp = tempfile.TemporaryDirectory()  # pylint: disable=consider-using-with
         self.addCleanup(tmp.cleanup)
         self.tmp = tmp.name

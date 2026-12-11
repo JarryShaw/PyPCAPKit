@@ -40,9 +40,8 @@ in that same tail, the one
 this module carries a companion sweep over the :class:`~aenum.IntFlag` classes,
 covering the contract the :class:`~aenum.IntEnum` sweep declines to.
 
-Every test class purges :mod:`pcapkit` before its tests import it -- from
-``setUp`` through :func:`tests._support.reimport_once_per_class`, or in
-``setUpClass`` -- matching the rest of the suite. It matters more here than usual: this
+:class:`ConstEnumZeroLookupTests` and :class:`ConstFlagMissingRecursionTests` purge
+:mod:`pcapkit` in ``setUpClass`` before their tests import it. It matters more here than usual: this
 module is the first thing in the whole suite to import *every* submodule
 under :mod:`pcapkit.const`, including ones nothing else touches (e.g.
 :mod:`pcapkit.const.reg.apptype`). ``tests/cli/test_main.py`` stubs pieces of
@@ -67,8 +66,7 @@ from typing import TYPE_CHECKING
 
 from aenum import IntEnum, IntFlag
 
-from tests._support import (ISOLATED_PREFIXES, purge_modules, reimport_once_per_class,
-                            restore_modules, snapshot_modules)
+from tests._support import ISOLATED_PREFIXES, purge_modules, restore_modules, snapshot_modules
 from tests.const import census
 # NOTE: test_const_enum_builtin_parity and the #923 provenance test import it from here.
 from tests.vendor._crawler import normalize as _normalize
@@ -229,9 +227,6 @@ class ConstMissingClassmethodTests(unittest.TestCase):
     broken path.
 
     """
-
-    def setUp(self) -> None:
-        reimport_once_per_class(self)
 
     def test_every_missing_is_a_classmethod(self) -> None:
         offenders = []  # type: list[str]
@@ -419,9 +414,6 @@ class ConstFlagMissingRecursionTests(unittest.TestCase):
 
 class RouterAlertPacketParseTests(unittest.TestCase):
     """Parse an on-the-wire packet carrying RFC 2113's Router Alert value 0."""
-
-    def setUp(self) -> None:
-        reimport_once_per_class(self)
 
     def test_parses_igmp_over_router_alert_zero(self) -> None:
         from pcapkit.protocols.internet.ipv4.protocol import IPv4

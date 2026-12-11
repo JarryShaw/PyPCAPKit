@@ -15,7 +15,7 @@ from __future__ import annotations
 import importlib.util
 import unittest
 
-from tests._support import HAS_SCAPY, reimport_once_per_class
+from tests._support import HAS_SCAPY
 
 #: Test tier (#1958): drives Scapy, whose installable releases vary by interpreter; the
 #: integration and pypcap-parity legs install it on every interpreter, and a test leg
@@ -29,9 +29,6 @@ HAS_RUNTIME = all(importlib.util.find_spec(name) is not None
 @unittest.skipUnless(HAS_RUNTIME and HAS_SCAPY, 'runtime dependencies or scapy not installed')
 class ScapyTraceflowLinkTypeTests(unittest.TestCase):
     """The attached link type, never the first layer's name, labels a traced packet."""
-
-    def setUp(self) -> None:
-        reimport_once_per_class(self)
 
     @staticmethod
     def _tcp(network: 'type'):  # type: ignore[no-untyped-def]

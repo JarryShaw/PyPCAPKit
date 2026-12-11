@@ -8,15 +8,12 @@ returns, ``type(self)`` is the subclass, so the call resolves back to that same
 ``object_hook`` and recurses until :exc:`RecursionError`. A value no branch
 recognises falls through to the output class's own ``object_hook``.
 
-:mod:`pcapkit` is imported inside each test, after
-:func:`~tests._support.reimport_once_per_class`.
+:mod:`pcapkit` is imported inside each test.
 
 """
 
 import importlib.util
 import unittest
-
-from tests._support import reimport_once_per_class
 
 RUNTIME_DEPS = ('tbtrim', 'aenum', 'chardet', 'dictdumper')
 HAS_RUNTIME = all(importlib.util.find_spec(name) is not None for name in RUNTIME_DEPS)
@@ -39,9 +36,6 @@ class Unhandled:
 @unittest.skipUnless(HAS_RUNTIME, 'runtime dependencies not installed')
 class TestMakeDumperSubclass(unittest.TestCase):
     """A subclass of ``make_dumper``'s class falls through to the output class."""
-
-    def setUp(self) -> None:
-        reimport_once_per_class(self)
 
     def outputs(self) -> 'list[tuple[str, type]]':
         """The output classes of :data:`OUTPUTS`, imported."""

@@ -60,10 +60,6 @@ ALLOWED = {}  # type: dict[tuple[str, str], str]
 #: :class:`CrossModuleBaseTests` checks that lookup instead (#3165).
 KEEPERS = frozenset({
     ('tests/const/test_const_apptype_lazy_1538_unit.py', 'PackageGetattrTests'),
-    ('tests/foundation/reassembly/test_reassembly_raising_callback_2856_unit.py', 'RaisingCallbackTests'),
-    ('tests/foundation/traceflow/test_traceflow_callback_order_2855_unit.py', 'CallbackOrderTests'),
-    ('tests/foundation/traceflow/test_traceflow_open_files_2815_unit.py', 'TraceOpenFileTests'),
-    ('tests/foundation/traceflow/test_traceflow_raising_callback_2827_unit.py', 'RaisingCallbackTests'),
 })
 
 

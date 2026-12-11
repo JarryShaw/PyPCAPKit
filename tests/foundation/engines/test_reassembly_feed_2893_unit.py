@@ -11,7 +11,7 @@ timestamp; for PyShark that is :func:`pcapkit.toolkit.pyshark.packet2timestamp`.
 
 Neither ``pyshark`` nor ``pcap`` need be usable here: each ``read_frame`` is
 driven on an engine built with ``__new__``, over fake packets or frames. Classes are
-imported inside each test, after :func:`~tests._support.reimport_once_per_class`.
+imported inside each test.
 
 """
 
@@ -25,8 +25,6 @@ import unittest
 import warnings
 from typing import TYPE_CHECKING
 from unittest import mock
-
-from tests._support import reimport_once_per_class
 
 if TYPE_CHECKING:
     from typing import Any
@@ -76,10 +74,7 @@ def pyshark_packet(frame: 'types.SimpleNamespace', *, sniff_timestamp: str = '0.
 
 
 class ReassemblyFeedTestCase(unittest.TestCase):
-    """Import once per class, and build engines over fake extractors."""
-
-    def setUp(self) -> None:
-        reimport_once_per_class(self)
+    """Build engines over fake extractors."""
 
     def _extractor(self, exnam: str, reasm: 'Any') -> 'types.SimpleNamespace':
         """A fake extractor holding ``reasm`` as the dummy reassembler, and nothing else on."""

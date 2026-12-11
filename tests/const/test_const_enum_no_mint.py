@@ -744,9 +744,6 @@ class GetDoesNotMintTests(unittest.TestCase):
     """``get()``'s string path must resolve without minting, matching the
     same ruling applied to the int path above."""
 
-    def setUp(self) -> None:
-        reimport_once_per_class(self, restore=True)
-
     def test_unresolvable_string_key_without_default_raises(self) -> None:
         from pcapkit.const.arp.hardware import Hardware
 
@@ -785,6 +782,8 @@ class RegisterStillMintsTests(unittest.TestCase):
     """The one caller-named, explicit path must still grow the registry."""
 
     def setUp(self) -> None:
+        # register() adds members to every const enumeration it sweeps; a private import, put
+        # back on restore, keeps the shared ones as shipped.
         reimport_once_per_class(self, restore=True)
 
     def test_register_mints_a_real_permanent_member(self) -> None:
@@ -859,9 +858,6 @@ class UnregisteredMemberHelperTests(unittest.TestCase):
     and this pins that the helper itself behaves identically on all of them.
 
     """
-
-    def setUp(self) -> None:
-        reimport_once_per_class(self, restore=True)
 
     def test_builds_an_absent_member_on_every_registry(self) -> None:
         value = 0x6E7A0002  # arbitrary, distinct from the register() sweep's
@@ -1457,9 +1453,6 @@ class EtherTypeMixedMintTests(unittest.TestCase):
     unregistered ``Xyplex_0x0888``. :meth:`test_an_attributed_vendor_block_does_not_mint`
     below pins that one named probe (``Xyplex``)."""
 
-    def setUp(self) -> None:
-        reimport_once_per_class(self, restore=True)
-
     def test_unassigned_rows_do_not_mint(self) -> None:
         from pcapkit.const.reg.ethertype import EtherType
 
@@ -1507,9 +1500,6 @@ class IPXSocketMixedMintTests(unittest.TestCase):
     by Xerox``, the company one, too, so ``Socket(0x0010)`` resolves to an
     unregistered ``Registered by Xerox_0x0010``; see
     :meth:`test_registered_by_xerox_does_not_mint` below."""
-
-    def setUp(self) -> None:
-        reimport_once_per_class(self, restore=True)
 
     def test_unassigned_rows_do_not_mint(self) -> None:
         from pcapkit.const.ipx.socket import Socket
@@ -1583,9 +1573,6 @@ class BespokeUnmintConvertedRegistriesTests(unittest.TestCase):
     reconstruction directly, not just that lookup does not mint.
 
     """
-
-    def setUp(self) -> None:
-        reimport_once_per_class(self, restore=True)
 
     def test_unassigned_value_resolves_without_minting(self) -> None:
         """Swept across every one of them: resolves, does not mint, repeated lookup is
@@ -1834,9 +1821,6 @@ class BespokeOpenVocabularyUnmintConvertedTests(unittest.TestCase):
     (#896).
 
     """
-
-    def setUp(self) -> None:
-        reimport_once_per_class(self, restore=True)
 
     def test_featcode_import_mints_nothing(self) -> None:
         """The guard against the import-time mutation coming back -- count-
@@ -2098,9 +2082,6 @@ class BespokeGetReplacementTests(unittest.TestCase):
 
     """
 
-    def setUp(self) -> None:
-        reimport_once_per_class(self, restore=True)
-
     def test_statuscode_get_omitted_default_still_raises(self) -> None:
         """The one production call site's shape: no default passed, so an
         unresolvable key must raise -- true under both the ``default == -1``
@@ -2192,9 +2173,6 @@ class BespokeGetOverrideTests(unittest.TestCase):
     regression guards.
 
     """
-
-    def setUp(self) -> None:
-        reimport_once_per_class(self, restore=True)
 
     def test_method_get_is_case_sensitive(self) -> None:
         """GitHub issue #896: only the exact registered casing resolves.
@@ -2303,6 +2281,8 @@ class AppTypeUnmintConvertedTests(unittest.TestCase):
     """
 
     def setUp(self) -> None:
+        # register() adds members to TCP and its __registry__; a private import, put back on
+        # restore, keeps the shared ones as shipped.
         reimport_once_per_class(self, restore=True)
 
     def test_apptype_family_carries_the_registry_protocol(self) -> None:

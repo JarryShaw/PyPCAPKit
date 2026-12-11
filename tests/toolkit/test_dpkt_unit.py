@@ -119,9 +119,6 @@ class FakeDPKTPacket:
 
 @unittest.skipUnless(HAS_RUNTIME and HAS_DPKT, 'runtime dependencies not installed')
 class DPKTToolkitTests(unittest.TestCase):
-    def setUp(self) -> None:
-        reimport_once_per_class(self)
-
     def _make_ipv4_tcp_packet(self, *, df: bool = False, fragmented: bool = False):
         import dpkt
 
@@ -484,9 +481,6 @@ class DPKTTCPHeaderSplitTests(unittest.TestCase):
 
     """
 
-    def setUp(self) -> None:
-        reimport_once_per_class(self)
-
     def test_header_ends_at_data_offset_and_len_matches_payload(self) -> None:
         from pcapkit.toolkit import dpkt as toolkit
 
@@ -579,9 +573,6 @@ class DPKTTCPHeaderSplitTests(unittest.TestCase):
 class DPKTIPv4ReassemblyFieldTests(unittest.TestCase):
     """The IPv4 path carries the same class of defect as the TCP one."""
 
-    def setUp(self) -> None:
-        reimport_once_per_class(self)
-
     def test_header_ends_at_internet_header_length_with_options(self) -> None:
         from pcapkit.toolkit import dpkt as toolkit
 
@@ -667,7 +658,9 @@ class DPKTIPv6ReassemblyTests(unittest.TestCase):
     """IPv6 reassembly against a real :class:`dpkt.ip6.IP6FragmentHeader`."""
 
     def setUp(self) -> None:
-        reimport_once_per_class(self)
+        # Extracting resolves the descriptors in Extractor.__reassembly__ in place; a private
+        # import, put back on restore, keeps the shared ones lazy.
+        reimport_once_per_class(self, restore=True)
 
     def test_reads_the_real_fragment_header_attributes(self) -> None:
         import dpkt
@@ -916,7 +909,9 @@ class DPKTEngineReassemblyTests(unittest.TestCase):
     """
 
     def setUp(self) -> None:
-        reimport_once_per_class(self)
+        # Extracting resolves the descriptors in Extractor.__reassembly__ in place; a private
+        # import, put back on restore, keeps the shared ones lazy.
+        reimport_once_per_class(self, restore=True)
 
     def test_tcp_reassembly_is_the_captured_payload(self) -> None:
         import pcapkit
@@ -956,7 +951,9 @@ class DPKTTimestampTests(unittest.TestCase):
     """
 
     def setUp(self) -> None:
-        reimport_once_per_class(self)
+        # Extracting resolves the descriptors in Extractor.__traceflow__ in place; a private
+        # import, put back on restore, keeps the shared ones lazy.
+        reimport_once_per_class(self, restore=True)
 
     def test_the_engine_attaches_each_frames_capture_timestamp(self) -> None:
         import pcapkit

@@ -110,9 +110,6 @@ def capture(records: 'list[tuple[bytes, Optional[int]]]', *, pcapng: bool) -> by
 class TestACutFragment(unittest.TestCase):
     """Pin where a fragment the capture cut short goes, and how a cut is seen."""
 
-    def setUp(self) -> None:
-        reimport_once_per_class(self)
-
     def test_a_cut_fragment_stays_out_under_wireshark(self) -> None:
         from pcapkit.foundation.reassembly.data import Completion
 
@@ -251,7 +248,9 @@ class TestEveryEngineReachesTheSite(unittest.TestCase):
     """Pin a snapshot-length cut end to end, through :func:`pcapkit.extract` on each engine."""
 
     def setUp(self) -> None:
-        reimport_once_per_class(self)
+        # Extracting resolves the descriptors in Extractor.__reassembly__ in place; a private
+        # import, put back on restore, keeps the shared ones lazy.
+        reimport_once_per_class(self, restore=True)
 
     def reassemble(self, engine: str, records: 'list[tuple[bytes, Optional[int]]]', *, v6: bool,
                    pcapng: bool) -> 'list[tuple[tuple[int, ...], Any, Any]]':

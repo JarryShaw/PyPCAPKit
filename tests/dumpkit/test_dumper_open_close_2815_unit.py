@@ -9,7 +9,7 @@ call, which a flow tracer pays once per frame. ``open()`` keeps it open until
 flow's file; and a call after ``close()`` reopens the file as before.
 
 Every case builds its own octets and reads no capture. Classes are imported
-inside each test, after :func:`~tests._support.reimport_once_per_class`.
+inside each test.
 
 """
 
@@ -21,8 +21,6 @@ import tempfile
 import unittest
 from typing import TYPE_CHECKING
 from unittest import mock
-
-from tests._support import reimport_once_per_class
 
 if TYPE_CHECKING:
     from typing import Any, Callable
@@ -43,7 +41,6 @@ class DumperOpenCloseTests(unittest.TestCase):
     """``open()`` and ``close()`` on each dumper kind."""
 
     def setUp(self) -> None:
-        reimport_once_per_class(self)
         self.tmpdir = tempfile.TemporaryDirectory()  # pylint: disable=consider-using-with
         self.addCleanup(self.tmpdir.cleanup)
 

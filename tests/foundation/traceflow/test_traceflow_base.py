@@ -19,7 +19,9 @@ HAS_RUNTIME = all(importlib.util.find_spec(name) is not None for name in RUNTIME
 @unittest.skipUnless(HAS_RUNTIME, 'runtime dependencies not installed')
 class TraceFlowBaseTests(unittest.TestCase):
     def setUp(self) -> None:
-        reimport_once_per_class(self)
+        # Registers dumpers in TraceFlowBase.__output__ and replaces its 'json' entry; a private
+        # import, put back on restore, keeps the shared registry as shipped.
+        reimport_once_per_class(self, restore=True)
 
     def test_register_dumper_make_fout_and_metadata_fallbacks(self) -> None:
         from pcapkit.corekit.infoclass import Info, info_final

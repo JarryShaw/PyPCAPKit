@@ -69,7 +69,7 @@ import urllib.parse
 from typing import Callable
 from unittest import mock
 
-from tests._support import load_module, purge_modules, reimport_once_per_class, scale_timeout
+from tests._support import load_module, purge_modules, scale_timeout
 from tests._tiers import ROOT
 
 #: Test tier (#1958): branches on the running interpreter's version or implementation.
@@ -214,10 +214,7 @@ def aenum_pyver_readings() -> 'dict[str, tuple[int, ...]]':
 
 class CompatTests(unittest.TestCase):
     def setUp(self) -> None:
-        reimport_once_per_class(self)
-
-        # Registered deliberately early -- only ``reimport_once_per_class``'s own
-        # cleanup, which has to run last, comes before it. Cleanups run
+        # Registered deliberately first. Cleanups run
         # last-in-first-out, so this one runs *after* the module-table restore
         # that ``load_module`` arranges below and after the test body however it
         # ended -- including when it ended by raising. It is a sweep of a handful

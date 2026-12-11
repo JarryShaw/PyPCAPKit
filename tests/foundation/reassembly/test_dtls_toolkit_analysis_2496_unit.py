@@ -58,9 +58,6 @@ def _ether(packet: bytes, ethertype: int = 0x0800) -> bytes:
 class DTLSToolkitAdapterTests(unittest.TestCase):
     """:func:`dtls_reassembly` reads a frame's fragmented messages, and only those."""
 
-    def setUp(self) -> None:
-        reimport_once_per_class(self)
-
     def _adapt(self, frames: 'list[bytes]', **kwargs: 'Any') -> 'list[Any]':
         """Each frame's PCAP adapter result, checked equal to the PCAP-NG adapter's."""
         from pcapkit.toolkit import pcap as toolkit_pcap
@@ -136,9 +133,6 @@ class DTLSToolkitAdapterTests(unittest.TestCase):
 class DTLSAnalysisTests(unittest.TestCase):
     """:func:`dtls_handshake` decodes a reassembled message as an unfragmented one."""
 
-    def setUp(self) -> None:
-        reimport_once_per_class(self)
-
     @staticmethod
     def _datagram(body: 'bytes | tuple[bytes, ...]', *, msg_type: int = 1,
                   completed: str = 'COMPLETE', length: 'int | None' = None) -> 'Any':
@@ -207,9 +201,6 @@ class DTLSAnalysisTests(unittest.TestCase):
 class DTLSProtocolStaysAParserTests(unittest.TestCase):
     """The protocol class knows nothing of reassembly (convention point 1)."""
 
-    def setUp(self) -> None:
-        reimport_once_per_class(self)
-
     def test_the_dtls_module_imports_nothing_from_foundation(self) -> None:
         import pcapkit.protocols.application.dtls.protocol as module
 
@@ -230,7 +221,9 @@ class DTLSExtractorWiringTests(unittest.TestCase):
     """The ``dtls`` switch of :class:`~pcapkit.foundation.extraction.Extractor`."""
 
     def setUp(self) -> None:
-        reimport_once_per_class(self)
+        # Extracting resolves the descriptors in Extractor.__reassembly__ in place; a private
+        # import, put back on restore, keeps the shared ones lazy.
+        reimport_once_per_class(self, restore=True)
 
     def test_dtls_reassembly_is_off_unless_asked_for(self) -> None:
         capture = _pcap([_frame(record) for record in RECORDS])
@@ -281,9 +274,6 @@ class FakeReader:
 
 class DTLSThirdPartyEngineTests(unittest.TestCase):
     """DPKT, Scapy and PyShark do not dissect with pcapkit, so DTLS reassembly is off."""
-
-    def setUp(self) -> None:
-        reimport_once_per_class(self)
 
     def _assert_dtls_dropped(self, extractor: 'Any', warn: 'Any', ipv4: 'Any', tcp: 'Any') -> None:
         from pcapkit.utilities.warnings import AttributeWarning

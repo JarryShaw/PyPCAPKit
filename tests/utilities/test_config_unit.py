@@ -117,7 +117,9 @@ class ReadingTests(unittest.TestCase):
     """How a variable's text becomes its value."""
 
     def setUp(self) -> None:
-        reimport_once_per_class(self)
+        # Reloads pcapkit.utilities.config, rebinding its functions and tables; a private
+        # import, put back on restore, keeps the shared module as shipped.
+        reimport_once_per_class(self, restore=True)
         from pcapkit.utilities import config
         from pcapkit.utilities.warnings import ConfigWarning
 
@@ -252,7 +254,9 @@ class DeclarationTests(unittest.TestCase):
     """Each variable's name, default, minimum and risk, as :data:`DECLARED` writes them."""
 
     def setUp(self) -> None:
-        reimport_once_per_class(self)
+        # Reloads pcapkit.utilities.config, rebinding its functions and tables; a private
+        # import, put back on restore, keeps the shared module as shipped.
+        reimport_once_per_class(self, restore=True)
         from pcapkit.utilities import config
         from pcapkit.utilities.warnings import ConfigWarning
 
@@ -337,9 +341,6 @@ class DeclarationTests(unittest.TestCase):
 class LayoutTests(unittest.TestCase):
     """Where the limits live, and what the module may import."""
 
-    def setUp(self) -> None:
-        reimport_once_per_class(self)
-
     def imports(self, path: 'pathlib.Path') -> 'set[str]':
         """Every :mod:`pcapkit` module ``path`` imports, at any level."""
         found = set()
@@ -396,7 +397,6 @@ class ReaderTests(unittest.TestCase):
     """Patching ``config.<NAME>`` reaches every reader of it."""
 
     def setUp(self) -> None:
-        reimport_once_per_class(self)
         from pcapkit.utilities import config
 
         self.config = config

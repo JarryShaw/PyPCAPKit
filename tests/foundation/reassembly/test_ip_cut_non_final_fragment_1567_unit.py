@@ -14,15 +14,13 @@ partial last block is counted received. That covers an IPv4 fragment whose
 Total Length declares a non-multiple of 8 on a non-final fragment as well.
 
 Every case builds its fragments in memory and reads no capture. Classes are
-imported inside each test, after :func:`~tests._support.reimport_once_per_class`.
+imported inside each test.
 
 """
 
 from ipaddress import ip_address
 from itertools import permutations
 import unittest
-
-from tests._support import reimport_once_per_class
 
 #: The datagram, with no zero octet in it, so a hole shows.
 DATA = bytes((i * 7 + 3) % 251 + 1 for i in range(200))
@@ -33,9 +31,6 @@ FRAGMENTS = ((0, True, DATA[0:64]), (64, True, DATA[64:128]), (128, False, DATA[
 
 class TestIPReassemblyCutNonFinalFragment(unittest.TestCase):
     """Pin that a cut non-final fragment leaves the datagram incomplete."""
-
-    def setUp(self) -> None:
-        reimport_once_per_class(self)
 
     def _packet(self, *, num: int, fo: int, mf: bool, payload: bytes, tl: 'int | None' = None):
         """A fragment whose ``tl`` is, as the IPv6 adapters pass it, its captured length."""

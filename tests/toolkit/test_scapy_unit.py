@@ -55,9 +55,6 @@ def extract(test: 'unittest.TestCase', frames: 'list[bytes]', linktype: 'int' = 
 
 @unittest.skipUnless(HAS_RUNTIME and HAS_SCAPY, 'runtime dependencies not installed')
 class ScapyToolkitTests(unittest.TestCase):
-    def setUp(self) -> None:
-        reimport_once_per_class(self)
-
     def _ether_kwargs(self) -> dict[str, str]:
         return {
             'src': 'aa:aa:aa:aa:aa:aa',
@@ -404,7 +401,9 @@ class ScapyTrailerTests(unittest.TestCase):
     }
 
     def setUp(self) -> None:
-        reimport_once_per_class(self)
+        # Extracting resolves the descriptors in Extractor.__reassembly__ in place; a private
+        # import, put back on restore, keeps the shared ones lazy.
+        reimport_once_per_class(self, restore=True)
 
     def _ether(self):
         from scapy.layers.l2 import Ether
@@ -600,7 +599,9 @@ class ScapyFrameGuardTests(unittest.TestCase):
     """
 
     def setUp(self) -> None:
-        reimport_once_per_class(self)
+        # Extracting resolves the descriptors in Extractor.__reassembly__ in place; a private
+        # import, put back on restore, keeps the shared ones lazy.
+        reimport_once_per_class(self, restore=True)
 
     def _ether(self):
         from scapy.layers.l2 import Ether

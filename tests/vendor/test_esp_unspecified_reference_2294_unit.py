@@ -18,7 +18,6 @@ import importlib.util
 import unittest
 from typing import TYPE_CHECKING
 
-from tests._support import reimport_once_per_class
 from tests.vendor._crawler import ROOT, import_from_checkout, make_crawler, normalize
 
 if TYPE_CHECKING:
@@ -64,7 +63,6 @@ class UnspecifiedReferenceTests(unittest.TestCase):
     """A bracketed ``[UNSPECIFIED]`` cell renders as no citation at all."""
 
     def setUp(self) -> None:
-        reimport_once_per_class(self)
         import_from_checkout(self, 'pcapkit.vendor.default')
 
     @staticmethod

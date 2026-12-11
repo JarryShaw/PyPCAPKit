@@ -184,6 +184,8 @@ class OwnImportTestCase(unittest.TestCase):
     conf = None  # type: Any
 
     def setUp(self) -> 'None':
+        # An Info class an earlier test constructed on the shared import has its
+        # __init__ (#3562); conf.py loads on a private import, put back on restore.
         reimport_once_per_class(self, restore=True)
         cls = type(self)
         if cls.conf is None:

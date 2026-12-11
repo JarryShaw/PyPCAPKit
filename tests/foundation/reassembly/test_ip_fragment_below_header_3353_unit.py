@@ -58,9 +58,6 @@ def left_out(frame: int) -> str:
 class TestAFragmentBelowItsHeader(unittest.TestCase):
     """Pin where such a fragment goes under each value, and that it ends no datagram early."""
 
-    def setUp(self) -> None:
-        reimport_once_per_class(self)
-
     def test_the_issues_reproduction(self) -> None:
         from pcapkit.foundation.reassembly.data import Completion
 
@@ -162,9 +159,6 @@ class TestAFragmentBelowItsHeader(unittest.TestCase):
 class TestScapyItself(unittest.TestCase):
     """Hold the reassembler to Scapy's own ``_defrag_ip_pkt``, on fragments built by Scapy."""
 
-    def setUp(self) -> None:
-        reimport_once_per_class(self)
-
     def test_defrag_ip_pkt(self) -> None:
         from collections import defaultdict
 
@@ -199,7 +193,9 @@ class TestEveryEngineReachesTheSite(unittest.TestCase):
     """Pin the issue's reproduction end to end, through :func:`pcapkit.extract` on each engine."""
 
     def setUp(self) -> None:
-        reimport_once_per_class(self)
+        # Extracting resolves the descriptors in Extractor.__reassembly__ in place; a private
+        # import, put back on restore, keeps the shared ones lazy.
+        reimport_once_per_class(self, restore=True)
 
     def test_the_issues_reproduction(self) -> None:
         from pcapkit.foundation.reassembly.data import Completion

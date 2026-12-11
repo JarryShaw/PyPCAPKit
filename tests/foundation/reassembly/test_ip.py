@@ -4,8 +4,6 @@ import importlib.util
 from ipaddress import ip_address
 import unittest
 
-from tests._support import reimport_once_per_class
-
 #: Test tier (#1958): the representative smoke slice for its package's main parse and
 #: build paths.
 __tier__ = 'ALL'
@@ -16,9 +14,6 @@ HAS_RUNTIME = all(importlib.util.find_spec(name) is not None for name in RUNTIME
 
 @unittest.skipUnless(HAS_RUNTIME, 'runtime dependencies not installed')
 class IPReassemblyTests(unittest.TestCase):
-    def setUp(self) -> None:
-        reimport_once_per_class(self)
-
     def _packet(self, *, num: int, fo: int, mf: bool, payload: bytes,
                 header: bytes = b'ip-header', timestamp: float = 1000.0, ident: int = 42):
         from pcapkit.const.reg.transtype import TransType
@@ -130,9 +125,6 @@ class IPOverlapConflictTests(unittest.TestCase):
     overwrite disagreed with what was already there.
 
     """
-
-    def setUp(self) -> None:
-        reimport_once_per_class(self)
 
     def _packet(self, *, num: int, fo: int, mf: bool, payload: bytes,
                 header: bytes = b'ip-header', timestamp: float = 1000.0, ident: int = 42):
@@ -352,9 +344,6 @@ class DeferredAnalysisTests(unittest.TestCase):
     about *when* the analyser runs and not only about what it returns.
 
     """
-
-    def setUp(self) -> None:
-        reimport_once_per_class(self)
 
     def _reassemble(self, *, calls: 'list'):
         """One complete datagram of two fragments, and the analyser's call log."""

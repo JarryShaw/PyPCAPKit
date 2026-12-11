@@ -9,8 +9,7 @@ number to :func:`math.isnan`, which raises
 own ``-> <number>`` style. ``json`` and ``plist`` need nothing: they write a
 :class:`complex` as the string ``(1+2j)``.
 
-:mod:`pcapkit` is imported inside each test, after
-:func:`~tests._support.reimport_once_per_class`, not at module load, so that the
+:mod:`pcapkit` is imported inside each test, not at module load, so that the
 dumper is built from the import that is live for this class.
 
 """
@@ -21,8 +20,6 @@ import plistlib
 import tempfile
 import unittest
 
-from tests._support import reimport_once_per_class
-
 #: Name passed to every dumper call.
 NAME = 'x'
 
@@ -31,7 +28,6 @@ class TestTreeComplexNumbers(unittest.TestCase):
     """Pin how each writer renders a :class:`complex` value."""
 
     def setUp(self) -> None:
-        reimport_once_per_class(self)
         tmp = tempfile.TemporaryDirectory()
         self.addCleanup(tmp.cleanup)
         self.tmp = tmp.name

@@ -12,8 +12,7 @@ so the generated const files are also checked against the template's output.
 Both templates take their registry from a local ``DATA`` dict, so rendering
 them reaches no network.
 
-Modules are imported inside each test, after
-:func:`~tests._support.reimport_once_per_class`, not at module load.
+Modules are imported inside each test, not at module load.
 
 """
 
@@ -23,16 +22,11 @@ import tempfile
 import unittest
 from unittest import mock
 
-from tests._support import reimport_once_per_class
-
 NAMESPACES = ('ipv4', 'ipv6')
 
 
 class TestQSFunctionRange(unittest.TestCase):
     """Pin the accepted range of both ``QSFunction`` enums."""
-
-    def setUp(self) -> None:
-        reimport_once_per_class(self)
 
     def test_unassigned_values_resolve(self) -> None:
         for ns in NAMESPACES:
