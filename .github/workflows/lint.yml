@@ -184,10 +184,11 @@ jobs:
       # file; Dependabot does not see it, so bump both together. The workflows'
       # YAML anchors need actionlint 1.7.10 or later.
       #
-      # The `-ignore` hides a false positive on `concurrency.queue`, a documented
-      # key (project-status.yml uses it) that the pinned actionlint does not
-      # know (rhysd/actionlint#657, fixed by rhysd/actionlint#654). Drop it once
-      # a release with the fix is pinned.
+      # Each `-ignore` hides a false positive the pinned actionlint does not
+      # know yet: `concurrency.queue`, a documented key (project-status.yml uses
+      # it; rhysd/actionlint#657, fixed by rhysd/actionlint#654), and the
+      # documented `status_changed` type of `issues`, which project-status.yml
+      # listens for (#3558). Drop each once a release that knows it is pinned.
       - name: actionlint
         id: actionlint
         if: ${{ !cancelled() }}
@@ -205,7 +206,8 @@ jobs:
 
           set +e
           "$RUNNER_TEMP/actionlint" -oneline -no-color \
-            -ignore '^unexpected key "queue" for "concurrency" section\.' 2>&1 | tee actionlint.log
+            -ignore '^unexpected key "queue" for "concurrency" section\.' \
+            -ignore '^invalid activity type "status_changed" for "issues" Webhook event\.' 2>&1 | tee actionlint.log
           status=${PIPESTATUS[0]}
           set -e
 

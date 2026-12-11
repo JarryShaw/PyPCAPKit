@@ -15,7 +15,7 @@ workflows use YAML anchors, which 1.7.7 cannot read.
   failed setup does not skip it.
 * :class:`TestTheIgnores` pins each ``-ignore`` pattern to the false positive it
   exists for, so a blanket pattern fails here, and checks that a workflow still
-  uses the key, so the pattern goes when the key does.
+  uses the key or the type, so the pattern goes when it does.
 
 """
 
@@ -53,6 +53,18 @@ IGNORES = {
             'unexpected key "group" for "concurrency" section',
         ),
     ),
+    # GitHub documents ``status_changed`` for ``issues``, which project-status.yml
+    # listens for (#3558); no actionlint release knows the type yet.
+    r'^invalid activity type "status_changed" for "issues" Webhook event\.': (
+        'invalid activity type "status_changed" for "issues" Webhook event. available types are '
+        '"assigned", "closed"',
+        (
+            'invalid activity type "status_changed" for "pull_request" Webhook event. available types are '
+            '"assigned"',
+            'invalid activity type "status_change" for "issues" Webhook event. available types are "assigned"',
+            'invalid activity type "opend" for "issues" Webhook event. available types are "assigned"',
+        ),
+    ),
 }
 #: The ``if:`` values under which a step still runs after an earlier step failed.
 #: The last is the run report's (#2030), which a pull request skips whatever
@@ -69,6 +81,13 @@ def step() -> 'dict[str, Any]':
     if len(found) != 1:
         raise AssertionError(f'expected one {STEP!r} step in {WORKFLOW}:{JOB}, found {len(found)}')
     return found[0]
+
+
+def issues_types(workflow: 'dict[str, Any]') -> 'list[str]':
+    """The activity types of ``workflow``'s ``issues`` trigger, if it has one."""
+    events = workflow.get('on', workflow.get(True)) or {}
+    issues = events.get('issues') if isinstance(events, dict) else None
+    return list((issues or {}).get('types') or [])
 
 
 def concurrency_keys(workflow: 'dict[str, Any]') -> 'set[str]':
@@ -155,6 +174,11 @@ class TestTheIgnores(unittest.TestCase):
         users = sorted(path.name for path in _workflows.WORKFLOWS.glob('*.yml')
                        if 'queue' in concurrency_keys(_workflows.load(path)))
         self.assertTrue(users, 'no workflow sets concurrency.queue; drop its -ignore pattern from Lint')
+
+    def test_a_workflow_still_listens_for_status_changed(self) -> None:
+        users = sorted(path.name for path in _workflows.WORKFLOWS.glob('*.yml')
+                       if 'status_changed' in issues_types(_workflows.load(path)))
+        self.assertTrue(users, 'no workflow listens for issues status_changed; drop its -ignore pattern from Lint')
 
 
 if __name__ == '__main__':

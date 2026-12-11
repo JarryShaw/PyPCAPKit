@@ -388,40 +388,75 @@ item that landed just before a tag may sit one line early.
 stripped when an item closes, so they say only what is live. The `PyPCAPKit project
 <https://github.com/users/JarryShaw/projects/2>`__ keeps a *Status* per item --
 *Pending*, *WIP*, *Blocked*, *Needs decision*, *In review*, *Done* -- that outlives the
-close. **The labels stay authoritative**: Status mirrors them, and where the two
-disagree the label wins and Status is corrected.
+close. **The labels stay authoritative**: where Status and a label disagree, the label
+wins and Status is corrected.
 
-Status is derived from an item's labels and state, first match winning:
+Status is derived from an item's labels, its state and the pull requests linked to it,
+first match winning:
 
-======================  ==================================================
+======================  ======================================================================
 Status                  When
-======================  ==================================================
+======================  ======================================================================
 *Done*                  the item is closed or merged
 *Needs decision*        it carries ``needs: decision``
 *Blocked*               it carries ``blocked``
-*In review*             it is an open pull request
+*In review*             it is an open pull request, or an issue linked to one ready for review
 *WIP*                   it carries ``wip``
 *Pending*               anything else open
-======================  ==================================================
+======================  ======================================================================
 
 The board's built-in workflows do the transitions GitHub can see on its own --
 *Auto-add to project* for this repository, *Item closed* and *Pull request merged*
 both setting *Done*, and *Auto-add sub-issues*. **Item added to project stays off**:
-it stamps a default Status on every new item, overwriting the label-derived one. The
-built-in workflows can only be configured in the web interface.
+it stamps a default Status on every new item, overwriting the label-derived one.
+*Pull request linked to issue*, and syncing Status with the issue status below, stay
+off too: each would write a Status that ignores the labels. The built-in workflows can
+only be configured in the web interface.
 
 The remaining transitions follow a label change, which no built-in workflow observes,
 so :file:`.github/workflows/project-status.yml` applies them: on every label change,
-open, reopen and close of an issue or pull request, and on a draft pull request being
-marked ready for review (``ready_for_review``), it re-reads the item's labels and
-sets Status by the table above, adding the item to the board first if it is missing.
-The mapping is ``status_for`` in :file:`util/project_status.py`, and a test holds it
-to the table. A **nightly run is the backstop** for missed events, reconciling every
+open, reopen and close of an issue or pull request, on a draft pull request being
+marked ready for review (``ready_for_review``), and on an issue's milestone being set
+or removed or its status changing (``status_changed``), it re-reads the item and sets
+Status by the table above, adding the item to the board first if it is missing. A pull
+request's run does the same for each issue it closes. The mapping is ``status_for`` in
+:file:`util/project_status.py`, and a test holds it to the table. A **nightly run is
+the backstop** for missed events, reconciling every
 open item and everything closed in the last seven days. The workflow writes with the
 ``PROJECT_TOKEN`` repository secret, a classic token with ``project`` and ``repo``
 scopes, because ``GITHUB_TOKEN`` cannot write a user-owned project; **without the
 secret every run skips with a notice** rather than failing, and Status falls back to
 being set by hand.
+
+.. _process-issue-status:
+
+**Each open issue's own status is derived the same way** (:issue:`3558`). GitHub gives
+an issue a status apart from the board's -- *Backlog*, *Todo*, *In progress*, *In
+review*, *Done*, *Not planned*, *Duplicate* -- and moves it on a linked pull request,
+an assignment or a close, never on a label or a milestone. So the same runs set it,
+first match winning:
+
+==============  ================================================================
+Issue status    When
+==============  ================================================================
+*In review*     a linked pull request is open and not a draft
+*In progress*   it carries ``wip``, or a linked pull request is an open draft
+*Todo*          it carries ``pending``, or its milestone has started
+*Backlog*       anything else open
+==============  ================================================================
+
+The link rows are GitHub's own, so its writes and the workflow's agree. A started
+line's blocked issues read *Todo* too, while the board still shows them *Blocked*.
+**A closed issue's status is never written**, since ``setIssueStatus`` closes or
+reopens an issue to match the status it is given; for the same reason a pull request
+merged into the default branch, which closes its issues, leaves their status alone.
+The mapping is ``issue_status_for``, and a test holds it to this table.
+
+**A milestone has started** when it is open and every milestone below it, open or
+closed, has its ``vX.Y.0`` tag; a pre-release tag does not count. So the lowest open
+line has started, and the next one starts when that line's ``X.Y.0`` is tagged
+(:ref:`release-lines`). Each run derives it from the milestones and tags rather than
+storing it, so the nightly run carries a new tag to the next line's issues.
 
 **Milestone and Project Status depend on a repository Actions policy**, the one
 allowing ``pull_request_target`` for board and milestone sync (:issue:`3409`). GitHub

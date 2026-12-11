@@ -2,13 +2,16 @@
 """Tests for :file:`util/project_status.py` and the workflow that runs it.
 
 :file:`.github/workflows/project-status.yml` sets each item's *Status* on the
-project board from its state labels. What the tree can check:
+project board, and each open issue's own status (#3558), from its labels, state and
+linked pull requests. What the tree can check:
 
-* :class:`TestMapping` -- :func:`status_for` gives the documented status for every
-  row of the table, precedence included.
-* :class:`TestDocsAgreeWithCode` -- the table under "Milestones and the Project
-  Board" in :file:`process.rst` *is* that mapping. The table is parsed rather than
-  restated here, so a row reordered or reworded on either side fails.
+* :class:`TestMapping` and :class:`TestIssueMapping` -- :func:`status_for` and
+  :func:`issue_status_for` give the documented status for every row of their
+  tables, precedence included; :class:`TestStartedMilestones` the started lines.
+* :class:`TestDocsAgreeWithCode` and :class:`TestIssueDocsAgreeWithCode` -- the
+  tables under "Milestones and the Project Board" in :file:`process.rst` *are*
+  those mappings. Each is parsed rather than restated here, so a row reordered or
+  reworded on either side fails.
 * :class:`TestWorkflowSafety` -- the workflow runs on ``pull_request_target`` with
   a secret in scope, so it must never check out code, never splice an expression
   into a ``run:`` script, a ``shell:`` command, a Docker ``options:`` string or a
@@ -19,11 +22,11 @@ project board from its state labels. What the tree can check:
   :class:`TestConcurrency` evaluates the ``concurrency:`` expressions per event
   and pins that no run is cancelled.
 
-:class:`TestBoardSync` drives the script against a fake GraphQL endpoint, since the
-tier has no network and no token and nothing here may mutate the real project. So
-whether GitHub's schema accepts the queries is *not* tested, only that the script
-issues the mutations the mapping calls for, and none when the board is already
-right.
+:class:`TestBoardSync` and :class:`TestIssueStatusSync` drive the script against a
+fake GraphQL endpoint, since the tier has no network and no token and nothing here
+may mutate the real project or an issue. So whether GitHub's schema accepts the
+queries is *not* tested, only that the script issues the mutations the mappings call
+for, and none when the board or the issue is already right.
 
 """
 
@@ -31,6 +34,7 @@ from __future__ import annotations
 
 import contextlib
 import datetime
+import inspect
 import io
 import os
 import pathlib
@@ -51,6 +55,8 @@ WORKFLOW = ROOT / '.github' / 'workflows' / 'project-status.yml'
 
 project_status = load_source(ROOT / 'util' / 'project_status.py', 'project_status')
 status_for = project_status.status_for
+issue_status_for = project_status.issue_status_for
+started_milestones = project_status.started_milestones
 
 
 class TestMapping(unittest.TestCase):
@@ -91,6 +97,18 @@ class TestMapping(unittest.TestCase):
         self.assertEqual(status_for(['needs: review', 'wipe'], closed=False, pull_request=False),
                          'Pending')
 
+    def test_an_issue_with_a_ready_pull_request_linked_is_in_review(self) -> None:
+        cases = [
+            ((), False, 'In review'),
+            (('wip',), False, 'In review'),
+            (('blocked',), False, 'Blocked'),
+            (('needs: decision',), False, 'Needs decision'),
+            (('wip',), True, 'Done'),
+        ]
+        for labels, closed, want in cases:
+            with self.subTest(labels=labels, closed=closed):
+                self.assertEqual(status_for(labels, closed=closed, pull_request=False, linked_open_pr=True), want)
+
     def test_every_status_is_reachable(self) -> None:
         reached = {status_for(labels, closed=closed, pull_request=pr)
                    for labels in ((), ('wip',), ('blocked',), ('needs: decision',))
@@ -98,79 +116,270 @@ class TestMapping(unittest.TestCase):
         self.assertEqual(reached, set(project_status.STATUSES))
 
 
-def documented_rows() -> 'list[tuple[str, str]]':
-    """``(status, when)`` per row of the *Status* table in :file:`process.rst`, in order."""
+READY, DRAFT, MERGED = ('OPEN', False), ('OPEN', True), ('MERGED', False)
+
+
+class TestIssueMapping(unittest.TestCase):
+    """Every row of the issue-status table, and the precedence between rows (#3558)."""
+
+    def status(self, labels=(), *, closed=False, linked=(), started=False):
+        return issue_status_for(labels, closed=closed, linked=linked, started=started)
+
+    def test_each_row_on_its_own(self) -> None:
+        cases = [
+            ({'closed': True}, None),
+            ({'linked': [READY]}, 'In review'),
+            ({'linked': [DRAFT]}, 'In progress'),
+            ({'labels': ('wip',)}, 'In progress'),
+            ({'labels': ('pending',)}, 'Todo'),
+            ({'started': True}, 'Todo'),
+            ({}, 'Backlog'),
+            ({'labels': ('blocked',)}, 'Backlog'),
+        ]
+        for kwargs, want in cases:
+            with self.subTest(**kwargs):
+                self.assertEqual(self.status(**kwargs), want)
+
+    def test_precedence(self) -> None:
+        cases = [
+            # A ready pull request beats every label, and a draft beside it.
+            ({'labels': ('wip', 'blocked'), 'linked': [READY]}, 'In review'),
+            ({'linked': [DRAFT, READY]}, 'In review'),
+            ({'labels': ('pending',), 'linked': [DRAFT]}, 'In progress'),
+            ({'labels': ('wip',), 'started': True}, 'In progress'),
+            # Merged and closed links fall through to the labels and the line.
+            ({'labels': ('wip',), 'linked': [MERGED]}, 'In progress'),
+            ({'linked': [MERGED, ('CLOSED', False)]}, 'Backlog'),
+            ({'linked': [MERGED], 'started': True}, 'Todo'),
+            # A started line covers its blocked and undecided issues; no line, none.
+            ({'labels': ('needs: decision',), 'started': True}, 'Todo'),
+            ({'labels': ('blocked',), 'started': True}, 'Todo'),
+            ({'labels': ('needs: decision',)}, 'Backlog'),
+            # A closed issue is never written, whatever else holds.
+            ({'labels': ('wip',), 'linked': [READY], 'started': True, 'closed': True}, None),
+        ]
+        for kwargs, want in cases:
+            with self.subTest(**kwargs):
+                self.assertEqual(self.status(**kwargs), want)
+
+    def test_labels_are_matched_exactly(self) -> None:
+        self.assertEqual(self.status(['wipe', 'pending: x']), 'Backlog')
+
+    def test_every_status_is_reachable(self) -> None:
+        reached = {self.status(labels, linked=linked, started=started)
+                   for labels in ((), ('wip',), ('pending',))
+                   for linked in ((), (READY,), (DRAFT,)) for started in (False, True)}
+        self.assertEqual(reached, set(project_status.ISSUE_STATUSES))
+
+
+def line(version, state='OPEN'):
+    """A ``(title, state)`` milestone of the ``version`` line."""
+    return (f'PyPCAPKit v{version}', state)
+
+
+def closing(milestones, title):
+    """``milestones`` with ``title`` closed."""
+    return [(name, 'CLOSED' if name == title else state) for name, state in milestones]
+
+
+#: The milestones and tags as they stand: closed lines tagged, the open ones not, and
+#: v2.0 listed among the v1 lines as GitHub lists it.
+OLD_LINES = ('0.13', '0.14', '0.15', '0.16', '1.0', '1.1', '1.2', '1.3', '1.4', '1.5', '1.6', '1.7', '1.8', '1.9')
+TODAY_LINES = ([line(version, 'CLOSED') for version in OLD_LINES]
+               + [line(f'1.{minor}') for minor in range(10, 17)] + [line('2.0')]
+               + [line(f'1.{minor}') for minor in range(17, 20)])
+TODAY_TAGS = frozenset(f'v{version}.0' for version in OLD_LINES)
+
+
+class TestStartedMilestones(unittest.TestCase):
+    """A line has started once every line below it has its ``X.Y.0`` tag (#3558)."""
+
+    def started(self, milestones, tags):
+        out = io.StringIO()
+        with contextlib.redirect_stdout(out):
+            started = started_milestones(milestones, tags)
+        return started, out.getvalue()
+
+    def test_today(self) -> None:
+        self.assertEqual(self.started(TODAY_LINES, TODAY_TAGS), ({'PyPCAPKit v1.10'}, ''))
+
+    def test_a_tag_starts_the_next_line(self) -> None:
+        tags = TODAY_TAGS | {'v1.10.0'}
+        self.assertEqual(self.started(TODAY_LINES, tags), ({'PyPCAPKit v1.10', 'PyPCAPKit v1.11'}, ''))
+        self.assertEqual(self.started(closing(TODAY_LINES, 'PyPCAPKit v1.10'), tags), ({'PyPCAPKit v1.11'}, ''))
+
+    def test_a_pre_release_tag_does_not_count(self) -> None:
+        started, _ = self.started(TODAY_LINES, TODAY_TAGS | {'v1.10.0b1', 'v1.10.0rc1'})
+        self.assertEqual(started, {'PyPCAPKit v1.10'})
+
+    def test_a_line_closed_before_its_tag_holds_back_the_rest(self) -> None:
+        started, out = self.started(closing(TODAY_LINES, 'PyPCAPKit v1.10'), TODAY_TAGS)
+        self.assertEqual(started, set())
+        self.assertEqual(out, "::warning title=Project Status::milestone 'PyPCAPKit v1.10' is closed without its "
+                              'v1.10.0 tag, so no line above it starts.\n')
+
+    def test_a_closed_untagged_line_with_nothing_open_above_is_quiet(self) -> None:
+        self.assertEqual(self.started([line('1.9', 'CLOSED'), line('1.10', 'CLOSED')], set()), (set(), ''))
+
+    def test_versions_compare_as_numbers(self) -> None:
+        # A string sort puts v1.10 below v1.9, and v2.0 below v1.19.
+        self.assertEqual(self.started([line('1.10'), line('1.9')], set())[0], {'PyPCAPKit v1.9'})
+        self.assertEqual(self.started([line('1.10'), line('1.9')], {'v1.9.0'})[0],
+                         {'PyPCAPKit v1.9', 'PyPCAPKit v1.10'})
+        self.assertEqual(self.started([line('2.0'), line('1.19')], set())[0], {'PyPCAPKit v1.19'})
+
+    def test_a_title_naming_no_line_is_warned_about_and_ignored(self) -> None:
+        odd = ['Backlog', 'PyPCAPKit v1.10.1', 'pypcapkit v1.10', 'PyPCAPKit v1']
+        started, out = self.started([(title, 'OPEN') for title in odd] + TODAY_LINES, TODAY_TAGS)
+        self.assertEqual(started, {'PyPCAPKit v1.10'})
+        self.assertEqual(out.splitlines(), [f"::warning title=Project Status::milestone {title!r} names no release "
+                                            'line, so it never starts.' for title in odd])
+
+    def test_milestone_version(self) -> None:
+        for title, want in (('PyPCAPKit v1.10', (1, 10)), ('PyPCAPKit v0.13', (0, 13)), ('PyPCAPKit v2.0', (2, 0)),
+                            ('PyPCAPKit v1.10 ', None), ('v1.10', None), ('PyPCAPKit v1.x', None)):
+            with self.subTest(title=title):
+                self.assertEqual(project_status.milestone_version(title), want)
+
+    def test_no_milestones(self) -> None:
+        self.assertEqual(self.started([], set()), (set(), ''))
+
+
+def documented_rows(marker: 'str' = 'Status is derived from',
+                    header: 'tuple[str, str]' = ('Status', 'When')) -> 'list[tuple[str, str]]':
+    """``(status, when)`` per row of the first table after ``marker`` in :file:`process.rst`, in order."""
     text = PROCESS_RST.read_text(encoding='utf-8')
-    start = text.index('Status is derived from')
+    start = text.index(marker)
     lines = text[start:].splitlines()
     rules = [i for i, line in enumerate(lines) if re.fullmatch(r'=+\s+=+', line)]
-    assert len(rules) >= 3, 'the Status table is no longer a simple rst table'
-    header = lines[rules[0] + 1].split()
-    assert header[:2] == ['Status', 'When'], header
+    assert len(rules) >= 3, f'the table after {marker!r} is no longer a simple rst table'
+    assert tuple(re.split(r'\s{2,}', lines[rules[0] + 1].strip())) == header, lines[rules[0] + 1]
     rows = []
     for line in lines[rules[1] + 1:rules[2]]:
         match = re.fullmatch(r'\*(?P<status>[^*]+)\*\s{2,}(?P<when>.+)', line.strip())
-        assert match is not None, f'unparsed Status table row: {line!r}'
+        assert match is not None, f'unparsed table row: {line!r}'
         rows.append((match.group('status'), match.group('when').strip()))
     return rows
 
 
-def condition(when: 'str') -> 'dict':
-    """The input a documented *When* cell describes, as keyword overrides.
+def alternatives(when: 'str', known: 'dict[str, dict]') -> 'list[dict]':
+    """The inputs a documented *When* cell describes, one per ``, or`` alternative.
 
-    Only the vocabulary the table uses is understood; a cell outside it fails, so
-    a reworded row is a test to update rather than a row silently skipped.
+    Each is ``it carries ``label```` or a phrase of ``known``, as keyword overrides; a
+    cell outside that vocabulary fails, so a reworded row is a test to update rather
+    than a row silently skipped.
 
     """
-    labels = re.findall(r'``([^`]+)``', when)
-    if labels:
-        assert re.fullmatch(r'it carries ``[^`]+``', when), when
-        return {'labels': set(labels)}
-    known = {
+    out = []
+    for part in when.split(', or '):
+        match = re.fullmatch(r'it carries ``([^`]+)``', part)
+        if match is not None:
+            out.append({'labels': {match.group(1)}})
+            continue
+        assert '``' not in part and part in known, f'unrecognised When cell: {when!r}'
+        out.append(known[part])
+    return out
+
+
+def condition(when: 'str') -> 'list[dict]':
+    """The inputs a *When* cell of the board's table describes."""
+    return alternatives(when, {
         'the item is closed or merged': {'closed': True},
         'it is an open pull request': {'pull_request': True},
+        'an issue linked to one ready for review': {'linked_open_pr': True},
         'anything else open': {},
-    }
-    assert when in known, f'unrecognised When cell: {when!r}'
-    return known[when]
+    })
 
 
 def evaluate(*conditions: 'dict') -> 'str':
     labels = set()  # type: set[str]
-    closed = pull_request = False
+    flags = {'closed': False, 'pull_request': False, 'linked_open_pr': False}
     for cond in conditions:
         labels |= cond.get('labels', set())
-        closed = closed or cond.get('closed', False)
-        pull_request = pull_request or cond.get('pull_request', False)
-    return status_for(labels, closed=closed, pull_request=pull_request)
+        flags = {key: value or cond.get(key, False) for key, value in flags.items()}
+    return status_for(labels, **flags)
 
 
 class TestDocsAgreeWithCode(unittest.TestCase):
     """The table in :file:`process.rst` and :func:`status_for` are the same mapping."""
 
+    rows_of = staticmethod(documented_rows)
+    condition = staticmethod(condition)
+    evaluate = staticmethod(evaluate)
+    statuses = project_status.STATUSES
+    function = staticmethod(status_for)
+    #: The inputs the table leaves to the prose beside it.
+    undocumented = frozenset()  # type: frozenset[str]
+
     def setUp(self) -> None:
-        self.rows = documented_rows()
+        self.rows = self.rows_of()
+
+    def test_every_input_is_documented(self) -> None:
+        # A row the table drops but the code keeps would pass the row tests.
+        used = {key for _, when in self.rows for cond in self.condition(when) for key in cond}
+        self.assertEqual(used | self.undocumented, set(inspect.signature(self.function).parameters))
 
     def test_same_statuses(self) -> None:
-        self.assertEqual([status for status, _ in self.rows], list(project_status.STATUSES))
+        self.assertEqual([status for status, _ in self.rows], list(self.statuses))
 
     def test_each_row_alone(self) -> None:
         for status, when in self.rows:
-            with self.subTest(status=status):
-                self.assertEqual(evaluate(condition(when)), status)
+            for alternative in self.condition(when):
+                with self.subTest(status=status, alternative=alternative):
+                    self.assertEqual(self.evaluate(alternative), status)
 
     def test_first_match_wins(self) -> None:
         # Row i with every *later* row's condition also true must still give row
         # i: that is what "first match winning" means, and it fails on any swap.
-        conds = [condition(when) for _, when in self.rows]
+        conds = [self.condition(when) for _, when in self.rows]
         for i, (status, _) in enumerate(self.rows):
-            with self.subTest(status=status):
-                self.assertEqual(evaluate(*conds[i:]), status)
+            later = [cond for row in conds[i + 1:] for cond in row]
+            for alternative in conds[i]:
+                with self.subTest(status=status, alternative=alternative):
+                    self.assertEqual(self.evaluate(alternative, *later), status)
 
     def test_the_docs_say_the_workflow_updates_the_board(self) -> None:
         text = PROCESS_RST.read_text(encoding='utf-8')
         self.assertIn('project-status.yml', text)
         self.assertIn('PROJECT_TOKEN', text)
+
+
+def issue_condition(when: 'str') -> 'list[dict]':
+    """The inputs a *When* cell of the issue-status table describes."""
+    return alternatives(when, {
+        'a linked pull request is open and not a draft': {'linked': [READY]},
+        'a linked pull request is an open draft': {'linked': [DRAFT]},
+        'its milestone has started': {'started': True},
+        'anything else open': {},
+    })
+
+
+def evaluate_issue(*conditions: 'dict') -> 'object':
+    labels = set()  # type: set[str]
+    linked = []  # type: list[tuple[str, bool]]
+    started = False
+    for cond in conditions:
+        labels |= cond.get('labels', set())
+        linked += cond.get('linked', [])
+        started = started or cond.get('started', False)
+    return issue_status_for(labels, closed=False, linked=linked, started=started)
+
+
+class TestIssueDocsAgreeWithCode(TestDocsAgreeWithCode):
+    """The issue-status table in :file:`process.rst` and :func:`issue_status_for` are the same mapping."""
+
+    rows_of = staticmethod(lambda: documented_rows('.. _process-issue-status:', ('Issue status', 'When')))
+    condition = staticmethod(issue_condition)
+    evaluate = staticmethod(evaluate_issue)
+    statuses = project_status.ISSUE_STATUSES
+    function = staticmethod(issue_status_for)
+    undocumented = frozenset({'closed'})
+
+    def test_the_docs_say_a_closed_issue_is_left_alone(self) -> None:
+        # The table has no closed row; the prose beside it says why, and the code agrees.
+        text = ' '.join(PROCESS_RST.read_text(encoding='utf-8').split())
+        self.assertIn("A closed issue's status is never written", text)
+        self.assertIsNone(issue_status_for(['wip'], closed=True, linked=[READY], started=True))
 
 
 def strip_comments(text: 'str') -> 'str':
@@ -414,6 +623,13 @@ class TestWorkflowSafety(unittest.TestCase):
         self.assertRegex(self.text, r'(?m)^permissions: \{\}$')
         self.assertRegex(self.text, r'(?m)^\s+timeout-minutes: \d+$')
 
+    def test_the_issue_events(self) -> None:
+        # Milestones move an issue into a started line, and a status change is how a
+        # pull request linked by hand is seen (#3558).
+        types = [value for path, value in self.pairs if path == ('on', 'issues', 'types')]
+        self.assertEqual(sorted(types), sorted(['opened', 'reopened', 'labeled', 'unlabeled', 'closed',
+                                                'milestoned', 'demilestoned', 'status_changed']))
+
 
 class TestConcurrency(unittest.TestCase):
     """Runs serialize per item, or per reconcile, and none is cancelled (#1066)."""
@@ -651,30 +867,79 @@ class TestYAMLAgreesWithTheScanner(unittest.TestCase):
 PROJECT = 'PVT_kwHOAO8M8c4Bl2gH'
 FIELD = 'PVTSSF_lAHOAO8M8c4Bl2gHzhkhthA'
 OPTIONS = {name: f'opt-{i}' for i, name in enumerate(project_status.STATUSES)}
+REPO = 'JarryShaw/PyPCAPKit'
+
+#: The repository's issue statuses, by name, with the issue state each gives.
+PLANNING = {'Backlog': 'OPEN', 'Todo': 'OPEN', 'In progress': 'OPEN', 'In review': 'OPEN',
+            'Done': 'CLOSED', 'Not planned': 'CLOSED', 'Duplicate': 'CLOSED'}
+STATUS_IDS = {name: f'IS_{i}' for i, name in enumerate(PLANNING)}
 
 
-def item(number, *labels, state='OPEN', kind='Issue', on_board=None):
-    """A GraphQL item node; ``on_board`` is its current Status, or None if absent."""
+def item(number, *labels, state='OPEN', kind='Issue', on_board=None, milestone=None, links=(),
+         base='develop', closes=()):
+    """A GraphQL item node; ``on_board`` is its current Status, or None if absent.
+
+    An issue has a ``milestone`` title and ``links``, ``(state, is_draft)`` of each
+    linked pull request; a pull request has its ``base`` branch and the issues it
+    ``closes``, each a number or a ``(repository, number)``.
+
+    """
     nodes = []
     if on_board is not None:
         nodes.append({'id': f'PVTI_{number}', 'project': {'id': PROJECT},
                       'fieldValueByName': {'optionId': OPTIONS[on_board]} if on_board else None})
-    return {'__typename': kind, 'id': f'node-{number}', 'number': number, 'state': state,
+    node = {'__typename': kind, 'id': f'node-{number}', 'number': number, 'state': state,
             'labels': {'nodes': [{'name': label} for label in labels]},
             'projectItems': {'nodes': nodes}}
+    if kind == 'Issue':
+        node['milestone'] = None if milestone is None else {'title': milestone}
+        node['closedByPullRequestsReferences'] = {'nodes': [{'state': s, 'isDraft': d} for s, d in links]}
+    else:
+        refs = [ref if isinstance(ref, tuple) else (REPO, ref) for ref in closes]
+        node['baseRefName'] = base
+        node['closingIssuesReferences'] = {'nodes': [{'number': n, 'repository': {'nameWithOwner': r}}
+                                                     for r, n in refs]}
+    return node
 
 
 class FakeGraphQL:
-    """Answers the script's queries from fixtures and records its mutations."""
+    """Answers the script's queries from fixtures and records its mutations.
 
-    def __init__(self, items, project_id=PROJECT, field_id=FIELD, options=None, issue_count=None):
+    ``mutations`` holds the board's, ``issue_writes`` the issue statuses set and the
+    issues closed, and ``reads`` the name of every other query the issue status
+    needed. ``statuses`` is each issue's current status by name; ``fail`` names the
+    reads that raise as ``gh`` does on a GraphQL error.
+
+    """
+
+    def __init__(self, items, project_id=PROJECT, field_id=FIELD, options=None, issue_count=None, *,
+                 statuses=None, planning=PLANNING, can_set=True, live_state=None, closed_meanwhile=None,
+                 milestones=TODAY_LINES, tags=TODAY_TAGS, more_milestones=False, default_branch='main', fail=()):
         self.issue_count = issue_count
         self.items = {it['number']: it for it in items}
+        self.by_id = {it['id']: it for it in items}
         self.project_id = project_id
         self.field_id = field_id
         self.options = OPTIONS if options is None else options
+        self.statuses = dict(statuses or {})
+        self.planning = planning
+        self.can_set = can_set
+        self.live_state = dict(live_state or {})
+        self.closed_meanwhile = dict(closed_meanwhile or {})
+        self.milestones = milestones
+        self.tags = tags
+        self.more_milestones = more_milestones
+        self.default_branch = default_branch
+        self.fail = set(fail)
         self.mutations = []
+        self.issue_writes = []
+        self.reads = []
         self.searches = []
+
+    def read(self, name):
+        self.reads.append(name)
+        if name in self.fail:
+            raise RuntimeError(f'gh api graphql failed (1): {name} refused')
 
     def __call__(self, query, variables):
         if 'user(login' in query:
@@ -682,6 +947,36 @@ class FakeGraphQL:
         if 'node(id: $project)' in query:
             return {'node': {'field': {'id': self.field_id, 'options': [
                 {'id': oid, 'name': name} for name, oid in self.options.items()]}}}
+        if 'setIssueStatus' in query:
+            return self.set_status(variables['issue'], variables['status'])
+        if 'closeIssue' in query:
+            self.issue_writes.append(('close', variables['issue'], variables['reason'], variables['duplicate']))
+            return {'closeIssue': {'issue': {'state': 'CLOSED'}}}
+        if 'planningStatuses' in query:
+            self.read('planning')
+            nodes = None if self.planning is None else [
+                {'id': STATUS_IDS.get(name, f'IS_{name}'), 'name': name, 'category': {'state': state}}
+                for name, state in self.planning.items()]
+            return {'repository': {'planningStatuses': None if nodes is None else {'nodes': nodes}}}
+        if 'milestones(' in query:
+            self.read('milestones')
+            return {'repository': {'milestones': {'pageInfo': {'hasNextPage': self.more_milestones}, 'nodes': [
+                {'title': title, 'state': state} for title, state in self.milestones]}}}
+        if 'ref(qualifiedName' in query:
+            self.read('tags')
+            return {'repository': {key.replace('q', 't'): {'id': 'REF'} if value[len('refs/tags/'):] in self.tags
+                                   else None for key, value in variables.items() if key.startswith('q')}}
+        if 'defaultBranchRef' in query:
+            self.read('default branch')
+            return {'repository': {'defaultBranchRef': {'name': self.default_branch}}}
+        if 'viewerCanSetStatus' in query:
+            it = self.by_id[variables['id']]
+            self.read('issue status')
+            name = self.statuses.get(it['number'])
+            return {'node': {'state': self.live_state.get(it['number'], it['state']),
+                             'viewerCanSetStatus': self.can_set,
+                             'status': None if name is None else {'id': STATUS_IDS[name]},
+                             'closes': {'totalCount': 0}}}
         if 'issueOrPullRequest' in query:
             return {'repository': {'issueOrPullRequest': self.items.get(variables['number'])}}
         if 'search(' in query:
@@ -698,6 +993,18 @@ class FakeGraphQL:
             self.mutations.append(('set', variables['item'], variables['option']))
             return {'updateProjectV2ItemFieldValue': {'projectV2Item': {'id': variables['item']}}}
         raise AssertionError(f'unexpected query: {query[:80]!r}')
+
+    def set_status(self, issue, status):
+        """``setIssueStatus``; an issue in ``closed_meanwhile`` was closed since its read, and is reopened."""
+        self.issue_writes.append(('status', issue, status))
+        number = self.by_id[issue]['number']
+        self.statuses[number] = next(name for name, sid in STATUS_IDS.items() if sid == status)
+        closes, last = 0, []
+        if number in self.closed_meanwhile:
+            reason, duplicate = self.closed_meanwhile[number]
+            closes, last = 1, [{'stateReason': reason, 'duplicateOf': duplicate and {'id': duplicate}}]
+        return {'setIssueStatus': {'issue': {'state': 'OPEN', 'closes': {'totalCount': closes},
+                                             'last': {'nodes': last}}}}
 
 
 class TestBoardSync(unittest.TestCase):
@@ -748,7 +1055,16 @@ class TestBoardSync(unittest.TestCase):
         fake = FakeGraphQL([item(5, 'wip', on_board='Pending')])
         _, out = self.run_main(['--item', '5', '--dry-run'], fake)
         self.assertEqual(fake.mutations, [])
+        self.assertEqual(fake.issue_writes, [])
         self.assertIn("would set Status to 'WIP'", out)
+        self.assertIn("would set issue status to 'In progress'", out)
+
+    def test_an_issue_with_a_ready_pull_request_linked_is_in_review(self) -> None:
+        for links, want in (([READY], [('set', 'PVTI_6', OPTIONS['In review'])]), ([DRAFT], []), ([MERGED], [])):
+            with self.subTest(links=links):
+                fake = FakeGraphQL([item(6, 'wip', on_board='WIP', links=links)])
+                self.run_main(['--item', '6'], fake)
+                self.assertEqual(fake.mutations, want)
 
     def test_reconcile_covers_open_and_recently_closed(self) -> None:
         fake = FakeGraphQL([item(1, 'wip', on_board='Pending'),
@@ -795,6 +1111,187 @@ class TestBoardSync(unittest.TestCase):
         self.assertEqual(fake.mutations[-1], ('set', 'PVTI_new', 'live-Blocked'))
 
 
+class TestIssueStatusSync(unittest.TestCase):
+    """The script against a fake endpoint: which issue statuses it writes, and when it leaves one (#3558)."""
+
+    run_main = TestBoardSync.run_main
+
+    def test_a_status_that_differs_is_written(self) -> None:
+        fake = FakeGraphQL([item(3, 'wip', on_board='WIP')], statuses={3: 'Backlog'})
+        code, out = self.run_main(['--item', '3'], fake)
+        self.assertEqual(code, 0)
+        self.assertEqual(fake.issue_writes, [('status', 'node-3', STATUS_IDS['In progress'])])
+        self.assertEqual(out, "#3: set issue status to 'In progress'\n1 of 1 item(s) changed\n")
+
+    def test_an_equal_status_is_left_alone(self) -> None:
+        fake = FakeGraphQL([item(3, 'wip', on_board='WIP')], statuses={3: 'In progress'})
+        _, out = self.run_main(['--item', '3'], fake)
+        self.assertEqual(fake.issue_writes, [])
+        self.assertEqual(out, '0 of 1 item(s) changed\n')
+
+    def test_a_closed_issue_is_never_written(self) -> None:
+        # Closed when fetched: not even read again. Closed since: read, not written.
+        fake = FakeGraphQL([item(3, 'wip', state='CLOSED', on_board='Done')])
+        self.run_main(['--item', '3'], fake)
+        self.assertEqual((fake.issue_writes, fake.reads), ([], []))
+        fake = FakeGraphQL([item(3, 'wip', on_board='WIP')], live_state={3: 'CLOSED'})
+        self.run_main(['--item', '3'], fake)
+        self.assertEqual(fake.issue_writes, [])
+        self.assertIn('issue status', fake.reads)
+
+    def test_a_pull_request_has_no_issue_status(self) -> None:
+        fake = FakeGraphQL([item(7, kind='PullRequest', on_board='In review')])
+        self.run_main(['--item', '7'], fake)
+        self.assertEqual((fake.issue_writes, fake.reads), ([], []))
+
+    def test_nothing_is_written_where_the_token_may_not(self) -> None:
+        fake = FakeGraphQL([item(1, 'wip', on_board='WIP'), item(2, on_board='Pending')], can_set=False)
+        code, out = self.run_main(['--reconcile'], fake)
+        self.assertEqual((code, fake.issue_writes), (0, []))
+        self.assertEqual([line for line in out.splitlines() if line.startswith('::')],
+                         ['::warning title=Project Status::the token may not set issue statuses, so none was '
+                          'written.'])
+
+    def test_a_status_that_would_close_the_issue_is_refused(self) -> None:
+        planning = dict(PLANNING, **{'In progress': 'CLOSED'})
+        fake = FakeGraphQL([item(1, 'wip', on_board='Pending')], planning=planning)
+        code, out = self.run_main(['--item', '1'], fake)
+        self.assertEqual(code, 0)
+        self.assertEqual(fake.issue_writes, [])
+        self.assertIn("::warning title=Project Status::issue statuses not synced: issue status In progress would "
+                      'close an issue, so none is written', out)
+        self.assertEqual(fake.mutations, [('set', 'PVTI_1', OPTIONS['WIP'])])
+
+    def test_a_missing_status_is_refused(self) -> None:
+        planning = {name: state for name, state in PLANNING.items() if name != 'Todo'}
+        fake = FakeGraphQL([item(1, 'pending', on_board='Pending')], planning=planning)
+        _, out = self.run_main(['--item', '1'], fake)
+        self.assertEqual(fake.issue_writes, [])
+        self.assertIn('has no issue status named Todo', out)
+
+    def test_a_preview_error_warns_and_the_board_still_syncs(self) -> None:
+        for fail, warning in (
+                ('planning', 'issue statuses not synced: gh api graphql failed (1): planning refused'),
+                ('issue status', 'issue status not synced for #1, #2: gh api graphql failed (1): issue status '
+                                 'refused')):
+            with self.subTest(fail=fail):
+                fake = FakeGraphQL([item(1, 'wip', on_board='Pending'), item(2, 'blocked', on_board='Pending')],
+                                   fail={fail})
+                code, out = self.run_main(['--reconcile'], fake)
+                self.assertEqual(code, 0)
+                self.assertEqual(fake.mutations, [('set', 'PVTI_1', OPTIONS['WIP']),
+                                                  ('set', 'PVTI_2', OPTIONS['Blocked'])])
+                self.assertEqual(fake.issue_writes, [])
+                self.assertEqual([line for line in out.splitlines() if line.startswith('::')],
+                                 [f'::warning title=Project Status::{warning}'])
+                # A failed status lookup is not tried again for the next issue.
+                self.assertEqual(fake.reads.count('planning'), 1)
+
+    def test_statuses_the_token_cannot_read(self) -> None:
+        fake = FakeGraphQL([item(1, 'wip', on_board='WIP')], planning=None)
+        _, out = self.run_main(['--item', '1'], fake)
+        self.assertEqual(fake.issue_writes, [])
+        self.assertIn('issue statuses not synced: JarryShaw/PyPCAPKit has no issue statuses this token can read',
+                      out)
+
+    def test_a_write_that_reopened_an_issue_closes_it_again(self) -> None:
+        cases = [
+            (('NOT_PLANNED', None), ('close', 'node-3', 'NOT_PLANNED', None), 'NOT_PLANNED'),
+            (('DUPLICATE', 'node-9'), ('close', 'node-3', 'DUPLICATE', 'node-9'), 'DUPLICATE'),
+            ((None, None), ('close', 'node-3', None, None), 'no reason'),
+        ]
+        for closed, close, reason in cases:
+            with self.subTest(closed=closed):
+                fake = FakeGraphQL([item(3, 'wip', on_board='WIP')], closed_meanwhile={3: closed})
+                _, out = self.run_main(['--item', '3'], fake)
+                self.assertEqual(fake.issue_writes, [('status', 'node-3', STATUS_IDS['In progress']), close])
+                self.assertIn('::warning title=Project Status::#3 closed while its status was being set, which '
+                              f'reopened it; closed it again ({reason}).', out)
+
+    def test_a_pull_request_syncs_the_issues_it_closes(self) -> None:
+        fake = FakeGraphQL([item(10, kind='PullRequest', on_board='In review', closes=(11,)),
+                            item(11, 'wip', on_board='WIP', links=[READY])], statuses={11: 'In progress'})
+        _, out = self.run_main(['--item', '10'], fake)
+        self.assertEqual(fake.mutations, [('set', 'PVTI_11', OPTIONS['In review'])])
+        self.assertEqual(fake.issue_writes, [('status', 'node-11', STATUS_IDS['In review'])])
+        self.assertTrue(out.endswith('1 of 2 item(s) changed\n'), out)
+
+    def test_a_merge_into_the_default_branch_leaves_its_issues_status(self) -> None:
+        # GitHub closes the issues as the merge lands; an open status would reopen them.
+        for base, writes in (('main', []), ('develop', [('status', 'node-11', STATUS_IDS['In progress'])])):
+            with self.subTest(base=base):
+                fake = FakeGraphQL([item(10, kind='PullRequest', state='MERGED', base=base, on_board='Done',
+                                         closes=(11,)),
+                                    item(11, 'wip', on_board='Pending', links=[MERGED])], statuses={11: 'In review'})
+                self.run_main(['--item', '10'], fake)
+                self.assertEqual(fake.issue_writes, writes)
+                self.assertEqual(fake.mutations, [('set', 'PVTI_11', OPTIONS['WIP'])])
+
+    def test_an_issue_of_another_repository_is_not_synced(self) -> None:
+        fake = FakeGraphQL([item(10, kind='PullRequest', on_board='In review', closes=(('other/repo', 11),)),
+                            item(11, 'wip', on_board='Pending')])
+        _, out = self.run_main(['--item', '10'], fake)
+        self.assertEqual((fake.mutations, fake.issue_writes), ([], []))
+        self.assertEqual(out, '0 of 1 item(s) changed\n')
+
+    def test_dry_run_writes_nothing(self) -> None:
+        fake = FakeGraphQL([item(3, 'blocked', on_board='Blocked', milestone='PyPCAPKit v1.10')])
+        _, out = self.run_main(['--reconcile', '--dry-run'], fake)
+        self.assertEqual((fake.mutations, fake.issue_writes), ([], []))
+        self.assertEqual(out, "#3: would set issue status to 'Todo'\n1 of 1 item(s) changed\n")
+
+    def test_a_started_line_gives_todo(self) -> None:
+        fake = FakeGraphQL([item(4, 'blocked', on_board='Blocked', milestone='PyPCAPKit v1.10'),
+                            item(5, 'needs: decision', on_board='Needs decision', milestone='PyPCAPKit v1.10'),
+                            item(6, 'blocked', on_board='Blocked', milestone='PyPCAPKit v1.11'),
+                            item(7, 'blocked', on_board='Blocked')])
+        self.run_main(['--reconcile'], fake)
+        self.assertEqual(fake.issue_writes, [('status', 'node-4', STATUS_IDS['Todo']),
+                                             ('status', 'node-5', STATUS_IDS['Todo']),
+                                             ('status', 'node-6', STATUS_IDS['Backlog']),
+                                             ('status', 'node-7', STATUS_IDS['Backlog'])])
+        # Read once for the run, however many issues need it.
+        self.assertEqual((fake.reads.count('milestones'), fake.reads.count('tags')), (1, 1))
+
+    def test_the_lines_are_read_only_where_they_decide(self) -> None:
+        for issue in (item(1, 'wip', on_board='WIP', milestone='PyPCAPKit v1.11'),
+                      item(1, 'pending', on_board='Pending', milestone='PyPCAPKit v1.11'),
+                      item(1, on_board='Pending', milestone='PyPCAPKit v1.11', links=[DRAFT]),
+                      item(1, 'blocked', on_board='Blocked')):
+            with self.subTest(issue=issue):
+                fake = FakeGraphQL([issue])
+                self.run_main(['--item', '1'], fake)
+                self.assertNotIn('milestones', fake.reads)
+                self.assertEqual(len(fake.issue_writes), 1)
+
+    def test_milestones_past_one_page_are_warned_about(self) -> None:
+        fake = FakeGraphQL([item(4, 'blocked', on_board='Blocked', milestone='PyPCAPKit v1.10')], more_milestones=True)
+        _, out = self.run_main(['--item', '4'], fake)
+        self.assertIn('::warning title=Project Status::more milestones than one page holds; the started lines are '
+                      'read from the first page only.', out)
+        self.assertEqual(fake.issue_writes, [('status', 'node-4', STATUS_IDS['Todo'])])
+
+    def test_no_line_milestones_read_no_tags(self) -> None:
+        fake = FakeGraphQL([item(4, 'blocked', on_board='Blocked', milestone='Someday')],
+                           milestones=[('Someday', 'OPEN')])
+        _, out = self.run_main(['--item', '4'], fake)
+        self.assertNotIn('tags', fake.reads)
+        self.assertIn("milestone 'Someday' names no release line", out)
+        self.assertEqual(fake.issue_writes, [('status', 'node-4', STATUS_IDS['Backlog'])])
+
+    def test_a_failed_line_read_is_not_retried(self) -> None:
+        fake = FakeGraphQL([item(4, 'blocked', on_board='Blocked', milestone='PyPCAPKit v1.10'),
+                            item(5, 'blocked', on_board='Blocked', milestone='PyPCAPKit v1.11'),
+                            item(6, 'wip', on_board='WIP')], fail={'milestones'})
+        code, out = self.run_main(['--reconcile'], fake)
+        self.assertEqual(code, 0)
+        self.assertEqual(fake.reads.count('milestones'), 1)
+        # Neither line's issue is guessed at Backlog; the one the line does not decide is written.
+        self.assertEqual(fake.issue_writes, [('status', 'node-6', STATUS_IDS['In progress'])])
+        self.assertIn('::warning title=Project Status::issue status not synced for #4, #5: gh api graphql failed '
+                      '(1): milestones refused', out)
+
+
 class TestTheWorkflowCommands(unittest.TestCase):
     """#2047: the whole of what the script prints, byte for byte, its annotations through util/_actions.py."""
 
@@ -822,6 +1319,7 @@ class TestTheWorkflowCommands(unittest.TestCase):
             "::warning title=Project Status::search 'repo:JarryShaw/PyPCAPKit is:closed closed:>=2026-09-28' "
             'matched 1001 item(s) but returned 0; this reconcile is partial (search caps at 1000).\n'
             "#1: set Status to 'WIP'\n"
+            "#1: set issue status to 'In progress'\n"
             '1 of 1 item(s) changed\n')))
 
     def test_a_percent_in_the_repository_is_escaped(self) -> None:
