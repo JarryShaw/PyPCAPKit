@@ -116,6 +116,7 @@ Application Layer
    ospfv1
    pop3
    smtp
+   ssh
    sslv2
    stp
    tls

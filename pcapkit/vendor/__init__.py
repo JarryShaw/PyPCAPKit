@@ -132,6 +132,7 @@ else:
     from pcapkit.vendor.radiotap import *
     from pcapkit.vendor.sctp import *
     from pcapkit.vendor.smtp import *
+    from pcapkit.vendor.ssh import *
     from pcapkit.vendor.sslv2 import *
     from pcapkit.vendor.stp import *
     from pcapkit.vendor.tcp import *
@@ -230,6 +231,8 @@ __all__ = [
     'SCTP_PayloadProtocolIdentifier',
     # SMTP
     'SMTP_Command', 'SMTP_ReplyCode',
+    # SSH
+    'SSH_MessageNumber',
     # SSLv2
     'SSLv2_HandshakeType', 'SSLv2_Version',
     # STP

@@ -82,6 +82,7 @@ __all__ = [
     'POP3',
     'RARP', 'DRARP',
     'SMTP',
+    'SSH',
     'SSL', 'SSLv2', 'SSLv3', 'TLS', 'DTLS',
     'STP', 'STPv0', 'RSTP', 'MSTP',
 

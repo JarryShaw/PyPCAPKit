@@ -193,6 +193,8 @@ class TCP(Transport[Data_TCP, Schema_TCP],
          - :class:`pcapkit.protocols.application.ftp_data.protocol.FTP_DATA`
        * - 21
          - :class:`pcapkit.protocols.application.ftp.protocol.FTP`
+       * - 22
+         - :class:`pcapkit.protocols.application.ssh.protocol.SSH`
        * - 25
          - :class:`pcapkit.protocols.application.smtp.protocol.SMTP`
        * - 53
@@ -418,6 +420,12 @@ class TCP(Transport[Data_TCP, Schema_TCP],
          a :exc:`~pcapkit.utilities.exceptions.ProtocolError`, where each raised
          a :exc:`~pcapkit.utilities.exceptions.FieldError` (:issue:`3238`).
 
+    .. versionchanged:: 1.11.0
+
+       Port 22 binds
+       :class:`~pcapkit.protocols.application.ssh.protocol.SSH`
+       (:issue:`2967`).
+
     """
 
     ##########################################################################
@@ -437,6 +445,7 @@ class TCP(Transport[Data_TCP, Schema_TCP],
             #
             #   20    ftp-data   File Transfer [Default Data]
             #   21    ftp        File Transfer Protocol [Control]
+            #   22    ssh        The Secure Shell (SSH) Protocol
             #   25    smtp       Simple Mail Transfer
             #   53    domain     Domain Name Server
             #   80    http       World Wide Web HTTP
@@ -454,6 +463,7 @@ class TCP(Transport[Data_TCP, Schema_TCP],
             # ``HTTP._dispatch_version`` (#2524). UDP's table does the same.
             20: ModuleDescriptor('pcapkit.protocols.application.ftp_data.protocol', 'FTP_DATA'),
             21: ModuleDescriptor('pcapkit.protocols.application.ftp.protocol', 'FTP'),
+            22: ModuleDescriptor('pcapkit.protocols.application.ssh.protocol', 'SSH'),
             25: ModuleDescriptor('pcapkit.protocols.application.smtp.protocol', 'SMTP'),
             53: ModuleDescriptor('pcapkit.protocols.application.dns.protocol', 'DNS'),
             80: ModuleDescriptor('pcapkit.protocols.application.http.protocol', 'HTTP'),

@@ -60,6 +60,10 @@ OCTETS = {
     # a command, a reply and mail data
     'pcapkit.protocols.application.smtp.protocol.SMTP': (b'EHLO a.example\r\n', b'250-a\r\n250 b\r\n',
                                                           b'x\r\n.\r\n'),
+    # a version exchange and a KEXINIT packet, each followed by a packet, which a cut leaves raw
+    'pcapkit.protocols.application.ssh.protocol.SSH': (
+        b'x\r\nSSH-2.0-a b\r\n' + bytes.fromhex('0000000c08146162') + bytes(8),
+        (bytes.fromhex('0000000c08146162') + bytes(8)) * 2),
     # Hop-by-Hop and Destination Options: Router Alert, then a PadN of eight
     'pcapkit.protocols.internet.hopopt.protocol.HOPOPT': (bytes([17, 1, 5, 2, 0, 0, 1, 8]) + bytes(8),),
     'pcapkit.protocols.internet.ipv6_opts.protocol.IPv6_Opts': (bytes([17, 1, 5, 2, 0, 0, 1, 8]) + bytes(8),),
