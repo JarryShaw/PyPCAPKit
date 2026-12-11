@@ -1284,17 +1284,20 @@ release waits for the next Vendor Update on <code class="docutils literal notran
 <section id="pull-request-target">
 <h2><code class="docutils literal notranslate"><span class="pre">pull_request_target</span></code><a class="headerlink" href="#pull-request-target" title="Link to this heading">¶</a></h2>
 <p><strong>Project Status</strong> and <strong>Milestone</strong> are the workflows on <code class="docutils literal notranslate"><span class="pre">pull_request_target</span></code>,
-which runs the base branch’s copy of a workflow with a write token on an event a fork
-can cause, so neither runs anything the pull request supplies.</p>
+which runs the default branch’s copy of a workflow with a write token on an event a
+fork can cause, so neither runs anything the pull request supplies.</p>
 <p><strong>Project Status</strong> is the one that runs with a secret: it writes the project board’s
-<em>Status</em> field with <code class="docutils literal notranslate"><span class="pre">PROJECT_TOKEN</span></code>, which a fork’s <code class="docutils literal notranslate"><span class="pre">pull_request</span></code> run would not
-receive. It therefore never checks out the repository and has no <code class="docutils literal notranslate"><span class="pre">uses:</span></code> step. It
-fetches <code class="file docutils literal notranslate"><span class="pre">util/project_status.py</span></code>, and <code class="file docutils literal notranslate"><span class="pre">util/_actions.py</span></code>, which it imports
+<em>Status</em> field, and each open issue’s own status (<a class="extlink-issue reference external" href="https://github.com/JarryShaw/PyPCAPKit/issues/3558">#3558</a>), with
+<code class="docutils literal notranslate"><span class="pre">PROJECT_TOKEN</span></code>, which a fork’s <code class="docutils literal notranslate"><span class="pre">pull_request</span></code> run would not receive. It therefore
+never checks out the repository and has no <code class="docutils literal notranslate"><span class="pre">uses:</span></code> step. It fetches
+<code class="file docutils literal notranslate"><span class="pre">util/project_status.py</span></code>, and <code class="file docutils literal notranslate"><span class="pre">util/_actions.py</span></code>, which it imports
 (<a class="extlink-issue reference external" href="https://github.com/JarryShaw/PyPCAPKit/issues/2047">#2047</a>), through the API at
-<code class="docutils literal notranslate"><span class="pre">github.sha</span></code> – the base branch’s tip under that event – and takes only the item
-number from the payload.
+<code class="docutils literal notranslate"><span class="pre">github.sha</span></code> – the default branch’s tip under that event – and takes only the item
+number from the payload. Besides the pull request events, it runs on an issue’s label
+change, open, reopen and close, on its milestone being set or removed, and on its
+status changing (<code class="docutils literal notranslate"><span class="pre">status_changed</span></code>).
 <code class="docutils literal notranslate"><span class="pre">tests/project/test_project_status.py</span></code> asserts this over the file. Without the
-secret it skips with a <code class="docutils literal notranslate"><span class="pre">::notice::</span></code>. The Status mapping it applies is documented in
+secret it skips with a <code class="docutils literal notranslate"><span class="pre">::notice::</span></code>. The mappings it applies are documented in
 <a class="reference internal" href="conventions/process.html"><span class="doc">Running the Repository</span></a>.</p>
 <p><strong>Milestone</strong> writes with <code class="docutils literal notranslate"><span class="pre">GITHUB_TOKEN</span></code>, scoped to <code class="docutils literal notranslate"><span class="pre">issues:</span> <span class="pre">write</span></code> and
 <code class="docutils literal notranslate"><span class="pre">pull-requests:</span> <span class="pre">write</span></code> on its one job, beside <code class="docutils literal notranslate"><span class="pre">contents:</span> <span class="pre">read</span></code> for its
@@ -2962,16 +2965,18 @@ holds a merge. The image’s shellcheck is not pinned, so a runner
 image that adds a check can turn Lint red on unchanged code; the fix is to the
 script it flags. The step’s run summary counts the findings by actionlint rule and
 by shellcheck code.</p>
-<p>The step’s <code class="docutils literal notranslate"><span class="pre">-ignore</span></code> pattern, which matches a message, not a file, hides a false
-positive: <code class="docutils literal notranslate"><span class="pre">concurrency.queue</span></code>, which <code class="docutils literal notranslate"><span class="pre">project-status.yml</span></code> and <code class="docutils literal notranslate"><span class="pre">milestone.yml</span></code>
-set and GitHub documents, is a key no actionlint release knows yet (<a class="reference external" href="https://github.com/rhysd/actionlint/issues/657">rhysd/actionlint#657</a>). The pattern goes once a
-release that knows it is pinned.</p>
+<p>The step’s <code class="docutils literal notranslate"><span class="pre">-ignore</span></code> patterns, each matching a message, not a file, hide false
+positives that GitHub documents and no actionlint release knows yet:
+<code class="docutils literal notranslate"><span class="pre">concurrency.queue</span></code>, which <code class="docutils literal notranslate"><span class="pre">project-status.yml</span></code> and <code class="docutils literal notranslate"><span class="pre">milestone.yml</span></code> set
+(<a class="reference external" href="https://github.com/rhysd/actionlint/issues/657">rhysd/actionlint#657</a>), and the
+<code class="docutils literal notranslate"><span class="pre">issues</span></code> event’s <code class="docutils literal notranslate"><span class="pre">status_changed</span></code> type, which <code class="docutils literal notranslate"><span class="pre">project-status.yml</span></code> listens for.
+Each pattern goes once a release that knows it is pinned.</p>
 <p><code class="file docutils literal notranslate"><span class="pre">tests/project/test_actionlint_in_lint_1967.py</span></code> fails when the step is gone,
 pins an older release or no checksum, unpacks before it verifies, passes an
-<code class="docutils literal notranslate"><span class="pre">-ignore</span></code> pattern other than that, or stops blocking: when it carries
+<code class="docutils literal notranslate"><span class="pre">-ignore</span></code> pattern other than those, or stops blocking: when it carries
 <code class="docutils literal notranslate"><span class="pre">continue-on-error</span></code>, exits with a status other than actionlint’s, or sits above
 an advisory step or a failed setup would skip it. It fails too when no workflow
-sets <code class="docutils literal notranslate"><span class="pre">concurrency.queue</span></code>.</p>
+sets <code class="docutils literal notranslate"><span class="pre">concurrency.queue</span></code>, or none listens for <code class="docutils literal notranslate"><span class="pre">status_changed</span></code>.</p>
 </section>
 <section id="dependency-updates-1968">
 <h2>Dependency Updates (<a class="extlink-issue reference external" href="https://github.com/JarryShaw/PyPCAPKit/issues/1968">#1968</a>)<a class="headerlink" href="#dependency-updates-1968" title="Link to this heading">¶</a></h2>

@@ -646,7 +646,9 @@ else – the <code class="docutils literal notranslate"><span class="pre">v*</sp
 tracks; a patch release, <code class="docutils literal notranslate"><span class="pre">X.Y.Z</span></code>, ships fixes and vendor refreshes; and a vendor bump
 between releases is a <code class="docutils literal notranslate"><span class="pre">.postN</span></code> of the release before it. A line is planned on its
 milestone, its scope issue and its <em>Release X.Y</em> view on the project board, set up as
-<a class="reference internal" href="conventions/process.html#process-release-scope"><span class="std std-ref">a new line opens</span></a>.</p>
+<a class="reference internal" href="conventions/process.html#process-release-scope"><span class="std std-ref">a new line opens</span></a>. <strong>A line starts once every line below
+it has its</strong> <code class="docutils literal notranslate"><span class="pre">X.Y.0</span></code> <strong>tag</strong>, and its open issues then read <em>Todo</em> until work on them
+begins (<a class="reference internal" href="conventions/process.html#process-issue-status"><span class="std std-ref">the issue status</span></a>).</p>
 <p><code class="docutils literal notranslate"><span class="pre">main</span></code> <strong>is the released line, and</strong> <code class="docutils literal notranslate"><span class="pre">develop</span></code> <strong>carries the next minor’s work</strong>
 (<a class="extlink-issue reference external" href="https://github.com/JarryShaw/PyPCAPKit/issues/2942">#2942</a>). A patch fix merges to <code class="docutils literal notranslate"><span class="pre">main</span></code>, and Sync Develop then merges
 <code class="docutils literal notranslate"><span class="pre">main</span></code> into <code class="docutils literal notranslate"><span class="pre">develop</span></code> with a merge commit and pushes it, with no pull request

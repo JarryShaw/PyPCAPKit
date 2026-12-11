@@ -928,7 +928,10 @@ closes each target by hand as completed, with a comment naming the merge commit 
 release it ships in (<a class="extlink-issue reference external" href="https://github.com/JarryShaw/PyPCAPKit/issues/3062">#3062</a>). GitHub also ignores the keyword on a pull request
 into <code class="docutils literal notranslate"><span class="pre">develop</span></code> and creates no link, so the coordinator links each target when the pull
 request opens, through the GraphQL <code class="docutils literal notranslate"><span class="pre">addCloseIssueReferences</span></code> mutation, which is what
-the sidebar’s Development section does (<a class="extlink-issue reference external" href="https://github.com/JarryShaw/PyPCAPKit/issues/3062">#3062</a>).</p>
+the sidebar’s Development section does (<a class="extlink-issue reference external" href="https://github.com/JarryShaw/PyPCAPKit/issues/3062">#3062</a>). It links them before setting the
+pull request’s <code class="docutils literal notranslate"><span class="pre">review:</span></code> label, so that label’s Project Status run already sees the
+link. <strong>An issue’s own status is never set by hand</strong> (<a class="reference internal" href="conventions/process.html#process-issue-status"><span class="std std-ref">the issue status</span></a>): where it drifts, the coordinator dispatches Project Status
+rather than correcting it.</p>
 <p><code class="docutils literal notranslate"><span class="pre">review:</span> <span class="pre">good-to-go</span></code> goes on when the verdict lands; the CI gate belongs to
 reporting the pull request as ready.</p>
 <pre  class="mermaid">
