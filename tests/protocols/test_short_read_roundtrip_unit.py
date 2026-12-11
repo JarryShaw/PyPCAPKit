@@ -25,8 +25,6 @@ import struct
 import unittest
 import warnings
 
-from tests._support import reimport_once_per_class
-
 #: Test tier (#1958): a sweep that cuts every protocol family at every offset.
 __tier__ = 'LATEST'
 
@@ -143,9 +141,6 @@ class TestShortReadRoundTrip(unittest.TestCase):
     """Pin byte-exact round trips of packets cut at every offset."""
 
     def setUp(self) -> None:
-        # Building an FTP packet constructs, and so finalises, the FTP data Info class, whose
-        # constructor tests/project/test_docs_class_signature_1860_unit.py reads as unknown.
-        reimport_once_per_class(self, restore=True)
         _quiet(self)
 
     def test_every_family_cut_at_every_offset(self) -> None:
