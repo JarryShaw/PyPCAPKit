@@ -1,9 +1,11 @@
 name: Project Status
 
 # Keeps the project board's Status field (users/JarryShaw/projects/2) in line with
-# each item's state labels, which no built-in board workflow observes. The mapping
-# is `status_for` in util/project_status.py; it and the PROJECT_TOKEN setup are
-# documented under "Milestones and the Project Board" in
+# each item's state labels, which no built-in board workflow observes, and each
+# open issue's own GitHub status in line with its labels, linked pull requests and
+# milestone (#3558). The mappings are `status_for` and `issue_status_for` in
+# util/project_status.py; they and the PROJECT_TOKEN setup are documented under
+# "Milestones and the Project Board" in
 # docs/source/contributing/conventions/process.rst.
 #
 # SECURITY. `pull_request_target` is used only because a fork's `pull_request` run
@@ -14,7 +16,7 @@ name: Project Status
 #   * never checks out the repository, at any ref, and has no `uses:` step at all;
 #   * fetches util/project_status.py, and util/_actions.py, which it imports
 #     (#2047), through the API at `github.sha`, which under
-#     `pull_request_target` is the tip of the *base* branch, never the PR head --
+#     `pull_request_target` is the tip of the default branch, never the PR head --
 #     so editing either in a pull request changes nothing about its own run;
 #   * takes nothing from the event payload but the item number, passed through
 #     `env:` rather than interpolated into the script, and re-reads labels and
@@ -35,7 +37,12 @@ name: Project Status
 
 on:
   issues:
-    types: [opened, reopened, labeled, unlabeled, closed]
+    # A milestone moves an issue into or out of a started line. Linking a pull
+    # request by hand fires no `issues` event, but the status GitHub sets on the
+    # link fires `status_changed`; so does this workflow's own status write,
+    # costing one re-run that changes nothing. Lint's actionlint does not know
+    # `status_changed` yet.
+    types: [opened, reopened, labeled, unlabeled, closed, milestoned, demilestoned, status_changed]
   pull_request_target:
     types: [opened, reopened, labeled, unlabeled, closed, ready_for_review]
   schedule:
@@ -76,7 +83,8 @@ jobs:
     name: Sync Status
     runs-on: ubuntu-latest
     # A single item is a handful of API calls; a full reconcile is one search
-    # page per 50 items plus one mutation per item that changed.
+    # page per 50 items, one status read per open issue, and one mutation per
+    # value that changed.
     timeout-minutes: 10
 
     steps:
@@ -91,7 +99,7 @@ jobs:
             exit 0
           fi
 
-          # The base branch's copy of the script, and of util/_actions.py, which
+          # The default branch's copy of the script, and of util/_actions.py, which
           # it imports from beside it (#2047) -- see the security note above.
           for script in project_status.py _actions.py; do
             gh api -H 'Accept: application/vnd.github.raw' \

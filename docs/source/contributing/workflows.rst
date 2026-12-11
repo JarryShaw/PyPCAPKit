@@ -652,18 +652,21 @@ release waits for the next Vendor Update on ``main``.
 -----------------------
 
 **Project Status** and **Milestone** are the workflows on ``pull_request_target``,
-which runs the base branch's copy of a workflow with a write token on an event a fork
-can cause, so neither runs anything the pull request supplies.
+which runs the default branch's copy of a workflow with a write token on an event a
+fork can cause, so neither runs anything the pull request supplies.
 
 **Project Status** is the one that runs with a secret: it writes the project board's
-*Status* field with ``PROJECT_TOKEN``, which a fork's ``pull_request`` run would not
-receive. It therefore never checks out the repository and has no ``uses:`` step. It
-fetches :file:`util/project_status.py`, and :file:`util/_actions.py`, which it imports
+*Status* field, and each open issue's own status (:issue:`3558`), with
+``PROJECT_TOKEN``, which a fork's ``pull_request`` run would not receive. It therefore
+never checks out the repository and has no ``uses:`` step. It fetches
+:file:`util/project_status.py`, and :file:`util/_actions.py`, which it imports
 (:issue:`2047`), through the API at
-``github.sha`` -- the base branch's tip under that event -- and takes only the item
-number from the payload.
+``github.sha`` -- the default branch's tip under that event -- and takes only the item
+number from the payload. Besides the pull request events, it runs on an issue's label
+change, open, reopen and close, on its milestone being set or removed, and on its
+status changing (``status_changed``).
 ``tests/project/test_project_status.py`` asserts this over the file. Without the
-secret it skips with a ``::notice::``. The Status mapping it applies is documented in
+secret it skips with a ``::notice::``. The mappings it applies are documented in
 :doc:`conventions/process`.
 
 **Milestone** writes with ``GITHUB_TOKEN``, scoped to ``issues: write`` and
@@ -2400,18 +2403,19 @@ image that adds a check can turn Lint red on unchanged code; the fix is to the
 script it flags. The step's run summary counts the findings by actionlint rule and
 by shellcheck code.
 
-The step's ``-ignore`` pattern, which matches a message, not a file, hides a false
-positive: ``concurrency.queue``, which ``project-status.yml`` and ``milestone.yml``
-set and GitHub documents, is a key no actionlint release knows yet (`rhysd/actionlint#657
-<https://github.com/rhysd/actionlint/issues/657>`__). The pattern goes once a
-release that knows it is pinned.
+The step's ``-ignore`` patterns, each matching a message, not a file, hide false
+positives that GitHub documents and no actionlint release knows yet:
+``concurrency.queue``, which ``project-status.yml`` and ``milestone.yml`` set
+(`rhysd/actionlint#657 <https://github.com/rhysd/actionlint/issues/657>`__), and the
+``issues`` event's ``status_changed`` type, which ``project-status.yml`` listens for.
+Each pattern goes once a release that knows it is pinned.
 
 :file:`tests/project/test_actionlint_in_lint_1967.py` fails when the step is gone,
 pins an older release or no checksum, unpacks before it verifies, passes an
-``-ignore`` pattern other than that, or stops blocking: when it carries
+``-ignore`` pattern other than those, or stops blocking: when it carries
 ``continue-on-error``, exits with a status other than actionlint's, or sits above
 an advisory step or a failed setup would skip it. It fails too when no workflow
-sets ``concurrency.queue``.
+sets ``concurrency.queue``, or none listens for ``status_changed``.
 
 Dependency Updates (:issue:`1968`)
 -----------------------------------------------------------------------------------

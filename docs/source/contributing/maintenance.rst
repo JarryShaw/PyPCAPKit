@@ -283,7 +283,11 @@ closes each target by hand as completed, with a comment naming the merge commit 
 release it ships in (:issue:`3062`). GitHub also ignores the keyword on a pull request
 into ``develop`` and creates no link, so the coordinator links each target when the pull
 request opens, through the GraphQL ``addCloseIssueReferences`` mutation, which is what
-the sidebar's Development section does (:issue:`3062`).
+the sidebar's Development section does (:issue:`3062`). It links them before setting the
+pull request's ``review:`` label, so that label's Project Status run already sees the
+link. **An issue's own status is never set by hand** (:ref:`the issue status
+<process-issue-status>`): where it drifts, the coordinator dispatches Project Status
+rather than correcting it.
 
 ``review: good-to-go`` goes on when the verdict lands; the CI gate belongs to
 reporting the pull request as ready.

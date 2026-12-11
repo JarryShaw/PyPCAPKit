@@ -21,7 +21,9 @@ A minor release, ``X.Y.0``, carries the roadmap work (:doc:`pep`) its milestone
 tracks; a patch release, ``X.Y.Z``, ships fixes and vendor refreshes; and a vendor bump
 between releases is a ``.postN`` of the release before it. A line is planned on its
 milestone, its scope issue and its *Release X.Y* view on the project board, set up as
-:ref:`a new line opens <process-release-scope>`.
+:ref:`a new line opens <process-release-scope>`. **A line starts once every line below
+it has its** ``X.Y.0`` **tag**, and its open issues then read *Todo* until work on them
+begins (:ref:`the issue status <process-issue-status>`).
 
 ``main`` **is the released line, and** ``develop`` **carries the next minor's work**
 (:issue:`2942`). A patch fix merges to ``main``, and Sync Develop then merges
