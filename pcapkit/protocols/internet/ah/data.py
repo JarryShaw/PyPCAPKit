@@ -7,7 +7,10 @@ from pcapkit.corekit.infoclass import info_final
 from pcapkit.protocols.data import Protocol
 
 if TYPE_CHECKING:
+    from typing import Optional
+
     from pcapkit.const.reg.transtype import TransType
+    from pcapkit.protocols.internet.ah.protocol import AHStatus
 
 __all__ = ['AH']
 
@@ -19,6 +22,10 @@ class AH(Protocol):
     .. versionchanged:: 1.5.0
 
        New required field ``reserved`` (:issue:`1327`).
+
+    .. versionchanged:: 1.11.0
+
+       New optional fields ``status``, ``error`` and ``esn`` (:issue:`2965`).
 
     """
 
@@ -37,4 +44,16 @@ class AH(Protocol):
     icv: 'bytes'
 
     if TYPE_CHECKING:
+        #: Outcome of verifying :attr:`icv`, present only under an
+        #: :class:`~pcapkit.protocols.internet.ah.protocol.AHContext`.
+        status: 'AHStatus'
+        #: Why :attr:`status` is not
+        #: :attr:`~pcapkit.protocols.internet.ah.protocol.AHStatus.VERIFIED`,
+        #: or :data:`None` when it is; present with :attr:`status`.
+        error: 'Optional[str]'
+        #: Full Extended Sequence Number the ICV was verified under, or
+        #: :data:`None` when the Security Association uses none; present with
+        #: :attr:`status`.
+        esn: 'Optional[int]'
+
         def __init__(self, next: 'TransType', length: 'int', reserved: 'int', spi: 'int', seq: 'int', icv: 'bytes') -> 'None': ...  # pylint: disable=unused-argument,super-init-not-called,multiple-statements,redefined-builtin,line-too-long

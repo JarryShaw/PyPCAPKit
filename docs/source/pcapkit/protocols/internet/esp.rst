@@ -22,6 +22,16 @@ ESP - Encapsulating Security Payload
    use :class:`pcapkit.const.esp.cipher.Cipher` and
    :class:`pcapkit.const.esp.integrity.Integrity` instead (:issue:`2534`).
 
+.. versionremoved:: 1.11.0
+
+   ``pcapkit.protocols.internet.esp.protocol.IntegritySuite``,
+   ``pcapkit.protocols.internet.esp.protocol.INTEGRITY_SUITES`` and
+   ``pcapkit.protocols.internet.esp.protocol._resolve``, now
+   :class:`pcapkit.corekit.ipsec.IntegritySuite`,
+   :data:`pcapkit.corekit.ipsec.INTEGRITY_SUITES` and
+   :func:`pcapkit.corekit.ipsec.resolve_transform`, which AH reads too
+   (:issue:`2965`).
+
 :mod:`pcapkit.protocols.internet.esp.protocol` contains
 :class:`~pcapkit.protocols.internet.esp.protocol.ESP`, the extractor for
 Encapsulating Security Payload (ESP) [*]_, and the security association,
@@ -239,9 +249,9 @@ Algorithm Support
 **Registration is not support.** A member of either enumeration says only that
 IANA assigned the transform an ID; what :mod:`pcapkit` can apply is the separate
 :data:`~pcapkit.protocols.internet.esp.protocol.CIPHER_SUITES` and
-:data:`~pcapkit.protocols.internet.esp.protocol.INTEGRITY_SUITES` tables, and
+:data:`~pcapkit.corekit.ipsec.INTEGRITY_SUITES` tables, and
 :meth:`CipherSuite.get <pcapkit.protocols.internet.esp.protocol.CipherSuite.get>` /
-:meth:`IntegritySuite.get <pcapkit.protocols.internet.esp.protocol.IntegritySuite.get>`
+:meth:`IntegritySuite.get <pcapkit.corekit.ipsec.IntegritySuite.get>`
 refuse anything outside them rather than half-working:
 
 .. code-block:: python
@@ -300,7 +310,7 @@ DES, Blowfish, 3IDEA           MUST NOT            ❌           registered, del
 ``ENCR_*_MGM_*`` the Kuznyechik and Magma suites of :rfc:`9227`.
 
 Likewise, the rows marked ✅ below are exactly the keys of
-:data:`~pcapkit.protocols.internet.esp.protocol.INTEGRITY_SUITES`:
+:data:`~pcapkit.corekit.ipsec.INTEGRITY_SUITES`, which AH shares:
 
 ============================ =================== ============ ===================================================
 Integrity                    :rfc:`8221` status   Implemented  Notes
@@ -323,7 +333,7 @@ which :rfc:`4543` §5.3 keeps to AH; ESP's GMAC is the combined mode
 
 The implemented suites' parameters, as
 :data:`~pcapkit.protocols.internet.esp.protocol.CIPHER_SUITES` and
-:data:`~pcapkit.protocols.internet.esp.protocol.INTEGRITY_SUITES` record them, with
+:data:`~pcapkit.corekit.ipsec.INTEGRITY_SUITES` record them, with
 lengths and sizes in octets:
 
 ============================== =========== ============= =============== ============== ============== ============= =============== =========================
@@ -362,15 +372,7 @@ Integrity                  ``mac``      ``digest``   ``icv_length`` ``key_size``
    :undoc-members:
    :show-inheritance:
 
-.. autoclass:: pcapkit.protocols.internet.esp.protocol.IntegritySuite
-   :members:
-   :undoc-members:
-   :show-inheritance:
-
 .. autodata:: pcapkit.protocols.internet.esp.protocol.CIPHER_SUITES
-   :no-value:
-
-.. autodata:: pcapkit.protocols.internet.esp.protocol.INTEGRITY_SUITES
    :no-value:
 
 Known Limitations
@@ -449,8 +451,6 @@ the tag.
 
 .. autodata:: pcapkit.protocols.internet.esp.protocol._CRYPTO
    :no-value:
-
-.. autofunction:: pcapkit.protocols.internet.esp.protocol._resolve
 
 .. _mimic-mode-esp:
 

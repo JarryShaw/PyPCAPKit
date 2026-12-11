@@ -91,7 +91,7 @@ MOVED = (
     (IPHEADER_HOME, 'IP_MAX_LENGTH', 'pcapkit.protocols.internet.ipv6.schema', True),
     (IPHEADER_HOME, 'IPV4_HEADER_LEN', 'pcapkit.protocols.internet.ipv4.schema', True),
     (IPHEADER_HOME, 'IPV6_HEADER_LEN', 'pcapkit.protocols.internet.ipv6.protocol', True),
-    (IPHEADER_HOME, 'IPV6_NEXT_HEADER_OFFSET', 'pcapkit.protocols.internet.ipv6.protocol', False),
+    (IPHEADER_HOME, 'IPV6_NEXT_HEADER_OFFSET', 'pcapkit.protocols.internet.ipv6.protocol', True),
     (IPHEADER_HOME, 'AH_HEADER_LEN', 'pcapkit.protocols.internet.ah.schema', True),
     (TCPHEADER_HOME, 'TCP_MIN_HEADER_LEN', 'pcapkit.protocols.transport.tcp.schema', True),
     (TCPHEADER_HOME, 'TCP_DATA_OFFSET_OCTET', 'pcapkit.protocols.transport.tcp.schema', False),

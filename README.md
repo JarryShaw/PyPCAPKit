@@ -41,7 +41,7 @@ pip install "pypcapkit[DPKT,crypto]"
 | Extra | Installs | For |
 |---|---|---|
 | `cli` | `emoji` | Emoji in the `--verbose` messages of `pcapkit-cli`, which are plain text without it |
-| `crypto` | `cryptography>=3.4`, capped `<46` on PyPy older than 3.11 | Decrypting [ESP](https://jarryshaw.github.io/PyPCAPKit/pcapkit/protocols/internet/esp.html#esp-algorithm-support) payloads, and verifying [HIP](https://jarryshaw.github.io/PyPCAPKit/pcapkit/protocols/internet/hip.html) signatures |
+| `crypto` | `cryptography>=3.4`, capped `<46` on PyPy older than 3.11 | Decrypting [ESP](https://jarryshaw.github.io/PyPCAPKit/pcapkit/protocols/internet/esp.html#esp-algorithm-support) payloads, and verifying [AH](https://jarryshaw.github.io/PyPCAPKit/pcapkit/protocols/internet/ah.html) AES-CMAC-96 ICVs and [HIP](https://jarryshaw.github.io/PyPCAPKit/pcapkit/protocols/internet/hip.html) signatures |
 | `NGAP` | `pycrate` | Decoding and constructing [NGAP](https://jarryshaw.github.io/PyPCAPKit/pcapkit/protocols/application/ngap.html) messages |
 | `all` | The requirements of `cli`, `crypto` and `NGAP` | Those features together, without any engine |
 | `DPKT` | `dpkt` | Extracting with [`engine='dpkt'`](https://jarryshaw.github.io/PyPCAPKit/pcapkit/foundation/engines/3rdparty.html#pcapkit.foundation.engines.dpkt.DPKT) |
@@ -67,8 +67,8 @@ conda install -c jarryshaw -c conda-forge pypcapkit
 ```
 
 An optional feature takes its package from `pip` in that environment, such as `pip install pycrate`
-for NGAP, `cryptography` for ESP decryption and HIP signatures, or `emoji` for the command line
-interface.
+for NGAP, `cryptography` for ESP decryption, AH's AES-CMAC-96 and HIP signatures, or `emoji` for the
+command line interface.
 
 ## Usage
 

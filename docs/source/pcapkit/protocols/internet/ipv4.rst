@@ -98,6 +98,7 @@ Octets      Bits        Name                    Description
    .. automethod:: _make_opt_sid
    .. automethod:: _make_opt_ssr
    .. automethod:: _make_opt_rtralt
+   .. automethod:: _ah_input
 
 .. _mimic-mode-ipv4:
 

@@ -29,6 +29,8 @@ Core Utilities
      - the :obj:`dict`-like :class:`~pcapkit.corekit.infoclass.Info`
    * - :mod:`~pcapkit.corekit.io`
      - :class:`~pcapkit.corekit.io.SeekableReader` and the stream proxies
+   * - :mod:`~pcapkit.corekit.ipsec`
+     - the integrity algorithms and sequence number helpers ESP and AH share
    * - :mod:`~pcapkit.corekit.module`
      - :class:`~pcapkit.corekit.module.ModuleDescriptor`, naming a class by module
    * - :mod:`~pcapkit.corekit.multidict`
@@ -59,6 +61,7 @@ Core Utilities
    enum
    infoclass
    io
+   ipsec
    module
    multidict
    packet
