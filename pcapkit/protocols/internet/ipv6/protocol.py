@@ -35,11 +35,14 @@ Octets      Bits        Name                    Description
 """
 import contextlib
 import ipaddress
+import itertools
 from typing import TYPE_CHECKING, cast
 
 from pcapkit.const.ipv6.extension_header import ExtensionHeader as Enum_ExtensionHeader
+from pcapkit.const.ipv6.option import Option as Enum_Option
+from pcapkit.const.ipv6.routing import Routing as Enum_Routing
 from pcapkit.const.reg.transtype import TransType as Enum_TransType
-from pcapkit.corekit.const.ip_header import IP_MAX_LENGTH, IPV6_HEADER_LEN
+from pcapkit.corekit.const.ip_header import IP_MAX_LENGTH, IPV6_HEADER_LEN, IPV6_NEXT_HEADER_OFFSET
 from pcapkit.corekit.decorators import beholder
 from pcapkit.corekit.module import ModuleDescriptor
 from pcapkit.corekit.multidict import OrderedMultiDict
@@ -61,6 +64,7 @@ if TYPE_CHECKING:
 
     from typing_extensions import Literal
 
+    from pcapkit.protocols.internet.ah.protocol import AH
     from pcapkit.protocols.protocol import ProtocolBase
     from pcapkit.protocols.schema import Schema
 
@@ -548,7 +552,9 @@ class IPv6(IP[Data_IPv6, Schema_IPv6],
 
         Once parsed, the checksum of the upper layer is verified over this
         layer's pseudo-header if :data:`~pcapkit.utilities.config.CHECKSUM_VERIFY`
-        is on, see :func:`~pcapkit.protocols.misc.checksum.ip_pseudo.protocol.verify_upper`.
+        is on, see :func:`~pcapkit.protocols.misc.checksum.ip_pseudo.protocol.verify_upper`,
+        and the ICV of each Authentication Header it carries over this layer,
+        see :meth:`_ah_input`.
 
         Args:
             file: Source packet stream.
@@ -558,10 +564,17 @@ class IPv6(IP[Data_IPv6, Schema_IPv6],
         See Also:
             For construction arguments, please refer to :meth:`make`.
 
+        .. versionchanged:: 1.11.0
+
+           Verifies the ICV of each Authentication Header it carries (:issue:`2965`).
+
         """
         super().__post_init__(file, length, **kwargs)
         if config.CHECKSUM_VERIFY:
             _VERIFY_UPPER.klass(self)
+        # NOTE: The ICV covers this header as the receiver sees it, so it is verified here (#2965).
+        for header in self._exthdr.getlist(Enum_ExtensionHeader.AH):  # type: ignore[arg-type]
+            cast('AH', header)._verify_icv(self)  # pylint: disable=protected-access
 
     ##########################################################################
     # Utilities.
@@ -908,3 +921,179 @@ class IPv6(IP[Data_IPv6, Schema_IPv6],
         """
         # pylint: disable-next=protected-access
         return super()._stops_next_layer(kwargs) or _IPV6_FRAG.klass._stops_next_layer(kwargs)
+
+    def _ah_input(self, ah: 'AH') -> 'tuple[bytes, Optional[bytes], IPv6Address]':
+        """Give what the ICV of an Authentication Header this layer carries covers of it.
+
+        That is this header and the extension headers ahead of ``ah`` as
+        :rfc:`4302#section-3.3.3.1.2` and Appendix A2 have the receiver see
+        them. Traffic Class, Flow Label and Hop Limit are zeroed. Each option
+        of a Hop-by-Hop or Destination Options header keeps its type and
+        length, but its data is zeroed if its type says it may change en route
+        (:rfc:`8200#section-4.2`), and a Home Address option and the source
+        swap addresses (:rfc:`6275#section-9.3.1`). A Routing header of Type 0
+        or 2 reads as it will once Segments Left is zero, the destination its
+        last address (:rfc:`6275#section-11.3.2`), and a Fragment header with
+        no fragment offset or more fragments is removed. See
+        :meth:`AH._verify_icv <pcapkit.protocols.internet.ah.protocol.AH._verify_icv>`.
+
+        With :data:`~pcapkit.utilities.config.MIMIC` at ``'scapy'``, it is
+        what ``zero_mutable_fields`` in Scapy's :file:`scapy/layers/ipsec.py`
+        gives on receipt (:ref:`mimic-mode-ah`): the option data is zeroed as
+        above but for an RPL Option's of type 0x63, and the headers are
+        otherwise as captured, with no Home Address swapped back and the
+        destination that of this header. Only a Hop-by-Hop or Destination
+        Options header is read, so a Routing header of any type or a Fragment
+        header leaves every header after it as captured too, and neither is
+        refused. The octets after the packet are covered as well.
+
+        Args:
+            ah: An Authentication Header among this layer's extension headers.
+
+        Returns:
+            The headers ahead of ``ah`` as the receiver sees them; the octets
+            from ``ah`` to the end of the packet, or :data:`None` where fewer
+            were captured; and the final destination.
+
+        Raises:
+            ProtocolError: Quietly, if a header ahead of ``ah`` is a fragment's
+                (:rfc:`4302#section-3.4.1`), is another Authentication Header,
+                is one whose mutable fields Appendix A2 does not define, such as
+                a Routing header of another type, or is malformed, or the payload
+                ends inside ``ah``. With :data:`~pcapkit.utilities.config.MIMIC`
+                at ``'scapy'``, only if one ahead is another Authentication
+                Header or Scapy dissects none after it, or the payload ends
+                inside ``ah``.
+
+        .. versionadded:: 1.11.0
+
+        """
+        data, info = self._data, self._info
+        view = bytearray(data[:IPV6_HEADER_LEN])
+        view[0] &= 0xF0
+        view[1:4] = bytes(3)
+        view[7] = 0
+        src, dst = info.src.packed, info.dst.packed
+
+        extent = info.payload or jumbo_payload_length(info.next, data[IPV6_HEADER_LEN:]) or 0
+
+        # NOTE: ``link`` is where the Next Header naming the header at ``offset`` sits in ``view``.
+        offset, link, removed, routed = IPV6_HEADER_LEN, IPV6_NEXT_HEADER_OFFSET, 0, False
+        # NOTE: Scapy reads Hop-by-Hop and Destination Options headers alone, up to the first other
+        # header, and leaves each of them as captured but for option data.
+        scapy, walk = config.MIMIC == 'scapy', True
+        ahead = itertools.takewhile(lambda item: item[1] is not ah, self._exthdr.items(multi=True))
+        for code, header in ahead:
+            octets = bytearray(data[offset:offset + header.length])
+            if code in (Enum_ExtensionHeader.HOPOPT, Enum_ExtensionHeader.IPv6_Opts):
+                home = self._ah_options(octets) if walk else None
+                if home is not None and code == Enum_ExtensionHeader.IPv6_Opts and not scapy:
+                    src, octets[home:home + 16] = bytes(octets[home:home + 16]), src
+            elif code in (Enum_ExtensionHeader.IPv6_Route, Enum_ExtensionHeader.IPv6_Frag) and scapy:
+                walk = False
+            elif code == Enum_ExtensionHeader.IPv6_Route:
+                if routed and octets[3:4] != b'\x00':
+                    raise ProtocolError(f'{self.alias}: Routing headers with segments left', quiet=True)
+                routed = routed or octets[3:4] != b'\x00'
+                dst = self._ah_route(octets, dst)
+            elif code == Enum_ExtensionHeader.IPv6_Frag:
+                # NOTE: Offset and M flag; a whole packet's header is removed, its Next
+                # Header taking its place (RFC 4302 Appendix A2).
+                if int.from_bytes(octets[2:4], 'big') & 0xFFF9:
+                    raise ProtocolError(f'{self.alias}: fragment; the ICV covers the reassembled '
+                                        f'packet (RFC 4302 s3.4.1)', quiet=True)
+                view[link] = octets[0]
+                offset, removed = offset + header.length, removed + header.length
+                continue
+            elif code == Enum_ExtensionHeader.AH:
+                # NOTE: The sender inserts the outer one last, so the inner ICV is computed without it.
+                raise ProtocolError(f'{self.alias}: another Authentication Header ahead of this one, '
+                                    f'which its ICV was computed without', quiet=True)
+            else:
+                raise ProtocolError(f'{self.alias}: {code.name} ahead of the Authentication Header has '
+                                    f'mutable fields RFC 4302 Appendix A2 does not define', quiet=True)
+            link = len(view)
+            view += octets
+            offset += header.length
+
+        end = IPV6_HEADER_LEN + extent
+        if end < offset + ah.length:
+            raise ProtocolError(f'{self.alias}: Payload Length {extent} ends inside the '
+                                f'Authentication Header', quiet=True)
+        if removed and info.payload:
+            view[4:IPV6_NEXT_HEADER_OFFSET] = (info.payload - removed).to_bytes(2, 'big')
+        view[8:IPV6_HEADER_LEN] = src + dst
+        rest = (data[offset:] if scapy else data[offset:end]) if len(data) >= end else None
+        return bytes(view), rest, cast('IPv6Address', ipaddress.ip_address(dst))
+
+    def _ah_options(self, octets: 'bytearray') -> 'Optional[int]':
+        """Zero the data of each option that may change en route, for :meth:`_ah_input`.
+
+        With :data:`~pcapkit.utilities.config.MIMIC` at ``'scapy'``, an RPL
+        Option of type 0x63 keeps its data, since Scapy's ``RplOption`` has no
+        ``optdata`` field for ``zero_mutable_fields`` to zero.
+
+        Args:
+            octets: A Hop-by-Hop or Destination Options header, zeroed in place.
+
+        Returns:
+            Where the address of a Home Address option starts, or :data:`None`
+            where it has none.
+
+        Raises:
+            ProtocolError: Quietly, if an option runs past the header.
+
+        """
+        kept = Enum_Option.RPL_Option_0x63 if config.MIMIC == 'scapy' else None
+        home, index = None, 2
+        while index < len(octets):
+            kind = octets[index]
+            if kind == Enum_Option.Pad1:
+                index += 1
+                continue
+            size = octets[index + 1] if index + 1 < len(octets) else -1
+            if size < 0 or index + 2 + size > len(octets):
+                raise ProtocolError(f'{self.alias}: [Opt {kind:#04x}] invalid length', quiet=True)
+            # NOTE: The third-highest-order bit of the type marks data that may change (RFC 8200 s4.2).
+            if kind & 0x20 and kind != kept:
+                octets[index + 2:index + 2 + size] = bytes(size)
+            elif kind == Enum_Option.Home_Address and size == 16:
+                home = index + 2
+            index += 2 + size
+        return home
+
+    def _ah_route(self, octets: 'bytearray', dst: 'bytes') -> 'bytes':
+        """Rewrite a Routing header as it reads once its route is done, for :meth:`_ah_input`.
+
+        Its ``n`` addresses read ``A[:n - s]``, then ``dst``, then
+        ``A[n - s:n - 1]``, with ``s`` its Segments Left, then zero, and the
+        final destination its last address, as :rfc:`4302` Appendix A2 has
+        Type 0 and :rfc:`6275#section-6.4` Type 2 processed.
+
+        Args:
+            octets: The Routing header, rewritten in place.
+            dst: Destination address of the IPv6 header.
+
+        Returns:
+            The final destination.
+
+        Raises:
+            ProtocolError: Quietly, if the Routing type is neither 0 nor 2, or
+                its addresses or Segments Left are malformed.
+
+        """
+        kind, left = octets[2], octets[3]
+        count = octets[1] // 2
+        if kind not in (Enum_Routing.Source_Route, Enum_Routing.Type_2_Routing_Header):
+            raise ProtocolError(f'{self.alias}: Routing type {kind} ahead of the Authentication Header '
+                                f'has mutable fields RFC 4302 Appendix A2 does not define', quiet=True)
+        if octets[1] % 2 or not count or left > count or (kind == Enum_Routing.Type_2_Routing_Header
+                                                          and count != 1):
+            raise ProtocolError(f'{self.alias}: Routing type {kind} malformed', quiet=True)
+        if not left:
+            return dst
+        route = [bytes(octets[index:index + 16]) for index in range(8, 8 + 16 * count, 16)]
+        done = count - left
+        octets[8:8 + 16 * count] = b''.join(route[:done] + [dst] + route[done:count - 1])
+        octets[3] = 0
+        return route[-1]

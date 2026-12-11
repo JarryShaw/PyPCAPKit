@@ -96,7 +96,6 @@ PURE = (
     ('pcapkit.protocols.misc.pcap.header.schema', 'RESOLUTION'),
     ('pcapkit.protocols.misc.pcap.header.schema', 'RESOLUTION_PLACES'),
     ('pcapkit.protocols.misc.pcapng.schema', 'DEFAULT_RESOLUTION'),
-    ('pcapkit.protocols.internet.ipv6.protocol', 'IPV6_NEXT_HEADER_OFFSET'),
     ('pcapkit.protocols.transport.tcp.schema', 'TCP_DATA_OFFSET_OCTET'),
     # #2896: constants moved to their package's const module, which the old
     # module no longer reads.
@@ -144,6 +143,10 @@ PURE = (
     ('pcapkit.protocols.application.dns.schema', 'name_to_text'),
     ('pcapkit.protocols.application.dns.schema', 'text_to_labels'),
     ('pcapkit.protocols.application.dns.const', 'POINTER_LIMIT'),
+    # #2965: the integrity algorithms and transform resolver AH reads too, moved
+    # to pcapkit.corekit.ipsec.
+    ('pcapkit.protocols.internet.esp.protocol', 'INTEGRITY_SUITES'),
+    ('pcapkit.protocols.internet.esp.protocol', '_resolve'),
 )
 
 #: Removed paths the old module still uses, as ``(old module, name, new home)``.
@@ -167,6 +170,8 @@ USED = (
     ('pcapkit.protocols.misc.pcapng.schema', 'BLOCK_MINIMUM', 'pcapkit.corekit.const.capture'),
     ('pcapkit.protocols.internet.ipv6.schema', 'IP_MAX_LENGTH', 'pcapkit.corekit.const.ip_header'),
     ('pcapkit.protocols.internet.ipv6.protocol', 'IPV6_HEADER_LEN', 'pcapkit.corekit.const.ip_header'),
+    # #2965: read again, where AH's ICV skips a Fragment header.
+    ('pcapkit.protocols.internet.ipv6.protocol', 'IPV6_NEXT_HEADER_OFFSET', 'pcapkit.corekit.const.ip_header'),
     ('pcapkit.protocols.internet.ipv4.schema', 'IPV4_HEADER_LEN', 'pcapkit.corekit.const.ip_header'),
     ('pcapkit.protocols.internet.ah.schema', 'AH_HEADER_LEN', 'pcapkit.corekit.const.ip_header'),
     ('pcapkit.protocols.transport.tcp.schema', 'TCP_MIN_HEADER_LEN', 'pcapkit.corekit.const.tcp_header'),
@@ -191,6 +196,8 @@ USED = (
     ('pcapkit.protocols.transport.dccp.schema', 'ACK_TYPES', 'pcapkit.protocols.transport.dccp.const'),
     ('pcapkit.protocols.transport.dccp.schema', 'SERVICE_TYPES', 'pcapkit.protocols.transport.dccp.const'),
     ('pcapkit.protocols.transport.dccp.schema', 'RESET_TYPE', 'pcapkit.protocols.transport.dccp.const'),
+    # #2965: the suite ESP's security association still looks algorithms up in.
+    ('pcapkit.protocols.internet.esp.protocol', 'IntegritySuite', 'pcapkit.corekit.ipsec'),
 )
 
 #: Every removed ``(old module, name)`` pair.
@@ -315,6 +322,13 @@ SHIPPED = (
      'pcapkit/protocols/application/dns/schema.py', 'pcapkit/protocols/application/dns.rst', '1.9.0'),
     ('pcapkit.protocols.application.dns.const', 'POINTER_LIMIT',
      'pcapkit/protocols/application/dns/const.py', 'pcapkit/protocols/application/dns.rst', '1.9.0'),
+    # #2965: shipped in 1.6.0 through 1.10.0, moved to pcapkit.corekit.ipsec in 1.11.0.
+    ('pcapkit.protocols.internet.esp.protocol', 'IntegritySuite',
+     'pcapkit/protocols/internet/esp/protocol.py', 'pcapkit/protocols/internet/esp.rst', '1.11.0'),
+    ('pcapkit.protocols.internet.esp.protocol', 'INTEGRITY_SUITES',
+     'pcapkit/protocols/internet/esp/protocol.py', 'pcapkit/protocols/internet/esp.rst', '1.11.0'),
+    ('pcapkit.protocols.internet.esp.protocol', '_resolve',
+     'pcapkit/protocols/internet/esp/protocol.py', 'pcapkit/protocols/internet/esp.rst', '1.11.0'),
 )
 
 #: Shipped modules that moved whole, as ``(old module, the module recording its

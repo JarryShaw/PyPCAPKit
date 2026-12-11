@@ -255,10 +255,10 @@ class SuiteTableTests(unittest.TestCase):
         self.assertEqual(list(CIPHER_SUITES), sorted(CIPHER_SUITES, key=int))
 
     def test_integrity_suites(self) -> None:
-        from pcapkit.protocols.internet.esp.protocol import (INTEGRITY_SUITES, Integrity,
-                                                             IntegritySuite)
+        from pcapkit.corekit.ipsec import INTEGRITY_SUITES, IntegritySuite
+        from pcapkit.protocols.internet.esp.protocol import Integrity
 
-        cmac = IntegritySuite.get('AES-CMAC-96')
+        cmac = IntegritySuite.get('AES-CMAC-96', alias='ESP')
         self.assertIs(cmac, INTEGRITY_SUITES[Integrity.AUTH_AES_CMAC_96])
         # RFC 4494 s2 and s4: a 128-bit key, the MAC truncated to 96 bits
         self.assertEqual((cmac.mac, cmac.digest, cmac.icv_length, cmac.key_size), ('cmac', None, 12, 16))
@@ -280,7 +280,8 @@ class SuiteTableTests(unittest.TestCase):
 
     def test_gaps_are_refused(self) -> None:
         """What cryptography cannot apply, and what is ESP's to refuse, stays out."""
-        from pcapkit.protocols.internet.esp.protocol import CipherSuite, IntegritySuite
+        from pcapkit.corekit.ipsec import IntegritySuite
+        from pcapkit.protocols.internet.esp.protocol import CipherSuite
         from pcapkit.utilities.exceptions import ProtocolError
 
         for name in ('ENCR_CAMELLIA_CTR', 'ENCR_CAMELLIA_CCM_8', 'ENCR_CAMELLIA_CCM_12',
@@ -297,7 +298,7 @@ class SuiteTableTests(unittest.TestCase):
                      'AUTH_AES_256_GMAC'):
             with self.subTest(name=name):
                 with self.assertRaisesRegex(ProtocolError, f"^ESP: unsupported integrity algorithm: '{name}'"):
-                    IntegritySuite.get(name)
+                    IntegritySuite.get(name, alias='ESP')
 
     def test_salt_split(self) -> None:
         """Each suite takes its salt from the end of the IKEv2 KEYMAT."""

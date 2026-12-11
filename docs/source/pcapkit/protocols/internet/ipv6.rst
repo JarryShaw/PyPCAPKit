@@ -67,6 +67,7 @@ Octets      Bits        Name                    Description
    .. automethod:: _decode_next_layer
    .. automethod:: _read_ip_hextet
    .. automethod:: _import_next_layer
+   .. automethod:: _ah_input
 
 .. _mimic-mode-ipv6:
 

@@ -203,6 +203,9 @@ READERS = (
     ('pcapkit/protocols/misc/checksum/ip_pseudo/protocol.py', 'pcapkit.corekit.const.ip_header',
      'IPV6_HEADER_LEN'),
     ('pcapkit/protocols/internet/ipv6/protocol.py', 'pcapkit.corekit.const.ip_header', 'IPV6_HEADER_LEN'),
+    # #2965: the Next Header patched where AH's ICV skips a Fragment header.
+    ('pcapkit/protocols/internet/ipv6/protocol.py', 'pcapkit.corekit.const.ip_header',
+     'IPV6_NEXT_HEADER_OFFSET'),
     ('pcapkit/protocols/internet/ipv4/schema.py', 'pcapkit.corekit.const.ip_header', 'IPV4_HEADER_LEN'),
     ('pcapkit/protocols/internet/ah/schema.py', 'pcapkit.corekit.const.ip_header', 'AH_HEADER_LEN'),
     ('pcapkit/protocols/transport/tcp/schema.py', 'pcapkit.corekit.const.tcp_header', 'TCP_MIN_HEADER_LEN'),
@@ -502,10 +505,11 @@ UNRELATED = {
                                                      'Configuration Message length and the Learning '
                                                      'and Forwarding flag masks of a BPDU (IEEE '
                                                      '802.1Q-2022 clause 14)'),
-    'pcapkit/protocols/internet/ah/protocol.py': ((6, 20), 'the IP version number the ICV is padded '
-                                         "for (#2886), and AH's length estimate, its 12-octet "
-                                         'fixed part plus a minimal ICV, not the fixed part itself'),
-    'pcapkit/protocols/internet/esp/protocol.py': ((12, 16, 20, 24, 32), 'ESP ICV and key sizes'),
+    'pcapkit/protocols/internet/ah/protocol.py': ((6, 20, 32), 'the IP version number the ICV is padded '
+                                         "for (#2886), AH's length estimate, its 12-octet "
+                                         'fixed part plus a minimal ICV, not the fixed part itself, '
+                                         "and the width of an Extended Sequence Number's halves"),
+    'pcapkit/protocols/internet/esp/protocol.py': ((12, 16, 24, 32), 'ESP ICV and key sizes'),
     'pcapkit/protocols/internet/hip/const.py': ((6, 16, 32), 'the six IDs a HIP_CIPHER or a '
                                                 'like list holds (#3420), and HIP cipher key and '
                                                 'ECDSA and EdDSA key lengths (#2939)'),
@@ -538,10 +542,12 @@ UNRELATED = {
                                            "IGMPv1/v2; unrelated to AH_HEADER_LEN, "
                                            "TCP_DATA_OFFSET_OCTET or GENERIC_BLOCK_MINIMUM, "
                                            "which happen to share the value"),
-    'pcapkit/protocols/internet/ipv4/protocol.py': ((9, 12), 'IPv4 option counts and sizes'),
+    'pcapkit/protocols/internet/ipv4/protocol.py': ((6, 9, 12), 'IPv4 option counts and sizes, and '
+                                                   'the offset of the Flags field'),
     'pcapkit/protocols/internet/ipv4/schema.py': ((6, 16), 'the ECN and option-function '
                                                 'bit-field offsets'),
-    'pcapkit/protocols/internet/ipv6/protocol.py': ((16,), 'a hex base and an IPv6 address size'),
+    'pcapkit/protocols/internet/ipv6/protocol.py': ((16, 32), 'a hex base, an IPv6 address size, '
+                                                   "and an option type's change bit"),
     'pcapkit/protocols/internet/ipv6/schema.py': ((12, 20), 'the 20-bit Flow Label from bit 12 '
                                                 'of the first 32 bits'),
     'pcapkit/protocols/internet/ipv6_ext/protocol.py': ((6,), 'the IP version number'),

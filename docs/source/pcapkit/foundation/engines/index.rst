@@ -207,7 +207,8 @@ for each value, unset first:
    * - Reassembly
      - :ref:`IP datagrams <mimic-mode-reassembly-ip>`
    * - Internet
-     - :ref:`ESP <mimic-mode-esp>`, :ref:`HIP <mimic-mode-hip>`,
+     - :ref:`AH <mimic-mode-ah>`, :ref:`ESP <mimic-mode-esp>`,
+       :ref:`HIP <mimic-mode-hip>`,
        :ref:`ICMPv6 <mimic-mode-icmpv6>`, :ref:`IGMPv3 <mimic-mode-igmpv3>`,
        :ref:`IPv4 <mimic-mode-ipv4>`,
        :ref:`IPv6 <mimic-mode-ipv6>`,

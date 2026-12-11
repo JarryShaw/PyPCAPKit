@@ -651,10 +651,10 @@ wider than a case fix:
 Some case folds live **outside** any registry's ``get``, and so escape this convention.
 Each is recorded here with its basis, or the lack of one:
 
-* :func:`~pcapkit.protocols.internet.esp.protocol._resolve` upper-cases its ``value`` before
+* :func:`~pcapkit.corekit.ipsec.resolve_transform` upper-cases its ``value`` before
   matching it against :class:`~pcapkit.const.esp.cipher.Cipher` and
   :class:`~pcapkit.const.esp.integrity.Integrity` member names, and
-  :meth:`IntegritySuite.get <pcapkit.protocols.internet.esp.protocol.IntegritySuite.get>`
+  :meth:`IntegritySuite.get <pcapkit.corekit.ipsec.IntegritySuite.get>`
   upper-cases a name before handing it on. :rfc:`7296` states no comparison rule for
   IKEv2 transform names -- checked, it does not discuss case at all -- so these are
   conveniences with no citation behind them.

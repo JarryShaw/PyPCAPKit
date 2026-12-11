@@ -5,10 +5,11 @@
 .. module:: pcapkit.protocols.internet.ah.protocol
 
 :mod:`pcapkit.protocols.internet.ah.protocol` contains
-:class:`~pcapkit.protocols.internet.ah.protocol.AH` only,
+:class:`~pcapkit.protocols.internet.ah.protocol.AH`,
 which implements the extractor for Authentication
-Header (AH) [*]_, whose structure is described
-as below:
+Header (AH) [*]_, and the security association and
+status types that verify its ICV. Its structure is
+described as below:
 
 ======= ========= ======================= ===================================
 Octets      Bits        Name                    Description
@@ -21,31 +22,438 @@ Octets      Bits        Name                    Description
   12         96   ``ah.icv``                Integrity Check Value (ICV)
 ======= ========= ======================= ===================================
 
+Integrity Verification
+----------------------
+
+Given an :class:`AHContext`, the ICV is verified over what
+:rfc:`4302#section-3.3.3` has it cover: the enclosing IP layer as the receiver
+sees it, this header with its ICV zeroed and any padding kept, everything after
+it, and the high-order bits of an Extended Sequence Number. The IP layer gives
+the first, as :meth:`IPv4._ah_input
+<pcapkit.protocols.internet.ipv4.protocol.IPv4._ah_input>` and
+:meth:`IPv6._ah_input <pcapkit.protocols.internet.ipv6.protocol.IPv6._ah_input>`
+describe, and verifies each Authentication Header it carries once parsed.
+The outcome is :attr:`ah.status <pcapkit.protocols.internet.ah.data.AH.status>`.
+
 .. [*] https://en.wikipedia.org/wiki/IPsec
 
 """
-from typing import TYPE_CHECKING, overload
+import enum
+import hmac
+import ipaddress
+from typing import TYPE_CHECKING, cast, overload
 
+from pcapkit.const.esp.integrity import Integrity
 from pcapkit.const.reg.transtype import TransType as Enum_TransType
 from pcapkit.corekit.const.ip_header import AH_HEADER_LEN
+from pcapkit.corekit.context import ProtocolContext
+from pcapkit.corekit.enum import EnumLookup
+from pcapkit.corekit.ipsec import IntegritySuite, extend_sequence, split_sequence
 from pcapkit.corekit.schema.short_read import cut_on_its_own
 from pcapkit.protocols.internet.ah.data import AH as Data_AH
 from pcapkit.protocols.internet.ah.schema import AH as Schema_AH
 from pcapkit.protocols.internet.ipsec.protocol import IPsec
 from pcapkit.protocols.internet.ipv6_ext.protocol import IPv6_Ext
 from pcapkit.protocols.misc.no_payload.protocol import NoPayload
+from pcapkit.utilities import config
 from pcapkit.utilities.exceptions import ProtocolError, UnsupportedCall
+from pcapkit.utilities.warnings import ProtocolWarning, warn
 
 if TYPE_CHECKING:
+    from ipaddress import IPv4Address, IPv6Address
     from typing import IO, Any, NoReturn, Optional
 
     from typing_extensions import Literal
 
     from pcapkit.corekit.protochain import ProtoChain
+    from pcapkit.protocols.internet.ipv4.protocol import IPv4
+    from pcapkit.protocols.internet.ipv6.protocol import IPv6
     from pcapkit.protocols.protocol import ProtocolBase
     from pcapkit.protocols.schema import Schema
 
-__all__ = ['AH']
+__all__ = ['AH', 'AHStatus', 'AHAssociation', 'AHContext']
+
+
+##############################################################################
+# Verification status.
+##############################################################################
+
+
+class AHStatus(EnumLookup, enum.IntEnum):
+    """Outcome of verifying the ICV of an Authentication Header.
+
+    ``get`` / ``get_all`` come from :class:`~pcapkit.corekit.enum.EnumLookup`;
+    the class defines no ``_missing_``, so an unknown value raises
+    :exc:`ValueError`.
+
+    .. versionadded:: 1.11.0
+
+    """
+
+    #: The ICV verifies.
+    VERIFIED = 0
+    #: No Security Association matched the packet's SPI and destination. This
+    #: is the expected state for a capture taken without keys, and is **not**
+    #: an error.
+    NO_SA = 1
+    #: A Security Association matched, but the ICV does not verify, which
+    #: warns with a :exc:`~pcapkit.utilities.warnings.ProtocolWarning`.
+    AUTH_FAILED = 2
+    #: Fewer octets were captured than the ICV covers, or the ICV field is
+    #: shorter than the Security Association's ICV. Warns as
+    #: :attr:`AUTH_FAILED` does.
+    TRUNCATED = 3
+    #: A Security Association matched but its algorithm cannot be applied,
+    #: as the optional |cryptography|_ dependency is missing. Warns as
+    #: :attr:`AUTH_FAILED` does.
+    UNSUPPORTED = 4
+    #: The enclosing IP layer does not give what the ICV covers: there is
+    #: none, it is a fragment (:rfc:`4302#section-3.4.1`), or a header ahead
+    #: of this one has mutable fields :rfc:`4302` Appendix A does not define.
+    NO_IP_HEADER = 5
+
+
+##############################################################################
+# Security Association.
+##############################################################################
+
+
+class AHAssociation:
+    """An inbound AH Security Association, as far as verifying an ICV needs one.
+
+    Args:
+        spi: Security Parameters Index the SA applies to; :data:`None`
+            matches any SPI.
+        integrity: Integrity algorithm, see :meth:`IntegritySuite.get
+            <pcapkit.corekit.ipsec.IntegritySuite.get>`. :attr:`Integrity.NONE
+            <pcapkit.const.esp.integrity.Integrity.NONE>` is refused, as AH
+            must have an integrity algorithm (:rfc:`7296#section-3.3.3`).
+        integrity_key: Integrity key, checked as :meth:`IntegritySuite.check_key
+            <pcapkit.corekit.ipsec.IntegritySuite.check_key>` checks it.
+        icv_length: Override for the ICV length, in octets, as for an ESP
+            :class:`~pcapkit.protocols.internet.esp.protocol.SecurityAssociation`.
+        destination: Destination address the SA applies to, matched against
+            the packet's final destination. Must not be a :obj:`bool`.
+        esn: Whether the SA uses Extended Sequence Numbers
+            (:rfc:`4302#section-2.5.1`), whose high-order 32 bits are not
+            transmitted; see :meth:`extend`.
+        seq: Highest sequence number the SA has authenticated, ``T`` of
+            :rfc:`4302` Appendix B2, from which :meth:`extend` infers the
+            high-order bits.
+        window: Size ``W`` of the anti-replay window, in packets, which
+            Appendix B2 bounds at ``2**31``. Only :meth:`extend` uses it.
+        seqh: High-order 32 bits of the SA's sequence numbers, which
+            :meth:`extend` takes, rather than inferring them, with
+            :data:`~pcapkit.utilities.config.MIMIC` at ``'scapy'``: the ``esn``
+            of a ``SecurityAssociation`` in Scapy's :file:`scapy/layers/ipsec.py`.
+            0 is its default, and is the only value without ``esn``.
+
+    Raises:
+        ProtocolError: If ``integrity`` is ``NONE`` or one :mod:`pcapkit` does
+            not implement, ``integrity_key`` is of the wrong length for a CMAC,
+            ``icv_length`` is not positive, ``spi`` or ``seq`` does not fit,
+            ``window`` is outside ``1`` to ``2**31``, ``seqh`` does not fit in
+            32 bits, or is not 0 without ``esn``, or ``destination`` is a
+            :obj:`bool`.
+
+    Important:
+        The integrity key is held in a *private* attribute, exposed only
+        through :attr:`integrity_key`, and never copied into the AH data
+        model or :meth:`~object.__repr__`.
+
+    Note:
+        :attr:`seq` is state that every packet the SA authenticates advances.
+        A context holds its SAs by reference, so two extractions given the
+        same SA share it.
+
+    .. versionadded:: 1.11.0
+
+    """
+
+    ##########################################################################
+    # Properties.
+    ##########################################################################
+
+    @property
+    def integrity_key(self) -> 'bytes':
+        """Integrity key."""
+        return self.__integrity_key__
+
+    @property
+    def icv_length(self) -> 'int':
+        """Length of the ICV, in octets, short of any padding."""
+        if self.__icv_length__ is not None:
+            return self.__icv_length__
+        return self.integrity_suite.icv_length
+
+    @property
+    def seq(self) -> 'int':
+        """Highest sequence number the SA has authenticated, ``T`` of :rfc:`4302` Appendix B2."""
+        return self.__seq__
+
+    ##########################################################################
+    # Methods.
+    ##########################################################################
+
+    def matches(self, spi: 'int',
+                destination: 'Optional[IPv4Address | IPv6Address]' = None) -> 'int':
+        """Score how well the SA matches a packet.
+
+        Args:
+            spi: SPI read from the packet.
+            destination: Final destination of the packet, if known.
+
+        Returns:
+            A non-negative score, where a higher score is a better match, or
+            ``-1`` when the SA does not apply at all. An SA pinned to this
+            exact SPI outranks a wildcard one, and an SA whose destination
+            was confirmed outranks one whose destination is unconstrained.
+
+        """
+        if self.spi is not None and self.spi != spi:
+            return -1
+
+        score = 2 if self.spi is not None else 0
+        if self.destination is not None:
+            if destination is None:
+                return score
+            if self.destination != destination:
+                return -1
+            score += 1
+        return score
+
+    def unavailable(self) -> 'Optional[str]':
+        """Say whether the SA's integrity algorithm can be applied at all.
+
+        Returns:
+            A reason the SA cannot be applied, or :data:`None` when it can.
+
+        """
+        reason = self.integrity_suite.unavailable(alias='AH')
+        return None if reason is None else f'{reason} (pip install pypcapkit[crypto])'
+
+    def extend(self, seq: 'int') -> 'int':
+        """Recover the full sequence number of a packet from its Sequence Number field.
+
+        Under Extended Sequence Numbers, the high-order 32 bits ``Seqh`` are
+        chosen by :rfc:`4302` Appendix B2.2 from :attr:`seq` and
+        :attr:`window`, see :func:`~pcapkit.corekit.ipsec.extend_sequence`;
+        without, the field is the whole number.
+
+        With :data:`~pcapkit.utilities.config.MIMIC` at ``'scapy'``, they are
+        :attr:`seqh` as is, as ``AuthAlgo.verify`` in Scapy's
+        :file:`scapy/layers/ipsec.py` appends its SA's ``esn`` for every packet
+        (:ref:`mimic-mode-ah`).
+
+        Args:
+            seq: Sequence Number field of the packet, ``Seql``.
+
+        Returns:
+            The full sequence number.
+
+        Raises:
+            ProtocolError: If ``seq`` does not fit in 32 bits.
+
+        """
+        if not 0 <= seq <= 0xFFFFFFFF:
+            raise ProtocolError(f'AH: invalid sequence number: {seq!r} does not fit in 32 bits')
+        if not self.esn:
+            return seq
+        if config.MIMIC == 'scapy':
+            return (self.seqh << 32) | seq
+        return extend_sequence(seq, top=self.__seq__, window=self.window)
+
+    def advance(self, seq: 'int') -> 'None':
+        """Record that a packet authenticated, moving :attr:`seq` up to it.
+
+        This is :rfc:`4302` Appendix B2.1's update of ``T``; the bitmap of
+        packets seen within the window is not kept, since anti-replay is not
+        performed.
+
+        Args:
+            seq: Full sequence number of the packet, as :meth:`extend` gives it.
+
+        Raises:
+            ProtocolError: If ``seq`` does not fit in 32 bits, or in 64 with
+                :attr:`esn`.
+
+        """
+        split_sequence(seq, esn=self.esn, alias='AH')
+        self.__seq__ = max(self.__seq__, seq)  # type: int
+
+    def compute_icv(self, message: 'bytes', seq: 'int') -> 'bytes':
+        """Compute the ICV over the octets of a packet it covers.
+
+        Args:
+            message: What :rfc:`4302#section-3.3.3` has the ICV cover, short of
+                the high-order 32 bits of an Extended Sequence Number, which
+                are appended to it (:rfc:`4302#section-3.3.3.2.2`).
+            seq: Full sequence number, see :meth:`extend`.
+
+        Returns:
+            The truncated ICV.
+
+        Raises:
+            ProtocolError: If ``seq`` does not fit, or |cryptography|_ is
+                needed and unavailable.
+
+        """
+        _, high = split_sequence(seq, esn=self.esn, alias='AH')
+        return self.integrity_suite.compute(message + high, key=self.__integrity_key__,
+                                            length=self.icv_length, alias='AH')
+
+    ##########################################################################
+    # Data models.
+    ##########################################################################
+
+    def __init__(self, spi: 'Optional[int]' = None, *,
+                 integrity: 'Integrity | str | int',
+                 integrity_key: 'bytes',
+                 icv_length: 'Optional[int]' = None,
+                 destination: 'Optional[IPv4Address | IPv6Address | str | int | bytes]' = None,
+                 esn: 'bool' = False,
+                 seq: 'int' = 0,
+                 window: 'int' = 64,
+                 seqh: 'int' = 0) -> 'None':
+        if spi is not None and not 0 <= spi <= 0xFFFFFFFF:
+            raise ProtocolError(f'AH: invalid SPI: {spi!r}')
+        if not 1 <= window <= 0x80000000:
+            raise ProtocolError(f'AH: invalid window: {window!r} packets is outside 1 to 2**31 '
+                                f'(RFC 4302 Appendix B2)')
+        if not 0 <= seqh <= 0xFFFFFFFF:
+            raise ProtocolError(f'AH: invalid high-order sequence number: {seqh!r} does not fit '
+                                f'in 32 bits')
+        if seqh and not esn:
+            raise ProtocolError(f'AH: invalid high-order sequence number: {seqh!r} needs '
+                                f'Extended Sequence Numbers')
+        if isinstance(destination, bool):
+            # NOTE: As for ESP's, ``True`` would otherwise become ``IPv4Address('0.0.0.1')``.
+            raise ProtocolError(
+                f'AH: invalid destination: must not be a bool, not {destination!r} -- '
+                f'pass int({destination!r}) if the numeric value is what is wanted')
+
+        #: Optional[int]: Security Parameters Index, or :data:`None` for any.
+        self.spi = spi
+        #: IntegritySuite: How to apply the integrity algorithm.
+        self.integrity_suite = IntegritySuite.get(integrity, alias='AH')
+        #: Integrity: Integrity algorithm, i.e. its IKEv2 transform.
+        self.integrity = self.integrity_suite.integrity
+        #: Optional[IPv4Address | IPv6Address]: Final destination address.
+        self.destination = ipaddress.ip_address(destination) if destination is not None else None
+        #: bool: Whether the SA uses Extended Sequence Numbers.
+        self.esn = esn
+        #: int: Size of the anti-replay window, in packets.
+        self.window = window
+        #: int: High-order 32 bits of the sequence numbers, Scapy's ``esn``.
+        self.seqh = seqh
+
+        if self.integrity is Integrity.NONE:
+            raise ProtocolError("AH: invalid integrity algorithm: AH must be used with an "
+                                "integrity algorithm (RFC 7296 s3.3.3), not 'NONE'")
+
+        split_sequence(seq, esn=esn, alias='AH')
+        self.__seq__ = seq
+
+        self.__integrity_key__ = bytes(integrity_key)
+        self.integrity_suite.check_key(self.__integrity_key__, alias='AH')
+
+        if icv_length is not None and icv_length < 1:
+            raise ProtocolError(f'AH: invalid ICV length: {icv_length!r}')
+        self.__icv_length__ = icv_length
+
+        unavailable = self.unavailable()
+        if unavailable is not None:
+            warn(f'{unavailable}; AH ICVs for SPI '
+                 f'{"any" if self.spi is None else f"{self.spi:#010x}"} will be reported as '
+                 f'unsupported', ProtocolWarning)
+
+    def __repr__(self) -> 'str':
+        """Representation of the SA, free of any key material."""
+        spi = 'any' if self.spi is None else f'{self.spi:#010x}'
+        dst = '' if self.destination is None else f' dst={self.destination!s}'
+        return f'<AHAssociation spi={spi} integrity={self.integrity.name} icv={self.icv_length}{dst}>'
+
+
+class AHContext(ProtocolContext):
+    """Caller supplied Security Association context for :class:`AH`.
+
+    Args:
+        *associations: Security Associations to make available to the
+            parser, in order of preference for otherwise equal matches.
+
+    .. versionadded:: 1.11.0
+
+    """
+
+    ##########################################################################
+    # Properties.
+    ##########################################################################
+
+    @property
+    def associations(self) -> 'tuple[AHAssociation, ...]':
+        """Registered Security Associations."""
+        return tuple(self.__associations__)
+
+    ##########################################################################
+    # Methods.
+    ##########################################################################
+
+    @classmethod
+    def protocol(cls) -> 'tuple[Literal["AH"]]':
+        """Index ID of the protocol this context applies to."""
+        return ('AH',)
+
+    def register(self, association: 'AHAssociation') -> 'None':
+        """Add a Security Association to the context.
+
+        Args:
+            association: Security Association to add.
+
+        Raises:
+            ProtocolError: If ``association`` is not an :class:`AHAssociation`.
+
+        """
+        if not isinstance(association, AHAssociation):
+            raise ProtocolError(f'AH: not a security association: {association!r}')
+        self.__associations__.append(association)
+
+    def match(self, spi: 'int',
+              destination: 'Optional[IPv4Address | IPv6Address]' = None) -> 'Optional[AHAssociation]':
+        """Find the Security Association that best fits a packet.
+
+        Args:
+            spi: SPI read from the packet.
+            destination: Final destination of the packet, if known.
+
+        Returns:
+            The best matching SA, or :data:`None` when none applies.
+
+        """
+        best = None  # type: Optional[AHAssociation]
+        best_score = -1
+        for association in self.__associations__:
+            score = association.matches(spi, destination)
+            if score > best_score:
+                best, best_score = association, score
+        return best
+
+    ##########################################################################
+    # Data models.
+    ##########################################################################
+
+    def __init__(self, *associations: 'AHAssociation') -> 'None':
+        self.__associations__ = []  # type: list[AHAssociation]
+        for association in associations:
+            self.register(association)
+
+    def __repr__(self) -> 'str':
+        """Representation of the context, free of any key material."""
+        return f'<AHContext associations={len(self.__associations__)}>'
+
+
+##############################################################################
+# Protocol.
+##############################################################################
 
 
 class AH(IPsec[Data_AH, Schema_AH], IPv6_Ext[Data_AH, Schema_AH],
@@ -85,6 +493,11 @@ class AH(IPsec[Data_AH, Schema_AH], IPv6_Ext[Data_AH, Schema_AH],
        arguments of :meth:`make`; resolve a name with
        :meth:`~pcapkit.protocols.protocol.Protocol.resolve_index` first
        (:issue:`2594`).
+
+    .. versionchanged:: 1.11.0
+
+       Under an :class:`AHContext`, the ICV is verified and the outcome
+       recorded as ``status``, ``error`` and ``esn`` (:issue:`2965`).
 
     """
 
@@ -196,6 +609,13 @@ class AH(IPsec[Data_AH, Schema_AH], IPv6_Ext[Data_AH, Schema_AH],
                 fixed fields (:rfc:`4302#section-2.2`). Parsed on its own, one
                 the cut left as zero is the short read's (:issue:`2880`).
 
+        Notes:
+            Under an :class:`AHContext`, ``status`` is
+            :attr:`~AHStatus.NO_SA` if no Security Association has the SPI,
+            and :attr:`~AHStatus.NO_IP_HEADER` otherwise, until the enclosing
+            IP layer verifies the ICV over its header once parsed, see
+            :meth:`_verify_icv`.
+
         """
         if length is None:
             length = len(self)
@@ -214,6 +634,17 @@ class AH(IPsec[Data_AH, Schema_AH], IPv6_Ext[Data_AH, Schema_AH],
             seq=schema.seq,
             icv=schema.icv,
         )
+
+        context = self._get_context(AHContext)
+        if context is not None:
+            # NOTE: Provisional, as the ICV covers the enclosing IP layer's header, which
+            # verifies it once parsed (#2965).
+            if context.match(ah.spi) is None:
+                self._record_status(ah, AHStatus.NO_SA, f'{self.alias}: no security association '
+                                                        f'for SPI {ah.spi:#010x}')
+            else:
+                self._record_status(ah, AHStatus.NO_IP_HEADER, f'{self.alias}: no enclosing IP '
+                                                               f'layer, whose header the ICV covers')
 
         if extension:
             # NOTE: As an IPv6 extension header the upper layer belongs to the enclosing
@@ -409,3 +840,79 @@ class AH(IPsec[Data_AH, Schema_AH], IPv6_Ext[Data_AH, Schema_AH],
             # carrying it is not padded on a rebuild (#2886).
             'payload_length': None if cut else data.length // 4 - 2,
         }
+
+    def _record_status(self, ah: 'Data_AH', status: 'AHStatus', error: 'Optional[str]', *,
+                       esn: 'Optional[int]' = None) -> 'None':
+        """Record the outcome of verifying the ICV in ``ah``.
+
+        Args:
+            ah: Data model to record it in.
+            status: Outcome.
+            error: Why the ICV did not verify, or :data:`None` when it did.
+            esn: Full Extended Sequence Number, when the SA uses them.
+
+        """
+        if status in (AHStatus.AUTH_FAILED, AHStatus.TRUNCATED, AHStatus.UNSUPPORTED):
+            warn(cast('str', error), ProtocolWarning)
+        ah.__update__(status=status, error=error, esn=esn)
+
+    def _verify_icv(self, ip: 'IPv4 | IPv6') -> 'None':
+        """Verify the ICV over the IP layer ``ip`` that carries this header.
+
+        ``ip`` calls this once parsed, for each Authentication Header it
+        carries, and gives what :rfc:`4302#section-3.3.3` has the ICV cover
+        ahead of this header with ``_ah_input``. The outcome replaces the one
+        :meth:`read` recorded. Without an :class:`AHContext`, nothing is
+        verified.
+
+        Args:
+            ip: IPv4 or IPv6 layer carrying this header.
+
+        """
+        context = self._get_context(AHContext)
+        if context is None:
+            return
+        info = self._info
+        spi = info.spi
+
+        refused = None  # type: Optional[str]
+        try:
+            before, rest, destination = ip._ah_input(self)  # pylint: disable=protected-access
+        except ProtocolError as exc:
+            before, rest, destination, refused = b'', None, None, str(exc)
+
+        association = context.match(spi, destination)
+        if association is None:
+            self._record_status(info, AHStatus.NO_SA, f'{self.alias}: no security association for '
+                                                      f'SPI {spi:#010x}')
+            return
+        if refused is not None:
+            self._record_status(info, AHStatus.NO_IP_HEADER, refused)
+            return
+
+        full = association.extend(info.seq)
+        esn = full if association.esn else None
+        icv_length = association.icv_length
+        if icv_length > len(info.icv):
+            self._record_status(info, AHStatus.TRUNCATED, f'{self.alias}: ICV too short: {len(info.icv)} '
+                                f'octets, shorter than the {icv_length}-octet ICV the security '
+                                f'association declares', esn=esn)
+            return
+        if rest is None or len(rest) < self.length:
+            self._record_status(info, AHStatus.TRUNCATED, f'{self.alias}: packet too short: fewer octets '
+                                f'captured than the ICV covers', esn=esn)
+            return
+        unavailable = association.unavailable()
+        if unavailable is not None:
+            self._record_status(info, AHStatus.UNSUPPORTED, unavailable, esn=esn)
+            return
+
+        # NOTE: The ICV is zeroed and any padding after it kept (RFC 4302 s3.3.3).
+        end = AH_HEADER_LEN + icv_length
+        message = before + rest[:AH_HEADER_LEN] + bytes(icv_length) + rest[end:]
+        if not hmac.compare_digest(association.compute_icv(message, full), info.icv[:icv_length]):
+            self._record_status(info, AHStatus.AUTH_FAILED, f'{self.alias}: integrity check value does '
+                                f'not verify for SPI {spi:#010x} sequence {full}', esn=esn)
+            return
+        association.advance(full)
+        self._record_status(info, AHStatus.VERIFIED, None, esn=esn)

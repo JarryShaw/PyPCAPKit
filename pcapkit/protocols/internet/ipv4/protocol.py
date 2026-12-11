@@ -125,6 +125,7 @@ if TYPE_CHECKING:
     from typing_extensions import Literal
 
     from pcapkit.corekit.context import ContextRegistry, ProtocolContext
+    from pcapkit.protocols.internet.ah.protocol import AH
     from pcapkit.protocols.internet.ipv4.data import Option as Data_Option
     from pcapkit.protocols.internet.ipv4.schema import Option as Schema_Option
     from pcapkit.protocols.protocol import ProtocolBase
@@ -814,7 +815,9 @@ class IPv4(IP[Data_IPv4, Schema_IPv4],
 
         Once parsed, the checksum of the upper layer is verified over this
         layer's pseudo-header if :data:`~pcapkit.utilities.config.CHECKSUM_VERIFY`
-        is on, see :func:`~pcapkit.protocols.misc.checksum.ip_pseudo.protocol.verify_upper`.
+        is on, see :func:`~pcapkit.protocols.misc.checksum.ip_pseudo.protocol.verify_upper`,
+        and the ICV of an Authentication Header it carries over this layer, see
+        :meth:`_ah_input`.
 
         Args:
             file: Source packet stream.
@@ -824,10 +827,18 @@ class IPv4(IP[Data_IPv4, Schema_IPv4],
         See Also:
             For construction arguments, please refer to :meth:`make`.
 
+        .. versionchanged:: 1.11.0
+
+           Verifies the ICV of an Authentication Header it carries (:issue:`2965`).
+
         """
         super().__post_init__(file, length, **kwargs)
         if config.CHECKSUM_VERIFY:
             _VERIFY_UPPER.klass(self)
+        # NOTE: The ICV covers this header as the receiver sees it, so it is verified here (#2965).
+        verify = getattr(self._next, '_verify_icv', None)
+        if verify is not None:
+            verify(self)
 
     ##########################################################################
     # Utilities.
@@ -2515,3 +2526,102 @@ class IPv4(IP[Data_IPv4, Schema_IPv4],
                             + bytes(10) + area)
         options = header.info.get('options', OrderedMultiDict())
         return next((option for _, option in options.items(multi=True)), None)
+
+    def _ah_input(self, ah: 'AH') -> 'tuple[bytes, Optional[bytes], IPv4Address]':
+        """Give what the ICV of the Authentication Header this layer carries covers of it.
+
+        That is this header as :rfc:`4302#section-3.3.3.1.1` has the receiver
+        see it: DSCP and ECN, the flags and fragment offset, TTL and the
+        checksum zeroed, and the destination that of a source route's last
+        address while it has any left. Each option is zeroed whole unless
+        Appendix A1 has it immutable, by type: End of Option List, No
+        Operation, Security, Extended Security, Commercial Security, Router
+        Alert and Sender Directed Multi-Destination Delivery. Any octets after
+        an End of Option List are kept. See :meth:`AH._verify_icv
+        <pcapkit.protocols.internet.ah.protocol.AH._verify_icv>`.
+
+        With :data:`~pcapkit.utilities.config.MIMIC` at ``'scapy'``, it is
+        what ``zero_mutable_fields`` in Scapy's :file:`scapy/layers/ipsec.py`
+        gives on receipt (:ref:`mimic-mode-ah`): a fragment is not refused,
+        the destination is as captured, and each option is zeroed whole unless
+        its number, the low five bits of its type, is that of one Appendix A1
+        has immutable, the options read by number through the whole field, End
+        of Option List and No Operation in one octet and any other by its
+        Length. The octets after the datagram are covered too.
+
+        Args:
+            ah: The Authentication Header this layer carries as its payload.
+
+        Returns:
+            This header as the receiver sees it; the octets from ``ah`` to the
+            end of the datagram, or :data:`None` where fewer were captured;
+            and the final destination.
+
+        Raises:
+            ProtocolError: Quietly, if this layer is a fragment, which
+                :rfc:`4302#section-3.4.1` has reassembled first, or Total
+                Length ends inside ``ah``.
+
+        .. versionadded:: 1.11.0
+
+        """
+        info = self._info
+        scapy = config.MIMIC == 'scapy'
+        if (info.offset or info.flags.mf) and not scapy:
+            raise ProtocolError(f'{self.alias}: fragment; the ICV covers the reassembled '
+                                f'datagram (RFC 4302 s3.4.1)', quiet=True)
+        hdr_len, total = info.hdr_len, info.len
+        if total < hdr_len + ah.length:
+            raise ProtocolError(f'{self.alias}: Total Length {total} ends inside the '
+                                f'Authentication Header', quiet=True)
+
+        header = bytearray(self._data[:hdr_len])
+        dst = info.dst.packed
+        immutable = (Enum_OptionNumber.EOOL, Enum_OptionNumber.NOP, Enum_OptionNumber.SEC,
+                     Enum_OptionNumber.E_SEC, Enum_OptionNumber.CIPSO, Enum_OptionNumber.RTRALT,
+                     Enum_OptionNumber.SDB)
+        if scapy:
+            self._ah_scapy_options(header, {kind & 0b11111 for kind in immutable})
+        else:
+            offset = IPV4_HEADER_LEN
+            for kind, option in info.get('options', OrderedMultiDict()).items(multi=True):
+                if kind == Enum_OptionNumber.EOOL:
+                    break
+                route = cast('Data_LSROption', option)  # or SSR, which has the same fields
+                if kind in (Enum_OptionNumber.LSR, Enum_OptionNumber.SSR) and route.remaining:
+                    dst = route.remaining[-1].packed
+                if kind not in immutable:
+                    header[offset:offset + option.length] = bytes(option.length)
+                offset += option.length
+
+        header[1] = 0
+        # NOTE: Scapy keeps the Fragment Offset, but one read here is 0: a later fragment stays Raw.
+        header[6:9] = bytes(3)
+        header[10:12] = bytes(2)
+        header[IPV4_HEADER_LEN - 4:IPV4_HEADER_LEN] = dst  # the Destination Address ends the fixed header
+        data = self._data
+        rest = (data[hdr_len:] if scapy else data[hdr_len:total]) if len(data) >= total else None
+        return bytes(header), rest, cast('IPv4Address', ipaddress.ip_address(dst))
+
+    @staticmethod
+    def _ah_scapy_options(header: 'bytearray', immutable: 'set[int]') -> 'None':
+        """Zero the options as Scapy reads them, for :meth:`_ah_input` under ``'scapy'``.
+
+        ``IPOption.dispatch_hook`` in Scapy's :file:`scapy/layers/inet.py`
+        reads an option by its number, and the options field through to the
+        header's end, so ``zero_mutable_fields`` zeroes each by its number.
+
+        Args:
+            header: The header, zeroed in place.
+            immutable: Numbers of the options kept.
+
+        """
+        offset, end = IPV4_HEADER_LEN, len(header)
+        single = (Enum_OptionNumber.EOOL, Enum_OptionNumber.NOP)
+        while offset < end:
+            number = header[offset] & 0b11111
+            size = max(header[offset + 1], 2) if number not in single and offset + 1 < end else 1
+            size = min(size, end - offset)
+            if number not in immutable:
+                header[offset:offset + size] = bytes(size)
+            offset += size
