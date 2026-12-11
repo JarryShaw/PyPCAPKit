@@ -1,4 +1,4 @@
-## 1.10.0 -- unreleased
+## 1.10.0 -- 2026-12-11
 
 1.10.0 adds dissectors for SMTP, POP3, DHCP and BOOTP, traces UDP and IP conversations as flows, decrypts and verifies the remaining registered ESP transforms, Extended Sequence Numbers included, verifies HIP's registration HMACs, decodes Inverse Neighbor Discovery and ND's Address List options, and reassembles SCTP under the DPKT and Scapy engines. At an RFC format or value rule a dissector can read past, a parse now warns and reads on, a rebuild is byte-exact and a construction raises, and the new `PCAPKIT_MIMIC` makes each site where Wireshark, dpkt or Scapy departs from an RFC follow that engine instead. Its breaking changes, each marked **a breaking change to** and ending with how to migrate, are to the flow-tracing interface, to which SYN opens a TCP flow, to which IPv4 datagrams reassembly takes, to ESP's transform tables and data model, and to how SCTP keeps a parameter list it cannot read.
 
