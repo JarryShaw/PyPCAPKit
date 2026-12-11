@@ -11,7 +11,8 @@ cannot be used for it.
 
    `PyShark`_ reports dissected fields, not octets, so this module has no
    reassembly adapter, :func:`tcp_traceflow` reports an empty header and
-   payload, and :func:`udp_traceflow` an empty payload.
+   payload, :func:`udp_traceflow` an empty payload, and :func:`sctp_traceflow`
+   no user data.
 
 """
 import decimal
@@ -19,19 +20,22 @@ import ipaddress
 from typing import TYPE_CHECKING, cast
 
 from pcapkit.const.reg.linktype import LinkType as Enum_LinkType
+from pcapkit.const.sctp.chunk import Chunk as Enum_Chunk
 from pcapkit.foundation.engines.pyshark import PyShark
 from pcapkit.foundation.traceflow.ip.data import Packet as TF_IP_Packet
+from pcapkit.foundation.traceflow.sctp.data import Packet as TF_SCTP_Packet
 from pcapkit.foundation.traceflow.tcp.data import Packet as TF_TCP_Packet
 from pcapkit.foundation.traceflow.udp.data import Packet as TF_UDP_Packet
+from pcapkit.toolkit.pcap import _sctp_stops
 from pcapkit.utilities.exceptions import MissingKeyError, ProtocolError
 
 if TYPE_CHECKING:
-    from typing import Any
+    from typing import Any, Optional
 
     from pyshark.packet.packet import Packet
 
 __all__ = ['packet2dict', 'packet2timestamp', 'tcp_traceflow', 'udp_traceflow', 'ip_traceflow',
-           'ENCAP_TYPE_TO_LINKTYPE', 'FILTER_NAME_TO_LINKTYPE']
+           'sctp_traceflow', 'ENCAP_TYPE_TO_LINKTYPE', 'FILTER_NAME_TO_LINKTYPE']
 
 #: Message prefix shared by every message below, read off
 #: :attr:`PyShark.__engine_name__
@@ -487,11 +491,12 @@ def packet2timestamp(packet: 'Packet') -> 'float':
 
 
 def _carrier(packet: 'Packet', transport: 'str' = 'tcp') -> 'tuple[Any, Any]':
-    """Fetch the TCP or UDP layer of a PyShark packet and the IP layer that carries it.
+    """Fetch the TCP, UDP or SCTP layer of a PyShark packet and the IP layer that carries it.
 
     Args:
         packet: PyShark packet.
-        transport: ``'tcp'``, the default, or ``'udp'``, the layer to fetch.
+        transport: ``'tcp'``, the default, ``'udp'`` or ``'sctp'``, the layer to
+            fetch.
 
     Returns:
         The ``ip`` or ``ipv6`` layer nearest above the packet's first
@@ -500,13 +505,17 @@ def _carrier(packet: 'Packet', transport: 'str' = 'tcp') -> 'tuple[Any, Any]':
 
     Note:
         The nearest is the innermost IP layer of an IP-in-IP tunnel
-        (:rfc:`2003`, :rfc:`2473`, :rfc:`4213`), whose addresses are the TCP or
-        UDP endpoints'. ``packet.ip`` is the first
+        (:rfc:`2003`, :rfc:`2473`, :rfc:`4213`), whose addresses are the TCP,
+        UDP or SCTP endpoints'. ``packet.ip`` is the first
         ``ip`` layer instead, which is the tunnel's (:issue:`1581`).
 
     .. versionchanged:: 1.10.0
 
        Takes ``transport`` (:issue:`2956`).
+
+    .. versionchanged:: 1.11.0
+
+       Takes ``'sctp'`` as ``transport`` (:issue:`3198`).
 
     """
     ip = None  # type: Any
@@ -717,6 +726,115 @@ def udp_traceflow(packet: 'Packet', *, count: 'int' = -1) -> 'TF_UDP_Packet | No
         dstport=int(udp.dstport),                       # UDP destination port
         timestamp=packet2timestamp(packet),             # timestamp
         payload=b'',                                    # unavailable
+    )
+
+
+def _values(layer: 'Any', name: 'str') -> 'list[str]':
+    """Read every value tshark reports for a field of a PyShark layer.
+
+    Args:
+        layer: PyShark layer.
+        name: The field's name, as :attr:`field_names` lists it.
+
+    Returns:
+        The field's values, in the order tshark reports them, as ``sctp.chunk_type``
+        is reported once per chunk; none if the layer has no such field.
+
+    .. versionadded:: 1.11.0
+
+    """
+    if name not in layer.field_names:
+        return []
+    field = getattr(layer, name)
+    return [str(item.get_default_value()) for item in getattr(field, 'all_fields', ())] or [str(field)]
+
+
+#: tshark's field holding each chunk type's Initiate Tag or T bit
+#: (:file:`epan/dissectors/packet-sctp.c`).
+_SCTP_FIELDS = {
+    Enum_Chunk.Initiation: 'init_initiate_tag',
+    Enum_Chunk.Initiation_Acknowledgement: 'initack_initiate_tag',
+    Enum_Chunk.Abort: 'abort_t_bit',
+    Enum_Chunk.Shutdown_Complete: 'shutdown_complete_t_bit',
+}  # type: dict[int, str]
+
+
+def sctp_traceflow(packet: 'Packet', *, count: 'int' = -1) -> 'TF_SCTP_Packet | None':
+    """Trace packet flow for SCTP associations.
+
+    A packet can be traced if it contains an SCTP layer whose ports and
+    verification tag tshark reports, keyed by the IP layer that carries it -- in
+    an IP-in-IP tunnel, the innermost (see :func:`_carrier`) -- if tshark reports
+    both its addresses (see :func:`_has_addresses`). Its chunks are those whose
+    ``sctp.chunk_type`` tshark reports, up to one whose type stops the processing
+    of the packet (see :func:`pcapkit.toolkit.pcap._sctp_stops`).
+
+    Args:
+        packet: PyShark packet.
+        count: Packet index, as for :func:`tcp_traceflow`.
+
+    Returns:
+        Data for SCTP flow tracing (:term:`trace.sctp.packet`) if the ``packet`` can
+        be traced; otherwise :data:`None`. Its user data is empty, since PyShark
+        reports fields, not octets. Each INIT, INIT ACK, ABORT and SHUTDOWN
+        COMPLETE chunk is matched to its own Initiate Tag or T bit by its place
+        among the chunks of its type, as tshark reports one per chunk.
+
+    Raises:
+        MissingKeyError: If the frame's link type cannot be resolved (see
+            :func:`_linktype`).
+        ProtocolError: If the packet has no ``frame`` layer, a T bit field is
+            not a boolean tshark spelling, or ``frame.time_epoch`` is not decimal
+            text.
+
+    See Also:
+        :class:`pcapkit.foundation.traceflow.sctp.traceflow.SCTP`
+
+    .. versionadded:: 1.11.0
+
+    """
+    ip, sctp = _carrier(packet, 'sctp')
+    if ip is None or sctp is None or not _has_addresses(ip):
+        return None
+    names = sctp.field_names
+    if 'srcport' not in names or 'dstport' not in names or 'verification_tag' not in names:
+        return None
+
+    kinds = []  # type: list[Enum_Chunk]
+    seen = {}  # type: dict[Enum_Chunk, int]
+    init_tag = None  # type: Optional[int]
+    initiated = reflected = False
+    for value in _values(sctp, 'chunk_type'):
+        kind = int(value)
+        if _sctp_stops(kind):
+            break
+        chunk = Enum_Chunk.get(kind)
+        kinds.append(chunk)
+        if chunk not in _SCTP_FIELDS:
+            continue
+        nth = seen[chunk] = seen.get(chunk, -1) + 1
+        reported = _values(sctp, _SCTP_FIELDS[chunk])
+        if chunk in (Enum_Chunk.Initiation, Enum_Chunk.Initiation_Acknowledgement):
+            if not initiated:
+                initiated = True
+                # NOTE: tshark reports no Initiate Tag where the Length ends before it.
+                init_tag = int(reported[nth], 0) if nth < len(reported) else None
+        elif nth < len(reported) and _parse_flag(reported[nth], f'sctp.{_SCTP_FIELDS[chunk]}'):
+            reflected = True
+    return TF_SCTP_Packet(
+        protocol=_linktype(packet),                     # data link type
+        index=count,                                    # frame number
+        frame=packet2dict(packet),                      # extracted packet
+        src=ipaddress.ip_address(ip.src),               # source IP
+        dst=ipaddress.ip_address(ip.dst),               # destination IP
+        srcport=int(sctp.srcport),                      # SCTP source port
+        dstport=int(sctp.dstport),                      # SCTP destination port
+        vtag=int(str(sctp.verification_tag), 0),        # verification tag
+        timestamp=packet2timestamp(packet),             # timestamp
+        chunks=tuple(kinds),                            # chunk types
+        init_tag=init_tag,                              # initiate tag of an INIT or INIT ACK
+        reflected=reflected,                            # T bit of an ABORT or SHUTDOWN COMPLETE
+        user_data=(),                                   # unavailable
     )
 
 

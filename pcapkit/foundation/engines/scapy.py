@@ -315,6 +315,7 @@ class Scapy(EngineBase['ScapyPacket']):
         'tcp': ModuleDescriptor('pcapkit.toolkit.scapy', 'tcp_traceflow'),
         'udp': ModuleDescriptor('pcapkit.toolkit.scapy', 'udp_traceflow'),
         'ip': ModuleDescriptor('pcapkit.toolkit.scapy', 'ip_traceflow'),
+        'sctp': ModuleDescriptor('pcapkit.toolkit.scapy', 'sctp_traceflow'),
     }  # type: dict[str, ModuleDescriptor[Any] | Callable[..., Any]]
 
     ##########################################################################

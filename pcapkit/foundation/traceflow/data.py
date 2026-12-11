@@ -20,25 +20,31 @@ if TYPE_CHECKING:
     from decimal import Decimal
     from typing import Any, Mapping, Optional, SupportsIndex
 
+    from pcapkit.foundation.reassembly.sctp.data import Datagram as SCTP_Datagram
+    from pcapkit.foundation.reassembly.sctp.reassembly import SCTP as SCTP_Reassembly
     from pcapkit.foundation.reassembly.tcp.data import Datagram as TCP_Datagram
     from pcapkit.foundation.reassembly.tcp.reassembly import TCP as TCP_Reassembly
     from pcapkit.foundation.traceflow.ip.data import Index as IP_Index
+    from pcapkit.foundation.traceflow.sctp.data import Index as SCTP_Index
     from pcapkit.foundation.traceflow.tcp.data import Index as TCP_Index
     from pcapkit.foundation.traceflow.udp.data import Index as UDP_Index
     from pcapkit.protocols.misc.pcap.frame.data import FrameInfo as Data_FrameInfo
 
 
 class Deferred:
-    """A postponed reassembly of a traced TCP flow's application layer.
+    """A postponed reassembly of a traced TCP or SCTP flow's application layer.
 
     A traced TCP flow's ``packet`` is the application-layer payload of the
     conversation, as reassembled datagrams -- one per direction and
     acknowledgement number, see :class:`~pcapkit.foundation.traceflow.tcp.traceflow.TCP`.
+    A traced SCTP flow's is the association's reassembled user messages, see
+    :class:`~pcapkit.foundation.traceflow.sctp.traceflow.SCTP`.
     Producing it means reassembling the
     stream, which is neither free nor wanted by most callers of a *tracer* -- so
     the flow keeps the reassembler it was fed and this holds it until somebody
     reads
-    :attr:`Index.packet <pcapkit.foundation.traceflow.tcp.data.Index.packet>`.
+    :attr:`Index.packet <pcapkit.foundation.traceflow.tcp.data.Index.packet>`, or
+    :attr:`Index.packet <pcapkit.foundation.traceflow.sctp.data.Index.packet>`.
 
     Note:
         Deliberately not
@@ -53,24 +59,31 @@ class Deferred:
 
     Args:
         reassembly: The flow's own
-            :class:`~pcapkit.foundation.reassembly.tcp.reassembly.TCP` reassembler, fed the
-            segments of this conversation as they were traced.
+            :class:`~pcapkit.foundation.reassembly.tcp.reassembly.TCP` or
+            :class:`~pcapkit.foundation.reassembly.sctp.reassembly.SCTP` reassembler,
+            fed the segments or chunks of this flow as they were traced.
+
+    .. versionchanged:: 1.11.0
+
+       Holds an SCTP flow's reassembler too (:issue:`3198`).
 
     """
 
     __slots__ = ('reassembly',)
 
-    def __init__(self, reassembly: 'TCP_Reassembly') -> 'None':
+    def __init__(self, reassembly: 'TCP_Reassembly | SCTP_Reassembly') -> 'None':
         self.reassembly = reassembly
 
-    def __call__(self) -> 'tuple[TCP_Datagram, ...]':
+    def __call__(self) -> 'tuple[TCP_Datagram, ...] | tuple[SCTP_Datagram, ...]':
         """Run the postponed reassembly.
 
         Returns:
-            The conversation's reassembled datagrams, one per direction and
-            acknowledgement number. Each carries its *own* postponed analysis in
-            :attr:`Datagram.packet <pcapkit.foundation.reassembly.tcp.data.Datagram.packet>`,
-            so parsing the payload as an application-layer protocol is still not
+            The flow's reassembled datagrams: a TCP conversation's, one per
+            direction and acknowledgement number, or an SCTP association's user
+            messages. Each carries its *own* postponed analysis in its
+            ``packet``, as :attr:`Datagram.packet
+            <pcapkit.foundation.reassembly.tcp.data.Datagram.packet>` does, so
+            parsing the payload as an application-layer protocol is still not
             paid for until that is read in turn.
 
         """
@@ -211,6 +224,10 @@ class TraceFlowData(Info):
 
        Takes ``udp`` and ``ip`` fields (:issue:`2956`).
 
+    .. versionchanged:: 1.11.0
+
+       Takes an ``sctp`` field (:issue:`3198`).
+
     """
 
     #: TCP traced flows.
@@ -223,10 +240,15 @@ class TraceFlowData(Info):
     #:
     #: .. versionadded:: 1.10.0
     ip: 'tuple[IP_Index, ...]'
+    #: SCTP traced associations.
+    #:
+    #: .. versionadded:: 1.11.0
+    sctp: 'tuple[SCTP_Index, ...]'
 
     def __init__(self, tcp: 'Optional[tuple[TCP_Index, ...]]' = None,  # pylint: disable=super-init-not-called
                  udp: 'Optional[tuple[UDP_Index, ...]]' = None,
                  ip: 'Optional[tuple[IP_Index, ...]]' = None,
+                 sctp: 'Optional[tuple[SCTP_Index, ...]]' = None,
                  **kwargs: 'Optional[tuple[Any, ...]]') -> 'None':
-        self.__update__(tcp=tcp, udp=udp, ip=ip, **kwargs)
+        self.__update__(tcp=tcp, udp=udp, ip=ip, sctp=sctp, **kwargs)
         self.__post_init__()

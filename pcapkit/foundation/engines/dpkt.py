@@ -461,6 +461,7 @@ class DPKT(EngineBase['DPKTPacket']):
         'tcp': ModuleDescriptor('pcapkit.toolkit.dpkt', 'tcp_traceflow'),
         'udp': ModuleDescriptor('pcapkit.toolkit.dpkt', 'udp_traceflow'),
         'ip': ModuleDescriptor('pcapkit.toolkit.dpkt', 'ip_traceflow'),
+        'sctp': ModuleDescriptor('pcapkit.toolkit.dpkt', 'sctp_traceflow'),
     }  # type: dict[str, ModuleDescriptor[Any] | Callable[..., Any]]
 
     ##########################################################################

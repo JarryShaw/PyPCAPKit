@@ -408,6 +408,7 @@ class Extractor(Generic[_P]):
         'tcp': ModuleDescriptor('pcapkit.foundation.traceflow.tcp.traceflow', 'TCP'),
         'udp': ModuleDescriptor('pcapkit.foundation.traceflow.udp.traceflow', 'UDP'),
         'ip': ModuleDescriptor('pcapkit.foundation.traceflow.ip.traceflow', 'IP'),
+        'sctp': ModuleDescriptor('pcapkit.foundation.traceflow.sctp.traceflow', 'SCTP'),
     }  # type: dict[str, ModuleDescriptor[TraceFlowBase] | Type[TraceFlowBase]]
 
     # Read-only copies of the registries as shipped. A public registrar
@@ -517,6 +518,7 @@ class Extractor(Generic[_P]):
         * ``tcp`` -- tuple of TCP flows (:term:`trace.tcp.index`)
         * ``udp`` -- tuple of UDP flows (:term:`trace.udp.index`)
         * ``ip`` -- tuple of IP conversations (:term:`trace.ip.index`)
+        * ``sctp`` -- tuple of SCTP associations (:term:`trace.sctp.index`)
 
         Each is :data:`None` when its flow tracing is disabled, and every other
         enabled flow tracer adds the tuple of its flows, under the name it is
@@ -1185,7 +1187,7 @@ class Extractor(Generic[_P]):
                 the channel is honoured by the :term:`default engine`, whose PCAP
                 and PCAP-NG readers parse with :mod:`pcapkit`'s own protocol
                 implementations, in its frames and in the payloads IP and TCP
-                reassembly, and TCP and UDP flow tracing's ``analyze``, rebuild from them;
+                reassembly, and TCP, UDP and SCTP flow tracing's ``analyze``, rebuild from them;
                 the third party engines ignore it.
             reassembly: reassembly settings, or the names of the reassemblers to
                 enable with their defaults, each as registered in

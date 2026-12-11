@@ -542,8 +542,8 @@ The engines and the file formats they read:
    `PyPCAPFile`_ leaves IPv6 out of UDP and IP flow tracing, and IPv4 behind a
    VLAN tag out of IPv4 reassembly and IP flow tracing, `DPKT`_ also leaves
    IPv4 in IPv6, and IPv6 in IPv4, out of IP reassembly, `DPKT`_ and `Scapy`_
-   leave some SCTP chunks out of SCTP reassembly, and the `Scapy`_ engine reads
-   IPv6 only as far as `Scapy`_ dissects it. See :ref:`engine-gaps` for the full
+   leave some SCTP chunks out of SCTP reassembly and flow tracing, and the
+   `Scapy`_ engine reads IPv6 only as far as `Scapy`_ dissects it. See :ref:`engine-gaps` for the full
    table, which names each case.
 
 .. note::
@@ -778,23 +778,23 @@ classes derive from
 
 The reassembly and flow tracing classes, per protocol:
 
-+------------------------------------------------------------+-------------------------------------------------------------+---------------------------------------------------------+
-| Protocol                                                   | Reassembly Class                                            | Flow Tracing Class                                      |
-+============================================================+=============================================================+=========================================================+
-| :class:`~pcapkit.protocols.internet.ipv4.protocol.IPv4`    | :class:`pcapkit.foundation.reassembly.ipv4.reassembly.IPv4` | :class:`pcapkit.foundation.traceflow.ip.traceflow.IP`   |
-+------------------------------------------------------------+-------------------------------------------------------------+---------------------------------------------------------+
-| :class:`~pcapkit.protocols.internet.ipv6.protocol.IPv6`    | :class:`pcapkit.foundation.reassembly.ipv6.reassembly.IPv6` | :class:`pcapkit.foundation.traceflow.ip.traceflow.IP`   |
-+------------------------------------------------------------+-------------------------------------------------------------+---------------------------------------------------------+
-| :class:`~pcapkit.protocols.transport.tcp.protocol.TCP`     | :class:`pcapkit.foundation.reassembly.tcp.reassembly.TCP`   | :class:`pcapkit.foundation.traceflow.tcp.traceflow.TCP` |
-+------------------------------------------------------------+-------------------------------------------------------------+---------------------------------------------------------+
-| :class:`~pcapkit.protocols.transport.udp.protocol.UDP`     |                                                             | :class:`pcapkit.foundation.traceflow.udp.traceflow.UDP` |
-+------------------------------------------------------------+-------------------------------------------------------------+---------------------------------------------------------+
-| :class:`~pcapkit.protocols.application.dtls.protocol.DTLS` | :class:`pcapkit.foundation.reassembly.dtls.reassembly.DTLS` |                                                         |
-+------------------------------------------------------------+-------------------------------------------------------------+---------------------------------------------------------+
-| :class:`~pcapkit.protocols.transport.sctp.protocol.SCTP`   | :class:`pcapkit.foundation.reassembly.sctp.reassembly.SCTP` |                                                         |
-+------------------------------------------------------------+-------------------------------------------------------------+---------------------------------------------------------+
-| :class:`~pcapkit.protocols.application.tls.protocol.TLS`   | :class:`pcapkit.foundation.reassembly.tls.reassembly.TLS`   |                                                         |
-+------------------------------------------------------------+-------------------------------------------------------------+---------------------------------------------------------+
++------------------------------------------------------------+-------------------------------------------------------------+-----------------------------------------------------------+
+| Protocol                                                   | Reassembly Class                                            | Flow Tracing Class                                        |
++============================================================+=============================================================+===========================================================+
+| :class:`~pcapkit.protocols.internet.ipv4.protocol.IPv4`    | :class:`pcapkit.foundation.reassembly.ipv4.reassembly.IPv4` | :class:`pcapkit.foundation.traceflow.ip.traceflow.IP`     |
++------------------------------------------------------------+-------------------------------------------------------------+-----------------------------------------------------------+
+| :class:`~pcapkit.protocols.internet.ipv6.protocol.IPv6`    | :class:`pcapkit.foundation.reassembly.ipv6.reassembly.IPv6` | :class:`pcapkit.foundation.traceflow.ip.traceflow.IP`     |
++------------------------------------------------------------+-------------------------------------------------------------+-----------------------------------------------------------+
+| :class:`~pcapkit.protocols.transport.tcp.protocol.TCP`     | :class:`pcapkit.foundation.reassembly.tcp.reassembly.TCP`   | :class:`pcapkit.foundation.traceflow.tcp.traceflow.TCP`   |
++------------------------------------------------------------+-------------------------------------------------------------+-----------------------------------------------------------+
+| :class:`~pcapkit.protocols.transport.udp.protocol.UDP`     |                                                             | :class:`pcapkit.foundation.traceflow.udp.traceflow.UDP`   |
++------------------------------------------------------------+-------------------------------------------------------------+-----------------------------------------------------------+
+| :class:`~pcapkit.protocols.application.dtls.protocol.DTLS` | :class:`pcapkit.foundation.reassembly.dtls.reassembly.DTLS` |                                                           |
++------------------------------------------------------------+-------------------------------------------------------------+-----------------------------------------------------------+
+| :class:`~pcapkit.protocols.transport.sctp.protocol.SCTP`   | :class:`pcapkit.foundation.reassembly.sctp.reassembly.SCTP` | :class:`pcapkit.foundation.traceflow.sctp.traceflow.SCTP` |
++------------------------------------------------------------+-------------------------------------------------------------+-----------------------------------------------------------+
+| :class:`~pcapkit.protocols.application.tls.protocol.TLS`   | :class:`pcapkit.foundation.reassembly.tls.reassembly.TLS`   |                                                           |
++------------------------------------------------------------+-------------------------------------------------------------+-----------------------------------------------------------+
 
 .. seealso::
 

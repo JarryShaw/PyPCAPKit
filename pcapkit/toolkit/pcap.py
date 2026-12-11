@@ -12,7 +12,8 @@ cannot be used for it. The TCP adapters here and in
 :func:`~pcapkit.toolkit.pcap.tcp_segment`, the UDP flow tracing ones the
 datagram with :func:`~pcapkit.toolkit.pcap._carrier`, the DTLS ones the record with
 :func:`~pcapkit.toolkit.pcap._dtls_fragments`, and the SCTP ones the packet with
-:func:`~pcapkit.toolkit.pcap._sctp_fragments`. The TLS adapters of every engine
+:func:`~pcapkit.toolkit.pcap._sctp_fragments`, and the SCTP flow tracing ones the
+association's packet with :func:`~pcapkit.toolkit.pcap._sctp_flow`. The TLS adapters of every engine
 keep the TCP ones' records of a TLS stream with
 :func:`~pcapkit.toolkit.pcap._tls_segment`, and the SCTP adapters of every engine
 stop reading a packet's chunks where :func:`~pcapkit.toolkit.pcap._sctp_stops` says.
@@ -31,6 +32,7 @@ from pcapkit.foundation.reassembly.ip.data import Packet as IP_Packet
 from pcapkit.foundation.reassembly.sctp.data import Packet as SCTP_Packet
 from pcapkit.foundation.reassembly.tcp.data import Packet as TCP_Packet
 from pcapkit.foundation.traceflow.ip.data import Packet as TF_IP_Packet
+from pcapkit.foundation.traceflow.sctp.data import Packet as TF_SCTP_Packet
 from pcapkit.foundation.traceflow.tcp.data import Packet as TF_TCP_Packet
 from pcapkit.foundation.traceflow.udp.data import Packet as TF_UDP_Packet
 from pcapkit.protocols.application.dtls.data import DTLS as Data_DTLS
@@ -43,8 +45,13 @@ from pcapkit.protocols.internet.ipv6.protocol import IPv6
 from pcapkit.protocols.misc.no_payload.protocol import NoPayload
 from pcapkit.protocols.misc.raw.protocol import Raw
 from pcapkit.protocols.protocol import ProtocolBase
+from pcapkit.protocols.transport.sctp.data import AbortChunk as Data_AbortChunk
 from pcapkit.protocols.transport.sctp.data import DATAChunk as Data_DATAChunk
 from pcapkit.protocols.transport.sctp.data import IDATAChunk as Data_IDATAChunk
+from pcapkit.protocols.transport.sctp.data import INITACKChunk as Data_INITACKChunk
+from pcapkit.protocols.transport.sctp.data import INITChunk as Data_INITChunk
+from pcapkit.protocols.transport.sctp.data import \
+    ShutdownCompleteChunk as Data_ShutdownCompleteChunk
 from pcapkit.protocols.transport.sctp.protocol import SCTP
 from pcapkit.protocols.transport.tcp.protocol import TCP
 from pcapkit.protocols.transport.udp.protocol import UDP
@@ -52,7 +59,7 @@ from pcapkit.utilities import config
 
 if TYPE_CHECKING:
     from ipaddress import IPv4Address, IPv6Address
-    from typing import Optional
+    from typing import Any, Optional
 
     from pcapkit.const.reg.linktype import LinkType
     from pcapkit.protocols.internet.ipv4.data import IPv4 as Data_IPv4
@@ -62,7 +69,7 @@ if TYPE_CHECKING:
 
 __all__ = ['ipv4_reassembly', 'ipv6_reassembly', 'tcp_reassembly', 'dtls_reassembly',
            'sctp_reassembly', 'tls_reassembly', 'tcp_traceflow', 'udp_traceflow', 'ip_traceflow',
-           'tcp_segment', 'TCPSegment']
+           'sctp_traceflow', 'tcp_segment', 'TCPSegment']
 
 
 class TCPSegment(NamedTuple):
@@ -94,14 +101,15 @@ class TCPSegment(NamedTuple):
     payload: 'bytes'
 
 
-def _carrier(frame: 'ProtocolBase', transport: 'type[TCP | UDP]' = TCP) -> 'tuple[Optional[IPv4 | IPv6], Optional[TCP | UDP]]':  # pylint: disable=line-too-long
-    """Fetch the TCP or UDP layer of a frame and the IP layer that carries it.
+def _carrier(frame: 'ProtocolBase', transport: 'type[TCP | UDP | SCTP]' = TCP) -> 'tuple[Optional[IPv4 | IPv6], Optional[TCP | UDP | SCTP]]':  # pylint: disable=line-too-long
+    """Fetch the TCP, UDP or SCTP layer of a frame and the IP layer that carries it.
 
     Args:
         frame: PCAP frame or PCAP-NG block.
         transport: :class:`~pcapkit.protocols.transport.tcp.protocol.TCP`, the
-            default, or :class:`~pcapkit.protocols.transport.udp.protocol.UDP`,
-            the layer to fetch.
+            default, :class:`~pcapkit.protocols.transport.udp.protocol.UDP`, or
+            :class:`~pcapkit.protocols.transport.sctp.protocol.SCTP`, the layer to
+            fetch.
 
     Returns:
         The IPv4 or IPv6 layer nearest above the frame's ``transport`` layer, and
@@ -110,8 +118,8 @@ def _carrier(frame: 'ProtocolBase', transport: 'type[TCP | UDP]' = TCP) -> 'tupl
 
     Note:
         The nearest IP layer is the innermost one of an IP-in-IP tunnel
-        (:rfc:`2003`, :rfc:`2473`, :rfc:`4213`), whose addresses are the TCP or
-        UDP endpoints', as in Wireshark's conversations; the outermost, which
+        (:rfc:`2003`, :rfc:`2473`, :rfc:`4213`), whose addresses are the TCP,
+        UDP or SCTP endpoints', as in Wireshark's conversations; the outermost, which
         ``frame['IP']`` finds, is the tunnel's (:issue:`1581`). It is found by
         walking down from the outermost, so the headers between them do not
         intervene: IPv6 dissects its own extension headers, and an AH or other
@@ -120,6 +128,11 @@ def _carrier(frame: 'ProtocolBase', transport: 'type[TCP | UDP]' = TCP) -> 'tupl
     .. versionchanged:: 1.10.0
 
        Takes ``transport`` (:issue:`2956`).
+
+    .. versionchanged:: 1.11.0
+
+       Takes :class:`~pcapkit.protocols.transport.sctp.protocol.SCTP` as
+       ``transport`` (:issue:`3198`).
 
     """
     if 'IP' not in frame:
@@ -131,7 +144,7 @@ def _carrier(frame: 'ProtocolBase', transport: 'type[TCP | UDP]' = TCP) -> 'tupl
             ip = cast('IPv4 | IPv6', layer)
         layer = layer.payload
     name = transport.__name__
-    return ip, (cast('TCP | UDP', frame[name]) if name in frame else None)
+    return ip, (cast('TCP | UDP | SCTP', frame[name]) if name in frame else None)
 
 
 def tcp_segment(frame: 'ProtocolBase') -> 'Optional[TCPSegment]':
@@ -584,8 +597,8 @@ def _sctp_stops(kind: 'int') -> 'bool':
     return Enum_Chunk.get(kind).name.startswith(('Unassigned', 'Reserved'))
 
 
-def _sctp_fragments(frame: 'ProtocolBase', *, num: 'int',
-                    timestamp: 'float') -> 'Optional[tuple[SCTP_Packet, ...]]':
+def _sctp_fragments(frame: 'ProtocolBase', *, num: 'int', timestamp: 'float',
+                    whole: 'bool' = False) -> 'Optional[tuple[SCTP_Packet, ...]]':
     """Make data for SCTP user-message reassembly from a frame's SCTP packet.
 
     The SCTP adapters of this module and of :mod:`pcapkit.toolkit.pcapng` read
@@ -595,11 +608,13 @@ def _sctp_fragments(frame: 'ProtocolBase', *, num: 'int',
         frame: PCAP frame or PCAP-NG block.
         num: Original packet range number.
         timestamp: Capture timestamp, in seconds since the Unix epoch.
+        whole: Whether a chunk carrying a whole message makes a record too, as
+            SCTP flow tracing feeds its reassembler (see :func:`_sctp_flow`).
 
     Returns:
         One record per DATA or I-DATA chunk of the frame's first
         :class:`~pcapkit.protocols.transport.sctp.protocol.SCTP` layer that is a
-        fragment, its ``B`` and ``E`` bits not both set
+        fragment, its ``B`` and ``E`` bits not both set unless ``whole``
         (:rfc:`9260#section-3.3.1`, :rfc:`8260#section-2.1`), in the order the
         packet bundles them, up to a chunk whose type stops the processing of
         the packet (see :func:`_sctp_stops`); :data:`None` if it holds none.
@@ -610,6 +625,10 @@ def _sctp_fragments(frame: 'ProtocolBase', *, num: 'int',
         (:issue:`3258`).
 
     .. versionadded:: 1.9.0
+
+    .. versionchanged:: 1.11.0
+
+       Takes ``whole`` (:issue:`3198`).
 
     """
     ip = None  # type: Optional[ProtocolBase]
@@ -632,7 +651,8 @@ def _sctp_fragments(frame: 'ProtocolBase', *, num: 'int',
     for (_, chunk) in sctp_info.chunks.items(multi=True):
         if _sctp_stops(chunk.type):
             break
-        if not isinstance(chunk, (Data_DATAChunk, Data_IDATAChunk)) or (chunk.flags.B and chunk.flags.E):
+        if not isinstance(chunk, (Data_DATAChunk, Data_IDATAChunk)) or (chunk.flags.B and chunk.flags.E
+                                                                        and not whole):
             continue
         # NOTE: Its user data sized by its Length, such a chunk disagrees with it only inside its fixed fields.
         if replay_declared(chunk) is not None:
@@ -849,3 +869,91 @@ def ip_traceflow(frame: 'Frame', *, data_link: 'LinkType') -> 'TF_IP_Packet | No
         dst=ip_info.dst,                         # destination IP
         timestamp=float(frame.info.time_epoch),  # frame timestamp
     )
+
+
+def _sctp_flow(frame: 'ProtocolBase', *, protocol: 'LinkType', record: 'Any', num: 'int',
+               timestamp: 'float') -> 'Optional[TF_SCTP_Packet]':
+    """Make data for SCTP flow tracing from a frame's SCTP packet.
+
+    The SCTP flow tracing adapters of this module and of
+    :mod:`pcapkit.toolkit.pcapng` read the packet with this.
+
+    Args:
+        frame: PCAP frame or PCAP-NG block.
+        protocol: Data link type of the frame.
+        record: Extracted frame info.
+        num: Frame number.
+        timestamp: Capture timestamp, in seconds since the Unix epoch.
+
+    Returns:
+        Data for SCTP flow tracing (:term:`trace.sctp.packet`) from the frame's
+        first :class:`~pcapkit.protocols.transport.sctp.protocol.SCTP` layer and
+        the IP layer nearest above it (see :func:`_carrier`); :data:`None` if it
+        has none. Its chunks are read up to one whose type stops the processing
+        of the packet (see :func:`_sctp_stops`), and an INIT or INIT ACK chunk
+        whose Length ends inside its fixed fields gives no Initiate Tag.
+
+    .. versionadded:: 1.11.0
+
+    """
+    ip, sctp = _carrier(frame, SCTP)
+    if ip is None or sctp is None:
+        return None
+    ip_info = ip.info
+    sctp_info = cast('SCTP', sctp).info
+
+    chunks = []  # type: list[Enum_Chunk]
+    init_tag = None  # type: Optional[int]
+    initiated = reflected = False
+    for (_, chunk) in sctp_info.chunks.items(multi=True):
+        if _sctp_stops(chunk.type):
+            break
+        chunks.append(chunk.type)
+        if isinstance(chunk, (Data_INITChunk, Data_INITACKChunk)) and not initiated:
+            initiated = True
+            if replay_declared(chunk) is None:
+                init_tag = chunk.init_tag
+        elif isinstance(chunk, (Data_AbortChunk, Data_ShutdownCompleteChunk)) and chunk.flags.T:
+            reflected = True
+    return TF_SCTP_Packet(
+        protocol=protocol,                      # data link type
+        index=num,                              # frame number
+        frame=record,                           # extracted frame info
+        src=ip_info.src,                        # source IP
+        dst=ip_info.dst,                        # destination IP
+        srcport=sctp_info.srcport.port,         # SCTP source port
+        dstport=sctp_info.dstport.port,         # SCTP destination port
+        vtag=sctp_info.vtag,                    # verification tag
+        timestamp=timestamp,                    # frame timestamp
+        chunks=tuple(chunks),                   # chunk types
+        init_tag=init_tag,                      # initiate tag of an INIT or INIT ACK
+        reflected=reflected,                    # T bit of an ABORT or SHUTDOWN COMPLETE
+        user_data=_sctp_fragments(frame, num=num, timestamp=timestamp, whole=True) or (),
+                                                # DATA and I-DATA chunks
+    )
+
+
+def sctp_traceflow(frame: 'Frame', *, data_link: 'LinkType') -> 'TF_SCTP_Packet | None':
+    """Trace packet flow for SCTP associations.
+
+    A frame can be traced if it contains an SCTP layer
+    (:class:`~pcapkit.protocols.transport.sctp.protocol.SCTP`) with an IP layer
+    above it, as for :func:`udp_traceflow`. Only the frame's first SCTP layer is
+    read (see :func:`_sctp_flow`).
+
+    Args:
+        frame: PCAP frame.
+        data_link: Data link layer protocol (from global header).
+
+    Returns:
+        Data for SCTP flow tracing (:term:`trace.sctp.packet`) if the ``frame`` can
+        be traced; otherwise :data:`None`.
+
+    See Also:
+        :class:`pcapkit.foundation.traceflow.sctp.traceflow.SCTP`
+
+    .. versionadded:: 1.11.0
+
+    """
+    return _sctp_flow(frame, protocol=data_link, record=frame.info, num=frame.info.number,
+                      timestamp=float(frame.info.time_epoch))

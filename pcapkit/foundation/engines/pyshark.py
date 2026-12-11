@@ -130,6 +130,7 @@ class PyShark(EngineBase['PySharkPacket']):
         'tcp': ModuleDescriptor('pcapkit.toolkit.pyshark', 'tcp_traceflow'),
         'udp': ModuleDescriptor('pcapkit.toolkit.pyshark', 'udp_traceflow'),
         'ip': ModuleDescriptor('pcapkit.toolkit.pyshark', 'ip_traceflow'),
+        'sctp': ModuleDescriptor('pcapkit.toolkit.pyshark', 'sctp_traceflow'),
     }  # type: dict[str, ModuleDescriptor[Any] | Callable[..., Any]]
 
     #: First Python version `PyShark`_ does not work on, as a ``(major, minor)``
