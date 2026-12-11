@@ -85,6 +85,7 @@ class PCAP(EngineBase[Frame]):
         'tcp': ModuleDescriptor('pcapkit.toolkit.pcap', 'tcp_traceflow'),
         'udp': ModuleDescriptor('pcapkit.toolkit.pcap', 'udp_traceflow'),
         'ip': ModuleDescriptor('pcapkit.toolkit.pcap', 'ip_traceflow'),
+        'sctp': ModuleDescriptor('pcapkit.toolkit.pcap', 'sctp_traceflow'),
     }  # type: dict[str, ModuleDescriptor[Any] | Callable[..., Any]]
 
     ##########################################################################

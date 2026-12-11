@@ -101,7 +101,8 @@ nothing:
        :class:`~pcapkit.utilities.warnings.AttributeWarning`
    * -
      - :class:`~pcapkit.foundation.engines.pypcapfile.PyPCAPFile`
-     - no IPv6 or SCTP decoder, hence no IPv6 or SCTP reassembly
+     - no IPv6 or SCTP decoder, hence no IPv6 or SCTP reassembly and no SCTP
+       flow tracing
      - each disabled with an
        :class:`~pcapkit.utilities.warnings.AttributeWarning`, and
        :func:`~pcapkit.toolkit.pypcapfile.ipv6_reassembly` raises
@@ -131,7 +132,7 @@ nothing:
        tracing, and IPv4 carried in IPv6, or IPv6 in IPv4, out of IP reassembly,
        and, behind some stacks of VLAN tags whose layers `DPKT`_'s own lengths
        misplace (:issue:`1646`), the SCTP chunks after a non-DATA chunk whose
-       Length is no multiple of four out of SCTP reassembly
+       Length is no multiple of four out of SCTP reassembly and flow tracing
      - nothing
    * -
      -
@@ -224,7 +225,7 @@ for each value, unset first:
    * - Misc
      - :ref:`PCAP-NG <mimic-mode-pcapng>`
    * - Toolkit
-     - :ref:`PCAP tools (SCTP reassembly) <mimic-mode-toolkit-pcap>`
+     - :ref:`PCAP tools (SCTP reassembly and flow tracing) <mimic-mode-toolkit-pcap>`
 
 Whatever the value, IPv4 reassembly reports no whole datagram (:issue:`2961`), and
 TCP flow tracing opens a new flow on a SYN that reuses a flow's endpoints, as

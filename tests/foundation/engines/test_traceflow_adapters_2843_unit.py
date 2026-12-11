@@ -48,6 +48,9 @@ UNSUPPORTED = {
     ('PCAP_CT', 'tcp'): 'pcap-ct dissects nothing, so there is no TCP layer to read',
     ('PCAP_CT', 'udp'): 'pcap-ct dissects nothing, so there is no UDP layer to read',
     ('PCAP_CT', 'ip'): 'pcap-ct dissects nothing, so there is no IP layer to read',
+    ('PyPCAP', 'sctp'): 'PyPCAP dissects nothing, so there is no SCTP layer to read',
+    ('PCAP_CT', 'sctp'): 'pcap-ct dissects nothing, so there is no SCTP layer to read',
+    ('PyPCAPFile', 'sctp'): 'pypcapfile decodes no SCTP, so there is no SCTP layer to read',
 }
 
 #: How each engine calls a flow tracing adapter: the positional arguments it passes,
@@ -162,8 +165,12 @@ class AdapterMapTests(TraceflowAdapterTestCase):
     """Each engine maps every registered flow tracer to its toolkit adapter, or records why not."""
 
     def test_every_engine_has_a_calling_convention(self) -> None:
+        from pcapkit.foundation.extraction import Extractor
+
         names = {engine.__name__ for engine in engines()}
-        self.assertEqual(set(CONVENTIONS), names - {engine for (engine, _) in UNSUPPORTED})
+        # an engine with an adapter for any tracer calls it by its convention
+        none = {name for name in names if all((name, tracer) in UNSUPPORTED for tracer in Extractor.__traceflow__)}
+        self.assertEqual(set(CONVENTIONS), names - none)
 
     def test_every_engine_maps_every_registered_tracer(self) -> None:
         from pcapkit.corekit.module import ModuleDescriptor

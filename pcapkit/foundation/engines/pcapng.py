@@ -161,6 +161,7 @@ class PCAPNG(EngineBase[P_PCAPNG]):
         'tcp': ModuleDescriptor('pcapkit.toolkit.pcapng', 'tcp_traceflow'),
         'udp': ModuleDescriptor('pcapkit.toolkit.pcapng', 'udp_traceflow'),
         'ip': ModuleDescriptor('pcapkit.toolkit.pcapng', 'ip_traceflow'),
+        'sctp': ModuleDescriptor('pcapkit.toolkit.pcapng', 'sctp_traceflow'),
     }  # type: dict[str, ModuleDescriptor[Any] | Callable[..., Any]]
 
     ##########################################################################

@@ -17,8 +17,9 @@ adapters here and in
 :func:`~pcapkit.toolkit.pcap.tcp_segment`, the IPv4 reassembly ones the datagram with
 :func:`~pcapkit.toolkit.pcap._ipv4_datagram`, the UDP flow tracing ones the datagram
 with :func:`~pcapkit.toolkit.pcap._carrier`, the DTLS ones the record with
-:func:`~pcapkit.toolkit.pcap._dtls_fragments`, and the SCTP ones the packet with
-:func:`~pcapkit.toolkit.pcap._sctp_fragments`. The TLS adapters of every engine keep
+:func:`~pcapkit.toolkit.pcap._dtls_fragments`, the SCTP reassembly ones the packet
+with :func:`~pcapkit.toolkit.pcap._sctp_fragments`, and the SCTP flow tracing ones with
+:func:`~pcapkit.toolkit.pcap._sctp_flow`. The TLS adapters of every engine keep
 the TCP ones' records of a TLS stream with :func:`~pcapkit.toolkit.pcap._tls_segment`,
 and the SCTP adapters of every engine stop reading a packet's chunks where
 :func:`~pcapkit.toolkit.pcap._sctp_stops` says.
@@ -41,6 +42,8 @@ and the SCTP adapters of every engine stop reading a packet's chunks where
 
 .. autofunction:: pcapkit.toolkit.pcap.ip_traceflow
 
+.. autofunction:: pcapkit.toolkit.pcap.sctp_traceflow
+
 Auxiliary Functions
 -------------------
 
@@ -59,6 +62,8 @@ Auxiliary Functions
 .. autodata:: pcapkit.toolkit.pcap._SCAPY_SCTP_CHUNKS
 
 .. autofunction:: pcapkit.toolkit.pcap._sctp_fragments
+
+.. autofunction:: pcapkit.toolkit.pcap._sctp_flow
 
 .. autofunction:: pcapkit.toolkit.pcap._tls_segment
 
@@ -82,7 +87,7 @@ by the rules on :ref:`Engine Support <mimic-mode>`.
    * - Site
      - Value
      - Behaviour
-   * - SCTP reassembly, :func:`~pcapkit.toolkit.pcap._sctp_stops`
+   * - SCTP reassembly and flow tracing, :func:`~pcapkit.toolkit.pcap._sctp_stops`
      - unset
      - an unrecognized chunk type whose highest-order two bits are ``00`` or
        ``01`` stops the reading of the packet's chunks
@@ -127,6 +132,8 @@ PCAP-NG Tools
 .. autofunction:: pcapkit.toolkit.pcapng.udp_traceflow
 
 .. autofunction:: pcapkit.toolkit.pcapng.ip_traceflow
+
+.. autofunction:: pcapkit.toolkit.pcapng.sctp_traceflow
 
 Auxiliary Functions
 -------------------

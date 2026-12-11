@@ -38,6 +38,8 @@ Scapy Tools
 
 .. autofunction:: pcapkit.toolkit.scapy.ip_traceflow
 
+.. autofunction:: pcapkit.toolkit.scapy.sctp_traceflow
+
 Auxiliary Functions
 -------------------
 
@@ -69,6 +71,8 @@ Auxiliary Functions
 
 .. autofunction:: pcapkit.toolkit.scapy._sctp_chunks
 
+.. autofunction:: pcapkit.toolkit.scapy._sctp_fragment
+
 .. autofunction:: pcapkit.toolkit.scapy._linktype
 
 DPKT Tools
@@ -93,6 +97,8 @@ DPKT Tools
 .. autofunction:: pcapkit.toolkit.dpkt.udp_traceflow
 
 .. autofunction:: pcapkit.toolkit.dpkt.ip_traceflow
+
+.. autofunction:: pcapkit.toolkit.dpkt.sctp_traceflow
 
 Auxiliary Functions
 -------------------
@@ -154,6 +160,8 @@ PyShark Tools
 
 .. autofunction:: pcapkit.toolkit.pyshark.ip_traceflow
 
+.. autofunction:: pcapkit.toolkit.pyshark.sctp_traceflow
+
 .. autodata:: pcapkit.toolkit.pyshark.ENCAP_TYPE_TO_LINKTYPE
    :no-value:
 
@@ -172,6 +180,10 @@ Auxiliary Functions
 .. autofunction:: pcapkit.toolkit.pyshark._has_fixed_header
 
 .. autofunction:: pcapkit.toolkit.pyshark._has_addresses
+
+.. autofunction:: pcapkit.toolkit.pyshark._values
+
+.. autodata:: pcapkit.toolkit.pyshark._SCTP_FIELDS
 
 .. autofunction:: pcapkit.toolkit.pyshark._linktype
 
