@@ -36,7 +36,7 @@ All notable changes to PyPCAPKit are recorded here.
 Releases are listed newest first. :file:`CHANGELOG.md` at the repository root
 carries only the version being released.
 
-* **1.10.1** (unreleased) -- A bug-fix release: an option, parameter, chunk or block
+* **1.10.1** (2026-12-12) -- A bug-fix release: an option, parameter, chunk or block
   rebuilt from its parsed data model keeps the fields its builder names differently,
   PyShark labels Wireshark 5.0's ETW frames ``ETW2``, and a crawler run as a script
   writes and exits as ``pcapkit-vendor`` does.

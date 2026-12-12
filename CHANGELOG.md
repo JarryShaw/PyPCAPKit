@@ -1,4 +1,4 @@
-## 1.10.1 -- unreleased
+## 1.10.1 -- 2026-12-12
 
 A bug-fix release: an option, parameter, chunk or block rebuilt from its parsed data model, or from that model's `to_dict()`, keeps the fields its builder names differently; the PyShark engine labels Wireshark 5.0's ETW frames with the link type 5.0 reads them from, and its new Z-Wave TAP, DECT NR TAP and GSMTAP Um frames rather than raising; and a crawler run as a script writes and exits as `pcapkit-vendor` does. None is a breaking change.
 

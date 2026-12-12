@@ -1,4 +1,4 @@
-1.10.1 -- unreleased
+1.10.1 -- 2026-12-12
 ====================
 
 A bug-fix release: an option, parameter, chunk or block rebuilt from its parsed data
