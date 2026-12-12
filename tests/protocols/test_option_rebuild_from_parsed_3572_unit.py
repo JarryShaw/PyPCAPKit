@@ -89,6 +89,7 @@ def _from_pcapng_block(options: 'Any', family: 'Any', info: 'Any') -> 'Any':
 TO_DICT_FORMS = {
     'dccp-option': _from_pairs,
     'dhcp-option': _from_records,
+    'dhcpv6-option': _from_records,
     'dns-option': _from_records,
     'dns-rdata': _from_records,
     'hip-parameter': _from_pairs,
@@ -216,6 +217,9 @@ EXPECTED_FAILURES = {
         3602, 'MISMATCH', '', "IPv6_Opts._make_opt_lio reads 'id', not 'line_id'"),
     'tcp-mptcp/MP_FASTCLOSE': Gap(3602, 'MISMATCH', '', "TCP._make_mptcp_fastclose reads 'key', not 'rkey'"),
     # A builder takes the value in another shape than ``to_dict()`` holds it.
+    'dhcpv6-option/OPTION_DHCPV4_MSG': Gap(
+        3622, 'RAISE', 'DHCPv6: [Option 87] invalid message',
+        "DHCPv6._make_opt_dhcpv4_msg refuses the dict a to_dict() holds as 'message', as DHCP.from_data does"),
     'hip-parameter/HOST_ID': Gap(3602, 'RAISE', "argument for 's' must be a bytes object",
                                  "HIP._make_param_host_id packs a to_dict()'s 'hi' mapping as bytes"),
     'ipv4-option/LSR': Gap(3602, 'RAISE', 'IPv4: invalid IHL: 16',
