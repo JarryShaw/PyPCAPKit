@@ -12,8 +12,6 @@ neither changes an option's format.
 
 """
 
-import sys
-
 from pcapkit.vendor.dhcpv6.message_type import MessageType
 
 __all__ = ['Option']
@@ -29,4 +27,4 @@ class Option(MessageType):
 
 
 if __name__ == '__main__':
-    sys.exit(Option())  # type: ignore[arg-type]
+    Option()

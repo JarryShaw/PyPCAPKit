@@ -13,8 +13,6 @@ does not list resolves as ``Unassigned``.
 
 """
 
-import sys
-
 from pcapkit.vendor.dhcpv6.message_type import MessageType
 
 __all__ = ['DUIDType']
@@ -30,4 +28,4 @@ class DUIDType(MessageType):
 
 
 if __name__ == '__main__':
-    sys.exit(DUIDType())  # type: ignore[arg-type]
+    DUIDType()

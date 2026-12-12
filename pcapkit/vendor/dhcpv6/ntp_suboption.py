@@ -13,8 +13,6 @@ it does not list resolves as ``Unassigned``.
 
 """
 
-import sys
-
 from pcapkit.vendor.dhcpv6.message_type import MessageType
 
 __all__ = ['NTPSuboption']
@@ -30,4 +28,4 @@ class NTPSuboption(MessageType):
 
 
 if __name__ == '__main__':
-    sys.exit(NTPSuboption())  # type: ignore[arg-type]
+    NTPSuboption()
