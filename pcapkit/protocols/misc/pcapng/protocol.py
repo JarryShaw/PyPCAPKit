@@ -220,6 +220,7 @@ from pcapkit.utilities.contextvars import constructing, frame_length
 from pcapkit.utilities.datetime import fromtimestamp, totimestamp
 from pcapkit.utilities.exceptions import (BaseError, EnumValueError, FormatError, ProtocolError,
                                           StreamEOFError, UnsupportedCall, stacklevel)
+from pcapkit.utilities.functools import keyword_aliases
 from pcapkit.utilities.warnings import (AttributeWarning, DeprecatedFormatWarning, ProtocolWarning,
                                         RegistryWarning, warn)
 
@@ -3974,6 +3975,7 @@ class PCAPNG(ProtocolBase[Data_PCAPNG, Schema_PCAPNG],
         # NOTE: The octets after ``opt_endofopt``, if any (#1437, #2776).
         return self._make_padding(schema, block, 'padding', 'padding_opts')
 
+    @keyword_aliases({'packet': 'packet_data', 'timestamp_epoch': 'timestamp'}, overrides=('timestamp_epoch',))
     def _make_block_packet(self, block: 'Optional[Data_PacketBlock]' = None, *,
                            interface_id: 'int' = 0,
                            drop_count: 'int' = 0,
@@ -4010,6 +4012,15 @@ class PCAPNG(ProtocolBase[Data_PCAPNG, Schema_PCAPNG],
            the 16-bit field cannot hold, ``-1`` included, or a :obj:`bool`
            raises :exc:`~pcapkit.utilities.exceptions.ProtocolError` rather
            than being written masked (:issue:`2614`).
+
+        .. versionchanged:: 1.10.1
+
+           ``packet_data`` is taken as ``packet`` as well, the data model's name for it,
+           and ``timestamp`` as ``timestamp_epoch``, the data model's exact value, which
+           wins over the :class:`~datetime.datetime` it derives from it as
+           ``timestamp``, so a rebuild from its fields keeps the payload and the
+           timestamp to the unit; ``packet`` given with ``packet_data`` raises
+           :exc:`~pcapkit.utilities.exceptions.UnexpectedKeyword` (:issue:`3602`).
 
         """
         warn('PCAP-NG: Packet Block has been obsolete! Please use Enhanced Packet Block and/or '
@@ -4064,6 +4075,7 @@ class PCAPNG(ProtocolBase[Data_PCAPNG, Schema_PCAPNG],
         # NOTE: The octets after ``opt_endofopt``, if any (#1437, #2776).
         return self._make_padding(schema, block, 'padding_opts')
 
+    @keyword_aliases({'packet': 'packet_data'})
     def _make_block_spb(self, block: 'Optional[Data_SimplePacketBlock]' = None, *,
                         original_len: 'Optional[int]' = None,
                         packet_data: 'bytes | ProtocolBase | Schema' = b'',
@@ -4078,6 +4090,13 @@ class PCAPNG(ProtocolBase[Data_PCAPNG, Schema_PCAPNG],
 
         Returns:
             Constructed block schema.
+
+        .. versionchanged:: 1.10.1
+
+           ``packet_data`` is taken as ``packet`` as well, the data model's name for it,
+           so a rebuild from its fields keeps the payload; a value given under both
+           names raises :exc:`~pcapkit.utilities.exceptions.UnexpectedKeyword`
+           (:issue:`3602`).
 
         """
         if block is not None:
@@ -4146,6 +4165,7 @@ class PCAPNG(ProtocolBase[Data_PCAPNG, Schema_PCAPNG],
             length2=options_length + records_length + GENERIC_BLOCK_MINIMUM,
         ), block, 'padding', 'padding_opts')
 
+    @keyword_aliases({'timestamp_epoch': 'timestamp'}, overrides=('timestamp_epoch',))
     def _make_block_isb(self, block: 'Optional[Data_InterfaceStatisticsBlock]' = None, *,
                         interface_id: 'int' = 0,
                         timestamp: 'Optional[dt_type | int | float | Decimal]' = None,
@@ -4162,6 +4182,13 @@ class PCAPNG(ProtocolBase[Data_PCAPNG, Schema_PCAPNG],
 
         Returns:
             Constructed block schema.
+
+        .. versionchanged:: 1.10.1
+
+           ``timestamp`` is taken as ``timestamp_epoch`` as well, the data model's exact
+           value, which wins over the :class:`~datetime.datetime` it derives from it as
+           ``timestamp``, so a rebuild from its fields keeps the timestamp to the unit
+           (:issue:`3602`).
 
         """
         if block is not None:
@@ -4190,6 +4217,7 @@ class PCAPNG(ProtocolBase[Data_PCAPNG, Schema_PCAPNG],
             length2=total_length + BLOCK_MINIMUM[Enum_BlockType.Interface_Statistics_Block],
         ), block, 'padding', 'padding_opts')
 
+    @keyword_aliases({'packet': 'packet_data', 'timestamp_epoch': 'timestamp'}, overrides=('timestamp_epoch',))
     def _make_block_epb(self, block: 'Optional[Data_EnhancedPacketBlock]' = None, *,
                         interface_id: 'int' = 0,
                         timestamp: 'Optional[dt_type | int | float | Decimal]' = None,
@@ -4212,6 +4240,15 @@ class PCAPNG(ProtocolBase[Data_PCAPNG, Schema_PCAPNG],
 
         Returns:
             Constructed block schema.
+
+        .. versionchanged:: 1.10.1
+
+           ``packet_data`` is taken as ``packet`` as well, the data model's name for it,
+           and ``timestamp`` as ``timestamp_epoch``, the data model's exact value, which
+           wins over the :class:`~datetime.datetime` it derives from it as
+           ``timestamp``, so a rebuild from its fields keeps the payload and the
+           timestamp to the unit; ``packet`` given with ``packet_data`` raises
+           :exc:`~pcapkit.utilities.exceptions.UnexpectedKeyword` (:issue:`3602`).
 
         """
         if block is not None and hasattr(block, 'block_raw'):
@@ -4260,6 +4297,7 @@ class PCAPNG(ProtocolBase[Data_PCAPNG, Schema_PCAPNG],
         # NOTE: The octets after ``opt_endofopt``, if any (#1437, #2776).
         return self._make_padding(schema, block, 'padding_opts')
 
+    @keyword_aliases({'data': 'entries', 'entry_raw': 'entries'}, overrides=('entry_raw',))
     def _make_block_systemd(self, block: 'Optional[Data_SystemdJournalExportBlock]' = None, *,
                             entries: 'Optional[list[OrderedMultiDict[str, str | bytes]] | bytes]' = None,
                             **kwargs: 'Any') -> 'Schema_SystemdJournalExportBlock':
@@ -4272,6 +4310,13 @@ class PCAPNG(ProtocolBase[Data_PCAPNG, Schema_PCAPNG],
 
         Returns:
             Constructed block schema.
+
+        .. versionchanged:: 1.10.1
+
+           ``entries`` is taken as ``data`` as well, the data model's name for it, and
+           as ``entry_raw``, the malformed entry the model keeps as captured, which wins
+           over its empty ``data``, so a rebuild from its fields keeps the entries
+           (:issue:`3602`).
 
         """
         self._byte = sys.byteorder
@@ -4531,7 +4576,7 @@ class PCAPNG(ProtocolBase[Data_PCAPNG, Schema_PCAPNG],
             length2=total_length + BLOCK_MINIMUM[Enum_BlockType.Section_Header_Block],
         ), block, 'padding', 'padding_opts')
 
-    def _make_option_unknown(self, type: 'Enum_OptionType', option: 'Optional[Data_UnknownOption]' = None, *,
+    def _make_option_unknown(self, type: 'Enum_OptionType', option: 'Optional[Data_UnknownOption]' = None, /, *,
                              data: 'bytes' = b'',
                              **kwargs: 'Any') -> 'Schema_UnknownOption':
         """Make unknown PCAP-NG option.
@@ -4545,6 +4590,11 @@ class PCAPNG(ProtocolBase[Data_PCAPNG, Schema_PCAPNG],
         Returns:
             Constructed option schema.
 
+        .. versionchanged:: 1.10.1
+
+           ``type`` is positional-only, so the data model's own ``type`` among the
+           fields of a rebuild no longer raises :exc:`TypeError` (:issue:`3602`).
+
         """
         if option is not None:
             data = option.data
@@ -4557,7 +4607,7 @@ class PCAPNG(ProtocolBase[Data_PCAPNG, Schema_PCAPNG],
             data=data,
         )
 
-    def _make_option_endofopt(self, type: 'Enum_OptionType', option: 'Optional[Data_EndOfOption]' = None,
+    def _make_option_endofopt(self, type: 'Enum_OptionType', option: 'Optional[Data_EndOfOption]' = None, /,
                               **kwargs: 'Any') -> 'Schema_EndOfOption':
         """Make PCAP-NG ``opt_endofopt`` option.
 
@@ -4569,6 +4619,11 @@ class PCAPNG(ProtocolBase[Data_PCAPNG, Schema_PCAPNG],
         Returns:
             Constructed option schema.
 
+        .. versionchanged:: 1.10.1
+
+           ``type`` is positional-only, so the data model's own ``type`` among the
+           fields of a rebuild no longer raises :exc:`TypeError` (:issue:`3602`).
+
         """
         if self._opt[type] > 0:
             raise ProtocolError(f'PCAP-NG: [opt_endofopt] option must be only one, '
@@ -4579,7 +4634,7 @@ class PCAPNG(ProtocolBase[Data_PCAPNG, Schema_PCAPNG],
             length=0,
         )
 
-    def _make_option_comment(self, type: 'Enum_OptionType', option: 'Optional[Data_CommentOption]' = None, *,
+    def _make_option_comment(self, type: 'Enum_OptionType', option: 'Optional[Data_CommentOption]' = None, /, *,
                              comment: 'str' = '',
                              **kwargs: 'Any') -> 'Schema_CommentOption':
         """Make PCAP-NG ``opt_comment`` option.
@@ -4593,6 +4648,11 @@ class PCAPNG(ProtocolBase[Data_PCAPNG, Schema_PCAPNG],
         Returns:
             Constructed option schema.
 
+        .. versionchanged:: 1.10.1
+
+           ``type`` is positional-only, so the data model's own ``type`` among the
+           fields of a rebuild no longer raises :exc:`TypeError` (:issue:`3602`).
+
         """
         if option is not None:
             comment = option.comment
@@ -4603,7 +4663,7 @@ class PCAPNG(ProtocolBase[Data_PCAPNG, Schema_PCAPNG],
             comment=comment,
         )
 
-    def _make_option_custom(self, type: 'Enum_OptionType', option: 'Optional[Data_CustomOption]' = None, *,
+    def _make_option_custom(self, type: 'Enum_OptionType', option: 'Optional[Data_CustomOption]' = None, /, *,
                             pen: 'int' = 0xFFFFFFFF,
                             data: 'bytes' = b'',
                             **kwargs: 'Any') -> 'Schema_CustomOption':
@@ -4619,6 +4679,11 @@ class PCAPNG(ProtocolBase[Data_PCAPNG, Schema_PCAPNG],
         Returns:
             Constructed option schema.
 
+        .. versionchanged:: 1.10.1
+
+           ``type`` is positional-only, so the data model's own ``type`` among the
+           fields of a rebuild no longer raises :exc:`TypeError` (:issue:`3602`).
+
         """
         if option is not None:
             pen = option.pen
@@ -4631,7 +4696,7 @@ class PCAPNG(ProtocolBase[Data_PCAPNG, Schema_PCAPNG],
             data=data
         )
 
-    def _make_option_if_name(self, type: 'Enum_OptionType', option: 'Optional[Data_IF_NameOption]' = None, *,
+    def _make_option_if_name(self, type: 'Enum_OptionType', option: 'Optional[Data_IF_NameOption]' = None, /, *,
                              name: 'str' = '',
                              **kwargs: 'Any') -> 'Schema_IF_NameOption':
         """Make PCAP-NG ``if_name`` option.
@@ -4644,6 +4709,11 @@ class PCAPNG(ProtocolBase[Data_PCAPNG, Schema_PCAPNG],
 
         Returns:
             Constructed option schema.
+
+        .. versionchanged:: 1.10.1
+
+           ``type`` is positional-only, so the data model's own ``type`` among the
+           fields of a rebuild no longer raises :exc:`TypeError` (:issue:`3602`).
 
         """
         if self._type != Enum_BlockType.Interface_Description_Block:
@@ -4660,7 +4730,7 @@ class PCAPNG(ProtocolBase[Data_PCAPNG, Schema_PCAPNG],
             name=name,
         )
 
-    def _make_option_if_description(self, type: 'Enum_OptionType', option: 'Optional[Data_IF_DescriptionOption]' = None, *,
+    def _make_option_if_description(self, type: 'Enum_OptionType', option: 'Optional[Data_IF_DescriptionOption]' = None, /, *,
                                     description: 'str' = '',
                                     **kwargs: 'Any') -> 'Schema_IF_DescriptionOption':
         """Make PCAP-NG ``if_description`` option.
@@ -4673,6 +4743,11 @@ class PCAPNG(ProtocolBase[Data_PCAPNG, Schema_PCAPNG],
 
         Returns:
             Constructed option schema.
+
+        .. versionchanged:: 1.10.1
+
+           ``type`` is positional-only, so the data model's own ``type`` among the
+           fields of a rebuild no longer raises :exc:`TypeError` (:issue:`3602`).
 
         """
         if self._type != Enum_BlockType.Interface_Description_Block:
@@ -4689,7 +4764,7 @@ class PCAPNG(ProtocolBase[Data_PCAPNG, Schema_PCAPNG],
             description=description,
         )
 
-    def _make_option_if_ipv4(self, type: 'Enum_OptionType', option: 'Optional[Data_IF_IPv4AddrOption]' = None, *,
+    def _make_option_if_ipv4(self, type: 'Enum_OptionType', option: 'Optional[Data_IF_IPv4AddrOption]' = None, /, *,
                              interface: 'IPv4Interface | str' = '192.168.1.1/255.255.255.0',
                              **kwargs: 'Any') -> 'Schema_IF_IPv4AddrOption':
         """Make PCAP-NG ``if_IPv4addr`` option.
@@ -4702,6 +4777,11 @@ class PCAPNG(ProtocolBase[Data_PCAPNG, Schema_PCAPNG],
 
         Returns:
             Constructed option schema.
+
+        .. versionchanged:: 1.10.1
+
+           ``type`` is positional-only, so the data model's own ``type`` among the
+           fields of a rebuild no longer raises :exc:`TypeError` (:issue:`3602`).
 
         """
         if self._type != Enum_BlockType.Interface_Description_Block:
@@ -4717,7 +4797,7 @@ class PCAPNG(ProtocolBase[Data_PCAPNG, Schema_PCAPNG],
             interface=interface,
         )
 
-    def _make_option_if_ipv6(self, type: 'Enum_OptionType', option: 'Optional[Data_IF_IPv6AddrOption]' = None, *,
+    def _make_option_if_ipv6(self, type: 'Enum_OptionType', option: 'Optional[Data_IF_IPv6AddrOption]' = None, /, *,
                              interface: 'IPv6Interface | str' = '2001:0db8:85a3:08d3:1319:8a2e:0370:7344/64',
                              **kwargs: 'Any') -> 'Schema_IF_IPv6AddrOption':
         """Make PCAP-NG ``if_IPv6addr`` option.
@@ -4730,6 +4810,11 @@ class PCAPNG(ProtocolBase[Data_PCAPNG, Schema_PCAPNG],
 
         Returns:
             Constructed option schema.
+
+        .. versionchanged:: 1.10.1
+
+           ``type`` is positional-only, so the data model's own ``type`` among the
+           fields of a rebuild no longer raises :exc:`TypeError` (:issue:`3602`).
 
         """
         if self._type != Enum_BlockType.Interface_Description_Block:
@@ -4745,7 +4830,7 @@ class PCAPNG(ProtocolBase[Data_PCAPNG, Schema_PCAPNG],
             interface=interface,
         )
 
-    def _make_option_if_mac(self, type: 'Enum_OptionType', option: 'Optional[Data_IF_MACAddrOption]' = None, *,
+    def _make_option_if_mac(self, type: 'Enum_OptionType', option: 'Optional[Data_IF_MACAddrOption]' = None, /, *,
                             interface: 'str | bytes | bytearray' = '00:01:02:03:04:05',
                             **kwargs: 'Any') -> 'Schema_IF_MACAddrOption':
         """Make PCAP-NG ``if_MACaddr`` option.
@@ -4758,6 +4843,11 @@ class PCAPNG(ProtocolBase[Data_PCAPNG, Schema_PCAPNG],
 
         Returns:
             Constructed option schema.
+
+        .. versionchanged:: 1.10.1
+
+           ``type`` is positional-only, so the data model's own ``type`` among the
+           fields of a rebuild no longer raises :exc:`TypeError` (:issue:`3602`).
 
         """
         if self._type != Enum_BlockType.Interface_Description_Block:
@@ -4774,7 +4864,7 @@ class PCAPNG(ProtocolBase[Data_PCAPNG, Schema_PCAPNG],
             interface=self._make_mac_addr(interface),
         )
 
-    def _make_option_if_eui(self, type: 'Enum_OptionType', option: 'Optional[Data_IF_EUIAddrOption]' = None, *,
+    def _make_option_if_eui(self, type: 'Enum_OptionType', option: 'Optional[Data_IF_EUIAddrOption]' = None, /, *,
                             interface: 'str | bytes | bytearray' = '02:34:56:FF:FE:78:9A:BC',
                             **kwargs: 'Any') -> 'Schema_IF_EUIAddrOption':
         """Make PCAP-NG ``if_EUIaddr`` option.
@@ -4787,6 +4877,11 @@ class PCAPNG(ProtocolBase[Data_PCAPNG, Schema_PCAPNG],
 
         Returns:
             Constructed option schema.
+
+        .. versionchanged:: 1.10.1
+
+           ``type`` is positional-only, so the data model's own ``type`` among the
+           fields of a rebuild no longer raises :exc:`TypeError` (:issue:`3602`).
 
         """
         if self._type != Enum_BlockType.Interface_Description_Block:
@@ -4803,7 +4898,7 @@ class PCAPNG(ProtocolBase[Data_PCAPNG, Schema_PCAPNG],
             interface=self._make_mac_addr(interface, size=8, name='EUI address'),
         )
 
-    def _make_option_if_speed(self, type: 'Enum_OptionType', option: 'Optional[Data_IF_SpeedOption]' = None, *,
+    def _make_option_if_speed(self, type: 'Enum_OptionType', option: 'Optional[Data_IF_SpeedOption]' = None, /, *,
                               speed: 'int' = 100000000,
                               **kwargs: 'Any') -> 'Schema_IF_SpeedOption':
         """Make PCAP-NG ``if_speed`` option.
@@ -4816,6 +4911,11 @@ class PCAPNG(ProtocolBase[Data_PCAPNG, Schema_PCAPNG],
 
         Returns:
             Constructed option schema.
+
+        .. versionchanged:: 1.10.1
+
+           ``type`` is positional-only, so the data model's own ``type`` among the
+           fields of a rebuild no longer raises :exc:`TypeError` (:issue:`3602`).
 
         """
         if self._type != Enum_BlockType.Interface_Description_Block:
@@ -4832,7 +4932,7 @@ class PCAPNG(ProtocolBase[Data_PCAPNG, Schema_PCAPNG],
             speed=speed,
         )
 
-    def _make_option_if_tsresol(self, type: 'Enum_OptionType', option: 'Optional[Data_IF_TSResolOption]' = None, *,
+    def _make_option_if_tsresol(self, type: 'Enum_OptionType', option: 'Optional[Data_IF_TSResolOption]' = None, /, *,
                                 resolution: 'int' = DEFAULT_RESOLUTION,
                                 **kwargs: 'Any') -> 'Schema_IF_TSResolOption':
         """Make PCAP-NG ``if_tsresol`` option.
@@ -4845,6 +4945,11 @@ class PCAPNG(ProtocolBase[Data_PCAPNG, Schema_PCAPNG],
 
         Returns:
             Constructed option schema.
+
+        .. versionchanged:: 1.10.1
+
+           ``type`` is positional-only, so the data model's own ``type`` among the
+           fields of a rebuild no longer raises :exc:`TypeError` (:issue:`3602`).
 
         """
         if self._type != Enum_BlockType.Interface_Description_Block:
@@ -4877,7 +4982,8 @@ class PCAPNG(ProtocolBase[Data_PCAPNG, Schema_PCAPNG],
             },
         )
 
-    def _make_option_if_tzone(self, type: 'Enum_OptionType', option: 'Optional[Data_IF_TZoneOption]' = None, *,
+    @keyword_aliases({'timezone': 'tzone'})
+    def _make_option_if_tzone(self, type: 'Enum_OptionType', option: 'Optional[Data_IF_TZoneOption]' = None, /, *,
                               tzone: 'timezone | timedelta | int' = 0,
                               **kwargs: 'Any') -> 'Schema_IF_TZoneOption':
         """Make PCAP-NG ``if_tzone`` option.
@@ -4901,6 +5007,15 @@ class PCAPNG(ProtocolBase[Data_PCAPNG, Schema_PCAPNG],
            An offset the signed 32-bit field cannot hold, or a :obj:`bool`,
            raises :exc:`~pcapkit.utilities.exceptions.ProtocolError` rather
            than being written truncated (:issue:`2614`).
+
+        .. versionchanged:: 1.10.1
+
+           ``tzone`` is taken as ``timezone`` as well, the data model's name for it, so
+           a rebuild from its fields keeps it; a value given under both names raises
+           :exc:`~pcapkit.utilities.exceptions.UnexpectedKeyword` (:issue:`3602`).
+
+           ``type`` is positional-only, so the data model's own ``type`` among the
+           fields of a rebuild no longer raises :exc:`TypeError` (:issue:`3602`).
 
         """
         if self._type != Enum_BlockType.Interface_Description_Block:
@@ -4930,7 +5045,8 @@ class PCAPNG(ProtocolBase[Data_PCAPNG, Schema_PCAPNG],
             tzone=tzone_val,
         )
 
-    def _make_option_if_filter(self, type: 'Enum_OptionType', option: 'Optional[Data_IF_FilterOption]' = None, *,
+    @keyword_aliases({'code': 'filter'})
+    def _make_option_if_filter(self, type: 'Enum_OptionType', option: 'Optional[Data_IF_FilterOption]' = None, /, *,
                                filter: 'Enum_FilterType | int' = Enum_FilterType(0),
                                expression: 'bytes | str' = b'',
                                **kwargs: 'Any') -> 'Schema_IF_FilterOption':
@@ -4949,6 +5065,15 @@ class PCAPNG(ProtocolBase[Data_PCAPNG, Schema_PCAPNG],
         Raises:
             ProtocolError: If ``filter`` is a name, a :obj:`bool`, or a member
                 or code the 8-bit filter type field cannot carry.
+
+        .. versionchanged:: 1.10.1
+
+           ``filter`` is taken as ``code`` as well, the data model's name for it, so a
+           rebuild from its fields keeps it; a value given under both names raises
+           :exc:`~pcapkit.utilities.exceptions.UnexpectedKeyword` (:issue:`3602`).
+
+           ``type`` is positional-only, so the data model's own ``type`` among the
+           fields of a rebuild no longer raises :exc:`TypeError` (:issue:`3602`).
 
         """
         if self._type != Enum_BlockType.Interface_Description_Block:
@@ -4971,7 +5096,7 @@ class PCAPNG(ProtocolBase[Data_PCAPNG, Schema_PCAPNG],
             filter=expr_val,
         )
 
-    def _make_option_if_os(self, type: 'Enum_OptionType', option: 'Optional[Data_IF_OSOption]' = None, *,
+    def _make_option_if_os(self, type: 'Enum_OptionType', option: 'Optional[Data_IF_OSOption]' = None, /, *,
                            os: 'str' = platform.platform(),
                            **kwargs: 'Any') -> 'Schema_IF_OSOption':
         """Make PCAP-NG ``if_os`` option.
@@ -4984,6 +5109,11 @@ class PCAPNG(ProtocolBase[Data_PCAPNG, Schema_PCAPNG],
 
         Returns:
             Constructed option schema.
+
+        .. versionchanged:: 1.10.1
+
+           ``type`` is positional-only, so the data model's own ``type`` among the
+           fields of a rebuild no longer raises :exc:`TypeError` (:issue:`3602`).
 
         """
         if self._type != Enum_BlockType.Interface_Description_Block:
@@ -5000,7 +5130,7 @@ class PCAPNG(ProtocolBase[Data_PCAPNG, Schema_PCAPNG],
             os=os,
         )
 
-    def _make_option_if_fcslen(self, type: 'Enum_OptionType', option: 'Optional[Data_IF_FCSLenOption]' = None, *,
+    def _make_option_if_fcslen(self, type: 'Enum_OptionType', option: 'Optional[Data_IF_FCSLenOption]' = None, /, *,
                                fcs_length: 'int' = 4,
                                **kwargs: 'Any') -> 'Schema_IF_FCSLenOption':
         """Make PCAP-NG ``if_fcslen`` option.
@@ -5013,6 +5143,11 @@ class PCAPNG(ProtocolBase[Data_PCAPNG, Schema_PCAPNG],
 
         Returns:
             Constructed option schema.
+
+        .. versionchanged:: 1.10.1
+
+           ``type`` is positional-only, so the data model's own ``type`` among the
+           fields of a rebuild no longer raises :exc:`TypeError` (:issue:`3602`).
 
         """
         if self._type != Enum_BlockType.Interface_Description_Block:
@@ -5029,7 +5164,7 @@ class PCAPNG(ProtocolBase[Data_PCAPNG, Schema_PCAPNG],
             fcslen=fcs_length,
         )
 
-    def _make_option_if_tsoffset(self, type: 'Enum_OptionType', option: 'Optional[Data_IF_TSOffsetOption]' = None, *,
+    def _make_option_if_tsoffset(self, type: 'Enum_OptionType', option: 'Optional[Data_IF_TSOffsetOption]' = None, /, *,
                                  offset: 'int' = 0,
                                  **kwargs: 'Any') -> 'Schema_IF_TSOffsetOption':
         """Make PCAP-NG ``if_tsoffset`` option.
@@ -5054,6 +5189,11 @@ class PCAPNG(ProtocolBase[Data_PCAPNG, Schema_PCAPNG],
            rather than being written truncated, written as zero (``None``) or
            failing to pack (:issue:`2614`).
 
+        .. versionchanged:: 1.10.1
+
+           ``type`` is positional-only, so the data model's own ``type`` among the
+           fields of a rebuild no longer raises :exc:`TypeError` (:issue:`3602`).
+
         """
         if self._type != Enum_BlockType.Interface_Description_Block:
             raise ProtocolError(f'PCAP-NG: [if_tsoffset] option must be in Interface Description Block, '
@@ -5071,7 +5211,7 @@ class PCAPNG(ProtocolBase[Data_PCAPNG, Schema_PCAPNG],
             tsoffset=offset,
         )
 
-    def _make_option_if_hardware(self, type: 'Enum_OptionType', option: 'Optional[Data_IF_HardwareOption]' = None, *,
+    def _make_option_if_hardware(self, type: 'Enum_OptionType', option: 'Optional[Data_IF_HardwareOption]' = None, /, *,
                                  hardware: 'str' = platform.processor(),
                                  **kwargs: 'Any') -> 'Schema_IF_HardwareOption':
         """Make PCAP-NG ``if_hardware`` option.
@@ -5084,6 +5224,11 @@ class PCAPNG(ProtocolBase[Data_PCAPNG, Schema_PCAPNG],
 
         Returns:
             Constructed option schema.
+
+        .. versionchanged:: 1.10.1
+
+           ``type`` is positional-only, so the data model's own ``type`` among the
+           fields of a rebuild no longer raises :exc:`TypeError` (:issue:`3602`).
 
         """
         if self._type != Enum_BlockType.Interface_Description_Block:
@@ -5100,7 +5245,7 @@ class PCAPNG(ProtocolBase[Data_PCAPNG, Schema_PCAPNG],
             hardware=hardware,
         )
 
-    def _make_option_if_txspeed(self, type: 'Enum_OptionType', option: 'Optional[Data_IF_TxSpeedOption]' = None, *,
+    def _make_option_if_txspeed(self, type: 'Enum_OptionType', option: 'Optional[Data_IF_TxSpeedOption]' = None, /, *,
                                 speed: 'int' = 100000000,
                                 **kwargs: 'Any') -> 'Schema_IF_TxSpeedOption':
         """Make PCAP-NG ``if_txspeed`` option.
@@ -5113,6 +5258,11 @@ class PCAPNG(ProtocolBase[Data_PCAPNG, Schema_PCAPNG],
 
         Returns:
             Constructed option schema.
+
+        .. versionchanged:: 1.10.1
+
+           ``type`` is positional-only, so the data model's own ``type`` among the
+           fields of a rebuild no longer raises :exc:`TypeError` (:issue:`3602`).
 
         """
         if self._type != Enum_BlockType.Interface_Description_Block:
@@ -5129,7 +5279,7 @@ class PCAPNG(ProtocolBase[Data_PCAPNG, Schema_PCAPNG],
             tx_speed=speed,
         )
 
-    def _make_option_if_rxspeed(self, type: 'Enum_OptionType', option: 'Optional[Data_IF_RxSpeedOption]' = None, *,
+    def _make_option_if_rxspeed(self, type: 'Enum_OptionType', option: 'Optional[Data_IF_RxSpeedOption]' = None, /, *,
                                 speed: 'int' = 100000000,
                                 **kwargs: 'Any') -> 'Schema_IF_RxSpeedOption':
         """Make PCAP-NG ``if_rxspeed`` option.
@@ -5142,6 +5292,11 @@ class PCAPNG(ProtocolBase[Data_PCAPNG, Schema_PCAPNG],
 
         Returns:
             Constructed option schema.
+
+        .. versionchanged:: 1.10.1
+
+           ``type`` is positional-only, so the data model's own ``type`` among the
+           fields of a rebuild no longer raises :exc:`TypeError` (:issue:`3602`).
 
         """
         if self._type != Enum_BlockType.Interface_Description_Block:
@@ -5158,7 +5313,7 @@ class PCAPNG(ProtocolBase[Data_PCAPNG, Schema_PCAPNG],
             rx_speed=speed,
         )
 
-    def _make_option_epb_flags(self, type: 'Enum_OptionType', option: 'Optional[Data_EPB_FlagsOption]' = None, *,
+    def _make_option_epb_flags(self, type: 'Enum_OptionType', option: 'Optional[Data_EPB_FlagsOption]' = None, /, *,
                                direction: 'PacketDirection | int' = PacketDirection.UNKNOWN,
                                reception: 'PacketReception | int' = PacketReception.UNKNOWN,
                                fcs_len: 'int' = 0,
@@ -5204,6 +5359,11 @@ class PCAPNG(ProtocolBase[Data_PCAPNG, Schema_PCAPNG],
             ProtocolError: If ``direction`` or ``reception`` is a name, a
                 :obj:`bool`, or a member or code its 2-bit or 3-bit sub-field
                 cannot carry.
+
+        .. versionchanged:: 1.10.1
+
+           ``type`` is positional-only, so the data model's own ``type`` among the
+           fields of a rebuild no longer raises :exc:`TypeError` (:issue:`3602`).
 
         """
         if self._type != Enum_BlockType.Enhanced_Packet_Block:
@@ -5255,7 +5415,7 @@ class PCAPNG(ProtocolBase[Data_PCAPNG, Schema_PCAPNG],
             },
         )
 
-    def _make_option_epb_hash(self, type: 'Enum_OptionType', option: 'Optional[Data_EPB_HashOption]' = None, *,
+    def _make_option_epb_hash(self, type: 'Enum_OptionType', option: 'Optional[Data_EPB_HashOption]' = None, /, *,
                               algorithm: 'Enum_HashAlgorithm | int' = Enum_HashAlgorithm.two_s_complement,
                               hash: 'bytes' = b'',
                               **kwargs: 'Any') -> 'Schema_EPB_HashOption':
@@ -5274,6 +5434,11 @@ class PCAPNG(ProtocolBase[Data_PCAPNG, Schema_PCAPNG],
         Raises:
             ProtocolError: If ``algorithm`` is a name, a :obj:`bool`, or a
                 member or code the 8-bit hash algorithm field cannot carry.
+
+        .. versionchanged:: 1.10.1
+
+           ``type`` is positional-only, so the data model's own ``type`` among the
+           fields of a rebuild no longer raises :exc:`TypeError` (:issue:`3602`).
 
         """
         if self._type != Enum_BlockType.Enhanced_Packet_Block:
@@ -5294,7 +5459,7 @@ class PCAPNG(ProtocolBase[Data_PCAPNG, Schema_PCAPNG],
             data=hash,
         )
 
-    def _make_option_epb_dropcount(self, type: 'Enum_OptionType', option: 'Optional[Data_EPB_DropCountOption]' = None, *,
+    def _make_option_epb_dropcount(self, type: 'Enum_OptionType', option: 'Optional[Data_EPB_DropCountOption]' = None, /, *,
                                    drop_count: 'int' = 0,
                                    **kwargs: 'Any') -> 'Schema_EPB_DropCountOption':
         """Make PCAP-NG ``epb_dropcount`` option.
@@ -5307,6 +5472,11 @@ class PCAPNG(ProtocolBase[Data_PCAPNG, Schema_PCAPNG],
 
         Returns:
             Constructed option schema.
+
+        .. versionchanged:: 1.10.1
+
+           ``type`` is positional-only, so the data model's own ``type`` among the
+           fields of a rebuild no longer raises :exc:`TypeError` (:issue:`3602`).
 
         """
         if self._type != Enum_BlockType.Enhanced_Packet_Block:
@@ -5323,7 +5493,8 @@ class PCAPNG(ProtocolBase[Data_PCAPNG, Schema_PCAPNG],
             drop_count=drop_count,
         )
 
-    def _make_option_epb_packetid(self, type: 'Enum_OptionType', option: 'Optional[Data_EPB_PacketIDOption]' = None, *,
+    def _make_option_epb_packetid(self, type: 'Enum_OptionType',
+                                  option: 'Optional[Data_EPB_PacketIDOption]' = None, /, *,
                                   packet_id: 'int' = 0,
                                   **kwargs: 'Any') -> 'Schema_EPB_PacketIDOption':
         """Make PCAP-NG ``epb_packetid`` option.
@@ -5336,6 +5507,11 @@ class PCAPNG(ProtocolBase[Data_PCAPNG, Schema_PCAPNG],
 
         Returns:
             Constructed option schema.
+
+        .. versionchanged:: 1.10.1
+
+           ``type`` is positional-only, so the data model's own ``type`` among the
+           fields of a rebuild no longer raises :exc:`TypeError` (:issue:`3602`).
 
         """
         if self._type != Enum_BlockType.Enhanced_Packet_Block:
@@ -5352,7 +5528,7 @@ class PCAPNG(ProtocolBase[Data_PCAPNG, Schema_PCAPNG],
             packet_id=packet_id,
         )
 
-    def _make_option_epb_queue(self, type: 'Enum_OptionType', option: 'Optional[Data_EPB_QueueOption]' = None, *,
+    def _make_option_epb_queue(self, type: 'Enum_OptionType', option: 'Optional[Data_EPB_QueueOption]' = None, /, *,
                                queue_id: 'int' = 0,
                                **kwargs: 'Any') -> 'Schema_EPB_QueueOption':
         """Make PCAP-NG ``epb_queue`` option.
@@ -5365,6 +5541,11 @@ class PCAPNG(ProtocolBase[Data_PCAPNG, Schema_PCAPNG],
 
         Returns:
             Constructed option schema.
+
+        .. versionchanged:: 1.10.1
+
+           ``type`` is positional-only, so the data model's own ``type`` among the
+           fields of a rebuild no longer raises :exc:`TypeError` (:issue:`3602`).
 
         """
         if self._type != Enum_BlockType.Enhanced_Packet_Block:
@@ -5381,7 +5562,7 @@ class PCAPNG(ProtocolBase[Data_PCAPNG, Schema_PCAPNG],
             queue_id=queue_id,
         )
 
-    def _make_option_epb_verdict(self, type: 'Enum_OptionType', option: 'Optional[Data_EPB_VerdictOption]' = None, *,
+    def _make_option_epb_verdict(self, type: 'Enum_OptionType', option: 'Optional[Data_EPB_VerdictOption]' = None, /, *,
                                  verdict: 'Enum_VerdictType | int' = Enum_VerdictType.Hardware,
                                  value: 'bytes' = b'',
                                  **kwargs: 'Any') -> 'Schema_EPB_VerdictOption':
@@ -5400,6 +5581,11 @@ class PCAPNG(ProtocolBase[Data_PCAPNG, Schema_PCAPNG],
         Raises:
             ProtocolError: If ``verdict`` is a name, a :obj:`bool`, or a
                 member or code the 8-bit verdict type field cannot carry.
+
+        .. versionchanged:: 1.10.1
+
+           ``type`` is positional-only, so the data model's own ``type`` among the
+           fields of a rebuild no longer raises :exc:`TypeError` (:issue:`3602`).
 
         """
         if self._type != Enum_BlockType.Enhanced_Packet_Block:
@@ -5422,7 +5608,7 @@ class PCAPNG(ProtocolBase[Data_PCAPNG, Schema_PCAPNG],
             value=value,
         )
 
-    def _make_option_ns_dnsname(self, type: 'Enum_OptionType', option: 'Optional[Data_NS_DNSNameOption]' = None, *,
+    def _make_option_ns_dnsname(self, type: 'Enum_OptionType', option: 'Optional[Data_NS_DNSNameOption]' = None, /, *,
                                 name: 'str' = '',
                                 **kwargs: 'Any') -> 'Schema_NS_DNSNameOption':
         """Make PCAP-NG ``ns_dnsname`` option.
@@ -5435,6 +5621,11 @@ class PCAPNG(ProtocolBase[Data_PCAPNG, Schema_PCAPNG],
 
         Returns:
             Constructed option schema.
+
+        .. versionchanged:: 1.10.1
+
+           ``type`` is positional-only, so the data model's own ``type`` among the
+           fields of a rebuild no longer raises :exc:`TypeError` (:issue:`3602`).
 
         """
         if self._type != Enum_BlockType.Name_Resolution_Block:
@@ -5451,7 +5642,8 @@ class PCAPNG(ProtocolBase[Data_PCAPNG, Schema_PCAPNG],
             name=name,
         )
 
-    def _make_option_ns_dnsipv4(self, type: 'Enum_OptionType', option: 'Optional[Data_NS_DNSIP4AddrOption]' = None, *,
+    def _make_option_ns_dnsipv4(self, type: 'Enum_OptionType',
+                                option: 'Optional[Data_NS_DNSIP4AddrOption]' = None, /, *,
                                 ip: 'str | bytes | IPv4Address | int' = '8.8.8.8',
                                 **kwargs: 'Any') -> 'Schema_NS_DNSIP4AddrOption':
         """Make PCAP-NG ``ns_dnsIP4addr`` option.
@@ -5464,6 +5656,11 @@ class PCAPNG(ProtocolBase[Data_PCAPNG, Schema_PCAPNG],
 
         Returns:
             Constructed option schema.
+
+        .. versionchanged:: 1.10.1
+
+           ``type`` is positional-only, so the data model's own ``type`` among the
+           fields of a rebuild no longer raises :exc:`TypeError` (:issue:`3602`).
 
         """
         if self._type != Enum_BlockType.Name_Resolution_Block:
@@ -5480,7 +5677,8 @@ class PCAPNG(ProtocolBase[Data_PCAPNG, Schema_PCAPNG],
             ip=ip,
         )
 
-    def _make_option_ns_dnsipv6(self, type: 'Enum_OptionType', option: 'Optional[Data_NS_DNSIP6AddrOption]' = None, *,
+    def _make_option_ns_dnsipv6(self, type: 'Enum_OptionType',
+                                option: 'Optional[Data_NS_DNSIP6AddrOption]' = None, /, *,
                                 ip: 'str | bytes | IPv6Address | int' = '2001:4860:4860::8888',
                                 **kwargs: 'Any') -> 'Schema_NS_DNSIP6AddrOption':
         """Make PCAP-NG ``ns_dnsIP6addr`` option.
@@ -5493,6 +5691,11 @@ class PCAPNG(ProtocolBase[Data_PCAPNG, Schema_PCAPNG],
 
         Returns:
             Constructed option schema.
+
+        .. versionchanged:: 1.10.1
+
+           ``type`` is positional-only, so the data model's own ``type`` among the
+           fields of a rebuild no longer raises :exc:`TypeError` (:issue:`3602`).
 
         """
         if self._type != Enum_BlockType.Name_Resolution_Block:
@@ -5509,7 +5712,8 @@ class PCAPNG(ProtocolBase[Data_PCAPNG, Schema_PCAPNG],
             ip=ip,
         )
 
-    def _make_option_isb_starttime(self, type: 'Enum_OptionType', option: 'Optional[Data_ISB_StartTimeOption]' = None, *,
+    @keyword_aliases({'timestamp_epoch': 'timestamp'}, overrides=('timestamp_epoch',))
+    def _make_option_isb_starttime(self, type: 'Enum_OptionType', option: 'Optional[Data_ISB_StartTimeOption]' = None, /, *,
                                    timestamp: 'Optional[int | float | dt_type | Decimal]' = None,
                                    **kwargs: 'Any') -> 'Schema_ISB_StartTimeOption':
         """Make PCAP-NG ``isb_starttime`` option.
@@ -5522,6 +5726,16 @@ class PCAPNG(ProtocolBase[Data_PCAPNG, Schema_PCAPNG],
 
         Returns:
             Constructed option schema.
+
+        .. versionchanged:: 1.10.1
+
+           ``timestamp`` is taken as ``timestamp_epoch`` as well, the data model's exact
+           value, which wins over the :class:`~datetime.datetime` it derives from it as
+           ``timestamp``, so a rebuild from its fields keeps the timestamp to the unit
+           (:issue:`3602`).
+
+           ``type`` is positional-only, so the data model's own ``type`` among the
+           fields of a rebuild no longer raises :exc:`TypeError` (:issue:`3602`).
 
         """
         if self._type != Enum_BlockType.Interface_Statistics_Block:
@@ -5540,7 +5754,8 @@ class PCAPNG(ProtocolBase[Data_PCAPNG, Schema_PCAPNG],
             timestamp_low=ts_low,
         )
 
-    def _make_option_isb_endtime(self, type: 'Enum_OptionType', option: 'Optional[Data_ISB_EndTimeOption]' = None, *,
+    @keyword_aliases({'timestamp_epoch': 'timestamp'}, overrides=('timestamp_epoch',))
+    def _make_option_isb_endtime(self, type: 'Enum_OptionType', option: 'Optional[Data_ISB_EndTimeOption]' = None, /, *,
                                  timestamp: 'Optional[int | float | dt_type | Decimal]' = None,
                                  **kwargs: 'Any') -> 'Schema_ISB_EndTimeOption':
         """Make PCAP-NG ``isb_endtime`` option.
@@ -5553,6 +5768,16 @@ class PCAPNG(ProtocolBase[Data_PCAPNG, Schema_PCAPNG],
 
         Returns:
             Constructed option schema.
+
+        .. versionchanged:: 1.10.1
+
+           ``timestamp`` is taken as ``timestamp_epoch`` as well, the data model's exact
+           value, which wins over the :class:`~datetime.datetime` it derives from it as
+           ``timestamp``, so a rebuild from its fields keeps the timestamp to the unit
+           (:issue:`3602`).
+
+           ``type`` is positional-only, so the data model's own ``type`` among the
+           fields of a rebuild no longer raises :exc:`TypeError` (:issue:`3602`).
 
         """
         if self._type != Enum_BlockType.Interface_Statistics_Block:
@@ -5571,7 +5796,7 @@ class PCAPNG(ProtocolBase[Data_PCAPNG, Schema_PCAPNG],
             timestamp_low=ts_low,
         )
 
-    def _make_option_isb_ifrecv(self, type: 'Enum_OptionType', option: 'Optional[Data_ISB_IFRecvOption]' = None, *,
+    def _make_option_isb_ifrecv(self, type: 'Enum_OptionType', option: 'Optional[Data_ISB_IFRecvOption]' = None, /, *,
                                 packets: 'int' = 0,
                                 **kwargs: 'Any') -> 'Schema_ISB_IFRecvOption':
         """Make PCAP-NG ``isb_ifrecv`` option.
@@ -5584,6 +5809,11 @@ class PCAPNG(ProtocolBase[Data_PCAPNG, Schema_PCAPNG],
 
         Returns:
             Constructed option schema.
+
+        .. versionchanged:: 1.10.1
+
+           ``type`` is positional-only, so the data model's own ``type`` among the
+           fields of a rebuild no longer raises :exc:`TypeError` (:issue:`3602`).
 
         """
         if self._type != Enum_BlockType.Interface_Statistics_Block:
@@ -5600,7 +5830,7 @@ class PCAPNG(ProtocolBase[Data_PCAPNG, Schema_PCAPNG],
             packets=packets,
         )
 
-    def _make_option_isb_ifdrop(self, type: 'Enum_OptionType', option: 'Optional[Data_ISB_IFDropOption]' = None, *,
+    def _make_option_isb_ifdrop(self, type: 'Enum_OptionType', option: 'Optional[Data_ISB_IFDropOption]' = None, /, *,
                                 packets: 'int' = 0,
                                 **kwargs: 'Any') -> 'Schema_ISB_IFDropOption':
         """Make PCAP-NG ``isb_ifdrop`` option.
@@ -5613,6 +5843,11 @@ class PCAPNG(ProtocolBase[Data_PCAPNG, Schema_PCAPNG],
 
         Returns:
             Constructed option schema.
+
+        .. versionchanged:: 1.10.1
+
+           ``type`` is positional-only, so the data model's own ``type`` among the
+           fields of a rebuild no longer raises :exc:`TypeError` (:issue:`3602`).
 
         """
         if self._type != Enum_BlockType.Interface_Statistics_Block:
@@ -5629,7 +5864,7 @@ class PCAPNG(ProtocolBase[Data_PCAPNG, Schema_PCAPNG],
             packets=packets,
         )
 
-    def _make_option_isb_filteraccept(self, type: 'Enum_OptionType', option: 'Optional[Data_ISB_FilterAcceptOption]' = None, *,
+    def _make_option_isb_filteraccept(self, type: 'Enum_OptionType', option: 'Optional[Data_ISB_FilterAcceptOption]' = None, /, *,
                                       packets: 'int' = 0,
                                       **kwargs: 'Any') -> 'Schema_ISB_FilterAcceptOption':
         """Make PCAP-NG ``isb_filteraccept`` option.
@@ -5642,6 +5877,11 @@ class PCAPNG(ProtocolBase[Data_PCAPNG, Schema_PCAPNG],
 
         Returns:
             Constructed option schema.
+
+        .. versionchanged:: 1.10.1
+
+           ``type`` is positional-only, so the data model's own ``type`` among the
+           fields of a rebuild no longer raises :exc:`TypeError` (:issue:`3602`).
 
         """
         if self._type != Enum_BlockType.Interface_Statistics_Block:
@@ -5658,7 +5898,7 @@ class PCAPNG(ProtocolBase[Data_PCAPNG, Schema_PCAPNG],
             packets=packets,
         )
 
-    def _make_option_isb_osdrop(self, type: 'Enum_OptionType', option: 'Optional[Data_ISB_OSDropOption]' = None, *,
+    def _make_option_isb_osdrop(self, type: 'Enum_OptionType', option: 'Optional[Data_ISB_OSDropOption]' = None, /, *,
                                 packets: 'int' = 0,
                                 **kwargs: 'Any') -> 'Schema_ISB_OSDropOption':
         """Make PCAP-NG ``isb_osdrop`` option.
@@ -5671,6 +5911,11 @@ class PCAPNG(ProtocolBase[Data_PCAPNG, Schema_PCAPNG],
 
         Returns:
             Constructed option schema.
+
+        .. versionchanged:: 1.10.1
+
+           ``type`` is positional-only, so the data model's own ``type`` among the
+           fields of a rebuild no longer raises :exc:`TypeError` (:issue:`3602`).
 
         """
         if self._type != Enum_BlockType.Interface_Statistics_Block:
@@ -5687,7 +5932,8 @@ class PCAPNG(ProtocolBase[Data_PCAPNG, Schema_PCAPNG],
             packets=packets,
         )
 
-    def _make_option_isb_usrdeliv(self, type: 'Enum_OptionType', option: 'Optional[Data_ISB_UsrDelivOption]' = None, *,
+    def _make_option_isb_usrdeliv(self, type: 'Enum_OptionType',
+                                  option: 'Optional[Data_ISB_UsrDelivOption]' = None, /, *,
                                   packets: 'int' = 0,
                                   **kwargs: 'Any') -> 'Schema_ISB_UsrDelivOption':
         """Make PCAP-NG ``isb_usrdeliv`` option.
@@ -5700,6 +5946,11 @@ class PCAPNG(ProtocolBase[Data_PCAPNG, Schema_PCAPNG],
 
         Returns:
             Constructed option schema.
+
+        .. versionchanged:: 1.10.1
+
+           ``type`` is positional-only, so the data model's own ``type`` among the
+           fields of a rebuild no longer raises :exc:`TypeError` (:issue:`3602`).
 
         """
         if self._type != Enum_BlockType.Interface_Statistics_Block:
@@ -5716,7 +5967,7 @@ class PCAPNG(ProtocolBase[Data_PCAPNG, Schema_PCAPNG],
             packets=packets,
         )
 
-    def _make_option_pack_flags(self, type: 'Enum_OptionType', option: 'Optional[Data_PACK_FlagsOption]' = None, *,
+    def _make_option_pack_flags(self, type: 'Enum_OptionType', option: 'Optional[Data_PACK_FlagsOption]' = None, /, *,
                                 direction: 'PacketDirection | int' = PacketDirection.UNKNOWN,
                                 reception: 'PacketReception | int' = PacketReception.UNKNOWN,
                                 fcs_len: 'int' = 0,
@@ -5762,6 +6013,11 @@ class PCAPNG(ProtocolBase[Data_PCAPNG, Schema_PCAPNG],
             ProtocolError: If ``direction`` or ``reception`` is a name, a
                 :obj:`bool`, or a member or code its 2-bit or 3-bit sub-field
                 cannot carry.
+
+        .. versionchanged:: 1.10.1
+
+           ``type`` is positional-only, so the data model's own ``type`` among the
+           fields of a rebuild no longer raises :exc:`TypeError` (:issue:`3602`).
 
         """
         if self._type != Enum_BlockType.Packet_Block:
@@ -5813,7 +6069,7 @@ class PCAPNG(ProtocolBase[Data_PCAPNG, Schema_PCAPNG],
             },
         )
 
-    def _make_option_pack_hash(self, type: 'Enum_OptionType', option: 'Optional[Data_PACK_HashOption]' = None, *,
+    def _make_option_pack_hash(self, type: 'Enum_OptionType', option: 'Optional[Data_PACK_HashOption]' = None, /, *,
                                algorithm: 'Enum_HashAlgorithm | int' = Enum_HashAlgorithm.two_s_complement,
                                hash: 'bytes' = b'',
                                **kwargs: 'Any') -> 'Schema_PACK_HashOption':
@@ -5832,6 +6088,11 @@ class PCAPNG(ProtocolBase[Data_PCAPNG, Schema_PCAPNG],
         Raises:
             ProtocolError: If ``algorithm`` is a name, a :obj:`bool`, or a
                 member or code the 8-bit hash algorithm field cannot carry.
+
+        .. versionchanged:: 1.10.1
+
+           ``type`` is positional-only, so the data model's own ``type`` among the
+           fields of a rebuild no longer raises :exc:`TypeError` (:issue:`3602`).
 
         """
         if self._type != Enum_BlockType.Packet_Block:
@@ -5852,7 +6113,7 @@ class PCAPNG(ProtocolBase[Data_PCAPNG, Schema_PCAPNG],
             data=hash,
         )
 
-    def _make_record_unknown(self, type: 'Enum_RecordType', record: 'Optional[Data_UnknownRecord]' = None, *,
+    def _make_record_unknown(self, type: 'Enum_RecordType', record: 'Optional[Data_UnknownRecord]' = None, /, *,
                              data: 'bytes' = b'',
                              **kwargs: 'Any') -> 'Schema_UnknownRecord':
         """Make PCAP-NG unknown name resolution record.
@@ -5866,6 +6127,11 @@ class PCAPNG(ProtocolBase[Data_PCAPNG, Schema_PCAPNG],
         Returns:
             Constructed record schema.
 
+        .. versionchanged:: 1.10.1
+
+           ``type`` is positional-only, so the data model's own ``type`` among the
+           fields of a rebuild no longer raises :exc:`TypeError` (:issue:`3602`).
+
         """
         if record is not None:
             data = record.data
@@ -5876,7 +6142,7 @@ class PCAPNG(ProtocolBase[Data_PCAPNG, Schema_PCAPNG],
             data=data,
         )
 
-    def _make_record_end(self, type: 'Enum_RecordType', record: 'Optional[Data_EndRecord]' = None,
+    def _make_record_end(self, type: 'Enum_RecordType', record: 'Optional[Data_EndRecord]' = None, /,
                          **kwargs: 'Any') -> 'Schema_EndRecord':
         """Make PCAP-NG ``nrb_record_end`` name resolution record.
 
@@ -5888,13 +6154,19 @@ class PCAPNG(ProtocolBase[Data_PCAPNG, Schema_PCAPNG],
         Returns:
             Constructed record schema.
 
+        .. versionchanged:: 1.10.1
+
+           ``type`` is positional-only, so the data model's own ``type`` among the
+           fields of a rebuild no longer raises :exc:`TypeError` (:issue:`3602`).
+
         """
         return Schema_EndRecord(
             type=type,
             length=0,
         )
 
-    def _make_record_ipv4(self, type: 'Enum_RecordType', record: 'Optional[Data_IPv4Record]' = None, *,
+    @keyword_aliases({'records': 'names'})
+    def _make_record_ipv4(self, type: 'Enum_RecordType', record: 'Optional[Data_IPv4Record]' = None, /, *,
                           ip: 'IPv4Address | str | bytes | int' = '127.0.0.1',
                           names: 'Optional[list[str]]' = None,
                           unterminated: 'bool' = False,
@@ -5917,6 +6189,15 @@ class PCAPNG(ProtocolBase[Data_PCAPNG, Schema_PCAPNG],
 
            Takes ``unterminated`` (:issue:`3266`).
 
+        .. versionchanged:: 1.10.1
+
+           ``names`` is taken as ``records`` as well, the data model's name for it, so a
+           rebuild from its fields keeps it; a value given under both names raises
+           :exc:`~pcapkit.utilities.exceptions.UnexpectedKeyword` (:issue:`3602`).
+
+           ``type`` is positional-only, so the data model's own ``type`` among the
+           fields of a rebuild no longer raises :exc:`TypeError` (:issue:`3602`).
+
         """
         if record is not None:
             ip = record.ip
@@ -5934,7 +6215,8 @@ class PCAPNG(ProtocolBase[Data_PCAPNG, Schema_PCAPNG],
             resol=records,
         )
 
-    def _make_record_ipv6(self, type: 'Enum_RecordType', record: 'Optional[Data_IPv6Record]' = None, *,
+    @keyword_aliases({'records': 'names'})
+    def _make_record_ipv6(self, type: 'Enum_RecordType', record: 'Optional[Data_IPv6Record]' = None, /, *,
                           ip: 'IPv6Address | str | bytes | int' = '::1',
                           names: 'Optional[list[str]]' = None,
                           unterminated: 'bool' = False,
@@ -5956,6 +6238,15 @@ class PCAPNG(ProtocolBase[Data_PCAPNG, Schema_PCAPNG],
         .. versionchanged:: 1.10.0
 
            Takes ``unterminated`` (:issue:`3266`).
+
+        .. versionchanged:: 1.10.1
+
+           ``names`` is taken as ``records`` as well, the data model's name for it, so a
+           rebuild from its fields keeps it; a value given under both names raises
+           :exc:`~pcapkit.utilities.exceptions.UnexpectedKeyword` (:issue:`3602`).
+
+           ``type`` is positional-only, so the data model's own ``type`` among the
+           fields of a rebuild no longer raises :exc:`TypeError` (:issue:`3602`).
 
         """
         if record is not None:

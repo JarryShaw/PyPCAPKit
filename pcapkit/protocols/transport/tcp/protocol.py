@@ -37,6 +37,7 @@ Octets      Bits        Name                    Description
 
 """
 import collections
+import collections.abc
 import datetime
 import math
 from typing import TYPE_CHECKING, cast
@@ -139,6 +140,7 @@ from pcapkit.protocols.transport.tcp.schema import option_length
 from pcapkit.protocols.transport.transport import Transport
 from pcapkit.utilities import config
 from pcapkit.utilities.exceptions import ProtocolError
+from pcapkit.utilities.functools import keyword_aliases
 from pcapkit.utilities.warnings import RegistryWarning, warn
 
 if TYPE_CHECKING:
@@ -2335,14 +2337,20 @@ class TCP(Transport[Data_TCP, Schema_TCP],
         Raises:
             ProtocolError: If an edge of ``sack`` does not fit 32 bits.
 
+        .. versionchanged:: 1.10.1
+
+           ``sack`` takes mappings of ``left`` and ``right`` as well, as the data model
+           holds its blocks, so a rebuild from its fields keeps them (:issue:`3602`).
+
         """
-        if opt is not None:
-            sack = [(block.left, block.right) for block in opt.sack]
+        # NOTE: A data model holds each block as a mapping of its edges (#3602).
+        sack = [(block['left'], block['right']) if isinstance(block, collections.abc.Mapping) else block
+                for block in (opt.sack if opt is not None else sack or [])]
 
         sack_val = [Schema_SACKBlock(
             left=self._make_uint(left, bits=32, name=f'[OptNo {code}] left edge'),
             right=self._make_uint(right, bits=32, name=f'[OptNo {code}] right edge'),
-        ) for left, right in sack or []]
+        ) for left, right in sack]
 
         return Schema_SACK(
             kind=code,
@@ -2404,6 +2412,7 @@ class TCP(Transport[Data_TCP, Schema_TCP],
             data=self._make_octets(data, size=4, name=f'[OptNo {code}] data'),
         )
 
+    @keyword_aliases({'timestamp': 'tsval', 'echo': 'tsecr'})
     def _make_mode_ts(self, code: 'Enum_Option', opt: 'Optional[Data_Timestamps]' = None, *,
                       tsval: 'int' = 0,
                       tsecr: 'int' = 0,
@@ -2422,6 +2431,13 @@ class TCP(Transport[Data_TCP, Schema_TCP],
 
         Raises:
             ProtocolError: If ``tsval`` or ``tsecr`` does not fit 32 bits.
+
+        .. versionchanged:: 1.10.1
+
+           ``tsval`` and ``tsecr`` are taken as ``timestamp`` and ``echo`` as well, the
+           data model's names for them, so a rebuild from its fields keeps them; a value
+           given under both names raises
+           :exc:`~pcapkit.utilities.exceptions.UnexpectedKeyword` (:issue:`3602`).
 
         """
         if opt is not None:
@@ -2490,6 +2506,7 @@ class TCP(Transport[Data_TCP, Schema_TCP],
             },
         )
 
+    @keyword_aliases({'cc': 'count'})
     def _make_mode_cc(self, code: 'Enum_Option', opt: 'Optional[Data_CC]' = None, *,
                       count: 'int' = 0,
                       **kwargs: 'Any') -> 'Schema_CC':
@@ -2507,6 +2524,12 @@ class TCP(Transport[Data_TCP, Schema_TCP],
         Raises:
             ProtocolError: If ``count`` does not fit 32 bits.
 
+        .. versionchanged:: 1.10.1
+
+           ``count`` is taken as ``cc`` as well, the data model's name for it, so a
+           rebuild from its fields keeps it; a value given under both names raises
+           :exc:`~pcapkit.utilities.exceptions.UnexpectedKeyword` (:issue:`3602`).
+
         """
         if opt is not None:
             count = opt.cc
@@ -2517,6 +2540,7 @@ class TCP(Transport[Data_TCP, Schema_TCP],
             count=self._make_uint(count, bits=32, name=f'[OptNo {code}] count'),
         )
 
+    @keyword_aliases({'cc': 'count'})
     def _make_mode_ccnew(self, code: 'Enum_Option', opt: 'Optional[Data_CCNew]' = None, *,
                          count: 'int' = 0,
                          **kwargs: 'Any') -> 'Schema_CCNew':
@@ -2534,6 +2558,12 @@ class TCP(Transport[Data_TCP, Schema_TCP],
         Raises:
             ProtocolError: If ``count`` does not fit 32 bits.
 
+        .. versionchanged:: 1.10.1
+
+           ``count`` is taken as ``cc`` as well, the data model's name for it, so a
+           rebuild from its fields keeps it; a value given under both names raises
+           :exc:`~pcapkit.utilities.exceptions.UnexpectedKeyword` (:issue:`3602`).
+
         """
         if opt is not None:
             count = opt.cc
@@ -2544,6 +2574,7 @@ class TCP(Transport[Data_TCP, Schema_TCP],
             count=self._make_uint(count, bits=32, name=f'[OptNo {code}] count'),
         )
 
+    @keyword_aliases({'cc': 'count'})
     def _make_mode_ccecho(self, code: 'Enum_Option', opt: 'Optional[Data_CCEcho]' = None, *,
                           count: 'int' = 0,
                           **kwargs: 'Any') -> 'Schema_CCEcho':
@@ -2561,6 +2592,12 @@ class TCP(Transport[Data_TCP, Schema_TCP],
         Raises:
             ProtocolError: If ``count`` does not fit 32 bits.
 
+        .. versionchanged:: 1.10.1
+
+           ``count`` is taken as ``cc`` as well, the data model's name for it, so a
+           rebuild from its fields keeps it; a value given under both names raises
+           :exc:`~pcapkit.utilities.exceptions.UnexpectedKeyword` (:issue:`3602`).
+
         """
         if opt is not None:
             count = opt.cc
@@ -2571,6 +2608,7 @@ class TCP(Transport[Data_TCP, Schema_TCP],
             count=self._make_uint(count, bits=32, name=f'[OptNo {code}] count'),
         )
 
+    @keyword_aliases({'chksum': 'algorithm'})
     def _make_mode_chkreq(self, code: 'Enum_Option', opt: 'Optional[Data_AlternateChecksumRequest]' = None, *,
                           algorithm: 'Enum_Checksum | int' = Enum_Checksum.TCP_checksum,
                           **kwargs: 'Any') -> 'Schema_AlternateChecksumRequest':
@@ -2588,6 +2626,12 @@ class TCP(Transport[Data_TCP, Schema_TCP],
         Raises:
             ProtocolError: If ``algorithm`` is a name, a :obj:`bool`, or a
                 member or code that does not fit 8 bits.
+
+        .. versionchanged:: 1.10.1
+
+           ``algorithm`` is taken as ``chksum`` as well, the data model's name for it,
+           so a rebuild from its fields keeps it; a value given under both names raises
+           :exc:`~pcapkit.utilities.exceptions.UnexpectedKeyword` (:issue:`3602`).
 
         """
         if opt is not None:
@@ -2650,6 +2694,7 @@ class TCP(Transport[Data_TCP, Schema_TCP],
             digest=self._make_octets(digest, size=16, name=f'[OptNo {code}] digest'),
         )
 
+    @keyword_aliases({'req_rate': 'rate', 'ttl_diff': 'diff'})
     def _make_mode_qs(self, code: 'Enum_Option', opt: 'Optional[Data_QuickStartResponse]' = None, *,
                       rate: 'int' = 0,
                       diff: 'timedelta | int' = 0,
@@ -2678,6 +2723,13 @@ class TCP(Transport[Data_TCP, Schema_TCP],
         Raises:
             ProtocolError: If the rate code cannot carry ``rate``, or ``nonce``,
                 ``reserved`` or ``nonce_reserved`` does not fit its field.
+
+        .. versionchanged:: 1.10.1
+
+           ``rate`` and ``diff`` are taken as ``req_rate`` and ``ttl_diff`` as well, the
+           data model's names for them, so a rebuild from its fields keeps them; a value
+           given under both names raises
+           :exc:`~pcapkit.utilities.exceptions.UnexpectedKeyword` (:issue:`3602`).
 
         """
         if opt is not None:
@@ -2874,6 +2926,8 @@ class TCP(Transport[Data_TCP, Schema_TCP],
             data=data[1:],
         )
 
+    @keyword_aliases({'flags': {'req': 'flag_req', 'ext': 'flag_ext', 'deny_join': 'flag_deny_join',
+                                'reserved': 'flag_reserved', 'hsa': 'flag_hsa'}})
     def _make_mptcp_capable(self, subtype: 'Enum_MPTCPOption', opt: 'Optional[Data_MPTCPCapable]' = None, *,
                             version: 'int' = 0,
                             flag_req: 'bool' = False,
@@ -2915,6 +2969,14 @@ class TCP(Transport[Data_TCP, Schema_TCP],
         Raises:
             ProtocolError: If a field is given without the field before it, or
                 does not fit its width.
+
+        .. versionchanged:: 1.10.1
+
+           ``flag_req``, ``flag_ext``, ``flag_deny_join``, ``flag_reserved`` and
+           ``flag_hsa`` are taken from a ``flags`` mapping as well, as the data model
+           nests them without the ``flag_`` prefix, so a rebuild from its fields keeps
+           them; a value given under both names raises
+           :exc:`~pcapkit.utilities.exceptions.UnexpectedKeyword` (:issue:`3602`).
 
         """
         if opt is not None:
@@ -3279,6 +3341,7 @@ class TCP(Transport[Data_TCP, Schema_TCP],
             dsn=self._make_uint(dsn, bits=64, name=f'{where} dsn'),
         )
 
+    @keyword_aliases({'rkey': 'key'})
     def _make_mptcp_fastclose(self, subtype: 'Enum_MPTCPOption', opt: 'Optional[Data_MPTCPFastclose]' = None, *,
                               reserved: 'int' = 0,
                               key: 'int' = 0,
@@ -3298,6 +3361,12 @@ class TCP(Transport[Data_TCP, Schema_TCP],
         Raises:
             ProtocolError: If ``reserved`` does not fit 12 bits, or ``key`` 64
                 bits.
+
+        .. versionchanged:: 1.10.1
+
+           ``key`` is taken as ``rkey`` as well, the data model's name for it, so a
+           rebuild from its fields keeps it; a value given under both names raises
+           :exc:`~pcapkit.utilities.exceptions.UnexpectedKeyword` (:issue:`3602`).
 
         """
         if opt is not None:

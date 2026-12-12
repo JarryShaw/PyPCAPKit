@@ -181,6 +181,7 @@ from pcapkit.protocols.transport.sctp.schema import \
 from pcapkit.protocols.transport.sctp.schema import keep_raw, padded_length, reported_octets
 from pcapkit.protocols.transport.transport import Transport
 from pcapkit.utilities.exceptions import CaughtByCaller, ProtocolError
+from pcapkit.utilities.functools import keyword_aliases
 from pcapkit.utilities.warnings import RegistryWarning, warn
 
 if TYPE_CHECKING:
@@ -2912,6 +2913,7 @@ class SCTP(Transport[Data_SCTP, Schema_SCTP],
             value=value,
         )
 
+    @keyword_aliases({'flags': {'reserved': 'reserved', 'I': 'I', 'U': 'U', 'B': 'B', 'E': 'E'}})
     def _make_chunk_data(self, code: 'Enum_Chunk', chunk: 'Optional[Data_DATAChunk]' = None, *,
                          reserved: 'int' = 0,
                          I: 'bool' = False,  # noqa: E741
@@ -2954,6 +2956,13 @@ class SCTP(Transport[Data_SCTP, Schema_SCTP],
         Note:
             A parsed ``chunk`` with no user data rebuilds as received
             (:meth:`_read_chunk_data`).
+
+        .. versionchanged:: 1.10.1
+
+           ``reserved``, ``I``, ``U``, ``B`` and ``E`` are taken from a ``flags``
+           mapping as well, as the data model nests them, so a rebuild from its fields
+           keeps them; a value given under both names raises
+           :exc:`~pcapkit.utilities.exceptions.UnexpectedKeyword` (:issue:`3602`).
 
         """
         if chunk is not None:
@@ -3270,6 +3279,7 @@ class SCTP(Transport[Data_SCTP, Schema_SCTP],
             parameters=parameters_value,
         )
 
+    @keyword_aliases({'flags': {'reserved': 'reserved', 'T': 'T'}})
     def _make_chunk_abort(self, code: 'Enum_Chunk', chunk: 'Optional[Data_AbortChunk]' = None, *,
                           reserved: 'int' = 0,
                           T: 'bool' = False,
@@ -3291,6 +3301,13 @@ class SCTP(Transport[Data_SCTP, Schema_SCTP],
 
         Raises:
             ProtocolError: If ``reserved`` does not fit 7 bits.
+
+        .. versionchanged:: 1.10.1
+
+           ``reserved`` and ``T`` are taken from a ``flags`` mapping as well, as the
+           data model nests them, so a rebuild from its fields keeps them; a value given
+           under both names raises
+           :exc:`~pcapkit.utilities.exceptions.UnexpectedKeyword` (:issue:`3602`).
 
         """
         if chunk is not None:
@@ -3482,6 +3499,7 @@ class SCTP(Transport[Data_SCTP, Schema_SCTP],
             length=4,
         )
 
+    @keyword_aliases({'flags': {'reserved': 'reserved', 'T': 'T'}})
     def _make_chunk_shutdown_complete(self, code: 'Enum_Chunk', chunk: 'Optional[Data_ShutdownCompleteChunk]' = None, *,
                                       reserved: 'int' = 0,
                                       T: 'bool' = False,
@@ -3501,6 +3519,13 @@ class SCTP(Transport[Data_SCTP, Schema_SCTP],
         Raises:
             ProtocolError: If ``reserved`` does not fit 7 bits.
 
+        .. versionchanged:: 1.10.1
+
+           ``reserved`` and ``T`` are taken from a ``flags`` mapping as well, as the
+           data model nests them, so a rebuild from its fields keeps them; a value given
+           under both names raises
+           :exc:`~pcapkit.utilities.exceptions.UnexpectedKeyword` (:issue:`3602`).
+
         """
         if chunk is not None:
             reserved = chunk.flags.reserved
@@ -3515,6 +3540,7 @@ class SCTP(Transport[Data_SCTP, Schema_SCTP],
             length=4,
         )
 
+    @keyword_aliases({'flags': {'I': 'I', 'U': 'U', 'B': 'B', 'E': 'E'}})
     def _make_chunk_i_data(self, code: 'Enum_Chunk', chunk: 'Optional[Data_IDATAChunk]' = None, *,
                            reserved: 'int' = 0,
                            I: 'bool' = False,  # noqa: E741
@@ -3564,6 +3590,14 @@ class SCTP(Transport[Data_SCTP, Schema_SCTP],
             as :rfc:`8260#section-2.1` has the sender do; a parsed chunk's is
             kept as received, and so is a parsed chunk with no user data
             (:meth:`_read_chunk_i_data`).
+
+        .. versionchanged:: 1.10.1
+
+           ``I``, ``U``, ``B`` and ``E`` are taken from a ``flags`` mapping as well, as
+           the data model nests them, so a rebuild from its fields keeps them, though
+           not the mapping's ``reserved``, which the ``reserved`` field of the chunk
+           shadows; a value given under both names raises
+           :exc:`~pcapkit.utilities.exceptions.UnexpectedKeyword` (:issue:`3602`).
 
         """
         field = 0
@@ -4074,7 +4108,7 @@ class SCTP(Transport[Data_SCTP, Schema_SCTP],
             length=4,
         )
 
-    def _make_cause_donone(self, code: 'Enum_CauseCode', cause: 'Optional[Data_UnknownCause]' = None, *,
+    def _make_cause_donone(self, code: 'Enum_CauseCode', cause: 'Optional[Data_UnknownCause]' = None, /, *,
                            value: 'bytes' = b'',
                            **kwargs: 'Any') -> 'Schema_UnknownCause':
         """Make SCTP error cause of an unsupported cause code.
@@ -4088,6 +4122,11 @@ class SCTP(Transport[Data_SCTP, Schema_SCTP],
         Returns:
             Constructed error cause schema.
 
+        .. versionchanged:: 1.10.1
+
+           ``code`` is positional-only, so the data model's own ``code`` among the
+           fields of a rebuild no longer raises :exc:`TypeError` (:issue:`3602`).
+
         """
         if cause is not None:
             value = cause.value
@@ -4098,7 +4137,7 @@ class SCTP(Transport[Data_SCTP, Schema_SCTP],
             value=value,
         )
 
-    def _make_cause_invalid_stream(self, code: 'Enum_CauseCode', cause: 'Optional[Data_InvalidStreamIdentifierCause]' = None, *,
+    def _make_cause_invalid_stream(self, code: 'Enum_CauseCode', cause: 'Optional[Data_InvalidStreamIdentifierCause]' = None, /, *,
                                    stream_id: 'int' = 0,
                                    reserved: 'bytes' = b'\x00\x00',
                                    **kwargs: 'Any') -> 'Schema_InvalidStreamIdentifierCause':
@@ -4118,6 +4157,11 @@ class SCTP(Transport[Data_SCTP, Schema_SCTP],
             ProtocolError: If ``reserved`` is **NOT** exactly two bytes, or
                 ``stream_id`` does not fit 16 bits.
 
+        .. versionchanged:: 1.10.1
+
+           ``code`` is positional-only, so the data model's own ``code`` among the
+           fields of a rebuild no longer raises :exc:`TypeError` (:issue:`3602`).
+
         """
         if cause is not None:
             stream_id = cause.stream_id
@@ -4132,7 +4176,7 @@ class SCTP(Transport[Data_SCTP, Schema_SCTP],
             reserved=reserved,
         )
 
-    def _make_cause_missing_param(self, code: 'Enum_CauseCode', cause: 'Optional[Data_MissingMandatoryParameterCause]' = None, *,
+    def _make_cause_missing_param(self, code: 'Enum_CauseCode', cause: 'Optional[Data_MissingMandatoryParameterCause]' = None, /, *,
                                   types: 'Optional[list[Enum_Parameter | int]]' = None,
                                   **kwargs: 'Any') -> 'Schema_MissingMandatoryParameterCause':
         """Make SCTP missing mandatory parameter error cause.
@@ -4156,6 +4200,11 @@ class SCTP(Transport[Data_SCTP, Schema_SCTP],
             than taken as an argument, so that it cannot disagree with the list
             it counts.
 
+        .. versionchanged:: 1.10.1
+
+           ``code`` is positional-only, so the data model's own ``code`` among the
+           fields of a rebuild no longer raises :exc:`TypeError` (:issue:`3602`).
+
         """
         if cause is not None:
             types = list(cause.types)
@@ -4169,7 +4218,7 @@ class SCTP(Transport[Data_SCTP, Schema_SCTP],
             types=types_value,
         )
 
-    def _make_cause_stale_cookie(self, code: 'Enum_CauseCode', cause: 'Optional[Data_StaleCookieCause]' = None, *,
+    def _make_cause_stale_cookie(self, code: 'Enum_CauseCode', cause: 'Optional[Data_StaleCookieCause]' = None, /, *,
                                  staleness: 'int' = 0,
                                  **kwargs: 'Any') -> 'Schema_StaleCookieCause':
         """Make SCTP stale cookie error cause.
@@ -4186,6 +4235,11 @@ class SCTP(Transport[Data_SCTP, Schema_SCTP],
         Raises:
             ProtocolError: If ``staleness`` does not fit 32 bits.
 
+        .. versionchanged:: 1.10.1
+
+           ``code`` is positional-only, so the data model's own ``code`` among the
+           fields of a rebuild no longer raises :exc:`TypeError` (:issue:`3602`).
+
         """
         if cause is not None:
             staleness = cause.staleness
@@ -4196,7 +4250,7 @@ class SCTP(Transport[Data_SCTP, Schema_SCTP],
             staleness=self._make_uint(staleness, bits=32, name=f'[Cause {code}] staleness'),
         )
 
-    def _make_cause_out_of_resource(self, code: 'Enum_CauseCode', cause: 'Optional[Data_OutOfResourceCause]' = None,
+    def _make_cause_out_of_resource(self, code: 'Enum_CauseCode', cause: 'Optional[Data_OutOfResourceCause]' = None, /,
                                     **kwargs: 'Any') -> 'Schema_OutOfResourceCause':
         """Make SCTP out of resource error cause.
 
@@ -4208,13 +4262,18 @@ class SCTP(Transport[Data_SCTP, Schema_SCTP],
         Returns:
             Constructed error cause schema.
 
+        .. versionchanged:: 1.10.1
+
+           ``code`` is positional-only, so the data model's own ``code`` among the
+           fields of a rebuild no longer raises :exc:`TypeError` (:issue:`3602`).
+
         """
         return Schema_OutOfResourceCause(
             code=code,
             length=4,
         )
 
-    def _make_cause_unresolvable_addr(self, code: 'Enum_CauseCode', cause: 'Optional[Data_UnresolvableAddressCause]' = None, *,
+    def _make_cause_unresolvable_addr(self, code: 'Enum_CauseCode', cause: 'Optional[Data_UnresolvableAddressCause]' = None, /, *,
                                       value: 'bytes' = b'',
                                       **kwargs: 'Any') -> 'Schema_UnresolvableAddressCause':
         """Make SCTP unresolvable address error cause.
@@ -4229,6 +4288,11 @@ class SCTP(Transport[Data_SCTP, Schema_SCTP],
         Returns:
             Constructed error cause schema.
 
+        .. versionchanged:: 1.10.1
+
+           ``code`` is positional-only, so the data model's own ``code`` among the
+           fields of a rebuild no longer raises :exc:`TypeError` (:issue:`3602`).
+
         """
         if cause is not None:
             value = cause.value
@@ -4239,7 +4303,7 @@ class SCTP(Transport[Data_SCTP, Schema_SCTP],
             value=value,
         )
 
-    def _make_cause_unrecognized_chunk(self, code: 'Enum_CauseCode', cause: 'Optional[Data_UnrecognizedChunkTypeCause]' = None, *,
+    def _make_cause_unrecognized_chunk(self, code: 'Enum_CauseCode', cause: 'Optional[Data_UnrecognizedChunkTypeCause]' = None, /, *,
                                        value: 'bytes' = b'',
                                        **kwargs: 'Any') -> 'Schema_UnrecognizedChunkTypeCause':
         """Make SCTP unrecognized chunk type error cause.
@@ -4254,6 +4318,11 @@ class SCTP(Transport[Data_SCTP, Schema_SCTP],
         Returns:
             Constructed error cause schema.
 
+        .. versionchanged:: 1.10.1
+
+           ``code`` is positional-only, so the data model's own ``code`` among the
+           fields of a rebuild no longer raises :exc:`TypeError` (:issue:`3602`).
+
         """
         if cause is not None:
             value = cause.value
@@ -4264,7 +4333,7 @@ class SCTP(Transport[Data_SCTP, Schema_SCTP],
             value=value,
         )
 
-    def _make_cause_invalid_param(self, code: 'Enum_CauseCode', cause: 'Optional[Data_InvalidMandatoryParameterCause]' = None,
+    def _make_cause_invalid_param(self, code: 'Enum_CauseCode', cause: 'Optional[Data_InvalidMandatoryParameterCause]' = None, /,
                                   **kwargs: 'Any') -> 'Schema_InvalidMandatoryParameterCause':
         """Make SCTP invalid mandatory parameter error cause.
 
@@ -4276,13 +4345,18 @@ class SCTP(Transport[Data_SCTP, Schema_SCTP],
         Returns:
             Constructed error cause schema.
 
+        .. versionchanged:: 1.10.1
+
+           ``code`` is positional-only, so the data model's own ``code`` among the
+           fields of a rebuild no longer raises :exc:`TypeError` (:issue:`3602`).
+
         """
         return Schema_InvalidMandatoryParameterCause(
             code=code,
             length=4,
         )
 
-    def _make_cause_unrecognized_params(self, code: 'Enum_CauseCode', cause: 'Optional[Data_UnrecognizedParametersCause]' = None, *,
+    def _make_cause_unrecognized_params(self, code: 'Enum_CauseCode', cause: 'Optional[Data_UnrecognizedParametersCause]' = None, /, *,
                                         value: 'bytes' = b'',
                                         **kwargs: 'Any') -> 'Schema_UnrecognizedParametersCause':
         """Make SCTP unrecognized parameters error cause.
@@ -4297,6 +4371,11 @@ class SCTP(Transport[Data_SCTP, Schema_SCTP],
         Returns:
             Constructed error cause schema.
 
+        .. versionchanged:: 1.10.1
+
+           ``code`` is positional-only, so the data model's own ``code`` among the
+           fields of a rebuild no longer raises :exc:`TypeError` (:issue:`3602`).
+
         """
         if cause is not None:
             value = cause.value
@@ -4307,7 +4386,7 @@ class SCTP(Transport[Data_SCTP, Schema_SCTP],
             value=value,
         )
 
-    def _make_cause_no_user_data(self, code: 'Enum_CauseCode', cause: 'Optional[Data_NoUserDataCause]' = None, *,
+    def _make_cause_no_user_data(self, code: 'Enum_CauseCode', cause: 'Optional[Data_NoUserDataCause]' = None, /, *,
                                  tsn: 'int' = 0,
                                  **kwargs: 'Any') -> 'Schema_NoUserDataCause':
         """Make SCTP no user data error cause.
@@ -4324,6 +4403,11 @@ class SCTP(Transport[Data_SCTP, Schema_SCTP],
         Raises:
             ProtocolError: If ``tsn`` does not fit 32 bits.
 
+        .. versionchanged:: 1.10.1
+
+           ``code`` is positional-only, so the data model's own ``code`` among the
+           fields of a rebuild no longer raises :exc:`TypeError` (:issue:`3602`).
+
         """
         if cause is not None:
             tsn = cause.tsn
@@ -4334,7 +4418,7 @@ class SCTP(Transport[Data_SCTP, Schema_SCTP],
             tsn=self._make_uint(tsn, bits=32, name=f'[Cause {code}] tsn'),
         )
 
-    def _make_cause_cookie_shutdown(self, code: 'Enum_CauseCode', cause: 'Optional[Data_CookieReceivedWhileShuttingDownCause]' = None,
+    def _make_cause_cookie_shutdown(self, code: 'Enum_CauseCode', cause: 'Optional[Data_CookieReceivedWhileShuttingDownCause]' = None, /,
                                     **kwargs: 'Any') -> 'Schema_CookieReceivedWhileShuttingDownCause':
         """Make SCTP cookie received while shutting down error cause.
 
@@ -4346,13 +4430,18 @@ class SCTP(Transport[Data_SCTP, Schema_SCTP],
         Returns:
             Constructed error cause schema.
 
+        .. versionchanged:: 1.10.1
+
+           ``code`` is positional-only, so the data model's own ``code`` among the
+           fields of a rebuild no longer raises :exc:`TypeError` (:issue:`3602`).
+
         """
         return Schema_CookieReceivedWhileShuttingDownCause(
             code=code,
             length=4,
         )
 
-    def _make_cause_restart_addr(self, code: 'Enum_CauseCode', cause: 'Optional[Data_RestartOfAnAssociationWithNewAddressesCause]' = None, *,
+    def _make_cause_restart_addr(self, code: 'Enum_CauseCode', cause: 'Optional[Data_RestartOfAnAssociationWithNewAddressesCause]' = None, /, *,
                                  value: 'bytes' = b'',
                                  **kwargs: 'Any') -> 'Schema_RestartOfAnAssociationWithNewAddressesCause':
         """Make SCTP restart of an association with new addresses error cause.
@@ -4367,6 +4456,11 @@ class SCTP(Transport[Data_SCTP, Schema_SCTP],
         Returns:
             Constructed error cause schema.
 
+        .. versionchanged:: 1.10.1
+
+           ``code`` is positional-only, so the data model's own ``code`` among the
+           fields of a rebuild no longer raises :exc:`TypeError` (:issue:`3602`).
+
         """
         if cause is not None:
             value = cause.value
@@ -4377,7 +4471,8 @@ class SCTP(Transport[Data_SCTP, Schema_SCTP],
             value=value,
         )
 
-    def _make_cause_user_abort(self, code: 'Enum_CauseCode', cause: 'Optional[Data_UserInitiatedAbortCause]' = None, *,
+    def _make_cause_user_abort(self, code: 'Enum_CauseCode',
+                               cause: 'Optional[Data_UserInitiatedAbortCause]' = None, /, *,
                                info: 'bytes' = b'',
                                **kwargs: 'Any') -> 'Schema_UserInitiatedAbortCause':
         """Make SCTP user-initiated abort error cause.
@@ -4391,6 +4486,11 @@ class SCTP(Transport[Data_SCTP, Schema_SCTP],
         Returns:
             Constructed error cause schema.
 
+        .. versionchanged:: 1.10.1
+
+           ``code`` is positional-only, so the data model's own ``code`` among the
+           fields of a rebuild no longer raises :exc:`TypeError` (:issue:`3602`).
+
         """
         if cause is not None:
             info = cause.info
@@ -4401,7 +4501,7 @@ class SCTP(Transport[Data_SCTP, Schema_SCTP],
             info=info,
         )
 
-    def _make_cause_protocol_violation(self, code: 'Enum_CauseCode', cause: 'Optional[Data_ProtocolViolationCause]' = None, *,
+    def _make_cause_protocol_violation(self, code: 'Enum_CauseCode', cause: 'Optional[Data_ProtocolViolationCause]' = None, /, *,
                                        info: 'bytes' = b'',
                                        **kwargs: 'Any') -> 'Schema_ProtocolViolationCause':
         """Make SCTP protocol violation error cause.
@@ -4414,6 +4514,11 @@ class SCTP(Transport[Data_SCTP, Schema_SCTP],
 
         Returns:
             Constructed error cause schema.
+
+        .. versionchanged:: 1.10.1
+
+           ``code`` is positional-only, so the data model's own ``code`` among the
+           fields of a rebuild no longer raises :exc:`TypeError` (:issue:`3602`).
 
         """
         if cause is not None:
@@ -4646,7 +4751,7 @@ class SCTP(Transport[Data_SCTP, Schema_SCTP],
             causes_list.append(declared or self._make_sctp_cause(code, cause))
         return _last_item_only(causes_list)
 
-    def _make_sctp_cause(self, code: 'Enum_CauseCode', cause: 'Optional[Data_ErrorCause]' = None,
+    def _make_sctp_cause(self, code: 'Enum_CauseCode', cause: 'Optional[Data_ErrorCause]' = None, /,
                          **kwargs: 'Any') -> 'Schema_ErrorCause':
         """Dispatch to the error cause constructor registered for ``code``.
 
